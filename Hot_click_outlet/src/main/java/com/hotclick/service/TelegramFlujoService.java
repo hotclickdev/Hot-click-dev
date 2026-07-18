@@ -10,6 +10,7 @@ import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.exception.StockInsuficienteException;
 import com.hotclick.model.*;
 import com.hotclick.repository.*;
+import com.hotclick.utils.Colones;
 import com.hotclick.utils.Constants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -1200,8 +1201,7 @@ public class TelegramFlujoService {
     }
 
     private static String colones(Object monto) {
-        long valor = monto instanceof Number n ? n.longValue() : 0;
-        return String.format("₡%,d", valor);
+        return Colones.format(monto instanceof Number n ? n : 0);
     }
 
     /** Quita caracteres que rompen el Markdown de Telegram en valores dinámicos. */

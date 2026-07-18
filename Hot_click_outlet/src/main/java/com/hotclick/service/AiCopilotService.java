@@ -13,6 +13,7 @@ import com.hotclick.repository.AiMensajeRepository;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.UsuarioRepository;
 import com.hotclick.security.TenantContext;
+import com.hotclick.utils.Colones;
 import com.hotclick.utils.Constants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -492,13 +493,12 @@ public class AiCopilotService {
             """, empresaId, clienteId, empresaId, clienteId, empresaId);
         if (candidatos.isEmpty()) return null;
 
-        java.text.DecimalFormat fmt = new java.text.DecimalFormat("#,###");
         StringBuilder datos = new StringBuilder();
         datos.append("Cliente: ").append(nombreCliente).append("\n");
         datos.append("Ya compró: ").append(String.join(", ", comprados)).append("\n\n");
         datos.append("Productos disponibles que aún no compró (mismas categorías de interés):\n");
         candidatos.forEach(p -> datos.append(String.format("  - %s — ₡%s%n",
-            p.get("nombre_producto"), fmt.format(p.get("precio_venta")))));
+            p.get("nombre_producto"), Colones.numero((Number) p.get("precio_venta")))));
 
         String systemPrompt = """
             Sos el Copilot de HOTCLICK. Vas a redactar una sugerencia breve de cross-sell
@@ -769,16 +769,15 @@ public class AiCopilotService {
         var hoy  = jdbc.queryForMap(sqlHoy,  empresaId);
         var m30  = jdbc.queryForMap(sql30d, empresaId);
         var top  = jdbc.queryForList(sqlTopProds, empresaId);
-        java.text.DecimalFormat fmt = new java.text.DecimalFormat("#,###");
         StringBuilder sb = new StringBuilder();
         sb.append(String.format("Hoy: %s pedidos / ₡%s ingresos%n",
-            hoy.get("pedidos"), fmt.format(hoy.get("ingresos"))));
+            hoy.get("pedidos"), Colones.numero((Number) hoy.get("ingresos"))));
         sb.append(String.format("Últimos 30 días: %s pedidos / ₡%s ingresos%n",
-            m30.get("pedidos"), fmt.format(m30.get("ingresos"))));
+            m30.get("pedidos"), Colones.numero((Number) m30.get("ingresos"))));
         if (!top.isEmpty()) {
             sb.append("Top productos más vendidos (30d):\n");
             top.forEach(p -> sb.append(String.format("  - %s: %s ventas / ₡%s%n",
-                p.get("nombre_producto"), p.get("veces"), fmt.format(p.get("total")))));
+                p.get("nombre_producto"), p.get("veces"), Colones.numero((Number) p.get("total")))));
         }
         sb.append(getProductosSinVentaData(empresaId));
         sb.append(getClientesPorProductoData(empresaId));
@@ -912,12 +911,11 @@ public class AiCopilotService {
             """;
         var pedidos = jdbc.queryForList(sql, empresaId);
         if (pedidos.isEmpty()) return "No hay pedidos pendientes en este momento.\n";
-        java.text.DecimalFormat fmt = new java.text.DecimalFormat("#,###");
         StringBuilder sb = new StringBuilder();
         sb.append(String.format("%d pedidos pendientes de despachar:%n", pedidos.size()));
         pedidos.forEach(p -> sb.append(String.format("  #%s [%s] ₡%s — %s%n",
             p.get("id_pedido"), p.get("estado_pedido"),
-            fmt.format(p.get("total_pedido")),
+            Colones.numero((Number) p.get("total_pedido")),
             p.get("nombre_usuario"))));
         return sb.toString();
     }
@@ -932,9 +930,8 @@ public class AiCopilotService {
                   AND estado_pedido IN ('PAGADO','ENTREGADO')
                 """;
             Map<String, Object> kpis = jdbc.queryForMap(sqlKpis, empresaId);
-            java.text.DecimalFormat fmt = new java.text.DecimalFormat("#,###");
             return String.format("Pedidos últimos 7 días: %s | Ingresos: ₡%s",
-                kpis.get("pedidos_7d"), fmt.format(kpis.get("ingresos_7d")));
+                kpis.get("pedidos_7d"), Colones.numero((Number) kpis.get("ingresos_7d")));
         } catch (DataAccessException e) {
             log.warn("[AI] empresaId={} KPI no disponible: {}", empresaId, e.getMessage());
             return "Datos no disponibles";
@@ -1413,7 +1410,6 @@ public class AiCopilotService {
         };
 
         Map<String, Object> kpis = finanzasReporteService.calcularKpis(empresaId, desde, null);
-        java.text.DecimalFormat fmt = new java.text.DecimalFormat("#,###");
         return """
             Período: %s
             Ventas: %s / ₡%s
@@ -1422,11 +1418,11 @@ public class AiCopilotService {
             Ganancia neta: ₡%s (margen %s%%)
             IVA recaudado: ₡%s | IVA estimado: ₡%s
             Compras a proveedor recibidas en el período: ₡%s
-            """.formatted(periodo, kpis.get("cantidadVentas"), fmt.format(kpis.get("ventasTotales")),
-                fmt.format(kpis.get("cmv")), fmt.format(kpis.get("costoEnvio")),
-                fmt.format(kpis.get("gananciaNeta")), kpis.get("margenPct"),
-                fmt.format(kpis.get("ivaRecaudado")), fmt.format(kpis.get("ivaEstimado")),
-                fmt.format(kpis.get("comprasRecibidas")));
+            """.formatted(periodo, kpis.get("cantidadVentas"), Colones.numero((Number) kpis.get("ventasTotales")),
+                Colones.numero((Number) kpis.get("cmv")), Colones.numero((Number) kpis.get("costoEnvio")),
+                Colones.numero((Number) kpis.get("gananciaNeta")), kpis.get("margenPct"),
+                Colones.numero((Number) kpis.get("ivaRecaudado")), Colones.numero((Number) kpis.get("ivaEstimado")),
+                Colones.numero((Number) kpis.get("comprasRecibidas")));
     }
 
     /**

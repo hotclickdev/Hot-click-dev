@@ -6,6 +6,7 @@ import com.hotclick.model.TelegramVinculacion;
 import com.hotclick.repository.MiembroEmpresaRepository;
 import com.hotclick.repository.TelegramVinculacionRepository;
 import com.hotclick.security.RateLimiter;
+import com.hotclick.utils.Colones;
 import com.hotclick.utils.Constants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -645,8 +646,7 @@ public class TelegramBotUpdateService {
     }
 
     private String colones(Object monto) {
-        long valor = monto instanceof Number n ? n.longValue() : 0;
-        return String.format("₡%,d", valor);
+        return Colones.format(monto instanceof Number n ? n : 0);
     }
 
     /** Quita caracteres que rompen el Markdown de Telegram en valores dinámicos. */

@@ -13,6 +13,7 @@ import com.hotclick.repository.PedidoRepository;
 import com.hotclick.repository.ProductoRepository;
 import com.hotclick.repository.UsuarioRepository;
 import com.hotclick.exception.RecursoNoEncontradoException;
+import com.hotclick.utils.Colones;
 import com.hotclick.utils.Constants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -63,8 +64,8 @@ public class PedidoService {
                 : (saved.getUsuarioFinal() != null ? saved.getUsuarioFinal().getNombre() : "Invitado");
         String metodo = saved.getMetodoPago() != null ? saved.getMetodoPago() : "—";
         telegramService.enviar(String.format(
-                "🛒 *NUEVA COMPRA*\n\n*Cliente:* %s\n*Pedido:* %s\n*Total:* ₡%,d\n*Pago:* %s\n*Estado:* %s",
-                cliente, saved.getNumeroPedido(), saved.getTotalPedido() != null ? saved.getTotalPedido() : 0,
+                "🛒 *NUEVA COMPRA*\n\n*Cliente:* %s\n*Pedido:* %s\n*Total:* %s\n*Pago:* %s\n*Estado:* %s",
+                cliente, saved.getNumeroPedido(), Colones.format(saved.getTotalPedido()),
                 metodo, saved.getEstadoPedido()));
         if (saved.getEmpresa() != null) {
             telegramNotificacionClienteService.notificarVenta(saved.getEmpresa().getId(),

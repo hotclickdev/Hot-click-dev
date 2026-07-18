@@ -2,6 +2,7 @@ package com.hotclick.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hotclick.utils.Colones;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -757,7 +758,7 @@ public class PublicChatService {
                 OBJETIVO: Entendé su necesidad exacta, mostrá entusiasmo genuino y empujá hacia el carrito.
                 """);
             if (isGift) goal.append("El cliente BUSCA UN REGALO → ayudalo con opciones especiales y mencioná el envío a domicilio.\n");
-            if (maxBudget != null) goal.append(String.format("El cliente tiene presupuesto de hasta ₡%,d → priorizá opciones dentro de ese rango.\n", maxBudget));
+            if (maxBudget != null) goal.append(String.format("El cliente tiene presupuesto de hasta %s → priorizá opciones dentro de ese rango.\n", Colones.format(maxBudget)));
             if (!negations.isEmpty()) goal.append(String.format("El cliente NO quiere: %s → evitá mencionarlos.\n", String.join(", ", negations)));
             estrategia = goal.toString();
         }
