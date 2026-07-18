@@ -4,6 +4,7 @@ import com.hotclick.dto.CarritoAbandonadoRequestDTO;
 import com.hotclick.model.Pedido;
 import com.hotclick.model.PedidoItem;
 import com.hotclick.model.Usuario;
+import com.hotclick.utils.Colones;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,8 +12,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import java.text.NumberFormat;
-import java.util.Locale;
 
 /**
  * Emails transaccionales con la plantilla del Brand Book HotClick v1.1 (cap. 12.1):
@@ -24,7 +23,6 @@ import java.util.Locale;
 public class NotificacionEmailService {
 
     private static final Logger log = LoggerFactory.getLogger(NotificacionEmailService.class);
-    private static final NumberFormat CRC = NumberFormat.getInstance(Locale.forLanguageTag("es-CR"));
 
     // Tipografía con fallback de email (cap. 12.1): Sora → Arial Black · Public Sans → Arial
     private static final String F_TEXT    = "'Public Sans',Arial,Helvetica,sans-serif";
@@ -203,7 +201,7 @@ public class NotificacionEmailService {
                 .append("<td style='padding:10px 8px;border-bottom:1px solid #E4E7EC;text-align:center;color:#4D5560'>×")
                 .append(item.getCantidad() != null ? item.getCantidad() : 1).append("</td>")
                 .append("<td style='padding:10px 8px;border-bottom:1px solid #E4E7EC;text-align:right;font-weight:700;color:#14171C'>₡")
-                .append(CRC.format(subtotal)).append("</td>")
+                .append(Colones.numero(subtotal)).append("</td>")
                 .append("</tr>");
         }
 
@@ -217,7 +215,7 @@ public class NotificacionEmailService {
             + "<tbody>" + rows + "</tbody>"
             + "</table>"
             + "<div style='background:#F8F9FB;border-radius:10px;padding:16px 20px;text-align:right;margin-bottom:28px'>"
-            + "<span style=\"color:#14171C;font-weight:800;font-size:16px;font-family:" + F_DISPLAY + "\">Total estimado: ₡" + CRC.format(total) + "</span>"
+            + "<span style=\"color:#14171C;font-weight:800;font-size:16px;font-family:" + F_DISPLAY + "\">Total estimado: ₡" + Colones.numero(total) + "</span>"
             + "</div>"
             + cta(recoverUrl, "Recuperar mi carrito")
             + "<p style='margin:16px 0 0;color:#9AA1AE;font-size:11px;text-align:center'>Si ya no querés recordatorios, simplemente ignorá este mensaje.</p>"
@@ -252,7 +250,7 @@ public class NotificacionEmailService {
                 items.append("<tr>")
                     .append("<td style='padding:8px 0;border-bottom:1px solid #E4E7EC;font-size:13px;color:#14171C'>").append(esc(prod)).append("</td>")
                     .append("<td style='padding:8px 0;border-bottom:1px solid #E4E7EC;text-align:center;font-size:13px;color:#4D5560'>×").append(item.getCantidad()).append("</td>")
-                    .append("<td style='padding:8px 0;border-bottom:1px solid #E4E7EC;text-align:right;font-size:13px;color:#14171C'>₡").append(CRC.format(item.getSubtotalItem())).append("</td>")
+                    .append("<td style='padding:8px 0;border-bottom:1px solid #E4E7EC;text-align:right;font-size:13px;color:#14171C'>₡").append(Colones.numero(item.getSubtotalItem())).append("</td>")
                     .append("</tr>");
             }
         }
@@ -320,7 +318,7 @@ public class NotificacionEmailService {
             + "</table>"
 
             + "<div style='background:#F8F9FB;border-radius:10px;padding:16px 20px;text-align:right'>"
-            + "<span style=\"color:#14171C;font-weight:800;font-size:16px;font-family:" + F_DISPLAY + "\">Total: ₡" + CRC.format(pedido.getTotalPedido()) + "</span>"
+            + "<span style=\"color:#14171C;font-weight:800;font-size:16px;font-family:" + F_DISPLAY + "\">Total: ₡" + Colones.numero(pedido.getTotalPedido()) + "</span>"
             + "</div>"
             + footer("¿Tenés alguna pregunta?");
     }
@@ -370,7 +368,7 @@ public class NotificacionEmailService {
                 .append("<span style='font-size:11px;color:#9AA1AE;margin-top:2px;display:block'>Cantidad: ×").append(item.getCantidad()).append("</span></td>")
                 .append("</tr></table></td>")
                 .append("<td style='padding:14px 8px;border-bottom:1px solid #F1F3F6;text-align:right;vertical-align:middle;white-space:nowrap'>")
-                .append("<span style=\"font-size:14px;font-weight:700;color:#14171C;font-family:" + F_DISPLAY + "\">₡").append(CRC.format(item.getSubtotalItem())).append("</span></td>")
+                .append("<span style=\"font-size:14px;font-weight:700;color:#14171C;font-family:" + F_DISPLAY + "\">₡").append(Colones.numero(item.getSubtotalItem())).append("</span></td>")
                 .append("</tr>");
         }
 
@@ -408,15 +406,15 @@ public class NotificacionEmailService {
             + "<div style='background:#F8F9FB;border-radius:10px;padding:16px 20px;margin-bottom:24px'>"
             + "<div style='display:flex;justify-content:space-between;margin-bottom:8px'>"
             + "<span style='color:#4D5560;font-size:13px'>Subtotal</span>"
-            + "<span style='color:#14171C;font-size:13px'>₡" + CRC.format(pedido.getSubtotal()) + "</span>"
+            + "<span style='color:#14171C;font-size:13px'>₡" + Colones.numero(pedido.getSubtotal()) + "</span>"
             + "</div>"
             + (esEnvio ? "<div style='display:flex;justify-content:space-between;margin-bottom:8px'>"
             + "<span style='color:#4D5560;font-size:13px'>Envío</span>"
-            + "<span style='color:#14171C;font-size:13px'>₡" + CRC.format(pedido.getCostoEnvio()) + "</span>"
+            + "<span style='color:#14171C;font-size:13px'>₡" + Colones.numero(pedido.getCostoEnvio()) + "</span>"
             + "</div>" : "")
             + "<div style='display:flex;justify-content:space-between;padding-top:12px;border-top:2px solid #E4E7EC;margin-top:4px'>"
             + "<span style=\"color:#14171C;font-weight:800;font-size:16px;font-family:" + F_DISPLAY + "\">Total pagado</span>"
-            + "<span style=\"color:#14171C;font-weight:800;font-size:18px;font-family:" + F_DISPLAY + "\">₡" + CRC.format(pedido.getTotalPedido()) + "</span>"
+            + "<span style=\"color:#14171C;font-weight:800;font-size:18px;font-family:" + F_DISPLAY + "\">₡" + Colones.numero(pedido.getTotalPedido()) + "</span>"
             + "</div></div>"
 
             // Método de entrega
@@ -506,7 +504,7 @@ public class NotificacionEmailService {
                 rows.append("<tr>")
                     .append("<td style='padding:8px 0;border-bottom:1px solid #E4E7EC;font-size:13px;color:#14171C'>").append(prod).append("</td>")
                     .append("<td style='padding:8px 0;border-bottom:1px solid #E4E7EC;text-align:center;font-size:13px;color:#4D5560'>×").append(item.getCantidad()).append("</td>")
-                    .append("<td style='padding:8px 0;border-bottom:1px solid #E4E7EC;text-align:right;font-size:13px;font-weight:700;color:#14171C'>₡").append(CRC.format(item.getSubtotalItem())).append("</td>")
+                    .append("<td style='padding:8px 0;border-bottom:1px solid #E4E7EC;text-align:right;font-size:13px;font-weight:700;color:#14171C'>₡").append(Colones.numero(item.getSubtotalItem())).append("</td>")
                     .append("</tr>");
             }
         }
@@ -554,7 +552,7 @@ public class NotificacionEmailService {
             + "</tr></thead><tbody>" + rows + "</tbody></table>"
 
             + "<div style='background:#F8F9FB;border-radius:10px;padding:14px 18px;text-align:right;margin-bottom:20px'>"
-            + "<span style=\"color:#14171C;font-weight:800;font-size:18px;font-family:" + F_DISPLAY + "\">Total: ₡" + CRC.format(pedido.getTotalPedido()) + "</span>"
+            + "<span style=\"color:#14171C;font-weight:800;font-size:18px;font-family:" + F_DISPLAY + "\">Total: ₡" + Colones.numero(pedido.getTotalPedido()) + "</span>"
             + "</div>"
 
             + notasStr
@@ -582,7 +580,7 @@ public class NotificacionEmailService {
                 rows.append("<tr>")
                     .append("<td style='padding:6px 0;border-bottom:1px solid #E4E7EC;font-size:12px;color:#14171C'>").append(prod).append("</td>")
                     .append("<td style='padding:6px 0;border-bottom:1px solid #E4E7EC;text-align:center;font-size:12px;color:#4D5560'>×").append(item.getCantidad()).append("</td>")
-                    .append("<td style='padding:6px 0;border-bottom:1px solid #E4E7EC;text-align:right;font-size:12px;font-weight:700;color:#14171C'>₡").append(CRC.format(item.getSubtotalItem())).append("</td>")
+                    .append("<td style='padding:6px 0;border-bottom:1px solid #E4E7EC;text-align:right;font-size:12px;font-weight:700;color:#14171C'>₡").append(Colones.numero(item.getSubtotalItem())).append("</td>")
                     .append("</tr>");
             }
         }
@@ -601,7 +599,7 @@ public class NotificacionEmailService {
             + "<table style='width:100%;border-collapse:collapse;margin-bottom:20px'>"
             + "<tbody>" + rows + "</tbody></table>"
             + "<div style='background:#F8F9FB;border-radius:10px;padding:12px 16px;text-align:right;margin-bottom:20px'>"
-            + "<span style=\"color:#14171C;font-weight:800;font-size:16px;font-family:" + F_DISPLAY + "\">Total: ₡" + CRC.format(pedido.getTotalPedido()) + "</span>"
+            + "<span style=\"color:#14171C;font-weight:800;font-size:16px;font-family:" + F_DISPLAY + "\">Total: ₡" + Colones.numero(pedido.getTotalPedido()) + "</span>"
             + "</div>"
             + (pedido.getNotas() != null && !pedido.getNotas().isBlank()
                 ? "<p style='font-size:12px;color:#4D5560;margin:0 0 20px'><strong>Notas:</strong> " + esc(pedido.getNotas()) + "</p>"

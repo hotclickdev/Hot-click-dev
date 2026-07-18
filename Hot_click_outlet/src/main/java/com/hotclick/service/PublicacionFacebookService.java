@@ -1,5 +1,6 @@
 package com.hotclick.service;
 import com.hotclick.exception.RecursoNoEncontradoException;
+import com.hotclick.utils.Colones;
 import com.hotclick.utils.Constants;
 
 import com.hotclick.model.Producto;
@@ -16,10 +17,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.text.NumberFormat;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Locale;
 
 @Service
 public class PublicacionFacebookService {
@@ -101,7 +100,6 @@ public class PublicacionFacebookService {
     }
 
     private String generarTexto(Producto p) {
-        NumberFormat fmt = NumberFormat.getNumberInstance(Locale.of("es", "CR"));
         StringBuilder sb = new StringBuilder();
 
         String nombre = p.getTituloProducto() != null ? p.getTituloProducto() : p.getNombreProducto();
@@ -111,7 +109,7 @@ public class PublicacionFacebookService {
             sb.append(p.getDescripcionCorta()).append("\n\n");
         }
 
-        sb.append("💰 Precio: ₡").append(fmt.format(p.getPrecioVenta())).append("\n");
+        sb.append("💰 Precio: ₡").append(Colones.numero(p.getPrecioVenta())).append("\n");
         sb.append("📦 Stock disponible: ").append(p.getStockDisponible()).append(" unidades\n");
 
         if (p.getCondicion() != null) {

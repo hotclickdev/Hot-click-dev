@@ -7,6 +7,7 @@ import com.hotclick.repository.BlogEntradaRepository;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.ProductoRepository;
 import com.hotclick.repository.TestimonioRepository;
+import com.hotclick.utils.Colones;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -20,8 +21,6 @@ import org.springframework.web.bind.annotation.ResponseBody;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.text.NumberFormat;
-import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -234,8 +233,7 @@ public class SpaController {
             : nombre;
         // trim to 130 chars, leaving room for the price suffix
         if (base.length() > 130) base = base.substring(0, 127) + "...";
-        String precio = NumberFormat.getInstance(Locale.forLanguageTag("es-CR"))
-            .format(p.getPrecioVenta());
+        String precio = Colones.numero(p.getPrecioVenta());
         return base + " – ₡" + precio + " | Envío a todo Costa Rica.";
     }
 

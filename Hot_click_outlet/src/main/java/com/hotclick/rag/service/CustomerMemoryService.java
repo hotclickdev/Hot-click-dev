@@ -2,6 +2,7 @@ package com.hotclick.rag.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hotclick.utils.Colones;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -16,7 +17,6 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
-import java.text.NumberFormat;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -89,8 +89,7 @@ public class CustomerMemoryService {
             if (!preferredBrands.isEmpty())
                 sb.append("  <marcas_preferidas>").append(xmlEscape(String.join(", ", preferredBrands))).append("</marcas_preferidas>\n");
             if (estimatedBudget != null && estimatedBudget > 0) {
-                NumberFormat fmt = NumberFormat.getInstance(Locale.forLanguageTag("es-CR"));
-                sb.append("  <presupuesto_estimado>₡").append(fmt.format(estimatedBudget)).append("</presupuesto_estimado>\n");
+                sb.append("  <presupuesto_estimado>₡").append(Colones.numero(estimatedBudget)).append("</presupuesto_estimado>\n");
             }
             sb.append("</memoria_cliente>\n");
             return sb.toString();

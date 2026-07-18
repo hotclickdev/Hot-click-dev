@@ -18,7 +18,7 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
-import java.text.NumberFormat;
+import com.hotclick.utils.Colones;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.time.LocalDateTime;
@@ -38,7 +38,6 @@ public class WhatsAppService {
     private static final Logger log = LoggerFactory.getLogger(WhatsAppService.class);
     private static final String META_URL = "https://graph.facebook.com/v19.0/%s/messages";
     private static final ObjectMapper JSON = new ObjectMapper();
-    private static final NumberFormat CRC = NumberFormat.getInstance(Locale.forLanguageTag("es-CR"));
 
     private static RestTemplate httpClient() {
         org.springframework.http.client.SimpleClientHttpRequestFactory f =
@@ -67,7 +66,7 @@ public class WhatsAppService {
         Map<String, String> ctx = new LinkedHashMap<>();
         ctx.put("nombre",       u.getNombre());
         ctx.put("numeroPedido", pedido.getNumeroPedido());
-        ctx.put("total",        CRC.format(pedido.getTotalPedido()));
+        ctx.put("total",        Colones.numero(pedido.getTotalPedido()));
         ctx.put("productos",    resumirProductos(pedido.getItems()));
         ctx.put("segmento",     segmento(u));
 
@@ -348,7 +347,7 @@ public class WhatsAppService {
     private Map<String, String> contextoEmprendedor(Pedido pedido) {
         Map<String, String> ctx = new LinkedHashMap<>();
         ctx.put("numeroPedido",  pedido.getNumeroPedido() != null ? pedido.getNumeroPedido() : "");
-        ctx.put("total",         CRC.format(pedido.getTotalPedido()));
+        ctx.put("total",         Colones.numero(pedido.getTotalPedido()));
         ctx.put("productos",     resumirProductos(pedido.getItems()));
         ctx.put("metodoPago",    pedido.getMetodoPago()  != null ? pedido.getMetodoPago()  : "");
         ctx.put("metodoEnvio",   pedido.getMetodoEnvio() != null ? pedido.getMetodoEnvio() : "");

@@ -1,11 +1,10 @@
 package com.hotclick.rag.pipeline;
 
 import com.hotclick.rag.dto.ProductoContexto;
+import com.hotclick.utils.Colones;
 import org.springframework.stereotype.Component;
 
-import java.text.NumberFormat;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Construye el system prompt para Claude en formato XML.
@@ -22,9 +21,6 @@ import java.util.Locale;
  */
 @Component
 public class PromptBuilder {
-
-    private static final NumberFormat PRECIO_FORMAT =
-        NumberFormat.getInstance(Locale.forLanguageTag("es-CR"));
 
     /**
      * Genera el system prompt completo listo para enviarse a la API de Anthropic.
@@ -334,7 +330,7 @@ public class PromptBuilder {
                 sb.append("  <producto>\n");
                 sb.append("    <nombre>").append(xmlEscape(p.nombre())).append("</nombre>\n");
                 sb.append("    <sku>").append(xmlEscape(p.sku())).append("</sku>\n");
-                sb.append("    <precio>₡").append(PRECIO_FORMAT.format(p.precio())).append("</precio>\n");
+                sb.append("    <precio>₡").append(Colones.numero(p.precio())).append("</precio>\n");
                 if (p.descripcionCorta() != null && !p.descripcionCorta().isBlank()) {
                     sb.append("    <descripcion>").append(xmlEscape(p.descripcionCorta()))
                       .append("</descripcion>\n");
