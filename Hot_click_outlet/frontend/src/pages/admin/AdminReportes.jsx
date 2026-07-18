@@ -12,7 +12,7 @@ import useTenantStore from '@/store/tenantStore'
 
 const ESTADOS_COMPLETADOS = new Set(['COMPLETADO', 'ENTREGADO'])
 
-const fmt       = (n) => new Intl.NumberFormat('es-CR').format(n ?? 0)
+import { formatNumber as fmt } from '@/utils/format'
 const TABLE_SIZE = 25
 
 // Colores semánticos pensados para tarjetas/tablas sobre fondo claro

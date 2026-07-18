@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import useAuthStore from '@/store/authStore'
 
-const fmt = (n) => new Intl.NumberFormat('es-CR').format(n ?? 0)
+import { formatNumber as fmt } from '@/utils/format'
 
 export default function POSReceipt({ venta, onNuevaVenta }) {
   const userName    = useAuthStore(s => s.userName)

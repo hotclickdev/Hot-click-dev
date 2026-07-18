@@ -6,7 +6,7 @@ import useChatStore from '@/store/chatStore'
 import { shoppingAssistantService } from '@/services/shoppingAssistantService'
 import { getOrCreateVisitorId } from '@/utils/visitorId'
 
-const fmt = (n) => new Intl.NumberFormat('es-CR').format(n ?? 0)
+import { formatNumber as fmt } from '@/utils/format'
 
 function TypingDots() {
   return (

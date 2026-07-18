@@ -9,6 +9,7 @@ import { useToast } from '@/components/ui/Toast'
 import ImportExportBar from '@/components/admin/ImportExportBar'
 import { crmService } from '@/services/crmService'
 import ClienteDetailModal from '@/components/admin/ClienteDetailModal'
+import { formatPrice } from '@/utils/format'
 
 const ESTADO_NUM = { 1: 'ACTIVO', 2: 'INACTIVO', 3: 'ELIMINADO', 4: 'SUSPENDIDO', 5: 'PENDIENTE' }
 const ESTADO_INT = { ACTIVO: 1, INACTIVO: 2 }
@@ -326,7 +327,7 @@ export default function AdminUsers() {
                             </td>
                             <td className="px-4 py-3 text-xs text-[#8e8e9a]">{c.numPedidosHist ?? 0}</td>
                             <td className="px-4 py-3 text-xs font-medium text-[#4f7cff]">
-                              ₡{new Intl.NumberFormat('es-CR').format(c.totalComprasHist ?? 0)}
+                              {formatPrice(c.totalComprasHist)}
                             </td>
                             <td className="px-4 py-3 text-xs font-medium" style={{ color: '#fbbf24' }}>
                               {c.puntosFidelidad ?? 0} pts

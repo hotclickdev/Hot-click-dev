@@ -2,7 +2,7 @@ import { useLocation, useParams, Link } from 'react-router-dom'
 import { CheckCircleIcon } from '@heroicons/react/24/solid'
 import useTiendaStore from '@/store/tiendaStore'
 
-const fmt = (n) => new Intl.NumberFormat('es-CR').format(n)
+import { formatNumber as fmt } from '@/utils/format'
 
 export default function TiendaSuccessPage() {
   const { slug }     = useParams()

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { posService } from '@/services/posService'
 
-const fmt = (n) => new Intl.NumberFormat('es-CR').format(n ?? 0)
+import { formatNumber as fmt } from '@/utils/format'
 const fmtDate = (d) => d ? new Date(d).toLocaleString('es-CR', { dateStyle: 'short', timeStyle: 'short' }) : '—'
 
 const FILTROS = [
@@ -70,7 +70,7 @@ export default function AdminPOSHistorial() {
           <h1 className="text-xl font-bold mt-1" style={{ color: 'var(--hc-text)' }}>Historial POS</h1>
         </div>
         <div className="flex items-center gap-2">
-          <div className="flex rounded-xl overflow-hidden border" style={{ borderColor: 'rgba(255,255,255,0.08)' }}>
+          <div className="flex rounded-xl overflow-hidden border" style={{ borderColor: 'var(--hc-border)' }}>
             {FILTROS.map(f => (
               <button key={f.key} onClick={() => setFiltro(f.key)}
                 className="px-3 py-1.5 text-xs font-medium transition-all"
@@ -84,7 +84,7 @@ export default function AdminPOSHistorial() {
           </div>
           <button onClick={exportCSV}
             className="px-3 py-1.5 rounded-xl text-xs font-medium transition-opacity hover:opacity-70"
-            style={{ backgroundColor: 'rgba(255,255,255,0.06)', color: 'var(--hc-muted)' }}>
+            style={{ backgroundColor: 'var(--hc-surface)', color: 'var(--hc-muted)', border: '1px solid var(--hc-border)' }}>
             CSV
           </button>
         </div>
@@ -95,10 +95,10 @@ export default function AdminPOSHistorial() {
         {[
           { label: 'Total vendido',   value: `₡${fmt(totalVendido)}`,   color: 'var(--hc-accent)' },
           { label: 'Transacciones',   value: numTx,                      color: 'var(--hc-text)' },
-          { label: 'Ticket promedio', value: `₡${fmt(ticketPromedio)}`,  color: '#34d399' },
+          { label: 'Ticket promedio', value: `₡${fmt(ticketPromedio)}`,  color: '#178A50' },
         ].map(k => (
           <div key={k.label} className="rounded-xl p-4"
-            style={{ backgroundColor: 'var(--hc-surface)', border: '1px solid rgba(255,255,255,0.06)' }}>
+            style={{ backgroundColor: 'var(--hc-surface)', border: '1px solid var(--hc-border)' }}>
             <p className="text-xs" style={{ color: 'var(--hc-muted)' }}>{k.label}</p>
             <p className="text-xl font-black mt-1" style={{ color: k.color }}>{k.value}</p>
           </div>
@@ -116,11 +116,11 @@ export default function AdminPOSHistorial() {
           <p className="text-sm">Sin ventas POS para este período</p>
         </div>
       ) : (
-        <div className="rounded-2xl overflow-hidden border" style={{ borderColor: 'rgba(255,255,255,0.07)' }}>
+        <div className="rounded-2xl overflow-hidden border" style={{ borderColor: 'var(--hc-border)' }}>
           <div className="overflow-x-auto">
           <table className="w-full min-w-[480px] text-sm">
             <thead>
-              <tr style={{ backgroundColor: 'rgba(255,255,255,0.03)' }}>
+              <tr style={{ backgroundColor: 'var(--hc-bg)' }}>
                 {['Hora','Cliente','Ítems','Método','Total'].map(h => (
                   <th key={h} className="text-left px-4 py-3 text-xs font-medium"
                     style={{ color: 'var(--hc-muted)' }}>{h}</th>
@@ -132,8 +132,8 @@ export default function AdminPOSHistorial() {
                 <>
                   <tr key={v.id}
                     onClick={() => setExpanded(expanded === v.id ? null : v.id)}
-                    className="cursor-pointer transition-colors hover:bg-white/[0.02] border-t"
-                    style={{ borderColor: 'rgba(255,255,255,0.05)' }}>
+                    className="cursor-pointer transition-colors hover:bg-black/[0.02] border-t"
+                    style={{ borderColor: 'var(--hc-border)' }}>
                     <td className="px-4 py-3 text-xs" style={{ color: 'var(--hc-muted)' }}>
                       {fmtDate(v.fechaPedido)}
                     </td>
@@ -154,7 +154,7 @@ export default function AdminPOSHistorial() {
                     </td>
                   </tr>
                   {expanded === v.id && (
-                    <tr key={`${v.id}-detail`} style={{ backgroundColor: 'rgba(255,255,255,0.02)' }}>
+                    <tr key={`${v.id}-detail`} style={{ backgroundColor: 'var(--hc-bg)' }}>
                       <td colSpan={5} className="px-6 py-3">
                         <div className="space-y-1">
                           {(v.items ?? []).map((item, i) => (
@@ -167,12 +167,12 @@ export default function AdminPOSHistorial() {
                           ))}
                           {v.descuentoTotal > 0 && (
                             <div className="flex justify-between text-xs">
-                              <span style={{ color: '#f87171' }}>Descuento</span>
-                              <span style={{ color: '#f87171' }}>-₡{fmt(v.descuentoTotal)}</span>
+                              <span style={{ color: 'var(--hc-danger)' }}>Descuento</span>
+                              <span style={{ color: 'var(--hc-danger)' }}>-₡{fmt(v.descuentoTotal)}</span>
                             </div>
                           )}
                           <div className="flex justify-between text-xs font-bold pt-1 border-t"
-                            style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
+                            style={{ borderColor: 'var(--hc-border)' }}>
                             <span style={{ color: 'var(--hc-text)' }}>Total</span>
                             <span style={{ color: 'var(--hc-accent)' }}>₡{fmt(v.totalPedido)}</span>
                           </div>

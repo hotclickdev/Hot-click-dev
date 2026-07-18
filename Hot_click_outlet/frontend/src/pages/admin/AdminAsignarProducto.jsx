@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import api from '@/services/api'
 import { useToast } from '@/components/ui/Toast'
 
-const fmt = (n) => new Intl.NumberFormat('es-CR').format(n ?? 0)
+import { formatNumber as fmt } from '@/utils/format'
 
 // ── Paso 1: Buscar o crear cliente ──────────────────────────────────────────
 

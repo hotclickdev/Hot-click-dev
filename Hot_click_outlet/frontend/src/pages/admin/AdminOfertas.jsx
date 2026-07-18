@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import api from '@/services/api'
 import { useToast } from '@/components/ui/Toast'
 
-const fmt = n => `₡${new Intl.NumberFormat('es-CR').format(n ?? 0)}`
+import { formatPrice as fmt } from '@/utils/format'
 
 function PctBadge({ pct }) {
   if (!pct) return null

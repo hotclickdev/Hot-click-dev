@@ -1,4 +1,5 @@
 import api from './api'
+import { formatPrice } from '@/utils/format'
 
 // ── Clientes B2B ─────────────────────────────────────────────────────────────
 
@@ -40,5 +41,5 @@ export function formatMonto(monto, moneda = 'CRC') {
   if (moneda === 'USD') {
     return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format((monto ?? 0) / 100)
   }
-  return `₡${new Intl.NumberFormat('es-CR').format(monto ?? 0)}`
+  return formatPrice(monto)
 }

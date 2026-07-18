@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import api from '@/services/api'
 
-const fmt = (n) => new Intl.NumberFormat('es-CR').format(n ?? 0)
+import { formatNumber as fmt } from '@/utils/format'
 const fmtDate = (ts) => ts ? String(ts).slice(0, 10) : '—'
 
 const ABC_STYLE = {

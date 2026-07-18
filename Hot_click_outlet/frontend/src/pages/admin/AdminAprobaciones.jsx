@@ -1,6 +1,7 @@
 ﻿import { useState, useEffect } from 'react'
 import api from '@/services/api'
 import { useToast } from '@/components/ui/Toast'
+import { formatNumber } from '@/utils/format'
 
 const ESTADO_COLOR = {
   PENDIENTE_APROBACION: 'bg-yellow-500/15 text-yellow-400',
@@ -342,7 +343,7 @@ function ProductosPendientes({ productos, loading, aprobar, rechazar }) {
     )
   }
 
-  const fmt = n => new Intl.NumberFormat('es-CR').format(Math.round(n ?? 0))
+  const fmt = n => formatNumber(Math.round(n ?? 0))
 
   return (
     <div className="space-y-3">
@@ -457,7 +458,7 @@ function OfertasPendientes({ ofertas, loading, aprobar, rechazar }) {
     )
   }
 
-  const fmt = n => new Intl.NumberFormat('es-CR').format(Math.round(n ?? 0))
+  const fmt = n => formatNumber(Math.round(n ?? 0))
 
   return (
     <div className="space-y-3">

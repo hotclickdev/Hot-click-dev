@@ -7,7 +7,7 @@ import { shoppingAssistantService } from '@/services/shoppingAssistantService'
 import { getOrCreateVisitorId } from '@/utils/visitorId'
 import AICategoryChip from './AICategoryChip'
 
-const fmt = (n) => new Intl.NumberFormat('es-CR').format(n ?? 0)
+import { formatNumber as fmt } from '@/utils/format'
 
 const PANEL_CSS_ID = 'hc-panel-css'
 const PANEL_CSS = `

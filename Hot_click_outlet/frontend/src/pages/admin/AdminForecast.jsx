@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
 import api from '@/services/api'
 
-const fmt = (n) => new Intl.NumberFormat('es-CR').format(Math.round(n ?? 0))
+import { formatNumber } from '@/utils/format'
+const fmt = (n) => formatNumber(Math.round(n ?? 0))
 
 function BarChart({ data, valueKey, label, color = 'var(--hc-accent)', maxVal }) {
   const max = maxVal ?? Math.max(...data.map(d => Number(d[valueKey] ?? 0)), 1)

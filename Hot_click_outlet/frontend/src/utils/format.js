@@ -4,6 +4,9 @@ export const formatPrice = (price) =>
     maximumFractionDigits: 0,
   }).format(price ?? 0)}`
 
+// Número con separador de miles es-CR, sin símbolo (el ₡ lo pone el JSX)
+export const formatNumber = (n) => new Intl.NumberFormat('es-CR').format(n ?? 0)
+
 export const formatDate = (date) =>
   new Intl.DateTimeFormat('es-CR', {
     year: 'numeric',

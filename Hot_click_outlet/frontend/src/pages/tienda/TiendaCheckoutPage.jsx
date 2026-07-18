@@ -4,7 +4,7 @@ import { ArrowLeftIcon } from '@heroicons/react/24/outline'
 import tiendaService from '@/services/tiendaService'
 import useTiendaStore from '@/store/tiendaStore'
 
-const fmt = (n) => new Intl.NumberFormat('es-CR').format(n)
+import { formatNumber as fmt } from '@/utils/format'
 
 const METODOS_PAGO = [
   { value: 'SINPE_MOVIL', label: 'SINPE Móvil' },

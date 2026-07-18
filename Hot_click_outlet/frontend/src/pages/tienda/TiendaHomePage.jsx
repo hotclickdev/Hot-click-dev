@@ -4,7 +4,7 @@ import { MagnifyingGlassIcon, ShoppingCartIcon, FunnelIcon } from '@heroicons/re
 import tiendaService from '@/services/tiendaService'
 import useTiendaStore from '@/store/tiendaStore'
 
-const fmt = (n) => new Intl.NumberFormat('es-CR').format(n)
+import { formatNumber as fmt } from '@/utils/format'
 
 export default function TiendaHomePage() {
   const { slug } = useParams()

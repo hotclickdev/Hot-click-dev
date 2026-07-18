@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import api from '@/services/api'
 
-const fmt   = (n) => new Intl.NumberFormat('es-CR').format(Math.round(n ?? 0))
+import { formatNumber } from '@/utils/format'
+const fmt = (n) => formatNumber(Math.round(n ?? 0))
 const fmtPct = (n) => {
   const v = Number(n ?? 0)
   const sign = v > 0 ? '+' : ''

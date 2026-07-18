@@ -1304,7 +1304,7 @@ export default function CheckoutPage() {
                       <motion.p key="gc-ok" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
                         className="text-xs text-emerald-400 mt-1 flex items-center gap-1">
                         <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7"/></svg>
-                        Gift card válida · saldo ₡{new Intl.NumberFormat('es-CR').format(gcSaldo)}
+                        Gift card válida · saldo {formatPrice(gcSaldo)}
                       </motion.p>
                     )}
                     {gcEstado === 'invalid' && (

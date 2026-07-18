@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { giftCardService } from '@/services/giftCardService'
 
-const fmt = (n) => new Intl.NumberFormat('es-CR').format(n ?? 0)
+import { formatNumber as fmt } from '@/utils/format'
 
 const ESTADO_STYLE = {
   ACTIVA:    'text-green-400 bg-green-400/10',

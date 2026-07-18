@@ -3,7 +3,7 @@ import { crmService } from '@/services/crmService'
 import { useToast } from '@/components/ui/Toast'
 import ClienteDetailModal from '@/components/admin/ClienteDetailModal'
 
-const fmt = (n) => new Intl.NumberFormat('es-CR').format(n ?? 0)
+import { formatNumber as fmt } from '@/utils/format'
 
 const SEG_META = {
   NUEVO:     { bg: 'rgba(96,165,250,0.12)',  text: '#6490EA' },

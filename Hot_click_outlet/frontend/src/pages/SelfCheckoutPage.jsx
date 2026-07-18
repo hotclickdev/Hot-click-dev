@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useParams } from 'react-router-dom'
 import api from '@/services/api'
 
-const fmt = (n) => new Intl.NumberFormat('es-CR').format(n)
+import { formatNumber as fmt } from '@/utils/format'
 
 function ProductCard({ producto, onAdd }) {
   const [qty, setQty] = useState(0)

@@ -8,7 +8,7 @@ import { useToast } from '@/components/ui/Toast'
 import { publicacionService } from '@/services/publicacionService'
 import { productService } from '@/services/productService'
 
-const fmt = (n) => new Intl.NumberFormat('es-CR').format(n ?? 0)
+import { formatNumber as fmt, formatPrice } from '@/utils/format'
 const fmtCrc = (n) => `₡${fmt(n)}`
 
 const ESTADO_COLOR = {
@@ -669,7 +669,7 @@ export default function AdminPublicaciones() {
                         <div className="flex-1 min-w-0">
                           <p className="text-sm text-[#e8e8ed] truncate">{p.nombre}</p>
                           <p className="text-xs text-[#8e8e9a]">
-                            {p.precioVenta > 0 ? `₡${new Intl.NumberFormat('es-CR').format(p.precioVenta)}` : '—'}
+                            {p.precioVenta > 0 ? formatPrice(p.precioVenta) : '—'}
                             {p.stock !== undefined && ` · ${p.stock} en stock`}
                           </p>
                         </div>

@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
 import api from '@/services/api'
 
-const fmt = (n) => new Intl.NumberFormat('es-CR').format(Math.round(n ?? 0))
+import { formatNumber } from '@/utils/format'
+const fmt = (n) => formatNumber(Math.round(n ?? 0))
 
 const ALERTA_STYLE = {
   LIMITE:      { bg: 'rgba(239,68,68,0.1)',    color: '#f87171',  icon: '🚨' },

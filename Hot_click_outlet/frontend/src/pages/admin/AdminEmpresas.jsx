@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import api from '@/services/api'
 import { useToast } from '@/components/ui/Toast'
+import { formatNumber, formatPrice } from '@/utils/format'
 
 const PLANES = ['EMPRENDEDOR', 'PYME', 'NEGOCIO_PLUS']
 const ESTADOS = ['ACTIVO', 'SUSPENDIDO', 'INACTIVO']
@@ -63,11 +64,10 @@ const ESTADO_COLOR = {
 
 function fmt(n) {
   if (n == null) return '—'
-  return new Intl.NumberFormat('es-CR').format(n)
+  return formatNumber(n)
 }
 function fmtMoney(n) {
-  if (!n) return '₡0'
-  return `₡${new Intl.NumberFormat('es-CR').format(n)}`
+  return formatPrice(n)
 }
 function fmtDate(d) {
   if (!d) return '—'
@@ -506,7 +506,7 @@ export default function AdminEmpresas() {
                           {p.categoria && <p className="text-[10px] mt-0.5 truncate" style={{ color: 'var(--hc-muted)' }}>{p.categoria}</p>}
                           <div className="flex items-center justify-between mt-1.5">
                             <span className="text-xs font-bold" style={{ color: 'var(--hc-accent)' }}>
-                              ₡{new Intl.NumberFormat('es-CR').format(p.precio ?? 0)}
+                              {formatPrice(p.precio)}
                             </span>
                             <span className="text-[10px]" style={{ color: p.stock <= 0 ? '#f87171' : 'var(--hc-muted)' }}>
                               {p.stock <= 0 ? 'Sin stock' : `${p.stock} uds`}
@@ -535,7 +535,7 @@ export default function AdminEmpresas() {
                           <p className="text-[10px] mt-0.5" style={{ color: 'var(--hc-muted)' }}>{p.metodoPago} · {fmtDate(p.fecha)}</p>
                         </div>
                         <span className="text-sm font-bold shrink-0" style={{ color: 'var(--hc-text)' }}>
-                          ₡{new Intl.NumberFormat('es-CR').format(p.total ?? 0)}
+                          {formatPrice(p.total)}
                         </span>
                       </div>
                     ))}

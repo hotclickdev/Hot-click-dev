@@ -2,7 +2,8 @@ import { useState, useEffect, useRef } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { posService } from '@/services/posService'
 
-const fmt = (n) => new Intl.NumberFormat('es-CR').format(Math.round(n ?? 0))
+import { formatNumber } from '@/utils/format'
+const fmt = (n) => formatNumber(Math.round(n ?? 0))
 
 export default function POSPagoPage() {
   const { token }      = useParams()

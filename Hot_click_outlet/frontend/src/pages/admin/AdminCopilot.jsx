@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import api from '@/services/api'
 
-const fmt = (n) => new Intl.NumberFormat('es-CR').format(n ?? 0)
 
 function Msg({ rol, contenido, streaming }) {
   const isUser = rol === 'user'

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { HotClickMark } from '@/components/ui/BrandLogo'
 
-const fmt = (n) => new Intl.NumberFormat('es-CR').format(n ?? 0)
+import { formatNumber as fmt } from '@/utils/format'
 
 function StarRating({ rating, total }) {
   const value = Number.parseFloat(rating) || 0
@@ -34,7 +34,7 @@ function StarRating({ rating, total }) {
       </div>
       {total > 0 && (
         <span className="text-[10px]" style={{ color: '#6B7280' }}>
-          ({new Intl.NumberFormat('es-CR').format(total)})
+          ({fmt(total)})
         </span>
       )}
     </div>

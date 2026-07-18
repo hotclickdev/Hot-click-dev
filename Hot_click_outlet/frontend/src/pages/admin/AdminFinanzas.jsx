@@ -10,7 +10,7 @@ const ESTADOS_COMPLETADOS = new Set(['ENTREGADO', 'COMPLETADO'])
 import { useToast } from '@/components/ui/Toast'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
 
-const fmt     = (n) => new Intl.NumberFormat('es-CR').format(n ?? 0)
+import { formatNumber as fmt } from '@/utils/format'
 const toISO   = (d) => d.toISOString().slice(0, 10)
 
 const QUICK_DAYS = [0, 7, 30, -1]

@@ -11,7 +11,7 @@ const WHATSAPP        = '50686667888'
 const ESTADOS_SUBMITTING = new Set(['loading', 'redirecting'])
 const ESTADOS_PENDING    = new Set(['sinpe_pendiente', 'polling'])
 
-const fmt = (n) => new Intl.NumberFormat('es-CR').format(n ?? 0)
+import { formatNumber as fmt } from '@/utils/format'
 
 function Field({ label, value, onChange, placeholder, type = 'text', required }) {
   return (

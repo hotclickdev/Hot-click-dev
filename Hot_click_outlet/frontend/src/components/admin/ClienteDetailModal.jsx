@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { crmService } from '@/services/crmService'
 import { useToast } from '@/components/ui/Toast'
 
-const fmt     = (n) => new Intl.NumberFormat('es-CR').format(n ?? 0)
+import { formatNumber as fmt } from '@/utils/format'
 const fmtDate = (d) => d ? new Date(d).toLocaleDateString('es-CR') : '—'
 
 const SEGMENTOS = ['NUEVO', 'FRECUENTE', 'VIP', 'INACTIVO']

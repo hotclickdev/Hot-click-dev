@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react'
 import { crmService } from '@/services/crmService'
 
-const fmt = (n) => new Intl.NumberFormat('es-CR').format(n ?? 0)
+import { formatNumber as fmt } from '@/utils/format'
 
 const METODOS = [
   { id: 'EFECTIVO',      label: 'Efectivo',              icon: '💵', desc: 'Calcula vuelto' },

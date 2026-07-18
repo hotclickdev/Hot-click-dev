@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router-dom'
 import { TrashIcon, MinusIcon, PlusIcon, ShoppingCartIcon } from '@heroicons/react/24/outline'
 import useTiendaStore from '@/store/tiendaStore'
 
-const fmt = (n) => new Intl.NumberFormat('es-CR').format(n)
+import { formatNumber as fmt } from '@/utils/format'
 
 export default function TiendaCarritoPage() {
   const { slug } = useParams()
