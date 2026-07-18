@@ -10,8 +10,9 @@ import ImportExportBar from '@/components/admin/ImportExportBar'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { RetryBanner } from '@/components/ui/RetryBanner'
 import { useStickyState } from '@/hooks/useStickyState'
+import { ORDER_STATUSES, ORDER_FLOW_RETIRO, ORDER_FLOW_ENVIO } from '@/utils/orderStatus'
 
-export const FILTERS = ['Todos', 'PENDIENTE', 'PAGADO', 'EN_PREPARACION', 'LISTO_RETIRO', 'ENVIADO', 'ENTREGADO', 'COMPLETADO', 'CANCELADO']
+export const FILTERS = ['Todos', ...ORDER_STATUSES]
 
 const ESTADO_STYLE = {
   PENDIENTE:      { bg: '#f7ead2',                text: '#8a5a00', border: 'rgba(138,90,0,0.3)' },
@@ -35,22 +36,19 @@ export function EstadoBadge({ estado }) {
   )
 }
 
-const ETAPAS_RETIRO = [
-  { key: 'PENDIENTE',      labelKey: 'adminOrders.stepPending' },
-  { key: 'PAGADO',         labelKey: 'adminOrders.stepPaid' },
-  { key: 'EN_PREPARACION', labelKey: 'adminOrders.stepPrep' },
-  { key: 'LISTO_RETIRO',   labelKey: 'adminOrders.stepReady' },
-  { key: 'ENTREGADO',      labelKey: 'adminOrders.stepPickedUp' },
-  { key: 'COMPLETADO',     labelKey: 'adminOrders.stepCompleted' },
-]
-const ETAPAS_ENVIO = [
-  { key: 'PENDIENTE',      labelKey: 'adminOrders.stepPending' },
-  { key: 'PAGADO',         labelKey: 'adminOrders.stepPaid' },
-  { key: 'EN_PREPARACION', labelKey: 'adminOrders.stepPrep' },
-  { key: 'ENVIADO',        labelKey: 'adminOrders.stepShipped' },
-  { key: 'ENTREGADO',      labelKey: 'adminOrders.stepDelivered' },
-  { key: 'COMPLETADO',     labelKey: 'adminOrders.stepCompleted' },
-]
+// ENTREGADO se lee distinto según el flujo (retirado vs. entregado a domicilio)
+const STEP_LABEL_RETIRO = {
+  PENDIENTE: 'adminOrders.stepPending', PAGADO: 'adminOrders.stepPaid',
+  EN_PREPARACION: 'adminOrders.stepPrep', LISTO_RETIRO: 'adminOrders.stepReady',
+  ENTREGADO: 'adminOrders.stepPickedUp', COMPLETADO: 'adminOrders.stepCompleted',
+}
+const STEP_LABEL_ENVIO = {
+  PENDIENTE: 'adminOrders.stepPending', PAGADO: 'adminOrders.stepPaid',
+  EN_PREPARACION: 'adminOrders.stepPrep', ENVIADO: 'adminOrders.stepShipped',
+  ENTREGADO: 'adminOrders.stepDelivered', COMPLETADO: 'adminOrders.stepCompleted',
+}
+const ETAPAS_RETIRO = ORDER_FLOW_RETIRO.map((key) => ({ key, labelKey: STEP_LABEL_RETIRO[key] }))
+const ETAPAS_ENVIO  = ORDER_FLOW_ENVIO.map((key) => ({ key, labelKey: STEP_LABEL_ENVIO[key] }))
 
 function StepTracker({ estado, esRetiro, onStep, saving }) {
   const { t } = useTranslation()

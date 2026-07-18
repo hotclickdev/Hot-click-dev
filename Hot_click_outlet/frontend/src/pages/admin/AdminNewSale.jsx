@@ -10,23 +10,19 @@ import { ventaService } from '@/services/orderService'
 import { crmService } from '@/services/crmService'
 import { useToast } from '@/components/ui/Toast'
 import { formatPrice } from '@/utils/format'
+import { ORDER_FLOW_RETIRO, ORDER_FLOW_ENVIO } from '@/utils/orderStatus'
 
-const ETAPAS_RETIRO = [
-  { key: 'PENDIENTE',      label: 'Pendiente' },
-  { key: 'PAGADO',         label: 'Pago confirmado' },
-  { key: 'EN_PREPARACION', label: 'En preparación' },
-  { key: 'LISTO_RETIRO',   label: 'Listo p/ retirar' },
-  { key: 'ENTREGADO',      label: 'Retirado' },
-  { key: 'COMPLETADO',     label: 'Completado' },
-]
-const ETAPAS_ENVIO = [
-  { key: 'PENDIENTE',      label: 'Pendiente' },
-  { key: 'PAGADO',         label: 'Pago confirmado' },
-  { key: 'EN_PREPARACION', label: 'En preparación' },
-  { key: 'ENVIADO',        label: 'Enviado' },
-  { key: 'ENTREGADO',      label: 'Entregado' },
-  { key: 'COMPLETADO',     label: 'Completado' },
-]
+// ENTREGADO se lee distinto según el flujo (retirado vs. entregado a domicilio)
+const STEP_LABEL_RETIRO = {
+  PENDIENTE: 'Pendiente', PAGADO: 'Pago confirmado', EN_PREPARACION: 'En preparación',
+  LISTO_RETIRO: 'Listo p/ retirar', ENTREGADO: 'Retirado', COMPLETADO: 'Completado',
+}
+const STEP_LABEL_ENVIO = {
+  PENDIENTE: 'Pendiente', PAGADO: 'Pago confirmado', EN_PREPARACION: 'En preparación',
+  ENVIADO: 'Enviado', ENTREGADO: 'Entregado', COMPLETADO: 'Completado',
+}
+const ETAPAS_RETIRO = ORDER_FLOW_RETIRO.map((key) => ({ key, label: STEP_LABEL_RETIRO[key] }))
+const ETAPAS_ENVIO  = ORDER_FLOW_ENVIO.map((key) => ({ key, label: STEP_LABEL_ENVIO[key] }))
 
 function SaleStepTracker({ estado, esRetiro }) {
   const etapas  = esRetiro ? ETAPAS_RETIRO : ETAPAS_ENVIO
