@@ -69,6 +69,7 @@ public class AuthController {
     @Autowired private com.hotclick.service.OtpService  otpService;
     @Autowired private SecurityAuditService              securityAuditService;
     @Autowired private SecurityDetectionService          securityDetectionService;
+    @Autowired private com.hotclick.service.GeoIpService geoIpService;
     @Autowired private com.hotclick.service.TelegramService telegramService;
     @Autowired private com.hotclick.service.TurnstileService turnstileService;
 
@@ -443,6 +444,7 @@ public class AuthController {
         usuarioService.resetearIntentosFallidos(usuario.getId());
         usuarioService.actualizarUltimoAcceso(usuario.getId());
         try { securityAuditService.logLoginSuccess(usuario.getId(), usuario.getCorreo(), httpRequest); } catch (Exception e) { log.warn("audit error: {}", e.getMessage()); }
+        try { geoIpService.checkAsync(securityAuditService.getIp(httpRequest), usuario.getId(), usuario.getCorreo()); } catch (Exception e) { log.warn("geoip error: {}", e.getMessage()); }
 
         boolean esAdminIT = usuario.getRoles().stream()
             .anyMatch(r -> Constants.ROL_ADMIN.equals(r.getNombreRol()));
