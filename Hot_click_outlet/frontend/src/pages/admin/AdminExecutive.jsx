@@ -72,6 +72,7 @@ export default function AdminExecutive() {
     const token   = rawAuth ? (JSON.parse(rawAuth)?.state?.token ?? '') : ''
 
     try {
+      // SSE streaming: fetch a propósito — axios (XHR) no soporta leer el ReadableStream de la respuesta
       const response = await fetch('/api/admin/executive/ai-summary', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}` },

@@ -36,7 +36,8 @@ export const securityService = {
   bloquearIp:       (ip, motivo)    => api.post('/security/ips-bloqueadas', { ip, motivo }),
   desbloquearIp:    (ip)            => api.delete(`/security/ips-bloqueadas/${encodeURIComponent(ip)}`),
 
-  // Export CSV — retorna URL directa para descargar
-  getExportUrl: (period = '7d') =>
-    `${api.defaults.baseURL}/security/eventos/export?period=${period}`,
+  // Export CSV — descarga autenticada vía la instancia api (adjunta el JWT real)
+  exportCsv: (period = '7d') =>
+    api.get(`/security/eventos/export?period=${period}`, { responseType: 'blob' })
+      .then(r => r.data),
 }

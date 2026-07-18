@@ -94,6 +94,7 @@ export default function AdminCopilot() {
       const rawAuth = localStorage.getItem('hotclick-auth')
       const token = rawAuth ? (JSON.parse(rawAuth)?.state?.token ?? '') : ''
 
+      // SSE streaming: fetch a propósito — axios (XHR) no soporta leer el ReadableStream de la respuesta
       const response = await fetch('/api/admin/ai/chat', {
         method: 'POST',
         headers: {

@@ -6,4 +6,7 @@ export const soporteService = {
 
   crearTicket: ({ titulo, descripcion, fotoUrl }) =>
     api.post('/soporte/tickets', { titulo, descripcion, fotoUrl }),
+
+  enviarContacto: (form) =>
+    api.post('/contacto', form),
 }

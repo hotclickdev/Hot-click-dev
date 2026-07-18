@@ -3,6 +3,7 @@ import { useAuth, useUser } from '@clerk/react'
 import { useNavigate } from 'react-router-dom'
 import useAuthStore from '@/store/authStore'
 import { useToast } from '@/components/ui/Toast'
+import { authService } from '@/services/authService'
 
 /**
  * After Clerk completes the OAuth flow, this page:
@@ -47,21 +48,12 @@ export default function SSOComplete() {
           throw new Error('No se pudo obtener el email de tu cuenta Google')
         }
 
-        const res = await fetch('/api/auth/clerk-sync', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${clerkToken}`,
-            'Content-Type': 'application/json',
-          },
-          // email incluido como fallback para cuando el JWT template no está configurado.
-          // El backend prefiere el email del JWT verificado si está disponible.
-          body: JSON.stringify({ email, nombre, apellido, fotoUrl }),
-        })
+        // email incluido como fallback para cuando el JWT template no está configurado.
+        // El backend prefiere el email del JWT verificado si está disponible.
+        const { ok, status, json } = await authService.clerkSync(clerkToken, { email, nombre, apellido, fotoUrl })
 
-        const json = await res.json().catch(() => ({}))
-
-        if (!res.ok || !json.success) {
-          throw new Error(json.message || `Error del servidor (${res.status})`)
+        if (!ok || !json.success) {
+          throw new Error(json.message || `Error del servidor (${status})`)
         }
 
         if (json.success && json.data) {

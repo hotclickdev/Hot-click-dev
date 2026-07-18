@@ -6,6 +6,7 @@ import MainLayout from '@/layouts/MainLayout'
 import Button from '@/components/ui/Button'
 import Input from '@/components/ui/Input'
 import { useToast } from '@/components/ui/Toast'
+import { soporteService } from '@/services/soporteService'
 
 const WHATSAPP = '50686667888'
 const SITE_URL = 'https://hotclick.lat'
@@ -65,12 +66,7 @@ export default function ContactoPage() {
     e.preventDefault()
     setLoading(true)
     try {
-      const res = await fetch('/api/contacto', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
-      })
-      if (!res.ok) throw new Error(res.statusText || 'Error al enviar el formulario')
+      await soporteService.enviarContacto(form)
       setSent(true)
       toast({ message: t('contacto.successToast'), type: 'success' })
     } catch {

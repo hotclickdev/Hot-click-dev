@@ -95,4 +95,22 @@ export const authService = {
   /** Disable Email OTP (requires password confirmation) */
   disableEmailOtp: (contrasena) =>
     api.post('/auth/2fa/email/disable', { contrasena }),
+
+  /**
+   * Sincroniza la sesión de Clerk con el backend y devuelve el JSON crudo.
+   * Usa fetch a propósito: el Bearer es el token de CLERK, y el interceptor
+   * de `api` lo pisaría con el JWT propio (posiblemente stale) de hotclick-auth.
+   */
+  clerkSync: async (clerkToken, datos) => {
+    const res = await fetch('/api/auth/clerk-sync', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${clerkToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(datos),
+    })
+    const json = await res.json().catch(() => ({}))
+    return { ok: res.ok, status: res.status, json }
+  },
 }

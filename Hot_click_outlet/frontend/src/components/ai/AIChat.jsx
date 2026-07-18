@@ -240,6 +240,7 @@ export default function AIChat({
     let assembled = ''
     let productos = []
     try {
+      // SSE streaming: fetch a propósito — axios (XHR) no soporta leer el ReadableStream de la respuesta
       const response = await fetch(`/api/public/chat?slug=${encodeURIComponent(empresaSlug)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

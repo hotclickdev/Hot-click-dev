@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import Spinner from '@/components/ui/Spinner'
 import { securityService } from '@/services/securityService'
 import { adminService } from '@/services/orderService'
-import api from '@/services/api'
+import api, { checkHealth } from '@/services/api'
 
 // ── Constantes ──────────────────────────────────────────────────────────────
 
@@ -688,10 +688,7 @@ function EventosTab() {
   useEffect(() => { load(0) }, [load])
 
   const downloadCsv = () => {
-    const url = securityService.getExportUrl(exportPeriod)
-    const token = localStorage.getItem('token') || sessionStorage.getItem('token') || ''
-    fetch(url, { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => r.blob())
+    securityService.exportCsv(exportPeriod)
       .then(blob => {
         const a = document.createElement('a')
         a.href = URL.createObjectURL(blob)
@@ -1425,16 +1422,7 @@ function SistemaTab() {
   const [serverStatus, setServerStatus] = useState(null)
 
   useEffect(() => {
-    const check = async () => {
-      try {
-        const t0 = Date.now()
-        const res = await fetch('/api/health')
-        setServerStatus({ up: res.ok, ms: Date.now() - t0 })
-      } catch {
-        setServerStatus({ up: false, ms: null })
-      }
-    }
-    check()
+    checkHealth().then(setServerStatus)
   }, [])
 
   const herramientas = [

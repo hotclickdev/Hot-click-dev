@@ -4,6 +4,7 @@ import { motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import Spinner from '@/components/ui/Spinner'
 import { adminService, ventaService } from '@/services/orderService'
+import { checkHealth } from '@/services/api'
 import { formatPrice } from '@/utils/format'
 import useAuthStore from '@/store/authStore'
 
@@ -71,15 +72,7 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     if (userRole !== 'ADMIN') return
-    const check = async () => {
-      try {
-        const t0 = Date.now()
-        const res = await fetch('/api/health')
-        setServerStatus({ up: res.ok, ms: Date.now() - t0 })
-      } catch {
-        setServerStatus({ up: false, ms: null })
-      }
-    }
+    const check = () => checkHealth().then(setServerStatus)
     check()
     const interval = setInterval(check, 30000)
     return () => clearInterval(interval)

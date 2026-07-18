@@ -1,6 +1,9 @@
 import api from './api'
 import axios from 'axios'
 
+// Instancia sin interceptores a propósito: los endpoints de pago QR los abre el
+// cliente final en SU teléfono, sin sesión — el JWT del cajero no debe viajar ahí
+// y un 401 no debe redirigir a /login.
 const publicApi = axios.create({ baseURL: api.defaults.baseURL })
 
 export const posService = {

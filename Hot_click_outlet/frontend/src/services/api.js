@@ -23,14 +23,16 @@ api.interceptors.request.use((config) => {
 
 // Auto-unwrap ResponseDTO { success, message, data }
 // Responses sin ese shape (AuthResponse, Maps) pasan sin cambios
+export const unwrapResponseDTO = (response) => {
+  const d = response.data
+  if (d && 'success' in d && 'data' in d && d.data !== undefined && d.data !== null) {
+    response.data = d.data
+  }
+  return response
+}
+
 api.interceptors.response.use(
-  (response) => {
-    const d = response.data
-    if (d && 'success' in d && 'data' in d && d.data !== undefined && d.data !== null) {
-      response.data = d.data
-    }
-    return response
-  },
+  unwrapResponseDTO,
   async (error) => {
     const status   = error.response?.status
     const original = error.config
@@ -68,6 +70,17 @@ api.interceptors.response.use(
 
 export function registrarConsentimiento(tipo) {
   return api.post('/consentimiento', { tipo }).catch(() => {})
+}
+
+/** Ping al backend con latencia, para los badges de estado del panel admin. */
+export async function checkHealth() {
+  const t0 = Date.now()
+  try {
+    await api.get('/health')
+    return { up: true, ms: Date.now() - t0 }
+  } catch {
+    return { up: false, ms: null }
+  }
 }
 
 export default api

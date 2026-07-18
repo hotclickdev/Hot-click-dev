@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { unwrapResponseDTO } from './api'
 import { normalizeProduct } from './productService'
 import useTiendaStore from '../store/tiendaStore'
 
@@ -21,17 +22,9 @@ tiendaApi.interceptors.request.use((config) => {
   return config
 })
 
-// Auto-unwrap ResponseDTO { success, message, data }
-tiendaApi.interceptors.response.use(
-  (response) => {
-    const d = response.data
-    if (d && 'success' in d && 'data' in d && d.data !== undefined && d.data !== null) {
-      response.data = d.data
-    }
-    return response
-  },
-  (error) => Promise.reject(error)
-)
+// Auto-unwrap ResponseDTO { success, message, data } — mismo unwrap que api.js,
+// pero SIN su manejo de 401 (acá no hay sesión que refrescar ni login al que redirigir)
+tiendaApi.interceptors.response.use(unwrapResponseDTO, (error) => Promise.reject(error))
 
 const tiendaService = {
   /** Metadatos públicos de la tienda: nombre, logo, colores. */
