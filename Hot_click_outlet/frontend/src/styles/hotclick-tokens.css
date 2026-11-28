@@ -315,6 +315,8 @@ html.dark .hc-tenant-theme,
   --hc-rail-hover: rgba(255, 255, 255, 0.06);
   --hc-rail-activo: rgba(255, 255, 255, 0.10);
   --hc-consola-sombra: 0 1px 3px rgba(20, 23, 28, 0.12);
+  /* Ámbar más oscuro: #9A6700 sobre warning-bg da 4,41:1; este da 5,27:1. */
+  --color-hc-warning: #8A5C00;
 }
 
 html.dark .hc-consola,
@@ -341,5 +343,8 @@ html.dark .hc-consola,
   --color-hc-green-50: #15301F;
   --color-hc-warning-bg: #33281A;
   --color-hc-danger-bg: #3A1C1B;
+  --color-hc-warning: #E5A93D;
+  /* Rojo de texto más claro: #F0524A sobre #3A1C1B da 4,41:1; este da 5,15:1. */
+  --color-hc-primary-text: #F26A62;
   color-scheme: dark;
 }

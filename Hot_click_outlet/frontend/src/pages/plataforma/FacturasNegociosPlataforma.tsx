@@ -131,6 +131,12 @@ export default function FacturasNegociosPlataforma() {
     }
   }
 
+  /** Al cerrar el panel el foco vuelve al botón de la fila, aunque se haya abierto tocando la fila. */
+  function cerrarDetalle(id: number) {
+    setElegida(null)
+    requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`button[data-factura="${id}"]`)?.focus())
+  }
+
   function actualizar(f: FacturaNegocioAdmin) {
     setElegida(f)
     setDatos((d) => d ? { ...d, contenido: d.contenido.map((x) => (x.id === f.id ? f : x)) } : d)
@@ -184,7 +190,7 @@ export default function FacturasNegociosPlataforma() {
               )}
               {datos.contenido.map((f) => (
                 <tr key={f.id} className={`cursor-pointer transition-colors last:[&>td]:border-b-0 hover:bg-hc-blue-50 ${elegida?.id === f.id ? 'bg-hc-blue-50' : ''}`} onClick={() => setElegida(f)}>
-                  <td className={TD}><button type="button" className="rounded text-left font-semibold text-hc-blue-600 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hc-blue-600" onClick={() => setElegida(f)}>{f.nombreNegocio ?? `Negocio ${f.empresaId}`}</button></td>
+                  <td className={TD}><button type="button" data-factura={f.id} className="rounded text-left font-semibold text-hc-blue-600 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hc-blue-600" onClick={(evento) => { evento.stopPropagation(); setElegida(f) }}>{f.nombreNegocio ?? `Negocio ${f.empresaId}`}</button></td>
                   <td className={`${TD} text-hc-n-600`}>{textoPeriodo(f.periodoDesde, f.periodoHasta)}</td>
                   <td className={`${TD} text-right font-semibold tabular-nums`}>{formatPrice(f.montoCrc)}</td>
                   <td className={`${TD} text-hc-n-600`}>{f.fechaLimite}</td>
@@ -205,7 +211,7 @@ export default function FacturasNegociosPlataforma() {
         </div>
       )}
       {elegida && (
-        <PanelLateral titulo={elegida.nombreNegocio ?? `Negocio ${elegida.empresaId}`} detalle="Factura del negocio a HotClick" onCerrar={() => setElegida(null)}>
+        <PanelLateral titulo={elegida.nombreNegocio ?? `Negocio ${elegida.empresaId}`} detalle="Factura del negocio a HotClick" onCerrar={() => cerrarDetalle(elegida.id)}>
           <Detalle key={elegida.id} f={elegida} onCambio={actualizar} />
         </PanelLateral>
       )}

@@ -12,9 +12,9 @@ export default function CuentaPlataforma() {
   return (
     <div className="flex flex-col gap-3.5">
       <Encabezado titulo="Cuenta" detalle="Tu acceso a la consola de HotClick." />
-      <div className="grid items-start gap-3.5 xl:grid-cols-[minmax(0,1fr)_minmax(280px,0.6fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3.5 xl:grid-cols-[minmax(0,1fr)_minmax(280px,0.6fr)]">
         <section className={`${TARJETA} flex flex-col gap-3`}>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-hc-blue-100 font-display text-lg font-bold text-hc-blue-600">
               {visible.slice(0, 1).toUpperCase()}
             </span>

@@ -106,7 +106,7 @@ export default function InicioPlataforma() {
           </section>
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-3.5">
+        <div className="flex min-w-0 flex-col gap-3.5">
           <ListaSalud titulo="Para decidir hoy">
             <FilaSalud nombre="En revisión" detalle="Negocios esperando aprobación" nivel={nivelDe(pulso?.revision, 'alerta')} estado={cifra(pulso?.revision)} />
             <FilaSalud nombre="Suspendidos" detalle="Suspendidos, inactivos o rechazados" nivel={nivelDe(pulso?.suspendidos, 'mal')} estado={cifra(pulso?.suspendidos)} />
@@ -122,7 +122,7 @@ export default function InicioPlataforma() {
               {pulso && pulso.actividad.length === 0 && <li className="py-2 text-sm text-hc-n-600">Sin movimientos recientes.</li>}
             </ul>
           </section>
-        </aside>
+        </div>
       </div>
     </div>
   )

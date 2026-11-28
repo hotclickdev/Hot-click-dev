@@ -97,7 +97,7 @@ export function Marco({ principal, lado }: { principal: ReactNode; lado: ReactNo
   return (
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
       <div className="flex min-w-0 flex-col gap-4">{principal}</div>
-      <aside className="flex min-w-0 flex-col gap-3">{lado}</aside>
+      <div className="flex min-w-0 flex-col gap-3">{lado}</div>
     </div>
   )
 }
@@ -240,6 +240,8 @@ export function BarraAvance({ pct, etiqueta, valor, superado }: { pct: number; e
   )
 }
 
+const ENFOCABLES = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])'
+
 /**
  * Panel lateral (`.panel`): entra desde la derecha sobre un velo. Cierra con Esc,
  * con el botón «Cerrar» o tocando el velo, y devuelve el foco a quien lo abrió.
@@ -257,12 +259,34 @@ export function PanelLateral({ titulo, detalle, onCerrar, children }: {
     const previo = document.activeElement instanceof HTMLElement ? document.activeElement : null
     panel.current?.focus()
     function tecla(evento: KeyboardEvent) {
-      if (evento.key === 'Escape') cerrar.current()
+      if (evento.key === 'Escape') {
+        cerrar.current()
+        return
+      }
+      if (evento.key !== 'Tab' || !panel.current) return
+      // Trampa de foco: el panel es modal, Tab y Mayús+Tab giran dentro de él.
+      const enfocables = Array.from(panel.current.querySelectorAll<HTMLElement>(ENFOCABLES))
+        .filter((nodo) => !nodo.hasAttribute('disabled') && nodo.getClientRects().length > 0)
+      if (enfocables.length === 0) {
+        evento.preventDefault()
+        panel.current.focus()
+        return
+      }
+      const primero = enfocables[0]
+      const ultimo = enfocables[enfocables.length - 1]
+      const activo = document.activeElement
+      if (evento.shiftKey && (activo === primero || activo === panel.current)) {
+        evento.preventDefault()
+        ultimo.focus()
+      } else if (!evento.shiftKey && (activo === ultimo || !panel.current.contains(activo))) {
+        evento.preventDefault()
+        primero.focus()
+      }
     }
     document.addEventListener('keydown', tecla)
     return () => {
       document.removeEventListener('keydown', tecla)
-      previo?.focus()
+      if (previo && previo !== document.body && previo.isConnected) previo.focus()
     }
   }, [])
   return (

@@ -118,11 +118,11 @@ function ListaNegocios({ activo, marca, onRapida }: { activo?: string; marca: nu
                 <Link
                   to={`/plataforma/negocios/${negocioId}`}
                   aria-current={elegido ? 'page' : undefined}
-                  className={`relative grid gap-1.5 px-3.5 py-3 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-hc-blue-600 ${elegido ? 'bg-hc-blue-50 before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-[3px] before:bg-hc-primary' : 'hover:bg-hc-n-50'}`}
+                  className={`relative grid min-w-0 gap-1.5 px-3.5 py-3 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-hc-blue-600 ${elegido ? 'bg-hc-blue-50 before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-[3px] before:bg-hc-primary' : 'hover:bg-hc-n-50'}`}
                 >
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="truncate font-semibold text-hc-n-900">{texto(fila.nombreComercial, texto(fila.nombreEmpresa, 'Negocio'))}</span>
-                    <Chip tono={est.tono}>{est.texto}</Chip>
+                  <span className="flex min-w-0 items-center justify-between gap-2">
+                    <span className="min-w-0 flex-1 truncate font-semibold text-hc-n-900">{texto(fila.nombreComercial, texto(fila.nombreEmpresa, 'Negocio'))}</span>
+                    <span className="shrink-0"><Chip tono={est.tono}>{est.texto}</Chip></span>
                   </span>
                   <span className="flex flex-wrap items-center gap-1.5 text-[13px] text-hc-n-600">
                     <span>{textoPlan(texto(fila.plan, texto(fila.planSaas, 'Sin plan')))}</span>

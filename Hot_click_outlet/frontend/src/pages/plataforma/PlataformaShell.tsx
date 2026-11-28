@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import { HotClickMark } from '@/components/ui/BrandLogo'
@@ -233,19 +233,49 @@ function CuentaUsuario() {
   const [abierta, setAbierta] = useState(false)
   const visible = nombre?.trim() || correo || 'Administrador'
   const inicial = visible.slice(0, 1).toUpperCase()
+  const contenedor = useRef<HTMLDivElement>(null)
+  const boton = useRef<HTMLButtonElement>(null)
+  const menu = useRef<HTMLDivElement>(null)
 
+  /* Patrón menú: al abrir el foco entra al primer ítem; flechas, Inicio y Fin se mueven
+     entre ítems; Esc cierra y devuelve el foco al botón; Tab o un clic afuera lo cierran. */
   useEffect(() => {
     if (!abierta) return
+    const items = () => Array.from(menu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])
+    items()[0]?.focus()
     function tecla(evento: KeyboardEvent) {
-      if (evento.key === 'Escape') setAbierta(false)
+      const lista = items()
+      const actual = lista.indexOf(document.activeElement as HTMLElement)
+      if (evento.key === 'Escape') {
+        evento.preventDefault()
+        setAbierta(false)
+        boton.current?.focus()
+      } else if (evento.key === 'ArrowDown' || evento.key === 'ArrowUp') {
+        evento.preventDefault()
+        const paso = evento.key === 'ArrowDown' ? 1 : -1
+        lista[(actual + paso + lista.length) % lista.length]?.focus()
+      } else if (evento.key === 'Home' || evento.key === 'End') {
+        evento.preventDefault()
+        lista[evento.key === 'Home' ? 0 : lista.length - 1]?.focus()
+      } else if (evento.key === 'Tab') {
+        setAbierta(false)
+      }
+    }
+    function clicAfuera(evento: PointerEvent) {
+      if (contenedor.current && !contenedor.current.contains(evento.target as Node)) setAbierta(false)
     }
     document.addEventListener('keydown', tecla)
-    return () => document.removeEventListener('keydown', tecla)
+    document.addEventListener('pointerdown', clicAfuera)
+    return () => {
+      document.removeEventListener('keydown', tecla)
+      document.removeEventListener('pointerdown', clicAfuera)
+    }
   }, [abierta])
 
   return (
-    <div className="relative shrink-0">
+    <div ref={contenedor} className="relative shrink-0">
       <button
+        ref={boton}
         type="button"
         aria-expanded={abierta}
         aria-haspopup="menu"
@@ -260,16 +290,16 @@ function CuentaUsuario() {
         </span>
       </button>
       {abierta && (
-        <div role="menu" className="absolute right-0 top-12 z-30 grid w-64 gap-2 rounded-[14px] border border-hc-n-200 bg-hc-surface p-3 shadow-[0_12px_40px_rgba(0,0,0,.18)]">
+        <div ref={menu} role="menu" aria-label="Cuenta" className="absolute right-0 top-12 z-30 grid w-64 gap-2 rounded-[14px] border border-hc-n-200 bg-hc-surface p-3 shadow-[0_12px_40px_rgba(0,0,0,.18)]">
           <div>
             <p className="font-display text-base font-bold">{visible}</p>
             <p className="truncate text-xs text-hc-n-600">{correo}</p>
           </div>
           <p className="rounded-[10px] bg-hc-blue-50 px-2.5 py-1.5 text-xs font-semibold text-hc-blue-600">Vos sos el administrador, no un vendedor.</p>
-          <button type="button" role="menuitem" className={`min-h-10 w-full rounded-[12px] border border-hc-n-200 bg-hc-surface text-sm font-semibold hover:border-hc-n-400 ${FOCO}`} onClick={() => { setAbierta(false); navigate('/plataforma/cuenta') }}>
+          <button type="button" role="menuitem" tabIndex={-1} className={`min-h-10 w-full rounded-[12px] border border-hc-n-200 bg-hc-surface text-sm font-semibold hover:border-hc-n-400 ${FOCO}`} onClick={() => { setAbierta(false); navigate('/plataforma/cuenta') }}>
             Ver la cuenta
           </button>
-          <button type="button" role="menuitem" className={`min-h-10 w-full rounded-[12px] bg-hc-primary text-sm font-semibold text-white hover:brightness-105 ${FOCO}`} onClick={cerrarSesionCompleta}>
+          <button type="button" role="menuitem" tabIndex={-1} className={`min-h-10 w-full rounded-[12px] bg-hc-primary text-sm font-semibold text-white hover:brightness-105 ${FOCO}`} onClick={cerrarSesionCompleta}>
             Salir
           </button>
         </div>

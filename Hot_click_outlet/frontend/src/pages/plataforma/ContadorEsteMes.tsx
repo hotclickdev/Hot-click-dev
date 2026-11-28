@@ -38,6 +38,20 @@ function Vencimiento({ evento }: { evento: Evento | null }) {
   )
 }
 
+/** La pantalla solo se arma si la respuesta trae la forma esperada (objeto con renta y su progreso). */
+function esEsteMes(valor: unknown): valor is EsteMes {
+  if (!valor || typeof valor !== 'object' || Array.isArray(valor)) return false
+  const renta = (valor as { renta?: unknown }).renta
+  if (!renta || typeof renta !== 'object' || Array.isArray(renta)) return false
+  const r = renta as { progreso?: unknown; tramosDetalle?: unknown }
+  if (!r.progreso || typeof r.progreso !== 'object' || !Array.isArray(r.tramosDetalle)) return false
+  const rts = (valor as { rts?: unknown }).rts
+  if (rts == null) return true
+  if (typeof rts !== 'object' || Array.isArray(rts)) return false
+  const t = rts as Record<string, unknown>
+  return !!t.progresoTope && !!t.trimestreADeclarar && !!t.trimestreEnCurso
+}
+
 /** Pestaña «Este mes»: lo que corresponde al régimen activo, más renta. */
 export function ContadorEsteMes() {
   const [d, setD] = useState<EsteMes | null>(null)
@@ -45,7 +59,11 @@ export function ContadorEsteMes() {
 
   useEffect(() => {
     contadorService.esteMes()
-      .then((r) => setD(datos<EsteMes>(r)))
+      .then((r) => {
+        const cuerpo = datos<EsteMes>(r)
+        if (esEsteMes(cuerpo)) setD(cuerpo)
+        else setError(true)
+      })
       .catch((err: unknown) => { console.error(err); setError(true) })
   }, [])
 
