@@ -13,10 +13,10 @@ const FOCO = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visib
 export const TARJETA = 'rounded-[14px] border border-hc-n-200 bg-hc-surface p-4'
 export const TITULO = 'font-display text-base font-bold leading-[22px] text-hc-n-900'
 export const SUBTITULO = 'text-sm text-hc-n-500'
-export const BOTON_PRIMARIO = `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-hc-primary bg-hc-primary px-4 text-sm font-semibold text-white transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60 ${FOCO}`
-export const BOTON_SECUNDARIO = `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-hc-n-200 bg-hc-surface px-4 text-sm font-semibold text-hc-n-900 transition hover:border-hc-n-400 disabled:cursor-not-allowed disabled:opacity-60 ${FOCO}`
-export const BOTON_AZUL = `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-hc-blue-100 bg-hc-blue-50 px-4 text-sm font-semibold text-hc-blue-600 transition hover:border-hc-blue-600 disabled:cursor-not-allowed disabled:opacity-60 ${FOCO}`
-export const CAMPO = 'min-h-11 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-sm text-hc-n-900 outline-none focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)]'
+export const BOTON_PRIMARIO = `inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] border border-hc-primary bg-hc-primary px-4 text-sm font-semibold text-white transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60 ${FOCO}`
+export const BOTON_SECUNDARIO = `inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] border border-hc-n-200 bg-hc-surface px-4 text-sm font-semibold text-hc-n-900 transition hover:border-hc-n-400 disabled:cursor-not-allowed disabled:opacity-60 ${FOCO}`
+export const BOTON_AZUL = `inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] border border-hc-blue-100 bg-hc-blue-50 px-4 text-sm font-semibold text-hc-blue-600 transition hover:border-hc-blue-600 disabled:cursor-not-allowed disabled:opacity-60 ${FOCO}`
+export const CAMPO = 'min-h-11 w-full rounded-[12px] border border-hc-n-200 bg-hc-surface px-3 text-sm text-hc-n-900 outline-none focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)]'
 
 /* Tabla del prototipo: caja con scroll propio, cabecera gris y cifras alineadas a la derecha. */
 export const TABLA_CAJA = 'overflow-x-auto rounded-[14px] border border-hc-n-200 bg-hc-surface'
@@ -26,7 +26,7 @@ export const TD = 'whitespace-nowrap border-b border-hc-n-200 px-3.5 py-2.5'
 
 export function MarcoIcono({ id }: { id: string }) {
   return (
-    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-hc-blue-50 text-hc-blue-600">
+    <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-hc-blue-50 text-hc-blue-600">
       <IconoDominio id={id} />
     </span>
   )
@@ -111,7 +111,7 @@ export function Segmento({ opciones, valor, onChange, etiqueta }: {
 }) {
   return (
     <div className="max-w-full justify-self-start overflow-x-auto">
-      <div className="inline-flex gap-0.5 rounded-xl bg-hc-n-100 p-1" role="tablist" aria-label={etiqueta}>
+      <div className="inline-flex gap-0.5 rounded-[12px] bg-hc-n-100 p-1" role="tablist" aria-label={etiqueta}>
         {opciones.map((opcion) => (
           <button
             key={opcion.id}

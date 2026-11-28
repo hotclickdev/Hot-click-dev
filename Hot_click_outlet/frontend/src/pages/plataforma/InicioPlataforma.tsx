@@ -26,7 +26,7 @@ export default function InicioPlataforma() {
         titulo="Inicio"
         detalle="Qué se movió en HotClick y qué pide una decisión."
         extra={(
-          <div role="group" aria-label="Periodo" className="inline-flex gap-0.5 rounded-xl bg-hc-n-100 p-1">
+          <div role="group" aria-label="Periodo" className="inline-flex gap-0.5 rounded-[12px] bg-hc-n-100 p-1">
             {([7, 30] as const).map((opcion) => (
               <button
                 key={opcion}

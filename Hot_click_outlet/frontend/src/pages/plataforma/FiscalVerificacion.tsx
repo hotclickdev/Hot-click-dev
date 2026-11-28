@@ -87,7 +87,7 @@ export default function FiscalVerificacion({ id, alCambiar }: { id: string; alCa
       </div>
 
       {duplicada && (
-        <p role="alert" className="rounded-xl bg-hc-danger-bg px-3 py-2 text-sm font-semibold text-hc-primary-text">
+        <p role="alert" className="rounded-[12px] bg-hc-danger-bg px-3 py-2 text-sm font-semibold text-hc-primary-text">
           Esta cédula también la declararon otros negocios ({otros.map((o) => `#${o}`).join(', ')}). Puede ser una cédula ajena: revisalo a mano.
         </p>
       )}
@@ -130,7 +130,7 @@ export default function FiscalVerificacion({ id, alCambiar }: { id: string; alCa
           <label className="flex flex-col gap-1.5">
             <span className="text-[13px] font-semibold text-hc-n-900">Motivo (opcional, sin datos personales)</span>
             <input
-              className="h-12 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3.5 text-[15px] text-hc-n-900 outline-none focus:border-hc-blue-600"
+              className="h-12 w-full rounded-[12px] border border-hc-n-200 bg-hc-surface px-3.5 text-[15px] text-hc-n-900 outline-none focus:border-hc-blue-600"
               value={motivo} maxLength={200} onChange={(e) => setMotivo(e.target.value)}
             />
           </label>

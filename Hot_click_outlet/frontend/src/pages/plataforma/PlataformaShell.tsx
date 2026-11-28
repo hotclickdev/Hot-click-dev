@@ -147,7 +147,7 @@ export default function PlataformaShell({ children }: { children: ReactNode }) {
                   value={consulta}
                   onChange={(e) => setConsulta(e.target.value)}
                   placeholder="Buscar tienda, pedido, comprador o cédula"
-                  className="h-11 w-full rounded-xl border border-hc-n-200 bg-hc-n-50 pl-9 pr-3 text-sm text-hc-n-900 outline-none placeholder:text-hc-n-500 focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)]"
+                  className="h-11 w-full rounded-[12px] border border-hc-n-200 bg-hc-n-50 pl-9 pr-3 text-sm text-hc-n-900 outline-none placeholder:text-hc-n-500 focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)]"
                 />
               </div>
             </form>
@@ -251,7 +251,7 @@ function CuentaUsuario() {
         aria-haspopup="menu"
         aria-label={`Cuenta de ${visible}`}
         onClick={() => setAbierta((v) => !v)}
-        className={`flex h-11 items-center gap-2 rounded-xl px-1 text-hc-n-900 hover:bg-hc-n-100 sm:pr-3 ${FOCO}`}
+        className={`flex h-11 items-center gap-2 rounded-[12px] px-1 text-hc-n-900 hover:bg-hc-n-100 sm:pr-3 ${FOCO}`}
       >
         <span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-hc-blue-100 font-display text-sm font-bold text-hc-blue-600">{inicial}</span>
         <span className="hidden text-left sm:block">
@@ -266,10 +266,10 @@ function CuentaUsuario() {
             <p className="truncate text-xs text-hc-n-500">{correo}</p>
           </div>
           <p className="rounded-[10px] bg-hc-blue-50 px-2.5 py-1.5 text-xs font-semibold text-hc-blue-600">Vos sos el administrador, no un vendedor.</p>
-          <button type="button" role="menuitem" className={`min-h-10 w-full rounded-xl border border-hc-n-200 bg-hc-surface text-sm font-semibold hover:border-hc-n-400 ${FOCO}`} onClick={() => { setAbierta(false); navigate('/plataforma/cuenta') }}>
+          <button type="button" role="menuitem" className={`min-h-10 w-full rounded-[12px] border border-hc-n-200 bg-hc-surface text-sm font-semibold hover:border-hc-n-400 ${FOCO}`} onClick={() => { setAbierta(false); navigate('/plataforma/cuenta') }}>
             Ver la cuenta
           </button>
-          <button type="button" role="menuitem" className={`min-h-10 w-full rounded-xl bg-hc-primary text-sm font-semibold text-white hover:brightness-105 ${FOCO}`} onClick={cerrarSesionCompleta}>
+          <button type="button" role="menuitem" className={`min-h-10 w-full rounded-[12px] bg-hc-primary text-sm font-semibold text-white hover:brightness-105 ${FOCO}`} onClick={cerrarSesionCompleta}>
             Salir
           </button>
         </div>

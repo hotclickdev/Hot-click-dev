@@ -25,7 +25,7 @@ export function HojaConfirmacion({ titulo, texto, cta, ocupado, onConfirmar, onC
         <h2 id="hoja-titulo" className="font-display text-[18px] font-bold text-hc-n-900">{titulo}</h2>
         <p className="text-sm text-hc-n-900">{texto}</p>
         <button type="button" className={BOTON_PRIMARIO} disabled={ocupado} onClick={onConfirmar}>{cta}</button>
-        <button ref={cancelar} type="button" className="inline-flex h-12 items-center justify-center rounded-xl border border-hc-blue-600 px-4 text-[15px] font-semibold text-hc-blue-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-hc-blue-600" onClick={onCancelar}>Cancelar</button>
+        <button ref={cancelar} type="button" className="inline-flex h-12 items-center justify-center rounded-[12px] border border-hc-blue-600 px-4 text-[15px] font-semibold text-hc-blue-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-hc-blue-600" onClick={onCancelar}>Cancelar</button>
       </div>
     </div>
   )

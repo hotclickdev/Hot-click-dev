@@ -6,7 +6,8 @@ import useAuthStore from '@/store/authStore'
 import { filtrarNegocios, idSeguro, texto, type Fila } from './normalizar'
 import { FichaTienda } from './FichaTienda'
 import TiendaRapidaPanel from './TiendaRapidaPanel'
-import { Aviso, BOTON_PRIMARIO, Carga, Chip, Encabezado, MarcoIcono, Segmento, TARJETA } from './piezas'
+import { Aviso, BOTON_PRIMARIO, Carga, Chip, Encabezado, Segmento, TITULO } from './piezas'
+import { estadoNegocio, textoPlan } from './textos'
 import { useCola } from './useCola'
 import { ETIQUETA_DESTACADO, contarDestacados, filtrarPorDestacado, textoOrden } from './destacados'
 
@@ -23,7 +24,7 @@ export default function NegociosPlataforma() {
   useEffect(() => { setRapida(false) }, [id])
   if (id && !/^[1-9]\d*$/.test(id)) return <Aviso>Ese negocio no existe.</Aviso>
   return (
-    <div className="grid items-start gap-4 md:grid-cols-[minmax(240px,320px)_minmax(0,1fr)]">
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(260px,340px)_minmax(0,1fr)]">
       <ListaNegocios activo={id} marca={marca} onRapida={() => setRapida(true)} />
       <section className="min-w-0">
         {rapida
@@ -31,19 +32,13 @@ export default function NegociosPlataforma() {
           : id
           ? <FichaTienda id={id} alCambiar={() => setMarca((valor) => valor + 1)} />
           : (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <article className="rounded-[14px] border border-hc-n-200 bg-white p-4">
-                <h2 className="font-display text-[17px] font-bold">Ficha</h2>
-                <p className="mt-2 text-sm text-hc-n-600">Elegí una tienda de la lista. Acá se abre el plan, el stock, los pedidos y la sanción.</p>
-              </article>
-              <article className="rounded-[14px] border border-hc-n-200 bg-white p-4">
-                <h2 className="font-display text-[17px] font-bold">Qué se mira</h2>
-                <p className="mt-2 text-sm text-hc-n-600">Productos con stock, último pedido y si la membresía está al día.</p>
-              </article>
-              <article className="rounded-[14px] border border-hc-n-200 bg-white p-4 sm:col-span-2">
-                <h2 className="font-display text-[17px] font-bold">Historial</h2>
-                <p className="mt-2 text-sm text-hc-n-600">El cambio de nombre, de precio y de stock queda con la hora, para saber si lo hizo el vendedor o vos.</p>
-              </article>
+            <div className="grid gap-3 rounded-[14px] border border-dashed border-hc-n-200 p-6 text-center">
+              <h2 className={TITULO}>Elegí una tienda de la lista</h2>
+              <p className="mx-auto max-w-md text-sm text-hc-n-500">Acá se abre la ficha: el plan, el stock, los pedidos y la sanción.</p>
+              <ul className="mx-auto grid max-w-md gap-1 text-left text-sm text-hc-n-600">
+                <li><b className="text-hc-n-900">Qué se mira:</b> productos con stock, último pedido y si la membresía está al día.</li>
+                <li><b className="text-hc-n-900">Historial:</b> el cambio de nombre, de precio y de stock queda con la hora, para saber si lo hizo el vendedor o vos.</li>
+              </ul>
             </div>
           )}
       </section>
@@ -86,57 +81,68 @@ function ListaNegocios({ activo, marca, onRapida }: { activo?: string; marca: nu
   }, [porEstado, filtroDestacado, soloFiscal, fiscalPend])
 
   return (
-    <div className="flex flex-col gap-4">
-      <Encabezado titulo="Tiendas" detalle="Plan, estado y catálogo. La ficha se abre al lado." />
-      <button type="button" className={BOTON_PRIMARIO} onClick={onRapida}>Crear tienda rápida</button>
-      <Segmento opciones={FILTROS} valor={filtro} onChange={setFiltro} />
-      <div role="group" aria-label="Filtrar por destacado" className="flex flex-wrap gap-2">
+    <div className="flex min-w-0 flex-col gap-3">
+      <Encabezado
+        titulo="Tiendas"
+        detalle="Plan, estado y catálogo. La ficha se abre al lado."
+        extra={<button type="button" className={BOTON_PRIMARIO} onClick={onRapida}>Crear tienda rápida</button>}
+      />
+      <Segmento opciones={FILTROS} valor={filtro} onChange={setFiltro} etiqueta="Filtrar por estado" />
+      <div role="group" aria-label="Filtrar por destacado" className="flex flex-wrap gap-1.5">
         {([['todos', 'Todos'], ['destacados', 'Destacados'], ['sin-destacar', 'Sin destacar']] as const).map(([valor, etiqueta]) => (
           <button key={valor} type="button" aria-pressed={filtroDestacado === valor} onClick={() => setFiltroDestacado(valor)}
-            className={`inline-flex min-h-11 items-center rounded-full border px-3 text-[13px] font-semibold ${filtroDestacado === valor ? 'border-hc-blue-600 bg-hc-blue-600 text-white' : 'border-hc-n-200 bg-hc-surface text-hc-n-900'}`}>
+            className={`${PASTILLA} ${filtroDestacado === valor ? PASTILLA_ACTIVA : PASTILLA_INACTIVA}`}>
             {etiqueta} · {conteo[valor]}
           </button>
         ))}
+        {esAdmin && (
+          <button type="button" aria-pressed={soloFiscal} onClick={() => setSoloFiscal((v) => !v)}
+            className={`${PASTILLA} ${soloFiscal ? PASTILLA_ACTIVA : PASTILLA_INACTIVA}`}>
+            Fiscal por verificar · {fiscalPend.size}
+          </button>
+        )}
       </div>
-      {esAdmin && (
-        <button type="button" aria-pressed={soloFiscal} onClick={() => setSoloFiscal((v) => !v)}
-          className={`inline-flex min-h-11 items-center self-start rounded-full border px-3 text-[13px] font-semibold ${soloFiscal ? 'border-hc-blue-600 bg-hc-blue-600 text-white' : 'border-hc-n-200 bg-hc-surface text-hc-n-900'}`}>
-          Fiscal por verificar · {fiscalPend.size}
-        </button>
-      )}
       {estado === 'carga' && <Carga />}
       {estado === 'error' && <Aviso>{mensaje}</Aviso>}
       {estado === 'listo' && visibles.length === 0 && <Aviso>Nada en este filtro.</Aviso>}
-      <ul className="flex flex-col gap-2">
-        {visibles.map((fila) => {
-          const negocioId = idSeguro(fila)
-          if (!negocioId) return null
-          const elegido = negocioId === activo
-          return (
-            <li key={negocioId}>
-              <Link to={`/plataforma/negocios/${negocioId}`} className={`${TARJETA} flex items-center gap-3 border-l-4 ${elegido ? 'border-l-hc-blue-600' : 'border-l-transparent'}`}>
-                <MarcoIcono id="negocios" />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-display text-[17px] font-bold leading-6 text-hc-n-900">{texto(fila.nombreComercial, texto(fila.nombreEmpresa, 'Negocio'))}</span>
-                  <span className="mt-1 flex flex-wrap gap-1.5">
-                    <Chip tono="azul">{texto(fila.plan, texto(fila.planSaas, 'Sin plan'))}</Chip>
-                    <Chip tono={texto(fila.estadoEmpresa).toUpperCase() === 'ACTIVO' ? 'ok' : 'alerta'}>{etiquetaEstado(texto(fila.estadoEmpresa, '—'))}</Chip>
-                    <Chip>{fila.visibilidadPublica === true ? 'Catálogo visible' : 'Catálogo oculto'}</Chip>
-                    {fiscalPend.has(negocioId) && <Chip tono={fiscalPend.get(negocioId)?.verif === 'COINCIDE' ? 'ok' : 'alerta'}>{fiscalPend.get(negocioId)?.verif === 'COINCIDE' ? 'Fiscal: coincide' : 'Fiscal por verificar'}</Chip>}
-                    {fiscalPend.get(negocioId)?.duplicada === true && <Chip tono="alerta">Cédula repetida</Chip>}
+      {visibles.length > 0 && (
+        <ul className="overflow-hidden rounded-[14px] border border-hc-n-200 bg-hc-surface">
+          {visibles.map((fila) => {
+            const negocioId = idSeguro(fila)
+            if (!negocioId) return null
+            const elegido = negocioId === activo
+            const est = estadoNegocio(texto(fila.estadoEmpresa, '—'))
+            const fiscal = fiscalPend.get(negocioId)
+            return (
+              <li key={negocioId} className="border-t border-hc-n-200 first:border-t-0">
+                <Link
+                  to={`/plataforma/negocios/${negocioId}`}
+                  aria-current={elegido ? 'page' : undefined}
+                  className={`relative grid gap-1.5 px-3.5 py-3 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-hc-blue-600 ${elegido ? 'bg-hc-blue-50 before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-[3px] before:bg-hc-primary' : 'hover:bg-hc-n-50'}`}
+                >
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="truncate font-semibold text-hc-n-900">{texto(fila.nombreComercial, texto(fila.nombreEmpresa, 'Negocio'))}</span>
+                    <Chip tono={est.tono}>{est.texto}</Chip>
+                  </span>
+                  <span className="flex flex-wrap items-center gap-1.5 text-[13px] text-hc-n-500">
+                    <span>{textoPlan(texto(fila.plan, texto(fila.planSaas, 'Sin plan')))}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{fila.visibilidadPublica === true ? 'Catálogo visible' : 'Catálogo oculto'}</span>
+                    {fiscal && <Chip tono={fiscal.verif === 'COINCIDE' ? 'ok' : 'aviso'}>{fiscal.verif === 'COINCIDE' ? 'Fiscal: coincide' : 'Fiscal por verificar'}</Chip>}
+                    {fiscal?.duplicada === true && <Chip tono="alerta">Cédula repetida</Chip>}
                     {fila.destacado === true && <Chip tono="azul">{ETIQUETA_DESTACADO}</Chip>}
                     {fila.destacado === true && textoOrden(fila) && <Chip>{`Orden ${textoOrden(fila)}`}</Chip>}
                   </span>
-                </span>
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      )}
     </div>
   )
 }
 
-function etiquetaEstado(estado: string): string {
-  return estado.toUpperCase() === 'TEMPORAL' ? 'Temporal' : estado
-}
+const PASTILLA = 'inline-flex min-h-9 items-center rounded-full border px-3 text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hc-blue-600'
+const PASTILLA_ACTIVA = 'border-hc-blue-100 bg-hc-blue-50 text-hc-blue-600'
+const PASTILLA_INACTIVA = 'border-hc-n-200 bg-hc-surface text-hc-n-600 hover:border-hc-n-400'
