@@ -94,7 +94,7 @@ export function ContadorEsteMes() {
           </div>
           <Fila etiqueta="Ventas gravadas" valor={colones(d.iva.ventasBase)} nota="Casilla a confirmar en el instructivo TRIBU-CR" />
           <Fila etiqueta="IVA cobrado" valor={colones(d.iva.ivaVentas)} nota="Casilla a confirmar en el instructivo TRIBU-CR" />
-          <Fila etiqueta="Compras con crédito" valor={colones(d.iva.comprasConCredito)} />
+          <Fila etiqueta="Compras con crédito (base sin IVA)" valor={colones(d.iva.comprasConCredito)} />
           <Fila etiqueta="Compras sin crédito" valor={colones(d.iva.comprasSinCredito)} />
           <Fila etiqueta="Crédito de IVA" valor={colones(d.iva.ivaAcreditable)} nota="Casilla a confirmar en el instructivo TRIBU-CR" />
           <Fila etiqueta="IVA a pagar" valor={colones(d.iva.ivaAPagar)} nota="Casilla a confirmar en el instructivo TRIBU-CR" />
@@ -108,12 +108,12 @@ export function ContadorEsteMes() {
       )}
       <section className={`${TARJETA} flex flex-col gap-3`}>
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className={TITULO}>Renta {d.anio}</h2>
+          <h2 className={TITULO}>Renta {r.periodoDesde} a {r.periodoHasta}</h2>
           <EtiquetaVerificar />
         </div>
         <BarraProgreso
           pct={r.progreso.pct}
-          etiqueta={`Ingresos brutos ${colones(r.ingresosBrutosAnio)} de ${colones(r.umbral)}`}
+          etiqueta={`Ingresos brutos del período ${colones(r.ingresosBrutosAnio)} de ${colones(r.umbral)}`}
           superado={r.progreso.superado}
         />
         <p className="text-xs text-hc-n-600">

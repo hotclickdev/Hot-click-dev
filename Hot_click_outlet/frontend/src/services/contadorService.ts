@@ -51,6 +51,8 @@ export type RtsMes = {
 
 export type Renta = {
   ingresosBrutosAnio: number
+  periodoDesde: string
+  periodoHasta: string
   umbral: number
   progreso: Progreso
   tipoPersona: string

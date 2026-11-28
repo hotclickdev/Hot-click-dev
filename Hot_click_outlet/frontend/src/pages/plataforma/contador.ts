@@ -51,6 +51,9 @@ export const CAMPOS_PARAMETROS: CampoParametro[] = [
   { clave: 'FORMULARIO_INFORMATIVA', etiqueta: 'Formulario de la declaración informativa', ayuda: 'Sin confirmar.' },
   { clave: 'DIA_INFORMATIVA', etiqueta: 'Día de la declaración informativa', ayuda: 'Por defecto el 25.' },
   { clave: 'DIA_RETENCIONES', etiqueta: 'Día de las retenciones', ayuda: 'Por defecto el 15 (tradicional).' },
+  { clave: 'DIA_IVA', etiqueta: 'Día del formulario 150', ayuda: 'Por defecto el 15 del mes siguiente (tradicional).' },
+  { clave: 'RENTA_FECHA_OCT_SEP', etiqueta: 'Fecha de renta, período octubre-setiembre', ayuda: 'Día-mes; por defecto 15-12.' },
+  { clave: 'RENTA_FECHA_ENE_DIC', etiqueta: 'Fecha de renta, período enero-diciembre', ayuda: 'Día-mes; por defecto 15-03.' },
 ]
 
 /** Solo las claves que cambiaron, para no reescribir lo que el dueño no tocó. */

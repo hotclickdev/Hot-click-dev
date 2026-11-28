@@ -37,6 +37,7 @@ describe('Contador IA: lógica de la pantalla', () => {
     expect(claves).toEqual(expect.arrayContaining([
       'RTS_FACTOR_IVA_4719_9', 'RTS_FACTOR_RENTA_4719_9', 'RTS_FACTOR_IVA_4741_0', 'RTS_FACTOR_RENTA_4741_0',
       'RTS_FORMULARIO', 'TIPO_PERSONA', 'PERIODO_FISCAL_RENTA', 'FORMULARIO_INFORMATIVA',
+      'DIA_IVA', 'RENTA_FECHA_OCT_SEP', 'RENTA_FECHA_ENE_DIC',
     ]))
   })
 
