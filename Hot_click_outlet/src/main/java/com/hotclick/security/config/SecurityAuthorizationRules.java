@@ -249,6 +249,8 @@ final class SecurityAuthorizationRules {
             .requestMatchers(POST, "/api/admin/empresas/*/fiscal/reconsultar").hasRole(Constants.ROL_ADMIN)
             // Fase 2 fiscal: facturas que los negocios le emiten a HotClick — solo ADMIN
             .requestMatchers("/api/admin/facturas-negocio", "/api/admin/facturas-negocio/**").hasRole(Constants.ROL_ADMIN)
+            // Fase 5 Contador IA: solo ADMIN de plataforma (el servicio además rechaza la impersonación)
+            .requestMatchers("/api/admin/contador/**").hasRole(Constants.ROL_ADMIN)
 
             // Staff por permiso global.* (ADMIN tiene todos; SUPPORT/FINANCE/TRUST el suyo)
             .requestMatchers("/api/admin/empresas/**").hasAnyAuthority(
