@@ -3,9 +3,12 @@ import { Link } from 'react-router-dom'
 import { facturaNegocioService, datosDe, type FacturaNegocioAdmin, type PaginaFacturasAdmin } from '@/services/facturaNegocioService'
 import { etiquetaEstado, textoPeriodo, tonoEstado } from '@/utils/facturaNegocio'
 import { formatPrice } from '@/utils/format'
-import { Aviso, BOTON_PRIMARIO, BOTON_SECUNDARIO, Carga, Chip, Encabezado, TARJETA, TITULO } from './piezas'
+import {
+  Aviso, BOTON_PRIMARIO, BOTON_SECUNDARIO, CAMPO, Carga, Chip, Encabezado, FilaSalud, ListaSalud, Metrica, PanelLateral, Resumen,
+  TABLA, TABLA_CAJA, TD, TH,
+} from './piezas'
 
-const INPUT = 'h-11 rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-sm text-hc-n-900 outline-none focus:border-hc-blue-600'
+const INPUT = CAMPO
 const ESTADOS = ['PENDIENTE', 'RECIBIDA', 'ACEPTADA', 'RECHAZADA', 'VENCIDA', 'NO_APLICA'] as const
 
 function mensajeDe(err: unknown, porDefecto: string): string {
@@ -49,40 +52,41 @@ function Detalle({ f, onCambio }: Readonly<{ f: FacturaNegocioAdmin; onCambio: (
   }
 
   return (
-    <section className={`${TARJETA} flex flex-col gap-3`} aria-label="Detalle de la factura">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className={TITULO}>{f.nombreNegocio ?? `Negocio ${f.empresaId}`}</h2>
+    <section className="flex flex-col gap-3" aria-label="Detalle de la factura">
+      <div className="flex flex-wrap items-center gap-2">
         <Chip tono={tonoEstado(f.estado)}>{etiquetaEstado(f.estado)}</Chip>
+        <span className="text-sm text-hc-n-500">{textoPeriodo(f.periodoDesde, f.periodoHasta)}</span>
       </div>
-      <dl className="grid gap-2 text-sm sm:grid-cols-2">
-        <div><dt className="text-xs text-hc-n-600">Quincena</dt><dd>{textoPeriodo(f.periodoDesde, f.periodoHasta)}</dd></div>
-        <div><dt className="text-xs text-hc-n-600">Monto que debe facturar</dt><dd className="font-semibold">{formatPrice(f.montoCrc)}</dd></div>
-        <div><dt className="text-xs text-hc-n-600">Fecha límite</dt><dd>{f.fechaLimite}</dd></div>
-        <div><dt className="text-xs text-hc-n-600">Total de la factura</dt><dd>{f.totalFacturaCrc != null ? formatPrice(f.totalFacturaCrc) : '—'}</dd></div>
-        <div><dt className="text-xs text-hc-n-600">IVA</dt><dd>{f.totalIvaCrc != null ? formatPrice(f.totalIvaCrc) : '—'}</dd></div>
-        <div><dt className="text-xs text-hc-n-600">Clave</dt><dd className="break-all font-mono text-xs">{f.clave ?? '—'}</dd></div>
-        <div><dt className="text-xs text-hc-n-600">Respuesta de Hacienda</dt><dd>{f.respuestaHacienda ?? (f.tieneRespuestaHacienda ? 'Subida' : 'No subida')}</dd></div>
-        <div><dt className="text-xs text-hc-n-600">Mensaje receptor</dt><dd>{f.mensajeReceptorEstado ?? '—'}{f.fechaLimiteMensajeReceptor ? ` · plazo ${f.fechaLimiteMensajeReceptor}` : ''}</dd></div>
-        <div><dt className="text-xs text-hc-n-600">Recordatorios</dt><dd>{f.recordatorios}</dd></div>
-        <div><dt className="text-xs text-hc-n-600">Revisada</dt><dd>{f.revisada ? 'Sí' : 'No'}</dd></div>
-      </dl>
+      <Resumen>
+        <Metrica etiqueta="Debe facturar" valor={formatPrice(f.montoCrc)} />
+        <Metrica etiqueta="Total de la factura" valor={f.totalFacturaCrc != null ? formatPrice(f.totalFacturaCrc) : '—'} />
+      </Resumen>
+      <ListaSalud>
+        <FilaSalud nombre="Fecha límite"><Dato>{f.fechaLimite}</Dato></FilaSalud>
+        <FilaSalud nombre="IVA"><Dato>{f.totalIvaCrc != null ? formatPrice(f.totalIvaCrc) : '—'}</Dato></FilaSalud>
+        <FilaSalud nombre="Clave" detalle={<span className="break-all font-mono text-xs">{f.clave ?? '—'}</span>} />
+        <FilaSalud nombre="Respuesta de Hacienda"><Dato>{f.respuestaHacienda ?? (f.tieneRespuestaHacienda ? 'Subida' : 'No subida')}</Dato></FilaSalud>
+        <FilaSalud nombre="Mensaje receptor" detalle={f.fechaLimiteMensajeReceptor ? `Plazo ${f.fechaLimiteMensajeReceptor}` : undefined}><Dato>{f.mensajeReceptorEstado ?? '—'}</Dato></FilaSalud>
+        <FilaSalud nombre="Recordatorios"><Dato>{String(f.recordatorios)}</Dato></FilaSalud>
+        <FilaSalud nombre="Revisada" nivel={f.revisada ? 'ok' : 'apagado'} estado={f.revisada ? 'Sí' : 'No'} />
+      </ListaSalud>
       {f.errores.length > 0 && (
         <div>
-          <p className="text-xs font-semibold text-hc-n-600">Resultado de la validación</p>
-          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-hc-primary">{f.errores.map((e) => <li key={e}>{e}</li>)}</ul>
+          <p className="text-[13px] font-semibold text-hc-n-600">Resultado de la validación</p>
+          <ul className="mt-1 list-disc space-y-1 rounded-[12px] bg-hc-danger-bg py-2 pl-8 pr-3 text-sm text-hc-primary-text">{f.errores.map((e) => <li key={e}>{e}</li>)}</ul>
         </div>
       )}
       {f.avisos.map((a) => <p key={a} className="text-sm text-hc-n-600">{a}</p>)}
       {f.estado === 'RECIBIDA' && (
-        <label className="flex flex-col gap-1 text-xs font-semibold text-hc-n-600">
+        <label className="flex flex-col gap-1 text-[13px] font-semibold text-hc-n-600">
           <span>Motivo si la rechazás</span>
           <input className={INPUT} value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)} />
         </label>
       )}
-      <p className="text-xs text-hc-n-600">
+      <p className="rounded-[10px] bg-hc-warning-bg px-2.5 py-1.5 text-xs text-hc-warning">
         La firma se revisa contra el certificado del XML, no contra la cadena del BCCR: revisá la factura antes de aprobarla.
       </p>
-      {mensaje && <output className="block text-sm text-hc-n-900">{mensaje}</output>}
+      {mensaje && <output className="block rounded-[10px] bg-hc-blue-50 px-2.5 py-1.5 text-sm text-hc-blue-600">{mensaje}</output>}
       <div className="flex flex-wrap gap-2">
         <button type="button" className={BOTON_PRIMARIO} disabled={ocupado || f.estado !== 'RECIBIDA'} onClick={() => accion('aprobar')}>Aprobar factura</button>
         <button type="button" className={BOTON_SECUNDARIO} disabled={ocupado || f.estado !== 'RECIBIDA'} onClick={() => accion('rechazar')}>Rechazar</button>
@@ -91,6 +95,10 @@ function Detalle({ f, onCambio }: Readonly<{ f: FacturaNegocioAdmin; onCambio: (
       </div>
     </section>
   )
+}
+
+function Dato({ children }: { children: string }) {
+  return <span className="whitespace-nowrap text-sm font-semibold tabular-nums text-hc-n-900">{children}</span>
 }
 
 /** Solo ADMIN: facturas que los negocios le emiten a HotClick por quincena. */
@@ -129,51 +137,66 @@ export default function FacturasNegociosPlataforma() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3.5">
       <Encabezado titulo="Facturas de negocios"
-        detalle="Cada negocio inscrito y verificado le factura a HotClick sus productos de la quincena, con 7 días de plazo." />
-      <div className={`${TARJETA} flex flex-wrap items-end gap-3`}>
-        <label className="flex flex-col gap-1 text-xs font-semibold text-hc-n-600">
+        detalle="Cada negocio inscrito y verificado le factura a HotClick sus productos de la quincena, con 7 días de plazo."
+        extra={(
+          <button type="button" className={BOTON_PRIMARIO} disabled={generando} onClick={generar}>
+            {generando ? 'Generando…' : 'Generar quincena cerrada'}
+          </button>
+        )} />
+      {datos && (
+        <Resumen etiqueta="Resumen de facturas">
+          <Metrica etiqueta="Facturas" valor={String(datos.total)} nota="Con estos filtros" />
+          <Metrica etiqueta="Por revisar" valor={String(datos.contenido.filter((f) => f.estado === 'RECIBIDA').length)} nota="En esta página" tono="neutro" />
+          <Metrica etiqueta="Pendientes" valor={String(datos.contenido.filter((f) => f.estado === 'PENDIENTE').length)} nota="En esta página" tono="neutro" />
+          <Metrica etiqueta="Vencidas o rechazadas" valor={String(datos.contenido.filter((f) => f.estado === 'VENCIDA' || f.estado === 'RECHAZADA').length)} nota="En esta página" tono="neutro" />
+        </Resumen>
+      )}
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="flex min-w-40 flex-col gap-1 text-[13px] font-semibold text-hc-n-600">
           <span>Estado</span>
           <select className={INPUT} value={estado} onChange={(e) => { setEstado(e.target.value); setPagina(0) }}>
             <option value="">Todos</option>
             {ESTADOS.map((e) => <option key={e} value={e}>{etiquetaEstado(e)}</option>)}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-xs font-semibold text-hc-n-600">
+        <label className="flex min-w-40 flex-col gap-1 text-[13px] font-semibold text-hc-n-600">
           <span>Quincena (inicio)</span>
           <input type="date" className={INPUT} value={desde} onChange={(e) => { setDesde(e.target.value); setPagina(0) }} />
         </label>
-        <button type="button" className={BOTON_PRIMARIO} disabled={generando} onClick={generar}>
-          {generando ? 'Generando…' : 'Generar quincena cerrada'}
-        </button>
       </div>
       {error && <Aviso>{error}</Aviso>}
       {!datos && !error && <Carga />}
       {datos && (
-        <div className={`${TARJETA} overflow-x-auto`}>
-          <table className="w-full min-w-[640px] text-left text-sm">
-            <thead className="text-xs text-hc-n-600">
-              <tr><th className="py-2 pr-3">Negocio</th><th className="py-2 pr-3">Quincena</th><th className="py-2 pr-3 text-right">Monto</th><th className="py-2 pr-3">Límite</th><th className="py-2 pr-3">Estado</th><th className="py-2">Revisada</th></tr>
+        <div className="flex flex-col gap-3">
+          <div className={TABLA_CAJA}>
+          <table className={`${TABLA} min-w-[640px]`}>
+            <thead>
+              <tr>
+                <th scope="col" className={TH}>Negocio</th><th scope="col" className={TH}>Quincena</th><th scope="col" className={`${TH} text-right`}>Monto</th>
+                <th scope="col" className={TH}>Límite</th><th scope="col" className={TH}>Estado</th><th scope="col" className={TH}>Revisada</th>
+              </tr>
             </thead>
             <tbody>
               {datos.contenido.length === 0 && (
-                <tr><td colSpan={6} className="py-4 text-center text-hc-n-600">No hay facturas con estos filtros.</td></tr>
+                <tr><td colSpan={6} className="px-3.5 py-6 text-center text-hc-n-500">No hay facturas con estos filtros.</td></tr>
               )}
               {datos.contenido.map((f) => (
-                <tr key={f.id} className="cursor-pointer border-t border-hc-n-200 hover:bg-hc-n-100" onClick={() => setElegida(f)}>
-                  <td className="py-2 pr-3"><button type="button" className="text-left font-semibold text-hc-blue-600" onClick={() => setElegida(f)}>{f.nombreNegocio ?? `Negocio ${f.empresaId}`}</button></td>
-                  <td className="py-2 pr-3">{textoPeriodo(f.periodoDesde, f.periodoHasta)}</td>
-                  <td className="py-2 pr-3 text-right">{formatPrice(f.montoCrc)}</td>
-                  <td className="py-2 pr-3">{f.fechaLimite}</td>
-                  <td className="py-2 pr-3"><Chip tono={tonoEstado(f.estado)}>{etiquetaEstado(f.estado)}</Chip></td>
-                  <td className="py-2">{f.revisada ? 'Sí' : 'No'}</td>
+                <tr key={f.id} className={`cursor-pointer transition-colors last:[&>td]:border-b-0 hover:bg-hc-blue-50 ${elegida?.id === f.id ? 'bg-hc-blue-50' : ''}`} onClick={() => setElegida(f)}>
+                  <td className={TD}><button type="button" className="rounded text-left font-semibold text-hc-blue-600 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hc-blue-600" onClick={() => setElegida(f)}>{f.nombreNegocio ?? `Negocio ${f.empresaId}`}</button></td>
+                  <td className={`${TD} text-hc-n-600`}>{textoPeriodo(f.periodoDesde, f.periodoHasta)}</td>
+                  <td className={`${TD} text-right font-semibold tabular-nums`}>{formatPrice(f.montoCrc)}</td>
+                  <td className={`${TD} text-hc-n-600`}>{f.fechaLimite}</td>
+                  <td className={TD}><Chip tono={tonoEstado(f.estado)}>{etiquetaEstado(f.estado)}</Chip></td>
+                  <td className={TD}>{f.revisada ? 'Sí' : 'No'}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+          </div>
           {datos.totalPaginas > 1 && (
-            <div className="mt-3 flex items-center gap-2 text-sm">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
               <button type="button" className={BOTON_SECUNDARIO} disabled={pagina === 0} onClick={() => setPagina((p) => p - 1)}>Anterior</button>
               <span>Página {pagina + 1} de {datos.totalPaginas}</span>
               <button type="button" className={BOTON_SECUNDARIO} disabled={pagina + 1 >= datos.totalPaginas} onClick={() => setPagina((p) => p + 1)}>Siguiente</button>
@@ -181,7 +204,11 @@ export default function FacturasNegociosPlataforma() {
           )}
         </div>
       )}
-      {elegida && <Detalle key={elegida.id} f={elegida} onCambio={actualizar} />}
+      {elegida && (
+        <PanelLateral titulo={elegida.nombreNegocio ?? `Negocio ${elegida.empresaId}`} detalle="Factura del negocio a HotClick" onCerrar={() => setElegida(null)}>
+          <Detalle key={elegida.id} f={elegida} onCambio={actualizar} />
+        </PanelLateral>
+      )}
     </div>
   )
 }
