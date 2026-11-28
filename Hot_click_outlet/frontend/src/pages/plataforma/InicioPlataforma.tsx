@@ -119,7 +119,7 @@ export default function InicioPlataforma() {
               {(pulso?.actividad ?? []).map((linea) => (
                 <li key={linea} className="border-t border-hc-n-200 py-2 text-sm text-hc-n-900 first:border-t-0">{linea}</li>
               ))}
-              {pulso && pulso.actividad.length === 0 && <li className="py-2 text-sm text-hc-n-500">Sin movimientos recientes.</li>}
+              {pulso && pulso.actividad.length === 0 && <li className="py-2 text-sm text-hc-n-600">Sin movimientos recientes.</li>}
             </ul>
           </section>
         </aside>
@@ -145,7 +145,7 @@ function Reloj() {
   if (estado === 'error') return <Aviso>No se pudo leer el reloj.</Aviso>
   return (
     <ListaSalud titulo="Reloj">
-      <li className="pt-2.5 text-sm text-hc-n-500">Pedido pagado sin movimiento desde hace un día hábil.</li>
+      <li className="pt-2.5 text-sm text-hc-n-600">Pedido pagado sin movimiento desde hace un día hábil.</li>
       {filas.length === 0 && <FilaSalud nombre="Nada vencido" detalle="Todos los pedidos se movieron a tiempo" nivel="ok" estado="Al día" />}
       {filas.map((fila) => (
         <FilaSalud

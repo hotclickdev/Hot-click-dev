@@ -15,7 +15,7 @@ export function GraficaBarras({
   return (
     <section className={`${TARJETA} flex h-full flex-col`}>
       <h2 className={TITULO}>{titulo}</h2>
-      <p className="mt-0.5 text-sm text-hc-n-500">{detalle}</p>
+      <p className="mt-0.5 text-sm text-hc-n-600">{detalle}</p>
       <ul className="mt-3 grid h-[170px] gap-2" style={{ gridTemplateColumns: `repeat(${serie.length}, minmax(0, 1fr))` }}>
         {serie.map((punto, indice) => (
           <li key={punto.etiqueta} className="flex h-full min-w-0 flex-col items-center gap-1">
@@ -27,7 +27,7 @@ export function GraficaBarras({
                 style={{ height: punto.valor === 0 ? '2px' : `${Math.max(6, (punto.valor / maximo) * 100)}%` }}
               />
             </span>
-            <span className="w-full truncate text-center text-[11px] text-hc-n-500">{punto.etiqueta}</span>
+            <span className="w-full truncate text-center text-[11px] text-hc-n-600">{punto.etiqueta}</span>
           </li>
         ))}
       </ul>
@@ -49,7 +49,7 @@ export function GraficaFilas({
   return (
     <section className={TARJETA}>
       <h2 className={TITULO}>{titulo}</h2>
-      <p className="mt-0.5 text-sm text-hc-n-500">{detalle}</p>
+      <p className="mt-0.5 text-sm text-hc-n-600">{detalle}</p>
       <ul className="mt-4 grid gap-2.5">
         {serie.map((punto) => (
           <li key={punto.etiqueta} className="grid grid-cols-[minmax(0,1.3fr)_2fr_auto] items-center gap-2.5 text-[13px]">

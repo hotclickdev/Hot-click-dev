@@ -92,7 +92,7 @@ export default function FiscalReglas() {
     <form onSubmit={guardar} className={`${TARJETA} flex flex-col gap-4`} noValidate>
       <div>
         <h2 className={TITULO}>Reglas fiscales</h2>
-        <p className="mt-0.5 text-sm text-hc-n-500">
+        <p className="mt-0.5 text-sm text-hc-n-600">
           El negocio que no está inscrito en Hacienda paga la comisión de su plan más este extra, hasta que se inscriba.
         </p>
       </div>
@@ -103,31 +103,31 @@ export default function FiscalReglas() {
             <option value="SIMPLIFICADO">Simplificado (RTS)</option>
             <option value="TRADICIONAL">Tradicional</option>
           </select>
-          <span className="text-xs text-hc-n-500">Hoy HotClick está en el Régimen de Tributación Simplificada.</span>
+          <span className="text-xs text-hc-n-600">Hoy HotClick está en el Régimen de Tributación Simplificada.</span>
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="text-[13px] font-semibold text-hc-n-900">Extra por no estar inscrito (%)</span>
           <input className={INPUT} inputMode="decimal" value={form.extra} aria-invalid={!extraValido(form.extra)}
             onChange={(ev) => campo('extra', ev.target.value.replace(/[^\d.,]/g, '').slice(0, 5))} />
-          <span className="text-xs text-hc-n-500">Entre 0 y 50, con hasta 2 decimales.</span>
+          <span className="text-xs text-hc-n-600">Entre 0 y 50, con hasta 2 decimales.</span>
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="text-[13px] font-semibold text-hc-n-900">Días para enviar la factura</span>
           <input className={INPUT} inputMode="numeric" value={form.dias} aria-invalid={!entero(form.dias, 60, 1)}
             onChange={(ev) => campo('dias', ev.target.value.replace(/\D/g, '').slice(0, 2))} />
-          <span className="text-xs text-hc-n-500">Plazo del negocio para facturarle a HotClick (1 a 60).</span>
+          <span className="text-xs text-hc-n-600">Plazo del negocio para facturarle a HotClick (1 a 60).</span>
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="text-[13px] font-semibold text-hc-n-900">Pago mínimo de ONVO (₡)</span>
           <input className={INPUT} inputMode="numeric" value={form.minimo} aria-invalid={!entero(form.minimo, 10_000_000)}
             onChange={(ev) => campo('minimo', ev.target.value.replace(/\D/g, '').slice(0, 8))} />
-          <span className="text-xs text-hc-n-500">Solo informativo.</span>
+          <span className="text-xs text-hc-n-600">Solo informativo.</span>
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="text-[13px] font-semibold text-hc-n-900">Costo por pago de ONVO (₡)</span>
           <input className={INPUT} inputMode="numeric" value={form.costo} aria-invalid={!entero(form.costo, 100_000)}
             onChange={(ev) => campo('costo', ev.target.value.replace(/\D/g, '').slice(0, 6))} />
-          <span className="text-xs text-hc-n-500">Solo informativo.</span>
+          <span className="text-xs text-hc-n-600">Solo informativo.</span>
         </label>
       </div>
       <div className="flex flex-col gap-3 border-t border-hc-n-200 pt-4">
@@ -140,13 +140,13 @@ export default function FiscalReglas() {
               <option value="NETO">Neto (productos menos la comisión)</option>
               <option value="BRUTO">Bruto (precio de los productos)</option>
             </select>
-            <span className="text-xs text-hc-n-500">El envío nunca entra. Lo decide el contador.</span>
+            <span className="text-xs text-hc-n-600">El envío nunca entra. Lo decide el contador.</span>
           </label>
           <label className="flex flex-col gap-1.5">
             <span className="text-[13px] font-semibold text-hc-n-900">Tolerancia del total (₡)</span>
             <input className={INPUT} inputMode="numeric" value={form.tolerancia} aria-invalid={!entero(form.tolerancia, 1000)}
               onChange={(ev) => campo('tolerancia', ev.target.value.replace(/\D/g, '').slice(0, 4))} />
-            <span className="text-xs text-hc-n-500">Decisión interna, de 0 a 1000. Hacienda no fija una.</span>
+            <span className="text-xs text-hc-n-600">Decisión interna, de 0 a 1000. Hacienda no fija una.</span>
           </label>
         </div>
         <Interruptor

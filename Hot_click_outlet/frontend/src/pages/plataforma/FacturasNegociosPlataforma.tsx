@@ -55,7 +55,7 @@ function Detalle({ f, onCambio }: Readonly<{ f: FacturaNegocioAdmin; onCambio: (
     <section className="flex flex-col gap-3" aria-label="Detalle de la factura">
       <div className="flex flex-wrap items-center gap-2">
         <Chip tono={tonoEstado(f.estado)}>{etiquetaEstado(f.estado)}</Chip>
-        <span className="text-sm text-hc-n-500">{textoPeriodo(f.periodoDesde, f.periodoHasta)}</span>
+        <span className="text-sm text-hc-n-600">{textoPeriodo(f.periodoDesde, f.periodoHasta)}</span>
       </div>
       <Resumen>
         <Metrica etiqueta="Debe facturar" valor={formatPrice(f.montoCrc)} />
@@ -180,7 +180,7 @@ export default function FacturasNegociosPlataforma() {
             </thead>
             <tbody>
               {datos.contenido.length === 0 && (
-                <tr><td colSpan={6} className="px-3.5 py-6 text-center text-hc-n-500">No hay facturas con estos filtros.</td></tr>
+                <tr><td colSpan={6} className="px-3.5 py-6 text-center text-hc-n-600">No hay facturas con estos filtros.</td></tr>
               )}
               {datos.contenido.map((f) => (
                 <tr key={f.id} className={`cursor-pointer transition-colors last:[&>td]:border-b-0 hover:bg-hc-blue-50 ${elegida?.id === f.id ? 'bg-hc-blue-50' : ''}`} onClick={() => setElegida(f)}>

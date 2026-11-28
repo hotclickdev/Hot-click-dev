@@ -12,7 +12,7 @@ const FOCO = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visib
 
 export const TARJETA = 'rounded-[14px] border border-hc-n-200 bg-hc-surface p-4'
 export const TITULO = 'font-display text-base font-bold leading-[22px] text-hc-n-900'
-export const SUBTITULO = 'text-sm text-hc-n-500'
+export const SUBTITULO = 'text-sm text-hc-n-600'
 export const BOTON_PRIMARIO = `inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] border border-hc-primary bg-hc-primary px-4 text-sm font-semibold text-white transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60 ${FOCO}`
 export const BOTON_SECUNDARIO = `inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] border border-hc-n-200 bg-hc-surface px-4 text-sm font-semibold text-hc-n-900 transition hover:border-hc-n-400 disabled:cursor-not-allowed disabled:opacity-60 ${FOCO}`
 export const BOTON_AZUL = `inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] border border-hc-blue-100 bg-hc-blue-50 px-4 text-sm font-semibold text-hc-blue-600 transition hover:border-hc-blue-600 disabled:cursor-not-allowed disabled:opacity-60 ${FOCO}`
@@ -21,7 +21,7 @@ export const CAMPO = 'min-h-11 w-full rounded-[12px] border border-hc-n-200 bg-h
 /* Tabla del prototipo: caja con scroll propio, cabecera gris y cifras alineadas a la derecha. */
 export const TABLA_CAJA = 'overflow-x-auto rounded-[14px] border border-hc-n-200 bg-hc-surface'
 export const TABLA = 'w-full border-collapse text-left text-sm'
-export const TH = 'whitespace-nowrap border-b border-hc-n-200 bg-hc-n-50 px-3.5 py-2.5 text-xs font-semibold text-hc-n-500'
+export const TH = 'whitespace-nowrap border-b border-hc-n-200 bg-hc-n-50 px-3.5 py-2.5 text-xs font-semibold text-hc-n-600'
 export const TD = 'whitespace-nowrap border-b border-hc-n-200 px-3.5 py-2.5'
 
 export function MarcoIcono({ id }: { id: string }) {
@@ -58,12 +58,12 @@ export function Metrica({ icono, etiqueta, valor, nota, tono }: {
   nota?: string
   tono?: 'sube' | 'baja' | 'neutro'
 }) {
-  const color = tono === 'sube' ? 'text-hc-success-text' : tono === 'baja' ? 'text-hc-primary-text' : 'text-hc-n-500'
+  const color = tono === 'sube' ? 'text-hc-success-text' : tono === 'baja' ? 'text-hc-primary-text' : 'text-hc-n-600'
   return (
     <article className="flex min-w-0 items-start gap-3 rounded-[14px] border border-hc-n-200 bg-hc-surface px-3.5 py-3">
       {icono && <MarcoIcono id={icono} />}
       <span className="grid min-w-0 flex-1 gap-0.5">
-        <span className="truncate text-sm text-hc-n-500">{etiqueta}</span>
+        <span className="truncate text-sm text-hc-n-600">{etiqueta}</span>
         <span className="truncate font-display text-[22px] font-extrabold leading-7 tabular-nums text-hc-n-900">{valor}</span>
         {nota && <span className={`text-xs font-semibold ${color}`}>{nota}</span>}
       </span>
@@ -85,7 +85,7 @@ export function Encabezado({ titulo, detalle, marca, extra }: { titulo: string; 
     <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
       <div className="min-w-0">
         <h1 className="font-display text-2xl font-extrabold leading-[30px] text-hc-n-900">{titulo}</h1>
-        {detalle && <p className="mt-0.5 max-w-2xl text-sm text-hc-n-500">{detalle}</p>}
+        {detalle && <p className="mt-0.5 max-w-2xl text-sm text-hc-n-600">{detalle}</p>}
       </div>
       {marca && <p className="font-display text-[32px] font-extrabold leading-none tabular-nums text-hc-blue-600">{marca}</p>}
       {extra}
@@ -137,7 +137,7 @@ const TONO_PUNTO: Record<NivelSalud, { texto: string; punto: string }> = {
   ok: { texto: 'text-hc-success-text', punto: 'bg-hc-success' },
   alerta: { texto: 'text-hc-warning', punto: 'bg-hc-warning' },
   mal: { texto: 'text-hc-primary-text', punto: 'bg-hc-primary' },
-  apagado: { texto: 'text-hc-n-500', punto: 'bg-hc-n-400' },
+  apagado: { texto: 'text-hc-n-600', punto: 'bg-hc-n-400' },
 }
 
 /** Punto de color con texto: el estado nunca depende solo del color. */
@@ -163,7 +163,7 @@ export function FilaSalud({ nombre, detalle, nivel, estado, children }: {
     <li className="flex items-center justify-between gap-3 border-t border-hc-n-200 py-[11px] first:border-t-0">
       <div className="min-w-0">
         <div className="font-semibold text-hc-n-900">{nombre}</div>
-        {detalle && <div className="text-sm text-hc-n-500">{detalle}</div>}
+        {detalle && <div className="text-sm text-hc-n-600">{detalle}</div>}
       </div>
       {nivel && estado != null ? <EstadoPunto nivel={nivel}>{estado}</EstadoPunto> : children}
     </li>
@@ -197,7 +197,7 @@ export function Interruptor({ titulo, detalle, checked, onChange, etiqueta }: {
     <label className="flex cursor-pointer items-center justify-between gap-3 border-t border-hc-n-200 py-2.5 first:border-t-0">
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="text-[13px] font-semibold text-hc-n-900">{titulo}</span>
-        {detalle && <span className="text-xs text-hc-n-500">{detalle}</span>}
+        {detalle && <span className="text-xs text-hc-n-600">{detalle}</span>}
       </span>
       <span className="relative h-6 w-[42px] shrink-0">
         <input
@@ -279,7 +279,7 @@ export function PanelLateral({ titulo, detalle, onCerrar, children }: {
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="font-display text-xl font-bold leading-[26px] text-hc-n-900">{titulo}</h2>
-            {detalle && <p className="text-sm text-hc-n-500">{detalle}</p>}
+            {detalle && <p className="text-sm text-hc-n-600">{detalle}</p>}
           </div>
           <button type="button" className={`${BOTON_SECUNDARIO} min-h-10 px-3`} onClick={onCerrar}>Cerrar</button>
         </div>
@@ -349,7 +349,7 @@ export function FilaDecision({ titulo, meta, icono = 'moderacion', onAprobar, on
             <h3 className={TITULO}>{titulo}</h3>
             <Chip tono="aviso">Pendiente</Chip>
           </div>
-          <p className="mt-1 text-xs leading-5 text-hc-n-500">{meta}</p>
+          <p className="mt-1 text-xs leading-5 text-hc-n-600">{meta}</p>
         </div>
       </div>
       <label className="mt-3 block text-[13px] font-semibold text-hc-n-600">

@@ -69,7 +69,7 @@ function Cuerpo({ id, fila, onCambio }: { id: string; fila: Fila; onCambio: () =
   return (
     <div className="flex min-w-0 flex-col gap-3.5">
       <div className="grid gap-1">
-        <p className="text-[13px] text-hc-n-500">Tiendas / Ficha</p>
+        <p className="text-[13px] text-hc-n-600">Tiendas / Ficha</p>
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="font-display text-2xl font-extrabold leading-[30px] text-hc-n-900">{nombre}</h1>
           <Chip tono={estadoNegocio(texto(fila.estadoEmpresa)).tono}>{estadoNegocio(texto(fila.estadoEmpresa, '—')).texto}</Chip>
@@ -180,7 +180,7 @@ function Cuenta({ id, fila, onCambio }: { id: string; fila: Fila; onCambio: () =
         <button type="button" className={`${BOTON_AZUL} mt-3 w-full`} disabled={ocupado || (!puedeDestacar && !destacado)} onClick={() => setConfirmarDestacado(true)}>
           {destacado ? 'Quitar destacado' : 'Destacar negocio'}
         </button>
-        <p className="mt-2 text-xs text-hc-n-500">Solo negocios Aprobados y con el catálogo visible.</p>
+        <p className="mt-2 text-xs text-hc-n-600">Solo negocios Aprobados y con el catálogo visible.</p>
       </div>
       {confirmarDestacado && (
         <HojaConfirmacion
@@ -371,7 +371,7 @@ function Sancion({ id }: { id: string }) {
   return (
     <section className={TARJETA}>
       <h2 className={TITULO}>Sanción</h2>
-      <p className="mt-1 text-sm text-hc-n-500">Elegí el nivel. El motivo es lo único que se escribe.</p>
+      <p className="mt-1 text-sm text-hc-n-600">Elegí el nivel. El motivo es lo único que se escribe.</p>
       <div className="mt-3 grid grid-cols-3 gap-2">
         {NIVELES.map((opcion) => (
           <button
@@ -384,7 +384,7 @@ function Sancion({ id }: { id: string }) {
             }`}
           >
             <span className="block text-sm font-semibold">{opcion.label}</span>
-            <span className="mt-0.5 block text-xs font-normal text-hc-n-500">{opcion.detalle}</span>
+            <span className="mt-0.5 block text-xs font-normal text-hc-n-600">{opcion.detalle}</span>
           </button>
         ))}
       </div>

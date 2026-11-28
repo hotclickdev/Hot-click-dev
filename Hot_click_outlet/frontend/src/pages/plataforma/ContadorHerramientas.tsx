@@ -35,8 +35,8 @@ export function ContadorCalendario() {
         <li key={e.clave} className={`${TARJETA} flex flex-wrap items-center justify-between gap-2`}>
           <div className="min-w-0">
             <p className="font-semibold text-hc-n-900">{e.titulo}</p>
-            <p className="text-xs text-hc-n-500">{e.detalle}</p>
-            <p className="text-xs text-hc-n-500">{e.fecha}{e.corridoPorFinDeSemana ? ' (corrido por fin de semana)' : ''}</p>
+            <p className="text-xs text-hc-n-600">{e.detalle}</p>
+            <p className="text-xs text-hc-n-600">{e.fecha}{e.corridoPorFinDeSemana ? ' (corrido por fin de semana)' : ''}</p>
           </div>
           <div className="flex items-center gap-2">
             <Chip tono={e.diasRestantes <= 3 ? 'alerta' : 'neutro'}>{cuentaRegresiva(e.diasRestantes)}</Chip>
@@ -176,7 +176,7 @@ export function ContadorChat() {
             placeholder="Por ejemplo: ¿cuánto IVA cobramos el mes pasado?"
           />
         </label>
-        <p className="text-xs text-hc-n-500">La IA solo lee los totales de HotClick y la normativa cargada. No presenta, paga ni envía nada.</p>
+        <p className="text-xs text-hc-n-600">La IA solo lee los totales de HotClick y la normativa cargada. No presenta, paga ni envía nada.</p>
         {error && <p role="alert" className="rounded-[10px] bg-hc-danger-bg px-2.5 py-1.5 text-sm font-semibold text-hc-primary-text">{error}</p>}
         <div><button type="submit" className={BOTON_PRIMARIO} disabled={enviando}>{enviando ? 'Pensando…' : 'Preguntar'}</button></div>
       </form>

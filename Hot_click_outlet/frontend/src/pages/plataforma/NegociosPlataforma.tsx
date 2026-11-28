@@ -34,7 +34,7 @@ export default function NegociosPlataforma() {
           : (
             <div className="grid gap-3 rounded-[14px] border border-dashed border-hc-n-200 p-6 text-center">
               <h2 className={TITULO}>Elegí una tienda de la lista</h2>
-              <p className="mx-auto max-w-md text-sm text-hc-n-500">Acá se abre la ficha: el plan, el stock, los pedidos y la sanción.</p>
+              <p className="mx-auto max-w-md text-sm text-hc-n-600">Acá se abre la ficha: el plan, el stock, los pedidos y la sanción.</p>
               <ul className="mx-auto grid max-w-md gap-1 text-left text-sm text-hc-n-600">
                 <li><b className="text-hc-n-900">Qué se mira:</b> productos con stock, último pedido y si la membresía está al día.</li>
                 <li><b className="text-hc-n-900">Historial:</b> el cambio de nombre, de precio y de stock queda con la hora, para saber si lo hizo el vendedor o vos.</li>
@@ -124,7 +124,7 @@ function ListaNegocios({ activo, marca, onRapida }: { activo?: string; marca: nu
                     <span className="truncate font-semibold text-hc-n-900">{texto(fila.nombreComercial, texto(fila.nombreEmpresa, 'Negocio'))}</span>
                     <Chip tono={est.tono}>{est.texto}</Chip>
                   </span>
-                  <span className="flex flex-wrap items-center gap-1.5 text-[13px] text-hc-n-500">
+                  <span className="flex flex-wrap items-center gap-1.5 text-[13px] text-hc-n-600">
                     <span>{textoPlan(texto(fila.plan, texto(fila.planSaas, 'Sin plan')))}</span>
                     <span aria-hidden="true">·</span>
                     <span>{fila.visibilidadPublica === true ? 'Catálogo visible' : 'Catálogo oculto'}</span>

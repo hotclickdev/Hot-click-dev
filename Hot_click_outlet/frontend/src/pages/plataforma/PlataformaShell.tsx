@@ -138,7 +138,7 @@ export default function PlataformaShell({ children }: { children: ReactNode }) {
             <form onSubmit={buscar} role="search" className="min-w-0 flex-1">
               <label className="sr-only" htmlFor="buscar-negocio">Buscar tienda</label>
               <div className="relative max-w-xl">
-                <svg aria-hidden="true" viewBox="0 0 24 24" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-hc-n-500" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round">
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-hc-n-600" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round">
                   <circle cx="11" cy="11" r="6.5" />
                   <path d="m16 16 4 4" />
                 </svg>
@@ -256,14 +256,14 @@ function CuentaUsuario() {
         <span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-hc-blue-100 font-display text-sm font-bold text-hc-blue-600">{inicial}</span>
         <span className="hidden text-left sm:block">
           <span className="block max-w-36 truncate text-sm font-semibold leading-4">{visible}</span>
-          <span className="block text-[11px] font-medium text-hc-n-500">Administrador</span>
+          <span className="block text-[11px] font-medium text-hc-n-600">Administrador</span>
         </span>
       </button>
       {abierta && (
         <div role="menu" className="absolute right-0 top-12 z-30 grid w-64 gap-2 rounded-[14px] border border-hc-n-200 bg-hc-surface p-3 shadow-[0_12px_40px_rgba(0,0,0,.18)]">
           <div>
             <p className="font-display text-base font-bold">{visible}</p>
-            <p className="truncate text-xs text-hc-n-500">{correo}</p>
+            <p className="truncate text-xs text-hc-n-600">{correo}</p>
           </div>
           <p className="rounded-[10px] bg-hc-blue-50 px-2.5 py-1.5 text-xs font-semibold text-hc-blue-600">Vos sos el administrador, no un vendedor.</p>
           <button type="button" role="menuitem" className={`min-h-10 w-full rounded-[12px] border border-hc-n-200 bg-hc-surface text-sm font-semibold hover:border-hc-n-400 ${FOCO}`} onClick={() => { setAbierta(false); navigate('/plataforma/cuenta') }}>

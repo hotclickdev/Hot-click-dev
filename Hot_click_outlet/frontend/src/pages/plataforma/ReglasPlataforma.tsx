@@ -54,7 +54,7 @@ function Planes() {
           <li key={texto(fila.nombre, texto(fila.id, 'plan'))} className={`${TARJETA} grid gap-1`}>
             <p className="text-sm font-semibold text-hc-n-600">{textoPlan(texto(fila.nombre, 'Plan'))}</p>
             <p className="font-display text-[30px] font-extrabold leading-9 tabular-nums text-hc-n-900">{porcentaje(fila.comisionPorcentaje ?? fila.comision)}</p>
-            <p className="text-xs text-hc-n-500">Comisión · mensualidad {plata(fila.precioMensual ?? fila.precio)}</p>
+            <p className="text-xs text-hc-n-600">Comisión · mensualidad {plata(fila.precioMensual ?? fila.precio)}</p>
           </li>
         ))}
       </ul>
@@ -81,7 +81,7 @@ function Accesos() {
                 </span>
                 <span className="min-w-0">
                   <span className="block truncate">{nombre}</span>
-                  <span className="block truncate text-sm font-normal text-hc-n-500">{texto(fila.correo, '')}</span>
+                  <span className="block truncate text-sm font-normal text-hc-n-600">{texto(fila.correo, '')}</span>
                 </span>
               </span>
             )}

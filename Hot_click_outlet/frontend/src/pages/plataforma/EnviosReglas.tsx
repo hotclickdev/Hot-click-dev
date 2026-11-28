@@ -61,7 +61,7 @@ export default function EnviosReglas() {
     <form onSubmit={guardar} className={`${TARJETA} flex flex-col gap-4`} noValidate>
       <div>
         <h2 className={TITULO}>Montos de envío</h2>
-        <p className="mt-0.5 text-sm text-hc-n-500">Se cobra un envío por negocio. El servidor clasifica el destino; sin destino cobra fuera del GAM.</p>
+        <p className="mt-0.5 text-sm text-hc-n-600">Se cobra un envío por negocio. El servidor clasifica el destino; sin destino cobra fuera del GAM.</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
         {CAMPOS.map(({ clave, etiqueta, detalle }) => (

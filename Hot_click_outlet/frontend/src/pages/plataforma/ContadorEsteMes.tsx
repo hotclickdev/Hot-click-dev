@@ -9,7 +9,7 @@ function Fila({ etiqueta, valor, nota }: { etiqueta: string; valor: string; nota
     <div className="flex items-start justify-between gap-3 border-t border-hc-n-200 py-2.5 first:border-t-0">
       <span className="text-sm text-hc-n-900">
         {etiqueta}
-        {nota && <span className="block text-xs text-hc-n-500">{nota}</span>}
+        {nota && <span className="block text-xs text-hc-n-600">{nota}</span>}
       </span>
       <span className="whitespace-nowrap font-semibold tabular-nums text-hc-n-900">{valor}</span>
     </div>
@@ -25,9 +25,9 @@ function Vencimiento({ evento }: { evento: Evento | null }) {
           {evento.diasRestantes}
         </span>
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[.06em] text-hc-n-500">Próximo vencimiento</p>
+          <p className="text-xs font-semibold uppercase tracking-[.06em] text-hc-n-600">Próximo vencimiento</p>
           <p className="font-semibold text-hc-n-900">{evento.titulo}</p>
-          <p className="text-sm text-hc-n-500">{evento.fecha}{evento.corridoPorFinDeSemana ? ' (corrido por fin de semana)' : ''}</p>
+          <p className="text-sm text-hc-n-600">{evento.fecha}{evento.corridoPorFinDeSemana ? ' (corrido por fin de semana)' : ''}</p>
         </div>
       </div>
       <div className="flex items-center gap-2">
@@ -96,7 +96,7 @@ export function ContadorEsteMes() {
               )}
             </div>
           ))}
-          <p className="text-xs text-hc-n-500">
+          <p className="text-xs text-hc-n-600">
             Formulario: {d.rts.formulario || 'por confirmar (D-105 u otro)'} · vence en los primeros 15 días de enero, abril, julio y octubre.
           </p>
         </section>
@@ -131,7 +131,7 @@ export function ContadorEsteMes() {
           etiqueta={`Ingresos brutos del período ${colones(r.ingresosBrutosAnio)} de ${colones(r.umbral)}`}
           superado={r.progreso.superado}
         />
-        <p className="text-xs text-hc-n-500">
+        <p className="text-xs text-hc-n-600">
           Persona {r.tipoPersona === 'FISICA' ? 'física' : 'jurídica'} · período {r.periodoFiscal === 'ENE_DIC' ? 'enero a diciembre' : 'octubre a setiembre'} · Decreto 45333-H
         </p>
         <ul className="grid gap-1 text-sm">
@@ -180,7 +180,7 @@ export function ContadorBorrador({ regimen }: { regimen: string }) {
           <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-hc-n-200 py-2.5 first:border-t-0">
             <span className="text-sm text-hc-n-900">
               {c.etiqueta}
-              <span className="block text-xs text-hc-n-500">{c.nota}</span>
+              <span className="block text-xs text-hc-n-600">{c.nota}</span>
             </span>
             <span className="flex items-center gap-2">
               <span className="font-semibold tabular-nums">{colones(c.valor)}</span>

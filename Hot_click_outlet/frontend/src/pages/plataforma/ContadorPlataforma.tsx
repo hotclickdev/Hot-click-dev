@@ -62,7 +62,7 @@ export default function ContadorPlataforma() {
               <span aria-hidden="true" className="grid size-11 place-items-center rounded-[12px] bg-hc-danger-bg font-display text-lg font-extrabold text-hc-primary-text">!</span>
               <span className="min-w-0 text-sm">
                 <b className="block text-hc-n-900">{a.titulo}</b>
-                <span className="text-hc-n-500">{a.mensaje}</span>
+                <span className="text-hc-n-600">{a.mensaje}</span>
               </span>
               <button type="button" className="col-span-2 min-h-10 justify-self-start rounded-[12px] border border-hc-n-200 bg-hc-surface px-3 text-sm font-semibold text-hc-n-900 hover:border-hc-n-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hc-blue-600 sm:col-span-1" onClick={() => leer(a.id)}>Marcar como leído</button>
             </li>

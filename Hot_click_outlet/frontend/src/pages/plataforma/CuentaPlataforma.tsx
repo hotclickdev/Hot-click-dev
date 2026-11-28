@@ -20,7 +20,7 @@ export default function CuentaPlataforma() {
             </span>
             <div className="min-w-0">
               <p className="truncate font-display text-lg font-bold text-hc-n-900">{visible}</p>
-              <p className="truncate text-sm text-hc-n-500">{correo}</p>
+              <p className="truncate text-sm text-hc-n-600">{correo}</p>
             </div>
             <span className="ml-auto"><Chip tono="azul">Administrador</Chip></span>
           </div>
@@ -33,14 +33,14 @@ export default function CuentaPlataforma() {
         <div className="flex flex-col gap-3.5">
           <section className={TARJETA}>
             <h2 className={TITULO}>Verificación en dos pasos</h2>
-            <p className="mt-1 text-sm text-hc-n-500">Activá el código o la llave de seguridad para que nadie entre a la consola solo con tu contraseña.</p>
+            <p className="mt-1 text-sm text-hc-n-600">Activá el código o la llave de seguridad para que nadie entre a la consola solo con tu contraseña.</p>
             <Link to="/perfil?vista=seguridad" className={`${BOTON_AZUL} mt-3 w-full`}>
               Configurar la verificación
             </Link>
           </section>
           <section className={TARJETA}>
             <h2 className={TITULO}>Sesión</h2>
-            <p className="mt-1 text-sm text-hc-n-500">Al salir vuelve al ingreso. Las tiendas siguen en su propia sesión.</p>
+            <p className="mt-1 text-sm text-hc-n-600">Al salir vuelve al ingreso. Las tiendas siguen en su propia sesión.</p>
             <button type="button" className={`${BOTON_PRIMARIO} mt-3 w-full`} onClick={cerrarSesionCompleta}>
               Salir
             </button>
