@@ -82,6 +82,48 @@ export function IconoDominio({ id, className = 'size-5' }: { id: string; classNa
       </svg>
     )
   }
+  if (id === 'pedidos') {
+    return (
+      <svg className={className} {...trazo}>
+        <path d="M6 8h12l-1 12H7L6 8z" />
+        <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+      </svg>
+    )
+  }
+  if (id === 'facturas') {
+    return (
+      <svg className={className} {...trazo}>
+        <path d="M7 3h7l4 4v14H7V3z" />
+        <path d="M14 3v4h4M10 12h5M10 16h5" />
+      </svg>
+    )
+  }
+  if (id === 'crm') {
+    return (
+      <svg className={className} {...trazo}>
+        <circle cx="9" cy="9" r="3" />
+        <path d="M3.5 19a5.5 5.5 0 0 1 11 0" />
+        <path d="M16 6.5a2.5 2.5 0 0 1 0 5M17.5 19a4.5 4.5 0 0 0-2.2-3.9" />
+      </svg>
+    )
+  }
+  if (id === 'control') {
+    return (
+      <svg className={className} {...trazo}>
+        <path d="M4 19V5M4 19h16" />
+        <path d="m8 15 3-4 3 2 5-6" />
+      </svg>
+    )
+  }
+  if (id === 'campo') {
+    return (
+      <svg className={className} {...trazo}>
+        <path d="M3 7h11v9H3zM14 10h4l3 3v3h-7" />
+        <circle cx="7" cy="17.5" r="1.5" />
+        <circle cx="17" cy="17.5" r="1.5" />
+      </svg>
+    )
+  }
   return (
     <svg className={className} {...trazo}>
       <path d="M5 7h14M5 12h14M5 17h14" />

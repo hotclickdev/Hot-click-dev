@@ -1049,3 +1049,7 @@ html.dark select:-webkit-autofill {
     font-size: max(16px, 1em);
   }
 }
+
+/* Consola de plataforma: velo y panel lateral (Fase 6). */
+@keyframes hc-velo { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hc-panel { from { transform: translateX(102%); } to { transform: none; } }
