@@ -36,12 +36,15 @@ public class ContadorParametrosService {
     public static final String FORMULARIO_INFORMATIVA = "FORMULARIO_INFORMATIVA";
     public static final String DIA_INFORMATIVA = "DIA_INFORMATIVA";
     public static final String DIA_RETENCIONES = "DIA_RETENCIONES";
+    public static final String DIA_IVA = "DIA_IVA";
+    public static final String RENTA_FECHA_OCT_SEP = "RENTA_FECHA_OCT_SEP";
+    public static final String RENTA_FECHA_ENE_DIC = "RENTA_FECHA_ENE_DIC";
     public static final String RENTA_UMBRAL = "RENTA_UMBRAL";
     public static final String RENTA_TASA_SOBRE_UMBRAL = "RENTA_TASA_SOBRE_UMBRAL";
     public static final String RENTA_TRAMOS_JURIDICA = "RENTA_TRAMOS_JURIDICA";
     public static final String RENTA_TRAMOS_FISICA = "RENTA_TRAMOS_FISICA";
 
-    private enum Tipo { FACTOR_OPC, TEXTO_OPC, ENTERO, ENUM, TRAMOS, FECHAS }
+    private enum Tipo { FACTOR_OPC, TEXTO_OPC, ENTERO, ENUM, TRAMOS, FECHAS, FECHA }
 
     private record Def(String clave, String defecto, Tipo tipo, long min, long max, List<String> opciones) {}
 
@@ -67,6 +70,9 @@ public class ContadorParametrosService {
         d(FORMULARIO_INFORMATIVA, "", Tipo.TEXTO_OPC, 0, 0, null);
         d(DIA_INFORMATIVA, "25", Tipo.ENTERO, 1, 28, null);
         d(DIA_RETENCIONES, "15", Tipo.ENTERO, 1, 28, null);
+        d(DIA_IVA, "15", Tipo.ENTERO, 1, 28, null);
+        d(RENTA_FECHA_OCT_SEP, "15-12", Tipo.FECHA, 0, 0, null);
+        d(RENTA_FECHA_ENE_DIC, "15-03", Tipo.FECHA, 0, 0, null);
         d(RENTA_UMBRAL, "119174000", Tipo.ENTERO, 1, 2_000_000_000L, null);
         d(RENTA_TASA_SOBRE_UMBRAL, "30", Tipo.ENTERO, 1, 100, null);
         d(RENTA_TRAMOS_JURIDICA, "5621000:5;8433000:10;11243000:15;:20", Tipo.TRAMOS, 0, 0, null);
@@ -138,6 +144,9 @@ public class ContadorParametrosService {
             }
             case TRAMOS -> {
                 if (parseTramos(v) == null) throw new IllegalArgumentException("tramos invalidos");
+            }
+            case FECHA -> {
+                if (!FECHA.matcher(v).matches()) throw new IllegalArgumentException("fecha invalida");
             }
             case FECHAS -> {
                 if (v.isEmpty()) return v;

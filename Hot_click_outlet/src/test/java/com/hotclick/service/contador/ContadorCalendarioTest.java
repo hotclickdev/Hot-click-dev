@@ -70,6 +70,21 @@ class ContadorCalendarioTest {
     }
 
     @Test
+    @DisplayName("Día del 150 y fechas de renta editables")
+    void fechasEditables() {
+        Map<String, String> p = param();
+        p.put(ContadorParametrosService.DIA_IVA, "18");
+        p.put(ContadorParametrosService.RENTA_FECHA_OCT_SEP, "20-12");
+        var evs = ContadorCalendario.eventos(ContadorCalendario.TRADICIONAL, LocalDate.of(2026, 11, 1), 7, p);
+        assertThat(ContadorCalendario.proximo(evs, "F150").fechaNominal()).isEqualTo(LocalDate.of(2026, 11, 18));
+        assertThat(ContadorCalendario.proximo(evs, "RENTA").fechaNominal()).isEqualTo(LocalDate.of(2026, 12, 20));
+        p.put(ContadorParametrosService.PERIODO_RENTA, "ENE_DIC");
+        p.put(ContadorParametrosService.RENTA_FECHA_ENE_DIC, "31-03");
+        var ene = ContadorCalendario.eventos(ContadorCalendario.TRADICIONAL, LocalDate.of(2027, 1, 10), 7, p);
+        assertThat(ContadorCalendario.proximo(ene, "RENTA").fechaNominal()).isEqualTo(LocalDate.of(2027, 3, 31));
+    }
+
+    @Test
     @DisplayName("Facturas de los negocios: N días después de cada quincena")
     void facturas() {
         var evs = ContadorCalendario.eventos(ContadorCalendario.SIMPLIFICADO, LocalDate.of(2026, 11, 1), 7, param());

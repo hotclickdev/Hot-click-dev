@@ -197,6 +197,8 @@ class ContadorChatServiceTest {
         var r = svc.preguntar("Hola", HOY);
         assertThat(r.estado()).isEqualTo("LIMITE_DIA");
         assertThat(r.restantesHoy()).isZero();
+        assertThat(r.fuente()).isEqualTo(ContadorChatService.SIN_FUENTE_BLOQUEO);
+        assertThat(r.confianza()).isEqualTo(ContadorChatService.NO_SE);
         verify(claude, never()).enviar(anyString(), anyList(), anyList(), anyInt());
     }
 
@@ -239,7 +241,9 @@ class ContadorChatServiceTest {
     @DisplayName("Modelo sin tarifa conocida: no se llama (fail-closed)")
     void sinTarifa() throws Exception {
         when(claude.modelo()).thenReturn("claude-opus-desconocido");
-        assertThat(svc.preguntar("Hola", HOY).estado()).isEqualTo("SIN_TARIFA");
+        var sinTarifa = svc.preguntar("Hola", HOY);
+        assertThat(sinTarifa.estado()).isEqualTo("SIN_TARIFA");
+        assertThat(sinTarifa.fuente()).isEqualTo(ContadorChatService.SIN_FUENTE_BLOQUEO);
         verify(claude, never()).enviar(anyString(), anyList(), anyList(), anyInt());
         assertThat(ContadorChatService.tarifaConocida("claude-sonnet-4-6")).isTrue();
         assertThat(ContadorChatService.tarifaConocida(null)).isFalse();
@@ -271,6 +275,20 @@ class ContadorChatServiceTest {
         Object[] f2 = filas.get(2L);
         assertThat(f2[1]).isEqualTo("PENDIENTE");
         assertThat((BigDecimal) f2[2]).isGreaterThan(real);
+    }
+
+    @Test
+    @DisplayName("Error de la IA o sin IA: fuente «Sin fuente (no se consultó la IA)» y nivel «No sé»")
+    void bloqueadasConFuente() throws Exception {
+        when(claude.enviar(anyString(), anyList(), anyList(), anyInt())).thenThrow(new java.io.IOException("caída"));
+        var err = svc.preguntar("Hola", HOY);
+        assertThat(err.estado()).isEqualTo("ERROR");
+        assertThat(err.fuente()).isEqualTo(ContadorChatService.SIN_FUENTE_BLOQUEO);
+        assertThat(err.confianza()).isEqualTo(ContadorChatService.NO_SE);
+        when(claude.disponible()).thenReturn(false);
+        var sinIa = svc.preguntar("Hola", HOY);
+        assertThat(sinIa.fuente()).isEqualTo(ContadorChatService.SIN_FUENTE_BLOQUEO);
+        assertThat(sinIa.confianza()).isEqualTo(ContadorChatService.NO_SE);
     }
 
     @Test

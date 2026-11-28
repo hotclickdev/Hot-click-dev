@@ -110,8 +110,11 @@ public final class ContadorCalculos {
         boolean daCredito = vendedor == Vendedor.INSCRITO;
         long efectivo = daCredito ? ivaConCredito : ivaSinCredito;
 
-        BigDecimal recomendado = BigDecimal.valueOf(efectivo).multiply(new BigDecimal("100"))
-            .divide(p, 2, RoundingMode.CEILING);
+        // Sin redondear el IVA antes de dividir: el porcentaje no depende del precio (13/113 del precio, o esa parte del
+        // margen con crédito), así nunca queda por debajo del piso por redondeos de colones.
+        BigDecimal pctIva = IVA_PCT.multiply(new BigDecimal("100")).divide(IVA_PCT.add(new BigDecimal("100")), 12, RoundingMode.HALF_UP);
+        BigDecimal recomendado = (daCredito ? pctIva.multiply(margen).divide(new BigDecimal("100"), 12, RoundingMode.HALF_UP) : pctIva)
+            .setScale(2, RoundingMode.CEILING);
         BigDecimal diferencia = actual.subtract(recomendado).setScale(2, RoundingMode.HALF_UP);
 
         List<String> notas = new ArrayList<>();

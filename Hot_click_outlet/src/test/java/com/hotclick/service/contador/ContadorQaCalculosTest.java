@@ -3,7 +3,6 @@ package com.hotclick.service.contador;
 import com.hotclick.service.contador.ComprasFiscalesProvider.ResumenCompras;
 import com.hotclick.service.fiscal.ConfiguracionFiscalService;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -90,10 +89,11 @@ class ContadorQaCalculosTest {
         var rts = m(svc.esteMes(LocalDate.of(2026, 10, 5)).get("rts"));
         var t = m(rts.get("trimestreADeclarar"));
         assertThat(t.get("trimestre")).isEqualTo(3);
-        assertThat(t.get("compras")).isEqualTo(10_000_000L);
-        assertThat(t.get("cuotaIva")).isEqualTo(250_000L);
-        assertThat(t.get("cuotaRenta")).isEqualTo(125_000L);
-        assertThat(t.get("cuotaTotal")).isEqualTo(375_000L);
+        // QA-CONT-2: comprasConCredito es la base; el RTS suma base + IVA + sin crédito (IVA incluido).
+        assertThat(t.get("compras")).isEqualTo(10_650_000L);
+        assertThat(t.get("cuotaIva")).isEqualTo(266_250L);
+        assertThat(t.get("cuotaRenta")).isEqualTo(133_125L);
+        assertThat(t.get("cuotaTotal")).isEqualTo(399_375L);
         assertThat(t.get("mensaje")).isNull();
         // El factor de la otra actividad no se usa: al cambiar de actividad sin factores vuelve el aviso.
         par.put(ContadorParametrosService.RTS_ACTIVIDAD, "4741.0");
@@ -225,6 +225,8 @@ class ContadorQaCalculosTest {
     @DisplayName("Umbral de ₡119.174.000: solo la persona jurídica lo supera, y solo por encima del valor exacto")
     void rentaUmbral(long brutos, String tipo, boolean supera) {
         when(ventas.delAnio(2026)).thenReturn(List.of(new VentasFiscalesService.VentasMes(3, brutos, 0, 1)));
+        // Período enero-diciembre: marzo de 2026 cae dentro del período en curso.
+        par.put(ContadorParametrosService.PERIODO_RENTA, "ENE_DIC");
         par.put(ContadorParametrosService.TIPO_PERSONA, tipo);
         var renta = m(svc.esteMes(LocalDate.of(2026, 11, 28)).get("renta"));
         assertThat(renta.get("superaUmbral")).isEqualTo(supera);
@@ -394,8 +396,6 @@ class ContadorQaCalculosTest {
         assertThat(ContadorCalculos.vendedorDe("inscrito; DROP")).isNull();
     }
 
-    @Disabled("BUG QA-CONT-1: el recargo recomendado sin crédito queda por debajo del piso 13/113 = 11,51 % "
-        + "(₡1.000 → 11,50 %; ₡10 → 10,00 %; ₡4 → 0,00 %) por redondear el IVA a colones antes de dividir")
     @ParameterizedTest(name = "precio {0}")
     @CsvSource({"4", "10", "1000", "11300"})
     @DisplayName("Calculadora sin crédito: el recargo recomendado nunca es menor que el piso 13/113")
@@ -466,6 +466,7 @@ class ContadorQaCalculosTest {
 
         when(ventas.delAnio(2026)).thenReturn(List.of(new VentasFiscalesService.VentasMes(3, 60_000_000, 0, 1)));
         par.put(ContadorParametrosService.RENTA_UMBRAL, "120000000");
+        par.put(ContadorParametrosService.PERIODO_RENTA, "ENE_DIC");
         var renta = m(svc.esteMes(LocalDate.of(2026, 11, 28)).get("renta"));
         assertThat((BigDecimal) m(renta.get("progreso")).get("pct")).isEqualByComparingTo("50.0");
 

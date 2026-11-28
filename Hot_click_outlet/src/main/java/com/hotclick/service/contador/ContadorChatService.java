@@ -65,6 +65,8 @@ public class ContadorChatService {
     /** Tokens de entrada estimados por ronda para reservar el costo antes de llamar (system, herramientas, resultados). */
     static final int ENTRADA_ESTIMADA_RONDA = 8_000;
     private static final String CONTENT = "content";
+    /** Fuente de toda respuesta que no pasó por la IA (límite, tope, sin IA, sin tarifa o error). */
+    public static final String SIN_FUENTE_BLOQUEO = "Sin fuente (no se consultó la IA)";
     private static final String NO_SE_TEXTO = "No sé. Te recomiendo confirmarlo con un contador público o con Hacienda.";
     private static final String ERROR_TEXTO = "No pude responder ahora. Probá de nuevo en unos minutos.";
 
@@ -153,10 +155,10 @@ public class ContadorChatService {
         } catch (IOException | RuntimeException e) {
             // Sin mensaje: puede traer la pregunta.
             log.warn("[contador-ia] falló la consulta: {}", e.getClass().getSimpleName());
-            return cerrar(r, pregunta, "ERROR", ERROR_TEXTO, null, NO_SE, estado.total);
+            return cerrar(r, pregunta, "ERROR", ERROR_TEXTO, SIN_FUENTE_BLOQUEO, NO_SE, estado.total);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return cerrar(r, pregunta, "ERROR", ERROR_TEXTO, null, NO_SE, estado.total);
+            return cerrar(r, pregunta, "ERROR", ERROR_TEXTO, SIN_FUENTE_BLOQUEO, NO_SE, estado.total);
         }
     }
 
@@ -251,7 +253,7 @@ public class ContadorChatService {
     private Resultado sinLlamada(Long adminId, LocalDateTime ahora, String pregunta, String estado, String respuesta, int restantes) {
         long id = cupo.registrarSinLlamada(adminId, ahora, pregunta, estado, respuesta);
         auditar(id, estado, NO_SE, pregunta);
-        return new Resultado(estado, respuesta, null, NO_SE, restantes);
+        return new Resultado(estado, respuesta, SIN_FUENTE_BLOQUEO, NO_SE, restantes);
     }
 
     /** En la auditoría solo van el id de la bitácora, el estado y el largo: nunca el texto de la pregunta. */

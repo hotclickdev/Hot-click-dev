@@ -63,7 +63,8 @@ class ContadorFiscalServiceTest {
         @SuppressWarnings("unchecked") Map<String, Object> rts = (Map<String, Object>) m.get("rts");
         @SuppressWarnings("unchecked") Map<String, Object> tri = (Map<String, Object>) rts.get("trimestreADeclarar");
         assertThat(tri.get("trimestre")).isEqualTo(3);
-        assertThat(tri.get("compras")).isEqualTo(2_000_000L);
+        // RTS: compras con IVA incluido (base con crédito + IVA + sin crédito) de julio a setiembre.
+        assertThat(tri.get("compras")).isEqualTo(2_172_500L);
         assertThat(tri.get("cuotaTotal")).isNull();
         assertThat(tri.get("mensaje")).isEqualTo("Configurá el factor (Decreto 25514-H)");
         assertThat(m.get("avisoLegal")).isEqualTo(ContadorTextos.AVISO_LEGAL);
@@ -77,7 +78,7 @@ class ContadorFiscalServiceTest {
         par.put(ContadorParametrosService.RTS_FACTOR_RENTA_4719, "0.01");
         Map<String, Object> m = svc.borradorRts(LocalDate.of(2026, 11, 10), 2026, 3);
         @SuppressWarnings("unchecked") List<Map<String, Object>> cajas = (List<Map<String, Object>>) m.get("cajas");
-        assertThat(cajas).extracting(c -> c.get("valor")).containsExactly(2_000_000L, 40_000L, 20_000L, 60_000L);
+        assertThat(cajas).extracting(c -> c.get("valor")).containsExactly(2_172_500L, 43_450L, 21_725L, 65_175L);
         assertThat(m.get("mensaje")).isNull();
         assertThat((List<Object>) m.get("avisos")).contains(ContadorTextos.AVISO_BORRADOR);
     }
@@ -88,7 +89,7 @@ class ContadorFiscalServiceTest {
         Map<String, Object> m = svc.esteMes(LocalDate.of(2026, 11, 10));
         @SuppressWarnings("unchecked") Map<String, Object> rts = (Map<String, Object>) m.get("rts");
         @SuppressWarnings("unchecked") Map<String, Object> p = (Map<String, Object>) rts.get("progresoTope");
-        assertThat(p.get("valor")).isEqualTo(3_000_000L);
+        assertThat(p.get("valor")).isEqualTo(3_264_500L);
         assertThat(p.get("tope")).isEqualTo(85_969_200L);
     }
 
@@ -116,6 +117,28 @@ class ContadorFiscalServiceTest {
         assertThat(r.get("periodoFiscal")).isEqualTo("OCT_SEP");
         assertThat((List<?>) r.get("tramosDetalle")).hasSize(4);
         assertThat(r.get("superaUmbral")).isEqualTo(false);
+        assertThat(r.get("periodoDesde")).isEqualTo("2026-10");
+        assertThat(r.get("periodoHasta")).isEqualTo("2027-09");
+    }
+
+    @Test
+    @DisplayName("Renta: el umbral suma los ingresos del período fiscal, no del año calendario")
+    void rentaPorPeriodoFiscal() {
+        ResumenCompras[] vacio = new ResumenCompras[12];
+        java.util.Arrays.fill(vacio, ResumenCompras.SIN_DATOS);
+        when(compras.anio(2025)).thenReturn(vacio);
+        when(ventas.delAnio(2025)).thenReturn(List.of(new VentasFiscalesService.VentasMes(9, 7_000_000, 0, 1),
+            new VentasFiscalesService.VentasMes(11, 5_000_000, 0, 1)));
+        when(ventas.delAnio(2026)).thenReturn(List.of(new VentasFiscalesService.VentasMes(3, 1_000_000, 0, 1),
+            new VentasFiscalesService.VentasMes(10, 2_000_000, 0, 1)));
+        // Marzo 2026 con OCT_SEP: período octubre 2025 a setiembre 2026 = noviembre 2025 + marzo 2026.
+        @SuppressWarnings("unchecked") Map<String, Object> oct = (Map<String, Object>) svc.esteMes(LocalDate.of(2026, 3, 1)).get("renta");
+        assertThat(oct.get("ingresosBrutosAnio")).isEqualTo(6_000_000L);
+        assertThat(oct.get("periodoDesde")).isEqualTo("2025-10");
+        par.put(ContadorParametrosService.PERIODO_RENTA, "ENE_DIC");
+        @SuppressWarnings("unchecked") Map<String, Object> ene = (Map<String, Object>) svc.esteMes(LocalDate.of(2026, 3, 1)).get("renta");
+        assertThat(ene.get("ingresosBrutosAnio")).isEqualTo(3_000_000L);
+        assertThat(ContadorFiscalService.periodoRenta("OCT_SEP", LocalDate.of(2026, 10, 1))[0]).isEqualTo(java.time.YearMonth.of(2026, 10));
     }
 
     @Test

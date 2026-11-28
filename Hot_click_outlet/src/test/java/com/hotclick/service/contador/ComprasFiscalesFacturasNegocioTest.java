@@ -44,7 +44,9 @@ class ComprasFiscalesFacturasNegocioTest {
         factura(1, "2026-11-01", "2026-11-15", 226_000, "ACEPTADA", 226_000L, 26_000L);
 
         ResumenCompras oct = provider.mes(YearMonth.of(2026, 10));
-        assertThat(oct.comprasConCredito()).isEqualTo(113_000);
+        // Factura de 113.000 con 13.000 de IVA: base 100.000 con crédito y 13.000 acreditables.
+        assertThat(oct.comprasConCredito()).isEqualTo(100_000);
+        assertThat(oct.totalConIva()).isEqualTo(113_000 + 50_000 + 40_000 + 30_000 + 20_000);
         assertThat(oct.comprasSinCredito()).isEqualTo(50_000 + 40_000 + 30_000 + 20_000);
         assertThat(oct.ivaAcreditable()).isEqualTo(13_000);
         assertThat(oct.hayDatos()).isTrue();

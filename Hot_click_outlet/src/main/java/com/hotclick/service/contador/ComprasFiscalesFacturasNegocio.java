@@ -12,7 +12,8 @@ import java.util.Arrays;
  * por mes del cierre de la quincena ({@code periodo_hasta}); nunca devuelve filas por negocio ni consulta negocio por
  * negocio.
  * <ul>
- *   <li>Con crédito: factura ACEPTADA con IVA mayor que cero; monto = total de la factura (IVA incluido).</li>
+ *   <li>Con crédito: factura ACEPTADA con IVA mayor que cero; monto = base (total de la factura menos el IVA), y el
+ *       IVA va como acreditable.</li>
  *   <li>Sin crédito: factura ACEPTADA sin IVA, o cualquier período sin factura aceptada (negocio no inscrito, RTS,
  *       vencida, rechazada o pendiente): monto = lo que HotClick le compra al negocio en el período.</li>
  * </ul>
@@ -23,7 +24,7 @@ public class ComprasFiscalesFacturasNegocio implements ComprasFiscalesProvider {
     private static final String SQL = """
         SELECT EXTRACT(MONTH FROM periodo_hasta)::int AS mes,
                COALESCE(SUM(CASE WHEN estado = 'ACEPTADA' AND COALESCE(total_iva_crc, 0) > 0
-                                 THEN COALESCE(total_factura_crc, 0) ELSE 0 END), 0) AS con_credito,
+                                 THEN COALESCE(total_factura_crc, 0) - total_iva_crc ELSE 0 END), 0) AS con_credito,
                COALESCE(SUM(CASE WHEN estado = 'ACEPTADA' AND COALESCE(total_iva_crc, 0) > 0 THEN 0
                                  WHEN estado = 'ACEPTADA' THEN COALESCE(total_factura_crc, monto_crc, 0)
                                  ELSE COALESCE(monto_crc, 0) END), 0) AS sin_credito,

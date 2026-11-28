@@ -73,7 +73,7 @@ public class ContadorFiscalService {
             ContadorCalendario.Evento prox = ContadorCalendario.proximo(cal, "RTS_TRIMESTRAL");
             m.put("proximoVencimiento", prox == null ? null : evento(prox));
         }
-        m.put("renta", renta(par, v));
+        m.put("renta", renta(par, hoy, v));
         m.put("etiquetaVerificar", VERIFICAR);
         return m;
     }
@@ -114,7 +114,7 @@ public class ContadorFiscalService {
 
     private Map<String, Object> rts(LocalDate hoy, ContadorAjustesService.Ajustes aj, Map<String, String> par, ResumenCompras[] c) {
         int anio = hoy.getYear();
-        long anual = Arrays.stream(c).mapToLong(ResumenCompras::total).sum();
+        long anual = Arrays.stream(c).mapToLong(ResumenCompras::totalConIva).sum();
         long tope = ContadorCalculos.topeAnualRts(aj.salarioBaseCrc());
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("comprasAnio", anual);
@@ -139,7 +139,7 @@ public class ContadorFiscalService {
         // Una sola lectura del año (el proveedor agrega en SQL); se suman los 3 meses del trimestre.
         ResumenCompras[] delAnio = compras.anio(anio);
         long total = 0;
-        for (int mes = (t - 1) * 3 + 1; mes <= t * 3; mes++) total += delAnio[mes - 1].total();
+        for (int mes = (t - 1) * 3 + 1; mes <= t * 3; mes++) total += delAnio[mes - 1].totalConIva();
         BigDecimal[] f = ContadorParametrosService.factoresRts(par);
         ContadorCalculos.CuotaRts q = f == null ? null : ContadorCalculos.cuotaRts(total, f[0], f[1]);
         Map<String, Object> m = new LinkedHashMap<>();
@@ -153,12 +153,35 @@ public class ContadorFiscalService {
         return m;
     }
 
-    private Map<String, Object> renta(Map<String, String> par, List<VentasMes> v) {
+    /** Período fiscal de renta en curso: octubre a setiembre (ordinario) o enero a diciembre. */
+    static YearMonth[] periodoRenta(String periodo, LocalDate hoy) {
+        if ("ENE_DIC".equals(periodo)) return new YearMonth[] {YearMonth.of(hoy.getYear(), 1), YearMonth.of(hoy.getYear(), 12)};
+        int inicio = hoy.getMonthValue() >= 10 ? hoy.getYear() : hoy.getYear() - 1;
+        return new YearMonth[] {YearMonth.of(inicio, 10), YearMonth.of(inicio + 1, 9)};
+    }
+
+    /** Ingresos brutos del período fiscal (no del año calendario): a lo sumo una lectura extra del año anterior. */
+    private long brutosDelPeriodo(YearMonth desde, YearMonth hasta, int anioHoy, List<VentasMes> delAnioHoy) {
+        long total = 0;
+        for (int anio = desde.getYear(); anio <= hasta.getYear(); anio++) {
+            List<VentasMes> lista = anio == anioHoy ? delAnioHoy : ventas.delAnio(anio);
+            for (VentasMes vm : lista) {
+                YearMonth ym = YearMonth.of(anio, vm.mes());
+                if (!ym.isBefore(desde) && !ym.isAfter(hasta)) total += vm.base();
+            }
+        }
+        return total;
+    }
+
+    private Map<String, Object> renta(Map<String, String> par, LocalDate hoy, List<VentasMes> v) {
         long umbral = Long.parseLong(par.get(ContadorParametrosService.RENTA_UMBRAL));
-        long brutos = VentasFiscalesService.totalBase(v);
+        YearMonth[] periodo = periodoRenta(par.get(ContadorParametrosService.PERIODO_RENTA), hoy);
+        long brutos = brutosDelPeriodo(periodo[0], periodo[1], hoy.getYear(), v);
         boolean fisica = "FISICA".equals(par.get(ContadorParametrosService.TIPO_PERSONA));
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("ingresosBrutosAnio", brutos);
+        m.put("periodoDesde", periodo[0].toString());
+        m.put("periodoHasta", periodo[1].toString());
         m.put("umbral", umbral);
         m.put("progreso", prog(ContadorCalculos.progreso(brutos, umbral)));
         m.put("tipoPersona", par.get(ContadorParametrosService.TIPO_PERSONA));

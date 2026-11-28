@@ -12,13 +12,18 @@ import java.time.YearMonth;
 public interface ComprasFiscalesProvider {
 
     /**
-     * Totales en colones de un mes. {@code comprasConCredito} son facturas ACEPTADA con IVA acreditable;
+     * Totales en colones de un mes. {@code comprasConCredito} es la BASE (sin IVA) de las facturas ACEPTADA con IVA
+     * acreditable, que va aparte en {@code ivaAcreditable};
      * {@code comprasSinCredito} el resto (negocio no inscrito, RTS o sin factura válida).
      */
     record ResumenCompras(long comprasConCredito, long comprasSinCredito, long ivaAcreditable, boolean hayDatos) {
         public static final ResumenCompras SIN_DATOS = new ResumenCompras(0, 0, 0, false);
 
+        /** Base de las compras (sin el IVA acreditable): lo que va al formulario 150. */
         public long total() { return comprasConCredito + comprasSinCredito; }
+
+        /** Compras con el IVA incluido: lo que cuenta para el RTS (cuota y tope de 186 salarios base). */
+        public long totalConIva() { return comprasConCredito + ivaAcreditable + comprasSinCredito; }
 
         public ResumenCompras mas(ResumenCompras o) {
             return new ResumenCompras(comprasConCredito + o.comprasConCredito, comprasSinCredito + o.comprasSinCredito,

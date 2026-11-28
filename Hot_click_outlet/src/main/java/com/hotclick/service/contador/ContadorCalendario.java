@@ -30,6 +30,7 @@ public final class ContadorCalendario {
         int diaInf = entero(param, ContadorParametrosService.DIA_INFORMATIVA);
         int diaRet = entero(param, ContadorParametrosService.DIA_RETENCIONES);
         int diaRts = entero(param, ContadorParametrosService.RTS_DIA_LIMITE);
+        int diaIva = entero(param, ContadorParametrosService.DIA_IVA);
         String formInf = param.getOrDefault(ContadorParametrosService.FORMULARIO_INFORMATIVA, "");
         String formRts = param.getOrDefault(ContadorParametrosService.RTS_FORMULARIO, "");
         YearMonth desde = YearMonth.from(hoy).minusMonths(1);
@@ -38,7 +39,7 @@ public final class ContadorCalendario {
             if (trad) {
                 agregar(out, "F150", "IVA mensual (formulario 150)",
                     "Declaración y pago del IVA del mes anterior en TRIBU-CR. Si el día no es hábil, pasa al siguiente hábil.",
-                    ym.atDay(15), hoy, limite, true);
+                    ym.atDay(diaIva), hoy, limite, true);
                 agregar(out, "RETENCIONES", "Retenciones",
                     "Declaración y pago de retenciones del mes anterior.", ym.atDay(diaRet), hoy, limite, true);
             }
@@ -62,10 +63,11 @@ public final class ContadorCalendario {
         if (trad) {
             boolean ordinario = !"ENE_DIC".equals(param.get(ContadorParametrosService.PERIODO_RENTA));
             for (int anio = hoy.getYear(); anio <= hoy.getYear() + 1; anio++) {
-                LocalDate f = ordinario ? LocalDate.of(anio, 12, 15) : LocalDate.of(anio, 3, 15);
+                LocalDate f = diaMes(param, ordinario ? ContadorParametrosService.RENTA_FECHA_OCT_SEP
+                    : ContadorParametrosService.RENTA_FECHA_ENE_DIC, anio);
                 agregar(out, "RENTA", "Declaración de renta (formulario 102)",
                     ordinario ? "Período ordinario octubre a setiembre; la declaración se presenta en diciembre."
-                        : "Período especial enero a diciembre; la declaración vence el 15 de marzo.",
+                        : "Período especial enero a diciembre; la declaración vence en marzo.",
                     f, hoy, limite, true);
                 String pct = param.getOrDefault(ContadorParametrosService.PAGOS_PARCIALES_PCT, "25");
                 String fechas = param.getOrDefault(ContadorParametrosService.PAGOS_PARCIALES, "");
@@ -82,6 +84,14 @@ public final class ContadorCalendario {
         }
         out.sort(Comparator.comparing(Evento::fecha).thenComparing(Evento::tipo));
         return List.copyOf(out);
+    }
+
+    /** Fecha "dd-mm" configurada (o la de por defecto) en el año dado, ajustada al largo del mes. */
+    static LocalDate diaMes(Map<String, String> p, String clave, int anio) {
+        String v = p.getOrDefault(clave, ContadorParametrosService.defecto(clave));
+        String[] dm = (v == null || !v.matches("[0-9]{2}-[0-9]{2}") ? ContadorParametrosService.defecto(clave) : v).split("-");
+        YearMonth ym = YearMonth.of(anio, Integer.parseInt(dm[1]));
+        return ym.atDay(Math.min(Integer.parseInt(dm[0]), ym.lengthOfMonth()));
     }
 
     private static int entero(Map<String, String> p, String clave) {
