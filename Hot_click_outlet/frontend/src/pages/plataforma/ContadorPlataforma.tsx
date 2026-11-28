@@ -6,7 +6,7 @@ import { ContadorAjustes } from './ContadorAjustes'
 import { ContadorBorrador, ContadorEsteMes } from './ContadorEsteMes'
 import { ContadorCalculadora, ContadorCalendario, ContadorChat, ContadorHacienda } from './ContadorHerramientas'
 import { AvisoLegal } from './ContadorPiezas'
-import { Encabezado, Segmento } from './piezas'
+import { Chip, Encabezado, Segmento } from './piezas'
 
 const PESTANAS = [
   { id: 'mes', label: 'Este mes' },
@@ -48,23 +48,28 @@ export default function ContadorPlataforma() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3.5">
       <Encabezado
         titulo="Contador IA"
-        detalle={`Régimen activo: ${regimen === 'TRADICIONAL' ? 'tradicional' : 'Simplificado (RTS)'}. Cifras de los comprobantes aceptados y de los valores que configurás.`}
+        detalle="Cifras de los comprobantes aceptados y de los valores que configurás."
+        extra={<Chip tono="azul">{`Régimen activo: ${regimen === 'TRADICIONAL' ? 'tradicional' : 'Simplificado (RTS)'}`}</Chip>}
       />
       <AvisoLegal texto={AVISO_LEGAL} />
       {avisos.length > 0 && (
         <ul className="flex flex-col gap-2" aria-label="Avisos de vencimiento">
           {avisos.map((a) => (
-            <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-hc-primary bg-hc-danger-bg px-3 py-2 text-sm">
-              <span><b>{a.titulo}</b> · {a.mensaje}</span>
-              <button type="button" className="text-xs font-semibold text-hc-primary-text underline" onClick={() => leer(a.id)}>Marcar como leído</button>
+            <li key={a.id} className="grid grid-cols-[auto_1fr] items-center gap-3 rounded-[14px] border border-hc-n-200 bg-hc-surface px-3.5 py-3 sm:grid-cols-[auto_1fr_auto]">
+              <span aria-hidden="true" className="grid size-11 place-items-center rounded-[12px] bg-hc-danger-bg font-display text-lg font-extrabold text-hc-primary-text">!</span>
+              <span className="min-w-0 text-sm">
+                <b className="block text-hc-n-900">{a.titulo}</b>
+                <span className="text-hc-n-600">{a.mensaje}</span>
+              </span>
+              <button type="button" className="col-span-2 min-h-10 justify-self-start rounded-[12px] border border-hc-n-200 bg-hc-surface px-3 text-sm font-semibold text-hc-n-900 hover:border-hc-n-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hc-blue-600 sm:col-span-1" onClick={() => leer(a.id)}>Marcar como leído</button>
             </li>
           ))}
         </ul>
       )}
-      <Segmento opciones={PESTANAS} valor={pestana} onChange={setPestana} />
+      <Segmento opciones={PESTANAS} valor={pestana} onChange={setPestana} etiqueta="Herramientas del contador" />
       <div role="tabpanel">
         {pestana === 'mes' && <ContadorEsteMes />}
         {pestana === 'borrador' && <ContadorBorrador regimen={regimen} />}

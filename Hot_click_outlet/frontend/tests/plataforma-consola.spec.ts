@@ -147,3 +147,115 @@ test.describe('Consola de plataforma', () => {
     await expect(page.getByRole('navigation', { name: 'Dominios de HotClick' })).toHaveCount(0)
   })
 })
+
+/* QA del rediseño (Fase 6, PR #680): teclado, interruptores y acciones que no deben cambiar con el estilo nuevo. */
+const FACTURA_RECIBIDA = {
+  id: 1, empresaId: 7, nombreNegocio: 'Taller Sol', periodoDesde: '2026-11-01', periodoHasta: '2026-11-15', montoCrc: 28120,
+  fechaLimite: '2026-11-22', diasRestantes: 3, estado: 'RECIBIDA', clave: '506', totalFacturaCrc: 28120, totalIvaCrc: null,
+  errores: [], avisos: [], fechaRecibida: null, respuestaHacienda: null, recordatorios: 1, ultimoRecordatorio: null,
+  mensajeReceptorEstado: null, fechaLimiteMensajeReceptor: null, desglose: [], cedulaEmisor: null, revisada: false,
+  fechaRevision: null, tieneXml: true, tieneRespuestaHacienda: false, mensajeReceptorDetalle: null,
+}
+const REGLAS_FISCALES = {
+  regimen: 'SIMPLIFICADO', extraNoInscritoPct: 14, diasEnviarFactura: 7, onvoPagoMinimoCrc: 500, onvoCostoPagoCrc: 0,
+  mensajeReceptorHabilitado: false, toleranciaFacturaNegocioCrc: 1, baseFacturaNegocio: 'NETO',
+}
+
+async function consolaConEscrituras(page: Page) {
+  const escrituras: string[] = []
+  await page.route('**/api/**', async (route) => {
+    const req = route.request()
+    const url = req.url()
+    if (req.method() !== 'GET') escrituras.push(`${req.method()} ${new URL(url).pathname} ${req.postData() ?? ''}`.trim())
+    let data: unknown = []
+    if (url.includes('/admin/facturas-negocio') && req.method() === 'GET') {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { contenido: [FACTURA_RECIBIDA], pagina: 0, totalPaginas: 1, total: 1 } }) })
+      return
+    }
+    if (url.includes('/admin/configuracion/fiscal')) data = REGLAS_FISCALES
+    if (url.includes('/admin/configuracion/onvo-cobro')) data = { cobroANombreNegocio: false, enlacesPago: false }
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data }) })
+  })
+  await page.addInitScript((sesion) => {
+    localStorage.setItem('hotclick-auth', JSON.stringify(sesion))
+    localStorage.setItem('hc-mm-v1-off', '1')
+    localStorage.setItem('hc-admin-tour-v4-done', '1')
+    localStorage.setItem('hotclick-cookie-consent', JSON.stringify({ analytics: false, advertising: false, functional: true, timestamp: Date.now() }))
+  }, auth('ADMIN'))
+  return escrituras
+}
+
+test.describe('Consola de plataforma: rediseño sin regresiones', () => {
+  test('el panel lateral de una factura se maneja con teclado y aprueba o rechaza igual que antes', async ({ page }) => {
+    const escrituras = await consolaConEscrituras(page)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/plataforma/facturas-negocios', { waitUntil: 'domcontentloaded' })
+
+    const abrir = page.getByRole('button', { name: 'Taller Sol' })
+    await abrir.focus()
+    await page.keyboard.press('Enter')
+    const panel = page.getByRole('dialog', { name: 'Taller Sol' })
+    await expect(panel).toBeVisible()
+    await expect(panel).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(panel).toHaveCount(0)
+    await expect(abrir).toBeFocused()
+
+    await abrir.click()
+    await panel.getByRole('button', { name: 'Aprobar factura' }).click()
+    await expect.poll(() => escrituras).toContain('POST /api/admin/facturas-negocio/1/aprobar')
+    await panel.getByLabel('Motivo si la rechazás').fill('El monto no coincide')
+    await panel.getByRole('button', { name: 'Rechazar', exact: true }).click()
+    await expect.poll(() => escrituras).toContain('POST /api/admin/facturas-negocio/1/rechazar {"motivo":"El monto no coincide"}')
+    await panel.getByRole('button', { name: 'Cerrar' }).click()
+    await expect(panel).toHaveCount(0)
+  })
+
+  test('los interruptores de Reglas son switches con nombre y guardan el mismo cuerpo', async ({ page }) => {
+    const escrituras = await consolaConEscrituras(page)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/plataforma/reglas', { waitUntil: 'domcontentloaded' })
+    await page.getByRole('tab', { name: 'Fiscal' }).click()
+
+    const receptor = page.getByRole('switch', { name: 'Enviar el mensaje receptor a Hacienda' })
+    await expect(receptor).not.toBeChecked()
+    await receptor.focus()
+    await page.keyboard.press('Space')
+    await expect(receptor).toBeChecked()
+    await page.getByRole('button', { name: 'Guardar reglas' }).click()
+    await expect.poll(() => escrituras.find((e) => e.startsWith('PUT /api/admin/configuracion/fiscal')) ?? '').toContain('"mensajeReceptorHabilitado":true')
+
+    const cobro = page.getByRole('switch', { name: /Cobrar a nombre del negocio/ })
+    await cobro.check()
+    await page.getByRole('region', { name: 'Interruptores del cobro por ONVO' }).getByRole('button', { name: 'Guardar' }).click()
+    await expect.poll(() => escrituras).toContain('PUT /api/admin/configuracion/onvo-cobro {"cobroANombreNegocio":true,"enlacesPago":false}')
+  })
+
+  test('el menú de la cuenta abre con Enter y cierra con Esc', async ({ page }) => {
+    await consolaConEscrituras(page)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/plataforma', { waitUntil: 'domcontentloaded' })
+    const cuenta = page.getByRole('button', { name: /^Cuenta de/ })
+    await cuenta.focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('menu')).toBeVisible()
+    await expect(cuenta).toHaveAttribute('aria-expanded', 'true')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('menu')).toHaveCount(0)
+    await expect(cuenta).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  test('las pantallas rediseñadas no desbordan a 360 px', async ({ page }) => {
+    await consolaConEscrituras(page)
+    await page.setViewportSize({ width: 360, height: 780 })
+    for (const [ruta, titulo] of [
+      ['/plataforma', 'Inicio'], ['/plataforma/negocios', 'Tiendas'], ['/plataforma/facturas-negocios', 'Facturas de negocios'],
+      ['/plataforma/reglas', 'Reglas'], ['/plataforma/cuenta', 'Cuenta'],
+    ] as const) {
+      await page.goto(ruta, { waitUntil: 'domcontentloaded' })
+      await expect(page.getByRole('heading', { name: titulo, exact: true })).toBeVisible()
+      const desborde = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+      expect(desborde, `${ruta} desborda`).toBeLessThanOrEqual(0)
+    }
+  })
+})

@@ -16,7 +16,8 @@ import { HojaConfirmacion } from './HojaConfirmacion'
 import { ETIQUETA_DESTACADO, ETIQUETA_SIN_DESTACAR, PRECIO_DESTACADO, confirmacionDestacado, textoDesde, textoOrden } from './destacados'
 import { aprobacionService } from '@/services/aprobacionService'
 import { cuentaAprobadaDe, esPendienteAprobacion, mensajeConfirmarAprobacion } from './fichaAprobacion'
-import { Aviso, BOTON_PRIMARIO, BOTON_SECUNDARIO, Carga, Chip, Metrica, Segmento, TARJETA } from './piezas'
+import { Aviso, BOTON_AZUL, BOTON_PRIMARIO, BOTON_SECUNDARIO, CAMPO, Carga, Chip, FilaSalud, ListaSalud, Metrica, Resumen, Segmento, TARJETA, TITULO } from './piezas'
+import { estadoNegocio, textoPlan } from './textos'
 import { formatPrice } from '@/utils/format'
 
 function colones(valor: unknown): string {
@@ -66,24 +67,26 @@ function Cuerpo({ id, fila, onCambio }: { id: string; fila: Fila; onCambio: () =
   const esAdmin = useAuthStore((s) => s.userRole) === 'ADMIN'
   const nombre = texto(fila.nombreComercial, texto(fila.nombreEmpresa, 'Negocio'))
   return (
-    <div className="flex min-w-0 flex-col gap-4">
-      <p className="text-sm text-hc-n-600">Tiendas / Ficha</p>
-      <div className="flex flex-wrap items-center gap-2">
-        <h1 className="font-display text-[28px] font-extrabold leading-8 text-hc-n-900">{nombre}</h1>
-        <Chip tono={texto(fila.estadoEmpresa).toUpperCase() === 'ACTIVO' ? 'ok' : 'alerta'}>{texto(fila.estadoEmpresa, '—')}</Chip>
-        <Chip tono="azul">{texto(fila.plan, texto(fila.planSaas, 'Sin plan'))}</Chip>
+    <div className="flex min-w-0 flex-col gap-3.5">
+      <div className="grid gap-1">
+        <p className="text-[13px] text-hc-n-600">Tiendas / Ficha</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="font-display text-2xl font-extrabold leading-[30px] text-hc-n-900">{nombre}</h1>
+          <Chip tono={estadoNegocio(texto(fila.estadoEmpresa)).tono}>{estadoNegocio(texto(fila.estadoEmpresa, '—')).texto}</Chip>
+          <Chip tono="azul">{textoPlan(texto(fila.plan, texto(fila.planSaas, 'Sin plan')))}</Chip>
+        </div>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Metrica icono="moderacion" etiqueta="Productos" valor={texto(fila.totalProductos, '—')} />
-        <Metrica icono="operacion" etiqueta="Pedidos" valor={texto(fila.totalPedidos, '—')} />
-        <Metrica icono="dinero" etiqueta="Ventas" valor={colones(fila.totalVentas)} />
-        <Metrica icono="negocios" etiqueta="Personas" valor={texto(fila.totalUsuarios, '—')} />
-      </div>
+      <Resumen etiqueta="Cifras de la tienda">
+        <Metrica etiqueta="Productos" valor={texto(fila.totalProductos, '—')} />
+        <Metrica etiqueta="Pedidos" valor={texto(fila.totalPedidos, '—')} />
+        <Metrica etiqueta="Ventas" valor={colones(fila.totalVentas)} />
+        <Metrica etiqueta="Personas" valor={texto(fila.totalUsuarios, '—')} />
+      </Resumen>
       <Cuenta id={id} fila={fila} onCambio={onCambio} />
       {esAdmin && <ComisionOnvoPanel id={id} />}
       <NotaNegocio empresaId={id} negocio={nombre} />
       <Trabada id={id} />
-      <Segmento opciones={esAdmin ? [...BLOQUES, { id: 'fiscal', label: 'Datos fiscales' }] : BLOQUES} valor={bloque} onChange={setBloque} />
+      <Segmento opciones={esAdmin ? [...BLOQUES, { id: 'fiscal', label: 'Datos fiscales' }] : BLOQUES} valor={bloque} onChange={setBloque} etiqueta="Secciones de la ficha" />
       {bloque === 'fiscal' && esAdmin && <FiscalVerificacion id={id} alCambiar={onCambio} />}
       {bloque === 'historia' && <Historia id={id} />}
       {bloque === 'membresia' && <Membresia id={id} />}
@@ -132,8 +135,11 @@ function Cuenta({ id, fila, onCambio }: { id: string; fila: Fila; onCambio: () =
     <div className="grid gap-3 lg:grid-cols-2">
       {pendiente && (
         <div className={`${TARJETA} lg:col-span-2`}>
-          <p className="text-xs font-semibold text-hc-n-600">Pendiente de aprobación</p>
-          <p className="mt-2 text-sm text-hc-n-900">Al aprobarlo se publica y el vendedor recibe el aviso.</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className={TITULO}>Pendiente de aprobación</h2>
+            <Chip tono="aviso">Pendiente</Chip>
+          </div>
+          <p className="mt-1 text-sm text-hc-n-600">Al aprobarlo se publica y el vendedor recibe el aviso.</p>
           <button type="button" className={`${BOTON_PRIMARIO} mt-3`} disabled={ocupado} onClick={() => void aprobar(false)}>
             Aprobar negocio
           </button>
@@ -150,26 +156,28 @@ function Cuenta({ id, fila, onCambio }: { id: string; fila: Fila; onCambio: () =
         onCambio={onCambio}
       />
       <div className={TARJETA}>
-        <p className="text-xs font-semibold text-hc-n-600">Catálogo</p>
-        <p className="mt-2 font-display text-lg font-bold">{visible ? 'Visible' : 'Oculto'}</p>
-        <button type="button" className={`${BOTON_SECUNDARIO} mt-3 h-10`} disabled={ocupado} onClick={() => void correr(
+        <div className="flex items-start justify-between gap-2">
+          <h2 className={TITULO}>Catálogo</h2>
+          <Chip tono={visible ? 'ok' : 'neutro'}>{visible ? 'Visible' : 'Oculto'}</Chip>
+        </div>
+        <button type="button" className={`${BOTON_SECUNDARIO} mt-3`} disabled={ocupado} onClick={() => void correr(
           () => adminService.setEmpresaVisibilidad(id, !visible),
           onCambio, setError, setOcupado, 'No se pudo cambiar la visibilidad.',
         )}>{visible ? 'Ocultar catálogo' : 'Mostrar catálogo'}</button>
       </div>
       <div className={TARJETA}>
         <div className="flex items-start justify-between gap-2">
-          <p className="font-display text-[17px] font-bold">Destacar en el inicio</p>
+          <h2 className={TITULO}>Destacar en el inicio</h2>
           <Chip tono={destacado ? 'azul' : 'neutro'}>{destacado ? ETIQUETA_DESTACADO : ETIQUETA_SIN_DESTACAR}</Chip>
         </div>
-        <p className="mt-2 text-sm text-hc-n-900">Publicidad paga: el negocio aparece en el carrusel «Negocio destacado» del inicio. Precio: <span className="font-semibold text-hc-warning">{PRECIO_DESTACADO}</span>.</p>
+        <p className="mt-1 text-sm text-hc-n-600">Publicidad paga: el negocio aparece en el carrusel «Negocio destacado» del inicio. Precio: <span className="font-semibold text-hc-warning">{PRECIO_DESTACADO}</span>.</p>
         {destacado && (
           <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
             {textoDesde(fila.destacadoDesde) && (<><dt className="text-hc-n-600">Desde</dt><dd className="font-semibold">{textoDesde(fila.destacadoDesde)}</dd></>)}
             {textoOrden(fila, Number(fila.totalDestacados) || undefined) && (<><dt className="text-hc-n-600">Orden</dt><dd className="font-semibold">{textoOrden(fila, Number(fila.totalDestacados) || undefined)}</dd></>)}
           </dl>
         )}
-        <button type="button" className="mt-3 inline-flex h-12 w-full items-center justify-center rounded-xl border border-hc-blue-600 px-4 text-[15px] font-semibold text-hc-blue-600 disabled:opacity-50" disabled={ocupado || (!puedeDestacar && !destacado)} onClick={() => setConfirmarDestacado(true)}>
+        <button type="button" className={`${BOTON_AZUL} mt-3 w-full`} disabled={ocupado || (!puedeDestacar && !destacado)} onClick={() => setConfirmarDestacado(true)}>
           {destacado ? 'Quitar destacado' : 'Destacar negocio'}
         </button>
         <p className="mt-2 text-xs text-hc-n-600">Solo negocios Aprobados y con el catálogo visible.</p>
@@ -186,16 +194,17 @@ function Cuenta({ id, fila, onCambio }: { id: string; fila: Fila; onCambio: () =
         />
       )}
       <div className={TARJETA}>
-        <p className="text-xs font-semibold text-hc-n-600">Ver el negocio</p>
-        <p className="mt-2 text-sm text-hc-n-900">Abre el panel de ese vendedor. Vos seguís siendo el administrador.</p>
+        <h2 className={TITULO}>Ver el negocio</h2>
+        <p className="mt-1 text-sm text-hc-n-600">Abre el panel de ese vendedor. Vos seguís siendo el administrador.</p>
         <button type="button" className={`${BOTON_PRIMARIO} mt-3`} disabled={ocupado} onClick={() => void verComo(id, plan, navigate, setError, setOcupado)}>
           Ver como el negocio
         </button>
       </div>
       <div className={TARJETA}>
-        <label className="block text-xs font-semibold text-hc-n-600">
+        <h2 className={TITULO}>Estado de la tienda</h2>
+        <label className="mt-2 block text-[13px] font-semibold text-hc-n-600">
           Motivo, si lo suspende
-          <input value={motivo} onChange={(e) => setMotivo(e.target.value)} className="mt-2 h-12 w-full rounded-xl border border-hc-n-200 px-3 text-sm" />
+          <input value={motivo} onChange={(e) => setMotivo(e.target.value)} className={`mt-1 ${CAMPO}`} />
         </label>
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" className={BOTON_PRIMARIO} disabled={ocupado} onClick={() => void aprobar(!pendiente)}>Activar</button>
@@ -203,7 +212,7 @@ function Cuenta({ id, fila, onCambio }: { id: string; fila: Fila; onCambio: () =
           <button type="button" className={BOTON_SECUNDARIO} disabled={ocupado} onClick={() => void cambiarEstado('INACTIVO')}>Inactivar</button>
         </div>
       </div>
-      {error && <p className="text-sm text-hc-primary-text lg:col-span-2">{error}</p>}
+      {error && <p role="alert" className="rounded-[12px] bg-hc-danger-bg px-3 py-2 text-sm font-semibold text-hc-primary-text lg:col-span-2">{error}</p>}
     </div>
   )
 }
@@ -237,14 +246,11 @@ function Bloque({ id, bloque }: { id: string; bloque: string }) {
   if (estado === 'error') return <Aviso>No se pudo cargar este bloque.</Aviso>
   if (filas.length === 0) return <Aviso>Nada en este bloque.</Aviso>
   return (
-    <ul className="flex flex-col gap-2">
+    <ListaSalud>
       {filas.map((fila) => (
-        <li key={`${bloque}-${texto(fila.id, texto(fila.nombre, 'fila'))}`} className={TARJETA}>
-          <p className="font-semibold">{tituloBloque(bloque, fila)}</p>
-          <p className="text-xs text-hc-n-600">{metaBloque(bloque, fila)}</p>
-        </li>
+        <FilaSalud key={`${bloque}-${texto(fila.id, texto(fila.nombre, 'fila'))}`} nombre={tituloBloque(bloque, fila)} detalle={metaBloque(bloque, fila)} />
       ))}
-    </ul>
+    </ListaSalud>
   )
 }
 
@@ -262,14 +268,17 @@ function Trabada({ id }: { id: string }) {
   }, [id])
   if (estado === 'carga') return <Carga />
   if (estado === 'error') return <Aviso>No se pudo revisar por qué la tienda está trabada.</Aviso>
-  if (motivos.length === 0) return <Aviso>Nada la tiene trabada ahora.</Aviso>
+  if (motivos.length === 0) {
+    return (
+      <ListaSalud>
+        <FilaSalud nombre="Nada la tiene trabada ahora" nivel="ok" estado="Al día" />
+      </ListaSalud>
+    )
+  }
   return (
-    <section className={TARJETA}>
-      <h2 className="font-display text-[17px] font-bold">Por qué está trabada</h2>
-      <ul className="mt-2 list-disc pl-5 text-sm">
-        {motivos.map((motivo) => <li key={motivo}>{motivo}</li>)}
-      </ul>
-    </section>
+    <ListaSalud titulo="Por qué está trabada">
+      {motivos.map((motivo) => <FilaSalud key={motivo} nombre={motivo} nivel="mal" estado="Revisar" />)}
+    </ListaSalud>
   )
 }
 
@@ -285,14 +294,15 @@ function Historia({ id }: { id: string }) {
   if (estado === 'error') return <Aviso>No se pudo cargar la historia.</Aviso>
   if (filas.length === 0) return <Aviso>Esta tienda todavía no tiene cambios anotados.</Aviso>
   return (
-    <ul className="flex flex-col gap-2">
+    <ListaSalud>
       {filas.map((fila) => (
-        <li key={texto(fila.id, texto(fila.fecha))} className={TARJETA}>
-          <p className="font-semibold">{texto(fila.fecha, 'Sin hora')} · {texto(fila.adminEmail, 'Operador')}</p>
-          <p className="text-sm text-hc-n-600">{texto(fila.detalle, texto(fila.accion, 'Cambio'))}</p>
-        </li>
+        <FilaSalud
+          key={texto(fila.id, texto(fila.fecha))}
+          nombre={`${texto(fila.fecha, 'Sin hora')} · ${texto(fila.adminEmail, 'Operador')}`}
+          detalle={texto(fila.detalle, texto(fila.accion, 'Cambio'))}
+        />
       ))}
-    </ul>
+    </ListaSalud>
   )
 }
 
@@ -312,19 +322,24 @@ function Membresia({ id }: { id: string }) {
   if (estado === 'carga') return <Carga />
   if (estado === 'error') return <Aviso>No se pudo leer la membresía.</Aviso>
   return (
-    <section className={TARJETA}>
-      <h2 className="font-display text-[17px] font-bold">{texto(fila.plan, 'Sin plan')}</h2>
-      <p className="mt-2 text-sm">Estado {texto(fila.estadoSuscripcion, texto(fila.estadoPlan, '—'))}</p>
-      <p className="text-sm">Vence {texto(fila.fechaVencPlan, 'sin fecha')}</p>
-      <p className="text-sm">Cobros fallidos {texto(fila.fallosCobro, '0')}</p>
-      <p className="text-sm">Mensualidad {colones(fila.precioMensual)} · comisión {texto(fila.comisionPorcentaje, '—')}%</p>
-      <p className="text-sm">
-        Comisión efectiva {texto(fila.comisionEfectivaPct, texto(fila.comisionPorcentaje, '—'))}%
-        {Number(fila.comisionExtraPct) > 0 ? ` (incluye ${texto(fila.comisionExtraPct, '0')}% extra por no estar inscrito)` : ''}
-      </p>
-      <p className="text-sm">Situación fiscal {texto(fila.situacionFiscal, 'sin declarar')}</p>
-    </section>
+    <ListaSalud titulo={textoPlan(texto(fila.plan, 'Sin plan'))}>
+      <FilaSalud nombre="Estado"><Valor>{texto(fila.estadoSuscripcion, texto(fila.estadoPlan, '—'))}</Valor></FilaSalud>
+      <FilaSalud nombre="Vence"><Valor>{texto(fila.fechaVencPlan, 'sin fecha')}</Valor></FilaSalud>
+      <FilaSalud nombre="Cobros fallidos"><Valor>{texto(fila.fallosCobro, '0')}</Valor></FilaSalud>
+      <FilaSalud nombre="Mensualidad" detalle={`Comisión ${texto(fila.comisionPorcentaje, '—')}%`}><Valor>{colones(fila.precioMensual)}</Valor></FilaSalud>
+      <FilaSalud
+        nombre="Comisión efectiva"
+        detalle={Number(fila.comisionExtraPct) > 0 ? `Incluye ${texto(fila.comisionExtraPct, '0')}% extra por no estar inscrito` : undefined}
+      >
+        <Valor>{`${texto(fila.comisionEfectivaPct, texto(fila.comisionPorcentaje, '—'))}%`}</Valor>
+      </FilaSalud>
+      <FilaSalud nombre="Situación fiscal"><Valor>{texto(fila.situacionFiscal, 'sin declarar')}</Valor></FilaSalud>
+    </ListaSalud>
   )
+}
+
+function Valor({ children }: { children: string }) {
+  return <span className="whitespace-nowrap text-sm font-semibold tabular-nums text-hc-n-900">{children}</span>
 }
 
 const NIVELES = [
@@ -355,26 +370,27 @@ function Sancion({ id }: { id: string }) {
 
   return (
     <section className={TARJETA}>
-      <h2 className="font-display text-[17px] font-bold">Sanción</h2>
+      <h2 className={TITULO}>Sanción</h2>
       <p className="mt-1 text-sm text-hc-n-600">Elegí el nivel. El motivo es lo único que se escribe.</p>
       <div className="mt-3 grid grid-cols-3 gap-2">
         {NIVELES.map((opcion) => (
           <button
             key={opcion.id}
             type="button"
+            aria-pressed={nivel === opcion.id}
             onClick={() => setNivel(opcion.id)}
-            className={`rounded-[14px] border px-2 py-3 text-left transition-all duration-300 motion-reduce:transition-none ${
-              nivel === opcion.id ? 'scale-[1.03] border-hc-blue-600' : 'border-hc-n-200'
+            className={`rounded-[12px] border px-2.5 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hc-blue-600 motion-reduce:transition-none ${
+              nivel === opcion.id ? 'border-hc-blue-600 bg-hc-blue-50 text-hc-blue-600' : 'border-hc-n-200 hover:border-hc-n-400'
             }`}
           >
             <span className="block text-sm font-semibold">{opcion.label}</span>
-            <span className="mt-1 block text-xs font-normal text-hc-n-600">{opcion.detalle}</span>
+            <span className="mt-0.5 block text-xs font-normal text-hc-n-600">{opcion.detalle}</span>
           </button>
         ))}
       </div>
-      <label className="mt-2 block text-xs font-semibold text-hc-n-600">
+      <label className="mt-3 block text-[13px] font-semibold text-hc-n-600">
         Motivo
-        <textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} className="mt-1 min-h-20 w-full rounded-xl border border-hc-n-200 px-3 py-2 text-sm" />
+        <textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} className={`mt-1 min-h-20 py-2 ${CAMPO}`} />
       </label>
       {error && <p className="mt-2 text-sm text-hc-primary-text">{error}</p>}
       {aviso && <p className="mt-2 text-sm font-semibold">{aviso}</p>}

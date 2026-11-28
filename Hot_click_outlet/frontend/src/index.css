@@ -788,6 +788,26 @@ html.dark .hc-superadmin-theme footer {
   border-color: var(--hc-border) !important;
   color: var(--hc-text);
 }
+/* Consola de plataforma (Fase 6): la barra superior y el panel lateral conservan su
+   superficie; los campos, su fondo, texto y borde (con foco y error visibles). */
+html.dark .hc-consola header,
+html.dark .hc-consola aside {
+  background-color: var(--color-hc-surface) !important;
+  border-color: var(--color-hc-n-200) !important;
+  color: var(--color-hc-n-900);
+}
+html.dark .hc-consola input:not([type="checkbox"]):not([type="radio"]),
+html.dark .hc-consola textarea,
+html.dark .hc-consola select {
+  background-color: var(--color-hc-surface) !important;
+  color: var(--color-hc-n-900) !important;
+  border-color: var(--color-hc-n-200) !important;
+}
+html.dark .hc-consola input:not([type="checkbox"]):not([type="radio"]):focus,
+html.dark .hc-consola textarea:focus,
+html.dark .hc-consola select:focus { border-color: var(--color-hc-blue-600) !important; }
+html.dark .hc-consola [aria-invalid="true"] { border-color: var(--hc-primary) !important; }
+html.dark .hc-consola tbody tr:hover { background-color: var(--color-hc-blue-50) !important; }
 html.dark .hc-sistema-theme input:not([type="checkbox"]):not([type="radio"]),
 html.dark .hc-sistema-theme textarea,
 html.dark .hc-sistema-theme select,
@@ -1049,3 +1069,7 @@ html.dark select:-webkit-autofill {
     font-size: max(16px, 1em);
   }
 }
+
+/* Consola de plataforma: velo y panel lateral (Fase 6). */
+@keyframes hc-velo { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hc-panel { from { transform: translateX(102%); } to { transform: none; } }

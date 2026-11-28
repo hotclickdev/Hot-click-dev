@@ -121,12 +121,12 @@ export default function ComisionOnvoPanel({ id }: { id: string }) {
           <div className="grid gap-3 sm:grid-cols-[160px_1fr_auto]">
             <label className="flex flex-col gap-1.5">
               <span className="text-[13px] font-semibold text-hc-n-900">Monto (₡)</span>
-              <input inputMode="numeric" className="h-12 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3.5 text-[15px] text-hc-n-900 outline-none focus:border-hc-blue-600"
+              <input inputMode="numeric" className="h-12 w-full rounded-[12px] border border-hc-n-200 bg-hc-surface px-3.5 text-[15px] text-hc-n-900 outline-none focus:border-hc-blue-600"
                 value={monto} onChange={(e) => setMonto(e.target.value)} />
             </label>
             <label className="flex flex-col gap-1.5">
               <span className="text-[13px] font-semibold text-hc-n-900">Motivo</span>
-              <input className="h-12 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3.5 text-[15px] text-hc-n-900 outline-none focus:border-hc-blue-600"
+              <input className="h-12 w-full rounded-[12px] border border-hc-n-200 bg-hc-surface px-3.5 text-[15px] text-hc-n-900 outline-none focus:border-hc-blue-600"
                 value={motivo} maxLength={200} onChange={(e) => setMotivo(e.target.value)} />
             </label>
             <div className="flex items-end">
@@ -135,7 +135,7 @@ export default function ComisionOnvoPanel({ id }: { id: string }) {
           </div>
           <label className="flex flex-col gap-1.5">
             <span className="text-[13px] font-semibold text-hc-n-900">Factura de la quincena (opcional)</span>
-            <select className="h-12 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3.5 text-[15px] text-hc-n-900 outline-none focus:border-hc-blue-600"
+            <select className="h-12 w-full rounded-[12px] border border-hc-n-200 bg-hc-surface px-3.5 text-[15px] text-hc-n-900 outline-none focus:border-hc-blue-600"
               value={facturaId} onChange={(e) => setFacturaId(e.target.value)}>
               <option value="">Sin factura: no se cancela sola</option>
               {facturas.map((f) => (
@@ -158,7 +158,7 @@ export default function ComisionOnvoPanel({ id }: { id: string }) {
           {enlaces.map((e) => {
             const sello = etiquetaEstado(e.estado)
             return (
-              <li key={e.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-hc-n-200 p-3">
+              <li key={e.id} className="flex flex-wrap items-center gap-2 rounded-[12px] border border-hc-n-200 p-3">
                 <span className="text-sm font-semibold text-hc-n-900">{formatPrice(e.montoCrc)}</span>
                 <span className="min-w-0 flex-1 break-words text-sm text-hc-n-600">{e.motivo}</span>
                 <Chip tono={sello.tono}>{sello.texto}</Chip>
