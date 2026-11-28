@@ -151,17 +151,17 @@ public class AdminContadorController {
     public ResponseEntity<ResponseDTO> guardarAjustes(@Valid @RequestBody AjustesContadorRequest body) {
         acceso.exigirAdmin();
         ContadorAjustesService.Ajustes antes = ajustes.ajustes();
-        ContadorAjustesService.Ajustes nuevos;
         try {
-            nuevos = ajustes.actualizar(new ContadorAjustesService.Ajustes(body.salarioBaseCrc(), body.topeIaMesUsd(),
+            ajustes.actualizar(new ContadorAjustesService.Ajustes(body.salarioBaseCrc(), body.topeIaMesUsd(),
                 body.limitePreguntasDia()));
         } catch (IllegalArgumentException e) {
             return malo("Revisá los rangos de los ajustes.");
         }
+        // Se audita lo pedido (ya validado por el servicio), no lo que devuelve.
         auditoria.registrar("CONTADOR_AJUSTES_ACTUALIZADOS", "CONTADOR_IA", 1L, null,
-            "salarioBase " + antes.salarioBaseCrc() + "->" + nuevos.salarioBaseCrc()
-                + ", topeIaUsd " + antes.topeIaMesUsd() + "->" + nuevos.topeIaMesUsd()
-                + ", preguntasDia " + antes.limitePreguntasDia() + "->" + nuevos.limitePreguntasDia());
+            "salarioBase " + antes.salarioBaseCrc() + "->" + body.salarioBaseCrc()
+                + ", topeIaUsd " + antes.topeIaMesUsd() + "->" + body.topeIaMesUsd()
+                + ", preguntasDia " + antes.limitePreguntasDia() + "->" + body.limitePreguntasDia());
         return ok("Ajustes guardados", ajustesYParametros());
     }
 

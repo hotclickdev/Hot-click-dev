@@ -45,11 +45,22 @@ public class ContadorAjustesService {
     public Ajustes actualizar(Ajustes a) {
         Ajustes limpia = validar(a);
         // La fila única puede no existir todavía: se crea con los valores por defecto de la tabla y se actualiza.
-        jdbc.update("INSERT INTO hot_click_config_fiscal_tb (id) VALUES (1) ON CONFLICT (id) DO NOTHING");
+        asegurarFila(jdbc);
         jdbc.update("UPDATE hot_click_config_fiscal_tb SET salario_base_crc = ?, tope_ia_mes_usd = ?, "
                 + "limite_preguntas_dia = ? WHERE id = 1",
             limpia.salarioBaseCrc(), limpia.topeIaMesUsd(), limpia.limitePreguntasDia());
         return limpia;
+    }
+
+    /**
+     * Crea la fila única id=1 si falta, con los valores por defecto explícitos de las reglas fiscales (no depende de
+     * los DEFAULT de la tabla, que el esquema de pruebas no tiene).
+     */
+    static void asegurarFila(JdbcTemplate jdbc) {
+        var d = com.hotclick.service.fiscal.ConfiguracionFiscalService.DEFAULTS;
+        jdbc.update("INSERT INTO hot_click_config_fiscal_tb (id, regimen_hotclick, extra_no_inscrito_pct, dias_enviar_factura, "
+                + "onvo_pago_minimo_crc, onvo_costo_pago_crc) VALUES (1, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING",
+            d.regimen(), d.extraNoInscritoPct(), d.diasEnviarFactura(), d.onvoPagoMinimoCrc(), d.onvoCostoPagoCrc());
     }
 
     static Ajustes validar(Ajustes a) {

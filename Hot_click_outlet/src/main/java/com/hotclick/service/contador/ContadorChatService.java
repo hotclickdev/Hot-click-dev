@@ -10,18 +10,19 @@ import com.hotclick.utils.Constants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * "Pregúntale al contador": chat con Claude solo con herramientas de lectura. Cada respuesta trae fuente y nivel de
@@ -57,31 +58,49 @@ public class ContadorChatService {
 
     public record Resultado(String estado, String respuesta, String fuente, String confianza, int restantesHoy) {}
 
+    /** Máximo de herramientas que se ejecutan por ronda; las demás reciben un error sin ejecutarse. */
+    static final int MAX_HERRAMIENTAS_RONDA = 3;
+    /** Tope total de caracteres de resultados de herramientas por pregunta. */
+    static final int MAX_RESULTADOS_TOTAL = 24_000;
+    /** Tokens de entrada estimados por ronda para reservar el costo antes de llamar (system, herramientas, resultados). */
+    static final int ENTRADA_ESTIMADA_RONDA = 8_000;
+    private static final String CONTENT = "content";
+    private static final String NO_SE_TEXTO = "No sé. Te recomiendo confirmarlo con un contador público o con Hacienda.";
+    private static final String ERROR_TEXTO = "No pude responder ahora. Probá de nuevo en unos minutos.";
+
     private static final Logger log = LoggerFactory.getLogger(ContadorChatService.class);
 
     private final ContadorAcceso acceso;
     private final ContadorClaudeClient claude;
     private final ContadorHerramientas herramientas;
     private final ContadorAjustesService ajustes;
-    private final JdbcTemplate jdbc;
+    private final ContadorCupoService cupo;
     private final AuditoriaAdminRegistroService auditoria;
     private final ClaudeUsoRegistrador usoRegistrador;
     private final ObjectMapper mapper;
     private final int maxTokens;
 
     public ContadorChatService(ContadorAcceso acceso, ContadorClaudeClient claude, ContadorHerramientas herramientas,
-                               ContadorAjustesService ajustes, JdbcTemplate jdbc, AuditoriaAdminRegistroService auditoria,
+                               ContadorAjustesService ajustes, ContadorCupoService cupo, AuditoriaAdminRegistroService auditoria,
                                ClaudeUsoRegistrador usoRegistrador, ObjectMapper mapper,
                                @Value("${contador.ia.max-tokens:700}") int maxTokens) {
         this.acceso = acceso;
         this.claude = claude;
         this.herramientas = herramientas;
         this.ajustes = ajustes;
-        this.jdbc = jdbc;
+        this.cupo = cupo;
         this.auditoria = auditoria;
         this.usoRegistrador = usoRegistrador;
         this.mapper = mapper;
-        this.maxTokens = Math.max(100, Math.min(maxTokens, 1500));
+        this.maxTokens = Math.clamp(maxTokens, 100, 1500);
+    }
+
+    /** Estado de una conversación: uso acumulado, si dependió de valores configurados y los títulos de normativa vistos. */
+    private static final class Ronda {
+        UsoTokens total = UsoTokens.VACIO;
+        boolean dependeDeConfig;
+        int caracteres;
+        final Set<String> titulos = new HashSet<>();
     }
 
     public Resultado preguntar(String preguntaCruda, LocalDate hoy) {
@@ -89,31 +108,35 @@ public class ContadorChatService {
         String pregunta = limpiar(preguntaCruda);
         Long adminId = acceso.adminId();
         var aj = ajustes.ajustes();
+        LocalDateTime ahora = LocalDateTime.now(Constants.ZONA_CR);
 
-        int usadas = contarHoy(adminId, hoy);
-        int restantes = Math.max(0, aj.limitePreguntasDia() - usadas);
-        if (restantes == 0) {
-            return cerrar(adminId, pregunta, "LIMITE_DIA", "Llegaste al límite de " + aj.limitePreguntasDia()
-                + " preguntas por día. Probá de nuevo mañana.", null, NO_SE, UsoTokens.VACIO, 0.0, 0);
-        }
-        BigDecimal gastado = gastadoMes(hoy);
-        if (gastado.compareTo(aj.topeIaMesUsd()) >= 0) {
-            return cerrar(adminId, pregunta, "TOPE_MES", "Se alcanzó el tope mensual de gasto en IA del Contador. "
-                + "No se llamó a la IA. Podés subir el tope en los ajustes.", null, NO_SE, UsoTokens.VACIO, 0.0, restantes);
-        }
         if (!claude.disponible()) {
-            return cerrar(adminId, pregunta, "SIN_IA", "El Contador IA no está disponible en este momento.", null, NO_SE,
-                UsoTokens.VACIO, 0.0, restantes);
+            return sinLlamada(adminId, ahora, pregunta, "SIN_IA", "El Contador IA no está disponible en este momento.", 0);
         }
+        // Fail-closed: sin tarifa conocida no se puede medir el gasto, así que no se llama.
+        if (!tarifaConocida(claude.modelo())) {
+            return sinLlamada(adminId, ahora, pregunta, "SIN_TARIFA",
+                "El modelo configurado no tiene tarifa conocida; no se llamó a la IA.", 0);
+        }
+        ContadorCupoService.Reserva r = cupo.reservar(adminId, pregunta, hoy, ahora, aj.limitePreguntasDia(),
+            aj.topeIaMesUsd(), BigDecimal.valueOf(costoMaximo()));
+        if (!r.ok()) {
+            String texto = "LIMITE_DIA".equals(r.rechazo())
+                ? "Llegaste al límite de " + aj.limitePreguntasDia() + " preguntas por día. Probá de nuevo mañana."
+                : "Se alcanzó el tope mensual de gasto en IA del Contador. No se llamó a la IA. Podés subir el tope en los ajustes.";
+            return sinLlamada(adminId, ahora, pregunta, r.rechazo(), texto, r.restantesHoy());
+        }
+        return conversar(r, pregunta, hoy);
+    }
 
-        UsoTokens total = UsoTokens.VACIO;
-        boolean dependeDeConfig = false;
+    private Resultado conversar(ContadorCupoService.Reserva r, String pregunta, LocalDate hoy) {
+        Ronda estado = new Ronda();
         try {
             List<Map<String, Object>> mensajes = new ArrayList<>();
-            mensajes.add(Map.of("role", "user", "content", "<pregunta_del_dueno>\n" + pregunta + "\n</pregunta_del_dueno>"));
+            mensajes.add(Map.of("role", "user", CONTENT, "<pregunta_del_dueno>\n" + pregunta + "\n</pregunta_del_dueno>"));
             for (int ronda = 0; ronda < MAX_RONDAS; ronda++) {
                 ContadorClaudeClient.Turno t = claude.enviar(SYSTEM, mensajes, herramientas.definiciones(), maxTokens);
-                total = total.mas(t.uso());
+                estado.total = estado.total.mas(t.uso());
                 List<JsonNode> usos = new ArrayList<>();
                 StringBuilder texto = new StringBuilder();
                 for (JsonNode b : t.content()) {
@@ -121,38 +144,69 @@ public class ContadorChatService {
                     else if ("text".equals(b.path("type").asText())) texto.append(b.path("text").asText(""));
                 }
                 if (usos.isEmpty() || !"tool_use".equals(t.stopReason())) {
-                    return cerrarConRespuesta(adminId, pregunta, texto.toString(), dependeDeConfig, total, restantes);
+                    return cerrarConRespuesta(r, pregunta, texto.toString(), estado);
                 }
-                mensajes.add(Map.of("role", "assistant", "content", mapper.convertValue(t.content(), List.class)));
-                List<Map<String, Object>> resultados = new ArrayList<>();
-                for (JsonNode u : usos) {
-                    String nombre = u.path("name").asText("");
-                    if (ContadorHerramientas.CONFIG.equals(nombre) || ContadorHerramientas.CALENDARIO.equals(nombre)) dependeDeConfig = true;
-                    Map<String, Object> r = new LinkedHashMap<>();
-                    r.put("type", "tool_result");
-                    r.put("tool_use_id", u.path("id").asText());
-                    r.put("content", herramientas.ejecutar(nombre, u.path("input"), hoy));
-                    resultados.add(r);
-                }
-                mensajes.add(Map.of("role", "user", "content", resultados));
+                mensajes.add(Map.of("role", "assistant", CONTENT, mapper.convertValue(t.content(), List.class)));
+                mensajes.add(Map.of("role", "user", CONTENT, ejecutarHerramientas(usos, hoy, estado)));
             }
-            return cerrarConRespuesta(adminId, pregunta, "", dependeDeConfig, total, restantes);
+            return cerrarConRespuesta(r, pregunta, "", estado);
         } catch (IOException | RuntimeException e) {
             // Sin mensaje: puede traer la pregunta.
             log.warn("[contador-ia] falló la consulta: {}", e.getClass().getSimpleName());
-            return cerrar(adminId, pregunta, "ERROR", "No pude responder ahora. Probá de nuevo en unos minutos.", null, NO_SE,
-                total, costo(total), restantes);
+            return cerrar(r, pregunta, "ERROR", ERROR_TEXTO, null, NO_SE, estado.total);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return cerrar(adminId, pregunta, "ERROR", "No pude responder ahora. Probá de nuevo en unos minutos.", null, NO_SE,
-                total, costo(total), restantes);
+            return cerrar(r, pregunta, "ERROR", ERROR_TEXTO, null, NO_SE, estado.total);
         }
     }
 
-    private Resultado cerrarConRespuesta(Long adminId, String pregunta, String textoModelo, boolean dependeDeConfig, UsoTokens uso,
-                                         int restantes) {
+    /** Ejecuta hasta {@value #MAX_HERRAMIENTAS_RONDA} herramientas; cada tool_use recibe su tool_result. */
+    private List<Map<String, Object>> ejecutarHerramientas(List<JsonNode> usos, LocalDate hoy, Ronda estado) {
+        List<Map<String, Object>> resultados = new ArrayList<>();
+        for (int i = 0; i < usos.size(); i++) {
+            JsonNode u = usos.get(i);
+            String nombre = u.path("name").asText("");
+            String salida;
+            if (i >= MAX_HERRAMIENTAS_RONDA) {
+                salida = "{\"error\":\"máximo " + MAX_HERRAMIENTAS_RONDA + " herramientas por ronda\"}";
+            } else if (estado.caracteres >= MAX_RESULTADOS_TOTAL) {
+                salida = "{\"error\":\"se alcanzó el tope de datos de esta pregunta\"}";
+            } else {
+                if (ContadorHerramientas.CONFIG.equals(nombre) || ContadorHerramientas.CALENDARIO.equals(nombre)) {
+                    estado.dependeDeConfig = true;
+                }
+                salida = herramientas.ejecutar(nombre, u.path("input"), hoy);
+                int disponible = MAX_RESULTADOS_TOTAL - estado.caracteres;
+                if (salida.length() > disponible) salida = salida.substring(0, disponible);
+                estado.caracteres += salida.length();
+                if (ContadorHerramientas.NORMATIVA.equals(nombre)) estado.titulos.addAll(titulos(salida));
+            }
+            Map<String, Object> res = new LinkedHashMap<>();
+            res.put("type", "tool_result");
+            res.put("tool_use_id", u.path("id").asText());
+            res.put(CONTENT, salida);
+            resultados.add(res);
+        }
+        return resultados;
+    }
+
+    private List<String> titulos(String json) {
+        List<String> out = new ArrayList<>();
+        try {
+            JsonNode n = mapper.readTree(json);
+            if (n.isArray()) n.forEach(d -> {
+                String t = d.path("titulo").asText("");
+                if (!t.isBlank()) out.add(t);
+            });
+        } catch (IOException e) {
+            // Resultado recortado o con error: no aporta títulos.
+        }
+        return out;
+    }
+
+    private Resultado cerrarConRespuesta(ContadorCupoService.Reserva r, String pregunta, String textoModelo, Ronda estado) {
         String crudo = textoModelo == null ? "" : textoModelo;
-        String respuesta = "No sé. Te recomiendo confirmarlo con un contador público o con Hacienda.";
+        String respuesta = NO_SE_TEXTO;
         String fuente = null;
         String confianza = NO_SE;
         JsonNode j = extraerJson(crudo);
@@ -164,22 +218,58 @@ public class ContadorChatService {
             respuesta = recortar(crudo.strip(), 2000);
             confianza = VERIFICAR;
         }
-        // Reglas del servidor, no del modelo: sin fuente no hay "Seguro"; con valores configurados, tope "Verificar".
-        if (SEGURO.equals(confianza) && (fuente == null || dependeDeConfig)) confianza = VERIFICAR;
+        confianza = confianzaFinal(confianza, fuente, estado.dependeDeConfig, estado.titulos);
         if (fuente == null) fuente = "Sin fuente citada";
-        return cerrar(adminId, pregunta, "OK", respuesta, fuente, confianza, uso, costo(uso), restantes - 1);
+        return cerrar(r, pregunta, "OK", respuesta, fuente, confianza, estado.total);
     }
 
-    private Resultado cerrar(Long adminId, String pregunta, String estado, String respuesta, String fuente, String confianza,
-                             UsoTokens uso, double costoUsd, int restantes) {
-        Long id = jdbc.queryForObject("INSERT INTO hot_click_contador_consulta_tb (admin_id, creado_en, pregunta, respuesta, confianza, "
-                + "fuente, estado, tokens_entrada, tokens_salida, costo_usd) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", Long.class,
-            adminId, LocalDateTime.now(Constants.ZONA_CR), pregunta, recortar(respuesta, 4000), confianza, fuente, estado, uso.entrada(), uso.salida(),
-            BigDecimal.valueOf(costoUsd).setScale(6, RoundingMode.HALF_UP));
+    /**
+     * Reglas del servidor, no del modelo: "Seguro" solo si la fuente nombra un documento que buscar_normativa devolvió
+     * en esta misma pregunta y la respuesta no depende de valores configurados. Si no, como máximo "Verificar".
+     */
+    static String confianzaFinal(String confianza, String fuente, boolean dependeDeConfig, Set<String> titulosVistos) {
+        if (!SEGURO.equals(confianza)) return confianza;
+        boolean citaNormativaVista = fuente != null && titulosVistos.stream().anyMatch(fuente::contains);
+        return citaNormativaVista && !dependeDeConfig ? SEGURO : VERIFICAR;
+    }
+
+    private Resultado cerrar(ContadorCupoService.Reserva r, String pregunta, String estadoFinal, String respuesta, String fuente,
+                             String confianza, UsoTokens uso) {
+        double costo = costo(uso);
+        try {
+            cupo.cerrar(r.id(), estadoFinal, recortar(respuesta, 4000), confianza, fuente, uso.entrada(), uso.salida(), costo);
+        } catch (RuntimeException e) {
+            // La fila PENDIENTE conserva el costo reservado (máximo): el gasto sigue contado.
+            log.warn("[contador-ia] no se pudo cerrar la consulta {}: {}", r.id(), e.getClass().getSimpleName());
+        }
         if (!uso.esVacio()) usoRegistrador.registrar(null, uso);
+        auditar(r.id(), estadoFinal, confianza, pregunta);
+        int restantes = "OK".equals(estadoFinal) || "ERROR".equals(estadoFinal) ? r.restantesHoy() - 1 : r.restantesHoy();
+        return new Resultado(estadoFinal, respuesta, fuente, confianza, Math.max(0, restantes));
+    }
+
+    private Resultado sinLlamada(Long adminId, LocalDateTime ahora, String pregunta, String estado, String respuesta, int restantes) {
+        long id = cupo.registrarSinLlamada(adminId, ahora, pregunta, estado, respuesta);
+        auditar(id, estado, NO_SE, pregunta);
+        return new Resultado(estado, respuesta, null, NO_SE, restantes);
+    }
+
+    /** En la auditoría solo van el id de la bitácora, el estado y el largo: nunca el texto de la pregunta. */
+    private void auditar(long id, String estado, String confianza, String pregunta) {
         auditoria.registrar("CONTADOR_IA_PREGUNTA", "CONTADOR_IA", id, null,
-            "estado=" + estado + " confianza=" + confianza + " pregunta=" + recortar(pregunta, 80));
-        return new Resultado(estado, respuesta, fuente, confianza, Math.max(0, restantes));
+            "estado=" + estado + " confianza=" + confianza + " largo=" + pregunta.length());
+    }
+
+    static boolean tarifaConocida(String modelo) {
+        if (modelo == null) return false;
+        String m = modelo.toLowerCase(Locale.ROOT);
+        return m.contains("haiku") || m.contains("sonnet");
+    }
+
+    /** Costo máximo de una pregunta (todas las rondas con entrada estimada y salida completa): lo que se reserva. */
+    private double costoMaximo() {
+        return ClaudePrecios.actual().paraModelo(claude.modelo())
+            .costoUsd((long) ENTRADA_ESTIMADA_RONDA * MAX_RONDAS, (long) maxTokens * MAX_RONDAS, 0, 0);
     }
 
     private double costo(UsoTokens u) {
@@ -187,21 +277,12 @@ public class ContadorChatService {
         return ClaudePrecios.actual().paraModelo(claude.modelo()).costoUsd(u.entrada(), u.salida(), u.cacheLectura(), u.cacheEscritura());
     }
 
-    private int contarHoy(Long adminId, LocalDate hoy) {
-        Integer n = jdbc.queryForObject("SELECT COUNT(*) FROM hot_click_contador_consulta_tb WHERE admin_id = ? "
-            + "AND creado_en >= ? AND estado IN ('OK', 'ERROR')", Integer.class, adminId, hoy.atStartOfDay());
-        return n == null ? 0 : n;
-    }
-
-    private BigDecimal gastadoMes(LocalDate hoy) {
-        BigDecimal s = jdbc.queryForObject("SELECT COALESCE(SUM(costo_usd), 0) FROM hot_click_contador_consulta_tb WHERE creado_en >= ?",
-            BigDecimal.class, hoy.withDayOfMonth(1).atStartOfDay());
-        return s == null ? BigDecimal.ZERO : s;
-    }
-
-    /** Acota la pregunta: sin caracteres de control ni la etiqueta de cierre, máximo {@value #MAX_PREGUNTA}. */
+    /**
+     * Acota la pregunta: sin caracteres de control y con {@code <} y {@code >} neutralizados (no puede abrir ni cerrar
+     * etiquetas del prompt). Máximo {@value #MAX_PREGUNTA}.
+     */
     static String limpiar(String p) {
-        String s = p == null ? "" : p.replaceAll("[\\p{Cntrl}&&[^\\n]]", " ").replace("</pregunta_del_dueno>", "").strip();
+        String s = p == null ? "" : p.replaceAll("[\\p{Cntrl}&&[^\\n]]", " ").replace('<', '‹').replace('>', '›').strip();
         if (s.isEmpty()) throw new IllegalArgumentException("pregunta vacía");
         if (s.length() > MAX_PREGUNTA) throw new IllegalArgumentException("pregunta demasiado larga");
         return s;
