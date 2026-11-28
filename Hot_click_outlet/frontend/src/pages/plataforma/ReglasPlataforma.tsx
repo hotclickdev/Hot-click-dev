@@ -3,7 +3,8 @@ import { billingService } from '@/services/billingService'
 import { adminService } from '@/services/orderService'
 import { flagService } from '@/services/flagService'
 import { filasDe, texto, type Fila } from './normalizar'
-import { Aviso, Carga, Chip, Encabezado, MarcoIcono, Segmento, TARJETA } from './piezas'
+import { Aviso, Carga, Chip, Encabezado, FilaSalud, ListaSalud, Segmento, TARJETA } from './piezas'
+import { textoPlan } from './textos'
 import { formatPrice } from '@/utils/format'
 import useAuthStore from '@/store/authStore'
 import EnviosReglas from './EnviosReglas'
@@ -17,7 +18,7 @@ export default function ReglasPlataforma() {
   // A-2: los montos de envío los edita solo ADMIN (el backend también lo exige).
   const esAdmin = useAuthStore((s) => s.userRole) === 'ADMIN'
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3.5">
       <Encabezado titulo="Reglas" detalle="Planes, operadores, interruptores, envíos y reglas fiscales." />
       <Segmento
         opciones={[
@@ -26,13 +27,14 @@ export default function ReglasPlataforma() {
         ]}
         valor={vista}
         onChange={(id) => setVista(id as Vista)}
+        etiqueta="Secciones de reglas"
       />
       {vista === 'planes' && <Planes />}
       {vista === 'accesos' && <Accesos />}
       {vista === 'tecnico' && <Tecnico />}
       {vista === 'envios' && esAdmin && <EnviosReglas />}
       {vista === 'fiscal' && esAdmin && <FiscalReglas />}
-      <p className="text-xs text-hc-n-600">La comisión del plan se lee aquí. Dinero no la edita.</p>
+      <p className="rounded-[10px] bg-hc-blue-50 px-2.5 py-1.5 text-xs text-hc-blue-600">La comisión del plan se lee aquí. Dinero no la edita.</p>
     </div>
   )
 }
@@ -43,20 +45,19 @@ function Planes() {
   if (estado === 'error') return <Aviso>No se pudieron cargar los planes.</Aviso>
   return (
     <div className="flex flex-col gap-3">
-    <div className="flex items-end justify-between rounded-[16px] bg-hc-blue-50 px-5 py-4">
-      <h2 className="font-display text-[17px] font-bold">Planes publicados</h2>
-      <p className="font-display text-[40px] font-extrabold leading-none text-hc-blue-600">{filas.length}</p>
-    </div>
-    <ul className="grid gap-3 sm:grid-cols-3">
-      {filas.map((fila) => (
-        <li key={texto(fila.nombre, texto(fila.id, 'plan'))} className={TARJETA}>
-          <MarcoIcono id="reglas" />
-          <p className="mt-3 font-display text-[17px] font-bold">{texto(fila.nombre, 'Plan')}</p>
-          <p className="mt-2 font-display text-[26px] font-extrabold leading-none">{porcentaje(fila.comisionPorcentaje ?? fila.comision)}</p>
-          <p className="mt-1 text-xs text-hc-n-600">Comisión · mensualidad {plata(fila.precioMensual ?? fila.precio)}</p>
-        </li>
-      ))}
-    </ul>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-display text-xl font-bold text-hc-n-900">Planes publicados</h2>
+        <Chip tono="azul">{`${filas.length} planes`}</Chip>
+      </div>
+      <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] gap-2.5">
+        {filas.map((fila) => (
+          <li key={texto(fila.nombre, texto(fila.id, 'plan'))} className={`${TARJETA} grid gap-1`}>
+            <p className="text-sm font-semibold text-hc-n-600">{textoPlan(texto(fila.nombre, 'Plan'))}</p>
+            <p className="font-display text-[30px] font-extrabold leading-9 tabular-nums text-hc-n-900">{porcentaje(fila.comisionPorcentaje ?? fila.comision)}</p>
+            <p className="text-xs text-hc-n-500">Comisión · mensualidad {plata(fila.precioMensual ?? fila.precio)}</p>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
@@ -67,23 +68,29 @@ function Accesos() {
   if (estado === 'error') return <Aviso>No se pudieron cargar los accesos.</Aviso>
   if (filas.length === 0) return <Aviso>No hay operadores de plataforma.</Aviso>
   return (
-    <ul className="grid gap-3 sm:grid-cols-2">
+    <ListaSalud titulo="Operadores de plataforma">
       {filas.map((fila) => {
         const nombre = texto(fila.nombre, 'Operador')
         return (
-          <li key={texto(fila.id, texto(fila.correo, 'user'))} className={`${TARJETA} flex items-center gap-3`}>
-            <span className="grid size-11 place-items-center rounded-xl bg-hc-blue-50 font-display text-sm font-bold text-hc-blue-600">
-              {nombre.trim().slice(0, 1).toUpperCase()}
-            </span>
-            <span>
-              <span className="block font-semibold">{nombre}</span>
-              <span className="text-xs text-hc-n-600">{texto(fila.correo, '')}</span>
-            </span>
+          <FilaSalud
+            key={texto(fila.id, texto(fila.correo, 'user'))}
+            nombre={(
+              <span className="flex items-center gap-2.5">
+                <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-hc-blue-100 font-display text-sm font-bold text-hc-blue-600">
+                  {nombre.trim().slice(0, 1).toUpperCase()}
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate">{nombre}</span>
+                  <span className="block truncate text-sm font-normal text-hc-n-500">{texto(fila.correo, '')}</span>
+                </span>
+              </span>
+            )}
+          >
             <Chip tono="azul">{texto(fila.rol, 'ADMIN')}</Chip>
-          </li>
+          </FilaSalud>
         )
       })}
-    </ul>
+    </ListaSalud>
   )
 }
 
@@ -93,17 +100,19 @@ function Tecnico() {
   if (estado === 'error') return <Aviso>No se pudieron cargar los interruptores.</Aviso>
   if (filas.length === 0) return <Aviso>No hay interruptores en la lista.</Aviso>
   return (
-    <ul className="grid gap-3 sm:grid-cols-2">
+    <ListaSalud titulo="Interruptores técnicos">
       {filas.map((fila) => {
         const activo = fila.activo === true || fila.on === true
         return (
-          <li key={texto(fila.nombre, texto(fila.flag, texto(fila.id, 'flag')))} className={`${TARJETA} flex items-center justify-between gap-3`}>
-            <p className="font-semibold">{texto(fila.nombre, texto(fila.flag, 'Interruptor'))}</p>
-            <Chip tono={activo ? 'ok' : 'neutro'}>{activo ? 'Encendido' : 'Apagado'}</Chip>
-          </li>
+          <FilaSalud
+            key={texto(fila.nombre, texto(fila.flag, texto(fila.id, 'flag')))}
+            nombre={<span className="break-all">{texto(fila.nombre, texto(fila.flag, 'Interruptor'))}</span>}
+            nivel={activo ? 'ok' : 'apagado'}
+            estado={activo ? 'Encendido' : 'Apagado'}
+          />
         )
       })}
-    </ul>
+    </ListaSalud>
   )
 }
 

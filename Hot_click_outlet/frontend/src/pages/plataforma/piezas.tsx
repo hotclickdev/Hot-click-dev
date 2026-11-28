@@ -185,6 +185,38 @@ export function ListaSalud({ titulo, children, accion }: { titulo?: string; chil
   )
 }
 
+/** Interruptor del prototipo (`.switch`): casilla nativa con forma de interruptor y su texto al lado. */
+export function Interruptor({ titulo, detalle, checked, onChange, etiqueta }: {
+  titulo: ReactNode
+  detalle?: ReactNode
+  checked: boolean
+  onChange: (valor: boolean) => void
+  etiqueta?: string
+}) {
+  return (
+    <label className="flex cursor-pointer items-center justify-between gap-3 border-t border-hc-n-200 py-2.5 first:border-t-0">
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="text-[13px] font-semibold text-hc-n-900">{titulo}</span>
+        {detalle && <span className="text-xs text-hc-n-500">{detalle}</span>}
+      </span>
+      <span className="relative h-6 w-[42px] shrink-0">
+        <input
+          type="checkbox"
+          role="switch"
+          aria-label={etiqueta}
+          checked={checked}
+          onChange={(evento) => onChange(evento.target.checked)}
+          className="peer absolute inset-0 z-10 m-0 cursor-pointer opacity-0"
+        />
+        <i
+          aria-hidden="true"
+          className="absolute inset-0 rounded-full bg-hc-n-200 transition-colors after:absolute after:left-[3px] after:top-[3px] after:size-[18px] after:rounded-full after:bg-white after:shadow-[0_1px_3px_rgba(20,23,28,.25)] after:transition-transform peer-checked:bg-hc-success peer-checked:after:translate-x-[18px] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-hc-blue-600 motion-reduce:transition-none motion-reduce:after:transition-none"
+        />
+      </span>
+    </label>
+  )
+}
+
 /** Barra de avance del prototipo (`.pista`): fondo gris y relleno azul, o rojo si se pasó. */
 export function BarraAvance({ pct, etiqueta, valor, superado }: { pct: number; etiqueta: string; valor?: string; superado?: boolean }) {
   const ancho = Math.max(0, Math.min(100, Number.isFinite(pct) ? pct : 0))

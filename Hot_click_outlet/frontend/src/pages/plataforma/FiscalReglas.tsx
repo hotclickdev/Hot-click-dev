@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { fiscalService, type ReglasFiscales } from '@/services/fiscalService'
-import { Aviso, BOTON_PRIMARIO, Carga, TARJETA, TITULO } from './piezas'
+import { Aviso, BOTON_PRIMARIO, Carga, Interruptor, TARJETA, TITULO } from './piezas'
 import InterruptoresOnvo from './InterruptoresOnvo'
 
-const INPUT = 'h-12 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3.5 text-[15px] text-hc-n-900 outline-none focus:border-hc-blue-600'
+const INPUT = 'min-h-11 w-full rounded-[12px] border border-hc-n-200 bg-hc-surface px-3 text-sm text-hc-n-900 outline-none focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)] aria-[invalid=true]:border-hc-primary'
 
 type Estado = 'carga' | 'listo' | 'error'
 type Form = {
@@ -92,7 +92,7 @@ export default function FiscalReglas() {
     <form onSubmit={guardar} className={`${TARJETA} flex flex-col gap-4`} noValidate>
       <div>
         <h2 className={TITULO}>Reglas fiscales</h2>
-        <p className="mt-1 text-xs text-hc-n-600">
+        <p className="mt-0.5 text-sm text-hc-n-500">
           El negocio que no está inscrito en Hacienda paga la comisión de su plan más este extra, hasta que se inscriba.
         </p>
       </div>
@@ -103,35 +103,35 @@ export default function FiscalReglas() {
             <option value="SIMPLIFICADO">Simplificado (RTS)</option>
             <option value="TRADICIONAL">Tradicional</option>
           </select>
-          <span className="text-xs text-hc-n-600">Hoy HotClick está en el Régimen de Tributación Simplificada.</span>
+          <span className="text-xs text-hc-n-500">Hoy HotClick está en el Régimen de Tributación Simplificada.</span>
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="text-[13px] font-semibold text-hc-n-900">Extra por no estar inscrito (%)</span>
           <input className={INPUT} inputMode="decimal" value={form.extra} aria-invalid={!extraValido(form.extra)}
             onChange={(ev) => campo('extra', ev.target.value.replace(/[^\d.,]/g, '').slice(0, 5))} />
-          <span className="text-xs text-hc-n-600">Entre 0 y 50, con hasta 2 decimales.</span>
+          <span className="text-xs text-hc-n-500">Entre 0 y 50, con hasta 2 decimales.</span>
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="text-[13px] font-semibold text-hc-n-900">Días para enviar la factura</span>
           <input className={INPUT} inputMode="numeric" value={form.dias} aria-invalid={!entero(form.dias, 60, 1)}
             onChange={(ev) => campo('dias', ev.target.value.replace(/\D/g, '').slice(0, 2))} />
-          <span className="text-xs text-hc-n-600">Plazo del negocio para facturarle a HotClick (1 a 60).</span>
+          <span className="text-xs text-hc-n-500">Plazo del negocio para facturarle a HotClick (1 a 60).</span>
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="text-[13px] font-semibold text-hc-n-900">Pago mínimo de ONVO (₡)</span>
           <input className={INPUT} inputMode="numeric" value={form.minimo} aria-invalid={!entero(form.minimo, 10_000_000)}
             onChange={(ev) => campo('minimo', ev.target.value.replace(/\D/g, '').slice(0, 8))} />
-          <span className="text-xs text-hc-n-600">Solo informativo.</span>
+          <span className="text-xs text-hc-n-500">Solo informativo.</span>
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="text-[13px] font-semibold text-hc-n-900">Costo por pago de ONVO (₡)</span>
           <input className={INPUT} inputMode="numeric" value={form.costo} aria-invalid={!entero(form.costo, 100_000)}
             onChange={(ev) => campo('costo', ev.target.value.replace(/\D/g, '').slice(0, 6))} />
-          <span className="text-xs text-hc-n-600">Solo informativo.</span>
+          <span className="text-xs text-hc-n-500">Solo informativo.</span>
         </label>
       </div>
       <div className="flex flex-col gap-3 border-t border-hc-n-200 pt-4">
-        <h3 className="text-[15px] font-bold text-hc-n-900">Factura del negocio a HotClick</h3>
+        <h3 className="font-display text-[15px] font-bold text-hc-n-900">Factura del negocio a HotClick</h3>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1.5">
             <span className="text-[13px] font-semibold text-hc-n-900">Base de la factura</span>
@@ -140,29 +140,25 @@ export default function FiscalReglas() {
               <option value="NETO">Neto (productos menos la comisión)</option>
               <option value="BRUTO">Bruto (precio de los productos)</option>
             </select>
-            <span className="text-xs text-hc-n-600">El envío nunca entra. Lo decide el contador.</span>
+            <span className="text-xs text-hc-n-500">El envío nunca entra. Lo decide el contador.</span>
           </label>
           <label className="flex flex-col gap-1.5">
             <span className="text-[13px] font-semibold text-hc-n-900">Tolerancia del total (₡)</span>
             <input className={INPUT} inputMode="numeric" value={form.tolerancia} aria-invalid={!entero(form.tolerancia, 1000)}
               onChange={(ev) => campo('tolerancia', ev.target.value.replace(/\D/g, '').slice(0, 4))} />
-            <span className="text-xs text-hc-n-600">Decisión interna, de 0 a 1000. Hacienda no fija una.</span>
+            <span className="text-xs text-hc-n-500">Decisión interna, de 0 a 1000. Hacienda no fija una.</span>
           </label>
         </div>
-        <label className="flex items-start gap-3">
-          <input type="checkbox" className="mt-1 h-5 w-5" checked={form.receptor} aria-label="Enviar el mensaje receptor a Hacienda"
-            onChange={(ev) => setForm((f) => ({ ...f, receptor: ev.target.checked }))} />
-          <span className="flex flex-col gap-0.5">
-            <span className="text-[13px] font-semibold text-hc-n-900">Enviar el mensaje receptor a Hacienda</span>
-            <span className="text-xs text-hc-n-600">
-              Solo aplica en régimen tradicional. Aunque lo encendás, el envío sigue bloqueado hasta tener el XSD oficial
-              de MensajeReceptor 4.4.
-            </span>
-          </span>
-        </label>
+        <Interruptor
+          titulo="Enviar el mensaje receptor a Hacienda"
+          etiqueta="Enviar el mensaje receptor a Hacienda"
+          detalle="Solo aplica en régimen tradicional. Aunque lo encendás, el envío sigue bloqueado hasta tener el XSD oficial de MensajeReceptor 4.4."
+          checked={form.receptor}
+          onChange={(valor) => setForm((f) => ({ ...f, receptor: valor }))}
+        />
       </div>
-      {invalido && <p className="text-xs text-hc-primary">Revisá los valores: extra de 0 a 50, días de 1 a 60, tolerancia de 0 a 1000 y montos enteros.</p>}
-      {mensaje && <p role="status" className={`text-sm ${mensaje.ok ? 'text-hc-n-900' : 'text-hc-primary'}`}>{mensaje.texto}</p>}
+      {invalido && <p className="rounded-[10px] bg-hc-danger-bg px-2.5 py-1.5 text-xs font-semibold text-hc-primary-text">Revisá los valores: extra de 0 a 50, días de 1 a 60, tolerancia de 0 a 1000 y montos enteros.</p>}
+      {mensaje && <p role="status" className={`rounded-[10px] px-2.5 py-1.5 text-sm font-semibold ${mensaje.ok ? 'bg-hc-success-bg text-hc-success-text' : 'bg-hc-danger-bg text-hc-primary-text'}`}>{mensaje.texto}</p>}
       <div><button type="submit" className={BOTON_PRIMARIO} disabled={guardando || invalido}>{guardando ? 'Guardando…' : 'Guardar reglas'}</button></div>
     </form>
     <InterruptoresOnvo />

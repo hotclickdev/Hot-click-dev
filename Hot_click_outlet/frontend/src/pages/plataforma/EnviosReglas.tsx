@@ -9,7 +9,7 @@ const CAMPOS: Array<{ clave: keyof MontosEnvio; etiqueta: string; detalle: strin
   { clave: 'montoFueraGamCrc', etiqueta: 'Envío normal fuera del GAM', detalle: 'Resto del país o destino sin identificar.' },
   { clave: 'montoRapidoCrc', etiqueta: 'Envío rápido', detalle: 'Solo GAM, dentro de la ventana del día.' },
 ]
-const INPUT = 'h-12 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3.5 text-[15px] text-hc-n-900 outline-none focus:border-hc-blue-600'
+const INPUT = 'h-12 w-full rounded-[12px] border border-hc-n-200 bg-hc-surface px-3.5 text-[15px] text-hc-n-900 outline-none focus:border-hc-blue-600'
 
 type Estado = 'carga' | 'listo' | 'error'
 
@@ -61,7 +61,7 @@ export default function EnviosReglas() {
     <form onSubmit={guardar} className={`${TARJETA} flex flex-col gap-4`} noValidate>
       <div>
         <h2 className={TITULO}>Montos de envío</h2>
-        <p className="mt-1 text-xs text-hc-n-600">Se cobra un envío por negocio. El servidor clasifica el destino; sin destino cobra fuera del GAM.</p>
+        <p className="mt-0.5 text-sm text-hc-n-500">Se cobra un envío por negocio. El servidor clasifica el destino; sin destino cobra fuera del GAM.</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
         {CAMPOS.map(({ clave, etiqueta, detalle }) => (
@@ -78,8 +78,8 @@ export default function EnviosReglas() {
           </label>
         ))}
       </div>
-      {invalido && <p className="text-xs text-hc-primary">Cada monto tiene que ser un entero entre ₡0 y ₡50.000.</p>}
-      {mensaje && <p role="status" className={`text-sm ${mensaje.ok ? 'text-hc-n-900' : 'text-hc-primary'}`}>{mensaje.texto}</p>}
+      {invalido && <p className="rounded-[10px] bg-hc-danger-bg px-2.5 py-1.5 text-xs font-semibold text-hc-primary-text">Cada monto tiene que ser un entero entre ₡0 y ₡50.000.</p>}
+      {mensaje && <p role="status" className={`rounded-[10px] px-2.5 py-1.5 text-sm font-semibold ${mensaje.ok ? 'bg-hc-success-bg text-hc-success-text' : 'bg-hc-danger-bg text-hc-primary-text'}`}>{mensaje.texto}</p>}
       <div><button type="submit" className={BOTON_PRIMARIO} disabled={guardando || invalido}>{guardando ? 'Guardando…' : 'Guardar montos'}</button></div>
     </form>
   )
