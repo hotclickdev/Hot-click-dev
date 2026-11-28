@@ -3,9 +3,8 @@ package com.hotclick.service.contador;
 import java.time.YearMonth;
 
 /**
- * Compras de HotClick a los negocios (facturas del negocio a HotClick) agregadas por mes. La Fase 2
- * ({@code hot_click_factura_negocio_tb}, facturas ACEPTADA con total e IVA) las alimentará: mientras no esté en
- * master, {@link ComprasFiscalesVacio} responde sin compras.
+ * Compras de HotClick a los negocios (facturas del negocio a HotClick) agregadas por mes. La implementación es
+ * {@link ComprasFiscalesFacturasNegocio}, que lee las facturas de la Fase 2 ({@code hot_click_factura_negocio_tb}).
  *
  * <p>Una implementación devuelve solo totales de plataforma (nunca filas por negocio) y no debe hacer una consulta
  * por negocio: agrega en SQL.
