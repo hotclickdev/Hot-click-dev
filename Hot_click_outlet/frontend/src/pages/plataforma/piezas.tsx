@@ -20,7 +20,7 @@ export const CAMPO = 'min-h-11 w-full rounded-xl border border-hc-n-200 bg-hc-su
 
 /* Tabla del prototipo: caja con scroll propio, cabecera gris y cifras alineadas a la derecha. */
 export const TABLA_CAJA = 'overflow-x-auto rounded-[14px] border border-hc-n-200 bg-hc-surface'
-export const TABLA = 'w-full min-w-[560px] border-collapse text-left text-sm'
+export const TABLA = 'w-full border-collapse text-left text-sm'
 export const TH = 'whitespace-nowrap border-b border-hc-n-200 bg-hc-n-50 px-3.5 py-2.5 text-xs font-semibold text-hc-n-500'
 export const TD = 'whitespace-nowrap border-b border-hc-n-200 px-3.5 py-2.5'
 
@@ -82,14 +82,14 @@ export function Resumen({ children, etiqueta }: { children: ReactNode; etiqueta?
 
 export function Encabezado({ titulo, detalle, marca, extra }: { titulo: string; detalle?: string; marca?: string; extra?: ReactNode }) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+    <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
       <div className="min-w-0">
         <h1 className="font-display text-2xl font-extrabold leading-[30px] text-hc-n-900">{titulo}</h1>
         {detalle && <p className="mt-0.5 max-w-2xl text-sm text-hc-n-500">{detalle}</p>}
       </div>
       {marca && <p className="font-display text-[32px] font-extrabold leading-none tabular-nums text-hc-blue-600">{marca}</p>}
       {extra}
-    </header>
+    </div>
   )
 }
 
