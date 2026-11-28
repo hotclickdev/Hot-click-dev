@@ -13,7 +13,7 @@ import { colones, cuentaRegresiva, tonoConfianza } from './contador'
 import { BotonCopiar, EtiquetaVerificar } from './ContadorPiezas'
 import { Aviso, BOTON_PRIMARIO, BOTON_SECUNDARIO, Carga, Chip, TARJETA, TITULO } from './piezas'
 
-const INPUT = 'h-12 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3.5 text-[15px] text-hc-n-900 outline-none focus:border-hc-blue-600'
+const INPUT = 'h-12 w-full rounded-[12px] border border-hc-n-200 bg-hc-surface px-3.5 text-[15px] text-hc-n-900 outline-none focus:border-hc-blue-600'
 
 /** Pestaña «Calendario»: solo lo que aplica al régimen activo. Todas las fechas se pueden cambiar en Ajustes. */
 export function ContadorCalendario() {
@@ -35,8 +35,8 @@ export function ContadorCalendario() {
         <li key={e.clave} className={`${TARJETA} flex flex-wrap items-center justify-between gap-2`}>
           <div className="min-w-0">
             <p className="font-semibold text-hc-n-900">{e.titulo}</p>
-            <p className="text-xs text-hc-n-600">{e.detalle}</p>
-            <p className="text-xs text-hc-n-600">{e.fecha}{e.corridoPorFinDeSemana ? ' (corrido por fin de semana)' : ''}</p>
+            <p className="text-xs text-hc-n-500">{e.detalle}</p>
+            <p className="text-xs text-hc-n-500">{e.fecha}{e.corridoPorFinDeSemana ? ' (corrido por fin de semana)' : ''}</p>
           </div>
           <div className="flex items-center gap-2">
             <Chip tono={e.diasRestantes <= 3 ? 'alerta' : 'neutro'}>{cuentaRegresiva(e.diasRestantes)}</Chip>
@@ -81,11 +81,11 @@ export function ContadorCalculadora() {
     <div className="flex flex-col gap-4">
       <form onSubmit={calcular} className={`${TARJETA} grid gap-3 sm:grid-cols-3`} noValidate>
         <label className="flex flex-col gap-1.5">
-          <span className="text-[13px] font-semibold">Precio con IVA (₡)</span>
+          <span className="text-[13px] font-semibold text-hc-n-900">Precio con IVA (₡)</span>
           <input className={INPUT} inputMode="numeric" value={precio} onChange={(ev) => setPrecio(ev.target.value.replace(/\D/g, '').slice(0, 10))} />
         </label>
         <label className="flex flex-col gap-1.5">
-          <span className="text-[13px] font-semibold">Tipo de vendedor</span>
+          <span className="text-[13px] font-semibold text-hc-n-900">Tipo de vendedor</span>
           <select className={INPUT} value={vendedor} onChange={(ev) => setVendedor(ev.target.value as Vendedor)}>
             <option value="INSCRITO">Inscrito (da crédito)</option>
             <option value="RTS">Régimen Simplificado</option>
@@ -93,11 +93,11 @@ export function ContadorCalculadora() {
           </select>
         </label>
         <label className="flex flex-col gap-1.5">
-          <span className="text-[13px] font-semibold">Margen de HotClick (%)</span>
+          <span className="text-[13px] font-semibold text-hc-n-900">Margen de HotClick (%)</span>
           <input className={INPUT} inputMode="decimal" value={margen} placeholder="Opcional" onChange={(ev) => setMargen(ev.target.value.replace(/[^\d.,]/g, '').slice(0, 6))} />
         </label>
         <div className="sm:col-span-3"><button type="submit" className={BOTON_PRIMARIO}>Calcular</button></div>
-        {error && <p role="alert" className="text-sm text-hc-primary sm:col-span-3">{error}</p>}
+        {error && <p role="alert" className="rounded-[10px] bg-hc-danger-bg px-2.5 py-1.5 text-sm font-semibold text-hc-primary-text sm:col-span-3">{error}</p>}
       </form>
       {r && (
         <section className={`${TARJETA} flex flex-col gap-2`}>
@@ -153,8 +153,8 @@ export function ContadorChat() {
       <ul className="flex flex-col gap-3" aria-live="polite">
         {mensajes.map((m, i) => (
           <li key={`${i}-${m.pregunta}`} className="flex flex-col gap-2">
-            <p className="self-end rounded-xl bg-hc-blue-600 px-3 py-2 text-sm text-white">{m.pregunta}</p>
-            <div className={`${TARJETA} flex flex-col gap-2`}>
+            <p className="max-w-[90%] self-end rounded-[14px] rounded-br-[4px] bg-hc-blue-50 px-3 py-2 text-sm text-hc-n-900">{m.pregunta}</p>
+            <div className="flex max-w-[90%] flex-col gap-2 rounded-[14px] rounded-bl-[4px] bg-hc-n-100 px-3 py-2">
               <p className="whitespace-pre-line text-sm text-hc-n-900">{m.r.respuesta}</p>
               <div className="flex flex-wrap items-center gap-2 text-xs text-hc-n-600">
                 <Chip tono={tonoConfianza(m.r.confianza)}>{m.r.confianza}</Chip>
@@ -167,17 +167,17 @@ export function ContadorChat() {
       </ul>
       <form onSubmit={enviar} className={`${TARJETA} flex flex-col gap-2`}>
         <label className="flex flex-col gap-1.5">
-          <span className="text-[13px] font-semibold">Tu pregunta</span>
+          <span className="text-[13px] font-semibold text-hc-n-900">Tu pregunta</span>
           <textarea
-            className="min-h-24 w-full rounded-xl border border-hc-n-200 bg-hc-surface p-3 text-[15px] outline-none focus:border-hc-blue-600"
+            className="min-h-24 w-full rounded-[12px] border border-hc-n-200 bg-hc-surface p-3 text-[15px] outline-none focus:border-hc-blue-600"
             maxLength={600}
             value={pregunta}
             onChange={(ev) => setPregunta(ev.target.value)}
             placeholder="Por ejemplo: ¿cuánto IVA cobramos el mes pasado?"
           />
         </label>
-        <p className="text-xs text-hc-n-600">La IA solo lee los totales de HotClick y la normativa cargada. No presenta, paga ni envía nada.</p>
-        {error && <p role="alert" className="text-sm text-hc-primary">{error}</p>}
+        <p className="text-xs text-hc-n-500">La IA solo lee los totales de HotClick y la normativa cargada. No presenta, paga ni envía nada.</p>
+        {error && <p role="alert" className="rounded-[10px] bg-hc-danger-bg px-2.5 py-1.5 text-sm font-semibold text-hc-primary-text">{error}</p>}
         <div><button type="submit" className={BOTON_PRIMARIO} disabled={enviando}>{enviando ? 'Pensando…' : 'Preguntar'}</button></div>
       </form>
     </div>
@@ -223,7 +223,7 @@ export function ContadorHacienda() {
             <Chip tono={c.estado === 'CONFIRMADA' ? 'ok' : 'neutro'}>{c.estado === 'CONFIRMADA' ? 'Confirmada' : 'Abierta'}</Chip>
           </div>
           <p className="text-sm text-hc-n-600">{c.resumen}</p>
-          <p className="text-xs font-semibold text-hc-primary">{c.aviso}</p>
+          <p className="rounded-[10px] bg-hc-warning-bg px-2.5 py-1.5 text-xs font-semibold text-hc-warning">{c.aviso}</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={BOTON_SECUNDARIO} onClick={() => redactar(c.clave)}>Redactar borrador</button>
             <button type="button" className={BOTON_SECUNDARIO} onClick={() => marcar(c.clave, c.estado !== 'CONFIRMADA')}>
@@ -231,7 +231,7 @@ export function ContadorHacienda() {
             </button>
           </div>
           {borrador?.clave === c.clave && (
-            <div className="flex flex-col gap-2 rounded-xl bg-hc-n-50 p-3">
+            <div className="flex flex-col gap-2 rounded-[12px] bg-hc-n-50 p-3">
               <pre className="max-h-80 overflow-auto whitespace-pre-wrap text-sm text-hc-n-900">{borrador.texto}</pre>
               <div><BotonCopiar texto={borrador.texto} etiqueta="Copiar borrador" /></div>
             </div>
