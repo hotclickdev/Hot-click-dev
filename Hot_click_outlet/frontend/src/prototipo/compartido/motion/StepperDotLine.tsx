@@ -138,7 +138,7 @@ function Nodo({
         aria-label={`Paso ${idx + 1}${done ? ' completado' : active ? ' actual' : ''}`}
       >
         {done ? <CheckSvg reduced={reduced} /> : null}
-        {active ? <span className="size-2 rounded-full bg-hc-primary" /> : null}
+        {active ? <span className="size-2 rounded-full bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press" /> : null}
       </motion.div>
     </div>
   )

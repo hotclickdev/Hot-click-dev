@@ -36,7 +36,7 @@ export default function SumaMismaTienda({ producto, negocio, escritorio, onAgreg
       <button
         type="button"
         onClick={() => onAgregar(producto)}
-        className="flex shrink-0 items-center gap-1 rounded-[10px] bg-hc-red-500 py-2 pl-[10px] pr-3 text-[12px] font-semibold leading-[normal] text-hc-n-0"
+        className="flex shrink-0 items-center gap-1 rounded-[10px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press py-2 pl-[10px] pr-3 text-[12px] font-semibold leading-[normal] text-hc-n-0"
       >
         <IconoFigma src={ICONOS_CHECKOUT.sumarMas} size={13} className="text-hc-n-0" />
         {t('cart.agregar')}

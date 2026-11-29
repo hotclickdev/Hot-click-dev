@@ -56,7 +56,7 @@ export default function HojaFiltros({
           <button
             type="button"
             onClick={onCerrar}
-            className="w-full rounded-[12px] bg-hc-red-500 py-[14px] text-[15px] font-semibold leading-[normal] text-hc-n-0"
+            className="w-full rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press py-[14px] text-[15px] font-semibold leading-[normal] text-hc-n-0"
           >
             {t('products.viewProducts', { count: cantidad })}
           </button>

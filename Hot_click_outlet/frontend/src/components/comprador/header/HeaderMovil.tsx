@@ -33,7 +33,7 @@ export default function HeaderMovil({ onBuscarConFoto }: HeaderMovilProps) {
           >
             <IconoFigma src={ICONOS_COMPRADOR.headerCarrito} size={22} className="absolute left-0 top-px" />
             {cantidadPedido > 0 && (
-              <span className="absolute left-[13px] top-[-5px] flex size-4 items-center justify-center rounded-full bg-hc-red-500 text-[10px] font-bold text-hc-n-0">
+              <span className="absolute left-[13px] top-[-5px] flex size-4 items-center justify-center rounded-full bg-hc-primary-boton text-[10px] font-bold text-hc-n-0">
                 {cantidadPedido}
               </span>
             )}

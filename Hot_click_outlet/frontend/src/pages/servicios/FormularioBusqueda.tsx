@@ -69,9 +69,9 @@ function Enviado({ token, setSuccess }: Pick<FormularioBusquedaProps, 'token' | 
       <h2 className="leading-[normal] font-display text-[20px] font-bold text-hc-n-900">{t('serviciosPage.successTitle')}</h2>
       <p className="text-[14px] leading-5 text-hc-n-600">{t('serviciosPage.successSub2')}</p>
       {token ? (
-        <Link to="/servicios?vista=solicitudes" className={`${clase} mt-2 bg-hc-red-500 text-hc-n-0`}>{t('serviciosPage.viewMine')}</Link>
+        <Link to="/servicios?vista=solicitudes" className={`${clase} mt-2 bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-hc-n-0`}>{t('serviciosPage.viewMine')}</Link>
       ) : (
-        <button type="button" onClick={() => setSuccess(false)} className={`${clase} mt-2 bg-hc-red-500 text-hc-n-0`}>
+        <button type="button" onClick={() => setSuccess(false)} className={`${clase} mt-2 bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-hc-n-0`}>
           {t('serviciosPage.newRequestBtn')}
         </button>
       )}
@@ -205,7 +205,7 @@ export default function FormularioBusqueda({
         <button
           type="submit"
           disabled={sending || uploading || turnstileBloqueaSubmit}
-          className="flex w-full items-center justify-center gap-2 rounded-[12px] bg-hc-red-500 px-4 py-[13px] text-[14px] font-semibold text-hc-n-0 disabled:opacity-50"
+          className="flex w-full items-center justify-center gap-2 rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-4 py-[13px] text-[14px] font-semibold text-hc-n-0 disabled:bg-hc-primary-boton-inactivo"
         >
           {sending ? (
             <>

@@ -71,7 +71,7 @@ function PreviewPos() {
       <div className="flex justify-between pt-[10px] border-t font-semibold" style={{ borderColor: '#e8dcc8' }}>
         <span>Total</span><span style={{ fontFamily: 'var(--hc-font-mono)', color: 'var(--hc-primary-text)' }}>₡19.000</span>
       </div>
-      <span className="mt-1 py-2.5 rounded-full text-center text-white text-[13px] font-semibold" style={{ backgroundColor: 'var(--hc-primary)' }}>Cobrar</span>
+      <span className="mt-1 py-2.5 rounded-full text-center text-white text-[13px] font-semibold" style={{ backgroundColor: 'var(--hc-primary-boton)' }}>Cobrar</span>
     </div>
   )
 }
@@ -87,7 +87,7 @@ function PreviewCatalogo() {
           <p style={{ fontFamily: 'var(--hc-font-mono)', color: 'rgba(20,23,28,0.6)', fontSize: 11 }}>₡8.500 · Hogar</p>
         </div>
       </div>
-      <span className="mt-1 py-2.5 rounded-full text-center text-white text-[13px] font-semibold" style={{ backgroundColor: 'var(--hc-primary)' }}>Publicar</span>
+      <span className="mt-1 py-2.5 rounded-full text-center text-white text-[13px] font-semibold" style={{ backgroundColor: 'var(--hc-primary-boton)' }}>Publicar</span>
     </div>
   )
 }

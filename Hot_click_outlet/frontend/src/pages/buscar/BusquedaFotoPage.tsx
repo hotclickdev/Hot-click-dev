@@ -18,7 +18,7 @@ import { SLUG_MARKETPLACE } from './rutasBuscar'
 type Estado = 'inicio' | 'buscando' | 'listo' | 'limite' | 'error' | 'formato' | 'pesada'
 
 const BOTON = 'flex h-12 flex-1 items-center justify-center gap-2 rounded-[12px] px-4 text-[14px] font-semibold leading-[normal] transition-colors focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_var(--hc-blue-100)]'
-const BOTON_PRIMARIO = `${BOTON} bg-hc-red-500 text-hc-n-0 hover:bg-hc-red-600`
+const BOTON_PRIMARIO = `${BOTON} bg-hc-primary-boton text-hc-n-0 hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press`
 const BOTON_SECUNDARIO = `${BOTON} border border-hc-n-200 bg-hc-n-0 text-hc-n-900 hover:border-hc-n-400`
 
 /**
@@ -255,7 +255,7 @@ function AvisoLimiteFoto({ limite }: { limite: LimiteFoto }) {
       {limite.acciones.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {limite.acciones.map((a) => (a.tipo === 'buscar' ? (
-            <Link key={a.url} to={a.url} className="rounded-full bg-hc-red-500 px-4 py-2 text-[13px] font-semibold text-hc-n-0 hover:bg-hc-red-600">
+            <Link key={a.url} to={a.url} className="rounded-full bg-hc-primary-boton px-4 py-2 text-[13px] font-semibold text-hc-n-0 hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press">
               {a.label}
             </Link>
           ) : (

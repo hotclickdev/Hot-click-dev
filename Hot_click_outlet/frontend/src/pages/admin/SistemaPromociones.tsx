@@ -88,7 +88,7 @@ function ProductRow({ p, onAplicar, disabled, pctSugerido }: {
           <button type="button"
             onClick={handleApply} disabled={saving || !pct || disabled}
             className="px-3.5 py-1.5 rounded-lg text-sm font-semibold disabled:opacity-50 transition-opacity hover:opacity-90"
-            style={{ backgroundColor: 'var(--hc-primary)', color: '#fff' }}
+            style={{ backgroundColor: 'var(--hc-primary-boton)', color: '#fff' }}
           >
             {saving ? '...' : t('adminOfertas.apply')}
           </button>
