@@ -74,7 +74,7 @@ export default function EncargoPublicPage() {
     try {
       const { data } = await encargoService.checkout(token, {
         metodoEnvio: 'RETIRO_EN_TIENDA',
-        provider: 'STRIPE',
+        provider: 'ONVO',
       })
       const body = data as { data?: { redirectUrl?: string }; redirectUrl?: string }
       const url = body.data?.redirectUrl || body.redirectUrl
