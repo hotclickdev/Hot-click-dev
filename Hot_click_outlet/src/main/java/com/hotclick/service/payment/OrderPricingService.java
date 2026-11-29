@@ -3,8 +3,6 @@ package com.hotclick.service.payment;
 import com.hotclick.dto.PaymentCheckoutRequest;
 import com.hotclick.model.Bodega;
 import com.hotclick.model.Empresa;
-import com.hotclick.service.CuponService;
-import com.hotclick.service.GiftCardService;
 import com.hotclick.service.wallet.ComisionPrecioMath;
 import com.hotclick.utils.Constants;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,8 +14,6 @@ import java.util.Locale;
 @Service
 public class OrderPricingService {
 
-    @Autowired private CuponService    cuponService;
-    @Autowired private GiftCardService giftCardService;
     /** A-2: montos de envío fijados por ADMIN; sin bean (tests unitarios) valen los defaults (4.000 / 5.500 / 5.000). */
     @Autowired(required = false) private com.hotclick.service.envio.ConfiguracionEnvioService configuracionEnvio;
 
@@ -55,26 +51,12 @@ public class OrderPricingService {
     }
 
     public OrderPricingResult calculate(PaymentCheckoutRequest req, Bodega bodega, int subtotal) {
-        return calcularPaquete(req, bodega, subtotal, req.getMetodoEnvio(), Integer.MAX_VALUE);
-    }
-
-    /**
-     * Precio de un paquete (una bodega de origen).
-     *
-     * @param gcSaldoRestante saldo de la tarjeta de regalo que aún no usaron otros paquetes del mismo checkout
-     */
-    public static final String MSG_CUPON_INVALIDO = "El cupón no es válido para estos productos. Quitalo o probá con otro.";
-
-    /** CMP-2: un cupón escrito que no aplica a ningún negocio del carrito se rechaza (antes se ignoraba en silencio). */
-    public void exigirCuponValido(String codigoCupon, java.util.Collection<Long> empresaIds) {
-        if (codigoCupon == null || codigoCupon.isBlank()) return;
-        boolean aplica = empresaIds.stream().anyMatch(id -> cuponService.validarParaEmpresa(codigoCupon, id).isPresent());
-        if (!aplica) throw new IllegalArgumentException(MSG_CUPON_INVALIDO);
+        return calcularPaquete(req, bodega, subtotal, req.getMetodoEnvio());
     }
 
     public OrderPricingResult calcularPaquete(PaymentCheckoutRequest req, Bodega bodega, int subtotal,
-                                              String metodoEnvio, int gcSaldoRestante) {
-        return calcularPaquete(req, bodega, subtotal, metodoEnvio, gcSaldoRestante, java.util.List.of());
+                                              String metodoEnvio) {
+        return calcularPaquete(req, bodega, subtotal, metodoEnvio, java.util.List.of());
     }
 
     /**
@@ -82,9 +64,9 @@ public class OrderPricingService {
      *                  con CalculadoraIva sobre el neto después de descuentos, igual que el XML.
      */
     public OrderPricingResult calcularPaquete(PaymentCheckoutRequest req, Bodega bodega, int subtotal,
-                                              String metodoEnvio, int gcSaldoRestante,
+                                              String metodoEnvio,
                                               java.util.List<com.hotclick.service.hacienda.CalculadoraIva.Linea> lineasIva) {
-        return calcularPaquete(req, bodega, subtotal, metodoEnvio, gcSaldoRestante, lineasIva, calcularCostoEnvio(metodoEnvio));
+        return calcularPaquete(req, bodega, subtotal, metodoEnvio, lineasIva, calcularCostoEnvio(metodoEnvio));
     }
 
     /**
@@ -92,21 +74,11 @@ public class OrderPricingService {
      * una vez por empresa, no por bodega; los demás paquetes del mismo negocio llegan con 0.
      */
     public OrderPricingResult calcularPaquete(PaymentCheckoutRequest req, Bodega bodega, int subtotal,
-                                              String metodoEnvio, int gcSaldoRestante,
+                                              String metodoEnvio,
                                               java.util.List<com.hotclick.service.hacienda.CalculadoraIva.Linea> lineasIva,
                                               int costoEnvio) {
-        Long empresaId = bodega.getEmpresa() != null ? bodega.getEmpresa().getId() : null;
-
+        // Los cupones se retiraron (decisión del dueño): el único descuento del checkout es el de SINPE/efectivo.
         int descuento = 0;
-        String codigoCuponAplicado = null;
-        String codigoCupon = req.getCodigoCupon();
-        if (codigoCupon != null && !codigoCupon.isBlank()) {
-            var cuponOpt = cuponService.validarParaEmpresa(codigoCupon, empresaId);
-            if (cuponOpt.isPresent()) {
-                descuento = com.hotclick.service.hacienda.MontoExacto.aInt(Math.round(subtotal * cuponOpt.get().getDescuentoPorcentaje() / 100.0));
-                codigoCuponAplicado = cuponOpt.get().getCodigo();
-            }
-        }
 
         int base = subtotal - descuento + costoEnvio;
         descuento += descuentoSinpeSiAplica(req.getProvider(), bodega, base);
@@ -114,19 +86,8 @@ public class OrderPricingService {
             bodega.getEmpresa(), req.isFacturaElectronica(), lineasIva, descuento));
         int total = Math.max(0, subtotal - descuento + costoEnvio) + impuesto;
 
-        int    gcMonto  = 0;
-        String gcCodigo = req.getCodigoGiftCard() != null ? req.getCodigoGiftCard().trim().toUpperCase(java.util.Locale.ROOT) : null;
-        if (gcCodigo != null && !gcCodigo.isBlank() && empresaId != null && gcSaldoRestante > 0) {
-            var gcOpt = giftCardService.validar(gcCodigo, empresaId);
-            if (gcOpt.isPresent()) {
-                gcMonto = Math.min(total, Math.min(gcOpt.get().getSaldoActual(), gcSaldoRestante));
-            }
-        }
-        int totalConGC  = total - gcMonto;
-        boolean pagoGC  = gcMonto > 0 && totalConGC == 0;
-
         return new OrderPricingResult(
-            costoEnvio, descuento, codigoCuponAplicado, gcMonto, gcCodigo, total, totalConGC, pagoGC, Math.max(0, impuesto));
+            costoEnvio, descuento, total, Math.max(0, impuesto));
     }
 
     private int descuentoSinpeSiAplica(String provider, Bodega bodega, int base) {
