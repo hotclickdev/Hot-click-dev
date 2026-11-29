@@ -269,6 +269,53 @@ test.describe('Consola de plataforma: rediseño sin regresiones', () => {
     await expect(abrir).toBeFocused()
   })
 
+  test('el diálogo de impago atrapa el foco, cierra con Esc y devuelve el foco al disparador', async ({ page }) => {
+    const escrituras = await consolaConEscrituras(page)
+    await page.route('**/api/admin/suspensiones', (route) => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      // Sin "success": el cliente lo devuelve tal cual y panelDe lee body.data.
+      body: JSON.stringify({
+        data: { diasGracia: 5, diasExtension: 3, enGracia: [{ empresaId: 7, nombreEmpresa: 'Taller Sol', diasRestantes: 2 }], suspendidas: [] },
+      }),
+    }))
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/plataforma/dinero/impago', { waitUntil: 'domcontentloaded' })
+
+    const abrir = page.getByRole('button', { name: 'Suspender', exact: true })
+    await abrir.focus()
+    await page.keyboard.press('Enter')
+    const dialogo = page.getByRole('dialog', { name: '¿Suspender Taller Sol?' })
+    await expect(dialogo).toBeVisible()
+    const motivo = dialogo.getByRole('textbox', { name: 'Motivo (obligatorio)' })
+    const cancelar = dialogo.getByRole('button', { name: 'Cancelar' })
+    await expect(motivo).toBeFocused()
+
+    // Sin motivo, Suspender está deshabilitado: Tab da la vuelta entre el motivo y Cancelar.
+    for (const [tecla, esperado] of [['Tab', cancelar], ['Tab', motivo], ['Shift+Tab', cancelar], ['Shift+Tab', motivo]] as const) {
+      await page.keyboard.press(tecla)
+      await expect(esperado).toBeFocused()
+    }
+    // Con motivo, Suspender entra en el ciclo.
+    await motivo.fill('Sin pago del plan')
+    const suspender = dialogo.getByRole('button', { name: 'Suspender', exact: true })
+    for (const esperado of [suspender, cancelar, motivo]) {
+      await page.keyboard.press('Tab')
+      await expect(esperado).toBeFocused()
+    }
+
+    await page.keyboard.press('Escape')
+    await expect(dialogo).toHaveCount(0)
+    await expect(abrir).toBeFocused()
+    expect(escrituras.filter((e) => e.includes('/suspensiones/'))).toEqual([])
+
+    // Cancelar con el ratón también devuelve el foco.
+    await abrir.click()
+    await dialogo.getByRole('button', { name: 'Cancelar' }).click()
+    await expect(dialogo).toHaveCount(0)
+    await expect(abrir).toBeFocused()
+  })
+
   test('el menú de la cuenta abre con Enter y cierra con Esc', async ({ page }) => {
     await consolaConEscrituras(page)
     await page.setViewportSize({ width: 390, height: 844 })

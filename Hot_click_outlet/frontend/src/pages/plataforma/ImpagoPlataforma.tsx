@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { useFocusTrap } from '@/hooks/useFocusTrap'
 import { adminSuspensionService, type PanelImpago } from '@/services/adminSuspensionService'
+import { manejadoresFondo } from './hojaFondo'
 import { motivoValido, panelDe, tonoDias } from './impagoAdmin'
 import { Aviso, BOTON_SECUNDARIO, BOTON_PRIMARIO, Carga, Chip, TARJETA } from './piezas'
 
@@ -16,6 +18,10 @@ export default function ImpagoPlataforma() {
   const [motivo, setMotivo] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [fallo, setFallo] = useState<string | null>(null)
+  // Trampa de foco del diálogo: Tab da la vuelta adentro, el foco arranca en el motivo y vuelve al botón al cerrar.
+  const dialogo = useRef<HTMLDivElement>(null)
+  useFocusTrap(dialogo, accion !== null)
+  const { alTeclear, alClicFondo } = manejadoresFondo(() => setAccion(null))
 
   const cargar = useCallback(() => {
     adminSuspensionService.listar()
@@ -89,10 +95,8 @@ export default function ImpagoPlataforma() {
       </section>
 
       {accion && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-(--hc-overlay) md:items-center" role="presentation"
-          onClick={(e) => { if (e.target === e.currentTarget) setAccion(null) }}
-          onKeyDown={(e) => { if (e.key === 'Escape') setAccion(null) }}>
-          <div role="dialog" aria-modal="true" aria-labelledby="impago-titulo" className="flex w-full max-w-[440px] flex-col gap-3 rounded-t-[16px] bg-hc-surface p-5 md:rounded-[16px]">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-(--hc-overlay) md:items-center" role="presentation" onClick={alClicFondo}>
+          <div ref={dialogo} role="dialog" aria-modal="true" aria-labelledby="impago-titulo" onKeyDown={alTeclear} className="flex w-full max-w-[440px] flex-col gap-3 rounded-t-[16px] bg-hc-surface p-5 md:rounded-[16px]">
             <h2 id="impago-titulo" className="font-display text-[18px] font-bold">
               {accion.tipo === 'suspender' ? t('impagoAdmin.confirmarSuspender', { nombre: accion.nombre }) : t('impagoAdmin.confirmarExtension', { nombre: accion.nombre, count: dias })}
             </h2>
