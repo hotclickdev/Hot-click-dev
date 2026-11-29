@@ -23,7 +23,7 @@ public class TenantController {
     private final PruebaPlanService pruebaPlanService;
     private final PreciosPlanesConfig preciosPlanes;
 
-    /** Oferta genérica de primer mes gratis (V244). Sin bean (tests con constructor) => diasPrueba 0. */
+    /** Oferta genérica de primer mes gratis (V264). Sin bean (tests con constructor) => diasPrueba 0. */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hotclick.service.suscripcion.TrialPlanesPagoConfig trialPlanesPago;
 

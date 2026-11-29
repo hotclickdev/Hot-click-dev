@@ -172,7 +172,7 @@ public interface SuscripcionRepository extends JpaRepository<Suscripcion, Long> 
     boolean existsByEmpresa_IdAndTrialEndIsNotNull(Long empresaId);
 
     /**
-     * V245: historial de plan de pago. true si el negocio tuvo una suscripción de PYME o NEGOCIO_PLUS que llegó a
+     * V265: historial de plan de pago. true si el negocio tuvo una suscripción de PYME o NEGOCIO_PLUS que llegó a
      * activarse (ACTIVO, PAST_DUE, CANCELADO o VENCIDO). La fila conserva el plan aunque luego se degrade el negocio.
      */
     @Query("SELECT COUNT(s) > 0 FROM Suscripcion s WHERE s.empresa.id = :empresaId AND s.plan.nombre IN ('PYME', 'NEGOCIO_PLUS')"

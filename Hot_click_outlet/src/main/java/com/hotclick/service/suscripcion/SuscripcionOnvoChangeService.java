@@ -69,7 +69,7 @@ public class SuscripcionOnvoChangeService implements PlanPagoConfirmado {
     @Autowired(required = false)
     private TransactionTemplate tx;
 
-    /** Primer mes gratis de PYME/NEGOCIO_PLUS (V244). Sin bean (tests unitarios) solo rigen los días del trial Emprendedor. */
+    /** Primer mes gratis de PYME/NEGOCIO_PLUS (V264). Sin bean (tests unitarios) solo rigen los días del trial Emprendedor. */
     @Autowired(required = false)
     private TrialPlanesPagoService trialPlanes;
 
@@ -1026,7 +1026,7 @@ public class SuscripcionOnvoChangeService implements PlanPagoConfirmado {
             && empresa.getTrialEmprendedorHasta() != null) {
             sub.setFechaFin(empresa.getTrialEmprendedorHasta());
         }
-        // Primer mes gratis (V244): la fila lleva fecha_fin = último día del trial (el más largo entre Emprendedor y N) y
+        // Primer mes gratis (V264): la fila lleva fecha_fin = último día del trial (el más largo entre Emprendedor y N) y
         // el negocio queda marcado para siempre (mismo lock, misma transacción que el id ONVO). Con tarjeta, ONVO cobra ahí.
         if (primerMes && diasTrial > 0 && trialPlanes != null) {
             trialPlanes.marcarUsado(empresa);

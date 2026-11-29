@@ -35,7 +35,7 @@ public class SuscripcionController {
     private final com.hotclick.service.suscripcion.CobroSuscripcionService cobroSuscripcionService;
     private final com.hotclick.service.suscripcion.PreciosPlanesConfig preciosPlanes;
 
-    /** Oferta genérica de primer mes gratis (V244). Sin bean (tests con constructor) => diasPrueba 0. */
+    /** Oferta genérica de primer mes gratis (V264). Sin bean (tests con constructor) => diasPrueba 0. */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hotclick.service.suscripcion.TrialPlanesPagoConfig trialPlanesPago;
     private final com.hotclick.security.PropietarioGuard propietarioGuard;
