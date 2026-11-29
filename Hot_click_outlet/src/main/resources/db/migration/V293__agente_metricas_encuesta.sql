@@ -1,4 +1,4 @@
--- V257: AG-32/AG-35/AG-38 - metricas del bot, resena despues de la entrega y encuesta de satisfaccion.
+-- V293: AG-32/AG-35/AG-38 - metricas del bot, resena despues de la entrega y encuesta de satisfaccion.
 -- Idempotente y aditiva. Sin datos de contacto: la nota es solo un numero ligado a la conversacion.
 
 -- AG-38: encuesta al cerrar la conversacion (solo WhatsApp). encuesta_enviada_en es la guarda de "una sola vez".

@@ -37,7 +37,7 @@ depende del dueño: Meta, decisiones, revisión legal y el OK para master.
 | Backend | `Hot_click_outlet/src/main/java/com/hotclick/agente/` |
 | Pruebas | `Hot_click_outlet/src/test/java/com/hotclick/agente/` (incluye `redteam/`) |
 | Frontend | `Hot_click_outlet/frontend/src/features/botVentas/`, `/pyme/bandeja`, `/pyme/bot`, `/plataforma/bot` |
-| Migraciones | `V244` a `V260` (sin V251 ni V256) en `src/main/resources/db/migration/` |
+| Migraciones | `V280` a `V296` (sin V287 ni V292; antes V244 a V260) en `src/main/resources/db/migration/` |
 | Docs técnicos | `docs/agente-ia/` (plantillas de Meta, prueba de carga k6, Whisper autohospedado) |
 | Seguridad | `docs/security/amenazas-activas.md` (filas `agente-*`) |
 
@@ -86,17 +86,16 @@ Fueron 8 tareas, todas unidas en `0fc7b9628`:
 
 ## 6. Riesgos y hallazgos abiertos (leer antes de tocar nada)
 
-1. **Choque de migraciones con master (nuevo, 28-nov).** `origin/master` ya tiene `V244__base_fiscal.sql` (PR #672).
-   La integración también usa V244 (`V244__canal_evento_procesado.sql`), así que antes de unir hay que renumerar las
-   migraciones de los bots: V244 a V260 pasan a V245 en adelante, o a una numeración libre. Hacelo en una rama, sin
-   reescribir historia, y revisá referencias en tests y docs. El documento "paquete para master" decía que no había
-   choque; eso ya no es cierto.
+1. **Choque de migraciones con master (resuelto, 29-nov).** `origin/master` ya tiene `V244__base_fiscal.sql` (PR #672),
+   V245, V262 y V263. Las migraciones de los bots se renumeraron sumando 36: V244 a V260 pasan a V280 a V296, en el
+   mismo orden y con los mismos huecos. V264 a V269 son de otra rama y V270 a V279 quedan reservadas para FEC (#673).
+   Una base de prueba que ya aplicó la V244 vieja de los bots necesita limpieza antes de migrar.
 2. **Clave de Groq.** Con `AGENTE_VOZ_API_KEY` puesta, los audios de los clientes se mandan a Groq (EE. UU.) sin pedir
    consentimiento. **No configurarla en producción** hasta que un abogado revise el aviso de voz y exista el
    consentimiento en el flujo.
 3. **El aviso de privacidad del primer mensaje (AG-15) NO está implementado,** aunque se daba por hecho. Hay que
    implementarlo cuando el abogado apruebe el texto.
-4. **V246** dice "Aditiva" en su comentario, pero hace `DROP NOT NULL` y amplía un `CHECK`. No destruye datos, pero el
+4. **V282** (antes V246) dice "Aditiva" en su comentario, pero hace `DROP NOT NULL` y amplía un `CHECK`. No destruye datos, pero el
    dueño tiene que aprobarla.
 5. **Whisper en la VM.** El adaptador solo acepta http para localhost. Si Whisper corre en otro contenedor, hay que
    decidir la red (por ejemplo, el mismo host con un puerto local, o TLS).
@@ -107,7 +106,7 @@ Fueron 8 tareas, todas unidas en `0fc7b9628`:
 
 ## 7. Pendientes del dueño (no los puede hacer un modelo)
 
-- Marcar las decisiones del documento "explicadas fácil": V246, cupos y paquetes extra, productos sin tienda (Ley 7472),
+- Marcar las decisiones del documento "explicadas fácil": V282 (antes V246), cupos y paquetes extra, productos sin tienda (Ley 7472),
   CSP del SDK de Facebook, comprobante al comprador, reactivar después de un STOP, topes y cobro de campañas, H-11
   (si el rol LECTOR ve el contacto del lead) y los textos EN/PT.
 - Meta: app, App Review, número de WhatsApp y aprobación de plantillas.
@@ -148,9 +147,8 @@ Todas están en `Hot_click_outlet/.env.example` (sin valores) y en `application.
 
 ## 10. Siguiente paso sugerido
 
-1. Renumerar las migraciones de los bots para que no choquen con la V244 de master (hallazgo 1). Unir a la
-   integración y revisar el CI de #645.
-2. Actualizar el documento "paquete para master" con la numeración nueva.
+1. Hecho: migraciones de los bots renumeradas a V280+ (hallazgo 1). Revisar el CI de #645.
+2. Actualizar el documento "paquete para master" con la numeración nueva (V280 a V296).
 3. Cuando el dueño marque las decisiones y el abogado apruebe los textos: implementar el aviso AG-15 y el
    consentimiento de voz, y recién después habilitar la clave de voz.
 4. Si el dueño lo pide: armar el PR único a master. No unirlo sin su OK.

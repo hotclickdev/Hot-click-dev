@@ -1,4 +1,4 @@
--- V255: AG-29 — cupo de conversaciones del bot por plan, tope de gasto de IA por negocio y lista de bajas (STOP).
+-- V291: AG-29 — cupo de conversaciones del bot por plan, tope de gasto de IA por negocio y lista de bajas (STOP).
 -- Idempotente. Los valores de cupo son la RECOMENDACION pendiente de confirmar por el dueño (Emprendedor 100,
 -- PyME 500, Negocio Plus 1500); se cambian con un UPDATE sobre hot_click_plan_tb, sin desplegar.
 -- max_conversaciones_agente: -1 = ilimitado, 0 = sin cupo. El tope de gasto en USD va por propiedad (agente.tope-usd.*).

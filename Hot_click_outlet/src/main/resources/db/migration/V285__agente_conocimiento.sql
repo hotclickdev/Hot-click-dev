@@ -1,4 +1,4 @@
--- V249: AG-11 — base de conocimiento por tienda para el bot de ventas (políticas, envíos, horarios, FAQ).
+-- V285: AG-11 — base de conocimiento por tienda para el bot de ventas (políticas, envíos, horarios, FAQ).
 -- fk_id_empresa NULL = conocimiento de HotClick (bot de la plataforma).
 -- Idempotente. Si pgvector no está disponible, la tabla se crea igual sin columna de embedding ni índice HNSW
 -- y la herramienta consultar_conocimiento cae a búsqueda por palabras (patrón de V62/V64).

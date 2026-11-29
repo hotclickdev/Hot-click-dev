@@ -1,4 +1,4 @@
--- V254: AG-19 / AG-22 — configuración del bot de ventas por negocio (nombre, trato, emojis, activo, horario semanal en
+-- V290: AG-19 / AG-22 — configuración del bot de ventas por negocio (nombre, trato, emojis, activo, horario semanal en
 -- hora de Costa Rica y mensaje fuera de horario) y marca de consumo de IA del simulador del panel.
 -- Una fila por empresa. Sin fila el bot usa los valores por defecto de las propiedades agente.tono.*.
 -- horario_json: lista de 7 días [{"dia":"LUNES","abierto":true,"desde":"08:00","hasta":"17:00"}, ...] (TEXT, se valida en la app).

@@ -1,4 +1,4 @@
--- V260: AG-36 (campañas de WhatsApp a clientes con consentimiento) y AG-37 (catálogo sincronizado con Meta).
+-- V296: AG-36 (campañas de WhatsApp a clientes con consentimiento) y AG-37 (catálogo sincronizado con Meta).
 -- Idempotente y solo aditiva. Datos personales: el contacto se guarda como hash HMAC (llave), últimos 4 dígitos y
 -- valor cifrado (AES-GCM); al revocar el consentimiento se borra el cifrado y el nombre y queda solo la prueba.
 

@@ -90,11 +90,11 @@ public class Pedido extends BaseEntity {
     @Column(name = "origen", length = 20)
     private String origen = OrigenPedido.ONLINE.codigo();
 
-    /** V248 (AG-07): canal del bot de IA que originó la venta (WHATSAPP, INSTAGRAM, MESSENGER); null = no vino del bot. */
+    /** V284 (AG-07): canal del bot de IA que originó la venta (WHATSAPP, INSTAGRAM, MESSENGER); null = no vino del bot. */
     @Column(name = "origen_canal", length = 20)
     private String origenCanal;
 
-    /** V248 (AG-07): enlace de compra del bot del que nació el pedido. */
+    /** V284 (AG-07): enlace de compra del bot del que nació el pedido. */
     @Column(name = "fk_id_enlace_compra")
     private Long enlaceCompraId;
 

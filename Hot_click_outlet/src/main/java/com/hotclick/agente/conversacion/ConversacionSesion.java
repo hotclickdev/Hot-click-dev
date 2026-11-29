@@ -61,7 +61,7 @@ public class ConversacionSesion {
     @Column(name = "ultimo_mensaje_en", nullable = false)
     private Instant ultimoMensajeEn = Instant.now();
 
-    /** Pasó a PERSONA porque el negocio agotó su cupo de conversaciones o su tope de gasto de IA (V255). */
+    /** Pasó a PERSONA porque el negocio agotó su cupo de conversaciones o su tope de gasto de IA (V291). */
     @Column(name = "cupo_agotado", nullable = false)
     private boolean cupoAgotado = false;
 
@@ -69,7 +69,7 @@ public class ConversacionSesion {
     @Column(name = "estado", nullable = false, length = 10)
     private EstadoConversacion estado = EstadoConversacion.ABIERTA;
 
-    /** AG-38 (V257): cuándo se mandó la encuesta de satisfacción al cerrar; no nulo = no se vuelve a mandar. */
+    /** AG-38 (V293): cuándo se mandó la encuesta de satisfacción al cerrar; no nulo = no se vuelve a mandar. */
     @Column(name = "encuesta_enviada_en")
     private Instant encuestaEnviadaEn;
 

@@ -54,11 +54,11 @@ public class Plan {
     @Column(name = "tiene_gift_cards", nullable = false)
     private Boolean tieneGiftCards = false;
 
-    /** El plan incluye el bot de ventas con IA (V255). */
+    /** El plan incluye el bot de ventas con IA (V291). */
     @Column(name = "tiene_agente", nullable = false)
     private Boolean tieneAgente = false;
 
-    /** Conversaciones del bot por mes (V255). -1 = ilimitado, 0 = sin cupo. Configurable por UPDATE. */
+    /** Conversaciones del bot por mes (V291). -1 = ilimitado, 0 = sin cupo. Configurable por UPDATE. */
     @Column(name = "max_conversaciones_agente", nullable = false)
     private Integer maxConversacionesAgente = 0;
 

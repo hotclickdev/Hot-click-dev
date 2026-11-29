@@ -77,9 +77,9 @@ Primera corrida real: 2026-11-26, en una PC de desarrollo (no en ningun servidor
 2. Arrancar la app con perfil `dev` (Hibernate `ddl-auto=update` crea las tablas de entidades; el perfil dev solo
    hace baseline de Flyway, no repite V1..VN).
 3. El perfil dev no aplica las migraciones nuevas. Aplicar a mano, en orden, solo en esa base local:
-   `V244`, `V245`, `V246`, `V249`, `V250`, `V254`, `V255`, `V257`, `V258`, `V259`, `V260` de
-   `Hot_click_outlet/src/main/resources/db/migration/` (V249 es idempotente y omite la columna de embeddings si no
-   hay pgvector). Sin V244 no existe la tabla de deduplicacion persistente.
+   `V280`, `V281`, `V282`, `V285`, `V286`, `V290`, `V291`, `V293`, `V294`, `V295`, `V296` de
+   `Hot_click_outlet/src/main/resources/db/migration/` (V285 es idempotente y omite la columna de embeddings si no
+   hay pgvector). Sin V280 no existe la tabla de deduplicacion persistente.
 4. Insertar un canal de prueba: fila `WHATSAPP` con `id_externo = PNID-PRUEBA`, estado `ACTIVA`, sin token.
 5. `k6 run -e BASE_URL=http://127.0.0.1:<puerto> -e META_APP_SECRET=<el inventado> -e PHONE_NUMBER_ID=PNID-PRUEBA
    loadtest/k6-webhook-meta.js` (para ver p99 en el resumen agregar `--summary-trend-stats="avg,med,p(95),p(99),max"`).

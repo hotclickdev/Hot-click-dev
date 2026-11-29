@@ -4946,7 +4946,7 @@ CREATE TABLE IF NOT EXISTS hot_click_contador_param_tb (
     clave VARCHAR(60) PRIMARY KEY,
     valor VARCHAR(400) NOT NULL DEFAULT '',
     actualizado_en TIMESTAMP NOT NULL DEFAULT NOW()
--- V244 · AG-02: dedup persistente de mensajes entrantes de Meta (WhatsApp, Instagram, Messenger).
+-- V280 · AG-02: dedup persistente de mensajes entrantes de Meta (WhatsApp, Instagram, Messenger).
 CREATE TABLE IF NOT EXISTS hot_click_canal_evento_procesado_tb (
     evento_id VARCHAR(200) NOT NULL PRIMARY KEY,
     canal     VARCHAR(20)  NOT NULL,
@@ -4954,7 +4954,7 @@ CREATE TABLE IF NOT EXISTS hot_click_canal_evento_procesado_tb (
 );
 CREATE INDEX IF NOT EXISTS idx_canal_evento_procesado_creado ON hot_click_canal_evento_procesado_tb (creado);
 
--- V245 · AG-03: cuentas de mensajería conectadas
+-- V281 · AG-03: cuentas de mensajería conectadas
 CREATE TABLE IF NOT EXISTS hot_click_canal_cuenta_tb (
     id_canal_cuenta     BIGSERIAL    PRIMARY KEY,
     tipo                VARCHAR(20)  NOT NULL,
@@ -4972,7 +4972,7 @@ CREATE TABLE IF NOT EXISTS hot_click_canal_cuenta_tb (
 CREATE UNIQUE INDEX IF NOT EXISTS uq_canal_cuenta_tipo_externo ON hot_click_canal_cuenta_tb (tipo, id_externo);
 CREATE INDEX IF NOT EXISTS idx_canal_cuenta_empresa ON hot_click_canal_cuenta_tb (fk_id_empresa);
 
--- V246 · AG-05: sesión de chat para la bandeja de los bots
+-- V282 · AG-05: sesión de chat para la bandeja de los bots
 ALTER TABLE hot_click_chat_sesion_tb ALTER COLUMN fk_id_empresa DROP NOT NULL;
 ALTER TABLE hot_click_chat_mensaje_shopping_tb ALTER COLUMN fk_id_empresa DROP NOT NULL;
 
@@ -5003,7 +5003,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_chat_sesion_cuenta_contacto_abierta
 CREATE INDEX IF NOT EXISTS idx_chat_sesion_asignado
     ON hot_click_chat_sesion_tb (fk_id_usuario_asignado) WHERE fk_id_usuario_asignado IS NOT NULL;
 
--- V247 (AG-07/AG-09): enlace de compra del bot de IA.
+-- V283 (AG-07/AG-09): enlace de compra del bot de IA.
 -- AG-07 / AG-09: enlace de compra que envian los bots de IA (hotclick.lat/c/<codigo>).
 -- Aditiva e idempotente: tablas nuevas, no toca datos existentes.
 -- fk_id_chat_sesion queda SIN llave foranea: la tabla de conversaciones del agente la crea otra historia.
@@ -5039,7 +5039,7 @@ CREATE TABLE IF NOT EXISTS hot_click_enlace_compra_item_tb (
 );
 CREATE INDEX IF NOT EXISTS idx_enlace_compra_item_enlace ON hot_click_enlace_compra_item_tb (fk_id_enlace_compra);
 
--- V248 (AG-07): atribucion venta del bot en el pedido.
+-- V284 (AG-07): atribucion venta del bot en el pedido.
 -- AG-07: atribucion "venta del bot". El pedido guarda el canal de origen y el enlace de compra del que nacio.
 -- Aditiva e idempotente. origen_canal (WHATSAPP, INSTAGRAM, MESSENGER) es independiente de la columna origen
 -- (ONLINE, POS...), que tiene el check chk_pedido_origen.
@@ -5048,8 +5048,8 @@ ALTER TABLE hot_click_pedido_tb ADD COLUMN IF NOT EXISTS fk_id_enlace_compra BIG
     REFERENCES hot_click_enlace_compra_tb (id_enlace_compra) ON DELETE SET NULL;
 CREATE INDEX IF NOT EXISTS idx_pedido_enlace_compra ON hot_click_pedido_tb (fk_id_enlace_compra);
 
--- V249: AG-11 conocimiento del agente por tienda
--- V249: AG-11 — base de conocimiento por tienda para el bot de ventas (políticas, envíos, horarios, FAQ).
+-- V285: AG-11 conocimiento del agente por tienda
+-- V285: AG-11 — base de conocimiento por tienda para el bot de ventas (políticas, envíos, horarios, FAQ).
 -- fk_id_empresa NULL = conocimiento de HotClick (bot de la plataforma).
 -- Idempotente. Si pgvector no está disponible, la tabla se crea igual sin columna de embedding ni índice HNSW
 -- y la herramienta consultar_conocimiento cae a búsqueda por palabras (patrón de V62/V64).
@@ -5087,7 +5087,7 @@ BEGIN
     END IF;
 END $$;
 
--- V250 · AG-20/AG-21: vinculación verificada del modo interno del bot, PIN y bitácora
+-- V286 · AG-20/AG-21: vinculación verificada del modo interno del bot, PIN y bitácora
 -- AG-20/AG-21: vinculación verificada de un teléfono de WhatsApp a un usuario del negocio (modo interno del bot),
 -- PIN con hash y bitácora de las acciones ejecutadas por el bot. Idempotente.
 CREATE TABLE IF NOT EXISTS hot_click_agente_vinculacion_tb (
@@ -5132,7 +5132,7 @@ CREATE INDEX IF NOT EXISTS idx_agente_accion_empresa_fecha
     ON hot_click_agente_accion_tb (fk_id_empresa, fecha_creacion DESC);
 CREATE INDEX IF NOT EXISTS idx_agente_accion_fecha ON hot_click_agente_accion_tb (fecha_creacion);
 
--- V252 (AG-08 / AG-12)
+-- V288 (AG-08 / AG-12)
 -- AG-08 / AG-12: pago del enlace de compra y seguimiento (recordatorios).
 -- Aditiva e idempotente: solo columnas nuevas con valor por defecto; no toca datos existentes.
 --   rechazos_pago            cuantos pagos rechazados lleva el enlace (al segundo pasa a persona).
@@ -5142,7 +5142,7 @@ ALTER TABLE hot_click_enlace_compra_tb ADD COLUMN IF NOT EXISTS rechazos_pago IN
 ALTER TABLE hot_click_enlace_compra_tb ADD COLUMN IF NOT EXISTS aviso_pendiente VARCHAR(20);
 ALTER TABLE hot_click_enlace_compra_tb ADD COLUMN IF NOT EXISTS recordatorio_checkout_en TIMESTAMP;
 
--- V253: AG-27 — leads del bot sin cuenta (comprador interesado en un negocio, o negocio interesado en vender en HotClick).
+-- V289: AG-27 — leads del bot sin cuenta (comprador interesado en un negocio, o negocio interesado en vender en HotClick).
 -- fk_id_empresa NULL = lead de HotClick (lo ve el ADMIN); con valor = lead del negocio (lo ve solo ese negocio).
 -- El contacto NO se guarda en claro: hash SHA-256 (deduplicación), últimos 4 dígitos (para mostrar) y el valor
 -- cifrado con AES-GCM (el CRM lo descifra solo en el detalle, para poder responder al lead). Retención en
@@ -5174,7 +5174,7 @@ CREATE INDEX IF NOT EXISTS idx_lead_contacto_hash
     ON hot_click_lead_tb (contacto_hash, tipo);
 
 
--- V254: AG-19 / AG-22 — configuración del bot de ventas por negocio (nombre, trato, emojis, activo, horario semanal en
+-- V290: AG-19 / AG-22 — configuración del bot de ventas por negocio (nombre, trato, emojis, activo, horario semanal en
 -- hora de Costa Rica y mensaje fuera de horario) y marca de consumo de IA del simulador del panel.
 -- Una fila por empresa. Sin fila el bot usa los valores por defecto de las propiedades agente.tono.*.
 -- horario_json: lista de 7 días [{"dia":"LUNES","abierto":true,"desde":"08:00","hasta":"17:00"}, ...] (TEXT, se valida en la app).
@@ -5198,8 +5198,8 @@ CREATE TABLE IF NOT EXISTS hot_click_agente_config_tb (
 ALTER TABLE hot_click_ai_uso_tb ADD COLUMN IF NOT EXISTS llamadas_simulador INT    NOT NULL DEFAULT 0;
 ALTER TABLE hot_click_ai_uso_tb ADD COLUMN IF NOT EXISTS tokens_simulador   BIGINT NOT NULL DEFAULT 0;
 
--- V255 (AG-29)
--- V255: AG-29 — cupo de conversaciones del bot por plan, tope de gasto de IA por negocio y lista de bajas (STOP).
+-- V291 (AG-29)
+-- V291: AG-29 — cupo de conversaciones del bot por plan, tope de gasto de IA por negocio y lista de bajas (STOP).
 -- Idempotente. Los valores de cupo son la RECOMENDACION pendiente de confirmar por el dueño (Emprendedor 100,
 -- PyME 500, Negocio Plus 1500); se cambian con un UPDATE sobre hot_click_plan_tb, sin desplegar.
 -- max_conversaciones_agente: -1 = ilimitado, 0 = sin cupo. El tope de gasto en USD va por propiedad (agente.tope-usd.*).
@@ -5254,8 +5254,8 @@ CREATE TABLE IF NOT EXISTS hot_click_agente_baja_tb (
 );
 CREATE INDEX IF NOT EXISTS idx_agente_baja_empresa ON hot_click_agente_baja_tb (fk_id_empresa);
 
--- V257 (AG-32, AG-35, AG-38)
--- V257: AG-32/AG-35/AG-38 - metricas del bot, resena despues de la entrega y encuesta de satisfaccion.
+-- V293 (AG-32, AG-35, AG-38)
+-- V293: AG-32/AG-35/AG-38 - metricas del bot, resena despues de la entrega y encuesta de satisfaccion.
 -- Idempotente y aditiva. Sin datos de contacto: la nota es solo un numero ligado a la conversacion.
 
 -- AG-38: encuesta al cerrar la conversacion (solo WhatsApp). encuesta_enviada_en es la guarda de "una sola vez".
@@ -5289,10 +5289,10 @@ CREATE INDEX IF NOT EXISTS idx_agente_alerta_meta_creado ON hot_click_agente_ale
 CREATE INDEX IF NOT EXISTS idx_enlace_compra_empresa_creado ON hot_click_enlace_compra_tb (fk_id_empresa, creado);
 CREATE INDEX IF NOT EXISTS idx_pedido_origen_canal_fecha ON hot_click_pedido_tb (fecha_pedido) WHERE origen_canal IS NOT NULL;
 
--- V258: AG-14 H-05 — bloqueo creciente del PIN interno (15 min, 1 h, 24 h). Idempotente y aditiva.
+-- V294: AG-14 H-05 — bloqueo creciente del PIN interno (15 min, 1 h, 24 h). Idempotente y aditiva.
 ALTER TABLE hot_click_agente_vinculacion_tb ADD COLUMN IF NOT EXISTS pin_bloqueos_seguidos INTEGER NOT NULL DEFAULT 0;
 
--- V259: AG-34 / AG-40 — registro de avisos del bot que deben salir UNA sola vez (comprobante por WhatsApp y los
+-- V295: AG-34 / AG-40 — registro de avisos del bot que deben salir UNA sola vez (comprobante por WhatsApp y los
 -- 3 pasos de acompañamiento de un negocio nuevo). La llave (tipo, referencia_id) es la guarda de idempotencia:
 -- no guarda contacto ni texto, solo el tipo de aviso y el id interno (comprobante o lead). Idempotente.
 CREATE TABLE IF NOT EXISTS hot_click_agente_aviso_unico_tb (
@@ -5304,7 +5304,7 @@ CREATE TABLE IF NOT EXISTS hot_click_agente_aviso_unico_tb (
 CREATE INDEX IF NOT EXISTS idx_agente_aviso_unico_creado ON hot_click_agente_aviso_unico_tb (creado_en);
 
 
--- V260: AG-36 (campañas de WhatsApp a clientes con consentimiento) y AG-37 (catálogo sincronizado con Meta).
+-- V296: AG-36 (campañas de WhatsApp a clientes con consentimiento) y AG-37 (catálogo sincronizado con Meta).
 -- Idempotente y solo aditiva. Datos personales: el contacto se guarda como hash HMAC (llave), últimos 4 dígitos y
 -- valor cifrado (AES-GCM); al revocar el consentimiento se borra el cifrado y el nombre y queda solo la prueba.
 

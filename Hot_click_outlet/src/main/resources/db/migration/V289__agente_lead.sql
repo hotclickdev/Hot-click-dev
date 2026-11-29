@@ -1,4 +1,4 @@
--- V253: AG-27 — leads del bot sin cuenta (comprador interesado en un negocio, o negocio interesado en vender en HotClick).
+-- V289: AG-27 — leads del bot sin cuenta (comprador interesado en un negocio, o negocio interesado en vender en HotClick).
 -- fk_id_empresa NULL = lead de HotClick (lo ve el ADMIN); con valor = lead del negocio (lo ve solo ese negocio).
 -- El contacto NO se guarda en claro: hash SHA-256 (deduplicación), últimos 4 dígitos (para mostrar) y el valor
 -- cifrado con AES-GCM (el CRM lo descifra solo en el detalle, para poder responder al lead). Retención en

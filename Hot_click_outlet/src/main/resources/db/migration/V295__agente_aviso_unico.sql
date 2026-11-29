@@ -1,4 +1,4 @@
--- V259: AG-34 / AG-40 — registro de avisos del bot que deben salir UNA sola vez (comprobante por WhatsApp y los
+-- V295: AG-34 / AG-40 — registro de avisos del bot que deben salir UNA sola vez (comprobante por WhatsApp y los
 -- 3 pasos de acompañamiento de un negocio nuevo). La llave (tipo, referencia_id) es la guarda de idempotencia:
 -- no guarda contacto ni texto, solo el tipo de aviso y el id interno (comprobante o lead). Idempotente.
 CREATE TABLE IF NOT EXISTS hot_click_agente_aviso_unico_tb (
