@@ -74,6 +74,16 @@ class AlmacenamientoBucketPrivadoTest {
     }
 
     @Test
+    void borrarPrivadoVaAlBucketPrivado() {
+        S3Client s3 = mock(S3Client.class);
+        servicio(s3, PRIVADO, "false").eliminarPrivado("facturas-negocio/1.xml");
+        ArgumentCaptor<software.amazon.awssdk.services.s3.model.DeleteObjectRequest> req =
+                ArgumentCaptor.forClass(software.amazon.awssdk.services.s3.model.DeleteObjectRequest.class);
+        verify(s3).deleteObject(req.capture());
+        assertThat(req.getValue().bucket()).isEqualTo(PRIVADO);
+    }
+
+    @Test
     void urlFirmadaApuntaAlBucketPrivado() {
         SupabaseStorageService s = servicio(mock(S3Client.class), PRIVADO, "false");
         try (S3Presigner presigner = S3Presigner.builder()

@@ -77,7 +77,7 @@ public class SupabaseStorageService {
 
     /** Borra un objeto privado. Sin reintentos ni fallback: quien llama decide qué hacer si falla. */
     public void eliminarPrivado(String key) {
-        uploadHelper.eliminarPrivado(key, bucket);
+        uploadHelper.eliminarPrivado(key, bucketPrivado());
     }
 
     @CircuitBreaker(name = "s3", fallbackMethod = "leerPrivadoFallback")
