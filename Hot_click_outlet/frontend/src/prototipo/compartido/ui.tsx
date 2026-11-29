@@ -15,7 +15,7 @@ export function Chip({ activo = false, children, onClick }: ChipProps) {
   const reduced = useReducedMotion() ?? false
   const base = 'min-h-8 shrink-0 rounded-full px-3.5 py-2 text-[11px] font-medium transition-colors duration-200'
   const estilo = activo
-    ? 'bg-hc-primary text-white'
+    ? 'bg-hc-primary-boton text-white'
     : 'border border-hc-border bg-hc-surface text-hc-text'
   return (
     <motion.button
@@ -51,10 +51,10 @@ export function Boton({
   dataMm,
 }: BotonProps & { dataMm?: string }) {
   const estilos: Record<NonNullable<BotonProps['variante']>, string> = {
-    primario: 'bg-hc-primary text-white',
+    primario: 'bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-white',
     oscuro: 'bg-[var(--hc-n-900)] text-white',
     contorno: 'border border-hc-border bg-hc-surface text-hc-text',
-    peligro: 'bg-hc-primary text-white',
+    peligro: 'bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-white',
     suave: 'border border-hc-border text-hc-text',
   }
   const opacidadDeshabilitado = variante === 'contorno' || variante === 'suave' ? 'disabled:opacity-40' : 'disabled:opacity-60'

@@ -184,7 +184,7 @@ export default function EncargoPublicPage() {
                 type="button"
                 disabled={pagando}
                 onClick={() => void pagar()}
-                className="flex w-full items-center justify-center gap-2 rounded-[12px] bg-hc-red-500 px-4 py-[13px] text-[14px] font-semibold text-hc-n-0 disabled:opacity-50"
+                className="flex w-full items-center justify-center gap-2 rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-4 py-[13px] text-[14px] font-semibold text-hc-n-0 disabled:bg-hc-primary-boton-inactivo"
               >
                 <IcoSrv nombre="encargoTarjeta" size={18} />
                 {pagando ? t('encargoPublico.redirigiendo') : t('encargoPublico.pagar', { monto: formatPrice(encargo.precioCotizado) })}

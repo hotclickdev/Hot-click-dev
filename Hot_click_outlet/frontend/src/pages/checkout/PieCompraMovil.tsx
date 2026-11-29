@@ -21,7 +21,7 @@ export default function PieCompraMovil({ total, textoBoton, onBoton, deshabilita
         type="button"
         onClick={onBoton}
         disabled={deshabilitado}
-        className="flex w-full items-center justify-center rounded-[12px] bg-hc-red-500 px-[16px] py-[14px] text-[15px] font-semibold text-hc-n-0 disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex w-full items-center justify-center rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-[16px] py-[14px] text-[15px] font-semibold text-hc-n-0 disabled:cursor-not-allowed disabled:bg-hc-primary-boton-inactivo"
       >
         {textoBoton}
       </button>

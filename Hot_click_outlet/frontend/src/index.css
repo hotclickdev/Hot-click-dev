@@ -383,17 +383,17 @@ html.dark .hc-btn[disabled], html.dark .hc-btn:disabled {
 
 /* Primario — Rojo Hot. El CTA de la vista: comprar, pagar, guardar. */
 .hc-btn-primary {
-  background: var(--hc-primary);
+  background: var(--hc-primary-boton);
   color: white;
-  border-color: var(--hc-primary);
+  border-color: var(--hc-primary-boton);
 }
 .hc-btn-primary:hover {
-  background: var(--hc-primary-hover);
-  border-color: var(--hc-primary-hover);
+  background: var(--hc-primary-boton-hover);
+  border-color: var(--hc-primary-boton-hover);
 }
 .hc-btn-primary:active {
-  background: var(--hc-primary-press);
-  border-color: var(--hc-primary-press);
+  background: var(--hc-primary-boton-press);
+  border-color: var(--hc-primary-boton-press);
 }
 
 /* Secundario — Azul Click contorneado: agregar al carrito, exportar. */

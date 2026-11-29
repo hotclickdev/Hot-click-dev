@@ -109,7 +109,7 @@ export default function StepSubida({ onContinuar, limit, importarCsvTo = '/admin
           <button
             type="button"
             onClick={() => onContinuar(drafts)}
-            className="w-full rounded-[14px] bg-hc-primary py-4 text-[15px] font-bold text-white"
+            className="w-full rounded-[14px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press py-4 text-[15px] font-bold text-white"
           >
             Continuar
           </button>

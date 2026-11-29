@@ -46,7 +46,7 @@ function ItemNavLink({ item }: { item: ItemNav }) {
             {item.etiqueta}
           </span>
           {item.badge != null && item.badge > 0 ? (
-            <span className="ml-auto flex size-5 shrink-0 items-center justify-center rounded-full bg-hc-primary text-[10px] font-bold text-white">
+            <span className="ml-auto flex size-5 shrink-0 items-center justify-center rounded-full bg-hc-primary-boton text-[10px] font-bold text-white">
               {item.badge > 99 ? '99+' : item.badge}
             </span>
           ) : null}

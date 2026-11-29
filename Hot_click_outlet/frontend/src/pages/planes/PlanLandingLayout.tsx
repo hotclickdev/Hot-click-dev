@@ -93,7 +93,7 @@ export default function PlanLandingLayout({ planId, mostrarCupo = false }: Props
           <Link
             to={destino}
             className="inline-flex items-center justify-center px-6 py-3.5 rounded-xl text-sm font-semibold min-h-[48px]"
-            style={{ backgroundColor: 'var(--hc-primary)', color: '#fff' }}
+            style={{ backgroundColor: 'var(--hc-primary-boton)', color: '#fff' }}
           >
             {copy.ctaLabel}
           </Link>
@@ -161,7 +161,7 @@ export default function PlanLandingLayout({ planId, mostrarCupo = false }: Props
           <Link
             to={destino}
             className="inline-flex items-center justify-center px-6 py-3.5 rounded-xl text-sm font-semibold min-h-[48px]"
-            style={{ backgroundColor: 'var(--hc-primary)', color: '#fff' }}
+            style={{ backgroundColor: 'var(--hc-primary-boton)', color: '#fff' }}
           >
             {copy.ctaLabel}
           </Link>

@@ -74,7 +74,7 @@ export default function SistemaPosts() {
           type="button"
           onClick={() => setModal('new')}
           className="inline-flex items-center justify-center px-[22px] py-[13px] rounded-[10px] text-[15px] font-bold"
-          style={{ backgroundColor: 'var(--hc-primary)', color: '#fff' }}
+          style={{ backgroundColor: 'var(--hc-primary-boton)', color: '#fff' }}
         >
           <TextoMas>Creá un post</TextoMas>
         </button>

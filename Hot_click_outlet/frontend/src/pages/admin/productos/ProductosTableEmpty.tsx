@@ -32,7 +32,7 @@ export default function ProductosVacio({ search, hasFilters, onClearFilters, onN
         <button type="button"
           onClick={onNuevo}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold mt-1 transition-opacity hover:opacity-80"
-          style={{ backgroundColor: 'var(--hc-primary)', color: '#fff' }}
+          style={{ backgroundColor: 'var(--hc-primary-boton)', color: '#fff' }}
         >
           <TextoMas>Crear primer producto</TextoMas>
         </button>

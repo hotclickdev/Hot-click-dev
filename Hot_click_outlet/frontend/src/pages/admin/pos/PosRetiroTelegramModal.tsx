@@ -99,7 +99,7 @@ export default function PosRetiroTelegramModal({ open, onClose }: Readonly<{ ope
                 disabled={enviando || !codigo.trim()}
                 onClick={() => void entregar(codigo)}
                 className="rounded-lg px-3 py-2 text-sm font-bold disabled:opacity-50"
-                style={{ backgroundColor: 'var(--hc-primary)', color: '#fff' }}
+                style={{ backgroundColor: 'var(--hc-primary-boton)', color: '#fff' }}
               >
                 {t('pos.retiroTg.entregar')}
               </button>

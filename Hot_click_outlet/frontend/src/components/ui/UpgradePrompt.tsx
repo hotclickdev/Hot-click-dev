@@ -63,7 +63,7 @@ export default function UpgradePrompt({
 
       <button type="button"
         onClick={() => navigate('/admin/billing/planes')}
-        className="rounded-xl bg-[var(--hc-primary)] px-6 py-2.5 text-sm font-semibold text-white shadow-md transition hover:bg-[var(--hc-primary-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--hc-focus-ring)]"
+        className="rounded-xl bg-hc-primary-boton px-6 py-2.5 text-sm font-semibold text-white shadow-md transition hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press focus:outline-none focus:ring-2 focus:ring-[var(--hc-focus-ring)]"
       >
         <TextoFlecha>Ver planes disponibles</TextoFlecha>
       </button>

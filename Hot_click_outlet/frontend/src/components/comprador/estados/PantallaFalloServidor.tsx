@@ -45,7 +45,7 @@ export default function PantallaFalloServidor({ referencia, onReintentar }: Pant
         </section>
 
         <div className="flex flex-col gap-3 px-5 pb-2 pt-3">
-          <button type="button" onClick={onReintentar} className={`${BOTON} bg-hc-red-500 text-hc-n-0 hover:bg-hc-red-600`}>
+          <button type="button" onClick={onReintentar} className={`${BOTON} bg-hc-primary-boton text-hc-n-0 hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press`}>
             <IconoFigma src={ICONOS_COMPRADOR.falloReintentar} size={18} />
             {t('comprador.falloServidor.reintentar')}
           </button>

@@ -213,7 +213,7 @@ export default function PlanesPage() {
         </section>
 
         <div className="flex justify-center">
-          <Link to="/registro-empresa" className="flex min-h-[48px] items-center justify-center rounded-[12px] bg-hc-red-500 px-6 text-[15px] font-semibold text-hc-n-0">
+          <Link to="/registro-empresa" className="flex min-h-[48px] items-center justify-center rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-6 text-[15px] font-semibold text-hc-n-0">
             Crear mi negocio
           </Link>
         </div>

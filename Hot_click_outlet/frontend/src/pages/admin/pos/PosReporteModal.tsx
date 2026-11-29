@@ -154,7 +154,7 @@ export default function PosReporteModal({ open, onClose, pasoActual }: Props) {
             onClick={() => void enviar()}
             disabled={!puedeEnviar}
             className="min-h-11 rounded-xl px-4 text-sm font-bold text-white disabled:opacity-50"
-            style={{ backgroundColor: 'var(--hc-primary)' }}
+            style={{ backgroundColor: 'var(--hc-primary-boton)' }}
           >
             {enviando ? t('pos.reporte.enviando') : t('pos.reporte.enviar')}
           </button>
