@@ -4744,6 +4744,208 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_pedido_retiro_token_pedido
 CREATE INDEX IF NOT EXISTS idx_pedido_retiro_token_barrido
     ON hot_click_pedido_retiro_token_tb (estado, expira);
 
+-- ── V244: base fiscal (reglas de plataforma + situación fiscal del negocio) ──
+-- y situación fiscal por negocio. Aditiva e idempotente: no borra ni reescribe datos existentes.
+CREATE TABLE IF NOT EXISTS hot_click_config_fiscal_tb (
+    id BIGINT PRIMARY KEY,
+    regimen_hotclick VARCHAR(20) NOT NULL DEFAULT 'SIMPLIFICADO',
+    extra_no_inscrito_pct NUMERIC(5,2) NOT NULL DEFAULT 14.00,
+    dias_enviar_factura INTEGER NOT NULL DEFAULT 7,
+    onvo_pago_minimo_crc INTEGER NOT NULL DEFAULT 20000,
+    onvo_costo_pago_crc INTEGER NOT NULL DEFAULT 0,
+    CONSTRAINT ck_config_fiscal_regimen CHECK (regimen_hotclick IN ('SIMPLIFICADO', 'TRADICIONAL')),
+    CONSTRAINT ck_config_fiscal_extra CHECK (extra_no_inscrito_pct BETWEEN 0 AND 50),
+    CONSTRAINT ck_config_fiscal_dias CHECK (dias_enviar_factura BETWEEN 1 AND 60),
+    CONSTRAINT ck_config_fiscal_minimo CHECK (onvo_pago_minimo_crc BETWEEN 0 AND 10000000),
+    CONSTRAINT ck_config_fiscal_costo CHECK (onvo_costo_pago_crc BETWEEN 0 AND 100000)
+);
+
+-- Situación fiscal del negocio. NULL = sin declarar: paga el extra igual que NO_INSCRITO.
+-- Valores: INSCRITO | REGIMEN_SIMPLIFICADO | NO_INSCRITO (validado en la aplicación).
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS situacion_fiscal VARCHAR(25);
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS cedula_fiscal VARCHAR(12);
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS nombre_fiscal VARCHAR(150);
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS actividad_fiscal VARCHAR(150);
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS correo_facturacion VARCHAR(150);
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS fecha_situacion_fiscal TIMESTAMP;
+
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS fiscal_verificado BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS fiscal_verificado_por BIGINT;
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS fecha_fiscal_verificado TIMESTAMP;
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS fiscal_verif_auto VARCHAR(20);
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS fiscal_verif_auto_detalle VARCHAR(2000);
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS fiscal_verif_auto_fecha TIMESTAMP;
+-- Declaración jurada: quién aceptó ser representante o autorizado y que los datos son verdaderos, y cuándo (sin IP).
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS fiscal_declaracion_fecha TIMESTAMP;
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS fiscal_declaracion_por BIGINT;
+
+-- V245 (Fase 3 fiscal): comisión por negocio sincronizada a ONVO (marketplaceAppFee) y enlaces de pago único
+-- para cobrar facturas tardías. Aditiva e idempotente: no borra ni reescribe datos.
+ALTER TABLE hot_click_empresa_cuenta_onvo_tb ADD COLUMN IF NOT EXISTS fee_enviado_pct NUMERIC(5,2);
+ALTER TABLE hot_click_empresa_cuenta_onvo_tb ADD COLUMN IF NOT EXISTS fee_enviado_en TIMESTAMP;
+ALTER TABLE hot_click_empresa_cuenta_onvo_tb ADD COLUMN IF NOT EXISTS fee_pendiente BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE hot_click_empresa_cuenta_onvo_tb ADD COLUMN IF NOT EXISTS fee_intentos INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE hot_click_empresa_cuenta_onvo_tb ADD COLUMN IF NOT EXISTS fee_ultimo_error VARCHAR(300);
+
+CREATE TABLE IF NOT EXISTS hot_click_enlace_pago_onvo_tb (
+    id_enlace_pago BIGSERIAL PRIMARY KEY,
+    fk_id_empresa BIGINT NOT NULL,
+    monto_crc INTEGER NOT NULL,
+    motivo VARCHAR(200) NOT NULL,
+    onvo_session_id VARCHAR(100) NOT NULL,
+    url VARCHAR(1000) NOT NULL,
+    estado VARCHAR(15) NOT NULL DEFAULT 'CREADO',
+    creado_en TIMESTAMP NOT NULL DEFAULT NOW(),
+    pagado_en TIMESTAMP,
+    cerrado_en TIMESTAMP,
+    CONSTRAINT ck_enlace_pago_estado CHECK (estado IN ('CREADO', 'PAGADO', 'EXPIRADO', 'CANCELADO')),
+    CONSTRAINT ck_enlace_pago_monto CHECK (monto_crc > 0)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_enlace_pago_session ON hot_click_enlace_pago_onvo_tb (onvo_session_id);
+CREATE INDEX IF NOT EXISTS ix_enlace_pago_empresa_estado ON hot_click_enlace_pago_onvo_tb (fk_id_empresa, estado);
+
+-- Pedidos cobrados en ONVO a nombre de una cuenta conectada con su % ya sincronizado: ONVO retiene la comisión
+-- de HotClick (marketplaceAppFee), así que HotClick no la vuelve a descontar ni acredita el neto al wallet.
+CREATE TABLE IF NOT EXISTS hot_click_pedido_retencion_onvo_tb (
+    id_retencion BIGSERIAL PRIMARY KEY,
+    fk_id_pedido BIGINT NOT NULL,
+    onvo_account_id VARCHAR(100) NOT NULL,
+    onvo_session_id VARCHAR(100),
+    estado VARCHAR(12) NOT NULL DEFAULT 'RETENIDA',
+    fee_pct NUMERIC(5,2) NOT NULL,
+    creado_en TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_pedido_retencion_onvo_pedido ON hot_click_pedido_retencion_onvo_tb (fk_id_pedido);
+CREATE INDEX IF NOT EXISTS ix_pedido_retencion_onvo_sesion ON hot_click_pedido_retencion_onvo_tb (onvo_session_id);
+-- Un solo enlace de pago abierto por negocio, también ante altas simultáneas.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_enlace_pago_abierto_empresa ON hot_click_enlace_pago_onvo_tb (fk_id_empresa) WHERE estado = 'CREADO';
+-- Interruptores del cobro por ONVO, apagados hasta validarlos contra el sandbox de ONVO.
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS onvo_cobro_a_nombre_negocio BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS onvo_enlaces_pago BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- V262 (Fase 2 fiscal): factura que cada negocio le emite a HotClick por cada quincena, y el interruptor
+-- del mensaje receptor (aceptación). Aditiva e idempotente: no borra ni reescribe datos existentes.
+-- Estados: PENDIENTE | RECIBIDA | ACEPTADA | RECHAZADA | VENCIDA | NO_APLICA (validado en la base y en la aplicación).
+-- Sin llave foránea a la empresa: la factura es un documento fiscal y debe sobrevivir a la cuenta del negocio.
+CREATE TABLE IF NOT EXISTS hot_click_factura_negocio_tb (
+    id_factura_negocio BIGSERIAL PRIMARY KEY,
+    fk_id_empresa BIGINT NOT NULL,
+    periodo_desde DATE NOT NULL,
+    periodo_hasta DATE NOT NULL,
+    monto_crc BIGINT NOT NULL DEFAULT 0,
+    fecha_limite DATE NOT NULL,
+    estado VARCHAR(15) NOT NULL,
+    clave_xml VARCHAR(50),
+    cedula_emisor VARCHAR(12),
+    total_factura_crc BIGINT,
+    total_iva_crc BIGINT,
+    xml_path VARCHAR(500),
+    mensaje_validacion VARCHAR(2000),
+    revisada BOOLEAN NOT NULL DEFAULT FALSE,
+    revisada_por BIGINT,
+    fecha_revision TIMESTAMP,
+    fecha_recibida TIMESTAMP,
+    desglose_json TEXT,
+    ultimo_recordatorio TIMESTAMP,
+    recordatorios INTEGER NOT NULL DEFAULT 0,
+    mensaje_receptor_estado VARCHAR(30),
+    mensaje_receptor_detalle VARCHAR(500),
+    mensaje_receptor_fecha TIMESTAMP,
+    fecha_limite_mensaje_receptor DATE,
+    xml_respuesta_path VARCHAR(500),
+    respuesta_hacienda_estado VARCHAR(20),
+    fecha_creacion TIMESTAMP NOT NULL,
+    fecha_actualizacion TIMESTAMP NOT NULL,
+    CONSTRAINT ck_factura_negocio_estado CHECK (estado IN
+        ('PENDIENTE', 'RECIBIDA', 'ACEPTADA', 'RECHAZADA', 'VENCIDA', 'NO_APLICA')),
+    CONSTRAINT ck_factura_negocio_periodo CHECK (periodo_hasta >= periodo_desde)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_factura_negocio_empresa_periodo
+    ON hot_click_factura_negocio_tb (fk_id_empresa, periodo_desde, periodo_hasta);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_factura_negocio_clave
+    ON hot_click_factura_negocio_tb (clave_xml);
+CREATE INDEX IF NOT EXISTS idx_factura_negocio_estado_limite
+    ON hot_click_factura_negocio_tb (estado, fecha_limite);
+
+-- Interruptor del mensaje receptor: apagado por defecto. Con el interruptor apagado no se firma ni se envía nada a Hacienda.
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS hacienda_mensaje_receptor_habilitado BOOLEAN NOT NULL DEFAULT FALSE;
+-- Tolerancia interna (colones) al comparar la factura del negocio con lo que se le debe. Decisión interna: Hacienda no publica una.
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS tolerancia_factura_negocio_crc INTEGER NOT NULL DEFAULT 1;
+-- Base de la factura del negocio: NETO (producto menos comisión) o BRUTO (precio del producto). Lo decide el contador del dueño.
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS base_factura_negocio VARCHAR(10) NOT NULL DEFAULT 'NETO';
+
+-- Revisión de seguridad de la Fase 2 (aditivo):
+-- cédula fiscal verificada al generar el registro (el XML se valida contra esta foto, no contra la actual);
+ALTER TABLE hot_click_factura_negocio_tb ADD COLUMN IF NOT EXISTS cedula_fiscal_esperada VARCHAR(12);
+-- bloqueo optimista contra dos subidas o aprobaciones a la vez;
+ALTER TABLE hot_click_factura_negocio_tb ADD COLUMN IF NOT EXISTS version BIGINT NOT NULL DEFAULT 0;
+-- el enlace de pago puede quedar atado a una factura: solo esa factura lo cancela al aprobarse.
+ALTER TABLE hot_click_enlace_pago_onvo_tb ADD COLUMN IF NOT EXISTS fk_factura_negocio BIGINT;
+CREATE INDEX IF NOT EXISTS idx_enlace_pago_factura_negocio ON hot_click_enlace_pago_onvo_tb (fk_factura_negocio);
+-- ── V263: Contador IA ──
+-- Ajustes editables, corpus de normativa, registro de consultas a la IA, avisos en la app para el ADMIN y estado de las
+-- consultas pendientes con Hacienda.
+-- Ajustes editables en la fila única de reglas fiscales (id=1). Sin fila, el servicio usa los valores por defecto.
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS salario_base_crc INTEGER NOT NULL DEFAULT 462200
+    CHECK (salario_base_crc BETWEEN 100000 AND 5000000);
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS tope_ia_mes_usd NUMERIC(8,2) NOT NULL DEFAULT 20.00
+    CHECK (tope_ia_mes_usd BETWEEN 0 AND 10000);
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS limite_preguntas_dia INTEGER NOT NULL DEFAULT 30
+    CHECK (limite_preguntas_dia BETWEEN 1 AND 500);
+-- Corpus de normativa tributaria que carga el ADMIN (la IA solo lo lee).
+CREATE TABLE IF NOT EXISTS hot_click_contador_normativa_tb (
+    id BIGSERIAL PRIMARY KEY,
+    titulo VARCHAR(200) NOT NULL,
+    fuente VARCHAR(300) NOT NULL,
+    texto TEXT NOT NULL,
+    creado_por BIGINT,
+    creado_en TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_contador_normativa_fts
+    ON hot_click_contador_normativa_tb USING GIN (to_tsvector('spanish', titulo || ' ' || texto));
+-- Registro de cada pregunta al contador IA: sirve de bitácora y de contador para el límite diario y el tope mensual.
+CREATE TABLE IF NOT EXISTS hot_click_contador_consulta_tb (
+    id BIGSERIAL PRIMARY KEY,
+    admin_id BIGINT NOT NULL,
+    creado_en TIMESTAMP NOT NULL DEFAULT NOW(),
+    pregunta VARCHAR(600) NOT NULL,
+    respuesta TEXT,
+    confianza VARCHAR(10),
+    fuente VARCHAR(300),
+    estado VARCHAR(20) NOT NULL,
+    tokens_entrada INTEGER NOT NULL DEFAULT 0,
+    tokens_salida INTEGER NOT NULL DEFAULT 0,
+    costo_usd NUMERIC(10,6) NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_contador_consulta_admin_fecha
+    ON hot_click_contador_consulta_tb (admin_id, creado_en);
+CREATE INDEX IF NOT EXISTS idx_contador_consulta_fecha
+    ON hot_click_contador_consulta_tb (creado_en);
+-- Avisos dentro de la app para el ADMIN (vencimientos a 3 días). La clave evita duplicarlos.
+CREATE TABLE IF NOT EXISTS hot_click_contador_aviso_tb (
+    id BIGSERIAL PRIMARY KEY,
+    clave VARCHAR(80) NOT NULL UNIQUE,
+    tipo VARCHAR(30) NOT NULL,
+    titulo VARCHAR(160) NOT NULL,
+    mensaje VARCHAR(400) NOT NULL,
+    vence_el DATE NOT NULL,
+    leido BOOLEAN NOT NULL DEFAULT FALSE,
+    creado_en TIMESTAMP NOT NULL DEFAULT NOW()
+);
+-- Estado de las consultas pendientes con Hacienda (las preguntas viven en el código; aquí solo su estado).
+CREATE TABLE IF NOT EXISTS hot_click_contador_hacienda_tb (
+    clave VARCHAR(40) PRIMARY KEY,
+    estado VARCHAR(12) NOT NULL DEFAULT 'ABIERTA' CHECK (estado IN ('ABIERTA', 'CONFIRMADA')),
+    nota VARCHAR(500),
+    actualizado_en TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+-- Parámetros fiscales editables por el ADMIN (factores del RTS, tramos de renta, formularios, períodos). Sin fila se usa
+-- el valor por defecto del código; los vacíos significan "sin configurar" y nada se calcula con ellos.
+CREATE TABLE IF NOT EXISTS hot_click_contador_param_tb (
+    clave VARCHAR(60) PRIMARY KEY,
+    valor VARCHAR(400) NOT NULL DEFAULT '',
+    actualizado_en TIMESTAMP NOT NULL DEFAULT NOW()
 -- V244 · AG-02: dedup persistente de mensajes entrantes de Meta (WhatsApp, Instagram, Messenger).
 CREATE TABLE IF NOT EXISTS hot_click_canal_evento_procesado_tb (
     evento_id VARCHAR(200) NOT NULL PRIMARY KEY,
