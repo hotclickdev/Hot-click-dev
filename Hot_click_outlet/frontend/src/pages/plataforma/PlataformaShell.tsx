@@ -20,6 +20,7 @@ const GRUPOS: ReadonlyArray<{ titulo: string; items: ReadonlyArray<ItemMenu> }> 
       { icono: 'moderacion', label: 'Revisar', to: '/plataforma/moderacion', badge: 'moderacion' },
       { icono: 'pedidos', label: 'Pedidos', to: '/plataforma/pedidos' },
       { icono: 'campo', label: 'Campo', to: '/plataforma/operacion', badge: 'operacion' },
+      { icono: 'ia', label: 'Bandeja', to: '/plataforma/bandeja' },
     ],
   },
   {
@@ -49,6 +50,7 @@ const GRUPOS: ReadonlyArray<{ titulo: string; items: ReadonlyArray<ItemMenu> }> 
       { icono: 'control', label: 'Control', to: '/plataforma/control' },
       { icono: 'seguridad', label: 'Acceso', to: '/plataforma/seguridad' },
       { icono: 'ia', label: 'IA', to: '/plataforma/ia' },
+      { icono: 'ia', label: 'Bot', to: '/plataforma/bot' },
     ],
   },
 ]
