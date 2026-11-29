@@ -66,7 +66,7 @@ class CupoEmprendedorPostgresTest {
         jdbc.update("INSERT INTO hot_click_cupo_emprendedor_tb (id, limite, usados) VALUES (1, 70, 0)");
         jdbc.execute("CREATE TABLE hot_click_empresa_tb (id_empresa BIGINT PRIMARY KEY, "
             + "estado_plan VARCHAR(20) NOT NULL DEFAULT 'PENDIENTE_CUPO', visibilidad_publica BOOLEAN NOT NULL DEFAULT FALSE, "
-            + "trial_hasta DATE, fecha_venc_plan DATE, trial_emprendedor_hasta DATE, trial_emprendedor_pos INTEGER)");
+            + "trial_hasta DATE, fecha_venc_plan DATE, trial_emprendedor_hasta DATE, trial_emprendedor_pos INTEGER, primer_mes_gratis_usado_en TIMESTAMP)");
         jdbc.execute("CREATE UNIQUE INDEX uq_empresa_trial_emprendedor_pos ON hot_click_empresa_tb (trial_emprendedor_pos)");
         aplicarV207();
     }

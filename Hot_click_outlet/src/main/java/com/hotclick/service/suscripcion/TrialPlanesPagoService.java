@@ -77,7 +77,10 @@ public class TrialPlanesPagoService {
                 || Constants.ESTADO_PLAN_PENDIENTE_CUPO.equals(empresa.getEstadoPlan()))) {
             return false;
         }
-        return !tieneHistorialDePago(empresa);
+        if (tieneHistorialDePago(empresa)) return false;
+        // Destino EMPRENDEDOR: una suscripción Emprendedor ya activada (cualquier proveedor) cuenta como mes usado.
+        return !("EMPRENDEDOR".equalsIgnoreCase(planDestino) && suscripcionRepo != null && empresa.getId() != null
+            && suscripcionRepo.tuvoEmprendedorActivado(empresa.getId()));
     }
 
     private boolean tieneHistorialDePago(Empresa empresa) {

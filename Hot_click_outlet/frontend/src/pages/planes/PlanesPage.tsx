@@ -6,7 +6,7 @@ import api from '@/services/api'
 import { useDiasPrimerMes } from './useOfertaPrimerMes'
 import BeneficioMesesGratis from './BeneficioMesesGratis'
 import { mensualidadMeta, notaMonedaMeta, useMensualidadesPlanes } from './useMensualidadesPlanes'
-import { PLAN_PRECIOS, diasPruebaPlan, textoMonedaPlanes, textoComision, textoMensualidad, textoPlan, type ClavePlan } from '@/config/planesPrecios'
+import { PLAN_PRECIOS, diasBeneficioPlan, textoMonedaPlanes, textoComision, textoMensualidad, textoPlan, type ClavePlan } from '@/config/planesPrecios'
 
 type PlanApi = {
   nombre: string
@@ -142,7 +142,7 @@ export default function PlanesPage() {
                   const d = dePlan(plan.clave)
                   return d ? (
                     <BeneficioMesesGratis
-                      dias={diasVisibles(diasPruebaPlan(plan.clave, d.diasPrueba))}
+                      dias={diasVisibles(diasBeneficioPlan(plan.clave, d.diasPrueba))}
                       monto={mensualDe(d)}
                       moneda={d.moneda ?? moneda}
                     />

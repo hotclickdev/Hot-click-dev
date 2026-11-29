@@ -97,10 +97,11 @@ describe('Primer mes gratis (diasPrueba del backend)', () => {
     expect(textoPrimerMesLuego(30, 12900, 'EUR')).not.toMatch(/12\.900|₡|US\$/)
   })
 
-  it('Emprendedor toma los días que calcula el servidor; diasPruebaPlanes ignora planes desconocidos', async () => {
-    const { diasPruebaPlan, diasPruebaPlanes, textoPrimerMesGratis, NOTA_UNA_VEZ_POR_NEGOCIO } = await import('./planesPrecios')
-    expect(diasPruebaPlan('EMPRENDEDOR', 60)).toBe(60)
-    expect(textoPrimerMesGratis(60)).toBe('2 meses gratis')
+  it('Emprendedor solo por diasBeneficioPlan (UI traducida); diasPruebaPlanes ignora planes desconocidos y Emprendedor', async () => {
+    const { diasPruebaPlan, diasPruebaPlanes, diasBeneficioPlan, NOTA_UNA_VEZ_POR_NEGOCIO } = await import('./planesPrecios')
+    expect(diasPruebaPlan('EMPRENDEDOR', 60)).toBe(0)
+    expect(diasBeneficioPlan('EMPRENDEDOR', 60)).toBe(60)
+    expect(diasBeneficioPlan('OTRO', 60)).toBe(0)
     expect(diasPruebaPlan('PYME', 30)).toBe(30)
     expect(diasPruebaPlan('PYME', undefined)).toBe(0)
     expect(diasPruebaPlanes([
@@ -108,7 +109,7 @@ describe('Primer mes gratis (diasPrueba del backend)', () => {
       { nombre: 'PYME', diasPrueba: 30 },
       { nombre: 'NEGOCIO_PLUS', diasPrueba: 14 },
       { nombre: 'OTRO', diasPrueba: 30 },
-    ])).toEqual({ EMPRENDEDOR: 60, PYME: 30, NEGOCIO_PLUS: 14 })
+    ])).toEqual({ PYME: 30, NEGOCIO_PLUS: 14 })
     expect(diasPruebaPlanes(null)).toEqual({})
     expect(NOTA_UNA_VEZ_POR_NEGOCIO).toBe('Una vez por negocio.')
   })

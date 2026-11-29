@@ -71,7 +71,7 @@ class MesesGratisPorPlanTest {
             + "estado_plan VARCHAR(20) NOT NULL DEFAULT 'PENDIENTE_CUPO', visibilidad_publica BOOLEAN NOT NULL DEFAULT FALSE, "
             + "trial_hasta DATE, fecha_venc_plan DATE, trial_emprendedor_hasta DATE, "
             + "trial_emprendedor_pos INTEGER, trial_emprendedor_titular_usuario BIGINT, "
-            + "trial_emprendedor_titular_correo VARCHAR(160))");
+            + "trial_emprendedor_titular_correo VARCHAR(160), primer_mes_gratis_usado_en TIMESTAMP)");
         jdbc.execute("CREATE UNIQUE INDEX uq_pos ON hot_click_empresa_tb (trial_emprendedor_pos)");
         jdbc.execute("CREATE UNIQUE INDEX uq_titular_usuario ON hot_click_empresa_tb (trial_emprendedor_titular_usuario)");
         jdbc.execute("CREATE UNIQUE INDEX uq_titular_correo ON hot_click_empresa_tb (trial_emprendedor_titular_correo)");
@@ -170,6 +170,41 @@ class MesesGratisPorPlanTest {
         assertThat(politica.elegible(e, "EMPRENDEDOR")).isFalse();
         e.setEstadoPlan(Constants.ESTADO_PLAN_REQUIERE_MEMBRESIA);
         assertThat(politica.elegible(e, "EMPRENDEDOR")).isTrue();
+    }
+
+    @Test
+    @DisplayName("Sec O5: liberar el puesto (rechazo / puesto heredado) marca el mes como usado: no recibe luego el mes de Emprendedor")
+    void puestoLiberadoNoRecibeElMes() {
+        CupoEmprendedorService s = cupo(70);
+        Empresa e = negocio(1);
+        assertThat(reservar(s, e, 1)).isEqualTo(ResultadoReserva.ASIGNADO);
+        s.aplicarTrial(e);
+        assertThat(politica.elegible(e, "EMPRENDEDOR")).isFalse();
+
+        assertThat(Boolean.TRUE.equals(tx.execute(st -> s.liberarPuesto(e)))).isTrue();
+
+        assertThat(e.getTrialEmprendedorPos()).isNull();
+        assertThat(e.getPrimerMesGratisUsadoEn()).isNotNull();
+        assertThat(jdbc.queryForObject("SELECT primer_mes_gratis_usado_en FROM hot_click_empresa_tb WHERE id_empresa = 1",
+            java.sql.Timestamp.class)).isNotNull();
+        e.setEstadoPlan(Constants.ESTADO_PLAN_REQUIERE_MEMBRESIA);
+        assertThat(politica.elegible(e, "EMPRENDEDOR")).isFalse();
+        assertThat(politica.diasTrial(e, "EMPRENDEDOR", HOY)).isZero();
+    }
+
+    @Test
+    @DisplayName("Sec O2: una suscripcion Emprendedor ya activada (cualquier proveedor, incl. Stripe legado) cuenta como mes usado")
+    void emprendedorActivadoConCualquierProveedorNoRecibe() {
+        EmpresaRepository er = mock(EmpresaRepository.class);
+        SuscripcionRepository sr = mock(SuscripcionRepository.class);
+        TrialPlanesPagoService p = new TrialPlanesPagoService(mesesCfg, er, sr);
+        Empresa e = negocio(7);
+        e.setEstadoPlan(Constants.ESTADO_PLAN_REQUIERE_MEMBRESIA);
+        assertThat(p.elegible(e, "EMPRENDEDOR")).isTrue();
+        when(sr.tuvoEmprendedorActivado(7L)).thenReturn(true);
+        assertThat(p.elegible(e, "EMPRENDEDOR")).isFalse();
+        // No afecta a PYME: ese historial lo decide tuvoPlanDePago.
+        assertThat(p.elegible(e, "PYME")).isTrue();
     }
 
     // ---------------------------------------------------------------- PYME y Negocio Plus
@@ -314,5 +349,6 @@ class MesesGratisPorPlanTest {
         assertThat(sql).contains("UPDATE HOT_CLICK_EMPRESA_TB").contains("PRIMER_MES_GRATIS_USADO_EN IS NULL")
             .doesNotContain("INSERT").doesNotContain("DROP ").doesNotContain("DELETE ").doesNotContain("TRUNCATE");
         assertThat(Files.readString(Path.of("Actualizado.sql"))).contains("V266").contains("p.nombre = 'EMPRENDEDOR'");
+        assertThat(sql).doesNotContain("ONVO_SUBSCRIPTION_ID");
     }
 }

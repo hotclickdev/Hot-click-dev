@@ -121,24 +121,33 @@ export function monedaDePlanes(planes: unknown): string | null {
 /**
  * Primer mes gratis (PyME y Negocio Plus). `diasPrueba` llega del backend en cada plan de `GET /billing/planes` y
  * `GET /api/planes`: días gratis genéricos que ofrece ese plan (0 o ausente = sin oferta). Aquí no hay ninguna cifra:
- * todo lo calcula el servidor (Emprendedor: 2 meses con cupo, 1 mes sin cupo).
+ * el servidor calcula las cifras (Emprendedor: 2 meses con cupo, 1 mes sin cupo); la UI traducida es BeneficioMesesGratis.
  */
 export const NOTA_UNA_VEZ_POR_NEGOCIO = 'Una vez por negocio.'
 
-/** Días gratis válidos (entero > 0) o 0. Los calcula el servidor por plan (Emprendedor: con cupo 2 meses, sin cupo 1). */
+/** Días gratis válidos (entero > 0) o 0. Emprendedor siempre 0 aquí (textos en español de PyME/Plus); ver {@link diasBeneficioPlan}. */
 export function diasPruebaPlan(clave: string | null | undefined, dias: unknown): number {
-  if (clave == null || !(clave in PLAN_PRECIOS)) return 0
+  if (clave == null || clave === 'EMPRENDEDOR' || !(clave in PLAN_PRECIOS)) return 0
   const n = Number(dias)
   return Number.isInteger(n) && n > 0 ? n : 0
 }
 
-/** «Primer mes gratis» (30 o 31 días), «N meses gratis» (múltiplos de 30), «Primeros N días gratis» o null. */
+/** «Primer mes gratis» (30 o 31 días), «Primeros N días gratis» o null si no hay oferta. */
 export function textoPrimerMesGratis(dias: unknown): string | null {
   const n = Number(dias)
   if (!Number.isInteger(n) || n <= 0) return null
   if (n === 30 || n === 31) return 'Primer mes gratis'
-  if (n % 30 === 0) return `${n / 30} meses gratis`
   return n === 1 ? 'Primer día gratis' : `Primeros ${n} días gratis`
+}
+
+/**
+ * Días del beneficio para el componente traducido `BeneficioMesesGratis` (es/en/pt): los calcula el servidor para los
+ * tres planes (Emprendedor: 60 con cupo, 30 sin cupo). Entero > 0 o 0.
+ */
+export function diasBeneficioPlan(clave: string | null | undefined, dias: unknown): number {
+  if (clave == null || !(clave in PLAN_PRECIOS)) return 0
+  const n = Number(dias)
+  return Number.isInteger(n) && n > 0 ? n : 0
 }
 
 /** «Primer mes gratis, luego ₡12.900/mes» (monto con la moneda del backend; sin monto, «luego mensualidad del plan»). */
