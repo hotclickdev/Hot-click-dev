@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-Cit_FavR.js";function t(){return e()}export{t};
