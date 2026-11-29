@@ -27,7 +27,7 @@ const sizeClass = {
 
 /** Visitante (manual de marca): primario rojo de 48, secundario con borde n200, radio 12, SemiBold 15. */
 const variantFigma = {
-  primary: 'bg-hc-red-500 text-hc-n-0 hover:bg-hc-red-600',
+  primary: 'bg-hc-primary-boton text-hc-n-0 hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press',
   secondary: 'border border-hc-n-200 bg-hc-n-0 text-hc-n-900 hover:bg-hc-n-50',
   ghost: 'bg-transparent text-hc-blue-600 hover:bg-hc-blue-50',
   danger: 'border border-hc-danger bg-hc-n-0 text-hc-danger hover:bg-hc-red-50',

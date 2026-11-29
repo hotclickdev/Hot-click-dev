@@ -52,7 +52,7 @@ export default function VenderPage() {
               Tu negocio, un canal más. Todos los planes incluyen tienda en HotClick, punto de venta, inventario y lista de clientes.
             </p>
             <div className="hidden gap-3 lg:flex">
-              <Link to={destino} className="flex min-h-[48px] items-center rounded-[12px] bg-hc-red-500 px-5 text-[15px] font-semibold text-hc-n-0">
+              <Link to={destino} className="flex min-h-[48px] items-center rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-5 text-[15px] font-semibold text-hc-n-0">
                 Empezar con {plan.titulo}
               </Link>
               <Link to="/planes" className="flex min-h-[48px] items-center rounded-[12px] border border-hc-n-200 px-5 text-[15px] font-semibold text-hc-n-900">
@@ -125,7 +125,7 @@ export default function VenderPage() {
 
       {/* Barra fija móvil: la única CTA roja de la pantalla. */}
       <div className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-2 border-t border-hc-n-200 bg-hc-n-0 px-4 pb-[calc(12px+env(safe-area-inset-bottom,0px))] pt-3 lg:hidden">
-        <Link to={destino} className="flex min-h-[48px] items-center justify-center rounded-[12px] bg-hc-red-500 text-[15px] font-semibold text-hc-n-0">
+        <Link to={destino} className="flex min-h-[48px] items-center justify-center rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-[15px] font-semibold text-hc-n-0">
           Empezar con {plan.titulo}
         </Link>
       </div>

@@ -62,7 +62,7 @@ export default function ReportarProductoButton({ productoId }: { productoId: Id 
               type="button"
               disabled={enviando}
               onClick={enviar}
-              className="min-h-11 flex-1 rounded-[12px] bg-hc-primary text-white text-xs font-bold disabled:opacity-50"
+              className="min-h-11 flex-1 rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-white text-xs font-bold disabled:bg-hc-primary-boton-inactivo"
             >
               Enviar
             </button>

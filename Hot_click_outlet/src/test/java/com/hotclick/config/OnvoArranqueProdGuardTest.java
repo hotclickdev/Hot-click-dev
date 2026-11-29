@@ -33,6 +33,28 @@ class OnvoArranqueProdGuardTest {
     }
 
     @Test
+    @DisplayName("CRC: el precio se valida redondeado a colones enteros (0.4 redondea a 0 y no arranca; 0.5 y 12900.49 si)")
+    void prodCrcValidaMontoRedondeado() {
+        for (String malo : new String[] {"0.4", "0.49"}) {
+            MockEnvironment e = env("prod");
+            e.setProperty("hotclick.planes.moneda", "crc");
+            e.setProperty("hotclick.planes.pyme.precio-mensual-usd", malo);
+            assertThatThrownBy(() -> new OnvoArranqueProdGuard(e, "onvo_live_k", false).verificar())
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("PYME_PRECIO_MENSUAL_USD");
+        }
+        for (String bueno : new String[] {"0.5", "12900.49", "12900"}) {
+            MockEnvironment e = env("prod");
+            e.setProperty("hotclick.planes.moneda", "CRC");
+            e.setProperty("hotclick.planes.pyme.precio-mensual-usd", bueno);
+            assertThatCode(() -> new OnvoArranqueProdGuard(e, "onvo_live_k", false).verificar()).doesNotThrowAnyException();
+        }
+        // USD no se redondea: 0.4 sigue siendo un monto valido (> 0).
+        MockEnvironment usd = env("prod");
+        usd.setProperty("hotclick.planes.pyme.precio-mensual-usd", "0.4");
+        assertThatCode(() -> new OnvoArranqueProdGuard(usd, "onvo_live_k", false).verificar()).doesNotThrowAnyException();
+    }
+
+    @Test
     void prodConLiveOOptInTestArranca() {
         assertThatCode(() -> new OnvoArranqueProdGuard(env("prod"), "onvo_live_k", false).verificar()).doesNotThrowAnyException();
         assertThatCode(() -> new OnvoArranqueProdGuard(env("prod"), "onvo_test_k", true).verificar()).doesNotThrowAnyException();

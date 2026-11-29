@@ -25,7 +25,7 @@ export default function EmprendePrecioDestacado() {
       viewport={{ once: true, amount: 0.5 }}
       transition={{ duration: 0.4 }}
       className="rounded-[20px] px-8 py-9 sm:px-14 sm:py-10 text-center"
-      style={{ backgroundColor: 'var(--hc-primary)' }}
+      style={{ backgroundColor: 'var(--hc-primary-boton)' }}
     >
       <p className="text-4xl sm:text-5xl font-bold text-white" style={{ fontFamily: 'var(--hc-font-display)' }}>
         {mensualidad}

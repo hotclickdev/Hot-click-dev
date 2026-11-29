@@ -113,7 +113,7 @@ export default function StepDatosAdmin({
         </button>
         <button type="submit" disabled={submitDisabled}
           className="hc-btn hc-btn-primary hc-btn-lg flex-1 disabled:opacity-60"
-          style={{ background: 'var(--hc-primary)', borderColor: 'var(--hc-primary)', boxShadow: '0 4px 20px rgba(231,59,51,0.3)' }}>
+          style={{ background: 'var(--hc-primary-boton)', borderColor: 'var(--hc-primary-boton)', boxShadow: '0 4px 20px rgba(231,59,51,0.3)' }}>
           {loading
             ? (
               <span className="flex items-center gap-2">

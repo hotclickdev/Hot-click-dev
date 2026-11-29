@@ -71,7 +71,7 @@ export default function AdminRecoleccionDrawer({ seleccion, onCerrar, onOk }: Pr
               <textarea value={notas} onChange={(e) => setNotas(e.target.value)} rows={3} className="mt-1 w-full rounded-xl bg-hc-surface-2 px-3.5 py-3 text-sm" />
             </label>
             <div className="mt-4 flex flex-col gap-2">
-              <button type="button" disabled={busy} onClick={indicarTarifa} className="min-h-11 rounded-[14px] bg-hc-primary font-bold text-white">Indicar tarifa</button>
+              <button type="button" disabled={busy} onClick={indicarTarifa} className="min-h-11 rounded-[14px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press font-bold text-white">Indicar tarifa</button>
               <button type="button" disabled={busy} onClick={rechazar} className="min-h-11 rounded-[14px] border border-hc-border font-bold">Rechazar</button>
             </div>
           </>

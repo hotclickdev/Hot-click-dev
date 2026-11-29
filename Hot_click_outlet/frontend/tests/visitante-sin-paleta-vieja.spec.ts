@@ -51,7 +51,7 @@ test('aviso de versión nueva en una ruta de visitante usa el estilo de Figma', 
   await page.evaluate(() => globalThis.dispatchEvent(new Event('sw-update-available')))
   const aviso = page.getByRole('status').filter({ hasText: 'Hay una versión nueva de HotClick.' })
   await expect(aviso).toBeVisible()
-  await expect(aviso.getByRole('button', { name: 'Actualizar' })).toHaveClass(/bg-hc-red-500/)
+  await expect(aviso.getByRole('button', { name: 'Actualizar' })).toHaveClass(/bg-hc-primary-boton/)
 })
 
 /** Rama Figma de las piezas COMPARTIDAS de `components/ui` (la rama clásica de los paneles conserva la paleta vieja). */

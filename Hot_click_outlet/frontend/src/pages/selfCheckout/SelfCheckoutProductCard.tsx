@@ -71,7 +71,7 @@ export default function SelfCheckoutProductCard({ producto, cantidad, onCambiar 
           type="button"
           aria-label={t('pos.mesa.agregarA', { nombre })}
           onClick={() => onCambiar(producto, 1)}
-          className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-hc-red-500"
+          className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press"
         >
           <img src={ICONOS_QR.agregar} alt="" className="size-[18px]" />
         </button>

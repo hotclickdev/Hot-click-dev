@@ -263,14 +263,14 @@ function agruparPorCategoria(gastos: GastoAdmin[]) {
 
 function claseTabFinanzas(activa: boolean) {
   const base = 'px-4 py-1.5 rounded-lg text-xs font-medium transition-all '
-  if (activa) return `${base}bg-hc-primary text-white`
+  if (activa) return `${base}bg-hc-primary-boton text-white`
   return `${base}text-hc-muted hover:text-hc-text`
 }
 
 function estiloQuickPildora(activa: boolean) {
   if (activa) {
     return {
-      backgroundColor: 'var(--hc-primary)',
+      backgroundColor: 'var(--hc-primary-boton)',
       color: 'white',
       border: '1px solid color-mix(in srgb,var(--hc-primary) 40%,transparent)',
     }

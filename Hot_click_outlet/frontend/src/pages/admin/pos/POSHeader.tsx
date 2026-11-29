@@ -108,7 +108,7 @@ export default function POSHeader({ userName, turno, step, mostrarVolverSistema 
       <div className="flex items-center gap-2 pl-2" style={{ borderLeft: `1px solid ${posUi.borde}` }}>
         <div
           className="flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold"
-          style={{ backgroundColor: 'var(--hc-primary)', color: '#fff' }}
+          style={{ backgroundColor: 'var(--hc-primary-boton)', color: '#fff' }}
         >
           {userName?.[0]?.toUpperCase() ?? 'C'}
         </div>
