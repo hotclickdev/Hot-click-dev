@@ -106,9 +106,6 @@ final class SecurityAuthorizationRules {
             .requestMatchers(GET, "/api/planes").permitAll()
             .requestMatchers(GET, "/api/billing/planes").permitAll()
             .requestMatchers("/api/billing/**").authenticated()
-            // Gift cards — validación pública en checkout; admin CRUD protegido por @PreAuthorize
-            .requestMatchers(GET, "/api/gift-cards/validar").authenticated()
-            .requestMatchers("/api/admin/gift-cards/**").authenticated()
             // White label branding y chat público — sin auth
             .requestMatchers(GET,  "/api/public/branding").permitAll()
             // A-2: montos de envío, solo lectura (la escritura es /api/admin/configuracion/envio, ADMIN)
@@ -120,7 +117,6 @@ final class SecurityAuthorizationRules {
             .requestMatchers(POST, "/api/public/shopping-assistant/search-by-image").permitAll()
             .requestMatchers(POST, "/api/public/shopping-assistant/feedback").permitAll()
             .requestMatchers(DELETE, "/api/public/shopping-assistant/session/**").permitAll()
-            .requestMatchers(GET, "/api/cupones/validar").permitAll()
             .requestMatchers(GET, "/api/testimonios/producto/*/resenas").permitAll()
             .requestMatchers(POST, "/api/public/solicitud-especial").permitAll()
             .requestMatchers("/api/admin/branding").authenticated()
@@ -212,6 +208,13 @@ final class SecurityAuthorizationRules {
             .requestMatchers(PUT,  "/api/empresa/perfil").hasAnyRole(Constants.ROL_EMPRENDEDOR, Constants.ROL_ADMIN)
             .requestMatchers(PUT,  "/api/empresa/perfil/visibilidad").hasAnyRole(Constants.ROL_EMPRENDEDOR, Constants.ROL_ADMIN)
             .requestMatchers(PUT,  "/api/empresa/perfil/fiscal").hasAnyRole(Constants.ROL_EMPRENDEDOR, Constants.ROL_ADMIN)
+            // Situación fiscal y comisión efectiva del negocio (empresa siempre de la sesión; escritura del propietario)
+            .requestMatchers(GET,  "/api/empresa/fiscal").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
+            .requestMatchers(PUT,  "/api/empresa/fiscal/situacion").hasAnyRole(Constants.ROL_EMPRENDEDOR, Constants.ROL_ADMIN)
+            .requestMatchers(POST, "/api/empresa/fiscal/inscripcion").hasAnyRole(Constants.ROL_EMPRENDEDOR, Constants.ROL_ADMIN)
+            // Fase 2 fiscal: factura del negocio a HotClick (empresa de la sesión; subir el XML solo el propietario)
+            .requestMatchers(GET,  "/api/empresa/facturas-hotclick").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
+            .requestMatchers(POST, "/api/empresa/facturas-hotclick/*/xml").hasAnyRole(Constants.ROL_EMPRENDEDOR, Constants.ROL_ADMIN)
             .requestMatchers(POST, "/api/empresa/perfil/cert-p12").hasAnyRole(Constants.ROL_EMPRENDEDOR, Constants.ROL_ADMIN)
             .requestMatchers(PUT, "/api/empresa/perfil/pin-cert").hasAnyRole(Constants.ROL_EMPRENDEDOR, Constants.ROL_ADMIN)
             .requestMatchers(POST, "/api/empresa/perfil/logo").hasAnyRole(Constants.ROL_EMPRENDEDOR, Constants.ROL_ADMIN)
@@ -241,6 +244,18 @@ final class SecurityAuthorizationRules {
             // Billing de plataforma — ADMIN only (distinto de /api/billing self-serve)
             .requestMatchers("/api/admin/billing/**").hasRole(Constants.ROL_ADMIN)
             .requestMatchers("/api/admin/consola/**").hasRole(Constants.ROL_ADMIN)
+            // Base fiscal: reglas fiscales de la plataforma — ADMIN only
+            .requestMatchers("/api/admin/configuracion/fiscal").hasRole(Constants.ROL_ADMIN)
+            // Base fiscal: verificación de la inscripción en Hacienda — solo ADMIN (el staff con global.companies no)
+            .requestMatchers("/api/admin/empresas/fiscal/pendientes").hasRole(Constants.ROL_ADMIN)
+            .requestMatchers("/api/admin/empresas/*/fiscal").hasRole(Constants.ROL_ADMIN)
+            .requestMatchers(POST, "/api/admin/empresas/*/fiscal/verificar").hasRole(Constants.ROL_ADMIN)
+            .requestMatchers(POST, "/api/admin/empresas/*/fiscal/reconsultar").hasRole(Constants.ROL_ADMIN)
+            // Fase 2 fiscal: facturas que los negocios le emiten a HotClick — solo ADMIN
+            .requestMatchers("/api/admin/facturas-negocio", "/api/admin/facturas-negocio/**").hasRole(Constants.ROL_ADMIN)
+            // Fase 5 Contador IA: solo ADMIN de plataforma (el servicio además rechaza la impersonación)
+            .requestMatchers("/api/admin/contador/**").hasRole(Constants.ROL_ADMIN)
+
             // Staff por permiso global.* (ADMIN tiene todos; SUPPORT/FINANCE/TRUST el suyo)
             .requestMatchers("/api/admin/empresas/**").hasAnyAuthority(
                 "ROLE_" + Constants.ROL_ADMIN, Constants.PERM_GLOBAL_COMPANIES)
@@ -333,7 +348,6 @@ final class SecurityAuthorizationRules {
                 "/admin/mi-empresa", "/admin/security",
                 "/admin/billing", "/admin/billing/**",
                 "/admin/offline", "/admin/offline/**",
-                "/admin/gift-cards", "/admin/gift-cards/**",
                 "/checkout/qr", "/checkout/qr/**").permitAll()
             // Visitante (aprobado 2-oct-2026): páginas públicas en entrada directa y fallback SPA para el 404.
             // Van después de "/api/**" y de todas las reglas de rol, así que no cambian ninguna.

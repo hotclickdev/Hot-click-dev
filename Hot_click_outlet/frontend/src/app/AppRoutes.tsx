@@ -23,10 +23,12 @@ const PedidoDetalle = lazy(() => import('@/pages/plataforma/PedidoDetalle'))
 const CompradorPlataforma = lazy(() => import('@/pages/plataforma/CompradorPlataforma'))
 const ModeracionPlataforma = lazy(() => import('@/pages/plataforma/ModeracionPlataforma'))
 const DineroPlataforma = lazy(() => import('@/pages/plataforma/DineroPlataforma'))
+const FacturasNegociosPlataforma = lazy(() => import('@/pages/plataforma/FacturasNegociosPlataforma'))
 const OperacionPlataforma = lazy(() => import('@/pages/plataforma/OperacionPlataforma'))
 const SeguridadPlataforma = lazy(() => import('@/pages/plataforma/SeguridadPlataforma'))
 const IaPlataforma = lazy(() => import('@/pages/plataforma/IaPlataforma'))
 const ReglasPlataforma = lazy(() => import('@/pages/plataforma/ReglasPlataforma'))
+const ContadorPlataforma = lazy(() => import('@/pages/plataforma/ContadorPlataforma'))
 const CrmPlataforma = lazy(() => import('@/pages/plataforma/CrmPlataforma'))
 // CRM fase 0–1: chunk propio (Refine + piezas shadcn/Tremor) que solo baja al entrar.
 const CrmLayout = lazy(() => import('@/features/crm/CrmLayout'))
@@ -196,6 +198,7 @@ export default function AppRoutes() {
         <Route path="moderacion/reportes" element={<ModeracionPlataforma />} />
         <Route path="dinero" element={<DineroPlataforma />} />
         <Route path="dinero/:vista" element={<DineroPlataforma />} />
+        <Route path="facturas-negocios" element={<FacturasNegociosPlataforma />} />
         <Route path="crm" element={<CrmLayout />}>
           <Route index element={<CrmPlataforma />} />
           <Route path="compras" element={<CrmCompras />} />
@@ -209,6 +212,7 @@ export default function AppRoutes() {
         <Route path="seguridad" element={<SeguridadPlataforma />} />
         <Route path="ia" element={<IaPlataforma />} />
         <Route path="reglas" element={<ReglasPlataforma />} />
+        <Route path="contador" element={<ContadorPlataforma />} />
       </Route>
 
       <Route path="/caja" element={<CajaAcceso />}>
