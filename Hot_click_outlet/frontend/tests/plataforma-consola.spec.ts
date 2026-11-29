@@ -231,6 +231,44 @@ test.describe('Consola de plataforma: rediseño sin regresiones', () => {
     await expect.poll(() => escrituras).toContain('PUT /api/admin/configuracion/onvo-cobro {"cobroANombreNegocio":true,"enlacesPago":false}')
   })
 
+  test('la hoja de confirmación atrapa el foco, cierra con Esc y devuelve el foco al disparador', async ({ page }) => {
+    const escrituras = await consolaConEscrituras(page)
+    // Registrada después: Playwright prueba primero la última ruta.
+    await page.route('**/api/admin/consola/pedidos/1', (route) => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ success: true, data: { id: 1, estado: 'PAGADO', total: 12500, items: [] } }),
+    }))
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/plataforma/pedidos/1', { waitUntil: 'domcontentloaded' })
+
+    const abrir = page.getByRole('button', { name: 'Reembolsar por ONVO' })
+    await abrir.focus()
+    await page.keyboard.press('Enter')
+    const hoja = page.getByRole('dialog', { name: '¿Devolvés el pago por ONVO?' })
+    await expect(hoja).toBeVisible()
+    const cancelar = hoja.getByRole('button', { name: 'Cancelar' })
+    const confirmar = hoja.getByRole('button', { name: 'Sí, reembolsar' })
+    await expect(cancelar).toBeFocused()
+
+    // Tab y Mayús+Tab dan la vuelta entre los dos botones; el foco nunca sale del diálogo.
+    for (const [tecla, esperado] of [['Tab', confirmar], ['Tab', cancelar], ['Tab', confirmar], ['Shift+Tab', cancelar], ['Shift+Tab', confirmar]] as const) {
+      await page.keyboard.press(tecla)
+      await expect(esperado).toBeFocused()
+    }
+
+    await page.keyboard.press('Escape')
+    await expect(hoja).toHaveCount(0)
+    await expect(abrir).toBeFocused()
+    expect(escrituras.filter((e) => e.includes('reembolso'))).toEqual([])
+
+    // Cancelar con el ratón también devuelve el foco.
+    await abrir.click()
+    await hoja.getByRole('button', { name: 'Cancelar' }).click()
+    await expect(hoja).toHaveCount(0)
+    await expect(abrir).toBeFocused()
+  })
+
   test('el menú de la cuenta abre con Enter y cierra con Esc', async ({ page }) => {
     await consolaConEscrituras(page)
     await page.setViewportSize({ width: 390, height: 844 })
