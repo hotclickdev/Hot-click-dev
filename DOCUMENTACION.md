@@ -365,8 +365,8 @@ El Dockerfile usa 3 stages:
 cd Hot_click_outlet
 docker compose up --build
 
-# Desde la raíz del proyecto
-docker build -t hotclick-outlet .
+# Solo la imagen (el Dockerfile vive en Hot_click_outlet/)
+docker build -t hotclick-outlet -f Hot_click_outlet/Dockerfile Hot_click_outlet
 docker run -p 8080:8080 \
   -e SUPABASE_SERVICE_KEY=<key> \
   -e MAIL_PASSWORD=<pass> \
