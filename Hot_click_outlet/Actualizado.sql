@@ -4955,7 +4955,7 @@ CREATE TABLE IF NOT EXISTS hot_click_canal_evento_procesado_tb (
 );
 CREATE INDEX IF NOT EXISTS idx_canal_evento_procesado_creado ON hot_click_canal_evento_procesado_tb (creado);
 
--- V245 · AG-03: cuentas de mensajería conectadas
+-- V281 · AG-03: cuentas de mensajería conectadas
 CREATE TABLE IF NOT EXISTS hot_click_canal_cuenta_tb (
     id_canal_cuenta     BIGSERIAL    PRIMARY KEY,
     tipo                VARCHAR(20)  NOT NULL,
@@ -4973,7 +4973,7 @@ CREATE TABLE IF NOT EXISTS hot_click_canal_cuenta_tb (
 CREATE UNIQUE INDEX IF NOT EXISTS uq_canal_cuenta_tipo_externo ON hot_click_canal_cuenta_tb (tipo, id_externo);
 CREATE INDEX IF NOT EXISTS idx_canal_cuenta_empresa ON hot_click_canal_cuenta_tb (fk_id_empresa);
 
--- V246 · AG-05: sesión de chat para la bandeja de los bots
+-- V282 · AG-05: sesión de chat para la bandeja de los bots
 ALTER TABLE hot_click_chat_sesion_tb ALTER COLUMN fk_id_empresa DROP NOT NULL;
 ALTER TABLE hot_click_chat_mensaje_shopping_tb ALTER COLUMN fk_id_empresa DROP NOT NULL;
 
