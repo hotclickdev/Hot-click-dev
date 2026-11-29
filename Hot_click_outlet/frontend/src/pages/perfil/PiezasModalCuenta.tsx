@@ -66,7 +66,7 @@ export function BotonModalCuenta({ figma, loading, peligro, type = 'button', onC
   if (!figma) {
     return <Button type={type} loading={loading} onClick={onClick} variant={peligro ? 'danger' : undefined} variante="clasica" className="w-full">{children}</Button>
   }
-  const color = peligro ? 'border border-hc-danger bg-hc-n-0 text-hc-danger' : 'bg-hc-red-500 text-hc-n-0'
+  const color = peligro ? 'border border-hc-danger bg-hc-n-0 text-hc-danger' : 'bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-hc-n-0'
   return (
     <button type={type} onClick={onClick} disabled={loading} aria-busy={loading || undefined}
       className={`flex w-full items-center justify-center gap-2 rounded-[12px] px-4 py-[14px] text-[15px] font-semibold leading-[18px] disabled:opacity-60 ${color}`}>

@@ -116,7 +116,7 @@ export function PerfilPage({
     <main className="px-5 pb-8 pt-[60px]">
       <EncabezadoPagina titulo="Editar Perfil" volverA={volverA} />
       <div className="mb-6 flex items-center gap-4">
-        <div className="flex size-14 items-center justify-center rounded-full bg-hc-primary text-xl font-bold text-white">
+        <div className="flex size-14 items-center justify-center rounded-full bg-hc-primary-boton text-xl font-bold text-white">
           {cuenta.inicial}
         </div>
         <button type="button" className="text-sm text-hc-accent">

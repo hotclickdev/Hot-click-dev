@@ -14,7 +14,7 @@ type Props = Readonly<{
 }>
 
 const CLASE_CTA_PRIMARIO =
-  'flex min-h-11 w-full items-center justify-center rounded-[14px] bg-hc-primary px-5 py-4 text-[15px] font-bold text-white disabled:opacity-60'
+  'flex min-h-11 w-full items-center justify-center rounded-[14px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-5 py-4 text-[15px] font-bold text-white disabled:bg-hc-primary-boton-inactivo'
 const CLASE_CTA_SECUNDARIO =
   'flex min-h-11 w-full items-center justify-center rounded-[14px] border border-hc-border py-3.5 text-[13px] font-medium text-hc-text disabled:opacity-40'
 const CLASE_CANCELAR_INICIAL =

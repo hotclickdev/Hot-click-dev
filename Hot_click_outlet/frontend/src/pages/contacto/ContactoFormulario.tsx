@@ -72,7 +72,7 @@ export default function ContactoFormulario({
       <button
         type="submit"
         disabled={loading || turnstileBloqueaSubmit || !form.nombre.trim() || !form.correo.trim() || !form.mensaje.trim()}
-        className="flex items-center justify-center gap-2 rounded-[12px] bg-hc-red-500 px-4 py-[14px] text-[15px] font-semibold text-hc-n-0 disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex items-center justify-center gap-2 rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-4 py-[14px] text-[15px] font-semibold text-hc-n-0 disabled:cursor-not-allowed disabled:bg-hc-primary-boton-inactivo"
       >
         {loading && <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-hc-n-0/40 border-t-hc-n-0" />}
         {loading ? t('contacto.sending') : t('contacto.send')}

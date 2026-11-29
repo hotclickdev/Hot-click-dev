@@ -34,7 +34,7 @@ const BOTON = 'flex min-h-12 w-full items-center justify-center rounded-[12px] p
 
 function BotonAccion({ accion, primaria }: { accion: Accion; primaria: boolean }) {
   const clase = primaria
-    ? `${BOTON} bg-hc-red-500 text-hc-n-0 hover:bg-hc-red-600`
+    ? `${BOTON} bg-hc-primary-boton text-hc-n-0 hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press`
     : `${BOTON} border border-hc-n-200 bg-hc-n-0 text-hc-n-900 hover:bg-hc-n-50`
   if (accion.to) return <Link to={accion.to} className={clase}>{accion.texto}</Link>
   return <button type="button" onClick={accion.onClick} className={clase}>{accion.texto}</button>

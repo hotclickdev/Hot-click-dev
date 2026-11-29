@@ -37,7 +37,7 @@ export default function SistemaMarcaForm() {
           type="submit"
           disabled={page.saving}
           className="px-6 py-2.5 rounded-xl text-sm font-semibold disabled:opacity-50 min-h-11"
-          style={{ backgroundColor: 'var(--hc-primary)', color: '#fff', fontFamily: F.body }}
+          style={{ backgroundColor: 'var(--hc-primary-boton)', color: '#fff', fontFamily: F.body }}
         >
           {page.saving ? 'Guardando…' : 'Guardar marca'}
         </button>

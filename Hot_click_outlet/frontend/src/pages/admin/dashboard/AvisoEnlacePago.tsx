@@ -26,7 +26,7 @@ export default function AvisoEnlacePago() {
             <p className="break-words text-sm text-hc-n-600">{a.motivo}</p>
           </div>
           <a href={a.url} target="_blank" rel="noopener noreferrer"
-            className="inline-flex h-12 items-center justify-center rounded-xl bg-hc-primary px-4 text-[15px] font-semibold text-white">
+            className="inline-flex h-12 items-center justify-center rounded-xl bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-4 text-[15px] font-semibold text-white">
             Pagar ahora
           </a>
         </div>

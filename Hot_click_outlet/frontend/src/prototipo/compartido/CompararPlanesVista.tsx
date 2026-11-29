@@ -287,7 +287,7 @@ function TarjetaPlan({
               className={`flex min-h-11 w-full items-center justify-center rounded-[10px] text-[15px] font-bold ${
                 seleccionado
                   ? 'border-2 border-hc-primary bg-[var(--hc-danger-bg)] text-hc-primary'
-                  : 'bg-hc-primary text-white'
+                  : 'bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-white'
               }`}
             >
               {seleccionado ? 'Seleccionado' : plan.cta}
@@ -336,7 +336,7 @@ function TarjetaPlan({
             className={`flex min-h-11 w-full items-center justify-center rounded-[10px] text-[15px] font-bold ${
               seleccionado
                 ? 'border-2 border-hc-primary bg-[var(--hc-danger-bg)] text-hc-primary'
-                : 'bg-hc-primary text-white'
+                : 'bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-white'
             }`}
           >
             {seleccionado ? 'Seleccionado' : plan.cta}

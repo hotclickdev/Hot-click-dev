@@ -83,7 +83,7 @@ describe('Rutas del visitante: variante Figma', () => {
     it(`${ruta}: Button rojo de 48 con radio 12`, () => {
       const html = pintar(createElement(Button, null, 'Continuar'), ruta)
       expect(html).toContain('rounded-[12px]')
-      expect(html).toContain('bg-hc-red-500')
+      expect(html).toContain('bg-hc-primary-boton')
       expect(html).toContain('min-h-12')
       expect(html).not.toContain('hc-btn')
     })
@@ -100,7 +100,7 @@ describe('Rutas del visitante: variante Figma', () => {
       expect(modal).toContain('font-display text-[17px] font-bold')
       expect(modal).not.toContain('hc-modal-bg')
       const confirm = pintar(createElement(ConfirmModal, { open: true, title: '¿Seguro?', message: 'Se borra' }), ruta)
-      expect(confirm).toContain('bg-hc-red-500')
+      expect(confirm).toContain('bg-hc-primary-boton')
       expect(confirm).toContain('border-hc-n-200')
       expect(confirm).not.toContain('#ef4444')
     })

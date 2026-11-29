@@ -160,7 +160,7 @@ function CtaPlanPyme() {
       </div>
       <Link to="/admin/billing/planes"
         className="whitespace-nowrap transition-opacity hover:opacity-90"
-        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--hc-primary)', color: '#fff', fontSize: 15, fontWeight: 700, padding: '13px 24px', borderRadius: 10 }}>
+        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--hc-primary-boton)', color: '#fff', fontSize: 15, fontWeight: 700, padding: '13px 24px', borderRadius: 10 }}>
         Mejorá tu plan
       </Link>
     </section>
