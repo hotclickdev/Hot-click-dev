@@ -68,7 +68,7 @@ public class PreciosPlanesConfig {
      * Mensualidad USD que se puede PUBLICAR (catálogo /api/planes, /api/billing/planes, monto pendiente de una tienda
      * suspendida): es el mismo valor que {@link PrecioPlanOnvo} compara contra el price de ONVO, así lo publicado es lo
      * que ONVO cobra. Fail-closed: vacío si el precio falta, es 0/negativo o está mal escrito, y también si
-     * {@code hotclick.planes.moneda} no es un código ISO de 3 letras (vacía, nula o inválida): sin moneda confirmada no se publica un monto.
+     * {@code hotclick.planes.moneda} no es CRC ni USD (vacía, nula u otra): sin moneda confirmada no se publica un monto.
      * El monto está en la moneda de {@link #monedaPublica()} (CRC, USD, etc.); el nombre «Usd» es legado.
      * Nunca sale de la tabla plan (precio_usd viejo de V89/V105).
      */
@@ -82,9 +82,9 @@ public class PreciosPlanesConfig {
         return monedaValida() ? Optional.of(moneda.toUpperCase(Locale.ROOT)) : Optional.empty();
     }
 
-    /** Código ISO de 3 letras (CRC, USD...); cualquier otro valor cuenta como moneda no configurada. */
+    /** Solo CRC o USD (las que la web sabe mostrar); cualquier otro valor cuenta como moneda no configurada. */
     private boolean monedaValida() {
-        return moneda != null && moneda.matches("[a-z]{3}");
+        return moneda != null && moneda.matches("crc|usd");
     }
 
     /** Precio configurado y mayor que 0, o 409 PLAN_SIN_PRECIO (0 o negativo cuenta como sin precio). */

@@ -88,9 +88,9 @@ class OnvoArranqueProdGuardTest {
     }
 
     @Test
-    @DisplayName("prod: PLANES_MONEDA con formato inválido (no ^[a-z]{3}$ tras trim y minúsculas) no arranca y nombra solo la variable")
+    @DisplayName("prod: PLANES_MONEDA que no es crc ni usd (tras trim y minúsculas) no arranca y nombra solo la variable")
     void monedaInvalidaNoArranca() {
-        for (String mala : new String[] {"us", "usdd", "us$", "u s", "dólares", "12a", "usd1", "u-d", "ÚSD", "US\nD"}) {
+        for (String mala : new String[] {"us", "usdd", "us$", "u s", "dólares", "12a", "usd1", "u-d", "ÚSD", "US\nD", "eur", "mxn"}) {
             MockEnvironment e = envSin("hotclick.planes.moneda", mala);
             assertThatThrownBy(() -> new OnvoArranqueProdGuard(e, "onvo_live_k", false).verificar())
                 .isInstanceOf(IllegalStateException.class)
