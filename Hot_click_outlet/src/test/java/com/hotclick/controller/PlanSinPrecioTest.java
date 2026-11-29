@@ -102,7 +102,7 @@ class PlanSinPrecioTest {
 
     @org.junit.jupiter.params.ParameterizedTest(name = "Sin moneda válida («{0}»), /billing/planes responde 409 PLAN_SIN_PRECIO")
     @org.junit.jupiter.params.provider.NullAndEmptySource
-    @org.junit.jupiter.params.provider.ValueSource(strings = {" ", "dolares", "us", "12$"})
+    @org.junit.jupiter.params.provider.ValueSource(strings = {" ", "dolares", "us", "12$", "eur"})
     @SuppressWarnings("unchecked")
     void sinMonedaEnLista(String moneda) {
         stubPlanes(List.of(plan(1, "EMPRENDEDOR"), plan(2, "PYME"), plan(3, "NEGOCIO_PLUS")));
@@ -111,8 +111,8 @@ class PlanSinPrecioTest {
         assertThat((Map<String, Object>) r.getBody()).containsEntry("codigo", "PLAN_SIN_PRECIO");
     }
 
-    @org.junit.jupiter.params.ParameterizedTest(name = "Con moneda ISO válida («{0}»), /billing/planes publica el monto y la moneda en mayúsculas")
-    @org.junit.jupiter.params.provider.ValueSource(strings = {"crc", "CRC", "usd", "eur"})
+    @org.junit.jupiter.params.ParameterizedTest(name = "Con moneda CRC o USD («{0}»), /billing/planes publica el monto y la moneda en mayúsculas")
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"crc", "CRC", "usd", "USD"})
     @SuppressWarnings("unchecked")
     void monedaIsoValidaPublica(String moneda) {
         stubPlanes(List.of(plan(1, "EMPRENDEDOR"), plan(2, "PYME"), plan(3, "NEGOCIO_PLUS")));
