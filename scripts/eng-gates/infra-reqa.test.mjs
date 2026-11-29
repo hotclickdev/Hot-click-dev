@@ -46,13 +46,13 @@ describe('INF-05 pagers sin fallback a onrender', () => {
   });
 });
 
-describe('INF-04 restore-drill usa la misma versión de Postgres que el repo', () => {
-  it('restore-drill.yml == gate-flyway-fresh.yml == docker-compose.dev.yml', () => {
+describe('INF-04 el gate de Flyway usa la misma versión de Postgres que el repo', () => {
+  // restore-drill.yml se retiró (dependía del artifact de backup.yml, también retirado).
+  it('gate-flyway-fresh.yml == docker-compose.dev.yml', () => {
     const major = (txt) => [...txt.matchAll(/image:\s*postgres:(\d+)/g)].map((m) => m[1]);
     const canon = major(read('Hot_click_outlet/docker-compose.dev.yml'));
     assert.deepEqual(canon, ['18']);
     assert.deepEqual(major(read('.github/workflows/gate-flyway-fresh.yml')), canon);
-    assert.deepEqual(major(read('.github/workflows/restore-drill.yml')), canon);
   });
 });
 
