@@ -62,7 +62,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @DisplayName("[ONVO] Ningún camino paga gratis")
 @TestPropertySource(properties = {
-    "hotclick.checkout.sinpe-manual.habilitado=false",
     "payments.onvo.enabled=true"
 })
 class NingunCaminoPagaGratisTest extends BaseIntegrationTest {

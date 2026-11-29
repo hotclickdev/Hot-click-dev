@@ -9,11 +9,11 @@ import { ICONOS_CHECKOUT } from '@/pages/checkout/iconosCheckout'
 import tiendaService from '@/services/tiendaService'
 import useTiendaStore from '@/store/tiendaStore'
 import { formatPrice } from '@/utils/format'
-import { efectivoDisponible, sinpeManualDesdeConfig, tarjetaOnvoDesdeConfig } from '@/pages/checkout/pagoPrincipal'
+import { efectivoDisponible, tarjetaOnvoDesdeConfig } from '@/pages/checkout/pagoPrincipal'
 import { paymentService } from '@/services/paymentService'
 import { usePayment } from '@/hooks/usePayment'
 import {
-  PAGO_TIENDA_EFECTIVO, PAGO_TIENDA_ONVO, PAGO_TIENDA_SINPE_MANUAL, metodoInicialTienda, payloadCheckoutTienda, proveedorTienda,
+  PAGO_TIENDA_EFECTIVO, PAGO_TIENDA_ONVO, metodoInicialTienda, payloadCheckoutTienda, proveedorTienda,
 } from './tiendaPagoOnvo'
 import { cargarMontosEnvio } from '@/config/montosEnvio'
 import TiendaCheckoutDireccion from './TiendaCheckoutDireccion'
@@ -25,9 +25,8 @@ import {
 } from './tiendaCheckoutValidacion'
 import { BotonTienda, CabeceraTarjeta, CLASE_RADIO_TIENDA, CLASE_TARJETA, TituloTienda } from './PiezasTienda'
 
-/** ONVO (tarjeta o SINPE en su checkout) es el procesador; SINPE manual solo si el backend lo publica. */
+/** ONVO (tarjeta o SINPE en su checkout) es el procesador. */
 const PAGO_PRINCIPAL = { value: PAGO_TIENDA_ONVO, label: 'SINPE / Tarjeta' }
-const PAGO_SINPE_MANUAL = { value: PAGO_TIENDA_SINPE_MANUAL, label: 'SINPE Móvil con comprobante' }
 const PAGO_EFECTIVO = { value: PAGO_TIENDA_EFECTIVO, label: 'Efectivo al recibir' }
 
 const ENVIO_DOMICILIO = { value: METODO_ENVIO_DOMICILIO, label: 'Envío a domicilio' }
@@ -86,16 +85,15 @@ export default function TiendaCheckoutPage() {
   useEffect(() => { void cargarMontosEnvio().then(() => setDestino((d) => ({ ...d }))) }, [])
   const costoEnvio = costoEnvioTienda(form.metodoEnvio, destino.provincia, destino.canton)
   const metodosEnvio = hayRetiro ? [ENVIO_DOMICILIO, ENVIO_RETIRO] : [ENVIO_DOMICILIO]
-  const [config, setConfig] = useState({ tarjetaOnvo: false, sinpeManual: false })
+  const [config, setConfig] = useState({ tarjetaOnvo: false })
   useEffect(() => {
     paymentService.getCheckoutConfig()
-      .then(({ data }) => setConfig({ tarjetaOnvo: tarjetaOnvoDesdeConfig(data), sinpeManual: sinpeManualDesdeConfig(data) }))
-      .catch(() => setConfig({ tarjetaOnvo: false, sinpeManual: false }))
+      .then(({ data }) => setConfig({ tarjetaOnvo: tarjetaOnvoDesdeConfig(data) }))
+      .catch(() => setConfig({ tarjetaOnvo: false }))
   }, [])
   const { iniciarPago, estado: estadoPago, error: errorPago } = usePayment()
   const metodosPago = [
     PAGO_PRINCIPAL,
-    ...(config.sinpeManual ? [PAGO_SINPE_MANUAL] : []),
     ...(efectivoDisponible(carrito.map((c) => c.producto)) ? [PAGO_EFECTIVO] : []),
   ]
   const errorVisible = error ?? errorPago
@@ -114,7 +112,7 @@ export default function TiendaCheckoutPage() {
       const notas = [form.notas.trim(), encomienda.trim() ? `Encomienda: ${encomienda.trim()}` : ''].filter(Boolean).join(' | ')
       if (form.metodoPago !== PAGO_TIENDA_EFECTIVO) {
         // Mismo flujo que el marketplace: /payments/checkout + redirección a ONVO (fail-closed sin ONVO).
-        const provider = proveedorTienda(form.metodoPago, config.tarjetaOnvo, config.sinpeManual)
+        const provider = proveedorTienda(form.metodoPago, config.tarjetaOnvo)
         if (!provider) {
           setError('El pago con tarjeta o SINPE no está disponible en este momento. Intentá más tarde.')
           return
@@ -122,7 +120,6 @@ export default function TiendaCheckoutPage() {
         await iniciarPago(
           payloadCheckoutTienda({ ...form, ...destino, notas, items: itemsParaPedido() as { productoId: unknown; cantidad: number }[] }, provider, !authToken),
           !authToken,
-          provider === 'SINPE',
         )
         return
       }
