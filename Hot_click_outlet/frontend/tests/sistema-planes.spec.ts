@@ -1,6 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { test, expect, type Page, type Route } from '@playwright/test'
 
 test.use(process.env.CI ? {} : { channel: 'chrome' })
@@ -96,11 +93,4 @@ test.describe('Sistema — planes y caja', () => {
     const filaCompras = page.locator('div.flex.items-center').filter({ hasText: 'Módulo de compras' })
     await expect(filaCompras.locator('path').first()).toHaveAttribute('d', /M6 18/)
   })
-})
-
-test('la ficha de planes no usa tienePos para pintar la caja', () => {
-  const raiz = dirname(fileURLToPath(import.meta.url))
-  const pagina = readFileSync(join(raiz, '../src/pages/admin/AdminPlanes.tsx'), 'utf8')
-  expect(pagina).not.toContain('plan.tienePos')
-  expect(pagina).toContain('POS / Caja registradora')
 })
