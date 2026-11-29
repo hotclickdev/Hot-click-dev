@@ -5,7 +5,6 @@ import com.hotclick.model.Empresa;
 import com.hotclick.model.Plan;
 import com.hotclick.model.Suscripcion;
 import com.hotclick.repository.SuscripcionRepository;
-import com.hotclick.service.StripeService;
 import com.hotclick.service.onvo.OnvoBillingClient;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -29,7 +28,6 @@ class CancelarTrialConTarjetaTest {
     private SuscripcionBillingService servicio(SuscripcionRepository repo, OnvoBillingClient onvo) {
         SuscripcionBillingService s = new SuscripcionBillingService();
         ReflectionTestUtils.setField(s, "suscripcionRepo", repo);
-        ReflectionTestUtils.setField(s, "stripeService", mock(StripeService.class));
         ReflectionTestUtils.setField(s, "planSupport", mock(SuscripcionPlanSupport.class));
         ReflectionTestUtils.setField(s, "onvoBilling", onvo);
         ReflectionTestUtils.setField(s, "self", s);

@@ -1,6 +1,6 @@
 ---
-description: La fila de abuso se actualiza en el mismo cambio que login, tenant, Stripe o el copilot.
-globs: Hot_click_outlet/src/main/java/com/hotclick/security/**,Hot_click_outlet/src/main/java/com/hotclick/service/stripe/**,Hot_click_outlet/src/main/java/com/hotclick/service/copilot/**,Hot_click_outlet/src/main/java/com/hotclick/controller/AiCopilotController.java,Hot_click_outlet/src/main/java/com/hotclick/service/AiCopilotService.java,docs/security/amenazas-activas.md
+description: La fila de abuso se actualiza en el mismo cambio que login, tenant o el copilot.
+globs: Hot_click_outlet/src/main/java/com/hotclick/security/**,Hot_click_outlet/src/main/java/com/hotclick/service/copilot/**,Hot_click_outlet/src/main/java/com/hotclick/controller/AiCopilotController.java,Hot_click_outlet/src/main/java/com/hotclick/service/AiCopilotService.java,docs/security/amenazas-activas.md
 alwaysApply: false
 ---
 

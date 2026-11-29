@@ -219,7 +219,7 @@ public class SuscripcionOnvoChangeService implements PlanPagoConfirmado {
         Suscripcion sub = suscripcionRepo.findActivaByEmpresaId(empresaId).orElse(null);
         if (tieneStripeActivo(sub)) {
             throw new IllegalStateException(
-                "Tenés una suscripción Stripe activa. Cancelala desde el portal antes de cambiar a ONVO.");
+                "Tenés una suscripción Stripe activa. Contactá a soporte para cancelarla antes de cambiar a ONVO.");
         }
 
         // Emprendedor ya no es gratis para quien tomó el trial o entró sin cupo: no «baja a gratis», paga US$9 por ONVO.

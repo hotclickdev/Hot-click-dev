@@ -11,10 +11,7 @@ export default function AdminSuscripcion() {
   const [sub, setSub] = useState<SuscripcionInfo | null>(null)
   const [facturas, setFacturas] = useState<FacturaBilling[]>([])
   const [cargando, setCargando] = useState(true)
-  const [cancelando, setCancelando] = useState(false)
-  const [abriendo, setAbriendo] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [confirmarCancelar, setConfirmarCancelar] = useState(false)
   const { planNombre, loadTenantInfo } = useTenantStore()
   const navigate = useNavigate()
   const [params] = useSearchParams()
@@ -38,36 +35,6 @@ export default function AdminSuscripcion() {
     }).finally(() => setCargando(false))
   }, [])
 
-  async function abrirPortal() {
-    setAbriendo(true)
-    try {
-      const { data } = await billingService.crearPortal()
-      const url = data && typeof data === 'object' && 'portalUrl' in data
-        ? (data as { portalUrl?: unknown }).portalUrl
-        : undefined
-      if (typeof url === 'string' && url) globalThis.open(url, '_blank')
-    } catch (err: unknown) {
-      console.error('[AdminSuscripcion] portal', err)
-      setError('No se pudo abrir el portal de pagos')
-    } finally {
-      setAbriendo(false)
-    }
-  }
-
-  async function cancelarSuscripcion() {
-    setCancelando(true)
-    try {
-      await billingService.cancelar(false)
-      setSub(prev => prev ? { ...prev, cancelarAlVencer: true } : prev)
-      setConfirmarCancelar(false)
-    } catch (err: unknown) {
-      console.error('[AdminSuscripcion] cancelar', err)
-      setError('Error al cancelar la suscripción')
-    } finally {
-      setCancelando(false)
-    }
-  }
-
   if (cargando) {
     return (
       <div className="flex justify-center py-20">
@@ -78,7 +45,6 @@ export default function AdminSuscripcion() {
 
   const estado = sub?.estado ?? 'SIN_SUSCRIPCION'
   const esTrial = estado === 'TRIAL'
-  const tieneStripe = sub?.tieneStripe
 
   return (
     <div className="p-6 max-w-3xl mx-auto space-y-6">
@@ -102,18 +68,10 @@ export default function AdminSuscripcion() {
       <SuscripcionKpis planNombre={planNombre} estado={estado} esTrial={esTrial} sub={sub} />
       <SuscripcionAcciones
         esTrial={esTrial}
-        tieneStripe={tieneStripe}
         planDePago={planNombre === 'PYME' || planNombre === 'NEGOCIO_PLUS'}
         sub={sub}
         estado={estado}
-        confirmarCancelar={confirmarCancelar}
-        cancelando={cancelando}
-        abriendo={abriendo}
         onVerPlanes={() => navigate('/admin/billing/planes')}
-        onAbrirPortal={abrirPortal}
-        onPedirConfirmacion={() => setConfirmarCancelar(true)}
-        onCancelarConfirmacion={() => setConfirmarCancelar(false)}
-        onConfirmarCancelar={cancelarSuscripcion}
       />
       <SuscripcionFacturas facturas={facturas} />
     </div>

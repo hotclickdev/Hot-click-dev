@@ -48,7 +48,6 @@ public class SuscripcionQueryService {
         info.put("fechaFin", sub.getFechaFin());
         info.put("trialEnd", sub.getTrialEnd());
         info.put("cancelarAlVencer", sub.getCancelarAlVencer());
-        info.put("tieneStripe", sub.getStripeSubscriptionId() != null);
         // QA3-023: plan elegido que espera la confirmación de ONVO (el vigente sigue en planNombre).
         Plan pendiente = sub.getPlanPendiente();
         if (pendiente != null) {

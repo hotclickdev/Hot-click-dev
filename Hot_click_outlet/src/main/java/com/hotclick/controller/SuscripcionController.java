@@ -6,7 +6,6 @@ import com.hotclick.repository.PlanRepository;
 import com.hotclick.security.TenantContext;
 import com.hotclick.service.SuscripcionService;
 import com.hotclick.service.auth.AuthSupport;
-import com.stripe.exception.StripeException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -152,24 +151,6 @@ public class SuscripcionController {
         return cambiarPlan(planId, request);
     }
 
-    /** Genera URL del Customer Portal de Stripe (auto-gestión de pago/facturación). */
-    @PostMapping("/portal")
-    @PreAuthorize("hasAnyRole('EMPRENDEDOR', 'ADMIN')")
-    public ResponseEntity<Map<String, Object>> crearPortal() {
-        Long empresaId = TenantContext.get();
-        if (empresaId == null) return ResponseEntity.status(401).build();
-        if (!propietarioGuard.puedeGestionarEmpresa(empresaId)) return soloPropietario(); // QA3-012
-        try {
-            String url = suscripcionService.crearPortalUrl(empresaId);
-            return ResponseEntity.ok(Map.of("portalUrl", url));
-        } catch (StripeException e) {
-            log.error("[billing] Error creando portal empresa={}: {}", empresaId, e.getMessage());
-            return ResponseEntity.status(502).body(Map.of(KEY_ERROR, "Error con Stripe"));
-        } catch (IllegalStateException e) {
-            return ResponseEntity.badRequest().body(Map.of(KEY_ERROR, MSG_SOLICITUD));
-        }
-    }
-
     /** Cancela la suscripción activa (al final del período por defecto). */
     @PostMapping("/cancelar")
     @PreAuthorize("hasRole('EMPRENDEDOR')")
@@ -195,9 +176,6 @@ public class SuscripcionController {
             return ResponseEntity.status(422).body(Map.of(
                 KEY_ERROR, com.hotclick.exception.CambioPlanRequiereSolicitudException.MENSAJE,
                 KEY_CODIGO, com.hotclick.exception.CambioPlanRequiereSolicitudException.CODIGO));
-        } catch (StripeException e) {
-            log.error("[billing] Error cancelando empresa={}: {}", empresaId, e.getMessage());
-            return ResponseEntity.status(502).body(Map.of(KEY_ERROR, "Error con Stripe"));
         } catch (NoSuchElementException e) {
             return ResponseEntity.badRequest().body(Map.of(KEY_ERROR, MSG_SOLICITUD));
         }

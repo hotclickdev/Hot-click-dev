@@ -2990,7 +2990,7 @@
     "sysSupabaseDesc": "DB & Storage",
     "sysRenderDesc": "Production server",
     "sysSendGridDesc": "Transactional email",
-    "sysStripeDesc": "Payment gateway",
+    "sysPagosDesc": "ONVO (card and SINPE)",
     "pwdStrengthWeak": "Very weak",
     "pwdStrengthFair": "Weak",
     "pwdStrengthGood": "Moderate",

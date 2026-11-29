@@ -174,7 +174,7 @@ export default function SeccionSistema({ toast }: { toast: ToastFn }) {
             { label: 'Base de datos',     descKey: 'adminConfig.sysSupabaseDesc', color: '#3ecf8e', icon: DBIcon },
             { label: 'Servidor',          descKey: 'adminConfig.sysRenderDesc',   color: '#46e3b7', icon: ServerIcon },
             { label: 'Correo electrónico',descKey: 'adminConfig.sysSendGridDesc', color: '#1a82e2', icon: MailIcon },
-            { label: 'Pasarela de pagos', descKey: 'adminConfig.sysStripeDesc', color: 'var(--hc-blue-300)', icon: CardIcon },
+            { label: 'Pasarela de pagos', descKey: 'adminConfig.sysPagosDesc', color: 'var(--hc-blue-300)', icon: CardIcon },
           ].map(({ label, descKey, color, icon: Icon }) => (
             <div key={label}
               style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '12px', borderRadius: '10px', background: 'var(--hc-surface-2)', border: '1px solid var(--hc-border)', cursor: 'pointer', transition: 'border-color .2s' }}

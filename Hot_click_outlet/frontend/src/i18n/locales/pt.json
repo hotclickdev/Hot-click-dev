@@ -2990,7 +2990,7 @@
     "sysSupabaseDesc": "BD & Armazenamento",
     "sysRenderDesc": "Servidor de produção",
     "sysSendGridDesc": "E-mail transacional",
-    "sysStripeDesc": "Gateway de pagamento",
+    "sysPagosDesc": "ONVO (cartão e SINPE)",
     "pwdStrengthWeak": "Muito fraca",
     "pwdStrengthFair": "Fraca",
     "pwdStrengthGood": "Moderada",

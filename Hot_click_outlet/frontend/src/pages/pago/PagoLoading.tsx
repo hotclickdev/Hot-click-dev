@@ -7,14 +7,14 @@ import { BENEFITS, mensajeCargaPago } from './pagoHelpers'
 
 type PagoLoadingProps = {
   estado: string
-  stripeApproved: boolean
+  pasarelaAprobada: boolean
 }
 
 /**
  * Pantalla de espera mientras se verifica o captura el pago (derivado de Figma: marco de pago `29:1932`,
  * círculo de estado, barra azul y tarjeta clara con el beneficio rotativo).
  */
-export default function PagoLoading({ estado, stripeApproved }: PagoLoadingProps) {
+export default function PagoLoading({ estado, pasarelaAprobada }: PagoLoadingProps) {
   const { t } = useTranslation()
   const [progress, setProgress] = useState(0)
   const [benefitIdx, setBenefitIdx] = useState(0)
@@ -42,7 +42,7 @@ export default function PagoLoading({ estado, stripeApproved }: PagoLoadingProps
 
   return (
     <MarcoPago>
-      <CargaComprador titulo={t('payment.carga.gracias')} texto={mensajeCargaPago(estado, stripeApproved, t)}>
+      <CargaComprador titulo={t('payment.carga.gracias')} texto={mensajeCargaPago(estado, pasarelaAprobada, t)}>
         <div className="flex w-full flex-col gap-4">
           <div>
             <div className="h-1 w-full overflow-hidden rounded-[2px] bg-hc-n-200">

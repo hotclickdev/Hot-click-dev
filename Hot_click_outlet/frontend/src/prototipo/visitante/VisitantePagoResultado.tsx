@@ -27,7 +27,7 @@ const WA = `https://wa.me/${WHATSAPP_HOTCLICK}`
 export default function VisitantePagoResultado() {
   const [params] = useSearchParams()
   const { pathname, search } = useLocation()
-  const { stripeApproved, esCancelacion } = leerParamsPago(params, pathname)
+  const { pasarelaAprobada, esCancelacion } = leerParamsPago(params, pathname)
   const numeroPedido = pedidoDesdeBusqueda(search)
   const { clearCart } = useCartStore()
   const { token } = useAuthStore()
@@ -67,7 +67,7 @@ export default function VisitantePagoResultado() {
   }
 
   if (estaOcupado(estado)) {
-    return <VisitanteEstadoCarga estado={estado} stripeApproved={stripeApproved} />
+    return <VisitanteEstadoCarga estado={estado} pasarelaAprobada={pasarelaAprobada} />
   }
 
   if (estado === 'success') {
@@ -86,7 +86,7 @@ export default function VisitantePagoResultado() {
     return (
       <VisitanteEstadoPendiente
         pagoData={pagoData as PagoResumen | null}
-        stripeApproved={stripeApproved}
+        pasarelaAprobada={pasarelaAprobada}
       />
     )
   }
@@ -96,10 +96,10 @@ export default function VisitantePagoResultado() {
 
 function VisitanteEstadoCarga({
   estado,
-  stripeApproved,
+  pasarelaAprobada,
 }: {
   estado: string
-  stripeApproved: boolean
+  pasarelaAprobada: boolean
 }) {
   const { t } = useTranslation()
   return (
@@ -108,7 +108,7 @@ function VisitanteEstadoCarga({
         <IconoEscudo className="size-8 animate-pulse" />
       </div>
       <h1 className="font-display text-xl font-bold">¡Gracias por tu compra!</h1>
-      <p className="mt-2 text-sm text-hc-muted">{mensajeCargaPago(estado, stripeApproved, t)}</p>
+      <p className="mt-2 text-sm text-hc-muted">{mensajeCargaPago(estado, pasarelaAprobada, t)}</p>
       <p className="mt-6 text-xs text-hc-muted">Esto puede tardar unos segundos…</p>
     </VisitanteMain>
   )
@@ -229,10 +229,10 @@ function VisitanteEstadoCancelado() {
 
 function VisitanteEstadoPendiente({
   pagoData,
-  stripeApproved,
+  pasarelaAprobada,
 }: {
   pagoData: PagoResumen | null
-  stripeApproved: boolean
+  pasarelaAprobada: boolean
 }) {
   const { t } = useTranslation()
   return (
@@ -240,8 +240,8 @@ function VisitanteEstadoPendiente({
       <div className="mx-auto mb-6 flex size-16 items-center justify-center rounded-full bg-amber-500/15 text-amber-500">
         <IconoAlerta className="size-8" />
       </div>
-      <h1 className="font-display text-2xl font-bold">{tituloPendiente(stripeApproved, t)}</h1>
-      <p className="mt-2 text-sm text-hc-muted">{subtituloPendiente(stripeApproved, t)}</p>
+      <h1 className="font-display text-2xl font-bold">{tituloPendiente(pasarelaAprobada, t)}</h1>
+      <p className="mt-2 text-sm text-hc-muted">{subtituloPendiente(pasarelaAprobada, t)}</p>
       {pagoData?.numeroPedido ? (
         <div className="mt-6 rounded-2xl border border-hc-border bg-hc-surface p-3 text-sm">
           <span className="text-hc-muted">Pedido: </span>
