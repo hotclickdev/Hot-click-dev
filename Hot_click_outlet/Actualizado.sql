@@ -4947,3 +4947,10 @@ CREATE TABLE IF NOT EXISTS hot_click_contador_param_tb (
     valor VARCHAR(400) NOT NULL DEFAULT '',
     actualizado_en TIMESTAMP NOT NULL DEFAULT NOW()
 );
+-- V280 · AG-02: dedup persistente de mensajes entrantes de Meta (WhatsApp, Instagram, Messenger).
+CREATE TABLE IF NOT EXISTS hot_click_canal_evento_procesado_tb (
+    evento_id VARCHAR(200) NOT NULL PRIMARY KEY,
+    canal     VARCHAR(20)  NOT NULL,
+    creado    TIMESTAMP    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_canal_evento_procesado_creado ON hot_click_canal_evento_procesado_tb (creado);
