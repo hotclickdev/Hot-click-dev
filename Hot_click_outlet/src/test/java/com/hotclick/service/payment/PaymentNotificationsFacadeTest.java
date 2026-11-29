@@ -4,7 +4,6 @@ import com.hotclick.model.Empresa;
 import com.hotclick.model.Pago;
 import com.hotclick.model.Pedido;
 import com.hotclick.service.AggregatorService;
-import com.hotclick.service.N8nWebhookService;
 import com.hotclick.service.NotificacionEmailService;
 import com.hotclick.service.VentaAvisoService;
 import com.hotclick.service.WebhookDispatcherService;
@@ -34,7 +33,6 @@ class PaymentNotificationsFacadeTest {
 
     @Mock NotificacionEmailService notificacionEmailService;
     @Mock VentaAvisoService ventaAvisoService;
-    @Mock N8nWebhookService n8nWebhookService;
     @Mock WebhookDispatcherService webhookDispatcher;
     @Mock AggregatorService aggregatorService;
     @Mock PostHogCaptureService postHogCaptureService;
