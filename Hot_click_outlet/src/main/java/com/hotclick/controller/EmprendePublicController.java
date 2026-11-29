@@ -19,6 +19,10 @@ public class EmprendePublicController {
 
     private final PreciosPlanesConfig preciosPlanes;
 
+    /** Meses gratis con y sin cupo (días), desde config. Sin bean (tests con constructor) no se publican. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hotclick.service.suscripcion.OfertaMesesGratis ofertaMeses;
+
     public EmprendePublicController(CupoEmprendedorService cupoEmprendedorService, PreciosPlanesConfig preciosPlanes) {
         this.cupoEmprendedorService = cupoEmprendedorService;
         this.preciosPlanes = preciosPlanes;
@@ -33,6 +37,13 @@ public class EmprendePublicController {
         m.put("cuposGratisDisponibles", e.cuposGratisDisponibles());
         // Período gratis en palabras (p. ej. «3 meses»), derivado de TRIAL_EMPRENDEDOR_DIAS; la UI no lo fija.
         m.put("periodoGratis", e.periodoGratis());
+        // Meses gratis calculados en el servidor: con cupo (primeros N) y sin cupo (del N+1 en adelante); la UI los
+        // convierte a texto traducido. «Actuales» es lo que recibiría hoy quien llegue: con cupo el primero, si no el segundo.
+        if (ofertaMeses != null) {
+            m.put("diasGratisConCupo", ofertaMeses.diasConCupo());
+            m.put("diasGratisSinCupo", ofertaMeses.diasSinCupo());
+            m.put("diasGratisActuales", ofertaMeses.diasEmprendedor(e.hayCupoGratis()));
+        }
         // Mensualidad USD de Emprendedor sin cupo, solo desde config; null si no está fijada (la UI no inventa monto).
         BigDecimal usd = preciosPlanes.precioUsd("EMPRENDEDOR").filter(v -> v.signum() > 0).orElse(null);
         m.put("mensualidadUsdSinCupo", usd);

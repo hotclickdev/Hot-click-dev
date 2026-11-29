@@ -19,12 +19,15 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Política del primer mes gratis de PYME / NEGOCIO_PLUS: una sola vez por negocio, sin cupo, y sin perder nunca los
- * días que le queden del trial Emprendedor.
+ * Política de los meses gratis de los planes de pago, una sola vez por negocio, sin perder nunca los días que le
+ * queden del trial Emprendedor. Los meses salen de {@link TrialPlanesPagoConfig} (por plan): PYME y NEGOCIO_PLUS 1 mes
+ * y EMPRENDEDOR 1 mes para quien no obtuvo puesto en el cupo (del negocio 71 en adelante). Los primeros N del cupo
+ * Emprendedor reciben el trial de {@link TrialEmprendedorConfig} (2 meses) y NO reciben además este mes.
  *
- * <p>Elegible = plan en la lista, N &gt; 0, nunca marcado, SIN historial de plan de pago (PYME/NEGOCIO_PLUS que se
- * haya activado alguna vez, o plan actual de pago) y NO en impago (tienda suspendida o plan PAST_DUE / VENCIDO: esos
- * pagan de inmediato). La marca se escribe con un UPDATE condicional, nunca con {@code save()} de la entidad.
+ * <p>Elegible = plan con beneficio, días &gt; 0, nunca marcado, SIN historial de plan de pago (PYME/NEGOCIO_PLUS que se
+ * haya activado alguna vez, o plan actual de pago), NO en impago (tienda suspendida o plan PAST_DUE / VENCIDO: esos
+ * pagan de inmediato) y, si el destino es EMPRENDEDOR, sin puesto de cupo (ya tuvo su trial) ni cupo pendiente de
+ * aprobación. La marca se escribe con un UPDATE condicional, nunca con {@code save()} de la entidad.
  */
 @Service
 public class TrialPlanesPagoService {
@@ -69,7 +72,15 @@ public class TrialPlanesPagoService {
             || ESTADOS_PLAN_IMPAGO.contains(String.valueOf(empresa.getEstadoPlan()))) {
             return false;
         }
-        return !tieneHistorialDePago(empresa);
+        if ("EMPRENDEDOR".equalsIgnoreCase(planDestino)
+            && (TrialEmprendedorService.tuvoTrial(empresa)
+                || Constants.ESTADO_PLAN_PENDIENTE_CUPO.equals(empresa.getEstadoPlan()))) {
+            return false;
+        }
+        if (tieneHistorialDePago(empresa)) return false;
+        // Destino EMPRENDEDOR: una suscripción Emprendedor ya activada (cualquier proveedor) cuenta como mes usado.
+        return !("EMPRENDEDOR".equalsIgnoreCase(planDestino) && suscripcionRepo != null && empresa.getId() != null
+            && suscripcionRepo.tuvoEmprendedorActivado(empresa.getId()));
     }
 
     private boolean tieneHistorialDePago(Empresa empresa) {
@@ -93,12 +104,12 @@ public class TrialPlanesPagoService {
 
     /** Igual que {@link #diasTrial} pero partiendo de unos días base (Emprendedor o de la suscripción vieja), una sola vez. */
     public int aplicar(Empresa empresa, String planDestino, int diasBase) {
-        return elegible(empresa, planDestino) ? Math.max(diasBase, config.dias()) : diasBase;
+        return elegible(empresa, planDestino) ? Math.max(diasBase, config.diasDe(planDestino)) : diasBase;
     }
 
-    /** Días configurados (N) del primer mes gratis. */
-    public int diasConfigurados() {
-        return config.dias();
+    /** Días gratis configurados para el plan (meses del plan × días por mes); 0 si el plan no tiene beneficio. */
+    public int diasConfigurados(String planDestino) {
+        return config.diasDe(planDestino);
     }
 
     /** Marca incondicional bajo el lock del alta (UPDATE condicional en BD; la entidad en memoria también). */
@@ -126,6 +137,11 @@ public class TrialPlanesPagoService {
     /**
      * Soporte: libera la marca de un negocio (p. ej. abandonó antes de guardar la tarjeta). Motivo obligatorio y
      * asiento de auditoría. Devuelve true si había marca. La elegibilidad igual exige no tener historial de pago.
+     *
+     * <p>Decisión (29-nov-2026): liberar la marca NO devuelve ni toca el cupo de los primeros N de Emprendedor (ese
+     * contador vive en {@code CupoEmprendedorService} y solo baja al rechazar o borrar el negocio, nunca por esta vía).
+     * Un negocio liberado vuelve a ser elegible a lo sumo para el mes normal de su plan, nunca para los 2 meses del
+     * cupo: así soporte no puede usarlo para regalar el beneficio mayor dos veces.
      */
     @Transactional
     public boolean liberarMarca(Long empresaId, String motivo) {
