@@ -43,6 +43,10 @@ public class TrialPlanesPagoService {
     @Autowired(required = false)
     private CacheManager cacheManager;
 
+    /** Defensa en profundidad del endpoint de soporte: sin scope (o sin admin real) no se libera nada. */
+    @Autowired(required = false)
+    private com.hotclick.security.CompanyScope companyScope;
+
     @Autowired
     public TrialPlanesPagoService(TrialPlanesPagoConfig config, EmpresaRepository empresaRepo,
                                   SuscripcionRepository suscripcionRepo) {
@@ -125,6 +129,7 @@ public class TrialPlanesPagoService {
      */
     @Transactional
     public boolean liberarMarca(Long empresaId, String motivo) {
+        exigirAdmin();
         if (empresaId == null || motivo == null || motivo.isBlank()) {
             throw new IllegalArgumentException("El motivo es obligatorio.");
         }
@@ -141,5 +146,13 @@ public class TrialPlanesPagoService {
         }
         log.info("[primer-mes-gratis] marca liberada por admin empresa={} habia={}", empresaId, habia);
         return habia;
+    }
+
+    /** Solo un ADMIN de plataforma sin impersonar (mismo patrón que FiscalVerificacionService). */
+    private void exigirAdmin() {
+        if (companyScope == null || !companyScope.isAdminIT() || companyScope.isImpersonating()) {
+            throw new com.hotclick.exception.TenantAccessDeniedException(
+                "Solo un administrador de plataforma libera el primer mes gratis");
+        }
     }
 }

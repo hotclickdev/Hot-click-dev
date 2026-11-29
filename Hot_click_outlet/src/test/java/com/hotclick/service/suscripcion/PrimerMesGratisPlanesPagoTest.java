@@ -404,6 +404,9 @@ class PrimerMesGratisPlanesPagoTest {
         when(empresaRepo.limpiarPrimerMesGratis(10L)).thenReturn(1);
         ReflectionTestUtils.setField(politica, "auditoria", auditoria);
         ReflectionTestUtils.setField(politica, "cacheManager", cacheManager);
+        var scope = org.mockito.Mockito.mock(com.hotclick.security.CompanyScope.class);
+        when(scope.isAdminIT()).thenReturn(true);
+        ReflectionTestUtils.setField(politica, "companyScope", scope);
 
         assertThatThrownBy(() -> politica.liberarMarca(10L, "  ")).isInstanceOf(IllegalArgumentException.class);
         verify(empresaRepo, never()).limpiarPrimerMesGratis(any());
@@ -414,6 +417,21 @@ class PrimerMesGratisPlanesPagoTest {
         verify(auditoria).registrar(eq("PRIMER_MES_GRATIS_LIBERAR"), eq("Empresa"), eq(10L), eq(10L),
             org.mockito.ArgumentMatchers.contains("Abandono antes de la tarjeta"));
         verify(cache).evict(10L);
+    }
+
+    @Test
+    @DisplayName("Admin: liberarMarca rechaza sin admin de plataforma, impersonando o sin scope (no toca la marca)")
+    void liberarMarcaSoloAdminSinImpersonar() {
+        var noAdmin = org.mockito.Mockito.mock(com.hotclick.security.CompanyScope.class);
+        var impersonando = org.mockito.Mockito.mock(com.hotclick.security.CompanyScope.class);
+        when(impersonando.isAdminIT()).thenReturn(true);
+        when(impersonando.isImpersonating()).thenReturn(true);
+        for (var scope : new com.hotclick.security.CompanyScope[]{null, noAdmin, impersonando}) {
+            ReflectionTestUtils.setField(politica, "companyScope", scope);
+            assertThatThrownBy(() -> politica.liberarMarca(10L, "Abandono antes de la tarjeta"))
+                .isInstanceOf(com.hotclick.exception.TenantAccessDeniedException.class);
+        }
+        verify(empresaRepo, never()).limpiarPrimerMesGratis(any());
     }
 
     @Test

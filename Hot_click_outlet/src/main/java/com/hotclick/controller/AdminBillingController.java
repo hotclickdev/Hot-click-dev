@@ -46,6 +46,10 @@ public class AdminBillingController {
             @jakarta.validation.Valid @org.springframework.web.bind.annotation.RequestBody
             com.hotclick.dto.LiberarPrimerMesGratisRequest body) {
         companyScope.assertCanAccess(id);
+        if (trialPlanesPago == null) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "Primer mes gratis no disponible");
+        }
         boolean habia = trialPlanesPago.liberarMarca(id, body.motivo());
         return ResponseDTO.success(habia ? "Marca liberada" : "El negocio no tenía marca", java.util.Map.of("liberada", habia));
     }
