@@ -94,7 +94,7 @@ test.describe('Mi cuenta', () => {
     await expect(hoja).toBeVisible()
     // Comprador: hoja inferior y campo de Figma (28:1110), no el Modal/Input viejos.
     await expect(hoja.getByLabel('Contraseña actual')).toHaveClass(/rounded-\[12px\]/)
-    await expect(hoja.getByRole('button', { name: 'Actualizar contraseña' })).toHaveClass(/bg-hc-primary-boton/)
+    await expect(hoja.getByRole('button', { name: 'Actualizar contraseña' })).toHaveClass(/bg-hc-red-500/)
   })
 
   test('sin sesión, /perfil lleva al login con retorno', async ({ browser }) => {
