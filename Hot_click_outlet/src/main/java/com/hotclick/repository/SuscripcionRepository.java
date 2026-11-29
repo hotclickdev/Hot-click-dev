@@ -179,6 +179,14 @@ public interface SuscripcionRepository extends JpaRepository<Suscripcion, Long> 
         + " AND s.estado IN ('ACTIVO', 'PAST_DUE', 'CANCELADO', 'VENCIDO')")
     boolean tuvoPlanDePago(@Param("empresaId") Long empresaId);
 
+    /**
+     * V266: true si el negocio tuvo una suscripción de EMPRENDEDOR que llegó a activarse (ACTIVO, PAST_DUE, CANCELADO o
+     * VENCIDO) con CUALQUIER proveedor (ONVO, Stripe legado u otro, con o sin onvo_subscription_id).
+     */
+    @Query("SELECT COUNT(s) > 0 FROM Suscripcion s WHERE s.empresa.id = :empresaId AND s.plan.nombre = 'EMPRENDEDOR'"
+        + " AND s.estado IN ('ACTIVO', 'PAST_DUE', 'CANCELADO', 'VENCIDO')")
+    boolean tuvoEmprendedorActivado(@Param("empresaId") Long empresaId);
+
     /** Admin: tiendas en periodo de gracia (mensualidad PAST_DUE), con empresa para listar. */
     @Query("SELECT s FROM Suscripcion s JOIN FETCH s.empresa WHERE s.estado = 'PAST_DUE' ORDER BY s.fechaFin ASC")
     List<Suscripcion> findPastDueConEmpresa();

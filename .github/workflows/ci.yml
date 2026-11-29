@@ -297,6 +297,37 @@ jobs:
           path: Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.integration.TelegramVinculacionCanjeConcurrentePostgresTest.xml
           if-no-files-found: error
 
+      # Meses gratis por plan (PR 683): cupo Emprendedor (V207, trigger de liberacion, liberar puesto que marca
+      # primer_mes_gratis_usado_en y contador atomico de los 70) en PostgreSQL real. Paso APARTE, gate fail-on-skip
+      # (XML fresco, 8 casos exactos, 0 skipped/fallos/errores). Mismo servicio Postgres del job; schema propio del test.
+      - name: "Autotest gate cupo emprendedor PG"
+        if: always()
+        run: python3 -m unittest scripts/ci/test_cupo_emprendedor_pg_surefire.py
+
+      - name: "Marca de inicio cupo emprendedor PG"
+        if: always()
+        run: |
+          rm -f Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.repository.CupoEmprendedorPostgresTest.xml
+          touch "$RUNNER_TEMP/cupo-emprendedor-pg-inicio"
+
+      - name: CupoEmprendedorPostgresTest (cupo de 70, liberar puesto y concurrencia)
+        if: always()
+        run: mvn -f Hot_click_outlet/pom.xml -Dtest=CupoEmprendedorPostgresTest test --no-transfer-progress
+        env:
+          HC_PG_TEST_URL: jdbc:postgresql://127.0.0.1:5432/hotclick_qa_alta?user=hotclick_qa&password=hotclick_qa
+
+      - name: "Gate cupo emprendedor PG: corrio, fresco, 8 casos, 0 skipped/fallos/errores"
+        if: always()
+        run: python3 scripts/ci/cupo-emprendedor-pg-surefire.py Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.repository.CupoEmprendedorPostgresTest.xml "$RUNNER_TEMP/cupo-emprendedor-pg-inicio"
+
+      - name: Reporte Surefire cupo emprendedor (sin secretos)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: cupo-emprendedor-pg-surefire
+          path: Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.repository.CupoEmprendedorPostgresTest.xml
+          if-no-files-found: error
+
   frontend:
     name: Build React
     runs-on: ubuntu-latest

@@ -37,6 +37,16 @@ public class SuscripcionController {
     /** Oferta genérica de primer mes gratis (V264). Sin bean (tests con constructor) => diasPrueba 0. */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hotclick.service.suscripcion.TrialPlanesPagoConfig trialPlanesPago;
+
+    /** Oferta de meses gratis con el cupo de Emprendedor (calculada en el servidor). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hotclick.service.suscripcion.OfertaMesesGratis ofertaMeses;
+
+    private int diasPrueba(String plan) {
+        if (ofertaMeses != null) return ofertaMeses.diasOferta(plan);
+        return trialPlanesPago == null ? 0 : trialPlanesPago.diasOferta(plan);
+    }
+
     private final com.hotclick.security.PropietarioGuard propietarioGuard;
     /** MEDIO-3: opcional para no romper los slices MVC que no lo declaran; sin él el endpoint responde 503. */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -92,7 +102,7 @@ public class SuscripcionController {
             m.put("moneda", preciosPlanes.monedaPublica().orElse(null));
             m.put("comisionPorcentaje", p.comisionPorcentaje());
             m.put("comisionMinimaCrc", 0); // V185: sin mínimo por venta
-            m.put("diasPrueba", trialPlanesPago == null ? 0 : trialPlanesPago.diasOferta(p.nombre()));
+            m.put("diasPrueba", diasPrueba(p.nombre()));
             return m;
         }).toList();
         return ResponseEntity.ok(result);
