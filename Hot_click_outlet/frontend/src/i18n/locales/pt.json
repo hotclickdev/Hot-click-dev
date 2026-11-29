@@ -343,8 +343,7 @@
     "incluyeItem2": "5 usuários",
     "incluyeItem3": "2 depósitos e 2 caixas",
     "incluyeItem4": "Compras e estoque",
-    "incluyeItem5": "Vale-presente",
-    "incluyeItem6": "Relatórios avançados",
+    "incluyeItem5": "Relatórios avançados",
     "incluyeIA": "Hot IA: 80 créditos/mês incluídos",
     "panelTitle": "Tudo o que você controla pelo painel",
     "panelPosTitulo": "Ponto de Venda",
@@ -1022,11 +1021,6 @@
     "notasTitulo": "Notas para o pedido (opcional)",
     "notasPh": "Instruções especiais, horário preferido, etc.",
     "notasAyuda": "A loja recebe a sua nota junto com o pacote.",
-    "cuponPh": "Código do cupom",
-    "giftCardPh": "Código do cartão-presente",
-    "giftCardAyuda": "O cartão-presente é aplicado com a sua conta iniciada.",
-    "giftCardLinea": "Cartão-presente",
-    "agregarCupon": "Adicionar cupom",
     "envioTotal_one": "Envio total ({{count}} pacote)",
     "envioTotal_other": "Envio total ({{count}} pacotes)"
   },
@@ -1443,34 +1437,6 @@
     "guestPhoneRequired": "Telefone *",
     "guestPhoneHelp": "Obrigatório para entrega a domicílio (8 dígitos)",
     "guestLoginLink": "Já tem conta? Entrar",
-    "codigo": {
-      "titulo": "Cartão-presente ou cupom",
-      "cuponTitulo": "Cupom de desconto",
-      "aplicar": "Aplicar",
-      "quitar": "Remover",
-      "validando": "Validando…",
-      "giftPlaceholder": "Código do cartão-presente",
-      "giftAria": "Código do cartão-presente",
-      "giftInvalidoTitulo": "Código inválido, vencido ou sem saldo",
-      "giftInvalidoAyuda": "Confira se está escrito corretamente. Se for um cupom de desconto, digite-o no campo de cupom.",
-      "giftValidoTitulo": "Cartão-presente válido",
-      "saldoDisponible": "Saldo disponível",
-      "seAplica": "Aplicado a este pedido",
-      "saldoRestante": "Saldo restante",
-      "cuponPlaceholder": "Código do cupom",
-      "cuponAria": "Código do cupom",
-      "cuponInvalidoTitulo": "Código inválido ou indisponível",
-      "cuponValidoTitulo": "Cupom válido",
-      "cuponDescuento": "{{porcentaje}}% de desconto aplicado",
-      "lineaGift": "Cartão-presente {{codigo}}",
-      "lineaDescuento": "Desconto ({{porcentaje}}%)",
-      "totalRestante": "Total restante a pagar",
-      "notaRestante": "Pague o restante com SINPE Móvil, cartão ou dinheiro onde o negócio aceitar. Se o cartão-presente cobrir tudo, o pedido fica pago sem outro método.",
-      "unicoTitulo": "Cartão-presente ou cupom",
-      "unicoPlaceholder": "Digite o código",
-      "unicoAria": "Código de cartão-presente ou cupom",
-      "unicoInvalido": "Esse código não é um cartão-presente nem cupom válido."
-    },
     "shippingVaries": "Varia",
     "encomiendaNote": "A HotClick não cobra o frete — você paga diretamente à transportadora na entrega.",
     "f": {
@@ -1543,7 +1509,6 @@
       "ocultar": "Ocultar",
       "ver": "Ver",
       "productosResumen": "Produtos",
-      "tienesCupon": "Tem um cupom?",
       "metodoResumen": {
         "ENVIO_NORMAL_GAM": "Envio normal",
         "ENVIO_NORMAL_FUERA_GAM": "Envio normal",
@@ -1562,7 +1527,6 @@
       "tituloEscritorio": "Finalize sua compra",
       "entrega": "Entrega",
       "pago": "Pagamento",
-      "sesionGift": "Os gift cards exigem sessão iniciada.",
       "waInternacional": "Olá HotClick, tenho uma dúvida sobre envio internacional.",
       "sinEntregaLocal": "Este negócio não faz entrega local.",
       "encomiendaNombre": "Qual transportadora?",
@@ -1579,12 +1543,6 @@
       "sinpeTarjetaSub": "SINPE Móvil para {{numero}} ou cartão. Cartão em breve.",
       "correoCuenta": "E-mail da sua conta"
     },
-    "giftPagado": {
-      "titulo": "Pedido confirmado!",
-      "texto": "Seu pedido foi pago integralmente com o cartão-presente.",
-      "numero": "Número do pedido",
-      "verPedidos": "Ver meus pedidos"
-    },
     "errorStock": {
       "productoAntes": "O produto",
       "productoDespues": "não tem mais estoque disponível.",
@@ -1597,8 +1555,7 @@
       "subirComprobante": "Erro ao enviar o comprovante. Tente novamente.",
       "adjuntarComprobante": "Você deve anexar uma imagem do comprovante",
       "nombreRequerido": "O nome completo é obrigatório",
-      "cedulaRequerida": "O número do documento é obrigatório",
-      "cuponInvalido": "Código inválido ou indisponível"
+      "cedulaRequerida": "O número do documento é obrigatório"
     }
   },
   "payment": {
@@ -1952,7 +1909,6 @@
       "clientes": "Clientes",
       "registrarCompraExterna": "Registrar compra externa",
       "cotizacionesB2B": "Cotações B2B",
-      "giftCards": "Gift Cards",
       "colaOffline": "Fila offline",
       "compras": "Compras",
       "proveedores": "Fornecedores",
@@ -2504,20 +2460,6 @@
     "removeWishlist": "Remover dos favoritos",
     "addWishlist": "Adicionar aos favoritos",
     "addedToast": "adicionado"
-  },
-  "promo": {
-    "firstPurchase": "na sua primeira compra",
-    "title": "Bem-vindo ao HotClick!",
-    "subtitle": "Insira seu e-mail e te enviamos um código de desconto único e intransferível.",
-    "emailPlaceholder": "voce@email.com",
-    "getCoupon": "Receber meu cupom",
-    "sending": "Enviando...",
-    "noThanks": "Não, obrigado",
-    "successTitle": "Verifique seu e-mail!",
-    "successSub": "Enviamos seu código. Insira-o no checkout na sua primeira compra.",
-    "viewProducts": "Ver produtos",
-    "close": "Fechar",
-    "discount": "13% de desconto"
   },
   "exitIntent": {
     "title": "Ainda pensando?",
@@ -4085,26 +4027,11 @@
       "continuarTotal": "Continuar compra · {{total}}",
       "movidoFavoritos": "{{nombre}} foi para os favoritos"
     },
-    "cupon": {
-      "aplicado": "Cupom {{codigo}} aplicado",
-      "quitar": "Remover",
-      "placeholder": "Código do cupom",
-      "validando": "Validando…",
-      "aplicar": "Aplicar",
-      "agregar": "Adicionar cupom"
-    },
-    "giftCard": {
-      "placeholder": "Código do cartão-presente",
-      "aplicada": "Cartão {{codigo}} · saldo {{saldo}}",
-      "invalida": "Código inválido, vencido ou sem saldo"
-    },
     "resumen": {
       "productos": "Produtos ({{count}})",
       "envio_one": "Frete ({{count}} pacote)",
       "envio_other": "Frete ({{count}} pacotes)",
-      "descuento": "Cupom {{codigo}}",
       "descuentoSinpe": "Desconto por pagar com SINPE ou dinheiro",
-      "giftCard": "Cartão-presente",
       "totalEstimado": "Total estimado",
       "notaMovil": "Você paga tudo junto à HotClick. Cada loja despacha seu pacote. IVA incluído no preço de cada produto.",
       "titulo": "Resumo",
@@ -4203,7 +4130,6 @@
       "ocultar": "Ocultar",
       "ver": "Ver",
       "productos": "Produtos",
-      "tenesCupon": "Tem um cupom?",
       "pagar": "Pagar {{total}}",
       "consentimiento": "Autorizo o tratamento dos meus dados e sua transferência ao vendedor com o único fim de coordenar a entrega do pedido, conforme a",
       "privacidad": "Política de Privacidade",

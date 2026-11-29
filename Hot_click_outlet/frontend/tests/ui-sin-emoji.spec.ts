@@ -75,7 +75,6 @@ test('servicios, convenios, executive y blog no usan emojis de UI', () => {
   expect(leer('../src/pages/BlogPostPage.tsx')).not.toContain('📄')
   expect(leer('../src/pages/HomePage.tsx')).not.toContain('🏷')
   expect(leer('../src/components/ui/accessibility/HojaIdiomaAccesibilidad.tsx')).not.toContain('🌙')
-  expect(leer('../src/pages/admin/AdminGiftCards.tsx')).not.toContain('🎁')
   expect(leer('../src/pages/admin/AdminOfertas.tsx')).not.toContain('🏷️')
   expect(leer('../src/pages/admin/configuracion/SeccionTienda.tsx')).not.toContain('📱')
 })
@@ -272,28 +271,6 @@ test('el header móvil no usa un botón Menú ni una cruz de carácter', async (
   const favoritos = page.getByRole('link', { name: 'Favoritos' })
   await expect(favoritos).toBeVisible()
   await expect(favoritos).not.toContainText('✕')
-})
-
-test('el popup de bienvenida cierra sin cruz de carácter', async ({ page }) => {
-  await page.route('**/api/**', async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ success: true, data: [] }),
-    })
-  })
-  await page.addInitScript(() => {
-    localStorage.removeItem('hc-promo-seen')
-    sessionStorage.setItem('hc-paginas-sesion', '2')
-  })
-  await page.goto('/', { waitUntil: 'domcontentloaded' })
-  const dialog = page.getByRole('dialog')
-  await expect(dialog).toBeVisible({ timeout: 8000 })
-  await expect(dialog).not.toContainText('✕')
-  const cerrar = page.getByRole('button', { name: 'Cerrar' })
-  await expect(cerrar).not.toContainText('✕')
-  await cerrar.click()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
 test('más, reenviar y loader no usan caracteres decorativos', () => {

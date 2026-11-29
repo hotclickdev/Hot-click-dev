@@ -6,7 +6,6 @@ import { opcionesEnvio, paquetesDesdeItems } from './checkoutHelpers'
 import type { ItemCheckout } from './checkoutHelpers'
 import { digitosTelefono, formatoTelefonoCampo, telefonoDesdeCampo } from './pasosCheckoutHelpers'
 import { cantonesDeProvincia, direccionCompleta, esDestinoGAM, PROVINCIAS_CR } from './ubicacionesCR'
-import { totalesConCodigos } from './useCodigosPedido'
 
 /** Almacenamiento en memoria: el entorno de pruebas es Node, sin `localStorage` ni `sessionStorage`. */
 function almacenamientoEnMemoria() {
@@ -50,29 +49,14 @@ describe('teléfono del checkout', () => {
   })
 })
 
-describe('totales con cupón y gift card', () => {
-  it('aplica el porcentaje al subtotal y la gift card sobre el total con envío', () => {
-    expect(totalesConCodigos(100000, 12000, 10, 0)).toEqual({ descuento: 10000, giftCard: 0, total: 102000 })
-    expect(totalesConCodigos(100000, 12000, 0, 50000)).toEqual({ descuento: 0, giftCard: 50000, total: 62000 })
-    expect(totalesConCodigos(10000, 4000, 0, 90000)).toEqual({ descuento: 0, giftCard: 14000, total: 0 })
-  })
-})
-
 describe('store de extras del pedido', () => {
   beforeEach(() => usePedidoExtrasStore.getState().reiniciar())
 
-  it('conserva notas, cupón y gift card y se reinicia', () => {
-    const s = usePedidoExtrasStore.getState()
-    s.setNotas('timbre roto')
-    s.setCuponCodigo('BIENVENIDA')
-    s.setCuponDescuento(15)
-    s.setGcSaldo(5000)
+  it('conserva las notas y se reinicia', () => {
+    usePedidoExtrasStore.getState().setNotas('timbre roto')
     expect(usePedidoExtrasStore.getState().notas).toBe('timbre roto')
-    expect(usePedidoExtrasStore.getState().cuponDescuento).toBe(15)
     usePedidoExtrasStore.getState().reiniciar()
     expect(usePedidoExtrasStore.getState().notas).toBe('')
-    expect(usePedidoExtrasStore.getState().cuponCodigo).toBeNull()
-    expect(usePedidoExtrasStore.getState().gcSaldo).toBe(0)
   })
 })
 

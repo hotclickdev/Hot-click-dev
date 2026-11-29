@@ -29,6 +29,7 @@ import java.time.LocalDateTime;
  *   - hot_click_cola_facturacion_offline_tb:     30 días (estado COMPLETADO o AGOTADO)
  *
  *   - hot_click_embudo_sesion_tb:                90 días (sesión anónima del embudo)
+ *   - hot_click_contador_consulta_tb:            12 meses (bitácora del Contador IA)
  *
  * Corre a las 2:30 AM con ShedLock — solo un pod lo ejecuta en multi-pod.
  * Borra en lotes pequeños (LIMIT 500) para no generar un lock masivo en la tabla.
@@ -37,6 +38,9 @@ import java.time.LocalDateTime;
 public class DataRetentionScheduler {
 
     private static final Logger log = LoggerFactory.getLogger(DataRetentionScheduler.class);
+
+    /** Retención de la bitácora del Contador IA. */
+    static final int MESES_RETENCION_CONTADOR = 12;
 
     private final JdbcTemplate          jdbc;
     private final IpBloqueadaRepository ipBloqueadaRepo;
@@ -68,6 +72,7 @@ public class DataRetentionScheduler {
         total += limpiarEncargosViejos();
         total += limpiarEmbudoSesiones();
         total += limpiarEnlacesCompra();
+        total += limpiarConsultasContador();
 
         long ms = System.currentTimeMillis() - inicio;
         if (total > 0) {
@@ -157,6 +162,23 @@ public class DataRetentionScheduler {
         int n = jdbc.update("DELETE FROM hot_click_rate_limit_tb WHERE expires_at < ?", now);
         if (n > 0) log.info("[retention] rate_limit: {} buckets expirados eliminados", n);
         return n;
+    }
+
+    /** Bitácora del Contador IA (preguntas y respuestas): 12 meses, en lotes. */
+    private int limpiarConsultasContador() {
+        try {
+            LocalDateTime corte = LocalDateTime.now(Constants.ZONA_CR).minusMonths(MESES_RETENCION_CONTADOR);
+            int n = jdbc.update(
+                "DELETE FROM hot_click_contador_consulta_tb WHERE ctid IN (" +
+                "  SELECT ctid FROM hot_click_contador_consulta_tb WHERE creado_en < ? LIMIT 1000" +
+                ")",
+                corte);
+            if (n > 0) log.info("[retention] contador_consulta: {} eliminadas (> {} meses)", n, MESES_RETENCION_CONTADOR);
+            return n;
+        } catch (RuntimeException e) {
+            log.warn("[retention] contador_consulta: no se pudo limpiar ({})", e.getClass().getSimpleName());
+            return 0;
+        }
     }
 
     private int limpiarShedlockViejos() {

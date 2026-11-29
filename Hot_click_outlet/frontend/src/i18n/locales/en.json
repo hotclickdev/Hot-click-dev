@@ -343,8 +343,7 @@
     "incluyeItem2": "5 users",
     "incluyeItem3": "2 warehouses and 2 registers",
     "incluyeItem4": "Purchasing and inventory",
-    "incluyeItem5": "Gift cards",
-    "incluyeItem6": "Advanced reports",
+    "incluyeItem5": "Advanced reports",
     "incluyeIA": "Hot IA: 80 credits/month included",
     "panelTitle": "Everything you control from the panel",
     "panelPosTitulo": "Point of Sale",
@@ -1022,11 +1021,6 @@
     "notasTitulo": "Notes for the order (optional)",
     "notasPh": "Special instructions, preferred time, etc.",
     "notasAyuda": "The store receives your note with the package.",
-    "cuponPh": "Coupon code",
-    "giftCardPh": "Gift card code",
-    "giftCardAyuda": "The gift card is applied with your account signed in.",
-    "giftCardLinea": "Gift card",
-    "agregarCupon": "Add coupon",
     "envioTotal_one": "Total shipping ({{count}} package)",
     "envioTotal_other": "Total shipping ({{count}} packages)"
   },
@@ -1443,34 +1437,6 @@
     "guestPhoneRequired": "Phone *",
     "guestPhoneHelp": "Required for home delivery (8 digits)",
     "guestLoginLink": "Already have an account? Sign in",
-    "codigo": {
-      "titulo": "Gift card or coupon",
-      "cuponTitulo": "Discount coupon",
-      "aplicar": "Apply",
-      "quitar": "Remove",
-      "validando": "Checking…",
-      "giftPlaceholder": "Gift card code",
-      "giftAria": "Gift card code",
-      "giftInvalidoTitulo": "Invalid, expired or empty code",
-      "giftInvalidoAyuda": "Check that it's typed correctly. If it's a discount coupon, enter it in the coupon field.",
-      "giftValidoTitulo": "Valid gift card",
-      "saldoDisponible": "Available balance",
-      "seAplica": "Applied to this order",
-      "saldoRestante": "Remaining balance",
-      "cuponPlaceholder": "Coupon code",
-      "cuponAria": "Coupon code",
-      "cuponInvalidoTitulo": "Invalid or unavailable code",
-      "cuponValidoTitulo": "Valid coupon",
-      "cuponDescuento": "{{porcentaje}}% discount applied",
-      "lineaGift": "Gift card {{codigo}}",
-      "lineaDescuento": "Discount ({{porcentaje}}%)",
-      "totalRestante": "Remaining total to pay",
-      "notaRestante": "Pay the rest with SINPE Móvil, card, or cash where the business accepts it. If the gift card covers everything, the order is paid with no other method.",
-      "unicoTitulo": "Gift card or coupon",
-      "unicoPlaceholder": "Enter the code",
-      "unicoAria": "Gift card or coupon code",
-      "unicoInvalido": "That code isn't a valid gift card or coupon."
-    },
     "shippingVaries": "Varies",
     "encomiendaNote": "HotClick does not charge the shipping fee — you pay it directly to the courier on delivery.",
     "f": {
@@ -1543,7 +1509,6 @@
       "ocultar": "Hide",
       "ver": "Show",
       "productosResumen": "Products",
-      "tienesCupon": "Have a coupon?",
       "metodoResumen": {
         "ENVIO_NORMAL_GAM": "Standard shipping",
         "ENVIO_NORMAL_FUERA_GAM": "Standard shipping",
@@ -1562,7 +1527,6 @@
       "tituloEscritorio": "Complete your purchase",
       "entrega": "Delivery",
       "pago": "Payment",
-      "sesionGift": "Gift cards require a signed-in account.",
       "waInternacional": "Hi HotClick, I have a question about international shipping.",
       "sinEntregaLocal": "This business doesn't do local delivery.",
       "encomiendaNombre": "Which courier?",
@@ -1579,12 +1543,6 @@
       "sinpeTarjetaSub": "SINPE Móvil to {{numero}} or card. Card payments coming soon.",
       "correoCuenta": "Your account email"
     },
-    "giftPagado": {
-      "titulo": "Order confirmed!",
-      "texto": "Your order was paid in full with the gift card.",
-      "numero": "Order number",
-      "verPedidos": "View my orders"
-    },
     "errorStock": {
       "productoAntes": "The product",
       "productoDespues": "is no longer in stock.",
@@ -1597,8 +1555,7 @@
       "subirComprobante": "Error uploading the receipt. Please try again.",
       "adjuntarComprobante": "You must attach an image of the receipt",
       "nombreRequerido": "Full name is required",
-      "cedulaRequerida": "ID number is required",
-      "cuponInvalido": "Invalid or unavailable code"
+      "cedulaRequerida": "ID number is required"
     }
   },
   "payment": {
@@ -1952,7 +1909,6 @@
       "clientes": "Customers",
       "registrarCompraExterna": "Register external purchase",
       "cotizacionesB2B": "B2B Quotes",
-      "giftCards": "Gift Cards",
       "colaOffline": "Offline queue",
       "compras": "Purchases",
       "proveedores": "Suppliers",
@@ -2504,20 +2460,6 @@
     "removeWishlist": "Remove from favorites",
     "addWishlist": "Add to favorites",
     "addedToast": "added"
-  },
-  "promo": {
-    "firstPurchase": "on your first purchase",
-    "title": "Welcome to HotClick!",
-    "subtitle": "Enter your email and we'll send you a unique discount code.",
-    "emailPlaceholder": "you@email.com",
-    "getCoupon": "Get my coupon",
-    "sending": "Sending...",
-    "noThanks": "No thanks",
-    "successTitle": "Check your email!",
-    "successSub": "We sent you your code. Enter it at checkout on your first purchase.",
-    "viewProducts": "View products",
-    "close": "Close",
-    "discount": "13% off"
   },
   "exitIntent": {
     "title": "Still thinking?",
@@ -4085,26 +4027,11 @@
       "continuarTotal": "Continue to checkout · {{total}}",
       "movidoFavoritos": "{{nombre}} moved to favorites"
     },
-    "cupon": {
-      "aplicado": "Coupon {{codigo}} applied",
-      "quitar": "Remove",
-      "placeholder": "Coupon code",
-      "validando": "Checking…",
-      "aplicar": "Apply",
-      "agregar": "Add coupon"
-    },
-    "giftCard": {
-      "placeholder": "Gift card code",
-      "aplicada": "Card {{codigo}} · balance {{saldo}}",
-      "invalida": "Invalid, expired or empty code"
-    },
     "resumen": {
       "productos": "Products ({{count}})",
       "envio_one": "Shipping ({{count}} package)",
       "envio_other": "Shipping ({{count}} packages)",
-      "descuento": "Coupon {{codigo}}",
       "descuentoSinpe": "Discount for paying with SINPE or cash",
-      "giftCard": "Gift card",
       "totalEstimado": "Estimated total",
       "notaMovil": "You pay everything together to HotClick. Each store ships its package. VAT included in each product's price.",
       "titulo": "Summary",
@@ -4203,7 +4130,6 @@
       "ocultar": "Hide",
       "ver": "Show",
       "productos": "Products",
-      "tenesCupon": "Have a coupon?",
       "pagar": "Pay {{total}}",
       "consentimiento": "I authorize the processing of my data and its transfer to the seller solely to coordinate the delivery of the order, in accordance with the",
       "privacidad": "Privacy Policy",

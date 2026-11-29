@@ -9,11 +9,10 @@ import { formatPrice } from '@/utils/format'
 import CheckoutPayError from './CheckoutPayError'
 import PasoDatos from './PasoDatos'
 import PasoEntrega from './PasoEntrega'
-import { CodigosCheckout, ConsentimientoDatos, FacturaElectronicaCheckout, MetodosPago, ResumenPagoMovil } from './PasoPago'
+import { ConsentimientoDatos, FacturaElectronicaCheckout, MetodosPago, ResumenPagoMovil } from './PasoPago'
 import { CabeceraCompraSegura, IndicadorPasos, PieCheckoutMovil } from './PiezasCheckout'
 import { pasoMaximoCheckout, useVolver } from './pasosCheckoutHelpers'
 import { leerDatosEnlace } from '@/pages/enlace/enlaceCompra'
-import { useCodigosPedido } from './useCodigosPedido'
 import { useEsDesktop } from './useEsDesktop'
 import type { ItemCheckout } from './checkoutHelpers'
 import { metodoPagoPrincipal } from './pagoPrincipal'
@@ -60,7 +59,6 @@ export default function CheckoutLayout({
 }: CheckoutLayoutProps) {
   const { t } = useTranslation()
   const esDesktop = useEsDesktop()
-  const codigos = useCodigosPedido(token)
   const { setPaso } = form
   const [consentimientoPendiente, setConsentimientoPendiente] = useState(false)
 
@@ -214,10 +212,6 @@ export default function CheckoutLayout({
               botonDeshabilitado={ocupado}
               consentimiento={consentimiento}
               envioVaria={hayEnvioQueVaria}
-              descuento={form.descuentoMonto}
-              cuponPorcentaje={form.cuponDescuento}
-              giftCard={form.gcAplicado}
-              codigosEscritorio={<CodigosCheckout codigos={codigos} token={token} descuento={form.descuentoMonto} giftCard={form.gcAplicado} />}
             />
           </div>
         </div>
@@ -246,11 +240,6 @@ export default function CheckoutLayout({
                 subtotal={form.subtotalCart}
                 envio={form.costoEnvio}
                 envioVaria={hayEnvioQueVaria}
-                descuento={form.descuentoMonto}
-                cuponPorcentaje={form.cuponDescuento}
-                giftCard={form.gcAplicado}
-                codigos={codigos}
-                token={token}
               />
               {consentimiento}
             </>
@@ -261,7 +250,6 @@ export default function CheckoutLayout({
           etiqueta={paso === 1 ? t('checkout.f.continuarEntrega') : paso === 2 ? t('checkout.f.continuarPago') : textoPagar}
           onClick={paso === PASO_PAGO ? pagar : continuar}
           deshabilitado={paso === PASO_PAGO && ocupado}
-          restante={form.gcAplicado > 0}
         />
       </div>
     </MainLayout>
