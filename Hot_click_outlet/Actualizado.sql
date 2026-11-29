@@ -4955,7 +4955,7 @@ CREATE TABLE IF NOT EXISTS hot_click_canal_evento_procesado_tb (
 );
 CREATE INDEX IF NOT EXISTS idx_canal_evento_procesado_creado ON hot_click_canal_evento_procesado_tb (creado);
 
--- V247 (AG-07/AG-09): enlace de compra del bot de IA.
+-- V283 (AG-07/AG-09): enlace de compra del bot de IA.
 -- AG-07 / AG-09: enlace de compra que envian los bots de IA (hotclick.lat/c/<codigo>).
 -- Aditiva e idempotente: tablas nuevas, no toca datos existentes.
 -- fk_id_chat_sesion queda SIN llave foranea: la tabla de conversaciones del agente la crea otra historia.
@@ -4991,7 +4991,7 @@ CREATE TABLE IF NOT EXISTS hot_click_enlace_compra_item_tb (
 );
 CREATE INDEX IF NOT EXISTS idx_enlace_compra_item_enlace ON hot_click_enlace_compra_item_tb (fk_id_enlace_compra);
 
--- V248 (AG-07): atribucion venta del bot en el pedido.
+-- V284 (AG-07): atribucion venta del bot en el pedido.
 -- AG-07: atribucion "venta del bot". El pedido guarda el canal de origen y el enlace de compra del que nacio.
 -- Aditiva e idempotente. origen_canal (WHATSAPP, INSTAGRAM, MESSENGER) es independiente de la columna origen
 -- (ONLINE, POS...), que tiene el check chk_pedido_origen.
