@@ -228,6 +228,34 @@ class CupoEmprendedorPostgresTest {
     }
 
     @Test
+    @DisplayName("Liberar el puesto en PG marca primer_mes_gratis_usado_en (COALESCE: no pisa una marca previa) y devuelve el cupo una vez")
+    void liberarMarcaElMesGratisEnPg() {
+        CupoEmprendedorService s = servicio(70);
+        Empresa e1 = empresa(1), e2 = empresa(2);
+        reservar(s, e1, 1, "a@correo.com");
+        reservar(s, e2, 2, "b@correo.com");
+        jdbc.update("UPDATE hot_click_empresa_tb SET estado_plan = 'TRIAL'");
+        jdbc.update("UPDATE hot_click_empresa_tb SET primer_mes_gratis_usado_en = TIMESTAMP '2026-01-15 10:00:00' WHERE id_empresa = 2");
+        assertThat(jdbc.queryForObject("SELECT primer_mes_gratis_usado_en FROM hot_click_empresa_tb WHERE id_empresa = 1",
+            java.sql.Timestamp.class)).isNull();
+
+        assertThat(Boolean.TRUE.equals(tx.execute(st -> s.liberarPuesto(e1)))).isTrue();
+        assertThat(Boolean.TRUE.equals(tx.execute(st -> s.liberarPuesto(e2)))).isTrue();
+
+        assertThat(jdbc.queryForObject("SELECT primer_mes_gratis_usado_en FROM hot_click_empresa_tb WHERE id_empresa = 1",
+            java.sql.Timestamp.class)).isNotNull();
+        assertThat(jdbc.queryForObject("SELECT primer_mes_gratis_usado_en FROM hot_click_empresa_tb WHERE id_empresa = 2",
+            java.sql.Timestamp.class).toLocalDateTime()).isEqualTo(java.time.LocalDateTime.of(2026, 1, 15, 10, 0));
+        assertThat(e1.getPrimerMesGratisUsadoEn()).isNotNull();
+        assertThat(jdbc.queryForObject("SELECT trial_emprendedor_pos FROM hot_click_empresa_tb WHERE id_empresa = 1",
+            Integer.class)).isNull();
+        assertThat(usados()).isZero();
+        // segunda liberacion: no hay puesto, no toca nada
+        assertThat(Boolean.TRUE.equals(tx.execute(st -> s.liberarPuesto(e1)))).isFalse();
+        assertThat(usados()).isZero();
+    }
+
+    @Test
     @DisplayName("Concurrencia real: 100 personas con cupo 70 reciben exactamente 70 puestos, 1..70 sin repetir")
     void cienPersonasSetentaPuestosEnPg() throws Exception {
         CupoEmprendedorService s = servicio(70);
