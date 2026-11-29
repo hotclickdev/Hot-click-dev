@@ -103,7 +103,7 @@ class CupoEmprendedorAprobacionIntegrationTest extends BaseIntegrationTest {
         aprobacionService.aprobarYPublicar(e.getId());
 
         Empresa bd = empresaRepository.findById(e.getId()).orElseThrow();
-        LocalDate esperado = LocalDate.now(Constants.ZONA_CR).plusDays(90);
+        LocalDate esperado = LocalDate.now(Constants.ZONA_CR).plusDays(60);
         assertThat(usados()).isEqualTo(1);
         assertThat(bd.getEstadoPlan()).isEqualTo(Constants.ESTADO_PLAN_TRIAL);
         assertThat(bd.getTrialEmprendedorHasta()).isEqualTo(esperado);
