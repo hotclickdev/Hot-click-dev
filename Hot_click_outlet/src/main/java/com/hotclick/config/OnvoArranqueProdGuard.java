@@ -39,8 +39,11 @@ public class OnvoArranqueProdGuard {
         {"NEGOCIO_PLUS_PRECIO_MENSUAL_USD", "hotclick.planes.negocio-plus.precio-mensual-usd"},
     };
 
-    /** ISO 4217 en minúsculas (usd, crc). Se normaliza con trim + minúsculas antes de validar: "USD" es válido. */
-    private static final Pattern MONEDA = Pattern.compile("^[a-z]{3}$");
+    /**
+     * Monedas que la web sabe mostrar y ONVO cobra: crc o usd. Se normaliza con trim + minúsculas antes de validar
+     * ("USD" es válido). Otro código ISO (eur...) no arranca: la UI no mostraría el precio que se cobra.
+     */
+    private static final Pattern MONEDA = Pattern.compile("^(crc|usd)$");
 
     private final Environment environment;
     private final String secretKey;
@@ -101,7 +104,7 @@ public class OnvoArranqueProdGuard {
         return v == null ? "" : v.trim();
     }
 
-    /** Código de 3 letras ASCII (case-insensitive: las comparaciones aguas abajo ignoran mayúsculas y el ledger guarda minúsculas). */
+    /** crc o usd (case-insensitive: las comparaciones aguas abajo ignoran mayúsculas y el ledger guarda minúsculas). */
     static boolean monedaValida(String v) {
         return v != null && MONEDA.matcher(v.trim().toLowerCase(Locale.ROOT)).matches();
     }

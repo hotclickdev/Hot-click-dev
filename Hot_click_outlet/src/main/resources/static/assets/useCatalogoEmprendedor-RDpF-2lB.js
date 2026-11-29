@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-BMfdTe_A.js";function t(){return e()}export{t};
