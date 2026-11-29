@@ -299,7 +299,7 @@ function CuentaUsuario() {
           <button type="button" role="menuitem" tabIndex={-1} className={`min-h-10 w-full rounded-[12px] border border-hc-n-200 bg-hc-surface text-sm font-semibold hover:border-hc-n-400 ${FOCO}`} onClick={() => { setAbierta(false); navigate('/plataforma/cuenta') }}>
             Ver la cuenta
           </button>
-          <button type="button" role="menuitem" tabIndex={-1} className={`min-h-10 w-full rounded-[12px] bg-hc-primary text-sm font-semibold text-white hover:brightness-105 ${FOCO}`} onClick={cerrarSesionCompleta}>
+          <button type="button" role="menuitem" tabIndex={-1} className={`min-h-10 w-full rounded-[12px] bg-hc-primary-boton text-sm font-semibold text-white hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press ${FOCO}`} onClick={cerrarSesionCompleta}>
             Salir
           </button>
         </div>
