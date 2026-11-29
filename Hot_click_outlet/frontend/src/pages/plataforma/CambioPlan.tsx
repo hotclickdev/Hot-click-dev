@@ -42,7 +42,7 @@ export function CambioPlan({
           onChange={(e) => {
             if (esPlanTienda(e.target.value)) setElegido(e.target.value)
           }}
-          className="mt-2 h-12 w-full rounded-xl border border-hc-n-200 bg-white px-3 text-sm font-medium text-hc-n-900"
+          className="mt-2 h-12 w-full rounded-[12px] border border-hc-n-200 bg-hc-surface px-3 text-sm font-medium text-hc-n-900"
         >
           {PLANES.map((opcion) => <option key={opcion} value={opcion}>{nombrePlan(opcion)}</option>)}
         </select>
@@ -108,9 +108,9 @@ function TarjetaVia({ activa, titulo, detalle, onClick }: {
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-[14px] border bg-white px-3 py-4 text-left transition-all duration-300 motion-reduce:transition-none ${marca}`}
+      className={`rounded-[14px] border bg-hc-surface px-3 py-4 text-left transition-all duration-300 motion-reduce:transition-none ${marca}`}
     >
-      <span className="block font-display text-[17px] font-bold text-hc-n-900">{titulo}</span>
+      <span className="block font-display text-base font-bold text-hc-n-900">{titulo}</span>
       <span className="mt-1 block text-sm font-normal text-hc-n-600">{detalle}</span>
     </button>
   )
@@ -128,7 +128,7 @@ function Protocolo({ telefono, setTelefono, whatsapp }: {
         <input
           value={telefono}
           onChange={(e) => setTelefono(e.target.value)}
-          className="mt-1 h-12 w-full rounded-xl border border-hc-n-200 px-3 text-sm outline-none focus:border-hc-blue-600 focus:ring-2 focus:ring-hc-blue-100"
+          className="mt-1 h-12 w-full rounded-[12px] border border-hc-n-200 px-3 text-sm outline-none focus:border-hc-blue-600 focus:ring-2 focus:ring-hc-blue-100"
         />
       </label>
       <p className="mt-2 text-sm text-hc-n-600">WhatsApp se abre en su teléfono con el enlace. El plan cambia cuando la persona termina.</p>

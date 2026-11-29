@@ -1,8 +1,6 @@
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '@/components/ui/Toast'
-import { ejecutarValidarGiftCard } from './ejecutarValidarGiftCard'
-import { ejecutarValidarCupon } from './ejecutarValidarCupon'
 import { ejecutarValidateDomicilio, ejecutarPagarCheckout } from './ejecutarPagarCheckout'
 import { ejecutarSubirComprobante, ejecutarSinpeWhatsApp } from './ejecutarSubirComprobante'
 import type { BodegaRetiro, ItemCheckout, PaqueteCheckout } from './checkoutHelpers'
@@ -39,10 +37,6 @@ type CheckoutActionsDeps = {
   pagoData: PagoDataAcciones | null
   aceptaDatos: boolean
   bodegaRetiro: BodegaRetiro | null
-  cuponCodigo: string | null
-  gcCodigo: string | null
-  gcInput: string
-  cuponInput: string
   paquetes: PaqueteCheckout[]
   metodoEnvioPorPaquete: Record<string, string>
   necesitaDireccion: boolean
@@ -50,13 +44,6 @@ type CheckoutActionsDeps = {
   validatePhone: (v: string) => string
   validateAddress: (v: string) => string
   validateGuestEmail: (v: string) => string
-  setGcEstado: (value: string) => void
-  setGcSaldo: (value: number) => void
-  setGcCodigo: (value: string | null) => void
-  setCuponEstado: (value: string) => void
-  setCuponError: (value: string) => void
-  setCuponDescuento: (value: number) => void
-  setCuponCodigo: (value: string | null) => void
   setDireccionError: Dispatch<SetStateAction<string>>
   setDireccionDirty: Dispatch<SetStateAction<boolean>>
   setTelefonoError: Dispatch<SetStateAction<string>>
@@ -73,7 +60,7 @@ type CheckoutActionsDeps = {
 }
 
 /**
- * Handlers de checkout — flujo bit-idéntico al original (pago, SINPE, cupón, gift card).
+ * Handlers de checkout — flujo bit-idéntico al original (pago, SINPE, cupón).
  */
 export function useCheckoutActions(deps: CheckoutActionsDeps) {
   const {
@@ -101,10 +88,6 @@ export function useCheckoutActions(deps: CheckoutActionsDeps) {
     pagoData,
     aceptaDatos,
     bodegaRetiro,
-    cuponCodigo,
-    gcCodigo,
-    gcInput,
-    cuponInput,
     paquetes,
     metodoEnvioPorPaquete,
     necesitaDireccion,
@@ -112,13 +95,6 @@ export function useCheckoutActions(deps: CheckoutActionsDeps) {
     validatePhone,
     validateAddress,
     validateGuestEmail,
-    setGcEstado,
-    setGcSaldo,
-    setGcCodigo,
-    setCuponEstado,
-    setCuponError,
-    setCuponDescuento,
-    setCuponCodigo,
     setDireccionError,
     setDireccionDirty,
     setTelefonoError,
@@ -133,22 +109,6 @@ export function useCheckoutActions(deps: CheckoutActionsDeps) {
     setSinpeUploadEstado,
     setSinpeUploadError,
   } = deps
-
-  const validarGiftCard = useCallback(async () => {
-    await ejecutarValidarGiftCard({
-      gcInput,
-      token,
-      setGcEstado,
-      setGiftCard: (gift) => {
-        setGcSaldo(gift?.saldo ?? 0)
-        setGcCodigo(gift?.codigo ?? '')
-      },
-    })
-  }, [gcInput, token, setGcEstado, setGcSaldo, setGcCodigo])
-
-  const validarCupon = useCallback(async () => {
-    await ejecutarValidarCupon({ cuponInput, setCuponEstado, setCuponError, setCuponDescuento, setCuponCodigo })
-  }, [cuponInput, setCuponEstado, setCuponError, setCuponDescuento, setCuponCodigo])
 
   const validateDomicilio = useCallback(() => {
     return ejecutarValidateDomicilio({
@@ -179,7 +139,7 @@ export function useCheckoutActions(deps: CheckoutActionsDeps) {
       setSinpeNombreErr, setSinpeCedulaErr, telefono,
       metodoEnvio, paquetes, metodoEnvioPorPaquete, necesitaDireccion,
       notas, direccion, direccionPedido, provincia, canton, sinpeEmail, totalFinal, items, bodegaRetiro,
-      cuponCodigo, gcCodigo, sinpeTelefono, sinpeTipoIdentificacion, iniciarPago, sinpeManualHabilitado, tarjetaOnvoHabilitada,
+      sinpeTelefono, sinpeTipoIdentificacion, iniciarPago, sinpeManualHabilitado, tarjetaOnvoHabilitada,
       avisarSinMetodo: () => showToast(t('checkout.f.sinMetodoPago'), 'error'),
     })
   }, [
@@ -213,8 +173,6 @@ export function useCheckoutActions(deps: CheckoutActionsDeps) {
     totalFinal,
     items,
     bodegaRetiro,
-    cuponCodigo,
-    gcCodigo,
     sinpeTelefono,
     sinpeTipoIdentificacion,
     iniciarPago,
@@ -249,8 +207,6 @@ export function useCheckoutActions(deps: CheckoutActionsDeps) {
   ])
 
   return {
-    validarGiftCard,
-    validarCupon,
     validateDomicilio,
     handlePagar,
     handleSinpeWhatsApp,
