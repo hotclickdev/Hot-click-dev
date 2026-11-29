@@ -66,7 +66,7 @@ El sistema HOTCLICK es una plataforma SaaS multi-tenant de e-commerce para Costa
 | Script kiddie automatizado | Credential stuffing, data scraping | Baja — herramientas públicas | Alta (volumen) |
 | Competidor / insider malintencionado | Acceso a datos de otro negocio | Media — conoce el sistema | Alta (tenant isolation) |
 | Atacante de cuentas de usuario | Account takeover | Media — phishing + brute force | Alta (2FA, rate limit) |
-| Atacante de pagos | Fraude, chargeback | Media | Alta (PayPal webhook sig.) |
+| Atacante de pagos | Fraude, chargeback | Media | Alta (firma del webhook de ONVO) |
 | Empleado descontento | Exfiltración de datos | Alta — acceso legítimo | Media (audit logging) |
 
 ### Superficies de ataque
@@ -75,7 +75,7 @@ El sistema HOTCLICK es una plataforma SaaS multi-tenant de e-commerce para Costa
 Internet público
   │
   ├── API REST (/api/**)           ← Rate limiting, JWT auth, input validation
-  ├── Webhooks (/api/webhooks/**)  ← Signature verification (PayPal)
+  ├── Webhooks (/api/webhooks/**)  ← Signature verification (ONVO)
   ├── Uploads (/api/*/imagen)      ← Magic bytes, extension allowlist
   └── SPA frontend                 ← CSP, HSTS, X-Frame-Options
           │
@@ -165,7 +165,7 @@ Internet público
 | API7 | Server Side Request Forgery | Sin proxy de URLs externas | ✅ |
 | API8 | Security Misconfiguration | Headers + validator de config | ✅ |
 | API9 | Improper Inventory Management | Swagger solo en dev | ⚠️ Verificar en prod |
-| API10 | Unsafe Consumption of APIs | PayPal webhook signature verification | ✅ |
+| API10 | Unsafe Consumption of APIs | Verificación de firma del webhook de ONVO | ✅ |
 
 ---
 

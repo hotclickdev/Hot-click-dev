@@ -286,7 +286,7 @@ class AuthSecurityHardeningTest extends BaseIntegrationTest {
     }
 
     @Test
-    @DisplayName("Response incluye X-Frame-Options: SAMEORIGIN (DENY rompería los widgets de checkout PayPal/Stripe)")
+    @DisplayName("Response incluye X-Frame-Options: SAMEORIGIN (DENY rompería los widgets de checkout de la pasarela)")
     void response_hasXFrameOptions() throws Exception {
         mockMvc.perform(get("/api/health"))
             .andExpect(header().string("X-Frame-Options", "SAMEORIGIN"));
