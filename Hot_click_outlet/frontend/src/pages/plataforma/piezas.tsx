@@ -292,7 +292,7 @@ export function PanelLateral({ titulo, detalle, onCerrar, children }: {
   }, [])
   return (
     <>
-      <div aria-hidden="true" className="fixed inset-0 z-40 bg-black/40 motion-safe:animate-[hc-velo_.25s_ease-out]" onClick={onCerrar} />
+      <div aria-hidden="true" className="fixed inset-0 z-40 bg-(--hc-overlay) motion-safe:animate-[hc-velo_.25s_ease-out]" onClick={onCerrar} />
       <aside
         ref={panel}
         role="dialog"

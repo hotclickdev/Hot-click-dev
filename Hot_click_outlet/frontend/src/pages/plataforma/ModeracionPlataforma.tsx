@@ -69,7 +69,7 @@ function Cola() {
 
 function Tablero({ grupos, total }: { grupos: Array<{ titulo: string; filas: Fila[]; fallo: boolean }>; total: number }) {
   return (
-    <div className="overflow-hidden rounded-[14px] border border-hc-n-200 bg-white">
+    <div className="overflow-hidden rounded-[14px] border border-hc-n-200 bg-hc-surface">
       <div className="flex items-center justify-between border-b border-hc-n-200 bg-hc-n-50 px-4 py-3">
         <h2 className="font-display text-[17px] font-bold">Colas</h2>
         <Chip tono={total > 0 ? 'alerta' : 'ok'}>{total > 0 ? `${total} en espera` : 'Al día'}</Chip>

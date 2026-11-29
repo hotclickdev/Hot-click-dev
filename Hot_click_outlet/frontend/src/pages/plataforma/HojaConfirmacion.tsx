@@ -20,7 +20,7 @@ export function HojaConfirmacion({ titulo, texto, cta, ocupado, onConfirmar, onC
   useEffect(() => { cancelar.current?.focus() }, [])
   const { alTeclear, alClicFondo } = manejadoresFondo(onCancelar)
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 md:items-center" role="presentation" onClick={alClicFondo} onKeyDown={alTeclear}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-(--hc-overlay) md:items-center" role="presentation" onClick={alClicFondo} onKeyDown={alTeclear}>
       <div role="dialog" aria-modal="true" aria-labelledby="hoja-titulo" className="flex w-full max-w-[440px] flex-col gap-3 rounded-t-[16px] bg-hc-surface p-5 md:rounded-[16px]">
         <h2 id="hoja-titulo" className="font-display text-[18px] font-bold text-hc-n-900">{titulo}</h2>
         <p className="text-sm text-hc-n-900">{texto}</p>

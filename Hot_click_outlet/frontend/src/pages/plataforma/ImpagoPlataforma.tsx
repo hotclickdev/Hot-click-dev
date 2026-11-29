@@ -89,7 +89,7 @@ export default function ImpagoPlataforma() {
       </section>
 
       {accion && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 md:items-center" role="presentation"
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-(--hc-overlay) md:items-center" role="presentation"
           onClick={(e) => { if (e.target === e.currentTarget) setAccion(null) }}
           onKeyDown={(e) => { if (e.key === 'Escape') setAccion(null) }}>
           <div role="dialog" aria-modal="true" aria-labelledby="impago-titulo" className="flex w-full max-w-[440px] flex-col gap-3 rounded-t-[16px] bg-hc-surface p-5 md:rounded-[16px]">
@@ -99,9 +99,9 @@ export default function ImpagoPlataforma() {
             <p className="text-sm">{accion.tipo === 'suspender' ? t('impagoAdmin.textoSuspender') : t('impagoAdmin.textoExtension', { count: dias })}</p>
             <label className="flex flex-col gap-1 text-sm">
               {t('impagoAdmin.motivo')}
-              <textarea className="rounded-lg border border-hc-n-200 p-2" maxLength={400} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+              <textarea className="rounded-lg border border-hc-n-200 bg-hc-surface p-2 text-hc-n-900 focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)]" maxLength={400} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
             </label>
-            {fallo && <p role="alert" className="text-sm text-red-600">{fallo}</p>}
+            {fallo && <p role="alert" className="text-sm text-hc-primary-text">{fallo}</p>}
             <button type="button" className={BOTON_PRIMARIO} disabled={ocupado || !motivoValido(motivo)} onClick={() => { void confirmar() }}>
               {accion.tipo === 'suspender' ? t('impagoAdmin.suspender') : t('impagoAdmin.darExtension', { count: dias })}
             </button>

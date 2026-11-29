@@ -81,8 +81,8 @@ export default function SeguridadPlataforma() {
       </section>
       <section className={TARJETA}>
         <h2 className="font-display text-[17px] font-bold">Bloquear IP</h2>
-        <input value={ip} onChange={(e) => setIp(e.target.value)} placeholder="IP" className="mt-3 h-12 w-full rounded-xl border border-hc-n-200 px-3 text-sm" />
-        <input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Motivo" className="mt-2 h-12 w-full rounded-xl border border-hc-n-200 px-3 text-sm" />
+        <input value={ip} onChange={(e) => setIp(e.target.value)} placeholder="IP" className="mt-3 h-12 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-hc-n-900 focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)] text-sm" />
+        <input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Motivo" className="mt-2 h-12 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-hc-n-900 focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)] text-sm" />
         {error && <p className="mt-2 text-sm text-hc-primary-text">{error}</p>}
         <button type="button" className={`${BOTON_PRIMARIO} mt-3`} onClick={() => void bloquear()}>Bloquear</button>
         <ul className="mt-4 flex flex-col gap-2">
@@ -168,7 +168,7 @@ function Movimiento() {
 
 function TablaEventos({ eventos }: { eventos: Fila[] }) {
   return (
-    <div className="overflow-hidden rounded-[14px] border border-hc-n-200 bg-white">
+    <div className="overflow-hidden rounded-[14px] border border-hc-n-200 bg-hc-surface">
       <div className="flex items-center justify-between border-b border-hc-n-200 bg-hc-n-50 px-4 py-3">
         <h2 className="font-display text-[17px] font-bold">Movimiento</h2>
         <Chip tono="azul">{`${eventos.length} eventos`}</Chip>
@@ -197,7 +197,7 @@ function Cuentas() {
       .catch((err: unknown) => { console.error(err); setError('No se pudieron cargar las cuentas.') })
   }, [marca])
   return (
-    <section className="overflow-hidden rounded-[14px] border border-hc-n-200 bg-white">
+    <section className="overflow-hidden rounded-[14px] border border-hc-n-200 bg-hc-surface">
       <div className="border-b border-hc-n-200 bg-hc-n-50 px-4 py-3">
         <h2 className="font-display text-[17px] font-bold">Cuentas</h2>
       </div>
