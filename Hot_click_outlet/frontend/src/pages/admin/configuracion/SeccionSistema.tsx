@@ -90,7 +90,7 @@ export default function SeccionSistema({ toast }: { toast: ToastFn }) {
             { labelKey: 'adminConfig.sysBackend',  value: 'Spring Boot 3.4', color: 'var(--hc-accent)' },
             { labelKey: 'adminConfig.sysFrontend', value: 'React + Vite',    color: 'var(--hc-blue-300)' },
             { labelKey: 'adminConfig.sysDB',       value: 'Supabase (PG)',   color: '#34d399' },
-            { labelKey: 'adminConfig.sysDeploy',   value: 'Render',          color: '#E5A93D' },
+            { labelKey: 'adminConfig.sysDeploy',   value: t('adminConfig.sysDeployValue'), color: '#E5A93D' },
             { labelKey: 'adminConfig.sysPayments', value: 'Tarjetas / SINPE', color: '#f472b6' },
             { labelKey: 'adminConfig.sysStorage',  value: 'Supabase S3',     color: '#6490EA' },
           ].map(({ labelKey, value, color }) => (
@@ -172,7 +172,7 @@ export default function SeccionSistema({ toast }: { toast: ToastFn }) {
         <div className="grid grid-cols-2 gap-2">
           {[
             { label: 'Base de datos',     descKey: 'adminConfig.sysSupabaseDesc', color: '#3ecf8e', icon: DBIcon },
-            { label: 'Servidor',          descKey: 'adminConfig.sysRenderDesc',   color: '#46e3b7', icon: ServerIcon },
+            { label: 'Servidor',          descKey: 'adminConfig.sysServerDesc',   color: '#46e3b7', icon: ServerIcon },
             { label: 'Correo electrónico',descKey: 'adminConfig.sysSendGridDesc', color: '#1a82e2', icon: MailIcon },
             { label: 'Pasarela de pagos', descKey: 'adminConfig.sysStripeDesc', color: 'var(--hc-blue-300)', icon: CardIcon },
           ].map(({ label, descKey, color, icon: Icon }) => (
