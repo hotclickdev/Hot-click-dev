@@ -59,9 +59,11 @@ describe('planesPageHelpers: primer mes gratis', () => {
     expect(mapApiPlanToUi({ id: 3, nombre: 'NEGOCIO_PLUS', precioUsd: 49, moneda: 'USD', diasPrueba: 14 }).pruebaGratis)
       .toBe('Primeros 14 días gratis, luego US$49/mes')
   })
-  it('0, ausente o Emprendedor: sin oferta', () => {
+  it('0 o ausente: sin oferta; Emprendedor toma los días del servidor (2 meses con cupo)', () => {
     expect(mapApiPlanToUi({ id: 2, nombre: 'PYME', precioUsd: 24, moneda: 'USD', diasPrueba: 0 }).pruebaGratis).toBeNull()
     expect(mapApiPlanToUi({ id: 2, nombre: 'PYME', precioUsd: 24, moneda: 'USD' }).pruebaGratis).toBeNull()
-    expect(mapApiPlanToUi({ id: 8, nombre: 'EMPRENDEDOR', precioUsd: 9, moneda: 'USD', diasPrueba: 30 }).pruebaGratis).toBeNull()
+    expect(mapApiPlanToUi({ id: 8, nombre: 'EMPRENDEDOR', precioUsd: 9, moneda: 'USD', diasPrueba: 60 }).pruebaGratis)
+      .toBe('2 meses gratis, luego US$9/mes')
+    expect(mapApiPlanToUi({ id: 8, nombre: 'EMPRENDEDOR', precioUsd: 9, moneda: 'USD' }).pruebaGratis).toBeNull()
   })
 })

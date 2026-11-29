@@ -121,22 +121,23 @@ export function monedaDePlanes(planes: unknown): string | null {
 /**
  * Primer mes gratis (PyME y Negocio Plus). `diasPrueba` llega del backend en cada plan de `GET /billing/planes` y
  * `GET /api/planes`: días gratis genéricos que ofrece ese plan (0 o ausente = sin oferta). Aquí no hay ninguna cifra:
- * Emprendedor queda siempre en 0 (tiene su propio cupo y sus textos).
+ * todo lo calcula el servidor (Emprendedor: 2 meses con cupo, 1 mes sin cupo).
  */
 export const NOTA_UNA_VEZ_POR_NEGOCIO = 'Una vez por negocio.'
 
-/** Días gratis válidos (entero > 0) o 0. Emprendedor siempre 0: su prueba es el cupo, no esta oferta. */
+/** Días gratis válidos (entero > 0) o 0. Los calcula el servidor por plan (Emprendedor: con cupo 2 meses, sin cupo 1). */
 export function diasPruebaPlan(clave: string | null | undefined, dias: unknown): number {
-  if (clave == null || clave === 'EMPRENDEDOR' || !(clave in PLAN_PRECIOS)) return 0
+  if (clave == null || !(clave in PLAN_PRECIOS)) return 0
   const n = Number(dias)
   return Number.isInteger(n) && n > 0 ? n : 0
 }
 
-/** «Primer mes gratis» (30 o 31 días), «Primeros N días gratis» o null si no hay oferta. */
+/** «Primer mes gratis» (30 o 31 días), «N meses gratis» (múltiplos de 30), «Primeros N días gratis» o null. */
 export function textoPrimerMesGratis(dias: unknown): string | null {
   const n = Number(dias)
   if (!Number.isInteger(n) || n <= 0) return null
   if (n === 30 || n === 31) return 'Primer mes gratis'
+  if (n % 30 === 0) return `${n / 30} meses gratis`
   return n === 1 ? 'Primer día gratis' : `Primeros ${n} días gratis`
 }
 
@@ -148,7 +149,7 @@ export function textoPrimerMesLuego(dias: unknown, monto?: number | null, moneda
   return `${gratis}, luego ${luego}`
 }
 
-/** Mapa clave → días gratis de los planes del backend (solo PyME y Negocio Plus con diasPrueba > 0). */
+/** Mapa clave → días gratis de los planes del backend (solo los de diasPrueba > 0). */
 export function diasPruebaPlanes(planes: unknown): Partial<Record<ClavePlan, number>> {
   const out: Partial<Record<ClavePlan, number>> = {}
   if (!Array.isArray(planes)) return out
