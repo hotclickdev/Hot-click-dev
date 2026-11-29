@@ -172,11 +172,11 @@ function Borrador({ titulo, detalle, persona, negocio, telefono, enProceso, empr
       {negocio && <p className="mt-3 text-sm font-semibold">{persona} · {negocio}</p>}
       <label className="mt-3 block text-xs font-semibold text-hc-n-600">
         Teléfono
-        <input value={numero} onChange={(e) => setNumero(e.target.value)} inputMode="tel" className="mt-1 h-12 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-hc-n-900 text-sm" />
+        <input value={numero} onChange={(e) => setNumero(e.target.value)} inputMode="tel" className="mt-1 h-12 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-hc-n-900 focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)] text-sm" />
       </label>
       <label className="mt-2 block text-xs font-semibold text-hc-n-600">
         Mensaje
-        <textarea value={mensaje} onChange={(e) => setMensaje(e.target.value)} className="mt-1 min-h-24 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-hc-n-900 py-2 text-sm" />
+        <textarea value={mensaje} onChange={(e) => setMensaje(e.target.value)} className="mt-1 min-h-24 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-hc-n-900 focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)] py-2 text-sm" />
       </label>
       {aviso && <p className="mt-2 text-sm text-hc-primary-text">{aviso}</p>}
       <button type="button" className={`${BOTON_PRIMARIO} mt-3`} onClick={() => void abrir()}>Abrir WhatsApp</button>
@@ -222,7 +222,7 @@ function AlguienNuevo() {
       <Campo etiqueta="Teléfono" valor={telefono} onChange={setTelefono} />
       <label className="mt-2 block text-xs font-semibold text-hc-n-600">
         Mensaje
-        <textarea value={mensaje} onChange={(e) => setMensaje(e.target.value)} className="mt-1 min-h-20 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-hc-n-900 py-2 text-sm" />
+        <textarea value={mensaje} onChange={(e) => setMensaje(e.target.value)} className="mt-1 min-h-20 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-hc-n-900 focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)] py-2 text-sm" />
       </label>
       {aviso && <p className="mt-2 text-sm text-hc-primary-text">{aviso}</p>}
       <button type="button" className={`${BOTON_SECUNDARIO} mt-3`} onClick={abrir}>Abrir WhatsApp</button>
@@ -234,7 +234,7 @@ function Campo({ etiqueta, valor, onChange }: { etiqueta: string; valor: string;
   return (
     <label className="mt-2 block text-xs font-semibold text-hc-n-600">
       {etiqueta}
-      <input value={valor} onChange={(e) => onChange(e.target.value)} className="mt-1 h-12 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-hc-n-900 text-sm" />
+      <input value={valor} onChange={(e) => onChange(e.target.value)} className="mt-1 h-12 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-hc-n-900 focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)] text-sm" />
     </label>
   )
 }

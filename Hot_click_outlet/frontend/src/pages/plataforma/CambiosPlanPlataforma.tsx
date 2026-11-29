@@ -40,7 +40,7 @@ export default function CambiosPlanPlataforma() {
   return (
     <section className={TARJETA}>
       <h2 className="font-display text-[17px] font-bold">Solicitudes de cambio de plan</h2>
-      {fallo ? <p role="alert" className="mt-2 text-sm text-red-600">{fallo}</p> : null}
+      {fallo ? <p role="alert" className="mt-2 text-sm text-hc-primary-text">{fallo}</p> : null}
       <ul className="mt-2 flex flex-col gap-3">
         {filas.map((s) => (
           <li key={s.id} className="flex flex-col gap-1 border-t border-hc-n-200 pt-3">

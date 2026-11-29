@@ -13,7 +13,8 @@ const FOCO = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visib
 export const TARJETA = 'rounded-[14px] border border-hc-n-200 bg-hc-surface p-4'
 export const TITULO = 'font-display text-base font-bold leading-[22px] text-hc-n-900'
 export const SUBTITULO = 'text-sm text-hc-n-600'
-export const BOTON_PRIMARIO = `inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] border border-hc-primary bg-hc-primary px-4 text-sm font-semibold text-white transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60 ${FOCO}`
+/* Fondo con --hc-primary-boton (no el Rojo Hot): blanco a 5,2:1 o más en reposo, hover, activo e inactivo. */
+export const BOTON_PRIMARIO = `inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] border border-hc-primary-boton bg-hc-primary-boton px-4 text-sm font-semibold text-white transition hover:border-hc-primary-boton-hover hover:bg-hc-primary-boton-hover active:border-hc-primary-boton-press active:bg-hc-primary-boton-press disabled:cursor-not-allowed disabled:border-hc-primary-boton-inactivo disabled:bg-hc-primary-boton-inactivo ${FOCO}`
 export const BOTON_SECUNDARIO = `inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] border border-hc-n-200 bg-hc-surface px-4 text-sm font-semibold text-hc-n-900 transition hover:border-hc-n-400 disabled:cursor-not-allowed disabled:opacity-60 ${FOCO}`
 export const BOTON_AZUL = `inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] border border-hc-blue-100 bg-hc-blue-50 px-4 text-sm font-semibold text-hc-blue-600 transition hover:border-hc-blue-600 disabled:cursor-not-allowed disabled:opacity-60 ${FOCO}`
 export const CAMPO = 'min-h-11 w-full rounded-[12px] border border-hc-n-200 bg-hc-surface px-3 text-sm text-hc-n-900 outline-none focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)]'
@@ -291,7 +292,7 @@ export function PanelLateral({ titulo, detalle, onCerrar, children }: {
   }, [])
   return (
     <>
-      <div aria-hidden="true" className="fixed inset-0 z-40 bg-black/40 motion-safe:animate-[hc-velo_.25s_ease-out]" onClick={onCerrar} />
+      <div aria-hidden="true" className="fixed inset-0 z-40 bg-(--hc-overlay) motion-safe:animate-[hc-velo_.25s_ease-out]" onClick={onCerrar} />
       <aside
         ref={panel}
         role="dialog"

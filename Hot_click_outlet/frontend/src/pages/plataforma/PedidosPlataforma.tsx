@@ -32,7 +32,7 @@ export default function PedidosPlataforma() {
         <Resumen etiqueta="Llegaron al carrito" valor={cifra(pulso?.carrito)} />
       </div>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(280px,0.7fr)]">
-        <section className="overflow-hidden rounded-[14px] border border-hc-n-200 bg-white">
+        <section className="overflow-hidden rounded-[14px] border border-hc-n-200 bg-hc-surface">
           <div className="border-b border-hc-n-200 px-4 py-3">
             <h2 className="font-display text-[17px] font-bold">Cola</h2>
           </div>
@@ -76,7 +76,7 @@ export default function PedidosPlataforma() {
 
 function Resumen({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   return (
-    <section className="rounded-[14px] border border-hc-n-200 bg-white p-4">
+    <section className="rounded-[14px] border border-hc-n-200 bg-hc-surface p-4">
       <p className="text-xs font-semibold uppercase tracking-wide text-hc-n-600">{etiqueta}</p>
       <p className="mt-1 font-display text-[28px] font-extrabold leading-8">{valor}</p>
     </section>

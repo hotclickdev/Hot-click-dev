@@ -22,6 +22,10 @@
   --color-hc-muted: var(--hc-muted);
   --color-hc-primary: var(--hc-primary);
   --color-hc-primary-text: var(--hc-primary-text);
+  --color-hc-primary-boton: var(--hc-primary-boton);
+  --color-hc-primary-boton-hover: var(--hc-primary-boton-hover);
+  --color-hc-primary-boton-press: var(--hc-primary-boton-press);
+  --color-hc-primary-boton-inactivo: var(--hc-primary-boton-inactivo);
   --color-hc-accent: var(--hc-accent);
   --color-hc-accent-hover: var(--hc-accent-hover);
   --color-hc-success: var(--hc-success);
