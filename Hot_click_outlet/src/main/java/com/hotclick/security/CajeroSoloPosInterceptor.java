@@ -14,7 +14,7 @@ import java.util.Set;
 
 /**
  * Rol de equipo CAJERO: deny por defecto. El miembro lleva rol Spring EMPRENDEDOR, así que sin esta guarda
- * entraría a pedidos, clientes, cupones, gastos, etc. Solo opera el POS del negocio de su token: todo
+ * entraría a pedidos, clientes, gastos, etc. Solo opera el POS del negocio de su token: todo
  * {@code /api/pos/**} y las lecturas que el POS necesita (catálogo, categorías y bodegas) más su propia cuenta.
  * Cualquier otra ruta de {@code /api/**} (ver exclusiones en WebMvcConfig) recibe 403.
  */
@@ -28,7 +28,12 @@ public class CajeroSoloPosInterceptor implements HandlerInterceptor {
     private static final List<String> SOLO_LECTURA = List.of("/api/productos", "/api/productos/**",
         "/api/categorias", "/api/categorias/**", "/api/bodegas", "/api/bodegas/**",
         // ClienteSelector / POSPaymentPanel buscan al cliente de la venta (solo lectura; crear cliente no)
-        "/api/crm/clientes/buscar");
+        "/api/crm/clientes/buscar",
+        // Situación fiscal y comisión del negocio: el equipo (cajero incluido) la ve para la factura electrónica; las
+        // escrituras (/situacion, /inscripcion) no están acá y siguen en 403. Solo GET por LECTURAS.
+        "/api/empresa/fiscal",
+        // Estado de la factura del negocio a HotClick (solo GET); subir el XML sigue en 403 para el cajero.
+        "/api/empresa/facturas-hotclick");
     /**
      * Escrituras del POS fuera de /api/pos (decisión del Mentor, #475): alta rápida de cliente de la venta y ticket de
      * soporte. Solo POST exacto; ambos controllers toman la empresa del token (nunca del body). PUT/PATCH/DELETE de
