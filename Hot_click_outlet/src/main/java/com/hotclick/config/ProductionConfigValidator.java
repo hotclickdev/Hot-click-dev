@@ -46,6 +46,25 @@ public class ProductionConfigValidator implements ApplicationListener<Applicatio
     @Value("${aws.s3.endpoint:}")
     private String s3Endpoint;
 
+    @Value("${aws.s3.private-bucket:}")
+    private String s3PrivateBucket;
+
+    /**
+     * Con endpoint S3-compatible (OCI) la lectura pública es por bucket: los objetos privados
+     * (.p12, D-105, comprobantes SINPE) necesitan un bucket propio y distinto del general.
+     * Devuelve el problema o null si la configuración es segura.
+     */
+    static String problemaBucketPrivado(String endpoint, String bucket, String privado) {
+        if (endpoint == null || endpoint.isBlank()) return null;
+        if (privado == null || privado.isBlank()) {
+            return "AWS_S3_ENDPOINT definido sin AWS_S3_PRIVATE_BUCKET: certificados, D-105 y comprobantes SINPE no se pueden guardar (fail-closed)";
+        }
+        if (privado.trim().equals(bucket == null ? null : bucket.trim())) {
+            return "AWS_S3_PRIVATE_BUCKET es igual a AWS_S3_BUCKET: los objetos privados quedarían en el bucket público";
+        }
+        return null;
+    }
+
     @Override
     public void onApplicationEvent(@NonNull ApplicationStartedEvent event) {
         boolean isProduction = appUrl != null
@@ -98,6 +117,13 @@ public class ProductionConfigValidator implements ApplicationListener<Applicatio
                         "Verificar que la instancia EC2 tenga hotclick-ec2-role asignado y que incluya rekognition:DetectModerationLabels");
                 }
             }
+        }
+
+        // ── Bucket privado (OCI) ──────────────────────────────────────────────
+        String bucketPrivado = problemaBucketPrivado(s3Endpoint, s3Bucket, s3PrivateBucket);
+        if (bucketPrivado != null) {
+            if (isProduction) criticals.add(bucketPrivado);
+            else              warnings.add(bucketPrivado);
         }
 
         // ── Log results ───────────────────────────────────────────────────────

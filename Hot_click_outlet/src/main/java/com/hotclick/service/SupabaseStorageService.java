@@ -37,6 +37,10 @@ public class SupabaseStorageService {
     @Value("${aws.s3.private-bucket:}")
     private String privateBucket;
 
+    /** Endpoint S3-compatible (OCI). Definido = proveedor donde la lectura pública es por bucket. */
+    @Value("${aws.s3.endpoint:}")
+    private String endpoint;
+
     @Value("${aws.s3.public-url}")
     private String publicUrl;
 
@@ -52,9 +56,18 @@ public class SupabaseStorageService {
         this.uploadHelper = new StorageUploadHelper(s3Client, this.validator, publicObjectAcl);
     }
 
-    /** Bucket donde viven los objetos privados: el privado si está configurado, si no el general. */
+    /**
+     * Bucket donde viven los objetos privados: el privado si está configurado, si no el general.
+     * Fail-closed: con un endpoint S3-compatible (OCI) el bucket general es de lectura pública,
+     * así que sin un bucket privado distinto no se sube, lee, borra ni firma nada privado.
+     */
     String bucketPrivado() {
-        return privateBucket == null || privateBucket.isBlank() ? bucket : privateBucket.trim();
+        boolean sinPrivado = privateBucket == null || privateBucket.isBlank() || privateBucket.trim().equals(bucket);
+        if (!sinPrivado) return privateBucket.trim();
+        if (endpoint != null && !endpoint.isBlank()) {
+            throw new IllegalStateException("AWS_S3_PRIVATE_BUCKET es obligatorio y distinto de AWS_S3_BUCKET cuando se usa AWS_S3_ENDPOINT");
+        }
+        return bucket;
     }
 
     @CircuitBreaker(name = "s3", fallbackMethod = "subirCertificadoFallback")
@@ -131,7 +144,7 @@ public class SupabaseStorageService {
     }
 
     private String subirXmlPrivadoFallback(byte[] xml, String key, Throwable t) {
-        log.error("[s3-circuit] OPEN subirXmlPrivado key={}: {}", key, t.getMessage());
+        log.error("[s3-circuit] OPEN subirXmlPrivado: {}", t.getMessage());
         throw new IntegracionExternaException("s3", IntegracionExternaException.Tipo.IO_ERROR,
             "Servicio de almacenamiento no disponible temporalmente");
     }
