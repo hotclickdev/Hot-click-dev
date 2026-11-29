@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-CmTy_NyU.js";function t(){return e()}export{t};
