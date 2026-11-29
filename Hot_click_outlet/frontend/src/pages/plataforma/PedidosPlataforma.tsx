@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { orderService } from '@/services/orderService'
-import { cifra, GraficaBarras, GraficaFilas } from './graficas'
+import { GraficaBarras, GraficaFilas } from './graficas'
+import { cifra } from './textos'
 import { filasDe, texto, type Fila } from './normalizar'
 import { usePulso } from './usePulso'
 
