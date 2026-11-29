@@ -185,7 +185,7 @@ function CargandoPantalla() {
 function Insignia({ cuenta, compacta = false }: { cuenta?: number; compacta?: boolean }) {
   if (cuenta == null || cuenta <= 0) return null
   return (
-    <span className={`ml-auto rounded-full px-[7px] text-[11px] font-bold leading-[18px] ${compacta ? 'bg-hc-blue-600 text-hc-n-0' : 'bg-hc-primary text-white'}`}>
+    <span className={`ml-auto rounded-full px-[7px] text-[11px] font-bold leading-[18px] ${compacta ? 'bg-hc-blue-600 text-hc-n-0' : 'bg-hc-primary-boton text-white'}`}>
       {cuenta}
     </span>
   )
