@@ -4,8 +4,9 @@ import { Helmet } from 'react-helmet-async'
 import MainLayout from '@/layouts/MainLayout'
 import api from '@/services/api'
 import { useDiasPrimerMes } from './useOfertaPrimerMes'
+import BeneficioMesesGratis from './BeneficioMesesGratis'
 import { mensualidadMeta, notaMonedaMeta, useMensualidadesPlanes } from './useMensualidadesPlanes'
-import { NOTA_UNA_VEZ_POR_NEGOCIO, PLAN_PRECIOS, diasPruebaPlan, textoPrimerMesLuego, textoMonedaPlanes, textoComision, textoMensualidad, textoPlan, type ClavePlan } from '@/config/planesPrecios'
+import { PLAN_PRECIOS, diasBeneficioPlan, textoMonedaPlanes, textoComision, textoMensualidad, textoPlan, type ClavePlan } from '@/config/planesPrecios'
 
 type PlanApi = {
   nombre: string
@@ -139,12 +140,12 @@ export default function PlanesPage() {
                 <p className="font-display text-[18px] font-semibold">{(() => { const d = dePlan(plan.clave); return d ? `${textoMensualidad(mensualDe(d), false, d.moneda ?? moneda)} + ${textoComision(comisionDe(d), minimaDe())}` : textoPlan(plan.clave, null, false, moneda) })()}</p>
                 {(() => {
                   const d = dePlan(plan.clave)
-                  const oferta = d ? textoPrimerMesLuego(diasVisibles(diasPruebaPlan(plan.clave, d.diasPrueba)), mensualDe(d), d.moneda ?? moneda) : null
-                  return oferta ? (
-                    <div data-testid="oferta-primer-mes" className="text-[13px] leading-5">
-                      <p className="font-semibold">{oferta}</p>
-                      <p className="opacity-80">{NOTA_UNA_VEZ_POR_NEGOCIO}</p>
-                    </div>
+                  return d ? (
+                    <BeneficioMesesGratis
+                      dias={diasVisibles(diasBeneficioPlan(plan.clave, d.diasPrueba))}
+                      monto={mensualDe(d)}
+                      moneda={d.moneda ?? moneda}
+                    />
                   ) : null
                 })()}
                 <Link

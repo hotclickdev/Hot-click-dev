@@ -386,7 +386,7 @@ public class SuscripcionOnvoChangeService implements PlanPagoConfirmado {
         // Primer mes gratis: se decide UNA sola vez, DENTRO del lock con el negocio releído. diasTrial llega como base
         // (solo días de Emprendedor); nunca se re-aplica sobre un valor ya inflado.
         boolean primerMes = trialPlanes != null && plan != null && trialPlanes.elegible(empresa, plan.getNombre());
-        if (primerMes) diasTrial = Math.max(diasTrial, trialPlanes.diasConfigurados());
+        if (primerMes) diasTrial = Math.max(diasTrial, trialPlanes.diasConfigurados(plan.getNombre()));
         Map<String, String> meta = Map.of(
             "empresa_id", String.valueOf(empresaId),
             "plan_id", String.valueOf(plan.getId()),
@@ -717,7 +717,7 @@ public class SuscripcionOnvoChangeService implements PlanPagoConfirmado {
         int diasBase = subidaCobrada ? 0
             : diasTrialReemplazo(empresa, sub, planDestino, estado, enOnvo, java.time.Instant.now());
         final boolean primerMes = !subidaCobrada && trialPlanes != null && trialPlanes.elegible(empresa, planDestino.getNombre());
-        int diasTrial = primerMes ? Math.max(diasBase, trialPlanes.diasConfigurados()) : diasBase;
+        int diasTrial = primerMes ? Math.max(diasBase, trialPlanes.diasConfigurados(planDestino.getNombre())) : diasBase;
         log.warn("[onvo] reemplazo de suscripción sin cobro empresa={} estado={} sub={} diasTrial={}",
             empresaId, estado, enmascarar(anterior), diasTrial);
         Map<String, String> meta = Map.of(

@@ -88,7 +88,7 @@ public class OnvoArranqueProdGuard {
         String moneda = valor("hotclick.planes.moneda");
         if (!moneda.isEmpty() && !monedaValida(moneda)) faltan.add("PLANES_MONEDA");
         for (String[] v : CONFIG_PRECIOS) {
-            if (!precioValido(valor(v[1]))) faltan.add(v[0]);
+            if (!precioValido(valor(v[1]), moneda)) faltan.add(v[0]);
         }
         if (faltan.isEmpty()) {
             return;
@@ -109,11 +109,16 @@ public class OnvoArranqueProdGuard {
         return v != null && MONEDA.matcher(v.trim().toLowerCase(Locale.ROOT)).matches();
     }
 
-    /** Número mayor que 0 (igual criterio que PreciosPlanesConfig: vacío, 0, negativo o mal escrito = sin precio). */
-    private static boolean precioValido(String v) {
+    /**
+     * Número mayor que 0 (igual criterio que PreciosPlanesConfig: vacío, 0, negativo o mal escrito = sin precio). En
+     * CRC se valida el monto ya redondeado a colones enteros half-up (el que se cobra): 0.4 redondea a 0 y no arranca.
+     */
+    private static boolean precioValido(String v, String moneda) {
         if (v.isEmpty()) return false;
         try {
-            return new BigDecimal(v).signum() > 0;
+            BigDecimal monto = new BigDecimal(v);
+            if ("crc".equalsIgnoreCase(moneda)) monto = monto.setScale(0, java.math.RoundingMode.HALF_UP);
+            return monto.signum() > 0;
         } catch (NumberFormatException e) {
             return false;
         }
