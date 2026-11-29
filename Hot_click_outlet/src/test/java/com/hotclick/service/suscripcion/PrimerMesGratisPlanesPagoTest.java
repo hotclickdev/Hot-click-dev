@@ -466,11 +466,11 @@ class PrimerMesGratisPlanesPagoTest {
     // ---------------------------------------------------------------- config y verificacion ONVO
 
     @Test
-    @DisplayName("Config: valida dias (0..365) y planes (solo PYME/NEGOCIO_PLUS); oferta generica por plan")
+    @DisplayName("Config: valida dias (0..365) y planes (PYME/NEGOCIO_PLUS/EMPRENDEDOR); oferta generica por plan")
     void configValida() {
         assertThatThrownBy(() -> new TrialPlanesPagoConfig(-1, "PYME")).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> new TrialPlanesPagoConfig(366, "PYME")).isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> new TrialPlanesPagoConfig(30, "PYME,EMPRENDEDOR")).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> new TrialPlanesPagoConfig(30, "PYME,GRATIS")).isInstanceOf(IllegalStateException.class);
         TrialPlanesPagoConfig c = new TrialPlanesPagoConfig(30, " pyme , negocio_plus ");
         assertThat(c.diasOferta("PYME")).isEqualTo(30);
         assertThat(c.diasOferta("NEGOCIO_PLUS")).isEqualTo(30);

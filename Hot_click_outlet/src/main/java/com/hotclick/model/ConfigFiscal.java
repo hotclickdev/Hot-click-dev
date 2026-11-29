@@ -4,6 +4,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.math.BigDecimal;
 
@@ -31,7 +32,10 @@ public class ConfigFiscal {
     @Column(name = "salario_base_crc", columnDefinition = "INTEGER NOT NULL DEFAULT 462200")
     private Integer salarioBaseCrc;
     /** V263: tope mensual de gasto en IA del Contador (USD). */
-    @Column(name = "tope_ia_mes_usd", columnDefinition = "NUMERIC(8,2) NOT NULL DEFAULT 20.00")
+    // precision/scale + @ColumnDefault (no columnDefinition): con ddl-auto=update Hibernate compara el tipo y, con un
+    // columnDefinition de texto, intentaba un ALTER ... SET DATA TYPE en cada arranque (perfil dev).
+    @Column(name = "tope_ia_mes_usd", nullable = false, precision = 8, scale = 2)
+    @ColumnDefault("20.00")
     private BigDecimal topeIaMesUsd;
     /** V263: preguntas por día y ADMIN al Contador IA. */
     @Column(name = "limite_preguntas_dia", columnDefinition = "INTEGER NOT NULL DEFAULT 30")
