@@ -147,7 +147,9 @@ Queries de tools filtran por `fk_id_empresa`. Chat público / shopping assistant
 | `GeminiEmbeddingService` | Bean desactivado |
 | Lightsail compose | Sin guardrails (comentario: copilot ya no lo usa) |
 
-```256:264:C:\Cursor-test-hot\Hot-click-dev\Hot_click_outlet\src\main\resources\application.properties
+Extracto histórico de `application.properties` (las props `nvidia.*` no tienen consumidores Java y salen en la limpieza del backend):
+
+```properties
 # AI COPILOT — Claude (Anthropic). Misma key que el chat de tienda.
 # NVIDIA NIM queda para guardrails/deepteam (testing), no para el panel.
 nvidia.api-key=${NVIDIA_API_KEY:}

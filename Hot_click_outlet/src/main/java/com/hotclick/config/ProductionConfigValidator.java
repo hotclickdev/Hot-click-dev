@@ -99,25 +99,12 @@ public class ProductionConfigValidator implements ApplicationListener<Applicatio
             warnings.add("CORS_ALLOWED_ORIGINS contains 'localhost' in a production environment: " + corsOrigins);
         }
 
-        // ── AWS Rekognition (moderación de imágenes) ──────────────────────────
+        // ── Almacenamiento de imágenes ─────────────────────────────────────────
         if (isProduction && (s3Bucket == null || s3Bucket.isBlank())) {
-            criticals.add("AWS_S3_BUCKET no configurado — moderación de imágenes con Rekognition no funcionará");
-        } else if (isProduction) {
-            try {
-                software.amazon.awssdk.auth.credentials.InstanceProfileCredentialsProvider provider =
-                    software.amazon.awssdk.auth.credentials.InstanceProfileCredentialsProvider.create();
-                provider.resolveCredentials();
-                log.info("[SECURITY CONFIG] Instance Profile IAM credentials disponibles para Rekognition.");
-            } catch (Exception e) {
-                if (s3Endpoint != null && !s3Endpoint.isBlank()) {
-                    warnings.add("Almacenamiento fuera de AWS (AWS_S3_ENDPOINT definido) y sin IAM Instance Profile: " +
-                        "la moderación de imágenes con Rekognition quedará fail-open (las imágenes pasan sin moderar).");
-                } else {
-                    criticals.add("IAM Instance Profile no disponible — AWS Rekognition (moderación de imágenes) no funcionará. " +
-                        "Verificar que la instancia EC2 tenga hotclick-ec2-role asignado y que incluya rekognition:DetectModerationLabels");
-                }
-            }
+            criticals.add("AWS_S3_BUCKET no configurado — el almacenamiento de imágenes no funcionará");
         }
+        // La moderación automática de imágenes está apagada a propósito (fail-open, ver ImageModerationService):
+        // no es un error de configuración. La defensa primaria son los magic bytes del almacenamiento.
 
         // ── Bucket privado (OCI) ──────────────────────────────────────────────
         String bucketPrivado = problemaBucketPrivado(s3Endpoint, s3Bucket, s3PrivateBucket);

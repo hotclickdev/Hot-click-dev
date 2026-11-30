@@ -196,7 +196,7 @@ CREATE INDEX IF NOT EXISTS idx_solicitud_especial_estado
 CREATE INDEX IF NOT EXISTS idx_solicitud_especial_empresa
     ON hot_click_solicitud_especial_tb (fk_id_empresa);
 
--- V45 tasas de cambio de referencia (MultipaisController). El seed evita una lista vacia en el selector de moneda
+-- V45 tasas de cambio de referencia. El seed evita una lista vacia en el selector de moneda
 CREATE TABLE IF NOT EXISTS hot_click_tasa_cambio_tb (
     id_tasa        BIGSERIAL     PRIMARY KEY,
     moneda_desde   VARCHAR(3)    NOT NULL DEFAULT 'CRC',

@@ -112,7 +112,8 @@ describe('I1 contra el repo real', () => {
     assert.equal(byId.S14.status, 'al_dia', JSON.stringify(byId.S14));
     assert.equal(byId.E16.status, 'al_dia', JSON.stringify(byId.E16));
     assert.equal(byId.S13.status, 'activar', JSON.stringify(byId.S13));
-    assert.ok(run.summary.al_dia >= 43, `pocos al_dia: ${run.summary.al_dia}`);
+    // D5, D9, S8 y S12 quedan en "actualizar": sus workflows se retiraron en #687 (retirado: true en agents.json).
+    assert.ok(run.summary.al_dia >= 42, `pocos al_dia: ${run.summary.al_dia}`);
     assert.equal(run.summary.activar, 1);
   });
 
