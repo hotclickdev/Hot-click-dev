@@ -54,7 +54,6 @@ class PaymentServiceF37Test {
     @Mock WebhookDispatcherService  webhookDispatcher;
     @Mock PasswordEncoder           passwordEncoder;
     @Mock PaymentProvider           mockProvider;
-    @Mock N8nWebhookService         n8nWebhookService;
     @Mock AggregatorService         aggregatorService;
     @Mock ApplicationEventPublisher eventPublisher;
     @Mock PosQrVentaService          posQrVentaService;

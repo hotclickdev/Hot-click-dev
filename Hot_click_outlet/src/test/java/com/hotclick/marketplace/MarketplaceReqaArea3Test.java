@@ -5,16 +5,10 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.hotclick.controller.producto.ProductoCatalogHandler;
 import com.hotclick.dto.ResponseDTO;
 import com.hotclick.exception.RecursoNoEncontradoException;
-import com.hotclick.model.Carrito;
-import com.hotclick.model.CarritoItem;
 import com.hotclick.model.Empresa;
 import com.hotclick.model.Producto;
-import com.hotclick.repository.CarritoRepository;
-import com.hotclick.repository.ProductoRepository;
 import com.hotclick.security.TenantContext;
-import com.hotclick.service.CarritoService;
 import com.hotclick.service.ProductoService;
-import com.hotclick.service.StockService;
 import com.hotclick.service.producto.ProductoAccessGuard;
 import com.hotclick.utils.Constants;
 import org.junit.jupiter.api.AfterEach;
@@ -23,12 +17,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.util.ArrayList;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @DisplayName("Re-QA área 3 | Marketplace")
@@ -51,32 +42,6 @@ class MarketplaceReqaArea3Test {
         p.setStockActual(5);
         p.setStockReservado(0);
         return p;
-    }
-
-    @Test
-    @DisplayName("BAJO | agregar el mismo producto dos veces suma cantidad en una sola línea")
-    void carritoFusiona() {
-        CarritoService svc = new CarritoService();
-        CarritoRepository carritos = mock(CarritoRepository.class);
-        ProductoRepository productos = mock(ProductoRepository.class);
-        ReflectionTestUtils.setField(svc, "carritoRepository", carritos);
-        ReflectionTestUtils.setField(svc, "productoRepository", productos);
-        ReflectionTestUtils.setField(svc, "stockService", mock(StockService.class));
-        Producto p = producto(3, Constants.ESTADO_ACTIVO, true);
-        Carrito c = new Carrito();
-        c.setItems(new ArrayList<>());
-        TenantContext.set(7L);
-        when(carritos.findByIdAndEmpresaId(1L, 7L)).thenReturn(Optional.of(c));
-        when(productos.findByIdForUpdate(3L)).thenReturn(Optional.of(p));
-        when(carritos.save(any())).thenAnswer(i -> i.getArgument(0));
-
-        svc.agregarItem(1L, 3L, 1);
-        svc.agregarItem(1L, 3L, 2);
-
-        assertThat(c.getItems()).hasSize(1);
-        CarritoItem unico = c.getItems().get(0);
-        assertThat(unico.getCantidad()).isEqualTo(3);
-        assertThat(c.getTotalCarrito()).isEqualTo(15000);
     }
 
     @Test

@@ -122,17 +122,11 @@ final class SecurityAuthorizationRules {
             .requestMatchers("/api/admin/branding").authenticated()
             // Marketplace de plugins y API keys
             .requestMatchers("/api/admin/plugins/**").authenticated()
-            // LATAM multi-país
-            .requestMatchers(GET, "/api/admin/multipais/paises").permitAll()
-            .requestMatchers("/api/admin/multipais/**").authenticated()
-            // Executive dashboard + forecast
+            // Executive dashboard
             .requestMatchers("/api/admin/executive/**").authenticated()
-            .requestMatchers("/api/admin/forecast/**").authenticated()
             .requestMatchers("/api/admin/inventario/**").authenticated()
             .requestMatchers("/api/admin/ai/**").authenticated()
             .requestMatchers("/api/tenant/**").authenticated()
-            .requestMatchers(GET, "/api/ruleta/premios").permitAll()
-            .requestMatchers("/api/ruleta/admin/**").hasRole(Constants.ROL_ADMIN)
             .requestMatchers(POST, "/api/contacto").permitAll()
             // Servicios HOT — fotos y solicitudes son públicas; gestión requiere ADMIN
             .requestMatchers(POST, "/api/servicios/fotos").permitAll()
@@ -280,7 +274,6 @@ final class SecurityAuthorizationRules {
             .requestMatchers("/api/admin/asignar/**").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
             .requestMatchers(GET,  "/api/admin/finanzas/**").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
             .requestMatchers(POST, "/api/admin/importar/**").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
-            .requestMatchers("/api/admin/mesas", "/api/admin/mesas/**").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
             .requestMatchers(POST, "/api/admin/productos/generar-ia").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
             .requestMatchers(POST, "/api/admin/reset-datos").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
             // seg-altos-2 (c): cómo confirma el borrado (contraseña o código por correo para cuentas SSO)

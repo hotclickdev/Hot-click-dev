@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-DB75ein5.js";function t(){return e()}export{t};

@@ -12,43 +12,23 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("MetodoCobroNotificacionService")
 class MetodoCobroNotificacionServiceTest {
 
-    @Mock TwilioSmsClient twilioSmsClient;
     @Mock WhatsAppMessageSender whatsAppMessageSender;
     @Mock NotificacionNegocioEmailSender negocioEmailSender;
     @InjectMocks MetodoCobroNotificacionService service;
 
     @Test
-    @DisplayName("con Twilio en env manda SMS y no cae a WhatsApp/email")
-    void sms_si_twilio_configurado() {
-        when(twilioSmsClient.configurado()).thenReturn(true);
-        when(twilioSmsClient.enviar(anyString(), anyString())).thenReturn(true);
-
+    @DisplayName("avisa por WhatsApp y email")
+    void avisa_whatsapp_y_email() {
         service.avisarCambioPendiente(empresa(), usuario(), "SINPE Móvil", "••••-1111");
 
-        verify(twilioSmsClient).enviar(eq("50600000004"), anyString());
-        verify(whatsAppMessageSender, never()).enviarTextoFijo(any(), any(), any(), any());
-        verify(negocioEmailSender, never()).enviarCambioCobroPendiente(any(), any(), any(), any());
-    }
-
-    @Test
-    @DisplayName("sin Twilio avisa por WhatsApp y email")
-    void fallback_whatsapp_y_email() {
-        when(twilioSmsClient.configurado()).thenReturn(false);
-
-        service.avisarCambioPendiente(empresa(), usuario(), "SINPE Móvil", "••••-1111");
-
-        verify(twilioSmsClient, never()).enviar(any(), any());
         verify(whatsAppMessageSender).enviarTextoFijo(eq("0000-0004"), eq(9L), eq(4L), anyString());
         verify(negocioEmailSender).enviarCambioCobroPendiente(
                 eq("ana@taller.cr"), eq("Ana"), eq("SINPE Móvil"), eq("••••-1111"));
