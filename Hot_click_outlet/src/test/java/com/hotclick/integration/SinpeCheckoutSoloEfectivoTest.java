@@ -19,7 +19,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.TestPropertySource;
 
 import java.time.LocalDateTime;
 
@@ -33,7 +32,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * {@code /api/payments/guest-checkout} no crean un pago SINPE confirmable a mano. Solo EFECTIVO pasa.
  */
 @DisplayName("[G1] Checkout público: sin SINPE manual, solo efectivo")
-@TestPropertySource(properties = "hotclick.checkout.sinpe-manual.habilitado=false")
 class SinpeCheckoutSoloEfectivoTest extends BaseIntegrationTest {
 
     @Autowired private PagoRepository pagoRepository;

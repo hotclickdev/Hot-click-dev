@@ -57,7 +57,6 @@ final class SecurityAuthorizationRules {
             .requestMatchers(GET,  "/api/payments/status/*").permitAll()
             // SINPE — invitados
             .requestMatchers(POST, "/api/sinpe/guest-checkout").permitAll()
-            .requestMatchers(POST, "/api/sinpe/guest/*/comprobante").permitAll()
             // Catálogo público por slug — tienda propia del emprendedor (sin JWT)
             // Tienda pública por slug — API y SPA (sin JWT)
             .requestMatchers(GET,  "/api/tienda/**").permitAll()

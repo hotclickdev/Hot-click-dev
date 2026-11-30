@@ -156,7 +156,7 @@ class EnvioConfigAdminTest extends BaseIntegrationTest {
             + (canton != null ? ",\"canton\":\"" + canton + "\"" : "");
         return """
             {"nombreCliente":"Ana QA","correoCliente":"ana-%s@test.cr","telefonoCliente":"00000004",
-             "direccionEntrega":"%s","metodoPago":"SINPE_MOVIL","metodoEnvio":"DOMICILIO"%s,
+             "direccionEntrega":"%s","metodoPago":"EFECTIVO","metodoEnvio":"DOMICILIO"%s,
              "items":[{"productoId":%d,"cantidad":1}]}
             """.formatted(slug, direccion, zona, p.getId());
     }
@@ -166,7 +166,7 @@ class EnvioConfigAdminTest extends BaseIntegrationTest {
             + (canton != null ? ",\"canton\":\"" + canton + "\"" : "");
         String body = """
             {"nombreCliente":"Ana QA","correoCliente":"ana-%s-%d@test.cr","telefonoCliente":"00000004",
-             "direccionEntrega":"Del parque 100 m norte","metodoPago":"SINPE_MOVIL","metodoEnvio":"DOMICILIO"%s,
+             "direccionEntrega":"Del parque 100 m norte","metodoPago":"EFECTIVO","metodoEnvio":"DOMICILIO"%s,
              "items":[{"productoId":%d,"cantidad":1}]}
             """.formatted(slug, n, zona, p.getId());
         mockMvc.perform(post("/api/tienda/" + slug + "/pedidos").contentType(MediaType.APPLICATION_JSON).content(body))
@@ -193,7 +193,7 @@ class EnvioConfigAdminTest extends BaseIntegrationTest {
         b.setProvincia("San José");
         b.setCanton("Escazú");
         b.setPermiteRetiroCliente(false);
-        b.setAceptaEfectivo(false);
+        b.setAceptaEfectivo(true);
         b.setHorarioApertura(java.time.LocalTime.of(8, 0));
         b.setHorarioCierre(java.time.LocalTime.of(18, 0));
         b.setAdminCliente(adminUser);

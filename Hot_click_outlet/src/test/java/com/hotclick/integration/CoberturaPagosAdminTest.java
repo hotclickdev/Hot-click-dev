@@ -40,7 +40,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @DisplayName("[QA] Cobertura pagos admin: Telegram, /api/ventas, confirmar-sinpe POS")
 @TestPropertySource(properties = {
-    "hotclick.checkout.sinpe-manual.habilitado=false",
     "payments.onvo.enabled=true"
 })
 class CoberturaPagosAdminTest extends BaseIntegrationTest {
