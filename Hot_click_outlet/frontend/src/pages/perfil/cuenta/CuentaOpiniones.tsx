@@ -97,7 +97,7 @@ function FormularioOpinion({ conCalificacion, onEnviar, sinFoto = false, placeho
           </label>
         )}
         <button type="submit" disabled={!listo || enviando}
-          className="flex items-center justify-center rounded-[12px] bg-hc-red-500 px-[14px] py-[11px] text-[14px] font-semibold leading-[normal] text-hc-n-0 hover:bg-hc-red-600 disabled:cursor-not-allowed disabled:opacity-60">
+          className="flex items-center justify-center rounded-[12px] bg-hc-primary-boton px-[14px] py-[11px] text-[14px] font-semibold leading-[normal] text-hc-n-0 hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press disabled:cursor-not-allowed disabled:bg-hc-primary-boton-inactivo">
           {t('cuenta.opiniones.publicar')}
         </button>
       </div>

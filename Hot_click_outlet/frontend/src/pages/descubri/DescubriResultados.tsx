@@ -17,7 +17,7 @@ type DescubriResultadosProps = {
   onSeguirDescubriendo: () => void
 }
 
-const CLASE_PRIMARIO = 'flex items-center justify-center rounded-[12px] bg-hc-red-500 px-5 py-[14px] text-[15px] font-semibold leading-[18px] text-hc-n-0'
+const CLASE_PRIMARIO = 'flex items-center justify-center rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-5 py-[14px] text-[15px] font-semibold leading-[18px] text-hc-n-0'
 const CLASE_SECUNDARIO = 'flex items-center justify-center rounded-[12px] border border-hc-n-200 bg-hc-n-0 px-5 py-[13px] text-[15px] font-semibold leading-[18px] text-hc-n-900'
 
 /**

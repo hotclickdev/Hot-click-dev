@@ -34,7 +34,7 @@ export default function EmprendimientoPasoNegocio({
       <UbicacionDespachoFieldset form={ubicacion} />
       {error && <ErrMsg>{error}</ErrMsg>}
       <button type="submit" className="hc-btn hc-btn-primary hc-btn-lg w-full"
-        style={{ background: 'var(--hc-primary)', borderColor: 'var(--hc-primary)', boxShadow: '0 4px 20px rgba(231,59,51,0.3)' }}>
+        style={{ background: 'var(--hc-primary-boton)', borderColor: 'var(--hc-primary-boton)', boxShadow: '0 4px 20px rgba(231,59,51,0.3)' }}>
         <TextoFlecha>Continuar</TextoFlecha>
       </button>
     </motion.form>

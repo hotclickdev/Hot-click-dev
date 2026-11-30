@@ -21,7 +21,7 @@ export default function HoyAlertas({ porDespachar, sinStock, sinVenta }: {
         </div>
         <Link to="/admin/copilot"
           className="inline-flex items-center px-4 py-2.5 rounded-xl text-sm font-bold transition-opacity hover:opacity-90"
-          style={{ backgroundColor: 'var(--hc-primary)', color: '#fff' }}>
+          style={{ backgroundColor: 'var(--hc-primary-boton)', color: '#fff' }}>
           Preguntale a Hot
         </Link>
       </div>

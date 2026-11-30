@@ -13,7 +13,7 @@ export default function StepApertura({ onAbrir, loading }: { onAbrir: (monto: nu
           onClick={() => onAbrir(0)}
           disabled={loading}
           className="w-full rounded-2xl py-4 text-base font-black transition-all hover:brightness-110 disabled:opacity-40"
-          style={{ background: 'var(--hc-primary)', color: '#fff' }}
+          style={{ background: 'var(--hc-primary-boton)', color: '#fff' }}
         >
           {loading ? t('pos.apertura.abriendo') : t('pos.apertura.reintentar')}
         </button>

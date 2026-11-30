@@ -14,7 +14,7 @@ export default function BotonesAgregarProducto({ baseNuevo, layout = 'stack' }: 
     <div className={contenedor}>
       <Link
         to={`${baseNuevo}/catalogo`}
-        className="flex min-h-11 w-full items-center justify-center rounded-[14px] bg-hc-primary px-5 py-4 text-center text-[15px] font-bold text-white"
+        className="flex min-h-11 w-full items-center justify-center rounded-[14px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-5 py-4 text-center text-[15px] font-bold text-white"
         data-mm="seller-agregar-producto-catalogo"
       >
         + Producto de catálogo

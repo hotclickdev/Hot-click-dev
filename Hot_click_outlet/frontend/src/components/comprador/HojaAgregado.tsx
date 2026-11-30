@@ -80,7 +80,7 @@ function Hoja({ agregado, onCerrar }: { agregado: ProductoAgregado; onCerrar: ()
           <button ref={seguirRef} type="button" onClick={onCerrar} className="flex-1 rounded-[12px] border border-hc-n-200 bg-hc-n-0 px-[16px] py-[13px] text-[14px] font-semibold text-hc-n-900">
             {t('compra.agregado.seguir')}
           </button>
-          <button type="button" onClick={verPedido} className="flex-1 rounded-[12px] bg-hc-red-500 px-[16px] py-[13px] text-[14px] font-semibold text-hc-n-0">
+          <button type="button" onClick={verPedido} className="flex-1 rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-[16px] py-[13px] text-[14px] font-semibold text-hc-n-0">
             {t('compra.agregado.verPedido')}
           </button>
         </div>

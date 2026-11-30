@@ -19,7 +19,7 @@ export default function BotonPrimario({
   variante = 'lleno',
   disabled = false,
 }: Props) {
-  const fondo = variante === 'oscuro' ? 'bg-[var(--hc-n-900)]' : 'bg-hc-primary'
+  const fondo = variante === 'oscuro' ? 'bg-[var(--hc-n-900)]' : 'bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press'
   return (
     <button
       type={type}

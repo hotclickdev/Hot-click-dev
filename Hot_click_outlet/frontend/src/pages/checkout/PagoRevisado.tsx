@@ -66,7 +66,7 @@ export default function PagoRevisado({ numeroPedido, cantidadPaquetes, esInvitad
         </div>
         <div className="flex-1" />
         <div className="flex flex-col items-center gap-[10px] rounded-[14px] border-t border-hc-n-200 bg-hc-n-0 px-[16px] pb-[24px] pt-[12px]">
-          <Link to="/productos" className="flex w-full items-center justify-center rounded-[12px] bg-hc-red-500 px-[16px] py-[13px] text-[14px] font-semibold text-hc-n-0">
+          <Link to="/productos" className="flex w-full items-center justify-center rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-[16px] py-[13px] text-[14px] font-semibold text-hc-n-0">
             {t('compra.revisado.seguirComprando')}
           </Link>
           <AsistentePostCompra metodo="SINPE" numeroPedido={numeroPedido} />

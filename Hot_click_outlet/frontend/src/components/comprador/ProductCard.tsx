@@ -96,7 +96,7 @@ export default function ProductCard({ product, className = '', priority = false 
             onClick={() => agregar(product)}
             disabled={agotado}
             aria-label={t('comprador.tarjeta.agregar', { nombre })}
-            className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-hc-red-500 text-hc-n-0 disabled:opacity-40"
+            className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-hc-n-0 disabled:bg-hc-primary-boton-inactivo"
           >
             <IconoFigma src={ICONOS_COMPRADOR.agregar} size={16} />
           </button>
