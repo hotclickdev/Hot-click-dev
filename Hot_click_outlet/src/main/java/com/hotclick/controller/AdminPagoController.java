@@ -33,7 +33,7 @@ public class AdminPagoController {
 
     /**
      * Lista pagos con filtros opcionales de proveedor y estadoPago.
-     * GET /api/admin/pagos?proveedor=PAYPAL&estadoPago=CAPTURADO&page=0&size=20
+     * GET /api/admin/pagos?proveedor=ONVO&estadoPago=CAPTURADO&page=0&size=20
      */
     @GetMapping("/pagos")
     public ResponseEntity<ResponseDTO> listarPagos(
