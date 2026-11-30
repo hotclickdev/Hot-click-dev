@@ -3,7 +3,6 @@ package com.hotclick.service.payment;
 import com.hotclick.model.Pago;
 import com.hotclick.model.Pedido;
 import com.hotclick.service.AggregatorService;
-import com.hotclick.service.N8nWebhookService;
 import com.hotclick.service.NotificacionEmailService;
 import com.hotclick.service.VentaAvisoService;
 import com.hotclick.service.WebhookDispatcherService;
@@ -24,7 +23,6 @@ public class PaymentNotificationsFacade {
 
     @Autowired private NotificacionEmailService notificacionEmailService;
     @Autowired private VentaAvisoService        ventaAvisoService;
-    @Autowired private N8nWebhookService        n8nWebhookService;
     @Autowired private WebhookDispatcherService webhookDispatcher;
     @Autowired private AggregatorService        aggregatorService;
     @Autowired(required = false) @org.springframework.context.annotation.Lazy
@@ -62,7 +60,6 @@ public class PaymentNotificationsFacade {
 
     private void avisarPedidoPagado(Pedido pedido, Pago pago, Long empresaId, Map<String, Object> datos) {
         ventaAvisoService.avisarVentaConfirmada(pedido);
-        n8nWebhookService.notificarPedidoNuevo(pedido);
         webhookDispatcher.dispatch(empresaId, "pedido.pagado", datos);
         capturarPedidoPagado(pedido, pago);
         // Pedido iniciado por el bot de Telegram del comprador: avisa al comprador (y su QR de retiro) y al bot del negocio.
