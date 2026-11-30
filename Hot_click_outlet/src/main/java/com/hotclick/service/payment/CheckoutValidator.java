@@ -56,7 +56,7 @@ public class CheckoutValidator {
     }
 
     /**
-     * Allowlist del checkout público. STRIPE queda fuera; ONVO solo con hotclick.onvo flag. SINPE queda fuera
+     * Allowlist del checkout público. Solo ONVO; ONVO solo con hotclick.onvo flag. SINPE queda fuera
      * (G1): solo existe dentro de la pasarela ONVO; un Pago SINPE propio sería confirmable a mano.
      */
     static final java.util.Set<String> PROVEEDORES_CHECKOUT = java.util.Set.of(Constants.PROVEEDOR_ONVO);

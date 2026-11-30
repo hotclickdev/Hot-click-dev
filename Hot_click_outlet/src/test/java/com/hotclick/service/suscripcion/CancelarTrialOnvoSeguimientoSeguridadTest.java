@@ -10,7 +10,6 @@ import com.hotclick.repository.PlanRepository;
 import com.hotclick.repository.SuscripcionRepository;
 import com.hotclick.security.TenantContext;
 import com.hotclick.service.OnvoService;
-import com.hotclick.service.StripeService;
 import com.hotclick.service.SuscripcionService;
 import com.hotclick.service.billing.BillingLedgerWriter;
 import com.hotclick.service.onvo.OnvoBillingClient;
@@ -67,7 +66,6 @@ class CancelarTrialOnvoSeguimientoSeguridadTest {
         onvo = mock(OnvoBillingClient.class);
         billing = new SuscripcionBillingService();
         ReflectionTestUtils.setField(billing, "suscripcionRepo", repo);
-        ReflectionTestUtils.setField(billing, "stripeService", mock(StripeService.class));
         ReflectionTestUtils.setField(billing, "planSupport", planSupport);
         ReflectionTestUtils.setField(billing, "onvoBilling", onvo);
         ReflectionTestUtils.setField(billing, "self", billing);

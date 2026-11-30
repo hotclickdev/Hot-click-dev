@@ -46,7 +46,6 @@ final class SecurityAuthorizationRules {
             .requestMatchers(POST, "/api/qr/*/pedido").permitAll()
             // POS QR pago — rutas públicas (cliente escanea QR)
             .requestMatchers(GET,  "/api/pos/qr/pago/**").permitAll()
-            .requestMatchers(POST, "/api/pos/qr/pago/*/stripe").permitAll()
             .requestMatchers(POST, "/api/pos/qr/pago/*/intent").permitAll()
             .requestMatchers(POST, "/api/pos/qr/pago/*/sinpe-onvo").permitAll()
             // Retiro por Telegram: canje autenticado (cajero con pos.usar, admin o emprendedor); nunca permitAll

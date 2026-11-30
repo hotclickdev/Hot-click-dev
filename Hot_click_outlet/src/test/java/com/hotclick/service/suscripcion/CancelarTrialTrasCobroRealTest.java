@@ -10,7 +10,6 @@ import com.hotclick.repository.PlanRepository;
 import com.hotclick.repository.SuscripcionRepository;
 import com.hotclick.security.TenantContext;
 import com.hotclick.service.OnvoService;
-import com.hotclick.service.StripeService;
 import com.hotclick.service.SuscripcionService;
 import com.hotclick.service.billing.BillingLedgerWriter;
 import com.hotclick.service.onvo.OnvoBillingClient;
@@ -52,7 +51,6 @@ class CancelarTrialTrasCobroRealTest {
 
     private SuscripcionRepository repo;
     private OnvoBillingClient onvo;
-    private StripeService stripe;
     private SuscripcionPlanSupport planSupport;
     private SuscripcionBillingService billing;
     private Suscripcion sub;
@@ -61,11 +59,9 @@ class CancelarTrialTrasCobroRealTest {
     void setUp() {
         repo = mock(SuscripcionRepository.class);
         onvo = mock(OnvoBillingClient.class);
-        stripe = mock(StripeService.class);
         planSupport = mock(SuscripcionPlanSupport.class);
         billing = new SuscripcionBillingService();
         ReflectionTestUtils.setField(billing, "suscripcionRepo", repo);
-        ReflectionTestUtils.setField(billing, "stripeService", stripe);
         ReflectionTestUtils.setField(billing, "planSupport", planSupport);
         ReflectionTestUtils.setField(billing, "onvoBilling", onvo);
         ReflectionTestUtils.setField(billing, "self", billing);
@@ -126,7 +122,7 @@ class CancelarTrialTrasCobroRealTest {
             assertThatThrownBy(() -> billing.cancelar(EMPRESA, inmediata))
                 .isInstanceOf(CambioPlanRequiereSolicitudException.class);
         }
-        verifyNoInteractions(onvo, stripe, planSupport);
+        verifyNoInteractions(onvo, planSupport);
         verify(repo, never()).save(any());
         assertThat(sub.getEstado()).isEqualTo("ACTIVO");
         assertThat(sub.getCancelarAlVencer()).isFalse();
@@ -151,7 +147,7 @@ class CancelarTrialTrasCobroRealTest {
             .andExpect(status().isUnprocessableEntity())
             .andExpect(jsonPath("$.codigo").value(CambioPlanRequiereSolicitudException.CODIGO));
 
-        verifyNoInteractions(onvo, stripe);
+        verifyNoInteractions(onvo);
         assertThat(sub.getEstado()).isEqualTo("ACTIVO");
     }
 }
