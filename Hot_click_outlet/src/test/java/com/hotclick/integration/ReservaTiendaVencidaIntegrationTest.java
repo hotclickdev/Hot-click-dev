@@ -41,7 +41,7 @@ class ReservaTiendaVencidaIntegrationTest extends BaseIntegrationTest {
     @DisplayName("Antes de 72 h la reserva sigue; después se cancela y el stock vuelve")
     void reservaVenceYLibera() throws Exception {
         Producto p = preparar("reserva-np22", true);
-        pedir("reserva-np22", p, "SINPE_MOVIL").andExpect(status().isOk());
+        pedir("reserva-np22", p, "EFECTIVO").andExpect(status().isOk());
         Assertions.assertEquals(1, productoRepository.findById(p.getId()).orElseThrow().getStockReservado());
 
         Assertions.assertEquals(0, reservaTiendaVencida.ejecutar(LocalDateTime.now(Constants.ZONA_CR).plusHours(71)));
