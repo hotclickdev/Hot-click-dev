@@ -105,5 +105,5 @@ function NumeroPaso({ hecho, indice, primario }: { hecho: boolean; indice: numbe
 function estiloNumero(hecho: boolean, primario: boolean) {
   if (hecho) return { backgroundColor: 'rgba(30,127,79,0.15)', color: '#1E7F4F' }
   if (primario) return { backgroundColor: 'rgba(255,255,255,0.25)', color: '#fff' }
-  return { backgroundColor: 'var(--hc-primary)', color: '#fff' }
+  return { backgroundColor: 'var(--hc-primary-boton)', color: '#fff' }
 }

@@ -64,7 +64,7 @@ export default function SistemaProductoForm() {
           type="submit"
           disabled={f.saving}
           className="inline-flex items-center justify-center px-[26px] py-[13px] rounded-[10px] text-[15px] font-bold disabled:opacity-50"
-          style={{ backgroundColor: 'var(--hc-primary)', color: '#fff' }}
+          style={{ backgroundColor: 'var(--hc-primary-boton)', color: '#fff' }}
         >
           {f.saving ? 'Guardando…' : 'Guardá el producto'}
         </button>

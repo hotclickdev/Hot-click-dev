@@ -22,7 +22,7 @@ function PreviewPos() {
       <div className="flex justify-between pt-[10px] border-t font-semibold" style={{ borderColor: '#e4e7ec' }}>
         <span>Total</span><span style={{ fontFamily: 'var(--hc-font-mono)', color: 'var(--hc-primary-text)' }}>₡ ···</span>
       </div>
-      <span className="mt-1 py-2.5 rounded-lg text-center text-white text-[13px] font-semibold" style={{ backgroundColor: 'var(--hc-primary)' }}>
+      <span className="mt-1 py-2.5 rounded-lg text-center text-white text-[13px] font-semibold" style={{ backgroundColor: 'var(--hc-primary-boton)' }}>
         {t('pyme.panelPosCobrar')}
       </span>
     </div>

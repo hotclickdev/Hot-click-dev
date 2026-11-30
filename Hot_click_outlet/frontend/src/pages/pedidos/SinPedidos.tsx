@@ -16,7 +16,7 @@ export default function SinPedidos() {
         <p className="text-[14px] leading-[20px] text-hc-n-600">{t('misPedidos.vacio.texto')}</p>
       </div>
       <div className="flex flex-col gap-[14px] px-[20px] pb-[8px] pt-[12px]">
-        <Link to="/productos" className="flex w-full items-center justify-center rounded-[12px] bg-hc-red-500 py-[14px] text-[15px] font-semibold text-hc-n-0">
+        <Link to="/productos" className="flex w-full items-center justify-center rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press py-[14px] text-[15px] font-semibold text-hc-n-0">
           {t('misPedidos.vacio.empezar')}
         </Link>
         <div className="flex flex-col gap-[4px] rounded-[12px] bg-hc-n-50 px-[14px] py-[12px]">

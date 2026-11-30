@@ -59,7 +59,7 @@ function FulfillmentEstadoProduccion({ encargo, busy, onFulfillment }: Fulfillme
               disabled={busy}
               onClick={confirmar}
               className="text-xs px-4 py-2 rounded-full font-semibold text-white disabled:opacity-60"
-              style={{ backgroundColor: 'var(--hc-primary)' }}
+              style={{ backgroundColor: 'var(--hc-primary-boton)' }}
             >
               {busy ? 'Guardando…' : 'Sí'}
             </button>

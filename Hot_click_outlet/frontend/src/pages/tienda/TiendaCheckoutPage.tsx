@@ -238,7 +238,7 @@ export default function TiendaCheckoutPage() {
           <button
             type="submit"
             disabled={enviando || estadoPago === 'loading' || estadoPago === 'redirecting'}
-            className="flex min-h-[48px] w-full items-center justify-center rounded-[12px] bg-hc-red-500 px-4 text-[15px] font-semibold text-hc-n-0 disabled:opacity-60"
+            className="flex min-h-[48px] w-full items-center justify-center rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-4 text-[15px] font-semibold text-hc-n-0 disabled:bg-hc-primary-boton-inactivo"
           >
             {enviando ? 'Enviando pedido...' : 'Confirmar pedido'}
           </button>

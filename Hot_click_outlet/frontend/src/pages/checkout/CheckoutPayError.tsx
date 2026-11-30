@@ -37,7 +37,7 @@ function ErrorStock({
       <p className="text-[12px] leading-4 text-hc-n-600">
         {t('checkout.errorStock.retirar')}
       </p>
-      <Link to={rutaCarrito} className="mt-1 flex min-h-12 w-full items-center justify-center rounded-[12px] bg-hc-red-500 px-4 text-[15px] font-semibold text-hc-n-0 hover:bg-hc-red-600">
+      <Link to={rutaCarrito} className="mt-1 flex min-h-12 w-full items-center justify-center rounded-[12px] bg-hc-primary-boton px-4 text-[15px] font-semibold text-hc-n-0 hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press">
         {t('checkout.errorStock.irPedido')}
       </Link>
     </div>
@@ -57,7 +57,7 @@ function ErrorPago({
     <div className="space-y-3">
       <p>{errorStr}</p>
       {intentos < maxIntentos && (
-        <button type="button" onClick={onPagar} className="flex min-h-12 w-full items-center justify-center rounded-[12px] bg-hc-red-500 px-4 text-[15px] font-semibold text-hc-n-0 hover:bg-hc-red-600">
+        <button type="button" onClick={onPagar} className="flex min-h-12 w-full items-center justify-center rounded-[12px] bg-hc-primary-boton px-4 text-[15px] font-semibold text-hc-n-0 hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press">
           {t('checkout.retry', { remaining: maxIntentos - intentos })}
         </button>
       )}

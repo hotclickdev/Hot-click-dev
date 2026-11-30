@@ -151,7 +151,7 @@ export default function AdminAyuda() {
         <div className="flex items-center gap-3 pt-2">
           <button type="submit" disabled={!canSubmit}
             className="px-5 py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-40"
-            style={{ backgroundColor: 'var(--hc-primary)', color: '#fff' }}>
+            style={{ backgroundColor: 'var(--hc-primary-boton)', color: '#fff' }}>
             {subiendoFoto ? 'Subiendo foto…' : enviando ? 'Enviando…' : 'Enviar reporte'}
           </button>
         </div>

@@ -18,7 +18,7 @@ export default function PymeComparativaPrecio() {
     <div className="flex flex-col items-center gap-4 text-center">
       <div
         className="w-full rounded-2xl px-8 py-10 sm:py-12 flex flex-col items-center gap-3"
-        style={{ backgroundColor: 'var(--hc-primary)', color: '#fff' }}
+        style={{ backgroundColor: 'var(--hc-primary-boton)', color: '#fff' }}
       >
         <p className="text-4xl sm:text-5xl font-bold" style={{ fontFamily: 'var(--hc-font-display)' }}>
           {montoMensual.replace('/mes', ' /mes')}

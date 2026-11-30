@@ -77,7 +77,7 @@ export function PieCheckoutMovil({ total, etiqueta, onClick, deshabilitado }: Pi
         type="button"
         onClick={onClick}
         disabled={deshabilitado}
-        className="flex items-center justify-center rounded-[12px] bg-hc-red-500 px-4 py-[14px] text-[15px] font-semibold leading-[18px] text-hc-n-0 disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex items-center justify-center rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-4 py-[14px] text-[15px] font-semibold leading-[18px] text-hc-n-0 disabled:cursor-not-allowed disabled:bg-hc-primary-boton-inactivo"
       >
         {etiqueta}
       </button>

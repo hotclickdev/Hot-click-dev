@@ -49,7 +49,7 @@ function TarjetaPos({ producto, qty, onAdd }: { producto: ProductoPos; qty: numb
           </div>
         )}
         {qty > 0 && (
-          <span className="absolute right-1.5 top-1.5 flex size-[26px] items-center justify-center rounded-full bg-hc-primary text-xs font-bold text-white">
+          <span className="absolute right-1.5 top-1.5 flex size-[26px] items-center justify-center rounded-full bg-hc-primary-boton text-xs font-bold text-white">
             {qty}
           </span>
         )}

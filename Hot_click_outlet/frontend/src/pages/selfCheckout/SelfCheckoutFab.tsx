@@ -26,7 +26,7 @@ export default function SelfCheckoutFab({
         <button
           type="button"
           onClick={onVerPedido}
-          className="shrink-0 rounded-[12px] bg-hc-red-500 px-4 py-3 text-[14px] font-semibold leading-4 text-white"
+          className="shrink-0 rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-4 py-3 text-[14px] font-semibold leading-4 text-white"
         >
           {t('pos.mesa.enviarPedido')}
         </button>
