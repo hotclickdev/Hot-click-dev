@@ -96,11 +96,6 @@
       "description": "Google Cloud Vision API key. Opcional — sin key, análisis de imagen y moderación quedan deshabilitados (fail-open)."
     },
     {
-      "name": "google.gemini.api-key",
-      "type": "java.lang.String",
-      "description": "Google Gemini API key. Opcional — reemplazado por Claude (Anthropic). Mantenido por compatibilidad con WhatsAppService."
-    },
-    {
       "name": "voyage.api-key",
       "type": "java.lang.String",
       "description": "Voyage AI API key (pa-...) para generar embeddings del catálogo. Tier gratis: 200M tokens/mes. Obtener en https://dash.voyageai.com"
