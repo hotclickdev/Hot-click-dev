@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { useSignIn, useSignUp } from '@clerk/react'
+// En @clerk/react v6, `useSignIn`/`useSignUp` de la raíz son la API nueva de señales (sin `isLoaded`
+// ni `authenticateWithRedirect`): el botón quedaba mudo. La API clásica vive en `/legacy`.
+import { useSignIn, useSignUp } from '@clerk/react/legacy'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '@/components/ui/Toast'
 import { BotonGoogle } from './BotonGoogle'
