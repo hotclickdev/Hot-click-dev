@@ -1,5 +1,7 @@
 # Auditoría estática READ-ONLY — Checkout / Pagos
 
+> **Histórico.** Este informe describe el estado de la fecha indicada. PayPal, Tilopay y Stripe ya fueron retirados; el pago vigente es solo ONVO (más efectivo/transferencia en POS). Ver `docs/archivo/README.md`.
+
 Ámbito: `C:\Cursor-test-hot\Hot-click-dev\Hot_click_outlet` (sin modificaciones).  
 Etiquetas: `[código]` evidencia en repo · `[docs-desfasado]` documentación vs código · `[riesgo]` impacto operativo/seguridad.
 
