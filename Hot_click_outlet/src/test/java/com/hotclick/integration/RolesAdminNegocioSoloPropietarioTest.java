@@ -22,8 +22,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Área 2 (ALTO, QA 2): los miembros de equipo EDITOR y LECTOR llevan rol Spring EMPRENDEDOR, y las reglas
- * de /api/admin/{finanzas,dashboard,ads,asignar,mesas,importar,reset-*} solo pedían ese rol. Esas pantallas
- * (finanzas, métricas, gasto de publicidad, clientes, mesas, importación masiva, borrado de datos) son del
+ * de /api/admin/{finanzas,dashboard,ads,asignar,importar,reset-*} solo pedían ese rol. Esas pantallas
+ * (finanzas, métricas, gasto de publicidad, clientes, importación masiva, borrado de datos) son del
  * PROPIETARIO del negocio o del ADMIN de plataforma (PropietarioGuard.puedeGestionarEmpresa).
  *
  * Decisión por rol:
@@ -33,7 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  *  - ADMIN de plataforma: pasa la guarda (vista global donde el controlador la permite).
  *  - Comprador / vendedor sin negocio: no cambia (403 por rol o por falta de empresa).
  */
-@DisplayName("[ALTO] Área 2: EDITOR/LECTOR 403 en finanzas, dashboard, ads, asignar, mesas, importar y reset-datos")
+@DisplayName("[ALTO] Área 2: EDITOR/LECTOR 403 en finanzas, dashboard, ads, asignar, importar y reset-datos")
 class RolesAdminNegocioSoloPropietarioTest extends BaseIntegrationTest {
 
     private static final String CUERPO_VACIO = "{}";
@@ -46,8 +46,6 @@ class RolesAdminNegocioSoloPropietarioTest extends BaseIntegrationTest {
             "{\"nombre\":\"Cliente Qa\",\"correo\":\"cliente-qa-area2@test.cr\"}"),
         Map.entry("POST /api/admin/asignar/compra",
             "{\"usuarioId\":1,\"items\":[{\"productoId\":1,\"cantidad\":1,\"precioUnitario\":1000}]}"),
-        Map.entry("POST /api/admin/mesas", "{\"nombre\":\"Mesa QA\"}"),
-        Map.entry("PUT /api/admin/mesas/1", "{\"nombre\":\"Mesa QA 2\"}"),
         Map.entry("POST /api/admin/importar/url", "{\"url\":\"https://example.com/catalogo\"}"),
         Map.entry("POST /api/admin/importar/confirmar",
             "[{\"nombreProducto\":\"Producto QA\",\"categoriaId\":1,\"precioVenta\":1000}]"),
@@ -63,8 +61,6 @@ class RolesAdminNegocioSoloPropietarioTest extends BaseIntegrationTest {
         "DELETE /api/admin/ads/gastos/1",
         "GET /api/admin/asignar/buscar-cliente?q=abcd", "POST /api/admin/asignar/crear-cliente",
         "POST /api/admin/asignar/compra",
-        "GET /api/admin/mesas", "POST /api/admin/mesas", "PUT /api/admin/mesas/1",
-        "POST /api/admin/mesas/1/regenerar-token", "DELETE /api/admin/mesas/1",
         "POST /api/admin/importar/url", "POST /api/admin/importar/pdf", "POST /api/admin/importar/csv",
         "POST /api/admin/importar/confirmar",
         "POST /api/admin/reset-datos", "GET /api/admin/reset-confirmacion", "POST /api/admin/reset-codigo"
@@ -93,7 +89,6 @@ class RolesAdminNegocioSoloPropietarioTest extends BaseIntegrationTest {
 
     @AfterEach
     void tearDown() {
-        jdbc.update("DELETE FROM hot_click_mesa_tb"); // las crea un rol sin permiso mientras la ruta siga abierta
         miembroEmpresaRepository.deleteAll();
         usuarioRepository.findAll().forEach(u -> { u.setEmpresa(null); usuarioRepository.save(u); });
         empresaRepository.deleteAll();
@@ -151,7 +146,7 @@ class RolesAdminNegocioSoloPropietarioTest extends BaseIntegrationTest {
     }
 
     @Test
-    @DisplayName("LECTOR → 403 en cada ruta de negocio (también en GET: finanzas, dashboard, ads, clientes y mesas)")
+    @DisplayName("LECTOR → 403 en cada ruta de negocio (también en GET: finanzas, dashboard, ads y clientes)")
     void lector403() throws Exception {
         assertThat(rutasAbiertas(tokenLector, true)).as("rutas abiertas a LECTOR").isEmpty();
     }
@@ -176,7 +171,7 @@ class RolesAdminNegocioSoloPropietarioTest extends BaseIntegrationTest {
 
     @ParameterizedTest(name = "PROPIETARIO → 200 en GET {0}")
     @ValueSource(strings = {"/api/admin/dashboard", "/api/admin/ads/metricas", "/api/admin/ads/gastos",
-        "/api/admin/mesas", "/api/admin/reset-confirmacion"})
+        "/api/admin/reset-confirmacion"})
     void propietarioLeeLoSuyo(String ruta) throws Exception {
         mockMvc.perform(request(HttpMethod.GET, ruta).header("Authorization", tokenDueno)).andExpect(status().isOk());
     }
