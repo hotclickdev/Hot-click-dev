@@ -190,7 +190,7 @@ Todos los stores usan middleware `persist` (localStorage).
 | Auth | `authService.js` | `login`, `refresh`, `logout`, `register`, `verifyEmail`, `setup2FA`, `activate2FA`, `disable2FA` |
 | Productos | `productService.js` | `getAll`, `getById`, `getRecommendations`, `create`, `update`, `delete`, `search`; `normalizeProduct` / `denormalizeProduct` |
 | Pedidos | `orderService.js` | `create`, `getById`, `getByUser`, `getAll`, `updateStatus`, `assignGuide`, `processShipping`, `notify`, `delete` |
-| Pagos | `paymentService.js` | `checkout`, `consultarEstado`, `capturarPayPal`, `cancelarPedido` |
+| Pagos | `paymentService.js` | `checkout`, `consultarEstado`, `cancelarPedido` |
 | Marcas | `marcaService.js` | `getPublicas` (sin auth), CRUD completo |
 | Publicaciones | `publicacionService.js` | Publicaciones en Facebook |
 | Carrito abandonado | `abandonedCartService.js` | Generación de sessionId, marcar enviado, polling |
@@ -212,7 +212,7 @@ Todos los stores usan middleware `persist` (localStorage).
 | Hook | Descripción |
 |---|---|
 | `useAbandonedCart` | Watcher en segundo plano; envía carrito al backend si lleva 1 hora inactivo (poll cada 60s) |
-| `usePayment` | Flujo completo de pago: iniciar checkout, polling de estado (90s), capturar PayPal, cancelar, reintentos (máx 3) |
+| `usePayment` | Flujo completo de pago: iniciar checkout, polling de estado (90s), cancelar, reintentos (máx 3) |
 | `useSocialProof` | Genera notificaciones rotativas de compradores falsos (15-30s) |
 | `useScrollReveal` | Animaciones activadas por scroll |
 | `useLazyLoad` | Lazy loading de imágenes |
@@ -277,11 +277,11 @@ Refresh falla → logout + redirect /login (solo si había sesión)
 ```
 CheckoutPage → paymentService.checkout()
   → crea pedido pendiente en backend
-  → redirige a proveedor de pago (PayXpert / PayPal)
+  → redirige a ONVO (única pasarela)
   ↓
 usePayment.pollStatus() cada N segundos (máx 90s, 3 reintentos)
   ↓
-Éxito → capturarPayPal() → PaymentStatusPage (success)
+Éxito → PaymentStatusPage (success)
 Fallo → cancelarPedido() → PaymentStatusPage (cancelled)
 ```
 

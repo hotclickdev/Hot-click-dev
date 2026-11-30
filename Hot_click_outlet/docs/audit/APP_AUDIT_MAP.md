@@ -1,5 +1,7 @@
 # Auditoría integral de la aplicación
 
+> **Histórico.** Este informe describe el estado de la fecha indicada. PayPal, Tilopay y Stripe ya fueron retirados; el pago vigente es solo ONVO (más efectivo/transferencia en POS). Ver `docs/archivo/README.md`.
+
 **Fase 1 — solo diagnóstico.** Sin cambios de código, sin refactors, sin correcciones.  
 **Fecha:** 2026-09-22 · **Método:** inspección estática del monorepo `Hot_click_outlet` (sin ejecutar app/tests en runtime).  
 **Convención de evidencia:** `HECHO OBSERVADO` · `POSIBLE PROBLEMA` · `POSIBLE DUPLICACIÓN` · `POSIBLE MEJORA` · `❓ REQUIERE VALIDACIÓN` · cita `archivo:línea`.

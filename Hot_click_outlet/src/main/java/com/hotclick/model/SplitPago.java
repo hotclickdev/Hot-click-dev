@@ -21,7 +21,7 @@ public class SplitPago {
     @JoinColumn(name = "fk_id_gift_card")
     private GiftCard giftCard;
 
-    /** GIFT_CARD | SINPE | PAYPAL | EFECTIVO | STRIPE | TRANSFERENCIA */
+    /** SINPE | EFECTIVO | TRANSFERENCIA (históricos: GIFT_CARD, PAYPAL, STRIPE) */
     @Column(name = "tipo", nullable = false, length = 30)
     private String tipo;
 
