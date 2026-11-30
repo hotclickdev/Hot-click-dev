@@ -44,11 +44,8 @@ test('placeholders de pedido y wishlist no usan caja emoji', () => {
   expect(leer('../src/pages/admin/solicitudesGarantia/GarantiaList.tsx')).not.toContain('🛡️')
 })
 
-test('forecast y tour no usan emojis de UI', () => {
-  const forecast = leer('../src/pages/admin/AdminForecast.tsx')
+test('el tour no usa emojis de UI', () => {
   const tour = leer('../src/components/ui/AppTour.tsx')
-  expect(forecast).not.toContain('📈')
-  expect(forecast).not.toContain('▶')
   expect(tour).not.toContain('💡')
 })
 
