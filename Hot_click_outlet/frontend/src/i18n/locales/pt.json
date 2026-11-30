@@ -2353,19 +2353,6 @@
     "addedToCart": "{{name}} adicionado ao pedido",
     "saved": "{{count}} produtos salvos"
   },
-  "miniCart": {
-    "title": "Seu pedido",
-    "item_one": "produto",
-    "item_other": "produtos",
-    "close": "Fechar pedido",
-    "empty": "Seu pedido está vazio",
-    "emptySub": "Adicione produtos para continuar",
-    "explore": "Explorar produtos",
-    "remove": "Remover",
-    "total": "Total",
-    "checkout": "Continuar para dados e pagamento",
-    "viewCart": "Ver pedido"
-  },
   "search": {
     "placeholder": "Buscar produtos, marcas, categorias...",
     "cancel": "Cancelar",
@@ -2446,28 +2433,6 @@
     "photoBadType": "Esse arquivo não é uma imagem compatível. Use uma foto JPG, PNG ou WebP.",
     "photoTooBig": "A foto tem mais de 5 MB. Tente uma mais leve."
   },
-  "authPrompt": {
-    "title": "Como quer continuar?",
-    "subtitle": "Pode pagar sem conta ou cadastrar-se para salvar seu histórico de pedidos.",
-    "guestCheckout": "Continuar sem conta",
-    "createAccount": "Criar conta grátis",
-    "hasAccount": "Já tenho conta — Entrar",
-    "whatsapp": "Consultar pelo WhatsApp",
-    "close": "Fechar"
-  },
-  "quickView": {
-    "available": "{{count}} disponíveis",
-    "outOfStock": "Sem estoque",
-    "added": "Adicionado",
-    "addToCart": "Adicionar ao pedido",
-    "viewDetail": "Ver detalhes",
-    "inWishlist": "Na wishlist",
-    "save": "Salvar",
-    "close": "Fechar",
-    "removeWishlist": "Remover dos favoritos",
-    "addWishlist": "Adicionar aos favoritos",
-    "addedToast": "adicionado"
-  },
   "exitIntent": {
     "title": "Ainda pensando?",
     "cartHas": "Seu pedido ainda está aqui com",
@@ -2485,10 +2450,6 @@
     "unit_other": "{{count}} unidades",
     "close": "Fechar"
   },
-  "shippingProgress": {
-    "achieved": "Frete grátis desbloqueado!",
-    "remaining": "Faltam {{amount}} para frete grátis"
-  },
   "checkoutStepper": {
     "progress": "Progresso do pedido",
     "cart": "Pedido",
@@ -2497,23 +2458,6 @@
     "payment": "Pagamento",
     "confirm": "Confirmação",
     "backTo": "Voltar para {{step}}"
-  },
-  "socialProofToast": {
-    "from": "de",
-    "moment": "agora mesmo",
-    "closeNotif": "Fechar notificação",
-    "bought": "comprou",
-    "added": "adicionou ao pedido",
-    "viewed": "acabou de ver"
-  },
-  "socialProof": {
-    "ratingLabel": "Avaliação: {{stars}} de 5 estrelas",
-    "reviews": "avaliações",
-    "purchases": "compras",
-    "secure": "Compra 100% segura",
-    "warranty": "Garantia de 40 dias",
-    "shipping": "Envio Correos CR",
-    "satisfied": "Clientes satisfeitos"
   },
   "recuperarCarrito": {
     "title": "Seu pedido salvo",
@@ -2997,7 +2941,7 @@
     "sysSupabaseDesc": "BD & Armazenamento",
     "sysServerDesc": "Servidor de produção",
     "sysSendGridDesc": "E-mail transacional",
-    "sysStripeDesc": "Gateway de pagamento",
+    "sysOnvoDesc": "ONVO",
     "pwdStrengthWeak": "Muito fraca",
     "pwdStrengthFair": "Fraca",
     "pwdStrengthGood": "Moderada",
@@ -3183,51 +3127,6 @@
     "days30": "30 dias",
     "all": "Tudo"
   },
-  "adminAprobaciones": {
-    "title": "Moderação",
-    "tabEmpresas": "Empresas",
-    "tabProductos": "Produtos",
-    "tabOfertas": "Promoções",
-    "tabCobro": "Contas de cobrança",
-    "waitingProducts_one": "{{count}} solicitação legada de produto",
-    "waitingProducts_other": "{{count}} solicitações legadas de produto",
-    "waitingProductsZero": "Sem fila de produtos: o gate é o negócio",
-    "waitingOffers_one": "{{count}} promoção aguardando revisão",
-    "waitingOffers_other": "{{count}} promoções aguardando revisão",
-    "waitingStores_one": "{{count}} loja aguardando revisão",
-    "waitingStores_other": "{{count}} lojas aguardando revisão",
-    "waitingCobro_one": "{{count}} conta de cobrança aguardando revisão",
-    "waitingCobro_other": "{{count}} contas de cobrança aguardando revisão",
-    "kpiPending": "Por aprovar",
-    "kpiActive": "Ativos",
-    "kpiSuspended": "Suspensos",
-    "emptyTitle": "Sem pendências",
-    "emptyProductos": "Nada nesta fila. Aprovar o negócio publica seus produtos. Um produto Pausado se publica ou pausa em Empresas → Produtos, não aqui.",
-    "emptyOfertas": "Não há promoções aguardando aprovação.",
-    "emptyCobro": "Não há mudanças de conta de cobrança aguardando aprovação.",
-    "emptyEmpresas": "Todas as solicitações estão em dia.",
-    "loading": "Carregando solicitações…",
-    "errorLoadProducts": "Erro ao carregar produtos pendentes",
-    "productApproved": "Produto aprovado e publicado",
-    "errorApproveProduct": "Erro ao aprovar o produto",
-    "productRejected": "Produto rejeitado",
-    "errorRejectProduct": "Erro ao rejeitar o produto",
-    "errorLoadOffers": "Erro ao carregar promoções pendentes",
-    "offerApproved": "Promoção aprovada e aplicada",
-    "errorApproveOffer": "Erro ao aprovar a promoção",
-    "offerRejected": "Promoção rejeitada",
-    "errorRejectOffer": "Erro ao rejeitar a promoção",
-    "errorLoadRequests": "Erro ao carregar solicitações",
-    "companyApproved": "Negócio aprovado com sucesso",
-    "errorApprove": "Erro ao aprovar",
-    "requestRejected": "Solicitação rejeitada",
-    "errorReject": "Erro ao rejeitar",
-    "errorLoadCobro": "Erro ao carregar contas de cobrança pendentes",
-    "cobroApproved": "Mudança de cobrança aprovada",
-    "errorApproveCobro": "Erro ao aprovar a mudança de cobrança",
-    "cobroRejected": "Mudança de cobrança rejeitada",
-    "errorRejectCobro": "Erro ao rejeitar a mudança de cobrança"
-  },
   "adminBilletera": {
     "title": "Minha Carteira",
     "subtitle": "Saldo de vendas processadas pela plataforma",
@@ -3311,39 +3210,6 @@
     "statusPending": "Pendente de revisão",
     "statusRejected": "Precisa de ajustes",
     "sentAt": "-{{pct}}% · enviado {{date}}"
-  },
-  "adminSolicitudes": {
-    "title": "Serviços HOT",
-    "subtitle": "Solicitações de busca de produtos",
-    "filterAll": "Todos",
-    "pending_one": "{{count}} pendente",
-    "pending_other": "{{count}} pendentes",
-    "loading": "Carregando solicitações...",
-    "noRequests": "Sem solicitações.",
-    "noRequestsFiltered": "Sem solicitações com este status.",
-    "requestId": "Solicitação #{{id}}",
-    "clientSection": "CLIENTE",
-    "descSection": "DESCRIÇÃO",
-    "budgetSection": "ORÇAMENTO",
-    "photosSection": "FOTOS",
-    "changeStatus": "ALTERAR STATUS",
-    "notesSection": "NOTAS PARA O CLIENTE",
-    "notesPh": "Ex.: Encontramos o produto, preço aprox ₡45.000...",
-    "whatsappContact": "Contatar pelo WhatsApp",
-    "delete": "Excluir",
-    "save": "Salvar alterações",
-    "saving": "Salvando...",
-    "confirmDelete": "Excluir esta solicitação?",
-    "anonymous": "Anônimo",
-    "photos_one": "{{count}} foto",
-    "photos_other": "{{count}} fotos",
-    "status": {
-      "PENDIENTE": "Pendente",
-      "EN_BUSQUEDA": "Em busca",
-      "ENCONTRADO": "Encontrado",
-      "NO_ENCONTRADO": "Não encontrado",
-      "CANCELADO": "Cancelado"
-    }
   },
   "pos": {
     "common": {
@@ -4240,12 +4106,6 @@
     "contactoTitle": "Falar com a HotClick",
     "contactoDetalle": "WhatsApp, e-mail ou formulário de contato"
   },
-  "perfil": {
-    "accesosRapidos": "Acessos rápidos",
-    "actividadReciente": "Atividade recente",
-    "misOpiniones": "Minhas avaliações",
-    "pedidoEnCurso": "Seu pedido em andamento"
-  },
   "despacho": {
     "pedido": "Pedido #{{id}}",
     "porDespachar": "A despachar",
@@ -4692,9 +4552,6 @@
     "entrar": "Entrar",
     "activando": "Entrando…",
     "errorActivar": "Não foi possível abrir esse negócio. Tente novamente."
-  },
-  "billing": {
-    "volverPlanes": "Voltar aos planos"
   },
   "facturaElectronica": {
     "checkout": "Quero nota fiscal eletrônica",

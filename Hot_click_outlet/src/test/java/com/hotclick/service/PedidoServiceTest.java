@@ -40,7 +40,6 @@ class PedidoServiceTest {
 
     @Mock private PedidoRepository         pedidoRepository;
     @Mock private NotificacionEmailService  notificacionEmailService;
-    @Mock private N8nWebhookService         n8nWebhookService;
     @Mock private UsuarioRepository         usuarioRepository;
     @Mock private BodegaRepository          bodegaRepository;
     @Mock private ProductoRepository        productoRepository;
@@ -67,7 +66,6 @@ class PedidoServiceTest {
         service = new PedidoService();
         ReflectionTestUtils.setField(service, "pedidoRepository", pedidoRepository);
         ReflectionTestUtils.setField(service, "notificacionEmailService", notificacionEmailService);
-        ReflectionTestUtils.setField(service, "n8nWebhookService", n8nWebhookService);
         ReflectionTestUtils.setField(service, "pedidoManualFactory", pedidoManualFactory);
         ReflectionTestUtils.setField(service, "pedidoNotificacionAppender", pedidoNotificacionAppender);
         ReflectionTestUtils.setField(service, "pedidoDetailMapper", pedidoDetailMapper);
@@ -212,19 +210,6 @@ class PedidoServiceTest {
 
         assertThat(result.getEstadoPedido()).isEqualTo(Constants.PEDIDO_ENVIADO);
         verify(notificacionEmailService, never()).enviarSeguimientoEstado(any(), any());
-        verify(n8nWebhookService, never()).notificarPedidoEntregado(any());
-    }
-
-    @Test
-    @DisplayName("cambiarEstado ENTREGADO notifica n8n; otro estado no")
-    void cambiarEstadoEntregadoNotificaN8n() {
-        Pedido pedido = buildPedido(Constants.PEDIDO_ENVIADO);
-        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
-        when(pedidoRepository.save(any())).thenReturn(pedido);
-
-        service.cambiarEstado(1L, Constants.PEDIDO_ENTREGADO, null);
-
-        verify(n8nWebhookService).notificarPedidoEntregado(pedido);
     }
 
     @Test
@@ -511,7 +496,6 @@ class PedidoServiceTest {
             .hasMessageContaining("primero hay que confirmar el pago");
         assertThat(pedido.getEstadoPedido()).isEqualTo(Constants.PEDIDO_PENDIENTE_COMPROBANTE);
         verify(pedidoRepository, never()).save(any());
-        verify(n8nWebhookService, never()).notificarPedidoEntregado(any());
         verifyNoInteractions(pedidoPagoManualService);
     }
 
@@ -527,7 +511,6 @@ class PedidoServiceTest {
         assertThat(service.cambiarEstado(1L, Constants.PEDIDO_ENTREGADO, null).getEstadoPedido())
             .isEqualTo(Constants.PEDIDO_ENTREGADO);
         verify(pedidoPagoManualService).confirmarCobroAlRetirar(pedido, Constants.PEDIDO_PENDIENTE_COMPROBANTE, null);
-        verify(n8nWebhookService).notificarPedidoEntregado(pedido);
     }
 
     // ── SEC-09: el despacho mira el Pago, no el estado del pedido ─────────────
@@ -686,7 +669,7 @@ class PedidoServiceTest {
     }
 
     @Test
-    @DisplayName("BAJO-05 | cancelar un cancelado → PedidoYaCanceladoException; ni stock, ni correo, ni n8n")
+    @DisplayName("BAJO-05 | cancelar un cancelado → PedidoYaCanceladoException; ni stock, ni correo")
     void cancelarCanceladoConNotaNoRepiteEfectos() {
         Pedido pedido = buildPedido(Constants.PEDIDO_CANCELADO);
         when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
@@ -698,7 +681,6 @@ class PedidoServiceTest {
         verify(pedidoRepository, never()).save(any());
         verify(stockReservationService, never()).liberarReservasDeGrupoBloqueado(any());
         verify(notificacionEmailService, never()).enviarSeguimientoEstado(any(), any());
-        verifyNoInteractions(n8nWebhookService);
     }
 
     @Test

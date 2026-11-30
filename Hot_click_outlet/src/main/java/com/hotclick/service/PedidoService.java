@@ -38,7 +38,6 @@ public class PedidoService {
 
     @Autowired private PedidoRepository pedidoRepository;
     @Autowired private NotificacionEmailService notificacionEmailService;
-    @Autowired private N8nWebhookService n8nWebhookService;
     @Autowired private TelegramService telegramService;
     @Autowired private TelegramNotificacionClienteService telegramNotificacionClienteService;
     @Autowired private PedidoManualFactory pedidoManualFactory;
@@ -207,9 +206,6 @@ public class PedidoService {
         if (pedido.getBodega() != null) { pedido.getBodega().getNombreBodega(); } // evita LazyInitializationException al serializar la respuesta
         if (nota != null && !nota.isBlank()) {
             notificacionEmailService.enviarSeguimientoEstado(pedido, nota);
-        }
-        if (Constants.PEDIDO_ENTREGADO.equals(nuevoEstado)) {
-            n8nWebhookService.notificarPedidoEntregado(pedido);
         }
         return pedido;
     }
