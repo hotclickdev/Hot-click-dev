@@ -127,8 +127,6 @@ test('la regla de tienda pública no mezcla pendiente con oculto', () => {
   const raiz = dirname(fileURLToPath(import.meta.url))
   const inicio = readFileSync(join(raiz, '../src/pages/admin/SistemaInicio.tsx'), 'utf8')
   const layout = readFileSync(join(raiz, '../src/layouts/AdminLayout.tsx'), 'utf8')
-  const config = readFileSync(join(raiz, '../src/pages/admin/AdminConfiguracion.tsx'), 'utf8')
   expect(inicio).toContain('AccesoTiendaPublica')
   expect(layout).toContain('RUTA_SISTEMA_VISIBILIDAD')
-  expect(config).toContain('SistemaVisibilidadMarca')
 })

@@ -2353,19 +2353,6 @@
     "addedToCart": "{{name}} added to order",
     "saved": "{{count}} products saved"
   },
-  "miniCart": {
-    "title": "Your order",
-    "item_one": "product",
-    "item_other": "products",
-    "close": "Close order",
-    "empty": "Your order is empty",
-    "emptySub": "Add products to continue",
-    "explore": "Explore products",
-    "remove": "Remove",
-    "total": "Total",
-    "checkout": "Continue to details and payment",
-    "viewCart": "View order"
-  },
   "search": {
     "placeholder": "Search products, brands, categories...",
     "cancel": "Cancel",
@@ -2446,28 +2433,6 @@
     "photoBadType": "That file isn’t a supported image. Use a JPG, PNG or WebP photo.",
     "photoTooBig": "The photo is larger than 5 MB. Try a lighter one."
   },
-  "authPrompt": {
-    "title": "How do you want to continue?",
-    "subtitle": "You can pay without an account or register to save your order history.",
-    "guestCheckout": "Continue as guest",
-    "createAccount": "Create free account",
-    "hasAccount": "I already have an account — Sign in",
-    "whatsapp": "Ask via WhatsApp",
-    "close": "Close"
-  },
-  "quickView": {
-    "available": "{{count}} available",
-    "outOfStock": "Out of stock",
-    "added": "Added",
-    "addToCart": "Add to order",
-    "viewDetail": "View details",
-    "inWishlist": "In wishlist",
-    "save": "Save",
-    "close": "Close",
-    "removeWishlist": "Remove from favorites",
-    "addWishlist": "Add to favorites",
-    "addedToast": "added"
-  },
   "exitIntent": {
     "title": "Still thinking?",
     "cartHas": "Your order is still here with",
@@ -2485,10 +2450,6 @@
     "unit_other": "{{count}} units",
     "close": "Close"
   },
-  "shippingProgress": {
-    "achieved": "Threshold reached! Shipping cost still depends on the method you choose.",
-    "remaining": "{{amount}} more for preferred shipping threshold (shipping still has a cost)"
-  },
   "checkoutStepper": {
     "progress": "Order progress",
     "cart": "Order",
@@ -2497,23 +2458,6 @@
     "payment": "Payment",
     "confirm": "Confirmation",
     "backTo": "Back to {{step}}"
-  },
-  "socialProofToast": {
-    "from": "from",
-    "moment": "just now",
-    "closeNotif": "Close notification",
-    "bought": "bought",
-    "added": "added to order",
-    "viewed": "just viewed"
-  },
-  "socialProof": {
-    "ratingLabel": "Rating: {{stars}} out of 5 stars",
-    "reviews": "reviews",
-    "purchases": "purchases",
-    "secure": "100% secure purchase",
-    "warranty": "40-day warranty",
-    "shipping": "Correos CR shipping",
-    "satisfied": "Satisfied customers"
   },
   "recuperarCarrito": {
     "title": "Your saved order",
@@ -3182,51 +3126,6 @@
     "days30": "30 days",
     "all": "All"
   },
-  "adminAprobaciones": {
-    "title": "Moderation",
-    "tabEmpresas": "Businesses",
-    "tabProductos": "Products",
-    "tabOfertas": "Promotions",
-    "tabCobro": "Payout accounts",
-    "waitingProducts_one": "{{count}} legacy product request",
-    "waitingProducts_other": "{{count}} legacy product requests",
-    "waitingProductsZero": "No product queue: the gate is the business",
-    "waitingOffers_one": "{{count}} promotion awaiting review",
-    "waitingOffers_other": "{{count}} promotions awaiting review",
-    "waitingStores_one": "{{count}} store awaiting review",
-    "waitingStores_other": "{{count}} stores awaiting review",
-    "waitingCobro_one": "{{count}} payout account awaiting review",
-    "waitingCobro_other": "{{count}} payout accounts awaiting review",
-    "kpiPending": "Pending approval",
-    "kpiActive": "Active",
-    "kpiSuspended": "Suspended",
-    "emptyTitle": "Nothing pending",
-    "emptyProductos": "Nothing in this queue. Approving a business publishes its products. A Paused product is published or paused under Stores → Products, not here.",
-    "emptyOfertas": "No promotions awaiting approval.",
-    "emptyCobro": "No payout-account changes awaiting approval.",
-    "emptyEmpresas": "All requests are up to date.",
-    "loading": "Loading requests…",
-    "errorLoadProducts": "Error loading pending products",
-    "productApproved": "Product approved and published",
-    "errorApproveProduct": "Error approving the product",
-    "productRejected": "Product rejected",
-    "errorRejectProduct": "Error rejecting the product",
-    "errorLoadOffers": "Error loading pending promotions",
-    "offerApproved": "Promotion approved and applied",
-    "errorApproveOffer": "Error approving the promotion",
-    "offerRejected": "Promotion rejected",
-    "errorRejectOffer": "Error rejecting the promotion",
-    "errorLoadRequests": "Error loading requests",
-    "companyApproved": "Business approved successfully",
-    "errorApprove": "Error approving",
-    "requestRejected": "Request rejected",
-    "errorReject": "Error rejecting",
-    "errorLoadCobro": "Error loading pending payout accounts",
-    "cobroApproved": "Payout-account change approved",
-    "errorApproveCobro": "Error approving the payout-account change",
-    "cobroRejected": "Payout-account change rejected",
-    "errorRejectCobro": "Error rejecting the payout-account change"
-  },
   "adminBilletera": {
     "title": "My Wallet",
     "subtitle": "Balance from sales processed by the platform",
@@ -3310,39 +3209,6 @@
     "statusPending": "Pending review",
     "statusRejected": "Needs changes",
     "sentAt": "-{{pct}}% · sent {{date}}"
-  },
-  "adminSolicitudes": {
-    "title": "HOT Services",
-    "subtitle": "Product search requests",
-    "filterAll": "All",
-    "pending_one": "{{count}} pending",
-    "pending_other": "{{count}} pending",
-    "loading": "Loading requests...",
-    "noRequests": "No requests.",
-    "noRequestsFiltered": "No requests with this status.",
-    "requestId": "Request #{{id}}",
-    "clientSection": "CLIENT",
-    "descSection": "DESCRIPTION",
-    "budgetSection": "BUDGET",
-    "photosSection": "PHOTOS",
-    "changeStatus": "CHANGE STATUS",
-    "notesSection": "NOTES FOR CLIENT",
-    "notesPh": "E.g.: We found the product, approx price ₡45,000...",
-    "whatsappContact": "Contact via WhatsApp",
-    "delete": "Delete",
-    "save": "Save changes",
-    "saving": "Saving...",
-    "confirmDelete": "Delete this request?",
-    "anonymous": "Anonymous",
-    "photos_one": "{{count}} photo",
-    "photos_other": "{{count}} photos",
-    "status": {
-      "PENDIENTE": "Pending",
-      "EN_BUSQUEDA": "Searching",
-      "ENCONTRADO": "Found",
-      "NO_ENCONTRADO": "Not found",
-      "CANCELADO": "Cancelled"
-    }
   },
   "pos": {
     "common": {
@@ -4239,12 +4105,6 @@
     "contactoTitle": "Talk to HotClick",
     "contactoDetalle": "WhatsApp, email or contact form"
   },
-  "perfil": {
-    "accesosRapidos": "Quick access",
-    "actividadReciente": "Recent activity",
-    "misOpiniones": "My reviews",
-    "pedidoEnCurso": "Your order in progress"
-  },
   "despacho": {
     "pedido": "Order #{{id}}",
     "porDespachar": "To dispatch",
@@ -4691,9 +4551,6 @@
     "entrar": "Enter",
     "activando": "Entering…",
     "errorActivar": "We could not open that business. Please try again."
-  },
-  "billing": {
-    "volverPlanes": "Back to plans"
   },
   "facturaElectronica": {
     "checkout": "I want an electronic invoice",
