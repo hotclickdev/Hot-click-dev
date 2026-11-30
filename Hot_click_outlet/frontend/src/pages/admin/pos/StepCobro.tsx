@@ -62,7 +62,7 @@ export default function StepCobro({ total, impuesto = 0, cotizacionPendiente = f
           onClick={() => onConfirmar({ metodoPago: metodo, montoRecibido: metodo === 'EFECTIVO' ? recibidoNum : null })}
           disabled={!puedeConfirmar || loading}
           className="w-full rounded-[14px] py-4 text-[15px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-30"
-          style={{ background: puedeConfirmar ? 'var(--hc-primary)' : 'var(--hc-surface-2)' }}
+          style={{ background: puedeConfirmar ? 'var(--hc-primary-boton)' : 'var(--hc-surface-2)' }}
         >
           {etiquetaConfirmarCobro(t, loading, metodo)}
         </button>
@@ -134,7 +134,7 @@ function ChipsMetodo({ metodo, onChange }: { metodo: string; onChange: (id: stri
             key={opcion.id}
             onClick={() => onChange(opcion.id)}
             className={`rounded-xl px-4 py-2.5 text-xs ${
-              activo ? 'bg-hc-primary font-bold text-white' : 'border border-hc-border font-medium text-hc-text'
+              activo ? 'bg-hc-primary-boton font-bold text-white' : 'border border-hc-border font-medium text-hc-text'
             }`}
           >
             {chipLabel[opcion.id] ?? opcion.label}

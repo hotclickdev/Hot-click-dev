@@ -205,7 +205,7 @@ function CtaConfirmacion({ children, variante, disabled = false, onClick }: CtaC
   const reduced = useReducedMotion() ?? false
   const estilos =
     variante === 'peligro'
-      ? 'bg-hc-primary text-white disabled:opacity-60'
+      ? 'bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-white disabled:bg-hc-primary-boton-inactivo'
       : 'border border-hc-border bg-hc-surface text-hc-text disabled:opacity-40'
   return (
     <motion.button

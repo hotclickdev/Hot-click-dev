@@ -12,7 +12,7 @@ type Props = {
  */
 export default function ChipFiltro({ activo, children, onClick }: Props) {
   const clases = activo
-    ? 'bg-hc-primary text-white'
+    ? 'bg-hc-primary-boton text-white'
     : 'border border-hc-border bg-hc-surface text-hc-text'
   return (
     <button

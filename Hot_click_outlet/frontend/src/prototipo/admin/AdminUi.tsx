@@ -56,7 +56,7 @@ export function AdminFilterChip({
       onClick={onClick}
       data-mm={dataMm}
       className={`min-h-8 shrink-0 rounded-full px-3.5 text-[11px] font-medium ${
-        activo ? 'bg-hc-primary text-white' : 'border border-hc-border bg-hc-surface text-hc-text'
+        activo ? 'bg-hc-primary-boton text-white' : 'border border-hc-border bg-hc-surface text-hc-text'
       }`}
     >
       {children}
@@ -250,7 +250,7 @@ export function AdminMenuRow({
 
 export function AdminPrimaryButton({ children, to, onClick, type }: Omit<ActionProps, 'className'>) {
   return (
-    <Action to={to} onClick={onClick} type={type} className={`${BTN} bg-hc-primary text-white`}>
+    <Action to={to} onClick={onClick} type={type} className={`${BTN} bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-white`}>
       {children}
     </Action>
   )

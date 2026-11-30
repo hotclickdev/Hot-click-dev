@@ -12,7 +12,7 @@ import type { Id } from '@/types/api'
 import type { Pedido } from '@/types/pedido'
 
 const CLASE_CTA = 'inline-flex items-center justify-center px-5 py-3 rounded-xl text-sm font-bold transition-opacity hover:opacity-90'
-const ESTILO_CTA = { backgroundColor: 'var(--hc-primary)', color: '#fff' }
+const ESTILO_CTA = { backgroundColor: 'var(--hc-primary-boton)', color: '#fff' }
 
 type TabVentasPedidos = 'pedidos' | 'ventas'
 

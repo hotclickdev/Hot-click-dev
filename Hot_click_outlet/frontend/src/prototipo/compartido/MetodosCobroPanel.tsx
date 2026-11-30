@@ -176,7 +176,7 @@ function CtaAgregarMetodo({ to, variante = 'primario' }: CtaProps) {
   const clase =
     variante === 'dashed'
       ? 'flex min-h-11 w-full items-center justify-center gap-2 rounded-[14px] border border-dashed border-hc-border py-3.5 text-[13px] font-medium text-hc-text'
-      : 'flex min-h-11 items-center justify-center gap-2 rounded-[14px] bg-hc-primary px-5 py-3 text-sm font-bold text-white'
+      : 'flex min-h-11 items-center justify-center gap-2 rounded-[14px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-5 py-3 text-sm font-bold text-white'
   return (
     <Link to={to} className={clase}>
       <PlusIcon className="size-4" aria-hidden />

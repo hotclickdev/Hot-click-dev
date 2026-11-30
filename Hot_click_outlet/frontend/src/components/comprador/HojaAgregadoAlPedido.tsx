@@ -91,7 +91,7 @@ export default function HojaAgregadoAlPedido({ abierta, onCerrar, producto, cant
         <Link
           to="/carrito"
           onClick={onCerrar}
-          className="flex min-w-0 flex-1 items-center justify-center rounded-[12px] bg-hc-red-500 px-4 py-[13px] text-[14px] font-semibold leading-[normal] text-hc-n-0"
+          className="flex min-w-0 flex-1 items-center justify-center rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-4 py-[13px] text-[14px] font-semibold leading-[normal] text-hc-n-0"
         >
           {t('comprador.hoja.verPedido')}
         </Link>

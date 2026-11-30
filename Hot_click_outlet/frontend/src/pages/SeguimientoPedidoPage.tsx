@@ -135,7 +135,7 @@ function Seguimiento({ pedido, idioma }: { pedido: SeguimientoPedido; idioma: st
             <p className="text-[13px] leading-[18px] text-hc-n-600">{t('comprador.seguimiento.crearCuentaTexto')}</p>
             <Link
               to={RUTA_CREAR_CUENTA}
-              className="flex w-full items-center justify-center rounded-[12px] bg-hc-red-500 py-[14px] text-[15px] font-semibold text-hc-n-0 hover:bg-hc-red-600"
+              className="flex w-full items-center justify-center rounded-[12px] bg-hc-primary-boton py-[14px] text-[15px] font-semibold text-hc-n-0 hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press"
             >
               {t('comprador.seguimiento.crearCuentaCta')}
             </Link>

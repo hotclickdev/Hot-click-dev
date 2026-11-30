@@ -35,11 +35,11 @@ test.describe('Wishlist — CTA de compra', () => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/wishlist', { waitUntil: 'domcontentloaded' })
 
-    // Favoritos usa la ProductCard del catálogo: el botón de agregar es el rojo primario de Figma (#E73B33).
+    // Favoritos usa la ProductCard del catálogo: el botón de agregar es el rojo primario de Figma (token --hc-primary-boton, #D02A23).
     const agregar = page.getByRole('button', { name: /agregar teclado mecánico/i }).first()
     await expect(agregar).toBeVisible()
 
     const color = await agregar.evaluate((el) => getComputedStyle(el).backgroundColor)
-    expect(color).toBe('rgb(231, 59, 51)')
+    expect(color).toBe('rgb(208, 42, 35)')
   })
 })
