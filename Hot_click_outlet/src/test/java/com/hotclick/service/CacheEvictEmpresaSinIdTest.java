@@ -56,7 +56,6 @@ class CacheEvictEmpresaSinIdTest {
 
     @MockitoBean PedidoRepository pedidoRepository;
     @MockitoBean NotificacionEmailService notificacionEmailService;
-    @MockitoBean N8nWebhookService n8nWebhookService;
     @MockitoBean TelegramService telegramService;
     @MockitoBean TelegramNotificacionClienteService telegramNotificacionClienteService;
     @MockitoBean PedidoManualFactory pedidoManualFactory;

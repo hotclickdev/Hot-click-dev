@@ -33,9 +33,6 @@ public class UsuarioService {
     private PasswordResetService passwordResetService;
 
     @Autowired
-    private N8nWebhookService n8nWebhookService;
-
-    @Autowired
     private ApplicationEventPublisher eventPublisher;
 
     @Autowired
@@ -93,9 +90,7 @@ public class UsuarioService {
         }
         usuario.setEstado(Constants.ESTADO_ACTIVO);
         usuario.setIntentosFallidos(0);
-        Usuario saved = usuarioRepository.save(usuario);
-        n8nWebhookService.notificarUsuarioRegistrado(saved.getNombre(), saved.getCorreo(), saved.getTelefono());
-        return saved;
+        return usuarioRepository.save(usuario);
     }
 
     public Optional<Usuario> buscarPorCorreo(String correo) {

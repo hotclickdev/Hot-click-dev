@@ -52,7 +52,6 @@ class PaymentServiceTest {
     @Mock private EmpresaRepository         empresaRepository;
     @Mock private NotificacionEmailService  notificacionEmailService;
     @Mock private VentaAvisoService         ventaAvisoService;
-    @Mock private N8nWebhookService         n8nWebhookService;
     @Mock private AggregatorService         aggregatorService;
     @Mock private org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
     @Mock private WebhookDispatcherService  webhookDispatcher;

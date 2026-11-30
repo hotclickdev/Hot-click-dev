@@ -12,7 +12,6 @@ import com.hotclick.model.Usuario;
 import com.hotclick.repository.BodegaRepository;
 import com.hotclick.repository.PedidoRepository;
 import com.hotclick.repository.ProductoRepository;
-import com.hotclick.service.N8nWebhookService;
 import com.hotclick.service.NotificacionEmailService;
 import com.hotclick.service.StockService;
 import com.hotclick.service.payment.GuestUserResolver;
@@ -34,7 +33,6 @@ public class StorefrontGuestOrderService {
     private final ProductoRepository productoRepository;
     private final GuestUserResolver guestUserResolver;
     private final StockService stockService;
-    private final N8nWebhookService n8nWebhookService;
     private final NotificacionEmailService notificacionEmailService;
 
     public StorefrontGuestOrderService(BodegaRepository bodegaRepository,
@@ -42,14 +40,12 @@ public class StorefrontGuestOrderService {
                                        ProductoRepository productoRepository,
                                        GuestUserResolver guestUserResolver,
                                        StockService stockService,
-                                       N8nWebhookService n8nWebhookService,
                                        NotificacionEmailService notificacionEmailService) {
         this.bodegaRepository = bodegaRepository;
         this.pedidoRepository = pedidoRepository;
         this.productoRepository = productoRepository;
         this.guestUserResolver = guestUserResolver;
         this.stockService = stockService;
-        this.n8nWebhookService = n8nWebhookService;
         this.notificacionEmailService = notificacionEmailService;
     }
 
@@ -177,13 +173,6 @@ public class StorefrontGuestOrderService {
     }
 
     private void notificarPedidoNuevo(Pedido guardado) {
-        try {
-            n8nWebhookService.notificarPedidoNuevo(guardado);
-        } catch (Exception ex) {
-            // Sin getMessage(): el proveedor puede devolver el correo del cliente en el texto del error.
-            log.warn("Webhook admin falló para pedido {}: {}", guardado.getNumeroPedido(), ex.getClass().getSimpleName(),
-                TelegramTexto.paraLog(ex));
-        }
         try {
             // Nace PENDIENTE y se paga al recibir: nunca el correo de pago confirmado («Total pagado»).
             notificacionEmailService.enviarPedidoRecibido(guardado);

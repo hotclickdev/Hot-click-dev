@@ -97,7 +97,7 @@ class CorreoMayusculasUnificadoTest {
         ReflectionTestUtils.setField(resolvedor, "passwordEncoder", enc);
         StorefrontGuestOrderService svc = new StorefrontGuestOrderService(bodegas, mock(PedidoRepository.class),
             productos, resolvedor, mock(StockService.class),
-            mock(N8nWebhookService.class), mock(NotificacionEmailService.class));
+            mock(NotificacionEmailService.class));
         Empresa e = new Empresa();
         e.setId(7L);
         e.setSlug("tienda-fict");
