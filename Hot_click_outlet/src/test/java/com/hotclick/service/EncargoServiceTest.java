@@ -1,6 +1,10 @@
 package com.hotclick.service;
 
 import com.hotclick.dto.EncargoAprobarRequest;
+import com.hotclick.dto.EncargoCheckoutRequest;
+import com.hotclick.dto.PaymentCheckoutRequest;
+import com.hotclick.model.Bodega;
+import org.mockito.ArgumentCaptor;
 import com.hotclick.dto.EncargoCreateRequest;
 import com.hotclick.dto.EncargoRechazarRequest;
 import com.hotclick.model.Empresa;
@@ -259,6 +263,30 @@ class EncargoServiceTest {
         assertThatThrownBy(() -> service.rechazar(1L, req))
             .isInstanceOf(IllegalStateException.class)
             .hasMessageContaining("pendientes");
+    }
+
+    @Test
+    @DisplayName("checkoutPorToken: sin proveedor explícito paga por ONVO (el checkout público solo acepta ONVO)")
+    void checkoutPorToken_proveedorPorDefectoEsOnvo() {
+        EncargoPersonalizado encargo = encargoPendiente(productoCotizacion);
+        encargo.setEstado(EncargoPersonalizado.ESTADO_APROBADO);
+        encargo.setPrecioCotizado(5000);
+        Bodega bodega = new Bodega();
+        bodega.setId(3L);
+        productoCotizacion.setBodega(bodega);
+        when(encargoRepo.findByTokenPublico("tok-1")).thenReturn(Optional.of(encargo));
+        when(encargoRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        EncargoCheckoutRequest req = new EncargoCheckoutRequest();
+        req.setMetodoEnvio("RETIRO_EN_TIENDA");
+        req.setProvider(null);
+
+        service.checkoutPorToken("tok-1", req);
+
+        ArgumentCaptor<PaymentCheckoutRequest> cap = ArgumentCaptor.forClass(PaymentCheckoutRequest.class);
+        verify(paymentService).checkout(cap.capture(), isNull());
+        assertThat(cap.getValue().getProvider()).isEqualTo("ONVO");
+        assertThat(new EncargoCheckoutRequest().getProvider()).isEqualTo("ONVO");
     }
 
     private EncargoCreateRequest requestBase() {
