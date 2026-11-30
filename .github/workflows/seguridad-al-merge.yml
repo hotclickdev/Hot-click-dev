@@ -46,7 +46,7 @@ jobs:
     timeout-minutes: 45
     services:
       postgres:
-        image: postgres:18-alpine
+        image: pgvector/pgvector:pg18
         env:
           POSTGRES_DB: hotclick_dev
           POSTGRES_USER: hotclick_dev
