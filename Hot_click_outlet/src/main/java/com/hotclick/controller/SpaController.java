@@ -261,9 +261,7 @@ public class SpaController {
         "/admin/plugins",
         "/admin/inventario",
         "/admin/copilot",
-        "/admin/forecast",
-        "/admin/executive",
-        "/admin/multipais"
+        "/admin/executive"
     })
     public String spa() {
         return "forward:/index.html";

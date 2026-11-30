@@ -62,8 +62,9 @@
       "workflow": "backup.yml",
       "script": "scripts/eng-gates/verify-backup.sh",
       "doc": "docs/AGENTES_ENG_GATES.md",
-      "triggerHint": "Job verify-backup tras el dump diario",
-      "skipLabel": null
+      "triggerHint": "Retirado en #687: backup.yml se borró (dependía de Supabase o de secretos inexistentes). Rehacer para Oracle o dar de baja.",
+      "skipLabel": null,
+      "retirado": true
     },
     {
       "id": "D6",
@@ -106,8 +107,9 @@
       "workflow": "ai-quota-alert.yml",
       "script": "scripts/eng-gates/ai-quota-alert.mjs",
       "doc": "docs/AGENTES_OLA5.md",
-      "triggerHint": "Cron 05:00 CR + dispatch",
-      "skipLabel": "skip-ai-quota"
+      "triggerHint": "Retirado en #687: ai-quota-alert.yml se borró (dependía de Supabase o de secretos inexistentes). Rehacer para Oracle o dar de baja.",
+      "skipLabel": "skip-ai-quota",
+      "retirado": true
     },
     {
       "id": "D10",
@@ -227,8 +229,9 @@
       "workflow": "restore-drill.yml",
       "script": "scripts/eng-gates/restore-drill.sh",
       "doc": "docs/AGENTES_OLA2.md",
-      "triggerHint": "Domingo 01:00 CR + dispatch",
-      "skipLabel": "skip-restore-drill"
+      "triggerHint": "Retirado en #687: restore-drill.yml se borró (dependía de Supabase o de secretos inexistentes). Rehacer para Oracle o dar de baja.",
+      "skipLabel": "skip-restore-drill",
+      "retirado": true
     },
     {
       "id": "S9",
@@ -271,8 +274,9 @@
       "workflow": "rag-embeddings-lag.yml",
       "script": "scripts/eng-gates/rag-embeddings-lag.mjs",
       "doc": "docs/AGENTES_OLA6.md",
-      "triggerHint": "Viernes 08:00 CR + dispatch",
-      "skipLabel": "skip-rag-lag"
+      "triggerHint": "Retirado en #687: rag-embeddings-lag.yml se borró (dependía de Supabase o de secretos inexistentes). Rehacer para Oracle o dar de baja.",
+      "skipLabel": "skip-rag-lag",
+      "retirado": true
     },
     {
       "id": "S13",

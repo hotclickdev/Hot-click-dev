@@ -93,7 +93,8 @@ class AgentesInspectorTest {
         assertThat(byId.get("E16").status()).isEqualTo(AgentesStatusRules.AL_DIA);
         assertThat(byId.get("S13").status()).isEqualTo(AgentesStatusRules.ACTIVAR);
         assertThat(run.summary().activar()).isEqualTo(1);
-        // D9, S8 y S12 quedan en "actualizar": sus workflows (Supabase) se retiraron y falta rehacerlos para Oracle.
+        // D5, D9, S8 y S12 quedan en "actualizar": sus workflows se retiraron en #687 (retirado: true en agents.json)
+        // y falta rehacerlos para Oracle.
         assertThat(run.summary().alDia()).isGreaterThanOrEqualTo(42);
     }
 

@@ -184,7 +184,6 @@ const PREFIJOS_TENANT_OPS = [
   '/admin/encargos',
   '/admin/billetera',
   '/admin/reportes',
-  '/admin/forecast',
   '/admin/executive',
   '/admin/inventario',
   '/admin/copilot',

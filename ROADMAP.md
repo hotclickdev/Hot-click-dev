@@ -27,7 +27,7 @@
 
 ### Infraestructura
 - [x] **Flyway** — `flyway-core` + `flyway-database-postgresql` en pom.xml; `V1__initial_schema.sql`; `baseline-on-migrate=true`
-- [x] **Backup diario** — `.github/workflows/backup.yml`; `pg_dump` → artifact 30 días; `scripts/restore.sh`
+- [ ] **Backup diario** — el workflow `backup.yml` (Supabase) se retiró en #687; rehacer para Oracle. `scripts/restore.sh` sigue disponible
 - [x] **spring-boot-starter-cache** — fix de startup crash en Render (cacheManager no encontrado)
 - [x] **Logging estructurado** — `logback-spring.xml` + `MdcRequestIdFilter` (request-id en cada log)
 
