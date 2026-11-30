@@ -56,7 +56,7 @@ class PlanSinPrecioTest {
 
     @org.junit.jupiter.params.ParameterizedTest(name = "QA3-012: EDITOR recibe 403 en {0}")
     @org.junit.jupiter.params.provider.ValueSource(strings = {
-        "/api/billing/checkout/3", "/api/billing/trial", "/api/billing/cancelar", "/api/billing/portal"})
+        "/api/billing/checkout/3", "/api/billing/trial", "/api/billing/cancelar"})
     void editorBilling403(String ruta) throws Exception {
         TenantContext.set(7L);
         var c = controller(new PreciosPlanesConfig("9", "24", "49"));

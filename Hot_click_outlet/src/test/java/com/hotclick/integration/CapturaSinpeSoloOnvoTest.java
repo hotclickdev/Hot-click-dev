@@ -37,7 +37,6 @@ class CapturaSinpeSoloOnvoTest {
         }
         assertThat(escritores).containsExactlyInAnyOrder(
             "OnvoCapturaService.java",          // exige proveedor ONVO
-            "StripePaymentProvider.java",       // exige proveedor STRIPE
             "PedidoPagoManualService.java",     // solo proveedor MANUAL
             "SinpeOnvoMarketplaceService.java"  // SINPE: webhook succeeded + GET
         );

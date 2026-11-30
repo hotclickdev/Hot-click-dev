@@ -49,6 +49,5 @@ export const billingService = {
   reconciliarPago: () => api.post<{ status: string; mensaje?: string }>('/billing/reconciliar-pago'),
   getTrialTarjeta: () => api.get<TrialTarjetaEstado>('/billing/trial/tarjeta'),
   iniciarTrialTarjeta: () => api.post<TrialTarjetaInicio>('/billing/trial/tarjeta'),
-  crearPortal: () => api.post('/billing/portal'),
   cancelar: (inmediata = false) => api.post(`/billing/cancelar?inmediata=${inmediata}`),
 }
