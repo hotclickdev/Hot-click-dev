@@ -2,6 +2,7 @@ package com.hotclick.controller;
 
 import com.hotclick.exception.ImagenOcupadaException;
 import com.hotclick.service.storage.StorageImageValidator;
+import com.hotclick.service.storage.StorageUrlHelper;
 import net.coobird.thumbnailator.Thumbnails;
 import net.coobird.thumbnailator.geometry.Positions;
 import org.slf4j.Logger;
@@ -10,13 +11,21 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
+import javax.imageio.stream.MemoryCacheImageInputStream;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.Iterator;
+import java.util.Locale;
 
 @RestController
 @RequestMapping("/api/img")
@@ -24,7 +33,10 @@ public class ImageProxyController {
 
     private static final Logger log = LoggerFactory.getLogger(ImageProxyController.class);
     private static final StorageImageValidator IMAGE_VALIDATOR = new StorageImageValidator();
-    private static final int MAX_DIM = 1200;
+    /** Tope de lo que se baja del bucket: los uploads son de 10 MB como máximo. */
+    static final int MAX_BYTES_ORIGEN = 15 * 1024 * 1024;
+    /** Las keys llevan UUID: el contenido de una URL no cambia nunca. */
+    static final String CACHE_INMUTABLE = "public, max-age=31536000, immutable";
 
     @Value("${aws.s3.public-url}")
     private String s3PublicUrl;
@@ -34,12 +46,15 @@ public class ImageProxyController {
         .connectTimeout(Duration.ofSeconds(10))
         .build();
 
+    /** Respuesta del bucket: status, content-type y cuerpo ya acotado. */
+    record Origen(int status, String contentType, byte[] cuerpo) {}
+
     /**
      * Proxies and optionally resizes images from S3.
      *
      * @param p  relative path inside the S3 bucket, e.g. "productos/abc.jpg"
-     * @param w  target width  in px (optional, max 1200)
-     * @param h  target height in px (optional, max 1200)
+     * @param w  target width  in px (optional; rounded up to {@link ImageProxyPaths#ANCHOS})
+     * @param h  target height in px (optional; same rounding)
      * @param q  JPEG quality 1–100 (default 82)
      */
     @GetMapping
@@ -53,34 +68,32 @@ public class ImageProxyController {
             return ResponseEntity.badRequest().build();
         }
 
-        int width   = (w != null) ? Math.min(w, MAX_DIM) : 0;
-        int height  = (h != null) ? Math.min(h, MAX_DIM) : 0;
+        int width   = ImageProxyPaths.anchoPermitido(w);
+        int height  = ImageProxyPaths.anchoPermitido(h);
         int quality = Math.min(Math.max(q, 10), 100);
 
         String cleanPath = p.startsWith("HOT_CLICK/") ? p.substring("HOT_CLICK/".length()) : p;
         if (!ImageProxyPaths.esSeguro(cleanPath)) {
             return ResponseEntity.badRequest().build();
         }
-        String imageUrl  = com.hotclick.service.storage.StorageUrlHelper.urlPublica(s3PublicUrl, cleanPath);
-        if (!ImageProxyPaths.hostPermitido(imageUrl, s3PublicUrl)) {
+        String imageUrl = StorageUrlHelper.urlPublica(s3PublicUrl, cleanPath);
+        if (!ImageProxyPaths.dentroDelBucket(imageUrl, s3PublicUrl)) {
             return ResponseEntity.badRequest().build();
         }
 
         try {
-            HttpRequest req = HttpRequest.newBuilder()
-                .uri(URI.create(imageUrl))
-                .timeout(Duration.ofSeconds(15))
-                .GET()
-                .build();
-
-            HttpResponse<byte[]> response = httpClient.send(req, HttpResponse.BodyHandlers.ofByteArray());
-
-            if (response.statusCode() != 200) {
-                return ResponseEntity.status(response.statusCode()).build();
+            Origen origen = descargar(URI.create(imageUrl));
+            if (origen.status() != 200) {
+                // 404 del bucket se propaga; cualquier otra cosa (403, 5xx, redirect) es 502.
+                return ResponseEntity.status(origen.status() == 404 ? 404 : 502).build();
             }
 
-            byte[] imageBytes = response.body();
-            String contentType = response.headers().firstValue("content-type").orElse("image/jpeg");
+            byte[] imageBytes = origen.cuerpo();
+            String contentType = tipoImagen(origen.contentType(), imageBytes);
+            if (contentType == null) {
+                log.warn("[img-proxy] El objeto {} no es una imagen ({})", cleanPath, origen.contentType());
+                return ResponseEntity.status(502).build();
+            }
 
             if ((width > 0 || height > 0) && isResizable(contentType)) {
                 imageBytes = resize(imageBytes, width, height, quality);
@@ -89,7 +102,8 @@ public class ImageProxyController {
 
             return ResponseEntity.ok()
                 .header("Content-Type", contentType)
-                .header("Cache-Control", "public, max-age=31536000, immutable")
+                .header("Cache-Control", CACHE_INMUTABLE)
+                .header("X-Content-Type-Options", "nosniff")
                 .body(imageBytes);
 
         } catch (IllegalArgumentException e) {
@@ -109,6 +123,52 @@ public class ImageProxyController {
         }
     }
 
+    /** Baja el objeto sin seguir redirects y cortando en {@link #MAX_BYTES_ORIGEN}. */
+    Origen descargar(URI uri) throws IOException, InterruptedException {
+        HttpRequest req = HttpRequest.newBuilder()
+            .uri(uri)
+            .timeout(Duration.ofSeconds(15))
+            .GET()
+            .build();
+        HttpResponse<InputStream> response = httpClient.send(req, HttpResponse.BodyHandlers.ofInputStream());
+        try (InputStream body = response.body()) {
+            if (response.statusCode() != 200) {
+                return new Origen(response.statusCode(), null, new byte[0]);
+            }
+            long declarado = response.headers().firstValueAsLong("content-length").orElse(-1);
+            if (declarado > MAX_BYTES_ORIGEN) {
+                throw new IllegalArgumentException("Imagen de origen demasiado grande");
+            }
+            byte[] bytes = body.readNBytes(MAX_BYTES_ORIGEN + 1);
+            if (bytes.length > MAX_BYTES_ORIGEN) {
+                throw new IllegalArgumentException("Imagen de origen demasiado grande");
+            }
+            return new Origen(200, response.headers().firstValue("content-type").orElse(null), bytes);
+        }
+    }
+
+    /**
+     * Content-type a devolver, o null si no es una imagen. Nunca se reenvía otra cosa (HTML, SVG,
+     * JSON) con el origen del sitio. Un objeto sin tipo o con octet-stream se acepta solo si los
+     * magic bytes son de JPEG, PNG, GIF o WebP.
+     */
+    static String tipoImagen(String declarado, byte[] bytes) {
+        String base = declarado == null ? "" : declarado.toLowerCase(Locale.ROOT).split(";")[0].trim();
+        if (StorageUrlHelper.extensionDesdeContentType(base) != null) return base;
+        boolean sinTipo = base.isEmpty() || base.equals("application/octet-stream") || base.equals("binary/octet-stream");
+        if (sinTipo && IMAGE_VALIDATOR.esImagenPorContenido(bytes)) {
+            return tipoPorMagicBytes(bytes);
+        }
+        return null;
+    }
+
+    private static String tipoPorMagicBytes(byte[] b) {
+        if ((b[0] & 0xFF) == 0xFF) return "image/jpeg";
+        if ((b[0] & 0xFF) == 0x89) return "image/png";
+        if (b[0] == 0x47) return "image/gif";
+        return "image/webp";
+    }
+
     private boolean isResizable(String contentType) {
         return contentType != null && (
             contentType.contains("jpeg") ||
@@ -119,9 +179,32 @@ public class ImageProxyController {
         );
     }
 
+    /** Ancho y alto por header, sin decodificar; null si ImageIO no tiene lector. */
+    static int[] dimensiones(byte[] src) {
+        try (ImageInputStream in = new MemoryCacheImageInputStream(new ByteArrayInputStream(src))) {
+            Iterator<ImageReader> readers = ImageIO.getImageReaders(in);
+            if (!readers.hasNext()) return null;
+            ImageReader reader = readers.next();
+            try {
+                reader.setInput(in, true, true);
+                return new int[] {reader.getWidth(0), reader.getHeight(0)};
+            } finally {
+                reader.dispose();
+            }
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
     private byte[] resize(byte[] src, int width, int height, int quality) throws Exception {
         // FULL-01: tope de megapíxeles por header antes de decodificar.
         IMAGE_VALIDATOR.verificarDimensiones(src);
+        // Nunca agrandar: una foto de 300 px pedida a 800 se sirve a 300 (recomprimida).
+        int[] dim = dimensiones(src);
+        if (dim != null) {
+            if (width > 0) width = Math.min(width, dim[0]);
+            if (height > 0) height = Math.min(height, dim[1]);
+        }
         var builder = Thumbnails.of(new ByteArrayInputStream(src));
 
         if (width > 0 && height > 0) {

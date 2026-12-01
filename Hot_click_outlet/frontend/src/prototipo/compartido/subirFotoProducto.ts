@@ -1,5 +1,6 @@
 import { productService } from '@/services/productService'
 import { urlDesdeUpload } from './fotoProductoValidacion'
+import { comprimirParaSubir } from '@/utils/comprimirImagen'
 
 export {
   errorValidacionFoto,
@@ -10,7 +11,7 @@ export {
 
 export async function subirFotoProducto(file: File): Promise<string> {
   const fd = new FormData()
-  fd.append('file', file)
+  fd.append('file', await comprimirParaSubir(file))
   const res = await productService.uploadImage(fd)
   return urlDesdeUpload(res.data)
 }
