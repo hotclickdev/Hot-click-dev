@@ -17,6 +17,9 @@ const ETIQUETA_ESTADO: Record<string, string> = {
   PENDIENTE_ANALISIS: 'Analizando',
 }
 
+/** Motivo del filtro para posible menor en contexto sexual: evidencia que se ve SIEMPRE difuminada por defecto. */
+const MOTIVO_MENOR = 'Posible menor en contexto inapropiado'
+
 /** Pestaña "Imágenes": fotos que el filtro marcó en duda o rechazó. La foto se ve difuminada hasta tocarla. */
 export default function ImagenesModeracion() {
   const [filtro, setFiltro] = useState<'' | EstadoImagen>('')
@@ -61,6 +64,8 @@ export default function ImagenesModeracion() {
 
 function FilaImagen({ item, onListo }: Readonly<{ item: ImagenEnCola; onListo: () => void }>) {
   const [ver, setVer] = useState(false)
+  const sensible = item.motivo === MOTIVO_MENOR
+  const [confirmar, setConfirmar] = useState(false)
   const [motivo, setMotivo] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState('')
@@ -81,18 +86,36 @@ function FilaImagen({ item, onListo }: Readonly<{ item: ImagenEnCola; onListo: (
 
   return (
     <li className={`${TARJETA} flex flex-col gap-3`}>
+      {sensible && (
+        <Aviso tono="aviso">
+          Posible menor: la evidencia queda difuminada y guardada en privado. No la descargues ni la reenvíes; la
+          denuncia se decide a mano.
+        </Aviso>
+      )}
       <button
         type="button"
-        onClick={() => setVer((v) => !v)}
+        onClick={() => {
+          if (ver) { setVer(false); setConfirmar(false); return }
+          if (sensible && !confirmar) { setConfirmar(true); return }
+          setVer(true)
+        }}
         className="relative overflow-hidden rounded-[12px] bg-hc-n-100"
         aria-label={ver ? 'Ocultar foto' : 'Mostrar foto'}
       >
-        <ImagenPrivada
-          src={imagenModeracionService.rutaArchivo(item.id)}
-          alt="Foto en revisión"
-          className={`aspect-square w-full object-contain transition ${ver ? '' : 'blur-2xl'}`}
-        />
-        {!ver && <span className="absolute inset-0 grid place-items-center text-sm font-semibold text-hc-n-900">Tocar para ver</span>}
+        {sensible && !confirmar ? (
+          <div className="aspect-square w-full" aria-hidden="true" />
+        ) : (
+          <ImagenPrivada
+            src={imagenModeracionService.rutaArchivo(item.id)}
+            alt="Foto en revisión"
+            className={`aspect-square w-full object-contain transition ${ver ? '' : 'blur-2xl'}`}
+          />
+        )}
+        {!ver && (
+          <span className="absolute inset-0 grid place-items-center text-sm font-semibold text-hc-n-900">
+            {sensible && confirmar ? 'Tocar otra vez para ver la evidencia' : 'Tocar para ver'}
+          </span>
+        )}
       </button>
       <div className="flex flex-wrap items-center gap-2">
         <h3 className={TITULO}>{item.motivo || 'Sin motivo'}</h3>
