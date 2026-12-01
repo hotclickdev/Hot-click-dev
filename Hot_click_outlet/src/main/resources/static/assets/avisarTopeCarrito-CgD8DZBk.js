@@ -1,0 +1,1 @@
+import{G as e}from"./index-DzwGK_Fc.js";function t(t,n){return t?!0:(n(e),!1)}export{t};

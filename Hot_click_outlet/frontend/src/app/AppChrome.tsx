@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { posponerAvisoSw } from '@/app/swUpdate'
 import { useLocation, useNavigationType } from 'react-router-dom'
 import useAuthStore from '@/store/authStore'
@@ -20,8 +20,10 @@ import { trackAiPage } from '@/components/ai/aiChat/aiChatBehavior'
 import { chatModalVisible, surfaceFromPath } from '@/components/ai/aiChat/chatSurface'
 import { esRutaTienda } from '@/utils/rutaTienda'
 import { esRutaClaudeclick, esRutaPrototipo, esRutaVendedorFigma, esRutaVisitanteFigma } from '@/utils/rutaPrototipo'
-import ChatModal from '@/components/ai/ChatModal'
 import { cambiaDePagina, destinoScroll, guardarPosicion, irAPosicion, posicionGuardada } from '@/app/restauracionScroll'
+
+// QA 30-nov, M4: el asistente baja después de la página, no en el JS inicial.
+const ChatModal = lazy(() => import('@/components/ai/ChatModal'))
 
 
 /**
@@ -105,7 +107,7 @@ export function ConditionalWhatsAppFab() {
 export function ConditionalChatModal() {
   const { pathname } = useLocation()
   if (!chatModalVisible(pathname, esRutaTienda(pathname), esRutaClaudeclick(pathname))) return null
-  return <ChatModal />
+  return <Suspense fallback={null}><ChatModal /></Suspense>
 }
 
 /**
