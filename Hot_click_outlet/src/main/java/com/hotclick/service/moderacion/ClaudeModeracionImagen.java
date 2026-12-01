@@ -31,6 +31,7 @@ public class ClaudeModeracionImagen implements ProveedorModeracionImagen {
     private static final String URL = "https://api.anthropic.com/v1/messages";
     private static final String VERSION = "2023-06-01";
     static final String HERRAMIENTA = "clasificar_imagen";
+    private static final String CAMPO_MOTIVO = "motivo";
     private static final List<String> CATEGORIAS = List.of(
         PoliticaModeracionImagen.SEXUAL, PoliticaModeracionImagen.MENORES, PoliticaModeracionImagen.GORE,
         PoliticaModeracionImagen.DROGAS, PoliticaModeracionImagen.ARMAS, PoliticaModeracionImagen.ODIO);
@@ -109,9 +110,9 @@ public class ClaudeModeracionImagen implements ProveedorModeracionImagen {
     Map<String, Object> cuerpo(byte[] jpeg) {
         Map<String, Object> props = new LinkedHashMap<>();
         for (String c : CATEGORIAS) props.put(c, Map.of("type", "number", "minimum", 0, "maximum", 1));
-        props.put("motivo", Map.of("type", "string", "maxLength", 120));
+        props.put(CAMPO_MOTIVO, Map.of("type", "string", "maxLength", 120));
         List<String> requeridos = new java.util.ArrayList<>(CATEGORIAS);
-        requeridos.add("motivo");
+        requeridos.add(CAMPO_MOTIVO);
 
         Map<String, Object> schema = new LinkedHashMap<>();
         schema.put("type", "object");
@@ -149,9 +150,9 @@ public class ClaudeModeracionImagen implements ProveedorModeracionImagen {
             for (String c : CATEGORIAS) {
                 JsonNode v = input.path(c);
                 if (!v.isNumber()) return ResultadoProveedor.error(nombre(), "respuesta incompleta");
-                puntajes.put(c, Math.max(0.0, Math.min(1.0, v.asDouble())));
+                puntajes.put(c, Math.clamp(v.asDouble(), 0.0, 1.0));
             }
-            String motivo = input.path("motivo").asText("");
+            String motivo = input.path(CAMPO_MOTIVO).asText("");
             if (motivo.length() > 120) motivo = motivo.substring(0, 120);
             return new ResultadoProveedor(nombre(), true, true, puntajes, motivo);
         }

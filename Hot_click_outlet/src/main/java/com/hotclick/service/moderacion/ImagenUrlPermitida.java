@@ -56,7 +56,7 @@ public class ImagenUrlPermitida {
         if (u == null) return false;
         if (u.contains("..") || u.contains("\\") || u.contains("@")) return false;
         if (EN_REVISION.matcher(u).matches()) return true;
-        String base = publicUrl == null ? "" : publicUrl.trim().replaceAll("/+$", "");
+        String base = publicUrl == null ? "" : com.hotclick.service.storage.StorageUrlHelper.sinBarraFinal(publicUrl.trim());
         return !base.isEmpty() && base.startsWith("https://") && u.startsWith(base + "/") && u.length() > base.length() + 1;
     }
 }

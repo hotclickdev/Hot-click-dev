@@ -404,7 +404,7 @@ public class EncargoService {
     void validarRutasImagen(List<String> imagenes) {
         if (imagenes == null) return;
         String legado = storagePublicUrl == null || storagePublicUrl.isBlank() ? null
-            : storagePublicUrl.replaceAll("/+$", "") + "/" + CARPETA_PRIVADA;
+            : com.hotclick.service.storage.StorageUrlHelper.sinBarraFinal(storagePublicUrl) + "/" + CARPETA_PRIVADA;
         for (String u : imagenes) {
             if (u == null || u.isBlank()) continue;
             String t = u.trim();

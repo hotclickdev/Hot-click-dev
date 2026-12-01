@@ -40,6 +40,7 @@ public class TicketSoporteService {
     private final InputSanitizer sanitizer;
     private final ResendEmailService emailService;
     private final EmailLayoutHelper layout;
+    private final SupabaseStorageService storage;
 
     @Value("${soporte.tickets.email:hotclick.cr@gmail.com}")
     private String soporteTicketsEmail;
@@ -50,7 +51,9 @@ public class TicketSoporteService {
             CompanyScope companyScope,
             InputSanitizer sanitizer,
             ResendEmailService emailService,
-            EmailLayoutHelper layout) {
+            EmailLayoutHelper layout,
+            SupabaseStorageService storage) {
+        this.storage = storage;
         this.ticketRepo = ticketRepo;
         this.empresaRepo = empresaRepo;
         this.companyScope = companyScope;
@@ -70,8 +73,6 @@ public class TicketSoporteService {
 
     private static final String CARPETA_FOTOS = "Soporte/Tickets/";
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.hotclick.service.SupabaseStorageService storage;
 
     /**
      * Seguridad (BAJO 1): la foto solo puede ser una subida por {@code POST /fotos} de este mismo negocio.
@@ -92,7 +93,18 @@ public class TicketSoporteService {
     }
 
     /** Foto privada lista para servir. */
-    public record FotoPrivada(byte[] bytes, String contentType) {}
+    public static final class FotoPrivada {
+        private final byte[] bytes;
+        private final String contentType;
+
+        FotoPrivada(byte[] bytes, String contentType) {
+            this.bytes = bytes;
+            this.contentType = contentType;
+        }
+
+        public byte[] bytes() { return bytes; }
+        public String contentType() { return contentType; }
+    }
 
     /** Bytes de la foto privada de un ticket. Solo el staff de plataforma (inbox de soporte). */
     @Transactional(readOnly = true)

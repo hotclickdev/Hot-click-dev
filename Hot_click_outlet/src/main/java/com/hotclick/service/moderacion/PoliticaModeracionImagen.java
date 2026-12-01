@@ -13,7 +13,7 @@ import java.util.List;
  *   <li><b>PENDIENTE_REVISION</b>: cualquier duda (≥ umbral de duda, 0,40), armas u odio (nunca se rechazan
  *       solas: en CR se venden cuchillos, machetes o airsoft), SafeSearch adult/violence ≥ POSSIBLE o
  *       racy ≥ LIKELY, un proveedor caído o ninguno configurado (fail-closed).</li>
- *   <li><b>APROBADA</b>: todo lo demás.</li>
+ *   <li><b>APROBADA</b>: el resto.</li>
  * </ul>
  * Gana la decisión de mayor riesgo. El rechazo gana aunque el otro proveedor haya fallado.
  */

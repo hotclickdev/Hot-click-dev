@@ -8,7 +8,8 @@ export interface ImagenEnCola {
   origen: string
   estado: EstadoImagen
   motivo: string | null
-  modo: 'sombra' | 'activo' | string
+  /** 'sombra' (prueba) o 'activo' (real). */
+  modo: string
   empresaId: number | null
   enCuarentena: boolean
   urlPublica: string | null

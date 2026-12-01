@@ -59,7 +59,7 @@ export default function ImagenesModeracion() {
   )
 }
 
-function FilaImagen({ item, onListo }: { item: ImagenEnCola; onListo: () => void }) {
+function FilaImagen({ item, onListo }: Readonly<{ item: ImagenEnCola; onListo: () => void }>) {
   const [ver, setVer] = useState(false)
   const [motivo, setMotivo] = useState('')
   const [ocupado, setOcupado] = useState(false)
@@ -96,7 +96,7 @@ function FilaImagen({ item, onListo }: { item: ImagenEnCola; onListo: () => void
       </button>
       <div className="flex flex-wrap items-center gap-2">
         <h3 className={TITULO}>{item.motivo || 'Sin motivo'}</h3>
-        <Chip tono={item.estado === 'RECHAZADA' ? 'alerta' : item.estado === 'APROBADA' ? 'ok' : 'aviso'}>
+        <Chip tono={tonoEstado(item.estado)}>
           {ETIQUETA_ESTADO[item.estado] ?? item.estado}
         </Chip>
       </div>
@@ -108,7 +108,7 @@ function FilaImagen({ item, onListo }: { item: ImagenEnCola; onListo: () => void
       {item.estado !== 'APROBADA' && (
         <>
           <label className="block text-[13px] font-semibold text-hc-n-600">
-            Motivo si rechazás
+            <span>Motivo si rechazás</span>
             <input value={motivo} onChange={(e) => setMotivo(e.target.value)} className={`mt-1 ${CAMPO}`} />
           </label>
           {error && <p className="text-sm text-hc-primary-text">{error}</p>}
@@ -130,7 +130,13 @@ function FilaImagen({ item, onListo }: { item: ImagenEnCola; onListo: () => void
   )
 }
 
-function Puntajes({ puntajes }: { puntajes: ImagenEnCola['puntajes'] }) {
+function tonoEstado(estado: string): 'alerta' | 'ok' | 'aviso' {
+  if (estado === 'RECHAZADA') return 'alerta'
+  if (estado === 'APROBADA') return 'ok'
+  return 'aviso'
+}
+
+function Puntajes({ puntajes }: Readonly<{ puntajes: ImagenEnCola['puntajes'] }>) {
   if (!puntajes) return null
   const filas = Object.entries(puntajes).flatMap(([proveedor, r]) => {
     if (!r || typeof r !== 'object' || !('puntajes' in r)) return []

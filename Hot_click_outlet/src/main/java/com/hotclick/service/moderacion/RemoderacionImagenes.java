@@ -33,24 +33,25 @@ public class RemoderacionImagenes {
     public Map<String, Object> lote(int limite) {
         String prefijo = storage.prefijoUrlPublica();
         if (prefijo.isBlank()) throw new IllegalStateException("AWS_S3_PUBLIC_URL no está configurado");
-        int tope = Math.max(1, Math.min(limite, 100));
+        int tope = Math.clamp(limite, 1, 100);
         // Dos consultas en total: las URLs candidatas y las claves ya registradas.
         List<String> urls = repo.urlsDeProductosConPrefijo(prefijo + "/");
         Set<String> registradas = repo.clavesPublicasRegistradas();
-        int procesadas = 0;
-        int fallidas = 0;
-        int restantes = 0;
+        Map<String, String> pendientes = new LinkedHashMap<>();
         for (String url : urls) {
             String clave = storage.claveDeUrlPublica(url);
-            if (clave == null || registradas.contains(clave)) continue;
-            if (procesadas + fallidas >= tope) {
-                restantes++;
-                continue;
-            }
-            registradas.add(clave);
-            if (moderacion.remoderarUna(url, clave)) procesadas++;
+            if (clave != null && !registradas.contains(clave)) pendientes.putIfAbsent(clave, url);
+        }
+        int procesadas = 0;
+        int fallidas = 0;
+        int intentadas = 0;
+        for (Map.Entry<String, String> e : pendientes.entrySet()) {
+            if (intentadas >= tope) break;
+            intentadas++;
+            if (moderacion.remoderarUna(e.getValue(), e.getKey())) procesadas++;
             else fallidas++;
         }
+        int restantes = pendientes.size() - intentadas;
         Map<String, Object> r = new LinkedHashMap<>();
         r.put("procesadas", procesadas);
         r.put("fallidas", fallidas);

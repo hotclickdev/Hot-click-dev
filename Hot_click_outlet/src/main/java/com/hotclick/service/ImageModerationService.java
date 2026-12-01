@@ -260,8 +260,7 @@ public class ImageModerationService {
     // ── Revisión del admin ─────────────────────────────────────────────────────
 
     public Page<ImagenModerada> listar(List<String> estados, int pagina, int tamano) {
-        return repo.findByEstadoInOrderByCreadoEnAsc(estados, PageRequest.of(Math.max(0, pagina),
-            Math.min(Math.max(1, tamano), 100)));
+        return repo.findByEstadoInOrderByCreadoEnAsc(estados, PageRequest.of(Math.max(0, pagina), Math.clamp(tamano, 1, 100)));
     }
 
     public Map<String, Long> conteos() {

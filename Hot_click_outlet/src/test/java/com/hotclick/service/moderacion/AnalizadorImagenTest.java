@@ -31,7 +31,7 @@ class AnalizadorImagenTest {
             public boolean configurado() { return true; }
             public ResultadoProveedor analizar(byte[] jpeg) {
                 if (recibido != null) recibido.set(jpeg);
-                try { Thread.sleep(demoraMs); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+                try { new java.util.concurrent.CountDownLatch(1).await(demoraMs, java.util.concurrent.TimeUnit.MILLISECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
                 return r;
             }
         };

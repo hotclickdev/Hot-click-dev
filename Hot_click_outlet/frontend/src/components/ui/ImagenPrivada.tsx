@@ -9,11 +9,11 @@ type Cargada = { src: string; url: string | null; fallo: boolean }
  * manda el encabezado Authorization, así que se baja como blob y se usa una URL local.
  * Si la ruta no es de la API (fotos públicas viejas), se usa tal cual.
  */
-export default function ImagenPrivada({ src, alt, className }: {
+export default function ImagenPrivada({ src, alt, className }: Readonly<{
   src: string
   alt: string
   className?: string
-}) {
+}>) {
   const privada = src.startsWith('/api/')
   const [cargada, setCargada] = useState<Cargada | null>(null)
 

@@ -313,7 +313,7 @@ class CajeroRolEquipoTest extends BaseIntegrationTest {
         String uuid = "123e4567-e89b-12d3-a456-426614174000";
         assertThat(ticket(base + empA.getId() + "/" + uuid + ".png", tCajeroA)).isEqualTo(200);
         // la URL pública vieja ya no se acepta
-        assertThat(ticket(storagePublicUrl.replaceAll("/+$", "") + "/" + base + empA.getId() + "/" + uuid + ".png",
+        assertThat(ticket(com.hotclick.service.storage.StorageUrlHelper.sinBarraFinal(storagePublicUrl) + "/" + base + empA.getId() + "/" + uuid + ".png",
             tCajeroA)).isEqualTo(400);
         // otra carpeta de negocio, otro host, otra carpeta, traversal, query o nombre arbitrario → 400
         assertThat(ticket(base + empB.getId() + "/" + uuid + ".png", tCajeroA)).isEqualTo(400);

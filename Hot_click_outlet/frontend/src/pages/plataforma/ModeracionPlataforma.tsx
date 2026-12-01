@@ -11,7 +11,7 @@ import { Aviso, Carga, Chip, Encabezado, FilaDecision, Marco, MarcoIcono, Segmen
 export default function ModeracionPlataforma() {
   const navigate = useNavigate()
   const ruta = useLocation().pathname
-  const vista = ruta.endsWith('/reportes') ? 'reportes' : ruta.endsWith('/imagenes') ? 'imagenes' : 'cola'
+  const vista = vistaDeRuta(ruta)
   return (
     <div className="flex flex-col gap-4">
       <Encabezado titulo="Revisar" detalle="Cola: un negocio pide entrar, una oferta, una cuenta para cobrar o un testimonio. Reportes: un comprador marcó un producto y hay que decidir si se retira. Imágenes: fotos que el filtro marcó en duda o rechazó." />
@@ -25,6 +25,12 @@ export default function ModeracionPlataforma() {
       {vista === 'cola' && <Cola />}
     </div>
   )
+}
+
+function vistaDeRuta(ruta: string): 'reportes' | 'imagenes' | 'cola' {
+  if (ruta.endsWith('/reportes')) return 'reportes'
+  if (ruta.endsWith('/imagenes')) return 'imagenes'
+  return 'cola'
 }
 
 function Cola() {
