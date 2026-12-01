@@ -31,7 +31,8 @@ async function cargarTextos(): Promise<void> {
 /** true: "Subir igual". false: "Elegir otra" / "No subir la foto", cerrar o Escape. */
 export async function mostrarAvisoFoto(contexto: ContextoAviso = {}): Promise<boolean> {
   await cargarTextos()
-  const t = (clave: string) => i18n.t(`avisoFoto.${clave}`)
+  // Claves en textos/{es,en,pt}.json (no en i18n/locales): su paridad la cubre avisoDesnudez.test.ts.
+  const texto = (clave: string) => i18n.t(`avisoFoto.${clave}`)
   const contenedor = document.createElement('div')
   document.body.appendChild(contenedor)
   const raiz = createRoot(contenedor)
@@ -49,15 +50,15 @@ export async function mostrarAvisoFoto(contexto: ContextoAviso = {}): Promise<bo
       <ConfirmModal
         open
         variante="clasica"
-        title={t('titulo')}
+        title={texto('titulo')}
         message={(
           <>
-            <span className="block">{t('mensaje')}</span>
-            <span className="mt-2 block text-xs">{t('privacidad')}</span>
+            <span className="block">{texto('mensaje')}</span>
+            <span className="mt-2 block text-xs">{texto('privacidad')}</span>
           </>
         )}
-        confirmLabel={t('subirIgual')}
-        cancelLabel={t(contexto.sinReemplazo ? 'noSubir' : 'elegirOtra')}
+        confirmLabel={texto('subirIgual')}
+        cancelLabel={texto(contexto.sinReemplazo ? 'noSubir' : 'elegirOtra')}
         onConfirm={() => decidir(true)}
         onClose={() => decidir(false)}
       />,
