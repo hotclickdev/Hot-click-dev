@@ -183,10 +183,7 @@ public class ProductoCatalogHandler {
     public ResponseEntity<ResponseDTO> enOferta() {
         try {
             Long empresaId = companyScope.getCurrentEmpresaId();
-            // tenant-global-ok: ofertas públicas: la rama nula solo trae productos visibles en catálogo
-            List<Producto> lista = empresaId != null
-                ? productoRepository.findByEnOfertaTrueAndEmpresaIdAndVisibleCatalogoTrue(empresaId)
-                : productoRepository.findByEnOfertaTrueAndVisibleCatalogoTrue();
+            List<Producto> lista = productoService.listarEnOferta(empresaId);
             return ResponseEntity.ok(ResponseDTO.success("Ofertas", lista));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));

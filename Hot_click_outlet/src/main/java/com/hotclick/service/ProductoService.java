@@ -104,6 +104,10 @@ public class ProductoService {
         return catalogQueries.listarCarrusel();
     }
 
+    public List<Producto> listarEnOferta(Long empresaId) {
+        return catalogQueries.listarEnOferta(empresaId);
+    }
+
     public List<Producto> listarArticulosUnicos() {
         return catalogQueries.listarArticulosUnicos();
     }

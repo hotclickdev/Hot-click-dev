@@ -11,8 +11,8 @@ describe('tarjeta de producto del comprador', () => {
 
   it('usa el nombre del negocio y cae a la bodega', () => {
     expect(nombreVendedor({ empresaNombre: 'Casa Luna 506', bodegaNombre: 'Central' })).toBe('Casa Luna 506')
-    expect(nombreVendedor({ empresaNombre: '  ', bodegaNombre: 'Taller Ceiba' })).toBe('HotClick') // NP-19: nunca la bodega
-    expect(nombreVendedor({})).toBe('HotClick')
+    expect(nombreVendedor({ empresaNombre: '  ', bodegaNombre: 'Taller Ceiba' })).toBe('') // NP-19: nunca la bodega
+    expect(nombreVendedor({})).toBe('') // QA B1: nunca "HotClick" como vendedor de un negocio
   })
 
   it('elige la foto disponible', () => {

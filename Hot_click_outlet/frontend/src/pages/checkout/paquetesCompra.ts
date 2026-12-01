@@ -118,7 +118,8 @@ function armarPaquete<T extends ItemPaquete>(clave: string, numero: number, item
     clave,
     numero,
     empresaId: empresaIdDe(primero),
-    nombre: primero.empresaNombre?.trim() || 'HotClick',
+    // QA 2026-11-30 (B1): el nombre sale de cualquier producto del paquete (mismo negocio); nunca "HotClick".
+    nombre: items.map((i) => i.empresaNombre?.trim()).find(Boolean) ?? '',
     provincia,
     items,
     cantidadProductos: items.reduce((suma, i) => suma + (i.cantidad ?? 0), 0),
