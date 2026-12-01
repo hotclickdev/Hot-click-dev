@@ -47,10 +47,12 @@ public class TicketSoporteController {
             // aislado por negocio: la carpeta sale del token, nunca del request
             // tenant-global-ok: empresa nula = comprador sin negocio; se aísla por su propio usuario, nunca global
             Long empresaId = companyScope.getCurrentEmpresaIdOrOwn();
-            String carpeta = empresaId != null ? "Soporte/Tickets/empresa-" + empresaId
+            String carpeta = empresaId != null ? TicketSoporteService.carpetaFotos(empresaId)
                 : "Soporte/Tickets/usuario-" + companyScope.getCurrentUserId();
-            String url = supabaseStorageService.subirImagen(file, carpeta);
-            return ResponseEntity.ok(ResponseDTO.success("Foto subida", Map.of("url", url)));
+            // Datos del cliente: bucket PRIVADO. Se devuelve la clave (no una URL pública) en "url".
+            String ext = com.hotclick.service.storage.StorageUrlHelper.obtenerExtension(file.getOriginalFilename());
+            String clave = supabaseStorageService.subirImagenPrivada(file, carpeta + "/" + java.util.UUID.randomUUID() + "." + ext);
+            return ResponseEntity.ok(ResponseDTO.success("Foto subida", Map.of("url", clave)));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
         } catch (Exception e) {

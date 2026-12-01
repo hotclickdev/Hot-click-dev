@@ -117,6 +117,24 @@ public class StorageUploadHelper {
         return key;
     }
 
+    /**
+     * Bytes de imagen ya validados y re-encodeados por quien llama (cuarentena del filtro de imágenes).
+     * Sin ACL pública: solo se lee con la clave guardada en base.
+     */
+    public String subirBytesPrivado(byte[] bytes, String key, String extension, String bucket) {
+        validarClave(key);
+        String contentType = StorageUrlHelper.ALLOWED_EXTENSIONS.get(extension);
+        if (contentType == null) throw new IllegalArgumentException("Formato no permitido: " + extension);
+        if (bytes == null || bytes.length == 0 || bytes.length > MAX_FOTO_BYTES) {
+            throw new IllegalArgumentException("La imagen está vacía o supera 10 MB");
+        }
+        s3Client.putObject(
+            PutObjectRequest.builder().bucket(bucket).key(key).contentType(contentType).build(),
+            RequestBody.fromBytes(bytes)
+        );
+        return key;
+    }
+
     /** Borra un objeto privado (p. ej. un XML que quedó huérfano tras un conflicto). */
     public void eliminarPrivado(String key, String bucket) {
         validarClave(key);

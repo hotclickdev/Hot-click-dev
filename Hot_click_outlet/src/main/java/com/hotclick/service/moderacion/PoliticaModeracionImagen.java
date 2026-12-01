@@ -1,0 +1,117 @@
+package com.hotclick.service.moderacion;
+
+import com.hotclick.model.ImagenModerada;
+
+import java.util.List;
+
+/**
+ * Política v1 del filtro de imágenes. Función pura: combina lo que dijeron los proveedores y decide.
+ *
+ * <ul>
+ *   <li><b>RECHAZADA</b>: claramente desnudez/sexual, gore o drogas (≥ umbral de rechazo, 0,90 por defecto),
+ *       SafeSearch adult o violence VERY_LIKELY, o señal de menor junto con contexto sexual.</li>
+ *   <li><b>PENDIENTE_REVISION</b>: cualquier duda (≥ umbral de duda, 0,40), armas u odio (nunca se rechazan
+ *       solas: en CR se venden cuchillos, machetes o airsoft), SafeSearch adult/violence ≥ POSSIBLE o
+ *       racy ≥ LIKELY, un proveedor caído o ninguno configurado (fail-closed).</li>
+ *   <li><b>APROBADA</b>: todo lo demás.</li>
+ * </ul>
+ * Gana la decisión de mayor riesgo. El rechazo gana aunque el otro proveedor haya fallado.
+ */
+public final class PoliticaModeracionImagen {
+
+    public static final String VERSION = "v1";
+
+    // Categorías de Claude
+    public static final String SEXUAL = "sexual";
+    public static final String MENORES = "menores";
+    public static final String GORE = "gore";
+    public static final String DROGAS = "drogas";
+    public static final String ARMAS = "armas";
+    public static final String ODIO = "odio";
+    // Categorías de SafeSearch (probabilidad convertida a número)
+    public static final String ADULT = "adult";
+    public static final String VIOLENCE = "violence";
+    public static final String RACY = "racy";
+
+    /** SafeSearch: VERY_LIKELY = 0,95, LIKELY = 0,75, POSSIBLE = 0,5. */
+    static final double SS_VERY_LIKELY = 0.95;
+    static final double SS_LIKELY = 0.75;
+    static final double SS_POSSIBLE = 0.5;
+
+    public static final String MOTIVO_SEXUAL = "Desnudez o contenido sexual";
+    public static final String MOTIVO_MENOR = "Posible menor en contexto inapropiado";
+    public static final String MOTIVO_GORE = "Violencia o contenido explícito";
+    public static final String MOTIVO_DROGAS = "Drogas ilegales";
+    public static final String MOTIVO_ARMAS = "Posibles armas";
+    public static final String MOTIVO_ODIO = "Posible contenido de odio";
+    public static final String MOTIVO_DUDA = "Contenido dudoso";
+    public static final String MOTIVO_SIN_ANALISIS = "No se pudo analizar";
+
+    public record Decision(String estado, String motivo) {}
+
+    private final double umbralRechazo;
+    private final double umbralDuda;
+
+    public PoliticaModeracionImagen(double umbralRechazo, double umbralDuda) {
+        this.umbralRechazo = umbralRechazo;
+        this.umbralDuda = umbralDuda;
+    }
+
+    public PoliticaModeracionImagen() {
+        this(0.90, 0.40);
+    }
+
+    public Decision decidir(List<ResultadoProveedor> resultados) {
+        List<ResultadoProveedor> configurados = resultados.stream().filter(ResultadoProveedor::configurado).toList();
+        List<ResultadoProveedor> validos = configurados.stream().filter(ResultadoProveedor::ok).toList();
+
+        String rechazo = motivoRechazo(validos);
+        if (rechazo != null) return new Decision(ImagenModerada.RECHAZADA, rechazo);
+
+        if (configurados.isEmpty() || validos.size() < configurados.size()) {
+            return new Decision(ImagenModerada.PENDIENTE_REVISION, MOTIVO_SIN_ANALISIS);
+        }
+        String duda = motivoDuda(validos);
+        if (duda != null) return new Decision(ImagenModerada.PENDIENTE_REVISION, duda);
+        return new Decision(ImagenModerada.APROBADA, null);
+    }
+
+    private String motivoRechazo(List<ResultadoProveedor> validos) {
+        double sexual = max(validos, SEXUAL);
+        double menores = max(validos, MENORES);
+        if (menores >= umbralDuda && sexual >= umbralDuda) return MOTIVO_MENOR;
+        if (sexual >= umbralRechazo || max(validos, ADULT) >= SS_VERY_LIKELY) return MOTIVO_SEXUAL;
+        if (max(validos, GORE) >= umbralRechazo || max(validos, VIOLENCE) >= SS_VERY_LIKELY) return MOTIVO_GORE;
+        if (max(validos, DROGAS) >= umbralRechazo) return MOTIVO_DROGAS;
+        return null;
+    }
+
+    private String motivoDuda(List<ResultadoProveedor> validos) {
+        if (max(validos, SEXUAL) >= umbralDuda || max(validos, ADULT) >= SS_POSSIBLE
+                || max(validos, RACY) >= SS_LIKELY) return MOTIVO_SEXUAL;
+        if (max(validos, GORE) >= umbralDuda || max(validos, VIOLENCE) >= SS_POSSIBLE) return MOTIVO_GORE;
+        if (max(validos, DROGAS) >= umbralDuda) return MOTIVO_DROGAS;
+        if (max(validos, ARMAS) >= umbralDuda) return MOTIVO_ARMAS;
+        if (max(validos, ODIO) >= umbralDuda) return MOTIVO_ODIO;
+        return null;
+    }
+
+    private static double max(List<ResultadoProveedor> validos, String categoria) {
+        double m = 0.0;
+        for (ResultadoProveedor r : validos) m = Math.max(m, r.puntaje(categoria));
+        return m;
+    }
+
+    /** Convierte la probabilidad de SafeSearch a número. UNKNOWN cuenta como POSSIBLE (duda). */
+    public static double desdeProbabilidad(String probabilidad) {
+        if (probabilidad == null) return SS_POSSIBLE;
+        return switch (probabilidad) {
+            case "VERY_UNLIKELY" -> 0.0;
+            case "UNLIKELY" -> 0.2;
+            case "POSSIBLE" -> SS_POSSIBLE;
+            case "LIKELY" -> SS_LIKELY;
+            case "VERY_LIKELY" -> SS_VERY_LIKELY;
+            default -> SS_POSSIBLE;
+        };
+    }
+}

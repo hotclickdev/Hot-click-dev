@@ -103,8 +103,8 @@ public class ProductionConfigValidator implements ApplicationListener<Applicatio
         if (isProduction && (s3Bucket == null || s3Bucket.isBlank())) {
             criticals.add("AWS_S3_BUCKET no configurado — el almacenamiento de imágenes no funcionará");
         }
-        // La moderación automática de imágenes está apagada a propósito (fail-open, ver ImageModerationService):
-        // no es un error de configuración. La defensa primaria son los magic bytes del almacenamiento.
+        // Filtro de imágenes (ImageModerationService): sin llaves no se rompe nada; en modo activo toda imagen
+        // queda en revisión del admin (fail-closed) y lo avisa el propio servicio al arrancar.
 
         // ── Bucket privado (OCI) ──────────────────────────────────────────────
         String bucketPrivado = problemaBucketPrivado(s3Endpoint, s3Bucket, s3PrivateBucket);

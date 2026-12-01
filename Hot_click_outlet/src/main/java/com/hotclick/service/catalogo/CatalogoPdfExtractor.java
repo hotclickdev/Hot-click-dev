@@ -1,7 +1,7 @@
 package com.hotclick.service.catalogo;
 
 import com.hotclick.dto.ProductoExtraidoDto;
-import com.hotclick.service.SupabaseStorageService;
+import com.hotclick.service.ImageModerationService;
 import com.hotclick.service.storage.StorageImageValidator;
 import net.coobird.thumbnailator.Thumbnails;
 import org.apache.pdfbox.Loader;
@@ -39,11 +39,11 @@ public class CatalogoPdfExtractor {
     private static final int MAX_TEXT_CHARS = 14_000;
 
     private final CatalogoClaudeClient claudeClient;
-    private final SupabaseStorageService storageService;
+    private final ImageModerationService moderacion;
 
-    public CatalogoPdfExtractor(CatalogoClaudeClient claudeClient, SupabaseStorageService storageService) {
+    public CatalogoPdfExtractor(CatalogoClaudeClient claudeClient, ImageModerationService moderacion) {
         this.claudeClient = claudeClient;
-        this.storageService = storageService;
+        this.moderacion = moderacion;
     }
 
     public List<ProductoExtraidoDto> extraerDePdf(MultipartFile archivo) throws Exception {
@@ -113,7 +113,7 @@ public class CatalogoPdfExtractor {
 
                     String urlReferencia = null;
                     try {
-                        urlReferencia = storageService.subirImagenBytes(jpg, "jpg", "productos/pdf-import");
+                        urlReferencia = moderacion.subirBytes(jpg, "jpg", "productos/pdf-import", "PDF");
                     } catch (Exception e) {
                         log.warn("[import-pdf] no se pudo subir imagen de la página {} a S3: {}", i + 1, e.getMessage());
                     }

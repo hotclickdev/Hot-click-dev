@@ -25,7 +25,6 @@ public class MarcaService {
     @Autowired private MarcaRepository marcaRepository;
     @Autowired private UsuarioRepository usuarioRepository;
     @Autowired private EmpresaRepository empresaRepository;
-    @Autowired private SupabaseStorageService supabaseStorageService;
     @Autowired private InputSanitizer sanitizer;
     @Autowired private ImageModerationService imageModerationService;
     @Autowired private TextModerationService textModerationService;
@@ -119,11 +118,7 @@ public class MarcaService {
     }
 
     public String subirLogo(MultipartFile file) throws IOException {
-        var mod = imageModerationService.moderar(file);
-        if (!mod.safe()) {
-            throw new IllegalArgumentException("Imagen rechazada: " + mod.reason());
-        }
-        return supabaseStorageService.subirImagen(file, "Marcas");
+        return imageModerationService.subirPublica(file, "Marcas", "LOGO_MARCA");
     }
 
     public Marca eliminar(Marca m) {

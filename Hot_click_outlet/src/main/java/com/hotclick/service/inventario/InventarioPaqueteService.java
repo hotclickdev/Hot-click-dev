@@ -23,7 +23,7 @@ import com.hotclick.repository.ProductoRepository;
 import com.hotclick.repository.UsuarioRepository;
 import com.hotclick.service.producto.ProductoAltaService;
 import com.hotclick.service.StockService;
-import com.hotclick.service.SupabaseStorageService;
+import com.hotclick.service.ImageModerationService;
 import com.hotclick.utils.BarcodeNormalizer;
 import com.hotclick.utils.Constants;
 import com.hotclick.utils.InputSanitizer;
@@ -59,7 +59,7 @@ public class InventarioPaqueteService {
     private final CategoriaRepository categoriaRepo;
     private final ProductoAltaService productoAltaService;
     private final StockService stockService;
-    private final SupabaseStorageService storageService;
+    private final ImageModerationService moderacion;
     private final InputSanitizer sanitizer;
 
     public InventarioPaqueteService(
@@ -72,7 +72,7 @@ public class InventarioPaqueteService {
             CategoriaRepository categoriaRepo,
             ProductoAltaService productoAltaService,
             StockService stockService,
-            SupabaseStorageService storageService,
+            ImageModerationService moderacion,
             InputSanitizer sanitizer) {
         this.paqueteRepo = paqueteRepo;
         this.lineaRepo = lineaRepo;
@@ -83,7 +83,7 @@ public class InventarioPaqueteService {
         this.categoriaRepo = categoriaRepo;
         this.productoAltaService = productoAltaService;
         this.stockService = stockService;
-        this.storageService = storageService;
+        this.moderacion = moderacion;
         this.sanitizer = sanitizer;
     }
 
@@ -233,7 +233,7 @@ public class InventarioPaqueteService {
     }
 
     public String subirImagen(MultipartFile file) throws IOException {
-        return storageService.subirImagen(file, "inventario/paquetes");
+        return moderacion.subirPublica(file, "inventario/paquetes", "INVENTARIO");
     }
 
     @Transactional

@@ -231,6 +231,58 @@ public class SupabaseStorageService {
             "Servicio de almacenamiento no disponible temporalmente");
     }
 
+    // ── Filtro de imágenes: cuarentena en el bucket privado ────────────────────
+    public static final String CARPETA_CUARENTENA = "cuarentena";
+
+    /**
+     * Guarda en el bucket privado una imagen que el filtro no aprobó (duda o rechazo). Se re-encodea igual
+     * que una subida pública (quita EXIF/GPS en JPG/PNG). Devuelve la clave, no una URL.
+     */
+    public String subirCuarentena(byte[] bytes, String extension) {
+        if (extension == null || !com.hotclick.service.storage.StorageUrlHelper.ALLOWED_EXTENSIONS.containsKey(extension)) {
+            throw new IllegalArgumentException("Formato no permitido: " + extension);
+        }
+        byte[] limpios = validator.sanitizarImagen(bytes, extension);
+        String key = CARPETA_CUARENTENA + "/" + java.util.UUID.randomUUID() + "." + extension;
+        return uploadHelper.subirBytesPrivado(limpios, key, extension, bucketPrivado());
+    }
+
+    /**
+     * Publica una imagen de cuarentena aprobada por un admin: la copia al bucket público y borra la privada.
+     * Los bytes ya se re-encodearon al entrar a cuarentena.
+     */
+    public String publicarDesdeCuarentena(String clave, String extension, String carpeta) {
+        byte[] bytes = leerPrivado(clave);
+        String url = uploadHelper.subirImagenBytes(bytes, extension, carpeta, bucket, publicUrl);
+        try {
+            eliminarPrivado(clave);
+        } catch (Exception e) {
+            log.warn("[cuarentena] no se pudo borrar la copia privada tras publicar: {}", e.getClass().getSimpleName());
+        }
+        return url;
+    }
+
+    /** Clave S3 de una URL de nuestro bucket público; null si la URL es de otro host. */
+    public String claveDeUrlPublica(String url) {
+        if (url == null || publicUrl == null || publicUrl.isBlank()) return null;
+        String base = com.hotclick.service.storage.StorageUrlHelper.sinBarraFinal(publicUrl) + "/";
+        if (!url.startsWith(base)) return null;
+        String clave = url.substring(base.length());
+        int q = clave.indexOf('?');
+        if (q >= 0) clave = clave.substring(0, q);
+        return clave.isBlank() || clave.contains("..") ? null : clave;
+    }
+
+    /** Prefijo de las URLs públicas del bucket (sin barra final), o vacío si no está configurado. */
+    public String prefijoUrlPublica() {
+        return publicUrl == null ? "" : com.hotclick.service.storage.StorageUrlHelper.sinBarraFinal(publicUrl);
+    }
+
+    /** Lee un objeto del bucket público (re-moderación y vista del admin). Máx. 10 MB. */
+    public byte[] leerPublico(String clave) {
+        return uploadHelper.leerPrivado(clave, bucket);
+    }
+
     // ── C1: comprobantes SINPE privados ────────────────────────────────────────
     public static final String CARPETA_COMPROBANTES_PRIVADOS = "privado/comprobantes-sinpe";
 

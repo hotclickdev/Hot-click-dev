@@ -5,20 +5,24 @@ import { reporteProductoService } from '@/services/moderacionService'
 import { testimonioService } from '@/services/testimonioService'
 import { filasDe, idSeguro, texto, type Fila } from './normalizar'
 import { IconoDominio } from './iconos'
+import ImagenesModeracion from './ImagenesModeracion'
 import { Aviso, Carga, Chip, Encabezado, FilaDecision, Marco, MarcoIcono, Segmento, TARJETA } from './piezas'
 
 export default function ModeracionPlataforma() {
   const navigate = useNavigate()
-  const reportes = useLocation().pathname.endsWith('/reportes')
+  const ruta = useLocation().pathname
+  const vista = ruta.endsWith('/reportes') ? 'reportes' : ruta.endsWith('/imagenes') ? 'imagenes' : 'cola'
   return (
     <div className="flex flex-col gap-4">
-      <Encabezado titulo="Revisar" detalle="Cola: un negocio pide entrar, una oferta, una cuenta para cobrar o un testimonio. Reportes: un comprador marcó un producto y hay que decidir si se retira." />
+      <Encabezado titulo="Revisar" detalle="Cola: un negocio pide entrar, una oferta, una cuenta para cobrar o un testimonio. Reportes: un comprador marcó un producto y hay que decidir si se retira. Imágenes: fotos que el filtro marcó en duda o rechazó." />
       <Segmento
-        opciones={[{ id: 'cola', label: 'Cola' }, { id: 'reportes', label: 'Reportes' }]}
-        valor={reportes ? 'reportes' : 'cola'}
-        onChange={(id) => navigate(id === 'reportes' ? '/plataforma/moderacion/reportes' : '/plataforma/moderacion')}
+        opciones={[{ id: 'cola', label: 'Cola' }, { id: 'reportes', label: 'Reportes' }, { id: 'imagenes', label: 'Imágenes' }]}
+        valor={vista}
+        onChange={(id) => navigate(id === 'cola' ? '/plataforma/moderacion' : `/plataforma/moderacion/${id}`)}
       />
-      {reportes ? <Reportes /> : <Cola />}
+      {vista === 'reportes' && <Reportes />}
+      {vista === 'imagenes' && <ImagenesModeracion />}
+      {vista === 'cola' && <Cola />}
     </div>
   )
 }

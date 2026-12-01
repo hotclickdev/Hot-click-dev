@@ -16,6 +16,16 @@ public class ProductoImagenService {
 
     @Autowired private ProductoImagenRepository imagenRepository;
     @Autowired private ProductoRepository productoRepository;
+    @Autowired(required = false) private com.hotclick.service.moderacion.ImagenUrlPermitida urlPermitida;
+
+    /** Solo fotos subidas a HotClick; las que ya tenía el producto se aceptan tal cual. */
+    private String validarUrl(String url, Long productoId, Producto producto) {
+        if (urlPermitida == null) return url;
+        java.util.List<String> guardadas = new java.util.ArrayList<>();
+        if (producto.getImagenPrincipalUrl() != null) guardadas.add(producto.getImagenPrincipalUrl());
+        imagenRepository.findByProductoIdOrderByPosicionAsc(productoId).forEach(i -> guardadas.add(i.getUrlImagen()));
+        return urlPermitida.validar(url, guardadas);
+    }
 
     public List<ProductoImagen> listarPorProducto(Long productoId) {
         return imagenRepository.findByProductoIdOrderByPosicionAsc(productoId);
@@ -25,6 +35,7 @@ public class ProductoImagenService {
     public ProductoImagen agregar(Long productoId, String urlImagen, int posicion, boolean esPrincipal) {
         Producto producto = productoRepository.findById(productoId)
             .orElseThrow(() -> new RecursoNoEncontradoException("Producto", productoId));
+        urlImagen = validarUrl(urlImagen, productoId, producto);
 
         ProductoImagen img = new ProductoImagen();
         img.setProducto(producto);
@@ -58,6 +69,9 @@ public class ProductoImagenService {
     public List<ProductoImagen> sincronizar(Long productoId, List<String> urls) {
         Producto producto = productoRepository.findById(productoId)
             .orElseThrow(() -> new RecursoNoEncontradoException("Producto", productoId));
+        List<String> validadas = new java.util.ArrayList<>();
+        for (String u : urls) validadas.add(validarUrl(u, productoId, producto));
+        urls = validadas;
 
         imagenRepository.deleteAll(imagenRepository.findByProductoIdOrderByPosicionAsc(productoId));
 

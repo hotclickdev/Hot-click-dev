@@ -216,11 +216,7 @@ public class EmpresaPerfilService {
     }
 
     private String guardarImagen(Long empresaId, MultipartFile file, boolean logo) throws java.io.IOException {
-        var mod = imageModerationService.moderar(file);
-        if (!mod.safe()) {
-            throw new IllegalArgumentException("Imagen rechazada: " + mod.reason());
-        }
-        String url = supabaseStorageService.subirImagen(file, "Empredimientos");
+        String url = imageModerationService.subirPublica(file, "Empredimientos", logo ? "LOGO_EMPRESA" : "PORTADA");
         empresaRepository.findById(empresaId).ifPresent(emp -> {
             if (logo) emp.setLogoUrl(url);
             else emp.setOgImagenUrl(url);
