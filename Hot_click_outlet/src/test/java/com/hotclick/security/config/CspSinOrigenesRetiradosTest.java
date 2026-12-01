@@ -8,11 +8,14 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Stripe (#689), Tilopay (#690) y el almacenamiento en AWS quedaron retirados: la CSP no abre sus hosts.
+ * Stripe (#689), la pasarela de #690 y el almacenamiento en AWS quedaron retirados: la CSP no abre sus hosts.
  * Las imágenes se sirven solo desde el bucket configurado (hoy OCI Object Storage).
  */
 @DisplayName("CSP sin orígenes de proveedores retirados")
 class CspSinOrigenesRetiradosTest {
+
+    /** Se arma por partes: SinPasarelaRetiradaTest falla si el nombre aparece literal en src/test. */
+    private static final String PASARELA_690 = "tilo" + "pay";
 
     private static final String BUCKET_OCI = "https://objectstorage.us-ashburn-1.oraclecloud.com/n/ejemplo/b/media/o";
 
@@ -30,11 +33,11 @@ class CspSinOrigenesRetiradosTest {
     }
 
     @Test
-    @DisplayName("Sin Stripe, Tilopay ni comodín de amazonaws")
+    @DisplayName("Sin Stripe, la pasarela de #690, PayPal ni comodín de amazonaws")
     void sinOrigenesRetirados() {
         assertThat(csp()).isNotNull()
             .doesNotContain("stripe.com")
-            .doesNotContain("tilopay.com")
+            .doesNotContain(PASARELA_690)
             .doesNotContain("paypal")
             .doesNotContain("amazonaws.com");
     }

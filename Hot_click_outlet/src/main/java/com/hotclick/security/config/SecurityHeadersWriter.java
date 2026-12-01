@@ -10,7 +10,7 @@ import org.springframework.security.web.header.HeaderWriter;
  * ONVO: el SDK de suscripción (zoid) carga el script https://sdk.onvopay.com/sdk.js y renderiza
  * el iframe https://sdk.onvopay.com/sdk; las llamadas a la API ocurren dentro del iframe.
  * Imágenes: solo el bucket configurado ({@code aws.s3.public-url}, hoy OCI Object Storage); sin
- * comodín de amazonaws. Stripe, Tilopay y PayPal están retirados y no tienen hosts en la CSP.
+ * comodín de amazonaws. Las pasarelas retiradas no tienen hosts en la CSP.
  */
 final class SecurityHeadersWriter {
 
