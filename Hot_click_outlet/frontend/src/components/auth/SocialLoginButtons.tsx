@@ -5,14 +5,12 @@ import { useSignIn, useSignUp } from '@clerk/react/legacy'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '@/components/ui/Toast'
 import { BotonGoogle } from './BotonGoogle'
-import { iniciarGoogle, type ClienteOAuthClerk } from './googleOAuth'
+import { iniciarGoogleSiListo, type EstadoClerkSocial } from './googleOAuth'
 
 type SocialMode = 'signIn' | 'signUp'
 
 /** `figma`: solo el botón "Continuar con Google" del Figma `28:1175` (sin separador ni proveedores próximos). */
 type SocialVariante = 'clasica' | 'figma'
-
-type ClerkSocialClient = ClienteOAuthClerk
 
 function mensajeErrorSocial(err: unknown, porDefecto: string): string {
   if (!err || typeof err !== 'object') return porDefecto
@@ -61,29 +59,26 @@ const COMING_SOON = [
 
 export default function SocialLoginButtons({ mode = 'signIn', variante = 'clasica' }: { mode?: SocialMode; variante?: SocialVariante }) {
   const { t } = useTranslation()
-  const signInHook = useSignIn() as unknown as { signIn?: ClerkSocialClient | null; isLoaded: boolean }
-  const signUpHook = useSignUp() as unknown as { signUp?: ClerkSocialClient | null; isLoaded: boolean }
-  const signIn = signInHook.signIn
-  const signUp = signUpHook.signUp
-  const signInLoaded = signInHook.isLoaded
-  const signUpLoaded = signUpHook.isLoaded
+  // Tipos reales de @clerk/react/legacy (UseSignInReturn/UseSignUpReturn), sin casts: si Clerk vuelve a cambiar la
+  // forma del hook (como en v6 con la API de señales), falla el typecheck en vez de quedar el botón mudo.
+  const signInHook = useSignIn()
+  const signUpHook = useSignUp()
   const [loading, setLoading]               = useState<string | null>(null)
   const [error,   setError]                 = useState('')
   const toast                               = useToast()
 
-  const isLoaded = mode === 'signUp' ? signUpLoaded : signInLoaded
+  const estado: EstadoClerkSocial = mode === 'signUp'
+    ? { isLoaded: signUpHook.isLoaded, cliente: signUpHook.signUp }
+    : { isLoaded: signInHook.isLoaded, cliente: signInHook.signIn }
 
   const handleSocial = async (providerId: string) => {
-    if (!isLoaded || loading) return
-    const client = mode === 'signUp' ? signUp : signIn
-    if (!client) {
-      toast({ message: t('login.googleNoDisponible'), type: 'error' })
-      return
-    }
-    setError('')
-    setLoading(providerId)
+    if (loading) return
     try {
-      await iniciarGoogle(client, globalThis.location.origin)
+      const resultado = await iniciarGoogleSiListo(estado, globalThis.location.origin, () => {
+        setError('')
+        setLoading(providerId)
+      })
+      if (resultado === 'sin-cliente') toast({ message: t('login.googleNoDisponible'), type: 'error' })
     } catch (err: unknown) {
       const msg = mensajeErrorSocial(err, t('login.googleError'))
       setError(msg)
