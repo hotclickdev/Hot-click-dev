@@ -214,7 +214,7 @@
         <dependency>
             <groupId>net.javacrumbs.shedlock</groupId>
             <artifactId>shedlock-provider-jdbc-template</artifactId>
-            <version>5.16.0</version>
+            <version>7.12.0</version>
         </dependency>
 
         <!-- Micrometer — métricas de aplicación (F29 observabilidad)
