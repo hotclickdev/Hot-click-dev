@@ -20,6 +20,12 @@ public final class ImageProxyPaths {
      */
     static final int[] ANCHOS = {80, 160, 240, 320, 480, 640, 800, 960, 1200};
 
+    /**
+     * Calidades JPEG que sirve el proxy. Igual que con los anchos: un {@code q} libre (10–100)
+     * daría 91 variantes por key y ancho para saltarse la caché y forzar un resize por request.
+     */
+    static final int[] CALIDADES = {60, 70, 80, 85, 90};
+
     private ImageProxyPaths() {}
 
     public static boolean esSeguro(String p) {
@@ -64,5 +70,14 @@ public final class ImageProxyPaths {
             if (pedido <= a) return a;
         }
         return ANCHOS[ANCHOS.length - 1];
+    }
+
+    /** Redondea hacia abajo a la calidad permitida más cercana (mínimo la primera de la lista). */
+    public static int calidadPermitida(int pedida) {
+        int elegida = CALIDADES[0];
+        for (int c : CALIDADES) {
+            if (pedida >= c) elegida = c;
+        }
+        return elegida;
     }
 }

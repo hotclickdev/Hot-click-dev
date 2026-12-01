@@ -134,6 +134,25 @@ class ImageProxyControllerTest {
     }
 
     @Test
+    @DisplayName("La calidad se redondea hacia abajo a la lista fija: no hay una variante por cada q")
+    void calidadesPermitidas() {
+        assertThat(ImageProxyPaths.calidadPermitida(1)).isEqualTo(60);
+        assertThat(ImageProxyPaths.calidadPermitida(69)).isEqualTo(60);
+        assertThat(ImageProxyPaths.calidadPermitida(82)).isEqualTo(80);
+        assertThat(ImageProxyPaths.calidadPermitida(85)).isEqualTo(85);
+        assertThat(ImageProxyPaths.calidadPermitida(100)).isEqualTo(90);
+    }
+
+    @Test
+    @DisplayName("Un cuerpo vacío o nulo nunca se sirve como imagen")
+    void cuerpoVacioNoEsImagen() {
+        assertThat(ImageProxyController.tipoImagen(null, null)).isNull();
+        assertThat(ImageProxyController.tipoImagen("image/jpeg", new byte[0])).isNull();
+        assertThat(ImageProxyController.tipoImagen("application/octet-stream", new byte[0])).isNull();
+        assertThat(new ImageProxyController.Origen(404, null, null).cuerpo()).isEmpty();
+    }
+
+    @Test
     @DisplayName("En OCI el host es compartido: la URL tiene que quedar bajo el prefijo del bucket")
     void prefijoDelBucket() {
         assertThat(ImageProxyPaths.dentroDelBucket(BUCKET_OCI + "/productos/a.jpg", BUCKET_OCI)).isTrue();

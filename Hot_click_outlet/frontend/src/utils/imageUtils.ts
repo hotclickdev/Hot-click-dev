@@ -154,7 +154,7 @@ export function getResponsiveImage(
   const lista = [...new Set(anchos.filter((a) => a > 0))].sort((a, b) => a - b)
   if (!path || lista.length === 0) return { src: url }
   return {
-    src: proxyUrl(path, { width: lista[lista.length - 1], quality }),
+    src: proxyUrl(path, { width: lista.at(-1), quality }),
     srcSet: lista.map((a) => `${proxyUrl(path, { width: a, quality })} ${a}w`).join(', '),
   }
 }

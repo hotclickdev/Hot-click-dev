@@ -46,8 +46,25 @@ public class ImageProxyController {
         .connectTimeout(Duration.ofSeconds(10))
         .build();
 
-    /** Respuesta del bucket: status, content-type y cuerpo ya acotado. */
-    record Origen(int status, String contentType, byte[] cuerpo) {}
+    /**
+     * Respuesta del bucket: status, content-type y cuerpo ya acotado. Clase y no record: un record
+     * con un byte[] compara el arreglo por referencia en equals/hashCode.
+     */
+    static final class Origen {
+        private final int status;
+        private final String contentType;
+        private final byte[] cuerpo;
+
+        Origen(int status, String contentType, byte[] cuerpo) {
+            this.status = status;
+            this.contentType = contentType;
+            this.cuerpo = cuerpo == null ? new byte[0] : cuerpo;
+        }
+
+        int status() { return status; }
+        String contentType() { return contentType; }
+        byte[] cuerpo() { return cuerpo; }
+    }
 
     /**
      * Proxies and optionally resizes images from S3.
@@ -55,7 +72,7 @@ public class ImageProxyController {
      * @param p  relative path inside the S3 bucket, e.g. "productos/abc.jpg"
      * @param w  target width  in px (optional; rounded up to {@link ImageProxyPaths#ANCHOS})
      * @param h  target height in px (optional; same rounding)
-     * @param q  JPEG quality 1–100 (default 82)
+     * @param q  JPEG quality (default 82; snapped down to {@link ImageProxyPaths#CALIDADES})
      */
     @GetMapping
     public ResponseEntity<byte[]> proxy(
@@ -70,7 +87,7 @@ public class ImageProxyController {
 
         int width   = ImageProxyPaths.anchoPermitido(w);
         int height  = ImageProxyPaths.anchoPermitido(h);
-        int quality = Math.min(Math.max(q, 10), 100);
+        int quality = ImageProxyPaths.calidadPermitida(q);
 
         String cleanPath = p.startsWith("HOT_CLICK/") ? p.substring("HOT_CLICK/".length()) : p;
         if (!ImageProxyPaths.esSeguro(cleanPath)) {
@@ -153,6 +170,7 @@ public class ImageProxyController {
      * magic bytes son de JPEG, PNG, GIF o WebP.
      */
     static String tipoImagen(String declarado, byte[] bytes) {
+        if (bytes == null || bytes.length == 0) return null;
         String base = declarado == null ? "" : declarado.toLowerCase(Locale.ROOT).split(";")[0].trim();
         if (StorageUrlHelper.extensionDesdeContentType(base) != null) return base;
         boolean sinTipo = base.isEmpty() || base.equals("application/octet-stream") || base.equals("binary/octet-stream");

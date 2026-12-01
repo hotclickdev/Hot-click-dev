@@ -16,7 +16,7 @@ type ImagenLivianaProps = Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'src
  * en vez del original de varios MB. Si el proxy falla (429, 503, objeto de otro bucket),
  * cae una sola vez a la URL original para no dejar la tarjeta sin foto.
  */
-export default function ImagenLiviana({ src, anchos, sizes, quality = 80, loading = 'lazy', decoding = 'async', onError, ...resto }: ImagenLivianaProps) {
+export default function ImagenLiviana({ src, anchos, sizes, alt = '', quality = 80, loading = 'lazy', decoding = 'async', onError, ...resto }: ImagenLivianaProps) {
   const [fallo, setFallo] = useState<string | null>(null)
   const original = fallo === src
   const optimizada = getResponsiveImage(src, anchos, quality)
@@ -25,6 +25,7 @@ export default function ImagenLiviana({ src, anchos, sizes, quality = 80, loadin
   return (
     <img
       {...resto}
+      alt={alt}
       src={usaProxy ? optimizada.src : src}
       srcSet={usaProxy ? optimizada.srcSet : undefined}
       sizes={usaProxy ? sizes : undefined}
