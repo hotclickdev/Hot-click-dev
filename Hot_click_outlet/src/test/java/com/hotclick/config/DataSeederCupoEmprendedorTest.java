@@ -32,6 +32,13 @@ class DataSeederCupoEmprendedorTest {
     }
 
     @Test
+    @DisplayName("La descripción no fija la moneda: la mensualidad se cobra en PLANES_MONEDA (CRC en producción)")
+    void descripcionSinMonedaFija() {
+        assertThat(DataSeeder.descripcionEmprendedor(25)).doesNotContainPattern("(?i)d[oó]lares|US\\$|USD");
+        assertThat(DataSeeder.descripcionEmprendedor(null)).doesNotContainPattern("(?i)d[oó]lares|US\\$|USD");
+    }
+
+    @Test
     @DisplayName("Sin cupo válido cae a una frase sin cifra")
     void sinCupoValidoNoInventaCifra() {
         for (Integer cupo : new Integer[] {null, 0, -5}) {

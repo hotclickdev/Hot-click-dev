@@ -12,4 +12,9 @@ describe('SocialLoginButtons — hooks de Clerk', () => {
   it('no toma useSignIn/useSignUp de la raíz de @clerk/react (API de señales en v6)', () => {
     expect(fuente).not.toMatch(/import \{[^}]*useSign(In|Up)[^}]*\} from '@clerk\/react'/)
   })
+
+  it('no castea los hooks con «as unknown as» (el doble cast escondió el fallo de v6)', () => {
+    expect(fuente).not.toMatch(/useSign(In|Up)\(\)\s+as\s/)
+    expect(fuente).not.toContain('as unknown as')
+  })
 })
