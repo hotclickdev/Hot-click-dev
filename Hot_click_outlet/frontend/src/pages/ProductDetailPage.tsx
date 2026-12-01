@@ -54,7 +54,8 @@ export default function ProductDetailPage() {
     return (
       <MainLayout>
         <Helmet>
-          <title>{t('product.notFound')} | HotClick</title>
+          {/* Helmet pide un solo string en <title>: con texto + expresión quedaba vacío (QA 2026-11-30, B10). */}
+          <title>{`${t('product.notFound')} | HotClick`}</title>
           <meta name="robots" content="noindex, follow" />
         </Helmet>
         <div className="max-w-lg mx-auto px-4 py-24 text-center space-y-4">

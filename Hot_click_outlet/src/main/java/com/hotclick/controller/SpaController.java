@@ -14,16 +14,19 @@ import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.Optional;
+import java.util.regex.Pattern;
 import java.nio.charset.StandardCharsets;
 
 /**
@@ -87,10 +90,10 @@ public class SpaController {
     @ResponseBody
     public ResponseEntity<String> blogPostPage(@PathVariable String slug) {
         var opt = blogEntradaRepository.findBySlug(slug);
-        if (opt.isEmpty()) return serveSpa();
+        if (opt.isEmpty()) return blogNoEncontrado(slug);
         BlogEntrada e = opt.get();
         if (!Boolean.TRUE.equals(e.getPublicado()) || e.getEstado() == null || e.getEstado() != 1) {
-            return serveSpa();
+            return blogNoEncontrado(slug);
         }
         return ResponseEntity.ok()
             .contentType(MediaType.parseMediaType("text/html;charset=UTF-8"))
@@ -208,7 +211,6 @@ public class SpaController {
         "/devoluciones",
         "/acuerdo-vendedores",
         "/servicios",
-        "/blog",
         "/vender",
         "/emprendimientos",
         "/negocios"
@@ -216,6 +218,19 @@ public class SpaController {
     @ResponseBody
     public ResponseEntity<String> paginaPublica(HttpServletRequest request) {
         return html(spaSeoSupport.conUrlDeRuta(indexHtmlContent, request.getRequestURI()));
+    }
+
+    /**
+     * Blog: mientras no haya artículos publicados el listado sale con noindex (QA 2026-11-30, M2). El sitemap también
+     * lo omite. Con el primer artículo publicado vuelve a ser indexable sin tocar nada.
+     */
+    @GetMapping(value = "/blog", produces = MediaType.TEXT_HTML_VALUE)
+    @ResponseBody
+    public ResponseEntity<String> blogPage() {
+        boolean vacio = blogEntradaRepository.findByPublicadoTrueAndEstadoOrderByFechaPublicacionDesc(1).isEmpty();
+        if (!vacio) return html(spaSeoSupport.conUrlDeRuta(indexHtmlContent, "/blog"));
+        return html(spaSeoSupport.injectNoindex(indexHtmlContent, "Blog HotClick",
+            "Artículos y tips sobre tecnología, compras online y emprendimiento en Costa Rica.", "/blog"));
     }
 
     @GetMapping(value = {
@@ -275,9 +290,18 @@ public class SpaController {
         "/admin/copilot",
         "/admin/executive"
     })
-    public String spa() {
+    public String spa(HttpServletRequest request) throws NoResourceFoundException {
+        // Un archivo que no existe bajo un comodín (/pyme/recorrido.mp4) es 404, no la SPA con 200 (QA 2026-11-30, B5).
+        if (ARCHIVO_ESTATICO.matcher(request.getRequestURI()).find()) {
+            throw new NoResourceFoundException(HttpMethod.GET, request.getRequestURI());
+        }
         return "forward:/index.html";
     }
+
+    /** Extensiones de archivos estáticos: los tokens con punto (/encargo/{token}) no entran. */
+    private static final Pattern ARCHIVO_ESTATICO = Pattern.compile(
+        "\\.(?:mp4|webm|mov|m4v|jpe?g|png|gif|webp|avif|svg|ico|css|js|mjs|map|json|txt|xml|pdf|woff2?|ttf)$",
+        Pattern.CASE_INSENSITIVE);
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
@@ -335,6 +359,12 @@ public class SpaController {
         return ResponseEntity.status(org.springframework.http.HttpStatus.NOT_FOUND)
             .contentType(MediaType.parseMediaType("text/html;charset=UTF-8"))
             .body(spaSeoSupport.injectNoindex(indexHtmlContent, title, desc, path));
+    }
+
+    /** Artículo inexistente o sin publicar: HTTP 404 + SPA con noindex (QA 2026-11-30, B6). */
+    private ResponseEntity<String> blogNoEncontrado(String slug) {
+        String path = slug.matches("[a-z0-9-]{1,120}") ? "/blog/" + slug : "/blog";
+        return htmlNoIndex("Artículo no encontrado | HOTCLICK", "Este artículo no existe o ya no está publicado.", path);
     }
 
     /** Soft-404 de producto: HTTP 404 + SPA con noindex para que el cliente muestre UI. */

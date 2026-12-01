@@ -5,6 +5,7 @@ import type { RefObject } from 'react'
 import Chip from '@/components/comprador/Chip'
 import { usePublicarMigas } from '@/components/comprador/header/migasContexto'
 import { RetryBanner } from '@/components/ui/RetryBanner'
+import { useEsDesktop } from '@/hooks/useEsDesktop'
 import { RUTA_BUSCAR_FOTO } from '@/pages/buscar/rutasBuscar'
 import CatalogProductGrid from './CatalogProductGrid'
 import EncabezadoCatalogoMovil from './EncabezadoCatalogoMovil'
@@ -33,6 +34,8 @@ export default function CatalogAllView({
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  // Un solo h1 en el DOM: la variante del otro tamaño queda como <p> (QA 2026-11-30, B11).
+  const esDesktop = useEsDesktop()
   const {
     products, categories, marcas, loading, error, retry, page,
     search, setSearch, category, setCategory, marcasFilter, toggleMarca, sort, setSort,
@@ -135,7 +138,9 @@ export default function CatalogAllView({
       <div className="mx-auto flex w-full max-w-[1440px] flex-col lg:gap-[18px] lg:px-8 lg:pb-14 lg:pt-6 xl:px-[120px]">
         <div className="hidden items-center justify-between lg:flex">
           <div className="flex flex-col gap-[2px]">
-            <h1 className="font-display text-[26px] font-bold leading-[normal] text-hc-n-900">{titulo}</h1>
+            {esDesktop
+              ? <h1 className="font-display text-[26px] font-bold leading-[normal] text-hc-n-900">{titulo}</h1>
+              : <p className="font-display text-[26px] font-bold leading-[normal] text-hc-n-900">{titulo}</p>}
             <p className="text-[14px] leading-[normal] text-hc-n-600">{t('products.countProducts', { count: filtered.length })}</p>
           </div>
           <OrdenarResultados sort={sort} setSort={setSort} variante="escritorio" />

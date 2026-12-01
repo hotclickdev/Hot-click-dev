@@ -40,6 +40,15 @@ public class ProductoCatalogHandler {
     @Autowired private ContactoTextoPublico contactoTexto;
     @Autowired(required = false) private com.hotclick.service.producto.ProductoCatalogQueries catalogQueries;
 
+    /**
+     * Endpoints POS sin negocio en sesión: 403 con texto genérico. Antes era 400 "Empresa requerida en el contexto",
+     * que contaba detalles internos (QA 2026-11-30, M11).
+     */
+    private static ResponseEntity<ResponseDTO> sinAccesoPos() {
+        return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN)
+            .body(ResponseDTO.error("No tenés acceso a este recurso."));
+    }
+
     public ResponseEntity<ResponseDTO> listarProductos(int page, int size) {
         var pageable  = PageRequest.of(Math.max(0, page), Math.min(size, MAX_PAGE_SIZE_PUBLIC));
         // VIS-3a: endpoint público (home, buscador, carrito). Siempre el catálogo público, también con JWT de vendedor;
@@ -64,7 +73,7 @@ public class ProductoCatalogHandler {
     public ResponseEntity<ResponseDTO> categoriasPOS() {
         Long empresaId = companyScope.getCurrentEmpresaIdOrOwn();
         if (empresaId == null) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error("Empresa requerida en el contexto"));
+            return sinAccesoPos();
         }
         var cats = categoriaRepository.findConProductosDeEmpresa(empresaId, Constants.ESTADO_ACTIVO);
         return ResponseEntity.ok(ResponseDTO.success("OK", cats));
@@ -74,7 +83,7 @@ public class ProductoCatalogHandler {
     public ResponseEntity<ResponseDTO> porCategoriaPOS(Long catId) {
         Long empresaId = companyScope.getCurrentEmpresaIdOrOwn();
         if (empresaId == null) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error("Empresa requerida en el contexto"));
+            return sinAccesoPos();
         }
         var productos = productoRepository.findByCategoriaIdAndEmpresaId(catId, empresaId);
         return ResponseEntity.ok(ResponseDTO.success("OK", productos));
@@ -84,7 +93,7 @@ public class ProductoCatalogHandler {
     public ResponseEntity<ResponseDTO> buscar(String q) {
         Long empresaId = companyScope.getCurrentEmpresaIdOrOwn();
         if (empresaId == null) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error("Empresa requerida en el contexto"));
+            return sinAccesoPos();
         }
         if (q == null || q.isBlank()) {
             return ResponseEntity.ok(ResponseDTO.success("OK", List.of()));
