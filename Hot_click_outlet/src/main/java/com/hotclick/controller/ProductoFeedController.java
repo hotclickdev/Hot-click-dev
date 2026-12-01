@@ -134,7 +134,8 @@ public class ProductoFeedController {
         sitemapUrl(xml, appUrl + "/servicios/digitalizar-inventario", "0.6", "weekly", hoy);
         sitemapUrl(xml, appUrl + "/para-pymes", "0.7", "weekly", hoy);
         sitemapUrl(xml, appUrl + "/negocio-plus-plan", "0.7", "weekly", hoy);
-        sitemapUrl(xml, appUrl + "/blog", "0.6", "weekly", hoy);
+        // Blog vacío fuera del sitemap: sale con noindex hasta tener artículos (QA 2026-11-30, M2).
+        if (!articulos.isEmpty()) sitemapUrl(xml, appUrl + "/blog", "0.6", "weekly", hoy);
         agregarRutasSeo(xml, hoy);
 
         // Sin ?cat= — el canonical del catálogo es /productos (evita URLs facetadas duplicadas)
