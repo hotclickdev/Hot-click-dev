@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-Ccx_paCR.js";function t(){return e()}export{t};

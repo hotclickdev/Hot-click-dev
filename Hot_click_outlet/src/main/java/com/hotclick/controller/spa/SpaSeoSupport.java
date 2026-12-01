@@ -202,6 +202,24 @@ public class SpaSeoSupport {
         return injectPagina(html, title, desc, path, "noindex, follow", null);
     }
 
+    /**
+     * Mismo bloque SEO del index.html, con canonical, og:url y hreflang es-CR de la ruta (sin query ni fragmento).
+     * Las rutas con caracteres fuera de una ruta simple se dejan como están.
+     */
+    public String conUrlDeRuta(String html, String path) {
+        if (html == null || path == null || !path.matches("/[a-z0-9/-]*")) return html;
+        int start = html.indexOf(SEO_START);
+        int end = html.indexOf(SEO_END);
+        if (start == -1 || end == -1) return html;
+        String ruta = path.length() > 1 && path.endsWith("/") ? path.substring(0, path.length() - 1) : path;
+        String url = xa(appUrl + ruta);
+        String bloque = html.substring(start, end)
+            .replaceAll("(<link rel=\"canonical\" href=\")[^\"]*(\")", "$1" + java.util.regex.Matcher.quoteReplacement(url) + "$2")
+            .replaceAll("(<meta property=\"og:url\" content=\")[^\"]*(\")", "$1" + java.util.regex.Matcher.quoteReplacement(url) + "$2")
+            .replaceAll("(<link rel=\"alternate\" hreflang=\"es-CR\" href=\")[^\"]*(\")", "$1" + java.util.regex.Matcher.quoteReplacement(url) + "$2");
+        return html.substring(0, start) + bloque + html.substring(end);
+    }
+
     /** Meta noindex para PDP inexistente (acompaña HTTP 404). */
     public String injectProductNotFoundMeta(String html, String id) {
         String url = appUrl + "/productos/" + (id != null ? id : "");

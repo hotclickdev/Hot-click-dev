@@ -9,6 +9,7 @@ import { PostHogProvider } from '@posthog/react'
 import { initSentry, syncSentryUser } from '@/utils/sentryClient'
 import { sanitizarCapturaPosthog } from '@/utils/posthog'
 import useAuthStore from '@/store/authStore'
+import { instalarDepuracionMetaSeo } from '@/components/seo/metaInicialesSeo'
 import { crearLimitadorChequeo, debeAutoActualizar, debeMostrarAvisoSw, marcarActualizacionEnEspera, registrarAplicarSwUpdate } from '@/app/swUpdate'
 
 initSentry()
@@ -71,6 +72,9 @@ const raiz = document.getElementById('root')
 if (!raiz) {
   throw new Error('No se encontró #root')
 }
+
+// Antes de montar React: las metas SEO del HTML servido quedan como valor por defecto y se quitan cuando la página pinta las suyas.
+instalarDepuracionMetaSeo()
 
 createRoot(raiz).render(
   <StrictMode>{AppRoot}</StrictMode>,

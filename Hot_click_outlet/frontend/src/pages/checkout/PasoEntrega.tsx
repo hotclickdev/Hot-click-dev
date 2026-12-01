@@ -127,7 +127,8 @@ function PaqueteEntrega({ paquete, numero, escritorio, metodo, varios, destinoGA
   const { t } = useTranslation()
   const normalDescartado = destinoGAM ? 'ENVIO_NORMAL_FUERA_GAM' : 'ENVIO_NORMAL_GAM'
   const opciones = opcionesEnvio(bodegaRetiroDePaquete(paquete)).filter((o) => o.value !== normalDescartado && !(o.value === 'ENVIO_RAPIDO' && !destinoGAM))
-  const titulo = t('cart.paquete', { n: numero, negocio: nombreVendedor(paquete) })
+  const negocio = nombreVendedor(paquete)
+  const titulo = negocio ? t('cart.paquete', { n: numero, negocio }) : t('cart.paqueteSinNegocio', { n: numero })
   const conteo = t('cart.paqueteProductos', { count: paquete.items.length })
   const nombre = `envio-${paquete.bodegaId}`
   const hayRetiro = opciones.some((o) => o.value === 'RETIRO_EN_TIENDA')

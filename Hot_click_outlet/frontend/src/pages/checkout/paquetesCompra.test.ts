@@ -128,3 +128,18 @@ describe('totalesCompra', () => {
     expect(totalesCompra(paquetes, envios, {})).toMatchObject({ descuentoSinpe: 0, total: 39000 })
   })
 })
+
+describe('nombre del paquete (QA 2026-11-30, B1)', () => {
+  it('agrupa por id de negocio aunque el nombre falte o se repita, y nunca inventa "HotClick"', () => {
+    const paquetes = agruparPaquetes([
+      item(1, 64, { empresaNombre: null }),
+      item(2, 64, { empresaNombre: 'Café Altura' }),
+      item(3, 65, { empresaNombre: 'Café Altura' }),
+      item(4, 66, { empresaNombre: null }),
+    ])
+    expect(paquetes.map((p) => p.empresaId)).toEqual([64, 65, 66])
+    expect(paquetes[0].nombre).toBe('Café Altura')
+    expect(paquetes[2].nombre).toBe('')
+    expect(paquetes.map((p) => p.nombre)).not.toContain('HotClick')
+  })
+})
