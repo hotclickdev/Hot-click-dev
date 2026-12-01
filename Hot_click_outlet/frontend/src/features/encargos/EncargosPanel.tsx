@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import Spinner from '@/components/ui/Spinner'
+import ImagenPrivada from '@/components/ui/ImagenPrivada'
 import { useToast } from '@/components/ui/Toast'
 import {
   encargoService,
@@ -240,7 +241,7 @@ function FilaEncargoVenta({ encargo }: { encargo: Encargo }) {
       {fotos.length > 0 ? (
         <div className="flex gap-1">
           {fotos.slice(0, 3).map((url) => (
-            <img key={url as string} src={url as string} alt="" className="size-10 rounded-[10px] object-cover" />
+            <ImagenPrivada key={url as string} src={url as string} alt="" className="size-10 rounded-[10px] object-cover" />
           ))}
         </div>
       ) : null}
@@ -261,7 +262,7 @@ function FilaEncargoClasica({ encargo }: { encargo: Encargo }) {
       </div>
       <div className="flex gap-1 shrink-0">
         {fotos.slice(0, 3).map((url) => (
-          <img key={url as string} src={url as string} alt="" className="w-10 h-10 rounded object-cover" />
+          <ImagenPrivada key={url as string} src={url as string} alt="" className="w-10 h-10 rounded object-cover" />
         ))}
       </div>
     </div>

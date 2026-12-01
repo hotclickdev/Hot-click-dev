@@ -16,6 +16,20 @@ public class ProductoImagenService {
 
     @Autowired private ProductoImagenRepository imagenRepository;
     @Autowired private ProductoRepository productoRepository;
+    @Autowired(required = false) private com.hotclick.service.moderacion.ImagenUrlPermitida urlPermitida;
+
+    /** URLs que el producto ya tiene (se aceptan tal cual al validar). Una sola consulta. */
+    private java.util.Set<String> urlsGuardadas(Long productoId, Producto producto) {
+        java.util.Set<String> guardadas = new java.util.HashSet<>();
+        if (producto.getImagenPrincipalUrl() != null) guardadas.add(producto.getImagenPrincipalUrl());
+        guardadas.addAll(imagenRepository.urlsDeProducto(productoId));
+        return guardadas;
+    }
+
+    /** Solo fotos subidas a HotClick; las que ya tenía el producto se aceptan tal cual. */
+    private String validarUrl(String url, java.util.Set<String> guardadas) {
+        return urlPermitida == null ? url : urlPermitida.validar(url, guardadas);
+    }
 
     public List<ProductoImagen> listarPorProducto(Long productoId) {
         return imagenRepository.findByProductoIdOrderByPosicionAsc(productoId);
@@ -25,6 +39,7 @@ public class ProductoImagenService {
     public ProductoImagen agregar(Long productoId, String urlImagen, int posicion, boolean esPrincipal) {
         Producto producto = productoRepository.findById(productoId)
             .orElseThrow(() -> new RecursoNoEncontradoException("Producto", productoId));
+        urlImagen = validarUrl(urlImagen, urlsGuardadas(productoId, producto));
 
         ProductoImagen img = new ProductoImagen();
         img.setProducto(producto);
@@ -58,6 +73,8 @@ public class ProductoImagenService {
     public List<ProductoImagen> sincronizar(Long productoId, List<String> urls) {
         Producto producto = productoRepository.findById(productoId)
             .orElseThrow(() -> new RecursoNoEncontradoException("Producto", productoId));
+        java.util.Set<String> guardadas = urlsGuardadas(productoId, producto);
+        urls = urls.stream().map(u -> validarUrl(u, guardadas)).toList();
 
         imagenRepository.deleteAll(imagenRepository.findByProductoIdOrderByPosicionAsc(productoId));
 

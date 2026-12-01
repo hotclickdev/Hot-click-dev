@@ -215,7 +215,9 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         new GetLimit("/api/hacienda/contribuyente",      10,  60), // proxy a API Hacienda CR
         // Estado del QR POS consulta ONVO en cada llamada; cajero (3 s) y cliente (2,5 s) suelen compartir IP
         new GetLimit("/api/pos/qr/pago",               120,  60),
-        new GetLimit("/api/img",                         60,  60),
+        // Una grilla de catálogo pide 20-40 miniaturas (con srcset); los anchos van redondeados y
+        // nginx debería cachear /api/img, así que el tope frena abuso sin romper una página normal.
+        new GetLimit("/api/img",                        300,  60),
         new GetLimit("/api/convenios/publicos",          60,  60),
         new GetLimit("/api/marcas/publicas",             60,  60),
         new GetLimit("/api/categorias",                  60,  60),

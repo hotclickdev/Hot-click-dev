@@ -1,6 +1,6 @@
 package com.hotclick.service.catalogo;
 
-import com.hotclick.service.SupabaseStorageService;
+import com.hotclick.service.ImageModerationService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -15,12 +15,12 @@ public class CatalogoImageRelocationService {
     @Value("${aws.s3.public-url:}")
     private String s3PublicUrl;
 
-    private final SupabaseStorageService storageService;
+    private final ImageModerationService moderacion;
     private final CatalogoImportValidator validator;
 
-    public CatalogoImageRelocationService(SupabaseStorageService storageService,
+    public CatalogoImageRelocationService(ImageModerationService moderacion,
                                           CatalogoImportValidator validator) {
-        this.storageService = storageService;
+        this.moderacion = moderacion;
         this.validator = validator;
     }
 
@@ -42,7 +42,7 @@ public class CatalogoImageRelocationService {
 
             String contentType = resp.contentType();
 
-            return storageService.subirImagenDescargada(bytes, urlOrigen, contentType, "productos/import");
+            return moderacion.subirDescargada(bytes, urlOrigen, contentType, "productos/import", "IMPORT");
         } catch (Exception e) {
             log.warn("[import] no se pudo reubicar imagen {} en S3: {}", urlOrigen, e.getMessage());
             return null;

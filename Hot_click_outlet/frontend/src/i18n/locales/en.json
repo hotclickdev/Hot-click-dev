@@ -2475,7 +2475,7 @@
     "label": "Product photos",
     "maxPhotos": "Maximum {{max}} photos",
     "onlyImages": "Images only (PNG, JPG, WebP)",
-    "maxSize": "max 5 MB",
+    "maxSize": "max 10 MB",
     "uploading": "Uploading...",
     "dropZone": "Drag photos here or",
     "browse": "browse",
@@ -2483,7 +2483,7 @@
     "addMore": "Add more",
     "uploading_one": "Uploading {{count}} photo…",
     "uploading_other": "Uploading {{count}} photos…",
-    "dropzoneHint": "PNG, JPG, WebP — max 5 MB each · up to {{max}} photos",
+    "dropzoneHint": "PNG, JPG, WebP — max 10 MB each · up to {{max}} photos",
     "firstIsMain": "The first photo is the main catalog image."
   },
   "importExport": {

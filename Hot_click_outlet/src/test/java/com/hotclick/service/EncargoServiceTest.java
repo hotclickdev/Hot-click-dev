@@ -289,13 +289,62 @@ class EncargoServiceTest {
         assertThat(new EncargoCheckoutRequest().getProvider()).isEqualTo("ONVO");
     }
 
+    private static final String REF_PRIVADA = "/api/encargos/imagenes/123e4567-e89b-12d3-a456-426614174000.jpg";
+
+    // ── Filtro de imágenes: hueco de subidas anónimas ──────────────────────────
+
+    @Test
+    @DisplayName("subirImagen: la foto anónima va al bucket PRIVADO y devuelve una ruta autenticada")
+    void subirImagen_vaAlPrivado() throws Exception {
+        var file = new org.springframework.mock.web.MockMultipartFile("file", "ref.PNG", "image/png", new byte[]{1, 2, 3});
+        when(storageService.subirImagenPrivada(any(), anyString())).thenAnswer(inv -> inv.getArgument(1));
+
+        String ruta = service.subirImagen(file);
+
+        assertThat(ruta).matches("/api/encargos/imagenes/[0-9a-f-]{36}[.]png");
+        verify(storageService).subirImagenPrivada(any(), startsWith("Encargos/"));
+        verify(storageService, never()).subirImagen(any(), anyString());
+    }
+
+    @Test
+    @DisplayName("crear: una URL externa como referencia se rechaza (no se salta el filtro)")
+    void crear_urlExterna_rechaza() {
+        when(productoRepo.findById(42L)).thenReturn(Optional.of(productoCotizacion));
+        EncargoCreateRequest req = requestBase();
+        req.setImagenes(List.of("https://evil.test/a.jpg"));
+
+        assertThatThrownBy(() -> service.crear(req, null))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("referencia");
+        verify(encargoRepo, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("leerImagenReferencia: solo el negocio del encargo; otro negocio ve 404")
+    void leerImagenReferencia_aisladoPorNegocio() {
+        String nombre = "123e4567-e89b-12d3-a456-426614174000.jpg";
+        EncargoPersonalizado e = encargoPendiente(productoCotizacion);
+        e.setEmpresa(empresa);
+        when(encargoRepo.findFirstByImagenUrl1OrImagenUrl2OrImagenUrl3OrderByIdAsc(REF_PRIVADA, REF_PRIVADA, REF_PRIVADA))
+            .thenReturn(Optional.of(e));
+        when(storageService.leerPrivado("Encargos/" + nombre)).thenReturn(new byte[]{9});
+
+        assertThat(service.leerImagenReferencia(nombre)).containsExactly(9);
+
+        doThrow(new com.hotclick.exception.TenantAccessDeniedException("no")).when(companyScope).assertCanAccess(7L);
+        assertThatThrownBy(() -> service.leerImagenReferencia(nombre))
+            .isInstanceOf(com.hotclick.exception.RecursoNoEncontradoException.class);
+        assertThatThrownBy(() -> service.leerImagenReferencia("../x.jpg"))
+            .isInstanceOf(com.hotclick.exception.RecursoNoEncontradoException.class);
+    }
+
     private EncargoCreateRequest requestBase() {
         EncargoCreateRequest req = new EncargoCreateRequest();
         req.setProductoId(42L);
         req.setNombreCliente("Cliente Test");
         req.setEmail("cliente@test.cr");
         req.setNotas("Quiero un collage con 3 fotos");
-        req.setImagenes(List.of("https://cdn.test/a.jpg"));
+        req.setImagenes(List.of(REF_PRIVADA));
         return req;
     }
 

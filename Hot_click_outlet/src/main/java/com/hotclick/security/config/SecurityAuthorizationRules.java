@@ -179,6 +179,8 @@ final class SecurityAuthorizationRules {
             .requestMatchers("/api/admin/reportes-producto/**").hasAnyAuthority(
                 "ROLE_" + Constants.ROL_ADMIN, Constants.PERM_GLOBAL_APPROVALS)
             .requestMatchers("/api/admin/soporte/**").hasRole(Constants.ROL_ADMIN)
+            // Filtro de imágenes: cola de revisión, solo ADMIN (decisión D3 del dueño)
+            .requestMatchers("/api/admin/imagenes/**").hasRole(Constants.ROL_ADMIN)
             .requestMatchers(GET, "/api/admin/moderacion/**").hasAnyAuthority(
                 "ROLE_" + Constants.ROL_ADMIN, Constants.PERM_GLOBAL_APPROVALS)
             // Carrito abandonado — público (incluye DELETE; el controller valida sessionId)
@@ -192,6 +194,8 @@ final class SecurityAuthorizationRules {
             .requestMatchers(GET, "/api/hacienda/contribuyente/**").permitAll()
             // Proxy de imágenes Supabase — público, sin auth
             .requestMatchers(GET, "/api/img").permitAll()
+            // Filtro de imágenes: URL estable de una foto en revisión (modo activo). Público, sin datos.
+            .requestMatchers(GET, "/api/public/imagenes/*").permitAll()
             // Feeds y sitemap públicos
             .requestMatchers(GET, "/api/public/**").permitAll()
             .requestMatchers(GET, "/sitemap.xml").permitAll()

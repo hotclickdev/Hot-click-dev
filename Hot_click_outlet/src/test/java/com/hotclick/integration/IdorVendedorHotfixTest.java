@@ -166,8 +166,12 @@ class IdorVendedorHotfixTest extends BaseIntegrationTest {
         rechaza(HttpMethod.DELETE, base + "/999999", null, true);
         assertThat(productoRepository.findById(productoA.getId()).orElseThrow().getImagenPrincipalUrl())
             .isNotEqualTo("https://evil.example/x.jpg");
-        permite(HttpMethod.PUT, base, "{\"urls\":[\"https://cdn.example/ok.jpg\"]}", tokenA);
+        // filtro de imágenes: el dueño solo puede asociar fotos subidas a HotClick (bucket propio)
+        permite(HttpMethod.PUT, base, "{\"urls\":[\"" + com.hotclick.service.storage.StorageUrlHelper.sinBarraFinal(publicUrlBucket) + "/productos/ok.jpg\"]}", tokenA);
     }
+
+    @org.springframework.beans.factory.annotation.Value("${aws.s3.public-url}")
+    private String publicUrlBucket;
 
     // ── IDOR-05 ───────────────────────────────────────────────────────────────
 

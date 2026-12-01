@@ -32,8 +32,8 @@ export const IDENTIDAD_COMERCIANTE: IdentidadComerciante = {
   sitio: 'https://hotclick.lat',
 }
 
-export const POLITICAS_ACTUALIZADAS = '4 de octubre de 2026'
-export const POLITICAS_ACTUALIZADAS_ISO = '2026-10-04'
+export const POLITICAS_ACTUALIZADAS = '1 de diciembre de 2026'
+export const POLITICAS_ACTUALIZADAS_ISO = '2026-12-01'
 
 /** Ley 7472 y art. 130 del Reglamento: ocho días hábiles desde el perfeccionamiento. */
 export const PLAZO_RETRACTO = '8 días hábiles'

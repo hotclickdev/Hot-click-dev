@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { formatPrice } from '@/utils/format'
+import ImagenPrivada from '@/components/ui/ImagenPrivada'
 import { formatTelefonoCR } from '@/utils/telefono'
 import { etiquetaPresupuestoCliente, type Encargo } from '@/services/encargoService'
 import EncargoRespuestaPasos from './EncargoRespuestaPasos'
@@ -117,7 +118,7 @@ export default function EncargoDetalle({
 
       <div className="grid grid-cols-3 gap-2">
         {[encargo.imagenUrl1, encargo.imagenUrl2, encargo.imagenUrl3].filter(Boolean).map((url) => (
-          <img key={url as string} src={url as string} alt="Referencia" className="aspect-square rounded-xl object-cover" />
+          <ImagenPrivada key={url as string} src={url as string} alt="Referencia" className="aspect-square rounded-xl object-cover" />
         ))}
       </div>
 

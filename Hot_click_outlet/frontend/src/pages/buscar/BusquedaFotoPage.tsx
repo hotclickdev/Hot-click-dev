@@ -14,6 +14,7 @@ import { etiquetaParecido, leerRespuestaFoto, validarFoto, type LimiteFoto, type
 import PreguntaResultadoFoto, { type PasoResultadoFoto } from './PreguntaResultadoFoto'
 import { descripcionSolicitudFoto } from './solicitudDesdeFoto'
 import { SLUG_MARKETPLACE } from './rutasBuscar'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 
 type Estado = 'inicio' | 'buscando' | 'listo' | 'limite' | 'error' | 'formato' | 'pesada'
 
@@ -209,7 +210,7 @@ export default function BusquedaFotoPage() {
                   return (
                     <Link key={p.id} to={`/productos/${p.id}`} className="flex items-center gap-3 rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[10px]">
                       <span className="size-[72px] shrink-0 overflow-hidden rounded-[10px] bg-hc-n-100">
-                        {p.imagenUrl && <img src={p.imagenUrl} alt="" className="size-full object-cover" loading="lazy" />}
+                        {p.imagenUrl && <ImagenLiviana src={p.imagenUrl} anchos={[80, 160, 240]} sizes="72px" alt="" className="size-full object-cover" />}
                       </span>
                       <span className="flex min-w-0 flex-1 flex-col items-start gap-[3px]">
                         <span className={`rounded-full px-[7px] py-[2px] text-[10px] font-semibold ${muyParecido ? 'bg-hc-green-50 text-hc-success-text' : 'bg-hc-n-100 text-hc-n-600'}`}>

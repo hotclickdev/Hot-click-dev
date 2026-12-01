@@ -1,48 +1,389 @@
 package com.hotclick.service;
 
+import com.hotclick.exception.RecursoNoEncontradoException;
+import com.hotclick.model.ImagenModerada;
+import com.hotclick.model.ImagenModeracionEvento;
+import com.hotclick.repository.ImagenModeracionEventoRepository;
+import com.hotclick.repository.ImagenModeradaRepository;
+import com.hotclick.security.CompanyScope;
+import com.hotclick.service.moderacion.AnalizadorImagen;
+import com.hotclick.service.moderacion.ImagenRechazadaException;
+import com.hotclick.service.moderacion.PoliticaModeracionImagen;
+import com.hotclick.service.storage.StorageImageValidator;
+import com.hotclick.service.storage.StorageUrlHelper;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.LocalDateTime;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.Executor;
+
 /**
- * Moderación automática de imágenes: APAGADA a propósito (fail-open).
+ * Filtro de imágenes públicas. Toda subida que termina en el bucket público pasa por acá.
  *
- * <p>No hay proveedor de moderación conectado (se retiró AWS Rekognition). Toda imagen pasa como segura y eso
- * es una decisión explícita de configuración, no un error: se registra una sola vez al arrancar.
- * La defensa primaria son los magic bytes y el tipo permitido en {@code SupabaseStorageService}, más la
- * revisión manual del administrador.
- *
- * <p>Los llamadores ({@code MarcaService}, {@code EmpresaPerfilService}, {@code TestimonioController},
- * {@code ProductoModerationFacade}) siguen usando esta clase: para enchufar otro proveedor basta con
- * implementar {@link #moderar(MultipartFile)} aquí, sin tocarlos.
+ * <p>Modo ({@code hotclick.moderacion.imagenes.modo}):
+ * <ul>
+ *   <li>{@code off}: no analiza ni registra (como antes).</li>
+ *   <li>{@code sombra} (por defecto, MODO PRUEBA): la imagen se publica como siempre; se registra y se analiza
+ *       en segundo plano. Nunca bloquea. Sirve para calibrar y llena la cola del admin.</li>
+ *   <li>{@code activo} (modo real): se analiza antes de publicar, con tope de tiempo.
+ *       Segura → se publica. Duda o servicio caído → queda en el bucket privado (cuarentena) y se devuelve
+ *       la URL {@code /api/public/imagenes/{uuid}}, que muestra "en revisión" hasta que un ADMIN la apruebe.
+ *       Claramente prohibida → {@link ImagenRechazadaException} (400) y la copia queda en privado como evidencia.</li>
+ * </ul>
+ * La decisión humana es solo del rol ADMIN.
  */
 @Service
 public class ImageModerationService {
 
     private static final Logger log = LoggerFactory.getLogger(ImageModerationService.class);
 
-    /** Único valor soportado hoy: {@code none}. Cualquier otro se ignora (sigue sin moderar). */
-    @Value("${hotclick.moderacion.imagenes.proveedor:none}")
-    private String proveedor = "none";
+    public static final String MODO_OFF = "off";
+    public static final String MODO_SOMBRA = "sombra";
+    public static final String MODO_ACTIVO = "activo";
+    /** URL que se entrega mientras una imagen está en cuarentena (modo activo). */
+    public static final String RUTA_PUBLICA = "/api/public/imagenes/";
+    public static final String ORIGEN_LEGADO = "LEGADO";
+    private static final String ACTOR_SISTEMA = "sistema";
 
-    public record ModerationResult(boolean safe, String reason) {}
+    private static final StorageImageValidator VALIDADOR = new StorageImageValidator();
+
+    private final AnalizadorImagen analizador;
+    private final SupabaseStorageService storage;
+    private final ImagenModeradaRepository repo;
+    private final ImagenModeracionEventoRepository eventos;
+    private final CompanyScope companyScope;
+    private final Executor executor;
+
+    @Value("${hotclick.moderacion.imagenes.modo:sombra}")
+    String modo = MODO_SOMBRA;
+
+    @Value("${hotclick.moderacion.imagenes.timeout-ms:6000}")
+    long timeoutActivoMs = 6000;
+
+    @Value("${hotclick.moderacion.imagenes.timeout-sombra-ms:20000}")
+    long timeoutSombraMs = 20000;
+
+    @Autowired
+    public ImageModerationService(AnalizadorImagen analizador, SupabaseStorageService storage,
+                                  ImagenModeradaRepository repo, ImagenModeracionEventoRepository eventos,
+                                  CompanyScope companyScope, @Qualifier("taskExecutor") Executor executor) {
+        this.analizador = analizador;
+        this.storage = storage;
+        this.repo = repo;
+        this.eventos = eventos;
+        this.companyScope = companyScope;
+        this.executor = executor;
+    }
 
     @PostConstruct
     void avisarEstado() {
-        if ("none".equalsIgnoreCase(proveedor == null ? "" : proveedor.trim())) {
-            log.info("[Moderación] Moderación automática de imágenes desactivada por configuración "
-                + "(hotclick.moderacion.imagenes.proveedor=none): las imágenes pasan sin análisis.");
-        } else {
-            log.warn("[Moderación] hotclick.moderacion.imagenes.proveedor='{}' no tiene implementación: "
-                + "las imágenes pasan sin análisis.", proveedor);
+        log.info("[moderacion-imagen] modo={} proveedores configurados={}", modo(), analizador.algunoConfigurado());
+        if (!MODO_OFF.equals(modo()) && !analizador.algunoConfigurado()) {
+            log.warn("[moderacion-imagen] sin ANTHROPIC_API_KEY ni GOOGLE_VISION_API_KEY: toda imagen queda en "
+                + "revisión del admin (fail-closed).");
         }
     }
 
-    /** Siempre {@code safe=true} (moderación apagada, fail-open). */
-    public ModerationResult moderar(MultipartFile file) {
-        return new ModerationResult(true, null);
+    public String modo() {
+        String m = modo == null ? "" : modo.trim().toLowerCase(Locale.ROOT);
+        return switch (m) {
+            case MODO_OFF, MODO_ACTIVO -> m;
+            default -> MODO_SOMBRA;
+        };
+    }
+
+    // ── Subidas ────────────────────────────────────────────────────────────────
+
+    /** Subida desde un formulario (producto, logo, portada, testimonio, inventario). */
+    public String subirPublica(MultipartFile file, String carpeta, String origen) throws IOException {
+        if (MODO_OFF.equals(modo())) return storage.subirImagen(file, carpeta);
+        if (MODO_SOMBRA.equals(modo())) {
+            String url = storage.subirImagen(file, carpeta);
+            registrarSombra(file.getBytes(), StorageUrlHelper.obtenerExtension(file.getOriginalFilename()), carpeta, origen, url);
+            return url;
+        }
+        byte[] bytes = VALIDADOR.validarArchivo(file);
+        String ext = StorageUrlHelper.obtenerExtension(file.getOriginalFilename());
+        return subirActivo(bytes, ext, carpeta, origen, () -> storage.subirImagen(file, carpeta));
+    }
+
+    /** Imagen descargada de afuera (Telegram, importación de catálogo por URL). */
+    public String subirDescargada(byte[] bytes, String urlOrigen, String contentType, String carpeta, String origen)
+            throws IOException {
+        if (MODO_OFF.equals(modo())) return storage.subirImagenDescargada(bytes, urlOrigen, contentType, carpeta);
+        String ext = extensionDe(urlOrigen, contentType);
+        if (MODO_SOMBRA.equals(modo())) {
+            String url = storage.subirImagenDescargada(bytes, urlOrigen, contentType, carpeta);
+            registrarSombra(bytes, ext, carpeta, origen, url);
+            return url;
+        }
+        if (ext == null || !VALIDADOR.tienesMagicBytesValidos(ext, bytes)) {
+            throw new IllegalArgumentException("El contenido del archivo no coincide con su extensión");
+        }
+        return subirActivo(bytes, ext, carpeta, origen,
+            () -> storage.subirImagenDescargada(bytes, urlOrigen, contentType, carpeta));
+    }
+
+    /** Bytes generados por el servidor (páginas de PDF rasterizadas). */
+    public String subirBytes(byte[] bytes, String extension, String carpeta, String origen) {
+        if (MODO_OFF.equals(modo())) return storage.subirImagenBytes(bytes, extension, carpeta);
+        if (MODO_SOMBRA.equals(modo())) {
+            String url = storage.subirImagenBytes(bytes, extension, carpeta);
+            registrarSombra(bytes, extension, carpeta, origen, url);
+            return url;
+        }
+        try {
+            return subirActivo(bytes, extension, carpeta, origen, () -> storage.subirImagenBytes(bytes, extension, carpeta));
+        } catch (IOException e) {
+            throw new IllegalStateException("No se pudo subir la imagen", e);
+        }
+    }
+
+    @FunctionalInterface
+    interface SubidaPublica {
+        String subir() throws IOException;
+    }
+
+    private String subirActivo(byte[] bytes, String ext, String carpeta, String origen, SubidaPublica publicar)
+            throws IOException {
+        ImagenModerada fila = nuevaFila(bytes, ext, carpeta, origen, MODO_ACTIVO);
+        AnalizadorImagen.Veredicto v = veredictoPrevioOAnalizar(fila.getSha256(), bytes, timeoutActivoMs);
+        aplicarVeredicto(fila, v);
+        if (ImagenModerada.APROBADA.equals(v.estado())) {
+            String url = publicar.subir();
+            fila.setUrlPublica(url);
+            fila.setClavePublica(storage.claveDeUrlPublica(url));
+            guardarConEvento(fila, ACTOR_SISTEMA, ImagenModerada.APROBADA, null, v);
+            return url;
+        }
+        fila.setClaveCuarentena(storage.subirCuarentena(bytes, normalizarExt(ext)));
+        guardarConEvento(fila, ACTOR_SISTEMA, fila.getEstado(), v.motivo(), v);
+        if (ImagenModerada.RECHAZADA.equals(v.estado())) {
+            alertarSiMenor(fila);
+            throw new ImagenRechazadaException(v.motivo());
+        }
+        return RUTA_PUBLICA + fila.getUuid();
+    }
+
+    /** Modo sombra: nunca bloquea. Cualquier error al registrar se loguea y la subida sigue. */
+    private void registrarSombra(byte[] bytes, String ext, String carpeta, String origen, String url) {
+        try {
+            ImagenModerada fila = nuevaFila(bytes, ext, carpeta, origen, MODO_SOMBRA);
+            fila.setUrlPublica(url);
+            fila.setClavePublica(storage.claveDeUrlPublica(url));
+            repo.save(fila);
+            Long id = fila.getId();
+            executor.execute(() -> analizarEnSegundoPlano(id, bytes));
+        } catch (Exception e) {
+            log.warn("[moderacion-imagen] no se pudo registrar la imagen en modo sombra: {}", e.getClass().getSimpleName());
+        }
+    }
+
+    void analizarEnSegundoPlano(Long id, byte[] bytes) {
+        try {
+            ImagenModerada fila = repo.findById(id).orElse(null);
+            if (fila == null) return;
+            AnalizadorImagen.Veredicto v = veredictoPrevioOAnalizar(fila.getSha256(), bytes, timeoutSombraMs);
+            aplicarVeredicto(fila, v);
+            guardarConEvento(fila, ACTOR_SISTEMA, fila.getEstado(), v.motivo(), v);
+            if (ImagenModerada.RECHAZADA.equals(fila.getEstado())) alertarSiMenor(fila);
+        } catch (Exception e) {
+            log.warn("[moderacion-imagen] análisis en segundo plano falló (id={}): {}", id, e.getClass().getSimpleName());
+        }
+    }
+
+    private AnalizadorImagen.Veredicto veredictoPrevioOAnalizar(String sha, byte[] bytes, long timeoutMs) {
+        Optional<ImagenModerada> previa = repo.findFirstBySha256AndEstadoInOrderByIdDesc(sha,
+            List.of(ImagenModerada.APROBADA, ImagenModerada.RECHAZADA));
+        if (previa.isPresent()) {
+            ImagenModerada p = previa.get();
+            return new AnalizadorImagen.Veredicto(p.getEstado(), p.getMotivo(),
+                "{\"reutilizado\":" + p.getId() + "}", 0);
+        }
+        return analizador.analizar(bytes, timeoutMs);
+    }
+
+    private void aplicarVeredicto(ImagenModerada fila, AnalizadorImagen.Veredicto v) {
+        fila.setEstado(v.estado());
+        fila.setMotivo(v.motivo());
+        fila.setPuntajes(v.puntajesJson());
+        fila.setVersionPolitica(PoliticaModeracionImagen.VERSION);
+        fila.setAnalizadoEn(LocalDateTime.now());
+    }
+
+    private ImagenModerada nuevaFila(byte[] bytes, String ext, String carpeta, String origen, String modoFila) {
+        ImagenModerada f = new ImagenModerada();
+        f.setUuid(UUID.randomUUID().toString());
+        f.setOrigen(origen == null ? "DESCONOCIDO" : origen);
+        f.setCarpeta(carpeta);
+        f.setExtension(normalizarExt(ext));
+        f.setSha256(sha256(bytes));
+        f.setModo(modoFila);
+        f.setEmpresaId(empresaActualSegura());
+        f.setUsuarioId(usuarioActualSeguro());
+        return f;
+    }
+
+    private void guardarConEvento(ImagenModerada fila, String actor, String accion, String detalle,
+                                  AnalizadorImagen.Veredicto v) {
+        repo.save(fila);
+        eventos.save(new ImagenModeracionEvento(fila.getId(), actor, accion, recortar(detalle, 300),
+            v == null ? null : v.puntajesJson(), v == null ? null : (int) Math.min(Integer.MAX_VALUE, v.latenciaMs())));
+    }
+
+    /** Señal de menor + contexto sexual: se conserva la evidencia y se alerta (sin datos personales en el log). */
+    private void alertarSiMenor(ImagenModerada fila) {
+        if (PoliticaModeracionImagen.MOTIVO_MENOR.equals(fila.getMotivo())) {
+            log.error("[moderacion-imagen] ALERTA: posible menor en contexto sexual. Imagen id={} (conservar evidencia, "
+                + "revisar deber de denuncia).", fila.getId());
+        }
+    }
+
+    // ── Revisión del admin ─────────────────────────────────────────────────────
+
+    public Page<ImagenModerada> listar(List<String> estados, int pagina, int tamano) {
+        return repo.findByEstadoInOrderByCreadoEnAsc(estados, PageRequest.of(Math.max(0, pagina), Math.clamp(tamano, 1, 100)));
+    }
+
+    public Map<String, Long> conteos() {
+        Map<String, Long> m = new LinkedHashMap<>();
+        m.put(ImagenModerada.PENDIENTE_REVISION, repo.countByEstado(ImagenModerada.PENDIENTE_REVISION));
+        m.put(ImagenModerada.RECHAZADA, repo.countByEstado(ImagenModerada.RECHAZADA));
+        m.put(ImagenModerada.PENDIENTE_ANALISIS, repo.countByEstado(ImagenModerada.PENDIENTE_ANALISIS));
+        m.put(ImagenModerada.APROBADA, repo.countByEstado(ImagenModerada.APROBADA));
+        return m;
+    }
+
+    public byte[] leerArchivo(Long id) {
+        ImagenModerada f = buscar(id);
+        if (f.getClaveCuarentena() != null) return storage.leerPrivado(f.getClaveCuarentena());
+        if (f.getClavePublica() != null) return storage.leerPublico(f.getClavePublica());
+        throw new RecursoNoEncontradoException("La imagen ya no está guardada");
+    }
+
+    public String extensionDe(Long id) {
+        return buscar(id).getExtension();
+    }
+
+    public ImagenModerada aprobar(Long id, Long adminId) {
+        ImagenModerada f = buscar(id);
+        if (f.getClaveCuarentena() != null) {
+            String url = storage.publicarDesdeCuarentena(f.getClaveCuarentena(), f.getExtension(),
+                f.getCarpeta() == null ? "productos" : f.getCarpeta());
+            f.setUrlPublica(url);
+            f.setClavePublica(storage.claveDeUrlPublica(url));
+            f.setClaveCuarentena(null);
+        }
+        f.setEstado(ImagenModerada.APROBADA);
+        f.setRevisadoPor(adminId);
+        f.setRevisadoEn(LocalDateTime.now());
+        guardarConEvento(f, "admin:" + adminId, "APROBADA_ADMIN", null, null);
+        return f;
+    }
+
+    /**
+     * Rechazo del admin. La imagen en cuarentena sigue en privado (evidencia). Una imagen que ya era pública
+     * (modo sombra o fotos viejas) NO se despublica sola: el admin retira el producto si hace falta.
+     */
+    public ImagenModerada rechazar(Long id, Long adminId, String motivo) {
+        ImagenModerada f = buscar(id);
+        f.setEstado(ImagenModerada.RECHAZADA);
+        String m = motivo == null || motivo.isBlank() ? "Rechazada por el administrador" : motivo.trim();
+        f.setMotivo(recortar(m, 200));
+        f.setRevisadoPor(adminId);
+        f.setRevisadoEn(LocalDateTime.now());
+        guardarConEvento(f, "admin:" + adminId, "RECHAZADA_ADMIN", m, null);
+        return f;
+    }
+
+    public Optional<ImagenModerada> porUuid(String uuid) {
+        return repo.findByUuid(uuid);
+    }
+
+    private ImagenModerada buscar(Long id) {
+        return repo.findById(id).orElseThrow(() -> new RecursoNoEncontradoException("Imagen", id));
+    }
+
+    // ── Re-moderación de las fotos de producto ya publicadas ──────────────────
+
+    /**
+     * Analiza una foto de producto ya publicada y registra el veredicto (re-moderación manual, ver
+     * {@link com.hotclick.service.moderacion.RemoderacionImagenes}). Nunca despublica ni cambia productos.
+     */
+    public boolean remoderarUna(String url, String clave) {
+        try {
+            byte[] bytes = storage.leerPublico(clave);
+            ImagenModerada fila = nuevaFila(bytes, StorageUrlHelper.obtenerExtension(clave), null, ORIGEN_LEGADO, MODO_SOMBRA);
+            fila.setUrlPublica(url);
+            fila.setClavePublica(clave);
+            AnalizadorImagen.Veredicto v = veredictoPrevioOAnalizar(fila.getSha256(), bytes, timeoutSombraMs);
+            aplicarVeredicto(fila, v);
+            guardarConEvento(fila, "remoderacion", fila.getEstado(), v.motivo(), v);
+            return true;
+        } catch (Exception e) {
+            log.warn("[moderacion-imagen] re-moderación: no se pudo leer una foto: {}", e.getClass().getSimpleName());
+            return false;
+        }
+    }
+
+    // ── utilidades ─────────────────────────────────────────────────────────────
+
+    private Long empresaActualSegura() {
+        try {
+            return companyScope == null ? null : companyScope.getCurrentEmpresaIdOrOwn();
+        } catch (Exception e) {
+            return null; // anónimo, Telegram o tarea de fondo: sin contexto de seguridad
+        }
+    }
+
+    private Long usuarioActualSeguro() {
+        try {
+            return companyScope == null ? null : companyScope.getCurrentUserId();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static String extensionDe(String urlOrigen, String contentType) {
+        String ext = StorageUrlHelper.obtenerExtension(urlOrigen);
+        if (!StorageUrlHelper.ALLOWED_EXTENSIONS.containsKey(ext)) ext = StorageUrlHelper.extensionDesdeContentType(contentType);
+        return ext;
+    }
+
+    private static String normalizarExt(String ext) {
+        if (ext == null) return "jpg";
+        String e = ext.toLowerCase(Locale.ROOT);
+        return StorageUrlHelper.ALLOWED_EXTENSIONS.containsKey(e) ? e : "jpg";
+    }
+
+    static String sha256(byte[] bytes) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes == null ? new byte[0] : bytes));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static String recortar(String s, int max) {
+        if (s == null) return null;
+        return s.length() <= max ? s : s.substring(0, max);
     }
 }
