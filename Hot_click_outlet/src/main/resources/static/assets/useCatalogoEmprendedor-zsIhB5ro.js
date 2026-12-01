@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-2SL_Lnkh.js";function t(){return e()}export{t};
