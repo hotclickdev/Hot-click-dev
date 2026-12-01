@@ -39,6 +39,9 @@ type PagoData = {
   monto?: number
   moneda?: string
   cancelToken?: string
+  /** SINPE por ONVO: destino y plazo interno (LocalDateTime de Costa Rica) que devuelve /sinpe/checkout. */
+  sinpeDestino?: string | null
+  plazoInterno?: string | null
 }
 
 function mensajeError(err: unknown, respaldo: string): string {
