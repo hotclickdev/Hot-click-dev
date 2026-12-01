@@ -31,8 +31,8 @@ public class ProductoFeedController {
      * Páginas legales e informativas: indexables y en el sitemap (QA 2026-11-30, M9). Antes /terminos y /privacidad
      * decían noindex y el resto no estaba en el sitemap; un marketplace las necesita encontrables.
      */
-    static final List<String> PAGINAS_LEGALES = List.of(
-        "/terminos", "/privacidad", "/cookies", "/acuerdo-vendedores", "/envios", "/devoluciones", "/ayuda");
+    static final String[] PAGINAS_LEGALES = {
+        "/terminos", "/privacidad", "/cookies", "/acuerdo-vendedores", "/envios", "/devoluciones", "/ayuda"};
 
     @Autowired private ProductoRepository    productoRepository;
     @Autowired private BlogEntradaRepository blogEntradaRepository;
