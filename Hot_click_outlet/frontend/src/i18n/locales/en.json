@@ -1615,7 +1615,7 @@
       "asistenteMensaje": "{{pregunta}} (order {{pedido}})"
     },
     "revision": {
-      "recibido": "Receipt received",
+      "recibido": "Order received",
       "ahora": "Now",
       "verificamos": "We verify your payment",
       "minutos": "A few minutes",

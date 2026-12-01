@@ -27,6 +27,13 @@ public class ProductoFeedController {
 
     private static final Logger log = LoggerFactory.getLogger(ProductoFeedController.class);
 
+    /**
+     * Páginas legales e informativas: indexables y en el sitemap (QA 2026-11-30, M9). Antes /terminos y /privacidad
+     * decían noindex y el resto no estaba en el sitemap; un marketplace las necesita encontrables.
+     */
+    static final List<String> PAGINAS_LEGALES = List.of(
+        "/terminos", "/privacidad", "/cookies", "/acuerdo-vendedores", "/envios", "/devoluciones", "/ayuda");
+
     @Autowired private ProductoRepository    productoRepository;
     @Autowired private BlogEntradaRepository blogEntradaRepository;
     @Autowired private SeoPublicoService     seoPublicoService;
@@ -129,6 +136,7 @@ public class ProductoFeedController {
         sitemapUrl(xml, appUrl + "/emprendimientos", "0.6", "weekly", hoy);
         sitemapUrl(xml, appUrl + "/nosotros", "0.5", "monthly", hoy);
         sitemapUrl(xml, appUrl + "/contacto", "0.5", "monthly", hoy);
+        for (String legal : PAGINAS_LEGALES) sitemapUrl(xml, appUrl + legal, "0.3", "yearly", hoy);
         sitemapUrl(xml, appUrl + "/servicios", "0.5", "monthly", hoy);
         sitemapUrl(xml, appUrl + "/servicios/buscar-producto", "0.6", "weekly", hoy);
         sitemapUrl(xml, appUrl + "/servicios/digitalizar-inventario", "0.6", "weekly", hoy);

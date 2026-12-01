@@ -1,6 +1,6 @@
+import { lazy, Suspense } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import useAuthStore, { ADMIN_ROLES } from '@/store/authStore'
-import AdminLayout from '@/layouts/AdminLayout'
 import AdminErrorBoundary from '@/app/AdminErrorBoundary'
 import { isTokenAlive } from '@/utils/authToken'
 import { rutaLoginConRetorno } from '@/utils/authRedirect'
@@ -8,6 +8,9 @@ import { ROLES_POS, esUsuarioSistema, esStaffPlataforma } from '@/utils/sistemaU
 import { adminAVendedor, vendedorSeQuedaEnAdmin } from '@/app/rolPaths'
 import { useTenantPlanListo } from '@/app/useTenantPlanListo'
 import { destinoPlataformaDesdeAdmin } from '@/pages/plataforma/normalizar'
+
+// QA 30-nov, M4: el layout del panel no va en el JS inicial del marketplace.
+const AdminLayout = lazy(() => import('@/layouts/AdminLayout'))
 
 function SpinnerRuta() {
   return (
@@ -54,9 +57,11 @@ export default function AdminRoleSwitch() {
 
   return (
     <AdminErrorBoundary>
-      <AdminLayout>
-        <Outlet />
-      </AdminLayout>
+      <Suspense fallback={<SpinnerRuta />}>
+        <AdminLayout>
+          <Outlet />
+        </AdminLayout>
+      </Suspense>
     </AdminErrorBoundary>
   )
 }
