@@ -6,7 +6,7 @@ import { periodoGratis } from '../emprende/periodoGratis'
 import OfertaPrimerMes from '../planes/OfertaPrimerMes'
 
 const copy = PLAN_LANDING_COPY.pyme
-// copy.precio ya viene aprobado con los montos correctos: mensualidad en dólares + comisión, sin mínimo (config/planesPrecios)
+// copy.precio ya viene aprobado con los montos correctos: mensualidad (en la moneda de PLANES_MONEDA) + comisión, sin mínimo (config/planesPrecios)
 const [montoMensual, comisionVenta] = copy.precio.split(' + ')
 
 /** Precio destacado del plan PYME + comparación de comisión frente a Emprendedor. */
