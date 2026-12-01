@@ -56,7 +56,7 @@ test('compra, login y mesas no usan emojis de UI', () => {
   expect(leer('../src/pages/auth/TwoFaPickerStep.tsx')).not.toContain('📧')
   expect(leer('../src/pages/checkout/PasoPago.tsx')).not.toMatch(DECORATIVOS)
   expect(leer('../src/pages/checkout/CheckoutSinpePending.tsx')).not.toContain('💰')
-  expect(leer('../src/pages/checkout/ejecutarSubirComprobante.ts')).not.toContain('👋')
+  expect(leer('../src/pages/checkout/ejecutarSinpeWhatsApp.ts')).not.toContain('👋')
 })
 
 test('servicios, convenios, executive y blog no usan emojis de UI', () => {

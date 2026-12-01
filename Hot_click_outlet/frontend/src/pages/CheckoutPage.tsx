@@ -42,7 +42,6 @@ export default function CheckoutPage() {
   const {
     handlePagar,
     handleSinpeWhatsApp,
-    handleSubirComprobante,
   } = useCheckoutActions({
     token,
     items,
@@ -64,7 +63,6 @@ export default function CheckoutPage() {
     sinpeTelefono: form.sinpeTelefono,
     sinpeTipoIdentificacion: form.sinpeTipoIdentificacion,
     sinpeEmail: form.sinpeEmail,
-    sinpeImagen: form.sinpeImagen,
     pagoData,
     aceptaDatos: form.aceptaDatos,
     bodegaRetiro: form.bodegaRetiro,
@@ -85,9 +83,6 @@ export default function CheckoutPage() {
     setGuestPhoneDirty: form.setGuestPhoneDirty,
     setSinpeNombreErr: form.setSinpeNombreErr,
     setSinpeCedulaErr: form.setSinpeCedulaErr,
-    setSinpeImagenErr: form.setSinpeImagenErr,
-    setSinpeUploadEstado: form.setSinpeUploadEstado,
-    setSinpeUploadError: form.setSinpeUploadError,
   })
 
   if (estado === 'sinpe_pendiente') {
@@ -98,16 +93,6 @@ export default function CheckoutPage() {
         sinpeNombre={form.sinpeNombre}
         sinpeCedula={form.sinpeCedula}
         sinpeTelefono={form.sinpeTelefono}
-        sinpeImagen={form.sinpeImagen}
-        setSinpeImagen={form.setSinpeImagen}
-        sinpeImagenErr={form.sinpeImagenErr}
-        setSinpeImagenErr={form.setSinpeImagenErr}
-        sinpeUploadEstado={form.sinpeUploadEstado}
-        setSinpeUploadEstado={form.setSinpeUploadEstado}
-        sinpeUploadError={form.sinpeUploadError}
-        setSinpeUploadError={form.setSinpeUploadError}
-        sinpeInputRef={form.sinpeInputRef}
-        onSubirComprobante={handleSubirComprobante}
         onSinpeWhatsApp={handleSinpeWhatsApp}
       />
     )

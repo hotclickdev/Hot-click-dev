@@ -2,7 +2,7 @@ import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '@/components/ui/Toast'
 import { ejecutarValidateDomicilio, ejecutarPagarCheckout } from './ejecutarPagarCheckout'
-import { ejecutarSubirComprobante, ejecutarSinpeWhatsApp } from './ejecutarSubirComprobante'
+import { ejecutarSinpeWhatsApp } from './ejecutarSinpeWhatsApp'
 import type { BodegaRetiro, ItemCheckout, PaqueteCheckout } from './checkoutHelpers'
 import type { CheckoutPayload } from '@/types/pedido'
 import type { Dispatch, SetStateAction } from 'react'
@@ -33,7 +33,6 @@ type CheckoutActionsDeps = {
   sinpeTelefono: string
   sinpeTipoIdentificacion?: number
   sinpeEmail: string
-  sinpeImagen: File | null
   pagoData: PagoDataAcciones | null
   aceptaDatos: boolean
   bodegaRetiro: BodegaRetiro | null
@@ -54,9 +53,6 @@ type CheckoutActionsDeps = {
   setGuestPhoneDirty: Dispatch<SetStateAction<boolean>>
   setSinpeNombreErr: Dispatch<SetStateAction<string>>
   setSinpeCedulaErr: Dispatch<SetStateAction<string>>
-  setSinpeImagenErr: Dispatch<SetStateAction<string>>
-  setSinpeUploadEstado: Dispatch<SetStateAction<string>>
-  setSinpeUploadError: Dispatch<SetStateAction<string>>
 }
 
 /**
@@ -84,7 +80,6 @@ export function useCheckoutActions(deps: CheckoutActionsDeps) {
     sinpeTelefono,
     sinpeTipoIdentificacion,
     sinpeEmail,
-    sinpeImagen,
     pagoData,
     aceptaDatos,
     bodegaRetiro,
@@ -105,9 +100,6 @@ export function useCheckoutActions(deps: CheckoutActionsDeps) {
     setGuestPhoneDirty,
     setSinpeNombreErr,
     setSinpeCedulaErr,
-    setSinpeImagenErr,
-    setSinpeUploadEstado,
-    setSinpeUploadError,
   } = deps
 
   const validateDomicilio = useCallback(() => {
@@ -186,30 +178,9 @@ export function useCheckoutActions(deps: CheckoutActionsDeps) {
     ejecutarSinpeWhatsApp({ pagoData, sinpeNombre, sinpeCedula, sinpeTelefono, totalFinal })
   }, [pagoData, sinpeNombre, sinpeCedula, sinpeTelefono, totalFinal])
 
-  const handleSubirComprobante = useCallback(async () => {
-    await ejecutarSubirComprobante({
-      sinpeImagen, sinpeNombre, sinpeCedula, sinpeTelefono, pagoData,
-      token, sinpeEmail, guestEmail,
-      setSinpeImagenErr, setSinpeUploadEstado, setSinpeUploadError,
-    })
-  }, [
-    sinpeImagen,
-    sinpeNombre,
-    sinpeCedula,
-    sinpeTelefono,
-    pagoData,
-    token,
-    sinpeEmail,
-    guestEmail,
-    setSinpeImagenErr,
-    setSinpeUploadEstado,
-    setSinpeUploadError,
-  ])
-
   return {
     validateDomicilio,
     handlePagar,
     handleSinpeWhatsApp,
-    handleSubirComprobante,
   }
 }
