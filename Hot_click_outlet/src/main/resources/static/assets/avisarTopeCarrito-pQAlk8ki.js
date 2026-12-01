@@ -1,0 +1,1 @@
+import{G as e}from"./index-CL7T4I9d.js";function t(t,n){return t?!0:(n(e),!1)}export{t};
