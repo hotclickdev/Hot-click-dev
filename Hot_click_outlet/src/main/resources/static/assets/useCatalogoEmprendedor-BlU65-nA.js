@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-CxT_phr_.js";function t(){return e()}export{t};

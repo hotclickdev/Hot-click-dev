@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-3MUXekaq.js";function t(){return e()}export{t};
