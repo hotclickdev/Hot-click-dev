@@ -19,7 +19,7 @@ importers:
   .:
     dependencies:
       '@clerk/react':
-        specifier: ^6.7.2
+        specifier: ~6.7.2
         version: 6.7.2(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       '@heroicons/react':
         specifier: ^2.2.0
