@@ -1,4 +1,4 @@
-import { useState, useRef, useMemo, useEffect, useCallback, type Dispatch, type SetStateAction, type RefObject } from 'react'
+import { useState, useRef, useMemo, useEffect, useCallback, type Dispatch, type SetStateAction } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import useAuthStore from '@/store/authStore'
@@ -71,15 +71,6 @@ export type CheckoutFormState = {
   setSinpeNombreErr: Dispatch<SetStateAction<string>>
   sinpeCedulaErr: string
   setSinpeCedulaErr: Dispatch<SetStateAction<string>>
-  sinpeImagen: File | null
-  setSinpeImagen: Dispatch<SetStateAction<File | null>>
-  sinpeImagenErr: string
-  setSinpeImagenErr: Dispatch<SetStateAction<string>>
-  sinpeUploadEstado: string
-  setSinpeUploadEstado: Dispatch<SetStateAction<string>>
-  sinpeUploadError: string
-  setSinpeUploadError: Dispatch<SetStateAction<string>>
-  sinpeInputRef: RefObject<HTMLInputElement | null>
   telefono: string
   setTelefono: Dispatch<SetStateAction<string>>
   telefonoError: string
@@ -274,11 +265,6 @@ export function useCheckoutForm({ items, total }: UseCheckoutFormParams): Checko
   const [sinpeNombreErr, setSinpeNombreErr] = useState('')
   const [sinpeCedulaErr, setSinpeCedulaErr] = useState('')
 
-  const [sinpeImagen, setSinpeImagen] = useState<File | null>(null)
-  const [sinpeImagenErr, setSinpeImagenErr] = useState('')
-  const [sinpeUploadEstado, setSinpeUploadEstado] = useState('idle')
-  const [sinpeUploadError, setSinpeUploadError] = useState('')
-  const sinpeInputRef = useRef<HTMLInputElement | null>(null)
 
   const [telefono, setTelefono] = useState('')
   const [telefonoError, setTelefonoError] = useState('')
@@ -353,15 +339,6 @@ export function useCheckoutForm({ items, total }: UseCheckoutFormParams): Checko
     setSinpeNombreErr,
     sinpeCedulaErr,
     setSinpeCedulaErr,
-    sinpeImagen,
-    setSinpeImagen,
-    sinpeImagenErr,
-    setSinpeImagenErr,
-    sinpeUploadEstado,
-    setSinpeUploadEstado,
-    sinpeUploadError,
-    setSinpeUploadError,
-    sinpeInputRef,
     telefono,
     setTelefono,
     telefonoError,
