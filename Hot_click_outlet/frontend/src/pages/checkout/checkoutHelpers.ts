@@ -64,6 +64,7 @@ export type ItemCheckout = {
   bodegaNombre?: string
   bodegaDireccion?: string
   bodegaTelefono?: string
+  empresaId?: number | null
   empresaNombre?: string | null
   personalizacion?: {
     imagenes?: string[]
@@ -144,6 +145,8 @@ export function paquetesDesdeItems(items: ItemCheckout[]): PaqueteCheckout[] {
       }
       grupos.set(key, grupo)
     }
+    // QA 2026-11-30 (B1): si el primer producto no traía la tienda, se toma la de otro del mismo paquete.
+    if (!grupo.empresaNombre?.trim() && item.empresaNombre?.trim()) grupo.empresaNombre = item.empresaNombre
     grupo.items.push(item)
     grupo.subtotal += precioUnitarioEfectivo(item) * (item.cantidad ?? 0)
   }
@@ -152,8 +155,13 @@ export function paquetesDesdeItems(items: ItemCheckout[]): PaqueteCheckout[] {
 
 /** Cantidad de emprendimientos distintos representados en el carrito — dispara el aviso de varios vendedores. */
 export function cantidadEmprendimientos(items: ItemCheckout[]): number {
-  const nombres = new Set(items.map((i) => i.empresaNombre || i.bodegaNombre).filter(Boolean))
-  return nombres.size
+  // QA 2026-11-30 (B1): se cuenta por id del negocio (o su bodega), no por el nombre, que puede faltar o repetirse.
+  const claves = new Set(items.map((i) => {
+    if (i.empresaId != null) return `empresa-${i.empresaId}`
+    const bodega = i.bodegaId
+    return bodega !== null && bodega !== undefined && bodega !== '' ? `bodega-${String(bodega)}` : i.empresaNombre || i.bodegaNombre
+  }).filter(Boolean))
+  return claves.size
 }
 
 export function bodegaRetiroDePaquete(paquete: PaqueteCheckout): BodegaRetiro | null {
