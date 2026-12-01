@@ -1,1 +1,5 @@
+<<<<<<<< HEAD:Hot_click_outlet/src/main/resources/static/assets/PerfilPage-BrJYV2CJ.js
 import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{s as t}from"./vendor-clerk-DHxSFASb.js";import{t as n}from"./planPaths-8Vafq9_k.js";import"./constants-WZ04PmjB.js";import{PerfilPage as r}from"./PerfilPage-iPCZz6lE.js";import{n as i}from"./EmprendedorPageFrame-Cyi74sBE.js";var a=e(t(),1),o=`${n}/opciones`;function s(){return(0,a.jsx)(i,{titulo:`Editar Perfil`,volverA:o,children:(0,a.jsx)(r,{volverA:o,rutaExito:o,soloFormulario:!0})})}export{s as default};
+========
+import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{s as t}from"./vendor-clerk-DHxSFASb.js";import{t as n}from"./planPaths-8Vafq9_k.js";import"./constants-WZ04PmjB.js";import{PerfilPage as r}from"./PerfilPage-CM9dlEb9.js";import{n as i}from"./EmprendedorPageFrame-Cyi74sBE.js";var a=e(t(),1),o=`${n}/opciones`;function s(){return(0,a.jsx)(i,{titulo:`Editar Perfil`,volverA:o,children:(0,a.jsx)(r,{volverA:o,rutaExito:o,soloFormulario:!0})})}export{s as default};
+>>>>>>>> origin/feat/catalogo-url-i18n:Hot_click_outlet/src/main/resources/static/assets/PerfilPage-OeO_LxiF.js

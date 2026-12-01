@@ -3,6 +3,7 @@ import { hasGustos, productoEsRelacionado, rankScoreParaVos, loadRecentlyViewedI
 import { buildCategoryTree } from './catalogoHelpers'
 import {
   PAGE_SIZE,
+  paginaEnRango,
   categoryScopeIds,
   filtrarCatalogo,
   sortCatalogo,
@@ -31,7 +32,8 @@ type CatalogoDerivedArgs = {
   filterTalla: string
   priceMin: string
   priceMax: string
-  filterViewPage: number
+  /** Página pedida (índice 0-based, viene de `?page=`). */
+  page: number
   extras: FiltrosExtra
 }
 
@@ -41,7 +43,7 @@ type CatalogoDerivedArgs = {
 export function useCatalogoDerived({
   products, categories, marcas,
   search, category, marcasFilter, sort, gustosScores, gustosPerfil,
-  filterStock, filterCond, filterTalla, priceMin, priceMax, filterViewPage, extras,
+  filterStock, filterCond, filterTalla, priceMin, priceMax, page, extras,
 }: CatalogoDerivedArgs) {
   const categoryScope = useMemo(
     () => categoryScopeIds(category, categories),
@@ -125,7 +127,9 @@ export function useCatalogoDerived({
   )
 
   const filteredPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
-  const filteredSlice = filtered.slice(filterViewPage * PAGE_SIZE, (filterViewPage + 1) * PAGE_SIZE)
+  // `?page=99` con 3 páginas muestra la última en vez de una grilla vacía.
+  const paginaVisible = paginaEnRango(page, filteredPages)
+  const filteredSlice = filtered.slice(paginaVisible * PAGE_SIZE, (paginaVisible + 1) * PAGE_SIZE)
 
   const activeCatName = category
     ? (categories.find((c) => String(c.id) === String(category))?.nombreCategoria
@@ -145,6 +149,7 @@ export function useCatalogoDerived({
     flatGrid,
     showSubcatGrid,
     filteredPages,
+    paginaVisible,
     filteredSlice,
     activeCatName,
     gridAnimKey,
