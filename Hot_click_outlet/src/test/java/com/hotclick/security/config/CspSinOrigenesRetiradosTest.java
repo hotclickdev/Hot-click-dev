@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Stripe (#689), la pasarela de #690 y el almacenamiento en AWS quedaron retirados: la CSP no abre sus hosts.
+ * loremflickr (semillas de demo) y cdnjs (íconos viejos) ya no se usan.
  * Las imágenes se sirven solo desde el bucket configurado (hoy OCI Object Storage).
  */
 @DisplayName("CSP sin orígenes de proveedores retirados")
@@ -33,13 +34,15 @@ class CspSinOrigenesRetiradosTest {
     }
 
     @Test
-    @DisplayName("Sin Stripe, la pasarela de #690, PayPal ni comodín de amazonaws")
+    @DisplayName("Sin Stripe, la pasarela de #690, PayPal, comodín de amazonaws ni loremflickr")
     void sinOrigenesRetirados() {
         assertThat(csp()).isNotNull()
             .doesNotContain("stripe.com")
             .doesNotContain(PASARELA_690)
             .doesNotContain("paypal")
-            .doesNotContain("amazonaws.com");
+            .doesNotContain("amazonaws.com")
+            .doesNotContain("loremflickr.com")
+            .doesNotContain("cdnjs.cloudflare.com");
     }
 
     @Test

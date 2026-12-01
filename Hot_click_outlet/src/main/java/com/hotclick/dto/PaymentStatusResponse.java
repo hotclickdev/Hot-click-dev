@@ -40,4 +40,13 @@ public class PaymentStatusResponse {
 
     public String getProveedor() { return proveedor; }
     public void setProveedor(String proveedor) { this.proveedor = proveedor; }
+
+    /**
+     * SINPE por ONVO: true si ONVO ya rechazó el cobro (intent en requires_payment_method con error) aunque el
+     * pago siga PENDIENTE hasta el plazo interno. Solo informa al comprador; no cambia el estado. null = no aplica.
+     */
+    private Boolean sinpeRechazado;
+
+    public Boolean getSinpeRechazado() { return sinpeRechazado; }
+    public void setSinpeRechazado(Boolean sinpeRechazado) { this.sinpeRechazado = sinpeRechazado; }
 }
