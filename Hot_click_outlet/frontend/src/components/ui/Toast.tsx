@@ -17,7 +17,11 @@ type ToastItem = {
   variante: VariantePieza
 }
 
-type ShowToastFn = (opts: { message: string; type?: ToastType; duration?: number; accion?: ToastAccion }) => void
+/**
+ * Un toast con acción queda hasta que lo cierren, salvo `seCierraSolo`: para acciones que también están en otro lado
+ * (p. ej. «Ver pedido», que el header ya ofrece), así no se apilan avisos fijos.
+ */
+type ShowToastFn = (opts: { message: string; type?: ToastType; duration?: number; accion?: ToastAccion; seCierraSolo?: boolean }) => void
 
 function tipoGlifoToast(type: ToastType) {
   if (type === 'success') return 'check'
@@ -43,14 +47,14 @@ let toastId = 0
 export function ToastProvider({ children, variantePorRuta = false }: { children: ReactNode; variantePorRuta?: boolean }) {
   const [toasts, setToasts] = useState<ToastItem[]>([])
 
-  const toast = useCallback<ShowToastFn>(({ message, type = 'info', duration = 5000, accion }) => {
+  const toast = useCallback<ShowToastFn>(({ message, type = 'info', duration = 5000, accion, seCierraSolo = false }) => {
     const id = ++toastId
     // ⚠️ COMPARTIDO: la variante se fija al crear el toast, según la ruta (visitante = Figma, paneles = clásica).
     const variante: VariantePieza = variantePorRuta
       ? varianteDeRuta(globalThis.location?.pathname ?? '/', useAuthStore.getState().userRole)
       : 'clasica'
     setToasts((prev) => [...prev, { id, message, type, accion, variante }].slice(-3))
-    if (type !== 'error' && !accion) {
+    if (type !== 'error' && (!accion || seCierraSolo)) {
       const filterOut = (prev: ToastItem[]) => prev.filter((t) => t.id !== id)
       setTimeout(() => setToasts(filterOut), duration)
     }

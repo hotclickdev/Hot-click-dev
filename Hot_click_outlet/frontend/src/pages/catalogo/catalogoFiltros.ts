@@ -221,12 +221,63 @@ export function parseCategoryFromSearchParams(searchParams: URLSearchParams): st
   return searchParams.get('cat') ?? searchParams.get('categoria') ?? ''
 }
 
+/** `?page=` es 1-based (lo que ve el usuario); devuelve el índice 0-based. Inválido o < 1 → 0. */
 export function parsePageFromSearchParams(searchParams: URLSearchParams): number {
+  const p = Number.parseInt(searchParams.get('page') ?? '1', 10)
+  return Number.isNaN(p) || p < 1 ? 0 : p - 1
+}
 
-  const p = Number.parseInt(searchParams.get('page') ?? '0', 10)
+/** Índice de página dentro de [0, totalPaginas - 1]. */
+export function paginaEnRango(page: number, totalPaginas: number): number {
+  return Math.min(Math.max(0, page), Math.max(0, totalPaginas - 1))
+}
 
-  return Number.isNaN(p) || p < 0 ? 0 : p
+/** `search` es el param canónico; `q` queda como alias, salvo con `?ai=1`, donde `q` es la pregunta para el chat. */
+export function parseSearchFromSearchParams(searchParams: URLSearchParams): string {
+  const search = searchParams.get('search')
+  if (search !== null) return search
+  if (searchParams.get('ai') === '1') return ''
+  return searchParams.get('q') ?? ''
+}
 
+/** Filtros que, al cambiar, devuelven la grilla a la página 1. Los que viven en la URL van aparte. */
+export type FiltrosPaginados = {
+  search: string
+  category: string
+  marcas: string
+  resto: string
+}
+
+/** Las dos URLs son iguales salvo `page`: cambiar de página merece una entrada en el historial. */
+export function soloCambiaPagina(actual: URLSearchParams, siguiente: URLSearchParams): boolean {
+  const sinPagina = (p: URLSearchParams) => {
+    const copia = new URLSearchParams(p)
+    copia.delete('page')
+    copia.sort()
+    return copia.toString()
+  }
+  return actual.get('page') !== siguiente.get('page') && sinPagina(actual) === sinPagina(siguiente)
+}
+
+/** Clave estable de un set de marcas (el orden no importa). */
+export function claveMarcas(marcas: Set<string>): string {
+  return [...marcas].sort((a, b) => a.localeCompare(b)).join(',')
+}
+
+/**
+ * ¿Hay que volver a la página 1? Sí cuando el usuario cambia un filtro. No cuando el cambio
+ * llegó desde la URL (enlace o atrás/adelante), porque esa URL ya trae su propia `page`.
+ */
+export function debeReiniciarPagina(
+  prev: FiltrosPaginados,
+  next: FiltrosPaginados,
+  url: Omit<FiltrosPaginados, 'resto'>,
+): boolean {
+  const cambioUrl = prev.search !== next.search || prev.category !== next.category || prev.marcas !== next.marcas
+  if (prev.resto !== next.resto) return true
+  if (!cambioUrl) return false
+  const vinoDeLaUrl = next.search === url.search && next.category === url.category && next.marcas === url.marcas
+  return !vinoDeLaUrl
 }
 
 
@@ -267,7 +318,7 @@ export function catalogoSearchParamsFromState({
 
   if (marcasFilter.size) params.marcas = [...marcasFilter].join(',')
 
-  if (page > 0) params.page = String(page)
+  if (page > 0) params.page = String(page + 1)
 
   if (sort && sort !== 'default') params.sort = sort
 

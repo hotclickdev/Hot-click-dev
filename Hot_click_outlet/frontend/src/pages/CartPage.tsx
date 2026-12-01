@@ -15,7 +15,7 @@ import AvisoVariosEmprendimientos from '@/components/comprador/AvisoVariosEmpren
 import IconoFigma from '@/components/comprador/IconoFigma'
 import { cantidadEmprendimientos } from '@/pages/checkout/checkoutHelpers'
 import { ICONOS_CHECKOUT } from '@/pages/checkout/iconosCheckout'
-import { useEsDesktop } from '@/pages/checkout/useEsDesktop'
+import { useEsDesktop } from '@/hooks/useEsDesktop'
 import { isValidEmail } from '@/utils/validators'
 import type { Producto } from '@/types/producto'
 import type { ItemCarrito } from '@/types/carrito'

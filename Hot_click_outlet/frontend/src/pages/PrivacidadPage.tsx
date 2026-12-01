@@ -154,7 +154,7 @@ export default function PrivacidadPage() {
         <link rel="canonical" href={`${SITE_URL}/privacidad`} />
         <link rel="alternate" hrefLang="es-CR" href={`${SITE_URL}/privacidad`} />
         <link rel="alternate" hrefLang="x-default" href={`${SITE_URL}/`} />
-        <meta name="robots" content="noindex, follow" />
+        <meta name="robots" content="index, follow" />
         <meta property="og:type" content="website" />
         <meta property="og:title" content="Política de Privacidad — HotClick" />
         <meta property="og:url" content={`${SITE_URL}/privacidad`} />

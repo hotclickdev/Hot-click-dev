@@ -1,6 +1,6 @@
 # Gate de dependencias vulnerables (osv-scanner)
 
-> **Última actualización:** 2026-09-23  
+> **Última actualización:** 2026-12-01  
 > **Herramienta:** [Google OSV-Scanner](https://google.github.io/osv-scanner/) v2.5.1  
 > **Workflow:** [`.github/workflows/deps-vuln.yml`](../../.github/workflows/deps-vuln.yml)
 
@@ -112,6 +112,29 @@ node --test scripts/eng-gates/osv-deps-gate.test.mjs
 ## Estado al activar (snapshot 2026-09-23)
 
 Corrida local contra los lockfiles actuales: **40 HIGH/CRITICAL** (bloquean) y **42 medium/low** (informativos). Incluye `xlsx@0.18.5` en `pnpm-lock.yaml` (CVE-2023-30533, CVE-2024-22363) aunque `package.json` ya cite 0.20.3. El primer PR que active el check required fallará hasta subir dependencias o documentar excepciones.
+
+## Excepciones vigentes sin arreglo publicado (revisión 2026-12-01)
+
+El gate pasa en `master` solo porque estas 4 entradas están en la allowlist. Se revisó si hay versión corregida. No la hay dentro de la rama actual.
+
+| Paquete | Aviso | Qué dice osv.dev | Versión corregida publicada | Vence en allowlist |
+|---|---|---|---|---|
+| `spring-webmvc@6.2.19` | GHSA-pc63-qcmh-9cmg (CVE-2026-47884, crítica) | 6.2.x afectada hasta 6.2.19 (`last_affected`) | Solo 7.0.9 (Spring Boot 4). No hay 6.2.20 en Maven Central | 2027-03-31 |
+| `spring-webmvc@6.2.19` | GHSA-j9f9-w8pj-32f8 (CVE-2026-47890, crítica) | Igual: 6.2.x hasta 6.2.19 | Solo 7.0.9 (Spring Boot 4) | 2027-03-31 |
+| `xlsx@0.20.3` | GHSA-4r6h-8v6p-xvw6 (CVE-2023-30533, alta) | Rango npm `introduced: 0` sin `fixed` | Ninguna en npm. SheetJS lo corrigió en 0.19.3 (CDN) | **2026-12-31** |
+| `xlsx@0.20.3` | GHSA-5pgg-2g8v-p4x9 (CVE-2024-22363, alta) | Rango npm `introduced: 0` sin `fixed` | Ninguna en npm. SheetJS lo corrigió en 0.20.2 (CDN) | **2026-12-31** |
+
+Datos verificados:
+
+- `spring-boot-starter-parent` 3.5.16 es la última 3.5.x en Maven Central. Trae Spring Framework 6.2.19, la última 6.2.x publicada.
+- Una versión con arreglo exige Spring Boot 4.x (Framework 7). Es un salto de versión mayor, no un parche.
+- `xlsx` se instala desde `cdn.sheetjs.com`. La última publicada ahí es 0.20.3 (`xlsx-latest` apunta a 0.20.3). Ya incluye los dos arreglos.
+- osv-scanner no puede saber que el tarball del CDN está corregido. El aviso en npm no tiene versión `fixed`, así que marcará cualquier versión.
+
+Decisiones pendientes del dueño:
+
+1. **xlsx (vence 2026-12-31):** al vencer, el gate vuelve a fallar en todos los PR. Opciones: renovar la excepción (es un falso positivo del escáner) o cambiar `xlsx` por otra librería que sí publique en npm.
+2. **Spring (vence 2027-03-31):** planificar la migración a Spring Boot 4 antes de esa fecha. La rama 6.2 ya no recibe parches OSS.
 
 ## Archivos
 

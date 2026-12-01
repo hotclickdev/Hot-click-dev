@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import IconoFigma from '@/components/comprador/IconoFigma'
+import { useEsDesktop } from '@/hooks/useEsDesktop'
 import { ICONOS_CATALOGO } from './iconosCatalogo'
 
 /**
@@ -22,6 +23,8 @@ export default function EncabezadoCatalogoMovil({
   children?: ReactNode
 }) {
   const { t } = useTranslation()
+  // Un solo h1 en el DOM: la variante del otro tamaño queda como <p> (QA 2026-11-30, B11).
+  const esDesktop = useEsDesktop()
   const busqueda = modo === 'busqueda'
 
   // Un solo árbol para las dos versiones: el <input> queda en la misma posición y con el mismo tipo de padre,
@@ -37,7 +40,9 @@ export default function EncabezadoCatalogoMovil({
 
   return (
     <div className="flex flex-col gap-3 border-b border-hc-n-200 bg-hc-n-0 px-4 py-3 lg:hidden">
-      {!busqueda && <h1 className="font-display text-[20px] font-bold leading-[normal] text-hc-n-900">{titulo}</h1>}
+      {!busqueda && (esDesktop
+        ? <p className="font-display text-[20px] font-bold leading-[normal] text-hc-n-900">{titulo}</p>
+        : <h1 className="font-display text-[20px] font-bold leading-[normal] text-hc-n-900">{titulo}</h1>)}
       <div className="flex items-center gap-[10px]">
         <div className={cajaClase}>
           <IconoFigma src={ICONOS_CATALOGO.lupa18} size={18} className="text-hc-n-500" />
