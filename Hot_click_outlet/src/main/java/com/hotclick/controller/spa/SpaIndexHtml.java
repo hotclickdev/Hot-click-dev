@@ -25,11 +25,19 @@ public class SpaIndexHtml {
         this.resourceLoader = resourceLoader;
     }
 
-    /** index.html con {@code noindex} para que Google no indexe rutas inexistentes. */
+    /**
+     * index.html con {@code noindex} para que Google no indexe rutas inexistentes. Quita el robots "index" del bloque
+     * SEO (QA 2026-11-30, B2: antes quedaban "noindex" e "index" juntos).
+     */
     public Optional<String> paraNoEncontrado() {
         String html = leer();
         if (html == null) return Optional.empty();
-        return Optional.of(html.replaceFirst("(?i)<head>", "<head>\n    " + META_NOINDEX));
+        return Optional.of(conNoindex(html));
+    }
+
+    static String conNoindex(String html) {
+        String sinRobots = html.replaceAll("(?i)[ \\t]*<meta name=\"robots\"[^>]*>\\r?\\n?", "");
+        return sinRobots.replaceFirst("(?i)<head>", "<head>\n    " + META_NOINDEX);
     }
 
     private String leer() {

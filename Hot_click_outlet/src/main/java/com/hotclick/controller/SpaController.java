@@ -188,11 +188,38 @@ public class SpaController {
                 + mensualidad("NEGOCIO_PLUS") + " + 6%) por venta, sin mínimo. " + notaMoneda(), "/planes");
     }
 
+    /**
+     * Páginas públicas indexables sin datos propios en el servidor: el mismo index.html, pero con el canonical, og:url
+     * y hreflang de su ruta (QA 2026-11-30, B2: todas decían https://hotclick.lat/ y Google podía tomarlas como la home).
+     * Title, description y robots los pone la página; el bloque fijo se quita al pintarlos (metaInicialesSeo.ts).
+     */
     @GetMapping(value = {
-        "/",
         "/productos",
         "/descubri",
         "/categorias",
+        "/ayuda",
+        "/nosotros",
+        "/contacto",
+        "/informacion",
+        "/privacidad",
+        "/terminos",
+        "/cookies",
+        "/envios",
+        "/devoluciones",
+        "/acuerdo-vendedores",
+        "/servicios",
+        "/blog",
+        "/vender",
+        "/emprendimientos",
+        "/negocios"
+    })
+    @ResponseBody
+    public ResponseEntity<String> paginaPublica(HttpServletRequest request) {
+        return html(spaSeoSupport.conUrlDeRuta(indexHtmlContent, request.getRequestURI()));
+    }
+
+    @GetMapping(value = {
+        "/",
         "/buscar/foto",
         "/carrito",
         "/login",
@@ -212,24 +239,9 @@ public class SpaController {
         "/wishlist",
         "/pago/exito",
         "/pago/cancelado",
-        "/ayuda",
         "/registro-empresa/activar-plan",
-        "/nosotros",
-        "/contacto",
-        "/informacion",
-        "/privacidad",
-        "/terminos",
-        "/cookies",
-        "/envios",
-        "/devoluciones",
-        "/acuerdo-vendedores",
         "/sin-conexion",
-        "/servicios",
-        "/blog",
-        "/vender",
-        "/emprendimientos",
         "/emprendimientos/{slug}",
-        "/negocios",
         "/404",
         "/seleccionar-negocio",
         "/admin/compras",
