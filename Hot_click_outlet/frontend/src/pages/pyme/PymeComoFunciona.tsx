@@ -2,12 +2,15 @@ import { useState, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { motion } from 'framer-motion'
 import TrustGlyph from '@/components/ui/TrustGlyph'
+import { VIDEO_RECORRIDO_PYME } from './pymeMedios'
 
-/** Video del recorrido del panel PYME. */
+/** Video del recorrido del panel PYME (sin video configurado no se pinta). */
 export default function PymeComoFunciona() {
   const { t } = useTranslation()
   const [reproduciendo, setReproduciendo] = useState(false)
   const videoRef = useRef<HTMLVideoElement>(null)
+
+  if (!VIDEO_RECORRIDO_PYME) return null
 
   function reproducir() {
     setReproduciendo(true)
@@ -29,7 +32,7 @@ export default function PymeComoFunciona() {
       >
         <video
           ref={videoRef}
-          src="/pyme/recorrido.mp4"
+          src={VIDEO_RECORRIDO_PYME}
           controls={reproduciendo}
           playsInline
           className="w-full aspect-video object-cover"

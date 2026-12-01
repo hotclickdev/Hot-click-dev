@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import Seo from '@/components/seo/Seo'
@@ -5,6 +6,9 @@ import PaginaInformativa, { BloqueInformativo } from '@/components/comprador/Pag
 import PreguntaFrecuente from '@/components/comprador/PreguntaFrecuente'
 import { Etiqueta, NotaInfo, PasosNumerados, Puntos, Tarjeta } from './informacion/PiezasInformacion'
 import { SOPORTE_WA } from '@/config/soporteTelefono'
+import { cargarMontosEnvio } from '@/config/montosEnvio'
+import { SHIPPING_COSTS } from '@/pages/checkout/checkoutHelpers'
+import { formatPrice } from '@/utils/format'
 
 const HREF_WA_CONSULTA = SOPORTE_WA ? `https://wa.me/${SOPORTE_WA}` : '/contacto'
 const PREGUNTAS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const
@@ -15,7 +19,14 @@ const PREGUNTAS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const
  */
 export default function InformacionPage() {
   const { t } = useTranslation()
-  const k = (c: string) => t(`informacion.${c}`)
+  // Montos de envío que configura el ADMIN (`/public/envio/montos`), con punto de miles (QA 2026-11-30, B8).
+  const [, setMontosListos] = useState(0)
+  useEffect(() => { void cargarMontosEnvio().then(() => setMontosListos((n) => n + 1)) }, [])
+  const montos = {
+    montoGam: formatPrice(SHIPPING_COSTS.ENVIO_NORMAL_GAM),
+    montoRapido: formatPrice(SHIPPING_COSTS.ENVIO_RAPIDO),
+  }
+  const k = (c: string) => t(`informacion.${c}`, montos)
 
   const pasos = [1, 2, 3, 4, 5, 6].map((n) => ({ titulo: k(`step${n}Title`), detalle: k(`step${n}Desc`) }))
   const condiciones = [1, 2, 3].map((n) => ({

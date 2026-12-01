@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import MainLayout from '@/layouts/MainLayout'
+import { useEsDesktop } from '@/hooks/useEsDesktop'
 import Seo from '@/components/seo/Seo'
 import { productService, normalizeProduct } from '@/services/productService'
 import useWishlistStore from '@/store/wishlistStore'
@@ -85,6 +86,8 @@ function negociosDesdeLikes(liked: Producto[]): NegocioRecomendado[] {
 
 export default function DescubriPage() {
   const { t } = useTranslation()
+  // Un solo h1 en el DOM: la variante del otro tamaño queda como <p> (QA 2026-11-30, B11).
+  const esDesktop = useEsDesktop()
   const navigate = useNavigate()
   const { perfil, refreshLocal } = useGustosPerfil()
   const toggleWishlist = useWishlistStore((s) => s.toggle)
@@ -252,7 +255,7 @@ export default function DescubriPage() {
         url="https://hotclick.lat/descubri"
       />
 
-      <h1 className="sr-only max-lg:hidden">{t('descubri.title')}</h1>
+      {esDesktop && <h1 className="sr-only">{t('descubri.title')}</h1>}
       <div className={enMazo ? 'min-h-[calc(100dvh-51px)] bg-hc-n-0' : 'mx-auto max-w-7xl px-4 pb-10 pt-5 sm:px-6 sm:pt-8'}>
         {status === 'loading' && <DescubriLoading />}
         {status === 'error' && <DescubriError onRetry={load} />}
