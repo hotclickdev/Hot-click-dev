@@ -1646,7 +1646,15 @@
       "efectivoSub": "You pay in cash when you receive your order, with the exact amount.",
       "efectivoMetodo": "Cash on delivery",
       "efectivoAviso": "Our courier will bring your order and collect the exact amount in cash. We notify you on WhatsApp before leaving.",
-      "noDisponible": "SINPE Móvil is not available right now. Message us to arrange payment."
+      "noDisponible": "SINPE Móvil is not available right now. Message us to arrange payment.",
+      "numeroOnvoNota": "This number belongs to ONVO, our payment processor; it is not the store's number.",
+      "desdeTuCuenta": "Transfer from the account registered to the ID you entered. If it comes from another account, ONVO rejects the payment.",
+      "plazo": "You have until {{hora}} to transfer ({{minutos}} min left). After that the order is cancelled automatically.",
+      "plazoVencido": "The time to transfer has run out. We are closing the order.",
+      "refrescoAuto": "This page updates on its own.",
+      "rechazado": "ONVO rejected the payment. Check that the SINPE comes from the account of the ID you entered and for the exact amount, or message us.",
+      "pagado": "Payment received! Your order is confirmed.",
+      "cerrado": "The time to pay ran out and the order was cancelled. If you already transferred, message us."
     },
     "carga": {
       "gracias": "Thank you for your purchase!",

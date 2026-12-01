@@ -1646,7 +1646,15 @@
       "efectivoSub": "Você paga em dinheiro ao receber o pedido, com o valor exato.",
       "efectivoMetodo": "Dinheiro na entrega",
       "efectivoAviso": "Nosso entregador levará o pedido e cobrará o valor exato em dinheiro. Avisamos pelo WhatsApp antes de sair.",
-      "noDisponible": "SINPE Móvil não está disponível no momento. Fale conosco para combinar o pagamento."
+      "noDisponible": "SINPE Móvil não está disponível no momento. Fale conosco para combinar o pagamento.",
+      "numeroOnvoNota": "Este número é da ONVO, o processador de pagamentos que usamos; não é o número da loja.",
+      "desdeTuCuenta": "Transfira da conta em nome da identificação que você informou. Se sair de outra conta, a ONVO recusa o pagamento.",
+      "plazo": "Você tem até {{hora}} para transferir (faltam {{minutos}} min). Depois o pedido é cancelado automaticamente.",
+      "plazoVencido": "O prazo para transferir terminou. Estamos encerrando o pedido.",
+      "refrescoAuto": "Esta tela se atualiza sozinha.",
+      "rechazado": "A ONVO recusou o pagamento. Verifique se o SINPE sai da conta da identificação informada e com o valor exato, ou fale conosco.",
+      "pagado": "Pagamento recebido! Seu pedido está confirmado.",
+      "cerrado": "O prazo para pagar terminou e o pedido foi cancelado. Se você já transferiu, fale conosco."
     },
     "carga": {
       "gracias": "Obrigado pela sua compra!",
