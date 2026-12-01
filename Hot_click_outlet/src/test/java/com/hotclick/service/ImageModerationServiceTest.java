@@ -35,6 +35,7 @@ class ImageModerationServiceTest {
     private ImagenModeradaRepository repo;
     private ImagenModeracionEventoRepository eventos;
     private ImageModerationService service;
+    private com.hotclick.service.moderacion.AvisoModeracionAdmin aviso;
     private MockMultipartFile foto;
     private final AtomicLong ids = new AtomicLong(1);
     private final java.util.Map<Long, ImagenModerada> guardadas = new java.util.HashMap<>();
@@ -57,7 +58,8 @@ class ImageModerationServiceTest {
         when(repo.findFirstBySha256AndEstadoInOrderByIdDesc(anyString(), any())).thenReturn(Optional.empty());
         when(storage.claveDeUrlPublica(anyString())).thenAnswer(inv -> "productos/x.png");
         // executor síncrono: el análisis "en segundo plano" corre en el test
-        service = new ImageModerationService(analizador, storage, repo, eventos, scope, Runnable::run);
+        aviso = mock(com.hotclick.service.moderacion.AvisoModeracionAdmin.class);
+        service = new ImageModerationService(analizador, storage, repo, eventos, scope, Runnable::run, aviso);
 
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         ImageIO.write(new BufferedImage(20, 20, BufferedImage.TYPE_INT_RGB), "png", out);
@@ -228,5 +230,34 @@ class ImageModerationServiceTest {
         assertThat(r.get("restantes")).isEqualTo(1);
         verify(storage, never()).subirImagen(any(), anyString());
         verify(storage, never()).subirCuarentena(any(), anyString());
+    }
+
+    @Test
+    @DisplayName("rechazo grave en modo activo → avisa al admin (el aviso decide si es grave), y sigue el 400")
+    void activoRechazoAvisaAlAdmin() throws Exception {
+        service.modo = "activo";
+        veredicto(ImagenModerada.RECHAZADA, "Posible menor en contexto inapropiado");
+        when(storage.subirCuarentena(any(), anyString())).thenReturn("cuarentena/m.png");
+
+        assertThatThrownBy(() -> service.subirPublica(foto, "productos", "PRODUCTO"))
+            .isInstanceOf(ImagenRechazadaException.class);
+        ArgumentCaptor<ImagenModerada> cap = ArgumentCaptor.forClass(ImagenModerada.class);
+        verify(aviso).avisar(cap.capture());
+        assertThat(cap.getValue().getModo()).isEqualTo("activo");
+        assertThat(cap.getValue().getClaveCuarentena()).isEqualTo("cuarentena/m.png");
+    }
+
+    @Test
+    @DisplayName("rechazo en modo sombra → también avisa (el aviso lo marca como modo prueba); en duda no avisa")
+    void sombraRechazoAvisa() throws Exception {
+        service.modo = "sombra";
+        when(storage.subirImagen(any(), eq("productos"))).thenReturn("https://cdn.test/productos/x.png");
+        veredicto(ImagenModerada.RECHAZADA, "Desnudez o contenido sexual");
+        service.subirPublica(foto, "productos", "PRODUCTO");
+        verify(aviso, times(1)).avisar(argThat(f -> "sombra".equals(f.getModo())));
+
+        veredicto(ImagenModerada.PENDIENTE_REVISION, "Contenido dudoso");
+        service.subirPublica(foto, "productos", "PRODUCTO");
+        verify(aviso, times(1)).avisar(any());
     }
 }

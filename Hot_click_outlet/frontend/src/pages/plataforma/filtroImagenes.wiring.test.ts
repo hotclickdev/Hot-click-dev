@@ -40,4 +40,11 @@ describe('filtro de imágenes — wiring estático', () => {
     expect(politica).toContain('Google (Cloud Vision)')
     expect(politica).toContain('versión reducida de la foto, sin metadatos')
   })
+
+  it('posible menor: la evidencia no se baja ni se ve hasta confirmar dos veces, y queda difuminada', () => {
+    const cola = leer('src/pages/plataforma/ImagenesModeracion.tsx')
+    expect(cola).toContain("const MOTIVO_MENOR = 'Posible menor en contexto inapropiado'")
+    expect(cola).toContain('sensible && !confirmar ?')
+    expect(cola).toContain("ver ? '' : 'blur-2xl'")
+  })
 })
