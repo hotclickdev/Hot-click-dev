@@ -1,0 +1,61 @@
+package com.hotclick.service.moderacion;
+
+import com.hotclick.repository.ImagenModeradaRepository;
+import com.hotclick.service.ImageModerationService;
+import com.hotclick.service.SupabaseStorageService;
+import org.springframework.stereotype.Service;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Re-moderación manual de las fotos de producto ya publicadas (las ~470 de antes del filtro).
+ * Analiza hasta {@code limite} fotos que todavía no tienen fila. Solo registra: nunca despublica ni cambia
+ * productos; el admin decide en la pestaña Imágenes. Se puede llamar muchas veces; retoma donde quedó.
+ * Ver {@code scripts/remoderar-imagenes.sh}.
+ */
+@Service
+public class RemoderacionImagenes {
+
+    private final ImageModerationService moderacion;
+    private final SupabaseStorageService storage;
+    private final ImagenModeradaRepository repo;
+
+    public RemoderacionImagenes(ImageModerationService moderacion, SupabaseStorageService storage,
+                                ImagenModeradaRepository repo) {
+        this.moderacion = moderacion;
+        this.storage = storage;
+        this.repo = repo;
+    }
+
+    public Map<String, Object> lote(int limite) {
+        String prefijo = storage.prefijoUrlPublica();
+        if (prefijo.isBlank()) throw new IllegalStateException("AWS_S3_PUBLIC_URL no está configurado");
+        int tope = Math.max(1, Math.min(limite, 100));
+        // Dos consultas en total: las URLs candidatas y las claves ya registradas.
+        List<String> urls = repo.urlsDeProductosConPrefijo(prefijo + "/");
+        Set<String> registradas = repo.clavesPublicasRegistradas();
+        int procesadas = 0;
+        int fallidas = 0;
+        int restantes = 0;
+        for (String url : urls) {
+            String clave = storage.claveDeUrlPublica(url);
+            if (clave == null || registradas.contains(clave)) continue;
+            if (procesadas + fallidas >= tope) {
+                restantes++;
+                continue;
+            }
+            registradas.add(clave);
+            if (moderacion.remoderarUna(url, clave)) procesadas++;
+            else fallidas++;
+        }
+        Map<String, Object> r = new LinkedHashMap<>();
+        r.put("procesadas", procesadas);
+        r.put("fallidas", fallidas);
+        r.put("restantes", restantes);
+        r.put("conteos", moderacion.conteos());
+        return r;
+    }
+}

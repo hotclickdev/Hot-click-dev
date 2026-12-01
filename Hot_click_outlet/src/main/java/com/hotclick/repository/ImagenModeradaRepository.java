@@ -22,7 +22,9 @@ public interface ImagenModeradaRepository extends JpaRepository<ImagenModerada, 
     /** Último veredicto ya resuelto para los mismos bytes: evita pagar dos veces por la misma foto. */
     Optional<ImagenModerada> findFirstBySha256AndEstadoInOrderByIdDesc(String sha256, Collection<String> estados);
 
-    boolean existsByClavePublica(String clavePublica);
+    /** Claves públicas que ya tienen fila (una sola consulta para la re-moderación, sin N+1). */
+    @Query("SELECT i.clavePublica FROM ImagenModerada i WHERE i.clavePublica IS NOT NULL")
+    java.util.Set<String> clavesPublicasRegistradas();
 
     long countByEstado(String estado);
 

@@ -266,10 +266,10 @@ public class ImageModerationService {
 
     public Map<String, Long> conteos() {
         Map<String, Long> m = new LinkedHashMap<>();
-        for (String e : List.of(ImagenModerada.PENDIENTE_REVISION, ImagenModerada.RECHAZADA,
-                ImagenModerada.PENDIENTE_ANALISIS, ImagenModerada.APROBADA)) {
-            m.put(e, repo.countByEstado(e));
-        }
+        m.put(ImagenModerada.PENDIENTE_REVISION, repo.countByEstado(ImagenModerada.PENDIENTE_REVISION));
+        m.put(ImagenModerada.RECHAZADA, repo.countByEstado(ImagenModerada.RECHAZADA));
+        m.put(ImagenModerada.PENDIENTE_ANALISIS, repo.countByEstado(ImagenModerada.PENDIENTE_ANALISIS));
+        m.put(ImagenModerada.APROBADA, repo.countByEstado(ImagenModerada.APROBADA));
         return m;
     }
 
@@ -326,36 +326,10 @@ public class ImageModerationService {
     // ── Re-moderación de las fotos de producto ya publicadas ──────────────────
 
     /**
-     * Analiza hasta {@code limite} fotos de producto del bucket público que todavía no tienen fila.
-     * Solo registra (nunca despublica ni cambia productos): el admin decide en la pestaña Imágenes.
-     * Se puede llamar muchas veces; retoma donde quedó.
+     * Analiza una foto de producto ya publicada y registra el veredicto (re-moderación manual, ver
+     * {@link com.hotclick.service.moderacion.RemoderacionImagenes}). Nunca despublica ni cambia productos.
      */
-    public Map<String, Object> remoderarLote(int limite) {
-        String prefijo = storage.prefijoUrlPublica();
-        if (prefijo.isBlank()) throw new IllegalStateException("AWS_S3_PUBLIC_URL no está configurado");
-        int tope = Math.max(1, Math.min(limite, 100));
-        int procesadas = 0;
-        int fallidas = 0;
-        int restantes = 0;
-        for (String url : repo.urlsDeProductosConPrefijo(prefijo + "/")) {
-            String clave = storage.claveDeUrlPublica(url);
-            if (clave == null || repo.existsByClavePublica(clave)) continue;
-            if (procesadas + fallidas >= tope) {
-                restantes++;
-                continue;
-            }
-            if (remoderarUna(url, clave)) procesadas++;
-            else fallidas++;
-        }
-        Map<String, Object> r = new LinkedHashMap<>();
-        r.put("procesadas", procesadas);
-        r.put("fallidas", fallidas);
-        r.put("restantes", restantes);
-        r.put("conteos", conteos());
-        return r;
-    }
-
-    private boolean remoderarUna(String url, String clave) {
+    public boolean remoderarUna(String url, String clave) {
         try {
             byte[] bytes = storage.leerPublico(clave);
             ImagenModerada fila = nuevaFila(bytes, StorageUrlHelper.obtenerExtension(clave), null, ORIGEN_LEGADO, MODO_SOMBRA);

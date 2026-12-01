@@ -218,11 +218,11 @@ class ImageModerationServiceTest {
         when(repo.urlsDeProductosConPrefijo("https://cdn.test/")).thenReturn(List.of(
             "https://cdn.test/productos/1.jpg", "https://cdn.test/productos/2.jpg", "https://cdn.test/productos/3.jpg"));
         when(storage.claveDeUrlPublica(anyString())).thenAnswer(inv -> ((String) inv.getArgument(0)).substring("https://cdn.test/".length()));
-        when(repo.existsByClavePublica("productos/1.jpg")).thenReturn(true);
+        when(repo.clavesPublicasRegistradas()).thenReturn(new java.util.HashSet<>(java.util.Set.of("productos/1.jpg")));
         when(storage.leerPublico(anyString())).thenReturn(new byte[]{1, 2, 3});
         veredicto(ImagenModerada.APROBADA, null);
 
-        var r = service.remoderarLote(1);
+        var r = new com.hotclick.service.moderacion.RemoderacionImagenes(service, storage, repo).lote(1);
 
         assertThat(r.get("procesadas")).isEqualTo(1);
         assertThat(r.get("restantes")).isEqualTo(1);

@@ -2,11 +2,11 @@ package com.hotclick.service.moderacion;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hotclick.service.storage.StorageImageValidator;
-import jakarta.annotation.PreDestroy;
 import net.coobird.thumbnailator.Thumbnails;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -20,8 +20,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -41,13 +40,15 @@ public class AnalizadorImagen {
 
     private final List<ProveedorModeracionImagen> proveedores;
     private final PoliticaModeracionImagen politica;
-    private final ExecutorService hilos = Executors.newVirtualThreadPerTaskExecutor();
+    private final Executor hilos;
     private final ObjectMapper mapper = new ObjectMapper();
 
     @Autowired
     public AnalizadorImagen(List<ProveedorModeracionImagen> proveedores,
                             @Value("${hotclick.moderacion.imagenes.umbral-rechazo:0.90}") double umbralRechazo,
-                            @Value("${hotclick.moderacion.imagenes.umbral-duda:0.40}") double umbralDuda) {
+                            @Value("${hotclick.moderacion.imagenes.umbral-duda:0.40}") double umbralDuda,
+                            @Qualifier("moderacionImagenExecutor") Executor hilos) {
+        this.hilos = hilos;
         this.proveedores = List.copyOf(proveedores);
         this.politica = new PoliticaModeracionImagen(umbralRechazo, umbralDuda);
     }
@@ -69,9 +70,20 @@ public class AnalizadorImagen {
         }
         List<CompletableFuture<ResultadoProveedor>> futuros = new ArrayList<>();
         for (ProveedorModeracionImagen p : proveedores) {
-            futuros.add(CompletableFuture.supplyAsync(() -> p.analizar(reducido), hilos)
-                .completeOnTimeout(ResultadoProveedor.error(p.nombre(), "tiempo agotado"), timeoutMs, TimeUnit.MILLISECONDS)
-                .exceptionally(t -> ResultadoProveedor.error(p.nombre(), "error inesperado")));
+            CompletableFuture<ResultadoProveedor> futuro = new CompletableFuture<>();
+            try {
+                hilos.execute(() -> {
+                    try {
+                        futuro.complete(p.analizar(reducido));
+                    } catch (RuntimeException e) {
+                        futuro.complete(ResultadoProveedor.error(p.nombre(), "error inesperado"));
+                    }
+                });
+            } catch (RuntimeException e) {
+                futuro.complete(ResultadoProveedor.error(p.nombre(), "sin hilos libres"));
+            }
+            futuros.add(futuro.completeOnTimeout(
+                ResultadoProveedor.error(p.nombre(), "tiempo agotado"), timeoutMs, TimeUnit.MILLISECONDS));
         }
         List<ResultadoProveedor> resultados = futuros.stream().map(CompletableFuture::join).toList();
         PoliticaModeracionImagen.Decision d = politica.decidir(resultados);
@@ -112,10 +124,5 @@ public class AnalizadorImagen {
             log.debug("[moderacion-imagen] no se pudo serializar puntajes");
             return "{}";
         }
-    }
-
-    @PreDestroy
-    void cerrar() {
-        hilos.shutdownNow();
     }
 }

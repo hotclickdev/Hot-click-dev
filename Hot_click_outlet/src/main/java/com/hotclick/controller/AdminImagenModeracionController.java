@@ -31,10 +31,13 @@ public class AdminImagenModeracionController {
     private final ImageModerationService moderacion;
     private final CompanyScope companyScope;
     private final AuditoriaAdminRegistroService auditoria;
+    private final com.hotclick.service.moderacion.RemoderacionImagenes remoderacion;
     private final ObjectMapper mapper = new ObjectMapper();
 
     public AdminImagenModeracionController(ImageModerationService moderacion, CompanyScope companyScope,
-                                           AuditoriaAdminRegistroService auditoria) {
+                                           AuditoriaAdminRegistroService auditoria,
+                                           com.hotclick.service.moderacion.RemoderacionImagenes remoderacion) {
+        this.remoderacion = remoderacion;
         this.moderacion = moderacion;
         this.companyScope = companyScope;
         this.auditoria = auditoria;
@@ -86,7 +89,7 @@ public class AdminImagenModeracionController {
     /** Re-moderación manual de las fotos de producto ya publicadas (solo registra). Ver scripts/remoderar-imagenes.sh. */
     @PostMapping("/remoderar")
     public ResponseEntity<ResponseDTO> remoderar(@RequestParam(defaultValue = "25") int limite) {
-        return ResponseEntity.ok(ResponseDTO.success("Lote procesado", moderacion.remoderarLote(limite)));
+        return ResponseEntity.ok(ResponseDTO.success("Lote procesado", remoderacion.lote(limite)));
     }
 
     private Map<String, Object> aMapa(ImagenModerada f) {
