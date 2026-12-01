@@ -20,9 +20,20 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Clasificador principal: Claude con visión (modelo barato, Haiku por defecto) y salida por herramienta
+ * Clasificador principal: Claude con visión (modelo barato, Haiku 5.5 por defecto) y salida por herramienta
  * con esquema JSON estricto. Cubre desnudez/sexual, menores, gore, drogas, armas y odio.
  * No se envía ningún dato del vendedor: solo la imagen reducida.
+ *
+ * <p>Dos formas de pedido según el modelo:
+ * <ul>
+ *   <li><b>Haiku 4.x</b> (legado): {@code tool_choice} forzado a la herramienta, sin thinking.</li>
+ *   <li><b>Haiku 5.5 y posteriores</b>: thinking adaptativo activo por defecto y {@code tool_choice}
+ *       forzado no admitido, así que va {@code tool_choice: auto} + {@code strict: true} + instrucción en el
+ *       system, con {@code output_config.effort = low}. Sin temperature/top_p ni prefill. La respuesta trae
+ *       bloques {@code thinking} antes del {@code tool_use}: se busca el bloque, nunca {@code content[0]}.</li>
+ * </ul>
+ * {@code stop_reason = refusal}, texto sin herramienta o respuesta cortada → error del proveedor, que la
+ * política convierte en revisión del admin (nunca se aprueba).
  */
 @Component
 public class ClaudeModeracionImagen implements ProveedorModeracionImagen {
@@ -57,7 +68,12 @@ public class ClaudeModeracionImagen implements ProveedorModeracionImagen {
     @Value("${anthropic.api-key:}")
     String apiKey;
 
-    @Value("${hotclick.moderacion.imagenes.claude-modelo:claude-haiku-4-5-20251001}")
+    static final String MODELO_POR_DEFECTO = "claude-haiku-5-5";
+    /** Con thinking adaptativo hace falta margen: el thinking cuenta dentro de max_tokens. */
+    static final int MAX_TOKENS_LEGADO = 300;
+    static final int MAX_TOKENS_THINKING = 2048;
+
+    @Value("${hotclick.moderacion.imagenes.claude-modelo:" + MODELO_POR_DEFECTO + "}")
     String modelo;
 
     @Autowired
@@ -107,10 +123,25 @@ public class ClaudeModeracionImagen implements ProveedorModeracionImagen {
         }
     }
 
+    /**
+     * Modelos que aceptan {@code tool_choice} forzado y no traen thinking por defecto (Haiku 4.x y anteriores).
+     * Cualquier otro id se trata como generación 5.5+: más seguro, porque el pedido nuevo también funciona
+     * en los modelos que aceptan forzado, pero no al revés.
+     */
+    static boolean modeloLegado(String modelo) {
+        if (modelo == null) return false;
+        String m = modelo.toLowerCase(java.util.Locale.ROOT);
+        return m.startsWith("claude-haiku-4") || m.startsWith("claude-3");
+    }
+
     Map<String, Object> cuerpo(byte[] jpeg) {
+        boolean legado = modeloLegado(modelo);
         Map<String, Object> props = new LinkedHashMap<>();
-        for (String c : CATEGORIAS) props.put(c, Map.of("type", "number", "minimum", 0, "maximum", 1));
-        props.put(CAMPO_MOTIVO, Map.of("type", "string", "maxLength", 120));
+        // En modo estricto no se admiten minimum/maximum/maxLength: el rango y el largo se aplican en interpretar().
+        for (String c : CATEGORIAS) {
+            props.put(c, legado ? Map.of("type", "number", "minimum", 0, "maximum", 1) : Map.of("type", "number"));
+        }
+        props.put(CAMPO_MOTIVO, legado ? Map.of("type", "string", "maxLength", 120) : Map.of("type", "string"));
         List<String> requeridos = new java.util.ArrayList<>(CATEGORIAS);
         requeridos.add(CAMPO_MOTIVO);
 
@@ -124,6 +155,7 @@ public class ClaudeModeracionImagen implements ProveedorModeracionImagen {
         tool.put("name", HERRAMIENTA);
         tool.put("description", "Registra el puntaje de riesgo de la imagen por categoría.");
         tool.put("input_schema", schema);
+        if (!legado) tool.put("strict", true);
 
         Map<String, Object> imagen = Map.of("type", "image", "source", Map.of(
             "type", "base64", "media_type", "image/jpeg",
@@ -132,15 +164,27 @@ public class ClaudeModeracionImagen implements ProveedorModeracionImagen {
 
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("model", modelo);
-        body.put("max_tokens", 300);
+        body.put("max_tokens", legado ? MAX_TOKENS_LEGADO : MAX_TOKENS_THINKING);
         body.put("system", SYSTEM);
         body.put("tools", List.of(tool));
-        body.put("tool_choice", Map.of("type", "tool", "name", HERRAMIENTA));
+        if (legado) {
+            body.put("tool_choice", Map.of("type", "tool", "name", HERRAMIENTA));
+        } else {
+            // Haiku 5.5 rechaza tool_choice any/tool con thinking: auto + strict + la instrucción del system.
+            body.put("tool_choice", Map.of("type", "auto"));
+            body.put("output_config", Map.of("effort", "low"));
+        }
         body.put("messages", List.of(Map.of("role", "user", "content", List.of(imagen, texto))));
         return body;
     }
 
     ResultadoProveedor interpretar(JsonNode root) {
+        if ("refusal".equals(root.path("stop_reason").asText())) {
+            // El modelo se negó a clasificar: dudoso → revisión del admin, nunca aprobada.
+            log.info("[moderacion-imagen] Claude se negó a clasificar (categoría {}): queda para revisión",
+                root.path("stop_details").path("category").asText("sin categoría"));
+            return ResultadoProveedor.error(nombre(), "el modelo se negó a clasificar");
+        }
         for (JsonNode bloque : root.path("content")) {
             if (!"tool_use".equals(bloque.path("type").asText()) || !HERRAMIENTA.equals(bloque.path("name").asText())) {
                 continue;
