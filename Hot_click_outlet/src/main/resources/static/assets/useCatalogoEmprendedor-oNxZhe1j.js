@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-Qyt-mcTb.js";function t(){return e()}export{t};
