@@ -51,6 +51,19 @@ public final class UrlExternaSegura {
 
     /** Valida esquema, puerto y destino. Devuelve la URI normalizada o lanza IllegalArgumentException. */
     public static URI validar(String rawUrl) {
+        return validar(rawUrl, false);
+    }
+
+    /**
+     * Variante para el scraper de precios (#hallazgo-4): acepta http (puerto 80) y https (puerto 443),
+     * con la misma resolución DNS y el mismo bloqueo de destinos internos (loopback, privadas, link-local
+     * incluida la metadata 169.254.169.254 de OCI/AWS, CGNAT, ULA, multicast). Usarla en cada redirección.
+     */
+    public static URI validarWeb(String rawUrl) {
+        return validar(rawUrl, true);
+    }
+
+    private static URI validar(String rawUrl, boolean permitirHttp) {
         if (rawUrl == null || rawUrl.isBlank()) throw new IllegalArgumentException("Ingresá una URL válida.");
         URI uri;
         try {
@@ -58,10 +71,14 @@ public final class UrlExternaSegura {
         } catch (Exception e) {
             throw new IllegalArgumentException("Ingresá una URL válida.");
         }
-        if (!"https".equalsIgnoreCase(uri.getScheme())) {
-            throw new IllegalArgumentException("Solo se permiten URLs https.");
+        String esquema = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+        boolean https = "https".equals(esquema);
+        boolean http = permitirHttp && "http".equals(esquema);
+        if (!https && !http) {
+            throw new IllegalArgumentException(permitirHttp ? MSG_NO_PERMITIDA : "Solo se permiten URLs https.");
         }
-        if (uri.getRawUserInfo() != null || (uri.getPort() != -1 && uri.getPort() != 443)) {
+        int puertoPermitido = https ? 443 : 80;
+        if (uri.getRawUserInfo() != null || (uri.getPort() != -1 && uri.getPort() != puertoPermitido)) {
             throw new IllegalArgumentException(MSG_NO_PERMITIDA);
         }
         String host = uri.getHost();

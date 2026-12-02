@@ -5,18 +5,8 @@ import { ICONOS_COMPRADOR } from './iconosComprador'
 import { RUTA_VENDE } from './header/useHeaderComprador'
 import { abrirAccesibilidad } from '@/components/ui/accessibility/abrirAccesibilidadApi'
 import { abrirPreferenciasCookies } from '@/components/ui/cookies/preferenciasCookiesApi'
-
-type EnlaceFooter = { clave: string; to: string }
-
-const ENLACES: EnlaceFooter[] = [
-  { clave: 'sobre', to: '/nosotros' },
-  { clave: 'envios', to: '/envios' },
-  { clave: 'devoluciones', to: '/devoluciones' },
-  { clave: 'contacto', to: '/contacto' },
-  { clave: 'terminos', to: '/terminos' },
-  { clave: 'privacidad', to: '/privacidad' },
-  { clave: 'cookies', to: '/cookies' },
-]
+import { enlacesFooter } from './blogEnMenu'
+import { useArticulosBlogPublicados } from './useArticulosBlogPublicados'
 
 /**
  * Accesos que abren una hoja, no una página (Figma `51:2590`, nota E: "desde el pie"). Ningún frame
@@ -53,9 +43,10 @@ function BannerVendedor() {
 
 function EnlacesLegales() {
   const { t } = useTranslation()
+  const enlaces = enlacesFooter(useArticulosBlogPublicados())
   return (
     <p className="text-[12px] leading-[18px] text-hc-n-600 lg:text-[13px] lg:leading-[15px]">
-      {ENLACES.map((enlace, indice) => (
+      {enlaces.map((enlace, indice) => (
         <span key={enlace.clave}>
           {indice > 0 && ' · '}
           <Link to={enlace.to} className="hover:text-hc-n-900">{t(`comprador.footer.${enlace.clave}`)}</Link>
