@@ -1,5 +1,6 @@
 package com.hotclick.service.fondo;
 
+import com.hotclick.security.TenantAwareTaskDecorator;
 import com.hotclick.service.ImageModerationService;
 import com.hotclick.service.SupabaseStorageService;
 import jakarta.annotation.PostConstruct;
@@ -8,22 +9,23 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Botón "Fondo blanco": quita el fondo de una foto de producto ya subida y la pone sobre blanco.
@@ -72,6 +74,22 @@ public class FondoBlancoService {
 
     /** Vista de un trabajo para el controlador. {@code imagenJpg} solo en LISTO. */
     public record Estado(String id, String estado, Codigo codigo, byte[] imagenJpg) {
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof Estado e && Objects.equals(id, e.id) && Objects.equals(estado, e.estado)
+                && codigo == e.codigo && Arrays.equals(imagenJpg, e.imagenJpg);
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * Objects.hash(id, estado, codigo) + Arrays.hashCode(imagenJpg);
+        }
+
+        @Override
+        public String toString() {
+            return "Estado[id=" + id + ", estado=" + estado + ", codigo=" + codigo
+                + ", imagenJpg=" + (imagenJpg == null ? "null" : imagenJpg.length + " bytes") + "]";
+        }
     }
 
     static final class Trabajo {
@@ -83,7 +101,7 @@ public class FondoBlancoService {
         final LocalDate mesReserva;
         volatile String estado = EN_COLA;
         volatile Codigo codigo;
-        volatile byte[] resultado;
+        final AtomicReference<byte[]> resultado = new AtomicReference<>();
         volatile Instant terminado;
 
         Trabajo(Long empresaId, Long usuarioId, String clave, Instant creado, LocalDate mesReserva) {
@@ -141,7 +159,7 @@ public class FondoBlancoService {
     long retencionMs = 900_000;
 
     private ClienteQuitaFondo cliente;
-    private ThreadPoolExecutor trabajador;
+    private ThreadPoolTaskExecutor trabajador;
     private volatile Instant saludHasta = Instant.EPOCH;
     private volatile boolean saludOk;
 
@@ -179,18 +197,22 @@ public class FondoBlancoService {
     /** Arranca el trabajador único con el cliente dado. */
     void iniciarCon(ClienteQuitaFondo c) {
         this.cliente = c;
-        this.trabajador = new ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS,
-            new ArrayBlockingQueue<>(Math.max(1, colaMax)), r -> {
-                Thread t = new Thread(r, "fondo-blanco");
-                t.setDaemon(true);
-                return t;
-            }, new ThreadPoolExecutor.AbortPolicy());
+        ThreadPoolTaskExecutor ex = new ThreadPoolTaskExecutor();
+        ex.setCorePoolSize(1);
+        ex.setMaxPoolSize(1);
+        ex.setQueueCapacity(Math.max(1, colaMax));
+        ex.setThreadNamePrefix("fondo-blanco-");
+        ex.setDaemon(true);
+        ex.setTaskDecorator(new TenantAwareTaskDecorator());
+        ex.setRejectedExecutionHandler(new ThreadPoolExecutor.AbortPolicy());
+        ex.initialize();
+        this.trabajador = ex;
         this.enabled = true;
     }
 
     @PreDestroy
     void detener() {
-        if (trabajador != null) trabajador.shutdownNow();
+        if (trabajador != null) trabajador.shutdown();
     }
 
     public boolean activo() {
@@ -209,7 +231,7 @@ public class FondoBlancoService {
         long activosDelDueno = trabajos.values().stream()
             .filter(t -> t.activo() && t.esDe(empresaId, usuarioId)).count();
         if (activosDelDueno >= porNegocioMax) throw new RechazoException(Codigo.COLA_LLENA);
-        if (trabajador.getQueue().remainingCapacity() == 0) throw new RechazoException(Codigo.COLA_LLENA);
+        if (trabajador.getThreadPoolExecutor().getQueue().remainingCapacity() == 0) throw new RechazoException(Codigo.COLA_LLENA);
         if (!servicioSano()) throw new RechazoException(Codigo.NO_DISPONIBLE);
 
         LocalDate mes = null;
@@ -261,7 +283,7 @@ public class FondoBlancoService {
             byte[] original = storage.leerPublico(t.clave);
             byte[] entrada = ComposicionFondoBlanco.prepararEntrada(original, ladoMax);
             byte[] recorte = cliente.quitarFondo(entrada);
-            t.resultado = ComposicionFondoBlanco.componerSobreBlanco(recorte, ladoMax);
+            t.resultado.set(ComposicionFondoBlanco.componerSobreBlanco(recorte, ladoMax));
             t.terminado = clock.instant();
             t.estado = LISTO;
         } catch (ClienteQuitaFondo.ServicioNoDisponibleException e) {
@@ -318,7 +340,7 @@ public class FondoBlancoService {
     }
 
     private static Estado vista(Trabajo t) {
-        return new Estado(t.id, t.estado, t.codigo, LISTO.equals(t.estado) ? t.resultado : null);
+        return new Estado(t.id, t.estado, t.codigo, LISTO.equals(t.estado) ? t.resultado.get() : null);
     }
 
     int trabajosEnMemoria() {
