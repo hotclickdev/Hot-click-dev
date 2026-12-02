@@ -179,3 +179,21 @@ Si ningún formato coincide con los bytes reales → `IllegalArgumentException`.
 - **Nombres de archivo:** Generados en backend (UUID + extensión), nunca el nombre original del usuario. Previene path traversal.
 - **Storage bucket:** Configurado en Supabase. Verificar que el bucket es de acceso público solo para lectura, no escritura anónima.
 - **Virus scanning:** No implementado. Para contenido de usuario a gran escala, considerar integrar un antivirus como ClamAV o servicio de escaneo.
+
+---
+
+## Catálogo PDF, navegador headless y texto en imágenes (2026-12)
+
+- **PDF de catálogo:** se exige la firma `%PDF-` al inicio (el Content-Type no basta), tope de tamaño
+  (`HOTCLICK_PDF_MAX_MB`), de páginas (`HOTCLICK_PDF_MAX_PAGINAS`), de memoria de PDFBox
+  (`HOTCLICK_PDF_MAX_MEMORIA_MB`, el resto a archivo temporal con tope) y de PDFs a la vez (`HOTCLICK_PDF_CONCURRENTES`).
+- **Páginas de PDF escaneado:** ya no se suben al bucket público al extraer. Quedan en memoria con una referencia
+  opaca (`pdf-pagina:<uuid>`) atada al usuario, y se publican, pasando por el filtro de imágenes, solo cuando ese
+  usuario confirma el producto. Lo no confirmado vence (60 min).
+- **Chrome headless:** sale a la red solo por un proxy local que permite `CONNECT` a 443 hacia IPs públicas
+  (bloquea loopback, privadas, link-local con 169.254.169.254, CGNAT, ULA) y conecta a la IP ya validada.
+  `--no-sandbox` sigue por defecto (`HOTCLICK_HEADLESS_SIN_SANDBOX`) porque el seccomp por defecto de Docker no
+  permite user namespaces; se compensa con usuario sin root, `--jitless`, sin extensiones y un render a la vez.
+- **Texto dentro de la imagen:** Google Vision `TEXT_DETECTION` en la misma llamada que SafeSearch. Texto con
+  forma de instrucción, teléfono/WhatsApp/SINPE/correo o enlace web manda la foto a revisión del admin.
+  Se guardan solo las categorías, nunca el texto (`HOTCLICK_MODERACION_TEXTO_EN_IMAGEN`).
