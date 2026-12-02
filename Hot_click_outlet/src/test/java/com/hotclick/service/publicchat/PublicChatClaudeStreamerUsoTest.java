@@ -13,7 +13,7 @@ class PublicChatClaudeStreamerUsoTest {
 
     private final PublicChatClaudeStreamer streamer = new PublicChatClaudeStreamer(
         new ObjectMapper(), new PublicChatPromptBuilder(), mock(PublicChatMockResponses.class),
-        mock(ClaudeUsoRegistrador.class));
+        mock(ClaudeUsoRegistrador.class), com.hotclick.service.ai.FiltroSalidaIa.porDefecto());
 
     @Test
     @DisplayName("message_start aporta input y cache; message_delta el output final")

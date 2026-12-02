@@ -3,6 +3,7 @@ package com.hotclick.service.copilot;
 import com.hotclick.model.Empresa;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.service.AiQuotaService;
+import com.hotclick.service.ai.FiltroSalidaIa;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,6 +33,7 @@ public class AiCopilotSyncChatService {
     @Autowired private AiCopilotToolExecutor    toolExecutor;
     @Autowired private AiCopilotClaudeClient    claudeClient;
     @Autowired private AiCopilotMessageStore    messageStore;
+    @Autowired private FiltroSalidaIa           filtroSalida;
 
     private boolean isClaudeEnabled() {
         return claudeApiKey != null && !claudeApiKey.isBlank();
@@ -108,7 +110,10 @@ public class AiCopilotSyncChatService {
                 completarConClaude(empresaId, empresa, userMessage, nombreUsuario, puedeGestionar, esDueno);
             if (loop == null) return null;
 
-            String texto = AiCopilotTextoRespuesta.normalizar(loop.texto(), AiCopilotTextoRespuesta.MAX_CHARS);
+            // Filtro determinista antes de guardar y de mandar a Telegram: sin enlaces externos,
+            // teléfonos, cuentas ni correos aunque un dato de terceros haya inyectado instrucciones.
+            String texto = filtroSalida.filtrar(
+                AiCopilotTextoRespuesta.normalizar(loop.texto(), AiCopilotTextoRespuesta.MAX_CHARS));
             messageStore.saveMsg(empresa, "assistant", texto, loop.tokensOut());
             aiQuotaService.actualizarTokens(empresaId, loop.uso());
             return new ChatConAccionesResultado(texto, loop.accionPropuesta());
