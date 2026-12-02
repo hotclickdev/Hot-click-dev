@@ -3,6 +3,7 @@ import { productService } from '@/services/productService'
 import { useTranslation } from 'react-i18next'
 import CloseIcon from '@/components/ui/CloseIcon'
 import { comprimirParaSubir, MAX_BYTES_IMAGEN } from '@/utils/comprimirImagen'
+import { confirmarAntesDeSubir } from '@/utils/avisoDesnudez/confirmarFoto'
 
 const MAX_FOTOS = 10
 
@@ -54,14 +55,19 @@ export default function MultiImagePicker({ imagenes = [], onChange }: MultiImage
     setError('')
     setUploadingCount(toUpload.length)
     const results = await Promise.allSettled(
-      toUpload.map(async (f) => {
+      toUpload.map(async (f): Promise<string | null> => {
+        // Aviso de desnudez (local, nunca bloquea): si el vendedor elige otra, esta foto no se sube.
+        if (!(await confirmarAntesDeSubir(f))) return null
         // Se achica en el navegador (2048 px, JPEG 0,85) y recién después se mide contra el tope.
         const lista = await comprimirParaSubir(f)
         if (lista.size > MAX_BYTES_IMAGEN) throw new Error(`${f.name}: máx 10 MB`)
         return uploadImagen(lista)
       })
     )
-    const newUrls = results.filter((r) => r.status === 'fulfilled').map((r) => r.value)
+    const newUrls = results
+      .filter((r) => r.status === 'fulfilled')
+      .map((r) => r.value)
+      .filter((url): url is string => url !== null)
     const failed  = results.filter((r) => r.status === 'rejected').map((r) => mensajeFallo(r.reason))
     if (failed.length > 0) setError(failed[0] ?? '')
     if (newUrls.length > 0) onChange([...imagenes, ...newUrls])
