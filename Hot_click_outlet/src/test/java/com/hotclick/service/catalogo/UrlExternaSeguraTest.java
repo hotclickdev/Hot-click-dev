@@ -53,4 +53,34 @@ class UrlExternaSeguraTest {
         assertThatThrownBy(() -> UrlExternaSegura.descargar("https://127.0.0.1/", 1024, 1000, "t"))
             .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    @DisplayName("Hallazgo 4 | validarWeb acepta http/https públicos en puertos estándar")
+    void validarWebAceptaPublico() {
+        UrlExternaSegura.RESOLVER.set(h -> new InetAddress[]{InetAddress.getByName("93.184.216.34")});
+        assertThat(UrlExternaSegura.validarWeb("http://tienda.example.com/x").getScheme()).isEqualTo("http");
+        assertThat(UrlExternaSegura.validarWeb("https://tienda.example.com/x").getScheme()).isEqualTo("https");
+        assertThat(UrlExternaSegura.validarWeb("http://tienda.example.com:80/x").getHost()).isEqualTo("tienda.example.com");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "http://169.254.169.254/opc/v2/instance/", "http://169.254.0.2/", "http://10.0.0.5/", "http://127.0.0.1/",
+        "http://tienda.example.com:8080/", "http://tienda.example.com:443/", "https://tienda.example.com:80/",
+        "ftp://tienda.example.com/", "file:///etc/passwd", "http://user@tienda.example.com/"
+    })
+    @DisplayName("Hallazgo 4 | validarWeb bloquea metadata de OCI, red interna, puertos y esquemas")
+    void validarWebRechaza(String url) {
+        UrlExternaSegura.RESOLVER.set(h -> h.matches("[a-z.]+")
+            ? new InetAddress[]{InetAddress.getByName("93.184.216.34")} : InetAddress.getAllByName(h));
+        assertThatThrownBy(() -> UrlExternaSegura.validarWeb(url)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("Hallazgo 4 | validarWeb: nombre público que resuelve a la metadata se rechaza")
+    void validarWebDnsAMetadata() {
+        UrlExternaSegura.RESOLVER.set(h -> new InetAddress[]{InetAddress.getByName("169.254.169.254")});
+        assertThatThrownBy(() -> UrlExternaSegura.validarWeb("http://precios.example.com/"))
+            .hasMessage(UrlExternaSegura.MSG_NO_PERMITIDA);
+    }
 }

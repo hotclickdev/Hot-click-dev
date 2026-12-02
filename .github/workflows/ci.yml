@@ -43,7 +43,9 @@ jobs:
           SENDGRID_API_KEY: placeholder
           AWS_ACCESS_KEY_ID: placeholder
           AWS_SECRET_ACCESS_KEY: placeholder
-          HOTCLICK_NUMEROS_PROHIBIDOS: ${{ secrets.HOTCLICK_NUMEROS_PROHIBIDOS }}
+          # Hallazgo 1 (2026-12-01): un PR de rama creada por un bot (hotfix/sentry-*, actor *[bot])
+          # corre código no revisado en mvn test: no recibe secretos.
+          HOTCLICK_NUMEROS_PROHIBIDOS: ${{ !(github.event_name == 'pull_request' && (startsWith(github.head_ref, 'hotfix/sentry-') || endsWith(github.actor, '[bot]'))) && secrets.HOTCLICK_NUMEROS_PROHIBIDOS || '' }}
 
       - name: "Autotest gate Flyway base vacía"
         if: always()
