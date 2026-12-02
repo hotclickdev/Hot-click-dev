@@ -7,6 +7,7 @@ import com.hotclick.repository.ImagenModeracionEventoRepository;
 import com.hotclick.repository.ImagenModeradaRepository;
 import com.hotclick.security.CompanyScope;
 import com.hotclick.service.moderacion.AnalizadorImagen;
+import com.hotclick.service.moderacion.AvisoModeracionAdmin;
 import com.hotclick.service.moderacion.ImagenRechazadaException;
 import com.hotclick.service.moderacion.PoliticaModeracionImagen;
 import com.hotclick.service.storage.StorageImageValidator;
@@ -71,6 +72,7 @@ public class ImageModerationService {
     private final ImagenModeracionEventoRepository eventos;
     private final CompanyScope companyScope;
     private final Executor executor;
+    private final AvisoModeracionAdmin aviso;
 
     @Value("${hotclick.moderacion.imagenes.modo:sombra}")
     String modo = MODO_SOMBRA;
@@ -84,13 +86,15 @@ public class ImageModerationService {
     @Autowired
     public ImageModerationService(AnalizadorImagen analizador, SupabaseStorageService storage,
                                   ImagenModeradaRepository repo, ImagenModeracionEventoRepository eventos,
-                                  CompanyScope companyScope, @Qualifier("taskExecutor") Executor executor) {
+                                  CompanyScope companyScope, @Qualifier("taskExecutor") Executor executor,
+                                  AvisoModeracionAdmin aviso) {
         this.analizador = analizador;
         this.storage = storage;
         this.repo = repo;
         this.eventos = eventos;
         this.companyScope = companyScope;
         this.executor = executor;
+        this.aviso = aviso;
     }
 
     @PostConstruct
@@ -177,7 +181,7 @@ public class ImageModerationService {
         fila.setClaveCuarentena(storage.subirCuarentena(bytes, normalizarExt(ext)));
         guardarConEvento(fila, ACTOR_SISTEMA, fila.getEstado(), v.motivo(), v);
         if (ImagenModerada.RECHAZADA.equals(v.estado())) {
-            alertarSiMenor(fila);
+            alertarRechazoGrave(fila);
             throw new ImagenRechazadaException(v.motivo());
         }
         return RUTA_PUBLICA + fila.getUuid();
@@ -204,7 +208,7 @@ public class ImageModerationService {
             AnalizadorImagen.Veredicto v = veredictoPrevioOAnalizar(fila.getSha256(), bytes, timeoutSombraMs);
             aplicarVeredicto(fila, v);
             guardarConEvento(fila, ACTOR_SISTEMA, fila.getEstado(), v.motivo(), v);
-            if (ImagenModerada.RECHAZADA.equals(fila.getEstado())) alertarSiMenor(fila);
+            if (ImagenModerada.RECHAZADA.equals(fila.getEstado())) alertarRechazoGrave(fila);
         } catch (Exception e) {
             log.warn("[moderacion-imagen] análisis en segundo plano falló (id={}): {}", id, e.getClass().getSimpleName());
         }
@@ -249,12 +253,17 @@ public class ImageModerationService {
             v == null ? null : v.puntajesJson(), v == null ? null : (int) Math.min(Integer.MAX_VALUE, v.latenciaMs())));
     }
 
-    /** Señal de menor + contexto sexual: se conserva la evidencia y se alerta (sin datos personales en el log). */
-    private void alertarSiMenor(ImagenModerada fila) {
+    /**
+     * Rechazo grave (posible menor en contexto sexual, desnudez explícita, gore, drogas): la evidencia ya quedó
+     * guardada y se avisa al admin por el canal interno, SIN la foto ni su URL. Nada se envía a terceros.
+     * En modo sombra también avisa, marcado como modo prueba.
+     */
+    private void alertarRechazoGrave(ImagenModerada fila) {
         if (PoliticaModeracionImagen.MOTIVO_MENOR.equals(fila.getMotivo())) {
             log.error("[moderacion-imagen] ALERTA: posible menor en contexto sexual. Imagen id={} (conservar evidencia, "
                 + "revisar deber de denuncia).", fila.getId());
         }
+        if (aviso != null) aviso.avisar(fila);
     }
 
     // ── Revisión del admin ─────────────────────────────────────────────────────
@@ -337,6 +346,7 @@ public class ImageModerationService {
             AnalizadorImagen.Veredicto v = veredictoPrevioOAnalizar(fila.getSha256(), bytes, timeoutSombraMs);
             aplicarVeredicto(fila, v);
             guardarConEvento(fila, "remoderacion", fila.getEstado(), v.motivo(), v);
+            if (ImagenModerada.RECHAZADA.equals(fila.getEstado())) alertarRechazoGrave(fila);
             return true;
         } catch (Exception e) {
             log.warn("[moderacion-imagen] re-moderación: no se pudo leer una foto: {}", e.getClass().getSimpleName());

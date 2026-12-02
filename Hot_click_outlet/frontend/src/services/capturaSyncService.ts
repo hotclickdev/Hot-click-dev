@@ -11,6 +11,12 @@ const MAX_INTENTOS_SYNC = 5
 /** Persistido tras POST OK; si el delete falla, el reintento solo limpia la cola. */
 const MARCA_POST_OK = 'HC_POST_OK'
 
+/** Import diferido del aviso; si el chunk no baja (sin red), la foto se sube sin aviso. */
+async function fotoConfirmada(file: File): Promise<boolean> {
+  const aviso = await import('@/utils/avisoDesnudez/confirmarFoto').catch(() => null)
+  return aviso ? aviso.confirmarAntesDeSubir(file, { sinReemplazo: true }) : true
+}
+
 /**
  * Sincroniza la cola de captura offline: sube foto si hay blob, luego POST línea.
  * Tras un POST exitoso se marca HC_POST_OK antes de borrar — evita doble POST si
@@ -40,8 +46,11 @@ export async function procesarColaCaptura() {
       const payload = { ...(item.payload as LineaRequest) }
       if (item.fotoBlob) {
         const file = new File([item.fotoBlob], 'captura.jpg', { type: 'image/jpeg' })
-        const { data } = await inventarioPaqueteService.subirImagen(file)
-        payload.imagenUrl = data.url
+        // Aviso de desnudez: acá no hay selector para elegir otra; si no la confirma, la línea se sube sin foto.
+        if (await fotoConfirmada(file)) {
+          const { data } = await inventarioPaqueteService.subirImagen(file)
+          payload.imagenUrl = data.url
+        }
       }
       await inventarioPaqueteService.agregarLinea(item.paqueteId, payload)
       await actualizarCapturaEstado(item.id, 'OK', MARCA_POST_OK)

@@ -1,0 +1,8 @@
+{
+  "titulo": "¿Es la foto correcta?",
+  "mensaje": "Esta foto podría mostrar desnudez. HotClick no permite ese contenido. ¿Seguro que es la foto correcta?",
+  "privacidad": "Se revisó en tu dispositivo; la foto no se envía para esto.",
+  "subirIgual": "Subir igual",
+  "elegirOtra": "Elegir otra",
+  "noSubir": "No subir la foto"
+}

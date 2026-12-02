@@ -6,6 +6,7 @@ import {
   unwrapEmpresa,
 } from '@/pages/admin/mi-empresa/miEmpresaHelpers'
 import { empresaService } from '@/services/empresaService'
+import { confirmarAntesDeSubir } from '@/utils/avisoDesnudez/confirmarFoto'
 import { armarDescripcion } from './datosNegocioHelpers'
 import { urlSubida } from './vitrinaUrl'
 
@@ -76,6 +77,7 @@ export function useVitrinaEditable() {
     if (!file) return
     setSubiendo(tipo)
     try {
+      if (!(await confirmarAntesDeSubir(file))) return
       const fd = new FormData()
       fd.append('file', file)
       const { data } = tipo === 'logo'
