@@ -45,7 +45,7 @@ public class CatalogoPdfExtractor {
     static final String MSG_DEMASIADAS_PAGINAS = "El PDF tiene demasiadas páginas (máximo %d). Dividilo en partes.";
     static final String MSG_OCUPADO = "Hay otros catálogos PDF procesándose. Intentá de nuevo en un momento.";
 
-    /** Hallazgo 11: PDFs procesándose a la vez en todo el servidor (cada uno puede usar bastante memoria). */
+    /** Hallazgo 11: PDFs procesándose a la vez en el servidor (cada uno puede usar bastante memoria). */
     private final Semaphore enProceso;
     private final CatalogoClaudeClient claudeClient;
     private final PaginasPdfPendientes paginasPendientes;

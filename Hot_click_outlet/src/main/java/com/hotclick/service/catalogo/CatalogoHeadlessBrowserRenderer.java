@@ -65,7 +65,7 @@ public class CatalogoHeadlessBrowserRenderer {
             "--no-first-run",
             "--no-pings",
             "--js-flags=--jitless",
-            // Todo el tráfico por el proxy que valida destinos; "<-loopback>" quita la excepción implícita
+            // El tráfico entero va por el proxy que valida destinos; "<-loopback>" quita la excepción implícita
             // de Chrome para localhost (si no, http://127.0.0.1 saldría directo).
             "--proxy-server=http://127.0.0.1:" + puertoProxy,
             "--proxy-bypass-list=<-loopback>",

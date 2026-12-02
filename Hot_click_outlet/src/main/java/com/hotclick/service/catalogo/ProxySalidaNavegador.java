@@ -18,11 +18,12 @@ import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
 
 /**
- * Hallazgo 11: proxy de salida del Chrome headless del importador. Chrome no sale a la red directo: todo
+ * Hallazgo 11: proxy de salida del Chrome headless del importador. Chrome no sale a la red directo: cada petición
  * (la página, sus scripts, fetch/XHR, imágenes, WebSockets) pasa por acá con {@code --proxy-server}.
  *
  * <ul>
@@ -42,6 +43,8 @@ final class ProxySalidaNavegador implements Closeable {
     static final long MAX_BYTES_TUNEL = 25L * 1024 * 1024;
     private static final int TIMEOUT_CONECTAR_MS = 8_000;
     private static final int TIMEOUT_INACTIVO_MS = 20_000;
+    /** Hilos de plataforma daemon: E/S de sockets bloqueante y pocos a la vez (tope de conexiones). */
+    private static final ThreadFactory HILOS = Thread.ofPlatform().daemon().name("proxy-navegador-", 0).factory();
 
     private final ServerSocket servidor;
     private final Predicate<InetAddress> esInterna;
@@ -54,16 +57,11 @@ final class ProxySalidaNavegador implements Closeable {
         this.esInterna = esInterna;
         this.servidor = new ServerSocket();
         servidor.bind(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 64);
-        Thread.ofVirtual().name("proxy-navegador").start(this::aceptar);
+        HILOS.newThread(this::aceptar).start();
     }
 
     static ProxySalidaNavegador iniciar() throws IOException {
         return new ProxySalidaNavegador(UrlExternaSegura::esInterna);
-    }
-
-    /** Solo tests: permite un destino local (servidor de eco) que en producción se bloquearía. */
-    static ProxySalidaNavegador iniciarParaPrueba(Predicate<InetAddress> esInterna) throws IOException {
-        return new ProxySalidaNavegador(esInterna);
     }
 
     int puerto() {
@@ -85,7 +83,7 @@ final class ProxySalidaNavegador implements Closeable {
                     continue;
                 }
                 abiertos.add(cliente);
-                Thread.ofVirtual().start(() -> atender(cliente));
+                HILOS.newThread(() -> atender(cliente)).start();
             } catch (IOException e) {
                 if (!cerrado) log.debug("[proxy-navegador] accept: {}", e.getClass().getSimpleName());
             }
@@ -93,8 +91,7 @@ final class ProxySalidaNavegador implements Closeable {
     }
 
     private void atender(Socket cliente) {
-        Socket destino = null;
-        try {
+        try (cliente) {
             cliente.setSoTimeout(TIMEOUT_INACTIVO_MS);
             String peticion = leerEncabezado(cliente.getInputStream());
             InetSocketAddress ip = peticion == null ? null : destinoPermitido(peticion);
@@ -103,27 +100,31 @@ final class ProxySalidaNavegador implements Closeable {
                 responder(cliente, "403 Forbidden");
                 return;
             }
-            destino = new Socket();
-            abiertos.add(destino);
-            destino.connect(ip, TIMEOUT_CONECTAR_MS);
-            destino.setSoTimeout(TIMEOUT_INACTIVO_MS);
-            responder(cliente, "200 Connection Established");
-            Socket haciaDestino = destino;
-            Thread subida = Thread.ofVirtual().start(() -> copiar(cliente, haciaDestino));
-            copiar(destino, cliente);
-            subida.join(TIMEOUT_INACTIVO_MS);
+            tunel(cliente, ip);
         } catch (IOException e) {
             log.debug("[proxy-navegador] túnel: {}", e.getClass().getSimpleName());
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
         } finally {
-            cerrarSilencioso(cliente);
             abiertos.remove(cliente);
-            if (destino != null) {
-                cerrarSilencioso(destino);
+            activas.decrementAndGet();
+        }
+    }
+
+    private void tunel(Socket cliente, InetSocketAddress ip) throws IOException {
+        try (Socket destino = new Socket()) {
+            abiertos.add(destino);
+            try {
+                destino.connect(ip, TIMEOUT_CONECTAR_MS);
+                destino.setSoTimeout(TIMEOUT_INACTIVO_MS);
+                responder(cliente, "200 Connection Established");
+                Thread subida = HILOS.newThread(() -> copiar(cliente, destino));
+                subida.start();
+                copiar(destino, cliente);
+                subida.join(TIMEOUT_INACTIVO_MS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } finally {
                 abiertos.remove(destino);
             }
-            activas.decrementAndGet();
         }
     }
 

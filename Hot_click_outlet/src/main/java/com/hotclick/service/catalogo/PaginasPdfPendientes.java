@@ -29,9 +29,17 @@ public class PaginasPdfPendientes {
 
     public static final String PREFIJO = "pdf-pagina:";
 
-    private record Pagina(byte[] jpg, String duenio, Instant vence, String urlPublicada) {
-        Pagina conUrl(String url) {
-            return new Pagina(jpg, duenio, vence, url);
+    /** Página pendiente. La URL se llena una sola vez, al publicarla (bajo el candado de la propia página). */
+    private static final class Pagina {
+        private final byte[] jpg;
+        private final String duenio;
+        private final Instant vence;
+        private String urlPublicada;
+
+        Pagina(byte[] jpg, String duenio, Instant vence) {
+            this.jpg = jpg;
+            this.duenio = duenio;
+            this.vence = vence;
         }
     }
 
@@ -62,13 +70,13 @@ public class PaginasPdfPendientes {
     public synchronized String guardar(byte[] jpg) {
         purgarVencidas();
         String ref = PREFIJO + UUID.randomUUID();
-        paginas.put(ref, new Pagina(jpg.clone(), usuarioActual(), reloj.instant().plus(ttl), null));
+        paginas.put(ref, new Pagina(jpg.clone(), usuarioActual(), reloj.instant().plus(ttl)));
         bytesActuales += jpg.length;
         Iterator<Map.Entry<String, Pagina>> it = paginas.entrySet().iterator();
         while (bytesActuales > maxBytes && it.hasNext()) {
             Map.Entry<String, Pagina> masVieja = it.next();
             if (masVieja.getKey().equals(ref)) break;
-            bytesActuales -= masVieja.getValue().jpg().length;
+            bytesActuales -= masVieja.getValue().jpg.length;
             it.remove();
         }
         return ref;
@@ -78,15 +86,20 @@ public class PaginasPdfPendientes {
      * Publica la página (una sola vez: varios productos pueden salir de la misma página) con la función dada,
      * solo si la pide el mismo usuario que subió el PDF y no venció. Devuelve la URL pública o null.
      */
-    public synchronized String publicar(String ref, Function<byte[], String> subir) {
-        purgarVencidas();
-        Pagina p = paginas.get(ref);
+    public String publicar(String ref, Function<byte[], String> subir) {
         String usuario = usuarioActual();
-        if (p == null || usuario.isEmpty() || !p.duenio().equals(usuario)) return null;
-        if (p.urlPublicada() != null) return p.urlPublicada();
-        String url = subir.apply(p.jpg());
-        if (url != null) paginas.put(ref, p.conUrl(url));
-        return url;
+        if (usuario.isEmpty()) return null;
+        Pagina p;
+        synchronized (this) {
+            purgarVencidas();
+            p = paginas.get(ref);
+        }
+        if (p == null || !p.duenio.equals(usuario)) return null;
+        // La subida (red) va fuera del candado general: no frena a otros usuarios.
+        synchronized (p) {
+            if (p.urlPublicada == null) p.urlPublicada = subir.apply(p.jpg);
+            return p.urlPublicada;
+        }
     }
 
     synchronized int cantidad() {
@@ -98,8 +111,8 @@ public class PaginasPdfPendientes {
         Iterator<Map.Entry<String, Pagina>> it = paginas.entrySet().iterator();
         while (it.hasNext()) {
             Pagina p = it.next().getValue();
-            if (p.vence().isBefore(ahora)) {
-                bytesActuales -= p.jpg().length;
+            if (p.vence.isBefore(ahora)) {
+                bytesActuales -= p.jpg.length;
                 it.remove();
             }
         }
