@@ -95,6 +95,9 @@ final class SecurityAuthorizationRules {
             .requestMatchers("/api/crm/**").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
             // SEC-02: stock solo ADMIN/EMPRENDEDOR; la empresa se valida en StockController
             .requestMatchers("/api/stock/**").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
+            // Hallazgo 4 (2026-12-01): extracción de precios con IA y scraper solo para ADMIN/EMPRENDEDOR;
+            // la empresa del producto se valida en ExtraccionController (otra tienda → 404)
+            .requestMatchers("/api/extraccion/**").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
             .requestMatchers(GET, "/api/division-territorial").permitAll()
             .requestMatchers(GET, "/api/categorias").permitAll()
             .requestMatchers(GET, "/api/categorias/**").permitAll()
