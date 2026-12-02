@@ -92,7 +92,9 @@ public class AnalizadorImagen {
 
     /**
      * Versión mínima que sale del servidor: lado mayor ≤ 768 px, JPEG calidad 0,8, sin EXIF/GPS.
-     * Mismo tope anti-bomba y semáforo de decodificación que las subidas.
+     * Mismo tope anti-bomba y semáforo de decodificación que las subidas. En GIF y WebP animados se lee solo
+     * el primer cuadro, que es justo lo que se guarda: {@code StorageImageValidator.normalizar} los convierte a
+     * un cuadro estático y nunca se publica la animación.
      */
     static byte[] reducir(byte[] bytes) throws Exception {
         VALIDADOR.verificarDimensiones(bytes);

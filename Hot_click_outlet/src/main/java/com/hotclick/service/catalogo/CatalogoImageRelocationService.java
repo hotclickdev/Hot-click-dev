@@ -29,7 +29,10 @@ public class CatalogoImageRelocationService {
             return null;
         }
         if (!s3PublicUrl.isBlank() && urlOrigen.startsWith(s3PublicUrl)) {
-            return urlOrigen;
+            // Ya es de nuestro bucket: solo vale si el sistema la registró y el filtro la deja usar.
+            String base = com.hotclick.service.storage.StorageUrlHelper.sinBarraFinal(s3PublicUrl) + "/";
+            String clave = urlOrigen.startsWith(base) ? urlOrigen.substring(base.length()) : null;
+            return clave != null && moderacion.clavePublicaUsable(clave) ? urlOrigen : null;
         }
 
         try {

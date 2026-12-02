@@ -17,7 +17,7 @@ import java.util.UUID;
 
 /**
  * Uploads a S3 (certificados privados e imágenes públicas).
- * Extraído bit-idéntico de SupabaseStorageService — no cambia comportamiento.
+ * Toda imagen se re-codifica antes de guardarse ({@link StorageImageValidator#normalizar}).
  */
 public class StorageUploadHelper {
 
@@ -105,16 +105,30 @@ public class StorageUploadHelper {
         if (!FOTOS_COMPRA.contains(ext)) {
             throw new IllegalArgumentException("La foto debe ser JPG, PNG o WebP");
         }
-        bytes = validator.sanitizarImagen(bytes, ext);
+        StorageImageValidator.ImagenLimpia limpia = validator.normalizar(bytes, ext);
+        String claveFinal = conExtension(key, limpia.extension());
         s3Client.putObject(
             PutObjectRequest.builder()
                 .bucket(bucket)
-                .key(key)
-                .contentType(StorageUrlHelper.ALLOWED_EXTENSIONS.get(ext))
+                .key(claveFinal)
+                .contentType(limpia.contentType())
                 .build(),
-            RequestBody.fromBytes(bytes)
+            RequestBody.fromBytes(limpia.bytes())
         );
-        return key;
+        return claveFinal;
+    }
+
+    /**
+     * La re-codificación puede cambiar el formato (WebP → JPG/PNG): la clave pasa a llevar la extensión real
+     * para que el Content-Type y el nombre coincidan con los bytes guardados.
+     */
+    static String conExtension(String key, String extension) {
+        String actual = StorageUrlHelper.obtenerExtension(key);
+        if (actual.equals(extension) || ("jpeg".equals(actual) && "jpg".equals(extension))) return key;
+        int punto = key.lastIndexOf('.');
+        int barra = key.lastIndexOf('/');
+        String base = punto > barra ? key.substring(0, punto) : key;
+        return base + "." + extension;
     }
 
     /**
@@ -165,13 +179,12 @@ public class StorageUploadHelper {
     public String subirImagen(MultipartFile file, String carpeta, String bucket, String publicUrl) throws IOException {
         byte[] bytes = validator.validarArchivo(file);
         String ext = StorageUrlHelper.obtenerExtension(file.getOriginalFilename());
-        bytes = validator.sanitizarImagen(bytes, ext);
-        String contentType = StorageUrlHelper.ALLOWED_EXTENSIONS.get(ext);
-        String path = carpeta + "/" + UUID.randomUUID() + "." + ext;
+        StorageImageValidator.ImagenLimpia limpia = validator.normalizar(bytes, ext);
+        String path = carpeta + "/" + UUID.randomUUID() + "." + limpia.extension();
 
         s3Client.putObject(
-                requestPublico(bucket, path, contentType),
-                RequestBody.fromBytes(bytes)
+                requestPublico(bucket, path, limpia.contentType()),
+                RequestBody.fromBytes(limpia.bytes())
         );
 
         return StorageUrlHelper.urlPublica(publicUrl, path);
@@ -197,13 +210,12 @@ public class StorageUploadHelper {
         if (!validator.tienesMagicBytesValidos(ext, bytes))
             throw new IllegalArgumentException("El contenido del archivo no coincide con su extensión");
 
-        bytes = validator.sanitizarImagen(bytes, ext);
-        String contentType = StorageUrlHelper.ALLOWED_EXTENSIONS.get(ext);
-        String path = carpeta + "/" + UUID.randomUUID() + "." + ext;
+        StorageImageValidator.ImagenLimpia limpia = validator.normalizar(bytes, ext);
+        String path = carpeta + "/" + UUID.randomUUID() + "." + limpia.extension();
 
         s3Client.putObject(
-                requestPublico(bucket, path, contentType),
-                RequestBody.fromBytes(bytes)
+                requestPublico(bucket, path, limpia.contentType()),
+                RequestBody.fromBytes(limpia.bytes())
         );
 
         return StorageUrlHelper.urlPublica(publicUrl, path);
