@@ -22,6 +22,7 @@ import static org.mockito.Mockito.*;
 
 /** Hallazgo 2: las fotos de solicitudes sin cuenta van a privado, pasan por el filtro y solo se sirven firmadas. */
 class SolicitudServicioFotosTest {
+    private static final String CLAVE_PRUEBA = "valor-de-prueba-sin-uso";
 
     private static final String NOMBRE = "123e4567-e89b-12d3-a456-426614174000.jpg";
     private ImageModerationService moderacion;
@@ -34,7 +35,7 @@ class SolicitudServicioFotosTest {
         moderacion = mock(ImageModerationService.class);
         storage = mock(SupabaseStorageService.class);
         fotos = new SolicitudServicioFotos(moderacion, storage);
-        fotos.secret = "clave-de-prueba";
+        fotos.secret = CLAVE_PRUEBA;
         fotos.appUrl = "https://hotclick.test/";
         fotos.relojSegundos = () -> ahora;
     }

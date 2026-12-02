@@ -138,9 +138,12 @@ public class SolicitudServicioController {
         }
     }
 
+    /** Tope de solicitudes por respuesta (vienen de la más nueva a la más vieja). */
+    private static final int MAX_LISTA = 1000;
+
     /** Copias sin estado JPA (no se tocan las filas) con las referencias de fotos cambiadas por URLs firmadas. */
     private List<SolicitudServicio> conFotosFirmadas(List<SolicitudServicio> lista, boolean admin) {
-        return lista.stream().map(o -> {
+        return lista.stream().limit(MAX_LISTA).map(o -> {
             SolicitudServicio c = new SolicitudServicio();
             c.setId(o.getId());
             c.setUsuario(o.getUsuario());

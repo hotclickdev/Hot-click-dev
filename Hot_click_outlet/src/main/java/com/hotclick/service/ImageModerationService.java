@@ -223,14 +223,14 @@ public class ImageModerationService {
     public boolean clavePublicaUsable(String clave) {
         if (clave == null || clave.isBlank()) return false;
         if (MODO_OFF.equals(modo())) return true;
-        return repo.findFirstByClavePublicaOrderByIdDesc(clave).map(this::filaUsable).orElse(false);
+        ImagenModerada fila = repo.findFirstByClavePublicaOrderByIdDesc(clave).orElse(null);
+        return fila != null && filaUsable(fila);
     }
 
     /** URL "en revisión" ({@link #RUTA_PUBLICA}{@code uuid}): solo si la fila existe, es pública y no está rechazada. */
     public boolean enRevisionUsable(String uuid) {
-        return repo.findByUuid(uuid)
-            .map(f -> !esPrivada(f) && !ImagenModerada.RECHAZADA.equals(f.getEstado()))
-            .orElse(false);
+        ImagenModerada fila = repo.findByUuid(uuid).orElse(null);
+        return fila != null && !esPrivada(fila) && !ImagenModerada.RECHAZADA.equals(fila.getEstado());
     }
 
     private boolean filaUsable(ImagenModerada f) {
