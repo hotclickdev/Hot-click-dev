@@ -63,6 +63,7 @@ class FiltroSalidaIaTest {
     @ValueSource(strings = {
         "Mirá https://evil.example.com/?d=clientes ahora",
         "Mirá http://10.0.0.1/x ahora",
+        "Mirá 10.0.0.1/x ahora",
         "Mirá evil-ejemplo.com/pago ahora",
         "Mirá www.ejemplo-falso.net ahora",
         "Mirá wa.me/50688888888 ahora",

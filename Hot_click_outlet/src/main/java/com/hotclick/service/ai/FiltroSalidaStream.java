@@ -31,7 +31,9 @@ public final class FiltroSalidaStream {
         int corte = ultimoCorteSeguro(pendiente);
         if (corte <= 0) return "";
         String listo = pendiente.substring(0, corte);
-        pendiente.delete(0, corte);
+        String resto = pendiente.substring(corte);
+        pendiente.setLength(0);
+        pendiente.append(resto);
         return filtro.filtrarSinNota(listo);
     }
 
@@ -62,7 +64,7 @@ public final class FiltroSalidaStream {
 
     private static boolean anteriorEsParteDeNumero(CharSequence s, int i) {
         int j = i - 1;
-        while (j >= 0 && (s.charAt(j) == ' ' || s.charAt(j) == ' ')) j--;
+        while (j >= 0 && Character.isSpaceChar(s.charAt(j))) j--;
         if (j < 0) return false;
         char p = s.charAt(j);
         return Character.isDigit(p) || "+-.()/".indexOf(p) >= 0;

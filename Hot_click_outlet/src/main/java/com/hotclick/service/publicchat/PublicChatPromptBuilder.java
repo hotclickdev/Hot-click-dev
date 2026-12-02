@@ -53,14 +53,18 @@ class PublicChatPromptBuilder {
             : "Podés escribirnos directo por WhatsApp: https://wa.me/" + wa;
     }
 
+    /** Lo que se sabe del cliente y de la conversación para armar el prompt de ventas. */
+    record Opciones(boolean isEnglish, boolean isGift, Long maxBudget, Set<String> negations,
+                    boolean afterHours, boolean mostrarFichas) {}
+
     public String buildSalesSystemPrompt(String nombreTienda, boolean marketplace, String context,
-                                         List<Map<String, Object>> productos,
-                                         boolean isEnglish, boolean isGift,
-                                         Long maxBudget, Set<String> negations,
-                                         boolean afterHours, boolean mostrarFichas) {
+                                         List<Map<String, Object>> productos, Opciones op) {
+        boolean isEnglish = op.isEnglish();
+        boolean afterHours = op.afterHours();
+        boolean mostrarFichas = op.mostrarFichas();
         String nombre = nombreSeguro(nombreTienda);
         String productosTxt = formatearListaProductos(productos, mostrarFichas);
-        String estrategia = estrategiaVenta(context, isGift, maxBudget, negations);
+        String estrategia = estrategiaVenta(context, op.isGift(), op.maxBudget(), op.negations());
         String datosTienda = datosTienda(nombre, marketplace);
         String horarioNote = afterHours
             ? "\nNOTA: Es fuera del horario de atención (8am–8pm CR). Mencioná que los pedidos se procesan igual y que el equipo responderá al día siguiente si escriben al WhatsApp."
@@ -213,17 +217,12 @@ class PublicChatPromptBuilder {
                 """, total);
         }
         if (context != null && context.startsWith("PRODUCTO:")) {
-            String[] parts = context.split(":", 4);
-            // El nombre lo manda el navegador: dato no confiable, en una línea y delimitado.
-            String nomProd = parts.length > 1 ? DatosNoConfiables.limpiarEnLinea(parts[1], 120) : "";
-            String visto = nomProd.isEmpty() ? "este producto"
-                : DatosNoConfiables.INICIO + nomProd + DatosNoConfiables.FIN;
             return String.format("""
                 El cliente está viendo %s.
                 OBJETIVO: Convencelo. Destacá el beneficio principal con datos de la ficha (specs/uso).
                 No inventes urgencia de stock: solo si el dato dice ≤2 unidades.
                 Cierra con "¿Lo agregamos al carrito?" (o cotización si es personalizado a cotizar/rango).
-                """, visto);
+                """, productoVisto(context));
         }
         if (context != null && context.startsWith("PAGO_EXITO")) {
             return """
@@ -249,6 +248,13 @@ class PublicChatPromptBuilder {
         if (maxBudget != null) goal.append("El cliente tiene presupuesto de hasta ").append(FormatoColones.colones(maxBudget)).append(" → priorizá opciones dentro de ese rango.\n");
         if (!negations.isEmpty()) goal.append(String.format("El cliente NO quiere: %s → evitá mencionarlos.\n", String.join(", ", negations)));
         return goal.toString();
+    }
+
+    /** El nombre lo manda el navegador: dato no confiable, en una línea y delimitado. */
+    private static String productoVisto(String context) {
+        String[] parts = context.split(":", 4);
+        String nomProd = parts.length > 1 ? DatosNoConfiables.limpiarEnLinea(parts[1], 120) : "";
+        return nomProd.isEmpty() ? "este producto" : DatosNoConfiables.INICIO + nomProd + DatosNoConfiables.FIN;
     }
 
     /** Sin número configurado el prompt no menciona WhatsApp (nada de "wa.me/" vacío). */
@@ -356,13 +362,18 @@ class PublicChatPromptBuilder {
             return "";
         }
         StringBuilder sb = new StringBuilder();
-        if (!instr.isEmpty()) sb.append(" instrucciones: ").append(instr.length() > 80 ? instr.substring(0, 80) + "…" : instr);
-        if (!cat.isEmpty()) sb.append(" cat: ").append(cat);
-        if (!tags.isEmpty()) sb.append(" tags: ").append(tags);
-        if (!desc.isEmpty()) sb.append(" ").append(desc.length() > 120 ? desc.substring(0, 120) + "…" : desc);
-        if (!specs.isEmpty()) sb.append(" specs: ").append(specs.length() > 160 ? specs.substring(0, 160) + "…" : specs);
-        if (!uso.isEmpty()) sb.append(" uso: ").append(uso.length() > 100 ? uso.substring(0, 100) + "…" : uso);
+        campoCorto(sb, " instrucciones: ", instr, 80);
+        campoCorto(sb, " cat: ", cat, Integer.MAX_VALUE);
+        campoCorto(sb, " tags: ", tags, Integer.MAX_VALUE);
+        campoCorto(sb, " ", desc, 120);
+        campoCorto(sb, " specs: ", specs, 160);
+        campoCorto(sb, " uso: ", uso, 100);
         return " | ficha del vendedor: " + datoEnLinea(sb.toString(), 900);
+    }
+
+    private static void campoCorto(StringBuilder sb, String etiqueta, String valor, int max) {
+        if (valor.isEmpty()) return;
+        sb.append(etiqueta).append(valor.length() > max ? valor.substring(0, max) + "…" : valor);
     }
 
     /** Texto del vendedor en una línea, recortado y entre delimitadores de dato no confiable. */

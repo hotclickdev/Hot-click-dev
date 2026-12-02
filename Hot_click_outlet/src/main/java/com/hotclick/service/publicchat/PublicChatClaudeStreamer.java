@@ -62,7 +62,7 @@ class PublicChatClaudeStreamer {
                                      Long maxBudget, Set<String> negations,
                                      boolean afterHours, List<String> smartOpts, boolean mostrarFichas) {
         String systemPrompt = promptBuilder.buildSalesSystemPrompt(nombreTienda, marketplace, context, productos,
-            isEnglish, isGift, maxBudget, negations, afterHours, mostrarFichas);
+            new PublicChatPromptBuilder.Opciones(isEnglish, isGift, maxBudget, negations, afterHours, mostrarFichas));
         String fallback = mockResponses.generarRespuestaMock(productos, history, isEnglish);
         streamWithSystemPrompt(log, emitter, empresaId, userMessage, history, systemPrompt, fallback, smartOpts, isEnglish);
     }

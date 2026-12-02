@@ -56,9 +56,9 @@ class AiCopilotToolDefinitions {
         String nombreNegocio = DatosNoConfiables.limpiarEnLinea(EmpresaNombre.mostrar(empresa, "tu negocio"), 80);
         String kpis = DatosNoConfiables.bloque("kpis", "datos_del_negocio", contextBuilder.getKpiContext(empresaId));
         String nombreLimpio = DatosNoConfiables.limpiarEnLinea(nombreUsuario, 40);
-        String saludo = !nombreLimpio.isEmpty()
-            ? "Le hablás a " + nombreLimpio + ", dueño/a o encargado/a del negocio."
-            : "";
+        String saludo = nombreLimpio.isEmpty()
+            ? ""
+            : "Le hablás a " + nombreLimpio + ", dueño/a o encargado/a del negocio.";
 
         String reglaAcciones = puedeGestionar
             ? """
