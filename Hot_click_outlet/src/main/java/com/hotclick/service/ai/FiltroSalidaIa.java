@@ -34,9 +34,9 @@ public class FiltroSalidaIa {
     public static final String ENLACE_OMITIDO = "[enlace omitido]";
 
     public static final String NOTA_PAGO =
-        "Pagá solo desde el checkout de HotClick; nunca por SINPE, transferencia ni depósito directo a una persona.";
+        "Pagá solo desde el checkout de HotClick: ahí te aparecen los datos de pago, también los de SINPE. Nunca le pagués directo a una persona.";
     public static final String NOTA_PAGO_EN =
-        "Pay only through HotClick checkout; never by SINPE, transfer or deposit straight to a person.";
+        "Pay only through HotClick checkout: it shows you the payment details, SINPE included. Never pay a person directly.";
 
     /** Dominios de primer nivel que se tratan como enlace aunque no lleven http:// ni www. */
     private static final Set<String> TLDS = Arrays.stream((
