@@ -24,6 +24,14 @@ import java.util.Map;
 @Service
 public class TestimonioService {
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hotclick.service.moderacion.ImagenUrlPermitida urlPermitida;
+
+    /** URL de imagen: solo objetos registrados y moderados por HotClick (ver ImagenUrlPermitida). */
+    private String imagenValida(String url, String actual) {
+        return urlPermitida == null ? url : urlPermitida.validar(url, actual);
+    }
+
     @Autowired private TestimonioRepository repo;
     @Autowired private UsuarioRepository usuarioRepo;
     @Autowired private ProductoRepository productoRepo;
@@ -48,7 +56,7 @@ public class TestimonioService {
         t.setUsuario(usuario);
         t.setTipo("TESTIMONIO");
         t.setComentario(sanitizer.cleanWithLimit(comentario, 1000));
-        t.setImagenUrl(imagenUrl != null ? sanitizer.cleanWithLimit(imagenUrl, 1000) : null);
+        t.setImagenUrl(imagenUrl != null ? sanitizer.cleanWithLimit(imagenValida(imagenUrl, null), 1000) : null);
         t.setCalificacion(calificacion);
         return repo.save(t);
     }
@@ -88,7 +96,7 @@ public class TestimonioService {
         t.setProducto(producto);
         t.setTipo("RESENA");
         t.setComentario(sanitizer.cleanWithLimit(comentario, 1000));
-        t.setImagenUrl(imagenUrl != null ? sanitizer.cleanWithLimit(imagenUrl, 1000) : null);
+        t.setImagenUrl(imagenUrl != null ? sanitizer.cleanWithLimit(imagenValida(imagenUrl, null), 1000) : null);
         t.setCalificacion(calificacion);
         return repo.save(t);
     }

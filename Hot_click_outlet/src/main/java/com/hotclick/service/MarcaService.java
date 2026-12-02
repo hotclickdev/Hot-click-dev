@@ -22,6 +22,14 @@ import java.util.Map;
 @Service
 public class MarcaService {
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hotclick.service.moderacion.ImagenUrlPermitida urlPermitida;
+
+    /** URL de imagen: solo objetos registrados y moderados por HotClick (ver ImagenUrlPermitida). */
+    private String imagenValida(String url, String actual) {
+        return urlPermitida == null ? url : urlPermitida.validar(url, actual);
+    }
+
     @Autowired private MarcaRepository marcaRepository;
     @Autowired private UsuarioRepository usuarioRepository;
     @Autowired private EmpresaRepository empresaRepository;
@@ -60,7 +68,7 @@ public class MarcaService {
         }
         Marca m = new Marca();
         m.setNombreMarca(sanitizer.cleanWithLimit(nombre, 150));
-        m.setLogoUrl(logoUrl != null ? sanitizer.cleanWithLimit(logoUrl, 500) : null);
+        m.setLogoUrl(logoUrl != null ? sanitizer.cleanWithLimit(imagenValida(logoUrl, null), 500) : null);
         m.setAdminCliente(admin);
         m.setEmpresa(empresa);
         m.setEstado(Constants.ESTADO_ACTIVO);
@@ -80,7 +88,7 @@ public class MarcaService {
             m.setNombreMarca(nuevoNombre);
         }
         if (body.containsKey("logoUrl")) {
-            m.setLogoUrl(body.get("logoUrl") != null ? sanitizer.cleanWithLimit(body.get("logoUrl"), 500) : null);
+            m.setLogoUrl(body.get("logoUrl") != null ? sanitizer.cleanWithLimit(imagenValida(body.get("logoUrl"), m.getLogoUrl()), 500) : null);
         }
         return marcaRepository.save(m);
     }
@@ -107,7 +115,7 @@ public class MarcaService {
             }
             Marca m = new Marca();
             m.setNombreMarca(sanitizer.cleanWithLimit(nombre, 150));
-            m.setLogoUrl(item.get("logoUrl") != null ? sanitizer.cleanWithLimit(item.get("logoUrl"), 500) : null);
+            m.setLogoUrl(logoImportado(item.get("logoUrl")));
             m.setAdminCliente(admin);
             m.setEmpresa(empresa);
             m.setEstado(Constants.ESTADO_ACTIVO);
@@ -115,6 +123,16 @@ public class MarcaService {
             ok++;
         }
         return Map.of("ok", ok, "duplicates", duplicates);
+    }
+
+    /** Import masivo: un logo con URL no permitida no frena el lote; la marca queda sin logo. */
+    private String logoImportado(String url) {
+        if (url == null) return null;
+        try {
+            return sanitizer.cleanWithLimit(imagenValida(url, null), 500);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     public String subirLogo(MultipartFile file) throws IOException {

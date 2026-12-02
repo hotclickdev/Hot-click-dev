@@ -18,6 +18,14 @@ import java.util.Map;
 @Service
 public class EmpresaPerfilService {
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hotclick.service.moderacion.ImagenUrlPermitida urlPermitida;
+
+    /** URL de imagen: solo objetos registrados y moderados por HotClick (ver ImagenUrlPermitida). */
+    private String imagenValida(String url, String actual) {
+        return urlPermitida == null ? url : urlPermitida.validar(url, actual);
+    }
+
     private static final Logger log = LoggerFactory.getLogger(EmpresaPerfilService.class);
     private static final List<String> AMBIENTES_VALIDOS = List.of("STAG", "PROD");
     private static final List<String> TIPOS_CEDULA_VALIDOS = List.of("01", "02", "03", "04");
@@ -157,8 +165,8 @@ public class EmpresaPerfilService {
         if (body.containsKey("colorPrimario")) e.setColorPrimario(body.get("colorPrimario"));
         if (body.containsKey("colorSecundario")) e.setColorSecundario(body.get("colorSecundario"));
         if (body.containsKey("colorAcento")) e.setColorAcento(body.get("colorAcento"));
-        if (body.containsKey("logoUrl")) e.setLogoUrl(body.get("logoUrl"));
-        if (body.containsKey("ogImagenUrl")) e.setOgImagenUrl(portada(body.get("ogImagenUrl")));
+        if (body.containsKey("logoUrl")) e.setLogoUrl(imagenValida(body.get("logoUrl"), e.getLogoUrl()));
+        if (body.containsKey("ogImagenUrl")) e.setOgImagenUrl(imagenValida(portada(body.get("ogImagenUrl")), e.getOgImagenUrl()));
         if (body.containsKey("tagline")) e.setTagline(body.get("tagline"));
         if (body.containsKey("footerTexto")) e.setFooterTexto(body.get("footerTexto"));
         empresaRepository.save(e);

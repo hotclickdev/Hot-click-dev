@@ -64,8 +64,9 @@ public class EncargoService {
         try {
             String ext = com.hotclick.service.storage.StorageUrlHelper.obtenerExtension(file.getOriginalFilename());
             String nombre = java.util.UUID.randomUUID() + "." + ext;
-            storageService.subirImagenPrivada(file, CARPETA_PRIVADA + nombre);
-            return RUTA_IMAGEN + nombre;
+            // La re-codificación puede cambiar el formato (WebP → JPG/PNG): se usa la clave real.
+            String clave = storageService.subirImagenPrivada(file, CARPETA_PRIVADA + nombre);
+            return RUTA_IMAGEN + (clave == null ? nombre : clave.substring(clave.lastIndexOf('/') + 1));
         } catch (IllegalArgumentException e) {
             throw e;
         } catch (Exception e) {

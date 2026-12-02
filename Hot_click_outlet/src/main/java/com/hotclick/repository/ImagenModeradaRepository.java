@@ -28,6 +28,12 @@ public interface ImagenModeradaRepository extends JpaRepository<ImagenModerada, 
 
     long countByEstado(String estado);
 
+    /** Fila más reciente de una imagen del bucket público (índice ix_imagen_clave_publica). */
+    Optional<ImagenModerada> findFirstByClavePublicaOrderByIdDesc(String clavePublica);
+
+    /** Fila de una foto guardada en el bucket privado (cuarentena o foto privada de solicitud). */
+    Optional<ImagenModerada> findFirstByClaveCuarentenaOrderByIdDesc(String claveCuarentena);
+
     /**
      * Fotos de producto ya publicadas (las ~470 de antes del filtro). Se usa solo para la re-moderación
      * manual; filtra por el prefijo del bucket público para no tocar URLs de terceros.

@@ -62,6 +62,9 @@ public class ImageModerationService {
     /** URL que se entrega mientras una imagen está en cuarentena (modo activo). */
     public static final String RUTA_PUBLICA = "/api/public/imagenes/";
     public static final String ORIGEN_LEGADO = "LEGADO";
+    /** Fotos de solicitudes de servicio (sin cuenta): solo bucket privado. */
+    public static final String ORIGEN_SOLICITUD = "SOLICITUD";
+    private static final java.util.Set<String> ORIGENES_PRIVADOS = java.util.Set.of(ORIGEN_SOLICITUD);
     private static final String ACTOR_SISTEMA = "sistema";
 
     private static final StorageImageValidator VALIDADOR = new StorageImageValidator();
@@ -161,6 +164,80 @@ public class ImageModerationService {
         }
     }
 
+    /**
+     * Foto que NUNCA se publica (solicitudes de servicio, endpoint sin cuenta): se re-codifica, se guarda en el
+     * bucket privado bajo {@code carpeta} y pasa por el filtro igual que una pública. Devuelve la clave privada;
+     * solo se sirve con una URL firmada de vida corta.
+     * <ul>
+     *   <li>off: solo se guarda en privado.</li>
+     *   <li>sombra: se guarda, se registra y se analiza en segundo plano.</li>
+     *   <li>activo: se analiza antes de responder; prohibida → {@link ImagenRechazadaException} (la copia queda como
+     *       evidencia en privado).</li>
+     * </ul>
+     * Aprobarla en la cola del admin no la publica ({@link #esPrivada}).
+     */
+    public String subirPrivadaModerada(MultipartFile file, String carpeta, String origen) throws IOException {
+        byte[] bytes = VALIDADOR.validarArchivo(file);
+        String ext = StorageUrlHelper.obtenerExtension(file.getOriginalFilename());
+        String clave = storage.subirPrivadaLimpia(bytes, ext, carpeta);
+        if (MODO_OFF.equals(modo())) return clave;
+        ImagenModerada fila = nuevaFila(bytes, ext, carpeta, origen, modo());
+        fila.setClaveCuarentena(clave);
+        fila.setExtension(extensionDeClave(clave, fila.getExtension()));
+        if (MODO_SOMBRA.equals(modo())) {
+            try {
+                repo.save(fila);
+                Long id = fila.getId();
+                executor.execute(() -> analizarEnSegundoPlano(id, bytes));
+            } catch (Exception e) {
+                log.warn("[moderacion-imagen] no se pudo registrar la foto privada en modo sombra: {}", e.getClass().getSimpleName());
+            }
+            return clave;
+        }
+        AnalizadorImagen.Veredicto v = veredictoPrevioOAnalizar(fila.getSha256(), bytes, timeoutActivoMs);
+        aplicarVeredicto(fila, v);
+        guardarConEvento(fila, ACTOR_SISTEMA, fila.getEstado(), v.motivo(), v);
+        if (ImagenModerada.RECHAZADA.equals(v.estado())) {
+            alertarRechazoGrave(fila);
+            throw new ImagenRechazadaException(v.motivo());
+        }
+        return clave;
+    }
+
+    /** Las fotos de origen privado viven solo en el bucket privado: ni la aprobación del admin las publica. */
+    public static boolean esPrivada(ImagenModerada f) {
+        return f != null && f.getOrigen() != null && ORIGENES_PRIVADOS.contains(f.getOrigen());
+    }
+
+    /** Fila del filtro de una foto privada, por su clave en el bucket privado. */
+    public Optional<ImagenModerada> porClavePrivada(String clave) {
+        if (clave == null || clave.isBlank()) return Optional.empty();
+        return repo.findFirstByClaveCuarentenaOrderByIdDesc(clave);
+    }
+
+    /**
+     * True si la clave del bucket público es de una imagen que este sistema subió y registró, y el filtro deja
+     * usarla: en modo activo solo APROBADA; en sombra basta con estar registrada (sombra nunca bloquea, pero cada
+     * fila pasa por el analizador). En off no se registra nada y solo queda el control por prefijo del bucket.
+     */
+    public boolean clavePublicaUsable(String clave) {
+        if (clave == null || clave.isBlank()) return false;
+        if (MODO_OFF.equals(modo())) return true;
+        return repo.findFirstByClavePublicaOrderByIdDesc(clave).map(this::filaUsable).orElse(false);
+    }
+
+    /** URL "en revisión" ({@link #RUTA_PUBLICA}{@code uuid}): solo si la fila existe, es pública y no está rechazada. */
+    public boolean enRevisionUsable(String uuid) {
+        return repo.findByUuid(uuid)
+            .map(f -> !esPrivada(f) && !ImagenModerada.RECHAZADA.equals(f.getEstado()))
+            .orElse(false);
+    }
+
+    private boolean filaUsable(ImagenModerada f) {
+        if (esPrivada(f)) return false;
+        return !MODO_ACTIVO.equals(modo()) || ImagenModerada.APROBADA.equals(f.getEstado());
+    }
+
     @FunctionalInterface
     interface SubidaPublica {
         String subir() throws IOException;
@@ -175,10 +252,13 @@ public class ImageModerationService {
             String url = publicar.subir();
             fila.setUrlPublica(url);
             fila.setClavePublica(storage.claveDeUrlPublica(url));
+            fila.setExtension(extensionDeClave(fila.getClavePublica(), fila.getExtension()));
             guardarConEvento(fila, ACTOR_SISTEMA, ImagenModerada.APROBADA, null, v);
             return url;
         }
-        fila.setClaveCuarentena(storage.subirCuarentena(bytes, normalizarExt(ext)));
+        String clave = storage.subirCuarentena(bytes, normalizarExt(ext));
+        fila.setClaveCuarentena(clave);
+        fila.setExtension(extensionDeClave(clave, fila.getExtension()));
         guardarConEvento(fila, ACTOR_SISTEMA, fila.getEstado(), v.motivo(), v);
         if (ImagenModerada.RECHAZADA.equals(v.estado())) {
             alertarRechazoGrave(fila);
@@ -193,6 +273,7 @@ public class ImageModerationService {
             ImagenModerada fila = nuevaFila(bytes, ext, carpeta, origen, MODO_SOMBRA);
             fila.setUrlPublica(url);
             fila.setClavePublica(storage.claveDeUrlPublica(url));
+            fila.setExtension(extensionDeClave(fila.getClavePublica(), fila.getExtension()));
             repo.save(fila);
             Long id = fila.getId();
             executor.execute(() -> analizarEnSegundoPlano(id, bytes));
@@ -294,11 +375,12 @@ public class ImageModerationService {
 
     public ImagenModerada aprobar(Long id, Long adminId) {
         ImagenModerada f = buscar(id);
-        if (f.getClaveCuarentena() != null) {
+        if (f.getClaveCuarentena() != null && !esPrivada(f)) {
             String url = storage.publicarDesdeCuarentena(f.getClaveCuarentena(), f.getExtension(),
                 f.getCarpeta() == null ? "productos" : f.getCarpeta());
             f.setUrlPublica(url);
             f.setClavePublica(storage.claveDeUrlPublica(url));
+            f.setExtension(extensionDeClave(f.getClavePublica(), f.getExtension()));
             f.setClaveCuarentena(null);
         }
         f.setEstado(ImagenModerada.APROBADA);
@@ -376,6 +458,12 @@ public class ImageModerationService {
         String ext = StorageUrlHelper.obtenerExtension(urlOrigen);
         if (!StorageUrlHelper.ALLOWED_EXTENSIONS.containsKey(ext)) ext = StorageUrlHelper.extensionDesdeContentType(contentType);
         return ext;
+    }
+
+    /** La re-codificación puede cambiar el formato (GIF/WebP → PNG/JPG): la extensión real es la de la clave. */
+    private static String extensionDeClave(String clave, String porDefecto) {
+        String e = StorageUrlHelper.obtenerExtension(clave);
+        return StorageUrlHelper.ALLOWED_EXTENSIONS.containsKey(e) ? e : porDefecto;
     }
 
     private static String normalizarExt(String ext) {

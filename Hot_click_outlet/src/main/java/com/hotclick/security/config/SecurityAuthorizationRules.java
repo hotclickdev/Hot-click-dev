@@ -128,6 +128,8 @@ final class SecurityAuthorizationRules {
             .requestMatchers(POST, "/api/contacto").permitAll()
             // Servicios HOT — fotos y solicitudes son públicas; gestión requiere ADMIN
             .requestMatchers(POST, "/api/servicios/fotos").permitAll()
+            // Foto privada de solicitud: responde solo con firma HMAC vigente (SolicitudServicioFotos).
+            .requestMatchers(GET,  "/api/servicios/fotos/*").permitAll()
             .requestMatchers(POST, "/api/servicios").permitAll()
             .requestMatchers(GET,    "/api/servicios").hasRole(Constants.ROL_ADMIN)
             .requestMatchers(PUT,    "/api/servicios/*/estado").hasRole(Constants.ROL_ADMIN)
