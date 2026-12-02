@@ -213,6 +213,22 @@ public class StorageImageValidator {
         public String contentType() {
             return StorageUrlHelper.ALLOWED_EXTENSIONS.get(extension);
         }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof ImagenLimpia(byte[] b, String e)
+                && java.util.Arrays.equals(bytes, b) && java.util.Objects.equals(extension, e);
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * java.util.Arrays.hashCode(bytes) + java.util.Objects.hashCode(extension);
+        }
+
+        @Override
+        public String toString() {
+            return "ImagenLimpia[bytes=" + (bytes == null ? 0 : bytes.length) + " B, extension=" + extension + "]";
+        }
     }
 
     public static final String MSG_AVIF = "No se aceptan imágenes AVIF. Subí la foto en JPG, PNG o WebP.";

@@ -22,8 +22,12 @@ import java.util.Optional;
 @Service
 public class MarketplaceService {
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hotclick.service.moderacion.ImagenUrlPermitida urlPermitida;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setUrlPermitida(com.hotclick.service.moderacion.ImagenUrlPermitida urlPermitida) {
+        this.urlPermitida = urlPermitida;
+    }
 
     /** URL de imagen: solo objetos registrados y moderados por HotClick (ver ImagenUrlPermitida). */
     private String imagenValida(String url, String actual) {
