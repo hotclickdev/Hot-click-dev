@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-BcTaAnk0.js";function t(){return e()}export{t};

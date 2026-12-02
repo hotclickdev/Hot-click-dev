@@ -30,7 +30,7 @@ class ModeloTest(unittest.TestCase):
     def test_permitidos(self):
         self.assertEqual(servidor.modelo_configurado("u2net"), "u2net")
         self.assertEqual(servidor.modelo_configurado(" U2NET "), "u2net")
-        self.assertEqual(servidor.modelo_configurado("isnet-general-use"), "isnet-general-use")
+        self.assertRaises(ValueError, servidor.modelo_configurado, "isnet-general-use")
 
     def test_rechaza_default_de_rembg_y_otros(self):
         for malo in (None, "", "bria-rmbg", "silueta", "u2netp", "birefnet-general", "birefnet-general-lite"):

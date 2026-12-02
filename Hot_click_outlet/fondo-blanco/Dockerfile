@@ -5,7 +5,7 @@
 # En tiempo de ejecución no se baja nada: si falta el archivo, el servicio no arranca.
 #
 # Licencia del modelo: solo u2net (Apache-2.0). isnet-general-use únicamente con permiso escrito de los
-# autores de DIS (DIS5K es no comercial). Nunca bria-rmbg (el default de rembg, no comercial).
+# autores de DIS (DIS5K es no comercial). Nunca el modelo por defecto de rembg (no comercial).
 FROM python:3.12-slim
 
 ARG FONDO_MODELO=u2net

@@ -69,7 +69,7 @@ services:
   # Sin puerto publicado: solo la app lo alcanza por la red interna de Docker (http://hotclick-fondo:7000).
   # 1 CPU y 1,5 GB como tope (u2net usa ~0,9 GB). El modelo viene dentro de la imagen; no baja nada al correr.
   # Modelo: u2net (Apache-2.0). isnet-general-use solo con permiso escrito de los autores de DIS
-  # (cambiar FONDO_MODELO aquí y FONDO_BLANCO_MODELO en .env, y subir el tope a 2 GB). Nunca bria-rmbg.
+  # (cambiar FONDO_MODELO aquí y FONDO_BLANCO_MODELO en .env, y subir el tope a 2 GB). Nunca el modelo por defecto de rembg (no comercial).
   fondo:
     profiles: ["fondo-blanco"]
     build:

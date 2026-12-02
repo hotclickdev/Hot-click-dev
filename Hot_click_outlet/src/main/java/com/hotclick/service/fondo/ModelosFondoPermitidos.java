@@ -8,8 +8,8 @@ import java.util.Set;
  *
  * <ul>
  *   <li>{@code u2net}: Apache-2.0, uso comercial permitido. Es el modelo activo.</li>
- *   <li>{@code isnet-general-use}: se entrenó con DIS5K (términos no comerciales). Queda en la lista solo para
- *       poder cambiar por configuración el día que los autores de DIS den permiso escrito. No activarlo antes.</li>
+ *   <li>{@code isnet-general-use} y {@code birefnet-*}: se entrenaron con DIS5K (términos no comerciales). NO están
+ *       en la lista; se agregan aquí (y en {@code servidor.py}) solo con permiso escrito de los autores de DIS.</li>
  * </ul>
  * Fuera de la lista, siempre: {@code bria-rmbg} (el modelo por defecto de rembg, no comercial), {@code silueta}
  * (sin licencia), {@code u2netp} (calidad mala) y los {@code birefnet-*} (DIS5K, no caben en memoria).
@@ -17,9 +17,8 @@ import java.util.Set;
 public final class ModelosFondoPermitidos {
 
     public static final String U2NET = "u2net";
-    public static final String ISNET = "isnet-general-use";
 
-    public static final Set<String> PERMITIDOS = Set.of(U2NET, ISNET);
+    public static final Set<String> PERMITIDOS = Set.of(U2NET);
 
     private ModelosFondoPermitidos() {
     }

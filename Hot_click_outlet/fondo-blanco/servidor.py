@@ -19,8 +19,9 @@ import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-# u2net: Apache-2.0 (activo). isnet-general-use: entrenado con DIS5K (no comercial); solo con permiso escrito.
-MODELOS_PERMITIDOS = frozenset({"u2net", "isnet-general-use"})
+# u2net: Apache-2.0 (único permitido). isnet-general-use y birefnet-*: entrenados con DIS5K (no comercial);
+# se agregan aquí solo con permiso escrito de los autores de DIS.
+MODELOS_PERMITIDOS = frozenset({"u2net"})
 
 MAX_BYTES_ENTRADA = 10 * 1024 * 1024
 MAX_PIXELES = 40_000_000

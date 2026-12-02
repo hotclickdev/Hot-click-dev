@@ -11,21 +11,21 @@ import java.util.Properties;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Licencia de los modelos: el botón "Fondo blanco" solo puede usar u2net (Apache-2.0). isnet queda en la lista
- * para cambiar por configuración con permiso escrito; el default de rembg (bria-rmbg) nunca.
+ * Licencia de los modelos: el botón "Fondo blanco" solo puede usar u2net (Apache-2.0). isnet y birefnet quedan
+ * fuera hasta tener permiso escrito de los autores de DIS; el default de rembg (bria-rmbg) nunca.
  */
 class ModelosFondoPermitidosTest {
 
     @Test
-    void soloU2netEIsnetEstanPermitidos() {
-        assertThat(ModelosFondoPermitidos.PERMITIDOS).containsExactlyInAnyOrder("u2net", "isnet-general-use");
+    void soloU2netEstaPermitido() {
+        assertThat(ModelosFondoPermitidos.PERMITIDOS).containsExactly("u2net");
         assertThat(ModelosFondoPermitidos.normalizar(" U2NET ")).isEqualTo("u2net");
     }
 
     @Test
     void rechazaElDefaultDeRembgYModelosSinLicenciaLimpia() {
         for (String malo : new String[]{null, "", " ", "bria-rmbg", "silueta", "u2netp", "birefnet-general",
-            "birefnet-general-lite", "u2net_human_seg", "sam"}) {
+            "birefnet-general-lite", "isnet-general-use", "u2net_human_seg", "sam"}) {
             assertThat(ModelosFondoPermitidos.permitido(malo)).as(String.valueOf(malo)).isFalse();
         }
     }
@@ -60,7 +60,7 @@ class ModelosFondoPermitidosTest {
             .doesNotContain("bria");
 
         String servidor = Files.readString(Path.of("fondo-blanco", "servidor.py"));
-        assertThat(servidor).contains("MODELOS_PERMITIDOS = frozenset({\"u2net\", \"isnet-general-use\"})");
+        assertThat(servidor).contains("MODELOS_PERMITIDOS = frozenset({\"u2net\"})");
         String requisitos = Files.readString(Path.of("fondo-blanco", "requirements.txt"));
         assertThat(requisitos).containsPattern("(?m)^rembg==[0-9]+[.][0-9]+[.][0-9]+\\r?$");
     }
