@@ -63,6 +63,8 @@ final class SecurityAuthorizationRules {
             .requestMatchers(POST, "/api/tienda/*/pedidos").permitAll()
             .requestMatchers("/tienda", "/tienda/**").permitAll()
             // Catálogo público - solo GETs específicos
+            // Fondo blanco: estado y cupo solo para quien gestiona productos (el resultado es del negocio)
+            .requestMatchers(GET, "/api/productos/fondo-blanco/**").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
             .requestMatchers(GET, "/api/productos/admin/todos").hasAnyRole("ADMIN", "EMPRENDEDOR")
             .requestMatchers(GET, "/api/productos/pos/**").authenticated()
             .requestMatchers(GET, "/api/productos").permitAll()

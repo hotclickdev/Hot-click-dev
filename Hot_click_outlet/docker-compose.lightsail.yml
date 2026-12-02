@@ -3,6 +3,7 @@
 #
 # RAM aproximada: Postgres 768 MB + JVM 1.5 GB + OS/Nginx/Docker ~1.5 GB.
 # Sin sidecar de guardrails (el copilot ya no lo usa).
+# Servicio opcional "fondo" (botón Fondo blanco): apagado salvo COMPOSE_PROFILES=fondo-blanco.
 
 services:
   postgres:
@@ -62,6 +63,42 @@ services:
       options:
         max-size: "20m"
         max-file: "3"
+
+  # Botón "Fondo blanco" (rembg + u2net). APAGADO por defecto: solo se construye y arranca con el perfil
+  # "fondo-blanco" (COMPOSE_PROFILES=fondo-blanco en .env) y la app solo lo usa con FONDO_BLANCO_ENABLED=true.
+  # Sin puerto publicado: solo la app lo alcanza por la red interna de Docker (http://hotclick-fondo:7000).
+  # 1 CPU y 1,5 GB como tope (u2net usa ~0,9 GB). El modelo viene dentro de la imagen; no baja nada al correr.
+  # Modelo: u2net (Apache-2.0). isnet-general-use solo con permiso escrito de los autores de DIS
+  # (cambiar FONDO_MODELO aquí y FONDO_BLANCO_MODELO en .env, y subir el tope a 2 GB). Nunca bria-rmbg.
+  fondo:
+    profiles: ["fondo-blanco"]
+    build:
+      context: ./fondo-blanco
+      args:
+        FONDO_MODELO: u2net
+    image: hotclick-fondo:u2net
+    container_name: hotclick-fondo
+    restart: unless-stopped
+    environment:
+      FONDO_MODELO: u2net
+    expose:
+      - "7000"
+    cpus: 1.0
+    mem_limit: 1536m
+    memswap_limit: 1536m
+    pids_limit: 64
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
 
 volumes:
   hotclick_pgdata:

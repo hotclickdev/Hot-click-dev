@@ -75,6 +75,7 @@ class CajeroSinCatalogoTest extends BaseIntegrationTest {
         m.put("POST /api/productos/archivar-sin-stock", post("/api/productos/archivar-sin-stock"));
         m.put("POST /api/productos/ajustar-precios", json(post("/api/productos/ajustar-precios"), "{}"));
         m.put("POST /api/productos/imagen", multipart("/api/productos/imagen"));
+        m.put("POST /api/productos/fondo-blanco", json(post("/api/productos/fondo-blanco"), "{}"));
         m.put("POST /api/productos/{id}/imagenes", post("/api/productos/999999/imagenes"));
         m.put("POST /api/stock/ajuste-entrada/{id}", json(post("/api/stock/ajuste-entrada/999999"), "{}"));
         m.put("POST /api/categorias", json(post("/api/categorias"), "{}"));
