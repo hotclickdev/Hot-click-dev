@@ -1,0 +1,15 @@
+Modelo MobileNetV2 de NSFWJS (aviso de desnudez en el navegador del vendedor).
+
+Origen: https://github.com/infinitered/nsfwjs, etiqueta v4.4.0, carpeta models/mobilenet_v2
+  model.json         git blob d68082e4e7cb1d6bdfc1a89f6ca1e098f44078f0
+  group1-shard1of1   git blob 4727ef7ce1f7fe61e00c6fc1c67548419c35a826
+
+Licencia: MIT, Copyright (c) 2019 Infinite Red, Inc. Texto completo en LICENSE (junto a este archivo).
+Los pesos están en el mismo repositorio que la librería y no tienen licencia aparte.
+
+El código que corre el modelo (worker del frontend) usa además TensorFlow.js
+(@tensorflow/tfjs-core, -layers, -backend-webgl y -backend-cpu 4.22.0), con licencia Apache-2.0:
+https://github.com/tensorflow/tfjs/blob/master/LICENSE
+
+La ruta lleva la versión (nsfwjs-4.4.0) porque /assets/** se sirve con caché de un año (immutable):
+para cambiar el modelo, usar una carpeta nueva.
