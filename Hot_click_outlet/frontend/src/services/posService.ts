@@ -9,6 +9,8 @@ export type SinpeOnvoQrDatos = { destino: string; monto: number; moneda: string;
 
 export const posService = {
   crearVenta:    (dto: JsonBody)     => api.post('/pos/venta', dto).then(r => r.data),
+  // M4: total exacto (IVA según régimen y comprobante) sin registrar la venta.
+  cotizarVenta:  (dto: JsonBody)     => api.post('/pos/venta/cotizar', dto).then(r => r.data),
   historial:     ()        => api.get('/pos/historial').then(r => r.data),
   abrirCaja:     (dto: JsonBody)     => api.post('/pos/caja/abrir', dto).then(r => r.data),
   cerrarCaja:    (id: Id, dto: JsonBody) => api.put(`/pos/caja/${id}/cerrar`, dto).then(r => r.data),
@@ -24,7 +26,7 @@ export const posService = {
   infoQrSesion:   (token: string)          => publicApi.get(`/pos/qr/pago/${token}`).then(r => r.data),
   estadoQrSesion: (token: string)          => publicApi.get(`/pos/qr/pago/${token}/estado`).then(r => r.data),
   comprobanteQrSesion: (token: string)     => publicApi.get(`/pos/qr/pago/${token}/comprobante`).then(r => r.data),
-  /** SINPE Móvil por ONVO: crea y confirma el intent con la identificación del pagador. */
-  iniciarSinpeOnvoQr: (token: string, identificacion: string, tipoIdentificacion: number) =>
-    publicApi.post<SinpeOnvoQrDatos>(`/pos/qr/pago/${token}/sinpe-onvo`, { identificacion, tipoIdentificacion }).then(r => r.data),
+  /** SINPE Móvil por ONVO: crea y confirma el intent con identificación, tipo y SINPE (+506########) del pagador. */
+  iniciarSinpeOnvoQr: (token: string, identificacion: string, tipoIdentificacion: number, telefono: string) =>
+    publicApi.post<SinpeOnvoQrDatos>(`/pos/qr/pago/${token}/sinpe-onvo`, { identificacion, tipoIdentificacion, telefono }).then(r => r.data),
 }

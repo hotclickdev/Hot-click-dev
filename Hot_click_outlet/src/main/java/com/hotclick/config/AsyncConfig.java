@@ -43,6 +43,24 @@ public class AsyncConfig {
      * CallerRunsPolicy aplica backpressure cuando el pool está lleno en lugar de
      * lanzar RejectedExecutionException.
      */
+    /**
+     * BAJO #477: executor propio del aviso de reembolso. Con la cola llena RECHAZA (AbortPolicy): el que encola
+     * registra un warn y el barrido lo reintenta. Nunca corre el envío en el hilo del webhook (sin CallerRunsPolicy).
+     */
+    @Bean(name = "avisoReembolsoExecutor")
+    public Executor avisoReembolsoExecutor(
+            @org.springframework.beans.factory.annotation.Value("${hotclick.aviso-reembolso.cola:50}") int cola) {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(1);
+        executor.setMaxPoolSize(2);
+        executor.setQueueCapacity(cola);
+        executor.setThreadNamePrefix("aviso-reembolso-");
+        executor.setTaskDecorator(new TenantAwareTaskDecorator());
+        executor.setRejectedExecutionHandler(new java.util.concurrent.ThreadPoolExecutor.AbortPolicy());
+        executor.initialize();
+        return executor;
+    }
+
     @Bean(name = "sseExecutor")
     public Executor sseExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
@@ -69,6 +87,18 @@ public class AsyncConfig {
      */
     @Bean(name = "stockEventExecutor")
     public Executor stockEventExecutor() {
+        ConcurrentTaskExecutor executor = new ConcurrentTaskExecutor(Executors.newVirtualThreadPerTaskExecutor());
+        executor.setTaskDecorator(new TenantAwareTaskDecorator());
+        return executor;
+    }
+
+    /**
+     * Llamadas en paralelo a los proveedores del filtro de imágenes (Claude y SafeSearch). Hilos virtuales:
+     * son esperas de red. Pool propio para no competir con taskExecutor, donde corre el análisis en modo sombra
+     * (si compartieran pool, la tarea padre podría esperar a sus hijas encoladas detrás de ella).
+     */
+    @Bean(name = "moderacionImagenExecutor")
+    public Executor moderacionImagenExecutor() {
         ConcurrentTaskExecutor executor = new ConcurrentTaskExecutor(Executors.newVirtualThreadPerTaskExecutor());
         executor.setTaskDecorator(new TenantAwareTaskDecorator());
         return executor;

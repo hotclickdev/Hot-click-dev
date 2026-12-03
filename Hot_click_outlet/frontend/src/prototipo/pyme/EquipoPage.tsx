@@ -18,7 +18,6 @@ import {
   FORMULARIO_EQUIPO_VACIO,
   ROL_CONFIG,
   ROLES_ASIGNABLES,
-  generatePassword,
   mensajeErrorEquipo,
   type FormularioEquipo,
   type MiembroEquipo,
@@ -138,8 +137,8 @@ export default function EquipoPage() {
             {mostrarForm ? (
               <FormularioInvitar
                 onCerrar={() => setMostrarForm(false)}
-                onInvitado={(nuevo) => {
-                  setMiembros((prev) => [...prev, nuevo])
+                onInvitado={() => {
+                  // La invitación queda pendiente: el listado solo muestra a quien ya aceptó.
                   setMostrarForm(false)
                 }}
               />
@@ -206,7 +205,7 @@ function CtaConfirmacion({ children, variante, disabled = false, onClick }: CtaC
   const reduced = useReducedMotion() ?? false
   const estilos =
     variante === 'peligro'
-      ? 'bg-hc-primary text-white disabled:opacity-60'
+      ? 'bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-white disabled:bg-hc-primary-boton-inactivo'
       : 'border border-hc-border bg-hc-surface text-hc-text disabled:opacity-40'
   return (
     <motion.button
@@ -305,7 +304,6 @@ function FormularioInvitar({
       const { data } = await equipoService.invitar({
         nombre: form.nombre.trim(),
         correo: form.correo.trim(),
-        password: form.password,
         ...(form.telefono.trim() && { telefono: form.telefono.trim() }),
         rolEnEmpresa: form.rolEnEmpresa,
       })
@@ -319,7 +317,7 @@ function FormularioInvitar({
       }
       setMiembroCreado(creado)
     } catch (err: unknown) {
-      toast({ message: mensajeErrorEquipo(err, 'Error al agregar miembro'), type: 'error' })
+      toast({ message: mensajeErrorEquipo(err, 'Error al enviar la invitación'), type: 'error' })
     } finally {
       setGuardando(false)
     }
@@ -375,22 +373,8 @@ function FormularioInvitar({
               type="tel"
               value={form.telefono}
               onChange={(v) => setCampo('telefono', v)}
-              placeholder="8888-0000"
+              placeholder="0000-0001"
             />
-            <Campo
-              etiqueta="Contraseña temporal"
-              type="password"
-              value={form.password}
-              onChange={(v) => setCampo('password', v)}
-              placeholder="Mínimo 6 caracteres"
-            />
-            <button
-              type="button"
-              className="text-xs font-semibold text-hc-primary"
-              onClick={() => setCampo('password', generatePassword())}
-            >
-              Generar contraseña segura
-            </button>
           </>
         ) : null}
         {idPaso === 'rol' ? (
@@ -439,7 +423,7 @@ function ResumenInvitacion({ form }: { form: FormularioEquipo }) {
         Rol: <span className="text-hc-text">{rol}</span>
       </p>
       <p className="mt-2 text-xs text-hc-muted">
-        Recibirá acceso con la contraseña temporal que definiste.
+        Recibirá un correo para crear su propia contraseña con un código de un solo uso.
       </p>
     </div>
   )

@@ -28,6 +28,9 @@ class RutasExcluidasLectorTest extends BaseIntegrationTest {
         // Revisadas 2026-10-25: auth/cuenta propia, comprador, público, webhooks; /api/sinpe/admin/** exige ADMIN.
         "DELETE /api/public/shopping-assistant/session/{sesionId}",
         "POST /api/auth/2fa/activate",
+        // Público: el token de invitación ES la credencial; no es una escritura de vendedor.
+        "POST /api/auth/equipo-invitacion/aceptar-cuenta-nueva",
+        "POST /api/auth/equipo-invitacion/consultar",
         "POST /api/auth/2fa/disable",
         "POST /api/auth/2fa/email/activate",
         "POST /api/auth/2fa/email/disable",
@@ -44,6 +47,7 @@ class RutasExcluidasLectorTest extends BaseIntegrationTest {
         "POST /api/auth/logout",
         "POST /api/auth/nuevo-negocio",
         "POST /api/auth/reenviar-codigo-negocio",
+        "POST /api/auth/reenviar-verificacion",
         "POST /api/auth/refresh",
         "POST /api/auth/register",
         "POST /api/auth/registro-empresa",
@@ -62,8 +66,6 @@ class RutasExcluidasLectorTest extends BaseIntegrationTest {
         "POST /api/payments/checkout",
         "POST /api/payments/guest-checkout",
         "POST /api/payments/guest/cancel/{numeroPedido}",
-        "POST /api/payments/tilopay/confirmar/{numeroPedido}",
-        "POST /api/payments/tilopay/reintentar/{numeroPedido}",
         "POST /api/public/chat",
         "POST /api/public/embudo",
         "POST /api/public/encargos",
@@ -84,12 +86,8 @@ class RutasExcluidasLectorTest extends BaseIntegrationTest {
         "POST /api/webhooks/onvo",
         "POST /api/webhooks/payxpert",
         "POST /api/webhooks/sentry",
-        "POST /api/webhooks/stripe",
         "POST /api/webhooks/telegram",
-        "POST /api/webhooks/tilopay",
         "POST /api/pos/qr/pago/{token}/sinpe-onvo",
-        "POST /api/pos/qr/pago/{token}/tilopay",
-        "POST /api/pos/qr/pago/{token}/tilopay/confirmar",
         "POST /api/webhooks/uptime"
     );
 

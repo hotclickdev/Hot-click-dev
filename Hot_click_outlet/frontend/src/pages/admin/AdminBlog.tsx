@@ -105,7 +105,7 @@ function BannerPostSugerido({ producto, onPublicar }: { producto: ProductoSugeri
       <button type="button" onClick={onPublicar}
         style={{
           padding: '10px 16px', borderRadius: 10, border: 'none', cursor: 'pointer',
-          background: 'var(--hc-primary)', color: '#fff', fontSize: 13, fontWeight: 700,
+          background: 'var(--hc-primary-boton)', color: '#fff', fontSize: 13, fontWeight: 700,
         }}>
         Publicá / borrador
       </button>

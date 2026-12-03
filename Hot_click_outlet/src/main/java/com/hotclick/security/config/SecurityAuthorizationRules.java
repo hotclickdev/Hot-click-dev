@@ -31,6 +31,11 @@ final class SecurityAuthorizationRules {
             .requestMatchers("/api/auth/2fa/**").authenticated()
             .requestMatchers("/api/auth/verificar-correo-negocio").permitAll()
             .requestMatchers(POST, "/api/auth/reenviar-codigo-negocio").authenticated()
+            // Invitación de equipo: el token (en el BODY, nunca en el path) ES la credencial; públicos explícitos
+            .requestMatchers(POST, "/api/auth/equipo-invitacion/consultar").permitAll()
+            .requestMatchers(POST, "/api/auth/equipo-invitacion/aceptar-cuenta-nueva").permitAll()
+            // Aceptar con cuenta existente exige sesión (el servicio además exige que sea el correo invitado)
+            .requestMatchers(POST, "/api/equipo-invitaciones/aceptar").authenticated()
             .requestMatchers("/api/auth/**").permitAll()
             .requestMatchers("/api/health").permitAll()
             .requestMatchers("/api/webhooks/**").permitAll()
@@ -41,24 +46,25 @@ final class SecurityAuthorizationRules {
             .requestMatchers(POST, "/api/qr/*/pedido").permitAll()
             // POS QR pago — rutas públicas (cliente escanea QR)
             .requestMatchers(GET,  "/api/pos/qr/pago/**").permitAll()
-            .requestMatchers(POST, "/api/pos/qr/pago/*/stripe").permitAll()
             .requestMatchers(POST, "/api/pos/qr/pago/*/intent").permitAll()
             .requestMatchers(POST, "/api/pos/qr/pago/*/sinpe-onvo").permitAll()
+            // Retiro por Telegram: canje autenticado (cajero con pos.usar, admin o emprendedor); nunca permitAll
+            .requestMatchers(POST, "/api/pos/retiro-telegram/canjear").hasAnyAuthority(
+                "ROLE_" + Constants.ROL_ADMIN, "ROLE_" + Constants.ROL_EMPRENDEDOR, "pos.usar")
             // Compra sin registro (invitados)
             .requestMatchers(POST, "/api/payments/guest-checkout").permitAll()
             .requestMatchers(POST, "/api/payments/guest/cancel/*").permitAll()
             .requestMatchers(GET,  "/api/payments/status/*").permitAll()
-            .requestMatchers(POST, "/api/payments/tilopay/confirmar/*").permitAll()
-            .requestMatchers(POST, "/api/payments/tilopay/reintentar/*").permitAll()
             // SINPE — invitados
             .requestMatchers(POST, "/api/sinpe/guest-checkout").permitAll()
-            .requestMatchers(POST, "/api/sinpe/guest/*/comprobante").permitAll()
             // Catálogo público por slug — tienda propia del emprendedor (sin JWT)
             // Tienda pública por slug — API y SPA (sin JWT)
             .requestMatchers(GET,  "/api/tienda/**").permitAll()
             .requestMatchers(POST, "/api/tienda/*/pedidos").permitAll()
             .requestMatchers("/tienda", "/tienda/**").permitAll()
             // Catálogo público - solo GETs específicos
+            // Fondo blanco: estado y cupo solo para quien gestiona productos (el resultado es del negocio)
+            .requestMatchers(GET, "/api/productos/fondo-blanco/**").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
             .requestMatchers(GET, "/api/productos/admin/todos").hasAnyRole("ADMIN", "EMPRENDEDOR")
             .requestMatchers(GET, "/api/productos/pos/**").authenticated()
             .requestMatchers(GET, "/api/productos").permitAll()
@@ -70,6 +76,9 @@ final class SecurityAuthorizationRules {
             .requestMatchers(GET, API_PRODUCTO_POR_ID).permitAll()
             // Stock en tiempo real (SSE) — público; el tenant se infiere del producto, no del caller
             .requestMatchers(GET, "/api/marketplace/productos/*/stock-stream").permitAll()
+            // QA5-PC-01: búsqueda y detalle del marketplace son de comprador (públicos, solo productos visibles con stock)
+            .requestMatchers(GET, "/api/marketplace/buscar").permitAll()
+            .requestMatchers(GET, "/api/marketplace/productos/*").permitAll()
             // Avisame cuando vuelva — público, cualquiera (con cuenta o no) puede suscribirse
             .requestMatchers(POST, "/api/productos/*/avisar-reposicion").permitAll()
             // Gestión de productos — roles de empresa + API keys con scope write:productos
@@ -88,6 +97,9 @@ final class SecurityAuthorizationRules {
             .requestMatchers("/api/crm/**").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
             // SEC-02: stock solo ADMIN/EMPRENDEDOR; la empresa se valida en StockController
             .requestMatchers("/api/stock/**").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
+            // Hallazgo 4 (2026-12-01): extracción de precios con IA y scraper solo para ADMIN/EMPRENDEDOR;
+            // la empresa del producto se valida en ExtraccionController (otra tienda → 404)
+            .requestMatchers("/api/extraccion/**").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
             .requestMatchers(GET, "/api/division-territorial").permitAll()
             .requestMatchers(GET, "/api/categorias").permitAll()
             .requestMatchers(GET, "/api/categorias/**").permitAll()
@@ -97,37 +109,32 @@ final class SecurityAuthorizationRules {
             .requestMatchers(GET, "/api/planes").permitAll()
             .requestMatchers(GET, "/api/billing/planes").permitAll()
             .requestMatchers("/api/billing/**").authenticated()
-            // Gift cards — validación pública en checkout; admin CRUD protegido por @PreAuthorize
-            .requestMatchers(GET, "/api/gift-cards/validar").authenticated()
-            .requestMatchers("/api/admin/gift-cards/**").authenticated()
             // White label branding y chat público — sin auth
             .requestMatchers(GET,  "/api/public/branding").permitAll()
+            // A-2: montos de envío, solo lectura (la escritura es /api/admin/configuracion/envio, ADMIN)
+            .requestMatchers(GET,  "/api/public/envio/montos").permitAll()
+            .requestMatchers(GET,  "/api/public/envio/cotizar").permitAll()
             .requestMatchers(POST, "/api/public/chat").permitAll()
             .requestMatchers(POST, "/api/public/embudo").permitAll()
             .requestMatchers(POST, "/api/public/shopping-assistant/chat").permitAll()
             .requestMatchers(POST, "/api/public/shopping-assistant/search-by-image").permitAll()
             .requestMatchers(POST, "/api/public/shopping-assistant/feedback").permitAll()
             .requestMatchers(DELETE, "/api/public/shopping-assistant/session/**").permitAll()
-            .requestMatchers(GET, "/api/cupones/validar").permitAll()
             .requestMatchers(GET, "/api/testimonios/producto/*/resenas").permitAll()
             .requestMatchers(POST, "/api/public/solicitud-especial").permitAll()
             .requestMatchers("/api/admin/branding").authenticated()
             // Marketplace de plugins y API keys
             .requestMatchers("/api/admin/plugins/**").authenticated()
-            // LATAM multi-país
-            .requestMatchers(GET, "/api/admin/multipais/paises").permitAll()
-            .requestMatchers("/api/admin/multipais/**").authenticated()
-            // Executive dashboard + forecast
+            // Executive dashboard
             .requestMatchers("/api/admin/executive/**").authenticated()
-            .requestMatchers("/api/admin/forecast/**").authenticated()
             .requestMatchers("/api/admin/inventario/**").authenticated()
             .requestMatchers("/api/admin/ai/**").authenticated()
             .requestMatchers("/api/tenant/**").authenticated()
-            .requestMatchers(GET, "/api/ruleta/premios").permitAll()
-            .requestMatchers("/api/ruleta/admin/**").hasRole(Constants.ROL_ADMIN)
             .requestMatchers(POST, "/api/contacto").permitAll()
             // Servicios HOT — fotos y solicitudes son públicas; gestión requiere ADMIN
             .requestMatchers(POST, "/api/servicios/fotos").permitAll()
+            // Foto privada de solicitud: responde solo con firma HMAC vigente (SolicitudServicioFotos).
+            .requestMatchers(GET,  "/api/servicios/fotos/*").permitAll()
             .requestMatchers(POST, "/api/servicios").permitAll()
             .requestMatchers(GET,    "/api/servicios").hasRole(Constants.ROL_ADMIN)
             .requestMatchers(PUT,    "/api/servicios/*/estado").hasRole(Constants.ROL_ADMIN)
@@ -140,6 +147,8 @@ final class SecurityAuthorizationRules {
             .requestMatchers(POST, "/api/public/tienda-rapida/**").permitAll()
             // Seguimiento de pedido sin cuenta — solo lectura por token aleatorio (nunca por id)
             .requestMatchers(GET,  "/api/public/pedidos/seguimiento/*").permitAll()
+            // Estado de retiro por token aleatorio — solo {estado, tienda}
+            .requestMatchers(GET,  "/api/public/retiro/*").permitAll()
             .requestMatchers(GET,  "/api/encargos").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
             .requestMatchers(PUT,  "/api/encargos/*/aprobar").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
             .requestMatchers(PUT,  "/api/encargos/*/rechazar").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
@@ -177,6 +186,8 @@ final class SecurityAuthorizationRules {
             .requestMatchers("/api/admin/reportes-producto/**").hasAnyAuthority(
                 "ROLE_" + Constants.ROL_ADMIN, Constants.PERM_GLOBAL_APPROVALS)
             .requestMatchers("/api/admin/soporte/**").hasRole(Constants.ROL_ADMIN)
+            // Filtro de imágenes: cola de revisión, solo ADMIN (decisión D3 del dueño)
+            .requestMatchers("/api/admin/imagenes/**").hasRole(Constants.ROL_ADMIN)
             .requestMatchers(GET, "/api/admin/moderacion/**").hasAnyAuthority(
                 "ROLE_" + Constants.ROL_ADMIN, Constants.PERM_GLOBAL_APPROVALS)
             // Carrito abandonado — público (incluye DELETE; el controller valida sessionId)
@@ -190,6 +201,8 @@ final class SecurityAuthorizationRules {
             .requestMatchers(GET, "/api/hacienda/contribuyente/**").permitAll()
             // Proxy de imágenes Supabase — público, sin auth
             .requestMatchers(GET, "/api/img").permitAll()
+            // Filtro de imágenes: URL estable de una foto en revisión (modo activo). Público, sin datos.
+            .requestMatchers(GET, "/api/public/imagenes/*").permitAll()
             // Feeds y sitemap públicos
             .requestMatchers(GET, "/api/public/**").permitAll()
             .requestMatchers(GET, "/sitemap.xml").permitAll()
@@ -198,7 +211,15 @@ final class SecurityAuthorizationRules {
             .requestMatchers(PUT,  "/api/empresa/perfil").hasAnyRole(Constants.ROL_EMPRENDEDOR, Constants.ROL_ADMIN)
             .requestMatchers(PUT,  "/api/empresa/perfil/visibilidad").hasAnyRole(Constants.ROL_EMPRENDEDOR, Constants.ROL_ADMIN)
             .requestMatchers(PUT,  "/api/empresa/perfil/fiscal").hasAnyRole(Constants.ROL_EMPRENDEDOR, Constants.ROL_ADMIN)
+            // Situación fiscal y comisión efectiva del negocio (empresa siempre de la sesión; escritura del propietario)
+            .requestMatchers(GET,  "/api/empresa/fiscal").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
+            .requestMatchers(PUT,  "/api/empresa/fiscal/situacion").hasAnyRole(Constants.ROL_EMPRENDEDOR, Constants.ROL_ADMIN)
+            .requestMatchers(POST, "/api/empresa/fiscal/inscripcion").hasAnyRole(Constants.ROL_EMPRENDEDOR, Constants.ROL_ADMIN)
+            // Fase 2 fiscal: factura del negocio a HotClick (empresa de la sesión; subir el XML solo el propietario)
+            .requestMatchers(GET,  "/api/empresa/facturas-hotclick").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
+            .requestMatchers(POST, "/api/empresa/facturas-hotclick/*/xml").hasAnyRole(Constants.ROL_EMPRENDEDOR, Constants.ROL_ADMIN)
             .requestMatchers(POST, "/api/empresa/perfil/cert-p12").hasAnyRole(Constants.ROL_EMPRENDEDOR, Constants.ROL_ADMIN)
+            .requestMatchers(PUT, "/api/empresa/perfil/pin-cert").hasAnyRole(Constants.ROL_EMPRENDEDOR, Constants.ROL_ADMIN)
             .requestMatchers(POST, "/api/empresa/perfil/logo").hasAnyRole(Constants.ROL_EMPRENDEDOR, Constants.ROL_ADMIN)
             .requestMatchers(POST, "/api/empresa/perfil/portada").hasAnyRole(Constants.ROL_EMPRENDEDOR, Constants.ROL_ADMIN)
             // Gestión de equipo — accesible para EMPRENDEDOR de la misma empresa
@@ -222,6 +243,18 @@ final class SecurityAuthorizationRules {
             // Billing de plataforma — ADMIN only (distinto de /api/billing self-serve)
             .requestMatchers("/api/admin/billing/**").hasRole(Constants.ROL_ADMIN)
             .requestMatchers("/api/admin/consola/**").hasRole(Constants.ROL_ADMIN)
+            // Base fiscal: reglas fiscales de la plataforma — ADMIN only
+            .requestMatchers("/api/admin/configuracion/fiscal").hasRole(Constants.ROL_ADMIN)
+            // Base fiscal: verificación de la inscripción en Hacienda — solo ADMIN (el staff con global.companies no)
+            .requestMatchers("/api/admin/empresas/fiscal/pendientes").hasRole(Constants.ROL_ADMIN)
+            .requestMatchers("/api/admin/empresas/*/fiscal").hasRole(Constants.ROL_ADMIN)
+            .requestMatchers(POST, "/api/admin/empresas/*/fiscal/verificar").hasRole(Constants.ROL_ADMIN)
+            .requestMatchers(POST, "/api/admin/empresas/*/fiscal/reconsultar").hasRole(Constants.ROL_ADMIN)
+            // Fase 2 fiscal: facturas que los negocios le emiten a HotClick — solo ADMIN
+            .requestMatchers("/api/admin/facturas-negocio", "/api/admin/facturas-negocio/**").hasRole(Constants.ROL_ADMIN)
+            // Fase 5 Contador IA: solo ADMIN de plataforma (el servicio además rechaza la impersonación)
+            .requestMatchers("/api/admin/contador/**").hasRole(Constants.ROL_ADMIN)
+
             // Staff por permiso global.* (ADMIN tiene todos; SUPPORT/FINANCE/TRUST el suyo)
             .requestMatchers("/api/admin/empresas/**").hasAnyAuthority(
                 "ROLE_" + Constants.ROL_ADMIN, Constants.PERM_GLOBAL_COMPANIES)
@@ -229,9 +262,9 @@ final class SecurityAuthorizationRules {
                 "ROLE_" + Constants.ROL_ADMIN, Constants.PERM_GLOBAL_APPROVALS)
             .requestMatchers("/api/admin/payouts/**").hasAnyAuthority(
                 "ROLE_" + Constants.ROL_ADMIN, Constants.PERM_GLOBAL_METRICS)
-            .requestMatchers("/api/admin/pagos/**").hasAnyAuthority(
-                "ROLE_" + Constants.ROL_ADMIN, "ROLE_" + Constants.ROL_EMPRENDEDOR,
-                Constants.PERM_GLOBAL_METRICS)
+            // QA2-área2: pagos de plataforma, ADMIN o staff global.metrics; EMPRENDEDOR y su equipo, 403.
+            .requestMatchers("/api/admin/pagos", "/api/admin/pagos/**").hasAnyAuthority(
+                "ROLE_" + Constants.ROL_ADMIN, Constants.PERM_GLOBAL_METRICS)
             .requestMatchers(GET, "/api/admin/embudo").hasAnyAuthority(
                 "ROLE_" + Constants.ROL_ADMIN, Constants.PERM_GLOBAL_METRICS)
             .requestMatchers("/api/admin/d105/**").hasAnyAuthority(
@@ -250,7 +283,6 @@ final class SecurityAuthorizationRules {
             .requestMatchers("/api/admin/asignar/**").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
             .requestMatchers(GET,  "/api/admin/finanzas/**").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
             .requestMatchers(POST, "/api/admin/importar/**").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
-            .requestMatchers("/api/admin/mesas", "/api/admin/mesas/**").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
             .requestMatchers(POST, "/api/admin/productos/generar-ia").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
             .requestMatchers(POST, "/api/admin/reset-datos").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
             // seg-altos-2 (c): cómo confirma el borrado (contraseña o código por correo para cuentas SSO)
@@ -294,7 +326,7 @@ final class SecurityAuthorizationRules {
                 // Páginas del panel de plataforma (solo HTML del SPA): los datos van por /api/admin/**, que sigue ADMIN.
                 "/plataforma", "/plataforma/**",
                 "/nosotros", "/productos", "/productos/**", "/descubri", "/categorias", "/buscar/foto", "/informacion", "/contacto",
-                "/carrito", "/login", "/recuperar-contrasena", "/registro", "/registro-empresa", "/perfil", "/perfil/**", "/mis-pedidos",
+                "/carrito", "/login", "/logout", "/recuperar-contrasena", "/equipo/invitacion", "/equipo/invitacion/*", "/registro", "/registro-empresa", "/perfil", "/perfil/**", "/mis-pedidos",
                 "/wishlist", "/blog", "/blog/**", "/emprende",
                 "/para-emprendedores", "/para-pymes", "/negocio-plus-plan", "/planes", "/vender",
                 "/emprendimientos", "/emprendimientos/*", "/negocios",
@@ -303,7 +335,7 @@ final class SecurityAuthorizationRules {
                 "/404",
                 "/seleccionar-negocio", "/mode-select", "/registrar-negocio",
                 "/sso-callback", "/sso-complete",
-                "/checkout", "/pago/exito", "/pago/cancelado", "/pago/tilopay/respuesta", "/billing/tilopay/respuesta",
+                "/checkout", "/pago/exito", "/pago/cancelado",
                 "/ayuda", "/registro-empresa/activar-plan",
                 "/pos/pago", "/pos/pago/**",
                 "/recuperar-carrito", "/recuperar-carrito/**",
@@ -314,7 +346,6 @@ final class SecurityAuthorizationRules {
                 "/admin/mi-empresa", "/admin/security",
                 "/admin/billing", "/admin/billing/**",
                 "/admin/offline", "/admin/offline/**",
-                "/admin/gift-cards", "/admin/gift-cards/**",
                 "/checkout/qr", "/checkout/qr/**").permitAll()
             // Visitante (aprobado 2-oct-2026): páginas públicas en entrada directa y fallback SPA para el 404.
             // Van después de "/api/**" y de todas las reglas de rol, así que no cambian ninguna.

@@ -55,6 +55,7 @@ class TelegramBotIntegrationTest extends BaseIntegrationTest {
     protected AiCopilotService aiCopilotService;
 
     @Autowired TelegramVinculacionRepository vinculacionRepository;
+    @Autowired com.hotclick.repository.TelegramBloqueoEmpresaRepository telegramBloqueoEmpresaRepository;
     @Autowired EmpresaRepository            empresaRepository;
     @Autowired ProductoRepository           productoRepository;
     @Autowired CategoriaRepository          categoriaRepository;
@@ -386,14 +387,14 @@ class TelegramBotIntegrationTest extends BaseIntegrationTest {
         postUpdate(mensajeTexto(CHAT_ID, "¿qué me recomendás mejorar?")); // sin keywords de fallback
 
         // La rama de texto libre es async — el webhook responde 200 al instante
-        verify(bot, timeout(3000)).enviarMensaje(eq(CHAT_ID), contains("cuota"), anyList(), eq(false));
+        verify(bot, timeout(3000)).enviarMensajeIa(eq(CHAT_ID), contains("cuota"), anyList());
     }
 
     @Test
     @DisplayName("IA caída + pregunta de ventas → fallback con los datos de ventas de hoy")
     void textoLibre_iaCaida_fallbackVentas() throws Exception {
         vincularDirecto(duenno, empresa, CHAT_ID);
-        doReturn(null).when(aiCopilotService).chatSyncConAcciones(anyLong(), anyString(), anyString(), anyBoolean());
+        doReturn(null).when(aiCopilotService).chatSyncConAcciones(anyLong(), anyString(), anyString(), anyBoolean(), anyBoolean());
 
         postUpdate(mensajeTexto(CHAT_ID, "cuanto vendi hoy?"));
 
@@ -408,7 +409,7 @@ class TelegramBotIntegrationTest extends BaseIntegrationTest {
     @DisplayName("IA caída + texto sin intención clara → aviso + menú de botones")
     void textoLibre_iaCaida_sinIntencion_muestraMenu() throws Exception {
         vincularDirecto(duenno, empresa, CHAT_ID);
-        doReturn(null).when(aiCopilotService).chatSyncConAcciones(anyLong(), anyString(), anyString(), anyBoolean());
+        doReturn(null).when(aiCopilotService).chatSyncConAcciones(anyLong(), anyString(), anyString(), anyBoolean(), anyBoolean());
 
         postUpdate(mensajeTexto(CHAT_ID, "hola que tal"));
 
@@ -428,7 +429,7 @@ class TelegramBotIntegrationTest extends BaseIntegrationTest {
                 "Te mandé la confirmación arriba, tocá el botón para aplicarlo.",
                 new AccionPropuestaTelegram(AccionPropuestaTelegram.PEDIDO_ESTADO, pedido.getId(),
                     Map.of("nuevoEstado", "ENTREGADO"), "Cambiar el pedido ORD-TEST-1: ENVIADO → ENTREGADO")))
-            .when(aiCopilotService).chatSyncConAcciones(anyLong(), anyString(), anyString(), anyBoolean());
+            .when(aiCopilotService).chatSyncConAcciones(anyLong(), anyString(), anyString(), anyBoolean(), anyBoolean());
 
         postUpdate(mensajeTexto(CHAT_ID, "marca el pedido ORD-TEST-1 como entregado"));
 
@@ -454,7 +455,7 @@ class TelegramBotIntegrationTest extends BaseIntegrationTest {
                 "Te mandé la confirmación arriba, tocá el botón para aplicarlo.",
                 new AccionPropuestaTelegram(AccionPropuestaTelegram.PEDIDO_ESTADO, pedido.getId(),
                     Map.of("nuevoEstado", "ENTREGADO"), "Cambiar el pedido ORD-TEST-9: PENDIENTE → ENTREGADO")))
-            .when(aiCopilotService).chatSyncConAcciones(anyLong(), anyString(), anyString(), anyBoolean());
+            .when(aiCopilotService).chatSyncConAcciones(anyLong(), anyString(), anyString(), anyBoolean(), anyBoolean());
 
         postUpdate(mensajeTexto(CHAT_ID, "marca el pedido ORD-TEST-9 como entregado"));
         verify(bot, timeout(3000)).enviarMensaje(eq(CHAT_ID), contains("Cambiar el pedido ORD-TEST-9"), anyList());
@@ -473,7 +474,7 @@ class TelegramBotIntegrationTest extends BaseIntegrationTest {
                 "Te mandé la confirmación arriba, tocá el botón para aplicarlo.",
                 new AccionPropuestaTelegram(AccionPropuestaTelegram.PEDIDO_ESTADO, pedido.getId(),
                     Map.of("nuevoEstado", "ENTREGADO"), "Cambiar el pedido ORD-TEST-2: PENDIENTE → ENTREGADO")))
-            .when(aiCopilotService).chatSyncConAcciones(anyLong(), anyString(), anyString(), anyBoolean());
+            .when(aiCopilotService).chatSyncConAcciones(anyLong(), anyString(), anyString(), anyBoolean(), anyBoolean());
 
         postUpdate(mensajeTexto(CHAT_ID, "marca el pedido ORD-TEST-2 como entregado"));
         verify(bot, timeout(3000)).enviarMensaje(eq(CHAT_ID), contains("Cambiar el pedido ORD-TEST-2"), anyList());
@@ -493,12 +494,12 @@ class TelegramBotIntegrationTest extends BaseIntegrationTest {
         crearMiembro(empleado, empresa, "MIEMBRO");
         vincularDirecto(empleado, empresa, 555_005L);
         doReturn(new AiCopilotService.ChatConAccionesResultado("No puedo hacer eso.", null))
-            .when(aiCopilotService).chatSyncConAcciones(anyLong(), anyString(), anyString(), anyBoolean());
+            .when(aiCopilotService).chatSyncConAcciones(anyLong(), anyString(), anyString(), anyBoolean(), anyBoolean());
 
         postUpdate(mensajeTexto(555_005L, "marca el pedido ORD-1 como entregado"));
 
         ArgumentCaptor<Boolean> puedeGestionar = ArgumentCaptor.forClass(Boolean.class);
-        verify(aiCopilotService, timeout(3000)).chatSyncConAcciones(anyLong(), anyString(), anyString(), puedeGestionar.capture());
+        verify(aiCopilotService, timeout(3000)).chatSyncConAcciones(anyLong(), anyString(), anyString(), puedeGestionar.capture(), anyBoolean());
         assertThat(puedeGestionar.getValue()).isFalse();
     }
 
@@ -541,7 +542,7 @@ class TelegramBotIntegrationTest extends BaseIntegrationTest {
         postUpdate(callback(CHAT_ID, "vta:new"));
         postUpdate(mensajeTexto(CHAT_ID, "marca el pedido ORD-1 como entregado"));
 
-        verify(aiCopilotService, never()).chatSyncConAcciones(anyLong(), anyString(), anyString(), anyBoolean());
+        verify(aiCopilotService, never()).chatSyncConAcciones(anyLong(), anyString(), anyString(), anyBoolean(), anyBoolean());
     }
 
     /** Siembra directo en BD un borrador FLUJO_ACCION pendiente, como si el usuario ya lo hubiera recibido. */
@@ -593,6 +594,8 @@ class TelegramBotIntegrationTest extends BaseIntegrationTest {
         TelegramVinculacion v = vinculacionRepository.findByUsuarioId(duenno.getId()).orElseThrow();
         assertThat(v.getEstado()).isEqualTo(TelegramVinculacion.REVOCADA);
         assertThat(v.getChatId()).isNull();
+        assertThat(v.getCodigo()).isNull();
+        assertThat(v.getCodigoExpira()).isNull();
 
         clearInvocations(bot);
         postUpdate(callback(CHAT_ID, "inv"));
@@ -611,8 +614,53 @@ class TelegramBotIntegrationTest extends BaseIntegrationTest {
                 .header("Authorization", tokenDuenno))
             .andExpect(status().isOk());
 
-        assertThat(vinculacionRepository.findByUsuarioId(empleado.getId()).orElseThrow().getEstado())
-            .isEqualTo(TelegramVinculacion.REVOCADA);
+        // MEDIO N1 área 8: solo bloquea el bot para esa empresa; la membresía web y la vinculación quedan intactas.
+        assertThat(telegramBloqueoEmpresaRepository.existsByUsuarioIdAndEmpresaId(empleado.getId(), empresa.getId()))
+            .isTrue();
+        assertThat(miembroEmpresaRepository.findByUsuarioIdAndEmpresaIdAndEstado(empleado.getId(), empresa.getId(), 1))
+            .isPresent();
+    }
+
+    @Test
+    @DisplayName("N1 área 8: un miembro revocado del bot no recibe ventas, solicitudes, moderación ni el chequeo semanal")
+    void revocado_noRecibeNotificacionesNiChequeo() throws Exception {
+        Rol rolUser = obtenerOCrearRol(Constants.ROL_USUARIO_FINAL, 1);
+        Usuario empleado = crearUsuario("tg-emp3@test.cr", "Emp3 TG", rolUser);
+        crearMiembro(empleado, empresa, "MIEMBRO");
+        vincularDirecto(duenno, empresa, CHAT_ID);
+        TelegramVinculacion ve = vincularDirecto(empleado, empresa, 555_006L);
+        crearProducto("Mouse revocado", 2, 3);
+
+        mockMvc.perform(delete("/api/telegram/equipo/" + empleado.getId())
+                .header("Authorization", tokenDuenno))
+            .andExpect(status().isOk());
+
+        assertThat(vinculacionRepository.findActivasPorEmpresa(empresa.getId()))
+            .extracting(TelegramVinculacion::getChatId).contains(CHAT_ID).doesNotContain(555_006L);
+        assertThat(telegramBloqueoEmpresaRepository.findAll())
+            .anySatisfy(b -> {
+                assertThat(b.getUsuarioId()).isEqualTo(empleado.getId());
+                assertThat(b.getCreadoPor()).isEqualTo(duenno.getId());
+            });
+
+        notificacionService.notificarVenta(empresa.getId(), "ORD-REV-1", 1_000, "SINPE", "Ana", "ONLINE");
+        notificacionService.notificarSolicitudEnviada(empresa.getId(), "Producto", "Mouse");
+        notificacionService.notificarProductoModerado(empresa.getId(), "Mouse", true, "nota");
+        verify(bot, timeout(3000)).enviarMensaje(eq(CHAT_ID), contains("ORD-REV-1"));
+
+        // La revocación limpió la empresa activa; aunque el chat la vuelva a tener guardada, no hay chequeo.
+        ve = vinculacionRepository.findById(ve.getId()).orElseThrow();
+        ve.setEmpresaActivaId(empresa.getId());
+        vinculacionRepository.saveAndFlush(ve);
+        assertThat(vinculacionRepository.findByEstadoAndChatIdIsNotNull(TelegramVinculacion.ACTIVA))
+            .extracting(TelegramVinculacion::getChatId).doesNotContain(555_006L);
+        assertThat(scheduler.enviarChequeoA(ve)).isFalse();
+
+        Thread.sleep(500);
+        verify(bot, never()).enviarMensaje(eq(555_006L), anyString());
+        verify(bot, never()).enviarMensaje(eq(555_006L), anyString(), any());
+        verify(bot, never()).enviarMensaje(eq(555_006L), anyString(), any(), anyBoolean());
+        verify(bot, never()).enviarMensajeIa(eq(555_006L), anyString(), any());
     }
 
     @Test
@@ -800,7 +848,7 @@ class TelegramBotIntegrationTest extends BaseIntegrationTest {
         Bodega b = new Bodega();
         b.setNombreBodega("Bodega TG");
         b.setDireccionExacta("Calle Test 1");
-        b.setTelefono("88880000");
+        b.setTelefono("00000006");
         b.setHorarioApertura(java.time.LocalTime.of(8, 0));
         b.setHorarioCierre(java.time.LocalTime.of(18, 0));
         b.setAdminCliente(adminUser);

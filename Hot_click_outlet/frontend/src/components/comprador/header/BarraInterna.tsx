@@ -5,6 +5,7 @@ import IconoAccesibilidad from '@/components/ui/accessibility/IconoAccesibilidad
 import { abrirAccesibilidad } from '@/components/ui/accessibility/abrirAccesibilidadApi'
 import { pantallaConCtaFija } from '@/components/ui/flotantes/flotantesHelpers'
 import type { DatosBarraInterna } from './tiposHeader'
+import { useEsDesktop } from '@/hooks/useEsDesktop'
 
 const CLASE_TITULO = 'min-w-0 flex-1 truncate font-display text-[17px] font-bold text-hc-n-900'
 /** Anula el tracking y el balance globales de `h1` para que el cambio de etiqueta no mueva el texto. */
@@ -17,10 +18,12 @@ const CLASE_TITULO_PRINCIPAL = `${CLASE_TITULO} tracking-normal [text-wrap:nowra
 export default function BarraInterna({ titulo, acciones, esTituloPrincipal }: DatosBarraInterna) {
   const { pathname } = useLocation()
   const { t } = useTranslation()
+  // La barra se oculta en escritorio: ahí el h1 lo pone la página, para no duplicarlo (QA 2026-11-30, B11).
+  const esDesktop = useEsDesktop()
   return (
     <div className="flex items-center gap-3 border-b border-hc-n-200 bg-hc-n-0 px-4 py-[14px] leading-[normal] lg:hidden">
       <MarcaComprador tamano="pequena" />
-      {esTituloPrincipal
+      {esTituloPrincipal && !esDesktop
         ? <h1 className={CLASE_TITULO_PRINCIPAL}>{titulo}</h1>
         : <p className={CLASE_TITULO}>{titulo}</p>}
       {acciones}

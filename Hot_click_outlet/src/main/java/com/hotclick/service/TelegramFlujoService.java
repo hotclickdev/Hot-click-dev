@@ -63,6 +63,7 @@ public class TelegramFlujoService {
     @Autowired private EmpresaRepository             empresaRepository;
     @Autowired private VentaService                  ventaService;
     @Autowired private ProductoService               productoService;
+    @Autowired private com.hotclick.service.producto.ProductoAltaService productoAltaService;
     @Autowired private PedidoService                 pedidoService;
     @Autowired private StockService                  stockService;
     @Autowired private ProductoImagenService         productoImagenService;
@@ -84,6 +85,11 @@ public class TelegramFlujoService {
      */
     public boolean esPropietarioOAdmin(Usuario usuario, Long empresaId) {
         return support.esPropietarioOAdmin(usuario, empresaId);
+    }
+
+    /** Solo el dueño (PROPIETARIO) — ver {@link TelegramFlujoSupport#esDueno}. */
+    public boolean esDueno(Usuario usuario, Long empresaId) {
+        return support.esDueno(usuario, empresaId);
     }
 
     // ── Entradas desde el router ──────────────────────────────────────────────
@@ -169,7 +175,9 @@ public class TelegramFlujoService {
             dto.setInstruccionesPersonalizacion(d.getInstr());
         }
 
-        Producto producto = productoService.crearProducto(dto, usuario.getCorreo(), empresa);
+        // Mismo pipeline que el panel, el bulk y el import: campos solo-admin, moderación de texto y reglas de
+        // publicación (negocio sin aprobar / sin ubicación de despacho no publica) en esta misma transacción.
+        Producto producto = productoAltaService.crearYPublicar(dto, usuario.getCorreo(), empresa).producto();
         productoImagenService.sincronizar(producto.getId(), d.getFotos());
 
         return producto;
@@ -194,7 +202,9 @@ public class TelegramFlujoService {
         accionHandler.proponerAccion(v, accion);
     }
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    // fix2: igual que PedidoService.cambiarEstado, la cancelación registrada (intención guardada) no se revierte.
+    @Transactional(propagation = Propagation.REQUIRES_NEW,
+        noRollbackFor = com.hotclick.exception.CancelacionSolicitadaRegistradaException.class)
     public Pedido cambiarEstadoPedidoTx(Long pedidoId, String nuevoEstado, String nota) {
         return pedidoService.cambiarEstado(pedidoId, nuevoEstado, nota);
     }

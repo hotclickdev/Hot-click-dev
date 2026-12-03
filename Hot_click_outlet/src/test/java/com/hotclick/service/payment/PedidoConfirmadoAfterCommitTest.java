@@ -3,7 +3,6 @@ package com.hotclick.service.payment;
 import com.hotclick.model.Pago;
 import com.hotclick.model.Pedido;
 import com.hotclick.service.AggregatorService;
-import com.hotclick.service.N8nWebhookService;
 import com.hotclick.service.NotificacionEmailService;
 import com.hotclick.service.VentaAvisoService;
 import com.hotclick.service.WebhookDispatcherService;
@@ -23,7 +22,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 /**
- * Los avisos de un pedido pagado (correo/WhatsApp vía VentaAviso, n8n, webhook de plugins,
+ * Los avisos de un pedido pagado (correo/WhatsApp vía VentaAviso, webhook de plugins,
  * PostHog y GA4) salen solo si la transacción del cobro hace commit. La billetera se sigue
  * acreditando dentro de la transacción (QA-B02-5).
  */
@@ -31,7 +30,6 @@ class PedidoConfirmadoAfterCommitTest {
 
     private final NotificacionEmailService email = mock(NotificacionEmailService.class);
     private final VentaAvisoService ventaAviso = mock(VentaAvisoService.class);
-    private final N8nWebhookService n8n = mock(N8nWebhookService.class);
     private final WebhookDispatcherService plugins = mock(WebhookDispatcherService.class);
     private final AggregatorService aggregator = mock(AggregatorService.class);
     private final PostHogCaptureService posthog = mock(PostHogCaptureService.class);
@@ -49,7 +47,6 @@ class PedidoConfirmadoAfterCommitTest {
         facade = new PaymentNotificationsFacade();
         ReflectionTestUtils.setField(facade, "notificacionEmailService", email);
         ReflectionTestUtils.setField(facade, "ventaAvisoService", ventaAviso);
-        ReflectionTestUtils.setField(facade, "n8nWebhookService", n8n);
         ReflectionTestUtils.setField(facade, "webhookDispatcher", plugins);
         ReflectionTestUtils.setField(facade, "aggregatorService", aggregator);
         ReflectionTestUtils.setField(facade, "postHogCaptureService", posthog);
@@ -59,7 +56,7 @@ class PedidoConfirmadoAfterCommitTest {
         pedido.setNumeroPedido("ORD-1");
         pedido.setTotalPedido(1000);
         pago = new Pago();
-        pago.setProveedor("TILOPAY");
+        pago.setProveedor("ONVO");
     }
 
     @AfterEach
@@ -72,7 +69,7 @@ class PedidoConfirmadoAfterCommitTest {
             verify(aggregator).acreditarVentaEnTransaccion(pedido);
             s.setRollbackOnly();
         });
-        verifyNoInteractions(ventaAviso, n8n,
+        verifyNoInteractions(ventaAviso,
             plugins, posthog,
             ga4);
     }
@@ -81,7 +78,7 @@ class PedidoConfirmadoAfterCommitTest {
     void dentroDeLaTx_nadaSaleAntesDelCommit() {
         tx.executeWithoutResult(s -> {
             facade.onPedidoConfirmado(pedido, pago);
-            verifyNoInteractions(ventaAviso, n8n,
+            verifyNoInteractions(ventaAviso,
                 plugins, posthog);
         });
     }
@@ -90,7 +87,6 @@ class PedidoConfirmadoAfterCommitTest {
     void commit_cadaAvisoSaleUnaVez() {
         tx.executeWithoutResult(s -> facade.onPedidoConfirmado(pedido, pago));
         verify(ventaAviso, times(1)).avisarVentaConfirmada(pedido);
-        verify(n8n, times(1)).notificarPedidoNuevo(pedido);
         verify(plugins, times(1)).dispatch(any(), eq("pedido.pagado"), anyMap());
         verify(posthog, times(1)).capturarPedidoPagado(pedido, pago);
         verify(ga4, times(1)).enviarPurchase(pedido);

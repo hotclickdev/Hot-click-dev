@@ -69,7 +69,7 @@ public class TelegramNotificacionClienteService {
                 .append("Pago: ").append(esc(metodoPago != null ? metodoPago : "—"));
             enviarATodos(empresaId, texto.toString());
         } catch (Exception e) {
-            log.error("[telegram-notif] fallo notificando venta {} — {}", numeroPedido, com.hotclick.service.telegram.TelegramTexto.sinToken(e.getMessage()));
+            log.error("[telegram-notif] fallo notificando venta {} — {}", numeroPedido, e.getClass().getSimpleName());
         }
     }
 
@@ -77,6 +77,21 @@ public class TelegramNotificacionClienteService {
         if ("POS".equals(origen)) return "💵 *Venta en el punto de venta*";
         if ("MANUAL".equals(origen)) return "📝 *Venta registrada por el negocio*";
         return "🛒 *Nueva venta en tu tienda*";
+    }
+
+    // ── Factura del negocio a HotClick (Fase 2 fiscal) ───────────────────────────────────────────────────────
+
+    /** Recordatorio de enviar la factura de la quincena. Sin montos ni cédulas en el texto. */
+    @Async
+    public void notificarRecordatorioFacturaHotclick(Long empresaId, long diasRestantes) {
+        if (!bot.isConfigured() || empresaId == null) return;
+        try {
+            String plazo = diasRestantes > 0 ? "Te quedan *" + diasRestantes + "* día(s)." : "El plazo ya venció.";
+            enviarATodos(empresaId, "🧾 *Enviá tu factura de la quincena a HotClick*\n\n" + plazo
+                + "\nSubí el XML en Mi dinero, pestaña Factura a HotClick.");
+        } catch (Exception e) {
+            log.error("[telegram-notif] fallo recordando factura empresa={} — {}", empresaId, e.getClass().getSimpleName());
+        }
     }
 
     // ── Aprobación de productos / promociones ──────────────────────────────────
@@ -90,7 +105,7 @@ public class TelegramNotificacionClienteService {
                 + "Te avisamos apenas el equipo de HOTCLICK lo revise.";
             enviarATodos(empresaId, texto);
         } catch (Exception e) {
-            log.error("[telegram-notif] fallo notificando solicitud enviada {} — {}", nombreItem, com.hotclick.service.telegram.TelegramTexto.sinToken(e.getMessage()));
+            log.error("[telegram-notif] fallo notificando solicitud enviada {} — {}", nombreItem, e.getClass().getSimpleName());
         }
     }
 
@@ -102,7 +117,7 @@ public class TelegramNotificacionClienteService {
                 + "*" + esc(nombreItem) + "* ya está publicado.";
             enviarATodos(empresaId, texto);
         } catch (Exception e) {
-            log.error("[telegram-notif] fallo notificando aprobación {} — {}", nombreItem, com.hotclick.service.telegram.TelegramTexto.sinToken(e.getMessage()));
+            log.error("[telegram-notif] fallo notificando aprobación {} — {}", nombreItem, e.getClass().getSimpleName());
         }
     }
 
@@ -113,7 +128,7 @@ public class TelegramNotificacionClienteService {
             String texto = textoRevision(tipoLabel, nombreItem, comentario, telefonoSoporte);
             enviarATodos(empresaId, texto);
         } catch (Exception e) {
-            log.error("[telegram-notif] fallo notificando revisión {} — {}", nombreItem, com.hotclick.service.telegram.TelegramTexto.sinToken(e.getMessage()));
+            log.error("[telegram-notif] fallo notificando revisión {} — {}", nombreItem, e.getClass().getSimpleName());
         }
     }
 
@@ -145,7 +160,7 @@ public class TelegramNotificacionClienteService {
             texto.append("\n\nPausado no es rechazo del negocio. Revisá el producto en tu panel.");
             enviarATodos(empresaId, texto.toString());
         } catch (Exception e) {
-            log.error("[telegram-notif] fallo notificando producto moderado {} — {}", nombreProducto, com.hotclick.service.telegram.TelegramTexto.sinToken(e.getMessage()));
+            log.error("[telegram-notif] fallo notificando producto moderado {} — {}", nombreProducto, e.getClass().getSimpleName());
         }
     }
 
@@ -177,7 +192,7 @@ public class TelegramNotificacionClienteService {
             enviarATodos(evento.getEmpresaId(),
                 "⚠️ *Stock bajo*\n\nDe *" + esc(nombre) + "* quedan *" + stock + "* unidades (mínimo: " + minimo + ").");
         } catch (Exception e) {
-            log.error("[telegram-notif] fallo notificando stock producto {} — {}", evento.getProductoId(), com.hotclick.service.telegram.TelegramTexto.sinToken(e.getMessage()));
+            log.error("[telegram-notif] fallo notificando stock producto {} — {}", evento.getProductoId(), e.getClass().getSimpleName());
         }
     }
 

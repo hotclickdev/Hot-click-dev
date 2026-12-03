@@ -12,7 +12,8 @@ export function stockEscaso(product: Pick<Producto, 'stock'>): number | null {
 
 export function nombreVendedor(product: Partial<Pick<Producto, 'empresaNombre' | 'bodegaNombre'>>): string {
   // NP-19: la bodega es un nombre interno; en público solo el nombre de la tienda.
-  return product.empresaNombre?.trim() || 'HotClick'
+  // QA 2026-11-30 (B1): sin nombre no se inventa "HotClick" (marketplace: identificaría mal al vendedor).
+  return product.empresaNombre?.trim() || ''
 }
 
 export function fotoProducto(product: Partial<Pick<Producto, 'imagenUrl' | 'imagenPrincipalUrl'>>): string | null {

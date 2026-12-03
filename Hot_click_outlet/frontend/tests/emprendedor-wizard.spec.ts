@@ -21,6 +21,8 @@ function payloadAuth() {
       empresaNombre: 'Demo',
       permissions: [],
       roles: ['EMPRENDEDOR'],
+      // El store ya no asume el correo verificado. Esta sesión es un dueño que el servidor marcó verificado.
+      correoVerificado: true,
     },
     version: 0,
   }
@@ -275,7 +277,8 @@ test.describe('Wizard conversacional Emprendedor', () => {
     })
   }
 
-  test('cambiar plan: paso 1 elegir plan con mock API', async ({ page }) => {
+  /** Mock de /billing/planes con el contrato actual: precioUsd (config que cobra ONVO) junto al precioMensual legado. */
+  async function abrirCambiarPlan(page: Page, planes: Record<string, unknown>[]) {
     await page.route('**/api/**', async (route: Route) => {
       const path = new URL(route.request().url()).pathname
       if (path.includes('/tenant/info')) {
@@ -290,14 +293,7 @@ test.describe('Wizard conversacional Emprendedor', () => {
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify({
-            success: true,
-            data: [
-              { id: 1, nombre: 'EMPRENDEDOR', precioMensual: 0 },
-              { id: 2, nombre: 'PYME', precioMensual: 9900 },
-              { id: 3, nombre: 'NEGOCIO_PLUS', precioMensual: 24900 },
-            ],
-          }),
+          body: JSON.stringify({ success: true, data: planes }),
         })
         return
       }
@@ -322,12 +318,66 @@ test.describe('Wizard conversacional Emprendedor', () => {
     await page.goto('/emprendedor/opciones/plan', { waitUntil: 'domcontentloaded' })
     await expect(page.getByText('Paso 1 de 3')).toBeVisible({ timeout: 20_000 })
     await expect(page.getByRole('heading', { name: 'Elegí tu plan' })).toBeVisible()
+  }
+
+  async function elegirPymeYContinuar(page: Page) {
     await expect(page.getByRole('button', { name: 'Mejorar a PYME' })).toBeVisible()
     await page.getByRole('button', { name: 'Mejorar a PYME' }).click()
     await page.getByRole('button', { name: 'Continuar' }).click()
     await expect(page.getByText('Paso 2 de 3')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Confirmá el cambio' })).toBeVisible()
-    await expect(page.getByText('₡9.900/mes').first()).toBeVisible()
+  }
+
+  test('cambiar plan: paso 1 elegir plan con mock API (USD)', async ({ page }) => {
+    await abrirCambiarPlan(page, [
+      { id: 1, nombre: 'EMPRENDEDOR', precioMensual: 0, precioUsd: 9, moneda: 'USD' },
+      { id: 2, nombre: 'PYME', precioMensual: 9900, precioUsd: 24, moneda: 'USD' },
+      { id: 3, nombre: 'NEGOCIO_PLUS', precioMensual: 24900, precioUsd: 49, moneda: 'USD' },
+    ])
+    await expect(page.getByText('US$9/mes').first()).toBeVisible()
+    await expect(page.getByText('Precio de lista').first()).toBeVisible()
+    await expect(page.getByText('US$49/mes').first()).toBeVisible()
+    await elegirPymeYContinuar(page)
+    // La mensualidad es la de ONVO en la moneda del backend (precioUsd + moneda), no los colones legados de precioMensual.
+    await expect(page.getByText('US$24/mes').first()).toBeVisible()
+    await expect(page.getByText(/₡\s?9\.900/)).toHaveCount(0)
+  })
+
+  test('cambiar plan: moneda CRC muestra la mensualidad en colones de la config', async ({ page }) => {
+    await abrirCambiarPlan(page, [
+      { id: 1, nombre: 'EMPRENDEDOR', precioMensual: 0, precioUsd: 5900, moneda: 'CRC' },
+      { id: 2, nombre: 'PYME', precioMensual: 9900, precioUsd: 12900, moneda: 'CRC' },
+      { id: 3, nombre: 'NEGOCIO_PLUS', precioMensual: 24900, precioUsd: 24900, moneda: 'CRC' },
+    ])
+    await expect(page.getByText('₡5.900/mes').first()).toBeVisible()
+    await expect(page.getByText('₡24.900/mes').first()).toBeVisible()
+    await elegirPymeYContinuar(page)
+    await expect(page.getByText('₡12.900/mes').first()).toBeVisible()
+    await expect(page.getByText(/US\$/)).toHaveCount(0)
+  })
+
+  test('cambiar plan: sin precioUsd no inventa monto ni muestra colones', async ({ page }) => {
+    await abrirCambiarPlan(page, [
+      { id: 1, nombre: 'EMPRENDEDOR', precioMensual: 0, moneda: 'CRC' },
+      { id: 2, nombre: 'PYME', precioMensual: 9900, moneda: 'CRC' },
+      { id: 3, nombre: 'NEGOCIO_PLUS', precioMensual: 24900, moneda: 'CRC' },
+    ])
+    await elegirPymeYContinuar(page)
+    await expect(page.getByText('Mensualidad en colones').first()).toBeVisible()
+    await expect(page.getByText(/₡\s?(9\.900|24\.900)/)).toHaveCount(0)
+    await expect(page.getByText(/US\$(9|24|49)\/mes/)).toHaveCount(0)
+    await expect(page.getByText('Precio de lista')).toHaveCount(0)
+  })
+
+  test('cambiar plan: moneda desconocida usa texto neutro y no inventa monto', async ({ page }) => {
+    await abrirCambiarPlan(page, [
+      { id: 1, nombre: 'EMPRENDEDOR', precioMensual: 0, precioUsd: 9, moneda: 'EUR' },
+      { id: 2, nombre: 'PYME', precioMensual: 9900, precioUsd: 24, moneda: 'EUR' },
+      { id: 3, nombre: 'NEGOCIO_PLUS', precioMensual: 24900, precioUsd: 49, moneda: 'EUR' },
+    ])
+    await elegirPymeYContinuar(page)
+    await expect(page.getByText('Mensualidad del plan').first()).toBeVisible()
+    await expect(page.getByText(/US\$|₡\s?\d|€/)).toHaveCount(0)
   })
 
   test('encargos: cotizar abre pasos de respuesta', async ({ page }) => {
@@ -350,7 +400,7 @@ test.describe('Wizard conversacional Emprendedor', () => {
                 productoNombre: 'Encargo test',
                 nombreCliente: 'Ana',
                 email: 'ana@test.com',
-                telefono: '88888888',
+                telefono: '00000000',
                 estado: 'PENDIENTE',
                 notas: 'Quiero azul',
                 modoPrecio: 'COTIZACION',

@@ -344,7 +344,7 @@ function CtaConCarga({
 }) {
   const reduced = useReducedMotion() ?? false
   const label = enviando ? etiquetaCarga : etiqueta
-  const fondo = variante === 'exito' ? 'bg-[var(--hc-success)]' : 'bg-hc-primary'
+  const fondo = variante === 'exito' ? 'bg-[var(--hc-success)]' : 'bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press'
   return (
     <motion.button
       type="button"

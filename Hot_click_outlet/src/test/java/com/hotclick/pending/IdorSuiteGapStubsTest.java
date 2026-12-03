@@ -30,30 +30,6 @@ class IdorSuiteGapStubsTest {
     }
 
     @Test
-    @DisplayName("PENDING GET /api/carrito/{id}")
-    void pending_2_GET_api_carrito_id() {
-        // Implementar: tenant A no lee/escribe recurso de tenant B → 403
-        // Controller: Hot_click_outlet/src/main/java/com/hotclick/controller/CarritoController.java
-        org.junit.jupiter.api.Assumptions.assumeTrue(false, "S4 stub — no ejecutar");
-    }
-
-    @Test
-    @DisplayName("PENDING POST /api/carrito/{id}/items")
-    void pending_3_POST_api_carrito_id_items() {
-        // Implementar: tenant A no lee/escribe recurso de tenant B → 403
-        // Controller: Hot_click_outlet/src/main/java/com/hotclick/controller/CarritoController.java
-        org.junit.jupiter.api.Assumptions.assumeTrue(false, "S4 stub — no ejecutar");
-    }
-
-    @Test
-    @DisplayName("PENDING DELETE /api/carrito/{id}/vaciar")
-    void pending_4_DELETE_api_carrito_id_vaciar() {
-        // Implementar: tenant A no lee/escribe recurso de tenant B → 403
-        // Controller: Hot_click_outlet/src/main/java/com/hotclick/controller/CarritoController.java
-        org.junit.jupiter.api.Assumptions.assumeTrue(false, "S4 stub — no ejecutar");
-    }
-
-    @Test
     @DisplayName("PENDING GET /api/cotizaciones/{id}")
     void pending_5_GET_api_cotizaciones_id() {
         // Implementar: tenant A no lee/escribe recurso de tenant B → 403
@@ -90,22 +66,6 @@ class IdorSuiteGapStubsTest {
     void pending_9_PUT_api_cotizaciones_id_estado() {
         // Implementar: tenant A no lee/escribe recurso de tenant B → 403
         // Controller: Hot_click_outlet/src/main/java/com/hotclick/controller/CotizacionController.java
-        org.junit.jupiter.api.Assumptions.assumeTrue(false, "S4 stub — no ejecutar");
-    }
-
-    @Test
-    @DisplayName("PENDING PUT /api/cotizaciones/clientes/{id}")
-    void pending_10_PUT_api_cotizaciones_clientes_id() {
-        // Implementar: tenant A no lee/escribe recurso de tenant B → 403
-        // Controller: Hot_click_outlet/src/main/java/com/hotclick/controller/CotizacionClienteController.java
-        org.junit.jupiter.api.Assumptions.assumeTrue(false, "S4 stub — no ejecutar");
-    }
-
-    @Test
-    @DisplayName("PENDING DELETE /api/cotizaciones/clientes/{id}")
-    void pending_11_DELETE_api_cotizaciones_clientes_id() {
-        // Implementar: tenant A no lee/escribe recurso de tenant B → 403
-        // Controller: Hot_click_outlet/src/main/java/com/hotclick/controller/CotizacionClienteController.java
         org.junit.jupiter.api.Assumptions.assumeTrue(false, "S4 stub — no ejecutar");
     }
 }

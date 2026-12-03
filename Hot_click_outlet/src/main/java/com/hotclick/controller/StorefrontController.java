@@ -18,6 +18,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -116,7 +117,7 @@ public class StorefrontController {
         // Filtro de la tienda: categorías que tienen productos visibles (también las de plataforma), no solo las propias.
         List<Categoria> cats = productoRepository.findCategoriasCatalogoPublico(empresaId, PageRequest.of(0, MAX_CATEGORIAS)).stream()
             .filter(c -> c.getEstado() == null || c.getEstado() == Constants.ESTADO_ACTIVO)
-            .sorted(java.util.Comparator.comparing(c -> c.getNombreCategoria() == null ? "" : c.getNombreCategoria().toLowerCase()))
+            .sorted(java.util.Comparator.comparing(c -> c.getNombreCategoria() == null ? "" : c.getNombreCategoria().toLowerCase(Locale.ROOT)))
             .toList();
         return ResponseEntity.ok(ResponseDTO.success("Categorías obtenidas", cats));
     }
@@ -149,6 +150,11 @@ public class StorefrontController {
             @Valid @RequestBody StorefrontPedidoDTO dto) {
 
         Empresa empresa = empresa(request);
+        // QA5 ALTO: SINPE/Tarjeta de la tienda pagan por /api/payments/checkout (ONVO). Este alta sin pago queda
+        // solo para efectivo al recibir; SINPE con comprobante (manual) está retirado.
+        if (!metodoSinPasarelaPermitido(dto.getMetodoPago())) {
+            return ResponseEntity.status(409).body(ResponseDTO.error(MSG_PAGO_POR_ONVO));
+        }
         // H1 (S1-56): topes de invitado e idempotencia fuera de la transacción del pedido.
         java.util.concurrent.atomic.AtomicReference<Long> creado = new java.util.concurrent.atomic.AtomicReference<>();
         return guestCheckoutGuard.ejecutarTienda(empresa.getId(), dto, request, () -> {
@@ -165,6 +171,13 @@ public class StorefrontController {
             );
             return ResponseEntity.ok(ResponseDTO.success("Pedido creado correctamente", resp));
         }, creado::get);
+    }
+
+    static final String MSG_PAGO_POR_ONVO = "Este método se paga en línea. Volvé al checkout para pagar con SINPE / Tarjeta.";
+
+    /** Solo efectivo crea pedido sin pasar por ONVO. */
+    static boolean metodoSinPasarelaPermitido(String metodoPago) {
+        return "EFECTIVO".equalsIgnoreCase(metodoPago);
     }
 
     // ── Helpers privados ─────────────────────────────────────────────────────

@@ -16,13 +16,6 @@ describe('productos personalizados — wiring estático', () => {
     expect(seller).toContain('path="encargos"')
   })
 
-  it('wizard incluye toggle de producto personalizado', () => {
-    const paso = readFileSync(resolve(root, 'src/pages/admin/nuevo-producto/PasoPrecios.tsx'), 'utf8')
-    expect(paso).toContain('esPersonalizado')
-    expect(paso).toContain('COTIZACION')
-    expect(paso).toContain('Producto personalizado')
-  })
-
   it('detalle de producto monta PersonalizacionPanel', () => {
     const info = readFileSync(resolve(root, 'src/pages/producto/ProductInfo.tsx'), 'utf8')
     expect(info).toContain('PersonalizacionPanel')

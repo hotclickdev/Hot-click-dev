@@ -5,7 +5,6 @@ import com.hotclick.dto.PaymentCheckoutResponse;
 import com.hotclick.model.Bodega;
 import com.hotclick.model.Pedido;
 import com.hotclick.model.Usuario;
-import com.hotclick.service.GiftCardService;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -23,16 +22,13 @@ public class CheckoutGrupoFactory {
     private final CheckoutPaquetesPlanner planner;
     private final OrderPricingService orderPricingService;
     private final CheckoutOrderFactory checkoutOrderFactory;
-    private final GiftCardService giftCardService;
 
     public CheckoutGrupoFactory(CheckoutValidator checkoutValidator, CheckoutPaquetesPlanner planner,
-                                OrderPricingService orderPricingService, CheckoutOrderFactory checkoutOrderFactory,
-                                GiftCardService giftCardService) {
+                                OrderPricingService orderPricingService, CheckoutOrderFactory checkoutOrderFactory) {
         this.checkoutValidator = checkoutValidator;
         this.planner = planner;
         this.orderPricingService = orderPricingService;
         this.checkoutOrderFactory = checkoutOrderFactory;
-        this.giftCardService = giftCardService;
     }
 
     public record Subpedido(Pedido pedido, OrderPricingResult pricing) {}
@@ -40,25 +36,31 @@ public class CheckoutGrupoFactory {
     public record Grupo(List<Subpedido> subpedidos, int totalCobro) {
         public Pedido principal() { return subpedidos.get(0).pedido(); }
         public List<Pedido> pedidos() { return subpedidos.stream().map(Subpedido::pedido).toList(); }
-        /** Todo el pedido lo cubre la tarjeta de regalo: no hace falta pasarela. */
-        public boolean cubiertoPorGiftCard() {
-            return totalCobro == 0 && subpedidos.stream().anyMatch(s -> s.pricing().gcMonto() > 0);
-        }
     }
 
     /**
      * CMP-4: la {@code bodegaId} del body tiene que ser de un negocio que vende algo del carrito.
-     * Si no se mandó o es la default HotClick (id 1), o la bodega no tiene negocio, no se exige.
+     * Si no se mandó, o la bodega no tiene negocio, no se exige. P-08: la id 1 ya no es excepción.
      */
     static void exigirBodegaDeLaTienda(PaymentCheckoutRequest req, java.util.Map<Long, com.hotclick.model.Producto> productos,
                                        Bodega bodega) {
-        // bodegaId=1 es la default HotClick que el front manda en todo envío: se trata como "no se mandó".
-        if (req.getBodegaId() == null || java.util.Objects.equals(req.getBodegaId(), com.hotclick.utils.Constants.BODEGA_DEFAULT_ID)
-            || bodega == null || bodega.getEmpresa() == null || productos == null || productos.isEmpty()) return;
+        if (req.getBodegaId() == null || bodega == null || bodega.getEmpresa() == null || productos == null || productos.isEmpty()) return;
         Long empresaBodega = bodega.getEmpresa().getId();
         boolean coincide = productos.values().stream()
             .anyMatch(p -> empresaBodega.equals(empresaDe(p)));
         if (!coincide) throw new IllegalArgumentException("La bodega elegida no es de la tienda de estos productos.");
+    }
+
+    /** E2E-CMP-01: empresas que venden los productos del paquete; un ítem sin empresa aporta null (se rechaza). */
+    static java.util.Set<Long> empresasVendedoras(CheckoutPaquetesPlanner.Paquete paquete,
+                                                  java.util.Map<Long, com.hotclick.model.Producto> productos) {
+        java.util.Set<Long> ids = new java.util.HashSet<>();
+        if (productos == null) return ids;
+        for (PaymentCheckoutRequest.ItemDTO item : paquete.items()) {
+            com.hotclick.model.Producto p = productos.get(item.getProductoId());
+            ids.add(p != null ? empresaDe(p) : null);
+        }
+        return ids;
     }
 
     private static Long empresaDe(com.hotclick.model.Producto p) {
@@ -72,35 +74,60 @@ public class CheckoutGrupoFactory {
         List<CheckoutPaquetesPlanner.Paquete> paquetes =
             planner.planificar(req, reservation.productosMap(), bodegaDefault);
         for (CheckoutPaquetesPlanner.Paquete paquete : paquetes) {
-            checkoutValidator.assertBodegaTenant(paquete.bodega(), paquete.bodega().getId());
+            checkoutValidator.assertBodegaTenant(paquete.bodega(), paquete.bodega() != null ? paquete.bodega().getId() : null,
+                empresasVendedoras(paquete, reservation.productosMap()));
             checkoutValidator.validarRetiroPaquete(paquete.metodoEnvio(), paquete.bodega());
         }
-        orderPricingService.exigirCuponValido(req.getCodigoCupon(), paquetes.stream()
-            .map(p -> p.bodega().getEmpresa() != null ? p.bodega().getEmpresa().getId() : null)
-            .collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new)));
 
         String grupoPago = "GP-" + UUID.randomUUID().toString().replace("-", "").substring(0, 20);
-        int gcRestante = saldoGiftCard(req);
         int totalCobro = 0;
         List<Subpedido> subpedidos = new ArrayList<>();
-        for (CheckoutPaquetesPlanner.Paquete paquete : paquetes) {
+        int[] envios = enviosPorNegocio(paquetes);
+        com.hotclick.service.envio.DestinoEnvio.Destino destino =
+            com.hotclick.service.envio.DestinoEnvio.resolver(req.getProvincia(), req.getCanton());
+        for (int i = 0; i < paquetes.size(); i++) {
+            CheckoutPaquetesPlanner.Paquete paquete = paquetes.get(i);
             OrderPricingResult pricing = orderPricingService.calcularPaquete(
-                req, paquete.bodega(), paquete.subtotal(), paquete.metodoEnvio(), gcRestante);
-            gcRestante -= pricing.gcMonto();
+                req, paquete.bodega(), paquete.subtotal(), paquete.metodoEnvio(), paquete.lineasIva(), envios[i]);
             Pedido pedido = checkoutOrderFactory.crearSubpedido(pricing, paquete.subtotal(), paquete.costoTotal(),
                 provider, usuario, paquete.bodega(), paquete.metodoEnvio(), paquete.notas(), grupoPago, estadoInicial);
-            checkoutOrderFactory.aplicarDireccion(pedido, req.getDireccionEntrega());
+            checkoutOrderFactory.aplicarDestino(pedido, req.getDireccionEntrega(), destino,
+                orderPricingService.calcularCostoEnvio(paquete.metodoEnvio()));
+            // ALTO-01: reserveForCheckout ya reservó estas unidades; el pedido queda dueño de esa reserva.
+            pedido.setStockReservadoEn(java.time.LocalDateTime.now(com.hotclick.utils.Constants.ZONA_CR));
             checkoutOrderFactory.addItemSnapshots(pedido, paquete.items(), reservation.productosMap());
             subpedidos.add(new Subpedido(pedido, pricing));
-            totalCobro += pricing.totalConGC();
+            totalCobro += pricing.total();
         }
         return new Grupo(subpedidos, totalCobro);
     }
 
-    private int saldoGiftCard(PaymentCheckoutRequest req) {
-        String codigo = req.getCodigoGiftCard();
-        if (codigo == null || codigo.isBlank()) return 0;
-        return giftCardService.validarPublico(codigo).map(gc -> gc.getSaldoActual()).orElse(0);
+    /**
+     * A-2: el envío se cobra por negocio (empresa), no por bodega. Si un negocio despacha desde varias bodegas,
+     * paga un solo envío: el más caro de sus paquetes, cargado al primero; los demás van en ₡0. Así el total,
+     * el cobro ONVO (suma del grupo) y la billetera (cada subpedido acredita a su empresa) cuadran.
+     * Un paquete sin empresa se trata solo (clave por bodega).
+     */
+    int[] enviosPorNegocio(List<CheckoutPaquetesPlanner.Paquete> paquetes) {
+        int[] envios = new int[paquetes.size()];
+        java.util.Map<String, Integer> primero = new java.util.HashMap<>();
+        for (int i = 0; i < paquetes.size(); i++) {
+            CheckoutPaquetesPlanner.Paquete p = paquetes.get(i);
+            int costo = orderPricingService.calcularCostoEnvio(p.metodoEnvio());
+            Integer j = primero.putIfAbsent(claveNegocio(p.bodega(), i), i);
+            if (j == null) {
+                envios[i] = costo;
+            } else {
+                envios[j] = Math.max(envios[j], costo);
+            }
+        }
+        return envios;
+    }
+
+    private static String claveNegocio(Bodega b, int indice) {
+        if (b != null && b.getEmpresa() != null && b.getEmpresa().getId() != null) return "E" + b.getEmpresa().getId();
+        if (b != null && b.getId() != null) return "B" + b.getId();
+        return "P" + indice;
     }
 
     /**
@@ -108,7 +135,20 @@ public class CheckoutGrupoFactory {
      * pero por el total del grupo. Copia en memoria: nunca se persiste.
      */
     public static Pedido paraCobro(Pedido principal, int totalGrupo) {
+        return paraCobro(principal, totalGrupo, List.of(principal));
+    }
+
+    /**
+     * Igual, pero sabiendo todos los pedidos del grupo: si todos son del mismo negocio que el principal, la copia
+     * lleva sus ids (el cobro a nombre de la cuenta conectada los marca a todos); si hay otro negocio, queda vacía
+     * y el cobro va a la plataforma (el total del grupo incluye plata de otros negocios).
+     */
+    public static Pedido paraCobro(Pedido principal, int totalGrupo, List<Pedido> pedidosGrupo) {
         Pedido cobro = new Pedido();
+        Long empresaId = principal.getEmpresaId();
+        boolean mismoNegocio = empresaId != null && pedidosGrupo != null && !pedidosGrupo.isEmpty()
+            && pedidosGrupo.stream().allMatch(p -> empresaId.equals(p.getEmpresaId()));
+        cobro.setIdsGrupoMismoNegocio(mismoNegocio ? pedidosGrupo.stream().map(Pedido::getId).toList() : List.of());
         cobro.setId(principal.getId());
         cobro.setNumeroPedido(principal.getNumeroPedido());
         cobro.setTotalPedido(totalGrupo);

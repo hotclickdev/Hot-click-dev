@@ -1,11 +1,13 @@
 package com.hotclick.service;
 
+import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.model.Empresa;
 import com.hotclick.repository.BodegaRepository;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.ProductoRepository;
 import com.hotclick.repository.UsuarioRepository;
 import com.hotclick.security.TenantContext;
+import com.hotclick.service.suscripcion.MembresiaPlan;
 import com.hotclick.service.tenant.TenantInfoBuilder;
 import com.hotclick.service.tenant.TenantLimitChecker;
 import com.hotclick.utils.Constants;
@@ -14,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.NoSuchElementException;
 
 @Service
 public class TenantService {
@@ -50,7 +51,7 @@ public class TenantService {
         Long id = TenantContext.get();
         if (id == null) return null;
         return empresaRepo.findById(id)
-            .orElseThrow(() -> new NoSuchElementException("Empresa no encontrada: " + id));
+            .orElseThrow(() -> RecursoNoEncontradoException.conDetalle("Empresa no encontrada", "empresaId=" + id));
     }
 
     // ── Info del tenant (cacheada) ────────────────────────────────────────────
@@ -65,7 +66,7 @@ public class TenantService {
     @Transactional(readOnly = true)
     public Map<String, Object> getTenantUso(Long empresaId) {
         long productos = productoRepo.countProductosActivosByEmpresaId(empresaId);
-        long usuarios  = usuarioRepo.countActivosByEmpresaId(empresaId);
+        long usuarios  = usuarioRepo.countMiembrosActivosByEmpresaId(empresaId);
         long bodegas   = bodegaRepo.countByEmpresaIdAndEstado(empresaId, Constants.ESTADO_ACTIVO);
 
         Map<String, Object> uso = new HashMap<>();
@@ -84,7 +85,8 @@ public class TenantService {
 
         Empresa empresa = empresaRepo.findById(empresaId).orElse(null);
         if (empresa == null) return false;
-        if ("VENCIDO".equals(empresa.getEstadoPlan())) return false;
+        // VENCIDO sigue igual. REQUIERE_MEMBRESIA no tiene funciones de pago hasta que el cobro queda activo.
+        if ("VENCIDO".equals(empresa.getEstadoPlan()) || MembresiaPlan.sinConfirmar(empresa.getEstadoPlan())) return false;
 
         if (flagService.isEnabled(feature, empresaId)) return true;
         if (empresa.getPlan() == null) return false;
@@ -119,7 +121,12 @@ public class TenantService {
 
     @Transactional(readOnly = true)
     public void verificarLimiteUsuariosEquipo(Long empresaId) {
-        long uso = usuarioRepo.countActivosByEmpresaId(empresaId);
+        verificarLimiteUsuariosEquipo(empresaId, 0L);
+    }
+
+    /** Cupo con invitaciones pendientes vigentes: cada una ocupa un lugar para no pasarse del plan al aceptar. */
+    public void verificarLimiteUsuariosEquipo(Long empresaId, long pendientes) {
+        long uso = usuarioRepo.countMiembrosActivosByEmpresaId(empresaId) + pendientes;
         limitChecker.verificarLimiteUsuariosEquipo(empresaId, uso);
     }
 

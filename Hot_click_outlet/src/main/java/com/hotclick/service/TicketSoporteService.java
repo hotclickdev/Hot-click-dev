@@ -40,6 +40,7 @@ public class TicketSoporteService {
     private final InputSanitizer sanitizer;
     private final ResendEmailService emailService;
     private final EmailLayoutHelper layout;
+    private final SupabaseStorageService storage;
 
     @Value("${soporte.tickets.email:hotclick.cr@gmail.com}")
     private String soporteTicketsEmail;
@@ -50,13 +51,71 @@ public class TicketSoporteService {
             CompanyScope companyScope,
             InputSanitizer sanitizer,
             ResendEmailService emailService,
-            EmailLayoutHelper layout) {
+            EmailLayoutHelper layout,
+            SupabaseStorageService storage) {
+        this.storage = storage;
         this.ticketRepo = ticketRepo;
         this.empresaRepo = empresaRepo;
         this.companyScope = companyScope;
         this.sanitizer = sanitizer;
         this.emailService = emailService;
         this.layout = layout;
+    }
+
+    /** Nombre que genera StorageUploadHelper: UUID canónico 8-4-4-4-12 en hex + extensión de imagen; nada de subcarpetas ni query. */
+    private static final java.util.regex.Pattern NOMBRE_FOTO =
+        java.util.regex.Pattern.compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.(jpg|jpeg|png|gif|webp|avif)");
+
+    /** Prefijo de la clave privada de las fotos de ticket de un negocio. */
+    public static String carpetaFotos(Long empresaId) {
+        return CARPETA_FOTOS + "empresa-" + empresaId;
+    }
+
+    private static final String CARPETA_FOTOS = "Soporte/Tickets/";
+
+
+    /**
+     * Seguridad (BAJO 1): la foto solo puede ser una subida por {@code POST /fotos} de este mismo negocio.
+     * Desde el filtro de imágenes las fotos de soporte son datos del cliente y van al bucket PRIVADO:
+     * se guarda la clave {@code Soporte/Tickets/empresa-<token>/<uuid>.<ext>}, no una URL pública.
+     * Cualquier otra cosa (URL, otra carpeta, traversal) → 400.
+     */
+    void validarFotoUrl(String url, Long empresaId) {
+        String prefijo = carpetaFotos(empresaId) + "/";
+        if (!url.startsWith(prefijo) || !NOMBRE_FOTO.matcher(url.substring(prefijo.length())).matches()) {
+            throw new IllegalArgumentException("La foto del ticket no es válida");
+        }
+    }
+
+    /** true si la foto está en el bucket privado (tickets nuevos); las viejas guardaban una URL pública. */
+    static boolean fotoPrivada(String foto) {
+        return foto != null && foto.startsWith(CARPETA_FOTOS) && !foto.contains("..");
+    }
+
+    /** Foto privada lista para servir. */
+    public static final class FotoPrivada {
+        private final byte[] bytes;
+        private final String contentType;
+
+        FotoPrivada(byte[] bytes, String contentType) {
+            this.bytes = bytes;
+            this.contentType = contentType;
+        }
+
+        public byte[] bytes() { return bytes; }
+        public String contentType() { return contentType; }
+    }
+
+    /** Bytes de la foto privada de un ticket. Solo el staff de plataforma (inbox de soporte). */
+    @Transactional(readOnly = true)
+    public FotoPrivada leerFotoAdmin(Long id) {
+        assertAdminInbox();
+        TicketSoporte t = buscar(id);
+        if (!fotoPrivada(t.getFotoUrl()) || storage == null) {
+            throw new RecursoNoEncontradoException("El ticket no tiene foto privada");
+        }
+        return new FotoPrivada(storage.leerPrivado(t.getFotoUrl()),
+            com.hotclick.service.storage.StorageUrlHelper.contentTypeImagen(t.getFotoUrl()));
     }
 
     @Transactional
@@ -82,6 +141,7 @@ public class TicketSoporteService {
         t.setDescripcion(sanitizer.cleanWithLimit(descripcion.trim(), 4000));
         t.setPrioridad(TicketSoporte.PRIORIDAD_BAJA);
         if (fotoUrl != null && !fotoUrl.isBlank()) {
+            validarFotoUrl(fotoUrl.trim(), empresaId);
             t.setFotoUrl(sanitizer.cleanWithLimit(fotoUrl.trim(), 500));
         }
         TicketSoporte guardado = ticketRepo.save(t);
@@ -179,7 +239,9 @@ public class TicketSoporteService {
         m.put("id", t.getId());
         m.put("titulo", t.getTitulo());
         m.put("descripcion", t.getDescripcion());
-        m.put("fotoUrl", t.getFotoUrl());
+        // Foto privada: el inbox la pide autenticado por el endpoint del admin; nunca se expone la clave.
+        m.put("fotoUrl", fotoPrivada(t.getFotoUrl()) ? "/api/admin/soporte/tickets/" + t.getId() + "/foto" : t.getFotoUrl());
+        m.put("fotoPrivada", fotoPrivada(t.getFotoUrl()));
         m.put("estado", t.getEstado());
         m.put("prioridad", t.getPrioridad());
         m.put("notasAdmin", t.getNotasAdmin());

@@ -1,6 +1,7 @@
 package com.hotclick.utils;
 
 import java.time.ZoneId;
+import java.util.Locale;
 
 public class Constants {
 
@@ -28,7 +29,7 @@ public class Constants {
      */
     public static String generarNumeroPedido(String prefijo) {
         return prefijo + java.util.UUID.randomUUID().toString()
-                .replace("-", "").substring(0, 12).toUpperCase();
+                .replace("-", "").substring(0, 12).toUpperCase(Locale.ROOT);
     }
 
 
@@ -36,6 +37,11 @@ public class Constants {
     public static final int ESTADO_ACTIVO     = 1;
     public static final int ESTADO_INACTIVO   = 2;
     public static final int ESTADO_ELIMINADO  = 3;
+
+    /** Por qué una cuenta quedó en ESTADO_ELIMINADO (columna motivo_eliminacion). Solo SALIDA_EQUIPO se puede reinvitar. */
+    public static final String MOTIVO_ELIMINACION_SALIDA_EQUIPO = "SALIDA_EQUIPO";
+    public static final String MOTIVO_ELIMINACION_ADMIN = "ADMIN";
+    public static final String MOTIVO_ELIMINACION_BORRADO_DATOS = "BORRADO_DATOS";
     public static final int ESTADO_SUSPENDIDO = 4;
     public static final int ESTADO_PENDIENTE  = 5; // correo sin verificar
 
@@ -87,6 +93,10 @@ public class Constants {
 
     // Estados de pedido extendidos
     public static final String PEDIDO_PAGADO        = "PAGADO";
+    /** M-08: cobrado sin stock (segundo pago sobre la última unidad). No se despacha; el reembolso queda pendiente. */
+    public static final String PEDIDO_REVISION_SOBREVENTA = "REVISION_SOBREVENTA";
+    /** Reembolso por ONVO pedido por el ADMIN y todavía sin confirmar. Fuera de la máquina manual de estados. */
+    public static final String PEDIDO_REEMBOLSO_PENDIENTE = "REEMBOLSO_PENDIENTE";
     public static final String PEDIDO_EN_PREPARACION = "EN_PREPARACION";
     public static final String PEDIDO_LISTO_RETIRO   = "LISTO_RETIRO";
 
@@ -100,7 +110,6 @@ public class Constants {
     public static final String PROVEEDOR_STRIPE  = "STRIPE";
     public static final String PROVEEDOR_SINPE   = "SINPE";
     public static final String PROVEEDOR_ONVO    = "ONVO";
-    public static final String PROVEEDOR_TILOPAY = "TILOPAY";
     /** Pago registrado a mano (efectivo, SINPE o transferencia fuera de la pasarela), sin cobro de la plataforma. */
     public static final String PROVEEDOR_MANUAL = "MANUAL";
 
@@ -147,7 +156,14 @@ public class Constants {
     /** Primeros cupos de plan Emprendedor sin membresía de pago. */
     public static final int CUPO_EMPRENDEDORES_GRATIS = 70;
 
+    /** Suscripción impaga tras los días de gracia: tienda oculta y sin ventas; el dueño solo paga. */
+    public static final String ESTADO_EMPRESA_SUSPENDIDO_IMPAGO = "SUSPENDIDO_IMPAGO";
+    /** Extensión de admin ("Dar 3 días extra"): sigue oculta y sin ventas nuevas; solo gestiona pedidos de la gracia. */
+    public static final String ESTADO_EMPRESA_EXTENSION_IMPAGO = "EXTENSION_IMPAGO";
     public static final String ESTADO_PLAN_REQUIERE_MEMBRESIA = "REQUIERE_MEMBRESIA";
+
+    /** Emprendedor aprobado o por aprobar sin puesto de trial asignado: el puesto se asigna al aprobar el negocio. */
+    public static final String ESTADO_PLAN_PENDIENTE_CUPO = "PENDIENTE_CUPO";
 
     /** Prueba QA abierta. Cabe en estado_plan (varchar 20). */
     public static final String ESTADO_PLAN_TRIAL = "TRIAL";
@@ -160,7 +176,7 @@ public class Constants {
 
     public static final String CORREO_DEMO_EMPRESA_SUFIJO = "@hotclick.test";
 
-    public static final String CORREO_ADMIN = "admin@hotclick.com";
+    public static final String CORREO_ADMIN = "admin@hotclick.lat";
     public static final String CORREO_QA_EMPRENDEDOR = "qa.emprendedor.demo@hotclick.test";
     public static final String CORREO_QA_PYME = "qa.pyme.demo@hotclick.test";
     public static final String CORREO_QA_NEGOCIO_PLUS = "qa.negocioplus.demo@hotclick.test";

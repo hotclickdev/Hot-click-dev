@@ -3,6 +3,7 @@ package com.hotclick.controller;
 import com.hotclick.controller.pedido.PedidoAccessGuard;
 import com.hotclick.controller.pedido.PedidoTenantResponder;
 import com.hotclick.dto.ManualPedidoDTO;
+import com.hotclick.dto.PaymentCheckoutRequest;
 import com.hotclick.dto.ResponseDTO;
 import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.model.Empresa;
@@ -38,6 +39,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/pedidos")
@@ -64,10 +66,13 @@ public class PedidoController {
         }
         // P7-02: vendedor sin negocio → 403 (null solo para ADMIN de plataforma).
         companyScope.requireEmpresaIdOrAdmin();
+        // P-07: todo pedido creado por /manual es MANUAL; se ignora el origen del request (el front no lo manda
+        // y caía en ONLINE, así ENTREGADO no descontaba stock).
+        dto.setOrigen(com.hotclick.model.OrigenPedido.MANUAL.codigo());
         Empresa empresa = empresaDelScope();
         try {
             Pedido nuevo = pedidoService.crearPedidoManual(dto, empresa);
-            return ResponseEntity.ok(ResponseDTO.success("Pedido creado", nuevo));
+            return ResponseEntity.ok(ResponseDTO.success(com.hotclick.service.pedido.PedidoManualEntregaStockService.mensajeConAvisos("Pedido creado", nuevo), nuevo));
         } catch (com.hotclick.exception.RecursoNoEncontradoException e) {
             return ResponseEntity.status(404).body(ResponseDTO.error(e.getMessage()));
         } catch (IllegalArgumentException e) {
@@ -84,12 +89,31 @@ public class PedidoController {
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")
     public ResponseEntity<ResponseDTO> crearPedido(@RequestBody Pedido pedido) {
+        if (pedido.getItems() != null && pedido.getItems().size() > PaymentCheckoutRequest.MAX_ITEMS) {
+            // Antes de cualquier lectura a BD (empresaDelScope / catálogo): acota el trabajo por request.
+            return ResponseEntity.badRequest()
+                .body(ResponseDTO.error("El pedido no puede tener más de " + PaymentCheckoutRequest.MAX_ITEMS + " productos distintos"));
+        }
+        // Las gift cards se retiraron: este endpoint ya no admite ese método de pago.
+        if ("GIFT_CARD".equalsIgnoreCase(pedido.getMetodoPago())) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error("Las gift cards ya no están disponibles."));
+        }
+        // Fail-closed, fuera del try: sin negocio → 403 (EmpresaRequeridaException); no caer al catálogo global.
+        Empresa empresa = empresaDelScope();
         try {
-            pedido.setEmpresa(empresaDelScope());
+            pedido.setGiftCardCodigo(null);
+            pedido.setGiftCardMonto(0);
+            // Cupones retirados: ni código ni descuento vienen del cliente.
+            pedido.setCuponCodigo(null);
+            pedido.setDescuentoTotal(0);
+            pedido.setId(null); // el body es la entidad: nunca actualizar un pedido existente por id del cliente
+            pedido.setEmpresa(empresa);
             pedido.setEstadoPedido(Constants.PEDIDO_PENDIENTE);
+            // El origen lo decide el servidor (igual que /manual): un panel no puede declarar POS/ONLINE.
+            pedido.setOrigen(com.hotclick.model.OrigenPedido.MANUAL.codigo());
             recalcularDesdeCatalogo(pedido);
             Pedido nuevo = pedidoService.crearPedido(pedido);
-            return ResponseEntity.ok(ResponseDTO.success("Pedido creado", nuevo));
+            return ResponseEntity.ok(ResponseDTO.success(com.hotclick.service.pedido.PedidoManualEntregaStockService.mensajeConAvisos("Pedido creado", nuevo), nuevo));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
@@ -106,16 +130,24 @@ public class PedidoController {
         }
         int subtotal = 0;
         int costoTotalProductos = 0;
+        // null solo para ADMIN de plataforma (pedido sin negocio): catálogo global, mismo criterio que empresaDelScope().
+        Long empresaId = pedido.getEmpresa() != null ? pedido.getEmpresa().getId() : null;
         for (PedidoItem item : items) {
             if (item.getProducto() == null || item.getProducto().getId() == null) {
                 throw new IllegalArgumentException("Cada item debe indicar un producto válido");
             }
-            Producto producto = productoRepository.findById(item.getProducto().getId())
-                .orElseThrow(() -> new RecursoNoEncontradoException("Producto", item.getProducto().getId()));
+            Long productoId = item.getProducto().getId();
+            // IDOR: un producto de otro negocio es «no encontrado» (no se filtra su costo ni se toca su stock).
+            // tenant-global-ok: empresaId null solo ADMIN de plataforma
+            Optional<Producto> encontrado = empresaId != null
+                ? productoRepository.findByIdAndEmpresaId(productoId, empresaId)
+                : productoRepository.findById(productoId);
+            Producto producto = encontrado.orElseThrow(() -> RecursoNoEncontradoException.conDetalle("Producto no encontrado", "productoId=" + item.getProducto().getId()));
             int cantidad = item.getCantidad() != null && item.getCantidad() > 0 ? item.getCantidad() : 1;
             int precio = producto.getPrecioVenta()  != null ? producto.getPrecioVenta()  : 0;
             int costo  = producto.getPrecioCompra() != null ? producto.getPrecioCompra() : 0;
 
+            item.setId(null); // el body no puede reutilizar/actualizar un PedidoItem existente
             item.setPedido(pedido);
             item.setProducto(producto);
             item.setCantidad(cantidad);
@@ -308,9 +340,12 @@ public class PedidoController {
     }
 
     private Empresa empresaDelScope() {
-        Long eid = companyScope.getCurrentEmpresaIdOrOwn();
-        // tenant-global-ok: resuelve la entidad Empresa del scope; null no amplía ningún listado
-        return eid != null ? empresaRepository.findById(eid).orElse(null) : null;
+        // 403 si no hay negocio; null SOLO para ADMIN de plataforma sin impersonar (catálogo global).
+        Long eid = companyScope.requireEmpresaIdOrAdmin();
+        if (eid == null) return null;
+        // Fail-closed: id de scope sin fila Empresa → rechazo (nunca null, que degradaría al catálogo global).
+        // tenant-global-ok: resuelve la entidad Empresa del scope
+        return empresaRepository.findById(eid).orElseThrow(com.hotclick.exception.EmpresaRequeridaException::new);
     }
 
     private Object listarConDetalles() {

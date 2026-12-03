@@ -26,6 +26,20 @@ public class StockAjusteOperations {
      */
     @Transactional
     public void ajustarEntrada(Object source, Long productoId, int cantidad, String notas, String operadorCorreo) {
+        ajustarEntrada(source, productoId, cantidad, notas, "ajuste-manual", operadorCorreo);
+    }
+
+    /** Igual que el ajuste manual, pero con la referencia del documento de origen (p. ej. la venta POS anulada). */
+    @Transactional
+    public void ajustarEntrada(Object source, Long productoId, int cantidad, String notas, String referencia,
+                               String operadorCorreo) {
+        ajustarEntrada(source, productoId, cantidad, notas, referencia, null, null, operadorCorreo);
+    }
+
+    /** QA P-07: reposición que además deja referencia_tipo/referencia_id (p. ej. anulación POS → pedido). */
+    @Transactional
+    public void ajustarEntrada(Object source, Long productoId, int cantidad, String notas, String referencia,
+                               String referenciaTipo, Long referenciaId, String operadorCorreo) {
         Producto producto = productoRepository.findByIdForUpdate(productoId)
             .orElseThrow(() -> new RecursoNoEncontradoException("Producto", productoId));
         if (producto.getEstado() != Constants.ESTADO_ACTIVO) {
@@ -46,8 +60,10 @@ public class StockAjusteOperations {
 
         MovimientoStock m = movimientoSupport.buildMovimiento(producto, MovimientoStock.AJUSTE_ENTRADA, cantidad,
             actAntes, actDespues, producto.getStockReservado(), producto.getStockReservado(),
-            "ajuste-manual", operadorCorreo);
+            referencia, operadorCorreo);
         m.setNotas(notas);
+        if (referenciaTipo != null) m.setReferenciaTipo(referenciaTipo);
+        if (referenciaId != null) m.setReferenciaId(referenciaId);
         movimientoStockRepository.save(m);
 
         movimientoSupport.publicarCambioStock(source, producto, actDespues);

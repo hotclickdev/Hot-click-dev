@@ -1,5 +1,6 @@
 package com.hotclick.service.facturacion;
 
+import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.dto.ComprobanteEmitido;
 import com.hotclick.model.ComprobanteFiscal;
 import com.hotclick.repository.ComprobanteFiscalRepository;
@@ -13,7 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.NoSuchElementException;
 
 @Service
 public class FacturaConsultaService {
@@ -28,15 +28,20 @@ public class FacturaConsultaService {
         this.companyScope = companyScope;
     }
 
+    static final LocalDateTime FECHA_MIN = LocalDateTime.of(2000, 1, 1, 0, 0);
+    static final LocalDateTime FECHA_MAX = LocalDateTime.of(9999, 12, 31, 23, 59, 59);
+
     @Transactional(readOnly = true)
+
     public Page<ComprobanteEmitido> listar(int page, int size, String estado,
                                             LocalDate fechaDesde, LocalDate fechaHasta) {
         Long empresaId = companyScope.requireEmpresaIdOrAdmin();
         if (empresaId == null) { // solo IT Admin / staff: comprobantes de la plataforma
             empresaId = Constants.EMPRESA_PLATAFORMA_ID;
         }
-        LocalDateTime desde = fechaDesde != null ? fechaDesde.atStartOfDay() : null;
-        LocalDateTime hasta = fechaHasta != null ? fechaHasta.atTime(23, 59, 59) : null;
+        // GET /api/facturas 500: nunca mandar fechas null al query (Postgres no infiere el tipo).
+        LocalDateTime desde = fechaDesde != null ? fechaDesde.atStartOfDay() : FECHA_MIN;
+        LocalDateTime hasta = fechaHasta != null ? fechaHasta.atTime(23, 59, 59) : FECHA_MAX;
         return comprobanteRepo.findByEmpresaIdConFiltros(
             empresaId, estado, desde, hasta, pagina(page, size)
         ).map(ComprobanteEmitido::de);
@@ -49,7 +54,7 @@ public class FacturaConsultaService {
 
     private ComprobanteFiscal cargar(Long id) {
         ComprobanteFiscal comprobante = comprobanteRepo.findById(id)
-            .orElseThrow(() -> new NoSuchElementException("Comprobante no encontrado: " + id));
+            .orElseThrow(() -> RecursoNoEncontradoException.conDetalle("Comprobante no encontrado", "id=" + id));
         companyScope.assertCanAccess(comprobante.getEmpresa().getId());
         return comprobante;
     }

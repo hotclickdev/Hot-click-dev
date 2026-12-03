@@ -71,10 +71,9 @@ class RolesLectorDenyPorDefectoTest extends BaseIntegrationTest {
         m.put("POST /api/stock/ajuste-entrada/{id}", json(post("/api/stock/ajuste-entrada/999999"), "{}"));
         m.put("POST /api/bodegas", json(post("/api/bodegas"), "{}"));
         m.put("DELETE /api/bodegas/{id}", delete("/api/bodegas/999999"));
-        m.put("POST /api/cupones/solicitar", json(post("/api/cupones/solicitar"), "{}"));
         m.put("POST /api/categorias", json(post("/api/categorias"), "{}"));
         m.put("PUT /api/categorias/{id}", json(put("/api/categorias/999999"), "{}"));
-        m.put("POST /api/metodos-cobro", json(post("/api/metodos-cobro"), "{\"tipo\":\"SINPE\",\"dato\":\"88887777\"}"));
+        m.put("POST /api/metodos-cobro", json(post("/api/metodos-cobro"), "{\"tipo\":\"SINPE\",\"dato\":\"00000000\"}"));
         m.put("PUT /api/metodos-cobro/{id}", json(put("/api/metodos-cobro/999999"), "{}"));
         m.put("PUT /api/metodos-cobro/{id}/predeterminado", put("/api/metodos-cobro/999999/predeterminado"));
         m.put("POST /api/productos", json(post("/api/productos"), "{}"));
@@ -131,7 +130,8 @@ class RolesLectorDenyPorDefectoTest extends BaseIntegrationTest {
     void lectorLeeYUsaEndpointsPersonalesYPublicos() throws Exception {
         assertThat(status(get("/api/categorias"), tokenLector)).isNotEqualTo(403);
         assertThat(status(get("/api/bodegas"), tokenLector)).isNotEqualTo(403);
-        assertThat(status(get("/api/metodos-cobro"), tokenLector)).isEqualTo(200);
+        // QA3 área 2 (#348): métodos de cobro son solo del dueño.
+        assertThat(status(get("/api/metodos-cobro"), tokenLector)).isEqualTo(403);
         // opt-in @PermiteLector (acción personal) y ruta pública sin negocio
         assertThat(status(json(post("/api/contacto"), "{}"), tokenLector)).isNotEqualTo(403);
         int login = mockMvc.perform(json(post("/api/auth/login"), "{\"correo\":\"x@y.cr\",\"password\":\"bad\"}"))
@@ -152,9 +152,7 @@ class RolesLectorDenyPorDefectoTest extends BaseIntegrationTest {
     void lectorPagaQrPublicoPeroNoGestionaQr() throws Exception {
         // Comprador logueado cuyo negocio actual es uno donde es LECTOR: pagar un QR ajeno no es escritura del negocio.
         Map<String, MockHttpServletRequestBuilder> pago = new LinkedHashMap<>();
-        pago.put("POST /api/pos/qr/pago/{token}/tilopay", post("/api/pos/qr/pago/no-existe/tilopay"));
         pago.put("POST /api/pos/qr/pago/{token}/sinpe-onvo", json(post("/api/pos/qr/pago/no-existe/sinpe-onvo"), "{}"));
-        pago.put("POST /api/pos/qr/pago/{token}/tilopay/confirmar", post("/api/pos/qr/pago/no-existe/tilopay/confirmar"));
         List<String> bloqueados = new ArrayList<>();
         for (var e : pago.entrySet()) {
             int st = status(e.getValue(), tokenLector);

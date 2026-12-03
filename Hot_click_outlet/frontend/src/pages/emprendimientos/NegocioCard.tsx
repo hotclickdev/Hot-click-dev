@@ -6,6 +6,7 @@ import { inicialesNegocio } from '@/pages/tienda/tiendaHelpers'
 import InsigniaPlan from '@/components/comprador/negocios/InsigniaPlan'
 import type { PlanPublico } from '@/services/negocioService'
 import type { NegocioDirectorio } from './directorioHelpers'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 
 /** Fondos de las iniciales (azul 900, rojo 500 y verde del Figma `29:1159`). */
 const FONDOS_INICIALES = ['var(--hc-blue-900)', 'var(--hc-red-500)', 'var(--hc-success)']
@@ -37,7 +38,7 @@ export default function NegocioCard({ negocio, indice, plan }: { negocio: Negoci
       {negocio.imagenes.length > 0 && (
         <div className="grid grid-cols-3 gap-2">
           {negocio.imagenes.map((src) => (
-            <img key={src} src={src} alt="" loading="lazy" className="aspect-[104/84] w-full rounded-lg bg-hc-n-100 object-cover" />
+            <ImagenLiviana key={src} src={src} anchos={[160, 240, 320]} sizes="(min-width: 1024px) 140px, 30vw" alt="" className="aspect-[104/84] w-full rounded-lg bg-hc-n-100 object-cover" />
           ))}
         </div>
       )}

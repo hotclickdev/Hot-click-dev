@@ -16,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Map;
 
@@ -76,7 +77,13 @@ public class ShoppingAssistantController {
         // ── Aislamiento multi-tenant ──────────────────────────────────────────
         // El slug se resuelve aquí (capa de entrada) para que ninguna capa inferior
         // reciba un empresaSlug sin validar. La empresa debe estar ACTIVA.
-        Empresa empresa = tenantGuard.requireEmpresaActiva(request.getEmpresaSlug());
+        Empresa empresa;
+        try {
+            empresa = tenantGuard.requireEmpresaActiva(request.getEmpresaSlug());
+        } catch (ShoppingAssistantTenantGuard.TenantNoDisponibleException e) {
+            // MEDIO-A: la garantía de 200 también cubre la resolución del tenant.
+            return ResponseEntity.ok(chatContingencia(request.getSesionId()));
+        }
 
         String empresaNombre = ShoppingAssistantTenantGuard.nombreComercial(empresa);
 
@@ -121,8 +128,15 @@ public class ShoppingAssistantController {
      * <p>El {@code sesionId} (UUID v4) es el único credential; endpoint público.
      */
     @GetMapping("/session/{sesionId}/history")
-    public ResponseEntity<Map<String, Object>> getHistory(@PathVariable String sesionId) {
-        Map<String, Object> result = assistantService.getSessionHistory(sesionId);
+    public ResponseEntity<Map<String, Object>> getHistory(@PathVariable String sesionId,
+            @RequestParam(required = false) String empresaSlug) {
+        Long empresaId;
+        try {
+            empresaId = empresaActual(empresaSlug);
+        } catch (ShoppingAssistantTenantGuard.TenantNoDisponibleException e) {
+            return ResponseEntity.ok(HISTORIAL_VACIO);
+        }
+        Map<String, Object> result = assistantService.getSessionHistory(sesionId, empresaId);
         return ResponseEntity.ok(result);
     }
 
@@ -132,16 +146,27 @@ public class ShoppingAssistantController {
      * Idempotente: si la sesión no existe retorna 204 sin error.
      */
     @DeleteMapping("/session/{sesionId}")
-    public ResponseEntity<Void> expireSession(@PathVariable String sesionId) {
-        assistantService.expireSession(sesionId);
+    public ResponseEntity<Void> expireSession(@PathVariable String sesionId,
+            @RequestParam(required = false) String empresaSlug) {
+        try {
+            assistantService.expireSession(sesionId, empresaActual(empresaSlug));
+        } catch (ShoppingAssistantTenantGuard.TenantNoDisponibleException e) {
+            // Best-effort: la sesión vence sola por TTL.
+        }
         return ResponseEntity.noContent().build();
     }
 
     // Feedback de mensajes — publico, sin auth, best-effort
     @PostMapping("/feedback")
     public ResponseEntity<Void> feedback(@Valid @RequestBody FeedbackRequest request) {
+        Long empresaId;
+        try {
+            empresaId = empresaActual(request.getEmpresaSlug());
+        } catch (ShoppingAssistantTenantGuard.TenantNoDisponibleException e) {
+            return ResponseEntity.noContent().build(); // best-effort
+        }
         assistantService.submitFeedback(
-            request.getSesionId(), request.getMsgIndex(), request.getRating());
+            request.getSesionId(), request.getMsgIndex(), request.getRating(), empresaId);
         return ResponseEntity.noContent().build();
     }
 
@@ -153,5 +178,63 @@ public class ShoppingAssistantController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Map<String, Long>> metrics() {
         return ResponseEntity.ok(metricsService.getSummary());
+    }
+
+    /**
+     * BAJO (área 6): el 404 de {@code requireEmpresaActiva} (y los 400 de la búsqueda por foto)
+     * no deben caer en el catch genérico {@code Exception} de GlobalExceptionHandler, que los
+     * convertía en 500. Se responde el estado real, sin detalles internos.
+     */
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String, Object>> estadoDeTenant(ResponseStatusException ex) {
+        return ResponseEntity.status(ex.getStatusCode())
+            .body(Map.of("success", false, "message", motivoPublico(ex)));
+    }
+
+    /**
+     * MEDIO-A: cualquier otro camino (p. ej. búsqueda por foto) que choque con la BD al resolver
+     * el tenant responde contingencia 200 sin detalles, nunca el 500 genérico.
+     */
+    @ExceptionHandler(ShoppingAssistantTenantGuard.TenantNoDisponibleException.class)
+    public ResponseEntity<Map<String, Object>> tenantNoDisponible(
+            ShoppingAssistantTenantGuard.TenantNoDisponibleException ex) {
+        return ResponseEntity.ok(Map.of("success", false, "encontrado", false,
+            "productos", java.util.List.of(), "message", MOTIVO_5XX, "ref", ex.getRef()));
+    }
+
+    private static final Map<String, Object> HISTORIAL_VACIO =
+        Map.of("sesionId", "", "mensajes", java.util.List.of());
+
+    private static ChatResponse chatContingencia(String sesionId) {
+        return new ChatResponse(com.hotclick.rag.pipeline.RagResult.fallback().respuesta(),
+            sesionId, java.util.List.of(), java.util.List.of(), java.util.List.of());
+    }
+
+    static final String MOTIVO_404 = "Tienda no encontrada o inactiva";
+    static final String MOTIVO_GENERICO = "Solicitud no válida";
+    static final String MOTIVO_5XX = "No pudimos procesar la solicitud";
+
+    /**
+     * Seguimiento BAJO de #434: el reason del 404/5xx nunca sale al cliente (podría traer slug,
+     * ids o detalles internos). Solo los 400 de validación de la foto, que son textos fijos
+     * del handler, se devuelven tal cual.
+     */
+    static String motivoPublico(ResponseStatusException ex) {
+        int estado = ex.getStatusCode().value();
+        if (estado == 404) return MOTIVO_404;
+        if (estado >= 500) return MOTIVO_5XX;
+        String reason = ex.getReason();
+        return estado == 400 && reason != null && MOTIVOS_400.contains(reason) ? reason : MOTIVO_GENERICO;
+    }
+
+    private static final java.util.Set<String> MOTIVOS_400 = java.util.Set.of(
+        "La imagen está vacía", "La imagen no puede superar 5 MB",
+        "Formato no permitido. Usá JPG, PNG o WebP", "No se pudo procesar la imagen",
+        "El archivo no es una imagen válida");
+
+    /** ALTO-1: empresa del tenant de la request; null si el cliente (legado) no envía slug. */
+    private Long empresaActual(String empresaSlug) {
+        if (empresaSlug == null || empresaSlug.isBlank()) return null;
+        return tenantGuard.requireEmpresaActiva(empresaSlug).getId();
     }
 }

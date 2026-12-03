@@ -6,6 +6,8 @@ import com.hotclick.dto.ResponseDTO;
 import com.hotclick.dto.ResultadoAltaCupo;
 import com.hotclick.dto.UbicacionDespachoAlta;
 import com.hotclick.service.AltaEmprendedorNotificador;
+import com.hotclick.service.QaAltaPymeTestService;
+import com.hotclick.service.QaAltaPymeTestVinculo;
 import com.hotclick.service.BodegaDespachoInicialService;
 import com.hotclick.service.CupoEmprendedorService;
 import com.hotclick.model.Empresa;
@@ -29,6 +31,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Locale;
 import java.util.Optional;
 
 @Service
@@ -49,6 +52,7 @@ public class AuthNuevoNegocioHandler {
     @Autowired private ModeracionAdminAvisoService moderacionAdminAvisoService;
     @Autowired private BodegaDespachoInicialService bodegaDespachoInicialService;
     @Autowired(required = false) private com.hotclick.service.onvo.cuenta.CuentaOnvoService cuentaOnvoService;
+    @Autowired(required = false) private QaAltaPymeTestService qaAltaPymeTestService;
 
     @Transactional
     public ResponseEntity<?> nuevoNegocio(RegistroEmpresaDTO dto, HttpServletRequest request) {
@@ -63,13 +67,15 @@ public class AuthNuevoNegocioHandler {
             Optional<UbicacionDespachoAlta> ubicacion = bodegaDespachoInicialService.normalizar(dto.ubicacionDespacho());
 
             AltaNegocio alta = crearEmpresa(dto);
+            if (alta.empresa().getFiscalDeclaracionFecha() != null) alta.empresa().setFiscalDeclaracionPor(currentUser.getId());
             miembroEmpresaRepository.save(new MiembroEmpresa(currentUser, alta.empresa(), "PROPIETARIO"));
             asegurarRolEmprendedor(currentUser);
             ubicacion.ifPresent(u -> bodegaDespachoInicialService.crear(alta.empresa(), currentUser, u));
 
             notificacionEmailService.enviarBienvenidaEmprendedor(
                 currentUser.getCorreo(), currentUser.getNombre(),
-                alta.empresa().getNombreComercial());
+                alta.empresa().getNombreComercial(),
+                "PENDIENTE_APROBACION".equals(alta.empresa().getEstadoEmpresa()));
             altaEmprendedorNotificador.notificar(
                 alta.empresa().getNombreComercial(), alta.empresa().getCorreoEmpresa(),
                 alta.cupo());
@@ -92,7 +98,12 @@ public class AuthNuevoNegocioHandler {
         if (dto.getCorreoEmpresa() == null || dto.getCorreoEmpresa().isBlank()) {
             return ResponseEntity.badRequest().body(ResponseDTO.error("El correo oficial del negocio es requerido"));
         }
-        String correoEmpresa = dto.getCorreoEmpresa().trim().toLowerCase();
+        try {
+            com.hotclick.service.fiscal.DeclaracionFiscal.exigir(dto.getSituacionFiscal(), dto.getAceptaDeclaracionFiscal());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
+        }
+        String correoEmpresa = dto.getCorreoEmpresa().trim().toLowerCase(Locale.ROOT);
         if (empresaRepository.existsByCorreoEmpresa(correoEmpresa)) {
             return ResponseEntity.badRequest().body(ResponseDTO.error("Ese correo de negocio ya está en uso"));
         }
@@ -105,7 +116,7 @@ public class AuthNuevoNegocioHandler {
         String base = slug;
         while (empresaRepository.existsBySlug(slug)) { slug = base + "-" + i++; }
 
-        String correoEmpresa = dto.getCorreoEmpresa().trim().toLowerCase();
+        String correoEmpresa = dto.getCorreoEmpresa().trim().toLowerCase(Locale.ROOT);
         Empresa empresa = new Empresa();
         empresa.setNombreEmpresa(dto.getNombreEmpresa().trim());
         empresa.setNombreComercial(dto.getNombreComercial() != null && !dto.getNombreComercial().isBlank()
@@ -113,11 +124,20 @@ public class AuthNuevoNegocioHandler {
         empresa.setSlug(slug);
         empresa.setCorreoEmpresa(correoEmpresa);
         empresa.setTelefonoEmpresa(dto.getTelefonoEmpresa());
+        var situacionFiscal = com.hotclick.service.fiscal.SituacionFiscal.desde(dto.getSituacionFiscal());
+        if (situacionFiscal.isPresent()) {
+            empresa.setSituacionFiscal(situacionFiscal.get().name());
+            empresa.setFechaSituacionFiscal(LocalDateTime.now(Constants.ZONA_CR));
+            if (situacionFiscal.get() != com.hotclick.service.fiscal.SituacionFiscal.NO_INSCRITO) {
+                empresa.setFiscalDeclaracionFecha(LocalDateTime.now(Constants.ZONA_CR));
+            }
+        }
         ResultadoAltaCupo cupo = cupoEmprendedorService.aplicarAlta(empresa, correoEmpresa);
         empresa.setEstadoEmpresa("PENDIENTE_APROBACION");
         empresa.setFechaRegistro(LocalDateTime.now(Constants.ZONA_CR));
         empresa.setEstado(Constants.ESTADO_ACTIVO);
         Empresa guardada = empresaRepository.save(empresa);
+        QaAltaPymeTestVinculo.ligar(cupo, guardada, qaAltaPymeTestService);
         if (cuentaOnvoService != null) cuentaOnvoService.alRegistrarEmpresa(guardada);
         moderacionAdminAvisoService.avisarEmpresaPendiente(
             guardada.getId(),

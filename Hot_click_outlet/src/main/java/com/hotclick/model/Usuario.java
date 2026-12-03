@@ -36,6 +36,10 @@ public class Usuario extends BaseEntity {
     @Column(name = "telefono", nullable = false, length = 20)
     private String telefono;
 
+    /** Por qué está ELIMINADA (SALIDA_EQUIPO, ADMIN, BORRADO_DATOS). NULL = desconocido: fail-closed, no se reactiva. */
+    @Column(name = "motivo_eliminacion", length = 40)
+    private String motivoEliminacion;
+
     @Column(name = "telefono_alterno", length = 20)
     private String telefonoAlterno;
 
@@ -77,6 +81,11 @@ public class Usuario extends BaseEntity {
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @Column(name = "two_factor_secret", length = 200)
     private String twoFactorSecret;
+
+    /** Secreto TOTP nuevo (cifrado) a la espera de /2fa/activate; no reemplaza al vigente hasta validar un código. */
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @Column(name = "two_factor_pending_secret", length = 200)
+    private String twoFactorPendingSecret;
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @Column(name = "recovery_codes", columnDefinition = "TEXT")
@@ -225,11 +234,17 @@ public class Usuario extends BaseEntity {
     public Boolean getCorreoVerificado() { return correoVerificado; }
     public void setCorreoVerificado(Boolean correoVerificado) { this.correoVerificado = correoVerificado; }
 
+    public String getMotivoEliminacion() { return motivoEliminacion; }
+    public void setMotivoEliminacion(String motivoEliminacion) { this.motivoEliminacion = motivoEliminacion; }
+
     public Boolean getTwoFactorEnabled() { return twoFactorEnabled; }
     public void setTwoFactorEnabled(Boolean twoFactorEnabled) { this.twoFactorEnabled = twoFactorEnabled; }
 
     public String getTwoFactorSecret() { return twoFactorSecret; }
     public void setTwoFactorSecret(String twoFactorSecret) { this.twoFactorSecret = twoFactorSecret; }
+
+    public String getTwoFactorPendingSecret() { return twoFactorPendingSecret; }
+    public void setTwoFactorPendingSecret(String twoFactorPendingSecret) { this.twoFactorPendingSecret = twoFactorPendingSecret; }
 
     public String getRecoveryCodes() { return recoveryCodes; }
     public void setRecoveryCodes(String recoveryCodes) { this.recoveryCodes = recoveryCodes; }

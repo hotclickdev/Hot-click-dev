@@ -12,7 +12,7 @@ import java.util.Map;
 
 /**
  * Lógica de negocio para sesiones de pago QR del POS.
- * El cajero crea la sesión, el cliente escanea y paga (SINPE o Stripe).
+ * El cajero crea la sesión, el cliente escanea y paga (SINPE por ONVO).
  */
 @Service
 public class PosQrService {
@@ -39,8 +39,17 @@ public class PosQrService {
     public Map<String, Object> crearSesion(Long usuarioId, Long empresaId, Long turnoId,
                                    String metodoPago, Object metodosPago, List<Map<String, Object>> items,
                                    String notas, Long clienteId, Long bodegaId) {
+        return crearSesion(usuarioId, empresaId, turnoId, metodoPago, metodosPago, items, notas, clienteId, bodegaId, false);
+    }
+
+    /** M4: con {@code facturaElectronica} el total del QR incluye el IVA en régimen simplificado. */
+    @Transactional
+    @SuppressWarnings("java:S107")
+    public Map<String, Object> crearSesion(Long usuarioId, Long empresaId, Long turnoId,
+                                   String metodoPago, Object metodosPago, List<Map<String, Object>> items,
+                                   String notas, Long clienteId, Long bodegaId, boolean facturaElectronica) {
         PosQrSesion sesion = sessionService.crearSesion(
-            usuarioId, empresaId, turnoId, metodoPago, metodosPago, items, notas, clienteId, bodegaId);
+            usuarioId, empresaId, turnoId, metodoPago, metodosPago, items, notas, clienteId, bodegaId, facturaElectronica);
         return sessionService.respuestaCajero(sesion);
     }
 
@@ -63,8 +72,8 @@ public class PosQrService {
      * SINPE Móvil por ONVO. Sin @Transactional a propósito: el id del intent se guarda antes de confirmarlo
      * y tiene que quedar aunque la confirmación falle, para que el barrido lo cancele.
      */
-    public Map<String, Object> iniciarSinpeOnvo(String token, String identificacion, Integer tipoIdentificacion) {
-        return sinpeOnvo.iniciar(token, identificacion, tipoIdentificacion);
+    public Map<String, Object> iniciarSinpeOnvo(String token, String identificacion, Integer tipoIdentificacion, String telefono) {
+        return sinpeOnvo.iniciar(token, identificacion, tipoIdentificacion, telefono);
     }
 
 

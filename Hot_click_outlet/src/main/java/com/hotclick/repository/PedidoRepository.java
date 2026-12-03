@@ -25,13 +25,42 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
     /**
      * Reclama el paquete para confirmar su pago: devuelve 1 solo a la primera confirmación
-     * (webhook o retorno de Tilopay, cleanup, admin o SINPE); las demás esperan el lock de fila y ven 0.
+     * (webhook o retorno de ONVO, cleanup, admin o SINPE); las demás esperan el lock de fila y ven 0.
      */
     @Modifying
     @Query("UPDATE Pedido p SET p.estadoPedido = 'PAGADO' WHERE p.id = :id AND p.estadoPedido NOT IN :yaConfirmados")
     int reclamarParaConfirmar(@Param("id") Long id, @Param("yaConfirmados") Collection<String> yaConfirmados);
 
+    /** Estado actual en la base (no el de la copia en memoria) de los paquetes dados. */
+    @Query("SELECT p.estadoPedido FROM Pedido p WHERE p.id IN :ids")
+    List<String> estadosDe(@Param("ids") Collection<Long> ids);
+
+    /**
+     * Paquetes cancelados en paralelo a un cobro parcial del grupo: pasan a REVISION_SOBREVENTA (no se
+     * despachan; un ADMIN los resuelve) solo si siguen CANCELADO. Devuelve cuántos se marcaron.
+     */
+    @Modifying
+    @Query("UPDATE Pedido p SET p.estadoPedido = 'REVISION_SOBREVENTA' WHERE p.id IN :ids AND p.estadoPedido = 'CANCELADO'")
+    int marcarRevisionSiCancelado(@Param("ids") Collection<Long> ids);
+
     List<Pedido> findByGrupoPagoOrderByIdAsc(String grupoPago);
+
+    /**
+     * fix2 (locks entre procesos): bloquea TODOS los pedidos del grupo con {@code SELECT ... FOR UPDATE ORDER BY id}
+     * (mismo orden en todas las transacciones). Si alguno ya estaba en la sesión, quien llama debe releerlo con
+     * {@code refresh} después del lock (la consulta devuelve la copia de la sesión, no la fila actual).
+     */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM Pedido p WHERE p.grupoPago = :grupo ORDER BY p.id")
+    List<Pedido> findByGrupoPagoForUpdateOrderById(@Param("grupo") String grupo);
+
+    /**
+     * fix2: bloquea pedidos concretos con {@code SELECT ... WHERE id IN ... ORDER BY id FOR UPDATE} (mismo orden en
+     * todas las transacciones). Quien llama relee (refresh) las copias que ya estuvieran en la sesión.
+     */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM Pedido p WHERE p.id IN :ids ORDER BY p.id")
+    List<Pedido> findAllByIdForUpdateOrderById(@Param("ids") Collection<Long> ids);
 
     List<Pedido> findByCompra_IdOrderByNumeroPaqueteAsc(Long compraId);
 
@@ -151,7 +180,9 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     @Query("SELECT DISTINCT p FROM Pedido p " +
            "LEFT JOIN FETCH p.items i " +
            "LEFT JOIN FETCH i.producto pr " +
-           "WHERE p.usuarioFinal.id = :usuarioId AND p.estadoPedido = 'ENTREGADO'")
+           "WHERE p.usuarioFinal.id = :usuarioId AND p.estadoPedido = 'ENTREGADO' " +
+           // Seguridad #343: compras externas registradas a mano no habilitan reseñas.
+           "AND NOT (UPPER(COALESCE(p.origen, '')) = 'MANUAL' AND UPPER(TRIM(COALESCE(p.metodoPago, ''))) = 'EXTERNO')")
     List<Pedido> findEntregadosConItemsByUsuarioId(@Param("usuarioId") Long usuarioId);
 
     @Query("SELECT DISTINCT p FROM Pedido p " +
@@ -204,8 +235,8 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
         "FROM hot_click_pedido_tb p " +
         "WHERE p.fk_id_empresa = :empresaId " +
         "AND p.estado_pedido IN ('ENTREGADO','COMPLETADO') AND p.es_prueba = false " +
-        "AND (:desde IS NULL OR DATE(p.fecha_pedido) >= CAST(:desde AS date)) " +
-        "AND (:hasta IS NULL OR DATE(p.fecha_pedido) <= CAST(:hasta AS date))",
+        "AND (:desde IS NULL OR CAST(p.fecha_pedido AS date) >= CAST(:desde AS date)) " +
+        "AND (:hasta IS NULL OR CAST(p.fecha_pedido AS date) <= CAST(:hasta AS date))",
         nativeQuery = true)
     List<Object[]> reporteIvaKpis(@Param("empresaId") Long empresaId,
                                  @Param("desde") String desde,
@@ -216,7 +247,7 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
      * Orden de columnas: fecha, documento, cliente, subtotal, iva, total, metodoPago, origen.
      */
     @Query(value =
-        "SELECT DATE(p.fecha_pedido), " +
+        "SELECT CAST(p.fecha_pedido AS date), " +
         "p.numero_pedido, " +
         "COALESCE(u.nombre, p.cliente_nombre, 'Consumidor Final'), " +
         "p.subtotal, " +
@@ -228,8 +259,8 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
         "LEFT JOIN hot_click_usuario_tb u ON u.id_usuario = p.fk_id_usuario_final " +
         "WHERE p.fk_id_empresa = :empresaId " +
         "AND p.estado_pedido IN ('ENTREGADO','COMPLETADO') AND p.es_prueba = false " +
-        "AND (:desde IS NULL OR DATE(p.fecha_pedido) >= CAST(:desde AS date)) " +
-        "AND (:hasta IS NULL OR DATE(p.fecha_pedido) <= CAST(:hasta AS date)) " +
+        "AND (:desde IS NULL OR CAST(p.fecha_pedido AS date) >= CAST(:desde AS date)) " +
+        "AND (:hasta IS NULL OR CAST(p.fecha_pedido AS date) <= CAST(:hasta AS date)) " +
         "ORDER BY p.fecha_pedido DESC",
         nativeQuery = true)
     List<Object[]> reporteIvaDetalle(@Param("empresaId") Long empresaId,
@@ -316,4 +347,67 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
                                               @Param("corte") java.time.LocalDateTime corte,
                                               Pageable pageable);
 
+
+    /** Extensión de impago: ¿el pedido es de la empresa y se creó en la ventana de gracia [desde, hasta)? */
+    @Query("SELECT COUNT(p) FROM Pedido p WHERE p.id = :id AND p.empresa.id = :empresaId "
+         + "AND p.fechaPedido >= :desde AND p.fechaPedido < :hasta")
+    long countGestionableEnGracia(@Param("id") Long id, @Param("empresaId") Long empresaId,
+                                  @Param("desde") java.time.LocalDateTime desde,
+                                  @Param("hasta") java.time.LocalDateTime hasta);
+
+    @Query("SELECT p FROM Pedido p WHERE p.empresa.id = :empresaId "
+         + "AND p.fechaPedido >= :desde AND p.fechaPedido < :hasta ORDER BY p.fechaPedido DESC")
+    List<Pedido> findCreadosEnGracia(@Param("empresaId") Long empresaId,
+                                     @Param("desde") java.time.LocalDateTime desde,
+                                     @Param("hasta") java.time.LocalDateTime hasta,
+                                     org.springframework.data.domain.Pageable pageable);
+
+    // ── Fase 2 fiscal: factura que cada negocio le emite a HotClick por la quincena ─────────────────────────────
+
+    /** Pedidos de UN negocio en la quincena (mismos estados que la liquidación). Acotado por Pageable. */
+    @Query("""
+        SELECT p FROM Pedido p
+        WHERE p.empresa.id = :empresaId
+          AND p.fechaPedido >= :desde AND p.fechaPedido < :hasta
+          AND p.estadoPedido IN :estados
+          AND p.esPrueba = false
+        ORDER BY p.id
+        """)
+    List<Pedido> pedidosParaFacturaNegocio(@Param("empresaId") Long empresaId,
+                                           @Param("desde") java.time.LocalDateTime desde,
+                                           @Param("hasta") java.time.LocalDateTime hasta,
+                                           @Param("estados") Collection<String> estados,
+                                           Pageable pageable);
+
+    /** Ventas por producto (id, nombre, CAByS, cantidad, subtotal) de UN negocio en la quincena. Acotado por Pageable. */
+    @Query("""
+        SELECT pr.id, pr.nombreProducto, pr.codigoCabys, SUM(i.cantidad), SUM(i.subtotalItem)
+        FROM PedidoItem i JOIN i.pedido p JOIN i.producto pr
+        WHERE p.empresa.id = :empresaId
+          AND p.fechaPedido >= :desde AND p.fechaPedido < :hasta
+          AND p.estadoPedido IN :estados
+          AND p.esPrueba = false
+        GROUP BY pr.id, pr.nombreProducto, pr.codigoCabys
+        ORDER BY SUM(i.subtotalItem) DESC
+        """)
+    List<Object[]> productosParaFacturaNegocio(@Param("empresaId") Long empresaId,
+                                               @Param("desde") java.time.LocalDateTime desde,
+                                               @Param("hasta") java.time.LocalDateTime hasta,
+                                               @Param("estados") Collection<String> estados,
+                                               Pageable pageable);
+
+    /** Negocios con ventas en la quincena (sin la empresa plataforma). Acotado por Pageable. */
+    @Query("""
+        SELECT DISTINCT p.empresa.id FROM Pedido p
+        WHERE p.fechaPedido >= :desde AND p.fechaPedido < :hasta
+          AND p.estadoPedido IN :estados
+          AND p.esPrueba = false
+          AND p.empresa.id <> :plataformaId
+        ORDER BY p.empresa.id
+        """)
+    List<Long> empresasConVentasParaFacturaNegocio(@Param("desde") java.time.LocalDateTime desde,
+                                                   @Param("hasta") java.time.LocalDateTime hasta,
+                                                   @Param("estados") Collection<String> estados,
+                                                   @Param("plataformaId") Long plataformaId,
+                                                   Pageable pageable);
 }

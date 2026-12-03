@@ -36,7 +36,7 @@ public class CatalogoLocalSeeder implements ApplicationRunner {
 
     public static final String SKU_DEMO = "HC-LOCAL-CAFE-250";
     public static final String NOMBRE_DEMO = "Café de especialidad 250g";
-    public static final String CORREO_ADMIN = "admin@hotclick.com";
+    public static final String CORREO_ADMIN = "admin@hotclick.lat";
 
     private static final Logger LOG = LoggerFactory.getLogger(CatalogoLocalSeeder.class);
     private static final String SLUG_EMPRESA = "cafe-especialidad-local";
@@ -113,7 +113,7 @@ public class CatalogoLocalSeeder implements ApplicationRunner {
         Bodega bodega = new Bodega();
         bodega.setNombreBodega("Bodega Café Local");
         bodega.setDireccionExacta("San José, Costa Rica");
-        bodega.setTelefono("88888888");
+        bodega.setTelefono("00000000");
         bodega.setEstado(Constants.ESTADO_ACTIVO);
         bodega.setAdminCliente(admin);
         bodega.setEmpresa(empresa);

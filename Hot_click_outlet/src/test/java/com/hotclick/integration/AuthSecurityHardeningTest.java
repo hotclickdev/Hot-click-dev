@@ -208,7 +208,7 @@ class AuthSecurityHardeningTest extends BaseIntegrationTest {
     }
 
     @Test
-    @DisplayName("Usuario SUSPENDIDO no puede loguearse → 403")
+    @DisplayName("Usuario SUSPENDIDO no puede loguearse → 401 genérico (sin enumeración)")
     void suspendedUser_cannotLogin() throws Exception {
         testUser.setEstado(Constants.ESTADO_SUSPENDIDO);
         usuarioRepository.saveAndFlush(testUser);
@@ -219,7 +219,7 @@ class AuthSecurityHardeningTest extends BaseIntegrationTest {
                     "correo",    testUser.getCorreo(),
                     "contrasena", "Test1234!"
                 ))))
-            .andExpect(status().isForbidden());
+            .andExpect(status().isUnauthorized());
     }
 
     // ── User enumeration prevention (A07 / API6) ────────────────────────────
@@ -286,7 +286,7 @@ class AuthSecurityHardeningTest extends BaseIntegrationTest {
     }
 
     @Test
-    @DisplayName("Response incluye X-Frame-Options: SAMEORIGIN (DENY rompería los widgets de checkout PayPal/Stripe)")
+    @DisplayName("Response incluye X-Frame-Options: SAMEORIGIN (DENY rompería los widgets de checkout de la pasarela)")
     void response_hasXFrameOptions() throws Exception {
         mockMvc.perform(get("/api/health"))
             .andExpect(header().string("X-Frame-Options", "SAMEORIGIN"));

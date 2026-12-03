@@ -38,7 +38,6 @@ public class PedidoService {
 
     @Autowired private PedidoRepository pedidoRepository;
     @Autowired private NotificacionEmailService notificacionEmailService;
-    @Autowired private N8nWebhookService n8nWebhookService;
     @Autowired private TelegramService telegramService;
     @Autowired private TelegramNotificacionClienteService telegramNotificacionClienteService;
     @Autowired private PedidoManualFactory pedidoManualFactory;
@@ -47,6 +46,15 @@ public class PedidoService {
     @Autowired private PedidoPagoManualService pedidoPagoManualService;
     @Autowired private PedidoDespachoVerificador despachoVerificador;
     @Autowired private com.hotclick.service.payment.StockReservationService stockReservationService;
+    @Autowired private com.hotclick.service.pedido.PedidoManualEntregaStockService manualEntregaStock;
+    @org.springframework.context.annotation.Lazy @Autowired
+    private com.hotclick.service.payment.PaymentUserCancellationService pagoCancelacion;
+    // Dependencia OBLIGATORIA: @PersistenceContext hace fallar el arranque si no hay EntityManagerFactory. La fase sin
+    // locks de la cancelación depende del flush + refresh con lock; sin EntityManager no hay camino alternativo.
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entityManager;
+    @Autowired(required = false)
+    private com.hotclick.service.suscripcion.LockTimeoutPorFila lockTimeout;
 
     @Transactional(readOnly = true)
     public List<Pedido> paquetesDeLaCompra(Pedido pedido) {
@@ -65,7 +73,7 @@ public class PedidoService {
     }
 
     @CacheEvict(value = "dashboard-metricas",
-        key = "#pedido.empresa != null ? #pedido.empresa.id.toString() : 'global'")
+        key = "#pedido.empresa != null && #pedido.empresa.id != null ? #pedido.empresa.id.toString() : 'global'")
     @Transactional
     public Pedido crearPedido(Pedido pedido) {
         pedido.setNumeroPedido(Constants.generarNumeroPedido("ORD-"));
@@ -78,9 +86,10 @@ public class PedidoService {
 
         String cliente = nombreClienteTelegram(saved);
         String metodo = saved.getMetodoPago() != null ? saved.getMetodoPago() : "—";
+        // Ley 8968: el chat ops no recibe el nombre del cliente (el bot del negocio sí, abajo).
         telegramService.enviar(String.format(
-                "🛒 *NUEVA COMPRA*\n\n*Cliente:* %s\n*Pedido:* %s\n*Total:* ₡%,d\n*Pago:* %s\n*Estado:* %s",
-                TelegramTexto.escaparMarkdown(cliente), TelegramTexto.escaparMarkdown(saved.getNumeroPedido()),
+                "🛒 *NUEVA COMPRA*\n\n*Pedido:* %s\n*Total:* ₡%,d\n*Pago:* %s\n*Estado:* %s",
+                TelegramTexto.escaparMarkdown(saved.getNumeroPedido()),
                 saved.getTotalPedido() != null ? saved.getTotalPedido() : 0,
                 TelegramTexto.escaparMarkdown(metodo), TelegramTexto.escaparMarkdown(saved.getEstadoPedido())));
         if (saved.getEmpresa() != null) {
@@ -91,14 +100,16 @@ public class PedidoService {
         return saved;
     }
 
-    @CacheEvict(value = "dashboard-metricas", key = "#empresa.id.toString()")
+    // QA5-M-01: admin de plataforma llega con empresa=null; la clave sin null-safe tiraba SpEL después del
+    // commit (pedido guardado + 400 → reintentos duplicados). Misma clave 'global' que DashboardService.
+    @CacheEvict(value = "dashboard-metricas", key = "#empresa != null && #empresa.id != null ? #empresa.id.toString() : 'global'")
     @Transactional
     public Pedido crearPedidoManual(ManualPedidoDTO dto, Empresa empresa) {
         return pedidoManualFactory.crearPedidoManual(dto, empresa);
     }
 
     /** Cambio de estado sin referencia de pago (Telegram/copiloto): PAGADO manual queda rechazado (400). */
-    @Transactional
+    @Transactional(noRollbackFor = com.hotclick.exception.CancelacionSolicitadaRegistradaException.class)
     public Pedido cambiarEstado(Long id, String nuevoEstado, String nota) {
         return cambiarEstado(id, nuevoEstado, nota, null);
     }
@@ -114,22 +125,44 @@ public class PedidoService {
      *   <li>Efectivo + retiro: {@code PENDIENTE_COMPROBANTE → ENTREGADO} registra el cobro.</li>
      * </ul>
      */
-    @Transactional
+    // fix2: CancelacionSolicitadaRegistradaException no revierte: solo se lanza después de guardar la intención de
+    // cancelar en el pago (V238) y sin otros cambios en esta transacción, para que esa intención quede durable.
+    @Transactional(noRollbackFor = com.hotclick.exception.CancelacionSolicitadaRegistradaException.class)
     public Pedido cambiarEstado(Long id, String estadoSolicitado, String nota, String referenciaPago) {
-        Pedido pedido = pedidoRepository.findById(id)
-            .orElseThrow(() -> new RecursoNoEncontradoException("Pedido no encontrado"));
+        // fix2 (orden de locks): cancelar cierra el pago ONVO ANTES de bloquear el pedido. La intención se confirma
+        // antes de la red, la red corre sin locks y el pago se bloquea antes que el pedido (mismo orden que la captura).
+        var cierre = cerrarPagoAntesDelLock(id, estadoSolicitado);
+        // QA5 MEDIO: FOR UPDATE serializa los PUT paralelos; el segundo ya ve el estado nuevo y no repite efectos.
+        // fix2 (orden Pago → Pedido): PAGADO manual y cobro al retirar bloquean el pago ANTES que el pedido; un pago de
+        // pasarela se rechaza (400) sin haber tomado el lock del pedido (antes: Pedido → Pago, deadlock con la captura).
+        boolean pagoPrimero = bloquearPagoAntesDelPedido(id, estadoSolicitado);
+        Pedido pedido = bloquearPedido(id, cierre != null || pagoPrimero);
+        if (cierre == com.hotclick.service.payment.PaymentUserCancellationService.CierrePanel.CANCELADO_CON_COBRO) {
+            // El cobro llegó antes de confirmar: la captura ya canceló el pedido, liberó la reserva y dejó el pago en
+            // REEMBOLSO_PENDIENTE. No se repiten efectos.
+            return sinCambios(pedido);
+        }
         String nuevoEstado = PedidoEstadoMaquina.validarEstado(estadoSolicitado);
         String estadoActual = PedidoEstadoMaquina.normalizarActual(pedido.getEstadoPedido());
         boolean mismoEstado = nuevoEstado.equals(estadoActual);
+        if (mismoEstado && Constants.PEDIDO_CANCELADO.equals(nuevoEstado)) {
+            // BAJO-05: repetir la cancelación es un conflicto (409), no un «Estado actualizado»; no toca nada.
+            throw new com.hotclick.exception.PedidoYaCanceladoException();
+        }
+        if (mismoEstado && !(Constants.PEDIDO_PAGADO.equals(nuevoEstado) && !despachoVerificador.pagoVerificado(pedido))) {
+            // Idempotente: pedir el estado en que ya está no transiciona, no toca stock, no reembolsa ni manda correo.
+            return sinCambios(pedido);
+        }
         if (Constants.PEDIDO_ENVIADO.equals(nuevoEstado) && !mismoEstado) {
             despachoVerificador.verificarDespachable(pedido);
         }
+        boolean sobreventa = false;
         boolean cobroAlRetirar = Constants.PEDIDO_ENTREGADO.equals(nuevoEstado)
             && Constants.PEDIDO_PENDIENTE_COMPROBANTE.equals(estadoActual)
             && PedidoPagoManualService.esEfectivoConRetiro(pedido);
         if (cobroAlRetirar) {
             // Efectivo + retiro en tienda: el cliente paga al retirar (registra el cobro y lo audita).
-            pedidoPagoManualService.confirmarCobroAlRetirar(pedido, estadoActual, referenciaPago);
+            sobreventa = pedidoPagoManualService.confirmarCobroAlRetirar(pedido, estadoActual, referenciaPago);
         } else {
             PedidoEstadoMaquina.verificarTransicion(estadoActual, nuevoEstado);
             if (Constants.PEDIDO_ENTREGADO.equals(nuevoEstado) && !mismoEstado
@@ -138,16 +171,30 @@ public class PedidoService {
             }
             if (Constants.PEDIDO_PAGADO.equals(nuevoEstado)
                     && (!mismoEstado || !despachoVerificador.pagoVerificado(pedido))) {
-                pedidoPagoManualService.confirmar(pedido, estadoActual, referenciaPago);
+                sobreventa = pedidoPagoManualService.confirmar(pedido, estadoActual, referenciaPago);
             }
         }
+        // MED-2: cobro manual sin stock → el pedido queda en revisión (no se despacha ni se entrega).
+        if (sobreventa) nuevoEstado = Constants.PEDIDO_REVISION_SOBREVENTA;
         // CMP-1: cancelar un pedido que todavía no pagó devuelve sus unidades reservadas.
         // (Un pedido PAGADO ya consumió stockActual; su reposición es otra decisión.)
         boolean liberarReserva = Constants.PEDIDO_CANCELADO.equals(nuevoEstado) && !mismoEstado
             && RESERVA_ACTIVA.contains(estadoActual);
+        // QA MEDIO: cancelar desde el panel cierra antes el link/intent ONVO (fail-closed, 409 si no se confirma).
+        // Respaldo (la fase previa no corrió: el pedido cambió entre la lectura sin lock y el lock). Con el pedido ya
+        // bloqueado NO se llama a ONVO ni se captura (invertiría pago → pedido): con pago, 409 reintentable.
+        if (Constants.PEDIDO_CANCELADO.equals(nuevoEstado) && !mismoEstado && cierre == null) {
+            pagoCancelacion.cerrarPagoOnvoAntesDeCancelar(pedido);
+        }
         pedido.setEstadoPedido(nuevoEstado);
-        if (liberarReserva) {
-            stockReservationService.liberarReservas(pedido);
+        if (liberarReserva && pedido.getStockReservadoEn() != null) {
+            // fix2: el pedido ya está bloqueado (FOR UPDATE) y, si hubo pago, el pago antes que él. Un solo lock de
+            // productos ordenado, sin catch por línea. Solo ESTE pedido (no se amplía la cancelación al grupo).
+            stockReservationService.liberarReservasDeGrupoBloqueado(List.of(pedido));
+        }
+        // P-07: pedido manual entregado → descuenta stock una sola vez (idempotente por stockDescontadoEn).
+        if (Constants.PEDIDO_ENTREGADO.equals(nuevoEstado) && !mismoEstado) {
+            manualEntregaStock.descontarSiCorresponde(this, pedido, operadorActual());
         }
         if (nota != null && !nota.isBlank()) {
             pedidoNotificacionAppender.appendNotificacion(pedido, nuevoEstado, nota);
@@ -160,9 +207,97 @@ public class PedidoService {
         if (nota != null && !nota.isBlank()) {
             notificacionEmailService.enviarSeguimientoEstado(pedido, nota);
         }
-        if (Constants.PEDIDO_ENTREGADO.equals(nuevoEstado)) {
-            n8nWebhookService.notificarPedidoEntregado(pedido);
+        return pedido;
+    }
+
+    /**
+     * fix2: fase sin locks de la cancelación desde el panel. Solo corre si se pide CANCELADO, el pedido existe y la
+     * transición es válida con el estado leído sin lock; si no, devuelve null y decide el camino normal bajo lock.
+     */
+    private com.hotclick.service.payment.PaymentUserCancellationService.CierrePanel cerrarPagoAntesDelLock(
+            Long id, String estadoSolicitado) {
+        if (pagoCancelacion == null || id == null) return null;
+        String nuevo;
+        try {
+            nuevo = PedidoEstadoMaquina.validarEstado(estadoSolicitado);
+        } catch (RuntimeException e) {
+            return null;
         }
+        if (!Constants.PEDIDO_CANCELADO.equals(nuevo)) return null;
+        Pedido previo = pedidoRepository.findById(id).orElse(null);
+        if (previo == null) return null;
+        String actual = PedidoEstadoMaquina.normalizarActual(previo.getEstadoPedido());
+        if (Constants.PEDIDO_CANCELADO.equals(actual)) return null;
+        try {
+            PedidoEstadoMaquina.verificarTransicion(actual, Constants.PEDIDO_CANCELADO);
+        } catch (RuntimeException e) {
+            return null;
+        }
+        return pagoCancelacion.cerrarPagoOnvoAntesDeCancelarSinLocks(previo);
+    }
+
+    /**
+     * @return true si bloqueó el pago del grupo (el pedido leído sin lock queda en la sesión: hay que releerlo bajo lock).
+     */
+    private boolean bloquearPagoAntesDelPedido(Long id, String estadoSolicitado) {
+        if (id == null) return false;
+        String nuevo;
+        try {
+            nuevo = PedidoEstadoMaquina.validarEstado(estadoSolicitado);
+        } catch (RuntimeException e) {
+            return false;
+        }
+        boolean pagado = Constants.PEDIDO_PAGADO.equals(nuevo);
+        boolean entregado = Constants.PEDIDO_ENTREGADO.equals(nuevo);
+        if (!pagado && !entregado) return false;
+        Pedido previo = pedidoRepository.findById(id).orElse(null);
+        if (previo == null) return false; // bloquearPedido responde 404
+        if (entregado && !(Constants.PEDIDO_PENDIENTE_COMPROBANTE.equals(
+                PedidoEstadoMaquina.normalizarActual(previo.getEstadoPedido()))
+                && PedidoPagoManualService.esEfectivoConRetiro(previo))) {
+            return false;
+        }
+        var pago = pedidoPagoManualService.bloquearPagoAntesDelPedido(previo);
+        if (pagado && pago.isPresent()) {
+            // Mismo criterio que el resto del método: PAGADO sobre PAGADO ya verificado es idempotente (no confirma).
+            boolean mismoEstado = Constants.PEDIDO_PAGADO.equals(PedidoEstadoMaquina.normalizarActual(previo.getEstadoPedido()));
+            if (!mismoEstado || !despachoVerificador.pagoVerificado(previo)) {
+                pedidoPagoManualService.rechazarSiPasarela(pago.get()); // 400 sin haber tomado el lock del pedido
+            }
+        }
+        return pago.isPresent();
+    }
+
+    /**
+     * FOR UPDATE del pedido. Si la fase previa ya lo cargó en la sesión, el SELECT con lock devuelve esa misma copia sin
+     * actualizarla: se relee (refresh) ya con el lock tomado para decidir con el estado actual.
+     */
+    private Pedido bloquearPedido(Long id, boolean refrescar) {
+        if (lockTimeout != null) lockTimeout.aplicar();
+        if (refrescar && entityManager == null) {
+            // Fail-closed: nunca decidir la cancelación con una copia vieja del pedido (solo pasa fuera de Spring).
+            throw new IllegalStateException("PedidoService sin EntityManager: no se puede releer el pedido bloqueado");
+        }
+        // Los cambios de la fase previa (p. ej. la captura que canceló el pedido) se escriben antes de releer.
+        if (refrescar) entityManager.flush();
+        Pedido pedido = pedidoRepository.findByIdForUpdate(id)
+            .orElseThrow(() -> new RecursoNoEncontradoException("Pedido no encontrado"));
+        if (refrescar) {
+            // findByIdForUpdate ya tomó el lock; si devolvió la copia de la sesión, se relee con el lock tomado.
+            entityManager.refresh(pedido);
+        }
+        return pedido;
+    }
+
+    private static String operadorActual() {
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        return auth != null ? auth.getName() : null;
+    }
+
+    private static Pedido sinCambios(Pedido pedido) {
+        Hibernate.initialize(pedido.getItems());
+        if (pedido.getUsuarioFinal() != null) { pedido.getUsuarioFinal().getCorreo(); }
+        if (pedido.getBodega() != null) { pedido.getBodega().getNombreBodega(); }
         return pedido;
     }
 

@@ -51,7 +51,7 @@ export default function HeaderEscritorio({ onBuscarConFoto }: HeaderEscritorioPr
           >
             <IconoFigma src={ICONOS_COMPRADOR.headerCarritoDesktop} size={22} />
             {cantidadPedido > 0 && (
-              <span className="rounded-full bg-hc-red-500 px-[7px] py-[2px] text-[11px] font-bold text-hc-n-0">
+              <span className="rounded-full bg-hc-primary-boton px-[7px] py-[2px] text-[11px] font-bold text-hc-n-0">
                 {cantidadPedido}
               </span>
             )}
@@ -161,7 +161,7 @@ function BuscadorEscritorio({ onBuscarConFoto }: HeaderEscritorioProps) {
       </button>
       <button
         type="submit"
-        className="shrink-0 rounded-[9px] bg-hc-red-500 px-[18px] py-[9px] text-[14px] font-semibold text-hc-n-0"
+        className="shrink-0 rounded-[9px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-[18px] py-[9px] text-[14px] font-semibold text-hc-n-0"
       >
         {t('comprador.header.buscar')}
       </button>

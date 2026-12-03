@@ -116,7 +116,7 @@ class EmprendedorEquipoTest extends BaseIntegrationTest {
     @DisplayName("T-EQ-006 | BÁSICO — Emprendedor puede invitar nuevo miembro al equipo → 200")
     void emprendedor_invitaMiembro_200() throws Exception {
         String body = "{\"nombre\":\"Nuevo Miembro\",\"correo\":\"miembro-nuevo@test.cr\","
-            + "\"password\":\"Pass1234!\",\"telefono\":\"88001122\"}";
+            + "\"password\":\"Pass1234!\",\"telefono\":\"00000000\"}";
         mockMvc.perform(post("/api/empresa/equipo")
                 .header("Authorization", tokenEmp)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -134,7 +134,7 @@ class EmprendedorEquipoTest extends BaseIntegrationTest {
     @DisplayName("T-EQ-007 | QA3-012 — EDITOR no puede invitar (ni a un ADMIN) → 403 por rol, no por límite")
     void adminCliente_cannotInvitar_403() throws Exception {
         String body = "{\"nombre\":\"Hack Miembro\",\"correo\":\"hack@test.cr\","
-            + "\"password\":\"Pass1234!\",\"telefono\":\"88001133\",\"rolEnEmpresa\":\"ADMIN\"}";
+            + "\"password\":\"Pass1234!\",\"telefono\":\"00000001\",\"rolEnEmpresa\":\"ADMIN\"}";
         mockMvc.perform(post("/api/empresa/equipo")
                 .header("Authorization", tokenAdminCliente)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -228,7 +228,7 @@ class EmprendedorEquipoTest extends BaseIntegrationTest {
     @DisplayName("T-EQ-008 | BÁSICO — USUARIO_FINAL no puede invitar miembros → 403")
     void usuarioFinal_cannotInvitar_403() throws Exception {
         String body = "{\"nombre\":\"Hack\",\"correo\":\"hack2@test.cr\","
-            + "\"password\":\"Pass1234!\",\"telefono\":\"88001144\"}";
+            + "\"password\":\"Pass1234!\",\"telefono\":\"00000002\"}";
         mockMvc.perform(post("/api/empresa/equipo")
                 .header("Authorization", userToken)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -260,29 +260,71 @@ class EmprendedorEquipoTest extends BaseIntegrationTest {
             .andExpect(status().isBadRequest());
     }
 
-    // ── T-EQ-011: Invitar con password < 6 chars → 400 ───────────────────────
+    // ── Riesgo 15-nov: quien invita NO define la contraseña del invitado ──────
     @Test
-    @DisplayName("T-EQ-011 | BÁSICO — Invitar con password menor a 6 caracteres → 400")
-    void invitar_passwordCorta_400() throws Exception {
-        String body = "{\"nombre\":\"Short Pass\",\"correo\":\"short@test.cr\",\"password\":\"123\"}";
+    @DisplayName("Invitar con password en el body: se ignora y el login con esa clave falla (401)")
+    void invitar_passwordDelInvitador_noSirveParaLogin() throws Exception {
+        String correo = "sinclave-invitador@test.cr";
+        String body = "{\"nombre\":\"Sin Clave\",\"correo\":\"" + correo + "\","
+            + "\"password\":\"Pass1234!\",\"telefono\":\"00000000\"}";
         mockMvc.perform(post("/api/empresa/equipo")
                 .header("Authorization", tokenEmp)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body))
-            .andExpect(status().isBadRequest());
+            .andExpect(status().isOk());
+        mockMvc.perform(post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"correo\":\"" + correo + "\",\"contrasena\":\"Pass1234!\"}"))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("Invitar no crea el Usuario: no hay hash que adivinar y el login con valores previsibles falla")
+    void invitar_noCreaUsuario_loginFalla() throws Exception {
+        String correo = "hash-previsible@test.cr";
+        String body = "{\"nombre\":\"Hash Previsible\",\"correo\":\"" + correo + "\","
+            + "\"password\":\"Pass1234!\",\"telefono\":\"00000000\"}";
+        mockMvc.perform(post("/api/empresa/equipo")
+                .header("Authorization", tokenEmp)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+            .andExpect(status().isOk());
+
+        org.junit.jupiter.api.Assertions.assertTrue(usuarioRepository.findByCorreo(correo).isEmpty(),
+            "invitar no debe crear el Usuario hasta que acepte");
+        for (String secreto : new String[] {"Pass1234!", correo, "00000000", "Hash Previsible"}) {
+            int st = mockMvc.perform(post("/api/auth/login")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"correo\":\"" + correo + "\",\"contrasena\":\"" + secreto + "\"}"))
+                .andReturn().getResponse().getStatus();
+            org.junit.jupiter.api.Assertions.assertTrue(st >= 400 && st < 500,
+                "login debía fallar con '" + secreto + "' pero respondió " + st);
+        }
+    }
+
+    @Test
+    @DisplayName("Invitar sin password en el body → 200 (ya no es parte de la API)")
+    void invitar_sinPassword_200() throws Exception {
+        String body = "{\"nombre\":\"Sin Pass\",\"correo\":\"sinpass@test.cr\"}";
+        mockMvc.perform(post("/api/empresa/equipo")
+                .header("Authorization", tokenEmp)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+            .andExpect(status().isOk());
     }
 
     // ── T-EQ-012: Invitar correo ya registrado → 400 ─────────────────────────
     @Test
-    @DisplayName("T-EQ-012 | BÁSICO — Invitar correo ya registrado → 400")
-    void invitar_correoYaRegistrado_400() throws Exception {
+    @DisplayName("T-EQ-012 | Invitar correo ya registrado → 200 \"Invitación enviada\" (no se filtra que existe) y no entra al equipo")
+    void invitar_correoYaRegistrado_200() throws Exception {
         String body = "{\"nombre\":\"Duplicado\",\"correo\":\"" + adminCliente.getCorreo() + "\","
             + "\"password\":\"Pass1234!\"}";
         mockMvc.perform(post("/api/empresa/equipo")
                 .header("Authorization", tokenEmp)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body))
-            .andExpect(status().isBadRequest());
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.message").value("Invitación enviada"));
     }
 
     // ── T-EQ-013: Emprendedor puede eliminar miembro de su empresa → 200 ─────
@@ -337,16 +379,23 @@ class EmprendedorEquipoTest extends BaseIntegrationTest {
 
     // ── T-EQ-018: Miembro invitado aparece en la lista del equipo ─────────────
     @Test
-    @DisplayName("T-EQ-018 | BÁSICO — Miembro invitado aparece en la lista del equipo")
-    void invitado_aparece_enListado() throws Exception {
+    @DisplayName("T-EQ-018 | Miembro invitado NO aparece en la lista hasta aceptar; luego sí")
+    void invitado_aparece_enListado_soloTrasAceptar() throws Exception {
         String correoNuevo = "miembro-list@test.cr";
         String bodyInvite = "{\"nombre\":\"List Member\",\"correo\":\"" + correoNuevo + "\","
-            + "\"password\":\"Pass1234!\",\"telefono\":\"88119900\"}";
+            + "\"password\":\"Pass1234!\",\"telefono\":\"00000003\"}";
         mockMvc.perform(post("/api/empresa/equipo")
                 .header("Authorization", tokenEmp)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(bodyInvite))
             .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/empresa/equipo")
+                .header("Authorization", tokenEmp))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data[?(@.correo == '" + correoNuevo + "')]").doesNotExist());
+
+        aceptarCuentaNueva(correoNuevo, "Clave12345");
 
         mockMvc.perform(get("/api/empresa/equipo")
                 .header("Authorization", tokenEmp))
@@ -360,12 +409,13 @@ class EmprendedorEquipoTest extends BaseIntegrationTest {
     void invitado_tieneRol_ADMIN_CLIENTE() throws Exception {
         String correo = "rol-check@test.cr";
         String body   = "{\"nombre\":\"Rol Check\",\"correo\":\"" + correo + "\","
-            + "\"password\":\"Pass1234!\",\"telefono\":\"88330044\"}";
+            + "\"password\":\"Pass1234!\",\"telefono\":\"00000004\"}";
         mockMvc.perform(post("/api/empresa/equipo")
                 .header("Authorization", tokenEmp)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body))
             .andExpect(status().isOk());
+        aceptarCuentaNueva(correo, "Clave12345");
 
         Usuario nuevo = usuarioRepository.findByCorreo(correo)
             .orElseThrow(() -> new AssertionError("Usuario no encontrado"));
@@ -410,12 +460,13 @@ class EmprendedorEquipoTest extends BaseIntegrationTest {
     @DisplayName("T-EQ-023 | BÁSICO — Nombre con apellido se separa correctamente al invitar")
     void invitar_nombreConApellido_200() throws Exception {
         String body = "{\"nombre\":\"Juan Perez\",\"correo\":\"juan-perez@test.cr\","
-            + "\"password\":\"Pass1234!\",\"telefono\":\"88221133\"}";
+            + "\"password\":\"Pass1234!\",\"telefono\":\"00000005\"}";
         mockMvc.perform(post("/api/empresa/equipo")
                 .header("Authorization", tokenEmp)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body))
             .andExpect(status().isOk());
+        aceptarCuentaNueva("juan-perez@test.cr", "Clave12345");
 
         Usuario juan = usuarioRepository.findByCorreo("juan-perez@test.cr")
             .orElseThrow(() -> new AssertionError("Usuario no encontrado"));
@@ -428,34 +479,75 @@ class EmprendedorEquipoTest extends BaseIntegrationTest {
     @DisplayName("T-EQ-024 | BÁSICO — Nombre sin apellido usa 'Miembro' como apellido default")
     void invitar_nombreSinApellido_apellidoDefault() throws Exception {
         String body = "{\"nombre\":\"Solo\",\"correo\":\"solo-nombre@test.cr\","
-            + "\"password\":\"Pass1234!\",\"telefono\":\"88661177\"}";
+            + "\"password\":\"Pass1234!\",\"telefono\":\"00000006\"}";
         mockMvc.perform(post("/api/empresa/equipo")
                 .header("Authorization", tokenEmp)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body))
             .andExpect(status().isOk());
+        aceptarCuentaNueva("solo-nombre@test.cr", "Clave12345");
 
         Usuario solo = usuarioRepository.findByCorreo("solo-nombre@test.cr")
             .orElseThrow(() -> new AssertionError("Usuario no encontrado"));
         org.junit.jupiter.api.Assertions.assertEquals("Miembro", solo.getApellidoPaterno());
     }
 
-    // ── T-EQ-025: Miembro eliminado (soft-delete) puede reactivarse re-invitando ──
+    // ── T-EQ-025: Miembro eliminado (soft-delete) NO se reactiva al re-invitarlo (solo al aceptar) ──
+    // Antes (#384) un ELIMINADO con membresía previa reingresaba al invitar; quedaba sin poder iniciar sesión (el login
+    // rechaza el estado 3). Ahora invitar() solo emite la invitación (cuentaNueva=true); la reactivación con contraseña
+    // nueva ocurre al aceptar el token (ver InvitacionEquipoReinvitarEliminadoTest).
     @Test
-    @DisplayName("T-EQ-025 | BÁSICO — Re-invitar correo de miembro eliminado reactiva su membresía → 200")
-    void eliminado_seReactivaAlReinvitar() throws Exception {
+    @DisplayName("T-EQ-025 | Re-invitar a un eliminado: misma respuesta (200 \"Invitación enviada\"), se emite invitación pero NO se reactiva")
+    void eliminado_noSeReactivaAlReinvitar() throws Exception {
         mockMvc.perform(delete("/api/empresa/equipo/" + adminCliente.getId())
                 .header("Authorization", tokenEmp))
             .andExpect(status().isOk());
+        org.junit.jupiter.api.Assertions.assertEquals(Constants.ESTADO_ELIMINADO,
+            usuarioRepository.findById(adminCliente.getId()).orElseThrow().getEstado());
 
         String bodyReinvite = "{\"nombre\":\"Re-invite\",\"correo\":\"" + adminCliente.getCorreo() + "\","
-            + "\"password\":\"Pass1234!\",\"telefono\":\"88001122\"}";
+            + "\"password\":\"Pass1234!\",\"telefono\":\"00000000\"}";
         mockMvc.perform(post("/api/empresa/equipo")
                 .header("Authorization", tokenEmp)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(bodyReinvite))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.success").value(true));
+            .andExpect(jsonPath("$.message").value("Invitación enviada"));
+
+        org.junit.jupiter.api.Assertions.assertEquals(Constants.ESTADO_ELIMINADO,
+            usuarioRepository.findById(adminCliente.getId()).orElseThrow().getEstado());
+        org.mockito.Mockito.verify(notificacionEmailService).enviarInvitacionMiembro(
+            org.mockito.ArgumentMatchers.eq(adminCliente.getCorreo()), org.mockito.ArgumentMatchers.any(),
+            org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
+            org.mockito.ArgumentMatchers.eq(true), org.mockito.ArgumentMatchers.any());
+    }
+
+    // ── ADMIN en ROLES_PERMITIDOS es rol de equipo del negocio, NO el rol de plataforma ──
+    @Test
+    @DisplayName("Invitar con rolEnEmpresa=ADMIN da rol de equipo; el usuario NO recibe ROLE_ADMIN de plataforma")
+    void invitarConRolEquipoAdmin_noEscalaAPlataforma() throws Exception {
+        String correo = "equipo-admin@test.cr";
+        String body = "{\"nombre\":\"Equipo Admin\",\"correo\":\"" + correo + "\","
+            + "\"password\":\"Pass1234!\",\"telefono\":\"00000007\",\"rolEnEmpresa\":\"ADMIN\"}";
+        mockMvc.perform(post("/api/empresa/equipo")
+                .header("Authorization", tokenEmp)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+            .andExpect(status().isOk());
+        aceptarCuentaNueva(correo, "Clave12345");
+
+        Usuario nuevo = usuarioRepository.findByCorreo(correo).orElseThrow();
+        org.assertj.core.api.Assertions.assertThat(nuevo.getRoles())
+            .extracting(r -> r.getNombreRol())
+            .containsExactly(Constants.ROL_EMPRENDEDOR);
+    }
+
+    private void aceptarCuentaNueva(String correo, String contrasena) throws Exception {
+        String token = tokenInvitacionEnviadoA(correo);
+        mockMvc.perform(post("/api/auth/equipo-invitacion/aceptar-cuenta-nueva")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"token\":\"" + token + "\",\"contrasena\":\"" + contrasena + "\"}"))
+            .andExpect(status().isOk());
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

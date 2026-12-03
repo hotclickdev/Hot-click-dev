@@ -13,7 +13,7 @@ public class ManualPedidoDTO {
     @NotNull(message = "El usuario es requerido")
     private Long usuarioId;
 
-    @NotNull(message = "La bodega es requerida")
+    /** P-07: opcional; si no viene, se usa la primera bodega activa del negocio (o de la plataforma). */
     private Long bodegaId;
 
     @NotBlank(message = "El método de envío es requerido")
@@ -27,6 +27,8 @@ public class ManualPedidoDTO {
     private String notas;
 
     @NotEmpty(message = "El pedido debe tener al menos un producto")
+    // Mismo tope que PaymentCheckoutRequest.MAX_ITEMS (50): acota los productos bloqueados por pedido.
+    @jakarta.validation.constraints.Size(max = 50, message = "El pedido no puede tener más de 50 productos distintos")
     @Valid
     private List<ItemDTO> items;
 

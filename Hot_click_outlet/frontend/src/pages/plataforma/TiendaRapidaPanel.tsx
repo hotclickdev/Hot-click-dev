@@ -113,8 +113,8 @@ function PasoNombre({ negocio, setNegocio, onSigue, aviso, setAviso }: {
   }
   return (
     <section className={TARJETA}>
-      <h2 className="font-display text-[17px] font-bold">¿Cómo se llama la tienda?</h2>
-      <p className="mt-1 text-sm text-hc-n-600">Usted carga los productos. La persona solo completa sus datos.</p>
+      <h2 className="font-display text-base font-bold">¿Cómo se llama la tienda?</h2>
+      <p className="mt-1 text-sm text-hc-n-600">Vos cargás los productos. La persona solo completa sus datos.</p>
       <Campo etiqueta="Nombre del negocio" valor={negocio} onChange={setNegocio} />
       {aviso && <p className="mt-2 text-sm text-hc-primary-text">{aviso}</p>}
       <button type="button" className={`${BOTON_PRIMARIO} mt-4`} onClick={sigue}>Siguiente</button>
@@ -146,7 +146,7 @@ function PasoPersona({ persona, setPersona, telefono, setTelefono, onAtras, onSi
   }
   return (
     <section className={TARJETA}>
-      <h2 className="font-display text-[17px] font-bold">¿A quién se la asigna?</h2>
+      <h2 className="font-display text-base font-bold">¿A quién se la asigna?</h2>
       <p className="mt-1 text-sm text-hc-n-600">A ese número se abre WhatsApp con el enlace.</p>
       <Campo etiqueta="Nombre" valor={persona} onChange={setPersona} />
       <Campo etiqueta="Teléfono" valor={telefono} onChange={setTelefono} />
@@ -171,7 +171,7 @@ function PasoPlazo({ dias, setDias, negocio, persona, onAtras, onCrear, ocupado,
 }) {
   return (
     <section className={TARJETA}>
-      <h2 className="font-display text-[17px] font-bold">¿Cuánto dura?</h2>
+      <h2 className="font-display text-base font-bold">¿Cuánto dura?</h2>
       <p className="mt-1 text-sm text-hc-n-600">{persona} usa {negocio} durante el plazo. Después la tienda se apaga.</p>
       <div className="mt-3 grid grid-cols-2 gap-3">
         {PLAZOS.map((opcion) => (
@@ -179,7 +179,7 @@ function PasoPlazo({ dias, setDias, negocio, persona, onAtras, onCrear, ocupado,
             key={opcion}
             type="button"
             onClick={() => setDias(opcion)}
-            className={`rounded-[14px] border bg-white px-3 py-4 text-left transition-all duration-300 motion-reduce:transition-none ${
+            className={`rounded-[14px] border bg-hc-surface px-3 py-4 text-left transition-all duration-300 motion-reduce:transition-none ${
               dias === opcion
                 ? 'scale-[1.03] border-hc-blue-600 shadow-[0_1px_3px_rgba(20,23,28,.12)]'
                 : 'border-hc-n-200'
@@ -208,8 +208,8 @@ function PasoListo({ creada }: { creada: Creada }) {
   return (
     <section className={TARJETA}>
       <p className="font-display text-[40px] font-extrabold leading-none text-hc-success-text">Lista</p>
-      <h2 className="mt-2 font-display text-[17px] font-bold">{creada.negocio} quedó por {creada.dias} días</h2>
-      <p className="mt-1 text-sm text-hc-n-600">El enlace abre los datos de {creada.persona}. Usted puede cargar los productos desde la ficha.</p>
+      <h2 className="mt-2 font-display text-base font-bold">{creada.negocio} quedó por {creada.dias} días</h2>
+      <p className="mt-1 text-sm text-hc-n-600">El enlace abre los datos de {creada.persona}. Podés cargar los productos desde la ficha.</p>
       <p className="mt-1 text-xs text-hc-n-600">{t('negocioRapido.admin.unSoloUso')}</p>
       <div className="mt-4 flex flex-wrap gap-2">
         {enlace && (
@@ -314,7 +314,7 @@ function Campo({ etiqueta, valor, onChange }: { etiqueta: string; valor: string;
       <input
         value={valor}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 h-12 w-full rounded-xl border border-hc-n-200 px-3 text-sm outline-none transition-shadow focus:border-hc-blue-600 focus:ring-2 focus:ring-hc-blue-100"
+        className="mt-1 h-12 w-full rounded-[12px] border border-hc-n-200 px-3 text-sm outline-none transition-shadow focus:border-hc-blue-600 focus:ring-2 focus:ring-hc-blue-100"
       />
     </label>
   )

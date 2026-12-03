@@ -1,5 +1,7 @@
 package com.hotclick.service;
 
+import java.util.List;
+import com.hotclick.service.payment.CheckoutValidator;
 import com.hotclick.dto.PaymentCheckoutRequest;
 import com.hotclick.dto.PaymentCheckoutResponse;
 import com.hotclick.dto.PaymentStatusResponse;
@@ -35,7 +37,6 @@ public class PaymentService {
     @Autowired private PaymentProviderFactory           providerFactory;
     @Autowired private PedidoRepository                 pedidoRepository;
     @Autowired private PagoRepository                 pagoRepository;
-    @Autowired private GiftCardService                  giftCardService;
     @Autowired private ApplicationEventPublisher        eventPublisher;
 
     @Autowired private CheckoutValidator                checkoutValidator;
@@ -57,6 +58,7 @@ public class PaymentService {
     @Transactional
     public PaymentCheckoutResponse checkout(PaymentCheckoutRequest req, String correoUsuario) {
         checkoutValidator.validateCartNotEmpty(req);
+        CheckoutValidator.exigirDireccionSiHayEnvio(req);
 
         String provider = checkoutValidator.resolveProvider(req, providerFactory);
         String emailEfectivo = checkoutValidator.resolveEffectiveEmail(correoUsuario, req);
@@ -71,34 +73,18 @@ public class PaymentService {
         atribucionPedidoService.guardarSiPresente(principal, req.getAtribucion());
         posQrVentaService.vincularPedidoTienda(req.getPosQrToken(), principal.getId());
 
-        if (grupo.cubiertoPorGiftCard()) {
-            for (CheckoutGrupoFactory.Subpedido s : grupo.subpedidos()) {
-                Pedido pedido = s.pedido();
-                stockReservationService.consumeForGiftCard(pedido);
-                pedido.setEstadoPedido(Constants.PEDIDO_PAGADO);
-                pedido.setMetodoPago("GIFT_CARD");
-                pedidoRepository.save(pedido);
-                if (s.pricing().gcMonto() > 0) {
-                    giftCardService.canjear(s.pricing().gcCodigo(), pedido, s.pricing().gcMonto());
-                }
-                paymentNotificationsFacade.onGiftCardFullPayment(pedido, s.pricing().gcCodigo());
-            }
-            posQrVentaService.marcarPagadoPorPedidoTienda(principal.getId());
-            return conCancelToken(new PaymentCheckoutResponse(principal.getId(), principal.getNumeroPedido(),
-                null, "PAGADO", 0, "GIFT_CARD"), grupo);
-        }
-
         PaymentSession session;
         try {
             session = providerFactory.get(provider)
-                .crearSesion(CheckoutGrupoFactory.paraCobro(principal, grupo.totalCobro()), usuario);
+                .crearSesion(CheckoutGrupoFactory.paraCobro(principal, grupo.totalCobro(), grupo.pedidos()), usuario);
         } catch (RuntimeException e) {
-            grupo.pedidos().forEach(stockReservationService::liberarReservas);
+            liberarGrupoTrasFalloDeSesion(grupo.pedidos(), e);
             throw e;
         } catch (Exception e) {
-            grupo.pedidos().forEach(stockReservationService::liberarReservas);
-            throw new IntegracionExternaException(provider, IntegracionExternaException.Tipo.IO_ERROR,
-                "Error iniciando sesión de pago: " + e.getMessage(), e);
+            IntegracionExternaException ie = new IntegracionExternaException(provider,
+                IntegracionExternaException.Tipo.IO_ERROR, "Error iniciando sesión de pago: " + e.getMessage(), e);
+            liberarGrupoTrasFalloDeSesion(grupo.pedidos(), ie);
+            throw ie;
         }
 
         Pago pago = paymentRecordFactory.createAndPersist(session, principal, usuario, provider, grupo.totalCobro());
@@ -131,16 +117,51 @@ public class PaymentService {
     }
 
     @Transactional
-    public void confirmarPedido(Pago pago) {
-        orderConfirmationService.confirmarPedido(pago, this, eventPublisher);
+    public PaymentOrderConfirmationService.Resultado confirmarPedido(Pago pago) {
+        return orderConfirmationService.confirmarPedido(pago, this, eventPublisher);
     }
 
+    /** F1: consume la reserva de un pedido de tienda cobrado a mano sin Pago previo (idempotente). */
+    public void consumirReservaPagoManual(Pedido pedido) {
+        orderConfirmationService.consumirReservaPagoManual(pedido, this, eventPublisher);
+    }
+
+    /** Chequeo de sobreventa para un pago manual registrado sin Pago previo (no confirma). */
+    public boolean revisarSobreventa(Pago pago) {
+        return orderConfirmationService.revisarSobreventa(pago);
+    }
+
+    /**
+     * fix2: libera la reserva de UN pedido por el camino seguro (pedido FOR UPDATE → un lock de productos ordenado,
+     * sin catch por línea). Sin llamadores en main; se conserva por compatibilidad.
+     */
     @Transactional
     public void liberarReservas(Pedido pedido) {
-        stockReservationService.liberarReservas(pedido);
+        if (pedido == null) return;
+        liberarBloqueando(List.of(pedido));
     }
 
-    @Transactional
+    /**
+     * fix2: el Pago todavía no existe (o ya no importa): bloquea los pedidos FOR UPDATE ORDER BY id y libera las
+     * reservas de todos en un solo lock de productos. Sin catch: un fallo revierte la transacción del llamador.
+     */
+    private void liberarBloqueando(List<Pedido> pedidos) {
+        List<Pedido> bloqueados = pedidoGrupoService.bloquearPedidos(pedidos);
+        stockReservationService.liberarReservasDeGrupoBloqueado(
+            bloqueados.stream().filter(p -> p.getStockReservadoEn() != null).toList());
+    }
+
+    /** El fallo de la sesión de pago es el error que se informa; si liberar también falla, queda como suprimido. */
+    private void liberarGrupoTrasFalloDeSesion(List<Pedido> pedidos, Exception causa) {
+        try {
+            liberarBloqueando(pedidos);
+        } catch (RuntimeException liberacion) {
+            causa.addSuppressed(liberacion);
+        }
+    }
+
+    // fix2: la cancelación pendiente guarda la intención; el wrapper no la revierte (mismo noRollbackFor que el servicio).
+    @Transactional(noRollbackFor = com.hotclick.service.payment.CancelacionPendienteOnvoException.class)
     public void cancelarPorUsuario(String numeroPedido, String correoUsuario) {
         userCancellationService.cancelarPorUsuario(numeroPedido, correoUsuario);
     }
@@ -148,9 +169,9 @@ public class PaymentService {
     @Transactional(readOnly = true)
     public PaymentStatusResponse consultarEstado(String numeroPedido) {
         Pedido pedido = pedidoRepository.findByNumeroPedido(numeroPedido)
-            .orElseThrow(() -> new RecursoNoEncontradoException("Pedido no encontrado: " + numeroPedido));
+            .orElseThrow(() -> RecursoNoEncontradoException.conDetalle("Pedido no encontrado", "pedido=" + RecursoNoEncontradoException.enmascarar(numeroPedido)));
         Pago pago = pedidoGrupoService.pagoDelGrupo(pedido)
-            .orElseThrow(() -> new RecursoNoEncontradoException("Pago no encontrado para pedido: " + numeroPedido));
+            .orElseThrow(() -> RecursoNoEncontradoException.conDetalle("Pago no encontrado", "pago del pedido=" + RecursoNoEncontradoException.enmascarar(numeroPedido)));
         return buildStatusResponse(pago);
     }
 
@@ -159,7 +180,7 @@ public class PaymentService {
         paymentFailureHandler.marcarFallido(pago, motivo);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = com.hotclick.service.payment.CancelacionPendienteOnvoException.class)
     public void cancelarAnon(String numeroPedido, String cancelToken) {
         userCancellationService.cancelarAnon(numeroPedido, cancelToken);
     }

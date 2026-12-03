@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.text.Normalizer;
 import java.time.LocalDateTime;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -38,6 +39,7 @@ public class EmprendedorRegistroService {
     @Autowired private ModeracionAdminAvisoService moderacionAdminAvisoService;
     @Autowired private BodegaDespachoInicialService bodegaDespachoInicialService;
     @Autowired(required = false) private com.hotclick.service.onvo.cuenta.CuentaOnvoService cuentaOnvoService;
+    @Autowired(required = false) private QaAltaPymeTestService qaAltaPymeTestService;
 
     @Transactional
     public Usuario registrar(RegistroEmpresaDTO dto) {
@@ -51,12 +53,15 @@ public class EmprendedorRegistroService {
             throw new IllegalArgumentException("El nombre de la empresa es requerido");
         if (dto.getCorreoAdmin() == null || dto.getCorreoAdmin().isBlank())
             throw new IllegalArgumentException("El correo del administrador es requerido");
-        if (dto.getPasswordAdmin() == null || dto.getPasswordAdmin().length() < 8)
-            throw new IllegalArgumentException("La contraseña debe tener al menos 8 caracteres");
+        if (!com.hotclick.service.auth.AuthSupport.cumplePoliticaContrasena(dto.getPasswordAdmin()))
+            throw new IllegalArgumentException(com.hotclick.service.auth.AuthSupport.MENSAJE_POLITICA_CONTRASENA);
 
         // Correo del admin ya registrado
-        if (usuarioRepository.existsByCorreo(dto.getCorreoAdmin().trim().toLowerCase()))
+        if (usuarioRepository.existsByCorreo(dto.getCorreoAdmin().trim().toLowerCase(java.util.Locale.ROOT)))
             throw new com.hotclick.exception.CorreoYaRegistradoException();
+
+        // Declaración jurada: obligatoria si declara estar inscrito (antes de crear nada).
+        com.hotclick.service.fiscal.DeclaracionFiscal.exigir(dto.getSituacionFiscal(), dto.getAceptaDeclaracionFiscal());
 
         // Generar slug si no viene
         String slug = dto.getSlug() != null && !dto.getSlug().isBlank()
@@ -66,8 +71,8 @@ public class EmprendedorRegistroService {
 
         // Correo empresa (puede ser igual al admin si no se especifica)
         String correoEmpresa = dto.getCorreoEmpresa() != null && !dto.getCorreoEmpresa().isBlank()
-            ? dto.getCorreoEmpresa().trim().toLowerCase()
-            : dto.getCorreoAdmin().trim().toLowerCase();
+            ? dto.getCorreoEmpresa().trim().toLowerCase(java.util.Locale.ROOT)
+            : dto.getCorreoAdmin().trim().toLowerCase(java.util.Locale.ROOT);
         if (empresaRepository.existsByCorreoEmpresa(correoEmpresa))
             throw new IllegalArgumentException("Ya existe una empresa registrada con ese correo");
 
@@ -84,12 +89,21 @@ public class EmprendedorRegistroService {
         empresa.setSlug(slug);
         empresa.setCorreoEmpresa(correoEmpresa);
         empresa.setTelefonoEmpresa(dto.getTelefonoEmpresa());
+        var situacionFiscal = com.hotclick.service.fiscal.SituacionFiscal.desde(dto.getSituacionFiscal());
+        if (situacionFiscal.isPresent()) {
+            empresa.setSituacionFiscal(situacionFiscal.get().name());
+            empresa.setFechaSituacionFiscal(LocalDateTime.now(Constants.ZONA_CR));
+            if (situacionFiscal.get() != com.hotclick.service.fiscal.SituacionFiscal.NO_INSCRITO) {
+                empresa.setFiscalDeclaracionFecha(LocalDateTime.now(Constants.ZONA_CR));
+            }
+        }
         ResultadoAltaCupo alta = cupoEmprendedorService.aplicarAlta(empresa, correoEmpresa);
         empresa.setEstadoEmpresa("PENDIENTE_APROBACION");
         empresa.setVisibilidadPublica(false);
         empresa.setFechaRegistro(LocalDateTime.now(Constants.ZONA_CR));
         empresa.setEstado(Constants.ESTADO_ACTIVO);
         empresa = empresaRepository.save(empresa);
+        QaAltaPymeTestVinculo.ligar(alta, empresa, qaAltaPymeTestService);
         if (cuentaOnvoService != null) cuentaOnvoService.alRegistrarEmpresa(empresa);
         moderacionAdminAvisoService.avisarEmpresaPendiente(
             empresa.getId(),
@@ -104,7 +118,7 @@ public class EmprendedorRegistroService {
         usuario.setNombre(partes[0]);
         usuario.setApellidoPaterno(partes.length > 1 ? partes[1] : "Emprendedor");
         usuario.setIdentificacion("EMP-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12));
-        usuario.setCorreo(dto.getCorreoAdmin().trim().toLowerCase());
+        usuario.setCorreo(dto.getCorreoAdmin().trim().toLowerCase(java.util.Locale.ROOT));
         usuario.setContrasenaHash(passwordEncoder.encode(dto.getPasswordAdmin()));
         usuario.setTelefono(dto.getTelefonoAdmin() != null ? dto.getTelefonoAdmin() : "00000000");
         usuario.setFechaRegistro(LocalDateTime.now(Constants.ZONA_CR));
@@ -118,6 +132,8 @@ public class EmprendedorRegistroService {
         usuario.getRoles().add(rolEmprendedor);
 
         Usuario saved = usuarioRepository.save(usuario);
+        // Declaración jurada: queda el id de quien la aceptó (el administrador recién creado).
+        if (empresa.getFiscalDeclaracionFecha() != null) empresa.setFiscalDeclaracionPor(saved.getId());
 
         // Recargar con empresa inicializada para evitar LazyInitializationException
         // cuando buildAuthResponse accede a empresa.getSlug() fuera de la transacción
@@ -141,7 +157,8 @@ public class EmprendedorRegistroService {
         notificacionEmailService.enviarBienvenidaEmprendedor(
             saved.getCorreo(),
             saved.getNombre(),
-            nombreComercial
+            nombreComercial,
+            "PENDIENTE_APROBACION".equals(empresa.getEstadoEmpresa())
         );
         altaEmprendedorNotificador.notificar(nombreComercial, empresa.getCorreoEmpresa(), alta);
 
@@ -173,7 +190,7 @@ public class EmprendedorRegistroService {
 
         String slug     = uniqueSlug(slugify(nombre));
         String correoEmp = (correoEmpresa != null && !correoEmpresa.isBlank())
-            ? correoEmpresa.trim().toLowerCase()
+            ? correoEmpresa.trim().toLowerCase(java.util.Locale.ROOT)
             : usuario.getCorreo();
 
         // 1. Crear empresa
@@ -200,6 +217,7 @@ public class EmprendedorRegistroService {
             }
         }
         empresa = empresaRepository.save(empresa);
+        QaAltaPymeTestVinculo.ligar(alta, empresa, qaAltaPymeTestService);
         if (cuentaOnvoService != null) cuentaOnvoService.alRegistrarEmpresa(empresa);
         moderacionAdminAvisoService.avisarEmpresaPendiente(
             empresa.getId(),
@@ -233,7 +251,8 @@ public class EmprendedorRegistroService {
 
         notificacionEmailService.enviarBienvenidaEmprendedor(
             saved.getCorreo(), saved.getNombre(),
-            empresa.getNombreComercial());
+            empresa.getNombreComercial(),
+            "PENDIENTE_APROBACION".equals(empresa.getEstadoEmpresa()));
         altaEmprendedorNotificador.notificar(
             empresa.getNombreComercial(), empresa.getCorreoEmpresa(), alta);
 
@@ -241,7 +260,7 @@ public class EmprendedorRegistroService {
     }
 
     private String slugify(String text) {
-        String normalized = Normalizer.normalize(text.toLowerCase().trim(), Normalizer.Form.NFD);
+        String normalized = Normalizer.normalize(text.toLowerCase(Locale.ROOT).trim(), Normalizer.Form.NFD);
         return normalized.replaceAll("[^\\p{ASCII}]", "")
                          .replaceAll("[^a-z0-9\\s-]", "")
                          .replaceAll("\\s+", "-")

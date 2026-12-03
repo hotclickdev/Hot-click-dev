@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { analytics } from '@/utils/analytics'
-import type { CuponCarrito, ItemCarrito, PersonalizacionCarrito } from '@/types/carrito'
+import type { ItemCarrito, PersonalizacionCarrito } from '@/types/carrito'
 import type { Producto } from '@/types/producto'
 import type { Id } from '@/types/api'
 import { formatPrice } from '@/utils/format'
@@ -13,6 +13,10 @@ function conPrecioEfectivo<T extends Parameters<typeof precioUnitarioEfectivo>[0
   return { ...item, precio: precioUnitarioEfectivo(item) }
 }
 
+/** Tope de productos distintos por pedido: igual que el backend (PaymentCheckoutRequest.MAX_ITEMS = 50). */
+export const MAX_LINEAS_CARRITO = 50
+export const MENSAJE_MAX_LINEAS_CARRITO = `El pedido no puede tener más de ${MAX_LINEAS_CARRITO} productos distintos`
+
 type ProductoConExtras = Producto & {
   tallaSeleccionada?: string
   personalizacion?: PersonalizacionCarrito
@@ -22,9 +26,8 @@ type ProductoConExtras = Producto & {
 type CartState = {
   items: ItemCarrito[]
   cartUpdatedAt: number | null
-  cupon: CuponCarrito | null
-  setCupon: (cupon: CuponCarrito | null) => void
-  addItem: (product: ProductoConExtras, qty?: number) => void
+  /** false si no se agregó porque el carrito ya tiene MAX_LINEAS_CARRITO productos distintos. */
+  addItem: (product: ProductoConExtras, qty?: number) => boolean
   removeItem: (id: Id, cartLineId?: string) => void
   updateQuantity: (id: Id, cantidad: number, cartLineId?: string) => void
   clearCart: () => void
@@ -45,13 +48,17 @@ const useCartStore = create<CartState>()(
     (set, get) => ({
       items: [],
       cartUpdatedAt: null,
-      cupon: null,
 
-      setCupon: (cupon) => set({ cupon }),
 
       addItem: (product, qty = 1) => {
         const { items } = get()
         const esPersonalizado = Boolean(product.personalizacion) || product.esPersonalizado === true
+
+        // Una línea nueva (personalizada, o producto que aún no está) no puede pasar del tope; sumar cantidad sí.
+        const esLineaNueva = esPersonalizado && product.personalizacion
+          ? true
+          : !items.some((i) => mismaLinea(i, product.id as Id))
+        if (esLineaNueva && items.length >= MAX_LINEAS_CARRITO) return false
 
         if (esPersonalizado && product.personalizacion) {
           const cartLineId = product.cartLineId ?? crypto.randomUUID()
@@ -68,7 +75,7 @@ const useCartStore = create<CartState>()(
             cartUpdatedAt: Date.now(),
           })
           analytics.addToCart(product)
-          return
+          return true
         }
 
         const existing = items.find((i) => mismaLinea(i, product.id as Id))
@@ -88,6 +95,7 @@ const useCartStore = create<CartState>()(
           })
         }
         analytics.addToCart(product)
+        return true
       },
 
       removeItem: (id, cartLineId) => {
@@ -111,7 +119,7 @@ const useCartStore = create<CartState>()(
         })
       },
 
-      clearCart: () => set({ items: [], cartUpdatedAt: null, cupon: null }),
+      clearCart: () => set({ items: [], cartUpdatedAt: null }),
 
       getCartItems: () => get().items,
 

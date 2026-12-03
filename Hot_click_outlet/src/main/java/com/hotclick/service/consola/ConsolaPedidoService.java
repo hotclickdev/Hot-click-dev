@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @Service
@@ -52,7 +53,7 @@ public class ConsolaPedidoService {
         if (nota == null || nota.trim().length() < 3) {
             throw new IllegalArgumentException("Escribí qué se acordó. La plata no sale sola.");
         }
-        String normal = tipo == null ? "" : tipo.trim().toUpperCase();
+        String normal = tipo == null ? "" : tipo.trim().toUpperCase(Locale.ROOT);
         if (!"REEMBOLSO".equals(normal) && !"CAMBIO".equals(normal)) {
             throw new IllegalArgumentException("La resolución es reembolso o cambio.");
         }
@@ -106,7 +107,7 @@ public class ConsolaPedidoService {
         mapa.put("resolucionNota", pedido.getResolucionNota());
         mapa.put("clienteNombre", cliente != null ? cliente.getNombre() : pedido.getClienteNombre());
         mapa.put("clienteTel", cliente != null && cliente.getTelefono() != null ? cliente.getTelefono() : pedido.getClienteTel());
-        mapa.put("cedula", cliente != null ? cliente.getIdentificacion() : null);
+        mapa.put("cedula", cliente != null ? com.hotclick.utils.CedulaCr.realONulo(cliente.getIdentificacion()) : null);
         mapa.put("usuarioId", cliente != null ? cliente.getId() : null);
         mapa.put("empresaId", pedido.getEmpresaId());
         mapa.put("empresaNombre", pedido.getNombreNegocio());

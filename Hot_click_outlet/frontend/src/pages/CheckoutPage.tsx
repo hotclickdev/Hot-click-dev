@@ -1,12 +1,10 @@
 import { useRef, useEffect } from 'react'
 import useCartStore from '@/store/cartStore'
 import useAuthStore from '@/store/authStore'
-import { usePayment, tilopayCardDesdePago } from '@/hooks/usePayment'
+import { usePayment } from '@/hooks/usePayment'
 import CheckoutEmpty from './checkout/CheckoutEmpty'
 import CheckoutLoading from './checkout/CheckoutLoading'
-import CheckoutPaidGiftCard from './checkout/CheckoutPaidGiftCard'
 import CheckoutSinpePending from './checkout/CheckoutSinpePending'
-import CheckoutTilopayCard from './checkout/CheckoutTilopayCard'
 import CheckoutLayout from './checkout/CheckoutLayout'
 import { useCheckoutForm } from './checkout/useCheckoutForm'
 import { useCheckoutActions } from './checkout/useCheckoutActions'
@@ -19,14 +17,14 @@ import { notasConEncomienda } from './checkout/checkoutHelpers'
 export default function CheckoutPage() {
   const { items, total, toWhatsAppMessage } = useCartStore()
   const { token } = useAuthStore()
-  const { estado, pagoData, error, intentos, maxIntentos, iniciarPago, reset } = usePayment()
+  const { estado, pagoData, error, intentos, maxIntentos, iniciarPago } = usePayment()
   const errorBannerRef = useRef<HTMLDivElement | null>(null)
 
   const form = useCheckoutForm({ items, total })
 
   const { clearCart: clearCartFn } = useCartStore()
   useEffect(() => {
-    if (estado === 'gift_card_paid' || estado === 'sinpe_pendiente') clearCartFn()
+    if (estado === 'sinpe_pendiente') clearCartFn()
   }, [estado, clearCartFn])
 
   useEffect(() => {
@@ -34,7 +32,7 @@ export default function CheckoutPage() {
   }, [])
 
   useEffect(() => {
-    if (estado === 'sinpe_pendiente' || estado === 'gift_card_paid' || estado === 'tilopay_card') {
+    if (estado === 'sinpe_pendiente') {
       globalThis.scrollTo({ top: 0, behavior: 'smooth' })
     } else if (estado === 'failed') {
       errorBannerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -44,7 +42,6 @@ export default function CheckoutPage() {
   const {
     handlePagar,
     handleSinpeWhatsApp,
-    handleSubirComprobante,
   } = useCheckoutActions({
     token,
     items,
@@ -57,20 +54,18 @@ export default function CheckoutPage() {
     telefono: form.telefono,
     direccion: form.direccion,
     direccionPedido: form.direccionPedido,
+    provincia: form.provincia,
+    canton: form.canton,
     guestEmail: form.guestEmail,
     guestPhone: form.guestPhone,
     sinpeNombre: form.sinpeNombre,
     sinpeCedula: form.sinpeCedula,
     sinpeTelefono: form.sinpeTelefono,
+    sinpeTipoIdentificacion: form.sinpeTipoIdentificacion,
     sinpeEmail: form.sinpeEmail,
-    sinpeImagen: form.sinpeImagen,
     pagoData,
     aceptaDatos: form.aceptaDatos,
     bodegaRetiro: form.bodegaRetiro,
-    cuponCodigo: form.cuponCodigo,
-    gcCodigo: form.gcCodigo,
-    gcInput: form.gcInput,
-    cuponInput: form.cuponInput,
     paquetes: form.paquetes,
     metodoEnvioPorPaquete: form.metodoEnvioPorPaquete,
     necesitaDireccion: form.necesitaDireccion,
@@ -78,13 +73,6 @@ export default function CheckoutPage() {
     validatePhone: form.validatePhone,
     validateAddress: form.validateAddress,
     validateGuestEmail: form.validateGuestEmail,
-    setGcEstado: form.setGcEstado,
-    setGcSaldo: form.setGcSaldo,
-    setGcCodigo: form.setGcCodigo,
-    setCuponEstado: form.setCuponEstado,
-    setCuponError: form.setCuponError,
-    setCuponDescuento: form.setCuponDescuento,
-    setCuponCodigo: form.setCuponCodigo,
     setDireccionError: form.setDireccionError,
     setDireccionDirty: form.setDireccionDirty,
     setTelefonoError: form.setTelefonoError,
@@ -95,17 +83,7 @@ export default function CheckoutPage() {
     setGuestPhoneDirty: form.setGuestPhoneDirty,
     setSinpeNombreErr: form.setSinpeNombreErr,
     setSinpeCedulaErr: form.setSinpeCedulaErr,
-    setSinpeImagenErr: form.setSinpeImagenErr,
-    setSinpeUploadEstado: form.setSinpeUploadEstado,
-    setSinpeUploadError: form.setSinpeUploadError,
   })
-
-  if (estado === 'tilopay_card') {
-    const payload = tilopayCardDesdePago(pagoData)
-    if (payload) {
-      return <CheckoutTilopayCard payload={payload} onVolver={reset} />
-    }
-  }
 
   if (estado === 'sinpe_pendiente') {
     return (
@@ -115,22 +93,10 @@ export default function CheckoutPage() {
         sinpeNombre={form.sinpeNombre}
         sinpeCedula={form.sinpeCedula}
         sinpeTelefono={form.sinpeTelefono}
-        sinpeImagen={form.sinpeImagen}
-        setSinpeImagen={form.setSinpeImagen}
-        sinpeImagenErr={form.sinpeImagenErr}
-        setSinpeImagenErr={form.setSinpeImagenErr}
-        sinpeUploadEstado={form.sinpeUploadEstado}
-        setSinpeUploadEstado={form.setSinpeUploadEstado}
-        sinpeUploadError={form.sinpeUploadError}
-        setSinpeUploadError={form.setSinpeUploadError}
-        sinpeInputRef={form.sinpeInputRef}
-        onSubirComprobante={handleSubirComprobante}
         onSinpeWhatsApp={handleSinpeWhatsApp}
       />
     )
   }
-
-  if (estado === 'gift_card_paid') return <CheckoutPaidGiftCard pagoData={pagoData} />
 
   if (estado === 'redirecting' || estado === 'loading') {
     return <CheckoutLoading estado={estado} />

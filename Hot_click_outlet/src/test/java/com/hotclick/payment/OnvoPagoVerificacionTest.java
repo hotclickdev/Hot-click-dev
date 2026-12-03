@@ -119,6 +119,15 @@ class OnvoPagoVerificacionTest {
     }
 
     @Test
+    @DisplayName("M-08: cobro sin stock: la captura lo informa como COBRADO_SOBREVENTA, no como OK")
+    void cobroSinStock() {
+        onvoResponde("paid", "succeeded", 1_250_000);
+        when(onvoCapturaService.capturarVerificado(anyString(), anyString(), anyString()))
+            .thenReturn(OnvoCapturaService.Captura.COBRADO_SOBREVENTA);
+        assertThat(provider.procesarPagoVerificado("cs_1", "webhook")).isEqualTo(Verificacion.COBRADO_SOBREVENTA);
+    }
+
+    @Test
     @DisplayName("Pedido ya cancelado: la captura lo informa y no se da por OK")
     void cobroSobreCancelado() {
         onvoResponde("paid", "succeeded", 1_250_000);
@@ -141,6 +150,30 @@ class OnvoPagoVerificacionTest {
 
         doReturn(Map.of()).when(onvoService).expirarCheckoutSession("cs_1");
         assertThat(provider.expirarSesionSinCobro("cs_1")).isTrue();
+    }
+
+    @Test
+    @DisplayName("BAJO QA7-B1 (a): al cancelar, solo un 404 explícito o expirada sin cobro cuentan; vacío, null o no consultable no")
+    void expirarParaCancelarSoloCon404Explicito() {
+        doReturn(new OnvoService.ResultadoExpirar(OnvoService.TipoExpirar.NO_EXISTE, Map.of()))
+            .when(onvoService).expirarCheckoutSessionTipado("cs_1");
+        assertThat(provider.expirarSesionParaCancelar("cs_1")).isTrue();
+
+        doReturn(new OnvoService.ResultadoExpirar(OnvoService.TipoExpirar.RESPUESTA, Map.of("status", "expired", "paymentStatus", "unpaid")))
+            .when(onvoService).expirarCheckoutSessionTipado("cs_1");
+        assertThat(provider.expirarSesionParaCancelar("cs_1")).isTrue();
+
+        doReturn(new OnvoService.ResultadoExpirar(OnvoService.TipoExpirar.RESPUESTA, Map.of("status", "complete", "paymentStatus", "paid")))
+            .when(onvoService).expirarCheckoutSessionTipado("cs_1");
+        assertThat(provider.expirarSesionParaCancelar("cs_1")).isFalse();
+
+        doReturn(new OnvoService.ResultadoExpirar(OnvoService.TipoExpirar.SIN_CUERPO, Map.of()))
+            .when(onvoService).expirarCheckoutSessionTipado("cs_1");
+        assertThat(provider.expirarSesionParaCancelar("cs_1")).isFalse();
+
+        doReturn(new OnvoService.ResultadoExpirar(OnvoService.TipoExpirar.NO_CONSULTABLE, Map.of()))
+            .when(onvoService).expirarCheckoutSessionTipado("cs_1");
+        assertThat(provider.expirarSesionParaCancelar("cs_1")).isFalse();
     }
 
     @Test

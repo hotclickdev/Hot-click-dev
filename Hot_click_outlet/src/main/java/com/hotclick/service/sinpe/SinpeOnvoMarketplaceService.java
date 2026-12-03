@@ -8,6 +8,7 @@ import com.hotclick.repository.WebhookEventRepository;
 import com.hotclick.service.OnvoService;
 import com.hotclick.service.PaymentService;
 import com.hotclick.service.payment.PaymentFailureHandler;
+import com.hotclick.service.payment.PaymentOrderConfirmationService;
 import com.hotclick.service.payment.PedidoGrupoService;
 import com.hotclick.service.pos.PosSinpeOnvoService;
 import com.hotclick.utils.Constants;
@@ -47,17 +48,32 @@ public class SinpeOnvoMarketplaceService {
     public static final String PREFIJO = PosSinpeOnvoService.PREFIJO_ONVO_PI;
     public static final String MSG_NO_DISPONIBLE = SinpeCheckoutService.MSG_SINPE_SIN_DESTINO;
     public static final String MSG_IDENTIFICACION = PosSinpeOnvoService.MSG_IDENTIFICACION;
+    public static final String MSG_TELEFONO = PosSinpeOnvoService.MSG_TELEFONO;
     /** Tope del plazo interno (un día); fuera de 1..MAX el SINPE no se ofrece. */
     static final int MAX_MINUTOS = 24 * 60;
 
-    public enum Resultado { CONFIRMADO, DUPLICADO, COBRADO_SOBRE_CANCELADO, EN_ESPERA, NO_VERIFICADO, NO_ENCONTRADO, NO_CONSULTABLE }
+    public enum Resultado { CONFIRMADO, DUPLICADO, COBRADO_SOBRE_CANCELADO, COBRADO_SOBREVENTA, EN_ESPERA, NO_VERIFICADO, NO_ENCONTRADO, NO_CONSULTABLE }
 
+    /** #479 BAJO 1: ObjectProvider; getIfAvailable() es null de verdad si el bean no existe (un @Lazy era proxy). */
+    @Autowired
+    private org.springframework.beans.factory.ObjectProvider<com.hotclick.service.payment.AvisoReembolsoPendienteService> avisoReembolsoProvider;
     @Autowired private PagoRepository pagoRepository;
     @Autowired private WebhookEventRepository webhookEventRepository;
     @Autowired private PedidoGrupoService pedidoGrupoService;
     @Autowired private PaymentFailureHandler paymentFailureHandler;
     @Lazy @Autowired private PaymentService paymentService;
     @Autowired(required = false) private OnvoService onvoService;
+
+    /** Proxy propio: confirmarPorWebhook y el reclamo abren su transacción aunque se llamen desde este bean. */
+    @Lazy @Autowired(required = false) private SinpeOnvoMarketplaceService self;
+
+    @Value("${sinpe.onvo.cerrados-ventana-horas:24}")
+    private int ventanaCerradosHoras = 24;
+    @Value("${sinpe.onvo.cerrados-lote:20}")
+    private int loteCerrados = 20;
+
+    /** N-01: resultado de cerrar el intent cuando el comprador cancela. */
+    public enum CierreComprador { CANCELADO, SIMULADO, PAGADO, NO_CONFIRMADO }
 
     @Value("${sinpe.onvo.timeout-minutos:}")
     private String timeoutMinutosCrudo;
@@ -86,10 +102,13 @@ public class SinpeOnvoMarketplaceService {
         return d == null ? "" : d.trim();
     }
 
-    /** Valida identificación (con guiones, mín. 12) y tipo antes de reservar stock. */
-    public static void exigirIdentificacion(String identificacion, Integer tipo) {
-        if (!OnvoService.identificacionSinpeValida(identificacion) || !OnvoService.tipoIdentificacionValido(tipo)) {
+    /** Valida identificación (formato según tipo ONVO 0-5/9), tipo y SINPE del comprador antes de reservar stock. */
+    public static void exigirIdentificacion(String identificacion, Integer tipo, String telefono) {
+        if (!OnvoService.identificacionSinpeValida(identificacion, tipo)) {
             throw new IllegalArgumentException(MSG_IDENTIFICACION);
+        }
+        if (OnvoService.normalizarNumeroSinpe(telefono) == null) {
+            throw new IllegalArgumentException(MSG_TELEFONO);
         }
     }
 
@@ -100,8 +119,8 @@ public class SinpeOnvoMarketplaceService {
      * se escriben por dirty checking en un solo UPDATE al flush, sin save()/merge por pago.
      */
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
-    public LocalDateTime iniciar(Pago pago, String identificacion, Integer tipo) {
-        exigirIdentificacion(identificacion, tipo);
+    public LocalDateTime iniciar(Pago pago, String identificacion, Integer tipo, String telefono) {
+        exigirIdentificacion(identificacion, tipo, telefono);
         if (destinoDisponible().isEmpty() || pago.getMonto() == null || pago.getMonto() <= 0) {
             throw new IllegalStateException(MSG_NO_DISPONIBLE);
         }
@@ -114,7 +133,7 @@ public class SinpeOnvoMarketplaceService {
         pago.setMerchantToken(PREFIJO + intent.id());
         pago.setPlazoInternoSinpe(plazo);
         pago.setFechaActualizacion(LocalDateTime.now(clock));
-        OnvoService.OnvoPaymentMethod metodo = onvoService.crearMetodoPagoSinpePos(identificacion, tipo, null);
+        OnvoService.OnvoPaymentMethod metodo = onvoService.crearMetodoPagoSinpePos(identificacion, tipo, telefono, null);
         onvoService.confirmarPaymentIntent(intent.id(), metodo.id());
         log.info("[SINPE-ONVO] Intent confirmado pedido={} plazoInterno={}", numero, plazo);
         return plazo;
@@ -155,6 +174,9 @@ public class SinpeOnvoMarketplaceService {
         if (!Constants.PAGO_PENDIENTE.equals(pago.getEstadoPago()) || algunoCancelado(pedidosGrupo)) {
             pago.setEstadoPago(Constants.PAGO_REEMBOLSO_PENDIENTE);
             pago.setFechaActualizacion(ahora);
+            // Aviso al admin IT: marca pendiente en esta transacción (sale por dirty checking), envío post-commit.
+            var avisoReembolso = avisoReembolsoProvider == null ? null : avisoReembolsoProvider.getIfAvailable();
+            if (avisoReembolso != null) avisoReembolso.registrarPendiente(pago);
             registrarProcesado(token, tipo, "Cobro SINPE de ONVO sobre pedido cancelado: reembolso pendiente");
             log.error("[ALERTA-PAGO] ONVO cobró SINPE de un pedido ya cancelado; reembolso pendiente: pago={}", pago.getId());
             return Resultado.COBRADO_SOBRE_CANCELADO;
@@ -163,7 +185,11 @@ public class SinpeOnvoMarketplaceService {
         pago.setEstadoPago(Constants.PAGO_CAPTURADO);
         pago.setMetodoPagoTipo(Constants.PROVEEDOR_SINPE);
         pago.setFechaActualizacion(ahora);
-        paymentService.confirmarPedido(pago);
+        if (paymentService.confirmarPedido(pago) == PaymentOrderConfirmationService.Resultado.SOBREVENTA) {
+            registrarProcesado(token, tipo, "Cobro SINPE de ONVO sin stock: pedido en revisión, reembolso pendiente");
+            log.error("[ALERTA-PAGO] ONVO cobró SINPE de un pedido sin stock; reembolso pendiente: pago={}", pago.getId());
+            return Resultado.COBRADO_SOBREVENTA;
+        }
         registrarProcesado(token, tipo, null);
         log.info("[SINPE-ONVO] Pago {} confirmado por webhook + GET", pago.getId());
         return Resultado.CONFIRMADO;
@@ -179,6 +205,27 @@ public class SinpeOnvoMarketplaceService {
         if (intentId == null || intentId.isBlank()) return false;
         return pagoRepository.findByMerchantToken(PREFIJO + intentId)
             .filter(p -> Constants.PROVEEDOR_SINPE.equals(p.getProveedor())).isPresent();
+    }
+
+    /**
+     * true si ONVO ya rechazó el cobro SINPE de este intent: {@code requires_payment_method} con
+     * {@code lastPaymentError} (p. ej. transaction_declined). Solo lectura: no cambia el pago ni libera stock
+     * (eso sigue siendo del barrido con GET canceled). Fail-closed: sin ONVO real, error o datos raros → false.
+     */
+    public boolean intentRechazado(String merchantToken) {
+        if (merchantToken == null || !merchantToken.startsWith(PREFIJO)) return false;
+        String intentId = merchantToken.substring(PREFIJO.length());
+        OnvoService onvo = onvoService;
+        if (onvo == null || onvo.isMockMode() || !onvo.isPagosDisponibles()) return false;
+        try {
+            Map<?, ?> pi = onvo.obtenerPaymentIntent(intentId);
+            if (pi == null || !intentId.equals(String.valueOf(pi.get("id")))) return false;
+            return "requires_payment_method".equalsIgnoreCase(String.valueOf(pi.get("status")))
+                && com.hotclick.service.payment.OnvoCobroVerificador.intentRechazado(pi, onvo.modoEsperado());
+        } catch (RuntimeException e) {
+            log.warn("[SINPE-ONVO] No se pudo leer el intent {} para el estado: {}", intentId, e.getClass().getSimpleName());
+            return false;
+        }
     }
 
     /** Pagos con el plazo interno cumplido. */
@@ -199,7 +246,10 @@ public class SinpeOnvoMarketplaceService {
         if (onvo == null || onvo.isMockMode() || !onvo.isPagosDisponibles()) return false;
         String statusPrevio = estadoPorGet(onvo, intentId);
         if ("succeeded".equalsIgnoreCase(statusPrevio)) {
-            log.info("[SINPE-ONVO] Pago {} vencido pero succeeded en ONVO; se espera el webhook", pago.getId());
+            // N-02: webhook perdido. Se confirma con la misma función idempotente del webhook (relee por GET,
+            // dedupe por evento, monto/moneda/modo exactos); si el webhook llega después, sale DUPLICADO.
+            Resultado r = proxy().confirmarPorWebhook("payment-intent.succeeded", intentId);
+            log.info("[SINPE-ONVO] Pago {} vencido pero succeeded en ONVO; confirmado por respaldo: {}", pago.getId(), r);
             return false;
         }
         if (!"canceled".equalsIgnoreCase(statusPrevio)) onvo.cancelarPaymentIntent(intentId);
@@ -210,6 +260,63 @@ public class SinpeOnvoMarketplaceService {
         }
         paymentFailureHandler.marcarFallido(pago, "Plazo interno de pago SINPE vencido");
         return true;
+    }
+
+    private SinpeOnvoMarketplaceService proxy() {
+        return self != null ? self : this;
+    }
+
+    /**
+     * N-01: el comprador cancela un pedido SINPE marketplace. POST /v1/payment-intents/{id}/cancel y GET: solo
+     * {@code CANCELADO} (GET canceled) deja cancelar el pedido. Si ONVO ya lo cobró ({@code PAGADO}) o no se pudo
+     * confirmar, no se cancela (fail-closed). Modo simulado explícito (dev/test sin llave): no hay intent real.
+     */
+    public CierreComprador cerrarIntentParaComprador(Pago pago) {
+        String token = pago.getMerchantToken();
+        if (token == null || !token.startsWith(PREFIJO)) return CierreComprador.NO_CONFIRMADO;
+        String intentId = token.substring(PREFIJO.length());
+        OnvoService onvo = onvoService;
+        if (onvo != null && onvo.isMockMode()) return CierreComprador.SIMULADO;
+        if (onvo == null || !onvo.isPagosDisponibles()) return CierreComprador.NO_CONFIRMADO;
+        String previo = estadoPorGet(onvo, intentId);
+        if ("succeeded".equalsIgnoreCase(previo)) return CierreComprador.PAGADO;
+        if (!"canceled".equalsIgnoreCase(previo)) onvo.cancelarPaymentIntent(intentId);
+        String status = estadoPorGet(onvo, intentId);
+        if ("canceled".equalsIgnoreCase(status)) return CierreComprador.CANCELADO;
+        if ("succeeded".equalsIgnoreCase(status)) return CierreComprador.PAGADO;
+        log.warn("[SINPE-ONVO] Intent del pago {} sin cancelar por GET (status={}); no se cancela el pedido",
+            pago.getId(), status);
+        return CierreComprador.NO_CONFIRMADO;
+    }
+
+    /** N-01: reclama un lote de cerrados recientes con lock y marca la revisión (rota en la próxima pasada). */
+    @Transactional
+    public List<Pago> reclamarCerradosRecientes() {
+        LocalDateTime ahora = LocalDateTime.now(clock);
+        List<Pago> filas = pagoRepository.reclamarSinpeOnvoCerrados(Constants.PROVEEDOR_SINPE, PREFIJO,
+            ahora.minusHours(Math.max(1, ventanaCerradosHoras)),
+            org.springframework.data.domain.PageRequest.of(0, Math.max(1, loteCerrados)));
+        marcarRevision(filas, ahora);
+        return filas == null ? List.of() : filas;
+    }
+
+    private static void marcarRevision(List<Pago> filas, LocalDateTime ahora) {
+        if (filas == null) return;
+        for (Pago p : filas) p.setFechaActualizacion(ahora);
+    }
+
+    /**
+     * N-01: pago SINPE cerrado (pedido cancelado). Si ONVO lo cobró, la función del webhook lo deja
+     * REEMBOLSO_PENDIENTE (sin reembolso automático ni revivir el pedido) y avisa al admin; si el intent sigue
+     * abierto, se cancela en ONVO. Devuelve el resultado de la reconsulta.
+     */
+    public Resultado revisarCerrado(Pago pago) {
+        String token = pago.getMerchantToken();
+        if (token == null || !token.startsWith(PREFIJO)) return Resultado.NO_ENCONTRADO;
+        String intentId = token.substring(PREFIJO.length());
+        Resultado r = proxy().confirmarPorWebhook("payment-intent.succeeded", intentId);
+        if (r == Resultado.EN_ESPERA && onvoService != null) onvoService.cancelarPaymentIntent(intentId);
+        return r;
     }
 
     private static String estadoPorGet(OnvoService onvo, String intentId) {

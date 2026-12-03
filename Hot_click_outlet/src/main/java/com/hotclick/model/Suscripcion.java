@@ -22,6 +22,17 @@ public class Suscripcion {
     @JoinColumn(name = "fk_id_plan", nullable = false)
     private Plan plan;
 
+    /**
+     * QA3-023: plan elegido en un checkout o cambio de plan que todavía no confirmó ONVO. {@code plan} sigue siendo el
+     * vigente; solo el webhook ONVO verificado lo aplica y limpia este campo.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "fk_id_plan_pendiente")
+    private Plan planPendiente;
+
+    public Plan getPlanPendiente() { return planPendiente; }
+    public void setPlanPendiente(Plan planPendiente) { this.planPendiente = planPendiente; }
+
     @Column(name = "stripe_customer_id", length = 100)
     private String stripeCustomerId;
 
@@ -41,6 +52,24 @@ public class Suscripcion {
     private String onvoPriceId;
 
     /** TRIAL | ACTIVO | CANCELADO | VENCIDO | PAST_DUE */
+    /** ALTO-02b: suscripción ONVO vieja que no se pudo cancelar tras un reemplazo; revisión manual. */
+    @Column(name = "onvo_sub_por_cancelar", length = 100)
+    private String onvoSubPorCancelar;
+
+    /** Suscripción ONVO vieja reemplazada al subir a Negocio Plus: un pago suyo nunca activa ni cambia el plan. */
+    @Column(name = "onvo_sub_reemplazada", length = 100)
+    private String onvoSubReemplazada;
+
+    /** Subida a Negocio Plus: suscripción ONVO nueva sin pagar todavía; la vieja sigue vigente hasta el pago. */
+    @Column(name = "onvo_sub_nueva_pendiente", length = 100)
+    private String onvoSubNuevaPendiente;
+
+    @Column(name = "onvo_sub_nueva_desde")
+    private LocalDateTime onvoSubNuevaDesde;
+
+    @Column(name = "onvo_revision_manual_desde")
+    private LocalDateTime onvoRevisionManualDesde;
+
     @Column(name = "estado", nullable = false, length = 20)
     private String estado = "TRIAL";
 
@@ -84,6 +113,16 @@ public class Suscripcion {
     public String getOnvoSubscriptionId() { return onvoSubscriptionId; }
     public void setOnvoSubscriptionId(String v) { this.onvoSubscriptionId = v; }
     public String getOnvoPriceId() { return onvoPriceId; }
+    public String getOnvoSubPorCancelar() { return onvoSubPorCancelar; }
+    public void setOnvoSubPorCancelar(String v) { this.onvoSubPorCancelar = v; }
+    public String getOnvoSubReemplazada() { return onvoSubReemplazada; }
+    public void setOnvoSubReemplazada(String v) { this.onvoSubReemplazada = v; }
+    public String getOnvoSubNuevaPendiente() { return onvoSubNuevaPendiente; }
+    public void setOnvoSubNuevaPendiente(String v) { this.onvoSubNuevaPendiente = v; }
+    public LocalDateTime getOnvoSubNuevaDesde() { return onvoSubNuevaDesde; }
+    public void setOnvoSubNuevaDesde(LocalDateTime v) { this.onvoSubNuevaDesde = v; }
+    public LocalDateTime getOnvoRevisionManualDesde() { return onvoRevisionManualDesde; }
+    public void setOnvoRevisionManualDesde(LocalDateTime v) { this.onvoRevisionManualDesde = v; }
     public void setOnvoPriceId(String v) { this.onvoPriceId = v; }
     public String getEstado() { return estado; }
     public void setEstado(String estado) { this.estado = estado; }
@@ -93,6 +132,15 @@ public class Suscripcion {
     public void setFechaFin(LocalDate v) { this.fechaFin = v; }
     public LocalDate getTrialEnd() { return trialEnd; }
     public void setTrialEnd(LocalDate v) { this.trialEnd = v; }
+
+    /**
+     * Un cobro real (COBRO_OK con monto &gt; 0) vence el trial: si trial_end sigue vigente (hoy o futuro) pasa a ayer.
+     * No lo anula: la fecha queda como historial para que no se pueda pedir un segundo trial. Un trial_end ya pasado
+     * o nulo no se toca.
+     */
+    public void vencerTrialPorCobroReal(LocalDate hoy) {
+        if (trialEnd != null && !trialEnd.isBefore(hoy)) this.trialEnd = hoy.minusDays(1);
+    }
     public Boolean getCancelarAlVencer() { return cancelarAlVencer; }
     public void setCancelarAlVencer(Boolean v) { this.cancelarAlVencer = v; }
     public LocalDate getFechaCancelacion() { return fechaCancelacion; }

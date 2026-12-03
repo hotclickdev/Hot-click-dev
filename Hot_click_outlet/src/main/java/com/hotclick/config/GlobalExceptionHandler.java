@@ -32,6 +32,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.stream.Collectors;
@@ -92,7 +93,27 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ResponseDTO.error(ex.getMessage()));
     }
 
-    /** Enlace de asignación de negocio usado (409), vencido o revocado (410). */
+    /** Reactivación, publicación o cambio de plan de una tienda en impago sin pago (409 REACTIVACION_REQUIERE_PAGO). */
+    @ExceptionHandler(com.hotclick.exception.ReactivacionSinPagoException.class)
+    public ResponseEntity<ResponseDTO> handleReactivacionSinPago(com.hotclick.exception.ReactivacionSinPagoException ex) {
+        return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT).body(ResponseDTO.error(ex.getMessage(),
+            java.util.Map.of("codigo", com.hotclick.exception.ReactivacionSinPagoException.CODIGO)));
+    }
+
+    /** Aprobar un Emprendedor cuyo propietario no verificó su correo: 409, sin consumir puesto de trial. */
+    @ExceptionHandler(com.hotclick.exception.CupoEmprendedorCorreoNoVerificadoException.class)
+    public ResponseEntity<ResponseDTO> handleCupoCorreoNoVerificado(com.hotclick.exception.CupoEmprendedorCorreoNoVerificadoException ex) {
+        return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT).body(ResponseDTO.error(ex.getMessage(),
+            java.util.Map.of("codigo", com.hotclick.exception.CupoEmprendedorCorreoNoVerificadoException.CODIGO)));
+    }
+
+    /** Falló la BD al reservar el puesto Emprendedor: 409 con código, aprobación revertida, sin detalles de la causa. */
+    @ExceptionHandler(com.hotclick.exception.CupoEmprendedorNoDisponibleException.class)
+    public ResponseEntity<ResponseDTO> handleCupoNoDisponible(com.hotclick.exception.CupoEmprendedorNoDisponibleException ex) {
+        return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT).body(ResponseDTO.error(ex.getMessage(),
+            java.util.Map.of("codigo", com.hotclick.exception.CupoEmprendedorNoDisponibleException.CODIGO)));
+    }
+
     @ExceptionHandler(com.hotclick.exception.EnlaceNoVigenteException.class)
     public ResponseEntity<ResponseDTO> handleEnlaceNoVigente(com.hotclick.exception.EnlaceNoVigenteException ex) {
         return ResponseEntity.status(ex.getStatus()).body(ResponseDTO.error(ex.getMessage()));
@@ -113,6 +134,15 @@ public class GlobalExceptionHandler {
                 ? ex.getUpgrade()
                 : "Actualiza tu suscripción en Configuración → Plan.");
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+    }
+
+    /** BAJO #447: config de envío no disponible → 503 genérico (no se cobra un monto por defecto). */
+    @ExceptionHandler(com.hotclick.exception.EnvioNoDisponibleException.class)
+    public ResponseEntity<Object> handleEnvioNoDisponible(com.hotclick.exception.EnvioNoDisponibleException ex) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("error",   "ENVIO_NO_DISPONIBLE");
+        body.put("message", com.hotclick.exception.EnvioNoDisponibleException.MENSAJE);
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).header("Retry-After", "60").body(body);
     }
 
     /** FULL-01 / R1: tope global de decodificaciones de imagen ocupado → 503 con Retry-After. */
@@ -186,6 +216,13 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(ResponseDTO.error("Parámetro inválido: " + ex.getName()));
     }
 
+    /** Falta un {@code @RequestParam} obligatorio ("/productos/buscar" sin q): 400, no 500 (QA 2026-11-30, B9). */
+    @ExceptionHandler(org.springframework.web.bind.MissingServletRequestParameterException.class)
+    public ResponseEntity<ResponseDTO> handleMissingParam(
+            org.springframework.web.bind.MissingServletRequestParameterException ex) {
+        return ResponseEntity.badRequest().body(ResponseDTO.error("Falta el parámetro obligatorio: " + ex.getParameterName()));
+    }
+
     /** JSON malformado o tipo incorrecto en el body */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ResponseDTO> handleUnreadable(HttpMessageNotReadableException ex) {
@@ -238,7 +275,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(org.springframework.web.multipart.MultipartException.class)
     public ResponseEntity<ResponseDTO> handleMultipart(org.springframework.web.multipart.MultipartException ex) {
-        String msg = ex.getMessage() != null && ex.getMessage().toLowerCase().contains("size") ?
+        String msg = ex.getMessage() != null && ex.getMessage().toLowerCase(Locale.ROOT).contains("size") ?
                 "La imagen no puede superar 10 MB" : "Error procesando el archivo";
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(ResponseDTO.error(msg));
     }

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import useAuthStore from '@/store/authStore'
 import { useTenantPlanListo } from '@/app/useTenantPlanListo'
@@ -5,7 +6,9 @@ import { isTokenAlive } from '@/utils/authToken'
 import { rutaLoginConRetorno } from '@/utils/authRedirect'
 import { prefijoPorPlan } from '@/utils/planPaths'
 import { ROLES_POS, esStaffPlataforma, esUsuarioSistema } from '@/utils/sistemaUser'
-import PlataformaShell from '@/pages/plataforma/PlataformaShell'
+
+// QA 30-nov, M4: la consola de plataforma no va en el JS inicial del marketplace.
+const PlataformaShell = lazy(() => import('@/pages/plataforma/PlataformaShell'))
 
 /** Solo el operador de HotClick entra. El vendedor vuelve a su plan y la caja a `/caja`. */
 export default function PlataformaAcceso() {
@@ -26,8 +29,10 @@ export default function PlataformaAcceso() {
   if (!esStaffPlataforma(userRole)) return <Navigate to="/" replace />
 
   return (
-    <PlataformaShell>
-      <Outlet />
-    </PlataformaShell>
+    <Suspense fallback={<p className="p-6 text-sm text-hc-n-600">Cargando…</p>}>
+      <PlataformaShell>
+        <Outlet />
+      </PlataformaShell>
+    </Suspense>
   )
 }

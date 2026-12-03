@@ -22,19 +22,19 @@ class SentryRedaccionPiiTest {
     void redactaCorreoTelefonoYCedulaEnMensajeExcepcionYExtras() {
         SentryEvent ev = new SentryEvent();
         Message m = new Message();
-        m.setMessage("cliente ana.p@correo.com tel +506 8888-7777 ced 1-1234-5678");
+        m.setMessage("cliente ana.p@correo.com tel +506 0000-0004 ced 1-1234-5678");
         ev.setMessage(m);
         SentryException ex = new SentryException();
-        ex.setValue("fallo para 304560789 / 88887777");
+        ex.setValue("fallo para 304560789 / 00000004");
         ev.setExceptions(List.of(ex));
         ev.setExtra("contacto", "x@y.cr");
         ev.setExtra("pedido", 42);
 
         SentryEvent out = cb.execute(ev, new Hint());
 
-        assertThat(out.getMessage().getMessage()).doesNotContain("ana.p@correo.com", "8888-7777", "1-1234-5678")
+        assertThat(out.getMessage().getMessage()).doesNotContain("ana.p@correo.com", "0000-0004", "1-1234-5678")
                 .contains("[correo]", "[telefono]", "[cedula]");
-        assertThat(out.getExceptions().get(0).getValue()).doesNotContain("304560789", "88887777");
+        assertThat(out.getExceptions().get(0).getValue()).doesNotContain("304560789", "00000004");
         assertThat(out.getExtras().get("contacto")).isEqualTo("[correo]");
         assertThat(out.getExtras().get("pedido")).isEqualTo("42");
     }
@@ -50,7 +50,7 @@ class SentryRedaccionPiiTest {
         SentryEvent ev = new SentryEvent();
         Breadcrumb b = new Breadcrumb();
         b.setMessage("login ana@x.com");
-        b.setData("tel", "8888-7777");
+        b.setData("tel", "0000-0004");
         ev.setBreadcrumbs(List.of(b));
 
         Breadcrumb out = cb.execute(ev, new Hint()).getBreadcrumbs().get(0);
@@ -109,5 +109,72 @@ class SentryRedaccionPiiTest {
     void nullSeguro() {
         assertThat(SentryRedaccionPii.redactar(null)).isNull();
         assertThat(cb.execute(new SentryEvent(), new Hint())).isNotNull();
+    }
+
+    @Test
+    void redactaTokensEnTextoLibre() {
+        String relleno = "A".repeat(35);
+        assertThat(SentryRedaccionPii.redactar("Authorization: " + "Bear" + "er " + "x".repeat(12)))
+                .isEqualTo("Authorization: Bearer [token]");
+        assertThat(SentryRedaccionPii.redactar("bot 123456789:" + relleno + " falló"))
+                .isEqualTo("bot [token] falló");
+        assertThat(SentryRedaccionPii.redactar("slack " + "xox" + "b-0000000000-ficticio"))
+                .isEqualTo("slack [token]");
+        assertThat(SentryRedaccionPii.redactar("jwt " + "eyJ" + "hbGc.eyJzdWIi.firma_falsa"))
+                .isEqualTo("jwt [token]");
+    }
+
+    @Test
+    void redactaTokenDeBotEnUrlDeTelegram() {
+        String token = "123456789:" + "A".repeat(35);
+        String url = "https://api.telegram.org/" + "bot" + token + "/sendMessage";
+        String out = SentryRedaccionPii.redactar("POST " + url + " falló");
+        assertThat(out).isEqualTo("POST https://api.telegram.org/bot[token]/sendMessage falló");
+        assertThat(out).doesNotContain(token);
+    }
+
+    @Test
+    void redactaBasicAuth() {
+        assertThat(SentryRedaccionPii.redactar("Authorization: " + "Bas" + "ic " + "dXN1YXJpbzpjbGF2ZQ" + "=="))
+                .isEqualTo("Authorization: Basic [token]");
+    }
+
+    @Test
+    void redactaClavesSkPk() {
+        String relleno = "0".repeat(24);
+        assertThat(SentryRedaccionPii.redactar("k " + "sk" + "_live_" + relleno)).isEqualTo("k [token]");
+        assertThat(SentryRedaccionPii.redactar("k " + "sk" + "_test_" + relleno)).isEqualTo("k [token]");
+        assertThat(SentryRedaccionPii.redactar("k " + "pk" + "_live_" + relleno)).isEqualTo("k [token]");
+    }
+
+    @Test
+    void redactaTokenGithub() {
+        assertThat(SentryRedaccionPii.redactar("gh " + "gh" + "p_" + "Z".repeat(36))).isEqualTo("gh [token]");
+    }
+
+    @Test
+    void redactaAwsKeyId() {
+        assertThat(SentryRedaccionPii.redactar("aws " + "AK" + "IA" + "X".repeat(16) + " fin"))
+                .isEqualTo("aws [token] fin");
+    }
+
+    @Test
+    void enmascaraTokenDeInvitacionEnUrlDeRequestMensajeYTransaccion() {
+        String t = "AbCd" + "EfGhIjKlMnOpQrStUvWxYz0123456789abc";
+        String resto = t.substring(4);
+        SentryEvent ev = new SentryEvent();
+        Request req = new Request();
+        req.setUrl("https://hotclick.lat/api/auth/equipo-invitacion/" + t + "/aceptar-cuenta-nueva");
+        ev.setRequest(req);
+        ev.setTransaction("POST /api/equipo-invitaciones/" + t + "/aceptar");
+        Message m = new Message();
+        m.setMessage("falla en /equipo/invitacion/" + t);
+        ev.setMessage(m);
+
+        SentryEvent out = cb.execute(ev, new Hint());
+
+        assertThat(out.getRequest().getUrl()).contains("/equipo-invitacion/AbCd…").doesNotContain(resto);
+        assertThat(out.getTransaction()).doesNotContain(resto);
+        assertThat(out.getMessage().getMessage()).doesNotContain(resto);
     }
 }

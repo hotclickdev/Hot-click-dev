@@ -93,7 +93,9 @@ class AgentesInspectorTest {
         assertThat(byId.get("E16").status()).isEqualTo(AgentesStatusRules.AL_DIA);
         assertThat(byId.get("S13").status()).isEqualTo(AgentesStatusRules.ACTIVAR);
         assertThat(run.summary().activar()).isEqualTo(1);
-        assertThat(run.summary().alDia()).isGreaterThanOrEqualTo(43);
+        // D5, D9, S8 y S12 quedan en "actualizar": sus workflows se retiraron en #687 (retirado: true en agents.json)
+        // y falta rehacerlos para Oracle.
+        assertThat(run.summary().alDia()).isGreaterThanOrEqualTo(42);
     }
 
     private Path repoConDocsYWorkflows(String docBody, String yaml) throws Exception {

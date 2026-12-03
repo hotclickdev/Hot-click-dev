@@ -56,7 +56,10 @@ public final class SolicitudServicioEntrada {
         return limpio;
     }
 
-    /** Solo https, como mucho 3. Rechaza javascript:, data: y http. */
+    /**
+     * Como mucho 3, y solo referencias a fotos subidas por POST /api/servicios/fotos (bucket privado + filtro).
+     * No se aceptan URLs (ni del bucket público ni externas): el endpoint no puede servir de hosting de imágenes.
+     */
     static String fotosHttps(String raw) {
         if (raw == null || raw.isBlank()) return null;
         try {
@@ -81,7 +84,7 @@ public final class SolicitudServicioEntrada {
             throw new IllegalArgumentException("Las fotos de la solicitud no son válidas");
         }
         String url = item.asText().trim();
-        if (url.length() > URL_MAX || !url.startsWith("https://") || url.contains(" ")) {
+        if (url.length() > URL_MAX || !SolicitudServicioFotos.esReferencia(url)) {
             throw new IllegalArgumentException("Las fotos de la solicitud no son válidas");
         }
         return url;

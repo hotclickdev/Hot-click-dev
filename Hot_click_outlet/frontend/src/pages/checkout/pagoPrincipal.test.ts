@@ -4,10 +4,12 @@ import {
 } from './pagoPrincipal'
 import { metodosDisponibles } from './metodosPago'
 
-describe('pago sin Tilopay', () => {
-  it('ningún método va a TILOPAY', () => {
+describe('pago solo con ONVO', () => {
+  it('ningún método va a otra pasarela que no sea ONVO o SINPE manual', () => {
     for (const habilitado of [true, false]) {
-      for (const m of [PAGO_SINPE, PAGO_TARJETA, PAGO_EFECTIVO]) expect(proveedorDe(m, habilitado)).not.toBe('TILOPAY')
+      for (const onvo of [true, false]) {
+        for (const m of [PAGO_SINPE, PAGO_TARJETA, PAGO_EFECTIVO]) expect([null, 'ONVO', 'SINPE']).toContain(proveedorDe(m, habilitado, onvo))
+      }
     }
   })
 
@@ -59,14 +61,14 @@ describe('pago sin Tilopay', () => {
   })
 
   it('muestra SINPE y Tarjeta por separado', () => {
-    expect(metodosDisponibles().map((m) => m.id)).toEqual([PAGO_SINPE, PAGO_TARJETA])
+    expect(metodosDisponibles(true).map((m) => m.id)).toEqual([PAGO_SINPE, PAGO_TARJETA])
   })
 
   it('contra entrega solo con Envío Normal y config activa', () => {
     expect(contraEntregaDisponible(['ENVIO_NORMAL_GAM'], true)).toBe(true)
     expect(contraEntregaDisponible(['ENVIO_NORMAL_GAM', 'ENVIO_RAPIDO'], true)).toBe(false)
     expect(contraEntregaDisponible(['ENVIO_NORMAL_GAM'], false)).toBe(false)
-    expect(metodosDisponibles().map((m) => m.titulo)).toEqual(['pagoSinpe', 'pagoTarjeta'])
+    expect(metodosDisponibles(true).map((m) => m.titulo)).toEqual(['pagoSinpe', 'pagoTarjeta'])
   })
 
   it('método deshabilitado: pasa al primero disponible', () => {

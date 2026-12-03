@@ -11,7 +11,7 @@ import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.PagoRepository;
 import com.hotclick.repository.PedidoRepository;
 import com.hotclick.repository.ProductoRepository;
-import com.hotclick.service.TilopayService;
+import com.hotclick.service.OnvoService;
 import com.hotclick.service.payment.PaymentExpirationCleanupService;
 import com.hotclick.service.payment.ReservaAntiBotService;
 import com.hotclick.service.payment.ReservaSospechosaLiberador;
@@ -64,9 +64,11 @@ class ReservasAntiBotIntegrationTest extends BaseIntegrationTest {
     @Autowired private CategoriaRepository            categoriaRepository;
     @Autowired private BodegaRepository               bodegaRepository;
     @Autowired private PlatformTransactionManager     txManager;
-    // G1: SINPE ya no entra por el checkout público; se usa TILOPAY y la pasarela responde "no aprobada"
-    // para que el liberador pueda cancelar (sin esto el modo mock aprobaría el cobro).
-    @MockitoBean private TilopayService               tilopayService;
+    // G1: SINPE ya no entra por el checkout público; se usa ONVO en modo simulado, que nunca da un cobro
+    // por pagado, así el liberador puede cancelar.
+    @MockitoBean private OnvoService                  onvoService;
+    @Autowired private com.hotclick.service.payment.CheckoutValidator checkoutValidator;
+    private Object onvoEnabledPrevio;
 
     private Empresa empresa;
     private Bodega bodega;
@@ -79,9 +81,21 @@ class ReservasAntiBotIntegrationTest extends BaseIntegrationTest {
         reservaAntiBot.limpiar();
         reservaAntiBot.setClock(Clock.system(Constants.ZONA_CR));
 
-        when(tilopayService.loginSdk()).thenReturn("sdk-token-test");
-        when(tilopayService.consultarTransaccion(anyString()))
-            .thenReturn(new TilopayService.ConsultaResultado(false, "0", "No aprobada", null));
+        onvoEnabledPrevio = org.springframework.test.util.ReflectionTestUtils.getField(checkoutValidator, "onvoEnabled");
+        org.springframework.test.util.ReflectionTestUtils.setField(checkoutValidator, "onvoEnabled", true);
+        when(onvoService.isMockMode()).thenReturn(false);
+        when(onvoService.crearCheckoutSession(org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+            .thenAnswer(inv -> new OnvoService.OnvoCheckoutSession("cs_test_" + System.nanoTime(), "https://checkout.test/onvo"));
+        when(onvoService.isPagosDisponibles()).thenReturn(true);
+        when(onvoService.modoEsperado()).thenReturn("live");
+        // MEDIO limpieza: una sesión 404 ya no autoriza a cancelar. ONVO muestra la sesión vencida sin pagar y su
+        // intent explícitamente sin cobro (requires_payment_method), que es lo que permite liberar.
+        org.mockito.Mockito.doReturn(java.util.Map.of("status", "expired", "paymentStatus", "unpaid",
+                "paymentIntentId", "pi_antibot_sin_cobro", "mode", "live"))
+            .when(onvoService).obtenerCheckoutSession(org.mockito.ArgumentMatchers.any());
+        org.mockito.Mockito.doReturn(java.util.Map.of("id", "pi_antibot_sin_cobro", "status", "requires_payment_method",
+                "amount", 0, "currency", "CRC", "mode", "live"))
+            .when(onvoService).obtenerPaymentIntent("pi_antibot_sin_cobro");
 
         empresa = new Empresa();
         empresa.setNombreEmpresa("AntiBot Inc");
@@ -100,7 +114,7 @@ class ReservasAntiBotIntegrationTest extends BaseIntegrationTest {
         bodega = new Bodega();
         bodega.setNombreBodega("Bodega AntiBot");
         bodega.setDireccionExacta("Calle Test");
-        bodega.setTelefono("88880000");
+        bodega.setTelefono("00000006");
         bodega.setHorarioApertura(java.time.LocalTime.of(8, 0));
         bodega.setHorarioCierre(java.time.LocalTime.of(18, 0));
         bodega.setAdminCliente(adminUser);
@@ -129,6 +143,7 @@ class ReservasAntiBotIntegrationTest extends BaseIntegrationTest {
 
     @AfterEach
     void tearDown() {
+        org.springframework.test.util.ReflectionTestUtils.setField(checkoutValidator, "onvoEnabled", onvoEnabledPrevio);
         reservaAntiBot.setClock(Clock.system(Constants.ZONA_CR));
         reservaAntiBot.limpiar();
         pagoRepository.deleteAll();
@@ -149,7 +164,7 @@ class ReservasAntiBotIntegrationTest extends BaseIntegrationTest {
         reservar("203.0.113.10", 5);
         reservar("203.0.113.10", 5);
         assertThat(reservado()).isEqualTo(10);
-        // El TTL real de la pasarela (Tilopay) es de 30 min; la intención sigue siendo que una reserva
+        // El TTL real de la pasarela (ONVO) es de 30 min; la intención sigue siendo que una reserva
         // no marcada no se acorte a los 15 min de la regla anti-bot.
         assertThat(pagosPendientes()).allSatisfy(p ->
             assertThat(p.getFechaExpiracion()).isAfter(LocalDateTime.now(Constants.ZONA_CR).plusMinutes(29)));
@@ -162,7 +177,7 @@ class ReservasAntiBotIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    @DisplayName("sobre el umbral (3×4 = 12) → se marcan, no se liberan antes de la demora y luego vuelve el stock")
+    @DisplayName("fix2: sobre el umbral (3×4 = 12) con ONVO → se marcan pero el anti-bot NO libera (sesión aún pagable); los cierra el TTL")
     void sobreUmbral_seLiberaTrasLaDemora() throws Exception {
         reservar("203.0.113.20", 4);
         reservar("203.0.113.20", 4);
@@ -178,21 +193,16 @@ class ReservasAntiBotIntegrationTest extends BaseIntegrationTest {
         cleanup.ejecutar();
         assertThat(reservado()).isEqualTo(15);
 
+        // MEDIO anti-bot: antes se liberaban a los 16 min con el intent requires_payment_method y la sesión ONVO
+        // todavía abierta (el comprador podía pagar). Ahora el anti-bot no toca pagos ONVO en línea.
         avanzar(16);
         cleanup.ejecutar();
-        assertThat(reservado()).isEqualTo(3);
-        assertThat(pagosPendientes()).hasSize(1);
-        assertThat(pedidoRepository.findAll().stream()
-            .filter(p -> Constants.PEDIDO_CANCELADO.equals(p.getEstadoPedido()))).hasSize(3);
+        assertThat(reservado()).isEqualTo(15);
+        assertThat(pagosPendientes()).hasSize(4);
         Producto p = productoRepository.findById(producto.getId()).orElseThrow();
         assertThat(p.getStockActual()).isEqualTo(50);
 
-        // una corrida más no vuelve a restar (25 min: la reserva ajena de Tilopay vence a los 30 min, no a las 24 h de SINPE)
-        avanzar(25);
-        cleanup.ejecutar();
-        assertThat(reservado()).isEqualTo(3);
-
-        // pasados los 30 min de TTL de la pasarela, la reserva ajena también vence y no queda nada pendiente
+        // pasados los 30 min de TTL de la pasarela, la limpieza expira/relee y libera todas, una sola vez
         avanzar(31);
         cleanup.ejecutar();
         assertThat(reservado()).isEqualTo(0);
@@ -200,14 +210,19 @@ class ReservasAntiBotIntegrationTest extends BaseIntegrationTest {
         assertThat(pedidoRepository.findAll().stream()
             .filter(x -> Constants.PEDIDO_CANCELADO.equals(x.getEstadoPedido()))).hasSize(4);
         assertThat(productoRepository.findById(producto.getId()).orElseThrow().getStockActual()).isEqualTo(50);
+
+        avanzar(5);
+        cleanup.ejecutar();
+        assertThat(reservado()).isEqualTo(0);
     }
 
     @Test
-    @DisplayName("dos liberaciones concurrentes → el stock se devuelve una sola vez")
+    @DisplayName("fix2: dos pasadas concurrentes del anti-bot sobre pagos ONVO → ninguna libera ni llama a ONVO")
     void liberacionConcurrente_noDobleLiberacion() throws Exception {
         reservar("198.51.100.40", 3); // ajena, debe seguir reservada
         for (int i = 0; i < 3; i++) reservar("203.0.113.40", 4);
         assertThat(reservado()).isEqualTo(15);
+        org.mockito.Mockito.clearInvocations(onvoService);
 
         LocalDateTime despues = LocalDateTime.now(Constants.ZONA_CR).plusMinutes(16);
         TransactionTemplate tx = new TransactionTemplate(txManager);
@@ -222,18 +237,20 @@ class ReservasAntiBotIntegrationTest extends BaseIntegrationTest {
             Future<Integer> b = pool.submit(tarea);
             largada.countDown();
             int total = a.get() + b.get();
-            assertThat(total).isEqualTo(3);
+            assertThat(total).isEqualTo(0);
         } finally {
             pool.shutdownNow();
         }
-        assertThat(reservado()).isEqualTo(3);
+        assertThat(reservado()).isEqualTo(15);
+        org.mockito.Mockito.verify(onvoService, org.mockito.Mockito.never())
+            .obtenerCheckoutSession(org.mockito.ArgumentMatchers.any());
     }
 
     // ── helpers ───────────────────────────────────────────────────────────────
 
     private void reservar(String ip, int unidades) throws Exception {
         String body = """
-            {"bodegaId":%d,"metodoEnvio":"%s","provider":"TILOPAY","guestEmail":"bot%d@test.cr",
+            {"bodegaId":%d,"metodoEnvio":"%s","provider":"ONVO","guestEmail":"bot%d@test.cr",
              "guestPhone":"8888%04d","items":[{"productoId":%d,"cantidad":%d}]}
             """.formatted(bodega.getId(), Constants.ENVIO_RETIRO, ++correo, correo, producto.getId(), unidades);
         mockMvc.perform(post("/api/payments/guest-checkout")

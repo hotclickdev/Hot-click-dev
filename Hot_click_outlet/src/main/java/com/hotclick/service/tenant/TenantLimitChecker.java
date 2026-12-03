@@ -4,6 +4,7 @@ import com.hotclick.exception.PlanLimitException;
 import com.hotclick.model.Empresa;
 import com.hotclick.model.Plan;
 import com.hotclick.repository.EmpresaRepository;
+import com.hotclick.service.suscripcion.MembresiaPlan;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -76,13 +77,20 @@ public class TenantLimitChecker {
 
     /**
      * Verifica que el plan de la empresa tenga habilitada una feature booleana
-     * (ej. "giftCards"). Lanza PlanLimitException (HTTP 403) si no la tiene.
+     * (ej. "crm"). Lanza PlanLimitException (HTTP 403) si no la tiene.
      */
     @Transactional(readOnly = true)
     public void verificarFeature(Long empresaId, String feature) {
         if (empresaId == null) return;
         Empresa empresa = empresaRepo.findById(empresaId).orElse(null);
-        if (empresa == null || empresa.getPlan() == null) return;
+        if (empresa == null) return;
+        if (MembresiaPlan.sinConfirmar(empresa.getEstadoPlan())) {
+            throw new PlanLimitException(
+                "Tu membresía todavía no está activa.",
+                feature,
+                "Confirmá el pago del plan para usar esta función.");
+        }
+        if (empresa.getPlan() == null) return;
 
         Plan plan = empresa.getPlan();
         boolean habilitada = switch (feature) {
@@ -92,7 +100,6 @@ public class TenantLimitChecker {
             case "reportes"   -> Boolean.TRUE.equals(plan.getTieneReportes());
             case "ai"         -> Boolean.TRUE.equals(plan.getTieneAi());
             case "api"        -> Boolean.TRUE.equals(plan.getTieneApi());
-            case "giftCards"  -> Boolean.TRUE.equals(plan.getTieneGiftCards());
             // SEG-E: varias ubicaciones solo si el plan permite más de una bodega (-1 = sin tope).
             case "sucursales" -> plan.getMaxBodegas() != null && (plan.getMaxBodegas() < 0 || plan.getMaxBodegas() > 1);
             default           -> true;
@@ -100,7 +107,6 @@ public class TenantLimitChecker {
         if (habilitada) return;
 
         String label = switch (feature) {
-            case "giftCards" -> "Gift Cards";
             case "crm" -> "el CRM de clientes";
             case "sucursales" -> "varias sucursales";
             default -> feature;

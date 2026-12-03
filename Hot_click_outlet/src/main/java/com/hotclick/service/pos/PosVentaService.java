@@ -1,6 +1,7 @@
 package com.hotclick.service.pos;
 
 import com.hotclick.model.OrigenPedido;
+import com.hotclick.dto.PaymentCheckoutRequest;
 import com.hotclick.dto.PosVentaDTO;
 import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.model.Bodega;
@@ -19,6 +20,7 @@ import com.hotclick.service.StockService;
 import com.hotclick.service.TelegramNotificacionClienteService;
 import com.hotclick.service.TurnoCajaService;
 import com.hotclick.service.VentaAvisoService;
+import com.hotclick.service.producto.BodegaTenantGuard;
 import com.hotclick.security.CompanyScope;
 import com.hotclick.utils.Constants;
 import org.hibernate.Hibernate;
@@ -43,6 +45,7 @@ public class PosVentaService {
     @Autowired private UsuarioRepository usuarioRepository;
     @Autowired private EmpresaRepository empresaRepository;
     @Autowired private BodegaRepository bodegaRepository;
+    @Autowired private BodegaTenantGuard bodegaTenantGuard;
     @Autowired private ProductoRepository productoRepository;
     @Autowired private PedidoRepository pedidoRepository;
     @Autowired private StockService stockService;
@@ -54,14 +57,23 @@ public class PosVentaService {
     @Autowired private ClienteMostradorResolver clienteMostradorResolver;
     @Autowired private com.hotclick.repository.PosVentaTurnoRepository ventaTurnoRepository;
 
+    /**
+     * Tope de líneas por venta POS: alias de la constante compartida
+     * {@link PaymentCheckoutRequest#MAX_ITEMS} (alineada con SelfCheckoutService.MAX_LINEAS_POR_PEDIDO).
+     */
+    public static final int MAX_LINEAS_POS = PaymentCheckoutRequest.MAX_ITEMS;
+    public static final String MENSAJE_MAX_LINEAS_POS =
+        "El pedido no puede tener más de " + MAX_LINEAS_POS + " productos distintos";
+
     @Transactional
     public Pedido crearVenta(PosVentaDTO dto, Long usuarioId, Long empresaId, String correo) {
+        // Tope y cantidades se validan ANTES de leer la base (fail-fast, sin consultas con 51+ líneas).
+        exigirCantidadesValidas(dto);
         Usuario cliente = resolverCliente(dto.getClienteId());
         Empresa empresa = empresaRepository.findById(empresaId)
             .orElseThrow(() -> new RecursoNoEncontradoException("Empresa no encontrada"));
         Bodega bodega = resolverBodega(dto.getBodegaId(), empresaId);
         TurnoCaja turno = exigirTurnoAbierto(usuarioId, empresaId);
-        exigirCantidadesValidas(dto);
 
         Pedido pedido = armarPedido(dto, cliente, bodega, empresa);
         TotalesPos totales = cargarItemsYStock(dto, pedido, correo);
@@ -147,8 +159,7 @@ public class PosVentaService {
 
     private Bodega resolverBodega(Long bodegaId, Long empresaId) {
         Bodega bodega = bodegaId != null
-            ? bodegaRepository.findById(bodegaId)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Bodega", bodegaId))
+            ? bodegaTenantGuard.exigirDeLaEmpresa(bodegaId, empresaId)
             : bodegaRepository.findByEmpresaIdAndEstado(empresaId, Constants.ESTADO_ACTIVO).stream().findFirst()
                 .orElseThrow(() -> new IllegalStateException("No hay bodega configurada"));
         Long empresaBodega = bodega.getEmpresaId();
@@ -184,10 +195,11 @@ public class PosVentaService {
         int subtotal = 0;
         int costoTotal = 0;
         List<PedidoItem> items = new ArrayList<>();
+        List<com.hotclick.service.hacienda.CalculadoraIva.Linea> lineasIva = new ArrayList<>();
         for (PosVentaDTO.Item itemDto : dto.getItems()) {
-            Producto producto = productoRepository.findByIdForUpdate(itemDto.getProductoId())
-                .orElseThrow(() -> new RecursoNoEncontradoException("Producto", itemDto.getProductoId()));
-            PosProductoDeEmpresa.exigirMismoNegocio(producto.getEmpresaId(), pedido.getEmpresa().getId());
+            // BAJO-1 (#428): dueño validado sin lock; recién después SELECT … FOR UPDATE.
+            Producto producto = PosProductoDeEmpresa.bloqueandoSoloSiEsDelNegocio(
+                productoRepository, itemDto.getProductoId(), pedido.getEmpresa().getId());
             exigirVendiblePorPos(producto);
             int cantidad = cantidadValida(itemDto.getCantidad());
             // Precio siempre del catálogo — no confiar en el body del cliente.
@@ -207,14 +219,57 @@ public class PosVentaService {
             items.add(itemDeVenta(pedido, producto, cantidad, precio, costo));
             subtotal += precio * cantidad;
             costoTotal += costo * cantidad;
+            lineasIva.add(new com.hotclick.service.hacienda.CalculadoraIva.Linea(precio, cantidad, producto.getPorcentajeIva()));
         }
         pedido.setItems(items);
+        // M4: en régimen simplificado la factura suma el IVA; el tiquete cobra el precio tal cual.
         int descuento = Math.min(Math.max(0, pedido.getDescuentoTotal()), subtotal);
         pedido.setDescuentoTotal(descuento);
-        return new TotalesPos(subtotal, costoTotal, descuento);
+        // IVA sobre el neto después del descuento de caja, igual que el XML.
+        int impuesto = com.hotclick.service.hacienda.MontoExacto.aInt(com.hotclick.service.hacienda.CalculadoraIva.ivaACobrar(
+            pedido.getEmpresa(), dto.isFacturaElectronica(), lineasIva, descuento));
+        pedido.setMontoImpuesto(impuesto);
+        pedido.setAplicaImpuesto(impuesto > 0);
+        return new TotalesPos(subtotal, costoTotal, descuento, impuesto);
     }
 
     /** Descuento manual solo con permiso pos.descuento (o ADMIN_IT). */
+    /**
+     * M4: total que verá la caja antes de cobrar. Misma regla que {@link #crearVenta}
+     * (precio de catálogo, descuento topado, IVA de {@code CalculadoraIva} sobre el neto),
+     * sin bloquear stock ni guardar nada: lo que muestra StepCobro es lo que se va a cobrar.
+     */
+    @Transactional(readOnly = true)
+    public java.util.Map<String, Object> cotizarCobro(PosVentaDTO dto, Long empresaId) {
+        exigirCantidadesValidas(dto);
+        Empresa empresa = empresaRepository.findById(empresaId)
+            .orElseThrow(() -> new RecursoNoEncontradoException("Empresa no encontrada"));
+        long subtotal = 0;
+        List<com.hotclick.service.hacienda.CalculadoraIva.Linea> lineasIva = new ArrayList<>();
+        for (PosVentaDTO.Item itemDto : dto.getItems()) {
+            // L2 (#406): inexistente y de otro negocio dan exactamente la misma respuesta (404, texto fijo).
+            Producto producto = PosProductoDeEmpresa.ocultandoExistencia(
+                productoRepository.findById(itemDto.getProductoId()).orElse(null), itemDto.getProductoId(), empresaId);
+            exigirVendiblePorPos(producto);
+            int cantidad = cantidadValida(itemDto.getCantidad());
+            Integer precio = producto.getPrecioEfectivo();
+            if (precio == null) {
+                throw new IllegalStateException("Producto sin precio de venta: " + itemDto.getProductoId());
+            }
+            subtotal += (long) precio * cantidad;
+            lineasIva.add(new com.hotclick.service.hacienda.CalculadoraIva.Linea(precio, cantidad, producto.getPorcentajeIva()));
+        }
+        long descuento = Math.min(resolverDescuento(dto.getDescuentoGlobal()), subtotal);
+        long impuesto = com.hotclick.service.hacienda.CalculadoraIva.ivaACobrar(
+            empresa, dto.isFacturaElectronica(), lineasIva, descuento);
+        java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+        m.put("subtotal", subtotal);
+        m.put("descuento", descuento);
+        m.put("impuesto", impuesto);
+        m.put("total", subtotal - descuento + impuesto);
+        return m;
+    }
+
     private int resolverDescuento(Integer solicitado) {
         if (solicitado == null || solicitado <= 0) {
             return 0;
@@ -264,6 +319,10 @@ public class PosVentaService {
         if (dto.getItems() == null || dto.getItems().isEmpty()) {
             throw new IllegalArgumentException("La venta no tiene productos.");
         }
+        // Mismo tope (50) que PaymentCheckoutRequest, StorefrontPedidoDTO, ManualPedidoDTO y SelfCheckoutService.
+        if (dto.getItems().size() > MAX_LINEAS_POS) {
+            throw new IllegalArgumentException(MENSAJE_MAX_LINEAS_POS);
+        }
         for (PosVentaDTO.Item item : dto.getItems()) {
             if (item == null) throw new IllegalArgumentException("La venta tiene un producto vacío.");
             cantidadValida(item.getCantidad());
@@ -294,9 +353,10 @@ public class PosVentaService {
         }
     }
 
-    private record TotalesPos(int subtotal, int costoTotal, int descuento) {
-        int totalPedido() { return subtotal - descuento; }
-        int utilidadBruta() { return totalPedido() - costoTotal; }
+    private record TotalesPos(int subtotal, int costoTotal, int descuento, int impuesto) {
+        int totalPedido() { return subtotal - descuento + impuesto; }
+        /** El IVA cobrado es de Hacienda, no utilidad. */
+        int utilidadBruta() { return subtotal - descuento - costoTotal; }
         BigDecimal margen() {
             if (costoTotal <= 0) return BigDecimal.ZERO;
             return BigDecimal.valueOf(utilidadBruta() * 100.0 / costoTotal)

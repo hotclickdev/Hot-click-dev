@@ -7,6 +7,8 @@ import com.hotclick.payment.PaymentProvider;
 import com.hotclick.payment.PaymentProviderFactory;
 import com.hotclick.payment.PaymentSession;
 import com.hotclick.repository.*;
+import com.hotclick.repository.ProductoRepository.DuenoProducto;
+import com.hotclick.service.stock.StockMovimientoSupport;
 import com.hotclick.exception.StockInsuficienteException;
 import com.hotclick.service.analytics.AtribucionPedidoService;
 import com.hotclick.service.payment.*;
@@ -50,11 +52,8 @@ class PaymentServiceTest {
     @Mock private EmpresaRepository         empresaRepository;
     @Mock private NotificacionEmailService  notificacionEmailService;
     @Mock private VentaAvisoService         ventaAvisoService;
-    @Mock private N8nWebhookService         n8nWebhookService;
     @Mock private AggregatorService         aggregatorService;
     @Mock private org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
-    @Mock private CuponService              cuponService;
-    @Mock private GiftCardService           giftCardService;
     @Mock private WebhookDispatcherService  webhookDispatcher;
     @Mock private PaymentProvider           mockProvider;
     @Mock private ApplicationEventPublisher eventPublisher;
@@ -82,23 +81,57 @@ class PaymentServiceTest {
     private Usuario  testUser;
     private Bodega   testBodega;
     private Producto testProducto;
+    private Empresa  testEmpresa;
 
     private static final String CORREO  = "buyer@hotclick.cr";
     private static final String REDIRECT = "https://checkout.stripe.com/pay/TXN-123";
 
     @BeforeEach
     void setUp() throws Exception {
-        // Por defecto cada confirmación/fallo gana su UPDATE condicional (la carrera se prueba en TilopayDobleConfirmacionTest).
+
+        // P-05: la reserva usa el batch lock ordenado; delega en los stubs por id de cada test.
+        org.mockito.Mockito.lenient().when(productoRepository.findAllByIdsForUpdate(org.mockito.ArgumentMatchers.anyList()))
+            .thenAnswer(inv -> ((java.util.List<Long>) inv.getArgument(0)).stream()
+                .map(id -> productoRepository.findByIdForUpdate(id))
+                .filter(o -> o != null).flatMap(java.util.Optional::stream).toList());
+        org.mockito.Mockito.lenient().when(productoRepository.findAllByIdsAndEmpresaForUpdate(org.mockito.ArgumentMatchers.anyList(), org.mockito.ArgumentMatchers.any()))
+            .thenAnswer(inv -> ((java.util.List<Long>) inv.getArgument(0)).stream()
+                .map(id -> productoRepository.findByIdForUpdate(id))
+                .filter(o -> o != null).flatMap(java.util.Optional::stream).toList());
+        org.mockito.Mockito.lenient().when(productoRepository.findAllByIdsForUpdate(org.mockito.ArgumentMatchers.anyList()))
+            .thenAnswer(inv -> ((java.util.List<Long>) inv.getArgument(0)).stream()
+                .map(id -> productoRepository.findByIdForUpdate(id))
+                .filter(o -> o != null).flatMap(java.util.Optional::stream).toList());
+        org.mockito.Mockito.lenient().when(pedidoRepository.findAllByIdForUpdateOrderById(org.mockito.ArgumentMatchers.anyCollection()))
+            .thenAnswer(inv -> ((java.util.Collection<Long>) inv.getArgument(0)).stream()
+                .map(pedidosPorId::get).filter(java.util.Objects::nonNull).toList());
+        // fix2: la liberación de grupo (TTL, marcarFallido) bloquea el pedido por id antes de los productos.
+        org.mockito.Mockito.lenient().when(pedidoRepository.findByIdForUpdate(org.mockito.ArgumentMatchers.any()))
+            .thenAnswer(inv -> java.util.Optional.ofNullable(ultimoPedido));
+        org.mockito.Mockito.lenient().when(productoRepository.findDuenoByIds(org.mockito.ArgumentMatchers.anyList()))
+            .thenAnswer(inv -> {
+                java.util.List<DuenoProducto> duenos = new java.util.ArrayList<>();
+                for (Long id : inv.<java.util.List<Long>>getArgument(0)) {
+                    if (Long.valueOf(10L).equals(id)) duenos.add(dueno(10L, 7L));
+                }
+                return duenos;
+            });
+        // Por defecto cada confirmación/fallo gana su UPDATE condicional (la carrera se prueba en los tests de doble confirmación).
         lenient().when(pedidoRepository.reclamarParaConfirmar(any(), any())).thenReturn(1);
         lenient().when(pagoRepository.marcarFallidoSiPendiente(any(), any())).thenReturn(1);
         testUser = new Usuario();
         testUser.setId(1L);
         testUser.setCorreo(CORREO);
 
+        testEmpresa = new Empresa();
+        testEmpresa.setId(7L);
+        testEmpresa.setEstadoEmpresa("ACTIVO");
+        testEmpresa.setVisibilidadPublica(true);
         testBodega = new Bodega();
         testBodega.setId(1L);
         testBodega.setNombreBodega("Bodega Central");
         testBodega.setPermiteRetiroCliente(true);
+        testBodega.setEmpresa(testEmpresa);
 
         testProducto = new Producto();
         testProducto.setId(10L);
@@ -111,15 +144,20 @@ class PaymentServiceTest {
         testProducto.setVendido(false);
         testProducto.setEstado(Constants.ESTADO_ACTIVO);
         testProducto.setBodega(testBodega);
+        testProducto.setEmpresa(testEmpresa);
+        StockMovimientoSupport movimientos = new StockMovimientoSupport();
+        ReflectionTestUtils.setField(movimientos, "movimientoStockRepository", org.mockito.Mockito.mock(MovimientoStockRepository.class));
+        ReflectionTestUtils.setField(movimientos, "eventPublisher", eventPublisher);
+        ReflectionTestUtils.setField(stockReservationService, "movimientoSupport", movimientos);
 
-        when(providerFactory.soporta("TILOPAY")).thenReturn(true);
-        when(providerFactory.get("TILOPAY")).thenReturn(mockProvider);
+        when(providerFactory.soporta("ONVO")).thenReturn(true);
+        when(providerFactory.get("ONVO")).thenReturn(mockProvider);
         when(mockProvider.crearSesion(any(), any()))
             .thenReturn(new PaymentSession("TXN-123", REDIRECT));
 
         CheckoutPaquetesPlanner checkoutPaquetesPlanner = new CheckoutPaquetesPlanner();
         CheckoutGrupoFactory checkoutGrupoFactory = new CheckoutGrupoFactory(
-            checkoutValidator, checkoutPaquetesPlanner, orderPricingService, checkoutOrderFactory, giftCardService);
+            checkoutValidator, checkoutPaquetesPlanner, orderPricingService, checkoutOrderFactory);
         PedidoGrupoService pedidoGrupoService = new PedidoGrupoService(pedidoRepository, pagoRepository);
 
         service = new PaymentService();
@@ -129,9 +167,9 @@ class PaymentServiceTest {
         ReflectionTestUtils.setField(service, "providerFactory", providerFactory);
         ReflectionTestUtils.setField(service, "pedidoRepository", pedidoRepository);
         ReflectionTestUtils.setField(service, "pagoRepository", pagoRepository);
-        ReflectionTestUtils.setField(service, "giftCardService", giftCardService);
         ReflectionTestUtils.setField(service, "eventPublisher", eventPublisher);
         ReflectionTestUtils.setField(service, "checkoutValidator", checkoutValidator);
+        ReflectionTestUtils.setField(checkoutValidator, "onvoEnabled", true);
         ReflectionTestUtils.setField(service, "guestUserResolver", guestUserResolver);
         ReflectionTestUtils.setField(service, "stockReservationService", stockReservationService);
         ReflectionTestUtils.setField(service, "checkoutGrupoFactory", checkoutGrupoFactory);
@@ -151,8 +189,6 @@ class PaymentServiceTest {
         ReflectionTestUtils.setField(orderConfirmationService, "encargoService", encargoService);
         ReflectionTestUtils.setField(orderConfirmationService, "posQrVentaService", posQrVentaService);
         ReflectionTestUtils.setField(orderConfirmationService, "pedidoRepository", pedidoRepository);
-        ReflectionTestUtils.setField(orderConfirmationService, "cuponService", cuponService);
-        ReflectionTestUtils.setField(orderConfirmationService, "giftCardService", giftCardService);
         ReflectionTestUtils.setField(orderConfirmationService, "stockReservationService", stockReservationService);
         ReflectionTestUtils.setField(orderConfirmationService, "paymentNotificationsFacade", paymentNotificationsFacade);
         ReflectionTestUtils.setField(orderConfirmationService, "pedidoGrupoService", pedidoGrupoService);
@@ -165,8 +201,10 @@ class PaymentServiceTest {
         ReflectionTestUtils.setField(userCancellationService, "pagoRepository", pagoRepository);
         ReflectionTestUtils.setField(userCancellationService, "paymentFailureHandler", paymentFailureHandler);
         ReflectionTestUtils.setField(userCancellationService, "guestCancelTokenService", guestCancelTokenService);
-        ReflectionTestUtils.setField(paymentExpirationCleanupService, "stockReservationService", stockReservationService);
-        ReflectionTestUtils.setField(paymentExpirationCleanupService, "pedidoGrupoService", pedidoGrupoService);
+        // QA5 ALTO: la cancelación por pago vive en PagoExpiradoCancelador (una tx por pago).
+        ReflectionTestUtils.setField(paymentExpirationCleanupService, "pagoExpiradoCancelador",
+            new com.hotclick.service.payment.PagoExpiradoCancelador(
+                pagoRepository, pedidoRepository, stockReservationService, pedidoGrupoService));
     }
 
     // ── M-01: oferta cobrada en checkout con tarjeta ONVO (proveedor mock) ──
@@ -220,7 +258,10 @@ class PaymentServiceTest {
         setupCheckoutMocks();
 
         PaymentCheckoutRequest req = buildRequest(1);
+        req.setProvincia("San José");
+        req.setCanton("San José");
         req.setMetodoEnvio("ENVIO_NORMAL_GAM");
+        req.setDireccionEntrega("Barrio Escalante, casa 12");
 
         PaymentCheckoutResponse resp = service.checkout(req, CORREO);
 
@@ -403,9 +444,8 @@ class PaymentServiceTest {
 
         service.cancelarPorUsuario("ORD-CANCEL-001", CORREO);
 
-        ArgumentCaptor<Producto> prodCaptor = ArgumentCaptor.forClass(Producto.class);
-        verify(productoRepository).save(prodCaptor.capture());
-        assertThat(prodCaptor.getValue().getStockReservado()).isEqualTo(0);
+        // SCALE1: el producto está managed (lock FOR UPDATE); el dirty checking lo persiste, sin save por ítem.
+        assertThat(testProducto.getStockReservado()).isEqualTo(0);
         verify(notificacionEmailService).enviarPagoFallido(any(), anyString());
     }
 
@@ -468,6 +508,7 @@ class PaymentServiceTest {
 
         when(empresaRepository.findByEstadoEmpresaOrderByFechaRegistroAsc("ACTIVO")).thenReturn(List.of(empresa));
         when(pagoRepository.findExpiradosPendientesByEmpresa(any(), eq(1L))).thenReturn(List.of(pago));
+        when(pagoRepository.findByIdForUpdate(any())).thenReturn(Optional.of(pago));
         when(productoRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(testProducto));
         when(productoRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(pagoRepository.saveAll(anyList())).thenAnswer(inv -> inv.getArgument(0));
@@ -479,9 +520,8 @@ class PaymentServiceTest {
             list.stream().anyMatch(p -> Constants.PAGO_CANCELADO.equals(p.getEstadoPago()))));
         verify(pedidoRepository).saveAll(argThat((List<Pedido> list) ->
             list.stream().anyMatch(p -> Constants.PEDIDO_CANCELADO.equals(p.getEstadoPedido()))));
-        ArgumentCaptor<Producto> captor = ArgumentCaptor.forClass(Producto.class);
-        verify(productoRepository).save(captor.capture());
-        assertThat(captor.getValue().getStockReservado()).isEqualTo(0);
+        // SCALE1: dirty checking, sin save por ítem; se verifica el estado resultante.
+        assertThat(testProducto.getStockReservado()).isEqualTo(0);
     }
 
     @Test
@@ -510,9 +550,8 @@ class PaymentServiceTest {
 
         service.liberarReservas(pedido);
 
-        ArgumentCaptor<Producto> captor = ArgumentCaptor.forClass(Producto.class);
-        verify(productoRepository).save(captor.capture());
-        assertThat(captor.getValue().getStockReservado()).isEqualTo(0);
+        // SCALE1: dirty checking, sin save por ítem; se verifica el estado resultante.
+        assertThat(testProducto.getStockReservado()).isEqualTo(0);
     }
 
     // ── helpers ───────────────────────────────────────────────────────────────
@@ -526,6 +565,7 @@ class PaymentServiceTest {
         when(pedidoRepository.save(any())).thenAnswer(inv -> {
             Pedido p = inv.getArgument(0);
             if (p.getId() == null) p.setId(100L);
+            pedidosPorId.put(p.getId(), p);
             if (p.getItems() == null) p.setItems(new ArrayList<>());
             return p;
         });
@@ -536,7 +576,7 @@ class PaymentServiceTest {
         PaymentCheckoutRequest req = new PaymentCheckoutRequest();
         req.setBodegaId(1L);
         req.setMetodoEnvio(Constants.ENVIO_RETIRO);
-        req.setProvider("TILOPAY");
+        req.setProvider("ONVO");
 
         PaymentCheckoutRequest.ItemDTO item = new PaymentCheckoutRequest.ItemDTO();
         item.setProductoId(10L);
@@ -545,17 +585,31 @@ class PaymentServiceTest {
         return req;
     }
 
+    private Pedido ultimoPedido;
+    private final java.util.Map<Long, Pedido> pedidosPorId = new java.util.HashMap<>();
+
     private Pedido buildPedido(String estado) {
         Pedido p = new Pedido();
+        ultimoPedido = p;
         p.setId(1L);
         p.setNumeroPedido("ORD-TEST-001");
+        p.setStockReservadoEn(java.time.LocalDateTime.now()); // ALTO-01: pedido de checkout que reservó
         p.setEstadoPedido(estado);
         p.setUsuarioFinal(testUser);
         p.setBodega(testBodega);
+        p.setEmpresa(testEmpresa);
         p.setCostoEnvio(0);
         p.setTotalPedido(25000);
         p.setItems(new ArrayList<>());
+        pedidosPorId.put(p.getId(), p);
         return p;
+    }
+
+    private static DuenoProducto dueno(long id, long empresaId) {
+        return new DuenoProducto() {
+            public Long getId() { return id; }
+            public Long getEmpresaId() { return empresaId; }
+        };
     }
 
     private PedidoItem buildItem(Producto producto, int cantidad) {

@@ -1359,7 +1359,7 @@ ON CONFLICT ("ID_METODO_PAGO_CONFIG") DO UPDATE SET
     "NOMBRE" = EXCLUDED."NOMBRE", "ACTIVO" = EXCLUDED."ACTIVO", "ORDEN" = EXCLUDED."ORDEN";
 
 INSERT INTO "HOT_CLICK_USUARIO_TB" ("ID_USUARIO", "IDENTIFICACION", "NOMBRE", "APELLIDO_PATERNO", "CORREO", "TELEFONO", "CONTRASENA_HASH") VALUES
-  (1, '999999999', 'Admin', 'Sistema', 'admin@hotclick.com', '88888888', '$2b$10$placeholder')
+  (1, '999999999', 'Admin', 'Sistema', 'admin@hotclick.lat', '88888888', '$2b$10$placeholder')
 ON CONFLICT ("ID_USUARIO") DO NOTHING;
 
 INSERT INTO "HOT_CLICK_USUARIO_ROL_TB" ("FK_ID_USUARIO", "FK_ID_ROL") VALUES (1, 1)
@@ -2858,7 +2858,8 @@ CREATE TABLE IF NOT EXISTS customer_memory (
     last_visit       TIMESTAMPTZ,
     created_at       TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
     updated_at       TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
-    CONSTRAINT uq_customer_memory_visitor UNIQUE (visitor_id)
+    empresa_id       BIGINT,
+    CONSTRAINT uq_customer_memory_visitor_empresa UNIQUE NULLS NOT DISTINCT (visitor_id, empresa_id)
 );
 CREATE INDEX IF NOT EXISTS idx_customer_memory_visitor ON customer_memory (visitor_id);
 
@@ -4364,3 +4365,783 @@ ALTER TABLE hot_click_pedido_tb ADD COLUMN IF NOT EXISTS es_prueba BOOLEAN NOT N
 -- payment intent; al cumplirse este plazo HotClick lo cancela (POST /cancel) y libera stock solo si un GET
 -- confirma canceled. Aditiva: columna nueva nullable, no toca filas existentes.
 ALTER TABLE hot_click_pago_tb ADD COLUMN IF NOT EXISTS plazo_interno_sinpe TIMESTAMP NULL;
+
+-- ====================================================
+-- V200 Admin: suspensión manual por impago y "Dar 3 días extra" (26-oct-2026). Aditiva: tabla nueva, no toca filas
+-- existentes ni borra datos. Una extensión por ciclo de impago (UNIQUE suscripcion_id = la mensualidad VENCIDA).
+-- Durante la extensión la empresa queda en estado_empresa='EXTENSION_IMPAGO' (oculta, sin ventas nuevas);
+-- al vencer vuelve a 'SUSPENDIDO_IMPAGO'. La bitácora (admin, motivo, hora) va en hot_click_auditoria_admin_tb.
+CREATE TABLE IF NOT EXISTS hot_click_suspension_extension_tb (
+    id_extension      BIGSERIAL    PRIMARY KEY,
+    fk_id_empresa     BIGINT       NOT NULL REFERENCES hot_click_empresa_tb (id_empresa),
+    suscripcion_id    BIGINT       NOT NULL,
+    gracia_desde      TIMESTAMP    NOT NULL,
+    gracia_hasta      TIMESTAMP    NOT NULL,
+    otorgada_en       TIMESTAMP    NOT NULL,
+    vence_en          TIMESTAMP    NOT NULL,
+    admin_id          BIGINT       NULL,
+    admin_email       VARCHAR(150) NULL,
+    motivo            VARCHAR(500) NOT NULL,
+    CONSTRAINT uq_suspension_extension_ciclo UNIQUE (suscripcion_id)
+);
+CREATE INDEX IF NOT EXISTS idx_suspension_extension_empresa ON hot_click_suspension_extension_tb (fk_id_empresa, vence_en);
+
+-- ====================================================
+-- V206 Trial del plan Emprendedor (27-oct-2026). Aditiva: columnas NULL e índices, no toca filas existentes.
+-- Primeros N negocios (cupo configurable, 70 por defecto) con trial de M días (90 por defecto); luego US$9/mes por ONVO.
+-- trial_emprendedor_pos UNIQUE = defensa extra contra puestos duplicados.
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS trial_emprendedor_hasta DATE;
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS trial_emprendedor_pos INTEGER;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_empresa_trial_emprendedor_pos
+    ON hot_click_empresa_tb (trial_emprendedor_pos);
+CREATE INDEX IF NOT EXISTS idx_empresa_trial_emprendedor_hasta
+    ON hot_click_empresa_tb (trial_emprendedor_hasta) WHERE trial_emprendedor_hasta IS NOT NULL;
+
+-- ====================================================
+-- V207 Cupo Emprendedor: un puesto por persona (27-oct-2026). Aditiva: dos columnas NULL, dos índices únicos y un trigger.
+-- El puesto del trial se asigna al APROBAR el negocio (no al registrarlo) y es de UNA persona: el titular del puesto
+-- (usuario propietario y correo verificado, normalizado) queda en la propia fila de la empresa con UNIQUE, así que la BD
+-- rechaza un segundo puesto para la misma persona aunque el código falle. Los NULL no chocan entre sí en PostgreSQL.
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS trial_emprendedor_titular_usuario BIGINT;
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS trial_emprendedor_titular_correo VARCHAR(160);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_empresa_trial_emprendedor_titular_usuario
+    ON hot_click_empresa_tb (trial_emprendedor_titular_usuario);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_empresa_trial_emprendedor_titular_correo
+    ON hot_click_empresa_tb (trial_emprendedor_titular_correo);
+
+-- Si se borra un negocio que aún estaba en trial, su puesto vuelve al cupo (atómico, nunca bajo 0).
+-- El rechazo desde la app libera por su lado con un UPDATE condicionado (sin doble liberación).
+CREATE OR REPLACE FUNCTION fn_cupo_emprendedor_liberar_al_borrar() RETURNS trigger AS $fn$
+BEGIN
+    IF OLD.trial_emprendedor_pos IS NOT NULL AND OLD.estado_plan = 'TRIAL' THEN
+        UPDATE hot_click_cupo_emprendedor_tb SET usados = usados - 1 WHERE id = 1 AND usados > 0;
+    END IF;
+    RETURN OLD;
+END;
+$fn$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE TRIGGER trg_cupo_emprendedor_liberar_al_borrar
+    AFTER DELETE ON hot_click_empresa_tb
+    FOR EACH ROW EXECUTE FUNCTION fn_cupo_emprendedor_liberar_al_borrar();
+
+-- ====================================================
+-- V215 Pago con reembolso parcial (PR #460, 31-oct-2026). Cobro parcial con un paquete cancelado en paralelo:
+-- el pago sigue CAPTURADO y acá queda el monto que se debe devolver y el ya devuelto.
+-- Aditiva: columnas nuevas nullables, no toca filas existentes.
+ALTER TABLE hot_click_pago_tb ADD COLUMN IF NOT EXISTS monto_reembolso_pendiente INTEGER;
+ALTER TABLE hot_click_pago_tb ADD COLUMN IF NOT EXISTS monto_reembolsado INTEGER;
+
+-- V216 (31-oct-2026): dedupe del aviso al admin por cobro de ONVO sobre grupo cancelado (REEMBOLSO_PENDIENTE).
+-- Aditiva: una columna NULL. NULL = aún sin avisar; el UPDATE condicional sobre NULL deja un solo correo por pago.
+ALTER TABLE hot_click_pago_tb ADD COLUMN IF NOT EXISTS aviso_reembolso_admin_en TIMESTAMP;
+
+-- V217 (31-oct-2026): BAJOs de #466 sobre el aviso al admin por REEMBOLSO_PENDIENTE.
+-- aviso_reembolso_admin_en pasa a ser la marca del claim (lease); el envío confirmado queda en
+-- aviso_reembolso_admin_enviado_en y los intentos en aviso_reembolso_admin_intentos (tope del barrido).
+-- aviso_reembolso_resumen_pendiente: REEMBOLSO_PENDIENTE anteriores a V217 que nunca se avisaron; van en UN
+-- correo resumen en el primer barrido (decisión del Mentor, punto 4 de #477), no en avisos individuales.
+-- Aditiva. Backfill: lo que ya tenía marca se considera enviado, así el barrido no reenvía avisos viejos.
+ALTER TABLE hot_click_pago_tb ADD COLUMN IF NOT EXISTS aviso_reembolso_admin_enviado_en TIMESTAMP;
+ALTER TABLE hot_click_pago_tb ADD COLUMN IF NOT EXISTS aviso_reembolso_admin_intentos INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE hot_click_pago_tb ADD COLUMN IF NOT EXISTS aviso_reembolso_resumen_pendiente BOOLEAN NOT NULL DEFAULT FALSE;
+UPDATE hot_click_pago_tb
+   SET aviso_reembolso_admin_enviado_en = aviso_reembolso_admin_en
+ WHERE aviso_reembolso_admin_en IS NOT NULL AND aviso_reembolso_admin_enviado_en IS NULL;
+UPDATE hot_click_pago_tb
+   SET aviso_reembolso_resumen_pendiente = TRUE
+ WHERE estado_pago = 'REEMBOLSO_PENDIENTE' AND aviso_reembolso_admin_en IS NULL
+   AND aviso_reembolso_admin_enviado_en IS NULL;
+
+-- V218 (31-oct-2026): search_path fijo en las SECURITY DEFINER de pagos y seed admin a @hotclick.lat (BAJOs de #484).
+DO $$
+DECLARE
+    f RECORD;
+BEGIN
+    FOR f IN
+        SELECT p.oid::regprocedure AS firma
+          FROM pg_proc p
+          JOIN pg_namespace n ON n.oid = p.pronamespace
+         WHERE n.nspname = 'public'
+           AND p.proname IN ('fn_crear_pago', 'fn_obtener_pago_por_token')
+    LOOP
+        EXECUTE format('ALTER FUNCTION %s SET search_path = pg_catalog, public, pg_temp', f.firma);
+    END LOOP;
+END
+$$;
+
+-- El seed de V1 vive en la tabla legada entre comillas "HOT_CLICK_USUARIO_TB" (puede no existir).
+DO $$
+BEGIN
+    IF to_regclass('public."HOT_CLICK_USUARIO_TB"') IS NOT NULL THEN
+        UPDATE "HOT_CLICK_USUARIO_TB"
+           SET "CORREO" = 'admin@hotclick.lat'
+         WHERE lower("CORREO") = 'admin@hotclick.com'
+           AND NOT EXISTS (SELECT 1 FROM "HOT_CLICK_USUARIO_TB" u2 WHERE lower(u2."CORREO") = 'admin@hotclick.lat');
+    END IF;
+END
+$$;
+
+-- Admin de plataforma (JPA / DataSeeder): Constants.CORREO_ADMIN pasa a admin@hotclick.lat.
+UPDATE hot_click_usuario_tb
+   SET correo = 'admin@hotclick.lat'
+ WHERE lower(correo) = 'admin@hotclick.com'
+   AND NOT EXISTS (SELECT 1 FROM hot_click_usuario_tb u2 WHERE lower(u2.correo) = 'admin@hotclick.lat');
+
+UPDATE hot_click_empresa_tb
+   SET correo_empresa = 'admin@hotclick.lat'
+ WHERE lower(correo_empresa) = 'admin@hotclick.com'
+   AND NOT EXISTS (SELECT 1 FROM hot_click_empresa_tb e2 WHERE lower(e2.correo_empresa) = 'admin@hotclick.lat');
+
+-- V220 (01-nov-2026) QA3-023: plan elegido sin pago confirmado. La suscripción conserva el plan vigente en
+-- fk_id_plan y el nuevo queda acá hasta que el webhook ONVO verificado lo aplica. Aditiva.
+ALTER TABLE hot_click_suscripcion_tb ADD COLUMN IF NOT EXISTS fk_id_plan_pendiente BIGINT
+    REFERENCES hot_click_plan_tb(id_plan);
+
+-- V221 (01-nov-2026): FK de pagos hacia las tablas viejas en MAYÚSCULAS -> tablas JPA en minúsculas (ALTO QA5, checkout 500).
+-- V221: reapunta las FK de pagos que quedaron hacia las tablas viejas en mayúsculas
+-- ("HOT_CLICK_PEDIDO_TB", "HOT_CLICK_USUARIO_TB", "HOT_CLICK_ESTADO_TB"), vacías en uso real,
+-- hacia las tablas que usa JPA (hot_click_pedido_tb, hot_click_usuario_tb, hot_click_estado_tb).
+-- Con la FK vieja todo checkout que crea el pago falla (violación de FK -> 500).
+-- Idempotente y solo aditiva: cada FK se toca solo si hoy referencia la tabla en mayúsculas y
+-- la tabla en minúsculas existe. Si ya apunta bien (p. ej. corregida a mano), no hace nada.
+-- No borra tablas ni datos. Se agrega NOT VALID y luego se intenta VALIDATE; si hay filas
+-- huérfanas queda NOT VALID (igual se aplica a filas nuevas) y se avisa con WARNING.
+DO $$
+DECLARE
+    r RECORD;
+    v_ref_actual TEXT;
+BEGIN
+    FOR r IN
+        SELECT * FROM (VALUES
+            ('hot_click_pago_tb',             'hot_click_pago_tb_fk_id_pedido_fkey',             'fk_id_pedido',  'HOT_CLICK_PEDIDO_TB',  'hot_click_pedido_tb',  'id_pedido'),
+            ('hot_click_pago_tb',             'hot_click_pago_tb_fk_id_usuario_fkey',            'fk_id_usuario', 'HOT_CLICK_USUARIO_TB', 'hot_click_usuario_tb', 'id_usuario'),
+            ('hot_click_pago_tb',             'hot_click_pago_tb_fk_id_estado_fkey',             'fk_id_estado',  'HOT_CLICK_ESTADO_TB',  'hot_click_estado_tb',  'id_estado'),
+            ('hot_click_payment_log_tb',      'hot_click_payment_log_tb_fk_id_usuario_fkey',     'fk_id_usuario', 'HOT_CLICK_USUARIO_TB', 'hot_click_usuario_tb', 'id_usuario'),
+            ('hot_click_transaccion_pago_tb', 'hot_click_transaccion_pago_tb_fk_id_estado_fkey', 'fk_id_estado',  'HOT_CLICK_ESTADO_TB',  'hot_click_estado_tb',  'id_estado'),
+            ('hot_click_webhook_event_tb',    'hot_click_webhook_event_tb_fk_id_estado_fkey',    'fk_id_estado',  'HOT_CLICK_ESTADO_TB',  'hot_click_estado_tb',  'id_estado')
+        ) AS t(tabla, fk, col, ref_vieja, ref_nueva, ref_col)
+    LOOP
+        SELECT rt.relname INTO v_ref_actual
+          FROM pg_constraint c
+          JOIN pg_class st ON st.oid = c.conrelid
+          JOIN pg_namespace n ON n.oid = st.relnamespace
+          JOIN pg_class rt ON rt.oid = c.confrelid
+         WHERE c.contype = 'f' AND c.conname = r.fk AND st.relname = r.tabla
+           AND n.nspname = current_schema();
+
+        IF v_ref_actual IS DISTINCT FROM r.ref_vieja THEN
+            CONTINUE; -- no existe o ya apunta a otra tabla: nada que hacer
+        END IF;
+        IF to_regclass(format('%I.%I', current_schema(), r.ref_nueva)) IS NULL THEN
+            RAISE WARNING 'V221: % sigue hacia "%": no existe %', r.fk, r.ref_vieja, r.ref_nueva;
+            CONTINUE;
+        END IF;
+
+        EXECUTE format('ALTER TABLE %I DROP CONSTRAINT %I', r.tabla, r.fk);
+        EXECUTE format('ALTER TABLE %I ADD CONSTRAINT %I FOREIGN KEY (%I) REFERENCES %I (%I) NOT VALID',
+                       r.tabla, r.fk, r.col, r.ref_nueva, r.ref_col);
+        BEGIN
+            EXECUTE format('ALTER TABLE %I VALIDATE CONSTRAINT %I', r.tabla, r.fk);
+        EXCEPTION WHEN foreign_key_violation THEN
+            RAISE WARNING 'V221: % queda NOT VALID (filas huérfanas previas)', r.fk;
+        END;
+    END LOOP;
+END $$;
+
+-- V222 (02-nov-2026) HC-CICD-002: tipos de OTP REGISTRO y RESET_PASSWORD en la tabla JPA (forgot-password y registro sin correo en base desde V1).
+-- V222 (HC-CICD-002): siembra los tipos de OTP REGISTRO y RESET_PASSWORD en la tabla que lee JPA
+-- (hot_click_tipo_otp_tb). V1 los insertó solo en la tabla vieja "HOT_CLICK_TIPO_OTP_TB" (mayúsculas),
+-- así que en una base creada desde V1 forgot-password y el registro fallaban con
+-- "tipo de OTP no configurado". Valores copiados de V1: 300 s, 6 dígitos, estado 1 (ACTIVO).
+-- Idempotente: si la fila ya existe (prod) no hace nada; no edita filas existentes.
+CREATE TABLE IF NOT EXISTS hot_click_tipo_otp_tb (
+    id_tipo_otp           SERIAL PRIMARY KEY,
+    nombre                VARCHAR(30)  NOT NULL UNIQUE,
+    tiempo_expiracion_seg INTEGER      NOT NULL DEFAULT 300,
+    longitud_codigo       INTEGER      NOT NULL DEFAULT 6,
+    fk_id_estado          INTEGER      NOT NULL DEFAULT 1
+);
+
+INSERT INTO hot_click_tipo_otp_tb (nombre, tiempo_expiracion_seg, longitud_codigo, fk_id_estado)
+SELECT v.nombre, v.seg, v.longitud, v.estado
+  FROM (VALUES ('REGISTRO', 300, 6, 1), ('RESET_PASSWORD', 300, 6, 1)) AS v(nombre, seg, longitud, estado)
+ WHERE NOT EXISTS (SELECT 1 FROM hot_click_tipo_otp_tb t WHERE t.nombre = v.nombre);
+
+-- V223 (03-nov-2026) BAJO QA7-B1 (b): marca de la última reconsulta en ONVO de un pago cerrado (FALLIDO/CANCELADO).
+-- El respaldo ordenaba por fecha_creacion DESC con un lote y los más viejos de la ventana podían no revisarse nunca;
+-- ahora rota por esta marca (NULL primero). Aditiva: una columna nullable, sin backfill ni cambios de datos.
+ALTER TABLE hot_click_pago_tb ADD COLUMN IF NOT EXISTS reconsulta_cerrado_en TIMESTAMP;
+
+-- V229 (04-nov-2026) ALTO-01: cancelar un pedido que nunca reservó (p. ej. MANUAL PENDIENTE) liberaba reservas
+-- de otros pedidos del mismo producto (sobreventa). Aditiva: columna nullable que marca que ESTE pedido tiene
+-- unidades en stock_reservado. Solo se libera o consume la reserva si la marca está puesta, y se limpia al hacerlo
+-- (idempotente).
+ALTER TABLE hot_click_pedido_tb ADD COLUMN IF NOT EXISTS stock_reservado_en TIMESTAMP;
+
+-- Pedidos vivos que ya reservaron: los del checkout y la tienda pública (origen ONLINE) que siguen pendientes y no
+-- consumieron stock. Los MANUAL y POS nunca reservaron por pedido y quedan sin marca.
+UPDATE hot_click_pedido_tb
+   SET stock_reservado_en = COALESCE(fecha_pedido, NOW())
+ WHERE stock_reservado_en IS NULL
+   AND stock_descontado_en IS NULL
+   AND COALESCE(origen, 'ONLINE') = 'ONLINE'
+   AND estado_pedido IN ('PENDIENTE', 'PENDIENTE_COMPROBANTE', 'PENDIENTE_APROBACION');
+
+-- V230 (04-nov-2026) ALTO-01 (transición): V229 marcaba por origen ONLINE, pero ese origen no separa los manuales.
+-- Pedido.origen vale ONLINE por defecto: /pedidos/manual no forzaba MANUAL antes de 3060b2a11 (03-nov-2026), y
+-- POST /pedidos y VentaService tampoco lo fijan. Ninguno de esos caminos reservó. Se marca solo por el camino que
+-- reservó:
+--   * checkout con tarjeta o SINPE (CheckoutGrupoFactory): grupo_pago siempre presente;
+--   * tienda pública invitado (StorefrontGuestOrderService): sin grupo_pago, envío DOMICILIO/RETIRO (valores del DTO
+--     de la tienda; el panel usa ENVIO_A_DOMICILIO/RETIRO_EN_TIENDA), cliente_nombre obligatorio (el pedido manual nunca
+--     lo pone) y sin Pago (mismo criterio que ReservaTiendaVencidaService).
+-- Aditiva: no cambia el esquema, solo la marca nullable de V229 (V229 queda intacta por si ya corrió en algún ambiente).
+UPDATE hot_click_pedido_tb
+   SET stock_reservado_en = NULL
+ WHERE stock_reservado_en IS NOT NULL
+   AND NOT COALESCE((
+        estado_pedido IN ('PENDIENTE', 'PENDIENTE_COMPROBANTE', 'PENDIENTE_APROBACION')
+    AND stock_descontado_en IS NULL
+    AND COALESCE(origen, 'ONLINE') = 'ONLINE'
+    AND (grupo_pago IS NOT NULL
+         OR (UPPER(metodo_envio) IN ('DOMICILIO', 'RETIRO')
+             AND cliente_nombre IS NOT NULL
+             AND NOT EXISTS (SELECT 1 FROM hot_click_pago_tb g WHERE g.fk_id_pedido = hot_click_pedido_tb.id_pedido)))
+   ), FALSE);
+
+UPDATE hot_click_pedido_tb
+   SET stock_reservado_en = COALESCE(fecha_pedido, NOW())
+ WHERE stock_reservado_en IS NULL
+   AND estado_pedido IN ('PENDIENTE', 'PENDIENTE_COMPROBANTE', 'PENDIENTE_APROBACION')
+   AND stock_descontado_en IS NULL
+   AND COALESCE(origen, 'ONLINE') = 'ONLINE'
+   AND (grupo_pago IS NOT NULL
+        OR (UPPER(metodo_envio) IN ('DOMICILIO', 'RETIRO')
+            AND cliente_nombre IS NOT NULL
+            AND NOT EXISTS (SELECT 1 FROM hot_click_pago_tb g WHERE g.fk_id_pedido = hot_click_pedido_tb.id_pedido)));
+
+-- V235 (08-nov-2026) Excepción QA de un solo uso: alta PYME a cobro TEST.
+-- Aditiva: solo la tabla vacía y sus índices. No inserta filas, correos ni fechas de fixture.
+-- La activación escribe la fila recién cuando el flag de servidor, el perfil dev/test y ONVO TEST
+-- coinciden (QaAltaPymeTestService). En prod esa puerta no abre, así que esta migración no deja datos de QA.
+-- No toca cupos, precios, negocios existentes ni migraciones ya aplicadas.
+CREATE TABLE IF NOT EXISTS hot_click_qa_alta_pyme_test_tb (
+    id                  SMALLINT PRIMARY KEY,
+    correo_normalizado  VARCHAR(160) NOT NULL,
+    plan_destino        VARCHAR(30)  NOT NULL,
+    estado              VARCHAR(20)  NOT NULL,
+    vence_en            TIMESTAMP    NOT NULL,
+    consumido_en        TIMESTAMP,
+    revocado_en         TIMESTAMP,
+    empresa_id          BIGINT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_qa_alta_pyme_test_correo
+    ON hot_click_qa_alta_pyme_test_tb (correo_normalizado);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_qa_alta_pyme_test_empresa
+    ON hot_click_qa_alta_pyme_test_tb (empresa_id) WHERE empresa_id IS NOT NULL;
+
+-- V236: motivo enmascarado cuando ONVO rechaza POST /v1/refunds (el pago queda REEMBOLSO_PENDIENTE).
+-- Aditiva: columna nullable, sin backfill.
+ALTER TABLE hot_click_pago_tb ADD COLUMN IF NOT EXISTS reembolso_error VARCHAR(300);
+
+
+-- V237: payment intent de ONVO de la checkout session (sirve si la sesión da 404). Aditiva, sin backfill.
+ALTER TABLE hot_click_pago_tb ADD COLUMN IF NOT EXISTS onvo_payment_intent_id VARCHAR(64);
+CREATE INDEX IF NOT EXISTS idx_hot_click_pago_onvo_payment_intent_id ON hot_click_pago_tb (onvo_payment_intent_id);
+
+-- V238: intención explícita de cancelar y conciliación durable de pagos ONVO cerrados. Aditiva, sin backfill.
+ALTER TABLE hot_click_pago_tb ADD COLUMN IF NOT EXISTS cancelacion_solicitada_en TIMESTAMP;
+ALTER TABLE hot_click_pago_tb ADD COLUMN IF NOT EXISTS cancelacion_solicitada_origen VARCHAR(20);
+ALTER TABLE hot_click_pago_tb ADD COLUMN IF NOT EXISTS conciliacion_intentos INTEGER;
+ALTER TABLE hot_click_pago_tb ADD COLUMN IF NOT EXISTS conciliacion_proxima_en TIMESTAMP;
+ALTER TABLE hot_click_pago_tb ADD COLUMN IF NOT EXISTS conciliacion_resuelta_en TIMESTAMP;
+ALTER TABLE hot_click_pago_tb ADD COLUMN IF NOT EXISTS conciliacion_sin_referencia_en TIMESTAMP;
+CREATE INDEX IF NOT EXISTS idx_hot_click_pago_conciliacion_pendiente
+    ON hot_click_pago_tb (conciliacion_proxima_en)
+    WHERE conciliacion_resuelta_en IS NULL AND estado_pago IN ('FALLIDO', 'CANCELADO');
+-- V239 (16-nov-2026): invitaciones de equipo pendientes. Invitar (cuenta existente o nueva) ya no agrega al miembro:
+-- crea una invitación de un solo uso que la persona acepta con el enlace del correo. Solo se guarda el SHA-256 del
+-- token. Aditiva e idempotente.
+CREATE TABLE IF NOT EXISTS hot_click_invitacion_equipo_tb (
+    id_invitacion      BIGSERIAL PRIMARY KEY,
+    fk_id_empresa      BIGINT       NOT NULL REFERENCES hot_click_empresa_tb (id_empresa) ON DELETE CASCADE,
+    correo             VARCHAR(150) NOT NULL,
+    nombre             VARCHAR(150) NOT NULL,
+    telefono           VARCHAR(30),
+    rol_en_empresa     VARCHAR(30)  NOT NULL,
+    token_hash         VARCHAR(64)  NOT NULL,
+    vence_en           TIMESTAMP    NOT NULL,
+    usado_en           TIMESTAMP,
+    revocado_en        TIMESTAMP,
+    fecha_creacion     TIMESTAMP    NOT NULL,
+    fk_id_usuario_invita BIGINT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_invitacion_equipo_token_hash
+    ON hot_click_invitacion_equipo_tb (token_hash);
+-- Una sola invitación viva por correo y negocio.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_invitacion_equipo_pendiente
+    ON hot_click_invitacion_equipo_tb (fk_id_empresa, correo)
+    WHERE usado_en IS NULL AND revocado_en IS NULL;
+
+-- V240__usuario_motivo_eliminacion.sql
+ALTER TABLE hot_click_usuario_tb ADD COLUMN IF NOT EXISTS motivo_eliminacion VARCHAR(40);
+
+-- V241__empresa_es_prueba.sql
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS es_prueba BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- V242__telegram_vinculacion_version.sql
+ALTER TABLE hot_click_telegram_vinculacion_tb ADD COLUMN IF NOT EXISTS version INTEGER NOT NULL DEFAULT 0;
+
+-- ═══ V243 (23-nov-2026): pedidos del comprador por Telegram ═══
+--  * ubicacion de entrega estructurada del pedido (fuente, enlace normalizado, lat/lng) sin tocar direccion_entrega
+--  * token de retiro en tienda: opaco, de un solo uso, vence a las 4 h del pago confirmado
+CREATE TABLE IF NOT EXISTS hot_click_telegram_comprador_sesion_tb (
+    id_sesion          BIGSERIAL PRIMARY KEY,
+    chat_id            BIGINT       NOT NULL,
+    fk_id_empresa      BIGINT       NOT NULL REFERENCES hot_click_empresa_tb (id_empresa) ON DELETE CASCADE,
+    paso               VARCHAR(30)  NOT NULL,
+    contexto           TEXT,
+    fk_id_pedido       BIGINT       REFERENCES hot_click_pedido_tb (id_pedido) ON DELETE SET NULL,
+    fecha_creacion     TIMESTAMP    NOT NULL,
+    ultima_actividad   TIMESTAMP    NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_tg_comprador_sesion_chat
+    ON hot_click_telegram_comprador_sesion_tb (chat_id);
+CREATE INDEX IF NOT EXISTS idx_tg_comprador_sesion_pedido
+    ON hot_click_telegram_comprador_sesion_tb (fk_id_pedido);
+CREATE INDEX IF NOT EXISTS idx_tg_comprador_sesion_actividad
+    ON hot_click_telegram_comprador_sesion_tb (ultima_actividad);
+
+CREATE TABLE IF NOT EXISTS hot_click_pedido_entrega_tb (
+    id_entrega         BIGSERIAL PRIMARY KEY,
+    fk_id_pedido       BIGINT       NOT NULL REFERENCES hot_click_pedido_tb (id_pedido) ON DELETE CASCADE,
+    fuente             VARCHAR(20)  NOT NULL,
+    direccion_texto    VARCHAR(500),
+    url_normalizada    VARCHAR(500),
+    lat                DOUBLE PRECISION,
+    lng                DOUBLE PRECISION,
+    fecha_creacion     TIMESTAMP    NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_pedido_entrega_pedido
+    ON hot_click_pedido_entrega_tb (fk_id_pedido);
+
+CREATE TABLE IF NOT EXISTS hot_click_pedido_retiro_token_tb (
+    id_retiro_token    BIGSERIAL PRIMARY KEY,
+    token              VARCHAR(64)  NOT NULL,
+    fk_id_pedido       BIGINT       NOT NULL REFERENCES hot_click_pedido_tb (id_pedido) ON DELETE CASCADE,
+    fk_id_empresa      BIGINT       NOT NULL REFERENCES hot_click_empresa_tb (id_empresa) ON DELETE CASCADE,
+    estado             VARCHAR(15)  NOT NULL,
+    expira             TIMESTAMP    NOT NULL,
+    fecha_creacion     TIMESTAMP    NOT NULL,
+    fecha_canje        TIMESTAMP,
+    fk_id_usuario_canje BIGINT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_pedido_retiro_token
+    ON hot_click_pedido_retiro_token_tb (token);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_pedido_retiro_token_pedido
+    ON hot_click_pedido_retiro_token_tb (fk_id_pedido);
+-- barrido de vencidos
+CREATE INDEX IF NOT EXISTS idx_pedido_retiro_token_barrido
+    ON hot_click_pedido_retiro_token_tb (estado, expira);
+
+-- ── V244: base fiscal (reglas de plataforma + situación fiscal del negocio) ──
+-- y situación fiscal por negocio. Aditiva e idempotente: no borra ni reescribe datos existentes.
+CREATE TABLE IF NOT EXISTS hot_click_config_fiscal_tb (
+    id BIGINT PRIMARY KEY,
+    regimen_hotclick VARCHAR(20) NOT NULL DEFAULT 'SIMPLIFICADO',
+    extra_no_inscrito_pct NUMERIC(5,2) NOT NULL DEFAULT 14.00,
+    dias_enviar_factura INTEGER NOT NULL DEFAULT 7,
+    onvo_pago_minimo_crc INTEGER NOT NULL DEFAULT 20000,
+    onvo_costo_pago_crc INTEGER NOT NULL DEFAULT 0,
+    CONSTRAINT ck_config_fiscal_regimen CHECK (regimen_hotclick IN ('SIMPLIFICADO', 'TRADICIONAL')),
+    CONSTRAINT ck_config_fiscal_extra CHECK (extra_no_inscrito_pct BETWEEN 0 AND 50),
+    CONSTRAINT ck_config_fiscal_dias CHECK (dias_enviar_factura BETWEEN 1 AND 60),
+    CONSTRAINT ck_config_fiscal_minimo CHECK (onvo_pago_minimo_crc BETWEEN 0 AND 10000000),
+    CONSTRAINT ck_config_fiscal_costo CHECK (onvo_costo_pago_crc BETWEEN 0 AND 100000)
+);
+
+-- Situación fiscal del negocio. NULL = sin declarar: paga el extra igual que NO_INSCRITO.
+-- Valores: INSCRITO | REGIMEN_SIMPLIFICADO | NO_INSCRITO (validado en la aplicación).
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS situacion_fiscal VARCHAR(25);
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS cedula_fiscal VARCHAR(12);
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS nombre_fiscal VARCHAR(150);
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS actividad_fiscal VARCHAR(150);
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS correo_facturacion VARCHAR(150);
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS fecha_situacion_fiscal TIMESTAMP;
+
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS fiscal_verificado BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS fiscal_verificado_por BIGINT;
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS fecha_fiscal_verificado TIMESTAMP;
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS fiscal_verif_auto VARCHAR(20);
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS fiscal_verif_auto_detalle VARCHAR(2000);
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS fiscal_verif_auto_fecha TIMESTAMP;
+-- Declaración jurada: quién aceptó ser representante o autorizado y que los datos son verdaderos, y cuándo (sin IP).
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS fiscal_declaracion_fecha TIMESTAMP;
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS fiscal_declaracion_por BIGINT;
+
+-- V245 (Fase 3 fiscal): comisión por negocio sincronizada a ONVO (marketplaceAppFee) y enlaces de pago único
+-- para cobrar facturas tardías. Aditiva e idempotente: no borra ni reescribe datos.
+ALTER TABLE hot_click_empresa_cuenta_onvo_tb ADD COLUMN IF NOT EXISTS fee_enviado_pct NUMERIC(5,2);
+ALTER TABLE hot_click_empresa_cuenta_onvo_tb ADD COLUMN IF NOT EXISTS fee_enviado_en TIMESTAMP;
+ALTER TABLE hot_click_empresa_cuenta_onvo_tb ADD COLUMN IF NOT EXISTS fee_pendiente BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE hot_click_empresa_cuenta_onvo_tb ADD COLUMN IF NOT EXISTS fee_intentos INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE hot_click_empresa_cuenta_onvo_tb ADD COLUMN IF NOT EXISTS fee_ultimo_error VARCHAR(300);
+
+CREATE TABLE IF NOT EXISTS hot_click_enlace_pago_onvo_tb (
+    id_enlace_pago BIGSERIAL PRIMARY KEY,
+    fk_id_empresa BIGINT NOT NULL,
+    monto_crc INTEGER NOT NULL,
+    motivo VARCHAR(200) NOT NULL,
+    onvo_session_id VARCHAR(100) NOT NULL,
+    url VARCHAR(1000) NOT NULL,
+    estado VARCHAR(15) NOT NULL DEFAULT 'CREADO',
+    creado_en TIMESTAMP NOT NULL DEFAULT NOW(),
+    pagado_en TIMESTAMP,
+    cerrado_en TIMESTAMP,
+    CONSTRAINT ck_enlace_pago_estado CHECK (estado IN ('CREADO', 'PAGADO', 'EXPIRADO', 'CANCELADO')),
+    CONSTRAINT ck_enlace_pago_monto CHECK (monto_crc > 0)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_enlace_pago_session ON hot_click_enlace_pago_onvo_tb (onvo_session_id);
+CREATE INDEX IF NOT EXISTS ix_enlace_pago_empresa_estado ON hot_click_enlace_pago_onvo_tb (fk_id_empresa, estado);
+
+-- Pedidos cobrados en ONVO a nombre de una cuenta conectada con su % ya sincronizado: ONVO retiene la comisión
+-- de HotClick (marketplaceAppFee), así que HotClick no la vuelve a descontar ni acredita el neto al wallet.
+CREATE TABLE IF NOT EXISTS hot_click_pedido_retencion_onvo_tb (
+    id_retencion BIGSERIAL PRIMARY KEY,
+    fk_id_pedido BIGINT NOT NULL,
+    onvo_account_id VARCHAR(100) NOT NULL,
+    onvo_session_id VARCHAR(100),
+    estado VARCHAR(12) NOT NULL DEFAULT 'RETENIDA',
+    fee_pct NUMERIC(5,2) NOT NULL,
+    creado_en TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_pedido_retencion_onvo_pedido ON hot_click_pedido_retencion_onvo_tb (fk_id_pedido);
+CREATE INDEX IF NOT EXISTS ix_pedido_retencion_onvo_sesion ON hot_click_pedido_retencion_onvo_tb (onvo_session_id);
+-- Un solo enlace de pago abierto por negocio, también ante altas simultáneas.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_enlace_pago_abierto_empresa ON hot_click_enlace_pago_onvo_tb (fk_id_empresa) WHERE estado = 'CREADO';
+-- Interruptores del cobro por ONVO, apagados hasta validarlos contra el sandbox de ONVO.
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS onvo_cobro_a_nombre_negocio BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS onvo_enlaces_pago BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- V262 (Fase 2 fiscal): factura que cada negocio le emite a HotClick por cada quincena, y el interruptor
+-- del mensaje receptor (aceptación). Aditiva e idempotente: no borra ni reescribe datos existentes.
+-- Estados: PENDIENTE | RECIBIDA | ACEPTADA | RECHAZADA | VENCIDA | NO_APLICA (validado en la base y en la aplicación).
+-- Sin llave foránea a la empresa: la factura es un documento fiscal y debe sobrevivir a la cuenta del negocio.
+CREATE TABLE IF NOT EXISTS hot_click_factura_negocio_tb (
+    id_factura_negocio BIGSERIAL PRIMARY KEY,
+    fk_id_empresa BIGINT NOT NULL,
+    periodo_desde DATE NOT NULL,
+    periodo_hasta DATE NOT NULL,
+    monto_crc BIGINT NOT NULL DEFAULT 0,
+    fecha_limite DATE NOT NULL,
+    estado VARCHAR(15) NOT NULL,
+    clave_xml VARCHAR(50),
+    cedula_emisor VARCHAR(12),
+    total_factura_crc BIGINT,
+    total_iva_crc BIGINT,
+    xml_path VARCHAR(500),
+    mensaje_validacion VARCHAR(2000),
+    revisada BOOLEAN NOT NULL DEFAULT FALSE,
+    revisada_por BIGINT,
+    fecha_revision TIMESTAMP,
+    fecha_recibida TIMESTAMP,
+    desglose_json TEXT,
+    ultimo_recordatorio TIMESTAMP,
+    recordatorios INTEGER NOT NULL DEFAULT 0,
+    mensaje_receptor_estado VARCHAR(30),
+    mensaje_receptor_detalle VARCHAR(500),
+    mensaje_receptor_fecha TIMESTAMP,
+    fecha_limite_mensaje_receptor DATE,
+    xml_respuesta_path VARCHAR(500),
+    respuesta_hacienda_estado VARCHAR(20),
+    fecha_creacion TIMESTAMP NOT NULL,
+    fecha_actualizacion TIMESTAMP NOT NULL,
+    CONSTRAINT ck_factura_negocio_estado CHECK (estado IN
+        ('PENDIENTE', 'RECIBIDA', 'ACEPTADA', 'RECHAZADA', 'VENCIDA', 'NO_APLICA')),
+    CONSTRAINT ck_factura_negocio_periodo CHECK (periodo_hasta >= periodo_desde)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_factura_negocio_empresa_periodo
+    ON hot_click_factura_negocio_tb (fk_id_empresa, periodo_desde, periodo_hasta);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_factura_negocio_clave
+    ON hot_click_factura_negocio_tb (clave_xml);
+CREATE INDEX IF NOT EXISTS idx_factura_negocio_estado_limite
+    ON hot_click_factura_negocio_tb (estado, fecha_limite);
+
+-- Interruptor del mensaje receptor: apagado por defecto. Con el interruptor apagado no se firma ni se envía nada a Hacienda.
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS hacienda_mensaje_receptor_habilitado BOOLEAN NOT NULL DEFAULT FALSE;
+-- Tolerancia interna (colones) al comparar la factura del negocio con lo que se le debe. Decisión interna: Hacienda no publica una.
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS tolerancia_factura_negocio_crc INTEGER NOT NULL DEFAULT 1;
+-- Base de la factura del negocio: NETO (producto menos comisión) o BRUTO (precio del producto). Lo decide el contador del dueño.
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS base_factura_negocio VARCHAR(10) NOT NULL DEFAULT 'NETO';
+
+-- Revisión de seguridad de la Fase 2 (aditivo):
+-- cédula fiscal verificada al generar el registro (el XML se valida contra esta foto, no contra la actual);
+ALTER TABLE hot_click_factura_negocio_tb ADD COLUMN IF NOT EXISTS cedula_fiscal_esperada VARCHAR(12);
+-- bloqueo optimista contra dos subidas o aprobaciones a la vez;
+ALTER TABLE hot_click_factura_negocio_tb ADD COLUMN IF NOT EXISTS version BIGINT NOT NULL DEFAULT 0;
+-- el enlace de pago puede quedar atado a una factura: solo esa factura lo cancela al aprobarse.
+ALTER TABLE hot_click_enlace_pago_onvo_tb ADD COLUMN IF NOT EXISTS fk_factura_negocio BIGINT;
+CREATE INDEX IF NOT EXISTS idx_enlace_pago_factura_negocio ON hot_click_enlace_pago_onvo_tb (fk_factura_negocio);
+-- ── V263: Contador IA ──
+-- Ajustes editables, corpus de normativa, registro de consultas a la IA, avisos en la app para el ADMIN y estado de las
+-- consultas pendientes con Hacienda.
+-- Ajustes editables en la fila única de reglas fiscales (id=1). Sin fila, el servicio usa los valores por defecto.
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS salario_base_crc INTEGER NOT NULL DEFAULT 462200
+    CHECK (salario_base_crc BETWEEN 100000 AND 5000000);
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS tope_ia_mes_usd NUMERIC(8,2) NOT NULL DEFAULT 20.00
+    CHECK (tope_ia_mes_usd BETWEEN 0 AND 10000);
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS limite_preguntas_dia INTEGER NOT NULL DEFAULT 30
+    CHECK (limite_preguntas_dia BETWEEN 1 AND 500);
+-- Corpus de normativa tributaria que carga el ADMIN (la IA solo lo lee).
+CREATE TABLE IF NOT EXISTS hot_click_contador_normativa_tb (
+    id BIGSERIAL PRIMARY KEY,
+    titulo VARCHAR(200) NOT NULL,
+    fuente VARCHAR(300) NOT NULL,
+    texto TEXT NOT NULL,
+    creado_por BIGINT,
+    creado_en TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_contador_normativa_fts
+    ON hot_click_contador_normativa_tb USING GIN (to_tsvector('spanish', titulo || ' ' || texto));
+-- Registro de cada pregunta al contador IA: sirve de bitácora y de contador para el límite diario y el tope mensual.
+CREATE TABLE IF NOT EXISTS hot_click_contador_consulta_tb (
+    id BIGSERIAL PRIMARY KEY,
+    admin_id BIGINT NOT NULL,
+    creado_en TIMESTAMP NOT NULL DEFAULT NOW(),
+    pregunta VARCHAR(600) NOT NULL,
+    respuesta TEXT,
+    confianza VARCHAR(10),
+    fuente VARCHAR(300),
+    estado VARCHAR(20) NOT NULL,
+    tokens_entrada INTEGER NOT NULL DEFAULT 0,
+    tokens_salida INTEGER NOT NULL DEFAULT 0,
+    costo_usd NUMERIC(10,6) NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_contador_consulta_admin_fecha
+    ON hot_click_contador_consulta_tb (admin_id, creado_en);
+CREATE INDEX IF NOT EXISTS idx_contador_consulta_fecha
+    ON hot_click_contador_consulta_tb (creado_en);
+-- Avisos dentro de la app para el ADMIN (vencimientos a 3 días). La clave evita duplicarlos.
+CREATE TABLE IF NOT EXISTS hot_click_contador_aviso_tb (
+    id BIGSERIAL PRIMARY KEY,
+    clave VARCHAR(80) NOT NULL UNIQUE,
+    tipo VARCHAR(30) NOT NULL,
+    titulo VARCHAR(160) NOT NULL,
+    mensaje VARCHAR(400) NOT NULL,
+    vence_el DATE NOT NULL,
+    leido BOOLEAN NOT NULL DEFAULT FALSE,
+    creado_en TIMESTAMP NOT NULL DEFAULT NOW()
+);
+-- Estado de las consultas pendientes con Hacienda (las preguntas viven en el código; aquí solo su estado).
+CREATE TABLE IF NOT EXISTS hot_click_contador_hacienda_tb (
+    clave VARCHAR(40) PRIMARY KEY,
+    estado VARCHAR(12) NOT NULL DEFAULT 'ABIERTA' CHECK (estado IN ('ABIERTA', 'CONFIRMADA')),
+    nota VARCHAR(500),
+    actualizado_en TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+-- Parámetros fiscales editables por el ADMIN (factores del RTS, tramos de renta, formularios, períodos). Sin fila se usa
+-- el valor por defecto del código; los vacíos significan "sin configurar" y nada se calcula con ellos.
+CREATE TABLE IF NOT EXISTS hot_click_contador_param_tb (
+    clave VARCHAR(60) PRIMARY KEY,
+    valor VARCHAR(400) NOT NULL DEFAULT '',
+    actualizado_en TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+-- V264 (26-nov-2026): primer mes gratis de los planes PYME y NEGOCIO_PLUS. Aditiva e idempotente.
+-- Marca la vez en que el negocio recibio el periodo gratis de un plan de pago (una sola vez por negocio, para siempre).
+-- Nunca la limpian liberarPuesto, QA ni la aprobacion: es el historial que impide regalarlo otra vez.
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS primer_mes_gratis_usado_en TIMESTAMP NULL;
+
+-- V265 (26-nov-2026): backfill del primer mes gratis (V264). Idempotente (solo toca filas con la marca en NULL).
+-- Regla del dueno: el mes gratis es SOLO para negocios que nunca pagaron PYME / NEGOCIO_PLUS. Se marca como usado a
+-- todo negocio con historial de plan de pago:
+--   * plan actual PYME o NEGOCIO_PLUS (plan_saas), o
+--   * alguna suscripcion de PYME / NEGOCIO_PLUS que llego a activarse (ACTIVO, PAST_DUE, CANCELADO o VENCIDO). La fila
+--     conserva el plan aunque despues se degrade el negocio, y es la fuente mas fiable (las filas de ledger
+--     COBRO_OK / PLAN_ACTIVADO cuelgan de esa misma suscripcion).
+-- Una suscripcion solo en TRIAL (sin activar) o de Emprendedor NO cuenta.
+UPDATE hot_click_empresa_tb e
+   SET primer_mes_gratis_usado_en = NOW()
+ WHERE e.primer_mes_gratis_usado_en IS NULL
+   AND (
+        e.plan_saas IN ('PYME', 'NEGOCIO_PLUS')
+        OR EXISTS (
+            SELECT 1
+              FROM hot_click_suscripcion_tb s
+              JOIN hot_click_plan_tb p ON p.id_plan = s.fk_id_plan
+             WHERE s.fk_id_empresa = e.id_empresa
+               AND p.nombre IN ('PYME', 'NEGOCIO_PLUS')
+               AND s.estado IN ('ACTIVO', 'PAST_DUE', 'CANCELADO', 'VENCIDO')
+        )
+   );
+
+-- V266 (29-nov-2026): meses gratis por plan (Emprendedor). Backfill idempotente (solo toca filas con la marca en NULL).
+-- Desde esta version EMPRENDEDOR tambien tiene mes gratis (del negocio 71 en adelante, una vez por negocio). Para que no
+-- se regale a quien ya pago Emprendedor antes de este cambio, se marca como usado a todo negocio con una suscripcion
+-- Emprendedor (con CUALQUIER proveedor: ONVO, Stripe legado u otro) que llego a activarse (ACTIVO, PAST_DUE, CANCELADO o VENCIDO). Una suscripcion solo en
+-- TRIAL o un negocio sin suscripcion NO cuenta. Los puestos del cupo (primeros 70) no se tocan.
+UPDATE hot_click_empresa_tb e
+   SET primer_mes_gratis_usado_en = NOW()
+ WHERE e.primer_mes_gratis_usado_en IS NULL
+   AND EXISTS (
+        SELECT 1
+          FROM hot_click_suscripcion_tb s
+          JOIN hot_click_plan_tb p ON p.id_plan = s.fk_id_plan
+         WHERE s.fk_id_empresa = e.id_empresa
+           AND p.nombre = 'EMPRENDEDOR'
+           AND s.estado IN ('ACTIVO', 'PAST_DUE', 'CANCELADO', 'VENCIDO')
+   );
+
+-- V267 (29-nov-2026): recrear hot_click_producto_embedding_tb y su indice HNSW si faltan.
+--
+-- Motivo: en la base viva V62 y V64 figuran como aplicadas, pero ese Postgres no tenia pgvector y la tabla
+-- de embeddings y su indice HNSW no existen (solo quedo la secuencia huerfana
+-- hot_click_producto_embedding_tb_id_embedding_seq). Ninguna migracion posterior la recrea.
+--
+-- Definicion: la MISMA que dejan V62 + V64 (columna embedding vector(512) al final, modelo_version por
+-- defecto 'voyage-3-lite', UNIQUE (fk_id_producto), FKs con ON DELETE CASCADE, HNSW cosine m=16
+-- ef_construction=64 y los dos indices btree de soporte).
+--
+-- Idempotente y aditiva:
+--   * Si la tabla ya existe (bases donde V62/V64 corrieron bien), el bloque de creacion no hace nada y los
+--     CREATE INDEX IF NOT EXISTS tampoco: no-op total.
+--   * Si la secuencia huerfana existe, se reusa (id_embedding toma su nextval y la secuencia pasa a ser de
+--     la columna). Si no existe, se crea.
+--   * No borra ni modifica datos.
+--
+-- Requisito: el servidor Postgres debe tener disponible la extension pgvector (imagen pgvector/pgvector:pg18
+-- o equivalente). Si no la tiene, la migracion falla al principio con un mensaje claro y, como Flyway la
+-- corre en una sola transaccion, no deja nada a medias.
+
+-- 1. Guardia: pgvector disponible (falla claro, antes de cualquier cambio).
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'vector')
+       AND NOT EXISTS (SELECT 1 FROM pg_available_extensions WHERE name = 'vector') THEN
+        RAISE EXCEPTION 'V267: este Postgres no tiene la extension pgvector (vector). Hace falta para hot_click_producto_embedding_tb.'
+            USING ERRCODE = 'feature_not_supported',
+                  HINT = 'Usar una imagen de Postgres con pgvector (p. ej. pgvector/pgvector:pg18) y volver a arrancar.';
+    END IF;
+END
+$$;
+
+-- 2. Extension (no-op si ya esta instalada).
+CREATE EXTENSION IF NOT EXISTS vector;
+
+-- 3. Tabla, solo si falta. Reusa la secuencia huerfana si existe.
+DO $$
+BEGIN
+    IF to_regclass('hot_click_producto_embedding_tb') IS NULL THEN
+        CREATE SEQUENCE IF NOT EXISTS hot_click_producto_embedding_tb_id_embedding_seq;
+
+        CREATE TABLE hot_click_producto_embedding_tb (
+            id_embedding     BIGINT       NOT NULL
+                                 DEFAULT nextval('hot_click_producto_embedding_tb_id_embedding_seq'::regclass)
+                                 PRIMARY KEY,
+            fk_id_producto   BIGINT       NOT NULL
+                                 REFERENCES hot_click_producto_tb(id_producto)
+                                 ON DELETE CASCADE,
+            fk_id_empresa    BIGINT       NOT NULL
+                                 REFERENCES hot_click_empresa_tb(id_empresa)
+                                 ON DELETE CASCADE,
+            texto_indexado   TEXT         NOT NULL,
+            modelo_version   VARCHAR(50)  NOT NULL DEFAULT 'voyage-3-lite',
+            creado_en        TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+            actualizado_en   TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+            embedding        vector(512)  NOT NULL,
+            CONSTRAINT uq_embedding_producto UNIQUE (fk_id_producto)
+        );
+
+        ALTER SEQUENCE hot_click_producto_embedding_tb_id_embedding_seq
+            OWNED BY hot_click_producto_embedding_tb.id_embedding;
+    END IF;
+END
+$$;
+
+-- 4. Indices (iguales a V62/V64; no-op si ya existen).
+CREATE INDEX IF NOT EXISTS idx_producto_emb_hnsw
+    ON hot_click_producto_embedding_tb
+    USING hnsw (embedding vector_cosine_ops)
+    WITH (m = 16, ef_construction = 64);
+
+CREATE INDEX IF NOT EXISTS idx_producto_emb_empresa
+    ON hot_click_producto_embedding_tb (fk_id_empresa);
+
+CREATE INDEX IF NOT EXISTS idx_producto_emb_stale
+    ON hot_click_producto_embedding_tb (fk_id_empresa, actualizado_en);
+
+
+-- ============================================================
+-- V268__moderacion_imagenes.sql
+-- ============================================================
+-- V268 (1-dic-2026): filtro de imágenes (moderación automática con revisión del admin).
+--
+-- Aditiva e idempotente. No toca tablas existentes ni datos.
+--   * hot_click_imagen_tb: una fila por imagen analizada (subida nueva o foto vieja re-moderada).
+--     En modo sombra la imagen ya es pública y la fila solo registra el veredicto.
+--     En modo activo una imagen en duda queda en el bucket privado (clave_cuarentena) hasta que un ADMIN la apruebe.
+--   * hot_click_imagen_moderacion_evento_tb: bitácora de solo escritura (quién o qué decidió, proveedor, puntajes).
+-- Nunca se guardan los bytes de la imagen en la base ni en los logs.
+
+CREATE TABLE IF NOT EXISTS hot_click_imagen_tb (
+    id_imagen         BIGSERIAL PRIMARY KEY,
+    uuid              VARCHAR(36)  NOT NULL UNIQUE,
+    fk_id_empresa     BIGINT,
+    fk_id_usuario     BIGINT,
+    origen            VARCHAR(30)  NOT NULL,
+    carpeta           VARCHAR(120),
+    extension         VARCHAR(10),
+    clave_cuarentena  VARCHAR(300),
+    clave_publica     VARCHAR(300),
+    url_publica       VARCHAR(500),
+    sha256            VARCHAR(64)  NOT NULL,
+    estado            VARCHAR(20)  NOT NULL DEFAULT 'PENDIENTE_ANALISIS',
+    modo              VARCHAR(10)  NOT NULL,
+    motivo            VARCHAR(200),
+    puntajes          TEXT,
+    version_politica  VARCHAR(20),
+    creado_en         TIMESTAMP    NOT NULL DEFAULT now(),
+    analizado_en      TIMESTAMP,
+    revisado_por      BIGINT,
+    revisado_en       TIMESTAMP,
+    CONSTRAINT ck_imagen_estado CHECK (estado IN
+        ('PENDIENTE_ANALISIS', 'APROBADA', 'PENDIENTE_REVISION', 'RECHAZADA'))
+);
+
+CREATE INDEX IF NOT EXISTS ix_imagen_estado ON hot_click_imagen_tb (estado, creado_en);
+CREATE INDEX IF NOT EXISTS ix_imagen_sha ON hot_click_imagen_tb (sha256);
+CREATE INDEX IF NOT EXISTS ix_imagen_clave_publica ON hot_click_imagen_tb (clave_publica);
+
+CREATE TABLE IF NOT EXISTS hot_click_imagen_moderacion_evento_tb (
+    id_evento     BIGSERIAL PRIMARY KEY,
+    fk_id_imagen  BIGINT       NOT NULL REFERENCES hot_click_imagen_tb (id_imagen) ON DELETE CASCADE,
+    actor         VARCHAR(40)  NOT NULL,
+    accion        VARCHAR(30)  NOT NULL,
+    detalle       VARCHAR(300),
+    puntajes      TEXT,
+    latencia_ms   INTEGER,
+    creado_en     TIMESTAMP    NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS ix_imagen_evento_imagen ON hot_click_imagen_moderacion_evento_tb (fk_id_imagen);
+
+
+-- ============================================================
+-- V269__fondo_blanco_uso.sql
+-- ============================================================
+-- V269 (1-dic-2026): cupo mensual del botón "Fondo blanco" (quitar el fondo de la foto de un producto).
+--
+-- Aditiva e idempotente. No toca tablas existentes ni datos.
+--   * hot_click_fondo_blanco_uso_tb: una fila por negocio y mes con las fotos procesadas.
+--     El backend reserva un cupo antes de procesar y lo devuelve si el trabajo falla.
+-- No se guardan imágenes en la base.
+
+CREATE TABLE IF NOT EXISTS hot_click_fondo_blanco_uso_tb (
+    id_uso         BIGSERIAL PRIMARY KEY,
+    fk_id_empresa  BIGINT   NOT NULL,
+    anio           INTEGER  NOT NULL,
+    mes            INTEGER  NOT NULL,
+    usados         INTEGER  NOT NULL DEFAULT 0,
+    CONSTRAINT uq_fondo_blanco_uso_empresa_mes UNIQUE (fk_id_empresa, anio, mes)
+);

@@ -1,6 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { test, expect, type Page, type Route } from '@playwright/test'
 import { cuerpoMarca, validarMarca } from '../src/pages/admin/configuracion/sistemaMarcaHelpers.ts'
 import { VENDEDOR_WA_FAKE } from './helpers/soporteFake'
@@ -20,7 +17,7 @@ const PERFIL = {
   nombreEmpresa: 'Demo',
   nombreComercial: 'Café de Ana',
   tagline: 'Tostado en Pérez Zeledón',
-  numeroWhatsapp: '50688887777',
+  numeroWhatsapp: '50600000004',
   colorPrimario: '#E73B33',
   colorSecundario: '#152B5E',
   colorAcento: '#1747A8',
@@ -83,7 +80,7 @@ test.describe('Sistema — marca de la tienda', () => {
     const nombre = page.getByLabel('Nombre comercial')
     await expect(nombre).toHaveValue('Café de Ana')
     await expect(page.getByLabel('Frase bajo el nombre')).toHaveValue('Tostado en Pérez Zeledón')
-    await expect(page.getByLabel('WhatsApp')).toHaveValue('50688887777')
+    await expect(page.getByLabel('WhatsApp')).toHaveValue('50600000004')
     await expect(page.getByLabel('Nombre comercial')).not.toHaveValue('HotClick')
     await expect(page.getByText('Tu tienda de electrónica y tecnología en Costa Rica')).toHaveCount(0)
 
@@ -125,14 +122,4 @@ test('la marca de Sistema no usa localStorage ni el formulario de Admin IT', () 
   })
   expect(cuerpo.nombreComercial).toBe('Café')
   expect(cuerpo.colorAcento).toBe('#0EA5E9')
-
-  const raiz = dirname(fileURLToPath(import.meta.url))
-  const form = readFileSync(join(raiz, '../src/pages/admin/configuracion/SistemaMarcaForm.tsx'), 'utf8')
-  const hook = readFileSync(join(raiz, '../src/pages/admin/configuracion/useSistemaMarcaForm.ts'), 'utf8')
-  const config = readFileSync(join(raiz, '../src/pages/admin/AdminConfiguracion.tsx'), 'utf8')
-  expect(form).not.toMatch(/localStorage\.(get|set)Item/)
-  expect(hook).not.toMatch(/localStorage\.(get|set)Item/)
-  expect(hook).toContain('empresaService.updatePerfil')
-  expect(config).toContain('SistemaMarcaForm')
-  expect(config).toContain('SeccionTienda')
 })

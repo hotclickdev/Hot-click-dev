@@ -7,6 +7,7 @@ import { fotoProducto, nombreVendedor } from '@/components/comprador/productCard
 import FilaNegocio from '@/components/comprador/negocios/FilaNegocio'
 import { highlight } from './searchPanelHighlight'
 import type { CuerpoResultadosBusqueda } from './useResultadosBusqueda'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 
 function Bloque({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
@@ -95,7 +96,7 @@ export function SearchPanelBody({
             return (
               <button key={product.id} type="button" onClick={() => selectProduct(product)} className="flex items-center gap-3 py-[6px] text-left">
                 <span className="size-[52px] shrink-0 overflow-hidden rounded-[10px] bg-hc-n-100">
-                  {foto && <img src={foto} alt="" className="size-full object-cover" loading="lazy" />}
+                  {foto && <ImagenLiviana src={foto} anchos={[80, 160]} sizes="52px" alt="" className="size-full object-cover" />}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-[1px]">
                   <span className="truncate text-[14px] font-medium text-hc-n-900">{product.nombre}</span>

@@ -40,7 +40,6 @@ class PedidoServiceTest {
 
     @Mock private PedidoRepository         pedidoRepository;
     @Mock private NotificacionEmailService  notificacionEmailService;
-    @Mock private N8nWebhookService         n8nWebhookService;
     @Mock private UsuarioRepository         usuarioRepository;
     @Mock private BodegaRepository          bodegaRepository;
     @Mock private ProductoRepository        productoRepository;
@@ -48,6 +47,9 @@ class PedidoServiceTest {
     @Mock private PedidoPagoManualService   pedidoPagoManualService;
     @Mock private PedidoGrupoService        pedidoGrupoService;
     @Mock private com.hotclick.service.payment.StockReservationService stockReservationService;
+    @Mock private com.hotclick.service.pedido.PedidoManualEntregaStockService manualEntregaStock;
+    @Mock private com.hotclick.service.payment.PaymentUserCancellationService pagoCancelacion;
+    @Mock private com.hotclick.security.CompanyScope companyScope; // Seguridad #343: no admin de plataforma
 
     @InjectMocks private PedidoManualFactory         pedidoManualFactory;
     @InjectMocks private PedidoNotificacionAppender  pedidoNotificacionAppender;
@@ -64,12 +66,13 @@ class PedidoServiceTest {
         service = new PedidoService();
         ReflectionTestUtils.setField(service, "pedidoRepository", pedidoRepository);
         ReflectionTestUtils.setField(service, "notificacionEmailService", notificacionEmailService);
-        ReflectionTestUtils.setField(service, "n8nWebhookService", n8nWebhookService);
         ReflectionTestUtils.setField(service, "pedidoManualFactory", pedidoManualFactory);
         ReflectionTestUtils.setField(service, "pedidoNotificacionAppender", pedidoNotificacionAppender);
         ReflectionTestUtils.setField(service, "pedidoDetailMapper", pedidoDetailMapper);
         ReflectionTestUtils.setField(service, "pedidoPagoManualService", pedidoPagoManualService);
         ReflectionTestUtils.setField(service, "stockReservationService", stockReservationService);
+        ReflectionTestUtils.setField(service, "manualEntregaStock", manualEntregaStock);
+        ReflectionTestUtils.setField(service, "pagoCancelacion", pagoCancelacion);
         ReflectionTestUtils.setField(service, "despachoVerificador", new PedidoDespachoVerificador(pedidoGrupoService));
         // Por defecto el pedido tiene un Pago CAPTURADO; los tests de "sin pago" lo cambian.
         lenient().when(pedidoGrupoService.pagoDelGrupo(any())).thenReturn(Optional.of(pago(Constants.PAGO_CAPTURADO)));
@@ -200,26 +203,26 @@ class PedidoServiceTest {
     @DisplayName("cambiarEstado → actualiza estadoPedido, sin email si no hay nota")
     void cambiarEstado_sinNota_noEnviaEmail() {
         Pedido pedido = buildPedido(Constants.PEDIDO_PAGADO);
-        when(pedidoRepository.findById(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
         when(pedidoRepository.save(any())).thenReturn(pedido);
 
         Pedido result = service.cambiarEstado(1L, Constants.PEDIDO_ENVIADO, null);
 
         assertThat(result.getEstadoPedido()).isEqualTo(Constants.PEDIDO_ENVIADO);
         verify(notificacionEmailService, never()).enviarSeguimientoEstado(any(), any());
-        verify(n8nWebhookService, never()).notificarPedidoEntregado(any());
     }
 
     @Test
-    @DisplayName("cambiarEstado ENTREGADO notifica n8n; otro estado no")
-    void cambiarEstadoEntregadoNotificaN8n() {
+    @DisplayName("P-07: marcar ENTREGADO dos veces descuenta stock una sola vez (la segunda no transiciona)")
+    void p07EntregadoDosVecesDescuentaUnaVez() {
         Pedido pedido = buildPedido(Constants.PEDIDO_ENVIADO);
-        when(pedidoRepository.findById(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
         when(pedidoRepository.save(any())).thenReturn(pedido);
 
         service.cambiarEstado(1L, Constants.PEDIDO_ENTREGADO, null);
+        service.cambiarEstado(1L, Constants.PEDIDO_ENTREGADO, null);
 
-        verify(n8nWebhookService).notificarPedidoEntregado(pedido);
+        verify(manualEntregaStock, org.mockito.Mockito.times(1)).descontarSiCorresponde(any(), eq(pedido), any());
     }
 
     @Test
@@ -227,7 +230,7 @@ class PedidoServiceTest {
     @SuppressWarnings("unchecked")
     void cambiarEstado_conNota_enviaEmail() throws Exception {
         Pedido pedido = buildPedido(Constants.PEDIDO_PAGADO);
-        when(pedidoRepository.findById(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
         when(pedidoRepository.save(any())).thenReturn(pedido);
         when(objectMapper.readValue(anyString(), any(TypeReference.class)))
             .thenReturn(new ArrayList<>());
@@ -242,7 +245,7 @@ class PedidoServiceTest {
     @Test
     @DisplayName("cambiarEstado → lanza excepción si pedido no existe")
     void cambiarEstado_pedidoNoExiste_throws() {
-        when(pedidoRepository.findById(999L)).thenReturn(Optional.empty());
+        when(pedidoRepository.findByIdForUpdate(999L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.cambiarEstado(999L, Constants.PEDIDO_CANCELADO, null))
             .isInstanceOf(RuntimeException.class)
@@ -433,7 +436,7 @@ class PedidoServiceTest {
     void cambiarEstado_aEnviadoSinPago_rechaza(String nuevoEstado) {
         Pedido pedido = buildPedido(Constants.PEDIDO_PENDIENTE);
         sinPagoCapturado();
-        when(pedidoRepository.findById(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
 
         assertThatThrownBy(() -> service.cambiarEstado(1L, nuevoEstado, null))
             .isInstanceOf(PedidoNoDespachableException.class);
@@ -445,7 +448,7 @@ class PedidoServiceTest {
     @DisplayName("cambiarEstado → PAGADO desde pendiente delega en la confirmación manual con la referencia (SEC-05)")
     void cambiarEstado_confirmarPago_delegaConReferencia() {
         Pedido pedido = buildPedido(Constants.PEDIDO_PENDIENTE);
-        when(pedidoRepository.findById(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
         when(pedidoRepository.save(any())).thenReturn(pedido);
 
         assertThat(service.cambiarEstado(1L, " pagado ", null, "SINPE 123456").getEstadoPedido())
@@ -457,7 +460,7 @@ class PedidoServiceTest {
     @DisplayName("cambiarEstado → si la confirmación manual rechaza, el pedido no cambia ni se guarda")
     void cambiarEstado_confirmarPagoRechazado_sinCambios() {
         Pedido pedido = buildPedido(Constants.PEDIDO_PENDIENTE);
-        when(pedidoRepository.findById(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
         doThrow(new IllegalArgumentException(PedidoPagoManualService.MENSAJE_REFERENCIA_REQUERIDA))
             .when(pedidoPagoManualService).confirmar(any(), any(), any());
 
@@ -472,28 +475,27 @@ class PedidoServiceTest {
     @DisplayName("cambiarEstado → PAGADO cuando ya está PAGADO es idempotente y no vuelve a confirmar")
     void cambiarEstado_pagadoIdempotente() {
         Pedido pedido = buildPedido(Constants.PEDIDO_PAGADO);
-        when(pedidoRepository.findById(1L)).thenReturn(Optional.of(pedido));
-        when(pedidoRepository.save(any())).thenReturn(pedido);
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
 
         service.cambiarEstado(1L, Constants.PEDIDO_PAGADO, null);
         verifyNoInteractions(pedidoPagoManualService);
+        verify(pedidoRepository, never()).save(any());
     }
 
     @ParameterizedTest(name = "cambiarEstado → ENTREGADO sin pago se rechaza: {0} + {1} (SEC-06 / QA-B02-2)")
-    @CsvSource({"TILOPAY,ENVIO_A_DOMICILIO", "TILOPAY,RETIRO_EN_TIENDA", "SINPE,RETIRO_EN_TIENDA", "EFECTIVO,ENVIO_A_DOMICILIO",
+    @CsvSource({"ONVO,ENVIO_A_DOMICILIO", "ONVO,RETIRO_EN_TIENDA", "SINPE,RETIRO_EN_TIENDA", "EFECTIVO,ENVIO_A_DOMICILIO",
         "CONTRA_ENTREGA,RETIRO_EN_TIENDA"})
     void cambiarEstado_entregadoSinPago_rechaza(String metodo, String envio) {
         Pedido pedido = buildPedido(Constants.PEDIDO_PENDIENTE_COMPROBANTE);
         pedido.setMetodoPago(metodo);
         pedido.setMetodoEnvio(envio);
-        when(pedidoRepository.findById(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
 
         assertThatThrownBy(() -> service.cambiarEstado(1L, Constants.PEDIDO_ENTREGADO, null))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageContaining("primero hay que confirmar el pago");
         assertThat(pedido.getEstadoPedido()).isEqualTo(Constants.PEDIDO_PENDIENTE_COMPROBANTE);
         verify(pedidoRepository, never()).save(any());
-        verify(n8nWebhookService, never()).notificarPedidoEntregado(any());
         verifyNoInteractions(pedidoPagoManualService);
     }
 
@@ -503,13 +505,12 @@ class PedidoServiceTest {
         Pedido pedido = buildPedido(Constants.PEDIDO_PENDIENTE_COMPROBANTE);
         pedido.setMetodoPago("EFECTIVO");
         pedido.setMetodoEnvio(Constants.ENVIO_RETIRO);
-        when(pedidoRepository.findById(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
         when(pedidoRepository.save(any())).thenReturn(pedido);
 
         assertThat(service.cambiarEstado(1L, Constants.PEDIDO_ENTREGADO, null).getEstadoPedido())
             .isEqualTo(Constants.PEDIDO_ENTREGADO);
         verify(pedidoPagoManualService).confirmarCobroAlRetirar(pedido, Constants.PEDIDO_PENDIENTE_COMPROBANTE, null);
-        verify(n8nWebhookService).notificarPedidoEntregado(pedido);
     }
 
     // ── SEC-09: el despacho mira el Pago, no el estado del pedido ─────────────
@@ -519,6 +520,7 @@ class PedidoServiceTest {
     void sec09_estadoForzadoSinPagoCapturado_noDespacha(String estado, String estadoPago) {
         Pedido pedido = buildPedido(estado);
         when(pedidoRepository.findById(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
         when(pedidoGrupoService.pagoDelGrupo(any()))
             .thenReturn(estadoPago == null ? Optional.empty() : Optional.of(pago(estadoPago)));
 
@@ -537,7 +539,7 @@ class PedidoServiceTest {
     @DisplayName("SEC-09: ENTREGADO desde PAGADO sin Pago capturado → 409")
     void sec09_entregadoSinPagoCapturado() {
         Pedido pedido = buildPedido(Constants.PEDIDO_PAGADO);
-        when(pedidoRepository.findById(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
         sinPagoCapturado();
 
         assertThatThrownBy(() -> service.cambiarEstado(1L, Constants.PEDIDO_ENTREGADO, null))
@@ -570,7 +572,7 @@ class PedidoServiceTest {
     @DisplayName("SEC-09: PAGADO → PAGADO sin pago verificado (dato viejo) pide confirmar con referencia")
     void sec09_pagadoSinVerificar_confirma() {
         Pedido pedido = buildPedido(Constants.PEDIDO_PAGADO);
-        when(pedidoRepository.findById(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
         when(pedidoRepository.save(any())).thenReturn(pedido);
         when(pedidoGrupoService.pagoDelGrupo(any())).thenReturn(Optional.empty());
 
@@ -635,19 +637,59 @@ class PedidoServiceTest {
     @DisplayName("CMP-1 | cancelar un pedido sin pagar libera su reserva de stock")
     void cancelarSinPagarLiberaReserva(String estado) {
         Pedido pedido = buildPedido(estado);
-        when(pedidoRepository.findById(1L)).thenReturn(Optional.of(pedido));
+        pedido.setStockReservadoEn(java.time.LocalDateTime.now());
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
         when(pedidoRepository.save(any())).thenAnswer(i -> i.getArgument(0));
         service.cambiarEstado(1L, Constants.PEDIDO_CANCELADO, null);
-        verify(stockReservationService).liberarReservas(pedido);
+        // fix2: un solo lock de productos ordenado (solo ESTE pedido), no liberarReservas por línea.
+        verify(stockReservationService).liberarReservasDeGrupoBloqueado(List.of(pedido));
+        verify(stockReservationService, never()).liberarReservas(any());
     }
 
     @Test
     @DisplayName("CMP-1 | cancelar un pedido ya cancelado no libera dos veces")
     void cancelarDosVecesNoLibera() {
         Pedido pedido = buildPedido(Constants.PEDIDO_CANCELADO);
-        when(pedidoRepository.findById(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
         lenient().when(pedidoRepository.save(any())).thenAnswer(i -> i.getArgument(0));
         try { service.cambiarEstado(1L, Constants.PEDIDO_CANCELADO, null); } catch (RuntimeException ignored) { }
-        verify(stockReservationService, never()).liberarReservas(any());
+        verify(stockReservationService, never()).liberarReservasDeGrupoBloqueado(any());
+    }
+
+    @Test
+    @DisplayName("QA5 MEDIO | mismo estado con nota: sin transición, sin guardar, sin correo ni nota")
+    void mismoEstadoConNotaNoRepiteEfectos() {
+        Pedido pedido = buildPedido("PREPARANDO");
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+        Pedido r = service.cambiarEstado(1L, "PREPARANDO", "Tu pedido se está preparando");
+        assertThat(r.getEstadoPedido()).isEqualTo("PREPARANDO");
+        verify(pedidoRepository, never()).save(any());
+        verify(notificacionEmailService, never()).enviarSeguimientoEstado(any(), any());
+        verify(stockReservationService, never()).liberarReservasDeGrupoBloqueado(any());
+    }
+
+    @Test
+    @DisplayName("BAJO-05 | cancelar un cancelado → PedidoYaCanceladoException; ni stock, ni correo")
+    void cancelarCanceladoConNotaNoRepiteEfectos() {
+        Pedido pedido = buildPedido(Constants.PEDIDO_CANCELADO);
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                () -> service.cambiarEstado(1L, Constants.PEDIDO_CANCELADO, "Cancelado por la tienda"))
+            .isInstanceOf(com.hotclick.exception.PedidoYaCanceladoException.class)
+            .hasMessage("Este pedido ya está cancelado.");
+        assertThat(pedido.getEstadoPedido()).isEqualTo(Constants.PEDIDO_CANCELADO);
+        verify(pedidoRepository, never()).save(any());
+        verify(stockReservationService, never()).liberarReservasDeGrupoBloqueado(any());
+        verify(notificacionEmailService, never()).enviarSeguimientoEstado(any(), any());
+    }
+
+    @Test
+    @DisplayName("QA5 MEDIO | el cambio de estado bloquea la fila (FOR UPDATE), no lee sin lock")
+    void cambiarEstadoUsaLock() {
+        Pedido pedido = buildPedido("PREPARANDO");
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+        service.cambiarEstado(1L, "PREPARANDO", null);
+        verify(pedidoRepository).findByIdForUpdate(1L);
+        verify(pedidoRepository, never()).findById(any());
     }
 }

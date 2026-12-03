@@ -99,7 +99,7 @@ export default function DescubriMazo({
           aria-label={t('descubri.like')}
           onClick={handleLike}
           data-testid="descubri-like"
-          className={`${BOTON_ACCION} size-[60px] bg-hc-red-500 text-hc-n-0`}
+          className={`${BOTON_ACCION} size-[60px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-hc-n-0`}
         >
           <IconoFigma src={ICONOS_DESCUBRI.meGusta25} size={25.2} />
         </button>

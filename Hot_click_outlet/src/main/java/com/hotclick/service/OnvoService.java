@@ -134,6 +134,15 @@ public class OnvoService {
     public boolean isPagosDisponibles() { return pagosDisponibles; }
 
     /**
+     * Fail-closed para canales nuevos (bot de Telegram del comprador): solo cobra con el modo SIMULADO de dev/test
+     * o con una llave {@code onvo_test_}. Llave live, llave vacía o pagos no disponibles = false (no se cobra).
+     */
+    public boolean esSandbox() {
+        if (!pagosDisponibles) return false;
+        return mockMode || esLlaveDePrueba();
+    }
+
+    /**
      * Destino SINPE Móvil de ONVO desde la configuración (la API de ONVO no lo devuelve). Fail-closed: vacío
      * si falta o no tiene forma de teléfono; quien lo use debe tratar el vacío como «SINPE no disponible».
      */
@@ -158,7 +167,7 @@ public class OnvoService {
             Map<?, ?> body = getOnvo("/mobile-transfers/list?status=received&limit=100");
             return sinpeRefDeLista(body, intentId);
         } catch (RuntimeException e) {
-            log.info("[onvo] SINPERefNumber no disponible para intent {}: {}", intentId, e.getClass().getSimpleName());
+            log.debug("[onvo] SINPERefNumber no disponible para intent {}: {}", intentId, e.getClass().getSimpleName());
             return null;
         }
     }
@@ -334,28 +343,59 @@ public class OnvoService {
         }
     }
 
-    /** Tipos de identificación que acepta ONVO para mobile_number: 1 física, 2 jurídica, 3 DIMEX, 4 NITE. */
+    /**
+     * Enum identificationType de ONVO para mobile_number: 0 física nacional, 1 residente, 2 estatal,
+     * 3 jurídica, 4 autónoma, 5 diplomático, 9 extranjero. Distinto del enum 1-4 de bankDeposit.
+     */
+    private static final Map<Integer, Pattern> IDENTIFICACION_POR_TIPO = Map.of(
+        0, Pattern.compile("0\\d-\\d{4}-\\d{4}"),
+        1, Pattern.compile("1\\d{11}"),
+        2, Pattern.compile("2-\\d{3}-\\d{6}"),
+        3, Pattern.compile("3-\\d{3}-\\d{6}"),
+        4, Pattern.compile("4-000-\\d{6}"),
+        5, Pattern.compile("5\\d{11}"),
+        9, Pattern.compile("9\\d{11}"));
+
     public static boolean tipoIdentificacionValido(Integer tipo) {
-        return tipo != null && tipo >= 1 && tipo <= 4;
+        return tipo != null && IDENTIFICACION_POR_TIPO.containsKey(tipo);
     }
 
-    private static final Pattern IDENTIFICACION_SINPE = Pattern.compile("[0-9A-Za-z]++(?:-[0-9A-Za-z]++)++");
-
-    /** ONVO exige la identificación con guiones y al menos 12 caracteres (openapi mobileNumber.identification). */
-    public static boolean identificacionSinpeValida(String identificacion) {
-        if (identificacion == null) return false;
+    /** Formato exacto de mobileNumber.identification según el tipo (guía SINPE Móvil de ONVO). */
+    public static boolean identificacionSinpeValida(String identificacion, Integer tipo) {
+        if (identificacion == null || !tipoIdentificacionValido(tipo)) return false;
         String v = identificacion.trim();
-        return v.length() >= 12 && v.length() <= 30 && IDENTIFICACION_SINPE.matcher(v).matches();
+        return v.length() <= 20 && IDENTIFICACION_POR_TIPO.get(tipo).matcher(v).matches();
+    }
+
+    private static final String PREFIJO_CR = "+506";
+    private static final Pattern OCHO_DIGITOS = Pattern.compile("\\d{8}");
+
+    /**
+     * Normaliza el SINPE del comprador a E.164 (+506 y 8 dígitos, 12 caracteres): quita espacios y guiones
+     * y antepone +506 si falta. Devuelve null si no queda en 8 dígitos (fail-closed).
+     */
+    public static String normalizarNumeroSinpe(String telefono) {
+        if (telefono == null) return null;
+        String v = telefono.replaceAll("[\\s-]", "");
+        if (v.length() > 20) return null;
+        if (v.startsWith(PREFIJO_CR)) v = v.substring(PREFIJO_CR.length());
+        else if (v.length() == 11 && v.startsWith("506")) v = v.substring(3);
+        return OCHO_DIGITOS.matcher(v).matches() ? PREFIJO_CR + v : null;
     }
 
     /**
-     * Método mobile_number para un cobro presencial (POS): identificación y tipo del pagador, que ONVO
-     * compara con la transferencia entrante junto con el monto. Sin número del pagador ni correo.
+     * Método mobile_number para SINPE por ONVO (POS y marketplace): identificación, tipo y número SINPE del
+     * COMPRADOR (no el destino). Valida todo antes de llamar a ONVO.
      */
     @CircuitBreaker(name = "onvo", fallbackMethod = "crearMetodoPagoSinpePosFallback")
-    public OnvoPaymentMethod crearMetodoPagoSinpePos(String identificacion, int tipoIdentificacion, String nombre) {
-        if (!identificacionSinpeValida(identificacion) || !tipoIdentificacionValido(tipoIdentificacion)) {
+    public OnvoPaymentMethod crearMetodoPagoSinpePos(String identificacion, int tipoIdentificacion,
+                                                     String telefonoComprador, String nombre) {
+        if (!identificacionSinpeValida(identificacion, tipoIdentificacion)) {
             throw new IllegalArgumentException("Identificación inválida para SINPE Móvil");
+        }
+        String numero = normalizarNumeroSinpe(telefonoComprador);
+        if (numero == null) {
+            throw new IllegalArgumentException("Número SINPE Móvil del comprador inválido");
         }
         if (mockMode) {
             return new OnvoPaymentMethod("onvo_pm_mock_" + System.currentTimeMillis());
@@ -364,6 +404,7 @@ public class OnvoService {
         Map<String, Object> mobile = new HashMap<>();
         mobile.put("identification", identificacion.trim());
         mobile.put("identificationType", tipoIdentificacion);
+        mobile.put("number", numero);
         Map<String, Object> billing = new HashMap<>();
         billing.put("name", nombre == null || nombre.isBlank() ? "Cliente" : nombre.trim());
         Map<String, Object> body = new HashMap<>();
@@ -457,7 +498,7 @@ public class OnvoService {
             Map<?, ?> body = getOnvo(ruta + id);
             return body == null ? Map.of() : body;
         } catch (HttpClientErrorException.NotFound e) {
-            log.warn("[onvo] ONVO no tiene {}{}", ruta, id);
+            log.warn("[onvo] ONVO no tiene {}{}", ruta, enmascarar(id));
             return Map.of();
         }
     }
@@ -469,14 +510,87 @@ public class OnvoService {
      */
     @CircuitBreaker(name = "onvo", fallbackMethod = "lecturaFallback")
     public Map<?, ?> expirarCheckoutSession(String sessionId) {
-        if (!consultable(sessionId)) return Map.of();
+        ResultadoExpirar r = expirarCheckoutSessionTipado(sessionId);
+        return r.tipo() == TipoExpirar.RESPUESTA ? r.sesion() : Map.of();
+    }
+
+    /** BAJO QA7-B1 (a): cómo terminó el expire. Solo {@code NO_EXISTE} es un 404 explícito de ONVO. */
+    public enum TipoExpirar { RESPUESTA, NO_EXISTE, SIN_CUERPO, NO_CONSULTABLE }
+
+    public record ResultadoExpirar(TipoExpirar tipo, Map<?, ?> sesion) {}
+
+    /**
+     * Igual que {@link #expirarCheckoutSession} pero sin mezclar los casos: un 2xx con cuerpo, un 404 explícito,
+     * un 2xx sin cuerpo o un id que no se consulta (mock, sin llave o sin forma de ONVO). Los demás errores se relanzan.
+     */
+    public ResultadoExpirar expirarCheckoutSessionTipado(String sessionId) {
+        if (!consultable(sessionId)) return new ResultadoExpirar(TipoExpirar.NO_CONSULTABLE, Map.of());
         try {
             Map<?, ?> body = postOnvo("/checkout/sessions/" + sessionId + "/expire", Map.of());
-            return body == null ? Map.of() : body;
+            return body == null || body.isEmpty()
+                ? new ResultadoExpirar(TipoExpirar.SIN_CUERPO, Map.of())
+                : new ResultadoExpirar(TipoExpirar.RESPUESTA, body);
         } catch (HttpClientErrorException.NotFound e) {
-            log.warn("[onvo] ONVO no tiene la sesión {} para expirar", sessionId);
-            return Map.of();
+            log.warn("[onvo] ONVO no tiene la sesión {} para expirar", enmascarar(sessionId));
+            return new ResultadoExpirar(TipoExpirar.NO_EXISTE, Map.of());
         }
+    }
+
+    /** Refund de ONVO: id y status (pending, succeeded o failed). */
+    public record OnvoReembolso(String id, String status) {}
+
+    /** OpenAPI Refund.reason: si no se indica, ONVO usa este mismo valor. */
+    static final String REASON_REEMBOLSO_CLIENTE = "requested_by_customer";
+
+    /** true si se puede pedir o leer un reembolso de este payment intent (no mock, con llave, id con forma de ONVO). */
+    public boolean reembolsable(String intentId) {
+        return consultable(intentId);
+    }
+
+    /**
+     * Reembolso de un payment intent ya capturado ({@code POST /v1/refunds}).
+     * Contrato: <a href="https://docs.onvopay.com/payments/refunds">guía</a> y esquema {@code Refund} de
+     * openapi.yaml: {@code paymentIntentId}, {@code amount} en la unidad menor (céntimos si es CRC),
+     * {@code description} y {@code reason}. {@code currency} es readOnly: no se manda.
+     * <p>QA (ONVO TEST): este POST, con {@code paymentIntentId} y {@code amount}
+     * en céntimos, igual respondió 400 {@code refunds.payment_intent_already_payed} con el intent
+     * {@code succeeded} y {@code receivedAmount} igual al total. El código no está en el OpenAPI.
+     * No hay campo {@code chargeId} de entrada ni otro endpoint de refund. Cancelar el intent no devuelve el cobro.
+     * Sin @Retry ni fallback: un reintento podría devolver dos veces. Los errores se relanzan.
+     * La clave de idempotencia no se manda: ONVO no la documenta y un POST con ese header dio 400.
+     */
+    @SuppressWarnings("java:S1172") // idempotencyKey: registro local; el header no está en el contrato de ONVO
+    public OnvoReembolso crearReembolso(String intentId, String descripcion, String idempotencyKey, long amountCentimos) {
+        if (!consultable(intentId)) throw new IllegalStateException("ONVO no disponible para reembolsar");
+        if (amountCentimos <= 0) throw new IllegalArgumentException("El reembolso exige el monto en céntimos");
+        Map<String, Object> body = new HashMap<>();
+        body.put("paymentIntentId", intentId);
+        body.put("amount", amountCentimos);
+        body.put("reason", REASON_REEMBOLSO_CLIENTE);
+        if (descripcion != null) body.put("description", descripcion);
+        OnvoReembolso r;
+        try {
+            r = parseReembolso(postOnvo("/refunds", body));
+        } catch (HttpClientErrorException e) {
+            log.warn("[onvo] ONVO rechazó el reembolso del intent {}: {} {}", enmascarar(intentId),
+                e.getStatusCode(), motivoOnvo(e.getResponseBodyAsString()));
+            throw e;
+        }
+        log.info("[onvo] Reembolso {} del intent {}: {}", enmascarar(r.id()), enmascarar(intentId), r.status());
+        return r;
+    }
+
+    /** Lee un refund (GET /v1/refunds/{id}). Los errores se relanzan. */
+    public OnvoReembolso obtenerReembolso(String refundId) {
+        if (!consultable(refundId)) throw new IllegalStateException("ONVO no disponible para leer el reembolso");
+        return parseReembolso(getOnvo("/refunds/" + refundId));
+    }
+
+    private static OnvoReembolso parseReembolso(Map<?, ?> body) {
+        if (body == null || body.get("id") == null || body.get("status") == null) {
+            throw new IllegalStateException("Respuesta inválida de ONVO al reembolsar");
+        }
+        return new OnvoReembolso(String.valueOf(body.get("id")), String.valueOf(body.get("status")));
     }
 
     /** Mock o sin llave no consultan; el id viaja en la URL y solo se aceptan ids con forma de ONVO. */
@@ -495,7 +609,13 @@ public class OnvoService {
 
     @SuppressWarnings("rawtypes")
     private Map<?, ?> postOnvo(String path, Map<String, Object> body) {
+        return postOnvo(path, body, null);
+    }
+
+    @SuppressWarnings("rawtypes")
+    private Map<?, ?> postOnvo(String path, Map<String, Object> body, HttpHeaders extra) {
         HttpHeaders headers = new HttpHeaders();
+        if (extra != null) headers.addAll(extra);
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.setBearerAuth(secretKey);
         ResponseEntity<Map> resp = restTemplate.exchange(
@@ -508,7 +628,7 @@ public class OnvoService {
             throw new IllegalStateException("Respuesta inválida de ONVO al crear checkout session");
         }
         String id = String.valueOf(respBody.get("id"));
-        log.info("[onvo] Checkout session creada: {}", id);
+        log.info("[onvo] Checkout session creada: {}", enmascarar(id));
         return new OnvoCheckoutSession(id, String.valueOf(respBody.get("url")));
     }
 
@@ -517,7 +637,7 @@ public class OnvoService {
             throw new IllegalStateException("Respuesta inválida de ONVO al crear payment intent");
         }
         String id = String.valueOf(respBody.get("id"));
-        log.info("[onvo] Payment intent creado: {}", id);
+        log.info("[onvo] Payment intent creado: {}", enmascarar(id));
         return new OnvoPaymentIntent(id);
     }
 
@@ -528,7 +648,7 @@ public class OnvoService {
         return new OnvoPaymentMethod(String.valueOf(respBody.get("id")));
     }
 
-    private OnvoPaymentMethod crearMetodoPagoSinpePosFallback(String identificacion, int tipo, String nombre, Throwable t) {
+    private OnvoPaymentMethod crearMetodoPagoSinpePosFallback(String identificacion, int tipo, String telefono, String nombre, Throwable t) {
         throw relanzarFalloOnvo("crearMetodoPagoSinpePos", t);
     }
 
@@ -568,5 +688,102 @@ public class OnvoService {
             log.error("[onvo-circuit] OPEN {}: {}", operacion, t.getMessage());
         }
         return OnvoErrorSupport.relanzar(t);
+    }
+
+    private static final com.fasterxml.jackson.databind.ObjectMapper JSON_MOTIVO = new com.fasterxml.jackson.databind.ObjectMapper();
+
+    /**
+     * Motivo de un 4xx de ONVO apto para logs y para mostrar al admin: solo los campos code/type/message
+     * del JSON, con ids que llevan dígitos enmascarados, números de 6+ dígitos ocultos y tope de largo.
+     * Nunca el cuerpo crudo.
+     */
+    public static String motivoOnvo(String cuerpo) {
+        if (cuerpo == null || cuerpo.isBlank()) return SIN_DETALLE;
+        com.fasterxml.jackson.databind.JsonNode n;
+        try {
+            n = JSON_MOTIVO.readTree(cuerpo);
+        } catch (Exception e) {
+            return SIN_DETALLE;
+        }
+        if (n == null || !n.isObject()) return SIN_DETALLE;
+        StringBuilder sb = new StringBuilder();
+        for (String campo : List.of("code", "type", "message")) {
+            com.fasterxml.jackson.databind.JsonNode v = n.get(campo);
+            if (v == null || v.isNull()) continue;
+            StringBuilder val = new StringBuilder();
+            if (v.isArray()) {
+                for (com.fasterxml.jackson.databind.JsonNode x : v) {
+                    if (!val.isEmpty()) val.append(", ");
+                    val.append(x.asText());
+                }
+            } else {
+                val.append(v.asText());
+            }
+            if (!sb.isEmpty()) sb.append("; ");
+            sb.append(campo).append('=').append(val);
+        }
+        if (sb.isEmpty()) return SIN_DETALLE;
+        String r = sanearTokens(sb.toString());
+        return r.length() > 300 ? r.substring(0, 300) + "…" : r;
+    }
+
+    private static final String SIN_DETALLE = "(sin detalle)";
+
+    /**
+     * Campo {@code code} de un 4xx de ONVO, tal cual (sin enmascarar), para compararlo por igualdad exacta.
+     * null si el cuerpo no es JSON o no trae un {@code code} de texto.
+     */
+    public static String codigoOnvo(String cuerpo) {
+        if (cuerpo == null || cuerpo.isBlank()) return null;
+        try {
+            com.fasterxml.jackson.databind.JsonNode n = JSON_MOTIVO.readTree(cuerpo);
+            if (n == null || !n.isObject()) return null;
+            com.fasterxml.jackson.databind.JsonNode v = n.get("code");
+            return v != null && v.isTextual() ? v.asText().trim() : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Oculta correos (cualquier token pegado a @), enmascara tokens con dígitos (ids) y oculta corridas de 6+ dígitos. */
+    private static String sanearTokens(String texto) {
+        StringBuilder out = new StringBuilder();
+        int i = 0;
+        while (i < texto.length()) {
+            int j = i;
+            while (j < texto.length() && esTokenChar(texto.charAt(j))) j++;
+            if (j == i) {
+                out.append(texto.charAt(i++));
+                continue;
+            }
+            String t = texto.substring(i, j);
+            if (j < texto.length() && texto.charAt(j) == '@' || i > 0 && texto.charAt(i - 1) == '@') {
+                out.append("***");
+                i = j;
+                continue;
+            }
+            int digitos = 0;
+            for (char c : t.toCharArray()) if (Character.isDigit(c)) digitos++;
+            if (digitos >= 6 && digitos == t.length()) out.append("***");
+            else if (digitos > 0 && t.length() >= 12) out.append(enmascarar(t));
+            else if (digitos >= 6) out.append("***");
+            else out.append(t);
+            i = j;
+        }
+        return out.toString();
+    }
+
+    private static boolean esTokenChar(char c) {
+        return Character.isLetterOrDigit(c) || c == '_' || c == '-' || c == '.' || c == '+';
+    }
+
+    /**
+     * Ids de ONVO (sesión, payment intent) para logs: solo los primeros 4 y últimos 4 caracteres. Alcanza para
+     * correlacionar con el dashboard de ONVO sin dejar el id completo en CloudWatch/Sentry.
+     */
+    public static String enmascarar(String id) {
+        if (id == null) return "null";
+        if (id.length() <= 8) return "****";
+        return id.substring(0, 4) + "..." + id.substring(id.length() - 4);
     }
 }

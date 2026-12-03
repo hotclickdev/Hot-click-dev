@@ -8,6 +8,7 @@ import com.hotclick.utils.BarcodeNormalizer;
 import com.hotclick.utils.InputSanitizer;
 import org.springframework.stereotype.Component;
 
+import java.util.Locale;
 import java.util.Set;
 
 @Component
@@ -18,9 +19,19 @@ public class ProductoDtoMapper {
     private final InputSanitizer sanitizer;
     private final MarcaRepository marcaRepository;
 
+    /** Hueco de URLs externas: solo fotos subidas a HotClick. Null en tests unitarios viejos (sin validar). */
+    private com.hotclick.service.moderacion.ImagenUrlPermitida urlPermitida;
+
     public ProductoDtoMapper(InputSanitizer sanitizer, MarcaRepository marcaRepository) {
         this.sanitizer = sanitizer;
         this.marcaRepository = marcaRepository;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public ProductoDtoMapper(InputSanitizer sanitizer, MarcaRepository marcaRepository,
+                             com.hotclick.service.moderacion.ImagenUrlPermitida urlPermitida) {
+        this(sanitizer, marcaRepository);
+        this.urlPermitida = urlPermitida;
     }
 
     public void mapDtoToProducto(ProductoRequestDTO dto, Producto p) {
@@ -32,7 +43,11 @@ public class ProductoDtoMapper {
         if (dto.getTituloProducto()     != null) p.setTituloProducto(sanitizer.cleanWithLimit(dto.getTituloProducto(), 255));
         if (dto.getMarcaTexto()         != null) p.setMarcaTexto(sanitizer.cleanWithLimit(dto.getMarcaTexto(), 100));
         if (dto.getLinkAmazon()         != null) p.setLinkAmazon(sanitizer.cleanWithLimit(dto.getLinkAmazon(), 500));
-        if (dto.getImagenPrincipalUrl() != null) p.setImagenPrincipalUrl(sanitizer.cleanWithLimit(dto.getImagenPrincipalUrl(), 500));
+        if (dto.getImagenPrincipalUrl() != null) {
+            String img = urlPermitida == null ? dto.getImagenPrincipalUrl()
+                : urlPermitida.validar(dto.getImagenPrincipalUrl(), p.getImagenPrincipalUrl());
+            p.setImagenPrincipalUrl(sanitizer.cleanWithLimit(img, 500));
+        }
         if (dto.getCondicion()          != null) p.setCondicion(dto.getCondicion());
         if (dto.getPrecioCompra()       != null) p.setPrecioCompra(dto.getPrecioCompra());
         if (dto.getPrecioVenta()        != null) p.setPrecioVenta(dto.getPrecioVenta());
@@ -58,11 +73,15 @@ public class ProductoDtoMapper {
         if (dto.getTalla()              != null) p.setTalla(sanitizer.cleanWithLimit(dto.getTalla(), 20));
         if (dto.getGrupoVarianteId()    != null) p.setGrupoVarianteId(sanitizer.cleanWithLimit(dto.getGrupoVarianteId(), 64));
         if (dto.getColorVariante()      != null) p.setColorVariante(sanitizer.cleanWithLimit(dto.getColorVariante(), 50));
-        if (dto.getTags()               != null) p.setTags(sanitizer.cleanWithLimit(dto.getTags().toLowerCase(), 500));
+        if (dto.getTags()               != null) p.setTags(sanitizer.cleanWithLimit(dto.getTags().toLowerCase(Locale.ROOT), 500));
         if (dto.getSku()                != null) p.setSku(sanitizer.cleanWithLimit(dto.getSku(), 50));
         aplicarBarcode(dto, p);
         aplicarCabys(dto, p);
         if (dto.getGarantiaDias()       != null) p.setGarantiaDias(dto.getGarantiaDias());
+        // LOW #456: un personalizado no usa reservas; al pasar a personalizado se limpian las que quedaron.
+        if (Boolean.TRUE.equals(dto.getEsPersonalizado()) && !Boolean.TRUE.equals(p.getEsPersonalizado())) {
+            p.setStockReservado(0);
+        }
         if (dto.getEsPersonalizado()    != null) p.setEsPersonalizado(dto.getEsPersonalizado());
         if (Boolean.TRUE.equals(dto.getEsPersonalizado())) {
             if (dto.getModoPrecioPersonalizado() != null) {

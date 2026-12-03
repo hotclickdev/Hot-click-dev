@@ -4,7 +4,8 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, existsSync } from 'node:fs';
+import { appendFileSync, existsSync, readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 
 export const SKIP_LABELS = {
   flyway: 'skip-flyway-gate',
@@ -88,8 +89,59 @@ export function isFrontendSrcPath(filePath) {
   return filePath.replaceAll('\\', '/').includes('Hot_click_outlet/frontend/src/');
 }
 
+/** Test/spec de Vitest (u otros) bajo frontend/src: no forman parte del bundle de prod. */
+export function isFrontendSrcTestPath(filePath) {
+  const normalized = filePath.replaceAll('\\', '/');
+  if (!normalized.includes('Hot_click_outlet/frontend/src/')) return false;
+  return /\.(test|spec)\.(ts|tsx)$/i.test(normalized);
+}
+
+/** true si hay cambios bajo frontend/src y TODOS son *.test|spec.ts/tsx. */
+export function frontendSrcChangesAreTestsOnly(changedFiles) {
+  const src = (changedFiles || []).filter(isFrontendSrcPath);
+  return src.length > 0 && src.every(isFrontendSrcTestPath);
+}
+
 export function isStaticPath(filePath) {
   return filePath.replaceAll('\\', '/').includes('Hot_click_outlet/src/main/resources/static/');
+}
+
+/**
+ * Cadenas que solo existen como VITE_* de relleno en CI (ci.yml). Si aparecen en
+ * static/ el bundle servido en prod rompe Clerk/Google: static/ se commitea de un
+ * build limpio, sin VITE_* (ver commit "reconstruir static/ sin VITE_*").
+ */
+export const SPA_PLACEHOLDER_MARKERS = ['pk_test_placeholder', 'ci-spa-gate'];
+
+const SPA_TEXT_EXTENSIONS = new Set([
+  '.js', '.mjs', '.cjs', '.css', '.html', '.json', '.map', '.webmanifest', '.txt', '.xml', '.svg',
+]);
+
+/** Devuelve los marcadores de placeholder presentes en `text` (sin duplicados). */
+export function scanSpaPlaceholders(text) {
+  return SPA_PLACEHOLDER_MARKERS.filter((marker) => text.includes(marker));
+}
+
+/**
+ * Recorre `dir` (static/) y lista los archivos de texto con placeholders.
+ * Devuelve [{ file, markers }] con rutas relativas a `dir`.
+ */
+export function findSpaPlaceholdersInDir(dir) {
+  const hits = [];
+  if (!existsSync(dir)) return hits;
+  const walk = (current) => {
+    for (const entry of readdirSync(current, { withFileTypes: true })) {
+      const full = path.join(current, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+      } else if (entry.isFile() && SPA_TEXT_EXTENSIONS.has(path.extname(entry.name).toLowerCase())) {
+        const markers = scanSpaPlaceholders(readFileSync(full, 'utf8'));
+        if (markers.length > 0) hits.push({ file: path.relative(dir, full).replaceAll('\\', '/'), markers });
+      }
+    }
+  };
+  walk(dir);
+  return hits.sort((a, b) => a.file.localeCompare(b.file));
 }
 
 export function isTenantScanPath(filePath) {
@@ -376,12 +428,20 @@ export function evaluateTenant({ findings, skip }) {
   };
 }
 
-export function evaluateSpa({ frontendSrcChanged, staticChanged, skip }) {
+export function evaluateSpa({ frontendSrcChanged, staticChanged, skip, frontendSrcOnlyTests = false }) {
   if (skip) {
     return { action: 'skip', ok: true, reason: `Label ${SKIP_LABELS.spa} presente` };
   }
   if (!frontendSrcChanged) {
     return { action: 'skip', ok: true, reason: 'Sin cambios en Hot_click_outlet/frontend/src/**' };
+  }
+  // Solo tests/specs: no cambian el bundle; no se exige static/ actualizado.
+  if (frontendSrcOnlyTests) {
+    return {
+      action: 'skip',
+      ok: true,
+      reason: 'Solo *.test|spec.ts/tsx bajo frontend/src; no se exige static/.',
+    };
   }
   if (staticChanged) {
     return {
@@ -522,7 +582,7 @@ export function evaluateDependabot({ title, skip }) {
   } else if (bump === 'patch' || bump === 'minor') {
     labels.push('automerge-candidate');
     comment +=
-      '\n\nPatch/minor no crítico. Podés agregar el label `safe-to-automerge` (squash) **después** de que CI pase. No se aprueba solo.';
+      '\n\nPatch/minor no crítico. No hay auto-merge: se mergea a mano con CI verde + APTO de Seguridad.';
   } else {
     labels.push('needs-human');
   }

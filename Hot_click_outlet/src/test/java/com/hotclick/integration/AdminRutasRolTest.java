@@ -20,8 +20,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /**
- * Hotfix admin-rutas-rol: P9-01 (buscar-cliente), SEG-3 (/api/admin/** ADMIN por defecto),
- * SEG-1 (comisión) y SEG-2 (ruleta).
+ * Hotfix admin-rutas-rol: P9-01 (buscar-cliente), SEG-3 (/api/admin/** ADMIN por defecto)
+ * y SEG-1 (comisión).
  */
 @DisplayName("[CRÍTICO] /api/admin/** solo ADMIN salvo lista blanca acotada a la empresa")
 class AdminRutasRolTest extends BaseIntegrationTest {
@@ -39,26 +39,18 @@ class AdminRutasRolTest extends BaseIntegrationTest {
         "GET /api/admin/finanzas/reporte-iva",
         "POST /api/admin/importar/url", "POST /api/admin/importar/pdf", "POST /api/admin/importar/csv",
         "POST /api/admin/importar/confirmar",
-        "GET /api/admin/mesas", "POST /api/admin/mesas", "PUT /api/admin/mesas/{id}",
-        "POST /api/admin/mesas/{id}/regenerar-token", "DELETE /api/admin/mesas/{id}",
         "POST /api/admin/productos/generar-ia", "POST /api/admin/reset-datos",
         "POST /api/admin/reset-codigo", "GET /api/admin/reset-confirmacion",
         // Reglas propias anteriores (authenticated + @PreAuthorize EMPRENDEDOR/ADMIN, scope en controlador)
-        "GET /api/admin/gift-cards", "POST /api/admin/gift-cards", "DELETE /api/admin/gift-cards/{id}",
         "GET /api/admin/executive/dashboard", "POST /api/admin/executive/ai-summary",
         "POST /api/admin/executive/guardar-resumen",
-        "GET /api/admin/forecast/dashboard", "POST /api/admin/forecast/generar",
         "GET /api/admin/inventario/dashboard", "POST /api/admin/inventario/analizar",
         "POST /api/admin/ai/chat", "GET /api/admin/ai/uso", "GET /api/admin/ai/historial",
         "GET /api/admin/ai/sugerencias", "GET /api/admin/ai/productos-sin-venta", "GET /api/admin/ai/insights",
-        "DELETE /api/admin/ai/historial",
-        "GET /api/admin/pagos", "GET /api/admin/pagos/kpis",
-        // Datos de referencia de solo lectura (países y tasas)
-        "GET /api/admin/multipais/paises", "GET /api/admin/multipais/tasas", "GET /api/admin/multipais/config"
+        "DELETE /api/admin/ai/historial"
     );
 
     @Autowired private EmpresaRepository empresaRepository;
-    @Autowired private GiroRuletaRepository giroRuletaRepository;
     @Autowired private MarcaRepository marcaRepository;
     @Autowired @Qualifier("requestMappingHandlerMapping") private RequestMappingHandlerMapping mappings;
 
@@ -90,7 +82,6 @@ class AdminRutasRolTest extends BaseIntegrationTest {
 
     @AfterEach
     void tearDown() {
-        giroRuletaRepository.deleteAll();
         marcaRepository.deleteAll();
         usuarioRepository.findAll().forEach(u -> { u.setEmpresa(null); u.setEmpresaRegistro(null); usuarioRepository.save(u); });
         empresaRepository.deleteAll();
@@ -254,38 +245,6 @@ class AdminRutasRolTest extends BaseIntegrationTest {
                 .header("Authorization", adminToken).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"pctDescuentoSinpe\":150}"))
             .andExpect(status().isBadRequest());
-    }
-
-    // ── SEG-2 ────────────────────────────────────────────────────────────────
-
-    @Test
-    @DisplayName("SEG-2 | ruleta: asignar-giro solo ADMIN; giros/historial/girar ajenos → 403")
-    void ruleta() throws Exception {
-        long victima = clienteA.getId();
-        for (String t : new String[]{userToken, tokenA, tokenPendiente}) {
-            mockMvc.perform(post("/api/ruleta/admin/asignar-giro/" + victima + "?tipoOrigen=COMPRA").header("Authorization", t))
-                .andExpect(status().isForbidden());
-            mockMvc.perform(post("/api/ruleta/admin/asignar-giro/" + testUser.getId() + "?tipoOrigen=COMPRA").header("Authorization", t))
-                .andExpect(status().isForbidden());
-        }
-        mockMvc.perform(post("/api/ruleta/admin/asignar-giro/" + victima + "?tipoOrigen=COMPRA"))
-            .andExpect(status().isUnauthorized());
-        mockMvc.perform(post("/api/ruleta/admin/asignar-giro/" + victima + "?tipoOrigen=COMPRA").header("Authorization", adminToken))
-            .andExpect(status().isOk());
-        GiroRuleta giro = giroRuletaRepository.findAll().get(0);
-
-        mockMvc.perform(get("/api/ruleta/giros-disponibles/" + victima).header("Authorization", userToken))
-            .andExpect(status().isForbidden());
-        mockMvc.perform(get("/api/ruleta/historial/" + victima).header("Authorization", userToken))
-            .andExpect(status().isForbidden());
-        mockMvc.perform(post("/api/ruleta/girar/" + giro.getId() + "/usuario/" + victima).header("Authorization", userToken))
-            .andExpect(status().isForbidden());
-        // usar el giro ajeno pasando el propio usuarioId
-        mockMvc.perform(post("/api/ruleta/girar/" + giro.getId() + "/usuario/" + testUser.getId()).header("Authorization", userToken))
-            .andExpect(status().isForbidden());
-        mockMvc.perform(get("/api/ruleta/giros-disponibles/" + testUser.getId()).header("Authorization", userToken))
-            .andExpect(status().isOk());
-        assertThat(giroRuletaRepository.findById(giro.getId()).orElseThrow().getUsado()).isFalse();
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────

@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useToast } from '@/components/ui/Toast'
 import useChatStore from '@/store/chatStore'
+import { useNombreCategoria } from '@/utils/categoriaI18n'
 import { useCatalogoFiltros } from './useCatalogoFiltros'
 import { useCatalogoFetch } from './useCatalogoFetch'
 import { useCatalogoDerived } from './useCatalogoDerived'
@@ -27,8 +28,18 @@ export function useCatalogoPage() {
   const [extras, setExtras] = useState<FiltrosExtra>(FILTROS_EXTRA_VACIOS)
   const [filtrosAbiertos, setFiltrosAbiertos] = useState(false)
   const filtros = useCatalogoFiltros(searchParams, setSearchParams)
-  const data = useCatalogoFetch(toast, filtros.page, filtros.setPage, filtros.sort)
-  const derived = useCatalogoDerived({ ...data, ...filtros, extras })
+  const data = useCatalogoFetch(toast)
+  // Nombres de categoría en el idioma activo para todo lo que se muestra (filtros, filas, título, migas, SEO).
+  const nombreCategoria = useNombreCategoria()
+  const categoriasLocal = useMemo(
+    () => data.categories.map((c) => ({
+      ...c,
+      nombreCategoria: c.nombreCategoria === undefined ? undefined : nombreCategoria(c.nombreCategoria),
+      nombre: c.nombre === undefined ? undefined : nombreCategoria(c.nombre),
+    })),
+    [data.categories, nombreCategoria],
+  )
+  const derived = useCatalogoDerived({ ...data, categories: categoriasLocal, ...filtros, extras })
   const limpiarFiltrosBase = filtros.clearFilters
   const clearFilters = useCallback(() => {
     limpiarFiltrosBase()
@@ -49,7 +60,7 @@ export function useCatalogoPage() {
 
   return {
     products: data.products,
-    categories: data.categories,
+    categories: categoriasLocal,
     marcas: data.marcas,
     loading: data.loading,
     error: data.error,
@@ -74,8 +85,9 @@ export function useCatalogoPage() {
     setPriceMax: filtros.setPriceMax,
     sidebarOpen,
     setSidebarOpen,
-    filterViewPage: filtros.filterViewPage,
-    setFilterViewPage: filtros.setFilterViewPage,
+    // La página visible es la de la URL, recortada al total de páginas del resultado.
+    filterViewPage: derived.paginaVisible,
+    setFilterViewPage: filtros.setPage,
     toggleMarca: filtros.toggleMarca,
     clearMarcas: filtros.clearMarcas,
     clearFilters,

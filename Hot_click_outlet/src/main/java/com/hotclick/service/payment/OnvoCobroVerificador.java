@@ -32,7 +32,7 @@ public final class OnvoCobroVerificador {
     private OnvoCobroVerificador() {}
 
     /**
-     * Sesión pagada y completa, intent en succeeded, mismo modo que la llave, y monto y moneda iguales
+     * Sesión pagada (open o complete, nunca expired), intent en succeeded, mismo modo que la llave, y monto y moneda iguales
      * al pago local. {@code modoEsperado} es «live» o «test» según la llave (ver OnvoService#modoEsperado).
      */
     public static Decision decidir(Pago pago, Map<?, ?> sesion, Map<?, ?> intent, String modoEsperado) {
@@ -52,14 +52,22 @@ public final class OnvoCobroVerificador {
         return coincide(pago, intent) ? Decision.ACEPTAR : Decision.RECHAZAR_MONTO;
     }
 
-    /** paymentStatus=paid; si ONVO manda status, tiene que ser complete (no open ni expired). */
+    /**
+     * Caso 3 QA: paymentStatus=paid y la sesión no vencida. ONVO documenta {@code status} como estado de la
+     * SESIÓN (open/complete/expired) y {@code paymentStatus} como el del PAGO; no garantiza que la sesión pase
+     * a complete al pagarse (QA vio paid+open con el intent succeeded). La prueba fuerte es el intent
+     * succeeded, que {@link #decidir} exige aparte. Fail-closed: status ausente o desconocido no vale.
+     */
     static boolean sesionPagada(Map<?, ?> sesion) {
         if (!"paid".equalsIgnoreCase(texto(sesion, "paymentStatus"))) {
             return false;
         }
         String status = texto(sesion, "status");
-        return status == null || "complete".equalsIgnoreCase(status);
+        return status != null && SESION_VIGENTE_O_COMPLETA.contains(status.toLowerCase(java.util.Locale.ROOT));
     }
+
+    /** Estados de sesión aceptables con paymentStatus=paid: todo menos expired (y menos valores desconocidos). */
+    static final Set<String> SESION_VIGENTE_O_COMPLETA = Set.of("open", "complete");
 
     /**
      * C9 fail-closed: sin modo esperado no se acepta, y ONVO tiene que informar el modo (live/test)
@@ -72,6 +80,29 @@ public final class OnvoCobroVerificador {
         String modo = texto(objeto, "mode");
         return modo != null && modo.equalsIgnoreCase(modoEsperado);
     }
+
+    /**
+     * QA5 MEDIO: cobro rechazado según la doc de ONVO (Payment intents, «Common states»): si la confirmación falla
+     * (p. ej. tarjeta declinada) el intent vuelve a {@code requires_payment_method} y deja el detalle en
+     * {@code lastPaymentError}. ONVO no usa un status «failed». Sin {@code lastPaymentError} es el estado inicial
+     * (todavía no se intentó cobrar) y no cuenta como rechazo. Fail-closed: intent nulo o de otro modo no cuenta.
+     */
+    public static boolean intentRechazado(Map<?, ?> intent, String modoEsperado) {
+        if (intent == null || intent.isEmpty() || !modoCoincide(intent, modoEsperado)) {
+            return false;
+        }
+        String estado = texto(intent, "status");
+        if (INTENT_CANCELADO.equalsIgnoreCase(estado)) {
+            return true; // doc ONVO «Estados comunes»: canceled = intención cancelada, no se reutiliza.
+        }
+        Object error = intent.get("lastPaymentError");
+        return INTENT_REQUIERE_METODO.equalsIgnoreCase(estado)
+            && error != null && !(error instanceof Map<?, ?> m && m.isEmpty()) && !String.valueOf(error).isBlank();
+    }
+
+    static final String INTENT_CANCELADO = "canceled";
+
+    static final String INTENT_REQUIERE_METODO = "requires_payment_method";
 
     public static String paymentIntentId(Map<?, ?> sesion) {
         return texto(sesion, "paymentIntentId");

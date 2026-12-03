@@ -4,11 +4,13 @@ import com.hotclick.model.Empresa;
 import com.hotclick.model.Pago;
 import com.hotclick.model.Pedido;
 import com.hotclick.service.AggregatorService;
-import com.hotclick.service.N8nWebhookService;
 import com.hotclick.service.NotificacionEmailService;
 import com.hotclick.service.VentaAvisoService;
 import com.hotclick.service.WebhookDispatcherService;
 import com.hotclick.service.analytics.PostHogCaptureService;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,6 +19,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -30,7 +33,6 @@ class PaymentNotificationsFacadeTest {
 
     @Mock NotificacionEmailService notificacionEmailService;
     @Mock VentaAvisoService ventaAvisoService;
-    @Mock N8nWebhookService n8nWebhookService;
     @Mock WebhookDispatcherService webhookDispatcher;
     @Mock AggregatorService aggregatorService;
     @Mock PostHogCaptureService postHogCaptureService;
@@ -46,17 +48,6 @@ class PaymentNotificationsFacadeTest {
         facade.onPedidoConfirmado(pedido, pago);
 
         verify(postHogCaptureService).capturarPedidoPagado(pedido, pago);
-        verify(ventaAvisoService).avisarVentaConfirmada(pedido);
-    }
-
-    @Test
-    @DisplayName("pago 100% gift card captura pedido_pagado y avisa venta")
-    void giftCardCompletaCapturaPostHog() {
-        Pedido pedido = pedidoPagado();
-
-        facade.onGiftCardFullPayment(pedido, "GC-TEST");
-
-        verify(postHogCaptureService).capturarPedidoPagado(eq(pedido), isNull());
         verify(ventaAvisoService).avisarVentaConfirmada(pedido);
     }
 
@@ -79,9 +70,8 @@ class PaymentNotificationsFacadeTest {
         Pedido pedido = pedidoPagado();
 
         facade.onPedidoConfirmado(pedido, pagoStripe());
-        facade.onGiftCardFullPayment(pedido, "GC-TEST");
 
-        verify(ventaAvisoService, times(2)).avisarVentaConfirmada(pedido);
+        verify(ventaAvisoService, times(1)).avisarVentaConfirmada(pedido);
     }
 
     private static Pedido pedidoPagado() {

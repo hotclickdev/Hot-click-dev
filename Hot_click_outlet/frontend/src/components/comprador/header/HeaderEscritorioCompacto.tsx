@@ -59,7 +59,7 @@ export default function HeaderEscritorioCompacto({ filaCarrito = false }: { fila
         >
           <IconoFigma src={ICONOS_COMPRADOR.headerCarritoDesktop} size={22} />
           {cantidadPedido > 0 && (
-            <span className="rounded-full bg-hc-red-500 px-[7px] py-[2px] text-[11px] font-bold text-hc-n-0">{cantidadPedido}</span>
+            <span className="rounded-full bg-hc-primary-boton px-[7px] py-[2px] text-[11px] font-bold text-hc-n-0">{cantidadPedido}</span>
           )}
         </Link>
       </div>

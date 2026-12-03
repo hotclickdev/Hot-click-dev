@@ -1,6 +1,7 @@
 package com.hotclick.service.pedido;
 
 import com.hotclick.model.ComprobanteSinpe;
+import com.hotclick.service.payment.PaymentOrderConfirmationService;
 import com.hotclick.model.OrigenPedido;
 import com.hotclick.model.Pago;
 import com.hotclick.model.Pedido;
@@ -14,6 +15,9 @@ import com.hotclick.service.AuditoriaAdminRegistroService;
 import com.hotclick.service.PaymentService;
 import com.hotclick.service.payment.PedidoGrupoService;
 import com.hotclick.utils.Constants;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import jakarta.persistence.PersistenceContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -32,7 +36,7 @@ import java.util.regex.Pattern;
  *
  * <ul>
  *   <li>Solo para métodos manuales (efectivo / contra entrega, SINPE, transferencia). Un pedido de
- *       tarjeta (TILOPAY, STRIPE, ONVO) o con un {@link Pago} de pasarela nunca se marca a mano.</li>
+ *       tarjeta (STRIPE, ONVO) o con un {@link Pago} de pasarela nunca se marca a mano.</li>
  *   <li>Exige una referencia del pago (máx. {@value #LARGO_MAXIMO_REFERENCIA} caracteres) o, en SINPE,
  *       un comprobante subido por el cliente que queda aprobado por quien confirma.</li>
  *   <li>Sin {@link Pago} (venta manual o de tienda) se registra uno {@value Constants#PROVEEDOR_MANUAL}
@@ -92,13 +96,14 @@ public class PedidoPagoManualService {
     @Autowired private AuditoriaAdminRegistroService auditoria;
     @Autowired private CompanyScope companyScope;
     @Autowired private AutocompraNegocioGuard autocompraGuard;
+    @PersistenceContext private EntityManager entityManager;
 
     /**
      * Confirma el pago de {@code pedido} (que está en un estado sin pago confirmado). Deja el pedido
      * en PAGADO o lanza {@link IllegalArgumentException}/{@link IllegalStateException} (400) sin tocar nada.
      */
     @Transactional
-    public void confirmar(Pedido pedido, String estadoAnterior, String referenciaCruda) {
+    public boolean confirmar(Pedido pedido, String estadoAnterior, String referenciaCruda) {
         exigirCompradorAjeno(pedido);
         String metodo = normalizarMetodo(pedido.getMetodoPago());
         Optional<Pago> pagoOpt = pagoSinPasarela(pedido);
@@ -112,10 +117,17 @@ public class PedidoPagoManualService {
             comprobante = comprobantePendiente(pedido).orElseThrow(
                 () -> new IllegalArgumentException(MENSAJE_REFERENCIA_REQUERIDA));
         }
-        capturarPago(pedido, pagoOpt);
+        boolean sobreventa = capturarPago(pedido, pagoOpt);
         Usuario actor = companyScope.getCurrentUser();
         if (pagoOpt.isEmpty()) {
-            registrarPagoManual(pedido, metodo, actor);
+            sobreventa = paymentService.revisarSobreventa(registrarPagoManual(pedido, metodo, actor));
+            if (!sobreventa) consumirReservaSinPago(pedido);
+        }
+        if (sobreventa) {
+            // MED-2: cobro sin stock. El punto común ya dejó el grupo en revisión y el pago en
+            // reembolso pendiente; no se aprueba el comprobante ni se pisa la revisión con PAGADO.
+            auditarSobreventa(pedido, estadoAnterior, metodo);
+            return true;
         }
 
         if (comprobante != null) {
@@ -129,6 +141,7 @@ public class PedidoPagoManualService {
         pedido.setEstadoPedido(Constants.PEDIDO_PAGADO);
         String evidencia = referencia != null ? "ref: " + referencia : "comprobante SINPE #" + comprobante.getId();
         auditar(pedido, estadoAnterior, Constants.PEDIDO_PAGADO, metodo, evidencia);
+        return false;
     }
 
     /**
@@ -139,7 +152,7 @@ public class PedidoPagoManualService {
      * queda auditado. La referencia es opcional.
      */
     @Transactional
-    public void confirmarCobroAlRetirar(Pedido pedido, String estadoAnterior, String referenciaCruda) {
+    public boolean confirmarCobroAlRetirar(Pedido pedido, String estadoAnterior, String referenciaCruda) {
         exigirCompradorAjeno(pedido);
         if (!esEfectivoConRetiro(pedido)) {
             throw new IllegalArgumentException(String.format(PedidoEstadoMaquina.MENSAJE_PRIMERO_PAGO,
@@ -148,13 +161,20 @@ public class PedidoPagoManualService {
         String referencia = limpiarReferencia(referenciaCruda);
         Optional<Pago> pagoOpt = pagoSinPasarela(pedido);
         pagoOpt.ifPresent(p -> p.setMetodoPagoTipo(METODO_EFECTIVO));
-        capturarPago(pedido, pagoOpt);
+        boolean sobreventa = capturarPago(pedido, pagoOpt);
         if (pagoOpt.isEmpty()) {
-            registrarPagoManual(pedido, METODO_EFECTIVO, companyScope.getCurrentUser());
+            sobreventa = paymentService.revisarSobreventa(
+                registrarPagoManual(pedido, METODO_EFECTIVO, companyScope.getCurrentUser()));
+            if (!sobreventa) consumirReservaSinPago(pedido);
+        }
+        if (sobreventa) {
+            auditarSobreventa(pedido, estadoAnterior, METODO_EFECTIVO);
+            return true;
         }
         pedido.setEstadoPedido(Constants.PEDIDO_ENTREGADO);
         auditar(pedido, estadoAnterior, Constants.PEDIDO_ENTREGADO, normalizarMetodo(pedido.getMetodoPago()),
             "cobro en efectivo al retirar" + (referencia != null ? " · ref: " + referencia : ""));
+        return false;
     }
 
     /**
@@ -174,9 +194,32 @@ public class PedidoPagoManualService {
             && Constants.ENVIO_RETIRO.equalsIgnoreCase(pedido.getMetodoEnvio() == null ? "" : pedido.getMetodoEnvio().trim());
     }
 
+    /**
+     * fix2 (orden de locks Pago → Pedido): quien cambia el estado del pedido a PAGADO (o cobra al retirar) bloquea el
+     * Pago del grupo ANTES del FOR UPDATE del pedido, igual que la captura y la cancelación. Con el pago ya bloqueado se
+     * releen los pedidos del grupo (se leyeron antes del lock). Sin pago devuelve vacío y no bloquea nada. Debe correr
+     * en la transacción del llamador.
+     */
+    public Optional<Pago> bloquearPagoAntesDelPedido(Pedido previo) {
+        Optional<Pago> pagoOpt = pedidoGrupoService.pagoDelGrupo(previo).map(this::bloquearPago);
+        if (pagoOpt.isPresent()) {
+            for (Pedido p : pedidoGrupoService.delGrupo(previo)) {
+                if (entityManager.contains(p)) entityManager.refresh(p);
+            }
+        }
+        return pagoOpt;
+    }
+
+    /** 400 si el pago es de pasarela (misma regla y mensaje que {@code pagoSinPasarela}); lo llama el panel sin lock de pedido. */
+    public void rechazarSiPasarela(Pago pago) {
+        if (!esPagoManual(pago)) {
+            throw new IllegalArgumentException(String.format(MENSAJE_PAGO_PASARELA, normalizarMetodo(pago.getProveedor())));
+        }
+    }
+
     /** El Pago del grupo, si existe; 400 si es de pasarela (tarjeta). */
     private Optional<Pago> pagoSinPasarela(Pedido pedido) {
-        Optional<Pago> pagoOpt = pedidoGrupoService.pagoDelGrupo(pedido);
+        Optional<Pago> pagoOpt = pedidoGrupoService.pagoDelGrupo(pedido).map(this::bloquearPago);
         if (pagoOpt.isPresent() && !esPagoManual(pagoOpt.get())) {
             throw new IllegalArgumentException(String.format(MENSAJE_PAGO_PASARELA,
                 normalizarMetodo(pagoOpt.get().getProveedor())));
@@ -185,11 +228,11 @@ public class PedidoPagoManualService {
     }
 
     /** Captura el Pago manual pendiente y confirma el grupo (PAGADO, reservas, billetera). */
-    private void capturarPago(Pedido pedido, Optional<Pago> pagoOpt) {
-        if (pagoOpt.isEmpty()) return;
+    private boolean capturarPago(Pedido pedido, Optional<Pago> pagoOpt) {
+        if (pagoOpt.isEmpty()) return false;
         Pago pago = pagoOpt.get();
         verificarGrupoPropio(pedido);
-        if (Constants.PAGO_CAPTURADO.equals(pago.getEstadoPago())) return;
+        if (Constants.PAGO_CAPTURADO.equals(pago.getEstadoPago())) return false;
         verificarSinContraEntregaNormal(pedido);
         if (!Constants.PAGO_PENDIENTE.equals(pago.getEstadoPago())) {
             throw new IllegalStateException(String.format(MENSAJE_PAGO_CERRADO,
@@ -198,7 +241,22 @@ public class PedidoPagoManualService {
         pago.setEstadoPago(Constants.PAGO_CAPTURADO);
         pago.setFechaActualizacion(LocalDateTime.now(Constants.ZONA_CR));
         pagoRepository.save(pago);
-        paymentService.confirmarPedido(pago);
+        return paymentService.confirmarPedido(pago) == PaymentOrderConfirmationService.Resultado.SOBREVENTA;
+    }
+
+    /**
+     * F1: pedido de la tienda en efectivo sin Pago previo: el cobro manual consume la reserva (stock_actual,
+     * stock_reservado y movimiento VENTA) por el mismo camino que la captura. Idempotente por
+     * {@code stockDescontadoEn}. Un pedido sin reserva (MANUAL) no se toca: ese descuenta al entregarse (P-07).
+     */
+    private void consumirReservaSinPago(Pedido pedido) {
+        paymentService.consumirReservaPagoManual(pedido);
+    }
+
+    private void auditarSobreventa(Pedido pedido, String anterior, String metodo) {
+        pedido.setEstadoPedido(Constants.PEDIDO_REVISION_SOBREVENTA);
+        auditar(pedido, anterior, Constants.PEDIDO_REVISION_SOBREVENTA, metodo,
+            "cobro registrado sin stock: en revisión, reembolso pendiente");
     }
 
     private void auditar(Pedido pedido, String anterior, String nuevo, String metodo, String evidencia) {
@@ -224,7 +282,7 @@ public class PedidoPagoManualService {
     }
 
     /** Pago registrado a mano: proveedor MANUAL, CAPTURADO, mismo monto que el pedido (no cambia montos). */
-    private void registrarPagoManual(Pedido pedido, String metodo, Usuario actor) {
+    private Pago registrarPagoManual(Pedido pedido, String metodo, Usuario actor) {
         Usuario titular = pedido.getUsuarioFinal() != null ? pedido.getUsuarioFinal() : actor;
         if (titular == null) {
             throw new IllegalStateException("No se pudo registrar el pago: el pedido no tiene cliente.");
@@ -243,6 +301,7 @@ public class PedidoPagoManualService {
         pago.setUsuario(titular);
         pago.setEstado(Constants.ESTADO_ACTIVO);
         pagoRepository.save(pago);
+        return pago;
     }
 
     /**
@@ -279,7 +338,40 @@ public class PedidoPagoManualService {
     private Optional<ComprobanteSinpe> comprobantePendiente(Pedido pedido) {
         if (pedido.getId() == null) return Optional.empty();
         return comprobanteRepository.findByPedidoId(pedido.getId())
+            .map(this::bloquearComprobante)
             .filter(c -> Constants.COMPROBANTE_PENDIENTE.equals(c.getEstado()));
+    }
+
+    /**
+     * P-02: confirmar el pago manual corría sin lock. Dos confirmaciones a la vez, o una confirmación
+     * contra la limpieza TTL ({@code PagoExpiradoCancelador}, que sí toma FOR UPDATE y cancela), leían
+     * PENDIENTE de una copia vieja y la última escritura pisaba a la otra (pago CANCELADO → CAPTURADO
+     * con el stock ya liberado). {@code refresh} con PESSIMISTIC_WRITE hace SELECT ... FOR UPDATE y
+     * además relee el estado (un query con @Lock devolvería la copia del contexto sin releerla), así
+     * el chequeo de PENDIENTE que sigue se hace sobre el valor confirmado en la base.
+     */
+    private Pago bloquearPago(Pago pago) {
+        if (entityManager.contains(pago)) {
+            entityManager.refresh(pago, LockModeType.PESSIMISTIC_WRITE);
+            return pago;
+        }
+        // Entidad suelta (fuera del contexto): no se salta el lock; se relee bloqueada desde la base.
+        return pagoRepository.findByIdForUpdate(requerirId(pago.getId(), "Pago"))
+            .orElseThrow(() -> new IllegalStateException("El pago " + pago.getId() + " ya no existe."));
+    }
+
+    private ComprobanteSinpe bloquearComprobante(ComprobanteSinpe comprobante) {
+        if (entityManager.contains(comprobante)) {
+            entityManager.refresh(comprobante, LockModeType.PESSIMISTIC_WRITE);
+            return comprobante;
+        }
+        return comprobanteRepository.findByIdForUpdate(requerirId(comprobante.getId(), "Comprobante"))
+            .orElseThrow(() -> new IllegalStateException("El comprobante " + comprobante.getId() + " ya no existe."));
+    }
+
+    private static Long requerirId(Long id, String entidad) {
+        if (id == null) throw new IllegalStateException(entidad + " sin id: no se puede tomar el lock.");
+        return id;
     }
 
     /**

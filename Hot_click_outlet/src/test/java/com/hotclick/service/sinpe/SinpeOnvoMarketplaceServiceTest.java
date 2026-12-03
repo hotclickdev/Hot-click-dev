@@ -38,6 +38,7 @@ class SinpeOnvoMarketplaceServiceTest {
     PaymentFailureHandler fallos = mock(PaymentFailureHandler.class);
     PaymentService paymentService = mock(PaymentService.class);
     OnvoService onvo = mock(OnvoService.class);
+    com.hotclick.service.payment.AvisoReembolsoPendienteService aviso = mock(com.hotclick.service.payment.AvisoReembolsoPendienteService.class);
     SinpeOnvoMarketplaceService s = new SinpeOnvoMarketplaceService();
     Pago pago;
     Pedido pedido;
@@ -51,13 +52,18 @@ class SinpeOnvoMarketplaceServiceTest {
         ReflectionTestUtils.setField(s, "pedidoGrupoService", grupo);
         ReflectionTestUtils.setField(s, "paymentFailureHandler", fallos);
         ReflectionTestUtils.setField(s, "paymentService", paymentService);
+        @SuppressWarnings("unchecked")
+        org.springframework.beans.factory.ObjectProvider<com.hotclick.service.payment.AvisoReembolsoPendienteService> prov =
+            org.mockito.Mockito.mock(org.springframework.beans.factory.ObjectProvider.class);
+        when(prov.getIfAvailable()).thenReturn(aviso);
+        ReflectionTestUtils.setField(s, "avisoReembolsoProvider", prov);
         s.setOnvoServiceParaTest(onvo);
         s.setTimeoutMinutosParaTest("15");
         s.setClock(Clock.fixed(Instant.parse("2026-10-25T18:00:00Z"), Constants.ZONA_CR));
         when(onvo.isPagosDisponibles()).thenReturn(true);
         when(onvo.isMockMode()).thenReturn(false);
         when(onvo.modoEsperado()).thenReturn("live");
-        when(onvo.sinpeDestino()).thenReturn("8888-0000");
+        when(onvo.sinpeDestino()).thenReturn("0000-0006");
         when(eventos.save(any())).thenAnswer(i -> i.getArgument(0));
         pedido = new Pedido();
         pedido.setNumeroPedido("HC-1");
@@ -169,6 +175,17 @@ class SinpeOnvoMarketplaceServiceTest {
     }
 
     @Test
+    @DisplayName("M-08: succeeded sin stock → COBRADO_SOBREVENTA, el evento queda registrado (sin excepción ni reintento)")
+    void succeededSinStock() {
+        get("succeeded", 1_250_000L);
+        when(paymentService.confirmarPedido(pago)).thenReturn(
+            com.hotclick.service.payment.PaymentOrderConfirmationService.Resultado.SOBREVENTA);
+        assertThat(s.confirmarPorWebhook(TIPO, "pi_1")).isEqualTo(
+            com.hotclick.service.sinpe.SinpeOnvoMarketplaceService.Resultado.COBRADO_SOBREVENTA);
+        verify(eventos).save(any());
+    }
+
+    @Test
     @DisplayName("Ya CAPTURADO: un evento posterior no revierte")
     void capturadoNoRevierte() {
         pago.setEstadoPago(Constants.PAGO_CAPTURADO);
@@ -200,10 +217,11 @@ class SinpeOnvoMarketplaceServiceTest {
     @Test
     @DisplayName("iniciar: identificación con guiones mín. 12; monto exacto; ONVOPI y plazo interno guardados antes de confirmar")
     void iniciar() {
-        assertThatThrownBy(() -> s.iniciar(pago, "112345678", 0)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> s.iniciar(pago, "112345678", 0, "00000001")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> s.iniciar(pago, "01-1234-5678", 0, "abc")).isInstanceOf(IllegalArgumentException.class);
         when(onvo.crearPaymentIntent(eq(12500), any(), any())).thenReturn(new OnvoService.OnvoPaymentIntent("pi_9"));
-        when(onvo.crearMetodoPagoSinpePos("01-1234-5678", 1, null)).thenReturn(new OnvoService.OnvoPaymentMethod("pm_1"));
-        LocalDateTime plazo = s.iniciar(pago, "01-1234-5678", 1);
+        when(onvo.crearMetodoPagoSinpePos("01-1234-5678", 0, "00000001", null)).thenReturn(new OnvoService.OnvoPaymentMethod("pm_1"));
+        LocalDateTime plazo = s.iniciar(pago, "01-1234-5678", 0, "00000001");
         assertThat(pago.getMerchantToken()).isEqualTo("ONVOPI:pi_9");
         assertThat(pago.getPlazoInternoSinpe()).isEqualTo(plazo)
             .isEqualTo(LocalDateTime.of(2026, 10, 25, 12, 15));
@@ -219,7 +237,7 @@ class SinpeOnvoMarketplaceServiceTest {
         assertThat(s.confirmarPorWebhook(TIPO, "pi_1")).isEqualTo(CONFIRMADO);
         verify(pagoRepo, never()).save(any());
         verify(eventos, org.mockito.Mockito.times(1)).save(argThat((WebhookEvent e) -> Boolean.TRUE.equals(e.getProcesado())));
-        var tx = SinpeOnvoMarketplaceService.class.getMethod("iniciar", com.hotclick.model.Pago.class, String.class, Integer.class)
+        var tx = SinpeOnvoMarketplaceService.class.getMethod("iniciar", com.hotclick.model.Pago.class, String.class, Integer.class, String.class)
             .getAnnotation(org.springframework.transaction.annotation.Transactional.class);
         assertThat(tx.propagation()).isEqualTo(org.springframework.transaction.annotation.Propagation.MANDATORY);
     }
@@ -229,7 +247,119 @@ class SinpeOnvoMarketplaceServiceTest {
     void sinPlazo() {
         s.setTimeoutMinutosParaTest("");
         assertThat(s.destinoDisponible()).isEmpty();
-        assertThatThrownBy(() -> s.iniciar(pago, "01-1234-5678", 1)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> s.iniciar(pago, "01-1234-5678", 0, "00000001")).isInstanceOf(IllegalStateException.class);
         verify(onvo, never()).crearPaymentIntent(anyInt(), any(), any());
+    }
+
+    @Test
+    @DisplayName("Aviso al admin IT: SINPE vía ONVO sobre pedido cancelado registra el aviso (marca en la transacción) una vez")
+    void sinpeSobreCanceladoRegistraAviso() {
+        pago.setEstadoPago(Constants.PAGO_FALLIDO);
+        get("succeeded", 1_250_000L);
+        assertThat(s.confirmarPorWebhook(TIPO, "pi_1")).isEqualTo(COBRADO_SOBRE_CANCELADO);
+        verify(aviso, times(1)).registrarPendiente(pago);
+        // El reintento del webhook es DUPLICADO: no vuelve a registrar.
+        assertThat(s.confirmarPorWebhook(TIPO, "pi_1")).isEqualTo(DUPLICADO);
+        verify(aviso, times(1)).registrarPendiente(any());
+    }
+
+    @Test
+    @DisplayName("Aviso al admin IT: un cobro SINPE confirmado no registra aviso de reembolso")
+    void sinpeConfirmadoNoAvisa() {
+        get("succeeded", 1_250_000L);
+        when(paymentService.confirmarPedido(pago)).thenReturn(
+            com.hotclick.service.payment.PaymentOrderConfirmationService.Resultado.CONFIRMADO);
+        s.confirmarPorWebhook(TIPO, "pi_1");
+        verify(aviso, never()).registrarPendiente(any());
+    }
+
+    // ---- N-01 / N-02 (pagos-checkout-b862c6e2) ----
+
+    @Test
+    @DisplayName("N-01: cancelar del comprador: POST cancel + GET canceled → CANCELADO; sin confirmar → NO_CONFIRMADO")
+    void compradorCancelaIntent() {
+        doReturn(Map.<String, Object>of("id", "pi_1", "status", "requires_action"),
+            Map.<String, Object>of("id", "pi_1", "status", "canceled")).when(onvo).obtenerPaymentIntent("pi_1");
+        assertThat(s.cerrarIntentParaComprador(pago)).isEqualTo(SinpeOnvoMarketplaceService.CierreComprador.CANCELADO);
+        verify(onvo).cancelarPaymentIntent("pi_1");
+
+        clearInvocations(onvo);
+        doReturn(Map.<String, Object>of("id", "pi_1", "status", "processing")).when(onvo).obtenerPaymentIntent("pi_1");
+        assertThat(s.cerrarIntentParaComprador(pago)).isEqualTo(SinpeOnvoMarketplaceService.CierreComprador.NO_CONFIRMADO);
+
+        doThrow(new RuntimeException("timeout")).when(onvo).obtenerPaymentIntent("pi_1");
+        assertThat(s.cerrarIntentParaComprador(pago)).isEqualTo(SinpeOnvoMarketplaceService.CierreComprador.NO_CONFIRMADO);
+        verify(fallos, never()).marcarFallido(any(), any());
+    }
+
+    @Test
+    @DisplayName("N-01: ya succeeded en ONVO → PAGADO y no se cancela el intent; mock → SIMULADO; sin llave → NO_CONFIRMADO")
+    void compradorPagadoMockSinLlave() {
+        get("succeeded", 1_250_000L);
+        assertThat(s.cerrarIntentParaComprador(pago)).isEqualTo(SinpeOnvoMarketplaceService.CierreComprador.PAGADO);
+        verify(onvo, never()).cancelarPaymentIntent(any());
+
+        when(onvo.isMockMode()).thenReturn(true);
+        assertThat(s.cerrarIntentParaComprador(pago)).isEqualTo(SinpeOnvoMarketplaceService.CierreComprador.SIMULADO);
+
+        when(onvo.isMockMode()).thenReturn(false);
+        when(onvo.isPagosDisponibles()).thenReturn(false);
+        assertThat(s.cerrarIntentParaComprador(pago)).isEqualTo(SinpeOnvoMarketplaceService.CierreComprador.NO_CONFIRMADO);
+        verify(onvo, never()).cancelarPaymentIntent(any());
+    }
+
+    @Test
+    @DisplayName("N-02: plazo vencido y ONVO dice succeeded (webhook perdido) → se confirma con la función del webhook")
+    void vencidoSucceededConfirmaPorRespaldo() {
+        get("succeeded", 1_250_000L);
+        assertThat(s.cancelarVencido(pago)).isFalse();
+        assertThat(pago.getEstadoPago()).isEqualTo(Constants.PAGO_CAPTURADO);
+        verify(paymentService).confirmarPedido(pago);
+        verify(onvo, never()).cancelarPaymentIntent(any());
+        verify(fallos, never()).marcarFallido(any(), any());
+        // El webhook tardío sale DUPLICADO (idempotente).
+        assertThat(s.confirmarPorWebhook(TIPO, "pi_1")).isEqualTo(DUPLICADO);
+    }
+
+    @Test
+    @DisplayName("N-01: barrido de cerrados: cobrado sobre cancelado → REEMBOLSO_PENDIENTE sin revivir; abierto → cancel en ONVO")
+    void revisarCerradoCobradoYAbierto() {
+        pedido.setEstadoPedido(Constants.PEDIDO_CANCELADO);
+        pago.setEstadoPago(Constants.PAGO_FALLIDO);
+        get("succeeded", 1_250_000L);
+        assertThat(s.revisarCerrado(pago)).isEqualTo(COBRADO_SOBRE_CANCELADO);
+        assertThat(pago.getEstadoPago()).isEqualTo(Constants.PAGO_REEMBOLSO_PENDIENTE);
+        assertThat(pedido.getEstadoPedido()).isEqualTo(Constants.PEDIDO_CANCELADO);
+        verify(paymentService, never()).confirmarPedido(any());
+        verify(aviso).registrarPendiente(pago);
+
+        Pago otro = new Pago();
+        otro.setId(8L);
+        otro.setMonto(12500);
+        otro.setProveedor(Constants.PROVEEDOR_SINPE);
+        otro.setEstadoPago(Constants.PAGO_FALLIDO);
+        otro.setMerchantToken("ONVOPI:pi_2");
+        otro.setPedido(pedido);
+        when(pagoRepo.findByMerchantTokenForUpdate("ONVOPI:pi_2")).thenReturn(Optional.of(otro));
+        doReturn(Map.<String, Object>of("id", "pi_2", "status", "requires_action", "amount", 1_250_000L, "currency", "CRC", "mode", "live"))
+            .when(onvo).obtenerPaymentIntent("pi_2");
+        assertThat(s.revisarCerrado(otro)).isEqualTo(EN_ESPERA);
+        verify(onvo).cancelarPaymentIntent("pi_2");
+        assertThat(otro.getEstadoPago()).isEqualTo(Constants.PAGO_FALLIDO);
+    }
+
+    @Test
+    @DisplayName("N-01: el reclamo de cerrados rota (marca fechaActualizacion) y la consulta ordena el más viejo primero")
+    void reclamoRota() throws Exception {
+        Pago a = new Pago();
+        when(pagoRepo.reclamarSinpeOnvoCerrados(eq(Constants.PROVEEDOR_SINPE), eq("ONVOPI:"), any(), any()))
+            .thenReturn(List.of(a));
+        assertThat(s.reclamarCerradosRecientes()).containsExactly(a);
+        assertThat(a.getFechaActualizacion()).isNotNull();
+        String jpql = PagoRepository.class.getMethod("reclamarSinpeOnvoCerrados", String.class, String.class,
+                LocalDateTime.class, org.springframework.data.domain.Pageable.class)
+            .getAnnotation(org.springframework.data.jpa.repository.Query.class).value();
+        assertThat(jpql).contains("'FALLIDO', 'CANCELADO'").contains("CONCAT(:prefijo, '%')")
+            .contains("ORDER BY p.fechaActualizacion ASC NULLS FIRST");
     }
 }

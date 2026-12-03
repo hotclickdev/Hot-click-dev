@@ -54,13 +54,14 @@ const secciones = [
         </ul>
         <p>Adicionalmente, HotClick utiliza los siguientes proveedores que actúan como encargados del tratamiento:</p>
         <ul>
-          <li><strong>Tilopay y ONVO:</strong> cobro con tarjeta y de mensualidades. HotClick no guarda el número de tarjeta ni el código de seguridad.</li>
-          <li><strong>SINPE Móvil:</strong> el comprobante que sube el cliente puede incluir nombre, teléfono y cédula del remitente, solo para verificar el pago.</li>
+          <li><strong>ONVO:</strong> único procesador de pagos; recibe los datos de pago para el cobro con tarjeta y de mensualidades. HotClick no guarda el número de tarjeta ni el código de seguridad.</li>
+          <li><strong>SINPE Móvil:</strong> el pago se confirma únicamente mediante el webhook de ONVO; no recopilamos datos adicionales del remitente para verificarlo.</li>
           <li><strong>SendGrid:</strong> correos transaccionales del pedido.</li>
           <li><strong>Clerk:</strong> inicio de sesión con Google, Microsoft o Apple.</li>
           <li><strong>Correos de Costa Rica:</strong> entrega de envíos en el país.</li>
           <li><strong>Amazon Web Services:</strong> almacenamiento de imágenes y archivos de la plataforma.</li>
           <li><strong>Anthropic (Claude):</strong> mensajes del chat de la tienda, para generar la respuesta y dar soporte.</li>
+          <li><strong>Anthropic (Claude) y Google (Cloud Vision):</strong> revisión de seguridad de las fotos que se publican en la Plataforma (productos, logos, portadas, reseñas). Se envía solo una versión reducida de la foto, sin metadatos (sin ubicación GPS ni datos del dispositivo) y sin datos del vendedor, para detectar contenido prohibido como desnudez, drogas o violencia. Es una transferencia internacional (Estados Unidos) con finalidad de seguridad del contenido; según sus condiciones de uso por API, los proveedores no la usan para entrenar sus modelos.</li>
           <li><strong>Sentry:</strong> diagnóstico de errores técnicos. Puede recibir identificadores técnicos y no se usa para publicidad.</li>
           <li><strong>Google Analytics 4, PostHog, Microsoft Clarity y Meta:</strong> medición y publicidad, solo con consentimiento previo en el banner de cookies.</li>
         </ul>
@@ -153,7 +154,7 @@ export default function PrivacidadPage() {
         <link rel="canonical" href={`${SITE_URL}/privacidad`} />
         <link rel="alternate" hrefLang="es-CR" href={`${SITE_URL}/privacidad`} />
         <link rel="alternate" hrefLang="x-default" href={`${SITE_URL}/`} />
-        <meta name="robots" content="noindex, follow" />
+        <meta name="robots" content="index, follow" />
         <meta property="og:type" content="website" />
         <meta property="og:title" content="Política de Privacidad — HotClick" />
         <meta property="og:url" content={`${SITE_URL}/privacidad`} />

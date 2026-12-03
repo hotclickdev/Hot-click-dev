@@ -12,6 +12,21 @@ async function mockApis(page: Page) {
   })
 }
 
+/** /public/checkout-config con la forma que lee el cliente (sin envelope); el resto de /api/** responde vacío. */
+async function mockApisConConfig(page: Page, config: Record<string, unknown>) {
+  await page.route('**/api/**', async (route) => {
+    const body = route.request().url().includes('/public/checkout-config')
+      ? config
+      : { success: true, data: [] }
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
+  })
+}
+
+/** Consentimiento de datos (hay otro checkbox: factura electrónica, no es el de consentimiento). */
+function consentimiento(page: Page) {
+  return page.getByRole('checkbox', { name: /Autorizo el tratamiento/ })
+}
+
 async function seedPedido(page: Page) {
   await page.addInitScript(() => {
     localStorage.setItem('hotclick-cookie-consent', JSON.stringify({
@@ -33,7 +48,7 @@ async function seedPedido(page: Page) {
 /** Pasos 1 y 2 del checkout móvil (Figma 28:1083 y 29:1248) hasta llegar al pago. */
 async function llegarAlPago(page: Page) {
   await page.getByLabel('Correo').fill('ana@example.com')
-  await page.getByLabel('Teléfono (WhatsApp)').fill('88881234')
+  await page.getByLabel('Teléfono (WhatsApp)').fill('00000002')
   await page.getByLabel('Nombre completo').fill('Ana Pérez')
   await page.getByRole('button', { name: 'Continuar a entrega' }).click()
   await page.getByLabel('Provincia').selectOption('San José')
@@ -61,7 +76,8 @@ test.describe('Checkout en tres pasos (Figma 28:1083, 29:1248, 29:1344)', () => 
   })
 
   test('pago real primero: SINPE y tarjeta por la pasarela; sin pago exprés falso', async ({ page }) => {
-    await mockApis(page)
+    // Fail-closed: sin tarjetaOnvo / sinpeManual el UI muestra «Próximamente»; aquí se publica ONVO.
+    await mockApisConConfig(page, { tarjetaOnvo: true })
     await seedPedido(page)
     await page.goto('/checkout', { waitUntil: 'domcontentloaded' })
     await llegarAlPago(page)
@@ -82,7 +98,7 @@ test.describe('Checkout en tres pasos (Figma 28:1083, 29:1248, 29:1344)', () => 
     await seedPedido(page)
     await page.goto('/checkout', { waitUntil: 'domcontentloaded' })
     await page.getByLabel('Correo').fill('ana@example.com')
-    await page.getByLabel('Teléfono (WhatsApp)').fill('88881234')
+    await page.getByLabel('Teléfono (WhatsApp)').fill('00000002')
     await page.getByLabel('Nombre completo').fill('Ana Pérez')
     await page.getByRole('button', { name: 'Continuar a entrega' }).click()
 
@@ -134,7 +150,7 @@ test.describe('Checkout en tres pasos (Figma 28:1083, 29:1248, 29:1344)', () => 
     await llegarAlPago(page)
 
     await page.getByRole('radio', { name: /^Tarjeta/ }).click()
-    await page.getByRole('checkbox').check()
+    await consentimiento(page).check()
     await page.getByRole('button', { name: /^Pagar ₡/ }).click()
 
     const alerta = page.getByRole('alert')
@@ -144,7 +160,7 @@ test.describe('Checkout en tres pasos (Figma 28:1083, 29:1248, 29:1344)', () => 
     const reintentar = alerta.getByRole('button', { name: /Intentar de nuevo/ })
     await expect(reintentar).toBeVisible()
     // Botón primario del manual de marca (rojo de Figma), ya no la clase vieja hc-btn-primary.
-    await expect(reintentar).toHaveClass(/bg-hc-red-500/)
+    await expect(reintentar).toHaveClass(/bg-hc-primary-boton/)
     await expect(alerta.getByRole('link', { name: 'Consultar por WhatsApp' })).toHaveAttribute('href', /consulto/)
     await expect(alerta.getByRole('link', { name: 'Pedir por WhatsApp' })).toHaveCount(0)
   })
@@ -155,7 +171,7 @@ test.describe('Checkout en tres pasos (Figma 28:1083, 29:1248, 29:1344)', () => 
 
     const seguir = page.getByRole('link', { name: 'Seguir comprando' })
     await expect(seguir).toBeVisible()
-    await expect(seguir).toHaveClass(/bg-hc-red-500/)
+    await expect(seguir).toHaveClass(/bg-hc-primary-boton/)
     await seguir.click()
     await expect(page).toHaveURL(/\/productos/)
   })
@@ -167,7 +183,7 @@ test.describe('Checkout en tres pasos (Figma 28:1083, 29:1248, 29:1344)', () => 
       const url = route.request().url()
       llamadas.push(`${route.request().method()} ${new URL(url).pathname}`)
       if (url.includes('/public/checkout-config')) {
-        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ sinpeManual: true, sinpeDestino: '8888-0000' }) })
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ sinpeManual: true, sinpeDestino: '0000-0006' }) })
         return
       }
       // P-01: /sinpe/guest-checkout crea el intent ONVO; el destino y el monto salen del servidor.
@@ -176,7 +192,7 @@ test.describe('Checkout en tres pasos (Figma 28:1083, 29:1248, 29:1344)', () => 
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify({ success: true, data: { proveedor: 'SINPE', numeroPedido: 'ORD-TEST-1', total: 5000, sinpeDestino: '8888-0000', redirectUrl: null } }),
+          body: JSON.stringify({ success: true, data: { proveedor: 'SINPE', numeroPedido: 'ORD-TEST-1', total: 5000, sinpeDestino: '0000-0006', redirectUrl: null } }),
         })
         return
       }
@@ -187,12 +203,15 @@ test.describe('Checkout en tres pasos (Figma 28:1083, 29:1248, 29:1344)', () => 
     await llegarAlPago(page)
 
     await expect(page.locator('input[type=file]')).toHaveCount(0)
-    await page.getByRole('checkbox').check()
+    // Flujo SINPE manual: identificación (tipo 0, física nacional) y número SINPE del comprador (datos ficticios).
+    await page.getByLabel('Identificación (con guiones)').fill('01-0000-0000')
+    await page.getByLabel('Tu número SINPE Móvil').fill('00000003')
+    await consentimiento(page).check()
     await page.getByRole('button', { name: /^Pagar ₡/ }).click()
 
     await expect.poll(() => capturado.cuerpo).not.toBeNull()
     expect(llamadas.some((l) => l.includes('/comprobante'))).toBe(false)
-    await expect(page.getByText('8888-0000').first()).toBeVisible()
+    await expect(page.getByText('0000-0006').first()).toBeVisible()
     // B17: la dirección viaja aparte para que el pedido la guarde y el correo diga «Enviamos a …».
     expect(String(capturado.cuerpo?.direccionEntrega)).toContain('Barrio Escalante, casa 12')
     expect(String(capturado.cuerpo?.direccionEntrega)).toContain('Escazú')
@@ -206,7 +225,7 @@ test.describe('Checkout en tres pasos (Figma 28:1083, 29:1248, 29:1344)', () => 
     await expect(page).toHaveURL(/[?&]paso=1\b/)
 
     await page.getByLabel('Correo').fill('ana@example.com')
-    await page.getByLabel('Teléfono (WhatsApp)').fill('88881234')
+    await page.getByLabel('Teléfono (WhatsApp)').fill('00000002')
     await page.getByLabel('Nombre completo').fill('Ana Pérez')
     await page.getByRole('button', { name: 'Continuar a entrega' }).click()
     await expect(page).toHaveURL(/[?&]paso=2\b/)

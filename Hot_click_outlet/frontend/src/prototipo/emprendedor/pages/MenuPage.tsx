@@ -5,11 +5,13 @@ import { motion, useReducedMotion } from 'framer-motion'
 import BrandLogo from '@/components/ui/BrandLogo'
 import EnlacePrimario from '../ui/EnlacePrimario'
 import AvisoFaltaUbicacion from '../ui/AvisoFaltaUbicacion'
+import AvisoFacturaHotclick from '@/prototipo/compartido/AvisoFacturaHotclick'
 import { RUTA_EMPRENDEDOR } from '../constants'
 import { consolaService } from '@/pages/plataforma/consola'
 import { RUTA_ONBOARDING_RAPIDO, onboardingPendiente } from '@/pages/plataforma/tiendaRapida'
 import NegocioPertenenciaChip from '@/prototipo/compartido/NegocioPertenenciaChip'
 import OnboardingPrimeraVez from '@/prototipo/compartido/OnboardingPrimeraVez'
+import TarjetaTrialCard from '@/features/billing/TarjetaTrialCard'
 import { useEncargosPendientesCount } from '@/features/encargos/useEncargos'
 import EntradaPagina from '@/prototipo/compartido/motion/EntradaPagina'
 import { ListaStagger, ItemListaStagger } from '@/prototipo/compartido/motion/ListaStagger'
@@ -45,7 +47,9 @@ export default function MenuPage() {
       <EntradaPagina className="flex w-full flex-col items-center gap-2 md:items-stretch">
         <HeroMarca />
         <AvisoFaltaUbicacion className="mb-2" />
+        <AvisoFacturaHotclick to={`${RUTA_EMPRENDEDOR}/opciones/cobro?tab=factura`} className="mb-2" />
         <OnboardingPrimeraVez rol="emprendedor" />
+        <div className="mb-2 w-full empty:hidden"><TarjetaTrialCard /></div>
         <ListaStagger className="flex w-full flex-col gap-2">
           {armarTienda && (
             <ItemMenu>
@@ -67,7 +71,7 @@ export default function MenuPage() {
               >
                 {accion.etiqueta}
                 {'conBadge' in accion && accion.conBadge && pendientesEncargos > 0 ? (
-                  <span className="absolute right-4 flex size-6 items-center justify-center rounded-full bg-hc-primary text-[11px] font-bold text-white">
+                  <span className="absolute right-4 flex size-6 items-center justify-center rounded-full bg-hc-primary-boton text-[11px] font-bold text-white">
                     {pendientesEncargos > 99 ? '99+' : pendientesEncargos}
                   </span>
                 ) : null}

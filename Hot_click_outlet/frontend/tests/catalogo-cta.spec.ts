@@ -59,10 +59,10 @@ test.describe('Catálogo — CTA de compra', () => {
 
     const agregar = page.getByRole('button', { name: /a tu pedido/i }).first()
     await expect(agregar).toBeVisible()
-    await expect(agregar).toHaveClass(/bg-hc-red-500/)
+    await expect(agregar).toHaveClass(/bg-hc-primary-boton/)
 
     const color = await agregar.evaluate((el) => getComputedStyle(el).backgroundColor)
-    expect(color).toBe('rgb(231, 59, 51)')
+    expect(color).toBe('rgb(208, 42, 35)')
     expect(color).not.toMatch(/rgb\(23,\s*71,\s*168\)/)
   })
 

@@ -193,7 +193,7 @@ export default function TestimonioCard({ p, onEnviado }: { p: ProductoParaResena
           {err && <p role="alert" className="flex items-center gap-1.5 text-[12px] font-medium leading-4 text-hc-danger"><WarnIcon /> {err}</p>}
 
           <button type="button" onClick={handleEnviar} disabled={enviando || uploading}
-            className="flex w-full items-center justify-center gap-2 rounded-[12px] bg-hc-red-500 px-4 py-[14px] text-[15px] font-semibold leading-[18px] text-hc-n-0 disabled:opacity-50">
+            className="flex w-full items-center justify-center gap-2 rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-4 py-[14px] text-[15px] font-semibold leading-[18px] text-hc-n-0 disabled:bg-hc-primary-boton-inactivo">
             {enviando
               ? <><span className="size-4 animate-spin rounded-full border-2 border-hc-n-0/30 border-t-hc-n-0" /> Enviando…</>
               : <><StarStrokeIcon /> Enviar reseña</>

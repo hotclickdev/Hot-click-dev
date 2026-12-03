@@ -23,6 +23,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @Service
@@ -42,12 +43,30 @@ public class EncargoService {
     @Autowired private TelegramNotificacionClienteService telegramNotif;
     @Autowired @org.springframework.context.annotation.Lazy private PaymentService paymentService;
 
+    /** Ruta con la que el panel del vendedor pide una foto de referencia privada. */
+    public static final String RUTA_IMAGEN = "/api/encargos/imagenes/";
+    private static final String CARPETA_PRIVADA = "Encargos/";
+    private static final java.util.regex.Pattern NOMBRE_IMAGEN = java.util.regex.Pattern.compile(
+        "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.](jpg|jpeg|png|webp)");
+
+    @org.springframework.beans.factory.annotation.Value("${aws.s3.public-url:}")
+    private String storagePublicUrl;
+
+    /**
+     * Hueco de subida anónima: la foto de referencia de un encargo (endpoint público) ya no va al bucket
+     * público. Se guarda en el privado y se devuelve una ruta que solo el vendedor del encargo (o un ADMIN)
+     * puede leer, autenticado. Nadie puede usar este endpoint para alojar contenido público.
+     */
     public String subirImagen(MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("No se recibió ningún archivo");
         }
         try {
-            return storageService.subirImagen(file, "Encargos");
+            String ext = com.hotclick.service.storage.StorageUrlHelper.obtenerExtension(file.getOriginalFilename());
+            String nombre = java.util.UUID.randomUUID() + "." + ext;
+            // La re-codificación puede cambiar el formato (WebP → JPG/PNG): se usa la clave real.
+            String clave = storageService.subirImagenPrivada(file, CARPETA_PRIVADA + nombre);
+            return RUTA_IMAGEN + (clave == null ? nombre : clave.substring(clave.lastIndexOf('/') + 1));
         } catch (IllegalArgumentException e) {
             throw e;
         } catch (Exception e) {
@@ -67,7 +86,7 @@ public class EncargoService {
         encargo.setProducto(producto);
         encargo.setEmpresa(producto.getEmpresa());
         encargo.setNombreCliente(sanitizer.cleanWithLimit(req.getNombreCliente(), 120));
-        encargo.setEmail(sanitizer.cleanWithLimit(req.getEmail().trim().toLowerCase(), 200));
+        encargo.setEmail(sanitizer.cleanWithLimit(req.getEmail().trim().toLowerCase(Locale.ROOT), 200));
         if (req.getTelefono() != null) {
             encargo.setTelefono(sanitizer.cleanWithLimit(req.getTelefono(), 30));
         }
@@ -109,7 +128,7 @@ public class EncargoService {
         }
         List<EncargoPersonalizado> lista = (estado == null || estado.isBlank())
             ? encargoRepo.findByEmpresaIdConProducto(empresaId)
-            : encargoRepo.findByEmpresaIdAndEstadoConProducto(empresaId, estado.toUpperCase());
+            : encargoRepo.findByEmpresaIdAndEstadoConProducto(empresaId, estado.toUpperCase(Locale.ROOT));
         lista.forEach(this::enriquecer);
         return lista;
     }
@@ -181,7 +200,7 @@ public class EncargoService {
         PaymentCheckoutRequest checkoutReq = new PaymentCheckoutRequest();
         checkoutReq.setBodegaId(producto.getBodega().getId());
         checkoutReq.setMetodoEnvio(req.getMetodoEnvio());
-        checkoutReq.setProvider(req.getProvider() != null ? req.getProvider() : "STRIPE");
+        checkoutReq.setProvider(req.getProvider() != null ? req.getProvider() : Constants.PROVEEDOR_ONVO);
         checkoutReq.setGuestEmail(encargo.getEmail());
         checkoutReq.setGuestPhone(encargo.getTelefono());
         checkoutReq.setNotas(req.getNotas());
@@ -225,6 +244,7 @@ public class EncargoService {
             encargo.setTelefono(usuario != null ? usuario.getTelefono() : null);
             encargo.setNotas(pers.getNotas());
             encargo.setTallaSeleccionada(pers.getTallaSeleccionada());
+            validarRutasImagen(pers.getImagenes());
             aplicarImagenes(encargo, pers.getImagenes());
             encargo.setModoPrecio(
                 producto.getModoPrecioPersonalizado() != null
@@ -378,6 +398,43 @@ public class EncargoService {
         if (imagenes != null && imagenes.size() > MAX_IMAGENES) {
             throw new IllegalArgumentException("Máximo " + MAX_IMAGENES + " imágenes de referencia");
         }
+        validarRutasImagen(imagenes);
+    }
+
+    /** Solo fotos subidas por POST /api/public/encargos/imagenes (privadas) o, por transición, las viejas del bucket. */
+    void validarRutasImagen(List<String> imagenes) {
+        if (imagenes == null) return;
+        String legado = storagePublicUrl == null || storagePublicUrl.isBlank() ? null
+            : com.hotclick.service.storage.StorageUrlHelper.sinBarraFinal(storagePublicUrl) + "/" + CARPETA_PRIVADA;
+        for (String u : imagenes) {
+            if (u == null || u.isBlank()) continue;
+            String t = u.trim();
+            boolean privada = t.startsWith(RUTA_IMAGEN) && NOMBRE_IMAGEN.matcher(t.substring(RUTA_IMAGEN.length())).matches();
+            boolean vieja = legado != null && t.startsWith(legado) && !t.contains("..");
+            if (!privada && !vieja) {
+                throw new IllegalArgumentException("La imagen de referencia no es válida. Subila de nuevo.");
+            }
+        }
+    }
+
+    /**
+     * Foto de referencia privada para el panel. Solo el negocio dueño del encargo o un ADMIN (CompanyScope).
+     * Un nombre que no está en ningún encargo da 404, igual que uno de otro negocio.
+     */
+    @Transactional(readOnly = true)
+    public byte[] leerImagenReferencia(String nombre) {
+        if (nombre == null || !NOMBRE_IMAGEN.matcher(nombre).matches()) {
+            throw new RecursoNoEncontradoException("No se encontró la imagen");
+        }
+        EncargoPersonalizado e = encargoRepo.findFirstByImagenUrl1OrImagenUrl2OrImagenUrl3OrderByIdAsc(
+                RUTA_IMAGEN + nombre, RUTA_IMAGEN + nombre, RUTA_IMAGEN + nombre)
+            .orElseThrow(() -> new RecursoNoEncontradoException("No se encontró la imagen"));
+        try {
+            companyScope.assertCanAccess(e.getEmpresa() == null ? null : e.getEmpresa().getId());
+        } catch (RuntimeException ex) {
+            throw new RecursoNoEncontradoException("No se encontró la imagen");
+        }
+        return storageService.leerPrivado(CARPETA_PRIVADA + nombre);
     }
 
     private void validarPrecioEnRango(EncargoPersonalizado encargo, Integer precio) {
@@ -447,7 +504,7 @@ public class EncargoService {
                 telegramNotif.notificarSolicitudEnviada(
                     empresa.getId(), "Encargo personalizado", encargo.getProductoNombre());
             } catch (Exception ex) {
-                log.warn("Telegram encargo falló: {}", com.hotclick.service.telegram.TelegramTexto.sinToken(ex.getMessage()));
+                log.warn("Telegram encargo falló: {}", ex.getClass().getSimpleName());
             }
         }
     }

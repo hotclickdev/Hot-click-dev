@@ -1,9 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Boton } from './ui'
+import { NOTA_UNA_VEZ_POR_NEGOCIO } from '@/config/planesPrecios'
+import { useDiasPrimerMes } from '@/pages/planes/useOfertaPrimerMes'
 import { billingService } from '@/services/billingService'
 import PagoPlanEmbed from '@/features/billing/PagoPlanEmbed'
+import { EstadoActivacionPago, MontoPlanPago } from '@/features/billing/AvisoPagoPlan'
+import { montoCobroVisible } from '@/features/billing/montoPlan'
 import { useCambiarPlan } from '@/features/billing/useCambiarPlan'
+import SolicitudCambioPlanForm from '@/features/billing/SolicitudCambioPlanForm'
 import FormularioPorPasos, { ProgresoPasos } from './FormularioPorPasos'
 import {
   mapApiPlanToUi,
@@ -16,6 +21,7 @@ import {
 import { ItemListaStagger, ListaStagger } from './motion/ListaStagger'
 import useAuthStore from '@/store/authStore'
 import EmprendimientoPasoVerificar from '@/pages/auth/emprendimiento/EmprendimientoPasoVerificar'
+import TarjetaTrialCard from '@/features/billing/TarjetaTrialCard'
 import { useVerificarCorreoOtp } from '@/hooks/useVerificarCorreoOtp'
 import { requiereVerificarCorreo } from './planesPageHelpers'
 
@@ -53,8 +59,9 @@ export default function CompararPlanesVista({
     setError,
     pagoPendiente,
     seleccionarPlan,
-    cancelarPago, irAExito,
-  } = useCambiarPlan({ rutaExito })
+    cancelarPago, confirmarPagoEmbed, activacion,
+    solicitud, cerrarSolicitud,
+  } = useCambiarPlan({ rutaExito, planActual: planActualApi })
 
   useEffect(() => {
     billingService.getPlanes()
@@ -128,7 +135,9 @@ export default function CompararPlanesVista({
             <p className="text-sm font-semibold">
               Pagar {pagoPendiente.planNombre ?? planElegido?.nombre}
             </p>
-            <PagoPlanEmbed pago={pagoPendiente} onPagado={irAExito} />
+            <MontoPlanPago monto={montoCobroVisible(pagoPendiente)} />
+            <EstadoActivacionPago estado={activacion} />
+            <PagoPlanEmbed pago={pagoPendiente} onPagado={() => { void confirmarPagoEmbed() }} />
           </div>
           {emp ? (
             <button
@@ -148,46 +157,73 @@ export default function CompararPlanesVista({
 
   return renderShell({
     error,
-    children: cargando ? (
-      <p className="text-sm text-hc-muted">Cargando planes…</p>
-    ) : (
-      <FormularioPorPasos
-        pasos={PASOS_CAMBIAR_PLAN}
-        pasoActual={paso}
-        onPasoChange={setPaso}
-        validarPaso={validarPaso}
-        onFinalizar={confirmarCambio}
-        etiquetaFinal="Confirmar cambio"
-        enviando={confirmando}
-        totalProgreso={TOTAL_PASOS_PLAN}
-      >
-        {idPaso === 'elegir' ? (
-          <ListaStagger
-            className={
-              emp
-                ? 'flex flex-col gap-4 md:flex-row md:items-stretch md:gap-5'
-                : 'flex flex-col gap-4'
-            }
+    children: (
+      <>
+        {solicitud ? (
+          <SolicitudCambioPlanForm
+            planId={solicitud.planId}
+            planNombre={planElegido?.nombre ?? solicitud.planNombre}
+            planActual={planActualApi}
+            onCerrar={() => { cerrarSolicitud(); setError(null) }}
+          />
+        ) : null}
+        {/* Trial Emprendedor: días que quedan + «Agregar tarjeta» (solo se pinta en TRIAL / PENDIENTE_CUPO del propietario). */}
+        <TarjetaTrialCard />
+        {cargando ? (
+          <p className="text-sm text-hc-muted">Cargando planes…</p>
+        ) : (
+          <FormularioPorPasos
+            pasos={PASOS_CAMBIAR_PLAN}
+            pasoActual={paso}
+            onPasoChange={setPaso}
+            validarPaso={validarPaso}
+            onFinalizar={confirmarCambio}
+            etiquetaFinal="Confirmar cambio"
+            enviando={confirmando}
+            totalProgreso={TOTAL_PASOS_PLAN}
           >
-            {planes.map((plan) => (
-              <ItemListaStagger key={String(plan.id)} className={emp ? 'flex-1' : undefined}>
-                <TarjetaPlan
-                  plan={plan}
-                  actual={plan.nombreApi === planActualApi}
-                  seleccionado={planElegido?.id === plan.id}
-                  onSelect={() => setPlanElegido(plan)}
-                  emp={emp}
-                />
-              </ItemListaStagger>
-            ))}
-          </ListaStagger>
-        ) : null}
-        {idPaso === 'confirmar' && planElegido ? (
-          <ResumenPlan plan={planElegido} />
-        ) : null}
-      </FormularioPorPasos>
+            {idPaso === 'elegir' ? (
+              <ListaStagger
+                className={
+                  emp
+                    ? 'flex flex-col gap-4 md:flex-row md:items-stretch md:gap-5'
+                    : 'flex flex-col gap-4'
+                }
+              >
+                {planes.map((plan) => (
+                  <ItemListaStagger key={String(plan.id)} className={emp ? 'flex-1' : undefined}>
+                    <TarjetaPlan
+                      plan={plan}
+                      actual={plan.nombreApi === planActualApi}
+                      seleccionado={planElegido?.id === plan.id}
+                      onSelect={() => setPlanElegido(plan)}
+                      emp={emp}
+                    />
+                  </ItemListaStagger>
+                ))}
+              </ListaStagger>
+            ) : null}
+            {idPaso === 'confirmar' && planElegido ? (
+              <ResumenPlan plan={planElegido} />
+            ) : null}
+          </FormularioPorPasos>
+        )}
+      </>
     ),
   })
+}
+
+/** «Primer mes gratis, luego …» + «Una vez por negocio.» si el backend ofrece días gratis para el plan. */
+function PruebaGratisPlan({ plan }: { plan: PlanUi }) {
+  const visibles = useDiasPrimerMes()
+  // Con sesión, solo si el backend confirma que este negocio aún tiene su mes gratis.
+  if (!plan.pruebaGratis || visibles(1) === 0) return null
+  return (
+    <div className="text-xs text-hc-muted">
+      <p className="font-semibold text-hc-success">{plan.pruebaGratis}</p>
+      <p>{NOTA_UNA_VEZ_POR_NEGOCIO}</p>
+    </div>
+  )
 }
 
 function ResumenPlan({ plan }: { plan: PlanUi }) {
@@ -196,6 +232,8 @@ function ResumenPlan({ plan }: { plan: PlanUi }) {
       <div>
         <p className="font-display text-lg font-bold">{plan.nombre}</p>
         <p className="font-display text-[22px] font-bold text-hc-primary">{plan.precio}</p>
+        <PruebaGratisPlan plan={plan} />
+        {plan.rotuloPrecio ? <p className="text-xs text-hc-muted">{plan.rotuloPrecio}</p> : null}
       </div>
       <ul className="flex flex-col gap-2">
         {plan.beneficios.map((b) => (
@@ -230,6 +268,8 @@ function TarjetaPlan({
       <article className={`flex flex-1 flex-col gap-3 rounded-xl p-5 md:px-5 md:py-6 ${borde}`}>
         <p className="font-display text-base font-bold md:text-lg">{plan.nombre}</p>
         <p className="font-display text-lg font-bold text-hc-primary md:text-[22px]">{plan.precio}</p>
+        <PruebaGratisPlan plan={plan} />
+        {plan.rotuloPrecio ? <p className="-mt-2 text-[11px] text-hc-muted">{plan.rotuloPrecio}</p> : null}
         <ul className="flex flex-col gap-2">
           {plan.beneficios.map((b) => (
             <li key={b} className="text-[11px] text-hc-muted md:text-[13px]">✓ {b}</li>
@@ -247,7 +287,7 @@ function TarjetaPlan({
               className={`flex min-h-11 w-full items-center justify-center rounded-[10px] text-[15px] font-bold ${
                 seleccionado
                   ? 'border-2 border-hc-primary bg-[var(--hc-danger-bg)] text-hc-primary'
-                  : 'bg-hc-primary text-white'
+                  : 'bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-white'
               }`}
             >
               {seleccionado ? 'Seleccionado' : plan.cta}
@@ -268,6 +308,8 @@ function TarjetaPlan({
         <div>
           <p className="font-display text-lg font-bold">{plan.nombre}</p>
           <p className="text-sm text-hc-muted">{plan.precio}</p>
+          <PruebaGratisPlan plan={plan} />
+          {plan.rotuloPrecio ? <p className="text-xs text-hc-muted">{plan.rotuloPrecio}</p> : null}
         </div>
         {actual ? (
           <span
@@ -294,7 +336,7 @@ function TarjetaPlan({
             className={`flex min-h-11 w-full items-center justify-center rounded-[10px] text-[15px] font-bold ${
               seleccionado
                 ? 'border-2 border-hc-primary bg-[var(--hc-danger-bg)] text-hc-primary'
-                : 'bg-hc-primary text-white'
+                : 'bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-white'
             }`}
           >
             {seleccionado ? 'Seleccionado' : plan.cta}

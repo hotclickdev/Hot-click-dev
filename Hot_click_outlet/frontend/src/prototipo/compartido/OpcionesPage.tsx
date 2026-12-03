@@ -28,7 +28,7 @@ export default function OpcionesPage() {
         <h1 className="font-display text-[22px] font-bold text-hc-text md:text-[28px]">Opciones</h1>
         <p className="mt-0.5 text-xs text-hc-muted md:text-sm">Configuración de tu cuenta</p>
         <div className="mt-6 flex items-center gap-3 rounded-[14px] bg-hc-surface-2 p-3.5 md:max-w-[760px]">
-          <div className="flex size-11 items-center justify-center rounded-full bg-hc-primary text-base font-bold text-white">
+          <div className="flex size-11 items-center justify-center rounded-full bg-hc-primary-boton text-base font-bold text-white">
             {userName.slice(0, 1).toUpperCase()}
           </div>
           <div>
@@ -47,7 +47,7 @@ export default function OpcionesPage() {
             <FilaOpcion to={ruta('notificaciones')} label="Notificaciones" />
           </ItemFila>
           <ItemFila>
-            <FilaOpcion to={ruta('cobro')} label="Métodos de cobro" />
+            <FilaOpcion to={ruta('cobro')} label="Mi dinero" />
           </ItemFila>
           <ItemFila>
             <FilaOpcion to={ruta('telegram')} label="Telegram" />

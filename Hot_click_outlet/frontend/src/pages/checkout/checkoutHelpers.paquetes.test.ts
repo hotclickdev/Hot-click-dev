@@ -4,6 +4,8 @@ import {
   cantidadEmprendimientos,
   opcionesEnvio,
   paquetesDesdeItems,
+  PAQUETE_SIN_BODEGA,
+  bodegaIdReal,
 } from './checkoutHelpers'
 import type { ItemCheckout } from './checkoutHelpers'
 
@@ -43,11 +45,20 @@ describe('paquetesDesdeItems', () => {
     expect(paquetes[1].subtotal).toBe(5000)
   })
 
-  it('items sin bodegaId caen al paquete por defecto de HotClick (BODEGA_DEFAULT)', () => {
+  it('items sin bodegaId van a un paquete local sin bodega (no a la bodega 1)', () => {
     const itemSinBodega: ItemCheckout = { id: 3, cantidad: 1, precio: 100 }
     const paquetes = paquetesDesdeItems([itemSinBodega])
     expect(paquetes).toHaveLength(1)
-    expect(paquetes[0].bodegaId).toBe('1')
+    expect(paquetes[0].bodegaId).toBe(PAQUETE_SIN_BODEGA)
+    expect(bodegaIdReal(paquetes[0].bodegaId)).toBeUndefined()
+  })
+
+  it('bodegaIdReal solo acepta enteros positivos', () => {
+    expect(bodegaIdReal('7')).toBe(7)
+    expect(bodegaIdReal(7)).toBe(7)
+    for (const malo of [undefined, null, '', '0', '-1', '1.5', 'abc', PAQUETE_SIN_BODEGA]) {
+      expect(bodegaIdReal(malo)).toBeUndefined()
+    }
   })
 })
 
@@ -74,5 +85,21 @@ describe('opcionesEnvio — encomienda', () => {
     const encomienda = opcionesEnvio(null).find((o) => o.value === 'ENCOMIENDA_PROPIA')
     expect(encomienda?.precio).toBe(0)
     expect(encomienda?.varia).toBe(true)
+  })
+})
+
+describe('vendedor del paquete (QA 2026-11-30, B1)', () => {
+  it('toma el nombre de la tienda de cualquier producto del paquete', () => {
+    const sinNombre: ItemCheckout = { ...itemBodegaA, empresaNombre: null }
+    const [paquete] = paquetesDesdeItems([sinNombre, { ...itemBodegaA, id: 9 }])
+    expect(paquete.empresaNombre).toBe('Empresa A')
+  })
+
+  it('cuenta negocios por id, no por nombre', () => {
+    const a: ItemCheckout = { ...itemBodegaA, empresaId: 1, empresaNombre: 'Mismo nombre' }
+    const b: ItemCheckout = { ...itemBodegaB, empresaId: 2, empresaNombre: 'Mismo nombre' }
+    const aSinNombre: ItemCheckout = { ...itemBodegaA, id: 5, empresaId: 1, empresaNombre: null }
+    expect(cantidadEmprendimientos([a, b])).toBe(2)
+    expect(cantidadEmprendimientos([a, aSinNombre])).toBe(1)
   })
 })

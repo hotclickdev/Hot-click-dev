@@ -25,6 +25,29 @@ class SecurityEndpointsTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("QA5-PC-01: GET /api/marketplace/buscar → público, sin token (y page/size fuera de rango no rompen)")
+    void marketplaceBuscar_public_noAuth() throws Exception {
+        // La consulta nativa usa funciones de Postgres que H2 no tiene: acá solo importa que no pida sesión.
+        mockMvc.perform(get("/api/marketplace/buscar").param("q", "cafe"))
+            .andExpect(result -> org.assertj.core.api.Assertions.assertThat(result.getResponse().getStatus())
+                .isNotIn(401, 403));
+        mockMvc.perform(get("/api/marketplace/buscar").param("page", "-1").param("size", "0"))
+            .andExpect(result -> org.assertj.core.api.Assertions.assertThat(result.getResponse().getStatus())
+                .isNotIn(401, 403, 500));
+    }
+
+    @Test
+    @DisplayName("QA5-PC-01: GET /api/marketplace/productos/{id} sin token no da 401; el POST admin sigue protegido")
+    void marketplaceDetalle_public_noAuth_adminProtegido() throws Exception {
+        mockMvc.perform(get("/api/marketplace/productos/999999"))
+            .andExpect(result -> org.assertj.core.api.Assertions.assertThat(result.getResponse().getStatus())
+                .isNotIn(401, 403));
+        mockMvc.perform(post("/api/admin/marketplace/catalogo").contentType("application/json").content("{}"))
+            .andExpect(result -> org.assertj.core.api.Assertions.assertThat(result.getResponse().getStatus())
+                .isIn(401, 403));
+    }
+
+    @Test
     @DisplayName("GET /api/productos → público, sin token")
     void productos_public_noAuth() throws Exception {
         mockMvc.perform(get("/api/productos"))
@@ -57,22 +80,17 @@ class SecurityEndpointsTest extends BaseIntegrationTest {
     }
 
     @Test
-    @DisplayName("P-01 Seguridad: /pos/qr/pago/{token}/tilopay(/confirmar) ya no son públicas → 401 sin token")
-    void posQrTilopay_yaNoPublico() throws Exception {
-        mockMvc.perform(post("/api/pos/qr/pago/tokeninexistente99/tilopay"))
-            .andExpect(status().isUnauthorized());
-        mockMvc.perform(post("/api/pos/qr/pago/tokeninexistente99/tilopay/confirmar"))
-            .andExpect(status().isUnauthorized());
-    }
-
-    @Test
     @DisplayName("POS: /intent y /stripe ya no existen; /sinpe-onvo (SINPE por ONVO) exige cuerpo y token válido")
     void posQrOnvo_eliminado() throws Exception {
-        for (String ruta : new String[]{"intent", "stripe"}) {
+        for (String ruta : new String[]{"intent"}) {
             mockMvc.perform(post("/api/pos/qr/pago/tokeninexistente99/" + ruta))
                 .andExpect(result -> org.assertj.core.api.Assertions.assertThat(result.getResponse().getStatus())
                     .isIn(404, 405));
         }
+        // /stripe ya no es permitAll (regla huérfana retirada): sin sesión no entra, ya no hay ruta pública.
+        mockMvc.perform(post("/api/pos/qr/pago/tokeninexistente99/stripe"))
+            .andExpect(result -> org.assertj.core.api.Assertions.assertThat(result.getResponse().getStatus())
+                .isIn(401, 403, 404, 405));
         // SINPE del POS volvió a ONVO a propósito: sin cuerpo nunca cobra ni crea intent.
         mockMvc.perform(post("/api/pos/qr/pago/tokeninexistente99/sinpe-onvo"))
             .andExpect(result -> org.assertj.core.api.Assertions.assertThat(result.getResponse().getStatus())
@@ -214,13 +232,6 @@ class SecurityEndpointsTest extends BaseIntegrationTest {
     }
 
     // ── Webhooks — públicos (sin auth) ────────────────────────────────────────
-
-    @Test
-    @DisplayName("GET /api/cupones/validar sin token → no 401 (invitado en checkout)")
-    void cuponesValidar_public_noAuth() throws Exception {
-        mockMvc.perform(get("/api/cupones/validar").param("codigo", "NOEXISTE"))
-            .andExpect(status().isBadRequest());
-    }
 
     @Test
     @DisplayName("DELETE /api/public/shopping-assistant/session/{id} sin token → no 401")

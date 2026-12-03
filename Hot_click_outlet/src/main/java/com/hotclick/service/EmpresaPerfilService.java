@@ -18,6 +18,18 @@ import java.util.Map;
 @Service
 public class EmpresaPerfilService {
 
+    private com.hotclick.service.moderacion.ImagenUrlPermitida urlPermitida;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setUrlPermitida(com.hotclick.service.moderacion.ImagenUrlPermitida urlPermitida) {
+        this.urlPermitida = urlPermitida;
+    }
+
+    /** URL de imagen: solo objetos registrados y moderados por HotClick (ver ImagenUrlPermitida). */
+    private String imagenValida(String url, String actual) {
+        return urlPermitida == null ? url : urlPermitida.validar(url, actual);
+    }
+
     private static final Logger log = LoggerFactory.getLogger(EmpresaPerfilService.class);
     private static final List<String> AMBIENTES_VALIDOS = List.of("STAG", "PROD");
     private static final List<String> TIPOS_CEDULA_VALIDOS = List.of("01", "02", "03", "04");
@@ -28,6 +40,11 @@ public class EmpresaPerfilService {
     @Autowired private ImageModerationService imageModerationService;
     @Autowired private SancionPlataformaRepository sancionRepo;
     @Autowired private AuditoriaAdminRegistroService auditoria;
+    @Autowired private FirmaDigitalService firmaDigitalService;
+
+    /** Flag M4: permite cambiar el régimen de IVA de una empresa. APAGADO por defecto (sin OK, no se enciende). */
+    @org.springframework.beans.factory.annotation.Value("${hotclick.iva.cambio-regimen.enabled:false}")
+    private boolean cambioRegimenIvaHabilitado;
 
     public Map<String, Object> obtener(Long empresaId) {
         Map<String, Object> mapa = toSafeMap(empresa(empresaId));
@@ -53,14 +70,70 @@ public class EmpresaPerfilService {
 
     public void subirCertP12(Long empresaId, MultipartFile file) throws java.io.IOException {
         String path = supabaseStorageService.subirCertificado(file, empresaId);
+        byte[] nuevo = file.getBytes();
         empresaRepository.findById(empresaId).ifPresent(e -> {
             e.setCertP12Path(path);
+            // Un PIN guardado solo sirve si abre el archivo nuevo; si no, se limpia y la UI lo pide otra vez.
+            if (e.getPinCertEnc() != null && !e.getPinCertEnc().isBlank() && !pinGuardadoAbre(e, path, nuevo)) {
+                e.setPinCertEnc(null);
+                log.info("[empresa/cert-p12] PIN anterior no corresponde al .p12 nuevo; se limpió empresa={}", empresaId);
+            }
             empresaRepository.save(e);
         });
-        log.info("[empresa/cert-p12] Cert subido empresa={}: {}", empresaId, path);
+        firmaDigitalService.invalidarCache(empresaId);
+        log.info("[empresa/cert-p12] Cert subido empresa={}", empresaId);
     }
 
-    static final String MSG_WHATSAPP = "El WhatsApp solo puede tener números (8 dígitos, ej. 8888-1234).";
+    private boolean pinGuardadoAbre(Empresa e, String path, byte[] p12) {
+        try {
+            FirmaDigitalService.cargar(path, p12, encryptionService.decryptPin(e.getPinCertEnc()).toCharArray());
+            return true;
+        } catch (RuntimeException ex) {
+            return false; // sin mensaje: puede repetir el PIN
+        }
+    }
+
+    static final String MSG_PIN_FORMATO =
+        "El PIN debe tener 4 dígitos (llaves anteriores) o 14 caracteres (llaves nuevas).";
+    static final String MSG_PIN_4_DIGITOS = "El PIN de 4 caracteres debe tener solo dígitos (0-9).";
+    static final String MSG_SIN_P12 = "Subí primero el certificado de firma (.p12).";
+
+    /** Guarda cifrado el PIN del .p12. La prueba decisiva es que abra el archivo de la empresa. Nunca se loguea ni se devuelve. */
+    public Map<String, Object> guardarPinCert(Long empresaId, String pin) {
+        validarFormatoPin(pin);
+        Empresa e = empresa(empresaId);
+        if (e.getCertP12Path() == null || e.getCertP12Path().isBlank()) {
+            throw new IllegalArgumentException(MSG_SIN_P12);
+        }
+        byte[] p12 = supabaseStorageService.leerPrivado(e.getCertP12Path());
+        if (p12 == null || p12.length == 0) {
+            throw new com.hotclick.service.hacienda.HaciendaConfiguracionException(
+                "No pudimos leer el certificado de firma. Volvé a subir el .p12.");
+        }
+        // cargar() borra el char[] y no repite el PIN en su mensaje.
+        FirmaDigitalService.cargar(e.getCertP12Path(), p12, pin.toCharArray());
+        String cifrado = encryptionService.encryptPin(pin);
+        // Fail-closed: sin clave, encrypt devuelve el texto plano. Nunca se persiste eso.
+        if (cifrado == null || !cifrado.startsWith("ENC:")) {
+            throw new com.hotclick.service.hacienda.HaciendaConfiguracionException(
+                "No pudimos guardar el PIN de forma segura. Contacte a soporte.");
+        }
+        e.setPinCertEnc(cifrado);
+        empresaRepository.save(e);
+        firmaDigitalService.invalidarCache(empresaId);
+        log.info("[empresa/pin-cert] PIN del certificado guardado empresa={}", empresaId);
+        return toSafeMap(e);
+    }
+
+    static void validarFormatoPin(String pin) {
+        if (pin == null || pin.isBlank()) throw new IllegalArgumentException("Ingresá el PIN del certificado.");
+        if (pin.length() != 4 && pin.length() != 14) throw new IllegalArgumentException(MSG_PIN_FORMATO);
+        if (pin.length() == 4 && !pin.chars().allMatch(c -> c >= '0' && c <= '9')) {
+            throw new IllegalArgumentException(MSG_PIN_4_DIGITOS);
+        }
+    }
+
+    static final String MSG_WHATSAPP = "El WhatsApp solo puede tener números (8 dígitos, ej. 0000-0001).";
 
     /** Pyme: WhatsApp aceptaba texto («QA-TEST abc»). Vacío → null; 8 dígitos CR o 506+8 (solo dígitos); o internacional +E.164. */
     static String normalizarWhatsapp(String valor) {
@@ -96,8 +169,8 @@ public class EmpresaPerfilService {
         if (body.containsKey("colorPrimario")) e.setColorPrimario(body.get("colorPrimario"));
         if (body.containsKey("colorSecundario")) e.setColorSecundario(body.get("colorSecundario"));
         if (body.containsKey("colorAcento")) e.setColorAcento(body.get("colorAcento"));
-        if (body.containsKey("logoUrl")) e.setLogoUrl(body.get("logoUrl"));
-        if (body.containsKey("ogImagenUrl")) e.setOgImagenUrl(portada(body.get("ogImagenUrl")));
+        if (body.containsKey("logoUrl")) e.setLogoUrl(imagenValida(body.get("logoUrl"), e.getLogoUrl()));
+        if (body.containsKey("ogImagenUrl")) e.setOgImagenUrl(imagenValida(portada(body.get("ogImagenUrl")), e.getOgImagenUrl()));
         if (body.containsKey("tagline")) e.setTagline(body.get("tagline"));
         if (body.containsKey("footerTexto")) e.setFooterTexto(body.get("footerTexto"));
         empresaRepository.save(e);
@@ -109,8 +182,12 @@ public class EmpresaPerfilService {
     }
 
     @CacheEvict(value = {"marcas-publicas", "categorias", "categorias-publicas"}, allEntries = true)
+    @org.springframework.transaction.annotation.Transactional
     public Map<String, Object> toggleVisibilidad(Long empresaId, Object val) {
-        Empresa e = empresa(empresaId);
+        Empresa e = empresaRepository.findByIdForUpdate(empresaId)
+            .orElseThrow(() -> new RecursoNoEncontradoException("Empresa no encontrada"));
+        // Impago: 409 sin tocar la visibilidad; solo el pago ONVO confirmado reactiva.
+        if (com.hotclick.service.suscripcion.SuspensionImpago.estaSuspendida(e.getEstadoEmpresa())) throw new com.hotclick.exception.ReactivacionSinPagoException();
         asegurarCuentaActivaParaCatalogo(e);
         if (val == null) throw new IllegalArgumentException("Campo visibilidadPublica requerido");
         boolean visible = Boolean.parseBoolean(val.toString());
@@ -151,11 +228,7 @@ public class EmpresaPerfilService {
     }
 
     private String guardarImagen(Long empresaId, MultipartFile file, boolean logo) throws java.io.IOException {
-        var mod = imageModerationService.moderar(file);
-        if (!mod.safe()) {
-            throw new IllegalArgumentException("Imagen rechazada: " + mod.reason());
-        }
-        String url = supabaseStorageService.subirImagen(file, "Empredimientos");
+        String url = imageModerationService.subirPublica(file, "Empredimientos", logo ? "LOGO_EMPRESA" : "PORTADA");
         empresaRepository.findById(empresaId).ifPresent(emp -> {
             if (logo) emp.setLogoUrl(url);
             else emp.setOgImagenUrl(url);
@@ -189,6 +262,20 @@ public class EmpresaPerfilService {
                 throw new com.hotclick.exception.TenantAccessDeniedException("Solo ADMIN puede activar ambiente PROD");
             }
             e.setAmbienteHacienda(a);
+        }
+        if (body.containsKey("regimenIva")) {
+            String r = body.get("regimenIva");
+            // L1 (#406): Set.of(...).contains(null) lanza NPE → 500. Nulo o desconocido es un 400 con texto fijo.
+            if (r == null || !com.hotclick.service.hacienda.CalculadoraIva.REGIMENES.contains(r)) {
+                throw new IllegalArgumentException("Régimen de IVA inválido: elegí SIMPLIFICADO o TRADICIONAL.");
+            }
+            // Cambiar de régimen altera lo que se cobra y lo que se declara a Hacienda: apagado por defecto
+            // hasta tener el OK explícito. Reenviar el valor actual (p. ej. SIMPLIFICADO) siempre se acepta.
+            if (!r.equals(e.getRegimenIva()) && !cambioRegimenIvaHabilitado) {
+                throw new IllegalArgumentException(
+                    "El cambio de régimen de IVA todavía no está habilitado. Seguís en " + e.getRegimenIva() + ".");
+            }
+            e.setRegimenIva(r);
         }
     }
 
@@ -235,10 +322,12 @@ public class EmpresaPerfilService {
         m.put("ambienteHacienda", e.getAmbienteHacienda());
         m.put("tieneCertP12", e.getCertP12Path() != null && !e.getCertP12Path().isBlank());
         m.put("tieneClaveHacienda", e.getClaveHaciendaEnc() != null && !e.getClaveHaciendaEnc().isBlank());
+        m.put("tienePinCert", e.getPinCertEnc() != null && !e.getPinCertEnc().isBlank());
         m.put("configuracionFiscalCompleta", e.isConfiguracionFiscalCompleta());
         m.put("inscritoHacienda", Boolean.TRUE.equals(e.getInscritoHacienda()));
         m.put("nombreHacienda", e.getNombreHacienda());
         m.put("regimenTributario", e.getRegimenTributario());
+        m.put("regimenIva", e.getRegimenIva());
         return m;
     }
 }

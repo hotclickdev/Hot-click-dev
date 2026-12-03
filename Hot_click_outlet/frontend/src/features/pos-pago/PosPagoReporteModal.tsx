@@ -124,7 +124,7 @@ export default function PosPagoReporteModal({ open, onClose, token, codigoError 
             onClick={enviarWhatsApp}
             disabled={!puedeEnviar}
             className="min-h-11 rounded-xl px-4 text-sm font-bold text-white disabled:opacity-50"
-            style={{ backgroundColor: 'var(--hc-primary)' }}
+            style={{ backgroundColor: 'var(--hc-primary-boton)' }}
           >
             {t('pos.reporte.enviarWhatsApp')}
           </button>

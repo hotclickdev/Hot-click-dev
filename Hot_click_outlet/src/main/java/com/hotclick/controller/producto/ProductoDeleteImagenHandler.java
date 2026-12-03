@@ -4,7 +4,6 @@ import com.hotclick.dto.ResponseDTO;
 import com.hotclick.model.Producto;
 import com.hotclick.service.AuditoriaAdminRegistroService;
 import com.hotclick.service.ProductoService;
-import com.hotclick.service.SupabaseStorageService;
 import com.hotclick.service.producto.ProductoAccessGuard;
 import com.hotclick.service.producto.ProductoModerationFacade;
 import org.slf4j.Logger;
@@ -26,7 +25,6 @@ public class ProductoDeleteImagenHandler {
     private static final Logger log = LoggerFactory.getLogger(ProductoDeleteImagenHandler.class);
 
     @Autowired private ProductoService    productoService;
-    @Autowired private SupabaseStorageService supabaseStorageService;
     @Autowired private ProductoAccessGuard productoAccessGuard;
     @Autowired private ProductoModerationFacade productoModerationFacade;
     @Autowired private AuditoriaAdminRegistroService auditoriaAdminRegistroService;
@@ -35,10 +33,7 @@ public class ProductoDeleteImagenHandler {
         if (file == null || file.isEmpty())
             return ResponseEntity.badRequest().body(ResponseDTO.error("No se recibió ningún archivo"));
         try {
-            var mod = productoModerationFacade.moderarImagen(file);
-            if (!mod.safe())
-                return ResponseEntity.badRequest().body(ResponseDTO.error("Imagen rechazada: " + mod.reason()));
-            String url = supabaseStorageService.subirImagen(file);
+            String url = productoModerationFacade.subirImagen(file);
             return ResponseEntity.ok(ResponseDTO.success("Imagen subida", Map.of("url", url)));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
@@ -55,6 +50,9 @@ public class ProductoDeleteImagenHandler {
             auditoriaAdminRegistroService.registrarSiAdmin("PRODUCTO_ELIMINADO", "PRODUCTO",
                 id, existente.getEmpresaId(), "Producto eliminado: " + existente.getNombreProducto());
             return ResponseEntity.ok(ResponseDTO.success("Producto eliminado", null));
+        } catch (com.hotclick.exception.TenantAccessDeniedException | com.hotclick.exception.RecursoNoEncontradoException e) {
+            // BAJO área 2: producto de otra empresa = mismo 404 que inexistente (no confirma que el id existe).
+            return ResponseEntity.status(404).body(ResponseDTO.error("Producto no encontrado"));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }

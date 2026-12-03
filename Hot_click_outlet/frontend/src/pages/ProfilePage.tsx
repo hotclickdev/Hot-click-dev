@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import MainLayout from '@/layouts/MainLayout'
 import useAuthStore from '@/store/authStore'
+import { cerrarSesionCompleta } from '@/services/cerrarSesion'
 import useWishlistStore from '@/store/wishlistStore'
 import { useToast } from '@/components/ui/Toast'
 import { orderService, adminService } from '@/services/orderService'
@@ -11,7 +12,7 @@ import { authService } from '@/services/authService'
 import { servicioService } from '@/services/servicioService'
 import { testimonioService } from '@/services/testimonioService'
 import AdminWebAuthnSetup from '@/components/admin/AdminWebAuthnSetup'
-import { useEsDesktop } from '@/pages/checkout/useEsDesktop'
+import { useEsDesktop } from '@/hooks/useEsDesktop'
 import EmpresaCard from './perfil/EmpresaCard'
 import ProfileDatosCard from './perfil/ProfileDatosCard'
 import ChangePasswordModal from './perfil/ChangePasswordModal'
@@ -20,7 +21,7 @@ import CuentaResumen from './perfil/cuenta/CuentaResumen'
 import CuentaOpiniones from './perfil/cuenta/CuentaOpiniones'
 import CuentaSeguridad from './perfil/cuenta/CuentaSeguridad'
 import MenuLateralCuenta, { type SeccionCuenta } from './perfil/cuenta/MenuLateralCuenta'
-import { construirEventos, pedidoEnCurso, type OpinionEnviada, type ProductoPorOpinar } from './perfil/cuenta/cuentaHelpers'
+import { construirEventos, pedidoEnCurso, puedeCambiar2FA, type OpinionEnviada, type ProductoPorOpinar } from './perfil/cuenta/cuentaHelpers'
 import { listaPedidosDesdeRespuesta, flagCampoApi } from './perfil/perfilHelpers'
 import type { SolicitudBusqueda } from './servicios/serviciosHelpers'
 import type { PedidoCliente } from './pedidos/pedidoHelpers'
@@ -118,10 +119,14 @@ export default function ProfilePage() {
   useEffect(() => () => { if (cerrandoSesion.current) logout() }, [logout])
 
   const handleLogout = () => {
-    authService.logout().catch(() => { /* ok */ })
-    toast({ message: t('profile.loggedOut'), type: 'info' })
-    cerrandoSesion.current = true
-    navigate('/', { replace: true })
+    // Revoca con el Bearer capturado y espera; el logout local corre al desmontar (cerrandoSesion), tras navegar.
+    void cerrarSesionCompleta({
+      token: useAuthStore.getState().token,
+      cerrarLocal: () => { cerrandoSesion.current = true },
+      avisar: () => toast({ message: t('profile.loggedOut'), type: 'info' }),
+      navegar: (d) => navigate(d, { replace: true }),
+      destino: '/',
+    })
   }
 
   const enCurso = useMemo(() => pedidoEnCurso(orders), [orders])
@@ -132,10 +137,13 @@ export default function ProfilePage() {
   }
 
   const cerrarCuenta = () => {
-    authService.logout().catch(() => { /* ok */ })
-    logout()
-    toast({ message: t('profile.arcoCloseOk'), type: 'info' })
-    navigate('/')
+    void cerrarSesionCompleta({
+      token: useAuthStore.getState().token,
+      cerrarLocal: logout,
+      avisar: () => toast({ message: t('profile.arcoCloseOk'), type: 'info' }),
+      navegar: (d) => navigate(d),
+      destino: '/',
+    })
   }
 
   const extraResumen = userRole === 'EMPRENDEDOR' && empresaNombre
@@ -155,7 +163,7 @@ export default function ProfilePage() {
           correo={userEmail}
           telefono={telefono}
           twoFAActiva={twoFAEnabled}
-          puedeCambiar2FA={isAdmin()}
+          puedeCambiar2FA={puedeCambiar2FA(userRole)}
           onCambiarContrasena={() => setShowChangePassword(true)}
           onCambiar2FA={() => setShow2FASetup(true)}
           onCerrarSesion={handleLogout}

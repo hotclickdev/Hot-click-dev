@@ -199,7 +199,7 @@ function CtaContinuar({
       disabled={enviando}
       onClick={onClick}
       className={`hc-wizard-cta-continuar group relative flex min-h-11 w-full items-center justify-center overflow-hidden rounded-[14px] px-5 py-4 text-[15px] font-bold text-white transition-[background-color,box-shadow] duration-200 disabled:opacity-60 md:flex-1 ${
-        ultimo ? 'bg-[var(--hc-success)] hc-wizard-pulse-cta' : 'bg-hc-primary'
+        ultimo ? 'bg-[var(--hc-success)] hc-wizard-pulse-cta' : 'bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press'
       }`}
     >
       <AnimatePresence mode="wait" initial={false}>

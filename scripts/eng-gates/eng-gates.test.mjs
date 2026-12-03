@@ -1,5 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import {
   classifySemver,
   evaluateDependabot,
@@ -7,6 +10,9 @@ import {
   evaluateSensitive,
   evaluateSpa,
   evaluateTenant,
+  findSpaPlaceholdersInDir,
+  frontendSrcChangesAreTestsOnly,
+  isFrontendSrcTestPath,
   isCriticalPackage,
   isEntityPath,
   isMigrationPath,
@@ -15,6 +21,7 @@ import {
   parseDependabotTitle,
   parseLabels,
   parseUnifiedDiff,
+  scanSpaPlaceholders,
   scanTenantDiff,
 } from './lib.mjs';
 
@@ -180,6 +187,84 @@ test('E3 passes when static artifacts are in the PR', () => {
   assert.equal(verdict.action, 'pass');
 });
 
+test('E3 path helpers: solo *.test|spec.ts/tsx cuentan como tests de frontend/src', () => {
+  assert.equal(isFrontendSrcTestPath('Hot_click_outlet/frontend/src/pages/Foo.test.ts'), true);
+  assert.equal(isFrontendSrcTestPath('Hot_click_outlet/frontend/src/pages/Foo.test.tsx'), true);
+  assert.equal(isFrontendSrcTestPath('Hot_click_outlet/frontend/src/pages/Foo.spec.ts'), true);
+  assert.equal(isFrontendSrcTestPath('Hot_click_outlet/frontend/src/pages/Foo.spec.tsx'), true);
+  assert.equal(isFrontendSrcTestPath('Hot_click_outlet/frontend/src/pages/Foo.ts'), false);
+  assert.equal(isFrontendSrcTestPath('Hot_click_outlet/frontend/src/pages/Foo.tsx'), false);
+  assert.equal(isFrontendSrcTestPath('Hot_click_outlet/frontend/src/pages/Foo.test.js'), false);
+  assert.equal(isFrontendSrcTestPath('otros/Foo.test.ts'), false);
+});
+
+test('E3 solo .test.ts: saltea comparación de static/', () => {
+  const files = ['Hot_click_outlet/frontend/src/pages/planPendiente.test.ts'];
+  assert.equal(frontendSrcChangesAreTestsOnly(files), true);
+  const verdict = evaluateSpa({
+    frontendSrcChanged: true,
+    staticChanged: false,
+    frontendSrcOnlyTests: true,
+    skip: false,
+  });
+  assert.equal(verdict.action, 'skip');
+  assert.equal(verdict.ok, true);
+});
+
+test('E3 un .ts real sin static/: exige build (falla si static/ stale)', () => {
+  const files = ['Hot_click_outlet/frontend/src/pages/planPendiente.ts'];
+  assert.equal(frontendSrcChangesAreTestsOnly(files), false);
+  const verdict = evaluateSpa({
+    frontendSrcChanged: true,
+    staticChanged: false,
+    frontendSrcOnlyTests: false,
+    skip: false,
+  });
+  assert.equal(verdict.action, 'build');
+});
+
+test('E3 mezcla de test y .ts real: exige build (falla si static/ stale)', () => {
+  const files = [
+    'Hot_click_outlet/frontend/src/pages/planPendiente.test.ts',
+    'Hot_click_outlet/frontend/src/pages/planPendiente.ts',
+  ];
+  assert.equal(frontendSrcChangesAreTestsOnly(files), false);
+  const verdict = evaluateSpa({
+    frontendSrcChanged: true,
+    staticChanged: false,
+    frontendSrcOnlyTests: frontendSrcChangesAreTestsOnly(files),
+    skip: false,
+  });
+  assert.equal(verdict.action, 'build');
+});
+
+test('E3 detecta VITE_* de relleno de CI en el texto de static/', () => {
+  assert.deepEqual(scanSpaPlaceholders('const k="pk_test_placeholder";'), ['pk_test_placeholder']);
+  assert.deepEqual(scanSpaPlaceholders('{release:"ci-spa-gate"}'), ['ci-spa-gate']);
+  assert.deepEqual(scanSpaPlaceholders('pk_test_placeholder ci-spa-gate'), ['pk_test_placeholder', 'ci-spa-gate']);
+  assert.deepEqual(scanSpaPlaceholders('const k="";'), []);
+});
+
+test('E3 falla si static/ contiene placeholders y pasa si esta limpio', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'e3-static-'));
+  try {
+    mkdirSync(path.join(dir, 'assets'));
+    writeFileSync(path.join(dir, 'index.html'), '<html></html>');
+    writeFileSync(path.join(dir, 'assets', 'index-abc.js'), 'const a="";');
+    writeFileSync(path.join(dir, 'logo.png'), Buffer.from('pk_test_placeholder'));
+    assert.deepEqual(findSpaPlaceholdersInDir(dir), []);
+
+    writeFileSync(path.join(dir, 'assets', 'index-abc.js'), 'Clerk("pk_test_placeholder");release="ci-spa-gate"');
+    const hits = findSpaPlaceholdersInDir(dir);
+    assert.equal(hits.length, 1);
+    assert.equal(hits[0].file, 'assets/index-abc.js');
+    assert.deepEqual(hits[0].markers, ['pk_test_placeholder', 'ci-spa-gate']);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  assert.deepEqual(findSpaPlaceholdersInDir(path.join(tmpdir(), 'e3-no-existe-xyz')), []);
+});
+
 test('E11 requires named tests per family', () => {
   const missing = evaluateSensitive({
     changedMainFiles: ['Hot_click_outlet/src/main/java/com/hotclick/service/wallet/WalletCreditService.java'],
@@ -296,4 +381,15 @@ test('tenant-global: con «tenant-global-ok: motivo» pasa; sin motivo no', () =
 test('tenant-global: chequeos que no son ternario no cuentan', () => {
   assert.equal(escanearFuente('if (empresaId == null) throw new X();').length, 0);
   assert.equal(escanearFuente('// empresaId != null ? a : b').length, 0);
+});
+
+test('gitleaks allowlist: X509Certificate (nombre de tipo) es falso positivo, anclado', async () => {
+  const { readFileSync } = await import('node:fs');
+  const toml = readFileSync(new URL('../../.gitleaks.toml', import.meta.url), 'utf8');
+  const m = toml.match(/'''(\^X509Certificate\$)'''/);
+  assert.ok(m, 'falta allowlist anclada para X509Certificate');
+  const re = new RegExp(m[1]);
+  assert.equal(re.test('X509Certificate'), true);
+  assert.equal(re.test('X509CertificateZx9Qw7Lm3Rt8Vb2Np6'), false);
+  assert.equal(re.test('Zx9Qw7Lm3Rt8Vb2Np6Hk4Jd1Yc5Fg'), false);
 });

@@ -60,16 +60,17 @@ class StorefrontPedidoEfectivoTest extends BaseIntegrationTest {
     }
 
     @Test
-    @DisplayName("Tienda sin efectivo: SINPE sigue funcionando")
-    void noAceptaEfectivo_sinpeOk() throws Exception {
+    @DisplayName("Tienda sin efectivo: SINPE no crea pedido sin pasarela (409, se paga por ONVO)")
+    void noAceptaEfectivo_sinpePorOnvo() throws Exception {
         Producto p = preparar("efectivo-sinpe", false);
-        pedir("efectivo-sinpe", p, "SINPE_MOVIL").andExpect(status().isOk());
+        pedir("efectivo-sinpe", p, "SINPE_MOVIL").andExpect(status().isConflict());
+        org.assertj.core.api.Assertions.assertThat(pedidoRepository.findAll()).isEmpty();
     }
 
     private org.springframework.test.web.servlet.ResultActions pedir(String slug, Producto p, String metodo) throws Exception {
         String body = """
-            {"nombreCliente":"Ana QA","correoCliente":"ana-%s@test.cr","telefonoCliente":"88887777",
-             "direccionEntrega":"San José, centro","metodoPago":"%s","metodoEnvio":"DOMICILIO",
+            {"nombreCliente":"Ana QA","correoCliente":"ana-%s@test.cr","telefonoCliente":"00000004",
+             "direccionEntrega":"San José, centro","metodoPago":"%s","metodoEnvio":"DOMICILIO","provincia":"San José","canton":"San José",
              "items":[{"productoId":%d,"cantidad":1}]}
             """.formatted(slug, metodo, p.getId());
         return mockMvc.perform(post("/api/tienda/" + slug + "/pedidos")
@@ -89,7 +90,7 @@ class StorefrontPedidoEfectivoTest extends BaseIntegrationTest {
         Bodega b = new Bodega();
         b.setNombreBodega("Bodega " + slug);
         b.setDireccionExacta("Calle 1");
-        b.setTelefono("61234567");
+        b.setTelefono("00000008");
         b.setProvincia("San José");
         b.setCanton("Escazú");
         b.setPermiteRetiroCliente(false);

@@ -51,12 +51,9 @@ class PaymentServiceF37Test {
     @Mock EmpresaRepository         empresaRepository;
     @Mock NotificacionEmailService  notificacionEmailService;
     @Mock VentaAvisoService         ventaAvisoService;
-    @Mock CuponService              cuponService;
-    @Mock GiftCardService           giftCardService;
     @Mock WebhookDispatcherService  webhookDispatcher;
     @Mock PasswordEncoder           passwordEncoder;
     @Mock PaymentProvider           mockProvider;
-    @Mock N8nWebhookService         n8nWebhookService;
     @Mock AggregatorService         aggregatorService;
     @Mock ApplicationEventPublisher eventPublisher;
     @Mock PosQrVentaService          posQrVentaService;
@@ -84,7 +81,13 @@ class PaymentServiceF37Test {
 
     @BeforeEach
     void setUp() throws Exception {
-        // Por defecto cada confirmación/fallo gana su UPDATE condicional (la carrera se prueba en TilopayDobleConfirmacionTest).
+
+        // P-05: la reserva usa el batch lock ordenado; delega en los stubs por id de cada test.
+        org.mockito.Mockito.lenient().when(productoRepository.findAllByIdsForUpdate(org.mockito.ArgumentMatchers.anyList()))
+            .thenAnswer(inv -> ((java.util.List<Long>) inv.getArgument(0)).stream()
+                .map(id -> productoRepository.findByIdForUpdate(id))
+                .filter(o -> o != null).flatMap(java.util.Optional::stream).toList());
+        // Por defecto cada confirmación/fallo gana su UPDATE condicional (la carrera se prueba en los tests de doble confirmación).
         lenient().when(pedidoRepository.reclamarParaConfirmar(any(), any())).thenReturn(1);
         lenient().when(pagoRepository.marcarFallidoSiPendiente(any(), any())).thenReturn(1);
         testUser = new Usuario();
@@ -115,7 +118,7 @@ class PaymentServiceF37Test {
 
         CheckoutPaquetesPlanner checkoutPaquetesPlanner = new CheckoutPaquetesPlanner();
         CheckoutGrupoFactory checkoutGrupoFactory = new CheckoutGrupoFactory(
-            checkoutValidator, checkoutPaquetesPlanner, orderPricingService, checkoutOrderFactory, giftCardService);
+            checkoutValidator, checkoutPaquetesPlanner, orderPricingService, checkoutOrderFactory);
         PedidoGrupoService pedidoGrupoService = new PedidoGrupoService(pedidoRepository, pagoRepository);
 
         service = new PaymentService();
@@ -123,9 +126,9 @@ class PaymentServiceF37Test {
         ReflectionTestUtils.setField(service, "providerFactory", providerFactory);
         ReflectionTestUtils.setField(service, "pedidoRepository", pedidoRepository);
         ReflectionTestUtils.setField(service, "pagoRepository", pagoRepository);
-        ReflectionTestUtils.setField(service, "giftCardService", giftCardService);
         ReflectionTestUtils.setField(service, "eventPublisher", eventPublisher);
         ReflectionTestUtils.setField(service, "checkoutValidator", checkoutValidator);
+        ReflectionTestUtils.setField(checkoutValidator, "onvoEnabled", true);
         ReflectionTestUtils.setField(service, "guestUserResolver", guestUserResolver);
         ReflectionTestUtils.setField(service, "stockReservationService", stockReservationService);
         ReflectionTestUtils.setField(service, "checkoutGrupoFactory", checkoutGrupoFactory);
@@ -145,8 +148,6 @@ class PaymentServiceF37Test {
         ReflectionTestUtils.setField(orderConfirmationService, "encargoService", encargoService);
         ReflectionTestUtils.setField(orderConfirmationService, "posQrVentaService", posQrVentaService);
         ReflectionTestUtils.setField(orderConfirmationService, "pedidoRepository", pedidoRepository);
-        ReflectionTestUtils.setField(orderConfirmationService, "cuponService", cuponService);
-        ReflectionTestUtils.setField(orderConfirmationService, "giftCardService", giftCardService);
         ReflectionTestUtils.setField(orderConfirmationService, "stockReservationService", stockReservationService);
         ReflectionTestUtils.setField(orderConfirmationService, "paymentNotificationsFacade", paymentNotificationsFacade);
         ReflectionTestUtils.setField(orderConfirmationService, "pedidoGrupoService", pedidoGrupoService);
@@ -197,7 +198,6 @@ class PaymentServiceF37Test {
         pedido.setEstadoPedido(Constants.PEDIDO_PENDIENTE);
         pedido.setNumeroPedido("ORD-ABCDEF123456");
         pedido.setTotalPedido(15000);
-        pedido.setCuponCodigo(null);
         pedido.setGiftCardCodigo(null);
         pedido.setEstado(Constants.ESTADO_ACTIVO);
         pedido.setItems(List.of());
@@ -235,15 +235,14 @@ class PaymentServiceF37Test {
         when(productoRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(pedidoRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(pagoRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-        when(providerFactory.soporta("TILOPAY")).thenReturn(true);
-        when(providerFactory.get("TILOPAY")).thenReturn(mockProvider);
+        when(providerFactory.soporta("ONVO")).thenReturn(true);
+        when(providerFactory.get("ONVO")).thenReturn(mockProvider);
         when(mockProvider.crearSesion(any(), any()))
             .thenReturn(new PaymentSession("PAY-001", "https://paypal.com/pay"));
-        when(cuponService.validarCodigo(any())).thenReturn(Optional.empty());
         doNothing().when(webhookDispatcher).dispatch(any(), anyString(), any());
 
         PaymentCheckoutRequest req = new PaymentCheckoutRequest();
-        req.setProvider("TILOPAY");
+        req.setProvider("ONVO");
         req.setGuestEmail("buyer@test.cr");
         req.setMetodoEnvio("RETIRO_EN_TIENDA");
         req.setItems(List.of(

@@ -3,6 +3,7 @@ import { paymentService } from '../services/paymentService'
 import type { CheckoutPayload } from '@/types/pedido'
 import { sincronizarRetornoPagoAlIniciar } from '@/prototipo/visitante/pagoRetornoVisitante'
 import { POS_QR_TOKEN_KEY } from '@/pages/pos/POSPagoPage'
+import { marcarPagoPendiente } from '@/utils/carritoPagoPendiente'
 import { MENSAJE_URL_PAGO_INVALIDA, esUrlPagoOnvo } from '@/utils/urlPagoOnvo'
 
 const MAX_INTENTOS = 3
@@ -10,6 +11,15 @@ const POLL_INTERVAL_MS = 3000
 const POLL_MAX_ATTEMPTS = 60
 
 const GUEST_KEY = 'hc-guest-checkout'
+
+/** Texto que ve el comprador si el status responde 404 (sin sesión ni token válido). */
+export const MENSAJE_LOGIN_PEDIDO = 'Iniciá sesión para ver tu pedido'
+
+/** 404 del status = el backend no lo reconoce como dueño: no tiene sentido seguir consultando. */
+export function esNoEncontrado(err: unknown): boolean {
+  return Boolean(err && typeof err === 'object' && 'response' in err
+    && (err as { response?: { status?: number } }).response?.status === 404)
+}
 
 function payloadConPosQr(checkoutPayload: CheckoutPayload): CheckoutPayload {
   const posQrToken = sessionStorage.getItem(POS_QR_TOKEN_KEY)
@@ -29,15 +39,9 @@ type PagoData = {
   monto?: number
   moneda?: string
   cancelToken?: string
-}
-
-export type TilopayCardPayload = {
-  numeroPedido: string
-  sdkToken: string
-  monto: number
-  moneda: 'CRC'
-  redirectUrl?: string
-  orderNumber: string
+  /** SINPE por ONVO: destino y plazo interno (LocalDateTime de Costa Rica) que devuelve /sinpe/checkout. */
+  sinpeDestino?: string | null
+  plazoInterno?: string | null
 }
 
 function mensajeError(err: unknown, respaldo: string): string {
@@ -48,11 +52,6 @@ function mensajeError(err: unknown, respaldo: string): string {
   return respaldo
 }
 
-function esCheckoutTilopayEmbebido(data: PagoData): boolean {
-  if (data.proveedor !== 'TILOPAY') return false
-  return Boolean(data.modoEmbebido || data.sdkToken)
-}
-
 /** Monto que devolvió el servidor. No se inventa un 0 si falta. */
 export function montoCobroServidor(data: PagoData | null): number | null {
   if (!data) return null
@@ -61,24 +60,8 @@ export function montoCobroServidor(data: PagoData | null): number | null {
   return bruto
 }
 
-/** Payload tipado para el formulario embebido Tilopay. Solo colones, monto del servidor. */
-export function tilopayCardDesdePago(data: PagoData | null): TilopayCardPayload | null {
-  const monto = montoCobroServidor(data)
-  if (!data?.sdkToken || !data.numeroPedido || monto == null) return null
-  const moneda = (data.moneda || 'CRC').toUpperCase()
-  if (moneda !== 'CRC') return null
-  return {
-    numeroPedido: data.numeroPedido,
-    sdkToken: data.sdkToken,
-    monto,
-    moneda: 'CRC',
-    redirectUrl: data.redirectUrl,
-    orderNumber: data.orderNumber || data.numeroPedido,
-  }
-}
-
 /**
- * Flujo de pago Tilopay/SINPE/gift card. Mismo orden de llamadas que el hook original.
+ * Flujo de pago ONVO/SINPE. Mismo orden de llamadas que el hook original.
  */
 export function usePayment() {
   const [estado, setEstado] = useState('idle')
@@ -109,11 +92,7 @@ export function usePayment() {
       if (sessionStorage.getItem(POS_QR_TOKEN_KEY)) {
         sessionStorage.removeItem(POS_QR_TOKEN_KEY)
       }
-      if (data.proveedor === 'GIFT_CARD') {
-        setEstado('gift_card_paid')
-      } else if (esCheckoutTilopayEmbebido(data)) {
-        setEstado('tilopay_card')
-      } else if (!data.redirectUrl || data.proveedor === 'SINPE' || data.proveedor === 'EFECTIVO') {
+      if (!data.redirectUrl || data.proveedor === 'SINPE' || data.proveedor === 'EFECTIVO') {
         setEstado('sinpe_pendiente')
       } else if (data.proveedor === 'ONVO' && !esUrlPagoOnvo(data.redirectUrl)) {
         setError(MENSAJE_URL_PAGO_INVALIDA)
@@ -129,6 +108,8 @@ export function usePayment() {
           )
           setEstado('failed')
         }, 12000)
+        // QA7-E1: si el retorno no carga, la app vacía el carrito al volver cuando el pago esté CAPTURADO.
+        if (data.numeroPedido) marcarPagoPendiente(data.numeroPedido)
         globalThis.location.href = data.redirectUrl
       }
     } catch (err: unknown) {
@@ -160,7 +141,7 @@ export function usePayment() {
     }
   }, [])
 
-  const iniciarPolling = useCallback((numeroPedido: string) => {
+  const iniciarPolling = useCallback((numeroPedido: string, tokenEstado?: string | null) => {
     stopPolling()
     let attempts = 0
     setEstado('polling')
@@ -169,13 +150,19 @@ export function usePayment() {
     const tick = async () => {
       attempts++
       try {
-        const { data } = await paymentService.consultarEstado(numeroPedido)
+        const { data } = await paymentService.consultarEstado(numeroPedido, tokenEstado)
         setPagoData(data)
         const e = data.estadoPago
         if (e === 'CAPTURADO') { setEstado('success'); return }
         if (e === 'CANCELADO') { setEstado('cancelled'); return }
         if (e === 'FALLIDO') { setEstado('failed'); return }
-      } catch {
+      } catch (err: unknown) {
+        if (esNoEncontrado(err)) {
+          // Sin sesión ni token válido: no esperar 3 minutos en «Verificando…».
+          setError(MENSAJE_LOGIN_PEDIDO)
+          setEstado('login_required')
+          return
+        }
         // red lenta o error transitorio: seguir intentando
       }
 

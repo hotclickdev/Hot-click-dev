@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import MainLayout from '@/layouts/MainLayout'
 import useCartStore from '@/store/cartStore'
+import { avisarSiTopeCarrito } from '@/store/avisarTopeCarrito'
 import useAuthStore from '@/store/authStore'
 import useChatStore from '@/store/chatStore'
 import useWishlistStore from '@/store/wishlistStore'
@@ -14,15 +15,15 @@ import AvisoVariosEmprendimientos from '@/components/comprador/AvisoVariosEmpren
 import IconoFigma from '@/components/comprador/IconoFigma'
 import { cantidadEmprendimientos } from '@/pages/checkout/checkoutHelpers'
 import { ICONOS_CHECKOUT } from '@/pages/checkout/iconosCheckout'
-import { totalesConCodigos, useCodigosPedido } from '@/pages/checkout/useCodigosPedido'
-import { useEsDesktop } from '@/pages/checkout/useEsDesktop'
+import { useEsDesktop } from '@/hooks/useEsDesktop'
 import { isValidEmail } from '@/utils/validators'
 import type { Producto } from '@/types/producto'
 import type { ItemCarrito } from '@/types/carrito'
 import type { Id } from '@/types/api'
 import CartEmptyState from './carrito/CartEmptyState'
-import { CodigosCarrito, NotasPedido } from './carrito/CodigosNotasCarrito'
+import { NotasPedido } from './carrito/CodigosNotasCarrito'
 import { AsistentePedido, GuardarPorCorreo, PieCarritoMovil } from './carrito/ExtrasCarritoMovil'
+import { useEnPantalla } from './carrito/useEnPantalla'
 import PaqueteCarritoTarjeta from './carrito/PaqueteCarritoTarjeta'
 import ResumenCarrito from './carrito/ResumenCarrito'
 import {
@@ -53,6 +54,9 @@ export default function CartPage() {
   const items = useCartStore((s) => s.items)
   const removeItem = useCartStore((s) => s.removeItem)
   const clearCart = useCartStore((s) => s.clearCart)
+  // BAJO 360 px: el pie fijo tapaba el resumen; se oculta mientras el resumen está en pantalla.
+  const [resumenMovil, setResumenMovil] = useState<HTMLDivElement | null>(null)
+  const resumenMovilVisible = useEnPantalla(resumenMovil)
   const updateQuantity = useCartStore((s) => s.updateQuantity)
   const total = useCartStore((s) => s.total)
   const toWhatsAppMessage = useCartStore((s) => s.toWhatsAppMessage)
@@ -64,7 +68,6 @@ export default function CartPage() {
   const toast = useToast()
   const { t } = useTranslation()
   const esDesktop = useEsDesktop()
-  const codigos = useCodigosPedido(token)
   const notas = usePedidoExtrasStore((s) => s.notas)
   const setNotas = usePedidoExtrasStore((s) => s.setNotas)
   const reiniciarExtras = usePedidoExtrasStore((s) => s.reiniciar)
@@ -91,7 +94,9 @@ export default function CartPage() {
   const unidades = items.reduce((suma, item) => suma + item.cantidad, 0)
   const subtotal = total()
   const envio = totalEnvioEstimado(paquetes)
-  const { descuento, giftCard, total: totalEstimado } = totalesConCodigos(subtotal, envio, codigos.cuponDescuento, codigos.gcSaldo)
+  // QA7-D1: sin destino el carrito no promete un envío; el checkout lo cotiza con el servidor.
+  const envioPendiente = paquetes.some((p) => p.envioVaria)
+  const totalEstimado = subtotal + envio
 
   async function guardarCorreo() {
     if (!isValidEmail(correo)) return
@@ -109,7 +114,7 @@ export default function CartPage() {
   }
 
   function agregarSugerencia(producto: Producto) {
-    addItem(producto)
+    if (!avisarSiTopeCarrito(addItem(producto), (m) => toast({ message: m, type: 'error' }))) return
     toast({ message: t('product.added', { name: producto.nombre }), type: 'success' })
   }
 
@@ -205,13 +210,10 @@ export default function CartPage() {
               subtotal={subtotal}
               envio={envio}
               total={totalEstimado}
+              envioVaria={envioPendiente}
               escritorio
               onContinuar={continuar}
               onWhatsApp={abrirWhatsAppPedido}
-              descuento={descuento}
-              cuponPorcentaje={codigos.cuponDescuento}
-              giftCard={giftCard}
-              codigosEscritorio={<CodigosCarrito codigos={codigos} conSesion={Boolean(token)} incluirGiftCard={Boolean(token)} descuentoMonto={descuento} giftCardAplicada={giftCard} />}
             />
           </div>
         </div>
@@ -233,23 +235,22 @@ export default function CartPage() {
         </div>
         {tarjetas}
         <NotasPedido notas={notas} onCambiar={setNotas} />
-        <CodigosCarrito codigos={codigos} conSesion={Boolean(token)} incluirGiftCard descuentoMonto={descuento} giftCardAplicada={giftCard} />
+        <div ref={setResumenMovil}>
         <ResumenCarrito
           paquetes={paquetes}
           unidades={unidades}
           subtotal={subtotal}
           envio={envio}
           total={totalEstimado}
+          envioVaria={envioPendiente}
           escritorio={false}
           onContinuar={continuar}
-          descuento={descuento}
-          cuponPorcentaje={codigos.cuponDescuento}
-          giftCard={giftCard}
         />
+        </div>
         {guardarPorCorreo}
         <AsistentePedido onPreguntar={preguntarAlAsistente} />
       </div>
-      <PieCarritoMovil total={totalEstimado} onContinuar={continuar} onWhatsApp={abrirWhatsAppPedido} />
+      <PieCarritoMovil total={totalEstimado} onContinuar={continuar} onWhatsApp={abrirWhatsAppPedido} oculto={resumenMovilVisible} />
     </MainLayout>
   )
 }

@@ -41,7 +41,7 @@ class ReservaTiendaVencidaIntegrationTest extends BaseIntegrationTest {
     @DisplayName("Antes de 72 h la reserva sigue; después se cancela y el stock vuelve")
     void reservaVenceYLibera() throws Exception {
         Producto p = preparar("reserva-np22", true);
-        pedir("reserva-np22", p, "SINPE_MOVIL").andExpect(status().isOk());
+        pedir("reserva-np22", p, "EFECTIVO").andExpect(status().isOk());
         Assertions.assertEquals(1, productoRepository.findById(p.getId()).orElseThrow().getStockReservado());
 
         Assertions.assertEquals(0, reservaTiendaVencida.ejecutar(LocalDateTime.now(Constants.ZONA_CR).plusHours(71)));
@@ -51,13 +51,14 @@ class ReservaTiendaVencidaIntegrationTest extends BaseIntegrationTest {
         Assertions.assertEquals(0, productoRepository.findById(p.getId()).orElseThrow().getStockReservado());
         Pedido pedido = pedidoRepository.findAll().get(0);
         Assertions.assertEquals(Constants.PEDIDO_CANCELADO, pedido.getEstadoPedido());
-        Assertions.assertEquals("San José, centro", pedido.getDireccionEntrega()); // NP-18
+        Assertions.assertEquals("San José, centro, San José, San José", // MED-5: cantón y provincia canónicos al final
+             pedido.getDireccionEntrega()); // NP-18
     }
 
     private org.springframework.test.web.servlet.ResultActions pedir(String slug, Producto p, String metodo) throws Exception {
         String body = """
-            {"nombreCliente":"Ana QA","correoCliente":"ana-%s@test.cr","telefonoCliente":"88887777",
-             "direccionEntrega":"San José, centro","metodoPago":"%s","metodoEnvio":"DOMICILIO",
+            {"nombreCliente":"Ana QA","correoCliente":"ana-%s@test.cr","telefonoCliente":"00000004",
+             "direccionEntrega":"San José, centro","metodoPago":"%s","metodoEnvio":"DOMICILIO","provincia":"San José","canton":"San José",
              "items":[{"productoId":%d,"cantidad":1}]}
             """.formatted(slug, metodo, p.getId());
         return mockMvc.perform(post("/api/tienda/" + slug + "/pedidos")
@@ -77,7 +78,7 @@ class ReservaTiendaVencidaIntegrationTest extends BaseIntegrationTest {
         Bodega b = new Bodega();
         b.setNombreBodega("Bodega " + slug);
         b.setDireccionExacta("Calle 1");
-        b.setTelefono("61234567");
+        b.setTelefono("00000008");
         b.setProvincia("San José");
         b.setCanton("Escazú");
         b.setPermiteRetiroCliente(false);

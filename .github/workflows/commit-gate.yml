@@ -100,6 +100,4 @@ jobs:
           DB_PASSWORD: ""
           JWT_SECRET: test-secret-for-ci-only-not-production
           SENTRY_DSN: ""
-          STRIPE_SECRET_KEY: ci-mock-not-a-stripe-key
-          STRIPE_WEBHOOK_SECRET: whsec_placeholder
         run: node scripts/eng-gates/commit-gate.mjs

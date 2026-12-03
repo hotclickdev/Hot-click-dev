@@ -3,7 +3,6 @@ import { ENVIO } from './paquetesCompra'
 import {
   erroresDatos,
   erroresDireccion,
-  erroresPago,
   numeroCompraVisible,
   textoDireccion,
 } from './validacionCompra'
@@ -21,7 +20,7 @@ describe('erroresDatos', () => {
   })
 
   it('no devuelve errores con datos válidos', () => {
-    expect(erroresDatos({ correo: 'ana@correo.cr', telefono: '8888 7777', nombre: 'Ana Mora' }, t)).toEqual({})
+    expect(erroresDatos({ correo: 'ana@correo.cr', telefono: '0000 0004', nombre: 'Ana Mora' }, t)).toEqual({})
   })
 })
 
@@ -38,13 +37,6 @@ describe('erroresDireccion', () => {
       canton: 'compra.entrega.cantonRequerido',
       senas: 'checkout.addressRequired',
     })
-  })
-})
-
-describe('erroresPago', () => {
-  it('SINPE exige comprobante; tarjeta no', () => {
-    expect(erroresPago('SINPE', null, t)).toEqual({ comprobante: 'compra.pago.comprobanteRequerido' })
-    expect(erroresPago('TILOPAY', null, t)).toEqual({})
   })
 })
 

@@ -3,6 +3,7 @@ package com.hotclick.controller;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hotclick.payment.OnvoPaymentProvider;
+import com.hotclick.payment.OnvoPaymentProvider.Verificacion;
 import com.hotclick.service.OnvoService;
 import com.hotclick.service.pos.PosQrVentaService;
 import com.hotclick.service.suscripcion.OnvoBillingWebhookHandler;
@@ -45,6 +46,21 @@ public class OnvoWebhookController {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hotclick.service.sinpe.SinpeOnvoMarketplaceService sinpeMarketplace;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hotclick.monitoreo.OnvoWebhookSecretInvalidoAlerta alertaSecretInvalido;
+
+    void setAlertaSecretInvalidoParaTest(com.hotclick.monitoreo.OnvoWebhookSecretInvalidoAlerta a) { this.alertaSecretInvalido = a; }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hotclick.service.reembolso.ReembolsoOnvoService reembolsoOnvoService;
+
+    void setReembolsoOnvoParaTest(com.hotclick.service.reembolso.ReembolsoOnvoService s) { this.reembolsoOnvoService = s; }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hotclick.service.onvo.cuenta.EnlacePagoOnvoService enlacePagoService;
+
+    void setEnlacePagoParaTest(com.hotclick.service.onvo.cuenta.EnlacePagoOnvoService s) { this.enlacePagoService = s; }
+
     void setSinpeMarketplaceParaTest(com.hotclick.service.sinpe.SinpeOnvoMarketplaceService s) { this.sinpeMarketplace = s; }
 
     /** Tope de cuerpo y de intentos con secret inválido por minuto (un secret válido nunca se limita). */
@@ -77,7 +93,9 @@ public class OnvoWebhookController {
             if (!dentroDelLimite()) {
                 return ResponseEntity.status(429).body(Map.of("error", "too many requests"));
             }
-            log.warn("[onvo-webhook] Secret inválido o no configurado");
+            // INF-03: nivel error para que llegue a Sentry; sin el secret recibido ni datos del cuerpo.
+            log.error("[onvo-webhook] 401: secret inválido o no configurado");
+            if (alertaSecretInvalido != null) alertaSecretInvalido.registrarFallo();
             return ResponseEntity.status(401).body(Map.of("error", "unauthorized"));
         }
 
@@ -97,12 +115,20 @@ public class OnvoWebhookController {
             if (billingWebhookHandler.manejarSiBilling(type, data, eventId)) {
                 return ResponseEntity.ok(Map.of("status", "ok", "type", type, "scope", "billing"));
             }
+            if (type.startsWith("refund.")) return respuestaReembolso(type, data.path("id").asText(null));
             switch (type) {
                 case "checkout-session.succeeded" -> {
                     String sessionId = data.path("id").asText(null);
                     if (sessionId == null) {
                         log.error("[onvo-webhook] checkout-session.succeeded sin id");
                         return ResponseEntity.badRequest().body(Map.of("error", "missing id"));
+                    }
+                    // Enlace de pago único (factura tardía): no es un pedido; se resuelve aparte y es idempotente.
+                    if (enlacePagoService != null) {
+                        var enlace = enlacePagoService.confirmarPorWebhook(sessionId);
+                        if (enlace != com.hotclick.service.onvo.cuenta.EnlacePagoOnvoService.ResultadoWebhook.NO_ES_ENLACE) {
+                            return respuestaEnlace(enlace, type);
+                        }
                     }
                     ResponseEntity<Map<String, String>> resp = respuestaVerificacion(
                         onvoPaymentProvider.procesarPagoVerificado(sessionId, "webhook"), type);
@@ -124,7 +150,16 @@ public class OnvoWebhookController {
                     // ONVO no manda id de evento: dedupe por tipo + data.id.
                     boolean pos = posQrVentaService != null
                         && posQrVentaService.confirmarSinpeOnvoPorWebhook(intentId, claveEvento(type, intentId));
-                    log.info("[onvo-webhook] payment-intent.succeeded {} posCerrado={}", intentId, pos);
+                    log.info("[onvo-webhook] payment-intent.succeeded {} posCerrado={}", OnvoService.enmascarar(intentId), pos);
+                    if (!pos) {
+                        // MEDIO: venta en línea cuyo checkout-session.succeeded no llegó (o llegó antes de que la
+                        // sesión figurara pagada). Misma captura idempotente que el webhook de sesión y la limpieza.
+                        Verificacion v = onvoPaymentProvider.procesarIntentVentaOnline(intentId, "webhook");
+                        if (v != null && v != Verificacion.NO_ENCONTRADO) {
+                            ResponseEntity<Map<String, String>> resp = respuestaVerificacion(v, type);
+                            if (resp != null) return resp;
+                        }
+                    }
                 }
                 case "payment-intent.deferred" ->
                     // Espera de aprobación (flujo SINPE): no es pago; se sigue esperando succeeded.
@@ -154,6 +189,36 @@ public class OnvoWebhookController {
         return ResponseEntity.ok(Map.of("status", "ok", "type", type));
     }
 
+    /**
+     * refund.*: el cuerpo solo aporta el id; el estado sale del GET /v1/refunds/{id}. Fail-closed: 2xx solo si el
+     * pago quedó resuelto (o ya lo estaba); pending, sin pago o sin respuesta de ONVO → error para que ONVO reintente.
+     */
+    private ResponseEntity<Map<String, String>> respuestaReembolso(String type, String refundId) {
+        if (refundId == null || refundId.isBlank()) {
+            log.error("[onvo-webhook] {} sin id", type);
+            return ResponseEntity.badRequest().body(Map.of("error", "missing id"));
+        }
+        if (reembolsoOnvoService == null) return ResponseEntity.status(503).body(Map.of("error", "unavailable"));
+        return switch (reembolsoOnvoService.resolverPorWebhook(refundId)) {
+            case RESUELTO -> ResponseEntity.ok(Map.of("status", "ok", "type", type, "scope", "refund"));
+            case YA_RESUELTO -> ResponseEntity.ok(Map.of("status", "duplicate", "type", type));
+            case PENDIENTE -> ResponseEntity.status(409).body(Map.of("error", "not verified"));
+            case NO_ENCONTRADO -> ResponseEntity.status(404).body(Map.of("error", "not found"));
+            case NO_CONSULTABLE -> ResponseEntity.status(503).body(Map.of("error", "unavailable"));
+        };
+    }
+
+    static ResponseEntity<Map<String, String>> respuestaEnlace(
+            com.hotclick.service.onvo.cuenta.EnlacePagoOnvoService.ResultadoWebhook r, String type) {
+        return switch (r) {
+            case PAGADO -> ResponseEntity.ok(Map.of("status", "ok", "type", type, "scope", "enlace-pago"));
+            case DUPLICADO -> ResponseEntity.ok(Map.of("status", "duplicate", "type", type));
+            case NO_VERIFICADO, DATOS_DISTINTOS -> ResponseEntity.status(409).body(Map.of("error", "not verified"));
+            case NO_CONSULTABLE -> ResponseEntity.status(503).body(Map.of("error", "unavailable"));
+            case NO_ES_ENLACE -> ResponseEntity.ok(Map.of("status", "ok", "type", type));
+        };
+    }
+
     /** Clave de dedupe (ONVO no manda id de evento): tipo + data.id. */
     static String claveEvento(String type, String dataId) {
         return type + ":" + dataId;
@@ -166,7 +231,7 @@ public class OnvoWebhookController {
             case NO_ENCONTRADO -> null;
             case CONFIRMADO -> ResponseEntity.ok(Map.of("status", "ok", "type", type, "scope", "sinpe"));
             case DUPLICADO -> ResponseEntity.ok(Map.of("status", "duplicate", "type", type));
-            case COBRADO_SOBRE_CANCELADO -> ResponseEntity.ok(Map.of("status", "refund_pending", "type", type));
+            case COBRADO_SOBRE_CANCELADO, COBRADO_SOBREVENTA -> ResponseEntity.ok(Map.of("status", "refund_pending", "type", type));
             case NO_CONSULTABLE -> ResponseEntity.status(503).body(Map.of("error", "unavailable"));
             case EN_ESPERA, NO_VERIFICADO -> ResponseEntity.status(409).body(Map.of("error", "not verified"));
         };
@@ -179,7 +244,7 @@ public class OnvoWebhookController {
             case OK -> null;
             case DUPLICADO -> ResponseEntity.ok(Map.of("status", "duplicate", "type", type));
             // Procesado: queda para reembolso del admin; reintentar no cambia nada.
-            case COBRADO_SOBRE_CANCELADO -> ResponseEntity.ok(Map.of("status", "refund_pending", "type", type));
+            case COBRADO_SOBRE_CANCELADO, COBRADO_SOBREVENTA -> ResponseEntity.ok(Map.of("status", "refund_pending", "type", type));
             case NO_ENCONTRADO -> ResponseEntity.status(404).body(Map.of("error", "not found"));
             // Sin llave no se pudo verificar: error temporal para que ONVO reintente cuando vuelva la llave.
             case NO_CONSULTABLE -> ResponseEntity.status(503).body(Map.of("error", "unavailable"));

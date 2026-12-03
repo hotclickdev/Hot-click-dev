@@ -2,10 +2,10 @@ import { validateAddress, validateGuestEmail, validatePhone } from './checkoutHe
 import { requiereDireccion } from './paquetesCompra'
 
 export type PasoCompra = 1 | 2 | 3
-export type MetodoPago = 'SINPE' | 'TILOPAY' | 'EFECTIVO'
+export type MetodoPago = 'SINPE' | 'TARJETA' | 'EFECTIVO'
 export type DatosCompra = { correo: string; telefono: string; nombre: string }
 export type DireccionCompra = { provincia: string; canton: string; senas: string; distrito?: string }
-export type CampoCompra = keyof DatosCompra | keyof DireccionCompra | 'comprobante'
+export type CampoCompra = keyof DatosCompra | keyof DireccionCompra
 export type ErroresCompra = Partial<Record<CampoCompra, string>>
 
 type Traductor = (clave: string) => string
@@ -30,11 +30,6 @@ export function erroresDireccion(direccion: DireccionCompra, envios: Record<stri
     canton: direccion.canton ? '' : t('compra.entrega.cantonRequerido'),
     senas: validateAddress(direccion.senas, t),
   })
-}
-
-/** SINPE pide el comprobante antes de pagar: se sube apenas se crea el pedido. */
-export function erroresPago(metodoPago: MetodoPago, comprobante: File | null, t: Traductor): ErroresCompra {
-  return metodoPago === 'SINPE' && !comprobante ? { comprobante: t('compra.pago.comprobanteRequerido') } : {}
 }
 
 export function textoDireccion(direccion: DireccionCompra): string {

@@ -4,18 +4,20 @@ import com.hotclick.exception.RecursoNoEncontradoException;
 import org.springframework.web.multipart.MultipartFile;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.ObjectCannedACL;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 import java.io.IOException;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
 /**
  * Uploads a S3 (certificados privados e imágenes públicas).
- * Extraído bit-idéntico de SupabaseStorageService — no cambia comportamiento.
+ * Toda imagen se re-codifica antes de guardarse ({@link StorageImageValidator#normalizar}).
  */
 public class StorageUploadHelper {
 
@@ -24,10 +26,23 @@ public class StorageUploadHelper {
 
     private final S3Client s3Client;
     private final StorageImageValidator validator;
+    /** false en proveedores sin ACL por objeto (OCI): la lectura pública va por política del bucket. */
+    private final boolean publicObjectAcl;
 
     public StorageUploadHelper(S3Client s3Client, StorageImageValidator validator) {
+        this(s3Client, validator, true);
+    }
+
+    public StorageUploadHelper(S3Client s3Client, StorageImageValidator validator, boolean publicObjectAcl) {
         this.s3Client = s3Client;
         this.validator = validator;
+        this.publicObjectAcl = publicObjectAcl;
+    }
+
+    private PutObjectRequest requestPublico(String bucket, String path, String contentType) {
+        PutObjectRequest.Builder b = PutObjectRequest.builder().bucket(bucket).key(path).contentType(contentType);
+        if (publicObjectAcl) b.acl(ObjectCannedACL.PUBLIC_READ);
+        return b.build();
     }
 
     /**
@@ -40,7 +55,7 @@ public class StorageUploadHelper {
         if (file.getSize() > 5 * 1024 * 1024) throw new IllegalArgumentException("El certificado no puede superar 5 MB");
 
         String fn = file.getOriginalFilename();
-        String original = fn != null ? fn.toLowerCase() : "";
+        String original = fn != null ? fn.toLowerCase(Locale.ROOT) : "";
         if (!original.endsWith(".p12") && !original.endsWith(".pfx"))
             throw new IllegalArgumentException("Solo se permiten archivos .p12 o .pfx");
 
@@ -90,16 +105,54 @@ public class StorageUploadHelper {
         if (!FOTOS_COMPRA.contains(ext)) {
             throw new IllegalArgumentException("La foto debe ser JPG, PNG o WebP");
         }
-        bytes = validator.sanitizarImagen(bytes, ext);
+        StorageImageValidator.ImagenLimpia limpia = validator.normalizar(bytes, ext);
+        String claveFinal = conExtension(key, limpia.extension());
         s3Client.putObject(
             PutObjectRequest.builder()
                 .bucket(bucket)
-                .key(key)
-                .contentType(StorageUrlHelper.ALLOWED_EXTENSIONS.get(ext))
+                .key(claveFinal)
+                .contentType(limpia.contentType())
                 .build(),
+            RequestBody.fromBytes(limpia.bytes())
+        );
+        return claveFinal;
+    }
+
+    /**
+     * La re-codificación puede cambiar el formato (WebP → JPG/PNG): la clave pasa a llevar la extensión real
+     * para que el Content-Type y el nombre coincidan con los bytes guardados.
+     */
+    static String conExtension(String key, String extension) {
+        String actual = StorageUrlHelper.obtenerExtension(key);
+        if (actual.equals(extension) || ("jpeg".equals(actual) && "jpg".equals(extension))) return key;
+        int punto = key.lastIndexOf('.');
+        int barra = key.lastIndexOf('/');
+        String base = punto > barra ? key.substring(0, punto) : key;
+        return base + "." + extension;
+    }
+
+    /**
+     * Bytes de imagen ya validados y re-encodeados por quien llama (cuarentena del filtro de imágenes).
+     * Sin ACL pública: solo se lee con la clave guardada en base.
+     */
+    public String subirBytesPrivado(byte[] bytes, String key, String extension, String bucket) {
+        validarClave(key);
+        String contentType = StorageUrlHelper.ALLOWED_EXTENSIONS.get(extension);
+        if (contentType == null) throw new IllegalArgumentException("Formato no permitido: " + extension);
+        if (bytes == null || bytes.length == 0 || bytes.length > MAX_FOTO_BYTES) {
+            throw new IllegalArgumentException("La imagen está vacía o supera 10 MB");
+        }
+        s3Client.putObject(
+            PutObjectRequest.builder().bucket(bucket).key(key).contentType(contentType).build(),
             RequestBody.fromBytes(bytes)
         );
         return key;
+    }
+
+    /** Borra un objeto privado (p. ej. un XML que quedó huérfano tras un conflicto). */
+    public void eliminarPrivado(String key, String bucket) {
+        validarClave(key);
+        s3Client.deleteObject(DeleteObjectRequest.builder().bucket(bucket).key(key).build());
     }
 
     public byte[] leerPrivado(String key, String bucket) {
@@ -126,18 +179,12 @@ public class StorageUploadHelper {
     public String subirImagen(MultipartFile file, String carpeta, String bucket, String publicUrl) throws IOException {
         byte[] bytes = validator.validarArchivo(file);
         String ext = StorageUrlHelper.obtenerExtension(file.getOriginalFilename());
-        bytes = validator.sanitizarImagen(bytes, ext);
-        String contentType = StorageUrlHelper.ALLOWED_EXTENSIONS.get(ext);
-        String path = carpeta + "/" + UUID.randomUUID() + "." + ext;
+        StorageImageValidator.ImagenLimpia limpia = validator.normalizar(bytes, ext);
+        String path = carpeta + "/" + UUID.randomUUID() + "." + limpia.extension();
 
         s3Client.putObject(
-                PutObjectRequest.builder()
-                        .bucket(bucket)
-                        .key(path)
-                        .contentType(contentType)
-                        .acl(ObjectCannedACL.PUBLIC_READ)
-                        .build(),
-                RequestBody.fromBytes(bytes)
+                requestPublico(bucket, path, limpia.contentType()),
+                RequestBody.fromBytes(limpia.bytes())
         );
 
         return StorageUrlHelper.urlPublica(publicUrl, path);
@@ -163,18 +210,12 @@ public class StorageUploadHelper {
         if (!validator.tienesMagicBytesValidos(ext, bytes))
             throw new IllegalArgumentException("El contenido del archivo no coincide con su extensión");
 
-        bytes = validator.sanitizarImagen(bytes, ext);
-        String contentType = StorageUrlHelper.ALLOWED_EXTENSIONS.get(ext);
-        String path = carpeta + "/" + UUID.randomUUID() + "." + ext;
+        StorageImageValidator.ImagenLimpia limpia = validator.normalizar(bytes, ext);
+        String path = carpeta + "/" + UUID.randomUUID() + "." + limpia.extension();
 
         s3Client.putObject(
-                PutObjectRequest.builder()
-                        .bucket(bucket)
-                        .key(path)
-                        .contentType(contentType)
-                        .acl(ObjectCannedACL.PUBLIC_READ)
-                        .build(),
-                RequestBody.fromBytes(bytes)
+                requestPublico(bucket, path, limpia.contentType()),
+                RequestBody.fromBytes(limpia.bytes())
         );
 
         return StorageUrlHelper.urlPublica(publicUrl, path);
@@ -191,12 +232,7 @@ public class StorageUploadHelper {
 
         String path = carpeta + "/" + UUID.randomUUID() + "." + extension;
         s3Client.putObject(
-                PutObjectRequest.builder()
-                        .bucket(bucket)
-                        .key(path)
-                        .contentType(contentType)
-                        .acl(ObjectCannedACL.PUBLIC_READ)
-                        .build(),
+                requestPublico(bucket, path, contentType),
                 RequestBody.fromBytes(bytes)
         );
 

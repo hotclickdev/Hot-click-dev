@@ -1,5 +1,6 @@
 package com.hotclick.service;
 
+import java.util.Locale;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.hotclick.service.telegram.TelegramDatosQueryService;
 import com.hotclick.service.telegram.TelegramMenuBuilder;
@@ -58,27 +59,34 @@ public class TelegramBotUpdateService {
      * la ejecuta acá.
      */
     @org.springframework.scheduling.annotation.Async
-    public void responderConIa(Long chatId, Long empresaId, String texto, String nombreUsuario, boolean puedeGestionar) {
+    public void responderConIa(Long chatId, Long empresaId, String texto, String nombreUsuario, boolean puedeGestionar,
+                             boolean esDueno) {
         try {
             AiCopilotService.ChatConAccionesResultado resultado =
-                aiCopilotService.chatSyncConAcciones(empresaId, texto, nombreUsuario, puedeGestionar);
+                aiCopilotService.chatSyncConAcciones(empresaId, texto, nombreUsuario, puedeGestionar, esDueno);
             if (resultado != null) {
                 boolean hayAccionPendiente = resultado.accionPropuesta() != null;
-                bot.enviarMensaje(chatId, resultado.texto(), hayAccionPendiente ? null : menuBuilder.tecladoRespuestaIa(), false);
+                bot.enviarMensajeIa(chatId, resultado.texto(), hayAccionPendiente ? null : menuBuilder.tecladoRespuestaIa());
                 if (hayAccionPendiente) {
                     vinculacionService.vinculacionActiva(chatId).ifPresent(v -> telegramFlujoService.proponerAccion(v, resultado.accionPropuesta()));
                 }
                 return;
             }
 
-            String lower = texto.toLowerCase();
+            String lower = texto.toLowerCase(Locale.ROOT);
             String datos = null;
             if (contieneAlguna(lower, "vend", "venta", "ingres", "cobr", "pedido")) {
                 datos = datosQueryService.mensajeVentasHoy(empresaId);
             } else if (contieneAlguna(lower, "stock", "inventari", "producto", "agotad")) {
                 datos = datosQueryService.mensajeInventario(empresaId);
             } else if (contieneAlguna(lower, "finanz", "gananc", "utilidad", "ticket")) {
-                datos = datosQueryService.mensajeFinanzasMes(empresaId);
+                if (esDueno) {
+                    datos = datosQueryService.mensajeFinanzasMes(empresaId);
+                } else {
+                    bot.enviarMensaje(chatId, "Las finanzas del negocio solo las puede consultar el dueño.");
+                    vinculacionService.vinculacionActiva(chatId).ifPresent(menuBuilder::mostrarMenu);
+                    return;
+                }
             }
 
             if (datos != null) {
@@ -88,9 +96,10 @@ public class TelegramBotUpdateService {
                 vinculacionService.vinculacionActiva(chatId).ifPresent(menuBuilder::mostrarMenu);
             }
         } catch (Exception e) {
-            log.error("[telegram-bot] fallo respondiendo texto libre en chat {} — {}", chatId, com.hotclick.service.telegram.TelegramTexto.sinToken(e.getMessage()));
+            log.error("[telegram-bot] fallo respondiendo texto libre en chat "
+                + com.hotclick.service.telegram.TelegramTexto.chatEnmascarado(chatId), com.hotclick.service.telegram.TelegramTexto.paraLog(e));
             bot.enviarMensaje(chatId, "No pude procesar tu mensaje. Intentá de nuevo en unos minutos o escribí /menu.");
-            abuso.avisarErrorDeUsuario(chatId, com.hotclick.service.telegram.TelegramTexto.sinToken(e.getMessage()));
+            abuso.avisarErrorDeUsuario(chatId, e);
         }
     }
 

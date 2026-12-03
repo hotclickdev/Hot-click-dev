@@ -40,7 +40,6 @@ class PaymentExpirationCleanupOnvoTest {
     @Mock private PagoRepository pagoRepository;
     @Mock private PedidoRepository pedidoRepository;
     @Mock private StockReservationService stockReservationService;
-    @Mock private TilopayConfirmacionService tilopayConfirmacionService;
     @Mock private OnvoPaymentProvider onvoPaymentProvider;
     @Mock private ReservaAntiBotService reservaAntiBot;
     @Mock private ReservaSospechosaLiberador reservaSospechosaLiberador;
@@ -61,6 +60,8 @@ class PaymentExpirationCleanupOnvoTest {
         pedido.setId(10L);
         pedido.setNumeroPedido("ORD-ONVO");
         pedido.setEstadoPedido(Constants.PEDIDO_PENDIENTE);
+        pedido.setStockReservadoEn(LocalDateTime.now());
+        org.mockito.Mockito.lenient().when(pedidoRepository.findByIdForUpdate(10L)).thenReturn(java.util.Optional.of(pedido));
 
         pagoOnvo = new Pago();
         pagoOnvo.setId(20L);
@@ -73,19 +74,32 @@ class PaymentExpirationCleanupOnvoTest {
         when(pagoRepository.findExpiradosPendientesByEmpresa(any(), eq(1L))).thenReturn(List.of(pagoOnvo));
         when(pagoRepository.saveAll(anyList())).thenAnswer(inv -> inv.getArgument(0));
         when(pedidoRepository.saveAll(anyList())).thenAnswer(inv -> inv.getArgument(0));
-        ReflectionTestUtils.setField(service, "pedidoGrupoService", new PedidoGrupoService(pedidoRepository, pagoRepository));
+        ReflectionTestUtils.setField(service, "pagoExpiradoCancelador", new PagoExpiradoCancelador(pagoRepository,
+            pedidoRepository, stockReservationService, new PedidoGrupoService(pedidoRepository, pagoRepository)));
+        org.mockito.Mockito.lenient().when(pagoRepository.findByIdForUpdate(20L)).thenReturn(java.util.Optional.of(pagoOnvo));
+        // MEDIO limpieza: el intent se relee antes de cancelar; acá ONVO confirma que no cobró.
+        when(onvoPaymentProvider.revisarCobroAntesDeCancelar("cs_vencida", "cleanup"))
+            .thenReturn(OnvoPaymentProvider.CobroIntent.SIN_COBRO);
     }
 
     private void noCancela() {
         assertThat(pagoOnvo.getEstadoPago()).isEqualTo(Constants.PAGO_PENDIENTE);
         assertThat(pedido.getEstadoPedido()).isEqualTo(Constants.PEDIDO_PENDIENTE);
-        verify(stockReservationService, never()).liberarReservas(any());
+        verify(stockReservationService, never()).liberarReservasDeGrupoBloqueado(any());
     }
 
     @Test
     @DisplayName("ONVO ya cobró (webhook atrasado o perdido) → se confirma y no se cancela")
     void onvoCobrado_noCancela() {
         when(onvoPaymentProvider.procesarPagoVerificado("cs_vencida", "cleanup")).thenReturn(Verificacion.OK);
+        service.ejecutar();
+        noCancela();
+    }
+
+    @Test
+    @DisplayName("M-08: la reconsulta halla un cobro sin stock → pedido en revisión, el barrido no lo cancela")
+    void onvoCobradoSinStock_noCancela() {
+        when(onvoPaymentProvider.procesarPagoVerificado("cs_vencida", "cleanup")).thenReturn(Verificacion.COBRADO_SOBREVENTA);
         service.ejecutar();
         noCancela();
     }
@@ -150,7 +164,29 @@ class PaymentExpirationCleanupOnvoTest {
         service.ejecutar();
         assertThat(pagoOnvo.getEstadoPago()).isEqualTo(Constants.PAGO_CANCELADO);
         assertThat(pedido.getEstadoPedido()).isEqualTo(Constants.PEDIDO_CANCELADO);
-        verify(stockReservationService).liberarReservas(pedido);
+        verify(stockReservationService).liberarReservasDeGrupoBloqueado(List.of(pedido));
+    }
+
+    @Test
+    @DisplayName("MEDIO limpieza: sin cobro en la sesión pero el intent cobró → no se cancela")
+    void sinCobroPeroIntentCobrado_noCancela() {
+        when(onvoPaymentProvider.procesarPagoVerificado("cs_vencida", "cleanup")).thenReturn(Verificacion.NO_PAGADO);
+        when(onvoPaymentProvider.revisarCobroAntesDeCancelar("cs_vencida", "cleanup"))
+            .thenReturn(OnvoPaymentProvider.CobroIntent.CONFIRMADO);
+        service.ejecutar();
+        noCancela();
+        verify(onvoPaymentProvider, never()).expirarSesionSinCobro(any());
+    }
+
+    @Test
+    @DisplayName("MEDIO limpieza: relectura del intent en duda → no se cancela ni se expira")
+    void intentEnDuda_noCancela() {
+        when(onvoPaymentProvider.procesarPagoVerificado("cs_vencida", "cleanup")).thenReturn(Verificacion.NO_PAGADO);
+        when(onvoPaymentProvider.revisarCobroAntesDeCancelar("cs_vencida", "cleanup"))
+            .thenReturn(OnvoPaymentProvider.CobroIntent.EN_DUDA);
+        service.ejecutar();
+        noCancela();
+        verify(onvoPaymentProvider, never()).expirarSesionSinCobro(any());
     }
 
     @Test
@@ -159,5 +195,73 @@ class PaymentExpirationCleanupOnvoTest {
         when(onvoPaymentProvider.procesarPagoVerificado("cs_vencida", "cleanup")).thenReturn(Verificacion.NO_ENCONTRADO);
         service.ejecutar();
         assertThat(pagoOnvo.getEstadoPago()).isEqualTo(Constants.PAGO_CANCELADO);
+    }
+
+    /** Barrido con el provider real (OnvoService mockeado): sesión ya expirada → cancela y libera la reserva. */
+    private OnvoPaymentProvider providerReal(com.hotclick.service.OnvoService onvo) {
+        OnvoPaymentProvider real = org.mockito.Mockito.spy(new OnvoPaymentProvider());
+        ReflectionTestUtils.setField(real, "onvoService", onvo);
+        // Sesiones sin paymentIntentId y sin pagar: la relectura del intent las da SIN_COBRO.
+        when(onvo.isPagosDisponibles()).thenReturn(true);
+        org.mockito.Mockito.doReturn(Verificacion.NO_PAGADO).when(real).procesarPagoVerificado("cs_vencida", "cleanup");
+        ReflectionTestUtils.setField(service, "onvoPaymentProvider", real);
+        return real;
+    }
+
+    @Test
+    @DisplayName("BadRequest reconsulta: ya expirada y sin pagar en ONVO → cancela y libera sin llamar a /expire")
+    void yaExpiradaSinPagar_cancelaYLibera() {
+        var onvo = org.mockito.Mockito.mock(com.hotclick.service.OnvoService.class);
+        org.mockito.Mockito.doReturn(java.util.Map.of("status", "expired", "paymentStatus", "unpaid"))
+            .when(onvo).obtenerCheckoutSession("cs_vencida");
+        providerReal(onvo);
+        service.ejecutar();
+        assertThat(pagoOnvo.getEstadoPago()).isEqualTo(Constants.PAGO_CANCELADO);
+        assertThat(pedido.getEstadoPedido()).isEqualTo(Constants.PEDIDO_CANCELADO);
+        verify(stockReservationService).liberarReservasDeGrupoBloqueado(List.of(pedido));
+        verify(onvo, never()).expirarCheckoutSession(any());
+    }
+
+    @Test
+    @DisplayName("BadRequest reconsulta: /expire 400 y al releer expirada sin pagar → cancela y libera")
+    void expire400LuegoExpirada_cancelaYLibera() {
+        var onvo = org.mockito.Mockito.mock(com.hotclick.service.OnvoService.class);
+        org.mockito.Mockito.doReturn(java.util.Map.of("status", "open", "paymentStatus", "unpaid"))
+            .doReturn(java.util.Map.of("status", "expired", "paymentStatus", "unpaid"))
+            .when(onvo).obtenerCheckoutSession("cs_vencida");
+        when(onvo.expirarCheckoutSession("cs_vencida")).thenThrow(org.springframework.web.client.HttpClientErrorException
+            .create(org.springframework.http.HttpStatus.BAD_REQUEST, "Bad Request", null, null, null));
+        providerReal(onvo);
+        service.ejecutar();
+        assertThat(pagoOnvo.getEstadoPago()).isEqualTo(Constants.PAGO_CANCELADO);
+        verify(stockReservationService).liberarReservasDeGrupoBloqueado(List.of(pedido));
+    }
+
+    @Test
+    @DisplayName("BadRequest reconsulta: /expire 400 y al releer pagada → no cancela ni libera")
+    void expire400LuegoPagada_noCancela() {
+        var onvo = org.mockito.Mockito.mock(com.hotclick.service.OnvoService.class);
+        org.mockito.Mockito.doReturn(java.util.Map.of("status", "open", "paymentStatus", "unpaid"))
+            .doReturn(java.util.Map.of("status", "expired", "paymentStatus", "paid"))
+            .when(onvo).obtenerCheckoutSession("cs_vencida");
+        when(onvo.expirarCheckoutSession("cs_vencida")).thenThrow(org.springframework.web.client.HttpClientErrorException
+            .create(org.springframework.http.HttpStatus.BAD_REQUEST, "Bad Request", null, null, null));
+        providerReal(onvo);
+        service.ejecutar();
+        noCancela();
+    }
+
+    @Test
+    @DisplayName("BadRequest reconsulta: /expire 400 y la relectura falla (en duda) → no cancela ni libera")
+    void expire400LuegoEnDuda_noCancela() {
+        var onvo = org.mockito.Mockito.mock(com.hotclick.service.OnvoService.class);
+        org.mockito.Mockito.doReturn(java.util.Map.of("status", "open", "paymentStatus", "unpaid"))
+            .doThrow(new IllegalStateException("caído"))
+            .when(onvo).obtenerCheckoutSession("cs_vencida");
+        when(onvo.expirarCheckoutSession("cs_vencida")).thenThrow(org.springframework.web.client.HttpClientErrorException
+            .create(org.springframework.http.HttpStatus.BAD_REQUEST, "Bad Request", null, null, null));
+        providerReal(onvo);
+        service.ejecutar();
+        noCancela();
     }
 }

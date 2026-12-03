@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 
 
-@PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR') or hasAuthority('global.metrics')")
+@PreAuthorize("hasRole('ADMIN') or hasAuthority('global.metrics')") // QA2-área2: solo plataforma
 @RestController
 @RequestMapping("/api/admin")
 public class AdminPagoController {
@@ -33,7 +33,7 @@ public class AdminPagoController {
 
     /**
      * Lista pagos con filtros opcionales de proveedor y estadoPago.
-     * GET /api/admin/pagos?proveedor=PAYPAL&estadoPago=CAPTURADO&page=0&size=20
+     * GET /api/admin/pagos?proveedor=ONVO&estadoPago=CAPTURADO&page=0&size=20
      */
     @GetMapping("/pagos")
     public ResponseEntity<ResponseDTO> listarPagos(

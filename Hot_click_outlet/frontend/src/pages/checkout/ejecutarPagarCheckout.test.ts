@@ -24,16 +24,16 @@ function deps(metodoPago: string, sinpeManualHabilitado?: boolean) {
       sinpeNombre: 'Ana', sinpeCedula: '', setSinpeNombreErr: noop, setSinpeCedulaErr: noop,
       telefono: '', metodoEnvio: 'RETIRO_EN_TIENDA', paquetes: [], metodoEnvioPorPaquete: {},
       necesitaDireccion: false, notas: '', direccion: '', sinpeEmail: '', totalFinal: 0,
-      items: [], bodegaRetiro: null, cuponCodigo: null, gcCodigo: null, sinpeTelefono: '',
+      items: [], bodegaRetiro: null, gcCodigo: null, sinpeTelefono: '',
       iniciarPago, sinpeManualHabilitado, avisarSinMetodo,
     } as unknown as Parameters<typeof ejecutarPagarCheckout>[0],
   }
 }
 
-describe('ejecutarPagarCheckout sin Tilopay', () => {
+describe('ejecutarPagarCheckout solo ONVO', () => {
   it('SINPE habilitado: /sinpe/checkout con provider SINPE (isSinpe=true)', () => {
     const { d, iniciarPago } = deps(PAGO_SINPE, true)
-    ejecutarPagarCheckout(d)
+    ejecutarPagarCheckout({ ...d, sinpeCedula: '01-0000-0000', sinpeTipoIdentificacion: 0, sinpeTelefono: '00000001' })
     expect(iniciarPago).toHaveBeenCalledTimes(1)
     expect(iniciarPago.mock.calls[0][0].provider).toBe('SINPE')
     expect(iniciarPago.mock.calls[0][2]).toBe(true)
@@ -62,7 +62,7 @@ describe('ejecutarPagarCheckout sin Tilopay', () => {
     expect(avisarSinMetodo).toHaveBeenCalledTimes(1)
   })
 
-  it('Tarjeta y SINPE con ONVO habilitado van a /payments/checkout con provider ONVO (nunca Tilopay)', () => {
+  it('Tarjeta y SINPE con ONVO habilitado van a /payments/checkout con provider ONVO', () => {
     for (const m of [PAGO_TARJETA, PAGO_SINPE]) {
       const { d, iniciarPago } = deps(m, false)
       ejecutarPagarCheckout({ ...d, tarjetaOnvoHabilitada: true })
@@ -84,5 +84,50 @@ describe('ejecutarPagarCheckout sin Tilopay', () => {
     const { d, avisarSinMetodo } = deps(PAGO_TARJETA, false)
     ejecutarPagarCheckout({ ...d, tarjetaOnvoHabilitada: true })
     expect(avisarSinMetodo).not.toHaveBeenCalled()
+  })
+})
+
+describe('ejecutarPagarCheckout SINPE ONVO: payload del comprador', () => {
+  it('manda identificación, tipo y teléfono normalizado', () => {
+    const { d, iniciarPago } = deps(PAGO_SINPE, true)
+    ejecutarPagarCheckout({ ...d, sinpeCedula: '3-000-000000', sinpeTipoIdentificacion: 3, sinpeTelefono: '0000 0001' })
+    const body = iniciarPago.mock.calls[0][0]
+    expect(body.sinpeIdentificacion).toBe('3-000-000000')
+    expect(body.sinpeTipoIdentificacion).toBe(3)
+    expect(body.sinpeTelefono).toBe('+50600000001')
+  })
+
+  it('identificación o teléfono inválidos: no inicia el pago y marca el error', () => {
+    for (const extra of [
+      { sinpeCedula: '3-000-000000', sinpeTipoIdentificacion: 0, sinpeTelefono: '00000001' },
+      { sinpeCedula: '01-0000-0000', sinpeTipoIdentificacion: 0, sinpeTelefono: '8000' },
+      { sinpeCedula: '01-0000-0000', sinpeTipoIdentificacion: undefined, sinpeTelefono: '00000001' },
+    ]) {
+      const { d, iniciarPago } = deps(PAGO_SINPE, true)
+      const setSinpeCedulaErr = vi.fn()
+      ejecutarPagarCheckout({ ...d, ...extra, setSinpeCedulaErr })
+      expect(iniciarPago).not.toHaveBeenCalled()
+      expect(setSinpeCedulaErr).toHaveBeenCalledWith('invalido')
+    }
+  })
+})
+
+describe('ejecutarPagarCheckout: bodegaId solo si hay bodega real', () => {
+  it('paquete sin bodega no manda bodegaId (antes mandaba 1); uno real sí', () => {
+    const { d, iniciarPago } = deps(PAGO_SINPE, true)
+    ejecutarPagarCheckout({
+      ...d, sinpeCedula: '01-0000-0000', sinpeTipoIdentificacion: 0, sinpeTelefono: '00000001',
+      metodoEnvio: 'ENVIO_NORMAL_GAM', necesitaDireccion: false,
+      paquetes: [
+        { bodegaId: 'sin-bodega', bodegaNombre: 'HotClick', bodegaPermiteRetiro: false, items: [], subtotal: 0 },
+        { bodegaId: '7', bodegaNombre: 'Tienda', bodegaPermiteRetiro: false, items: [], subtotal: 0 },
+      ],
+      metodoEnvioPorPaquete: { 'sin-bodega': 'ENVIO_NORMAL_GAM', '7': 'ENVIO_NORMAL_GAM' },
+    } as unknown as Parameters<typeof ejecutarPagarCheckout>[0])
+    expect(iniciarPago).toHaveBeenCalledTimes(1)
+    const body = iniciarPago.mock.calls[0][0]
+    expect(body.bodegaId).toBeUndefined()
+    expect(body.envios.map((e: { bodegaId?: number }) => e.bodegaId)).toEqual([undefined, 7])
+    expect(JSON.stringify(body)).not.toContain('"bodegaId":1')
   })
 })

@@ -1,9 +1,10 @@
 /**
- * Pago en el checkout. Tilopay está en retiro: ningún botón va a esa pasarela.
+ * Pago en el checkout. ONVO es la única pasarela.
  * - Tarjeta: checkout hospedado de ONVO solo si el backend publica `tarjetaOnvo: true`
  *   (PAYMENTS_ONVO_ENABLED y ONVO configurado). Sin config o con error: «Próximamente».
- * - SINPE Móvil: por ONVO cuando `tarjetaOnvo: true`; si no, flujo manual con comprobante (/sinpe/checkout), solo si el backend publica
- *   `sinpeManual: true` en /public/checkout-config. Sin config o con error: «Próximamente».
+ * - SINPE Móvil: por el checkout hospedado de ONVO cuando `tarjetaOnvo: true`; si no, por intent SINPE de ONVO
+ *   (/sinpe/checkout, sin comprobante) solo si el backend publica `sinpeManual: true` (nombre heredado) en
+ *   /public/checkout-config. Sin config o con error: «Próximamente».
  * - Efectivo / contra entrega: fuera del checkout web (decisión 24-oct-2026: el efectivo queda solo en el POS).
  */
 export const PAGO_SINPE = 'PASARELA_SINPE'
@@ -19,7 +20,7 @@ export function metodoProximamente(metodoUi: string, sinpeManualHabilitado: bool
 
 /** Valor que viaja como `provider` al API; null = método no disponible (no se inicia ningún pago). */
 export function proveedorDe(metodoUi: string, sinpeManualHabilitado = false, tarjetaOnvoHabilitada = false): string | null {
-  // Pasarela única: ONVO (su checkout hospedado ofrece tarjeta y SINPE Móvil). Nunca Tilopay.
+  // Pasarela única: ONVO (su checkout hospedado ofrece tarjeta y SINPE Móvil).
   if ((metodoUi === PAGO_TARJETA || metodoUi === PAGO_SINPE) && tarjetaOnvoHabilitada) return 'ONVO'
   if (metodoUi === PAGO_SINPE && sinpeManualHabilitado) return 'SINPE'
   return null

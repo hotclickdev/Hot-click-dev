@@ -22,6 +22,18 @@ import java.util.Optional;
 @Service
 public class MarketplaceService {
 
+    private com.hotclick.service.moderacion.ImagenUrlPermitida urlPermitida;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setUrlPermitida(com.hotclick.service.moderacion.ImagenUrlPermitida urlPermitida) {
+        this.urlPermitida = urlPermitida;
+    }
+
+    /** URL de imagen: solo objetos registrados y moderados por HotClick (ver ImagenUrlPermitida). */
+    private String imagenValida(String url, String actual) {
+        return urlPermitida == null ? url : urlPermitida.validar(url, actual);
+    }
+
     private final CatalogoMaestroRepository catalogoRepo;
     private final InputSanitizer            sanitizer;
 
@@ -62,8 +74,8 @@ public class MarketplaceService {
     public ProductoMarketplaceDTO detalle(Long catalogoId, String provincia, String canton) {
         CatalogoMaestro cm = catalogoRepo.findById(Objects.requireNonNull(catalogoId))
                 .filter(c -> Boolean.TRUE.equals(c.getActivo()))
-                .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException(
-                        "Catálogo no encontrado: " + catalogoId));
+                .orElseThrow(() -> new com.hotclick.exception.RecursoNoEncontradoException(
+                        "Catálogo no encontrado: " + catalogoId)); // QA: id inexistente → 404, no 500
 
         String prov = sanitizer.normalizeGeo(provincia);
         String cant = sanitizer.normalizeGeo(canton);
@@ -132,6 +144,7 @@ public class MarketplaceService {
 
     @Transactional
     public CatalogoMaestro guardar(CatalogoMaestro body) {
+        body.setImagenPrincipalUrl(imagenValida(body.getImagenPrincipalUrl(), null));
         return catalogoRepo.save(body);
     }
 
@@ -142,7 +155,7 @@ public class MarketplaceService {
         if (StringUtils.hasText(body.getNombre()))          cm.setNombre(body.getNombre());
         if (body.getDescripcionCorta()    != null)          cm.setDescripcionCorta(body.getDescripcionCorta());
         if (body.getDescripcionLarga()    != null)          cm.setDescripcionLarga(body.getDescripcionLarga());
-        if (body.getImagenPrincipalUrl()  != null)          cm.setImagenPrincipalUrl(body.getImagenPrincipalUrl());
+        if (body.getImagenPrincipalUrl()  != null)          cm.setImagenPrincipalUrl(imagenValida(body.getImagenPrincipalUrl(), cm.getImagenPrincipalUrl()));
         if (body.getImagenesExtra()       != null)          cm.setImagenesExtra(body.getImagenesExtra());
         if (body.getSkuFabricante()       != null)          cm.setSkuFabricante(body.getSkuFabricante());
         if (body.getCodigoBarras()        != null)          cm.setCodigoBarras(body.getCodigoBarras());

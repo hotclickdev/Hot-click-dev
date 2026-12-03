@@ -26,9 +26,14 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
+import java.util.UUID;
 
 @Service
 public class AuthRegistrationService {
+
+    /** QA7-R1: la cuenta queda PENDIENTE y el login exige verificar el correo; no hay revisión manual. */
+    static final String MENSAJE_REGISTRO_PENDIENTE =
+        "Cuenta creada. Verificá tu correo para activarla antes de iniciar sesión.";
 
     private static final Logger log = LoggerFactory.getLogger(AuthRegistrationService.class);
 
@@ -48,22 +53,25 @@ public class AuthRegistrationService {
         if (!turnstileService.verify(req.getTurnstileToken(), securityAuditService.getIp(httpRequest))) {
             return ResponseEntity.badRequest().body(ResponseDTO.error("Verificación anti-bot fallida. Intentá de nuevo."));
         }
+        String faltaEnClave = AuthSupport.faltantePoliticaContrasena(req.getContrasena());
+        if (faltaEnClave != null) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error(faltaEnClave));
+        }
         try {
             MayoriaEdad.exigir(req.getDeclaraMayoriaEdad());
             Usuario usuario = new Usuario();
             usuario.setNombre(req.getNombre().trim());
             usuario.setApellidoPaterno(""); // P1-04: la columna es NOT NULL; antes daba 500 con el SQL
             usuario.setCorreo(com.hotclick.utils.CorreoNormalizer.normalizar(req.getCorreo()));
+            usuario.setIdentificacion(identificacionInterna()); // E2E-REG-01: columna NOT NULL, el registro no la pide
             usuario.setContrasenaHash(passwordEncoder.encode(req.getContrasena()));
-            if (req.getTelefono() != null) usuario.setTelefono(req.getTelefono().trim());
+            // E2E-REG-01: telefono también es NOT NULL (V1) y el registro no lo pide → "" como apellidoPaterno
+            usuario.setTelefono(req.getTelefono() != null ? req.getTelefono().trim() : "");
             Usuario nuevo = usuarioService.registrarSolicitud(usuario);
-            telegramService.enviar(String.format(
-                "👤 *NUEVO REGISTRO*\n\n*Nombre:* %s\n*Correo:* %s\n*Teléfono:* %s",
-                nuevo.getNombre(),
-                nuevo.getCorreo(),
-                nuevo.getTelefono() != null ? nuevo.getTelefono() : "—"));
+            // Ley 8968: el chat ops no recibe nombre, correo ni teléfono; el detalle se ve en el panel.
+            telegramService.enviar("👤 *Nuevo registro pendiente de aprobación*");
             return ResponseEntity.ok(ResponseDTO.success(
-                "Solicitud enviada. Un administrador revisará y activará tu cuenta pronto.", nuevo));
+                MENSAJE_REGISTRO_PENDIENTE, nuevo));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(mensajeSeguro(e, "No se pudo completar el registro. Revisá los datos e intentá de nuevo.")));
         }
@@ -124,7 +132,7 @@ public class AuthRegistrationService {
             return ResponseEntity.badRequest().body(ResponseDTO.error("Correo y código son requeridos"));
         }
         try {
-            Usuario usuario = usuarioService.buscarPorCorreo(correo.trim().toLowerCase())
+            Usuario usuario = usuarioService.buscarPorCorreo(correo.trim().toLowerCase(java.util.Locale.ROOT))
                 .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado"));
             CodigoOtp otp = otpService.verificarOtp(usuario, Constants.OTP_TIPO_REGISTRO, codigo.trim());
             otpService.marcarUsado(otp);
@@ -153,5 +161,10 @@ public class AuthRegistrationService {
             return generico;
         }
         return msg;
+    }
+
+    /** E2E-REG-01: identificación interna única (≤20) para registro local; mismo patrón que Clerk/EMP-. */
+    static String identificacionInterna() {
+        return "REG-" + UUID.randomUUID().toString().replace("-", "").substring(0, 16);
     }
 }

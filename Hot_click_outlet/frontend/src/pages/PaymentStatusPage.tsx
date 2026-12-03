@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react'
-import { Navigate, useSearchParams, useLocation } from 'react-router-dom'
-import { usePayment } from '@/hooks/usePayment'
+import { Link, Navigate, useSearchParams, useLocation } from 'react-router-dom'
+import { usePayment, MENSAJE_LOGIN_PEDIDO } from '@/hooks/usePayment'
 import useCartStore from '@/store/cartStore'
 import useAuthStore from '@/store/authStore'
+import { olvidarPagoPendiente } from '@/utils/carritoPagoPendiente'
 import PagoLoading from './pago/PagoLoading'
 import PagoExito from './pago/PagoExito'
 import PagoCancelado from './pago/PagoCancelado'
@@ -18,8 +19,10 @@ export default function PaymentStatusPage() {
   const [params] = useSearchParams()
   const { pathname, search } = useLocation()
   const destinoVisitante = destinoVisitanteDesdePago(pathname, search)
-  const { stripeApproved, esCancelacion } = leerParamsPago(params, pathname)
+  const { pasarelaAprobada, esCancelacion } = leerParamsPago(params, pathname)
   const numeroPedido = pedidoDesdeBusqueda(search)
+  // Token de estado firmado que agrega el backend a la URL de retorno de ONVO (solo lectura).
+  const tokenEstado = params.get('st')
 
   const { clearCart } = useCartStore()
   const { token } = useAuthStore()
@@ -49,7 +52,7 @@ export default function PaymentStatusPage() {
 
   useEffect(() => {
     if (destinoVisitante) return
-    if (estado === 'success') clearCart()
+    if (estado === 'success') { clearCart(); olvidarPagoPendiente() }
   }, [estado, clearCart, destinoVisitante])
 
   useEffect(() => {
@@ -61,8 +64,8 @@ export default function PaymentStatusPage() {
       return
     }
 
-    iniciarPolling(numeroPedido)
-  }, [numeroPedido, destinoVisitante, esCancelacion, cancelarPedido, iniciarPolling])
+    iniciarPolling(numeroPedido, tokenEstado)
+  }, [numeroPedido, tokenEstado, destinoVisitante, esCancelacion, cancelarPedido, iniciarPolling])
 
   if (destinoVisitante) {
     return <Navigate to={destinoVisitante} replace />
@@ -73,7 +76,7 @@ export default function PaymentStatusPage() {
   }
 
   if (estaOcupado(estado)) {
-    return <PagoLoading estado={estado} stripeApproved={stripeApproved} />
+    return <PagoLoading estado={estado} pasarelaAprobada={pasarelaAprobada} />
   }
 
   if (estado === 'success') {
@@ -84,11 +87,20 @@ export default function PaymentStatusPage() {
     return <PagoCancelado />
   }
 
+  if (estado === 'login_required') {
+    return (
+      <div className="mx-auto max-w-md px-4 py-16 text-center" role="status">
+        <p className="text-lg font-semibold">{MENSAJE_LOGIN_PEDIDO}</p>
+        <Link to="/login" className="mt-4 inline-block underline">Iniciar sesión</Link>
+      </div>
+    )
+  }
+
   if (estado === 'timeout') {
     return (
       <PagoPendiente
         pagoData={pagoData as PagoResumen | null}
-        stripeApproved={stripeApproved}
+        pasarelaAprobada={pasarelaAprobada}
         token={token}
       />
     )

@@ -46,7 +46,15 @@ class ImagenBombaUploadTest {
 
     private MockMvc mvc() {
         SolicitudServicioController controller = new SolicitudServicioController();
-        ReflectionTestUtils.setField(controller, "supabaseStorageService", storage);
+        // Hallazgo 2: la foto va al bucket privado por el filtro (modo off acá: el filtro tiene sus propios tests).
+        var moderacion = new com.hotclick.service.ImageModerationService(
+            org.mockito.Mockito.mock(com.hotclick.service.moderacion.AnalizadorImagen.class), storage,
+            org.mockito.Mockito.mock(com.hotclick.repository.ImagenModeradaRepository.class),
+            org.mockito.Mockito.mock(com.hotclick.repository.ImagenModeracionEventoRepository.class),
+            null, Runnable::run, null);
+        ReflectionTestUtils.setField(moderacion, "modo", "off");
+        ReflectionTestUtils.setField(controller, "fotos",
+            new com.hotclick.service.solicitud.SolicitudServicioFotos(moderacion, storage));
         return MockMvcBuilders.standaloneSetup(controller).build();
     }
 

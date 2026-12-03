@@ -19,12 +19,13 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @Service
 public class QuincenaAdminService {
 
-    static final List<String> ESTADOS = List.of("PAGADO", "ENVIADO", "ENTREGADO", "LISTO");
+    public static final List<String> ESTADOS = List.of("PAGADO", "ENVIADO", "ENTREGADO", "LISTO");
 
     private final PedidoRepository pedidoRepo;
     private final AggregatorService aggregator;
@@ -81,8 +82,7 @@ public class QuincenaAdminService {
         String clave = pedido.getEmpresaId() + "|" + pedido.getFechaPedido().toLocalDate();
         Acumulado acumulado = grupos.computeIfAbsent(clave, k -> nuevo(pedido, efectivo));
         long total = pedido.getTotalPedido() != null ? pedido.getTotalPedido() : 0L;
-        long envio = pedido.getCostoEnvio() != null ? pedido.getCostoEnvio() : 0L;
-        Liquidacion liquidacion = aggregator.liquidar(pedido.getEmpresaId(), total, envio);
+        Liquidacion liquidacion = aggregator.liquidarPedido(pedido);
         boolean esEfectivo = esEfectivo(pedido.getMetodoPago());
         acumulado.productos += Math.max(0L, total - liquidacion.envio());
         acumulado.comision += liquidacion.detalle().resultado().totalComision();
@@ -91,7 +91,12 @@ public class QuincenaAdminService {
         acumulado.pasarela += liquidacion.detalle().resultado().comisionGw();
         acumulado.operar += liquidacion.detalle().resultado().comisionSaas();
         if (esEfectivo) acumulado.efectivoPedidos += total;
-        else acumulado.netoBanco += liquidacion.neto();
+        else if (liquidacion.retenidoOnvo()) {
+            // ONVO ya retuvo la comisión y le paga el neto al negocio: no se gira ni se descuenta otra vez.
+            acumulado.retenidoOnvo += liquidacion.detalle().resultado().totalComision();
+            acumulado.netoOnvo += liquidacion.neto();
+            if (aggregator.retencionPorRevisar(pedido.getId())) acumulado.retencionPorRevisar++;
+        } else acumulado.netoBanco += liquidacion.neto();
         acumulado.plan = liquidacion.detalle().plan();
         acumulado.porcentaje = liquidacion.detalle().porcentaje();
     }
@@ -120,6 +125,9 @@ public class QuincenaAdminService {
         mapa.put("porcentaje", acumulado.porcentaje);
         mapa.put("productos", acumulado.productos);
         mapa.put("comision", acumulado.comision);
+        mapa.put("retenidoOnvo", acumulado.retenidoOnvo);
+        mapa.put("netoOnvo", acumulado.netoOnvo);
+        mapa.put("retencionPorRevisar", acumulado.retencionPorRevisar);
         mapa.put("envio", acumulado.envio);
         mapa.put("neto", acumulado.neto);
         mapa.put("pasarela", acumulado.pasarela);
@@ -163,7 +171,7 @@ public class QuincenaAdminService {
 
     static boolean esEfectivo(String metodo) {
         if (metodo == null) return false;
-        String normal = metodo.trim().toUpperCase();
+        String normal = metodo.trim().toUpperCase(Locale.ROOT);
         return "EFECTIVO".equals(normal) || "CONTRA_ENTREGA".equals(normal) || "CONTRAENTREGA".equals(normal);
     }
 
@@ -181,6 +189,9 @@ public class QuincenaAdminService {
         private long operar;
         private long efectivoPedidos;
         private long netoBanco;
+        private long retenidoOnvo;
+        private long netoOnvo;
+        private long retencionPorRevisar;
         private Long efectivoAnotado;
         private Cuenta cuenta = new Cuenta(false, false);
     }

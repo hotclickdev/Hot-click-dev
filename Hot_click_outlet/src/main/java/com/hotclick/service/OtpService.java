@@ -6,6 +6,7 @@ import com.hotclick.model.Usuario;
 import com.hotclick.repository.CodigoOtpRepository;
 import com.hotclick.repository.TipoOtpRepository;
 import com.hotclick.exception.RecursoNoEncontradoException;
+import com.hotclick.utils.ErrorPublico;
 import com.hotclick.service.email.EmailLayoutHelper;
 import com.hotclick.utils.Constants;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,7 +36,7 @@ public class OtpService {
     @Transactional
     public void enviarOtp(Usuario usuario, String tipoNombre) {
         TipoOtp tipo = tipoOtpRepository.findByNombre(tipoNombre)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Tipo de OTP no configurado: " + tipoNombre));
+                .orElseThrow(() -> RecursoNoEncontradoException.conDetalle(ErrorPublico.GENERICO, "tipo de OTP no configurado: " + tipoNombre));
 
         LocalDateTime ventana = LocalDateTime.now(Constants.ZONA_CR).minusMinutes(Constants.OTP_VENTANA_REENVIO_MIN);
         long recientes = codigoOtpRepository.countRecentOtps(usuario, tipoNombre, ventana);
@@ -122,6 +123,12 @@ public class OtpService {
         }
         codigoOtpRepository.darDeBajaVerificados(usuario, tipoNombre, Constants.ESTADO_ACTIVO, Constants.ESTADO_INACTIVO);
         return true;
+    }
+
+    /** Invalida todo OTP pendiente o verificado-sin-canjear del usuario, de todos los tipos. */
+    public void invalidarTodosDeUsuario(Usuario usuario) {
+        codigoOtpRepository.invalidarTodosDeUsuario(usuario);
+        codigoOtpRepository.darDeBajaTodosLosVerificados(usuario, Constants.ESTADO_ACTIVO, Constants.ESTADO_INACTIVO);
     }
 
     /**

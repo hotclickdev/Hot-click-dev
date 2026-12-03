@@ -36,8 +36,8 @@ public interface EmpresaRepository extends JpaRepository<Empresa, Long> {
         "  ORDER BY b.id_bodega LIMIT 1)) " +
         "FROM hot_click_empresa_tb e " +
         "LEFT JOIN hot_click_bodega_tb bo ON bo.id_bodega = e.fk_id_bodega_venta_online " +
-        "WHERE e.estado_empresa = 'ACTIVO' AND e.visibilidad_publica = TRUE " +
-        "AND e.slug IS NOT NULL AND trim(e.slug) <> '' " +
+        "WHERE e.estado_empresa = 'ACTIVO' AND e.visibilidad_publica = TRUE AND (e.estado_plan IS NULL OR e.estado_plan <> 'REQUIERE_MEMBRESIA') " +
+        "AND e.slug IS NOT NULL AND trim(e.slug) <> '' AND e.es_prueba = FALSE " +
         "ORDER BY 2")
     List<Object[]> findTiendasPublicasSeo();
 
@@ -61,7 +61,7 @@ public interface EmpresaRepository extends JpaRepository<Empresa, Long> {
         + "(SELECT COUNT(pr.id) FROM Producto pr WHERE pr.empresa = e AND pr.estado = 1 AND pr.visibleCatalogo = true "
         + "AND pr.stockActual > 0 AND pr.vendido = false) AS productos "
         + "FROM Empresa e LEFT JOIN e.plan p "
-        + "WHERE e.estadoEmpresa = 'ACTIVO' AND e.visibilidadPublica = true AND e.slug IS NOT NULL ORDER BY e.id ASC")
+        + "WHERE e.estadoEmpresa = 'ACTIVO' AND e.visibilidadPublica = true AND e.esPrueba = false AND (e.estadoPlan IS NULL OR e.estadoPlan <> 'REQUIERE_MEMBRESIA') AND e.slug IS NOT NULL ORDER BY e.id ASC")
     List<NegocioPublicoFila> findNegociosPublicos(Pageable pageable);
 
     /**
@@ -77,7 +77,7 @@ public interface EmpresaRepository extends JpaRepository<Empresa, Long> {
         + "AND pf.imagenPrincipalUrl <> '') AS conFoto, "
         + "e.destacado AS destacado, e.destacadoOrden AS destacadoOrden, e.destacadoDesde AS destacadoDesde "
         + "FROM Empresa e LEFT JOIN e.plan p "
-        + "WHERE e.estadoEmpresa = 'ACTIVO' AND e.visibilidadPublica = true AND e.slug IS NOT NULL ORDER BY e.id ASC")
+        + "WHERE e.estadoEmpresa = 'ACTIVO' AND e.visibilidadPublica = true AND e.esPrueba = false AND (e.estadoPlan IS NULL OR e.estadoPlan <> 'REQUIERE_MEMBRESIA') AND e.slug IS NOT NULL ORDER BY e.id ASC")
     List<NegocioDestacadoFila> findCandidatosDestacados(Pageable pageable);
 
     @Query("SELECT e FROM Empresa e LEFT JOIN FETCH e.plan ORDER BY e.fechaRegistro DESC")
@@ -88,6 +88,9 @@ public interface EmpresaRepository extends JpaRepository<Empresa, Long> {
     boolean existsBySlug(String slug);
 
     boolean existsByCorreoEmpresa(String correoEmpresa);
+
+    /** BAJO correo-normalizado: detecta tiendas antiguas guardadas con mayúsculas. */
+    boolean existsByCorreoEmpresaIgnoreCase(String correoEmpresa);
 
     long countByEstadoEmpresa(String estadoEmpresa);
 
@@ -113,6 +116,48 @@ public interface EmpresaRepository extends JpaRepository<Empresa, Long> {
                                           @Param("cursor") Long cursor,
                                           Pageable pageable);
 
+    /** V264: marca el primer mes gratis solo si sigue sin usar (UPDATE condicional: un save() obsoleto no la resetea). */
+    @Modifying
+    @Transactional
+    @Query("UPDATE Empresa e SET e.primerMesGratisUsadoEn = :ahora WHERE e.id = :id AND e.primerMesGratisUsadoEn IS NULL")
+    int marcarPrimerMesGratis(@Param("id") Long id, @Param("ahora") java.time.LocalDateTime ahora);
+
+    /** Solo para el endpoint admin auditado que libera la marca (soporte). */
+    @Modifying
+    @Transactional
+    @Query("UPDATE Empresa e SET e.primerMesGratisUsadoEn = NULL WHERE e.id = :id AND e.primerMesGratisUsadoEn IS NOT NULL")
+    int limpiarPrimerMesGratis(@Param("id") Long id);
+
+    /** Suscripción impaga (día 9): suspende solo tiendas ACTIVO. No borra nada. */
+    @Modifying
+    @Transactional
+    @Query("UPDATE Empresa e SET e.estadoEmpresa = 'SUSPENDIDO_IMPAGO' WHERE e.id IN :ids AND e.estadoEmpresa = 'ACTIVO'")
+    int suspenderPorImpagoBatch(@Param("ids") List<Long> ids);
+
+    /** Admin: suspensión manual por impago, solo desde ACTIVO. Devuelve 0 si la tienda ya no estaba ACTIVO. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Transactional
+    @Query("UPDATE Empresa e SET e.estadoEmpresa = 'SUSPENDIDO_IMPAGO' WHERE e.id = :id AND e.estadoEmpresa = 'ACTIVO'")
+    int suspenderPorImpagoManual(@Param("id") Long id);
+
+    /** Admin "Dar 3 días extra": solo desde SUSPENDIDO_IMPAGO. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Transactional
+    @Query("UPDATE Empresa e SET e.estadoEmpresa = 'EXTENSION_IMPAGO' WHERE e.id = :id AND e.estadoEmpresa = 'SUSPENDIDO_IMPAGO'")
+    int pasarAExtensionImpago(@Param("id") Long id);
+
+    /** Al vencer la extensión vuelve a la suspensión de #333 (no toca tiendas que ya pagaron). */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Transactional
+    @Query("UPDATE Empresa e SET e.estadoEmpresa = 'SUSPENDIDO_IMPAGO' WHERE e.id IN :ids AND e.estadoEmpresa = 'EXTENSION_IMPAGO'")
+    int volverASuspensionImpago(@Param("ids") List<Long> ids);
+
+    @Query("SELECT e.id FROM Empresa e WHERE e.estadoEmpresa = :estado")
+    List<Long> findIdsByEstadoEmpresa(@Param("estado") String estado);
+
+    @Query("SELECT e.estadoEmpresa FROM Empresa e WHERE e.id = :id")
+    Optional<String> findEstadoEmpresaById(@Param("id") Long id);
+
     /** Batch UPDATE: degrada plan y estado de múltiples empresas en un solo statement. */
     @Modifying
     @Transactional
@@ -121,4 +166,52 @@ public interface EmpresaRepository extends JpaRepository<Empresa, Long> {
                           @Param("planBase") Plan planBase,
                           @Param("nombrePlan") String nombrePlan,
                           @Param("hoy") LocalDate hoy);
+
+    /** Admin impago (anti N+1): id, nombre y estado en una sola consulta, con tope. */
+    @Query("SELECT e.id, e.nombreEmpresa, e.estadoEmpresa FROM Empresa e WHERE e.estadoEmpresa IN :estados ORDER BY e.id")
+    List<Object[]> findResumenByEstados(@Param("estados") java.util.Collection<String> estados,
+                                        org.springframework.data.domain.Pageable page);
+
+    /** Base fiscal: inscripciones declaradas (con datos) que un ADMIN aún no verificó; primero las que Hacienda confirmó y luego las más antiguas. */
+    @Query("SELECT e FROM Empresa e WHERE e.situacionFiscal IN ('INSCRITO', 'REGIMEN_SIMPLIFICADO') "
+        + "AND e.fiscalVerificado = false AND e.cedulaFiscal IS NOT NULL "
+        + "ORDER BY CASE WHEN e.fiscalVerifAuto = 'COINCIDE' THEN 0 ELSE 1 END, e.fechaSituacionFiscal ASC")
+    List<Empresa> findFiscalPendientes(Pageable pageable);
+
+    /** Base fiscal: otros negocios que declararon la misma cédula (tope por Pageable). */
+    @Query("SELECT e.id FROM Empresa e WHERE e.cedulaFiscal = :cedula AND e.id <> :id ORDER BY e.id")
+    List<Long> idsConMismaCedulaFiscal(@Param("cedula") String cedula, @Param("id") Long id, Pageable pageable);
+
+    /** Base fiscal: de estas cédulas, las que declaran 2 o más negocios. */
+    @Query("SELECT e.cedulaFiscal FROM Empresa e WHERE e.cedulaFiscal IN :cedulas "
+        + "GROUP BY e.cedulaFiscal HAVING COUNT(e) > 1")
+    List<String> cedulasFiscalesRepetidas(@Param("cedulas") java.util.Collection<String> cedulas);
+
+    /**
+     * Base fiscal: escribe SOLO las columnas fiscales de "Ya me inscribí" (la consulta a Hacienda ya se hizo fuera de
+     * transacción), sin pisar el resto de la fila con una copia vieja de la entidad. Anula una verificación previa.
+     */
+    @Modifying(clearAutomatically = true)
+    @Transactional
+    @Query("UPDATE Empresa e SET e.situacionFiscal = :situacion, e.cedulaFiscal = :cedula, e.nombreFiscal = :nombre, "
+        + "e.actividadFiscal = :actividad, e.correoFacturacion = :correo, e.fechaSituacionFiscal = :fecha, "
+        + "e.fiscalVerificado = false, e.fiscalVerificadoPor = null, e.fechaFiscalVerificado = null, "
+        + "e.fiscalVerifAuto = :auto, e.fiscalVerifAutoDetalle = :detalle, e.fiscalVerifAutoFecha = :fecha, "
+        + "e.fiscalDeclaracionFecha = :fecha, e.fiscalDeclaracionPor = :declaroPor WHERE e.id = :id")
+    int actualizarInscripcionFiscal(@Param("id") Long id, @Param("situacion") String situacion,
+                                    @Param("cedula") String cedula, @Param("nombre") String nombre,
+                                    @Param("actividad") String actividad, @Param("correo") String correo,
+                                    @Param("fecha") java.time.LocalDateTime fecha, @Param("auto") String auto,
+                                    @Param("detalle") String detalle, @Param("declaroPor") Long declaroPor);
+
+    /** Base fiscal: guarda solo el resultado de la comprobación, y solo si los datos consultados siguen siendo los mismos. */
+    @Modifying(clearAutomatically = true)
+    @Transactional
+    @Query("UPDATE Empresa e SET e.fiscalVerifAuto = :auto, e.fiscalVerifAutoDetalle = :detalle, "
+        + "e.fiscalVerifAutoFecha = :fecha WHERE e.id = :id AND e.cedulaFiscal = :cedula "
+        + "AND e.fechaSituacionFiscal = :fechaSituacion")
+    int actualizarVerifAutoFiscal(@Param("id") Long id, @Param("cedula") String cedula,
+                                  @Param("fechaSituacion") java.time.LocalDateTime fechaSituacion,
+                                  @Param("auto") String auto, @Param("detalle") String detalle,
+                                  @Param("fecha") java.time.LocalDateTime fecha);
 }

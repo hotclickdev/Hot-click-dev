@@ -1,5 +1,8 @@
 package com.hotclick.dto;
 
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import com.hotclick.dto.json.CantidadEnteraDeserializer;
+
 import java.util.List;
 
 public class PosVentaDTO {
@@ -12,6 +15,11 @@ public class PosVentaDTO {
     private Integer descuentoGlobal;
     private String  notas;
     private List<Item> items;
+    /** M4: venta con factura electrónica (en régimen simplificado suma el IVA al cobro). */
+    private Boolean facturaElectronica;
+    public boolean isFacturaElectronica() { return Boolean.TRUE.equals(facturaElectronica); }
+    public Boolean getFacturaElectronica() { return facturaElectronica; }
+    public void setFacturaElectronica(Boolean v) { this.facturaElectronica = v; }
 
     public Long getClienteId() { return clienteId; }
     public void setClienteId(Long clienteId) { this.clienteId = clienteId; }
@@ -39,6 +47,7 @@ public class PosVentaDTO {
 
     public static class Item {
         private Long    productoId;
+        @JsonDeserialize(using = CantidadEnteraDeserializer.class)
         private Integer cantidad;
         private Integer precioUnitario;
 

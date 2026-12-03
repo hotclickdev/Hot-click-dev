@@ -5,13 +5,18 @@ import { paymentService } from '@/services/paymentService'
 import { walletService } from '@/services/walletService'
 import { consolaService, objetoDe } from './consola'
 import { campoLista, filasDe, idSeguro, texto, type Fila } from './normalizar'
+import ImpagoPlataforma from './ImpagoPlataforma'
+import CambiosPlanPlataforma from './CambiosPlanPlataforma'
 import { Aviso, Carga, Chip, Encabezado, FilaDecision, Marco, Metrica, Segmento, TARJETA } from './piezas'
+import { formatPrice } from '@/utils/format'
 
 const VISTAS = [
   { id: 'quincena', label: 'Quincena', to: '/plataforma/dinero' },
   { id: 'cobros', label: 'SINPE', to: '/plataforma/dinero/cobros' },
   { id: 'liquidaciones', label: 'Retiros', to: '/plataforma/dinero/liquidaciones' },
   { id: 'suscripciones', label: 'Suscripciones', to: '/plataforma/dinero/suscripciones' },
+  { id: 'impago', label: 'Impago', to: '/plataforma/dinero/impago' },
+  { id: 'cambios-plan', label: 'Cambios de plan', to: '/plataforma/dinero/cambios-plan' },
 ]
 
 export default function DineroPlataforma() {
@@ -33,6 +38,8 @@ export default function DineroPlataforma() {
       {vista === 'liquidaciones' && <Liquidaciones />}
       {vista === 'suscripciones' && <Suscripciones />}
       {vista === 'cobros' && <Cobros />}
+      {vista === 'impago' && <ImpagoPlataforma />}
+      {vista === 'cambios-plan' && <CambiosPlanPlataforma />}
     </div>
   )
 }
@@ -92,7 +99,7 @@ function LineaQuincena({ fila }: { fila: Fila }) {
 function colones(valor: unknown): string {
   const crudo = typeof valor === 'number' ? valor : Number(texto(valor, ''))
   if (!Number.isFinite(crudo)) return '—'
-  return new Intl.NumberFormat('es-CR', { style: 'currency', currency: 'CRC', maximumFractionDigits: 0 }).format(crudo)
+  return formatPrice(crudo)
 }
 
 function Cobros() {
@@ -196,7 +203,7 @@ function Suscripciones() {
   if (estado === 'error') return <Aviso>No se pudieron cargar las suscripciones.</Aviso>
   if (filas.length === 0) return <Aviso>No hay suscripciones para revisar.</Aviso>
   return (
-    <div className="overflow-hidden rounded-[14px] border border-hc-n-200 bg-white">
+    <div className="overflow-hidden rounded-[14px] border border-hc-n-200 bg-hc-surface">
       <div className="flex items-center justify-between border-b border-hc-n-200 bg-hc-n-50 px-4 py-3">
         <h2 className="font-display text-[17px] font-bold">Suscripciones</h2>
         <Chip tono="azul">{`${filas.length} en lista`}</Chip>

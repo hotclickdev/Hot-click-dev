@@ -33,12 +33,24 @@ public class TelegramDatosQueryService {
         try {
             bot.enviarMensaje(v.getChatId(), generador.apply(empresaId), TelegramTeclado.soloMenu());
         } catch (Exception e) {
-            log.error("[telegram-bot] error consultando datos empresa {} — {}", empresaId, com.hotclick.service.telegram.TelegramTexto.sinToken(e.getMessage()));
+            log.error("[telegram-bot] error consultando datos empresa {} — {}", empresaId, e.getClass().getSimpleName());
             bot.enviarMensaje(v.getChatId(),
                 "No pude consultar los datos en este momento. Intentá de nuevo en unos minutos.",
                 TelegramTeclado.soloMenu());
-            abuso.avisarErrorDeUsuario(v.getChatId(), com.hotclick.service.telegram.TelegramTexto.sinToken(e.getMessage()));
+            abuso.avisarErrorDeUsuario(v.getChatId(), e);
         }
+    }
+
+    /** Finanzas del mes: solo el dueño del negocio (el botón viejo o un replay no las exponen). */
+    public void mostrarFinanzasMes(TelegramVinculacion v) {
+        Long empresaId = empresaContext.empresaValidada(v);
+        if (empresaId == null) return;
+        if (!flujoSupport.esDueno(v.getUsuario(), empresaId)) {
+            bot.enviarMensaje(v.getChatId(), "Solo el dueño del negocio puede ver las finanzas.",
+                TelegramTeclado.soloMenu());
+            return;
+        }
+        responderConDatos(v, this::mensajeFinanzasMes);
     }
 
     /** Resumen de inventario; si el usuario puede gestionar, ofrece modificar unidades. */
@@ -48,11 +60,11 @@ public class TelegramDatosQueryService {
         try {
             bot.enviarMensaje(v.getChatId(), mensajeInventario(empresaId), tecladoInventario(v, empresaId));
         } catch (Exception e) {
-            log.error("[telegram-bot] error consultando inventario empresa {} — {}", empresaId, com.hotclick.service.telegram.TelegramTexto.sinToken(e.getMessage()));
+            log.error("[telegram-bot] error consultando inventario empresa {} — {}", empresaId, e.getClass().getSimpleName());
             bot.enviarMensaje(v.getChatId(),
                 "No pude consultar los datos en este momento. Intentá de nuevo en unos minutos.",
                 TelegramTeclado.soloMenu());
-            abuso.avisarErrorDeUsuario(v.getChatId(), com.hotclick.service.telegram.TelegramTexto.sinToken(e.getMessage()));
+            abuso.avisarErrorDeUsuario(v.getChatId(), e);
         }
     }
 

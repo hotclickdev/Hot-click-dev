@@ -3,6 +3,7 @@ package com.hotclick.service.telegram;
 import com.hotclick.model.MiembroEmpresa;
 import com.hotclick.model.TelegramVinculacion;
 import com.hotclick.repository.MiembroEmpresaRepository;
+import com.hotclick.repository.TelegramBloqueoEmpresaRepository;
 import com.hotclick.repository.TelegramVinculacionRepository;
 import com.hotclick.service.TelegramClienteBotService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,31 +21,30 @@ class TelegramVinculacionPostLinkHelper {
     @Autowired private MiembroEmpresaRepository      miembroEmpresaRepository;
     @Autowired private TelegramVinculacionRepository vinculacionRepository;
     @Autowired private TelegramClienteBotService     bot;
+    @Autowired(required = false) private TelegramBloqueoEmpresaRepository bloqueoRepository;
     @Autowired private TelegramDatosQueryService     datosQuery;
     @Autowired @Lazy private TelegramEmpresaContextService empresaContext;
     @Autowired @Lazy private TelegramMenuBuilder     menuBuilder;
 
-    void revocarVinculacionesPrevias(long chatId, Long usuarioId) {
+    /** Revoca (UPDATE atómico) las vinculaciones de OTROS usuarios en ese chat. Devuelve los chats a avisar tras el commit. */
+    List<Long> revocarVinculacionesPrevias(long chatId, Long usuarioId) {
+        List<Long> avisar = new java.util.ArrayList<>();
         vinculacionRepository
             .findByChatIdAndEstadoAndUsuarioIdNot(chatId, TelegramVinculacion.ACTIVA, usuarioId)
             .forEach(otra -> {
-                Long viejo = otra.getChatId();
-                if (viejo != null) {
-                    bot.enviarMensaje(viejo,
-                        "Esta cuenta de HotClick se vinculó a otro Telegram. Este chat ya no tiene acceso.");
-                }
-                otra.setEstado(TelegramVinculacion.REVOCADA);
-                otra.setChatId(null);
-                otra.setContexto(null);
-                vinculacionRepository.save(otra);
+                if (otra.getChatId() != null) avisar.add(otra.getChatId());
+                otra.revocar();
+                vinculacionRepository.revocarPorId(otra.getId());
             });
+        return avisar;
     }
 
     void asignarEmpresaActiva(TelegramVinculacion v) {
-        List<MiembroEmpresa> membresias = miembroEmpresaRepository
-            .findByUsuarioIdAndEstado(v.getUsuario().getId(), 1);
+        List<MiembroEmpresa> membresias = membresiasActivas(v);
 
-        if (membresias.isEmpty() && v.getUsuario().getEmpresaId() != null) {
+        if (membresias.isEmpty() && v.getUsuario().getEmpresaId() != null
+                && !(bloqueoRepository != null && bloqueoRepository.existsByUsuarioIdAndEmpresaId(
+                    v.getUsuario().getId(), v.getUsuario().getEmpresaId()))) {
             v.setEmpresaActivaId(v.getUsuario().getEmpresaId());
         } else if (membresias.size() == 1) {
             v.setEmpresaActivaId(membresias.get(0).getEmpresa().getId());
@@ -67,6 +67,16 @@ class TelegramVinculacionPostLinkHelper {
     }
 
     List<MiembroEmpresa> membresiasActivas(TelegramVinculacion v) {
-        return miembroEmpresaRepository.findByUsuarioIdAndEstado(v.getUsuario().getId(), 1);
+        List<MiembroEmpresa> todas = miembroEmpresaRepository.findByUsuarioIdAndEstado(v.getUsuario().getId(), 1);
+        if (bloqueoRepository == null || todas.isEmpty()) return todas;
+        java.util.Set<Long> bloqueadas = new java.util.HashSet<>(
+            bloqueoRepository.findEmpresaIdsByUsuarioId(v.getUsuario().getId()));
+        return sinBloqueadas(todas, bloqueadas);
+    }
+
+    /** N1 área 8: al vincular no se asigna ni se ofrece una empresa donde el bot fue revocado. */
+    static List<MiembroEmpresa> sinBloqueadas(List<MiembroEmpresa> todas, java.util.Set<Long> bloqueadas) {
+        if (bloqueadas.isEmpty()) return todas;
+        return todas.stream().filter(m -> !bloqueadas.contains(m.getEmpresa().getId())).toList();
     }
 }

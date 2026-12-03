@@ -4,9 +4,7 @@ import com.hotclick.dto.PaymentCheckoutRequest;
 import com.hotclick.dto.PaymentCheckoutResponse;
 import com.hotclick.model.*;
 import com.hotclick.repository.*;
-import com.hotclick.service.CuponService;
 import com.hotclick.service.EncargoService;
-import com.hotclick.service.GiftCardService;
 import com.hotclick.service.analytics.AtribucionPedidoService;
 import com.hotclick.service.payment.*;
 import com.hotclick.utils.Constants;
@@ -42,8 +40,6 @@ class SinpeCheckoutServiceEmpresaTest {
     @Mock private UsuarioRepository usuarioRepository;
     @Mock private RolRepository rolRepository;
     @Mock private PagoRepository pagoRepository;
-    @Mock private CuponService cuponService;
-    @Mock private GiftCardService giftCardService;
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private SinpeOnvoMarketplaceService sinpeOnvo;
     @Mock private GuestCancelTokenService guestCancelTokenService;
@@ -66,8 +62,14 @@ class SinpeCheckoutServiceEmpresaTest {
 
     @BeforeEach
     void setUp() {
+
+        // P-05: la reserva usa el batch lock ordenado; delega en los stubs por id de cada test.
+        org.mockito.Mockito.lenient().when(productoRepository.findAllByIdsForUpdate(org.mockito.ArgumentMatchers.anyList()))
+            .thenAnswer(inv -> ((java.util.List<Long>) inv.getArgument(0)).stream()
+                .map(id -> productoRepository.findByIdForUpdate(id))
+                .filter(o -> o != null).flatMap(java.util.Optional::stream).toList());
         org.mockito.Mockito.when(sinpeOnvo.destinoDisponible()).thenReturn("DESTINO_ONVO_PRUEBA");
-        org.mockito.Mockito.lenient().when(sinpeOnvo.iniciar(any(), any(), any())).thenReturn(java.time.LocalDateTime.now().plusMinutes(15));
+        org.mockito.Mockito.lenient().when(sinpeOnvo.iniciar(any(), any(), any(), any())).thenReturn(java.time.LocalDateTime.now().plusMinutes(15));
         empresa = new Empresa();
         empresa.setId(7L);
 
@@ -96,7 +98,7 @@ class SinpeCheckoutServiceEmpresaTest {
         ReflectionTestUtils.setField(checkoutOrderFactory, "encargoService", encargoService);
         CheckoutPaquetesPlanner planner = new CheckoutPaquetesPlanner();
         CheckoutGrupoFactory checkoutGrupoFactory = new CheckoutGrupoFactory(
-            checkoutValidator, planner, orderPricingService, checkoutOrderFactory, giftCardService);
+            checkoutValidator, planner, orderPricingService, checkoutOrderFactory);
 
         service = new SinpeCheckoutService();
         org.springframework.test.util.ReflectionTestUtils.setField(service, "sinpeOnvo", sinpeOnvo);
@@ -109,7 +111,6 @@ class SinpeCheckoutServiceEmpresaTest {
         ReflectionTestUtils.setField(service, "checkoutGrupoFactory", checkoutGrupoFactory);
         ReflectionTestUtils.setField(service, "guestCancelTokenService", guestCancelTokenService);
         ReflectionTestUtils.setField(service, "atribucionPedidoService", atribucionPedidoService);
-        ReflectionTestUtils.setField(service, "sinpeManualHabilitado", true); // flujo legacy (apagado en prod)
         ReflectionTestUtils.setField(service, "efectivoWebHabilitado", true); // efectivo web (apagado: solo POS)
     }
 
@@ -139,7 +140,8 @@ class SinpeCheckoutServiceEmpresaTest {
         req.setMetodoEnvio("RETIRO_EN_TIENDA");
         req.setProvider("SINPE");
         req.setSinpeIdentificacion("01-1234-5678");
-        req.setSinpeTipoIdentificacion(1);
+        req.setSinpeTipoIdentificacion(0);
+        req.setSinpeTelefono("00000001");
         PaymentCheckoutRequest.ItemDTO item = new PaymentCheckoutRequest.ItemDTO();
         item.setProductoId(10L);
         item.setCantidad(1);
@@ -202,7 +204,8 @@ class SinpeCheckoutServiceEmpresaTest {
         req.setMetodoEnvio("RETIRO_EN_TIENDA");
         req.setProvider("SINPE");
         req.setSinpeIdentificacion("01-1234-5678");
-        req.setSinpeTipoIdentificacion(1);
+        req.setSinpeTipoIdentificacion(0);
+        req.setSinpeTelefono("00000001");
         PaymentCheckoutRequest.ItemDTO item = new PaymentCheckoutRequest.ItemDTO();
         item.setProductoId(10L);
         item.setCantidad(2);

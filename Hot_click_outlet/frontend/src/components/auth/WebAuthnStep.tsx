@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { webAuthnService } from '@/services/webAuthnService'
+import { esCancelacionWebAuthn, mensajeAmigable } from '@/utils/mensajeAmigable'
 import type { AuthResponse } from '@/types/auth'
 
 type WebAuthnStepProps = {
@@ -8,11 +9,6 @@ type WebAuthnStepProps = {
   onError: (text: string) => void
 }
 
-function textoErrorWebAuthn(err: unknown): string {
-  if (!err || typeof err !== 'object') return 'Autenticación fallida'
-  const e = err as { response?: { data?: { error?: string } }; message?: string }
-  return e.response?.data?.error || e.message || 'Autenticación fallida'
-}
 
 export default function WebAuthnStep({ correo, onSuccess, onError }: WebAuthnStepProps) {
   const [loading, setLoading] = useState(false)
@@ -25,11 +21,10 @@ export default function WebAuthnStep({ correo, onSuccess, onError }: WebAuthnSte
       const data = await webAuthnService.authenticate(correo)
       onSuccess(data as AuthResponse)
     } catch (err: unknown) {
-      const text = textoErrorWebAuthn(err)
-      if (text.includes('cancelled') || text.includes('NotAllowedError')) {
+      if (esCancelacionWebAuthn(err)) {
         setMsg('Operación cancelada. Intentá de nuevo.')
       } else {
-        onError(text)
+        onError(mensajeAmigable(err, 'No pudimos verificar tu llave de seguridad. Intentá de nuevo.'))
       }
     } finally {
       setLoading(false)
@@ -59,7 +54,7 @@ export default function WebAuthnStep({ correo, onSuccess, onError }: WebAuthnSte
       <button type="button"
         onClick={handleAuthenticate}
         disabled={loading}
-        className="w-full rounded-[12px] bg-hc-red-500 px-4 py-[14px] text-[15px] font-semibold leading-[18px] text-hc-n-0 disabled:opacity-60"
+        className="w-full rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-4 py-[14px] text-[15px] font-semibold leading-[18px] text-hc-n-0 disabled:bg-hc-primary-boton-inactivo"
       >
         {loading ? 'Esperando llave...' : 'Usar llave de seguridad'}
       </button>

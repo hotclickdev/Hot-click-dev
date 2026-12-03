@@ -48,10 +48,6 @@ public class SinpeCheckoutService {
     public static final String MSG_SINPE_SIN_DESTINO =
         "SINPE Móvil no está disponible por ahora. Pagá con Tarjeta.";
 
-    /** Decisión HOT_CLICK 16-oct-2026: sin SINPE manual con comprobante; solo botones de pasarela (y efectivo). */
-    @org.springframework.beans.factory.annotation.Value("${hotclick.checkout.sinpe-manual.habilitado:false}")
-    private boolean sinpeManualHabilitado;
-
     /** Decisión 24-oct-2026: el efectivo (y contra entrega) queda solo en el POS. Default false = el checkout web lo rechaza. */
     @org.springframework.beans.factory.annotation.Value("${hotclick.checkout.efectivo-web.habilitado:false}")
     private boolean efectivoWebHabilitado;
@@ -59,18 +55,18 @@ public class SinpeCheckoutService {
     public static final String MSG_EFECTIVO_SOLO_POS =
         "El pago en efectivo es solo en tienda (POS). En línea pagá con Tarjeta.";
 
-    /** Checkout web: EFECTIVO solo con la bandera; el resto sigue la regla G1 de {@link #exigirProveedorPermitido(String, boolean)}. */
-    static void exigirProveedorPermitido(String proveedor, boolean sinpeManualHabilitado, boolean efectivoWebHabilitado) {
+    /** Checkout web: EFECTIVO solo con la bandera; el resto sigue la regla G1 de {@link #exigirProveedorPermitido(String)}. */
+    static void exigirProveedorPermitido(String proveedor, boolean efectivoWebHabilitado) {
         if (!efectivoWebHabilitado && proveedor != null && "EFECTIVO".equalsIgnoreCase(proveedor.trim())) {
             throw new IllegalStateException(MSG_EFECTIVO_SOLO_POS);
         }
-        exigirProveedorPermitido(proveedor, sinpeManualHabilitado);
+        exigirProveedorPermitido(proveedor);
     }
 
     public static final String MSG_SINPE_MANUAL =
         "Este checkout solo registra pagos en efectivo. Elegí SINPE Móvil o Tarjeta: te llevamos a la pasarela de pago.";
 
-    static void exigirProveedorPermitido(String proveedor, boolean sinpeManualHabilitado) {
+    static void exigirProveedorPermitido(String proveedor) {
         // P-01: SINPE va siempre por intent ONVO (sin comprobante). EFECTIVO sigue su bandera. Cualquier otro
         // valor (null, TRANSFERENCIA, ONVO...) se rechaza: no hay pago manual confirmable a mano.
         String p = proveedor == null ? "" : proveedor.trim();
@@ -85,11 +81,12 @@ public class SinpeCheckoutService {
 
     @Transactional
     public PaymentCheckoutResponse checkout(PaymentCheckoutRequest req, String correoUsuario) {
-        exigirProveedorPermitido(req.getProvider(), sinpeManualHabilitado, efectivoWebHabilitado);
+        exigirProveedorPermitido(req.getProvider(), efectivoWebHabilitado);
         boolean sinpe = esSinpe(req.getProvider());
-        if (sinpe) SinpeOnvoMarketplaceService.exigirIdentificacion(req.getSinpeIdentificacion(), req.getSinpeTipoIdentificacion());
+        if (sinpe) SinpeOnvoMarketplaceService.exigirIdentificacion(req.getSinpeIdentificacion(), req.getSinpeTipoIdentificacion(), req.getSinpeTelefono());
         String sinpeDestino = exigirDestinoSiSinpe(req.getProvider(), sinpeOnvo != null ? sinpeOnvo.destinoDisponible() : "");
         checkoutValidator.validateCartNotEmpty(req);
+        CheckoutValidator.exigirDireccionSiHayEnvio(req);
         String emailEfectivo = checkoutValidator.resolveEffectiveEmail(correoUsuario, req);
         Usuario usuario = guestUserResolver.resolve(emailEfectivo, req.getGuestPhone());
 
@@ -125,7 +122,7 @@ public class SinpeCheckoutService {
         reservaAntiBot.registrar(usuario, invitado, req, grupo.pedidos(), pago);
         // Un intent ONVO por grupo; al final para no dejar intents abiertos si falla algo antes.
         LocalDateTime plazo = sinpe
-            ? sinpeOnvo.iniciar(pago, req.getSinpeIdentificacion(), req.getSinpeTipoIdentificacion()) : null;
+            ? sinpeOnvo.iniciar(pago, req.getSinpeIdentificacion(), req.getSinpeTipoIdentificacion(), req.getSinpeTelefono()) : null;
 
         log.info("Checkout {} iniciado: pedido={} paquetes={} total={}",
             proveedorEfectivo, principal.getNumeroPedido(), grupo.subpedidos().size(), grupo.totalCobro());

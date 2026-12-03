@@ -4,7 +4,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.hotclick.dto.TelegramFlujoEstado;
 import com.hotclick.model.TelegramVinculacion;
 import com.hotclick.repository.TelegramVinculacionRepository;
-import com.hotclick.service.SupabaseStorageService;
 import com.hotclick.service.TelegramClienteBotService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,7 +27,7 @@ class TelegramFlujoProductoFotoHelper {
     @Autowired private TelegramFlujoSupport          support;
     @Autowired private TelegramClienteBotService     bot;
     @Autowired private TelegramVinculacionRepository vinculacionRepository;
-    @Autowired private SupabaseStorageService        storageService;
+    @Autowired private com.hotclick.service.ImageModerationService moderacion;
     @Autowired private TelegramFlujoProductoUiHelper ui;
 
     String resolverFileId(JsonNode msg) {
@@ -57,7 +56,7 @@ class TelegramFlujoProductoFotoHelper {
             return true;
         }
         try {
-            String url = storageService.subirImagenDescargada(bytes, "telegram.jpg", "image/jpeg", "productos/telegram");
+            String url = moderacion.subirDescargada(bytes, "telegram.jpg", "image/jpeg", "productos/telegram", "TELEGRAM");
             fotos.add(url);
             support.guardar(vl, e);
             bot.enviarMensaje(vl.getChatId(),
@@ -66,8 +65,9 @@ class TelegramFlujoProductoFotoHelper {
                     : " Tocá *Listo* para continuar."),
                 ui.tecladoFotos(fotos.size()));
         } catch (Exception ex) {
-            log.error("[telegram-flujo] fallo subiendo foto de chat {} — {}", vl.getChatId(), com.hotclick.service.telegram.TelegramTexto.sinToken(ex.getMessage()));
-            bot.enviarMensaje(vl.getChatId(), "No pude guardar la foto (" + com.hotclick.service.telegram.TelegramTexto.sinToken(ex.getMessage()) + "). Probá con otra imagen.");
+            log.error("[telegram-flujo] fallo subiendo foto de chat "
+                + com.hotclick.service.telegram.TelegramTexto.chatEnmascarado(vl.getChatId()), com.hotclick.service.telegram.TelegramTexto.paraLog(ex));
+            bot.enviarMensaje(vl.getChatId(), "No pude guardar la foto. Probá con otra imagen.");
         }
         return true;
     }

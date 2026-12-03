@@ -6,12 +6,15 @@ import AdminRoleSwitch from '@/app/AdminRoleSwitch'
 import PrototipoRedirect from '@/app/PrototipoRedirect'
 import { CajaAcceso, hijosCaja } from '@/app/CajaShell'
 import PlataformaAcceso from '@/app/PlataformaAcceso'
+import SuspensionRedirect from '@/features/suspension/SuspensionRedirect'
+import { RUTA_CUENTA_SUSPENDIDA } from '@/features/suspension/suspensionImpaga'
 import { RequiereClerk } from '@/components/auth/ClerkDisponible'
 
 // La clave de Clerk se resuelve en runtime dentro de ClerkShell (static/ va sin VITE_*).
 const ClerkShell = lazy(() => import('@/components/auth/ClerkShell'))
 const SSOCallback = lazy(() => import('@/pages/SSOCallback'))
 const SSOComplete = lazy(() => import('@/pages/SSOComplete'))
+const CuentaSuspendidaPage = lazy(() => import('@/features/suspension/CuentaSuspendidaPage'))
 
 const InicioPlataforma = lazy(() => import('@/pages/plataforma/InicioPlataforma'))
 const NegociosPlataforma = lazy(() => import('@/pages/plataforma/NegociosPlataforma'))
@@ -20,10 +23,12 @@ const PedidoDetalle = lazy(() => import('@/pages/plataforma/PedidoDetalle'))
 const CompradorPlataforma = lazy(() => import('@/pages/plataforma/CompradorPlataforma'))
 const ModeracionPlataforma = lazy(() => import('@/pages/plataforma/ModeracionPlataforma'))
 const DineroPlataforma = lazy(() => import('@/pages/plataforma/DineroPlataforma'))
+const FacturasNegociosPlataforma = lazy(() => import('@/pages/plataforma/FacturasNegociosPlataforma'))
 const OperacionPlataforma = lazy(() => import('@/pages/plataforma/OperacionPlataforma'))
 const SeguridadPlataforma = lazy(() => import('@/pages/plataforma/SeguridadPlataforma'))
 const IaPlataforma = lazy(() => import('@/pages/plataforma/IaPlataforma'))
 const ReglasPlataforma = lazy(() => import('@/pages/plataforma/ReglasPlataforma'))
+const ContadorPlataforma = lazy(() => import('@/pages/plataforma/ContadorPlataforma'))
 const CrmPlataforma = lazy(() => import('@/pages/plataforma/CrmPlataforma'))
 // CRM fase 0–1: chunk propio (Refine + piezas shadcn/Tremor) que solo baja al entrar.
 const CrmLayout = lazy(() => import('@/features/crm/CrmLayout'))
@@ -45,6 +50,7 @@ const BusquedaFotoPage = lazy(() => import('@/pages/buscar/BusquedaFotoPage'))
 const ProductDetailPage = lazy(() => import('@/pages/ProductDetailPage'))
 const CartPage = lazy(() => import('@/pages/CartPage'))
 const ProfilePage = lazy(() => import('@/pages/ProfilePage'))
+const LogoutPage = lazy(() => import('@/pages/LogoutPage'))
 const MisPedidosPage = lazy(() => import('@/pages/MisPedidosPage'))
 const DetallePedidoPage = lazy(() => import('@/pages/DetallePedidoPage'))
 const WishlistPage = lazy(() => import('@/pages/WishlistPage'))
@@ -52,6 +58,7 @@ const WishlistPage = lazy(() => import('@/pages/WishlistPage'))
 const LoginPage = lazy(() => import('@/pages/LoginPage'))
 const RegisterPage = lazy(() => import('@/pages/RegisterPage'))
 const RecuperarContrasenaPage = lazy(() => import('@/pages/auth/recuperar/RecuperarContrasenaPage'))
+const AceptarInvitacionEquipoPage = lazy(() => import('@/pages/auth/AceptarInvitacionEquipoPage'))
 const NosotrosPage = lazy(() => import('@/pages/NosotrosPage'))
 const AyudaPage = lazy(() => import('@/pages/AyudaPage'))
 const ContactoPage = lazy(() => import('@/pages/ContactoPage'))
@@ -65,8 +72,6 @@ const CookiesPage = lazy(() => import('@/pages/CookiesPage'))
 
 const CheckoutPage = lazy(() => import('@/pages/CheckoutPage'))
 const PaymentStatusPage = lazy(() => import('@/pages/PaymentStatusPage'))
-const TilopayRespuestaPage = lazy(() => import('@/pages/pago/TilopayRespuestaPage'))
-const SuscripcionTilopayRespuestaPage = lazy(() => import('@/pages/pago/SuscripcionTilopayRespuestaPage'))
 const RecuperarCarritoPage = lazy(() => import('@/pages/RecuperarCarritoPage'))
 const ServiciosHotPage = lazy(() => import('@/pages/ServiciosHotPage'))
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'))
@@ -87,6 +92,7 @@ const PymeLandingPage = lazy(() => import('@/pages/planes/PymeLandingPage'))
 const NegocioPlusLandingPage = lazy(() => import('@/pages/planes/NegocioPlusLandingPage'))
 const ModeSelector = lazy(() => import('@/pages/auth/ModeSelector'))
 const POSPagoPage = lazy(() => import('@/pages/pos/POSPagoPage'))
+const RetiroPedidoPage = lazy(() => import('@/pages/pos/RetiroPedidoPage'))
 const SelfCheckoutPage = lazy(() => import('@/pages/SelfCheckoutPage'))
 const RegistrarNegocioPage = lazy(() => import('@/pages/RegistrarNegocioPage'))
 const RegistroEmpresaPage = lazy(() => import('@/pages/RegistroEmpresaPage'))
@@ -105,7 +111,10 @@ const TiendaSuccessPage = lazy(() => import('@/pages/tienda/TiendaSuccessPage'))
  */
 export default function AppRoutes() {
   return (
+    <>
+    <SuspensionRedirect />
     <Routes>
+      <Route path={RUTA_CUENTA_SUSPENDIDA} element={<ProtectedRoute><CuentaSuspendidaPage /></ProtectedRoute>} />
       <Route path="/" element={<HomePage />} />
       <Route path="/visitante" element={<VisitanteDeprecatedRedirect />} />
       <Route path="/visitante/*" element={<VisitanteDeprecatedRedirect />} />
@@ -120,6 +129,8 @@ export default function AppRoutes() {
       <Route path="/buscar/foto" element={<BusquedaFotoPage />} />
       <Route path="/productos/:id" element={<ProductDetailPage />} />
       <Route path="/carrito" element={<CartPage />} />
+      {/* /logout por URL: antes caía en el 404. Fuera de ProtectedRoute: sin sesión solo redirige. */}
+      <Route path="/logout" element={<LogoutPage />} />
       <Route path="/perfil" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
       <Route path="/mis-pedidos" element={<ProtectedRoute><MisPedidosPage /></ProtectedRoute>} />
       <Route path="/mis-pedidos/:id" element={<ProtectedRoute><DetallePedidoPage /></ProtectedRoute>} />
@@ -127,8 +138,6 @@ export default function AppRoutes() {
       <Route path="/wishlist" element={<WishlistPage />} />
       <Route path="/pago/exito" element={<PaymentStatusPage />} />
       <Route path="/pago/cancelado" element={<PaymentStatusPage />} />
-      <Route path="/pago/tilopay/respuesta" element={<TilopayRespuestaPage />} />
-      <Route path="/billing/tilopay/respuesta" element={<ProtectedRoute><SuscripcionTilopayRespuestaPage /></ProtectedRoute>} />
 
       <Route element={<ClerkShell />}>
         <Route path="/login" element={<LoginPage />} />
@@ -137,6 +146,9 @@ export default function AppRoutes() {
         <Route path="/sso-complete" element={<RequiereClerk><SSOComplete /></RequiereClerk>} />
       </Route>
       <Route path="/recuperar-contrasena" element={<RecuperarContrasenaPage />} />
+      <Route path="/equipo/invitacion" element={<AceptarInvitacionEquipoPage />} />
+      {/* Enlaces viejos con el token en el path: la página lo descarta (capturarTokenDeUrl limpia la barra) */}
+      <Route path="/equipo/invitacion/*" element={<AceptarInvitacionEquipoPage />} />
       <Route path="/registro-empresa" element={<RegistroEmpresaPage />} />
       <Route path="/registro-empresa/activar-plan" element={<ActivarPlanPage />} />
       <Route path="/registrar-negocio" element={<ProtectedRoute><RegistrarNegocioPage /></ProtectedRoute>} />
@@ -184,8 +196,10 @@ export default function AppRoutes() {
         <Route path="compradores/:id" element={<CompradorPlataforma />} />
         <Route path="moderacion" element={<ModeracionPlataforma />} />
         <Route path="moderacion/reportes" element={<ModeracionPlataforma />} />
+        <Route path="moderacion/imagenes" element={<ModeracionPlataforma />} />
         <Route path="dinero" element={<DineroPlataforma />} />
         <Route path="dinero/:vista" element={<DineroPlataforma />} />
+        <Route path="facturas-negocios" element={<FacturasNegociosPlataforma />} />
         <Route path="crm" element={<CrmLayout />}>
           <Route index element={<CrmPlataforma />} />
           <Route path="compras" element={<CrmCompras />} />
@@ -199,6 +213,7 @@ export default function AppRoutes() {
         <Route path="seguridad" element={<SeguridadPlataforma />} />
         <Route path="ia" element={<IaPlataforma />} />
         <Route path="reglas" element={<ReglasPlataforma />} />
+        <Route path="contador" element={<ContadorPlataforma />} />
       </Route>
 
       <Route path="/caja" element={<CajaAcceso />}>
@@ -211,6 +226,7 @@ export default function AppRoutes() {
       </Route>
 
       <Route path="/pos/pago/:token" element={<POSPagoPage />} />
+      <Route path="/r/:token" element={<RetiroPedidoPage />} />
       <Route path="/checkout/qr/:token" element={<SelfCheckoutPage />} />
       <Route path="/tienda/:slug" element={<TiendaLayout />}>
         <Route index element={<TiendaHomePage />} />
@@ -223,5 +239,6 @@ export default function AppRoutes() {
       <Route path="/sin-conexion" element={<SinConexionPage />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
+    </>
   )
 }

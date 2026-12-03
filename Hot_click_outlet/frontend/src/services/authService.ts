@@ -8,8 +8,13 @@ export const authService = {
   refresh: () =>
     api.post('/auth/refresh', {}),
 
-  logout: (refreshToken?: string | null) =>
-    api.post('/auth/logout', refreshToken ? { refreshToken } : {}),
+  /**
+   * `accessToken` explícito: quien cierra sesión lo captura ANTES de limpiar el store; si no, el interceptor
+   * leía localStorage ya vacío y el POST salía sin Bearer (no se revocaba nada).
+   */
+  logout: (refreshToken?: string | null, accessToken?: string | null) =>
+    api.post('/auth/logout', refreshToken ? { refreshToken } : {},
+      accessToken ? { headers: { Authorization: `Bearer ${accessToken}` } } : undefined),
 
   verify2FA: (tempToken: string, code: string | undefined, recoveryCode: string | undefined, method = 'TOTP') => {
     const body: Record<string, string> = { tempToken, method }
@@ -24,6 +29,10 @@ export const authService = {
   sendVerification: (data: JsonBody, turnstileToken?: string) =>
     api.post('/auth/send-verification', data,
       turnstileToken ? { headers: { 'X-Turnstile-Token': turnstileToken } } : undefined),
+
+  /** QA4-004: reenvío público desde /login; la respuesta es genérica exista o no la cuenta. */
+  reenviarVerificacion: (correo: string) =>
+    api.post('/auth/reenviar-verificacion', { correo }),
 
   verifyRegistration: (correo: string, codigo: string) =>
     api.post('/auth/verify-registration', { correo, codigo }),
@@ -41,11 +50,15 @@ export const authService = {
   changePassword: (contrasenaActual: string, nuevaContrasena: string, refreshToken: string) =>
     api.post('/auth/change-password', { contrasenaActual, nuevaContrasena, refreshToken }),
 
-  setup2FA: () =>
-    api.post('/auth/2fa/setup'),
+  /**
+   * El backend exige la contraseña actual aunque el 2FA esté apagado. Si la app (TOTP) ya está activa y se
+   * rota el secreto, exige además el código vigente (`code`); sin TOTP activo no se manda.
+   */
+  setup2FA: (contrasena: string, code?: string) =>
+    api.post('/auth/2fa/setup', code ? { contrasena, code } : { contrasena }),
 
-  activate2FA: (code: string) =>
-    api.post('/auth/2fa/activate', { code }),
+  activate2FA: (code: string, contrasena: string) =>
+    api.post('/auth/2fa/activate', { code, contrasena }),
 
   disable2FA: (contrasena: string, code: string) =>
     api.post('/auth/2fa/disable', { contrasena, code }),

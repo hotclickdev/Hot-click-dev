@@ -1,5 +1,9 @@
 package com.hotclick.service.publicchat;
 
+import com.hotclick.service.ai.UsoTokens;
+import com.hotclick.service.ai.ClaudeUsoRegistrador;
+import com.hotclick.service.ai.FiltroSalidaIa;
+import com.hotclick.service.ai.FiltroSalidaStream;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
@@ -35,41 +39,60 @@ class PublicChatClaudeStreamer {
     private final ObjectMapper objectMapper;
     private final PublicChatPromptBuilder promptBuilder;
     private final PublicChatMockResponses mockResponses;
+    private final ClaudeUsoRegistrador usoRegistrador;
+    private final FiltroSalidaIa filtroSalida;
 
     PublicChatClaudeStreamer(ObjectMapper objectMapper,
                              PublicChatPromptBuilder promptBuilder,
-                             PublicChatMockResponses mockResponses) {
+                             PublicChatMockResponses mockResponses,
+                             ClaudeUsoRegistrador usoRegistrador,
+                             FiltroSalidaIa filtroSalida) {
         this.objectMapper = objectMapper;
         this.promptBuilder = promptBuilder;
         this.mockResponses = mockResponses;
+        this.usoRegistrador = usoRegistrador;
+        this.filtroSalida = filtroSalida;
     }
 
-    public void streamClaudeResponse(Logger log, SseEmitter emitter, String userMessage,
+    public void streamClaudeResponse(Logger log, SseEmitter emitter, Long empresaId, String userMessage,
                                      List<Map<String, Object>> productos,
                                      List<Map<String, Object>> history,
-                                     String wa, String nombreTienda, boolean marketplace, String context,
+                                     String nombreTienda, PublicChatPromptBuilder.Contacto contacto,
+                                     boolean marketplace, String context,
                                      boolean isEnglish, boolean isGift,
                                      Long maxBudget, Set<String> negations,
                                      boolean afterHours, List<String> smartOpts, boolean mostrarFichas) {
-        String systemPrompt = promptBuilder.buildSalesSystemPrompt(wa, nombreTienda, marketplace, context, productos,
-            isEnglish, isGift, maxBudget, negations, afterHours, mostrarFichas);
+        String systemPrompt = promptBuilder.buildSalesSystemPrompt(nombreTienda, marketplace, context, productos,
+            new PublicChatPromptBuilder.Opciones(isEnglish, isGift, maxBudget, negations, afterHours, mostrarFichas),
+            contacto);
         String fallback = mockResponses.generarRespuestaMock(productos, history, isEnglish);
-        streamWithSystemPrompt(log, emitter, userMessage, history, systemPrompt, fallback, smartOpts);
+        streamWithSystemPrompt(log, emitter, empresaId, userMessage, history, systemPrompt, fallback, smartOpts, isEnglish,
+            contexto(contacto, userMessage));
     }
 
-    public void streamAdvisor(Logger log, SseEmitter emitter, String userMessage,
+    public void streamAdvisor(Logger log, SseEmitter emitter, Long empresaId, String userMessage,
                               Map<String, Object> ficha, List<Map<String, Object>> history,
-                              String wa, String nombreTienda, boolean marketplace,
+                              String nombreTienda, PublicChatPromptBuilder.Contacto contacto, boolean marketplace,
                               boolean isEnglish, boolean afterHours, List<String> smartOpts) {
         String systemPrompt = promptBuilder.buildAdvisorSystemPrompt(
-            wa, nombreTienda, marketplace, ficha, isEnglish, afterHours);
+            nombreTienda, marketplace, ficha, isEnglish, afterHours, contacto);
         String fallback = mockResponses.generarRespuestaAsesor(ficha, userMessage, isEnglish);
-        streamWithSystemPrompt(log, emitter, userMessage, history, systemPrompt, fallback, smartOpts);
+        streamWithSystemPrompt(log, emitter, empresaId, userMessage, history, systemPrompt, fallback, smartOpts, isEnglish,
+            contexto(contacto, userMessage));
     }
 
-    void streamWithSystemPrompt(Logger log, SseEmitter emitter, String userMessage,
+    /** WhatsApp de atención, enlace de pago y mensaje del comprador para el filtro de salida. */
+    static FiltroSalidaIa.Contexto contexto(PublicChatPromptBuilder.Contacto contacto, String userMessage) {
+        PublicChatPromptBuilder.Contacto c = contacto == null ? PublicChatPromptBuilder.Contacto.NINGUNO : contacto;
+        return new FiltroSalidaIa.Contexto(c.whatsapp(), c.enlacePago(), userMessage);
+    }
+
+    void streamWithSystemPrompt(Logger log, SseEmitter emitter, Long empresaId, String userMessage,
                                 List<Map<String, Object>> history, String systemPrompt,
-                                String fallback, List<String> smartOpts) {
+                                String fallback, List<String> smartOpts, boolean isEnglish,
+                                FiltroSalidaIa.Contexto ctx) {
+        // El fallback puede traer textos de la ficha: también pasa por el filtro de salida.
+        String fallbackFiltrado = fallback == null ? null : filtroSalida.filtrarParaComprador(fallback, isEnglish, ctx);
         try {
             List<Map<String, Object>> messages = messagesParaClaude(history, userMessage);
             Map<String, Object> body = new LinkedHashMap<>();
@@ -89,9 +112,10 @@ class PublicChatClaudeStreamer {
                 .build();
 
             HTTP.sendAsync(request, HttpResponse.BodyHandlers.ofLines())
-                .thenAccept(response -> enviarDeltas(log, emitter, response, smartOpts, fallback))
+                .thenAccept(response -> enviarDeltas(log, emitter, empresaId, response.body(), smartOpts,
+                    fallbackFiltrado, new FiltroSalidaStream(filtroSalida, isEnglish, ctx)))
                 .exceptionally(ex -> {
-                    enviarFallback(log, emitter, fallback, smartOpts, ex);
+                    enviarFallback(log, emitter, fallbackFiltrado, smartOpts, ex);
                     return null;
                 });
         } catch (Exception e) {
@@ -119,14 +143,32 @@ class PublicChatClaudeStreamer {
         return messages;
     }
 
-    private void enviarDeltas(Logger log, SseEmitter emitter, HttpResponse<Stream<String>> response,
-                              List<String> smartOpts, String fallback) {
+    /**
+     * Reenvía el texto del modelo al cliente pasando por {@link FiltroSalidaStream}: nada sale
+     * sin filtrar (teléfonos, SINPE, cuentas, correos, enlaces externos) y, si se habló de pago,
+     * se cierra con la nota que remite al checkout.
+     */
+    void enviarDeltas(Logger log, SseEmitter emitter, Long empresaId,
+                      Stream<String> lineas,
+                      List<String> smartOpts, String fallback, boolean isEnglish) {
+        enviarDeltas(log, emitter, empresaId, lineas, smartOpts, fallback,
+            new FiltroSalidaStream(filtroSalida, isEnglish));
+    }
+
+    /** Igual, con el filtro ya armado (WhatsApp de atención y enlace de pago de esta conversación). */
+    void enviarDeltas(Logger log, SseEmitter emitter, Long empresaId,
+                      Stream<String> lineas,
+                      List<String> smartOpts, String fallback, FiltroSalidaStream filtro) {
         try {
-            boolean[] huboDelta = { false };
-            response.body().forEach(line -> {
-                if (enviarDeltaSiHay(log, emitter, line)) huboDelta[0] = true;
+            long[] uso = new long[4];
+            lineas.forEach(line -> {
+                acumularUso(line, uso);
+                enviarTexto(log, emitter, filtro.agregar(textoDelta(log, line)));
             });
-            if (!huboDelta[0] && fallback != null && !fallback.isBlank()) {
+            registrarUsoStream(log, empresaId, uso);
+            boolean huboTexto = filtro.huboTexto();
+            enviarTexto(log, emitter, filtro.cerrar());
+            if (!huboTexto && fallback != null && !fallback.isBlank()) {
                 emitter.send(SseEmitter.event().name("delta")
                     .data(objectMapper.writeValueAsString(Map.of("text", fallback))));
             }
@@ -139,20 +181,63 @@ class PublicChatClaudeStreamer {
         }
     }
 
-    /** @return true si se envió un delta con texto */
-    private boolean enviarDeltaSiHay(Logger log, SseEmitter emitter, String line) {
-        if (!line.startsWith("data: ")) return false;
+    /**
+     * Acumula el {@code usage} del stream de Claude: {@code message_start} trae input y caché
+     * (y un output inicial) y {@code message_delta} trae el output acumulado final.
+     * uso = [entrada, salida, cacheLectura, cacheEscritura].
+     */
+    void acumularUso(String line, long[] uso) {
+        if (!line.startsWith("data: ") || !line.contains("usage")) return;
         try {
             JsonNode node = objectMapper.readTree(line.substring(6).trim());
-            if (!"content_block_delta".equals(node.path("type").asText())) return false;
-            String text = node.path("delta").path("text").asText();
-            if (text.isEmpty()) return false;
-            emitter.send(SseEmitter.event().name("delta")
-                .data(objectMapper.writeValueAsString(Map.of("text", text))));
-            return true;
+            String type = node.path("type").asText();
+            if ("message_start".equals(type)) {
+                JsonNode u = node.path("message").path("usage");
+                uso[0] = u.path("input_tokens").asLong(0);
+                uso[1] = u.path("output_tokens").asLong(0);
+                uso[2] = u.path("cache_read_input_tokens").asLong(0);
+                uso[3] = u.path("cache_creation_input_tokens").asLong(0);
+            } else if ("message_delta".equals(type)) {
+                JsonNode u = node.path("usage");
+                if (u.has("output_tokens")) uso[1] = u.path("output_tokens").asLong(0);
+                if (u.has("input_tokens")) uso[0] = u.path("input_tokens").asLong(uso[0]);
+                if (u.has("cache_read_input_tokens")) uso[2] = u.path("cache_read_input_tokens").asLong(uso[2]);
+                if (u.has("cache_creation_input_tokens")) uso[3] = u.path("cache_creation_input_tokens").asLong(uso[3]);
+            }
+        } catch (Exception e) {
+            // best-effort: un evento ilegible no debe cortar el stream
+        }
+    }
+
+    private void registrarUsoStream(Logger log, Long empresaId, long[] uso) {
+        try {
+            usoRegistrador.registrar(empresaId, new UsoTokens(
+                (int) Math.min(Integer.MAX_VALUE, uso[0]), (int) Math.min(Integer.MAX_VALUE, uso[1]), uso[2], uso[3]));
+        } catch (RuntimeException e) {
+            log.warn("[Chat] No se pudieron registrar tokens: {}", e.getClass().getSimpleName());
+        }
+    }
+
+    /** Texto de un evento {@code content_block_delta}; "" si la línea no trae texto. */
+    private String textoDelta(Logger log, String line) {
+        if (!line.startsWith("data: ")) return "";
+        try {
+            JsonNode node = objectMapper.readTree(line.substring(6).trim());
+            if (!"content_block_delta".equals(node.path("type").asText())) return "";
+            return node.path("delta").path("text").asText("");
         } catch (Exception e) {
             log.debug("SSE delta error: {}", e.getMessage());
-            return false;
+            return "";
+        }
+    }
+
+    private void enviarTexto(Logger log, SseEmitter emitter, String text) {
+        if (text == null || text.isEmpty()) return;
+        try {
+            emitter.send(SseEmitter.event().name("delta")
+                .data(objectMapper.writeValueAsString(Map.of("text", text))));
+        } catch (Exception e) {
+            log.debug("SSE delta error: {}", e.getMessage());
         }
     }
 

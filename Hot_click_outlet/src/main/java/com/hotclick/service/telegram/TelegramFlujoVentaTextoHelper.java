@@ -134,7 +134,7 @@ class TelegramFlujoVentaTextoHelper {
     private void manejarClienteNuevo(TelegramVinculacion v, Long empresaId, TelegramFlujoEstado e, String texto) {
         String[] nombreTel = separarNombreTelefono(texto);
         if (nombreTel[0].isBlank()) {
-            bot.enviarMensaje(v.getChatId(), "Necesito al menos el nombre (ej: _Ana Mora 8888-8888_).");
+            bot.enviarMensaje(v.getChatId(), "Necesito al menos el nombre (ej: _Ana Mora 0000-0001_).");
             return;
         }
         try {
@@ -144,7 +144,8 @@ class TelegramFlujoVentaTextoHelper {
             bot.enviarMensaje(v.getChatId(), "Cliente *" + esc(support.nombreCompleto(nuevo)) + "* registrado ✅");
             confirm.mostrarResumenVenta(v, empresaId, e);
         } catch (Exception ex) {
-            log.error("[telegram-flujo] fallo creando cliente en chat {} — {}", v.getChatId(), com.hotclick.service.telegram.TelegramTexto.sinToken(ex.getMessage()));
+            log.error("[telegram-flujo] fallo creando cliente en chat "
+                + com.hotclick.service.telegram.TelegramTexto.chatEnmascarado(v.getChatId()), com.hotclick.service.telegram.TelegramTexto.paraLog(ex));
             bot.enviarMensaje(v.getChatId(), "No pude registrar el cliente. Probá de nuevo o tocá *Sin cliente*.",
                 List.of(List.of(TelegramClienteBotService.boton("🚫 Sin cliente", "vta:nocli"))));
         }
