@@ -1,5 +1,6 @@
 package com.hotclick.service.publicchat;
 
+import com.hotclick.service.catalogo.MarketplaceCatalogo;
 import com.hotclick.service.contacto.ContactoPublicoPolicy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -69,14 +70,23 @@ public class PublicChatClaudeClient {
         }
     }
 
+    /** En el marketplace el asistente es de HotClick: nombre y WhatsApp de soporte de la plataforma. */
+    public EmpresaChatInfo chatInfo(Long empresaId, boolean marketplace) {
+        if (marketplace) return new EmpresaChatInfo(hotclickWa(), "HotClick", MarketplaceCatalogo.SLUG);
+        return getEmpresaChatInfo(empresaId);
+    }
+
     public String businessInfoText(Long empresaId, boolean marketplace, boolean isEnglish) {
-        EmpresaChatInfo info = getEmpresaChatInfo(empresaId);
+        EmpresaChatInfo info = chatInfo(empresaId, marketplace);
         return promptBuilder.businessInfoText(info.whatsapp(), info.nombre(), marketplace, isEnglish);
     }
 
     public String whatsappContactText(Long empresaId, boolean isEnglish) {
-        String wa = getEmpresaWhatsapp(empresaId);
-        return promptBuilder.whatsappContactText(wa, isEnglish);
+        return whatsappContactText(empresaId, false, isEnglish);
+    }
+
+    public String whatsappContactText(Long empresaId, boolean marketplace, boolean isEnglish) {
+        return promptBuilder.whatsappContactText(chatInfo(empresaId, marketplace).whatsapp(), isEnglish);
     }
 
     public void streamClaudeResponse(SseEmitter emitter, String userMessage,
@@ -86,7 +96,7 @@ public class PublicChatClaudeClient {
                                      boolean isEnglish, boolean isGift,
                                      Long maxBudget, Set<String> negations,
                                      boolean afterHours, List<String> smartOpts, boolean mostrarFichas) {
-        EmpresaChatInfo info = getEmpresaChatInfo(empresaId);
+        EmpresaChatInfo info = chatInfo(empresaId, marketplace);
         streamer.streamClaudeResponse(log, emitter, empresaId, userMessage, productos, history,
             info.nombre(), contacto(info, marketplace), marketplace, context,
             isEnglish, isGift, maxBudget, negations, afterHours, smartOpts, mostrarFichas);
@@ -98,7 +108,7 @@ public class PublicChatClaudeClient {
                                       Long empresaId, boolean marketplace,
                                       boolean isEnglish, boolean afterHours,
                                       List<String> smartOpts) {
-        EmpresaChatInfo info = getEmpresaChatInfo(empresaId);
+        EmpresaChatInfo info = chatInfo(empresaId, marketplace);
         streamer.streamAdvisor(log, emitter, empresaId, userMessage, ficha, history,
             info.nombre(), contacto(info, marketplace), marketplace, isEnglish, afterHours, smartOpts);
     }
