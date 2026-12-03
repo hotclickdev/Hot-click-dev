@@ -16,7 +16,6 @@ export type SuscripcionInfo = {
   trialEnd?: string
   fechaFin?: string
   cancelarAlVencer?: boolean
-  tieneStripe?: boolean
 }
 
 export type FacturaBilling = {

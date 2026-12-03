@@ -14,13 +14,16 @@ import javax.imageio.stream.MemoryCacheImageInputStream;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.awt.image.BufferedImage;
 import java.util.Iterator;
+import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 
 /**
  * Validación de magic bytes y re-encode de imágenes.
- * Extraído bit-idéntico de SupabaseStorageService — no cambia comportamiento.
+ * Re-codifica todos los formatos (ver {@link #normalizar}).
  */
 public class StorageImageValidator {
 
@@ -205,46 +208,114 @@ public class StorageImageValidator {
         }
     }
 
+    /** Formato final de una imagen ya limpia: bytes re-codificados y la extensión que les corresponde. */
+    public record ImagenLimpia(byte[] bytes, String extension) {
+        public String contentType() {
+            return StorageUrlHelper.ALLOWED_EXTENSIONS.get(extension);
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof ImagenLimpia(byte[] b, String e)
+                && java.util.Arrays.equals(bytes, b) && java.util.Objects.equals(extension, e);
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * java.util.Arrays.hashCode(bytes) + java.util.Objects.hashCode(extension);
+        }
+
+        @Override
+        public String toString() {
+            return "ImagenLimpia[bytes=" + (bytes == null ? 0 : bytes.length) + " B, extension=" + extension + "]";
+        }
+    }
+
+    public static final String MSG_AVIF = "No se aceptan imágenes AVIF. Subí la foto en JPG, PNG o WebP.";
+    private static final Set<String> RECODIFICABLES = Set.of("jpg", "jpeg", "png", "gif", "webp");
+    private static final float CALIDAD_JPEG_CONVERTIDA = 0.9f;
+
+    static {
+        // En el jar de Spring Boot el registro de ImageIO puede inicializarse sin ver los plugins de los jars
+        // anidados (lector WebP de TwelveMonkeys). Se registran de forma explícita una vez.
+        ImageIO.scanForPlugins();
+    }
+
     /**
-     * Re-encodea la imagen para eliminar payloads embebidos (EXIF malicioso, PolyGlots,
-     * scripts en comentarios). Solo aplica a JPEG y PNG — son los únicos formatos que
-     * ImageIO soporta de forma confiable. GIF, WebP y AVIF se devuelven sin modificar;
-     * la validación de magic bytes en validarArchivo() es suficiente para esos formatos.
+     * Re-codifica SIEMPRE la imagen, en todos los formatos aceptados: nunca se guarda el original. Se pierden
+     * EXIF (incluido GPS), XMP, IPTC, comentarios y cualquier payload pegado (polyglots).
+     * <ul>
+     *   <li>JPG/JPEG → JPEG; PNG → PNG.</li>
+     *   <li>GIF → PNG estático con el primer cuadro. No se guardan animaciones: lo publicado es justo el cuadro
+     *       que analiza el filtro de imágenes.</li>
+     *   <li>WebP (también animado) → primer cuadro, a PNG si tiene transparencia o a JPEG si no
+     *       (no hay escritor WebP fiable en Java).</li>
+     *   <li>AVIF → se rechaza: el backend no lo decodifica de forma fiable y guardarlo crudo dejaría los metadatos.</li>
+     * </ul>
      *
-     * <p>Antes de decodificar se verifica el tamaño por header ({@link #verificarDimensiones}),
-     * para todos los formatos, así una bomba GIF tampoco queda guardada para el proxy de
-     * imágenes.
-     *
-     * <p>FULL-01: ya no hay fail-open. Si la imagen no se puede decodificar (incluido un
-     * {@link OutOfMemoryError}), se rechaza con {@link IllegalArgumentException} (400) en vez
-     * de subir el original.
-     *
-     * <p>R1: la decodificación corre con un permiso del semáforo global; sin permiso,
-     * {@link ImagenOcupadaException} (503).
+     * <p>Antes de decodificar se verifica el tamaño por header ({@link #verificarDimensiones}). Sin fail-open:
+     * si no se puede decodificar (incluido un {@link OutOfMemoryError}) → {@link IllegalArgumentException} (400).
+     * La decodificación corre con un permiso del semáforo global; sin permiso → {@link ImagenOcupadaException} (503).
+     */
+    public ImagenLimpia normalizar(byte[] bytes, String ext) {
+        String e = ext == null ? "" : ext.toLowerCase(Locale.ROOT).trim();
+        if ("avif".equals(e)) throw new IllegalArgumentException(MSG_AVIF);
+        if (!RECODIFICABLES.contains(e)) throw new IllegalArgumentException("Formato no permitido. Usá JPG, PNG, WebP o GIF");
+        if (bytes == null || bytes.length == 0) throw new IllegalArgumentException("El archivo está vacío");
+        verificarDimensiones(bytes);
+        try {
+            return conPermisoDeDecodificacion(() -> recodificar(bytes, e));
+        } catch (ImagenOcupadaException ex) {
+            throw ex;
+        } catch (OutOfMemoryError ex) {
+            log.warn("[sanitize] OutOfMemoryError al re-encodear imagen .{} — se rechaza", e);
+            throw new IllegalArgumentException(MSG_NO_PROCESABLE);
+        } catch (Exception ex) {
+            log.warn("[sanitize] No se pudo re-encodear imagen .{}: {} — se rechaza", e, ex.getMessage());
+            throw new IllegalArgumentException(MSG_NO_PROCESABLE, ex);
+        }
+    }
+
+    /**
+     * Solo los bytes de {@link #normalizar}. Ojo: con GIF y WebP el formato cambia; para guardar, usá
+     * {@link #normalizar} y la extensión que devuelve.
      */
     public byte[] sanitizarImagen(byte[] bytes, String ext) {
-        verificarDimensiones(bytes);
-        if (!"jpg".equals(ext) && !"jpeg".equals(ext) && !"png".equals(ext)) {
-            return bytes;
+        return normalizar(bytes, ext).bytes();
+    }
+
+    private static ImagenLimpia recodificar(byte[] bytes, String ext) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        if ("jpg".equals(ext) || "jpeg".equals(ext) || "png".equals(ext)) {
+            // Desde el stream, como antes: Thumbnailator aplica la orientación EXIF y la descarta al escribir.
+            Thumbnails.of(new ByteArrayInputStream(bytes)).scale(1.0)
+                .outputFormat("png".equals(ext) ? "png" : "jpeg").toOutputStream(out);
+            return new ImagenLimpia(out.toByteArray(), ext);
         }
-        String formatName = "png".equals(ext) ? "png" : "jpeg";
-        try {
-            return conPermisoDeDecodificacion(() -> {
-                ByteArrayOutputStream out = new ByteArrayOutputStream();
-                Thumbnails.of(new ByteArrayInputStream(bytes))
-                    .scale(1.0)
-                    .outputFormat(formatName)
-                    .toOutputStream(out);
-                return out.toByteArray();
-            });
-        } catch (ImagenOcupadaException e) {
-            throw e;
-        } catch (OutOfMemoryError e) {
-            log.warn("[sanitize] OutOfMemoryError al re-encodear imagen .{} — se rechaza", ext);
-            throw new IllegalArgumentException(MSG_NO_PROCESABLE);
-        } catch (Exception e) {
-            log.warn("[sanitize] No se pudo re-encodear imagen .{}: {} — se rechaza", ext, e.getMessage());
-            throw new IllegalArgumentException(MSG_NO_PROCESABLE, e);
+        BufferedImage cuadro = primerCuadro(bytes);
+        if ("gif".equals(ext) || cuadro.getColorModel().hasAlpha()) {
+            Thumbnails.of(cuadro).scale(1.0).imageType(BufferedImage.TYPE_INT_ARGB).outputFormat("png").toOutputStream(out);
+            return new ImagenLimpia(out.toByteArray(), "png");
+        }
+        Thumbnails.of(cuadro).scale(1.0).imageType(BufferedImage.TYPE_INT_RGB).outputFormat("jpeg")
+            .outputQuality(CALIDAD_JPEG_CONVERTIDA).toOutputStream(out);
+        return new ImagenLimpia(out.toByteArray(), "jpg");
+    }
+
+    /** Solo el cuadro 0 (GIF o WebP animado): los demás cuadros nunca se decodifican ni se guardan. */
+    private static BufferedImage primerCuadro(byte[] bytes) throws IOException {
+        try (ImageInputStream in = new MemoryCacheImageInputStream(new ByteArrayInputStream(bytes))) {
+            Iterator<ImageReader> readers = ImageIO.getImageReaders(in);
+            if (!readers.hasNext()) throw new IOException("formato sin lector");
+            ImageReader reader = readers.next();
+            try {
+                reader.setInput(in, true, true);
+                BufferedImage img = reader.read(0);
+                if (img == null) throw new IOException("imagen vacía");
+                return img;
+            } finally {
+                reader.dispose();
+            }
         }
     }
 }

@@ -1,4 +1,6 @@
-export const MAX_BYTES_FOTO_PRODUCTO = 10 * 1024 * 1024
+import { MAX_BYTES_IMAGEN } from '@/utils/comprimirImagen'
+
+export const MAX_BYTES_FOTO_PRODUCTO = MAX_BYTES_IMAGEN
 export const ACCEPT_FOTO_PRODUCTO = 'image/jpeg,image/png,image/webp,image/gif'
 
 const TIPOS_FOTO = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])

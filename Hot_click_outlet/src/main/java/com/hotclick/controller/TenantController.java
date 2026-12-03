@@ -23,6 +23,19 @@ public class TenantController {
     private final PruebaPlanService pruebaPlanService;
     private final PreciosPlanesConfig preciosPlanes;
 
+    /** Oferta genérica de primer mes gratis (V264). Sin bean (tests con constructor) => diasPrueba 0. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hotclick.service.suscripcion.TrialPlanesPagoConfig trialPlanesPago;
+
+    /** Oferta de meses gratis con el cupo de Emprendedor (calculada en el servidor). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hotclick.service.suscripcion.OfertaMesesGratis ofertaMeses;
+
+    private int diasPrueba(String plan) {
+        if (ofertaMeses != null) return ofertaMeses.diasOferta(plan);
+        return trialPlanesPago == null ? 0 : trialPlanesPago.diasOferta(plan);
+    }
+
     public TenantController(TenantService tenantService, PlanesActivosLector planesActivos,
                             PruebaPlanService pruebaPlanService, PreciosPlanesConfig preciosPlanes) {
         this.tenantService = tenantService;
@@ -93,8 +106,10 @@ public class TenantController {
         m.put("activo", p.activo());
         m.put("maxCreditosAi", p.maxCreditosAi());
         m.put("precioUsd", preciosPlanes.precioPublicoUsd(p.nombre()).orElse(null));
+        m.put("moneda", preciosPlanes.monedaPublica().orElse(null));
         m.put("comisionPorcentaje", p.comisionPorcentaje());
         m.put("comisionMinimaCrc", p.comisionMinimaCrc());
+        m.put("diasPrueba", diasPrueba(p.nombre()));
         return m;
     }
 }

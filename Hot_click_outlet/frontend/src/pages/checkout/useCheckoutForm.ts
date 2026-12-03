@@ -1,4 +1,4 @@
-import { useState, useRef, useMemo, useEffect, useCallback, type Dispatch, type SetStateAction, type RefObject } from 'react'
+import { useState, useRef, useMemo, useEffect, useCallback, type Dispatch, type SetStateAction } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import useAuthStore from '@/store/authStore'
@@ -71,15 +71,6 @@ export type CheckoutFormState = {
   setSinpeNombreErr: Dispatch<SetStateAction<string>>
   sinpeCedulaErr: string
   setSinpeCedulaErr: Dispatch<SetStateAction<string>>
-  sinpeImagen: File | null
-  setSinpeImagen: Dispatch<SetStateAction<File | null>>
-  sinpeImagenErr: string
-  setSinpeImagenErr: Dispatch<SetStateAction<string>>
-  sinpeUploadEstado: string
-  setSinpeUploadEstado: Dispatch<SetStateAction<string>>
-  sinpeUploadError: string
-  setSinpeUploadError: Dispatch<SetStateAction<string>>
-  sinpeInputRef: RefObject<HTMLInputElement | null>
   telefono: string
   setTelefono: Dispatch<SetStateAction<string>>
   telefonoError: string
@@ -114,24 +105,6 @@ export type CheckoutFormState = {
   setGuestPhoneError: Dispatch<SetStateAction<string>>
   guestPhoneDirty: boolean
   setGuestPhoneDirty: Dispatch<SetStateAction<boolean>>
-  cuponInput: string
-  setCuponInput: (value: string) => void
-  cuponEstado: string
-  setCuponEstado: (value: string) => void
-  cuponDescuento: number
-  setCuponDescuento: (value: number) => void
-  cuponCodigo: string | null
-  setCuponCodigo: (value: string | null) => void
-  cuponError: string
-  setCuponError: (value: string) => void
-  gcInput: string
-  setGcInput: (value: string) => void
-  gcEstado: string
-  setGcEstado: (value: string) => void
-  gcSaldo: number
-  setGcSaldo: (value: number) => void
-  gcCodigo: string | null
-  setGcCodigo: (value: string | null) => void
   aceptaDatos: boolean
   setAceptaDatos: Dispatch<SetStateAction<boolean>>
   validatePhone: (v: string) => string
@@ -139,8 +112,6 @@ export type CheckoutFormState = {
   validateGuestEmail: (v: string) => string
   costoEnvio: number
   subtotalCart: number
-  descuentoMonto: number
-  gcAplicado: number
   totalFinal: number
 }
 
@@ -279,13 +250,8 @@ export function useCheckoutForm({ items, total }: UseCheckoutFormParams): Checko
     return mensajeEmailInvitado(v, t)
   }
 
-  // Notas, cupón y gift card viven en el store compartido con el carrito (Figma 51:1820).
-  const {
-    notas, setNotas,
-    cuponInput, setCuponInput, cuponEstado, setCuponEstado, cuponDescuento, setCuponDescuento,
-    cuponCodigo, setCuponCodigo, cuponError, setCuponError,
-    gcInput, setGcInput, gcEstado, setGcEstado, gcSaldo, setGcSaldo, gcCodigo, setGcCodigo,
-  } = usePedidoExtrasStore()
+  // Las notas viven en el store compartido con el carrito (Figma 51:1820).
+  const { notas, setNotas } = usePedidoExtrasStore()
 
   // Con sesión el nombre arranca con el de la cuenta (se puede corregir en «Tus datos»).
   const nombreCuenta = useAuthStore((s) => s.userName)
@@ -299,11 +265,6 @@ export function useCheckoutForm({ items, total }: UseCheckoutFormParams): Checko
   const [sinpeNombreErr, setSinpeNombreErr] = useState('')
   const [sinpeCedulaErr, setSinpeCedulaErr] = useState('')
 
-  const [sinpeImagen, setSinpeImagen] = useState<File | null>(null)
-  const [sinpeImagenErr, setSinpeImagenErr] = useState('')
-  const [sinpeUploadEstado, setSinpeUploadEstado] = useState('idle')
-  const [sinpeUploadError, setSinpeUploadError] = useState('')
-  const sinpeInputRef = useRef<HTMLInputElement | null>(null)
 
   const [telefono, setTelefono] = useState('')
   const [telefonoError, setTelefonoError] = useState('')
@@ -340,10 +301,7 @@ export function useCheckoutForm({ items, total }: UseCheckoutFormParams): Checko
   // MED-3 Auditor 3 (b): un envío por negocio (el más caro de sus bodegas), igual que `CheckoutGrupoFactory`.
   const costoEnvio = envioPorNegocio(paquetes, metodoEnvioPorPaquete)
   const subtotalCart = total()
-  const descuentoMonto = cuponDescuento > 0 ? Math.round(subtotalCart * cuponDescuento / 100) : 0
-  const baseConCupon = subtotalCart - descuentoMonto + costoEnvio
-  const gcAplicado = gcSaldo > 0 ? Math.min(gcSaldo, baseConCupon) : 0
-  const totalFinal = baseConCupon - gcAplicado
+  const totalFinal = subtotalCart + costoEnvio
 
   return {
     bodegaRetiro,
@@ -381,15 +339,6 @@ export function useCheckoutForm({ items, total }: UseCheckoutFormParams): Checko
     setSinpeNombreErr,
     sinpeCedulaErr,
     setSinpeCedulaErr,
-    sinpeImagen,
-    setSinpeImagen,
-    sinpeImagenErr,
-    setSinpeImagenErr,
-    sinpeUploadEstado,
-    setSinpeUploadEstado,
-    sinpeUploadError,
-    setSinpeUploadError,
-    sinpeInputRef,
     telefono,
     setTelefono,
     telefonoError,
@@ -422,24 +371,6 @@ export function useCheckoutForm({ items, total }: UseCheckoutFormParams): Checko
     setGuestPhoneError,
     guestPhoneDirty,
     setGuestPhoneDirty,
-    cuponInput,
-    setCuponInput,
-    cuponEstado,
-    setCuponEstado,
-    cuponDescuento,
-    setCuponDescuento,
-    cuponCodigo,
-    setCuponCodigo,
-    cuponError,
-    setCuponError,
-    gcInput,
-    setGcInput,
-    gcEstado,
-    setGcEstado,
-    gcSaldo,
-    setGcSaldo,
-    gcCodigo,
-    setGcCodigo,
     aceptaDatos,
     setAceptaDatos,
     validatePhone,
@@ -447,8 +378,6 @@ export function useCheckoutForm({ items, total }: UseCheckoutFormParams): Checko
     validateGuestEmail,
     costoEnvio,
     subtotalCart,
-    descuentoMonto,
-    gcAplicado,
     totalFinal,
   }
 }

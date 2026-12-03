@@ -4,9 +4,7 @@ import com.hotclick.model.Empresa;
 import com.hotclick.model.Plan;
 import com.hotclick.model.Suscripcion;
 import com.hotclick.repository.EmpresaRepository;
-import com.hotclick.repository.FacturaSaasRepository;
 import com.hotclick.repository.PlanRepository;
-import com.hotclick.repository.StripeEventoRepository;
 import com.hotclick.repository.SuscripcionRepository;
 import com.hotclick.service.OnvoService;
 import com.hotclick.service.billing.BillingLedgerWriter;
@@ -50,17 +48,6 @@ class TrialEndVenceConCobroRealTest {
         return svc;
     }
 
-    private SuscripcionWebhookService stripe() {
-        SuscripcionWebhookService svc = new SuscripcionWebhookService();
-        ReflectionTestUtils.setField(svc, "suscripcionRepo", subs);
-        ReflectionTestUtils.setField(svc, "facturaRepo", mock(FacturaSaasRepository.class));
-        ReflectionTestUtils.setField(svc, "eventoRepo", mock(StripeEventoRepository.class));
-        ReflectionTestUtils.setField(svc, "empresaRepo", mock(EmpresaRepository.class));
-        ReflectionTestUtils.setField(svc, "planSupport", mock(SuscripcionPlanSupport.class));
-        ReflectionTestUtils.setField(svc, "ledgerWriter", mock(BillingLedgerWriter.class));
-        return svc;
-    }
-
     @BeforeEach
     void setUp() {
         Empresa e = new Empresa();
@@ -69,7 +56,6 @@ class TrialEndVenceConCobroRealTest {
         sub.setEstado("TRIAL");
         sub.setTrialEnd(HOY.plusDays(5));
         when(subs.findByOnvoSubscriptionIdForUpdate(SUB)).thenReturn(Optional.of(sub));
-        when(subs.findByStripeSubscriptionId("sub_s")).thenReturn(Optional.of(sub));
     }
 
     @Test
@@ -95,20 +81,5 @@ class TrialEndVenceConCobroRealTest {
         sub.setTrialEnd(null);
         onvo().procesarPagoOnvoVerificado(SUB, "PYME", HOY.plusMonths(1), "clinv0003", HOY);
         assertThat(sub.getTrialEnd()).isNull();
-    }
-
-    @Test
-    @DisplayName("Stripe legado: factura pagada con monto > 0 vence trial_end")
-    void stripeCobroRealVenceTrialEnd() {
-        stripe().procesarFacturaPagada("sub_s", "in_1", "pi_1", 10L, 2_400, "usd", HOY, HOY.plusMonths(1), null);
-        assertThat(sub.getTrialEnd()).isNotNull().isBefore(HOY);
-    }
-
-    @Test
-    @DisplayName("Stripe legado: factura de 0 (trial) NO vence trial_end")
-    void stripeCargoDeTrialDeCeroNoVence() {
-        LocalDate antes = sub.getTrialEnd();
-        stripe().procesarFacturaPagada("sub_s", "in_0", "pi_0", 10L, 0, "usd", HOY, HOY.plusDays(14), null);
-        assertThat(sub.getTrialEnd()).isEqualTo(antes);
     }
 }

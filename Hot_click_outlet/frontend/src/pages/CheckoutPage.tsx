@@ -4,7 +4,6 @@ import useAuthStore from '@/store/authStore'
 import { usePayment } from '@/hooks/usePayment'
 import CheckoutEmpty from './checkout/CheckoutEmpty'
 import CheckoutLoading from './checkout/CheckoutLoading'
-import CheckoutPaidGiftCard from './checkout/CheckoutPaidGiftCard'
 import CheckoutSinpePending from './checkout/CheckoutSinpePending'
 import CheckoutLayout from './checkout/CheckoutLayout'
 import { useCheckoutForm } from './checkout/useCheckoutForm'
@@ -25,7 +24,7 @@ export default function CheckoutPage() {
 
   const { clearCart: clearCartFn } = useCartStore()
   useEffect(() => {
-    if (estado === 'gift_card_paid' || estado === 'sinpe_pendiente') clearCartFn()
+    if (estado === 'sinpe_pendiente') clearCartFn()
   }, [estado, clearCartFn])
 
   useEffect(() => {
@@ -33,7 +32,7 @@ export default function CheckoutPage() {
   }, [])
 
   useEffect(() => {
-    if (estado === 'sinpe_pendiente' || estado === 'gift_card_paid') {
+    if (estado === 'sinpe_pendiente') {
       globalThis.scrollTo({ top: 0, behavior: 'smooth' })
     } else if (estado === 'failed') {
       errorBannerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -43,7 +42,6 @@ export default function CheckoutPage() {
   const {
     handlePagar,
     handleSinpeWhatsApp,
-    handleSubirComprobante,
   } = useCheckoutActions({
     token,
     items,
@@ -65,14 +63,9 @@ export default function CheckoutPage() {
     sinpeTelefono: form.sinpeTelefono,
     sinpeTipoIdentificacion: form.sinpeTipoIdentificacion,
     sinpeEmail: form.sinpeEmail,
-    sinpeImagen: form.sinpeImagen,
     pagoData,
     aceptaDatos: form.aceptaDatos,
     bodegaRetiro: form.bodegaRetiro,
-    cuponCodigo: form.cuponCodigo,
-    gcCodigo: form.gcCodigo,
-    gcInput: form.gcInput,
-    cuponInput: form.cuponInput,
     paquetes: form.paquetes,
     metodoEnvioPorPaquete: form.metodoEnvioPorPaquete,
     necesitaDireccion: form.necesitaDireccion,
@@ -80,13 +73,6 @@ export default function CheckoutPage() {
     validatePhone: form.validatePhone,
     validateAddress: form.validateAddress,
     validateGuestEmail: form.validateGuestEmail,
-    setGcEstado: form.setGcEstado,
-    setGcSaldo: form.setGcSaldo,
-    setGcCodigo: form.setGcCodigo,
-    setCuponEstado: form.setCuponEstado,
-    setCuponError: form.setCuponError,
-    setCuponDescuento: form.setCuponDescuento,
-    setCuponCodigo: form.setCuponCodigo,
     setDireccionError: form.setDireccionError,
     setDireccionDirty: form.setDireccionDirty,
     setTelefonoError: form.setTelefonoError,
@@ -97,9 +83,6 @@ export default function CheckoutPage() {
     setGuestPhoneDirty: form.setGuestPhoneDirty,
     setSinpeNombreErr: form.setSinpeNombreErr,
     setSinpeCedulaErr: form.setSinpeCedulaErr,
-    setSinpeImagenErr: form.setSinpeImagenErr,
-    setSinpeUploadEstado: form.setSinpeUploadEstado,
-    setSinpeUploadError: form.setSinpeUploadError,
   })
 
   if (estado === 'sinpe_pendiente') {
@@ -110,22 +93,10 @@ export default function CheckoutPage() {
         sinpeNombre={form.sinpeNombre}
         sinpeCedula={form.sinpeCedula}
         sinpeTelefono={form.sinpeTelefono}
-        sinpeImagen={form.sinpeImagen}
-        setSinpeImagen={form.setSinpeImagen}
-        sinpeImagenErr={form.sinpeImagenErr}
-        setSinpeImagenErr={form.setSinpeImagenErr}
-        sinpeUploadEstado={form.sinpeUploadEstado}
-        setSinpeUploadEstado={form.setSinpeUploadEstado}
-        sinpeUploadError={form.sinpeUploadError}
-        setSinpeUploadError={form.setSinpeUploadError}
-        sinpeInputRef={form.sinpeInputRef}
-        onSubirComprobante={handleSubirComprobante}
         onSinpeWhatsApp={handleSinpeWhatsApp}
       />
     )
   }
-
-  if (estado === 'gift_card_paid') return <CheckoutPaidGiftCard pagoData={pagoData} />
 
   if (estado === 'redirecting' || estado === 'loading') {
     return <CheckoutLoading estado={estado} />

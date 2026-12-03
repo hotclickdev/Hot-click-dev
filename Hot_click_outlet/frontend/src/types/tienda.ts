@@ -40,7 +40,6 @@ export type TenantFeatures = {
   reportes?: boolean
   ai?: boolean
   api?: boolean
-  giftCards?: boolean
   [key: string]: boolean | undefined
 }
 
@@ -59,6 +58,8 @@ export type TenantInfo = {
   comisionPorcentaje?: number
   comisionMinimaCrc?: number
   features?: TenantFeatures
+  /** true solo si este negocio aún tiene disponible el primer mes gratis. */
+  primerMesGratisDisponible?: boolean
 }
 
 export type TenantUso = {

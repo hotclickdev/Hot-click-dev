@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -28,10 +29,22 @@ public class PreciosPlanesConfig {
             @Value("${hotclick.planes.pyme.precio-mensual-usd:}") String pyme,
             @Value("${hotclick.planes.negocio-plus.precio-mensual-usd:}") String negocioPlus,
             @Value("${hotclick.planes.moneda:}") String moneda) {
-        this.emprendedor = parse(emprendedor);
-        this.pyme = parse(pyme);
-        this.negocioPlus = parse(negocioPlus);
         this.moneda = moneda == null || moneda.isBlank() ? null : moneda.trim().toLowerCase(Locale.ROOT);
+        this.emprendedor = enMonedaDeCobro(parse(emprendedor), this.moneda);
+        this.pyme = enMonedaDeCobro(parse(pyme), this.moneda);
+        this.negocioPlus = enMonedaDeCobro(parse(negocioPlus), this.moneda);
+    }
+
+    /**
+     * Colones: la mensualidad se cobra y se muestra en colones ENTEROS. Si la configuración trae fracción (p. ej.
+     * 12900.50) se redondea half-up ANTES de pasar a la unidad menor (×100) que ONVO recibe, así lo publicado, lo
+     * comparado contra el price de ONVO y lo anotado en el ledger son el mismo monto. Un precio que redondea a 0 cuenta
+     * como sin precio. USD y cualquier otra moneda no se tocan.
+     */
+    static BigDecimal enMonedaDeCobro(BigDecimal precio, String monedaMinuscula) {
+        if (precio == null || !"crc".equals(monedaMinuscula)) return precio;
+        BigDecimal entero = precio.setScale(0, RoundingMode.HALF_UP);
+        return entero.signum() > 0 ? entero : null;
     }
 
     /** Sin moneda configurada (solo precios): para quien no valida cobros de billing. */
@@ -68,15 +81,24 @@ public class PreciosPlanesConfig {
      * Mensualidad USD que se puede PUBLICAR (catálogo /api/planes, /api/billing/planes, monto pendiente de una tienda
      * suspendida): es el mismo valor que {@link PrecioPlanOnvo} compara contra el price de ONVO, así lo publicado es lo
      * que ONVO cobra. Fail-closed: vacío si el precio falta, es 0/negativo o está mal escrito, y también si
-     * {@code hotclick.planes.moneda} no es USD de forma explícita (vacía, nula u otra moneda): sin moneda confirmada no
-     * se publica un monto en dólares. Nunca sale de la tabla plan (precio_usd viejo de V89/V105).
+     * {@code hotclick.planes.moneda} no es CRC ni USD (vacía, nula u otra): sin moneda confirmada no se publica un monto.
+     * El monto está en la moneda de {@link #monedaPublica()} (CRC, USD, etc.); el nombre «Usd» es legado.
+     * Nunca sale de la tabla plan (precio_usd viejo de V89/V105).
      */
     public Optional<BigDecimal> precioPublicoUsd(String nombrePlan) {
-        if (!MONEDA_USD.equals(moneda)) return Optional.empty();
+        if (!monedaValida()) return Optional.empty();
         return precioUsd(nombrePlan).filter(v -> v.signum() > 0);
     }
 
-    static final String MONEDA_USD = "usd";
+    /** Moneda ISO en mayúsculas (p. ej. «CRC», «USD») que acompaña al monto publicado; vacío si no está configurada. */
+    public Optional<String> monedaPublica() {
+        return monedaValida() ? Optional.of(moneda.toUpperCase(Locale.ROOT)) : Optional.empty();
+    }
+
+    /** Solo CRC o USD (las que la web sabe mostrar); cualquier otro valor cuenta como moneda no configurada. */
+    private boolean monedaValida() {
+        return moneda != null && moneda.matches("crc|usd");
+    }
 
     /** Precio configurado y mayor que 0, o 409 PLAN_SIN_PRECIO (0 o negativo cuenta como sin precio). */
     public BigDecimal requerir(String nombrePlan) {

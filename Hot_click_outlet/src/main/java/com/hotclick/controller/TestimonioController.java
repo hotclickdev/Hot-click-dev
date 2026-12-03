@@ -2,7 +2,6 @@ package com.hotclick.controller;
 
 import com.hotclick.dto.ResponseDTO;
 import com.hotclick.service.ImageModerationService;
-import com.hotclick.service.SupabaseStorageService;
 import com.hotclick.service.TestimonioService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,7 +22,6 @@ public class TestimonioController {
     private static final Logger log = LoggerFactory.getLogger(TestimonioController.class);
 
     @Autowired private TestimonioService testimonioService;
-    @Autowired private SupabaseStorageService supabaseStorageService;
     @Autowired private ImageModerationService moderationService;
     @Autowired private com.hotclick.service.TextModerationService textModerationService;
     @Autowired private com.hotclick.service.TelegramService telegramService;
@@ -68,11 +66,7 @@ public class TestimonioController {
         if (file == null || file.isEmpty())
             return ResponseEntity.badRequest().body(ResponseDTO.error("No se recibió ningún archivo"));
         try {
-            var mod = moderationService.moderar(file);
-            if (!mod.safe())
-                return ResponseEntity.badRequest()
-                    .body(ResponseDTO.error("Imagen rechazada: " + mod.reason()));
-            String url = supabaseStorageService.subirImagen(file, "testimonios");
+            String url = moderationService.subirPublica(file, "testimonios", "TESTIMONIO");
             return ResponseEntity.ok(ResponseDTO.success("Imagen subida", Map.of("url", url)));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));

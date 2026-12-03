@@ -254,6 +254,9 @@ export function useProductDetail(id: string | undefined, t: TFunction) {
     toast({
       message: t('product.added', { name: `${qtyPrefix}${productoActual.nombre}` }),
       type: 'success',
+      // QA 30-nov, M10: el mismo acceso a «Ver pedido» que la hoja de móvil.
+      accion: { label: t('comprador.hoja.verPedido'), onClick: () => navigate('/carrito') },
+      seCierraSolo: true,
     })
     setJustAdded(true)
     addTimeout.current = setTimeout(() => setJustAdded(false), 1400)

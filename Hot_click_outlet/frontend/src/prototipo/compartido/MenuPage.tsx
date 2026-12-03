@@ -8,6 +8,7 @@ import { Boton } from './ui'
 import { useSellerPlan, useSellerRuta } from './SellerPlanContext'
 import { verSucursales } from './menuRoles'
 import OnboardingPrimeraVez from './OnboardingPrimeraVez'
+import AvisoFacturaHotclick from './AvisoFacturaHotclick'
 import EntradaPagina from './motion/EntradaPagina'
 import { ListaStagger, ItemListaStagger } from './motion/ListaStagger'
 import { EASE_PREMIUM } from './motion/formularioMotionTokens'
@@ -48,6 +49,9 @@ export default function MenuPage() {
 
   return (
     <EntradaPagina>
+      <div className="px-6 pt-6 empty:hidden md:px-12">
+        <AvisoFacturaHotclick to={`${ruta('cobro')}?tab=factura`} />
+      </div>
       <div className="flex min-h-[calc(100dvh-4rem)] flex-col items-center px-6 pb-8 pt-[90px] md:hidden">
         <HeroMenu badge={plan.badge} />
         <OnboardingPrimeraVez rol={plan.id} />
@@ -61,7 +65,7 @@ export default function MenuPage() {
                 >
                   {accion.titulo}
                   {pendientesEncargos > 0 ? (
-                    <span className="absolute right-4 flex size-6 items-center justify-center rounded-full bg-hc-primary text-[11px] font-bold text-white">
+                    <span className="absolute right-4 flex size-6 items-center justify-center rounded-full bg-hc-primary-boton text-[11px] font-bold text-white">
                       {pendientesEncargos > 99 ? '99+' : pendientesEncargos}
                     </span>
                   ) : null}
@@ -110,7 +114,7 @@ export default function MenuPage() {
                 <p className="text-base font-bold">{accion.titulo}</p>
                 <p className="mt-2 text-[13px] text-hc-muted">{accion.detalle}</p>
                 {accion.conBadge && pendientesEncargos > 0 ? (
-                  <span className="absolute right-4 top-4 flex size-6 items-center justify-center rounded-full bg-hc-primary text-[11px] font-bold text-white">
+                  <span className="absolute right-4 top-4 flex size-6 items-center justify-center rounded-full bg-hc-primary-boton text-[11px] font-bold text-white">
                     {pendientesEncargos > 99 ? '99+' : pendientesEncargos}
                   </span>
                 ) : null}
@@ -123,7 +127,7 @@ export default function MenuPage() {
             <Link
               to={ruta('pos')}
               data-mm="seller-menu-pos"
-              className="flex min-h-[52px] min-w-[280px] items-center justify-center rounded-[10px] bg-hc-primary px-5 text-[15px] font-bold text-white"
+              className="flex min-h-[52px] min-w-[280px] items-center justify-center rounded-[10px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-5 text-[15px] font-bold text-white"
             >
               Abrí la caja (POS)
             </Link>

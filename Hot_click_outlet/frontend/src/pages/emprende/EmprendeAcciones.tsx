@@ -4,7 +4,7 @@ import { RUTA_CATALOGO_EMPRENDIMIENTOS, RUTA_EMPRENDIMIENTOS } from '@/utils/emp
 import { RUTA_EMPRENDEDOR } from '@/utils/planPaths'
 
 const btnPrimario = {
-  backgroundColor: 'var(--hc-primary)',
+  backgroundColor: 'var(--hc-primary-boton)',
   color: '#fff',
 }
 

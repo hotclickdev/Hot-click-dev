@@ -2,15 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { metodoInicialTienda, payloadCheckoutTienda, proveedorTienda } from './tiendaPagoOnvo'
 
 describe('QA5 ALTO: checkout de tienda por ONVO', () => {
-  it('abre con ONVO, nunca con SINPE manual', () => {
+  it('abre con ONVO', () => {
     expect(metodoInicialTienda()).toBe('ONVO')
   })
   it('fail-closed: sin ONVO publicado no hay proveedor', () => {
-    expect(proveedorTienda('ONVO', false, true)).toBeNull()
-    expect(proveedorTienda('ONVO', true, false)).toBe('ONVO')
-    expect(proveedorTienda('SINPE', true, false)).toBeNull()
-    expect(proveedorTienda('SINPE', false, true)).toBe('SINPE')
-    expect(proveedorTienda('SINPE_MOVIL', true, true)).toBeNull()
+    expect(proveedorTienda('ONVO', false)).toBeNull()
+    expect(proveedorTienda('ONVO', true)).toBe('ONVO')
+  })
+  it('SINPE con comprobante (manual) retirado: ningún otro método tiene proveedor', () => {
+    for (const metodo of ['SINPE', 'SINPE_MOVIL', 'TRANSFERENCIA', 'EFECTIVO']) {
+      expect(proveedorTienda(metodo, true)).toBeNull()
+    }
   })
   it('arma el mismo payload de /payments/checkout', () => {
     const p = payloadCheckoutTienda({

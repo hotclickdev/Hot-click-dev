@@ -27,7 +27,7 @@ class StorefrontDestinoAntesDeStockTest {
     private final OrderPricingService pricing = mock(OrderPricingService.class);
 
     private StorefrontGuestOrderService servicio() {
-        StorefrontGuestOrderService s = new StorefrontGuestOrderService(bodegas, null, null, null, stock, null, null);
+        StorefrontGuestOrderService s = new StorefrontGuestOrderService(bodegas, null, null, null, stock, null);
         ReflectionTestUtils.setField(s, "orderPricingService", pricing);
         when(bodegas.findByEmpresaIdAndEstado(any(), any())).thenReturn(List.of());
         return s;

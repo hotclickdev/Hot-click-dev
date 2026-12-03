@@ -23,7 +23,7 @@ export type PagoResumen = {
   tokenSeguimiento?: string
 }
 
-export function esStripeAprobado(redirectStatus: string | null): boolean {
+export function esRetornoAprobado(redirectStatus: string | null): boolean {
   return redirectStatus === 'succeeded'
 }
 
@@ -38,7 +38,7 @@ export function esCancelacionPago(pathname: string, redirectStatus: string | nul
 export function leerParamsPago(params: URLSearchParams, pathname: string) {
   const redirectStatus = params.get('redirect_status')
   return {
-    stripeApproved: esStripeAprobado(redirectStatus),
+    pasarelaAprobada: esRetornoAprobado(redirectStatus),
     esCancelacion: esCancelacionPago(pathname, redirectStatus),
   }
 }
@@ -55,18 +55,18 @@ export function estaOcupado(estado: string): boolean {
   return estado === 'idle' || estado === 'polling' || estado === 'capturing'
 }
 
-export function mensajeCargaPago(estado: string, stripeApproved: boolean, t: TFunction): string {
+export function mensajeCargaPago(estado: string, pasarelaAprobada: boolean, t: TFunction): string {
   if (estado === 'capturing') return t('payment.carga.confirmando')
-  if (stripeApproved) return t('payment.carga.aprobadoRegistrando')
+  if (pasarelaAprobada) return t('payment.carga.aprobadoRegistrando')
   return t('payment.carga.verificando')
 }
 
-export function tituloPendiente(stripeApproved: boolean, t: TFunction): string {
-  return stripeApproved ? t('payment.pendiente.tituloAprobado') : t('payment.pendiente.tituloRevision')
+export function tituloPendiente(pasarelaAprobada: boolean, t: TFunction): string {
+  return pasarelaAprobada ? t('payment.pendiente.tituloAprobado') : t('payment.pendiente.tituloRevision')
 }
 
-export function subtituloPendiente(stripeApproved: boolean, t: TFunction): string {
-  return stripeApproved
+export function subtituloPendiente(pasarelaAprobada: boolean, t: TFunction): string {
+  return pasarelaAprobada
     ? t('payment.pendiente.textoAprobado')
     : t('payment.pendiente.textoRevision')
 }

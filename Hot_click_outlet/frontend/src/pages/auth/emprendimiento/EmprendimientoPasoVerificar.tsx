@@ -68,7 +68,7 @@ export default function EmprendimientoPasoVerificar({
       {!otpFalló && (
         <button type="submit" disabled={loading || codigoVerif.length !== 6}
           className="hc-btn hc-btn-primary hc-btn-lg w-full disabled:opacity-50"
-          style={{ background: 'var(--hc-primary)', borderColor: 'var(--hc-primary)', boxShadow: '0 4px 20px rgba(231,59,51,0.3)' }}>
+          style={{ background: 'var(--hc-primary-boton)', borderColor: 'var(--hc-primary-boton)', boxShadow: '0 4px 20px rgba(231,59,51,0.3)' }}>
           {loading ? 'Verificando…' : <TextoFlecha>Verificar y entrar al panel</TextoFlecha>}
         </button>
       )}

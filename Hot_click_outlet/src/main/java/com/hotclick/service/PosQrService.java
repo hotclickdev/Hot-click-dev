@@ -12,7 +12,7 @@ import java.util.Map;
 
 /**
  * Lógica de negocio para sesiones de pago QR del POS.
- * El cajero crea la sesión, el cliente escanea y paga (SINPE o Stripe).
+ * El cajero crea la sesión, el cliente escanea y paga (SINPE por ONVO).
  */
 @Service
 public class PosQrService {

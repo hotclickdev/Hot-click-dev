@@ -55,7 +55,7 @@ export default function TarjetaInstalarApp() {
         <button type="button" onClick={descartar} className={`${BOTON} border border-hc-n-200 bg-hc-n-0 text-hc-n-900 hover:bg-hc-n-50`}>
           {t('comprador.instalarApp.ahoraNo')}
         </button>
-        <button type="button" onClick={() => { void instalar() }} className={`${BOTON} gap-1.5 bg-hc-red-500 text-hc-n-0 hover:bg-hc-red-600`}>
+        <button type="button" onClick={() => { void instalar() }} className={`${BOTON} gap-1.5 bg-hc-primary-boton text-hc-n-0 hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press`}>
           <IconoFigma src={ICONOS_COMPRADOR.instalarDescargar} size={16} />
           {t('comprador.instalarApp.instalar')}
         </button>

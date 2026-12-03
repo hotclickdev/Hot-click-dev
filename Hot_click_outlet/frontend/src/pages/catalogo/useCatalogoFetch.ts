@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef, type Dispatch, type SetStateAction } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { productService, normalizeProduct } from '@/services/productService'
 import { marcaService } from '@/services/marcaService'
 import { colapsarGruposVariante } from './catalogoHelpers'
@@ -65,26 +65,21 @@ function listaDesdeRespuesta(data: unknown): ProductoBackend[] {
  * Fetch de productos, categorías y marcas del catálogo.
  * Carga el catálogo público completo (en lotes) para filtrar en el cliente.
  */
-export function useCatalogoFetch(
-  toast: ToastCatalogo,
-  page: number,
-  setPage: Dispatch<SetStateAction<number>>,
-  sort = 'default',
-) {
+export function useCatalogoFetch(toast: ToastCatalogo) {
   const [products, setProducts] = useState<Producto[]>([])
   const [categories, setCategories] = useState<CatalogCategoria[]>([])
   const [marcas, setMarcas] = useState<CatalogMarca[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
-  const paraVos = sort === 'para_vos'
 
-  const fetchProducts = useCallback(async (p = 0) => {
-    setLoading(true)
+  // La página visible no se toca aquí: vive en la URL (useCatalogoFiltros). Orden y filtros
+  // se aplican en el cliente, así que cambiar el orden no vuelve a pedir el catálogo.
+  // `loading` arranca en true; el reintento lo vuelve a poner antes de llamar.
+  const fetchProducts = useCallback(async () => {
     try {
       const todos = await cargarCatalogoCompleto((pg, size) => productService.getAll(pg, size))
       setProducts(colapsarGruposVariante(todos.map(normalizeProduct) as Producto[]))
       setError(false)
-      setPage(paraVos ? 0 : p)
     } catch {
       toast({ message: 'Error al cargar productos', type: 'error' })
       setError(true)
@@ -92,18 +87,12 @@ export function useCatalogoFetch(
     } finally {
       setLoading(false)
     }
-  }, [toast, setPage, paraVos])
+  }, [toast])
 
-  const initialPageRef = useRef(page)
-  const sortRef = useRef(sort)
   useEffect(() => {
-    if (sortRef.current !== sort) {
-      sortRef.current = sort
-      fetchProducts(paraVos ? 0 : initialPageRef.current)
-      return
-    }
-    fetchProducts(initialPageRef.current)
-  }, [fetchProducts, sort, paraVos])
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial del catálogo (los setState van después del await)
+    void fetchProducts()
+  }, [fetchProducts])
 
   useEffect(() => {
     productService.getCategories()
@@ -116,7 +105,10 @@ export function useCatalogoFetch(
     }).catch(() => toast({ message: 'Error al cargar marcas', type: 'error' }))
   }, [toast])
 
-  const retry = useCallback(() => fetchProducts(page), [fetchProducts, page])
+  const retry = useCallback(() => {
+    setLoading(true)
+    void fetchProducts()
+  }, [fetchProducts])
 
   return { products, categories, marcas, loading, error, retry }
 }

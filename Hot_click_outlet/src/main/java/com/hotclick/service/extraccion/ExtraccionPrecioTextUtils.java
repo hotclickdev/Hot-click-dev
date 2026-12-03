@@ -42,12 +42,28 @@ final class ExtraccionPrecioTextUtils {
             .orElse(0);
     }
 
+    private static final java.util.Set<String> TIENDAS = java.util.Set.of(
+        "amazon", "ebay", "walmart", "tiendamia", "encuentra24", "crautos", "linio",
+        "alibaba", "aliexpress", "mercadolibre", "bestbuy", "newegg");
+
+    /**
+     * Hallazgo 4: se compara contra las etiquetas del host (no por subcadena de toda la URL), así
+     * {@code http://10.0.0.1/?amazon} ya no pasa. El bloqueo de red interna lo hace ScrapingClient.
+     */
     static boolean esUrlEcommerce(String url) {
         if (url == null) return false;
-        String lower = url.toLowerCase(Locale.ROOT);
-        return lower.contains("amazon") || lower.contains("ebay") || lower.contains("walmart") ||
-               lower.contains("tiendamia") || lower.contains("encuentra24") || lower.contains("crautos") ||
-               lower.contains("linio") || lower.contains("alibaba") || lower.contains("aliexpress") ||
-               lower.contains("mercadolibre") || lower.contains("bestbuy") || lower.contains("newegg");
+        try {
+            java.net.URI uri = new java.net.URI(url.trim());
+            String esquema = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+            if (!esquema.equals("http") && !esquema.equals("https")) return false;
+            String host = uri.getHost();
+            if (host == null) return false;
+            for (String etiqueta : host.toLowerCase(Locale.ROOT).split("\\.")) {
+                if (TIENDAS.contains(etiqueta)) return true;
+            }
+            return false;
+        } catch (java.net.URISyntaxException e) {
+            return false;
+        }
     }
 }

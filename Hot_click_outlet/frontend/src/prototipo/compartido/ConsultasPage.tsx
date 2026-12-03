@@ -14,7 +14,7 @@ export default function ConsultasPage() {
       <main className="flex min-h-dvh flex-col">
         <header className="flex items-center gap-3 border-b border-hc-border px-5 pb-3 pt-14">
           <Link to={ruta('opciones')} className="text-xl font-bold" aria-label="Volver">←</Link>
-          <div className="flex size-9 items-center justify-center rounded-full bg-hc-primary text-sm font-bold text-white">H</div>
+          <div className="flex size-9 items-center justify-center rounded-full bg-hc-primary-boton text-sm font-bold text-white">H</div>
           <div>
             <p className="font-semibold">Asistente Hot</p>
             <p className="text-[11px] text-hc-muted">Inventario · Finanzas · Soporte</p>
@@ -34,7 +34,7 @@ export default function ConsultasPage() {
         </div>
         <form className="flex items-center gap-2 border-t border-hc-border px-5 py-3" onSubmit={(evento) => evento.preventDefault()}>
           <input className="min-h-11 flex-1 rounded-xl bg-hc-surface-2 px-3.5 text-sm" placeholder="Escribí tu consulta..." />
-          <button type="submit" className="flex size-10 items-center justify-center rounded-full bg-hc-primary text-white" aria-label="Enviar">
+          <button type="submit" className="flex size-10 items-center justify-center rounded-full bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-white" aria-label="Enviar">
             →
           </button>
         </form>
@@ -44,6 +44,6 @@ export default function ConsultasPage() {
 }
 
 function Burbuja({ lado, children }: { lado: 'bot' | 'user'; children: string }) {
-  const alineado = lado === 'user' ? 'ml-auto bg-hc-primary text-white' : 'bg-hc-surface-2 text-hc-text'
+  const alineado = lado === 'user' ? 'ml-auto bg-hc-primary-boton text-white' : 'bg-hc-surface-2 text-hc-text'
   return <p className={`max-w-[280px] rounded-2xl px-3.5 py-3 text-sm ${alineado}`}>{children}</p>
 }

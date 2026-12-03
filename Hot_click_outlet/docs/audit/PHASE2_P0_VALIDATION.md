@@ -1,5 +1,7 @@
 # Fase 2 — Validación P0/P1 y plan de remediación
 
+> **Histórico.** Este informe describe el estado de la fecha indicada. PayPal, Tilopay y Stripe ya fueron retirados; el pago vigente es solo ONVO (más efectivo/transferencia en POS). Ver `docs/archivo/README.md`.
+
 **Fecha:** 2026-09-22 (actualizado tras PR-A)  
 **Alcance:** confirmar o matizar hallazgos de [APP_AUDIT_MAP.md](APP_AUDIT_MAP.md) con relectura de código.  
 **Método:** validación estática reforzada. Runtime (prod `.env`, curl) marcado `⏳ RUNTIME`.

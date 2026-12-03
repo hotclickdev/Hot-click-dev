@@ -28,7 +28,7 @@ export function limpiarRetornoPagoVisitante(): void {
 }
 
 /**
- * Stripe/Onvo siguen devolviendo a `/pago/exito|cancelado` (backend fijo).
+ * ONVO sigue devolviendo a `/pago/exito|cancelado` (backend fijo).
  * Si el checkout vino de Visitante, remapear preservando `?order=…`.
  */
 export function destinoVisitanteDesdePago(pathname: string, search: string): string | null {

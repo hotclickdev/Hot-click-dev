@@ -199,8 +199,8 @@ Proyecto Spring Boot 3.4.4 con Java 21 (`pom.xml` fija `java.version=21`; el JDK
 | PUT | `/api/pedidos/{id}/guia` | Asignar guía de envío → notifica por email |
 | PUT | `/api/pedidos/{id}/envio` | Procesar envío con guía y costo |
 | POST | `/api/pedidos/{id}/notificar` | Enviar email de seguimiento al cliente |
-| POST | `/api/payment/checkout` | Iniciar pago Stripe |
-| POST | `/api/webhooks/stripe` | Webhook de pagos |
+| POST | `/api/payment/checkout` | Iniciar pago (ONVO) |
+| POST | `/api/webhooks/onvo` | Webhook de pagos ONVO |
 | GET | `/api/admin/dashboard/**` | KPIs para panel admin |
 
 ## Frontend — páginas y rutas
@@ -296,7 +296,7 @@ Un pedido aparece en finanzas automáticamente al marcarlo como ENTREGADO.
 | Anthropic (Claude) | console.anthropic.com → API Keys |
 | Supabase | supabase.com → Project → Settings → API |
 | SendGrid | app.sendgrid.com → Settings → API Keys |
-| Stripe | dashboard.stripe.com → Developers → API Keys |
+| ONVO | panel de ONVO → Desarrolladores → API Keys |
 | Clerk | dashboard.clerk.com → API Keys |
 | PostHog | us.posthog.com → Project Settings |
 | GitHub Token | github.com → Settings → Developer settings → PAT |

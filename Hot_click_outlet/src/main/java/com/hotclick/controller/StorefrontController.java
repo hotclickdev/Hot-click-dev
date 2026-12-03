@@ -151,8 +151,8 @@ public class StorefrontController {
 
         Empresa empresa = empresa(request);
         // QA5 ALTO: SINPE/Tarjeta de la tienda pagan por /api/payments/checkout (ONVO). Este alta sin pago queda
-        // solo para efectivo al recibir; SINPE con comprobante solo si hotclick.checkout.sinpe-manual.habilitado.
-        if (!metodoSinPasarelaPermitido(dto.getMetodoPago(), sinpeManualHabilitado)) {
+        // solo para efectivo al recibir; SINPE con comprobante (manual) está retirado.
+        if (!metodoSinPasarelaPermitido(dto.getMetodoPago())) {
             return ResponseEntity.status(409).body(ResponseDTO.error(MSG_PAGO_POR_ONVO));
         }
         // H1 (S1-56): topes de invitado e idempotencia fuera de la transacción del pedido.
@@ -175,13 +175,9 @@ public class StorefrontController {
 
     static final String MSG_PAGO_POR_ONVO = "Este método se paga en línea. Volvé al checkout para pagar con SINPE / Tarjeta.";
 
-    @org.springframework.beans.factory.annotation.Value("${hotclick.checkout.sinpe-manual.habilitado:false}")
-    private boolean sinpeManualHabilitado = false;
-
-    /** Solo efectivo (o SINPE manual habilitado por config) crea pedido sin pasar por ONVO. */
-    static boolean metodoSinPasarelaPermitido(String metodoPago, boolean sinpeManual) {
-        if ("EFECTIVO".equalsIgnoreCase(metodoPago)) return true;
-        return sinpeManual && "SINPE_MOVIL".equalsIgnoreCase(metodoPago);
+    /** Solo efectivo crea pedido sin pasar por ONVO. */
+    static boolean metodoSinPasarelaPermitido(String metodoPago) {
+        return "EFECTIVO".equalsIgnoreCase(metodoPago);
     }
 
     // ── Helpers privados ─────────────────────────────────────────────────────

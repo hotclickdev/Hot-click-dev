@@ -19,7 +19,7 @@ class ObservabilityHttpMetrics {
 
     Map<String, Object> circuitBreakers() {
         Map<String, Object> circuitBreakers = new LinkedHashMap<>();
-        for (String cbName : List.of("stripe", "hacienda", "claude", "supabase")) {
+        for (String cbName : List.of("hacienda", "claude", "supabase")) {
             try {
                 var cb = circuitBreakerRegistry.circuitBreaker(cbName);
                 var m  = cb.getMetrics();

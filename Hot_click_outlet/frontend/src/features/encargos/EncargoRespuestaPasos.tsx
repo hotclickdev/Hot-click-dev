@@ -59,7 +59,7 @@ export default function EncargoRespuestaPasos({
           type="button"
           onClick={() => { setModo('cotizar'); setPaso(0) }}
           className="w-full rounded-xl py-3 text-sm font-bold text-white"
-          style={{ backgroundColor: 'var(--hc-primary)' }}
+          style={{ backgroundColor: 'var(--hc-primary-boton)' }}
         >
           Cotizar y aprobar
         </button>

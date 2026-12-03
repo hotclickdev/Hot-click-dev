@@ -36,7 +36,7 @@ export default function EmprendeHero({ yaEsDuenio }: { yaEsDuenio: boolean }) {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
         className="inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-semibold mb-5"
-        style={{ backgroundColor: 'var(--hc-primary)', color: '#fff' }}
+        style={{ backgroundColor: 'var(--hc-primary-boton)', color: '#fff' }}
       >
         {t('emprende.heroBadge')}
       </motion.span>
@@ -79,7 +79,7 @@ export default function EmprendeHero({ yaEsDuenio }: { yaEsDuenio: boolean }) {
         <Link
           to="/registro-empresa"
           className="inline-flex items-center justify-center px-6 py-3.5 rounded-full text-sm font-semibold min-h-[44px] transition-transform hover:scale-[1.03] active:scale-[0.98]"
-          style={{ backgroundColor: 'var(--hc-primary)', color: '#fff' }}
+          style={{ backgroundColor: 'var(--hc-primary-boton)', color: '#fff' }}
         >
           {t('emprende.ctaCrear')}
         </Link>

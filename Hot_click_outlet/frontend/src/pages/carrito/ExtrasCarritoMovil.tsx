@@ -96,7 +96,7 @@ export function PieCarritoMovil({ total, onContinuar, onWhatsApp, oculto = false
         <img src={ICONOS_CHECKOUT.whatsapp} alt="" width={18} height={18} />
         {t('cart.whatsapp')}
       </button>
-      <button type="button" onClick={onContinuar} className="flex items-center justify-center rounded-[12px] bg-hc-red-500 px-4 py-[14px] text-[15px] font-semibold leading-[normal] text-hc-n-0">
+      <button type="button" onClick={onContinuar} className="flex items-center justify-center rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-4 py-[14px] text-[15px] font-semibold leading-[normal] text-hc-n-0">
         {t('cart.continuarPrecio', { precio: formatPrice(total) })}
       </button>
     </div>

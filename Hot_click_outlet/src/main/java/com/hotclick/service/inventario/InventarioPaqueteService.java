@@ -23,7 +23,7 @@ import com.hotclick.repository.ProductoRepository;
 import com.hotclick.repository.UsuarioRepository;
 import com.hotclick.service.producto.ProductoAltaService;
 import com.hotclick.service.StockService;
-import com.hotclick.service.SupabaseStorageService;
+import com.hotclick.service.ImageModerationService;
 import com.hotclick.utils.BarcodeNormalizer;
 import com.hotclick.utils.Constants;
 import com.hotclick.utils.InputSanitizer;
@@ -46,6 +46,18 @@ import java.util.UUID;
 @Service
 public class InventarioPaqueteService {
 
+    private com.hotclick.service.moderacion.ImagenUrlPermitida urlPermitida;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setUrlPermitida(com.hotclick.service.moderacion.ImagenUrlPermitida urlPermitida) {
+        this.urlPermitida = urlPermitida;
+    }
+
+    /** URL de imagen: solo objetos registrados y moderados por HotClick (ver ImagenUrlPermitida). */
+    private String imagenValida(String url, String actual) {
+        return urlPermitida == null ? url : urlPermitida.validar(url, actual);
+    }
+
     private static final int MAX_IMPORT_LINEAS = 500;
     /** Tope de listado admin — evita findAll sin límite (SCALE1). */
     private static final int MAX_LIST_PAQUETES = 100;
@@ -59,7 +71,7 @@ public class InventarioPaqueteService {
     private final CategoriaRepository categoriaRepo;
     private final ProductoAltaService productoAltaService;
     private final StockService stockService;
-    private final SupabaseStorageService storageService;
+    private final ImageModerationService moderacion;
     private final InputSanitizer sanitizer;
 
     public InventarioPaqueteService(
@@ -72,7 +84,7 @@ public class InventarioPaqueteService {
             CategoriaRepository categoriaRepo,
             ProductoAltaService productoAltaService,
             StockService stockService,
-            SupabaseStorageService storageService,
+            ImageModerationService moderacion,
             InputSanitizer sanitizer) {
         this.paqueteRepo = paqueteRepo;
         this.lineaRepo = lineaRepo;
@@ -83,7 +95,7 @@ public class InventarioPaqueteService {
         this.categoriaRepo = categoriaRepo;
         this.productoAltaService = productoAltaService;
         this.stockService = stockService;
-        this.storageService = storageService;
+        this.moderacion = moderacion;
         this.sanitizer = sanitizer;
     }
 
@@ -148,6 +160,7 @@ public class InventarioPaqueteService {
         PaqueteLinea linea = new PaqueteLinea();
         linea.setPaquete(paquete);
         InventarioPaqueteMapper.aplicarRequest(linea, request, sanitizer);
+        linea.setImagenUrl(imagenValida(linea.getImagenUrl(), null));
         if (linea.getEstado() == null) {
             linea.setEstado(PaqueteLinea.ESTADO_LISTO);
         }
@@ -164,6 +177,7 @@ public class InventarioPaqueteService {
         exigirEstado(paquete, PaqueteInventario.ESTADO_ABIERTO);
         PaqueteLinea linea = lineaRepo.findByIdAndPaqueteId(lineaId, paqueteId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Línea", lineaId));
+        String imagenAntes = linea.getImagenUrl();
         String barcode = normalizeBarcode(request.getBarcode());
         if (barcode != null) {
             lineaRepo.findByPaqueteIdAndBarcode(paqueteId, barcode)
@@ -174,6 +188,7 @@ public class InventarioPaqueteService {
                     });
         }
         InventarioPaqueteMapper.aplicarRequest(linea, request, sanitizer);
+        linea.setImagenUrl(imagenValida(linea.getImagenUrl(), imagenAntes));
         try {
             return PaqueteLineaDTO.from(lineaRepo.save(linea));
         } catch (DataIntegrityViolationException e) {
@@ -233,7 +248,7 @@ public class InventarioPaqueteService {
     }
 
     public String subirImagen(MultipartFile file) throws IOException {
-        return storageService.subirImagen(file, "inventario/paquetes");
+        return moderacion.subirPublica(file, "inventario/paquetes", "INVENTARIO");
     }
 
     @Transactional

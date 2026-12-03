@@ -6,7 +6,7 @@ import com.hotclick.dto.ResponseDTO;
 import com.hotclick.model.SolicitudServicio;
 import com.hotclick.repository.SolicitudServicioRepository;
 import com.hotclick.repository.UsuarioRepository;
-import com.hotclick.service.SupabaseStorageService;
+import com.hotclick.service.solicitud.SolicitudServicioFotos;
 import com.hotclick.service.TurnstileFormGuard;
 import com.hotclick.service.solicitud.SolicitudServicioEntrada;
 import jakarta.servlet.http.HttpServletRequest;
@@ -31,10 +31,10 @@ public class SolicitudServicioController {
 
     @Autowired private SolicitudServicioRepository solicitudRepo;
     @Autowired private UsuarioRepository usuarioRepo;
-    @Autowired private SupabaseStorageService supabaseStorageService;
+    @Autowired private SolicitudServicioFotos fotos;
     @Autowired private TurnstileFormGuard turnstileFormGuard;
 
-    /** Subir foto para una solicitud — devuelve la URL pública */
+    /** Subir foto para una solicitud — devuelve una referencia privada (ver SolicitudServicioFotos) */
     /*
      * FULL-01: sin Turnstile a propósito. El formulario sube cada foto al elegirla, en paralelo
      * y antes de que el widget emita su token; el token de Cloudflare es de un solo uso y lo
@@ -47,7 +47,8 @@ public class SolicitudServicioController {
         if (file == null || file.isEmpty())
             return ResponseEntity.badRequest().body(ResponseDTO.error("No se recibió ningún archivo"));
         try {
-            String url = supabaseStorageService.subirImagen(file, "Servicios/Solicitudes");
+            // Bucket privado + filtro de imágenes; la respuesta es una referencia que sin firma no sirve nada.
+            String url = fotos.subir(file);
             return ResponseEntity.ok(ResponseDTO.success("Foto subida", Map.of("url", url)));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
@@ -102,7 +103,7 @@ public class SolicitudServicioController {
             var usuario = usuarioRepo.findByCorreo(userDetails.getUsername())
                 .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado"));
             List<SolicitudServicio> lista = solicitudRepo.findByUsuarioIdOrderByFechaCreacionDesc(usuario.getId());
-            return ResponseEntity.ok(ResponseDTO.success("Solicitudes obtenidas", lista));
+            return ResponseEntity.ok(ResponseDTO.success("Solicitudes obtenidas", conFotosFirmadas(lista, false)));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error("Error: " + e.getMessage()));
         }
@@ -112,7 +113,50 @@ public class SolicitudServicioController {
     @GetMapping
     public ResponseEntity<ResponseDTO> listarTodas() {
         List<SolicitudServicio> lista = solicitudRepo.findAllByOrderByFechaCreacionDesc();
-        return ResponseEntity.ok(ResponseDTO.success("Solicitudes obtenidas", lista));
+        return ResponseEntity.ok(ResponseDTO.success("Solicitudes obtenidas", conFotosFirmadas(lista, true)));
+    }
+
+    /**
+     * Foto privada de una solicitud. Pública a nivel de ruta, pero solo responde con una firma válida y vigente,
+     * que se emite al ADMIN o al dueño de la solicitud al listar.
+     */
+    @GetMapping("/fotos/{nombre}")
+    public ResponseEntity<byte[]> verFoto(@PathVariable String nombre,
+                                          @RequestParam(name = "e", required = false) String e,
+                                          @RequestParam(name = "s", required = false) String s) {
+        try {
+            byte[] bytes = fotos.leerFirmada(nombre, e, s);
+            return ResponseEntity.ok()
+                .cacheControl(org.springframework.http.CacheControl.maxAge(java.time.Duration.ofMinutes(5)).cachePrivate())
+                .header("X-Content-Type-Options", "nosniff")
+                .header("Content-Security-Policy", "default-src 'none'")
+                .contentType(org.springframework.http.MediaType.parseMediaType(
+                    com.hotclick.service.storage.StorageUrlHelper.contentTypeImagen(nombre)))
+                .body(bytes);
+        } catch (IllegalArgumentException | RecursoNoEncontradoException ex) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    /** Tope de solicitudes por respuesta (vienen de la más nueva a la más vieja). */
+    private static final int MAX_LISTA = 1000;
+
+    /** Copias sin estado JPA (no se tocan las filas) con las referencias de fotos cambiadas por URLs firmadas. */
+    private List<SolicitudServicio> conFotosFirmadas(List<SolicitudServicio> lista, boolean admin) {
+        return lista.stream().limit(MAX_LISTA).map(o -> {
+            SolicitudServicio c = new SolicitudServicio();
+            c.setId(o.getId());
+            c.setUsuario(o.getUsuario());
+            c.setNombreContacto(o.getNombreContacto());
+            c.setTelefonoContacto(o.getTelefonoContacto());
+            c.setDescripcion(o.getDescripcion());
+            c.setPresupuesto(o.getPresupuesto());
+            c.setFotosUrls(fotos.firmarFotos(o.getFotosUrls(), admin));
+            c.setEstado(o.getEstado());
+            c.setNotasAdmin(o.getNotasAdmin());
+            c.setFechaCreacion(o.getFechaCreacion());
+            return c;
+        }).toList();
     }
 
     /** Cambiar estado — admin */

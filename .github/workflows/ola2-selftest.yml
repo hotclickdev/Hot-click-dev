@@ -16,7 +16,6 @@ on:
       - '.github/workflows/sonar-batch.yml'
       - '.github/workflows/e2e-gap-map.yml'
       - '.github/workflows/gate-authz.yml'
-      - '.github/workflows/restore-drill.yml'
       - '.github/workflows/ola2-selftest.yml'
       - 'docs/AGENTES_OLA2.md'
       - 'Hot_click_outlet/frontend/tests/pending/**'

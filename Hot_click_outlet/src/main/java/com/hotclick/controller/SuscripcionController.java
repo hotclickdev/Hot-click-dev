@@ -6,7 +6,6 @@ import com.hotclick.repository.PlanRepository;
 import com.hotclick.security.TenantContext;
 import com.hotclick.service.SuscripcionService;
 import com.hotclick.service.auth.AuthSupport;
-import com.stripe.exception.StripeException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,6 +33,20 @@ public class SuscripcionController {
     private final AuthSupport authSupport;
     private final com.hotclick.service.suscripcion.CobroSuscripcionService cobroSuscripcionService;
     private final com.hotclick.service.suscripcion.PreciosPlanesConfig preciosPlanes;
+
+    /** Oferta genérica de primer mes gratis (V264). Sin bean (tests con constructor) => diasPrueba 0. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hotclick.service.suscripcion.TrialPlanesPagoConfig trialPlanesPago;
+
+    /** Oferta de meses gratis con el cupo de Emprendedor (calculada en el servidor). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hotclick.service.suscripcion.OfertaMesesGratis ofertaMeses;
+
+    private int diasPrueba(String plan) {
+        if (ofertaMeses != null) return ofertaMeses.diasOferta(plan);
+        return trialPlanesPago == null ? 0 : trialPlanesPago.diasOferta(plan);
+    }
+
     private final com.hotclick.security.PropietarioGuard propietarioGuard;
     /** MEDIO-3: opcional para no romper los slices MVC que no lo declaran; sin él el endpoint responde 503. */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -86,8 +99,10 @@ public class SuscripcionController {
             Map<String, Object> m = com.hotclick.service.suscripcion.PlanPublicoMapper.base(p);
             m.put("precioUsd", preciosPlanes.precioPublicoUsd(p.nombre()).orElseThrow(
                 () -> new com.hotclick.exception.PlanSinPrecioException(p.nombre())));
+            m.put("moneda", preciosPlanes.monedaPublica().orElse(null));
             m.put("comisionPorcentaje", p.comisionPorcentaje());
             m.put("comisionMinimaCrc", 0); // V185: sin mínimo por venta
+            m.put("diasPrueba", diasPrueba(p.nombre()));
             return m;
         }).toList();
         return ResponseEntity.ok(result);
@@ -146,24 +161,6 @@ public class SuscripcionController {
         return cambiarPlan(planId, request);
     }
 
-    /** Genera URL del Customer Portal de Stripe (auto-gestión de pago/facturación). */
-    @PostMapping("/portal")
-    @PreAuthorize("hasAnyRole('EMPRENDEDOR', 'ADMIN')")
-    public ResponseEntity<Map<String, Object>> crearPortal() {
-        Long empresaId = TenantContext.get();
-        if (empresaId == null) return ResponseEntity.status(401).build();
-        if (!propietarioGuard.puedeGestionarEmpresa(empresaId)) return soloPropietario(); // QA3-012
-        try {
-            String url = suscripcionService.crearPortalUrl(empresaId);
-            return ResponseEntity.ok(Map.of("portalUrl", url));
-        } catch (StripeException e) {
-            log.error("[billing] Error creando portal empresa={}: {}", empresaId, e.getMessage());
-            return ResponseEntity.status(502).body(Map.of(KEY_ERROR, "Error con Stripe"));
-        } catch (IllegalStateException e) {
-            return ResponseEntity.badRequest().body(Map.of(KEY_ERROR, MSG_SOLICITUD));
-        }
-    }
-
     /** Cancela la suscripción activa (al final del período por defecto). */
     @PostMapping("/cancelar")
     @PreAuthorize("hasRole('EMPRENDEDOR')")
@@ -189,9 +186,6 @@ public class SuscripcionController {
             return ResponseEntity.status(422).body(Map.of(
                 KEY_ERROR, com.hotclick.exception.CambioPlanRequiereSolicitudException.MENSAJE,
                 KEY_CODIGO, com.hotclick.exception.CambioPlanRequiereSolicitudException.CODIGO));
-        } catch (StripeException e) {
-            log.error("[billing] Error cancelando empresa={}: {}", empresaId, e.getMessage());
-            return ResponseEntity.status(502).body(Map.of(KEY_ERROR, "Error con Stripe"));
         } catch (NoSuchElementException e) {
             return ResponseEntity.badRequest().body(Map.of(KEY_ERROR, MSG_SOLICITUD));
         }

@@ -32,7 +32,7 @@ describe('Buscar con una foto · explicación y privacidad', () => {
     const src = readFileSync(resolve(aqui, 'BusquedaFotoPage.tsx'), 'utf8')
     expect(src).toContain('h-12')
     expect(src).toContain('rounded-[12px]')
-    expect(src).toContain('bg-hc-red-500')
+    expect(src).toContain('bg-hc-primary-boton')
     expect(src).not.toContain('rounded-xl')
     expect(src).toContain("t('search.photoPrivacy')")
   })

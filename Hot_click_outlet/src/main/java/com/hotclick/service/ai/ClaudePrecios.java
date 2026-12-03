@@ -20,6 +20,12 @@ import java.util.concurrent.atomic.AtomicReference;
  * input US$3.00 · output US$15.00 · cache read US$0.30 · cache write (5 min) US$3.75; configurable con
  * {@code ia.precio.sonnet.*}. Ver {@link #paraModelo(String)}.
  *
+ * <p>Tarifa aparte para Claude Haiku 5.5 ({@code claude-haiku-5-5}, filtro de imágenes), tarifa pública
+ * (platform.claude.com/docs/en/about-claude/pricing, consultada 2-dic-2026): hasta 100.000 tokens de prompt
+ * input US$0.10 · output US$0.50 · cache read US$0.01 · cache write (5 min) US$0.125; con prompts de más de
+ * 100.000 tokens (entrada + caché): US$0.50 · US$2.50 · US$0.05 · US$0.625. Es ~10 veces menor que Haiku 4.5:
+ * costear 5.5 con la tarifa de 4.5 inflaría el costo ~10x. Ver {@link #costoUsdModelo}.
+ *
  * <p>Los precios se validan al construir: negativos, NaN o infinitos hacen fallar el arranque
  * (mejor no levantar que mostrar costos falsos en el panel).
  *
@@ -39,7 +45,22 @@ public class ClaudePrecios {
     public static final double SONNET_CACHE_LECTURA_POR_M_DEFECTO = 0.30;
     public static final double SONNET_CACHE_ESCRITURA_POR_M_DEFECTO = 3.75;
 
+    public static final double HAIKU55_INPUT_POR_M = 0.10;
+    public static final double HAIKU55_OUTPUT_POR_M = 0.50;
+    public static final double HAIKU55_CACHE_LECTURA_POR_M = 0.01;
+    public static final double HAIKU55_CACHE_ESCRITURA_POR_M = 0.125;
+    public static final double HAIKU55_LARGO_INPUT_POR_M = 0.50;
+    public static final double HAIKU55_LARGO_OUTPUT_POR_M = 2.50;
+    public static final double HAIKU55_LARGO_CACHE_LECTURA_POR_M = 0.05;
+    public static final double HAIKU55_LARGO_CACHE_ESCRITURA_POR_M = 0.625;
+    /** Haiku 5.5 cobra la tarifa alta si el prompt (entrada + caché) supera este número de tokens. */
+    public static final long HAIKU55_UMBRAL_PROMPT_LARGO = 100_000L;
+
     private static final double MILLON = 1_000_000.0;
+    private static final ClaudePrecios HAIKU55 = new ClaudePrecios(HAIKU55_INPUT_POR_M,
+        HAIKU55_OUTPUT_POR_M, HAIKU55_CACHE_LECTURA_POR_M, HAIKU55_CACHE_ESCRITURA_POR_M, null, false);
+    private static final ClaudePrecios HAIKU55_LARGO = new ClaudePrecios(HAIKU55_LARGO_INPUT_POR_M,
+        HAIKU55_LARGO_OUTPUT_POR_M, HAIKU55_LARGO_CACHE_LECTURA_POR_M, HAIKU55_LARGO_CACHE_ESCRITURA_POR_M, null, false);
     private static final ClaudePrecios SONNET_DEFECTO = new ClaudePrecios(SONNET_INPUT_POR_M_DEFECTO,
         SONNET_OUTPUT_POR_M_DEFECTO, SONNET_CACHE_LECTURA_POR_M_DEFECTO, SONNET_CACHE_ESCRITURA_POR_M_DEFECTO, null, false);
     private static final AtomicReference<ClaudePrecios> ACTUAL = new AtomicReference<>(
@@ -104,14 +125,36 @@ public class ClaudePrecios {
     }
 
     /**
-     * Tarifa que corresponde al modelo: Sonnet ({@code ia.precio.sonnet.*}) si el id contiene
-     * "sonnet"; si no, la tarifa principal (Haiku 4.5 por defecto).
+     * Tarifa que corresponde al modelo: Haiku 5.5 (tarifa fija, hasta 100K de prompt) si el id
+     * contiene "haiku-5"; Sonnet ({@code ia.precio.sonnet.*}) si contiene "sonnet"; si no, la tarifa
+     * principal (Haiku 4.5 por defecto).
      */
     public ClaudePrecios paraModelo(String modelo) {
+        if (esHaiku5(modelo)) {
+            return HAIKU55;
+        }
         if (sonnet != null && modelo != null && modelo.toLowerCase(java.util.Locale.ROOT).contains("sonnet")) {
             return sonnet;
         }
         return this;
+    }
+
+    private static boolean esHaiku5(String modelo) {
+        return modelo != null && modelo.toLowerCase(java.util.Locale.ROOT).contains("haiku-5");
+    }
+
+    /**
+     * Costo USD según el modelo realmente usado. Para Haiku 5.5 aplica la tarifa de prompts de más de
+     * 100.000 tokens (entrada + caché) cuando corresponde; para el resto usa {@link #paraModelo}.
+     */
+    public double costoUsdModelo(String modelo, long tokensEntrada, long tokensSalida,
+                                 long tokensCacheLectura, long tokensCacheEscritura) {
+        if (esHaiku5(modelo)) {
+            long prompt = tokensEntrada + tokensCacheLectura + tokensCacheEscritura;
+            ClaudePrecios t = prompt > HAIKU55_UMBRAL_PROMPT_LARGO ? HAIKU55_LARGO : HAIKU55;
+            return t.costoUsd(tokensEntrada, tokensSalida, tokensCacheLectura, tokensCacheEscritura);
+        }
+        return paraModelo(modelo).costoUsd(tokensEntrada, tokensSalida, tokensCacheLectura, tokensCacheEscritura);
     }
 
     /** Tarifa de Sonnet 4.6 configurada (para mostrarla en el panel). */

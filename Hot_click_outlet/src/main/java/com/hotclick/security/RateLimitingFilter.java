@@ -67,7 +67,6 @@ import java.util.Map;
  *   /api/marcas/publicas           →  60 / 60s
  *   /api/categorias/**             →  60 / 60s
  *   /api/blog/publico/**           →  60 / 60s
- *   /api/gift-cards/validar        →  30 / 60s  (además 10 / 60s por usuario, fail-closed, en el controlador)
  *   /api/public/pedidos/seguimiento/** → 20 / 60s
  *   /api/public/tienda-rapida/**   →  20 / 60s
  *   /api/auth/equipo-invitacion/** →  20 / 60s  (no hay GET hoy; por si alguien lo agrega o prueba el path viejo)
@@ -188,7 +187,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         new PrefixLimit("/api/pedidos/", "/notificar", 5, 60, true),   // 5 notificar calls/min per IP
         // Borrado de datos con contraseña: frena adivinar la contraseña por esta ruta
         new PrefixLimit("/api/admin/reset-", null, 10, 300, true),
-        // QR de pago POS público: cada POST crea checkout o intento en ONVO/Stripe
+        // QR de pago POS público: cada POST crea un intento de pago en ONVO
         new PrefixLimit("/api/pos/qr/pago/", null, 10, 60, true),
         // MEDIO 3: generar QR del POS reserva stock; frena ráfagas por IP (va después de /pago/: gana el primero)
         new PrefixLimit("/api/pos/qr", null, 30, 60),
@@ -216,9 +215,9 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         new GetLimit("/api/hacienda/contribuyente",      10,  60), // proxy a API Hacienda CR
         // Estado del QR POS consulta ONVO en cada llamada; cajero (3 s) y cliente (2,5 s) suelen compartir IP
         new GetLimit("/api/pos/qr/pago",               120,  60),
-        // Segunda capa por IP (la principal es por usuario, fail-closed, en GiftCardController): probar códigos con saldo
-        new GetLimit("/api/gift-cards/validar",          30,  60),
-        new GetLimit("/api/img",                         60,  60),
+        // Una grilla de catálogo pide 20-40 miniaturas (con srcset); los anchos van redondeados y
+        // nginx debería cachear /api/img, así que el tope frena abuso sin romper una página normal.
+        new GetLimit("/api/img",                        300,  60),
         new GetLimit("/api/convenios/publicos",          60,  60),
         new GetLimit("/api/marcas/publicas",             60,  60),
         new GetLimit("/api/categorias",                  60,  60),

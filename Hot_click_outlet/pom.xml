@@ -106,13 +106,6 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- Lombok -->
-        <dependency>
-            <groupId>org.projectlombok</groupId>
-            <artifactId>lombok</artifactId>
-            <optional>true</optional>
-        </dependency>
-
         <!-- OpenAPI/Swagger -->
         <dependency>
             <groupId>org.springdoc</groupId>
@@ -224,13 +217,6 @@
             <version>5.16.0</version>
         </dependency>
 
-        <!-- Stripe Java SDK — Billing Engine (F14) -->
-        <dependency>
-            <groupId>com.stripe</groupId>
-            <artifactId>stripe-java</artifactId>
-            <version>26.5.1</version>
-        </dependency>
-
         <!-- Micrometer — métricas de aplicación (F29 observabilidad)
              Solo micrometer-core; sin actuator para mantener la decisión de seguridad.
              Permite @Timed, MeterRegistry y contadores para llamadas a servicios externos. -->
@@ -244,7 +230,7 @@
         <dependency>
             <groupId>io.github.resilience4j</groupId>
             <artifactId>resilience4j-spring-boot3</artifactId>
-            <version>2.2.0</version>
+            <version>2.4.0</version>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -258,17 +244,18 @@
             <version>0.4.21</version>
         </dependency>
 
+        <!-- Lector WebP para ImageIO (BSD-3, Java puro): permite re-codificar WebP a JPG/PNG sin metadatos
+             y moderar WebP. Solo lectura; no hay escritor WebP. -->
+        <dependency>
+            <groupId>com.twelvemonkeys.imageio</groupId>
+            <artifactId>imageio-webp</artifactId>
+            <version>3.15.3</version>
+        </dependency>
+
         <!-- AWS SDK v2 — S3 (reemplaza Supabase Storage) -->
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>s3</artifactId>
-            <version>2.25.60</version>
-        </dependency>
-
-        <!-- AWS SDK v2 — Rekognition (moderación de contenido en imágenes) -->
-        <dependency>
-            <groupId>software.amazon.awssdk</groupId>
-            <artifactId>rekognition</artifactId>
             <version>2.25.60</version>
         </dependency>
 
@@ -328,12 +315,6 @@
                     <profiles>
                         <profile>local</profile>
                     </profiles>
-                    <excludes>
-                        <exclude>
-                            <groupId>org.projectlombok</groupId>
-                            <artifactId>lombok</artifactId>
-                        </exclude>
-                    </excludes>
                 </configuration>
             </plugin>
             <plugin>

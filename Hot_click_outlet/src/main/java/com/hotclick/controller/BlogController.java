@@ -21,6 +21,7 @@ public class BlogController {
     @Autowired private BlogEntradaRepository repo;
     @Autowired private InputSanitizer sanitizer;
     @Autowired private com.hotclick.service.TextModerationService textModerationService;
+    @Autowired(required = false) private com.hotclick.service.moderacion.ImagenUrlPermitida urlPermitida;
 
     /** Público — solo publicados */
     @GetMapping("/publico")
@@ -94,7 +95,9 @@ public class BlogController {
         e.setTitulo(datos.titulo() == null ? null : sanitizer.cleanWithLimit(datos.titulo(), 200));
         e.setResumen(datos.resumen() == null ? null : sanitizer.cleanWithLimit(datos.resumen(), 400));
         e.setContenido(datos.contenido() == null ? null : sanitizer.cleanRichText(datos.contenido()));
-        e.setImagenUrl(datos.imagenUrl() == null ? null : sanitizer.cleanWithLimit(datos.imagenUrl(), 500));
+        String img = datos.imagenUrl() == null || urlPermitida == null ? datos.imagenUrl()
+            : urlPermitida.validar(datos.imagenUrl(), e.getImagenUrl());
+        e.setImagenUrl(img == null ? null : sanitizer.cleanWithLimit(img, 500));
         if (datos.slug() != null && !datos.slug().isBlank()) e.setSlug(sanitizer.cleanSlug(datos.slug()));
     }
 

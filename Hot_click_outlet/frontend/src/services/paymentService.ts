@@ -51,7 +51,7 @@ export const paymentService = {
 
   // ── SINPE Móvil — flujo completo ─────────────────────────────────────────
 
-  /** Checkout SINPE autenticado → crea pedido en PENDIENTE_COMPROBANTE. */
+  /** Checkout SINPE autenticado → crea el pedido PENDIENTE y el intent SINPE de ONVO (sin comprobante). */
   sinpeCheckout(payload: CheckoutPayload) {
     return api.post('/sinpe/checkout', payload)
   },
@@ -59,26 +59,6 @@ export const paymentService = {
   /** Checkout SINPE para invitados. */
   guestSinpeCheckout(payload: CheckoutPayload) {
     return api.post('/sinpe/guest-checkout', payload)
-  },
-
-  /**
-   * Sube el comprobante de pago SINPE (autenticado).
-   * FormData fields: imagen, nombreRemitente, cedulaRemitente?, telefonoRemitente?
-   */
-  subirComprobanteSinpe(numeroPedido: string, formData: FormData) {
-    return api.post(`/sinpe/${numeroPedido}/comprobante`, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    })
-  },
-
-  /**
-   * Sube el comprobante de pago SINPE (invitado).
-   * FormData fields: imagen, nombreRemitente, correoUsuario, cedulaRemitente?, telefonoRemitente?
-   */
-  guestSubirComprobanteSinpe(numeroPedido: string, formData: FormData) {
-    return api.post(`/sinpe/guest/${numeroPedido}/comprobante`, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    })
   },
 
   // ── Admin SINPE — comprobantes (nuevo flujo) ──────────────────────────────

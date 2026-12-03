@@ -217,7 +217,7 @@ export default function MentalModelCoach() {
                 if (esUltimo) cerrarSpotlight()
                 else setPasoIdx((i) => i + 1)
               }}
-              className="min-h-10 rounded-xl bg-hc-primary px-4 text-xs font-bold text-white"
+              className="min-h-10 rounded-xl bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-4 text-xs font-bold text-white"
             >
               {esUltimo ? (forzar ? 'Listo' : 'Entendido') : 'Siguiente'}
             </button>
@@ -282,7 +282,7 @@ function WelcomeModal({
               <button
                 type="button"
                 onClick={onTour}
-                className="min-h-12 w-full rounded-[14px] bg-hc-primary text-sm font-bold text-white"
+                className="min-h-12 w-full rounded-[14px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-sm font-bold text-white"
               >
                 Empezar guías
               </button>

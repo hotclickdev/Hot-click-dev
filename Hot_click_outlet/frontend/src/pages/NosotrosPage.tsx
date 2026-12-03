@@ -129,7 +129,7 @@ export default function NosotrosPage() {
         <section className="px-4 pt-[18px] lg:px-0">
           <div className="flex flex-col gap-3 rounded-[16px] border border-hc-n-200 bg-hc-n-0 p-4">
             <p className="text-[14px] leading-5 text-hc-n-600">{t('nosotros.ctaSub')}</p>
-            <Link to="/contacto" className="flex items-center justify-center rounded-[12px] bg-hc-red-500 px-4 py-[13px] text-[14px] font-semibold text-hc-n-0">
+            <Link to="/contacto" className="flex items-center justify-center rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-4 py-[13px] text-[14px] font-semibold text-hc-n-0">
               {t('nosotros.ctaBtn')}
             </Link>
           </div>
