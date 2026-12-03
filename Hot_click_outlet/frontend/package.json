@@ -29,7 +29,7 @@
     "@refinedev/core": "5.0.12",
     "@sentry/react": "^10.59.0",
     "@simplewebauthn/browser": "^13.3.0",
-    "@tanstack/react-query": "^5.100.9",
+    "@tanstack/react-query": "^5.108.4",
     "@tensorflow/tfjs-backend-webgl": "4.22.0",
     "@tensorflow/tfjs-core": "4.22.0",
     "@tensorflow/tfjs-layers": "4.22.0",
