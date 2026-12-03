@@ -17,16 +17,23 @@ public class CatalogoImageRelocationService {
 
     private final ImageModerationService moderacion;
     private final CatalogoImportValidator validator;
+    private final PaginasPdfPendientes paginasPdf;
 
     public CatalogoImageRelocationService(ImageModerationService moderacion,
-                                          CatalogoImportValidator validator) {
+                                          CatalogoImportValidator validator,
+                                          PaginasPdfPendientes paginasPdf) {
         this.moderacion = moderacion;
         this.validator = validator;
+        this.paginasPdf = paginasPdf;
     }
 
     public String reubicarImagenEnS3(String urlOrigen) {
         if (urlOrigen == null || urlOrigen.isBlank()) {
             return null;
+        }
+        if (PaginasPdfPendientes.esReferencia(urlOrigen)) {
+            // Hallazgo 11: la página del PDF se publica recién ahora que el vendedor confirmó, y pasa por el filtro.
+            return paginasPdf.publicar(urlOrigen, this::subirPaginaPdf);
         }
         if (!s3PublicUrl.isBlank() && urlOrigen.startsWith(s3PublicUrl)) {
             // Ya es de nuestro bucket: solo vale si el sistema la registró y el filtro la deja usar.
@@ -48,6 +55,15 @@ public class CatalogoImageRelocationService {
             return moderacion.subirDescargada(bytes, urlOrigen, contentType, "productos/import", "IMPORT");
         } catch (Exception e) {
             log.warn("[import] no se pudo reubicar imagen {} en S3: {}", urlOrigen, e.getMessage());
+            return null;
+        }
+    }
+
+    private String subirPaginaPdf(byte[] jpg) {
+        try {
+            return moderacion.subirBytes(jpg, "jpg", "productos/pdf-import", "PDF");
+        } catch (Exception e) {
+            log.warn("[import-pdf] no se pudo publicar la página confirmada: {}", e.getClass().getSimpleName());
             return null;
         }
     }
