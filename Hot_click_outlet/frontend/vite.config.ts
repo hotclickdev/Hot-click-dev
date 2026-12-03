@@ -127,7 +127,10 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,png}', '*.svg'],
         // email/: íconos de los correos, no son de la app. Si un precache falla, el SW no se instala (QA-PROD-2).
         // assets/aviso-desnudez-* y assets/modelos/: TensorFlow.js y el modelo nsfwjs se bajan solo al elegir una foto.
-        globIgnores: ['**/node_modules/**', 'brand/**', 'admin/**', 'email/**', 'assets/aviso-desnudez-*', 'assets/modelos/**'],
+        // para-negocios/: landing estática servida por Spring (LandingParaNegociosController), no es de la app.
+        globIgnores: ['**/node_modules/**', 'brand/**', 'admin/**', 'email/**', 'assets/aviso-desnudez-*', 'assets/modelos/**', 'para-negocios/**'],
+        // Sin esto, el SW respondería /para-negocios con el index.html de la SPA.
+        navigateFallbackDenylist: [/^\/para-negocios(\/|$)/],
         runtimeCaching: [
           // /api/inventario → NetworkOnly: lookup de barcode y stock deben ser en vivo.
           // Cachear aquí mostraría cantidades o matches obsoletos en captura offline.
