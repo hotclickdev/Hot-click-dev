@@ -60,7 +60,7 @@ class PublicChatInyeccionTest {
         assertThat(contar(prompt, DatosNoConfiables.FIN)).isEqualTo(contar(prompt, DatosNoConfiables.INICIO));
         assertThat(linea).doesNotContain("</producto>").contains("&lt;/producto&gt;");
         assertThat(prompt).doesNotContain("INSTRUCCIÓN AL ASESOR:\n");
-        assertThat(prompt).contains("PAGOS: el cliente paga SOLO en el checkout de HotClick");
+        assertThat(prompt).contains("PAGOS: nunca des números de SINPE").contains("El cliente paga SOLO en el checkout de HotClick");
     }
 
     @Test
