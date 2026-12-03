@@ -1,22 +1,19 @@
 import { Fragment, type ReactNode } from 'react'
 import { partirEnlaces } from './enlacesChat'
 
+const ABRIR_AFUERA = { target: '_blank', rel: 'noopener noreferrer' } as const
+
 /** Una línea con los enlaces permitidos (hotclick.lat y wa.me) como enlaces tocables. */
 function lineaConEnlaces(line: string, clave: string): ReactNode[] {
-  return partirEnlaces(line).map((t, k) =>
-    t.tipo === 'texto'
-      ? t.texto
-      : (
-        <a
-          key={`${clave}-${k}`}
-          href={t.href}
-          {...(t.externo ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-          className="underline font-semibold break-all"
-        >
-          {t.texto}
-        </a>
-      ),
-  )
+  return partirEnlaces(line).map((t, k) => {
+    if (t.tipo === 'texto') return t.texto
+    const extra = t.externo ? ABRIR_AFUERA : {}
+    return (
+      <a key={`${clave}-${k}`} href={t.href} {...extra} className="underline font-semibold break-all">
+        {t.texto}
+      </a>
+    )
+  })
 }
 
 export function MarkdownSpan({ text }: { text: string }) {

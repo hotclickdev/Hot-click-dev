@@ -135,10 +135,11 @@ public class FiltroSalidaIa {
      * enlace directo al checkout.
      */
     public String filtrarParaComprador(String texto, boolean ingles, Contexto ctx) {
-        Contexto c = ctx == null ? Contexto.NINGUNO : ctx;
-        String filtrado = filtrarSinNota(texto, c.whatsappTienda());
-        if (filtrado == null || !requiereNotaPago(texto, c)) return filtrado;
-        return filtrado.stripTrailing() + "\n\n" + notaPago(ingles, c.enlacePago());
+        String wa = ctx == null ? null : ctx.whatsappTienda();
+        String enlace = ctx == null ? null : ctx.enlacePago();
+        String filtrado = filtrarSinNota(texto, wa);
+        if (filtrado == null || !requiereNotaPago(texto, ctx)) return filtrado;
+        return filtrado.stripTrailing() + "\n\n" + notaPago(ingles, enlace);
     }
 
     /** true si el texto menciona un medio de pago y no remite ya al checkout. */

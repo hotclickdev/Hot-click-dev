@@ -8,7 +8,13 @@
 export type TrozoTexto = { tipo: 'texto'; texto: string } | { tipo: 'enlace'; texto: string; href: string; externo: boolean }
 
 const CANDIDATO = /https:\/\/[^\s<>"'`()[\]]+/g
-const PUNTUACION_FINAL = /[.,;:!?¡¿*_~]+$/
+const PUNTUACION_FINAL = '.,;:!?¡¿*_~'
+
+function sinPuntuacionFinal(url: string): string {
+  let fin = url.length
+  while (fin > 0 && PUNTUACION_FINAL.includes(url[fin - 1])) fin--
+  return url.slice(0, fin)
+}
 const WA_ME = /^https:\/\/wa\.me\/\d{8,15}$/
 
 export function enlacePermitido(url: string): { href: string; externo: boolean } | null {
@@ -31,7 +37,7 @@ export function partirEnlaces(texto: string): TrozoTexto[] {
   for (const m of texto.matchAll(CANDIDATO)) {
     const inicio = m.index ?? 0
     const crudo = m[0]
-    const sinPunto = crudo.replace(PUNTUACION_FINAL, '')
+    const sinPunto = sinPuntuacionFinal(crudo)
     const ok = enlacePermitido(sinPunto)
     if (!ok) continue
     if (inicio > desde) trozos.push({ tipo: 'texto', texto: texto.slice(desde, inicio) })

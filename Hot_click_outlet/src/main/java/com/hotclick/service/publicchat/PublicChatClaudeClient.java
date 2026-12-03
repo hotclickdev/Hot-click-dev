@@ -167,7 +167,12 @@ public class PublicChatClaudeClient {
     static String slugSeguro(Object slug) {
         if (slug == null) return null;
         String s = String.valueOf(slug).trim();
-        return s.length() <= 100 && s.matches("[a-z0-9]+(?:-[a-z0-9]+)*") ? s : null;
+        if (s.isEmpty() || s.length() > 100 || s.startsWith("-") || s.endsWith("-") || s.contains("--")) return null;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-')) return null;
+        }
+        return s;
     }
 
     /** Datos mínimos de tienda para el prompt público. */

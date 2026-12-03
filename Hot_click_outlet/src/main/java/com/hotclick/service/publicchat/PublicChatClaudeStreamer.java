@@ -113,7 +113,7 @@ class PublicChatClaudeStreamer {
 
             HTTP.sendAsync(request, HttpResponse.BodyHandlers.ofLines())
                 .thenAccept(response -> enviarDeltas(log, emitter, empresaId, response.body(), smartOpts,
-                    fallbackFiltrado, isEnglish, ctx))
+                    fallbackFiltrado, new FiltroSalidaStream(filtroSalida, isEnglish, ctx)))
                 .exceptionally(ex -> {
                     enviarFallback(log, emitter, fallbackFiltrado, smartOpts, ex);
                     return null;
@@ -151,15 +151,15 @@ class PublicChatClaudeStreamer {
     void enviarDeltas(Logger log, SseEmitter emitter, Long empresaId,
                       Stream<String> lineas,
                       List<String> smartOpts, String fallback, boolean isEnglish) {
-        enviarDeltas(log, emitter, empresaId, lineas, smartOpts, fallback, isEnglish, FiltroSalidaIa.Contexto.NINGUNO);
+        enviarDeltas(log, emitter, empresaId, lineas, smartOpts, fallback,
+            new FiltroSalidaStream(filtroSalida, isEnglish));
     }
 
+    /** Igual, con el filtro ya armado (WhatsApp de atención y enlace de pago de esta conversación). */
     void enviarDeltas(Logger log, SseEmitter emitter, Long empresaId,
                       Stream<String> lineas,
-                      List<String> smartOpts, String fallback, boolean isEnglish,
-                      FiltroSalidaIa.Contexto ctx) {
+                      List<String> smartOpts, String fallback, FiltroSalidaStream filtro) {
         try {
-            FiltroSalidaStream filtro = new FiltroSalidaStream(filtroSalida, isEnglish, ctx);
             long[] uso = new long[4];
             lineas.forEach(line -> {
                 acumularUso(line, uso);
