@@ -387,7 +387,7 @@ class TelegramBotIntegrationTest extends BaseIntegrationTest {
         postUpdate(mensajeTexto(CHAT_ID, "¿qué me recomendás mejorar?")); // sin keywords de fallback
 
         // La rama de texto libre es async — el webhook responde 200 al instante
-        verify(bot, timeout(3000)).enviarMensaje(eq(CHAT_ID), contains("cuota"), anyList(), eq(false));
+        verify(bot, timeout(3000)).enviarMensajeIa(eq(CHAT_ID), contains("cuota"), anyList());
     }
 
     @Test
@@ -660,6 +660,7 @@ class TelegramBotIntegrationTest extends BaseIntegrationTest {
         verify(bot, never()).enviarMensaje(eq(555_006L), anyString());
         verify(bot, never()).enviarMensaje(eq(555_006L), anyString(), any());
         verify(bot, never()).enviarMensaje(eq(555_006L), anyString(), any(), anyBoolean());
+        verify(bot, never()).enviarMensajeIa(eq(555_006L), anyString(), any());
     }
 
     @Test

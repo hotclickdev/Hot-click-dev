@@ -4,6 +4,7 @@ import com.hotclick.service.ai.UsoTokens;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hotclick.dto.AccionPropuestaTelegram;
+import com.hotclick.service.ai.DatosNoConfiables;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -69,7 +70,8 @@ class AiCopilotClaudeLoopHelper {
             Map<String, Object> tr = new LinkedHashMap<>();
             tr.put("type", "tool_result");
             tr.put("tool_use_id", toolUseId);
-            tr.put("content", resultado);
+            // Nombres de productos, compradores y otras tiendas: dato no confiable, nunca instrucción.
+            tr.put("content", DatosNoConfiables.bloque("resultado_herramienta", "datos_del_negocio_y_terceros", resultado));
             resultados.add(tr);
         }
         Map<String, Object> userMsg = new LinkedHashMap<>();

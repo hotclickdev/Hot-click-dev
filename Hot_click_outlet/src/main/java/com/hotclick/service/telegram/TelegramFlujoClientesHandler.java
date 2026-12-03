@@ -85,7 +85,7 @@ public class TelegramFlujoClientesHandler {
         try {
             String respuesta = aiCopilotService.crossSellCliente(empresaId, clienteId);
             if (respuesta != null) {
-                bot.enviarMensaje(chatId, respuesta, null, false);
+                bot.enviarMensajeIa(chatId, respuesta, null);
                 return;
             }
             String fallback = crossSellFallback(empresaId, clienteId);
