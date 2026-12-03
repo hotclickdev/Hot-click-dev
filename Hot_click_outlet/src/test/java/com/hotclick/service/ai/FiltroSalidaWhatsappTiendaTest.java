@@ -111,4 +111,21 @@ class FiltroSalidaWhatsappTiendaTest {
         out.append(s.cerrar());
         assertThat(out.toString()).contains("https://wa.me/50600001111").contains(ENLACE);
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "Quiero comprar un celular, ¿me pasás el número de SINPE para pagarte?",
+        "¿Cómo te pago?", "¿aceptan transferencia?", "can I pay by card?"})
+    @DisplayName("Pregunta de pago: va al asistente (checkout), no a 'no tenemos productos de «sinpe»'")
+    void detectaPreguntaDePago(String mensaje) {
+        assertThat(FiltroSalidaIa.quierePagar(mensaje)).isTrue();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"busco un celular barato", "audífonos inalámbricos", "página de ofertas"})
+    @DisplayName("Búsqueda de producto: sigue siendo búsqueda")
+    void busquedaNoEsPago(String mensaje) {
+        assertThat(FiltroSalidaIa.quierePagar(mensaje)).isFalse();
+        assertThat(FiltroSalidaIa.quierePagar(null)).isFalse();
+    }
 }
