@@ -25,7 +25,8 @@ public class TelegramCompradorRetiroVencidoAviso {
 
     static final String MENSAJE = "⌛ El código QR de retiro de tu pedido venció (valía "
         + PedidoRetiroTokenService.HORAS_VIGENCIA_POR_DEFECTO + " horas). "
-        + "Tu pedido sigue pagado: en la tienda te lo entregan igual. Solo avisales que pagaste por Telegram.";
+        + "Tu pedido sigue pagado: en la tienda te lo entregan igual. Mostrales este chat con el número "
+        + "de pedido para que lo verifiquen.";
 
     @Autowired private TelegramCompradorSesionRepository sesionRepository;
     @Autowired private TelegramClienteBotService bot;
