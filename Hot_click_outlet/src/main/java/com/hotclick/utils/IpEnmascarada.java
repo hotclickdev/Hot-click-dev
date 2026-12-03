@@ -11,7 +11,8 @@ public final class IpEnmascarada {
 
     private static final String OCTETO = "(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)";
     private static final Pattern IPV4 = Pattern.compile("(?<![\\d.])(" + OCTETO + "\\.){3}" + OCTETO + "(?![\\d.]*\\d)");
-    private static final Pattern IPV6 = Pattern.compile("(?<![0-9A-Fa-f:])(?:[0-9A-Fa-f]{1,4}:){3,7}[0-9A-Fa-f]{1,4}(?![0-9A-Fa-f:])");
+    /** Candidato a IPv6 (incluida la forma comprimida "2001:db8::1"); esIpv6 decide si lo es. */
+    private static final Pattern IPV6 = Pattern.compile("(?<![\\w:])[0-9A-Fa-f:]{2,39}(?![\\w:])");
 
     private IpEnmascarada() {}
 
@@ -20,7 +21,7 @@ public final class IpEnmascarada {
         if (ip == null || ip.isBlank()) return "";
         String t = ip.trim();
         if (IPV4.matcher(t).matches()) return mascaraV4(t);
-        if (IPV6.matcher(t).matches()) return mascaraV6(t);
+        if (esIpv6(t)) return mascaraV6(t);
         return "***";
     }
 
@@ -42,8 +43,40 @@ public final class IpEnmascarada {
 
     private static String reemplazarCon(Pattern p, String texto, boolean enmascarar) {
         Matcher m = p.matcher(texto);
-        return m.replaceAll(res -> Matcher.quoteReplacement(
-            enmascarar ? enmascarar(res.group()) : "[ip]"));
+        return m.replaceAll(res -> {
+            String s = res.group();
+            if (p == IPV6 && !esIpv6(s)) return Matcher.quoteReplacement(s);
+            return Matcher.quoteReplacement(enmascarar ? enmascarar(s) : "[ip]");
+        });
+    }
+
+    /**
+     * IPv6 completa (4 a 8 grupos, como antes) o comprimida con un solo "::" ("2001:db8::1", "fe80::1", "::1").
+     * Sin regex con repeticiones anidadas: se valida grupo por grupo.
+     */
+    static boolean esIpv6(String s) {
+        if (s == null || s.length() < 2 || s.length() > 39) return false;
+        int doble = s.indexOf("::");
+        if (doble < 0) {
+            int g = gruposHex(s);
+            return g >= 4 && g <= 8;
+        }
+        String izq = s.substring(0, doble);
+        String der = s.substring(doble + 2);
+        if (der.contains("::")) return false;
+        int gi = izq.isEmpty() ? 0 : gruposHex(izq);
+        int gd = der.isEmpty() ? 0 : gruposHex(der);
+        if (gi < 0 || gd < 0) return false;
+        return gi + gd >= 1 && gi + gd <= 7;
+    }
+
+    /** Cantidad de grupos hex de 1 a 4 separados por ":" (sin grupos vacíos); -1 si no lo es. */
+    private static int gruposHex(String s) {
+        String[] partes = s.split(":", -1);
+        for (String g : partes) {
+            if (g.isEmpty() || g.length() > 4) return -1;
+        }
+        return partes.length;
     }
 
     private static String mascaraV4(String ip) {

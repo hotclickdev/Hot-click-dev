@@ -267,8 +267,8 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
 
     /**
      * Catálogo público de una tienda por slug: solo visibles en catálogo, con stock.
-     * {@code SlugTenantInterceptor} no rechaza tiendas es_prueba, así que las consultas
-     * {@code findCatalogoPublicoByEmpresa*} lo filtran aquí: una tienda de prueba no lista productos.
+     * Las consultas {@code findCatalogoPublicoByEmpresa*} filtran es_prueba también aquí (defensa en
+     * profundidad, además del 404 de {@code SlugTenantInterceptor}): una tienda de prueba no lista productos.
      */
     @Query("SELECT p FROM Producto p WHERE p.empresa.id = :empresaId AND p.empresa.esPrueba = false AND p.estado = 1 " +
            "AND p.visibleCatalogo = true AND p.stockActual > 0 AND p.vendido = false ORDER BY p.id DESC")

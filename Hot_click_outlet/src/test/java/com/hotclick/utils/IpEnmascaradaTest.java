@@ -33,4 +33,19 @@ class IpEnmascaradaTest {
         assertThat(IpEnmascarada.redactarEnTexto("fallo desde 190.10.20.30 y 2001:db8:85a3:0:0:8a2e:370:7334"))
             .isEqualTo("fallo desde [ip] y [ip]");
     }
+
+    @Test
+    void ipv6ComprimidaTambienSeEnmascaraEnTexto() {
+        assertThat(IpEnmascarada.enmascarar("2001:db8::1")).isEqualTo("2001:db8:…");
+        assertThat(IpEnmascarada.enmascarar("::1")).doesNotContain("1");
+        assertThat(IpEnmascarada.redactarEnTexto("fallo desde 2001:db8::1 y fe80::a1b2"))
+            .isEqualTo("fallo desde [ip] y [ip]");
+        assertThat(IpEnmascarada.enmascararEnTexto("login 2001:db8::1 ok")).doesNotContain("2001:db8::1");
+    }
+
+    @Test
+    void textoQueNoEsIpv6QuedaIgual() {
+        assertThat(IpEnmascarada.redactarEnTexto("a las 10:30:45 en std::vector")).isEqualTo("a las 10:30:45 en std::vector");
+        assertThat(IpEnmascarada.redactarEnTexto("separador ::: suelto")).isEqualTo("separador ::: suelto");
+    }
 }
