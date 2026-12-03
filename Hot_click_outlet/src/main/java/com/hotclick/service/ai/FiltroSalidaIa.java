@@ -1,5 +1,6 @@
 package com.hotclick.service.ai;
 
+import com.hotclick.utils.SoporteTelefono;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -33,10 +34,30 @@ public class FiltroSalidaIa {
     public static final String DATO_OMITIDO = "[dato omitido]";
     public static final String ENLACE_OMITIDO = "[enlace omitido]";
 
+    /** Nota sin enlace (cuando no se conoce la ruta de pago). Nunca lleva datos de pago. */
     public static final String NOTA_PAGO =
-        "Pagá solo desde el checkout de HotClick: ahí te aparecen los datos de pago, también los de SINPE. Nunca le pagués directo a una persona.";
+        "Para pagar, usá el checkout de HotClick: ahí elegís cómo pagar. Nunca le pagués directo a una persona.";
     public static final String NOTA_PAGO_EN =
-        "Pay only through HotClick checkout: it shows you the payment details, SINPE included. Never pay a person directly.";
+        "To pay, use HotClick checkout: you choose how to pay there. Never pay a person directly.";
+
+    /**
+     * Lo que el filtro sabe de la conversación con un comprador.
+     *
+     * @param whatsappTienda  único número que puede salir (el de atención de la tienda); null o vacío ⇒ ninguno
+     * @param enlacePago      enlace directo al checkout de hotclick.lat que lleva la nota de pago; null ⇒ nota sin enlace
+     * @param mensajeComprador último mensaje del comprador, para detectar que quiere pagar
+     */
+    public record Contexto(String whatsappTienda, String enlacePago, String mensajeComprador) {
+        public static final Contexto NINGUNO = new Contexto(null, null, null);
+    }
+
+    /** Nota de pago: manda directo al enlace de pago; nunca muestra datos de pago. */
+    public static String notaPago(boolean ingles, String enlacePago) {
+        if (enlacePago == null || enlacePago.isBlank()) return ingles ? NOTA_PAGO_EN : NOTA_PAGO;
+        return ingles
+            ? "To pay, go straight to HotClick checkout: " + enlacePago + " — you choose how to pay there. Never pay a person directly."
+            : "Para pagar, entrá directo al checkout de HotClick: " + enlacePago + " — ahí elegís cómo pagar. Nunca le pagués directo a una persona.";
+    }
 
     /** Dominios de primer nivel que se tratan como enlace aunque no lleven http:// ni www. */
     private static final Set<String> TLDS = Arrays.stream((
@@ -68,6 +89,19 @@ public class FiltroSalidaIa {
     private static final Pattern MENCION_PAGO = Pattern.compile(
         "(?iu)(?:sinpe|transferencia|dep[oó]sito|iban|cuenta (?:bancaria|iban|cliente)|bank transfer|wire transfer|deposit)");
 
+    /**
+     * Palabras de pago que, cerca del WhatsApp de la tienda, hacen que se quite: ese número es
+     * solo para atención, nunca para pagar.
+     */
+    private static final Pattern PAGO_CERCA = Pattern.compile(
+        "(?iu)(?:sinpe|transf|dep[oó]sit|iban|cuenta|abon|pay|\\bpag(?!in)\\p{L}*)");
+
+    /** El comprador quiere pagar o pregunta cómo. */
+    private static final Pattern INTENCION_PAGO = Pattern.compile(
+        "(?iu)(?:sinpe|transfer|dep[oó]sit|tarjeta|checkout|\\bpay|\\bpag(?!in)\\p{L}*)");
+
+    private static final String WA_ME = "wa.me";
+
     private final List<String> dominiosPermitidos;
 
     public FiltroSalidaIa(@Value("${hotclick.ia.salida.dominios-permitidos:hotclick.lat}") String dominios) {
@@ -92,9 +126,20 @@ public class FiltroSalidaIa {
      * Para respuestas que lee un comprador.
      */
     public String filtrarParaComprador(String texto, boolean ingles) {
-        String filtrado = filtrarSinNota(texto);
-        if (filtrado == null || !requiereNotaPago(texto)) return filtrado;
-        return filtrado.stripTrailing() + "\n\n" + (ingles ? NOTA_PAGO_EN : NOTA_PAGO);
+        return filtrarParaComprador(texto, ingles, Contexto.NINGUNO);
+    }
+
+    /**
+     * Como {@link #filtrarParaComprador(String, boolean)}, pero deja pasar el WhatsApp de atención
+     * de la tienda (solo lejos de palabras de pago) y, si se habló de pagar, agrega la nota con el
+     * enlace directo al checkout.
+     */
+    public String filtrarParaComprador(String texto, boolean ingles, Contexto ctx) {
+        String wa = ctx == null ? null : ctx.whatsappTienda();
+        String enlace = ctx == null ? null : ctx.enlacePago();
+        String filtrado = filtrarSinNota(texto, wa);
+        if (filtrado == null || !requiereNotaPago(texto, ctx)) return filtrado;
+        return filtrado.stripTrailing() + "\n\n" + notaPago(ingles, enlace);
     }
 
     /** true si el texto menciona un medio de pago y no remite ya al checkout. */
@@ -103,35 +148,88 @@ public class FiltroSalidaIa {
         return MENCION_PAGO.matcher(texto).find() && !texto.toLowerCase(Locale.ROOT).contains("checkout");
     }
 
+    /**
+     * Con enlace de pago: la nota va si la respuesta menciona un medio de pago o si el comprador
+     * quiere pagar, salvo que la respuesta ya traiga el enlace. Sin enlace: {@link #requiereNotaPago(String)}.
+     */
+    public static boolean requiereNotaPago(String respuesta, Contexto ctx) {
+        if (ctx == null || ctx.enlacePago() == null || ctx.enlacePago().isBlank()) return requiereNotaPago(respuesta);
+        String r = respuesta == null ? "" : respuesta;
+        if (r.contains(ctx.enlacePago())) return false;
+        boolean quierePagar = ctx.mensajeComprador() != null && INTENCION_PAGO.matcher(ctx.mensajeComprador()).find();
+        return MENCION_PAGO.matcher(r).find() || quierePagar;
+    }
+
     String filtrarSinNota(String texto) {
+        return filtrarSinNota(texto, null);
+    }
+
+    /** @param whatsappTienda único número que puede quedar (lejos de palabras de pago); null ⇒ ninguno */
+    public String filtrarSinNota(String texto, String whatsappTienda) {
         if (texto == null || texto.isEmpty()) return texto;
+        String wa = SoporteTelefono.digitosWa(whatsappTienda);
         // Sin caracteres invisibles (U+200B, U+2060…) que partan un número o un dominio.
         String t = texto.replaceAll("\\p{Cf}", "");
-        t = reemplazarEnlacesYCorreos(t);
+        t = reemplazarEnlacesYCorreos(t, wa);
         t = reemplazarIban(t);
-        return reemplazarDigitos(t);
+        return reemplazarDigitos(t, wa);
+    }
+
+    // ── WhatsApp de la tienda ────────────────────────────────────────────────
+
+    /** true si {@code numero} es el WhatsApp de la tienda y no hay palabras de pago cerca. */
+    static boolean esWhatsappTiendaPermitido(String t, int inicio, int fin, String numero, String waTienda) {
+        if (waTienda == null || waTienda.length() < 8) return false;
+        if (!waTienda.equals(SoporteTelefono.digitosWa(numero))) return false;
+        return !hayPagoCerca(t, inicio, fin);
+    }
+
+    /** Palabras de pago en la misma línea, hasta 80 caracteres antes o 60 después. */
+    static boolean hayPagoCerca(String t, int inicio, int fin) {
+        int desde = Math.max(0, inicio - 80);
+        int nl = t.lastIndexOf('\n', inicio - 1);
+        if (nl >= desde) desde = nl + 1;
+        int hasta = Math.min(t.length(), fin + 60);
+        int nl2 = t.indexOf('\n', fin);
+        if (nl2 >= 0 && nl2 < hasta) hasta = nl2;
+        return PAGO_CERCA.matcher(t.substring(desde, inicio) + " " + t.substring(fin, hasta)).find();
     }
 
     // ── Enlaces y correos ────────────────────────────────────────────────────
 
-    private String reemplazarEnlacesYCorreos(String t) {
+    private String reemplazarEnlacesYCorreos(String t, String waTienda) {
         Matcher m = TOKEN.matcher(t);
         StringBuilder sb = new StringBuilder(t.length());
         while (m.find()) {
-            m.appendReplacement(sb, Matcher.quoteReplacement(revisarToken(m.group())));
+            m.appendReplacement(sb, Matcher.quoteReplacement(revisarToken(t, m.start(), m.group(), waTienda)));
         }
         m.appendTail(sb);
         return sb.toString();
     }
 
-    private String revisarToken(String token) {
+    private String revisarToken(String t, int pos, String token, String waTienda) {
         if (token.indexOf('.') < 0) return token; // sin punto no hay dominio
         int ini = 0;
         int fin = token.length();
         while (ini < fin && PUNTUACION_BORDE.indexOf(token.charAt(ini)) >= 0) ini++;
         while (fin > ini && PUNTUACION_BORDE.indexOf(token.charAt(fin - 1)) >= 0) fin--;
-        String reemplazo = reemplazoDe(token.substring(ini, fin));
+        String nucleo = token.substring(ini, fin);
+        if (esEnlaceWhatsappTienda(t, pos + ini, pos + fin, nucleo, waTienda)) return token;
+        String reemplazo = reemplazoDe(nucleo);
         return reemplazo == null ? token : token.substring(0, ini) + reemplazo + token.substring(fin);
+    }
+
+    /**
+     * {@code https://wa.me/<número de la tienda>} (con o sin esquema), lejos de palabras de pago.
+     * Sin {@code ?text=} ni otra ruta: ahí se podría colar un texto de pago.
+     */
+    private static boolean esEnlaceWhatsappTienda(String t, int ini, int fin, String nucleo, String waTienda) {
+        if (waTienda == null || waTienda.isEmpty()) return false;
+        String s = nucleo.regionMatches(true, 0, "https://", 0, 8) ? nucleo.substring(8) : nucleo;
+        if (!s.regionMatches(true, 0, WA_ME + "/", 0, WA_ME.length() + 1)) return false;
+        String ruta = s.substring(WA_ME.length() + 1);
+        if (ruta.isEmpty() || !ruta.chars().allMatch(c -> c >= '0' && c <= '9')) return false;
+        return esWhatsappTiendaPermitido(t, ini, fin, ruta, waTienda);
     }
 
     /** Reemplazo para un enlace o correo no permitido; null si el texto se deja igual. */
@@ -266,7 +364,7 @@ public class FiltroSalidaIa {
     // ── Teléfonos, SINPE y cuentas ───────────────────────────────────────────
 
     /** 8 o más dígitos con separadores cortos (espacio, punto, guion, paréntesis). */
-    private static String reemplazarDigitos(String t) {
+    private static String reemplazarDigitos(String t, String waTienda) {
         StringBuilder sb = new StringBuilder(t.length());
         int copiado = 0;
         int i = 0;
@@ -278,7 +376,8 @@ public class FiltroSalidaIa {
             }
             int inicio = i > 0 && t.charAt(i - 1) == '+' ? i - 1 : i;
             int[] fin = finDeNumero(t, i);
-            if (fin[1] >= 8 && esDatoSensible(t, inicio, fin[0])) {
+            if (fin[1] >= 8 && esDatoSensible(t, inicio, fin[0])
+                && !esWhatsappTiendaPermitido(t, inicio, fin[0], t.substring(inicio, fin[0]), waTienda)) {
                 sb.append(t, copiado, inicio).append(DATO_OMITIDO);
                 copiado = fin[0];
             }

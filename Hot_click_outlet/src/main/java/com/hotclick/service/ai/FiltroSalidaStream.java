@@ -15,12 +15,19 @@ public final class FiltroSalidaStream {
 
     private final FiltroSalidaIa filtro;
     private final boolean ingles;
+    private final FiltroSalidaIa.Contexto ctx;
     private final StringBuilder pendiente = new StringBuilder();
     private final StringBuilder completo = new StringBuilder();
 
     public FiltroSalidaStream(FiltroSalidaIa filtro, boolean ingles) {
+        this(filtro, ingles, FiltroSalidaIa.Contexto.NINGUNO);
+    }
+
+    /** Con el WhatsApp de atención de la tienda y el enlace de pago (ver {@link FiltroSalidaIa.Contexto}). */
+    public FiltroSalidaStream(FiltroSalidaIa filtro, boolean ingles, FiltroSalidaIa.Contexto ctx) {
         this.filtro = filtro;
         this.ingles = ingles;
+        this.ctx = ctx == null ? FiltroSalidaIa.Contexto.NINGUNO : ctx;
     }
 
     /** Agrega un fragmento; devuelve el texto filtrado que ya se puede enviar (puede ser ""). */
@@ -34,16 +41,15 @@ public final class FiltroSalidaStream {
         String resto = pendiente.substring(corte);
         pendiente.setLength(0);
         pendiente.append(resto);
-        return filtro.filtrarSinNota(listo);
+        return filtro.filtrarSinNota(listo, ctx.whatsappTienda());
     }
 
     /** Resto filtrado más la nota de pago si corresponde. "" si no hay nada. */
     public String cerrar() {
-        String resto = pendiente.isEmpty() ? "" : filtro.filtrarSinNota(pendiente.toString());
+        String resto = pendiente.isEmpty() ? "" : filtro.filtrarSinNota(pendiente.toString(), ctx.whatsappTienda());
         pendiente.setLength(0);
-        if (FiltroSalidaIa.requiereNotaPago(completo.toString())) {
-            String nota = ingles ? FiltroSalidaIa.NOTA_PAGO_EN : FiltroSalidaIa.NOTA_PAGO;
-            return resto.stripTrailing() + "\n\n" + nota;
+        if (FiltroSalidaIa.requiereNotaPago(completo.toString(), ctx)) {
+            return resto.stripTrailing() + "\n\n" + FiltroSalidaIa.notaPago(ingles, ctx.enlacePago());
         }
         return resto;
     }

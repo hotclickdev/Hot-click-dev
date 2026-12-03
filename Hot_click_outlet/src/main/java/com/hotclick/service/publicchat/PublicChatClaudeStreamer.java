@@ -57,31 +57,42 @@ class PublicChatClaudeStreamer {
     public void streamClaudeResponse(Logger log, SseEmitter emitter, Long empresaId, String userMessage,
                                      List<Map<String, Object>> productos,
                                      List<Map<String, Object>> history,
-                                     String nombreTienda, boolean marketplace, String context,
+                                     String nombreTienda, PublicChatPromptBuilder.Contacto contacto,
+                                     boolean marketplace, String context,
                                      boolean isEnglish, boolean isGift,
                                      Long maxBudget, Set<String> negations,
                                      boolean afterHours, List<String> smartOpts, boolean mostrarFichas) {
         String systemPrompt = promptBuilder.buildSalesSystemPrompt(nombreTienda, marketplace, context, productos,
-            new PublicChatPromptBuilder.Opciones(isEnglish, isGift, maxBudget, negations, afterHours, mostrarFichas));
+            new PublicChatPromptBuilder.Opciones(isEnglish, isGift, maxBudget, negations, afterHours, mostrarFichas),
+            contacto);
         String fallback = mockResponses.generarRespuestaMock(productos, history, isEnglish);
-        streamWithSystemPrompt(log, emitter, empresaId, userMessage, history, systemPrompt, fallback, smartOpts, isEnglish);
+        streamWithSystemPrompt(log, emitter, empresaId, userMessage, history, systemPrompt, fallback, smartOpts, isEnglish,
+            contexto(contacto, userMessage));
     }
 
     public void streamAdvisor(Logger log, SseEmitter emitter, Long empresaId, String userMessage,
                               Map<String, Object> ficha, List<Map<String, Object>> history,
-                              String nombreTienda, boolean marketplace,
+                              String nombreTienda, PublicChatPromptBuilder.Contacto contacto, boolean marketplace,
                               boolean isEnglish, boolean afterHours, List<String> smartOpts) {
         String systemPrompt = promptBuilder.buildAdvisorSystemPrompt(
-            nombreTienda, marketplace, ficha, isEnglish, afterHours);
+            nombreTienda, marketplace, ficha, isEnglish, afterHours, contacto);
         String fallback = mockResponses.generarRespuestaAsesor(ficha, userMessage, isEnglish);
-        streamWithSystemPrompt(log, emitter, empresaId, userMessage, history, systemPrompt, fallback, smartOpts, isEnglish);
+        streamWithSystemPrompt(log, emitter, empresaId, userMessage, history, systemPrompt, fallback, smartOpts, isEnglish,
+            contexto(contacto, userMessage));
+    }
+
+    /** WhatsApp de atención, enlace de pago y mensaje del comprador para el filtro de salida. */
+    static FiltroSalidaIa.Contexto contexto(PublicChatPromptBuilder.Contacto contacto, String userMessage) {
+        PublicChatPromptBuilder.Contacto c = contacto == null ? PublicChatPromptBuilder.Contacto.NINGUNO : contacto;
+        return new FiltroSalidaIa.Contexto(c.whatsapp(), c.enlacePago(), userMessage);
     }
 
     void streamWithSystemPrompt(Logger log, SseEmitter emitter, Long empresaId, String userMessage,
                                 List<Map<String, Object>> history, String systemPrompt,
-                                String fallback, List<String> smartOpts, boolean isEnglish) {
+                                String fallback, List<String> smartOpts, boolean isEnglish,
+                                FiltroSalidaIa.Contexto ctx) {
         // El fallback puede traer textos de la ficha: también pasa por el filtro de salida.
-        String fallbackFiltrado = fallback == null ? null : filtroSalida.filtrarParaComprador(fallback, isEnglish);
+        String fallbackFiltrado = fallback == null ? null : filtroSalida.filtrarParaComprador(fallback, isEnglish, ctx);
         try {
             List<Map<String, Object>> messages = messagesParaClaude(history, userMessage);
             Map<String, Object> body = new LinkedHashMap<>();
@@ -102,7 +113,7 @@ class PublicChatClaudeStreamer {
 
             HTTP.sendAsync(request, HttpResponse.BodyHandlers.ofLines())
                 .thenAccept(response -> enviarDeltas(log, emitter, empresaId, response.body(), smartOpts,
-                    fallbackFiltrado, isEnglish))
+                    fallbackFiltrado, new FiltroSalidaStream(filtroSalida, isEnglish, ctx)))
                 .exceptionally(ex -> {
                     enviarFallback(log, emitter, fallbackFiltrado, smartOpts, ex);
                     return null;
@@ -140,8 +151,15 @@ class PublicChatClaudeStreamer {
     void enviarDeltas(Logger log, SseEmitter emitter, Long empresaId,
                       Stream<String> lineas,
                       List<String> smartOpts, String fallback, boolean isEnglish) {
+        enviarDeltas(log, emitter, empresaId, lineas, smartOpts, fallback,
+            new FiltroSalidaStream(filtroSalida, isEnglish));
+    }
+
+    /** Igual, con el filtro ya armado (WhatsApp de atención y enlace de pago de esta conversación). */
+    void enviarDeltas(Logger log, SseEmitter emitter, Long empresaId,
+                      Stream<String> lineas,
+                      List<String> smartOpts, String fallback, FiltroSalidaStream filtro) {
         try {
-            FiltroSalidaStream filtro = new FiltroSalidaStream(filtroSalida, isEnglish);
             long[] uso = new long[4];
             lineas.forEach(line -> {
                 acumularUso(line, uso);
