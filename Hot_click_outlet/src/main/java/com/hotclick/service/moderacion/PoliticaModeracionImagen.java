@@ -5,21 +5,22 @@ import com.hotclick.model.ImagenModerada;
 import java.util.List;
 
 /**
- * Política v1 del filtro de imágenes. Función pura: combina lo que dijeron los proveedores y decide.
+ * Política v2 del filtro de imágenes (v1 + texto leído dentro de la foto). Función pura: combina lo que dijeron los proveedores y decide.
  *
  * <ul>
  *   <li><b>RECHAZADA</b>: claramente desnudez/sexual, gore o drogas (≥ umbral de rechazo, 0,90 por defecto),
  *       SafeSearch adult o violence VERY_LIKELY, o señal de menor junto con contexto sexual.</li>
  *   <li><b>PENDIENTE_REVISION</b>: cualquier duda (≥ umbral de duda, 0,40), armas u odio (nunca se rechazan
  *       solas: en CR se venden cuchillos, machetes o airsoft), SafeSearch adult/violence ≥ POSSIBLE o
- *       racy ≥ LIKELY, un proveedor caído o ninguno configurado (fail-closed).</li>
+ *       racy ≥ LIKELY, un proveedor caído o ninguno configurado (fail-closed), o texto en la foto con forma de
+ *       instrucción, teléfono/WhatsApp/SINPE/correo o enlace web (Google Vision TEXT_DETECTION, ver {@link TextoEnImagen}).</li>
  *   <li><b>APROBADA</b>: el resto.</li>
  * </ul>
  * Gana la decisión de mayor riesgo. El rechazo gana aunque el otro proveedor haya fallado.
  */
 public final class PoliticaModeracionImagen {
 
-    public static final String VERSION = "v1";
+    public static final String VERSION = "v2";
 
     // Categorías de Claude
     public static final String SEXUAL = "sexual";
@@ -32,6 +33,10 @@ public final class PoliticaModeracionImagen {
     public static final String ADULT = "adult";
     public static final String VIOLENCE = "violence";
     public static final String RACY = "racy";
+    // Texto leído en la foto (TEXT_DETECTION): 1 si aparece la señal, 0 si no.
+    public static final String TEXTO_INSTRUCCIONES = "texto_instrucciones";
+    public static final String TEXTO_CONTACTO = "texto_contacto";
+    public static final String TEXTO_URL = "texto_url";
 
     /** SafeSearch: VERY_LIKELY = 0,95, LIKELY = 0,75, POSSIBLE = 0,5. */
     static final double SS_VERY_LIKELY = 0.95;
@@ -46,6 +51,9 @@ public final class PoliticaModeracionImagen {
     public static final String MOTIVO_ODIO = "Posible contenido de odio";
     public static final String MOTIVO_DUDA = "Contenido dudoso";
     public static final String MOTIVO_SIN_ANALISIS = "No se pudo analizar";
+    public static final String MOTIVO_TEXTO_INSTRUCCIONES = "Texto con instrucciones dentro de la imagen";
+    public static final String MOTIVO_TEXTO_CONTACTO = "Teléfono, WhatsApp, SINPE o correo dentro de la imagen";
+    public static final String MOTIVO_TEXTO_URL = "Enlace web dentro de la imagen";
 
     public record Decision(String estado, String motivo) {}
 
@@ -93,6 +101,14 @@ public final class PoliticaModeracionImagen {
         if (max(validos, DROGAS) >= umbralDuda) return MOTIVO_DROGAS;
         if (max(validos, ARMAS) >= umbralDuda) return MOTIVO_ARMAS;
         if (max(validos, ODIO) >= umbralDuda) return MOTIVO_ODIO;
+        return motivoTexto(validos);
+    }
+
+    /** Texto en la foto: nunca rechaza solo, siempre va a revisión del admin. */
+    private String motivoTexto(List<ResultadoProveedor> validos) {
+        if (max(validos, TEXTO_INSTRUCCIONES) >= umbralDuda) return MOTIVO_TEXTO_INSTRUCCIONES;
+        if (max(validos, TEXTO_CONTACTO) >= umbralDuda) return MOTIVO_TEXTO_CONTACTO;
+        if (max(validos, TEXTO_URL) >= umbralDuda) return MOTIVO_TEXTO_URL;
         return null;
     }
 

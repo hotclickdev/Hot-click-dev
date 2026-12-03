@@ -89,4 +89,33 @@ class ClaudePreciosTest {
         assertThat(p.paraModelo(null)).isSameAs(p);
         assertThat(p.sonnet().comoMapa()).containsEntry("outputPorM", 15.00);
     }
+
+    @Test
+    @DisplayName("Haiku 5.5 se costea con su tarifa (0.10/0.50), ~10x menos que Haiku 4.5")
+    void haiku55TarifaPropia() {
+        ClaudePrecios p = ClaudePrecios.actual();
+        assertThat(p.costoUsdModelo("claude-haiku-5-5", 100_000, 100_000, 0, 0)).isCloseTo(0.01 + 0.05, offset(EPS));
+        assertThat(p.costoUsdModelo("claude-haiku-4-5-20251001", 100_000, 100_000, 0, 0)).isCloseTo(0.10 + 0.50, offset(EPS));
+        assertThat(p.costoUsdModelo("claude-haiku-5-5", 50_000, 2_000, 10_000, 5_000))
+            .isCloseTo(0.05 * 0.1 + 0.002 * 0.5 + 0.01 * 0.01 + 0.005 * 0.125, offset(EPS));
+        assertThat(p.paraModelo("claude-haiku-5-5").inputPorM()).isEqualTo(0.10);
+    }
+
+    @Test
+    @DisplayName("Haiku 5.5 con prompt de mas de 100K tokens (cache incluida) usa la tarifa alta")
+    void haiku55PromptLargo() {
+        ClaudePrecios p = ClaudePrecios.actual();
+        // 100.000 exactos: tarifa baja; 100.001: tarifa alta
+        assertThat(p.costoUsdModelo("claude-haiku-5-5", 100_000, 0, 0, 0)).isCloseTo(0.01, offset(EPS));
+        assertThat(p.costoUsdModelo("claude-haiku-5-5", 60_000, 1_000_000, 40_001, 0))
+            .isCloseTo(0.06 * 0.5 + 2.50 + 0.040001 * 0.05, offset(EPS));
+    }
+
+    @Test
+    @DisplayName("Los demas modelos siguen su tarifa: sonnet y el principal")
+    void otrosModelos() {
+        ClaudePrecios p = ClaudePrecios.actual();
+        assertThat(p.costoUsdModelo("claude-sonnet-4-6", 1_000_000, 0, 0, 0)).isCloseTo(3.00, offset(EPS));
+        assertThat(p.costoUsdModelo(null, 1_000_000, 0, 0, 0)).isCloseTo(1.00, offset(EPS));
+    }
 }
