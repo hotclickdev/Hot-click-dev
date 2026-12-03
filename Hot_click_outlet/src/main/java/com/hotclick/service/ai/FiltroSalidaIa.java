@@ -143,6 +143,11 @@ public class FiltroSalidaIa {
     }
 
     /** true si el texto menciona un medio de pago y no remite ya al checkout. */
+    /** El comprador pregunta cómo pagar (SINPE, transferencia, tarjeta, "pagarte"...). */
+    public static boolean quierePagar(String mensaje) {
+        return mensaje != null && INTENCION_PAGO.matcher(mensaje).find();
+    }
+
     public static boolean requiereNotaPago(String texto) {
         if (texto == null || texto.isBlank()) return false;
         return MENCION_PAGO.matcher(texto).find() && !texto.toLowerCase(Locale.ROOT).contains("checkout");
