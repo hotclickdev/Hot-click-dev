@@ -8,7 +8,7 @@ import { Helmet } from 'react-helmet-async'
  */
 export default function POSShell({ children }) {
   return (
-    <div className="min-h-screen" style={{ backgroundColor: 'var(--hc-bg)' }}>
+    <div className="min-h-screen hc-sistema-theme" style={{ backgroundColor: 'var(--hc-bg)' }}>
       <Helmet>
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>

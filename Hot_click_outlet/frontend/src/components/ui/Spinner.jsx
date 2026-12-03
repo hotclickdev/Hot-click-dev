@@ -33,9 +33,15 @@ export function PageLoader() {
           <path d="M26 4 a22 22 0 0 1 22 22" stroke="var(--hc-primary)"
             strokeWidth="3" strokeLinecap="round"/>
         </svg>
-        {/* Emoji centrado */}
+        {/* Icono centrado */}
         <span style={{ position:'absolute', inset:0, display:'flex', alignItems:'center',
-          justifyContent:'center', fontSize:22 }}>ðŸ›ï¸</span>
+          justifyContent:'center' }}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--hc-primary)"
+            strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M6 8h12l-1 12H7L6 8z" />
+            <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+          </svg>
+        </span>
       </div>
 
       {/* Barra de progreso indeterminada */}
