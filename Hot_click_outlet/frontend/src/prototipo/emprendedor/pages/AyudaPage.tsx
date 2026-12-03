@@ -68,7 +68,7 @@ export default function AyudaPage() {
         href={`https://wa.me/${WHATSAPP_SOPORTE}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="flex min-h-11 w-full items-center justify-center rounded-[14px] bg-hc-primary px-5 py-4 text-[14px] font-bold text-white md:text-[15px]"
+        className="flex min-h-11 w-full items-center justify-center rounded-[14px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-5 py-4 text-[14px] font-bold text-white md:text-[15px]"
       >
         Escribinos por WhatsApp
       </a>

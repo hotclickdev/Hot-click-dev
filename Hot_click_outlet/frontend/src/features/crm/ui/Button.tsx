@@ -9,7 +9,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: 'bg-hc-primary text-white',
+        primary: 'bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-white',
         secondary: 'border border-hc-n-200 bg-hc-surface text-hc-n-900',
         ghost: 'text-hc-blue-600',
       },

@@ -29,14 +29,14 @@ export default function SumaMismaTienda({ producto, negocio, escritorio, onAgreg
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <p className={`flex items-center gap-1 font-semibold text-hc-blue-600 ${escritorio ? 'text-[13px] leading-[normal]' : 'text-[12px] leading-4'}`}>
           <IconoFigma src={ICONOS_CHECKOUT.sumarDestello} size={13} />
-          <span className="min-w-0 flex-1 wrap-anywhere">{t('cart.sumarOtro', { negocio })}</span>
+          <span className="min-w-0 flex-1 wrap-anywhere">{negocio ? t('cart.sumarOtro', { negocio }) : t('cart.sumarOtroSinNegocio')}</span>
         </p>
         <p className="text-[12px] leading-[normal] text-hc-n-600 wrap-anywhere">{`${producto.nombre} · ${formatPrice(precioUnitarioEfectivo(producto))}`}</p>
       </div>
       <button
         type="button"
         onClick={() => onAgregar(producto)}
-        className="flex shrink-0 items-center gap-1 rounded-[10px] bg-hc-red-500 py-2 pl-[10px] pr-3 text-[12px] font-semibold leading-[normal] text-hc-n-0"
+        className="flex shrink-0 items-center gap-1 rounded-[10px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press py-2 pl-[10px] pr-3 text-[12px] font-semibold leading-[normal] text-hc-n-0"
       >
         <IconoFigma src={ICONOS_CHECKOUT.sumarMas} size={13} className="text-hc-n-0" />
         {t('cart.agregar')}

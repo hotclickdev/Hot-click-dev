@@ -1,11 +1,13 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, Outlet, Route, useLocation } from 'react-router-dom'
 import AdminErrorBoundary from '@/app/AdminErrorBoundary'
-import POSShell from '@/layouts/POSShell'
 import useAuthStore from '@/store/authStore'
 import { rutaLoginConRetorno } from '@/utils/authRedirect'
 import { isTokenAlive } from '@/utils/authToken'
 import { ROLES_POS, esStaffPlataforma, esUsuarioSistema } from '@/utils/sistemaUser'
+
+// QA 30-nov, M4: la caja no va en el JS inicial del marketplace.
+const POSShell = lazy(() => import('@/layouts/POSShell'))
 
 const AdminPOS = lazy(() => import('@/pages/admin/pos/AdminPOS'))
 const AdminPOSCaja = lazy(() => import('@/pages/admin/pos/AdminPOSCaja'))
@@ -40,11 +42,13 @@ export function CajaAcceso() {
 
   return (
     <AdminErrorBoundary>
-      <POSShell>
-        <Suspense fallback={<SpinnerCaja />}>
-          <Outlet />
-        </Suspense>
-      </POSShell>
+      <Suspense fallback={<SpinnerCaja />}>
+        <POSShell>
+          <Suspense fallback={<SpinnerCaja />}>
+            <Outlet />
+          </Suspense>
+        </POSShell>
+      </Suspense>
     </AdminErrorBoundary>
   )
 }

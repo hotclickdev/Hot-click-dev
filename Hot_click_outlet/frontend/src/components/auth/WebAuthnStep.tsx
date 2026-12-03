@@ -54,7 +54,7 @@ export default function WebAuthnStep({ correo, onSuccess, onError }: WebAuthnSte
       <button type="button"
         onClick={handleAuthenticate}
         disabled={loading}
-        className="w-full rounded-[12px] bg-hc-red-500 px-4 py-[14px] text-[15px] font-semibold leading-[18px] text-hc-n-0 disabled:opacity-60"
+        className="w-full rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-4 py-[14px] text-[15px] font-semibold leading-[18px] text-hc-n-0 disabled:bg-hc-primary-boton-inactivo"
       >
         {loading ? 'Esperando llave...' : 'Usar llave de seguridad'}
       </button>

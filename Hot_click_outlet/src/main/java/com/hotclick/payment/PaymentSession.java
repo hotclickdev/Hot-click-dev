@@ -14,7 +14,7 @@ public record PaymentSession(
     String sdkToken,
     boolean modoEmbebido
 ) {
-    /** Compatibilidad con Stripe/ONVO/SINPE (sin SDK). */
+    /** Compatibilidad con ONVO/SINPE (sin SDK). */
     public PaymentSession(String externalId, String redirectUrl) {
         this(externalId, redirectUrl, null, false);
     }

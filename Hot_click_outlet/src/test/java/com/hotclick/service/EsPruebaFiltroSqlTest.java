@@ -74,8 +74,8 @@ class EsPruebaFiltroSqlTest {
     }
 
     @Test
-    void pronosticosDeInventarioYDemanda() throws IOException {
-        verificar("InventoryForecastService.java", "DemandForecastService.java");
+    void pronosticosDeInventario() throws IOException {
+        verificar("InventoryForecastService.java");
     }
 
     @Test

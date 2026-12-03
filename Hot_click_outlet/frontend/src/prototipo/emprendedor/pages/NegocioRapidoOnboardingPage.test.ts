@@ -15,6 +15,6 @@ describe('NegocioRapidoOnboardingPage', () => {
     const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(NegocioRapidoOnboardingPage)))
     expect(html).toContain('negocioRapido.onboarding.titulo')
     expect(html).not.toContain('negocioRapido.onboarding.seguir')
-    expect(html).not.toContain('bg-hc-primary px-4')
+    expect(html).not.toContain('bg-hc-primary-boton px-4')
   })
 })

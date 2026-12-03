@@ -60,21 +60,19 @@ public class WebMvcConfig implements WebMvcConfigurer {
                 .addPathPatterns("/api/**")
                 .excludePathPatterns("/api/auth/**", "/api/public/**", "/api/tienda/**", "/api/webhooks/**",
                                      "/api/payments/**", "/api/sinpe/**", "/api/pos/qr/pago/**");
-        // Área 2: pantallas de gestión del negocio (finanzas, métricas, ads, clientes, mesas, importación, borrado
+        // Área 2: pantallas de gestión del negocio (finanzas, métricas, ads, clientes, importación, borrado
         // de datos) solo para el PROPIETARIO o el ADMIN; EDITOR y LECTOR (rol Spring EMPRENDEDOR) reciben 403.
         registry.addInterceptor(soloPropietarioNegocioInterceptor)
                 .addPathPatterns("/api/admin/finanzas/**", "/api/admin/dashboard", "/api/admin/ads/**",
-                                 "/api/admin/asignar/**", "/api/admin/mesas", "/api/admin/mesas/**",
+                                 "/api/admin/asignar/**",
                                  "/api/admin/importar/**", "/api/admin/reset-datos",
                                  "/api/admin/reset-confirmacion", "/api/admin/reset-codigo",
-                                 // gift cards (crear/cancelar/listar códigos con saldo) y ficha con IA (costo)
-                                 "/api/admin/gift-cards", "/api/admin/gift-cards/**",
+                                 // ficha con IA (costo)
                                  "/api/admin/productos/generar-ia",
                                  // MED-1..4 re-auditoría área 2: KPIs financieros, IA (cuota del negocio), pronóstico,
                                  // inventario valorizado y sucursales (crear/renombrar/desactivar)
                                  "/api/admin/executive", "/api/admin/executive/**",
                                  "/api/admin/ai", "/api/admin/ai/**",
-                                 "/api/admin/forecast", "/api/admin/forecast/**",
                                  "/api/admin/inventario", "/api/admin/inventario/**",
                                  "/api/sucursales", "/api/sucursales/**",
                                  // revisión de confirmaciones SINPE manuales del POS (lista del dueño; el POS no la usa)

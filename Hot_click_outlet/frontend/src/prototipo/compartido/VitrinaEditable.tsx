@@ -46,7 +46,7 @@ function Editor({ datos, subiendo, guardando, onCambiar, onGuardar, onSubir, onQ
           Texto de la tienda
           <textarea id="vitrina-descripcion" value={datos.descripcion} rows={4} onChange={(e) => onCambiar('descripcion', e.target.value)} className={CLASE_CAMPO} />
         </label>
-        <button type="button" onClick={onGuardar} disabled={guardando} className="inline-flex min-h-12 items-center justify-center rounded-full bg-hc-primary px-5 text-sm font-semibold text-white disabled:opacity-40">
+        <button type="button" onClick={onGuardar} disabled={guardando} className="inline-flex min-h-12 items-center justify-center rounded-full bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-5 text-sm font-semibold text-white disabled:bg-hc-primary-boton-inactivo">
           {guardando ? 'Guardando…' : 'Guardar textos'}
         </button>
       </div>

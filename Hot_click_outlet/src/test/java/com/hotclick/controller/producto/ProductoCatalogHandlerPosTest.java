@@ -33,7 +33,10 @@ class ProductoCatalogHandlerPosTest {
 
         ResponseEntity<ResponseDTO> res = handler.categoriasPOS();
 
-        assertThat(res.getStatusCode().value()).isEqualTo(400);
+        // QA 2026-11-30, M11: 403 genérico, sin contar detalles internos.
+        assertThat(res.getStatusCode().value()).isEqualTo(403);
+        assertThat(res.getBody()).isNotNull();
+        assertThat(res.getBody().getMessage()).isEqualTo("No tenés acceso a este recurso.");
     }
 
     @Test

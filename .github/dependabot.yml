@@ -19,6 +19,11 @@ updates:
     labels:
       - "dependencies"
       - "frontend"
+    ignore:
+      # @clerk/react fijado a 6.7.x (~6.7.2): en v6 la API de useSignIn/useSignUp cambió de forma incompatible
+      # y dejó mudo el botón de Google (PR #696). Solo parches automáticos; minors y majors a mano.
+      - dependency-name: "@clerk/*"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
 
   - package-ecosystem: "github-actions"
     directory: "/"

@@ -17,15 +17,15 @@ type PagoEnRevisionProps = {
   texto: string
   numeroPedido?: string
   token: string | null
-  /** Acción propia del pago por SINPE: avisar por WhatsApp con el comprobante. */
+  /** Acción opcional: avisar a soporte por WhatsApp con el número de pedido. */
   onWhatsApp?: () => void
 }
 
 type Paso = { icono: string; color: string; titulo: string; sub: string; activo: boolean }
 
 /**
- * "Tu pago está siendo revisado": Figma `45:1640` (móvil). Se usa tras subir el comprobante SINPE
- * y cuando la pasarela tarda en confirmar. Sin frame de escritorio: misma columna centrada.
+ * "Tu pago está siendo revisado": Figma `45:1640` (móvil). Se usa
+ * cuando la pasarela tarda en confirmar. Sin frame de escritorio: misma columna centrada.
  */
 export default function PagoEnRevision({ titulo, texto, numeroPedido, token, onWhatsApp }: PagoEnRevisionProps) {
   const { t } = useTranslation()

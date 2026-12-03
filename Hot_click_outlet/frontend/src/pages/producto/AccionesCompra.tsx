@@ -86,7 +86,7 @@ export default function AccionesCompra({
         type="button"
         disabled={enviandoEncargo || turnstileBloqueaSubmit}
         onClick={onAdd}
-        className={`${botonBase} bg-hc-red-500 disabled:opacity-60`}
+        className={`${botonBase} bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press disabled:bg-hc-primary-boton-inactivo`}
       >
         {enviandoEncargo ? t('product.enviando') : t('product.solicitarEncargo')}
       </button>
@@ -110,7 +110,7 @@ export default function AccionesCompra({
           type="button"
           onClick={onAdd}
           disabled={!inStock}
-          className={`${botonBase} ${justAdded ? 'bg-hc-success' : 'bg-hc-red-500'} disabled:opacity-60`}
+          className={`${botonBase} ${justAdded ? 'bg-hc-success' : 'bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press'} disabled:opacity-60`}
         >
           <IconoFigma src={iconoBoton} size={18} className="text-hc-n-0" />
           <span className="whitespace-nowrap">{etiqueta}</span>

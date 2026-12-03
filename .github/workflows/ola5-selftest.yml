@@ -13,7 +13,6 @@ on:
       - 'scripts/eng-gates/hotfix-gate.mjs'
       - 'scripts/eng-gates/pgbouncer-migration.mjs'
       - 'scripts/eng-gates/gitleaks-scan.sh'
-      - '.github/workflows/ai-quota-alert.yml'
       - '.github/workflows/issues-hygiene.yml'
       - '.github/workflows/design-tokens-drift.yml'
       - '.github/workflows/ley8968-checklist.yml'
@@ -52,7 +51,6 @@ jobs:
           import pathlib, yaml
           root = pathlib.Path('.github/workflows')
           files = [
-            'ai-quota-alert.yml',
             'issues-hygiene.yml',
             'design-tokens-drift.yml',
             'ley8968-checklist.yml',

@@ -36,7 +36,8 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:18-alpine
+        # pgvector: V267 recrea la tabla de embeddings y exige la extensión vector.
+        image: pgvector/pgvector:pg18
         env:
           POSTGRES_DB: hotclick_dev
           POSTGRES_USER: hotclick_dev

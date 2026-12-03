@@ -110,36 +110,36 @@ describe('totalesCompra', () => {
   const paquetes = agruparPaquetes([item(1, 7), item(2, 8, { cantidad: 2 })])
   const envios = { 'empresa-7': ENVIO.NORMAL_GAM, 'empresa-8': ENVIO.RAPIDO }
 
-  it('el cupón solo descuenta el paquete de su negocio', () => {
-    const totales = totalesCompra(paquetes, envios, { codigo: 'LUNA10', descuento: 10, empresaId: 8 })
-    expect(totales).toMatchObject({ cantidadProductos: 3, subtotal: 30000, envio: 9000, descuento: 2000, total: 37000 })
+  it('suma productos y envío por negocio', () => {
+    const totales = totalesCompra(paquetes, envios)
+    expect(totales).toMatchObject({ cantidadProductos: 3, subtotal: 30000, envio: 9000, total: 39000 })
   })
 
-  it('la tarjeta de regalo cubre hasta el total del paquete de su negocio', () => {
-    const giftCard = { codigo: 'GC1', saldo: 50000, empresaId: 7 }
-    const totales = totalesCompra(paquetes, envios, null, giftCard)
-    expect(totales.giftCard).toBe(14000)
-    expect(totales.total).toBe(25000)
-  })
-
-  it('el descuento SINPE va por negocio sobre productos − cupón + envío', () => {
-    const cupon = { codigo: 'LUNA10', descuento: 10, empresaId: 8 }
-    const totales = totalesCompra(paquetes, envios, cupon, null, { 8: 5 })
-    expect(totales).toMatchObject({ descuento: 2000, descuentoSinpe: 1150, total: 35850 })
+  it('el descuento SINPE va por negocio sobre productos + envío', () => {
+    const totales = totalesCompra(paquetes, envios, { 8: 5 })
+    expect(totales).toMatchObject({ descuentoSinpe: 1250, total: 37750 })
   })
 
   it('redondea el descuento SINPE como el backend (mitad hacia arriba)', () => {
-    expect(totalesCompra(paquetes, envios, null, null, { 7: 0.025 }).descuentoSinpe).toBe(4)
+    expect(totalesCompra(paquetes, envios, { 7: 0.025 }).descuentoSinpe).toBe(4)
   })
 
   it('sin descuentos SINPE (tarjeta) el total no cambia', () => {
-    expect(totalesCompra(paquetes, envios, null, null, {})).toMatchObject({ descuentoSinpe: 0, total: 39000 })
+    expect(totalesCompra(paquetes, envios, {})).toMatchObject({ descuentoSinpe: 0, total: 39000 })
   })
+})
 
-  it('la tarjeta de regalo cubre el paquete ya con el descuento SINPE', () => {
-    const giftCard = { codigo: 'GC1', saldo: 50000, empresaId: 7 }
-    const totales = totalesCompra(paquetes, envios, null, giftCard, { 7: 5 })
-    expect(totales.giftCard).toBe(13300)
-    expect(totales.total).toBe(25000)
+describe('nombre del paquete (QA 2026-11-30, B1)', () => {
+  it('agrupa por id de negocio aunque el nombre falte o se repita, y nunca inventa "HotClick"', () => {
+    const paquetes = agruparPaquetes([
+      item(1, 64, { empresaNombre: null }),
+      item(2, 64, { empresaNombre: 'Café Altura' }),
+      item(3, 65, { empresaNombre: 'Café Altura' }),
+      item(4, 66, { empresaNombre: null }),
+    ])
+    expect(paquetes.map((p) => p.empresaId)).toEqual([64, 65, 66])
+    expect(paquetes[0].nombre).toBe('Café Altura')
+    expect(paquetes[2].nombre).toBe('')
+    expect(paquetes.map((p) => p.nombre)).not.toContain('HotClick')
   })
 })

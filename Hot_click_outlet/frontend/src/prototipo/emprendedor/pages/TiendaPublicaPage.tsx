@@ -63,7 +63,7 @@ export default function TiendaPublicaPage() {
               accion={
                 <Link
                   to={`${RUTA_EMPRENDEDOR}/productos`}
-                  className="inline-flex min-h-11 items-center rounded-full bg-hc-primary px-5 text-sm font-semibold text-white"
+                  className="inline-flex min-h-11 items-center rounded-full bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-5 text-sm font-semibold text-white"
                 >
                   Ir a Mis Productos
                 </Link>
@@ -97,7 +97,7 @@ function BotonSeguir({ seguir, onSeguir }: { seguir: boolean; onSeguir: () => vo
       type="button"
       onClick={onSeguir}
       className={`mt-4 min-h-11 rounded-full px-4 py-2 text-[11px] font-bold ${
-        seguir ? 'border border-hc-border bg-hc-surface text-hc-text' : 'bg-hc-primary text-white'
+        seguir ? 'border border-hc-border bg-hc-surface text-hc-text' : 'bg-hc-primary-boton text-white'
       }`}
     >
       {seguir ? 'Siguiendo' : '+ Seguir tienda'}

@@ -46,7 +46,9 @@ export default function PaqueteCarritoTarjeta({
       onMoverAFavoritos={onMoverAFavoritos}
     />
   ))
-  const titulo = t('cart.paquete', { n: numero, negocio: paquete.negocio })
+  const titulo = paquete.negocio
+    ? t('cart.paquete', { n: numero, negocio: paquete.negocio })
+    : t('cart.paqueteSinNegocio', { n: numero })
 
   if (escritorio) {
     return (

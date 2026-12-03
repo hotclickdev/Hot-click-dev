@@ -228,7 +228,7 @@ export default function BannerDescubrir({ bloques, cargando = false }: { bloques
               {detalle && <p className={`mt-1 w-full text-[14px] text-hc-n-600 dark:text-[#9DA7B3] ${esDescubri ? 'line-clamp-2 leading-[1.5]' : 'truncate'}`}>{detalle}</p>}
               <Link
                 to={el.to}
-                className={`mt-3 inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full bg-hc-red-500 px-3.5 text-[15px] lg:px-4 font-bold text-hc-n-0 ${FOCO}`}
+                className={`mt-3 inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-3.5 text-[15px] lg:px-4 font-bold text-hc-n-0 ${FOCO}`}
               >
                 {cta} →
               </Link>

@@ -45,6 +45,14 @@ describe('contraste de tokens (WCAG 2.x)', () => {
     expect(contraste(token('hc-n-0'), token('hc-blue-600'))).toBeGreaterThanOrEqual(4.5)
   })
 
+  it('el botón primario lleva texto blanco a AA en reposo, hover, activo e inactivo, sin tocar el Rojo Hot', () => {
+    for (const estado of ['hc-primary-boton', 'hc-primary-boton-hover', 'hc-primary-boton-press', 'hc-primary-boton-inactivo']) {
+      expect(contraste(token('hc-n-0'), token(estado)), estado).toBeGreaterThanOrEqual(4.5)
+    }
+    expect(token('hc-red-500')).toBe('#E73B33')
+    expect(CSS).toMatch(/--hc-primary:\s*var\(--hc-red-500\)/)
+  })
+
   it('R1: el texto usa n-600, red-600 y --hc-primary-text, que pasan AA sobre los fondos claros', () => {
     for (const texto of ['hc-n-600', 'hc-red-600']) {
       for (const fondo of FONDOS) expect(contraste(token(texto), token(fondo)), `${texto} / ${fondo}`).toBeGreaterThanOrEqual(4.5)

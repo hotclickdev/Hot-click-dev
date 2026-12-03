@@ -10,6 +10,11 @@ import isotipo from '@/assets/figma/comprador/isotipo.png'
 import favoritoActivo from '@/assets/figma/comprador/favorito-activo.svg'
 import { useAgregarAlPedido } from './useAgregarAlPedido'
 import { fotoProducto, insigniaTarjeta, nombreVendedor, precioDesde, precioListaTachado, tarjetaAgotada } from './productCardHelpers'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
+
+/** Foto 1:1 de la tarjeta: 2 columnas en móvil, 3-5 en escritorio (nunca más de ~260 px). */
+const ANCHOS_TARJETA = [160, 240, 320, 480, 640] as const
+const SIZES_TARJETA = '(min-width: 1024px) 260px, (min-width: 640px) 33vw, 50vw'
 
 type ProductCardProps = {
   product: Producto
@@ -47,7 +52,7 @@ export default function ProductCard({ product, className = '', priority = false 
     <article className={`relative flex flex-col overflow-hidden rounded-[14px] border border-hc-n-200 bg-hc-n-0 ${className}`}>
       <Link to={destino} state={{ product }} className="relative block aspect-square w-[calc(100%+2px)] shrink-0 overflow-hidden bg-hc-n-100" tabIndex={-1} aria-hidden="true">
         {foto ? (
-          <img src={foto} alt="" className="size-full object-cover" loading={priority ? 'eager' : 'lazy'} decoding="async" />
+          <ImagenLiviana src={foto} anchos={ANCHOS_TARJETA} sizes={SIZES_TARJETA} alt="" className="size-full object-cover" loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} />
         ) : (
           // BAJO 360 px: sin foto se veía un bloque gris vacío; mostramos el isotipo atenuado.
           <span data-sin-foto className="flex size-full items-center justify-center bg-hc-n-50">
@@ -96,7 +101,7 @@ export default function ProductCard({ product, className = '', priority = false 
             onClick={() => agregar(product)}
             disabled={agotado}
             aria-label={t('comprador.tarjeta.agregar', { nombre })}
-            className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-hc-red-500 text-hc-n-0 disabled:opacity-40"
+            className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-hc-n-0 disabled:bg-hc-primary-boton-inactivo"
           >
             <IconoFigma src={ICONOS_COMPRADOR.agregar} size={16} />
           </button>

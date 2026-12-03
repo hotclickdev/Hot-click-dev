@@ -11,5 +11,10 @@ public interface ProductoImagenRepository extends JpaRepository<ProductoImagen, 
 
     List<ProductoImagen> findByProductoIdOrderByPosicionAsc(Long productoId);
 
+    /** Solo las URLs de las fotos del producto (filtro de imágenes: las ya guardadas se aceptan). */
+    @org.springframework.data.jpa.repository.Query(
+        "SELECT i.urlImagen FROM ProductoImagen i WHERE i.producto.id = :productoId")
+    List<String> urlsDeProducto(@org.springframework.data.repository.query.Param("productoId") Long productoId);
+
     Optional<ProductoImagen> findByProductoIdAndEsPrincipalTrue(Long productoId);
 }

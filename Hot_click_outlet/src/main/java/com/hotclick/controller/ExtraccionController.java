@@ -17,6 +17,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -28,8 +29,14 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 
+/**
+ * Hallazgo 4 (auditoría 2026-12-01): solo ADMIN o EMPRENDEDOR (un comprador ya no puede gastar IA ni
+ * escribir precios). El producto se busca SIEMPRE con la empresa de la sesión ({@code requireEmpresaId});
+ * un id de otra tienda responde 404 y nunca llega a la IA ni a la base.
+ */
 @RestController
 @RequestMapping("/api/extraccion")
+@PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")
 public class ExtraccionController {
 
     private static final Logger log = LoggerFactory.getLogger(ExtraccionController.class);
@@ -71,6 +78,8 @@ public class ExtraccionController {
     public ResponseEntity<ResponseDTO> analizar(
             @RequestParam MultipartFile imagen,
             @RequestParam(required = false) Long productoId) {
+        // IDOR: el producto se valida antes de gastar IA; si no es de la empresa de la sesión → 404.
+        Producto producto = productoId != null ? productoDeMiEmpresa(productoId) : null;
         var rateLimitResponse = checkAiRateLimit();
         if (rateLimitResponse != null) return rateLimitResponse;
         try {
@@ -85,11 +94,9 @@ public class ExtraccionController {
             String base64 = Base64.getEncoder().encodeToString(imagen.getBytes());
             ResultadoExtraccion resultado = extraccionService.extraer(base64, visionService);
 
-            if (productoId != null) {
-                Producto producto = productoRepo.findById(productoId)
-                    .orElseThrow(() -> new RecursoNoEncontradoException("Producto", productoId));
+            if (producto != null) {
                 precioService.guardarPrecios(producto, resultado);
-                publicacionService.crearOActualizar(productoId, null);
+                publicacionService.crearOActualizar(producto.getId(), null);
             }
 
             return ResponseEntity.ok(ResponseDTO.success("Análisis completado", resultado));
@@ -102,27 +109,42 @@ public class ExtraccionController {
     @PostMapping("/buscar")
     public ResponseEntity<ResponseDTO> buscarPorNombre(
             @RequestBody Map<String, Object> body) {
+        String nombre = body.get("nombre") instanceof String n ? n : null;
+        if (nombre == null || nombre.isBlank())
+            return ResponseEntity.badRequest().body(ResponseDTO.error("El nombre del producto es requerido"));
+        Long productoId;
         try {
-            String nombre = (String) body.get("nombre");
-            if (nombre == null || nombre.isBlank())
-                return ResponseEntity.badRequest().body(ResponseDTO.error("El nombre del producto es requerido"));
-
-            Long productoId = body.get("productoId") != null
-                ? Long.valueOf(body.get("productoId").toString()) : null;
-
+            productoId = body.get("productoId") != null ? Long.valueOf(body.get("productoId").toString()) : null;
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error("productoId inválido"));
+        }
+        // IDOR: validar dueño antes de buscar (404 si es de otra empresa).
+        Producto producto = productoId != null ? productoDeMiEmpresa(productoId) : null;
+        // El scraper hace peticiones salientes: mismo tope por empresa que el análisis con IA.
+        var rateLimitResponse = checkAiRateLimit();
+        if (rateLimitResponse != null) return rateLimitResponse;
+        try {
             var resultado = extraccionService.extraerPorNombre(nombre);
 
-            if (productoId != null) {
-                var producto = productoRepo.findById(productoId)
-                    .orElseThrow(() -> new RecursoNoEncontradoException("Producto no encontrado"));
+            if (producto != null) {
                 precioService.guardarPrecios(producto, resultado);
-                publicacionService.crearOActualizar(productoId, null);
+                publicacionService.crearOActualizar(producto.getId(), null);
             }
 
             return ResponseEntity.ok(ResponseDTO.success("Búsqueda completada", resultado));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
+    }
+
+    /**
+     * Producto de la empresa de la sesión (nunca del id de empresa que mande el cliente). Sin empresa
+     * en la sesión → 403 (EmpresaRequeridaException); de otra empresa o inexistente → 404.
+     */
+    private Producto productoDeMiEmpresa(Long productoId) {
+        Long empresaId = companyScope.requireEmpresaId();
+        return productoRepo.findByIdAndEmpresaId(productoId, empresaId)
+            .orElseThrow(() -> new RecursoNoEncontradoException("Producto no encontrado"));
     }
 
     /** Devuelve el tipo de cambio USD→CRC actual del BCCR. */

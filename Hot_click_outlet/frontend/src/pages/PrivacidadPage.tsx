@@ -61,6 +61,7 @@ const secciones = [
           <li><strong>Correos de Costa Rica:</strong> entrega de envíos en el país.</li>
           <li><strong>Amazon Web Services:</strong> almacenamiento de imágenes y archivos de la plataforma.</li>
           <li><strong>Anthropic (Claude):</strong> mensajes del chat de la tienda, para generar la respuesta y dar soporte.</li>
+          <li><strong>Anthropic (Claude) y Google (Cloud Vision):</strong> revisión de seguridad de las fotos que se publican en la Plataforma (productos, logos, portadas, reseñas). Se envía solo una versión reducida de la foto, sin metadatos (sin ubicación GPS ni datos del dispositivo) y sin datos del vendedor, para detectar contenido prohibido como desnudez, drogas o violencia. Es una transferencia internacional (Estados Unidos) con finalidad de seguridad del contenido; según sus condiciones de uso por API, los proveedores no la usan para entrenar sus modelos.</li>
           <li><strong>Sentry:</strong> diagnóstico de errores técnicos. Puede recibir identificadores técnicos y no se usa para publicidad.</li>
           <li><strong>Google Analytics 4, PostHog, Microsoft Clarity y Meta:</strong> medición y publicidad, solo con consentimiento previo en el banner de cookies.</li>
         </ul>
@@ -153,7 +154,7 @@ export default function PrivacidadPage() {
         <link rel="canonical" href={`${SITE_URL}/privacidad`} />
         <link rel="alternate" hrefLang="es-CR" href={`${SITE_URL}/privacidad`} />
         <link rel="alternate" hrefLang="x-default" href={`${SITE_URL}/`} />
-        <meta name="robots" content="noindex, follow" />
+        <meta name="robots" content="index, follow" />
         <meta property="og:type" content="website" />
         <meta property="og:title" content="Política de Privacidad — HotClick" />
         <meta property="og:url" content={`${SITE_URL}/privacidad`} />

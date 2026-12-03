@@ -203,7 +203,7 @@ function Suscripciones() {
   if (estado === 'error') return <Aviso>No se pudieron cargar las suscripciones.</Aviso>
   if (filas.length === 0) return <Aviso>No hay suscripciones para revisar.</Aviso>
   return (
-    <div className="overflow-hidden rounded-[14px] border border-hc-n-200 bg-white">
+    <div className="overflow-hidden rounded-[14px] border border-hc-n-200 bg-hc-surface">
       <div className="flex items-center justify-between border-b border-hc-n-200 bg-hc-n-50 px-4 py-3">
         <h2 className="font-display text-[17px] font-bold">Suscripciones</h2>
         <Chip tono="azul">{`${filas.length} en lista`}</Chip>

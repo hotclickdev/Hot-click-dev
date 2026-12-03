@@ -42,6 +42,7 @@ public class AiCopilotService {
     @Autowired private AiCopilotMessageStore        messageStore;
     @Autowired private AiCopilotSyncChatService     syncChatService;
     @Autowired private AiCopilotCrossSellService    crossSellService;
+    @Autowired private com.hotclick.service.ai.FiltroSalidaIa filtroSalida;
 
     public boolean isEnabled() {
         return syncChatService.claudeDisponible();
@@ -114,7 +115,9 @@ public class AiCopilotService {
                     IntegracionExternaException.Tipo.IO_ERROR, tenantId,
                     "Claude no respondió", null);
             }
-            String texto = AiCopilotTextoRespuesta.normalizar(loop.texto(), AiCopilotTextoRespuesta.MAX_CHARS);
+            // Mismo filtro de salida que Telegram (panel web).
+            String texto = filtroSalida.filtrar(
+                AiCopilotTextoRespuesta.normalizar(loop.texto(), AiCopilotTextoRespuesta.MAX_CHARS));
             streamProcessor.streamText(emitter, texto);
             messageStore.saveMsg(empresa, "assistant", texto, loop.tokensOut());
             aiQuotaService.actualizarTokens(empresaId, loop.uso());
@@ -154,7 +157,8 @@ public class AiCopilotService {
     }
 
     public String crossSellCliente(Long empresaId, Long clienteId) {
-        return crossSellService.crossSellCliente(empresaId, clienteId);
+        String texto = crossSellService.crossSellCliente(empresaId, clienteId);
+        return texto == null ? null : filtroSalida.filtrar(texto);
     }
 
     /** Resilience4j exige el fallback en la misma clase que {@link #chatStream}. */

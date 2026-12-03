@@ -19,9 +19,19 @@ public class ProductoDtoMapper {
     private final InputSanitizer sanitizer;
     private final MarcaRepository marcaRepository;
 
+    /** Hueco de URLs externas: solo fotos subidas a HotClick. Null en tests unitarios viejos (sin validar). */
+    private com.hotclick.service.moderacion.ImagenUrlPermitida urlPermitida;
+
     public ProductoDtoMapper(InputSanitizer sanitizer, MarcaRepository marcaRepository) {
         this.sanitizer = sanitizer;
         this.marcaRepository = marcaRepository;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public ProductoDtoMapper(InputSanitizer sanitizer, MarcaRepository marcaRepository,
+                             com.hotclick.service.moderacion.ImagenUrlPermitida urlPermitida) {
+        this(sanitizer, marcaRepository);
+        this.urlPermitida = urlPermitida;
     }
 
     public void mapDtoToProducto(ProductoRequestDTO dto, Producto p) {
@@ -33,7 +43,11 @@ public class ProductoDtoMapper {
         if (dto.getTituloProducto()     != null) p.setTituloProducto(sanitizer.cleanWithLimit(dto.getTituloProducto(), 255));
         if (dto.getMarcaTexto()         != null) p.setMarcaTexto(sanitizer.cleanWithLimit(dto.getMarcaTexto(), 100));
         if (dto.getLinkAmazon()         != null) p.setLinkAmazon(sanitizer.cleanWithLimit(dto.getLinkAmazon(), 500));
-        if (dto.getImagenPrincipalUrl() != null) p.setImagenPrincipalUrl(sanitizer.cleanWithLimit(dto.getImagenPrincipalUrl(), 500));
+        if (dto.getImagenPrincipalUrl() != null) {
+            String img = urlPermitida == null ? dto.getImagenPrincipalUrl()
+                : urlPermitida.validar(dto.getImagenPrincipalUrl(), p.getImagenPrincipalUrl());
+            p.setImagenPrincipalUrl(sanitizer.cleanWithLimit(img, 500));
+        }
         if (dto.getCondicion()          != null) p.setCondicion(dto.getCondicion());
         if (dto.getPrecioCompra()       != null) p.setPrecioCompra(dto.getPrecioCompra());
         if (dto.getPrecioVenta()        != null) p.setPrecioVenta(dto.getPrecioVenta());

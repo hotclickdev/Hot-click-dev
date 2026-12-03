@@ -26,7 +26,8 @@ public class ProductoModerationFacade {
         return textMod.safe();
     }
 
-    public ImageModerationService.ModerationResult moderarImagen(MultipartFile file) {
-        return imageModerationService.moderar(file);
+    /** Sube la foto de producto pasando por el filtro de imágenes (ver ImageModerationService). */
+    public String subirImagen(MultipartFile file) throws java.io.IOException {
+        return imageModerationService.subirPublica(file, "productos", "PRODUCTO");
     }
 }

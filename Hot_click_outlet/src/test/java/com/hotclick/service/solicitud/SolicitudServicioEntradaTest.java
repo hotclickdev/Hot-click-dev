@@ -17,12 +17,12 @@ class SolicitudServicioEntradaTest {
         SolicitudServicioEntrada.Datos datos = SolicitudServicioEntrada.validar(Map.of(
             "descripcion", "  Busco el reloj de la foto  ",
             "nombreContacto", "   ",
-            "fotosUrls", "[\"https://cdn.example/reloj.jpg\"]"
+            "fotosUrls", "[\"/api/servicios/fotos/123e4567-e89b-12d3-a456-426614174000.jpg\"]"
         ));
 
         assertThat(datos.descripcion()).isEqualTo("Busco el reloj de la foto");
         assertThat(datos.nombre()).isNull();
-        assertThat(datos.fotosUrls()).isEqualTo("[\"https://cdn.example/reloj.jpg\"]");
+        assertThat(datos.fotosUrls()).isEqualTo("[\"/api/servicios/fotos/123e4567-e89b-12d3-a456-426614174000.jpg\"]");
     }
 
     @Test
@@ -34,6 +34,19 @@ class SolicitudServicioEntradaTest {
         assertThatThrownBy(() -> SolicitudServicioEntrada.validar(body))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("Las fotos de la solicitud no son válidas");
+    }
+
+    @Test
+    @DisplayName("hallazgo 2: no acepta URLs (ni externas ni del bucket público), solo referencias a fotos privadas")
+    void rechazaUrlsAunqueSeanHttps() {
+        for (String url : new String[] {"https://cdn.example/reloj.jpg", "https://bucket.test/media/Servicios/x.jpg",
+                "/api/servicios/fotos/no-es-uuid.jpg", "/api/servicios/fotos/123e4567-e89b-12d3-a456-426614174000.gif"}) {
+            Map<String, String> body = new HashMap<>();
+            body.put("descripcion", "Busco un reloj");
+            body.put("fotosUrls", "[\"" + url + "\"]");
+            assertThatThrownBy(() -> SolicitudServicioEntrada.validar(body)).as(url)
+                .isInstanceOf(IllegalArgumentException.class);
+        }
     }
 
     @Test

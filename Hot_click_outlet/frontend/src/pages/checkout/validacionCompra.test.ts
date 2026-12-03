@@ -3,7 +3,6 @@ import { ENVIO } from './paquetesCompra'
 import {
   erroresDatos,
   erroresDireccion,
-  erroresPago,
   numeroCompraVisible,
   textoDireccion,
 } from './validacionCompra'
@@ -38,13 +37,6 @@ describe('erroresDireccion', () => {
       canton: 'compra.entrega.cantonRequerido',
       senas: 'checkout.addressRequired',
     })
-  })
-})
-
-describe('erroresPago', () => {
-  it('SINPE exige comprobante; tarjeta no', () => {
-    expect(erroresPago('SINPE', null, t)).toEqual({ comprobante: 'compra.pago.comprobanteRequerido' })
-    expect(erroresPago('TARJETA', null, t)).toEqual({})
   })
 })
 

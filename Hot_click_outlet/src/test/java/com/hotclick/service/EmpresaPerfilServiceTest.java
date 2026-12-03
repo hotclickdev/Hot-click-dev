@@ -273,8 +273,8 @@ class EmpresaPerfilServiceTest {
     @DisplayName("subirLogo rechaza imagen insegura")
     void subir_logo_rechazado() throws Exception {
         MultipartFile file = mock(MultipartFile.class);
-        when(imageModerationService.moderar(file))
-                .thenReturn(new ImageModerationService.ModerationResult(false, "contenido no permitido"));
+        when(imageModerationService.subirPublica(file, "Empredimientos", "LOGO_EMPRESA"))
+                .thenThrow(new com.hotclick.service.moderacion.ImagenRechazadaException("contenido no permitido"));
 
         assertThatThrownBy(() -> service.subirLogo(1L, file))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -287,8 +287,8 @@ class EmpresaPerfilServiceTest {
     @DisplayName("subirPortada rechaza imagen insegura y no toca el logo")
     void subir_portada_rechazada() throws Exception {
         MultipartFile file = mock(MultipartFile.class);
-        when(imageModerationService.moderar(file))
-                .thenReturn(new ImageModerationService.ModerationResult(false, "contenido no permitido"));
+        when(imageModerationService.subirPublica(file, "Empredimientos", "PORTADA"))
+                .thenThrow(new com.hotclick.service.moderacion.ImagenRechazadaException("contenido no permitido"));
 
         assertThatThrownBy(() -> service.subirPortada(1L, file))
                 .isInstanceOf(IllegalArgumentException.class)

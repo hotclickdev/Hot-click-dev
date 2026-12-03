@@ -9,6 +9,8 @@ import org.springframework.security.web.header.HeaderWriter;
  * frame-src www.facebook.com para los videos de Facebook embebidos en la ficha.
  * ONVO: el SDK de suscripción (zoid) carga el script https://sdk.onvopay.com/sdk.js y renderiza
  * el iframe https://sdk.onvopay.com/sdk; las llamadas a la API ocurren dentro del iframe.
+ * Imágenes: solo el bucket configurado ({@code aws.s3.public-url}, hoy OCI Object Storage); sin
+ * comodín de amazonaws. Las pasarelas retiradas no tienen hosts en la CSP.
  */
 final class SecurityHeadersWriter {
 
@@ -29,8 +31,8 @@ final class SecurityHeadersWriter {
                 "worker-src blob: 'self'; " +
                 "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
                 "font-src 'self' https://fonts.gstatic.com; " +
-                "img-src 'self' data: blob: " + s3PublicUrl + " https://*.amazonaws.com https://images.unsplash.com https://loremflickr.com https://*.googleusercontent.com https://img.clerk.com https://avatars.githubusercontent.com https://cdnjs.cloudflare.com https://i.ytimg.com https://tile.openstreetmap.org; " +
-                "connect-src 'self' " + s3PublicUrl + " https://*.amazonaws.com https://*.clerk.accounts.dev https://clerk.hotclick.lat https://api.clerk.com https://clerk-telemetry.com https://www.google-analytics.com https://region1.google-analytics.com https://us.i.posthog.com https://us-assets.i.posthog.com https://*.ingest.us.sentry.io https://*.clarity.ms https://c.bing.com https://nominatim.openstreetmap.org; " +
+                "img-src 'self' data: blob: " + s3PublicUrl + " https://images.unsplash.com https://*.googleusercontent.com https://img.clerk.com https://avatars.githubusercontent.com https://i.ytimg.com https://tile.openstreetmap.org; " +
+                "connect-src 'self' " + s3PublicUrl + " https://*.clerk.accounts.dev https://clerk.hotclick.lat https://api.clerk.com https://clerk-telemetry.com https://www.google-analytics.com https://region1.google-analytics.com https://us.i.posthog.com https://us-assets.i.posthog.com https://*.ingest.us.sentry.io https://*.clarity.ms https://c.bing.com https://nominatim.openstreetmap.org; " +
                 "frame-src " + ONVO_SDK_ORIGIN + " https://www.youtube.com https://www.youtube-nocookie.com https://www.tiktok.com https://www.instagram.com https://*.clerk.accounts.dev https://clerk.hotclick.lat https://www.facebook.com https://www.openstreetmap.org; " +
                 "frame-ancestors 'self'; " +
                 "object-src 'none'; " +

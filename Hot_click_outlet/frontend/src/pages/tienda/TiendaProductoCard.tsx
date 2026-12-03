@@ -5,6 +5,7 @@ import useWishlistStore from '@/store/wishlistStore'
 import { esProductoCotizable, textoPrecioProducto } from '@/utils/precioProducto'
 import TiendaPlaceholder from './TiendaPlaceholder'
 import type { Producto } from '@/types/producto'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 
 /** Boceto 13: el «+» es secundario (borde n200, 44 × 44) para que «Ver pedido» sea la única CTA roja. */
 const CLASE_AGREGAR = 'flex size-11 shrink-0 items-center justify-center rounded-[12px] border border-hc-n-200 bg-hc-n-0 text-hc-n-900 transition-colors hover:bg-hc-n-50'
@@ -31,7 +32,7 @@ export default function TiendaProductoCard({
     <article className="relative flex flex-col overflow-hidden rounded-[14px] border border-[var(--t-border)] bg-[var(--t-surface)]">
       <Link to={destino} className="block aspect-square w-[calc(100%+2px)] shrink-0 overflow-hidden bg-[var(--t-hover)]" tabIndex={-1} aria-hidden="true">
         {producto.imagenUrl
-          ? <img src={producto.imagenUrl} alt="" className="size-full object-cover" loading="lazy" decoding="async" />
+          ? <ImagenLiviana src={producto.imagenUrl} anchos={[160, 240, 320, 480, 640]} sizes="(min-width: 1024px) 260px, (min-width: 640px) 33vw, 50vw" alt="" className="size-full object-cover" />
           : (
             <div className="flex size-full items-center justify-center text-[var(--t-muted)]">
               <TiendaPlaceholder className="size-12" />

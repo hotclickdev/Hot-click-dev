@@ -8,7 +8,6 @@ import com.hotclick.model.Plan;
 import com.hotclick.model.Suscripcion;
 import com.hotclick.repository.SuscripcionRepository;
 import com.hotclick.security.TenantContext;
-import com.hotclick.service.StripeService;
 import com.hotclick.service.SuscripcionService;
 import com.hotclick.service.onvo.OnvoBillingClient;
 import com.hotclick.service.onvo.OnvoBillingClient.ResultadoCancelacion;
@@ -41,7 +40,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * MEDIO Seguridad (Opción A): cancelar un trial (o cualquier suscripción) con id ONVO cancela PRIMERO en ONVO,
  * fail-closed. Si ONVO falla, no responde o la respuesta es ambigua → 503 CANCELACION_ONVO_NO_DISPONIBLE y CERO
- * cambios locales. Sin id ONVO el comportamiento es el de antes. Nunca se usa el no-op de Stripe para ONVO.
+ * cambios locales. Sin id ONVO el comportamiento es el de antes.
  */
 @DisplayName("MEDIO Seguridad: cancelar trial/suscripción ONVO es fail-closed y ONVO va primero")
 class CancelarTrialOnvoFailClosedTest {
@@ -50,7 +49,6 @@ class CancelarTrialOnvoFailClosedTest {
     private static final String SUB_ONVO = "clsubtrial0001";
 
     private SuscripcionRepository repo;
-    private StripeService stripe;
     private SuscripcionPlanSupport planSupport;
     private OnvoBillingClient onvo;
     private SuscripcionBillingService billing;
@@ -58,12 +56,10 @@ class CancelarTrialOnvoFailClosedTest {
     @BeforeEach
     void setUp() {
         repo = mock(SuscripcionRepository.class);
-        stripe = mock(StripeService.class);
         planSupport = mock(SuscripcionPlanSupport.class);
         onvo = mock(OnvoBillingClient.class);
         billing = new SuscripcionBillingService();
         ReflectionTestUtils.setField(billing, "suscripcionRepo", repo);
-        ReflectionTestUtils.setField(billing, "stripeService", stripe);
         ReflectionTestUtils.setField(billing, "planSupport", planSupport);
         ReflectionTestUtils.setField(billing, "onvoBilling", onvo);
         ReflectionTestUtils.setField(billing, "self", billing);
@@ -129,7 +125,7 @@ class CancelarTrialOnvoFailClosedTest {
     // ── Trial con tarjeta: ONVO antes que local ─────────────────────────────────────────────────────
 
     @Test
-    @DisplayName("/trial/tarjeta + inmediata=true: DELETE en ONVO ANTES de guardar CANCELADO; Stripe no se usa")
+    @DisplayName("/trial/tarjeta + inmediata=true: DELETE en ONVO ANTES de guardar CANCELADO")
     void trialTarjeta_inmediata_onvoAntesQueLocal() throws Exception {
         Suscripcion sub = trialPorTarjeta();
         filaActiva(sub);
@@ -143,7 +139,6 @@ class CancelarTrialOnvoFailClosedTest {
         orden.verify(repo).save(sub);
         assertThat(sub.getEstado()).isEqualTo("CANCELADO");
         assertThat(sub.getFechaCancelacion()).isNotNull();
-        verifyNoInteractions(stripe); // el no-op de Stripe ya no "cancela" una suscripción ONVO
         verify(onvo, never()).cancelarAlVencer(anyString());
         verify(onvo, never()).cancelarInmediato(anyString());
     }
@@ -162,7 +157,7 @@ class CancelarTrialOnvoFailClosedTest {
         orden.verify(repo).save(sub);
         assertThat(sub.getCancelarAlVencer()).isTrue();
         assertThat(sub.getEstado()).isEqualTo("TRIAL");
-        verifyNoInteractions(stripe, planSupport);
+        verifyNoInteractions(planSupport);
     }
 
     @Test
@@ -178,7 +173,6 @@ class CancelarTrialOnvoFailClosedTest {
         orden.verify(onvo).cancelarPorNegocio(SUB_ONVO, true);
         orden.verify(repo).save(sub);
         assertThat(sub.getEstado()).isEqualTo("CANCELADO");
-        verifyNoInteractions(stripe);
     }
 
     @Test
@@ -194,7 +188,7 @@ class CancelarTrialOnvoFailClosedTest {
         orden.verify(onvo).cancelarPorNegocio(SUB_ONVO, false);
         orden.verify(repo).save(sub);
         assertThat(sub.getCancelarAlVencer()).isTrue();
-        verifyNoInteractions(stripe, planSupport);
+        verifyNoInteractions(planSupport);
     }
 
     @Test
@@ -225,7 +219,7 @@ class CancelarTrialOnvoFailClosedTest {
 
         assertIntacta(sub);
         verify(repo, never()).save(any());
-        verifyNoInteractions(stripe, planSupport);
+        verifyNoInteractions(planSupport);
         verify(onvo, times(1)).cancelarPorNegocio(SUB_ONVO, inmediata); // sin reintentos desde el servicio
     }
 
@@ -243,7 +237,7 @@ class CancelarTrialOnvoFailClosedTest {
         assertIntacta(sub);
         assertThat(sub.getPlanPendiente().getNombre()).isEqualTo("NEGOCIO_PLUS");
         verify(repo, never()).save(any());
-        verifyNoInteractions(stripe, planSupport);
+        verifyNoInteractions(planSupport);
     }
 
     @ParameterizedTest(name = "inmediata={0}: respuesta sin resultado (ambigua) → 503 y CERO cambios")
@@ -258,11 +252,11 @@ class CancelarTrialOnvoFailClosedTest {
 
         assertIntacta(sub);
         verify(repo, never()).save(any());
-        verifyNoInteractions(stripe, planSupport);
+        verifyNoInteractions(planSupport);
     }
 
     @Test
-    @DisplayName("Sin cliente ONVO disponible y fila con id ONVO → 503 (nunca cae al no-op de Stripe)")
+    @DisplayName("Sin cliente ONVO disponible y fila con id ONVO → 503 ")
     void sinClienteOnvo_503() {
         ReflectionTestUtils.setField(billing, "onvoBilling", null);
         Suscripcion sub = trialPorTarjeta();
@@ -271,7 +265,7 @@ class CancelarTrialOnvoFailClosedTest {
         assertThatThrownBy(() -> billing.cancelar(EMPRESA, true))
             .isInstanceOf(CancelacionOnvoNoDisponibleException.class);
         assertIntacta(sub);
-        verifyNoInteractions(stripe, planSupport);
+        verifyNoInteractions(planSupport);
     }
 
     @Test
@@ -304,7 +298,7 @@ class CancelarTrialOnvoFailClosedTest {
 
         assertThatThrownBy(() -> billing.cancelar(EMPRESA, true))
             .isInstanceOf(CancelacionConSubidaPendienteException.class);
-        verifyNoInteractions(onvo, stripe, planSupport);
+        verifyNoInteractions(onvo, planSupport);
         verify(repo, never()).save(any());
         assertIntacta(sub);
     }
@@ -324,7 +318,7 @@ class CancelarTrialOnvoFailClosedTest {
 
         assertThat(billing.cancelar(EMPRESA, inmediata)).isEqualTo(inmediata);
 
-        verifyNoInteractions(onvo, stripe);
+        verifyNoInteractions(onvo);
         if (inmediata) {
             assertThat(sub.getEstado()).isEqualTo("CANCELADO");
             verify(planSupport).degradarAPlanBase(e);
@@ -337,8 +331,8 @@ class CancelarTrialOnvoFailClosedTest {
     }
 
     @Test
-    @DisplayName("Suscripción Stripe heredada (sin ONVO): se sigue cancelando en Stripe antes que local")
-    void stripeHeredada_igualQueAntes() throws Exception {
+    @DisplayName("Suscripción Stripe heredada (sin ONVO): Stripe ya no existe; se cancela solo en local")
+    void stripeHeredada_soloLocal() throws Exception {
         Suscripcion sub = new Suscripcion();
         sub.setEmpresa(new Empresa());
         sub.setEstado("TRIAL");
@@ -347,9 +341,7 @@ class CancelarTrialOnvoFailClosedTest {
 
         billing.cancelar(EMPRESA, true);
 
-        InOrder orden = inOrder(stripe, repo);
-        orden.verify(stripe).cancelarSuscripcion("sub_stripe_heredada", true);
-        orden.verify(repo).save(sub);
+        verify(repo).save(sub);
         verifyNoInteractions(onvo);
     }
 
@@ -385,8 +377,7 @@ class CancelarTrialOnvoFailClosedTest {
 
             assertIntacta(sub);
             verify(repo, never()).save(any());
-            verifyNoInteractions(stripe);
-        }
+            }
 
         @Test
         @DisplayName("ONVO confirma → 200 y mensaje según lo que confirmó ONVO")
@@ -416,18 +407,9 @@ class CancelarTrialOnvoFailClosedTest {
     }
 
     @Test
-    @DisplayName("Wiring: el cliente Stripe no-op no es el que cancela ONVO (bean ONVO propio en el servicio)")
-    void wiring_onvoNoUsaStripe() throws Exception {
+    @DisplayName("Wiring: el servicio cancela con el cliente ONVO propio")
+    void wiring_onvoPropio() throws Exception {
         var campo = SuscripcionBillingService.class.getDeclaredField("onvoBilling");
         assertThat(campo.getType()).isEqualTo(OnvoBillingClient.class);
-        assertThat(com.hotclick.service.stripe.StripeSubscriptionClient.class
-            .isAssignableFrom(OnvoBillingClient.class)).isFalse();
-        // El cliente Stripe nunca recibe el id ONVO.
-        Suscripcion sub = trialPorTarjeta();
-        filaActiva(sub);
-        when(onvo.cancelarPorNegocio(SUB_ONVO, true)).thenReturn(ResultadoCancelacion.CANCELADA);
-        billing.cancelar(EMPRESA, true);
-        verify(stripe, never()).cancelarSuscripcion(eq(SUB_ONVO), anyBoolean());
-        verify(stripe, never()).cancelarSuscripcion(isNull(), anyBoolean());
     }
 }

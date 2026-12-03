@@ -22,6 +22,10 @@
   --color-hc-muted: var(--hc-muted);
   --color-hc-primary: var(--hc-primary);
   --color-hc-primary-text: var(--hc-primary-text);
+  --color-hc-primary-boton: var(--hc-primary-boton);
+  --color-hc-primary-boton-hover: var(--hc-primary-boton-hover);
+  --color-hc-primary-boton-press: var(--hc-primary-boton-press);
+  --color-hc-primary-boton-inactivo: var(--hc-primary-boton-inactivo);
   --color-hc-accent: var(--hc-accent);
   --color-hc-accent-hover: var(--hc-accent-hover);
   --color-hc-success: var(--hc-success);
@@ -379,17 +383,17 @@ html.dark .hc-btn[disabled], html.dark .hc-btn:disabled {
 
 /* Primario — Rojo Hot. El CTA de la vista: comprar, pagar, guardar. */
 .hc-btn-primary {
-  background: var(--hc-primary);
+  background: var(--hc-primary-boton);
   color: white;
-  border-color: var(--hc-primary);
+  border-color: var(--hc-primary-boton);
 }
 .hc-btn-primary:hover {
-  background: var(--hc-primary-hover);
-  border-color: var(--hc-primary-hover);
+  background: var(--hc-primary-boton-hover);
+  border-color: var(--hc-primary-boton-hover);
 }
 .hc-btn-primary:active {
-  background: var(--hc-primary-press);
-  border-color: var(--hc-primary-press);
+  background: var(--hc-primary-boton-press);
+  border-color: var(--hc-primary-boton-press);
 }
 
 /* Secundario — Azul Click contorneado: agregar al carrito, exportar. */
@@ -788,6 +792,26 @@ html.dark .hc-superadmin-theme footer {
   border-color: var(--hc-border) !important;
   color: var(--hc-text);
 }
+/* Consola de plataforma (Fase 6): la barra superior y el panel lateral conservan su
+   superficie; los campos, su fondo, texto y borde (con foco y error visibles). */
+html.dark .hc-consola header,
+html.dark .hc-consola aside {
+  background-color: var(--color-hc-surface) !important;
+  border-color: var(--color-hc-n-200) !important;
+  color: var(--color-hc-n-900);
+}
+html.dark .hc-consola input:not([type="checkbox"]):not([type="radio"]),
+html.dark .hc-consola textarea,
+html.dark .hc-consola select {
+  background-color: var(--color-hc-surface) !important;
+  color: var(--color-hc-n-900) !important;
+  border-color: var(--color-hc-n-200) !important;
+}
+html.dark .hc-consola input:not([type="checkbox"]):not([type="radio"]):focus,
+html.dark .hc-consola textarea:focus,
+html.dark .hc-consola select:focus { border-color: var(--color-hc-blue-600) !important; }
+html.dark .hc-consola [aria-invalid="true"] { border-color: var(--hc-primary) !important; }
+html.dark .hc-consola tbody tr:hover { background-color: var(--color-hc-blue-50) !important; }
 html.dark .hc-sistema-theme input:not([type="checkbox"]):not([type="radio"]),
 html.dark .hc-sistema-theme textarea,
 html.dark .hc-sistema-theme select,
@@ -1049,3 +1073,7 @@ html.dark select:-webkit-autofill {
     font-size: max(16px, 1em);
   }
 }
+
+/* Consola de plataforma: velo y panel lateral (Fase 6). */
+@keyframes hc-velo { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hc-panel { from { transform: translateX(102%); } to { transform: none; } }
