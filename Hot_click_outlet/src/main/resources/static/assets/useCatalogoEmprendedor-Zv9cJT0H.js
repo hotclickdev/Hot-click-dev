@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-Dnr-hC4c.js";function t(){return e()}export{t};

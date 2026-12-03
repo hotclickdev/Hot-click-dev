@@ -164,7 +164,7 @@ function CifraSeccion({ titulo, valor }: { titulo: string; valor: string }) {
 function TablaConteo({ titulo, filas }: { titulo: string; filas: Array<{ nombre: string; cuenta: number }> }) {
   const total = filas.reduce((suma, fila) => suma + fila.cuenta, 0)
   return (
-    <div className="overflow-hidden rounded-[14px] border border-hc-n-200 bg-white">
+    <div className="overflow-hidden rounded-[14px] border border-hc-n-200 bg-hc-surface">
       <div className="flex items-center justify-between border-b border-hc-n-200 bg-hc-n-50 px-4 py-3">
         <h2 className="font-display text-[17px] font-bold">{titulo}</h2>
         <Chip tono={total > 0 ? 'alerta' : 'ok'}>{total > 0 ? `${total} en curso` : 'Al día'}</Chip>
@@ -206,7 +206,7 @@ function EfectivoMensajero({ id, anotado }: { id: string | null; anotado: string
     <div className="mt-3">
       <label className="block text-xs font-semibold text-hc-n-600">
         Efectivo del mensajero
-        <input value={monto} onChange={(e) => setMonto(e.target.value)} inputMode="numeric" className="mt-1 h-12 w-full rounded-xl border border-hc-n-200 px-3 text-sm" />
+        <input value={monto} onChange={(e) => setMonto(e.target.value)} inputMode="numeric" className="mt-1 h-12 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-hc-n-900 focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)] text-sm" />
       </label>
       <button type="button" className={`${BOTON_SECUNDARIO} mt-2 h-10`} onClick={() => void guardar()}>Anotar</button>
       {error && <p className="mt-1 text-sm text-hc-primary-text">{error}</p>}

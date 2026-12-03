@@ -91,4 +91,16 @@ public class AsyncConfig {
         executor.setTaskDecorator(new TenantAwareTaskDecorator());
         return executor;
     }
+
+    /**
+     * Llamadas en paralelo a los proveedores del filtro de imágenes (Claude y SafeSearch). Hilos virtuales:
+     * son esperas de red. Pool propio para no competir con taskExecutor, donde corre el análisis en modo sombra
+     * (si compartieran pool, la tarea padre podría esperar a sus hijas encoladas detrás de ella).
+     */
+    @Bean(name = "moderacionImagenExecutor")
+    public Executor moderacionImagenExecutor() {
+        ConcurrentTaskExecutor executor = new ConcurrentTaskExecutor(Executors.newVirtualThreadPerTaskExecutor());
+        executor.setTaskDecorator(new TenantAwareTaskDecorator());
+        return executor;
+    }
 }

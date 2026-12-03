@@ -74,20 +74,18 @@ class SeguridadBajos413SeguimientoTest {
     // ───────────── 1. StorefrontGuestOrderService:166 y :172 ─────────────
 
     @Test
-    @DisplayName("1. notificarPedidoNuevo: ni el webhook ni el correo fallido dejan el correo en el log")
+    @DisplayName("1. notificarPedidoNuevo: el correo fallido no deja el correo en el log")
     void storefrontNoLogueaGetMessage() {
         escuchar(StorefrontGuestOrderService.class);
-        N8nWebhookService n8n = mock(N8nWebhookService.class);
         NotificacionEmailService email = mock(NotificacionEmailService.class);
         Pedido pedido = new Pedido();
         pedido.setNumeroPedido("ORD-FICT-9");
-        doThrow(conPii()).when(n8n).notificarPedidoNuevo(pedido);
         doThrow(conPii()).when(email).enviarPedidoRecibido(pedido);
-        StorefrontGuestOrderService s = new StorefrontGuestOrderService(null, null, null, null, null, n8n, email);
+        StorefrontGuestOrderService s = new StorefrontGuestOrderService(null, null, null, null, null, email);
 
         ReflectionTestUtils.invokeMethod(s, "notificarPedidoNuevo", pedido);
 
-        assertThat(appender.list).as("un log por cada fallo").hasSize(2);
+        assertThat(appender.list).as("un log por el fallo").hasSize(1);
         for (ILoggingEvent ev : appender.list) {
             assertThat(ev.getFormattedMessage()).contains("ORD-FICT-9").contains("RuntimeException")
                 .doesNotContain(PII).doesNotContain("pii.fict");

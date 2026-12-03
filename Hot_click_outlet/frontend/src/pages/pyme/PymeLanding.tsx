@@ -12,10 +12,11 @@ import PymeComoEntras from './PymeComoEntras'
 import PymeComparativaPrecio from './PymeComparativaPrecio'
 import PymeFaq from './PymeFaq'
 import PymeCtaFinal from './PymeCtaFinal'
+import { VIDEO_RECORRIDO_PYME } from './pymeMedios'
 
 const SECCIONES = [
   PymeResultados,
-  PymeComoFunciona,
+  ...(VIDEO_RECORRIDO_PYME ? [PymeComoFunciona] : []),
   PymeParaVos,
   PymeConfianzaLogos,
   PymeNegociosReales,

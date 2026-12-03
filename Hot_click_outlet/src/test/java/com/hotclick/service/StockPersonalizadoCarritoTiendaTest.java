@@ -13,7 +13,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 /**
- * MED-1 (Auditor 3): carrito de servidor (CarritoService.agregarItem / vaciar) y pedido de invitado
+ * MED-1 (Auditor 3): la reserva de carrito y el pedido de invitado
  * (StorefrontGuestOrderService) pasan por StockService.reservar/liberarReserva. Política: personalizado
  * o bajo pedido se vende sin stock → no se exige, no se reserva y no se libera (igual que el checkout).
  */

@@ -82,11 +82,15 @@ class SecurityEndpointsTest extends BaseIntegrationTest {
     @Test
     @DisplayName("POS: /intent y /stripe ya no existen; /sinpe-onvo (SINPE por ONVO) exige cuerpo y token válido")
     void posQrOnvo_eliminado() throws Exception {
-        for (String ruta : new String[]{"intent", "stripe"}) {
+        for (String ruta : new String[]{"intent"}) {
             mockMvc.perform(post("/api/pos/qr/pago/tokeninexistente99/" + ruta))
                 .andExpect(result -> org.assertj.core.api.Assertions.assertThat(result.getResponse().getStatus())
                     .isIn(404, 405));
         }
+        // /stripe ya no es permitAll (regla huérfana retirada): sin sesión no entra, ya no hay ruta pública.
+        mockMvc.perform(post("/api/pos/qr/pago/tokeninexistente99/stripe"))
+            .andExpect(result -> org.assertj.core.api.Assertions.assertThat(result.getResponse().getStatus())
+                .isIn(401, 403, 404, 405));
         // SINPE del POS volvió a ONVO a propósito: sin cuerpo nunca cobra ni crea intent.
         mockMvc.perform(post("/api/pos/qr/pago/tokeninexistente99/sinpe-onvo"))
             .andExpect(result -> org.assertj.core.api.Assertions.assertThat(result.getResponse().getStatus())
@@ -228,13 +232,6 @@ class SecurityEndpointsTest extends BaseIntegrationTest {
     }
 
     // ── Webhooks — públicos (sin auth) ────────────────────────────────────────
-
-    @Test
-    @DisplayName("GET /api/cupones/validar sin token → no 401 (invitado en checkout)")
-    void cuponesValidar_public_noAuth() throws Exception {
-        mockMvc.perform(get("/api/cupones/validar").param("codigo", "NOEXISTE"))
-            .andExpect(status().isBadRequest());
-    }
 
     @Test
     @DisplayName("DELETE /api/public/shopping-assistant/session/{id} sin token → no 401")

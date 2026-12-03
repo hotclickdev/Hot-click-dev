@@ -4,11 +4,12 @@ import { ICONOS_COMPRADOR } from '@/components/comprador/iconosComprador'
 import type { NegocioPublico } from '@/services/negocioService'
 import InsigniaPlan from './InsigniaPlan'
 import { inicialesNegocio } from '@/pages/tienda/tiendaHelpers'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 
 /** Avatar del negocio: logo o iniciales sobre b50 (mismo patrón que el chip "CL" de la ficha, Figma 28:839). */
 export function AvatarNegocio({ negocio, tamano = 40 }: { negocio: Pick<NegocioPublico, 'nombre' | 'logoUrl'>; tamano?: number }) {
   return negocio.logoUrl ? (
-    <img src={negocio.logoUrl} alt="" width={tamano} height={tamano} className="shrink-0 rounded-full border border-hc-n-200 bg-hc-n-0 object-cover" style={{ width: tamano, height: tamano }} loading="lazy" />
+    <ImagenLiviana src={negocio.logoUrl} anchos={[80, 160]} sizes={`${tamano}px`} alt="" width={tamano} height={tamano} className="shrink-0 rounded-full border border-hc-n-200 bg-hc-n-0 object-cover" style={{ width: tamano, height: tamano }} />
   ) : (
     <span aria-hidden="true" className="flex shrink-0 items-center justify-center rounded-full bg-hc-blue-50 font-bold text-hc-blue-600" style={{ width: tamano, height: tamano, fontSize: Math.round(tamano * 0.32) }}>
       {inicialesNegocio(negocio.nombre)}

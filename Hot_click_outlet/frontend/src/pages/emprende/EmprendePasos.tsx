@@ -51,7 +51,7 @@ function PasoItem({ indice, title, hint, to }: { indice: number; title: string; 
     <>
       <span
         className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
-        style={{ backgroundColor: 'var(--hc-primary)', color: '#fff' }}
+        style={{ backgroundColor: 'var(--hc-primary-boton)', color: '#fff' }}
       >
         {indice + 1}
       </span>

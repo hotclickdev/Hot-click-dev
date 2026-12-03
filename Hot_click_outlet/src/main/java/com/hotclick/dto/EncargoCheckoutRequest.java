@@ -8,8 +8,8 @@ public class EncargoCheckoutRequest {
     @NotBlank(message = "El método de envío es requerido")
     private String metodoEnvio;
 
-    /** STRIPE o SINPE */
-    private String provider = "STRIPE";
+    /** Proveedor de pago; el checkout público solo acepta ONVO. */
+    private String provider = "ONVO";
 
     @Size(max = 500)
     private String notas;

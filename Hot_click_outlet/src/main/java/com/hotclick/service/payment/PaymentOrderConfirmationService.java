@@ -4,9 +4,7 @@ import com.hotclick.model.Pago;
 import com.hotclick.model.Pedido;
 import com.hotclick.repository.PagoRepository;
 import com.hotclick.repository.PedidoRepository;
-import com.hotclick.service.CuponService;
 import com.hotclick.service.EncargoService;
-import com.hotclick.service.GiftCardService;
 import com.hotclick.service.pos.PosQrVentaService;
 import com.hotclick.utils.Constants;
 import org.hibernate.Hibernate;
@@ -31,7 +29,7 @@ public class PaymentOrderConfirmationService {
 
     private static final Logger log = LoggerFactory.getLogger(PaymentOrderConfirmationService.class);
 
-    /** Estados posteriores al pago: confirmar de nuevo descontaría stock y cupones otra vez. */
+    /** Estados posteriores al pago: confirmar de nuevo descontaría stock otra vez. */
     static final Set<String> YA_CONFIRMADOS = Set.of(
         Constants.PEDIDO_PAGADO, Constants.PEDIDO_EN_PREPARACION, Constants.PEDIDO_LISTO_RETIRO,
         Constants.PEDIDO_ENVIADO, Constants.PEDIDO_ENTREGADO, Constants.PEDIDO_COMPLETADO);
@@ -54,8 +52,6 @@ public class PaymentOrderConfirmationService {
 
     @Autowired private PedidoRepository           pedidoRepository;
     @Autowired private PagoRepository             pagoRepository;
-    @Autowired private CuponService               cuponService;
-    @Autowired private GiftCardService            giftCardService;
     @Autowired private StockReservationService    stockReservationService;
     @Autowired private PaymentNotificationsFacade paymentNotificationsFacade;
     @Autowired private PosQrVentaService          posQrVentaService;
@@ -110,7 +106,6 @@ public class PaymentOrderConfirmationService {
             return Resultado.SOBREVENTA;
         }
 
-        boolean cuponMarcado = false;
         boolean algunoReclamado = false;
         java.util.List<Long> perdidos = new java.util.ArrayList<>();
         // SCALE1: el grupo de pago es acotado (paquetes de una compra); un UPDATE condicional por paquete.
@@ -126,19 +121,12 @@ public class PaymentOrderConfirmationService {
                 continue;
             }
             algunoReclamado = true;
-            if (!cuponMarcado) {
-                marcarCuponUsadoUnaVez(grupo);
-                cuponMarcado = true;
-            }
             Hibernate.initialize(pedido.getItems());
             stockReservationService.confirmAndConsumeStock(pedido, paymentServiceSelf, eventPublisher);
 
             pedido.setEstadoPedido(Constants.PEDIDO_PAGADO);
             pedidoRepository.save(pedido);
 
-            if (pedido.getGiftCardCodigo() != null && pedido.getGiftCardMonto() != null && pedido.getGiftCardMonto() > 0) {
-                giftCardService.canjear(pedido.getGiftCardCodigo(), pedido, pedido.getGiftCardMonto());
-            }
             encargoService.marcarPagadosPorPedido(pedido.getId());
             paymentNotificationsFacade.onPedidoConfirmado(pedido, pago);
             posQrVentaService.marcarPagadoPorPedidoTienda(pedido.getId());
@@ -166,6 +154,18 @@ public class PaymentOrderConfirmationService {
         if (stockReservationService.productosSinStock(porConfirmar).isEmpty()) return false;
         pasarARevisionPorSobreventa(pago, porConfirmar);
         return true;
+    }
+
+    /**
+     * F1: pedido de tienda cobrado a mano sin fila de Pago: consume la reserva (stock_actual, stock_reservado,
+     * movimiento VENTA) con el mismo método que la captura. Idempotente por {@code stockDescontadoEn}; sin reserva
+     * (MANUAL) no hace nada. El llamador tiene el pedido bloqueado y ya descartó la sobreventa.
+     */
+    @Transactional
+    public void consumirReservaPagoManual(Pedido pedido, Object paymentServiceSelf, ApplicationEventPublisher eventPublisher) {
+        if (pedido == null || pedido.getStockReservadoEn() == null || pedido.getStockDescontadoEn() != null) return;
+        Hibernate.initialize(pedido.getItems());
+        stockReservationService.confirmAndConsumeStock(pedido, paymentServiceSelf, eventPublisher);
     }
 
     /** M-08: grupo a revisión, reservas liberadas (sin stock negativo), pago para reembolso. Sin PII en el log. */
@@ -202,24 +202,6 @@ public class PaymentOrderConfirmationService {
         Long compraId = principal.getCompraId();
         if (compraId != null && eventPublisher != null) {
             eventPublisher.publishEvent(new CompraPagadaEvent(compraId));
-        }
-    }
-
-    /**
-     * Un cupón se usa una sola vez por checkout, aunque su descuento se haya aplicado a varios
-     * paquetes (cupón de plataforma) — evita consumir el límite de usos N veces.
-     */
-    private void marcarCuponUsadoUnaVez(List<Pedido> grupo) {
-        for (Pedido pedido : grupo) {
-            String codigo = pedido.getCuponCodigo();
-            if (codigo == null) continue;
-            Long empresaId = pedido.getEmpresaId();
-            if (cuponService.esDeEmpresa(codigo, empresaId)) {
-                cuponService.marcarUsado(codigo, empresaId);
-            } else {
-                cuponService.marcarUsado(codigo);
-            }
-            return;
         }
     }
 
@@ -285,7 +267,7 @@ public class PaymentOrderConfirmationService {
         paymentNotificationsFacade.onSobreventa(pago, numeros.toString());
     }
 
-    /** Lo que el proveedor cobró por el paquete: total menos la parte pagada con gift card. */
+    /** Lo que el proveedor cobró por el paquete: total menos la parte pagada con gift card (solo pedidos históricos; hoy siempre 0). */
     private static int montoCobrado(Pedido pedido) {
         int total = pedido.getTotalPedido() == null ? 0 : pedido.getTotalPedido();
         int gift = pedido.getGiftCardMonto() == null ? 0 : pedido.getGiftCardMonto();

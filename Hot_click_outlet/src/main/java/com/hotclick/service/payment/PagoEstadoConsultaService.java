@@ -48,15 +48,20 @@ public class PagoEstadoConsultaService {
     @Autowired private GuestCancelTokenService guestCancelTokenService;
     @Autowired private PedidoStatusTokenService pedidoStatusTokenService;
     @Autowired private PlatformTransactionManager transactionManager;
+    @Autowired private org.springframework.beans.factory.ObjectProvider<com.hotclick.service.sinpe.SinpeOnvoMarketplaceService> sinpeOnvo;
 
     @Value("${hotclick.pagos.onvo.estado-reconsulta-segundos:10}")
     private long reconsultaSegundos = 10;
 
     /** Última reconsulta a ONVO por pago (epoch ms). */
     private final Map<Long, Long> ultimaReconsulta = new ConcurrentHashMap<>();
+    /** SINPE ONVO: último resultado de «ONVO rechazó el cobro» por pago, para las consultas dentro de la ventana. */
+    private final Map<Long, Boolean> rechazoSinpe = new ConcurrentHashMap<>();
     LongSupplier reloj = System::currentTimeMillis;
 
-    record Objetivo(Long pagoId, String merchantToken, boolean reconsultable) {}
+    record Objetivo(Long pagoId, String merchantToken, boolean reconsultable, boolean sinpeOnvoPendiente) {
+        Objetivo(Long pagoId, String merchantToken, boolean reconsultable) { this(pagoId, merchantToken, reconsultable, false); }
+    }
 
     public PaymentStatusResponse consultar(String numeroPedido, String correoUsuario, String tokenPedido) {
         Objetivo obj = leer(numeroPedido, correoUsuario, tokenPedido);
@@ -69,7 +74,23 @@ public class PagoEstadoConsultaService {
                 log.warn("[pago-estado] Reconsulta ONVO falló pago id={}: {}", obj.pagoId(), e.getClass().getSimpleName());
             }
         }
-        return paymentService.consultarEstado(numeroPedido);
+        if (obj.sinpeOnvoPendiente()) consultarRechazoSinpe(obj);
+        PaymentStatusResponse r = paymentService.consultarEstado(numeroPedido);
+        if (obj.sinpeOnvoPendiente() && r != null && Constants.PAGO_PENDIENTE.equals(r.getEstadoPago())) {
+            r.setSinpeRechazado(Boolean.TRUE.equals(rechazoSinpe.get(obj.pagoId())));
+        }
+        return r;
+    }
+
+    /**
+     * INFORME_SINPE: si ONVO rechaza el SINPE, el comprador se entera sin esperar el plazo interno. Misma
+     * ventana por pago que la reconsulta de tarjeta, sin transacción abierta. Solo informa.
+     */
+    private void consultarRechazoSinpe(Objetivo obj) {
+        var servicio = sinpeOnvo == null ? null : sinpeOnvo.getIfAvailable();
+        if (servicio == null || !permitir(obj.pagoId())) return;
+        if (rechazoSinpe.size() > MAX_ENTRADAS) rechazoSinpe.clear();
+        rechazoSinpe.put(obj.pagoId(), servicio.intentRechazado(obj.merchantToken()));
     }
 
     private Objetivo leer(String numeroPedido, String correoUsuario, String tokenPedido) {
@@ -85,7 +106,11 @@ public class PagoEstadoConsultaService {
             boolean reconsultable = Constants.PROVEEDOR_ONVO.equalsIgnoreCase(pago.getProveedor())
                 && Constants.PAGO_PENDIENTE.equals(pago.getEstadoPago())
                 && pago.getMerchantToken() != null && !pago.getMerchantToken().isBlank();
-            return new Objetivo(pago.getId(), pago.getMerchantToken(), reconsultable);
+            boolean sinpeOnvoPendiente = Constants.PROVEEDOR_SINPE.equalsIgnoreCase(pago.getProveedor())
+                && Constants.PAGO_PENDIENTE.equals(pago.getEstadoPago())
+                && pago.getMerchantToken() != null
+                && pago.getMerchantToken().startsWith(com.hotclick.service.sinpe.SinpeOnvoMarketplaceService.PREFIJO);
+            return new Objetivo(pago.getId(), pago.getMerchantToken(), reconsultable, sinpeOnvoPendiente);
         });
     }
 

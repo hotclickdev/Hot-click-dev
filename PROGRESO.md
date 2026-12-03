@@ -31,7 +31,7 @@
 | Pagos offline | SINPE manual (pendiente) · Efectivo |
 | Pagos archivados | PayXpert (ver `archive/payxpert/REACTIVACION.md`) |
 | Build local | Maven local `.\maven\bin\mvn` |
-| Deploy | Render.com (`render.yaml`) |
+| Deploy | Oracle Cloud (Docker; `Hot_click_outlet/Dockerfile`) |
 
 ---
 
@@ -112,7 +112,7 @@ cd Hot_click_outlet/frontend && pnpm run build
 
 ### Infraestructura y Operaciones
 - **Flyway** — migraciones versionadas; `V1__initial_schema.sql` como baseline; nuevos cambios de schema van en `V2__...sql`, `V3__...sql`
-- **Backup diario** — `.github/workflows/backup.yml`; `pg_dump` → gzip → GitHub Actions Artifact (30 días); `scripts/restore.sh` con procedimiento completo
+- **Backup diario** — el workflow `backup.yml` (Supabase) se retiró en #687; falta rehacer el backup para Oracle. `scripts/restore.sh` sigue con el procedimiento de restauración
 - **Logging estructurado** — `logback-spring.xml` + `MdcRequestIdFilter`; cada request tiene un `request-id` trazable en todos los logs
 - **Cache L1 Caffeine** — `spring-boot-starter-cache` + `caffeine`; 200 entradas, TTL 120s
 

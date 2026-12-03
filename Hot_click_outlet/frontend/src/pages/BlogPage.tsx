@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import MainLayout from '@/layouts/MainLayout'
+import { useEsDesktop } from '@/hooks/useEsDesktop'
 import Spinner from '@/components/ui/Spinner'
 import EstadoVacio from '@/components/comprador/estados/EstadoVacio'
 import { blogService } from '@/services/blogService'
@@ -51,6 +52,8 @@ function Fila({ e }: { e: EntradaBlog }) {
 
 /** Blog (Figma `54:2126`): artículo destacado y lista. Los temas y el buscador del frame necesitan backend (ver docs). */
 export default function BlogPage() {
+  // Un solo h1 en el DOM: la variante del otro tamaño queda como <p> (QA 2026-11-30, B11).
+  const esDesktop = useEsDesktop()
   const [entradas, setEntradas] = useState<EntradaBlog[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -86,6 +89,8 @@ export default function BlogPage() {
         <title>Blog HotClick — Consejos de tecnología y emprendimiento en Costa Rica</title>
         <meta name="description" content="Artículos y tips sobre tecnología, compras online y emprendimiento costarricense. El blog oficial de HotClick Marketplace." />
         <link rel="canonical" href="https://hotclick.lat/blog" />
+        {/* Blog vacío: noindex hasta publicar el primer artículo; el sitemap también lo omite (QA 2026-11-30, M2). */}
+        {!loading && entradas.length === 0 && <meta name="robots" content="noindex, follow" />}
         <link rel="alternate" hrefLang="es-CR" href="https://hotclick.lat/blog" />
         <link rel="alternate" hrefLang="es"    href="https://hotclick.lat/blog" />
         <link rel="alternate" hrefLang="x-default" href="https://hotclick.lat/" />
@@ -103,7 +108,7 @@ export default function BlogPage() {
       </Helmet>
 
       <div className="flex flex-col leading-[normal] lg:mx-auto lg:w-full lg:max-w-[720px]">
-        <h1 className="hidden lg:block lg:pt-8 lg:font-display lg:text-[28px] lg:font-bold lg:text-hc-n-900">Blog HotClick</h1>
+        {esDesktop && <h1 className="hidden lg:block lg:pt-8 lg:font-display lg:text-[28px] lg:font-bold lg:text-hc-n-900">Blog HotClick</h1>}
         <p className="px-4 pb-1 pt-4 text-[13px] leading-[18px] text-hc-n-600 lg:px-0">
           Ideas para comprar mejor y conocer a los emprendedores de Costa Rica.
         </p>

@@ -9,7 +9,7 @@ import { useCerrarSesion } from '@/hooks/useCerrarSesion'
 const OPCIONES = [
   { to: '/opciones/perfil', etiqueta: 'Editar perfil' },
   { to: '/opciones/notificaciones', etiqueta: 'Notificaciones' },
-  { to: '/opciones/cobro', etiqueta: 'Métodos de cobro' },
+  { to: '/opciones/cobro', etiqueta: 'Mi dinero' },
   { to: '/opciones/telegram', etiqueta: 'Telegram' },
   { to: '/opciones/ayuda', etiqueta: 'Ayuda y soporte' },
   { to: '/opciones/consultas', etiqueta: 'Consultas con Hot' },
@@ -38,7 +38,7 @@ export default function OpcionesPage() {
           <p className="text-xs text-hc-muted">Configuración de tu cuenta</p>
         </header>
         <div className="flex items-center gap-3 rounded-[14px] bg-hc-surface-2 p-3.5">
-          <div className="flex size-11 items-center justify-center rounded-full bg-hc-primary text-base font-bold text-white">
+          <div className="flex size-11 items-center justify-center rounded-full bg-hc-primary-boton text-base font-bold text-white">
             {userName.slice(0, 1).toUpperCase()}
           </div>
           <div>

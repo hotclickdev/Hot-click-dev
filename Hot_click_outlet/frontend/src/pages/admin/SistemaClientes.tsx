@@ -62,7 +62,7 @@ export default function SistemaClientes() {
           type="button"
           onClick={() => setShowNuevo((v) => !v)}
           className="inline-flex items-center justify-center px-[22px] py-[13px] rounded-[10px] text-[15px] font-bold"
-          style={{ backgroundColor: 'var(--hc-primary)', color: '#fff' }}
+          style={{ backgroundColor: 'var(--hc-primary-boton)', color: '#fff' }}
         >
           <TextoMas>{t('adminClientes.addClient')}</TextoMas>
         </button>
@@ -132,7 +132,7 @@ function FormNuevoCliente({ onCreado }: { onCreado: () => void }) {
       <input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder={t('adminClientes.phName')} required className="px-3 py-2.5 rounded-[10px] text-sm focus:outline-none" style={inputStyle} />
       <input value={telefono} onChange={(e) => setTelefono(e.target.value)} placeholder={t('adminClientes.phPhone')} className="px-3 py-2.5 rounded-[10px] text-sm focus:outline-none" style={inputStyle} />
       <input value={correo} onChange={(e) => setCorreo(e.target.value)} placeholder={t('adminClientes.phEmail')} type="email" className="px-3 py-2.5 rounded-[10px] text-sm focus:outline-none" style={inputStyle} />
-      <button type="submit" disabled={saving} className="sm:col-span-3 py-2.5 rounded-[10px] text-sm font-bold disabled:opacity-50" style={{ backgroundColor: 'var(--hc-primary)', color: '#fff' }}>
+      <button type="submit" disabled={saving} className="sm:col-span-3 py-2.5 rounded-[10px] text-sm font-bold disabled:opacity-50" style={{ backgroundColor: 'var(--hc-primary-boton)', color: '#fff' }}>
         {saving ? t('adminClientes.saving') : t('adminClientes.register')}
       </button>
     </form>

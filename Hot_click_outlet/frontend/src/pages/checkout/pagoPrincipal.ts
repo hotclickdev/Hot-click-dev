@@ -2,8 +2,9 @@
  * Pago en el checkout. ONVO es la única pasarela.
  * - Tarjeta: checkout hospedado de ONVO solo si el backend publica `tarjetaOnvo: true`
  *   (PAYMENTS_ONVO_ENABLED y ONVO configurado). Sin config o con error: «Próximamente».
- * - SINPE Móvil: por ONVO cuando `tarjetaOnvo: true`; si no, flujo manual con comprobante (/sinpe/checkout), solo si el backend publica
- *   `sinpeManual: true` en /public/checkout-config. Sin config o con error: «Próximamente».
+ * - SINPE Móvil: por el checkout hospedado de ONVO cuando `tarjetaOnvo: true`; si no, por intent SINPE de ONVO
+ *   (/sinpe/checkout, sin comprobante) solo si el backend publica `sinpeManual: true` (nombre heredado) en
+ *   /public/checkout-config. Sin config o con error: «Próximamente».
  * - Efectivo / contra entrega: fuera del checkout web (decisión 24-oct-2026: el efectivo queda solo en el POS).
  */
 export const PAGO_SINPE = 'PASARELA_SINPE'

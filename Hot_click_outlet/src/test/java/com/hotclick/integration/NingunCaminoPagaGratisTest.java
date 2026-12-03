@@ -37,6 +37,10 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.never;
@@ -58,7 +62,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @DisplayName("[ONVO] Ningún camino paga gratis")
 @TestPropertySource(properties = {
-    "hotclick.checkout.sinpe-manual.habilitado=false",
     "payments.onvo.enabled=true"
 })
 class NingunCaminoPagaGratisTest extends BaseIntegrationTest {
@@ -89,6 +92,9 @@ class NingunCaminoPagaGratisTest extends BaseIntegrationTest {
         when(onvoService.isMockMode()).thenReturn(true);
         when(onvoService.isPagosDisponibles()).thenReturn(true);
         when(onvoService.modoEsperado()).thenReturn("live");
+        // En modo simulado OnvoService no llama a ONVO: devuelve una sesión con el successUrl (nunca un cobro).
+        lenient().when(onvoService.crearCheckoutSession(anyInt(), anyString(), anyString(), anyString(), any(), anyMap()))
+            .thenAnswer(i -> new OnvoService.OnvoCheckoutSession("onvo_mock_1", i.getArgument(2)));
         doReturn(Map.of()).when(onvoService).obtenerCheckoutSession(any());
         doReturn(Map.of()).when(onvoService).obtenerPaymentIntent(any());
 
@@ -211,21 +217,114 @@ class NingunCaminoPagaGratisTest extends BaseIntegrationTest {
     @Test
     @DisplayName("Tarjeta por ONVO sin llave: responde error y no confirma nada")
     void onvoSinLlave() throws Exception {
+        // Ni llave ni simulación (p. ej. producción sin ONVO_SECRET_KEY): el checkout falla cerrado.
+        when(onvoService.isMockMode()).thenReturn(false);
+        when(onvoService.isPagosDisponibles()).thenReturn(false);
         checkoutInvitado("/api/payments/guest-checkout", "ONVO").andExpect(status().is4xxClientError());
         sinPagadoNiCorreo();
     }
 
     @Test
-    @DisplayName("Gift card que no existe: no paga el pedido")
-    void giftCardInexistente() throws Exception {
+    @DisplayName("Las gift cards ya no existen: un cliente viejo que manda código o monto no descuenta ni paga nada")
+    void giftCardRetiradaSeIgnora() throws Exception {
+        // El campo codigoGiftCard salió del contrato (decisión del dueño). Un cliente desactualizado puede seguir
+        // mandándolo, junto con un monto inventado: el servidor lo ignora y cobra el precio completo.
         String body = """
             {"bodegaId":%d,"metodoEnvio":"%s","provider":"ONVO","codigoGiftCard":"NO-EXISTE-123",
+             "giftCardMonto":999999,"montoGiftCard":999999,
+             "items":[{"productoId":%d,"cantidad":1}]}
+            """.formatted(bodega.getId(), Constants.ENVIO_RETIRO, producto.getId());
+        String limpio = """
+            {"bodegaId":%d,"metodoEnvio":"%s","provider":"ONVO","items":[{"productoId":%d,"cantidad":1}]}
+            """.formatted(bodega.getId(), Constants.ENVIO_RETIRO, producto.getId());
+        mockMvc.perform(post("/api/payments/checkout").header("Authorization", userToken)
+                .contentType(MediaType.APPLICATION_JSON).content(limpio))
+            .andExpect(status().is2xxSuccessful());
+        org.mockito.ArgumentCaptor<Integer> montoLimpio = org.mockito.ArgumentCaptor.forClass(Integer.class);
+        verify(onvoService).crearCheckoutSession(montoLimpio.capture(), anyString(), anyString(), anyString(), any(), anyMap());
+        clearInvocations(onvoService);
+        pagoRepository.deleteAll();
+        pedidoRepository.deleteAll();
+        mockMvc.perform(post("/api/payments/checkout").header("Authorization", userToken)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            // El código no descuenta nada: el pedido queda PENDIENTE (sesión simulada), nunca pagado.
+            .andExpect(status().is2xxSuccessful());
+        // Lo que se manda a ONVO es el precio real, igual al de un checkout sin campos de gift card.
+        org.mockito.ArgumentCaptor<Integer> montoOnvo = org.mockito.ArgumentCaptor.forClass(Integer.class);
+        verify(onvoService).crearCheckoutSession(montoOnvo.capture(), anyString(), anyString(), anyString(), any(), anyMap());
+        assertThat(montoOnvo.getValue()).isEqualTo(montoLimpio.getValue()).isGreaterThanOrEqualTo(producto.getPrecioVenta());
+        assertThat(pedidoRepository.findAll()).allSatisfy(p -> {
+            assertThat(p.getEstadoPedido()).isEqualTo(Constants.PEDIDO_PENDIENTE);
+            assertThat(p.getTotalPedido()).isEqualTo(montoOnvo.getValue());
+            assertThat(p.getGiftCardMonto()).isZero();
+            assertThat(p.getGiftCardCodigo()).isNull();
+        });
+        sinPagadoNiCorreo();
+    }
+
+    @Test
+    @DisplayName("Los endpoints de gift cards ya no existen (404 o 403, nunca 2xx)")
+    void endpointsGiftCardRetirados() throws Exception {
+        for (String ruta : new String[]{"/api/gift-cards/validar?codigo=X", "/api/admin/gift-cards"}) {
+            int st = mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(ruta)
+                .header("Authorization", tokenEmp)).andReturn().getResponse().getStatus();
+            assertThat(st).as(ruta).isIn(403, 404);
+        }
+    }
+
+    @Test
+    @DisplayName("Los cupones ya no existen: un cliente viejo que manda codigoCupon o descuento paga el precio real")
+    void cuponRetiradoSeIgnora() throws Exception {
+        // codigoCupon salió de PaymentCheckoutRequest (decisión del dueño): el servidor lo ignora, igual que un
+        // descuento inventado, y lo que se manda a ONVO es lo mismo que en un checkout sin esos campos.
+        String limpio = """
+            {"bodegaId":%d,"metodoEnvio":"%s","provider":"ONVO","items":[{"productoId":%d,"cantidad":1}]}
+            """.formatted(bodega.getId(), Constants.ENVIO_RETIRO, producto.getId());
+        String conCupon = """
+            {"bodegaId":%d,"metodoEnvio":"%s","provider":"ONVO","codigoCupon":"PROMO99","cuponCodigo":"PROMO99",
+             "codigoDescuento":"PROMO99","descuento":999999,"descuentoTotal":999999,"descuentoPorcentaje":99,
              "items":[{"productoId":%d,"cantidad":1}]}
             """.formatted(bodega.getId(), Constants.ENVIO_RETIRO, producto.getId());
         mockMvc.perform(post("/api/payments/checkout").header("Authorization", userToken)
-                .contentType(MediaType.APPLICATION_JSON).content(body))
-            .andExpect(status().is4xxClientError());
+                .contentType(MediaType.APPLICATION_JSON).content(limpio))
+            .andExpect(status().is2xxSuccessful());
+        org.mockito.ArgumentCaptor<Integer> montoLimpio = org.mockito.ArgumentCaptor.forClass(Integer.class);
+        verify(onvoService).crearCheckoutSession(montoLimpio.capture(), anyString(), anyString(), anyString(), any(), anyMap());
+        clearInvocations(onvoService);
+        pagoRepository.deleteAll();
+        pedidoRepository.deleteAll();
+        mockMvc.perform(post("/api/payments/checkout").header("Authorization", userToken)
+                .contentType(MediaType.APPLICATION_JSON).content(conCupon))
+            .andExpect(status().is2xxSuccessful());
+        org.mockito.ArgumentCaptor<Integer> montoOnvo = org.mockito.ArgumentCaptor.forClass(Integer.class);
+        verify(onvoService).crearCheckoutSession(montoOnvo.capture(), anyString(), anyString(), anyString(), any(), anyMap());
+        assertThat(montoOnvo.getValue()).isEqualTo(montoLimpio.getValue()).isGreaterThanOrEqualTo(producto.getPrecioVenta());
+        assertThat(pedidoRepository.findAll()).allSatisfy(p -> {
+            assertThat(p.getEstadoPedido()).isEqualTo(Constants.PEDIDO_PENDIENTE);
+            assertThat(p.getTotalPedido()).isEqualTo(montoOnvo.getValue());
+            assertThat(p.getDescuentoTotal()).isZero();
+            assertThat(p.getCuponCodigo()).isNull();
+        });
         sinPagadoNiCorreo();
+    }
+
+    @Test
+    @DisplayName("Los endpoints de cupones ya no existen (404 o 403, nunca 2xx)")
+    void endpointsCuponesRetirados() throws Exception {
+        var get = new String[]{"/api/cupones/validar?codigo=X", "/api/cupones", "/api/cupones/estadisticas",
+            "/api/tienda/cupones/validar?codigo=X"};
+        for (String ruta : get) {
+            int st = mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(ruta)
+                .header("Authorization", tokenEmp)).andReturn().getResponse().getStatus();
+            assertThat(st).as(ruta).isIn(403, 404);
+            int anonimo = mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(ruta)
+                .header("X-Tenant-Slug", empresa.getSlug())).andReturn().getResponse().getStatus();
+            assertThat(anonimo).as("sin token " + ruta).isIn(401, 403, 404);
+        }
+        int solicitar = mockMvc.perform(post("/api/cupones/solicitar").header("Authorization", tokenEmp)
+            .contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"qa@example.com\"}"))
+            .andReturn().getResponse().getStatus();
+        assertThat(solicitar).isIn(403, 404);
     }
 
     // ── Panel del vendedor ────────────────────────────────────────────────────

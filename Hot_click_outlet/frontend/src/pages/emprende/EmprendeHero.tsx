@@ -4,12 +4,14 @@ import { motion } from 'framer-motion'
 import { PLAN_EMPRENDEDOR } from './emprendePrecios'
 import useCupoEmprende from './useCupoEmprende'
 import { primerosNegocios } from './primerosNegocios'
+import { periodoGratis } from './periodoGratis'
 
 /** Hero de /emprende. Visitante ve la propuesta completa; dueño ya logueado ve una versión corta. */
 export default function EmprendeHero({ yaEsDuenio }: { yaEsDuenio: boolean }) {
   const { t } = useTranslation()
   const { cupo } = useCupoEmprende()
   const primeros = primerosNegocios(cupo, t)
+  const periodo = periodoGratis(cupo, t)
 
   if (yaEsDuenio) {
     return (
@@ -34,7 +36,7 @@ export default function EmprendeHero({ yaEsDuenio }: { yaEsDuenio: boolean }) {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
         className="inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-semibold mb-5"
-        style={{ backgroundColor: 'var(--hc-primary)', color: '#fff' }}
+        style={{ backgroundColor: 'var(--hc-primary-boton)', color: '#fff' }}
       >
         {t('emprende.heroBadge')}
       </motion.span>
@@ -54,7 +56,7 @@ export default function EmprendeHero({ yaEsDuenio }: { yaEsDuenio: boolean }) {
         className="text-lg leading-relaxed mb-4 max-w-xl"
         style={{ color: 'var(--hc-muted)' }}
       >
-        {t('emprende.sub', { primeros })}
+        {t('emprende.sub', { primeros, periodo })}
       </motion.p>
       <motion.p
         initial={{ opacity: 0 }}
@@ -66,6 +68,7 @@ export default function EmprendeHero({ yaEsDuenio }: { yaEsDuenio: boolean }) {
         {t('emprende.heroPrecioLinea', {
           comision: PLAN_EMPRENDEDOR.comisionPct,
           primeros,
+          periodo,
         })}
       </motion.p>
       <motion.div
@@ -76,7 +79,7 @@ export default function EmprendeHero({ yaEsDuenio }: { yaEsDuenio: boolean }) {
         <Link
           to="/registro-empresa"
           className="inline-flex items-center justify-center px-6 py-3.5 rounded-full text-sm font-semibold min-h-[44px] transition-transform hover:scale-[1.03] active:scale-[0.98]"
-          style={{ backgroundColor: 'var(--hc-primary)', color: '#fff' }}
+          style={{ backgroundColor: 'var(--hc-primary-boton)', color: '#fff' }}
         >
           {t('emprende.ctaCrear')}
         </Link>

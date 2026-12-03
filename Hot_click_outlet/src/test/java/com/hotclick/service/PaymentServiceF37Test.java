@@ -51,12 +51,9 @@ class PaymentServiceF37Test {
     @Mock EmpresaRepository         empresaRepository;
     @Mock NotificacionEmailService  notificacionEmailService;
     @Mock VentaAvisoService         ventaAvisoService;
-    @Mock CuponService              cuponService;
-    @Mock GiftCardService           giftCardService;
     @Mock WebhookDispatcherService  webhookDispatcher;
     @Mock PasswordEncoder           passwordEncoder;
     @Mock PaymentProvider           mockProvider;
-    @Mock N8nWebhookService         n8nWebhookService;
     @Mock AggregatorService         aggregatorService;
     @Mock ApplicationEventPublisher eventPublisher;
     @Mock PosQrVentaService          posQrVentaService;
@@ -121,7 +118,7 @@ class PaymentServiceF37Test {
 
         CheckoutPaquetesPlanner checkoutPaquetesPlanner = new CheckoutPaquetesPlanner();
         CheckoutGrupoFactory checkoutGrupoFactory = new CheckoutGrupoFactory(
-            checkoutValidator, checkoutPaquetesPlanner, orderPricingService, checkoutOrderFactory, giftCardService);
+            checkoutValidator, checkoutPaquetesPlanner, orderPricingService, checkoutOrderFactory);
         PedidoGrupoService pedidoGrupoService = new PedidoGrupoService(pedidoRepository, pagoRepository);
 
         service = new PaymentService();
@@ -129,7 +126,6 @@ class PaymentServiceF37Test {
         ReflectionTestUtils.setField(service, "providerFactory", providerFactory);
         ReflectionTestUtils.setField(service, "pedidoRepository", pedidoRepository);
         ReflectionTestUtils.setField(service, "pagoRepository", pagoRepository);
-        ReflectionTestUtils.setField(service, "giftCardService", giftCardService);
         ReflectionTestUtils.setField(service, "eventPublisher", eventPublisher);
         ReflectionTestUtils.setField(service, "checkoutValidator", checkoutValidator);
         ReflectionTestUtils.setField(checkoutValidator, "onvoEnabled", true);
@@ -152,8 +148,6 @@ class PaymentServiceF37Test {
         ReflectionTestUtils.setField(orderConfirmationService, "encargoService", encargoService);
         ReflectionTestUtils.setField(orderConfirmationService, "posQrVentaService", posQrVentaService);
         ReflectionTestUtils.setField(orderConfirmationService, "pedidoRepository", pedidoRepository);
-        ReflectionTestUtils.setField(orderConfirmationService, "cuponService", cuponService);
-        ReflectionTestUtils.setField(orderConfirmationService, "giftCardService", giftCardService);
         ReflectionTestUtils.setField(orderConfirmationService, "stockReservationService", stockReservationService);
         ReflectionTestUtils.setField(orderConfirmationService, "paymentNotificationsFacade", paymentNotificationsFacade);
         ReflectionTestUtils.setField(orderConfirmationService, "pedidoGrupoService", pedidoGrupoService);
@@ -204,7 +198,6 @@ class PaymentServiceF37Test {
         pedido.setEstadoPedido(Constants.PEDIDO_PENDIENTE);
         pedido.setNumeroPedido("ORD-ABCDEF123456");
         pedido.setTotalPedido(15000);
-        pedido.setCuponCodigo(null);
         pedido.setGiftCardCodigo(null);
         pedido.setEstado(Constants.ESTADO_ACTIVO);
         pedido.setItems(List.of());
@@ -246,7 +239,6 @@ class PaymentServiceF37Test {
         when(providerFactory.get("ONVO")).thenReturn(mockProvider);
         when(mockProvider.crearSesion(any(), any()))
             .thenReturn(new PaymentSession("PAY-001", "https://paypal.com/pay"));
-        when(cuponService.validarCodigo(any())).thenReturn(Optional.empty());
         doNothing().when(webhookDispatcher).dispatch(any(), anyString(), any());
 
         PaymentCheckoutRequest req = new PaymentCheckoutRequest();

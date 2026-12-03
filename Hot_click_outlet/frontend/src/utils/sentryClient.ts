@@ -16,7 +16,6 @@ const IGNORE_ERRORS = [
   'Non-Error promise rejection captured',
   'Failed to load Clerk',
   'ClerkJS',
-  'Failed to load Stripe.js',
 ]
 
 const DENY_URLS = [

@@ -1,10 +1,10 @@
 package com.hotclick.service.catalogo;
 
 import com.hotclick.dto.ProductoExtraidoDto;
-import com.hotclick.service.SupabaseStorageService;
 import com.hotclick.service.storage.StorageImageValidator;
 import net.coobird.thumbnailator.Thumbnails;
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.io.MemoryUsageSetting;
 import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
@@ -15,17 +15,21 @@ import org.apache.pdfbox.rendering.PDFRenderer;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 
 @Service
 public class CatalogoPdfExtractor {
@@ -38,29 +42,49 @@ public class CatalogoPdfExtractor {
     private static final int DPI_RENDER_VISION = 100;
     private static final int MAX_TEXT_CHARS = 14_000;
 
-    private final CatalogoClaudeClient claudeClient;
-    private final SupabaseStorageService storageService;
+    static final String MSG_DEMASIADAS_PAGINAS = "El PDF tiene demasiadas páginas (máximo %d). Dividilo en partes.";
+    static final String MSG_OCUPADO = "Hay otros catálogos PDF procesándose. Intentá de nuevo en un momento.";
 
-    public CatalogoPdfExtractor(CatalogoClaudeClient claudeClient, SupabaseStorageService storageService) {
+    /** Hallazgo 11: PDFs procesándose a la vez en el servidor (cada uno puede usar bastante memoria). */
+    private final Semaphore enProceso;
+    private final CatalogoClaudeClient claudeClient;
+    private final PaginasPdfPendientes paginasPendientes;
+    private final int maxPaginas;
+    private final long maxMemoriaBytes;
+
+    public CatalogoPdfExtractor(CatalogoClaudeClient claudeClient, PaginasPdfPendientes paginasPendientes,
+                                @Value("${hotclick.catalogo.pdf.max-paginas:100}") int maxPaginas,
+                                @Value("${hotclick.catalogo.pdf.max-memoria-mb:64}") long maxMemoriaMb,
+                                @Value("${hotclick.catalogo.pdf.concurrentes:2}") int concurrentes) {
         this.claudeClient = claudeClient;
-        this.storageService = storageService;
+        this.paginasPendientes = paginasPendientes;
+        this.maxPaginas = Math.max(1, maxPaginas);
+        this.maxMemoriaBytes = Math.max(8, maxMemoriaMb) * 1024 * 1024;
+        this.enProceso = new Semaphore(Math.max(1, concurrentes));
     }
 
     public List<ProductoExtraidoDto> extraerDePdf(MultipartFile archivo) throws Exception {
-        log.info("[import-pdf] procesando {}", archivo.getOriginalFilename());
+        if (!enProceso.tryAcquire(15, TimeUnit.SECONDS)) throw new IllegalArgumentException(MSG_OCUPADO);
+        try {
+            return extraer(archivo.getBytes());
+        } finally {
+            enProceso.release();
+        }
+    }
 
+    private List<ProductoExtraidoDto> extraer(byte[] pdfBytes) throws Exception {
         String texto;
         int numPaginas;
-        byte[] pdfBytes = archivo.getBytes();
-        try (PDDocument pdf = Loader.loadPDF(pdfBytes)) {
+        try (PDDocument pdf = cargar(pdfBytes)) {
             numPaginas = pdf.getNumberOfPages();
+            verificarPaginas(numPaginas, maxPaginas);
             PDFTextStripper stripper = new PDFTextStripper();
+            stripper.setEndPage(numPaginas);
             texto = stripper.getText(pdf).trim();
         }
 
-        log.info("[import-pdf] {} páginas, {} chars de texto extraído. Preview: {}",
-            numPaginas, texto.length(),
-            texto.substring(0, Math.min(200, texto.length())).replace("\n", " "));
+        // Sin nombre de archivo ni texto del catálogo en logs (inyección de líneas y datos del vendedor).
+        log.info("[import-pdf] {} páginas, {} chars de texto extraído", numPaginas, texto.length());
 
         if (!texto.isBlank()) {
             return claudeClient.extraerConClaude(truncar(texto), "catálogo PDF");
@@ -68,6 +92,21 @@ public class CatalogoPdfExtractor {
 
         log.info("[import-pdf] sin texto extraíble, se reintenta con visión (páginas rasterizadas)");
         return extraerDePdfEscaneado(pdfBytes, numPaginas);
+    }
+
+    /**
+     * Hallazgo 11: memoria acotada. Hasta {@code max-memoria-mb} en RAM y el resto en archivo temporal,
+     * con un tope total de 4 veces eso: un PDF que se infla más falla en vez de tumbar la JVM.
+     */
+    private PDDocument cargar(byte[] pdfBytes) throws IOException {
+        MemoryUsageSetting memoria = MemoryUsageSetting.setupMixed(maxMemoriaBytes, maxMemoriaBytes * 4);
+        return Loader.loadPDF(pdfBytes, "", null, null, memoria.streamCache);
+    }
+
+    static void verificarPaginas(int numPaginas, int maxPaginas) {
+        if (numPaginas > maxPaginas) {
+            throw new IllegalArgumentException(String.format(MSG_DEMASIADAS_PAGINAS, maxPaginas));
+        }
     }
 
     private List<ProductoExtraidoDto> extraerDePdfEscaneado(byte[] pdfBytes, int numPaginas) throws Exception {
@@ -78,7 +117,7 @@ public class CatalogoPdfExtractor {
         }
 
         List<ProductoExtraidoDto> resultado = new ArrayList<>();
-        try (PDDocument pdf = Loader.loadPDF(pdfBytes)) {
+        try (PDDocument pdf = cargar(pdfBytes)) {
             PDFRenderer renderer = new PDFRenderer(pdf);
             // R2: deja a PDFBox submuestrear imágenes embebidas más grandes que la salida.
             renderer.setSubsamplingAllowed(true);
@@ -111,16 +150,12 @@ public class CatalogoPdfExtractor {
                         continue;
                     }
 
-                    String urlReferencia = null;
-                    try {
-                        urlReferencia = storageService.subirImagenBytes(jpg, "jpg", "productos/pdf-import");
-                    } catch (Exception e) {
-                        log.warn("[import-pdf] no se pudo subir imagen de la página {} a S3: {}", i + 1, e.getMessage());
-                    }
+                    // Hallazgo 11: la página NO se publica todavía. Queda en memoria y se sube (con filtro) solo
+                    // si el vendedor confirma un producto que la usa (ver CatalogoImageRelocationService).
+                    String urlReferencia = paginasPendientes.guardar(jpg);
 
                     contenido.add(Map.of("type", "text", "text",
-                        "Página " + (i + 1) + " del catálogo" +
-                            (urlReferencia != null ? " (imagen de referencia: " + urlReferencia + ")" : "") + ":"));
+                        "Página " + (i + 1) + " del catálogo (imagen de referencia: " + urlReferencia + "):"));
                     contenido.add(Map.of("type", "image", "source", Map.of(
                         "type", "base64",
                         "media_type", "image/jpeg",

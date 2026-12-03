@@ -43,6 +43,28 @@ public class ProductionConfigValidator implements ApplicationListener<Applicatio
     @Value("${aws.s3.bucket:}")
     private String s3Bucket;
 
+    @Value("${aws.s3.endpoint:}")
+    private String s3Endpoint;
+
+    @Value("${aws.s3.private-bucket:}")
+    private String s3PrivateBucket;
+
+    /**
+     * Con endpoint S3-compatible (OCI) la lectura pública es por bucket: los objetos privados
+     * (.p12, D-105, comprobantes SINPE) necesitan un bucket propio y distinto del general.
+     * Devuelve el problema o null si la configuración es segura.
+     */
+    static String problemaBucketPrivado(String endpoint, String bucket, String privado) {
+        if (endpoint == null || endpoint.isBlank()) return null;
+        if (privado == null || privado.isBlank()) {
+            return "AWS_S3_ENDPOINT definido sin AWS_S3_PRIVATE_BUCKET: certificados, D-105 y comprobantes SINPE no se pueden guardar (fail-closed)";
+        }
+        if (privado.trim().equals(bucket == null ? null : bucket.trim())) {
+            return "AWS_S3_PRIVATE_BUCKET es igual a AWS_S3_BUCKET: los objetos privados quedarían en el bucket público";
+        }
+        return null;
+    }
+
     @Override
     public void onApplicationEvent(@NonNull ApplicationStartedEvent event) {
         boolean isProduction = appUrl != null
@@ -77,19 +99,18 @@ public class ProductionConfigValidator implements ApplicationListener<Applicatio
             warnings.add("CORS_ALLOWED_ORIGINS contains 'localhost' in a production environment: " + corsOrigins);
         }
 
-        // ── AWS Rekognition (moderación de imágenes) ──────────────────────────
+        // ── Almacenamiento de imágenes ─────────────────────────────────────────
         if (isProduction && (s3Bucket == null || s3Bucket.isBlank())) {
-            criticals.add("AWS_S3_BUCKET no configurado — moderación de imágenes con Rekognition no funcionará");
-        } else if (isProduction) {
-            try {
-                software.amazon.awssdk.auth.credentials.InstanceProfileCredentialsProvider provider =
-                    software.amazon.awssdk.auth.credentials.InstanceProfileCredentialsProvider.create();
-                provider.resolveCredentials();
-                log.info("[SECURITY CONFIG] Instance Profile IAM credentials disponibles para Rekognition.");
-            } catch (Exception e) {
-                criticals.add("IAM Instance Profile no disponible — AWS Rekognition (moderación de imágenes) no funcionará. " +
-                    "Verificar que la instancia EC2 tenga hotclick-ec2-role asignado y que incluya rekognition:DetectModerationLabels");
-            }
+            criticals.add("AWS_S3_BUCKET no configurado — el almacenamiento de imágenes no funcionará");
+        }
+        // Filtro de imágenes (ImageModerationService): sin llaves no se rompe nada; en modo activo toda imagen
+        // queda en revisión del admin (fail-closed) y lo avisa el propio servicio al arrancar.
+
+        // ── Bucket privado (OCI) ──────────────────────────────────────────────
+        String bucketPrivado = problemaBucketPrivado(s3Endpoint, s3Bucket, s3PrivateBucket);
+        if (bucketPrivado != null) {
+            if (isProduction) criticals.add(bucketPrivado);
+            else              warnings.add(bucketPrivado);
         }
 
         // ── Log results ───────────────────────────────────────────────────────

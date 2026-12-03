@@ -85,7 +85,9 @@ public class ProductoCatalogQueries {
     @Transactional(readOnly = true)
     public Page<Producto> listarPorMarca(Long marcaId, Pageable pageable) {
         // Solo negocios aprobados y visibles
-        return productoRepository.findByMarcaPublico(marcaId, Constants.ESTADO_ACTIVO, pageable);
+        var page = productoRepository.findByMarcaPublico(marcaId, Constants.ESTADO_ACTIVO, pageable);
+        page.forEach(this::poblarBadgeEmpresa);
+        return page;
     }
 
     @Transactional(readOnly = true)
@@ -105,19 +107,39 @@ public class ProductoCatalogQueries {
     @Cacheable(value = "productos-publicos", key = "'cat-' + #categoriaId + '-' + #pageable.pageNumber + '-' + #pageable.pageSize")
     @Transactional(readOnly = true)
     public Page<Producto> listarPorCategoria(Long categoriaId, Pageable pageable) {
-        return productoRepository.findByCategoriaPublico(categoriaId, Constants.ESTADO_ACTIVO, pageable);
+        var page = productoRepository.findByCategoriaPublico(categoriaId, Constants.ESTADO_ACTIVO, pageable);
+        page.forEach(this::poblarBadgeEmpresa);
+        return page;
     }
 
     @Cacheable(value = "productos-publicos", key = "'destacados'")
     @Transactional(readOnly = true)
     public List<Producto> listarDestacados() {
-        return productoRepository.findDestacadosPublicos(Constants.ESTADO_ACTIVO);
+        // QA 2026-11-30 (B1): sin el nombre de la tienda, el front mostraba "HotClick" como vendedor.
+        return conBadge(productoRepository.findDestacadosPublicos(Constants.ESTADO_ACTIVO));
     }
 
     @Cacheable(value = "productos-publicos", key = "'carrusel'")
     @Transactional(readOnly = true)
     public List<Producto> listarCarrusel() {
-        return productoRepository.findCarruselPublico(Constants.ESTADO_ACTIVO);
+        return conBadge(productoRepository.findCarruselPublico(Constants.ESTADO_ACTIVO));
+    }
+
+    /**
+     * Productos en oferta: de un negocio (vendedor con sesión) o del catálogo público. Con el nombre de la tienda,
+     * leído dentro de la transacción (open-in-view=false).
+     */
+    @Transactional(readOnly = true)
+    public List<Producto> listarEnOferta(Long empresaId) {
+        // tenant-global-ok: ofertas públicas: la rama nula solo trae productos visibles en catálogo de negocios aprobados
+        return conBadge(empresaId != null
+            ? productoRepository.findByEnOfertaTrueAndEmpresaIdAndVisibleCatalogoTrue(empresaId)
+            : productoRepository.findByEnOfertaTrueAndVisibleCatalogoTrue());
+    }
+
+    private List<Producto> conBadge(List<Producto> productos) {
+        productos.forEach(this::poblarBadgeEmpresa);
+        return productos;
     }
 
     @Transactional(readOnly = true)

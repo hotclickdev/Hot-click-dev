@@ -1,0 +1,8 @@
+{
+  "titulo": "Is this the right photo?",
+  "mensaje": "This photo might show nudity. HotClick doesn't allow that content. Are you sure it's the right photo?",
+  "privacidad": "Checked on your device; the photo isn't sent anywhere for this.",
+  "subirIgual": "Upload anyway",
+  "elegirOtra": "Choose another",
+  "noSubir": "Don't upload the photo"
+}

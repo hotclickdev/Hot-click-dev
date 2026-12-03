@@ -87,3 +87,19 @@ describe('opcionesEnvio — encomienda', () => {
     expect(encomienda?.varia).toBe(true)
   })
 })
+
+describe('vendedor del paquete (QA 2026-11-30, B1)', () => {
+  it('toma el nombre de la tienda de cualquier producto del paquete', () => {
+    const sinNombre: ItemCheckout = { ...itemBodegaA, empresaNombre: null }
+    const [paquete] = paquetesDesdeItems([sinNombre, { ...itemBodegaA, id: 9 }])
+    expect(paquete.empresaNombre).toBe('Empresa A')
+  })
+
+  it('cuenta negocios por id, no por nombre', () => {
+    const a: ItemCheckout = { ...itemBodegaA, empresaId: 1, empresaNombre: 'Mismo nombre' }
+    const b: ItemCheckout = { ...itemBodegaB, empresaId: 2, empresaNombre: 'Mismo nombre' }
+    const aSinNombre: ItemCheckout = { ...itemBodegaA, id: 5, empresaId: 1, empresaNombre: null }
+    expect(cantidadEmprendimientos([a, b])).toBe(2)
+    expect(cantidadEmprendimientos([a, aSinNombre])).toBe(1)
+  })
+})

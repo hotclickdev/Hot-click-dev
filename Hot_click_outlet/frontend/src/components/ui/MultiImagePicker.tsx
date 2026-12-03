@@ -1,7 +1,11 @@
-import { useState, useRef, type DragEvent } from 'react'
+import { useState, useRef, useEffect, type DragEvent } from 'react'
 import { productService } from '@/services/productService'
 import { useTranslation } from 'react-i18next'
 import CloseIcon from '@/components/ui/CloseIcon'
+import { comprimirParaSubir, MAX_BYTES_IMAGEN } from '@/utils/comprimirImagen'
+import { confirmarAntesDeSubir } from '@/utils/avisoDesnudez/confirmarFoto'
+import FondoBlancoDialog from '@/components/ui/FondoBlancoDialog'
+import { consultarCupoFondoBlanco, dataUrlAArchivo, type CupoFondoBlanco } from '@/components/ui/fondoBlanco'
 
 const MAX_FOTOS = 10
 
@@ -43,6 +47,24 @@ export default function MultiImagePicker({ imagenes = [], onChange }: MultiImage
   const [error, setError] = useState('')
   const [dragging, setDragging] = useState(false)
   const inputRef = useRef<HTMLInputElement | null>(null)
+  const [cupoFondo, setCupoFondo] = useState<CupoFondoBlanco | null>(null)
+  const [fondoIdx, setFondoIdx] = useState<number | null>(null)
+
+  useEffect(() => {
+    let vivo = true
+    void consultarCupoFondoBlanco().then((c) => { if (vivo) setCupoFondo(c) })
+    return () => { vivo = false }
+  }, [])
+
+  /** "Usar": la imagen nueva pasa por la subida normal (re-codificación y filtro); la original no se borra. */
+  const usarFondoBlanco = async (imagen: string) => {
+    if (fondoIdx === null) return
+    const nueva = await uploadImagen(await comprimirParaSubir(await dataUrlAArchivo(imagen, 'fondo-blanco.jpg')))
+    const reemplazada = imagenes[fondoIdx]
+    onChange(imagenes.map((u, i) => (i === fondoIdx && u === reemplazada ? nueva : u)))
+    setFondoIdx(null)
+    void consultarCupoFondoBlanco().then(setCupoFondo)
+  }
 
   const processFiles = async (fileList: FileList | null) => {
     if (!fileList) return
@@ -53,12 +75,19 @@ export default function MultiImagePicker({ imagenes = [], onChange }: MultiImage
     setError('')
     setUploadingCount(toUpload.length)
     const results = await Promise.allSettled(
-      toUpload.map((f) => {
-        if (f.size > 5 * 1024 * 1024) return Promise.reject(new Error(`${f.name}: máx 5 MB`))
-        return uploadImagen(f)
+      toUpload.map(async (f): Promise<string | null> => {
+        // Aviso de desnudez (local, nunca bloquea): si el vendedor elige otra, esta foto no se sube.
+        if (!(await confirmarAntesDeSubir(f))) return null
+        // Se achica en el navegador (2048 px, JPEG 0,85) y recién después se mide contra el tope.
+        const lista = await comprimirParaSubir(f)
+        if (lista.size > MAX_BYTES_IMAGEN) throw new Error(`${f.name}: máx 10 MB`)
+        return uploadImagen(lista)
       })
     )
-    const newUrls = results.filter((r) => r.status === 'fulfilled').map((r) => r.value)
+    const newUrls = results
+      .filter((r) => r.status === 'fulfilled')
+      .map((r) => r.value)
+      .filter((url): url is string => url !== null)
     const failed  = results.filter((r) => r.status === 'rejected').map((r) => mensajeFallo(r.reason))
     if (failed.length > 0) setError(failed[0] ?? '')
     if (newUrls.length > 0) onChange([...imagenes, ...newUrls])
@@ -87,6 +116,15 @@ export default function MultiImagePicker({ imagenes = [], onChange }: MultiImage
               <img src={url} alt={`foto ${idx + 1}`} className="w-full h-full object-cover" />
               {idx === 0 && (
                 <span className="absolute bottom-0 inset-x-0 text-center text-[9px] bg-[#4f7cff]/80 text-white py-0.5">{t('multiImagePicker.principal')}</span>
+              )}
+              {cupoFondo?.activo && (cupoFondo.restantes ?? 1) > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setFondoIdx(idx)}
+                  className="absolute top-1 left-1 rounded-full bg-black/70 px-2 py-0.5 text-[10px] text-white"
+                >
+                  {t('multiImagePicker.fondoBlanco')}
+                </button>
               )}
               <button
                 type="button"
@@ -137,6 +175,15 @@ export default function MultiImagePicker({ imagenes = [], onChange }: MultiImage
           <input ref={inputRef} type="file" accept="image/*" multiple className="hidden"
             onChange={(e) => { void processFiles(e.target.files); e.target.value = '' }} />
         </button>
+      )}
+
+      {fondoIdx !== null && imagenes[fondoIdx] && (
+        <FondoBlancoDialog
+          url={imagenes[fondoIdx]}
+          cupo={cupoFondo}
+          onUsar={usarFondoBlanco}
+          onCerrar={() => setFondoIdx(null)}
+        />
       )}
 
       {error && <p className="text-xs text-red-400">{error}</p>}

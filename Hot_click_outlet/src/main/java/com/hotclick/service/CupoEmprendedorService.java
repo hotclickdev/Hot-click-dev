@@ -45,7 +45,8 @@ public class CupoEmprendedorService {
     private static final String SQL_LIBERAR_EMPRESA =
         "UPDATE hot_click_empresa_tb SET trial_emprendedor_pos = NULL, trial_emprendedor_titular_usuario = NULL, "
             + "trial_emprendedor_titular_correo = NULL, trial_emprendedor_hasta = NULL, trial_hasta = NULL, "
-            + "fecha_venc_plan = NULL, estado_plan = 'PENDIENTE_CUPO', visibilidad_publica = FALSE "
+            + "fecha_venc_plan = NULL, estado_plan = 'PENDIENTE_CUPO', visibilidad_publica = FALSE, "
+            + "primer_mes_gratis_usado_en = COALESCE(primer_mes_gratis_usado_en, CURRENT_TIMESTAMP) "
             + "WHERE id_empresa = ? AND trial_emprendedor_pos IS NOT NULL AND estado_plan IN ('TRIAL', 'PENDIENTE_CUPO')";
     private static final String SQL_DEVOLVER =
         "UPDATE hot_click_cupo_emprendedor_tb SET usados = usados - 1 WHERE id = 1 AND usados > 0";
@@ -243,6 +244,10 @@ public class CupoEmprendedorService {
         empresa.setTrialEmprendedorHasta(null);
         empresa.setTrialHasta(null);
         empresa.setFechaVencPlan(null);
+        // Tuvo puesto (y trial): al liberarlo queda marcado, así no recibe después el mes de Emprendedor (N+1).
+        if (empresa.getPrimerMesGratisUsadoEn() == null) {
+            empresa.setPrimerMesGratisUsadoEn(java.time.LocalDateTime.now(Constants.ZONA_CR));
+        }
         empresa.setEstadoPlan(Constants.ESTADO_PLAN_PENDIENTE_CUPO);
         empresa.setVisibilidadPublica(false);
         return true;

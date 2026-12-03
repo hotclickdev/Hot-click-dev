@@ -216,6 +216,13 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(ResponseDTO.error("Parámetro inválido: " + ex.getName()));
     }
 
+    /** Falta un {@code @RequestParam} obligatorio ("/productos/buscar" sin q): 400, no 500 (QA 2026-11-30, B9). */
+    @ExceptionHandler(org.springframework.web.bind.MissingServletRequestParameterException.class)
+    public ResponseEntity<ResponseDTO> handleMissingParam(
+            org.springframework.web.bind.MissingServletRequestParameterException ex) {
+        return ResponseEntity.badRequest().body(ResponseDTO.error("Falta el parámetro obligatorio: " + ex.getParameterName()));
+    }
+
     /** JSON malformado o tipo incorrecto en el body */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ResponseDTO> handleUnreadable(HttpMessageNotReadableException ex) {

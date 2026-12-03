@@ -207,6 +207,27 @@ public class SinpeOnvoMarketplaceService {
             .filter(p -> Constants.PROVEEDOR_SINPE.equals(p.getProveedor())).isPresent();
     }
 
+    /**
+     * true si ONVO ya rechazó el cobro SINPE de este intent: {@code requires_payment_method} con
+     * {@code lastPaymentError} (p. ej. transaction_declined). Solo lectura: no cambia el pago ni libera stock
+     * (eso sigue siendo del barrido con GET canceled). Fail-closed: sin ONVO real, error o datos raros → false.
+     */
+    public boolean intentRechazado(String merchantToken) {
+        if (merchantToken == null || !merchantToken.startsWith(PREFIJO)) return false;
+        String intentId = merchantToken.substring(PREFIJO.length());
+        OnvoService onvo = onvoService;
+        if (onvo == null || onvo.isMockMode() || !onvo.isPagosDisponibles()) return false;
+        try {
+            Map<?, ?> pi = onvo.obtenerPaymentIntent(intentId);
+            if (pi == null || !intentId.equals(String.valueOf(pi.get("id")))) return false;
+            return "requires_payment_method".equalsIgnoreCase(String.valueOf(pi.get("status")))
+                && com.hotclick.service.payment.OnvoCobroVerificador.intentRechazado(pi, onvo.modoEsperado());
+        } catch (RuntimeException e) {
+            log.warn("[SINPE-ONVO] No se pudo leer el intent {} para el estado: {}", intentId, e.getClass().getSimpleName());
+            return false;
+        }
+    }
+
     /** Pagos con el plazo interno cumplido. */
     public List<Pago> vencidos() {
         return pagoRepository.findByProveedorAndEstadoPagoAndMerchantTokenStartingWithAndPlazoInternoSinpeBefore(

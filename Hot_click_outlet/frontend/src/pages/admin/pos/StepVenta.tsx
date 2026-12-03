@@ -177,7 +177,7 @@ function claseBotonCobrar(disabled: boolean, extra: string): string {
   if (disabled) {
     return `${extra} cursor-not-allowed bg-[var(--hc-surface-3)] text-[var(--hc-text-disabled)] pointer-events-none`
   }
-  return `${extra} bg-hc-primary text-white`
+  return `${extra} bg-hc-primary-boton text-white`
 }
 
 type TicketProps = {

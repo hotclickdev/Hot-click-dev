@@ -172,6 +172,15 @@ export const productService = {
   uploadImage: (formData: FormData) =>
     api.post('/productos/imagen', formData, { timeout: 60000 }),
 
+  /** Botón "Fondo blanco": si está activo y cuántas fotos quedan este mes. */
+  fondoBlancoCupo: () => api.get('/productos/fondo-blanco/cupo'),
+
+  /** Encola una foto ya subida (202). */
+  fondoBlancoEncolar: (url: string) => api.post('/productos/fondo-blanco', { url }),
+
+  /** Estado del trabajo; en LISTO trae `imagen` (data URL JPG) para la vista previa. */
+  fondoBlancoEstado: (id: string) => api.get(`/productos/fondo-blanco/${encodeURIComponent(id)}`),
+
   getDestacados: () =>
     api.get('/productos/destacados')
        .then((r) => {

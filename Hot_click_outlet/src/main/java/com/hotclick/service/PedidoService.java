@@ -38,7 +38,6 @@ public class PedidoService {
 
     @Autowired private PedidoRepository pedidoRepository;
     @Autowired private NotificacionEmailService notificacionEmailService;
-    @Autowired private N8nWebhookService n8nWebhookService;
     @Autowired private TelegramService telegramService;
     @Autowired private TelegramNotificacionClienteService telegramNotificacionClienteService;
     @Autowired private PedidoManualFactory pedidoManualFactory;
@@ -87,9 +86,10 @@ public class PedidoService {
 
         String cliente = nombreClienteTelegram(saved);
         String metodo = saved.getMetodoPago() != null ? saved.getMetodoPago() : "—";
+        // Ley 8968: el chat ops no recibe el nombre del cliente (el bot del negocio sí, abajo).
         telegramService.enviar(String.format(
-                "🛒 *NUEVA COMPRA*\n\n*Cliente:* %s\n*Pedido:* %s\n*Total:* ₡%,d\n*Pago:* %s\n*Estado:* %s",
-                TelegramTexto.escaparMarkdown(cliente), TelegramTexto.escaparMarkdown(saved.getNumeroPedido()),
+                "🛒 *NUEVA COMPRA*\n\n*Pedido:* %s\n*Total:* ₡%,d\n*Pago:* %s\n*Estado:* %s",
+                TelegramTexto.escaparMarkdown(saved.getNumeroPedido()),
                 saved.getTotalPedido() != null ? saved.getTotalPedido() : 0,
                 TelegramTexto.escaparMarkdown(metodo), TelegramTexto.escaparMarkdown(saved.getEstadoPedido())));
         if (saved.getEmpresa() != null) {
@@ -206,9 +206,6 @@ public class PedidoService {
         if (pedido.getBodega() != null) { pedido.getBodega().getNombreBodega(); } // evita LazyInitializationException al serializar la respuesta
         if (nota != null && !nota.isBlank()) {
             notificacionEmailService.enviarSeguimientoEstado(pedido, nota);
-        }
-        if (Constants.PEDIDO_ENTREGADO.equals(nuevoEstado)) {
-            n8nWebhookService.notificarPedidoEntregado(pedido);
         }
         return pedido;
     }

@@ -3,8 +3,6 @@ package com.hotclick.service.payment;
 import com.hotclick.model.Pago;
 import com.hotclick.model.Pedido;
 import com.hotclick.service.AggregatorService;
-import com.hotclick.service.GiftCardService;
-import com.hotclick.service.N8nWebhookService;
 import com.hotclick.service.NotificacionEmailService;
 import com.hotclick.service.VentaAvisoService;
 import com.hotclick.service.WebhookDispatcherService;
@@ -25,9 +23,10 @@ public class PaymentNotificationsFacade {
 
     @Autowired private NotificacionEmailService notificacionEmailService;
     @Autowired private VentaAvisoService        ventaAvisoService;
-    @Autowired private N8nWebhookService        n8nWebhookService;
     @Autowired private WebhookDispatcherService webhookDispatcher;
     @Autowired private AggregatorService        aggregatorService;
+    @Autowired(required = false) @org.springframework.context.annotation.Lazy
+    private com.hotclick.service.telegram.TelegramCompradorAvisos telegramCompradorAvisos;
     @Autowired(required = false) private PostHogCaptureService postHogCaptureService;
     @Autowired(required = false) private com.hotclick.service.analytics.MetaConversionApiService metaConversionApiService;
     @Autowired(required = false) private com.hotclick.service.analytics.Ga4MeasurementProtocolService ga4MeasurementProtocolService;
@@ -42,14 +41,6 @@ public class PaymentNotificationsFacade {
         ));
     }
 
-    public void onGiftCardFullPayment(Pedido pedido, String gcCodigo) {
-        if (pedido == null) return;
-        ventaAvisoService.avisarVentaConfirmada(pedido);
-        n8nWebhookService.notificarPedidoNuevo(pedido);
-        capturarPedidoPagado(pedido, null);
-        log.info("Pedido {} pagado 100% con gift card {}", pedido.getNumeroPedido(), GiftCardService.enmascarar(gcCodigo));
-    }
-
     public void onPedidoConfirmado(Pedido pedido, Pago pago) {
         if (pedido == null || pago == null) return;
         // QA-B02-5: la billetera se acredita en la misma transacción que confirma el pago, antes de
@@ -57,7 +48,7 @@ public class PaymentNotificationsFacade {
         aggregatorService.acreditarVentaEnTransaccion(pedido);
         touchUsuarioFinalForAsync(pedido);
         // Los avisos salen recién cuando el cobro hizo COMMIT: si la transacción se revierte
-        // (stock, gift card, cupón…), el comprador no recibe un "pedido confirmado" falso.
+        // (stock, cupón…), el comprador no recibe un "pedido confirmado" falso.
         // Los datos del webhook se leen acá, donde pedido y pago ya se validaron no nulos.
         Map<String, Object> datos = new java.util.HashMap<>(); // admite null, a diferencia de Map.of
         datos.put("numeroPedido", pedido.getNumeroPedido());
@@ -69,9 +60,10 @@ public class PaymentNotificationsFacade {
 
     private void avisarPedidoPagado(Pedido pedido, Pago pago, Long empresaId, Map<String, Object> datos) {
         ventaAvisoService.avisarVentaConfirmada(pedido);
-        n8nWebhookService.notificarPedidoNuevo(pedido);
         webhookDispatcher.dispatch(empresaId, "pedido.pagado", datos);
         capturarPedidoPagado(pedido, pago);
+        // Pedido iniciado por el bot de Telegram del comprador: avisa al comprador (y su QR de retiro) y al bot del negocio.
+        if (telegramCompradorAvisos != null) telegramCompradorAvisos.alPagar(pedido.getId());
         log.info("Pedido {} confirmado PAGADO via {}", datos.get("numeroPedido"), datos.get("proveedor"));
     }
 

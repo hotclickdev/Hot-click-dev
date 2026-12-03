@@ -2,7 +2,6 @@ package com.hotclick.controller;
 
 import com.hotclick.dto.ResponseDTO;
 import com.hotclick.service.ImageModerationService;
-import com.hotclick.service.SupabaseStorageService;
 import com.hotclick.service.TestimonioService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,7 +22,6 @@ public class TestimonioController {
     private static final Logger log = LoggerFactory.getLogger(TestimonioController.class);
 
     @Autowired private TestimonioService testimonioService;
-    @Autowired private SupabaseStorageService supabaseStorageService;
     @Autowired private ImageModerationService moderationService;
     @Autowired private com.hotclick.service.TextModerationService textModerationService;
     @Autowired private com.hotclick.service.TelegramService telegramService;
@@ -68,11 +66,7 @@ public class TestimonioController {
         if (file == null || file.isEmpty())
             return ResponseEntity.badRequest().body(ResponseDTO.error("No se recibió ningún archivo"));
         try {
-            var mod = moderationService.moderar(file);
-            if (!mod.safe())
-                return ResponseEntity.badRequest()
-                    .body(ResponseDTO.error("Imagen rechazada: " + mod.reason()));
-            String url = supabaseStorageService.subirImagen(file, "testimonios");
+            String url = moderationService.subirPublica(file, "testimonios", "TESTIMONIO");
             return ResponseEntity.ok(ResponseDTO.success("Imagen subida", Map.of("url", url)));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
@@ -106,10 +100,8 @@ public class TestimonioController {
             Integer calificacion = calObj instanceof Number n ? n.intValue() : null;
 
             var t = testimonioService.crearTestimonio(userDetails.getUsername(), comentario, imagenUrl, calificacion);
-            telegramService.enviar(String.format(
-                "💬 *NUEVO TESTIMONIO*\n\n*Usuario:* %s\n*Comentario:* %s",
-                userDetails.getUsername(),
-                comentario.length() > 200 ? comentario.substring(0, 200) + "..." : comentario));
+            // Ley 8968: sin usuario ni comentario en el chat ops; se modera desde el panel.
+            telegramService.enviar("💬 *Nuevo testimonio pendiente de aprobación*");
             return ResponseEntity.ok(ResponseDTO.success("Testimonio enviado, pendiente de aprobación", t));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
@@ -145,12 +137,7 @@ public class TestimonioController {
             String imagenUrl = (String) body.get("imagenUrl");
 
             var t = testimonioService.crearResena(userDetails.getUsername(), comentario, imagenUrl, productoId, calificacion);
-            telegramService.enviar(String.format(
-                "⭐ *NUEVA RESEÑA*\n\n*Usuario:* %s\n*Producto ID:* %s\n*Calificación:* %s/5\n*Comentario:* %s",
-                userDetails.getUsername(),
-                productoId != null ? productoId : "—",
-                calificacion != null ? calificacion : "—",
-                comentario.length() > 200 ? comentario.substring(0, 200) + "..." : comentario));
+            telegramService.enviar("⭐ *Nueva reseña pendiente de aprobación*");
             return ResponseEntity.ok(ResponseDTO.success("Reseña enviada, pendiente de aprobación", t));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));

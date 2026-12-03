@@ -54,7 +54,7 @@ export function NotaNegocio({ empresaId, negocio, filas, onGuardada }: {
 
   return (
     <section className={TARJETA}>
-      <h2 className="font-display text-[17px] font-bold">Nota del negocio</h2>
+      <h2 className="font-display text-base font-bold">Nota del negocio</h2>
       <p className="mt-1 text-sm font-semibold">{negocio || 'Elegí la tienda en la lista.'}</p>
       <div className="mt-3 grid grid-cols-2 gap-2">
         {ACCIONES_NOTA.map((accion) => (
@@ -76,7 +76,7 @@ export function NotaNegocio({ empresaId, negocio, filas, onGuardada }: {
           <textarea
             value={detalle}
             onChange={(e) => setDetalle(e.target.value)}
-            className="mt-1 min-h-20 w-full rounded-xl border border-hc-n-200 px-3 py-2 text-sm font-normal"
+            className="mt-1 min-h-20 w-full rounded-[12px] border border-hc-n-200 px-3 py-2 text-sm font-normal"
           />
         </label>
       ) : (

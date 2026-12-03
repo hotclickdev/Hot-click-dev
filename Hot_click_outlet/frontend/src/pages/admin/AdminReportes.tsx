@@ -235,7 +235,7 @@ export default function AdminReportes() {
             </div>
             <Link to="/admin/billing/planes"
               className="px-5 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap transition-opacity hover:opacity-90"
-              style={{ backgroundColor: 'var(--hc-primary)', color: '#fff' }}>
+              style={{ backgroundColor: 'var(--hc-primary-boton)', color: '#fff' }}>
               Mejorá tu plan
             </Link>
           </div>

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { motion } from 'framer-motion'
 import { PLAN_LANDING_COPY } from '../planes/planLandingCopy'
 import PymeHeroPanel from './PymeHeroPanel'
+import OfertaPrimerMes from '../planes/OfertaPrimerMes'
 
 const copy = PLAN_LANDING_COPY.pyme
 
@@ -29,7 +30,7 @@ export default function PymeHero() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4 }}
             className="inline-flex items-center px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] font-semibold"
-            style={{ backgroundColor: 'var(--hc-primary)', color: '#fff' }}
+            style={{ backgroundColor: 'var(--hc-primary-boton)', color: '#fff' }}
           >
             {t('pyme.heroBadge')}
           </motion.span>
@@ -60,6 +61,7 @@ export default function PymeHero() {
           >
             {copy.precio}
           </motion.p>
+          <OfertaPrimerMes plan="PYME" className="text-sm sm:text-base" style={{ color: 'var(--hc-text)', fontFamily: 'var(--hc-font-mono)' }} />
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -68,7 +70,7 @@ export default function PymeHero() {
             <Link
               to="/registro-empresa?plan=pyme"
               className="inline-flex items-center justify-center px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold min-h-[44px] transition-transform hover:scale-[1.03] active:scale-[0.98]"
-              style={{ backgroundColor: 'var(--hc-primary)', color: '#fff' }}
+              style={{ backgroundColor: 'var(--hc-primary-boton)', color: '#fff' }}
             >
               {copy.ctaLabel}
             </Link>

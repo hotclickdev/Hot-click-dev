@@ -25,8 +25,15 @@ public class PaymentFailureHandler {
     @Autowired private PaymentNotificationsFacade paymentNotificationsFacade;
     @Autowired private PedidoGrupoService         pedidoGrupoService;
 
+    /**
+     * El Pago puede llegar desconectado (p. ej. el barrido SINPE lo leyó fuera de transacción). Se relee por id
+     * dentro de esta transacción para que pedido y grupo carguen con sesión; sin eso,
+     * {@code bloquearGrupo(pago.getPedido())} daba LazyInitializationException y el pedido quedaba PENDIENTE con
+     * el stock reservado. Si el Pago ya está gestionado, findById devuelve la misma instancia.
+     */
     @Transactional
     public void marcarFallido(Pago pago, String motivo) {
+        if (pago.getId() != null) pago = pagoRepository.findById(pago.getId()).orElse(pago);
         if (Constants.PAGO_CAPTURADO.equals(pago.getEstadoPago())) return; // ya confirmado, no revertir
 
         LocalDateTime ahora = LocalDateTime.now(Constants.ZONA_CR);

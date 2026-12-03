@@ -37,7 +37,7 @@ destacados/carrusel/marca/categoría/búsqueda/ofertas). Las queries usan
 6. `empresa.visibilidad_publica = TRUE`
 7. `empresa.estado_plan` es NULL o distinto de `REQUIERE_MEMBRESIA`
    (el mismo predicado `CatalogoPublicoGate.membresiaConfirmada` cierra checkout, invitado,
-   SINPE, pedido de tienda, recomendaciones, SEO de `/tienda/{slug}` y el slug de cupones)
+   SINPE, pedido de tienda, recomendaciones, SEO de `/tienda/{slug}`)
 
 La condición 7 es decisión explícita de lanzamiento (2026-11-09): una tienda aprobada
 que todavía no confirmó la membresía (ONVO active + factura paid) no se lista ni
@@ -101,3 +101,11 @@ Decisión de producto: el marketplace no vende como HOTCLICK. El admin es
 operador de plataforma. No reintroducir `OR p.fk_id_empresa IS NULL` en
 queries públicas de productos ni reactivar empresa 1 en el listado de tiendas
 sin decisión explícita del dueño.
+
+## Filtro de imágenes (dic-2026, decisión D1 del dueño)
+
+- El filtro de imágenes (`ImageModerationService`) actúa **por imagen**, nunca por producto: no oculta productos
+  ni toca `visible_catalogo`.
+- En modo `activo`, una foto en duda queda en cuarentena privada y el producto se sigue mostrando con la imagen
+  "Foto en revisión" (`/api/public/imagenes/{uuid}`). Ocultar el producto por no tener foto aprobada **no** está
+  decidido: exigiría otra decisión explícita del dueño, actualizar esta skill y `CatalogoMarketplaceTest`.

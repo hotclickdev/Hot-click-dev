@@ -70,6 +70,15 @@
   --hc-link:          var(--hc-blue-600);
   --hc-focus-ring:    var(--hc-blue-500);
 
+  /* ---------- Botón primario (solo fondo de botones con texto blanco) ----------
+     El Rojo Hot #E73B33 con texto blanco da 4,14:1 (no llega a AA). El dueño aprobó
+     oscurecer el rojo SOLO en botones; el logo, el texto rojo y --hc-primary no
+     cambian. Mismo tono (2-3°) de la escala de marca; ninguno depende del tema. */
+  --hc-primary-boton:          #D02A23;  /* = red-600 · blanco 5,20:1 */
+  --hc-primary-boton-hover:    #AE211C;  /* = red-700 · blanco 6,92:1 */
+  --hc-primary-boton-press:    #8F1F1B;  /* = red-800 · blanco 8,82:1 */
+  --hc-primary-boton-inactivo: #A4524E;  /* rojo apagado · blanco 5,39:1 */
+
   /* ---------- Tipografía ---------- */
   --hc-font-display: 'Sora', system-ui, sans-serif;
   --hc-font-text:    'Public Sans', system-ui, sans-serif;
@@ -302,3 +311,49 @@ html.dark .hc-tenant-theme,
   color-scheme: dark;
 }
 
+
+/* ---------- Consola de plataforma (/plataforma) ----------
+   Riel oscuro y neutros que se invierten en modo oscuro, como el prototipo
+   aprobado (Fase 6). Solo vive bajo .hc-consola: la tienda pública sigue con
+   su escala n/* clara. Se re-enlazan los --color-hc-* porque Tailwind los
+   resuelve en :root y un override de --hc-n-* en el subárbol no los alcanza. */
+.hc-consola {
+  --hc-rail: #14171C;
+  --hc-rail-fg: #C9CED6;
+  --hc-rail-muted: #9AA1AE;
+  --hc-rail-hover: rgba(255, 255, 255, 0.06);
+  --hc-rail-activo: rgba(255, 255, 255, 0.10);
+  --hc-consola-sombra: 0 1px 3px rgba(20, 23, 28, 0.12);
+  /* Ámbar más oscuro: #9A6700 sobre warning-bg da 4,41:1; este da 5,27:1. */
+  --color-hc-warning: #8A5C00;
+}
+
+html.dark .hc-consola,
+[data-theme="dark"] .hc-consola {
+  --hc-rail: #0B0D10;
+  --hc-rail-fg: #AEB4BE;
+  --hc-rail-muted: #8B929E;
+  --hc-consola-sombra: 0 1px 3px rgba(0, 0, 0, 0.5);
+  --color-hc-n-0: #181B21;
+  --color-hc-n-50: #111317;
+  --color-hc-n-100: #1F232A;
+  --color-hc-n-200: #2C313A;
+  --color-hc-n-300: #3A404A;
+  --color-hc-n-400: #6E7682;
+  --color-hc-n-500: #9AA1AE;
+  --color-hc-n-600: #C2C7D0;
+  --color-hc-n-900: #F1F3F6;
+  --color-hc-blue-50: #16213A;
+  --color-hc-blue-100: #1E2F52;
+  --color-hc-blue-600: #8FB0F5;
+  --color-hc-surface: #181B21;
+  --color-hc-bg: #111317;
+  --color-hc-success-bg: #15301F;
+  --color-hc-green-50: #15301F;
+  --color-hc-warning-bg: #33281A;
+  --color-hc-danger-bg: #3A1C1B;
+  --color-hc-warning: #E5A93D;
+  /* Rojo de texto más claro: #F0524A sobre #3A1C1B da 4,41:1; este da 5,15:1. */
+  --color-hc-primary-text: #F26A62;
+  color-scheme: dark;
+}
