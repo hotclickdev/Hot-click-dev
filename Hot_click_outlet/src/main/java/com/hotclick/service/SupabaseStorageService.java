@@ -235,25 +235,36 @@ public class SupabaseStorageService {
     public static final String CARPETA_CUARENTENA = "cuarentena";
 
     /**
-     * Guarda en el bucket privado una imagen que el filtro no aprobó (duda o rechazo). Se re-encodea igual
-     * que una subida pública (quita EXIF/GPS en JPG/PNG). Devuelve la clave, no una URL.
+     * Guarda en el bucket privado una imagen que el filtro no aprobó (duda o rechazo). Se re-codifica igual
+     * que una subida pública (sin EXIF/GPS/XMP; GIF y WebP pasan a un cuadro estático). Devuelve la clave, no
+     * una URL; su extensión es la del formato final.
      */
     public String subirCuarentena(byte[] bytes, String extension) {
+        return subirPrivadaLimpia(bytes, extension, CARPETA_CUARENTENA);
+    }
+
+    /**
+     * Re-codifica y guarda una imagen en el bucket privado, bajo {@code carpeta/UUID.ext}. Devuelve la clave
+     * (con la extensión del formato final), no una URL.
+     */
+    public String subirPrivadaLimpia(byte[] bytes, String extension, String carpeta) {
         if (extension == null || !com.hotclick.service.storage.StorageUrlHelper.ALLOWED_EXTENSIONS.containsKey(extension)) {
             throw new IllegalArgumentException("Formato no permitido: " + extension);
         }
-        byte[] limpios = validator.sanitizarImagen(bytes, extension);
-        String key = CARPETA_CUARENTENA + "/" + java.util.UUID.randomUUID() + "." + extension;
-        return uploadHelper.subirBytesPrivado(limpios, key, extension, bucketPrivado());
+        var limpia = validator.normalizar(bytes, extension);
+        String key = carpeta + "/" + java.util.UUID.randomUUID() + "." + limpia.extension();
+        return uploadHelper.subirBytesPrivado(limpia.bytes(), key, limpia.extension(), bucketPrivado());
     }
 
     /**
      * Publica una imagen de cuarentena aprobada por un admin: la copia al bucket público y borra la privada.
-     * Los bytes ya se re-encodearon al entrar a cuarentena.
+     * Los bytes ya se re-codificaron al entrar a cuarentena; el formato real es el de la clave.
      */
     public String publicarDesdeCuarentena(String clave, String extension, String carpeta) {
         byte[] bytes = leerPrivado(clave);
-        String url = uploadHelper.subirImagenBytes(bytes, extension, carpeta, bucket, publicUrl);
+        String extReal = com.hotclick.service.storage.StorageUrlHelper.obtenerExtension(clave);
+        String ext = com.hotclick.service.storage.StorageUrlHelper.ALLOWED_EXTENSIONS.containsKey(extReal) ? extReal : extension;
+        String url = uploadHelper.subirImagenBytes(bytes, ext, carpeta, bucket, publicUrl);
         try {
             eliminarPrivado(clave);
         } catch (Exception e) {

@@ -166,9 +166,29 @@ class IdorVendedorHotfixTest extends BaseIntegrationTest {
         rechaza(HttpMethod.DELETE, base + "/999999", null, true);
         assertThat(productoRepository.findById(productoA.getId()).orElseThrow().getImagenPrincipalUrl())
             .isNotEqualTo("https://evil.example/x.jpg");
-        // filtro de imágenes: el dueño solo puede asociar fotos subidas a HotClick (bucket propio)
-        permite(HttpMethod.PUT, base, "{\"urls\":[\"" + com.hotclick.service.storage.StorageUrlHelper.sinBarraFinal(publicUrlBucket) + "/productos/ok.jpg\"]}", tokenA);
+        // filtro de imágenes: el dueño solo puede asociar fotos subidas a HotClick y registradas por el filtro.
+        String bucket = com.hotclick.service.storage.StorageUrlHelper.sinBarraFinal(publicUrlBucket);
+        // Del bucket propio pero sin registrar (p. ej. subida por otra vía) → 400 aunque tenga el prefijo.
+        mockMvc.perform(req(HttpMethod.PUT, base, "{\"urls\":[\"" + bucket + "/productos/no-registrada.jpg\"]}")
+                .header("Authorization", tokenA))
+            .andExpect(status().isBadRequest());
+        // Registrada por el filtro (como la deja una subida normal) → permitida.
+        ImagenModerada fila = new ImagenModerada();
+        fila.setUuid(java.util.UUID.randomUUID().toString());
+        fila.setOrigen("PRODUCTO");
+        fila.setSha256("0".repeat(64));
+        fila.setEstado(ImagenModerada.APROBADA);
+        fila.setModo("sombra");
+        fila.setClavePublica("productos/ok.jpg");
+        fila = imagenModeradaRepository.saveAndFlush(fila);
+        try {
+            permite(HttpMethod.PUT, base, "{\"urls\":[\"" + bucket + "/productos/ok.jpg\"]}", tokenA);
+        } finally {
+            imagenModeradaRepository.delete(fila);
+        }
     }
+
+    @Autowired private ImagenModeradaRepository imagenModeradaRepository;
 
     @org.springframework.beans.factory.annotation.Value("${aws.s3.public-url}")
     private String publicUrlBucket;

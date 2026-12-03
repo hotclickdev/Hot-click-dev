@@ -19,6 +19,12 @@ import java.util.Optional;
 @RequestMapping("/api")
 public class BrandingController {
 
+    @Autowired(required = false) private com.hotclick.service.moderacion.ImagenUrlPermitida urlPermitida;
+
+    private String imagenValida(String url, String actual) {
+        return urlPermitida == null ? url : urlPermitida.validar(url, actual);
+    }
+
     @Autowired private EmpresaRepository empresaRepository;
     @Autowired private FeatureFlagService flagService;
     @Autowired private ContactoPublicoService contactoPublico;
@@ -83,10 +89,10 @@ public class BrandingController {
         if (b.containsKey("tagline"))         e.setTagline(str(b, "tagline"));
         if (b.containsKey("footerTexto"))     e.setFooterTexto(str(b, "footerTexto"));
         if (b.containsKey("fontFamilia"))     e.setFontFamilia(str(b, "fontFamilia"));
-        if (b.containsKey("faviconUrl"))      e.setFaviconUrl(str(b, "faviconUrl"));
-        if (b.containsKey("ogImagenUrl"))     e.setOgImagenUrl(str(b, "ogImagenUrl"));
+        if (b.containsKey("faviconUrl"))      e.setFaviconUrl(imagenValida(str(b, "faviconUrl"), e.getFaviconUrl()));
+        if (b.containsKey("ogImagenUrl"))     e.setOgImagenUrl(imagenValida(str(b, "ogImagenUrl"), e.getOgImagenUrl()));
         if (b.containsKey("dominioCustom"))   e.setDominioCustom(str(b, "dominioCustom"));
-        if (b.containsKey("logoUrl"))         e.setLogoUrl(str(b, "logoUrl"));
+        if (b.containsKey("logoUrl"))         e.setLogoUrl(imagenValida(str(b, "logoUrl"), e.getLogoUrl()));
         if (b.containsKey("nombreComercial")) e.setNombreComercial(str(b, "nombreComercial"));
         if (b.containsKey("descripcion"))     e.setDescripcion(str(b, "descripcion"));
     }

@@ -83,7 +83,7 @@ public class PublicChatClaudeClient {
                                      boolean afterHours, List<String> smartOpts, boolean mostrarFichas) {
         EmpresaChatInfo info = getEmpresaChatInfo(empresaId);
         streamer.streamClaudeResponse(log, emitter, empresaId, userMessage, productos, history,
-            info.whatsapp(), info.nombre(), marketplace, context,
+            info.nombre(), marketplace, context,
             isEnglish, isGift, maxBudget, negations, afterHours, smartOpts, mostrarFichas);
     }
 
@@ -95,7 +95,7 @@ public class PublicChatClaudeClient {
                                       List<String> smartOpts) {
         EmpresaChatInfo info = getEmpresaChatInfo(empresaId);
         streamer.streamAdvisor(log, emitter, empresaId, userMessage, ficha, history,
-            info.whatsapp(), info.nombre(), marketplace, isEnglish, afterHours, smartOpts);
+            info.nombre(), marketplace, isEnglish, afterHours, smartOpts);
     }
 
     public String generarRespuestaMock(List<Map<String, Object>> productos,

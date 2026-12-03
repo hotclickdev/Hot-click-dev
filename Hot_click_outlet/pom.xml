@@ -244,6 +244,14 @@
             <version>0.4.21</version>
         </dependency>
 
+        <!-- Lector WebP para ImageIO (BSD-3, Java puro): permite re-codificar WebP a JPG/PNG sin metadatos
+             y moderar WebP. Solo lectura; no hay escritor WebP. -->
+        <dependency>
+            <groupId>com.twelvemonkeys.imageio</groupId>
+            <artifactId>imageio-webp</artifactId>
+            <version>3.15.3</version>
+        </dependency>
+
         <!-- AWS SDK v2 — S3 (reemplaza Supabase Storage) -->
         <dependency>
             <groupId>software.amazon.awssdk</groupId>

@@ -10,7 +10,11 @@ services:
     image: postgres:18-alpine
     container_name: hotclick-postgres
     restart: unless-stopped
-    env_file: .env
+    # Sin env_file a propósito: la base solo recibe las 3 variables que usa.
+    # Compose lee el .env para interpolar los ${...} sin inyectarlo entero al
+    # contenedor (antes llegaban también los secretos de la app y cualquier
+    # cambio del .env recreaba postgres). Para publicar la app sin tocar la
+    # base: docker compose ... up -d --no-deps app
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-hotclick}
       POSTGRES_USER: ${DB_USERNAME}

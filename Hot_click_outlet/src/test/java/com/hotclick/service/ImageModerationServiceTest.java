@@ -260,4 +260,77 @@ class ImageModerationServiceTest {
         service.subirPublica(foto, "productos", "PRODUCTO");
         verify(aviso, times(1)).avisar(any());
     }
+
+    // ── Hallazgo 2: fotos privadas (solicitudes de servicio) y URLs registradas ──
+
+    @Test
+    @DisplayName("foto de solicitud en modo activo: va a privado, pasa por el filtro y si es prohibida se rechaza")
+    void solicitudActivoRechazada() throws Exception {
+        service.modo = "activo";
+        when(storage.subirPrivadaLimpia(any(), eq("png"), eq("privado/servicios-solicitudes")))
+            .thenReturn("privado/servicios-solicitudes/a.png");
+        veredicto(ImagenModerada.RECHAZADA, "Desnudez o contenido sexual");
+
+        assertThatThrownBy(() -> service.subirPrivadaModerada(foto, "privado/servicios-solicitudes", ImageModerationService.ORIGEN_SOLICITUD))
+            .isInstanceOf(ImagenRechazadaException.class);
+        verify(storage, never()).subirImagen(any(), anyString());
+        ImagenModerada fila = guardadas.values().iterator().next();
+        assertThat(fila.getOrigen()).isEqualTo(ImageModerationService.ORIGEN_SOLICITUD);
+        assertThat(fila.getClaveCuarentena()).isEqualTo("privado/servicios-solicitudes/a.png");
+        assertThat(fila.getClavePublica()).isNull();
+    }
+
+    @Test
+    @DisplayName("foto de solicitud en modo sombra: se guarda en privado, se registra y se analiza")
+    void solicitudSombraSeAnaliza() throws Exception {
+        service.modo = "sombra";
+        when(storage.subirPrivadaLimpia(any(), eq("png"), anyString())).thenReturn("privado/servicios-solicitudes/b.png");
+        veredicto(ImagenModerada.APROBADA, null);
+
+        String clave = service.subirPrivadaModerada(foto, "privado/servicios-solicitudes", ImageModerationService.ORIGEN_SOLICITUD);
+
+        assertThat(clave).isEqualTo("privado/servicios-solicitudes/b.png");
+        verify(analizador).analizar(any(), anyLong());
+        assertThat(guardadas.values()).singleElement().extracting(ImagenModerada::getEstado).isEqualTo(ImagenModerada.APROBADA);
+    }
+
+    @Test
+    @DisplayName("aprobar una foto privada de solicitud NO la publica")
+    void aprobarPrivadaNoPublica() {
+        ImagenModerada f = new ImagenModerada();
+        f.setId(9L);
+        f.setOrigen(ImageModerationService.ORIGEN_SOLICITUD);
+        f.setEstado(ImagenModerada.PENDIENTE_REVISION);
+        f.setClaveCuarentena("privado/servicios-solicitudes/c.jpg");
+        when(repo.findById(9L)).thenReturn(Optional.of(f));
+
+        ImagenModerada r = service.aprobar(9L, 1L);
+
+        assertThat(r.getEstado()).isEqualTo(ImagenModerada.APROBADA);
+        assertThat(r.getClaveCuarentena()).isEqualTo("privado/servicios-solicitudes/c.jpg");
+        verify(storage, never()).publicarDesdeCuarentena(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    @DisplayName("clavePublicaUsable: sin fila → no; activo exige APROBADA; sombra basta registrada; nunca una privada")
+    void clavePublicaUsable() {
+        ImagenModerada pendiente = new ImagenModerada();
+        pendiente.setEstado(ImagenModerada.PENDIENTE_ANALISIS);
+        pendiente.setOrigen("PRODUCTO");
+        when(repo.findFirstByClavePublicaOrderByIdDesc("productos/p.jpg")).thenReturn(Optional.of(pendiente));
+        when(repo.findFirstByClavePublicaOrderByIdDesc("productos/nadie.jpg")).thenReturn(Optional.empty());
+
+        service.modo = "activo";
+        assertThat(service.clavePublicaUsable("productos/nadie.jpg")).isFalse();
+        assertThat(service.clavePublicaUsable("productos/p.jpg")).isFalse();
+        pendiente.setEstado(ImagenModerada.APROBADA);
+        assertThat(service.clavePublicaUsable("productos/p.jpg")).isTrue();
+
+        service.modo = "sombra";
+        pendiente.setEstado(ImagenModerada.PENDIENTE_ANALISIS);
+        assertThat(service.clavePublicaUsable("productos/p.jpg")).isTrue();
+        assertThat(service.clavePublicaUsable("productos/nadie.jpg")).isFalse();
+        pendiente.setOrigen(ImageModerationService.ORIGEN_SOLICITUD);
+        assertThat(service.clavePublicaUsable("productos/p.jpg")).isFalse();
+    }
 }
