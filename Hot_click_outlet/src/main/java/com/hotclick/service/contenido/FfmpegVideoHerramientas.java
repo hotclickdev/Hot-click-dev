@@ -9,15 +9,12 @@ import org.springframework.stereotype.Component;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 
 /**
  * ffprobe y ffmpeg con {@link ProcessBuilder}: sin shell (cada argumento va por separado), con tope de tiempo,
@@ -129,36 +126,31 @@ public class FfmpegVideoHerramientas implements VideoHerramientas {
     }
 
     /**
-     * Corre el comando sin shell. La salida estándar se lee en paralelo (con tope) para que el proceso no se
-     * bloquee; la de errores se descarta. Pasado el tiempo se mata el proceso.
+     * Corre el comando sin shell. La salida estándar va a un archivo temporal (sin hilos auxiliares, así el
+     * proceso nunca se bloquea por una tubería llena); se lee con tope y se borra siempre. La de errores se
+     * descarta. Pasado el tiempo se mata el proceso.
      */
     private static byte[] ejecutar(List<String> cmd, int maxBytes, long timeoutSegundos) throws IOException {
-        Process proceso = new ProcessBuilder(cmd)
-            .redirectError(ProcessBuilder.Redirect.DISCARD)
-            .redirectInput(ProcessBuilder.Redirect.from(entradaNula()))
-            .start();
-        CompletableFuture<byte[]> salida = CompletableFuture.supplyAsync(() -> {
-            try {
-                return proceso.getInputStream().readNBytes(maxBytes + 1);
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
-            }
-        });
+        Path salida = Files.createTempFile("hc-ffmpeg-out-", ".bin");
+        Process proceso = null;
         try {
+            proceso = new ProcessBuilder(cmd)
+                .redirectError(ProcessBuilder.Redirect.DISCARD)
+                .redirectInput(ProcessBuilder.Redirect.from(entradaNula()))
+                .redirectOutput(salida.toFile())
+                .start();
             if (!proceso.waitFor(timeoutSegundos, TimeUnit.SECONDS)) {
                 throw new IOException("El procesamiento del video tardó demasiado");
             }
-            byte[] bytes = salida.get(5, TimeUnit.SECONDS);
             if (proceso.exitValue() != 0) throw new IOException("ffmpeg no pudo leer el archivo");
-            if (bytes.length > maxBytes) throw new IOException("La salida de ffmpeg es demasiado grande");
-            return bytes;
+            if (Files.size(salida) > maxBytes) throw new IOException("La salida de ffmpeg es demasiado grande");
+            return Files.readAllBytes(salida);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IOException("Procesamiento interrumpido");
-        } catch (ExecutionException | TimeoutException e) {
-            throw new IOException("No se pudo leer la salida de ffmpeg");
         } finally {
-            proceso.destroyForcibly();
+            if (proceso != null) proceso.destroyForcibly();
+            Files.deleteIfExists(salida);
         }
     }
 

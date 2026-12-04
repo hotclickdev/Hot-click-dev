@@ -61,11 +61,12 @@ public class ContenidoService {
     private final TextModerationService textModeration;
     private final ContactoPublicoService contactoPublico;
     private final AlmacenVideoContenido almacenVideo;
+    private final ContenidoPersistencia persistencia;
 
     public ContenidoService(ContenidoRepository repo, EmpresaRepository empresaRepository,
                             ProductoRepository productoRepository, ImageModerationService moderacion,
                             TextModerationService textModeration, ContactoPublicoService contactoPublico,
-                            AlmacenVideoContenido almacenVideo) {
+                            AlmacenVideoContenido almacenVideo, ContenidoPersistencia persistencia) {
         this.repo = repo;
         this.empresaRepository = empresaRepository;
         this.productoRepository = productoRepository;
@@ -73,6 +74,7 @@ public class ContenidoService {
         this.textModeration = textModeration;
         this.contactoPublico = contactoPublico;
         this.almacenVideo = almacenVideo;
+        this.persistencia = persistencia;
     }
 
     // ── Fotos ─────────────────────────────────────────────────────────────────
@@ -112,7 +114,7 @@ public class ContenidoService {
         Contenido c = new Contenido();
         c.setEmpresaId(empresaId);
         aplicar(c, empresaId, r);
-        return vista(repo.save(c));
+        return vista(persistencia.guardar(c));
     }
 
     /** Editar lo vuelve borrador: hay que publicarlo de nuevo y vuelve a pasar por el filtro. */
@@ -123,14 +125,14 @@ public class ContenidoService {
         c.setEstado(Contenido.BORRADOR);
         c.setMotivo(null);
         c.setPublicadoEn(null);
-        return vista(repo.save(c));
+        return vista(persistencia.guardar(c));
     }
 
     @Transactional
     public void eliminar(Long empresaId, Long id) {
         Contenido c = propio(empresaId, id);
         String clave = c.getVideoClave();
-        repo.delete(c);
+        persistencia.eliminar(c);
         repo.flush();
         if (clave != null && repo.countByVideoClave(clave) == 0) almacenVideo.eliminar(clave);
     }
@@ -154,7 +156,7 @@ public class ContenidoService {
             c.setPublicadoEn(LocalDateTime.now(Constants.ZONA_CR));
         }
         c.setMotivo(null);
-        return vista(repo.save(c));
+        return vista(persistencia.guardar(c));
     }
 
     private Contenido propio(Long empresaId, Long id) {
@@ -331,7 +333,7 @@ public class ContenidoService {
         c.setEstado(Contenido.PUBLICADO);
         c.setMotivo(null);
         c.setPublicadoEn(LocalDateTime.now(Constants.ZONA_CR));
-        return vista(repo.save(c));
+        return vista(persistencia.guardar(c));
     }
 
     private String aprobarFoto(String url, Long adminId) {
@@ -353,7 +355,7 @@ public class ContenidoService {
         c.setEstado(Contenido.RECHAZADO);
         c.setMotivo(m.length() > 300 ? m.substring(0, 300) : m);
         c.setPublicadoEn(null);
-        return vista(repo.save(c));
+        return vista(persistencia.guardar(c));
     }
 
     // ── Público ───────────────────────────────────────────────────────────────

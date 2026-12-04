@@ -64,7 +64,7 @@ class ContenidoServiceTest {
         when(empresas.findNombrePlanEfectivo(A)).thenReturn(Optional.of("PYME"));
         when(repo.contarVideosActivos(eq(A), any())).thenReturn(0L);
         when(almacen.urlPublica(any())).thenAnswer(i -> "https://cdn.test/" + i.getArgument(0));
-        service = new ContenidoService(repo, empresas, productos, moderacion, new TextModerationService(), contacto, almacen);
+        service = new ContenidoService(repo, empresas, productos, moderacion, new TextModerationService(), contacto, almacen, new ContenidoPersistencia(repo));
     }
 
     private static ContenidoRequest req(List<String> imagenes, String videoUrl, String videoClave, List<Long> productos) {
