@@ -13,6 +13,8 @@ interface ImportMetaEnv {
   readonly VITE_BING_SITE_VERIFICATION?: string
   readonly VITE_SOPORTE_TELEFONO?: string
   readonly VITE_FF_CONTENIDO?: string
+  /** Navegación nueva del comprador: solo el valor exacto 'true' la enciende. */
+  readonly VITE_FF_NAVEGACION_V2?: string
 }
 
 interface Window {
