@@ -5184,3 +5184,18 @@ CREATE INDEX IF NOT EXISTS idx_contenido_estado_publicado ON hot_click_contenido
 -- V271 (4-dic-2026): estilo visual elegido por el negocio para su tienda pública (opcional).
 -- Aditiva e idempotente. Vacío = se deduce de categoria_negocio. Lo usa el frontend (perfil con personalidad).
 ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS estilo_tienda VARCHAR(30);
+
+-- V272 (4-dic-2026): registro de subidas del espacio de contenido (estado, cupo y limpieza de huérfanas).
+CREATE TABLE IF NOT EXISTS hot_click_contenido_subida_tb (
+    id          BIGSERIAL PRIMARY KEY,
+    empresa_id  BIGINT       NOT NULL REFERENCES hot_click_empresa_tb(id_empresa),
+    clave       VARCHAR(500) NOT NULL,
+    tipo        VARCHAR(10)  NOT NULL,
+    veredicto   VARCHAR(20)  NOT NULL,
+    sha256      VARCHAR(64),
+    creado_en   TIMESTAMP    NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_contenido_subida_clave UNIQUE (clave)
+);
+
+CREATE INDEX IF NOT EXISTS idx_contenido_subida_empresa ON hot_click_contenido_subida_tb (empresa_id, tipo, veredicto);
+CREATE INDEX IF NOT EXISTS idx_contenido_subida_creado ON hot_click_contenido_subida_tb (tipo, creado_en);

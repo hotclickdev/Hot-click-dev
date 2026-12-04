@@ -3,6 +3,7 @@ package com.hotclick.integration;
 import com.hotclick.model.Bodega;
 import com.hotclick.model.Categoria;
 import com.hotclick.model.Contenido;
+import com.hotclick.model.ContenidoSubida;
 import com.hotclick.model.Empresa;
 import com.hotclick.model.Producto;
 import com.hotclick.model.Rol;
@@ -10,6 +11,7 @@ import com.hotclick.model.Usuario;
 import com.hotclick.repository.BodegaRepository;
 import com.hotclick.repository.CategoriaRepository;
 import com.hotclick.repository.ContenidoRepository;
+import com.hotclick.repository.ContenidoSubidaRepository;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.ProductoRepository;
 import com.hotclick.utils.Constants;
@@ -45,6 +47,7 @@ class ContenidoIdorTest extends BaseIntegrationTest {
 
     @Autowired private EmpresaRepository empresaRepository;
     @Autowired private ContenidoRepository contenidoRepository;
+    @Autowired private ContenidoSubidaRepository subidaRepository;
     @Autowired private ProductoRepository productoRepository;
     @Autowired private BodegaRepository bodegaRepository;
     @Autowired private CategoriaRepository categoriaRepository;
@@ -93,6 +96,7 @@ class ContenidoIdorTest extends BaseIntegrationTest {
     @AfterEach
     void tearDown() {
         contenidoRepository.deleteAll();
+        subidaRepository.deleteAll();
         productoRepository.deleteAll();
         bodegaRepository.deleteAll();
         categoriaRepository.deleteAll();
@@ -213,6 +217,39 @@ class ContenidoIdorTest extends BaseIntegrationTest {
         mockMvc.perform(put("/api/admin/contenido/" + borradorA.getId() + "/aprobar").header("Authorization", tokenA))
             .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/admin/contenido").header("Authorization", adminToken)).andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("B1: aprobar exige actualizadoEn; si el contenido cambió responde 409 CONTENIDO_CAMBIO; con la fecha correcta publica")
+    void aprobarConFechaDeRevision() throws Exception {
+        Contenido enRevision = contenido(empresaA, Contenido.EN_REVISION, "En revisión de A");
+        String url = "/api/admin/contenido/" + enRevision.getId() + "/aprobar";
+        mockMvc.perform(put(url).header("Authorization", adminToken)).andExpect(status().isBadRequest());
+        mockMvc.perform(put(url).header("Authorization", adminToken).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"actualizadoEn\":\"2020-01-01T00:00:00\"}"))
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.data.codigo").value("CONTENIDO_CAMBIO"));
+        Contenido visto = contenidoRepository.findById(enRevision.getId()).orElseThrow();
+        mockMvc.perform(put(url).header("Authorization", adminToken).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"actualizadoEn\":\"" + visto.getActualizadoEn() + "\"}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.estado").value("PUBLICADO"));
+    }
+
+    @Test
+    @DisplayName("A1/B2: un video solo se adjunta si está registrado para el negocio y no está RECHAZADO; el estado sale de la tabla")
+    void videoSegunTablaDeSubidas() throws Exception {
+        String sinFila = "contenido/videos/" + empresaA.getId() + "/6f9619ff-8b86-d011-b42d-00c04fc964ff.mp4";
+        String revision = "contenido/videos/" + empresaA.getId() + "/7f9619ff-8b86-d011-b42d-00c04fc964ff.mp4";
+        String rechazado = "contenido/videos/" + empresaA.getId() + "/8f9619ff-8b86-d011-b42d-00c04fc964ff.mp4";
+        subidaRepository.save(new ContenidoSubida(empresaA.getId(), revision, ContenidoSubida.VIDEO, ContenidoSubida.EN_REVISION, null));
+        subidaRepository.save(new ContenidoSubida(empresaA.getId(), rechazado, ContenidoSubida.VIDEO, ContenidoSubida.RECHAZADA, null));
+        for (String clave : new String[] {sinFila, rechazado}) {
+            mockMvc.perform(post(BASE).header("Authorization", tokenA).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"tipo\":\"USO\",\"titulo\":\"Con video\",\"videoClave\":\"" + clave + "\"}"))
+                .andExpect(status().isBadRequest());
+        }
+        mockMvc.perform(post(BASE).header("Authorization", tokenA).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"tipo\":\"USO\",\"titulo\":\"Con video\",\"videoClave\":\"" + revision + "\"}"))
+            .andExpect(status().isCreated()).andExpect(jsonPath("$.data.videoEnRevision").value(true));
     }
 
     // ── Público ───────────────────────────────────────────────────────────────

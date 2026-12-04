@@ -3,6 +3,7 @@ package com.hotclick.service.contenido;
 import com.hotclick.dto.contenido.ContenidoRequest;
 import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.model.Contenido;
+import com.hotclick.model.ContenidoSubida;
 import com.hotclick.model.Empresa;
 import com.hotclick.model.ImagenModerada;
 import com.hotclick.repository.ContenidoRepository;
@@ -46,6 +47,7 @@ class ContenidoServiceTest {
     private ImageModerationService moderacion;
     private ContactoPublicoService contacto;
     private AlmacenVideoContenido almacen;
+    private ContenidoSubidaService subidas;
     private ContenidoService service;
 
     @BeforeEach
@@ -56,15 +58,15 @@ class ContenidoServiceTest {
         moderacion = mock(ImageModerationService.class);
         contacto = mock(ContactoPublicoService.class);
         almacen = mock(AlmacenVideoContenido.class);
+        subidas = mock(ContenidoSubidaService.class);
         when(repo.save(any(Contenido.class))).thenAnswer(i -> {
             Contenido c = i.getArgument(0);
             if (c.getId() == null) c.setId(100L);
             return c;
         });
         when(empresas.findNombrePlanEfectivo(A)).thenReturn(Optional.of("PYME"));
-        when(repo.contarVideosActivos(eq(A), any())).thenReturn(0L);
         when(almacen.urlPublica(any())).thenAnswer(i -> "https://cdn.test/" + i.getArgument(0));
-        service = new ContenidoService(repo, empresas, productos, moderacion, new TextModerationService(), contacto, almacen, new ContenidoPersistencia(repo));
+        service = new ContenidoService(repo, empresas, productos, moderacion, new TextModerationService(), contacto, almacen, new ContenidoPersistencia(repo), subidas);
     }
 
     private static ContenidoRequest req(List<String> imagenes, String videoUrl, String videoClave, List<Long> productos) {
@@ -165,21 +167,21 @@ class ContenidoServiceTest {
     }
 
     @Test
-    @DisplayName("video archivo: la clave tiene que ser del negocio, existir, y en el bucket privado queda 'en revisión'")
+    @DisplayName("video archivo: la clave tiene que ser del negocio y estar registrada; el estado sale de la tabla de subidas, no del bucket")
     void videoArchivo() {
         String otra = "contenido/videos/8/" + UUID.randomUUID() + ".mp4";
         assertThatThrownBy(() -> service.crear(A, req(List.of(), null, otra, List.of()))).isInstanceOf(IllegalArgumentException.class);
 
         String propia = "contenido/videos/7/" + UUID.randomUUID() + ".mp4";
-        when(almacen.estado(propia)).thenReturn(AlmacenVideoContenido.Estado.NO_EXISTE);
+        when(subidas.veredicto(A, propia)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> service.crear(A, req(List.of(), null, propia, List.of()))).isInstanceOf(IllegalArgumentException.class);
 
-        when(almacen.estado(propia)).thenReturn(AlmacenVideoContenido.Estado.PRIVADO);
+        when(subidas.veredicto(A, propia)).thenReturn(Optional.of(ContenidoSubida.EN_REVISION));
         var v = service.crear(A, req(List.of(), null, propia, List.of()));
         assertThat(v.videoEnRevision()).isTrue();
         assertThat(v.videoArchivoUrl()).isNull();
 
-        when(almacen.estado(propia)).thenReturn(AlmacenVideoContenido.Estado.PUBLICO);
+        when(subidas.veredicto(A, propia)).thenReturn(Optional.of(ContenidoSubida.APROBADA));
         var p = service.crear(A, req(List.of(), null, propia, List.of()));
         assertThat(p.videoEnRevision()).isFalse();
         assertThat(p.videoArchivoUrl()).isEqualTo("https://cdn.test/" + propia);
@@ -187,13 +189,21 @@ class ContenidoServiceTest {
     }
 
     @Test
-    @DisplayName("video archivo: con el cupo lleno no se puede adjuntar uno nuevo")
-    void cupoAlAdjuntar() {
+    @DisplayName("A1: un video que existe en el bucket pero no está registrado para el negocio no se puede adjuntar")
+    void videoSinRegistro() {
         String propia = "contenido/videos/7/" + UUID.randomUUID() + ".mp4";
-        when(almacen.estado(propia)).thenReturn(AlmacenVideoContenido.Estado.PUBLICO);
-        when(repo.contarVideosActivos(eq(A), any())).thenReturn(15L); // PYME = 15
+        when(subidas.veredicto(A, propia)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> service.crear(A, req(List.of(), null, propia, List.of())))
-            .isInstanceOf(com.hotclick.exception.PlanLimitException.class);
+            .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("No encontramos el video");
+    }
+
+    @Test
+    @DisplayName("B2: un video RECHAZADO no se puede volver a adjuntar")
+    void videoRechazadoNoSeAdjunta() {
+        String propia = "contenido/videos/7/" + UUID.randomUUID() + ".mp4";
+        when(subidas.veredicto(A, propia)).thenReturn(Optional.of(ContenidoSubida.RECHAZADA));
+        assertThatThrownBy(() -> service.crear(A, req(List.of(), null, propia, List.of())))
+            .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("no cumple las reglas");
     }
 
     @Test
@@ -329,6 +339,7 @@ class ContenidoServiceTest {
         c.setVideoClave(clave);
         c.setVideoEnRevision(true);
         when(repo.findById(5L)).thenReturn(Optional.of(c));
+        when(subidas.veredicto(A, clave)).thenReturn(Optional.of(ContenidoSubida.EN_REVISION));
         ImagenModerada pendiente = new ImagenModerada();
         pendiente.setEstado(ImagenModerada.PENDIENTE_REVISION);
         setId(pendiente, 33L);
@@ -337,12 +348,13 @@ class ContenidoServiceTest {
         when(moderacion.porUuid(uuid)).thenReturn(Optional.of(pendiente));
         when(moderacion.aprobar(33L, 1L)).thenReturn(aprobada);
 
-        var v = service.aprobar(5L, 1L);
+        var v = service.aprobar(5L, 1L, c.getActualizadoEn());
 
         assertThat(v.estado()).isEqualTo(Contenido.PUBLICADO);
         assertThat(v.imagenes()).containsExactly("https://cdn.test/contenido/final.jpg");
         assertThat(v.videoEnRevision()).isFalse();
         verify(almacen).publicar(clave, "video/webm");
+        verify(subidas).marcar(clave, ContenidoSubida.APROBADA);
         assertThat(v.posterUrl()).endsWith(".jpg");
     }
 
@@ -356,15 +368,44 @@ class ContenidoServiceTest {
         ImagenModerada rechazada = new ImagenModerada();
         rechazada.setEstado(ImagenModerada.RECHAZADA);
         when(moderacion.porUuid(uuid)).thenReturn(Optional.of(rechazada));
-        assertThatThrownBy(() -> service.aprobar(5L, 1L)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.aprobar(5L, 1L, c.getActualizadoEn())).isInstanceOf(IllegalArgumentException.class);
         verify(moderacion, never()).aprobar(anyLong(), anyLong());
+    }
+
+    @Test
+    @DisplayName("B1: aprobar con una fecha distinta a la que vio el admin (o sin fecha) da ContenidoCambioException (409) y no se publica nada")
+    void aprobarContenidoCambiado() throws IOException {
+        Contenido c = existente(A, Contenido.EN_REVISION);
+        String clave = "contenido/videos/7/" + UUID.randomUUID() + ".mp4";
+        c.setVideoClave(clave);
+        c.setVideoEnRevision(true);
+        when(repo.findById(5L)).thenReturn(Optional.of(c));
+        when(subidas.veredicto(A, clave)).thenReturn(Optional.of(ContenidoSubida.EN_REVISION));
+        assertThatThrownBy(() -> service.aprobar(5L, 1L, c.getActualizadoEn().minusSeconds(5)))
+            .isInstanceOf(ContenidoCambioException.class);
+        assertThatThrownBy(() -> service.aprobar(5L, 1L, null)).isInstanceOf(ContenidoCambioException.class);
+        verify(almacen, never()).publicar(any(), any());
+        assertThat(c.getEstado()).isEqualTo(Contenido.EN_REVISION);
+    }
+
+    @Test
+    @DisplayName("aprobar: si la tabla de subidas no dice EN_REVISION para el video (por ejemplo RECHAZADA), no se publica")
+    void aprobarVideoNoEnRevision() throws IOException {
+        Contenido c = existente(A, Contenido.EN_REVISION);
+        String clave = "contenido/videos/7/" + UUID.randomUUID() + ".mp4";
+        c.setVideoClave(clave);
+        c.setVideoEnRevision(true);
+        when(repo.findById(5L)).thenReturn(Optional.of(c));
+        when(subidas.veredicto(A, clave)).thenReturn(Optional.of(ContenidoSubida.RECHAZADA));
+        assertThatThrownBy(() -> service.aprobar(5L, 1L, c.getActualizadoEn())).isInstanceOf(IllegalArgumentException.class);
+        verify(almacen, never()).publicar(any(), any());
     }
 
     @Test
     @DisplayName("aprobar y rechazar solo aplican a lo que está EN_REVISION")
     void soloEnRevision() {
         when(repo.findById(5L)).thenReturn(Optional.of(existente(A, Contenido.BORRADOR)));
-        assertThatThrownBy(() -> service.aprobar(5L, 1L)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.aprobar(5L, 1L, java.time.LocalDateTime.now())).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> service.rechazar(5L, "no")).isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -377,6 +418,29 @@ class ContenidoServiceTest {
         assertThat(v.motivo()).hasSize(300);
         when(repo.findById(6L)).thenReturn(Optional.of(existente(A, Contenido.EN_REVISION)));
         assertThat(service.rechazar(6L, null).motivo()).isEqualTo("No cumple las reglas del espacio de contenido");
+    }
+
+    @Test
+    @DisplayName("B2: rechazar un contenido con video deja la clave RECHAZADA en la tabla y borra el archivo del bucket")
+    void rechazarMarcaElVideo() {
+        Contenido c = existente(A, Contenido.EN_REVISION);
+        String clave = "contenido/videos/7/" + UUID.randomUUID() + ".mp4";
+        c.setVideoClave(clave);
+        c.setVideoEnRevision(true);
+        when(repo.findById(5L)).thenReturn(Optional.of(c));
+        service.rechazar(5L, "no cumple");
+        verify(subidas).marcar(clave, ContenidoSubida.RECHAZADA);
+        verify(almacen).eliminar(clave);
+    }
+
+    @Test
+    @DisplayName("subir foto: queda registrada en la tabla de subidas con su veredicto")
+    void fotoRegistrada() throws IOException {
+        var archivo = new MockMultipartFile("file", "a.jpg", "image/jpeg", new byte[] {1});
+        String url = "https://cdn.test/contenido/ok.jpg";
+        when(moderacion.subirContenido(any(), eq(false))).thenReturn(url);
+        service.subirImagen(archivo, A);
+        verify(subidas).registrarImagen(A, url, false);
     }
 
     // ── público ───────────────────────────────────────────────────────────────

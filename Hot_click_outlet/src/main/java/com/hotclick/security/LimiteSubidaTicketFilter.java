@@ -45,7 +45,7 @@ public class LimiteSubidaTicketFilter extends OncePerRequestFilter {
         chain.doFilter(req, res);
     }
 
-    static long largo(HttpServletRequest req) {
+    public static long largo(HttpServletRequest req) {
         String te = req.getHeader("Transfer-Encoding");
         if (te != null && !te.isBlank() && !"identity".equalsIgnoreCase(te.trim())) return Long.MAX_VALUE;
         // HTTP/2 puede mandar cuerpo sin Content-Length; en HTTP/1.1 sin CL ni TE el cuerpo es vacío.

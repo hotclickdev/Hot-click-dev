@@ -14,13 +14,16 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 
 /**
  * ffprobe y ffmpeg con {@link ProcessBuilder}: sin shell (cada argumento va por separado), con tope de tiempo,
  * sin leer de la entrada estándar y con solo el protocolo {@code file} (un archivo que en realidad sea una lista de
  * reproducción o un {@code concat} no puede leer otros archivos ni salir a la red). El demuxer se fuerza según la
- * extensión del archivo temporal (mp4/mov o webm). Los archivos temporales los crea y borra quien llama.
+ * extensión del archivo temporal (mp4/mov o webm), con lista blanca de formatos y de códecs, sin audio, subtítulos ni
+ * datos y con un solo hilo. A lo sumo 3 procesos a la vez en todo el servidor: si no hay lugar en unos segundos, 503.
+ * Los archivos temporales los crea y borra quien llama.
  */
 @Component
 public class FfmpegVideoHerramientas implements VideoHerramientas {
@@ -29,6 +32,15 @@ public class FfmpegVideoHerramientas implements VideoHerramientas {
     private static final int MAX_BYTES_SALIDA = 5 * 1024 * 1024;
     /** Lado mayor del fotograma que sale: AnalizadorImagen lo reduce igual a 768 px. */
     private static final String FILTRO_ESCALA = "scale=w=768:h=768:force_original_aspect_ratio=decrease";
+
+    /** Códecs que ffmpeg puede abrir: los de video aceptados y los de audio habituales (el audio no se decodifica ni se analiza). */
+    private static final String CODECS_PERMITIDOS = "h264,hevc,vp8,vp9,av1,aac,opus,vorbis,mp3";
+    static final int PROCESOS_SIMULTANEOS = 3;
+    static final long ESPERA_PERMISO_SEGUNDOS = 8;
+
+    /** Tope global de procesos ffmpeg/ffprobe a la vez (cada uno puede usar mucha CPU y memoria). */
+    Semaphore permisos = new Semaphore(PROCESOS_SIMULTANEOS);
+    long esperaPermisoSegundos = ESPERA_PERMISO_SEGUNDOS;
 
     private final ObjectMapper mapper = new ObjectMapper();
 
@@ -66,11 +78,7 @@ public class FfmpegVideoHerramientas implements VideoHerramientas {
 
     @Override
     public SondaVideo sondear(Path archivo) throws IOException {
-        List<String> cmd = new ArrayList<>(List.of(ffprobe, "-v", "error", "-protocol_whitelist", "file"));
-        cmd.addAll(demuxer(archivo));
-        cmd.addAll(List.of("-print_format", "json", "-show_entries",
-            "format=format_name,duration:stream=codec_type,width,height,duration", "-i", archivo.toString()));
-        byte[] salida = ejecutar(cmd, MAX_BYTES_SALIDA, timeoutSegundos);
+        byte[] salida = ejecutar(comandoSonda(archivo), MAX_BYTES_SALIDA, timeoutSegundos);
         try {
             return interpretar(mapper.readTree(salida));
         } catch (IOException e) {
@@ -78,22 +86,43 @@ public class FfmpegVideoHerramientas implements VideoHerramientas {
         }
     }
 
+    /** El comando de ffprobe (visible para las pruebas): sin shell, solo el protocolo file y las listas blancas. */
+    List<String> comandoSonda(Path archivo) {
+        List<String> cmd = new ArrayList<>(List.of(ffprobe, "-v", "error", "-protocol_whitelist", "file"));
+        cmd.addAll(listasBlancas(archivo));
+        cmd.addAll(demuxer(archivo));
+        cmd.addAll(List.of("-print_format", "json", "-show_entries",
+            "format=format_name,duration:stream=codec_type,codec_name,width,height,duration", "-i", archivo.toString()));
+        return cmd;
+    }
+
+    /**
+     * Lee la sonda. Alto, ancho, códec y duración salen de la primera pista de video (la que ffmpeg muestrea); la
+     * duración es la mayor entre la de esa pista y la del contenedor.
+     */
     static SondaVideo interpretar(JsonNode raiz) {
         String formato = raiz.path("format").path("format_name").asText("");
         double duracion = leerDuracion(raiz.path("format").path("duration"));
         int ancho = 0;
         int alto = 0;
-        boolean video = false;
+        int pistasVideo = 0;
+        int noPermitidas = 0;
+        String codec = "";
         for (JsonNode flujo : raiz.path("streams")) {
-            if (!"video".equals(flujo.path("codec_type").asText())) continue;
-            if (!video) {
-                video = true;
-                ancho = flujo.path("width").asInt(0);
-                alto = flujo.path("height").asInt(0);
+            String tipo = flujo.path("codec_type").asText("");
+            if ("video".equals(tipo)) {
+                if (pistasVideo == 0) {
+                    ancho = flujo.path("width").asInt(0);
+                    alto = flujo.path("height").asInt(0);
+                    codec = flujo.path("codec_name").asText("");
+                    duracion = Math.max(duracion, leerDuracion(flujo.path("duration")));
+                }
+                pistasVideo++;
+            } else if (!"audio".equals(tipo)) {
+                noPermitidas++;
             }
-            if (duracion <= 0) duracion = leerDuracion(flujo.path("duration"));
         }
-        return new SondaVideo(formato, duracion, ancho, alto, video);
+        return new SondaVideo(formato, duracion, ancho, alto, pistasVideo, noPermitidas, codec);
     }
 
     private static double leerDuracion(JsonNode nodo) {
@@ -108,14 +137,27 @@ public class FfmpegVideoHerramientas implements VideoHerramientas {
 
     @Override
     public byte[] fotograma(Path archivo, double segundo) throws IOException {
-        List<String> cmd = new ArrayList<>(List.of(ffmpeg, "-v", "error", "-nostdin", "-protocol_whitelist", "file"));
-        cmd.addAll(List.of("-ss", String.format(Locale.ROOT, "%.3f", Math.max(0, segundo))));
-        cmd.addAll(demuxer(archivo));
-        cmd.addAll(List.of("-i", archivo.toString(), "-frames:v", "1", "-vf", FILTRO_ESCALA,
-            "-f", "image2pipe", "-c:v", "mjpeg", "-q:v", "4", "pipe:1"));
-        byte[] jpeg = ejecutar(cmd, MAX_BYTES_SALIDA, timeoutSegundos);
+        byte[] jpeg = ejecutar(comandoFotograma(archivo, segundo), MAX_BYTES_SALIDA, timeoutSegundos);
         if (jpeg.length == 0) throw new IOException("ffmpeg no devolvió ningún fotograma");
         return jpeg;
+    }
+
+    /** El comando de ffmpeg (visible para las pruebas): solo la primera pista de video, sin audio, subtítulos ni datos, un hilo. */
+    List<String> comandoFotograma(Path archivo, double segundo) {
+        List<String> cmd = new ArrayList<>(List.of(ffmpeg, "-v", "error", "-nostdin", "-protocol_whitelist", "file"));
+        cmd.addAll(List.of("-ss", String.format(Locale.ROOT, "%.3f", Math.max(0, segundo))));
+        cmd.addAll(listasBlancas(archivo));
+        cmd.addAll(demuxer(archivo));
+        cmd.addAll(List.of("-i", archivo.toString(), "-map", "0:v:0", "-an", "-sn", "-dn", "-threads", "1",
+            "-frames:v", "1", "-vf", FILTRO_ESCALA,
+            "-f", "image2pipe", "-c:v", "mjpeg", "-q:v", "4", "pipe:1"));
+        return cmd;
+    }
+
+    /** Solo los formatos del contenedor y los códecs permitidos pueden abrirse. */
+    private static List<String> listasBlancas(Path archivo) {
+        String formatos = archivo.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".webm") ? "matroska,webm" : "mov,mp4";
+        return List.of("-format_whitelist", formatos, "-codec_whitelist", CODECS_PERMITIDOS);
     }
 
     /** Fuerza el demuxer según la extensión (mp4/mov = mov, webm = matroska): nada de adivinar el formato. */
@@ -130,10 +172,12 @@ public class FfmpegVideoHerramientas implements VideoHerramientas {
      * proceso nunca se bloquea por una tubería llena); se lee con tope y se borra siempre. La de errores se
      * descarta. Pasado el tiempo se mata el proceso.
      */
-    private static byte[] ejecutar(List<String> cmd, int maxBytes, long timeoutSegundos) throws IOException {
-        Path salida = Files.createTempFile("hc-ffmpeg-out-", ".bin");
+    private byte[] ejecutar(List<String> cmd, int maxBytes, long timeoutSegundos) throws IOException {
+        boolean permiso = adquirirPermiso();
+        Path salida = null;
         Process proceso = null;
         try {
+            salida = Files.createTempFile("hc-ffmpeg-out-", ".bin");
             proceso = new ProcessBuilder(cmd)
                 .redirectError(ProcessBuilder.Redirect.DISCARD)
                 .redirectInput(ProcessBuilder.Redirect.from(entradaNula()))
@@ -150,7 +194,19 @@ public class FfmpegVideoHerramientas implements VideoHerramientas {
             throw new IOException("Procesamiento interrumpido");
         } finally {
             if (proceso != null) proceso.destroyForcibly();
-            Files.deleteIfExists(salida);
+            if (salida != null) Files.deleteIfExists(salida);
+            if (permiso) permisos.release();
+        }
+    }
+
+    /** Espera un lugar entre los procesos simultáneos; si no hay en unos segundos, la subida responde 503. */
+    private boolean adquirirPermiso() {
+        try {
+            if (!permisos.tryAcquire(esperaPermisoSegundos, TimeUnit.SECONDS)) throw new VideoNoDisponibleException();
+            return true;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new VideoNoDisponibleException();
         }
     }
 

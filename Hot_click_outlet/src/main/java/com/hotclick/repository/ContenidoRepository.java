@@ -26,15 +26,8 @@ public interface ContenidoRepository extends JpaRepository<Contenido, Long> {
 
     Page<Contenido> findByEmpresaIdOrderByActualizadoEnDesc(Long empresaId, Pageable pageable);
 
-    /** Videos de archivo que cuentan para el cupo del plan (todo menos lo rechazado). */
-    @Query("SELECT COUNT(c) FROM Contenido c WHERE c.empresaId = :empresaId AND c.videoClave IS NOT NULL "
-        + "AND c.estado <> 'RECHAZADO' AND c.id <> :excluirId")
-    long contarVideosActivosExcepto(@Param("empresaId") Long empresaId, @Param("excluirId") Long excluirId);
-
-    /** Igual, contando todos los contenidos del negocio ({@code excluirId} null = ninguno). */
-    default long contarVideosActivos(Long empresaId, Long excluirId) {
-        return contarVideosActivosExcepto(empresaId, excluirId == null ? -1L : excluirId);
-    }
+    /** True si el negocio ya tiene algún contenido publicado (su primer video siempre pasa por un admin). */
+    boolean existsByEmpresaIdAndEstado(Long empresaId, String estado);
 
     // ── Público: solo PUBLICADO de tiendas visibles ───────────────────────────
 

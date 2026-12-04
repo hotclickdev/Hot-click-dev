@@ -36,9 +36,8 @@ public class S3AlmacenVideoContenido implements AlmacenVideoContenido {
     }
 
     @Override
-    public Estado estado(String clave) {
-        if (storage.existeVideoPublico(clave)) return Estado.PUBLICO;
-        return storage.existeVideoPrivado(clave) ? Estado.PRIVADO : Estado.NO_EXISTE;
+    public boolean bucketPrivadoSeparado() {
+        return storage.bucketPrivadoSeparado();
     }
 
     @Override

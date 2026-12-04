@@ -69,4 +69,16 @@ class ContenidoInterruptorApagadoTest extends BaseIntegrationTest {
         mockMvc.perform(get("/api/admin/contenido").header("Authorization", adminToken)).andExpect(status().isNotFound());
         mockMvc.perform(put("/api/admin/contenido/1/aprobar").header("Authorization", adminToken)).andExpect(status().isNotFound());
     }
+
+    @Test
+    @DisplayName("B6: sin sesión también es 404 (no 401): el filtro del interruptor corre antes que la seguridad")
+    void anonimoTambien404() throws Exception {
+        mockMvc.perform(get("/api/vendedor/contenido")).andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/vendedor/contenido/video")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/public/contenido")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/tienda/cont-apagado/contenido")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/vendedor/contenido/")).andExpect(status().isNotFound());
+        // Una ruta que no es del contenido sigue protegida como siempre.
+        mockMvc.perform(get("/api/vendedor/otra-cosa")).andExpect(status().is4xxClientError());
+    }
 }

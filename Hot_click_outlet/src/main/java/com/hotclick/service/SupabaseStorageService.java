@@ -297,6 +297,18 @@ public class SupabaseStorageService {
     // ── Videos del espacio de contenido ───────────────────────────────────────
     // Un video que el filtro aprobó vive en el bucket público; uno en duda, en el privado hasta que un admin lo apruebe.
 
+    /**
+     * True si hay un bucket privado distinto del público. Sin él, un video "en revisión" quedaría público: el
+     * contenido no acepta videos de archivo.
+     */
+    public boolean bucketPrivadoSeparado() {
+        try {
+            return !bucketPrivado().equals(bucket);
+        } catch (IllegalStateException e) {
+            return false;
+        }
+    }
+
     public void subirVideoPublico(java.nio.file.Path archivo, String clave, String contentType) {
         uploadHelper.subirArchivo(archivo, clave, contentType, bucket, true);
     }

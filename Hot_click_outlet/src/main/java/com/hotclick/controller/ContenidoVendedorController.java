@@ -6,6 +6,7 @@ import com.hotclick.dto.contenido.ContenidoVista;
 import com.hotclick.model.Contenido;
 import com.hotclick.security.CompanyScope;
 import com.hotclick.service.contenido.ContenidoRechazoException;
+import com.hotclick.service.contenido.ContenidoLimites;
 import com.hotclick.service.contenido.ContenidoService;
 import com.hotclick.service.contenido.VideoContenidoService;
 import com.hotclick.service.contenido.VideoNoDisponibleException;
@@ -41,11 +42,14 @@ public class ContenidoVendedorController {
     private final ContenidoService service;
     private final VideoContenidoService videos;
     private final CompanyScope companyScope;
+    private final ContenidoLimites limites;
 
-    public ContenidoVendedorController(ContenidoService service, VideoContenidoService videos, CompanyScope companyScope) {
+    public ContenidoVendedorController(ContenidoService service, VideoContenidoService videos, CompanyScope companyScope,
+                                      ContenidoLimites limites) {
         this.service = service;
         this.videos = videos;
         this.companyScope = companyScope;
+        this.limites = limites;
     }
 
     @GetMapping
@@ -94,7 +98,9 @@ public class ContenidoVendedorController {
     /** Foto del contenido (campo {@code file}). Reglas v3: sin textos encima; solo lugar de trabajo o producto solo. */
     @PostMapping("/imagen")
     public ResponseEntity<ResponseDTO> imagen(@RequestParam("file") MultipartFile file) throws IOException {
-        ContenidoService.ImagenSubida r = service.subirImagen(file, companyScope.requireEmpresaId());
+        Long empresaId = companyScope.requireEmpresaId();
+        limites.exigirImagen(empresaId);
+        ContenidoService.ImagenSubida r = service.subirImagen(file, empresaId);
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("url", r.url());
         data.put("enRevision", r.enRevision());
@@ -106,6 +112,7 @@ public class ContenidoVendedorController {
     @PostMapping("/video")
     public ResponseEntity<ResponseDTO> video(@RequestParam("file") MultipartFile file) throws IOException {
         Long empresaId = companyScope.requireEmpresaId();
+        limites.exigirVideo(empresaId);
         boolean moda = service.esNegocioDeModa(empresaId);
         VideoContenidoService.VideoSubido r = videos.subir(file, empresaId, moda);
         Map<String, Object> data = new LinkedHashMap<>();
@@ -124,6 +131,14 @@ public class ContenidoVendedorController {
         data.put("codigo", e.getCodigo());
         data.put("rechazado", true);
         return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage(), data));
+    }
+
+    /** Demasiadas subidas seguidas del mismo negocio: 429 con Retry-After. */
+    @ExceptionHandler(ContenidoLimites.FrecuenciaExcedidaException.class)
+    public ResponseEntity<ResponseDTO> demasiadas(ContenidoLimites.FrecuenciaExcedidaException e) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+            .header("Retry-After", String.valueOf(e.getReintentarSegundos()))
+            .body(ResponseDTO.error(e.getMessage(), Map.of("codigo", "DEMASIADAS_SUBIDAS")));
     }
 
     /** ffmpeg no está en este entorno: solo la subida de archivos de video; el resto del contenido sigue funcionando. */

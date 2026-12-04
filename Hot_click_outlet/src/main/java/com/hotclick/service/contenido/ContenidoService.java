@@ -6,6 +6,7 @@ import com.hotclick.dto.contenido.ContenidoRequest;
 import com.hotclick.dto.contenido.ContenidoVista;
 import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.model.Contenido;
+import com.hotclick.model.ContenidoSubida;
 import com.hotclick.model.Empresa;
 import com.hotclick.model.ImagenModerada;
 import com.hotclick.model.Producto;
@@ -28,6 +29,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -62,11 +64,13 @@ public class ContenidoService {
     private final ContactoPublicoService contactoPublico;
     private final AlmacenVideoContenido almacenVideo;
     private final ContenidoPersistencia persistencia;
+    private final ContenidoSubidaService subidas;
 
     public ContenidoService(ContenidoRepository repo, EmpresaRepository empresaRepository,
                             ProductoRepository productoRepository, ImageModerationService moderacion,
                             TextModerationService textModeration, ContactoPublicoService contactoPublico,
-                            AlmacenVideoContenido almacenVideo, ContenidoPersistencia persistencia) {
+                            AlmacenVideoContenido almacenVideo, ContenidoPersistencia persistencia,
+                            ContenidoSubidaService subidas) {
         this.repo = repo;
         this.empresaRepository = empresaRepository;
         this.productoRepository = productoRepository;
@@ -75,6 +79,7 @@ public class ContenidoService {
         this.contactoPublico = contactoPublico;
         this.almacenVideo = almacenVideo;
         this.persistencia = persistencia;
+        this.subidas = subidas;
     }
 
     // ── Fotos ─────────────────────────────────────────────────────────────────
@@ -90,7 +95,9 @@ public class ContenidoService {
         boolean moda = ContenidoReglas.esNegocioDeModa(categoriaDe(empresaId));
         try {
             String url = moderacion.subirContenido(archivo, moda);
-            return new ImagenSubida(url, ImageModerationService.esUrlEnRevision(url));
+            boolean enRevision = ImageModerationService.esUrlEnRevision(url);
+            subidas.registrarImagen(empresaId, url, enRevision);
+            return new ImagenSubida(url, enRevision);
         } catch (ImagenRechazadaException e) {
             throw new ContenidoRechazoException(e.getMotivo());
         }
@@ -134,7 +141,10 @@ public class ContenidoService {
         String clave = c.getVideoClave();
         persistencia.eliminar(c);
         repo.flush();
-        if (clave != null && repo.countByVideoClave(clave) == 0) almacenVideo.eliminar(clave);
+        if (clave != null && repo.countByVideoClave(clave) == 0) {
+            almacenVideo.eliminar(clave);
+            subidas.eliminar(clave);
+        }
     }
 
     /**
@@ -251,22 +261,17 @@ public class ContenidoService {
         if (!ContenidoReglas.claveVideoValida(videoClave, empresaId)) {
             throw new IllegalArgumentException("El video no es de tu negocio. Subilo de nuevo.");
         }
-        AlmacenVideoContenido.Estado estado = almacenVideo.estado(videoClave);
-        if (estado == AlmacenVideoContenido.Estado.NO_EXISTE) {
+        // El estado sale de la tabla de subidas (de ESTE negocio), nunca de en qué bucket está el archivo.
+        String veredicto = subidas.veredicto(empresaId, videoClave).orElse(null);
+        if (veredicto == null) {
             throw new IllegalArgumentException("No encontramos el video. Subilo de nuevo.");
         }
-        if (!videoClave.equals(c.getVideoClave())) {
-            // Un video nuevo para este contenido: cuenta para el cupo del plan.
-            String plan = empresaRepository.findNombrePlanEfectivo(empresaId).orElse(null);
-            int cupo = ContenidoReglas.cupoVideos(plan);
-            if (repo.contarVideosActivos(empresaId, c.getId()) >= cupo) {
-                throw new com.hotclick.exception.PlanLimitException("Llegaste al límite de " + cupo + " videos subidos de tu plan.",
-                    "videos", "Mejorá tu plan en Configuración → Plan.");
-            }
+        if (ContenidoSubida.RECHAZADA.equals(veredicto)) {
+            throw new IllegalArgumentException("Ese video no cumple las reglas y no se puede usar. Subí otro.");
         }
         c.setVideoClave(videoClave);
-        c.setVideoEnRevision(estado == AlmacenVideoContenido.Estado.PRIVADO);
-        c.setPosterUrl(estado == AlmacenVideoContenido.Estado.PUBLICO
+        c.setVideoEnRevision(ContenidoSubida.EN_REVISION.equals(veredicto));
+        c.setPosterUrl(ContenidoSubida.APROBADA.equals(veredicto)
             ? almacenVideo.urlPublica(AlmacenVideoContenido.clavePoster(videoClave)) : null);
     }
 
@@ -317,15 +322,25 @@ public class ContenidoService {
      * PUBLICADO. Si el admin ya rechazó alguna foto en la cola de imágenes, no se puede aprobar el contenido.
      */
     @Transactional
-    public ContenidoVista aprobar(Long id, Long adminId) throws IOException {
+    public ContenidoVista aprobar(Long id, Long adminId, LocalDateTime actualizadoEn) throws IOException {
         Contenido c = repo.findById(id).orElseThrow(() -> new RecursoNoEncontradoException("Contenido no encontrado"));
         if (!Contenido.EN_REVISION.equals(c.getEstado())) throw new IllegalArgumentException("Este contenido no está en revisión");
+        // Lo que el admin vio tiene que ser lo que se aprueba: si el vendedor lo cambió después, 409.
+        if (actualizadoEn == null || !actualizadoEn.truncatedTo(ChronoUnit.MILLIS)
+                .equals(c.getActualizadoEn().truncatedTo(ChronoUnit.MILLIS))) {
+            throw new ContenidoCambioException();
+        }
         List<String> imagenes = new ArrayList<>();
         for (String url : c.getImagenes()) {
             imagenes.add(ImageModerationService.esUrlEnRevision(url) ? aprobarFoto(url, adminId) : url);
         }
         if (c.isVideoEnRevision()) {
+            String veredicto = subidas.veredicto(c.getEmpresaId(), c.getVideoClave()).orElse(null);
+            if (!ContenidoSubida.EN_REVISION.equals(veredicto)) {
+                throw new IllegalArgumentException("El video de este contenido no está en revisión: pedile al negocio que lo suba de nuevo");
+            }
             almacenVideo.publicar(c.getVideoClave(), VideoContenidoValidador.contentType(extensionDe(c.getVideoClave())));
+            subidas.marcar(c.getVideoClave(), ContenidoSubida.APROBADA);
             c.setVideoEnRevision(false);
             c.setPosterUrl(almacenVideo.urlPublica(AlmacenVideoContenido.clavePoster(c.getVideoClave())));
         }
@@ -355,7 +370,13 @@ public class ContenidoService {
         c.setEstado(Contenido.RECHAZADO);
         c.setMotivo(m.length() > 300 ? m.substring(0, 300) : m);
         c.setPublicadoEn(null);
-        return vista(persistencia.guardar(c));
+        ContenidoVista vista = vista(persistencia.guardar(c));
+        if (c.tieneVideoArchivo()) {
+            // El video rechazado no se puede volver a adjuntar y no se conserva en el bucket.
+            subidas.marcar(c.getVideoClave(), ContenidoSubida.RECHAZADA);
+            almacenVideo.eliminar(c.getVideoClave());
+        }
+        return vista;
     }
 
     // ── Público ───────────────────────────────────────────────────────────────

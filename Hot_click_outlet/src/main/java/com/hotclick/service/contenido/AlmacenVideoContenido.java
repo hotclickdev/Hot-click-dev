@@ -10,11 +10,10 @@ import java.nio.file.Path;
  */
 public interface AlmacenVideoContenido {
 
-    enum Estado { PUBLICO, PRIVADO, NO_EXISTE }
+    /** True si el bucket privado es distinto del público. Si no lo es, un video en revisión quedaría público: no se sube nada. */
+    boolean bucketPrivadoSeparado();
 
     void guardar(Path video, String clave, String contentType, byte[] posterJpeg, boolean publico) throws IOException;
-
-    Estado estado(String clave);
 
     /** Pasa video y póster del bucket privado al público. */
     void publicar(String clave, String contentType) throws IOException;
