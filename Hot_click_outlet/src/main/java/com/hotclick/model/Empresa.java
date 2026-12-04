@@ -199,6 +199,10 @@ public class Empresa {
     @JoinColumn(name = "fk_id_plan")
     private Plan plan;
 
+    /** Plan elegido al registrarse: EMPRENDEDOR | PYME | NEGOCIO_PLUS (null = no eligio). V273. */
+    @Column(name = "plan_solicitado", length = 20)
+    private String planSolicitado;
+
     /** ACTIVO | TRIAL | VENCIDO */
     @Column(name = "estado_plan", length = 20)
     private String estadoPlan = "ACTIVO";
@@ -481,6 +485,8 @@ public class Empresa {
     public Plan getPlan() { return plan; }
     public void setPlan(Plan plan) { this.plan = plan; }
 
+    public String getPlanSolicitado() { return planSolicitado; }
+    public void setPlanSolicitado(String planSolicitado) { this.planSolicitado = planSolicitado; }
     public String getEstadoPlan() { return estadoPlan; }
     public void setEstadoPlan(String estadoPlan) { this.estadoPlan = estadoPlan; }
 

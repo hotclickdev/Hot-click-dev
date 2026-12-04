@@ -30,7 +30,10 @@ public class NegocioRapidoOnboardingController {
 
     @GetMapping
     public ResponseEntity<ResponseDTO> estado() {
-        return ResponseEntity.ok(ResponseDTO.success("Onboarding", onboarding.estado(companyScope.getCurrentEmpresaIdOrOwn())));
+        Long empresaId = companyScope.getCurrentEmpresaIdOrOwn();
+        // Un negocio que no viene de enlace no tiene onboarding: 204 vacío, no 404 (el panel lo pide en cada carga).
+        if (!onboarding.vieneDeEnlace(empresaId)) return ResponseEntity.noContent().build();
+        return ResponseEntity.ok(ResponseDTO.success("Onboarding", onboarding.estado(empresaId)));
     }
 
     @PutMapping("/{paso}")
