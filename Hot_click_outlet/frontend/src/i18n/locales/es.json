@@ -3312,7 +3312,8 @@
       "reintentar": "Intentar de nuevo",
       "abrirTurno": "Abrir turno",
       "abrirTurnoMonto": "Abrir turno — ₡{{amount}}",
-      "nota": "El monto inicial queda registrado en el cuadre de caja"
+      "nota": "El monto inicial queda registrado en el cuadre de caja",
+      "montosRapidos": "Montos rápidos de efectivo inicial"
     },
     "venta": {
       "title": "Caja (POS)",

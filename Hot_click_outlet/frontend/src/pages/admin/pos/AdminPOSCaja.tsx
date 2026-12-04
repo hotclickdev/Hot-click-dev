@@ -7,7 +7,7 @@ import { useToast } from '@/components/ui/Toast'
 import ConteoEfectivo from './ConteoEfectivo'
 import StatBox from './StatBox'
 import PosReporteModal from './PosReporteModal'
-import { formatMontoPos, mensajeErrorPos, type PosCierre, type PosTurno } from './posHelpers'
+import { formatMontoPos, mensajeErrorPos, type PosCierre, type PosTurno, turnoDeRespuesta } from './posHelpers'
 import { CheckIcon, TransferenciaIcon } from './posIcons'
 import TextoFlecha from '@/components/ui/TextoFlecha'
 import ThemeToggle from '@/components/ui/ThemeToggle'
@@ -29,7 +29,7 @@ export default function AdminPOSCaja() {
 
   useEffect(() => {
     posService.getCajaActiva()
-      .then((res: unknown) => setTurno((res as PosTurno | null | undefined)?.data ?? null))
+      .then((res: unknown) => setTurno(turnoDeRespuesta(res)))
       .catch(() => setTurno(null))
       .finally(() => setLoading(false))
   }, [])

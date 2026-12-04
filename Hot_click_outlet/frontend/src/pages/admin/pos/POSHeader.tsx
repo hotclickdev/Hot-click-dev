@@ -78,6 +78,16 @@ export default function POSHeader({ userName, turno, step, mostrarVolverSistema 
 
       <ThemeToggle className="min-h-11 min-w-11 flex shrink-0 items-center justify-center" />
 
+      {turno ? (
+        <Link
+          to={`${baseCaja}/caja`}
+          className="hidden rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all hover:bg-[var(--hc-surface-2)] sm:block"
+          style={chipSec}
+        >
+          {t('pos.header.cuadre')}
+        </Link>
+      ) : null}
+
       <Link
         to={`${baseCaja}/historial`}
         className="hidden rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all hover:bg-[var(--hc-surface-2)] sm:block"

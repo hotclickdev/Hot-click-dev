@@ -333,11 +333,11 @@ public class PosVentaService {
     private TurnoCaja exigirTurnoAbierto(Long usuarioId, Long empresaId) {
         TurnoCaja turno = usuarioId == null ? null : turnoCajaService.getTurnoActivo(usuarioId).orElse(null);
         if (turno == null || turno.getId() == null) {
-            throw new IllegalStateException("Abrí caja antes de vender: no tenés un turno abierto.");
+            throw new com.hotclick.exception.TurnoCajaRequeridoException(com.hotclick.exception.TurnoCajaRequeridoException.MSG_SIN_TURNO);
         }
         Long empresaTurno = turno.getEmpresa() != null ? turno.getEmpresa().getId() : null;
         if (empresaTurno == null || !empresaTurno.equals(empresaId)) {
-            throw new IllegalStateException("Tu turno abierto es de otro negocio. Cerralo y abrí caja en este.");
+            throw new com.hotclick.exception.TurnoCajaRequeridoException(com.hotclick.exception.TurnoCajaRequeridoException.MSG_TURNO_OTRO_NEGOCIO);
         }
         return turno;
     }
