@@ -30,9 +30,11 @@ function TiendaDestacada({ negocio }: { negocio: NegocioDestacado }) {
     <section aria-labelledby="ex-destacada" className="flex flex-col gap-3">
       <h2 id="ex-destacada" className="font-display text-[18px] font-bold leading-[23px] text-hc-n-900 lg:text-[22px] lg:leading-[28px]">{t('navegacionV2.explorar.tiendaDestacada')}</h2>
       <Link to={`/tienda/${encodeURIComponent(negocio.slug)}`} className="flex overflow-hidden rounded-[14px] border border-hc-n-200 bg-hc-n-0 max-sm:flex-col">
-        <span className="block aspect-[16/9] bg-hc-n-100 sm:aspect-auto sm:w-[320px] sm:shrink-0">
-          {negocio.fotoPortada && <img src={negocio.fotoPortada} alt="" loading="lazy" decoding="async" className="size-full object-cover" />}
-        </span>
+        {negocio.fotoPortada && (
+          <span className="block aspect-[16/9] bg-hc-n-100 sm:aspect-auto sm:w-[320px] sm:shrink-0">
+            <img src={negocio.fotoPortada} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
+          </span>
+        )}
         <span className="flex min-w-0 flex-1 flex-col justify-center gap-1 p-4">
           <span className="truncate font-display text-[20px] font-extrabold leading-[24px] text-hc-n-900">{negocio.nombre}</span>
           <span className="truncate text-[13px] leading-[normal] text-hc-n-600">{[negocio.categoria, negocio.provincia].filter(Boolean).join(' · ')}</span>
