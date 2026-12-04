@@ -24,6 +24,8 @@ export function buildSistemaLinks(t: TFunction): SidebarLink[] {
     { section: SISTEMA_SECCION.CATALOGO },
     { to: '/admin/productos', label: t('admin.sidebar.productos'), icon: 'box' },
     { section: SISTEMA_SECCION.MI_NEGOCIO },
+    { to: '/admin/bandeja', label: t('bandeja.menu.titulo'), icon: 'ai', feature: 'ai' },
+    { to: '/admin/bot', label: t('bot.menu.titulo'), icon: 'ai', feature: 'ai' },
     { to: '/admin/reportes', label: t('admin.sidebar.reportes'), icon: 'bar', feature: 'reportes' },
     { to: '/admin/copilot', label: t('admin.sidebar.consultasConHot'), icon: 'copilot' },
     { section: SISTEMA_SECCION.MAS },

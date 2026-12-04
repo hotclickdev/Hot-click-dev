@@ -26,6 +26,9 @@ import java.util.concurrent.atomic.AtomicReference;
  * 100.000 tokens (entrada + caché): US$0.50 · US$2.50 · US$0.05 · US$0.625. Es ~10 veces menor que Haiku 4.5:
  * costear 5.5 con la tarifa de 4.5 inflaría el costo ~10x. Ver {@link #costoUsdModelo}.
  *
+ * <p>Tarifa fija para Claude Sonnet 5.5 ({@code claude-sonnet-5-5}, bot interno del personal): input US$2 ·
+ * output US$10 · cache read US$0.10 · cache write US$2.50.
+ *
  * <p>Los precios se validan al construir: negativos, NaN o infinitos hacen fallar el arranque
  * (mejor no levantar que mostrar costos falsos en el panel).
  *
@@ -56,11 +59,19 @@ public class ClaudePrecios {
     /** Haiku 5.5 cobra la tarifa alta si el prompt (entrada + caché) supera este número de tokens. */
     public static final long HAIKU55_UMBRAL_PROMPT_LARGO = 100_000L;
 
+    /** Claude Sonnet 5.5 ({@code claude-sonnet-5-5}): input US$2 · output US$10 · cache lectura US$0.10 · escritura 1.25x. */
+    public static final double SONNET55_INPUT_POR_M = 2.00;
+    public static final double SONNET55_OUTPUT_POR_M = 10.00;
+    public static final double SONNET55_CACHE_LECTURA_POR_M = 0.10;
+    public static final double SONNET55_CACHE_ESCRITURA_POR_M = 2.50;
+
     private static final double MILLON = 1_000_000.0;
     private static final ClaudePrecios HAIKU55 = new ClaudePrecios(HAIKU55_INPUT_POR_M,
         HAIKU55_OUTPUT_POR_M, HAIKU55_CACHE_LECTURA_POR_M, HAIKU55_CACHE_ESCRITURA_POR_M, null, false);
     private static final ClaudePrecios HAIKU55_LARGO = new ClaudePrecios(HAIKU55_LARGO_INPUT_POR_M,
         HAIKU55_LARGO_OUTPUT_POR_M, HAIKU55_LARGO_CACHE_LECTURA_POR_M, HAIKU55_LARGO_CACHE_ESCRITURA_POR_M, null, false);
+    private static final ClaudePrecios SONNET55 = new ClaudePrecios(SONNET55_INPUT_POR_M, SONNET55_OUTPUT_POR_M,
+        SONNET55_CACHE_LECTURA_POR_M, SONNET55_CACHE_ESCRITURA_POR_M, null, false);
     private static final ClaudePrecios SONNET_DEFECTO = new ClaudePrecios(SONNET_INPUT_POR_M_DEFECTO,
         SONNET_OUTPUT_POR_M_DEFECTO, SONNET_CACHE_LECTURA_POR_M_DEFECTO, SONNET_CACHE_ESCRITURA_POR_M_DEFECTO, null, false);
     private static final AtomicReference<ClaudePrecios> ACTUAL = new AtomicReference<>(
@@ -126,14 +137,22 @@ public class ClaudePrecios {
 
     /**
      * Tarifa que corresponde al modelo: Haiku 5.5 (tarifa fija, hasta 100K de prompt) si el id
-     * contiene "haiku-5"; Sonnet ({@code ia.precio.sonnet.*}) si contiene "sonnet"; si no, la tarifa
-     * principal (Haiku 4.5 por defecto).
+     * contiene "haiku-5"; Sonnet 5.5 (tarifa fija) si contiene "sonnet-5"; Sonnet
+     * ({@code ia.precio.sonnet.*}) si contiene "sonnet"; si no, la tarifa principal (Haiku 4.5 por defecto).
      */
     public ClaudePrecios paraModelo(String modelo) {
-        if (esHaiku5(modelo)) {
+        if (modelo == null) {
+            return this;
+        }
+        String id = modelo.toLowerCase(java.util.Locale.ROOT);
+        if (esHaiku5(id)) {
             return HAIKU55;
         }
-        if (sonnet != null && modelo != null && modelo.toLowerCase(java.util.Locale.ROOT).contains("sonnet")) {
+        // Generación 5.5 (motor de agentes): tarifa propia, antes que el chequeo genérico de "sonnet".
+        if (id.contains("sonnet-5")) {
+            return SONNET55;
+        }
+        if (sonnet != null && id.contains("sonnet")) {
             return sonnet;
         }
         return this;
