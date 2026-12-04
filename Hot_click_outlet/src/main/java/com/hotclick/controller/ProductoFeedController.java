@@ -109,9 +109,7 @@ public class ProductoFeedController {
             fallback.append("<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
             sitemapUrl(fallback, appUrl + "/", "1.0", "daily", hoy);
             sitemapUrl(fallback, appUrl + "/productos", "0.9", "daily", hoy);
-            sitemapUrl(fallback, appUrl + "/emprende", "0.8", "weekly", hoy);
-            sitemapUrl(fallback, appUrl + "/para-pymes", "0.7", "weekly", hoy);
-            sitemapUrl(fallback, appUrl + "/negocio-plus-plan", "0.7", "weekly", hoy);
+            sitemapUrl(fallback, appUrl + "/para-negocios", "0.8", "weekly", hoy);
             fallback.append("</urlset>");
             return ResponseEntity.status(HttpStatus.OK)
                     .contentType(MediaType.parseMediaType("application/xml;charset=UTF-8"))
@@ -132,7 +130,7 @@ public class ProductoFeedController {
 
         sitemapUrl(xml, appUrl + "/", "1.0", "daily", hoy);
         sitemapUrl(xml, appUrl + "/productos", "0.9", "daily", hoy);
-        sitemapUrl(xml, appUrl + "/emprende", "0.8", "weekly", hoy);
+        sitemapUrl(xml, appUrl + "/para-negocios", "0.8", "weekly", hoy);
         sitemapUrl(xml, appUrl + "/emprendimientos", "0.6", "weekly", hoy);
         sitemapUrl(xml, appUrl + "/nosotros", "0.5", "monthly", hoy);
         sitemapUrl(xml, appUrl + "/contacto", "0.5", "monthly", hoy);
@@ -140,8 +138,6 @@ public class ProductoFeedController {
         sitemapUrl(xml, appUrl + "/servicios", "0.5", "monthly", hoy);
         sitemapUrl(xml, appUrl + "/servicios/buscar-producto", "0.6", "weekly", hoy);
         sitemapUrl(xml, appUrl + "/servicios/digitalizar-inventario", "0.6", "weekly", hoy);
-        sitemapUrl(xml, appUrl + "/para-pymes", "0.7", "weekly", hoy);
-        sitemapUrl(xml, appUrl + "/negocio-plus-plan", "0.7", "weekly", hoy);
         // Blog vacío fuera del sitemap: sale con noindex hasta tener artículos (QA 2026-11-30, M2).
         if (!articulos.isEmpty()) sitemapUrl(xml, appUrl + "/blog", "0.6", "weekly", hoy);
         agregarRutasSeo(xml, hoy);
