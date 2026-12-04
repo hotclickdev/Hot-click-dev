@@ -17,6 +17,12 @@ public class ProductoImagenService {
     @Autowired private ProductoImagenRepository imagenRepository;
     @Autowired private ProductoRepository productoRepository;
     @Autowired(required = false) private com.hotclick.service.moderacion.ImagenUrlPermitida urlPermitida;
+    @Autowired(required = false) private com.hotclick.service.moderacion.ProductoOcultoPorFoto ocultoPorFoto;
+
+    /** Si el producto estaba oculto por una foto rechazada y ya no la tiene, vuelve a mostrarse. */
+    private void revisarOcultoPorFoto(Long productoId) {
+        if (ocultoPorFoto != null) ocultoPorFoto.revisarTrasCambioDeFotos(productoId);
+    }
 
     /** URLs que el producto ya tiene (se aceptan tal cual al validar). Una sola consulta. */
     private java.util.Set<String> urlsGuardadas(Long productoId, Producto producto) {
@@ -50,6 +56,8 @@ public class ProductoImagenService {
         if (esPrincipal) {
             producto.setImagenPrincipalUrl(urlImagen);
             productoRepository.save(producto);
+            // Solo cambiar la principal puede quitar una foto rechazada; agregar a la galería nunca la quita.
+            revisarOcultoPorFoto(productoId);
         }
 
         return imagenRepository.save(img);
@@ -63,6 +71,8 @@ public class ProductoImagenService {
             throw new IllegalArgumentException("La imagen no pertenece a este producto");
         }
         imagenRepository.delete(img);
+        imagenRepository.flush();
+        revisarOcultoPorFoto(productoId);
     }
 
     /**
@@ -92,6 +102,8 @@ public class ProductoImagenService {
             productoRepository.save(producto);
         }
 
+        imagenRepository.flush();
+        revisarOcultoPorFoto(productoId);
         return imagenRepository.findByProductoIdOrderByPosicionAsc(productoId);
     }
 }

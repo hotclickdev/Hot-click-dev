@@ -48,6 +48,20 @@ public class ModeracionAdminAvisoService {
             + "https://hotclick.lat/admin/recolecciones");
     }
 
+    /**
+     * El filtro de imágenes ocultó un producto publicado porque rechazó una de sus fotos. Sin la foto ni su URL:
+     * solo ids y el enlace a la pestaña Imágenes del panel.
+     */
+    public void avisarProductoOcultoPorFoto(Long productoId, String productoNombre, Long empresaId, Long imagenId) {
+        enviar("🙈 *Producto oculto por foto rechazada*\n\n"
+            + esc(productoNombre != null ? productoNombre : "Producto") + " · producto #" + productoId
+            // tenant-global-ok: aviso solo al canal ops del ADMIN de plataforma; empresaId es informativo y no filtra datos
+            + " · empresa " + (empresaId != null ? empresaId : "—") + "\n"
+            + "Registro de moderación: #" + imagenId + "\n"
+            + "Si aprobás la foto, el producto vuelve a mostrarse.\n"
+            + "https://hotclick.lat/plataforma/moderacion/imagenes");
+    }
+
     /** Aviso ops de una venta confirmada (checkout o POS). */
     public void avisarNuevaVenta(Pedido pedido) {
         if (pedido == null) return;

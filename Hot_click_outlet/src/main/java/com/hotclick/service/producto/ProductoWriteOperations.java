@@ -37,6 +37,7 @@ public class ProductoWriteOperations {
     @Autowired private SkuAsignador skuAsignador;
     @Autowired private SancionPlataformaRepository sancionRepo;
     @Autowired(required = false) private com.hotclick.service.contacto.ContactoPublicoService contactoPublico;
+    @Autowired(required = false) private com.hotclick.service.moderacion.ProductoOcultoPorFoto ocultoPorFoto;
 
     @Transactional
     public Producto crearProducto(Object source, ProductoRequestDTO dto, String adminCorreo, Empresa empresa) {
@@ -105,6 +106,7 @@ public class ProductoWriteOperations {
             .orElseThrow(() -> new RecursoNoEncontradoException("Producto", id));
         if (Boolean.TRUE.equals(valor)) {
             ubicacionDespachoService.exigirParaPublicar(p.getEmpresaId());
+            if (ocultoPorFoto != null) ocultoPorFoto.exigirPuedePublicar(id, p.getImagenPrincipalUrl());
         }
         p.setVisibleCatalogo(valor);
         Producto saved = productoRepository.save(p);

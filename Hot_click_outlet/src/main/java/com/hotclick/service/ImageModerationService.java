@@ -77,6 +77,9 @@ public class ImageModerationService {
     private final Executor executor;
     private final AvisoModeracionAdmin aviso;
 
+    /** Oculta productos publicados cuya foto se rechaza (modo activo). Opcional para no tocar el constructor. */
+    private com.hotclick.service.moderacion.ProductoOcultoPorFoto ocultoPorFoto;
+
     @Value("${hotclick.moderacion.imagenes.modo:sombra}")
     String modo = MODO_SOMBRA;
 
@@ -98,6 +101,12 @@ public class ImageModerationService {
         this.companyScope = companyScope;
         this.executor = executor;
         this.aviso = aviso;
+    }
+
+    @Autowired(required = false)
+    public void setOcultoPorFoto(@org.springframework.context.annotation.Lazy
+                                 com.hotclick.service.moderacion.ProductoOcultoPorFoto ocultoPorFoto) {
+        this.ocultoPorFoto = ocultoPorFoto;
     }
 
     @PostConstruct
@@ -289,7 +298,10 @@ public class ImageModerationService {
             AnalizadorImagen.Veredicto v = veredictoPrevioOAnalizar(fila.getSha256(), bytes, timeoutSombraMs);
             aplicarVeredicto(fila, v);
             guardarConEvento(fila, ACTOR_SISTEMA, fila.getEstado(), v.motivo(), v);
-            if (ImagenModerada.RECHAZADA.equals(fila.getEstado())) alertarRechazoGrave(fila);
+            if (ImagenModerada.RECHAZADA.equals(fila.getEstado())) {
+                alertarRechazoGrave(fila);
+                ocultarProductos(fila);
+            }
         } catch (Exception e) {
             log.warn("[moderacion-imagen] análisis en segundo plano falló (id={}): {}", id, e.getClass().getSimpleName());
         }
@@ -347,6 +359,14 @@ public class ImageModerationService {
         if (aviso != null) aviso.avisar(fila);
     }
 
+    /**
+     * Decisión del dueño (4-dic-2026): foto rechazada de un producto ya publicado → el producto se oculta solo y se
+     * avisa (modo activo). En sombra solo se registra lo que habría pasado. Ver {@code ProductoOcultoPorFoto}.
+     */
+    private void ocultarProductos(ImagenModerada fila) {
+        if (ocultoPorFoto != null) ocultoPorFoto.alRechazar(fila, MODO_ACTIVO.equals(modo()));
+    }
+
     // ── Revisión del admin ─────────────────────────────────────────────────────
 
     public Page<ImagenModerada> listar(List<String> estados, int pagina, int tamano) {
@@ -387,12 +407,14 @@ public class ImageModerationService {
         f.setRevisadoPor(adminId);
         f.setRevisadoEn(LocalDateTime.now());
         guardarConEvento(f, "admin:" + adminId, "APROBADA_ADMIN", null, null);
+        if (ocultoPorFoto != null) ocultoPorFoto.alAprobar(f, adminId);
         return f;
     }
 
     /**
      * Rechazo del admin. La imagen en cuarentena sigue en privado (evidencia). Una imagen que ya era pública
-     * (modo sombra o fotos viejas) NO se despublica sola: el admin retira el producto si hace falta.
+     * (modo sombra o fotos viejas) NO se borra del bucket; en modo activo los productos visibles que la usan se
+     * ocultan solos y se avisa (decisión del dueño, 4-dic-2026).
      */
     public ImagenModerada rechazar(Long id, Long adminId, String motivo) {
         ImagenModerada f = buscar(id);
@@ -402,6 +424,7 @@ public class ImageModerationService {
         f.setRevisadoPor(adminId);
         f.setRevisadoEn(LocalDateTime.now());
         guardarConEvento(f, "admin:" + adminId, "RECHAZADA_ADMIN", m, null);
+        ocultarProductos(f);
         return f;
     }
 
@@ -417,7 +440,8 @@ public class ImageModerationService {
 
     /**
      * Analiza una foto de producto ya publicada y registra el veredicto (re-moderación manual, ver
-     * {@link com.hotclick.service.moderacion.RemoderacionImagenes}). Nunca despublica ni cambia productos.
+     * {@link com.hotclick.service.moderacion.RemoderacionImagenes}). No borra la foto; si queda rechazada, en modo
+     * activo oculta los productos visibles que la usan (en sombra solo lo registra).
      */
     public boolean remoderarUna(String url, String clave) {
         try {
@@ -428,7 +452,10 @@ public class ImageModerationService {
             AnalizadorImagen.Veredicto v = veredictoPrevioOAnalizar(fila.getSha256(), bytes, timeoutSombraMs);
             aplicarVeredicto(fila, v);
             guardarConEvento(fila, "remoderacion", fila.getEstado(), v.motivo(), v);
-            if (ImagenModerada.RECHAZADA.equals(fila.getEstado())) alertarRechazoGrave(fila);
+            if (ImagenModerada.RECHAZADA.equals(fila.getEstado())) {
+                alertarRechazoGrave(fila);
+                ocultarProductos(fila);
+            }
             return true;
         } catch (Exception e) {
             log.warn("[moderacion-imagen] re-moderación: no se pudo leer una foto: {}", e.getClass().getSimpleName());
