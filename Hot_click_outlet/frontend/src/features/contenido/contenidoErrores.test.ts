@@ -19,6 +19,17 @@ describe('clasificarErrorContenido', () => {
     expect(claveErrorContenido(e)).toBe('cupoVideos')
   })
 
+  it('429 es demasiadas subidas seguidas', () => {
+    const e = clasificarErrorContenido(err(429, { data: { codigo: 'DEMASIADAS_SUBIDAS' } }))
+    expect(e.categoria).toBe('DEMASIADAS_SUBIDAS')
+    expect(claveErrorContenido(e)).toBe('demasiadasSubidas')
+  })
+
+  it('409 CONTENIDO_CAMBIO (admin) se distingue de otros 409', () => {
+    expect(clasificarErrorContenido(err(409, { data: { codigo: 'CONTENIDO_CAMBIO' } })).categoria).toBe('CONTENIDO_CAMBIO')
+    expect(clasificarErrorContenido(err(409, {})).categoria).toBe('OTRO')
+  })
+
   it('413 es archivo demasiado grande', () => {
     expect(claveErrorContenido(clasificarErrorContenido(err(413, {})))).toBe('grande')
   })

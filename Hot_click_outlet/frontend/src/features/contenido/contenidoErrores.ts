@@ -5,6 +5,8 @@ export type CategoriaError =
   | 'CUPO_VIDEOS' // 403
   | 'GRANDE' // 413
   | 'VIDEO_NO_DISPONIBLE' // 503: sugerir pegar un enlace
+  | 'DEMASIADAS_SUBIDAS' // 429: límite de subidas seguidas
+  | 'CONTENIDO_CAMBIO' // 409 (admin): el vendedor cambió el contenido mientras se revisaba
   | 'INVALIDO' // 400 con mensaje
   | 'OTRO'
 
@@ -29,6 +31,8 @@ export function clasificarErrorContenido(err: unknown): ErrorContenido {
   const mensaje = texto(cuerpo.message)
   const codigo = texto(cuerpo.data?.codigo) ?? texto(cuerpo.codigo)
 
+  if (status === 429) return { categoria: 'DEMASIADAS_SUBIDAS', mensaje: null, codigo } // texto propio, no el del servidor
+  if (status === 409 && codigo === 'CONTENIDO_CAMBIO') return { categoria: 'CONTENIDO_CAMBIO', mensaje, codigo }
   if (status === 413) return { categoria: 'GRANDE', mensaje, codigo }
   if (status === 503 && codigo === 'VIDEO_NO_DISPONIBLE') return { categoria: 'VIDEO_NO_DISPONIBLE', mensaje, codigo }
   if (status === 403) return { categoria: 'CUPO_VIDEOS', mensaje, codigo }
@@ -45,6 +49,7 @@ export function claveErrorContenido(e: ErrorContenido): string {
     case 'CUPO_VIDEOS': return 'cupoVideos'
     case 'GRANDE': return 'grande'
     case 'VIDEO_NO_DISPONIBLE': return 'videoNoDisponible'
+    case 'DEMASIADAS_SUBIDAS': return 'demasiadasSubidas'
     default: return 'generico'
   }
 }

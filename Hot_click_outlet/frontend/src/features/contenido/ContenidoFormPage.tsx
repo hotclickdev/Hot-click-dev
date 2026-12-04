@@ -110,7 +110,7 @@ function Formulario({ inicial }: Readonly<{ inicial: ContenidoVista | null }>) {
       navigate(`${base}/contenido`, { state: { aviso: estado } })
     } catch (err) {
       const c = clasificarErrorContenido(err)
-      setFallo(c.categoria === 'INVALIDO' && c.mensaje ? c.mensaje : t('contenido.form.errorGuardar'))
+      setFallo((c.categoria === 'INVALIDO' || c.categoria === 'RECHAZO') && c.mensaje ? c.mensaje : t('contenido.form.errorGuardar'))
     } finally {
       setOcupado(null)
     }

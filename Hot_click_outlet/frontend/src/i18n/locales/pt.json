@@ -2611,7 +2611,8 @@
     },
     "errores": {
       "generico": "Não conseguimos concluir o envio. Tente de novo.",
-      "cupoVideos": "Você já usou todos os vídeos que o seu plano inclui.",
+      "demasiadasSubidas": "Você enviou muitos arquivos seguidos. Tente de novo em alguns minutos",
+    "cupoVideos": "Você já usou todos os vídeos que o seu plano inclui.",
       "grande": "O arquivo é grande demais.",
       "videoNoDisponible": "O envio de vídeo não está disponível agora. Tente colar um link."
     },
@@ -2643,7 +2644,8 @@
       "aprobar": "Aprovar",
       "rechazar": "Rejeitar",
       "motivo": "Motivo se rejeitar",
-      "errorDecision": "Não foi possível salvar a decisão.",
+      "contenidoCambio": "O vendedor alterou este conteúdo; revise de novo",
+    "errorDecision": "Não foi possível salvar a decisão.",
       "enRevisionConteo": "{{count}} em revisão"
     }
   },

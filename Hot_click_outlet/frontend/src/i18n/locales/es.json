@@ -2611,7 +2611,8 @@
     },
     "errores": {
       "generico": "No pudimos completar la subida. Probá de nuevo.",
-      "cupoVideos": "Ya usaste todos los videos que incluye tu plan.",
+      "demasiadasSubidas": "Subiste muchos archivos seguidos. Probá de nuevo en unos minutos",
+    "cupoVideos": "Ya usaste todos los videos que incluye tu plan.",
       "grande": "El archivo es demasiado grande.",
       "videoNoDisponible": "La subida de video no está disponible ahora. Probá pegando un enlace."
     },
@@ -2643,7 +2644,8 @@
       "aprobar": "Aprobar",
       "rechazar": "Rechazar",
       "motivo": "Motivo si rechazás",
-      "errorDecision": "No se pudo guardar la decisión.",
+      "contenidoCambio": "El vendedor cambió este contenido; revisalo de nuevo",
+    "errorDecision": "No se pudo guardar la decisión.",
       "enRevisionConteo": "{{count}} en revisión"
     }
   },

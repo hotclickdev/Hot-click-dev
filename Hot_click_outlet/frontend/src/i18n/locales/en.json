@@ -2611,7 +2611,8 @@
     },
     "errores": {
       "generico": "We could not complete the upload. Try again.",
-      "cupoVideos": "You already used all the videos your plan includes.",
+      "demasiadasSubidas": "You uploaded many files in a row. Try again in a few minutes",
+    "cupoVideos": "You already used all the videos your plan includes.",
       "grande": "The file is too large.",
       "videoNoDisponible": "Video upload is not available right now. Try pasting a link."
     },
@@ -2643,7 +2644,8 @@
       "aprobar": "Approve",
       "rechazar": "Reject",
       "motivo": "Reason if you reject",
-      "errorDecision": "Could not save the decision.",
+      "contenidoCambio": "The seller changed this content; review it again",
+    "errorDecision": "Could not save the decision.",
       "enRevisionConteo": "{{count}} in review"
     }
   },

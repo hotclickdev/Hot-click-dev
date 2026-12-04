@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { clasificarErrorContenido } from './contenidoErrores'
 import { contenidoAdminService, type ContenidoEnRevision } from '@/services/contenidoService'
 import { BTN_CONTORNO, BTN_PRIMARIO, CAMPO, TARJETA, TEXTO_ERROR } from './estilos'
 
@@ -28,17 +29,20 @@ function FilaContenido({ item }: Readonly<{ item: ContenidoEnRevision }>) {
   const c = item.contenido
   const [motivo, setMotivo] = useState('')
   const [ocupado, setOcupado] = useState(false)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState<'cambio' | 'general' | null>(null)
 
   async function decidir(accion: () => Promise<unknown>) {
     setOcupado(true)
-    setError(false)
+    setError(null)
     try {
       await accion()
       await cliente.invalidateQueries({ queryKey: ['contenido', 'admin'] })
     } catch (err) {
       console.error(err)
-      setError(true)
+      const cambio = clasificarErrorContenido(err).categoria === 'CONTENIDO_CAMBIO'
+      setError(cambio ? 'cambio' : 'general')
+      // Recarga el detalle para que el admin vea lo que cambió el vendedor.
+      if (cambio) await cliente.invalidateQueries({ queryKey: ['contenido', 'admin'] })
     } finally {
       setOcupado(false)
     }
@@ -90,9 +94,9 @@ function FilaContenido({ item }: Readonly<{ item: ContenidoEnRevision }>) {
         <span>{t('contenido.admin.motivo')}</span>
         <input value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)} className={`mt-1 ${CAMPO}`} />
       </label>
-      {error && <p role="alert" className={TEXTO_ERROR}>{t('contenido.admin.errorDecision')}</p>}
+      {error && <p role="alert" className={TEXTO_ERROR}>{error === 'cambio' ? t('contenido.admin.contenidoCambio') : t('contenido.admin.errorDecision')}</p>}
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={BTN_PRIMARIO} disabled={ocupado} onClick={() => void decidir(() => contenidoAdminService.aprobar(c.id))}>
+        <button type="button" className={BTN_PRIMARIO} disabled={ocupado} onClick={() => void decidir(() => contenidoAdminService.aprobar(c.id, c.actualizadoEn))}>
           {t('contenido.admin.aprobar')}
         </button>
         <button

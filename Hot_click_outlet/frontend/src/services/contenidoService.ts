@@ -129,6 +129,7 @@ export const contenidoService = {
 export const contenidoAdminService = {
   listar: (estado: EstadoContenido = 'EN_REVISION', page = 0, size = 20) =>
     api.get('/admin/contenido', { params: { estado, page, size } }).then((r) => datosDe<ColaContenido>(r.data)),
-  aprobar: (id: Id) => api.put(`/admin/contenido/${id}/aprobar`),
+  /** `actualizadoEn` es el del ContenidoVista que vio el admin: si el vendedor cambió algo, el servidor responde 409 CONTENIDO_CAMBIO. */
+  aprobar: (id: Id, actualizadoEn: string) => api.put(`/admin/contenido/${id}/aprobar`, { actualizadoEn }),
   rechazar: (id: Id, motivo: string) => api.put(`/admin/contenido/${id}/rechazar`, { motivo }),
 }
