@@ -85,7 +85,7 @@ function copyEmprendedor(limite?: number | null, datos: DatosCupoCopy = {}): Pla
       'Querés publicar tu primer producto hoy mismo',
     ],
     paraQuienNo: [
-      'Ya tenés equipo y varias bodegas — mirá PYME',
+      'Ya tenés equipo o más de 5 productos — mirá PYME',
     ],
     faq: [
       { pregunta: '¿Me cobran la tarjeta al registrarme?', respuesta: `Mientras haya cupo, no: no pagás mensualidad ${porPeriodo} y solo pagás ${comision}, sin mínimo. Después, o si el cupo ya se llenó, pagás ${despues} + ${comision}. La mensualidad la ves antes de pagar.` },
@@ -106,15 +106,15 @@ export const PLAN_LANDING_COPY: Record<LandingPlanId, PlanLandingCopy> = {
     precio: `${etiquetaMensualidad()} + ${textoComision(PYME.comisionPct)}`,
     ctaLabel: 'Suscribirme a PYME',
     paraQuienSi: [
-      'Ya vendés seguido, con 2 a 5 personas en el equipo',
-      'Tenés stock en una o dos bodegas',
+      'Ya vendés seguido y son 2 personas en el equipo',
+      'Tenés hasta 15 productos en una sola bodega',
       'Se te quedó corto el cuaderno o el Excel',
     ],
     paraQuienNo: [
       'Recién arrancás y vendés poco — probá Emprendedor',
     ],
     faq: [
-      { pregunta: '¿Por qué pagar PYME si Emprendedor casi no cuesta al empezar?', respuesta: `El período sin mensualidad de Emprendedor es temporal y con cupo limitado; después también tiene mensualidad. Emprendedor se queda en menos productos y sin compras, y PYME suma equipo, compras e IA. Comisión de PYME: ${textoComision(PYME.comisionPct)}, sin mínimo.` },
+      { pregunta: '¿Por qué pagar PYME si Emprendedor casi no cuesta al empezar?', respuesta: `El período sin mensualidad de Emprendedor es temporal y con cupo limitado; después también tiene mensualidad. Emprendedor se queda en 5 productos, una sola persona y sin reportes ni compras; PYME llega a 15 productos y suma una segunda persona, reportes, compras e IA. Comisión de PYME: ${textoComision(PYME.comisionPct)}, sin mínimo.` },
       { pregunta: '¿Cuándo se activa mi suscripción?', respuesta: 'Al confirmar el pago con la pasarela, tu plan PYME queda activo de inmediato.' },
     ],
   },
@@ -129,11 +129,11 @@ export const PLAN_LANDING_COPY: Record<LandingPlanId, PlanLandingCopy> = {
     ctaLabel: 'Suscribirme a Negocio Plus',
     paraQuienSi: [
       'Tenés más de un local',
-      'Tu equipo ya no cabe en 5 usuarios',
+      'Tu equipo ya no cabe en 2 usuarios o necesitás más de 15 productos',
       'Necesitás ver pedidos por sucursal y CRM de clientes',
     ],
     paraQuienNo: [
-      'Tenés un solo local y menos de 5 personas — con PYME te alcanza',
+      'Tenés un solo local, hasta 2 personas y 15 productos — con PYME te alcanza',
     ],
     faq: [
       { pregunta: '¿En qué se diferencia de PYME?', respuesta: 'Varias sucursales, CRM de clientes, y sin tope de productos, usuarios ni créditos de IA.' },
