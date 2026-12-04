@@ -1,6 +1,7 @@
 import { Campo } from './ui'
 import FilaChips from '@/prototipo/emprendedor/ui/FilaChips'
 import CamposPersonalizadoProducto from './CamposPersonalizadoProducto'
+import ChipsBodegaProducto from './ChipsBodegaProducto'
 import ChipsCategoriaVendedor from './ChipsCategoriaVendedor'
 import StepperNumero from './motion/StepperNumero'
 import ZonaFotoProducto from './ZonaFotoProducto'
@@ -37,6 +38,9 @@ type Props = Readonly<{
   onPrecioMaxChange: (v: string) => void
   imagenUrl: string
   onImagenChange: (v: string) => void
+  /** Solo en alta: bodega del stock (en edición no se mueve). */
+  bodegaId?: string
+  onBodegaChange?: (id: string) => void
   errorSubmit: string | null
 }>
 
@@ -72,6 +76,8 @@ export default function PasosProductoVendedor({
   onPrecioMaxChange,
   imagenUrl,
   onImagenChange,
+  bodegaId = '',
+  onBodegaChange,
   errorSubmit,
 }: Props) {
   return (
@@ -153,6 +159,9 @@ export default function PasosProductoVendedor({
               </p>
             ) : null
           )}
+          {!personalizado && !editar && onBodegaChange ? (
+            <ChipsBodegaProducto bodegaId={bodegaId} onChange={onBodegaChange} />
+          ) : null}
         </>
       ) : null}
       {idPaso === 'estado' ? (

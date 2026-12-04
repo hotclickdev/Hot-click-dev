@@ -75,9 +75,9 @@ export default function FormularioPorPasos({
     llegadaPasoRef.current = Date.now()
   }, [indice])
 
-  async function continuar() {
+  async function continuar(clicsSeguidos = 1) {
     if (bloqueado || finalizandoRef.current) return
-    if (ultimo && !finalArmado(llegadaPasoRef.current, Date.now())) return
+    if (ultimo && !finalArmado(llegadaPasoRef.current, Date.now(), clicsSeguidos)) return
     const fallo = validarPaso(indice)
     if (fallo) {
       setError(fallo)
@@ -163,7 +163,7 @@ export default function FormularioPorPasos({
           enviando={enviando || saliendo}
           ultimo={ultimo}
           etiquetaFinal={etiquetaFinal}
-          onClick={() => void continuar()}
+          onClick={(clics) => void continuar(clics)}
         />
         {!primero || !ocultarAtrasEnPrimero ? (
           <button
@@ -189,7 +189,7 @@ function CtaContinuar({
   enviando: boolean
   ultimo: boolean
   etiquetaFinal: string
-  onClick: () => void
+  onClick: (clicsSeguidos: number) => void
 }) {
   const reduced = useReducedMotion() ?? false
   const label = enviando ? 'Guardando…' : ultimo ? etiquetaFinal : 'Continuar'
@@ -197,7 +197,7 @@ function CtaContinuar({
     <button
       type="button"
       disabled={enviando}
-      onClick={onClick}
+      onClick={(e) => onClick(e.detail)}
       className={`hc-wizard-cta-continuar group relative flex min-h-11 w-full items-center justify-center overflow-hidden rounded-[14px] px-5 py-4 text-[15px] font-bold text-white transition-[background-color,box-shadow] duration-200 disabled:opacity-60 md:flex-1 ${
         ultimo ? 'bg-[var(--hc-success)] hc-wizard-pulse-cta' : 'bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press'
       }`}

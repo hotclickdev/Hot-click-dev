@@ -7,7 +7,9 @@ import {
   guardarProductoVendedor,
   mensajeErrorProducto,
   publicarProductoVendedor,
+  type ResultadoPublicacion,
 } from './catalogoVendedorApi'
+import { textoExitoPublicacion } from './exitoPublicacionProducto'
 import FormularioPorPasos from './FormularioPorPasos'
 import PasosProductoVendedor from './PasosProductoVendedor'
 import useFormProductoVendedor from './useFormProductoVendedor'
@@ -38,6 +40,7 @@ export default function ProductoFormPage({ personalizado = false }: Props) {
   const { cargarDesde } = form
   const [iniciado, setIniciado] = useState(false)
   const [exito, setExito] = useState(false)
+  const [resultado, setResultado] = useState<ResultadoPublicacion | null>(null)
   const pasos = useMemo(() => pasosProducto(esPersonalizado, editar), [esPersonalizado, editar])
   const idPaso = pasos[form.paso]?.id
   const volverA = editar ? ruta('productos') : ruta('productos/nuevo')
@@ -96,7 +99,7 @@ export default function ProductoFormPage({ personalizado = false }: Props) {
     try {
       const datos = form.payloadPublicacion()
       if (id) await guardarProductoVendedor(id, datos)
-      else await publicarProductoVendedor(datos)
+      else setResultado(await publicarProductoVendedor(datos))
       setExito(true)
     } catch (err: unknown) {
       form.setErrorSubmit(mensajeErrorProducto(err, 'No se pudo guardar el producto.'))
@@ -106,15 +109,12 @@ export default function ProductoFormPage({ personalizado = false }: Props) {
   }
 
   if (exito) {
+    const texto = editar ? null : textoExitoPublicacion(resultado)
     return (
       <main className="flex flex-col gap-[22px] px-5 pb-8 pt-[60px]">
         <PantallaExitoWizard
-          titulo={editar ? 'Cambios guardados' : 'Producto publicado'}
-          mensaje={
-            editar
-              ? 'Tu producto quedó actualizado en el catálogo.'
-              : 'Ya está en tu catálogo. Podés seguir editándolo cuando quieras.'
-          }
+          titulo={texto ? texto.titulo : 'Cambios guardados'}
+          mensaje={texto ? texto.mensaje : 'Tu producto quedó actualizado en el catálogo.'}
           accion={<Boton onClick={irAProductos}>Ver productos</Boton>}
         />
       </main>
@@ -164,6 +164,8 @@ export default function ProductoFormPage({ personalizado = false }: Props) {
           onPrecioMaxChange={form.setPrecioMax}
           imagenUrl={form.imagenUrl}
           onImagenChange={form.setImagenUrl}
+          bodegaId={form.bodegaId}
+          onBodegaChange={form.setBodegaId}
           errorSubmit={form.errorSubmit}
         />
       </FormularioPorPasos>

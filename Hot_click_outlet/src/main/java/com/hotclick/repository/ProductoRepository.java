@@ -116,6 +116,15 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
 
     Page<Producto> findByBodegaIdAndEstado(Long bodegaId, Integer estado, Pageable pageable);
 
+    /**
+     * Productos activos (publicados o pausados) por bodega, en una sola consulta agrupada.
+     * Devuelve filas {idBodega, cantidad}; las bodegas sin productos no aparecen.
+     */
+    @Query("SELECT p.bodega.id, COUNT(p) FROM Producto p WHERE p.bodega.id IN :bodegaIds AND p.estado = :estado "
+         + "GROUP BY p.bodega.id")
+    List<Object[]> contarPorBodega(@Param("bodegaIds") java.util.Collection<Long> bodegaIds,
+                                   @Param("estado") Integer estado);
+
     List<Producto> findByAdminClienteIdAndEstado(Long adminId, Integer estado);
 
     Page<Producto> findByNombreProductoContainingIgnoreCaseAndEstado(String nombre, Integer estado, Pageable pageable);

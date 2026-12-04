@@ -38,6 +38,7 @@ export default function useFormProductoVendedor(personalizado: boolean) {
   const [precioMin, setPrecioMin] = useState('')
   const [precioMax, setPrecioMax] = useState('')
   const [imagenUrl, setImagenUrl] = useState('')
+  const [bodegaId, setBodegaId] = useState('')
   const [errorSubmit, setErrorSubmit] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
 
@@ -97,6 +98,7 @@ export default function useFormProductoVendedor(personalizado: boolean) {
       precioPersonalizadoMax: precios.precioPersonalizadoMax,
       instruccionesPersonalizacion: personalizado ? instrucciones : undefined,
       imagenUrl: imagenUrl || undefined,
+      bodegaId: bodegaId || undefined,
     }
   }
 
@@ -127,6 +129,8 @@ export default function useFormProductoVendedor(personalizado: boolean) {
     setPrecioMax,
     imagenUrl,
     setImagenUrl,
+    bodegaId,
+    setBodegaId,
     errorSubmit,
     setErrorSubmit,
     guardando,
