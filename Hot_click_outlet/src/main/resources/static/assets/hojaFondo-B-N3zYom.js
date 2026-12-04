@@ -1,0 +1,1 @@
+function e(e){return{alTeclear:t=>{t.key===`Escape`&&(t.stopPropagation(),e())},alClicFondo:t=>{t.target===t.currentTarget&&e()}}}export{e as t};
