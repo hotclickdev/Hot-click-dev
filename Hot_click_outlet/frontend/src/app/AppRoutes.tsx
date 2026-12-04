@@ -1,5 +1,6 @@
 import RedirigirConQuery, { RedirigirEmprendimientoATienda } from '@/app/RedirigirConQuery'
 import { lazy } from 'react'
+import { navegacionV2Activa } from '@/config/featureFlags'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { ProtectedRoute, AdminHomeRoute } from '@/app/routeGuards'
 import AdminRoleSwitch from '@/app/AdminRoleSwitch'
@@ -82,6 +83,7 @@ const SeguimientoPedidoPage = lazy(() => import('@/pages/SeguimientoPedidoPage')
 const EmpresaSelectionPage = lazy(() => import('@/pages/EmpresaSelectionPage'))
 const BlogPage = lazy(() => import('@/pages/BlogPage'))
 const BlogPostPage = lazy(() => import('@/pages/BlogPostPage'))
+const ContenidoPage = lazy(() => import('@/pages/ContenidoPage'))
 const EmprendimientosPage = lazy(() => import('@/pages/EmprendimientosPage'))
 const SectorLandingPage = lazy(() => import('@/pages/seo/SectorLandingPage'))
 const ProvinciaLandingPage = lazy(() => import('@/pages/seo/ProvinciaLandingPage'))
@@ -176,6 +178,7 @@ export default function AppRoutes() {
       <Route path="/tiendas/:provincia" element={<ProvinciaLandingPage />} />
       <Route path="/blog" element={<BlogPage />} />
       <Route path="/blog/:slug" element={<BlogPostPage />} />
+      {navegacionV2Activa() && <Route path="/contenido/:id" element={<ContenidoPage />} />}
       <Route path="/emprende" element={<EmprendePage />} />
       {/* Alias de marketing: /para-emprendedores apunta a la misma landing, sin fragmentar SEO. */}
       <Route path="/para-emprendedores" element={<Navigate to="/emprende" replace />} />

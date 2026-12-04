@@ -1,0 +1,1 @@
+import{G as e,ct as t,q as n}from"./index-D--VlkeT.js";import{t as r}from"./avisarTopeCarrito-DFUzh2yY.js";import{r as i}from"./paquetesCompra-CJgjuSH9.js";function a(){let a=n(e=>e.addItem),o=e(e=>e.mostrar),s=t();return(e,t=1)=>{let c=i(n.getState().items,e);r(a(e,t),e=>s({message:e,type:`error`}))&&o({producto:e,cantidad:t,mismoPaquete:c})}}export{a as t};

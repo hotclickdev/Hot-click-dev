@@ -44,7 +44,7 @@ export default defineConfig({
         url: BASE_URL,
         reuseExistingServer: !process.env.CI,
         // Teléfono de soporte FICTICIO solo para e2e (dev server); el build de static/ no lo ve.
-        env: { VITE_SOPORTE_TELEFONO: SOPORTE_TELEFONO_FAKE },
+        env: { VITE_SOPORTE_TELEFONO: SOPORTE_TELEFONO_FAKE, VITE_FF_NAVEGACION_V2: process.env.E2E_FF_NAVEGACION_V2 ?? 'true' },
         timeout: 120_000,
       }
     : undefined,
