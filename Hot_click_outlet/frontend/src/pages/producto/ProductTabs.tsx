@@ -5,7 +5,7 @@ function lineas(texto: string): string[] {
   return texto.split('\n').filter((l) => l.trim())
 }
 
-function SpecsList({ texto }: { texto: string }) {
+export function SpecsList({ texto }: { texto: string }) {
   return (
     <ul className="flex flex-col gap-3">
       {lineas(texto).map((linea, i) => (
@@ -18,7 +18,7 @@ function SpecsList({ texto }: { texto: string }) {
   )
 }
 
-function HowToList({ texto }: { texto: string }) {
+export function HowToList({ texto }: { texto: string }) {
   return (
     <ol className="flex flex-col gap-4">
       {lineas(texto).map((linea, i) => (

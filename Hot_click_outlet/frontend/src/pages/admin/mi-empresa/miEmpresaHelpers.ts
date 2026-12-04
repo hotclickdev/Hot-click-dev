@@ -28,6 +28,8 @@ export type EmpresaPerfil = {
   correoEmpresa?: string
   numeroWhatsapp?: string
   categoriaNegocio?: string | null
+  /** Estilo de la tienda pública elegido por el negocio (lista cerrada); vacío = según la categoría. */
+  estiloTienda?: string | null
   instagram?: string | null
   zonaEnvio?: string | null
   colorPrimario?: string

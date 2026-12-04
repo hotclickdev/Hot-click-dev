@@ -6,6 +6,9 @@ import tiendaService from '@/services/tiendaService'
 import useTiendaStore from '@/store/tiendaStore'
 import { ICONOS_TIENDA } from './iconosTienda'
 import TiendaPortada from './TiendaPortada'
+import TiendaHistorias from './TiendaHistorias'
+import { TEMAS_TIENDA, estiloPerfilTienda, resolverEstiloTienda } from './tiendaTheme'
+import { navegacionV2Activa } from '@/config/featureFlags'
 import TiendaEncabezadoNegocio from './TiendaEncabezadoNegocio'
 import TiendaComoComprarle from './TiendaComoComprarle'
 import TiendaProductoCard from './TiendaProductoCard'
@@ -102,10 +105,14 @@ export default function TiendaHomePage() {
     setTimeout(() => setAgregados((prev) => ({ ...prev, [String(producto.id)]: false })), 1200)
   }
 
+  const v2 = navegacionV2Activa()
+  const tema = TEMAS_TIENDA[resolverEstiloTienda(empresa?.estiloTienda, empresa?.categoriaNegocio)]
+
   return (
-    <div>
+    <div className={v2 ? 'hc-estilo-tienda' : undefined} style={v2 ? estiloPerfilTienda(tema) : undefined} data-estilo-tienda={v2 ? tema.clave : undefined}>
       <TiendaPortada nombre={nombre} portadaUrl={empresa?.ogImagenUrl} />
       <TiendaEncabezadoNegocio empresa={empresa} nombre={nombre} />
+      {v2 && <TiendaHistorias slug={slug as string} />}
 
       <div className="mx-auto grid max-w-[1232px] grid-cols-1 px-4 lg:grid-cols-[320px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-10 lg:pb-14 lg:pt-8">
         {sobreNosotros && (
