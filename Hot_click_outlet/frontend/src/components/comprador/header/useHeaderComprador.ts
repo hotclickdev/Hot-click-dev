@@ -6,7 +6,8 @@ import useUiStore from '@/store/uiStore'
 import useRutaPanel from '@/app/useRutaPanel'
 import { useCategoriasCatalogo } from '../useCategoriasCatalogo'
 
-export const RUTA_VENDE = '/vender'
+/** «Vendé en HotClick» lleva a la landing de negocios (enlace con `<a href>`, no la sirve la SPA). */
+export { RUTA_LANDING_NEGOCIOS as RUTA_VENDE } from '@/utils/emprendimientoRutas'
 export const RUTA_SERVICIOS_HOT = '/servicios'
 export const RUTA_CATEGORIAS = '/categorias'
 

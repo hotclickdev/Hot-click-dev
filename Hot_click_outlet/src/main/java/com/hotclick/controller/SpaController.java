@@ -7,8 +7,6 @@ import com.hotclick.repository.BlogEntradaRepository;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.ProductoRepository;
 import com.hotclick.seo.SeoPublicoService;
-import com.hotclick.service.suscripcion.PreciosPlanesConfig;
-import com.hotclick.service.suscripcion.TrialEmprendedorConfig;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,8 +22,6 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.io.IOException;
-import java.math.BigDecimal;
-import java.util.Optional;
 import java.util.regex.Pattern;
 import java.nio.charset.StandardCharsets;
 
@@ -51,12 +47,6 @@ public class SpaController {
 
     @Autowired
     private SeoPublicoService seoPublicoService;
-
-    @Autowired
-    private PreciosPlanesConfig preciosPlanes;
-
-    @Autowired
-    private TrialEmprendedorConfig trialEmprendedor;
 
     @Value("classpath:/static/index.html")
     private Resource indexHtmlResource;
@@ -149,46 +139,22 @@ public class SpaController {
         return html(spaSeoSupport.injectDigitalizarInventario(indexHtmlContent));
     }
 
-    // ── Landings de planes: title, description y canonical propios en el HTML inicial ─────────────────────────────
-    // Los montos salen de la config del backend (PreciosPlanesConfig, TrialEmprendedorConfig), no del código.
+    // ── Landings viejas de planes y /vender: ahora todo va a la landing de negocios ───────────────────────────────
 
-    @GetMapping(value = "/emprende", produces = MediaType.TEXT_HTML_VALUE)
-    @ResponseBody
-    public ResponseEntity<String> emprendePage() {
-        return landing("Plan Emprendedor: publicá y cobrá en HotClick | HotClick", descEmprende(), "/emprende");
-    }
+    /** Landing única para quien quiere vender (la sirve {@link LandingParaNegociosController}). */
+    static final String LANDING_NEGOCIOS = "/para-negocios";
 
-    /** Alias viejo de /emprende: 301 para que haya una sola URL indexable. */
-    @GetMapping(value = {"/para-emprendedores", "/para-emprendedores/"})
-    public ResponseEntity<Void> paraEmprendedoresAlias(HttpServletRequest request) {
+    /**
+     * Las páginas de planes (/emprende, /para-pymes, /negocio-plus-plan, /planes), /vender y el alias viejo
+     * /para-emprendedores se retiraron: 301 a /para-negocios, conservando el query (campañas y UTM).
+     */
+    @GetMapping(value = {"/emprende", "/emprende/", "/para-emprendedores", "/para-emprendedores/", "/para-pymes", "/para-pymes/",
+        "/negocio-plus-plan", "/negocio-plus-plan/", "/planes", "/planes/", "/vender", "/vender/"})
+    public ResponseEntity<Void> landingsRetiradas(HttpServletRequest request) {
         String query = request.getQueryString();
         return ResponseEntity.status(org.springframework.http.HttpStatus.MOVED_PERMANENTLY)
-            .header("Location", "/emprende" + (query == null || query.isBlank() ? "" : "?" + query))
+            .header("Location", LANDING_NEGOCIOS + (query == null || query.isBlank() ? "" : "?" + query))
             .build();
-    }
-
-    @GetMapping(value = "/para-pymes", produces = MediaType.TEXT_HTML_VALUE)
-    @ResponseBody
-    public ResponseEntity<String> pymePage() {
-        return landing("PYME: operá tu negocio en un solo panel | HotClick",
-            "Plan PYME: " + mensualidad("PYME") + " + 7,5% por venta, sin mínimo. Equipo, inventario y caja en un solo panel. "
-                + notaMoneda(), "/para-pymes");
-    }
-
-    @GetMapping(value = "/negocio-plus-plan", produces = MediaType.TEXT_HTML_VALUE)
-    @ResponseBody
-    public ResponseEntity<String> negocioPlusPage() {
-        return landing("Negocio Plus: todas tus sucursales en un panel | HotClick",
-            "Plan Negocio Plus: " + mensualidad("NEGOCIO_PLUS") + " + 6% por venta, sin mínimo. Pedidos por local, equipo sin tope y CRM. "
-                + notaMoneda(), "/negocio-plus-plan");
-    }
-
-    @GetMapping(value = "/planes", produces = MediaType.TEXT_HTML_VALUE)
-    @ResponseBody
-    public ResponseEntity<String> planesPage() {
-        return landing("Planes para vender en HotClick | HotClick",
-            "Compará Emprendedor (" + mensualidad("EMPRENDEDOR") + " + 9%), PYME (" + mensualidad("PYME") + " + 7,5%) y Negocio Plus ("
-                + mensualidad("NEGOCIO_PLUS") + " + 6%) por venta, sin mínimo. " + notaMoneda(), "/planes");
     }
 
     /**
@@ -211,7 +177,6 @@ public class SpaController {
         "/devoluciones",
         "/acuerdo-vendedores",
         "/servicios",
-        "/vender",
         "/emprendimientos",
         "/negocios"
     })
@@ -304,46 +269,6 @@ public class SpaController {
         Pattern.CASE_INSENSITIVE);
 
     // ── Helpers ───────────────────────────────────────────────────────────────
-
-    /** Nota de moneda según PLANES_MONEDA; moneda desconocida o sin configurar: texto neutro, sin asumir dólares. */
-    private String notaMoneda() {
-        String m = preciosPlanes == null ? null : preciosPlanes.monedaPublica().orElse(null);
-        if ("CRC".equals(m)) return "Productos y mensualidad en colones.";
-        if ("USD".equals(m)) return "Productos en colones; la mensualidad se cobra en dólares.";
-        return "Productos en colones; la mensualidad se cobra con tarjeta.";
-    }
-
-    private ResponseEntity<String> landing(String title, String desc, String path) {
-        return ResponseEntity.ok()
-            .contentType(MediaType.parseMediaType("text/html;charset=UTF-8"))
-            .header("Content-Language", "es-CR")
-            .body(spaSeoSupport.injectLandingPlan(indexHtmlContent, title, desc, path));
-    }
-
-    /** «US$24/mes» o «₡12.900/mes» según la moneda configurada; sin precio o con otra moneda, texto neutro (sin inventar monto). */
-    private String mensualidad(String plan) {
-        Optional<BigDecimal> monto = preciosPlanes == null ? Optional.empty() : preciosPlanes.precioPublicoUsd(plan);
-        String moneda = preciosPlanes == null ? null : preciosPlanes.monedaPublica().orElse(null);
-        if (monto.isPresent() && "USD".equals(moneda)) {
-            return "US$" + monto.get().stripTrailingZeros().toPlainString() + "/mes";
-        }
-        if (monto.isPresent() && "CRC".equals(moneda)) {
-            String miles = String.format(java.util.Locale.ROOT, "%,d", monto.get().setScale(0, java.math.RoundingMode.HALF_UP).longValue())
-                .replace(',', '.');
-            return "₡" + miles + "/mes";
-        }
-        return "mensualidad del plan";
-    }
-
-    private String descEmprende() {
-        String base = "Plan Emprendedor: ";
-        String despues = mensualidad("EMPRENDEDOR") + " + 9% por venta, sin mínimo. ";
-        if (trialEmprendedor == null || trialEmprendedor.cupo() <= 0) {
-            return base + despues + notaMoneda();
-        }
-        return base + trialEmprendedor.periodoGratis() + " sin mensualidad para los primeros " + trialEmprendedor.cupo()
-            + " negocios; después " + despues + notaMoneda();
-    }
 
     private ResponseEntity<String> serveSpa() {
         return html(indexHtmlContent);

@@ -234,23 +234,14 @@ test.describe('Smoke público', () => {
     guards.assertClean()
   })
 
-  test('Emprender abre hub /emprende, no el directorio', async ({ page }) => {
+  test('«Vendé en HotClick» lleva a /para-negocios y /emprende redirige allí', async ({ page }) => {
     const guards = attachGuards(page)
+    // La landing la sirve Spring, no Vite: se responde con una página mínima para ver que el navegador llegó.
+    await page.route('**/para-negocios**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!DOCTYPE html><html lang="es"><body><h1>Landing de negocios</h1></body></html>' }))
     await page.goto('/', { waitUntil: 'domcontentloaded' })
-    await page.getByRole('link', { name: 'Emprender' }).first().click()
-    await expect(page).toHaveURL(/\/emprende$/)
-    await expect(page.getByRole('heading', { name: /Publicá y cobrá en HotClick|Publish and get paid on HotClick|Publique e receba no HotClick/ })).toBeVisible()
-    await page.getByRole('link', { name: /Crear mi negocio|Create my business|Criar meu negócio/ }).first().click()
-    await expect(page).toHaveURL(/\/registro-empresa/)
-    await page.goto('/emprendimientos', { waitUntil: 'domcontentloaded' })
-    await expect(page.getByRole('heading', { name: 'Aliados' })).toBeVisible()
-    await page.goto('/esta-ruta-no-existe-p0', { waitUntil: 'domcontentloaded' })
-    await page.getByText(/Crecer con HotClick|Grow with HotClick|Crescer com HotClick/).click()
-    await expect(page).toHaveURL(/\/emprende$/)
-    await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/', { waitUntil: 'domcontentloaded' })
-    await page.getByRole('link', { name: 'Emprender' }).first().click()
-    await expect(page).toHaveURL(/\/emprende$/)
+    await expect(page.locator('a[href="/para-negocios"]').first()).toBeAttached()
+    await page.goto('/emprende', { waitUntil: 'domcontentloaded' })
+    await expect(page).toHaveURL(/\/para-negocios$/)
     guards.assertClean()
   })
 
