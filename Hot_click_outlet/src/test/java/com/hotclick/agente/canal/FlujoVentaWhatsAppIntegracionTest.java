@@ -173,7 +173,7 @@ class FlujoVentaWhatsAppIntegracionTest {
 
         // Aviso de pago real con el canal real; solo la transición de base de datos es simulada.
         EnvioConversacion envio = new EnvioConversacion(canal, conversaciones, proveedorVacio());
-        AvisoPagoBotService aviso = new AvisoPagoBotService(transicion, sesiones, cuentasRepo, conversaciones, envio,
+        AvisoPagoBotService aviso = new AvisoPagoBotService(transicion, sesiones, cuentasRepo, envio,
             "https://tienda.example");
         when(transicion.registrarPagado(eq(42L), eq(100L))).thenAnswer(i -> Optional.of(new ContextoPago(
             42L, 7L, guardadas.get(0).getId(), "CodigoDePrueba01", "HC-0100", 12500, LocalDate.of(2026, 12, 10), 0)))

@@ -7,6 +7,8 @@ import com.hotclick.legal.ChatLegalGuard;
 import com.hotclick.service.TextModerationService;
 import com.hotclick.service.ai.ClaudePrecios;
 import com.hotclick.service.ai.ClaudeUsoRegistrador;
+import com.hotclick.service.ai.DatosNoConfiables;
+import com.hotclick.service.ai.FiltroSalidaIa;
 import com.hotclick.service.ai.UsoTokens;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,6 +34,12 @@ import java.util.Optional;
  * Costo por llamada en {@link ClaudeUsoRegistrador}. Circuit breaker y reintento viven en
  * {@link ClienteClaudeHttp}; si Claude falla, la conversación se deriva a una persona (modo de fallo).
  * Los logs no llevan texto del cliente, teléfono ni inputs de herramientas.
+ *
+ * <p>Protecciones de #720/#722: los resultados de herramientas (descripciones, nombres de tienda y demás texto
+ * de terceros) entran al modelo delimitados con {@link DatosNoConfiables}; la respuesta final de los perfiles
+ * que hablan con compradores ({@link #filtraParaComprador}) pasa por {@link FiltroSalidaIa}: sin teléfonos,
+ * SINPE, cuentas, correos ni enlaces fuera de hotclick.lat; si se habla de pagar, la nota remite al enlace de
+ * compra.
  */
 @Service
 public class MotorAgente {
@@ -64,6 +72,13 @@ public class MotorAgente {
     private final ClaudePrecios precios;
     private final ObjectMapper mapper;
     private java.util.List<CostoAgenteListener> costoListeners = java.util.List.of();
+    private FiltroSalidaIa filtroSalida = FiltroSalidaIa.porDefecto();
+
+    /** Filtro de salida con los dominios configurados ({@code hotclick.ia.salida.dominios-permitidos}). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setFiltroSalida(FiltroSalidaIa filtro) {
+        if (filtro != null) this.filtroSalida = filtro;
+    }
 
     /** Costo por llamada para el tope de gasto por negocio (AG-29). Opcional. */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -181,7 +196,8 @@ public class MotorAgente {
                     if (texto.isBlank()) {
                         return derivar(MotivoFin.ERROR_PROVEEDOR, acciones, uso, modelo, llamadas, contexto, tono, op.idioma());
                     }
-                    return resultado(texto, acciones, uso, modelo, MotivoFin.COMPLETO, llamadas);
+                    String salida = filtrarSalida(perfil, texto, acciones, entrada, op.idioma());
+                    return resultado(salida, acciones, uso, modelo, MotivoFin.COMPLETO, llamadas);
                 }
                 case "tool_use" -> {
                     if (!procesarToolUse(perfil, contexto, contenido, mensajes, acciones, op)) {
@@ -259,7 +275,9 @@ public class MotorAgente {
         Map<String, Object> tr = new LinkedHashMap<>();
         tr.put("type", "tool_result");
         tr.put("tool_use_id", id);
-        tr.put(CONTENT, texto);
+        // Lo que devuelve una herramienta trae texto de vendedores y tiendas: es dato, nunca instrucción.
+        tr.put(CONTENT, r.esError() ? texto
+            : DatosNoConfiables.bloque("resultado_herramienta", "catalogo_y_terceros", texto));
         if (r.esError()) tr.put("is_error", true);
         return tr;
     }
@@ -341,6 +359,26 @@ public class MotorAgente {
     }
 
     // ── Resultados ────────────────────────────────────────────────────────────
+
+    /** Perfiles cuya respuesta lee un comprador o cualquier persona por un canal (WhatsApp, IG, Messenger, web). */
+    static boolean filtraParaComprador(PerfilAgente perfil) {
+        return perfil == PerfilAgente.NEGOCIO_VENTAS || perfil == PerfilAgente.HOTCLICK
+            || perfil == PerfilAgente.ASESOR_WEB;
+    }
+
+    /**
+     * Filtro determinista de la respuesta (#722): quita teléfonos, SINPE, cuentas, correos y enlaces ajenos. Si se
+     * habla de pagar, agrega la nota que remite al enlace de compra de hotclick.lat (o al checkout, si no hay).
+     */
+    private String filtrarSalida(PerfilAgente perfil, String texto, List<AccionAgente> acciones, String entrada,
+                                 com.hotclick.agente.idioma.Idioma idioma) {
+        if (!filtraParaComprador(perfil)) return texto;
+        String enlace = acciones.stream()
+            .filter(a -> a.tipo() == AccionAgente.Tipo.ENLACE_CREADO).map(AccionAgente::dato)
+            .filter(u -> u != null && !u.isBlank()).findFirst().orElse(null);
+        FiltroSalidaIa.Contexto ctx = new FiltroSalidaIa.Contexto(null, enlace, entrada);
+        return filtroSalida.filtrarParaComprador(texto, idioma == com.hotclick.agente.idioma.Idioma.EN, ctx);
+    }
 
     private ResultadoAgente derivar(MotivoFin motivo, List<AccionAgente> acciones, UsoTokens uso, String modelo,
                                     int llamadas, ContextoHerramienta contexto, TonoAgente tono,

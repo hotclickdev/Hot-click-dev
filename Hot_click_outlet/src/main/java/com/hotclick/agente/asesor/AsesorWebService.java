@@ -11,8 +11,11 @@ import com.hotclick.agente.motor.ResultadoAgente;
 import com.hotclick.agente.motor.TurnoConversacion;
 import com.hotclick.rag.dto.ProductoContexto;
 import com.hotclick.rag.service.VectorSearchService;
+import com.hotclick.service.ai.FiltroSalidaIa;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -32,6 +35,9 @@ import java.util.Optional;
  * del controlador, así que no las evita. Modo de fallo: si el motor no completa (Claude caído, tope de iteraciones,
  * refusal…) devuelve vacío y el chat sigue por el flujo de siempre; nunca se muestra "te paso con una persona"
  * porque en la web no hay bandeja. Las acciones llegan al navegador como datos y las aplica el frontend.
+ *
+ * <p>Apagado por defecto ({@code agente.asesor-web.habilitado=false}): el chat público de master sigue siendo la
+ * base. Si se enciende, el texto pasa por {@link FiltroSalidaIa} antes de llegar al navegador (#722).
  */
 @Service
 public class AsesorWebService {
@@ -51,6 +57,15 @@ public class AsesorWebService {
     private final MotorAgente motor;
     private final VectorSearchService busqueda;
     private final ObjectMapper mapper;
+    private FiltroSalidaIa filtroSalida = FiltroSalidaIa.porDefecto();
+
+    @Value("${agente.asesor-web.habilitado:false}")
+    boolean habilitado;
+
+    @Autowired(required = false)
+    void setFiltroSalida(FiltroSalidaIa filtro) {
+        if (filtro != null) this.filtroSalida = filtro;
+    }
 
     public AsesorWebService(MotorAgente motor, VectorSearchService busqueda, ObjectMapper mapper) {
         this.motor = motor;
@@ -91,13 +106,15 @@ public class AsesorWebService {
                 acciones.add(m);
             }
         }
-        return Optional.of(new Respuesta(r.texto(), List.copyOf(acciones), List.copyOf(productos)));
+        String texto = filtroSalida.filtrarParaComprador(r.texto(), false,
+            new FiltroSalidaIa.Contexto(null, null, mensaje));
+        return Optional.of(new Respuesta(texto, List.copyOf(acciones), List.copyOf(productos)));
     }
 
     /** Emite la respuesta por SSE (products, delta, done con acciones). @return false si hay que seguir el flujo normal. */
     public boolean tryHandle(Long empresaId, boolean marketplace, String nombreNegocio, String mensaje,
                              List<Map<String, Object>> history, Long productoId, Long usuarioId, SseEmitter emitter) {
-        if (!AsesorIntencion.detecta(mensaje)) return false;
+        if (!habilitado || !AsesorIntencion.detecta(mensaje)) return false;
         Optional<Respuesta> r = responder(empresaId, marketplace, nombreNegocio, mensaje, history, productoId, usuarioId);
         if (r.isEmpty()) return false;
         try {

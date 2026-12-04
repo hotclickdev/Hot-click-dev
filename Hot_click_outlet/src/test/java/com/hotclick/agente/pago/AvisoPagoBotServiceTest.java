@@ -52,7 +52,7 @@ class AvisoPagoBotServiceTest {
         canal = mock(CanalMensajeria.class);
         plantillas = mock(AvisoFueraDeVentana.class);
         EnvioConversacion envio = new EnvioConversacion(canal, conversaciones, proveedor(plantillas));
-        servicio = new AvisoPagoBotService(transicion, sesiones, cuentas, conversaciones, envio, "https://hotclick.example");
+        servicio = new AvisoPagoBotService(transicion, sesiones, cuentas, envio, "https://hotclick.example");
         servicio.reloj = () -> AHORA;
         conversacion = sesion(SESION, AHORA.minusSeconds(3600));
         when(sesiones.findById(SESION)).thenReturn(Optional.of(conversacion));
@@ -86,25 +86,29 @@ class AvisoPagoBotServiceTest {
     }
 
     @Test
-    void primerRechazoOfreceReintentarConElMismoEnlaceYSinpeSinPasarAPersona() {
+    void primerRechazoSoloOfreceReintentarConElMismoEnlace() {
         when(transicion.registrarRechazado(42L, 100L)).thenReturn(Optional.of(ctx(1)));
 
         servicio.alRechazar(new PedidoBotRechazadoEvent(100L, 42L));
 
         ArgumentCaptor<String> texto = ArgumentCaptor.forClass(String.class);
         verify(canal).enviarTexto(any(), eq(CONTACTO), texto.capture());
-        assertThat(texto.getValue()).contains("https://hotclick.example/c/CodigoDePrueba42").contains("SINPE");
+        assertThat(texto.getValue()).contains("https://hotclick.example/c/CodigoDePrueba42")
+            .doesNotContainIgnoringCase("sinpe");
         verify(conversaciones, never()).pausarBot(any(), any());
     }
 
     @Test
-    void segundoRechazoPasaLaConversacionAPersona() {
+    void segundoRechazoTambienSoloReintentaSinSinpeNiTraspaso() {
         when(transicion.registrarRechazado(42L, 100L)).thenReturn(Optional.of(ctx(2)));
 
         servicio.alRechazar(new PedidoBotRechazadoEvent(100L, 42L));
 
-        verify(canal).enviarTexto(any(), eq(CONTACTO), anyString());
-        verify(conversaciones).pausarBot(SESION, 7L);
+        ArgumentCaptor<String> texto = ArgumentCaptor.forClass(String.class);
+        verify(canal).enviarTexto(any(), eq(CONTACTO), texto.capture());
+        assertThat(texto.getValue()).contains("https://hotclick.example/c/CodigoDePrueba42")
+            .doesNotContainIgnoringCase("sinpe").doesNotContainIgnoringCase("transferencia");
+        verify(conversaciones, never()).pausarBot(any(), any());
     }
 
     @Test
@@ -134,7 +138,7 @@ class AvisoPagoBotServiceTest {
     void fueraDeVentanaSinPlantillasQuedaPendiente() {
         conversacion.setUltimoMensajeCliente(AHORA.minusSeconds(25 * 3600L));
         EnvioConversacion sinPlantillas = new EnvioConversacion(canal, conversaciones, proveedor(null));
-        servicio = new AvisoPagoBotService(transicion, sesiones, cuentas, conversaciones, sinPlantillas, "https://hotclick.example");
+        servicio = new AvisoPagoBotService(transicion, sesiones, cuentas, sinPlantillas, "https://hotclick.example");
         servicio.reloj = () -> AHORA;
         when(transicion.registrarPagado(42L, 100L)).thenReturn(Optional.of(ctx(0)));
 
@@ -145,14 +149,16 @@ class AvisoPagoBotServiceTest {
     }
 
     @Test
-    void fueraDeVentanaElSegundoRechazoIgualPasaAPersona() {
+    void fueraDeVentanaElRechazoUsaLaPlantillaDeReintentoSinTraspaso() {
         conversacion.setUltimoMensajeCliente(AHORA.minusSeconds(25 * 3600L));
         when(transicion.registrarRechazado(42L, 100L)).thenReturn(Optional.of(ctx(2)));
+        when(plantillas.enviar(any(), eq(CONTACTO), eq(AvisoFueraDeVentana.Tipo.PAGO_RECHAZADO), any())).thenReturn(true);
 
         servicio.alRechazar(new PedidoBotRechazadoEvent(100L, 42L));
 
         verify(canal, never()).enviarTexto(any(), anyString(), anyString());
-        verify(conversaciones).pausarBot(SESION, 7L);
+        verify(plantillas).enviar(any(), eq(CONTACTO), eq(AvisoFueraDeVentana.Tipo.PAGO_RECHAZADO), any());
+        verify(conversaciones, never()).pausarBot(any(), any());
     }
 
     @Test

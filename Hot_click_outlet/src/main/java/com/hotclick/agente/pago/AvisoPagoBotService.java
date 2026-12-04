@@ -2,7 +2,6 @@ package com.hotclick.agente.pago;
 
 import com.hotclick.agente.canal.CanalCuenta;
 import com.hotclick.agente.canal.CanalCuentaRepository;
-import com.hotclick.agente.conversacion.ConversacionService;
 import com.hotclick.agente.conversacion.ConversacionSesion;
 import com.hotclick.agente.conversacion.ConversacionSesionRepository;
 import org.slf4j.Logger;
@@ -28,29 +27,30 @@ import java.util.function.Supplier;
  * <p>El aviso al NEGOCIO no se duplica aquí: la misma confirmación de pago ya lo manda por el canal de pedidos
  * nuevos ({@code VentaAvisoService.avisarVentaConfirmada}: correo, WhatsApp del emprendedor y Telegram). La marca
  * «venta del bot» es {@code pedido.origen_canal} + {@code fk_id_enlace_compra}, que fija el checkout al vincular.
+ *
+ * <p>Pago rechazado (decisión del dueño, 3-dic-2026, opción A): el bot solo ofrece reintentar con el mismo enlace
+ * de pago de hotclick.lat. Nunca menciona SINPE ni otros datos de pago en el chat (#697, #722) y no cambia de
+ * medio de pago por mensajería.
  */
 @Service
 public class AvisoPagoBotService {
 
     private static final Logger log = LoggerFactory.getLogger(AvisoPagoBotService.class);
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("d 'de' MMMM", Locale.forLanguageTag("es-CR"));
-    static final int MAX_RECHAZOS_CON_BOT = 2;
 
     private final PagoBotTransicion transicion;
     private final ConversacionSesionRepository sesiones;
     private final CanalCuentaRepository cuentas;
-    private final ConversacionService conversaciones;
     private final EnvioConversacion envio;
     private final String appUrl;
     Supplier<Instant> reloj = Instant::now;
 
     public AvisoPagoBotService(PagoBotTransicion transicion, ConversacionSesionRepository sesiones,
-                               CanalCuentaRepository cuentas, ConversacionService conversaciones,
+                               CanalCuentaRepository cuentas,
                                EnvioConversacion envio, @Value("${app.url:http://localhost:3000}") String appUrl) {
         this.transicion = transicion;
         this.sesiones = sesiones;
         this.cuentas = cuentas;
-        this.conversaciones = conversaciones;
         this.envio = envio;
         this.appUrl = appUrl.endsWith("/") ? appUrl.substring(0, appUrl.length() - 1) : appUrl;
     }
@@ -73,18 +73,7 @@ public class AvisoPagoBotService {
             return;
         }
         ContextoPago c = ctx.get();
-        boolean aPersona = c.rechazos() >= MAX_RECHAZOS_CON_BOT;
-        ConversacionSesion s = sesion(c);
-        enviar(c, s, aPersona ? AvisoFueraDeVentana.Tipo.TRASPASO_ASESOR : AvisoFueraDeVentana.Tipo.PAGO_RECHAZADO,
-            textoRechazado(c, aPersona));
-        if (aPersona && s != null) {
-            try {
-                conversaciones.pausarBot(s.getId(), s.getEmpresaId());
-                log.info("[agente-pago] segundo rechazo: conversación a PERSONA, enlace={}", c.enlaceId());
-            } catch (RuntimeException ex) {
-                log.warn("[agente-pago] no se pudo pasar a persona: {}", ex.getClass().getSimpleName());
-            }
-        }
+        enviar(c, AvisoFueraDeVentana.Tipo.PAGO_RECHAZADO, textoRechazado(c));
     }
 
     private void enviar(ContextoPago c, AvisoFueraDeVentana.Tipo tipo, String texto) {
@@ -122,14 +111,11 @@ public class AvisoPagoBotService {
         return t.append(" Gracias por tu compra.").toString();
     }
 
-    String textoRechazado(ContextoPago c, boolean aPersona) {
+    /** Solo el enlace de pago de HotClick: sin SINPE, cuentas ni teléfonos (opción A del dueño). */
+    String textoRechazado(ContextoPago c) {
         String enlace = appUrl + "/c/" + c.codigo();
-        if (aPersona) {
-            return "Tu pago no pudo procesarse otra vez. Una persona del equipo te va a contactar por aquí para "
-                + "ayudarte a terminar la compra, por ejemplo con SINPE Móvil.";
-        }
         return "Tu pago no pasó. Puedes reintentar con el mismo enlace: " + enlace
-            + " . Si prefieres, responde SINPE y te ayudo a pagar por SINPE Móvil.";
+            + " . Ahí eliges cómo pagar. Nunca le pagues directo a una persona.";
     }
 
     static String colones(int monto) {

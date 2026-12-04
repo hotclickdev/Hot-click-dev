@@ -1,6 +1,7 @@
 package com.hotclick.agente.motor;
 
 import com.hotclick.agente.idioma.Idioma;
+import com.hotclick.service.ai.DatosNoConfiables;
 
 /**
  * Textos de system prompt por perfil (español de Costa Rica). Valores por defecto: los textos reales
@@ -18,7 +19,9 @@ final class PromptsAgente {
 
     /** AG-39: con idioma distinto de español se agrega una instrucción fija; el resto del prompt no cambia. */
     static String construir(PerfilAgente perfil, TonoAgente tono, String nombreNegocio, Idioma idioma) {
-        String negocio = nombreNegocio == null || nombreNegocio.isBlank() ? "el negocio" : nombreNegocio.trim();
+        // El nombre del negocio lo escribe el vendedor: una línea, sin delimitadores ni etiquetas.
+        String limpio = DatosNoConfiables.limpiarEnLinea(nombreNegocio, 80);
+        String negocio = limpio.isEmpty() ? "el negocio" : limpio;
         if (perfil == PerfilAgente.RESUMEN_BANDEJA) {
             return resumenBandeja(tono);
         }
@@ -26,7 +29,8 @@ final class PromptsAgente {
         sb.append(identidad(perfil, tono, negocio)).append("\n\n");
         sb.append(estilo(tono)).append("\n\n");
         sb.append(reglasComunes(tono, perfil)).append("\n\n");
-        sb.append(reglasPerfil(perfil, tono));
+        sb.append(reglasPerfil(perfil, tono)).append("\n\n");
+        sb.append(DatosNoConfiables.REGLA_PROMPT);
         String instruccionIdioma = idioma == null ? "" : idioma.instruccionPrompt();
         if (!instruccionIdioma.isEmpty()) sb.append("\n\n").append(instruccionIdioma);
         return sb.toString();

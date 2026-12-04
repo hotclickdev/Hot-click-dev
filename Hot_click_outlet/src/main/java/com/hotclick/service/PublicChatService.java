@@ -100,7 +100,7 @@ public class PublicChatService {
 
             // AG-28: acciones del asesor (carrito, estado de pedido) por el motor con tools; solo con modelo disponible.
             if (conModelo
-                    && asesorWeb.tryHandle(empresaId, marketplace, claudeClient.getEmpresaChatInfo(empresaId).nombre(),
+                    && asesorWeb.tryHandle(empresaId, marketplace, claudeClient.chatInfo(empresaId, marketplace).nombre(),
                         userMessage, history, productoId, usuarioId, emitter)) {
                 return;
             }
