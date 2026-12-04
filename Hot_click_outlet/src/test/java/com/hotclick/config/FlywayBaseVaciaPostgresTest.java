@@ -121,6 +121,25 @@ class FlywayBaseVaciaPostgresTest {
             assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM flyway_schema_history WHERE version = ? "
                 + "AND type = 'SQL' AND success AND checksum IS NOT NULL", Integer.class, v), "V" + v + " aplicada con checksum");
         }
+        // V270/V271: espacio de contenido de las tiendas y estilo de tienda (aditivas e idempotentes).
+        for (String v : List.of("270", "271")) {
+            assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM flyway_schema_history WHERE version = ? "
+                + "AND type = 'SQL' AND success", Integer.class, v), "V" + v + " aplicada");
+        }
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' "
+            + "AND table_name = 'hot_click_contenido_tb'", Integer.class));
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' "
+            + "AND table_name = 'hot_click_contenido_tb' AND column_name = 'video_en_revision'", Integer.class));
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' "
+            + "AND table_name = 'hot_click_empresa_tb' AND column_name = 'estilo_tienda'", Integer.class));
+        // Idempotentes: volver a correr el SQL no falla ni duplica.
+        for (String f : List.of("V270__contenido_tienda.sql", "V271__empresa_estilo_tienda.sql")) {
+            try {
+                jdbc.execute(java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/db/migration", f)));
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+        }
         assertEquals(0, jdbc.queryForObject(
             "SELECT COUNT(*) FROM flyway_schema_history WHERE type = 'SQL' AND checksum IS NULL", Integer.class));
         // Esquema base y hook en su historial propio (no se mezclan con el principal).

@@ -294,6 +294,56 @@ public class SupabaseStorageService {
         return uploadHelper.leerPrivado(clave, bucket);
     }
 
+    // ── Videos del espacio de contenido ───────────────────────────────────────
+    // Un video que el filtro aprobó vive en el bucket público; uno en duda, en el privado hasta que un admin lo apruebe.
+
+    public void subirVideoPublico(java.nio.file.Path archivo, String clave, String contentType) {
+        uploadHelper.subirArchivo(archivo, clave, contentType, bucket, true);
+    }
+
+    public void subirVideoPrivado(java.nio.file.Path archivo, String clave, String contentType) {
+        uploadHelper.subirArchivo(archivo, clave, contentType, bucketPrivado(), false);
+    }
+
+    public boolean existeVideoPublico(String clave) {
+        return uploadHelper.existe(clave, bucket);
+    }
+
+    public boolean existeVideoPrivado(String clave) {
+        return uploadHelper.existe(clave, bucketPrivado());
+    }
+
+    /** Pasa un video aprobado del bucket privado al público y borra la copia privada. */
+    public void publicarVideoPrivado(String clave, String contentType) throws IOException {
+        java.nio.file.Path tmp = java.nio.file.Files.createTempFile("hc-video-", ".tmp");
+        try {
+            java.nio.file.Files.delete(tmp); // getObject(toFile) exige que el destino no exista
+            uploadHelper.descargarA(clave, bucketPrivado(), tmp);
+            uploadHelper.subirArchivo(tmp, clave, contentType, bucket, true);
+        } finally {
+            java.nio.file.Files.deleteIfExists(tmp);
+        }
+        try {
+            uploadHelper.eliminar(clave, bucketPrivado());
+        } catch (Exception e) {
+            log.warn("[contenido] no se pudo borrar la copia privada del video tras publicar: {}", e.getClass().getSimpleName());
+        }
+    }
+
+    public void eliminarVideo(String clave) {
+        uploadHelper.eliminar(clave, bucket);
+        try {
+            uploadHelper.eliminar(clave, bucketPrivado());
+        } catch (Exception e) {
+            log.debug("[contenido] sin copia privada del video que borrar: {}", e.getClass().getSimpleName());
+        }
+    }
+
+    /** URL pública de una clave del bucket público. */
+    public String urlPublicaDeClave(String clave) {
+        return com.hotclick.service.storage.StorageUrlHelper.urlPublica(publicUrl, clave);
+    }
+
     // ── C1: comprobantes SINPE privados ────────────────────────────────────────
     public static final String CARPETA_COMPROBANTES_PRIVADOS = "privado/comprobantes-sinpe";
 
