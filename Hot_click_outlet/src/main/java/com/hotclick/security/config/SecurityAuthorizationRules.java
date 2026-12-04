@@ -176,6 +176,14 @@ final class SecurityAuthorizationRules {
             // Testimonios — público: GET aprobados; auth: crear + subir imagen; admin: listar todos + moderar
             .requestMatchers(GET, "/api/testimonios/publicos").permitAll()
             .requestMatchers(GET, "/api/testimonios/producto/*/rating").permitAll()
+            // Espacio de contenido de las tiendas (hotclick.contenido.enabled; apagado = 404 antes de llegar al controlador).
+            // Vendedor: el negocio sale siempre del token. Admin: cola de revisión. Público: solo PUBLICADO de tiendas visibles.
+            .requestMatchers("/api/vendedor/contenido", "/api/vendedor/contenido/**")
+                .hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
+            .requestMatchers("/api/admin/contenido", "/api/admin/contenido/**").hasRole(Constants.ROL_ADMIN)
+            .requestMatchers(GET, "/api/public/contenido").permitAll()
+            .requestMatchers(GET, "/api/public/contenido/*").permitAll()
+            .requestMatchers(GET, "/api/tienda/*/contenido").permitAll()
             // Blog — público: listado y detalle de publicaciones publicadas
             .requestMatchers(GET, "/api/blog/publico").permitAll()
             .requestMatchers(GET, "/api/blog/publico/*").permitAll()

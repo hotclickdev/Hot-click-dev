@@ -67,6 +67,10 @@ public class Empresa {
     @Column(name = "categoria_negocio", length = 100)
     private String categoriaNegocio;
 
+    /** V271: estilo visual de la tienda pública elegido por el negocio. Vacío = se deduce de la categoría. */
+    @Column(name = "estilo_tienda", length = 30)
+    private String estiloTienda;
+
     @Column(name = "instagram", length = 100)
     private String instagram;
 
@@ -380,6 +384,9 @@ public class Empresa {
 
     public String getCategoriaNegocio() { return categoriaNegocio; }
     public void setCategoriaNegocio(String categoriaNegocio) { this.categoriaNegocio = categoriaNegocio; }
+
+    public String getEstiloTienda() { return estiloTienda; }
+    public void setEstiloTienda(String estiloTienda) { this.estiloTienda = estiloTienda; }
 
     public String getInstagram() { return instagram; }
     public void setInstagram(String instagram) { this.instagram = instagram; }
