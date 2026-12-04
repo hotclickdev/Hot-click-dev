@@ -66,7 +66,7 @@ public class TelegramBotUpdateService {
                 aiCopilotService.chatSyncConAcciones(empresaId, texto, nombreUsuario, puedeGestionar, esDueno);
             if (resultado != null) {
                 boolean hayAccionPendiente = resultado.accionPropuesta() != null;
-                bot.enviarMensaje(chatId, resultado.texto(), hayAccionPendiente ? null : menuBuilder.tecladoRespuestaIa(), false);
+                bot.enviarMensajeIa(chatId, resultado.texto(), hayAccionPendiente ? null : menuBuilder.tecladoRespuestaIa());
                 if (hayAccionPendiente) {
                     vinculacionService.vinculacionActiva(chatId).ifPresent(v -> telegramFlujoService.proponerAccion(v, resultado.accionPropuesta()));
                 }

@@ -68,7 +68,7 @@ public class PublicChatService {
 
             if (productoId == null && intentHelper.isGreeting(userMessage)) {
                 boolean en = intentHelper.isEnglish(userMessage);
-                String nombre = claudeClient.getEmpresaChatInfo(empresaId).nombre();
+                String nombre = claudeClient.chatInfo(empresaId, marketplace).nombre();
                 String greeting = en
                     ? "Hello! I'm the " + nombre + " virtual assistant. What product are you looking for today?"
                     : "¡Hola! Soy el asistente de " + nombre + ". ¿Qué producto estás buscando hoy?";
@@ -125,7 +125,7 @@ public class PublicChatService {
                 emitter.send(SseEmitter.event().name("products")
                     .data(objectMapper.writeValueAsString(Map.of("productos", List.of(), "hasMore", false, "query", userMessage))));
                 emitter.send(SseEmitter.event().name("delta")
-                    .data(objectMapper.writeValueAsString(Map.of("text", claudeClient.whatsappContactText(empresaId, en)))));
+                    .data(objectMapper.writeValueAsString(Map.of("text", claudeClient.whatsappContactText(empresaId, marketplace, en)))));
                 List<String> waOpts = en
                     ? List.of("Show me popular products", "What's on sale?")
                     : List.of("Ver productos populares", "¿Qué hay en oferta?");

@@ -115,7 +115,7 @@ export default function CompletaTuNegocio() {
         <p className="text-[14px] leading-5 text-hc-n-600">{t('completaNegocio.texto')}</p>
         <Link
           to="/registrar-negocio"
-          className="mt-4 w-full rounded-[12px] bg-hc-red-500 px-3 py-[12px] text-[14px] font-semibold text-hc-n-0"
+          className="mt-4 w-full rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-3 py-[12px] text-[14px] font-semibold text-hc-n-0"
         >
           {t('completaNegocio.cta')}
         </Link>

@@ -211,12 +211,12 @@ function Acciones({ id, fila, onCambio }: { id: string; fila: Fila; onCambio: ()
         <button type="button" className={BOTON_SECUNDARIO} disabled={ocupado} onClick={() => void correr(() => orderService.updateStatus(id, 'ENTREGADO'))}>Marcar entregado</button>
         <label className="text-xs font-semibold text-hc-n-600">
           Guía
-          <input value={guia} onChange={(e) => setGuia(e.target.value)} className="mt-1 h-12 w-full rounded-xl border border-hc-n-200 px-3 text-sm" />
+          <input value={guia} onChange={(e) => setGuia(e.target.value)} className="mt-1 h-12 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-hc-n-900 focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)] text-sm" />
         </label>
         <button type="button" className={BOTON_SECUNDARIO} disabled={ocupado || guia.trim().length < 3} onClick={() => void correr(() => orderService.asignarGuia(id, guia.trim()))}>Guardar guía</button>
         <label className="text-xs font-semibold text-hc-n-600">
           Reembolso o cambio
-          <textarea value={nota} onChange={(e) => setNota(e.target.value)} className="mt-1 min-h-20 w-full rounded-xl border border-hc-n-200 px-3 py-2 text-sm" />
+          <textarea value={nota} onChange={(e) => setNota(e.target.value)} className="mt-1 min-h-20 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-hc-n-900 focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)] py-2 text-sm" />
         </label>
         <button type="button" className={BOTON_SECUNDARIO} disabled={ocupado} onClick={() => void correr(() => consolaService.resolucion(id, 'CAMBIO', nota))}>Registrar cambio</button>
         <button type="button" className={BOTON_SECUNDARIO} disabled={ocupado} onClick={() => void correr(() => consolaService.resolucion(id, 'REEMBOLSO', nota))}>Registrar reembolso</button>
@@ -250,11 +250,11 @@ function WhatsApp({ fila }: { fila: Fila }) {
       <h2 className="font-display text-[17px] font-bold">WhatsApp</h2>
       <label className="mt-3 block text-xs font-semibold text-hc-n-600">
         Hora en que queda listo
-        <input value={hora} onChange={(e) => setHora(e.target.value)} className="mt-1 h-12 w-full rounded-xl border border-hc-n-200 px-3 text-sm" />
+        <input value={hora} onChange={(e) => setHora(e.target.value)} className="mt-1 h-12 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-hc-n-900 focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)] text-sm" />
       </label>
       <label className="mt-2 block text-xs font-semibold text-hc-n-600">
         Mensaje propio
-        <textarea value={propio} onChange={(e) => setPropio(e.target.value)} className="mt-1 min-h-16 w-full rounded-xl border border-hc-n-200 px-3 py-2 text-sm" />
+        <textarea value={propio} onChange={(e) => setPropio(e.target.value)} className="mt-1 min-h-16 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-hc-n-900 focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)] py-2 text-sm" />
       </label>
       <div className="mt-3 flex flex-col gap-2 text-sm font-semibold">
         <Enlace href={stock} etiqueta="Confirmar stock" />

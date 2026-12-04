@@ -1,6 +1,7 @@
 package com.hotclick.service.publicchat;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hotclick.service.ai.FiltroSalidaIa;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -59,7 +60,9 @@ public class PublicChatDiscoveryHandler {
         logChat(empresaId, userMessage, intent, isEnglish, maxBudget, afterHours, page.size(),
             showAll || showOffers ? "" : intentHelper.buildTsQuery(userMessage));
 
-        if (mostrarFichas && page.isEmpty()) {
+        // Una pregunta de pago sin fichas no es una búsqueda fallida: la responde el asistente,
+        // que manda al checkout (reglas de pago + FiltroSalidaIa), nunca "no tenemos productos de «sinpe»".
+        if (mostrarFichas && page.isEmpty() && !FiltroSalidaIa.quierePagar(userMessage)) {
             enviarSinResultado(emitter, isEnglish, intentHelper.userTerms(userMessage));
             return;
         }

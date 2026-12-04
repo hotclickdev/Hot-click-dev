@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { productService, denormalizeProduct } from '@/services/productService'
 import { warehouseService } from '@/services/orderService'
 import { empresaService } from '@/services/empresaService'
+import { confirmarAntesDeSubir } from '@/utils/avisoDesnudez/confirmarFoto'
 import { useToast } from '@/components/ui/Toast'
 import { FORM_VACIO, type FormSistemaProducto } from './sistemaProductosHelpers'
 import useAuthStore from '@/store/authStore'
@@ -73,6 +74,7 @@ export function useSistemaProductoForm() {
     }
     setSubiendo(true)
     try {
+      if (!(await confirmarAntesDeSubir(file))) return
       const fd = new FormData()
       fd.append('file', file)
       const r = await productService.uploadImage(fd)

@@ -16,6 +16,12 @@ import java.time.LocalDateTime;
 @RequestMapping("/api/convenios")
 public class ConvenioController {
 
+    @Autowired(required = false) private com.hotclick.service.moderacion.ImagenUrlPermitida urlPermitida;
+
+    private String imagenValida(String url, String actual) {
+        return urlPermitida == null ? url : urlPermitida.validar(url, actual);
+    }
+
     @Autowired private ConvenioRepository repo;
     @Autowired private InputSanitizer sanitizer;
 
@@ -38,6 +44,7 @@ public class ConvenioController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ResponseDTO> crear(@RequestBody Convenio convenio) {
         sanitizarConvenio(convenio);
+        convenio.setLogoUrl(imagenValida(convenio.getLogoUrl(), null));
         convenio.setFechaRegistro(LocalDateTime.now(Constants.ZONA_CR));
         convenio.setEstado(1);
         return ResponseEntity.ok(ResponseDTO.success("Creado", repo.save(convenio)));
@@ -50,7 +57,7 @@ public class ConvenioController {
         sanitizarConvenio(datos);
         c.setNombre(datos.getNombre());
         c.setDescripcion(datos.getDescripcion());
-        c.setLogoUrl(datos.getLogoUrl());
+        c.setLogoUrl(imagenValida(datos.getLogoUrl(), c.getLogoUrl()));
         c.setUrlWeb(datos.getUrlWeb());
         c.setActivo(datos.getActivo());
         return ResponseEntity.ok(ResponseDTO.success("Actualizado", repo.save(c)));

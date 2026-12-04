@@ -3,6 +3,7 @@ package com.hotclick.service.whatsapp;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hotclick.service.ai.ClaudeUsoRegistrador;
+import com.hotclick.service.ai.FiltroSalidaIa;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +24,11 @@ import java.util.Map;
  * Personaliza con Claude los mensajes del CRM enviados dentro de la ventana de 24 h
  * (reemplaza a gemini-1.5-flash). Los avisos de utilidad NO pasan por aquí: usan texto fijo o plantilla.
  * Si la llamada falla o no hay clave, devuelve el texto fijo de {@link WhatsAppHelpers#fallback}.
+ *
+ * <p>Hallazgo 8 (#721): apagado por defecto ({@code hotclick.whatsapp.ia.habilitado=false}). Así se usa
+ * siempre la plantilla fija y ningún dato de terceros (nombres, productos) pasa por un modelo que escribe
+ * mensajes que salen solos desde el número oficial. Si se enciende, la respuesta pasa por
+ * {@link FiltroSalidaIa}: sin teléfonos, SINPE, cuentas ni enlaces fuera de hotclick.lat.
  */
 @Component
 class WhatsAppClaudeTextClient {
@@ -39,17 +45,26 @@ class WhatsAppClaudeTextClient {
     @Value("${whatsapp.ia.modelo:claude-haiku-5-5}")
     private String modelo;
 
+    @Value("${hotclick.whatsapp.ia.habilitado:false}")
+    boolean habilitado;
+
     @Autowired(required = false)
     private ClaudeUsoRegistrador usoRegistrador;
 
+    @Autowired(required = false)
+    private FiltroSalidaIa filtroSalida;
+
     String generarTexto(WaPlantilla plantilla, Map<String, String> ctx, Long empresaId) {
+        if (!habilitado) return WhatsAppHelpers.fallback(plantilla, ctx);
         String prompt = plantilla.promptTemplate;
         for (Map.Entry<String, String> e : ctx.entrySet()) {
             prompt = prompt.replace("{{" + e.getKey() + "}}", e.getValue() != null ? e.getValue() : "");
         }
         try {
             String resultado = llamarClaude(prompt, empresaId);
-            if (resultado != null && !resultado.isBlank()) return WhatsAppHelpers.limpiarTexto(resultado);
+            if (resultado != null && !resultado.isBlank()) {
+                return filtro().filtrarParaComprador(WhatsAppHelpers.limpiarTexto(resultado), false);
+            }
         } catch (Exception e) {
             log.warn("Claude no disponible para WA, usando fallback: {}", e.getClass().getSimpleName());
         }
@@ -79,6 +94,10 @@ class WhatsAppClaudeTextClient {
         JsonNode content = root.path("content");
         if (!content.isArray() || content.isEmpty()) return null;
         return content.get(0).path("text").asText("");
+    }
+
+    private FiltroSalidaIa filtro() {
+        return filtroSalida != null ? filtroSalida : FiltroSalidaIa.porDefecto();
     }
 
     private static RestTemplate httpClient() {

@@ -5405,3 +5405,201 @@ CREATE TABLE IF NOT EXISTS hot_click_agente_catalogo_item_tb (
     sincronizado_en  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (fk_id_empresa, fk_id_producto)
 );
+
+-- V264 (26-nov-2026): primer mes gratis de los planes PYME y NEGOCIO_PLUS. Aditiva e idempotente.
+-- Marca la vez en que el negocio recibio el periodo gratis de un plan de pago (una sola vez por negocio, para siempre).
+-- Nunca la limpian liberarPuesto, QA ni la aprobacion: es el historial que impide regalarlo otra vez.
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS primer_mes_gratis_usado_en TIMESTAMP NULL;
+
+-- V265 (26-nov-2026): backfill del primer mes gratis (V264). Idempotente (solo toca filas con la marca en NULL).
+-- Regla del dueno: el mes gratis es SOLO para negocios que nunca pagaron PYME / NEGOCIO_PLUS. Se marca como usado a
+-- todo negocio con historial de plan de pago:
+--   * plan actual PYME o NEGOCIO_PLUS (plan_saas), o
+--   * alguna suscripcion de PYME / NEGOCIO_PLUS que llego a activarse (ACTIVO, PAST_DUE, CANCELADO o VENCIDO). La fila
+--     conserva el plan aunque despues se degrade el negocio, y es la fuente mas fiable (las filas de ledger
+--     COBRO_OK / PLAN_ACTIVADO cuelgan de esa misma suscripcion).
+-- Una suscripcion solo en TRIAL (sin activar) o de Emprendedor NO cuenta.
+UPDATE hot_click_empresa_tb e
+   SET primer_mes_gratis_usado_en = NOW()
+ WHERE e.primer_mes_gratis_usado_en IS NULL
+   AND (
+        e.plan_saas IN ('PYME', 'NEGOCIO_PLUS')
+        OR EXISTS (
+            SELECT 1
+              FROM hot_click_suscripcion_tb s
+              JOIN hot_click_plan_tb p ON p.id_plan = s.fk_id_plan
+             WHERE s.fk_id_empresa = e.id_empresa
+               AND p.nombre IN ('PYME', 'NEGOCIO_PLUS')
+               AND s.estado IN ('ACTIVO', 'PAST_DUE', 'CANCELADO', 'VENCIDO')
+        )
+   );
+
+-- V266 (29-nov-2026): meses gratis por plan (Emprendedor). Backfill idempotente (solo toca filas con la marca en NULL).
+-- Desde esta version EMPRENDEDOR tambien tiene mes gratis (del negocio 71 en adelante, una vez por negocio). Para que no
+-- se regale a quien ya pago Emprendedor antes de este cambio, se marca como usado a todo negocio con una suscripcion
+-- Emprendedor (con CUALQUIER proveedor: ONVO, Stripe legado u otro) que llego a activarse (ACTIVO, PAST_DUE, CANCELADO o VENCIDO). Una suscripcion solo en
+-- TRIAL o un negocio sin suscripcion NO cuenta. Los puestos del cupo (primeros 70) no se tocan.
+UPDATE hot_click_empresa_tb e
+   SET primer_mes_gratis_usado_en = NOW()
+ WHERE e.primer_mes_gratis_usado_en IS NULL
+   AND EXISTS (
+        SELECT 1
+          FROM hot_click_suscripcion_tb s
+          JOIN hot_click_plan_tb p ON p.id_plan = s.fk_id_plan
+         WHERE s.fk_id_empresa = e.id_empresa
+           AND p.nombre = 'EMPRENDEDOR'
+           AND s.estado IN ('ACTIVO', 'PAST_DUE', 'CANCELADO', 'VENCIDO')
+   );
+
+-- V267 (29-nov-2026): recrear hot_click_producto_embedding_tb y su indice HNSW si faltan.
+--
+-- Motivo: en la base viva V62 y V64 figuran como aplicadas, pero ese Postgres no tenia pgvector y la tabla
+-- de embeddings y su indice HNSW no existen (solo quedo la secuencia huerfana
+-- hot_click_producto_embedding_tb_id_embedding_seq). Ninguna migracion posterior la recrea.
+--
+-- Definicion: la MISMA que dejan V62 + V64 (columna embedding vector(512) al final, modelo_version por
+-- defecto 'voyage-3-lite', UNIQUE (fk_id_producto), FKs con ON DELETE CASCADE, HNSW cosine m=16
+-- ef_construction=64 y los dos indices btree de soporte).
+--
+-- Idempotente y aditiva:
+--   * Si la tabla ya existe (bases donde V62/V64 corrieron bien), el bloque de creacion no hace nada y los
+--     CREATE INDEX IF NOT EXISTS tampoco: no-op total.
+--   * Si la secuencia huerfana existe, se reusa (id_embedding toma su nextval y la secuencia pasa a ser de
+--     la columna). Si no existe, se crea.
+--   * No borra ni modifica datos.
+--
+-- Requisito: el servidor Postgres debe tener disponible la extension pgvector (imagen pgvector/pgvector:pg18
+-- o equivalente). Si no la tiene, la migracion falla al principio con un mensaje claro y, como Flyway la
+-- corre en una sola transaccion, no deja nada a medias.
+
+-- 1. Guardia: pgvector disponible (falla claro, antes de cualquier cambio).
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'vector')
+       AND NOT EXISTS (SELECT 1 FROM pg_available_extensions WHERE name = 'vector') THEN
+        RAISE EXCEPTION 'V267: este Postgres no tiene la extension pgvector (vector). Hace falta para hot_click_producto_embedding_tb.'
+            USING ERRCODE = 'feature_not_supported',
+                  HINT = 'Usar una imagen de Postgres con pgvector (p. ej. pgvector/pgvector:pg18) y volver a arrancar.';
+    END IF;
+END
+$$;
+
+-- 2. Extension (no-op si ya esta instalada).
+CREATE EXTENSION IF NOT EXISTS vector;
+
+-- 3. Tabla, solo si falta. Reusa la secuencia huerfana si existe.
+DO $$
+BEGIN
+    IF to_regclass('hot_click_producto_embedding_tb') IS NULL THEN
+        CREATE SEQUENCE IF NOT EXISTS hot_click_producto_embedding_tb_id_embedding_seq;
+
+        CREATE TABLE hot_click_producto_embedding_tb (
+            id_embedding     BIGINT       NOT NULL
+                                 DEFAULT nextval('hot_click_producto_embedding_tb_id_embedding_seq'::regclass)
+                                 PRIMARY KEY,
+            fk_id_producto   BIGINT       NOT NULL
+                                 REFERENCES hot_click_producto_tb(id_producto)
+                                 ON DELETE CASCADE,
+            fk_id_empresa    BIGINT       NOT NULL
+                                 REFERENCES hot_click_empresa_tb(id_empresa)
+                                 ON DELETE CASCADE,
+            texto_indexado   TEXT         NOT NULL,
+            modelo_version   VARCHAR(50)  NOT NULL DEFAULT 'voyage-3-lite',
+            creado_en        TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+            actualizado_en   TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+            embedding        vector(512)  NOT NULL,
+            CONSTRAINT uq_embedding_producto UNIQUE (fk_id_producto)
+        );
+
+        ALTER SEQUENCE hot_click_producto_embedding_tb_id_embedding_seq
+            OWNED BY hot_click_producto_embedding_tb.id_embedding;
+    END IF;
+END
+$$;
+
+-- 4. Indices (iguales a V62/V64; no-op si ya existen).
+CREATE INDEX IF NOT EXISTS idx_producto_emb_hnsw
+    ON hot_click_producto_embedding_tb
+    USING hnsw (embedding vector_cosine_ops)
+    WITH (m = 16, ef_construction = 64);
+
+CREATE INDEX IF NOT EXISTS idx_producto_emb_empresa
+    ON hot_click_producto_embedding_tb (fk_id_empresa);
+
+CREATE INDEX IF NOT EXISTS idx_producto_emb_stale
+    ON hot_click_producto_embedding_tb (fk_id_empresa, actualizado_en);
+
+
+-- ============================================================
+-- V268__moderacion_imagenes.sql
+-- ============================================================
+-- V268 (1-dic-2026): filtro de imágenes (moderación automática con revisión del admin).
+--
+-- Aditiva e idempotente. No toca tablas existentes ni datos.
+--   * hot_click_imagen_tb: una fila por imagen analizada (subida nueva o foto vieja re-moderada).
+--     En modo sombra la imagen ya es pública y la fila solo registra el veredicto.
+--     En modo activo una imagen en duda queda en el bucket privado (clave_cuarentena) hasta que un ADMIN la apruebe.
+--   * hot_click_imagen_moderacion_evento_tb: bitácora de solo escritura (quién o qué decidió, proveedor, puntajes).
+-- Nunca se guardan los bytes de la imagen en la base ni en los logs.
+
+CREATE TABLE IF NOT EXISTS hot_click_imagen_tb (
+    id_imagen         BIGSERIAL PRIMARY KEY,
+    uuid              VARCHAR(36)  NOT NULL UNIQUE,
+    fk_id_empresa     BIGINT,
+    fk_id_usuario     BIGINT,
+    origen            VARCHAR(30)  NOT NULL,
+    carpeta           VARCHAR(120),
+    extension         VARCHAR(10),
+    clave_cuarentena  VARCHAR(300),
+    clave_publica     VARCHAR(300),
+    url_publica       VARCHAR(500),
+    sha256            VARCHAR(64)  NOT NULL,
+    estado            VARCHAR(20)  NOT NULL DEFAULT 'PENDIENTE_ANALISIS',
+    modo              VARCHAR(10)  NOT NULL,
+    motivo            VARCHAR(200),
+    puntajes          TEXT,
+    version_politica  VARCHAR(20),
+    creado_en         TIMESTAMP    NOT NULL DEFAULT now(),
+    analizado_en      TIMESTAMP,
+    revisado_por      BIGINT,
+    revisado_en       TIMESTAMP,
+    CONSTRAINT ck_imagen_estado CHECK (estado IN
+        ('PENDIENTE_ANALISIS', 'APROBADA', 'PENDIENTE_REVISION', 'RECHAZADA'))
+);
+
+CREATE INDEX IF NOT EXISTS ix_imagen_estado ON hot_click_imagen_tb (estado, creado_en);
+CREATE INDEX IF NOT EXISTS ix_imagen_sha ON hot_click_imagen_tb (sha256);
+CREATE INDEX IF NOT EXISTS ix_imagen_clave_publica ON hot_click_imagen_tb (clave_publica);
+
+CREATE TABLE IF NOT EXISTS hot_click_imagen_moderacion_evento_tb (
+    id_evento     BIGSERIAL PRIMARY KEY,
+    fk_id_imagen  BIGINT       NOT NULL REFERENCES hot_click_imagen_tb (id_imagen) ON DELETE CASCADE,
+    actor         VARCHAR(40)  NOT NULL,
+    accion        VARCHAR(30)  NOT NULL,
+    detalle       VARCHAR(300),
+    puntajes      TEXT,
+    latencia_ms   INTEGER,
+    creado_en     TIMESTAMP    NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS ix_imagen_evento_imagen ON hot_click_imagen_moderacion_evento_tb (fk_id_imagen);
+
+
+-- ============================================================
+-- V269__fondo_blanco_uso.sql
+-- ============================================================
+-- V269 (1-dic-2026): cupo mensual del botón "Fondo blanco" (quitar el fondo de la foto de un producto).
+--
+-- Aditiva e idempotente. No toca tablas existentes ni datos.
+--   * hot_click_fondo_blanco_uso_tb: una fila por negocio y mes con las fotos procesadas.
+--     El backend reserva un cupo antes de procesar y lo devuelve si el trabajo falla.
+-- No se guardan imágenes en la base.
+
+CREATE TABLE IF NOT EXISTS hot_click_fondo_blanco_uso_tb (
+    id_uso         BIGSERIAL PRIMARY KEY,
+    fk_id_empresa  BIGINT   NOT NULL,
+    anio           INTEGER  NOT NULL,
+    mes            INTEGER  NOT NULL,
+    usados         INTEGER  NOT NULL DEFAULT 0,
+    CONSTRAINT uq_fondo_blanco_uso_empresa_mes UNIQUE (fk_id_empresa, anio, mes)
+);

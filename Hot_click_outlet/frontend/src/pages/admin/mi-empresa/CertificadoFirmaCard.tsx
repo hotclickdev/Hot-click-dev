@@ -92,7 +92,7 @@ export default function CertificadoFirmaCard({ tieneCert, tienePin, canEdit, onS
             disabled={!tieneCert || guardando || pin === ''}
             onClick={() => { void guardar() }}
             className="rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
-            style={{ backgroundColor: 'var(--hc-primary)', color: '#fff' }}
+            style={{ backgroundColor: 'var(--hc-primary-boton)', color: '#fff' }}
           >
             {guardando ? 'Guardando…' : 'Guardar PIN'}
           </button>

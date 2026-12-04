@@ -5,7 +5,7 @@ import { formatPrice } from '@/utils/format'
 
 const TARJETA = 'rounded-[14px] border border-hc-n-200 bg-hc-surface p-4'
 const TITULO = 'font-display text-[17px] font-bold leading-6 text-hc-n-900'
-const BOTON = 'inline-flex h-12 items-center justify-center rounded-xl bg-hc-primary px-4 text-[15px] font-semibold text-white disabled:opacity-60'
+const BOTON = 'inline-flex h-12 items-center justify-center rounded-xl bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-4 text-[15px] font-semibold text-white disabled:bg-hc-primary-boton-inactivo'
 const TONO: Record<string, string> = {
   neutro: 'bg-hc-n-100 text-hc-n-600',
   ok: 'bg-hc-success-bg text-hc-success-text',

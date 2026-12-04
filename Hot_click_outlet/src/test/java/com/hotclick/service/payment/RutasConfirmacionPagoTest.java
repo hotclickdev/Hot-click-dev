@@ -53,7 +53,6 @@ class RutasConfirmacionPagoTest {
         assertThat(leer("service/sinpe/SinpeComprobanteService.java")).doesNotContain("confirmarPedido(");
         assertThat(leer("service/sinpe/SinpeOnvoMarketplaceService.java")).contains("confirmarPedido(");
         assertThat(leer("service/pedido/PedidoPagoManualService.java")).contains("paymentService.confirmarPedido(");
-        assertThat(leer("payment/StripePaymentProvider.java")).contains("paymentService.confirmarPedido(");
         assertThat(leer("service/PaymentService.java")).contains("orderConfirmationService.confirmarPedido(");
     }
 

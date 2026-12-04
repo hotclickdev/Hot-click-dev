@@ -1,12 +1,17 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import type { SetURLSearchParams } from 'react-router-dom'
 import { hasGustos } from '@/utils/gustos'
 import { useGustosPerfil } from '@/hooks/useGustosPerfil'
 import {
   parsePageFromSearchParams,
+  parseSearchFromSearchParams,
   parseCategoryFromSearchParams,
   parseMarcasFilterFromSearchParams,
   catalogoSearchParamsFromState,
+  claveMarcas,
+  debeReiniciarPagina,
+  soloCambiaPagina,
+  type FiltrosPaginados,
 } from './catalogoFiltros'
 
 function mismosIds(actual: Set<string>, siguiente: Set<string>): boolean {
@@ -19,10 +24,11 @@ function mismosIds(actual: Set<string>, siguiente: Set<string>): boolean {
 
 /**
  * Estado de filtros del catálogo y sync URL ↔ filtros.
+ * La página visible vive en `?page=` (1-based): "Siguiente" cambia la URL y `/productos?page=2` abre la página 2.
  */
 export function useCatalogoFiltros(searchParams: URLSearchParams, setSearchParams: SetURLSearchParams) {
   const [page, setPage] = useState(() => parsePageFromSearchParams(searchParams))
-  const [search, setSearch] = useState(() => searchParams.get('search') ?? '')
+  const [search, setSearch] = useState(() => parseSearchFromSearchParams(searchParams))
   const [category, setCategory] = useState(() => parseCategoryFromSearchParams(searchParams))
   const [marcasFilter, setMarcasFilter] = useState(() => parseMarcasFilterFromSearchParams(searchParams))
   const [sort, setSort] = useState(
@@ -37,16 +43,42 @@ export function useCatalogoFiltros(searchParams: URLSearchParams, setSearchParam
   const [filterTalla, setFilterTalla] = useState('')
   const [priceMin, setPriceMin] = useState('')
   const [priceMax, setPriceMax] = useState('')
-  const [filterViewPage, setFilterViewPage] = useState(0)
   const query = searchParams.toString()
+  const queryRef = useRef(query)
+
+  // Un filtro nuevo vuelve a la página 1. Se ajusta en el render (no en un efecto) para que la URL
+  // se escriba una sola vez, sin dejar una entrada de historial intermedia con la página vieja.
+  const filtrosActuales: FiltrosPaginados = {
+    search,
+    category,
+    marcas: claveMarcas(marcasFilter),
+    resto: [sort, filterStock, filterCond, filterTalla, priceMin, priceMax].join('|'),
+  }
+  const [filtrosPrevios, setFiltrosPrevios] = useState(filtrosActuales)
+  if (
+    filtrosPrevios.search !== filtrosActuales.search || filtrosPrevios.category !== filtrosActuales.category
+    || filtrosPrevios.marcas !== filtrosActuales.marcas || filtrosPrevios.resto !== filtrosActuales.resto
+  ) {
+    setFiltrosPrevios(filtrosActuales)
+    const url = {
+      search: parseSearchFromSearchParams(searchParams),
+      category: parseCategoryFromSearchParams(searchParams),
+      marcas: claveMarcas(parseMarcasFilterFromSearchParams(searchParams)),
+    }
+    if (page !== 0 && debeReiniciarPagina(filtrosPrevios, filtrosActuales, url)) setPage(0)
+  }
+
+  useEffect(() => {
+    queryRef.current = query
+  }, [query])
 
   useEffect(() => {
     const params = new URLSearchParams(query)
     const catUrl = parseCategoryFromSearchParams(params)
-    const searchUrl = params.get('search') ?? ''
+    const searchUrl = parseSearchFromSearchParams(params)
     const pageUrl = parsePageFromSearchParams(params)
     const marcasUrl = parseMarcasFilterFromSearchParams(params)
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- click del menú cambia la URL sin remount
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- click del menú o atrás/adelante cambia la URL sin remount
     setCategory((prev) => (prev === catUrl ? prev : catUrl))
     setSearch((prev) => (prev === searchUrl ? prev : searchUrl))
     setPage((prev) => (prev === pageUrl ? prev : pageUrl))
@@ -54,15 +86,11 @@ export function useCatalogoFiltros(searchParams: URLSearchParams, setSearchParam
   }, [query])
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- nueva búsqueda arranca en página 0
-    setFilterViewPage(0)
-  }, [search, category, marcasFilter, filterStock, filterCond, filterTalla, priceMin, priceMax, sort])
-
-  useEffect(() => {
-    setSearchParams(
-      catalogoSearchParamsFromState({ search, category, marcasFilter, page, sort }),
-      { replace: true },
-    )
+    const actual = new URLSearchParams(queryRef.current)
+    const siguiente = new URLSearchParams(catalogoSearchParamsFromState({ search, category, marcasFilter, page, sort }))
+    if (siguiente.toString() === actual.toString()) return
+    // Cambiar de página agrega una entrada al historial (Atrás vuelve a la página anterior); el resto reemplaza.
+    setSearchParams(siguiente, { replace: !soloCambiaPagina(actual, siguiente) })
   }, [search, category, marcasFilter, page, sort, setSearchParams])
 
   const toggleMarca = useCallback((id: string) => {
@@ -110,8 +138,6 @@ export function useCatalogoFiltros(searchParams: URLSearchParams, setSearchParam
     setPriceMin,
     priceMax,
     setPriceMax,
-    filterViewPage,
-    setFilterViewPage,
     toggleMarca,
     clearMarcas,
     clearFilters,

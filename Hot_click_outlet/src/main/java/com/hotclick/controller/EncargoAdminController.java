@@ -26,6 +26,19 @@ public class EncargoAdminController {
         return ResponseEntity.ok(ResponseDTO.success("Encargos obtenidos", lista));
     }
 
+    /** Foto de referencia privada (ver EncargoService#subirImagen). El panel la pide con el token. */
+    @GetMapping("/imagenes/{nombre}")
+    public ResponseEntity<byte[]> imagen(@PathVariable String nombre) {
+        byte[] bytes = encargoService.leerImagenReferencia(nombre);
+        return ResponseEntity.ok()
+            .cacheControl(org.springframework.http.CacheControl.noStore())
+            .header("X-Content-Type-Options", "nosniff")
+            .header("Content-Security-Policy", "default-src 'none'")
+            .contentType(org.springframework.http.MediaType.parseMediaType(
+                com.hotclick.service.storage.StorageUrlHelper.contentTypeImagen(nombre)))
+            .body(bytes);
+    }
+
     @GetMapping("/kpis")
     public ResponseEntity<ResponseDTO> kpis() {
         return ResponseEntity.ok(ResponseDTO.success("KPIs de encargos", encargoService.kpisDelTenant().toMap()));

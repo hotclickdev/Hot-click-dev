@@ -44,7 +44,7 @@ function estiloPaso(indice: number, step: number): CSSProperties {
     return { background: 'var(--hc-success, #22c55e)', color: '#fff' }
   }
   if (indice === step) {
-    return { background: 'var(--hc-primary)', color: '#fff', boxShadow: '0 0 12px rgba(231,59,51,0.4)' }
+    return { background: 'var(--hc-primary-boton)', color: '#fff', boxShadow: '0 0 12px rgba(231,59,51,0.4)' }
   }
   return { background: 'var(--hc-surface-2)', border: '1px solid var(--hc-border)', color: 'var(--hc-muted)' }
 }

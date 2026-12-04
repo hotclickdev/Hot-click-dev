@@ -33,6 +33,12 @@ public final class StorageUrlHelper {
         };
     }
 
+    /** Content-Type de imagen para servir un archivo propio (por extensión permitida); octet-stream si no. */
+    public static String contentTypeImagen(String nombreOClave) {
+        String ct = ALLOWED_EXTENSIONS.get(obtenerExtension(nombreOClave));
+        return ct == null ? "application/octet-stream" : ct;
+    }
+
     public static String obtenerExtension(String filename) {
         if (filename == null || !filename.contains(".")) return "";
         String ext = filename.substring(filename.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT).trim();

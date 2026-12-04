@@ -10,10 +10,8 @@ import com.hotclick.model.Suscripcion;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.PlanRepository;
 import com.hotclick.repository.SuscripcionRepository;
-import com.hotclick.service.StripeService;
 import com.hotclick.service.onvo.OnvoBillingClient;
 import com.hotclick.utils.Constants;
-import com.stripe.exception.StripeException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,7 +31,6 @@ public class SuscripcionBillingService {
     @Autowired private SuscripcionRepository suscripcionRepo;
     @Autowired private EmpresaRepository     empresaRepo;
     @Autowired private PlanRepository        planRepo;
-    @Autowired private StripeService         stripeService;
     @Autowired private SuscripcionPlanSupport planSupport;
     /** ONVO es la pasarela de las suscripciones; sin bean, una cancelación con id ONVO falla cerrada (503). */
     @Autowired(required = false) private OnvoBillingClient onvoBilling;
@@ -108,77 +105,16 @@ public class SuscripcionBillingService {
     }
 
     /**
-     * TX1 → HTTP Stripe → TX2 → HTTP Stripe: ninguna TX bloquea la conexión BD durante los calls HTTP.
-     */
-    public String crearCheckoutUrl(Long empresaId, Long planId) throws StripeException {
-        // TX1: leer datos sin hacer ningún call HTTP
-        String[] datos = self.leerDatosParaCheckout(empresaId, planId);
-        String correo           = datos[0];
-        String nombre           = datos[1];
-        String existingCustomer = datos[2];
-        String priceId          = datos[3];
-
-        // HTTP Stripe 1 — fuera de TX
-        String customerId = stripeService.crearORecuperarCustomer(empresaId, correo, nombre, existingCustomer);
-
-        // TX2: guardar customerId y crear/actualizar suscripción; devuelve sub.id
-        Long subId = self.guardarClienteYSuscripcion(empresaId, planId, customerId, priceId);
-
-        // HTTP Stripe 2 — fuera de TX
-        return stripeService.crearCheckoutSession(customerId, priceId, empresaId, subId);
-    }
-
-    @Transactional(readOnly = true)
-    public String[] leerDatosParaCheckout(Long empresaId, Long planId) {
-        Empresa empresa = empresaRepo.findById(empresaId)
-            .orElseThrow(() -> RecursoNoEncontradoException.conDetalle("Empresa no encontrada", "empresaId=" + empresaId));
-        Plan plan = planRepo.findById(planId)
-            .orElseThrow(() -> RecursoNoEncontradoException.conDetalle("Plan no encontrado", "planId=" + planId));
-        String priceId = stripeService.getPriceIdForPlan(plan.getNombre());
-        if (priceId == null) {
-            log.warn("[billing] plan {} sin precio configurado; checkout bloqueado (empresa={})", plan.getNombre(), empresaId);
-            throw new com.hotclick.exception.PlanNoDisponibleException();
-        }
-        return new String[]{empresa.getCorreoEmpresa(), empresa.getNombreEmpresa(),
-                             empresa.getStripeCustomerId(), priceId};
-    }
-
-    @Transactional
-    public Long guardarClienteYSuscripcion(Long empresaId, Long planId, String customerId, String priceId) {
-        Empresa empresa = empresaRepo.findById(empresaId)
-            .orElseThrow(() -> new RecursoNoEncontradoException("Empresa", empresaId));
-        Plan    plan    = planRepo.findById(planId)
-            .orElseThrow(() -> new RecursoNoEncontradoException("Plan", planId));
-        if (!customerId.equals(empresa.getStripeCustomerId())) {
-            empresa.setStripeCustomerId(customerId);
-            empresaRepo.save(empresa);
-        }
-        Suscripcion sub = suscripcionRepo.findActivaByEmpresaId(empresaId).orElseGet(() -> {
-            Suscripcion s = new Suscripcion();
-            s.setEmpresa(empresa);
-            s.setPlan(plan);
-            s.setEstado("TRIAL");
-            s.setStripeCustomerId(customerId);
-            return suscripcionRepo.save(s);
-        });
-        sub.setPlan(plan);
-        sub.setStripeCustomerId(customerId);
-        sub.setStripePriceId(priceId);
-        return suscripcionRepo.save(sub).getId();
-    }
-
-    /**
-     * MEDIO Seguridad (Opción A): TX1 (leer ids) → ONVO (fail-closed) → Stripe heredado → TX2 (guardar cancelación).
+     * MEDIO Seguridad (Opción A): TX1 (leer ids) → ONVO (fail-closed) → TX2 (guardar cancelación).
      * <p>Con id de suscripción ONVO se cancela PRIMERO en ONVO ({@link OnvoBillingClient#cancelarPorNegocio}); si ONVO
      * falla, no responde o la respuesta es ambigua → {@link CancelacionOnvoNoDisponibleException} (503) y CERO cambios
-     * locales. Solo con la confirmación de ONVO se aplica la cancelación local. El cliente Stripe se llama únicamente si
-     * hay id de Stripe (antes se llamaba con null y su no-op dejaba viva la suscripción ONVO, que el cobro al final del
-     * trial reactivaba por webhook). Sin id ONVO ni Stripe el comportamiento es el de siempre.
+     * locales. Solo con la confirmación de ONVO se aplica la cancelación local. Un id de Stripe heredado ya no se cancela
+     * en la pasarela (se retiró): solo se registra una alerta. Sin id ONVO el comportamiento es el de siempre.
      *
      * @return true si la suscripción quedó cancelada ya (pedida inmediata, o ONVO la reportó cancelada).
      */
     @CacheEvict(value = "tenantInfo", key = "#empresaId")
-    public boolean cancelar(Long empresaId, boolean inmediata) throws StripeException {
+    public boolean cancelar(Long empresaId, boolean inmediata) {
         if (self.planPagadoNoSeCancelaSolo(empresaId)) {
             throw new com.hotclick.exception.CambioPlanRequiereSolicitudException();
         }
@@ -195,8 +131,10 @@ public class SuscripcionBillingService {
         }
 
         if (idPresente(ids.stripe())) {
-            // HTTP Stripe (suscripciones heredadas) — fuera de TX
-            stripeService.cancelarSuscripcion(ids.stripe(), inmediata);
+            // Stripe fue retirado: ya no hay cliente para cancelar en la pasarela. Solo se cancela local; el cobro
+            // externo (si existiera) se cancela a mano en el panel de Stripe. El id no se imprime.
+            log.error("[ALERTA-PAGO] [billing] suscripción con id Stripe heredado cancelada solo en local; "
+                + "cancelar a mano en el panel de Stripe empresa={}", empresaId);
         }
 
         // TX2: persistir resultado (la fila bloqueada tiene que seguir con el mismo id ONVO y sin subida pendiente)
@@ -245,7 +183,7 @@ public class SuscripcionBillingService {
     }
 
     /**
-     * true si la baja la tiene que revisar el admin. No llama a Stripe ni a ONVO.
+     * true si la baja la tiene que revisar el admin. No llama a ninguna pasarela.
      * Se lee con lock de fila (FOR UPDATE): solo se busca el id vigente y la fila se carga con el lock, así el
      * estado y el plan no salen de una lectura vieja mientras un webhook de cobro la está cambiando.
      */
@@ -284,13 +222,6 @@ public class SuscripcionBillingService {
 
     private static boolean idPresente(String id) {
         return id != null && !id.isBlank();
-    }
-
-    @Transactional(readOnly = true)
-    public String leerStripeSubId(Long empresaId) {
-        return suscripcionRepo.findActivaByEmpresaId(empresaId)
-            .orElseThrow(() -> RecursoNoEncontradoException.conDetalle("Suscripción activa no encontrada", "empresaId=" + empresaId))
-            .getStripeSubscriptionId();
     }
 
     @Transactional
@@ -366,14 +297,5 @@ public class SuscripcionBillingService {
         FilaCambioTrasCancelarEnOnvoException() {
             super("La suscripción cambió durante la cancelación");
         }
-    }
-
-    /** Sin @Transactional: la lectura usa la TX propia del repo, luego HTTP sin conexión retenida. */
-    public String crearPortalUrl(Long empresaId) throws StripeException {
-        Empresa empresa = empresaRepo.findById(empresaId)
-            .orElseThrow(() -> RecursoNoEncontradoException.conDetalle("Empresa no encontrada", "empresaId=" + empresaId));
-        if (empresa.getStripeCustomerId() == null)
-            throw new IllegalStateException("Empresa no tiene Customer Stripe");
-        return stripeService.crearPortalSession(empresa.getStripeCustomerId());
     }
 }

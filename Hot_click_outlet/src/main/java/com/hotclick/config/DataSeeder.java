@@ -78,11 +78,12 @@ public class DataSeeder implements ApplicationRunner {
 
     /**
      * Descripción del plan Emprendedor. La cifra del cupo sale de la configuración ({@code hotclick.trial-emprendedor.cupo}),
-     * nunca de un literal; sin un cupo válido (> 0) se usa una frase sin número.
+     * nunca de un literal; sin un cupo válido (> 0) se usa una frase sin número. Sin moneda fija: la mensualidad se
+     * cobra en la moneda de PLANES_MONEDA (CRC en producción), así que el texto no dice «dólares».
      */
     static String descripcionEmprendedor(Integer cupo) {
         String primeros = (cupo != null && cupo > 0) ? "los primeros " + cupo + " negocios" : "los primeros negocios";
-        return "Gratis para " + primeros + "; después, mensualidad en dólares + 9% por venta.";
+        return "Gratis para " + primeros + "; después, mensualidad + 9% por venta.";
     }
 
     private void seedPlanesSaas() {

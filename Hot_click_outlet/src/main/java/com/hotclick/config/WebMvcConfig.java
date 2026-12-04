@@ -60,11 +60,11 @@ public class WebMvcConfig implements WebMvcConfigurer {
                 .addPathPatterns("/api/**")
                 .excludePathPatterns("/api/auth/**", "/api/public/**", "/api/tienda/**", "/api/webhooks/**",
                                      "/api/payments/**", "/api/sinpe/**", "/api/pos/qr/pago/**");
-        // Área 2: pantallas de gestión del negocio (finanzas, métricas, ads, clientes, mesas, importación, borrado
+        // Área 2: pantallas de gestión del negocio (finanzas, métricas, ads, clientes, importación, borrado
         // de datos) solo para el PROPIETARIO o el ADMIN; EDITOR y LECTOR (rol Spring EMPRENDEDOR) reciben 403.
         registry.addInterceptor(soloPropietarioNegocioInterceptor)
                 .addPathPatterns("/api/admin/finanzas/**", "/api/admin/dashboard", "/api/admin/ads/**",
-                                 "/api/admin/asignar/**", "/api/admin/mesas", "/api/admin/mesas/**",
+                                 "/api/admin/asignar/**",
                                  "/api/admin/importar/**", "/api/admin/reset-datos",
                                  "/api/admin/reset-confirmacion", "/api/admin/reset-codigo",
                                  // ficha con IA (costo)
@@ -73,7 +73,6 @@ public class WebMvcConfig implements WebMvcConfigurer {
                                  // inventario valorizado y sucursales (crear/renombrar/desactivar)
                                  "/api/admin/executive", "/api/admin/executive/**",
                                  "/api/admin/ai", "/api/admin/ai/**",
-                                 "/api/admin/forecast", "/api/admin/forecast/**",
                                  "/api/admin/inventario", "/api/admin/inventario/**",
                                  "/api/sucursales", "/api/sucursales/**",
                                  // revisión de confirmaciones SINPE manuales del POS (lista del dueño; el POS no la usa)

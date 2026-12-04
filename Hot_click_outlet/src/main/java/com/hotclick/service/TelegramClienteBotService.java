@@ -107,10 +107,26 @@ public class TelegramClienteBotService {
      *                 rompa el parseo de entities de Telegram y el mensaje no llegue.
      */
     public void enviarMensaje(Long chatId, String texto, List<List<Map<String, Object>>> inlineKeyboard, boolean markdown) {
+        enviar(chatId, texto, inlineKeyboard, new Formato(markdown, false));
+    }
+
+    /**
+     * Texto generado por IA: sin Markdown y sin vista previa de enlaces. Telegram visita la URL
+     * para armar la vista previa aunque nadie toque el enlace; con datos de terceros en el prompt
+     * eso serviría para sacar información a un servidor ajeno.
+     */
+    public void enviarMensajeIa(Long chatId, String texto, List<List<Map<String, Object>>> inlineKeyboard) {
+        enviar(chatId, texto, inlineKeyboard, new Formato(false, true));
+    }
+
+    /** Cómo se publica el texto: Markdown y vista previa de enlaces. */
+    private record Formato(boolean markdown, boolean sinVistaPrevia) {}
+
+    private void enviar(Long chatId, String texto, List<List<Map<String, Object>>> inlineKeyboard, Formato formato) {
         if (!isConfigured() || chatId == null) return;
         try {
-            if (editarPanelSiCorresponde(chatId, texto, inlineKeyboard, markdown)) return;
-            Long nuevo = publicarNuevo(chatId, texto, inlineKeyboard, markdown);
+            if (editarPanelSiCorresponde(chatId, texto, inlineKeyboard, formato)) return;
+            Long nuevo = publicarNuevo(chatId, texto, inlineKeyboard, formato);
             recordarPanel(chatId, nuevo);
             borrarEntradaDelTurno(chatId);
         } catch (Exception e) {
@@ -119,23 +135,23 @@ public class TelegramClienteBotService {
     }
 
     private boolean editarPanelSiCorresponde(Long chatId, String texto,
-            List<List<Map<String, Object>>> teclado, boolean markdown) {
+            List<List<Map<String, Object>>> teclado, Formato formato) {
         TelegramTurno turno = TelegramTurno.actual();
         if (turno == null || !chatId.equals(turno.chatId())) return false;
-        boolean edito = TelegramPublicacion.editar(turno.panelId(), editar(chatId, turno.panelId(), texto, teclado, markdown));
+        boolean edito = TelegramPublicacion.editar(turno.panelId(), editar(chatId, turno.panelId(), texto, teclado, formato));
         if (!edito) return false;
         borrarEntradaDelTurno(chatId);
         return true;
     }
 
-    private Long publicarNuevo(Long chatId, String texto, List<List<Map<String, Object>>> teclado, boolean markdown) {
-        return idDeRespuesta(post("sendMessage", cuerpo(chatId, texto, teclado, markdown)));
+    private Long publicarNuevo(Long chatId, String texto, List<List<Map<String, Object>>> teclado, Formato formato) {
+        return idDeRespuesta(post("sendMessage", cuerpo(chatId, texto, teclado, formato)));
     }
 
     private boolean editar(Long chatId, Long messageId, String texto,
-            List<List<Map<String, Object>>> teclado, boolean markdown) {
+            List<List<Map<String, Object>>> teclado, Formato formato) {
         if (messageId == null) return false;
-        Map<String, Object> body = cuerpo(chatId, texto, teclado, markdown);
+        Map<String, Object> body = cuerpo(chatId, texto, teclado, formato);
         body.put("message_id", messageId);
         String respuesta = post("editMessageText", body);
         return respuesta != null && respuesta.contains("\"ok\":true");
@@ -160,13 +176,16 @@ public class TelegramClienteBotService {
     }
 
     private Map<String, Object> cuerpo(Long chatId, String texto,
-            List<List<Map<String, Object>>> teclado, boolean markdown) {
+            List<List<Map<String, Object>>> teclado, Formato formato) {
         Map<String, Object> body = new HashMap<>();
         body.put("chat_id", chatId);
         body.put("text", texto);
-        if (markdown) body.put("parse_mode", "Markdown");
+        if (formato.markdown()) body.put("parse_mode", "Markdown");
         if (teclado != null && !teclado.isEmpty()) {
             body.put("reply_markup", Map.of("inline_keyboard", teclado));
+        }
+        if (formato.sinVistaPrevia()) {
+            body.put("link_preview_options", Map.of("is_disabled", true));
         }
         return body;
     }

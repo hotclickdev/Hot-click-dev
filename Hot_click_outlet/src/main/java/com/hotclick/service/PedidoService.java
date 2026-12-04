@@ -38,7 +38,6 @@ public class PedidoService {
 
     @Autowired private PedidoRepository pedidoRepository;
     @Autowired private NotificacionEmailService notificacionEmailService;
-    @Autowired private N8nWebhookService n8nWebhookService;
     @Autowired private TelegramService telegramService;
     @Autowired private TelegramNotificacionClienteService telegramNotificacionClienteService;
     @Autowired private PedidoManualFactory pedidoManualFactory;
@@ -212,7 +211,6 @@ public class PedidoService {
             notificacionEmailService.enviarSeguimientoEstado(pedido, nota);
         }
         if (Constants.PEDIDO_ENTREGADO.equals(nuevoEstado)) {
-            n8nWebhookService.notificarPedidoEntregado(pedido);
             com.hotclick.agente.pago.PedidoBotEventos.publicarEntregado(pedido, eventPublisher);
         }
         return pedido;

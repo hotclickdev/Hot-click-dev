@@ -1,6 +1,6 @@
 package com.hotclick.service.catalogo;
 
-import com.hotclick.service.SupabaseStorageService;
+import com.hotclick.service.ImageModerationService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -15,21 +15,31 @@ public class CatalogoImageRelocationService {
     @Value("${aws.s3.public-url:}")
     private String s3PublicUrl;
 
-    private final SupabaseStorageService storageService;
+    private final ImageModerationService moderacion;
     private final CatalogoImportValidator validator;
+    private final PaginasPdfPendientes paginasPdf;
 
-    public CatalogoImageRelocationService(SupabaseStorageService storageService,
-                                          CatalogoImportValidator validator) {
-        this.storageService = storageService;
+    public CatalogoImageRelocationService(ImageModerationService moderacion,
+                                          CatalogoImportValidator validator,
+                                          PaginasPdfPendientes paginasPdf) {
+        this.moderacion = moderacion;
         this.validator = validator;
+        this.paginasPdf = paginasPdf;
     }
 
     public String reubicarImagenEnS3(String urlOrigen) {
         if (urlOrigen == null || urlOrigen.isBlank()) {
             return null;
         }
+        if (PaginasPdfPendientes.esReferencia(urlOrigen)) {
+            // Hallazgo 11: la página del PDF se publica recién ahora que el vendedor confirmó, y pasa por el filtro.
+            return paginasPdf.publicar(urlOrigen, this::subirPaginaPdf);
+        }
         if (!s3PublicUrl.isBlank() && urlOrigen.startsWith(s3PublicUrl)) {
-            return urlOrigen;
+            // Ya es de nuestro bucket: solo vale si el sistema la registró y el filtro la deja usar.
+            String base = com.hotclick.service.storage.StorageUrlHelper.sinBarraFinal(s3PublicUrl) + "/";
+            String clave = urlOrigen.startsWith(base) ? urlOrigen.substring(base.length()) : null;
+            return clave != null && moderacion.clavePublicaUsable(clave) ? urlOrigen : null;
         }
 
         try {
@@ -42,9 +52,18 @@ public class CatalogoImageRelocationService {
 
             String contentType = resp.contentType();
 
-            return storageService.subirImagenDescargada(bytes, urlOrigen, contentType, "productos/import");
+            return moderacion.subirDescargada(bytes, urlOrigen, contentType, "productos/import", "IMPORT");
         } catch (Exception e) {
             log.warn("[import] no se pudo reubicar imagen {} en S3: {}", urlOrigen, e.getMessage());
+            return null;
+        }
+    }
+
+    private String subirPaginaPdf(byte[] jpg) {
+        try {
+            return moderacion.subirBytes(jpg, "jpg", "productos/pdf-import", "PDF");
+        } catch (Exception e) {
+            log.warn("[import-pdf] no se pudo publicar la página confirmada: {}", e.getClass().getSimpleName());
             return null;
         }
     }

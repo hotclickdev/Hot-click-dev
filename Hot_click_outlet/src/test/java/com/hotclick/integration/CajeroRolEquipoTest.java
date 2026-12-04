@@ -266,19 +266,23 @@ class CajeroRolEquipoTest extends BaseIntegrationTest {
 
     @Test
     void cajeroSubeFotoDeTicketSoloEnSuNegocioYSoloImagenes() throws Exception {
-        org.mockito.Mockito.when(supabaseStorageService.subirImagen(org.mockito.ArgumentMatchers.any(),
-            org.mockito.ArgumentMatchers.anyString())).thenReturn("https://cdn.test/foto.png");
+        // Filtro de imágenes: las fotos de soporte son datos del cliente → bucket PRIVADO (subirImagenPrivada).
+        org.mockito.Mockito.when(supabaseStorageService.subirImagenPrivada(org.mockito.ArgumentMatchers.any(),
+            org.mockito.ArgumentMatchers.anyString())).thenAnswer(inv -> inv.getArgument(1));
         var ok = new org.springframework.mock.web.MockMultipartFile("file", "f.png", "image/png", PNG);
         // propio negocio: la carpeta sale del token
         assertThat(foto(ok, tCajeroA)).isEqualTo(200);
-        org.mockito.Mockito.verify(supabaseStorageService).subirImagen(org.mockito.ArgumentMatchers.any(),
-            org.mockito.ArgumentMatchers.eq("Soporte/Tickets/empresa-" + empA.getId()));
+        org.mockito.Mockito.verify(supabaseStorageService).subirImagenPrivada(org.mockito.ArgumentMatchers.any(),
+            org.mockito.ArgumentMatchers.startsWith("Soporte/Tickets/empresa-" + empA.getId() + "/"));
         // pedir otro negocio por query no cambia nada: queda en el del token
         assertThat(st(multipart("/api/soporte/tickets/fotos").file(ok).param("empresaId", String.valueOf(empA.getId())),
             tCajeroB)).isEqualTo(200);
-        org.mockito.Mockito.verify(supabaseStorageService).subirImagen(org.mockito.ArgumentMatchers.any(),
-            org.mockito.ArgumentMatchers.eq("Soporte/Tickets/empresa-" + empB.getId()));
+        org.mockito.Mockito.verify(supabaseStorageService).subirImagenPrivada(org.mockito.ArgumentMatchers.any(),
+            org.mockito.ArgumentMatchers.startsWith("Soporte/Tickets/empresa-" + empB.getId() + "/"));
         org.mockito.Mockito.verify(supabaseStorageService, org.mockito.Mockito.times(2))
+            .subirImagenPrivada(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString());
+        // nunca al bucket público
+        org.mockito.Mockito.verify(supabaseStorageService, org.mockito.Mockito.never())
             .subirImagen(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString());
         // no es imagen (texto con content-type falso y con extensión png) -> 400, sin tocar storage
         assertThat(foto(new org.springframework.mock.web.MockMultipartFile("file", "x.txt", "text/plain",
@@ -290,7 +294,7 @@ class CajeroRolEquipoTest extends BaseIntegrationTest {
         assertThat(foto(new org.springframework.mock.web.MockMultipartFile("file", "g.png", "image/png", grande),
             tCajeroA)).isEqualTo(400);
         org.mockito.Mockito.verify(supabaseStorageService, org.mockito.Mockito.times(2))
-            .subirImagen(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString());
+            .subirImagenPrivada(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString());
     }
 
     @org.springframework.beans.factory.annotation.Value("${aws.s3.public-url}")
@@ -304,9 +308,13 @@ class CajeroRolEquipoTest extends BaseIntegrationTest {
 
     @Test
     void fotoUrlDelTicketSoloDelStorageYDeLaCarpetaDelNegocio() throws Exception {
-        String base = storagePublicUrl.replaceAll("/+$", "") + "/Soporte/Tickets/empresa-";
+        // Filtro de imágenes: el ticket guarda la clave PRIVADA, no una URL pública.
+        String base = "Soporte/Tickets/empresa-";
         String uuid = "123e4567-e89b-12d3-a456-426614174000";
         assertThat(ticket(base + empA.getId() + "/" + uuid + ".png", tCajeroA)).isEqualTo(200);
+        // la URL pública vieja ya no se acepta
+        assertThat(ticket(com.hotclick.service.storage.StorageUrlHelper.sinBarraFinal(storagePublicUrl) + "/" + base + empA.getId() + "/" + uuid + ".png",
+            tCajeroA)).isEqualTo(400);
         // otra carpeta de negocio, otro host, otra carpeta, traversal, query o nombre arbitrario → 400
         assertThat(ticket(base + empB.getId() + "/" + uuid + ".png", tCajeroA)).isEqualTo(400);
         assertThat(ticket("https://evil.test/Soporte/Tickets/empresa-" + empA.getId() + "/" + uuid + ".png", tCajeroA))

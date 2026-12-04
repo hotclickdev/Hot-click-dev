@@ -8,9 +8,14 @@
 # Si el puerto 5432 ya está ocupado en el host, cambiá "5432:5432" a "5433:5432"
 # y ajustá spring.datasource.url en application-dev.properties.
 
+#
+# Imagen con pgvector: V267 recrea hot_click_producto_embedding_tb (vector(512)) y falla a propósito si el
+# servidor no tiene la extensión. Si venías de postgres:18-alpine, recreá el volumen (datos de dev desechables):
+#   docker compose -f docker-compose.dev.yml down -v && docker compose -f docker-compose.dev.yml up -d
+
 services:
   postgres:
-    image: postgres:18-alpine
+    image: pgvector/pgvector:pg18
     container_name: hotclick-postgres-dev
     restart: unless-stopped
     ports:

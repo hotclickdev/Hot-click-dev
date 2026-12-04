@@ -19,6 +19,17 @@ import java.util.Optional;
 @Repository
 public interface EmpresaRepository extends JpaRepository<Empresa, Long> {
 
+    /**
+     * Alinea la secuencia IDENTITY de empresa con el mayor id existente (solo Postgres).
+     * Para bases recién migradas donde se insertó una fila con id explícito (p. ej. HOTCLICK id=1)
+     * sin avanzar la secuencia. El próximo id será max(id)+1.
+     */
+    @Query(nativeQuery = true, value =
+        "SELECT setval(pg_get_serial_sequence('hot_click_empresa_tb','id_empresa'), "
+        + "COALESCE((SELECT MAX(id_empresa) FROM hot_click_empresa_tb), 0) + 1, false)")
+    Long alinearSecuenciaId();
+
+
     Optional<Empresa> findBySlug(String slug);
 
     /**
@@ -115,6 +126,18 @@ public interface EmpresaRepository extends JpaRepository<Empresa, Long> {
     List<Long> findIdsByEstadoAfterCursor(@Param("estado") String estado,
                                           @Param("cursor") Long cursor,
                                           Pageable pageable);
+
+    /** V264: marca el primer mes gratis solo si sigue sin usar (UPDATE condicional: un save() obsoleto no la resetea). */
+    @Modifying
+    @Transactional
+    @Query("UPDATE Empresa e SET e.primerMesGratisUsadoEn = :ahora WHERE e.id = :id AND e.primerMesGratisUsadoEn IS NULL")
+    int marcarPrimerMesGratis(@Param("id") Long id, @Param("ahora") java.time.LocalDateTime ahora);
+
+    /** Solo para el endpoint admin auditado que libera la marca (soporte). */
+    @Modifying
+    @Transactional
+    @Query("UPDATE Empresa e SET e.primerMesGratisUsadoEn = NULL WHERE e.id = :id AND e.primerMesGratisUsadoEn IS NOT NULL")
+    int limpiarPrimerMesGratis(@Param("id") Long id);
 
     /** Suscripción impaga (día 9): suspende solo tiendas ACTIVO. No borra nada. */
     @Modifying

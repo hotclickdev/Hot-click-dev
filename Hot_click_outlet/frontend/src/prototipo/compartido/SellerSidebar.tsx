@@ -104,7 +104,7 @@ export default function SellerSidebar() {
       <PrototipoSidebarNav grupos={grupos} ariaLabel="Navegación vendedor" />
       <div className="mt-4 border-t border-hc-border pt-4">
         <div className="flex items-center gap-2 px-1">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-hc-primary text-xs font-bold text-white">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-hc-primary-boton text-xs font-bold text-white">
             {userName.slice(0, 1).toUpperCase()}
           </span>
           <div className="min-w-0 flex-1">

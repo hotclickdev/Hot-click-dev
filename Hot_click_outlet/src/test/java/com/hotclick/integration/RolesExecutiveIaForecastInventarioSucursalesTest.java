@@ -23,7 +23,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * porque solo exigían el rol Spring EMPRENDEDOR. Son pantallas del PROPIETARIO del negocio o del ADMIN de plataforma.
  * EDITOR y LECTOR reciben 403; PROPIETARIO y ADMIN pasan la guarda. Datos ficticios.
  */
-@DisplayName("[MEDIO] Executive, IA, forecast, inventario y sucursales: solo PROPIETARIO o ADMIN")
+@DisplayName("[MEDIO] Executive, IA, inventario y sucursales: solo PROPIETARIO o ADMIN")
 class RolesExecutiveIaForecastInventarioSucursalesTest extends BaseIntegrationTest {
 
     private static final String CUERPO = "{\"nombre\":\"Sucursal fict\",\"periodo\":\"2026-10\",\"resumen\":\"x\",\"mensaje\":\"hola\"}";
@@ -35,7 +35,6 @@ class RolesExecutiveIaForecastInventarioSucursalesTest extends BaseIntegrationTe
         "POST /api/admin/ai/chat", "GET /api/admin/ai/uso", "GET /api/admin/ai/historial",
         "GET /api/admin/ai/sugerencias", "GET /api/admin/ai/productos-sin-venta", "GET /api/admin/ai/insights",
         "DELETE /api/admin/ai/historial",
-        "GET /api/admin/forecast/dashboard", "POST /api/admin/forecast/generar",
         "GET /api/admin/inventario/dashboard", "POST /api/admin/inventario/analizar",
         "GET /api/sucursales", "POST /api/sucursales", "PUT /api/sucursales/1", "DELETE /api/sucursales/1",
         "GET /api/admin/pos/sinpe-confirmaciones"
@@ -105,7 +104,7 @@ class RolesExecutiveIaForecastInventarioSucursalesTest extends BaseIntegrationTe
     }
 
     @Test
-    @DisplayName("EDITOR → 403 (propietario) en executive, IA, forecast, inventario y sucursales")
+    @DisplayName("EDITOR → 403 (propietario) en executive, IA, inventario y sucursales")
     void editor403() throws Exception {
         assertThat(abiertas(tokenEditor, false)).as("rutas abiertas a EDITOR").isEmpty();
     }
@@ -121,7 +120,7 @@ class RolesExecutiveIaForecastInventarioSucursalesTest extends BaseIntegrationTe
     void propietarioPasa() throws Exception {
         for (String ruta : List.of("GET /api/admin/executive/dashboard", "GET /api/admin/ai/uso",
                 "GET /api/admin/ai/historial", "GET /api/admin/ai/sugerencias", "GET /api/admin/ai/insights",
-                "GET /api/admin/forecast/dashboard", "GET /api/admin/inventario/dashboard", "GET /api/sucursales",
+                "GET /api/admin/inventario/dashboard", "GET /api/sucursales",
                 "GET /api/admin/pos/sinpe-confirmaciones",
                 "PUT /api/sucursales/999999", "DELETE /api/sucursales/999999")) {
             var res = llamar(ruta, tokenDueno).getResponse();
@@ -135,7 +134,7 @@ class RolesExecutiveIaForecastInventarioSucursalesTest extends BaseIntegrationTe
     @Test
     @DisplayName("ADMIN de plataforma → pasa la guarda en lecturas de esas rutas")
     void adminPasa() throws Exception {
-        for (String ruta : List.of("GET /api/admin/executive/dashboard", "GET /api/admin/forecast/dashboard",
+        for (String ruta : List.of("GET /api/admin/executive/dashboard",
                 "GET /api/admin/inventario/dashboard", "GET /api/admin/pos/sinpe-confirmaciones")) {
             var res = llamar(ruta, adminToken).getResponse();
             assertThat(res.getContentAsString()).as("ADMIN " + ruta).doesNotContain(PropietarioGuard.MSG);

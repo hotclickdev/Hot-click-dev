@@ -71,7 +71,7 @@ export default function MenuPage() {
               >
                 {accion.etiqueta}
                 {'conBadge' in accion && accion.conBadge && pendientesEncargos > 0 ? (
-                  <span className="absolute right-4 flex size-6 items-center justify-center rounded-full bg-hc-primary text-[11px] font-bold text-white">
+                  <span className="absolute right-4 flex size-6 items-center justify-center rounded-full bg-hc-primary-boton text-[11px] font-bold text-white">
                     {pendientesEncargos > 99 ? '99+' : pendientesEncargos}
                   </span>
                 ) : null}

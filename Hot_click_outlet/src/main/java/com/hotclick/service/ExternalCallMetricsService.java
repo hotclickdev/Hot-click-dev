@@ -12,7 +12,7 @@ import java.util.concurrent.Callable;
 /**
  * F29 — Métricas para llamadas a servicios externos.
  *
- * Instrumenta: Stripe, Hacienda, Claude, Supabase Storage, SendGrid, BCCR.
+ * Instrumenta: Hacienda, Claude, Supabase Storage, SendGrid, BCCR.
  *
  * Contadores:
  *   external.call.success{service, operation}

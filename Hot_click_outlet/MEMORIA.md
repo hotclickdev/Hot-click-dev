@@ -24,7 +24,7 @@ bodegas, categorías, finanzas y pedidos desde un panel React.
 | Estilos | TailwindCSS 4 |
 | Build | Maven local en `maven/bin/` → usar `.\maven\bin\mvn` |
 | Imágenes | Supabase Storage (bucket `productos`) |
-| Pagos | PayXpert + PayPal Orders API v2 |
+| Pagos | ONVO (tarjeta y SINPE) |
 | Email | SMTP Gmail (hotclick.cr@gmail.com) |
 
 **URL local:** `http://localhost:8080`  
@@ -200,12 +200,9 @@ Hot_click_outlet/frontend/src/
 ### Pagos (`/api/payment`)
 | Método | Ruta | Auth | Descripción |
 |--------|------|------|-------------|
-| POST | `/api/payment/checkout` | JWT | Iniciar pago PayXpert |
+| POST | `/api/payment/checkout` | JWT | Iniciar pago (ONVO) |
 | GET | `/api/payment/status/{orderId}` | JWT | Estado del pago |
-| POST | `/api/webhooks/payxpert` | No | Webhook de PayXpert |
-| POST | `/api/payment/paypal/create-order` | JWT | Crear orden PayPal → retorna approvalUrl |
-| POST | `/api/payment/paypal/capture/{paypalOrderId}` | JWT | Capturar pago aprobado |
-| POST | `/api/webhooks/paypal` | No | Webhook PayPal (eventos asíncronos) |
+| POST | `/api/webhooks/onvo` | No | Webhook de ONVO (firma verificada) |
 
 ### Pedidos extendidos (`/api/pedidos`)
 | Método | Ruta | Auth | Descripción |

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import IconoFigma from '@/components/comprador/IconoFigma'
+import { nombreVendedor } from '@/components/comprador/productCardHelpers'
 import useCartStore from '@/store/cartStore'
 import useHojaAgregadoStore from '@/store/hojaAgregadoStore'
 import type { ProductoAgregado } from '@/store/hojaAgregadoStore'
@@ -24,7 +25,7 @@ function Hoja({ agregado, onCerrar }: { agregado: ProductoAgregado; onCerrar: ()
   const items = useCartStore((s) => s.items)
   const seguirRef = useRef<HTMLButtonElement>(null)
   const { producto, cantidad, mismoPaquete } = agregado
-  const tienda = producto.empresaNombre?.trim() || 'HotClick'
+  const tienda = nombreVendedor(producto)
   const cantidadPedido = items.reduce((suma, i) => suma + (i.cantidad ?? 0), 0)
   const totalPedido = items.reduce((suma, i) => suma + precioUnitarioEfectivo(i) * (i.cantidad ?? 0), 0)
 
@@ -62,14 +63,14 @@ function Hoja({ agregado, onCerrar }: { agregado: ProductoAgregado; onCerrar: ()
             : <span className="size-[56px] shrink-0 rounded-[10px] bg-hc-n-100" />}
           <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
             <span className="truncate text-[14px] font-medium text-hc-n-900">{producto.nombre}</span>
-            <span className="truncate text-[12px] text-hc-n-600">{tienda} · {t('compra.unidades', { count: cantidad })}</span>
+            <span className="truncate text-[12px] text-hc-n-600">{tienda ? `${tienda} · ` : ''}{t('compra.unidades', { count: cantidad })}</span>
           </span>
           <span className="shrink-0 font-display text-[15px] font-bold text-hc-n-900">{formatPrice(precioUnitarioEfectivo(producto) * cantidad)}</span>
         </div>
         {mismoPaquete ? (
           <p className="flex items-start gap-[8px] rounded-[10px] bg-hc-green-50 px-[12px] py-[10px] text-[12px] leading-[16px] text-hc-success-text">
             <IconoFigma src={ICONOS_COMPRA.envio} size={16} />
-            <span className="flex-1">{t('compra.agregado.mismoPaquete', { tienda })}</span>
+            <span className="flex-1">{tienda ? t('compra.agregado.mismoPaquete', { tienda }) : t('compra.agregado.mismoPaqueteSinTienda')}</span>
           </p>
         ) : null}
         <p className="flex items-start justify-between">
@@ -80,7 +81,7 @@ function Hoja({ agregado, onCerrar }: { agregado: ProductoAgregado; onCerrar: ()
           <button ref={seguirRef} type="button" onClick={onCerrar} className="flex-1 rounded-[12px] border border-hc-n-200 bg-hc-n-0 px-[16px] py-[13px] text-[14px] font-semibold text-hc-n-900">
             {t('compra.agregado.seguir')}
           </button>
-          <button type="button" onClick={verPedido} className="flex-1 rounded-[12px] bg-hc-red-500 px-[16px] py-[13px] text-[14px] font-semibold text-hc-n-0">
+          <button type="button" onClick={verPedido} className="flex-1 rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-[16px] py-[13px] text-[14px] font-semibold text-hc-n-0">
             {t('compra.agregado.verPedido')}
           </button>
         </div>

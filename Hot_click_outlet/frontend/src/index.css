@@ -22,6 +22,10 @@
   --color-hc-muted: var(--hc-muted);
   --color-hc-primary: var(--hc-primary);
   --color-hc-primary-text: var(--hc-primary-text);
+  --color-hc-primary-boton: var(--hc-primary-boton);
+  --color-hc-primary-boton-hover: var(--hc-primary-boton-hover);
+  --color-hc-primary-boton-press: var(--hc-primary-boton-press);
+  --color-hc-primary-boton-inactivo: var(--hc-primary-boton-inactivo);
   --color-hc-accent: var(--hc-accent);
   --color-hc-accent-hover: var(--hc-accent-hover);
   --color-hc-success: var(--hc-success);
@@ -379,17 +383,17 @@ html.dark .hc-btn[disabled], html.dark .hc-btn:disabled {
 
 /* Primario — Rojo Hot. El CTA de la vista: comprar, pagar, guardar. */
 .hc-btn-primary {
-  background: var(--hc-primary);
+  background: var(--hc-primary-boton);
   color: white;
-  border-color: var(--hc-primary);
+  border-color: var(--hc-primary-boton);
 }
 .hc-btn-primary:hover {
-  background: var(--hc-primary-hover);
-  border-color: var(--hc-primary-hover);
+  background: var(--hc-primary-boton-hover);
+  border-color: var(--hc-primary-boton-hover);
 }
 .hc-btn-primary:active {
-  background: var(--hc-primary-press);
-  border-color: var(--hc-primary-press);
+  background: var(--hc-primary-boton-press);
+  border-color: var(--hc-primary-boton-press);
 }
 
 /* Secundario — Azul Click contorneado: agregar al carrito, exportar. */

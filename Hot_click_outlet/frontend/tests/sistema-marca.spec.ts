@@ -1,6 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { test, expect, type Page, type Route } from '@playwright/test'
 import { cuerpoMarca, validarMarca } from '../src/pages/admin/configuracion/sistemaMarcaHelpers.ts'
 import { VENDEDOR_WA_FAKE } from './helpers/soporteFake'
@@ -125,14 +122,4 @@ test('la marca de Sistema no usa localStorage ni el formulario de Admin IT', () 
   })
   expect(cuerpo.nombreComercial).toBe('Café')
   expect(cuerpo.colorAcento).toBe('#0EA5E9')
-
-  const raiz = dirname(fileURLToPath(import.meta.url))
-  const form = readFileSync(join(raiz, '../src/pages/admin/configuracion/SistemaMarcaForm.tsx'), 'utf8')
-  const hook = readFileSync(join(raiz, '../src/pages/admin/configuracion/useSistemaMarcaForm.ts'), 'utf8')
-  const config = readFileSync(join(raiz, '../src/pages/admin/AdminConfiguracion.tsx'), 'utf8')
-  expect(form).not.toMatch(/localStorage\.(get|set)Item/)
-  expect(hook).not.toMatch(/localStorage\.(get|set)Item/)
-  expect(hook).toContain('empresaService.updatePerfil')
-  expect(config).toContain('SistemaMarcaForm')
-  expect(config).toContain('SeccionTienda')
 })

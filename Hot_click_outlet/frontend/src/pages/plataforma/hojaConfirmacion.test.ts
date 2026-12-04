@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { manejadoresFondo } from './HojaConfirmacion'
+import { manejadoresFondo } from './hojaFondo'
 
 describe('HojaConfirmacion: fondo', () => {
   it('Escape cierra la hoja', () => {

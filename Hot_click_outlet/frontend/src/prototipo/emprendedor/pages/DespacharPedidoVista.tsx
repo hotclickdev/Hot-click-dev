@@ -83,7 +83,7 @@ export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, e
         <section className="flex flex-col gap-[10px] rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px]">
           {error && <p role="alert" className="text-[12px] leading-4 text-hc-danger">{error}</p>}
           {pedido.confirmaPago && onConfirmarPago && (
-            <button type="button" disabled={marcando} onClick={onConfirmarPago} className="flex min-h-11 items-center justify-center rounded-[12px] bg-hc-red-500 px-4 text-[14px] font-semibold text-hc-n-0 disabled:opacity-60">
+            <button type="button" disabled={marcando} onClick={onConfirmarPago} className="flex min-h-11 items-center justify-center rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-4 text-[14px] font-semibold text-hc-n-0 disabled:bg-hc-primary-boton-inactivo">
               {marcando ? 'Guardando…' : 'Confirmar pago recibido'}
             </button>
           )}
@@ -102,7 +102,7 @@ export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, e
             type="button"
             onClick={onEntregar}
             disabled={marcando || !onEntregar}
-            className="flex items-center justify-center gap-2 rounded-[12px] bg-hc-red-500 py-[14px] text-[15px] font-semibold leading-[18px] text-hc-n-0 disabled:opacity-60"
+            className="flex items-center justify-center gap-2 rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press py-[14px] text-[15px] font-semibold leading-[18px] text-hc-n-0 disabled:bg-hc-primary-boton-inactivo"
           >
             <IconoFigma src={despachoCheck} size={18} />
             {marcando ? t('despacho.guardando') : t('adminOrders.markDelivered')}
@@ -131,7 +131,7 @@ export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, e
             type="button"
             onClick={onMarcar}
             disabled={marcando}
-            className="flex items-center justify-center gap-2 rounded-[12px] bg-hc-red-500 py-[14px] text-[15px] font-semibold leading-[18px] text-hc-n-0 disabled:opacity-60"
+            className="flex items-center justify-center gap-2 rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press py-[14px] text-[15px] font-semibold leading-[18px] text-hc-n-0 disabled:bg-hc-primary-boton-inactivo"
           >
             <IconoFigma src={despachoCheck} size={18} />
             {marcando ? t('despacho.guardando') : t('despacho.marcar')}

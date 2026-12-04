@@ -81,7 +81,7 @@ export default function ImpersonacionBanner() {
       <div
         className={escritura
           ? 'flex items-center justify-between gap-3 border-b border-hc-warning bg-hc-warning-bg px-4 py-2.5 text-sm text-hc-warning'
-          : 'flex items-center justify-between gap-3 border-b border-hc-primary bg-hc-primary px-4 py-2.5 text-sm text-white'}
+          : 'flex items-center justify-between gap-3 border-b border-hc-primary-boton bg-hc-primary-boton px-4 py-2.5 text-sm text-white'}
         data-mm="impersonacion-banner"
         data-modo={escritura ? 'escritura' : 'lectura'}
         role="status"
@@ -141,7 +141,7 @@ export default function ImpersonacionBanner() {
           <button type="button"
             onClick={confirmarEscritura}
             disabled={!motivoValido || enviando}
-            className="rounded-lg bg-hc-primary px-4 py-2 font-semibold text-white disabled:opacity-60"
+            className="rounded-lg bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-4 py-2 font-semibold text-white disabled:bg-hc-primary-boton-inactivo"
           >
             {enviando ? t('impersonacion.habilitando') : t('impersonacion.confirmarEscritura')}
           </button>

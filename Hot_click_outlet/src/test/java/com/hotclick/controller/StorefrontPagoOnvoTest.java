@@ -15,13 +15,11 @@ import static org.mockito.Mockito.mock;
 class StorefrontPagoOnvoTest {
 
     @Test
-    void altaSinPasarela_soloEfectivo_sinpeSoloConConfig() {
-        assertThat(StorefrontController.metodoSinPasarelaPermitido("EFECTIVO", false)).isTrue();
-        assertThat(StorefrontController.metodoSinPasarelaPermitido("SINPE_MOVIL", false)).isFalse();
-        assertThat(StorefrontController.metodoSinPasarelaPermitido("TRANSFERENCIA", false)).isFalse();
-        assertThat(StorefrontController.metodoSinPasarelaPermitido(null, false)).isFalse();
-        assertThat(StorefrontController.metodoSinPasarelaPermitido("SINPE_MOVIL", true)).isTrue();
-        assertThat(StorefrontController.metodoSinPasarelaPermitido("TRANSFERENCIA", true)).isFalse();
+    void altaSinPasarela_soloEfectivo() {
+        assertThat(StorefrontController.metodoSinPasarelaPermitido("EFECTIVO")).isTrue();
+        assertThat(StorefrontController.metodoSinPasarelaPermitido("SINPE_MOVIL")).isFalse();
+        assertThat(StorefrontController.metodoSinPasarelaPermitido("TRANSFERENCIA")).isFalse();
+        assertThat(StorefrontController.metodoSinPasarelaPermitido(null)).isFalse();
     }
 
     private PaymentController controller(RuntimeException error) {

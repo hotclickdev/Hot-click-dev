@@ -13,6 +13,10 @@ public interface EncargoPersonalizadoRepository extends JpaRepository<EncargoPer
 
     Optional<EncargoPersonalizado> findByTokenPublico(String tokenPublico);
 
+    /** Encargo que referencia una foto privada (para autorizar su lectura). Pasar la misma ruta 3 veces. */
+    Optional<EncargoPersonalizado> findFirstByImagenUrl1OrImagenUrl2OrImagenUrl3OrderByIdAsc(
+        String ruta1, String ruta2, String ruta3);
+
     @Query("""
         SELECT e FROM EncargoPersonalizado e
         LEFT JOIN FETCH e.producto

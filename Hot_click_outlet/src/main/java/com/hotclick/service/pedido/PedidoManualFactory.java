@@ -13,7 +13,6 @@ import com.hotclick.repository.BodegaRepository;
 import com.hotclick.repository.PedidoRepository;
 import com.hotclick.repository.ProductoRepository;
 import com.hotclick.repository.UsuarioRepository;
-import com.hotclick.service.N8nWebhookService;
 import com.hotclick.utils.Constants;
 import org.hibernate.Hibernate;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,7 +31,6 @@ public class PedidoManualFactory {
     @Autowired private BodegaRepository bodegaRepository;
     @Autowired private ProductoRepository productoRepository;
     @Autowired private PedidoRepository pedidoRepository;
-    @Autowired private N8nWebhookService n8nWebhookService;
     @Autowired private PedidoPagoManualService pedidoPagoManualService;
     @Autowired private PedidoManualEntregaStockService manualEntregaStock;
     @Autowired private com.hotclick.security.CompanyScope companyScope;
@@ -135,9 +133,6 @@ public class PedidoManualFactory {
         Usuario operador = companyScope.getCurrentUser();
         if (manualEntregaStock.descontarSiCorresponde(this, saved, operador != null ? operador.getCorreo() : null)) {
             saved = pedidoRepository.save(saved);
-        }
-        if (Constants.PEDIDO_PAGADO.equals(saved.getEstadoPedido())) {
-            n8nWebhookService.notificarPedidoNuevo(saved);
         }
         return saved;
     }

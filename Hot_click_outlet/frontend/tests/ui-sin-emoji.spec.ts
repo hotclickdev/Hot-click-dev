@@ -41,14 +41,10 @@ test('placeholders de pedido y wishlist no usan caja emoji', () => {
   expect(leer('../src/pages/RecuperarCarritoPage.tsx')).not.toContain('🛒')
   expect(leer('../src/components/ui/ExitIntentModal.tsx')).not.toContain('🛒')
   expect(leer('../src/components/ui/ExitIntentModal.tsx')).not.toContain('❤️')
-  expect(leer('../src/pages/admin/solicitudesGarantia/GarantiaList.tsx')).not.toContain('🛡️')
 })
 
-test('forecast y tour no usan emojis de UI', () => {
-  const forecast = leer('../src/pages/admin/AdminForecast.tsx')
+test('el tour no usa emojis de UI', () => {
   const tour = leer('../src/components/ui/AppTour.tsx')
-  expect(forecast).not.toContain('📈')
-  expect(forecast).not.toContain('▶')
   expect(tour).not.toContain('💡')
 })
 
@@ -60,13 +56,11 @@ test('compra, login y mesas no usan emojis de UI', () => {
   expect(leer('../src/pages/auth/TwoFaPickerStep.tsx')).not.toContain('📧')
   expect(leer('../src/pages/checkout/PasoPago.tsx')).not.toMatch(DECORATIVOS)
   expect(leer('../src/pages/checkout/CheckoutSinpePending.tsx')).not.toContain('💰')
-  expect(leer('../src/pages/checkout/ejecutarSubirComprobante.ts')).not.toContain('👋')
+  expect(leer('../src/pages/checkout/ejecutarSinpeWhatsApp.ts')).not.toContain('👋')
 })
 
 test('servicios, convenios, executive y blog no usan emojis de UI', () => {
-  expect(leer('../src/pages/admin/solicitudesGarantia/garantiaHelpers.ts')).not.toContain('👋')
   expect(leer('../src/pages/admin/ordenes/ordenesHelpers.ts')).not.toContain('🙂')
-  expect(leer('../src/pages/admin/AdminExecutive.tsx')).not.toContain('🤖')
   expect(leer('../src/app/AppRoutes.tsx')).not.toContain('PluginsList')
   expect(leer('../src/app/AppRoutes.tsx')).not.toContain('AdminPlugins')
   expect(leer('../src/app/AppRoutes.tsx')).not.toContain('🪝')
@@ -76,15 +70,12 @@ test('servicios, convenios, executive y blog no usan emojis de UI', () => {
   expect(leer('../src/pages/HomePage.tsx')).not.toContain('🏷')
   expect(leer('../src/components/ui/accessibility/HojaIdiomaAccesibilidad.tsx')).not.toContain('🌙')
   expect(leer('../src/pages/admin/AdminOfertas.tsx')).not.toContain('🏷️')
-  expect(leer('../src/pages/admin/configuracion/SeccionTienda.tsx')).not.toContain('📱')
 })
 
 test('POS y picker de categorías no pintan emojis de UI', () => {
   expect(leer('../src/components/pos/productSearch/posProductSearchHelpers.ts')).not.toContain('categoryEmoji')
   expect(leer('../src/components/pos/POSProductSearch.tsx')).not.toContain('👕')
   expect(leer('../src/components/pos/productSearch/ProductGrid.tsx')).not.toContain('📦')
-  expect(leer('../src/components/pos/BodegaSelectorModal.tsx')).not.toContain('🏭')
-  expect(leer('../src/components/pos/BodegaSelectorModal.tsx')).not.toContain('📦')
   expect(leer('../src/pages/pos/POSPagoPage.tsx')).not.toContain('💳')
   expect(leer('../src/pages/pos/POSPagoPage.tsx')).not.toContain('⏳')
   expect(leer('../src/pages/admin/pos/StepCobro.tsx')).not.toContain('⏳')
@@ -107,7 +98,6 @@ test('toasts, i18n y pagos no usan cheques ni tarjeta-pronto', () => {
   expect(leer('../src/pages/home/compra/FranjaConfianza.tsx')).not.toContain('soon')
   expect(leer('../src/pages/envios/enviosData.ts')).not.toContain('próximo')
   expect(leer('../src/pages/admin/productos/BloqueContenido.tsx')).not.toContain('▶')
-  expect(leer('../src/pages/admin/AdminInventario.tsx')).not.toContain('▶')
   expect(leer('../src/pages/pos/POSPagoPage.tsx')).not.toContain('⚠️')
   expect(leer('../src/pages/admin/SistemaInicio.tsx')).not.toContain('▲')
   expect(leer('../src/pages/informacion/PiezasInformacion.tsx')).not.toContain('✓')
@@ -116,12 +106,6 @@ test('toasts, i18n y pagos no usan cheques ni tarjeta-pronto', () => {
 test('cierres y quitar usan CloseIcon, no cruz de carácter', () => {
   expect(leer('../src/components/ui/CloseIcon.tsx')).toContain('M6 18L18 6M6 6l12 12')
   expect(leer('../src/components/ui/Modal.tsx')).toContain('CloseIcon')
-  expect(leer('../src/components/pos/POSPaymentPanel.tsx')).toContain('CloseIcon')
-  expect(leer('../src/components/pos/POSPaymentPanel.tsx')).not.toContain('✕')
-  expect(leer('../src/pages/admin/AdminWarehouses.tsx')).not.toContain('✕')
-  expect(leer('../src/pages/admin/AdminWarehouses.tsx')).not.toContain('✎')
-  expect(leer('../src/pages/admin/nuevo-producto/MultiUploadZone.tsx')).not.toContain('✕')
-  expect(leer('../src/pages/admin/AdminNuevaCompra.tsx')).not.toContain('✕')
   expect(leer('../src/components/ui/MultiImagePicker.tsx')).not.toContain('✕')
   expect(leer('../src/pages/admin/blog/BlogEntryList.tsx')).not.toContain('×')
   expect(leer('../src/pages/admin/ordenes/CloseX.tsx')).toContain("from '@/components/ui/CloseIcon'")
@@ -134,16 +118,10 @@ test('cierres y quitar usan CloseIcon, no cruz de carácter', () => {
 test('estados y flechas de icono usan TrustGlyph, no cruz de carácter', () => {
   expect(leer('../src/components/ui/TrustGlyph.tsx')).toContain('atras:')
   expect(leer('../src/components/ui/TrustGlyph.tsx')).toContain('adelante:')
-  expect(leer('../src/pages/pago/PagoError.tsx')).toContain('FalloPago')
-  expect(leer('../src/pages/pago/PagoError.tsx')).toContain("navigate('/checkout')")
-  expect(leer('../src/pages/pago/PagoError.tsx')).not.toContain('M6 18L18 6')
   expect(leer('../src/pages/registrar-negocio/HaciendaVerificacion.tsx')).toContain('TrustGlyph')
-  expect(leer('../src/pages/admin/AdminPlanes.tsx')).toContain('tipo="check"')
-  expect(leer('../src/pages/admin/AdminPlanes.tsx')).not.toContain('M6 18L18 6')
   expect(leer('../src/pages/auth/RegisterVerifyStep.tsx')).not.toMatch(/[✕✖×⚠]/)
   expect(leer('../src/pages/admin/productos/SeoStatusIcon.tsx')).toContain('tipo="error"')
   expect(leer('../src/pages/admin/productos/CarruselPanel.tsx')).not.toContain('←')
-  expect(leer('../src/pages/admin/AdminNuevaCompra.tsx')).not.toContain('←')
   expect(leer('../src/pages/admin/reportes/VentasTab.tsx')).toContain('tipo="atras"')
 })
 
@@ -183,7 +161,6 @@ test('volver y canales de contacto usan TextoFlecha o TrustGlyph', () => {
   expect(leer('../src/pages/contacto/ContactoCanales.tsx')).toContain('<Flecha />')
   expect(leer('../src/pages/contacto/ContactoCanales.tsx')).toContain('wa.me')
   expect(leer('../src/pages/EmpresaSelectionPage.tsx')).toContain('onClick={() => seleccionar(emp)}')
-  expect(leer('../src/pages/admin/asignar/BuscarCliente.tsx')).toContain('onClick={() => onSelect(u)}')
 })
 
 test('flechas de copy en sistema admin y POS usan TextoFlecha', () => {
@@ -194,17 +171,12 @@ test('flechas de copy en sistema admin y POS usan TextoFlecha', () => {
   expect(leer('../src/pages/admin/pos/POSHeader.tsx')).not.toContain('←')
   expect(leer('../src/pages/admin/AdminOrders.tsx')).not.toContain('←')
   expect(leer('../src/pages/admin/productos/ProductosTableToolbar.tsx')).not.toContain('→')
-  expect(leer('../src/pages/admin/nuevo-producto/WizardShell.tsx')).toContain('onSave')
 })
 
 test('secuencias y menús usan TextoCamino, no flecha de carácter', () => {
   expect(leer('../src/components/ui/TextoCamino.tsx')).toContain('tipo="adelante"')
   expect(leer('../src/pages/admin/ordenes/OrderCardExpanded.tsx')).not.toContain('→')
   expect(leer('../src/pages/admin/ordenes/OrderCardExpanded.tsx')).toContain('onClick={onSaveEstado}')
-  expect(leer('../src/components/pos/BodegaSelectorModal.tsx')).not.toContain('→')
-  expect(leer('../src/components/pos/BodegaSelectorModal.tsx')).toContain('onClick={handleConfirmar}')
-  expect(leer('../src/components/pos/posCobro/PosClienteBusqueda.tsx')).not.toContain('→')
-  expect(leer('../src/pages/admin/AdminReporteContador.tsx')).not.toContain('→')
   expect(leer('../src/components/ui/accessibility/HojaIdiomaAccesibilidad.tsx')).not.toContain('→')
   expect(leer('../src/components/ui/accessibility/HojaIdiomaAccesibilidad.tsx')).toContain('setLanguage(code)')
   expect(leer('../src/components/ui/appTour/appTourSteps.ts')).not.toContain('→')
@@ -220,9 +192,6 @@ test('secuencias y menús usan TextoCamino, no flecha de carácter', () => {
   expect(leer('../src/pages/admin/productos/BloqueSeo.tsx')).toContain('tipo="info"')
   expect(leer('../src/pages/admin/productos/BloqueSeo.tsx')).toContain('onClick={() => setSeoOpen((o) => !o)}')
   expect(leer('../src/pages/admin/productos/BloqueSeo.tsx')).toContain("setField(setForm, 'metaTitle'")
-  expect(leer('../src/pages/admin/nuevo-producto/PasoSeo.tsx')).not.toContain('›')
-  expect(leer('../src/pages/admin/nuevo-producto/PasoSeo.tsx')).toContain('TextoCamino')
-  expect(leer('../src/pages/admin/nuevo-producto/PasoSeo.tsx')).toContain('onChange={e => handleTitleChange(e.target.value)}')
 })
 
 test('accesibilidad y destacados no usan engranaje ni estrella de carácter', () => {
@@ -279,7 +248,6 @@ test('más, reenviar y loader no usan caracteres decorativos', () => {
   expect(leer('../src/components/ui/Spinner.tsx')).toContain('tipo="bolsa"')
   expect(leer('../src/pages/auth/TwoFaEmailOtpStep.tsx')).not.toContain('↻')
   expect(leer('../src/pages/auth/TwoFaEmailOtpStep.tsx')).toContain('onClick={onResend}')
-  expect(leer('../src/pages/admin/configuracion/PanelEmailOtp.tsx')).toContain('onClick={sendOtp}')
   expect(leer('../src/pages/admin/ordenes/OrderCardExpanded.tsx')).toContain('onClick={onSaveEstado}')
   expect(leer('../src/pages/admin/ordenes/OrderCardExpanded.tsx')).toContain('onClick={onConfirmDelete}')
   expect(leer('../src/pages/admin/SistemaInicio.tsx')).not.toContain('+ Agregá')

@@ -150,7 +150,7 @@ export default function TerminosPage() {
         <link rel="alternate" hrefLang="es-CR" href={`${SITE_URL}/terminos`} />
         <link rel="alternate" hrefLang="es" href={`${SITE_URL}/terminos`} />
         <link rel="alternate" hrefLang="x-default" href={`${SITE_URL}/`} />
-        <meta name="robots" content="noindex, follow" />
+        <meta name="robots" content="index, follow" />
         <meta property="og:type" content="website" />
         <meta property="og:title" content="Términos y Condiciones — HotClick" />
         <meta property="og:url" content={`${SITE_URL}/terminos`} />

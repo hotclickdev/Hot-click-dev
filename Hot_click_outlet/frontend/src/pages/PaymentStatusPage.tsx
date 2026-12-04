@@ -19,7 +19,7 @@ export default function PaymentStatusPage() {
   const [params] = useSearchParams()
   const { pathname, search } = useLocation()
   const destinoVisitante = destinoVisitanteDesdePago(pathname, search)
-  const { stripeApproved, esCancelacion } = leerParamsPago(params, pathname)
+  const { pasarelaAprobada, esCancelacion } = leerParamsPago(params, pathname)
   const numeroPedido = pedidoDesdeBusqueda(search)
   // Token de estado firmado que agrega el backend a la URL de retorno de ONVO (solo lectura).
   const tokenEstado = params.get('st')
@@ -76,7 +76,7 @@ export default function PaymentStatusPage() {
   }
 
   if (estaOcupado(estado)) {
-    return <PagoLoading estado={estado} stripeApproved={stripeApproved} />
+    return <PagoLoading estado={estado} pasarelaAprobada={pasarelaAprobada} />
   }
 
   if (estado === 'success') {
@@ -100,7 +100,7 @@ export default function PaymentStatusPage() {
     return (
       <PagoPendiente
         pagoData={pagoData as PagoResumen | null}
-        stripeApproved={stripeApproved}
+        pasarelaAprobada={pasarelaAprobada}
         token={token}
       />
     )

@@ -45,6 +45,7 @@ export default function ZonaFotoProducto({
     setSubiendo(true)
     try {
       const url = await subirFotoProducto(file)
+      if (url === null) return
       if (url) onImagenChange(url)
       else toast({ message: 'No se recibió la URL de la foto.', type: 'error' })
     } catch (err: unknown) {

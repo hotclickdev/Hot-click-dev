@@ -538,17 +538,10 @@ CLERK_ISSUER=https://hot-spider-31.clerk.accounts.dev
 # ── AI ────────────────────────────────────────────────────────────────────────
 ANTHROPIC_API_KEY=[TU_KEY]
 VOYAGE_API_KEY=[TU_KEY]
-GEMINI_API_KEY=[TU_KEY]
 
 # ── WHATSAPP ──────────────────────────────────────────────────────────────────
 WHATSAPP_PHONE_ID=[TU_PHONE_ID]
 WHATSAPP_TOKEN=[TU_TOKEN]
-
-# ── N8N (dejar vacío si no usás) ──────────────────────────────────────────────
-N8N_WEBHOOK_PEDIDO_NUEVO=
-N8N_WEBHOOK_PEDIDO_ENTREGADO=
-N8N_WEBHOOK_CARRITO_ABANDONADO=
-N8N_WEBHOOK_USUARIO_REGISTRADO=
 EOF
 ```
 

@@ -13,7 +13,7 @@ import { ConsentimientoDatos, FacturaElectronicaCheckout, MetodosPago, ResumenPa
 import { CabeceraCompraSegura, IndicadorPasos, PieCheckoutMovil } from './PiezasCheckout'
 import { pasoMaximoCheckout, useVolver } from './pasosCheckoutHelpers'
 import { leerDatosEnlace } from '@/pages/enlace/enlaceCompra'
-import { useEsDesktop } from './useEsDesktop'
+import { useEsDesktop } from '@/hooks/useEsDesktop'
 import type { ItemCheckout } from './checkoutHelpers'
 import { metodoPagoPrincipal } from './pagoPrincipal'
 import type { CheckoutFormState } from './useCheckoutForm'

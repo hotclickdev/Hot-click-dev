@@ -30,7 +30,7 @@ public class PaymentCheckoutRequest {
     @Valid
     private List<ItemDTO> items;
 
-    /** Proveedor de pago: "STRIPE" (default) o "SINPE". */
+    /** Proveedor de pago: solo "ONVO" (tarjeta; SINPE va por ONVO en /api/sinpe/checkout). */
     private String provider;
 
     /** P-01 SINPE por ONVO: identificación del pagador (formato según tipo ONVO) y su tipo. */

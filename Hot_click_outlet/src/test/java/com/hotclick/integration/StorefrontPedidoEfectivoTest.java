@@ -60,10 +60,11 @@ class StorefrontPedidoEfectivoTest extends BaseIntegrationTest {
     }
 
     @Test
-    @DisplayName("Tienda sin efectivo: SINPE sigue funcionando")
-    void noAceptaEfectivo_sinpeOk() throws Exception {
+    @DisplayName("Tienda sin efectivo: SINPE no crea pedido sin pasarela (409, se paga por ONVO)")
+    void noAceptaEfectivo_sinpePorOnvo() throws Exception {
         Producto p = preparar("efectivo-sinpe", false);
-        pedir("efectivo-sinpe", p, "SINPE_MOVIL").andExpect(status().isOk());
+        pedir("efectivo-sinpe", p, "SINPE_MOVIL").andExpect(status().isConflict());
+        org.assertj.core.api.Assertions.assertThat(pedidoRepository.findAll()).isEmpty();
     }
 
     private org.springframework.test.web.servlet.ResultActions pedir(String slug, Producto p, String metodo) throws Exception {

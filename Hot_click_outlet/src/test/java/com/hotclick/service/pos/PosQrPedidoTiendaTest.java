@@ -7,7 +7,6 @@ import com.hotclick.model.TurnoCaja;
 import com.hotclick.repository.PedidoRepository;
 import com.hotclick.repository.PosQrSesionRepository;
 import com.hotclick.service.OnvoService;
-import com.hotclick.service.StripeService;
 import com.hotclick.service.TurnoCajaService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -35,7 +34,6 @@ class PosQrPedidoTiendaTest {
 
     @Mock PosQrSesionRepository posQrRepo;
     @Mock PedidoRepository pedidoRepository;
-    @Mock StripeService stripeService;
     @Mock OnvoService onvoService;
     @Mock PosQrSessionService sessionService;
     @Mock PosQrVentaCompletionService completionService;

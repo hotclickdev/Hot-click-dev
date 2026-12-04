@@ -41,7 +41,7 @@ export function BotonPago({ variante, compacto = false, children, ...props }: {
   children: ReactNode
 } & ({ to: string; onClick?: never; disabled?: never } | { to?: never; onClick: () => void; disabled?: boolean })) {
   const clases = {
-    primario: 'bg-hc-red-500 text-hc-n-0',
+    primario: 'bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-hc-n-0',
     secundario: 'border border-hc-n-200 bg-hc-n-0 text-hc-n-900',
     azul: 'bg-hc-blue-600 text-hc-n-0',
   }[variante]

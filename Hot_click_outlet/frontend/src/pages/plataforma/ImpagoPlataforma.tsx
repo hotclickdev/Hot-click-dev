@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { useFocusTrap } from '@/hooks/useFocusTrap'
 import { adminSuspensionService, type PanelImpago } from '@/services/adminSuspensionService'
+import { manejadoresFondo } from './hojaFondo'
 import { motivoValido, panelDe, tonoDias } from './impagoAdmin'
 import { Aviso, BOTON_SECUNDARIO, BOTON_PRIMARIO, Carga, Chip, TARJETA } from './piezas'
 
@@ -16,6 +18,10 @@ export default function ImpagoPlataforma() {
   const [motivo, setMotivo] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [fallo, setFallo] = useState<string | null>(null)
+  // Trampa de foco del diálogo: Tab da la vuelta adentro, el foco arranca en el motivo y vuelve al botón al cerrar.
+  const dialogo = useRef<HTMLDivElement>(null)
+  useFocusTrap(dialogo, accion !== null)
+  const { alTeclear, alClicFondo } = manejadoresFondo(() => setAccion(null))
 
   const cargar = useCallback(() => {
     adminSuspensionService.listar()
@@ -89,19 +95,17 @@ export default function ImpagoPlataforma() {
       </section>
 
       {accion && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 md:items-center" role="presentation"
-          onClick={(e) => { if (e.target === e.currentTarget) setAccion(null) }}
-          onKeyDown={(e) => { if (e.key === 'Escape') setAccion(null) }}>
-          <div role="dialog" aria-modal="true" aria-labelledby="impago-titulo" className="flex w-full max-w-[440px] flex-col gap-3 rounded-t-[16px] bg-hc-surface p-5 md:rounded-[16px]">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-(--hc-overlay) md:items-center" role="presentation" onClick={alClicFondo}>
+          <div ref={dialogo} role="dialog" aria-modal="true" aria-labelledby="impago-titulo" onKeyDown={alTeclear} className="flex w-full max-w-[440px] flex-col gap-3 rounded-t-[16px] bg-hc-surface p-5 md:rounded-[16px]">
             <h2 id="impago-titulo" className="font-display text-[18px] font-bold">
               {accion.tipo === 'suspender' ? t('impagoAdmin.confirmarSuspender', { nombre: accion.nombre }) : t('impagoAdmin.confirmarExtension', { nombre: accion.nombre, count: dias })}
             </h2>
             <p className="text-sm">{accion.tipo === 'suspender' ? t('impagoAdmin.textoSuspender') : t('impagoAdmin.textoExtension', { count: dias })}</p>
             <label className="flex flex-col gap-1 text-sm">
               {t('impagoAdmin.motivo')}
-              <textarea className="rounded-lg border border-hc-n-200 p-2" maxLength={400} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+              <textarea className="rounded-lg border border-hc-n-200 bg-hc-surface p-2 text-hc-n-900 focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)]" maxLength={400} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
             </label>
-            {fallo && <p role="alert" className="text-sm text-red-600">{fallo}</p>}
+            {fallo && <p role="alert" className="text-sm text-hc-primary-text">{fallo}</p>}
             <button type="button" className={BOTON_PRIMARIO} disabled={ocupado || !motivoValido(motivo)} onClick={() => { void confirmar() }}>
               {accion.tipo === 'suspender' ? t('impagoAdmin.suspender') : t('impagoAdmin.darExtension', { count: dias })}
             </button>

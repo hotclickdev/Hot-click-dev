@@ -5,24 +5,15 @@ import './index.css'
 import './i18n'
 import App from './App'
 import { registerSW } from 'virtual:pwa-register'
-import { PostHogProvider } from '@posthog/react'
 import { initSentry, syncSentryUser } from '@/utils/sentryClient'
-import { sanitizarCapturaPosthog } from '@/utils/posthog'
 import useAuthStore from '@/store/authStore'
+import { instalarDepuracionMetaSeo } from '@/components/seo/metaInicialesSeo'
 import { crearLimitadorChequeo, debeAutoActualizar, debeMostrarAvisoSw, marcarActualizacionEnEspera, registrarAplicarSwUpdate } from '@/app/swUpdate'
 
 initSentry()
 const sesion = useAuthStore.getState()
 if (sesion.userId) {
   syncSentryUser({ userId: sesion.userId, empresaId: sesion.empresaId, rol: sesion.userRole })
-}
-
-const posthogOptions = {
-  api_host: import.meta.env.VITE_POSTHOG_HOST,
-  // $current_url, $pathname y el pageview salen sin hash ni token de invitación (aunque se pegue un enlace viejo).
-  before_send: sanitizarCapturaPosthog,
-  defaults: '2026-05-30' as const,
-  opt_out_capturing_by_default: true,
 }
 
 if ('serviceWorker' in navigator) {
@@ -59,18 +50,16 @@ if ('serviceWorker' in navigator) {
   registrarAplicarSwUpdate((recargar = true) => updateSW(recargar))
 }
 
-const AppRoot = import.meta.env.VITE_POSTHOG_PROJECT_TOKEN
-  ? (
-    <PostHogProvider apiKey={import.meta.env.VITE_POSTHOG_PROJECT_TOKEN} options={posthogOptions}>
-      <App />
-    </PostHogProvider>
-  )
-  : <App />
+// PostHog se carga aparte, solo con consentimiento de analítica (utils/posthog.ts → cargarPosthog).
+const AppRoot = <App />
 
 const raiz = document.getElementById('root')
 if (!raiz) {
   throw new Error('No se encontró #root')
 }
+
+// Antes de montar React: las metas SEO del HTML servido quedan como valor por defecto y se quitan cuando la página pinta las suyas.
+instalarDepuracionMetaSeo()
 
 createRoot(raiz).render(
   <StrictMode>{AppRoot}</StrictMode>,

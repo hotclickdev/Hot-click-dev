@@ -70,6 +70,15 @@
   --hc-link:          var(--hc-blue-600);
   --hc-focus-ring:    var(--hc-blue-500);
 
+  /* ---------- Botón primario (solo fondo de botones con texto blanco) ----------
+     El Rojo Hot #E73B33 con texto blanco da 4,14:1 (no llega a AA). El dueño aprobó
+     oscurecer el rojo SOLO en botones; el logo, el texto rojo y --hc-primary no
+     cambian. Mismo tono (2-3°) de la escala de marca; ninguno depende del tema. */
+  --hc-primary-boton:          #D02A23;  /* = red-600 · blanco 5,20:1 */
+  --hc-primary-boton-hover:    #AE211C;  /* = red-700 · blanco 6,92:1 */
+  --hc-primary-boton-press:    #8F1F1B;  /* = red-800 · blanco 8,82:1 */
+  --hc-primary-boton-inactivo: #A4524E;  /* rojo apagado · blanco 5,39:1 */
+
   /* ---------- Tipografía ---------- */
   --hc-font-display: 'Sora', system-ui, sans-serif;
   --hc-font-text:    'Public Sans', system-ui, sans-serif;

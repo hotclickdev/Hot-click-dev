@@ -1,5 +1,6 @@
 package com.hotclick.service.publicchat;
 
+import com.hotclick.service.catalogo.MarketplaceCatalogo;
 import com.hotclick.service.contacto.ContactoPublicoPolicy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,6 +20,10 @@ public class PublicChatClaudeClient {
 
     @Value("${anthropic.api-key:}")
     private String apiKey;
+
+    /** Base pública de la web, para el enlace directo de pago. */
+    @Value("${app.url:https://hotclick.lat}")
+    private String appUrl = "https://hotclick.lat";
 
     /** WhatsApp de soporte (fallback de plataforma). Sin default: vacío ⇒ el chat no da número. */
     @Value("${hotclick.soporte.telefono:}")
@@ -52,26 +57,36 @@ public class PublicChatClaudeClient {
             Map<String, Object> row = jdbc.queryForMap(
                 "SELECT COALESCE(e.numero_whatsapp, e.telefono_empresa) AS wa, "
                     + "COALESCE(NULLIF(TRIM(e.nombre_comercial), ''), 'la tienda') AS nombre, "
-                    + "COALESCE(p.nombre, e.plan_saas) AS plan "
+                    + "COALESCE(p.nombre, e.plan_saas) AS plan, e.slug AS slug "
                     + "FROM hot_click_empresa_tb e LEFT JOIN hot_click_plan_tb p ON p.id_plan = e.fk_id_plan "
                     + "WHERE e.id_empresa = ?", empresaId);
             return new EmpresaChatInfo(
                 whatsappVisible(row.get("wa"), row.get("plan"), hotclickWa()),
-                String.valueOf(row.get("nombre")));
+                String.valueOf(row.get("nombre")),
+                slugSeguro(row.get("slug")));
         } catch (Exception e) {
             log.debug("[Chat] Empresa info fallback: {}", e.getMessage());
-            return new EmpresaChatInfo(hotclickWa(), "la tienda");
+            return new EmpresaChatInfo(hotclickWa(), "la tienda", null);
         }
     }
 
+    /** En el marketplace el asistente es de HotClick: nombre y WhatsApp de soporte de la plataforma. */
+    public EmpresaChatInfo chatInfo(Long empresaId, boolean marketplace) {
+        if (marketplace) return new EmpresaChatInfo(hotclickWa(), "HotClick", MarketplaceCatalogo.SLUG);
+        return getEmpresaChatInfo(empresaId);
+    }
+
     public String businessInfoText(Long empresaId, boolean marketplace, boolean isEnglish) {
-        EmpresaChatInfo info = getEmpresaChatInfo(empresaId);
+        EmpresaChatInfo info = chatInfo(empresaId, marketplace);
         return promptBuilder.businessInfoText(info.whatsapp(), info.nombre(), marketplace, isEnglish);
     }
 
     public String whatsappContactText(Long empresaId, boolean isEnglish) {
-        String wa = getEmpresaWhatsapp(empresaId);
-        return promptBuilder.whatsappContactText(wa, isEnglish);
+        return whatsappContactText(empresaId, false, isEnglish);
+    }
+
+    public String whatsappContactText(Long empresaId, boolean marketplace, boolean isEnglish) {
+        return promptBuilder.whatsappContactText(chatInfo(empresaId, marketplace).whatsapp(), isEnglish);
     }
 
     public void streamClaudeResponse(SseEmitter emitter, String userMessage,
@@ -81,9 +96,9 @@ public class PublicChatClaudeClient {
                                      boolean isEnglish, boolean isGift,
                                      Long maxBudget, Set<String> negations,
                                      boolean afterHours, List<String> smartOpts, boolean mostrarFichas) {
-        EmpresaChatInfo info = getEmpresaChatInfo(empresaId);
+        EmpresaChatInfo info = chatInfo(empresaId, marketplace);
         streamer.streamClaudeResponse(log, emitter, empresaId, userMessage, productos, history,
-            info.whatsapp(), info.nombre(), marketplace, context,
+            info.nombre(), contacto(info, marketplace), marketplace, context,
             isEnglish, isGift, maxBudget, negations, afterHours, smartOpts, mostrarFichas);
     }
 
@@ -93,9 +108,9 @@ public class PublicChatClaudeClient {
                                       Long empresaId, boolean marketplace,
                                       boolean isEnglish, boolean afterHours,
                                       List<String> smartOpts) {
-        EmpresaChatInfo info = getEmpresaChatInfo(empresaId);
+        EmpresaChatInfo info = chatInfo(empresaId, marketplace);
         streamer.streamAdvisor(log, emitter, empresaId, userMessage, ficha, history,
-            info.whatsapp(), info.nombre(), marketplace, isEnglish, afterHours, smartOpts);
+            info.nombre(), contacto(info, marketplace), marketplace, isEnglish, afterHours, smartOpts);
     }
 
     public String generarRespuestaMock(List<Map<String, Object>> productos,
@@ -140,6 +155,36 @@ public class PublicChatClaudeClient {
         return ContactoPublicoPolicy.whatsappHotclick(telefonoSoporte);
     }
 
+    /** WhatsApp de atención (formato wa.me) y enlace directo de pago para el prompt y el filtro. */
+    PublicChatPromptBuilder.Contacto contacto(EmpresaChatInfo info, boolean marketplace) {
+        String wa = com.hotclick.utils.SoporteTelefono.digitosWa(info.whatsapp());
+        return new PublicChatPromptBuilder.Contacto(wa.isEmpty() ? null : wa, enlacePago(appUrl, marketplace, info.slug()));
+    }
+
+    /**
+     * Enlace directo al checkout: el del marketplace o el de la tienda propia. Sin slug válido en una
+     * tienda propia ⇒ null (la nota sale sin enlace, nunca con uno equivocado).
+     */
+    static String enlacePago(String appUrl, boolean marketplace, String slug) {
+        String base = appUrl == null ? "" : appUrl.trim();
+        while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
+        if (base.isEmpty()) return null;
+        if (marketplace) return base + "/checkout";
+        return slug == null ? null : base + "/tienda/" + slug + "/checkout";
+    }
+
+    /** Slug para armar una URL: solo minúsculas, dígitos y guiones. */
+    static String slugSeguro(Object slug) {
+        if (slug == null) return null;
+        String s = String.valueOf(slug).trim();
+        if (s.isEmpty() || s.length() > 100 || s.startsWith("-") || s.endsWith("-") || s.contains("--")) return null;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-')) return null;
+        }
+        return s;
+    }
+
     /** Datos mínimos de tienda para el prompt público. */
-    public record EmpresaChatInfo(String whatsapp, String nombre) {}
+    public record EmpresaChatInfo(String whatsapp, String nombre, String slug) {}
 }

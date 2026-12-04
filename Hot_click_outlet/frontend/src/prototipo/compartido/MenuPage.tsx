@@ -74,7 +74,7 @@ export default function MenuPage() {
                 >
                   {accion.titulo}
                   {contador(accion.segmento) > 0 ? (
-                    <span className="absolute right-4 flex size-6 items-center justify-center rounded-full bg-hc-primary text-[11px] font-bold text-white">
+                    <span className="absolute right-4 flex size-6 items-center justify-center rounded-full bg-hc-primary-boton text-[11px] font-bold text-white">
                       {contador(accion.segmento) > 99 ? '99+' : contador(accion.segmento)}
                     </span>
                   ) : null}
@@ -123,7 +123,7 @@ export default function MenuPage() {
                 <p className="text-base font-bold">{accion.titulo}</p>
                 <p className="mt-2 text-[13px] text-hc-muted">{accion.detalle}</p>
                 {accion.conBadge && contador(accion.segmento) > 0 ? (
-                  <span className="absolute right-4 top-4 flex size-6 items-center justify-center rounded-full bg-hc-primary text-[11px] font-bold text-white">
+                  <span className="absolute right-4 top-4 flex size-6 items-center justify-center rounded-full bg-hc-primary-boton text-[11px] font-bold text-white">
                     {contador(accion.segmento) > 99 ? '99+' : contador(accion.segmento)}
                   </span>
                 ) : null}
@@ -136,7 +136,7 @@ export default function MenuPage() {
             <Link
               to={ruta('pos')}
               data-mm="seller-menu-pos"
-              className="flex min-h-[52px] min-w-[280px] items-center justify-center rounded-[10px] bg-hc-primary px-5 text-[15px] font-bold text-white"
+              className="flex min-h-[52px] min-w-[280px] items-center justify-center rounded-[10px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-5 text-[15px] font-bold text-white"
             >
               Abrí la caja (POS)
             </Link>

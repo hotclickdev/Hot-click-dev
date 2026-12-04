@@ -43,8 +43,39 @@ function injectSiteVerification() {
   }
 }
 
+/**
+ * Aviso de desnudez (nsfwjs): nsfwjs importa `@tensorflow/tfjs` completo y `buffer` (para modelos en base64).
+ * Solo para los imports que salen de nsfwjs, se cambian por `tfjsMinimo.ts` (core + layers + WebGL) y un `Buffer`
+ * vacío. Todo eso vive en el worker, un chunk aparte que no entra al arranque ni al precache.
+ */
+function aliasNsfwjs() {
+  const dir = path.resolve(directorioFrontend, 'src/utils/avisoDesnudez')
+  return {
+    name: 'alias-nsfwjs',
+    enforce: 'pre' as const,
+    resolveId(id: string, importer?: string) {
+      if (!importer || !/[\\/]nsfwjs[\\/]/.test(importer)) return null
+      if (id === '@tensorflow/tfjs') return path.join(dir, 'tfjsMinimo.ts')
+      if (id === 'buffer') return path.join(dir, 'bufferVacio.ts')
+      return null
+    },
+  }
+}
+
 export default defineConfig({
+  worker: {
+    format: 'es',
+    plugins: () => [aliasNsfwjs()],
+    rollupOptions: {
+      output: {
+        // Prefijo fijo: el precache del service worker lo excluye (son ~1 MB que solo usa quien sube fotos).
+        entryFileNames: 'assets/aviso-desnudez-[name]-[hash].js',
+        chunkFileNames: 'assets/aviso-desnudez-[name]-[hash].js',
+      },
+    },
+  },
   plugins: [
+    aliasNsfwjs(),
     injectSiteVerification(),
     react(),
     tailwindcss(),
@@ -95,7 +126,11 @@ export default defineConfig({
         clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,png}', '*.svg'],
         // email/: íconos de los correos, no son de la app. Si un precache falla, el SW no se instala (QA-PROD-2).
-        globIgnores: ['**/node_modules/**', 'brand/**', 'admin/**', 'email/**'],
+        // assets/aviso-desnudez-* y assets/modelos/: TensorFlow.js y el modelo nsfwjs se bajan solo al elegir una foto.
+        // para-negocios/: landing estática servida por Spring (LandingParaNegociosController), no es de la app.
+        globIgnores: ['**/node_modules/**', 'brand/**', 'admin/**', 'email/**', 'assets/aviso-desnudez-*', 'assets/modelos/**', 'para-negocios/**'],
+        // Sin esto, el SW respondería /para-negocios con el index.html de la SPA.
+        navigateFallbackDenylist: [/^\/para-negocios(\/|$)/],
         runtimeCaching: [
           // /api/inventario → NetworkOnly: lookup de barcode y stock deben ser en vivo.
           // Cachear aquí mostraría cantidades o matches obsoletos en captura offline.
@@ -188,7 +223,6 @@ export default defineConfig({
           if (id.includes('node_modules/framer-motion')) return 'vendor-motion'
           if (id.includes('node_modules/react-dom') || id.includes('node_modules/react/') || id.includes('node_modules/react-router-dom') || id.includes('node_modules/react-router/')) return 'vendor-react'
           if (id.includes('node_modules/@tanstack')) return 'vendor-query'
-          if (id.includes('node_modules/@clerk')) return 'vendor-clerk'
           if (id.includes('node_modules/zustand') || id.includes('node_modules/react-i18next') || id.includes('node_modules/i18next') || id.includes('node_modules/axios')) return 'vendor-misc'
         },
       },

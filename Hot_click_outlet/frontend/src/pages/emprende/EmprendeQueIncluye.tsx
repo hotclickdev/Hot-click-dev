@@ -67,7 +67,7 @@ export default function EmprendeQueIncluye() {
           <Link
             to="/registro-empresa"
             className="-rotate-1 inline-flex items-center justify-center px-5 py-3 rounded-full text-sm font-semibold text-white min-h-[44px] transition-transform hover:scale-[1.02]"
-            style={{ backgroundColor: 'var(--hc-primary)' }}
+            style={{ backgroundColor: 'var(--hc-primary-boton)' }}
           >
             {lleno ? t('emprende.cupoCtaLleno') : t('emprende.cupoCtaDisponible')}
           </Link>

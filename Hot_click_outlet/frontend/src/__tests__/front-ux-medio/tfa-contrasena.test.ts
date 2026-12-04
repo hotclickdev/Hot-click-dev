@@ -4,7 +4,7 @@ const { post } = vi.hoisted(() => ({ post: vi.fn().mockResolvedValue({ data: {} 
 vi.mock('@/services/api', () => ({ default: { post } }))
 
 import { authService } from '@/services/authService'
-import { archivosFuente, leer } from './helpers'
+import { leer } from './helpers'
 
 describe('2FA: setup y activate llevan la contraseña actual', () => {
   it('setup2FA manda { contrasena }', async () => {
@@ -19,9 +19,7 @@ describe('2FA: setup y activate llevan la contraseña actual', () => {
     await authService.activate2FA('123456', 'Clave1234!')
     expect(post).toHaveBeenCalledWith('/auth/2fa/activate', { code: '123456', contrasena: 'Clave1234!' })
   })
-  it('las pantallas piden la contraseña antes de configurar (hay campo y paso de contraseña)', () => {
-    expect(archivosFuente().some((f) => f.endsWith('tfa/TfaPasswordStep.tsx'))).toBe(true)
+  it('la pantalla de 2FA del perfil pide la contraseña antes de configurar', () => {
     expect(leer('pages/perfil/TwoFAModal.tsx')).toContain('setup2FA(contrasena)')
-    expect(leer('pages/admin/configuracion/Panel2FA.tsx')).toContain('setup2FA(password)')
   })
 })

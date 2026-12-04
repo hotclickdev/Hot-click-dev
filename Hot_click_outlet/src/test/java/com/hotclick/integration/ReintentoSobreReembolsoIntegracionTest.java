@@ -16,8 +16,6 @@ import com.hotclick.repository.ProductoRepository;
 import com.hotclick.repository.WebhookEventRepository;
 import com.hotclick.service.OnvoService;
 import com.hotclick.payment.OnvoCapturaService;
-import com.hotclick.payment.StripePaymentProvider;
-import com.stripe.model.checkout.Session;
 import com.hotclick.utils.Constants;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,25 +28,23 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.math.BigDecimal;
-import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * MEDIO 1 de la pre-revisión del PR #460: un reintento del proveedor (ONVO o Stripe) sobre un pago
+ * MEDIO 1 de la pre-revisión del PR #460: un reintento del proveedor (ONVO) sobre un pago
  * que ya está en REEMBOLSO_PENDIENTE no puede capturarlo ni confirmar el pedido, aunque alguna consulta
  * intermedia vacíe la sesión (flush AUTO) antes de llegar a confirmarPedido. Flujos reales con Spring + H2.
  */
-@DisplayName("[PR460-M1] Reintento sobre REEMBOLSO_PENDIENTE bloqueado en ONVO y Stripe (integración)")
+@DisplayName("[PR460-M1] Reintento sobre REEMBOLSO_PENDIENTE bloqueado en ONVO (integración)")
 class ReintentoSobreReembolsoIntegracionTest extends BaseIntegrationTest {
 
     @MockitoBean private OnvoService onvoService;
 
 
     @Autowired private OnvoCapturaService onvoCapturaService;
-    @Autowired private StripePaymentProvider stripePaymentProvider;
     @Autowired private EmpresaRepository empresaRepository;
     @Autowired private BodegaRepository bodegaRepository;
     @Autowired private CategoriaRepository categoriaRepository;
@@ -191,19 +187,5 @@ class ReintentoSobreReembolsoIntegracionTest extends BaseIntegrationTest {
 
         assertThat(r).isNotEqualTo(OnvoCapturaService.Captura.CAPTURADO);
         assertSinReintento(pedido, "cs_rp_onvo", producto);
-    }
-
-    @Test
-    @DisplayName("Stripe: checkout.session.completed sobre REEMBOLSO_PENDIENTE no captura ni confirma")
-    void stripeReintentoNoCaptura() {
-        Producto producto = producto(5, 1, false);
-        Pedido pedido = pedidoConPago("cs_rp_stripe", producto, "ORD-RPS", Constants.PROVEEDOR_STRIPE);
-        Session session = mock(Session.class);
-        when(session.getId()).thenReturn("cs_rp_stripe");
-        when(session.getMetadata()).thenReturn(Map.of("numeroPedido", pedido.getNumeroPedido()));
-
-        stripePaymentProvider.procesarCheckoutCompletado(session, "{}", "127.0.0.1");
-
-        assertSinReintento(pedido, "cs_rp_stripe", producto);
     }
 }

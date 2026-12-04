@@ -64,7 +64,14 @@ public class SinpeComprobanteService {
         if (clave == null) {
             throw new RecursoNoEncontradoException("Comprobante sin archivo");
         }
-        return storageService.urlFirmada(clave, java.time.Duration.ofSeconds(Math.max(1, segundosUrlFirmada)));
+        return storageService.urlFirmada(clave, java.time.Duration.ofSeconds(duracionUrlFirmada(segundosUrlFirmada)));
+    }
+
+    /** Tope de la URL firmada del comprobante: entre 1 segundo y 15 minutos, aunque la config diga más. */
+    static final long MAX_SEGUNDOS_URL_FIRMADA = 900;
+
+    static long duracionUrlFirmada(long configurados) {
+        return Math.min(MAX_SEGUNDOS_URL_FIRMADA, Math.max(1, configurados));
     }
 
     /**

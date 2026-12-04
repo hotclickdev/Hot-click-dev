@@ -80,8 +80,8 @@ export function CampoRecuperar({ etiqueta, icono, final, id, ...props }: CampoPr
 export function BotonRecuperar({ children, disabled }: { children: ReactNode; disabled?: boolean }) {
   return (
     <button type="submit" disabled={disabled}
-      className="flex w-full items-center justify-center rounded-[12px] bg-hc-red-500 py-[14px] text-[15px] font-semibold text-hc-n-0
-        transition-colors hover:bg-hc-red-600 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-hc-red-500">
+      className="flex w-full items-center justify-center rounded-[12px] bg-hc-primary-boton py-[14px] text-[15px] font-semibold text-hc-n-0
+        transition-colors hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press disabled:cursor-not-allowed disabled:bg-hc-primary-boton-inactivo disabled:hover:bg-hc-primary-boton-inactivo">
       {children}
     </button>
   )

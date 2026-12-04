@@ -53,7 +53,7 @@ function ProductoRecomendado({ producto, onAdd }: { producto: AiChatProducto; on
         </Link>
       </div>
       {encargo ? (
-        <Link to={destino} className={`${claseBoton} bg-hc-red-500 text-hc-n-0`}>
+        <Link to={destino} className={`${claseBoton} bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-hc-n-0`}>
           {t('chat.quote')}
         </Link>
       ) : (
@@ -61,7 +61,7 @@ function ProductoRecomendado({ producto, onAdd }: { producto: AiChatProducto; on
           type="button"
           onClick={agregar}
           disabled={sinStock}
-          className={`${claseBoton} ${agregado ? 'bg-hc-green-50 text-hc-success-text' : sinStock ? 'bg-hc-n-100 text-hc-n-600' : 'bg-hc-red-500 text-hc-n-0'}`}
+          className={`${claseBoton} ${agregado ? 'bg-hc-green-50 text-hc-success-text' : sinStock ? 'bg-hc-n-100 text-hc-n-600' : 'bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-hc-n-0'}`}
         >
           {!agregado && !sinStock && <IconoFigma src={ICONOS_CHAT.agregar14} size={14} />}
           {agregado ? t('chat.added') : sinStock ? t('chat.outOfStock') : t('chat.add')}
