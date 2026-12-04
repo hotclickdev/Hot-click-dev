@@ -134,7 +134,8 @@ class VideoContenidoServiceTest {
         when(repo.existsByEmpresaIdAndEstado(7L, Contenido.PUBLICADO)).thenReturn(true); // tienda con contenido publicado
         when(moderacion.analizarFotogramas(anyList(), anyBoolean()))
             .thenReturn(veredicto(ImagenModerada.APROBADA, null));
-        service = new VideoContenidoService(ffmpeg, almacen, moderacion, repo, empresas, subidas);
+        service = new VideoContenidoService(ffmpeg, almacen, moderacion, repo, empresas, subidas,
+            new DirectorioTemporal(System.getProperty("java.io.tmpdir")));
     }
 
     @Test

@@ -55,7 +55,7 @@ class FfmpegVideoHerramientasTest {
     @Test
     @DisplayName("M2: los comandos usan lista blanca de formatos y códecs, -map 0:v:0, sin audio/subtítulos/datos y un hilo")
     void comandosEndurecidos() {
-        var h = new FfmpegVideoHerramientas();
+        var h = new FfmpegVideoHerramientas(new DirectorioTemporal(System.getProperty("java.io.tmpdir")));
         List<String> frame = h.comandoFotograma(Path.of("x.mp4"), 3.0);
         assertThat(frame).containsSubsequence("-protocol_whitelist", "file");
         assertThat(frame).containsSubsequence("-format_whitelist", "mov,mp4");
@@ -77,7 +77,7 @@ class FfmpegVideoHerramientasTest {
     @Test
     @DisplayName("A3: con 3 procesos ya corriendo y sin lugar en unos segundos, el cuarto da VideoNoDisponibleException (503)")
     void sinLugarEnElSemaforo() {
-        var h = new FfmpegVideoHerramientas();
+        var h = new FfmpegVideoHerramientas(new DirectorioTemporal(System.getProperty("java.io.tmpdir")));
         h.permisos = new Semaphore(0);
         h.esperaPermisoSegundos = 0;
         assertThatThrownBy(() -> h.sondear(Path.of("x.mp4"))).isInstanceOf(VideoNoDisponibleException.class);
@@ -88,7 +88,7 @@ class FfmpegVideoHerramientasTest {
     @Test
     @DisplayName("A3: el permiso del semáforo se devuelve aunque el proceso falle (no se agota con errores)")
     void permisoSeDevuelve() {
-        var h = new FfmpegVideoHerramientas();
+        var h = new FfmpegVideoHerramientas(new DirectorioTemporal(System.getProperty("java.io.tmpdir")));
         h.ffprobe = "binario-que-no-existe-hc";
         h.permisos = new Semaphore(1);
         assertThatThrownBy(() -> h.sondear(Path.of("x.mp4"))).isInstanceOf(IOException.class);
@@ -128,7 +128,7 @@ class FfmpegVideoHerramientasTest {
         assumeTrue(generar(ffmpeg, uno, "-f", "lavfi", "-i", "testsrc=duration=6:size=320x240:rate=10",
             "-f", "lavfi", "-i", "sine=duration=6", "-c:v", "libx264", "-c:a", "aac", "-shortest"),
             "este ffmpeg no sabe codificar H.264/AAC: prueba omitida");
-        var h = new FfmpegVideoHerramientas();
+        var h = new FfmpegVideoHerramientas(new DirectorioTemporal(System.getProperty("java.io.tmpdir")));
         h.ffmpeg = ffmpeg;
         h.ffprobe = ffprobe;
 

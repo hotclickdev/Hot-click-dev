@@ -12,14 +12,16 @@ import java.nio.file.Path;
 public class S3AlmacenVideoContenido implements AlmacenVideoContenido {
 
     private final SupabaseStorageService storage;
+    private final DirectorioTemporal temporales;
 
-    public S3AlmacenVideoContenido(SupabaseStorageService storage) {
+    public S3AlmacenVideoContenido(SupabaseStorageService storage, DirectorioTemporal temporales) {
         this.storage = storage;
+        this.temporales = temporales;
     }
 
     @Override
     public void guardar(Path video, String clave, String contentType, byte[] posterJpeg, boolean publico) throws IOException {
-        Path poster = Files.createTempFile("hc-poster-", ".jpg");
+        Path poster = temporales.crear("hc-poster-", ".jpg");
         try {
             Files.write(poster, posterJpeg);
             String clavePoster = AlmacenVideoContenido.clavePoster(clave);
@@ -42,8 +44,8 @@ public class S3AlmacenVideoContenido implements AlmacenVideoContenido {
 
     @Override
     public void publicar(String clave, String contentType) throws IOException {
-        storage.publicarVideoPrivado(clave, contentType);
-        storage.publicarVideoPrivado(AlmacenVideoContenido.clavePoster(clave), "image/jpeg");
+        storage.publicarVideoPrivado(clave, contentType, temporales.rutaNueva("hc-video-", ".tmp"));
+        storage.publicarVideoPrivado(AlmacenVideoContenido.clavePoster(clave), "image/jpeg", temporales.rutaNueva("hc-poster-", ".tmp"));
     }
 
     @Override

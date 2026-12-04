@@ -325,11 +325,12 @@ public class SupabaseStorageService {
         return uploadHelper.existe(clave, bucketPrivado());
     }
 
-    /** Pasa un video aprobado del bucket privado al público y borra la copia privada. */
-    public void publicarVideoPrivado(String clave, String contentType) throws IOException {
-        java.nio.file.Path tmp = java.nio.file.Files.createTempFile("hc-video-", ".tmp");
+    /**
+     * Pasa un video aprobado del bucket privado al público y borra la copia privada. {@code tmp} es una ruta que todavía
+     * no existe (en una carpeta privada) donde se baja el archivo; se borra siempre al terminar.
+     */
+    public void publicarVideoPrivado(String clave, String contentType, java.nio.file.Path tmp) throws IOException {
         try {
-            java.nio.file.Files.delete(tmp); // getObject(toFile) exige que el destino no exista
             uploadHelper.descargarA(clave, bucketPrivado(), tmp);
             uploadHelper.subirArchivo(tmp, clave, contentType, bucket, true);
         } finally {

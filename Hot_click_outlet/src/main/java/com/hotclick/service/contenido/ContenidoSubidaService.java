@@ -64,7 +64,8 @@ public class ContenidoSubidaService {
     @Transactional(readOnly = true)
     public Optional<String> veredicto(Long empresaId, String clave) {
         if (empresaId == null || clave == null) return Optional.empty();
-        return repo.findByEmpresaIdAndClave(empresaId, clave).map(ContenidoSubida::getVeredicto);
+        Optional<ContenidoSubida> fila = repo.findByEmpresaIdAndClave(empresaId, clave);
+        return fila.isPresent() ? Optional.of(fila.get().getVeredicto()) : Optional.empty();
     }
 
     @Transactional

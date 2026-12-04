@@ -56,16 +56,19 @@ public class VideoContenidoService {
     private final ContenidoRepository repo;
     private final EmpresaRepository empresaRepository;
     private final ContenidoSubidaService subidas;
+    private final DirectorioTemporal temporales;
 
     public VideoContenidoService(VideoHerramientas herramientas, AlmacenVideoContenido almacen,
                                  ImageModerationService moderacion, ContenidoRepository repo,
-                                 EmpresaRepository empresaRepository, ContenidoSubidaService subidas) {
+                                 EmpresaRepository empresaRepository, ContenidoSubidaService subidas,
+                                 DirectorioTemporal temporales) {
         this.herramientas = herramientas;
         this.almacen = almacen;
         this.moderacion = moderacion;
         this.repo = repo;
         this.empresaRepository = empresaRepository;
         this.subidas = subidas;
+        this.temporales = temporales;
     }
 
     private int cupoDe(Long empresaId) {
@@ -88,7 +91,7 @@ public class VideoContenidoService {
         String ext = VideoContenidoValidador.extension(archivo.getOriginalFilename());
         VideoContenidoValidador.validarTamano(archivo.getSize());
 
-        Path temporal = Files.createTempFile("hc-video-", "." + ext);
+        Path temporal = temporales.crear("hc-video-", "." + ext);
         try {
             archivo.transferTo(temporal);
             VideoContenidoValidador.validarTamano(Files.size(temporal));

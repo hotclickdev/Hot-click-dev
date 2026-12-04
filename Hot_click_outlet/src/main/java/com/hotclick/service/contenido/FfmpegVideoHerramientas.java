@@ -43,6 +43,11 @@ public class FfmpegVideoHerramientas implements VideoHerramientas {
     long esperaPermisoSegundos = ESPERA_PERMISO_SEGUNDOS;
 
     private final ObjectMapper mapper = new ObjectMapper();
+    private final DirectorioTemporal temporales;
+
+    public FfmpegVideoHerramientas(DirectorioTemporal temporales) {
+        this.temporales = temporales;
+    }
 
     @Value("${hotclick.contenido.ffmpeg-ruta:ffmpeg}")
     String ffmpeg = "ffmpeg";
@@ -177,7 +182,7 @@ public class FfmpegVideoHerramientas implements VideoHerramientas {
         Path salida = null;
         Process proceso = null;
         try {
-            salida = Files.createTempFile("hc-ffmpeg-out-", ".bin");
+            salida = temporales.crear("hc-ffmpeg-out-", ".bin");
             proceso = new ProcessBuilder(cmd)
                 .redirectError(ProcessBuilder.Redirect.DISCARD)
                 .redirectInput(ProcessBuilder.Redirect.from(entradaNula()))
