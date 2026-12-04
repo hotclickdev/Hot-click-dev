@@ -109,4 +109,16 @@ class PublicChatContactoTest {
             "src/main/java/com/hotclick/service/contacto/ContactoPublicoPolicy.java"));
         assertThat(pol).doesNotContainPattern("\"\\d{8,}\"");
     }
+
+    @Test
+    @DisplayName("Asistente global (marketplace): habla como HotClick con el WhatsApp de soporte, nunca como una tienda")
+    void marketplaceUsaIdentidadDeHotclick() {
+        PublicChatClaudeClient c = cliente("PYME", SOPORTE_FAKE);
+        PublicChatClaudeClient.EmpresaChatInfo info = c.chatInfo(9L, true);
+        assertThat(info.nombre()).isEqualTo("HotClick");
+        assertThat(info.whatsapp()).isEqualTo(HOTCLICK_WA);
+        assertThat(c.whatsappContactText(9L, true, false)).doesNotContain(VENDEDOR_WA).contains(HOTCLICK_WA);
+        assertThat(c.businessInfoText(9L, true, false)).doesNotContain("Casa Luna 506");
+        assertThat(c.chatInfo(9L, false).nombre()).isEqualTo("Casa Luna 506");
+    }
 }
