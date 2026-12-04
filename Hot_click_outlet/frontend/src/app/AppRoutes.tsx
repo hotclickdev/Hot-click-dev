@@ -1,4 +1,5 @@
 import RedirigirConQuery, { RedirigirEmprendimientoATienda } from '@/app/RedirigirConQuery'
+import IrALandingNegocios from '@/app/IrALandingNegocios'
 import { lazy } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { ProtectedRoute, AdminHomeRoute } from '@/app/routeGuards'
@@ -11,6 +12,8 @@ import { RUTA_CUENTA_SUSPENDIDA } from '@/features/suspension/suspensionImpaga'
 import { RequiereClerk } from '@/components/auth/ClerkDisponible'
 
 // La clave de Clerk se resuelve en runtime dentro de ClerkShell (static/ va sin VITE_*).
+const RUTAS_LANDING_RETIRADAS = ['/vender', '/planes', '/emprende', '/para-emprendedores', '/para-pymes', '/negocio-plus-plan']
+
 const ClerkShell = lazy(() => import('@/components/auth/ClerkShell'))
 const SSOCallback = lazy(() => import('@/pages/SSOCallback'))
 const SSOComplete = lazy(() => import('@/pages/SSOComplete'))
@@ -85,11 +88,6 @@ const BlogPostPage = lazy(() => import('@/pages/BlogPostPage'))
 const EmprendimientosPage = lazy(() => import('@/pages/EmprendimientosPage'))
 const SectorLandingPage = lazy(() => import('@/pages/seo/SectorLandingPage'))
 const ProvinciaLandingPage = lazy(() => import('@/pages/seo/ProvinciaLandingPage'))
-const EmprendePage = lazy(() => import('@/pages/EmprendePage'))
-const VenderPage = lazy(() => import('@/pages/vender/VenderPage'))
-const PlanesPage = lazy(() => import('@/pages/planes/PlanesPage'))
-const PymeLandingPage = lazy(() => import('@/pages/planes/PymeLandingPage'))
-const NegocioPlusLandingPage = lazy(() => import('@/pages/planes/NegocioPlusLandingPage'))
 const ModeSelector = lazy(() => import('@/pages/auth/ModeSelector'))
 const POSPagoPage = lazy(() => import('@/pages/pos/POSPagoPage'))
 const RetiroPedidoPage = lazy(() => import('@/pages/pos/RetiroPedidoPage'))
@@ -176,13 +174,8 @@ export default function AppRoutes() {
       <Route path="/tiendas/:provincia" element={<ProvinciaLandingPage />} />
       <Route path="/blog" element={<BlogPage />} />
       <Route path="/blog/:slug" element={<BlogPostPage />} />
-      <Route path="/emprende" element={<EmprendePage />} />
-      {/* Alias de marketing: /para-emprendedores apunta a la misma landing, sin fragmentar SEO. */}
-      <Route path="/para-emprendedores" element={<Navigate to="/emprende" replace />} />
-      <Route path="/para-pymes" element={<PymeLandingPage />} />
-      <Route path="/planes" element={<PlanesPage />} />
-      <Route path="/vender" element={<VenderPage />} />
-      <Route path="/negocio-plus-plan" element={<NegocioPlusLandingPage />} />
+      {/* Páginas viejas de planes y /vender: todo va a la landing de negocios (el servidor también da 301). */}
+      {RUTAS_LANDING_RETIRADAS.map((ruta) => <Route key={ruta} path={ruta} element={<IrALandingNegocios />} />)}
       <Route path="/negocios" element={<EmprendimientosPage />} />
       <Route path="/emprendimientos" element={<RedirigirConQuery a="/negocios" />} />
       <Route path="/emprendimientos/:slug" element={<RedirigirEmprendimientoATienda />} />

@@ -239,7 +239,7 @@ export default function RegistroEmpresaPage() {
               </div>
             ) : null}
             <div className="mt-4 text-left">
-              <EmprendeCupoBanner compact />
+              <EmprendeCupoBanner />
             </div>
           </div>
 

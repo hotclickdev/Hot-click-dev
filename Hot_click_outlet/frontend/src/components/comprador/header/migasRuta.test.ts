@@ -8,9 +8,6 @@ const etiquetas = new Proxy({} as EtiquetasMigas, {
 describe('esRutaPrincipal', () => {
   it('oculta el cromo en el inicio y en las landings con el encabezado principal', () => {
     expect(esRutaPrincipal('/')).toBe(true)
-    expect(esRutaPrincipal('/emprende')).toBe(true)
-    expect(esRutaPrincipal('/para-pymes')).toBe(true)
-    expect(esRutaPrincipal('/planes')).toBe(true)
     expect(esRutaPrincipal('/comprar/tecnologia')).toBe(true)
     expect(esRutaPrincipal('/tiendas/san-jose')).toBe(true)
   })

@@ -21,8 +21,8 @@ const ACCIONES: ReadonlyArray<{ clave: string; abrir: () => void }> = [
 function BannerVendedor() {
   const { t } = useTranslation()
   return (
-    <Link
-      to={RUTA_VENDE}
+    <a
+      href={RUTA_VENDE}
       className="flex flex-col gap-[2px] bg-hc-blue-900 p-4 lg:flex-row lg:items-center lg:justify-between lg:px-8 lg:py-[22px] xl:px-[max(120px,calc((100%_-_1200px)/2))]"
     >
       <span className="flex flex-col gap-[2px] whitespace-nowrap">
@@ -37,7 +37,7 @@ function BannerVendedor() {
         {t('comprador.footer.bannerCta')}
         <IconoFigma src={ICONOS_COMPRADOR.bannerFlecha} size={16} />
       </span>
-    </Link>
+    </a>
   )
 }
 

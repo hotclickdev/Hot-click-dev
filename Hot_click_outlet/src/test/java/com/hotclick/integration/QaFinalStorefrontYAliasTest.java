@@ -40,16 +40,20 @@ class QaFinalStorefrontYAliasTest extends BaseIntegrationTest {
     }
 
     @Test
-    @DisplayName("F1: /para-emprendedores, con barra final y con query dan 301 a /emprende, sin autenticar")
+    @DisplayName("F1: /para-emprendedores y las landings de planes dan 301 a /para-negocios, sin autenticar")
     void paraEmprendedoresRedirige() throws Exception {
         mockMvc.perform(get("/para-emprendedores"))
-            .andExpect(status().isMovedPermanently()).andExpect(header().string("Location", "/emprende"));
+            .andExpect(status().isMovedPermanently()).andExpect(header().string("Location", "/para-negocios"));
         mockMvc.perform(get("/para-emprendedores/"))
-            .andExpect(status().isMovedPermanently()).andExpect(header().string("Location", "/emprende"));
+            .andExpect(status().isMovedPermanently()).andExpect(header().string("Location", "/para-negocios"));
         mockMvc.perform(get("/para-emprendedores/?x=1"))
-            .andExpect(status().isMovedPermanently()).andExpect(header().string("Location", "/emprende?x=1"));
+            .andExpect(status().isMovedPermanently()).andExpect(header().string("Location", "/para-negocios?x=1"));
         mockMvc.perform(get("/para-emprendedores?x=1"))
-            .andExpect(status().isMovedPermanently()).andExpect(header().string("Location", "/emprende?x=1"));
+            .andExpect(status().isMovedPermanently()).andExpect(header().string("Location", "/para-negocios?x=1"));
+        for (String ruta : new String[] {"/emprende", "/para-pymes", "/negocio-plus-plan", "/planes", "/vender"}) {
+            mockMvc.perform(get(ruta))
+                .andExpect(status().isMovedPermanently()).andExpect(header().string("Location", "/para-negocios"));
+        }
     }
 
     @Test
