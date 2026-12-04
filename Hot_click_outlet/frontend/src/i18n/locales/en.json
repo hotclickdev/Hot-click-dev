@@ -2175,6 +2175,184 @@
     "disponible": "Available · {{count}} left",
     "nota": "You came here from the “We saved your order” email."
   },
+  "contenido": {
+    "menu": "Content",
+    "titulo": "Content",
+    "subtitulo": "Photos, videos and tips to show your business. We review them before publishing.",
+    "nuevo": "New content",
+    "cargando": "Loading your content…",
+    "errorCarga": "We could not load your content. Try again.",
+    "reintentar": "Try again",
+    "vacio": "You have no content yet",
+    "vacioDetalle": "Tell how you work, share a tip or show ideas for using your products. It is the best way to get known.",
+    "editar": "Edit",
+    "borrar": "Delete",
+    "borrarPregunta": "Delete “{{titulo}}”? This cannot be undone.",
+    "borrarSi": "Yes, delete",
+    "cancelar": "Cancel",
+    "errorBorrar": "We could not delete the content. Try again.",
+    "vistas_one": "{{count}} view",
+    "vistas_other": "{{count}} views",
+    "sinTitulo": "No title",
+    "estado": {
+      "BORRADOR": "Draft",
+      "EN_REVISION": "In review",
+      "PUBLICADO": "Published",
+      "RECHAZADO": "Rejected"
+    },
+    "motivoRechazo": "Reason: {{motivo}}",
+    "tipos": {
+      "DETRAS": {
+        "titulo": "Behind the scenes",
+        "detalle": "Your workshop, kitchen or shop at work"
+      },
+      "CONSEJO": {
+        "titulo": "Tip",
+        "detalle": "Something useful you know about what you sell"
+      },
+      "USO": {
+        "titulo": "Ideas and uses",
+        "detalle": "Different ways to use your products"
+      },
+      "HISTORIA": {
+        "titulo": "Story",
+        "detalle": "How your business started and what makes it different"
+      }
+    },
+    "form": {
+      "tituloNuevo": "New content",
+      "tituloEditar": "Edit content",
+      "volver": "Back to content",
+      "paso": "Step {{actual}} of {{total}}",
+      "navegacion": "Form steps",
+      "pasos": {
+        "tipo": "Type",
+        "medios": "Photos or video",
+        "texto": "Text",
+        "productos": "Products"
+      },
+      "atras": "Back",
+      "siguiente": "Next",
+      "guardarBorrador": "Save draft",
+      "publicar": "Publish",
+      "guardando": "Saving…",
+      "publicando": "Publishing…",
+      "guardado": "Draft saved",
+      "editarAviso": "If you edit published content it goes back to draft until you publish it again.",
+      "errorGuardar": "We could not save. Try again.",
+      "tipoPregunta": "What do you want to tell?",
+      "arregla": "Check what is marked before continuing."
+    },
+    "reglas": {
+      "titulo": "What your photos should look like",
+      "bien1": "Your workshop or kitchen at work",
+      "bien2": "The product alone, with no background or a plain one",
+      "bien3": "Clothes worn by a person",
+      "mal1": "Text, prices or logos on top",
+      "mal2": "Photos from other websites",
+      "okLabel": "Yes",
+      "noLabel": "No",
+      "entendi": "Got it",
+      "pendiente": "Check “Got it” to enable uploads."
+    },
+    "medios": {
+      "pestanas": "How to add media",
+      "fotos": "Photos",
+      "subirVideo": "Upload video",
+      "pegarEnlace": "Paste link",
+      "fotosContador": "{{cantidad}} of {{max}} photos",
+      "elegirFotos": "Choose photos",
+      "fotosAyuda": "JPG, PNG or WebP, up to 10 MB each.",
+      "subiendoFoto": "Uploading photo…",
+      "enRevision": "In review",
+      "enRevisionAyuda": "This photo is reviewed before it shows. You can keep going.",
+      "quitar": "Remove photo",
+      "quitarFondo": "Remove background",
+      "descartarAviso": "Close notice",
+      "rechazada": "{{nombre}} was not added",
+      "limiteFotos": "You already have the maximum of {{max}} photos.",
+      "elegirVideo": "Choose video",
+      "videoAyuda": "A short video of your business. We review it before showing it.",
+      "subiendoVideo": "Uploading video",
+      "progreso": "{{porcentaje}} %",
+      "videoListo": "Video uploaded",
+      "videoListoRevision": "Video uploaded, it goes to review",
+      "quitarVideo": "Remove video",
+      "enlaceEtiqueta": "Video link",
+      "enlaceAyuda": "YouTube, Instagram or TikTok.",
+      "enlacePlaceholder": "https://www.youtube.com/watch?v=…",
+      "sugerirEnlace": "The video cannot be uploaded right now. Try pasting a link.",
+      "irAEnlace": "Paste a link",
+      "videoExclusivo": "Only one video is allowed: remove the current one to add another.",
+      "videoPosterAlt": "Video image",
+      "fotoAlt": "Photo {{n}}"
+    },
+    "texto": {
+      "tituloEtiqueta": "Title",
+      "tituloAyuda": "Short and clear, the way you would say it.",
+      "introEtiqueta": "Introduction",
+      "introAyuda": "Say what it is about in a few lines.",
+      "pasosTitulo": "Steps or ideas (optional)",
+      "pasoEtiqueta": "Step {{n}}",
+      "agregarPaso": "Add step",
+      "quitarPaso": "Remove step {{n}}",
+      "contador": "{{actual}} of {{max}}"
+    },
+    "productos": {
+      "titulo": "Related products",
+      "ayuda": "Choose up to {{max}} products from your catalog. They show next to the content.",
+      "cargando": "Loading your products…",
+      "error": "We could not load your products.",
+      "vacio": "You have no products in your catalog yet.",
+      "contador": "{{cantidad}} of {{max}} chosen",
+      "vistaPrevia": "Preview",
+      "ejemplo": "example",
+      "sinImagen": "No image"
+    },
+    "publicacion": {
+      "PUBLICADO": "Content published",
+      "EN_REVISION": "In review, we will let you know"
+    },
+    "errores": {
+      "generico": "We could not complete the upload. Try again.",
+      "demasiadasSubidas": "You uploaded many files in a row. Try again in a few minutes",
+    "cupoVideos": "You already used all the videos your plan includes.",
+      "grande": "The file is too large.",
+      "videoNoDisponible": "Video upload is not available right now. Try pasting a link."
+    },
+    "validacion": {
+      "tipoRequerido": "Choose a content type.",
+      "tituloRequerido": "Write a title.",
+      "tituloLargo": "The title can have up to {{max}} characters.",
+      "introRequerida": "Write an introduction to publish.",
+      "introLarga": "The introduction can have up to {{max}} characters.",
+      "muchosPasos": "You can add up to {{max}} steps.",
+      "pasoLargo": "Each step can have up to {{max}} characters.",
+      "muchasFotos": "You can upload up to {{max}} photos.",
+      "videoDoble": "Choose an uploaded video or a link, not both.",
+      "enlaceNoPermitido": "The video must be a YouTube, Instagram or TikTok link.",
+      "muchosProductos": "You can choose up to {{max}} products.",
+      "faltanMedios": "To publish, add at least one photo or a video."
+    },
+    "admin": {
+      "pestanaFotos": "Photos",
+      "pestana": "Content in review",
+      "pestanas": "Moderation view",
+      "vacio": "There is no content in review.",
+      "errorCarga": "Could not load the content in review.",
+      "negocio": "Business {{id}}",
+      "videoEnlace": "Seller video link",
+      "videoRevisionAlt": "Video in review",
+      "intro": "Introduction",
+      "pasos": "Steps",
+      "aprobar": "Approve",
+      "rechazar": "Reject",
+      "motivo": "Reason if you reject",
+      "contenidoCambio": "The seller changed this content; review it again",
+    "errorDecision": "Could not save the decision.",
+      "enRevisionConteo": "{{count}} in review"
+    }
+  },
   "multiImagePicker": {
     "label": "Product photos",
     "maxPhotos": "Maximum {{max}} photos",
