@@ -20,6 +20,7 @@ public class ProductoUpdater {
     @Autowired private ProductoGuardadoNotifier guardadoNotifier;
     @Autowired private ProductoCambioAuditoria cambioAuditoria;
     @Autowired(required = false) private com.hotclick.service.contacto.ContactoPublicoService contactoPublico;
+    @Autowired(required = false) private com.hotclick.service.moderacion.ProductoOcultoPorFoto ocultoPorFoto;
 
     public Producto actualizarProducto(Object source, Long id, ProductoRequestDTO dto, String adminCorreo) {
         // Leer empresaId una sola vez antes del loop: evita LazyInitializationException
@@ -40,6 +41,7 @@ public class ProductoUpdater {
                     com.hotclick.utils.VideoUrlPermitida.exigirSegunPlan(dto.getVideoUrl(), contactoPublico.permiteContacto(empresaId));
                 }
                 dtoMapper.mapDtoToProducto(dto, p);
+                java.util.Set<String> fotos = aplicarOcultoPorFoto(p);
                 if (dto.getCategoriaId() != null) {
                     p.setCategoria(categoriaRepository.findById(dto.getCategoriaId())
                         .orElseThrow(() -> new RecursoNoEncontradoException("Categoría", dto.getCategoriaId())));
@@ -48,6 +50,7 @@ public class ProductoUpdater {
                     p.setBodega(bodegaNueva);
                 }
                 Producto saved = productoRepository.save(p);
+                if (fotos != null) ocultoPorFoto.cerrarResueltos(id, fotos);
                 cambioAuditoria.anotar(saved, empresaId, nombreAntes, precioAntes, stockAntes);
                 cacheEvictor.evictDashboard(empresaId);
                 cacheEvictor.evictProductosPublicos();
@@ -63,5 +66,26 @@ public class ProductoUpdater {
                 }
             }
         }
+    }
+
+    /**
+     * Producto oculto porque el filtro rechazó una de sus fotos: sigue oculto mientras tenga esa foto; si el vendedor
+     * la cambió, vuelve a mostrarse (este flujo solo oculta productos que estaban visibles). Devuelve las fotos
+     * actuales si hay ocultamientos que cerrar después de guardar, o null.
+     */
+    private java.util.Set<String> aplicarOcultoPorFoto(Producto p) {
+        if (ocultoPorFoto == null) return null;
+        java.util.Set<String> fotos = ocultoPorFoto.urlsActuales(p.getId(), p.getImagenPrincipalUrl());
+        return switch (ocultoPorFoto.evaluar(p.getId(), fotos)) {
+            case SIGUE_OCULTO -> {
+                p.setVisibleCatalogo(false);
+                yield null;
+            }
+            case PUEDE_MOSTRARSE -> {
+                p.setVisibleCatalogo(true);
+                yield fotos;
+            }
+            case SIN_OCULTAMIENTO -> null;
+        };
     }
 }

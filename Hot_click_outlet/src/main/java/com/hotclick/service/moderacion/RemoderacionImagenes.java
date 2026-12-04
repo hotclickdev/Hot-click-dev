@@ -12,8 +12,9 @@ import java.util.Set;
 
 /**
  * Re-moderación manual de las fotos de producto ya publicadas (las ~470 de antes del filtro).
- * Analiza hasta {@code limite} fotos que todavía no tienen fila. Solo registra: nunca despublica ni cambia
- * productos; el admin decide en la pestaña Imágenes. Se puede llamar muchas veces; retoma donde quedó.
+ * Analiza hasta {@code limite} fotos que todavía no tienen fila. No borra fotos. Si una queda rechazada, en
+ * modo activo el producto visible que la usa se oculta y se avisa ({@link ProductoOcultoPorFoto}); en sombra solo
+ * se registra. El admin decide en la pestaña Imágenes. Se puede llamar muchas veces; retoma donde quedó.
  * Ver {@code scripts/remoderar-imagenes.sh}.
  */
 @Service

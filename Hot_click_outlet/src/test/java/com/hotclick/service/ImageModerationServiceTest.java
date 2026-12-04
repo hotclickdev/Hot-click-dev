@@ -214,6 +214,51 @@ class ImageModerationServiceTest {
     }
 
     @Test
+    @DisplayName("admin rechaza en modo activo → pide ocultar los productos publicados que usan la foto")
+    void adminRechazaActivoOcultaProductos() {
+        var oculto = mock(com.hotclick.service.moderacion.ProductoOcultoPorFoto.class);
+        service.setOcultoPorFoto(oculto);
+        service.modo = "activo";
+        ImagenModerada f = new ImagenModerada();
+        f.setId(8L);
+        when(repo.findById(8L)).thenReturn(Optional.of(f));
+
+        service.rechazar(8L, 1L, "no corresponde");
+
+        verify(oculto).alRechazar(f, true);
+    }
+
+    @Test
+    @DisplayName("admin rechaza en modo sombra → solo registra (ocultar con modoActivo=false)")
+    void adminRechazaSombraNoOculta() {
+        var oculto = mock(com.hotclick.service.moderacion.ProductoOcultoPorFoto.class);
+        service.setOcultoPorFoto(oculto);
+        service.modo = "sombra";
+        ImagenModerada f = new ImagenModerada();
+        f.setId(9L);
+        when(repo.findById(9L)).thenReturn(Optional.of(f));
+
+        service.rechazar(9L, 1L, null);
+
+        verify(oculto).alRechazar(f, false);
+    }
+
+    @Test
+    @DisplayName("admin aprueba → restaura los productos que este flujo ocultó")
+    void adminApruebaRestaura() {
+        var oculto = mock(com.hotclick.service.moderacion.ProductoOcultoPorFoto.class);
+        service.setOcultoPorFoto(oculto);
+        ImagenModerada f = new ImagenModerada();
+        f.setId(11L);
+        f.setEstado(ImagenModerada.RECHAZADA);
+        when(repo.findById(11L)).thenReturn(Optional.of(f));
+
+        service.aprobar(11L, 2L);
+
+        verify(oculto).alAprobar(f, 2L);
+    }
+
+    @Test
     @DisplayName("re-moderación: analiza solo las fotos sin fila, respeta el límite y nunca toca el bucket público")
     void remoderacion() throws Exception {
         when(storage.prefijoUrlPublica()).thenReturn("https://cdn.test");

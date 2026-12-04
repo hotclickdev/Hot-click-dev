@@ -5145,3 +5145,18 @@ CREATE TABLE IF NOT EXISTS hot_click_fondo_blanco_uso_tb (
     usados         INTEGER  NOT NULL DEFAULT 0,
     CONSTRAINT uq_fondo_blanco_uso_empresa_mes UNIQUE (fk_id_empresa, anio, mes)
 );
+
+-- V297 (4-dic-2026): producto oculto porque el filtro rechazó una de sus fotos (modo activo).
+CREATE TABLE IF NOT EXISTS hot_click_producto_oculto_foto_tb (
+    id_oculto        BIGSERIAL PRIMARY KEY,
+    fk_id_producto   BIGINT       NOT NULL,
+    fk_id_imagen     BIGINT       NOT NULL,
+    motivo           VARCHAR(200),
+    oculto_en        TIMESTAMP    NOT NULL DEFAULT now(),
+    restaurado_en    TIMESTAMP,
+    restaurado_por   VARCHAR(40)
+);
+CREATE INDEX IF NOT EXISTS ix_producto_oculto_foto_producto
+    ON hot_click_producto_oculto_foto_tb (fk_id_producto) WHERE restaurado_en IS NULL;
+CREATE INDEX IF NOT EXISTS ix_producto_oculto_foto_imagen
+    ON hot_click_producto_oculto_foto_tb (fk_id_imagen) WHERE restaurado_en IS NULL;
