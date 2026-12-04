@@ -10,6 +10,9 @@ import FormularioPorPasos from './FormularioPorPasos'
 import type { PasoFormulario } from './formularioPorPasosHelpers'
 import { Campo, Chip, EncabezadoPagina } from './ui'
 import { useSellerRuta } from './SellerPlanContext'
+import SelectorEstiloTienda from '@/pages/tienda/SelectorEstiloTienda'
+import { esEstiloTienda } from '@/pages/tienda/tiendaTheme'
+import { navegacionV2Activa } from '@/config/featureFlags'
 import iconCamara from './assets/icon-camara.svg'
 import {
   CATEGORIAS_NEGOCIO,
@@ -50,13 +53,15 @@ export function DatosNegocioPage({
   const [paso, setPaso] = useState(0)
   const [form, setForm] = useState<FormNegocio>(FORM_NEGOCIO_INICIAL)
   const [descRaw, setDescRaw] = useState('')
+  const [estilo, setEstilo] = useState('')
+  const v2 = navegacionV2Activa()
   const [cargando, setCargando] = useState(true)
   const [guardando, setGuardando] = useState(false)
   const idPaso = PASOS[paso]?.id
   const destino = rutaExito ?? volverA
 
   useEffect(() => {
-    void cargarPerfil(setForm, setDescRaw, setCargando, toast)
+    void cargarPerfil(setForm, setDescRaw, setCargando, toast, setEstilo)
   }, [toast])
 
   function setCampo(campo: keyof FormNegocio) {
@@ -73,7 +78,8 @@ export function DatosNegocioPage({
   async function guardar() {
     setGuardando(true)
     try {
-      await empresaService.updatePerfil(bodyPerfilDesdeForm(form, descRaw))
+      const body = bodyPerfilDesdeForm(form, descRaw)
+      await empresaService.updatePerfil(v2 ? { ...body, estiloTienda: estilo } : body)
       limpiarExtrasLocal()
       toast({ message: 'Datos del negocio guardados', type: 'success' })
       navigate(destino)
@@ -119,6 +125,9 @@ export function DatosNegocioPage({
                   </Chip>
                 ))}
               </div>
+              {v2 ? (
+                <SelectorEstiloTienda valor={estilo} onCambiar={setEstilo} nombreNegocio={form.nombre} categoria={form.categoria} />
+              ) : null}
               <Archivo etiqueta="Logo del negocio" nombre={PLACEHOLDER_LOGO} />
               <Archivo etiqueta="Banner de portada" nombre={PLACEHOLDER_BANNER} />
             </>
@@ -189,6 +198,7 @@ async function cargarPerfil(
   setDescRaw: (v: string) => void,
   setCargando: (v: boolean) => void,
   toast: ReturnType<typeof useToast>,
+  setEstilo: (v: string) => void,
 ) {
   try {
     const { data } = await empresaService.getPerfil()
@@ -198,6 +208,7 @@ async function cargarPerfil(
       return
     }
     setDescRaw(empresa.descripcion ?? '')
+    setEstilo(esEstiloTienda(empresa.estiloTienda) ? empresa.estiloTienda : '')
     setForm(formDesdeEmpresa(empresa))
   } catch {
     setForm(formConExtrasOffline())

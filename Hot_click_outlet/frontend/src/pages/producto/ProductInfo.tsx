@@ -16,6 +16,9 @@ import { AvisameAgotado } from './ProductAgotado'
 import AccionesCompra from './AccionesCompra'
 import BloqueEntregaPago from './BloqueEntregaPago'
 import PreguntaProducto from './PreguntaProducto'
+import AsesorProductoInline from './AsesorProductoInline'
+import LoImportante from './LoImportante'
+import { navegacionV2Activa } from '@/config/featureFlags'
 import ReportarProductoButton from './ReportarProductoButton'
 
 type ProductInfoProps = {
@@ -130,7 +133,14 @@ export default function ProductInfo({
       {!agotado && (
         <>
           <BloqueEntregaPago />
-          <PreguntaProducto product={product} />
+          {navegacionV2Activa() ? (
+            <>
+              <LoImportante product={product} />
+              <AsesorProductoInline product={product} />
+            </>
+          ) : (
+            <PreguntaProducto product={product} />
+          )}
         </>
       )}
 

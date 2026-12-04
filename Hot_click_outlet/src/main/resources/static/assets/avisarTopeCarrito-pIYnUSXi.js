@@ -1,0 +1,1 @@
+import{G as e}from"./index-B7d3gaiz.js";function t(t,n){return t?!0:(n(e),!1)}export{t};
