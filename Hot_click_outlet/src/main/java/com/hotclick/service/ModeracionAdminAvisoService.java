@@ -55,6 +55,7 @@ public class ModeracionAdminAvisoService {
     public void avisarProductoOcultoPorFoto(Long productoId, String productoNombre, Long empresaId, Long imagenId) {
         enviar("🙈 *Producto oculto por foto rechazada*\n\n"
             + esc(productoNombre != null ? productoNombre : "Producto") + " · producto #" + productoId
+            // tenant-global-ok: aviso solo al canal ops del ADMIN de plataforma; empresaId es informativo y no filtra datos
             + " · empresa " + (empresaId != null ? empresaId : "—") + "\n"
             + "Registro de moderación: #" + imagenId + "\n"
             + "Si aprobás la foto, el producto vuelve a mostrarse.\n"

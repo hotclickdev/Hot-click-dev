@@ -56,11 +56,11 @@ public class ProductoImagenService {
         if (esPrincipal) {
             producto.setImagenPrincipalUrl(urlImagen);
             productoRepository.save(producto);
+            // Solo cambiar la principal puede quitar una foto rechazada; agregar a la galería nunca la quita.
+            revisarOcultoPorFoto(productoId);
         }
 
-        ProductoImagen guardada = imagenRepository.save(img);
-        revisarOcultoPorFoto(productoId);
-        return guardada;
+        return imagenRepository.save(img);
     }
 
     @Transactional

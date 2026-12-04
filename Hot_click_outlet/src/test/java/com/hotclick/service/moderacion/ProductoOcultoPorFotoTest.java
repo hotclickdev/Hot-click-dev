@@ -1,12 +1,9 @@
 package com.hotclick.service.moderacion;
 
 import com.hotclick.model.Empresa;
-import com.hotclick.model.ImagenModeracionEvento;
 import com.hotclick.model.ImagenModerada;
 import com.hotclick.model.Producto;
-import com.hotclick.model.ProductoOcultoFoto;
 import com.hotclick.repository.ImagenModeracionEventoRepository;
-import com.hotclick.repository.ImagenModeradaRepository;
 import com.hotclick.repository.ProductoImagenRepository;
 import com.hotclick.repository.ProductoOcultoFotoRepository;
 import com.hotclick.repository.ProductoRepository;
@@ -18,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.transaction.PlatformTransactionManager;
 
 import java.util.List;
 import java.util.Optional;
@@ -41,7 +39,6 @@ class ProductoOcultoPorFotoTest {
     private ProductoOcultoFotoRepository ocultos;
     private ProductoRepository productos;
     private ProductoImagenRepository galeria;
-    private ImagenModeradaRepository imagenes;
     private ImagenModeracionEventoRepository eventos;
     private ModeracionAvisoService vendedor;
     private TelegramService telegram;
@@ -55,13 +52,13 @@ class ProductoOcultoPorFotoTest {
         ocultos = mock(ProductoOcultoFotoRepository.class);
         productos = mock(ProductoRepository.class);
         galeria = mock(ProductoImagenRepository.class);
-        imagenes = mock(ImagenModeradaRepository.class);
         eventos = mock(ImagenModeracionEventoRepository.class);
         vendedor = mock(ModeracionAvisoService.class);
         telegram = mock(TelegramService.class);
         cache = mock(ProductoCacheEvictor.class);
-        var avisos = new ProductoOcultoPorFoto.AvisosProductoOculto(vendedor, new ModeracionAdminAvisoService(telegram));
-        service = new ProductoOcultoPorFoto(ocultos, productos, galeria, imagenes, eventos, avisos, cache);
+        var avisos = new AvisosProductoOculto(vendedor, new ModeracionAdminAvisoService(telegram));
+        service = new ProductoOcultoPorFoto(ocultos, productos, galeria, eventos, avisos, cache,
+            mock(PlatformTransactionManager.class));
 
         fila = new ImagenModerada();
         fila.setId(55L);
@@ -70,7 +67,6 @@ class ProductoOcultoPorFotoTest {
         fila.setUrlPublica(URL_FOTO);
         fila.setEstado(ImagenModerada.RECHAZADA);
         fila.setMotivo(PoliticaModeracionImagen.MOTIVO_SEXUAL);
-        when(imagenes.findById(55L)).thenReturn(Optional.of(fila));
 
         producto = new Producto();
         producto.setId(10L);
@@ -84,20 +80,17 @@ class ProductoOcultoPorFotoTest {
     }
 
     @Test
-    @DisplayName("modo activo + rechazo: oculta el producto visible, guarda el motivo y avisa al vendedor y al admin sin la foto")
+    @DisplayName("modo activo + rechazo: oculta por lote, guarda el motivo y avisa al vendedor y al admin sin la foto")
     void activoOcultaYAvisa() {
         when(ocultos.productosVisiblesConFoto(anyCollection(), anyString())).thenReturn(List.of(10L));
-        when(ocultos.ocultarSiVisible(10L)).thenReturn(1);
+        when(ocultos.bloquearVisibles(List.of(10L))).thenReturn(List.of(10L));
+        when(productos.findAllById(List.of(10L))).thenReturn(List.of(producto));
 
         service.alRechazar(fila, true);
 
-        verify(ocultos).ocultarSiVisible(10L);
-        ArgumentCaptor<ProductoOcultoFoto> oc = ArgumentCaptor.forClass(ProductoOcultoFoto.class);
-        verify(ocultos).save(oc.capture());
-        assertThat(oc.getValue().getProductoId()).isEqualTo(10L);
-        assertThat(oc.getValue().getImagenId()).isEqualTo(55L);
-        assertThat(oc.getValue().getMotivo()).isEqualTo(PoliticaModeracionImagen.MOTIVO_SEXUAL);
-        assertThat(oc.getValue().getRestauradoEn()).isNull();
+        verify(ocultos).ocultarTodos(List.of(10L));
+        verify(ocultos).registrarOcultos(List.of(10L), 55L, PoliticaModeracionImagen.MOTIVO_SEXUAL);
+        verify(eventos).registrarPorProducto(List.of(10L), 55L, ProductoOcultoPorFoto.ACCION_OCULTADO, "");
 
         verify(vendedor).avisarProductoModerado(7L, "Camisa roja", true, ProductoOcultoPorFoto.TEXTO_VENDEDOR);
         assertThat(ProductoOcultoPorFoto.TEXTO_VENDEDOR)
@@ -119,6 +112,7 @@ class ProductoOcultoPorFotoTest {
         ArgumentCaptor<java.util.Collection<String>> urls = ArgumentCaptor.forClass(java.util.Collection.class);
         verify(ocultos).productosVisiblesConFoto(urls.capture(), eq("/api/public/imagenes/" + UUID_FOTO));
         assertThat(urls.getValue()).contains(URL_FOTO, "/api/public/imagenes/" + UUID_FOTO);
+        verify(ocultos, never()).bloquearVisibles(anyCollection());
     }
 
     @Test
@@ -128,25 +122,24 @@ class ProductoOcultoPorFotoTest {
 
         service.alRechazar(fila, false);
 
-        verify(ocultos, never()).ocultarSiVisible(anyLong());
-        verify(ocultos, never()).save(any());
+        verify(ocultos, never()).ocultarTodos(anyCollection());
+        verify(ocultos, never()).registrarOcultos(anyCollection(), anyLong(), any());
         verifyNoInteractions(vendedor, telegram);
-        ArgumentCaptor<ImagenModeracionEvento> ev = ArgumentCaptor.forClass(ImagenModeracionEvento.class);
-        verify(eventos).save(ev.capture());
-        assertThat(ev.getValue().getAccion()).isEqualTo(ProductoOcultoPorFoto.ACCION_HABRIA);
-        assertThat(ev.getValue().getDetalle()).contains("producto #10");
+        verify(eventos).registrarPorProducto(List.of(10L), 55L, ProductoOcultoPorFoto.ACCION_HABRIA,
+            ProductoOcultoPorFoto.SUFIJO_SOMBRA);
     }
 
     @Test
     @DisplayName("producto ya oculto: no cambia, no se registra ocultamiento ni se avisa")
     void yaOcultoNoCambia() {
         when(ocultos.productosVisiblesConFoto(anyCollection(), anyString())).thenReturn(List.of(10L));
-        when(ocultos.ocultarSiVisible(10L)).thenReturn(0); // se ocultó entre la consulta y el UPDATE
+        when(ocultos.bloquearVisibles(List.of(10L))).thenReturn(List.of()); // se ocultó entre la consulta y el lock
 
         service.alRechazar(fila, true);
 
-        verify(ocultos, never()).save(any());
-        verifyNoInteractions(vendedor, telegram);
+        verify(ocultos, never()).ocultarTodos(anyCollection());
+        verify(ocultos, never()).registrarOcultos(anyCollection(), anyLong(), any());
+        verifyNoInteractions(vendedor, telegram, cache);
     }
 
     @Test
@@ -162,38 +155,38 @@ class ProductoOcultoPorFotoTest {
     }
 
     @Test
-    @DisplayName("aprobación del admin: vuelve a mostrar el producto que este flujo ocultó")
+    @DisplayName("aprobación del admin: cierra los ocultamientos de la foto y vuelve a mostrar por lote")
     void aprobacionRestaura() {
-        ProductoOcultoFoto o = new ProductoOcultoFoto(10L, 55L, "x");
-        when(ocultos.findByImagenIdAndRestauradoEnIsNull(55L)).thenReturn(List.of(o));
-        when(ocultos.existsByProductoIdAndRestauradoEnIsNull(10L)).thenReturn(false);
-        when(ocultos.mostrar(10L)).thenReturn(1);
+        when(ocultos.productosOcultosPorFoto(55L)).thenReturn(List.of(10L));
+        when(ocultos.conOcultamientoVigente(List.of(10L))).thenReturn(List.of());
+        when(ocultos.mostrarTodos(List.of(10L))).thenReturn(1);
 
         service.alAprobar(fila, 3L);
 
-        verify(ocultos).mostrar(10L);
-        assertThat(o.getRestauradoEn()).isNotNull();
-        assertThat(o.getRestauradoPor()).isEqualTo("admin:3");
+        verify(ocultos).cerrarPorFoto(eq(55L), eq("admin:3"), any());
+        verify(ocultos).mostrarTodos(List.of(10L));
         verify(cache).evictProductosPublicos();
     }
 
     @Test
     @DisplayName("aprobación del admin: si el producto tiene otra foto rechazada, sigue oculto")
     void aprobacionConOtraFotoRechazadaNoRestaura() {
-        ProductoOcultoFoto o = new ProductoOcultoFoto(10L, 55L, "x");
-        when(ocultos.findByImagenIdAndRestauradoEnIsNull(55L)).thenReturn(List.of(o));
-        when(ocultos.existsByProductoIdAndRestauradoEnIsNull(10L)).thenReturn(true);
+        when(ocultos.productosOcultosPorFoto(55L)).thenReturn(List.of(10L));
+        when(ocultos.conOcultamientoVigente(List.of(10L))).thenReturn(List.of(10L));
 
         service.alAprobar(fila, 3L);
 
-        verify(ocultos, never()).mostrar(anyLong());
+        verify(ocultos, never()).mostrarTodos(anyCollection());
+        verifyNoInteractions(cache);
     }
 
     @Test
     @DisplayName("aprobación del admin de una foto que no ocultó nada: no toca productos (no muestra los que ya estaban ocultos)")
     void aprobacionSinOcultamientoNoMuestra() {
-        when(ocultos.findByImagenIdAndRestauradoEnIsNull(55L)).thenReturn(List.of());
+        when(ocultos.productosOcultosPorFoto(55L)).thenReturn(List.of());
         service.alAprobar(fila, 3L);
+        verify(ocultos, never()).cerrarPorFoto(anyLong(), anyString(), any());
+        verify(ocultos, never()).mostrarTodos(anyCollection());
         verifyNoInteractions(productos);
     }
 
@@ -202,22 +195,21 @@ class ProductoOcultoPorFotoTest {
     void vendedorCambiaFotoRestaura() {
         producto.setVisibleCatalogo(false);
         producto.setImagenPrincipalUrl("https://cdn.test/productos/foto-nueva.png");
-        ProductoOcultoFoto o = new ProductoOcultoFoto(10L, 55L, "x");
-        when(ocultos.findByProductoIdAndRestauradoEnIsNull(10L)).thenReturn(List.of(o));
+        when(ocultos.fotosQueLoOcultan(10L)).thenReturn(List.of(fila));
 
         service.revisarTrasCambioDeFotos(10L);
 
         assertThat(producto.getVisibleCatalogo()).isTrue();
-        assertThat(o.getRestauradoPor()).isEqualTo(ProductoOcultoPorFoto.ACTOR_VENDEDOR);
+        verify(ocultos).cerrarDeProducto(eq(10L), eq(List.of(55L)), eq(ProductoOcultoPorFoto.ACTOR_VENDEDOR), any());
         verify(productos).save(producto);
+        verify(cache).evictProductosPublicos();
     }
 
     @Test
     @DisplayName("con la foto rechazada todavía puesta (galería o 'en revisión') no se puede volver a publicar")
     void conFotoRechazadaNoPublica() {
         producto.setVisibleCatalogo(false);
-        ProductoOcultoFoto o = new ProductoOcultoFoto(10L, 55L, "x");
-        when(ocultos.findByProductoIdAndRestauradoEnIsNull(10L)).thenReturn(List.of(o));
+        when(ocultos.fotosQueLoOcultan(10L)).thenReturn(List.of(fila));
         when(galeria.urlsDeProducto(10L)).thenReturn(List.of("https://hotclick.lat/api/public/imagenes/" + UUID_FOTO));
 
         service.revisarTrasCambioDeFotos(10L);
@@ -229,13 +221,23 @@ class ProductoOcultoPorFotoTest {
             .hasMessage(ProductoOcultoPorFoto.TEXTO_BLOQUEO);
         assertThat(service.evaluar(10L, Set.of(URL_FOTO))).isEqualTo(ProductoOcultoPorFoto.Estado.SIGUE_OCULTO);
         assertThat(service.evaluar(10L, Set.of())).isEqualTo(ProductoOcultoPorFoto.Estado.PUEDE_MOSTRARSE);
+        verify(ocultos, never()).cerrarDeProducto(anyLong(), anyCollection(), anyString(), any());
+    }
+
+    @Test
+    @DisplayName("publicar sin la foto rechazada: se cierra el ocultamiento y no se frena")
+    void sinFotoRechazadaPublicaYCierra() {
+        when(ocultos.fotosQueLoOcultan(10L)).thenReturn(List.of(fila));
+        service.exigirPuedePublicar(10L, "https://cdn.test/otra.png");
+        verify(ocultos).cerrarDeProducto(eq(10L), eq(List.of(55L)), eq(ProductoOcultoPorFoto.ACTOR_VENDEDOR), any());
     }
 
     @Test
     @DisplayName("producto sin ocultamiento: publicar no se frena")
     void sinOcultamientoPublica() {
-        when(ocultos.findByProductoIdAndRestauradoEnIsNull(10L)).thenReturn(List.of());
+        when(ocultos.fotosQueLoOcultan(10L)).thenReturn(List.of());
         service.exigirPuedePublicar(10L, URL_FOTO);
         assertThat(service.evaluar(10L, Set.of(URL_FOTO))).isEqualTo(ProductoOcultoPorFoto.Estado.SIN_OCULTAMIENTO);
+        verify(ocultos, never()).cerrarDeProducto(anyLong(), anyCollection(), anyString(), any());
     }
 }
