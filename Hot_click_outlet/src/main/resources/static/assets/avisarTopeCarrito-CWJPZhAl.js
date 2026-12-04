@@ -1,1 +1,0 @@
-import{G as e}from"./index-D2pFH87k.js";function t(t,n){return t?!0:(n(e),!1)}export{t};
