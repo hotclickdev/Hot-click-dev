@@ -2175,6 +2175,184 @@
     "disponible": "Disponível · restam {{count}}",
     "nota": "Você chegou aqui pelo e-mail “Guardamos o seu pedido”."
   },
+  "contenido": {
+    "menu": "Conteúdo",
+    "titulo": "Conteúdo",
+    "subtitulo": "Fotos, vídeos e dicas para mostrar o seu negócio. Revisamos antes de publicar.",
+    "nuevo": "Novo conteúdo",
+    "cargando": "Carregando o seu conteúdo…",
+    "errorCarga": "Não conseguimos carregar o seu conteúdo. Tente de novo.",
+    "reintentar": "Tentar de novo",
+    "vacio": "Você ainda não tem conteúdo",
+    "vacioDetalle": "Conte como você trabalha, dê uma dica ou mostre ideias de uso. É a melhor forma de ser conhecido.",
+    "editar": "Editar",
+    "borrar": "Apagar",
+    "borrarPregunta": "Apagar «{{titulo}}»? Não dá para desfazer.",
+    "borrarSi": "Sim, apagar",
+    "cancelar": "Cancelar",
+    "errorBorrar": "Não conseguimos apagar o conteúdo. Tente de novo.",
+    "vistas_one": "{{count}} visualização",
+    "vistas_other": "{{count}} visualizações",
+    "sinTitulo": "Sem título",
+    "estado": {
+      "BORRADOR": "Rascunho",
+      "EN_REVISION": "Em revisão",
+      "PUBLICADO": "Publicado",
+      "RECHAZADO": "Rejeitado"
+    },
+    "motivoRechazo": "Motivo: {{motivo}}",
+    "tipos": {
+      "DETRAS": {
+        "titulo": "Bastidores",
+        "detalle": "Sua oficina, cozinha ou loja trabalhando"
+      },
+      "CONSEJO": {
+        "titulo": "Dica",
+        "detalle": "Algo útil que você sabe sobre o que vende"
+      },
+      "USO": {
+        "titulo": "Ideias e usos",
+        "detalle": "Diferentes formas de usar os seus produtos"
+      },
+      "HISTORIA": {
+        "titulo": "História",
+        "detalle": "Como o seu negócio começou e o que o torna diferente"
+      }
+    },
+    "form": {
+      "tituloNuevo": "Novo conteúdo",
+      "tituloEditar": "Editar conteúdo",
+      "volver": "Voltar para conteúdo",
+      "paso": "Passo {{actual}} de {{total}}",
+      "navegacion": "Passos do formulário",
+      "pasos": {
+        "tipo": "Tipo",
+        "medios": "Fotos ou vídeo",
+        "texto": "Texto",
+        "productos": "Produtos"
+      },
+      "atras": "Voltar",
+      "siguiente": "Próximo",
+      "guardarBorrador": "Salvar rascunho",
+      "publicar": "Publicar",
+      "guardando": "Salvando…",
+      "publicando": "Publicando…",
+      "guardado": "Rascunho salvo",
+      "editarAviso": "Se você editar um conteúdo publicado, ele volta a rascunho até você publicar de novo.",
+      "errorGuardar": "Não conseguimos salvar. Tente de novo.",
+      "tipoPregunta": "O que você quer contar?",
+      "arregla": "Revise o que está marcado antes de continuar."
+    },
+    "reglas": {
+      "titulo": "Como devem ser as suas fotos",
+      "bien1": "Sua oficina ou cozinha trabalhando",
+      "bien2": "O produto sozinho, sem fundo ou em fundo liso",
+      "bien3": "Roupa vestida em uma pessoa",
+      "mal1": "Textos, preços ou logos por cima",
+      "mal2": "Fotos de outras páginas",
+      "okLabel": "Sim",
+      "noLabel": "Não",
+      "entendi": "Entendi",
+      "pendiente": "Marque «Entendi» para habilitar o envio."
+    },
+    "medios": {
+      "pestanas": "Como adicionar mídia",
+      "fotos": "Fotos",
+      "subirVideo": "Enviar vídeo",
+      "pegarEnlace": "Colar link",
+      "fotosContador": "{{cantidad}} de {{max}} fotos",
+      "elegirFotos": "Escolher fotos",
+      "fotosAyuda": "JPG, PNG ou WebP, até 10 MB cada.",
+      "subiendoFoto": "Enviando foto…",
+      "enRevision": "Em revisão",
+      "enRevisionAyuda": "Esta foto é revisada antes de aparecer. Você pode continuar.",
+      "quitar": "Remover foto",
+      "quitarFondo": "Remover fundo",
+      "descartarAviso": "Fechar aviso",
+      "rechazada": "{{nombre}} não foi adicionada",
+      "limiteFotos": "Você já tem o máximo de {{max}} fotos.",
+      "elegirVideo": "Escolher vídeo",
+      "videoAyuda": "Um vídeo curto do seu negócio. Revisamos antes de mostrar.",
+      "subiendoVideo": "Enviando vídeo",
+      "progreso": "{{porcentaje}} %",
+      "videoListo": "Vídeo enviado",
+      "videoListoRevision": "Vídeo enviado, fica em revisão",
+      "quitarVideo": "Remover vídeo",
+      "enlaceEtiqueta": "Link do vídeo",
+      "enlaceAyuda": "YouTube, Instagram ou TikTok.",
+      "enlacePlaceholder": "https://www.youtube.com/watch?v=…",
+      "sugerirEnlace": "O vídeo não pode ser enviado agora. Tente colar um link.",
+      "irAEnlace": "Colar um link",
+      "videoExclusivo": "Só pode haver um vídeo: remova o atual para adicionar outro.",
+      "videoPosterAlt": "Imagem do vídeo",
+      "fotoAlt": "Foto {{n}}"
+    },
+    "texto": {
+      "tituloEtiqueta": "Título",
+      "tituloAyuda": "Curto e claro, como você diria.",
+      "introEtiqueta": "Introdução",
+      "introAyuda": "Conte do que se trata em poucas linhas.",
+      "pasosTitulo": "Passos ou ideias (opcional)",
+      "pasoEtiqueta": "Passo {{n}}",
+      "agregarPaso": "Adicionar passo",
+      "quitarPaso": "Remover passo {{n}}",
+      "contador": "{{actual}} de {{max}}"
+    },
+    "productos": {
+      "titulo": "Produtos relacionados",
+      "ayuda": "Escolha até {{max}} produtos do seu catálogo. Eles aparecem junto ao conteúdo.",
+      "cargando": "Carregando os seus produtos…",
+      "error": "Não conseguimos carregar os seus produtos.",
+      "vacio": "Você ainda não tem produtos no catálogo.",
+      "contador": "{{cantidad}} de {{max}} escolhidos",
+      "vistaPrevia": "Pré-visualização",
+      "ejemplo": "exemplo",
+      "sinImagen": "Sem imagem"
+    },
+    "publicacion": {
+      "PUBLICADO": "Conteúdo publicado",
+      "EN_REVISION": "Em revisão, avisaremos você"
+    },
+    "errores": {
+      "generico": "Não conseguimos concluir o envio. Tente de novo.",
+      "demasiadasSubidas": "Você enviou muitos arquivos seguidos. Tente de novo em alguns minutos",
+    "cupoVideos": "Você já usou todos os vídeos que o seu plano inclui.",
+      "grande": "O arquivo é grande demais.",
+      "videoNoDisponible": "O envio de vídeo não está disponível agora. Tente colar um link."
+    },
+    "validacion": {
+      "tipoRequerido": "Escolha um tipo de conteúdo.",
+      "tituloRequerido": "Escreva um título.",
+      "tituloLargo": "O título pode ter até {{max}} caracteres.",
+      "introRequerida": "Escreva uma introdução para publicar.",
+      "introLarga": "A introdução pode ter até {{max}} caracteres.",
+      "muchosPasos": "Você pode colocar até {{max}} passos.",
+      "pasoLargo": "Cada passo pode ter até {{max}} caracteres.",
+      "muchasFotos": "Você pode enviar até {{max}} fotos.",
+      "videoDoble": "Escolha um vídeo enviado ou um link, não os dois.",
+      "enlaceNoPermitido": "O vídeo precisa ser um link do YouTube, Instagram ou TikTok.",
+      "muchosProductos": "Você pode escolher até {{max}} produtos.",
+      "faltanMedios": "Para publicar, adicione pelo menos uma foto ou um vídeo."
+    },
+    "admin": {
+      "pestanaFotos": "Fotos",
+      "pestana": "Conteúdo em revisão",
+      "pestanas": "Visão de moderação",
+      "vacio": "Não há conteúdo em revisão.",
+      "errorCarga": "Não foi possível carregar o conteúdo em revisão.",
+      "negocio": "Negócio {{id}}",
+      "videoEnlace": "Link de vídeo do vendedor",
+      "videoRevisionAlt": "Vídeo em revisão",
+      "intro": "Introdução",
+      "pasos": "Passos",
+      "aprobar": "Aprovar",
+      "rechazar": "Rejeitar",
+      "motivo": "Motivo se rejeitar",
+      "contenidoCambio": "O vendedor alterou este conteúdo; revise de novo",
+    "errorDecision": "Não foi possível salvar a decisão.",
+      "enRevisionConteo": "{{count}} em revisão"
+    }
+  },
   "multiImagePicker": {
     "label": "Fotos do produto",
     "maxPhotos": "Máximo {{max}} fotos",

@@ -44,8 +44,7 @@ export default defineConfig({
         url: BASE_URL,
         reuseExistingServer: !process.env.CI,
         // Teléfono de soporte FICTICIO solo para e2e (dev server); el build de static/ no lo ve.
-        // El interruptor de navegación v2 (ficha y perfil de tienda nuevos) se enciende solo en este servidor.
-        env: { VITE_SOPORTE_TELEFONO: SOPORTE_TELEFONO_FAKE, VITE_FF_NAVEGACION_V2: 'true' },
+        env: { VITE_SOPORTE_TELEFONO: SOPORTE_TELEFONO_FAKE, VITE_FF_CONTENIDO: 'true', VITE_FF_NAVEGACION_V2: process.env.E2E_FF_NAVEGACION_V2 ?? 'true' },
         timeout: 120_000,
       }
     : undefined,
