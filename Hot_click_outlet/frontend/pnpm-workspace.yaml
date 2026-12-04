@@ -8,6 +8,8 @@ overrides:
   "follow-redirects@1": 1.16.2
   "zod@4": 4.6.7
   "cross-spawn@7": 7.1.2
+  # GHSA-hrxw-jjj6-2g2j (SAFE_FOR_TEMPLATES bypass, high): posthog-js trae 3.4.17; el fix es 3.5.0.
+  "dompurify@3": 3.5.1
 
 allowBuilds:
   '@clerk/shared': false

@@ -302,8 +302,9 @@ class PublicChatPromptBuilder {
         if (c.enlacePago() == null || c.enlacePago().isBlank()) {
             return base + " El cliente paga SOLO en el checkout de HotClick.";
         }
-        return base + " Si el cliente quiere pagar o pregunta cómo pagar, mandalo directo a pagar con este enlace, tal cual: "
-            + c.enlacePago() + " (ahí elige SINPE Móvil, tarjeta u otro medio).";
+        return base + " Si el cliente quiere pagar o pregunta cómo pagar: que agregue el producto al carrito (botón "
+            + "«Agregar» en la ficha) y después pague con este enlace, tal cual: " + c.enlacePago()
+            + " (ahí elige SINPE Móvil, tarjeta u otro medio). Con el carrito vacío el checkout no muestra nada.";
     }
 
     private static String datosTienda(String nombre, boolean marketplace, Contacto c) {

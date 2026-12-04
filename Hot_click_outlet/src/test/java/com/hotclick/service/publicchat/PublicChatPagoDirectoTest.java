@@ -44,7 +44,7 @@ class PublicChatPagoDirectoTest {
         assertThat(prompt)
             .contains("WhatsApp de atención (solo dudas, envíos, garantía; nunca para pagar): https://wa.me/50600001111")
             .contains("Enlace para pagar: https://hotclick.lat/checkout")
-            .contains("mandalo directo a pagar con este enlace")
+            .contains("que agregue el producto al carrito").contains("pague con este enlace, tal cual: https://hotclick.lat/checkout")
             .contains("nunca lo des para pagar ni junto a SINPE")
             .contains("nunca des números de SINPE");
     }
