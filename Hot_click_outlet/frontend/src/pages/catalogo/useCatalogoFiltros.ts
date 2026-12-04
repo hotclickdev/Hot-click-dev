@@ -45,6 +45,10 @@ export function useCatalogoFiltros(searchParams: URLSearchParams, setSearchParam
   const [priceMax, setPriceMax] = useState('')
   const query = searchParams.toString()
   const queryRef = useRef(query)
+  // react-router cambia la identidad de setSearchParams con cada navegación. Si el efecto que escribe la URL
+  // dependiera de ella, correría con la URL nueva y el estado viejo (un clic en otra categoría del header) y
+  // reescribiría la categoría anterior. Se lee por ref: el efecto solo corre cuando cambian los filtros.
+  const setSearchParamsRef = useRef(setSearchParams)
 
   // Un filtro nuevo vuelve a la página 1. Se ajusta en el render (no en un efecto) para que la URL
   // se escriba una sola vez, sin dejar una entrada de historial intermedia con la página vieja.
@@ -73,6 +77,10 @@ export function useCatalogoFiltros(searchParams: URLSearchParams, setSearchParam
   }, [query])
 
   useEffect(() => {
+    setSearchParamsRef.current = setSearchParams
+  }, [setSearchParams])
+
+  useEffect(() => {
     const params = new URLSearchParams(query)
     const catUrl = parseCategoryFromSearchParams(params)
     const searchUrl = parseSearchFromSearchParams(params)
@@ -90,8 +98,8 @@ export function useCatalogoFiltros(searchParams: URLSearchParams, setSearchParam
     const siguiente = new URLSearchParams(catalogoSearchParamsFromState({ search, category, marcasFilter, page, sort }))
     if (siguiente.toString() === actual.toString()) return
     // Cambiar de página agrega una entrada al historial (Atrás vuelve a la página anterior); el resto reemplaza.
-    setSearchParams(siguiente, { replace: !soloCambiaPagina(actual, siguiente) })
-  }, [search, category, marcasFilter, page, sort, setSearchParams])
+    setSearchParamsRef.current(siguiente, { replace: !soloCambiaPagina(actual, siguiente) })
+  }, [search, category, marcasFilter, page, sort])
 
   const toggleMarca = useCallback((id: string) => {
     setMarcasFilter((prev) => {
