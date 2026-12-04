@@ -18,7 +18,7 @@ export default function AdminCopilot() {
           style={{ backgroundColor: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)' }}>
           <p className="text-sm font-semibold" style={{ color: '#a8291f' }}>Consultas con Hot no disponible en tu plan actual</p>
           <p className="text-xs" style={{ color: 'var(--hc-muted)' }}>
-            Actualizá a PYME (80 consultas/mes) o NEGOCIO PLUS (consultas ilimitadas)
+            Actualizá a PYME (10 consultas/mes) o NEGOCIO PLUS (consultas ilimitadas)
           </p>
         </div>
       )}

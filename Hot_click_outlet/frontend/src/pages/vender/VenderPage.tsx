@@ -11,8 +11,8 @@ type PlanPuente = { id: 'emprendedor' | 'pyme' | 'negocio-plus'; titulo: string;
 /** Copy de Producto (ENTREGA_0410 §2.2); límites provisionales. Montos: config/planesPrecios. */
 const CLAVE: Record<PlanPuente['id'], ClavePlan> = { emprendedor: 'EMPRENDEDOR', pyme: 'PYME', 'negocio-plus': 'NEGOCIO_PLUS' }
 const PLANES: PlanPuente[] = [
-  { id: 'emprendedor', titulo: 'Emprendedor', pitch: 'Empezá a vender en HotClick.', puntos: ['Hasta 50 productos', 'Cobrás con tarjeta y SINPE', 'Tus clientes te compran a través de HotClick'] },
-  { id: 'pyme', titulo: 'Pyme', pitch: 'Para cuando tu negocio ya tiene clientes que te buscan.', puntos: ['Hasta 500 productos', 'Tu contacto visible en tu tienda', 'Dos bodegas, dos cajas y tu equipo'] },
+  { id: 'emprendedor', titulo: 'Emprendedor', pitch: 'Empezá a vender en HotClick.', puntos: ['Hasta 5 productos', 'Cobrás con tarjeta y SINPE', 'Tus clientes te compran a través de HotClick'] },
+  { id: 'pyme', titulo: 'Pyme', pitch: 'Para cuando tu negocio ya tiene clientes que te buscan.', puntos: ['Hasta 15 productos', 'Tu contacto visible en tu tienda', 'Una bodega, una caja y 2 personas'] },
   { id: 'negocio-plus', titulo: 'Negocio Plus', pitch: 'Sin límites para crecer.', puntos: ['Productos sin límite', 'Bodegas, cajas y equipo sin límite', 'Tu contacto visible en tu tienda'] },
 ]
 
