@@ -55,8 +55,10 @@ public class FiltroSalidaIa {
     public static String notaPago(boolean ingles, String enlacePago) {
         if (enlacePago == null || enlacePago.isBlank()) return ingles ? NOTA_PAGO_EN : NOTA_PAGO;
         return ingles
-            ? "To pay, go straight to HotClick checkout: " + enlacePago + " — you choose how to pay there. Never pay a person directly."
-            : "Para pagar, entrá directo al checkout de HotClick: " + enlacePago + " — ahí elegís cómo pagar. Nunca le pagués directo a una persona.";
+            ? "To pay, add the product to your cart and then open HotClick checkout: " + enlacePago
+                + " — you choose how to pay there. Never pay a person directly."
+            : "Para pagar, agregá el producto al carrito y después entrá al checkout de HotClick: " + enlacePago
+                + " — ahí elegís cómo pagar. Nunca le pagués directo a una persona.";
     }
 
     /** Dominios de primer nivel que se tratan como enlace aunque no lleven http:// ni www. */
