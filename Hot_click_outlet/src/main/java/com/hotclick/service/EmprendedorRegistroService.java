@@ -97,7 +97,7 @@ public class EmprendedorRegistroService {
                 empresa.setFiscalDeclaracionFecha(LocalDateTime.now(Constants.ZONA_CR));
             }
         }
-        ResultadoAltaCupo alta = cupoEmprendedorService.aplicarAlta(empresa, correoEmpresa);
+        ResultadoAltaCupo alta = cupoEmprendedorService.aplicarAlta(empresa, correoEmpresa, dto.getPlan());
         empresa.setEstadoEmpresa("PENDIENTE_APROBACION");
         empresa.setVisibilidadPublica(false);
         empresa.setFechaRegistro(LocalDateTime.now(Constants.ZONA_CR));

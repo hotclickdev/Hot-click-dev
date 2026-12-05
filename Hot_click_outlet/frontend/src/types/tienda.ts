@@ -49,6 +49,8 @@ export type TenantInfo = {
   planNombre?: string
   planId?: number | null
   estadoPlan?: string
+  /** Plan elegido al registrarse (EMPRENDEDOR | PYME | NEGOCIO_PLUS); null si no eligió. */
+  planSolicitado?: string | null
   estadoEmpresa?: string
   trialDias?: number
   fechaVenc?: string | null
