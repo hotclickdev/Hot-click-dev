@@ -2272,6 +2272,13 @@
     "disponible": "Available · {{count}} left",
     "nota": "You came here from the “We saved your order” email."
   },
+  "opcionesProximamente": {
+    "ordenesCompra": "Purchase orders",
+    "ia": "AI",
+    "crm": "CRM",
+    "etiqueta": "Coming soon",
+    "nota": "These features are coming soon to your plan."
+  },
   "contenido": {
     "menu": "Content",
     "titulo": "Content",
