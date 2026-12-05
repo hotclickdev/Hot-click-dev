@@ -3291,7 +3291,8 @@
       "reintentar": "Try again",
       "abrirTurno": "Open shift",
       "abrirTurnoMonto": "Open shift — ₡{{amount}}",
-      "nota": "The starting amount is recorded in the cash drawer report"
+      "nota": "The starting amount is recorded in the cash drawer report",
+      "montosRapidos": "Quick opening cash amounts"
     },
     "venta": {
       "title": "Register (POS)",

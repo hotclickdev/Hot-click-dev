@@ -1,0 +1,1 @@
+import{q as e}from"./index-B1L1Pl3I.js";function t(t,n){return t?!0:(n(e),!1)}export{t};

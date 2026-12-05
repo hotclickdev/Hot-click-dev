@@ -157,7 +157,33 @@ export type PayloadCobroPos = {
 }
 
 type AxiosErrorBody = {
-  response?: { data?: { message?: unknown; error?: unknown }; status?: number }
+  response?: { data?: { message?: unknown; error?: unknown; data?: unknown }; status?: number }
+}
+
+/** Código estable que el backend manda cuando se vende sin un turno de caja abierto. */
+export const CODIGO_POS_TURNO_REQUERIDO = 'POS_TURNO_REQUERIDO'
+
+/**
+ * El backend responde siempre con el sobre `{ success, message, data }`; `posService` solo quita el de axios.
+ * Devuelve el turno real (`data`) o null si no hay turno abierto. Un sobre con `data: null` NO es un turno.
+ */
+export function turnoDeRespuesta(res: unknown): PosTurno | null {
+  if (!res || typeof res !== 'object') return null
+  const sobre = res as { data?: unknown; success?: unknown; id?: unknown }
+  if ('data' in sobre || 'success' in sobre) {
+    const interno = sobre.data
+    return interno && typeof interno === 'object' && (interno as PosTurno).id != null ? (interno as PosTurno) : null
+  }
+  return sobre.id != null ? (res as PosTurno) : null
+}
+
+/** true si el error de una venta/QR significa "no hay turno abierto": hay que mandar a abrir caja. */
+export function esTurnoRequeridoPos(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false
+  const body = (err as AxiosErrorBody).response?.data
+  const inner = body?.data
+  if (inner && typeof inner === 'object' && (inner as { codigo?: unknown }).codigo === CODIGO_POS_TURNO_REQUERIDO) return true
+  return typeof body?.message === 'string' && body.message.startsWith('Abrí caja antes de vender')
 }
 
 /**

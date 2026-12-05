@@ -155,7 +155,7 @@ class PosVentaCantidadTurnoTest {
     void sinTurnoAbierto_rechaza() {
         when(turnoCajaService.getTurnoActivo(5L)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> service.crearVenta(venta(1), 5L, 1L, "caja@test.cr"))
-            .isInstanceOf(IllegalStateException.class)
+            .isInstanceOf(com.hotclick.exception.TurnoCajaRequeridoException.class)
             .hasMessageContaining("Abrí caja");
         sinEfectos();
     }
@@ -167,7 +167,7 @@ class PosVentaCantidadTurnoTest {
         otra.setId(2L);
         turno.setEmpresa(otra);
         assertThatThrownBy(() -> service.crearVenta(venta(1), 5L, 1L, "caja@test.cr"))
-            .isInstanceOf(IllegalStateException.class);
+            .isInstanceOf(com.hotclick.exception.TurnoCajaRequeridoException.class);
         sinEfectos();
     }
 

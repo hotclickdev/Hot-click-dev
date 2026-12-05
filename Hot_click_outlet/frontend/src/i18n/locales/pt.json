@@ -3291,7 +3291,8 @@
       "reintentar": "Tentar de novo",
       "abrirTurno": "Abrir turno",
       "abrirTurnoMonto": "Abrir turno — ₡{{amount}}",
-      "nota": "O valor inicial fica registrado no fechamento de caixa"
+      "nota": "O valor inicial fica registrado no fechamento de caixa",
+      "montosRapidos": "Valores rápidos de dinheiro inicial"
     },
     "venta": {
       "title": "Caixa (POS)",
