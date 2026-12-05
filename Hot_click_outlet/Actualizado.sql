@@ -5170,7 +5170,7 @@ UPDATE hot_click_plan_tb
    SET max_productos   = 15,
        max_usuarios    = 2,
        max_bodegas     = 1,
-       max_cajas       = 1,
+       max_cajas       = 2,
        tiene_reportes  = true,
        tiene_compras   = true,
        tiene_crm       = false,

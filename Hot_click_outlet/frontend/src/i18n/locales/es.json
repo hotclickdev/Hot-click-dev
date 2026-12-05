@@ -193,7 +193,7 @@
     "planPymePuntos": [
       "Hasta 15 productos",
       "Gestión de equipo (2 usuarios)",
-      "1 bodega y 1 caja",
+      "1 bodega y 2 cajas",
       "Compras e inventario",
       "IA y reportes avanzados",
       "Mensualidad en dólares + 7,5% por venta, sin mínimo"
@@ -350,7 +350,7 @@
     "incluyeTitle": "Qué incluye este plan",
     "incluyeItem1": "Hasta 15 productos",
     "incluyeItem2": "2 usuarios",
-    "incluyeItem3": "1 bodega y 1 caja",
+    "incluyeItem3": "1 bodega y 2 cajas",
     "incluyeItem4": "Compras e inventario",
     "incluyeItem5": "Reportes avanzados",
     "incluyeIA": "Hot IA: 10 créditos/mes incluidos",

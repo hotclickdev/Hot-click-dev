@@ -70,7 +70,7 @@ class PlanesLimitesDic2026Test extends BaseIntegrationTest {
         assertThat(pyme.getMaxProductos()).isEqualTo(15);
         assertThat(pyme.getMaxUsuarios()).isEqualTo(2);
         assertThat(pyme.getMaxBodegas()).isEqualTo(1);
-        assertThat(pyme.getMaxCajas()).isEqualTo(1);
+        assertThat(pyme.getMaxCajas()).isEqualTo(2);
         assertThat(pyme.getTieneReportes()).isTrue();
         assertThat(pyme.getTieneCompras()).isTrue();
         assertThat(pyme.getTieneCrm()).isFalse();

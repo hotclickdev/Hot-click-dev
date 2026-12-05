@@ -93,7 +93,7 @@ public class DataSeeder implements ApplicationRunner {
             true /*pos (V174)*/, false, false, true /*reportes*/, false, false, 0);
         seedPlan("PYME", "Mensualidad + comisión por venta.",
             pymeUsd, pymePct, 0, pymePrecio,
-            2, 15, 1, 1, // límites V298 (4-dic-2026)
+            2, 15, 1, 2, // límites V298 (4-dic-2026)
             true, false, true, true, true, false, 10);
         seedPlan("NEGOCIO_PLUS", "Mensualidad + comisión por venta sin tope.",
             plusUsd, plusPct, 0, plusPrecio,
