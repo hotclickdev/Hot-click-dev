@@ -109,6 +109,42 @@ class CupoEmprendedorServiceTest {
     }
 
     @Test
+    @DisplayName("Alta eligiendo PYME: queda en PYME a la espera del pago, sin puesto de Emprendedor y con el plan solicitado guardado")
+    void altaConPymeGuardaPlanSolicitadoSinCupo() {
+        Plan pyme = new Plan();
+        pyme.setNombre("PYME");
+        when(planRepository.findByNombre("PYME")).thenReturn(Optional.of(pyme));
+        when(jdbc.queryForObject(contains("SELECT usados"), any(RowMapper.class)))
+            .thenReturn(CupoEmprendedorEstado.of(3, 70));
+
+        Empresa empresa = new Empresa();
+        service.aplicarAlta(empresa, "tienda@correo.com", "PYME");
+
+        assertThat(empresa.getPlanSolicitado()).isEqualTo("PYME");
+        assertThat(empresa.getPlanSaas()).isEqualTo("PYME");
+        assertThat(empresa.getPlan()).isSameAs(pyme);
+        assertThat(empresa.getEstadoPlan()).isEqualTo(Constants.ESTADO_PLAN_REQUIERE_MEMBRESIA);
+        assertThat(empresa.getVisibilidadPublica()).isFalse();
+        assertThat(empresa.getTrialEmprendedorPos()).isNull();
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+    }
+
+    @Test
+    @DisplayName("Alta eligiendo Emprendedor: guarda el plan solicitado y sigue la ruta de puesto pendiente")
+    void altaConEmprendedorSigueRutaDePuestoPendiente() {
+        stubPlan();
+        when(jdbc.queryForObject(contains("SELECT usados"), any(RowMapper.class)))
+            .thenReturn(CupoEmprendedorEstado.of(3, 70));
+
+        Empresa empresa = new Empresa();
+        ResultadoAltaCupo alta = service.aplicarAlta(empresa, "tienda@correo.com", "EMPRENDEDOR");
+
+        assertThat(empresa.getPlanSolicitado()).isEqualTo("EMPRENDEDOR");
+        assertThat(alta.pendienteCupo()).isTrue();
+        assertThat(empresa.getEstadoPlan()).isEqualTo(Constants.ESTADO_PLAN_PENDIENTE_CUPO);
+    }
+
+    @Test
     @DisplayName("aplicarTrial cuenta los días desde hoy (la aprobación) y salen de la configuración")
     void trialCuentaDesdeLaAprobacionConDiasConfigurables() {
         stubPlan();

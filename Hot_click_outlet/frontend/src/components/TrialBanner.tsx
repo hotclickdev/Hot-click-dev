@@ -1,3 +1,4 @@
+import { textoPlanElegido } from '@/features/billing/planElegido'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import useTenantStore from '@/store/tenantStore'
@@ -22,7 +23,7 @@ const PLAN_PRUEBA_CERRADA = 'PRUEBA_CERRADA'
  * Solo visible para roles EMPRENDEDOR y ADMIN.
  */
 export default function TrialBanner() {
-  const { estadoPlan, trialDias, planNombre, estadoEmpresa, loadTenantInfo } = useTenantStore()
+  const { estadoPlan, trialDias, planNombre, estadoEmpresa, planSolicitado, loadTenantInfo } = useTenantStore()
   const userRole = useAuthStore((s) => s.userRole)
   const navigate = useNavigate()
   const [enviando, setEnviando] = useState(false)
@@ -54,7 +55,8 @@ export default function TrialBanner() {
   const bg      = esVencido || pruebaCerrada ? '#7f1d1d' : '#78350f'
   const border  = esVencido || pruebaCerrada ? '#b91c1c' : '#d97706'
   const accent  = esVencido || pruebaCerrada ? '#fca5a5' : '#fde68a'
-  const mensaje = esperaCupo ? t('trialTarjeta.banner.esperaCupo') : textoBanner({
+  const planElegido = requiereMembresia ? textoPlanElegido(planSolicitado, estadoEmpresa) : null
+  const mensaje = esperaCupo ? t('trialTarjeta.banner.esperaCupo') : planElegido ?? textoBanner({
     requiereMembresia, estadoPlan, esVencido, pruebaCerrada, autorizacionPedida, planNombre, trialDias,
   })
 

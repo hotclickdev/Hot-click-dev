@@ -176,6 +176,14 @@ final class SecurityAuthorizationRules {
             // Testimonios — público: GET aprobados; auth: crear + subir imagen; admin: listar todos + moderar
             .requestMatchers(GET, "/api/testimonios/publicos").permitAll()
             .requestMatchers(GET, "/api/testimonios/producto/*/rating").permitAll()
+            // Espacio de contenido de las tiendas (hotclick.contenido.enabled; apagado = 404 antes de llegar al controlador).
+            // Vendedor: el negocio sale siempre del token. Admin: cola de revisión. Público: solo PUBLICADO de tiendas visibles.
+            .requestMatchers("/api/vendedor/contenido", "/api/vendedor/contenido/**")
+                .hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
+            .requestMatchers("/api/admin/contenido", "/api/admin/contenido/**").hasRole(Constants.ROL_ADMIN)
+            .requestMatchers(GET, "/api/public/contenido").permitAll()
+            .requestMatchers(GET, "/api/public/contenido/*").permitAll()
+            .requestMatchers(GET, "/api/tienda/*/contenido").permitAll()
             // Blog — público: listado y detalle de publicaciones publicadas
             .requestMatchers(GET, "/api/blog/publico").permitAll()
             .requestMatchers(GET, "/api/blog/publico/*").permitAll()
@@ -316,9 +324,8 @@ final class SecurityAuthorizationRules {
             // Íconos de los correos (EmailLayoutHelper): públicos para Gmail. Antes daban 401, y como el
             // service worker los precacheaba, su instalación fallaba en todas las páginas (QA-PROD-2).
             .requestMatchers(GET, "/email/*.png").permitAll()
-            // LAN-5: fotos y video de /emprende y /para-emprendedores (public/emprende, public/servicios) daban 401.
-            .requestMatchers(GET, "/emprende/*.jpg", "/emprende/*.jpeg", "/emprende/*.webp", "/emprende/*.png",
-                "/emprende/*.mp4", "/servicios/*").permitAll()
+            // LAN-5: fotos de public/servicios daban 401. Las de /emprende se retiraron con esa landing.
+            .requestMatchers(GET, "/servicios/*").permitAll()
             .requestMatchers("/", "/*.html", "/*.ico", "/*.jpg", "/*.jpeg", "/*.png",
                 "/*.svg", "/*.webp", "/favicon.ico", "/pages/**", "/css/**", "/js/**",
                 "/images/**", "/assets/**", "/brand/**", "/admin/**",

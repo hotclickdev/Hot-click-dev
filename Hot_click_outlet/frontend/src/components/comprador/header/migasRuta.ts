@@ -56,7 +56,7 @@ export type EtiquetasMigas = {
 
 type Paso = { clave: keyof EtiquetasMigas; to?: string }
 
-const RUTAS_PRINCIPALES = new Set(['/', '/emprende', '/para-pymes', '/negocio-plus-plan', '/planes'])
+const RUTAS_PRINCIPALES = new Set(['/'])
 
 /** Inicio y landings que ya usan el encabezado principal: ahí no hay flechas ni migas. */
 export function esRutaPrincipal(pathname: string): boolean {

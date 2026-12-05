@@ -24,7 +24,7 @@ import { exigeDeclaracion } from '@/utils/fiscal'
 import { cumplePoliticaContrasena, MENSAJE_POLITICA_CONTRASENA } from '@/utils/politicaContrasena'
 import type { TurnstileInstance } from '@marsidev/react-turnstile'
 import EmprendeCupoBanner from './emprende/EmprendeCupoBanner'
-import { leerPlanQuery, esPlanPago } from './registro-empresa/planQueryParam'
+import { leerPlanQuery, esPlanPago, planIdToNombreBackend } from './registro-empresa/planQueryParam'
 import { useUbicacionDespachoForm } from '@/hooks/useUbicacionDespachoForm'
 import {
   MENSAJE_UBICACION_INCOMPLETA,
@@ -160,6 +160,7 @@ export default function RegistroEmpresaPage() {
         situacionFiscal:      form.situacionFiscal,
         ...(exigeDeclaracion(form.situacionFiscal) ? { aceptaDeclaracionFiscal: form.aceptaDeclaracionFiscal } : {}),
         ...(ubicacionIniciada(ubicacion.ubicacion) ? payloadUbicacionRegistro(ubicacion.ubicacion) : {}),
+        ...(planQuery ? { plan: planIdToNombreBackend(planQuery) } : {}),
         declaraMayoriaEdad: true,
         ...(turnstileToken ? { turnstileToken } : {}),
       })
@@ -239,7 +240,7 @@ export default function RegistroEmpresaPage() {
               </div>
             ) : null}
             <div className="mt-4 text-left">
-              <EmprendeCupoBanner compact />
+              <EmprendeCupoBanner />
             </div>
           </div>
 

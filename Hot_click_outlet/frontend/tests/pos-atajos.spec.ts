@@ -98,7 +98,7 @@ async function abrirCajaConMouse(page: Page) {
   await page.goto('/admin/pos', { waitUntil: 'domcontentloaded' })
   await expect(page.getByRole('heading', { name: 'Caja (POS)' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Cerrar turno' })).toHaveCount(0)
-  await expect(page.getByRole('link', { name: 'Cuadre' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Cuadre' })).toBeVisible()
   await page.getByRole('button', { name: 'Accesorios' }).click()
   await page.getByRole('button', { name: /Mouse/ }).click()
   await expect(page.getByRole('button', { name: /Cobrar/i }).first()).toBeEnabled()

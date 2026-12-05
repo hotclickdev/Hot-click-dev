@@ -35,7 +35,7 @@ public class PosQrController {
     static final String MSG_SINPE_NO_INICIADO = "No se pudo iniciar el SINPE Móvil. Generá un QR nuevo o cobrá con otro método.";
 
     /** Mensajes de negocio ya constantes que sí se pueden mostrar tal cual. */
-    static final String MSG_SIN_TURNO_QR = "Abrí caja antes de vender: no tenés un turno abierto.";
+    static final String MSG_SIN_TURNO_QR = com.hotclick.exception.TurnoCajaRequeridoException.MSG_SIN_TURNO;
     static final String MSG_SINPE_SOLO_WEBHOOK =
         "SINPE Móvil se confirma solo cuando ONVO acredita el pago; la confirmación manual está retirada.";
 
@@ -68,7 +68,7 @@ public class PosQrController {
             Long turnoId = turnoCajaService.getTurnoActivo(usuarioId)
                 .map(t -> t.getId()).orElse(null);
             if (turnoId == null) {
-                return ResponseEntity.badRequest().body(ResponseDTO.error(MSG_SIN_TURNO_QR));
+                return ResponseEntity.badRequest().body(ResponseDTO.error(MSG_SIN_TURNO_QR, com.hotclick.exception.TurnoCajaRequeridoException.datos()));
             }
 
             return ResponseEntity.ok(ResponseDTO.success("QR generado",

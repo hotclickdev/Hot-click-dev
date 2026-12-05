@@ -2,6 +2,7 @@ import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import SellerShell from './SellerShell'
 import { rutasCajaRelativas } from '@/app/CajaShell'
+import { contenidoActivo } from '@/config/featureFlags'
 
 const MenuPage = lazy(() => import('./MenuPage'))
 const ProductosPage = lazy(() => import('./ProductosPage'))
@@ -31,6 +32,8 @@ const PedidosPage = lazy(() => import('./PedidosPage'))
 const PedidoDetallePage = lazy(() => import('./PedidoDetallePage'))
 const RecoleccionSellerPage = lazy(() => import('./RecoleccionSellerPage'))
 const EncargosSellerPage = lazy(() => import('./EncargosSellerPage'))
+const ContenidoListaPage = lazy(() => import('@/features/contenido/ContenidoListaPage'))
+const ContenidoFormPage = lazy(() => import('@/features/contenido/ContenidoFormPage'))
 
 function SpinnerRuta() {
   return (
@@ -72,6 +75,7 @@ export default function SellerRoutes({ extra }: { extra?: ReactNode }) {
         <Route path="opciones" element={page(OpcionesPage)} />
         <Route path="recoleccion" element={page(RecoleccionSellerPage)} />
         <Route path="encargos" element={page(EncargosSellerPage)} />
+        {contenidoActivo() && <Route path="contenido" element={page(ContenidoListaPage)} />}
       </Route>
       <Route path="login" element={<Navigate to="/login" replace />} />
       <Route path="registro" element={<Navigate to="/registro" replace />} />
@@ -97,6 +101,8 @@ export default function SellerRoutes({ extra }: { extra?: ReactNode }) {
         <Route path="plan/actualizado" element={page(PlanActualizadoPage)} />
         <Route path="pedidos" element={page(PedidosPage)} />
         <Route path="pedidos/:id" element={page(PedidoDetallePage)} />
+        {contenidoActivo() && <Route path="contenido/nuevo" element={page(ContenidoFormPage)} />}
+        {contenidoActivo() && <Route path="contenido/:id/editar" element={page(ContenidoFormPage)} />}
         {extra}
       </Route>
     </Routes>

@@ -42,6 +42,9 @@ public class PosController {
             return ResponseEntity.ok(ResponseDTO.success("Venta registrada", saved));
         } catch (TenantAccessDeniedException | SecurityException e) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ResponseDTO.error(e.getMessage()));
+        } catch (com.hotclick.exception.TurnoCajaRequeridoException e) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage(),
+                com.hotclick.exception.TurnoCajaRequeridoException.datos()));
         } catch (IllegalArgumentException | IllegalStateException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
         } catch (com.hotclick.exception.RecursoNoEncontradoException e) {

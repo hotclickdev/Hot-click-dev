@@ -51,6 +51,10 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
     @Query("SELECT p FROM Producto p WHERE p.id = :id AND p.empresa.id = :empresaId")
     Optional<Producto> findByIdAndEmpresaId(@Param("id") Long id, @Param("empresaId") Long empresaId);
 
+    /** Cuántos de los ids son productos del negocio (para rechazar ids ajenos o inexistentes). */
+    @Query("SELECT COUNT(p) FROM Producto p WHERE p.id IN :ids AND p.empresa.id = :empresaId")
+    long contarPorIdsYEmpresa(@Param("ids") java.util.Collection<Long> ids, @Param("empresaId") Long empresaId);
+
     Optional<Producto> findBySku(String sku);
 
     @Query("SELECT COALESCE(MAX(p.numeroLocal), 0) FROM Producto p WHERE p.empresa.id = :empresaId")
