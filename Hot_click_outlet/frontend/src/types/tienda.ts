@@ -20,6 +20,8 @@ export type EmpresaTiendaPublica = {
   moneda?: string
   descripcion?: string | null
   categoriaNegocio?: string | null
+  /** Estilo visual elegido por el negocio (lista cerrada); vacío = se deduce de la categoría. */
+  estiloTienda?: string | null
   instagram?: string | null
   zonaEnvio?: string | null
   ogImagenUrl?: string | null
@@ -47,6 +49,8 @@ export type TenantInfo = {
   planNombre?: string
   planId?: number | null
   estadoPlan?: string
+  /** Plan elegido al registrarse (EMPRENDEDOR | PYME | NEGOCIO_PLUS); null si no eligió. */
+  planSolicitado?: string | null
   estadoEmpresa?: string
   trialDias?: number
   fechaVenc?: string | null

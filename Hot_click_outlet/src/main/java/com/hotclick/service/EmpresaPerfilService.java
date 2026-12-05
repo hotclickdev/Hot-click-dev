@@ -164,6 +164,7 @@ public class EmpresaPerfilService {
         }
         if (body.containsKey("numeroWhatsapp")) e.setNumeroWhatsapp(normalizarWhatsapp(body.get("numeroWhatsapp")));
         if (body.containsKey("categoriaNegocio")) e.setCategoriaNegocio(body.get("categoriaNegocio"));
+        if (body.containsKey("estiloTienda")) e.setEstiloTienda(EstiloTienda.normalizar(body.get("estiloTienda")));
         if (body.containsKey("instagram")) e.setInstagram(body.get("instagram"));
         if (body.containsKey("zonaEnvio")) e.setZonaEnvio(body.get("zonaEnvio"));
         if (body.containsKey("colorPrimario")) e.setColorPrimario(body.get("colorPrimario"));
@@ -308,6 +309,7 @@ public class EmpresaPerfilService {
         m.put("colorAcento", e.getColorAcento());
         m.put("numeroWhatsapp", e.getNumeroWhatsapp());
         m.put("categoriaNegocio", e.getCategoriaNegocio());
+        m.put("estiloTienda", e.getEstiloTienda());
         m.put("instagram", e.getInstagram());
         m.put("zonaEnvio", e.getZonaEnvio());
         m.put("tagline", e.getTagline());

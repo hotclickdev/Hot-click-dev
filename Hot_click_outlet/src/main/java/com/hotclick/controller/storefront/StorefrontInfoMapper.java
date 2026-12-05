@@ -44,6 +44,7 @@ public class StorefrontInfoMapper {
         m.put("moneda", orEmpty(empresa.getMonedaDefecto(), "CRC"));
         m.put("descripcion", texto(contacto, orEmpty(empresa.getDescripcion(), "")));
         m.put("categoriaNegocio", orEmpty(empresa.getCategoriaNegocio(), ""));
+        m.put("estiloTienda", orEmpty(empresa.getEstiloTienda(), ""));
         m.put("instagram", contacto ? orEmpty(empresa.getInstagram(), "") : "");
         m.put("zonaEnvio", texto(contacto, orEmpty(empresa.getZonaEnvio(), "")));
         m.put("ogImagenUrl", orEmpty(empresa.getOgImagenUrl(), ""));

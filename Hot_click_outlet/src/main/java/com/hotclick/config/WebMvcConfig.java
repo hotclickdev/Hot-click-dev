@@ -6,6 +6,7 @@ import com.hotclick.security.LectorSoloLecturaInterceptor;
 import com.hotclick.security.SlugTenantInterceptor;
 import com.hotclick.security.SoloPropietarioNegocioInterceptor;
 import com.hotclick.security.SuspensionImpagoInterceptor;
+import com.hotclick.service.contenido.ContenidoFlagInterceptor;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.lang.NonNull;
 import org.springframework.web.servlet.HandlerInterceptor;
@@ -15,6 +16,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration
 public class WebMvcConfig implements WebMvcConfigurer {
 
+    private final @NonNull HandlerInterceptor contenidoFlagInterceptor;
     private final @NonNull HandlerInterceptor slugTenantInterceptor;
     private final @NonNull HandlerInterceptor lectorSoloLecturaInterceptor;
     private final @NonNull HandlerInterceptor suspensionImpagoInterceptor;
@@ -22,12 +24,14 @@ public class WebMvcConfig implements WebMvcConfigurer {
     private final @NonNull HandlerInterceptor cajeroSinCatalogoInterceptor;
     private final @NonNull HandlerInterceptor cajeroSoloPosInterceptor;
 
-    public WebMvcConfig(@NonNull SlugTenantInterceptor slugTenantInterceptor,
+    public WebMvcConfig(@NonNull ContenidoFlagInterceptor contenidoFlagInterceptor,
+                        @NonNull SlugTenantInterceptor slugTenantInterceptor,
                         @NonNull LectorSoloLecturaInterceptor lectorSoloLecturaInterceptor,
                         @NonNull SuspensionImpagoInterceptor suspensionImpagoInterceptor,
                         @NonNull SoloPropietarioNegocioInterceptor soloPropietarioNegocioInterceptor,
                         @NonNull CajeroSinCatalogoInterceptor cajeroSinCatalogoInterceptor,
                         @NonNull CajeroSoloPosInterceptor cajeroSoloPosInterceptor) {
+        this.contenidoFlagInterceptor = contenidoFlagInterceptor;
         this.slugTenantInterceptor = slugTenantInterceptor;
         this.lectorSoloLecturaInterceptor = lectorSoloLecturaInterceptor;
         this.suspensionImpagoInterceptor = suspensionImpagoInterceptor;
@@ -38,6 +42,12 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(@NonNull InterceptorRegistry registry) {
+        // Espacio de contenido de las tiendas: con hotclick.contenido.enabled apagado, 404 antes de cualquier otra cosa.
+        registry.addInterceptor(contenidoFlagInterceptor)
+                .addPathPatterns("/api/vendedor/contenido", "/api/vendedor/contenido/**",
+                                 "/api/public/contenido", "/api/public/contenido/**",
+                                 "/api/tienda/*/contenido", "/api/tienda/*/contenido/**",
+                                 "/api/admin/contenido", "/api/admin/contenido/**");
         registry.addInterceptor(slugTenantInterceptor)
                 .addPathPatterns("/api/tienda/**");
         // LECTOR: deny por defecto en escrituras de /api/** (opt-in con @PermiteLector). Se excluyen

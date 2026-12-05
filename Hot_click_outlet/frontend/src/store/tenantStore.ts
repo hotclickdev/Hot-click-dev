@@ -22,6 +22,8 @@ type TenantState = {
   loading: boolean
   loadError: boolean
   estadoEmpresa: string | null
+  /** Plan elegido al registrarse; solo informa, no es el plan activo. */
+  planSolicitado: string | null
   visibilidadPublica: boolean | null
   /** `GET /tenant/info`: true solo si este negocio recibiría hoy el primer mes gratis. Ausente = false. */
   primerMesGratisDisponible: boolean
@@ -79,6 +81,7 @@ const useTenantStore = create<TenantState>((set, get) => ({
   loadError: false,
 
   estadoEmpresa: null,
+  planSolicitado: null,
   visibilidadPublica: null,
   primerMesGratisDisponible: false,
 
@@ -94,6 +97,7 @@ const useTenantStore = create<TenantState>((set, get) => ({
         planId:       data.planId       ?? null,
         estadoPlan:   data.estadoPlan   ?? 'ACTIVO',
         estadoEmpresa: data.estadoEmpresa ?? get().estadoEmpresa,
+        planSolicitado: data.planSolicitado ?? null,
         trialDias:    data.trialDias    ?? -1,
         fechaVenc:    data.fechaVenc    ?? null,
         timezone:     data.timezone     ?? 'America/Costa_Rica',
@@ -171,7 +175,7 @@ const useTenantStore = create<TenantState>((set, get) => ({
     trialDias: -1, fechaVenc: null, features: {},
     usoProductos: 0, usoUsuarios: 0,
     loaded: false, loading: false, loadError: false,
-    estadoEmpresa: null, visibilidadPublica: null, primerMesGratisDisponible: false,
+    estadoEmpresa: null, planSolicitado: null, visibilidadPublica: null, primerMesGratisDisponible: false,
   }),
 }))
 

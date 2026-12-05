@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { rutasCajaRelativas } from '@/app/CajaShell'
+import { contenidoActivo } from '@/config/featureFlags'
 import EmprendedorShell from './EmprendedorShell'
 import { RUTA_EMPRENDEDOR } from './constants'
 import { ALIAS_EMPRENDEDOR } from './aliasEmprendedor'
@@ -36,6 +37,8 @@ const DatosNegocioPage = lazy(() => import('./pages/DatosNegocioPage'))
 const PlanesPage = lazy(() => import('./pages/PlanesPage'))
 const PlanActualizadoPage = lazy(() => import('./pages/PlanActualizadoPage'))
 const NegocioRapidoOnboardingPage = lazy(() => import('./pages/NegocioRapidoOnboardingPage'))
+const ContenidoListaPage = lazy(() => import('@/features/contenido/ContenidoListaPage'))
+const ContenidoFormPage = lazy(() => import('@/features/contenido/ContenidoFormPage'))
 
 function SpinnerRuta() {
   return (
@@ -85,8 +88,11 @@ export default function EmprendedorRoutes() {
         <Route path="tienda" element={page(TiendaPublicaPage)} />
         <Route path="reportes" element={page(ReportesPage)} />
         <Route path="opciones" element={page(OpcionesPage)} />
+        {contenidoActivo() && <Route path="contenido" element={page(ContenidoListaPage)} />}
       </Route>
       <Route element={<EmprendedorShell />}>
+        {contenidoActivo() && <Route path="contenido/nuevo" element={page(ContenidoFormPage)} />}
+        {contenidoActivo() && <Route path="contenido/:id/editar" element={page(ContenidoFormPage)} />}
         <Route path="productos/:id/editar" element={page(EditarProductoPage)} />
         <Route path="productos/:id/eliminar" element={page(ConfirmarEliminacionPage)} />
         <Route path="tienda/carrito" element={page(CarritoPage)} />

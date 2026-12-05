@@ -69,29 +69,43 @@ public class SafeSearchModeracionImagen implements ProveedorModeracionImagen {
 
     @Override
     public ResultadoProveedor analizar(byte[] jpegReducido) {
+        return analizar(jpegReducido, ContextoModeracion.GENERAL);
+    }
+
+    /**
+     * En el espacio de contenido el OCR es obligatorio (aunque el ajuste general lo apague): sin leer el texto no se
+     * puede asegurar que la foto venga sin textos encima. Además del resultado de siempre aporta {@code texto_superpuesto}.
+     */
+    @Override
+    public ResultadoProveedor analizar(byte[] jpegReducido, ContextoModeracion contexto) {
         if (!configurado()) return ResultadoProveedor.sinConfigurar(nombre());
+        boolean contenido = contexto != null && contexto.esContenido();
         try {
             Map<String, Object> request = Map.of(
                 "image", Map.of("content", Base64.getEncoder().encodeToString(jpegReducido)),
-                "features", features());
+                "features", features(contenido));
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
             headers.set("x-goog-api-key", apiKey);
             String body = mapper.writeValueAsString(Map.of("requests", List.of(request)));
             String respuesta = rest.postForObject(URL, new HttpEntity<>(body, headers), String.class);
-            return interpretar(mapper.readTree(respuesta == null ? "{}" : respuesta));
+            return interpretar(mapper.readTree(respuesta == null ? "{}" : respuesta), contenido);
         } catch (Exception e) {
             log.warn("[moderacion-imagen] SafeSearch no respondió: {}", e.getClass().getSimpleName());
             return ResultadoProveedor.error(nombre(), "servicio no disponible");
         }
     }
 
-    private List<Map<String, String>> features() {
-        if (!textoHabilitado) return List.of(Map.of("type", "SAFE_SEARCH_DETECTION"));
+    private List<Map<String, String>> features(boolean contenido) {
+        if (!textoHabilitado && !contenido) return List.of(Map.of("type", "SAFE_SEARCH_DETECTION"));
         return List.of(Map.of("type", "SAFE_SEARCH_DETECTION"), Map.of("type", "TEXT_DETECTION"));
     }
 
     ResultadoProveedor interpretar(JsonNode root) {
+        return interpretar(root, false);
+    }
+
+    ResultadoProveedor interpretar(JsonNode root, boolean contenido) {
         JsonNode r = root.path("responses").path(0);
         if (r.has("error")) return ResultadoProveedor.error(nombre(), "error del servicio");
         JsonNode ss = r.path("safeSearchAnnotation");
@@ -101,7 +115,15 @@ public class SafeSearchModeracionImagen implements ProveedorModeracionImagen {
         puntajes.put(PoliticaModeracionImagen.VIOLENCE, PoliticaModeracionImagen.desdeProbabilidad(ss.path("violence").asText(null)));
         puntajes.put(PoliticaModeracionImagen.RACY, PoliticaModeracionImagen.desdeProbabilidad(ss.path("racy").asText(null)));
         String detalle = null;
-        if (textoHabilitado) {
+        if (contenido) {
+            TextoEnImagen.Superpuesto nivel = TextoEnImagen.clasificarSuperpuesto(textoLeido(r));
+            puntajes.put(PoliticaModeracionImagen.TEXTO_SUPERPUESTO, switch (nivel) {
+                case RECHAZO -> 1.0;
+                case DUDA -> 0.5;
+                case NINGUNO -> 0.0;
+            });
+        }
+        if (textoHabilitado || contenido) {
             Set<TextoEnImagen.Senal> senales = TextoEnImagen.clasificar(textoLeido(r));
             puntajes.put(PoliticaModeracionImagen.TEXTO_INSTRUCCIONES, senales.contains(TextoEnImagen.Senal.INSTRUCCIONES) ? 1.0 : 0.0);
             puntajes.put(PoliticaModeracionImagen.TEXTO_CONTACTO, senales.contains(TextoEnImagen.Senal.CONTACTO) ? 1.0 : 0.0);
