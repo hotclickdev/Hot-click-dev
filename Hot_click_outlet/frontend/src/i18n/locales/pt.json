@@ -1152,6 +1152,7 @@
     "warrantyExpired": "Garantia expirada",
     "arcoTitle": "Seus dados (Lei 8968)",
     "arcoBody": "Você pode baixar uma cópia dos dados da conta. Ao encerrar, o contato é anonimizado; os pedidos são guardados 5 anos por obrigação fiscal.",
+    "arcoBodySinDescarga": "Para pedir acesso, retificação ou oposição sobre seus dados, escreva para o e-mail de privacidade indicado na Política de Privacidade. Ao encerrar, o contato é anonimizado; os pedidos são guardados 5 anos por obrigação fiscal.",
     "arcoExport": "Baixar meus dados",
     "arcoExportando": "Preparando…",
     "arcoExportError": "Não foi possível exportar os dados. Tente de novo.",

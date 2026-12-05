@@ -1152,6 +1152,7 @@
     "warrantyExpired": "Warranty expired",
     "arcoTitle": "Your data (Ley 8968)",
     "arcoBody": "You can download a copy of your account data. Closing the account anonymizes your contact details; orders are kept for 5 years for tax records.",
+    "arcoBodySinDescarga": "To request access, rectification or objection regarding your data, write to the privacy email listed in the Privacy Policy. Closing the account anonymizes your contact details; orders are kept for 5 years for tax records.",
     "arcoExport": "Download my data",
     "arcoExportando": "Preparing…",
     "arcoExportError": "Could not export your data. Please try again.",
