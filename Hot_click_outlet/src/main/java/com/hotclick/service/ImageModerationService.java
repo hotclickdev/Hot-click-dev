@@ -8,6 +8,7 @@ import com.hotclick.repository.ImagenModeradaRepository;
 import com.hotclick.security.CompanyScope;
 import com.hotclick.service.moderacion.AnalizadorImagen;
 import com.hotclick.service.moderacion.AvisoModeracionAdmin;
+import com.hotclick.service.moderacion.ContextoModeracion;
 import com.hotclick.service.moderacion.ImagenRechazadaException;
 import com.hotclick.service.moderacion.PoliticaModeracionImagen;
 import com.hotclick.service.storage.StorageImageValidator;
@@ -64,6 +65,10 @@ public class ImageModerationService {
     public static final String ORIGEN_LEGADO = "LEGADO";
     /** Fotos de solicitudes de servicio (sin cuenta): solo bucket privado. */
     public static final String ORIGEN_SOLICITUD = "SOLICITUD";
+    /** Fotos del espacio de contenido de las tiendas: siempre modo activo y política v3 (ver {@link #modoEfectivo}). */
+    public static final String ORIGEN_CONTENIDO = "CONTENIDO";
+    /** Carpeta de las fotos del espacio de contenido en el bucket público. */
+    public static final String CARPETA_CONTENIDO = "contenido";
     private static final java.util.Set<String> ORIGENES_PRIVADOS = java.util.Set.of(ORIGEN_SOLICITUD);
     private static final String ACTOR_SISTEMA = "sistema";
 
@@ -117,19 +122,75 @@ public class ImageModerationService {
         };
     }
 
+    /**
+     * Modo que aplica a un origen. El contenido de las tiendas es siempre {@code activo}, aunque el modo global siga en
+     * {@code sombra} u {@code off}: nada del espacio de contenido se publica sin pasar el filtro. El resto de los
+     * orígenes siguen el modo global, sin cambios.
+     */
+    public String modoEfectivo(String origen) {
+        return ORIGEN_CONTENIDO.equals(origen) ? MODO_ACTIVO : modo();
+    }
+
+    private static ContextoModeracion contextoDe(String origen, boolean negocioModa) {
+        return ORIGEN_CONTENIDO.equals(origen) ? ContextoModeracion.fotoContenido(negocioModa) : ContextoModeracion.GENERAL;
+    }
+
     // ── Subidas ────────────────────────────────────────────────────────────────
 
     /** Subida desde un formulario (producto, logo, portada, testimonio, inventario). */
     public String subirPublica(MultipartFile file, String carpeta, String origen) throws IOException {
-        if (MODO_OFF.equals(modo())) return storage.subirImagen(file, carpeta);
-        if (MODO_SOMBRA.equals(modo())) {
+        return subirPublica(file, carpeta, origen, false);
+    }
+
+    /**
+     * Igual que {@link #subirPublica(MultipartFile, String, String)}; {@code negocioModa} solo importa para el origen
+     * {@link #ORIGEN_CONTENIDO} (una persona modelando la prenda solo se acepta en negocios de moda).
+     */
+    public String subirPublica(MultipartFile file, String carpeta, String origen, boolean negocioModa) throws IOException {
+        String modoOrigen = modoEfectivo(origen);
+        if (MODO_OFF.equals(modoOrigen)) return storage.subirImagen(file, carpeta);
+        if (MODO_SOMBRA.equals(modoOrigen)) {
             String url = storage.subirImagen(file, carpeta);
             registrarSombra(file.getBytes(), StorageUrlHelper.obtenerExtension(file.getOriginalFilename()), carpeta, origen, url);
             return url;
         }
         byte[] bytes = VALIDADOR.validarArchivo(file);
         String ext = StorageUrlHelper.obtenerExtension(file.getOriginalFilename());
-        return subirActivo(bytes, ext, carpeta, origen, () -> storage.subirImagen(file, carpeta));
+        return subirActivo(bytes, ext, carpeta, origen, () -> storage.subirImagen(file, carpeta), contextoDe(origen, negocioModa));
+    }
+
+    /** Foto del espacio de contenido de una tienda: modo activo y política v3. */
+    public String subirContenido(MultipartFile file, boolean negocioModa) throws IOException {
+        return subirPublica(file, CARPETA_CONTENIDO, ORIGEN_CONTENIDO, negocioModa);
+    }
+
+    /** True si la URL devuelta por una subida es la de "en revisión" (la foto espera a un admin). */
+    public static boolean esUrlEnRevision(String url) {
+        return url != null && url.startsWith(RUTA_PUBLICA);
+    }
+
+    /**
+     * Analiza los fotogramas de un video subido (política v3 para fotogramas: lo grave rechaza; el texto manda a
+     * revisión, nunca rechaza). Devuelve el peor veredicto. Nunca guarda los fotogramas ni toca el bucket.
+     * Siempre activo: no depende del modo global.
+     */
+    public AnalizadorImagen.Veredicto analizarFotogramas(List<byte[]> fotogramasJpeg, boolean negocioModa) {
+        ContextoModeracion ctx = ContextoModeracion.fotogramaContenido(negocioModa);
+        AnalizadorImagen.Veredicto peor = null;
+        for (byte[] f : fotogramasJpeg) {
+            AnalizadorImagen.Veredicto v = analizador.analizar(f, timeoutActivoMs, ctx);
+            if (peor == null || riesgo(v.estado()) > riesgo(peor.estado())) peor = v;
+        }
+        if (peor == null) {
+            return new AnalizadorImagen.Veredicto(ImagenModerada.PENDIENTE_REVISION,
+                PoliticaModeracionImagen.MOTIVO_SIN_ANALISIS, "{}", 0);
+        }
+        return peor;
+    }
+
+    private static int riesgo(String estado) {
+        if (ImagenModerada.RECHAZADA.equals(estado)) return 2;
+        return ImagenModerada.PENDIENTE_REVISION.equals(estado) ? 1 : 0;
     }
 
     /** Imagen descargada de afuera (Telegram, importación de catálogo por URL). */
@@ -233,6 +294,25 @@ public class ImageModerationService {
         return fila != null && !esPrivada(fila) && !ImagenModerada.RECHAZADA.equals(fila.getEstado());
     }
 
+    /**
+     * True si la URL es de una foto que ESTE negocio subió por el espacio de contenido (origen CONTENIDO) y no fue
+     * rechazada. Acepta la URL "en revisión" ({@link #RUTA_PUBLICA}uuid) y la URL pública ya aprobada. Impide usar
+     * en un contenido la foto de otro negocio o una foto que no pasó por las reglas del contenido (por ejemplo, la de
+     * un producto).
+     */
+    public boolean esImagenDeContenidoDe(String url, Long empresaId) {
+        if (url == null || empresaId == null) return false;
+        ImagenModerada fila = null;
+        if (url.startsWith(RUTA_PUBLICA)) {
+            fila = repo.findByUuid(url.substring(RUTA_PUBLICA.length()).toLowerCase(Locale.ROOT)).orElse(null);
+        } else {
+            String clave = storage.claveDeUrlPublica(url);
+            if (clave != null) fila = repo.findFirstByClavePublicaOrderByIdDesc(clave).orElse(null);
+        }
+        return fila != null && ORIGEN_CONTENIDO.equals(fila.getOrigen()) && empresaId.equals(fila.getEmpresaId())
+            && !ImagenModerada.RECHAZADA.equals(fila.getEstado());
+    }
+
     private boolean filaUsable(ImagenModerada f) {
         if (esPrivada(f)) return false;
         return !MODO_ACTIVO.equals(modo()) || ImagenModerada.APROBADA.equals(f.getEstado());
@@ -245,9 +325,14 @@ public class ImageModerationService {
 
     private String subirActivo(byte[] bytes, String ext, String carpeta, String origen, SubidaPublica publicar)
             throws IOException {
+        return subirActivo(bytes, ext, carpeta, origen, publicar, ContextoModeracion.GENERAL);
+    }
+
+    private String subirActivo(byte[] bytes, String ext, String carpeta, String origen, SubidaPublica publicar,
+                               ContextoModeracion contexto) throws IOException {
         ImagenModerada fila = nuevaFila(bytes, ext, carpeta, origen, MODO_ACTIVO);
-        AnalizadorImagen.Veredicto v = veredictoPrevioOAnalizar(fila.getSha256(), bytes, timeoutActivoMs);
-        aplicarVeredicto(fila, v);
+        AnalizadorImagen.Veredicto v = veredictoPrevioOAnalizar(fila.getSha256(), bytes, timeoutActivoMs, contexto);
+        aplicarVeredicto(fila, v, PoliticaModeracionImagen.versionPara(contexto));
         if (ImagenModerada.APROBADA.equals(v.estado())) {
             String url = publicar.subir();
             fila.setUrlPublica(url);
@@ -296,6 +381,13 @@ public class ImageModerationService {
     }
 
     private AnalizadorImagen.Veredicto veredictoPrevioOAnalizar(String sha, byte[] bytes, long timeoutMs) {
+        return veredictoPrevioOAnalizar(sha, bytes, timeoutMs, ContextoModeracion.GENERAL);
+    }
+
+    private AnalizadorImagen.Veredicto veredictoPrevioOAnalizar(String sha, byte[] bytes, long timeoutMs,
+                                                                ContextoModeracion contexto) {
+        // El veredicto de otro origen no vale para el contenido (reglas distintas, y depende del tipo de negocio).
+        if (contexto.esContenido()) return analizador.analizar(bytes, timeoutMs, contexto);
         Optional<ImagenModerada> previa = repo.findFirstBySha256AndEstadoInOrderByIdDesc(sha,
             List.of(ImagenModerada.APROBADA, ImagenModerada.RECHAZADA));
         if (previa.isPresent()) {
@@ -307,10 +399,14 @@ public class ImageModerationService {
     }
 
     private void aplicarVeredicto(ImagenModerada fila, AnalizadorImagen.Veredicto v) {
+        aplicarVeredicto(fila, v, PoliticaModeracionImagen.VERSION);
+    }
+
+    private void aplicarVeredicto(ImagenModerada fila, AnalizadorImagen.Veredicto v, String version) {
         fila.setEstado(v.estado());
         fila.setMotivo(v.motivo());
         fila.setPuntajes(v.puntajesJson());
-        fila.setVersionPolitica(PoliticaModeracionImagen.VERSION);
+        fila.setVersionPolitica(version);
         fila.setAnalizadoEn(LocalDateTime.now());
     }
 

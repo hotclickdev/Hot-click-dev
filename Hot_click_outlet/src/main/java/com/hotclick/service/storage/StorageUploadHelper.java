@@ -238,4 +238,39 @@ public class StorageUploadHelper {
 
         return StorageUrlHelper.urlPublica(publicUrl, path);
     }
+
+    // ── Archivos grandes (videos del espacio de contenido) ────────────────────
+
+    /** Sube un archivo del disco tal cual (sin leerlo entero en memoria). Público = con ACL pública si el proveedor la usa. */
+    public void subirArchivo(java.nio.file.Path archivo, String key, String contentType, String bucket, boolean publico) {
+        validarClave(key);
+        PutObjectRequest req = publico
+            ? requestPublico(bucket, key, contentType)
+            : PutObjectRequest.builder().bucket(bucket).key(key).contentType(contentType).build();
+        s3Client.putObject(req, RequestBody.fromFile(archivo));
+    }
+
+    /** True si el objeto existe en el bucket. */
+    public boolean existe(String key, String bucket) {
+        validarClave(key);
+        try {
+            s3Client.headObject(software.amazon.awssdk.services.s3.model.HeadObjectRequest.builder().bucket(bucket).key(key).build());
+            return true;
+        } catch (software.amazon.awssdk.services.s3.model.S3Exception e) {
+            if (e.statusCode() == 404) return false;
+            throw e;
+        }
+    }
+
+    /** Baja un objeto a un archivo que no existe todavía. */
+    public void descargarA(String key, String bucket, java.nio.file.Path destino) {
+        validarClave(key);
+        s3Client.getObject(GetObjectRequest.builder().bucket(bucket).key(key).build(),
+            software.amazon.awssdk.core.sync.ResponseTransformer.toFile(destino));
+    }
+
+    /** Borra un objeto de cualquier bucket. No falla si no existe (S3 borra en silencio). */
+    public void eliminar(String key, String bucket) {
+        eliminarPrivado(key, bucket);
+    }
 }

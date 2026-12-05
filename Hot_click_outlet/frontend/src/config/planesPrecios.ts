@@ -121,7 +121,7 @@ export function monedaDePlanes(planes: unknown): string | null {
 /**
  * Primer mes gratis (PyME y Negocio Plus). `diasPrueba` llega del backend en cada plan de `GET /billing/planes` y
  * `GET /api/planes`: días gratis genéricos que ofrece ese plan (0 o ausente = sin oferta). Aquí no hay ninguna cifra:
- * el servidor calcula las cifras (Emprendedor: 2 meses con cupo, 1 mes sin cupo); la UI traducida es BeneficioMesesGratis.
+ * el servidor calcula las cifras (Emprendedor: 2 meses con cupo, 1 mes sin cupo). La UI traducida está en el panel del vendedor.
  */
 export const NOTA_UNA_VEZ_POR_NEGOCIO = 'Una vez por negocio.'
 
@@ -141,7 +141,7 @@ export function textoPrimerMesGratis(dias: unknown): string | null {
 }
 
 /**
- * Días del beneficio para el componente traducido `BeneficioMesesGratis` (es/en/pt): los calcula el servidor para los
+ * Días del beneficio para los textos traducidos (es/en/pt): los calcula el servidor para los
  * tres planes (Emprendedor: 60 con cupo, 30 sin cupo). Entero > 0 o 0.
  */
 export function diasBeneficioPlan(clave: string | null | undefined, dias: unknown): number {

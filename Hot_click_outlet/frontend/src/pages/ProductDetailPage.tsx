@@ -19,6 +19,9 @@ import { useMasDeLaMarca } from './producto/useMasDeLaMarca'
 import { useProductDetail } from './producto/useProductDetail'
 import HojaAgregadoAlPedido from '@/components/comprador/HojaAgregadoAlPedido'
 import { Helmet } from 'react-helmet-async'
+import ProductoTabsV2 from './producto/ProductoTabsV2'
+import VistoEnRedes from './producto/VistoEnRedes'
+import { navegacionV2Activa } from '@/config/featureFlags'
 
 export default function ProductDetailPage() {
   const { id } = useParams()
@@ -82,6 +85,7 @@ export default function ProductDetailPage() {
   const agotado = !inStock && !esProductoCotizable(product)
   const parecidos = agotado ? parecidosDisponibles(recommendations, product.id) : []
   // Frames de estado (44:1775, 44:1849, 44:1917): galería de 360 px y cabecera compacta.
+  const v2 = navegacionV2Activa()
   const compacta = agotado
     || product.esPersonalizado === true
     || parseTallas(product.talla).length > 0
@@ -130,8 +134,23 @@ export default function ProductDetailPage() {
         </div>
 
         <div className="lg:mx-auto lg:w-[calc(100%-4rem)] lg:max-w-[1200px]">
-          {!agotado && <OpinionesProducto productoId={product.id} />}
-          <ProductVideo videoUrl={product.videoUrl} titulo={product.titulo || product.nombre || ''} tienda={product.empresaNombre} portada={product.imagenUrl} />
+          {v2 ? (
+            <>
+              <ProductoTabsV2 product={product} conOpiniones={!agotado} />
+              <VistoEnRedes
+                videoUrl={product.videoUrl}
+                slug={product.empresaSlug}
+                titulo={product.titulo || product.nombre || ''}
+                tienda={product.empresaNombre}
+                portada={product.imagenUrl}
+              />
+            </>
+          ) : (
+            <>
+              {!agotado && <OpinionesProducto productoId={product.id} />}
+              <ProductVideo videoUrl={product.videoUrl} titulo={product.titulo || product.nombre || ''} tienda={product.empresaNombre} portada={product.imagenUrl} />
+            </>
+          )}
 
           {agotado ? (
             <CarruselProductos
@@ -150,9 +169,11 @@ export default function ProductDetailPage() {
           )}
           <MasDeLaMarca fuente={masDeLaMarca.fuente} productos={masDeLaMarca.productos} total={masDeLaMarca.total} />
 
-          <div className="px-4 lg:px-0">
-            <ProductTabs product={product} tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab} />
-          </div>
+          {!v2 && (
+            <div className="px-4 lg:px-0">
+              <ProductTabs product={product} tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab} />
+            </div>
+          )}
           <div className="px-4 lg:px-0">
             <RecentlyViewedGrid items={recentlyViewed} currentProductId={product.id} />
           </div>

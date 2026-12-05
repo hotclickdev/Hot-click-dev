@@ -17,11 +17,12 @@ COPY src ./src
 RUN mvn clean package -DskipTests -q
 
 FROM eclipse-temurin:21-jre-alpine
+# ffmpeg (incluye ffprobe): valida y revisa los videos que suben las tiendas (espacio de contenido).
 # Chromium empaquetado para Alpine (musl) — usado por CatalogoImportService como
 # fallback headless cuando el scraping simple (Jsoup) no alcanza (sitios JS/SPA).
 # Chromium y chromium-chromedriver vienen versionados juntos por Alpine, evita
 # el problema de incompatibilidad que tendría el binario que descarga Selenium/Playwright.
-RUN apk add --no-cache chromium chromium-chromedriver
+RUN apk add --no-cache chromium chromium-chromedriver ffmpeg
 ENV CHROME_BIN=/usr/bin/chromium-browser \
     CHROMEDRIVER_PATH=/usr/bin/chromedriver
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup

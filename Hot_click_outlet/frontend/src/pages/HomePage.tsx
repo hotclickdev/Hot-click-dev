@@ -1,7 +1,7 @@
-import { useMemo } from 'react'
+import { lazy, Suspense, useMemo, type ReactNode } from 'react'
 import { soloPublicables } from '@/pages/plataforma/destacados'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import MainLayout from '@/layouts/MainLayout'
 import { productService } from '@/services/productService'
@@ -18,6 +18,10 @@ import PantallaSinConexion from '@/components/comprador/estados/PantallaSinConex
 import { esSinConexion } from '@/components/comprador/estados/conexionHelpers'
 import TarjetaInstalarApp from '@/components/comprador/instalar/TarjetaInstalarApp'
 import type { Producto } from '@/types/producto'
+import { navegacionV2Activa } from '@/config/featureFlags'
+import PestanasHome from './home/navegacionV2/PestanasHome'
+import Spinner from '@/components/ui/Spinner'
+import { vistaDeUrl } from './home/navegacionV2/navV2Helpers'
 import HomeSeo from './home/HomeSeo'
 import EncabezadoSeccion from './home/compra/EncabezadoSeccion'
 import TarjetaAsistente from './home/compra/TarjetaAsistente'
@@ -29,6 +33,9 @@ import {
   CHIPS_ASISTENTE, MAX_CATEGORIAS_HOME, MAX_NUEVOS, elegirDestacados, elegirNuevos,
 } from './home/homeCompraHelpers'
 
+const VistaProductos = lazy(() => import('./home/navegacionV2/VistaProductos'))
+const VistaExplorar = lazy(() => import('./home/navegacionV2/VistaExplorar'))
+
 const TAMANO_CATALOGO_HOME = 24
 const VIGENCIA_MS = 60_000
 
@@ -38,7 +45,8 @@ function listaDePagina(data: unknown): Producto[] {
   return []
 }
 
-export default function HomePage() {
+/** Inicio de siempre (la vista «Marcas»). `pestanas` solo llega con la navegación nueva encendida. */
+function HomeMarcas({ pestanas }: { pestanas?: ReactNode }) {
   const { t } = useTranslation()
   const abrirChat = useChatStore((s) => s.open)
   const { categorias } = useCategoriasCatalogo()
@@ -80,6 +88,7 @@ export default function HomePage() {
 
   return (
     <MainLayout>
+      {pestanas}
       <HomeSeo destacados={destacados} />
 
       <section
@@ -183,4 +192,24 @@ export default function HomePage() {
       <TarjetaInstalarApp />
     </MainLayout>
   )
+}
+
+/** Con la navegación nueva (`VITE_FF_NAVEGACION_V2=true`) el inicio tiene tres pestañas; apagada, es exactamente el inicio de siempre. */
+function HomeConPestanas() {
+  const [params] = useSearchParams()
+  const vista = vistaDeUrl(params.get('vista'))
+  const pestanas = <PestanasHome vista={vista} />
+  if (vista === 'marcas') return <HomeMarcas pestanas={pestanas} />
+  return (
+    <MainLayout>
+      {pestanas}
+      <Suspense fallback={<div className="flex justify-center py-24"><Spinner variante="figma" /></div>}>
+        {vista === 'productos' ? <VistaProductos /> : <VistaExplorar />}
+      </Suspense>
+    </MainLayout>
+  )
+}
+
+export default function HomePage() {
+  return navegacionV2Activa() ? <HomeConPestanas /> : <HomeMarcas />
 }

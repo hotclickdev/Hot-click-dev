@@ -7,11 +7,14 @@ import {
   CreditCardIcon,
   CubeIcon,
   HomeIcon,
+  PhotoIcon,
   QuestionMarkCircleIcon,
   SparklesIcon,
   TruckIcon,
 } from '@heroicons/react/24/outline'
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
+import { contenidoActivo } from '@/config/featureFlags'
 import BrandLogo from '@/components/ui/BrandLogo'
 import ThemeToggle from '@/components/ui/ThemeToggle'
 import useAuthStore from '@/store/authStore'
@@ -21,7 +24,7 @@ import { useEncargosPendientesCount } from '@/features/encargos/useEncargos'
 import { RUTA_EMPRENDEDOR } from './constants'
 import { useCerrarSesion } from '@/hooks/useCerrarSesion'
 
-function gruposNav(pendientesEncargos: number): readonly GrupoNav[] {
+function gruposNav(pendientesEncargos: number, etiquetaContenido: string): readonly GrupoNav[] {
   return [
   {
     titulo: 'Operar',
@@ -47,6 +50,7 @@ function gruposNav(pendientesEncargos: number): readonly GrupoNav[] {
     items: [
       { to: `${RUTA_EMPRENDEDOR}/opciones/bodegas`, etiqueta: 'Mis Bodegas', Icono: BuildingStorefrontIcon },
       { to: `${RUTA_EMPRENDEDOR}/productos`, etiqueta: 'Mis Productos', Icono: CubeIcon },
+      ...(contenidoActivo() ? [{ to: `${RUTA_EMPRENDEDOR}/contenido`, etiqueta: etiquetaContenido, Icono: PhotoIcon }] : []),
     ],
   },
   {
@@ -70,9 +74,11 @@ const CUENTA: readonly ItemNav[] = [
  */
 export default function EmprendedorSidebar() {
   const userName = useAuthStore((s) => s.userName) ?? 'Emprendedor'
+  const { t } = useTranslation()
   const cerrarSesionCompleta = useCerrarSesion()
   const { data: pendientesEncargos = 0 } = useEncargosPendientesCount()
-  const grupos = useMemo(() => gruposNav(pendientesEncargos), [pendientesEncargos])
+  const etiquetaContenido = t('contenido.menu')
+  const grupos = useMemo(() => gruposNav(pendientesEncargos, etiquetaContenido), [pendientesEncargos, etiquetaContenido])
 
   function cerrarSesion() {
     cerrarSesionCompleta()

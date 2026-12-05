@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-DoHzNSA1.js";function t(){return e()}export{t};
