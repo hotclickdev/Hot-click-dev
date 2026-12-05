@@ -10,6 +10,7 @@ type BodegaApi = {
   direccionExacta?: string
   encargadoNombre?: string
   telefono?: string
+  productosActivos?: number | string | null
   latitud?: number | string | null
   longitud?: number | string | null
 }
@@ -36,7 +37,7 @@ export function aBodegaEmprendedor(b: BodegaApi, indice: number): BodegaEmprende
     id: String(b.id ?? indice),
     nombre: b.nombreBodega ?? 'Bodega',
     ubicacion: b.direccionExacta ?? '',
-    productos: 0,
+    productos: Math.max(0, Number(b.productosActivos) || 0),
     principal: indice === 0,
     latitud: numeroMapa(b.latitud),
     longitud: numeroMapa(b.longitud),
