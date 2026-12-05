@@ -1,8 +1,7 @@
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import MainLayout from '@/layouts/MainLayout'
 import useAuthStore from '@/store/authStore'
 import { cerrarSesionCompleta } from '@/services/cerrarSesion'
 import useWishlistStore from '@/store/wishlistStore'
@@ -20,7 +19,9 @@ import TwoFAModal from './perfil/TwoFAModal'
 import CuentaResumen from './perfil/cuenta/CuentaResumen'
 import CuentaOpiniones from './perfil/cuenta/CuentaOpiniones'
 import CuentaSeguridad from './perfil/cuenta/CuentaSeguridad'
-import MenuLateralCuenta, { type SeccionCuenta } from './perfil/cuenta/MenuLateralCuenta'
+import CuentaShell from './perfil/cuenta/CuentaShell'
+import { useCerrarSesionCuenta } from './perfil/cuenta/useCerrarSesionCuenta'
+import type { SeccionCuenta } from './perfil/cuenta/MenuLateralCuenta'
 import { construirEventos, pedidoEnCurso, puedeCambiar2FA, type OpinionEnviada, type ProductoPorOpinar } from './perfil/cuenta/cuentaHelpers'
 import { listaPedidosDesdeRespuesta, flagCampoApi } from './perfil/perfilHelpers'
 import type { SolicitudBusqueda } from './servicios/serviciosHelpers'
@@ -114,20 +115,7 @@ export default function ProfilePage() {
     enabled: !!userId && vista === 'seguridad',
   })
 
-  // La sesión se limpia al salir de /perfil: si se limpiara antes, la ruta protegida redirigiría a /login con retorno a /perfil.
-  const cerrandoSesion = useRef(false)
-  useEffect(() => () => { if (cerrandoSesion.current) logout() }, [logout])
-
-  const handleLogout = () => {
-    // Revoca con el Bearer capturado y espera; el logout local corre al desmontar (cerrandoSesion), tras navegar.
-    void cerrarSesionCompleta({
-      token: useAuthStore.getState().token,
-      cerrarLocal: () => { cerrandoSesion.current = true },
-      avisar: () => toast({ message: t('profile.loggedOut'), type: 'info' }),
-      navegar: (d) => navigate(d, { replace: true }),
-      destino: '/',
-    })
-  }
+  const handleLogout = useCerrarSesionCuenta()
 
   const enCurso = useMemo(() => pedidoEnCurso(orders), [orders])
   const eventos = useMemo(() => construirEventos(orders, solicitudes, porOpinar), [orders, solicitudes, porOpinar])
@@ -196,34 +184,17 @@ export default function ProfilePage() {
     </>
   )
 
-  if (esDesktop) {
-    return (
-      <MainLayout encabezadoEscritorio="compacto">
-        <div className="mx-auto flex w-[calc(100%-4rem)] max-w-[1200px] items-start gap-10 pb-10 pt-8">
-          <MenuLateralCuenta activa={seccion} nombre={userName} correo={userEmail} onCerrarSesion={handleLogout} />
-          <div className="flex min-w-0 flex-1 flex-col gap-5">
-            {vista !== 'resumen' && <h1 className="font-display text-[28px] font-bold leading-[normal] text-hc-n-900">{titulo}</h1>}
-            {contenido}
-            {tarjetaArco}
-            {vista === 'resumen' && extraResumen}
-          </div>
-        </div>
-        {modales}
-      </MainLayout>
-    )
-  }
-
-  return vista === 'resumen' ? (
-    <MainLayout variante="propia">
+  return (
+    <CuentaShell
+      seccion={seccion}
+      titulo={titulo}
+      sinTitulo={vista === 'resumen'}
+      movil={vista === 'resumen' ? 'propia' : { atras: '/perfil' }}
+    >
       {contenido}
       {tarjetaArco}
-      {extraResumen}
+      {vista === 'resumen' && extraResumen}
       {modales}
-    </MainLayout>
-  ) : (
-    <MainLayout variante="interna" titulo={titulo} esTituloPrincipal atras="/perfil">
-      {contenido}
-      {modales}
-    </MainLayout>
+    </CuentaShell>
   )
 }

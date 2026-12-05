@@ -84,10 +84,8 @@ export default function ListaPedidosComprador({ pedidos, filtro, onFiltro }: Lis
   const { t } = useTranslation()
   const visibles = filtrarPedidos(pedidos, filtro)
   return (
-    <div className="flex flex-col lg:mx-auto lg:w-full lg:max-w-[560px]">
-      {/* En escritorio no hay barra interna: el título de la pantalla es este h1 (Figma no dibuja la versión de escritorio). */}
-      <h1 className="hidden font-display text-[28px] font-bold leading-[normal] text-hc-n-900 lg:block lg:pt-8">{t('cuenta.menu.pedidos')}</h1>
-      <div role="tablist" aria-label={t('misPedidos.filtros.etiqueta')} className="flex gap-2 overflow-x-auto pb-1 pl-4 pt-[14px] [scrollbar-width:none] lg:pl-0">
+    <div className="flex flex-col lg:w-full lg:max-w-[560px]">
+      <div role="tablist" aria-label={t('misPedidos.filtros.etiqueta')} className="flex gap-2 overflow-x-auto pb-1 pl-4 pt-[14px] [scrollbar-width:none] lg:pl-0 lg:pt-0">
         {FILTROS_PEDIDOS.map((id) => {
           const activo = id === filtro
           return (
@@ -104,7 +102,7 @@ export default function ListaPedidosComprador({ pedidos, filtro, onFiltro }: Lis
           )
         })}
       </div>
-      <div className="flex flex-col gap-3 px-4 pb-5 pt-3 lg:px-0">
+      <div className="flex flex-col gap-3 px-4 pb-5 pt-3 lg:px-0 lg:pb-0">
         {visibles.length === 0
           ? <p className="py-8 text-center text-[13px] text-hc-n-600">{t('misPedidos.sinResultados')}</p>
           : visibles.map((p) => <TarjetaPedido key={p.clave} pedido={p} />)}

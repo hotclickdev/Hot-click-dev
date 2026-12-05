@@ -150,7 +150,7 @@ export default function DetallePedidoComprador({ pedido }: { pedido: PedidoCompr
   const varios = pedido.paquetes.length > 1
   const productos = cantidadProductos(pedido)
   return (
-    <div className="flex flex-col gap-3 px-4 pb-5 pt-[14px] leading-[normal] lg:mx-auto lg:w-full lg:max-w-[560px] lg:px-0">
+    <div className="flex flex-col gap-3 px-4 pb-5 pt-[14px] leading-[normal] lg:w-full lg:max-w-[560px] lg:p-0">
       <section className="flex flex-col gap-[10px] rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px]">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 flex-col gap-[2px]">
