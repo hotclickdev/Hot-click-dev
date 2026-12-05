@@ -15,6 +15,8 @@ interface ImportMetaEnv {
   readonly VITE_FF_CONTENIDO?: string
   /** Navegación nueva del comprador: solo el valor exacto 'true' la enciende. */
   readonly VITE_FF_NAVEGACION_V2?: string
+  /** Descarga de datos del titular («Descargar mis datos»): solo el valor exacto 'true' la enciende. */
+  readonly VITE_FF_ARCO_DATOS?: string
 }
 
 interface Window {

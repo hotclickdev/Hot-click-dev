@@ -116,7 +116,7 @@ public class EmprendedorRegistroService {
             : dto.getCorreoAdmin().split("@")[0];
         String[] partes = nombreCompleto.split("\\s+", 2);
         usuario.setNombre(partes[0]);
-        usuario.setApellidoPaterno(partes.length > 1 ? partes[1] : "Emprendedor");
+        usuario.setApellidoPaterno(partes.length > 1 ? partes[1] : "-"); // columna NOT NULL: guion, no un apellido inventado
         usuario.setIdentificacion("EMP-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12));
         usuario.setCorreo(dto.getCorreoAdmin().trim().toLowerCase(java.util.Locale.ROOT));
         usuario.setContrasenaHash(passwordEncoder.encode(dto.getPasswordAdmin()));

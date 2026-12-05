@@ -1,0 +1,1 @@
+import{Y as e,q as t,ut as n}from"./index-BthopR-u.js";import{t as r}from"./avisarTopeCarrito-DsXt0-is.js";import{r as i}from"./paquetesCompra-CJgjuSH9.js";function a(){let a=e(e=>e.addItem),o=t(e=>e.mostrar),s=n();return(t,n=1)=>{let c=i(e.getState().items,t);r(a(t,n),e=>s({message:e,type:`error`}))&&o({producto:t,cantidad:n,mismoPaquete:c})}}export{a as t};
