@@ -181,6 +181,7 @@
     "planEmprendedorPuntos": [
       "Hasta 5 productos",
       "Solo vos (1 usuario)",
+      "Reportes básicos",
       "1 bodega y 1 caja POS",
       "Pagos con tarjeta y SINPE",
       "Envíos a Costa Rica",
@@ -188,7 +189,7 @@
     ],
     "planPymeBadge": "Para crecer",
     "planPymeTitle": "PYME",
-    "planPymeDesc": "Más productos, una persona más, compras y reportes.",
+    "planPymeDesc": "Más productos, una persona más y compras.",
     "planPymePuntos": [
       "Hasta 15 productos",
       "Gestión de equipo (2 usuarios)",
@@ -289,7 +290,7 @@
     "incluye3": "1 bodega y 1 caja",
     "incluye4": "Pagos con tarjeta y SINPE",
     "incluye5": "Envíos en Costa Rica",
-    "incluye6": "Tus clientes te compran en HotClick",
+    "incluye6": "Reportes básicos",
     "destacado1Titulo": "Sin comisión oculta",
     "destacado1Sub": "{{comision}}% por venta, pasarela de pago incluida",
     "destacado2Titulo": "Cobrás desde el celular",

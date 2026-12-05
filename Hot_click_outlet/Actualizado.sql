@@ -5160,7 +5160,7 @@ UPDATE hot_click_plan_tb
        max_usuarios    = 1,
        max_bodegas     = 1,
        max_cajas       = 1,
-       tiene_reportes  = false,
+       tiene_reportes  = true,
        tiene_compras   = false,
        tiene_crm       = false,
        max_creditos_ai = 0

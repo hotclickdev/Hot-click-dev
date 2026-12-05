@@ -90,7 +90,7 @@ public class DataSeeder implements ApplicationRunner {
         seedPlan("EMPRENDEDOR", descripcionEmprendedor(trialConfig != null ? trialConfig.cupo() : null),
             empUsd, empPct, 0, empPrecio,
             1, 5, 1, 1, // límites V298 (4-dic-2026)
-            true /*pos (V174)*/, false, false, false, false, false, 0);
+            true /*pos (V174)*/, false, false, true /*reportes*/, false, false, 0);
         seedPlan("PYME", "Mensualidad + comisión por venta.",
             pymeUsd, pymePct, 0, pymePrecio,
             2, 15, 1, 1, // límites V298 (4-dic-2026)

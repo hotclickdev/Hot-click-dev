@@ -181,6 +181,7 @@
     "planEmprendedorPuntos": [
       "Up to 5 products",
       "Just you (1 user)",
+      "Basic reports",
       "1 warehouse and 1 POS till",
       "Card and SINPE payments",
       "Shipping across Costa Rica",
@@ -188,7 +189,7 @@
     ],
     "planPymeBadge": "To grow",
     "planPymeTitle": "PYME",
-    "planPymeDesc": "More products, one more person, purchasing and reports.",
+    "planPymeDesc": "More products, one more person and purchasing.",
     "planPymePuntos": [
       "Up to 15 products",
       "Team management (2 users)",
@@ -289,7 +290,7 @@
     "incluye3": "1 warehouse and 1 till",
     "incluye4": "Card and SINPE payments",
     "incluye5": "Shipping across Costa Rica",
-    "incluye6": "Your customers buy from you on HotClick",
+    "incluye6": "Basic reports",
     "destacado1Titulo": "No hidden fees",
     "destacado1Sub": "{{comision}}% per sale, payment gateway included",
     "destacado2Titulo": "Get paid from your phone",

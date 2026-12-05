@@ -17,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 
 /**
- * Límites de planes del 4-dic-2026 (V298): Emprendedor 5 productos / 1 persona / sin reportes;
+ * Límites de planes del 4-dic-2026 (V298): Emprendedor 5 productos / 1 persona (con reportes, decisión del dueño 5-dic-2026);
  * PyME 15 productos / 2 personas / 1 bodega (sin sucursales). Los límites solo frenan crear:
  * lo que un negocio ya tiene por encima se conserva y se puede editar.
  */
@@ -61,7 +61,7 @@ class PlanesLimitesDic2026Test extends BaseIntegrationTest {
         assertThat(emp.getMaxUsuarios()).isEqualTo(1);
         assertThat(emp.getMaxBodegas()).isEqualTo(1);
         assertThat(emp.getMaxCajas()).isEqualTo(1);
-        assertThat(emp.getTieneReportes()).isFalse();
+        assertThat(emp.getTieneReportes()).isTrue();
         assertThat(emp.getTieneCompras()).isFalse();
         assertThat(emp.getTieneCrm()).isFalse();
         assertThat(emp.getMaxCreditosAi()).isZero();
@@ -172,12 +172,12 @@ class PlanesLimitesDic2026Test extends BaseIntegrationTest {
     }
 
     @Test
-    @DisplayName("Emprendedor recibe 403 en reportes financieros y en el panel ejecutivo; PyME no")
-    void reportesSoloDesdePyme() throws Exception {
+    @DisplayName("Emprendedor y PyME acceden a reportes financieros y al panel ejecutivo (el gate de reportes los permite)")
+    void reportesEmprendedorYPyme() throws Exception {
         Empresa emp = empresa("pld-rep-emp", "EMPRENDEDOR");
         String tEmp = token(dueno("pld-rep-emp@test.cr", emp), emp);
-        assertThat(st(get("/api/admin/finanzas/reporte-iva"), tEmp)).isEqualTo(403);
-        assertThat(st(get("/api/admin/executive/dashboard"), tEmp)).isEqualTo(403);
+        assertThat(st(get("/api/admin/finanzas/reporte-iva"), tEmp)).isNotEqualTo(403);
+        assertThat(st(get("/api/admin/executive/dashboard"), tEmp)).isNotEqualTo(403);
 
         Empresa pyme = empresa("pld-rep-pyme", "PYME");
         String tPyme = token(dueno("pld-rep-pyme@test.cr", pyme), pyme);
