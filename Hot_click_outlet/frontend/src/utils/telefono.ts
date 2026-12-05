@@ -32,3 +32,30 @@ export function pegadoTelefonoCR(texto: string | null | undefined): string | nul
   const esCR = solo.length === DIGITOS_CR || (solo.length === DIGITOS_CR + 3 && solo.startsWith('506'))
   return esCR ? `${PREFIJO_CR}${digitosTelefonoCR(solo)}` : null
 }
+
+/**
+ * Texto que entra a un campo con `+506` fijo (`forceDialCode`) por un camino que la librería rechaza:
+ * seleccionar todo y escribir, o llenar/autocompletar de golpe. Devuelve `+506XXXXXXXX`, o null si no aplica
+ * (el valor no es de Costa Rica o el dato no trae dígitos) y entonces manda la librería.
+ * `inicio` y `fin` son la selección del campo; lo que cae sobre el prefijo no se toca.
+ */
+export function insertarEnTelefonoCR(
+  actual: string,
+  inicio: number,
+  fin: number,
+  dato: string | null | undefined,
+): string | null {
+  const prefijo = /^\+506 ?/.exec(actual)?.[0]
+  if (!prefijo) return null
+  const nuevos = (dato ?? '').replace(/\D/g, '')
+  if (!nuevos) return null
+  const local = actual.slice(prefijo.length)
+  const desde = Math.max(inicio, prefijo.length) - prefijo.length
+  const hasta = Math.max(fin, prefijo.length) - prefijo.length
+  const antes = local.slice(0, desde).replace(/\D/g, '')
+  const despues = local.slice(hasta).replace(/\D/g, '')
+  // Un número completo con +506 delante reemplaza todo; no se suma a lo que ya había.
+  const completo = antes === '' && nuevos.length === DIGITOS_CR + 3 && nuevos.startsWith('506')
+  const digitos = `${antes}${completo ? nuevos.slice(3) : nuevos}${despues}`.slice(0, DIGITOS_CR)
+  return `${PREFIJO_CR}${digitos}`
+}

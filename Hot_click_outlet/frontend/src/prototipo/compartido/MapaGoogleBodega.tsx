@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Campo } from './ui'
-import { puntoDesdeEnlaceGoogle, urlGoogleMaps, urlMapaIncrustado } from '@/utils/mapaGoogle'
+import { puntoDesdeEnlaceGoogle, urlGoogleMaps } from '@/utils/mapaGoogle'
+import MapaClicBodega from './MapaClicBodega'
 
 type Props = Readonly<{
   latitud: number | null
@@ -11,7 +12,7 @@ type Props = Readonly<{
 const CLASE_BOTON =
   'inline-flex h-12 items-center justify-center rounded-xl border border-hc-border bg-hc-surface px-4 text-sm font-semibold text-hc-text'
 
-/** Pin de la bodega. El mapa es el de Google; el pin se guarda con la bodega. */
+/** Pin de la bodega: clic en el mapa, mi ubicación o enlace de Google Maps. El pin se guarda con la bodega. */
 export default function MapaGoogleBodega({ latitud, longitud, onCambio }: Props) {
   const [enlace, setEnlace] = useState('')
   const [error, setError] = useState('')
@@ -45,18 +46,12 @@ export default function MapaGoogleBodega({ latitud, longitud, onCambio }: Props)
   return (
     <div className="mt-4 flex flex-col gap-3">
       <p className="text-sm font-semibold text-hc-text">Punto en Google Maps</p>
-      {hayPin ? (
-        <iframe
-          title="Ubicación de la bodega en el mapa"
-          src={urlMapaIncrustado(latitud, longitud)}
-          className="h-48 w-full rounded-[14px] border border-hc-border"
-          loading="lazy"
-        />
-      ) : (
-        <p className="rounded-xl border border-hc-border bg-hc-surface-2 px-3 py-3 text-sm text-hc-muted">
-          Todavía no hay un pin. Usá tu ubicación o pegá el enlace de Google Maps.
-        </p>
-      )}
+      <MapaClicBodega latitud={latitud} longitud={longitud} onCambio={(lat, lng) => { setError(''); onCambio(lat, lng) }} />
+      <p className="text-sm text-hc-muted">
+        {hayPin
+          ? 'Hacé clic en el mapa para mover el pin, o usá tu ubicación o un enlace de Google Maps.'
+          : 'Todavía no hay un pin. Hacé clic en el mapa, usá tu ubicación o pegá el enlace de Google Maps.'}
+      </p>
       <div className="flex flex-wrap gap-2">
         <button type="button" className={CLASE_BOTON} onClick={usarAqui}>Usar mi ubicación</button>
         {hayPin ? (
