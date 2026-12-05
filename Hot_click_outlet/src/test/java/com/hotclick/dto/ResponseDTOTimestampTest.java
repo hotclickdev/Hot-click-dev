@@ -18,7 +18,7 @@ class ResponseDTOTimestampTest {
 
     @Test
     void errorIncluyeOffsetDeZonaHoraria() {
-        assertThat(ResponseDTO.error("x").getTimestamp()).matches(".*[+-]\d{2}:\d{2}$");
-        assertThat(ResponseDTO.error("x", "d").getTimestamp()).matches(".*[+-]\d{2}:\d{2}$");
+        assertThat(OffsetDateTime.parse(ResponseDTO.error("x").getTimestamp()).getOffset()).isEqualTo(ZoneOffset.ofHours(-6));
+        assertThat(OffsetDateTime.parse(ResponseDTO.error("x", "d").getTimestamp()).getOffset()).isEqualTo(ZoneOffset.ofHours(-6));
     }
 }
