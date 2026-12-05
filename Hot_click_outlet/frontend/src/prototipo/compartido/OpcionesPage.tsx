@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
+import { useTranslation } from 'react-i18next'
 import { FilaOpcion } from './ui'
 import { useSellerPlan, useSellerRuta } from './SellerPlanContext'
 import useAuthStore from '@/store/authStore'
@@ -8,12 +9,15 @@ import EntradaPagina from './motion/EntradaPagina'
 import { ListaStagger, ItemListaStagger } from './motion/ListaStagger'
 import { EASE_PREMIUM } from './motion/formularioMotionTokens'
 import { useCerrarSesion } from '@/hooks/useCerrarSesion'
+import { funcionesProximamente } from './proximamente'
 
 /**
  * Opciones de cuenta (Figma 61:467). Extra: Equipo vs Sucursales.
  */
 export default function OpcionesPage() {
   const plan = useSellerPlan()
+  const { t } = useTranslation()
+  const proximamente = funcionesProximamente(plan.id)
   const ruta = useSellerRuta()
   const cerrarSesionCompleta = useCerrarSesion()
   const userName = useAuthStore((s) => s.userName) ?? plan.usuario
@@ -73,6 +77,20 @@ export default function OpcionesPage() {
           <ItemFila>
             <FilaOpcion to={ruta('plan')} label="Tu plan" />
           </ItemFila>
+          {proximamente.map((f) => (
+            <ItemFila key={f}>
+              <div
+                className="flex min-h-14 w-full items-center justify-between gap-2 border-b border-hc-border text-hc-muted"
+                aria-disabled="true"
+                data-testid={`proximamente-${f}`}
+              >
+                <span className="text-sm font-medium">{t(`opcionesProximamente.${f}`)}</span>
+                <span className="rounded-[5px] bg-hc-surface-2 px-2 py-0.5 text-[10px] font-bold text-hc-muted">
+                  {t('opcionesProximamente.etiqueta')}
+                </span>
+              </div>
+            </ItemFila>
+          ))}
           <ItemFila>
             <FilaOpcion label="Cerrar sesión" peligro onClick={cerrarSesion} />
           </ItemFila>

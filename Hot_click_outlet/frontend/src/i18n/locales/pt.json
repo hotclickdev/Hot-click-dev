@@ -2272,6 +2272,13 @@
     "disponible": "Disponível · restam {{count}}",
     "nota": "Você chegou aqui pelo e-mail “Guardamos o seu pedido”."
   },
+  "opcionesProximamente": {
+    "ordenesCompra": "Ordens de compra",
+    "ia": "IA",
+    "crm": "CRM",
+    "etiqueta": "Em breve",
+    "nota": "Estes recursos chegam em breve ao seu plano."
+  },
   "contenido": {
     "menu": "Conteúdo",
     "titulo": "Conteúdo",
