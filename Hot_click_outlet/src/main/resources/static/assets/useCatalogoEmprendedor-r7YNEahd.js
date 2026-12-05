@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-Mdhh842o.js";function t(){return e()}export{t};
