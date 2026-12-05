@@ -1,7 +1,7 @@
 package com.hotclick.dto;
 import com.hotclick.utils.Constants;
 
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 
 public class ResponseDTO {
 
@@ -20,15 +20,15 @@ public class ResponseDTO {
     }
 
     public static ResponseDTO success(String message, Object data) {
-        return new ResponseDTO(true, message, data, LocalDateTime.now(Constants.ZONA_CR).toString());
+        return new ResponseDTO(true, message, data, OffsetDateTime.now(Constants.ZONA_CR).toString());
     }
 
     public static ResponseDTO error(String message) {
-        return new ResponseDTO(false, message, null, LocalDateTime.now(Constants.ZONA_CR).toString());
+        return new ResponseDTO(false, message, null, OffsetDateTime.now(Constants.ZONA_CR).toString());
     }
 
     public static ResponseDTO error(String message, Object data) {
-        return new ResponseDTO(false, message, data, LocalDateTime.now(Constants.ZONA_CR).toString());
+        return new ResponseDTO(false, message, data, OffsetDateTime.now(Constants.ZONA_CR).toString());
     }
 
     public boolean isSuccess() { return success; }
