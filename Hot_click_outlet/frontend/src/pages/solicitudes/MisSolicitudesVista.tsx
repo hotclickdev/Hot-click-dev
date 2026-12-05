@@ -1,7 +1,6 @@
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
-import MainLayout from '@/layouts/MainLayout'
 import Spinner from '@/components/ui/Spinner'
 import EstadoVacio from '@/components/comprador/estados/EstadoVacio'
 import useAuthStore from '@/store/authStore'
@@ -9,6 +8,7 @@ import { servicioService } from '@/services/servicioService'
 import { rutaLoginConRetorno } from '@/utils/authRedirect'
 import { urlWhatsApp } from '../carrito/cartHelpers'
 import { fechaCorta } from '../perfil/cuenta/cuentaHelpers'
+import CuentaShell from '../perfil/cuenta/CuentaShell'
 import { FONDO_BLANCO_VACIO } from '../perfil/cuenta/cuentaEstilos'
 import { IcoBuscarCaja, IcoCamara, IcoChevron, IcoMas, IcoWhatsapp } from '../perfil/cuenta/iconosCuenta'
 import { Miniatura } from '../perfil/cuenta/piezasCuenta'
@@ -72,13 +72,12 @@ function Vacio() {
 function Lista({ solicitudes }: { solicitudes: SolicitudBusqueda[] }) {
   const { t } = useTranslation()
   return (
-    <div className="flex flex-col lg:mx-auto lg:w-full lg:max-w-[560px]">
-      <h1 className="hidden font-display text-[28px] font-bold leading-[normal] text-hc-n-900 lg:block lg:pb-4 lg:pt-8">{t('cuenta.menu.solicitudes')}</h1>
+    <div className="flex flex-col lg:w-full lg:max-w-[560px]">
       <div role="tablist" className="flex bg-hc-n-0 px-4 lg:bg-transparent lg:px-0">
         <span role="tab" aria-selected="true" className="flex-1 border-b-2 border-hc-blue-600 py-3 text-center text-[14px] font-semibold leading-[normal] text-hc-blue-600">{t('solicitudes.tabs.busquedas')}</span>
         <Link role="tab" aria-selected="false" to="/servicios?vista=garantia" className="flex-1 py-3 text-center text-[14px] font-medium leading-[normal] text-hc-n-600">{t('solicitudes.tabs.garantias')}</Link>
       </div>
-      <div className="flex flex-col gap-3 px-4 pb-5 pt-[14px] lg:px-0">
+      <div className="flex flex-col gap-3 px-4 pb-5 pt-[14px] lg:px-0 lg:pb-0 lg:pt-3">
         <Link
           to="/servicios?vista=busqueda"
           className="flex items-center gap-3 rounded-[14px] border border-dashed border-hc-n-200 bg-hc-n-50 p-[14px] leading-[normal]"
@@ -109,7 +108,7 @@ function Detalle({ solicitud }: { solicitud: SolicitudBusqueda }) {
     { texto: t('solicitudes.detalle.historial.recibida'), tiempo: recibida },
   ].filter((e): e is { texto: string; tiempo: string } => e !== null)
   return (
-    <div className="flex flex-col gap-3 px-4 pb-5 pt-[14px] leading-[normal] lg:mx-auto lg:w-full lg:max-w-[560px] lg:px-0">
+    <div className="flex flex-col gap-3 px-4 pb-5 pt-[14px] leading-[normal] lg:w-full lg:max-w-[560px] lg:px-0 lg:pb-0 lg:pt-0">
       <section className="flex flex-col gap-[10px] rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px]">
         <p className="text-[11px] font-semibold uppercase text-hc-n-600">{t('solicitudes.detalle.loPediste')}</p>
         <div className="flex items-start gap-3">
@@ -187,15 +186,16 @@ export default function MisSolicitudesVista() {
 
   const enDetalle = Boolean(idSolicitud && detalle)
   return (
-    <MainLayout
-      variante="interna"
+    <CuentaShell
+      seccion="solicitudes"
       titulo={enDetalle ? t('solicitudes.detalle.titulo') : t('cuenta.menu.solicitudes')}
-      esTituloPrincipal
-      atras={idSolicitud ? RUTA_LISTA : '/perfil'}
-      barraInferior={!enDetalle}
-      acciones={enDetalle && detalle ? <ChipSolicitud estado={detalle.estado} /> : undefined}
+      movil={{
+        atras: idSolicitud ? RUTA_LISTA : '/perfil',
+        barraInferior: !enDetalle,
+        acciones: enDetalle && detalle ? <ChipSolicitud estado={detalle.estado} /> : undefined,
+      }}
     >
       {cuerpo}
-    </MainLayout>
+    </CuentaShell>
   )
 }

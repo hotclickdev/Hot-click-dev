@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import MainLayout from '@/layouts/MainLayout'
 import Spinner from '@/components/ui/Spinner'
 import useAuthStore from '@/store/authStore'
 import { orderService } from '@/services/orderService'
@@ -15,6 +14,7 @@ import {
 import { pedidosDesdeRespuesta } from './pedidos/pedidoHelpers'
 import type { PedidoCliente } from './pedidos/pedidoHelpers'
 import { etiquetaPedido } from './perfil/cuenta/cuentaHelpers'
+import CuentaShell from './perfil/cuenta/CuentaShell'
 
 /** Mis pedidos (`28:1310`) y detalle por paquete (`29:1434`, con `?pedido=<numero>`). */
 export default function MisPedidosPage() {
@@ -83,8 +83,12 @@ export default function MisPedidosPage() {
     : t('cuenta.menu.pedidos')
 
   return (
-    <MainLayout variante="interna" titulo={titulo} esTituloPrincipal atras={numeroDetalle ? '/mis-pedidos' : '/perfil'} barraInferior={!numeroDetalle}>
+    <CuentaShell
+      seccion="pedidos"
+      titulo={titulo}
+      movil={{ atras: numeroDetalle ? '/mis-pedidos' : '/perfil', barraInferior: !numeroDetalle }}
+    >
       {cuerpo}
-    </MainLayout>
+    </CuentaShell>
   )
 }

@@ -29,7 +29,8 @@ describe('/logout por URL (regresión: daba 404)', () => {
   it('la ruta /logout existe fuera de ProtectedRoute y usa LogoutPage; mismo destino que /perfil', () => {
     const rutas = readFileSync(resolve(__dirname, '../app/AppRoutes.tsx'), 'utf8')
     expect(rutas).toContain('<Route path="/logout" element={<LogoutPage />} />')
-    const perfil = readFileSync(resolve(__dirname, 'ProfilePage.tsx'), 'utf8')
+    // El cierre de /perfil vive ahora en el hook compartido de Mi cuenta (mismo código que antes estaba en ProfilePage).
+    const perfil = readFileSync(resolve(__dirname, 'perfil/cuenta/useCerrarSesionCuenta.ts'), 'utf8')
     expect(perfil).toMatch(/navegar: \(d\) => navigate\(d, \{ replace: true \}\),\s*destino: '\/'/)
     expect(perfil).toContain("t('profile.loggedOut')")
   })
