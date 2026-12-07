@@ -42,7 +42,7 @@ jobs:
           fi
 
       - name: Subir artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: i1-inspections-${{ github.run_id }}
           path: agentes-dashboard/data/inspections.json

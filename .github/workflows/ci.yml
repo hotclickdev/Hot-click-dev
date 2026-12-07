@@ -57,7 +57,7 @@ jobs:
 
       - name: Reporte Surefire Flyway base vacía (sin secretos)
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: flyway-base-vacia-surefire
           path: |
@@ -109,7 +109,7 @@ jobs:
 
       - name: Reporte Surefire (sin secretos)
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: qa-alta-pg-surefire
           path: Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.service.QaAltaPymeTestPostgresTest.xml
@@ -170,7 +170,7 @@ jobs:
 
       - name: Reporte Surefire (sin secretos)
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: onvo-alta-pg-surefire
           path: |
@@ -204,7 +204,7 @@ jobs:
 
       - name: Reporte Surefire fix2 PG (sin secretos)
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: fix2-pg-surefire
           path: |
@@ -233,7 +233,7 @@ jobs:
 
       - name: Reporte Surefire PIN cert (sin secretos)
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pincert-pg-surefire
           path: Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.security.PinCertReservaConcurrentePostgresTest.xml
@@ -263,7 +263,7 @@ jobs:
 
       - name: Reporte Surefire invitacion (sin secretos)
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: invitacion-pg-surefire
           path: Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.integration.InvitacionEquipoConcurrentePostgresTest.xml
@@ -293,7 +293,7 @@ jobs:
 
       - name: Reporte Surefire telegram canje (sin secretos)
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: telegram-canje-pg-surefire
           path: Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.integration.TelegramVinculacionCanjeConcurrentePostgresTest.xml
@@ -324,7 +324,7 @@ jobs:
 
       - name: Reporte Surefire cupo emprendedor (sin secretos)
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cupo-emprendedor-pg-surefire
           path: Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.repository.CupoEmprendedorPostgresTest.xml
