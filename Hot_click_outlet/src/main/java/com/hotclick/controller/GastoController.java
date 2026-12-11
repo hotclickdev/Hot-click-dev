@@ -1,6 +1,7 @@
 package com.hotclick.controller;
 
 import com.hotclick.exception.RecursoNoEncontradoException;
+import com.hotclick.dto.GastoDTO;
 import com.hotclick.dto.ResponseDTO;
 import com.hotclick.model.Gasto;
 import com.hotclick.repository.EmpresaRepository;
@@ -37,7 +38,7 @@ public class GastoController {
         LocalDate d = desde != null && !desde.isBlank() ? LocalDate.parse(desde) : null;
         LocalDate h = hasta != null && !hasta.isBlank() ? LocalDate.parse(hasta) : null;
         return ResponseEntity.ok(ResponseDTO.success("OK",
-            gastoRepository.findByEmpresaIdAndPeriodo(empresaId, d, h)));
+            gastoRepository.findByEmpresaIdAndPeriodo(empresaId, d, h).stream().map(GastoDTO::desde).toList()));
     }
 
     @PostMapping
@@ -62,7 +63,7 @@ public class GastoController {
             String correo = jwtUtil.extractUsername(request.getHeader("Authorization").substring(7));
             usuarioRepository.findByCorreo(correo).ifPresent(g::setUsuario);
 
-            return ResponseEntity.ok(ResponseDTO.success("Gasto registrado", gastoRepository.save(g)));
+            return ResponseEntity.ok(ResponseDTO.success("Gasto registrado", GastoDTO.desde(gastoRepository.save(g))));
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(ResponseDTO.error("Error al registrar gasto"));
         }
@@ -72,7 +73,7 @@ public class GastoController {
     @PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")
     public ResponseEntity<?> actualizar(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         try {
-            Gasto g = gastoRepository.findById(id)
+            Gasto g = gastoRepository.findConUsuarioById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Gasto no encontrado"));
             Long empresaId = companyScope.getCurrentEmpresaId();
             if (empresaId != null && (g.getEmpresa() == null || !empresaId.equals(g.getEmpresa().getId())))
@@ -84,7 +85,9 @@ public class GastoController {
             if (body.containsKey("comprobanteUrl"))g.setComprobanteUrl((String) body.get("comprobanteUrl"));
             if (body.containsKey("fecha") && body.get("fecha") != null)
                 g.setFecha(LocalDate.parse(body.get("fecha").toString()));
-            return ResponseEntity.ok(ResponseDTO.success("Gasto actualizado", gastoRepository.save(g)));
+            gastoRepository.save(g);
+            // Se responde con `g` (ya trae el usuario cargado): lo que devuelve save() es el merge, con un proxy LAZY sin inicializar.
+            return ResponseEntity.ok(ResponseDTO.success("Gasto actualizado", GastoDTO.desde(g)));
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
         }
