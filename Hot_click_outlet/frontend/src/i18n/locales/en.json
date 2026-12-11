@@ -133,7 +133,8 @@
     "planEmprendedorTitle": "Emprendedor",
     "planEmprendedorDesc": "Publish and get paid. The starter plan.",
     "planEmprendedorPuntos": [
-      "Up to 50 products",
+      "Up to 5 products",
+      "Just you (1 user)",
       "Basic reports",
       "1 warehouse and 1 POS till",
       "Card and SINPE payments",
@@ -142,11 +143,11 @@
     ],
     "planPymeBadge": "To grow",
     "planPymeTitle": "PYME",
-    "planPymeDesc": "Team, more warehouses, and fuller reports.",
+    "planPymeDesc": "More products, one more person and purchasing.",
     "planPymePuntos": [
-      "Up to 500 products",
-      "Team management (5 users)",
-      "2 warehouses and 2 tills",
+      "Up to 15 products",
+      "Team management (2 users)",
+      "1 warehouse and 2 tills",
       "Purchasing and inventory",
       "AI and advanced reports",
       "₡12,900/month + 7.5% per sale, no minimum"

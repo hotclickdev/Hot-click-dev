@@ -18,6 +18,8 @@ type TenantState = {
   features: TenantFeatures
   usoProductos: number
   usoUsuarios: number
+  /** true cuando /tenant/uso respondió: sin esto el 0 inicial se confundiría con «0 productos». */
+  usoCargado: boolean
   loaded: boolean
   loading: boolean
   loadError: boolean
@@ -55,8 +57,8 @@ const useTenantStore = create<TenantState>((set, get) => ({
   timezone:     'America/Costa_Rica',
 
   // Límites del plan
-  maxUsuarios:  2,
-  maxProductos: 50,
+  maxUsuarios:  1,
+  maxProductos: 5,
   maxBodegas:   1,
   maxCajas:     1,
   comisionPorcentaje: 0,
@@ -75,6 +77,7 @@ const useTenantStore = create<TenantState>((set, get) => ({
   // Uso actual (cargado por separado)
   usoProductos: 0,
   usoUsuarios:  0,
+  usoCargado:   false,
 
   loaded: false,
   loading: false,
@@ -101,8 +104,8 @@ const useTenantStore = create<TenantState>((set, get) => ({
         trialDias:    data.trialDias    ?? -1,
         fechaVenc:    data.fechaVenc    ?? null,
         timezone:     data.timezone     ?? 'America/Costa_Rica',
-        maxUsuarios:  data.maxUsuarios  ?? 2,
-        maxProductos: data.maxProductos ?? 50,
+        maxUsuarios:  data.maxUsuarios  ?? 1,
+        maxProductos: data.maxProductos ?? 5,
         maxBodegas:   data.maxBodegas   ?? 1,
         maxCajas:     data.maxCajas     ?? 1,
         comisionPorcentaje: data.comisionPorcentaje ?? 0,
@@ -121,7 +124,7 @@ const useTenantStore = create<TenantState>((set, get) => ({
   loadTenantUso: async () => {
     try {
       const { data } = await api.get<TenantUso>('/tenant/uso')
-      set({ usoProductos: data.productos ?? 0, usoUsuarios: data.usuarios ?? 0 })
+      set({ usoProductos: data.productos ?? 0, usoUsuarios: data.usuarios ?? 0, usoCargado: true })
     } catch { /* silencioso */ }
   },
 
@@ -173,7 +176,7 @@ const useTenantStore = create<TenantState>((set, get) => ({
   clear: () => set({
     planNombre: 'FREE', planId: null, estadoPlan: 'ACTIVO',
     trialDias: -1, fechaVenc: null, features: {},
-    usoProductos: 0, usoUsuarios: 0,
+    usoProductos: 0, usoUsuarios: 0, usoCargado: false,
     loaded: false, loading: false, loadError: false,
     estadoEmpresa: null, planSolicitado: null, visibilidadPublica: null, primerMesGratisDisponible: false,
   }),

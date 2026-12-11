@@ -22,8 +22,8 @@ import java.util.Map;
  *
  * Límites leídos directamente de Plan.maxCreditosAi:
  *   -1 = ilimitado   (NEGOCIO_PLUS / ADMIN)
- *   10 = 10/mes      (EMPRENDEDOR — gateado además por el flag 'copilot_emprendedor')
- *   80 = 80/mes      (PYME)
+ *    0 = sin IA      (EMPRENDEDOR desde V298; el flag 'copilot_emprendedor' ya no cambia nada con 0)
+ *   10 = 10/mes      (PYME desde V298)
  *
  * El flujo atómico correcto es:
  *   1. verificarYReservar()  — decrementa el slot ANTES del call HTTP a Claude

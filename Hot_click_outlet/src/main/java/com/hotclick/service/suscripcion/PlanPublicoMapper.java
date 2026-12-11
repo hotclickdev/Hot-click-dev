@@ -24,6 +24,8 @@ public final class PlanPublicoMapper {
         m.put("maxProductos", p.maxProductos());
         m.put("maxBodegas", p.maxBodegas());
         m.put("maxCajas", p.maxCajas());
+        // Créditos de Hot IA por mes (-1 = sin límite, 0 = sin IA): «Tu Plan» los muestra junto al equipo y las cajas.
+        m.put("maxCreditosAi", p.maxCreditosAi());
         m.put("tienePos", p.tienePos());
         m.put("tieneCrm", p.tieneCrm());
         m.put("tieneCompras", p.tieneCompras());

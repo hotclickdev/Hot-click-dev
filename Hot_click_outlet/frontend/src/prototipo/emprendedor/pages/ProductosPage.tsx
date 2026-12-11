@@ -19,6 +19,7 @@ export default function ProductosPage() {
       error={error}
       baseNuevo={`${RUTA_EMPRENDEDOR}/productos/nuevo`}
       hrefProducto={(id) => `${RUTA_EMPRENDEDOR}/productos/${id}/editar`}
+      hrefPlan={`${RUTA_EMPRENDEDOR}/opciones/plan`}
       variante="emp"
       mensajeVacio="Agregá tu primer producto para empezar a vender"
       encabezado={(

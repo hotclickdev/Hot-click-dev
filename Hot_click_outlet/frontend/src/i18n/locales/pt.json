@@ -133,7 +133,8 @@
     "planEmprendedorTitle": "Emprendedor",
     "planEmprendedorDesc": "Publique e receba. O plano inicial.",
     "planEmprendedorPuntos": [
-      "Até 50 produtos",
+      "Até 5 produtos",
+      "Só você (1 usuário)",
       "Relatórios básicos",
       "1 depósito e 1 caixa POS",
       "Pagamentos com cartão e SINPE",
@@ -142,11 +143,11 @@
     ],
     "planPymeBadge": "Para crescer",
     "planPymeTitle": "PYME",
-    "planPymeDesc": "Equipe, mais depósitos e relatórios mais completos.",
+    "planPymeDesc": "Mais produtos, uma pessoa a mais e compras.",
     "planPymePuntos": [
-      "Até 500 produtos",
-      "Gestão de equipe (5 usuários)",
-      "2 depósitos e 2 caixas",
+      "Até 15 produtos",
+      "Gestão de equipe (2 usuários)",
+      "1 depósito e 2 caixas",
       "Compras e estoque",
       "IA e relatórios avançados",
       "Mensalidade em dólares + 7,5% por venda, sem mínimo"

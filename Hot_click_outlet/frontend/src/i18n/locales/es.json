@@ -133,7 +133,8 @@
     "planEmprendedorTitle": "Emprendedor",
     "planEmprendedorDesc": "Publicá y cobrá. El plan de arranque.",
     "planEmprendedorPuntos": [
-      "Hasta 50 productos",
+      "Hasta 5 productos",
+      "Solo vos (1 usuario)",
       "Reportes básicos",
       "1 bodega y 1 caja POS",
       "Pagos con tarjeta y SINPE",
@@ -142,11 +143,11 @@
     ],
     "planPymeBadge": "Para crecer",
     "planPymeTitle": "PYME",
-    "planPymeDesc": "Equipo, más bodegas y reportes más completos.",
+    "planPymeDesc": "Más productos, una persona más y compras.",
     "planPymePuntos": [
-      "Hasta 500 productos",
-      "Gestión de equipo (5 usuarios)",
-      "2 bodegas y 2 cajas",
+      "Hasta 15 productos",
+      "Gestión de equipo (2 usuarios)",
+      "1 bodega y 2 cajas",
       "Compras e inventario",
       "IA y reportes avanzados",
       "Mensualidad en dólares + 7,5% por venta, sin mínimo"

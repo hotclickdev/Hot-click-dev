@@ -4,6 +4,8 @@ import { Boton } from './ui'
 import { NOTA_UNA_VEZ_POR_NEGOCIO } from '@/config/planesPrecios'
 import { useDiasPrimerMes } from '@/pages/planes/useOfertaPrimerMes'
 import { billingService } from '@/services/billingService'
+import { emprendeCupoService, type CupoEmprende } from '@/services/emprendeCupoService'
+import useTenantStore from '@/store/tenantStore'
 import PagoPlanEmbed from '@/features/billing/PagoPlanEmbed'
 import { EstadoActivacionPago, MontoPlanPago } from '@/features/billing/AvisoPagoPlan'
 import { montoCobroVisible } from '@/features/billing/montoPlan'
@@ -12,6 +14,8 @@ import SolicitudCambioPlanForm from '@/features/billing/SolicitudCambioPlanForm'
 import FormularioPorPasos, { ProgresoPasos } from './FormularioPorPasos'
 import {
   mapApiPlanToUi,
+  mostrarTrialEmprendedor,
+  textoTrialEmprendedor,
   type PlanApiTuPlan,
   PASOS_CAMBIAR_PLAN,
   TOTAL_PASOS_PLAN,
@@ -48,6 +52,8 @@ export default function CompararPlanesVista({
   const [cargando, setCargando] = useState(true)
   const [paso, setPaso] = useState(0)
   const [planElegido, setPlanElegido] = useState<PlanUi | null>(null)
+  const [cupo, setCupo] = useState<CupoEmprende | null>(null)
+  const estadoPlan = useTenantStore((s) => s.estadoPlan)
   const [params] = useSearchParams()
   const correoVerificado = useAuthStore((s) => s.correoVerificado)
   const userEmail = useAuthStore((s) => s.userEmail)
@@ -75,6 +81,15 @@ export default function CompararPlanesVista({
       .finally(() => setCargando(false))
   }, [setError])
 
+  // Cupos del trial de Emprendedor; si falla no se muestra la línea (no se inventan cifras).
+  useEffect(() => {
+    let vivo = true
+    emprendeCupoService.get()
+      .then(({ data }) => { if (vivo) setCupo(data) })
+      .catch(() => { /* sin cupos: la tarjeta no menciona el trial */ })
+    return () => { vivo = false }
+  }, [])
+
   useEffect(() => {
     if (pagoPendiente) setPaso(2)
   }, [pagoPendiente])
@@ -89,6 +104,7 @@ export default function CompararPlanesVista({
   const idPaso = PASOS_CAMBIAR_PLAN[paso]?.id
   const confirmando = loadingPlan !== null
   const emp = variante === 'emp'
+  const trialEmprendedor = mostrarTrialEmprendedor(planActualApi, estadoPlan) ? textoTrialEmprendedor(cupo) : null
 
   function validarPaso(indice: number): string | null {
     if (PASOS_CAMBIAR_PLAN[indice]?.id !== 'elegir') return null
@@ -198,6 +214,7 @@ export default function CompararPlanesVista({
                       seleccionado={planElegido?.id === plan.id}
                       onSelect={() => setPlanElegido(plan)}
                       emp={emp}
+                      trialTexto={plan.nombreApi === 'EMPRENDEDOR' ? trialEmprendedor : null}
                     />
                   </ItemListaStagger>
                 ))}
@@ -226,6 +243,21 @@ function PruebaGratisPlan({ plan }: { plan: PlanUi }) {
   )
 }
 
+/** Trial de Emprendedor («2 meses gratis para los primeros 70»): solo en esa tarjeta y solo con cifras del servidor. */
+function TrialEmprendedorPlan({ texto }: { texto: string | null }) {
+  if (!texto) return null
+  return <p className="text-xs font-semibold text-hc-success" data-testid="plan-trial-emprendedor">{texto}</p>
+}
+
+/** Lo que el plan no trae, aparte de los beneficios: sin la marca de incluido y con aviso para lectores de pantalla. */
+function ItemsNoIncluye({ items, claseItem }: { items: readonly string[]; claseItem: string }) {
+  return items.map((b) => (
+    <li key={b} className={claseItem}>
+      <span aria-hidden>–</span> <span className="sr-only">No incluye: </span>{b}
+    </li>
+  ))
+}
+
 function ResumenPlan({ plan }: { plan: PlanUi }) {
   return (
     <div className="space-y-4 rounded-xl border border-hc-border bg-hc-surface p-5">
@@ -239,6 +271,7 @@ function ResumenPlan({ plan }: { plan: PlanUi }) {
         {plan.beneficios.map((b) => (
           <li key={b} className="text-[13px] text-hc-muted">✓ {b}</li>
         ))}
+        <ItemsNoIncluye items={plan.noIncluye} claseItem="text-[13px] text-hc-muted opacity-80" />
       </ul>
       <p className="text-xs text-hc-muted">
         Al confirmar, aplicamos el cambio de plan. Si el plan es de pago, completás el cobro en el siguiente paso.
@@ -253,12 +286,14 @@ function TarjetaPlan({
   seleccionado,
   onSelect,
   emp,
+  trialTexto,
 }: {
   plan: PlanUi
   actual: boolean
   seleccionado: boolean
   onSelect: () => void
   emp: boolean
+  trialTexto: string | null
 }) {
   if (emp) {
     const borde = actual || seleccionado
@@ -269,11 +304,13 @@ function TarjetaPlan({
         <p className="font-display text-base font-bold md:text-lg">{plan.nombre}</p>
         <p className="font-display text-lg font-bold text-hc-primary md:text-[22px]">{plan.precio}</p>
         <PruebaGratisPlan plan={plan} />
+        <TrialEmprendedorPlan texto={trialTexto} />
         {plan.rotuloPrecio ? <p className="-mt-2 text-[11px] text-hc-muted">{plan.rotuloPrecio}</p> : null}
         <ul className="flex flex-col gap-2">
           {plan.beneficios.map((b) => (
             <li key={b} className="text-[11px] text-hc-muted md:text-[13px]">✓ {b}</li>
           ))}
+          <ItemsNoIncluye items={plan.noIncluye} claseItem="text-[11px] text-hc-muted opacity-80 md:text-[13px]" />
         </ul>
         <div className="mt-auto pt-2">
           {actual ? (
@@ -309,6 +346,7 @@ function TarjetaPlan({
           <p className="font-display text-lg font-bold">{plan.nombre}</p>
           <p className="text-sm text-hc-muted">{plan.precio}</p>
           <PruebaGratisPlan plan={plan} />
+          <TrialEmprendedorPlan texto={trialTexto} />
           {plan.rotuloPrecio ? <p className="text-xs text-hc-muted">{plan.rotuloPrecio}</p> : null}
         </div>
         {actual ? (
@@ -327,6 +365,7 @@ function TarjetaPlan({
             {punto}
           </li>
         ))}
+        <ItemsNoIncluye items={plan.noIncluye} claseItem="flex gap-2 text-hc-muted" />
       </ul>
       {!actual ? (
         <div className="mt-4">

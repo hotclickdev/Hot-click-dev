@@ -28,7 +28,7 @@ export default function SistemaCopilot() {
           style={{ backgroundColor: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)' }}>
           <p className="text-sm font-semibold m-0" style={{ color: '#a8291f' }}>Hot no está en tu plan actual</p>
           <p className="text-xs m-0 mt-1" style={{ color: MUTED }}>
-            Actualizá a PYME (80 consultas/mes) o Negocio Plus (consultas ilimitadas)
+            Actualizá a PYME (10 consultas/mes) o Negocio Plus (consultas ilimitadas)
           </p>
         </div>
       )}
