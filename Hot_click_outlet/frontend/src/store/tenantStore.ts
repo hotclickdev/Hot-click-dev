@@ -55,8 +55,8 @@ const useTenantStore = create<TenantState>((set, get) => ({
   timezone:     'America/Costa_Rica',
 
   // Límites del plan
-  maxUsuarios:  2,
-  maxProductos: 50,
+  maxUsuarios:  1,
+  maxProductos: 5,
   maxBodegas:   1,
   maxCajas:     1,
   comisionPorcentaje: 0,
@@ -101,8 +101,8 @@ const useTenantStore = create<TenantState>((set, get) => ({
         trialDias:    data.trialDias    ?? -1,
         fechaVenc:    data.fechaVenc    ?? null,
         timezone:     data.timezone     ?? 'America/Costa_Rica',
-        maxUsuarios:  data.maxUsuarios  ?? 2,
-        maxProductos: data.maxProductos ?? 50,
+        maxUsuarios:  data.maxUsuarios  ?? 1,
+        maxProductos: data.maxProductos ?? 5,
         maxBodegas:   data.maxBodegas   ?? 1,
         maxCajas:     data.maxCajas     ?? 1,
         comisionPorcentaje: data.comisionPorcentaje ?? 0,

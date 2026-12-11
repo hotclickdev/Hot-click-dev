@@ -9,8 +9,8 @@ describe('planesPageHelpers', () => {
     expect(plus.precio).not.toMatch(/₡/)
     expect(plus.beneficios).toContain('Comisión 6% por venta')
     expect(plus.beneficios.join(' ')).not.toMatch(/4%|24\.900/)
-    const emp = mapApiPlanToUi({ id: 8, nombre: 'EMPRENDEDOR', precioMensual: 0, comisionPorcentaje: '9.00', maxProductos: 50, maxBodegas: 1 })
-    expect(emp.beneficios).toEqual(expect.arrayContaining(['Hasta 50 productos publicados', 'Comisión 9% por venta', '1 bodega']))
+    const emp = mapApiPlanToUi({ id: 8, nombre: 'EMPRENDEDOR', precioMensual: 0, comisionPorcentaje: '9.00', maxProductos: 5, maxBodegas: 1 })
+    expect(emp.beneficios).toEqual(expect.arrayContaining(['Hasta 5 productos publicados', 'Comisión 9% por venta', '1 bodega']))
   })
 
   it('Precio activo de /admin/billing/planes: USD de precioUsd, nunca colones de precioMensual', () => {
