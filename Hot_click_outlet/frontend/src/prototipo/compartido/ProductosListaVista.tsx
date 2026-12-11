@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import BotonesAgregarProducto from './BotonesAgregarProducto'
+import ContadorProductosPlan from './ContadorProductosPlan'
 import EntradaPagina from './motion/EntradaPagina'
 import EstadoVacioConversacional from './motion/EstadoVacioConversacional'
 import { ItemListaStagger, ListaStagger } from './motion/ListaStagger'
@@ -21,6 +22,8 @@ type Props = Readonly<{
   error: string | null
   baseNuevo: string
   hrefProducto: (id: string) => string
+  /** Ruta de «Tu Plan» del panel; el contador de productos enlaza ahí cuando se llega al tope. */
+  hrefPlan?: string
   encabezado: ReactNode
   variante?: ProductosListaVariante
   mensajeVacio?: string
@@ -35,6 +38,7 @@ export default function ProductosListaVista({
   error,
   baseNuevo,
   hrefProducto,
+  hrefPlan,
   encabezado,
   variante = 'seller',
   mensajeVacio = 'Usá los botones de arriba para publicar catálogo o personalizado.',
@@ -52,6 +56,10 @@ export default function ProductosListaVista({
     <main className={mainClass}>
       <EntradaPagina className={emp ? 'flex flex-col gap-6' : undefined}>
         {encabezado}
+
+        <div className={emp ? undefined : 'mt-4'}>
+          <ContadorProductosPlan hrefPlan={hrefPlan} />
+        </div>
 
         {emp && vacio ? null : <BotonesAgregarProducto baseNuevo={baseNuevo} />}
 

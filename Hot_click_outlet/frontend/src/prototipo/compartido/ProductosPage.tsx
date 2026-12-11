@@ -19,6 +19,7 @@ export default function ProductosPage() {
       error={error}
       baseNuevo={ruta('productos/nuevo')}
       hrefProducto={(id) => ruta(`productos/${id}/editar`)}
+      hrefPlan={ruta('plan')}
       variante="seller"
       encabezado={<EncabezadoPagina titulo="Mis Productos" subtitulo={`Outlet · ${plan.usuario}`} />}
     />

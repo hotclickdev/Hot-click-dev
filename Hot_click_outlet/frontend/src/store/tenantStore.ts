@@ -18,6 +18,8 @@ type TenantState = {
   features: TenantFeatures
   usoProductos: number
   usoUsuarios: number
+  /** true cuando /tenant/uso respondió: sin esto el 0 inicial se confundiría con «0 productos». */
+  usoCargado: boolean
   loaded: boolean
   loading: boolean
   loadError: boolean
@@ -75,6 +77,7 @@ const useTenantStore = create<TenantState>((set, get) => ({
   // Uso actual (cargado por separado)
   usoProductos: 0,
   usoUsuarios:  0,
+  usoCargado:   false,
 
   loaded: false,
   loading: false,
@@ -121,7 +124,7 @@ const useTenantStore = create<TenantState>((set, get) => ({
   loadTenantUso: async () => {
     try {
       const { data } = await api.get<TenantUso>('/tenant/uso')
-      set({ usoProductos: data.productos ?? 0, usoUsuarios: data.usuarios ?? 0 })
+      set({ usoProductos: data.productos ?? 0, usoUsuarios: data.usuarios ?? 0, usoCargado: true })
     } catch { /* silencioso */ }
   },
 
@@ -173,7 +176,7 @@ const useTenantStore = create<TenantState>((set, get) => ({
   clear: () => set({
     planNombre: 'FREE', planId: null, estadoPlan: 'ACTIVO',
     trialDias: -1, fechaVenc: null, features: {},
-    usoProductos: 0, usoUsuarios: 0,
+    usoProductos: 0, usoUsuarios: 0, usoCargado: false,
     loaded: false, loading: false, loadError: false,
     estadoEmpresa: null, planSolicitado: null, visibilidadPublica: null, primerMesGratisDisponible: false,
   }),
