@@ -118,6 +118,18 @@ public class CupoEmprendedorService {
      */
     @Transactional
     public ResultadoAltaCupo aplicarAlta(Empresa empresa, String correoEmpresa) {
+        return aplicarAlta(empresa, correoEmpresa, null);
+    }
+
+    /**
+     * Alta con el plan que el negocio eligió. PYME y Negocio Plus no ocupan un puesto de Emprendedor: quedan en el plan
+     * elegido a la espera de aprobación y de pago (REQUIERE_MEMBRESIA, sin puesto ni trial). Emprendedor, vacío o demo
+     * siguen la ruta de siempre.
+     */
+    @Transactional
+    public ResultadoAltaCupo aplicarAlta(Empresa empresa, String correoEmpresa, String planSolicitado) {
+        String plan = planSolicitado == null ? null : planSolicitado.trim().toUpperCase(Locale.ROOT);
+        if (plan != null && !plan.isEmpty()) empresa.setPlanSolicitado(plan);
         if (qaAltaPymeTest != null && qaAltaPymeTest.esCorreoDelFixture(correoEmpresa)) {
             return altaDelFixtureQa(empresa, correoEmpresa);
         }
@@ -125,8 +137,26 @@ public class CupoEmprendedorService {
             aplicarPlanGratis(empresa);
             return ResultadoAltaCupo.demo(estadoPublico());
         }
+        if (esPlanDePago(plan)) {
+            aplicarPlanPagoPendiente(empresa, plan);
+            return ResultadoAltaCupo.pago(estadoPublico());
+        }
         aplicarPendienteCupo(empresa);
         return ResultadoAltaCupo.pendiente(estadoPublico());
+    }
+
+    static boolean esPlanDePago(String plan) {
+        return "PYME".equals(plan) || "NEGOCIO_PLUS".equals(plan);
+    }
+
+    /** Plan de pago elegido al registrarse: queda en ese plan, oculto y sin puesto de Emprendedor, a la espera del pago. */
+    private void aplicarPlanPagoPendiente(Empresa empresa, String plan) {
+        var p = planRepository.findByNombre(plan)
+            .orElseThrow(() -> new IllegalStateException("Plan " + plan + " no configurado"));
+        empresa.setPlan(p);
+        empresa.setPlanSaas(plan);
+        empresa.setEstadoPlan(Constants.ESTADO_PLAN_REQUIERE_MEMBRESIA);
+        empresa.setVisibilidadPublica(false);
     }
 
     /**

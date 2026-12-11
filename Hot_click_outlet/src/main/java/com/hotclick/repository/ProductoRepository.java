@@ -51,6 +51,10 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
     @Query("SELECT p FROM Producto p WHERE p.id = :id AND p.empresa.id = :empresaId")
     Optional<Producto> findByIdAndEmpresaId(@Param("id") Long id, @Param("empresaId") Long empresaId);
 
+    /** Cuántos de los ids son productos del negocio (para rechazar ids ajenos o inexistentes). */
+    @Query("SELECT COUNT(p) FROM Producto p WHERE p.id IN :ids AND p.empresa.id = :empresaId")
+    long contarPorIdsYEmpresa(@Param("ids") java.util.Collection<Long> ids, @Param("empresaId") Long empresaId);
+
     Optional<Producto> findBySku(String sku);
 
     @Query("SELECT COALESCE(MAX(p.numeroLocal), 0) FROM Producto p WHERE p.empresa.id = :empresaId")
@@ -115,6 +119,15 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
     Page<Producto> findByMarcaIdAndEstadoAndStockActualGreaterThan(Long marcaId, Integer estado, Integer stock, Pageable pageable);
 
     Page<Producto> findByBodegaIdAndEstado(Long bodegaId, Integer estado, Pageable pageable);
+
+    /**
+     * Productos activos (publicados o pausados) por bodega, en una sola consulta agrupada.
+     * Devuelve filas {idBodega, cantidad}; las bodegas sin productos no aparecen.
+     */
+    @Query("SELECT p.bodega.id, COUNT(p) FROM Producto p WHERE p.bodega.id IN :bodegaIds AND p.estado = :estado "
+         + "GROUP BY p.bodega.id")
+    List<Object[]> contarPorBodega(@Param("bodegaIds") java.util.Collection<Long> bodegaIds,
+                                   @Param("estado") Integer estado);
 
     List<Producto> findByAdminClienteIdAndEstado(Long adminId, Integer estado);
 

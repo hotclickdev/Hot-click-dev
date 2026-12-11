@@ -41,6 +41,7 @@ public class BodegaController {
     static final String MENSAJE_SIN_EMPRESA = "Acceso denegado: recurso sin empresa asignada";
 
     @Autowired private BodegaRepository  bodegaRepository;
+    @Autowired private com.hotclick.repository.ProductoRepository productoRepository;
     @Autowired private UsuarioRepository usuarioRepository;
     @Autowired private CompanyScope      companyScope;
     @Autowired private com.hotclick.repository.EmpresaRepository empresaRepository;
@@ -51,9 +52,12 @@ public class BodegaController {
     @Transactional(readOnly = true)
     @GetMapping
     public ResponseEntity<ResponseDTO> listar(@RequestParam(required = false) Long empresaId) {
-        var dtos = bodegasVisibles(empresaId).stream().map(b -> {
+        var visibles = bodegasVisibles(empresaId);
+        var productosPorBodega = contarProductosPorBodega(visibles);
+        var dtos = visibles.stream().map(b -> {
             var m = new java.util.LinkedHashMap<String, Object>();
             m.put("id", b.getId());
+            m.put("productosActivos", productosPorBodega.getOrDefault(b.getId(), 0L));
             m.put("nombreBodega", b.getNombreBodega());
             m.put("direccionExacta", b.getDireccionExacta());
             m.put("telefono", b.getTelefono());
@@ -308,6 +312,17 @@ public class BodegaController {
      *   <li>Cualquier otro (comprador o staff sin empresa): lista vacía.</li>
      * </ul>
      */
+    /** Una sola consulta agrupada (sin N+1) sobre las bodegas ya filtradas por empresa. */
+    private java.util.Map<Long, Long> contarProductosPorBodega(List<Bodega> bodegas) {
+        if (bodegas.isEmpty()) return java.util.Map.of();
+        var ids = bodegas.stream().map(Bodega::getId).toList();
+        var conteo = new java.util.HashMap<Long, Long>();
+        for (Object[] fila : productoRepository.contarPorBodega(ids, Constants.ESTADO_ACTIVO)) {
+            conteo.put(((Number) fila[0]).longValue(), ((Number) fila[1]).longValue());
+        }
+        return conteo;
+    }
+
     private List<Bodega> bodegasVisibles(Long empresaIdSolicitada) {
         if (companyScope.isAdminIT()) {
             return empresaIdSolicitada != null

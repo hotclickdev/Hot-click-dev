@@ -22,6 +22,8 @@ export type DatosProductoVendedor = {
   precioPersonalizadoMax?: string
   instruccionesPersonalizacion?: string
   imagenUrl?: string
+  /** Bodega donde queda el stock; vacío = la principal del negocio (el servidor la valida contra el negocio). */
+  bodegaId?: string
 }
 
 function listaDesdeRespuesta(data: Producto[] | { content: Producto[] }): Producto[] {
@@ -124,14 +126,30 @@ export function cuerpoProductoVendedor(datos: DatosProductoVendedor) {
       precioPersonalizadoMax: personalizado && modo === 'RANGO' ? datos.precioPersonalizadoMax : undefined,
       instruccionesPersonalizacion: datos.instruccionesPersonalizacion,
       imagenUrl: datos.imagenUrl ?? '',
+      bodegaId: datos.bodegaId ?? '',
     }),
     visibleCatalogo: datos.estado !== 'Pausado',
     tags: datos.categoria || null,
   }
 }
 
-export async function publicarProductoVendedor(datos: DatosProductoVendedor) {
-  await productService.create(cuerpoProductoVendedor(datos))
+export type ResultadoPublicacion = Readonly<{
+  /** false = quedó guardado pero pausado (negocio sin aprobar o falta la ubicación de despacho). */
+  visible: boolean
+  /** Mensaje del servidor con el motivo cuando quedó pausado. */
+  mensaje: string
+}>
+
+/** Lee la respuesta del alta: si el servidor lo dejó pausado, lo decimos en vez de afirmar que está publicado. */
+export function resultadoPublicacion(respuesta: unknown): ResultadoPublicacion {
+  // El interceptor de axios ya desenvolvió el producto en `data` y dejó el texto del servidor en `mensajeServidor`.
+  const r = respuesta as { data?: { visibleCatalogo?: unknown }; mensajeServidor?: unknown } | null
+  const mensaje = typeof r?.mensajeServidor === 'string' ? r.mensajeServidor : ''
+  return { visible: r?.data?.visibleCatalogo !== false, mensaje }
+}
+
+export async function publicarProductoVendedor(datos: DatosProductoVendedor): Promise<ResultadoPublicacion> {
+  return resultadoPublicacion(await productService.create(cuerpoProductoVendedor(datos)))
 }
 
 export async function guardarProductoVendedor(id: string, datos: DatosProductoVendedor) {

@@ -6,10 +6,13 @@ import {
   Cog6ToothIcon,
   ComputerDesktopIcon,
   CubeIcon,
+  PhotoIcon,
   TruckIcon,
   UserGroupIcon,
 } from '@heroicons/react/24/outline'
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
+import { contenidoActivo } from '@/config/featureFlags'
 import BrandLogo from '@/components/ui/BrandLogo'
 import ThemeToggle from '@/components/ui/ThemeToggle'
 import useAuthStore from '@/store/authStore'
@@ -33,6 +36,7 @@ function gruposSeller(
   ruta: (segmento?: string) => string,
   plan: PlanConfig,
   pendientesEncargos: number,
+  etiquetaContenido: string,
 ): GrupoNav[] {
   const extra = plan.id === 'emprendedor' ? [] : [itemPlanExtra(ruta, plan)]
   return [
@@ -57,6 +61,7 @@ function gruposSeller(
       items: [
         { to: ruta('bodegas'), etiqueta: 'Mis Bodegas', Icono: BuildingStorefrontIcon },
         { to: ruta('productos'), etiqueta: 'Mis Productos', Icono: CubeIcon },
+        ...(contenidoActivo() ? [{ to: ruta('contenido'), etiqueta: etiquetaContenido, Icono: PhotoIcon }] : []),
       ],
     },
     {
@@ -77,11 +82,13 @@ export default function SellerSidebar() {
   const plan = useSellerPlan()
   const ruta = useSellerRuta()
   const userName = useAuthStore((s) => s.userName) ?? plan.usuario
+  const { t } = useTranslation()
   const cerrarSesionCompleta = useCerrarSesion()
   const { data: pendientesEncargos = 0 } = useEncargosPendientesCount()
+  const etiquetaContenido = t('contenido.menu')
   const grupos = useMemo(
-    () => gruposSeller(ruta, plan, pendientesEncargos),
-    [ruta, plan, pendientesEncargos],
+    () => gruposSeller(ruta, plan, pendientesEncargos, etiquetaContenido),
+    [ruta, plan, pendientesEncargos, etiquetaContenido],
   )
 
   function cerrarSesion() {

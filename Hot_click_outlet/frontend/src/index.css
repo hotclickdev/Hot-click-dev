@@ -1077,3 +1077,13 @@ html.dark select:-webkit-autofill {
 /* Consola de plataforma: velo y panel lateral (Fase 6). */
 @keyframes hc-velo { from { opacity: 0; } to { opacity: 1; } }
 @keyframes hc-panel { from { transform: translateX(102%); } to { transform: none; } }
+
+/* Perfil de tienda con estilo propio (PR 4, interruptor VITE_FF_NAVEGACION_V2): solo las partes de la tienda. */
+.hc-estilo-tienda :is(h1, h2) {
+  text-transform: var(--e-mayus, none);
+  letter-spacing: var(--e-espaciado, normal);
+}
+.hc-estilo-tienda article {
+  border-radius: var(--e-radio, 14px);
+  border-style: var(--e-borde-estilo, solid);
+}

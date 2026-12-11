@@ -67,6 +67,10 @@ public class Empresa {
     @Column(name = "categoria_negocio", length = 100)
     private String categoriaNegocio;
 
+    /** V271: estilo visual de la tienda pública elegido por el negocio. Vacío = se deduce de la categoría. */
+    @Column(name = "estilo_tienda", length = 30)
+    private String estiloTienda;
+
     @Column(name = "instagram", length = 100)
     private String instagram;
 
@@ -198,6 +202,10 @@ public class Empresa {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "fk_id_plan")
     private Plan plan;
+
+    /** Plan elegido al registrarse: EMPRENDEDOR | PYME | NEGOCIO_PLUS (null = no eligio). V273. */
+    @Column(name = "plan_solicitado", length = 20)
+    private String planSolicitado;
 
     /** ACTIVO | TRIAL | VENCIDO */
     @Column(name = "estado_plan", length = 20)
@@ -381,6 +389,9 @@ public class Empresa {
     public String getCategoriaNegocio() { return categoriaNegocio; }
     public void setCategoriaNegocio(String categoriaNegocio) { this.categoriaNegocio = categoriaNegocio; }
 
+    public String getEstiloTienda() { return estiloTienda; }
+    public void setEstiloTienda(String estiloTienda) { this.estiloTienda = estiloTienda; }
+
     public String getInstagram() { return instagram; }
     public void setInstagram(String instagram) { this.instagram = instagram; }
 
@@ -481,6 +492,8 @@ public class Empresa {
     public Plan getPlan() { return plan; }
     public void setPlan(Plan plan) { this.plan = plan; }
 
+    public String getPlanSolicitado() { return planSolicitado; }
+    public void setPlanSolicitado(String planSolicitado) { this.planSolicitado = planSolicitado; }
     public String getEstadoPlan() { return estadoPlan; }
     public void setEstadoPlan(String estadoPlan) { this.estadoPlan = estadoPlan; }
 

@@ -87,7 +87,11 @@ export function useCatalogoFiltros(searchParams: URLSearchParams, setSearchParam
 
   useEffect(() => {
     const actual = new URLSearchParams(queryRef.current)
-    const siguiente = new URLSearchParams(catalogoSearchParamsFromState({ search, category, marcasFilter, page, sort }))
+    // `?vista=` es de la navegación del inicio (Marcas / Productos / Explorar): se conserva, y va primero.
+    const siguiente = new URLSearchParams()
+    const vista = actual.get('vista')
+    if (vista) siguiente.set('vista', vista)
+    for (const [clave, valor] of Object.entries(catalogoSearchParamsFromState({ search, category, marcasFilter, page, sort }))) siguiente.set(clave, valor)
     if (siguiente.toString() === actual.toString()) return
     // Cambiar de página agrega una entrada al historial (Atrás vuelve a la página anterior); el resto reemplaza.
     setSearchParams(siguiente, { replace: !soloCambiaPagina(actual, siguiente) })

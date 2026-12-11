@@ -8,11 +8,13 @@ import usePosStore from '@/store/posStore'
 import type { Id, JsonBody } from '@/types/api'
 import {
   agregarProductoAlCarrito,
+  esTurnoRequeridoPos,
   excedeTopeLineasPos,
   MENSAJE_MAX_LINEAS_POS,
   mensajeErrorPos,
   qrDataDesdeRespuesta,
   statusErrorPos,
+  turnoDeRespuesta,
   type ClienteSeleccionadoPos,
   type ItemCarritoPos,
   type PayloadCobroPos,
@@ -51,7 +53,7 @@ async function turnoYaAbierto(err: unknown): Promise<PosTurno | null> {
   const yaAbierto = msg.includes('turno') || msg.includes('caja') || statusErrorPos(err) === 409
   if (!yaAbierto) return null
   try {
-    return (await posService.getCajaActiva() as PosTurno | null | undefined) ?? null
+    return turnoDeRespuesta(await posService.getCajaActiva())
   } catch (recoverErr: unknown) {
     console.error(recoverErr)
     return null
@@ -89,34 +91,30 @@ export function useAdminPOS() {
 
   const limpiarReportePendiente = () => setReportePendiente(null)
 
+  // La insignia "Turno activo" solo sale si el backend devolvió un turno real. Sin turno se pide abrir caja
+  // con monto inicial: no se abre solo (antes un sobre con data null contaba como turno y la venta daba 400).
   useEffect(() => {
     let vivo = true
     const init = async () => {
       try {
-        // posService ya hace .then(r => r.data), así que res ES el turno directamente
-        const t = await posService.getCajaActiva() as PosTurno | null | undefined
+        const t = turnoDeRespuesta(await posService.getCajaActiva())
         if (!vivo) return
         if (t) { setTurno(t); setStep('venta'); return }
-      } catch {
-        // 404 = no hay turno. Se abre solo, sin pedir el conteo de billetes.
-      }
-      if (!vivo) return
-      try {
-        const turnoData = await posService.abrirCaja({ montoInicial: 0 } as JsonBody) as PosTurno
-        if (!vivo) return
-        setTurno(turnoData)
-        setStep('venta')
       } catch (err: unknown) {
-        const recuperado = await turnoYaAbierto(err)
         if (!vivo) return
-        if (recuperado) { setTurno(recuperado); setStep('venta'); return }
-        toastErrorConReporte(mensajeErrorPos(err) || 'Error al abrir turno')
-        setStep('apertura')
+        toastErrorConReporte(mensajeErrorPos(err) || 'No se pudo consultar el turno de caja')
       }
+      if (vivo) setStep('apertura')
     }
     void init()
     return () => { vivo = false }
   }, [])
+
+  /** La venta o el QR dijeron "no hay turno": se suelta el turno local y se vuelve a pedir la apertura. */
+  const volverAApertura = () => {
+    setTurno(null)
+    setStep('apertura')
+  }
 
   const agregarProducto = useCallback((producto: ProductoEntradaCarrito) => {
     if (excedeTopeLineasPos(cartItems, producto)) {
@@ -178,7 +176,11 @@ export function useAdminPOS() {
     setSaving(true)
     try {
       // posService ya hace .then(r => r.data)
-      const turnoData = await posService.abrirCaja({ montoInicial } as JsonBody) as PosTurno
+      const turnoData = turnoDeRespuesta(await posService.abrirCaja({ montoInicial } as JsonBody))
+      if (!turnoData) {
+        toastErrorConReporte('No se pudo abrir la caja. Intentá de nuevo.')
+        return
+      }
       setTurno(turnoData)
       setStep('venta')
     } catch (err: unknown) {
@@ -220,6 +222,7 @@ export function useAdminPOS() {
       setStep('recibo')
       showToast('Venta registrada', 'success')
     } catch (err: unknown) {
+      if (esTurnoRequeridoPos(err)) { showToast(mensajeErrorPos(err), 'error'); volverAApertura(); return }
       toastErrorConReporte(mensajeErrorPos(err, 'Error al procesar la venta'))
     } finally {
       setLoadingVenta(false)
@@ -251,6 +254,7 @@ export function useAdminPOS() {
       setQrData(qr)
       setStep('qr')
     } catch (err: unknown) {
+      if (esTurnoRequeridoPos(err)) { showToast(mensajeErrorPos(err), 'error'); volverAApertura(); return }
       toastErrorConReporte(mensajeErrorPos(err, 'Error al generar QR'))
     } finally {
       setLoadingVenta(false)

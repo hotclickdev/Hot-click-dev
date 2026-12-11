@@ -52,7 +52,7 @@ function InsigniaRed({ video }: { video: VideoDetectado }) {
  * Redes verticales (Shorts, Instagram, TikTok, reels de Facebook) pasan a 9:16 al reproducir para que el embed
  * sea usable (derivado de la imagen aprobada). "Otra red" sin embed abre el enlace en otra pestaña.
  */
-function Reproductor({ video, titulo, portada }: { video: VideoDetectado; titulo: string; portada?: string | null }) {
+export function Reproductor({ video, titulo, portada }: { video: VideoDetectado; titulo: string; portada?: string | null }) {
   const { t } = useTranslation()
   const [activo, setActivo] = useState(false)
   // La miniatura de YouTube es 4:3 con franjas negras: centrada, el recorte 16:9 las elimina.

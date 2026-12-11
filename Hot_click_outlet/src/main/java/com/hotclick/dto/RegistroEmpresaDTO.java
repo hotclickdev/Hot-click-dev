@@ -77,6 +77,12 @@ public class RegistroEmpresaDTO {
     public String getSituacionFiscal() { return situacionFiscal; }
     public void setSituacionFiscal(String v) { this.situacionFiscal = v; }
 
+    /** Plan elegido en la landing: lista cerrada; vacío o ausente = Emprendedor. */
+    @Pattern(regexp = "^$|EMPRENDEDOR|PYME|NEGOCIO_PLUS", message = "Plan inválido")
+    private String plan;
+    public String getPlan() { return plan; }
+    public void setPlan(String v) { this.plan = v; }
+
     private String turnstileToken;
     public String getTurnstileToken() { return turnstileToken; }
     public void setTurnstileToken(String v) { this.turnstileToken = v; }

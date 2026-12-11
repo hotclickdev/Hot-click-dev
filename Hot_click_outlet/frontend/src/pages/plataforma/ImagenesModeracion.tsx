@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { contenidoActivo } from '@/config/featureFlags'
+import ContenidoRevisionAdmin from '@/features/contenido/ContenidoRevisionAdmin'
 import ImagenPrivada from '@/components/ui/ImagenPrivada'
 import { imagenModeracionService, type ColaImagenes, type EstadoImagen, type ImagenEnCola } from '@/services/imagenModeracionService'
 import { Aviso, BOTON_PRIMARIO, BOTON_SECUNDARIO, CAMPO, Carga, Chip, Segmento, TARJETA, TITULO } from './piezas'
@@ -22,6 +25,23 @@ const MOTIVO_MENOR = 'Posible menor en contexto inapropiado'
 
 /** Pestaña "Imágenes": fotos que el filtro marcó en duda o rechazó. La foto se ve difuminada hasta tocarla. */
 export default function ImagenesModeracion() {
+  const { t } = useTranslation()
+  const [vista, setVista] = useState<'fotos' | 'contenido'>('fotos')
+  if (!contenidoActivo()) return <ColaFotos />
+  return (
+    <div className="flex flex-col gap-4">
+      <Segmento
+        opciones={[{ id: 'fotos', label: t('contenido.admin.pestanaFotos') }, { id: 'contenido', label: t('contenido.admin.pestana') }]}
+        valor={vista}
+        onChange={(id) => setVista(id as 'fotos' | 'contenido')}
+        etiqueta={t('contenido.admin.pestanas')}
+      />
+      {vista === 'contenido' ? <ContenidoRevisionAdmin /> : <ColaFotos />}
+    </div>
+  )
+}
+
+function ColaFotos() {
   const [filtro, setFiltro] = useState<'' | EstadoImagen>('')
   const [marca, setMarca] = useState(0)
   const clave = `${filtro}|${marca}`

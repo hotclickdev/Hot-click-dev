@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { usePublicarMigas } from '@/components/comprador/header/migasContexto'
 import useTiendaStore from '@/store/tiendaStore'
 import tiendaService from '@/services/tiendaService'
@@ -8,6 +9,11 @@ import TiendaPlaceholder from './TiendaPlaceholder'
 import TiendaBuyActions from './TiendaBuyActions'
 import { BotonTienda } from './PiezasTienda'
 import PreguntaProducto from '@/pages/producto/PreguntaProducto'
+import AsesorProductoInline from '@/pages/producto/AsesorProductoInline'
+import LoImportante from '@/pages/producto/LoImportante'
+import ProductoTabsV2 from '@/pages/producto/ProductoTabsV2'
+import VistoEnRedes from '@/pages/producto/VistoEnRedes'
+import { navegacionV2Activa } from '@/config/featureFlags'
 import OpinionesProducto from '@/pages/producto/OpinionesProducto'
 import ProductVideo from '@/pages/producto/ProductVideo'
 import CarruselProductos from '@/pages/producto/CarruselProductos'
@@ -86,6 +92,7 @@ export default function TiendaProductoPage() {
 
   const imagenes = [producto.imagenUrl, ...(((producto as Producto & { imagenesAdicionales?: string[] }).imagenesAdicionales) ?? [])].filter(Boolean) as string[]
   const stockDisponible = producto.stock ?? 0
+  const v2 = navegacionV2Activa()
   const precioUnitario = producto.enOferta && producto.precioOferta ? producto.precioOferta : producto.precio
   // «A cotizar»: la cotización se pide en la ficha del marketplace (flujo de encargo con referencias).
   const cotizarHref = producto.esPersonalizado && producto.modoPrecioPersonalizado === 'COTIZACION' ? `/productos/${producto.id}` : undefined
@@ -103,7 +110,7 @@ export default function TiendaProductoPage() {
           <h1 className="font-display text-[22px] font-bold leading-7 tracking-normal text-hc-n-900 wrap-anywhere lg:text-[32px] lg:leading-[38px]">
             {producto.nombre}
           </h1>
-          <PrecioProducto producto={producto} />
+          <PrecioProducto producto={producto} ivaIncluido={v2} />
           <Stock stock={stockDisponible} />
           {producto.descripcion && (
             <p className="text-[14px] leading-[21px] text-hc-n-600 wrap-anywhere lg:text-[15px] lg:leading-[23px]">{producto.descripcion}</p>
@@ -123,7 +130,14 @@ export default function TiendaProductoPage() {
             />
           </div>
           <div className="-mx-4 lg:mx-0">
-            <PreguntaProducto product={producto} />
+            {v2 ? (
+              <>
+                <LoImportante product={producto} />
+                <AsesorProductoInline product={producto} empresaSlug={slug} />
+              </>
+            ) : (
+              <PreguntaProducto product={producto} />
+            )}
           </div>
           {stockDisponible <= 0 && (
             <div className="mt-2">
@@ -134,8 +148,23 @@ export default function TiendaProductoPage() {
       </div>
       {/* Igual que la ficha del marketplace: opiniones, video y más productos (mockup ficha-video). */}
       <div className="mt-2 lg:mt-10">
-        {stockDisponible > 0 && <OpinionesProducto productoId={producto.id} />}
-        <ProductVideo videoUrl={producto.videoUrl} titulo={producto.titulo || producto.nombre || ''} tienda={producto.empresaNombre} portada={producto.imagenUrl} />
+        {v2 ? (
+          <>
+            <ProductoTabsV2 product={producto} conOpiniones={stockDisponible > 0} />
+            <VistoEnRedes
+              videoUrl={producto.videoUrl}
+              slug={slug}
+              titulo={producto.titulo || producto.nombre || ''}
+              tienda={producto.empresaNombre}
+              portada={producto.imagenUrl}
+            />
+          </>
+        ) : (
+          <>
+            {stockDisponible > 0 && <OpinionesProducto productoId={producto.id} />}
+            <ProductVideo videoUrl={producto.videoUrl} titulo={producto.titulo || producto.nombre || ''} tienda={producto.empresaNombre} portada={producto.imagenUrl} />
+          </>
+        )}
         <CarruselProductos
           id="mas-de-la-tienda"
           titulo="Más de esta tienda"
@@ -214,7 +243,8 @@ function Stock({ stock }: { stock: number }) {
   )
 }
 
-function PrecioProducto({ producto }: { producto: Producto }) {
+function PrecioProducto({ producto, ivaIncluido }: { producto: Producto; ivaIncluido: boolean }) {
+  const { t } = useTranslation()
   const oferta = Boolean(producto.enOferta && producto.precioOferta)
   return (
     <div className="flex flex-wrap items-baseline gap-x-[10px] gap-y-1">
@@ -227,6 +257,7 @@ function PrecioProducto({ producto }: { producto: Producto }) {
           {formatPrice(producto.precio)}
         </s>
       )}
+      {ivaIncluido && <span className="text-[12px] text-hc-n-600 lg:text-[13px]">{t('product.ivaIncluido')}</span>}
       {oferta && producto.porcentajeDescuento ? (
         <span className="rounded-full bg-hc-red-50 px-2 py-[3px] text-[11px] font-semibold leading-[13px] text-hc-red-600">
           -{producto.porcentajeDescuento}%

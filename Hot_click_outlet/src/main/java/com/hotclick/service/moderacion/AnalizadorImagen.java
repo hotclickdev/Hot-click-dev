@@ -58,6 +58,12 @@ public class AnalizadorImagen {
     }
 
     public Veredicto analizar(byte[] bytes, long timeoutMs) {
+        return analizar(bytes, timeoutMs, ContextoModeracion.GENERAL);
+    }
+
+    /** Igual que {@link #analizar(byte[], long)} pero con las reglas del contexto (v3 en el espacio de contenido). */
+    public Veredicto analizar(byte[] bytes, long timeoutMs, ContextoModeracion contexto0) {
+        final ContextoModeracion contexto = contexto0 == null ? ContextoModeracion.GENERAL : contexto0;
         long inicio = System.currentTimeMillis();
         byte[] reducido;
         try {
@@ -74,7 +80,7 @@ public class AnalizadorImagen {
             try {
                 hilos.execute(() -> {
                     try {
-                        futuro.complete(p.analizar(reducido));
+                        futuro.complete(contexto.esContenido() ? p.analizar(reducido, contexto) : p.analizar(reducido));
                     } catch (RuntimeException e) {
                         futuro.complete(ResultadoProveedor.error(p.nombre(), "error inesperado"));
                     }
@@ -86,7 +92,7 @@ public class AnalizadorImagen {
                 ResultadoProveedor.error(p.nombre(), "tiempo agotado"), timeoutMs, TimeUnit.MILLISECONDS));
         }
         List<ResultadoProveedor> resultados = futuros.stream().map(CompletableFuture::join).toList();
-        PoliticaModeracionImagen.Decision d = politica.decidir(resultados);
+        PoliticaModeracionImagen.Decision d = politica.decidir(resultados, contexto);
         return new Veredicto(d.estado(), d.motivo(), aJson(resultados), System.currentTimeMillis() - inicio);
     }
 

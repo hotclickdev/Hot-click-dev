@@ -50,6 +50,10 @@ api.interceptors.response.use(
       if (envelope.data !== undefined && envelope.data !== null) {
         response.data = envelope.data
       }
+      // El unwrap pierde el texto del servidor; se conserva para quien necesite explicarlo (ej. producto pausado).
+      if (typeof envelope.message === 'string') {
+        (response as { mensajeServidor?: string }).mensajeServidor = envelope.message
+      }
     }
     return response
   },
