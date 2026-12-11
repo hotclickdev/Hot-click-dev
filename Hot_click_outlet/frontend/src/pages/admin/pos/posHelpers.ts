@@ -146,6 +146,11 @@ export type PosVenta = {
   metodoPago?: string
   totalPedido?: number
   descuentoTotal?: number
+  /** IVA que sumó el servidor (factura en régimen simplificado). */
+  aplicaImpuesto?: boolean
+  montoImpuesto?: number
+  /** Efectivo que entregó el cliente: no viene del servidor, lo agrega la caja al registrar la venta. */
+  montoRecibido?: number | null
   items?: PosVentaItem[]
   usuarioFinal?: { id?: number; nombre?: string }
   data?: PosVenta[] | PosVenta

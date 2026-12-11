@@ -3304,6 +3304,7 @@
       "facturaAria": "Ticket",
       "vacio": "Tap a product to add it to the ticket",
       "descuentoColon": "Discount ₡",
+      "descuentoTope": "The discount can't exceed the subtotal (₡{{max}}). We capped it at that amount.",
       "generandoQr": "Generating QR…",
       "qrTarjetaCliente": "Card payment QR (customer)",
       "carritoVacioAviso": "Add at least one product to charge"
@@ -3329,7 +3330,12 @@
       "avisoTarjetaDesc": "The customer scans and pays on one screen (card, Apple Pay or Google Pay)",
       "procesando": "Processing…",
       "generarQr": "Generate payment QR",
-      "confirmarCobro": "Confirm payment"
+      "confirmarCobro": "Confirm payment",
+      "razon": {
+        "totalCero": "The total is ₡0, there is nothing to charge. Lower the discount to charge.",
+        "ingresaRecibido": "Enter the cash received to confirm the payment.",
+        "recibidoInsuficiente": "The amount received does not cover the total."
+      }
     },
     "qr": {
       "pagoSinpe": "SINPE Móvil payment",
@@ -3452,7 +3458,15 @@
       "waTicket": "Ticket: {{numero}}",
       "waItem": "• {{nombre}} ×{{cantidad}} = ₡{{subtotal}}",
       "waTotal": "*Total: ₡{{total}}*",
-      "waThanks": "Thank you!"
+      "waThanks": "Thank you!",
+      "descuento": "Discount",
+      "iva": "VAT",
+      "recibido": "Received",
+      "vuelto": "Change",
+      "waDescuento": "Discount: -₡{{monto}}",
+      "waIva": "VAT: ₡{{monto}}",
+      "waRecibido": "Received: ₡{{monto}}",
+      "waVuelto": "Change: ₡{{monto}}"
     },
     "caja": {
       "toastNoTurno": "No open shift",
