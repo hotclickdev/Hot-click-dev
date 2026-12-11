@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { VitePWA } from 'vite-plugin-pwa'
+import { NAVIGATE_FALLBACK_DENYLIST } from './src/config/pwaNavigateFallback'
 
 const directorioFrontend = path.dirname(fileURLToPath(import.meta.url))
 
@@ -130,7 +131,7 @@ export default defineConfig({
         // para-negocios/: landing estática servida por Spring (LandingParaNegociosController), no es de la app.
         globIgnores: ['**/node_modules/**', 'brand/**', 'admin/**', 'email/**', 'assets/aviso-desnudez-*', 'assets/modelos/**', 'para-negocios/**'],
         // Sin esto, el SW respondería /para-negocios con el index.html de la SPA.
-        navigateFallbackDenylist: [/^\/para-negocios(\/|$)/],
+        navigateFallbackDenylist: NAVIGATE_FALLBACK_DENYLIST,
         runtimeCaching: [
           // /api/inventario → NetworkOnly: lookup de barcode y stock deben ser en vivo.
           // Cachear aquí mostraría cantidades o matches obsoletos en captura offline.
