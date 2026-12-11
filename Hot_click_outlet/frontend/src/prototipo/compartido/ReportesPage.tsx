@@ -6,19 +6,18 @@ import type { EncargoKpis } from '@/services/encargoService'
 import { Chip, EncabezadoPagina, Miniatura } from './ui'
 import { useSellerRuta } from './SellerPlanContext'
 import { useReportesVendedor } from './useReportesVendedor'
+import { PERIODOS_REPORTE, type PeriodoReporte } from './resumenVentasVendedor'
 import EntradaPagina from './motion/EntradaPagina'
 import { ItemListaStagger, ListaStagger } from './motion/ListaStagger'
 import ListadoFeedback from './ListadoFeedback'
-
-const PERIODOS = ['Hoy', 'Semana', 'Mes', 'Todo'] as const
 
 /**
  * Reportes del vendedor (Figma 61:270) — catálogo y pedidos reales.
  */
 export default function ReportesPage() {
-  const [periodo, setPeriodo] = useState<(typeof PERIODOS)[number]>('Todo')
+  const [periodo, setPeriodo] = useState<PeriodoReporte>('Todo')
   const ruta = useSellerRuta()
-  const { publicados, unidadesVendidas, gananciaVendida, gananciaPotencial, top, cargando, error } = useReportesVendedor()
+  const { publicados, unidadesVendidas, ventasCobradas, gananciaPotencial, top, cargando, error } = useReportesVendedor(periodo)
   const { data: encargosKpis } = useEncargosKpis()
   const conversionEncargos = conversionCotizacionPago(encargosKpis)
   return (
@@ -26,7 +25,7 @@ export default function ReportesPage() {
       <main className="px-5 pb-8 pt-[60px]" data-mm="seller-reportes">
         <EncabezadoPagina titulo="Reportes" subtitulo="Resumen de tu negocio" />
         <ListaStagger className="mb-4 flex gap-2">
-          {PERIODOS.map((item) => (
+          {PERIODOS_REPORTE.map((item) => (
             <ItemListaStagger key={item}>
               <Chip activo={periodo === item} onClick={() => setPeriodo(item)}>{item}</Chip>
             </ItemListaStagger>
@@ -35,7 +34,7 @@ export default function ReportesPage() {
         <div className="grid grid-cols-2 gap-3">
           <Kpi titulo="Productos publicados" valor={String(publicados)} />
           <Kpi titulo="Vendidos" valor={String(unidadesVendidas)} />
-          <Kpi titulo="Ganancia vendida" valor={formatoColon(gananciaVendida)} />
+          <Kpi titulo="Ventas cobradas" valor={formatoColon(ventasCobradas)} />
           <Kpi titulo="Ganancia potencial" valor={formatoColon(gananciaPotencial)} />
         </div>
         {encargosKpis ? (

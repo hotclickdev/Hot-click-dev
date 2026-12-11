@@ -4,20 +4,19 @@ import Miniatura from '../ui/Miniatura'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useReportesVendedor } from '@/prototipo/compartido/useReportesVendedor'
+import { PERIODOS_REPORTE, type PeriodoReporte } from '@/prototipo/compartido/resumenVentasVendedor'
 import { useEncargosKpis } from '@/features/encargos/useEncargos'
 import type { EncargoKpis } from '@/services/encargoService'
 import EntradaPagina from '@/prototipo/compartido/motion/EntradaPagina'
 import { ItemListaStagger, ListaStagger } from '@/prototipo/compartido/motion/ListaStagger'
 import { RUTA_EMPRENDEDOR } from '../constants'
 
-const PERIODOS = ['Hoy', 'Semana', 'Mes', 'Todo'] as const
-
 /**
  * Paso 4 Reportes (Figma 13:2) — números reales del catálogo y pedidos.
  */
 export default function ReportesPage() {
-  const [periodo, setPeriodo] = useState<(typeof PERIODOS)[number]>('Todo')
-  const { publicados, unidadesVendidas, gananciaVendida, gananciaPotencial, top, cargando, error } = useReportesVendedor()
+  const [periodo, setPeriodo] = useState<PeriodoReporte>('Todo')
+  const { publicados, unidadesVendidas, ventasCobradas, gananciaPotencial, top, cargando, error } = useReportesVendedor(periodo)
   const { data: encargosKpisRaw } = useEncargosKpis()
   const encargosKpis = encargosKpisRaw as EncargoKpis | undefined
   const conversionEncargos = conversionCotizacionPago(encargosKpis)
@@ -30,7 +29,7 @@ export default function ReportesPage() {
           <p className="text-xs text-hc-muted">Resumen de tu negocio</p>
         </header>
         <ListaStagger className="flex gap-2 overflow-x-auto">
-          {PERIODOS.map((opcion) => (
+          {PERIODOS_REPORTE.map((opcion) => (
             <ItemListaStagger key={opcion}>
               <Chip activo={periodo === opcion} onClick={() => setPeriodo(opcion)}>
                 {opcion}
@@ -43,7 +42,7 @@ export default function ReportesPage() {
         <div className="grid grid-cols-2 gap-3">
           <Kpi etiqueta="Productos publicados" valor={String(publicados)} />
           <Kpi etiqueta="Vendidos" valor={String(unidadesVendidas)} />
-          <Kpi etiqueta="Ganancia vendida" valor={formatoColon(gananciaVendida)} destacado />
+          <Kpi etiqueta="Ventas cobradas" valor={formatoColon(ventasCobradas)} destacado />
           <Kpi etiqueta="Ganancia potencial" valor={formatoColon(gananciaPotencial)} />
         </div>
         {encargosKpis ? (

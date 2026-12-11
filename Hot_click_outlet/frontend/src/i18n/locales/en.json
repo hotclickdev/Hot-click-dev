@@ -4360,6 +4360,17 @@
     "filtrar": "Filter businesses by category",
     "todos": "All"
   },
+  "encargosVendedor": {
+    "estado": {
+      "TODOS": "All",
+      "PENDIENTE": "To quote",
+      "APROBADO": "Quoted",
+      "PENDIENTE_PAGO": "Awaiting payment",
+      "PAGADO": "Paid",
+      "RECHAZADO": "Rejected",
+      "VENCIDO": "Expired"
+    }
+  },
   "encargoPublico": {
     "titulo": "Your custom order",
     "estado": "Status",
