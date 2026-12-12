@@ -3,9 +3,9 @@ import IconoFigma from '@/components/comprador/IconoFigma'
 import { PackagePlaceholder } from '@/pages/carrito/cartIcons'
 import { formatPrice } from '@/utils/format'
 import despachoCheck from '@/assets/figma/pago/despacho-check.svg'
-import despachoEscanear from '@/assets/figma/pago/despacho-escanear.svg'
 import despachoUbicacion from '@/assets/figma/pago/despacho-ubicacion.svg'
 import { puedeDespachar } from '@/prototipo/compartido/estadoPedidoVendedor'
+import CampoGuiaCorreos from '@/prototipo/compartido/CampoGuiaCorreos'
 import type { PedidoEmprendedor } from '../types'
 
 type DespacharPedidoVistaProps = {
@@ -21,8 +21,6 @@ type DespacharPedidoVistaProps = {
   onCancelar?: () => void
   onConfirmarPago?: () => void
 }
-
-const MAX_GUIA = 100
 
 /**
  * Despachar un pedido: Figma `37:1780` (móvil). Muestra los productos, la dirección de envío y el número de
@@ -112,20 +110,7 @@ export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, e
 
       {pendiente && (
         <section className="flex flex-col gap-[10px] rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px]">
-          <label htmlFor="guia-correos" className="text-[14px] font-semibold text-hc-n-900">{t('despacho.guiaTitulo')}</label>
-          <div className="flex items-center gap-2 rounded-[10px] border-[1.5px] border-hc-blue-600 bg-hc-n-0 py-[10px] pl-3 pr-2">
-            <input
-              id="guia-correos"
-              value={guia}
-              onChange={(e) => onGuia(e.target.value.toUpperCase().replace(/\s/g, ''))}
-              maxLength={MAX_GUIA}
-              placeholder="RR123456789CR"
-              autoComplete="off"
-              className="hc-input-libre min-w-0 flex-1 bg-transparent font-mono text-[15px] font-medium text-hc-n-900 outline-none placeholder:text-hc-n-500"
-            />
-            <IconoFigma src={despachoEscanear} size={20} className="text-hc-blue-600" />
-          </div>
-          <p className="text-[12px] leading-4 text-hc-n-500">{t('despacho.guiaAyuda')}</p>
+          <CampoGuiaCorreos guia={guia} onGuia={onGuia} />
           {error && <p role="alert" className="text-[12px] leading-4 text-hc-danger">{error}</p>}
           <button
             type="button"

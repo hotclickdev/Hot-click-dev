@@ -2,10 +2,13 @@ package com.hotclick.service.onvo.cuenta;
 
 import com.hotclick.model.Empresa;
 import com.hotclick.model.EmpresaCuentaOnvo;
+import com.hotclick.model.Plan;
 import com.hotclick.repository.EmpresaCuentaOnvoRepository;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.service.fiscal.ComisionEfectivaService;
+import com.hotclick.service.fiscal.ConfiguracionFiscalService;
 import com.hotclick.service.onvo.cuenta.ComisionOnvoSyncService.Resultado;
+import org.hibernate.LazyInitializationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,6 +21,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
@@ -46,6 +50,7 @@ class ComisionOnvoSyncServiceTest {
         when(repo.findByEmpresaId(7L)).thenReturn(Optional.of(cuenta));
         when(repo.save(any())).thenAnswer(i -> i.getArgument(0));
         when(empresaRepo.findById(7L)).thenReturn(Optional.of(empresa));
+        when(empresaRepo.findByIdWithPlan(7L)).thenReturn(Optional.of(empresa));
         when(comision.porcentajeEfectivo(empresa)).thenReturn(new BigDecimal("9.00"));
     }
 
@@ -160,5 +165,49 @@ class ComisionOnvoSyncServiceTest {
         assertThat(e.enviadoPct()).isEqualByComparingTo("6.00");
         assertThat(e.pendiente()).isTrue();
         assertThat(e.tieneCuenta()).isTrue();
+    }
+
+    @Test
+    @DisplayName("QA B-13: el estado de la ficha no depende de la sesión de Hibernate (carga el plan con fetch, no el proxy LAZY)")
+    void estadoNoDependeDeLaSesionDeHibernate() {
+        ConfiguracionFiscalService config = mock(ConfiguracionFiscalService.class);
+        when(config.reglas()).thenReturn(ConfiguracionFiscalService.DEFAULTS);
+        ComisionOnvoSyncService s = new ComisionOnvoSyncService(repo, empresaRepo, new ComisionEfectivaService(config),
+            client, mock(PlatformTransactionManager.class), true, 100);
+
+        // findById (la lectura anterior) devuelve el plan como proxy LAZY: sin sesión, leerlo revienta (el 500 del QA).
+        Plan proxyLazy = mock(Plan.class, invocation -> {
+            if ("toString".equals(invocation.getMethod().getName())) return "Plan#3 (proxy LAZY)";
+            throw new LazyInitializationException("could not initialize proxy [Plan#3] - no session");
+        });
+        Empresa conProxyLazy = new Empresa();
+        conProxyLazy.setId(7L);
+        conProxyLazy.setPlan(proxyLazy);
+        when(empresaRepo.findById(7L)).thenReturn(Optional.of(conProxyLazy));
+        // findByIdWithPlan trae la empresa con el plan ya cargado (fetch join).
+        Plan plan = new Plan();
+        plan.setComisionPorcentaje(new BigDecimal("6"));
+        Empresa conPlan = new Empresa();
+        conPlan.setId(7L);
+        conPlan.setPlan(plan);
+        conPlan.setSituacionFiscal("INSCRITO");
+        conPlan.setFiscalVerificado(true);
+        when(empresaRepo.findByIdWithPlan(7L)).thenReturn(Optional.of(conPlan));
+        cuenta.setFeeEnviadoPct(new BigDecimal("6.00"));
+
+        var e = s.estado(7L);
+
+        assertThat(e.efectivoPct()).isEqualByComparingTo("6.00");
+        assertThat(e.enviadoPct()).isEqualByComparingTo("6.00");
+        assertThat(e.pendiente()).isFalse();
+        verify(empresaRepo, never()).findById(any());
+    }
+
+    @Test
+    @DisplayName("Estado de una empresa que no existe: IllegalArgumentException (el controlador responde 404)")
+    void estadoEmpresaInexistente() {
+        when(empresaRepo.findByIdWithPlan(99L)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> svc(true).estado(99L))
+            .isInstanceOf(IllegalArgumentException.class);
     }
 }
