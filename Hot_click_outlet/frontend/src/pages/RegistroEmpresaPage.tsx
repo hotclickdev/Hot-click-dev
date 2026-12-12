@@ -189,8 +189,8 @@ export default function RegistroEmpresaPage() {
   return (
     <>
     <Seo
-      title="Registrá tu emprendimiento — Vendé en HOTCLICK Costa Rica"
-      description="Creá tu tienda en HOTCLICK. Empezás con el plan Emprendedor sin costo de alta; comisiones y planes se ven al registrarte."
+      title={t('register.negocio.seoTitulo')}
+      description={t('register.negocio.seoDescripcion')}
       url="https://hotclick.lat/registro-empresa"
     />
     <div className="min-h-screen flex" style={{ fontFamily: 'var(--hc-font-text)' }}>
@@ -208,7 +208,7 @@ export default function RegistroEmpresaPage() {
             </span>
           </Link>
           <div className="flex items-center gap-2.5">
-            <span style={{ color: 'var(--hc-muted)', fontSize: '0.8rem' }}>¿Ya tenés cuenta?</span>
+            <span style={{ color: 'var(--hc-muted)', fontSize: '0.8rem' }}>{t('register.alreadyAccount')}</span>
             <Link
               to={rutaLoginConRetorno(RUTA_REGISTRAR_NEGOCIO)}
               className="hc-btn hc-btn-ghost hc-btn-sm"
@@ -308,7 +308,7 @@ export default function RegistroEmpresaPage() {
 
             <p className="text-center text-xs mt-6" style={{ color: 'var(--hc-muted)' }}>
               © {new Date().getFullYear()} HotClick · Costa Rica ·{' '}
-              <Link to="/informacion" className="hover:underline" style={{ color: 'var(--hc-accent)' }}>Términos</Link>
+              <Link to="/informacion" className="hover:underline" style={{ color: 'var(--hc-accent)' }}>{t('footer.terminosShort')}</Link>
             </p>
           </div>
         </div>

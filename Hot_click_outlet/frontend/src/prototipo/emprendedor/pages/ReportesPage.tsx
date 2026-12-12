@@ -3,6 +3,7 @@ import { Chip } from '@/prototipo/compartido/ui'
 import Miniatura from '../ui/Miniatura'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useReportesVendedor } from '@/prototipo/compartido/useReportesVendedor'
 import { PERIODOS_REPORTE, type PeriodoReporte } from '@/prototipo/compartido/resumenVentasVendedor'
 import { conversionCotizacionPago, encargosPorPagar } from '@/prototipo/compartido/kpisEncargos'
@@ -16,6 +17,7 @@ import { RUTA_EMPRENDEDOR } from '../constants'
  * Paso 4 Reportes (Figma 13:2) — números reales del catálogo y pedidos.
  */
 export default function ReportesPage() {
+  const { t } = useTranslation()
   const [periodo, setPeriodo] = useState<PeriodoReporte>('Todo')
   const { publicados, unidadesVendidas, ventasCobradas, gananciaPotencial, top, cargando, error } = useReportesVendedor(periodo)
   const { data: encargosKpisRaw } = useEncargosKpis()
@@ -68,9 +70,9 @@ export default function ReportesPage() {
             </p>
           </section>
         ) : null}
-        <h2 className="text-[15px] font-bold">Más vendidos</h2>
+        <h2 className="text-[15px] font-bold">{t('admin.vendedor.reportes.masVendidos')}</h2>
         {top.length === 0 && !cargando ? (
-          <p className="text-sm text-hc-muted">Todavía no hay ventas para mostrar.</p>
+          <p className="text-sm text-hc-muted">{t('admin.vendedor.reportes.sinVentas')}</p>
         ) : null}
         <ListaStagger className="flex flex-col gap-[22px]">
           {top.map((item) => (

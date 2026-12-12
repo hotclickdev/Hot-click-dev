@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useToast } from '@/components/ui/Toast'
 import { empresaService } from '@/services/empresaService'
 import { digitosTelefonoCR } from '@/utils/telefono'
@@ -48,6 +49,7 @@ export function DatosNegocioPage({
   rutaExito,
   soloFormulario = false,
 }: Props) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const toast = useToast()
   const [paso, setPaso] = useState(0)
@@ -113,7 +115,7 @@ export function DatosNegocioPage({
           {idPaso === 'identidad' ? (
             <>
               <Campo etiqueta="Nombre del negocio" value={form.nombre} onChange={setCampo('nombre')} />
-              <p className="mb-2 text-xs font-medium text-hc-muted">Categoría principal</p>
+              <p className="mb-2 text-xs font-medium text-hc-muted">{t('admin.vendedor.negocio.categoriaPrincipal')}</p>
               <div className="mb-4 flex flex-wrap gap-2">
                 {CATEGORIAS_NEGOCIO.map((item) => (
                   <Chip

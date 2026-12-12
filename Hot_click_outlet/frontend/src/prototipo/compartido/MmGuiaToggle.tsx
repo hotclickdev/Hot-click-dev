@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   mmApagado,
   reiniciarGuiasPantalla,
@@ -9,6 +10,7 @@ import {
  * Toggle en Opciones / Cuenta: guías al entrar a cada pestaña.
  */
 export default function MmGuiaToggle({ dataMm = 'seller-opciones-guia' }: { dataMm?: string }) {
+  const { t } = useTranslation()
   const [activo, setActivo] = useState(() => !mmApagado())
 
   function cambiar(siguiente: boolean) {
@@ -27,9 +29,9 @@ export default function MmGuiaToggle({ dataMm = 'seller-opciones-guia' }: { data
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-hc-text">Guías al entrar</p>
+          <p className="text-sm font-semibold text-hc-text">{t('admin.vendedor.guias.titulo')}</p>
           <p className="mt-1 text-xs text-hc-muted">
-            Al abrir cada pestaña te explicamos paso a paso qué hacer. No es un tour único al inicio.
+            {t('admin.vendedor.guias.texto')}
           </p>
         </div>
         <button
