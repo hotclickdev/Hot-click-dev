@@ -4,7 +4,7 @@ import AvisoVariosEmprendimientos from '@/components/comprador/AvisoVariosEmpren
 import IconoFigma from '@/components/comprador/IconoFigma'
 import { formatPrice } from '@/utils/format'
 import { Campo, CampoSelector, CampoTexto } from './PiezasCheckout'
-import { WHATSAPP, bodegaRetiroDePaquete, opcionesEnvio } from './checkoutHelpers'
+import { WHATSAPP, bodegaRetiroDePaquete, opcionesEnvioDestino, textoEnvioTotal } from './checkoutHelpers'
 import { ICONOS_CHECKOUT } from './iconosCheckout'
 import { useDivisionTerritorial } from '@/utils/useDivisionTerritorial'
 import { PROVINCIAS_CR, cantonesDeProvincia } from './ubicacionesCR'
@@ -98,6 +98,7 @@ type PaqueteEntregaProps = {
   metodo: string
   varios: boolean
   destinoGAM: boolean
+  destinoPendiente: boolean
   onElegir: (valor: string) => void
   encomienda: string
   onEncomienda: (nombre: string) => void
@@ -123,10 +124,9 @@ function CampoEncomienda({ paquete, escritorio, valor, onCambiar }: { paquete: P
   )
 }
 
-function PaqueteEntrega({ paquete, numero, escritorio, metodo, varios, destinoGAM, onElegir, encomienda, onEncomienda }: PaqueteEntregaProps) {
+function PaqueteEntrega({ paquete, numero, escritorio, metodo, varios, destinoGAM, destinoPendiente, onElegir, encomienda, onEncomienda }: PaqueteEntregaProps) {
   const { t } = useTranslation()
-  const normalDescartado = destinoGAM ? 'ENVIO_NORMAL_FUERA_GAM' : 'ENVIO_NORMAL_GAM'
-  const opciones = opcionesEnvio(bodegaRetiroDePaquete(paquete)).filter((o) => o.value !== normalDescartado && !(o.value === 'ENVIO_RAPIDO' && !destinoGAM))
+  const opciones = opcionesEnvioDestino(bodegaRetiroDePaquete(paquete), destinoGAM, destinoPendiente)
   const negocio = nombreVendedor(paquete)
   const titulo = negocio ? t('cart.paquete', { n: numero, negocio }) : t('cart.paqueteSinNegocio', { n: numero })
   const conteo = t('cart.paqueteProductos', { count: paquete.items.length })
@@ -275,6 +275,7 @@ export default function PasoEntrega({ form, escritorio, onElegirEnvio }: PasoEnt
           escritorio={escritorio}
           varios={varios}
           destinoGAM={form.destinoGAM}
+          destinoPendiente={form.destinoPendiente}
           metodo={metodoEnvioPorPaquete[paquete.bodegaId] ?? ''}
           onElegir={(valor) => onElegirEnvio(paquete.bodegaId, valor)}
           encomienda={form.encomiendaPorPaquete[paquete.bodegaId] ?? ''}
@@ -285,7 +286,7 @@ export default function PasoEntrega({ form, escritorio, onElegirEnvio }: PasoEnt
       <AtajoInternacional />
       <div className="flex items-center justify-between rounded-[12px] bg-hc-n-100 px-[14px] py-3 text-[14px] leading-[normal] text-hc-n-900">
         <p className="font-medium">{t('cart.envioTotal', { count: paquetes.length })}</p>
-        <p className="font-semibold">{envioVaria && costoEnvio === 0 ? t('checkout.f.varia') : formatPrice(costoEnvio)}</p>
+        <p className="font-semibold">{textoEnvioTotal({ necesitaDireccion, destinoPendiente: form.destinoPendiente, envioVaria, costoEnvio }, t)}</p>
       </div>
     </div>
   )

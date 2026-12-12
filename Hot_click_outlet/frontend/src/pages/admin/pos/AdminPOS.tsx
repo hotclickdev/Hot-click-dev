@@ -6,10 +6,15 @@ import PosReporteModal from './PosReporteModal'
 import PosReportePendienteBanner from './PosReportePendienteBanner'
 import { useAdminPOS } from './useAdminPOS'
 import { posUi } from './posApariencia'
+import useTenantStore from '@/store/tenantStore'
+import AvisoMembresiaVender from '@/features/billing/AvisoMembresiaVender'
+import { membresiaSinPagar } from '@/features/billing/membresiaVenta'
 
 export default function AdminPOS() {
   const pos = useAdminPOS()
   const [reporteModalAbierto, setReporteModalAbierto] = useState(false)
+  // H-37: aprobado sin pagar la membresía → la caja no abre (el servidor también lo rechaza).
+  const sinMembresia = membresiaSinPagar(useTenantStore((s) => s.estadoPlan))
 
   if (pos.step === 'loading') {
     return <POSLoadingScreen />
@@ -33,7 +38,13 @@ export default function AdminPOS() {
         />
       ) : null}
 
-      <AdminPOSSteps pos={pos} />
+      {sinMembresia && !pos.turno ? (
+        <div className="flex flex-1 items-start justify-center p-6">
+          <AvisoMembresiaVender className="w-full max-w-md" />
+        </div>
+      ) : (
+        <AdminPOSSteps pos={pos} />
+      )}
 
       <PosReporteModal
         open={reporteModalAbierto}

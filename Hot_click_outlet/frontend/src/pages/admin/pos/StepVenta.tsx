@@ -6,6 +6,7 @@ import CartItem from './CartItem'
 import ClienteSelector from './ClienteSelector'
 import { formatMontoPos, type ClienteSeleccionadoPos, type ItemCarritoPos, type ProductoEntradaCarrito } from './posHelpers'
 import { usePosAtajos } from './usePosAtajos'
+import { limitarDescuentoPos } from './cobroPos'
 import type { Id } from '@/types/api'
 
 /**
@@ -325,6 +326,8 @@ function TicketLineas(props: TicketProps) {
 function TotalesTicket(props: TicketProps & { bloqueado?: boolean }) {
   const { t } = useTranslation()
   const bloqueado = props.bloqueado ?? props.cartItems.length === 0
+  // H-47: si lo escrito pasa del subtotal se deja el máximo y se avisa (antes quedaba total ₡0 sin explicación).
+  const [descuentoExcedido, setDescuentoExcedido] = useState(false)
   return (
     <div className={`space-y-3 ${bloqueado ? 'pointer-events-none opacity-50' : ''}`}>
       <ClienteSelector cliente={props.cliente} onChange={props.onSetCliente} />
@@ -339,8 +342,13 @@ function TotalesTicket(props: TicketProps & { bloqueado?: boolean }) {
           readOnly={bloqueado}
           onChange={(e) => {
             if (bloqueado) return
-            props.onSetDescuento(Math.max(0, Number.parseInt(e.target.value || '0')))
+            const pedido = Math.max(0, Number.parseInt(e.target.value || '0'))
+            const permitido = limitarDescuentoPos(pedido, props.subtotal)
+            setDescuentoExcedido(pedido > permitido)
+            props.onSetDescuento(permitido)
           }}
+          max={props.subtotal}
+          aria-describedby={descuentoExcedido ? 'pos-descuento-aviso' : undefined}
           className="flex-1 rounded-xl px-3 py-2 text-right text-sm font-bold outline-none disabled:cursor-not-allowed"
           style={{
             backgroundColor: props.descuento > 0 ? 'var(--hc-danger-bg)' : 'var(--hc-surface-2)',
@@ -349,6 +357,11 @@ function TotalesTicket(props: TicketProps & { bloqueado?: boolean }) {
           }}
         />
       </div>
+      {descuentoExcedido ? (
+        <p id="pos-descuento-aviso" role="status" className="text-xs text-hc-danger">
+          {t('pos.venta.descuentoTope', { max: formatMontoPos(props.subtotal) })}
+        </p>
+      ) : null}
       {props.descuento > 0 ? (
         <div className="space-y-0.5 text-xs">
           <div className="flex justify-between text-hc-muted">

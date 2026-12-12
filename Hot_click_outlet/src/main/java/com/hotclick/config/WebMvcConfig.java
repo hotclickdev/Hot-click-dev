@@ -3,10 +3,12 @@ package com.hotclick.config;
 import com.hotclick.security.CajeroSinCatalogoInterceptor;
 import com.hotclick.security.CajeroSoloPosInterceptor;
 import com.hotclick.security.LectorSoloLecturaInterceptor;
+import com.hotclick.security.MembresiaSinPagarVentaInterceptor;
 import com.hotclick.security.SlugTenantInterceptor;
 import com.hotclick.security.SoloPropietarioNegocioInterceptor;
 import com.hotclick.security.SuspensionImpagoInterceptor;
 import com.hotclick.service.contenido.ContenidoFlagInterceptor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.lang.NonNull;
 import org.springframework.web.servlet.HandlerInterceptor;
@@ -23,6 +25,13 @@ public class WebMvcConfig implements WebMvcConfigurer {
     private final @NonNull HandlerInterceptor soloPropietarioNegocioInterceptor;
     private final @NonNull HandlerInterceptor cajeroSinCatalogoInterceptor;
     private final @NonNull HandlerInterceptor cajeroSoloPosInterceptor;
+    private HandlerInterceptor membresiaSinPagarVentaInterceptor;
+
+    /** H-37: opcional (setter) para que los slices de prueba web que no lo declaran sigan arrancando. */
+    @Autowired(required = false)
+    public void setMembresiaSinPagarVentaInterceptor(MembresiaSinPagarVentaInterceptor interceptor) {
+        this.membresiaSinPagarVentaInterceptor = interceptor;
+    }
 
     public WebMvcConfig(@NonNull ContenidoFlagInterceptor contenidoFlagInterceptor,
                         @NonNull SlugTenantInterceptor slugTenantInterceptor,
@@ -98,5 +107,10 @@ public class WebMvcConfig implements WebMvcConfigurer {
                                      "/api/sinpe/checkout", "/api/sinpe/guest-checkout",
                                      "/api/sinpe/comprobantes/*/url-firmada",
                                      "/api/webhooks/**", "/api/pos/qr/pago/**");
+        // H-37: aprobado sin pagar la membresía → prepara la tienda, pero no vende (caja, POS, pedidos manuales).
+        if (membresiaSinPagarVentaInterceptor != null) {
+            registry.addInterceptor(membresiaSinPagarVentaInterceptor)
+                    .addPathPatterns(MembresiaSinPagarVentaInterceptor.rutas());
+        }
     }
 }

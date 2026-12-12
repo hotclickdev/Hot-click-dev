@@ -1,6 +1,7 @@
 package com.hotclick.controller;
 
 import com.hotclick.dto.ResponseDTO;
+import com.hotclick.exception.PlanLimitException;
 import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.exception.TenantAccessDeniedException;
 import com.hotclick.model.TurnoCaja;
@@ -23,19 +24,22 @@ public class TurnoCajaController {
     @Autowired private JwtUtil          jwtUtil;
 
     // El POS está disponible para todos los planes (decisión de negocio jul
-    // 2026) — no se gatea por feature "pos". Los límites de cajas por plan
-    // (maxCajas) siguen vigentes en TenantService.
+    // 2026) — no se gatea por feature "pos". El tope de cajas por plan
+    // (maxCajas = turnos abiertos a la vez) lo aplica TurnoCajaService.abrirTurno.
 
     @PostMapping("/abrir")
     @PreAuthorize("hasAuthority('pos.caja.abrir') or hasAnyRole('ADMIN','EMPRENDEDOR')")
     public ResponseEntity<?> abrir(@RequestBody Map<String, Object> body, HttpServletRequest request) {
+        // Fuera del try: sin negocio en el token es 403 EMPRESA_REQUERIDA (manejador global), no un 400/500 genérico.
+        Long empresaId  = extractEmpresaId(request);
         try {
             Long usuarioId  = extractUserId(request);
-            Long empresaId  = extractEmpresaId(request);
             Integer monto   = body.containsKey("montoInicial")
                 ? Integer.valueOf(body.get("montoInicial").toString()) : 0;
             TurnoCaja turno = turnoCajaService.abrirTurno(usuarioId, empresaId, monto);
             return ResponseEntity.ok(ResponseDTO.success("Turno abierto correctamente", turno));
+        } catch (PlanLimitException e) {
+            throw e; // H-36: GlobalExceptionHandler responde 403 LIMIT_REACHED (antes caía en el 500 genérico)
         } catch (IllegalStateException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
         } catch (Exception e) {
@@ -80,8 +84,8 @@ public class TurnoCajaController {
     @GetMapping("/historial")
     @PreAuthorize("hasAuthority('pos.usar') or hasAnyRole('ADMIN','EMPRENDEDOR')")
     public ResponseEntity<?> getHistorial(HttpServletRequest request) {
+        Long empresaId = extractEmpresaId(request);
         try {
-            Long empresaId = extractEmpresaId(request);
             return ResponseEntity.ok(ResponseDTO.success("OK",
                 turnoCajaService.getHistorial(empresaId)));
         } catch (Exception e) {
@@ -95,7 +99,7 @@ public class TurnoCajaController {
 
     private Long extractEmpresaId(HttpServletRequest request) {
         Long id = jwtUtil.extractEmpresaId(request.getHeader("Authorization").substring(7));
-        if (id == null) throw new IllegalStateException("No hay empresa en el contexto del token");
+        if (id == null) throw new com.hotclick.exception.EmpresaRequeridaException();
         return id;
     }
 }

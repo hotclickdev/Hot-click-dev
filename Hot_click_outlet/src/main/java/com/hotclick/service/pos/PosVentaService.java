@@ -22,6 +22,7 @@ import com.hotclick.service.TurnoCajaService;
 import com.hotclick.service.VentaAvisoService;
 import com.hotclick.service.producto.BodegaTenantGuard;
 import com.hotclick.security.CompanyScope;
+import com.hotclick.security.PropietarioGuard;
 import com.hotclick.utils.Constants;
 import org.hibernate.Hibernate;
 import org.slf4j.Logger;
@@ -54,6 +55,7 @@ public class PosVentaService {
     @Autowired private TelegramNotificacionClienteService telegramNotificacionClienteService;
     @Autowired private VentaAvisoService ventaAvisoService;
     @Autowired private CompanyScope companyScope;
+    @Autowired private PropietarioGuard propietarioGuard;
     @Autowired private ClienteMostradorResolver clienteMostradorResolver;
     @Autowired private com.hotclick.repository.PosVentaTurnoRepository ventaTurnoRepository;
 
@@ -183,7 +185,7 @@ public class PosVentaService {
         exigirMetodoSinPasarela(metodoPago);
         pedido.setMetodoPago(metodoPago);
         pedido.setCostoEnvio(0);
-        pedido.setDescuentoTotal(resolverDescuento(dto.getDescuentoGlobal()));
+        pedido.setDescuentoTotal(resolverDescuento(dto.getDescuentoGlobal(), empresa.getId()));
         pedido.setAplicaImpuesto(false);
         pedido.setMontoImpuesto(0);
         pedido.setEstado(Constants.ESTADO_ACTIVO);
@@ -259,7 +261,7 @@ public class PosVentaService {
             subtotal += (long) precio * cantidad;
             lineasIva.add(new com.hotclick.service.hacienda.CalculadoraIva.Linea(precio, cantidad, producto.getPorcentajeIva()));
         }
-        long descuento = Math.min(resolverDescuento(dto.getDescuentoGlobal()), subtotal);
+        long descuento = Math.min(resolverDescuento(dto.getDescuentoGlobal(), empresaId), subtotal);
         long impuesto = com.hotclick.service.hacienda.CalculadoraIva.ivaACobrar(
             empresa, dto.isFacturaElectronica(), lineasIva, descuento);
         java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
@@ -270,14 +272,27 @@ public class PosVentaService {
         return m;
     }
 
-    private int resolverDescuento(Integer solicitado) {
+    private int resolverDescuento(Integer solicitado, Long empresaId) {
         if (solicitado == null || solicitado <= 0) {
             return 0;
         }
-        if (!companyScope.hasAuthority("pos.descuento") && !companyScope.isAdminIT()) {
+        if (!puedeAplicarDescuento(empresaId)) {
             throw new SecurityException("Sin permiso para aplicar descuento en caja");
         }
         return solicitado;
+    }
+
+    /**
+     * Permiso {@code pos.descuento}, ADMIN de plataforma o el PROPIETARIO del negocio de la venta (H-45): el JWT lleva rol
+     * EMPRENDEDOR para todo el equipo, así que el rol no distingue al dueño y se mira la membresía. ADMIN de equipo,
+     * EDITOR y CAJERO siguen necesitando el permiso; en una sesión de soporte (impersonación) tampoco cuenta como dueño.
+     */
+    private boolean puedeAplicarDescuento(Long empresaId) {
+        if (companyScope.hasAuthority("pos.descuento") || companyScope.isAdminIT()) {
+            return true;
+        }
+        return empresaId != null && !companyScope.isImpersonating()
+            && propietarioGuard.esPropietario(companyScope.getCurrentUser(), empresaId);
     }
 
     private PedidoItem itemDeVenta(Pedido pedido, Producto producto, int cantidad, int precio, int costo) {

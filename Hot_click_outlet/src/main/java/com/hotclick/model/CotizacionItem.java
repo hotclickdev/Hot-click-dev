@@ -22,6 +22,11 @@ public class CotizacionItem {
     @Column(name = "tipo", nullable = false, length = 20)
     private String tipo = TIPO_CATALOGO;
 
+    /**
+     * Fuera del JSON: el ítem ya copia código, nombre, descripción e imagen, y el proxy LAZY daba 500 al
+     * serializar con open-in-view=false. En la respuesta solo sale {@code productoId}.
+     */
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "producto_id")
     private Producto producto;
@@ -68,6 +73,9 @@ public class CotizacionItem {
     public void setTipo(String tipo) { this.tipo = tipo; }
 
     public Producto getProducto() { return producto; }
+
+    /** Id del producto de catálogo (null en ítems temporales). Leer el id no inicializa el proxy. */
+    public Long getProductoId() { return producto == null ? null : producto.getId(); }
     public void setProducto(Producto producto) { this.producto = producto; }
 
     public String getCodigo() { return codigo; }

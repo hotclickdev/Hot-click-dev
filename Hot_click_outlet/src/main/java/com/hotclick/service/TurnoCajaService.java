@@ -9,6 +9,7 @@ import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.TurnoCajaRepository;
 import com.hotclick.repository.UsuarioRepository;
 import com.hotclick.security.CompanyScope;
+import com.hotclick.service.tenant.TenantLimitChecker;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +26,7 @@ public class TurnoCajaService {
     @Autowired private UsuarioRepository   usuarioRepository;
     @Autowired private EmpresaRepository   empresaRepository;
     @Autowired private CompanyScope        companyScope;
+    @Autowired private TenantLimitChecker  limitChecker;
     @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager entityManager;
 
     /**
@@ -52,8 +54,12 @@ public class TurnoCajaService {
 
         Usuario usuario = usuarioRepository.findById(usuarioId)
             .orElseThrow(() -> new RecursoNoEncontradoException("Usuario", usuarioId));
-        Empresa empresa = empresaRepository.findById(empresaId)
+        // H-36: una «caja» del plan es un turno ABIERTO a la vez en el negocio (1 / 2 / sin tope según max_cajas).
+        // La fila del negocio se bloquea para que dos aperturas simultáneas no pasen el tope a la vez.
+        Empresa empresa = empresaRepository.findByIdForUpdate(empresaId)
             .orElseThrow(() -> new RecursoNoEncontradoException("Empresa", empresaId));
+        long cajasAbiertas = turnoCajaRepository.countByEmpresa_IdAndEstado(empresaId, "ABIERTO");
+        limitChecker.verificarLimite(empresaId, "cajas", cajasAbiertas);
 
         TurnoCaja turno = new TurnoCaja();
         turno.setUsuario(usuario);
