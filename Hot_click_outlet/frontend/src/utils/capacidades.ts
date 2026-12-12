@@ -1,0 +1,66 @@
+import useAuthStore from '@/store/authStore'
+
+/**
+ * Modelo Dueño + Empleado. El servidor (CapacidadesEquipo) manda en el login qué partes del panel puede usar cada
+ * miembro; la UI arma el menú por capacidad, no por nombre de rol. Las reglas reales siguen en el servidor: esto
+ * solo evita mostrar pantallas que darían 403.
+ */
+export type Capacidad =
+  | 'pos' | 'pedidos' | 'productos' | 'stock' | 'clientes' | 'editar' | 'visibilidad'
+  | 'panel' | 'reportes.costos' | 'plan' | 'dinero' | 'fiscal' | 'equipo' | 'sucursales'
+  | 'publicidad' | 'importar' | 'ia' | 'borrar-datos'
+
+/**
+ * Primer segmento de ruta del panel PyME / Plus → capacidad que exige. Lo que no está aquí lo ven todos
+ * (inicio, opciones, perfil, notificaciones, ayuda, consultas, carrito…).
+ */
+export const CAPACIDAD_POR_SEGMENTO: Readonly<Record<string, Capacidad>> = {
+  pos: 'pos',
+  pedidos: 'pedidos',
+  recoleccion: 'pedidos',
+  encargos: 'pedidos',
+  productos: 'productos',
+  bodegas: 'stock',
+  tienda: 'visibilidad',
+  reportes: 'reportes.costos',
+  cobro: 'dinero',
+  negocio: 'fiscal',
+  plan: 'plan',
+  equipo: 'equipo',
+  sucursales: 'sucursales',
+  // Vincular Telegram es del dueño en el servidor (403 al EDITOR, matriz QA B-2b).
+  telegram: 'panel',
+}
+
+/** Sin `capacidades` (dueño antiguo sin membresía o sesión anterior a este cambio) no se recorta nada. */
+export function puede(capacidades: readonly string[] | null | undefined, cap: Capacidad): boolean {
+  if (capacidades == null) return true
+  return capacidades.includes(cap)
+}
+
+/** Segmento de una ruta relativa al panel (`'pos'`, `'cobro/nuevo'` → `'cobro'`, `''` → `''`). */
+export function primerSegmento(segmento: string): string {
+  return segmento.replace(/^\/+/, '').split(/[/?#]/)[0] ?? ''
+}
+
+export function puedeSegmento(capacidades: readonly string[] | null | undefined, segmento: string): boolean {
+  const cap = CAPACIDAD_POR_SEGMENTO[primerSegmento(segmento)]
+  return cap === undefined || puede(capacidades, cap)
+}
+
+/** Segmento de `pathname` bajo `basePath` del panel (`/pyme/cobro/nuevo` con base `/pyme` → `cobro`). */
+export function segmentoBajoBase(pathname: string, basePath: string): string {
+  const base = basePath.replace(/\/+$/, '')
+  if (base && pathname !== base && !pathname.startsWith(`${base}/`)) return ''
+  return primerSegmento(pathname.slice(base.length))
+}
+
+export function usePuede(cap: Capacidad): boolean {
+  const capacidades = useAuthStore((s) => s.capacidades)
+  return puede(capacidades, cap)
+}
+
+export function usePuedeSegmento(): (segmento: string) => boolean {
+  const capacidades = useAuthStore((s) => s.capacidades)
+  return (segmento: string) => puedeSegmento(capacidades, segmento)
+}
