@@ -4752,5 +4752,12 @@
   "metodosCobro": {
     "sinAcceso": "Only the business owner can see and change the accounts that receive sales income.",
     "errorCarga": "We couldn't load your payout accounts. Please try again in a few minutes."
+  },
+  "equipoRoles": {
+    "PROPIETARIO": { "label": "Owner", "desc": "The whole business: plan, money, tax details and team" },
+    "ADMIN": { "label": "Employee · administrator", "desc": "Same as an Employee, plus changing the store's visibility" },
+    "EDITOR": { "label": "Employee", "desc": "Sells at the register, handles orders and manages products and stock. Can't see your plan, your money or the team" },
+    "LECTOR": { "label": "Employee · read only", "desc": "Views orders, products and stock without changing anything" },
+    "CAJERO": { "label": "Employee · register only", "desc": "Only takes payments at the register (POS)" }
   }
 }
