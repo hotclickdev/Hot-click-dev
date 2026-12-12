@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import PaginaInformativa, { BloqueInformativo } from './PaginaInformativa'
 
 export type SeccionLegal = { id: string; num: string; title: string; content: ReactNode }
@@ -89,6 +90,7 @@ function ListaIndice({ secciones, activa, onElegir }: { secciones: SeccionLegal[
 
 /** Hoja inferior con el índice en móvil: foco atrapado, Esc cierra y devuelve el foco. */
 function HojaIndice({ abierta, onCerrar, children }: { abierta: boolean; onCerrar: () => void; children: ReactNode }) {
+  const { t } = useTranslation()
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!abierta) return
@@ -110,8 +112,8 @@ function HojaIndice({ abierta, onCerrar, children }: { abierta: boolean; onCerra
   if (!abierta) return null
   return (
     <div className="fixed inset-0 z-50 lg:hidden">
-      <button type="button" aria-label="Cerrar índice" className="absolute inset-0 bg-hc-n-900/40" onClick={onCerrar} />
-      <div ref={ref} role="dialog" aria-modal="true" aria-label="Índice" className="absolute inset-x-0 bottom-0 max-h-[75vh] overflow-y-auto rounded-t-[20px] bg-hc-n-0 px-3 pb-[calc(16px+env(safe-area-inset-bottom,0px))] pt-3">
+      <button type="button" aria-label={t('comprador.legal.cerrarIndice')} className="absolute inset-0 bg-hc-n-900/40" onClick={onCerrar} />
+      <div ref={ref} role="dialog" aria-modal="true" aria-label={t('comprador.legal.indice')} className="absolute inset-x-0 bottom-0 max-h-[75vh] overflow-y-auto rounded-t-[20px] bg-hc-n-0 px-3 pb-[calc(16px+env(safe-area-inset-bottom,0px))] pt-3">
         {children}
       </div>
     </div>
@@ -119,6 +121,9 @@ function HojaIndice({ abierta, onCerrar, children }: { abierta: boolean; onCerra
 }
 
 export default function PaginaLegal({ titulo, encabezado, subtitulo, intro, secciones, anexo, pregunta, correo, accion, enlaces }: PaginaLegalProps) {
+  const { t, i18n } = useTranslation()
+  // El cuerpo legal solo existe en español: en otro idioma se avisa que la versión vinculante es la española.
+  const enEspanol = (i18n.language ?? 'es').startsWith('es')
   const clave = secciones.map((s) => s.id).join('|')
   const ids = useMemo(() => clave.split('|'), [clave])
   const activa = useSeccionActiva(ids)
@@ -128,13 +133,13 @@ export default function PaginaLegal({ titulo, encabezado, subtitulo, intro, secc
     <PaginaInformativa
       titulo={titulo}
       encabezado={encabezado}
-      subtitulo={`${subtitulo} · ${secciones.length} secciones`}
+      subtitulo={`${subtitulo} · ${t('comprador.legal.numSecciones', { count: secciones.length })}`}
       ancha
     >
       <div className="lg:grid lg:grid-cols-[240px_minmax(0,720px)] lg:items-start lg:gap-10">
-      <nav aria-label="Índice" className="sticky top-16 z-10 border-b border-hc-n-200 bg-hc-n-0 px-4 py-2 lg:top-24 lg:mt-[18px] lg:rounded-[16px] lg:border lg:p-2">
+      <nav aria-label={t('comprador.legal.indice')} className="sticky top-16 z-10 border-b border-hc-n-200 bg-hc-n-0 px-4 py-2 lg:top-24 lg:mt-[18px] lg:rounded-[16px] lg:border lg:p-2">
         <button type="button" onClick={() => setHoja(true)} aria-expanded={hoja} className="flex min-h-[44px] w-full items-center justify-between text-[14px] font-semibold text-hc-n-900 lg:hidden">
-          <span>Índice · {activa + 1} de {secciones.length}</span>
+          <span>{t('comprador.legal.indicePosicion', { actual: activa + 1, total: secciones.length })}</span>
           <span aria-hidden>▾</span>
         </button>
         <div className="hidden lg:block"><ListaIndice secciones={secciones} activa={activa} onElegir={irA} /></div>
@@ -144,9 +149,16 @@ export default function PaginaLegal({ titulo, encabezado, subtitulo, intro, secc
       </HojaIndice>
       <div className="flex flex-col bg-hc-n-50 pb-8 lg:bg-transparent">
         {/* [REVISIÓN LEGAL] Aviso visible hasta que un abogado valide el texto. TODO copy Producto. */}
+        {!enEspanol && (
+          <div className="px-4 pt-[18px] lg:px-0">
+            <p role="note" lang={i18n.language} className="rounded-2xl border border-hc-blue-100 bg-hc-blue-50 px-[14px] py-3 text-[13px] font-semibold leading-[18px] text-hc-n-900">
+              {t('comprador.legal.avisoIdioma')}
+            </p>
+          </div>
+        )}
         <div className="px-4 pt-[18px] lg:px-0">
           <p role="note" className="rounded-2xl border border-hc-n-200 bg-hc-n-0 px-[14px] py-3 text-[12px] leading-[18px] text-hc-n-600">
-            <strong className="font-semibold text-hc-n-900">[REVISIÓN LEGAL]</strong> Este texto está en revisión. Si tenés dudas sobre un caso puntual, escribinos antes de comprar.
+            <strong className="font-semibold text-hc-n-900">{t('comprador.legal.revisionEtiqueta')}</strong> {t('comprador.legal.revisionTexto')}
           </p>
         </div>
         {RESUMEN_APROBADO && intro && (
@@ -156,7 +168,7 @@ export default function PaginaLegal({ titulo, encabezado, subtitulo, intro, secc
         )}
         {secciones.map((s) => (
           <BloqueInformativo key={s.id} id={s.id} titulo={s.title}>
-            <TarjetaLegal etiqueta={s.num}>{s.content}</TarjetaLegal>
+            <div lang="es"><TarjetaLegal etiqueta={s.num}>{s.content}</TarjetaLegal></div>
           </BloqueInformativo>
         ))}
         {anexo}
@@ -165,7 +177,7 @@ export default function PaginaLegal({ titulo, encabezado, subtitulo, intro, secc
             <p className="text-[14px] font-semibold text-hc-n-900">{pregunta}</p>
             <a href={`mailto:${correo}`} className="text-[14px] font-semibold text-hc-blue-600">{correo}</a>
             {accion}
-            <nav aria-label="Más información legal" className="flex flex-wrap gap-2">
+            <nav aria-label={t('comprador.legal.masInfo')} className="flex flex-wrap gap-2">
               {enlaces.map((e) => (
                 <Link
                   key={e.to}
@@ -182,7 +194,7 @@ export default function PaginaLegal({ titulo, encabezado, subtitulo, intro, secc
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}
-            aria-label="Volver arriba"
+            aria-label={t('comprador.legal.volverArriba')}
             className="flex size-11 items-center justify-center rounded-full border border-hc-n-200 bg-hc-n-0 text-[18px] text-hc-n-900"
           >
             ↑

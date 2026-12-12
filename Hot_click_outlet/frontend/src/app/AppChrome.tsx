@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { posponerAvisoSw } from '@/app/swUpdate'
 import { useLocation, useNavigationType } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import useAuthStore from '@/store/authStore'
 import useCartStore from '@/store/cartStore'
 import { escucharCarritoEntrePestanas, revisarPagoPendiente } from '@/utils/carritoPagoPendiente'
@@ -145,6 +146,7 @@ function BrandingFetch() {
 
 /** Banner para aplicar update del SW sin reload silencioso mid-wizard. */
 export function ServiceWorkerRefresh() {
+  const { t } = useTranslation()
   const [disponible, setDisponible] = useState(false)
   // Está fuera del BrowserRouter: la ruta se lee del navegador cuando llega el aviso.
   const pathname = globalThis.location?.pathname ?? '/'
@@ -163,7 +165,7 @@ export function ServiceWorkerRefresh() {
     // Visitante con sesión (sin sesión se actualiza solo): aviso claro derivado de Figma `29:2036`. ⚠️ COMPARTIDO.
     return (
       <div role="status" className="fixed bottom-20 left-1/2 z-[60] flex w-[min(92vw,24rem)] -translate-x-1/2 flex-col gap-3 rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px] leading-[normal] shadow-[0_8px_24px_rgba(20,23,28,0.12)] md:bottom-6">
-        <p className="text-[14px] font-semibold text-hc-n-900">Hay una versión nueva de HotClick.</p>
+        <p className="text-[14px] font-semibold text-hc-n-900">{t('comprador.app.swNueva')}</p>
         <div className="flex gap-2">
           <button
             type="button"
@@ -172,14 +174,14 @@ export function ServiceWorkerRefresh() {
               void import('@/app/swUpdate').then(({ aplicarSwUpdate }) => aplicarSwUpdate(true))
             }}
           >
-            Actualizar
+            {t('comprador.app.swActualizar')}
           </button>
           <button
             type="button"
             className="flex-1 rounded-[12px] border border-hc-n-200 px-3 py-[11px] text-[14px] font-semibold text-hc-n-900"
             onClick={() => { posponerAvisoSw(); setDisponible(false) }}
           >
-            Ahora no
+            {t('comprador.app.swAhoraNo')}
           </button>
         </div>
       </div>
@@ -191,7 +193,7 @@ export function ServiceWorkerRefresh() {
       className="fixed bottom-20 left-1/2 z-[60] flex w-[min(92vw,24rem)] -translate-x-1/2 flex-col gap-2 rounded-xl border border-hc-border bg-hc-surface p-3 shadow-lg md:bottom-6"
       role="status"
     >
-      <p className="text-sm font-medium text-hc-text">Hay una versión nueva de HotClick.</p>
+      <p className="text-sm font-medium text-hc-text">{t('comprador.app.swNueva')}</p>
       <div className="flex gap-2">
         <button
           type="button"
@@ -200,14 +202,14 @@ export function ServiceWorkerRefresh() {
             void import('@/app/swUpdate').then(({ aplicarSwUpdate }) => aplicarSwUpdate(true))
           }}
         >
-          Actualizar
+          {t('comprador.app.swActualizar')}
         </button>
         <button
           type="button"
           className="min-h-11 flex-1 rounded-[14px] border border-hc-border px-3 text-sm font-medium text-hc-muted"
           onClick={() => { posponerAvisoSw(); setDisponible(false) }}
         >
-          Ahora no
+          {t('comprador.app.swAhoraNo')}
         </button>
       </div>
     </div>

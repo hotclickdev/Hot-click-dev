@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import ProductCard from '@/components/comprador/ProductCard'
 import { CLASE_GRILLA_TARJETAS } from './catalogoGrilla'
 import VerMasTarjeta from './VerMasTarjeta'
@@ -15,6 +16,7 @@ export default function ParentCategoryRow({
   totalCount: number
   onVerMas: (catId: unknown) => void
 }) {
+  const { t } = useTranslation()
   const visible = childItems.slice(0, 3)
   const extraChildren = childItems.length - 3
 
@@ -34,7 +36,7 @@ export default function ParentCategoryRow({
           onClick={() => onVerMas(catId)}
           className="flex items-center gap-1 text-[13px] font-semibold leading-[normal] text-hc-blue-600"
         >
-          <TextoFlecha iconClassName="w-3.5 h-3.5">Ver más</TextoFlecha>
+          <TextoFlecha iconClassName="w-3.5 h-3.5">{t('products.verMas')}</TextoFlecha>
         </button>
       </div>
 
@@ -63,7 +65,7 @@ export default function ParentCategoryRow({
         {/* Tarjeta 4: "+N categorías más" o "Ver categoría completa" */}
         <VerMasTarjeta
           cantidad={extraChildren}
-          unidad="categorías más"
+          unidad={t('products.categoriasMas', { count: extraChildren })}
           categoria={catName}
           onClick={() => onVerMas(catId)}
           icono={<span className="text-[26px] font-bold leading-none text-hc-n-600">…</span>}
