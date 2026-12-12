@@ -50,6 +50,8 @@ public class RefreshTokenService {
     public static final String MOTIVO_ROTADO = "ROTADO";
     public static final String MOTIVO_LOGOUT = "LOGOUT";
     public static final String MOTIVO_LIMITE = "LIMITE_DISPOSITIVOS";
+    /** Mismo valor que escribe {@code RefreshTokenRepository.revokeAllByUsuario}. */
+    public static final String MOTIVO_TODAS = "TODAS";
     /** Código en el 401 del refresh para que el SPA explique por qué se cerró la sesión. */
     public static final String CODIGO_OTRO_DISPOSITIVO = "SESION_OTRO_DISPOSITIVO";
 
@@ -79,8 +81,29 @@ public class RefreshTokenService {
         List<Long> desplazadas = activas.subList(0, sobran).stream().map(RefreshToken::getId).toList();
         if (!desplazadas.isEmpty()) {
             repo.revocarPorIds(desplazadas, MOTIVO_LIMITE, now);
+            auditLimiteDispositivos(usuario, desplazadas.size());
         }
         return persistNew(usuario, empresaActivaId);
+    }
+
+    /** Evento informativo (severidad LOW → log INFO) cuando el límite de dispositivos cierra sesiones viejas. */
+    private void auditLimiteDispositivos(Usuario usuario, int cerradas) {
+        try {
+            ServletRequestAttributes attrs = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+            HttpServletRequest request = attrs == null ? null : attrs.getRequest();
+            auditService.log(
+                SecurityEventType.LOGOUT,
+                SecurityEventSeverity.LOW,
+                usuario != null ? usuario.getId() : null,
+                usuario != null ? usuario.getCorreo() : null,
+                auditService.getIp(request),
+                auditService.getUa(request),
+                request != null ? request.getRequestURI() : null,
+                Map.of("reason", MOTIVO_LIMITE, "sesionesCerradas", cerradas));
+        } catch (RuntimeException e) {
+            // La auditoría nunca bloquea el inicio de sesión.
+            org.slf4j.LoggerFactory.getLogger(RefreshTokenService.class).warn("audit error: {}", e.getMessage());
+        }
     }
 
     /**

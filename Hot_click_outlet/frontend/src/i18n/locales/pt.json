@@ -5188,6 +5188,16 @@
       "detalle": "Estamos analisando seu pedido de vaga do Emprendedor. Quando aprovado, seu teste começa e você poderá adicionar seu cartão. Nada é cobrado enquanto você espera."
     }
   },
+  "cerrarTodasSesiones": {
+    "boton": "Sair de todos os dispositivos",
+    "detalle": "Também sai deste.",
+    "tituloDialogo": "Sair de todos os dispositivos?",
+    "mensajeDialogo": "Você vai sair da sua conta em todos os celulares e computadores onde a abriu, incluindo este. Para voltar, vai ter que entrar de novo.",
+    "confirmar": "Sim, sair de todos",
+    "cancelar": "Cancelar",
+    "error": "Não conseguimos encerrar as sessões. Tente de novo.",
+    "avisoLogin": "Você saiu de todos os seus dispositivos. Entre de novo."
+  },
   "categoriasPlataforma": {
     "ropa-y-moda": "Roupas e Moda",
     "calzado": "Calçados",

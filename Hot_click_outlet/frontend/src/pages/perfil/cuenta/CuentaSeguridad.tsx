@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IcoCandado, IcoChevron, IcoEscudo, IcoSalir, IcoSobre, IcoTelefono, IcoUsuario } from './iconosCuenta'
+import CerrarTodasSesiones from './CerrarTodasSesiones'
 
 type FilaProps = { icono: ReactNode; etiqueta: string; valor: string; final?: ReactNode; onClick?: () => void }
 
@@ -57,13 +58,16 @@ type CuentaSeguridadProps = {
   onCambiarContrasena: () => void
   onCambiar2FA: () => void
   onCerrarSesion: () => void
+  /** Cerrar sesión en todos los dispositivos; lanza si el servidor falla. */
+  onCerrarTodas?: () => Promise<void>
+  onErrorCerrarTodas?: () => void
   /** Secciones propias de otros roles (WebAuthn de administrador). */
   extra?: ReactNode
 }
 
 /** Datos y seguridad: Figma `30:1400` (móvil; en escritorio va dentro de la columna principal). */
 export default function CuentaSeguridad(props: CuentaSeguridadProps) {
-  const { nombre, correo, telefono, twoFAActiva, puedeCambiar2FA, onCambiarContrasena, onCambiar2FA, onCerrarSesion, extra } = props
+  const { nombre, correo, telefono, twoFAActiva, puedeCambiar2FA, onCambiarContrasena, onCambiar2FA, onCerrarSesion, onCerrarTodas, onErrorCerrarTodas, extra } = props
   const { t } = useTranslation()
   return (
     <div className="flex flex-col gap-[14px] px-4 pb-5 pt-4 lg:max-w-[560px] lg:p-0">
@@ -89,6 +93,7 @@ export default function CuentaSeguridad(props: CuentaSeguridadProps) {
           valor={twoFAActiva ? t('cuenta.seguridad.activada') : t('cuenta.seguridad.desactivada')}
           final={<Interruptor activo={twoFAActiva} interactivo={puedeCambiar2FA} onCambiar={onCambiar2FA} etiqueta={t('cuenta.seguridad.dosPasos')} />}
         />
+        {onCerrarTodas && <CerrarTodasSesiones onConfirmar={onCerrarTodas} onError={onErrorCerrarTodas ?? (() => undefined)} />}
       </Tarjeta>
 
       {extra}
