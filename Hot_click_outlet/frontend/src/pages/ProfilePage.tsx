@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import MainLayout from '@/layouts/MainLayout'
 import useAuthStore from '@/store/authStore'
-import { cerrarSesionCompleta } from '@/services/cerrarSesion'
+import { cerrarSesionCompleta, cerrarSesionEnTodos } from '@/services/cerrarSesion'
+import { guardarAvisoTodas } from '@/utils/avisoSesionCerrada'
 import useWishlistStore from '@/store/wishlistStore'
 import { useToast } from '@/components/ui/Toast'
 import { adminService } from '@/services/orderService'
@@ -169,6 +170,13 @@ export default function ProfilePage() {
           onCambiarContrasena={() => setShowChangePassword(true)}
           onCambiar2FA={() => setShow2FASetup(true)}
           onCerrarSesion={handleLogout}
+          onCerrarTodas={() => cerrarSesionEnTodos({
+            token: useAuthStore.getState().token,
+            guardarAviso: () => guardarAvisoTodas(),
+            cerrarLocal: logout,
+            navegar: (d) => navigate(d, { replace: true }),
+          })}
+          onErrorCerrarTodas={() => toast({ message: t('cerrarTodasSesiones.error'), type: 'error' })}
           extra={userRole === 'ADMIN' ? <AdminWebAuthnSetup /> : null}
         />
       )

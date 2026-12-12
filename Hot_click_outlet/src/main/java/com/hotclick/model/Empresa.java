@@ -60,6 +60,13 @@ public class Empresa {
     @Column(name = "fecha_aprobacion")
     private LocalDateTime fechaAprobacion;
 
+    /** H-103: motivo del último rechazo de la solicitud (V275). Solo lo ve el dueño del negocio. */
+    @Column(name = "motivo_rechazo", length = 500)
+    private String motivoRechazo;
+
+    @Column(name = "fecha_rechazo")
+    private LocalDateTime fechaRechazo;
+
     @Column(name = "numero_whatsapp", length = 30)
     private String numeroWhatsapp;
 
@@ -382,6 +389,12 @@ public class Empresa {
 
     public LocalDateTime getFechaAprobacion() { return fechaAprobacion; }
     public void setFechaAprobacion(LocalDateTime fechaAprobacion) { this.fechaAprobacion = fechaAprobacion; }
+
+    public String getMotivoRechazo() { return motivoRechazo; }
+    public void setMotivoRechazo(String motivoRechazo) { this.motivoRechazo = motivoRechazo; }
+
+    public LocalDateTime getFechaRechazo() { return fechaRechazo; }
+    public void setFechaRechazo(LocalDateTime fechaRechazo) { this.fechaRechazo = fechaRechazo; }
 
     public String getNumeroWhatsapp() { return numeroWhatsapp; }
     public void setNumeroWhatsapp(String numeroWhatsapp) { this.numeroWhatsapp = numeroWhatsapp; }

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import useAuthStore from '@/store/authStore'
@@ -6,6 +6,8 @@ import useTenantStore from '@/store/tenantStore'
 import AccesoTiendaPublica from '@/components/sistema/AccesoTiendaPublica'
 import { esUsuarioSistema } from '@/utils/sistemaUser'
 import { RUTA_SISTEMA_VISIBILIDAD } from '@/utils/rutaTienda'
+import { leerPerfilAviso } from './vendedorAvisosPerfil'
+import AvisoRechazo from './AvisoRechazo'
 
 /**
  * Banners de aprobación / visibilidad en el shell Figma del vendedor.
@@ -16,16 +18,26 @@ export default function VendedorAvisos() {
   const empresaId = useAuthStore((s) => s.empresaId)
   const estadoEmpresa = useTenantStore((s) => s.estadoEmpresa)
   const visibilidadPublica = useTenantStore((s) => s.visibilidadPublica)
+  const [motivoRechazo, setMotivoRechazo] = useState<string | null>(null)
 
   useEffect(() => {
     if (!esUsuarioSistema(userRole) || !empresaId) return
     void import('@/services/api').then(({ default: api }) => {
       api.get<unknown>('/empresa/perfil')
-        .then(({ data }) => aplicarPerfil(data))
+        .then(({ data }) => {
+          const perfil = leerPerfilAviso(data)
+          if (!perfil) return
+          useTenantStore.getState().setEmpresaStatus({
+            estadoEmpresa: perfil.estadoEmpresa,
+            visibilidadPublica: perfil.visibilidadPublica,
+          })
+          setMotivoRechazo(perfil.motivoRechazo)
+        })
         .catch((err: unknown) => console.error('[VendedorAvisos] perfil', err))
     })
   }, [userRole, empresaId])
 
+  if (estadoEmpresa === 'RECHAZADO') return <AvisoRechazo motivo={motivoRechazo} />
   if (estadoEmpresa === 'PENDIENTE_APROBACION') {
     return (
       <div
@@ -66,15 +78,4 @@ export default function VendedorAvisos() {
     )
   }
   return null
-}
-
-function aplicarPerfil(data: unknown) {
-  const root = data && typeof data === 'object' ? data as Record<string, unknown> : null
-  const innerRaw: unknown = root?.id ? root : (root?.data ?? data)
-  const e = innerRaw && typeof innerRaw === 'object' ? innerRaw as Record<string, unknown> : null
-  if (!e?.id) return
-  useTenantStore.getState().setEmpresaStatus({
-    estadoEmpresa: typeof e.estadoEmpresa === 'string' ? e.estadoEmpresa : undefined,
-    visibilidadPublica: e.visibilidadPublica === true,
-  })
 }

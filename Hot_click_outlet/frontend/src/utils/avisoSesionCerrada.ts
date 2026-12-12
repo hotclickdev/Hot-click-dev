@@ -19,6 +19,27 @@ export function guardarAvisoOtroDispositivo(storage: Pick<Storage, 'setItem'> = 
   }
 }
 
+/** Aviso de un solo uso tras «Cerrar sesión en todos los dispositivos». */
+export const CODIGO_TODAS = 'SESION_TODAS_CERRADAS'
+
+export function guardarAvisoTodas(storage: Pick<Storage, 'setItem'> = sessionStorage): void {
+  try {
+    storage.setItem(CLAVE_AVISO_SESION, CODIGO_TODAS)
+  } catch {
+    // sin storage: se pierde solo el aviso
+  }
+}
+
+export function tomarAvisoTodas(storage: Pick<Storage, 'getItem' | 'removeItem'> = sessionStorage): boolean {
+  try {
+    const hay = storage.getItem(CLAVE_AVISO_SESION) === CODIGO_TODAS
+    if (hay) storage.removeItem(CLAVE_AVISO_SESION)
+    return hay
+  } catch {
+    return false
+  }
+}
+
 /** Lee y borra el aviso (se muestra una sola vez). */
 export function tomarAvisoOtroDispositivo(
   storage: Pick<Storage, 'getItem' | 'removeItem'> = sessionStorage,

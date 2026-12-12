@@ -70,11 +70,11 @@ public class SolicitudEmpresaHandler {
     public ResponseEntity<ResponseDTO> rechazar(Long id, Map<String, String> body) {
         ResponseEntity<ResponseDTO> denied = solicitudAdminGuard.denyIfNotAdmin();
         if (denied != null) return denied;
-        // Marca RECHAZADO y libera el puesto de trial Emprendedor (si lo tenía) en una sola transacción.
-        Empresa e = empresaAprobacionService.rechazar(id);
+        String motivo = body != null ? body.get("comentario") : null;
+        // Marca RECHAZADO, guarda motivo y fecha (H-103) y libera el puesto de trial Emprendedor en una sola transacción.
+        Empresa e = empresaAprobacionService.rechazar(id, motivo);
         if (e == null) return ResponseEntity.status(404).body(ResponseDTO.error("Empresa no encontrada"));
         String nombreNegocio = nombreNegocio(e);
-        String motivo = body != null ? body.get("comentario") : null;
         usuarioRepository.findByEmpresaIdConRoles(e.getId()).stream()
             .filter(u -> u.getRoles().stream().anyMatch(r -> "EMPRENDEDOR".equals(r.getNombreRol())))
             .findFirst()

@@ -57,22 +57,35 @@ export type OpcionesComposicion = {
 }
 
 /**
+ * Producto para el distintivo «Elegido de la semana» / «Recomendado»: el primero de la página que HotClick marcó como
+ * destacado (`destacado` solo lo cambia el ADMIN; el servidor lo borra si lo manda un vendedor). Sin ninguno, no hay
+ * distintivo: nunca se le pone a un producto por su posición en la lista. `resto` son los demás, en el mismo orden.
+ */
+export function separarDestacado(items: Producto[]): { grande: Producto | null; resto: Producto[] } {
+  const i = items.findIndex((p) => p.destacado === true)
+  if (i < 0) return { grande: null, resto: items }
+  return { grande: items[i], resto: [...items.slice(0, i), ...items.slice(i + 1)] }
+}
+
+/**
  * Arma los bloques de una página de productos. Cada modo mezcla los productos con una pieza distinta:
  * A: «Elegido de la semana» + banner de tienda · B: fila de contenido + lista · C: categoría + producto grande.
+ * El producto grande de A y C sale de `separarDestacado`; si la página no trae ninguno destacado, no se muestra.
  * Con pocos productos (D-04) la composición se achica en vez de desaparecer; con uno solo, es solo la grilla.
  */
 export function componerPagina(items: Producto[], modo: ModoComposicion, opc: OpcionesComposicion = {}): Bloque[] {
   const prod = (p: Producto): Bloque => ({ tipo: 'producto', producto: p })
   if (items.length < MIN_COMPOSICION) return items.map(prod)
   const bloques: Bloque[] = []
+  const { grande, resto } = separarDestacado(items)
   if (modo === 'A') {
-    // Grande + hasta 6 productos + banner de la tienda del siguiente (o del último, si no hay más).
-    const corte = Math.min(PRODUCTOS_ANTES + 1, items.length)
-    bloques.push({ tipo: 'grande', producto: items[0], etiqueta: 'elegido' })
-    items.slice(1, corte).forEach((p) => bloques.push(prod(p)))
-    const tienda = bannerDeTienda(items[corte] ?? items[corte - 1], opc.todos ?? items)
+    // Grande (si hay destacado) + hasta 6 productos + banner de la tienda del siguiente (o del último, si no hay más).
+    const corte = Math.min(PRODUCTOS_ANTES, resto.length)
+    if (grande) bloques.push({ tipo: 'grande', producto: grande, etiqueta: 'elegido' })
+    resto.slice(0, corte).forEach((p) => bloques.push(prod(p)))
+    const tienda = bannerDeTienda(resto[corte] ?? resto[corte - 1], opc.todos ?? items)
     if (tienda) bloques.push({ tipo: 'tienda', tienda })
-    items.slice(corte).forEach((p) => bloques.push(prod(p)))
+    resto.slice(corte).forEach((p) => bloques.push(prod(p)))
   } else if (modo === 'B') {
     // Contenido + hasta 5 productos + lista de 3 (con pocos, la lista se queda con lo que haya).
     const antes = Math.max(0, Math.min(PRODUCTOS_ANTES - 1, items.length - PRODUCTOS_LISTA))
@@ -81,12 +94,12 @@ export function componerPagina(items: Producto[], modo: ModoComposicion, opc: Op
     bloques.push({ tipo: 'lista', productos: items.slice(antes, antes + PRODUCTOS_LISTA) })
     items.slice(antes + PRODUCTOS_LISTA).forEach((p) => bloques.push(prod(p)))
   } else {
-    // Categoría + hasta 5 productos + «Recomendado» (con pocos, el último de la página).
-    const posGrande = Math.min(PRODUCTOS_ANTES - 1, items.length - 1)
+    // Categoría + hasta 5 productos + «Recomendado» si hay destacado (con pocos, después del último).
+    const posGrande = Math.min(PRODUCTOS_ANTES - 1, resto.length)
     if (opc.categoria) bloques.push({ tipo: 'categoria', categoria: opc.categoria })
-    items.slice(0, posGrande).forEach((p) => bloques.push(prod(p)))
-    bloques.push({ tipo: 'grande', producto: items[posGrande], etiqueta: 'recomendado' })
-    items.slice(posGrande + 1).forEach((p) => bloques.push(prod(p)))
+    resto.slice(0, posGrande).forEach((p) => bloques.push(prod(p)))
+    if (grande) bloques.push({ tipo: 'grande', producto: grande, etiqueta: 'recomendado' })
+    resto.slice(posGrande).forEach((p) => bloques.push(prod(p)))
   }
   return bloques
 }

@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom'
 import BloqueIdentidad from '@/legal/BloqueIdentidad'
 import { IDENTIDAD_COMERCIANTE, POLITICAS_ACTUALIZADAS } from '@/legal/identidadComerciante'
 
@@ -35,7 +34,7 @@ export const sections = [
       <>
         <p>En HotClick distinguimos dos protecciones:</p>
         <ul>
-          <li><strong>Derecho de retracto:</strong> <strong>8 días hábiles</strong> desde la confirmación del pago (Ley N.° 7472). Se ejerce en la plataforma o por el mismo medio de la compra, y el reembolso vuelve por el mismo medio de pago.</li>
+          <li><strong>Derecho de retracto:</strong> <strong>8 días hábiles</strong> desde la confirmación del pago (Ley N.° 7472). Se ejerce por correo a HotClick o por el mismo medio de la compra, y el reembolso vuelve por el mismo medio de pago.</li>
           <li><strong>Garantía del producto:</strong> hasta <strong>40 días</strong> desde la recepción por defectos de fabricación o fallos de funcionamiento.</li>
         </ul>
         <p>Dado que HotClick es un marketplace que conecta compradores con emprendedores costarricenses, el proceso se coordina con el vendedor; HotClick media si hace falta.</p>
@@ -82,7 +81,7 @@ export const sections = [
         <p>Seguí estos pasos para iniciar una devolución:</p>
         <ul>
           <li>
-            <strong>Paso 1 — Avisar en el mismo medio:</strong> dentro de los 8 días hábiles desde la confirmación del pago, escribí desde <Link to="/mis-pedidos" className="font-semibold text-hc-blue-600">Mis Pedidos</Link> o al correo {IDENTIDAD_COMERCIANTE.correo}. WhatsApp sirve para consultas.
+            <strong>Paso 1 — Avisar en el mismo medio:</strong> dentro de los 8 días hábiles desde la confirmación del pago, escribí al correo <a href={`mailto:${IDENTIDAD_COMERCIANTE.correo}`} className="font-semibold text-hc-blue-600">{IDENTIDAD_COMERCIANTE.correo}</a>. WhatsApp sirve para consultas.
           </li>
           <li>
             <strong>Paso 2 — Describir el problema:</strong> indicá el número de pedido, el motivo de la devolución y adjuntá fotos o video que muestren el problema.

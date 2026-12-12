@@ -10,6 +10,8 @@ import {
 const prod = (id: number, extra: Partial<Producto> = {}) =>
   ({ id, nombre: `P${id}`, precio: 1000, empresaNombre: id % 2 ? 'Café Sol' : 'Mano Viva', empresaSlug: id % 2 ? 'cafe' : 'mano', ...extra }) as Producto
 const lote = (n: number) => Array.from({ length: n }, (_, i) => prod(i + 1))
+/** Página con un producto destacado por HotClick (el ADMIN): el único que puede llevar el distintivo. */
+const loteCon = (n: number, destacadoId = 1) => lote(n).map((p) => (p.id === destacadoId ? { ...p, destacado: true } : p))
 const contenido = { id: 9, titulo: 'c' } as ContenidoPublico
 const tipos = (b: ReturnType<typeof componerPagina>) => b.map((x) => x.tipo)
 
@@ -36,7 +38,7 @@ describe('modoPorPagina (MODO = página % 3)', () => {
 
 describe('componerPagina', () => {
   it('modo A: producto grande «elegido» al inicio y banner de tienda después de los primeros', () => {
-    const b = componerPagina(lote(12), 'A')
+    const b = componerPagina(loteCon(12), 'A')
     expect(b[0]).toMatchObject({ tipo: 'grande', etiqueta: 'elegido' })
     expect(tipos(b)).toContain('tienda')
     expect(b.filter((x) => x.tipo === 'producto')).toHaveLength(11)
@@ -51,21 +53,24 @@ describe('componerPagina', () => {
     expect(tipos(componerPagina(lote(12), 'B', { contenido: null }))).not.toContain('contenido')
   })
   it('modo C: categoría destacada y un producto grande «recomendado» a la mitad', () => {
-    const b = componerPagina(lote(12), 'C', { categoria: { id: '3', nombre: 'Hogar', cantidad: 4 } })
+    const b = componerPagina(loteCon(12, 8), 'C', { categoria: { id: '3', nombre: 'Hogar', cantidad: 4 } })
     expect(b[0].tipo).toBe('categoria')
     expect(b.find((x) => x.tipo === 'grande')).toMatchObject({ etiqueta: 'recomendado' })
   })
   it('no pierde ni repite productos en ningún modo', () => {
     for (const modo of ['A', 'B', 'C'] as const) {
-      const b = componerPagina(lote(24), modo, { contenido, categoria: { id: '1', nombre: 'x', cantidad: 1 } })
-      const ids = b.flatMap((x) => (x.tipo === 'producto' || x.tipo === 'grande' ? [x.producto.id] : x.tipo === 'lista' ? x.productos.map((p) => p.id) : []))
-      expect(new Set(ids).size).toBe(24)
+      for (const items of [lote(24), loteCon(24, 9)]) {
+        const b = componerPagina(items, modo, { contenido, categoria: { id: '1', nombre: 'x', cantidad: 1 } })
+        const ids = b.flatMap((x) => (x.tipo === 'producto' || x.tipo === 'grande' ? [x.producto.id] : x.tipo === 'lista' ? x.productos.map((p) => p.id) : []))
+        expect(ids).toHaveLength(24)
+        expect(new Set(ids).size).toBe(24)
+      }
     }
   })
   it('D-04: con pocos productos la composición se achica y no desaparece', () => {
-    expect(tipos(componerPagina(lote(5), 'A', { contenido }))[0]).toBe('grande')
+    expect(tipos(componerPagina(loteCon(5), 'A', { contenido }))[0]).toBe('grande')
     expect(tipos(componerPagina(lote(4), 'B', { contenido }))).toEqual(['contenido', 'producto', 'lista'])
-    expect(tipos(componerPagina(lote(3), 'C', { categoria: { id: '1', nombre: 'x', cantidad: 1 } }))).toEqual(['categoria', 'producto', 'producto', 'grande'])
+    expect(tipos(componerPagina(loteCon(3, 3), 'C', { categoria: { id: '1', nombre: 'x', cantidad: 1 } }))).toEqual(['categoria', 'producto', 'producto', 'grande'])
     // Con uno solo no hay nada que componer.
     expect(tipos(componerPagina(lote(1), 'A', { contenido }))).toEqual(['producto'])
     expect(componerPagina([], 'B', { contenido })).toEqual([])
@@ -73,15 +78,17 @@ describe('componerPagina', () => {
   it('D-04: con pocos productos tampoco pierde ni repite ninguno', () => {
     for (const n of [2, 3, 4, 5, 6, 7]) {
       for (const modo of ['A', 'B', 'C'] as const) {
-        const b = componerPagina(lote(n), modo, { contenido, categoria: { id: '1', nombre: 'x', cantidad: 1 } })
-        const ids = b.flatMap((x) => (x.tipo === 'producto' || x.tipo === 'grande' ? [x.producto.id] : x.tipo === 'lista' ? x.productos.map((p) => p.id) : []))
-        expect(ids.length).toBe(n)
-        expect(new Set(ids).size).toBe(n)
+        for (const items of [lote(n), loteCon(n, n)]) {
+          const b = componerPagina(items, modo, { contenido, categoria: { id: '1', nombre: 'x', cantidad: 1 } })
+          const ids = b.flatMap((x) => (x.tipo === 'producto' || x.tipo === 'grande' ? [x.producto.id] : x.tipo === 'lista' ? x.productos.map((p) => p.id) : []))
+          expect(ids.length).toBe(n)
+          expect(new Set(ids).size).toBe(n)
+        }
       }
     }
   })
   it('D-04: muro en cascada del celular, la columna derecha de cada tramo de productos va desplazada', () => {
-    const b = componerPagina(lote(12), 'A', { contenido })
+    const b = componerPagina(loteCon(12), 'A', { contenido })
     const d = desfaseCascada(b)
     expect(d[0]).toBe(false) // el grande
     expect(d.slice(1, 7)).toEqual([false, true, false, true, false, true])

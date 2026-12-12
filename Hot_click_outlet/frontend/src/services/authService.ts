@@ -16,6 +16,11 @@ export const authService = {
     api.post('/auth/logout', refreshToken ? { refreshToken } : {},
       accessToken ? { headers: { Authorization: `Bearer ${accessToken}` } } : undefined),
 
+  /** Cierra la sesión en todos los dispositivos (incluido este). El servidor responde 204. */
+  cerrarTodasSesiones: (accessToken?: string | null) =>
+    api.post('/auth/cerrar-todas-sesiones', {},
+      accessToken ? { headers: { Authorization: `Bearer ${accessToken}` } } : undefined),
+
   verify2FA: (tempToken: string, code: string | undefined, recoveryCode: string | undefined, method = 'TOTP') => {
     const body: Record<string, string> = { tempToken, method }
     if (recoveryCode) body.recoveryCode = recoveryCode

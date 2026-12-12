@@ -34,7 +34,12 @@ public class EmpresaPerfilController {
     public ResponseEntity<ResponseDTO> get() {
         Long empresaId = empresaIdO403();
         if (empresaId == null) return ResponseEntity.status(403).body(ResponseDTO.error("Sin empresa asociada", java.util.Map.of("codigo", com.hotclick.exception.EmpresaRequeridaException.CODIGO)));
-        return ResponseEntity.ok(ResponseDTO.success("Perfil empresa", empresaPerfilService.obtener(empresaId)));
+        Map<String, Object> perfil = empresaPerfilService.obtener(empresaId);
+        // H-103: el motivo del rechazo solo lo ve el dueño de ESTE negocio (empresaId sale de la sesión, no del request).
+        if (propietarioGuard.puedeGestionarEmpresa(empresaId)) {
+            empresaPerfilService.agregarRechazo(empresaId, perfil);
+        }
+        return ResponseEntity.ok(ResponseDTO.success("Perfil empresa", perfil));
     }
 
     @PutMapping("/fiscal")

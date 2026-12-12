@@ -1,0 +1,1 @@
+import{t as e}from"./authService-CcAOLD8F.js";async function t(t){await e.cerrarTodasSesiones(t.token),t.guardarAviso(),t.cerrarLocal(),t.navegar(`/login`)}async function n(t){t.token&&await e.logout(null,t.token).catch(()=>{}),t.cerrarLocal(),t.avisar?.(),t.navegar(t.destino??`/`)}export{t as n,n as t};

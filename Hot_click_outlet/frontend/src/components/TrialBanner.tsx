@@ -48,7 +48,8 @@ export default function TrialBanner() {
   const pruebaCerrada = estadoPlan === PLAN_PRUEBA_CERRADA
   const autorizacionPedida = pruebaCerrada && estadoEmpresa === 'PENDIENTE_APROBACION'
 
-  const esperaCupo = esperandoCupo(estadoPlan)
+  // H-103: rechazado ya no espera cupo; el motivo lo muestra VendedorAvisos.
+  const esperaCupo = esperandoCupo(estadoPlan) && estadoEmpresa !== 'RECHAZADO'
 
   if (!esVencido && !pocosTrial && !requiereMembresia && !pruebaCerrada && !esperaCupo) return null
 

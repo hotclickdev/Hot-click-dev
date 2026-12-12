@@ -24,6 +24,7 @@ public class AuthController {
     @Autowired private AuthRegistrationService authRegistrationService;
     @Autowired private AuthLoginService        authLoginService;
     @Autowired private com.hotclick.service.auth.ReenvioVerificacionService reenvioVerificacionService;
+    @Autowired private com.hotclick.service.auth.CerrarTodasSesionesHandler cerrarTodasSesionesHandler;
 
     // ── Registro ──────────────────────────────────────────────────────────────
 
@@ -117,6 +118,14 @@ public class AuthController {
                                               HttpServletRequest httpRequest,
                                               HttpServletResponse response) {
         return authLoginService.logout(body, httpRequest, response);
+    }
+
+    // ── Cerrar sesión en todos los dispositivos (autenticado) ─────────────────
+
+    @PostMapping("/cerrar-todas-sesiones")
+    public ResponseEntity<ResponseDTO> cerrarTodasSesiones(HttpServletRequest httpRequest,
+                                                           HttpServletResponse response) {
+        return cerrarTodasSesionesHandler.cerrarTodas(httpRequest, response);
     }
 
     // ── Cambiar contraseña (autenticado) ──────────────────────────────────────

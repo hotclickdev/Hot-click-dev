@@ -5,7 +5,7 @@ import { Turnstile } from '@marsidev/react-turnstile'
 import SocialLoginButtons from '@/components/auth/SocialLoginButtons'
 import MarcaComprador from '@/components/comprador/header/MarcaComprador'
 import { isValidEmail } from '@/utils/validators'
-import { tomarAvisoOtroDispositivo } from '@/utils/avisoSesionCerrada'
+import { tomarAvisoOtroDispositivo, tomarAvisoTodas } from '@/utils/avisoSesionCerrada'
 import { IcoBandeja, IcoCamion, IcoCandado, IcoCorazon, IcoSobre } from '../perfil/cuenta/iconosCuenta'
 import CampoCuenta from './CampoCuenta'
 import { CLASE_ENTRADA } from './claseEntradaCuenta'
@@ -57,6 +57,7 @@ export default function LoginFormStep({
   const [paso, setPaso] = useState<PasoLogin>('correo')
   const [errorCorreo, setErrorCorreo] = useState('')
   const [sesionCerradaOtroDispositivo] = useState(() => tomarAvisoOtroDispositivo())
+  const [sesionesCerradasTodas] = useState(() => tomarAvisoTodas())
   const claveRef = useRef<HTMLInputElement>(null)
 
   const continuar = (e: FormEvent) => {
@@ -98,6 +99,11 @@ export default function LoginFormStep({
         {sesionCerradaOtroDispositivo && (
           <p role="status" className="rounded-[10px] bg-hc-blue-50 px-3 py-[10px] text-[13px] leading-[18px] text-hc-blue-600">
             {t('login.sesionCerradaOtroDispositivo')}
+          </p>
+        )}
+        {sesionesCerradasTodas && (
+          <p role="status" className="rounded-[10px] bg-hc-blue-50 px-3 py-[10px] text-[13px] leading-[18px] text-hc-blue-600">
+            {t('cerrarTodasSesiones.avisoLogin')}
           </p>
         )}
         {clerkEnabled && (
