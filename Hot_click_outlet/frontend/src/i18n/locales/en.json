@@ -2004,6 +2004,12 @@
       "pausadaTitulo": "Your store is paused in the catalog",
       "pausadaTexto": "— buyers cannot see it. Publish it from"
     },
+    "avisosRechazo": {
+      "conMotivo": "Your application was rejected: {{motivo}}",
+      "sinMotivo": "Your application was rejected.",
+      "accion": "Fix what it says and write to us to send it again.",
+      "contacto": "Contact support"
+    },
     "escaner": {
       "titulo": "Scan with camera",
       "errorCamara": "Could not open the camera. Check the permission or use the scanner gun.",

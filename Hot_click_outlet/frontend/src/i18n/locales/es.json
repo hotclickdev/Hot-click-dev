@@ -2004,6 +2004,12 @@
       "pausadaTitulo": "Tu tienda está pausada en el catálogo",
       "pausadaTexto": "— los compradores no la ven. Publicala desde"
     },
+    "avisosRechazo": {
+      "conMotivo": "Tu solicitud fue rechazada: {{motivo}}",
+      "sinMotivo": "Tu solicitud fue rechazada.",
+      "accion": "Corregí lo que indica y escribinos para volver a enviarla.",
+      "contacto": "Escribir a soporte"
+    },
     "escaner": {
       "titulo": "Escanear con cámara",
       "errorCamara": "No se pudo abrir la cámara. Revisá el permiso o usá la pistola.",

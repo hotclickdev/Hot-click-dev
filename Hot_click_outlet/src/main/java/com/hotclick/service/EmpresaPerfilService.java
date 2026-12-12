@@ -56,6 +56,17 @@ public class EmpresaPerfilService {
         return mapa;
     }
 
+    /**
+     * H-103: agrega {@code motivoRechazo} y {@code fechaRechazo} si el negocio está RECHAZADO. El controller solo lo
+     * llama para el dueño del negocio de la sesión; un empleado o un negocio aprobado no reciben estos campos.
+     */
+    public void agregarRechazo(Long empresaId, Map<String, Object> perfil) {
+        Empresa e = empresa(empresaId);
+        if (!"RECHAZADO".equals(e.getEstadoEmpresa())) return;
+        perfil.put("motivoRechazo", e.getMotivoRechazo());
+        perfil.put("fechaRechazo", e.getFechaRechazo());
+    }
+
     public Map<String, Object> updateFiscal(Long empresaId, Map<String, String> body, boolean puedeActivarProd) {
         Empresa e = empresa(empresaId);
         aplicarCamposFiscales(e, body, puedeActivarProd);
