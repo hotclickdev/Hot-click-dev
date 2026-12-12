@@ -4384,6 +4384,17 @@
     "filtrar": "Filtrar negócios por categoria",
     "todos": "Todos"
   },
+  "encargosVendedor": {
+    "estado": {
+      "TODOS": "Todos",
+      "PENDIENTE": "A orçar",
+      "APROBADO": "Orçado",
+      "PENDIENTE_PAGO": "Aguardando pagamento",
+      "PAGADO": "Pago",
+      "RECHAZADO": "Recusado",
+      "VENCIDO": "Vencido"
+    }
+  },
   "encargoPublico": {
     "titulo": "Sua encomenda",
     "estado": "Status",
