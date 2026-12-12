@@ -21,22 +21,26 @@ export default function HeaderMovil({ onBuscarConFoto }: HeaderMovilProps) {
     <div className="flex flex-col gap-3 border-b border-hc-n-200 bg-hc-n-0 px-4 py-3 leading-[normal] lg:hidden">
       <div className="flex items-center justify-between">
         <MarcaComprador tamano="movil" />
-        <div className="flex items-center gap-2 text-hc-n-900">
+        {/* QA C-24: cada icono tiene un área táctil de 44×44 (el dibujo sigue de 22 px); sin `gap` para que el
+            espaciado visible quede como en Figma. */}
+        <div className="flex items-center text-hc-n-900">
           <ThemeToggle className="min-h-11 min-w-11" />
-          <Link to="/wishlist" aria-label={t('comprador.header.favoritos')} className="flex">
+          <Link to="/wishlist" aria-label={t('comprador.header.favoritos')} className="flex min-h-11 min-w-11 items-center justify-center">
             <IconoFigma src={ICONOS_COMPRADOR.headerFavoritos} size={22} />
           </Link>
           <Link
             to="/carrito"
             aria-label={t('comprador.header.carrito', { count: cantidadPedido })}
-            className="relative h-6 w-[26px]"
+            className="flex min-h-11 min-w-11 items-center justify-center"
           >
-            <IconoFigma src={ICONOS_COMPRADOR.headerCarrito} size={22} className="absolute left-0 top-px" />
-            {cantidadPedido > 0 && (
-              <span className="absolute left-[13px] top-[-5px] flex size-4 items-center justify-center rounded-full bg-hc-primary-boton text-[10px] font-bold text-hc-n-0">
-                {cantidadPedido}
-              </span>
-            )}
+            <span className="relative h-6 w-[26px]">
+              <IconoFigma src={ICONOS_COMPRADOR.headerCarrito} size={22} className="absolute left-0 top-px" />
+              {cantidadPedido > 0 && (
+                <span className="absolute left-[13px] top-[-5px] flex size-4 items-center justify-center rounded-full bg-hc-primary-boton text-[10px] font-bold text-hc-n-0">
+                  {cantidadPedido}
+                </span>
+              )}
+            </span>
           </Link>
         </div>
       </div>
