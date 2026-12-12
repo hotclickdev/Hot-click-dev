@@ -86,7 +86,7 @@ public class SolicitudGarantiaController {
     @GetMapping
     public ResponseEntity<ResponseDTO> listarTodas() {
         Long empresaId = companyScope.requireEmpresaIdOrAdmin();
-        var lista = empresaId == null
+        var lista = empresaId == null // tenant-global-ok: requireEmpresaIdOrAdmin, null solo ADMIN
             ? solicitudRepo.findAllActivas()
             : solicitudRepo.findActivasByEmpresaId(empresaId);
         return ResponseEntity.ok(ResponseDTO.success("Solicitudes obtenidas", lista));
