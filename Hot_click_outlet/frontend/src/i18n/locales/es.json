@@ -2647,6 +2647,11 @@
       "vigenciaVence_other": "{{count}} días restantes · vence {{fecha}}"
     }
   },
+  "membresiaVenta": {
+    "titulo": "Activa tu membresía para vender",
+    "detalle": "Ya puedes preparar tu tienda: productos, bodegas y datos. La caja y los pedidos se habilitan cuando pagues tu membresía.",
+    "verPlan": "Ver tu plan"
+  },
   "adminOrders": {
     "title": "Pedidos",
     "filterAll": "Todos",
