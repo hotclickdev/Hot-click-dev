@@ -4747,5 +4747,12 @@
     "historiaCerrar": "Cerrar historia",
     "historiaSinTitulo": "Historia",
     "historiaVideo": "Video: {{titulo}}"
+  },
+  "revisarTestimonio": {
+    "testimonioDe": "Testimonio de {{autor}}",
+    "resenaDe": "Reseña de {{autor}}",
+    "autorAnonimo": "Cliente",
+    "calificacion": "{{n}}/5",
+    "sinTexto": "Sin texto"
   }
 }

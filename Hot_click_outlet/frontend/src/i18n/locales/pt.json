@@ -4750,5 +4750,12 @@
     "historiaCerrar": "Fechar história",
     "historiaSinTitulo": "História",
     "historiaVideo": "Vídeo: {{titulo}}"
+  },
+  "revisarTestimonio": {
+    "testimonioDe": "Depoimento de {{autor}}",
+    "resenaDe": "Avaliação de {{autor}}",
+    "autorAnonimo": "Cliente",
+    "calificacion": "{{n}}/5",
+    "sinTexto": "Sem texto"
   }
 }
