@@ -14,6 +14,7 @@ import { correoDesdeEstado } from './recuperar/recuperarHelpers'
 import { esCuentaSinVerificar, COOLDOWN_REENVIO_SEG, PASO_VERIFICAR_CORREO, reenviarCodigo, verificarCodigoCuenta } from './reenvioVerificacion'
 import type { AuthResponse } from '@/types/auth'
 import type { CarritoRecuperable } from './CartModal'
+import { carritoDeSesion } from './carritoDeSesion'
 import type { TurnstileInstance } from '@marsidev/react-turnstile'
 import { aplicarSwTrasLogin, DEMORA_TRAS_LOGIN_MS } from '@/app/swUpdate'
 
@@ -33,13 +34,6 @@ function fromLocationState(state: unknown): unknown {
   return (state as { from?: unknown }).from
 }
 
-function carritoDesdeRespuesta(res: unknown): CarritoRecuperable | null {
-  if (!res || typeof res !== 'object') return null
-  const r = res as { id?: unknown; items?: unknown; data?: { items?: unknown } }
-  if (r.id) return res as CarritoRecuperable
-  if (r.data) return r.data as CarritoRecuperable
-  return null
-}
 
 /**
  * Estado y handlers del flujo de login (credenciales, 2FA, webauthn).
@@ -269,8 +263,8 @@ export function useLoginFlow() {
       const dest = from === '/login' ? '/' : from
       try {
         const { data: res } = await abandonedCartService.getAbandonedCartBySession()
-        const cart = carritoDesdeRespuesta(res)
-        if (cart?.items && cart.items.length > 0) {
+        const cart = carritoDeSesion(res)
+        if (cart) {
           setRecoveryCart(cart); setRecoveryDest(dest); setShowCartRecovery(true); return
         }
       } catch { /* no cart */ }
