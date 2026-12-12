@@ -5,6 +5,7 @@ import ImportExportBar from '@/components/admin/ImportExportBar'
 import { ventaService } from '@/services/orderService'
 import { productService } from '@/services/productService'
 import { posService } from '@/services/posService'
+import { filasHistorialPos } from './pos/historialPos'
 import useTenantStore from '@/store/tenantStore'
 import ReportesFilters from './reportes/ReportesFilters'
 import VentasTab from './reportes/VentasTab'
@@ -108,7 +109,7 @@ export default function AdminReportes() {
     }
     if (activeTab === 'pos' && posVentas.length === 0) {
       posService.historial()
-        .then(res => setPosVentas((res as { data?: unknown[] })?.data ?? []))
+        .then(res => setPosVentas(filasHistorialPos<unknown>(res)))
         .catch(() => setPosVentas([]))
         .finally(() => setLoadingPOS(false))
     }

@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 import MainLayout from '@/layouts/MainLayout'
 import Spinner from '@/components/ui/Spinner'
 import useAuthStore from '@/store/authStore'
-import { orderService } from '@/services/orderService'
 import { useToast } from '@/components/ui/Toast'
 import ListaPedidosComprador from './pedidos/ListaPedidosComprador'
 import DetallePedidoComprador from './pedidos/DetallePedidoComprador'
@@ -12,7 +11,7 @@ import PedidosEmptyState from './pedidos/PedidosEmptyState'
 import {
   pedidoPorNumero, pedidosDelComprador, type FiltroPedidos,
 } from './pedidos/pedidoVistaHelpers'
-import { pedidosDesdeRespuesta } from './pedidos/pedidoHelpers'
+import { cargarHistorialComprador } from './pedidos/historialComprador'
 import type { PedidoCliente } from './pedidos/pedidoHelpers'
 import { etiquetaPedido } from './perfil/cuenta/cuentaHelpers'
 
@@ -26,25 +25,18 @@ export default function MisPedidosPage() {
   const token = useAuthStore((s) => s.token)
   const [orders, setOrders] = useState<PedidoCliente[]>([])
   const [loading, setLoading] = useState(true)
-  const [page, setPage] = useState(0)
-  const [totalPages, setTotalPages] = useState(1)
   const [filtro, setFiltro] = useState<FiltroPedidos>('todos')
 
   useEffect(() => {
     if (!token) { navigate('/login'); return }
     if (!userId) return
     let cancelado = false
-    orderService.getByUser(userId, page)
-      .then(({ data }) => {
-        if (cancelado) return
-        const { pedidos, totalPages: paginas } = pedidosDesdeRespuesta(data)
-        setOrders(pedidos)
-        setTotalPages(paginas)
-      })
+    cargarHistorialComprador(userId)
+      .then((todos) => { if (!cancelado) setOrders(todos) })
       .catch(() => { if (!cancelado) toast({ message: t('common.error'), type: 'error' }) })
       .finally(() => { if (!cancelado) setLoading(false) })
     return () => { cancelado = true }
-  }, [userId, token, page, navigate, toast, t])
+  }, [userId, token, navigate, toast, t])
 
   const pedidos = useMemo(() => pedidosDelComprador(orders), [orders])
   const numeroDetalle = busqueda.get('pedido')
@@ -59,22 +51,7 @@ export default function MisPedidosPage() {
     }
     if (pedidos.length === 0) return <PedidosEmptyState onVerProductos={() => navigate('/productos')} />
     return (
-      <>
-        <ListaPedidosComprador pedidos={pedidos} filtro={filtro} onFiltro={setFiltro} />
-        {totalPages > 1 && (
-          <div className="flex items-center justify-center gap-3 pb-6">
-            <button type="button" disabled={page === 0} onClick={() => { setLoading(true); setPage((p) => p - 1) }}
-              className="rounded-full border border-hc-n-200 bg-hc-n-0 px-4 py-2 text-[13px] font-medium text-hc-n-900 disabled:opacity-45">
-              {t('common.previous')}
-            </button>
-            <span className="text-[13px] text-hc-n-600">{page + 1} / {totalPages}</span>
-            <button type="button" disabled={page >= totalPages - 1} onClick={() => { setLoading(true); setPage((p) => p + 1) }}
-              className="rounded-full border border-hc-n-200 bg-hc-n-0 px-4 py-2 text-[13px] font-medium text-hc-n-900 disabled:opacity-45">
-              {t('common.next')}
-            </button>
-          </div>
-        )}
-      </>
+      <ListaPedidosComprador pedidos={pedidos} filtro={filtro} onFiltro={setFiltro} />
     )
   })()
 
