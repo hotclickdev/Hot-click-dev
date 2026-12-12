@@ -126,6 +126,19 @@ export function elegirContenido(items: ContenidoPublico[], pagina: number): Cont
   return items.length === 0 ? null : items[Math.abs(Math.trunc(pagina)) % items.length]
 }
 
+/**
+ * Intereses para filtrar «Detrás de cada negocio» (D-03): las categorías de negocio que tienen contenido publicado,
+ * sin repetir (sin distinguir mayúsculas) y en orden alfabético. Solo se ofrecen los que traen algo.
+ */
+export function interesesDeContenido(items: ContenidoPublico[]): string[] {
+  const vistos = new Map<string, string>()
+  for (const c of items) {
+    const nombre = c.tienda.categoriaNegocio?.trim()
+    if (nombre && !vistos.has(nombre.toLocaleLowerCase('es-CR'))) vistos.set(nombre.toLocaleLowerCase('es-CR'), nombre)
+  }
+  return [...vistos.values()].sort((a, b) => a.localeCompare(b, 'es-CR'))
+}
+
 export const MAX_FILA = 8
 
 export function ofertasDeLaSemana(productos: Producto[], max = MAX_FILA): Producto[] {

@@ -216,6 +216,8 @@
       "detras": "Behind every business",
       "detrasNota": "How Costa Rican stores work",
       "filtroTipoAria": "Content type",
+      "filtroInteresAria": "Interest",
+      "interesTodos": "All interests",
       "tipos": {
         "todos": "All",
         "DETRAS": "Behind the scenes",

@@ -19,9 +19,11 @@ export function ProductoGrande({ producto, etiqueta }: { producto: Producto; eti
   const agotado = tarjetaAgotada(producto)
   return (
     <article className="col-span-2 flex overflow-hidden rounded-[14px] border border-hc-n-200 bg-hc-n-0 max-sm:flex-col">
-      <Link to={`/productos/${producto.id}`} state={{ product: producto }} tabIndex={-1} aria-hidden="true" className="block aspect-square bg-hc-n-100 sm:w-[170px] sm:shrink-0">
-        {foto && <ImagenLiviana src={foto} anchos={[240, 360, 480]} sizes="(min-width: 640px) 170px, 100vw" alt="" className="size-full object-cover" />}
-      </Link>
+      {foto && (
+        <Link to={`/productos/${producto.id}`} state={{ product: producto }} tabIndex={-1} aria-hidden="true" className="block aspect-square bg-hc-n-100 sm:w-[170px] sm:shrink-0">
+          <ImagenLiviana src={foto} anchos={[240, 360, 480]} sizes="(min-width: 640px) 170px, 100vw" alt="" className="size-full object-cover" />
+        </Link>
+      )}
       <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 p-4">
         <div className="flex flex-col gap-1">
           <p className="text-[12px] font-semibold leading-[normal] text-hc-n-600">{t(`navegacionV2.productos.${etiqueta}`)}</p>
@@ -45,6 +47,11 @@ export function ProductoGrande({ producto, etiqueta }: { producto: Producto; eti
 /** Banner de una tienda (composición A): nombre, enlace y hasta tres de sus productos. */
 export function BannerTienda({ tienda }: { tienda: TiendaBanner }) {
   const { t } = useTranslation()
+  // D-05: solo los productos con foto; sin ninguna, el banner queda con el texto y «Ver tienda».
+  const conFoto = tienda.productos.flatMap((p) => {
+    const foto = fotoProducto(p)
+    return foto ? [{ p, foto }] : []
+  })
   return (
     <section aria-label={t('navegacionV2.productos.bannerTienda', { tienda: tienda.nombre })} className="col-span-full flex flex-col gap-3 rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 flex-col gap-1">
@@ -52,18 +59,17 @@ export function BannerTienda({ tienda }: { tienda: TiendaBanner }) {
         <p className="text-[13px] leading-[normal] text-hc-n-600">{t('navegacionV2.productos.bannerTiendaNota')}</p>
         <Link to={`/tienda/${encodeURIComponent(tienda.slug)}`} className="pt-1 text-[13px] font-semibold text-hc-blue-600">{t('navegacionV2.productos.verTienda')}</Link>
       </div>
-      <ul className="flex gap-2">
-        {tienda.productos.map((p) => {
-          const foto = fotoProducto(p)
-          return (
+      {conFoto.length > 0 && (
+        <ul className="flex gap-2">
+          {conFoto.map(({ p, foto }) => (
             <li key={p.id} className="size-16 overflow-hidden rounded-[10px] bg-hc-n-100">
               <Link to={`/productos/${p.id}`} state={{ product: p }} aria-label={p.nombre} className="block size-full">
-                {foto && <ImagenLiviana src={foto} anchos={[128, 192]} sizes="64px" alt="" className="size-full object-cover" />}
+                <ImagenLiviana src={foto} anchos={[128, 192]} sizes="64px" alt="" className="size-full object-cover" />
               </Link>
             </li>
-          )
-        })}
-      </ul>
+          ))}
+        </ul>
+      )}
     </section>
   )
 }
@@ -83,9 +89,11 @@ export function ListaCompacta({ productos }: { productos: Producto[] }) {
           const agotado = tarjetaAgotada(p)
           return (
             <li key={p.id} className="flex items-center gap-3 px-4 py-3">
-              <Link to={`/productos/${p.id}`} state={{ product: p }} tabIndex={-1} aria-hidden="true" className="size-14 shrink-0 overflow-hidden rounded-[10px] bg-hc-n-100">
-                {foto && <ImagenLiviana src={foto} anchos={[112, 168]} sizes="56px" alt="" className="size-full object-cover" />}
-              </Link>
+              {foto && (
+                <Link to={`/productos/${p.id}`} state={{ product: p }} tabIndex={-1} aria-hidden="true" className="size-14 shrink-0 overflow-hidden rounded-[10px] bg-hc-n-100">
+                  <ImagenLiviana src={foto} anchos={[112, 168]} sizes="56px" alt="" className="size-full object-cover" />
+                </Link>
+              )}
               <div className="flex min-w-0 flex-1 flex-col">
                 <Link to={`/productos/${p.id}`} state={{ product: p }} className="truncate text-[14px] font-medium leading-[normal] text-hc-n-900">{p.nombre}</Link>
                 {tienda && <span className="truncate text-[12px] leading-[normal] text-hc-n-600">{t('navegacionV2.productos.deTienda', { tienda })}</span>}
