@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { FilaOpcion } from './ui'
 import { useSellerPlan, useSellerRuta } from './SellerPlanContext'
+import { extrasPlan } from './plan'
 import useAuthStore from '@/store/authStore'
 import MmGuiaToggle from './MmGuiaToggle'
 import EntradaPagina from './motion/EntradaPagina'
@@ -13,7 +14,7 @@ import { usePuedeSegmento } from '@/utils/capacidades'
 type FilaDef = { seg: string; label: string; dataMm?: string }
 
 /** Orden de Figma 61:467. Cada fila se muestra solo si el miembro tiene la capacidad de su segmento. */
-function FILAS(extra: { label: string; to: string }): FilaDef[] {
+function FILAS(extras: readonly { label: string; to: string }[]): FilaDef[] {
   return [
     { seg: 'perfil', label: 'Editar perfil' },
     { seg: 'notificaciones', label: 'Notificaciones' },
@@ -21,7 +22,7 @@ function FILAS(extra: { label: string; to: string }): FilaDef[] {
     { seg: 'telegram', label: 'Telegram' },
     { seg: 'ayuda', label: 'Ayuda y soporte' },
     { seg: 'consultas', label: 'Consultas con Hot' },
-    { seg: extra.to, label: extra.label },
+    ...extras.map((e) => ({ seg: e.to, label: e.label })),
     { seg: 'bodegas', label: 'Mis bodegas' },
     { seg: 'recoleccion', label: 'Recolección y entrega' },
     { seg: 'negocio', label: 'Datos de tu negocio', dataMm: 'seller-opciones-negocio' },
@@ -62,7 +63,7 @@ export default function OpcionesPage() {
           <MmGuiaToggle />
         </div>
         <ListaStagger className="mt-4 md:max-w-[760px]">
-          {FILAS(plan.extraOpcion).filter((f) => puedeSeg(f.seg)).map((f) => (
+          {FILAS(extrasPlan(plan)).filter((f) => puedeSeg(f.seg)).map((f) => (
             <ItemFila key={f.seg}>
               <FilaOpcion to={ruta(f.seg)} label={f.label} dataMm={f.dataMm} />
             </ItemFila>
