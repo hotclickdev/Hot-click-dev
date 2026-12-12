@@ -893,6 +893,8 @@
     "google": "Continuar con Google",
     "googleError": "No pudimos conectar con Google. Intentá de nuevo.",
     "googleNoDisponible": "El ingreso con Google no está disponible ahora. Recargá la página o usá tu correo.",
+    "googleTarda": "No pudimos completar el ingreso con Google. Volvé a intentarlo o ingresá con tu correo.",
+    "googleTardaVolver": "Volver a iniciar sesión",
     "googleVinculado": "Este correo ya está vinculado a otro inicio de sesión con Google. Ingresá con tu correo y contraseña, o con la cuenta de Google que usaste antes.",
     "googleCorreoNoVerificado": "Tu cuenta de Google no tiene el correo verificado. Verificalo en Google e intentá de nuevo.",
     "conCorreo": "o con tu correo",

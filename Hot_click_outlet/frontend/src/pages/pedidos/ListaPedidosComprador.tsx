@@ -1,12 +1,13 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { formatPrice } from '@/utils/format'
-import { fechaConAnio, fechaCorta, miniaturasDePedido } from '../perfil/cuenta/cuentaHelpers'
+import { fechaConAnio, miniaturasDePedido } from '../perfil/cuenta/cuentaHelpers'
 import { IcoChevron } from '../perfil/cuenta/iconosCuenta'
 import { Miniatura } from '../perfil/cuenta/piezasCuenta'
 import ChipEstadoPedido from './ChipEstadoPedido'
+import { pieTarjetaPedido } from './pieTarjetaPedido'
 import {
-  FILTROS_PEDIDOS, cantidadProductos, filtrarPedidos, paquetesEntregados, tiendasDelPedido,
+  FILTROS_PEDIDOS, cantidadProductos, filtrarPedidos, tiendasDelPedido,
   type FiltroPedidos, type PedidoComprador,
 } from './pedidoVistaHelpers'
 
@@ -16,31 +17,9 @@ type ListaPedidosCompradorProps = {
   onFiltro: (filtro: FiltroPedidos) => void
 }
 
-/** Línea del pie de cada tarjeta: Figma `28:1358` (varios paquetes) y `28:1376` / `28:1394` (un paquete). */
-function usePie(pedido: PedidoComprador, idioma: string): string {
-  const { t } = useTranslation()
-  if (pedido.paquetes.length > 1) {
-    return t('misPedidos.resumenPaquetes', {
-      paquetes: t('misPedidos.paquetes', { count: pedido.paquetes.length }),
-      entregados: t('misPedidos.paquetesEntregados', { count: paquetesEntregados(pedido) }),
-    })
-  }
-  const unico = pedido.paquetes[0]
-  const llegada = fechaCorta(unico.fechaEntregaEstimada, idioma)
-  switch (pedido.estado) {
-    case 'ENTREGADO': return t('misPedidos.pie.entregadoEl', { fecha: fechaCorta(unico.fechaEntregaReal ?? unico.fechaPedido, idioma) })
-    case 'ENVIADO': return llegada ? t('misPedidos.pie.llegaEl', { fecha: llegada }) : t('misPedidos.pie.enCamino')
-    case 'LISTO_RETIRO': return t('misPedidos.pie.listoRetiro')
-    case 'EN_PREPARACION': return t('misPedidos.pie.enPreparacion')
-    case 'PAGADO': return t('misPedidos.pie.pagado')
-    case 'CANCELADO': return t('misPedidos.pie.cancelado')
-    default: return t('misPedidos.pie.pendiente')
-  }
-}
-
 function TarjetaPedido({ pedido }: { pedido: PedidoComprador }) {
   const { t, i18n } = useTranslation()
-  const pie = usePie(pedido, i18n.language)
+  const pie = pieTarjetaPedido(t, pedido, i18n.language)
   const fotos = miniaturasDePedido(pedido.paquetes, 2)
   const productos = cantidadProductos(pedido)
   const tiendas = tiendasDelPedido(pedido)
