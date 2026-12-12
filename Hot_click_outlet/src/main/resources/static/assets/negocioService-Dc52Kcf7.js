@@ -1,1 +1,0 @@
-import{t as e}from"./api-Db-8Ci5t.js";var t={destacados:(t=5,n)=>e.get(`/public/negocios/destacados`,{params:{limite:t},signal:n}),buscar:(t,n)=>e.get(`/public/negocios`,{params:t,signal:n})};export{t};
