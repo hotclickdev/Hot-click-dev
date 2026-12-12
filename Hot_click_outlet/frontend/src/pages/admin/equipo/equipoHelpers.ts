@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import type { Id } from '@/types/api'
 
 export type RolEquipoConfig = { label: string; color: string; desc: string }
@@ -34,19 +35,56 @@ export const ESTADO_COLOR: Record<number, string> = {
   5: 'bg-blue-500/15 text-blue-400',
 }
 
+/**
+ * Modelo Dueño + Empleado (decisión del dueño 2026-12-11). En el servidor siguen los 5 roles; en pantalla todos los
+ * miembros son «Empleado», con una etiqueta corta para los roles finos que ya existían (ADMIN, LECTOR, CAJERO).
+ * Textos visibles: claves `equipoRoles.<ROL>.label|desc` (es/en/pt); `label`/`desc` de aquí son el respaldo en español.
+ */
 export const ROL_CONFIG: Record<string, RolEquipoConfig> = {
-  PROPIETARIO: { label: 'Propietario', color: 'bg-amber-500/15 text-amber-400', desc: 'Control total' },
-  ADMIN: { label: 'Admin', color: 'bg-[var(--hc-blue-500)]/15 text-[var(--hc-blue-400)]', desc: 'Acceso completo' },
-  EDITOR: { label: 'Editor', color: 'bg-blue-500/15 text-blue-400', desc: 'Edita productos y pedidos' },
-  LECTOR: { label: 'Lector', color: 'bg-gray-500/15 text-gray-400', desc: 'Solo lectura' },
+  PROPIETARIO: {
+    label: 'Dueño',
+    color: 'bg-amber-500/15 text-amber-400',
+    desc: 'Todo el negocio: plan, dinero, datos fiscales y equipo',
+  },
+  ADMIN: {
+    label: 'Empleado · administrador',
+    color: 'bg-[var(--hc-blue-500)]/15 text-[var(--hc-blue-400)]',
+    desc: 'Lo mismo que un Empleado y además cambia la visibilidad de la tienda',
+  },
+  EDITOR: {
+    label: 'Empleado',
+    color: 'bg-blue-500/15 text-blue-400',
+    desc: 'Vende en la caja, atiende pedidos y maneja productos y stock. No ve tu plan, tu dinero ni el equipo',
+  },
+  LECTOR: {
+    label: 'Empleado · solo lectura',
+    color: 'bg-gray-500/15 text-gray-400',
+    desc: 'Mira pedidos, productos y stock sin cambiar nada',
+  },
   CAJERO: {
-    label: 'Cajero',
+    label: 'Empleado · solo caja',
     color: 'bg-[var(--hc-success-bg)] text-[var(--hc-success-text)]',
-    desc: 'Solo cobra en el punto de venta',
+    desc: 'Solo cobra en la caja (POS)',
   },
 }
 
-export const ROLES_ASIGNABLES = ['EDITOR', 'LECTOR', 'CAJERO']
+/** Al invitar se ofrece Empleado y, dentro de él, «Solo caja». LECTOR y ADMIN quedan ocultos (se conservan). */
+export const ROLES_ASIGNABLES = ['EDITOR', 'CAJERO']
+
+export function claveRolEquipo(rol: string, campo: 'label' | 'desc'): string {
+  return `equipoRoles.${rol}.${campo}`
+}
+
+/** Etiqueta y descripción traducidas del rol de equipo; rol desconocido → su nombre tal cual. */
+export function useTextoRolEquipo(): (rol: string | null | undefined) => { label: string; desc: string } {
+  const { t } = useTranslation()
+  return (rol) => {
+    const r = rol ?? ''
+    const base = ROL_CONFIG[r]
+    if (!base) return { label: r || '—', desc: '' }
+    return { label: t(claveRolEquipo(r, 'label'), base.label), desc: t(claveRolEquipo(r, 'desc'), base.desc) }
+  }
+}
 
 export const FORMULARIO_EQUIPO_VACIO: FormularioEquipo = {
   nombre: '',
