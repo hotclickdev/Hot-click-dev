@@ -22,6 +22,7 @@ public interface CotizacionRepository extends JpaRepository<Cotizacion, Long> {
     @Query("""
         SELECT c FROM Cotizacion c
         LEFT JOIN FETCH c.cliente
+        LEFT JOIN FETCH c.items
         WHERE c.empresa.id = :empresaId
           AND c.estado = 1
           AND (:estadoCot IS NULL OR c.estadoCotizacion = :estadoCot)

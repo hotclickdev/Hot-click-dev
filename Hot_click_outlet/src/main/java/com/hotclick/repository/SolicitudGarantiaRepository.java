@@ -12,6 +12,7 @@ import java.util.List;
 public interface SolicitudGarantiaRepository extends JpaRepository<SolicitudGarantia, Long> {
 
     @Query("SELECT s FROM SolicitudGarantia s " +
+           "LEFT JOIN FETCH s.usuario u " +
            "LEFT JOIN FETCH s.producto pr " +
            "LEFT JOIN FETCH s.pedido p " +
            "WHERE s.usuario.id = :usuarioId AND s.estadoRegistro = 1 " +
