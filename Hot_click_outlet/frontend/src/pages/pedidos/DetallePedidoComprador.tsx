@@ -12,7 +12,8 @@ import type { PedidoCliente } from './pedidoHelpers'
 import { estadoPaquete } from './paquetePedido'
 import { nombreMetodoPago } from './textosPedido'
 import {
-  cantidadProductos, diasDeGarantia, envioDelPedido, nombreTienda, paquetesEntregados, subtotalProductos, urlRastreo,
+  cantidadProductos, diasDeGarantia, envioDelPedido, mostrarPieAcciones, nombreTienda, paquetesEntregados, subtotalProductos,
+  textoSinGuia, urlRastreo,
   type PedidoComprador,
 } from './pedidoVistaHelpers'
 
@@ -98,7 +99,7 @@ function PaqueteDetalle({ paquete, numero, total, pedidoNumero }: { paquete: Ped
           </>
         ) : (
           <p className="text-[12px] leading-4 text-hc-n-600">
-            {entregado && lineaGuia ? lineaGuia : t('pedidoDetalle.guiaPendiente', { tienda: tienda || t('pedidoDetalle.latienda') })}
+            {textoSinGuia(estadoPaquete(paquete), entregado ? lineaGuia : null, t, tienda)}
           </p>
         )}
       </div>
@@ -185,7 +186,7 @@ export default function DetallePedidoComprador({ pedido }: { pedido: PedidoCompr
       {pedido.paquetes.map((p, i) => (
         <PaqueteDetalle key={p.id} paquete={p} numero={i + 1} total={pedido.paquetes.length} pedidoNumero={pedido.numero} />
       ))}
-      <p className="text-[12px] leading-4 text-hc-n-600">{t('pedidoDetalle.pie')}</p>
+      {mostrarPieAcciones(pedido.paquetes) && <p className="text-[12px] leading-4 text-hc-n-600">{t('pedidoDetalle.pie')}</p>}
     </div>
   )
 }
