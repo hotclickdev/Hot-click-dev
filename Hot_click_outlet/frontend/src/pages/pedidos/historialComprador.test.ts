@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { AxiosAdapter } from 'axios'
 import api from '@/services/api'
 import { cargarHistorialComprador } from './historialComprador'
+import { resumenDePedidos } from '../perfil/cuenta/cuentaHelpers'
 import { filtrarPedidos, pedidoPorNumero, pedidosDelComprador } from './pedidoVistaHelpers'
 import type { PedidoCliente } from './pedidoHelpers'
 
@@ -13,13 +14,15 @@ import type { PedidoCliente } from './pedidoHelpers'
  * `services/api.ts` desenvuelve. El adaptador de abajo pagina de verdad según `page` y `size` de la URL.
  */
 const TOTAL = 36
-// 36 compras de un paquete, de la más reciente a la más antigua. Las 4 entregadas y la «PQA-2-05» quedan en la página 2.
+// 36 compras de un paquete, de la más reciente a la más antigua. Las 4 entregadas, las 6 enviadas y la «PQA-2-05»
+// quedan en la página 2.
 const ENTREGADOS = [26, 29, 31, 34]
+const ENVIADOS = [21, 22, 27, 28, 30, 35]
 const PEDIDOS: PedidoCliente[] = Array.from({ length: TOTAL }, (_, i) => ({
   id: 1000 - i,
   numeroPedido: i === 24 ? 'PQA-2-05' : `PQA-${i + 1}`,
   fechaPedido: '2026-12-01T10:00:00',
-  estadoPedido: ENTREGADOS.includes(i) ? 'ENTREGADO' : 'PAGADO',
+  estadoPedido: ENTREGADOS.includes(i) ? 'ENTREGADO' : ENVIADOS.includes(i) ? 'ENVIADO' : 'PAGADO',
   totalPedido: 5000,
   items: [{ cantidad: 1, nombreProducto: `Producto ${i + 1}` }],
 }))
@@ -57,13 +60,19 @@ describe('Mis pedidos trae todo el historial del comprador (H-60 / H-62)', () =>
     api.defaults.adapter = servidorConPedidos(PEDIDOS)
     const pedidos = pedidosDelComprador(await cargarHistorialComprador(7, 20))
     expect(filtrarPedidos(pedidos, 'entregados')).toHaveLength(4)
-    expect(filtrarPedidos(pedidos, 'enPreparacion')).toHaveLength(TOTAL - 4)
+    expect(filtrarPedidos(pedidos, 'enCamino')).toHaveLength(6)
+    expect(filtrarPedidos(pedidos, 'enPreparacion')).toHaveLength(TOTAL - 4 - 6)
   })
 
   it('un enlace directo `?pedido=PQA-2-05` a un pedido de la página 2 se encuentra', async () => {
     api.defaults.adapter = servidorConPedidos(PEDIDOS)
     const pedidos = pedidosDelComprador(await cargarHistorialComprador(7, 20))
     expect(pedidoPorNumero(pedidos, 'PQA-2-05')?.paquetes[0].id).toBe(1000 - 24)
+  })
+
+  it('«Resumen» de la cuenta cuenta los 36 pedidos y los 6 en camino (H-65: decía «20 pedidos · 2 en camino»)', async () => {
+    api.defaults.adapter = servidorConPedidos(PEDIDOS)
+    expect(resumenDePedidos(await cargarHistorialComprador(7))).toEqual({ total: 36, enCamino: 6 })
   })
 
   it('con el tamaño de página por defecto (50) y 120 pedidos trae las 3 páginas', async () => {
