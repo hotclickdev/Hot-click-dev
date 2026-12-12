@@ -33,6 +33,7 @@ export default function TarjetaTrialCard() {
   const estadoPlan = useTenantStore((s) => s.estadoPlan)
   const trialDias = useTenantStore((s) => s.trialDias)
   const loadTenantInfo = useTenantStore((s) => s.loadTenantInfo)
+  const rechazado = useTenantStore((s) => s.estadoEmpresa) === 'RECHAZADO'
   const userRole = useAuthStore((s) => s.userRole)
   const esDueno = !!userRole && ROLES_DUENO.has(userRole)
   const [mensualidad, setMensualidad] = useState<string | null>(null)
@@ -58,7 +59,8 @@ export default function TarjetaTrialCard() {
   const vista = vistaTarjetaTrial({
     estadoPlan, trialDias, estado: tarjeta.estado, cargando: tarjeta.cargando, errorVerificacion: tarjeta.errorVerificacion,
   })
-  if (vista.tipo === 'oculta') return null
+  // H-103: un negocio rechazado ya no «espera cupo»; el aviso del rechazo lo muestra VendedorAvisos.
+  if (vista.tipo === 'oculta' || (rechazado && vista.tipo === 'espera_cupo')) return null
 
   const estiloInfo = { backgroundColor: 'var(--hc-info-bg)', borderColor: 'var(--hc-border)', color: 'var(--hc-text)' }
   const titulo = (txt: string) => (

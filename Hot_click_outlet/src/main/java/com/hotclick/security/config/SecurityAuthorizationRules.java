@@ -31,6 +31,8 @@ final class SecurityAuthorizationRules {
             .requestMatchers("/api/auth/2fa/**").authenticated()
             .requestMatchers("/api/auth/verificar-correo-negocio").permitAll()
             .requestMatchers(POST, "/api/auth/reenviar-codigo-negocio").authenticated()
+            // Cerrar sesión en todos los dispositivos: solo con sesión; el usuario sale del token, no del body
+            .requestMatchers(POST, "/api/auth/cerrar-todas-sesiones").authenticated()
             // Invitación de equipo: el token (en el BODY, nunca en el path) ES la credencial; públicos explícitos
             .requestMatchers(POST, "/api/auth/equipo-invitacion/consultar").permitAll()
             .requestMatchers(POST, "/api/auth/equipo-invitacion/aceptar-cuenta-nueva").permitAll()

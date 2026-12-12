@@ -5212,3 +5212,9 @@ ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS plan_solicitado VARCHA
 -- Aditiva e idempotente. Por que se revoco cada refresh token: ROTADO | LOGOUT | LIMITE_DISPOSITIVOS | TODAS.
 -- Un token cerrado por el limite de dispositivos no dispara la alarma de reuso. NULL = filas anteriores.
 ALTER TABLE hot_click_refresh_token_tb ADD COLUMN IF NOT EXISTS motivo_revocacion VARCHAR(30);
+
+-- V275 (12-dic-2026): H-103, el negocio rechazado ve el motivo en su panel.
+--
+-- Aditiva e idempotente. Motivo y fecha del ultimo rechazo de la solicitud del negocio. NULL = nunca rechazado.
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS motivo_rechazo VARCHAR(500);
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS fecha_rechazo TIMESTAMP;

@@ -1669,7 +1669,7 @@
     "warrantyBannerDesc": "A garantia cobre falhas de funcionamento ou defeitos de fabricação por até 40 dias desde o recebimento. O arrependimento é de 8 dias úteis desde a confirmação do pagamento, conforme a Lei 7472, e o reembolso volta pelo mesmo meio.",
     "days": "dias",
     "returnStep1Title": "Reporte a falha",
-    "returnStep1Desc": "Em Meus pedidos ou hotclick.cr@gmail.com, dentro de 40 dias por garantia ou de 8 dias úteis desde o pagamento por arrependimento. O WhatsApp é para dúvidas.",
+    "returnStep1Desc": "Por e-mail para hotclick.cr@gmail.com, dentro de 40 dias por garantia ou de 8 dias úteis desde o pagamento por arrependimento. O WhatsApp é para dúvidas.",
     "returnStep2Title": "Documente o problema",
     "returnStep2Desc": "Anexe fotos ou um vídeo curto mostrando o problema. Isso nos ajuda a avaliar o caso mais rapidamente.",
     "returnStep3Title": "Resolvemos juntos",
@@ -1688,9 +1688,9 @@
     "faq5q": "Um produto fica separado pelo WhatsApp?",
     "faq5a": "O WhatsApp é para dúvidas. Se você pedir fotos ou vê-lo, damos 1 hora de cortesia. O estoque se confirma ao fechar o pedido em dados e pagamento.",
     "faq6q": "Quantos dias de garantia os produtos têm?",
-    "faq6a": "Todos os nossos produtos têm garantia de funcionamento de 40 dias. Se parar de funcionar nesse período, reporte em Meus pedidos ou hotclick.cr@gmail.com. Buscamos reparo, troca ou reembolso conforme o caso.",
+    "faq6a": "Todos os nossos produtos têm garantia de funcionamento de 40 dias. Se parar de funcionar nesse período, reporte por e-mail para hotclick.cr@gmail.com. Buscamos reparo, troca ou reembolso conforme o caso.",
     "faq7q": "Como aplico a garantia?",
-    "faq7a": "Em Meus pedidos ou hotclick.cr@gmail.com, dentro dos 40 dias, descreva o problema e anexe uma foto ou vídeo. O WhatsApp é para dúvidas. Orientamos a devolução ou a troca.",
+    "faq7a": "Por e-mail para hotclick.cr@gmail.com, dentro dos 40 dias, descreva o problema e anexe uma foto ou vídeo. O WhatsApp é para dúvidas. Orientamos a devolução ou a troca.",
     "faq8q": "Como sei se um produto está disponível?",
     "faq8a": "O estoque é exibido em tempo real no catálogo. Se aparecer 'Em estoque' ou a quantidade disponível, o produto está pronto para envio. Se 'Esgotado', entre em contato para saber quando volta.",
     "faq9q": "Como posso rastrear meu pedido pelos Correos CR?",
@@ -2003,6 +2003,12 @@
       "apagadaTexto": "A HotClick desativou a conta deste negócio. Você não pode publicar a loja por aqui.",
       "pausadaTitulo": "Sua loja está pausada no catálogo",
       "pausadaTexto": "— os compradores não a veem. Publique-a em"
+    },
+    "avisosRechazo": {
+      "conMotivo": "Sua solicitação foi recusada: {{motivo}}",
+      "sinMotivo": "Sua solicitação foi recusada.",
+      "accion": "Corrija o que ela indica e escreva para nós para enviá-la novamente.",
+      "contacto": "Falar com o suporte"
     },
     "escaner": {
       "titulo": "Escanear com a câmera",
@@ -4246,7 +4252,7 @@
       "masInfo": "Mais informações legais",
       "volverArriba": "Voltar ao topo",
       "waBoton": "Fale conosco pelo WhatsApp",
-      "waNota": "Suporte HotClick · {{numero}} · para dúvidas; a reclamação é feita em Meus pedidos ou por e-mail.",
+      "waNota": "Suporte HotClick · {{numero}} · para dúvidas; a reclamação é feita por e-mail ao suporte.",
       "terminos": {
         "titulo": "Termos",
         "encabezado": "Termos e Condições de Uso",
@@ -5187,6 +5193,16 @@
       "titulo": "Seu negócio aguarda uma vaga",
       "detalle": "Estamos analisando seu pedido de vaga do Emprendedor. Quando aprovado, seu teste começa e você poderá adicionar seu cartão. Nada é cobrado enquanto você espera."
     }
+  },
+  "cerrarTodasSesiones": {
+    "boton": "Sair de todos os dispositivos",
+    "detalle": "Também sai deste.",
+    "tituloDialogo": "Sair de todos os dispositivos?",
+    "mensajeDialogo": "Você vai sair da sua conta em todos os celulares e computadores onde a abriu, incluindo este. Para voltar, vai ter que entrar de novo.",
+    "confirmar": "Sim, sair de todos",
+    "cancelar": "Cancelar",
+    "error": "Não conseguimos encerrar as sessões. Tente de novo.",
+    "avisoLogin": "Você saiu de todos os seus dispositivos. Entre de novo."
   },
   "categoriasPlataforma": {
     "ropa-y-moda": "Roupas e Moda",
