@@ -1,6 +1,7 @@
 import type { ReactNode, RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import IconoFigma from '@/components/comprador/IconoFigma'
+import { useDockInferior } from '@/hooks/useDockInferior'
 import useWishlistStore from '@/store/wishlistStore'
 import { formatPrice } from '@/utils/format'
 import { tieneOfertaActiva } from '@/utils/precioProducto'
@@ -31,7 +32,13 @@ type AccionesCompraProps = {
   mainCTARef?: RefObject<HTMLButtonElement | null>
 }
 
-/** Glyph de cantidad (− o +) con un área táctil mayor que el carácter (10 px de ancho en Figma). */
+/**
+ * Glyph de cantidad (− o +): el carácter mide 10 px de ancho (Figma), pero el área táctil es un `::after` de 44×44
+ * centrado (QA C-24: medía ~22×43). No cambia el tamaño visible ni el de escritorio.
+ */
+const CLASE_GLIFO_CANTIDAD =
+  'relative flex w-[10px] items-center justify-center after:absolute after:left-1/2 after:top-1/2 after:size-11 after:-translate-x-1/2 after:-translate-y-1/2 disabled:opacity-30'
+
 function BotonGlifo({ onClick, disabled, etiqueta, children }: {
   onClick: () => void
   disabled?: boolean
@@ -44,7 +51,7 @@ function BotonGlifo({ onClick, disabled, etiqueta, children }: {
       onClick={onClick}
       disabled={disabled}
       aria-label={etiqueta}
-      className="relative flex w-[10px] items-center justify-center after:absolute after:-inset-x-[6px] after:-inset-y-3 disabled:opacity-30"
+      className={CLASE_GLIFO_CANTIDAD}
     >
       {children}
     </button>
@@ -59,6 +66,7 @@ export default function AccionesCompra({
   const toggleWishlist = useWishlistStore((s) => s.toggle)
   const guardado = useWishlistStore((s) => s.isLiked(product.id as Id))
   const esBarra = variante === 'barra'
+  const dock = useDockInferior<HTMLDivElement>()
 
   const precioUnitario = tieneOfertaActiva(product) && product.precioOferta != null ? product.precioOferta : product.precio
   const precio = formatPrice(precioUnitario * quantity)
@@ -121,7 +129,9 @@ export default function AccionesCompra({
 
   if (esBarra) {
     return (
-      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-[10px] border-t border-hc-n-200 bg-hc-n-0 px-4 pb-6 pt-3 lg:hidden">
+      // QA C-25: publica su alto en `--hc-dock-alto` (useDockInferior) para que el banner de cookies se apile encima
+      // y no tape «Agregar · ₡…» en el celular.
+      <div ref={dock} className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-[10px] border-t border-hc-n-200 bg-hc-n-0 px-4 pb-6 pt-3 lg:hidden">
         {principal}
       </div>
     )
