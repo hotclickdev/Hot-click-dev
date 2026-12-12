@@ -15,7 +15,7 @@ import ComisionOnvoPanel from './ComisionOnvoPanel'
 import { HojaConfirmacion } from './HojaConfirmacion'
 import { ETIQUETA_DESTACADO, ETIQUETA_SIN_DESTACAR, PRECIO_DESTACADO, confirmacionDestacado, textoDesde, textoOrden } from './destacados'
 import { aprobacionService } from '@/services/aprobacionService'
-import { cuentaAprobadaDe, esPendienteAprobacion, mensajeConfirmarAprobacion } from './fichaAprobacion'
+import { cuentaAprobadaDe, esPendienteAprobacion, mensajeConfirmarAprobacion, puedeActivar } from './fichaAprobacion'
 import { Aviso, BOTON_AZUL, BOTON_PRIMARIO, BOTON_SECUNDARIO, CAMPO, Carga, Chip, FilaSalud, ListaSalud, Metrica, Resumen, Segmento, TARJETA, TITULO } from './piezas'
 import { estadoNegocio, textoPlan } from './textos'
 import { formatPrice } from '@/utils/format'
@@ -122,13 +122,20 @@ function Cuenta({ id, fila, onCambio }: { id: string; fila: Fila; onCambio: () =
   const pendiente = esPendienteAprobacion(fila.estadoEmpresa)
   const negocio = texto(fila.nombreComercial, texto(fila.nombreEmpresa, 'la tienda'))
 
-  /** Aprobar (pendiente) o reactivar (suspendida): misma ruta que Moderación (correo + Telegram). */
-  async function aprobar(reactivar: boolean) {
+  const activable = puedeActivar(fila.estadoEmpresa)
+  const [aprobacion, setAprobacion] = useState<{ reactivar: boolean; texto: string } | null>(null)
+  const cerrarAprobacion = useCallback(() => setAprobacion(null), [])
+
+  /**
+   * Aprobar (pendiente) o reactivar (suspendida o inactiva): misma ruta que Moderación (correo + Telegram). Se
+   * confirma con la hoja propia de la consola, no con `confirm()` del navegador (QA C-22).
+   */
+  async function pedirAprobacion(reactivar: boolean) {
+    if (!activable) return
     await correr(async () => {
       const cuenta = await aprobacionService.cuentaCobroEmpresa(id).then(cuentaAprobadaDe).catch(() => false)
-      if (!globalThis.confirm(mensajeConfirmarAprobacion(negocio, cuenta, reactivar))) return
-      await aprobacionService.aprobarEmpresa(id)
-    }, onCambio, setError, setOcupado, 'No se pudo aprobar el negocio.')
+      setAprobacion({ reactivar, texto: mensajeConfirmarAprobacion(negocio, cuenta, reactivar) })
+    }, () => {}, setError, setOcupado, 'No se pudo aprobar el negocio.')
   }
 
   return (
@@ -140,7 +147,7 @@ function Cuenta({ id, fila, onCambio }: { id: string; fila: Fila; onCambio: () =
             <Chip tono="aviso">Pendiente</Chip>
           </div>
           <p className="mt-1 text-sm text-hc-n-600">Al aprobarlo se publica y el vendedor recibe el aviso.</p>
-          <button type="button" className={`${BOTON_PRIMARIO} mt-3`} disabled={ocupado} onClick={() => void aprobar(false)}>
+          <button type="button" className={`${BOTON_PRIMARIO} mt-3`} disabled={ocupado} onClick={() => void pedirAprobacion(false)}>
             Aprobar negocio
           </button>
         </div>
@@ -207,11 +214,30 @@ function Cuenta({ id, fila, onCambio }: { id: string; fila: Fila; onCambio: () =
           <input value={motivo} onChange={(e) => setMotivo(e.target.value)} className={`mt-1 ${CAMPO}`} />
         </label>
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" className={BOTON_PRIMARIO} disabled={ocupado} onClick={() => void aprobar(!pendiente)}>Activar</button>
+          <button
+            type="button"
+            className={BOTON_PRIMARIO}
+            disabled={ocupado || !activable}
+            title={activable ? undefined : 'La tienda ya está activa'}
+            onClick={() => void pedirAprobacion(!pendiente)}
+          >Activar</button>
           <button type="button" className={BOTON_SECUNDARIO} disabled={ocupado} onClick={() => void cambiarEstado('SUSPENDIDO')}>Suspender</button>
           <button type="button" className={BOTON_SECUNDARIO} disabled={ocupado} onClick={() => void cambiarEstado('INACTIVO')}>Inactivar</button>
         </div>
       </div>
+      {aprobacion && (
+        <HojaConfirmacion
+          titulo={aprobacion.reactivar ? 'Reactivar negocio' : 'Aprobar negocio'}
+          texto={aprobacion.texto}
+          cta={aprobacion.reactivar ? 'Reactivar' : 'Aprobar'}
+          ocupado={ocupado}
+          onCancelar={cerrarAprobacion}
+          onConfirmar={() => void correr(
+            () => aprobacionService.aprobarEmpresa(id),
+            () => { setAprobacion(null); onCambio() }, setError, setOcupado, 'No se pudo aprobar el negocio.',
+          )}
+        />
+      )}
       {error && <p role="alert" className="rounded-[12px] bg-hc-danger-bg px-3 py-2 text-sm font-semibold text-hc-primary-text lg:col-span-2">{error}</p>}
     </div>
   )

@@ -67,10 +67,28 @@ export type ResumenFacturaHotclick = {
 
 export type PaginaFacturasAdmin = { contenido: FacturaNegocioAdmin[]; pagina: number; totalPaginas: number; total: number }
 
-/** Extrae `data` del ResponseDTO del backend. */
+/**
+ * Contenido de la respuesta de axios. El interceptor de `api.ts` ya quita el envoltorio `ResponseDTO`, así que
+ * `respuesta.data` es el dato; leer `respuesta.data.data` daba `undefined` y «Facturas de negocios» se quedaba
+ * cargando para siempre (QA C-21). Si el envoltorio llega sin desenvolver (`data: null`), se lee igual.
+ */
 export function datosDe<T>(respuesta: unknown): T | null {
-  const cuerpo = (respuesta as { data?: { data?: T } })?.data
-  return (cuerpo?.data ?? null) as T | null
+  const cuerpo = (respuesta as { data?: unknown } | null)?.data
+  if (cuerpo && typeof cuerpo === 'object' && 'success' in cuerpo && 'data' in cuerpo) {
+    return ((cuerpo as { data?: T | null }).data ?? null)
+  }
+  return (cuerpo ?? null) as T | null
+}
+
+/** Página de facturas del admin; sin contenido es una página vacía (nunca `null`, que deja la tabla cargando). */
+export function paginaFacturas(respuesta: unknown): PaginaFacturasAdmin {
+  const pagina = datosDe<Partial<PaginaFacturasAdmin>>(respuesta)
+  return {
+    contenido: Array.isArray(pagina?.contenido) ? pagina.contenido : [],
+    pagina: pagina?.pagina ?? 0,
+    totalPaginas: pagina?.totalPaginas ?? 0,
+    total: pagina?.total ?? 0,
+  }
 }
 
 export const facturaNegocioService = {

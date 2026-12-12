@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { orderService } from '@/services/orderService'
 import { GraficaBarras, GraficaFilas } from './graficas'
-import { cifra } from './textos'
+import { cifra, estadoPedido, filaPedidoCola } from './textos'
 import { filasDe, texto, type Fila } from './normalizar'
 import { usePulso } from './usePulso'
 
@@ -39,16 +39,19 @@ export default function PedidosPlataforma() {
           {estado === 'error' && <p className="px-4 py-6 text-sm text-hc-primary-text">No se pudo cargar la cola.</p>}
           {estado === 'listo' && filas.length === 0 && <p className="px-4 py-8 text-sm text-hc-n-600">No hay pedidos pendientes.</p>}
           <ul>
-            {filas.slice(0, 12).map((fila, indice) => (
-              <li key={texto(fila.id, String(indice))} className="grid gap-1 border-t border-hc-n-200 px-4 py-3 sm:grid-cols-[1fr_8rem_7rem]">
-                <div>
-                  <Link className="font-semibold text-hc-blue-600" to={`/plataforma/pedidos/${texto(fila.id, '')}`}>{texto(fila.cliente, texto(fila.nombreCliente, `Pedido ${texto(fila.id, '')}`))}</Link>
-                  <p className="text-xs text-hc-n-600">{texto(fila.fechaPedido, texto(fila.fecha, 'Sin hora'))}</p>
-                </div>
-                <p className="text-sm font-semibold text-hc-blue-600">{texto(fila.estadoPedido, texto(fila.estado, '—'))}</p>
-                <p className="text-sm">{texto(fila.totalPedido, texto(fila.total, ''))}</p>
-              </li>
-            ))}
+            {filas.slice(0, 12).map((fila, indice) => {
+              const vista = filaPedidoCola(fila)
+              return (
+                <li key={texto(fila.id, String(indice))} className="grid gap-1 border-t border-hc-n-200 px-4 py-3 sm:grid-cols-[1fr_8rem_7rem]">
+                  <div>
+                    <Link className="font-semibold text-hc-blue-600" to={`/plataforma/pedidos/${texto(fila.id, '')}`}>{vista.titulo}</Link>
+                    <p className="text-xs text-hc-n-600">{vista.fecha}</p>
+                  </div>
+                  <p className="text-sm font-semibold text-hc-blue-600">{vista.estado}</p>
+                  <p className="text-sm tabular-nums">{vista.monto}</p>
+                </li>
+              )
+            })}
           </ul>
         </section>
         <div className="flex flex-col gap-4">
@@ -86,8 +89,9 @@ function Resumen({ etiqueta, valor }: { etiqueta: string; valor: string }) {
 function contarPor(filas: Fila[], ...campos: string[]) {
   const mapa = new Map<string, number>()
   for (const fila of filas) {
-    const crudo = campos.map((campo) => texto(fila[campo])).find(Boolean) || 'Sin estado'
-    mapa.set(crudo, (mapa.get(crudo) ?? 0) + 1)
+    const crudo = campos.map((campo) => texto(fila[campo])).find(Boolean)
+    const etiqueta = crudo ? estadoPedido(crudo) : 'Sin estado'
+    mapa.set(etiqueta, (mapa.get(etiqueta) ?? 0) + 1)
   }
   return [...mapa.entries()].map(([etiqueta, valor]) => ({ etiqueta, valor }))
 }
