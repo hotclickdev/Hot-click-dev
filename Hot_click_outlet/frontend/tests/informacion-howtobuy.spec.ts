@@ -67,7 +67,7 @@ test.describe('Información — cómo comprar', () => {
     await expect(page.getByText('Contáctanos por WhatsApp', { exact: true })).toHaveCount(0)
 
     await abrir(page, '¿Cuántos días de garantía tienen los productos?')
-    await expect(page.getByText(/reportalo desde Mis pedidos/)).toBeVisible()
+    await expect(page.getByText(/reportalo por correo a /)).toBeVisible()
 
     await abrir(page, '¿Cómo aplico la garantía?')
     await expect(page.getByText(/describí el problema y adjuntá/)).toBeVisible()
