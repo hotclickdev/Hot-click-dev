@@ -2276,6 +2276,19 @@
     "disponible": "Disponible · quedan {{count}}",
     "nota": "Llegaste acá desde el correo “Te guardamos tu pedido”."
   },
+  "avisoVuelta": {
+    "bienvenida": "¡Bienvenido de vuelta!",
+    "volvisteAyer": "¡Volviste! Te extrañamos.",
+    "volvisteDias_one": "¡Volviste después de {{count}} día!",
+    "volvisteDias_other": "¡Volviste después de {{count}} días!",
+    "enPedido_one": "Tenés {{count}} producto en el pedido.",
+    "enPedido_other": "Tenés {{count}} productos en el pedido.",
+    "enFavoritos_one": "Tenés {{count}} producto en tus favoritos.",
+    "enFavoritos_other": "Tenés {{count}} productos en tus favoritos.",
+    "verPedido": "Ver pedido",
+    "verFavoritos": "Ver favoritos",
+    "cerrar": "Cerrar"
+  },
   "contenido": {
     "menu": "Contenido",
     "titulo": "Contenido",
