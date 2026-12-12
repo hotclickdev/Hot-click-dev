@@ -15,6 +15,10 @@ import { urlWhatsApp } from './carrito/cartHelpers'
 import { IcoBuscarCaja } from './perfil/cuenta/iconosCuenta'
 import { IcoSrv } from './servicios/IcoSrv'
 import { pasosDelEncargo, referenciasDelEncargo, type PasoEncargo } from './encargo/encargoHelpers'
+import { textoEnvioTotal } from './checkout/checkoutHelpers'
+import { faltaDireccionEncargo, payloadCheckoutEncargo } from './encargo/encargoEnvio'
+import { useEntregaEncargo } from './encargo/useEntregaEncargo'
+import EntregaEncargo from './encargo/EntregaEncargo'
 
 const TARJETA = 'rounded-[16px] border border-hc-n-200 bg-hc-n-0 p-4'
 
@@ -68,14 +72,18 @@ export default function EncargoPublicPage() {
       .finally(() => setLoading(false))
   }, [token])
 
+  const porPagar = encargo?.estado === 'APROBADO' && encargo.precioCotizado != null
+  const entrega = useEntregaEncargo(encargo, porPagar)
+
   async function pagar() {
     if (!token || !encargo) return
+    if (faltaDireccionEncargo(entrega.entrega)) {
+      toast({ message: t('checkout.addressRequired'), type: 'error' })
+      return
+    }
     setPagando(true)
     try {
-      const { data } = await encargoService.checkout(token, {
-        metodoEnvio: 'RETIRO_EN_TIENDA',
-        provider: 'ONVO',
-      })
+      const { data } = await encargoService.checkout(token, payloadCheckoutEncargo(entrega.entrega))
       const body = data as { data?: { redirectUrl?: string }; redirectUrl?: string }
       const url = body.data?.redirectUrl || body.redirectUrl
       if (url) {
@@ -119,7 +127,6 @@ export default function EncargoPublicPage() {
 
   const refs = referenciasDelEncargo(encargo)
   const pasos = pasosDelEncargo(encargo, formatPrice, t)
-  const porPagar = encargo.estado === 'APROBADO' && encargo.precioCotizado != null
   const mensaje = encodeURIComponent(t('encargoPublico.waMensaje', { id: encargo.id }))
 
   return (
@@ -163,15 +170,25 @@ export default function EncargoPublicPage() {
             </section>
           )}
 
+          {porPagar && <EntregaEncargo estado={entrega} />}
+
           {encargo.precioCotizado != null && encargo.estado !== 'RECHAZADO' && (
             <section className={`${TARJETA} flex flex-col gap-[6px]`}>
               <div className="flex items-center justify-between text-[14px]">
                 <span className="text-hc-n-600">{t('encargoPublico.producto')}</span>
                 <span className="text-hc-n-900">{formatPrice(encargo.precioCotizado)}</span>
               </div>
+              {porPagar && (
+                <div className="flex items-center justify-between text-[14px]">
+                  <span className="text-hc-n-600">{t('encargoPublico.envio')}</span>
+                  <span className="text-hc-n-900">
+                    {textoEnvioTotal({ necesitaDireccion: entrega.necesitaDireccion, destinoPendiente: entrega.destinoPendiente, envioVaria: entrega.envioVaria, costoEnvio: entrega.costoEnvio }, t)}
+                  </span>
+                </div>
+              )}
               <div className="flex items-center justify-between text-hc-n-900">
                 <span className="text-[15px] font-semibold">{t('encargoPublico.total')}</span>
-                <span className="font-display text-[18px] font-bold">{formatPrice(encargo.precioCotizado)}</span>
+                <span className="font-display text-[18px] font-bold">{formatPrice(porPagar ? entrega.total : encargo.precioCotizado)}</span>
               </div>
             </section>
           )}
@@ -187,7 +204,7 @@ export default function EncargoPublicPage() {
                 className="flex w-full items-center justify-center gap-2 rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-4 py-[13px] text-[14px] font-semibold text-hc-n-0 disabled:bg-hc-primary-boton-inactivo"
               >
                 <IcoSrv nombre="encargoTarjeta" size={18} />
-                {pagando ? t('encargoPublico.redirigiendo') : t('encargoPublico.pagar', { monto: formatPrice(encargo.precioCotizado) })}
+                {pagando ? t('encargoPublico.redirigiendo') : t('encargoPublico.pagar', { monto: formatPrice(entrega.total) })}
               </button>
               <p className="text-center text-[12px] text-hc-n-600">{t('encargoPublico.plazoPago')}</p>
             </>

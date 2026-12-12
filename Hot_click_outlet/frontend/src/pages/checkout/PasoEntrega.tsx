@@ -124,7 +124,8 @@ function CampoEncomienda({ paquete, escritorio, valor, onCambiar }: { paquete: P
   )
 }
 
-function PaqueteEntrega({ paquete, numero, escritorio, metodo, varios, destinoGAM, destinoPendiente, onElegir, encomienda, onEncomienda }: PaqueteEntregaProps) {
+/** Opciones de entrega de un paquete; también la usa el pago de un encargo cotizado (H-80). */
+export function PaqueteEntrega({ paquete, numero, escritorio, metodo, varios, destinoGAM, destinoPendiente, onElegir, encomienda, onEncomienda }: PaqueteEntregaProps) {
   const { t } = useTranslation()
   const opciones = opcionesEnvioDestino(bodegaRetiroDePaquete(paquete), destinoGAM, destinoPendiente)
   const negocio = nombreVendedor(paquete)
