@@ -19,6 +19,8 @@ export type AuthResponse = {
   rolEquipo?: string | null
   /** Permisos reales del miembro en el negocio activo (CAJERO: solo POS). */
   permisosEquipo?: string[] | null
+  /** Partes del panel que el miembro puede usar (servidor: CapacidadesEquipo). Null sin membresía activa. */
+  capacidades?: string[] | null
   correoVerificado?: boolean
   /** Solo en «Ver como el negocio»: modo de la sesión de soporte. */
   modo?: 'LECTURA' | 'ESCRITURA'
