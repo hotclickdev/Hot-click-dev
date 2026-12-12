@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-CKtp_04D.js";function t(){return e()}export{t};
