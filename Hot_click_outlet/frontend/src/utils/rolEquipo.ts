@@ -10,6 +10,14 @@ export function rolUiDesdeRespuesta(rol: string | null | undefined, rolEquipo: s
   return rol ?? null
 }
 
+/**
+ * Dueño del negocio para la UI: rolEquipo PROPIETARIO, o null (dueños viejos sin membresía registrada).
+ * Los miembros (EDITOR, ADMIN de equipo, LECTOR, CAJERO) no gestionan el plan: el servidor les responde 403.
+ */
+export function esDuenoNegocio(rolEquipo: string | null | undefined): boolean {
+  return rolEquipo == null || rolEquipo === 'PROPIETARIO'
+}
+
 /** CAJERO: permisos de equipo (solo POS). Resto: `permisos` de la respuesta, o los del token como respaldo. */
 export function permisosUiDesdeRespuesta(
   data: Pick<AuthResponse, 'rolEquipo' | 'permisos' | 'permisosEquipo'>,

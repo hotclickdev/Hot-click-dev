@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useToast } from '@/components/ui/Toast'
 import FormularioPorPasos from './FormularioPorPasos'
 import type { PasoFormulario } from './formularioPorPasosHelpers'
@@ -46,6 +47,7 @@ export function AgregarMetodoCobroPage({
 }: Props) {
   const navigate = useNavigate()
   const toast = useToast()
+  const { t } = useTranslation()
   const [params] = useSearchParams()
   const idEditar = params.get('editar')
   const editando = Boolean(idEditar)
@@ -65,6 +67,10 @@ export function AgregarMetodoCobroPage({
     void cargarMetodosCobro()
       .then((carga) => {
         if (!vivo) return
+        if (carga.fuente === 'sin-acceso') {
+          setBloqueado(t('metodosCobro.sinAcceso'))
+          return
+        }
         const actual = carga.metodos.find((m) => m.id === idEditar)
         if (!actual) {
           setBloqueado('No encontramos esa cuenta.')
@@ -84,7 +90,7 @@ export function AgregarMetodoCobroPage({
         if (vivo) setCargandoEdit(false)
       })
     return () => { vivo = false }
-  }, [idEditar])
+  }, [idEditar, t])
 
   function validar(i: number): string | null {
     const id = pasos[i]?.id

@@ -4750,5 +4750,9 @@
     "historiaCerrar": "Fechar história",
     "historiaSinTitulo": "História",
     "historiaVideo": "Vídeo: {{titulo}}"
+  },
+  "metodosCobro": {
+    "sinAcceso": "Somente a pessoa dona do negócio pode ver e alterar as contas que recebem o dinheiro das vendas.",
+    "errorCarga": "Não foi possível carregar suas contas de recebimento. Tente novamente em alguns minutos."
   }
 }
