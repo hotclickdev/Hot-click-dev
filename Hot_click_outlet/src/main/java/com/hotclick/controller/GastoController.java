@@ -38,7 +38,7 @@ public class GastoController {
         LocalDate d = desde != null && !desde.isBlank() ? LocalDate.parse(desde) : null;
         LocalDate h = hasta != null && !hasta.isBlank() ? LocalDate.parse(hasta) : null;
         return ResponseEntity.ok(ResponseDTO.success("OK",
-            gastoRepository.findByEmpresaIdAndPeriodo(empresaId, d, h).stream().map(GastoDTO::desde).toList()));
+            GastoDTO.desdeLista(gastoRepository.findByEmpresaIdAndPeriodo(empresaId, d, h))));
     }
 
     @PostMapping

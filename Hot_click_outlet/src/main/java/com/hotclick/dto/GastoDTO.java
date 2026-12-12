@@ -5,6 +5,7 @@ import com.hotclick.model.Usuario;
 import org.hibernate.Hibernate;
 
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * Respuesta de {@code /api/gastos}. Solo lo que el negocio necesita ver de un gasto y el nombre de quien lo registró:
@@ -20,6 +21,10 @@ public record GastoDTO(
     String comprobanteUrl,
     String registradoPor
 ) {
+
+    public static List<GastoDTO> desdeLista(List<Gasto> gastos) {
+        return gastos.stream().map(GastoDTO::desde).toList();
+    }
 
     public static GastoDTO desde(Gasto g) {
         return new GastoDTO(
