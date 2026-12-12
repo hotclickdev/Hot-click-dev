@@ -1,0 +1,1 @@
+import{q as e}from"./index-CS3w_xRM.js";function t(t,n){return t?!0:(n(e),!1)}export{t};
