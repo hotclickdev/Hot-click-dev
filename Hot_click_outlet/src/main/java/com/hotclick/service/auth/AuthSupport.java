@@ -210,6 +210,7 @@ public class AuthSupport {
         String rolEquipo = RolMembresia.rolEquipo(m);
         resp.setRolEquipo(rolEquipo);
         resp.setPermisosEquipo(rolEquipo == null ? null : RolMembresia.permisosEquipo(rolEquipo, permisos));
+        resp.setCapacidades(rolEquipo == null ? null : com.hotclick.security.CapacidadesEquipo.de(rolEquipo));
     }
 
     /**
