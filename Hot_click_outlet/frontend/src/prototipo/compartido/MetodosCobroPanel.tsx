@@ -2,7 +2,6 @@ import { useEffect, useState, type ComponentType, type ReactNode, type SVGProps 
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { motion, useReducedMotion } from 'framer-motion'
-import { useTranslation } from 'react-i18next'
 import {
   BuildingLibraryIcon,
   CreditCardIcon,
@@ -48,7 +47,6 @@ export default function MetodosCobroPanel({ agregarTo }: Props) {
   const { t } = useTranslation()
   const toast = useToast()
   const [metodos, setMetodos] = useState<MetodoCobro[]>([])
-  const { t } = useTranslation()
   const [fuente, setFuente] = useState<FuenteMetodosCobro>('api')
   const [predeterminadoId, setPredeterminadoId] = useState('')
   const [cargando, setCargando] = useState(true)
