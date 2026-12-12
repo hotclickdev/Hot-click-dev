@@ -34,7 +34,7 @@ jobs:
           node scripts/eng-gates/generate-stack-docs.mjs --write --weekly-issue
 
       - name: Subir artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: generated-stack-${{ github.run_id }}
           path: docs/GENERATED_STACK.md
