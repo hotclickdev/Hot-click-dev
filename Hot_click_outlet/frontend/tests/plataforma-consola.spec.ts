@@ -169,7 +169,7 @@ async function consolaConEscrituras(page: Page) {
     if (req.method() !== 'GET') escrituras.push(`${req.method()} ${new URL(url).pathname} ${req.postData() ?? ''}`.trim())
     let data: unknown = []
     if (url.includes('/admin/facturas-negocio') && req.method() === 'GET') {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { contenido: [FACTURA_RECIBIDA], pagina: 0, totalPaginas: 1, total: 1 } }) })
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: { contenido: [FACTURA_RECIBIDA], pagina: 0, totalPaginas: 1, total: 1 } }) })
       return
     }
     if (url.includes('/admin/configuracion/fiscal')) data = REGLAS_FISCALES
