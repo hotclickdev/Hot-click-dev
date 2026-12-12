@@ -5191,6 +5191,16 @@
       "detalle": "Estamos revisando tu solicitud de cupo de Emprendedor. Cuando la aprobemos empieza tu prueba y vas a poder agregar tu tarjeta. No te cobramos nada mientras esperás."
     }
   },
+  "cerrarTodasSesiones": {
+    "boton": "Cerrar sesión en todos los dispositivos",
+    "detalle": "También se cierra en este.",
+    "tituloDialogo": "¿Cerrar sesión en todos los dispositivos?",
+    "mensajeDialogo": "Vas a salir de tu cuenta en todos los teléfonos y computadoras donde la abriste, incluido este. Para volver vas a tener que iniciar sesión de nuevo.",
+    "confirmar": "Sí, cerrar en todos",
+    "cancelar": "Cancelar",
+    "error": "No pudimos cerrar las sesiones. Probá de nuevo.",
+    "avisoLogin": "Cerraste la sesión en todos tus dispositivos. Iniciá sesión de nuevo."
+  },
   "categoriasPlataforma": {
     "ropa-y-moda": "Ropa y Moda",
     "calzado": "Calzado",

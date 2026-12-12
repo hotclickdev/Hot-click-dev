@@ -5191,6 +5191,16 @@
       "detalle": "We are reviewing your Emprendedor slot request. When approved your trial starts and you can add your card. You are not charged while you wait."
     }
   },
+  "cerrarTodasSesiones": {
+    "boton": "Sign out of all devices",
+    "detalle": "This one too.",
+    "tituloDialogo": "Sign out of all devices?",
+    "mensajeDialogo": "You will be signed out on every phone and computer where you opened your account, including this one. To come back you will need to sign in again.",
+    "confirmar": "Yes, sign out everywhere",
+    "cancelar": "Cancel",
+    "error": "We couldn't close your sessions. Please try again.",
+    "avisoLogin": "You signed out of all your devices. Please sign in again."
+  },
   "categoriasPlataforma": {
     "ropa-y-moda": "Clothing & Fashion",
     "calzado": "Footwear",
