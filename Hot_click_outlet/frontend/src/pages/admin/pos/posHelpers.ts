@@ -257,3 +257,19 @@ export function statusErrorPos(err: unknown): number | undefined {
   if (!err || typeof err !== 'object' || !('response' in err)) return undefined
   return (err as AxiosErrorBody).response?.status
 }
+
+/** H-36: el servidor rechazó por un límite del plan (p. ej. todas las cajas del plan ya están abiertas). */
+export function esLimitePlanPos(err: unknown): boolean {
+  if (statusErrorPos(err) !== 403) return false
+  return (err as AxiosErrorBody).response?.data?.error === 'LIMIT_REACHED'
+}
+
+const PANELES_CON_PLAN = new Set(['/emprendedor', '/pyme', '/negocio-plus'])
+
+/**
+ * «Tu plan» del panel del negocio (`/pyme/plan`, `/negocio-plus/plan`, `/emprendedor/plan`).
+ * Sin enlace para quien no administra el plan (cajero en `/caja`, plataforma en `/admin`).
+ */
+export function rutaTuPlanPos(rutaPanel: string): string | null {
+  return PANELES_CON_PLAN.has(rutaPanel) ? `${rutaPanel}/plan` : null
+}
