@@ -2004,6 +2004,12 @@
       "pausadaTitulo": "Sua loja está pausada no catálogo",
       "pausadaTexto": "— os compradores não a veem. Publique-a em"
     },
+    "avisosRechazo": {
+      "conMotivo": "Sua solicitação foi recusada: {{motivo}}",
+      "sinMotivo": "Sua solicitação foi recusada.",
+      "accion": "Corrija o que ela indica e escreva para nós para enviá-la novamente.",
+      "contacto": "Falar com o suporte"
+    },
     "escaner": {
       "titulo": "Escanear com a câmera",
       "errorCamara": "Não foi possível abrir a câmera. Verifique a permissão ou use o leitor.",
