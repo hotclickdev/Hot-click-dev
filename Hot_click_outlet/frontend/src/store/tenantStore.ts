@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import api from '@/services/api'
+import useAuthStore from '@/store/authStore'
 import type { TenantFeatures, TenantInfo, TenantUso } from '@/types/tienda'
 
 type TenantState = {
@@ -89,6 +90,12 @@ const useTenantStore = create<TenantState>((set, get) => ({
 
   loadTenantInfo: async () => {
     if (get().loading) return
+    // QA C-17: el servidor no le da /tenant/info al CAJERO («Solo caja»); pedirlo solo dejaba un 403 de fondo en
+    // cada pantalla de la caja. Queda como cargado con los valores por defecto (lo mismo que tras el 403).
+    if (useAuthStore.getState().userRole === 'CAJERO') {
+      set({ loaded: true, loading: false, loadError: false })
+      return
+    }
     set({ loading: true })
     try {
       const { data } = await api.get<TenantInfo>('/tenant/info')

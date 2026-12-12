@@ -34,7 +34,7 @@ export const PLAN_PYME: PlanConfig = {
   basePath: RUTA_PYME,
   extraOpcion: { label: 'Mi equipo', to: 'equipo' },
   pedidosSubtitulo: 'Tus ventas y su estado de envío',
-  usuario: 'qa2.emprendedor',
+  usuario: 'PyME',
 }
 
 export const PLAN_NEGOCIO_PLUS: PlanConfig = {
@@ -44,7 +44,7 @@ export const PLAN_NEGOCIO_PLUS: PlanConfig = {
   basePath: RUTA_NEGOCIO_PLUS,
   extraOpcion: { label: 'Mis sucursales', to: 'sucursales' },
   pedidosSubtitulo: 'Ventas de todas tus sucursales',
-  usuario: 'qa.negocioplus.demo',
+  usuario: 'Negocio Plus',
 }
 
 export function rutaSeller(basePath: string, segmento = ''): string {
