@@ -90,6 +90,7 @@
   },
   "a11y": {
     "panel": "Accesibilidad",
+    "selectorPais": "Código de país del teléfono",
     "tamanoFuente": "Tamaño de fuente",
     "altoContraste": "Alto contraste",
     "reducirMovimiento": "Reducir movimiento",
@@ -893,6 +894,8 @@
     "google": "Continuar con Google",
     "googleError": "No pudimos conectar con Google. Intentá de nuevo.",
     "googleNoDisponible": "El ingreso con Google no está disponible ahora. Recargá la página o usá tu correo.",
+    "googleTarda": "No pudimos completar el ingreso con Google. Volvé a intentarlo o ingresá con tu correo.",
+    "googleTardaVolver": "Volver a iniciar sesión",
     "googleVinculado": "Este correo ya está vinculado a otro inicio de sesión con Google. Ingresá con tu correo y contraseña, o con la cuenta de Google que usaste antes.",
     "googleCorreoNoVerificado": "Tu cuenta de Google no tiene el correo verificado. Verificalo en Google e intentá de nuevo.",
     "conCorreo": "o con tu correo",
@@ -1291,6 +1294,7 @@
       "encomiendaNotaEscritorio": "Encomienda: según la empresa de buses o transporte y el destino; te confirmamos el monto por WhatsApp. El retiro en tienda aparece en cada paquete cuya tienda lo permite.",
       "varia": "Varía",
       "gratis": "Gratis",
+      "envioSeCalcula": "Se calcula con tu dirección",
       "pagoTitulo": "¿Cómo querés pagar?",
       "sinpe": "SINPE Móvil",
       "tarjeta": "Tarjeta",
@@ -2643,6 +2647,11 @@
       "vigenciaVence_other": "{{count}} días restantes · vence {{fecha}}"
     }
   },
+  "membresiaVenta": {
+    "titulo": "Activa tu membresía para vender",
+    "detalle": "Ya puedes preparar tu tienda: productos, bodegas y datos. La caja y los pedidos se habilitan cuando pagues tu membresía.",
+    "verPlan": "Ver tu plan"
+  },
   "adminOrders": {
     "title": "Pedidos",
     "filterAll": "Todos",
@@ -3304,6 +3313,7 @@
       "facturaAria": "Factura",
       "vacio": "Tocá un producto para agregarlo a la factura",
       "descuentoColon": "Descuento ₡",
+      "descuentoTope": "El descuento no puede pasar del subtotal (₡{{max}}). Lo dejamos en ese máximo.",
       "generandoQr": "Generando QR…",
       "qrTarjetaCliente": "QR pago con tarjeta (cliente)",
       "carritoVacioAviso": "Agregá al menos un producto para cobrar"
@@ -3329,7 +3339,12 @@
       "avisoTarjetaDesc": "El cliente escanea y paga en una sola pantalla (tarjeta, Apple Pay o Google Pay)",
       "procesando": "Procesando…",
       "generarQr": "Generar QR de pago",
-      "confirmarCobro": "Confirmar cobro"
+      "confirmarCobro": "Confirmar cobro",
+      "razon": {
+        "totalCero": "El total es ₡0, no hay nada que cobrar. Bajá el descuento para poder cobrar.",
+        "ingresaRecibido": "Anotá cuánto recibiste en efectivo para confirmar el cobro.",
+        "recibidoInsuficiente": "Lo recibido no alcanza para cubrir el total."
+      }
     },
     "qr": {
       "pagoSinpe": "Pago SINPE Móvil",
@@ -3452,7 +3467,15 @@
       "waTicket": "Ticket: {{numero}}",
       "waItem": "• {{nombre}} ×{{cantidad}} = ₡{{subtotal}}",
       "waTotal": "*Total: ₡{{total}}*",
-      "waThanks": "¡Gracias!"
+      "waThanks": "¡Gracias!",
+      "descuento": "Descuento",
+      "iva": "IVA",
+      "recibido": "Recibido",
+      "vuelto": "Vuelto",
+      "waDescuento": "Descuento: -₡{{monto}}",
+      "waIva": "IVA: ₡{{monto}}",
+      "waRecibido": "Recibido: ₡{{monto}}",
+      "waVuelto": "Vuelto: ₡{{monto}}"
     },
     "caja": {
       "toastNoTurno": "No hay turno activo",
@@ -3729,6 +3752,7 @@
     "tarjeta": {
       "quedan": "Quedan {{count}}",
       "agregar": "Agregar {{nombre}} a tu pedido",
+      "solicitarEncargo": "Solicitar encargo de {{nombre}}",
       "agregado": "{{nombre}} se agregó a tu pedido",
       "favoritoAgregar": "Guardar {{nombre}} en favoritos",
       "favoritoQuitar": "Quitar {{nombre}} de favoritos",
@@ -4360,6 +4384,17 @@
     "filtrar": "Filtrar negocios por categoría",
     "todos": "Todos"
   },
+  "encargosVendedor": {
+    "estado": {
+      "TODOS": "Todos",
+      "PENDIENTE": "Por cotizar",
+      "APROBADO": "Cotizado",
+      "PENDIENTE_PAGO": "Esperando pago",
+      "PAGADO": "Pagado",
+      "RECHAZADO": "Rechazado",
+      "VENCIDO": "Vencido"
+    }
+  },
   "encargoPublico": {
     "titulo": "Tu encargo",
     "estado": "Estado",
@@ -4712,5 +4747,9 @@
     "historiaCerrar": "Cerrar historia",
     "historiaSinTitulo": "Historia",
     "historiaVideo": "Video: {{titulo}}"
+  },
+  "metodosCobro": {
+    "sinAcceso": "Las cuentas para recibir el dinero de las ventas solo las ve y las cambia la persona dueña del negocio.",
+    "errorCarga": "No pudimos cargar tus cuentas de cobro. Probá de nuevo en unos minutos."
   }
 }

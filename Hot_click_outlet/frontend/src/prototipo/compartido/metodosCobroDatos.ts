@@ -99,7 +99,11 @@ export function validarDatoMetodo(tipo: TipoMetodoCobro, dato: string): string |
 /** Clave legacy del prototipo; nunca es fuente de verdad si la API responde. */
 export const CLAVE_LOCAL_METODOS_COBRO = 'hotclick-metodos-cobro-vendedor'
 
-export type FuenteMetodosCobro = 'api' | 'demo'
+/**
+ * `sin-acceso`: el servidor respondió 401/403 (p. ej. un miembro del equipo que no es el dueño).
+ * `error`: cualquier otro fallo. En ninguno de los dos se muestran cuentas de ejemplo (H-75).
+ */
+export type FuenteMetodosCobro = 'api' | 'sin-acceso' | 'error'
 
 export type CargaMetodosCobro = {
   fuente: FuenteMetodosCobro
@@ -119,14 +123,15 @@ function esMetodoApi(v: unknown): v is MetodoCobroApi {
 }
 
 /**
- * Decide API vs demo a partir del resultado del listado (puro; testeable).
- * Demo solo si la petición falló — nunca si la API respondió (aunque venga vacía).
+ * Decide la fuente a partir del resultado del listado (puro; testeable).
+ * Si la petición falla nunca se inventan cuentas: lista vacía y `sin-acceso` o `error`.
  */
 export function decidirFuenteMetodosCobro(
-  intento: { ok: true; data: unknown } | { ok: false },
+  intento: { ok: true; data: unknown } | { ok: false; status?: number },
 ): CargaMetodosCobro {
   if (!intento.ok) {
-    return { fuente: 'demo', metodos: [...METODOS_COBRO_DEMO] }
+    const sinAcceso = intento.status === 401 || intento.status === 403
+    return { fuente: sinAcceso ? 'sin-acceso' : 'error', metodos: [] }
   }
   if (!Array.isArray(intento.data)) {
     return { fuente: 'api', metodos: [] }
@@ -146,19 +151,21 @@ export function limpiarMetodosCobroLocalLegacy(): void {
   }
 }
 
-/**
- * Lista cuentas de cobro del negocio vía API.
- * Fallback demo solo si la petición falla (offline / sin sesión); flag `fuente` explícito.
- */
+/** Lista cuentas de cobro del negocio vía API. Si falla, `fuente` dice por qué (sin datos de ejemplo). */
 export async function cargarMetodosCobro(): Promise<CargaMetodosCobro> {
   try {
     const { data } = await metodosCobroService.listar()
     const carga = decidirFuenteMetodosCobro({ ok: true, data })
     if (carga.fuente === 'api') limpiarMetodosCobroLocalLegacy()
     return carga
-  } catch {
-    return decidirFuenteMetodosCobro({ ok: false })
+  } catch (err) {
+    return decidirFuenteMetodosCobro({ ok: false, status: estadoHttp(err) })
   }
+}
+
+function estadoHttp(err: unknown): number | undefined {
+  const status = (err as { response?: { status?: unknown } } | null)?.response?.status
+  return typeof status === 'number' ? status : undefined
 }
 
 export function cuentaCobroEditable(tipo: TipoMetodoCobro): boolean {

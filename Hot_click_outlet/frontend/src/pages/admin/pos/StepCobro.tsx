@@ -4,6 +4,7 @@ import type { TFunction } from 'i18next'
 import { HotClickMark } from '@/components/ui/BrandLogo'
 import TextoFlecha from '@/components/ui/TextoFlecha'
 import { METODOS, formatMontoPos, sugerirMontos, descomponer, type ItemCarritoPos, type PayloadCobroPos } from './posHelpers'
+import { razonCobroBloqueado } from './cobroPos'
 import { MetodoPagoIcon } from './posIcons'
 import FacturaElectronicaCheck from '@/components/facturacion/FacturaElectronicaCheck'
 
@@ -32,6 +33,8 @@ export default function StepCobro({ total, impuesto = 0, cotizacionPendiente = f
   const vuelto = metodo === 'EFECTIVO' && recibidoNum > total ? recibidoNum - total : 0
   const faltante = metodo === 'EFECTIVO' && recibidoNum > 0 && recibidoNum < total
   const puedeConfirmar = !cotizacionPendiente && (metodo !== 'EFECTIVO' || (recibidoNum >= total && recibidoNum > 0))
+  // H-47: el botón apagado dice por qué (antes quedaba gris sin explicación).
+  const razonBloqueo = razonCobroBloqueado({ metodo, total, recibidoNum, cotizacionPendiente })
 
   return (
     <div className="flex-1 overflow-y-auto">
@@ -61,11 +64,17 @@ export default function StepCobro({ total, impuesto = 0, cotizacionPendiente = f
           type="button"
           onClick={() => onConfirmar({ metodoPago: metodo, montoRecibido: metodo === 'EFECTIVO' ? recibidoNum : null })}
           disabled={!puedeConfirmar || loading}
+          aria-describedby={razonBloqueo ? 'pos-cobro-razon' : undefined}
           className="w-full rounded-[14px] py-4 text-[15px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-30"
           style={{ background: puedeConfirmar ? 'var(--hc-primary-boton)' : 'var(--hc-surface-2)' }}
         >
           {etiquetaConfirmarCobro(t, loading, metodo)}
         </button>
+        {razonBloqueo && (
+          <p id="pos-cobro-razon" role="status" className="text-center text-xs text-hc-muted">
+            {t(`pos.cobro.razon.${razonBloqueo}`)}
+          </p>
+        )}
       </div>
     </div>
   )

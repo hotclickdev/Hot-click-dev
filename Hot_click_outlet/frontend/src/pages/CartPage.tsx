@@ -55,6 +55,7 @@ export default function CartPage() {
   const removeItem = useCartStore((s) => s.removeItem)
   const clearCart = useCartStore((s) => s.clearCart)
   // BAJO 360 px: el pie fijo tapaba el resumen; se oculta mientras el resumen está en pantalla.
+  // H-86: en ese momento el botón visible es el «Continuar compra» del propio resumen móvil.
   const [resumenMovil, setResumenMovil] = useState<HTMLDivElement | null>(null)
   const resumenMovilVisible = useEnPantalla(resumenMovil)
   const updateQuantity = useCartStore((s) => s.updateQuantity)

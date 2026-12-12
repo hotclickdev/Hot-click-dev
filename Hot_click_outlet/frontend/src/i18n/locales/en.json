@@ -90,6 +90,7 @@
   },
   "a11y": {
     "panel": "Accessibility",
+    "selectorPais": "Phone country code",
     "tamanoFuente": "Font size",
     "altoContraste": "High contrast",
     "reducirMovimiento": "Reduce motion",
@@ -893,6 +894,8 @@
     "google": "Continue with Google",
     "googleError": "We couldn't connect to Google. Please try again.",
     "googleNoDisponible": "Sign-in with Google is not available right now. Reload the page or use your email.",
+    "googleTarda": "We could not finish signing you in with Google. Try again or sign in with your email.",
+    "googleTardaVolver": "Back to sign in",
     "googleVinculado": "This email is already linked to a different Google sign-in. Sign in with your email and password, or with the Google account you used before.",
     "googleCorreoNoVerificado": "Your Google account's email isn't verified. Verify it with Google and try again.",
     "conCorreo": "or with your email",
@@ -1291,6 +1294,7 @@
       "encomiendaNotaEscritorio": "Courier: depends on the bus or transport company and the destination; we confirm the amount by WhatsApp. Store pickup shows up in each package whose store allows it.",
       "varia": "Varies",
       "gratis": "Free",
+      "envioSeCalcula": "Calculated with your address",
       "pagoTitulo": "How do you want to pay?",
       "sinpe": "SINPE Móvil",
       "tarjeta": "Card",
@@ -2643,6 +2647,11 @@
       "vigenciaVence_other": "{{count}} days left · expires {{fecha}}"
     }
   },
+  "membresiaVenta": {
+    "titulo": "Activate your membership to sell",
+    "detalle": "You can already set up your store: products, warehouses and details. The register and orders unlock once you pay your membership.",
+    "verPlan": "See your plan"
+  },
   "adminOrders": {
     "title": "Orders",
     "filterAll": "All",
@@ -3304,6 +3313,7 @@
       "facturaAria": "Ticket",
       "vacio": "Tap a product to add it to the ticket",
       "descuentoColon": "Discount ₡",
+      "descuentoTope": "The discount can't exceed the subtotal (₡{{max}}). We capped it at that amount.",
       "generandoQr": "Generating QR…",
       "qrTarjetaCliente": "Card payment QR (customer)",
       "carritoVacioAviso": "Add at least one product to charge"
@@ -3329,7 +3339,12 @@
       "avisoTarjetaDesc": "The customer scans and pays on one screen (card, Apple Pay or Google Pay)",
       "procesando": "Processing…",
       "generarQr": "Generate payment QR",
-      "confirmarCobro": "Confirm payment"
+      "confirmarCobro": "Confirm payment",
+      "razon": {
+        "totalCero": "The total is ₡0, there is nothing to charge. Lower the discount to charge.",
+        "ingresaRecibido": "Enter the cash received to confirm the payment.",
+        "recibidoInsuficiente": "The amount received does not cover the total."
+      }
     },
     "qr": {
       "pagoSinpe": "SINPE Móvil payment",
@@ -3452,7 +3467,15 @@
       "waTicket": "Ticket: {{numero}}",
       "waItem": "• {{nombre}} ×{{cantidad}} = ₡{{subtotal}}",
       "waTotal": "*Total: ₡{{total}}*",
-      "waThanks": "Thank you!"
+      "waThanks": "Thank you!",
+      "descuento": "Discount",
+      "iva": "VAT",
+      "recibido": "Received",
+      "vuelto": "Change",
+      "waDescuento": "Discount: -₡{{monto}}",
+      "waIva": "VAT: ₡{{monto}}",
+      "waRecibido": "Received: ₡{{monto}}",
+      "waVuelto": "Change: ₡{{monto}}"
     },
     "caja": {
       "toastNoTurno": "No open shift",
@@ -3729,6 +3752,7 @@
     "tarjeta": {
       "quedan": "{{count}} left",
       "agregar": "Add {{nombre}} to your order",
+      "solicitarEncargo": "Request a custom order for {{nombre}}",
       "agregado": "{{nombre}} was added to your order",
       "favoritoAgregar": "Save {{nombre}} to favorites",
       "favoritoQuitar": "Remove {{nombre}} from favorites",
@@ -4360,6 +4384,17 @@
     "filtrar": "Filter businesses by category",
     "todos": "All"
   },
+  "encargosVendedor": {
+    "estado": {
+      "TODOS": "All",
+      "PENDIENTE": "To quote",
+      "APROBADO": "Quoted",
+      "PENDIENTE_PAGO": "Awaiting payment",
+      "PAGADO": "Paid",
+      "RECHAZADO": "Rejected",
+      "VENCIDO": "Expired"
+    }
+  },
   "encargoPublico": {
     "titulo": "Your custom order",
     "estado": "Status",
@@ -4712,5 +4747,9 @@
     "historiaCerrar": "Close story",
     "historiaSinTitulo": "Story",
     "historiaVideo": "Video: {{titulo}}"
+  },
+  "metodosCobro": {
+    "sinAcceso": "Only the business owner can see and change the accounts that receive sales income.",
+    "errorCarga": "We couldn't load your payout accounts. Please try again in a few minutes."
   }
 }

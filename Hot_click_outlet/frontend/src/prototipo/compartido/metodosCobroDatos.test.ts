@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  METODOS_COBRO_DEMO,
   TIPOS_METODO_COBRO,
   decidirFuenteMetodosCobro,
   mascaraDesdeDato,
@@ -46,13 +45,22 @@ describe('decidirFuenteMetodosCobro', () => {
     expect(r.metodos).toEqual([])
   })
 
-  it('petición fallida → demo con flag explícito', () => {
-    const r = decidirFuenteMetodosCobro({ ok: false })
-    expect(r.fuente).toBe('demo')
-    expect(r.metodos.map((m) => m.tipo)).toEqual(
-      METODOS_COBRO_DEMO.map((m) => m.tipo),
-    )
-    expect(r.metodos.every((m) => m.id.startsWith('demo-'))).toBe(true)
+  it('H-75: 403 (miembro que no es el dueño) → sin-acceso y sin cuentas de ejemplo', () => {
+    const r = decidirFuenteMetodosCobro({ ok: false, status: 403 })
+    expect(r.fuente).toBe('sin-acceso')
+    expect(r.metodos).toEqual([])
+  })
+
+  it('H-75: 401 → sin-acceso', () => {
+    expect(decidirFuenteMetodosCobro({ ok: false, status: 401 }).fuente).toBe('sin-acceso')
+  })
+
+  it('H-75: otro fallo (red, 500) → error y lista vacía, nunca demo', () => {
+    for (const status of [undefined, 500, 502]) {
+      const r = decidirFuenteMetodosCobro({ ok: false, status })
+      expect(r.fuente).toBe('error')
+      expect(r.metodos).toEqual([])
+    }
   })
 })
 

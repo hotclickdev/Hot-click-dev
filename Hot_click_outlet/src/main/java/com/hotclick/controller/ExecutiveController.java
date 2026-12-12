@@ -42,10 +42,18 @@ public class ExecutiveController {
 
     @GetMapping("/dashboard")
     public ResponseEntity<?> dashboard() {
+        Long empresaId = empresaDelContexto();
         if (!companyScope.isAdminIT() && !tenantService.tieneFeature("reportes"))
             return ResponseEntity.status(403).body(ResponseDTO.error(
                 "Executive BI requiere un plan PYME o superior. Ve a Configuración → Suscripción para mejorar tu plan."));
-        return ResponseEntity.ok(executiveService.getDashboard(TenantContext.get()));
+        return ResponseEntity.ok(executiveService.getDashboard(empresaId));
+    }
+
+    /** Negocio de la sesión; el ADMIN de plataforma sin «ver como el negocio» no tiene: 403 EMPRESA_REQUERIDA, no 500. */
+    private static Long empresaDelContexto() {
+        Long empresaId = TenantContext.get();
+        if (empresaId == null) throw new com.hotclick.exception.EmpresaRequeridaException();
+        return empresaId;
     }
 
     /** Streams an AI executive summary using the copilot (SSE). */
@@ -93,7 +101,7 @@ public class ExecutiveController {
     public ResponseEntity<?> guardarResumen(@RequestBody Map<String, String> body) {
         String periodo = body.getOrDefault("periodo", LocalDate.now(Constants.ZONA_CR).toString().substring(0, 7));
         String resumen = body.getOrDefault("resumen", "");
-        executiveService.guardarResumenAi(TenantContext.get(), periodo, resumen);
+        executiveService.guardarResumenAi(empresaDelContexto(), periodo, resumen);
         return ResponseEntity.ok(Map.of("ok", true));
     }
 }

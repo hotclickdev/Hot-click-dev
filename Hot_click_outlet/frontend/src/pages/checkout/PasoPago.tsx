@@ -8,7 +8,7 @@ import type { PaqueteCarrito } from '@/pages/carrito/cartHelpers'
 import { formatPrice } from '@/utils/format'
 import { destinoSinpeVisible } from './checkoutHelpers'
 import type { CheckoutFormState } from './useCheckoutForm'
-import { PAGO_EFECTIVO, PAGO_SINPE, metodoProximamente, metodoSeleccionable, proveedorDe } from './pagoPrincipal'
+import { PAGO_EFECTIVO, PAGO_SINPE, metodoProximamente, metodoSeleccionable, muestraMasUsado, proveedorDe } from './pagoPrincipal'
 import { metodosDisponibles } from './metodosPago'
 import { TIPOS_IDENTIFICACION_SINPE } from '@/utils/sinpeOnvo'
 
@@ -62,7 +62,7 @@ export function MetodosPago({ form, escritorio }: MetodosPagoProps) {
         const activo = form.metodoPago === metodo.id
         const proximamente = metodoProximamente(metodo.id, form.sinpeManualHabilitado, form.tarjetaOnvoHabilitada)
             const bloqueado = proximamente || (metodo.id === PAGO_EFECTIVO && rapido)
-        const esPrincipal = metodo.id !== 'EFECTIVO' && !proximamente
+        const masUsado = muestraMasUsado(metodo.id, proximamente, METODOS.length)
         return (
           <div key={metodo.id} className={`flex flex-col gap-3 rounded-[14px] p-[14px] leading-[normal] ${activo ? 'border-2 border-hc-blue-600 bg-hc-blue-50' : 'border border-hc-n-200 bg-hc-n-0'} ${bloqueado ? 'opacity-45' : ''}`}>
             <label className={`flex items-center gap-3 ${bloqueado ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
@@ -80,7 +80,7 @@ export function MetodosPago({ form, escritorio }: MetodosPagoProps) {
                 <span className="text-[14px] font-semibold text-hc-n-900">{t(`checkout.f.${metodo.titulo}`)}</span>
                 <span className="text-[12px] text-hc-n-600">{proximamente ? t('checkout.f.proximamente') : t(`checkout.f.${metodo.subtitulo}`, { numero: destinoSinpeVisible(form.sinpeDestino) })}</span>
               </span>
-              {esPrincipal && METODOS.length > 1 && <span className="shrink-0 rounded-full bg-hc-success-bg px-[7px] py-[2px] text-[10px] font-semibold text-hc-success-text">{t('checkout.f.masUsado')}</span>}
+              {masUsado && <span className="shrink-0 rounded-full bg-hc-success-bg px-[7px] py-[2px] text-[10px] font-semibold text-hc-success-text">{t('checkout.f.masUsado')}</span>}
             </label>
             {bloqueado && <p className="text-[12px] leading-4 text-hc-warning">{t('checkout.f.efectivoNoRapido')}</p>}
             {metodo.id === PAGO_EFECTIVO && activo && <NotaEfectivo />}

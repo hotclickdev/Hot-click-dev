@@ -125,7 +125,7 @@ public class TenantUsoService {
             LEFT JOIN (
               SELECT fk_id_empresa, COUNT(*)::bigint AS productos
               FROM hot_click_producto_tb
-              WHERE estado = 1
+              WHERE fk_id_estado = 1
               GROUP BY fk_id_empresa
             ) prod ON prod.fk_id_empresa = e.id_empresa
             LEFT JOIN (
@@ -137,7 +137,7 @@ public class TenantUsoService {
                 )::bigint AS imagenes
               FROM hot_click_producto_tb p
               LEFT JOIN hot_click_producto_imagen_tb i ON i.fk_id_producto = p.id_producto
-              WHERE p.estado = 1
+              WHERE p.fk_id_estado = 1
               GROUP BY p.fk_id_empresa
             ) img ON img.fk_id_empresa = e.id_empresa
             """.formatted(ESTADOS_GMV, ESTADOS_GMV);

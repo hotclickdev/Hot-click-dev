@@ -1,6 +1,7 @@
 package com.hotclick.controller;
 
 import com.hotclick.dto.OrdenCompraDTO;
+import com.hotclick.dto.OrdenCompraRespuestaDTO;
 import com.hotclick.dto.ResponseDTO;
 import com.hotclick.exception.TenantAccessDeniedException;
 import com.hotclick.security.CompanyScope;
@@ -46,7 +47,7 @@ public class OrdenCompraController {
         if (empresaId == null) {
             return ResponseEntity.badRequest().body(ResponseDTO.error("Empresa requerida"));
         }
-        return ResponseEntity.ok(ResponseDTO.success("OK", ordenCompraService.listarDeEmpresa(empresaId)));
+        return ResponseEntity.ok(ResponseDTO.success("OK", ordenCompraService.listarRespuestaDeEmpresa(empresaId)));
     }
 
     @GetMapping("/{id}")
@@ -55,7 +56,7 @@ public class OrdenCompraController {
         try {
             var orden = ordenCompraService.buscarConDetalles(id);
             companyScope.assertCanAccessNullable(orden.getEmpresa() != null ? orden.getEmpresa().getId() : null);
-            return ResponseEntity.ok(ResponseDTO.success("OK", orden));
+            return ResponseEntity.ok(ResponseDTO.success("OK", OrdenCompraRespuestaDTO.from(orden)));
         } catch (TenantAccessDeniedException e) {
             return ResponseEntity.status(403).body(ResponseDTO.error(e.getMessage()));
         } catch (RuntimeException e) {
@@ -78,7 +79,7 @@ public class OrdenCompraController {
         try {
             Long userId = jwtUtil.extractUserId(request.getHeader("Authorization").substring(7));
             return ResponseEntity.ok(ResponseDTO.success("Orden de compra creada",
-                ordenCompraService.crear(dto, empresaId, userId)));
+                ordenCompraService.crearRespuesta(dto, empresaId, userId)));
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
         } catch (Exception e) {
@@ -99,7 +100,7 @@ public class OrdenCompraController {
         try {
             String correo = jwtUtil.extractUsername(request.getHeader("Authorization").substring(7));
             return ResponseEntity.ok(ResponseDTO.success("Recepción registrada",
-                ordenCompraService.recibir(id, itemsBody, correo)));
+                ordenCompraService.recibirRespuesta(id, itemsBody, correo)));
         } catch (TenantAccessDeniedException e) {
             return ResponseEntity.status(403).body(ResponseDTO.error(e.getMessage()));
         } catch (RuntimeException e) {
@@ -114,7 +115,7 @@ public class OrdenCompraController {
     @PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")
     public ResponseEntity<?> cancelar(@PathVariable Long id) {
         try {
-            return ResponseEntity.ok(ResponseDTO.success("Orden cancelada", ordenCompraService.cancelar(id)));
+            return ResponseEntity.ok(ResponseDTO.success("Orden cancelada", ordenCompraService.cancelarRespuesta(id)));
         } catch (TenantAccessDeniedException e) {
             return ResponseEntity.status(403).body(ResponseDTO.error(e.getMessage()));
         } catch (RuntimeException e) {
@@ -124,7 +125,8 @@ public class OrdenCompraController {
 
     private ResponseEntity<?> denegarSiSinCompras() {
         if (!companyScope.isAdminIT() && !tenantService.tieneFeature("compras")) {
-            return ResponseEntity.status(403).body(ResponseDTO.error(MSG_REQUIERE_COMPRAS));
+            // H-37: si ya tiene el plan pero no pagó la membresía, el problema es el pago, no el plan.
+            return ResponseEntity.status(403).body(ResponseDTO.error(tenantService.mensajeSinFeature(MSG_REQUIERE_COMPRAS)));
         }
         return null;
     }
