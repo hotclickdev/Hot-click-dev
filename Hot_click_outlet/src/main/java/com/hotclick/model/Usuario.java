@@ -143,6 +143,13 @@ public class Usuario extends BaseEntity {
     @Transient
     private Boolean declaraMayoriaEdad;
 
+    /**
+     * Fuera del JSON (lectura y escritura). Con open-in-view=false, cualquier {@code Usuario} que llegara a
+     * Jackson sin {@code roles} cargado daba 500 (patrón LAZY del QA 2026-12-11). Ninguna pantalla lee
+     * {@code roles} de un Usuario serializado (el rol del front sale del AuthResponse), y así un cuerpo JSON
+     * tampoco puede traer roles (el alta ya los limpiaba en {@code UsuarioService.registrarPendiente}).
+     */
+    @JsonIgnore
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
         name = "hot_click_usuario_rol_tb",
