@@ -198,7 +198,8 @@
       "verTienda": "View store",
       "descubri": "To discover",
       "verCategoria": "View {{categoria}}",
-      "cantidad": "{{count}} products",
+      "cantidad_one": "{{count}} product",
+      "cantidad_other": "{{count}} products",
       "listaTitulo": "More to browse",
       "agregar": "Add",
       "paginacionAria": "Product pages",
@@ -206,7 +207,8 @@
       "anterior": "Previous",
       "siguiente": "Next",
       "vacio": "We found no products with those filters.",
-      "cargando": "Loading products"
+      "cargando": "Loading products",
+      "errorCarga": "We couldn't load the products. Check your connection."
     },
     "explorar": {
       "tiendaDestacada": "Featured store",
@@ -224,11 +226,13 @@
       "tiendasNuevas": "New stores",
       "paraVos": "For you",
       "paraVosNota": "Content and products to help you discover something different",
-      "vistas": "{{count}} views",
+      "vistas_one": "{{count}} view",
+      "vistas_other": "{{count}} views",
       "porTienda": "By {{tienda}}",
       "sinContenido": "There is no content of this type yet.",
       "verContenido": "View content",
-      "productosTienda": "{{count}} products",
+      "productosTienda_one": "{{count}} product",
+      "productosTienda_other": "{{count}} products",
       "cargando": "Loading"
     },
     "contenido": {
@@ -257,7 +261,8 @@
       "reproducir": "Play {{titulo}}",
       "videoDe": "Video of {{titulo}}",
       "verVideo": "Watch the video",
-      "vistas": "{{count}} views",
+      "vistas_one": "{{count}} view",
+      "vistas_other": "{{count}} views",
       "imagen": "Image of {{titulo}}",
       "tipos": {
         "DETRAS": "Behind the scenes",

@@ -8,7 +8,7 @@ import { ICONOS_TIENDA } from './iconosTienda'
 import TiendaPortada from './TiendaPortada'
 import TiendaHistorias from './TiendaHistorias'
 import { TEMAS_TIENDA, estiloPerfilTienda, resolverEstiloTienda } from './tiendaTheme'
-import { navegacionV2Activa } from '@/config/featureFlags'
+import { fichaV2Activa } from '@/config/featureFlags'
 import TiendaEncabezadoNegocio from './TiendaEncabezadoNegocio'
 import TiendaComoComprarle from './TiendaComoComprarle'
 import TiendaProductoCard from './TiendaProductoCard'
@@ -105,7 +105,7 @@ export default function TiendaHomePage() {
     setTimeout(() => setAgregados((prev) => ({ ...prev, [String(producto.id)]: false })), 1200)
   }
 
-  const v2 = navegacionV2Activa()
+  const v2 = fichaV2Activa()
   const tema = TEMAS_TIENDA[resolverEstiloTienda(empresa?.estiloTienda, empresa?.categoriaNegocio)]
 
   return (

@@ -21,7 +21,7 @@ import HojaAgregadoAlPedido from '@/components/comprador/HojaAgregadoAlPedido'
 import { Helmet } from 'react-helmet-async'
 import ProductoTabsV2 from './producto/ProductoTabsV2'
 import VistoEnRedes from './producto/VistoEnRedes'
-import { navegacionV2Activa } from '@/config/featureFlags'
+import { fichaV2Activa } from '@/config/featureFlags'
 
 export default function ProductDetailPage() {
   const { id } = useParams()
@@ -85,7 +85,7 @@ export default function ProductDetailPage() {
   const agotado = !inStock && !esProductoCotizable(product)
   const parecidos = agotado ? parecidosDisponibles(recommendations, product.id) : []
   // Frames de estado (44:1775, 44:1849, 44:1917): galería de 360 px y cabecera compacta.
-  const v2 = navegacionV2Activa()
+  const v2 = fichaV2Activa()
   const compacta = agotado
     || product.esPersonalizado === true
     || parseTallas(product.talla).length > 0

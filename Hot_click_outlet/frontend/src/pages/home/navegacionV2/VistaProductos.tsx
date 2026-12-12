@@ -155,7 +155,7 @@ export default function VistaProductos() {
       </div>
 
       {error ? (
-        <div className={MARGEN}><RetryBanner message="No pudimos cargar los productos. Verificá tu conexión." onRetry={retry} /></div>
+        <div className={MARGEN}><RetryBanner message={t('navegacionV2.productos.errorCarga')} onRetry={retry} /></div>
       ) : loading ? (
         <div role="status" aria-label={t('navegacionV2.productos.cargando')} className="flex justify-center py-16"><Spinner variante="figma" /></div>
       ) : (
