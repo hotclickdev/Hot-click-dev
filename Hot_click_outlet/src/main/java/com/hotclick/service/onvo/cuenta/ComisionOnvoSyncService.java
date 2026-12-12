@@ -134,7 +134,9 @@ public class ComisionOnvoSyncService {
     }
 
     public Estado estado(Long empresaId) {
-        Empresa e = empresaRepository.findById(empresaId)
+        // Con el plan cargado (fetch join): este método no es transaccional y open-in-view=false, así que el proxy
+        // LAZY de Empresa.plan fallaba en ComisionEfectivaService con LazyInitializationException (QA B-13).
+        Empresa e = empresaRepository.findByIdWithPlan(empresaId)
             .orElseThrow(() -> new IllegalArgumentException("Empresa no encontrada"));
         BigDecimal efectivo = comision.porcentajeEfectivo(e).setScale(2, RoundingMode.HALF_UP);
         EmpresaCuentaOnvo c = repo.findByEmpresaId(empresaId).orElse(null);
