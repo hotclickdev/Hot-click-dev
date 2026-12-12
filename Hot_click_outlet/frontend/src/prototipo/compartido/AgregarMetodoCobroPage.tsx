@@ -48,7 +48,6 @@ export function AgregarMetodoCobroPage({
   const { t } = useTranslation()
   const navigate = useNavigate()
   const toast = useToast()
-  const { t } = useTranslation()
   const [params] = useSearchParams()
   const idEditar = params.get('editar')
   const editando = Boolean(idEditar)
