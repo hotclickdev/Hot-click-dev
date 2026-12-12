@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
+import { useNavigate } from 'react-router-dom'
+import useRutaPanel from '@/app/useRutaPanel'
 import { posService } from '@/services/posService'
 import { campoFactura } from '@/components/facturacion/facturaElectronica'
 import { normalizarCotizacion, resolverTotalCobro, type CotizacionPos } from './cotizacionPos'
@@ -8,8 +10,10 @@ import usePosStore from '@/store/posStore'
 import type { Id, JsonBody } from '@/types/api'
 import {
   agregarProductoAlCarrito,
+  esLimitePlanPos,
   esTurnoRequeridoPos,
   excedeTopeLineasPos,
+  rutaTuPlanPos,
   MENSAJE_MAX_LINEAS_POS,
   mensajeErrorPos,
   qrDataDesdeRespuesta,
@@ -64,7 +68,10 @@ async function turnoYaAbierto(err: unknown): Promise<PosTurno | null> {
  * Estado y handlers del POS — bit-idéntico al orquestador original.
  */
 export function useAdminPOS() {
-  const { showToast } = useToast()
+  const toast = useToast()
+  const { showToast } = toast
+  const navigate = useNavigate()
+  const rutaTuPlan = rutaTuPlanPos(useRutaPanel())
   const userName = useAuthStore(s => s.userName)
   const userRole = useAuthStore(s => s.userRole)
   const { bodegaId } = usePosStore()
@@ -184,6 +191,15 @@ export function useAdminPOS() {
       setTurno(turnoData)
       setStep('venta')
     } catch (err: unknown) {
+      if (esLimitePlanPos(err)) {
+        // H-36: todas las cajas del plan ya están abiertas. Aviso con enlace a «Tu plan» (si administra el plan).
+        toast({
+          message: mensajeErrorPos(err, 'Ya usas todas las cajas de tu plan.'),
+          type: 'warning',
+          accion: rutaTuPlan ? { label: 'Ver tu plan', onClick: () => navigate(rutaTuPlan) } : undefined,
+        })
+        return
+      }
       const recuperado = await turnoYaAbierto(err)
       if (recuperado) { setTurno(recuperado); setStep('venta'); return }
       toastErrorConReporte(mensajeErrorPos(err) || 'Error al abrir turno')
