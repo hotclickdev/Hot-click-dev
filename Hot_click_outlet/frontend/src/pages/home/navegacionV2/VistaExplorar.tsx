@@ -12,7 +12,8 @@ import type { Producto } from '@/types/producto'
 import EncabezadoSeccion from '@/pages/home/compra/EncabezadoSeccion'
 import TarjetaContenido from './TarjetaContenido'
 import { useContenidoLista } from './useContenidoLista'
-import { mezclarMuro } from './navV2Helpers'
+import { interesesDeContenido, mezclarMuro } from './navV2Helpers'
+import AvatarTienda from './AvatarTienda'
 
 const MARGEN = 'px-4 lg:px-8 xl:px-[max(120px,calc((100%_-_1200px)/2))]'
 const VIGENCIA_MS = 60_000
@@ -45,12 +46,30 @@ function TiendaDestacada({ negocio }: { negocio: NegocioDestacado }) {
   )
 }
 
+function FiltroInteres({ intereses, grupo, onElegir }: { intereses: string[]; grupo: string; onElegir: (g: string) => void }) {
+  const { t } = useTranslation()
+  // Con un solo interés no hay nada que elegir.
+  if (intereses.length < 2) return null
+  return (
+    <div role="group" aria-label={t('navegacionV2.explorar.filtroInteresAria')} className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
+      <Chip texto={t('navegacionV2.explorar.interesTodos')} variante={grupo === '' ? 'seleccionado' : 'categoria'} presionado={grupo === ''} onClick={() => onElegir('')} />
+      {intereses.map((g) => (
+        <Chip key={g} texto={g} variante={grupo === g ? 'seleccionado' : 'categoria'} presionado={grupo === g} onClick={() => onElegir(g)} />
+      ))}
+    </div>
+  )
+}
+
 function DetrasDeCadaNegocio() {
   const { t } = useTranslation()
   const [tipo, setTipo] = useState<TipoContenido | ''>('')
-  const { items, cargando, apagado } = useContenidoLista({ tipo: tipo || undefined, size: 8 })
-  // Con el contenido apagado en el servidor (404) o sin ninguno publicado, la fila se oculta sin error. Con un tipo elegido que no trae nada, queda para poder cambiar de chip.
-  if (apagado || (tipo === '' && !cargando && items.length === 0)) return null
+  const [grupo, setGrupo] = useState('')
+  const { items, cargando, apagado } = useContenidoLista({ tipo: tipo || undefined, grupo: grupo || undefined, size: 8 })
+  // Los intereses salen del contenido publicado (sin filtros), así solo aparecen los que traen algo.
+  const { items: base } = useContenidoLista({ size: 30 })
+  const intereses = useMemo(() => interesesDeContenido(base), [base])
+  // Con el contenido apagado en el servidor (404) o sin ninguno publicado, la fila se oculta sin error. Con un filtro elegido que no trae nada, queda para poder cambiar de chip.
+  if (apagado || (tipo === '' && grupo === '' && !cargando && items.length === 0)) return null
   return (
     <section aria-labelledby="ex-detras" className="flex flex-col gap-3">
       <EncabezadoSeccion id="ex-detras" titulo={t('navegacionV2.explorar.detras')} nota={t('navegacionV2.explorar.detrasNota')} />
@@ -60,6 +79,7 @@ function DetrasDeCadaNegocio() {
           <Chip key={x} texto={t(`navegacionV2.explorar.tipos.${x}`)} variante={tipo === x ? 'seleccionado' : 'categoria'} presionado={tipo === x} onClick={() => setTipo(x)} />
         ))}
       </div>
+      <FiltroInteres intereses={intereses} grupo={grupo} onElegir={setGrupo} />
       {items.length === 0 ? (
         <p className="py-4 text-[13px] text-hc-n-600">{cargando ? t('navegacionV2.explorar.cargando') : t('navegacionV2.explorar.sinContenido')}</p>
       ) : (
@@ -81,9 +101,7 @@ function TiendasNuevas({ tiendas }: { tiendas: NegocioPublico[] }) {
         {tiendas.map((n) => (
           <li key={n.slug} className="w-[200px] shrink-0">
             <Link to={`/tienda/${encodeURIComponent(n.slug)}`} className="flex h-full items-center gap-3 rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-3">
-              <span className="size-10 shrink-0 overflow-hidden rounded-full bg-hc-n-100">
-                {n.logoUrl && <img src={n.logoUrl} alt="" loading="lazy" decoding="async" className="size-full object-cover" />}
-              </span>
+              <AvatarTienda nombre={n.nombre} logoUrl={n.logoUrl} />
               <span className="flex min-w-0 flex-col">
                 <span className="truncate text-[14px] font-semibold leading-[normal] text-hc-n-900">{n.nombre}</span>
                 <span className="truncate text-[12px] leading-[normal] text-hc-n-600">{n.categoria || t('navegacionV2.explorar.productosTienda', { count: n.productos })}</span>
@@ -114,7 +132,7 @@ function MuroParaVos({ productos, contenidos }: { productos: Producto[]; conteni
   )
 }
 
-/** Pestaña Explorar: una tienda destacada, «Detrás de cada negocio», tiendas nuevas y el muro «Para vos». */
+/** Pestaña Explorar: «Detrás de cada negocio» (por tipo e interés), una tienda destacada, tiendas nuevas y el muro «Para vos». */
 export default function VistaExplorar() {
   const { t } = useTranslation()
   const destacadaQuery = useQuery({
@@ -138,8 +156,9 @@ export default function VistaExplorar() {
   return (
     <div className={`flex flex-col gap-8 bg-hc-n-50 py-5 lg:gap-10 lg:py-8 ${MARGEN}`}>
       <h1 className="sr-only">{t('navegacionV2.pestanas.explorar')}</h1>
-      {destacada && <TiendaDestacada negocio={destacada} />}
+      {/* D-03: «Detrás de cada negocio» es el eje de Explorar en el diseño Mixto 4, por eso va primero. */}
       <DetrasDeCadaNegocio />
+      {destacada && <TiendaDestacada negocio={destacada} />}
       <TiendasNuevas tiendas={nuevasQuery.data ?? []} />
       <MuroParaVos productos={catalogoQuery.data ?? []} contenidos={contenidoMuro} />
     </div>

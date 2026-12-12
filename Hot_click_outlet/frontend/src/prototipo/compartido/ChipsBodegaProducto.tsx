@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Chip } from './ui'
 import { cargarBodegasVendedor } from './bodegasVendedorApi'
 import { bodegaInicial, type OpcionBodega } from './bodegaProductoHelpers'
@@ -13,6 +14,7 @@ type Props = Readonly<{
  * con varias se elige con chips (la principal viene marcada).
  */
 export default function ChipsBodegaProducto({ bodegaId, onChange }: Props) {
+  const { t } = useTranslation()
   const [bodegas, setBodegas] = useState<OpcionBodega[]>([])
 
   useEffect(() => {
@@ -43,7 +45,7 @@ export default function ChipsBodegaProducto({ bodegaId, onChange }: Props) {
   }
   return (
     <div>
-      <p className="mb-2 text-xs font-medium text-hc-muted">Bodega donde está este stock</p>
+      <p className="mb-2 text-xs font-medium text-hc-muted">{t('admin.vendedor.producto.bodegaStock')}</p>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Bodega del stock">
         {bodegas.map((b) => (
           <Chip key={b.id} activo={bodegaId === b.id} onClick={() => onChange(b.id)}>

@@ -13,7 +13,7 @@ import AsesorProductoInline from '@/pages/producto/AsesorProductoInline'
 import LoImportante from '@/pages/producto/LoImportante'
 import ProductoTabsV2 from '@/pages/producto/ProductoTabsV2'
 import VistoEnRedes from '@/pages/producto/VistoEnRedes'
-import { navegacionV2Activa } from '@/config/featureFlags'
+import { fichaV2Activa } from '@/config/featureFlags'
 import OpinionesProducto from '@/pages/producto/OpinionesProducto'
 import ProductVideo from '@/pages/producto/ProductVideo'
 import CarruselProductos from '@/pages/producto/CarruselProductos'
@@ -92,7 +92,7 @@ export default function TiendaProductoPage() {
 
   const imagenes = [producto.imagenUrl, ...(((producto as Producto & { imagenesAdicionales?: string[] }).imagenesAdicionales) ?? [])].filter(Boolean) as string[]
   const stockDisponible = producto.stock ?? 0
-  const v2 = navegacionV2Activa()
+  const v2 = fichaV2Activa()
   const precioUnitario = producto.enOferta && producto.precioOferta ? producto.precioOferta : producto.precio
   // «A cotizar»: la cotización se pide en la ficha del marketplace (flujo de encargo con referencias).
   const cotizarHref = producto.esPersonalizado && producto.modoPrecioPersonalizado === 'COTIZACION' ? `/productos/${producto.id}` : undefined

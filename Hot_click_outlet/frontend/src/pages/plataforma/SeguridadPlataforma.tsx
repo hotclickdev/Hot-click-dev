@@ -3,6 +3,7 @@ import { securityService } from '@/services/securityService'
 import { adminService } from '@/services/orderService'
 import { detalleAlerta, filasDe, idSeguro, ipDeFila, ipValida, texto, tituloAlerta, type Fila } from './normalizar'
 import { Aviso, BOTON_PRIMARIO, BOTON_SECUNDARIO, Carga, Chip, Encabezado, MarcoIcono, Metrica, TARJETA } from './piezas'
+import { eventoAcceso } from './textos'
 
 export default function SeguridadPlataforma() {
   const [alertas, setAlertas] = useState<Fila[]>([])
@@ -178,7 +179,7 @@ function TablaEventos({ eventos }: { eventos: Fila[] }) {
         const tipo = texto(fila.eventType, texto(fila.tipo, 'Evento'))
         return (
           <div key={texto(fila.id, texto(fila.message, tipo))} className="grid grid-cols-[minmax(0,9rem)_1fr] items-center gap-2 border-t border-hc-n-200 px-4 py-3">
-            <Chip tono={tipo.includes('REJECT') || tipo.includes('FAIL') ? 'alerta' : 'neutro'}>{tipo}</Chip>
+            <Chip tono={tipo.includes('REJECT') || tipo.includes('FAIL') ? 'alerta' : 'neutro'}>{eventoAcceso(tipo)}</Chip>
             <p className="truncate text-sm text-hc-n-600">{texto(fila.message, texto(fila.descripcion, texto(fila.email, '—')))}</p>
           </div>
         )

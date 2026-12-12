@@ -126,7 +126,7 @@ export default function SellerSidebar() {
             type="button"
             onClick={cerrarSesion}
             className="shrink-0 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-hc-danger hover:bg-[var(--hc-danger-bg)]"
-            aria-label="Cerrar sesión"
+            aria-label={t('nav.cerrarSesion')}
           >
             Salir
           </button>

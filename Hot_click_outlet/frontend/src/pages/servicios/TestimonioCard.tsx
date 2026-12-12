@@ -1,6 +1,7 @@
 import { useState, useRef, type ChangeEvent, type SyntheticEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { testimonioService } from '@/services/testimonioService'
-import { FOTO_MAX_BYTES, RATING_LABELS, type ProductoParaResena } from './serviciosHelpers'
+import { FOTO_MAX_BYTES, type ProductoParaResena } from './serviciosHelpers'
 import CloseIcon from '@/components/ui/CloseIcon'
 import IconoFigma from '@/components/comprador/IconoFigma'
 import { ICONOS_COMPRADOR } from '@/components/comprador/iconosComprador'
@@ -80,6 +81,7 @@ function urlImagenSubida(data: unknown): string {
 
 /** Reseña de un producto comprado (derivado de Figma: tarjetas y campos del manual de marca, acordeón en tarjeta clara). */
 export default function TestimonioCard({ p, onEnviado }: { p: ProductoParaResena; onEnviado?: () => void }) {
+  const { t } = useTranslation()
   const [abierto, setAbierto] = useState(false)
   const [calificacion, setCalificacion] = useState(0)
   const [comentario, setComentario] = useState('')
@@ -93,19 +95,19 @@ export default function TestimonioCard({ p, onEnviado }: { p: ProductoParaResena
   const handleFoto = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
-    if (file.size > FOTO_MAX_BYTES) { setErr('La foto debe pesar menos de 5 MB.'); e.target.value = ''; return }
+    if (file.size > FOTO_MAX_BYTES) { setErr(t('serviciosPage.resena.errorFotoPeso')); e.target.value = ''; return }
     setUploading(true); setErr('')
     try {
       const fd = new FormData(); fd.append('file', file)
       const res = await testimonioService.subirImagen(fd)
       setImagenUrl(urlImagenSubida(res.data))
-    } catch { setErr('No se pudo subir la foto.') }
+    } catch { setErr(t('serviciosPage.resena.errorFotoSubir')) }
     finally { setUploading(false); e.target.value = '' }
   }
 
   const handleEnviar = async () => {
-    if (!calificacion) { setErr('Seleccioná una calificación de 1 a 5 estrellas.'); return }
-    if (!comentario.trim()) { setErr('Escribí tu comentario antes de enviar.'); return }
+    if (!calificacion) { setErr(t('serviciosPage.resena.errorCalificacion')); return }
+    if (!comentario.trim()) { setErr(t('serviciosPage.resena.errorComentario')); return }
     setEnviando(true); setErr('')
     try {
       const crear = (testimonioService as unknown as { crear: (data: JsonBody) => Promise<unknown> }).crear
@@ -113,7 +115,7 @@ export default function TestimonioCard({ p, onEnviado }: { p: ProductoParaResena
       setEnviado(true)
       onEnviado?.()
     } catch (e: unknown) {
-      setErr(mensajeAxios(e) || 'No se pudo enviar. Intentá de nuevo.')
+      setErr(mensajeAxios(e) || t('serviciosPage.resena.errorEnvio'))
     } finally { setEnviando(false) }
   }
 
@@ -124,8 +126,8 @@ export default function TestimonioCard({ p, onEnviado }: { p: ProductoParaResena
         <div className="min-w-0 flex-1">
           <p className="truncate text-[14px] font-semibold text-hc-n-900">{p.nombre}</p>
           {enviado
-            ? <p className="mt-0.5 flex items-center gap-1 text-[12px] font-semibold text-hc-success-text"><CheckIcon /> Reseña enviada — ¡gracias!</p>
-            : <p className="mt-0.5 flex items-center gap-1 text-[12px] font-semibold text-hc-blue-600"><CheckIcon /> Ya dejaste una reseña</p>
+            ? <p className="mt-0.5 flex items-center gap-1 text-[12px] font-semibold text-hc-success-text"><CheckIcon /> {t('serviciosPage.resena.yaEnviada')}</p>
+            : <p className="mt-0.5 flex items-center gap-1 text-[12px] font-semibold text-hc-blue-600"><CheckIcon /> {t('serviciosPage.resena.yaDejaste')}</p>
           }
         </div>
       </div>
@@ -141,7 +143,7 @@ export default function TestimonioCard({ p, onEnviado }: { p: ProductoParaResena
         <div className="min-w-0 flex-1">
           <p className="truncate text-[14px] font-semibold text-hc-n-900">{p.nombre}</p>
           <p className="mt-0.5 text-[12px] text-hc-n-600">
-            {abierto ? 'Tocá para cerrar' : 'Tocá para dejar tu reseña'}
+            {abierto ? t('serviciosPage.resena.tocaCerrar') : t('serviciosPage.resena.tocaAbrir')}
           </p>
         </div>
         <IconoFigma src={ICONOS_COMPRADOR.chevronAbajo} size={16} className={`shrink-0 text-hc-n-600 transition-transform duration-200 ${abierto ? 'rotate-180' : ''}`} />
@@ -150,18 +152,18 @@ export default function TestimonioCard({ p, onEnviado }: { p: ProductoParaResena
       {abierto && (
         <div className="flex flex-col gap-[14px] border-t border-hc-n-200 px-[14px] pb-4 pt-3">
           <div className="flex flex-col gap-[6px]">
-            <p className="text-[13px] font-semibold text-hc-n-900">Calificación</p>
+            <p className="text-[13px] font-semibold text-hc-n-900">{t('serviciosPage.resena.calificacion')}</p>
             <div className="flex items-center gap-3">
               <StarPicker value={calificacion} onChange={setCalificacion} />
               {calificacion > 0 && (
-                <span className="text-[13px] font-semibold text-hc-blue-600">{RATING_LABELS[calificacion]}</span>
+                <span className="text-[13px] font-semibold text-hc-blue-600">{t(`serviciosPage.resena.rating.${calificacion}`)}</span>
               )}
             </div>
           </div>
 
           <div className="flex flex-col gap-[6px]">
-            <label htmlFor={`resena-${p.productoId}`} className="text-[13px] font-semibold text-hc-n-900">Tu comentario</label>
-            <textarea id={`resena-${p.productoId}`} rows={3} placeholder="¿Qué te pareció el producto? Tu experiencia ayuda a otros compradores…"
+            <label htmlFor={`resena-${p.productoId}`} className="text-[13px] font-semibold text-hc-n-900">{t('serviciosPage.resena.comentario')}</label>
+            <textarea id={`resena-${p.productoId}`} rows={3} placeholder={t('serviciosPage.resena.comentarioPh')}
               value={comentario} onChange={e => setComentario(e.target.value)}
               maxLength={500}
               className="hc-input-libre w-full resize-none rounded-[12px] border border-hc-n-200 bg-hc-n-0 px-[14px] py-[13px] text-[15px] leading-5 text-hc-n-900 outline-none placeholder:text-hc-n-500 focus:border-hc-blue-600" />
@@ -172,7 +174,7 @@ export default function TestimonioCard({ p, onEnviado }: { p: ProductoParaResena
             {imagenUrl ? (
               <div className="relative size-16 shrink-0 overflow-hidden rounded-[10px] border border-hc-n-200">
                 <img src={imagenUrl} alt="" className="size-full object-cover" />
-                <button type="button" onClick={() => setImagenUrl('')} aria-label="Quitar foto"
+                <button type="button" onClick={() => setImagenUrl('')} aria-label={t('serviciosPage.resena.quitarFoto')}
                   className="absolute right-0.5 top-0.5 flex size-5 items-center justify-center rounded-full bg-hc-n-900 text-hc-n-0">
                   <CloseIcon className="size-3" />
                 </button>
@@ -182,11 +184,11 @@ export default function TestimonioCard({ p, onEnviado }: { p: ProductoParaResena
                 className="flex size-16 shrink-0 flex-col items-center justify-center gap-1 rounded-[10px] border border-dashed border-hc-n-400 text-[11px] font-semibold text-hc-n-600 disabled:opacity-50">
                 {uploading
                   ? <span className="size-4 animate-spin rounded-full border-2 border-hc-blue-100 border-t-hc-blue-600" />
-                  : <><CameraIcon className="size-5" /><span>Foto</span></>
+                  : <><CameraIcon className="size-5" /><span>{t('serviciosPage.resena.foto')}</span></>
                 }
               </button>
             )}
-            <p className="text-[12px] leading-4 text-hc-n-600">Foto opcional · hasta 5 MB</p>
+            <p className="text-[12px] leading-4 text-hc-n-600">{t('serviciosPage.resena.fotoOpcional')}</p>
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleFoto} />
           </div>
 
@@ -195,8 +197,8 @@ export default function TestimonioCard({ p, onEnviado }: { p: ProductoParaResena
           <button type="button" onClick={handleEnviar} disabled={enviando || uploading}
             className="flex w-full items-center justify-center gap-2 rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-4 py-[14px] text-[15px] font-semibold leading-[18px] text-hc-n-0 disabled:bg-hc-primary-boton-inactivo">
             {enviando
-              ? <><span className="size-4 animate-spin rounded-full border-2 border-hc-n-0/30 border-t-hc-n-0" /> Enviando…</>
-              : <><StarStrokeIcon /> Enviar reseña</>
+              ? <><span className="size-4 animate-spin rounded-full border-2 border-hc-n-0/30 border-t-hc-n-0" /> {t('serviciosPage.resena.enviando')}</>
+              : <><StarStrokeIcon /> {t('serviciosPage.resena.enviar')}</>
             }
           </button>
         </div>

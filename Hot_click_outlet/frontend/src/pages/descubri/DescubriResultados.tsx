@@ -15,6 +15,8 @@ type DescubriResultadosProps = {
   products: Producto[]
   negocios: NegocioRecomendado[]
   onSeguirDescubriendo: () => void
+  /** Ya no quedan productos por ver: «Seguir descubriendo» se cambia por ir al catálogo (H-91). */
+  mazoAgotado?: boolean
 }
 
 const CLASE_PRIMARIO = 'flex items-center justify-center rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-5 py-[14px] text-[15px] font-semibold leading-[18px] text-hc-n-0'
@@ -28,21 +30,27 @@ export default function DescubriResultados({
   products,
   negocios,
   onSeguirDescubriendo,
+  mazoAgotado = false,
 }: DescubriResultadosProps) {
   const { t } = useTranslation()
 
   if (products.length === 0 && negocios.length === 0) {
+    // Con el mazo agotado, rearmarlo vuelve a este mismo estado: la acción principal va al catálogo.
     return (
       <EstadoVacio
         icono={<IconoFigma src={ICONOS_DESCUBRI.meGusta25} size={28} />}
         tono="rojo"
         titulo={t('descubri.emptyTitle')}
         texto={t('descubri.emptySub')}
-        accion={{ texto: t('descubri.keepSwiping'), onClick: onSeguirDescubriendo }}
-        secundaria={{ texto: t('descubri.backToCatalog'), to: '/productos' }}
+        accion={mazoAgotado
+          ? { texto: t('descubri.backToCatalog'), to: '/productos' }
+          : { texto: t('descubri.keepSwiping'), onClick: onSeguirDescubriendo }}
+        secundaria={mazoAgotado ? undefined : { texto: t('descubri.backToCatalog'), to: '/productos' }}
       />
     )
   }
+
+  const claseSeguir = 'shrink-0 rounded-full border border-hc-n-200 bg-hc-n-0 px-3 py-[7px] text-[13px] font-semibold text-hc-n-900'
 
   return (
     <div className="leading-[normal]">
@@ -50,13 +58,15 @@ export default function DescubriResultados({
         <p className="text-[13px] text-hc-n-600">
           {t('descubri.resultsCount', { count: products.length })}
         </p>
-        <button
-          type="button"
-          onClick={onSeguirDescubriendo}
-          className="shrink-0 rounded-full border border-hc-n-200 bg-hc-n-0 px-3 py-[7px] text-[13px] font-semibold text-hc-n-900"
-        >
-          {t('descubri.keepSwiping')}
-        </button>
+        {mazoAgotado ? (
+          <Link to="/productos" className={claseSeguir}>
+            {t('descubri.backToCatalog')}
+          </Link>
+        ) : (
+          <button type="button" onClick={onSeguirDescubriendo} className={claseSeguir}>
+            {t('descubri.keepSwiping')}
+          </button>
+        )}
       </div>
 
       {products.length > 0 && (

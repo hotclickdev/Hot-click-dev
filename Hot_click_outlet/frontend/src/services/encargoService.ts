@@ -78,7 +78,14 @@ export const encargoService = {
   porToken: (token: string) =>
     api.get(`/public/encargos/${token}`),
 
-  checkout: (token: string, body: { metodoEnvio: string; provider?: string; notas?: string }) =>
+  checkout: (token: string, body: {
+    metodoEnvio: string
+    provider?: string
+    notas?: string
+    direccionEntrega?: string
+    provincia?: string
+    canton?: string
+  }) =>
     api.post(`/public/encargos/${token}/checkout`, body),
 
   listar: (estado?: string) =>

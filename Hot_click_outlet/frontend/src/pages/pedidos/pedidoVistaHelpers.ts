@@ -1,6 +1,8 @@
 import { agruparPedidosPorPaquete, estadoDePedido, itemsDePedido, totalDePedido, DIAS_GARANTIA, MS_POR_DIA } from './pedidoHelpers'
 import type { GrupoDePedidos, ItemPedidoCliente, PedidoCliente } from './pedidoHelpers'
+import type { TFunction } from 'i18next'
 import { estadoGlobal } from '../perfil/cuenta/cuentaHelpers'
+import { estadoPaquete, type EstadoPaquete } from './paquetePedido'
 
 /** Filtros de "Mis pedidos" (Figma `28:1317`). Se aplican al estado global del pedido. */
 export type FiltroPedidos = 'todos' | 'enCamino' | 'enPreparacion' | 'entregados' | 'cancelados'
@@ -49,8 +51,31 @@ export function productosDelPedido(pedido: PedidoComprador): ItemPedidoCliente[]
   return pedido.paquetes.flatMap((p) => itemsDePedido(p))
 }
 
+/**
+ * Nombre del negocio del paquete. `/api/pedidos/usuario/{id}` lo manda en `nombreNegocio` (QA C-09: se leía solo
+ * `nombreEmpresa`, que esa respuesta no trae, y el detalle decía «Tienda»). Los otros campos quedan de respaldo.
+ */
 export function nombreTienda(paquete: PedidoCliente): string | null {
-  return paquete.nombreEmpresa ?? itemsDePedido(paquete).find((i) => i.producto?.empresaNombre)?.producto?.empresaNombre ?? null
+  return paquete.nombreNegocio?.trim()
+    || paquete.nombreEmpresa
+    || itemsDePedido(paquete).find((i) => i.producto?.empresaNombre)?.producto?.empresaNombre
+    || null
+}
+
+/**
+ * Texto del recuadro de guía cuando el paquete aún no tiene una (QA C-08): un paquete cancelado o con el pago
+ * sin confirmar no se está «preparando», así que no se le promete un despacho.
+ */
+export function textoSinGuia(estado: EstadoPaquete, lineaEntregado: string | null, t: TFunction, tienda: string): string {
+  if (estado === 'cancelado') return t('misPedidos.paquete.cancelado')
+  if (estado === 'pendiente') return t('misPedidos.paquete.pagoPendiente')
+  if (estado === 'entregado' && lineaEntregado) return lineaEntregado
+  return t('pedidoDetalle.guiaPendiente', { tienda: tienda || t('pedidoDetalle.latienda') })
+}
+
+/** El pie «Garantía y opinión se habilitan…» solo tiene sentido si queda algún paquete por entregar (QA C-11). */
+export function mostrarPieAcciones(paquetes: PedidoCliente[]): boolean {
+  return paquetes.some((p) => !['entregado', 'cancelado'].includes(estadoPaquete(p)))
 }
 
 export function tiendasDelPedido(pedido: PedidoComprador): number {

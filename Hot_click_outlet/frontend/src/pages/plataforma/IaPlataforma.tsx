@@ -5,6 +5,7 @@ import { campoLista, idSeguro, texto, type Fila } from './normalizar'
 import { formatUSD } from '@/utils/format'
 import { Aviso, Carga, Chip, Encabezado, TARJETA, TITULO } from './piezas'
 import { leerTarifas, type TarifaIa } from './tarifasIa'
+import { textoPlan } from './textos'
 
 export default function IaPlataforma() {
   const [filas, setFilas] = useState<Fila[]>([])
@@ -50,7 +51,7 @@ export default function IaPlataforma() {
               <Chip tono={activo ? 'ok' : 'neutro'}>{activo ? 'Chat encendido' : 'Chat apagado'}</Chip>
             </div>
             <p className="mt-1 text-xs text-hc-n-600">
-              {texto(fila.llamadas, '0')} llamadas · tope {texto(fila.limite, '—')} · {texto(fila.plan, '')}
+              {texto(fila.llamadas, '0')} llamadas · tope {texto(fila.limite, '—')} · {textoPlan(texto(fila.plan, ''))}
               {texto(fila.tokensEntrada) ? ` · ${texto(fila.tokensEntrada)} tokens` : ''}
               {texto(fila.costoUsd) ? ` · ${formatUSD(texto(fila.costoUsd), 4)}` : ''}
             </p>

@@ -1,4 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion'
+import { useTranslation } from 'react-i18next'
 import { A, ESTADO_COLOR } from './registrarNegocioTheme'
 import TrustGlyph from '@/components/ui/TrustGlyph'
 import type { CSSProperties, Dispatch, SetStateAction } from 'react'
@@ -20,6 +21,7 @@ export default function HaciendaVerificacion({
   declaraInscrito: boolean
   onVerificar: () => void
 }) {
+  const { t } = useTranslation()
   const estadoInfo = haciendaResult ? (ESTADO_COLOR[haciendaResult.estadoInscripcion as string] ?? ESTADO_COLOR.NO_ENCONTRADO) : null
 
   return (
@@ -36,7 +38,7 @@ export default function HaciendaVerificacion({
         <input
           type="text"
           inputMode="numeric"
-          placeholder="Cédula / RUC (sin guiones)"
+          placeholder={t('register.negocio.cedulaPlaceholder')}
           value={cedula}
           onChange={e => { setCedula(e.target.value); setHaciendaResult(null); setHaciendaError(''); setDeclaraInscrito(false) }}
           className="flex-1 px-3 py-2 rounded-lg text-sm border outline-none focus:ring-2"

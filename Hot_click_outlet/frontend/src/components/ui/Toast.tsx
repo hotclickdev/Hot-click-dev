@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useCallback, type ReactNode } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { useTranslation } from 'react-i18next'
 import TrustGlyph from './TrustGlyph'
 import CloseIcon from './CloseIcon'
 import useAuthStore from '@/store/authStore'
@@ -45,6 +46,7 @@ let toastId = 0
  * Sin la prop (tests, paneles sueltos) todos los toasts son clásicos. ⚠️ COMPARTIDO.
  */
 export function ToastProvider({ children, variantePorRuta = false }: { children: ReactNode; variantePorRuta?: boolean }) {
+  const { t: traducir } = useTranslation()
   const [toasts, setToasts] = useState<ToastItem[]>([])
 
   const toast = useCallback<ShowToastFn>(({ message, type = 'info', duration = 5000, accion, seCierraSolo = false }) => {
@@ -113,7 +115,7 @@ export function ToastProvider({ children, variantePorRuta = false }: { children:
               )}
               <button type="button"
                 onClick={() => remove(t.id)}
-                aria-label="Cerrar notificación"
+                aria-label={traducir('comprador.app.toastCerrar')}
                 className="shrink-0 flex items-center justify-center rounded opacity-60 hover:opacity-100 transition-opacity"
                 style={{ width: 18, height: 18, marginTop: 1 }}
               >
@@ -140,6 +142,7 @@ const ICONO_FIGMA: Record<ToastType, string> = {
  * con borde n200, centrada abajo, ícono en círculo de color semántico claro, texto SemiBold 14 n900 y acción azul b600.
  */
 function PilaToastsFigma({ toasts, onCerrar }: { toasts: ToastItem[]; onCerrar: (id: number) => void }) {
+  const { t: traducir } = useTranslation()
   return (
     <div
       className="pointer-events-none fixed left-1/2 z-[9999] flex w-[min(92vw,24rem)] -translate-x-1/2 flex-col gap-2 bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] md:bottom-6"
@@ -173,7 +176,7 @@ function PilaToastsFigma({ toasts, onCerrar }: { toasts: ToastItem[]; onCerrar: 
             <button
               type="button"
               onClick={() => onCerrar(t.id)}
-              aria-label="Cerrar notificación"
+              aria-label={traducir('comprador.app.toastCerrar')}
               className="flex size-7 shrink-0 items-center justify-center rounded-full text-hc-n-600 hover:bg-hc-n-100 hover:text-hc-n-900"
             >
               <CloseIcon className="size-4" />

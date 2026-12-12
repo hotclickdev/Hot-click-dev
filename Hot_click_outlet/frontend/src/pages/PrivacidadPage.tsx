@@ -1,7 +1,8 @@
 import { Helmet } from 'react-helmet-async'
+import { useTranslation } from 'react-i18next'
 import PaginaLegal, { type EnlaceLegal } from '@/components/comprador/PaginaLegal'
 import BloqueIdentidad from '@/legal/BloqueIdentidad'
-import { IDENTIDAD_COMERCIANTE, POLITICAS_ACTUALIZADAS, POLITICAS_ACTUALIZADAS_ISO } from '@/legal/identidadComerciante'
+import { IDENTIDAD_COMERCIANTE, POLITICAS_ACTUALIZADAS_ISO, fechaPoliticas } from '@/legal/identidadComerciante'
 
 const SITE_URL = IDENTIDAD_COMERCIANTE.sitio
 
@@ -138,39 +139,43 @@ const secciones = [
   },
 ]
 
-const ENLACES: EnlaceLegal[] = [
-  { to: '/envios', texto: 'Envíos' },
-  { to: '/devoluciones', texto: 'Devoluciones' },
-  { to: '/terminos', texto: 'Términos' },
-  { to: '/cookies', texto: 'Cookies' },
-]
+const L = 'comprador.legal.privacidad'
 
 export default function PrivacidadPage() {
+  const { t, i18n } = useTranslation()
+  // Marco traducido; el cuerpo de cada sección queda en español (versión vinculante).
+  const seccionesVista = secciones.map((s) => ({ ...s, title: t(`${L}.secciones.${s.id}`) }))
+  const enlaces: EnlaceLegal[] = [
+    { to: '/envios', texto: t('comprador.migas.envios') },
+    { to: '/devoluciones', texto: t('comprador.migas.devoluciones') },
+    { to: '/terminos', texto: t('comprador.migas.terminos') },
+    { to: '/cookies', texto: t('comprador.migas.cookies') },
+  ]
   return (
     <>
       <Helmet>
-        <title>Política de Privacidad — HotClick Costa Rica</title>
-        <meta name="description" content="Política de privacidad de HotClick. Protección de datos personales conforme a la Ley N.° 8968 de Costa Rica. Conocé cómo usamos tu información." />
+        <title>{t(`${L}.seoTitulo`)}</title>
+        <meta name="description" content={t(`${L}.seoDesc`)} />
         <link rel="canonical" href={`${SITE_URL}/privacidad`} />
         <link rel="alternate" hrefLang="es-CR" href={`${SITE_URL}/privacidad`} />
         <link rel="alternate" hrefLang="x-default" href={`${SITE_URL}/`} />
         <meta name="robots" content="index, follow" />
         <meta property="og:type" content="website" />
-        <meta property="og:title" content="Política de Privacidad — HotClick" />
+        <meta property="og:title" content={t(`${L}.ogTitulo`)} />
         <meta property="og:url" content={`${SITE_URL}/privacidad`} />
         <meta property="og:locale" content="es_CR" />
         <meta property="og:site_name" content="HotClick" />
         <script type="application/ld+json">{JSON.stringify(privacyJsonLd)}</script>
       </Helmet>
       <PaginaLegal
-        titulo="Privacidad"
-        encabezado="Política de Privacidad"
-        subtitulo={`Ley N.° 8968 · Costa Rica · Última actualización: ${POLITICAS_ACTUALIZADAS}`}
+        titulo={t(`${L}.titulo`)}
+        encabezado={t(`${L}.encabezado`)}
+        subtitulo={t(`${L}.subtitulo`, { fecha: fechaPoliticas(i18n.language ?? 'es') })}
         intro={<p>De conformidad con la <strong>Ley de Protección de la Persona frente al Tratamiento de sus Datos Personales (Ley N.° 8968)</strong> de la República de Costa Rica y su Reglamento (Decreto Ejecutivo N.° 37554-JP).</p>}
-        secciones={secciones}
-        pregunta="¿Desea ejercer sus derechos ARCO?"
+        secciones={seccionesVista}
+        pregunta={t(`${L}.pregunta`)}
         correo={IDENTIDAD_COMERCIANTE.correo}
-        enlaces={ENLACES}
+        enlaces={enlaces}
       />
     </>
   )

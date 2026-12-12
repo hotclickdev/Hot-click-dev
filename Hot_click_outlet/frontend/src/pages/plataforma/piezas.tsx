@@ -341,9 +341,11 @@ export function EnlaceDominio({ to, children }: { to: string; children: string }
   )
 }
 
-export function FilaDecision({ titulo, meta, icono = 'moderacion', onAprobar, onRechazar }: {
+export function FilaDecision({ titulo, meta, cita, icono = 'moderacion', onAprobar, onRechazar }: {
   titulo: string
   meta: string
+  /** Texto que se está aprobando (p. ej. el comentario de un testimonio). */
+  cita?: string
   icono?: string
   onAprobar: () => Promise<void>
   onRechazar: (motivo: string) => Promise<void>
@@ -375,6 +377,11 @@ export function FilaDecision({ titulo, meta, icono = 'moderacion', onAprobar, on
             <Chip tono="aviso">Pendiente</Chip>
           </div>
           <p className="mt-1 text-xs leading-5 text-hc-n-600">{meta}</p>
+          {cita && (
+            <blockquote className="mt-2 whitespace-pre-line break-words border-l-2 border-hc-n-200 pl-3 text-sm leading-6 text-hc-n-900">
+              {cita}
+            </blockquote>
+          )}
         </div>
       </div>
       <label className="mt-3 block text-[13px] font-semibold text-hc-n-600">

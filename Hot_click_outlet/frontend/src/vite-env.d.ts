@@ -15,6 +15,8 @@ interface ImportMetaEnv {
   readonly VITE_FF_CONTENIDO?: string
   /** Navegación nueva del comprador: solo el valor exacto 'true' la enciende. */
   readonly VITE_FF_NAVEGACION_V2?: string
+  /** Ficha de producto y perfil de tienda nuevos: solo el valor exacto 'true' la enciende. */
+  readonly VITE_FF_FICHA_V2?: string
 }
 
 interface Window {

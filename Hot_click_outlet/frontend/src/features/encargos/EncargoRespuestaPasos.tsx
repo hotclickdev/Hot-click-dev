@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import FormularioPorPasos from '@/prototipo/compartido/FormularioPorPasos'
 import type { PasoFormulario } from '@/prototipo/compartido/formularioPorPasosHelpers'
 import { linkWhatsAppCotizacion, type Encargo } from '@/services/encargoService'
@@ -45,6 +46,7 @@ export default function EncargoRespuestaPasos({
   onAprobar,
   onRechazar,
 }: Props) {
+  const { t } = useTranslation()
   const [modo, setModo] = useState<Modo>('decidir')
   const [paso, setPaso] = useState(0)
   const waLink = precio && Number(precio) > 0
@@ -54,14 +56,14 @@ export default function EncargoRespuestaPasos({
   if (modo === 'decidir') {
     return (
       <div className="space-y-3 border-t pt-2" style={{ borderColor: 'var(--hc-border)' }}>
-        <p className="text-sm font-medium">¿Qué querés hacer?</p>
+        <p className="text-sm font-medium">{t('admin.encargos.queHacer')}</p>
         <button
           type="button"
           onClick={() => { setModo('cotizar'); setPaso(0) }}
           className="w-full rounded-xl py-3 text-sm font-bold text-white"
           style={{ backgroundColor: 'var(--hc-primary-boton)' }}
         >
-          Cotizar y aprobar
+          {t('admin.encargos.cotizarAprobar')}
         </button>
         <button
           type="button"
@@ -69,7 +71,7 @@ export default function EncargoRespuestaPasos({
           className="w-full rounded-xl border py-3 text-sm"
           style={{ borderColor: 'var(--hc-border)' }}
         >
-          Rechazar encargo
+          {t('admin.encargos.rechazarEncargo')}
         </button>
       </div>
     )
@@ -106,7 +108,7 @@ export default function EncargoRespuestaPasos({
             />
           ) : null}
           {idPaso === 'confirmar' ? (
-            <p className="text-sm text-hc-muted">Se notificará el rechazo con el motivo indicado.</p>
+            <p className="text-sm text-hc-muted">{t('admin.encargos.rechazoAviso')}</p>
           ) : null}
         </FormularioPorPasos>
       </div>

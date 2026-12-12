@@ -155,6 +155,7 @@ type ConfirmacionProps = {
 
 /** Paso de confirmación del despacho: número de guía de Correos opcional (H-71) y «Sí, confirmar envío». */
 export function ConfirmacionEnvio({ pedido, guia, onGuia, errorMarca, marcando, onConfirmar, onCancelar }: ConfirmacionProps) {
+  const { t } = useTranslation()
   return (
     <div className="md:max-w-[760px]">
       <div className="rounded-xl border border-hc-border p-4 space-y-3">
@@ -164,7 +165,7 @@ export function ConfirmacionEnvio({ pedido, guia, onGuia, errorMarca, marcando, 
       <div className="mt-5 flex flex-col gap-2 rounded-xl border border-hc-border p-4">
         <CampoGuiaCorreos guia={guia} onGuia={onGuia} />
       </div>
-      <p className="mt-5 text-[15px] font-semibold text-hc-text">¿Confirmás que ya enviaste este pedido?</p>
+      <p className="mt-5 text-[15px] font-semibold text-hc-text">{t('admin.vendedor.pedido.confirmarEnvio')}</p>
       {errorMarca ? <p className="mt-3 text-sm text-hc-danger">{errorMarca}</p> : null}
       <div className="mt-4 flex flex-col gap-2">
         <CtaEnvio variante="primario" disabled={marcando} onClick={onConfirmar}>

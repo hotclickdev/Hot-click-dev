@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
+import { useTranslation } from 'react-i18next'
 import PaginaLegal, { type EnlaceLegal } from '@/components/comprador/PaginaLegal'
 import BloqueIdentidad from '@/legal/BloqueIdentidad'
-import { IDENTIDAD_COMERCIANTE, POLITICAS_ACTUALIZADAS, POLITICAS_ACTUALIZADAS_ISO } from '@/legal/identidadComerciante'
+import { IDENTIDAD_COMERCIANTE, POLITICAS_ACTUALIZADAS_ISO, fechaPoliticas } from '@/legal/identidadComerciante'
 
 const SITE_URL = IDENTIDAD_COMERCIANTE.sitio
 
@@ -50,7 +51,7 @@ const clausulas = [
     num: 'CLÁUSULA TERCERA',
     title: 'Condiciones Económicas y Comisiones (Vendedores)',
     content: (
-      <p>El Vendedor acepta que el uso de los servicios de intermediación de la Plataforma está sujeto al pago de una comisión por transacción efectiva según el plan contratado: porcentajes [PENDIENTE] que se publican en /planes antes de contratar, además de la mensualidad del plan cuando corresponda. HotClick gestiona la pasarela de pagos (ONVO, único procesador de pagos, para tarjeta y para las mensualidades) y retiene los montos correspondientes a sus honorarios antes de liquidar los saldos netos a favor del Vendedor, en los plazos y formas pactados internamente.</p>
+      <p>El Vendedor acepta que el uso de los servicios de intermediación de la Plataforma está sujeto al pago de una comisión por transacción efectiva según el plan contratado: porcentajes vigentes, que se publican en /planes antes de contratar, además de la mensualidad del plan cuando corresponda. HotClick gestiona la pasarela de pagos (ONVO, único procesador de pagos, para tarjeta y para las mensualidades) y retiene los montos correspondientes a sus honorarios antes de liquidar los saldos netos a favor del Vendedor, en los plazos y formas pactados internamente.</p>
     ),
   },
   {
@@ -133,40 +134,44 @@ const clausulas = [
   },
 ]
 
-const ENLACES: EnlaceLegal[] = [
-  { to: '/envios', texto: 'Envíos' },
-  { to: '/devoluciones', texto: 'Devoluciones' },
-  { to: '/privacidad', texto: 'Privacidad' },
-  { to: '/cookies', texto: 'Cookies' },
-]
+const L = 'comprador.legal.terminos'
 
 export default function TerminosPage() {
+  const { t, i18n } = useTranslation()
+  // Marco traducido; el cuerpo de cada cláusula queda en español (versión vinculante).
+  const secciones = clausulas.map((c) => ({ ...c, title: t(`${L}.secciones.${c.id}`) }))
+  const enlaces: EnlaceLegal[] = [
+    { to: '/envios', texto: t('comprador.migas.envios') },
+    { to: '/devoluciones', texto: t('comprador.migas.devoluciones') },
+    { to: '/privacidad', texto: t('comprador.migas.privacidad') },
+    { to: '/cookies', texto: t('comprador.migas.cookies') },
+  ]
   return (
     <>
       <Helmet>
-        <title>Términos y Condiciones — HotClick Costa Rica</title>
-        <meta name="description" content="Términos y condiciones de uso de HotClick Marketplace. Condiciones para compradores y vendedores emprendedores costarricenses." />
+        <title>{t(`${L}.seoTitulo`)}</title>
+        <meta name="description" content={t(`${L}.seoDesc`)} />
         <link rel="canonical" href={`${SITE_URL}/terminos`} />
         <link rel="alternate" hrefLang="es-CR" href={`${SITE_URL}/terminos`} />
         <link rel="alternate" hrefLang="es" href={`${SITE_URL}/terminos`} />
         <link rel="alternate" hrefLang="x-default" href={`${SITE_URL}/`} />
         <meta name="robots" content="index, follow" />
         <meta property="og:type" content="website" />
-        <meta property="og:title" content="Términos y Condiciones — HotClick" />
+        <meta property="og:title" content={t(`${L}.ogTitulo`)} />
         <meta property="og:url" content={`${SITE_URL}/terminos`} />
         <meta property="og:locale" content="es_CR" />
         <meta property="og:site_name" content="HotClick" />
         <script type="application/ld+json">{JSON.stringify(termsJsonLd)}</script>
       </Helmet>
       <PaginaLegal
-        titulo="Términos"
-        encabezado="Términos y Condiciones de Uso"
-        subtitulo={`Contrato de Adhesión · Última actualización: ${POLITICAS_ACTUALIZADAS}`}
+        titulo={t(`${L}.titulo`)}
+        encabezado={t(`${L}.encabezado`)}
+        subtitulo={t(`${L}.subtitulo`, { fecha: fechaPoliticas(i18n.language ?? 'es') })}
         intro={<p>Las presentes condiciones generales regulan el acceso, registro y uso de la plataforma web y de comercio electrónico denominada HotClick. Todo usuario que acceda, navegue o interactúe en la Plataforma se adhiere de pleno derecho a lo aquí estipulado.</p>}
-        secciones={clausulas}
-        pregunta="¿Preguntas sobre estos términos?"
+        secciones={secciones}
+        pregunta={t(`${L}.pregunta`)}
         correo={IDENTIDAD_COMERCIANTE.correo}
-        enlaces={ENLACES}
+        enlaces={enlaces}
       />
     </>
   )
