@@ -23,6 +23,12 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
          + "WHERE r.usuario = :usuario AND r.revokedAt IS NULL")
     void revokeAllByUsuario(Usuario usuario, LocalDateTime now);
 
+    /** H-41: cierra en una sola sentencia las sesiones desplazadas por el límite de dispositivos. */
+    @Modifying
+    @Query("UPDATE RefreshToken r SET r.revokedAt = :now, r.motivoRevocacion = :motivo "
+         + "WHERE r.id IN :ids AND r.revokedAt IS NULL")
+    void revocarPorIds(List<Long> ids, String motivo, LocalDateTime now);
+
     /** H-41: sesiones vivas del usuario, la más vieja primero (id creciente = emitida antes). */
     @Query("SELECT r FROM RefreshToken r WHERE r.usuario = :usuario AND r.revokedAt IS NULL "
          + "AND r.expiresAt > :now ORDER BY r.id ASC")

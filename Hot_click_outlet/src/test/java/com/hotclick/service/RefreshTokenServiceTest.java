@@ -190,9 +190,8 @@ class RefreshTokenServiceTest {
 
         RefreshToken nueva = service.crear(testUser);
 
-        assertThat(activas.get(0).getRevokedAt()).isNotNull();
-        assertThat(activas.get(0).getMotivoRevocacion()).isEqualTo(RefreshTokenService.MOTIVO_LIMITE);
-        assertThat(activas.subList(1, 5)).allSatisfy(rt -> assertThat(rt.isRevoked()).isFalse());
+        // Solo la más vieja (id 1), en una sola sentencia y con motivo LIMITE_DISPOSITIVOS.
+        verify(repo).revocarPorIds(eq(List.of(1L)), eq(RefreshTokenService.MOTIVO_LIMITE), any(LocalDateTime.class));
         assertThat(nueva.getRawToken()).isNotBlank();
         verify(repo, never()).revokeAllByUsuario(any(), any());
     }
@@ -206,7 +205,7 @@ class RefreshTokenServiceTest {
 
         service.crear(testUser, 9L);
 
-        assertThat(activas).allSatisfy(rt -> assertThat(rt.isRevoked()).isFalse());
+        verify(repo, never()).revocarPorIds(any(), any(), any());
         verify(repo, times(1)).save(any(RefreshToken.class)); // solo la nueva
     }
 

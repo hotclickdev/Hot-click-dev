@@ -75,9 +75,10 @@ public class RefreshTokenService {
         LocalDateTime now = LocalDateTime.now(Constants.ZONA_CR);
         revocarSesionDeEsteNavegador(usuario, now);
         List<RefreshToken> activas = repo.findActivasByUsuario(usuario, now);
-        int sobran = activas.size() - (MAX_SESIONES - 1);
-        for (int i = 0; i < sobran; i++) {
-            marcarRevocado(activas.get(i), MOTIVO_LIMITE, now);
+        int sobran = Math.max(0, activas.size() - (MAX_SESIONES - 1));
+        List<Long> desplazadas = activas.subList(0, sobran).stream().map(RefreshToken::getId).toList();
+        if (!desplazadas.isEmpty()) {
+            repo.revocarPorIds(desplazadas, MOTIVO_LIMITE, now);
         }
         return persistNew(usuario, empresaActivaId);
     }
