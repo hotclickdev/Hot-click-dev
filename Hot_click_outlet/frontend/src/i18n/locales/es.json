@@ -2289,6 +2289,12 @@
     "verFavoritos": "Ver favoritos",
     "cerrar": "Cerrar"
   },
+  "productoVendedor": {
+    "bajoCosto": {
+      "titulo": "Vendés por debajo de tu costo.",
+      "detalle": "El precio de venta es menor que el de compra. Revisalo; si es a propósito, podés seguir."
+    }
+  },
   "contenido": {
     "menu": "Contenido",
     "titulo": "Contenido",

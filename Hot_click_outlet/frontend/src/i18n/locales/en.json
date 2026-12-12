@@ -2289,6 +2289,12 @@
     "verFavoritos": "View favorites",
     "cerrar": "Close"
   },
+  "productoVendedor": {
+    "bajoCosto": {
+      "titulo": "You're selling below your cost.",
+      "detalle": "The sale price is lower than the purchase price. Check it; if it's on purpose, you can continue."
+    }
+  },
   "contenido": {
     "menu": "Content",
     "titulo": "Content",

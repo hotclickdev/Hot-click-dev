@@ -5,6 +5,7 @@ import ChipsBodegaProducto from './ChipsBodegaProducto'
 import ChipsCategoriaVendedor from './ChipsCategoriaVendedor'
 import StepperNumero from './motion/StepperNumero'
 import ZonaFotoProducto from './ZonaFotoProducto'
+import AvisoVentaBajoCosto from './AvisoVentaBajoCosto'
 import type { ModoPrecioPersonalizado } from './personalizadoProductoHelpers'
 
 const ESTADOS = ['Publicado', 'Pausado'] as const
@@ -115,6 +116,7 @@ export default function PasosProductoVendedor({
             onChange={onVentaChange}
             placeholder={editar ? undefined : '₡ 0'}
           />
+          <AvisoVentaBajoCosto compra={compra} venta={venta} />
         </div>
       ) : null}
       {idPaso === 'cobro' ? (
