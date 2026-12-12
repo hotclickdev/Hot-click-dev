@@ -10,7 +10,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -163,13 +162,12 @@ class RefreshTokenServiceTest {
         String raw = "tok-to-revoke";
         RefreshToken rt = buildValidToken(raw);
         when(repo.findByToken(RefreshTokenService.hashToken(raw))).thenReturn(Optional.of(rt));
-        when(repo.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         service.revocar(raw);
 
-        ArgumentCaptor<RefreshToken> captor = ArgumentCaptor.forClass(RefreshToken.class);
-        verify(repo).save(captor.capture());
-        assertThat(captor.getValue().getRevokedAt()).isNotNull();
+        // Entidad gestionada dentro de @Transactional: el cambio se escribe al cerrar la transacción.
+        assertThat(rt.getRevokedAt()).isNotNull();
+        assertThat(rt.getMotivoRevocacion()).isEqualTo(RefreshTokenService.MOTIVO_LOGOUT);
     }
 
     @Test
@@ -250,7 +248,6 @@ class RefreshTokenServiceTest {
         String raw = "este-dispositivo";
         RefreshToken rt = buildValidToken(raw);
         when(repo.findByToken(RefreshTokenService.hashToken(raw))).thenReturn(Optional.of(rt));
-        when(repo.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         service.revocar(raw);
 

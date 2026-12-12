@@ -132,10 +132,13 @@ public class RefreshTokenService {
             .ifPresent(rt -> marcarRevocado(rt, MOTIVO_LOGOUT, LocalDateTime.now(Constants.ZONA_CR)));
     }
 
-    private void marcarRevocado(RefreshToken rt, String motivo, LocalDateTime now) {
+    /**
+     * Solo se llama dentro de métodos {@code @Transactional} con {@code rt} recién leído del repositorio (entidad
+     * gestionada): Hibernate escribe el cambio al cerrar la transacción, sin un save aparte.
+     */
+    private static void marcarRevocado(RefreshToken rt, String motivo, LocalDateTime now) {
         rt.setRevokedAt(now);
         rt.setMotivoRevocacion(motivo);
-        repo.save(rt);
     }
 
     /**
