@@ -179,6 +179,23 @@ class EncargoServiceTest {
     }
 
     @Test
+    @DisplayName("kpisDelTenant (H-69): una cotización enviada de ₡15.000 sin pagar cuenta como «por pagar»")
+    void kpis_cotizacionEnviadaSinPagarCuentaComoPorPagar() {
+        when(companyScope.getCurrentEmpresaIdOrOwn()).thenReturn(7L);
+        when(encargoRepo.countByEmpresaIdAndEstado(eq(7L), anyString())).thenReturn(0L);
+        when(encargoRepo.countByEmpresaIdAndEstado(7L, EncargoPersonalizado.ESTADO_APROBADO)).thenReturn(1L);
+        when(encargoRepo.promedioPrecioCotizado(7L)).thenReturn(15000.0);
+
+        var kpis = service.kpisDelTenant().toMap();
+
+        assertThat(kpis.get("porPagar")).isEqualTo(1L);
+        // Lo que ya existía no cambia: APROBADO sigue siendo «aprobados» y PENDIENTE_PAGO (pago iniciado) sigue en 0.
+        assertThat(kpis.get("aprobados")).isEqualTo(1L);
+        assertThat(kpis.get("pendientePago")).isEqualTo(0L);
+        assertThat(kpis.get("ticketPromedioCotizado")).isEqualTo(15000L);
+    }
+
+    @Test
     @DisplayName("crear: presupuesto RANGO del cliente")
     void crear_presupuestoRango_ok() {
         when(productoRepo.findById(42L)).thenReturn(Optional.of(productoCotizacion));
