@@ -172,6 +172,11 @@ async function consolaConEscrituras(page: Page) {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: { contenido: [FACTURA_RECIBIDA], pagina: 0, totalPaginas: 1, total: 1 } }) })
       return
     }
+    if (/\/admin\/facturas-negocio\/\d+\/(aprobar|rechazar)/.test(url) && req.method() === 'POST') {
+      // El servidor devuelve la factura actualizada; aquí queda igual para poder probar aprobar y luego rechazar.
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: FACTURA_RECIBIDA }) })
+      return
+    }
     if (url.includes('/admin/configuracion/fiscal')) data = REGLAS_FISCALES
     if (url.includes('/admin/configuracion/onvo-cobro')) data = { cobroANombreNegocio: false, enlacesPago: false }
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data }) })
