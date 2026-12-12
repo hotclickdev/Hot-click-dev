@@ -15,11 +15,13 @@ import { BannerTienda, CategoriaParaDescubrir, FilaProductos, ListaCompacta, Pro
 import TarjetaContenido from './TarjetaContenido'
 import { useContenidoLista } from './useContenidoLista'
 import {
-  componerPagina, elegirCategoriaDestacada, elegirContenido, favoritas, filtrosActivos, modoPorPagina, ofertasDeLaSemana, quitarFiltro,
+  componerPagina, desfaseCascada, elegirCategoriaDestacada, elegirContenido, favoritas, filtrosActivos, modoPorPagina, ofertasDeLaSemana, quitarFiltro,
 } from './navV2Helpers'
 
 const MARGEN = 'px-4 lg:px-8 xl:px-[max(120px,calc((100%_-_1200px)/2))]'
 const GRILLA = 'grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(167px,1fr))] sm:gap-4'
+/** Muro en cascada del celular (D-04): la columna derecha baja media fila; en PC la grilla queda igual. */
+const DESFASE_CELULAR = 'max-sm:translate-y-6'
 
 function etiquetaChip(chip: ChipEntendi, t: (k: string, o?: Record<string, unknown>) => string): string {
   if (chip.tipo === 'precio') {
@@ -75,6 +77,9 @@ export default function VistaProductos() {
     }),
     [filteredSlice, modo, filtered, contenidos, filterViewPage, categoriaDestacada],
   )
+  const desfase = useMemo(() => desfaseCascada(bloques), [bloques])
+  // Tras un producto desplazado, la pieza de ancho completo que sigue deja espacio para que no se encimen.
+  const trasCascada = (i: number) => (i > 0 && desfase[i - 1] ? 'max-sm:mt-6' : '')
 
   const mostrarFilas = filterViewPage === 0 && chips.length === 0
   const ofertas = mostrarFilas ? ofertasDeLaSemana(filtered) : []
@@ -169,22 +174,25 @@ export default function VistaProductos() {
               <button type="button" onClick={clearFilters} className="text-[14px] font-semibold text-hc-blue-600">{t('navegacionV2.productos.limpiar')}</button>
             </div>
           ) : (
-            <ul data-modo={modo} className={GRILLA}>
-              {bloques.map((b) => (
+            <ul data-modo={modo} data-cascada="celular" className={`${GRILLA} max-sm:pb-6`}>
+              {bloques.map((b, i) => {
+                const tras = trasCascada(i)
+                return (
                 <Fragment key={`${b.tipo}-${'producto' in b ? b.producto.id : 'tienda' in b ? b.tienda.slug : 'contenido' in b ? b.contenido.id : 'categoria' in b ? b.categoria.id : 'lista'}`}>
-                  {b.tipo === 'producto' && <li><ProductCard product={b.producto} className="h-full" /></li>}
-                  {b.tipo === 'grande' && <li className="col-span-2 flex"><ProductoGrande producto={b.producto} etiqueta={b.etiqueta} /></li>}
-                  {b.tipo === 'tienda' && <li className="col-span-full"><BannerTienda tienda={b.tienda} /></li>}
-                  {b.tipo === 'lista' && <li className="col-span-full"><ListaCompacta productos={b.productos} /></li>}
-                  {b.tipo === 'categoria' && <li className="col-span-2 flex"><CategoriaParaDescubrir categoria={b.categoria} onElegir={(id) => { setCategory(id); globalThis.scrollTo({ top: 0, behavior: 'smooth' }) }} /></li>}
+                  {b.tipo === 'producto' && <li className={desfase[i] ? DESFASE_CELULAR : undefined}><ProductCard product={b.producto} className="h-full" /></li>}
+                  {b.tipo === 'grande' && <li className={`col-span-2 flex ${tras}`}><ProductoGrande producto={b.producto} etiqueta={b.etiqueta} /></li>}
+                  {b.tipo === 'tienda' && <li className={`col-span-full ${tras}`}><BannerTienda tienda={b.tienda} /></li>}
+                  {b.tipo === 'lista' && <li className={`col-span-full ${tras}`}><ListaCompacta productos={b.productos} /></li>}
+                  {b.tipo === 'categoria' && <li className={`col-span-2 flex ${tras}`}><CategoriaParaDescubrir categoria={b.categoria} onElegir={(id) => { setCategory(id); globalThis.scrollTo({ top: 0, behavior: 'smooth' }) }} /></li>}
                   {b.tipo === 'contenido' && (
-                    <li className="col-span-full flex flex-col gap-2">
+                    <li className={`col-span-full flex flex-col gap-2 ${tras}`}>
                       <h2 className="font-display text-[18px] font-bold leading-[23px] text-hc-n-900">{t('navegacionV2.explorar.detras')}</h2>
                       <TarjetaContenido contenido={b.contenido} grande />
                     </li>
                   )}
                 </Fragment>
-              ))}
+                )
+              })}
             </ul>
           )}
 
