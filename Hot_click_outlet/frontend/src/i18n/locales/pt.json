@@ -197,7 +197,8 @@
       "verTienda": "Ver loja",
       "descubri": "Para descobrir",
       "verCategoria": "Ver {{categoria}}",
-      "cantidad": "{{count}} produtos",
+      "cantidad_one": "{{count}} produto",
+      "cantidad_other": "{{count}} produtos",
       "listaTitulo": "Mais para ver",
       "agregar": "Adicionar",
       "paginacionAria": "Páginas de produtos",
@@ -205,7 +206,8 @@
       "anterior": "Anterior",
       "siguiente": "Próxima",
       "vacio": "Não encontramos produtos com esses filtros.",
-      "cargando": "Carregando produtos"
+      "cargando": "Carregando produtos",
+      "errorCarga": "Não conseguimos carregar os produtos. Verifique sua conexão."
     },
     "explorar": {
       "tiendaDestacada": "Loja em destaque",
@@ -223,11 +225,13 @@
       "tiendasNuevas": "Lojas novas",
       "paraVos": "Para você",
       "paraVosNota": "Conteúdo e produtos para você descobrir algo diferente",
-      "vistas": "{{count}} visualizações",
+      "vistas_one": "{{count}} visualização",
+      "vistas_other": "{{count}} visualizações",
       "porTienda": "Por {{tienda}}",
       "sinContenido": "Ainda não há conteúdo deste tipo.",
       "verContenido": "Ver conteúdo",
-      "productosTienda": "{{count}} produtos",
+      "productosTienda_one": "{{count}} produto",
+      "productosTienda_other": "{{count}} produtos",
       "cargando": "Carregando"
     },
     "contenido": {
@@ -256,7 +260,8 @@
       "reproducir": "Reproduzir {{titulo}}",
       "videoDe": "Vídeo de {{titulo}}",
       "verVideo": "Ver o vídeo",
-      "vistas": "{{count}} visualizações",
+      "vistas_one": "{{count}} visualização",
+      "vistas_other": "{{count}} visualizações",
       "imagen": "Imagem de {{titulo}}",
       "tipos": {
         "DETRAS": "Bastidores",

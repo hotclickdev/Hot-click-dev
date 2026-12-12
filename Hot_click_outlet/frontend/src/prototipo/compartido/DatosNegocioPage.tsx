@@ -12,7 +12,7 @@ import { Campo, Chip, EncabezadoPagina } from './ui'
 import { useSellerRuta } from './SellerPlanContext'
 import SelectorEstiloTienda from '@/pages/tienda/SelectorEstiloTienda'
 import { esEstiloTienda } from '@/pages/tienda/tiendaTheme'
-import { navegacionV2Activa } from '@/config/featureFlags'
+import { fichaV2Activa } from '@/config/featureFlags'
 import iconCamara from './assets/icon-camara.svg'
 import {
   CATEGORIAS_NEGOCIO,
@@ -54,7 +54,7 @@ export function DatosNegocioPage({
   const [form, setForm] = useState<FormNegocio>(FORM_NEGOCIO_INICIAL)
   const [descRaw, setDescRaw] = useState('')
   const [estilo, setEstilo] = useState('')
-  const v2 = navegacionV2Activa()
+  const v2 = fichaV2Activa()
   const [cargando, setCargando] = useState(true)
   const [guardando, setGuardando] = useState(false)
   const idPaso = PASOS[paso]?.id

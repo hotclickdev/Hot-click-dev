@@ -45,7 +45,7 @@ export default function ReproductorContenido({ contenido }: { contenido: Conteni
         <button type="button" onClick={() => setActivo(true)} aria-label={t('navegacionV2.contenido.reproducir', { titulo: contenido.titulo })} className={`${caja} block aspect-video`}>
           {(video.miniatura ?? portada) && <img src={video.miniatura ?? portada ?? undefined} alt="" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />}
           <span aria-hidden="true" className="absolute left-1/2 top-1/2 flex size-[60px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-hc-n-900/80">
-            <svg viewBox="0 0 24 24" className="size-[30px]"><path d="M9 6.8v10.4c0 .6.7 1 1.2.6l8-5.2a.7.7 0 0 0 0-1.2l-8-5.2c-.5-.4-1.2 0-1.2.6z" fill="#fff" /></svg>
+            <svg viewBox="0 0 24 24" className="size-[30px] text-hc-n-0"><path d="M9 6.8v10.4c0 .6.7 1 1.2.6l8-5.2a.7.7 0 0 0 0-1.2l-8-5.2c-.5-.4-1.2 0-1.2.6z" fill="currentColor" /></svg>
           </span>
         </button>
       )

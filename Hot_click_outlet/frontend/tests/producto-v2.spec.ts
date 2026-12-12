@@ -3,7 +3,7 @@ import { test, expect, type Page, type Route } from '@playwright/test'
 test.use(process.env.CI ? {} : { channel: 'chrome' })
 
 /**
- * PR 4 (interruptor VITE_FF_NAVEGACION_V2, encendido solo en el servidor Vite de este config):
+ * PR 4 (interruptor VITE_FF_FICHA_V2, encendido solo en el servidor Vite de playwright.config.ts):
  * ficha de producto con asesor en línea, pestañas y «Visto en redes»; perfil de tienda con estilo panadería.
  * Todo con la API simulada: no hay llamadas reales al asistente.
  */
