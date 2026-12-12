@@ -36,6 +36,8 @@ export type EncargoKpis = {
   pendientes: number
   aprobados: number
   pendientePago: number
+  /** APROBADO (cotización enviada sin pagar) + PENDIENTE_PAGO (pago iniciado): lo que el vendedor espera cobrar. */
+  porPagar: number
   pagados: number
   rechazados: number
   vencidos: number

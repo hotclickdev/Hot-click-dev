@@ -138,7 +138,7 @@ export default function EncargosPanel({
       {!venta && mostrarKpis && kpis ? (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <KpiCard label="Pendientes" valor={kpis.pendientes} destacado />
-          <KpiCard label="Por pagar" valor={kpis.pendientePago} />
+          <KpiCard label="Por pagar" valor={kpis.porPagar} />
           <KpiCard label="Pagados" valor={kpis.pagados} />
           <KpiCard label="Ticket prom." valor={formatPrice(kpis.ticketPromedioCotizado)} />
         </div>

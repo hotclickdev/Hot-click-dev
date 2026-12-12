@@ -56,7 +56,7 @@ export default function ReportesPage() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <Kpi etiqueta="Pendientes de cotizar" valor={String(encargosKpis.pendientes)} destacado={encargosKpis.pendientes > 0} />
-              <Kpi etiqueta="Por pagar" valor={String(encargosKpis.pendientePago)} />
+              <Kpi etiqueta="Por pagar" valor={String(encargosKpis.porPagar)} />
               <Kpi etiqueta="Pagados" valor={String(encargosKpis.pagados)} />
               <Kpi
                 etiqueta="Conversión cotización → pago"
