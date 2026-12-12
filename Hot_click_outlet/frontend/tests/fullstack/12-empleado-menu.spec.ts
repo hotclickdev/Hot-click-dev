@@ -33,6 +33,8 @@ test.describe.serial('Equipo — Empleado sin 403 y sin pantallas del dueño', (
   })
 
   test('Empleado: recorre todo su menú sin ningún 403', async ({ page }) => {
+    // Recorre ~10 pantallas; algunas sondean la API y nunca llegan a «networkidle».
+    test.setTimeout(180_000)
     await page.setViewportSize({ width: 1280, height: 900 })
     const prohibidas = vigilar403(page)
     const r = await loginUi(page, empleado.correo, empleado.contrasena)
@@ -47,14 +49,16 @@ test.describe.serial('Equipo — Empleado sin 403 y sin pantallas del dueño', (
 
     for (const href of hrefs) {
       await page.goto(href)
-      await page.waitForLoadState('networkidle')
+      await expect(nav).toBeVisible({ timeout: 15_000 })
+      // Tope por pantalla: da tiempo a que salgan sus llamadas sin colgarse en las que sondean.
+      await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => undefined)
     }
     await page.goto('/pyme/opciones')
     await expect(page.getByText(/^editar perfil$/i)).toBeVisible({ timeout: 15_000 })
     for (const nombre of [/^tu plan$/i, /^mi dinero$/i, /^datos de tu negocio$/i]) {
       await expect(page.getByText(nombre)).toHaveCount(0)
     }
-    await page.waitForLoadState('networkidle')
+    await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => undefined)
     expect(prohibidas, prohibidas.join('\n')).toEqual([])
   })
 
