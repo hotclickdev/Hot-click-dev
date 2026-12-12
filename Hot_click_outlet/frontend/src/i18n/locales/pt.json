@@ -2643,6 +2643,11 @@
       "vigenciaVence_other": "{{count}} dias restantes · vence em {{fecha}}"
     }
   },
+  "membresiaVenta": {
+    "titulo": "Ative sua assinatura para vender",
+    "detalle": "Você já pode preparar sua loja: produtos, depósitos e dados. O caixa e os pedidos são liberados quando você pagar sua assinatura.",
+    "verPlan": "Ver seu plano"
+  },
   "adminOrders": {
     "title": "Pedidos",
     "filterAll": "Todos",

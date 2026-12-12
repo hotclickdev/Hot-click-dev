@@ -124,7 +124,8 @@ public class OrdenCompraController {
 
     private ResponseEntity<?> denegarSiSinCompras() {
         if (!companyScope.isAdminIT() && !tenantService.tieneFeature("compras")) {
-            return ResponseEntity.status(403).body(ResponseDTO.error(MSG_REQUIERE_COMPRAS));
+            // H-37: si ya tiene el plan pero no pagó la membresía, el problema es el pago, no el plan.
+            return ResponseEntity.status(403).body(ResponseDTO.error(tenantService.mensajeSinFeature(MSG_REQUIERE_COMPRAS)));
         }
         return null;
     }

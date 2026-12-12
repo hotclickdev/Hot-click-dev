@@ -2643,6 +2643,11 @@
       "vigenciaVence_other": "{{count}} days left · expires {{fecha}}"
     }
   },
+  "membresiaVenta": {
+    "titulo": "Activate your membership to sell",
+    "detalle": "You can already set up your store: products, warehouses and details. The register and orders unlock once you pay your membership.",
+    "verPlan": "See your plan"
+  },
   "adminOrders": {
     "title": "Orders",
     "filterAll": "All",
