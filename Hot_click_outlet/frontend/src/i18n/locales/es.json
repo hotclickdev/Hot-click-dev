@@ -1294,6 +1294,7 @@
       "encomiendaNotaEscritorio": "Encomienda: según la empresa de buses o transporte y el destino; te confirmamos el monto por WhatsApp. El retiro en tienda aparece en cada paquete cuya tienda lo permite.",
       "varia": "Varía",
       "gratis": "Gratis",
+      "envioSeCalcula": "Se calcula con tu dirección",
       "pagoTitulo": "¿Cómo querés pagar?",
       "sinpe": "SINPE Móvil",
       "tarjeta": "Tarjeta",
@@ -3732,6 +3733,7 @@
     "tarjeta": {
       "quedan": "Quedan {{count}}",
       "agregar": "Agregar {{nombre}} a tu pedido",
+      "solicitarEncargo": "Solicitar encargo de {{nombre}}",
       "agregado": "{{nombre}} se agregó a tu pedido",
       "favoritoAgregar": "Guardar {{nombre}} en favoritos",
       "favoritoQuitar": "Quitar {{nombre}} de favoritos",

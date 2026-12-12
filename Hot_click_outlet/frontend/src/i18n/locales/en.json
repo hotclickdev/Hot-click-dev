@@ -1294,6 +1294,7 @@
       "encomiendaNotaEscritorio": "Courier: depends on the bus or transport company and the destination; we confirm the amount by WhatsApp. Store pickup shows up in each package whose store allows it.",
       "varia": "Varies",
       "gratis": "Free",
+      "envioSeCalcula": "Calculated with your address",
       "pagoTitulo": "How do you want to pay?",
       "sinpe": "SINPE Móvil",
       "tarjeta": "Card",
@@ -3732,6 +3733,7 @@
     "tarjeta": {
       "quedan": "{{count}} left",
       "agregar": "Add {{nombre}} to your order",
+      "solicitarEncargo": "Request a custom order for {{nombre}}",
       "agregado": "{{nombre}} was added to your order",
       "favoritoAgregar": "Save {{nombre}} to favorites",
       "favoritoQuitar": "Remove {{nombre}} from favorites",
