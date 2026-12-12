@@ -1,1 +1,0 @@
-import{J as e,K as t,lt as n}from"./index-C7_3MwdJ.js";import{t as r}from"./avisarTopeCarrito-B6valt-A.js";import{r as i}from"./paquetesCompra-aDas7Vac.js";function a(){let a=e(e=>e.addItem),o=t(e=>e.mostrar),s=n();return(t,n=1)=>{let c=i(e.getState().items,t);r(a(t,n),e=>s({message:e,type:`error`}))&&o({producto:t,cantidad:n,mismoPaquete:c})}}export{a as t};
