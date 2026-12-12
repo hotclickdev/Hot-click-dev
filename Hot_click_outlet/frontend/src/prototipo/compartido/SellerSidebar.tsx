@@ -20,20 +20,17 @@ import { useEncargosPendientesCount } from '@/features/encargos/useEncargos'
 import NegocioPertenenciaChip from './NegocioPertenenciaChip'
 import PrototipoSidebarNav, { type GrupoNav, type ItemNav } from './PrototipoSidebarNav'
 import { useSellerPlan, useSellerRuta } from './SellerPlanContext'
-import type { PlanConfig } from './plan'
+import { extrasPlan, type PlanConfig } from './plan'
 import { useCerrarSesion } from '@/hooks/useCerrarSesion'
 import { puedeSegmento } from '@/utils/capacidades'
 
 /** Ítem con el segmento de ruta que lo identifica, para filtrarlo por capacidad antes de armar el `to`. */
 type ItemSeg = Omit<ItemNav, 'to'> & { seg: string }
 
-function itemPlanExtra(plan: PlanConfig): ItemSeg {
-  const esPlus = plan.id === 'negocioPlus'
-  return {
-    seg: plan.extraOpcion.to,
-    etiqueta: esPlus ? 'Sucursales' : 'Equipo',
-    Icono: esPlus ? BuildingOffice2Icon : UserGroupIcon,
-  }
+function itemsPlanExtra(plan: PlanConfig): ItemSeg[] {
+  return extrasPlan(plan).map((e) => e.to === 'sucursales'
+    ? { seg: e.to, etiqueta: 'Sucursales', Icono: BuildingOffice2Icon }
+    : { seg: e.to, etiqueta: 'Equipo', Icono: UserGroupIcon })
 }
 
 function gruposSeller(
@@ -43,7 +40,7 @@ function gruposSeller(
   etiquetaContenido: string,
   puedeSeg: (segmento: string) => boolean = () => true,
 ): GrupoNav[] {
-  const extra = plan.id === 'emprendedor' ? [] : [itemPlanExtra(plan)]
+  const extra = itemsPlanExtra(plan)
   const grupos: { titulo: string; items: ItemSeg[] }[] = [
     {
       titulo: 'Operar',

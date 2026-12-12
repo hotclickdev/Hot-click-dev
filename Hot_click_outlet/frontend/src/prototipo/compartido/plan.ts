@@ -47,6 +47,18 @@ export const PLAN_NEGOCIO_PLUS: PlanConfig = {
   usuario: 'qa.negocioplus.demo',
 }
 
+const EXTRA_EQUIPO: ExtraOpcion = { label: 'Mi equipo', to: 'equipo' }
+
+/**
+ * Pantallas propias del plan en el menú y en Opciones. H-76: Negocio Plus tiene equipo (incluye todo lo de PyME)
+ * además de sucursales; antes el menú solo mostraba Sucursales y `/negocio-plus/equipo` quedaba en blanco.
+ */
+export function extrasPlan(plan: PlanConfig): ExtraOpcion[] {
+  if (plan.id === 'emprendedor') return []
+  if (plan.id === 'negocioPlus') return [EXTRA_EQUIPO, plan.extraOpcion]
+  return [plan.extraOpcion]
+}
+
 export function rutaSeller(basePath: string, segmento = ''): string {
   if (!segmento) return basePath
   return `${basePath}/${segmento.replace(/^\//, '')}`
