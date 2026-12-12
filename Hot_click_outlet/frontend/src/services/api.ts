@@ -4,6 +4,7 @@ import { rutaLoginConRetorno } from '@/utils/authRedirect'
 import type { AuthPersistido } from '@/types/auth'
 import type { ResponseDTO } from '@/types/api'
 import { quitarContentTypeSiFormData } from './apiMultipart'
+import { esCierrePorOtroDispositivo, guardarAvisoOtroDispositivo } from '@/utils/avisoSesionCerrada'
 import { esErrorSuscripcionImpaga, useSuspensionStore } from '@/features/suspension/suspensionImpaga'
 
 type RetryConfig = InternalAxiosRequestConfig & { _retry?: boolean }
@@ -78,8 +79,9 @@ api.interceptors.response.use(
           original.headers.Authorization = `Bearer ${data.accessToken}`
           return api(original)
         }
-      } catch {
-        // Refresh falló → logout completo
+      } catch (refreshErr) {
+        // Refresh falló → logout completo. H-41: si lo cerró el límite de dispositivos, el login lo explica.
+        if (esCierrePorOtroDispositivo(refreshErr)) guardarAvisoOtroDispositivo()
       }
 
       localStorage.removeItem('hotclick-auth')

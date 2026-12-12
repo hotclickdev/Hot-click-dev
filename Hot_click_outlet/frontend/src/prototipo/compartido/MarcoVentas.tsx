@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { RUTA_EMPRENDEDOR } from '@/utils/planPaths'
 import { CAMINOS_ENCARGO, CAMINOS_PEDIDO, type CaminoVenta } from './ventaLlegada'
 
@@ -9,6 +10,7 @@ type Lado = 'pedidos' | 'encargos'
  * El control sale del segmentado del manual de marca; la lista, de la tarjeta de 14px.
  */
 export default function MarcoVentas({ lado }: { lado: Lado }) {
+  const { t } = useTranslation()
   const caminos = lado === 'pedidos' ? CAMINOS_PEDIDO : CAMINOS_ENCARGO
   const bajada = lado === 'pedidos'
     ? 'Ventas ya cobradas o por despachar.'
@@ -25,7 +27,7 @@ export default function MarcoVentas({ lado }: { lado: Lado }) {
         <Pestana to={`${RUTA_EMPRENDEDOR}/encargos`} activo={lado === 'encargos'}>Encargos</Pestana>
       </nav>
       <section className="rounded-[14px] border border-hc-border bg-hc-surface p-3.5">
-        <h2 className="font-display text-[15px] font-bold">Cómo llegan los datos</h2>
+        <h2 className="font-display text-[15px] font-bold">{t('admin.vendedor.ventas.comoLleganDatos')}</h2>
         <ul className="mt-2 flex flex-col gap-2">
           {caminos.map((camino) => (
             <Camino key={camino.titulo} camino={camino} />

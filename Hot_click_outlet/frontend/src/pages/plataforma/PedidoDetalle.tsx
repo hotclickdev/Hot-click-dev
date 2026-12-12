@@ -4,6 +4,7 @@ import { orderService } from '@/services/orderService'
 import { consolaService, objetoDe } from './consola'
 import { campoLista, texto, type Fila } from './normalizar'
 import { enlaceWhatsapp } from './whatsapp'
+import { estadoPedido } from './textos'
 import { Aviso, BOTON_PRIMARIO, BOTON_SECUNDARIO, Carga, Chip, Marco, TARJETA } from './piezas'
 import { formatPrice } from '@/utils/format'
 import useAuthStore from '@/store/authStore'
@@ -43,7 +44,7 @@ function Cuerpo({ id, fila, onCambio }: { id: string; fila: Fila; onCambio: () =
       <p className="text-sm text-hc-n-600">Pedidos / Detalle</p>
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="font-display text-[28px] font-extrabold leading-8">{texto(fila.numero, `Pedido ${id}`)}</h1>
-        <Chip tono="azul">{texto(fila.estado, '—')}</Chip>
+        <Chip tono="azul">{estadoPedido(texto(fila.estado))}</Chip>
       </div>
       <Marco
         principal={

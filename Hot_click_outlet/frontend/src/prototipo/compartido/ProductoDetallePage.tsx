@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { formatoColon } from '@/theme/formatoColon'
 import { productoPorId } from './mock'
 import { Boton } from './ui'
@@ -9,6 +10,7 @@ import EntradaPagina from './motion/EntradaPagina'
  * Detalle público de producto (Figma 61:497).
  */
 export default function ProductoDetallePage() {
+  const { t } = useTranslation()
   const { id } = useParams()
   const ruta = useSellerRuta()
   const producto = id ? productoPorId(id) : undefined
@@ -45,7 +47,7 @@ export default function ProductoDetallePage() {
           <p className="mt-4 rounded-xl bg-hc-surface-2 px-3 py-2.5 text-sm">
             Vendido por <span className="font-medium">Tienda QA2 Emprendedor</span>
           </p>
-          <h2 className="mt-5 text-sm font-semibold">Descripción</h2>
+          <h2 className="mt-5 text-sm font-semibold">{t('admin.vendedor.producto.descripcion')}</h2>
           <p className="mt-2 text-sm text-hc-muted">{producto.descripcion}</p>
           <div className="mt-6">
             <Boton to={ruta(`carrito?producto=${producto.id}`)}>Comprar ahora</Boton>

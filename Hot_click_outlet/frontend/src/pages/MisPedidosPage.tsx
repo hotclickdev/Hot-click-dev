@@ -3,16 +3,16 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import MainLayout from '@/layouts/MainLayout'
 import Spinner from '@/components/ui/Spinner'
+import PantallaSinConexion from '@/components/comprador/estados/PantallaSinConexion'
 import useAuthStore from '@/store/authStore'
-import { orderService } from '@/services/orderService'
-import { useToast } from '@/components/ui/Toast'
 import ListaPedidosComprador from './pedidos/ListaPedidosComprador'
 import DetallePedidoComprador from './pedidos/DetallePedidoComprador'
 import PedidosEmptyState from './pedidos/PedidosEmptyState'
 import {
   pedidoPorNumero, pedidosDelComprador, type FiltroPedidos,
 } from './pedidos/pedidoVistaHelpers'
-import { pedidosDesdeRespuesta } from './pedidos/pedidoHelpers'
+import { cargarHistorialComprador } from './pedidos/historialComprador'
+import { vistaMisPedidos } from './pedidos/vistaMisPedidos'
 import type { PedidoCliente } from './pedidos/pedidoHelpers'
 import { etiquetaPedido } from './perfil/cuenta/cuentaHelpers'
 
@@ -20,62 +20,56 @@ import { etiquetaPedido } from './perfil/cuenta/cuentaHelpers'
 export default function MisPedidosPage() {
   const navigate = useNavigate()
   const { t } = useTranslation()
-  const toast = useToast()
   const [busqueda] = useSearchParams()
   const userId = useAuthStore((s) => s.userId)
   const token = useAuthStore((s) => s.token)
   const [orders, setOrders] = useState<PedidoCliente[]>([])
   const [loading, setLoading] = useState(true)
-  const [page, setPage] = useState(0)
-  const [totalPages, setTotalPages] = useState(1)
+  const [error, setError] = useState<unknown>(null)
+  const [intento, setIntento] = useState(0)
   const [filtro, setFiltro] = useState<FiltroPedidos>('todos')
 
   useEffect(() => {
     if (!token) { navigate('/login'); return }
     if (!userId) return
     let cancelado = false
-    orderService.getByUser(userId, page)
-      .then(({ data }) => {
-        if (cancelado) return
-        const { pedidos, totalPages: paginas } = pedidosDesdeRespuesta(data)
-        setOrders(pedidos)
-        setTotalPages(paginas)
-      })
-      .catch(() => { if (!cancelado) toast({ message: t('common.error'), type: 'error' }) })
+    cargarHistorialComprador(userId)
+      .then((todos) => { if (!cancelado) { setOrders(todos); setError(null) } })
+      .catch((e: unknown) => { if (!cancelado) setError(e ?? new Error('historial')) })
       .finally(() => { if (!cancelado) setLoading(false) })
     return () => { cancelado = true }
-  }, [userId, token, page, navigate, toast, t])
+  }, [userId, token, navigate, intento])
 
+  const reintentar = () => { setLoading(true); setError(null); setIntento((n) => n + 1) }
   const pedidos = useMemo(() => pedidosDelComprador(orders), [orders])
   const numeroDetalle = busqueda.get('pedido')
   const detalle = pedidoPorNumero(pedidos, numeroDetalle)
+  const vista = vistaMisPedidos({ cargando: loading, error, cantidad: pedidos.length, numeroDetalle, hayDetalle: detalle != null })
+
+  if (vista === 'sinConexion') return <PantallaSinConexion onReintentar={reintentar} />
 
   const cuerpo = (() => {
-    if (loading) return <div className="flex justify-center py-16"><Spinner variante="figma" /></div>
-    if (numeroDetalle) {
-      return detalle
-        ? <DetallePedidoComprador pedido={detalle} />
-        : <p className="px-4 py-10 text-center text-[13px] text-hc-n-600">{t('pedidoDetalle.noEncontrado')}</p>
-    }
-    if (pedidos.length === 0) return <PedidosEmptyState onVerProductos={() => navigate('/productos')} />
-    return (
-      <>
-        <ListaPedidosComprador pedidos={pedidos} filtro={filtro} onFiltro={setFiltro} />
-        {totalPages > 1 && (
-          <div className="flex items-center justify-center gap-3 pb-6">
-            <button type="button" disabled={page === 0} onClick={() => { setLoading(true); setPage((p) => p - 1) }}
-              className="rounded-full border border-hc-n-200 bg-hc-n-0 px-4 py-2 text-[13px] font-medium text-hc-n-900 disabled:opacity-45">
-              {t('common.previous')}
-            </button>
-            <span className="text-[13px] text-hc-n-600">{page + 1} / {totalPages}</span>
-            <button type="button" disabled={page >= totalPages - 1} onClick={() => { setLoading(true); setPage((p) => p + 1) }}
-              className="rounded-full border border-hc-n-200 bg-hc-n-0 px-4 py-2 text-[13px] font-medium text-hc-n-900 disabled:opacity-45">
-              {t('common.next')}
+    switch (vista) {
+      case 'cargando':
+        return <div className="flex justify-center py-16"><Spinner variante="figma" /></div>
+      case 'error':
+        return (
+          <div role="alert" className="flex flex-col items-center gap-3 px-4 py-10 text-center">
+            <p className="text-[13px] text-hc-n-600">{t('common.error')}</p>
+            <button type="button" onClick={reintentar} className="rounded-[12px] border border-hc-n-200 bg-hc-n-0 px-4 py-[10px] text-[14px] font-semibold text-hc-n-900">
+              {t('estadosComprador.reintentar')}
             </button>
           </div>
-        )}
-      </>
-    )
+        )
+      case 'detalle':
+        return detalle && <DetallePedidoComprador pedido={detalle} />
+      case 'noEncontrado':
+        return <p className="px-4 py-10 text-center text-[13px] text-hc-n-600">{t('pedidoDetalle.noEncontrado')}</p>
+      case 'vacio':
+        return <PedidosEmptyState onVerProductos={() => navigate('/productos')} />
+      default:
+        return <ListaPedidosComprador pedidos={pedidos} filtro={filtro} onFiltro={setFiltro} />
+    }
   })()
 
   const titulo = numeroDetalle && detalle

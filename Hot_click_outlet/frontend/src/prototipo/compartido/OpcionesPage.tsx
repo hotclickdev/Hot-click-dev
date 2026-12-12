@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
+import { useTranslation } from 'react-i18next'
 import { FilaOpcion } from './ui'
 import { useSellerPlan, useSellerRuta } from './SellerPlanContext'
 import { extrasPlan } from './plan'
@@ -35,6 +36,7 @@ function FILAS(extras: readonly { label: string; to: string }[]): FilaDef[] {
  * Datos del negocio ni Tu plan (capacidades del servidor).
  */
 export default function OpcionesPage() {
+  const { t } = useTranslation()
   const plan = useSellerPlan()
   const ruta = useSellerRuta()
   const puedeSeg = usePuedeSegmento()
@@ -48,8 +50,8 @@ export default function OpcionesPage() {
   return (
     <main className="px-5 pb-8 pt-[60px] md:px-12 md:py-12">
       <EntradaPagina>
-        <h1 className="font-display text-[22px] font-bold text-hc-text md:text-[28px]">Opciones</h1>
-        <p className="mt-0.5 text-xs text-hc-muted md:text-sm">Configuración de tu cuenta</p>
+        <h1 className="font-display text-[22px] font-bold text-hc-text md:text-[28px]">{t('admin.vendedor.opciones.titulo')}</h1>
+        <p className="mt-0.5 text-xs text-hc-muted md:text-sm">{t('admin.vendedor.opciones.subtitulo')}</p>
         <div className="mt-6 flex items-center gap-3 rounded-[14px] bg-hc-surface-2 p-3.5 md:max-w-[760px]">
           <div className="flex size-11 items-center justify-center rounded-full bg-hc-primary-boton text-base font-bold text-white">
             {userName.slice(0, 1).toUpperCase()}

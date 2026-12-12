@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import BrandLogo from '@/components/ui/BrandLogo'
 import TextoFlecha from '@/components/ui/TextoFlecha'
 import type { ReactNode } from 'react'
 
 /** Chrome de fondo, header y contenedor de `/registrar-negocio`. */
 export default function RegistrarNegocioLayout({ onSkip, children }: { onSkip: () => void; children: ReactNode }) {
+  const { t } = useTranslation()
   return (
     <div className="relative min-h-screen flex flex-col overflow-hidden" style={{ background: 'var(--hc-bg)' }}>
 
@@ -24,7 +26,7 @@ export default function RegistrarNegocioLayout({ onSkip, children }: { onSkip: (
           <BrandLogo size={28} wordmarkSize={15} />
         </Link>
         <button type="button" onClick={onSkip} className="hc-btn hc-btn-ghost hc-btn-sm">
-          <TextoFlecha>Hacer esto después</TextoFlecha>
+          <TextoFlecha>{t('register.negocio.hacerDespues')}</TextoFlecha>
         </button>
       </header>
 

@@ -11,3 +11,9 @@ export function contenidoActivo(): boolean {
 
 /** Navegación nueva del comprador («Mixto 4»): pestañas Marcas, Productos y Explorar en el inicio y `/contenido/:id`. */
 export const navegacionV2Activa = (): boolean => encendida(import.meta.env.VITE_FF_NAVEGACION_V2)
+
+/**
+ * Ficha de producto nueva (asesor en línea, «Lo importante», pestañas) y perfil de tienda con estilo propio (#732).
+ * Separada de la navegación (D-02) para poder encender una sin la otra.
+ */
+export const fichaV2Activa = (): boolean => encendida(import.meta.env.VITE_FF_FICHA_V2)

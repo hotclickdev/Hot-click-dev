@@ -59,6 +59,14 @@ export function gruposProductosVisibles(
   return grupos.filter((grupo) => grupo.items.length > 0)
 }
 
+/**
+ * Subtítulo de «Mis Productos»: el nombre del negocio de la sesión, o nada (QA C-15: salía «Outlet · qa2.emprendedor»,
+ * un usuario de prueba fijo del prototipo, a todo vendedor PyME o Negocio Plus).
+ */
+export function subtituloMisProductos(empresaNombre: string | null | undefined): string | undefined {
+  return empresaNombre?.trim() || undefined
+}
+
 export function aProductoListaItem(p: {
   id: string
   nombre: string

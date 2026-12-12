@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { formatPrice } from '@/utils/format'
 import ImagenPrivada from '@/components/ui/ImagenPrivada'
 import { formatTelefonoCR } from '@/utils/telefono'
@@ -34,6 +35,7 @@ type FulfillmentProps = Readonly<{
 }>
 
 function FulfillmentEstadoProduccion({ encargo, busy, onFulfillment }: FulfillmentProps) {
+  const { t } = useTranslation()
   const [pendiente, setPendiente] = useState<FulfillmentEstado | null>(null)
 
   useEffect(() => {
@@ -49,7 +51,7 @@ function FulfillmentEstadoProduccion({ encargo, busy, onFulfillment }: Fulfillme
 
   return (
     <div className="space-y-2 pt-2 border-t" style={{ borderColor: 'var(--hc-border)' }}>
-      <p className="text-xs font-medium" style={{ color: 'var(--hc-muted)' }}>Estado de producción</p>
+      <p className="text-xs font-medium" style={{ color: 'var(--hc-muted)' }}>{t('admin.encargos.estadoProduccion')}</p>
       <p className="text-sm">Actual: <strong>{encargo.estadoFulfillment ?? 'EN_PRODUCCION'}</strong></p>
       {pendiente ? (
         <div className="rounded-xl border p-3" style={{ borderColor: 'var(--hc-border)', background: 'var(--hc-surface-2, rgba(0,0,0,0.02))' }}>

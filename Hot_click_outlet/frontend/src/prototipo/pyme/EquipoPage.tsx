@@ -16,9 +16,9 @@ import { useToast } from '@/components/ui/Toast'
 import {
   ESTADO_LABEL,
   FORMULARIO_EQUIPO_VACIO,
-  ROL_CONFIG,
   ROLES_ASIGNABLES,
   mensajeErrorEquipo,
+  useTextoRolEquipo,
   type FormularioEquipo,
   type MiembroEquipo,
 } from '@/pages/admin/equipo/equipoHelpers'
@@ -168,7 +168,7 @@ type ConfirmacionQuitarProps = Readonly<{
 
 function ConfirmacionQuitarMiembro({ miembro, guardando, onConfirmar, onCancelar }: ConfirmacionQuitarProps) {
   const nombre = nombreVisibleMiembro(miembro)
-  const rol = ROL_CONFIG[miembro.rolEnEmpresa ?? '']?.label ?? miembro.rolEnEmpresa ?? '—'
+  const rol = useTextoRolEquipo()(miembro.rolEnEmpresa).label
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-hc-border bg-hc-surface p-4">
       <p className="text-sm font-semibold text-hc-text">{nombre}</p>
@@ -231,7 +231,7 @@ function FilaMiembro({
 }) {
   const nombre = nombreVisibleMiembro(miembro)
   const letra = nombre.slice(0, 1).toUpperCase()
-  const rol = ROL_CONFIG[miembro.rolEnEmpresa ?? '']?.label ?? miembro.rolEnEmpresa ?? '—'
+  const rol = useTextoRolEquipo()(miembro.rolEnEmpresa).label
   const estado = ESTADO_LABEL[miembro.estado ?? 1] ?? 'Activo'
   const activo = miembro.estado === 1
   const quitable = puedeQuitarMiembro(miembro)
@@ -274,6 +274,7 @@ function FormularioInvitar({
   onInvitado: (m: MiembroEquipo) => void
 }) {
   const toast = useToast()
+  const textoRol = useTextoRolEquipo()
   const [paso, setPaso] = useState(0)
   const [form, setForm] = useState<FormularioEquipo>(FORMULARIO_EQUIPO_VACIO)
   const [guardando, setGuardando] = useState(false)
@@ -380,13 +381,13 @@ function FormularioInvitar({
         {idPaso === 'rol' ? (
           <div className="flex flex-col gap-2" role="radiogroup" aria-label="Rol en la tienda">
             {ROLES_ASIGNABLES.map((rol) => {
-              const config = ROL_CONFIG[rol]
+              const config = textoRol(rol)
               const seleccionado = form.rolEnEmpresa === rol
               return (
                 <TarjetaOpcion
                   key={rol}
-                  titulo={config?.label ?? rol}
-                  ayuda={config?.desc ?? ''}
+                  titulo={config.label}
+                  ayuda={config.desc}
                   seleccionado={seleccionado}
                   atenuar={!seleccionado}
                   checkLayoutId="equipo-rol-check"
@@ -413,7 +414,7 @@ function FormularioInvitar({
 }
 
 function ResumenInvitacion({ form }: { form: FormularioEquipo }) {
-  const rol = ROL_CONFIG[form.rolEnEmpresa]?.label ?? form.rolEnEmpresa
+  const rol = useTextoRolEquipo()(form.rolEnEmpresa).label
   return (
     <div className="rounded-xl border border-hc-border bg-hc-surface-2 p-4 text-sm">
       <p className="font-semibold text-hc-text">{form.nombre.trim()}</p>

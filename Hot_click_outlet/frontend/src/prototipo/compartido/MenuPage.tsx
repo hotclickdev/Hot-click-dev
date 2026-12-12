@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
+import { useTranslation } from 'react-i18next'
 import BrandLogo from '@/components/ui/BrandLogo'
 import useAuthStore from '@/store/authStore'
 import { useEncargosPendientesCount } from '@/features/encargos/useEncargos'
@@ -33,6 +34,7 @@ type AccionMenu = {
  * Una sola EntradaPagina; layouts móvil/desktop como variantes responsive.
  */
 export default function MenuPage() {
+  const { t } = useTranslation()
   const plan = useSellerPlan()
   const ruta = useSellerRuta()
   const userName = useAuthStore((s) => s.userName) ?? plan.usuario
@@ -101,7 +103,7 @@ export default function MenuPage() {
           </span>
         </div>
         <h1 className="font-display text-[30px] font-bold">Hola, {userName}</h1>
-        <p className="mt-1 text-base text-hc-muted">Así va tu tienda hoy</p>
+        <p className="mt-1 text-base text-hc-muted">{t('admin.vendedor.menu.asiVaTuTienda')}</p>
         <OnboardingPrimeraVez rol={plan.id} />
         <ListaStagger className={`mt-8 grid gap-6 ${esPlus ? 'grid-cols-2 xl:grid-cols-3' : 'grid-cols-2 lg:grid-cols-3'}`}>
           {acciones.map((accion) => (

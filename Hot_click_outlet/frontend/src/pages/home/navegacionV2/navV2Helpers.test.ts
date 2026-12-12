@@ -3,7 +3,7 @@ import type { Producto } from '@/types/producto'
 import type { ContenidoPublico } from '@/services/contenidoPublicoService'
 import { FILTROS_EXTRA_VACIOS } from '@/pages/catalogo/buscarExplorar'
 import {
-  bannerDeTienda, componerPagina, elegirCategoriaDestacada, elegirContenido, favoritas, filtrosActivos,
+  bannerDeTienda, componerPagina, desfaseCascada, elegirCategoriaDestacada, elegirContenido, favoritas, filtrosActivos,
   mezclarMuro, modoPorPagina, ofertasDeLaSemana, quitarFiltro, vistaDeUrl,
 } from './navV2Helpers'
 
@@ -62,8 +62,34 @@ describe('componerPagina', () => {
       expect(new Set(ids).size).toBe(24)
     }
   })
-  it('con pocos productos es solo la grilla', () => {
-    expect(tipos(componerPagina(lote(5), 'A', { contenido }))).toEqual(Array(5).fill('producto'))
+  it('D-04: con pocos productos la composición se achica y no desaparece', () => {
+    expect(tipos(componerPagina(lote(5), 'A', { contenido }))[0]).toBe('grande')
+    expect(tipos(componerPagina(lote(4), 'B', { contenido }))).toEqual(['contenido', 'producto', 'lista'])
+    expect(tipos(componerPagina(lote(3), 'C', { categoria: { id: '1', nombre: 'x', cantidad: 1 } }))).toEqual(['categoria', 'producto', 'producto', 'grande'])
+    // Con uno solo no hay nada que componer.
+    expect(tipos(componerPagina(lote(1), 'A', { contenido }))).toEqual(['producto'])
+    expect(componerPagina([], 'B', { contenido })).toEqual([])
+  })
+  it('D-04: con pocos productos tampoco pierde ni repite ninguno', () => {
+    for (const n of [2, 3, 4, 5, 6, 7]) {
+      for (const modo of ['A', 'B', 'C'] as const) {
+        const b = componerPagina(lote(n), modo, { contenido, categoria: { id: '1', nombre: 'x', cantidad: 1 } })
+        const ids = b.flatMap((x) => (x.tipo === 'producto' || x.tipo === 'grande' ? [x.producto.id] : x.tipo === 'lista' ? x.productos.map((p) => p.id) : []))
+        expect(ids.length).toBe(n)
+        expect(new Set(ids).size).toBe(n)
+      }
+    }
+  })
+  it('D-04: muro en cascada del celular, la columna derecha de cada tramo de productos va desplazada', () => {
+    const b = componerPagina(lote(12), 'A', { contenido })
+    const d = desfaseCascada(b)
+    expect(d[0]).toBe(false) // el grande
+    expect(d.slice(1, 7)).toEqual([false, true, false, true, false, true])
+    // Una pieza de ancho completo reinicia el tramo.
+    const iTienda = b.findIndex((x) => x.tipo === 'tienda')
+    expect(d[iTienda]).toBe(false)
+    expect(d[iTienda + 1]).toBe(false)
+    expect(d[iTienda + 2]).toBe(true)
   })
 })
 

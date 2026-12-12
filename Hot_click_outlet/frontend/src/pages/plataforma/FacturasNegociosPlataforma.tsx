@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { facturaNegocioService, datosDe, type FacturaNegocioAdmin, type PaginaFacturasAdmin } from '@/services/facturaNegocioService'
+import { facturaNegocioService, datosDe, paginaFacturas, type FacturaNegocioAdmin, type PaginaFacturasAdmin } from '@/services/facturaNegocioService'
 import { etiquetaEstado, textoPeriodo, tonoEstado } from '@/utils/facturaNegocio'
 import { formatPrice } from '@/utils/format'
 import {
@@ -113,7 +113,7 @@ export default function FacturasNegociosPlataforma() {
 
   const cargar = useCallback(() => {
     facturaNegocioService.listar({ estado, desde, page: pagina })
-      .then((r) => { setDatos(datosDe<PaginaFacturasAdmin>(r)); setError(null) })
+      .then((r) => { setDatos(paginaFacturas(r)); setError(null) })
       .catch((err: unknown) => setError(mensajeDe(err, 'No se pudieron cargar las facturas de negocios.')))
   }, [estado, desde, pagina])
 
@@ -186,7 +186,7 @@ export default function FacturasNegociosPlataforma() {
             </thead>
             <tbody>
               {datos.contenido.length === 0 && (
-                <tr><td colSpan={6} className="px-3.5 py-6 text-center text-hc-n-600">No hay facturas con estos filtros.</td></tr>
+                <tr><td colSpan={6} className="px-3.5 py-6 text-center text-hc-n-600">{estado || desde ? 'No hay facturas con estos filtros.' : 'Todavía no hay facturas.'}</td></tr>
               )}
               {datos.contenido.map((f) => (
                 <tr key={f.id} className={`cursor-pointer transition-colors last:[&>td]:border-b-0 hover:bg-hc-blue-50 ${elegida?.id === f.id ? 'bg-hc-blue-50' : ''}`} onClick={() => setElegida(f)}>

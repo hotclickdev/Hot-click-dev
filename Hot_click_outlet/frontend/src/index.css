@@ -1078,7 +1078,7 @@ html.dark select:-webkit-autofill {
 @keyframes hc-velo { from { opacity: 0; } to { opacity: 1; } }
 @keyframes hc-panel { from { transform: translateX(102%); } to { transform: none; } }
 
-/* Perfil de tienda con estilo propio (PR 4, interruptor VITE_FF_NAVEGACION_V2): solo las partes de la tienda. */
+/* Perfil de tienda con estilo propio (PR 4, interruptor VITE_FF_FICHA_V2): solo las partes de la tienda. */
 .hc-estilo-tienda :is(h1, h2) {
   text-transform: var(--e-mayus, none);
   letter-spacing: var(--e-espaciado, normal);

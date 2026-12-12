@@ -31,6 +31,7 @@ import DescubriError from './descubri/DescubriError'
 import DescubriMazo from './descubri/DescubriMazo'
 import DescubriRevelacion from './descubri/DescubriRevelacion'
 import DescubriResultados, { type NegocioRecomendado } from './descubri/DescubriResultados'
+import { mazoAgotado } from './descubri/mazoAgotado'
 
 /** Una elección del mazo, con lo necesario para deshacerla. */
 type EntradaHistorial = {
@@ -235,12 +236,19 @@ export default function DescubriPage() {
   }, [likes, negocios.length])
 
   const handleSeguirDescubriendo = useCallback(() => {
+    // Sin productos por ver, rearmar el mazo vuelve al mismo estado vacío (H-91): ir al catálogo.
+    if (mazoAgotado(products, loadGustos())) {
+      navigate('/productos')
+      return
+    }
     revelacionTracked.current = false
     armarMazo(products)
-  }, [armarMazo, products])
+  }, [armarMazo, navigate, products])
 
   const eleccionesParaSeleccion = Math.min(SWIPES_PARA_REVELAR, deck.length)
   const enMazo = status === 'ready' && fase === 'mazo' && deck.length > 0
+  const mostrandoResultados = status === 'ready' && (fase === 'resultados' || (fase === 'mazo' && deck.length === 0))
+  const agotado = mostrandoResultados && mazoAgotado(products, loadGustos())
   const contador = enMazo ? (
     <span className="font-mono text-[12px] font-medium leading-[normal] text-hc-n-600" aria-live="polite">
       {t('descubri.deckProgress', { current: Math.min(swipes + 1, eleccionesParaSeleccion), total: eleccionesParaSeleccion })}
@@ -264,6 +272,7 @@ export default function DescubriPage() {
             products={relacionados}
             negocios={negocios}
             onSeguirDescubriendo={handleSeguirDescubriendo}
+            mazoAgotado={agotado}
           />
         )}
         {enMazo && (
@@ -286,6 +295,7 @@ export default function DescubriPage() {
             products={relacionados}
             negocios={negocios}
             onSeguirDescubriendo={handleSeguirDescubriendo}
+            mazoAgotado={agotado}
           />
         )}
       </div>

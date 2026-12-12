@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { AdminFilterChip } from '@/prototipo/admin/AdminUi'
 import { ProductGrid } from './productSearch/ProductGrid'
 import { usePOSProductSearch } from './productSearch/usePOSProductSearch'
@@ -10,6 +11,7 @@ export default function POSProductSearch({
   onAdd: (p: ProductoPos) => void
   cantidades?: Record<string, number>
 }) {
+  const { t } = useTranslation()
   const {
     categorias,
     catSel,
@@ -41,7 +43,7 @@ export default function POSProductSearch({
           value={query}
           onChange={handleChange}
           onKeyDown={(e) => handleKeyDown(e, onAdd)}
-          placeholder="Buscar producto o escanear código"
+          placeholder={t('pos.venta.buscarPlaceholder')}
           className="w-full rounded-xl border border-hc-border bg-hc-surface-2 px-3.5 py-3 text-[13px] text-hc-text outline-none placeholder:text-hc-muted"
         />
         {(searchLoading || loadingProd) && (

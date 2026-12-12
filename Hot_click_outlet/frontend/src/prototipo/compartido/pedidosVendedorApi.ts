@@ -36,6 +36,7 @@ export function aPedidoEmprendedor(p: Pedido): PedidoEmprendedor {
     cliente: p.nombreCliente ?? 'Cliente',
     total: Number(p.total ?? p.totalPedido ?? 0),
     estado,
+    estadoBackend: (estadoCrudo ?? '').trim().toUpperCase() || undefined,
     confirmaPago: confirmaPagoManual(estado, datos),
     pagaAlRetirar: pagaAlRetirar(estadoCrudo, datos),
     fecha: String(p.fechaCreacion ?? p.fechaPedido ?? ''),
@@ -53,6 +54,7 @@ export function aPedidoSeller(p: PedidoEmprendedor): PedidoMock {
     cliente: p.cliente,
     total: p.total,
     estado: p.estado,
+    estadoBackend: p.estadoBackend,
     pagaAlRetirar: p.pagaAlRetirar,
     fecha: p.fecha,
     direccion: p.direccion,
@@ -92,10 +94,14 @@ export async function cargarDespachoPaquete(id: string): Promise<DespachoPaquete
   return data as DespachoPaquete
 }
 
-/** Con guía de Correos el backend guarda el seguimiento y le escribe al cliente; sin guía solo cambia el estado. */
+/**
+ * Con guía de Correos el backend guarda el seguimiento y le escribe al cliente; sin guía (vacía o solo espacios)
+ * solo cambia el estado.
+ */
 export async function despacharPaqueteApi(id: string, numeroGuia: string | null) {
-  if (numeroGuia) {
-    await orderService.asignarGuia(id, numeroGuia)
+  const guia = numeroGuia?.trim()
+  if (guia) {
+    await orderService.asignarGuia(id, guia)
     return
   }
   await marcarPedidoEnviadoApi(id)

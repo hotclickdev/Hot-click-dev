@@ -90,6 +90,7 @@
   },
   "a11y": {
     "panel": "Accessibility",
+    "selectorPais": "Phone country code",
     "tamanoFuente": "Font size",
     "altoContraste": "High contrast",
     "reducirMovimiento": "Reduce motion",
@@ -197,7 +198,8 @@
       "verTienda": "View store",
       "descubri": "To discover",
       "verCategoria": "View {{categoria}}",
-      "cantidad": "{{count}} products",
+      "cantidad_one": "{{count}} product",
+      "cantidad_other": "{{count}} products",
       "listaTitulo": "More to browse",
       "agregar": "Add",
       "paginacionAria": "Product pages",
@@ -205,7 +207,8 @@
       "anterior": "Previous",
       "siguiente": "Next",
       "vacio": "We found no products with those filters.",
-      "cargando": "Loading products"
+      "cargando": "Loading products",
+      "errorCarga": "We couldn't load the products. Check your connection."
     },
     "explorar": {
       "tiendaDestacada": "Featured store",
@@ -213,6 +216,8 @@
       "detras": "Behind every business",
       "detrasNota": "How Costa Rican stores work",
       "filtroTipoAria": "Content type",
+      "filtroInteresAria": "Interest",
+      "interesTodos": "All interests",
       "tipos": {
         "todos": "All",
         "DETRAS": "Behind the scenes",
@@ -223,11 +228,13 @@
       "tiendasNuevas": "New stores",
       "paraVos": "For you",
       "paraVosNota": "Content and products to help you discover something different",
-      "vistas": "{{count}} views",
+      "vistas_one": "{{count}} view",
+      "vistas_other": "{{count}} views",
       "porTienda": "By {{tienda}}",
       "sinContenido": "There is no content of this type yet.",
       "verContenido": "View content",
-      "productosTienda": "{{count}} products",
+      "productosTienda_one": "{{count}} product",
+      "productosTienda_other": "{{count}} products",
       "cargando": "Loading"
     },
     "contenido": {
@@ -256,7 +263,8 @@
       "reproducir": "Play {{titulo}}",
       "videoDe": "Video of {{titulo}}",
       "verVideo": "Watch the video",
-      "vistas": "{{count}} views",
+      "vistas_one": "{{count}} view",
+      "vistas_other": "{{count}} views",
       "imagen": "Image of {{titulo}}",
       "tipos": {
         "DETRAS": "Behind the scenes",
@@ -319,12 +327,12 @@
     },
     "badge": "Premium technology in Costa Rica",
     "seoTitle": "HotClick — Online store to shop in Costa Rica",
-    "seoDescription": "Shop online from entrepreneurs, SMEs and larger businesses in Costa Rica. SINPE or card. Shipping nationwide.",
+    "seoDescription": "Shop online from entrepreneurs, SMEs and businesses in Costa Rica with SINPE or card. Shipping nationwide. You can also sell your products on HotClick.",
     "jobsLine": "Shop in Costa Rica",
     "jobsTag": "Seller catalog, pay with SINPE or card, shipping nationwide.",
     "jobsComprar": "Buy",
     "jobsVender": "Sell",
-    "jobsEmprender": "Grow",
+    "jobsEmprender": "Start a business",
     "jobsComprarHint": "Browse the catalog",
     "jobsVenderHint": "List your business",
     "jobsEmprenderHint": "Grow with HotClick",
@@ -602,10 +610,10 @@
     "errorLoadConvenios": "Error loading partnerships",
     "categoriesTitle": "Categories",
     "categoriesSub": "Browse HotClick products by category.",
-    "categoriesSearch": "Search a category or product",
+    "categoriesSearch": "Search for a category or product",
     "categoriesAssistant": "I don't know what I want, help me",
     "categoriesEmpty": "No categories with that name.",
-    "understood": "We understood:",
+    "understood": "Got it:",
     "viewProducts_one": "View {{count}} product",
     "viewProducts_other": "View {{count}} products",
     "filters": "Filters",
@@ -637,7 +645,13 @@
     "noResultsWeGetIt": "We'll get it for you",
     "noResultsWeGetItSub": "Servicios HOT: send us a photo on WhatsApp, we search our suppliers and quote you in minutes.",
     "noResultsWhatsApp": "Request it on WhatsApp",
-    "meanwhile": "Meanwhile"
+    "meanwhile": "Meanwhile",
+    "verMas": "See more",
+    "productosMas_one": "more product",
+    "productosMas_other": "more products",
+    "categoriasMas_one": "more category",
+    "categoriasMas_other": "more categories",
+    "verCategoriaCompleta": "View full category"
   },
   "product": {
     "addToCart": "Add to order",
@@ -764,7 +778,23 @@
     "verEn": "Watch on {{red}}",
     "seReproduceAqui": "Plays right here",
     "plataformaVideo": "Video platform",
-    "otraRed": "Other"
+    "otraRed": "Other",
+    "reporte": {
+      "boton": "Report this product",
+      "pregunta": "What is wrong with this product?",
+      "detallePh": "Optional details",
+      "enviar": "Send",
+      "cancelar": "Cancel",
+      "gracias": "Thanks. We will review your report.",
+      "error": "Could not send the report",
+      "motivos": {
+        "CONTENIDO_INAPROPIADO": "Inappropriate content",
+        "PRODUCTO_FALSO": "Fake or misleading product",
+        "PRECIO_ENGANOSO": "Misleading price",
+        "SPAM": "Spam or improper advertising",
+        "OTRO": "Other"
+      }
+    }
   },
   "cart": {
     "title": "Order",
@@ -836,6 +866,7 @@
     "envioTotal_other": "Total shipping ({{count}} packages)"
   },
   "login": {
+    "sesionCerradaOtroDispositivo": "Your session was closed because you signed in on another device. You can have up to 5 open at a time.",
     "title": "Welcome back",
     "titleLine1": "Welcome",
     "titleLine2": "back",
@@ -889,10 +920,12 @@
     "bienvenidaTexto": "You can shop without an account. With one, you follow your orders and requests in one place.",
     "beneficio1": "Track your orders and Correos tracking",
     "beneficio2": "See the reply to your requests",
-    "beneficio3": "Save favorites on all your devices",
+    "beneficio3": "Save your favorites for your next purchase",
     "google": "Continue with Google",
     "googleError": "We couldn't connect to Google. Please try again.",
     "googleNoDisponible": "Sign-in with Google is not available right now. Reload the page or use your email.",
+    "googleTarda": "We could not finish signing you in with Google. Try again or sign in with your email.",
+    "googleTardaVolver": "Back to sign in",
     "googleVinculado": "This email is already linked to a different Google sign-in. Sign in with your email and password, or with the Google account you used before.",
     "googleCorreoNoVerificado": "Your Google account's email isn't verified. Verify it with Google and try again.",
     "conCorreo": "or with your email",
@@ -902,7 +935,7 @@
     "invitado": "Just want to shop? Continue as a guest",
     "correoInvalido": "Enter a valid email.",
     "cambiarCorreo": "Change email",
-    "sinCuenta": "Do not have an account yet?",
+    "sinCuenta": "Don't have an account yet?",
     "crearUna": "Create one",
     "verificacion": {
       "titulo": "Confirm it is you",
@@ -910,7 +943,7 @@
       "textoRecuperacion": "Enter one of the recovery codes you saved when you turned on two-step verification.",
       "verificando": "Verifying…",
       "usarRecuperacion": "Use recovery code",
-      "otroMetodo": "Do not have the app at hand?",
+      "otroMetodo": "Don't have the app handy?",
       "porCorreo": "Get a code by email",
       "porCorreoDetalle": "{{correo}} · expires in 5 minutes",
       "codigoRecuperacion": "Use a recovery code",
@@ -991,7 +1024,9 @@
     "searching": "Searching…",
     "retry": "Retry",
     "send": "Send",
-    "whatsapp": "Ask on WhatsApp"
+    "whatsapp": "Ask on WhatsApp",
+    "horarioAtencion": "Customer service available 8 am–8 pm. Your order is still processed and we reply on WhatsApp the next day.",
+    "busquedasRecientes": "Recent searches"
   },
   "forgot": {
     "title": "Recover password",
@@ -1046,7 +1081,7 @@
   "register": {
     "title": "Create account",
     "subtitle": "Join HotClick",
-    "name": "First name",
+    "name": "Full name",
     "lastName": "Last name",
     "motherLastName": "Second last name",
     "email": "Email address",
@@ -1089,7 +1124,32 @@
     "intro": "You can buy without an account. With one you track orders, see your requests and keep favorites.",
     "nombreCorto": "First name",
     "primerApellido": "Last name",
-    "segundoApellido": "Second last name"
+    "segundoApellido": "Second last name",
+    "negocio": {
+      "seoTitulo": "Register your business — Sell on HOTCLICK Costa Rica",
+      "seoDescripcion": "Create your store on HOTCLICK. You start on the Emprendedor plan with no sign-up fee; commissions and plans are shown when you register.",
+      "badge": "Business registration",
+      "tituloRegistra": "Register your",
+      "tituloNegocio": "business",
+      "subtitulo": "Fill in your details and start selling today.",
+      "consentPrefijo": "By checking this box, I freely, expressly, voluntarily and unequivocally state that I have read and accept the",
+      "consentY": "and the",
+      "consentSufijo": "of HotClick.",
+      "consentSufijoArco": "of HotClick. I authorize the processing of my personal data and its transfer to the selling business to coordinate delivery. I know my ARCO rights at",
+      "codigoNoEnviadoA": "Could not send the code to",
+      "presionaReenviar": ". Press \"Resend code\".",
+      "noLlegoReenviar": "Didn't get the code? Resend",
+      "nombreComercialPlaceholder": "As it will appear in the store",
+      "cedulaPlaceholder": "ID number (no hyphens)",
+      "hacerDespues": "Do this later",
+      "activarPlanTitulo": "Activate your {{plan}} plan",
+      "confirmarPago": "Confirm the payment to activate your subscription.",
+      "inscritoHacienda": "Are you registered with Hacienda? *"
+    },
+    "invitacion": {
+      "titulo": "Team invitation",
+      "seoDescripcion": "Accept your invitation to join a business's team on HotClick."
+    }
   },
   "profile": {
     "title": "My profile",
@@ -1291,6 +1351,7 @@
       "encomiendaNotaEscritorio": "Courier: depends on the bus or transport company and the destination; we confirm the amount by WhatsApp. Store pickup shows up in each package whose store allows it.",
       "varia": "Varies",
       "gratis": "Free",
+      "envioSeCalcula": "Calculated with your address",
       "pagoTitulo": "How do you want to pay?",
       "sinpe": "SINPE Móvil",
       "tarjeta": "Card",
@@ -1334,7 +1395,7 @@
       "waInternacional": "Hi HotClick, I have a question about international shipping.",
       "sinEntregaLocal": "This business doesn't do local delivery.",
       "encomiendaNombre": "Which courier?",
-      "encomiendaAyuda": "E.g. Correos de Costa Rica. The store ships there.",
+      "encomiendaAyuda": "E.g. Correos de Costa Rica, Transportes Mena… The store ships there.",
       "pagoSinpe": "SINPE Móvil",
       "pagoSinpeSub": "Pay by SINPE Móvil and we confirm the payment automatically.",
       "pagoTarjeta": "Card",
@@ -1499,7 +1560,7 @@
     "founderBio2Bold": "Computer Systems Engineering",
     "founderBio2End": "at Fidelitas. We already have a functional web app in pre-launch stage, with plans to expand into dropshipping and strategic alliances with other entrepreneurs.",
     "val1Title": "Verified products",
-    "val1Desc": "We review and validate every item before offering it. You know exactly what you'll receive — no surprises.",
+    "val1Desc": "We review and validate every item before offering it. You know exactly what you'll receive — no surprises or fine print.",
     "val2Title": "HOT Services",
     "val2Desc": "Looking for something specific? Send us a photo or description and we'll source it. Your request, our mission.",
     "val3Title": "Own platform",
@@ -1638,7 +1699,9 @@
     "ctaSub": "Add to your order and pay under details and payment. WhatsApp is for questions.",
     "ctaBtn": "Go to catalog",
     "ctaWa": "Ask via WhatsApp",
-    "ctaWaAria": "Ask via WhatsApp"
+    "ctaWaAria": "Ask via WhatsApp",
+    "seoTitulo": "How to buy, shipping and warranty — HotClick",
+    "seoDesc": "HotClick buying guide: shipping in Costa Rica, product warranty of up to 40 days for defects and an 8-business-day right of withdrawal from payment confirmation (Law 7472)."
   },
   "common": {
     "loading": "Loading...",
@@ -1684,7 +1747,7 @@
       "adsMetricas": "Ads & ROAS",
       "porQueNoCompran": "Why they don't buy",
       "reportes": "Reports",
-      "crearIA": "Quick AI Product",
+      "crearIA": "Quick product generation",
       "publicarFB": "Post to FB",
       "irTienda": "Go to store",
       "cerrarSesion": "Log out",
@@ -1757,7 +1820,7 @@
       "consultasConHot": "Ask Hot",
       "ayuda": "Help",
       "inboxSoporte": "Support inbox",
-      "generarProductoRapido": "Quick product generate",
+      "generarProductoRapido": "Quick product generation",
       "miBilletera": "My Wallet",
       "miNegocio": "My business"
     },
@@ -1905,7 +1968,7 @@
     "nuevoProducto": {
       "title": "Create product with AI",
       "uploadPhoto": "Upload photo",
-      "analyze": "Analyze with AI",
+      "analyze": "Analyze image",
       "analyzing": "Analyzing...",
       "result": "Analysis result",
       "name": "Product name",
@@ -1931,6 +1994,128 @@
       "processed": "Processed",
       "pending": "Pending",
       "comprobantesSinpe": "SINPE receipts"
+    },
+    "avisos": {
+      "pendienteTitulo": "Your business is pending approval",
+      "pendienteTexto": "An IT administrator will review your request. Meanwhile you can prepare your catalog, but your store will not be visible to the public until it is approved.",
+      "suspendida": "Your account is suspended",
+      "desactivada": "Your account is deactivated",
+      "apagadaTexto": "HotClick turned off this business account. You cannot publish the store from here.",
+      "pausadaTitulo": "Your store is paused in the catalog",
+      "pausadaTexto": "— buyers cannot see it. Publish it from"
+    },
+    "escaner": {
+      "titulo": "Scan with camera",
+      "errorCamara": "Could not open the camera. Check the permission or use the scanner gun.",
+      "errorDetector": "Your browser cannot read codes with the camera. Use the Bluetooth scanner gun.",
+      "ayuda": "Center the barcode. Use better light or move the code closer. If it is not detected, use the Bluetooth scanner gun."
+    },
+    "cambioPlan": {
+      "recibidaTitulo": "We received your request",
+      "recibidaTexto": "We will review it and let you know. Meanwhile your plan stays the same and you have not been charged anything.",
+      "listo": "Done"
+    },
+    "crm": {
+      "correo": "Email",
+      "telefono": "Phone",
+      "clienteDesde": "Customer since",
+      "comprasVacio": "No purchases yet.",
+      "paginasAria": "Pages"
+    },
+    "encargos": {
+      "estadoProduccion": "Production status",
+      "queHacer": "What do you want to do?",
+      "cotizarAprobar": "Quote and approve",
+      "rechazarEncargo": "Reject order",
+      "rechazoAviso": "The customer will be notified of the rejection with the reason you gave."
+    },
+    "recoleccion": {
+      "direccionPlaceholder": "Province, canton, directions",
+      "marcarBodega": "Select the pickup warehouse",
+      "direccionClientePlaceholder": "Customer address with directions",
+      "cancelarPregunta": "Cancel this pickup request?",
+      "cancelarConfirmar": "Yes, cancel request",
+      "cancelando": "Cancelling…",
+      "volver": "No, go back"
+    },
+    "vendedor": {
+      "metodoCobro": {
+        "tipoAria": "Method type",
+        "cargando": "Loading payout methods…",
+        "usarCuentaPregunta": "Use this account to receive your income?",
+        "usarCuentaSi": "Yes, use this account",
+        "guardando": "Saving…"
+      },
+      "producto": {
+        "instruccionesPlaceholder": "E.g.: Upload a photo of the design. Specify size and color.",
+        "bodegaStock": "Warehouse where this stock is kept",
+        "cargandoCategorias": "Loading categories…",
+        "errorCategorias": "Could not load the categories.",
+        "categoria": "Category",
+        "eliminarTitulo": "Delete this product?",
+        "elegirOpcion": "Choose an option to continue.",
+        "descripcion": "Description",
+        "fotoFormatos": "JPG, PNG or WebP, max. 10 MB"
+      },
+      "ubicacion": {
+        "retiroTitulo": "Customers can pick up here",
+        "retiroTexto": "If you turn it on, checkout shows the option to pick up at this warehouse.",
+        "retiroAria": "Allow customer pickup at this warehouse"
+      },
+      "bodega": {
+        "mapaTitulo": "Warehouse location on the map",
+        "usarUbicacion": "Use my location",
+        "encargadoPlaceholder": "E.g.: Sofía Vargas"
+      },
+      "planes": {
+        "titulo": "Your Plan",
+        "subtitulo": "Choose the plan that best fits your business"
+      },
+      "consultas": {
+        "placeholder": "Write your question..."
+      },
+      "negocio": {
+        "categoriaPrincipal": "Main category"
+      },
+      "factura": {
+        "noAplicaAyuda": "If you register with Hacienda and HotClick verifies your details, you will invoice every two weeks and the surcharge will no longer be charged.",
+        "cedula": "ID number",
+        "tipoComprobante": "Document type: Electronic Invoice 4.4, with the CAByS code of each product."
+      },
+      "ventas": {
+        "comoLleganDatos": "How the details come in"
+      },
+      "menu": {
+        "asiVaTuTienda": "Here is how your store is doing today"
+      },
+      "guias": {
+        "titulo": "Guides on each screen",
+        "texto": "When you open each tab we explain step by step what to do. It is not a one-time tour at the start."
+      },
+      "onboarding": {
+        "titulo": "Your first step",
+        "texto": "Upload a product, review orders and open the register when you are ready to sell.",
+        "entendido": "Got it"
+      },
+      "opciones": {
+        "titulo": "Options",
+        "subtitulo": "Your account settings"
+      },
+      "pedido": {
+        "confirmarEnvio": "Can you confirm you have already shipped this order?"
+      },
+      "proximamente": {
+        "titulo": "Coming soon",
+        "texto": "This feature is in development. Very soon you will be able to use it from here."
+      },
+      "reportes": {
+        "masVendidos": "Best sellers",
+        "sinVentas": "No sales to show yet."
+      },
+      "telegram": {
+        "qrAlt": "QR code to open the Telegram bot",
+        "yaVincule": "I already linked it"
+      }
     }
   },
   "orders": {
@@ -2270,7 +2455,34 @@
     "exploreNew": "Explore new products",
     "addedToast": "{{count}} product(s) added to order",
     "disponible": "Available · {{count}} left",
-    "nota": "You came here from the “We saved your order” email."
+    "nota": "You came here from the “We saved your order” email.",
+    "modal": {
+      "titulo": "You have saved products!",
+      "texto_one": "You left {{count}} product in your cart earlier. Do you want to restore it?",
+      "texto_other": "You left {{count}} products in your cart earlier. Do you want to restore them?",
+      "mas": "and {{count}} more…",
+      "restaurar": "Restore cart",
+      "descartar": "Discard"
+    }
+  },
+  "avisoVuelta": {
+    "bienvenida": "Welcome back!",
+    "volvisteAyer": "You're back! We missed you.",
+    "volvisteDias_one": "You're back after {{count}} day!",
+    "volvisteDias_other": "You're back after {{count}} days!",
+    "enPedido_one": "You have {{count}} product in your order.",
+    "enPedido_other": "You have {{count}} products in your order.",
+    "enFavoritos_one": "You have {{count}} product in your favorites.",
+    "enFavoritos_other": "You have {{count}} products in your favorites.",
+    "verPedido": "View order",
+    "verFavoritos": "View favorites",
+    "cerrar": "Close"
+  },
+  "productoVendedor": {
+    "bajoCosto": {
+      "titulo": "You're selling below your cost.",
+      "detalle": "The sale price is lower than the purchase price. Check it; if it's on purpose, you can continue."
+    }
   },
   "contenido": {
     "menu": "Content",
@@ -2641,7 +2853,73 @@
       "vigencia_other": "{{count}} days left",
       "vigenciaVence_one": "{{count}} day left · expires {{fecha}}",
       "vigenciaVence_other": "{{count}} days left · expires {{fecha}}"
+    },
+    "resena": {
+      "yaEnviada": "Review sent — thank you!",
+      "yaDejaste": "You already left a review",
+      "tocaCerrar": "Tap to close",
+      "tocaAbrir": "Tap to leave your review",
+      "calificacion": "Rating",
+      "comentario": "Your comment",
+      "comentarioPh": "What did you think of the product? Your experience helps other shoppers…",
+      "quitarFoto": "Remove photo",
+      "foto": "Photo",
+      "fotoOpcional": "Optional photo · up to 5 MB",
+      "enviando": "Sending…",
+      "enviar": "Submit review",
+      "errorFotoPeso": "The photo must be smaller than 5 MB.",
+      "errorFotoSubir": "Could not upload the photo.",
+      "errorCalificacion": "Choose a rating from 1 to 5 stars.",
+      "errorComentario": "Write your comment before submitting.",
+      "errorEnvio": "Could not send. Please try again.",
+      "rating": {
+        "1": "Very bad",
+        "2": "Bad",
+        "3": "Fair",
+        "4": "Good",
+        "5": "Excellent"
+      }
+    },
+    "digitalizacion": {
+      "intro": "We come to your store, register your products and get them ready to sell on HOTCLICK.",
+      "localTitulo": "At your store",
+      "localTexto": "We scan and register everything without you moving a thing.",
+      "codigoTitulo": "With or without a barcode",
+      "codigoTexto": "We create SKUs and labels for items without one.",
+      "listoTitulo": "Ready to sell",
+      "listoTexto": "We upload everything to your HOTCLICK catalog.",
+      "incluyeTitulo": "What the service includes",
+      "incluye1": "Scanning of products with barcodes.",
+      "incluye2": "Manual registration of products without a barcode.",
+      "incluye3": "Creation of internal SKUs for products without a barcode.",
+      "incluye4": "Generation and printing of barcode labels.",
+      "incluye5": "Recording of name, category, price, quantity and any other necessary information.",
+      "incluye6": "Upload of the products to the HOTCLICK catalog.",
+      "incluye7": "Inventory preparation so the business can start selling on HOTCLICK.",
+      "codigosNota": "Manufacturer barcodes are kept. For products without a barcode we use internal HOTCLICK SKUs (HC-000001…), which are not official commercial codes.",
+      "completa": "Fill out the form below and we'll contact you to schedule the visit.",
+      "enviar": "Request service",
+      "descLabel": "Tell us about your business and inventory",
+      "descPh": "E.g.: Grocery store in San José, ~200 products, half without barcodes. We want to sell on HOTCLICK.",
+      "fotosLabel": "Photos of your inventory (optional)"
+    },
+    "testimonio": {
+      "loginTitulo": "Log in to leave a review",
+      "loginTexto": "You can only review products you've bought.",
+      "login": "Log in",
+      "vacioTitulo": "No purchases yet",
+      "vacioTexto": "Products from delivered orders will appear here so you can review them.",
+      "volver": "Back to Servicios HOT",
+      "intro": "One review per product. Your comments help other shoppers.",
+      "beneficio": "When you leave your review, HotClick will contact you with a special perk for your next purchase.",
+      "pendientes_one": "{{count}} product awaiting your review",
+      "pendientes_other": "{{count}} products awaiting your review"
     }
+  },
+  "membresiaVenta": {
+    "titulo": "Activate your membership to sell",
+    "detalle": "You can already set up your store: products, warehouses and details. The register and orders unlock once you pay your membership.",
+    "verPlan": "See your plan"
   },
   "adminOrders": {
     "title": "Orders",
@@ -2851,7 +3129,7 @@
     "notifEmailOrders": "Email: new order",
     "notifEmailOrdersDesc": "Receive an email each time a new order is created",
     "notifEmailGuia": "Email: tracking assigned",
-    "notifEmailGuiaDesc": "Notification to client when a Correos CR tracking is assigned",
+    "notifEmailGuiaDesc": "Notification to the client when a Correos CR tracking number is assigned",
     "notifEmailFailed": "Email: failed payment",
     "notifEmailFailedDesc": "Alert when a payment doesn't complete correctly",
     "notifSoundNew": "Sound: new order",
@@ -3304,9 +3582,12 @@
       "facturaAria": "Ticket",
       "vacio": "Tap a product to add it to the ticket",
       "descuentoColon": "Discount ₡",
+      "descuentoTope": "The discount can't exceed the subtotal (₡{{max}}). We capped it at that amount.",
       "generandoQr": "Generating QR…",
       "qrTarjetaCliente": "Card payment QR (customer)",
-      "carritoVacioAviso": "Add at least one product to charge"
+      "carritoVacioAviso": "Add at least one product to charge",
+      "buscarPlaceholder": "Search for a product or scan a code",
+      "sinProductosCategoria": "No products in this category"
     },
     "cobro": {
       "title": "Charge",
@@ -3329,7 +3610,12 @@
       "avisoTarjetaDesc": "The customer scans and pays on one screen (card, Apple Pay or Google Pay)",
       "procesando": "Processing…",
       "generarQr": "Generate payment QR",
-      "confirmarCobro": "Confirm payment"
+      "confirmarCobro": "Confirm payment",
+      "razon": {
+        "totalCero": "The total is ₡0, there is nothing to charge. Lower the discount to charge.",
+        "ingresaRecibido": "Enter the cash received to confirm the payment.",
+        "recibidoInsuficiente": "The amount received does not cover the total."
+      }
     },
     "qr": {
       "pagoSinpe": "SINPE Móvil payment",
@@ -3341,7 +3627,7 @@
       "sinpeNoDisponible": "SINPE not available",
       "referencia": "Reference:",
       "montoExacto": "Exact amount:",
-      "esperandoConfirmacion": "Waiting for the customer to pay in the cart…",
+      "esperandoConfirmacion": "Waiting for the customer's payment confirmation…",
       "tokenFaltante": "Could not build the QR. Generate a new one.",
       "imagenAlt": "Payment QR code",
       "abrirEnlacePago": "Open payment link",
@@ -3452,7 +3738,15 @@
       "waTicket": "Ticket: {{numero}}",
       "waItem": "• {{nombre}} ×{{cantidad}} = ₡{{subtotal}}",
       "waTotal": "*Total: ₡{{total}}*",
-      "waThanks": "Thank you!"
+      "waThanks": "Thank you!",
+      "descuento": "Discount",
+      "iva": "VAT",
+      "recibido": "Received",
+      "vuelto": "Change",
+      "waDescuento": "Discount: -₡{{monto}}",
+      "waIva": "VAT: ₡{{monto}}",
+      "waRecibido": "Received: ₡{{monto}}",
+      "waVuelto": "Change: ₡{{monto}}"
     },
     "caja": {
       "toastNoTurno": "No open shift",
@@ -3729,6 +4023,7 @@
     "tarjeta": {
       "quedan": "{{count}} left",
       "agregar": "Add {{nombre}} to your order",
+      "solicitarEncargo": "Request a custom order for {{nombre}}",
       "agregado": "{{nombre}} was added to your order",
       "favoritoAgregar": "Save {{nombre}} to favorites",
       "favoritoQuitar": "Remove {{nombre}} from favorites",
@@ -3736,7 +4031,8 @@
       "hechoAPedido": "Made to order",
       "desde": "From",
       "oferta": "Sale",
-      "precioAnterior": "Previous price"
+      "precioAnterior": "Previous price",
+      "aCotizar": "Price on request"
     },
     "categoria": {
       "productos_one": "{{count}} product",
@@ -3841,6 +4137,223 @@
       "errorTexto": "Check your connection and try again in a moment.",
       "reintentar": "Try again",
       "cargando": "Loading your order"
+    },
+    "app": {
+      "swNueva": "A new version of HotClick is available.",
+      "swActualizar": "Update",
+      "swAhoraNo": "Not now",
+      "toastCerrar": "Close notification",
+      "sinConexion": "Offline",
+      "enCola_one": "— {{count}} operation queued",
+      "enCola_other": "— {{count}} operations queued",
+      "alReconectar": "It will sync when you're back online",
+      "sincronizando_one": "Syncing {{count}} operation…",
+      "sincronizando_other": "Syncing {{count}} operations…",
+      "pendientes_one": "{{count}} pending operation",
+      "pendientes_other": "{{count}} pending operations",
+      "conflictos_one": "{{count}} conflict — review required",
+      "conflictos_other": "{{count}} conflicts — review required",
+      "verConflictos": "View conflicts",
+      "sincronizarAhora": "Sync now",
+      "verificaCorreo": "Verify your email to be able to activate a paid plan.",
+      "verificarAhora": "Verify now",
+      "ocultar": "Hide",
+      "codigo6": "6-digit code",
+      "verificando": "Verifying…",
+      "confirmar": "Confirm",
+      "enviando": "Sending…",
+      "reenviarCodigo": "Resend code",
+      "vuelta": {
+        "hoy": "Welcome back!",
+        "ayer": "You're back! We missed you.",
+        "dias": "You're back after {{count}} days!",
+        "enPedido_one": "You have {{count}} product in your order.",
+        "enPedido_other": "You have {{count}} products in your order.",
+        "enFavoritos_one": "You have {{count}} product in your favorites.",
+        "enFavoritos_other": "You have {{count}} products in your favorites.",
+        "verPedido": "View order",
+        "verFavoritos": "View favorites",
+        "cerrar": "Close"
+      }
+    },
+    "informativa": {
+      "indiceAria": "Page contents"
+    },
+    "envios": {
+      "titulo": "Shipping",
+      "encabezado": "How your order reaches you",
+      "subtitulo": "Before paying you see the cost and the estimated time. We don't offer free shipping at the moment.",
+      "indiceRecorrido": "Journey",
+      "indiceTarifas": "Rates",
+      "indicePreguntas": "Questions",
+      "seoTitulo": "Shipping across Costa Rica — HotClick",
+      "seoDesc": "We ship to every province in Costa Rica. Learn about HotClick's shipping methods, estimated rates and coverage areas.",
+      "comoTitulo": "How your package arrives",
+      "preparaTitulo": "The store prepares it",
+      "preparaTexto": "It gets your order ready once the payment is confirmed.",
+      "recoleccionTitulo": "Pickup",
+      "recoleccionTexto": "We pick up the package (for now, in the GAM).",
+      "caminoTitulo": "On the way",
+      "caminoTexto": "You follow the status in My orders.",
+      "casaTitulo": "At your door",
+      "casaTexto": "Or you pick it up, if the store allows it.",
+      "tarifasTitulo": "Options and costs",
+      "rapidoNombre": "Express shipping (GAM)",
+      "normalNombre": "Standard shipping (GAM)",
+      "fueraNombre": "Outside the GAM",
+      "encomiendaNombre": "Bus parcel service",
+      "internacionalNombre": "International",
+      "tiempoRapido": "{{envioRapidoDesde}} min – {{envioRapidoHasta}} hours",
+      "tiempoNormal": "{{envioNormalDesde}}–{{envioNormalHasta}} business days",
+      "tiempoFuera": "{{envioFueraDesde}}–{{envioFueraHasta}} business days",
+      "notaPagoPrevio": "prepaid",
+      "notaEstimado": "estimated",
+      "encomiendaDetalle": "Depends on the bus or transport company and the destination. We confirm the amount on WhatsApp before dispatch and you pay it when you pick it up at the terminal.",
+      "internacionalTiempo": "To be arranged",
+      "internacionalAria": "Ask about international shipping on WhatsApp",
+      "precioCarrito": "Calculated in the cart",
+      "precioVaria": "Varies",
+      "precioConsultar": "Ask us",
+      "preguntasTitulo": "Frequently asked questions",
+      "retiroP": "Can I pick up at the store?",
+      "retiroR": "Yes, when the store allows it. You choose it at checkout and we let you know when it's ready.",
+      "preciosP": "Are the prices shown exact?",
+      "preciosR": "Prices are estimates and may vary depending on the package's weight, dimensions and exact destination. The final cost is confirmed when the order is processed.",
+      "rastrearP": "How can I track my order?",
+      "rastrearR1": "Go to",
+      "rastrearLink": "My orders",
+      "rastrearR2": "to see the status in real time. If your order ships with Correos de Costa Rica, you'll get a tracking number to follow it at",
+      "problemaP": "What if there's a problem with my shipment?",
+      "problemaR1": "Email us at",
+      "problemaR2": "with your order number. You can also check our",
+      "problemaLink": "Return Policy",
+      "coberturaP": "Do you cover all of Costa Rica?",
+      "coberturaR": "Yes. Official shipping with Correos de Costa Rica covers the whole country, including rural and coastal areas.",
+      "ayudaTitulo": "Questions about your shipment?",
+      "rastrear": "Track my order",
+      "whatsapp": "Ask on WhatsApp",
+      "pedirRapido": "Order with express shipping"
+    },
+    "legal": {
+      "numSecciones_one": "{{count}} section",
+      "numSecciones_other": "{{count}} sections",
+      "indice": "Contents",
+      "indicePosicion": "Contents · {{actual}} of {{total}}",
+      "cerrarIndice": "Close contents",
+      "revisionEtiqueta": "Notice:",
+      "revisionTexto": "This text is under legal review and may be updated. If you have questions about a specific case, write to us before you buy.",
+      "avisoIdioma": "This document is available in Spanish; the Spanish version is the legally binding one.",
+      "masInfo": "More legal information",
+      "volverArriba": "Back to top",
+      "waBoton": "Message us on WhatsApp",
+      "waNota": "HotClick Support · {{numero}} · for questions; claims are reported from My orders or by email.",
+      "terminos": {
+        "titulo": "Terms",
+        "encabezado": "Terms and Conditions of Use",
+        "subtitulo": "Adhesion contract · Last updated: {{fecha}}",
+        "seoTitulo": "Terms and Conditions — HotClick Costa Rica",
+        "seoDesc": "Terms and conditions of use of HotClick Marketplace. Conditions for buyers and Costa Rican entrepreneur sellers.",
+        "ogTitulo": "Terms and Conditions — HotClick",
+        "pregunta": "Questions about these terms?",
+        "secciones": {
+          "naturaleza": "Legal Nature of the Platform",
+          "capacidad": "Legal Capacity and Registration",
+          "comisiones": "Economic Terms and Commissions (Sellers)",
+          "responsabilidad": "Limitation of Liability",
+          "pagos": "Payment Processing and Indemnity for Banking Data",
+          "retracto": "Withdrawal, returns and warranty",
+          "propiedad": "Intellectual Property",
+          "modificacion": "Changes to the Terms",
+          "cookies": "Cookie Policy and Local Storage",
+          "ia": "Artificial intelligence assistants",
+          "jurisdiccion": "Jurisdiction and Applicable Law"
+        }
+      },
+      "privacidad": {
+        "titulo": "Privacy",
+        "encabezado": "Privacy Policy",
+        "subtitulo": "Law No. 8968 · Costa Rica · Last updated: {{fecha}}",
+        "seoTitulo": "Privacy Policy — HotClick Costa Rica",
+        "seoDesc": "HotClick privacy policy. Personal data protection under Costa Rica's Law No. 8968. Learn how we use your information.",
+        "ogTitulo": "Privacy Policy — HotClick",
+        "pregunta": "Do you want to exercise your ARCO rights?",
+        "secciones": {
+          "responsable": "Identity of the Data Controller",
+          "datos": "Data Categories and Purpose of Processing",
+          "transferencia": "Express Transfer of Data to Third-Party Processors",
+          "arco": "How to Exercise ARCO Rights",
+          "cookies": "Cookies and Similar Technologies",
+          "retencion": "Data Retention",
+          "seguridad": "Security",
+          "menores": "Minors",
+          "ia": "Artificial intelligence assistants"
+        }
+      },
+      "cookies": {
+        "titulo": "Cookies",
+        "encabezado": "Cookie Policy",
+        "subtitulo": "PRODHAB · Law No. 8968 · Last updated: {{fecha}}",
+        "seoTitulo": "Cookie Policy — HotClick Costa Rica",
+        "seoDesc": "Cookies and tracking technologies at HotClick: technical, analytics (GA4, PostHog, Clarity), advertising (Meta) and how to manage your consent under Law 8968.",
+        "pregunta": "Do you want to exercise your ARCO rights over your browsing data?",
+        "tablaTitulo": "Cookie table by category",
+        "secciones": {
+          "objeto": "Definition and Purpose",
+          "clasificacion": "Types of Cookies Used",
+          "desactivacion": "How to Disable Cookies",
+          "fundamento": "Legal Basis"
+        }
+      },
+      "devoluciones": {
+        "titulo": "Returns",
+        "encabezado": "Return policy",
+        "subtitulo": "Law No. 7472 · Costa Rica · Last updated: {{fecha}}",
+        "seoTitulo": "Return policy — HotClick Costa Rica",
+        "seoDesc": "You have 8 business days from payment confirmation to withdraw from your purchase. Learn about HotClick's return and exchange process.",
+        "ogDesc": "8 business days from payment confirmation to withdraw. Refunds go back to the same payment method.",
+        "pregunta": "Having a problem with your order?",
+        "secciones": {
+          "resumen": "Policy Summary",
+          "aplica": "When does a return apply?",
+          "noAplica": "When does a return NOT apply?",
+          "proceso": "Return Process",
+          "reembolsos": "Refunds",
+          "envioDevolucion": "Return Shipping Costs",
+          "contacto": "Need Help?"
+        }
+      }
+    },
+    "blog": {
+      "titulo": "HotClick Blog",
+      "seoTitulo": "HotClick Blog — Tech and entrepreneurship tips in Costa Rica",
+      "seoDesc": "Articles and tips on technology, online shopping and Costa Rican entrepreneurship. The official HotClick Marketplace blog.",
+      "ogTitulo": "HotClick Blog — Tips for shoppers and entrepreneurs in Costa Rica",
+      "ogDesc": "Articles on technology, fashion, entrepreneurship and HotClick news. Everything you need to buy and sell better in Costa Rica.",
+      "twitterDesc": "Tech, entrepreneurship and online shopping tips in Costa Rica.",
+      "intro": "Ideas to shop smarter and get to know Costa Rica's entrepreneurs.",
+      "proximamente": "Coming soon",
+      "preparando": "We're preparing content for you.",
+      "leerArticulo": "Read article",
+      "noEncontradoSeo": "Article not found | HotClick Blog",
+      "noEncontrado": "Article not found",
+      "volverBlog": "Back to the blog",
+      "enlaceCopiado": "Link copied",
+      "enlaceError": "Could not copy the link",
+      "compartirAria": "Share article",
+      "migasAria": "Breadcrumb",
+      "porHotclick": "By HotClick",
+      "compartirTitulo": "Share this article",
+      "copiarEnlace": "Copy link"
+    },
+    "sector": {
+      "seoTitulo": "{{nombre}} in Costa Rica — shop online | HotClick",
+      "seoTituloVacio": "Sector | HotClick",
+      "noPublicadoDesc": "This sector isn't published on HotClick.",
+      "noPublicado": "Sector not published",
+      "noPublicadoTexto": "This category doesn't have enough visible products on HotClick.",
+      "verCatalogo": "View the catalog",
+      "productos": "Products",
+      "enCostaRica": "{{nombre}} in Costa Rica"
     }
   },
   "compra": {
@@ -3923,7 +4436,7 @@
       }
     },
     "datos": {
-      "titulo": "Where should we send the confirmation?",
+      "titulo": "Who should we send the confirmation to?",
       "subtitulo": "Buy without an account. We only need your email and phone to keep you posted on your order.",
       "tituloDesktop": "Your details",
       "sinCuentaCorto": "Buy without an account",
@@ -4341,7 +4854,64 @@
     "enHotclick": "on HotClick",
     "irAHotclick": "Go to HotClick",
     "verPedido_one": "View order · {{count}} item · {{total}}",
-    "verPedido_other": "View order · {{count}} items · {{total}}"
+    "verPedido_other": "View order · {{count}} items · {{total}}",
+    "carrito": {
+      "vacioTitulo": "This order is empty",
+      "vacioTexto": "Add products from this store. It's kept separate from your marketplace order.",
+      "verProductos": "View products",
+      "noSeMezcla": "{{nombre}} · kept separate from your marketplace order",
+      "resumen": "Summary",
+      "subtotal_one": "Subtotal ({{count}} product)",
+      "subtotal_other": "Subtotal ({{count}} products)",
+      "envioVendedor": "Shipping cost is confirmed with the seller.",
+      "total": "Total",
+      "continuar": "Continue to checkout",
+      "seguir": "Keep shopping",
+      "cadaUno": "{{precio}} each",
+      "unoMenos": "One less {{nombre}}",
+      "unoMas": "One more {{nombre}}",
+      "quitar": "Remove {{nombre}}"
+    },
+    "checkout": {
+      "vacioTexto": "Add products from this store to complete your purchase.",
+      "volverCatalogo": "Back to catalog",
+      "titulo": "Complete order",
+      "tusDatos": "Your details",
+      "nombre": "Full name",
+      "correo": "Email",
+      "telefono": "Phone",
+      "envioPago": "Shipping and payment",
+      "metodoEnvio": "Shipping method",
+      "domicilio": "Home delivery",
+      "retiro": "Store pickup",
+      "sinEntregaLocal": "This business doesn't offer local delivery.",
+      "encomienda": "Which parcel service? (optional)",
+      "encomiendaAyuda": "E.g.: Correos de Costa Rica. The store ships through it.",
+      "metodoPago": "Payment method",
+      "pagoPrincipal": "SINPE / Card",
+      "efectivo": "Cash on delivery",
+      "notas": "Additional notes",
+      "notasPh": "Special instructions, preferred time, etc.",
+      "envio": "Shipping",
+      "gratis": "Free",
+      "graciasCorto": "With your purchase you support small businesses and ventures in Costa Rica. Thank you!",
+      "graciasLargo": "With your purchase you help small businesses and ventures in Costa Rica grow. Each product is sold by a local store, and HotClick is here if you need help with your order.",
+      "enviando": "Sending order…",
+      "confirmar": "Confirm order",
+      "volverPedido": "Back to order",
+      "pagoNoDisponible": "Card or SINPE payment isn't available right now. Please try again later.",
+      "errorPedido": "Error processing the order. Please try again."
+    },
+    "exito": {
+      "titulo": "Order received",
+      "deTienda": "Order from {{nombre}} on HotClick",
+      "pedido": "Order",
+      "sinNumero": "Write down the number you get by email. If you reloaded this page and don't see the number, check the confirmation email.",
+      "queSigue": "What's next",
+      "correo": "You'll receive a confirmation email with your order details. The seller will contact you to arrange delivery.",
+      "whatsapp": "Contact on WhatsApp",
+      "consultar": "Ask HotClick"
+    }
   },
   "emprendimientos": {
     "titulo": "Local businesses",
@@ -4360,6 +4930,17 @@
     "filtrar": "Filter businesses by category",
     "todos": "All"
   },
+  "encargosVendedor": {
+    "estado": {
+      "TODOS": "All",
+      "PENDIENTE": "To quote",
+      "APROBADO": "Quoted",
+      "PENDIENTE_PAGO": "Awaiting payment",
+      "PAGADO": "Paid",
+      "RECHAZADO": "Rejected",
+      "VENCIDO": "Expired"
+    }
+  },
   "encargoPublico": {
     "titulo": "Your custom order",
     "estado": "Status",
@@ -4374,6 +4955,7 @@
     "tusNotas": "Your notes",
     "mensajeTienda": "Message from the store",
     "producto": "Product",
+    "envio": "Shipping",
     "total": "Total",
     "redirigiendo": "Redirecting…",
     "pagar": "Pay {{monto}}",
@@ -4593,7 +5175,7 @@
       "titulo": "Card saved",
       "detalle": "Done, your card is saved. Nothing is charged during your trial: you have {{dias}} left."
     },
-    "banner": {"esperaCupo": "Your business is waiting for its Emprendedor slot to be approved. Nothing is charged meanwhile.", "verEstado": "View status"},
+    "banner": {"esperaCupo": "Your business is waiting for us to approve your Emprendedor slot. We will let you know as soon as it is ready; meanwhile nothing is charged.", "verEstado": "View status"},
     "simulada": {
       "titulo": "Simulated card (test mode)",
       "detalle": "This environment does not use real ONVO, so no card was saved."
@@ -4712,5 +5294,43 @@
     "historiaCerrar": "Close story",
     "historiaSinTitulo": "Story",
     "historiaVideo": "Video: {{titulo}}"
+  },
+  "metodosCobro": {
+    "sinAcceso": "Only the business owner can see and change the accounts that receive sales income.",
+    "errorCarga": "We couldn't load your payout accounts. Please try again in a few minutes."
+  },
+  "revisarTestimonio": {
+    "testimonioDe": "Testimonial by {{autor}}",
+    "resenaDe": "Review by {{autor}}",
+    "autorAnonimo": "Customer",
+    "calificacion": "{{n}}/5",
+    "sinTexto": "No text"
+  },
+  "pedidosVendedor": {
+    "filtro": {
+      "todos": "All",
+      "pendientes": "Pending",
+      "enviados": "Shipped",
+      "entregados": "Delivered",
+      "cancelados": "Cancelled"
+    },
+    "estado": {
+      "esperandoPago": "Awaiting payment",
+      "pendiente": "Pending",
+      "pagado": "Paid",
+      "enPreparacion": "In preparation",
+      "listoRetiro": "Ready for pickup",
+      "pagaAlRetirar": "Pays at pickup",
+      "enviado": "Shipped",
+      "entregado": "Delivered",
+      "cancelado": "Cancelled"
+    }
+  },
+  "equipoRoles": {
+    "PROPIETARIO": { "label": "Owner", "desc": "The whole business: plan, money, tax details and team" },
+    "ADMIN": { "label": "Employee · administrator", "desc": "Same as an Employee, plus changing the store's visibility" },
+    "EDITOR": { "label": "Employee", "desc": "Sells at the register, handles orders and manages products and stock. Can't see your plan, your money or the team" },
+    "LECTOR": { "label": "Employee · read only", "desc": "Views orders, products and stock without changing anything" },
+    "CAJERO": { "label": "Employee · register only", "desc": "Only takes payments at the register (POS)" }
   }
 }

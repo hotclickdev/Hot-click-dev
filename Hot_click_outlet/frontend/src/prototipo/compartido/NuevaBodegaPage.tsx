@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { Campo, EncabezadoPagina } from './ui'
 import { useSellerRuta } from './SellerPlanContext'
 import { crearBodegaVendedor } from './bodegasVendedorApi'
@@ -36,6 +37,7 @@ export function NuevaBodegaPage({
   rutaExito,
   soloFormulario = false,
 }: Props) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const [paso, setPaso] = useState(0)
   const [form, setForm] = useState<FormBodega>(FORM_BODEGA_INICIAL)
@@ -117,7 +119,7 @@ export function NuevaBodegaPage({
             etiqueta="Encargado (opcional)"
             value={form.encargado}
             onChange={setCampo('encargado')}
-            placeholder="Ej: Sofía Vargas"
+            placeholder={t('admin.vendedor.bodega.encargadoPlaceholder')}
           />
         ) : null}
         {error ? <p className="text-sm text-hc-danger">{error}</p> : null}

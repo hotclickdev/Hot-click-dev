@@ -35,6 +35,8 @@ export type Bloque =
 const PRODUCTOS_ANTES = 6
 const PRODUCTOS_LISTA = 3
 const PRODUCTOS_EN_BANNER = 3
+/** Desde 2 productos ya se arma la composición de la página. */
+const MIN_COMPOSICION = 2
 
 /** Banner de la tienda de un producto: su nombre, enlace y hasta 3 de sus productos. `null` si el producto no trae tienda con enlace. */
 export function bannerDeTienda(producto: Producto | undefined, todos: Producto[]): TiendaBanner | null {
@@ -57,31 +59,51 @@ export type OpcionesComposicion = {
 /**
  * Arma los bloques de una página de productos. Cada modo mezcla los productos con una pieza distinta:
  * A: «Elegido de la semana» + banner de tienda · B: fila de contenido + lista · C: categoría + producto grande.
- * Con pocos productos (no alcanza para intercalar) la página es solo la grilla.
+ * Con pocos productos (D-04) la composición se achica en vez de desaparecer; con uno solo, es solo la grilla.
  */
 export function componerPagina(items: Producto[], modo: ModoComposicion, opc: OpcionesComposicion = {}): Bloque[] {
   const prod = (p: Producto): Bloque => ({ tipo: 'producto', producto: p })
-  if (items.length <= PRODUCTOS_ANTES + 1) return items.map(prod)
-  const n = PRODUCTOS_ANTES
+  if (items.length < MIN_COMPOSICION) return items.map(prod)
   const bloques: Bloque[] = []
   if (modo === 'A') {
+    // Grande + hasta 6 productos + banner de la tienda del siguiente (o del último, si no hay más).
+    const corte = Math.min(PRODUCTOS_ANTES + 1, items.length)
     bloques.push({ tipo: 'grande', producto: items[0], etiqueta: 'elegido' })
-    items.slice(1, n + 1).forEach((p) => bloques.push(prod(p)))
-    const tienda = bannerDeTienda(items[n + 1], opc.todos ?? items)
+    items.slice(1, corte).forEach((p) => bloques.push(prod(p)))
+    const tienda = bannerDeTienda(items[corte] ?? items[corte - 1], opc.todos ?? items)
     if (tienda) bloques.push({ tipo: 'tienda', tienda })
-    items.slice(n + 1).forEach((p) => bloques.push(prod(p)))
+    items.slice(corte).forEach((p) => bloques.push(prod(p)))
   } else if (modo === 'B') {
+    // Contenido + hasta 5 productos + lista de 3 (con pocos, la lista se queda con lo que haya).
+    const antes = Math.max(0, Math.min(PRODUCTOS_ANTES - 1, items.length - PRODUCTOS_LISTA))
     if (opc.contenido) bloques.push({ tipo: 'contenido', contenido: opc.contenido })
-    items.slice(0, n - 1).forEach((p) => bloques.push(prod(p)))
-    bloques.push({ tipo: 'lista', productos: items.slice(n - 1, n - 1 + PRODUCTOS_LISTA) })
-    items.slice(n - 1 + PRODUCTOS_LISTA).forEach((p) => bloques.push(prod(p)))
+    items.slice(0, antes).forEach((p) => bloques.push(prod(p)))
+    bloques.push({ tipo: 'lista', productos: items.slice(antes, antes + PRODUCTOS_LISTA) })
+    items.slice(antes + PRODUCTOS_LISTA).forEach((p) => bloques.push(prod(p)))
   } else {
+    // Categoría + hasta 5 productos + «Recomendado» (con pocos, el último de la página).
+    const posGrande = Math.min(PRODUCTOS_ANTES - 1, items.length - 1)
     if (opc.categoria) bloques.push({ tipo: 'categoria', categoria: opc.categoria })
-    items.slice(0, n - 1).forEach((p) => bloques.push(prod(p)))
-    bloques.push({ tipo: 'grande', producto: items[n - 1], etiqueta: 'recomendado' })
-    items.slice(n).forEach((p) => bloques.push(prod(p)))
+    items.slice(0, posGrande).forEach((p) => bloques.push(prod(p)))
+    bloques.push({ tipo: 'grande', producto: items[posGrande], etiqueta: 'recomendado' })
+    items.slice(posGrande + 1).forEach((p) => bloques.push(prod(p)))
   }
   return bloques
+}
+
+/**
+ * Muro en cascada del celular (D-04): en cada tramo de productos seguidos, los de la columna derecha
+ * (posición impar dentro del tramo) bajan un poco. Devuelve, por bloque, si va desplazado.
+ * Las piezas que no son productos ocupan todo el ancho en el celular y reinician el tramo.
+ */
+export function desfaseCascada(bloques: Bloque[]): boolean[] {
+  let pos = 0
+  return bloques.map((b) => {
+    if (b.tipo !== 'producto') { pos = 0; return false }
+    const derecha = pos % 2 === 1
+    pos += 1
+    return derecha
+  })
 }
 
 /** Una categoría raíz distinta de la activa para descubrir, rotando según la página. */
@@ -102,6 +124,19 @@ export function elegirCategoriaDestacada(
 /** Contenido para la fila del modo B: rota por página. */
 export function elegirContenido(items: ContenidoPublico[], pagina: number): ContenidoPublico | null {
   return items.length === 0 ? null : items[Math.abs(Math.trunc(pagina)) % items.length]
+}
+
+/**
+ * Intereses para filtrar «Detrás de cada negocio» (D-03): las categorías de negocio que tienen contenido publicado,
+ * sin repetir (sin distinguir mayúsculas) y en orden alfabético. Solo se ofrecen los que traen algo.
+ */
+export function interesesDeContenido(items: ContenidoPublico[]): string[] {
+  const vistos = new Map<string, string>()
+  for (const c of items) {
+    const nombre = c.tienda.categoriaNegocio?.trim()
+    if (nombre && !vistos.has(nombre.toLocaleLowerCase('es-CR'))) vistos.set(nombre.toLocaleLowerCase('es-CR'), nombre)
+  }
+  return [...vistos.values()].sort((a, b) => a.localeCompare(b, 'es-CR'))
 }
 
 export const MAX_FILA = 8

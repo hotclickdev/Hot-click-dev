@@ -2,6 +2,7 @@ package com.hotclick.controller;
 
 import com.hotclick.dto.CotizacionB2BRequestDTO;
 import com.hotclick.dto.ResponseDTO;
+import com.hotclick.exception.EmpresaRequeridaException;
 import com.hotclick.model.Cotizacion;
 import com.hotclick.security.TenantContext;
 import com.hotclick.service.CotizacionService;
@@ -25,7 +26,7 @@ public class CotizacionController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ResponseDTO> listar(
             @RequestParam(required = false) String estado) {
-        Long empresaId = TenantContext.get();
+        Long empresaId = empresaDelContexto();
         return ResponseEntity.ok(ResponseDTO.success("ok",
             cotizacionService.listar(empresaId, estado)));
     }
@@ -34,20 +35,20 @@ public class CotizacionController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ResponseDTO> kpis() {
         return ResponseEntity.ok(ResponseDTO.success("ok",
-            cotizacionService.kpis(TenantContext.get())));
+            cotizacionService.kpis(empresaDelContexto())));
     }
 
     @GetMapping("/{id:\\d+}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ResponseDTO> detalle(@PathVariable Long id) {
         return ResponseEntity.ok(ResponseDTO.success("ok",
-            cotizacionService.buscarPorId(id, TenantContext.get())));
+            cotizacionService.buscarPorId(id, empresaDelContexto())));
     }
 
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ResponseDTO> crear(@Valid @RequestBody CotizacionB2BRequestDTO dto) {
-        Cotizacion c = cotizacionService.crear(dto, TenantContext.get());
+        Cotizacion c = cotizacionService.crear(dto, empresaDelContexto());
         return ResponseEntity.ok(ResponseDTO.success("Cotización creada", c));
     }
 
@@ -57,7 +58,7 @@ public class CotizacionController {
             @PathVariable Long id,
             @Valid @RequestBody CotizacionB2BRequestDTO dto) {
         return ResponseEntity.ok(ResponseDTO.success("Actualizada",
-            cotizacionService.actualizar(id, dto, TenantContext.get())));
+            cotizacionService.actualizar(id, dto, empresaDelContexto())));
     }
 
     @PutMapping("/{id:\\d+}/estado")
@@ -66,21 +67,28 @@ public class CotizacionController {
             @PathVariable Long id,
             @RequestParam String estado) {
         return ResponseEntity.ok(ResponseDTO.success("Estado actualizado",
-            cotizacionService.cambiarEstado(id, estado, TenantContext.get())));
+            cotizacionService.cambiarEstado(id, estado, empresaDelContexto())));
     }
 
     @PostMapping("/{id:\\d+}/duplicar")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ResponseDTO> duplicar(@PathVariable Long id) {
         return ResponseEntity.ok(ResponseDTO.success("Cotización duplicada",
-            cotizacionService.duplicar(id, TenantContext.get())));
+            cotizacionService.duplicar(id, empresaDelContexto())));
     }
 
     @DeleteMapping("/{id:\\d+}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ResponseDTO> eliminar(@PathVariable Long id) {
-        cotizacionService.eliminar(id, TenantContext.get());
+        cotizacionService.eliminar(id, empresaDelContexto());
         return ResponseEntity.ok(ResponseDTO.success("Eliminada", null));
+    }
+
+    /** Negocio de la sesión; el ADMIN de plataforma sin «ver como el negocio» no tiene: 403 EMPRESA_REQUERIDA, no 500. */
+    private static Long empresaDelContexto() {
+        Long empresaId = TenantContext.get();
+        if (empresaId == null) throw new EmpresaRequeridaException();
+        return empresaId;
     }
 
     // ── Enlace público (sin auth) ─────────────────────────────────────────────────

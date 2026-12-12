@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import IconoFigma from '@/components/comprador/IconoFigma'
 import { ICONOS_COMPRADOR } from '@/components/comprador/iconosComprador'
 import { WHATSAPP_HOTCLICK, urlWhatsApp, whatsAppVisible } from '@/pages/carrito/cartHelpers'
@@ -10,6 +11,7 @@ const TEXTO = 'Hola HotClick, tengo una consulta sobre una devolución.'
  * esta página es de la plataforma y no sabe de qué tienda es el pedido.
  */
 export default function WhatsAppSoporteDevoluciones() {
+  const { t } = useTranslation()
   if (!WHATSAPP_HOTCLICK) return null
   return (
     <div className="flex flex-col gap-[6px]">
@@ -20,10 +22,10 @@ export default function WhatsAppSoporteDevoluciones() {
         className="flex h-12 items-center justify-center gap-2 rounded-[12px] border border-hc-n-200 bg-hc-n-0 px-4 text-[14px] font-semibold leading-[normal] text-hc-n-900"
       >
         <IconoFigma src={ICONOS_COMPRADOR.falloWhatsapp} size={18} />
-        Escribinos por WhatsApp
+        {t('comprador.legal.waBoton')}
       </a>
       <p className="text-center text-[11px] leading-4 text-hc-n-600">
-        {`Soporte HotClick · ${whatsAppVisible(WHATSAPP_HOTCLICK)} · para consultas; el reclamo se reporta desde Mis pedidos o por correo.`}
+        {t('comprador.legal.waNota', { numero: whatsAppVisible(WHATSAPP_HOTCLICK) })}
       </p>
     </div>
   )

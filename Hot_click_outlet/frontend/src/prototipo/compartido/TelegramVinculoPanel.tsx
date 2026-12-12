@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { PaperAirplaneIcon } from '@heroicons/react/24/outline'
+import { useTranslation } from 'react-i18next'
 import { useToast } from '@/components/ui/Toast'
 import { telegramService } from '@/services/telegramService'
 import { Boton } from './ui'
@@ -150,6 +151,7 @@ function CuerpoEstado({
   onDesconectar: () => void
   onRefrescar: () => void
 }) {
+  const { t } = useTranslation()
   if (!estado?.configurado) {
     return (
       <Tarjeta titulo="Todavía no está activo">
@@ -193,7 +195,7 @@ function CuerpoEstado({
                 Abrir en Telegram
               </span>
             </Boton>
-            <Boton variante="contorno" onClick={onRefrescar}>Ya lo vinculé</Boton>
+            <Boton variante="contorno" onClick={onRefrescar}>{t('admin.vendedor.telegram.yaVincule')}</Boton>
             <p className="text-[12px] text-hc-muted">
               El enlace vence en {link.expiraEnMin} minutos. Si expira, generá uno nuevo.
             </p>

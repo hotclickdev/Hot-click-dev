@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { ChevronLeftIcon } from '@heroicons/react/24/outline'
 import { PaperAirplaneIcon } from '@heroicons/react/24/solid'
 import { HotClickMark } from '@/components/ui/BrandLogo'
@@ -19,6 +20,7 @@ export const RESPUESTA_SIN_COPILOT = 'Todavía no puedo leer los datos de tu tie
  * Paso 9 Consultas con Hot (Figma 30:128). Sin conversación de demo; no llama al copilot.
  */
 export default function ConsultasHotPage() {
+  const { t } = useTranslation()
   const [texto, setTexto] = useState('')
   const [mensajes, setMensajes] = useState(CONVERSACION)
 
@@ -67,7 +69,7 @@ export default function ConsultasHotPage() {
           <input
             value={texto}
             onChange={(evento) => setTexto(evento.target.value)}
-            placeholder="Escribí tu consulta..."
+            placeholder={t('admin.vendedor.consultas.placeholder')}
             className="min-h-11 flex-1 rounded-full bg-hc-surface-2 px-3.5 py-3 text-[13px] outline-none"
           />
           <button type="submit" className="flex size-10 items-center justify-center rounded-full bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-white" aria-label="Enviar">

@@ -6,9 +6,11 @@ import { formatoColon } from '@/theme/formatoColon'
 import { EncabezadoPagina, Miniatura } from './ui'
 import { useSellerPlan, useSellerRuta } from './SellerPlanContext'
 import { usePedidosEmprendedor } from '@/prototipo/emprendedor/hooks/usePedidosEmprendedor'
-import { cancelarPedidoVendedorApi, confirmarPagoVendedorApi, marcarPedidoEntregadoApi, marcarPedidoEnviadoApi } from './pedidosVendedorApi'
+import { cancelarPedidoVendedorApi, confirmarPagoVendedorApi, despacharPaqueteApi, marcarPedidoEntregadoApi } from './pedidosVendedorApi'
 import { mensajeErrorDespacho, puedeCancelar, puedeDespachar } from './estadoPedidoVendedor'
 import { estiloEstadoPedido } from './pedidosListaHelpers'
+import { fechaHoraPedido } from './fechaPedidoVendedor'
+import CampoGuiaCorreos from './CampoGuiaCorreos'
 import type { PlanConfig } from './plan'
 import type { PedidoMock } from './mock'
 import EntradaPagina from './motion/EntradaPagina'
@@ -27,6 +29,7 @@ export default function PedidoDetallePage() {
   const [marcando, setMarcando] = useState(false)
   const [errorMarca, setErrorMarca] = useState<string | null>(null)
   const [confirmando, setConfirmando] = useState(false)
+  const [guia, setGuia] = useState('')
   const pedido = id ? seller.find((item) => item.id === id) : undefined
 
   async function marcarEnviado() {
@@ -34,7 +37,8 @@ export default function PedidoDetallePage() {
     setMarcando(true)
     setErrorMarca(null)
     try {
-      await marcarPedidoEnviadoApi(id)
+      // Con guía: PUT /pedidos/:id/guia (ENVIADO + seguimiento + correo al cliente); sin guía, solo el cambio de estado.
+      await despacharPaqueteApi(id, guia)
       navigate(ruta('pedidos'))
     } catch (err: unknown) {
       console.error('[PedidoDetalle]', err)
@@ -115,6 +119,8 @@ export default function PedidoDetallePage() {
         {confirmando && puedeDespachar(pedido.estado) && !pedido.pagaAlRetirar ? (
           <ConfirmacionEnvio
             pedido={pedido}
+            guia={guia}
+            onGuia={setGuia}
             errorMarca={errorMarca}
             marcando={marcando}
             onConfirmar={() => void marcarEnviado()}
@@ -139,20 +145,27 @@ export default function PedidoDetallePage() {
 
 type ConfirmacionProps = {
   pedido: PedidoMock
+  guia: string
+  onGuia: (valor: string) => void
   errorMarca: string | null
   marcando: boolean
   onConfirmar: () => void
   onCancelar: () => void
 }
 
-function ConfirmacionEnvio({ pedido, errorMarca, marcando, onConfirmar, onCancelar }: ConfirmacionProps) {
+/** Paso de confirmación del despacho: número de guía de Correos opcional (H-71) y «Sí, confirmar envío». */
+export function ConfirmacionEnvio({ pedido, guia, onGuia, errorMarca, marcando, onConfirmar, onCancelar }: ConfirmacionProps) {
+  const { t } = useTranslation()
   return (
     <div className="md:max-w-[760px]">
       <div className="rounded-xl border border-hc-border p-4 space-y-3">
         <FilaDato label="Cliente" valor={pedido.cliente} />
         <FilaDato label="Total" valor={formatoColon(pedido.total)} />
       </div>
-      <p className="mt-5 text-[15px] font-semibold text-hc-text">¿Confirmás que ya enviaste este pedido?</p>
+      <div className="mt-5 flex flex-col gap-2 rounded-xl border border-hc-border p-4">
+        <CampoGuiaCorreos guia={guia} onGuia={onGuia} />
+      </div>
+      <p className="mt-5 text-[15px] font-semibold text-hc-text">{t('admin.vendedor.pedido.confirmarEnvio')}</p>
       {errorMarca ? <p className="mt-3 text-sm text-hc-danger">{errorMarca}</p> : null}
       <div className="mt-4 flex flex-col gap-2">
         <CtaEnvio variante="primario" disabled={marcando} onClick={onConfirmar}>
@@ -205,7 +218,7 @@ function DetallePedidoContenido({
         {plan.id === 'negocioPlus' || pedido.sucursal ? (
           <FilaDato label="Sucursal" valor={pedido.sucursal ?? '—'} />
         ) : null}
-        <FilaDato label="Fecha" valor={pedido.fecha || '—'} />
+        <FilaDato label="Fecha" valor={fechaHoraPedido(pedido.fecha)} />
         <FilaDato label="Dirección" valor={pedido.direccion || '—'} />
       </dl>
       <hr className="my-4 border-hc-border md:max-w-[760px]" />

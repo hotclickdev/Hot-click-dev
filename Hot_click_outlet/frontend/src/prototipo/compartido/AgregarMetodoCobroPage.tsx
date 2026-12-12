@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useToast } from '@/components/ui/Toast'
 import FormularioPorPasos from './FormularioPorPasos'
 import type { PasoFormulario } from './formularioPorPasosHelpers'
@@ -44,6 +45,7 @@ export function AgregarMetodoCobroPage({
   rutaExito,
   soloFormulario = false,
 }: Props) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const toast = useToast()
   const [params] = useSearchParams()
@@ -65,6 +67,10 @@ export function AgregarMetodoCobroPage({
     void cargarMetodosCobro()
       .then((carga) => {
         if (!vivo) return
+        if (carga.fuente === 'sin-acceso') {
+          setBloqueado(t('metodosCobro.sinAcceso'))
+          return
+        }
         const actual = carga.metodos.find((m) => m.id === idEditar)
         if (!actual) {
           setBloqueado('No encontramos esa cuenta.')
@@ -84,7 +90,7 @@ export function AgregarMetodoCobroPage({
         if (vivo) setCargandoEdit(false)
       })
     return () => { vivo = false }
-  }, [idEditar])
+  }, [idEditar, t])
 
   function validar(i: number): string | null {
     const id = pasos[i]?.id
@@ -135,7 +141,7 @@ export function AgregarMetodoCobroPage({
       enviando={guardando}
     >
       {idPaso === 'tipo' ? (
-        <div role="radiogroup" aria-label="Tipo de método">
+        <div role="radiogroup" aria-label={t('admin.vendedor.metodoCobro.tipoAria')}>
           <ListaStagger className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {TIPOS_METODO_COBRO.map((opcion) => (
               <ItemListaStagger key={opcion.tipo}>

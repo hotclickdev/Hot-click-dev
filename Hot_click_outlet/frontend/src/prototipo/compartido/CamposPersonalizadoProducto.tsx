@@ -1,4 +1,6 @@
+import { useTranslation } from 'react-i18next'
 import StepperNumero from './motion/StepperNumero'
+import AvisoVentaBajoCosto from './AvisoVentaBajoCosto'
 import type { ModoPrecioPersonalizado } from './personalizadoProductoHelpers'
 import { MODOS_PRECIO_PERSONALIZADO } from './personalizadoProductoHelpers'
 
@@ -36,6 +38,7 @@ export default function CamposPersonalizadoProducto({
   venta = '',
   onVentaChange,
 }: Props) {
+  const { t } = useTranslation()
   const instruccionesId = `${idPrefijo}-instrucciones`
   const labelId = `${idPrefijo}-forma-cobro`
 
@@ -58,6 +61,7 @@ export default function CamposPersonalizadoProducto({
         <div className="grid grid-cols-2 gap-2">
           <StepperNumero etiqueta="Precio compra" value={compra} onChange={onCompraChange} placeholder="₡ 0" />
           <StepperNumero etiqueta="Precio venta" value={venta} onChange={onVentaChange} placeholder="₡ 0" />
+          <AvisoVentaBajoCosto compra={compra} venta={venta} className="col-span-2" />
         </div>
       ) : null}
       {modoPrecio === 'RANGO' && onPrecioMinChange && onPrecioMaxChange ? (
@@ -79,7 +83,7 @@ export default function CamposPersonalizadoProducto({
         className="min-h-[80px] w-full rounded-xl border border-hc-border px-3 py-2 text-sm"
         value={instrucciones}
         onChange={(e) => onInstruccionesChange(e.target.value)}
-        placeholder="Ej: Subí foto del diseño. Indicá talla y color."
+        placeholder={t('admin.vendedor.producto.instruccionesPlaceholder')}
         maxLength={3000}
       />
     </div>

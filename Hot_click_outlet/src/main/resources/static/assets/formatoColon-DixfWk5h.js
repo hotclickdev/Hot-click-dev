@@ -1,0 +1,1 @@
+import{s as e}from"./format-d4BOxZE8.js";function t(t){return e(Math.round(t??0))}export{t};

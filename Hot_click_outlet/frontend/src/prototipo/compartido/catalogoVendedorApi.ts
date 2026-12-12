@@ -148,8 +148,18 @@ export function resultadoPublicacion(respuesta: unknown): ResultadoPublicacion {
   return { visible: r?.data?.visibleCatalogo !== false, mensaje }
 }
 
+/**
+ * H-66: el servidor pone `stockMinimo = 5` si no viene; con un stock inicial chico el producto
+ * nacía «bajo en stock». En el alta mandamos 1. La edición no lo toca (respeta lo que ya tenga).
+ */
+export const STOCK_MINIMO_ALTA = 1
+
+export function cuerpoAltaProductoVendedor(datos: DatosProductoVendedor) {
+  return { ...cuerpoProductoVendedor(datos), stockMinimo: STOCK_MINIMO_ALTA }
+}
+
 export async function publicarProductoVendedor(datos: DatosProductoVendedor): Promise<ResultadoPublicacion> {
-  return resultadoPublicacion(await productService.create(cuerpoProductoVendedor(datos)))
+  return resultadoPublicacion(await productService.create(cuerpoAltaProductoVendedor(datos)))
 }
 
 export async function guardarProductoVendedor(id: string, datos: DatosProductoVendedor) {

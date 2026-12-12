@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import Seo from '@/components/seo/Seo'
 import api from '@/services/api'
 import useAuthStore from '@/store/authStore'
@@ -7,12 +8,10 @@ import { contrasenaAceptable } from './recuperar/recuperarHelpers'
 import { capturarTokenDeUrl, guardarParaLogin, olvidarToken, tomarToken } from '@/utils/invitacionToken'
 import { rutaLoginConRetorno } from '@/utils/authRedirect'
 import { RUTA_INVITACION } from '@/utils/sanitizarUrl'
+import { useTextoRolEquipo } from '@/pages/admin/equipo/equipoHelpers'
 
 type Invitacion = { negocio: string; rolEnEmpresa: string; correo: string; cuentaExiste: boolean }
 
-const ROLES: Record<string, string> = {
-  ADMIN: 'Admin', EDITOR: 'Editor', LECTOR: 'Lector', CAJERO: 'Cajero',
-}
 
 function mensajeError(err: unknown, porDefecto: string): string {
   const m = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
@@ -24,8 +23,10 @@ function mensajeError(err: unknown, porDefecto: string): string {
  * El token llega en el fragmento (`#t=`), se guarda en memoria y se borra de la barra YA; viaja solo en el body de la API.
  */
 export default function AceptarInvitacionEquipoPage() {
+  const { t } = useTranslation()
   const [token, setToken] = useState<string | null>(() => { capturarTokenDeUrl(); return tomarToken() })
   const navigate = useNavigate()
+  const textoRol = useTextoRolEquipo()
   const sesionCorreo = useAuthStore((s) => s.userEmail)
   const [inv, setInv] = useState<Invitacion | null>(null)
   const [estado, setEstado] = useState<'cargando' | 'invalida' | 'lista' | 'hecho'>(token ? 'cargando' : 'invalida')
@@ -94,13 +95,13 @@ export default function AceptarInvitacionEquipoPage() {
     }
   }
 
-  const rol = inv ? (ROLES[inv.rolEnEmpresa] ?? inv.rolEnEmpresa) : ''
+  const rol = inv ? textoRol(inv.rolEnEmpresa).label : ''
   const sesionCoincide = Boolean(inv && sesionCorreo && sesionCorreo.toLowerCase() === inv.correo.toLowerCase())
 
   return (
     <main className="mx-auto flex min-h-[70vh] w-full max-w-md flex-col gap-4 px-4 py-10">
-      <Seo title="Invitación al equipo" description="Aceptá tu invitación al equipo de un negocio en HotClick." noindex />
-      <h1 className="font-display text-[22px] font-bold text-hc-n-900">Invitación al equipo</h1>
+      <Seo title={t('register.invitacion.titulo')} description={t('register.invitacion.seoDescripcion')} noindex />
+      <h1 className="font-display text-[22px] font-bold text-hc-n-900">{t('register.invitacion.titulo')}</h1>
       {estado === 'cargando' && <p className="text-sm text-hc-n-600">Cargando…</p>}
       {estado === 'invalida' && (
         <p role="alert" className="text-sm text-hc-n-700">
@@ -150,7 +151,7 @@ export default function AceptarInvitacionEquipoPage() {
                   onChange={(e) => setRepetir(e.target.value)}
                   className="mt-1 w-full rounded-xl border border-hc-n-200 px-3 py-2 text-sm" />
               </label>
-              <p className="text-xs text-hc-n-600">Mínimo 8 caracteres, con una mayúscula y un número.</p>
+              <p className="text-xs text-hc-n-600">{t('register.minChars')}</p>
               <button type="submit" disabled={enviando || !contrasenaAceptable(contrasena, inv.correo) || !repetir}
                 className="rounded-xl bg-hc-blue-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
                 {enviando ? 'Guardando…' : 'Definir contraseña y aceptar'}

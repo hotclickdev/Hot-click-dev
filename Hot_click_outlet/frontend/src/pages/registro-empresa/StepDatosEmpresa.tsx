@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion'
+import { useTranslation } from 'react-i18next'
 import Input from '@/components/ui/Input'
 import PhoneField from '@/components/ui/PhoneField'
 import ErrMsg from '../auth/ErrMsg'
@@ -23,9 +24,10 @@ const HREF_WA_TRIBUTACION = urlWhatsApp(encodeURIComponent(MENSAJE_WA_TRIBUTACIO
 function PreguntaHacienda({ valor, onChange, acepta, onAcepta }: {
   valor: SituacionFiscal | ''; onChange: (v: SituacionFiscal) => void; acepta: boolean; onAcepta: (v: boolean) => void
 }) {
+  const { t } = useTranslation()
   return (
     <fieldset className="space-y-2.5" style={{ border: 0, padding: 0, margin: 0 }}>
-      <legend className="text-sm font-semibold mb-2" style={{ color: 'var(--hc-text)' }}>¿Estás inscrito en Hacienda? *</legend>
+      <legend className="text-sm font-semibold mb-2" style={{ color: 'var(--hc-text)' }}>{t('register.negocio.inscritoHacienda')}</legend>
       {SITUACIONES.map((op) => {
         const activo = valor === op.id
         return (
