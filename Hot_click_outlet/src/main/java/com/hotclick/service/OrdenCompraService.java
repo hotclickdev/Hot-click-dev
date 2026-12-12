@@ -1,6 +1,7 @@
 package com.hotclick.service;
 
 import com.hotclick.dto.OrdenCompraDTO;
+import com.hotclick.dto.OrdenCompraRespuestaDTO;
 import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.model.OrdenCompra;
 import com.hotclick.model.OrdenCompraItem;
@@ -42,6 +43,30 @@ public class OrdenCompraService {
     public OrdenCompra buscarConDetalles(Long id) {
         return ordenCompraRepository.findByIdConDetalles(id)
             .orElseThrow(() -> new RecursoNoEncontradoException("Orden no encontrada"));
+    }
+
+    /** Lista ya armada como DTO (la consulta trae items, producto, proveedor y usuario con JOIN FETCH). */
+    public List<OrdenCompraRespuestaDTO> listarRespuestaDeEmpresa(Long empresaId) {
+        return listarDeEmpresa(empresaId).stream().map(OrdenCompraRespuestaDTO::from).toList();
+    }
+
+    /**
+     * Crea la orden y devuelve el DTO armado dentro de la transacción: así la respuesta no depende de
+     * relaciones LAZY (antes: guardaba y aun así respondía 500 → riesgo de que el cliente reintentara).
+     */
+    @Transactional
+    public OrdenCompraRespuestaDTO crearRespuesta(OrdenCompraDTO dto, Long empresaId, Long userId) {
+        return OrdenCompraRespuestaDTO.from(crear(dto, empresaId, userId));
+    }
+
+    @Transactional
+    public OrdenCompraRespuestaDTO recibirRespuesta(Long id, List<Map<String, Object>> itemsBody, String correo) {
+        return OrdenCompraRespuestaDTO.from(recibir(id, itemsBody, correo));
+    }
+
+    @Transactional
+    public OrdenCompraRespuestaDTO cancelarRespuesta(Long id) {
+        return OrdenCompraRespuestaDTO.from(cancelar(id));
     }
 
     @Transactional

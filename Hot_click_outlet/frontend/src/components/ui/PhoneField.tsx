@@ -3,7 +3,9 @@ import 'react-international-phone/style.css'
 import { PHONE_FIELD_COUNTRIES } from './phoneFieldCountries'
 import { pegadoTelefonoCR } from '@/utils/telefono'
 import './PhoneField.css'
-import { useId, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { etiquetarSelectorPais } from './etiquetaSelectorPais'
 
 /** Tamaño del número por variable de la librería (no en línea) para que la regla móvil de 16 px de `index.css` lo alcance. */
 const ESTILO_CONTENEDOR = { display: 'flex', width: '100%', alignItems: 'stretch', '--react-international-phone-font-size': '14px' } as CSSProperties
@@ -43,6 +45,11 @@ export default function PhoneField({
 }: PhoneFieldProps) {
   const idGenerado = useId()
   const idCampo = id ?? idGenerado
+  const { t } = useTranslation()
+  const etiquetaSelector = t('a11y.selectorPais')
+  const contenedorRef = useRef<HTMLDivElement>(null)
+  // H-92: el selector de país se anunciaba «Country selector» con la interfaz en español.
+  useEffect(() => { etiquetarSelectorPais(contenedorRef.current, etiquetaSelector) })
   const figma = variante === 'figma'
   const border = figma
     ? `1px solid ${error ? 'var(--hc-danger)' : 'var(--hc-n-200)'}`
@@ -51,7 +58,7 @@ export default function PhoneField({
   const radio = figma ? 12 : 10
   const alto = figma ? 48 : 44
   return (
-    <div className="hc-phone-field space-y-1.5">
+    <div ref={contenedorRef} className="hc-phone-field space-y-1.5">
       {label && (
         <div className="flex items-baseline justify-between">
           <label htmlFor={idCampo} className="text-sm font-semibold" style={{ color: 'var(--hc-text)' }}>

@@ -11,6 +11,8 @@ import {
   SHIPPING_COSTS,
   bodegaRetiroDePaquete,
   bodegaRetiroDesdeItems,
+  destinoPendiente as calcularDestinoPendiente,
+  metodosEnvioSegunDestino,
   opcionesEnvio,
   paquetesDesdeItems,
   validateAddress as mensajeDireccion,
@@ -83,6 +85,8 @@ export type CheckoutFormState = {
   provincia: string
   /** Destino dentro del GAM: define cuál de los dos envíos normales se ofrece. */
   destinoGAM: boolean
+  /** H-89: falta provincia o cantón; el envío se muestra con la tarifa del GAM y «Se calcula con tu dirección». */
+  destinoPendiente: boolean
   setProvincia: (value: string) => void
   canton: string
   setCanton: (value: string) => void
@@ -158,14 +162,12 @@ export function useCheckoutForm({ items, total }: UseCheckoutFormParams): Checko
 
   const elegidoPorUsuario = useRef(new Set<string>())
   const [metodoEnvioBase, setMetodoEnvioPorPaqueteState] = useState<Record<string, string>>({})
-  const metodoEnvioPorPaquete = useMemo(() => {
-    const normal = destinoGAM ? 'ENVIO_NORMAL_GAM' : 'ENVIO_NORMAL_FUERA_GAM'
-    const resultado: Record<string, string> = {}
-    for (const [id, valor] of Object.entries(metodoEnvioBase)) {
-      resultado[id] = valor.startsWith('ENVIO_NORMAL') || (valor === 'ENVIO_RAPIDO' && !destinoGAM) ? normal : valor
-    }
-    return resultado
-  }, [metodoEnvioBase, destinoGAM])
+  // H-89: sin dirección todavía, la tarifa normal del GAM (la del carrito), no la de fuera del GAM.
+  const destinoPendiente = calcularDestinoPendiente(provincia, canton)
+  const metodoEnvioPorPaquete = useMemo(
+    () => metodosEnvioSegunDestino(metodoEnvioBase, destinoGAM, destinoPendiente),
+    [metodoEnvioBase, destinoGAM, destinoPendiente],
+  )
   // Abre con SINPE Móvil (pasarela). Sin SINPE manual con comprobante.
   const [metodoPago, setMetodoPago] = useState<string>(metodoPagoPrincipal)
   const [contraEntregaHabilitada, setContraEntregaHabilitada] = useState(false)
@@ -349,6 +351,7 @@ export function useCheckoutForm({ items, total }: UseCheckoutFormParams): Checko
     setDireccion,
     provincia,
     destinoGAM,
+    destinoPendiente,
     setProvincia,
     canton,
     setCanton,

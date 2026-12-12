@@ -7,7 +7,7 @@ import useAuthStore from '@/store/authStore'
 import { cerrarSesionCompleta } from '@/services/cerrarSesion'
 import useWishlistStore from '@/store/wishlistStore'
 import { useToast } from '@/components/ui/Toast'
-import { orderService, adminService } from '@/services/orderService'
+import { adminService } from '@/services/orderService'
 import { authService } from '@/services/authService'
 import { servicioService } from '@/services/servicioService'
 import { testimonioService } from '@/services/testimonioService'
@@ -22,7 +22,8 @@ import CuentaOpiniones from './perfil/cuenta/CuentaOpiniones'
 import CuentaSeguridad from './perfil/cuenta/CuentaSeguridad'
 import MenuLateralCuenta, { type SeccionCuenta } from './perfil/cuenta/MenuLateralCuenta'
 import { construirEventos, pedidoEnCurso, puedeCambiar2FA, type OpinionEnviada, type ProductoPorOpinar } from './perfil/cuenta/cuentaHelpers'
-import { listaPedidosDesdeRespuesta, flagCampoApi } from './perfil/perfilHelpers'
+import { flagCampoApi } from './perfil/perfilHelpers'
+import { cargarHistorialComprador } from './pedidos/historialComprador'
 import type { SolicitudBusqueda } from './servicios/serviciosHelpers'
 import type { PedidoCliente } from './pedidos/pedidoHelpers'
 
@@ -81,8 +82,9 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (!userId) return
-    orderService.getByUser(userId)
-      .then(({ data }) => setOrders(listaPedidosDesdeRespuesta(data && typeof data === 'object' && 'data' in data ? (data as { data: unknown }).data : data)))
+    // Todo el historial, no solo la primera página: el resumen cuenta pedidos y «en camino» (QA H-65).
+    cargarHistorialComprador(userId)
+      .then(setOrders)
       .catch(() => toast({ message: t('cuenta.errorPedidos'), type: 'error' }))
   }, [userId]) // eslint-disable-line react-hooks/exhaustive-deps -- montaje por userId
 

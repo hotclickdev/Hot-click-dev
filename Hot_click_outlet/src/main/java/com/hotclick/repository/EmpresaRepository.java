@@ -169,6 +169,10 @@ public interface EmpresaRepository extends JpaRepository<Empresa, Long> {
     @Query("SELECT e.estadoEmpresa FROM Empresa e WHERE e.id = :id")
     Optional<String> findEstadoEmpresaById(@Param("id") Long id);
 
+    /** H-37: estado de la membresía (estado_plan) sin cargar la entidad. */
+    @Query("SELECT e.estadoPlan FROM Empresa e WHERE e.id = :id")
+    Optional<String> findEstadoPlanById(@Param("id") Long id);
+
     /** Batch UPDATE: degrada plan y estado de múltiples empresas en un solo statement. */
     @Modifying
     @Transactional
