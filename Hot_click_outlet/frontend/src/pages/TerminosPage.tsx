@@ -50,7 +50,7 @@ const clausulas = [
     num: 'CLÁUSULA TERCERA',
     title: 'Condiciones Económicas y Comisiones (Vendedores)',
     content: (
-      <p>El Vendedor acepta que el uso de los servicios de intermediación de la Plataforma está sujeto al pago de una comisión por transacción efectiva según el plan contratado: porcentajes [PENDIENTE] que se publican en /planes antes de contratar, además de la mensualidad del plan cuando corresponda. HotClick gestiona la pasarela de pagos (ONVO, único procesador de pagos, para tarjeta y para las mensualidades) y retiene los montos correspondientes a sus honorarios antes de liquidar los saldos netos a favor del Vendedor, en los plazos y formas pactados internamente.</p>
+      <p>El Vendedor acepta que el uso de los servicios de intermediación de la Plataforma está sujeto al pago de una comisión por transacción efectiva según el plan contratado: porcentajes vigentes, que se publican en /planes antes de contratar, además de la mensualidad del plan cuando corresponda. HotClick gestiona la pasarela de pagos (ONVO, único procesador de pagos, para tarjeta y para las mensualidades) y retiene los montos correspondientes a sus honorarios antes de liquidar los saldos netos a favor del Vendedor, en los plazos y formas pactados internamente.</p>
     ),
   },
   {
