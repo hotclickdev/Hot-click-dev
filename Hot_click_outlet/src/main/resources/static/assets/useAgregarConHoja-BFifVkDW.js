@@ -1,1 +1,0 @@
-import{J as e,K as t,lt as n}from"./index-DYPP-jhe.js";import{t as r}from"./avisarTopeCarrito-DVoIoTTR.js";import{r as i}from"./paquetesCompra-CJgjuSH9.js";function a(){let a=e(e=>e.addItem),o=t(e=>e.mostrar),s=n();return(t,n=1)=>{let c=i(e.getState().items,t);r(a(t,n),e=>s({message:e,type:`error`}))&&o({producto:t,cantidad:n,mismoPaquete:c})}}export{a as t};
