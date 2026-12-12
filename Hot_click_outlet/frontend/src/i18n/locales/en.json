@@ -4775,5 +4775,12 @@
   "metodosCobro": {
     "sinAcceso": "Only the business owner can see and change the accounts that receive sales income.",
     "errorCarga": "We couldn't load your payout accounts. Please try again in a few minutes."
+  },
+  "revisarTestimonio": {
+    "testimonioDe": "Testimonial by {{autor}}",
+    "resenaDe": "Review by {{autor}}",
+    "autorAnonimo": "Customer",
+    "calificacion": "{{n}}/5",
+    "sinTexto": "No text"
   }
 }

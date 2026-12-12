@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { aprobacionService } from '@/services/aprobacionService'
 import { reporteProductoService } from '@/services/moderacionService'
@@ -6,6 +7,7 @@ import { testimonioService } from '@/services/testimonioService'
 import { filasDe, idSeguro, texto, type Fila } from './normalizar'
 import { IconoDominio } from './iconos'
 import ImagenesModeracion from './ImagenesModeracion'
+import { vistaTestimonio } from './revisarTestimonio'
 import { Aviso, Carga, Chip, Encabezado, FilaDecision, Marco, MarcoIcono, Segmento, TARJETA } from './piezas'
 
 export default function ModeracionPlataforma() {
@@ -111,14 +113,18 @@ function iconoGrupo(titulo: string): string {
 }
 
 function Decision({ grupo, fila, onListo }: { grupo: string; fila: Fila; onListo: () => void }) {
+  const { t } = useTranslation()
   const id = idSeguro(fila)
   if (!id) return null
-  const titulo = texto(fila.nombreComercial, texto(fila.nombre, texto(fila.titulo, 'Ítem')))
+  const vista = grupo === 'Testimonios'
+    ? vistaTestimonio(fila, t)
+    : { titulo: texto(fila.nombreComercial, texto(fila.nombre, texto(fila.titulo, 'Ítem'))), meta: metaDecision(grupo, fila), cita: undefined }
   return (
     <FilaDecision
-      titulo={titulo}
+      titulo={vista.titulo}
       icono={iconoGrupo(grupo)}
-      meta={metaDecision(grupo, fila)}
+      meta={vista.meta}
+      cita={vista.cita}
       onAprobar={async () => { await aprobar(grupo, id); onListo() }}
       onRechazar={async (motivo) => { await rechazar(grupo, id, motivo); onListo() }}
     />
@@ -176,14 +182,17 @@ function useReportes() {
   const [filas, setFilas] = useState<Fila[]>([])
   const [listo, setListo] = useState(false)
   const [fallo, setFallo] = useState(false)
-  function recargar() {
-    setListo(false)
-    reporteProductoService.listarPendientes()
+  function cargar() {
+    return reporteProductoService.listarPendientes()
       .then((r) => { setFilas(filasDe(r.data)); setFallo(false) })
       .catch((err: unknown) => { console.error(err); setFallo(true) })
       .finally(() => setListo(true))
   }
-  useEffect(() => { recargar() }, [])
+  function recargar() {
+    setListo(false)
+    void cargar()
+  }
+  useEffect(() => { void cargar() }, [])
   return { filas, listo, fallo, recargar }
 }
 

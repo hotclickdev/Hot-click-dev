@@ -4775,5 +4775,12 @@
   "metodosCobro": {
     "sinAcceso": "Las cuentas para recibir el dinero de las ventas solo las ve y las cambia la persona dueña del negocio.",
     "errorCarga": "No pudimos cargar tus cuentas de cobro. Probá de nuevo en unos minutos."
+  },
+  "revisarTestimonio": {
+    "testimonioDe": "Testimonio de {{autor}}",
+    "resenaDe": "Reseña de {{autor}}",
+    "autorAnonimo": "Cliente",
+    "calificacion": "{{n}}/5",
+    "sinTexto": "Sin texto"
   }
 }
