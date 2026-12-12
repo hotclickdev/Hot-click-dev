@@ -3313,6 +3313,7 @@
       "facturaAria": "Fatura",
       "vacio": "Toque em um produto para adicioná-lo à fatura",
       "descuentoColon": "Desconto ₡",
+      "descuentoTope": "O desconto não pode passar do subtotal (₡{{max}}). Deixamos nesse máximo.",
       "generandoQr": "Gerando QR…",
       "qrTarjetaCliente": "QR pagamento com cartão (cliente)",
       "carritoVacioAviso": "Adicione pelo menos um produto para cobrar"
@@ -3338,7 +3339,12 @@
       "avisoTarjetaDesc": "O cliente escaneia e paga em uma tela (cartão, Apple Pay ou Google Pay)",
       "procesando": "Processando…",
       "generarQr": "Gerar QR de pagamento",
-      "confirmarCobro": "Confirmar cobrança"
+      "confirmarCobro": "Confirmar cobrança",
+      "razon": {
+        "totalCero": "O total é ₡0, não há nada a cobrar. Diminua o desconto para poder cobrar.",
+        "ingresaRecibido": "Informe quanto recebeu em dinheiro para confirmar a cobrança.",
+        "recibidoInsuficiente": "O valor recebido não cobre o total."
+      }
     },
     "qr": {
       "pagoSinpe": "Pagamento SINPE Móvil",
@@ -3461,7 +3467,15 @@
       "waTicket": "Ticket: {{numero}}",
       "waItem": "• {{nombre}} ×{{cantidad}} = ₡{{subtotal}}",
       "waTotal": "*Total: ₡{{total}}*",
-      "waThanks": "Obrigado!"
+      "waThanks": "Obrigado!",
+      "descuento": "Desconto",
+      "iva": "IVA",
+      "recibido": "Recebido",
+      "vuelto": "Troco",
+      "waDescuento": "Desconto: -₡{{monto}}",
+      "waIva": "IVA: ₡{{monto}}",
+      "waRecibido": "Recebido: ₡{{monto}}",
+      "waVuelto": "Troco: ₡{{monto}}"
     },
     "caja": {
       "toastNoTurno": "Não há turno ativo",
