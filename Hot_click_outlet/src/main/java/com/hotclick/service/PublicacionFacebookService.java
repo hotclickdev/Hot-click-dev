@@ -38,7 +38,7 @@ public class PublicacionFacebookService {
         Producto p = productoRepo.findById(productoId)
             .orElseThrow(() -> new RecursoNoEncontradoException("Producto", productoId));
 
-        PublicacionFacebook pub = pubRepo.findFirstByProductoIdOrderByFechaCreacionDesc(productoId)
+        PublicacionFacebook pub = pubRepo.findFirstByProducto_IdOrderByFechaCreacionDesc(productoId)
             .orElse(new PublicacionFacebook());
 
         pub.setProducto(p);
