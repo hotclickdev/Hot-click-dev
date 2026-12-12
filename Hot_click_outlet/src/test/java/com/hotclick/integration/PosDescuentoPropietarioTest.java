@@ -15,6 +15,7 @@ import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.PedidoRepository;
 import com.hotclick.repository.ProductoRepository;
 import com.hotclick.repository.TurnoCajaRepository;
+import com.hotclick.security.PropietarioGuard;
 import com.hotclick.utils.Constants;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,6 +50,7 @@ class PosDescuentoPropietarioTest extends BaseIntegrationTest {
     @Autowired private BodegaRepository bodegaRepository;
     @Autowired private CategoriaRepository categoriaRepository;
     @Autowired private TurnoCajaRepository turnoCajaRepository;
+    @Autowired private PropietarioGuard propietarioGuard;
 
     private Empresa empresa;
     private Bodega bodega;
@@ -211,6 +213,26 @@ class PosDescuentoPropietarioTest extends BaseIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON).content(body(1000)))
             .andExpect(status().isForbidden())
             .andExpect(jsonPath("$.message").value(containsString("Lector")));
+        sinPedidos();
+    }
+
+    @Test
+    @DisplayName("miembro expulsado (fila inactiva, fk_id_empresa aún puesto) no pasa como dueño antiguo: sin descuento")
+    void expulsadoNoSeCuelaComoDuenoAntiguo() throws Exception {
+        // Igual que EquipoService.eliminar: la fila queda con estado 0 y el usuario conserva fk_id_empresa.
+        // Se deja la cuenta ACTIVA (peor caso: miembro de otro negocio, no se marca SALIDA_EQUIPO).
+        MiembroEmpresa fila = miembroEmpresaRepository
+            .findByUsuarioIdAndEmpresaId(editor.getId(), empresa.getId()).orElseThrow();
+        fila.setEstado(0);
+        miembroEmpresaRepository.saveAndFlush(fila);
+        assertThat(usuarioRepository.findById(editor.getId()).orElseThrow().getEmpresaId())
+            .isEqualTo(empresa.getId());
+
+        assertThat(propietarioGuard.esPropietario(
+            usuarioRepository.findById(editor.getId()).orElseThrow(), empresa.getId())).isFalse();
+        mockMvc.perform(post("/api/pos/venta").header("Authorization", tEditor)
+                .contentType(MediaType.APPLICATION_JSON).content(body(1000)))
+            .andExpect(status().isForbidden());
         sinPedidos();
     }
 
