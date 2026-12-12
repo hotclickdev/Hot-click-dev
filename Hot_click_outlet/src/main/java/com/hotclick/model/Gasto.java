@@ -31,6 +31,7 @@ public class Gasto {
     @JoinColumn(name = "fk_id_empresa")
     private Empresa empresa;
 
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "fk_id_usuario")
     private Usuario usuario;
