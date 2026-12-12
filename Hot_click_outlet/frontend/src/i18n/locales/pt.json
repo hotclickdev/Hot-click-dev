@@ -90,6 +90,7 @@
   },
   "a11y": {
     "panel": "Acessibilidade",
+    "selectorPais": "Código do país do telefone",
     "tamanoFuente": "Tamanho da fonte",
     "altoContraste": "Alto contraste",
     "reducirMovimiento": "Reduzir movimento",
