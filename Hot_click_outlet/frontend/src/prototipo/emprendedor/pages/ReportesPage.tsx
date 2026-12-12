@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useReportesVendedor } from '@/prototipo/compartido/useReportesVendedor'
 import { PERIODOS_REPORTE, type PeriodoReporte } from '@/prototipo/compartido/resumenVentasVendedor'
+import { conversionCotizacionPago, encargosPorPagar } from '@/prototipo/compartido/kpisEncargos'
 import { useEncargosKpis } from '@/features/encargos/useEncargos'
 import type { EncargoKpis } from '@/services/encargoService'
 import EntradaPagina from '@/prototipo/compartido/motion/EntradaPagina'
@@ -55,7 +56,7 @@ export default function ReportesPage() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <Kpi etiqueta="Pendientes de cotizar" valor={String(encargosKpis.pendientes)} destacado={encargosKpis.pendientes > 0} />
-              <Kpi etiqueta="Por pagar" valor={String(encargosKpis.pendientePago)} />
+              <Kpi etiqueta="Por pagar" valor={String(encargosPorPagar(encargosKpis))} />
               <Kpi etiqueta="Pagados" valor={String(encargosKpis.pagados)} />
               <Kpi
                 etiqueta="Conversión cotización → pago"
@@ -99,9 +100,3 @@ function Kpi({ etiqueta, valor, destacado = false }: { etiqueta: string; valor: 
   )
 }
 
-function conversionCotizacionPago(kpis: EncargoKpis | undefined): number | null {
-  if (!kpis) return null
-  const cotizados = kpis.aprobados + kpis.pendientePago + kpis.pagados + kpis.vencidos
-  if (cotizados === 0) return null
-  return Math.round((kpis.pagados / cotizados) * 100)
-}

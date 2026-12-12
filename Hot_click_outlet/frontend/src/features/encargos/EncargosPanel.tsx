@@ -19,6 +19,7 @@ import { useEncargos, useEncargosKpis } from './useEncargos'
 import EncargoDetalle from './EncargoDetalle'
 import FiltrosEstadoEncargo from './FiltrosEstadoEncargo'
 import { formatPrice } from '@/utils/format'
+import { encargosPorPagar } from '@/prototipo/compartido/kpisEncargos'
 
 type Props = Readonly<{
   titulo?: string
@@ -137,7 +138,7 @@ export default function EncargosPanel({
       {!venta && mostrarKpis && kpis ? (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <KpiCard label="Pendientes" valor={kpis.pendientes} destacado />
-          <KpiCard label="Por pagar" valor={kpis.pendientePago} />
+          <KpiCard label="Por pagar" valor={encargosPorPagar(kpis)} />
           <KpiCard label="Pagados" valor={kpis.pagados} />
           <KpiCard label="Ticket prom." valor={formatPrice(kpis.ticketPromedioCotizado)} />
         </div>

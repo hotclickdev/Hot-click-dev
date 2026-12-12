@@ -2,11 +2,11 @@
 import { Link } from 'react-router-dom'
 import { formatoColon } from '@/theme/formatoColon'
 import { useEncargosKpis } from '@/features/encargos/useEncargos'
-import type { EncargoKpis } from '@/services/encargoService'
 import { Chip, EncabezadoPagina, Miniatura } from './ui'
 import { useSellerRuta } from './SellerPlanContext'
 import { useReportesVendedor } from './useReportesVendedor'
 import { PERIODOS_REPORTE, type PeriodoReporte } from './resumenVentasVendedor'
+import { conversionCotizacionPago, encargosPorPagar } from './kpisEncargos'
 import EntradaPagina from './motion/EntradaPagina'
 import { ItemListaStagger, ListaStagger } from './motion/ListaStagger'
 import ListadoFeedback from './ListadoFeedback'
@@ -47,7 +47,7 @@ export default function ReportesPage() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <Kpi titulo="Pendientes de cotizar" valor={String(encargosKpis.pendientes)} destacado={encargosKpis.pendientes > 0} />
-              <Kpi titulo="Por pagar" valor={String(encargosKpis.pendientePago)} />
+              <Kpi titulo="Por pagar" valor={String(encargosPorPagar(encargosKpis))} />
               <Kpi titulo="Pagados" valor={String(encargosKpis.pagados)} />
               <Kpi
                 titulo="Conversión cotización → pago"
@@ -96,9 +96,3 @@ function Kpi({ titulo, valor, destacado = false }: { titulo: string; valor: stri
   )
 }
 
-function conversionCotizacionPago(kpis: EncargoKpis | null | undefined): number | null {
-  if (!kpis) return null
-  const cotizados = kpis.aprobados + kpis.pendientePago + kpis.pagados + kpis.vencidos
-  if (cotizados === 0) return null
-  return Math.round((kpis.pagados / cotizados) * 100)
-}
