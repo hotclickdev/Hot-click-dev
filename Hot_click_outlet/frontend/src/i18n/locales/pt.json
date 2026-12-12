@@ -4754,5 +4754,12 @@
   "metodosCobro": {
     "sinAcceso": "Somente a pessoa dona do negócio pode ver e alterar as contas que recebem o dinheiro das vendas.",
     "errorCarga": "Não foi possível carregar suas contas de recebimento. Tente novamente em alguns minutos."
+  },
+  "equipoRoles": {
+    "PROPIETARIO": { "label": "Dono", "desc": "Todo o negócio: plano, dinheiro, dados fiscais e equipe" },
+    "ADMIN": { "label": "Funcionário · administrador", "desc": "O mesmo que um Funcionário e ainda altera a visibilidade da loja" },
+    "EDITOR": { "label": "Funcionário", "desc": "Vende no caixa, atende pedidos e gerencia produtos e estoque. Não vê seu plano, seu dinheiro nem a equipe" },
+    "LECTOR": { "label": "Funcionário · somente leitura", "desc": "Vê pedidos, produtos e estoque sem alterar nada" },
+    "CAJERO": { "label": "Funcionário · somente caixa", "desc": "Só recebe pagamentos no caixa (PDV)" }
   }
 }
