@@ -35,6 +35,17 @@ public class RefreshToken {
     @Column(name = "fk_id_empresa_activa")
     private Long empresaActivaId;
 
+    /**
+     * H-41: por qué se revocó (ROTADO, LOGOUT, LIMITE_DISPOSITIVOS, TODAS). Null en filas viejas. Solo un token
+     * ROTADO (o viejo sin motivo) presentado otra vez cuenta como reuso; uno cerrado por el límite de dispositivos
+     * no dispara la alarma, se informa al usuario.
+     */
+    @Column(name = "motivo_revocacion", length = 30)
+    private String motivoRevocacion;
+
+    public String getMotivoRevocacion()          { return motivoRevocacion; }
+    public void setMotivoRevocacion(String v)    { this.motivoRevocacion = v; }
+
     public Long getEmpresaActivaId()             { return empresaActivaId; }
     public void setEmpresaActivaId(Long v)       { this.empresaActivaId = v; }
 

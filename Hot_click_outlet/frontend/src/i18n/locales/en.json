@@ -836,6 +836,7 @@
     "envioTotal_other": "Total shipping ({{count}} packages)"
   },
   "login": {
+    "sesionCerradaOtroDispositivo": "Your session was closed because you signed in on another device. You can have up to 5 open at a time.",
     "title": "Welcome back",
     "titleLine1": "Welcome",
     "titleLine2": "back",

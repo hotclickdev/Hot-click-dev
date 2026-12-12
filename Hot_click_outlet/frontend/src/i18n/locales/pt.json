@@ -836,6 +836,7 @@
     "envioTotal_other": "Envio total ({{count}} pacotes)"
   },
   "login": {
+    "sesionCerradaOtroDispositivo": "Sua sessão foi encerrada porque você entrou em outro dispositivo. Você pode ter até 5 abertas ao mesmo tempo.",
     "title": "Bem-vindo de volta",
     "titleLine1": "Bem-vindo",
     "titleLine2": "de volta",
