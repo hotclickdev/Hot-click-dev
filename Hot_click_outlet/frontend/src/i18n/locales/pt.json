@@ -2274,6 +2274,12 @@
     "disponible": "Disponível · restam {{count}}",
     "nota": "Você chegou aqui pelo e-mail “Guardamos o seu pedido”."
   },
+  "productoVendedor": {
+    "bajoCosto": {
+      "titulo": "Você está vendendo abaixo do seu custo.",
+      "detalle": "O preço de venda é menor que o de compra. Confira; se for de propósito, pode continuar."
+    }
+  },
   "contenido": {
     "menu": "Conteúdo",
     "titulo": "Conteúdo",

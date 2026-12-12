@@ -1,4 +1,5 @@
 import StepperNumero from './motion/StepperNumero'
+import AvisoVentaBajoCosto from './AvisoVentaBajoCosto'
 import type { ModoPrecioPersonalizado } from './personalizadoProductoHelpers'
 import { MODOS_PRECIO_PERSONALIZADO } from './personalizadoProductoHelpers'
 
@@ -58,6 +59,7 @@ export default function CamposPersonalizadoProducto({
         <div className="grid grid-cols-2 gap-2">
           <StepperNumero etiqueta="Precio compra" value={compra} onChange={onCompraChange} placeholder="₡ 0" />
           <StepperNumero etiqueta="Precio venta" value={venta} onChange={onVentaChange} placeholder="₡ 0" />
+          <AvisoVentaBajoCosto compra={compra} venta={venta} className="col-span-2" />
         </div>
       ) : null}
       {modoPrecio === 'RANGO' && onPrecioMinChange && onPrecioMaxChange ? (
