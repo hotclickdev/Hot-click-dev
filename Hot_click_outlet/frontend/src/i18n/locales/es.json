@@ -3729,6 +3729,7 @@
     "tarjeta": {
       "quedan": "Quedan {{count}}",
       "agregar": "Agregar {{nombre}} a tu pedido",
+      "solicitarEncargo": "Solicitar encargo de {{nombre}}",
       "agregado": "{{nombre}} se agregó a tu pedido",
       "favoritoAgregar": "Guardar {{nombre}} en favoritos",
       "favoritoQuitar": "Quitar {{nombre}} de favoritos",
