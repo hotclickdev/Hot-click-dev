@@ -8,6 +8,7 @@ import ThemeToggle from '@/components/ui/ThemeToggle'
 import type { Id } from '@/types/api'
 import type { PosVenta } from './posHelpers'
 import PosReporteModal from './PosReporteModal'
+import { filasHistorialPos } from './historialPos'
 import { formatMiles } from '@/utils/format'
 
 const fmt = (n: number | null | undefined) => formatMiles(n ?? 0)
@@ -45,7 +46,7 @@ export default function AdminPOSHistorial() {
 
   useEffect(() => {
     posService.historial()
-      .then((res: unknown) => setVentas((res as PosVenta | { data?: PosVenta[] } | null | undefined)?.data as PosVenta[] ?? []))
+      .then((res: unknown) => setVentas(filasHistorialPos<PosVenta>(res)))
       .catch(() => setVentas([]))
       .finally(() => setLoading(false))
   }, [])

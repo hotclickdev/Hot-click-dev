@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import type { Pedido } from '@/types/pedido'
+import { filasHistorialPos } from '@/pages/admin/pos/historialPos'
 
 export const PERIODOS_VENTAS = [
   { key: 'hoy',    label: 'Hoy' },
@@ -92,9 +93,7 @@ export function nombresArticulosVenta(venta: VentaPosHistorial) {
   return (venta.items ?? []).map(i => i.producto?.nombreProducto ?? i.nombre).filter(Boolean).join(', ') || '—'
 }
 
+/** Ventas del historial POS: lista ya desenvuelta por el interceptor (lo real) o `{ data: [...] }` (QA H-23). */
 export function listaVentasPos(data: unknown): VentaPosHistorial[] {
-  const nested = data && typeof data === 'object' && 'data' in data
-    ? (data as { data?: unknown }).data
-    : undefined
-  return (nested ?? []) as VentaPosHistorial[]
+  return filasHistorialPos<VentaPosHistorial>(data)
 }
