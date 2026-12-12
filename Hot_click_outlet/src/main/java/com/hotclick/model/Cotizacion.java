@@ -1,4 +1,6 @@
 package com.hotclick.model;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.hotclick.config.EmpresaNombreJsonSerializer;
 import com.hotclick.utils.Constants;
 
 import jakarta.persistence.*;
@@ -42,8 +44,10 @@ public class Cotizacion extends BaseEntity {
     private LocalDateTime fechaCotizacion;
 
     // ── Campos B2B ───────────────────────────────────────────────────────────────
+    /** En JSON solo sale {@code {"nombreEmpresa"}} (o null si no está cargada): ver {@link EmpresaNombreJsonSerializer}. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "empresa_id")
+    @JsonSerialize(using = EmpresaNombreJsonSerializer.class)
     private Empresa empresa;
 
     @ManyToOne(fetch = FetchType.LAZY)

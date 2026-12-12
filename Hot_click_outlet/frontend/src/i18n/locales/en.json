@@ -3732,6 +3732,7 @@
     "tarjeta": {
       "quedan": "{{count}} left",
       "agregar": "Add {{nombre}} to your order",
+      "solicitarEncargo": "Request a custom order for {{nombre}}",
       "agregado": "{{nombre}} was added to your order",
       "favoritoAgregar": "Save {{nombre}} to favorites",
       "favoritoQuitar": "Remove {{nombre}} from favorites",

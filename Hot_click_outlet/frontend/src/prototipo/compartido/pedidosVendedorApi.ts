@@ -92,10 +92,14 @@ export async function cargarDespachoPaquete(id: string): Promise<DespachoPaquete
   return data as DespachoPaquete
 }
 
-/** Con guía de Correos el backend guarda el seguimiento y le escribe al cliente; sin guía solo cambia el estado. */
+/**
+ * Con guía de Correos el backend guarda el seguimiento y le escribe al cliente; sin guía (vacía o solo espacios)
+ * solo cambia el estado.
+ */
 export async function despacharPaqueteApi(id: string, numeroGuia: string | null) {
-  if (numeroGuia) {
-    await orderService.asignarGuia(id, numeroGuia)
+  const guia = numeroGuia?.trim()
+  if (guia) {
+    await orderService.asignarGuia(id, guia)
     return
   }
   await marcarPedidoEnviadoApi(id)
