@@ -83,7 +83,7 @@ test.describe('Sidebar PYME y Negocio Plus', () => {
     await expect(nav.getByRole('link', { name: 'Mis Productos' }).locator('svg')).toBeVisible()
   })
 
-  test('Negocio Plus agrega Sucursales y no Equipo', async ({ page }) => {
+  test('Negocio Plus agrega Sucursales y también Equipo (H-76)', async ({ page }) => {
     await entrarVendedor(page, 'NEGOCIO_PLUS', '/negocio-plus')
     const nav = sidebar(page)
 
@@ -92,7 +92,8 @@ test.describe('Sidebar PYME y Negocio Plus', () => {
     await expect(nav.getByRole('link', { name: 'Mis Bodegas' })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Sucursales' })).toBeVisible()
     await expect(nav.getByRole('group', { name: 'Operar' }).getByRole('link', { name: 'Sucursales' })).toBeVisible()
-    await expect(nav.getByRole('link', { name: 'Equipo' })).toHaveCount(0)
+    // H-76: Plus incluye todo lo de PyME, también Equipo.
+    await expect(nav.getByRole('link', { name: 'Equipo' })).toHaveAttribute('href', '/negocio-plus/equipo')
   })
 
   test('al ir a Pedidos, ese ítem queda como página actual', async ({ page }) => {

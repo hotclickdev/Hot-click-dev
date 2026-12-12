@@ -1,4 +1,7 @@
-import { Outlet } from 'react-router-dom'
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import useAuthStore from '@/store/authStore'
+import { puedeSegmento, segmentoBajoBase } from '@/utils/capacidades'
+import { useSellerPlan } from './SellerPlanContext'
 import VendedorAvisos from '@/app/VendedorAvisos'
 import ImpersonacionBanner from '@/components/ImpersonacionBanner'
 import MentalModelCoach from '@/components/ui/mentalModel/MentalModelCoach'
@@ -16,6 +19,13 @@ type Props = {
  * `.hc-seller-theme` sigue html.dark (tokens semánticos).
  */
 export default function SellerShell({ sinNav = false }: Props) {
+  const { basePath } = useSellerPlan()
+  const { pathname } = useLocation()
+  const capacidades = useAuthStore((s) => s.capacidades)
+  // Empleado que escribe a mano una URL del dueño (Tu plan, Mi dinero, Equipo…): vuelve al inicio del panel.
+  if (!puedeSegmento(capacidades, segmentoBajoBase(pathname, basePath))) {
+    return <Navigate to={basePath} replace />
+  }
   return (
     <div
       className="hc-seller-theme min-h-dvh bg-hc-bg text-hc-text"

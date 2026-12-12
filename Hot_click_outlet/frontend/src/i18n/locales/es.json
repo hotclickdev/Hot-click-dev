@@ -837,6 +837,7 @@
     "envioTotal_other": "Envío total ({{count}} paquetes)"
   },
   "login": {
+    "sesionCerradaOtroDispositivo": "Tu sesión se cerró porque entraste desde otro dispositivo. Podés tener hasta 5 abiertos a la vez.",
     "title": "Bienvenido de vuelta",
     "titleLine1": "Bienvenido",
     "titleLine2": "de vuelta",
@@ -4751,5 +4752,12 @@
   "metodosCobro": {
     "sinAcceso": "Las cuentas para recibir el dinero de las ventas solo las ve y las cambia la persona dueña del negocio.",
     "errorCarga": "No pudimos cargar tus cuentas de cobro. Probá de nuevo en unos minutos."
+  },
+  "equipoRoles": {
+    "PROPIETARIO": { "label": "Dueño", "desc": "Todo el negocio: plan, dinero, datos fiscales y equipo" },
+    "ADMIN": { "label": "Empleado · administrador", "desc": "Lo mismo que un Empleado y además cambia la visibilidad de la tienda" },
+    "EDITOR": { "label": "Empleado", "desc": "Vende en la caja, atiende pedidos y maneja productos y stock. No ve tu plan, tu dinero ni el equipo" },
+    "LECTOR": { "label": "Empleado · solo lectura", "desc": "Mira pedidos, productos y stock sin cambiar nada" },
+    "CAJERO": { "label": "Empleado · solo caja", "desc": "Solo cobra en la caja (POS)" }
   }
 }

@@ -20,16 +20,17 @@ import { useEncargosPendientesCount } from '@/features/encargos/useEncargos'
 import NegocioPertenenciaChip from './NegocioPertenenciaChip'
 import PrototipoSidebarNav, { type GrupoNav, type ItemNav } from './PrototipoSidebarNav'
 import { useSellerPlan, useSellerRuta } from './SellerPlanContext'
-import type { PlanConfig } from './plan'
+import { extrasPlan, type PlanConfig } from './plan'
 import { useCerrarSesion } from '@/hooks/useCerrarSesion'
+import { puedeSegmento } from '@/utils/capacidades'
 
-function itemPlanExtra(ruta: (segmento?: string) => string, plan: PlanConfig): ItemNav {
-  const esPlus = plan.id === 'negocioPlus'
-  return {
-    to: ruta(plan.extraOpcion.to),
-    etiqueta: esPlus ? 'Sucursales' : 'Equipo',
-    Icono: esPlus ? BuildingOffice2Icon : UserGroupIcon,
-  }
+/** Ítem con el segmento de ruta que lo identifica, para filtrarlo por capacidad antes de armar el `to`. */
+type ItemSeg = Omit<ItemNav, 'to'> & { seg: string }
+
+function itemsPlanExtra(plan: PlanConfig): ItemSeg[] {
+  return extrasPlan(plan).map((e) => e.to === 'sucursales'
+    ? { seg: e.to, etiqueta: 'Sucursales', Icono: BuildingOffice2Icon }
+    : { seg: e.to, etiqueta: 'Equipo', Icono: UserGroupIcon })
 }
 
 function gruposSeller(
@@ -37,41 +38,43 @@ function gruposSeller(
   plan: PlanConfig,
   pendientesEncargos: number,
   etiquetaContenido: string,
+  puedeSeg: (segmento: string) => boolean = () => true,
 ): GrupoNav[] {
-  const extra = plan.id === 'emprendedor' ? [] : [itemPlanExtra(ruta, plan)]
-  return [
+  const extra = itemsPlanExtra(plan)
+  const grupos: { titulo: string; items: ItemSeg[] }[] = [
     {
       titulo: 'Operar',
       items: [
-        { to: ruta('pos'), etiqueta: 'Caja (POS)', Icono: ComputerDesktopIcon, end: true },
-        { to: ruta('pedidos'), etiqueta: 'Pedidos', Icono: ClipboardDocumentListIcon },
-        { to: ruta('tienda'), etiqueta: 'Tienda', Icono: BuildingStorefrontIcon },
-        { to: ruta('recoleccion'), etiqueta: 'Recolección', Icono: TruckIcon },
-        {
-          to: ruta('encargos'),
-          etiqueta: 'Encargos',
-          Icono: ClipboardDocumentListIcon,
-          badge: pendientesEncargos,
-        },
+        { seg: 'pos', etiqueta: 'Caja (POS)', Icono: ComputerDesktopIcon, end: true },
+        { seg: 'pedidos', etiqueta: 'Pedidos', Icono: ClipboardDocumentListIcon },
+        { seg: 'tienda', etiqueta: 'Tienda', Icono: BuildingStorefrontIcon },
+        { seg: 'recoleccion', etiqueta: 'Recolección', Icono: TruckIcon },
+        { seg: 'encargos', etiqueta: 'Encargos', Icono: ClipboardDocumentListIcon, badge: pendientesEncargos },
         ...extra,
       ],
     },
     {
       titulo: 'Inventario',
       items: [
-        { to: ruta('bodegas'), etiqueta: 'Mis Bodegas', Icono: BuildingStorefrontIcon },
-        { to: ruta('productos'), etiqueta: 'Mis Productos', Icono: CubeIcon },
-        ...(contenidoActivo() ? [{ to: ruta('contenido'), etiqueta: etiquetaContenido, Icono: PhotoIcon }] : []),
+        { seg: 'bodegas', etiqueta: 'Mis Bodegas', Icono: BuildingStorefrontIcon },
+        { seg: 'productos', etiqueta: 'Mis Productos', Icono: CubeIcon },
+        ...(contenidoActivo() ? [{ seg: 'contenido', etiqueta: etiquetaContenido, Icono: PhotoIcon }] : []),
       ],
     },
     {
       titulo: 'Negocio',
       items: [
-        { to: ruta('reportes'), etiqueta: 'Reportes', Icono: ChartBarIcon },
-        { to: ruta('opciones'), etiqueta: 'Opciones', Icono: Cog6ToothIcon },
+        { seg: 'reportes', etiqueta: 'Reportes', Icono: ChartBarIcon },
+        { seg: 'opciones', etiqueta: 'Opciones', Icono: Cog6ToothIcon },
       ],
     },
   ]
+  return grupos
+    .map((g) => ({
+      titulo: g.titulo,
+      items: g.items.filter((i) => puedeSeg(i.seg)).map(({ seg, ...resto }) => ({ ...resto, to: ruta(seg) })),
+    }))
+    .filter((g) => g.items.length > 0)
 }
 
 /**
@@ -86,9 +89,10 @@ export default function SellerSidebar() {
   const cerrarSesionCompleta = useCerrarSesion()
   const { data: pendientesEncargos = 0 } = useEncargosPendientesCount()
   const etiquetaContenido = t('contenido.menu')
+  const capacidades = useAuthStore((s) => s.capacidades)
   const grupos = useMemo(
-    () => gruposSeller(ruta, plan, pendientesEncargos, etiquetaContenido),
-    [ruta, plan, pendientesEncargos, etiquetaContenido],
+    () => gruposSeller(ruta, plan, pendientesEncargos, etiquetaContenido, (seg) => puedeSegmento(capacidades, seg)),
+    [ruta, plan, pendientesEncargos, etiquetaContenido, capacidades],
   )
 
   function cerrarSesion() {
