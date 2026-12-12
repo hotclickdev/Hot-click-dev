@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Link, Navigate, useSearchParams, useLocation } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { usePayment, MENSAJE_LOGIN_PEDIDO } from '@/hooks/usePayment'
 import useCartStore from '@/store/cartStore'
 import useAuthStore from '@/store/authStore'
@@ -16,6 +17,7 @@ import {
 } from '@/prototipo/visitante/pagoRetornoVisitante'
 
 export default function PaymentStatusPage() {
+  const { t } = useTranslation()
   const [params] = useSearchParams()
   const { pathname, search } = useLocation()
   const destinoVisitante = destinoVisitanteDesdePago(pathname, search)
@@ -91,7 +93,7 @@ export default function PaymentStatusPage() {
     return (
       <div className="mx-auto max-w-md px-4 py-16 text-center" role="status">
         <p className="text-lg font-semibold">{MENSAJE_LOGIN_PEDIDO}</p>
-        <Link to="/login" className="mt-4 inline-block underline">Iniciar sesión</Link>
+        <Link to="/login" className="mt-4 inline-block underline">{t('login.submit')}</Link>
       </div>
     )
   }

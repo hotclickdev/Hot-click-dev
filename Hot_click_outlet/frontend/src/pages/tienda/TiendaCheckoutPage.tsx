@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import useAuthStore from '@/store/authStore'
 import { adminService } from '@/services/orderService'
 import { useParams, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import IconoFigma from '@/components/comprador/IconoFigma'
 import EstadoVacio from '@/components/comprador/estados/EstadoVacio'
 import { Campo } from '@/pages/checkout/PiezasCheckout'
@@ -26,11 +27,11 @@ import {
 import { BotonTienda, CabeceraTarjeta, CLASE_RADIO_TIENDA, CLASE_TARJETA, TituloTienda } from './PiezasTienda'
 
 /** ONVO (tarjeta o SINPE en su checkout) es el procesador. */
-const PAGO_PRINCIPAL = { value: PAGO_TIENDA_ONVO, label: 'SINPE / Tarjeta' }
-const PAGO_EFECTIVO = { value: PAGO_TIENDA_EFECTIVO, label: 'Efectivo al recibir' }
+const PAGO_PRINCIPAL = { value: PAGO_TIENDA_ONVO, label: 'tienda.checkout.pagoPrincipal' }
+const PAGO_EFECTIVO = { value: PAGO_TIENDA_EFECTIVO, label: 'tienda.checkout.efectivo' }
 
-const ENVIO_DOMICILIO = { value: METODO_ENVIO_DOMICILIO, label: 'Envío a domicilio' }
-const ENVIO_RETIRO = { value: METODO_ENVIO_RETIRO, label: 'Retiro en tienda' }
+const ENVIO_DOMICILIO = { value: METODO_ENVIO_DOMICILIO, label: 'tienda.checkout.domicilio' }
+const ENVIO_RETIRO = { value: METODO_ENVIO_RETIRO, label: 'tienda.checkout.retiro' }
 
 type FormCheckout = {
   nombreCliente: string
@@ -48,6 +49,7 @@ type FormCheckout = {
  * botón rojo. El formulario, la validación y el pedido al API no cambian.
  */
 export default function TiendaCheckoutPage() {
+  const { t } = useTranslation()
   const { slug } = useParams()
   const navigate = useNavigate()
   const { carrito, totalImporte, itemsParaPedido, vaciarCarrito, empresa } = useTiendaStore()
@@ -84,7 +86,7 @@ export default function TiendaCheckoutPage() {
   const [destino, setDestino] = useState({ provincia: '', canton: '' })
   useEffect(() => { void cargarMontosEnvio().then(() => setDestino((d) => ({ ...d }))) }, [])
   const costoEnvio = costoEnvioTienda(form.metodoEnvio, destino.provincia, destino.canton)
-  const metodosEnvio = hayRetiro ? [ENVIO_DOMICILIO, ENVIO_RETIRO] : [ENVIO_DOMICILIO]
+  const metodosEnvio = (hayRetiro ? [ENVIO_DOMICILIO, ENVIO_RETIRO] : [ENVIO_DOMICILIO]).map((m) => ({ ...m, label: t(m.label) }))
   const [config, setConfig] = useState({ tarjetaOnvo: false })
   useEffect(() => {
     paymentService.getCheckoutConfig()
@@ -95,7 +97,7 @@ export default function TiendaCheckoutPage() {
   const metodosPago = [
     PAGO_PRINCIPAL,
     ...(efectivoDisponible(carrito.map((c) => c.producto)) ? [PAGO_EFECTIVO] : []),
-  ]
+  ].map((m) => ({ ...m, label: t(m.label) }))
   const errorVisible = error ?? errorPago
 
   const handleSubmit = async (e: FormEvent) => {
@@ -114,7 +116,7 @@ export default function TiendaCheckoutPage() {
         // Mismo flujo que el marketplace: /payments/checkout + redirección a ONVO (fail-closed sin ONVO).
         const provider = proveedorTienda(form.metodoPago, config.tarjetaOnvo)
         if (!provider) {
-          setError('El pago con tarjeta o SINPE no está disponible en este momento. Intentá más tarde.')
+          setError(t('tienda.checkout.pagoNoDisponible'))
           return
         }
         await iniciarPago(
@@ -133,7 +135,7 @@ export default function TiendaCheckoutPage() {
         : undefined
       const msg = (typeof data?.message === 'string' ? data.message : undefined)
         ?? (typeof data?.error === 'string' ? data.error : undefined)
-        ?? 'Error al procesar el pedido. Intenta de nuevo.'
+        ?? t('tienda.checkout.errorPedido')
       setError(msg)
     } finally {
       setEnviando(false)
@@ -146,9 +148,9 @@ export default function TiendaCheckoutPage() {
         <EstadoVacio
           nivel="h1"
           icono={<IconoFigma src={ICONOS_CHECKOUT.carritoVacio} size={28} />}
-          titulo="Este pedido está vacío"
-          texto="Agregá productos de esta tienda para finalizar la compra."
-          accion={{ texto: 'Volver al catálogo', to: `/tienda/${slug}` }}
+          titulo={t('tienda.carrito.vacioTitulo')}
+          texto={t('tienda.checkout.vacioTexto')}
+          accion={{ texto: t('tienda.checkout.volverCatalogo'), to: `/tienda/${slug}` }}
         />
       </div>
     )
@@ -157,45 +159,45 @@ export default function TiendaCheckoutPage() {
   return (
     <div className="mx-auto max-w-[1232px] px-4 py-5 lg:py-8">
       <div className="mb-4 flex flex-col gap-1">
-        <TituloTienda>Finalizar pedido</TituloTienda>
+        <TituloTienda>{t('tienda.checkout.titulo')}</TituloTienda>
       </div>
       <form onSubmit={handleSubmit} className="flex flex-col gap-4 lg:grid lg:grid-cols-[1fr_380px] lg:items-start lg:gap-6">
         <div className="flex flex-col gap-4">
           <fieldset className={`${CLASE_TARJETA} flex flex-col gap-[14px] p-4`}>
-            <legend className="float-left mb-1 w-full font-display text-[16px] font-bold tracking-normal text-hc-n-900">Tus datos</legend>
-            <Campo etiqueta="Nombre completo">
+            <legend className="float-left mb-1 w-full font-display text-[16px] font-bold tracking-normal text-hc-n-900">{t('tienda.checkout.tusDatos')}</legend>
+            <Campo etiqueta={t('tienda.checkout.nombre')}>
               {({ id }) => <Entrada id={id} icono={ICONOS_CHECKOUT.campoUsuario} required autoComplete="name" value={form.nombreCliente} onChange={(v) => set('nombreCliente', v)} placeholder="Juan Pérez" />}
             </Campo>
             <div className="flex flex-col gap-[14px] sm:flex-row">
-              <Campo etiqueta="Correo electrónico">
+              <Campo etiqueta={t('tienda.checkout.correo')}>
                 {({ id }) => <Entrada id={id} icono={ICONOS_CHECKOUT.campoCorreo} required type="email" autoComplete="email" value={form.correoCliente} onChange={(v) => set('correoCliente', v)} placeholder="juan@ejemplo.com" />}
               </Campo>
-              <Campo etiqueta="Teléfono">
+              <Campo etiqueta={t('tienda.checkout.telefono')}>
                 {({ id }) => <Entrada id={id} icono={ICONOS_CHECKOUT.campoTelefono} required type="tel" autoComplete="tel" value={form.telefonoCliente} onChange={(v) => set('telefonoCliente', v)} placeholder="0000-0001" />}
               </Campo>
             </div>
           </fieldset>
           <fieldset className={`${CLASE_TARJETA} flex flex-col gap-[14px] p-4`}>
-            <legend className="float-left mb-1 w-full font-display text-[16px] font-bold tracking-normal text-hc-n-900">Envío y pago</legend>
-            <GrupoOpciones label="Método de envío" name="metodoEnvio" opciones={metodosEnvio} valor={form.metodoEnvio} onChange={(v) => set('metodoEnvio', v)} />
-            {!hayRetiro && <p className="text-[12px] leading-4 text-hc-n-600">Este negocio no hace entrega local.</p>}
+            <legend className="float-left mb-1 w-full font-display text-[16px] font-bold tracking-normal text-hc-n-900">{t('tienda.checkout.envioPago')}</legend>
+            <GrupoOpciones label={t('tienda.checkout.metodoEnvio')} name="metodoEnvio" opciones={metodosEnvio} valor={form.metodoEnvio} onChange={(v) => set('metodoEnvio', v)} />
+            {!hayRetiro && <p className="text-[12px] leading-4 text-hc-n-600">{t('tienda.checkout.sinEntregaLocal')}</p>}
             {form.metodoEnvio === METODO_ENVIO_DOMICILIO && (
               <TiendaCheckoutDireccion value={form.direccionEntrega} onChange={(valor) => set('direccionEntrega', valor)}
                 onDestino={(provincia, canton) => setDestino({ provincia, canton })} />
             )}
             {form.metodoEnvio === METODO_ENVIO_DOMICILIO && (
-              <Campo etiqueta="¿Por cuál encomienda? (opcional)" ayuda="Ej.: Correos de Costa Rica. La tienda despacha ahí.">
+              <Campo etiqueta={t('tienda.checkout.encomienda')} ayuda={t('tienda.checkout.encomiendaAyuda')}>
                 {({ id }) => <Entrada id={id} icono={ICONOS_CHECKOUT.paqueteTienda} value={encomienda} onChange={setEncomienda} />}
               </Campo>
             )}
-            <GrupoOpciones label="Método de pago" name="metodoPago" opciones={metodosPago} valor={form.metodoPago} onChange={(v) => set('metodoPago', v)} />
-            <Campo etiqueta="Notas adicionales">
+            <GrupoOpciones label={t('tienda.checkout.metodoPago')} name="metodoPago" opciones={metodosPago} valor={form.metodoPago} onChange={(v) => set('metodoPago', v)} />
+            <Campo etiqueta={t('tienda.checkout.notas')}>
               {({ id }) => (
                 <textarea
                   id={id}
                   value={form.notas}
                   onChange={(e) => set('notas', e.target.value)}
-                  placeholder="Instrucciones especiales, horario preferido, etc."
+                  placeholder={t('tienda.checkout.notasPh')}
                   rows={2}
                   className={CLASE_AREA}
                 />
@@ -205,7 +207,7 @@ export default function TiendaCheckoutPage() {
         </div>
         <div className="flex flex-col gap-4 lg:sticky lg:top-20">
           <section className={`${CLASE_TARJETA} flex flex-col overflow-hidden`}>
-            <CabeceraTarjeta>Resumen</CabeceraTarjeta>
+            <CabeceraTarjeta>{t('tienda.carrito.resumen')}</CabeceraTarjeta>
             <div className="flex flex-col gap-2 px-[14px] py-[14px] leading-[normal]">
               {carrito.map(({ producto, cantidad }) => (
                 <div key={producto.id} className="flex justify-between gap-4 text-[13px] text-hc-n-600">
@@ -217,11 +219,11 @@ export default function TiendaCheckoutPage() {
                 </div>
               ))}
               <div className="flex justify-between gap-4 text-[13px] text-hc-n-600">
-                <span>Envío</span>
-                <span className="shrink-0 font-medium text-hc-n-900">{costoEnvio > 0 ? formatPrice(costoEnvio) : 'Gratis'}</span>
+                <span>{t('tienda.checkout.envio')}</span>
+                <span className="shrink-0 font-medium text-hc-n-900">{costoEnvio > 0 ? formatPrice(costoEnvio) : t('tienda.checkout.gratis')}</span>
               </div>
               <div className="mt-1 flex items-center justify-between border-t border-hc-n-200 pt-3 text-hc-n-900">
-                <span className="text-[15px] font-semibold">Total</span>
+                <span className="text-[15px] font-semibold">{t('tienda.carrito.total')}</span>
                 <span className="font-display text-[17px] font-bold">{formatPrice(totalImporte() + costoEnvio)}</span>
               </div>
             </div>
@@ -231,8 +233,8 @@ export default function TiendaCheckoutPage() {
           )}
           {/* Copy de Producto (ENTREGA_0410 §2.4). */}
           <p className="text-[12px] leading-4 text-hc-n-600">
-            <span className="sm:hidden">Con tu compra ayudás a emprendimientos y negocios de Costa Rica. ¡Gracias!</span>
-            <span className="hidden sm:inline">Con tu compra ayudás a emprendimientos y negocios de Costa Rica a crecer. Cada producto lo vende una tienda local y HotClick te acompaña si necesitás ayuda con tu pedido.</span>
+            <span className="sm:hidden">{t('tienda.checkout.graciasCorto')}</span>
+            <span className="hidden sm:inline">{t('tienda.checkout.graciasLargo')}</span>
           </p>
           {/* Siempre rojo de marca (#E73B33): el color de la tienda no aplica a la acción de pago. */}
           <button
@@ -240,9 +242,9 @@ export default function TiendaCheckoutPage() {
             disabled={enviando || estadoPago === 'loading' || estadoPago === 'redirecting'}
             className="flex min-h-[48px] w-full items-center justify-center rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-4 text-[15px] font-semibold text-hc-n-0 disabled:bg-hc-primary-boton-inactivo"
           >
-            {enviando ? 'Enviando pedido...' : 'Confirmar pedido'}
+            {enviando ? t('tienda.checkout.enviando') : t('tienda.checkout.confirmar')}
           </button>
-          <BotonTienda variante="secundario" to={`/tienda/${slug}/carrito`}>Volver al pedido</BotonTienda>
+          <BotonTienda variante="secundario" to={`/tienda/${slug}/carrito`}>{t('tienda.checkout.volverPedido')}</BotonTienda>
         </div>
       </form>
     </div>

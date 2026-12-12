@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import EstadoVacio from '@/components/comprador/estados/EstadoVacio'
 import Spinner from '@/components/ui/Spinner'
 import { rutaLoginConRetorno } from '@/utils/authRedirect'
@@ -33,13 +34,14 @@ function Vacio({ icono, titulo, texto, accion }: { icono: 'estrella' | 'caja'; t
  * el contenido se conserva con los tokens claros del resto de Servicios HOT.
  */
 export default function VistaTestimonio({ token, volver, productosResenar, loadingResenar, refetchResenar }: VistaTestimonioProps) {
+  const { t } = useTranslation()
   if (!token) {
     return (
       <Vacio
         icono="estrella"
-        titulo="Iniciá sesión para dejar una opinión"
-        texto="Solo se pueden opinar productos que hayas comprado."
-        accion={{ texto: 'Iniciar sesión', to: rutaLoginConRetorno('/servicios?vista=testimonio') }}
+        titulo={t('serviciosPage.testimonio.loginTitulo')}
+        texto={t('serviciosPage.testimonio.loginTexto')}
+        accion={{ texto: t('serviciosPage.testimonio.login'), to: rutaLoginConRetorno('/servicios?vista=testimonio') }}
       />
     )
   }
@@ -48,9 +50,9 @@ export default function VistaTestimonio({ token, volver, productosResenar, loadi
     return (
       <Vacio
         icono="caja"
-        titulo="Sin compras registradas"
-        texto="Los productos de pedidos entregados aparecerán aquí para que puedas opinar."
-        accion={{ texto: 'Volver a Servicios HOT', onClick: volver }}
+        titulo={t('serviciosPage.testimonio.vacioTitulo')}
+        texto={t('serviciosPage.testimonio.vacioTexto')}
+        accion={{ texto: t('serviciosPage.testimonio.volver'), onClick: volver }}
       />
     )
   }
@@ -59,15 +61,15 @@ export default function VistaTestimonio({ token, volver, productosResenar, loadi
   return (
     <div className="flex flex-col leading-[normal] lg:mx-auto lg:w-full lg:max-w-[560px]">
       <section className="flex flex-col gap-[6px] bg-hc-n-0 px-4 py-5 lg:mt-6 lg:rounded-[16px]">
-        <p className="text-[14px] leading-5 text-hc-n-600">Una opinión por producto. Tus comentarios ayudan a otros compradores.</p>
+        <p className="text-[14px] leading-5 text-hc-n-600">{t('serviciosPage.testimonio.intro')}</p>
         <p className="mt-1 rounded-[12px] bg-hc-warning-bg px-[14px] py-3 text-[12px] leading-4 text-hc-warning">
-          Al dejar tu opinión, HotClick te contactará con un beneficio especial para tu próxima compra.
+          {t('serviciosPage.testimonio.beneficio')}
         </p>
       </section>
       <div className="flex flex-col gap-3 px-4 pb-6 pt-4 lg:px-0">
         {pendientes > 0 && (
           <p className="text-[13px] font-semibold text-hc-n-600">
-            {pendientes} producto{pendientes === 1 ? '' : 's'} pendiente{pendientes === 1 ? '' : 's'} de opinión
+            {t('serviciosPage.testimonio.pendientes', { count: pendientes })}
           </p>
         )}
         {productosResenar.map((p, i) => (

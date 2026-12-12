@@ -58,7 +58,7 @@ export default function ReturnVisitorBanner() {
     setVisible(false)
   }
 
-  if (!info || oculto) return null
+  if (!info || oculto || !visible) return null
 
   if (!visible) return null
   const conPedido = cartItems.length > 0

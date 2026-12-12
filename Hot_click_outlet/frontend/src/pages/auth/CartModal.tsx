@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import HojaInferior from '@/components/comprador/HojaInferior'
 import { BotonPago } from '@/pages/pago/PiezasPago'
 import { useToast } from '@/components/ui/Toast'
@@ -29,6 +30,7 @@ type CartModalProps = {
 
 /** Recuperar el carrito guardado al iniciar sesión (derivado de Figma `29:2036`, en hoja inferior `45:1612`). */
 export default function CartModal({ open, cart, addItem, onClose, onDone }: CartModalProps) {
+  const { t } = useTranslation()
   const toast = useToast()
   const restore = async () => {
     let tope = false
@@ -54,10 +56,10 @@ export default function CartModal({ open, cart, addItem, onClose, onDone }: Cart
   const items = cart?.items ?? []
   return (
     // Sin cierre libre, como antes: el comprador elige restaurar o descartar.
-    <HojaInferior abierta={open} onCerrar={() => {}} titulo={<h2 className="font-display text-[19px] font-bold tracking-normal text-hc-n-900">¡Tenés productos guardados!</h2>}>
+    <HojaInferior abierta={open} onCerrar={() => {}} titulo={<h2 className="font-display text-[19px] font-bold tracking-normal text-hc-n-900">{t('recuperarCarrito.modal.titulo')}</h2>}>
       <div className="flex flex-col gap-3 leading-[normal]">
         <p className="text-[14px] leading-5 text-hc-n-600">
-          Dejaste {items.length} producto(s) en tu carrito antes. ¿Querés restaurarlos?
+          {t('recuperarCarrito.modal.texto', { count: items.length })}
         </p>
         <div className="overflow-hidden rounded-[14px] border border-hc-n-200 bg-hc-n-0">
           {items.slice(0, 3).map((item, i) => (
@@ -70,12 +72,12 @@ export default function CartModal({ open, cart, addItem, onClose, onDone }: Cart
             </div>
           ))}
           {items.length > 3 && (
-            <p className="border-t border-hc-n-200 px-[14px] py-[10px] text-[12px] text-hc-n-600">y {items.length - 3} más…</p>
+            <p className="border-t border-hc-n-200 px-[14px] py-[10px] text-[12px] text-hc-n-600">{t('recuperarCarrito.modal.mas', { count: items.length - 3 })}</p>
           )}
         </div>
         <div className="flex flex-col gap-2 pt-1">
-          <BotonPago variante="primario" onClick={() => { void restore() }}>Restaurar carrito</BotonPago>
-          <BotonPago variante="secundario" onClick={() => { void discard() }}>Descartar</BotonPago>
+          <BotonPago variante="primario" onClick={() => { void restore() }}>{t('recuperarCarrito.modal.restaurar')}</BotonPago>
+          <BotonPago variante="secundario" onClick={() => { void discard() }}>{t('recuperarCarrito.modal.descartar')}</BotonPago>
         </div>
       </div>
     </HojaInferior>

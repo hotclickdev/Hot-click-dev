@@ -49,8 +49,8 @@ export default function InformacionPage() {
       ]}
     >
       <Seo
-        title="Cómo comprar, envíos y garantía — HotClick"
-        description="Guía de compra en HotClick: envíos en Costa Rica, garantía de producto hasta 40 días por defectos y derecho de retracto de 8 días hábiles desde la confirmación del pago (Ley 7472)."
+        title={k('seoTitulo')}
+        description={k('seoDesc')}
         url="https://hotclick.lat/informacion"
       />
       <div className="flex flex-col bg-hc-n-50 pb-8 lg:bg-transparent">

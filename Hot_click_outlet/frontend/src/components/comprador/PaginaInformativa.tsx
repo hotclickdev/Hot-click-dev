@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import MainLayout from '@/layouts/MainLayout'
 import Chip from './Chip'
 import type { DestinoAtras } from './header/tiposHeader'
@@ -34,6 +35,7 @@ function irAlBloque(id: string) {
  * Términos y Privacidad pueden adoptarla con la misma estructura.
  */
 export default function PaginaInformativa({ titulo, encabezado, subtitulo, indice, atras, indiceEnFila = false, ancha = false, children }: PaginaInformativaProps) {
+  const { t } = useTranslation()
   return (
     <MainLayout variante="interna" titulo={titulo} atras={atras}>
       <div className={`flex flex-col leading-[normal] lg:mx-auto lg:w-full ${ancha ? 'lg:max-w-[1040px]' : 'lg:max-w-[672px]'}`}>
@@ -44,7 +46,7 @@ export default function PaginaInformativa({ titulo, encabezado, subtitulo, indic
           {subtitulo && <p className="text-[14px] leading-5 text-hc-n-600">{subtitulo}</p>}
           {indice && indice.length > 0 && (
             <nav
-              aria-label="Contenido de la página"
+              aria-label={t('comprador.informativa.indiceAria')}
               className={indiceEnFila
                 ? '-mx-4 flex items-center gap-2 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:px-0'
                 : 'flex flex-wrap items-center gap-2'}
