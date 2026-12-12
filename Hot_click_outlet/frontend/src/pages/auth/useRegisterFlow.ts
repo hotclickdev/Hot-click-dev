@@ -10,6 +10,7 @@ import { mensajeErrorAuth } from './authHelpers'
 import { mensajeFaltaContrasena } from '@/utils/politicaContrasena'
 import type { AuthResponse } from '@/types/auth'
 import type { CarritoRecuperable } from './CartModal'
+import { carritoDeSesion } from './carritoDeSesion'
 import type { TurnstileInstance } from '@marsidev/react-turnstile'
 
 export type RegistroCompradorForm = {
@@ -27,12 +28,6 @@ function authDataDesdeVerify(data: unknown): AuthResponse | undefined {
   return (data as { data?: AuthResponse }).data
 }
 
-function carritoDesdeSesion(res: unknown): CarritoRecuperable | null {
-  if (!res || typeof res !== 'object') return null
-  const r = res as { data?: CarritoRecuperable }
-  if (r.data?.items && r.data.items.length > 0) return r.data
-  return null
-}
 
 /**
  * Estado y handlers del registro (código, verificación, reenvío).
@@ -104,7 +99,7 @@ export function useRegisterFlow() {
         toast({ message: '¡Bienvenido a HotClick! Tu cuenta fue verificada.', type: 'success' })
         try {
           const { data: r } = await abandonedCartService.getAbandonedCartBySession()
-          const cart = carritoDesdeSesion(r)
+          const cart = carritoDeSesion(r)
           if (cart) { setRecoveryCart(cart); setShowCartRecovery(true); return }
         } catch { /* sin carrito */ }
         navigate('/')
