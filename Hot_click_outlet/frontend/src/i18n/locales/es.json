@@ -4747,5 +4747,25 @@
     "historiaCerrar": "Cerrar historia",
     "historiaSinTitulo": "Historia",
     "historiaVideo": "Video: {{titulo}}"
+  },
+  "pedidosVendedor": {
+    "filtro": {
+      "todos": "Todos",
+      "pendientes": "Pendientes",
+      "enviados": "Enviados",
+      "entregados": "Entregados",
+      "cancelados": "Cancelados"
+    },
+    "estado": {
+      "esperandoPago": "Esperando pago",
+      "pendiente": "Pendiente",
+      "pagado": "Pagado",
+      "enPreparacion": "En preparación",
+      "listoRetiro": "Listo para retirar",
+      "pagaAlRetirar": "Paga al retirar",
+      "enviado": "Enviado",
+      "entregado": "Entregado",
+      "cancelado": "Cancelado"
+    }
   }
 }

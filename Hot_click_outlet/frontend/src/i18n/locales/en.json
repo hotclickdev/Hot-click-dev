@@ -4747,5 +4747,25 @@
     "historiaCerrar": "Close story",
     "historiaSinTitulo": "Story",
     "historiaVideo": "Video: {{titulo}}"
+  },
+  "pedidosVendedor": {
+    "filtro": {
+      "todos": "All",
+      "pendientes": "Pending",
+      "enviados": "Shipped",
+      "entregados": "Delivered",
+      "cancelados": "Cancelled"
+    },
+    "estado": {
+      "esperandoPago": "Awaiting payment",
+      "pendiente": "Pending",
+      "pagado": "Paid",
+      "enPreparacion": "In preparation",
+      "listoRetiro": "Ready for pickup",
+      "pagaAlRetirar": "Pays at pickup",
+      "enviado": "Shipped",
+      "entregado": "Delivered",
+      "cancelado": "Cancelled"
+    }
   }
 }
