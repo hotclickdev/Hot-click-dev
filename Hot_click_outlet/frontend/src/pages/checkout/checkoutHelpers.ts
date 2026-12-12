@@ -1,6 +1,7 @@
 import { precioUnitarioEfectivo } from '@/utils/precioProducto'
 import { isValidEmail } from '@/utils/validators'
 import { formatTelefonoCR } from '@/utils/telefono'
+import { formatPrice } from '@/utils/format'
 import { TEXTO_TIEMPO_ENVIO } from '@/config/tiemposEnvio'
 import type { Id } from '@/types/api'
 import { SOPORTE_WA } from '@/config/soporteTelefono'
@@ -170,14 +171,56 @@ export function bodegaRetiroDePaquete(paquete: PaqueteCheckout): BodegaRetiro | 
     : null
 }
 
+/**
+ * H-89: sin provincia y cantón todavía no se sabe si el destino es GAM. Mientras tanto se usa la tarifa normal del
+ * GAM (la misma que muestra el carrito), así la opción marcada y el total dicen el mismo monto.
+ */
+export function destinoPendiente(provincia: string | null | undefined, canton: string | null | undefined): boolean {
+  return !provincia?.trim() || !canton?.trim()
+}
+
+/** Método de envío de cada paquete según el destino: el normal pasa a GAM o fuera de GAM; el rápido solo en GAM. */
+export function metodosEnvioSegunDestino(
+  base: Record<string, string>,
+  destinoGAM: boolean,
+  pendiente: boolean,
+): Record<string, string> {
+  const normal = destinoGAM || pendiente ? 'ENVIO_NORMAL_GAM' : 'ENVIO_NORMAL_FUERA_GAM'
+  const resultado: Record<string, string> = {}
+  for (const [id, valor] of Object.entries(base)) {
+    resultado[id] = valor.startsWith('ENVIO_NORMAL') || (valor === 'ENVIO_RAPIDO' && !destinoGAM) ? normal : valor
+  }
+  return resultado
+}
+
+/**
+ * Fila «Envío total» del paso de entrega. H-89: sin dirección dice «Se calcula con tu dirección» en vez de un monto
+ * que puede no coincidir con la opción marcada; con encomienda (costo 0 para HotClick) dice «Varía».
+ */
+export function textoEnvioTotal(
+  estado: { necesitaDireccion: boolean; destinoPendiente: boolean; envioVaria: boolean; costoEnvio: number },
+  t: (clave: string) => string,
+): string {
+  if (estado.necesitaDireccion && estado.destinoPendiente) return t('checkout.f.envioSeCalcula')
+  if (estado.envioVaria && estado.costoEnvio === 0) return t('checkout.f.varia')
+  return formatPrice(estado.costoEnvio)
+}
+
+/** Opciones que ve el comprador para un paquete: un solo envío normal (GAM o fuera) y el rápido solo en GAM. */
+export function opcionesEnvioDestino(bodegaRetiro: BodegaRetiro | null, destinoGAM: boolean, pendiente: boolean): OpcionEnvio[] {
+  const normalDescartado = destinoGAM || pendiente ? 'ENVIO_NORMAL_FUERA_GAM' : 'ENVIO_NORMAL_GAM'
+  return opcionesEnvio(bodegaRetiro).filter((o) => o.value !== normalDescartado && !(o.value === 'ENVIO_RAPIDO' && !destinoGAM))
+}
+
 export function opcionesEnvio(bodegaRetiro: BodegaRetiro | null): OpcionEnvio[] {
   // Orden del Figma (29:1248): normal, rápido, encomienda y, si la tienda lo permite, retiro al final.
+  // H-89: los montos salen de SHIPPING_COSTS (los del ADMIN), los mismos que suma el total.
   return [
     {
       value: 'ENVIO_NORMAL_GAM',
       label: 'Envío Normal — GAM',
       sub: `${TEXTO_TIEMPO_ENVIO.normalGam} · Incluye número de rastreo`,
-      precio: 4000,
+      precio: SHIPPING_COSTS.ENVIO_NORMAL_GAM,
       badge: null,
       needsAddress: true,
     },
@@ -185,7 +228,7 @@ export function opcionesEnvio(bodegaRetiro: BodegaRetiro | null): OpcionEnvio[] 
       value: 'ENVIO_NORMAL_FUERA_GAM',
       label: 'Envío Normal — Fuera de la GAM',
       sub: `${TEXTO_TIEMPO_ENVIO.fueraGam} · Incluye número de rastreo`,
-      precio: 4000,
+      precio: SHIPPING_COSTS.ENVIO_NORMAL_FUERA_GAM,
       badge: null,
       needsAddress: true,
     },
@@ -193,7 +236,7 @@ export function opcionesEnvio(bodegaRetiro: BodegaRetiro | null): OpcionEnvio[] 
       value: 'ENVIO_RAPIDO',
       label: 'Envío Rápido (Express)',
       sub: `${TEXTO_TIEMPO_ENVIO.rapido} en la GAM · Pago previo obligatorio`,
-      precio: 5000,
+      precio: SHIPPING_COSTS.ENVIO_RAPIDO,
       badge: 'Pago previo',
       badgeColor: 'bg-hc-warning-bg text-hc-warning border-hc-warning/30',
       needsAddress: true,

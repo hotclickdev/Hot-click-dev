@@ -90,6 +90,7 @@
   },
   "a11y": {
     "panel": "Acessibilidade",
+    "selectorPais": "Código do país do telefone",
     "tamanoFuente": "Tamanho da fonte",
     "altoContraste": "Alto contraste",
     "reducirMovimiento": "Reduzir movimento",
@@ -1317,6 +1318,7 @@
       "encomiendaNotaEscritorio": "Encomenda: conforme a empresa de ônibus ou transporte e o destino; confirmamos o valor por WhatsApp. A retirada na loja aparece em cada pacote cuja loja permite.",
       "varia": "Varia",
       "gratis": "Grátis",
+      "envioSeCalcula": "Calculado com o seu endereço",
       "pagoTitulo": "Como você quer pagar?",
       "sinpe": "SINPE Móvil",
       "tarjeta": "Cartão",
@@ -2740,6 +2742,11 @@
       "pendientes_other": "{{count}} produtos aguardando avaliação"
     }
   },
+  "membresiaVenta": {
+    "titulo": "Ative sua assinatura para vender",
+    "detalle": "Você já pode preparar sua loja: produtos, depósitos e dados. O caixa e os pedidos são liberados quando você pagar sua assinatura.",
+    "verPlan": "Ver seu plano"
+  },
   "adminOrders": {
     "title": "Pedidos",
     "filterAll": "Todos",
@@ -3401,6 +3408,7 @@
       "facturaAria": "Fatura",
       "vacio": "Toque em um produto para adicioná-lo à fatura",
       "descuentoColon": "Desconto ₡",
+      "descuentoTope": "O desconto não pode passar do subtotal (₡{{max}}). Deixamos nesse máximo.",
       "generandoQr": "Gerando QR…",
       "qrTarjetaCliente": "QR pagamento com cartão (cliente)",
       "carritoVacioAviso": "Adicione pelo menos um produto para cobrar"
@@ -3426,7 +3434,12 @@
       "avisoTarjetaDesc": "O cliente escaneia e paga em uma tela (cartão, Apple Pay ou Google Pay)",
       "procesando": "Processando…",
       "generarQr": "Gerar QR de pagamento",
-      "confirmarCobro": "Confirmar cobrança"
+      "confirmarCobro": "Confirmar cobrança",
+      "razon": {
+        "totalCero": "O total é ₡0, não há nada a cobrar. Diminua o desconto para poder cobrar.",
+        "ingresaRecibido": "Informe quanto recebeu em dinheiro para confirmar a cobrança.",
+        "recibidoInsuficiente": "O valor recebido não cobre o total."
+      }
     },
     "qr": {
       "pagoSinpe": "Pagamento SINPE Móvil",
@@ -3549,7 +3562,15 @@
       "waTicket": "Ticket: {{numero}}",
       "waItem": "• {{nombre}} ×{{cantidad}} = ₡{{subtotal}}",
       "waTotal": "*Total: ₡{{total}}*",
-      "waThanks": "Obrigado!"
+      "waThanks": "Obrigado!",
+      "descuento": "Desconto",
+      "iva": "IVA",
+      "recibido": "Recebido",
+      "vuelto": "Troco",
+      "waDescuento": "Desconto: -₡{{monto}}",
+      "waIva": "IVA: ₡{{monto}}",
+      "waRecibido": "Recebido: ₡{{monto}}",
+      "waVuelto": "Troco: ₡{{monto}}"
     },
     "caja": {
       "toastNoTurno": "Não há turno ativo",
@@ -4732,6 +4753,17 @@
     "productos_other": "{{count}} produtos",
     "filtrar": "Filtrar negócios por categoria",
     "todos": "Todos"
+  },
+  "encargosVendedor": {
+    "estado": {
+      "TODOS": "Todos",
+      "PENDIENTE": "A orçar",
+      "APROBADO": "Orçado",
+      "PENDIENTE_PAGO": "Aguardando pagamento",
+      "PAGADO": "Pago",
+      "RECHAZADO": "Recusado",
+      "VENCIDO": "Vencido"
+    }
   },
   "encargoPublico": {
     "titulo": "Sua encomenda",

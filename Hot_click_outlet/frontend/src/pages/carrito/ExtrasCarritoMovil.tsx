@@ -79,7 +79,10 @@ type PieCarritoMovilProps = {
   total: number
   onContinuar: () => void
   onWhatsApp: () => void
-  /** BAJO 360 px: se oculta mientras el resumen (que ya tiene su botón) está en pantalla, para no taparlo. */
+  /**
+   * BAJO 360 px: se oculta mientras el resumen está en pantalla, para no taparlo. El resumen móvil trae su propio
+   * botón «Continuar compra» (H-86), así que siempre queda uno visible.
+   */
   oculto?: boolean
 }
 

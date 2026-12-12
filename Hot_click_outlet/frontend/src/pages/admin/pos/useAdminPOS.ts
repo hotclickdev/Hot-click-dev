@@ -1,15 +1,21 @@
 import { useState, useEffect, useCallback } from 'react'
+import { useNavigate } from 'react-router-dom'
+import useRutaPanel from '@/app/useRutaPanel'
 import { posService } from '@/services/posService'
 import { campoFactura } from '@/components/facturacion/facturaElectronica'
 import { normalizarCotizacion, resolverTotalCobro, type CotizacionPos } from './cotizacionPos'
+import { limitarDescuentoPos } from './cobroPos'
+import { reciboConMontoRecibido } from './reciboPos'
 import { useToast } from '@/components/ui/Toast'
 import useAuthStore from '@/store/authStore'
 import usePosStore from '@/store/posStore'
 import type { Id, JsonBody } from '@/types/api'
 import {
   agregarProductoAlCarrito,
+  esLimitePlanPos,
   esTurnoRequeridoPos,
   excedeTopeLineasPos,
+  rutaTuPlanPos,
   MENSAJE_MAX_LINEAS_POS,
   mensajeErrorPos,
   qrDataDesdeRespuesta,
@@ -64,7 +70,10 @@ async function turnoYaAbierto(err: unknown): Promise<PosTurno | null> {
  * Estado y handlers del POS — bit-idéntico al orquestador original.
  */
 export function useAdminPOS() {
-  const { showToast } = useToast()
+  const toast = useToast()
+  const { showToast } = toast
+  const navigate = useNavigate()
+  const rutaTuPlan = rutaTuPlanPos(useRutaPanel())
   const userName = useAuthStore(s => s.userName)
   const userRole = useAuthStore(s => s.userRole)
   const { bodegaId } = usePosStore()
@@ -74,7 +83,7 @@ export function useAdminPOS() {
   const [saving, setSaving] = useState(false)
 
   const [cartItems, setCartItems]   = useState<ItemCarritoPos[]>([])
-  const [descuento, setDescuento]   = useState(0)
+  const [descuentoPedido, setDescuento] = useState(0)
   // M4: factura electrónica para el cliente (en régimen simplificado suma el IVA al cobro).
   const [facturaElectronica, setFacturaElectronica] = useState(false)
   const [cliente, setCliente]       = useState<ClienteSeleccionadoPos>(null) // { id, nombre } | null = mostrador
@@ -147,6 +156,8 @@ export function useAdminPOS() {
   }
 
   const subtotal = cartItems.reduce((s, i) => s + Number(i.precio) * i.cantidad, 0)
+  // H-47: el descuento nunca pasa del subtotal (si se quitan productos, baja solo).
+  const descuento = limitarDescuentoPos(descuentoPedido, subtotal)
   const totalLocal = Math.max(0, subtotal - descuento)
 
   // M4: con factura se cobra lo que cotiza el backend (IVA según régimen). Fail-closed si falla.
@@ -184,6 +195,15 @@ export function useAdminPOS() {
       setTurno(turnoData)
       setStep('venta')
     } catch (err: unknown) {
+      if (esLimitePlanPos(err)) {
+        // H-36: todas las cajas del plan ya están abiertas. Aviso con enlace a «Tu plan» (si administra el plan).
+        toast({
+          message: mensajeErrorPos(err, 'Ya usas todas las cajas de tu plan.'),
+          type: 'warning',
+          accion: rutaTuPlan ? { label: 'Ver tu plan', onClick: () => navigate(rutaTuPlan) } : undefined,
+        })
+        return
+      }
       const recuperado = await turnoYaAbierto(err)
       if (recuperado) { setTurno(recuperado); setStep('venta'); return }
       toastErrorConReporte(mensajeErrorPos(err) || 'Error al abrir turno')
@@ -214,7 +234,8 @@ export function useAdminPOS() {
         clienteId: cliente?.id ?? null,
         items: cartItems.map(i => ({ productoId: i.id, cantidad: i.cantidad, precioUnitario: i.precio })),
       } as JsonBody) as PosVenta
-      setReceipt(ventaData)
+      // Se anota lo recibido para que el ticket muestre Recibido y Vuelto (el servidor no lo devuelve).
+      setReceipt(reciboConMontoRecibido(ventaData, payload))
       setCartItems([])
       setDescuento(0)
       setFacturaElectronica(false)

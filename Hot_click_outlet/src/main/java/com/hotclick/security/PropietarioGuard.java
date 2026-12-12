@@ -28,7 +28,7 @@ public class PropietarioGuard {
         var fila = miembros.findByUsuarioIdAndEmpresaId(u.getId(), empresaId);
         if (fila.isPresent()) {
             return Integer.valueOf(1).equals(fila.get().getEstado())
-                && "PROPIETARIO".equals(fila.get().getRolEnEmpresa());
+                && CapacidadesEquipo.PROPIETARIO.equals(fila.get().getRolEnEmpresa());
         }
         // Dueños antiguos sin fila en miembro_empresa: el negocio está en su usuario.
         return empresaId.equals(u.getEmpresaId());
@@ -70,18 +70,18 @@ public class PropietarioGuard {
         Usuario u = companyScope.getCurrentUser();
         if (u == null) return false;
         return miembros.findByUsuarioIdAndEmpresaId(u.getId(), empresaId)
-            .map(f -> Integer.valueOf(1).equals(f.getEstado()) && "ADMIN".equals(f.getRolEnEmpresa()))
+            .map(f -> Integer.valueOf(1).equals(f.getEstado()) && CapacidadesEquipo.ADMIN.equals(f.getRolEnEmpresa()))
             .orElse(false);
     }
 
     /** Miembro activo con rol LECTOR en esa empresa (no aplica a ADMIN de plataforma). */
     public boolean esLector(Long empresaId) {
-        return tieneRolEquipo(empresaId, "LECTOR");
+        return tieneRolEquipo(empresaId, CapacidadesEquipo.LECTOR);
     }
 
     /** Miembro activo con rol CAJERO en esa empresa (solo opera el POS; no aplica a ADMIN de plataforma). */
     public boolean esCajero(Long empresaId) {
-        return tieneRolEquipo(empresaId, "CAJERO");
+        return tieneRolEquipo(empresaId, CapacidadesEquipo.CAJERO);
     }
 
     private boolean tieneRolEquipo(Long empresaId, String rol) {

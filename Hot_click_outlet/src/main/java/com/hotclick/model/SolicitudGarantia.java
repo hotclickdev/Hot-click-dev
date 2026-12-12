@@ -1,8 +1,9 @@
 package com.hotclick.model;
 import com.hotclick.utils.Constants;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import org.hibernate.Hibernate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -14,15 +15,20 @@ public class SolicitudGarantia {
     @Column(name = "id_solicitud_garantia")
     private Long id;
 
-    @JsonIgnoreProperties({"contrasenaHash", "roles", "pedidos", "carritos"})
+    // Las tres relaciones quedan fuera del JSON: con open-in-view=false un proxy LAZY sin cargar daba 500
+    // (mis-solicitudes no trae el usuario; cambiar estado usa findById), y serializar Pedido/Usuario completos
+    // exponía datos de más. En su lugar salen los resúmenes de abajo (ids y nombres, si están cargados).
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "fk_id_usuario", nullable = false)
     private Usuario usuario;
 
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "fk_id_producto", nullable = false)
     private Producto producto;
 
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "fk_id_pedido")
     private Pedido pedido;
@@ -69,12 +75,18 @@ public class SolicitudGarantia {
     public Integer getEstadoRegistro() { return estadoRegistro; }
     public void setEstadoRegistro(Integer estadoRegistro) { this.estadoRegistro = estadoRegistro; }
 
-    /* ── Computed fields for JSON ── */
+    /* ── Computed fields for JSON ──
+     * Los ids se leen del proxy sin inicializarlo. El resto solo si la relación ya está cargada: con
+     * open-in-view=false abrir un proxy aquí (al serializar) lanzaba LazyInitializationException → 500. */
     public Long getProductoId() { return producto != null ? producto.getId() : null; }
-    public String getProductoNombre() { return producto != null ? producto.getNombreProducto() : null; }
-    public String getProductoImagenUrl() { return producto != null ? producto.getImagenPrincipalUrl() : null; }
+    public String getProductoNombre() { return cargado(producto) ? producto.getNombreProducto() : null; }
+    public String getProductoImagenUrl() { return cargado(producto) ? producto.getImagenPrincipalUrl() : null; }
     public Long getPedidoId() { return pedido != null ? pedido.getId() : null; }
-    public String getNumeroPedido() { return pedido != null ? pedido.getNumeroPedido() : null; }
-    public String getUsuarioNombre() { return usuario != null ? usuario.getNombre() : null; }
-    public String getUsuarioCorreo() { return usuario != null ? usuario.getCorreo() : null; }
+    public String getNumeroPedido() { return cargado(pedido) ? pedido.getNumeroPedido() : null; }
+    public String getUsuarioNombre() { return cargado(usuario) ? usuario.getNombre() : null; }
+    public String getUsuarioCorreo() { return cargado(usuario) ? usuario.getCorreo() : null; }
+
+    private static boolean cargado(Object relacion) {
+        return relacion != null && Hibernate.isInitialized(relacion);
+    }
 }
