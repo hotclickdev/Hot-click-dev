@@ -4785,5 +4785,25 @@
     "autorAnonimo": "Cliente",
     "calificacion": "{{n}}/5",
     "sinTexto": "Sem texto"
+  },
+  "pedidosVendedor": {
+    "filtro": {
+      "todos": "Todos",
+      "pendientes": "Pendentes",
+      "enviados": "Enviados",
+      "entregados": "Entregues",
+      "cancelados": "Cancelados"
+    },
+    "estado": {
+      "esperandoPago": "Aguardando pagamento",
+      "pendiente": "Pendente",
+      "pagado": "Pago",
+      "enPreparacion": "Em preparação",
+      "listoRetiro": "Pronto para retirar",
+      "pagaAlRetirar": "Paga na retirada",
+      "enviado": "Enviado",
+      "entregado": "Entregue",
+      "cancelado": "Cancelado"
+    }
   }
 }

@@ -4782,5 +4782,25 @@
     "autorAnonimo": "Customer",
     "calificacion": "{{n}}/5",
     "sinTexto": "No text"
+  },
+  "pedidosVendedor": {
+    "filtro": {
+      "todos": "All",
+      "pendientes": "Pending",
+      "enviados": "Shipped",
+      "entregados": "Delivered",
+      "cancelados": "Cancelled"
+    },
+    "estado": {
+      "esperandoPago": "Awaiting payment",
+      "pendiente": "Pending",
+      "pagado": "Paid",
+      "enPreparacion": "In preparation",
+      "listoRetiro": "Ready for pickup",
+      "pagaAlRetirar": "Pays at pickup",
+      "enviado": "Shipped",
+      "entregado": "Delivered",
+      "cancelado": "Cancelled"
+    }
   }
 }

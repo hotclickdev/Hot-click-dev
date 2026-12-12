@@ -35,6 +35,8 @@ export type PedidoMock = {
   cliente: string
   total: number
   estado: EstadoPedido
+  /** Estado tal como viene del backend (PAGADO, EN_PREPARACION…), en mayúsculas; para mostrar el real (H-83). */
+  estadoBackend?: string
   /** Efectivo con retiro sin cobrar: se entrega en vez de despacharse. */
   pagaAlRetirar?: boolean
   fecha: string

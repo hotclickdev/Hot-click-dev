@@ -7,10 +7,13 @@ import EstadoVacioConversacional from './motion/EstadoVacioConversacional'
 import { ItemListaStagger, ListaStagger } from './motion/ListaStagger'
 import ListadoFeedback from './ListadoFeedback'
 import type { PedidoMock } from './mock'
+import { useTranslation } from 'react-i18next'
 import {
   FILTROS_PEDIDOS,
   filtrarPedidos,
   estiloEstadoPedido,
+  etiquetaEstadoPedido,
+  etiquetaFiltroPedidos,
 } from './pedidosListaHelpers'
 import { etiquetaOrigenPedido } from './ventaLlegada'
 
@@ -38,6 +41,7 @@ export default function PedidosListaVista({
   variante = 'seller',
   mostrarSucursal = 'nunca',
 }: Props) {
+  const { t } = useTranslation()
   const [filtro, setFiltro] = useState<(typeof FILTROS_PEDIDOS)[number]>('Todos')
   const visibles = useMemo(() => filtrarPedidos(pedidos, filtro), [pedidos, filtro])
   const emp = variante === 'emp'
@@ -58,14 +62,14 @@ export default function PedidosListaVista({
             <div className="flex gap-2 overflow-x-auto">
               {FILTROS_PEDIDOS.map((item) => (
                 <Chip key={item} activo={filtro === item} onClick={() => setFiltro(item)}>
-                  {item}
+                  {etiquetaFiltroPedidos(item, t)}
                 </Chip>
               ))}
             </div>
           ) : (
             FILTROS_PEDIDOS.map((item) => (
               <Chip key={item} activo={filtro === item} onClick={() => setFiltro(item)}>
-                {item}
+                {etiquetaFiltroPedidos(item, t)}
               </Chip>
             ))
           )}
@@ -122,6 +126,7 @@ function TarjetaPedido({
   emp: boolean
   mostrarSucursal: Props['mostrarSucursal']
 }) {
+  const { t } = useTranslation()
   const sucursalLinea = lineaSucursal(pedido.sucursal, mostrarSucursal)
   return (
     <Link
@@ -140,7 +145,7 @@ function TarjetaPedido({
           className="rounded-full px-2.5 py-1 text-[10px] font-medium"
           style={estiloEstadoPedido(pedido.estado)}
         >
-          {pedido.estado}
+          {etiquetaEstadoPedido(pedido, t)}
         </span>
       </div>
       <p className={emp ? 'text-[11px] text-hc-muted' : 'mt-2 text-xs text-hc-muted'}>
