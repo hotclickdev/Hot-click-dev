@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Campo } from './ui'
 import { puntoDesdeEnlaceGoogle, urlGoogleMaps, urlMapaIncrustado } from '@/utils/mapaGoogle'
 
@@ -13,6 +14,7 @@ const CLASE_BOTON =
 
 /** Pin de la bodega. El mapa es el de Google; el pin se guarda con la bodega. */
 export default function MapaGoogleBodega({ latitud, longitud, onCambio }: Props) {
+  const { t } = useTranslation()
   const [enlace, setEnlace] = useState('')
   const [error, setError] = useState('')
   const hayPin = latitud != null && longitud != null
@@ -47,7 +49,7 @@ export default function MapaGoogleBodega({ latitud, longitud, onCambio }: Props)
       <p className="text-sm font-semibold text-hc-text">Punto en Google Maps</p>
       {hayPin ? (
         <iframe
-          title="Ubicación de la bodega en el mapa"
+          title={t('admin.vendedor.bodega.mapaTitulo')}
           src={urlMapaIncrustado(latitud, longitud)}
           className="h-48 w-full rounded-[14px] border border-hc-border"
           loading="lazy"
@@ -58,7 +60,7 @@ export default function MapaGoogleBodega({ latitud, longitud, onCambio }: Props)
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={CLASE_BOTON} onClick={usarAqui}>Usar mi ubicación</button>
+        <button type="button" className={CLASE_BOTON} onClick={usarAqui}>{t('admin.vendedor.bodega.usarUbicacion')}</button>
         {hayPin ? (
           <a href={urlGoogleMaps(latitud, longitud)} target="_blank" rel="noopener noreferrer" className={CLASE_BOTON}>
             Abrir en Google Maps

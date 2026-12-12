@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 /**
  * Bienvenida de primera visita por rol. No se muestra de nuevo.
  */
 export default function OnboardingPrimeraVez({ rol }: { rol: string }) {
+  const { t } = useTranslation()
   const clave = `hc-onboarding-${rol}-v1`
   const [visible, setVisible] = useState(() => {
     try {
@@ -26,10 +28,10 @@ export default function OnboardingPrimeraVez({ rol }: { rol: string }) {
 
   return (
     <div className="mb-4 w-full rounded-xl px-4 py-3 text-left" style={{ background: 'var(--hc-info-bg)', color: 'var(--hc-info)' }}>
-      <p className="text-sm font-semibold">Tu primer paso</p>
-      <p className="mt-1 text-xs">Subí un producto, revisá pedidos y abrí la caja cuando estés listo para vender.</p>
+      <p className="text-sm font-semibold">{t('admin.vendedor.onboarding.titulo')}</p>
+      <p className="mt-1 text-xs">{t('admin.vendedor.onboarding.texto')}</p>
       <button type="button" className="mt-2 min-h-11 text-sm font-bold underline" onClick={cerrar}>
-        Entendido
+        {t('admin.vendedor.onboarding.entendido')}
       </button>
     </div>
   )

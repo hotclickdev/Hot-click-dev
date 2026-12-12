@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Campo } from './ui'
 import FilaChips from '@/prototipo/emprendedor/ui/FilaChips'
 import CamposPersonalizadoProducto from './CamposPersonalizadoProducto'
@@ -81,6 +82,7 @@ export default function PasosProductoVendedor({
   onBodegaChange,
   errorSubmit,
 }: Props) {
+  const { t } = useTranslation()
   return (
     <>
       {idPaso === 'foto' ? (
@@ -97,7 +99,7 @@ export default function PasosProductoVendedor({
             clearable
           />
           <div>
-            <p className="mb-2 text-xs font-medium text-hc-muted">Categoría</p>
+            <p className="mb-2 text-xs font-medium text-hc-muted">{t('admin.vendedor.producto.categoria')}</p>
             <ChipsCategoriaVendedor categoriaId={categoriaId} onChange={onCategoriaChange} />
           </div>
         </>

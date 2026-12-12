@@ -1121,7 +1121,32 @@
     "intro": "Para comprar no hace falta cuenta. Con una seguís tus pedidos, ves tus solicitudes y guardás favoritos.",
     "nombreCorto": "Nombre",
     "primerApellido": "Primer apellido",
-    "segundoApellido": "Segundo apellido"
+    "segundoApellido": "Segundo apellido",
+    "negocio": {
+      "seoTitulo": "Registrá tu emprendimiento — Vendé en HOTCLICK Costa Rica",
+      "seoDescripcion": "Creá tu tienda en HOTCLICK. Empezás con el plan Emprendedor sin costo de alta; comisiones y planes se ven al registrarte.",
+      "badge": "Registro de emprendimiento",
+      "tituloRegistra": "Registrá tu",
+      "tituloNegocio": "negocio",
+      "subtitulo": "Completá los datos y empezá a vender hoy.",
+      "consentPrefijo": "Al marcar esta casilla, manifiesto de forma libre, expresa, voluntaria e inequívoca que he leído y acepto la",
+      "consentY": "y los",
+      "consentSufijo": "de HotClick.",
+      "consentSufijoArco": "de HotClick. Autorizo el tratamiento de mis datos personales y su transferencia al comercio vendedor para coordinar la entrega. Conozco mis derechos ARCO en",
+      "codigoNoEnviadoA": "No se pudo enviar el código a",
+      "presionaReenviar": ". Presioná \"Reenviar código\".",
+      "noLlegoReenviar": "¿No llegó el código? Reenviar",
+      "nombreComercialPlaceholder": "Como aparecerá en la tienda",
+      "cedulaPlaceholder": "Cédula / RUC (sin guiones)",
+      "hacerDespues": "Hacer esto después",
+      "activarPlanTitulo": "Activá tu plan {{plan}}",
+      "confirmarPago": "Confirmá el pago para activar tu suscripción.",
+      "inscritoHacienda": "¿Estás inscrito en Hacienda? *"
+    },
+    "invitacion": {
+      "titulo": "Invitación al equipo",
+      "seoDescripcion": "Aceptá tu invitación al equipo de un negocio en HotClick."
+    }
   },
   "profile": {
     "title": "Mi perfil",
@@ -1966,6 +1991,128 @@
       "processed": "Procesado",
       "pending": "Pendiente",
       "comprobantesSinpe": "Comprobantes SINPE"
+    },
+    "avisos": {
+      "pendienteTitulo": "Tu negocio está pendiente de aprobación",
+      "pendienteTexto": "Un administrador IT revisará tu solicitud. Mientras tanto podés preparar tu catálogo, pero tu tienda no será visible al público hasta recibir la aprobación.",
+      "suspendida": "Tu cuenta está suspendida",
+      "desactivada": "Tu cuenta está desactivada",
+      "apagadaTexto": "HotClick apagó la cuenta de este negocio. No podés publicar la tienda desde acá.",
+      "pausadaTitulo": "Tu tienda está pausada en el catálogo",
+      "pausadaTexto": "— los compradores no la ven. Publicala desde"
+    },
+    "escaner": {
+      "titulo": "Escanear con cámara",
+      "errorCamara": "No se pudo abrir la cámara. Revisá el permiso o usá la pistola.",
+      "errorDetector": "Tu navegador no puede leer códigos con la cámara. Usá la pistola Bluetooth.",
+      "ayuda": "Centrá el código de barras. Mejor luz o acercá el código. Si no detecta, usá la pistola Bluetooth."
+    },
+    "cambioPlan": {
+      "recibidaTitulo": "Recibimos tu solicitud",
+      "recibidaTexto": "La revisamos y te avisamos. Mientras tanto tu plan sigue igual y no se te cobró nada.",
+      "listo": "Listo"
+    },
+    "crm": {
+      "correo": "Correo",
+      "telefono": "Teléfono",
+      "clienteDesde": "Cliente desde",
+      "comprasVacio": "Todavía no hay compras.",
+      "paginasAria": "Páginas"
+    },
+    "encargos": {
+      "estadoProduccion": "Estado de producción",
+      "queHacer": "¿Qué querés hacer?",
+      "cotizarAprobar": "Cotizar y aprobar",
+      "rechazarEncargo": "Rechazar encargo",
+      "rechazoAviso": "Se notificará el rechazo con el motivo indicado."
+    },
+    "recoleccion": {
+      "direccionPlaceholder": "Provincia, cantón, señas",
+      "marcarBodega": "Marcá la bodega de la recolección",
+      "direccionClientePlaceholder": "Dirección del cliente con señas",
+      "cancelarPregunta": "¿Cancelar esta solicitud de recolección?",
+      "cancelarConfirmar": "Sí, cancelar solicitud",
+      "cancelando": "Cancelando…",
+      "volver": "No, volver"
+    },
+    "vendedor": {
+      "metodoCobro": {
+        "tipoAria": "Tipo de método",
+        "cargando": "Cargando métodos de cobro…",
+        "usarCuentaPregunta": "¿Usar esta cuenta para recibir ingresos?",
+        "usarCuentaSi": "Sí, usar esta cuenta",
+        "guardando": "Guardando…"
+      },
+      "producto": {
+        "instruccionesPlaceholder": "Ej: Subí foto del diseño. Indicá talla y color.",
+        "bodegaStock": "Bodega donde está este stock",
+        "cargandoCategorias": "Cargando categorías…",
+        "errorCategorias": "No se pudieron cargar las categorías.",
+        "categoria": "Categoría",
+        "eliminarTitulo": "¿Eliminar este producto?",
+        "elegirOpcion": "Elegí una opción para continuar.",
+        "descripcion": "Descripción",
+        "fotoFormatos": "JPG, PNG o WebP, máx. 10 MB"
+      },
+      "ubicacion": {
+        "retiroTitulo": "Los clientes pueden retirar aquí",
+        "retiroTexto": "Si lo activás, en el checkout aparece la opción de retiro en esta bodega.",
+        "retiroAria": "Permitir retiro de clientes en esta bodega"
+      },
+      "bodega": {
+        "mapaTitulo": "Ubicación de la bodega en el mapa",
+        "usarUbicacion": "Usar mi ubicación",
+        "encargadoPlaceholder": "Ej: Sofía Vargas"
+      },
+      "planes": {
+        "titulo": "Tu Plan",
+        "subtitulo": "Elegí el plan que mejor se ajuste a tu negocio"
+      },
+      "consultas": {
+        "placeholder": "Escribí tu consulta..."
+      },
+      "negocio": {
+        "categoriaPrincipal": "Categoría principal"
+      },
+      "factura": {
+        "noAplicaAyuda": "Si te inscribís en Hacienda y HotClick verifica tus datos, vas a facturar cada quincena y deja de cobrarse el recargo.",
+        "cedula": "Cédula",
+        "tipoComprobante": "Tipo de comprobante: Factura Electrónica 4.4, con el CAByS de cada producto."
+      },
+      "ventas": {
+        "comoLleganDatos": "Cómo llegan los datos"
+      },
+      "menu": {
+        "asiVaTuTienda": "Así va tu tienda hoy"
+      },
+      "guias": {
+        "titulo": "Guías al entrar",
+        "texto": "Al abrir cada pestaña te explicamos paso a paso qué hacer. No es un tour único al inicio."
+      },
+      "onboarding": {
+        "titulo": "Tu primer paso",
+        "texto": "Subí un producto, revisá pedidos y abrí la caja cuando estés listo para vender.",
+        "entendido": "Entendido"
+      },
+      "opciones": {
+        "titulo": "Opciones",
+        "subtitulo": "Configuración de tu cuenta"
+      },
+      "pedido": {
+        "confirmarEnvio": "¿Confirmás que ya enviaste este pedido?"
+      },
+      "proximamente": {
+        "titulo": "Próximamente",
+        "texto": "Esta función está en desarrollo. Muy pronto vas a poder usarla desde acá."
+      },
+      "reportes": {
+        "masVendidos": "Más vendidos",
+        "sinVentas": "Todavía no hay ventas para mostrar."
+      },
+      "telegram": {
+        "qrAlt": "Código QR para abrir el bot de Telegram",
+        "yaVincule": "Ya lo vinculé"
+      }
     }
   },
   "orders": {
@@ -3435,7 +3582,9 @@
       "descuentoTope": "El descuento no puede pasar del subtotal (₡{{max}}). Lo dejamos en ese máximo.",
       "generandoQr": "Generando QR…",
       "qrTarjetaCliente": "QR pago con tarjeta (cliente)",
-      "carritoVacioAviso": "Agregá al menos un producto para cobrar"
+      "carritoVacioAviso": "Agregá al menos un producto para cobrar",
+      "buscarPlaceholder": "Buscar producto o escanear código",
+      "sinProductosCategoria": "Sin productos en esta categoría"
     },
     "cobro": {
       "title": "Cobrar",

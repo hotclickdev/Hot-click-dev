@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
+import { useTranslation } from 'react-i18next'
 import { Turnstile } from '@marsidev/react-turnstile'
 import Input from '@/components/ui/Input'
 import PhoneField from '@/components/ui/PhoneField'
@@ -32,6 +33,7 @@ export default function StepDatosAdmin({
   onSubmit: (e: FormEvent) => void
   onAtras: () => void
 }) {
+  const { t } = useTranslation()
   const turnstileObligatorio = Boolean(TURNSTILE_SITE_KEY)
   const submitDisabled = loading || !aceptaTerminos || !declaraMayoriaEdad || (turnstileObligatorio && !turnstileToken)
 
@@ -67,11 +69,11 @@ export default function StepDatosAdmin({
           style={{ marginTop: 2, flexShrink: 0, accentColor: 'var(--hc-accent)', width: 16, height: 16, cursor: 'pointer' }}
         />
         <span style={{ fontSize: 12, color: 'var(--hc-muted)', lineHeight: 1.6 }}>
-          Al marcar esta casilla, manifiesto de forma libre, expresa, voluntaria e inequívoca que he leído y acepto la{' '}
-          <Link to="/privacidad" style={{ color: 'var(--hc-accent)', textDecoration: 'underline' }} target="_blank" rel="noopener noreferrer">Política de Privacidad</Link>{' '}
-          y los{' '}
-          <Link to="/terminos" style={{ color: 'var(--hc-accent)', textDecoration: 'underline' }} target="_blank" rel="noopener noreferrer">Términos y Condiciones</Link>{' '}
-          de HotClick.
+          {t('register.negocio.consentPrefijo')}{' '}
+          <Link to="/privacidad" style={{ color: 'var(--hc-accent)', textDecoration: 'underline' }} target="_blank" rel="noopener noreferrer">{t('register.privacyLink')}</Link>{' '}
+          {t('register.negocio.consentY')}{' '}
+          <Link to="/terminos" style={{ color: 'var(--hc-accent)', textDecoration: 'underline' }} target="_blank" rel="noopener noreferrer">{t('register.termsLink')}</Link>{' '}
+          {t('register.negocio.consentSufijo')}
         </span>
       </label>
 

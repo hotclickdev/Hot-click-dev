@@ -1,5 +1,6 @@
 import { useCallback, useId, useRef, useState, type DragEvent } from 'react'
 import { useReducedMotion } from 'framer-motion'
+import { useTranslation } from 'react-i18next'
 import { useToast } from '@/components/ui/Toast'
 import { mensajeErrorProducto } from './catalogoVendedorApi'
 import { ACCEPT_FOTO_PRODUCTO, errorValidacionFoto, subirFotoProducto } from './subirFotoProducto'
@@ -22,6 +23,7 @@ export default function ZonaFotoProducto({
   className = '',
   bordeDiscontinuo = false,
 }: Props) {
+  const { t } = useTranslation()
   const inputId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   const profundidadDrag = useRef(0)
@@ -133,7 +135,7 @@ export default function ZonaFotoProducto({
             <img src={iconCamara} alt="" width={26} height={26} className="size-full" />
           </span>
           <p className="text-sm font-medium text-hc-muted">{subiendo ? 'Subiendo…' : 'Agregar foto'}</p>
-          <p className="text-xs text-hc-muted">JPG, PNG o WebP, máx. 10 MB</p>
+          <p className="text-xs text-hc-muted">{t('admin.vendedor.producto.fotoFormatos')}</p>
         </button>
       )}
     </div>

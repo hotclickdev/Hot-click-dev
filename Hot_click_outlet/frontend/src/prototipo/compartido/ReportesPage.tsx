@@ -1,5 +1,6 @@
 ﻿import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { formatoColon } from '@/theme/formatoColon'
 import { useEncargosKpis } from '@/features/encargos/useEncargos'
 import { Chip, EncabezadoPagina, Miniatura } from './ui'
@@ -15,6 +16,7 @@ import ListadoFeedback from './ListadoFeedback'
  * Reportes del vendedor (Figma 61:270) — catálogo y pedidos reales.
  */
 export default function ReportesPage() {
+  const { t } = useTranslation()
   const [periodo, setPeriodo] = useState<PeriodoReporte>('Todo')
   const ruta = useSellerRuta()
   const { publicados, unidadesVendidas, ventasCobradas, gananciaPotencial, top, cargando, error } = useReportesVendedor(periodo)
@@ -59,13 +61,13 @@ export default function ReportesPage() {
             </p>
           </section>
         ) : null}
-        <h2 className="mb-3 mt-6 text-[15px] font-bold">Más vendidos</h2>
+        <h2 className="mb-3 mt-6 text-[15px] font-bold">{t('admin.vendedor.reportes.masVendidos')}</h2>
         <ListadoFeedback
           cargando={cargando}
           error={error}
           cantidad={top.length}
           skeletonLabel="Cargando reportes"
-          empty={<p className="text-sm text-hc-muted">Todavía no hay ventas para mostrar.</p>}
+          empty={<p className="text-sm text-hc-muted">{t('admin.vendedor.reportes.sinVentas')}</p>}
         >
           <ListaStagger className="space-y-4">
             {top.map((item) => (

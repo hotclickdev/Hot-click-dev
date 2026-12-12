@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { crearDetectorCamara } from './barcodeCameraDetector'
 import { normalizarCodigoBarras } from './barcodeHid'
 
@@ -9,14 +10,16 @@ type Props = {
   crudo?: boolean
 }
 
-const ERROR_CAMARA = 'No se pudo abrir la cámara. Revisá el permiso o usá la pistola.'
-const ERROR_DETECTOR = 'Tu navegador no puede leer códigos con la cámara. Usá la pistola Bluetooth.'
+/** Claves i18n de los dos errores posibles; se traducen al pintar. */
+const ERROR_CAMARA = 'admin.escaner.errorCamara'
+const ERROR_DETECTOR = 'admin.escaner.errorDetector'
 
 /**
  * Cámara fullscreen: BarcodeDetector nativo (Chrome) o ZXing en Android sin API nativa.
  * Un solo código válido; callbacks vía ref para no reiniciar el stream.
  */
 export default function BarcodeCameraScan({ onScan, onClose, crudo = false }: Props) {
+  const { t } = useTranslation()
   const videoRef = useRef<HTMLVideoElement>(null)
   const [error, setError] = useState<string | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
@@ -89,19 +92,19 @@ export default function BarcodeCameraScan({ onScan, onClose, crudo = false }: Pr
   return (
     <div className="fixed inset-0 z-50 flex flex-col" style={{ backgroundColor: '#000' }}>
       <div className="flex items-center justify-between p-3">
-        <p className="text-sm text-white font-semibold">Escanear con cámara</p>
+        <p className="text-sm text-white font-semibold">{t('admin.escaner.titulo')}</p>
         <button type="button" onClick={onClose} className="text-white text-sm px-3 py-1 rounded-lg"
           style={{ backgroundColor: 'rgba(255,255,255,0.15)' }}>
-          Cerrar
+          {t('common.close')}
         </button>
       </div>
       {error ? (
-        <p className="text-center text-sm text-red-300 p-6">{error}</p>
+        <p className="text-center text-sm text-red-300 p-6">{t(error)}</p>
       ) : (
         <video ref={videoRef} className="flex-1 w-full object-cover" playsInline muted />
       )}
       <p className="text-center text-xs text-white/70 p-3">
-        Centrá el código de barras. Mejor luz o acercá el código. Si no detecta, usá la pistola Bluetooth.
+        {t('admin.escaner.ayuda')}
       </p>
     </div>
   )

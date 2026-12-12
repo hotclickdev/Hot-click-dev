@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import Input from '@/components/ui/Input'
 import PhoneField from '@/components/ui/PhoneField'
 import type { ChangeEvent } from 'react'
@@ -11,6 +12,7 @@ export default function DatosNegocioFields({
   onCampo: (field: keyof FormNegocio) => (e: ChangeEvent<HTMLInputElement>) => void
   onTelefono: (val: string) => void
 }) {
+  const { t } = useTranslation()
   return (
     <>
       <Input
@@ -22,7 +24,7 @@ export default function DatosNegocioFields({
       />
       <Input
         label="Nombre comercial (opcional)"
-        placeholder="Como aparecerá en la tienda"
+        placeholder={t('register.negocio.nombreComercialPlaceholder')}
         value={form.nombreComercial}
         onChange={onCampo('nombreComercial')}
       />

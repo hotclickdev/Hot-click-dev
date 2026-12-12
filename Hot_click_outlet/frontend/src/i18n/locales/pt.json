@@ -688,7 +688,7 @@
     "restockInvalidEmail": "Digite um e-mail válido",
     "restockSaved": "Pronto, avisaremos {{correo}} assim que voltar.",
     "restockTitle": "Avisamos quando voltar",
-    "restockWhatsapp": "Como você entrou na sua conta, também avisaremos por WhatsApp.",
+    "restockWhatsapp": "Se você entrou na sua conta, também avisaremos por WhatsApp.",
     "size": "Tamanho",
     "sizeOutOfStock": "Tamanho {{talla}} esgotado",
     "sizeStock": "Restam {{count}} no tamanho {{talla}}",
@@ -966,7 +966,7 @@
   },
   "cookies": {
     "title": "Uso de cookies",
-    "body": "Este site usa cookies próprias e de terceiros. As necessárias permitem iniciar sessão, guardar o carrinho e proteger a compra. As de análise e publicidade só são ativadas se você as autorizar.",
+    "body": "Este site usa cookies próprios e de terceiros. Os necessários permitem iniciar sessão, guardar o carrinho e proteger a compra. Os de análise e publicidade só são ativados se você os autorizar.",
     "moreInfo": "Política de cookies",
     "rejectOptional": "Recusar opcionais",
     "configure": "Configurar",
@@ -974,13 +974,13 @@
     "save": "Salvar preferências",
     "back": "Voltar",
     "panelTitle": "Configuração de cookies",
-    "necessary": "Necessárias",
-    "necessaryHelp": "Sessão, carrinho e segurança. Não podem ser desativadas.",
+    "necessary": "Necessários",
+    "necessaryHelp": "Sessão, carrinho e segurança. Não podem ser desativados.",
     "analytics": "Análise",
     "analyticsHelp": "Google Analytics, PostHog e Microsoft Clarity. Medem o uso do site.",
     "advertising": "Publicidade",
-    "advertisingHelp": "Meta, para medir anúncios. Só se você as autorizar.",
-    "alwaysOn": "Sempre ativas",
+    "advertisingHelp": "Meta, para medir anúncios. Só se você os autorizar.",
+    "alwaysOn": "Sempre ativos",
     "essentialOnly": "Só essenciais",
     "configurar": "Configurar",
     "leyInfo": "Lei 8968 · Mais informações",
@@ -1121,7 +1121,32 @@
     "intro": "Para comprar não precisa de conta. Com uma você acompanha pedidos, vê suas solicitações e guarda favoritos.",
     "nombreCorto": "Nome",
     "primerApellido": "Sobrenome",
-    "segundoApellido": "Segundo sobrenome"
+    "segundoApellido": "Segundo sobrenome",
+    "negocio": {
+      "seoTitulo": "Cadastre seu negócio — Venda no HOTCLICK Costa Rica",
+      "seoDescripcion": "Crie sua loja no HOTCLICK. Você começa no plano Emprendedor sem taxa de adesão; comissões e planos aparecem ao se cadastrar.",
+      "badge": "Cadastro de negócio",
+      "tituloRegistra": "Cadastre seu",
+      "tituloNegocio": "negócio",
+      "subtitulo": "Preencha os dados e comece a vender hoje.",
+      "consentPrefijo": "Ao marcar esta caixa, declaro de forma livre, expressa, voluntária e inequívoca que li e aceito a",
+      "consentY": "e os",
+      "consentSufijo": "da HotClick.",
+      "consentSufijoArco": "da HotClick. Autorizo o tratamento dos meus dados pessoais e sua transferência ao comércio vendedor para coordenar a entrega. Conheço meus direitos ARCO em",
+      "codigoNoEnviadoA": "Não foi possível enviar o código para",
+      "presionaReenviar": ". Toque em \"Reenviar código\".",
+      "noLlegoReenviar": "Não recebeu o código? Reenviar",
+      "nombreComercialPlaceholder": "Como aparecerá na loja",
+      "cedulaPlaceholder": "Número de identificação (sem hífens)",
+      "hacerDespues": "Fazer isso depois",
+      "activarPlanTitulo": "Ative seu plano {{plan}}",
+      "confirmarPago": "Confirme o pagamento para ativar sua assinatura.",
+      "inscritoHacienda": "Você está inscrito na Hacienda? *"
+    },
+    "invitacion": {
+      "titulo": "Convite para a equipe",
+      "seoDescripcion": "Aceite seu convite para a equipe de um negócio na HotClick."
+    }
   },
   "profile": {
     "title": "Meu perfil",
@@ -1403,7 +1428,7 @@
     "retry": "Tentar novamente",
     "retryPayment": "Tentar pagamento novamente",
     "retrying": "Tentando novamente…",
-    "retryUnavailable": "Não foi possível retomar o pagamento",
+    "retryUnavailable": "Não foi possível tentar o pagamento novamente. Volte ao checkout.",
     "changeMethod": "Trocar método",
     "home": "Ir para o início",
     "exito": {
@@ -1598,7 +1623,7 @@
     "step5Title": "Confirmação",
     "step5Desc": "O número do pedido fica na tela. Enviamos o acompanhamento por e-mail.",
     "step6Title": "Receba seu produto",
-    "step6Desc": "Enviamos pelos Correios para todo o país, ou você pode combinar retirada na GAM. Enviamos o número de rastreio pelo WhatsApp.",
+    "step6Desc": "Enviamos pelos Correios da Costa Rica para todo o país, ou você pode combinar retirada na GAM. Enviamos o número de rastreio para acompanhar seu pacote.",
     "conditionsTitle": "Condição dos produtos",
     "conditionsSub": "Todos os nossos produtos são verificados antes de serem publicados",
     "cond1Label": "Novo",
@@ -1966,6 +1991,128 @@
       "processed": "Processado",
       "pending": "Pendente",
       "comprobantesSinpe": "Comprovantes SINPE"
+    },
+    "avisos": {
+      "pendienteTitulo": "Seu negócio está pendente de aprovação",
+      "pendienteTexto": "Um administrador de TI vai analisar sua solicitação. Enquanto isso, você pode preparar seu catálogo, mas sua loja não ficará visível ao público até ser aprovada.",
+      "suspendida": "Sua conta está suspensa",
+      "desactivada": "Sua conta está desativada",
+      "apagadaTexto": "A HotClick desativou a conta deste negócio. Você não pode publicar a loja por aqui.",
+      "pausadaTitulo": "Sua loja está pausada no catálogo",
+      "pausadaTexto": "— os compradores não a veem. Publique-a em"
+    },
+    "escaner": {
+      "titulo": "Escanear com a câmera",
+      "errorCamara": "Não foi possível abrir a câmera. Verifique a permissão ou use o leitor.",
+      "errorDetector": "Seu navegador não consegue ler códigos com a câmera. Use o leitor Bluetooth.",
+      "ayuda": "Centralize o código de barras. Melhore a luz ou aproxime o código. Se não detectar, use o leitor Bluetooth."
+    },
+    "cambioPlan": {
+      "recibidaTitulo": "Recebemos sua solicitação",
+      "recibidaTexto": "Vamos analisá-la e avisaremos você. Enquanto isso, seu plano continua igual e nada foi cobrado.",
+      "listo": "Pronto"
+    },
+    "crm": {
+      "correo": "E-mail",
+      "telefono": "Telefone",
+      "clienteDesde": "Cliente desde",
+      "comprasVacio": "Ainda não há compras.",
+      "paginasAria": "Páginas"
+    },
+    "encargos": {
+      "estadoProduccion": "Status de produção",
+      "queHacer": "O que você quer fazer?",
+      "cotizarAprobar": "Cotar e aprovar",
+      "rechazarEncargo": "Recusar encomenda",
+      "rechazoAviso": "O cliente será avisado da recusa com o motivo informado."
+    },
+    "recoleccion": {
+      "direccionPlaceholder": "Província, cantão, pontos de referência",
+      "marcarBodega": "Selecione o depósito da coleta",
+      "direccionClientePlaceholder": "Endereço do cliente com pontos de referência",
+      "cancelarPregunta": "Cancelar esta solicitação de coleta?",
+      "cancelarConfirmar": "Sim, cancelar solicitação",
+      "cancelando": "Cancelando…",
+      "volver": "Não, voltar"
+    },
+    "vendedor": {
+      "metodoCobro": {
+        "tipoAria": "Tipo de método",
+        "cargando": "Carregando métodos de recebimento…",
+        "usarCuentaPregunta": "Usar esta conta para receber seus ganhos?",
+        "usarCuentaSi": "Sim, usar esta conta",
+        "guardando": "Salvando…"
+      },
+      "producto": {
+        "instruccionesPlaceholder": "Ex.: Envie uma foto do design. Indique tamanho e cor.",
+        "bodegaStock": "Depósito onde fica este estoque",
+        "cargandoCategorias": "Carregando categorias…",
+        "errorCategorias": "Não foi possível carregar as categorias.",
+        "categoria": "Categoria",
+        "eliminarTitulo": "Excluir este produto?",
+        "elegirOpcion": "Escolha uma opção para continuar.",
+        "descripcion": "Descrição",
+        "fotoFormatos": "JPG, PNG ou WebP, máx. 10 MB"
+      },
+      "ubicacion": {
+        "retiroTitulo": "Os clientes podem retirar aqui",
+        "retiroTexto": "Se você ativar, o checkout mostra a opção de retirada neste depósito.",
+        "retiroAria": "Permitir retirada de clientes neste depósito"
+      },
+      "bodega": {
+        "mapaTitulo": "Localização do depósito no mapa",
+        "usarUbicacion": "Usar minha localização",
+        "encargadoPlaceholder": "Ex.: Sofía Vargas"
+      },
+      "planes": {
+        "titulo": "Seu Plano",
+        "subtitulo": "Escolha o plano que melhor se adapta ao seu negócio"
+      },
+      "consultas": {
+        "placeholder": "Escreva sua pergunta..."
+      },
+      "negocio": {
+        "categoriaPrincipal": "Categoria principal"
+      },
+      "factura": {
+        "noAplicaAyuda": "Se você se inscrever na Hacienda e a HotClick verificar seus dados, vai faturar a cada quinzena e o acréscimo deixa de ser cobrado.",
+        "cedula": "Número de identificação",
+        "tipoComprobante": "Tipo de comprovante: Fatura Eletrônica 4.4, com o CAByS de cada produto."
+      },
+      "ventas": {
+        "comoLleganDatos": "Como chegam os dados"
+      },
+      "menu": {
+        "asiVaTuTienda": "Veja como está sua loja hoje"
+      },
+      "guias": {
+        "titulo": "Guias ao entrar",
+        "texto": "Ao abrir cada aba, explicamos passo a passo o que fazer. Não é um tour único no início."
+      },
+      "onboarding": {
+        "titulo": "Seu primeiro passo",
+        "texto": "Envie um produto, revise os pedidos e abra o caixa quando estiver pronto para vender.",
+        "entendido": "Entendi"
+      },
+      "opciones": {
+        "titulo": "Opções",
+        "subtitulo": "Configurações da sua conta"
+      },
+      "pedido": {
+        "confirmarEnvio": "Você confirma que já enviou este pedido?"
+      },
+      "proximamente": {
+        "titulo": "Em breve",
+        "texto": "Este recurso está em desenvolvimento. Em breve você poderá usá-lo por aqui."
+      },
+      "reportes": {
+        "masVendidos": "Mais vendidos",
+        "sinVentas": "Ainda não há vendas para mostrar."
+      },
+      "telegram": {
+        "qrAlt": "Código QR para abrir o bot do Telegram",
+        "yaVincule": "Já vinculei"
+      }
     }
   },
   "orders": {
@@ -2615,7 +2762,7 @@
     "tabNewRequest": "Nova solicitação",
     "formH2": "Qual produto você procura?",
     "descLabelFull": "Descrição do produto",
-    "descPhFull": "Ex: Teclado mecânico switches azuis, retroiluminação RGB, em português...",
+    "descPhFull": "Ex: Teclado mecânico com switches azuis e retroiluminação RGB, em português...",
     "photosLabelFull": "Fotos de referência (máx. 3)",
     "photoBtn": "Foto",
     "budgetLabelFull": "Orçamento aproximado (opcional)",
@@ -3271,7 +3418,7 @@
   },
   "adminClientes": {
     "title": "Meus Clientes",
-    "subtitle": "Sua agenda de contatos — completa sozinha a cada venda, ou adicione você mesmo",
+    "subtitle": "Sua agenda de contatos — se completa sozinha a cada venda, ou adicione você mesmo",
     "titleSistema": "Clientes",
     "newClient": "Novo cliente",
     "addClient": "Adicionar um cliente",
@@ -3435,7 +3582,9 @@
       "descuentoTope": "O desconto não pode passar do subtotal (₡{{max}}). Deixamos nesse máximo.",
       "generandoQr": "Gerando QR…",
       "qrTarjetaCliente": "QR pagamento com cartão (cliente)",
-      "carritoVacioAviso": "Adicione pelo menos um produto para cobrar"
+      "carritoVacioAviso": "Adicione pelo menos um produto para cobrar",
+      "buscarPlaceholder": "Buscar produto ou escanear código",
+      "sinProductosCategoria": "Nenhum produto nesta categoria"
     },
     "cobro": {
       "title": "Cobrar",
@@ -3711,7 +3860,7 @@
       "enviadoEstado": "Pedido {{numero}} · Em preparo",
       "pagoTitulo": "Como você paga?",
       "pagoDesc": "Quando terminar, peça a conta: você paga no caixa com SINPE Móvil, cartão ou dinheiro onde o negócio aceitar.",
-      "agregarMas": "Adicionar mais algo"
+      "agregarMas": "Adicionar algo mais"
     }
   },
   "hero": {
@@ -4613,7 +4762,7 @@
     "guardados_one": "{{count}} salvo",
     "guardados_other": "{{count}} salvos",
     "vacioTitulo": "Guarde o que você gostar",
-    "vacioTexto": "Toque no coração de qualquer produto e encontre aqui, mesmo sem conta.",
+    "vacioTexto": "Toque no coração de qualquer produto e ele aparece aqui, mesmo sem conta.",
     "explorar": "Explorar produtos",
     "consejo": "Não sabe por onde começar? Experimente o Descubra: deslize produtos e montamos sua seleção."
   },
@@ -4649,7 +4798,7 @@
     "detalle": {
       "titulo": "Sua busca",
       "loPediste": "O que você pediu",
-      "teLaConseguimos": "Conseguimos",
+      "teLaConseguimos": "Conseguimos para você",
       "respuesta": "Resposta da HotClick",
       "presupuesto": "Orçamento: {{presupuesto}}",
       "preguntar": "Fazer uma pergunta pelo WhatsApp",

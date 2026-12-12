@@ -2,6 +2,7 @@ import { useEffect, useState, type ComponentType, type ReactNode, type SVGProps 
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { motion, useReducedMotion } from 'framer-motion'
+import { useTranslation } from 'react-i18next'
 import {
   BuildingLibraryIcon,
   CreditCardIcon,
@@ -44,6 +45,7 @@ type Props = {
  * Cuentas donde el vendedor recibe el dinero de sus ventas (API /metodos-cobro).
  */
 export default function MetodosCobroPanel({ agregarTo }: Props) {
+  const { t } = useTranslation()
   const toast = useToast()
   const [metodos, setMetodos] = useState<MetodoCobro[]>([])
   const { t } = useTranslation()
@@ -96,7 +98,7 @@ export default function MetodosCobroPanel({ agregarTo }: Props) {
   }
 
   if (cargando) {
-    return <p className="text-[13px] text-hc-muted">Cargando métodos de cobro…</p>
+    return <p className="text-[13px] text-hc-muted">{t('admin.vendedor.metodoCobro.cargando')}</p>
   }
 
   if (fuente !== 'api') {
@@ -205,6 +207,7 @@ type ConfirmacionProps = Readonly<{
 }>
 
 function ConfirmacionPredeterminado({ metodo, guardando, onConfirmar, onCancelar }: ConfirmacionProps) {
+  const { t } = useTranslation()
   const reduced = useReducedMotion() ?? false
   return (
     <motion.div
@@ -215,15 +218,15 @@ function ConfirmacionPredeterminado({ metodo, guardando, onConfirmar, onCancelar
     >
       <p className="text-sm font-semibold text-hc-text">{metodo.nombre}</p>
       <p className="font-mono text-[13px] text-hc-text">{metodo.mascara}</p>
-      <p className="text-sm text-hc-muted">¿Usar esta cuenta para recibir ingresos?</p>
+      <p className="text-sm text-hc-muted">{t('admin.vendedor.metodoCobro.usarCuentaPregunta')}</p>
       <motion.div whileTap={reduced || guardando ? undefined : { scale: 0.98 }}>
         <Boton disabled={guardando} onClick={onConfirmar}>
-          {guardando ? 'Guardando…' : 'Sí, usar esta cuenta'}
+          {guardando ? t('admin.vendedor.metodoCobro.guardando') : t('admin.vendedor.metodoCobro.usarCuentaSi')}
         </Boton>
       </motion.div>
       <motion.div whileTap={reduced || guardando ? undefined : { scale: 0.98 }}>
         <Boton variante="contorno" disabled={guardando} onClick={onCancelar}>
-          Cancelar
+          {t('common.cancel')}
         </Boton>
       </motion.div>
     </motion.div>

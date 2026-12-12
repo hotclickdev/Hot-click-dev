@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useDivisionTerritorial } from '@/utils/useDivisionTerritorial'
 import { Campo } from './ui'
 import CampoSelectAnimado from './motion/CampoSelectAnimado'
@@ -63,20 +64,21 @@ export default function CamposUbicacion({ ubicacion, onChange, errores = {} }: P
 }
 
 function InterruptorRetiro({ activo, onCambiar }: { activo: boolean; onCambiar: (activo: boolean) => void }) {
+  const { t } = useTranslation()
   return (
     <div className="rounded-xl border border-hc-border bg-hc-surface p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-hc-text">Los clientes pueden retirar aquí</p>
+          <p className="text-sm font-semibold text-hc-text">{t('admin.vendedor.ubicacion.retiroTitulo')}</p>
           <p className="mt-1 text-xs text-hc-muted">
-            Si lo activás, en el checkout aparece la opción de retiro en esta bodega.
+            {t('admin.vendedor.ubicacion.retiroTexto')}
           </p>
         </div>
         <button
           type="button"
           role="switch"
           aria-checked={activo}
-          aria-label="Permitir retiro de clientes en esta bodega"
+          aria-label={t('admin.vendedor.ubicacion.retiroAria')}
           onClick={() => onCambiar(!activo)}
           className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
             activo ? 'bg-hc-primary' : 'bg-[var(--hc-border-strong)]'

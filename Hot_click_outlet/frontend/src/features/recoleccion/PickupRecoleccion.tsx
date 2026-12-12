@@ -1,4 +1,5 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Campo } from '@/prototipo/compartido/ui'
 import { urlGoogleMaps, urlMapaIncrustado } from '@/utils/mapaGoogle'
 import { warehouseService } from '@/services/orderService'
@@ -11,6 +12,7 @@ type Props = Readonly<{
 }>
 
 export default function PickupRecoleccion({ form, onChange }: Props) {
+  const { t } = useTranslation()
   const [bodegas, setBodegas] = useState<BodegaMarcable[]>([])
   const marcada = bodegas.find((b) => b.id === String(form.bodegaId ?? ''))
 
@@ -42,7 +44,7 @@ export default function PickupRecoleccion({ form, onChange }: Props) {
         etiqueta="Dirección de recolección"
         value={form.direccionRecoleccion}
         onChange={(v) => onChange((prev) => ({ ...prev, direccionRecoleccion: v }))}
-        placeholder="Provincia, cantón, señas"
+        placeholder={t('admin.recoleccion.direccionPlaceholder')}
       />
       <Campo
         etiqueta="Quién entrega el paquete"
@@ -68,9 +70,10 @@ function SelectorBodegas({
   marcadaId?: number
   onMarcar: (bodega: BodegaMarcable) => void
 }) {
+  const { t } = useTranslation()
   return (
     <fieldset>
-      <legend className="mb-2 text-xs font-medium text-hc-muted">Marcá la bodega de la recolección</legend>
+      <legend className="mb-2 text-xs font-medium text-hc-muted">{t('admin.recoleccion.marcarBodega')}</legend>
       <div className="flex flex-col gap-2">
         {bodegas.map((bodega) => (
           <label key={bodega.id} className="flex min-h-11 items-start gap-2 rounded-xl border border-hc-border px-3 py-3 text-sm">

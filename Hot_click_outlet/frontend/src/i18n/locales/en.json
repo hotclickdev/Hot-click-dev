@@ -325,12 +325,12 @@
     },
     "badge": "Premium technology in Costa Rica",
     "seoTitle": "HotClick — Online store to shop in Costa Rica",
-    "seoDescription": "Shop online from entrepreneurs, SMEs and larger businesses in Costa Rica. SINPE or card. Shipping nationwide.",
+    "seoDescription": "Shop online from entrepreneurs, SMEs and businesses in Costa Rica with SINPE or card. Shipping nationwide. You can also sell your products on HotClick.",
     "jobsLine": "Shop in Costa Rica",
     "jobsTag": "Seller catalog, pay with SINPE or card, shipping nationwide.",
     "jobsComprar": "Buy",
     "jobsVender": "Sell",
-    "jobsEmprender": "Grow",
+    "jobsEmprender": "Start a business",
     "jobsComprarHint": "Browse the catalog",
     "jobsVenderHint": "List your business",
     "jobsEmprenderHint": "Grow with HotClick",
@@ -608,10 +608,10 @@
     "errorLoadConvenios": "Error loading partnerships",
     "categoriesTitle": "Categories",
     "categoriesSub": "Browse HotClick products by category.",
-    "categoriesSearch": "Search a category or product",
+    "categoriesSearch": "Search for a category or product",
     "categoriesAssistant": "I don't know what I want, help me",
     "categoriesEmpty": "No categories with that name.",
-    "understood": "We understood:",
+    "understood": "Got it:",
     "viewProducts_one": "View {{count}} product",
     "viewProducts_other": "View {{count}} products",
     "filters": "Filters",
@@ -932,7 +932,7 @@
     "invitado": "Just want to shop? Continue as a guest",
     "correoInvalido": "Enter a valid email.",
     "cambiarCorreo": "Change email",
-    "sinCuenta": "Do not have an account yet?",
+    "sinCuenta": "Don't have an account yet?",
     "crearUna": "Create one",
     "verificacion": {
       "titulo": "Confirm it is you",
@@ -940,7 +940,7 @@
       "textoRecuperacion": "Enter one of the recovery codes you saved when you turned on two-step verification.",
       "verificando": "Verifying…",
       "usarRecuperacion": "Use recovery code",
-      "otroMetodo": "Do not have the app at hand?",
+      "otroMetodo": "Don't have the app handy?",
       "porCorreo": "Get a code by email",
       "porCorreoDetalle": "{{correo}} · expires in 5 minutes",
       "codigoRecuperacion": "Use a recovery code",
@@ -1078,7 +1078,7 @@
   "register": {
     "title": "Create account",
     "subtitle": "Join HotClick",
-    "name": "First name",
+    "name": "Full name",
     "lastName": "Last name",
     "motherLastName": "Second last name",
     "email": "Email address",
@@ -1121,7 +1121,32 @@
     "intro": "You can buy without an account. With one you track orders, see your requests and keep favorites.",
     "nombreCorto": "First name",
     "primerApellido": "Last name",
-    "segundoApellido": "Second last name"
+    "segundoApellido": "Second last name",
+    "negocio": {
+      "seoTitulo": "Register your business — Sell on HOTCLICK Costa Rica",
+      "seoDescripcion": "Create your store on HOTCLICK. You start on the Emprendedor plan with no sign-up fee; commissions and plans are shown when you register.",
+      "badge": "Business registration",
+      "tituloRegistra": "Register your",
+      "tituloNegocio": "business",
+      "subtitulo": "Fill in your details and start selling today.",
+      "consentPrefijo": "By checking this box, I freely, expressly, voluntarily and unequivocally state that I have read and accept the",
+      "consentY": "and the",
+      "consentSufijo": "of HotClick.",
+      "consentSufijoArco": "of HotClick. I authorize the processing of my personal data and its transfer to the selling business to coordinate delivery. I know my ARCO rights at",
+      "codigoNoEnviadoA": "Could not send the code to",
+      "presionaReenviar": ". Press \"Resend code\".",
+      "noLlegoReenviar": "Didn't get the code? Resend",
+      "nombreComercialPlaceholder": "As it will appear in the store",
+      "cedulaPlaceholder": "ID number (no hyphens)",
+      "hacerDespues": "Do this later",
+      "activarPlanTitulo": "Activate your {{plan}} plan",
+      "confirmarPago": "Confirm the payment to activate your subscription.",
+      "inscritoHacienda": "Are you registered with Hacienda? *"
+    },
+    "invitacion": {
+      "titulo": "Team invitation",
+      "seoDescripcion": "Accept your invitation to join a business's team on HotClick."
+    }
   },
   "profile": {
     "title": "My profile",
@@ -1367,7 +1392,7 @@
       "waInternacional": "Hi HotClick, I have a question about international shipping.",
       "sinEntregaLocal": "This business doesn't do local delivery.",
       "encomiendaNombre": "Which courier?",
-      "encomiendaAyuda": "E.g. Correos de Costa Rica. The store ships there.",
+      "encomiendaAyuda": "E.g. Correos de Costa Rica, Transportes Mena… The store ships there.",
       "pagoSinpe": "SINPE Móvil",
       "pagoSinpeSub": "Pay by SINPE Móvil and we confirm the payment automatically.",
       "pagoTarjeta": "Card",
@@ -1532,7 +1557,7 @@
     "founderBio2Bold": "Computer Systems Engineering",
     "founderBio2End": "at Fidelitas. We already have a functional web app in pre-launch stage, with plans to expand into dropshipping and strategic alliances with other entrepreneurs.",
     "val1Title": "Verified products",
-    "val1Desc": "We review and validate every item before offering it. You know exactly what you'll receive — no surprises.",
+    "val1Desc": "We review and validate every item before offering it. You know exactly what you'll receive — no surprises or fine print.",
     "val2Title": "HOT Services",
     "val2Desc": "Looking for something specific? Send us a photo or description and we'll source it. Your request, our mission.",
     "val3Title": "Own platform",
@@ -1719,7 +1744,7 @@
       "adsMetricas": "Ads & ROAS",
       "porQueNoCompran": "Why they don't buy",
       "reportes": "Reports",
-      "crearIA": "Quick AI Product",
+      "crearIA": "Quick product generation",
       "publicarFB": "Post to FB",
       "irTienda": "Go to store",
       "cerrarSesion": "Log out",
@@ -1792,7 +1817,7 @@
       "consultasConHot": "Ask Hot",
       "ayuda": "Help",
       "inboxSoporte": "Support inbox",
-      "generarProductoRapido": "Quick product generate",
+      "generarProductoRapido": "Quick product generation",
       "miBilletera": "My Wallet",
       "miNegocio": "My business"
     },
@@ -1940,7 +1965,7 @@
     "nuevoProducto": {
       "title": "Create product with AI",
       "uploadPhoto": "Upload photo",
-      "analyze": "Analyze with AI",
+      "analyze": "Analyze image",
       "analyzing": "Analyzing...",
       "result": "Analysis result",
       "name": "Product name",
@@ -1966,6 +1991,128 @@
       "processed": "Processed",
       "pending": "Pending",
       "comprobantesSinpe": "SINPE receipts"
+    },
+    "avisos": {
+      "pendienteTitulo": "Your business is pending approval",
+      "pendienteTexto": "An IT administrator will review your request. Meanwhile you can prepare your catalog, but your store will not be visible to the public until it is approved.",
+      "suspendida": "Your account is suspended",
+      "desactivada": "Your account is deactivated",
+      "apagadaTexto": "HotClick turned off this business account. You cannot publish the store from here.",
+      "pausadaTitulo": "Your store is paused in the catalog",
+      "pausadaTexto": "— buyers cannot see it. Publish it from"
+    },
+    "escaner": {
+      "titulo": "Scan with camera",
+      "errorCamara": "Could not open the camera. Check the permission or use the scanner gun.",
+      "errorDetector": "Your browser cannot read codes with the camera. Use the Bluetooth scanner gun.",
+      "ayuda": "Center the barcode. Use better light or move the code closer. If it is not detected, use the Bluetooth scanner gun."
+    },
+    "cambioPlan": {
+      "recibidaTitulo": "We received your request",
+      "recibidaTexto": "We will review it and let you know. Meanwhile your plan stays the same and you have not been charged anything.",
+      "listo": "Done"
+    },
+    "crm": {
+      "correo": "Email",
+      "telefono": "Phone",
+      "clienteDesde": "Customer since",
+      "comprasVacio": "No purchases yet.",
+      "paginasAria": "Pages"
+    },
+    "encargos": {
+      "estadoProduccion": "Production status",
+      "queHacer": "What do you want to do?",
+      "cotizarAprobar": "Quote and approve",
+      "rechazarEncargo": "Reject order",
+      "rechazoAviso": "The customer will be notified of the rejection with the reason you gave."
+    },
+    "recoleccion": {
+      "direccionPlaceholder": "Province, canton, directions",
+      "marcarBodega": "Select the pickup warehouse",
+      "direccionClientePlaceholder": "Customer address with directions",
+      "cancelarPregunta": "Cancel this pickup request?",
+      "cancelarConfirmar": "Yes, cancel request",
+      "cancelando": "Cancelling…",
+      "volver": "No, go back"
+    },
+    "vendedor": {
+      "metodoCobro": {
+        "tipoAria": "Method type",
+        "cargando": "Loading payout methods…",
+        "usarCuentaPregunta": "Use this account to receive your income?",
+        "usarCuentaSi": "Yes, use this account",
+        "guardando": "Saving…"
+      },
+      "producto": {
+        "instruccionesPlaceholder": "E.g.: Upload a photo of the design. Specify size and color.",
+        "bodegaStock": "Warehouse where this stock is kept",
+        "cargandoCategorias": "Loading categories…",
+        "errorCategorias": "Could not load the categories.",
+        "categoria": "Category",
+        "eliminarTitulo": "Delete this product?",
+        "elegirOpcion": "Choose an option to continue.",
+        "descripcion": "Description",
+        "fotoFormatos": "JPG, PNG or WebP, max. 10 MB"
+      },
+      "ubicacion": {
+        "retiroTitulo": "Customers can pick up here",
+        "retiroTexto": "If you turn it on, checkout shows the option to pick up at this warehouse.",
+        "retiroAria": "Allow customer pickup at this warehouse"
+      },
+      "bodega": {
+        "mapaTitulo": "Warehouse location on the map",
+        "usarUbicacion": "Use my location",
+        "encargadoPlaceholder": "E.g.: Sofía Vargas"
+      },
+      "planes": {
+        "titulo": "Your Plan",
+        "subtitulo": "Choose the plan that best fits your business"
+      },
+      "consultas": {
+        "placeholder": "Write your question..."
+      },
+      "negocio": {
+        "categoriaPrincipal": "Main category"
+      },
+      "factura": {
+        "noAplicaAyuda": "If you register with Hacienda and HotClick verifies your details, you will invoice every two weeks and the surcharge will no longer be charged.",
+        "cedula": "ID number",
+        "tipoComprobante": "Document type: Electronic Invoice 4.4, with the CAByS code of each product."
+      },
+      "ventas": {
+        "comoLleganDatos": "How the details come in"
+      },
+      "menu": {
+        "asiVaTuTienda": "Here is how your store is doing today"
+      },
+      "guias": {
+        "titulo": "Guides on each screen",
+        "texto": "When you open each tab we explain step by step what to do. It is not a one-time tour at the start."
+      },
+      "onboarding": {
+        "titulo": "Your first step",
+        "texto": "Upload a product, review orders and open the register when you are ready to sell.",
+        "entendido": "Got it"
+      },
+      "opciones": {
+        "titulo": "Options",
+        "subtitulo": "Your account settings"
+      },
+      "pedido": {
+        "confirmarEnvio": "Can you confirm you have already shipped this order?"
+      },
+      "proximamente": {
+        "titulo": "Coming soon",
+        "texto": "This feature is in development. Very soon you will be able to use it from here."
+      },
+      "reportes": {
+        "masVendidos": "Best sellers",
+        "sinVentas": "No sales to show yet."
+      },
+      "telegram": {
+        "qrAlt": "QR code to open the Telegram bot",
+        "yaVincule": "I already linked it"
+      }
     }
   },
   "orders": {
@@ -2979,7 +3126,7 @@
     "notifEmailOrders": "Email: new order",
     "notifEmailOrdersDesc": "Receive an email each time a new order is created",
     "notifEmailGuia": "Email: tracking assigned",
-    "notifEmailGuiaDesc": "Notification to client when a Correos CR tracking is assigned",
+    "notifEmailGuiaDesc": "Notification to the client when a Correos CR tracking number is assigned",
     "notifEmailFailed": "Email: failed payment",
     "notifEmailFailedDesc": "Alert when a payment doesn't complete correctly",
     "notifSoundNew": "Sound: new order",
@@ -3435,7 +3582,9 @@
       "descuentoTope": "The discount can't exceed the subtotal (₡{{max}}). We capped it at that amount.",
       "generandoQr": "Generating QR…",
       "qrTarjetaCliente": "Card payment QR (customer)",
-      "carritoVacioAviso": "Add at least one product to charge"
+      "carritoVacioAviso": "Add at least one product to charge",
+      "buscarPlaceholder": "Search for a product or scan a code",
+      "sinProductosCategoria": "No products in this category"
     },
     "cobro": {
       "title": "Charge",
@@ -3475,7 +3624,7 @@
       "sinpeNoDisponible": "SINPE not available",
       "referencia": "Reference:",
       "montoExacto": "Exact amount:",
-      "esperandoConfirmacion": "Waiting for the customer to pay in the cart…",
+      "esperandoConfirmacion": "Waiting for the customer's payment confirmation…",
       "tokenFaltante": "Could not build the QR. Generate a new one.",
       "imagenAlt": "Payment QR code",
       "abrirEnlacePago": "Open payment link",
@@ -4284,7 +4433,7 @@
       }
     },
     "datos": {
-      "titulo": "Where should we send the confirmation?",
+      "titulo": "Who should we send the confirmation to?",
       "subtitulo": "Buy without an account. We only need your email and phone to keep you posted on your order.",
       "tituloDesktop": "Your details",
       "sinCuentaCorto": "Buy without an account",
@@ -5022,7 +5171,7 @@
       "titulo": "Card saved",
       "detalle": "Done, your card is saved. Nothing is charged during your trial: you have {{dias}} left."
     },
-    "banner": {"esperaCupo": "Your business is waiting for its Emprendedor slot to be approved. Nothing is charged meanwhile.", "verEstado": "View status"},
+    "banner": {"esperaCupo": "Your business is waiting for us to approve your Emprendedor slot. We will let you know as soon as it is ready; meanwhile nothing is charged.", "verEstado": "View status"},
     "simulada": {
       "titulo": "Simulated card (test mode)",
       "detalle": "This environment does not use real ONVO, so no card was saved."
