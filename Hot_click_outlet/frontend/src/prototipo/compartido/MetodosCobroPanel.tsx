@@ -1,5 +1,6 @@
 import { useEffect, useState, type ComponentType, type ReactNode, type SVGProps } from 'react'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { motion, useReducedMotion } from 'framer-motion'
 import {
   BuildingLibraryIcon,
@@ -16,6 +17,7 @@ import {
   cargarMetodosCobro,
   cuentaCobroEditable,
   marcarMetodoPredeterminado,
+  type FuenteMetodosCobro,
   type MetodoCobro,
   type TipoMetodoCobro,
 } from './metodosCobroDatos'
@@ -44,7 +46,8 @@ type Props = {
 export default function MetodosCobroPanel({ agregarTo }: Props) {
   const toast = useToast()
   const [metodos, setMetodos] = useState<MetodoCobro[]>([])
-  const [modoDemo, setModoDemo] = useState(false)
+  const { t } = useTranslation()
+  const [fuente, setFuente] = useState<FuenteMetodosCobro>('api')
   const [predeterminadoId, setPredeterminadoId] = useState('')
   const [cargando, setCargando] = useState(true)
   const [guardandoId, setGuardandoId] = useState<string | null>(null)
@@ -52,23 +55,19 @@ export default function MetodosCobroPanel({ agregarTo }: Props) {
 
   useEffect(() => {
     let vivo = true
-    setCargando(true)
     void cargarMetodosCobro()
       .then((carga) => {
         if (!vivo) return
         setMetodos(carga.metodos)
-        setModoDemo(carga.fuente === 'demo')
+        setFuente(carga.fuente)
         const pred = carga.metodos.find((m) => m.predeterminado) ?? carga.metodos[0]
         setPredeterminadoId(pred?.id ?? '')
-        if (carga.fuente === 'demo') {
-          toast({ message: 'Modo demo: métodos de ejemplo (API no disponible)', type: 'info' })
-        }
       })
       .finally(() => {
         if (vivo) setCargando(false)
       })
     return () => { vivo = false }
-  }, [toast])
+  }, [])
 
   function pedirConfirmacion(id: string) {
     if (id === predeterminadoId) return
@@ -78,11 +77,6 @@ export default function MetodosCobroPanel({ agregarTo }: Props) {
   async function confirmarPredeterminado() {
     if (!pendienteId) return
     const id = pendienteId
-    if (modoDemo || id.startsWith('demo-')) {
-      setPredeterminadoId(id)
-      setPendienteId(null)
-      return
-    }
     setGuardandoId(id)
     try {
       const actualizado = await marcarMetodoPredeterminado(id)
@@ -105,6 +99,14 @@ export default function MetodosCobroPanel({ agregarTo }: Props) {
     return <p className="text-[13px] text-hc-muted">Cargando métodos de cobro…</p>
   }
 
+  if (fuente !== 'api') {
+    return (
+      <p role="status" className="rounded-xl bg-hc-surface-2 px-4 py-3 text-[13px] leading-5 text-hc-muted">
+        {t(fuente === 'sin-acceso' ? 'metodosCobro.sinAcceso' : 'metodosCobro.errorCarga')}
+      </p>
+    )
+  }
+
   const pendiente = pendienteId ? metodos.find((m) => m.id === pendienteId) : null
 
   return (
@@ -112,14 +114,6 @@ export default function MetodosCobroPanel({ agregarTo }: Props) {
       <p className="rounded-xl bg-[var(--hc-info-bg)] px-4 py-3 text-[13px] leading-5 text-[var(--hc-info)]">
         El cliente paga en la tienda. Acá elegís a qué cuenta te llega el ingreso.
       </p>
-      {modoDemo ? (
-        <p
-          role="status"
-          className="rounded-xl bg-hc-surface-2 px-4 py-3 text-[13px] leading-5 text-hc-muted"
-        >
-          Modo demo: la API de cobro no está disponible. Los datos son de ejemplo y no se guardan.
-        </p>
-      ) : null}
       {pendiente ? (
         <ConfirmacionPredeterminado
           metodo={pendiente}
@@ -160,7 +154,7 @@ export default function MetodosCobroPanel({ agregarTo }: Props) {
 }
 
 function rutaEditarCuenta(agregarTo: string, metodo: MetodoCobro): string | null {
-  if (metodo.enRevision || !cuentaCobroEditable(metodo.tipo) || metodo.id.startsWith('demo-')) {
+  if (metodo.enRevision || !cuentaCobroEditable(metodo.tipo)) {
     return null
   }
   const sep = agregarTo.includes('?') ? '&' : '?'

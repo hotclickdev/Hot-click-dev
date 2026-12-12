@@ -4712,5 +4712,9 @@
     "historiaCerrar": "Close story",
     "historiaSinTitulo": "Story",
     "historiaVideo": "Video: {{titulo}}"
+  },
+  "metodosCobro": {
+    "sinAcceso": "Only the business owner can see and change the accounts that receive sales income.",
+    "errorCarga": "We couldn't load your payout accounts. Please try again in a few minutes."
   }
 }
