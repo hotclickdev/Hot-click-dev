@@ -20,6 +20,11 @@ public class AuthResponse {
     private String       rolEquipo;
     /** Permisos reales del miembro en el negocio activo (CAJERO: solo POS). Aditivo; {@code permisos} no cambia. */
     private List<String> permisosEquipo;
+    /**
+     * Partes del panel que el miembro puede usar (modelo Dueño + Empleado), calculadas en el servidor con
+     * {@link com.hotclick.security.CapacidadesEquipo}. Informativo para el menú; null sin membresía activa.
+     */
+    private List<String> capacidades;
 
     public AuthResponse() {}
 
@@ -61,4 +66,6 @@ public class AuthResponse {
     public void setRolEquipo(String rolEquipo)        { this.rolEquipo = rolEquipo; }
     public List<String> getPermisosEquipo()           { return permisosEquipo; }
     public void setPermisosEquipo(List<String> p)     { this.permisosEquipo = p; }
+    public List<String> getCapacidades()              { return capacidades; }
+    public void setCapacidades(List<String> c)        { this.capacidades = c; }
 }

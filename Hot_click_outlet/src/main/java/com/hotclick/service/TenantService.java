@@ -93,6 +93,23 @@ public class TenantService {
         return infoBuilder.planTiene(empresa.getPlan(), feature);
     }
 
+    /** H-37: texto para un negocio que ya tiene el plan pero aún no pagó la membresía. */
+    public static final String MSG_ACTIVA_MEMBRESIA =
+        "Activa tu membresía para usar esta función. Ve a «Tu plan» para pagarla.";
+
+    /**
+     * H-37: mensaje de una función no disponible. Si el negocio actual está sin membresía confirmada
+     * (REQUIERE_MEMBRESIA), dice que falta pagar; si no, deja el mensaje del plan que mandó el llamador.
+     */
+    @Transactional(readOnly = true)
+    public String mensajeSinFeature(String mensajePlan) {
+        Long empresaId = TenantContext.get();
+        if (empresaId == null) return mensajePlan;
+        Empresa empresa = empresaRepo.findById(empresaId).orElse(null);
+        if (empresa != null && MembresiaPlan.sinConfirmar(empresa.getEstadoPlan())) return MSG_ACTIVA_MEMBRESIA;
+        return mensajePlan;
+    }
+
     // ── Verificación de límites (puntos de llamada en controllers) ────────────
 
     @Transactional(readOnly = true)

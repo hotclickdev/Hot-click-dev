@@ -12,6 +12,7 @@ import com.hotclick.repository.PedidoRepository;
 import com.hotclick.repository.ProductoRepository;
 import com.hotclick.repository.UsuarioRepository;
 import com.hotclick.security.CompanyScope;
+import com.hotclick.security.PropietarioGuard;
 import com.hotclick.service.StockService;
 import com.hotclick.service.TelegramNotificacionClienteService;
 import com.hotclick.service.TurnoCajaService;
@@ -64,6 +65,7 @@ class PosVentaServicePreciosTest {
     @Mock private TelegramNotificacionClienteService telegramNotificacionClienteService;
     @Mock private VentaAvisoService ventaAvisoService;
     @Mock private CompanyScope companyScope;
+    @Mock private PropietarioGuard propietarioGuard;
 
     @InjectMocks private PosVentaService service;
 
@@ -148,5 +150,65 @@ class PosVentaServicePreciosTest {
             .isInstanceOf(SecurityException.class);
         verify(pedidoRepository, never()).save(any());
         verify(stockService, never()).descontarPorVentaPOS(any(), anyInt(), anyString(), anyString());
+    }
+
+    private PosVentaDTO ventaConDescuento(int descuento) {
+        PosVentaDTO dto = new PosVentaDTO();
+        dto.setMetodoPago("EFECTIVO");
+        dto.setDescuentoGlobal(descuento);
+        PosVentaDTO.Item item = new PosVentaDTO.Item();
+        item.setProductoId(10L);
+        item.setCantidad(1);
+        dto.setItems(List.of(item));
+        return dto;
+    }
+
+    @Test
+    @DisplayName("H-45: el PROPIETARIO del negocio aplica descuento aunque no tenga pos.descuento")
+    void descuentoDelPropietario_pasa() {
+        Usuario duenio = new Usuario();
+        duenio.setId(5L);
+        when(companyScope.hasAuthority("pos.descuento")).thenReturn(false);
+        when(companyScope.isAdminIT()).thenReturn(false);
+        when(companyScope.isImpersonating()).thenReturn(false);
+        when(companyScope.getCurrentUser()).thenReturn(duenio);
+        when(propietarioGuard.esPropietario(duenio, 1L)).thenReturn(true);
+
+        Pedido pedido = service.crearVenta(ventaConDescuento(1000), 5L, 1L, "dueno@test.cr");
+
+        assertThat(pedido.getDescuentoTotal()).isEqualTo(1000);
+        assertThat(pedido.getTotalPedido()).isEqualTo(4000);
+    }
+
+    @Test
+    @DisplayName("H-45: quien no es propietario (ADMIN de equipo, EDITOR, CAJERO) sigue necesitando pos.descuento")
+    void descuentoDeQuienNoEsPropietario_rechaza() {
+        Usuario miembro = new Usuario();
+        miembro.setId(6L);
+        when(companyScope.hasAuthority("pos.descuento")).thenReturn(false);
+        when(companyScope.isAdminIT()).thenReturn(false);
+        when(companyScope.isImpersonating()).thenReturn(false);
+        when(companyScope.getCurrentUser()).thenReturn(miembro);
+        when(propietarioGuard.esPropietario(miembro, 1L)).thenReturn(false);
+
+        assertThatThrownBy(() -> service.crearVenta(ventaConDescuento(1000), 5L, 1L, "equipo@test.cr"))
+            .isInstanceOf(SecurityException.class);
+        verify(pedidoRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("H-45: una sesión de soporte (impersonación) no cuenta como dueño aunque la guarda diga que sí")
+    void descuentoEnImpersonacion_rechaza() {
+        Usuario duenio = new Usuario();
+        duenio.setId(5L);
+        when(companyScope.hasAuthority("pos.descuento")).thenReturn(false);
+        when(companyScope.isAdminIT()).thenReturn(false);
+        when(companyScope.isImpersonating()).thenReturn(true);
+        when(companyScope.getCurrentUser()).thenReturn(duenio);
+        when(propietarioGuard.esPropietario(duenio, 1L)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.crearVenta(ventaConDescuento(1000), 5L, 1L, "soporte@test.cr"))
+            .isInstanceOf(SecurityException.class);
+        verify(pedidoRepository, never()).save(any());
     }
 }

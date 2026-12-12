@@ -47,10 +47,14 @@ public class FacturaController {
      *
      * Área 7 N1: solo el admin de HotClick emite, y siempre a nombre de HotClick
      * (docs/traspaso/plan-scrum.md:21). Cualquier otro rol recibe 403 sin reservar consecutivo.
+     *
+     * Responde con {@link ComprobanteEmitido} y no con la entidad: serializar {@code ComprobanteFiscal}
+     * tocaba {@code empresa} y {@code pedido} LAZY con la sesión ya cerrada (500 con el comprobante ya
+     * emitido) y, de cargarse, expondría la empresa con sus datos de Hacienda.
      */
     @PostMapping("/emitir/{pedidoId}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ComprobanteFiscal> emitir(
+    public ResponseEntity<ComprobanteEmitido> emitir(
             @PathVariable Long pedidoId,
             @RequestBody(required = false) Map<String, String> body) {
 
@@ -60,7 +64,7 @@ public class FacturaController {
         }
         String tipo = (body != null) ? body.get("tipo") : null;
         ComprobanteFiscal cf = facturacionService.emitir(pedidoId, tipo);
-        return ResponseEntity.accepted().body(cf);
+        return ResponseEntity.accepted().body(ComprobanteEmitido.de(cf));
     }
 
     /**
