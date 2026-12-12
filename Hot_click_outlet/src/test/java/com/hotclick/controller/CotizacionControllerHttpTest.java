@@ -71,8 +71,13 @@ class CotizacionControllerHttpTest {
     @DisplayName("POST con montos válidos → 200")
     void postValido() throws Exception {
         when(service.crear(any(), any())).thenReturn(new Cotizacion());
-        mvc.perform(post("/api/cotizaciones").contentType(MediaType.APPLICATION_JSON).content(body("1000", "2", "10")))
-            .andExpect(status().isOk());
+        com.hotclick.security.TenantContext.set(1L);
+        try {
+            mvc.perform(post("/api/cotizaciones").contentType(MediaType.APPLICATION_JSON).content(body("1000", "2", "10")))
+                .andExpect(status().isOk());
+        } finally {
+            com.hotclick.security.TenantContext.clear();
+        }
     }
 
     @Test
