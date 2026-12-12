@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-C0638Ghi.js";function t(){return e()}export{t};
