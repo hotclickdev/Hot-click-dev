@@ -1,0 +1,1 @@
+import{q as e}from"./index-1_E7ANkv.js";function t(t,n){return t?!0:(n(e),!1)}export{t};
