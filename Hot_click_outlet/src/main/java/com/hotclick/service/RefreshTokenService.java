@@ -25,6 +25,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -43,16 +44,42 @@ public class RefreshTokenService {
     @Autowired
     private SecurityAuditService auditService;
 
-    @Transactional
-    public RefreshToken crear(Usuario usuario) {
-        repo.revokeAllByUsuario(usuario, LocalDateTime.now(Constants.ZONA_CR));
-        return persistNew(usuario, null);
+    /** H-41: dispositivos con sesión abierta a la vez. Al entrar en uno más se cierra solo el más viejo. */
+    public static final int MAX_SESIONES = 5;
+
+    public static final String MOTIVO_ROTADO = "ROTADO";
+    public static final String MOTIVO_LOGOUT = "LOGOUT";
+    public static final String MOTIVO_LIMITE = "LIMITE_DISPOSITIVOS";
+    /** Código en el 401 del refresh para que el SPA explique por qué se cerró la sesión. */
+    public static final String CODIGO_OTRO_DISPOSITIVO = "SESION_OTRO_DISPOSITIVO";
+
+    /** El refresh token se cerró porque el usuario entró desde más de {@link #MAX_SESIONES} dispositivos. */
+    public static class SesionCerradaPorOtroDispositivoException extends IllegalStateException {
+        public SesionCerradaPorOtroDispositivoException() {
+            super("Tu sesión se cerró porque entraste desde otro dispositivo.");
+        }
     }
 
-    /** P1-03: nueva sesión de refresh atada al negocio elegido (cambiar-negocio / seleccionar-empresa). */
+    @Transactional
+    public RefreshToken crear(Usuario usuario) {
+        return crear(usuario, null);
+    }
+
+    /**
+     * Nueva sesión de refresh (login, passkey, nuevo negocio; P1-03: atada al negocio elegido en cambiar-negocio /
+     * seleccionar-empresa). H-41: ya no cierra todas las demás. Reemplaza la sesión de este mismo navegador (cookie
+     * presente) y, si quedan {@link #MAX_SESIONES} o más abiertas, cierra las más viejas hasta dejar lugar a la nueva.
+     */
     @Transactional
     public RefreshToken crear(Usuario usuario, Long empresaActivaId) {
-        repo.revokeAllByUsuario(usuario, LocalDateTime.now(Constants.ZONA_CR));
+        LocalDateTime now = LocalDateTime.now(Constants.ZONA_CR);
+        revocarSesionDeEsteNavegador(usuario, now);
+        List<RefreshToken> activas = repo.findActivasByUsuario(usuario, now);
+        int sobran = Math.max(0, activas.size() - (MAX_SESIONES - 1));
+        List<Long> desplazadas = activas.subList(0, sobran).stream().map(RefreshToken::getId).toList();
+        if (!desplazadas.isEmpty()) {
+            repo.revocarPorIds(desplazadas, MOTIVO_LIMITE, now);
+        }
         return persistNew(usuario, empresaActivaId);
     }
 
@@ -70,6 +97,10 @@ public class RefreshTokenService {
         RefreshToken existing = repo.findByToken(hash)
                 .orElseThrow(() -> new IllegalStateException("Sesión expirada. Iniciá sesión de nuevo."));
 
+        if (existing.isRevoked() && !existing.isExpired() && MOTIVO_LIMITE.equals(existing.getMotivoRevocacion())) {
+            // H-41: lo cerró el límite de dispositivos, no es un robo; no se tocan las otras sesiones.
+            throw new SesionCerradaPorOtroDispositivoException();
+        }
         if (existing.isRevoked() && !existing.isExpired()) {
             Usuario usuario = existing.getUsuario();
             LocalDateTime now = LocalDateTime.now(Constants.ZONA_CR);
@@ -81,8 +112,7 @@ public class RefreshTokenService {
             throw new IllegalStateException("Sesión expirada. Iniciá sesión de nuevo.");
         }
 
-        existing.setRevokedAt(LocalDateTime.now(Constants.ZONA_CR));
-        repo.save(existing);
+        marcarRevocado(existing, MOTIVO_ROTADO, LocalDateTime.now(Constants.ZONA_CR));
         return persistNew(existing.getUsuario(), existing.getEmpresaActivaId());
     }
 
@@ -93,13 +123,36 @@ public class RefreshTokenService {
                 .orElseThrow(() -> new IllegalStateException("Sesión expirada. Iniciá sesión de nuevo."));
     }
 
+    /** Cierre de sesión: revoca solo la sesión presentada (las de otros dispositivos siguen abiertas). */
     @Transactional
     public void revocar(String rawToken) {
         if (rawToken == null || rawToken.isBlank()) return;
-        repo.findByToken(hashToken(rawToken)).ifPresent(rt -> {
-            rt.setRevokedAt(LocalDateTime.now(Constants.ZONA_CR));
-            repo.save(rt);
-        });
+        repo.findByToken(hashToken(rawToken))
+            .filter(rt -> !rt.isRevoked())
+            .ifPresent(rt -> marcarRevocado(rt, MOTIVO_LOGOUT, LocalDateTime.now(Constants.ZONA_CR)));
+    }
+
+    /**
+     * Solo se llama dentro de métodos {@code @Transactional} con {@code rt} recién leído del repositorio (entidad
+     * gestionada): Hibernate escribe el cambio al cerrar la transacción, sin un save aparte.
+     */
+    private static void marcarRevocado(RefreshToken rt, String motivo, LocalDateTime now) {
+        rt.setRevokedAt(now);
+        rt.setMotivoRevocacion(motivo);
+    }
+
+    /**
+     * Mismo navegador que vuelve a entrar o cambia de negocio: su sesión anterior se reemplaza (como una rotación),
+     * así no ocupa un lugar de los {@link #MAX_SESIONES}. Solo si la cookie es de este mismo usuario y sigue viva.
+     */
+    private void revocarSesionDeEsteNavegador(Usuario usuario, LocalDateTime now) {
+        ServletRequestAttributes attrs = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+        String raw = attrs == null ? null : readCookie(attrs.getRequest());
+        if (raw == null || usuario == null || usuario.getId() == null) return;
+        repo.findByToken(hashToken(raw))
+            .filter(RefreshToken::isValid)
+            .filter(rt -> rt.getUsuario() != null && usuario.getId().equals(rt.getUsuario().getId()))
+            .ifPresent(rt -> marcarRevocado(rt, MOTIVO_ROTADO, now));
     }
 
     @Transactional

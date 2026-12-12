@@ -3,20 +3,43 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { FilaOpcion } from './ui'
 import { useSellerPlan, useSellerRuta } from './SellerPlanContext'
+import { extrasPlan } from './plan'
 import useAuthStore from '@/store/authStore'
 import MmGuiaToggle from './MmGuiaToggle'
 import EntradaPagina from './motion/EntradaPagina'
 import { ListaStagger, ItemListaStagger } from './motion/ListaStagger'
 import { EASE_PREMIUM } from './motion/formularioMotionTokens'
 import { useCerrarSesion } from '@/hooks/useCerrarSesion'
+import { usePuedeSegmento } from '@/utils/capacidades'
+
+type FilaDef = { seg: string; label: string; dataMm?: string }
+
+/** Orden de Figma 61:467. Cada fila se muestra solo si el miembro tiene la capacidad de su segmento. */
+function FILAS(extras: readonly { label: string; to: string }[]): FilaDef[] {
+  return [
+    { seg: 'perfil', label: 'Editar perfil' },
+    { seg: 'notificaciones', label: 'Notificaciones' },
+    { seg: 'cobro', label: 'Mi dinero' },
+    { seg: 'telegram', label: 'Telegram' },
+    { seg: 'ayuda', label: 'Ayuda y soporte' },
+    { seg: 'consultas', label: 'Consultas con Hot' },
+    ...extras.map((e) => ({ seg: e.to, label: e.label })),
+    { seg: 'bodegas', label: 'Mis bodegas' },
+    { seg: 'recoleccion', label: 'Recolección y entrega' },
+    { seg: 'negocio', label: 'Datos de tu negocio', dataMm: 'seller-opciones-negocio' },
+    { seg: 'plan', label: 'Tu plan' },
+  ]
+}
 
 /**
- * Opciones de cuenta (Figma 61:467). Extra: Equipo vs Sucursales.
+ * Opciones de cuenta (Figma 61:467). Extra: Equipo vs Sucursales. Empleado: sin Mi dinero, Telegram, Equipo,
+ * Datos del negocio ni Tu plan (capacidades del servidor).
  */
 export default function OpcionesPage() {
   const { t } = useTranslation()
   const plan = useSellerPlan()
   const ruta = useSellerRuta()
+  const puedeSeg = usePuedeSegmento()
   const cerrarSesionCompleta = useCerrarSesion()
   const userName = useAuthStore((s) => s.userName) ?? plan.usuario
 
@@ -42,39 +65,11 @@ export default function OpcionesPage() {
           <MmGuiaToggle />
         </div>
         <ListaStagger className="mt-4 md:max-w-[760px]">
-          <ItemFila>
-            <FilaOpcion to={ruta('perfil')} label="Editar perfil" />
-          </ItemFila>
-          <ItemFila>
-            <FilaOpcion to={ruta('notificaciones')} label="Notificaciones" />
-          </ItemFila>
-          <ItemFila>
-            <FilaOpcion to={ruta('cobro')} label="Mi dinero" />
-          </ItemFila>
-          <ItemFila>
-            <FilaOpcion to={ruta('telegram')} label="Telegram" />
-          </ItemFila>
-          <ItemFila>
-            <FilaOpcion to={ruta('ayuda')} label="Ayuda y soporte" />
-          </ItemFila>
-          <ItemFila>
-            <FilaOpcion to={ruta('consultas')} label="Consultas con Hot" />
-          </ItemFila>
-          <ItemFila>
-            <FilaOpcion to={ruta(plan.extraOpcion.to)} label={plan.extraOpcion.label} />
-          </ItemFila>
-          <ItemFila>
-            <FilaOpcion to={ruta('bodegas')} label="Mis bodegas" />
-          </ItemFila>
-          <ItemFila>
-            <FilaOpcion to={ruta('recoleccion')} label="Recolección y entrega" />
-          </ItemFila>
-          <ItemFila>
-            <FilaOpcion to={ruta('negocio')} label="Datos de tu negocio" dataMm="seller-opciones-negocio" />
-          </ItemFila>
-          <ItemFila>
-            <FilaOpcion to={ruta('plan')} label="Tu plan" />
-          </ItemFila>
+          {FILAS(extrasPlan(plan)).filter((f) => puedeSeg(f.seg)).map((f) => (
+            <ItemFila key={f.seg}>
+              <FilaOpcion to={ruta(f.seg)} label={f.label} dataMm={f.dataMm} />
+            </ItemFila>
+          ))}
           <ItemFila>
             <FilaOpcion label="Cerrar sesión" peligro onClick={cerrarSesion} />
           </ItemFila>

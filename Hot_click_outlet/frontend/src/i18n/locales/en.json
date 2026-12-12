@@ -866,6 +866,7 @@
     "envioTotal_other": "Total shipping ({{count}} packages)"
   },
   "login": {
+    "sesionCerradaOtroDispositivo": "Your session was closed because you signed in on another device. You can have up to 5 open at a time.",
     "title": "Welcome back",
     "titleLine1": "Welcome",
     "titleLine2": "back",
@@ -5324,5 +5325,12 @@
       "entregado": "Delivered",
       "cancelado": "Cancelled"
     }
+  },
+  "equipoRoles": {
+    "PROPIETARIO": { "label": "Owner", "desc": "The whole business: plan, money, tax details and team" },
+    "ADMIN": { "label": "Employee · administrator", "desc": "Same as an Employee, plus changing the store's visibility" },
+    "EDITOR": { "label": "Employee", "desc": "Sells at the register, handles orders and manages products and stock. Can't see your plan, your money or the team" },
+    "LECTOR": { "label": "Employee · read only", "desc": "Views orders, products and stock without changing anything" },
+    "CAJERO": { "label": "Employee · register only", "desc": "Only takes payments at the register (POS)" }
   }
 }

@@ -5,6 +5,7 @@ import { Turnstile } from '@marsidev/react-turnstile'
 import SocialLoginButtons from '@/components/auth/SocialLoginButtons'
 import MarcaComprador from '@/components/comprador/header/MarcaComprador'
 import { isValidEmail } from '@/utils/validators'
+import { tomarAvisoOtroDispositivo } from '@/utils/avisoSesionCerrada'
 import { IcoBandeja, IcoCamion, IcoCandado, IcoCorazon, IcoSobre } from '../perfil/cuenta/iconosCuenta'
 import CampoCuenta from './CampoCuenta'
 import { CLASE_ENTRADA } from './claseEntradaCuenta'
@@ -55,6 +56,7 @@ export default function LoginFormStep({
   const { t } = useTranslation()
   const [paso, setPaso] = useState<PasoLogin>('correo')
   const [errorCorreo, setErrorCorreo] = useState('')
+  const [sesionCerradaOtroDispositivo] = useState(() => tomarAvisoOtroDispositivo())
   const claveRef = useRef<HTMLInputElement>(null)
 
   const continuar = (e: FormEvent) => {
@@ -93,6 +95,11 @@ export default function LoginFormStep({
       </ul>
 
       <form onSubmit={enviar} noValidate className="flex flex-col gap-3 px-4 pb-2 pt-[18px]">
+        {sesionCerradaOtroDispositivo && (
+          <p role="status" className="rounded-[10px] bg-hc-blue-50 px-3 py-[10px] text-[13px] leading-[18px] text-hc-blue-600">
+            {t('login.sesionCerradaOtroDispositivo')}
+          </p>
+        )}
         {clerkEnabled && (
           <>
             <SocialLoginButtons mode="signIn" variante="figma" />

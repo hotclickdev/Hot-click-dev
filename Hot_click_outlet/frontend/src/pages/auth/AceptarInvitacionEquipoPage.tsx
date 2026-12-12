@@ -8,12 +8,10 @@ import { contrasenaAceptable } from './recuperar/recuperarHelpers'
 import { capturarTokenDeUrl, guardarParaLogin, olvidarToken, tomarToken } from '@/utils/invitacionToken'
 import { rutaLoginConRetorno } from '@/utils/authRedirect'
 import { RUTA_INVITACION } from '@/utils/sanitizarUrl'
+import { useTextoRolEquipo } from '@/pages/admin/equipo/equipoHelpers'
 
 type Invitacion = { negocio: string; rolEnEmpresa: string; correo: string; cuentaExiste: boolean }
 
-const ROLES: Record<string, string> = {
-  ADMIN: 'Admin', EDITOR: 'Editor', LECTOR: 'Lector', CAJERO: 'Cajero',
-}
 
 function mensajeError(err: unknown, porDefecto: string): string {
   const m = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
@@ -28,6 +26,7 @@ export default function AceptarInvitacionEquipoPage() {
   const { t } = useTranslation()
   const [token, setToken] = useState<string | null>(() => { capturarTokenDeUrl(); return tomarToken() })
   const navigate = useNavigate()
+  const textoRol = useTextoRolEquipo()
   const sesionCorreo = useAuthStore((s) => s.userEmail)
   const [inv, setInv] = useState<Invitacion | null>(null)
   const [estado, setEstado] = useState<'cargando' | 'invalida' | 'lista' | 'hecho'>(token ? 'cargando' : 'invalida')
@@ -96,7 +95,7 @@ export default function AceptarInvitacionEquipoPage() {
     }
   }
 
-  const rol = inv ? (ROLES[inv.rolEnEmpresa] ?? inv.rolEnEmpresa) : ''
+  const rol = inv ? textoRol(inv.rolEnEmpresa).label : ''
   const sesionCoincide = Boolean(inv && sesionCorreo && sesionCorreo.toLowerCase() === inv.correo.toLowerCase())
 
   return (

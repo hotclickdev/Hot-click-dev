@@ -21,6 +21,7 @@ type SesionGuardada = {
   permissions: string[]
   roles: string[]
   rolEquipo?: string | null
+  capacidades?: string[] | null
   correoVerificado: boolean
 }
 
@@ -37,6 +38,8 @@ type AuthState = {
   roles: string[]
   /** Rol de equipo real (el JWT lleva EMPRENDEDOR para todo miembro). Solo para la UI; el servidor decide por BD. */
   rolEquipo: string | null
+  /** Capacidades del miembro (servidor). Null = sin membresía activa (dueño antiguo): la UI no recorta el menú. */
+  capacidades: string[] | null
   correoVerificado: boolean
   impersonando: boolean
   /** Sesión de soporte: LECTURA por defecto; ESCRITURA tras pedirla con motivo (vence sola). */
@@ -85,6 +88,7 @@ const useAuthStore = create<AuthState>()(
       permissions:   [],
       roles:         [],
       rolEquipo:     null,
+      capacidades:   null,
       correoVerificado: false,
       impersonando:  false,
       impersonacionModo: null,
@@ -119,6 +123,7 @@ const useAuthStore = create<AuthState>()(
           permissions:  Array.isArray(permissions) ? permissions : [],
           roles:        rol ? [rol] : [],
           rolEquipo,
+          capacidades:  Array.isArray(data.capacidades) ? data.capacidades : null,
           correoVerificado: data.correoVerificado === true,
           impersonando:  false,
           impersonacionModo: null,
@@ -166,6 +171,7 @@ const useAuthStore = create<AuthState>()(
           permissions:  [],
           roles:        [],
           rolEquipo:    null,
+          capacidades:  null,
           correoVerificado: false,
           impersonando:  false,
           impersonacionModo: null,
@@ -181,7 +187,7 @@ const useAuthStore = create<AuthState>()(
           userEmail: state.userEmail, userRole: state.userRole, userName: state.userName,
           empresaId: state.empresaId, empresaSlug: state.empresaSlug, empresaNombre: state.empresaNombre,
           permissions: state.permissions, roles: state.roles, rolEquipo: state.rolEquipo,
-          correoVerificado: state.correoVerificado,
+          capacidades: state.capacidades, correoVerificado: state.correoVerificado,
         }
         const permissions = data.permisos ?? []
         const rol = data.rol ?? 'EMPRENDEDOR'
@@ -201,6 +207,7 @@ const useAuthStore = create<AuthState>()(
           permissions:   Array.isArray(permissions) ? permissions : [],
           roles:         rol ? [rol] : [],
           rolEquipo:     null,
+          capacidades:   null,
         })
       },
 
@@ -230,6 +237,7 @@ const useAuthStore = create<AuthState>()(
         permissions: state.permissions,
         roles: state.roles,
         rolEquipo: state.rolEquipo,
+        capacidades: state.capacidades,
         correoVerificado: state.correoVerificado,
         impersonando: state.impersonando,
         impersonacionModo: state.impersonacionModo,
