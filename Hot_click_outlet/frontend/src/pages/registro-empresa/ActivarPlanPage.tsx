@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { HotClickMark } from '@/components/ui/BrandLogo'
 import { AnimatePresence } from 'framer-motion'
 import useAuthStore from '@/store/authStore'
@@ -18,6 +19,7 @@ import type { Id } from '@/types/api'
 type PlanApi = { id: Id; nombre: string }
 
 export default function ActivarPlanPage() {
+  const { t } = useTranslation()
   const [searchParams] = useSearchParams()
   const planQuery = leerPlanQuery(searchParams.toString())
   const correoVerificado = useAuthStore((s) => s.correoVerificado)
@@ -111,8 +113,8 @@ export default function ActivarPlanPage() {
               ) : vista === 'pago' && pagoPendiente ? (
                 <div key="pago" className="space-y-4">
                   <div className="text-center mb-2">
-                    <h2 className="font-bold text-lg" style={{ color: 'var(--hc-text)' }}>Activá tu plan {pagoPendiente.planNombre}</h2>
-                    <p className="text-sm mt-1" style={{ color: 'var(--hc-muted)' }}>Confirmá el pago para activar tu suscripción.</p>
+                    <h2 className="font-bold text-lg" style={{ color: 'var(--hc-text)' }}>{t('register.negocio.activarPlanTitulo', { plan: pagoPendiente.planNombre })}</h2>
+                    <p className="text-sm mt-1" style={{ color: 'var(--hc-muted)' }}>{t('register.negocio.confirmarPago')}</p>
                   </div>
                   <MontoPlanPago monto={montoCobroVisible(pagoPendiente)} />
                   <EstadoActivacionPago estado={activacion} />

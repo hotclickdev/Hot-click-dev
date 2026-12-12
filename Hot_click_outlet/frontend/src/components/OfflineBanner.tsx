@@ -1,8 +1,5 @@
+import { useTranslation } from 'react-i18next'
 import { useOffline } from '@/hooks/useOffline'
-
-function plural(n: number, suffix = 'es') {
-  return n === 1 ? '' : suffix
-}
 
 function PendingBanner({
   pendientes,
@@ -13,6 +10,7 @@ function PendingBanner({
   lastSyncResult: { procesados: number; errores: number; conflictos: number } | null
   syncAhora: () => void
 }) {
+  const { t } = useTranslation()
   const conflictos = lastSyncResult?.conflictos ?? 0
   const tieneConflictos = conflictos > 0
 
@@ -21,10 +19,10 @@ function PendingBanner({
   const dotClass   = tieneConflictos ? 'bg-amber-400' : 'bg-yellow-400'
   const textColor  = tieneConflictos ? '#fb923c' : '#a3e635'
   const btnBg      = tieneConflictos ? 'rgba(251,146,60,0.2)' : 'rgba(163,230,53,0.15)'
-  const btnLabel   = tieneConflictos ? 'Ver conflictos' : 'Sincronizar ahora'
+  const btnLabel   = tieneConflictos ? t('comprador.app.verConflictos') : t('comprador.app.sincronizarAhora')
   const label      = tieneConflictos
-    ? `${conflictos} conflicto${plural(conflictos, 's')} — revisión requerida`
-    : `${pendientes} operación${plural(pendientes)} pendiente${plural(pendientes, 's')}`
+    ? t('comprador.app.conflictos', { count: conflictos })
+    : t('comprador.app.pendientes', { count: pendientes })
 
   return (
     <div
@@ -47,6 +45,7 @@ function PendingBanner({
 }
 
 export default function OfflineBanner() {
+  const { t } = useTranslation()
   const { isOnline, pendientes, syncing, lastSyncResult, syncAhora } = useOffline()
 
   if (isOnline && !syncing && pendientes <= 0) return null
@@ -59,14 +58,14 @@ export default function OfflineBanner() {
       >
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-red-500 shrink-0 animate-pulse" />
-          <span className="text-red-300 font-medium">Sin conexión</span>
+          <span className="text-red-300 font-medium">{t('comprador.app.sinConexion')}</span>
           {pendientes > 0 && (
             <span className="text-xs text-gray-400">
-              — {pendientes} operación{plural(pendientes)} en cola
+              {t('comprador.app.enCola', { count: pendientes })}
             </span>
           )}
         </div>
-        <span className="text-xs text-gray-500">Se sincronizará al reconectar</span>
+        <span className="text-xs text-gray-500">{t('comprador.app.alReconectar')}</span>
       </div>
     )
   }
@@ -81,7 +80,7 @@ export default function OfflineBanner() {
           className="w-3.5 h-3.5 border-2 rounded-full animate-spin shrink-0"
           style={{ borderColor: '#1e3a5f', borderTopColor: '#6490EA' }}
         />
-        <span>Sincronizando {pendientes} operación{plural(pendientes)}…</span>
+        <span>{t('comprador.app.sincronizando', { count: pendientes })}</span>
       </div>
     )
   }

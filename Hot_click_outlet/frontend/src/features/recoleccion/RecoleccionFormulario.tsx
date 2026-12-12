@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Campo } from '@/prototipo/compartido/ui'
 import FormularioPorPasos from '@/prototipo/compartido/FormularioPorPasos'
 import PickupRecoleccion from './PickupRecoleccion'
@@ -23,6 +24,7 @@ const VACIO: RecoleccionCreatePayload = {
 }
 
 export default function RecoleccionFormulario({ enviando, onEnviar }: Props) {
+  const { t } = useTranslation()
   const [paso, setPaso] = useState(0)
   const [form, setForm] = useState(VACIO)
   const idPaso = PASOS_RECOLECCION[paso]?.id
@@ -74,7 +76,7 @@ export default function RecoleccionFormulario({ enviando, onEnviar }: Props) {
             etiqueta="Dirección de entrega"
             value={form.direccionEntrega}
             onChange={(v) => setCampo('direccionEntrega', v)}
-            placeholder="Dirección del cliente con señas"
+            placeholder={t('admin.recoleccion.direccionClientePlaceholder')}
           />
           <Campo
             etiqueta="Nombre del cliente"

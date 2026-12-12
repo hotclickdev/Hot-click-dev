@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { fmt, idProductoPos, type ProductoPos } from './posProductSearchHelpers'
 import TrustGlyph from '@/components/ui/TrustGlyph'
 
@@ -10,10 +11,11 @@ export function ProductGrid({
   onAdd: (p: ProductoPos) => void
   cantidades?: Record<string, number>
 }) {
+  const { t } = useTranslation()
   if (!items.length) {
     return (
       <div className="flex h-32 flex-col items-center justify-center gap-2 opacity-40">
-        <p className="text-sm text-hc-muted">Sin productos en esta categoría</p>
+        <p className="text-sm text-hc-muted">{t('pos.venta.sinProductosCategoria')}</p>
       </div>
     )
   }

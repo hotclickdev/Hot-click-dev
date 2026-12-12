@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { categoriaService } from '@/services/orderService'
 import { Chip } from './ui'
 import {
@@ -16,6 +17,7 @@ type Props = Readonly<{
  * Chips de categorías reales (el backend exige categoriaId, no el label de Figma).
  */
 export default function ChipsCategoriaVendedor({ categoriaId, onChange }: Props) {
+  const { t } = useTranslation()
   const [categorias, setCategorias] = useState<CategoriaVendedor[]>([])
   const [estado, setEstado] = useState<'cargando' | 'listo' | 'error'>('cargando')
 
@@ -35,10 +37,10 @@ export default function ChipsCategoriaVendedor({ categoriaId, onChange }: Props)
   }, [])
 
   if (estado === 'cargando') {
-    return <p className="text-sm text-hc-muted">Cargando categorías…</p>
+    return <p className="text-sm text-hc-muted">{t('admin.vendedor.producto.cargandoCategorias')}</p>
   }
   if (estado === 'error') {
-    return <p className="text-sm text-hc-danger">No se pudieron cargar las categorías.</p>
+    return <p className="text-sm text-hc-danger">{t('admin.vendedor.producto.errorCategorias')}</p>
   }
   if (categorias.length === 0) {
     return (
@@ -49,7 +51,7 @@ export default function ChipsCategoriaVendedor({ categoriaId, onChange }: Props)
   }
 
   return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label="Categoría">
+    <div className="flex flex-wrap gap-2" role="group" aria-label={t('admin.vendedor.producto.categoria')}>
       {categorias.map((cat) => {
         const id = String(cat.id)
         return (

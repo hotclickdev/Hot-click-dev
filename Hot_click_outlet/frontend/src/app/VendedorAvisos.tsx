@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import useAuthStore from '@/store/authStore'
 import useTenantStore from '@/store/tenantStore'
 import AccesoTiendaPublica from '@/components/sistema/AccesoTiendaPublica'
@@ -10,6 +11,7 @@ import { RUTA_SISTEMA_VISIBILIDAD } from '@/utils/rutaTienda'
  * Banners de aprobación / visibilidad en el shell Figma del vendedor.
  */
 export default function VendedorAvisos() {
+  const { t } = useTranslation()
   const userRole = useAuthStore((s) => s.userRole)
   const empresaId = useAuthStore((s) => s.empresaId)
   const estadoEmpresa = useTenantStore((s) => s.estadoEmpresa)
@@ -30,7 +32,7 @@ export default function VendedorAvisos() {
         className="mx-5 mb-4 rounded-xl px-4 py-3 text-sm"
         style={{ background: 'var(--hc-warning-bg)', color: 'var(--hc-warning)', border: '1px solid var(--hc-border)' }}
       >
-        <p className="font-semibold">Tu negocio está pendiente de aprobación</p>
+        <p className="font-semibold">{t('admin.avisos.pendienteTitulo')}</p>
         <AccesoTiendaPublica variante="muted" conCopiar={false} />
       </div>
     )
@@ -42,10 +44,10 @@ export default function VendedorAvisos() {
         style={{ background: 'var(--hc-danger-bg)', color: 'var(--hc-danger)', border: '1px solid var(--hc-border)' }}
       >
         <p className="font-semibold">
-          {estadoEmpresa === 'SUSPENDIDO' ? 'Tu cuenta está suspendida' : 'Tu cuenta está desactivada'}
+          {estadoEmpresa === 'SUSPENDIDO' ? t('admin.avisos.suspendida') : t('admin.avisos.desactivada')}
         </p>
         <p className="mt-1 text-xs opacity-90">
-          HotClick apagó la cuenta de este negocio. No podés publicar la tienda desde acá.
+          {t('admin.avisos.apagadaTexto')}
         </p>
       </div>
     )
@@ -56,9 +58,9 @@ export default function VendedorAvisos() {
         className="mx-5 mb-4 rounded-xl px-4 py-3 text-sm"
         style={{ background: 'var(--hc-info-bg)', color: 'var(--hc-info)', border: '1px solid var(--hc-border)' }}
       >
-        <p className="font-semibold">Tu tienda está pausada en el catálogo</p>
+        <p className="font-semibold">{t('admin.avisos.pausadaTitulo')}</p>
         <Link to={RUTA_SISTEMA_VISIBILIDAD} className="mt-1 inline-flex min-h-11 items-center font-semibold underline">
-          Configuración
+          {t('admin.sidebar.configuracion')}
         </Link>
       </div>
     )

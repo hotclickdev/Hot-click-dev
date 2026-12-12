@@ -1,3 +1,4 @@
+import i18n from '@/i18n'
 import { formatPrice } from './format'
 
 export function esProductoCotizable(product: {
@@ -40,14 +41,14 @@ export function textoPrecioProducto(product: {
   precioPersonalizadoMin?: number | null
   precioPersonalizadoMax?: number | null
 }): string {
-  if (product.esPersonalizado && product.modoPrecioPersonalizado === 'COTIZACION') return 'A cotizar'
+  if (product.esPersonalizado && product.modoPrecioPersonalizado === 'COTIZACION') return i18n.t('comprador.tarjeta.aCotizar')
   if (
     product.esPersonalizado
     && product.modoPrecioPersonalizado === 'RANGO'
     && product.precioPersonalizadoMin != null
     && product.precioPersonalizadoMax != null
   ) {
-    return `Desde ${formatPrice(product.precioPersonalizadoMin)}`
+    return i18n.t('products.priceFrom', { precio: formatPrice(product.precioPersonalizadoMin) })
   }
   if (tieneOfertaActiva(product) && product.precioOferta != null) {
     return formatPrice(product.precioOferta)

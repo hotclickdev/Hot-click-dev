@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useToast } from '@/components/ui/Toast'
 import { empresaService } from '@/services/empresaService'
 import { digitosTelefonoCR } from '@/utils/telefono'
@@ -12,7 +13,7 @@ import { Campo, Chip, EncabezadoPagina } from './ui'
 import { useSellerRuta } from './SellerPlanContext'
 import SelectorEstiloTienda from '@/pages/tienda/SelectorEstiloTienda'
 import { esEstiloTienda } from '@/pages/tienda/tiendaTheme'
-import { navegacionV2Activa } from '@/config/featureFlags'
+import { fichaV2Activa } from '@/config/featureFlags'
 import iconCamara from './assets/icon-camara.svg'
 import {
   CATEGORIAS_NEGOCIO,
@@ -48,13 +49,14 @@ export function DatosNegocioPage({
   rutaExito,
   soloFormulario = false,
 }: Props) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const toast = useToast()
   const [paso, setPaso] = useState(0)
   const [form, setForm] = useState<FormNegocio>(FORM_NEGOCIO_INICIAL)
   const [descRaw, setDescRaw] = useState('')
   const [estilo, setEstilo] = useState('')
-  const v2 = navegacionV2Activa()
+  const v2 = fichaV2Activa()
   const [cargando, setCargando] = useState(true)
   const [guardando, setGuardando] = useState(false)
   const idPaso = PASOS[paso]?.id
@@ -113,7 +115,7 @@ export function DatosNegocioPage({
           {idPaso === 'identidad' ? (
             <>
               <Campo etiqueta="Nombre del negocio" value={form.nombre} onChange={setCampo('nombre')} />
-              <p className="mb-2 text-xs font-medium text-hc-muted">Categoría principal</p>
+              <p className="mb-2 text-xs font-medium text-hc-muted">{t('admin.vendedor.negocio.categoriaPrincipal')}</p>
               <div className="mb-4 flex flex-wrap gap-2">
                 {CATEGORIAS_NEGOCIO.map((item) => (
                   <Chip

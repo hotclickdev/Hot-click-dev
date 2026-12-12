@@ -198,7 +198,8 @@
       "verTienda": "Ver loja",
       "descubri": "Para descobrir",
       "verCategoria": "Ver {{categoria}}",
-      "cantidad": "{{count}} produtos",
+      "cantidad_one": "{{count}} produto",
+      "cantidad_other": "{{count}} produtos",
       "listaTitulo": "Mais para ver",
       "agregar": "Adicionar",
       "paginacionAria": "Páginas de produtos",
@@ -206,7 +207,8 @@
       "anterior": "Anterior",
       "siguiente": "Próxima",
       "vacio": "Não encontramos produtos com esses filtros.",
-      "cargando": "Carregando produtos"
+      "cargando": "Carregando produtos",
+      "errorCarga": "Não conseguimos carregar os produtos. Verifique sua conexão."
     },
     "explorar": {
       "tiendaDestacada": "Loja em destaque",
@@ -214,6 +216,8 @@
       "detras": "Por trás de cada negócio",
       "detrasNota": "Como trabalham as lojas da Costa Rica",
       "filtroTipoAria": "Tipo de conteúdo",
+      "filtroInteresAria": "Interesse",
+      "interesTodos": "Todos os interesses",
       "tipos": {
         "todos": "Tudo",
         "DETRAS": "Bastidores",
@@ -224,11 +228,13 @@
       "tiendasNuevas": "Lojas novas",
       "paraVos": "Para você",
       "paraVosNota": "Conteúdo e produtos para você descobrir algo diferente",
-      "vistas": "{{count}} visualizações",
+      "vistas_one": "{{count}} visualização",
+      "vistas_other": "{{count}} visualizações",
       "porTienda": "Por {{tienda}}",
       "sinContenido": "Ainda não há conteúdo deste tipo.",
       "verContenido": "Ver conteúdo",
-      "productosTienda": "{{count}} produtos",
+      "productosTienda_one": "{{count}} produto",
+      "productosTienda_other": "{{count}} produtos",
       "cargando": "Carregando"
     },
     "contenido": {
@@ -257,7 +263,8 @@
       "reproducir": "Reproduzir {{titulo}}",
       "videoDe": "Vídeo de {{titulo}}",
       "verVideo": "Ver o vídeo",
-      "vistas": "{{count}} visualizações",
+      "vistas_one": "{{count}} visualização",
+      "vistas_other": "{{count}} visualizações",
       "imagen": "Imagem de {{titulo}}",
       "tipos": {
         "DETRAS": "Bastidores",
@@ -466,14 +473,14 @@
       "categorias": "Explore por categoria",
       "todas": "Todas",
       "nuevos": "Novidades no HotClick",
-      "verCatalogo": "Ver todo o catálogo",
+      "verCatalogo": "Ver o catálogo completo",
       "seguirTitulo": "Continue de onde parou",
       "seguirNota": "O que você viu por último",
       "asistenteTitulo": "Não sabe o que dar de presente?",
       "asistenteTexto": "Conte ao assistente para quem é e quanto quer gastar. Ele mostra produtos reais do catálogo, com preço e disponibilidade.",
       "asistenteHero": "Não sabe o que escolher? Pergunte ao assistente",
       "consulta1": "Presente para a mãe por menos de ₡20.000",
-      "consulta2": "Algo confortável para a sala",
+      "consulta2": "Algo confortável para a sala de estar",
       "consulta3": "Para quem está começando a correr",
       "descubri": "Ou deslize produtos em Descubra",
       "confianzaTitulo": "Por que comprar no HotClick",
@@ -485,7 +492,7 @@
       "noLoEncontrasDesktop": "Não encontrou o que procura? Nós conseguimos com o Servicios HOT.",
       "pediloDesktop": "Peça pelo WhatsApp",
       "consultaChip1": "Presente por menos de ₡15.000",
-      "consultaChip2": "Algo para a sala",
+      "consultaChip2": "Algo para a sala de estar",
       "consultaChip3": "Para quem corre",
       "promesa": {
         "envioTitulo": "Envio para toda a Costa Rica",
@@ -638,7 +645,13 @@
     "noResultsWeGetIt": "Nós conseguimos para você",
     "noResultsWeGetItSub": "Servicios HOT: mande uma foto pelo WhatsApp, buscamos com nossos fornecedores e cotamos em minutos.",
     "noResultsWhatsApp": "Pedir pelo WhatsApp",
-    "meanwhile": "Enquanto isso"
+    "meanwhile": "Enquanto isso",
+    "verMas": "Ver mais",
+    "productosMas_one": "produto a mais",
+    "productosMas_other": "produtos a mais",
+    "categoriasMas_one": "categoria a mais",
+    "categoriasMas_other": "categorias a mais",
+    "verCategoriaCompleta": "Ver categoria completa"
   },
   "product": {
     "addToCart": "Adicionar ao pedido",
@@ -677,7 +690,7 @@
     "restockInvalidEmail": "Digite um e-mail válido",
     "restockSaved": "Pronto, avisaremos {{correo}} assim que voltar.",
     "restockTitle": "Avisamos quando voltar",
-    "restockWhatsapp": "Como você entrou na sua conta, também avisaremos por WhatsApp.",
+    "restockWhatsapp": "Se você entrou na sua conta, também avisaremos por WhatsApp.",
     "size": "Tamanho",
     "sizeOutOfStock": "Tamanho {{talla}} esgotado",
     "sizeStock": "Restam {{count}} no tamanho {{talla}}",
@@ -765,7 +778,23 @@
     "verEn": "Ver no {{red}}",
     "seReproduceAqui": "Reproduz aqui mesmo",
     "plataformaVideo": "Plataforma do vídeo",
-    "otraRed": "Outra rede"
+    "otraRed": "Outra rede",
+    "reporte": {
+      "boton": "Denunciar este produto",
+      "pregunta": "O que aconteceu com este produto?",
+      "detallePh": "Detalhes opcionais",
+      "enviar": "Enviar",
+      "cancelar": "Cancelar",
+      "gracias": "Obrigado. Vamos analisar sua denúncia.",
+      "error": "Não foi possível enviar a denúncia",
+      "motivos": {
+        "CONTENIDO_INAPROPIADO": "Conteúdo impróprio",
+        "PRODUCTO_FALSO": "Produto falso ou enganoso",
+        "PRECIO_ENGANOSO": "Preço enganoso",
+        "SPAM": "Spam ou publicidade indevida",
+        "OTRO": "Outro"
+      }
+    }
   },
   "cart": {
     "title": "Pedido",
@@ -891,7 +920,7 @@
     "bienvenidaTexto": "Você pode comprar sem conta. Com conta, acompanha seus pedidos e solicitações em um só lugar.",
     "beneficio1": "Acompanhe seus pedidos e o rastreio dos Correos",
     "beneficio2": "Veja a resposta às suas solicitações",
-    "beneficio3": "Salve favoritos em todos os seus dispositivos",
+    "beneficio3": "Salve seus favoritos para a próxima compra",
     "google": "Continuar com o Google",
     "googleError": "Não foi possível conectar com o Google. Tente novamente.",
     "googleNoDisponible": "O acesso com o Google não está disponível agora. Recarregue a página ou use seu e-mail.",
@@ -940,7 +969,7 @@
   },
   "cookies": {
     "title": "Uso de cookies",
-    "body": "Este site usa cookies próprias e de terceiros. As necessárias permitem iniciar sessão, guardar o carrinho e proteger a compra. As de análise e publicidade só são ativadas se você as autorizar.",
+    "body": "Este site usa cookies próprios e de terceiros. Os necessários permitem iniciar sessão, guardar o carrinho e proteger a compra. Os de análise e publicidade só são ativados se você os autorizar.",
     "moreInfo": "Política de cookies",
     "rejectOptional": "Recusar opcionais",
     "configure": "Configurar",
@@ -948,13 +977,13 @@
     "save": "Salvar preferências",
     "back": "Voltar",
     "panelTitle": "Configuração de cookies",
-    "necessary": "Necessárias",
-    "necessaryHelp": "Sessão, carrinho e segurança. Não podem ser desativadas.",
+    "necessary": "Necessários",
+    "necessaryHelp": "Sessão, carrinho e segurança. Não podem ser desativados.",
     "analytics": "Análise",
     "analyticsHelp": "Google Analytics, PostHog e Microsoft Clarity. Medem o uso do site.",
     "advertising": "Publicidade",
-    "advertisingHelp": "Meta, para medir anúncios. Só se você as autorizar.",
-    "alwaysOn": "Sempre ativas",
+    "advertisingHelp": "Meta, para medir anúncios. Só se você os autorizar.",
+    "alwaysOn": "Sempre ativos",
     "essentialOnly": "Só essenciais",
     "configurar": "Configurar",
     "leyInfo": "Lei 8968 · Mais informações",
@@ -985,7 +1014,7 @@
     "placeholder": "O que você está procurando?",
     "goCheckout": "Continuar para dados e pagamento",
     "chipOffer": "O que tem em oferta?",
-    "chipSala": "Algo para a sala",
+    "chipSala": "Algo para a sala de estar",
     "chipShipping": "Como funciona o envio?",
     "placeholderOtra": "Escreva outra pergunta",
     "add": "Adicionar",
@@ -995,7 +1024,9 @@
     "searching": "Buscando…",
     "retry": "Tentar de novo",
     "send": "Enviar",
-    "whatsapp": "Falar pelo WhatsApp"
+    "whatsapp": "Falar pelo WhatsApp",
+    "horarioAtencion": "Atendimento ao cliente das 8h às 20h. Seu pedido é processado normalmente e respondemos pelo WhatsApp no dia seguinte.",
+    "busquedasRecientes": "Buscas recentes"
   },
   "forgot": {
     "title": "Recuperar senha",
@@ -1093,7 +1124,32 @@
     "intro": "Para comprar não precisa de conta. Com uma você acompanha pedidos, vê suas solicitações e guarda favoritos.",
     "nombreCorto": "Nome",
     "primerApellido": "Sobrenome",
-    "segundoApellido": "Segundo sobrenome"
+    "segundoApellido": "Segundo sobrenome",
+    "negocio": {
+      "seoTitulo": "Cadastre seu negócio — Venda no HOTCLICK Costa Rica",
+      "seoDescripcion": "Crie sua loja no HOTCLICK. Você começa no plano Emprendedor sem taxa de adesão; comissões e planos aparecem ao se cadastrar.",
+      "badge": "Cadastro de negócio",
+      "tituloRegistra": "Cadastre seu",
+      "tituloNegocio": "negócio",
+      "subtitulo": "Preencha os dados e comece a vender hoje.",
+      "consentPrefijo": "Ao marcar esta caixa, declaro de forma livre, expressa, voluntária e inequívoca que li e aceito a",
+      "consentY": "e os",
+      "consentSufijo": "da HotClick.",
+      "consentSufijoArco": "da HotClick. Autorizo o tratamento dos meus dados pessoais e sua transferência ao comércio vendedor para coordenar a entrega. Conheço meus direitos ARCO em",
+      "codigoNoEnviadoA": "Não foi possível enviar o código para",
+      "presionaReenviar": ". Toque em \"Reenviar código\".",
+      "noLlegoReenviar": "Não recebeu o código? Reenviar",
+      "nombreComercialPlaceholder": "Como aparecerá na loja",
+      "cedulaPlaceholder": "Número de identificação (sem hífens)",
+      "hacerDespues": "Fazer isso depois",
+      "activarPlanTitulo": "Ative seu plano {{plan}}",
+      "confirmarPago": "Confirme o pagamento para ativar sua assinatura.",
+      "inscritoHacienda": "Você está inscrito na Hacienda? *"
+    },
+    "invitacion": {
+      "titulo": "Convite para a equipe",
+      "seoDescripcion": "Aceite seu convite para a equipe de um negócio na HotClick."
+    }
   },
   "profile": {
     "title": "Meu perfil",
@@ -1375,7 +1431,7 @@
     "retry": "Tentar novamente",
     "retryPayment": "Tentar pagamento novamente",
     "retrying": "Tentando novamente…",
-    "retryUnavailable": "Não foi possível retomar o pagamento",
+    "retryUnavailable": "Não foi possível tentar o pagamento novamente. Volte ao checkout.",
     "changeMethod": "Trocar método",
     "home": "Ir para o início",
     "exito": {
@@ -1570,7 +1626,7 @@
     "step5Title": "Confirmação",
     "step5Desc": "O número do pedido fica na tela. Enviamos o acompanhamento por e-mail.",
     "step6Title": "Receba seu produto",
-    "step6Desc": "Enviamos pelos Correios para todo o país, ou você pode combinar retirada na GAM. Enviamos o número de rastreio pelo WhatsApp.",
+    "step6Desc": "Enviamos pelos Correios da Costa Rica para todo o país, ou você pode combinar retirada na GAM. Enviamos o número de rastreio para acompanhar seu pacote.",
     "conditionsTitle": "Condição dos produtos",
     "conditionsSub": "Todos os nossos produtos são verificados antes de serem publicados",
     "cond1Label": "Novo",
@@ -1643,7 +1699,9 @@
     "ctaSub": "Adicione ao pedido e pague em dados e pagamento. O WhatsApp é para dúvidas.",
     "ctaBtn": "Ir ao catálogo",
     "ctaWa": "Consultar pelo WhatsApp",
-    "ctaWaAria": "Consultar pelo WhatsApp"
+    "ctaWaAria": "Consultar pelo WhatsApp",
+    "seoTitulo": "Como comprar, envios e garantia — HotClick",
+    "seoDesc": "Guia de compra do HotClick: envios na Costa Rica, garantia do produto de até 40 dias por defeitos e direito de arrependimento de 8 dias úteis a partir da confirmação do pagamento (Lei 7472)."
   },
   "common": {
     "loading": "Carregando...",
@@ -1936,6 +1994,128 @@
       "processed": "Processado",
       "pending": "Pendente",
       "comprobantesSinpe": "Comprovantes SINPE"
+    },
+    "avisos": {
+      "pendienteTitulo": "Seu negócio está pendente de aprovação",
+      "pendienteTexto": "Um administrador de TI vai analisar sua solicitação. Enquanto isso, você pode preparar seu catálogo, mas sua loja não ficará visível ao público até ser aprovada.",
+      "suspendida": "Sua conta está suspensa",
+      "desactivada": "Sua conta está desativada",
+      "apagadaTexto": "A HotClick desativou a conta deste negócio. Você não pode publicar a loja por aqui.",
+      "pausadaTitulo": "Sua loja está pausada no catálogo",
+      "pausadaTexto": "— os compradores não a veem. Publique-a em"
+    },
+    "escaner": {
+      "titulo": "Escanear com a câmera",
+      "errorCamara": "Não foi possível abrir a câmera. Verifique a permissão ou use o leitor.",
+      "errorDetector": "Seu navegador não consegue ler códigos com a câmera. Use o leitor Bluetooth.",
+      "ayuda": "Centralize o código de barras. Melhore a luz ou aproxime o código. Se não detectar, use o leitor Bluetooth."
+    },
+    "cambioPlan": {
+      "recibidaTitulo": "Recebemos sua solicitação",
+      "recibidaTexto": "Vamos analisá-la e avisaremos você. Enquanto isso, seu plano continua igual e nada foi cobrado.",
+      "listo": "Pronto"
+    },
+    "crm": {
+      "correo": "E-mail",
+      "telefono": "Telefone",
+      "clienteDesde": "Cliente desde",
+      "comprasVacio": "Ainda não há compras.",
+      "paginasAria": "Páginas"
+    },
+    "encargos": {
+      "estadoProduccion": "Status de produção",
+      "queHacer": "O que você quer fazer?",
+      "cotizarAprobar": "Cotar e aprovar",
+      "rechazarEncargo": "Recusar encomenda",
+      "rechazoAviso": "O cliente será avisado da recusa com o motivo informado."
+    },
+    "recoleccion": {
+      "direccionPlaceholder": "Província, cantão, pontos de referência",
+      "marcarBodega": "Selecione o depósito da coleta",
+      "direccionClientePlaceholder": "Endereço do cliente com pontos de referência",
+      "cancelarPregunta": "Cancelar esta solicitação de coleta?",
+      "cancelarConfirmar": "Sim, cancelar solicitação",
+      "cancelando": "Cancelando…",
+      "volver": "Não, voltar"
+    },
+    "vendedor": {
+      "metodoCobro": {
+        "tipoAria": "Tipo de método",
+        "cargando": "Carregando métodos de recebimento…",
+        "usarCuentaPregunta": "Usar esta conta para receber seus ganhos?",
+        "usarCuentaSi": "Sim, usar esta conta",
+        "guardando": "Salvando…"
+      },
+      "producto": {
+        "instruccionesPlaceholder": "Ex.: Envie uma foto do design. Indique tamanho e cor.",
+        "bodegaStock": "Depósito onde fica este estoque",
+        "cargandoCategorias": "Carregando categorias…",
+        "errorCategorias": "Não foi possível carregar as categorias.",
+        "categoria": "Categoria",
+        "eliminarTitulo": "Excluir este produto?",
+        "elegirOpcion": "Escolha uma opção para continuar.",
+        "descripcion": "Descrição",
+        "fotoFormatos": "JPG, PNG ou WebP, máx. 10 MB"
+      },
+      "ubicacion": {
+        "retiroTitulo": "Os clientes podem retirar aqui",
+        "retiroTexto": "Se você ativar, o checkout mostra a opção de retirada neste depósito.",
+        "retiroAria": "Permitir retirada de clientes neste depósito"
+      },
+      "bodega": {
+        "mapaTitulo": "Localização do depósito no mapa",
+        "usarUbicacion": "Usar minha localização",
+        "encargadoPlaceholder": "Ex.: Sofía Vargas"
+      },
+      "planes": {
+        "titulo": "Seu Plano",
+        "subtitulo": "Escolha o plano que melhor se adapta ao seu negócio"
+      },
+      "consultas": {
+        "placeholder": "Escreva sua pergunta..."
+      },
+      "negocio": {
+        "categoriaPrincipal": "Categoria principal"
+      },
+      "factura": {
+        "noAplicaAyuda": "Se você se inscrever na Hacienda e a HotClick verificar seus dados, vai faturar a cada quinzena e o acréscimo deixa de ser cobrado.",
+        "cedula": "Número de identificação",
+        "tipoComprobante": "Tipo de comprovante: Fatura Eletrônica 4.4, com o CAByS de cada produto."
+      },
+      "ventas": {
+        "comoLleganDatos": "Como chegam os dados"
+      },
+      "menu": {
+        "asiVaTuTienda": "Veja como está sua loja hoje"
+      },
+      "guias": {
+        "titulo": "Guias ao entrar",
+        "texto": "Ao abrir cada aba, explicamos passo a passo o que fazer. Não é um tour único no início."
+      },
+      "onboarding": {
+        "titulo": "Seu primeiro passo",
+        "texto": "Envie um produto, revise os pedidos e abra o caixa quando estiver pronto para vender.",
+        "entendido": "Entendi"
+      },
+      "opciones": {
+        "titulo": "Opções",
+        "subtitulo": "Configurações da sua conta"
+      },
+      "pedido": {
+        "confirmarEnvio": "Você confirma que já enviou este pedido?"
+      },
+      "proximamente": {
+        "titulo": "Em breve",
+        "texto": "Este recurso está em desenvolvimento. Em breve você poderá usá-lo por aqui."
+      },
+      "reportes": {
+        "masVendidos": "Mais vendidos",
+        "sinVentas": "Ainda não há vendas para mostrar."
+      },
+      "telegram": {
+        "qrAlt": "Código QR para abrir o bot do Telegram",
+        "yaVincule": "Já vinculei"
+      }
     }
   },
   "orders": {
@@ -2275,7 +2455,34 @@
     "exploreNew": "Explorar novos produtos",
     "addedToast": "{{count}} produto(s) adicionado(s) ao pedido",
     "disponible": "Disponível · restam {{count}}",
-    "nota": "Você chegou aqui pelo e-mail “Guardamos o seu pedido”."
+    "nota": "Você chegou aqui pelo e-mail “Guardamos o seu pedido”.",
+    "modal": {
+      "titulo": "Você tem produtos salvos!",
+      "texto_one": "Você deixou {{count}} produto no seu carrinho antes. Quer restaurá-lo?",
+      "texto_other": "Você deixou {{count}} produtos no seu carrinho antes. Quer restaurá-los?",
+      "mas": "e mais {{count}}…",
+      "restaurar": "Restaurar carrinho",
+      "descartar": "Descartar"
+    }
+  },
+  "avisoVuelta": {
+    "bienvenida": "Que bom ter você de volta!",
+    "volvisteAyer": "Você voltou! Sentimos sua falta.",
+    "volvisteDias_one": "Você voltou depois de {{count}} dia!",
+    "volvisteDias_other": "Você voltou depois de {{count}} dias!",
+    "enPedido_one": "Você tem {{count}} produto no pedido.",
+    "enPedido_other": "Você tem {{count}} produtos no pedido.",
+    "enFavoritos_one": "Você tem {{count}} produto nos seus favoritos.",
+    "enFavoritos_other": "Você tem {{count}} produtos nos seus favoritos.",
+    "verPedido": "Ver pedido",
+    "verFavoritos": "Ver favoritos",
+    "cerrar": "Fechar"
+  },
+  "productoVendedor": {
+    "bajoCosto": {
+      "titulo": "Você está vendendo abaixo do seu custo.",
+      "detalle": "O preço de venda é menor que o de compra. Confira; se for de propósito, pode continuar."
+    }
   },
   "contenido": {
     "menu": "Conteúdo",
@@ -2558,7 +2765,7 @@
     "tabNewRequest": "Nova solicitação",
     "formH2": "Qual produto você procura?",
     "descLabelFull": "Descrição do produto",
-    "descPhFull": "Ex: Teclado mecânico switches azuis, retroiluminação RGB, em português...",
+    "descPhFull": "Ex: Teclado mecânico com switches azuis e retroiluminação RGB, em português...",
     "photosLabelFull": "Fotos de referência (máx. 3)",
     "photoBtn": "Foto",
     "budgetLabelFull": "Orçamento aproximado (opcional)",
@@ -2646,6 +2853,67 @@
       "vigencia_other": "{{count}} dias restantes",
       "vigenciaVence_one": "{{count}} dia restante · vence em {{fecha}}",
       "vigenciaVence_other": "{{count}} dias restantes · vence em {{fecha}}"
+    },
+    "resena": {
+      "yaEnviada": "Avaliação enviada — obrigado!",
+      "yaDejaste": "Você já deixou uma avaliação",
+      "tocaCerrar": "Toque para fechar",
+      "tocaAbrir": "Toque para deixar sua avaliação",
+      "calificacion": "Nota",
+      "comentario": "Seu comentário",
+      "comentarioPh": "O que você achou do produto? Sua experiência ajuda outros compradores…",
+      "quitarFoto": "Remover foto",
+      "foto": "Foto",
+      "fotoOpcional": "Foto opcional · até 5 MB",
+      "enviando": "Enviando…",
+      "enviar": "Enviar avaliação",
+      "errorFotoPeso": "A foto deve ter menos de 5 MB.",
+      "errorFotoSubir": "Não foi possível enviar a foto.",
+      "errorCalificacion": "Escolha uma nota de 1 a 5 estrelas.",
+      "errorComentario": "Escreva seu comentário antes de enviar.",
+      "errorEnvio": "Não foi possível enviar. Tente novamente.",
+      "rating": {
+        "1": "Muito ruim",
+        "2": "Ruim",
+        "3": "Regular",
+        "4": "Bom",
+        "5": "Excelente"
+      }
+    },
+    "digitalizacion": {
+      "intro": "Vamos até o seu negócio, cadastramos seus produtos e os deixamos prontos para vender no HOTCLICK.",
+      "localTitulo": "No seu negócio",
+      "localTexto": "Escaneamos e cadastramos sem você precisar mover nada.",
+      "codigoTitulo": "Com ou sem código",
+      "codigoTexto": "Criamos SKU e etiquetas para o que não tem.",
+      "listoTitulo": "Pronto para vender",
+      "listoTexto": "Carregamos tudo no seu catálogo do HOTCLICK.",
+      "incluyeTitulo": "O que o serviço inclui",
+      "incluye1": "Leitura de produtos com código de barras.",
+      "incluye2": "Cadastro manual de produtos sem código.",
+      "incluye3": "Criação de SKUs internos para produtos sem código.",
+      "incluye4": "Geração e impressão de etiquetas com código de barras.",
+      "incluye5": "Registro de nome, categoria, preço, quantidade e demais informações necessárias.",
+      "incluye6": "Carregamento dos produtos no catálogo do HOTCLICK.",
+      "incluye7": "Preparação do estoque para que o negócio possa começar a vender no HOTCLICK.",
+      "codigosNota": "Os códigos de barras do fabricante são mantidos. Para produtos sem código usamos SKUs internos HOTCLICK (HC-000001…), que não são códigos comerciais oficiais.",
+      "completa": "Preencha o formulário abaixo e entraremos em contato para agendar a visita.",
+      "enviar": "Solicitar serviço",
+      "descLabel": "Conte sobre seu negócio e estoque",
+      "descPh": "Ex.: Mercearia em San José, ~200 produtos, metade sem código de barras. Queremos vender no HOTCLICK.",
+      "fotosLabel": "Fotos do seu estoque (opcional)"
+    },
+    "testimonio": {
+      "loginTitulo": "Entre para deixar uma avaliação",
+      "loginTexto": "Só é possível avaliar produtos que você comprou.",
+      "login": "Entrar",
+      "vacioTitulo": "Nenhuma compra registrada",
+      "vacioTexto": "Os produtos de pedidos entregues aparecerão aqui para você avaliar.",
+      "volver": "Voltar para Servicios HOT",
+      "intro": "Uma avaliação por produto. Seus comentários ajudam outros compradores.",
+      "beneficio": "Ao deixar sua avaliação, o HotClick entrará em contato com um benefício especial para sua próxima compra.",
+      "pendientes_one": "{{count}} produto aguardando avaliação",
+      "pendientes_other": "{{count}} produtos aguardando avaliação"
     }
   },
   "membresiaVenta": {
@@ -3153,7 +3421,7 @@
   },
   "adminClientes": {
     "title": "Meus Clientes",
-    "subtitle": "Sua agenda de contatos — completa sozinha a cada venda, ou adicione você mesmo",
+    "subtitle": "Sua agenda de contatos — se completa sozinha a cada venda, ou adicione você mesmo",
     "titleSistema": "Clientes",
     "newClient": "Novo cliente",
     "addClient": "Adicionar um cliente",
@@ -3317,7 +3585,9 @@
       "descuentoTope": "O desconto não pode passar do subtotal (₡{{max}}). Deixamos nesse máximo.",
       "generandoQr": "Gerando QR…",
       "qrTarjetaCliente": "QR pagamento com cartão (cliente)",
-      "carritoVacioAviso": "Adicione pelo menos um produto para cobrar"
+      "carritoVacioAviso": "Adicione pelo menos um produto para cobrar",
+      "buscarPlaceholder": "Buscar produto ou escanear código",
+      "sinProductosCategoria": "Nenhum produto nesta categoria"
     },
     "cobro": {
       "title": "Cobrar",
@@ -3593,7 +3863,7 @@
       "enviadoEstado": "Pedido {{numero}} · Em preparo",
       "pagoTitulo": "Como você paga?",
       "pagoDesc": "Quando terminar, peça a conta: você paga no caixa com SINPE Móvil, cartão ou dinheiro onde o negócio aceitar.",
-      "agregarMas": "Adicionar mais algo"
+      "agregarMas": "Adicionar algo mais"
     }
   },
   "hero": {
@@ -3608,7 +3878,7 @@
     "chatPlaceholder": "O que você está procurando?",
     "chips": [
       "O que está em oferta?",
-      "Algo para a sala",
+      "Algo para a sala de estar",
       "Como funciona o envio?"
     ],
     "questions": [
@@ -3761,7 +4031,8 @@
       "hechoAPedido": "Feito sob encomenda",
       "desde": "A partir de",
       "oferta": "Oferta",
-      "precioAnterior": "Preço anterior"
+      "precioAnterior": "Preço anterior",
+      "aCotizar": "Sob orçamento"
     },
     "categoria": {
       "productos_one": "{{count}} produto",
@@ -3866,6 +4137,223 @@
       "errorTexto": "Verifique sua conexão e tente novamente em instantes.",
       "reintentar": "Tentar novamente",
       "cargando": "Carregando seu pedido"
+    },
+    "app": {
+      "swNueva": "Há uma nova versão do HotClick.",
+      "swActualizar": "Atualizar",
+      "swAhoraNo": "Agora não",
+      "toastCerrar": "Fechar notificação",
+      "sinConexion": "Sem conexão",
+      "enCola_one": "— {{count}} operação na fila",
+      "enCola_other": "— {{count}} operações na fila",
+      "alReconectar": "Será sincronizado ao reconectar",
+      "sincronizando_one": "Sincronizando {{count}} operação…",
+      "sincronizando_other": "Sincronizando {{count}} operações…",
+      "pendientes_one": "{{count}} operação pendente",
+      "pendientes_other": "{{count}} operações pendentes",
+      "conflictos_one": "{{count}} conflito — revisão necessária",
+      "conflictos_other": "{{count}} conflitos — revisão necessária",
+      "verConflictos": "Ver conflitos",
+      "sincronizarAhora": "Sincronizar agora",
+      "verificaCorreo": "Verifique seu e-mail para poder ativar um plano pago.",
+      "verificarAhora": "Verificar agora",
+      "ocultar": "Ocultar",
+      "codigo6": "Código de 6 dígitos",
+      "verificando": "Verificando…",
+      "confirmar": "Confirmar",
+      "enviando": "Enviando…",
+      "reenviarCodigo": "Reenviar código",
+      "vuelta": {
+        "hoy": "Bem-vindo de volta!",
+        "ayer": "Você voltou! Sentimos sua falta.",
+        "dias": "Você voltou depois de {{count}} dias!",
+        "enPedido_one": "Você tem {{count}} produto no pedido.",
+        "enPedido_other": "Você tem {{count}} produtos no pedido.",
+        "enFavoritos_one": "Você tem {{count}} produto nos favoritos.",
+        "enFavoritos_other": "Você tem {{count}} produtos nos favoritos.",
+        "verPedido": "Ver pedido",
+        "verFavoritos": "Ver favoritos",
+        "cerrar": "Fechar"
+      }
+    },
+    "informativa": {
+      "indiceAria": "Conteúdo da página"
+    },
+    "envios": {
+      "titulo": "Envios",
+      "encabezado": "Como seu pedido chega",
+      "subtitulo": "Antes de pagar você vê o custo e o prazo estimado. No momento não oferecemos frete grátis.",
+      "indiceRecorrido": "Percurso",
+      "indiceTarifas": "Tarifas",
+      "indicePreguntas": "Perguntas",
+      "seoTitulo": "Envios para toda a Costa Rica — HotClick",
+      "seoDesc": "Enviamos para todas as províncias da Costa Rica. Conheça os métodos de envio, as tarifas estimadas e as áreas de cobertura do HotClick.",
+      "comoTitulo": "Como seu pacote chega",
+      "preparaTitulo": "A loja prepara",
+      "preparaTexto": "Separa seu pedido depois que o pagamento é confirmado.",
+      "recoleccionTitulo": "Coleta",
+      "recoleccionTexto": "Buscamos o pacote (por enquanto, na GAM).",
+      "caminoTitulo": "A caminho",
+      "caminoTexto": "Você acompanha o status em Meus pedidos.",
+      "casaTitulo": "Na sua casa",
+      "casaTexto": "Ou você retira, se a loja permitir.",
+      "tarifasTitulo": "Opções e custos",
+      "rapidoNombre": "Envio expresso (GAM)",
+      "normalNombre": "Envio normal (GAM)",
+      "fueraNombre": "Fora da GAM",
+      "encomiendaNombre": "Encomenda",
+      "internacionalNombre": "Internacional",
+      "tiempoRapido": "{{envioRapidoDesde}} min – {{envioRapidoHasta}} horas",
+      "tiempoNormal": "{{envioNormalDesde}}–{{envioNormalHasta}} dias úteis",
+      "tiempoFuera": "{{envioFueraDesde}}–{{envioFueraHasta}} dias úteis",
+      "notaPagoPrevio": "pagamento antecipado",
+      "notaEstimado": "estimado",
+      "encomiendaDetalle": "Depende da empresa de ônibus ou de transporte e do destino. Confirmamos o valor pelo WhatsApp antes do despacho e você paga ao retirar no terminal.",
+      "internacionalTiempo": "A combinar",
+      "internacionalAria": "Consultar envio internacional pelo WhatsApp",
+      "precioCarrito": "Calculado no carrinho",
+      "precioVaria": "Varia",
+      "precioConsultar": "Consulte",
+      "preguntasTitulo": "Perguntas frequentes",
+      "retiroP": "Posso retirar na loja?",
+      "retiroR": "Sim, quando a loja permite. Você escolhe no checkout e avisamos quando estiver pronto.",
+      "preciosP": "Os preços exibidos são exatos?",
+      "preciosR": "Os preços são estimados e podem variar conforme o peso, as dimensões e o destino exato do pacote. O custo final é confirmado no momento de processar o pedido.",
+      "rastrearP": "Como posso rastrear meu pedido?",
+      "rastrearR1": "Acesse",
+      "rastrearLink": "Meus pedidos",
+      "rastrearR2": "para ver o status em tempo real. Se o envio for pelos Correos de Costa Rica, você receberá um código de rastreamento para acompanhar em",
+      "problemaP": "E se houver algum problema com meu envio?",
+      "problemaR1": "Escreva para",
+      "problemaR2": "com o número do pedido. Você também pode consultar nossa",
+      "problemaLink": "Política de Devoluções",
+      "coberturaP": "Vocês atendem toda a Costa Rica?",
+      "coberturaR": "Sim. Os envios oficiais pelos Correos de Costa Rica cobrem todo o território nacional, incluindo zonas rurais e litorâneas.",
+      "ayudaTitulo": "Dúvidas sobre seu envio?",
+      "rastrear": "Rastrear meu pedido",
+      "whatsapp": "Consultar pelo WhatsApp",
+      "pedirRapido": "Pedir com envio expresso"
+    },
+    "legal": {
+      "numSecciones_one": "{{count}} seção",
+      "numSecciones_other": "{{count}} seções",
+      "indice": "Índice",
+      "indicePosicion": "Índice · {{actual}} de {{total}}",
+      "cerrarIndice": "Fechar índice",
+      "revisionEtiqueta": "Aviso:",
+      "revisionTexto": "Este texto está em revisão jurídica e pode ser atualizado. Se tiver dúvidas sobre um caso específico, escreva para nós antes de comprar.",
+      "avisoIdioma": "Este documento está disponível em espanhol; a versão em espanhol é a juridicamente vinculante.",
+      "masInfo": "Mais informações legais",
+      "volverArriba": "Voltar ao topo",
+      "waBoton": "Fale conosco pelo WhatsApp",
+      "waNota": "Suporte HotClick · {{numero}} · para dúvidas; a reclamação é feita em Meus pedidos ou por e-mail.",
+      "terminos": {
+        "titulo": "Termos",
+        "encabezado": "Termos e Condições de Uso",
+        "subtitulo": "Contrato de adesão · Última atualização: {{fecha}}",
+        "seoTitulo": "Termos e Condições — HotClick Costa Rica",
+        "seoDesc": "Termos e condições de uso do HotClick Marketplace. Condições para compradores e vendedores empreendedores costarriquenhos.",
+        "ogTitulo": "Termos e Condições — HotClick",
+        "pregunta": "Dúvidas sobre estes termos?",
+        "secciones": {
+          "naturaleza": "Natureza Jurídica da Plataforma",
+          "capacidad": "Capacidade Legal e Cadastro",
+          "comisiones": "Condições Econômicas e Comissões (Vendedores)",
+          "responsabilidad": "Exclusão de Responsabilidade",
+          "pagos": "Processamento de Pagamentos e Indenidade por Dados Bancários",
+          "retracto": "Arrependimento, devoluções e garantia",
+          "propiedad": "Propriedade Intelectual",
+          "modificacion": "Alteração dos Termos",
+          "cookies": "Política de Cookies e Armazenamento Local",
+          "ia": "Assistentes de inteligência artificial",
+          "jurisdiccion": "Jurisdição e Lei Aplicável"
+        }
+      },
+      "privacidad": {
+        "titulo": "Privacidade",
+        "encabezado": "Política de Privacidade",
+        "subtitulo": "Lei n.º 8968 · Costa Rica · Última atualização: {{fecha}}",
+        "seoTitulo": "Política de Privacidade — HotClick Costa Rica",
+        "seoDesc": "Política de privacidade do HotClick. Proteção de dados pessoais conforme a Lei n.º 8968 da Costa Rica. Saiba como usamos suas informações.",
+        "ogTitulo": "Política de Privacidade — HotClick",
+        "pregunta": "Quer exercer seus direitos ARCO?",
+        "secciones": {
+          "responsable": "Identidade do Responsável",
+          "datos": "Categorias de Dados e Finalidade do Tratamento",
+          "transferencia": "Transferência Expressa de Dados a Terceiros Operadores",
+          "arco": "Mecanismo de Exercício dos Direitos ARCO",
+          "cookies": "Cookies e Tecnologias Semelhantes",
+          "retencion": "Retenção de Dados",
+          "seguridad": "Segurança",
+          "menores": "Menores de idade",
+          "ia": "Assistentes de inteligência artificial"
+        }
+      },
+      "cookies": {
+        "titulo": "Cookies",
+        "encabezado": "Política de Cookies",
+        "subtitulo": "PRODHAB · Lei n.º 8968 · Última atualização: {{fecha}}",
+        "seoTitulo": "Política de Cookies — HotClick Costa Rica",
+        "seoDesc": "Cookies e tecnologias de rastreamento no HotClick: técnicas, analíticas (GA4, PostHog, Clarity), publicidade (Meta) e como gerenciar seu consentimento conforme a Lei 8968.",
+        "pregunta": "Quer exercer seus direitos ARCO sobre seus dados de navegação?",
+        "tablaTitulo": "Tabela de cookies por categoria",
+        "secciones": {
+          "objeto": "Definição e Objeto",
+          "clasificacion": "Classificação dos Cookies Utilizados",
+          "desactivacion": "Mecanismo de Desativação",
+          "fundamento": "Fundamento Legal"
+        }
+      },
+      "devoluciones": {
+        "titulo": "Devoluções",
+        "encabezado": "Política de devoluções",
+        "subtitulo": "Lei n.º 7472 · Costa Rica · Última atualização: {{fecha}}",
+        "seoTitulo": "Política de devoluções — HotClick Costa Rica",
+        "seoDesc": "Você tem 8 dias úteis a partir da confirmação do pagamento para exercer o direito de arrependimento. Conheça o processo de devolução e troca do HotClick.",
+        "ogDesc": "8 dias úteis a partir da confirmação do pagamento para o arrependimento. O reembolso volta pelo mesmo meio de pagamento.",
+        "pregunta": "Tem algum problema com seu pedido?",
+        "secciones": {
+          "resumen": "Resumo da Política",
+          "aplica": "Quando se aplica uma devolução?",
+          "noAplica": "Quando NÃO se aplica a devolução?",
+          "proceso": "Processo de Devolução",
+          "reembolsos": "Reembolsos",
+          "envioDevolucion": "Custos de Envio nas Devoluções",
+          "contacto": "Precisa de Ajuda?"
+        }
+      }
+    },
+    "blog": {
+      "titulo": "Blog HotClick",
+      "seoTitulo": "Blog HotClick — Dicas de tecnologia e empreendedorismo na Costa Rica",
+      "seoDesc": "Artigos e dicas sobre tecnologia, compras online e empreendedorismo costarriquenho. O blog oficial do HotClick Marketplace.",
+      "ogTitulo": "Blog HotClick — Dicas para compradores e empreendedores na Costa Rica",
+      "ogDesc": "Artigos de tecnologia, moda, empreendedorismo e novidades do HotClick. Tudo o que você precisa para comprar e vender melhor na Costa Rica.",
+      "twitterDesc": "Dicas de tecnologia, empreendedorismo e compras online na Costa Rica.",
+      "intro": "Ideias para comprar melhor e conhecer os empreendedores da Costa Rica.",
+      "proximamente": "Em breve",
+      "preparando": "Estamos preparando conteúdo para você.",
+      "leerArticulo": "Ler artigo",
+      "noEncontradoSeo": "Artigo não encontrado | Blog HotClick",
+      "noEncontrado": "Artigo não encontrado",
+      "volverBlog": "Voltar ao blog",
+      "enlaceCopiado": "Link copiado",
+      "enlaceError": "Não foi possível copiar o link",
+      "compartirAria": "Compartilhar artigo",
+      "migasAria": "Trilha de navegação",
+      "porHotclick": "Por HotClick",
+      "compartirTitulo": "Compartilhar este artigo",
+      "copiarEnlace": "Copiar link"
+    },
+    "sector": {
+      "seoTitulo": "{{nombre}} na Costa Rica — compre online | HotClick",
+      "seoTituloVacio": "Setor | HotClick",
+      "noPublicadoDesc": "Este setor não está publicado no HotClick.",
+      "noPublicado": "Setor não publicado",
+      "noPublicadoTexto": "Este segmento não tem produtos visíveis suficientes no HotClick.",
+      "verCatalogo": "Ver o catálogo",
+      "productos": "Produtos",
+      "enCostaRica": "{{nombre}} na Costa Rica"
     }
   },
   "compra": {
@@ -4277,7 +4765,7 @@
     "guardados_one": "{{count}} salvo",
     "guardados_other": "{{count}} salvos",
     "vacioTitulo": "Guarde o que você gostar",
-    "vacioTexto": "Toque no coração de qualquer produto e encontre aqui, mesmo sem conta.",
+    "vacioTexto": "Toque no coração de qualquer produto e ele aparece aqui, mesmo sem conta.",
     "explorar": "Explorar produtos",
     "consejo": "Não sabe por onde começar? Experimente o Descubra: deslize produtos e montamos sua seleção."
   },
@@ -4313,7 +4801,7 @@
     "detalle": {
       "titulo": "Sua busca",
       "loPediste": "O que você pediu",
-      "teLaConseguimos": "Conseguimos",
+      "teLaConseguimos": "Conseguimos para você",
       "respuesta": "Resposta da HotClick",
       "presupuesto": "Orçamento: {{presupuesto}}",
       "preguntar": "Fazer uma pergunta pelo WhatsApp",
@@ -4352,8 +4840,8 @@
     "enlaceCopiado": "Link da loja copiado",
     "enlaceError": "Não foi possível copiar o link",
     "busquedaVaciaTitulo": "Não encontramos isso nesta loja",
-    "busquedaVaciaTexto": "Tente outra busca ou veja todo o catálogo.",
-    "verTodo": "Ver todo o catálogo",
+    "busquedaVaciaTexto": "Tente outra busca ou veja o catálogo completo.",
+    "verTodo": "Ver o catálogo completo",
     "catalogoError": "Não foi possível carregar o catálogo",
     "revisaConexion": "Verifique sua conexão e tente novamente.",
     "infoError": "Não foi possível abrir esta loja",
@@ -4366,7 +4854,64 @@
     "enHotclick": "na HotClick",
     "irAHotclick": "Ir para o HotClick",
     "verPedido_one": "Ver pedido · {{count}} produto · {{total}}",
-    "verPedido_other": "Ver pedido · {{count}} produtos · {{total}}"
+    "verPedido_other": "Ver pedido · {{count}} produtos · {{total}}",
+    "carrito": {
+      "vacioTitulo": "Este pedido está vazio",
+      "vacioTexto": "Adicione produtos desta loja. Ele não se mistura com o pedido do marketplace.",
+      "verProductos": "Ver produtos",
+      "noSeMezcla": "{{nombre}} · não se mistura com o pedido do marketplace",
+      "resumen": "Resumo",
+      "subtotal_one": "Subtotal ({{count}} produto)",
+      "subtotal_other": "Subtotal ({{count}} produtos)",
+      "envioVendedor": "O custo do frete é confirmado com o vendedor.",
+      "total": "Total",
+      "continuar": "Continuar com a compra",
+      "seguir": "Continuar comprando",
+      "cadaUno": "{{precio}} cada",
+      "unoMenos": "Um a menos de {{nombre}}",
+      "unoMas": "Mais um de {{nombre}}",
+      "quitar": "Remover {{nombre}}"
+    },
+    "checkout": {
+      "vacioTexto": "Adicione produtos desta loja para finalizar a compra.",
+      "volverCatalogo": "Voltar ao catálogo",
+      "titulo": "Finalizar pedido",
+      "tusDatos": "Seus dados",
+      "nombre": "Nome completo",
+      "correo": "E-mail",
+      "telefono": "Telefone",
+      "envioPago": "Envio e pagamento",
+      "metodoEnvio": "Método de envio",
+      "domicilio": "Entrega em domicílio",
+      "retiro": "Retirada na loja",
+      "sinEntregaLocal": "Este negócio não faz entrega local.",
+      "encomienda": "Por qual transportadora? (opcional)",
+      "encomiendaAyuda": "Ex.: Correos de Costa Rica. A loja despacha por lá.",
+      "metodoPago": "Método de pagamento",
+      "pagoPrincipal": "SINPE / Cartão",
+      "efectivo": "Dinheiro na entrega",
+      "notas": "Observações",
+      "notasPh": "Instruções especiais, horário preferido etc.",
+      "envio": "Frete",
+      "gratis": "Grátis",
+      "graciasCorto": "Com sua compra você apoia empreendimentos e negócios da Costa Rica. Obrigado!",
+      "graciasLargo": "Com sua compra você ajuda empreendimentos e negócios da Costa Rica a crescer. Cada produto é vendido por uma loja local e o HotClick acompanha você se precisar de ajuda com seu pedido.",
+      "enviando": "Enviando pedido…",
+      "confirmar": "Confirmar pedido",
+      "volverPedido": "Voltar ao pedido",
+      "pagoNoDisponible": "O pagamento com cartão ou SINPE não está disponível no momento. Tente mais tarde.",
+      "errorPedido": "Erro ao processar o pedido. Tente novamente."
+    },
+    "exito": {
+      "titulo": "Pedido recebido",
+      "deTienda": "Pedido de {{nombre}} no HotClick",
+      "pedido": "Pedido",
+      "sinNumero": "Anote o número que chega por e-mail. Se você recarregou esta página e não vê o número, confira o e-mail de confirmação.",
+      "queSigue": "Próximos passos",
+      "correo": "Você receberá um e-mail de confirmação com os detalhes do pedido. O vendedor entrará em contato para combinar a entrega.",
+      "whatsapp": "Falar pelo WhatsApp",
+      "consultar": "Falar com o HotClick"
+    }
   },
   "emprendimientos": {
     "titulo": "Empreendimentos",
@@ -4410,6 +4955,7 @@
     "tusNotas": "Suas observações",
     "mensajeTienda": "Mensagem da loja",
     "producto": "Produto",
+    "envio": "Frete",
     "total": "Total",
     "redirigiendo": "Redirecionando…",
     "pagar": "Pagar {{monto}}",
@@ -4755,6 +5301,33 @@
   "metodosCobro": {
     "sinAcceso": "Somente a pessoa dona do negócio pode ver e alterar as contas que recebem o dinheiro das vendas.",
     "errorCarga": "Não foi possível carregar suas contas de recebimento. Tente novamente em alguns minutos."
+  },
+  "revisarTestimonio": {
+    "testimonioDe": "Depoimento de {{autor}}",
+    "resenaDe": "Avaliação de {{autor}}",
+    "autorAnonimo": "Cliente",
+    "calificacion": "{{n}}/5",
+    "sinTexto": "Sem texto"
+  },
+  "pedidosVendedor": {
+    "filtro": {
+      "todos": "Todos",
+      "pendientes": "Pendentes",
+      "enviados": "Enviados",
+      "entregados": "Entregues",
+      "cancelados": "Cancelados"
+    },
+    "estado": {
+      "esperandoPago": "Aguardando pagamento",
+      "pendiente": "Pendente",
+      "pagado": "Pago",
+      "enPreparacion": "Em preparação",
+      "listoRetiro": "Pronto para retirar",
+      "pagaAlRetirar": "Paga na retirada",
+      "enviado": "Enviado",
+      "entregado": "Entregue",
+      "cancelado": "Cancelado"
+    }
   },
   "equipoRoles": {
     "PROPIETARIO": { "label": "Dono", "desc": "Todo o negócio: plano, dinheiro, dados fiscais e equipe" },

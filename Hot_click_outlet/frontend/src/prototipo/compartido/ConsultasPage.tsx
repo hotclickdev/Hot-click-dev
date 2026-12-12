@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useSellerRuta } from './SellerPlanContext'
 import EntradaPagina from './motion/EntradaPagina'
 
@@ -8,6 +9,7 @@ const CHIPS = ['Inventario', 'Finanzas', 'Características', 'Mejoras', 'Problem
  * Consultas con Hot (Figma 61:514).
  */
 export default function ConsultasPage() {
+  const { t } = useTranslation()
   const ruta = useSellerRuta()
   return (
     <EntradaPagina className="flex min-h-dvh flex-col">
@@ -33,7 +35,7 @@ export default function ConsultasPage() {
           <Burbuja lado="bot">Este mes vendiste ₡145.000 y tenés ₡320.000 en ganancia potencial de productos publicados. Tu producto más vendido es Auriculares Bluetooth X200.</Burbuja>
         </div>
         <form className="flex items-center gap-2 border-t border-hc-border px-5 py-3" onSubmit={(evento) => evento.preventDefault()}>
-          <input className="min-h-11 flex-1 rounded-xl bg-hc-surface-2 px-3.5 text-sm" placeholder="Escribí tu consulta..." />
+          <input className="min-h-11 flex-1 rounded-xl bg-hc-surface-2 px-3.5 text-sm" placeholder={t('admin.vendedor.consultas.placeholder')} />
           <button type="submit" className="flex size-10 items-center justify-center rounded-full bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-white" aria-label="Enviar">
             →
           </button>

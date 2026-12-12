@@ -14,6 +14,7 @@ import { IcoBandeja } from '@/pages/perfil/cuenta/iconosCuenta'
 import { productService } from '@/services/productService'
 import { formatPrice } from '@/utils/format'
 import TarjetaContenido from '@/pages/home/navegacionV2/TarjetaContenido'
+import AvatarTienda from '@/pages/home/navegacionV2/AvatarTienda'
 import ReproductorContenido from '@/pages/contenido/ReproductorContenido'
 import ContenidoSeo from '@/pages/contenido/ContenidoSeo'
 import { compartirEnlace, guardados, productoMinimo, seguidas, urlMedioSegura } from '@/pages/contenido/contenidoHelpers'
@@ -27,9 +28,7 @@ function EncabezadoTienda({ c }: { c: ContenidoPublico }) {
   const logo = urlMedioSegura(c.tienda.logoUrl)
   return (
     <div className="flex items-center gap-3">
-      <span className="size-10 shrink-0 overflow-hidden rounded-full bg-hc-n-100">
-        {logo && <img src={logo} alt="" loading="lazy" decoding="async" className="size-full object-cover" />}
-      </span>
+      <AvatarTienda nombre={c.tienda.nombre} logoUrl={logo} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Link to={`/tienda/${encodeURIComponent(c.tienda.slug)}`} className="truncate text-[14px] font-semibold leading-[normal] text-hc-n-900">{c.tienda.nombre}</Link>
         <span className="truncate text-[12px] leading-[normal] text-hc-n-600">{t(`navegacionV2.contenido.tipos.${c.tipo}`)}{c.tienda.categoriaNegocio ? ` · ${c.tienda.categoriaNegocio}` : ''}</span>
@@ -73,9 +72,11 @@ function ProductosDelContenido({ c }: { c: ContenidoPublico }) {
           const foto = urlMedioSegura(p.imagenUrl)
           return (
             <li key={p.id} className="flex items-center gap-3 p-3">
-              <Link to={`/productos/${p.id}`} tabIndex={-1} aria-hidden="true" className="size-14 shrink-0 overflow-hidden rounded-[10px] bg-hc-n-100">
-                {foto && <img src={foto} alt="" loading="lazy" decoding="async" className="size-full object-cover" />}
-              </Link>
+              {foto && (
+                <Link to={`/productos/${p.id}`} tabIndex={-1} aria-hidden="true" className="size-14 shrink-0 overflow-hidden rounded-[10px] bg-hc-n-100">
+                  <img src={foto} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
+                </Link>
+              )}
               <div className="flex min-w-0 flex-1 flex-col">
                 <Link to={`/productos/${p.id}`} className="truncate text-[14px] font-medium leading-[normal] text-hc-n-900">{p.nombre}</Link>
                 <span className="truncate text-[12px] leading-[normal] text-hc-n-600">{c.tienda.nombre}</span>

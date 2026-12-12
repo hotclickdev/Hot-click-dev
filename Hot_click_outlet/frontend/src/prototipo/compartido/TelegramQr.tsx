@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
+import { useTranslation } from 'react-i18next'
 
 /** QR del deep link de vinculación (el bot no puede escribir primero). */
 export default function TelegramQr({ value }: { value: string }) {
+  const { t } = useTranslation()
   const [src, setSrc] = useState<string | null>(null)
 
   useEffect(() => {
@@ -19,7 +21,7 @@ export default function TelegramQr({ value }: { value: string }) {
   return (
     <img
       src={src}
-      alt="Código QR para abrir el bot de Telegram"
+      alt={t('admin.vendedor.telegram.qrAlt')}
       width={140}
       height={140}
       className="rounded-xl border border-hc-border bg-hc-surface p-1.5"

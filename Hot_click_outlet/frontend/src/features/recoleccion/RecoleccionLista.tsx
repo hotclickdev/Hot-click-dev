@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { motion, useReducedMotion } from 'framer-motion'
 import EstadoVacioConversacional from '@/prototipo/compartido/motion/EstadoVacioConversacional'
 import { ItemListaStagger, ListaStagger } from '@/prototipo/compartido/motion/ListaStagger'
@@ -58,6 +59,7 @@ function AccionesCancelar({
   onConfirmar,
   onVolver,
 }: CancelarProps) {
+  const { t } = useTranslation()
   const reduced = useReducedMotion() ?? false
   const tap = reduced || cancelando ? undefined : { scale: 0.98 }
   const hover = reduced || cancelando ? undefined : { y: -2 }
@@ -80,7 +82,7 @@ function AccionesCancelar({
 
   return (
     <div className="mt-3 rounded-xl border border-hc-border bg-hc-surface-2 p-3">
-      <p className="text-sm font-medium text-hc-text">¿Cancelar esta solicitud de recolección?</p>
+      <p className="text-sm font-medium text-hc-text">{t('admin.recoleccion.cancelarPregunta')}</p>
       <p className="mt-1 text-xs text-hc-muted">{resumirDireccion(solicitud.direccionRecoleccion)}</p>
       <div className="mt-3 flex flex-col gap-2">
         <motion.button
@@ -92,7 +94,7 @@ function AccionesCancelar({
           whileTap={tap}
           transition={{ duration: 0.2, ease: EASE_PREMIUM }}
         >
-          {cancelando ? 'Cancelando…' : 'Sí, cancelar solicitud'}
+          {cancelando ? t('admin.recoleccion.cancelando') : t('admin.recoleccion.cancelarConfirmar')}
         </motion.button>
         <motion.button
           type="button"
@@ -103,7 +105,7 @@ function AccionesCancelar({
           whileTap={tap}
           transition={{ duration: 0.2, ease: EASE_PREMIUM }}
         >
-          No, volver
+          {t('admin.recoleccion.volver')}
         </motion.button>
       </div>
     </div>

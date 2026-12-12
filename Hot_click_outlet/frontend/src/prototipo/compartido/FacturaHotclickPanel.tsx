@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { facturaNegocioService, datosDe, type FacturaNegocio, type LineaDesglose, type ResumenFacturaHotclick } from '@/services/facturaNegocioService'
 import { errorArchivoXml, etiquetaEstado, sePuedeSubir, textoAvisoPanel, textoPeriodo, tonoEstado } from '@/utils/facturaNegocio'
 import { formatPrice } from '@/utils/format'
@@ -62,6 +63,7 @@ function Resultado({ f }: Readonly<{ f: FacturaNegocio }>) {
 
 /** Pestaña "Factura a HotClick" de la billetera del negocio. */
 export default function FacturaHotclickPanel() {
+  const { t } = useTranslation()
   const [datos, setDatos] = useState<ResumenFacturaHotclick | null>(null)
   const [error, setError] = useState(false)
   const [xml, setXml] = useState<File | null>(null)
@@ -108,7 +110,7 @@ export default function FacturaHotclickPanel() {
       <section className={TARJETA}>
         <h2 className={TITULO}>Factura a HotClick</h2>
         <p className="mt-2 text-sm text-hc-n-900">{datos.mensajeNoAplica ?? 'No te corresponde facturar: ya pagás el recargo del 14 %.'}</p>
-        <p className="mt-1 text-xs text-hc-n-600">Si te inscribís en Hacienda y HotClick verifica tus datos, vas a facturar cada quincena y deja de cobrarse el recargo.</p>
+        <p className="mt-1 text-xs text-hc-n-600">{t('admin.vendedor.factura.noAplicaAyuda')}</p>
       </section>
     )
   }
@@ -150,11 +152,11 @@ export default function FacturaHotclickPanel() {
         <h2 className={TITULO}>Datos para facturarle a HotClick</h2>
         <dl className="grid gap-1 text-sm sm:grid-cols-2">
           <div><dt className="text-xs text-hc-n-600">Receptor</dt><dd className="text-hc-n-900">{datos.receptor.nombre ?? 'HotClick'}</dd></div>
-          <div><dt className="text-xs text-hc-n-600">Cédula</dt><dd className="font-mono text-hc-n-900">{datos.receptor.cedula ?? 'Pendiente de configurar'}</dd></div>
+          <div><dt className="text-xs text-hc-n-600">{t('admin.vendedor.factura.cedula')}</dt><dd className="font-mono text-hc-n-900">{datos.receptor.cedula ?? 'Pendiente de configurar'}</dd></div>
           <div><dt className="text-xs text-hc-n-600">Correo</dt><dd className="break-words text-hc-n-900">{datos.receptor.correo ?? '—'}</dd></div>
           <div><dt className="text-xs text-hc-n-600">Plazo</dt><dd className="text-hc-n-900">{datos.diasParaFacturar} días después de cerrar la quincena</dd></div>
         </dl>
-        <p className="text-xs text-hc-n-600">Tipo de comprobante: Factura Electrónica 4.4, con el CAByS de cada producto.</p>
+        <p className="text-xs text-hc-n-600">{t('admin.vendedor.factura.tipoComprobante')}</p>
       </section>
 
       <section className={`${TARJETA} flex flex-col gap-2`}>

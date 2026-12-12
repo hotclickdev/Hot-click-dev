@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
+import { useTranslation } from 'react-i18next'
 import PhoneField from '@/components/ui/PhoneField'
 import Input from '@/components/ui/Input'
 import { Turnstile } from '@marsidev/react-turnstile'
@@ -35,6 +36,7 @@ export default function EmprendimientoPasoCuenta({
   onSubmit: (e: FormEvent) => void
   onAtras: () => void
 }) {
+  const { t } = useTranslation()
   return (
     <motion.form key="s1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: -16 }} transition={{ duration: 0.2 }}
@@ -47,7 +49,7 @@ export default function EmprendimientoPasoCuenta({
       </div>
       <Input label="Tu nombre completo" placeholder="Ana García" value={form.nombreAdmin} onChange={actualizarCampo('nombreAdmin')} maxLength={100} />
       <Input label="Tu correo *" type="email" placeholder="ana@miempresa.com" value={form.correoAdmin} onChange={actualizarCampo('correoAdmin')} required maxLength={150} />
-      <Input label="Contraseña *" type="password" placeholder="Mínimo 8 caracteres" value={form.passwordAdmin} onChange={actualizarCampo('passwordAdmin')} required minLength={8} maxLength={128} />
+      <Input label="Contraseña *" type="password" placeholder={t('register.passwordPlaceholder')} value={form.passwordAdmin} onChange={actualizarCampo('passwordAdmin')} required minLength={8} maxLength={128} />
       <PhoneField label="Teléfono personal"
         value={form.telefonoAdmin} onChange={(val) => setForm(p => ({ ...p, telefonoAdmin: val }))} />
       {error && <ErrMsg>{error}</ErrMsg>}
@@ -61,11 +63,11 @@ export default function EmprendimientoPasoCuenta({
           style={{ marginTop: 2, flexShrink: 0, accentColor: 'var(--hc-accent)', width: 16, height: 16, cursor: 'pointer' }}
         />
         <span style={{ fontSize: 12, color: 'var(--hc-muted)', lineHeight: 1.6 }}>
-          Al marcar esta casilla, manifiesto de forma libre, expresa, voluntaria e inequívoca que he leído y acepto la{' '}
-          <Link to="/privacidad" style={{ color: 'var(--hc-accent)', textDecoration: 'underline' }} target="_blank" rel="noopener noreferrer">Política de Privacidad</Link>{' '}
-          y los{' '}
-          <Link to="/terminos" style={{ color: 'var(--hc-accent)', textDecoration: 'underline' }} target="_blank" rel="noopener noreferrer">Términos y Condiciones</Link>{' '}
-          de HotClick. Autorizo el tratamiento de mis datos personales y su transferencia al comercio vendedor para coordinar la entrega. Conozco mis derechos ARCO en <a href="mailto:hotclick.cr@gmail.com" style={{ color: 'var(--hc-accent)' }}>hotclick.cr@gmail.com</a>.
+          {t('register.negocio.consentPrefijo')}{' '}
+          <Link to="/privacidad" style={{ color: 'var(--hc-accent)', textDecoration: 'underline' }} target="_blank" rel="noopener noreferrer">{t('register.privacyLink')}</Link>{' '}
+          {t('register.negocio.consentY')}{' '}
+          <Link to="/terminos" style={{ color: 'var(--hc-accent)', textDecoration: 'underline' }} target="_blank" rel="noopener noreferrer">{t('register.termsLink')}</Link>{' '}
+          {t('register.negocio.consentSufijoArco')} <a href="mailto:hotclick.cr@gmail.com" style={{ color: 'var(--hc-accent)' }}>hotclick.cr@gmail.com</a>.
         </span>
       </label>
 

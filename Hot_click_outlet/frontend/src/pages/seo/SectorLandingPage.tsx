@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import MainLayout from '@/layouts/MainLayout'
 import { seoService } from '@/services/seoService'
 import { formatPrice } from '@/utils/format'
@@ -9,6 +10,7 @@ import { generateBreadcrumbJsonLd, generateItemListJsonLd } from '@/utils/jsonLd
 const SITE = 'https://hotclick.lat'
 
 export default function SectorLandingPage() {
+  const { t } = useTranslation()
   const { slug = '' } = useParams()
   const { data, isLoading, isError } = useQuery({
     queryKey: ['seo-sector', slug],
@@ -16,8 +18,8 @@ export default function SectorLandingPage() {
     enabled: slug.length > 0,
   })
 
-  const title = data ? `${data.nombre} en Costa Rica — comprá en línea | HotClick` : 'Sector | HotClick'
-  const descripcion = data?.descripcion ?? 'Este sector no está publicado en HotClick.'
+  const title = data ? t('comprador.sector.seoTitulo', { nombre: data.nombre }) : t('comprador.sector.seoTituloVacio')
+  const descripcion = data?.descripcion ?? t('comprador.sector.noPublicadoDesc')
   const url = `${SITE}/comprar/${slug}`
 
   return (
@@ -50,27 +52,27 @@ export default function SectorLandingPage() {
         )}
       </Helmet>
       <article className="max-w-6xl mx-auto px-4 py-10">
-        {isLoading && <p style={{ color: 'var(--hc-muted)' }}>Cargando…</p>}
+        {isLoading && <p style={{ color: 'var(--hc-muted)' }}>{t('common.loading')}</p>}
         {isError && (
           <>
-            <h1 className="text-3xl font-black" style={{ color: 'var(--hc-text)' }}>Sector no publicado</h1>
+            <h1 className="text-3xl font-black" style={{ color: 'var(--hc-text)' }}>{t('comprador.sector.noPublicado')}</h1>
             <p className="mt-3" style={{ color: 'var(--hc-muted)' }}>
-              Este rubro no tiene suficientes productos visibles en HotClick.
+              {t('comprador.sector.noPublicadoTexto')}
             </p>
-            <Link to="/productos" className="inline-block mt-6 underline">Ver el catálogo</Link>
+            <Link to="/productos" className="inline-block mt-6 underline">{t('comprador.sector.verCatalogo')}</Link>
           </>
         )}
         {data && (
           <>
             <nav className="text-xs mb-4" style={{ color: 'var(--hc-muted)' }}>
-              <Link to="/">Inicio</Link>
+              <Link to="/">{t('comprador.migas.inicio')}</Link>
               <span aria-hidden="true"> / </span>
-              <Link to="/productos">Productos</Link>
+              <Link to="/productos">{t('comprador.sector.productos')}</Link>
               <span aria-hidden="true"> / </span>
               <span>{data.nombre}</span>
             </nav>
             <h1 className="text-3xl sm:text-4xl font-black" style={{ color: 'var(--hc-text)' }}>
-              {data.nombre} en Costa Rica
+              {t('comprador.sector.enCostaRica', { nombre: data.nombre })}
             </h1>
             <p className="mt-3 max-w-3xl text-base leading-relaxed" style={{ color: 'var(--hc-muted)' }}>
               {data.descripcion}

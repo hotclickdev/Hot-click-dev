@@ -45,9 +45,9 @@ export function AgregarMetodoCobroPage({
   rutaExito,
   soloFormulario = false,
 }: Props) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const toast = useToast()
-  const { t } = useTranslation()
   const [params] = useSearchParams()
   const idEditar = params.get('editar')
   const editando = Boolean(idEditar)
@@ -141,7 +141,7 @@ export function AgregarMetodoCobroPage({
       enviando={guardando}
     >
       {idPaso === 'tipo' ? (
-        <div role="radiogroup" aria-label="Tipo de método">
+        <div role="radiogroup" aria-label={t('admin.vendedor.metodoCobro.tipoAria')}>
           <ListaStagger className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {TIPOS_METODO_COBRO.map((opcion) => (
               <ItemListaStagger key={opcion.tipo}>

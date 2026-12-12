@@ -84,7 +84,7 @@ export default function AIChat({
       <svg className="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
       </svg>
-      <span>Atención al cliente disponible 8am–8pm. Tu pedido se procesa igual y respondemos al WhatsApp al día siguiente.</span>
+      <span>{t('chat.horarioAtencion')}</span>
     </div>
   )
 
@@ -98,7 +98,7 @@ export default function AIChat({
 
   const sessionSearchChips = chat.sessionSearches.length > 0 && chat.mensajes.length === 0 && (
     <div className="space-y-1">
-      <p className="text-[10px] font-medium px-1" style={{ color: '#9CA3AF' }}>Búsquedas recientes</p>
+      <p className="text-[10px] font-medium px-1" style={{ color: '#9CA3AF' }}>{t('chat.busquedasRecientes')}</p>
       <div className="flex flex-wrap gap-1.5">
         {chat.sessionSearches.slice(0, 3).map(s => (
           <button type="button"

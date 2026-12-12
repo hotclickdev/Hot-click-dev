@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useList } from '@refinedev/core'
+import { useTranslation } from 'react-i18next'
 import type { Compra } from './crmDatos'
 import ComprasLista from './ComprasLista'
 import { AvisoCrm, CargaCrm } from './Estados'
@@ -9,6 +10,7 @@ const TAMANO = 20
 
 /** Fase 1: compras de toda la plataforma con imagen y texto del producto. */
 export default function CrmCompras() {
+  const { t } = useTranslation()
   const [pagina, setPagina] = useState(1)
   const { result, query } = useList<Compra>({
     resource: 'compras',
@@ -27,10 +29,10 @@ export default function CrmCompras() {
       </div>
       {query.isLoading && <CargaCrm />}
       {query.isError && <AvisoCrm>No se pudieron cargar las compras.</AvisoCrm>}
-      {query.isSuccess && result.data.length === 0 && <AvisoCrm>Todavía no hay compras.</AvisoCrm>}
+      {query.isSuccess && result.data.length === 0 && <AvisoCrm>{t('admin.crm.comprasVacio')}</AvisoCrm>}
       {result.data.length > 0 && <ComprasLista compras={result.data} />}
       {total > TAMANO && (
-        <nav aria-label="Páginas" className="flex items-center justify-between gap-3 text-sm text-hc-n-600">
+        <nav aria-label={t('admin.crm.paginasAria')} className="flex items-center justify-between gap-3 text-sm text-hc-n-600">
           <Button size="sm" disabled={pagina <= 1} onClick={() => setPagina((p) => p - 1)}>Anterior</Button>
           <span>Página {pagina} de {paginas}</span>
           <Button size="sm" disabled={pagina >= paginas} onClick={() => setPagina((p) => p + 1)}>Siguiente</Button>
