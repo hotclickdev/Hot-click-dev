@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-pz36ofDC.js";function t(){return e()}export{t};
