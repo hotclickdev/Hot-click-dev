@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-DU_3xlP6.js";function t(){return e()}export{t};
