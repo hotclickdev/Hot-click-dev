@@ -60,7 +60,7 @@ public class BrandingController {
     @GetMapping("/admin/branding")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> getBranding() {
-        Long empresaId = TenantContext.get();
+        Long empresaId = empresaDelContexto();
         return empresaRepository.findById(empresaId)
             .map(e -> ResponseEntity.ok(toBrandingMap(e)))
             .orElse(ResponseEntity.notFound().build());
@@ -70,7 +70,7 @@ public class BrandingController {
     @PutMapping("/admin/branding")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> updateBranding(@RequestBody Map<String, Object> body) {
-        Long empresaId = TenantContext.get();
+        Long empresaId = empresaDelContexto();
         Empresa empresa = empresaRepository.findById(empresaId)
             .orElse(null);
         if (empresa == null) return ResponseEntity.notFound().build();
@@ -81,6 +81,13 @@ public class BrandingController {
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
+
+    /** Negocio de la sesión; el ADMIN de plataforma sin «ver como el negocio» no tiene: 403 EMPRESA_REQUERIDA, no 500. */
+    private static Long empresaDelContexto() {
+        Long empresaId = TenantContext.get();
+        if (empresaId == null) throw new com.hotclick.exception.EmpresaRequeridaException();
+        return empresaId;
+    }
 
     private void apply(Empresa e, Map<String, Object> b) {
         if (b.containsKey("colorPrimario"))   e.setColorPrimario(str(b, "colorPrimario"));

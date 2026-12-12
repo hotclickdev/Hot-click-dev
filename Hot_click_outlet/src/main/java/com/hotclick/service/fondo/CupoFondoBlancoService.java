@@ -60,7 +60,9 @@ public class CupoFondoBlancoService {
 
     /** Tope mensual del negocio según su plan. */
     public int limite(Long empresaId) {
-        Empresa e = empresas.findById(empresaId).orElse(null);
+        // Con JOIN FETCH del plan: sin transacción, findById dejaba plan como proxy LAZY y getPlan().getNombre()
+        // lanzaba LazyInitializationException (mismo patrón que B-13) en GET /cupo y al encolar.
+        Empresa e = empresas.findByIdWithPlan(empresaId).orElse(null);
         if (e == null) return 0;
         if (MembresiaPlan.sinConfirmar(e.getEstadoPlan())) return Math.max(0, cupoGratis);
         String nombre = e.getPlan() != null ? e.getPlan().getNombre() : e.getPlanSaas();

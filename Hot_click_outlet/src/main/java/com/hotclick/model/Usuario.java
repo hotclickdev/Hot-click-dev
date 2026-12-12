@@ -228,6 +228,14 @@ public class Usuario extends BaseEntity {
     public Integer getNumPedidosHist() { return numPedidosHist; }
     public void setNumPedidosHist(Integer n) { this.numPedidosHist = n; }
 
+    /**
+     * Fuera del JSON (lectura y escritura: el ignore en un accesor quita la propiedad entera). Con
+     * open-in-view=false, cualquier {@code Usuario} que llegara a Jackson sin {@code roles} cargado daba 500
+     * (patrón LAZY del QA 2026-12-11). Ninguna pantalla lee {@code roles} de un Usuario serializado (el rol
+     * del front sale del AuthResponse), y así un cuerpo JSON tampoco puede traer roles (el alta ya los
+     * limpiaba en {@code UsuarioService.registrarPendiente}).
+     */
+    @JsonIgnore
     public List<Rol> getRoles() { return roles; }
     public void setRoles(List<Rol> roles) { this.roles = roles; }
 

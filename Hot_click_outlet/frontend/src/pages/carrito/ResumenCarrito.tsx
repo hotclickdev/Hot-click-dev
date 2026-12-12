@@ -117,6 +117,24 @@ export default function ResumenCarrito({
         <p className="text-[18px]">{formatPrice(total)}</p>
       </div>
       <p className="text-[11px] leading-[15px] text-hc-n-600">{t('cart.notaResumen')}</p>
+      <BotonContinuarResumen texto={t('cart.continuar')} onContinuar={onContinuar} />
     </section>
+  )
+}
+
+/**
+ * H-86: botón propio del resumen móvil. El pie fijo (`PieCarritoMovil`) se oculta mientras el resumen está en
+ * pantalla; sin este botón no quedaba ninguna forma visible de seguir a la compra.
+ */
+export function BotonContinuarResumen({ texto, onContinuar }: { texto: string; onContinuar: () => void }) {
+  return (
+    <button
+      type="button"
+      data-continuar-resumen
+      onClick={onContinuar}
+      className="mt-1 flex items-center justify-center rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-4 py-[14px] text-[15px] font-semibold leading-[normal] text-hc-n-0"
+    >
+      {texto}
+    </button>
   )
 }

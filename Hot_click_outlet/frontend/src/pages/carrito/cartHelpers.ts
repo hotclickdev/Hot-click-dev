@@ -4,6 +4,7 @@ import type { ItemCarrito } from '@/types/carrito'
 import { SHIPPING_COSTS, paquetesDesdeItems } from '@/pages/checkout/checkoutHelpers'
 import type { ItemCheckout, PaqueteCheckout } from '@/pages/checkout/checkoutHelpers'
 import { SOPORTE_WA } from '@/config/soporteTelefono'
+import { esProductoCotizable } from '@/utils/precioProducto'
 
 export const WHATSAPP_HOTCLICK = SOPORTE_WA
 export const FALLBACK_CATALOGO_SIZE = 12
@@ -106,9 +107,13 @@ export function totalEnvioEstimado(paquetes: PaqueteCarrito[]): number {
   return paquetes.reduce((suma, paquete) => suma + paquete.envio, 0)
 }
 
-/** Productos sugeridos de la misma tienda de un paquete que aún no están en el carrito. */
+/**
+ * Productos sugeridos de la misma tienda de un paquete que aún no están en el carrito.
+ * Los productos «A cotizar» (COTIZACION o RANGO) no se sugieren: guardan ₡1 y stock 1 de relleno, no se
+ * compran directo y el servidor rechaza el pago; se piden como encargo desde su ficha (QA H-73).
+ */
 export function sugerenciaDeLaTienda(paquete: PaqueteCarrito, candidatos: Producto[], idsEnCarrito: Set<Producto['id']>): Producto | null {
   return candidatos.find((p) => (
-    !idsEnCarrito.has(p.id) && p.stock > 0 && Boolean(p.empresaNombre) && p.empresaNombre === paquete.negocio
+    !idsEnCarrito.has(p.id) && p.stock > 0 && !esProductoCotizable(p) && Boolean(p.empresaNombre) && p.empresaNombre === paquete.negocio
   )) ?? null
 }
