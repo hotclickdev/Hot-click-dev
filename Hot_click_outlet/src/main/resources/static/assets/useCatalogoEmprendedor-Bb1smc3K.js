@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-DD4pI2C-.js";function t(){return e()}export{t};
