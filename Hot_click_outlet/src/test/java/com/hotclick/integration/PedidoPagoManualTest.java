@@ -20,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -199,6 +200,23 @@ class PedidoPagoManualTest extends BaseIntegrationTest {
         assertThat(pagoRepository.findById(pago.getId()).orElseThrow().getEstadoPago()).isEqualTo(Constants.PAGO_PENDIENTE);
         assertThat(comprobanteRepository.findById(c.getId()).orElseThrow().getEstado()).isEqualTo(Constants.COMPROBANTE_PENDIENTE);
         verifyNoInteractions(aggregatorService);
+    }
+
+    @Test
+    @DisplayName("Regresión LAZY: GET /api/sinpe/admin/comprobantes con un comprobante → 200 con número de pedido (antes 500)")
+    void listarComprobantesConPedido_200() throws Exception {
+        Pedido p = crearPedido(empresa, Constants.PEDIDO_PENDIENTE_APROBACION, "SINPE");
+        ComprobanteSinpe c = new ComprobanteSinpe();
+        c.setPedido(p);
+        c.setUrlComprobante("https://example.test/c.png");
+        c.setNombreRemitente("Cliente");
+        c.setFechaSubida(LocalDateTime.now());
+        comprobanteRepository.saveAndFlush(c);
+
+        // ComprobanteSinpeDTO.from lee pedido.numeroPedido fuera de la transacción de listar.
+        mockMvc.perform(get("/api/sinpe/admin/comprobantes").header("Authorization", adminToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.content[0].numeroPedido").value(p.getNumeroPedido()));
     }
 
     @ParameterizedTest(name = "[{index}] {0} + referencia libre → 400 para vendedor y admin, sin crédito a billetera")

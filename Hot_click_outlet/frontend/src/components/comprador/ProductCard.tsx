@@ -10,6 +10,7 @@ import isotipo from '@/assets/figma/comprador/isotipo.png'
 import favoritoActivo from '@/assets/figma/comprador/favorito-activo.svg'
 import { useAgregarAlPedido } from './useAgregarAlPedido'
 import { fotoProducto, insigniaTarjeta, nombreVendedor, precioDesde, precioListaTachado, tarjetaAgotada } from './productCardHelpers'
+import { esProductoCotizable } from '@/utils/precioProducto'
 import ImagenLiviana from '@/components/ui/ImagenLiviana'
 
 /** Foto 1:1 de la tarjeta: 2 columnas en móvil, 3-5 en escritorio (nunca más de ~260 px). */
@@ -45,6 +46,8 @@ export default function ProductCard({ product, className = '', priority = false 
   const insignia = insigniaTarjeta(product)
   const precioLista = precioListaTachado(product)
   const agotado = tarjetaAgotada(product)
+  // A cotizar: el botón no agrega al pedido, lleva a la ficha para «Solicitar encargo» (QA H-73).
+  const cotizable = esProductoCotizable(product)
   const desde = agotado ? null : precioDesde(product)
   const destino = `/productos/${product.id}`
 
@@ -100,7 +103,7 @@ export default function ProductCard({ product, className = '', priority = false 
             type="button"
             onClick={() => agregar(product)}
             disabled={agotado}
-            aria-label={t('comprador.tarjeta.agregar', { nombre })}
+            aria-label={t(cotizable ? 'comprador.tarjeta.solicitarEncargo' : 'comprador.tarjeta.agregar', { nombre })}
             className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-hc-n-0 disabled:bg-hc-primary-boton-inactivo"
           >
             <IconoFigma src={ICONOS_COMPRADOR.agregar} size={16} />

@@ -236,6 +236,8 @@ public class SpaController {
         "/admin/{*path}",
         "/plataforma",
         "/plataforma/{*path}",
+        "/caja", // caja registradora fuera de /admin (/caja, /caja/caja, /caja/historial): QA B-10
+        "/caja/{*path}",
         "/visitante",
         "/visitante/{*path}",
         "/emprendedor",

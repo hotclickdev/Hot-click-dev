@@ -18,6 +18,11 @@ export function metodoProximamente(metodoUi: string, sinpeManualHabilitado: bool
   return true
 }
 
+/** H-90: la etiqueta «Más usado» va solo en SINPE Móvil (disponible y con otra opción al lado), nunca en Tarjeta. */
+export function muestraMasUsado(metodoUi: string, proximamente: boolean, cantidadMetodos: number): boolean {
+  return metodoUi === PAGO_SINPE && !proximamente && cantidadMetodos > 1
+}
+
 /** Valor que viaja como `provider` al API; null = método no disponible (no se inicia ningún pago). */
 export function proveedorDe(metodoUi: string, sinpeManualHabilitado = false, tarjetaOnvoHabilitada = false): string | null {
   // Pasarela única: ONVO (su checkout hospedado ofrece tarjeta y SINPE Móvil).

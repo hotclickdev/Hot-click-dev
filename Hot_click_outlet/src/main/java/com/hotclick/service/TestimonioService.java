@@ -165,25 +165,27 @@ public class TestimonioService {
 
     @CacheEvict(value = "testimonios-publicos", allEntries = true)
     @Transactional
-    public Testimonio aprobar(Long id) {
+    public Map<String, Object> aprobar(Long id) {
         Testimonio t = repo.findById(id)
             .orElseThrow(() -> new RecursoNoEncontradoException("Testimonio no encontrado"));
         t.setEstado("APROBADO");
         t.setFechaAprobacion(LocalDateTime.now(Constants.ZONA_CR));
         Testimonio guardado = repo.save(t);
         avisarAutor(guardado, true);
-        return guardado;
+        // Mapa de admin armado dentro de la transacción: devolver la entidad daba 500 al serializar
+        // usuario.roles (LAZY) con open-in-view=false, con el testimonio ya aprobado y el aviso enviado.
+        return dtoMapper.toAdminMap(guardado);
     }
 
     @CacheEvict(value = "testimonios-publicos", allEntries = true)
     @Transactional
-    public Testimonio rechazar(Long id) {
+    public Map<String, Object> rechazar(Long id) {
         Testimonio t = repo.findById(id)
             .orElseThrow(() -> new RecursoNoEncontradoException("Testimonio no encontrado"));
         t.setEstado("RECHAZADO");
         Testimonio guardado = repo.save(t);
         avisarAutor(guardado, false);
-        return guardado;
+        return dtoMapper.toAdminMap(guardado);
     }
 
     private void avisarAutor(Testimonio t, boolean aprobada) {

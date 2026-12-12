@@ -7,6 +7,18 @@ export function esProductoCotizable(product: {
   return product.esPersonalizado === true && product.modoPrecioPersonalizado !== 'FIJO'
 }
 
+/**
+ * A cotizar con el modo escrito (COTIZACION o RANGO), sin contar un modo ausente. Para limpiar carritos ya guardados
+ * solo se usa este: nunca se debe soltar una línea que quizá sí se pueda pagar.
+ */
+export function esACotizarExplicito(product: {
+  esPersonalizado?: boolean
+  modoPrecioPersonalizado?: string | null
+}): boolean {
+  return product.esPersonalizado === true
+    && (product.modoPrecioPersonalizado === 'COTIZACION' || product.modoPrecioPersonalizado === 'RANGO')
+}
+
 /** Oferta activa: precioOferta menor que el precio de lista. */
 export function tieneOfertaActiva(product: {
   esPersonalizado?: boolean

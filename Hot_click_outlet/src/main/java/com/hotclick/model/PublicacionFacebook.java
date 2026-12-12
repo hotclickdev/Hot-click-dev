@@ -1,7 +1,9 @@
 package com.hotclick.model;
 import com.hotclick.utils.Constants;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import org.hibernate.Hibernate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -13,6 +15,12 @@ public class PublicacionFacebook {
     @Column(name = "id_publicacion_fb")
     private Long id;
 
+    /**
+     * Fuera del JSON: el proxy LAZY sin cargar daba 500 al serializar con open-in-view=false
+     * ({@code GET /api/publicaciones-fb}, {@code PUT /{id}/publicado}). Salen {@code productoId} y
+     * {@code nombreProducto} (este solo si el producto ya está cargado).
+     */
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "fk_id_producto", nullable = false)
     private Producto producto;
@@ -49,6 +57,11 @@ public class PublicacionFacebook {
     public void setId(Long id) { this.id = id; }
     public Producto getProducto() { return producto; }
     public void setProducto(Producto producto) { this.producto = producto; }
+    /** Leer el id de un proxy no lo inicializa. */
+    public Long getProductoId() { return producto != null ? producto.getId() : null; }
+    public String getNombreProducto() {
+        return producto != null && Hibernate.isInitialized(producto) ? producto.getNombreProducto() : null;
+    }
     public String getEstadoPublicacion() { return estadoPublicacion; }
     public void setEstadoPublicacion(String estadoPublicacion) { this.estadoPublicacion = estadoPublicacion; }
     public String getTextoFb() { return textoFb; }

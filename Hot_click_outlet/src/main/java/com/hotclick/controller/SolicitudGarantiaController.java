@@ -6,6 +6,7 @@ import com.hotclick.repository.PedidoRepository;
 import com.hotclick.repository.ProductoRepository;
 import com.hotclick.repository.SolicitudGarantiaRepository;
 import com.hotclick.repository.UsuarioRepository;
+import com.hotclick.security.CompanyScope;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -22,6 +23,7 @@ public class SolicitudGarantiaController {
     @Autowired private UsuarioRepository usuarioRepo;
     @Autowired private ProductoRepository productoRepo;
     @Autowired private PedidoRepository pedidoRepo;
+    @Autowired private CompanyScope companyScope;
 
     /** Cliente: crea una solicitud de garantía sobre un producto que compró */
     @com.hotclick.security.PermiteLector // acción personal / de comprador
@@ -80,14 +82,17 @@ public class SolicitudGarantiaController {
         return ResponseEntity.ok(ResponseDTO.success("Solicitudes obtenidas", lista));
     }
 
-    /** Admin: lista todas las solicitudes */
+    /** ADMIN: todas. Vendedor: solo las de productos de su negocio (sin negocio → 403). */
     @GetMapping
     public ResponseEntity<ResponseDTO> listarTodas() {
-        var lista = solicitudRepo.findAllActivas();
+        Long empresaId = companyScope.requireEmpresaIdOrAdmin();
+        var lista = empresaId == null // tenant-global-ok: requireEmpresaIdOrAdmin, null solo ADMIN
+            ? solicitudRepo.findAllActivas()
+            : solicitudRepo.findActivasByEmpresaId(empresaId);
         return ResponseEntity.ok(ResponseDTO.success("Solicitudes obtenidas", lista));
     }
 
-    /** Admin: cambia estado y agrega nota */
+    /** Cambia estado y agrega nota; solo sobre solicitudes de productos del propio negocio (ADMIN: todas). */
     @PutMapping("/{id}/estado")
     public ResponseEntity<ResponseDTO> cambiarEstado(
             @PathVariable Long id,
@@ -95,6 +100,7 @@ public class SolicitudGarantiaController {
 
         var opt = solicitudRepo.findById(id);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
+        companyScope.assertCanAccessNullable(solicitudRepo.findEmpresaIdDeSolicitud(id));
         SolicitudGarantia s = opt.get();
         String estado = body.get("estado");
         String notas  = body.get("notasAdmin");

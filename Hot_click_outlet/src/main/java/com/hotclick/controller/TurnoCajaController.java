@@ -30,9 +30,10 @@ public class TurnoCajaController {
     @PostMapping("/abrir")
     @PreAuthorize("hasAuthority('pos.caja.abrir') or hasAnyRole('ADMIN','EMPRENDEDOR')")
     public ResponseEntity<?> abrir(@RequestBody Map<String, Object> body, HttpServletRequest request) {
+        // Fuera del try: sin negocio en el token es 403 EMPRESA_REQUERIDA (manejador global), no un 400/500 genérico.
+        Long empresaId  = extractEmpresaId(request);
         try {
             Long usuarioId  = extractUserId(request);
-            Long empresaId  = extractEmpresaId(request);
             Integer monto   = body.containsKey("montoInicial")
                 ? Integer.valueOf(body.get("montoInicial").toString()) : 0;
             TurnoCaja turno = turnoCajaService.abrirTurno(usuarioId, empresaId, monto);
@@ -83,8 +84,8 @@ public class TurnoCajaController {
     @GetMapping("/historial")
     @PreAuthorize("hasAuthority('pos.usar') or hasAnyRole('ADMIN','EMPRENDEDOR')")
     public ResponseEntity<?> getHistorial(HttpServletRequest request) {
+        Long empresaId = extractEmpresaId(request);
         try {
-            Long empresaId = extractEmpresaId(request);
             return ResponseEntity.ok(ResponseDTO.success("OK",
                 turnoCajaService.getHistorial(empresaId)));
         } catch (Exception e) {
@@ -98,7 +99,7 @@ public class TurnoCajaController {
 
     private Long extractEmpresaId(HttpServletRequest request) {
         Long id = jwtUtil.extractEmpresaId(request.getHeader("Authorization").substring(7));
-        if (id == null) throw new IllegalStateException("No hay empresa en el contexto del token");
+        if (id == null) throw new com.hotclick.exception.EmpresaRequeridaException();
         return id;
     }
 }
