@@ -9,6 +9,7 @@ import ImpagoPlataforma from './ImpagoPlataforma'
 import CambiosPlanPlataforma from './CambiosPlanPlataforma'
 import { Aviso, Carga, Chip, Encabezado, FilaDecision, Marco, Metrica, Segmento, TARJETA } from './piezas'
 import { formatPrice } from '@/utils/format'
+import { textoPlan } from './textos'
 
 const VISTAS = [
   { id: 'quincena', label: 'Quincena', to: '/plataforma/dinero' },
@@ -81,7 +82,7 @@ function LineaQuincena({ fila }: { fila: Fila }) {
         <span className="text-xs text-hc-n-600">{texto(fila.dia, '')}</span>
       </div>
       <p className="mt-2 text-sm">
-        Productos {colones(fila.productos)} · comisión {colones(fila.comision)} ({texto(fila.plan, '')} {texto(fila.porcentaje, '')}%) · envío {colones(fila.envio)} · neto {colones(fila.neto)}
+        Productos {colones(fila.productos)} · comisión {colones(fila.comision)} ({textoPlan(texto(fila.plan, ''))} {texto(fila.porcentaje, '')}%) · envío {colones(fila.envio)} · neto {colones(fila.neto)}
       </p>
       <p className="mt-1 text-xs text-hc-n-600">
         Retenido: pasarela {colones(fila.pasarela)} · para operar {colones(fila.operar)} · a girar {colones(fila.aGirar)}
