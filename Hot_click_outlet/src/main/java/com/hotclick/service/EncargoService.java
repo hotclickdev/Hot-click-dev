@@ -187,6 +187,7 @@ public class EncargoService {
         if (encargo.getPrecioCotizado() == null || encargo.getPrecioCotizado() < 1) {
             throw new IllegalStateException("El encargo no tiene precio cotizado");
         }
+        boolean retiro = validarEntrega(req);
 
         Producto producto = encargo.getProducto();
         Hibernate.initialize(producto.getBodega());
@@ -204,6 +205,13 @@ public class EncargoService {
         checkoutReq.setGuestEmail(encargo.getEmail());
         checkoutReq.setGuestPhone(encargo.getTelefono());
         checkoutReq.setNotas(req.getNotas());
+        if (!retiro) {
+            // H-80: el destino viaja al checkout normal, que decide GAM / fuera del GAM y cobra el envío
+            // con su propia tarifa (OrderPricingService). Con retiro no se manda: igual que antes.
+            checkoutReq.setDireccionEntrega(req.getDireccionEntrega());
+            checkoutReq.setProvincia(req.getProvincia());
+            checkoutReq.setCanton(req.getCanton());
+        }
         checkoutReq.setItems(List.of(item));
 
         PaymentCheckoutResponse response = paymentService.checkout(checkoutReq, null);
@@ -212,6 +220,23 @@ public class EncargoService {
         // El pedido se asocia en el factory vía personalizacion.encargoToken
         encargoRepo.save(encargo);
         return response;
+    }
+
+    /**
+     * H-80: valida la entrega antes de tocar el encargo o la pasarela, con las mismas reglas del checkout normal:
+     * método de la lista del checkout, dirección obligatoria con envío y provincia/cantón reales.
+     * @return true si es retiro en tienda.
+     */
+    private static boolean validarEntrega(EncargoCheckoutRequest req) {
+        com.hotclick.service.payment.CheckoutValidator.assertMetodoEnvioValido(req.getMetodoEnvio());
+        boolean retiro = req.getMetodoEnvio() == null || Constants.ENVIO_RETIRO.equals(req.getMetodoEnvio());
+        if (retiro) return true;
+        PaymentCheckoutRequest destino = new PaymentCheckoutRequest();
+        destino.setMetodoEnvio(req.getMetodoEnvio());
+        destino.setDireccionEntrega(req.getDireccionEntrega());
+        com.hotclick.service.payment.CheckoutValidator.exigirDireccionSiHayEnvio(destino);
+        com.hotclick.service.envio.DestinoEnvio.exigir(req.getProvincia(), req.getCanton(), true);
+        return false;
     }
 
     @Transactional
