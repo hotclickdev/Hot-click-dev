@@ -18,6 +18,11 @@ function vigilar403(page: Page): string[] {
   return prohibidas
 }
 
+/** `/pyme/pos`, `/negocio-plus/pos`…: la caja vive fuera del layout con menú lateral. */
+function esCaja(href: string): boolean {
+  return /\/pos\/?$/.test(new URL(href, 'http://x').pathname)
+}
+
 async function hrefsDelMenu(page: Page): Promise<string[]> {
   const nav = page.getByRole('navigation', { name: 'Navegación vendedor' })
   await expect(nav).toBeVisible({ timeout: 15_000 })
@@ -49,7 +54,14 @@ test.describe.serial('Equipo — Empleado sin 403 y sin pantallas del dueño', (
 
     for (const href of hrefs) {
       await page.goto(href)
-      await expect(nav).toBeVisible({ timeout: 15_000 })
+      if (esCaja(href)) {
+        // «Caja (POS)» se monta a pantalla completa (`rutasCajaRelativas` → `POSShell`, fuera de `SellerShell`):
+        // no tiene menú lateral. Basta con que el Empleado se quede en la caja (sin volver al inicio ni a /login).
+        await expect(page).toHaveURL(new RegExp(`${href}(/|\\?|$)`), { timeout: 15_000 })
+        await expect(page.locator('.hc-seller-theme').first()).toBeVisible({ timeout: 15_000 })
+      } else {
+        await expect(nav).toBeVisible({ timeout: 15_000 })
+      }
       // Tope por pantalla: da tiempo a que salgan sus llamadas sin colgarse en las que sondean.
       await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => undefined)
     }
