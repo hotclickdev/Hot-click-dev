@@ -180,6 +180,7 @@ public class PosVentaService {
         pedido.setEmpresa(empresa);
         pedido.setOrigen(OrigenPedido.POS.codigo());
         pedido.setEstadoPedido("ENTREGADO");
+        com.hotclick.service.pedido.PedidoFechaEntrega.registrarSiEntregado(pedido);
         pedido.setMetodoEnvio("RETIRO");
         String metodoPago = com.hotclick.service.VentaService.normalizarMetodo(dto.getMetodoPago());
         exigirMetodoSinPasarela(metodoPago);

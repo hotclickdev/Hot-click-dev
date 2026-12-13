@@ -1,18 +1,23 @@
 package com.hotclick.controller;
 
 import com.hotclick.dto.ResponseDTO;
+import com.hotclick.model.Pedido;
 import com.hotclick.model.SolicitudGarantia;
 import com.hotclick.repository.PedidoRepository;
 import com.hotclick.repository.ProductoRepository;
 import com.hotclick.repository.SolicitudGarantiaRepository;
 import com.hotclick.repository.UsuarioRepository;
 import com.hotclick.security.CompanyScope;
+import com.hotclick.service.garantia.GarantiaPlazo;
+import com.hotclick.utils.Constants;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.Map;
 
 @RestController
@@ -24,6 +29,12 @@ public class SolicitudGarantiaController {
     @Autowired private ProductoRepository productoRepo;
     @Autowired private PedidoRepository pedidoRepo;
     @Autowired private CompanyScope companyScope;
+
+    static final String MSG_PEDIDO_NO_ENCONTRADO = "Pedido no encontrado";
+
+    /** Días de garantía desde la entrega (decisión de producto; el frontend usa el mismo valor). */
+    @Value("${hotclick.garantia.dias:" + GarantiaPlazo.DIAS_GARANTIA_DEFAULT + "}")
+    private int diasGarantia = GarantiaPlazo.DIAS_GARANTIA_DEFAULT;
 
     /** Cliente: crea una solicitud de garantía sobre un producto que compró */
     @com.hotclick.security.PermiteLector // acción personal / de comprador
@@ -58,12 +69,33 @@ public class SolicitudGarantiaController {
         solicitud.setDescripcion(descripcion.trim());
 
         Object pedidoIdRaw = body.get("pedidoId");
-        if (pedidoIdRaw instanceof Number num) {
-            pedidoRepo.findById(num.longValue()).ifPresent(solicitud::setPedido);
+        if (pedidoIdRaw != null) {
+            if (!(pedidoIdRaw instanceof Number num))
+                return ResponseEntity.badRequest().body(ResponseDTO.error("pedidoId inválido"));
+            // El pedido tiene que ser del usuario y contener el producto; si no, el mismo 404 genérico.
+            Pedido pedido = pedidoRepo.findByIdWithDetails(num.longValue())
+                .filter(p -> esDelUsuario(p, usuarioOpt.get().getId()) && contieneProducto(p, productoId))
+                .orElse(null);
+            if (pedido == null)
+                return ResponseEntity.status(404).body(ResponseDTO.error(MSG_PEDIDO_NO_ENCONTRADO));
+            if (GarantiaPlazo.vencido(pedido, LocalDate.now(Constants.ZONA_CR), diasGarantia))
+                return ResponseEntity.badRequest().body(ResponseDTO.error(
+                    "El plazo de garantía de " + diasGarantia + " días desde la entrega ya venció"));
+            solicitud.setPedido(pedido);
         }
 
         solicitudRepo.save(solicitud);
         return ResponseEntity.ok(ResponseDTO.success("Solicitud de garantía enviada", null));
+    }
+
+    private static boolean esDelUsuario(Pedido pedido, Long usuarioId) {
+        return pedido.getUsuarioFinal() != null && usuarioId != null
+            && usuarioId.equals(pedido.getUsuarioFinal().getId());
+    }
+
+    private static boolean contieneProducto(Pedido pedido, Long productoId) {
+        return pedido.getItems() != null && pedido.getItems().stream()
+            .anyMatch(i -> i.getProducto() != null && productoId.equals(i.getProducto().getId()));
     }
 
     /** Cliente: lista sus propias solicitudes */

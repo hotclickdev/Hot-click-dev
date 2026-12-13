@@ -66,6 +66,7 @@ public class PedidoManualFactory {
         pedido.setMetodoPago(metodoPago);
         pedido.setCostoEnvio(dto.getCostoEnvio() != null ? dto.getCostoEnvio() : 0);
         pedido.setEstadoPedido(estadoInicial);
+        PedidoFechaEntrega.registrarSiEntregado(pedido);
         pedido.setNotas(dto.getNotas());
         OrigenPedido origen = OrigenPedido.normalizar(dto.getOrigen());
         if (origen != null) pedido.setOrigen(origen.codigo());
