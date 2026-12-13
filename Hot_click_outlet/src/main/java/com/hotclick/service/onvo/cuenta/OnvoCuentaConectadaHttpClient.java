@@ -9,14 +9,21 @@ import java.util.Map;
 /** Cliente real. Sin llave lanza {@link OnvoNoConfiguradoException}: fail-closed, sin ids inventados. */
 public class OnvoCuentaConectadaHttpClient implements OnvoCuentaConectadaClient {
 
-    static final String API_BASE = "https://api.onvopay.com/v1";
+    static final String API_BASE = com.hotclick.service.onvo.OnvoApiBase.PRODUCCION;
 
     private final RestTemplate restTemplate;
     private final String secretKey;
+    private final String apiBase;
 
     public OnvoCuentaConectadaHttpClient(RestTemplate restTemplate, String secretKey) {
+        this(restTemplate, secretKey, API_BASE);
+    }
+
+    /** {@code apiBase} ya viene resuelta por {@link com.hotclick.service.onvo.OnvoApiBase#resolver}. */
+    public OnvoCuentaConectadaHttpClient(RestTemplate restTemplate, String secretKey, String apiBase) {
         this.restTemplate = restTemplate;
         this.secretKey = secretKey;
+        this.apiBase = apiBase == null || apiBase.isBlank() ? API_BASE : apiBase;
     }
 
     @Override
@@ -70,7 +77,7 @@ public class OnvoCuentaConectadaHttpClient implements OnvoCuentaConectadaClient 
         h.setBearerAuth(secretKey);
         h.setContentType(MediaType.APPLICATION_JSON);
         h.setAccept(java.util.List.of(MediaType.APPLICATION_JSON));
-        ResponseEntity<Map> resp = restTemplate.exchange(API_BASE + path, metodo, new HttpEntity<>(body, h), Map.class);
+        ResponseEntity<Map> resp = restTemplate.exchange(apiBase + path, metodo, new HttpEntity<>(body, h), Map.class);
         return resp.getBody() != null ? resp.getBody() : Map.of();
     }
 
