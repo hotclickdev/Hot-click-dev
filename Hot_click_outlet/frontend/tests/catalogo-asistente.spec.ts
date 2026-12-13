@@ -45,7 +45,8 @@ test.describe('Catálogo — asistente IA', () => {
 
     const hoja = page.getByRole('dialog', { name: 'Asistente HotClick' })
     await expect(hoja).toBeVisible()
-    await expect(hoja.getByText('Solo recomienda productos del catálogo')).toBeVisible()
+    // 263fbd68d: el subtítulo es el aviso legal de que responde una IA.
+    await expect(hoja.getByText('Asistente de inteligencia artificial. No es una persona.')).toBeVisible()
     await expect(page.getByText('✦')).toHaveCount(0)
     await expect(page.getByText('🛍️')).toHaveCount(0)
     await expect(page.getByText('🎉')).toHaveCount(0)

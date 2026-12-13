@@ -77,13 +77,14 @@ async function expectHtmlTema(page: Page, tema: 'light' | 'dark') {
 }
 
 test.describe('Tema por ruta (lock marketplace)', () => {
-  test('preferencia dark: público fuerza light; panel aplica dark', async ({ page }) => {
+  // 2f8257d34: el modo oscuro aplica en toda la app (público y paneles), ya no se fuerza claro por ruta.
+  test('preferencia dark se aplica en público y en el panel', async ({ page }) => {
     await mockApi(page)
     await seedUiYConsent(page, true)
     await page.setViewportSize({ width: 1280, height: 800 })
 
     await page.goto('/login', { waitUntil: 'domcontentloaded' })
-    await expectHtmlTema(page, 'light')
+    await expectHtmlTema(page, 'dark')
 
     const preferencia = await page.evaluate(() => {
       const raw = localStorage.getItem('hotclick-ui')
@@ -96,6 +97,6 @@ test.describe('Tema por ruta (lock marketplace)', () => {
     await expectHtmlTema(page, 'dark')
 
     await page.goto('/', { waitUntil: 'domcontentloaded' })
-    await expectHtmlTema(page, 'light')
+    await expectHtmlTema(page, 'dark')
   })
 })

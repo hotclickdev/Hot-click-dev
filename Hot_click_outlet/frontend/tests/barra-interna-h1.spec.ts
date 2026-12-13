@@ -46,8 +46,11 @@ async function sinDesborde(page: Page) {
   expect(desborda).toBe(false)
 }
 
-/** La barra de Figma `28:1144` mide 51 px. El h1 no debe estirarla. */
-async function barraEn51(page: Page) {
+/**
+ * La barra móvil lleva logo + título (86c0b86dd): 57 px; en pantallas con CTA fija suma el
+ * botón de accesibilidad de 44 px (0b232a219) y mide 73. El h1 no debe estirarla.
+ */
+async function barraSinEstirar(page: Page, alto = 57) {
   const titulo = page.getByRole('heading', { level: 1 })
   const medida = await titulo.evaluate((nodo) => {
     const estilo = getComputedStyle(nodo)
@@ -59,8 +62,8 @@ async function barraEn51(page: Page) {
       whiteSpace: estilo.whiteSpace,
     }
   })
-  expect(medida.barra).toBeGreaterThanOrEqual(50)
-  expect(medida.barra).toBeLessThanOrEqual(52)
+  expect(medida.barra).toBeGreaterThanOrEqual(alto - 1)
+  expect(medida.barra).toBeLessThanOrEqual(alto + 1)
   expect(medida.fontSize).toBe('17px')
   expect(medida.letterSpacing === 'normal' || medida.letterSpacing === '0px').toBe(true)
   expect(medida.whiteSpace).toBe('nowrap')
@@ -73,7 +76,7 @@ test.describe('h1 de la barra interna', () => {
     await mockVacio(page)
     await ir(page, '/carrito', MOVIL)
     await unSoloH1(page, 'Tu pedido (1)')
-    await barraEn51(page)
+    await barraSinEstirar(page, 73)
     await sinDesborde(page)
   })
 
@@ -100,11 +103,11 @@ test.describe('h1 de la barra interna', () => {
     await mockApisAcc(page, { pedidos: [] })
     await ir(page, '/mis-pedidos', MOVIL)
     await unSoloH1(page, 'Mis pedidos')
-    await barraEn51(page)
+    await barraSinEstirar(page)
 
     await ir(page, '/perfil?vista=opiniones', MOVIL)
     await unSoloH1(page, 'Mis opiniones')
-    await barraEn51(page)
+    await barraSinEstirar(page)
 
     await ir(page, '/perfil?vista=seguridad', MOVIL)
     await unSoloH1(page, 'Datos y seguridad')
@@ -134,7 +137,7 @@ test.describe('h1 de la barra interna', () => {
 
     await ir(page, '/servicios?vista=busqueda', MOVIL)
     await unSoloH1(page, 'Te lo conseguimos')
-    await barraEn51(page)
+    await barraSinEstirar(page)
 
     await ir(page, '/servicios?vista=garantia', MOVIL)
     await unSoloH1(page, 'Garantía')
@@ -149,7 +152,7 @@ test.describe('h1 de la barra interna', () => {
     await mockVacio(page)
     await ir(page, '/descubri', MOVIL)
     await unSoloH1(page, 'Descubrí')
-    await barraEn51(page)
+    await barraSinEstirar(page)
 
     await ir(page, '/buscar/foto', MOVIL)
     await unSoloH1(page, 'Buscar con una foto')

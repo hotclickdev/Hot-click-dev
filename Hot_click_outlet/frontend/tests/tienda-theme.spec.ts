@@ -53,7 +53,8 @@ test.describe('Tienda tenant — theme', () => {
     const shell = page.locator('.hc-tenant-theme')
     await expect(shell).toBeVisible()
     const header = page.getByRole('banner').first()
-    await expect(header.getByText('Demo Store', { exact: true })).toBeVisible()
+    // 86c0b86dd: las migas del banner también terminan en «Demo Store»; se mira la marca de la tienda.
+    await expect(header.getByRole('link', { name: 'Demo Store en HotClick' }).getByText('Demo Store', { exact: true })).toBeVisible()
     await expect(header.getByText('en HotClick', { exact: true })).toBeVisible()
     await expect(page.getByText('Hecho en Costa Rica')).toBeVisible()
     await expect(page.getByText('Demo Store · tienda en')).toBeVisible()

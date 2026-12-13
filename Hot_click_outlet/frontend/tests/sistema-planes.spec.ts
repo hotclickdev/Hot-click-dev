@@ -84,13 +84,12 @@ test.describe('Sistema — planes y caja', () => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/admin/billing/planes', { waitUntil: 'domcontentloaded' })
 
-    await expect(page.getByRole('heading', { name: 'Planes y precios' })).toBeVisible()
+    // df3127371 / b9459e37e: /admin/* del vendedor lleva al prefijo de su plan y AdminPlanes ya no existe.
+    await expect(page).toHaveURL(/\/emprendedor\/opciones\/plan/)
+    await expect(page.getByRole('heading', { name: 'Tu Plan', level: 1 })).toBeVisible()
 
-    const filaPos = page.locator('div.flex.items-center').filter({ hasText: 'POS / Caja registradora' })
-    await expect(filaPos).toHaveCount(1)
-    await expect(filaPos.locator('path').first()).toHaveAttribute('d', /M5 13/)
-
-    const filaCompras = page.locator('div.flex.items-center').filter({ hasText: 'Módulo de compras' })
-    await expect(filaCompras.locator('path').first()).toHaveAttribute('d', /M6 18/)
+    // Con features.pos=false en /tenant/info, el menú del plan gratis igual ofrece la caja.
+    const menu = page.getByRole('navigation', { name: 'Navegación emprendedor' })
+    await expect(menu.getByRole('link', { name: 'Caja (POS)' })).toBeVisible()
   })
 })

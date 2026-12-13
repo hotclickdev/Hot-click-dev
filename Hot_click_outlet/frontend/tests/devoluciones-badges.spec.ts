@@ -14,7 +14,8 @@ test('devoluciones explica el proceso sin emojis', async ({ page }) => {
   await page.goto('/devoluciones', { waitUntil: 'domcontentloaded' })
 
   await expect(page.getByText('8 días hábiles').first()).toBeVisible()
-  await expect(page.getByText('Proceso simple')).toBeVisible()
+  // a5382c4f5: «En resumen» (donde estaba «Proceso simple») está oculto hasta que Legal lo apruebe.
+  await expect(page.getByRole('heading', { name: 'Proceso de Devolución' })).toBeVisible()
   await expect(page.getByText('📦')).toHaveCount(0)
   await expect(page.getByText('💬')).toHaveCount(0)
   await expect(page.getByText('💳')).toHaveCount(0)

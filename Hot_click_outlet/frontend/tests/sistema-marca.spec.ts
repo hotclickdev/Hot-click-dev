@@ -76,26 +76,26 @@ test.describe('Sistema — marca de la tienda', () => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/admin/configuracion?seccion=marca', { waitUntil: 'domcontentloaded' })
 
-    await expect(page.getByText('Cómo te ven en tu tienda')).toBeVisible()
-    const nombre = page.getByLabel('Nombre comercial')
+    // df3127371 / b9459e37e: el formulario de marca de Sistema se retiró; la ruta vieja lleva
+    // al asistente «Datos de tu Negocio» del vendedor, que guarda en PUT /empresa/perfil.
+    await expect(page).toHaveURL(/\/emprendedor\/opciones\/negocio/)
+    const nombre = page.getByLabel('Nombre del negocio')
     await expect(nombre).toHaveValue('Café de Ana')
-    await expect(page.getByLabel('Frase bajo el nombre')).toHaveValue('Tostado en Pérez Zeledón')
-    await expect(page.getByLabel('WhatsApp')).toHaveValue('50600000004')
-    await expect(page.getByLabel('Nombre comercial')).not.toHaveValue('HotClick')
+    await expect(nombre).not.toHaveValue('HotClick')
     await expect(page.getByText('Tu tienda de electrónica y tecnología en Costa Rica')).toHaveCount(0)
 
     await nombre.fill('Café de Ana y Juan')
-    await page.getByLabel('WhatsApp').fill(VENDEDOR_WA_FAKE)
-    await page.getByLabel('Color de acento hex').fill('#0EA5E9')
-    await page.getByRole('button', { name: 'Guardar marca' }).click()
+    await page.getByRole('button', { name: 'Continuar' }).click()
+    const whatsapp = page.getByLabel('WhatsApp de contacto')
+    await expect(whatsapp).toHaveValue('50600000004')
+    // El campo guarda solo los 8 dígitos de CR (quita el prefijo 506).
+    await whatsapp.fill(VENDEDOR_WA_FAKE)
+    await page.getByRole('button', { name: 'Continuar' }).click()
+    await page.getByRole('button', { name: 'Guardar datos' }).click()
 
-    await expect(page.getByText('Así te ven en tu tienda')).toBeVisible()
-    expect(puts).toHaveLength(1)
+    await expect.poll(() => puts.length).toBe(1)
     expect(puts[0].nombreComercial).toBe('Café de Ana y Juan')
-    expect(puts[0].numeroWhatsapp).toBe(VENDEDOR_WA_FAKE)
-    expect(puts[0].tagline).toBe('Tostado en Pérez Zeledón')
-    expect(puts[0].colorAcento).toBe('#0EA5E9')
-    expect(puts[0].descripcion).toBeUndefined()
+    expect(puts[0].numeroWhatsapp).toBe(VENDEDOR_WA_FAKE.slice(3))
   })
 })
 

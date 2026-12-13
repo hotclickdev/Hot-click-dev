@@ -9,6 +9,8 @@ const PRODUCTO = {
   precio: 5000,
   stock: 4,
   marcaNombre: 'Demo',
+  // #699: la tarjeta muestra la tienda desde empresaNombre (el API real lo manda).
+  empresaNombre: 'Demo',
   imagenUrl: null,
 }
 
