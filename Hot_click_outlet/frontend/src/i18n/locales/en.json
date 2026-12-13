@@ -928,6 +928,7 @@
     "googleTardaVolver": "Back to sign in",
     "googleVinculado": "This email is already linked to a different Google sign-in. Sign in with your email and password, or with the Google account you used before.",
     "googleCorreoNoVerificado": "Your Google account's email isn't verified. Verify it with Google and try again.",
+    "googleCuentaProtegida": "This account already exists as a business or admin account. Sign in with your email and password.",
     "conCorreo": "or with your email",
     "continuar": "Continue",
     "ingresar": "Log in",
