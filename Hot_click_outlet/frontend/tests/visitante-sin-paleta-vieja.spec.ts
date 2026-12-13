@@ -86,10 +86,11 @@ test('toast de una ruta de visitante (/encargo) usa la tarjeta blanca de Figma',
   await page.route('**/api/public/encargos/tok', (route) => route.fulfill(json({ success: true, data: {
     id: 214, productoNombre: 'Taza personalizada', nombreCliente: 'María', modoPrecio: 'FIJO', estado: 'APROBADO',
     precioCotizado: 11000, tokenPublico: 'tok', fechaCreacion: '2026-09-22T10:14:00' } })))
-  await page.route('**/api/public/encargos/tok/checkout', (route) => route.fulfill(json({ success: false, message: 'No pudimos iniciar el pago.' }, 400)))
   await page.goto('/encargo/tok', { waitUntil: 'domcontentloaded' })
   await page.getByRole('button', { name: /Pagar/ }).click()
-  const aviso = page.getByRole('alert').filter({ hasText: 'No pudimos iniciar el pago.' })
+  // H-80 (dd9bd770d): «Pagar» valida la dirección de envío antes de llamar al checkout;
+  // ese aviso es el toast de visitante que se quiere medir.
+  const aviso = page.getByRole('alert').filter({ hasText: 'Dirección requerida para envío a domicilio' })
   await expect(aviso).toBeVisible()
   await expect(aviso).toHaveAttribute('data-variante', 'figma')
   await expect(aviso).toHaveClass(/bg-hc-n-0/)

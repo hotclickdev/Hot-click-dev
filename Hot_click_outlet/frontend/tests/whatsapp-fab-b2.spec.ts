@@ -107,7 +107,8 @@ test.describe('WhatsApp flotante — móvil 390', () => {
   test('sin conexión no monta el botón y deja la barra', async ({ page }) => {
     await preparar(page, '/sin-conexion')
     await expect(barra(page)).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Inicio' })).toHaveAttribute('aria-current', 'page')
+    // 86c0b86dd: logo y migas también se llaman «Inicio»; el activo es el de la barra.
+    await expect(barra(page).getByRole('link', { name: 'Inicio' })).toHaveAttribute('aria-current', 'page')
     await expect(fab(page)).toHaveCount(0)
     await expect(page.locator('footer')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Reintentar' })).toBeVisible()

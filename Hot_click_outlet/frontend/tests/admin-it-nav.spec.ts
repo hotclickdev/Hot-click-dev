@@ -50,18 +50,19 @@ function barraDominios(page: Page) {
 }
 
 test.describe('Admin IT — nav por jobs', () => {
-  test('ADMIN agrupa por job; IA y Fiscal arrancan colapsados', async ({ page }) => {
+  test('ADMIN agrupa por job en la barra de dominios', async ({ page }) => {
     await entrarPanel(page, 'ADMIN')
     const sidebar = barraDominios(page)
 
     await expect(page).toHaveURL(/\/plataforma/)
-    for (const nombre of ['Estadísticas', 'Tiendas', 'Revisar', 'Dinero', 'Campo', 'Acceso', 'IA', 'Reglas']) {
-      await expect(sidebar.getByRole('link', { name: nombre })).toBeVisible()
+    // 1a35dd719: «Estadísticas» pasó a «Inicio» y «Dinero» a «Quincena».
+    for (const nombre of ['Inicio', 'Tiendas', 'Revisar', 'Quincena', 'Campo', 'Acceso', 'IA', 'Reglas']) {
+      await expect(sidebar.getByRole('link', { name: nombre, exact: true })).toBeVisible()
     }
     await expect(sidebar.getByRole('link', { name: 'Más herramientas' })).toHaveCount(0)
     await expect(sidebar.getByRole('link', { name: 'Moderación' })).toHaveCount(0)
 
-    const primary = await page.locator('.hc-superadmin-theme').evaluate((el) =>
+    const primary = await page.locator('.hc-consola').evaluate((el) =>
       getComputedStyle(el).getPropertyValue('--hc-primary').trim(),
     )
     expect(primary.toLowerCase()).toBe('#e73b33')

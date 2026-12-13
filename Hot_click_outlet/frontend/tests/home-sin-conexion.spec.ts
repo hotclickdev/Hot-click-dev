@@ -22,9 +22,12 @@ async function apiVacia(page: Page) {
 /**
  * Con la API caída el navegador registra el fallo de cada recurso y `useBranding` (código existente,
  * fuera de esta fase) escribe su "Network Error" con console.error: son consecuencia de la caída
- * simulada. Cualquier otro error de consola o de página es un defecto.
+ * simulada. Lo mismo el embudo de analítica (9f5377062), que registra su `Failed to fetch`.
+ * Cualquier otro error de consola o de página es un defecto.
  */
-const RUIDO_DE_RED = [/Failed to load resource/, /\[useBranding\] branding .*Network Error/s]
+const RUIDO_DE_RED = [/Failed to load resource/, /\[useBranding\] branding .*Network Error/s, /^\[embudo\] TypeError: Failed to fetch/]
+// 86c0b86dd: logo y migas también se llaman «Inicio»; el activo es el de la barra inferior.
+const inicioBarra = (page: Page) => page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('link', { name: 'Inicio' })
 const FAB = 'Consultar un producto por WhatsApp'
 
 function vigilarErrores(page: Page): string[] {
@@ -55,7 +58,7 @@ test.describe('Home sin conexión (45:2264)', () => {
     await expect(page.getByRole('button', { name: 'Reintentar' })).toBeVisible()
     await expect(page.getByRole('link', { name: FAB, exact: true })).toHaveCount(0)
     await expect(page.locator('footer')).toHaveCount(0)
-    await expect(page.getByRole('link', { name: 'Inicio' })).toHaveAttribute('aria-current', 'page')
+    await expect(inicioBarra(page)).toHaveAttribute('aria-current', 'page')
 
     const desborde = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     expect(desborde).toBeLessThanOrEqual(0)
@@ -129,7 +132,7 @@ test.describe('Home sin conexión (45:2264)', () => {
     await page.goto('/sin-conexion', { waitUntil: 'domcontentloaded' })
     await expect(page.getByRole('heading', { level: 1, name: 'Estás sin conexión' })).toBeVisible()
     await expect(page.getByRole('link', { name: FAB, exact: true })).toHaveCount(0)
-    await expect(page.getByRole('link', { name: 'Inicio' })).toHaveAttribute('aria-current', 'page')
+    await expect(inicioBarra(page)).toHaveAttribute('aria-current', 'page')
   })
 })
 

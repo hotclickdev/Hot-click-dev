@@ -27,7 +27,7 @@ test.describe('Tiendas por plan en la barra de categorías', () => {
     await page.goto('/', { waitUntil: 'domcontentloaded' })
     const nav = page.getByRole('navigation', { name: /categor/i }).first()
     for (const [texto, alias] of [['Emprendimientos', 'emprendimientos'], ['Pymes', 'pymes'], ['Negocio Plus', 'negocio-plus']]) {
-      await expect(nav.getByRole('link', { name: texto, exact: true })).toHaveAttribute('href', `/emprendimientos?plan=${alias}`)
+      await expect(nav.getByRole('link', { name: texto, exact: true })).toHaveAttribute('href', `/negocios?plan=${alias}`) // b7203e4a6
     }
     const textos = await nav.getByRole('link').allInnerTexts()
     expect(textos.slice(0, 4).map((t) => t.trim())).toEqual(['Todas las categorías', 'Emprendimientos', 'Pymes', 'Negocio Plus'])

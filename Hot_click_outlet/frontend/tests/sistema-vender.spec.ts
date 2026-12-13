@@ -94,10 +94,11 @@ async function mockApi(page: Page, {
       return
     }
     if (path.includes('/pos/caja/activo')) {
+      // Forma real de TurnoCajaController: 200 con data null cuando no hay turno.
       await route.fulfill({
-        status: 404,
+        status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ success: false, message: 'Sin turno' }),
+        body: JSON.stringify({ success: true, message: 'Sin turno activo', data: null }),
       })
       return
     }
@@ -187,7 +188,8 @@ test.describe('Vender — Sistema, no un admin genérico', () => {
     await sesionEmprendedor(page)
     await page.goto('/mode-select', { waitUntil: 'domcontentloaded' })
     await page.getByRole('button', { name: /caja registradora/i }).click()
-    await expect(page).toHaveURL(/\/admin\/pos/)
+    // df3127371: la caja del dueño vive en el prefijo de su plan.
+    await expect(page).toHaveURL(/\/emprendedor\/pos/)
     await expect(page.getByRole('heading', { name: /abrí el turno/i })).toBeVisible()
   })
 })

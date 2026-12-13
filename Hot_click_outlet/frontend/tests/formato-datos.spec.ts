@@ -11,6 +11,8 @@ async function preparar(page: Page) {
   )
   await page.addInitScript(() => {
     localStorage.setItem('hc-cart-email', 'visto@example.com')
+    // Sin consentimiento previo el aviso de cookies tapa el pie fijo a 560 px y el clic no llega.
+    localStorage.setItem('hotclick-cookie-consent', JSON.stringify({ analytics: false, functional: true, timestamp: Date.now() }))
     localStorage.setItem('hotclick-cart', JSON.stringify({
       state: { items: [{ id: 1, nombre: 'Mouse', precio: 6200, cantidad: 2, stock: 4 }], cartUpdatedAt: Date.now() },
       version: 0,
@@ -34,7 +36,9 @@ test.describe('P16 formato de datos', () => {
 
   test('WhatsApp del carrito lleva el mismo formato', async ({ page }) => {
     await preparar(page)
-    await page.setViewportSize({ width: 390, height: 844 })
+    // 88a456ac0 / #674: si el resumen cabe en pantalla se oculta el pie fijo (donde vive «Pedir por
+    // WhatsApp»); a 560 px de alto el pie sigue a la vista, igual que en cart-cta.
+    await page.setViewportSize({ width: 390, height: 560 })
     await page.goto('/carrito', { waitUntil: 'domcontentloaded' })
     await page.getByRole('button', { name: 'Pedir por WhatsApp' }).click()
     const url = await page.evaluate(() => (globalThis as unknown as { __urlAbierta?: string }).__urlAbierta ?? '')

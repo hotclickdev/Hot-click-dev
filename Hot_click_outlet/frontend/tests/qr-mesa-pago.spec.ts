@@ -137,8 +137,10 @@ test.describe('QR de pago', () => {
 
     await page.getByRole('button', { name: /Pagar con SINPE Móvil/ }).click()
     await expect(page.getByRole('heading', { name: 'Pagá con SINPE Móvil' })).toBeVisible()
-    await page.getByLabel('Tipo de identificación').selectOption('1')
+    // b7b616320: el tipo usa el enum de ONVO (0 = cédula física) y además pide el teléfono SINPE.
+    await page.getByLabel('Tipo de identificación').selectOption('0')
     await page.getByLabel('Identificación (con guiones)').fill('01-1111-1111')
+    await page.getByLabel('Tu número SINPE Móvil').fill('0000 0000')
     await page.getByRole('button', { name: 'Ver datos para el SINPE' }).click()
     await expect(page.getByText('Enviá ₡10.500 a este número')).toBeVisible()
     await expect(page.getByText('0000-0000')).toBeVisible()
@@ -219,7 +221,7 @@ test.describe('Responsive y tokens (P07)', () => {
       await page.getByRole('button', { name: 'Agregar Caja' }).click()
       expect((await page.locator('main').boundingBox())?.width).toBe(Math.min(ancho, 430))
       const enviar = page.getByRole('button', { name: 'Enviar pedido' })
-      await expect(enviar).toHaveCSS('background-color', await colorDeToken(page, '--hc-red-500', 'backgroundColor'))
+      await expect(enviar).toHaveCSS('background-color', await colorDeToken(page, '--hc-primary-boton', 'backgroundColor')) // #684: rojo accesible AA
       await sinDesborde(page)
 
       await enviar.click()
