@@ -34,6 +34,18 @@ describe('D-03: Explorar filtra por interés y empieza por «Detrás de cada neg
     expect(fuente.indexOf('<DetrasDeCadaNegocio />')).toBeLessThan(fuente.indexOf('<TiendaDestacada negocio'))
   })
 
+  it('los dos filtros llevan rótulo, hay «Quitar filtros» y en PC es cuadrícula de 4', async () => {
+    const fuente = readFileSync(resolve(aqui, 'VistaExplorar.tsx'), 'utf8')
+    expect(fuente).toContain("rotulo={t('navegacionV2.explorar.porTipo')}")
+    expect(fuente).toContain("rotulo={t('navegacionV2.explorar.porInteres')}")
+    expect(fuente).toContain('onClick={quitarFiltros}')
+    expect(fuente).toMatch(/lg:grid lg:grid-cols-4/)
+    for (const [lng, tipo, interes, quitar] of [['es', 'Por tipo', 'Por interés', 'Quitar filtros'], ['en', 'By type', 'By interest', 'Clear filters'], ['pt', 'Por tipo', 'Por interesse', 'Limpar filtros']]) {
+      await i18n.changeLanguage(lng)
+      expect([i18n.t('navegacionV2.explorar.porTipo'), i18n.t('navegacionV2.explorar.porInteres'), i18n.t('navegacionV2.explorar.quitarFiltros')]).toEqual([tipo, interes, quitar])
+    }
+  })
+
   it('textos del filtro en es/en/pt', async () => {
     for (const [lng, todos] of [['es', 'Todos los intereses'], ['en', 'All interests'], ['pt', 'Todos os interesses']]) {
       await i18n.changeLanguage(lng)
