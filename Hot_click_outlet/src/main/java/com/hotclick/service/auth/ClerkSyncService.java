@@ -101,18 +101,36 @@ public class ClerkSyncService {
     }
 
     private Usuario vincularCuentaExistente(Usuario u, String clerkUserId, String email, String fotoUrl) {
-        boolean hasElevatedRole = u.getRoles().stream()
+        boolean esAdmin = u.getRoles().stream()
             .map(Rol::getNombreRol)
-            .anyMatch(r -> Constants.ROL_ADMIN.equals(r) || Constants.ROL_EMPRENDEDOR.equals(r));
+            .anyMatch(Constants.ROL_ADMIN::equals);
+        boolean esNegocio = u.getRoles().stream()
+            .map(Rol::getNombreRol)
+            .anyMatch(Constants.ROL_EMPRENDEDOR::equals);
         if (u.getClerkUserId() != null && !u.getClerkUserId().equals(clerkUserId)) {
             log.warn("[clerk-sync] P1-01 rechazado: cuenta id={} ya vinculada a otro clerkId; intento con clerkId={}",
                 u.getId(), clerkUserId);
             throw new ClerkVinculoConflictoException(
                 "Esta cuenta ya está vinculada a otro inicio de sesión social. Ingresá con tu método habitual.");
         }
-        if (hasElevatedRole && u.getClerkUserId() == null) {
+        if (esAdmin && u.getClerkUserId() == null) {
+            // El administrador de la plataforma nunca se vincula por correo: entra solo con su contraseña (y 2FA).
             log.warn("[clerk-sync] Blocked Clerk merge for elevated account email={} clerkId={}", CorreoEnmascarado.enmascarar(email), clerkUserId);
             throw new SecurityException("Esta cuenta requiere verificación adicional para vincular login social. Usá tu contraseña.");
+        }
+        if (esNegocio && u.getClerkUserId() == null) {
+            // Dueño de negocio (decisión del dueño, 2026-12-13): puede vincular Google porque el token de Clerk ya trae el
+            // correo VERIFICADO. Dos condiciones para que no se abra un hueco: (1) que su correo en HotClick también esté
+            // verificado, para que nadie haya podido registrar una cuenta a nombre de otra persona y heredar el acceso;
+            // (2) que no tenga verificación en dos pasos, porque entrar con Google se la saltaría.
+            boolean correoVerificado = Boolean.TRUE.equals(u.getCorreoVerificado());
+            boolean conDosPasos = Boolean.TRUE.equals(u.getTwoFactorEnabled());
+            if (!correoVerificado || conDosPasos) {
+                log.warn("[clerk-sync] Blocked Clerk merge for business account email={} clerkId={} correoVerificado={} dosPasos={}",
+                    CorreoEnmascarado.enmascarar(email), clerkUserId, correoVerificado, conDosPasos);
+                throw new SecurityException("Esta cuenta requiere verificación adicional para vincular login social. Usá tu contraseña.");
+            }
+            log.info("[clerk-sync] Cuenta de negocio vinculada a login social: {} ({})", CorreoEnmascarado.enmascarar(email), clerkUserId);
         }
         u.setClerkUserId(clerkUserId);
         if (u.getFotoPerfilUrl() == null && !fotoUrl.isBlank()) {
