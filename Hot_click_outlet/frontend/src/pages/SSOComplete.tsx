@@ -10,6 +10,7 @@ import type { AuthResponse } from '@/types/auth'
 import { saludoLogin } from './auth/authHelpers'
 import { obtenerTokenSesion } from './sso/tokenSesionClerk'
 import { guardarAvisoErrorSso } from './sso/avisoErrorSso'
+import { destinoTrasGoogle } from './sso/destinoTrasGoogle'
 import { sincronizarClerk, type SsoClerkPayload, type SsoClerkResultado } from './sso/ssoClerkSync'
 
 /**
@@ -37,8 +38,7 @@ export default function SSOComplete() {
   // H-112: signOut() sin destino hace que Clerk recargue en «/» y pisa el navigate(). Se le pasa el destino real.
   const terminarOk = async (data: AuthResponse) => {
     login(data)
-    const isNewUser = !data.empresaId && data.rol === 'USUARIO_FINAL'
-    const destino = isNewUser ? '/registrar-negocio' : '/'
+    const destino = destinoTrasGoogle()
     try { await signOut({ redirectUrl: destino }) } catch { /* ignore */ }
     toast({ message: saludoLogin(data.rol, data.nombre, t), type: 'success' })
     navigate(destino, { replace: true })

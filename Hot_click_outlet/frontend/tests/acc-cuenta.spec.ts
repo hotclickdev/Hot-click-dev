@@ -36,6 +36,17 @@ test.describe('Mi cuenta', () => {
     await expect(page.getByRole('heading', { name: 'Actividad reciente' })).toBeVisible()
   })
 
+  test('comprador sin negocio: tarjeta «¿Tenés un negocio?» lleva a abrir el negocio', async ({ page }) => {
+    await ir(page, '/perfil')
+    const tarjeta = page.getByTestId('tarjeta-abrir-negocio')
+    await expect(tarjeta.getByText('¿Tenés un negocio?')).toBeVisible()
+    await expect(tarjeta.getByText('Vendé tus productos en HotClick')).toBeVisible()
+    const boton = tarjeta.getByRole('link', { name: 'Abrir mi negocio' })
+    await expect(boton).toHaveAttribute('href', '/registrar-negocio')
+    const caja = await boton.boundingBox()
+    expect(caja?.height ?? 0).toBeGreaterThanOrEqual(44)
+  })
+
   test('el acceso a Opiniones abre la subpantalla y la flecha vuelve al resumen', async ({ page }) => {
     await ir(page, '/perfil')
     await page.getByRole('link', { name: /Opiniones/ }).click()
@@ -87,14 +98,14 @@ test.describe('Mi cuenta', () => {
     await expect(page.getByText('0000-0002')).toBeVisible()
     const dosPasos = page.getByRole('switch', { name: 'Verificación en dos pasos' })
     await expect(dosPasos).toHaveAttribute('aria-checked', 'true')
-    // Solo el administrador puede cambiarla (regla previa): para un comprador queda de solo lectura.
-    await expect(dosPasos).toBeDisabled()
+    // QA4-010 (criterio C1): cualquier usuario con sesión, el comprador incluido, puede activar o desactivar su 2FA.
+    await expect(dosPasos).toBeEnabled()
     await page.getByRole('button', { name: /Cambiar contraseña/ }).click()
     const hoja = page.getByRole('dialog')
     await expect(hoja).toBeVisible()
     // Comprador: hoja inferior y campo de Figma (28:1110), no el Modal/Input viejos.
     await expect(hoja.getByLabel('Contraseña actual')).toHaveClass(/rounded-\[12px\]/)
-    await expect(hoja.getByRole('button', { name: 'Actualizar contraseña' })).toHaveClass(/bg-hc-red-500/)
+    await expect(hoja.getByRole('button', { name: 'Actualizar contraseña' })).toHaveClass(/bg-hc-primary-boton/)
   })
 
   test('sin sesión, /perfil lleva al login con retorno', async ({ browser }) => {
@@ -129,6 +140,8 @@ test.describe('Mis pedidos', () => {
   })
 
   test('detalle: resumen, paquetes con guía de Correos y acciones según el estado', async ({ page }) => {
+    // La garantía dura 40 días desde la entrega (26 set. 2026): con la fecha real de hoy ya venció y «Garantía» queda apagada.
+    await page.clock.setFixedTime(new Date('2026-10-02T12:00:00'))
     await ir(page, '/mis-pedidos')
     await page.getByRole('link', { name: /Ver el detalle del pedido ORD-10482/ }).click()
     await expect(page).toHaveURL(/pedido=ORD-10482/)
