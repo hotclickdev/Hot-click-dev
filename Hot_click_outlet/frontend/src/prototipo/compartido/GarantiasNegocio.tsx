@@ -118,7 +118,7 @@ function TarjetaGarantiaNegocio({ garantia, hrefPedido }: { garantia: SolicitudG
           type="button"
           disabled={sinCambios || guardar.isPending}
           onClick={() => guardar.mutate()}
-          className="h-11 rounded-xl bg-hc-blue-600 px-4 text-sm font-semibold text-hc-n-0 disabled:opacity-50"
+          className="h-11 rounded-xl bg-hc-primary-boton px-4 text-sm font-semibold text-white hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press disabled:opacity-50"
         >
           {t('garantiaSolicitudes.negocio.guardar')}
         </button>
