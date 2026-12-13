@@ -3,7 +3,10 @@ package com.hotclick.controller;
 import com.hotclick.dto.ResponseDTO;
 import com.hotclick.legal.MayoriaEdad;
 import com.hotclick.service.ClerkTokenService;
+import com.hotclick.service.SecurityAuditService;
+import com.hotclick.service.SecurityDetectionService;
 import com.hotclick.service.auth.ClerkSyncService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,11 +29,14 @@ public class ClerkSyncController {
 
     @Autowired private ClerkTokenService clerkTokenService;
     @Autowired private ClerkSyncService clerkSyncService;
+    @Autowired private SecurityAuditService auditService;
+    @Autowired private SecurityDetectionService detectionService;
 
     @PostMapping("/clerk-sync")
     public ResponseEntity<ResponseDTO> clerkSync(
             @RequestHeader(value = "Authorization", required = false) String authHeader,
-            @RequestBody(required = false) Map<String, String> bodyOpcional) {
+            @RequestBody(required = false) Map<String, String> bodyOpcional,
+            HttpServletRequest request) {
 
         Map<String, String> body = bodyOpcional == null ? Map.of() : bodyOpcional;
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
@@ -47,6 +53,8 @@ public class ClerkSyncController {
             clerkJwt = clerkTokenService.verify(authHeader.substring(7));
         } catch (Exception e) {
             log.warn("[clerk-sync] Token inválido: {}", e.getMessage());
+            // H-112: el filtro JWT ya no audita esta ruta; el rechazo del token externo se audita aquí.
+            auditarTokenRechazado(request, e);
             return ResponseEntity.status(401).body(ResponseDTO.error("Token de Clerk inválido o expirado"));
         }
 
@@ -78,6 +86,21 @@ public class ClerkSyncController {
         } catch (SecurityException e) {
             return ResponseEntity.status(403).body(ResponseDTO.error(e.getMessage()));
         }
+    }
+
+    /**
+     * Misma forma que {@code JwtRequestFilter.auditarTokenInvalido}: registra el rechazo y suma al
+     * contador de tokens inválidos por IP. Un fallo de auditoría nunca cambia la respuesta.
+     */
+    private void auditarTokenRechazado(HttpServletRequest request, Exception e) {
+        try {
+            String ip = request.getRemoteAddr();
+            auditService.logTokenRejected(ip,
+                request.getHeader("User-Agent"),
+                request.getServletPath(),
+                e.getClass().getSimpleName());
+            detectionService.recordInvalidJwt(ip);
+        } catch (Exception ae) { log.warn("audit error: {}", ae.getMessage()); }
     }
 
     /**
