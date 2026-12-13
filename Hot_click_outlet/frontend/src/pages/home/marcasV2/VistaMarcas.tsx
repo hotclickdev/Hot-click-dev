@@ -9,6 +9,10 @@ import HomeSeo from '@/pages/home/HomeSeo'
 import BuscadorTiendas from './BuscadorTiendas'
 import TarjetaColeccion from './TarjetaColeccion'
 import { armarColecciones } from './coleccionesHelpers'
+import { NumeroBloque } from './NumeroBloque'
+import BloqueAsistente from './BloqueAsistente'
+import MapaProvincias from './MapaProvincias'
+import { provinciasService } from './provinciasHelpers'
 
 const MARGEN = 'px-4 lg:px-8 xl:px-[max(120px,calc((100%_-_1200px)/2))]'
 const VIGENCIA_MS = 60_000
@@ -21,13 +25,6 @@ function listaDePagina(data: unknown): Producto[] {
   if (Array.isArray(data)) return data as Producto[]
   if (data && typeof data === 'object' && 'content' in data) return (data as { content: Producto[] }).content ?? []
   return []
-}
-
-/** Número de encabezado de cada bloque (1 Colecciones, 2 asistente…), como en el prototipo. */
-export function NumeroBloque({ n }: Readonly<{ n: number }>) {
-  return (
-    <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-hc-n-900 text-[12px] font-bold text-hc-n-0">{n}</span>
-  )
 }
 
 function BloqueColecciones({ catalogo, destacados, cargando }: Readonly<{ catalogo: Producto[]; destacados: Producto[]; cargando: boolean }>) {
@@ -53,7 +50,10 @@ function BloqueColecciones({ catalogo, destacados, cargando }: Readonly<{ catalo
   )
 }
 
-/** Pestaña Marcas del Mixto 4: «Tiendas» con buscador por nombre y, debajo, los bloques en el orden del prototipo. */
+/**
+ * Pestaña Marcas del Mixto 4: «Tiendas» con buscador por nombre y, debajo, los bloques en el orden del prototipo:
+ * 1 Colecciones, 2 asistente, 3 mapa con Top 5, 4 provincias plegables (y de ahí la página de cada provincia).
+ */
 export default function VistaMarcas() {
   const { t } = useTranslation()
   const catalogoQuery = useQuery({
@@ -69,6 +69,11 @@ export default function VistaMarcas() {
   const tiendasQuery = useQuery({
     queryKey: ['marcas', 'tiendas', TOPE_TIENDAS],
     queryFn: () => negocioService.buscar({ limite: TOPE_TIENDAS }).then((r) => (Array.isArray(r.data) ? r.data.length : 0)),
+    staleTime: VIGENCIA_MS,
+  })
+  const provinciasQuery = useQuery({
+    queryKey: ['marcas', 'provincias'],
+    queryFn: ({ signal }) => provinciasService.listar(signal),
     staleTime: VIGENCIA_MS,
   })
   const totalTiendas = tiendasQuery.data ?? 0
@@ -89,6 +94,8 @@ export default function VistaMarcas() {
         <BuscadorTiendas className="w-full lg:w-[300px]" />
       </div>
       <BloqueColecciones catalogo={catalogoQuery.data ?? []} destacados={destacados} cargando={catalogoQuery.isPending} />
+      <BloqueAsistente />
+      <MapaProvincias provincias={provinciasQuery.data ?? []} catalogo={catalogoQuery.data ?? []} />
     </div>
   )
 }
