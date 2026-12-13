@@ -101,7 +101,7 @@ export default function VistaGarantia({ token, volver, misGarantias, loadingGara
           icono={<IcoEscudo size={28} />}
           titulo={t('serviciosPage.garantia.enviadoTitulo')}
           texto={t('serviciosPage.garantia.enviadoTexto')}
-          accion={{ texto: t('serviciosPage.viewMine'), to: '/servicios?vista=solicitudes' }}
+          accion={{ texto: t('serviciosPage.viewMine'), to: '/servicios?vista=solicitudes&tab=garantias' }}
         />
       </div>
     )

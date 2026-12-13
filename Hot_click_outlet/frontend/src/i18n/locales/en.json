@@ -5432,5 +5432,38 @@
       "verTodas_one": "See the store in {{provincia}}",
       "verTodas_other": "See all {{count}} stores in {{provincia}}"
     }
+  },
+  "garantiaSolicitudes": {
+    "estado": {
+      "PENDIENTE": "Received",
+      "EN_REVISION": "In review",
+      "APROBADA": "Approved",
+      "RECHAZADA": "Declined",
+      "RESUELTA": "Resolved"
+    },
+    "productoSinNombre": "Product",
+    "pedido": "Order {{numero}}",
+    "enviadaEl": "Sent on {{fecha}}",
+    "respuesta": "Seller reply",
+    "vacio": "You have not requested any warranty yet.",
+    "nueva": {
+      "titulo": "Request a warranty for a product",
+      "texto": "Pick the order and tell us what happened"
+    },
+    "cuenta_one": "{{count}} warranty",
+    "cuenta_other": "{{count}} warranties",
+    "negocio": {
+      "titulo": "Warranty requests",
+      "subtitulo": "Claims from your buyers. Change the status so they can follow the progress.",
+      "abiertas_one": "{{count}} open",
+      "abiertas_other": "{{count}} open",
+      "cliente": "Buyer: {{nombre}}",
+      "cambiarEstado": "Status",
+      "nota": "Note for the buyer (optional)",
+      "guardar": "Save",
+      "guardado": "Warranty status updated",
+      "error": "The warranty could not be updated",
+      "errorCarga": "Warranty requests could not be loaded"
+    }
   }
 }

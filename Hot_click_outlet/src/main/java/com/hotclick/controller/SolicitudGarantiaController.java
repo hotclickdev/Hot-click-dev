@@ -8,8 +8,11 @@ import com.hotclick.repository.ProductoRepository;
 import com.hotclick.repository.SolicitudGarantiaRepository;
 import com.hotclick.repository.UsuarioRepository;
 import com.hotclick.security.CompanyScope;
+import com.hotclick.service.TelegramNotificacionClienteService;
 import com.hotclick.service.garantia.GarantiaPlazo;
 import com.hotclick.utils.Constants;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +22,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.Map;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/garantias/solicitudes")
@@ -30,7 +34,14 @@ public class SolicitudGarantiaController {
     @Autowired private PedidoRepository pedidoRepo;
     @Autowired private CompanyScope companyScope;
 
+    @Autowired private TelegramNotificacionClienteService telegramNotificacion;
+
+    private static final Logger log = LoggerFactory.getLogger(SolicitudGarantiaController.class);
+
     static final String MSG_PEDIDO_NO_ENCONTRADO = "Pedido no encontrado";
+
+    /** Estados que el negocio puede poner; el frontend usa la misma lista. */
+    static final Set<String> ESTADOS_VALIDOS = Set.of("PENDIENTE", "EN_REVISION", "APROBADA", "RECHAZADA", "RESUELTA");
 
     /** Días de garantía desde la entrega (decisión de producto; el frontend usa el mismo valor). */
     @Value("${hotclick.garantia.dias:" + GarantiaPlazo.DIAS_GARANTIA_DEFAULT + "}")
@@ -85,7 +96,21 @@ public class SolicitudGarantiaController {
         }
 
         solicitudRepo.save(solicitud);
+        avisarNegocio(solicitud);
         return ResponseEntity.ok(ResponseDTO.success("Solicitud de garantía enviada", null));
+    }
+
+    /** S-025: el negocio dueño del producto recibe el aviso por Telegram (mismo canal que las ventas). Fail-safe. */
+    private void avisarNegocio(SolicitudGarantia solicitud) {
+        try {
+            var producto = solicitud.getProducto();
+            Long empresaId = producto.getEmpresa() != null ? producto.getEmpresa().getId() : null;
+            if (empresaId == null) return;
+            String numeroPedido = solicitud.getPedido() != null ? solicitud.getPedido().getNumeroPedido() : null;
+            telegramNotificacion.notificarGarantiaSolicitada(empresaId, producto.getNombreProducto(), numeroPedido);
+        } catch (RuntimeException e) {
+            log.warn("[garantia] no se pudo avisar al negocio: {}", e.getClass().getSimpleName());
+        }
     }
 
     private static boolean esDelUsuario(Pedido pedido, Long usuarioId) {
@@ -136,7 +161,11 @@ public class SolicitudGarantiaController {
         SolicitudGarantia s = opt.get();
         String estado = body.get("estado");
         String notas  = body.get("notasAdmin");
-        if (estado != null && !estado.isBlank()) s.setEstado(estado);
+        if (estado != null && !estado.isBlank()) {
+            if (!ESTADOS_VALIDOS.contains(estado))
+                return ResponseEntity.badRequest().body(ResponseDTO.error("Estado de garantía inválido"));
+            s.setEstado(estado);
+        }
         if (notas  != null) s.setNotasAdmin(notas.isBlank() ? null : notas.trim());
         solicitudRepo.save(s);
         return ResponseEntity.ok(ResponseDTO.success("Solicitud actualizada", s));

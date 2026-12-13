@@ -21,6 +21,8 @@ type CuentaResumenProps = {
   pedidos: PedidoCliente[]
   pedidoEnCurso: PedidoCliente[] | null
   solicitudes: SolicitudBusqueda[]
+  /** Solicitudes de garantía activas del comprador (S-025). */
+  garantias?: number
   porOpinar: ProductoPorOpinar[]
   favoritos: number
   twoFAActiva: boolean
@@ -42,9 +44,15 @@ export default function CuentaResumen(props: CuentaResumenProps) {
   const detallePedidos = esDesktop && enCamino > 0
     ? t('cuenta.acceso.pedidosEnCamino', { count: total, enCamino })
     : t('cuenta.acceso.pedidos', { count: total })
+  // S-025: las garantías también son solicitudes del comprador.
+  const garantias = props.garantias ?? 0
   const detalleSolicitudes = esDesktop
-    ? [cotizadas > 0 && t('cuenta.acceso.cotizadas', { count: cotizadas }), enBusqueda > 0 && t('cuenta.acceso.enBusqueda', { count: enBusqueda })].filter(Boolean).join(' · ') || t('cuenta.acceso.sinSolicitudes')
-    : cotizadas > 0 ? t('cuenta.acceso.cotizadas', { count: cotizadas }) : t('cuenta.acceso.solicitudes', { count: solicitudes.length })
+    ? [
+      cotizadas > 0 && t('cuenta.acceso.cotizadas', { count: cotizadas }),
+      enBusqueda > 0 && t('cuenta.acceso.enBusqueda', { count: enBusqueda }),
+      garantias > 0 && t('garantiaSolicitudes.cuenta', { count: garantias }),
+    ].filter(Boolean).join(' · ') || t('cuenta.acceso.sinSolicitudes')
+    : cotizadas > 0 ? t('cuenta.acceso.cotizadas', { count: cotizadas }) : t('cuenta.acceso.solicitudes', { count: solicitudes.length + garantias })
 
   const accesos = (
     <>
