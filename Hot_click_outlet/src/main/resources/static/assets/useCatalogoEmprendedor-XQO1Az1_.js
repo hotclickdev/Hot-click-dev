@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-OrcIxtWF.js";function t(){return e()}export{t};
