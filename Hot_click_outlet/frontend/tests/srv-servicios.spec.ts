@@ -59,7 +59,8 @@ test.describe('Servicios HOT', () => {
     })
     await ir(page, '/servicios')
     await page.getByRole('button', { name: /Te lo conseguimos/ }).click()
-    await expect(page.getByText('1 · Foto')).toBeVisible()
+    // ServicioHot (6f8cbf62a): los pasos son una lista, ya no la barra «1 · Foto».
+    await expect(page.getByRole('listitem').filter({ hasText: 'Enviás la foto' })).toBeVisible()
 
     await page.getByRole('button', { name: 'Enviar solicitud' }).click()
     await expect(page.getByRole('alert')).toHaveText('Contanos qué producto estás buscando.')
@@ -147,7 +148,8 @@ test.describe('Encargo y cotización públicos', () => {
     await expect(page.getByText('Hecho a pedido')).toBeVisible()
     await expect(page.getByText('22 sep · 10:14')).toBeVisible()
     await expect(page.getByRole('listitem').filter({ hasText: 'Esperando tu pago' })).toHaveAttribute('aria-current', 'step')
-    await expect(page.getByRole('button', { name: 'Pagar ₡11.000' })).toBeVisible()
+    // H-80 (dd9bd770d): el pago del encargo suma el envío; por defecto «Envío normal» (₡4.000).
+    await expect(page.getByRole('button', { name: 'Pagar ₡15.000' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Escribirle a la tienda' })).toHaveAttribute('href', /wa\.me\/00000000000/)
   })
 
@@ -201,8 +203,9 @@ test.describe('Envíos (plantilla informativa)', () => {
     await mockApisAcc(page)
     await ir(page, '/envios')
     await expect(page.getByRole('heading', { level: 1, name: 'Así llega tu pedido' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Tarifas' })).toBeVisible()
-    await expect(page.getByRole('listitem').filter({ hasText: 'Envío rápido GAM' }).getByText('₡5.000')).toBeVisible()
+    // 06e5b1af1: /envios no publica montos fijos; el costo se calcula en el carrito.
+    await expect(page.getByRole('heading', { name: 'Opciones y costos' })).toBeVisible()
+    await expect(page.getByRole('listitem').filter({ hasText: 'Envío rápido GAM' }).getByText('Se calcula en el carrito')).toBeVisible()
 
     const pregunta = page.getByRole('button', { name: '¿Cómo puedo rastrear mi pedido?' })
     await expect(pregunta).toHaveAttribute('aria-expanded', 'false')

@@ -43,7 +43,8 @@ test.describe('Envío rápido — se compra en checkout, no por WhatsApp', () =>
     await expect(banner).toHaveAttribute('href', /\/productos/)
 
     const fila = page.getByRole('listitem').filter({ hasText: 'Envío rápido GAM' })
-    await expect(fila.getByText('₡5.000')).toBeVisible()
+    // 06e5b1af1: /envios no publica montos fijos; el costo se calcula en el carrito.
+    await expect(fila.getByText('Se calcula en el carrito')).toBeVisible()
     await expect(fila.getByText(/pago previo/)).toBeVisible()
     await expect(page.getByText('Próximamente')).toHaveCount(0)
 

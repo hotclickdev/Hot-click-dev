@@ -155,8 +155,9 @@ test('volver y canales de contacto usan TextoFlecha o TrustGlyph', () => {
   expect(leer('../src/pages/EnviosPage.tsx')).not.toMatch(DECORATIVOS)
   expect(leer('../src/pages/MisPedidosPage.tsx')).toContain("'/perfil'")
   expect(leer('../src/pages/servicios/ServiciosInicio.tsx')).toContain("onClick={() => irA(o.vista)}")
-  expect(leer('../src/pages/servicios/ServiciosInicio.tsx')).toContain("vista: 'busqueda'")
-  expect(leer('../src/pages/servicios/ServiciosInicio.tsx')).toContain("vista: 'inventario'")
+  // 6f8cbf62a: las opciones de Servicios HOT viven en opcionesServicios.ts.
+  expect(leer('../src/pages/servicios/opcionesServicios.ts')).toContain("vista: 'busqueda'")
+  expect(leer('../src/pages/servicios/opcionesServicios.ts')).toContain("vista: 'inventario'")
   expect(leer('../src/pages/servicios/ServiciosInicio.tsx')).toContain('nombre="inicioFlecha"')
   expect(leer('../src/pages/contacto/ContactoCanales.tsx')).toContain('<Flecha />')
   expect(leer('../src/pages/contacto/ContactoCanales.tsx')).toContain('wa.me')
@@ -296,7 +297,8 @@ test('el teléfono del registro usa código ISO, no bandera emoji', async ({ pag
     localStorage.setItem('hc-promo-seen', String(Date.now()))
   })
   await page.goto('/registro', { waitUntil: 'domcontentloaded' })
-  const pais = page.getByRole('combobox', { name: 'Country selector' })
+  // H-92 (#793): el selector de país lleva la etiqueta traducida.
+  const pais = page.getByRole('combobox', { name: 'Código de país del teléfono' })
   await expect(pais).toBeVisible()
   await expect(pais).toHaveAttribute('data-country', 'cr')
   await expect(pais.locator('img')).toBeHidden()
