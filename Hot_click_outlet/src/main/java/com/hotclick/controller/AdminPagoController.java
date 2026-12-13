@@ -89,14 +89,13 @@ public class AdminPagoController {
     public ResponseEntity<ResponseDTO> kpis() {
         Long empresaId  = empresaPagos();
         // tenant-global-ok: empresaId viene de empresaPagos(): null solo ADMIN o staff con global.metrics
-        long total      = empresaId == null ? pagoRepository.count()
-                            : pagoRepository.countByEstadoPagoAndEmpresa("CAPTURADO", empresaId)
-                            + pagoRepository.countByEstadoPagoAndEmpresa("PENDIENTE", empresaId)
-                            + pagoRepository.countByEstadoPagoAndEmpresa("FALLIDO",   empresaId)
-                            + pagoRepository.countByEstadoPagoAndEmpresa("CANCELADO", empresaId);
+        // S-102: el total usa la misma base que capturados (sin pedidos es_prueba) también en la vista global;
+        // con count() los cobros de prueba inflaban el total y la tasa de éxito bajaba hasta 0 %.
         long capturados = pagoRepository.countByEstadoPagoAndEmpresa("CAPTURADO", empresaId);
         long pendientes = pagoRepository.countByEstadoPagoAndEmpresa("PENDIENTE", empresaId);
         long fallidos   = pagoRepository.countByEstadoPagoAndEmpresa("FALLIDO",   empresaId);
+        long total      = capturados + pendientes + fallidos
+                            + pagoRepository.countByEstadoPagoAndEmpresa("CANCELADO", empresaId);
         long stripe     = pagoRepository.countByProveedorAndEmpresa("STRIPE",  empresaId);
         long sinpe      = pagoRepository.countByProveedorAndEmpresa("SINPE",   empresaId);
         boolean verPlataforma = companyScope.isAdminIT() && !companyScope.isImpersonating();
