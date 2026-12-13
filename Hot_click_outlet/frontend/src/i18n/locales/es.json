@@ -172,6 +172,10 @@
     "cupoLlenoTitle": "Los {{limite}} cupos de {{periodo}} gratis ya se ocuparon",
     "cupoLlenoHint": "Podés registrarte igual. Para publicar en el catálogo activá PYME o Negocio Plus en Sistema."
   },
+  "encabezadoV2": {
+    "buscador": "Buscá una tienda o un producto",
+    "tuPedido": "Tu pedido"
+  },
   "navegacionV2": {
     "pestanas": {
       "aria": "Secciones del inicio",
@@ -5357,5 +5361,55 @@
     "titulo": "¿Tenés un negocio?",
     "texto": "Vendé tus productos en HotClick",
     "boton": "Abrir mi negocio"
+  },
+  "marcasV2": {
+    "titulo": "Tiendas",
+    "subtitulo_one": "{{count}} tienda de toda Costa Rica",
+    "subtitulo_other": "{{count}} tiendas de toda Costa Rica",
+    "subtituloMas_one": "Más de {{count}} tienda de toda Costa Rica",
+    "subtituloMas_other": "Más de {{count}} tiendas de toda Costa Rica",
+    "buscarTienda": "Buscá una tienda por nombre",
+    "resultadosAria": "Tiendas encontradas",
+    "buscando": "Buscando…",
+    "sinTiendas": "No encontramos tiendas con ese nombre.",
+    "coleccionesTitulo": "Colecciones",
+    "coleccionesNota": "Agrupadas por tema con productos de las tiendas",
+    "ivaIncluido": "Precios con IVA incluido",
+    "verTiendas_one": "Ver {{count}} tienda",
+    "verTiendas_other": "Ver {{count}} tiendas",
+    "colecciones": {
+      "paraRegalar": {
+        "nombre": "Para regalar",
+        "descripcion": "Detalles hechos con cariño"
+      },
+      "desayunoTico": {
+        "nombre": "Desayuno tico",
+        "descripcion": "Café, pan y algo dulce"
+      },
+      "recienLlegadas": {
+        "nombre": "Recién llegadas",
+        "descripcion": "Lo último que subieron las tiendas"
+      },
+      "lasMasQueridas": {
+        "nombre": "Las más queridas",
+        "descripcion": "Las que destacan las mismas tiendas"
+      },
+      "casaLinda": {
+        "nombre": "Casa linda",
+        "descripcion": "Hogar y decoración"
+      },
+      "paraCuidarte": {
+        "nombre": "Para cuidarte",
+        "descripcion": "Belleza y bienestar"
+      },
+      "oficinaEstudio": {
+        "nombre": "Oficina y estudio",
+        "descripcion": "Tecnología y papelería"
+      },
+      "estrenaRopa": {
+        "nombre": "Estrená ropa",
+        "descripcion": "Ropa, calzado y accesorios"
+      }
+    }
   }
 }

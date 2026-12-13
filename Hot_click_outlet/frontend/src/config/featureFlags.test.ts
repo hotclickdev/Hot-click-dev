@@ -71,3 +71,20 @@ describe('interruptor del diseño nuevo (valor por defecto según el compilado)'
     expect(fichaV2Activa()).toBe(false)
   })
 })
+
+/** El dueño apagó la navegación nueva el 2026-12-13 (no seguía el prototipo): solo el valor exacto 'true' la enciende. */
+describe('VITE_FF_NAVEGACION_V2 solo se enciende con «true»', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('«false», «1», vacío o ausente la dejan apagada', () => {
+    for (const valor of ['false', '1', 'TRUE', '']) {
+      vi.stubEnv('VITE_FF_NAVEGACION_V2', valor)
+      expect(navegacionV2Activa()).toBe(false)
+    }
+  })
+
+  it('«true» la enciende', () => {
+    vi.stubEnv('VITE_FF_NAVEGACION_V2', 'true')
+    expect(navegacionV2Activa()).toBe(true)
+  })
+})

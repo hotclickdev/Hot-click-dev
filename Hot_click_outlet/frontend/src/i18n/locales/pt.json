@@ -172,6 +172,10 @@
     "cupoLlenoTitle": "As {{limite}} vagas de {{periodo}} grátis já foram ocupadas",
     "cupoLlenoHint": "Você pode se cadastrar do mesmo jeito. Para publicar no catálogo, ative PYME ou Negocio Plus no Sistema."
   },
+  "encabezadoV2": {
+    "buscador": "Busque uma loja ou um produto",
+    "tuPedido": "Seu pedido"
+  },
   "navegacionV2": {
     "pestanas": {
       "aria": "Seções do início",
@@ -5360,5 +5364,55 @@
     "titulo": "Você tem um negócio?",
     "texto": "Venda seus produtos na HotClick",
     "boton": "Abrir meu negócio"
+  },
+  "marcasV2": {
+    "titulo": "Lojas",
+    "subtitulo_one": "{{count}} loja de toda a Costa Rica",
+    "subtitulo_other": "{{count}} lojas de toda a Costa Rica",
+    "subtituloMas_one": "Mais de {{count}} loja de toda a Costa Rica",
+    "subtituloMas_other": "Mais de {{count}} lojas de toda a Costa Rica",
+    "buscarTienda": "Busque uma loja pelo nome",
+    "resultadosAria": "Lojas encontradas",
+    "buscando": "Buscando…",
+    "sinTiendas": "Não encontramos lojas com esse nome.",
+    "coleccionesTitulo": "Coleções",
+    "coleccionesNota": "Agrupadas por tema com produtos das lojas",
+    "ivaIncluido": "Preços com IVA incluído",
+    "verTiendas_one": "Ver {{count}} loja",
+    "verTiendas_other": "Ver {{count}} lojas",
+    "colecciones": {
+      "paraRegalar": {
+        "nombre": "Para presentear",
+        "descripcion": "Detalhes feitos com carinho"
+      },
+      "desayunoTico": {
+        "nombre": "Café da manhã tico",
+        "descripcion": "Café, pão e algo doce"
+      },
+      "recienLlegadas": {
+        "nombre": "Recém-chegados",
+        "descripcion": "O mais recente das lojas"
+      },
+      "lasMasQueridas": {
+        "nombre": "Os mais queridos",
+        "descripcion": "Destacados pelas próprias lojas"
+      },
+      "casaLinda": {
+        "nombre": "Casa bonita",
+        "descripcion": "Casa e decoração"
+      },
+      "paraCuidarte": {
+        "nombre": "Para se cuidar",
+        "descripcion": "Beleza e bem-estar"
+      },
+      "oficinaEstudio": {
+        "nombre": "Escritório e estudo",
+        "descripcion": "Tecnologia e papelaria"
+      },
+      "estrenaRopa": {
+        "nombre": "Roupa nova",
+        "descripcion": "Roupas, calçados e acessórios"
+      }
+    }
   }
 }

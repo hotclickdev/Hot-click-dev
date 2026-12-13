@@ -172,6 +172,10 @@
     "cupoLlenoTitle": "The {{limite}} slots of {{periodo}} free are taken",
     "cupoLlenoHint": "You can still sign up. To publish in the catalog, activate PYME or Negocio Plus in Sistema."
   },
+  "encabezadoV2": {
+    "buscador": "Search for a store or a product",
+    "tuPedido": "Your order"
+  },
   "navegacionV2": {
     "pestanas": {
       "aria": "Home sections",
@@ -5357,5 +5361,55 @@
     "titulo": "Do you have a business?",
     "texto": "Sell your products on HotClick",
     "boton": "Open my business"
+  },
+  "marcasV2": {
+    "titulo": "Stores",
+    "subtitulo_one": "{{count}} store from all over Costa Rica",
+    "subtitulo_other": "{{count}} stores from all over Costa Rica",
+    "subtituloMas_one": "Over {{count}} store from all over Costa Rica",
+    "subtituloMas_other": "Over {{count}} stores from all over Costa Rica",
+    "buscarTienda": "Search a store by name",
+    "resultadosAria": "Stores found",
+    "buscando": "Searching…",
+    "sinTiendas": "We couldn't find stores with that name.",
+    "coleccionesTitulo": "Collections",
+    "coleccionesNota": "Grouped by theme with products from our stores",
+    "ivaIncluido": "Prices include VAT",
+    "verTiendas_one": "See {{count}} store",
+    "verTiendas_other": "See {{count}} stores",
+    "colecciones": {
+      "paraRegalar": {
+        "nombre": "Gift ideas",
+        "descripcion": "Thoughtful handmade details"
+      },
+      "desayunoTico": {
+        "nombre": "Tico breakfast",
+        "descripcion": "Coffee, bread and something sweet"
+      },
+      "recienLlegadas": {
+        "nombre": "Just arrived",
+        "descripcion": "The latest from our stores"
+      },
+      "lasMasQueridas": {
+        "nombre": "Store favorites",
+        "descripcion": "Highlighted by the stores themselves"
+      },
+      "casaLinda": {
+        "nombre": "Lovely home",
+        "descripcion": "Home and decor"
+      },
+      "paraCuidarte": {
+        "nombre": "Self care",
+        "descripcion": "Beauty and wellness"
+      },
+      "oficinaEstudio": {
+        "nombre": "Office and study",
+        "descripcion": "Tech and stationery"
+      },
+      "estrenaRopa": {
+        "nombre": "New clothes",
+        "descripcion": "Clothing, shoes and accessories"
+      }
+    }
   }
 }

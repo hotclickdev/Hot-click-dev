@@ -106,8 +106,9 @@ test.describe('Lupa: resultados, seguridad y navegación', () => {
   test('en móvil el panel de búsqueda activa sigue el mismo recorrido', async ({ page }) => {
     await preparar(page)
     await page.setViewportSize({ width: 390, height: 844 })
+    // Mixto 4: en el inicio el header móvil no trae buscador (van las pestañas); se abre desde Buscar de la barra inferior.
     await page.goto('/', { waitUntil: 'domcontentloaded' })
-    await page.getByRole('button', { name: 'Buscá o describí lo que necesitás' }).click()
+    await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: 'Buscar' }).click()
     const dialogo = page.getByRole('dialog', { name: 'Buscar en HotClick' })
     await dialogo.getByRole('searchbox').fill('regalo para mi mamá')
     await expect(dialogo.getByText('Preguntale al asistente')).toBeVisible()
