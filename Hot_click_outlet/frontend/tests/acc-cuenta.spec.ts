@@ -36,6 +36,17 @@ test.describe('Mi cuenta', () => {
     await expect(page.getByRole('heading', { name: 'Actividad reciente' })).toBeVisible()
   })
 
+  test('comprador sin negocio: tarjeta «¿Tenés un negocio?» lleva a abrir el negocio', async ({ page }) => {
+    await ir(page, '/perfil')
+    const tarjeta = page.getByTestId('tarjeta-abrir-negocio')
+    await expect(tarjeta.getByText('¿Tenés un negocio?')).toBeVisible()
+    await expect(tarjeta.getByText('Vendé tus productos en HotClick')).toBeVisible()
+    const boton = tarjeta.getByRole('link', { name: 'Abrir mi negocio' })
+    await expect(boton).toHaveAttribute('href', '/registrar-negocio')
+    const caja = await boton.boundingBox()
+    expect(caja?.height ?? 0).toBeGreaterThanOrEqual(44)
+  })
+
   test('el acceso a Opiniones abre la subpantalla y la flecha vuelve al resumen', async ({ page }) => {
     await ir(page, '/perfil')
     await page.getByRole('link', { name: /Opiniones/ }).click()
