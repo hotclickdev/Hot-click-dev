@@ -2,6 +2,7 @@ package com.hotclick.scheduler;
 
 import com.hotclick.model.PayoutRequest;
 import com.hotclick.repository.EmpresaRepository;
+import com.hotclick.service.EncargoService;
 import com.hotclick.service.InventoryForecastService;
 import com.hotclick.service.SuscripcionService;
 import com.hotclick.service.fiscal.facturanegocio.FacturaNegocioCalculo;
@@ -54,13 +55,14 @@ class SimAvanzarDiaServiceTest {
     @Mock LiquidacionWalletScheduler liquidacionScheduler;
     @Mock EmpresaRepository empresas;
     @Mock InventoryForecastService pronostico;
+    @Mock EncargoService encargos;
 
     SimAvanzarDiaService service;
 
     @BeforeEach
     void setUp() {
         service = new SimAvanzarDiaService(facturaNegocio, renovaciones, suscripciones, trialEmprendedor,
-            reservasTienda, liquidacion, liquidacionScheduler, empresas, pronostico);
+            reservasTienda, liquidacion, liquidacionScheduler, empresas, pronostico, encargos);
         when(facturaNegocio.generar(any())).thenReturn(Map.of("creadas", 0));
         when(empresas.findIdsByEstadoAfterCursor(eq("ACTIVO"), anyLong(), any())).thenReturn(List.of());
         when(trialEmprendedor.idsTrialVencidos(any())).thenReturn(List.of());
@@ -68,14 +70,15 @@ class SimAvanzarDiaServiceTest {
     }
 
     @Test
-    @DisplayName("corre los jobs en el orden del cron real (factura 00:20 → billing 03:00 → trial 03:30 → liquidación 06:30)")
+    @DisplayName("corre los jobs en el orden del cron real (factura 00:20 → encargos 02:30 → billing 03:00 → trial 03:30 → liquidación 06:30)")
     void ordenDeLosJobs() {
         service.avanzarDia(LocalDate.of(2027, 1, 1), HOY_DATOS);
 
-        InOrder orden = inOrder(facturaNegocio, renovaciones, suscripciones, trialEmprendedor, reservasTienda,
+        InOrder orden = inOrder(facturaNegocio, encargos, renovaciones, suscripciones, trialEmprendedor, reservasTienda,
             liquidacion, empresas);
         orden.verify(facturaNegocio).generar(any());
         orden.verify(facturaNegocio).vencer(HOY_DATOS);
+        orden.verify(encargos).marcarVencidos();
         orden.verify(renovaciones).generarRenovaciones(HOY_DATOS);
         orden.verify(suscripciones).expirarTrialsVencidos();
         orden.verify(suscripciones).expirarPastDueVencidos();
@@ -147,6 +150,19 @@ class SimAvanzarDiaServiceTest {
         @SuppressWarnings("unchecked")
         Map<String, Object> f = (Map<String, Object>) ((Map<String, Object>) r.get("pasos")).get("facturaNegocio");
         assertThat(f).containsKeys("omitida", "vencidas");
+    }
+
+    @Test
+    @DisplayName("regresión S-017: vence los encargos aprobados sin pagar cada día simulado y devuelve cuántos")
+    void venceEncargosAprobadosSinPagar() {
+        when(encargos.marcarVencidos()).thenReturn(1);
+
+        Map<String, Object> r = service.avanzarDia(LocalDate.of(2027, 3, 2), HOY_DATOS);
+
+        verify(encargos).marcarVencidos();
+        @SuppressWarnings("unchecked")
+        Map<String, Object> pasos = (Map<String, Object>) r.get("pasos");
+        assertThat(pasos).containsEntry("encargosVencidos", 1);
     }
 
     @Test

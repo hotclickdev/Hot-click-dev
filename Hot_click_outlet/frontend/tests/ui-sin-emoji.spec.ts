@@ -238,9 +238,10 @@ test('el header móvil no usa un botón Menú ni una cruz de carácter', async (
   const nav = page.getByRole('navigation', { name: 'Navegación principal' })
   await expect(nav).toBeVisible()
   await expect(nav).not.toContainText('✕')
-  const favoritos = page.getByRole('link', { name: 'Favoritos' })
-  await expect(favoritos).toBeVisible()
-  await expect(favoritos).not.toContainText('✕')
+  // Mixto 4: el header móvil ya no lleva Favoritos (sigue en Mi cuenta); se revisa el botón del carrito.
+  const carrito = page.locator('header a[href="/carrito"]:visible')
+  await expect(carrito).toBeVisible()
+  await expect(carrito).not.toContainText('✕')
 })
 
 test('más, reenviar y loader no usan caracteres decorativos', () => {
