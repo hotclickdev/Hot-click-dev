@@ -35,6 +35,7 @@ import {
 
 const VistaProductos = lazy(() => import('./home/navegacionV2/VistaProductos'))
 const VistaExplorar = lazy(() => import('./home/navegacionV2/VistaExplorar'))
+const VistaMarcas = lazy(() => import('./home/marcasV2/VistaMarcas'))
 
 const TAMANO_CATALOGO_HOME = 24
 const VIGENCIA_MS = 60_000
@@ -194,17 +195,20 @@ function HomeMarcas({ pestanas }: { pestanas?: ReactNode }) {
   )
 }
 
-/** Con la navegación nueva (`VITE_FF_NAVEGACION_V2=true`) el inicio tiene tres pestañas; apagada, es exactamente el inicio de siempre. */
+/**
+ * Con la navegación nueva (`VITE_FF_NAVEGACION_V2=true`) el inicio tiene tres pestañas; apagada, es exactamente el inicio de siempre.
+ * Marcas usa sus propios componentes (`home/marcasV2`): el diseño viejo no se reutiliza ni se toca.
+ */
 function HomeConPestanas() {
   const [params] = useSearchParams()
   const vista = vistaDeUrl(params.get('vista'))
-  const pestanas = <PestanasHome vista={vista} />
-  if (vista === 'marcas') return <HomeMarcas pestanas={pestanas} />
   return (
     <MainLayout>
-      {pestanas}
+      <PestanasHome vista={vista} />
       <Suspense fallback={<div className="flex justify-center py-24"><Spinner variante="figma" /></div>}>
-        {vista === 'productos' ? <VistaProductos /> : <VistaExplorar />}
+        {vista === 'marcas' && <VistaMarcas />}
+        {vista === 'productos' && <VistaProductos />}
+        {vista === 'explorar' && <VistaExplorar />}
       </Suspense>
     </MainLayout>
   )
