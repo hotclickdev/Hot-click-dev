@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,8 +31,8 @@ import java.util.function.Supplier;
  * <p>Llama a los servicios de cada job y no a los métodos {@code @SchedulerLock}: ShedLock intercepta la llamada
  * y, con {@code lockAtLeastFor}, un segundo día simulado dentro de esos minutos se saltaría sin avisar.
  *
- * <p>Dos fechas: {@code fecha} es el calendario simulado y solo decide si hoy es día de corte de tarjeta
- * (1 y 16). {@code hoyDatos} es el día en que viven los datos; el guion que envejece la base 1 día por ciclo
+ * <p>Dos fechas: {@code fecha} es el calendario simulado y decide si hoy es día de corte de tarjeta
+ * y de la factura del negocio (1 y 16). {@code hoyDatos} es el día en que viven los datos; el guion que envejece la base 1 día por ciclo
  * los mantiene en el día real, así que por defecto es hoy. Sin ese guion, quien llama pasa {@code hoyDatos = fecha}.
  *
  * <p>Fuera de este recorrido: retención de datos y carritos abandonados (solo tienen el método con ShedLock;
@@ -77,12 +78,7 @@ public class SimAvanzarDiaService {
     /** Devuelve, en orden, el resultado de cada paso. Un paso que falla no detiene los siguientes. */
     public Map<String, Object> avanzarDia(LocalDate fecha, LocalDate hoyDatos) {
         Map<String, Object> pasos = new LinkedHashMap<>();
-        paso(pasos, "facturaNegocio", () -> {
-            Map<String, Object> r = new LinkedHashMap<>(
-                facturaNegocio.generar(FacturaNegocioCalculo.quincenaCerrada(hoyDatos)));
-            r.put("vencidas", facturaNegocio.vencer(hoyDatos));
-            return r;
-        });
+        paso(pasos, "facturaNegocio", () -> facturaDelNegocio(fecha, hoyDatos));
         paso(pasos, "renovaciones", () -> renovaciones.generarRenovaciones(hoyDatos));
         paso(pasos, "trialsVencidos", suscripciones::expirarTrialsVencidos);
         paso(pasos, "pastDueVencidos", suscripciones::expirarPastDueVencidos);
@@ -106,6 +102,27 @@ public class SimAvanzarDiaService {
             log.warn("[sim-avanzar-dia] paso {} falló: {}", nombre, e.getClass().getSimpleName());
             pasos.put(nombre, Map.of("error", e.getClass().getSimpleName()));
         }
+    }
+
+    /**
+     * La quincena se factura solo el día de corte simulado (1 y 16), como el job real, donde la quincena cerrada
+     * no cambia en 15 días y repetirlo no crea nada. Con la base envejecida, {@code quincenaCerrada(hoyDatos)}
+     * es la misma quincena de datos todos los días, pero los pedidos se corren un día por ciclo y entran a ella:
+     * cada día salía una factura nueva y la misma venta quedaba en varias. El período es la quincena cerrada del
+     * calendario simulado, llevada al día de los datos.
+     */
+    private Map<String, Object> facturaDelNegocio(LocalDate fecha, LocalDate hoyDatos) {
+        Map<String, Object> r = new LinkedHashMap<>();
+        if (fecha.equals(FacturaNegocioCalculo.quincenaDe(fecha).desde())) {
+            FacturaNegocioCalculo.Periodo simulada = FacturaNegocioCalculo.quincenaCerrada(fecha);
+            long desfase = ChronoUnit.DAYS.between(hoyDatos, fecha);
+            r.putAll(facturaNegocio.generar(new FacturaNegocioCalculo.Periodo(
+                simulada.desde().minusDays(desfase), simulada.hasta().minusDays(desfase))));
+        } else {
+            r.put("omitida", "no es día de corte (1 o 16)");
+        }
+        r.put("vencidas", facturaNegocio.vencer(hoyDatos));
+        return r;
     }
 
     private int cerrarTrialsEmprendedor(LocalDate hoy) {
