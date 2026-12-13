@@ -235,7 +235,11 @@
       "verContenido": "Ver contenido",
       "productosTienda_one": "{{count}} producto",
       "productosTienda_other": "{{count}} productos",
-      "cargando": "Cargando"
+      "cargando": "Cargando",
+      "porTipo": "Por tipo",
+      "porInteres": "Por interés",
+      "sinContenidoFiltro": "No hay contenido con estos filtros.",
+      "quitarFiltros": "Quitar filtros"
     },
     "contenido": {
       "volver": "Volver",

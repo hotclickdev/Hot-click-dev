@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -46,17 +46,27 @@ function TiendaDestacada({ negocio }: { negocio: NegocioDestacado }) {
   )
 }
 
+/** Fila de filtro con su rótulo visible («Por tipo», «Por interés»): así se distinguen los dos filtros. */
+function FilaFiltro({ rotulo, aria, children }: { rotulo: string; aria: string; children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span aria-hidden="true" className="w-[76px] shrink-0 text-[12px] font-semibold text-hc-n-600 lg:w-[88px]">{rotulo}</span>
+      <div role="group" aria-label={aria} className="flex min-w-0 gap-2 overflow-x-auto [scrollbar-width:none]">{children}</div>
+    </div>
+  )
+}
+
 function FiltroInteres({ intereses, grupo, onElegir }: { intereses: string[]; grupo: string; onElegir: (g: string) => void }) {
   const { t } = useTranslation()
   // Con un solo interés no hay nada que elegir.
   if (intereses.length < 2) return null
   return (
-    <div role="group" aria-label={t('navegacionV2.explorar.filtroInteresAria')} className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
+    <FilaFiltro rotulo={t('navegacionV2.explorar.porInteres')} aria={t('navegacionV2.explorar.filtroInteresAria')}>
       <Chip texto={t('navegacionV2.explorar.interesTodos')} variante={grupo === '' ? 'seleccionado' : 'categoria'} presionado={grupo === ''} onClick={() => onElegir('')} />
       {intereses.map((g) => (
         <Chip key={g} texto={g} variante={grupo === g ? 'seleccionado' : 'categoria'} presionado={grupo === g} onClick={() => onElegir(g)} />
       ))}
-    </div>
+    </FilaFiltro>
   )
 }
 
@@ -68,23 +78,35 @@ function DetrasDeCadaNegocio() {
   // Los intereses salen del contenido publicado (sin filtros), así solo aparecen los que traen algo.
   const { items: base } = useContenidoLista({ size: 30 })
   const intereses = useMemo(() => interesesDeContenido(base), [base])
+  const conFiltro = tipo !== '' || grupo !== ''
   // Con el contenido apagado en el servidor (404) o sin ninguno publicado, la fila se oculta sin error. Con un filtro elegido que no trae nada, queda para poder cambiar de chip.
-  if (apagado || (tipo === '' && grupo === '' && !cargando && items.length === 0)) return null
+  if (apagado || (!conFiltro && !cargando && items.length === 0)) return null
+  const quitarFiltros = () => { setTipo(''); setGrupo('') }
   return (
-    <section aria-labelledby="ex-detras" className="flex flex-col gap-3">
+    <section aria-labelledby="ex-detras" className="flex flex-col gap-3 lg:gap-4">
       <EncabezadoSeccion id="ex-detras" titulo={t('navegacionV2.explorar.detras')} nota={t('navegacionV2.explorar.detrasNota')} />
-      <div role="group" aria-label={t('navegacionV2.explorar.filtroTipoAria')} className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
-        <Chip texto={t('navegacionV2.explorar.tipos.todos')} variante={tipo === '' ? 'seleccionado' : 'categoria'} presionado={tipo === ''} onClick={() => setTipo('')} />
-        {TIPOS_CONTENIDO.map((x) => (
-          <Chip key={x} texto={t(`navegacionV2.explorar.tipos.${x}`)} variante={tipo === x ? 'seleccionado' : 'categoria'} presionado={tipo === x} onClick={() => setTipo(x)} />
-        ))}
+      <div className="flex flex-col gap-2">
+        <FilaFiltro rotulo={t('navegacionV2.explorar.porTipo')} aria={t('navegacionV2.explorar.filtroTipoAria')}>
+          <Chip texto={t('navegacionV2.explorar.tipos.todos')} variante={tipo === '' ? 'seleccionado' : 'categoria'} presionado={tipo === ''} onClick={() => setTipo('')} />
+          {TIPOS_CONTENIDO.map((x) => (
+            <Chip key={x} texto={t(`navegacionV2.explorar.tipos.${x}`)} variante={tipo === x ? 'seleccionado' : 'categoria'} presionado={tipo === x} onClick={() => setTipo(x)} />
+          ))}
+        </FilaFiltro>
+        <FiltroInteres intereses={intereses} grupo={grupo} onElegir={setGrupo} />
       </div>
-      <FiltroInteres intereses={intereses} grupo={grupo} onElegir={setGrupo} />
       {items.length === 0 ? (
-        <p className="py-4 text-[13px] text-hc-n-600">{cargando ? t('navegacionV2.explorar.cargando') : t('navegacionV2.explorar.sinContenido')}</p>
+        <div className="flex flex-wrap items-center gap-3 py-4">
+          <p className="text-[13px] text-hc-n-600">{cargando ? t('navegacionV2.explorar.cargando') : t('navegacionV2.explorar.sinContenidoFiltro')}</p>
+          {!cargando && conFiltro && (
+            <button type="button" onClick={quitarFiltros} className="text-[13px] font-semibold text-hc-blue-600 hover:underline">{t('navegacionV2.explorar.quitarFiltros')}</button>
+          )}
+        </div>
       ) : (
-        <ul className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none]">
-          {items.map((c) => <li key={c.id} className="flex"><TarjetaContenido contenido={c} /></li>)}
+        // Es el eje de Explorar: en el celular, fila deslizable; en PC, cuadrícula de 4 que se ve completa.
+        <ul className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none] lg:grid lg:grid-cols-4 lg:gap-4 lg:overflow-visible">
+          {items.map((c) => (
+            <li key={c.id} className="w-[220px] shrink-0 lg:w-auto"><TarjetaContenido contenido={c} llena /></li>
+          ))}
         </ul>
       )}
     </section>
