@@ -928,6 +928,7 @@
     "googleTardaVolver": "Volver a iniciar sesión",
     "googleVinculado": "Este correo ya está vinculado a otro inicio de sesión con Google. Ingresá con tu correo y contraseña, o con la cuenta de Google que usaste antes.",
     "googleCorreoNoVerificado": "Tu cuenta de Google no tiene el correo verificado. Verificalo en Google e intentá de nuevo.",
+    "googleCuentaProtegida": "Esta cuenta ya existe como cuenta de negocio o de administración. Entrá con tu correo y contraseña.",
     "conCorreo": "o con tu correo",
     "continuar": "Continuar",
     "ingresar": "Ingresar",

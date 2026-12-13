@@ -9,6 +9,7 @@ import { leoDeclaraMayoriaEdad } from '@/utils/mayoriaEdad'
 import type { AuthResponse } from '@/types/auth'
 import { saludoLogin } from './auth/authHelpers'
 import { obtenerTokenSesion } from './sso/tokenSesionClerk'
+import { guardarAvisoErrorSso } from './sso/avisoErrorSso'
 import { sincronizarClerk, type SsoClerkPayload, type SsoClerkResultado } from './sso/ssoClerkSync'
 
 /**
@@ -33,22 +34,27 @@ export default function SSOComplete() {
   const [error, setError] = useState('')
   const [pendiente, setPendiente] = useState<{ token: string; payload: SsoClerkPayload; email: string } | null>(null)
 
+  // H-112: signOut() sin destino hace que Clerk recargue en «/» y pisa el navigate(). Se le pasa el destino real.
   const terminarOk = async (data: AuthResponse) => {
     login(data)
-    try { await signOut() } catch { /* ignore */ }
-    toast({ message: saludoLogin(data.rol, data.nombre, t), type: 'success' })
     const isNewUser = !data.empresaId && data.rol === 'USUARIO_FINAL'
-    navigate(isNewUser ? '/registrar-negocio' : '/', { replace: true })
+    const destino = isNewUser ? '/registrar-negocio' : '/'
+    try { await signOut({ redirectUrl: destino }) } catch { /* ignore */ }
+    toast({ message: saludoLogin(data.rol, data.nombre, t), type: 'success' })
+    navigate(destino, { replace: true })
   }
 
   const mensajeFallo = (r: Extract<SsoClerkResultado, { ok: false; requiereEdad: false }>) => {
     if (r.codigo === 'vinculo-conflicto') return t('login.googleVinculado')
     if (r.codigo === 'correo-no-verificado') return t('login.googleCorreoNoVerificado')
+    if (r.codigo === 'cuenta-protegida') return t('login.googleCuentaProtegida')
     return r.message
   }
 
+  // H-112: el toast se pierde en la recarga que hace Clerk al cerrar sesión; el motivo queda guardado y /login lo muestra.
   const fallar = async (msg: string) => {
-    try { await signOut() } catch { /* ignore */ }
+    guardarAvisoErrorSso(msg)
+    try { await signOut({ redirectUrl: '/login' }) } catch { /* ignore */ }
     toast({ message: msg, type: 'error' })
     navigate('/login', { replace: true })
   }

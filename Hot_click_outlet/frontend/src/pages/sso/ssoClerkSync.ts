@@ -17,8 +17,12 @@ export type SsoClerkResultado =
   | { ok: false; requiereEdad: true }
   | { ok: false; requiereEdad: false; message: string; codigo?: SsoClerkCodigoError }
 
-/** 409: la cuenta HotClick ya está vinculada a otro usuario de Clerk (P1-01). 401 con «correo verificado»: token sin `email_verified` (solo con el hotfix). */
-export type SsoClerkCodigoError = 'vinculo-conflicto' | 'correo-no-verificado'
+/**
+ * 409: la cuenta HotClick ya está vinculada a otro usuario de Clerk (P1-01). 401 con «correo verificado»: token sin
+ * `email_verified` (solo con el hotfix). 403: la cuenta existe con rol de negocio o admin y no acepta vincular login
+ * social (regla del servidor, H-112); la persona debe entrar con correo y contraseña.
+ */
+export type SsoClerkCodigoError = 'vinculo-conflicto' | 'correo-no-verificado' | 'cuenta-protegida'
 
 export async function sincronizarClerk(
   clerkToken: string,
@@ -45,6 +49,9 @@ export async function sincronizarClerk(
   }
   if (res.status === 409) {
     return { ok: false, requiereEdad: false, codigo: 'vinculo-conflicto', message: body.message || '' }
+  }
+  if (res.status === 403) {
+    return { ok: false, requiereEdad: false, codigo: 'cuenta-protegida', message: body.message || '' }
   }
   if (res.status === 401 && /verificad/i.test(body.message || '')) {
     return { ok: false, requiereEdad: false, codigo: 'correo-no-verificado', message: body.message || '' }
