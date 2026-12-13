@@ -50,6 +50,7 @@ public class JwtRequestFilter extends OncePerRequestFilter {
     private static final Pattern RUTAS_PERMITIDAS_SOLO_LECTURA =
         Pattern.compile("^/api/impersonacion/\\d+/(finalizar|escritura)$|^/api/auth/logout$");
     private static final Set<String> METODOS_ESCRITURA = Set.of("POST", "PUT", "PATCH", "DELETE");
+    private static final String RUTA_CLERK_SYNC = "/api/auth/clerk-sync";
     static final String MSG_SOLO_LECTURA =
         "Modo solo lectura: estás viendo este negocio como soporte. Para hacer cambios, habilitá el modo escritura con un motivo.";
 
@@ -76,14 +77,10 @@ public class JwtRequestFilter extends OncePerRequestFilter {
             } catch (JwtException | IllegalArgumentException e) {
                 // Invalid/tampered token
                 log.debug("[JWT] Invalid token from ip={}: {}", request.getRemoteAddr(), e.getMessage());
-                try {
-                    String ip = request.getRemoteAddr();
-                    auditService.logTokenRejected(ip,
-                        request.getHeader("User-Agent"),
-                        request.getServletPath(),
-                        e.getClass().getSimpleName());
-                    detectionService.recordInvalidJwt(ip);
-                } catch (Exception ae) { log.warn("audit error: {}", ae.getMessage()); }
+                // H-112: en clerk-sync el Bearer es de Clerk (lo valida el endpoint); no es un token propio rechazado.
+                if (!esTokenExternoEsperado(request)) {
+                    auditarTokenInvalido(request, e);
+                }
             }
         }
 
@@ -147,6 +144,26 @@ public class JwtRequestFilter extends OncePerRequestFilter {
             return;
         }
         chain.doFilter(request, response);
+    }
+
+    private void auditarTokenInvalido(HttpServletRequest request, Exception e) {
+        try {
+            String ip = request.getRemoteAddr();
+            auditService.logTokenRejected(ip,
+                request.getHeader("User-Agent"),
+                request.getServletPath(),
+                e.getClass().getSimpleName());
+            detectionService.recordInvalidJwt(ip);
+        } catch (Exception ae) { log.warn("audit error: {}", ae.getMessage()); }
+    }
+
+    /**
+     * Rutas donde el Bearer es un token de un proveedor externo que el propio endpoint valida.
+     * Que no lo podamos leer como token propio es lo esperado: no se audita como rechazo.
+     */
+    static boolean esTokenExternoEsperado(HttpServletRequest request) {
+        String ruta = request.getRequestURI().substring(request.getContextPath().length());
+        return "POST".equals(request.getMethod()) && RUTA_CLERK_SYNC.equals(ruta);
     }
 
     /** Un JWT válido de una cuenta no activa: se registra en la auditoría de tokens rechazados. */
