@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import Chip from '../Chip'
 import IconoFigma from '../IconoFigma'
@@ -7,15 +7,81 @@ import ThemeToggle from '@/components/ui/ThemeToggle'
 import MarcaComprador from './MarcaComprador'
 import { PLANES_DIRECTORIO, rutaDirectorioPlan } from '../negocios/negociosPublicos'
 import { rutaCategoria, useHeaderComprador } from './useHeaderComprador'
+import { navegacionV2Activa } from '@/config/featureFlags'
 
 type HeaderMovilProps = {
   onBuscarConFoto: () => void
 }
 
-/** Header móvil del comprador (Figma `7:3`). */
-export default function HeaderMovil({ onBuscarConFoto }: HeaderMovilProps) {
+/**
+ * Encabezado móvil del «Mixto 4» (con `VITE_FF_NAVEGACION_V2`): logo, botón oscuro del carrito y el buscador.
+ * Sin chips de planes ni de categorías (siguen en Categorías de la barra inferior, los filtros y la búsqueda).
+ */
+function HeaderMovilV2({ onBuscarConFoto }: HeaderMovilProps) {
   const { t } = useTranslation()
-  const { cantidadPedido, categorias, abrirBusqueda } = useHeaderComprador()
+  const { cantidadPedido } = useHeaderComprador()
+  // En el inicio el prototipo pone las pestañas justo debajo del logo y el buscador de cada pestaña después;
+  // la búsqueda general sigue en «Buscar» de la barra inferior.
+  const enInicio = useLocation().pathname === '/'
+
+  return (
+    <div className="flex flex-col gap-3 border-b border-hc-n-200 bg-hc-n-0 px-4 py-3 leading-[normal] lg:hidden">
+      <div className="flex items-center justify-between">
+        <MarcaComprador tamano="movil" />
+        <div className="flex items-center gap-1 text-hc-n-900">
+          <ThemeToggle className="min-h-11 min-w-11" />
+          <Link
+            to="/carrito"
+            aria-label={t('comprador.header.carrito', { count: cantidadPedido })}
+            className="relative flex size-11 items-center justify-center rounded-[12px] bg-hc-n-900 text-hc-n-0"
+          >
+            <IconoFigma src={ICONOS_COMPRADOR.headerCarrito} size={20} />
+            {cantidadPedido > 0 && (
+              <span className="absolute right-[-4px] top-[-4px] flex size-[18px] items-center justify-center rounded-full bg-hc-primary-boton text-[10px] font-bold text-hc-n-0">
+                {cantidadPedido}
+              </span>
+            )}
+          </Link>
+        </div>
+      </div>
+      {!enInicio && <BuscadorMovil onBuscarConFoto={onBuscarConFoto} texto={t('encabezadoV2.buscador')} />}
+    </div>
+  )
+}
+
+function BuscadorMovil({ onBuscarConFoto, texto }: HeaderMovilProps & { texto: string }) {
+  const { t } = useTranslation()
+  const { abrirBusqueda } = useHeaderComprador()
+  return (
+    <div className="flex w-full items-center gap-[10px] rounded-[12px] bg-hc-n-100 py-[6px] pl-[14px] pr-[6px]">
+      <button
+        type="button"
+        onClick={abrirBusqueda}
+        className="flex min-w-0 flex-1 items-center gap-[10px] text-left"
+      >
+        <IconoFigma src={ICONOS_COMPRADOR.buscador} size={20} className="text-hc-n-600" />
+        <span className="min-w-0 flex-1 truncate text-[14px] text-hc-n-600">{texto}</span>
+      </button>
+      <button
+        type="button"
+        onClick={onBuscarConFoto}
+        aria-label={t('comprador.header.buscarConFoto')}
+        className="flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-hc-n-0 text-hc-blue-600"
+      >
+        <IconoFigma src={ICONOS_COMPRADOR.buscarFoto} size={18} />
+      </button>
+    </div>
+  )
+}
+
+/** Header móvil del comprador (Figma `7:3`). Con la navegación nueva, el encabezado del «Mixto 4». */
+export default function HeaderMovil(props: HeaderMovilProps) {
+  return navegacionV2Activa() ? <HeaderMovilV2 {...props} /> : <HeaderMovilClasico {...props} />
+}
+
+function HeaderMovilClasico({ onBuscarConFoto }: HeaderMovilProps) {
+  const { t } = useTranslation()
+  const { cantidadPedido, categorias } = useHeaderComprador()
 
   return (
     <div className="flex flex-col gap-3 border-b border-hc-n-200 bg-hc-n-0 px-4 py-3 leading-[normal] lg:hidden">
@@ -45,26 +111,7 @@ export default function HeaderMovil({ onBuscarConFoto }: HeaderMovilProps) {
         </div>
       </div>
 
-      <div className="flex w-full items-center gap-[10px] rounded-[12px] bg-hc-n-100 py-[6px] pl-[14px] pr-[6px]">
-        <button
-          type="button"
-          onClick={abrirBusqueda}
-          className="flex min-w-0 flex-1 items-center gap-[10px] text-left"
-        >
-          <IconoFigma src={ICONOS_COMPRADOR.buscador} size={20} className="text-hc-n-600" />
-          <span className="min-w-0 flex-1 truncate text-[14px] text-hc-n-600">
-            {t('comprador.header.buscadorMovil')}
-          </span>
-        </button>
-        <button
-          type="button"
-          onClick={onBuscarConFoto}
-          aria-label={t('comprador.header.buscarConFoto')}
-          className="flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-hc-n-0 text-hc-blue-600"
-        >
-          <IconoFigma src={ICONOS_COMPRADOR.buscarFoto} size={18} />
-        </button>
-      </div>
+      <BuscadorMovil onBuscarConFoto={onBuscarConFoto} texto={t('comprador.header.buscadorMovil')} />
 
       <nav aria-label={t('comprador.header.categoriasAria')} className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
         {PLANES_DIRECTORIO.map((p) => (
