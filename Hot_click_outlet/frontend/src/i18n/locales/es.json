@@ -5349,5 +5349,10 @@
     "EDITOR": { "label": "Empleado", "desc": "Vende en la caja, atiende pedidos y maneja productos y stock. No ve tu plan, tu dinero ni el equipo" },
     "LECTOR": { "label": "Empleado · solo lectura", "desc": "Mira pedidos, productos y stock sin cambiar nada" },
     "CAJERO": { "label": "Empleado · solo caja", "desc": "Solo cobra en la caja (POS)" }
+  },
+  "abrirNegocioCuenta": {
+    "titulo": "¿Tenés un negocio?",
+    "texto": "Vendé tus productos en HotClick",
+    "boton": "Abrir mi negocio"
   }
 }
