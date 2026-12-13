@@ -46,6 +46,8 @@ async function sesionDueño(page: Page, onPut?: (body: Record<string, unknown>) 
     localStorage.setItem('hotclick-auth', JSON.stringify(auth))
     localStorage.setItem('hc-admin-tour-v4-done', '1')
     localStorage.setItem('hotclick-setup-dismissed', '1')
+    // Sin esto el modal «Bienvenido… Empezar guías» del asistente tapa el botón Continuar.
+    localStorage.setItem('hc-mm-v1-off', '1')
     localStorage.setItem('hotclick-cookie-consent', JSON.stringify({
       analytics: false,
       functional: true,

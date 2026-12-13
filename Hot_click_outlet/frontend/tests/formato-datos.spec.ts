@@ -11,6 +11,8 @@ async function preparar(page: Page) {
   )
   await page.addInitScript(() => {
     localStorage.setItem('hc-cart-email', 'visto@example.com')
+    // Sin consentimiento previo el aviso de cookies tapa el pie fijo a 560 px y el clic no llega.
+    localStorage.setItem('hotclick-cookie-consent', JSON.stringify({ analytics: false, functional: true, timestamp: Date.now() }))
     localStorage.setItem('hotclick-cart', JSON.stringify({
       state: { items: [{ id: 1, nombre: 'Mouse', precio: 6200, cantidad: 2, stock: 4 }], cartUpdatedAt: Date.now() },
       version: 0,

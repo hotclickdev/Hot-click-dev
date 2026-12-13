@@ -72,7 +72,9 @@ test('ver más del catálogo usa chevron SVG y sigue filtrando', async ({ page }
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/productos', { waitUntil: 'domcontentloaded' })
   // d3e92811f: «Solo con stock» viene marcado y con un filtro activo el catálogo es una grilla plana.
-  await page.getByRole('checkbox', { name: 'Solo con stock' }).uncheck()
+  // El checkbox es sr-only (no recibe clics): se quita con la ficha del filtro activo.
+  await page.getByRole('button', { name: 'Quitar filtro Solo con stock' }).click()
+  await expect(page.getByRole('checkbox', { name: 'Solo con stock' })).not.toBeChecked()
   const verMas = page.getByRole('button', { name: 'Ver más' })
   await expect(verMas).toBeVisible()
   await expect(verMas.locator('svg')).toHaveCount(1)

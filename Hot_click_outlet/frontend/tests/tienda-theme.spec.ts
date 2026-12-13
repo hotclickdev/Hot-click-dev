@@ -58,7 +58,8 @@ test.describe('Tienda tenant — theme', () => {
     await expect(header.getByText('en HotClick', { exact: true })).toBeVisible()
     await expect(page.getByText('Hecho en Costa Rica')).toBeVisible()
     await expect(page.getByText('Demo Store · tienda en')).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Ir a HotClick' })).toHaveAttribute('href', '/')
+    // 488f02511 (bloque 5 Figma): el pie enlaza «HotClick» sin aria-label «Ir a HotClick».
+    await expect(page.getByRole('contentinfo').getByRole('link', { name: 'HotClick', exact: true })).toHaveAttribute('href', '/')
     await expect(page.getByRole('button', { name: 'Agregar al pedido' })).toBeVisible()
     await expect(shell).not.toHaveClass(/bg-gray-50/)
 
