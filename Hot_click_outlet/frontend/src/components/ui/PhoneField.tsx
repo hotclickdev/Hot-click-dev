@@ -1,6 +1,6 @@
 import { PhoneInput } from 'react-international-phone'
 import 'react-international-phone/style.css'
-import { PHONE_FIELD_COUNTRIES } from './phoneFieldCountries'
+import { PHONE_FIELD_COUNTRIES, PHONE_FIELD_FLAGS } from './phoneFieldCountries'
 import { pegadoTelefonoCR } from '@/utils/telefono'
 import './PhoneField.css'
 import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react'
@@ -72,6 +72,7 @@ export default function PhoneField({
       <PhoneInput
         defaultCountry={defaultCountry}
         countries={PHONE_FIELD_COUNTRIES}
+        flags={PHONE_FIELD_FLAGS}
         value={value}
         onChange={onChange}
         disabled={disabled}
