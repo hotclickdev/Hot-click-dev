@@ -2,6 +2,7 @@ package com.hotclick.scheduler;
 
 import com.hotclick.model.PayoutRequest;
 import com.hotclick.repository.EmpresaRepository;
+import com.hotclick.service.EncargoService;
 import com.hotclick.service.InventoryForecastService;
 import com.hotclick.service.SuscripcionService;
 import com.hotclick.service.fiscal.facturanegocio.FacturaNegocioCalculo;
@@ -35,8 +36,9 @@ import java.util.function.Supplier;
  * y de la factura del negocio (1 y 16). {@code hoyDatos} es el día en que viven los datos; el guion que envejece la base 1 día por ciclo
  * los mantiene en el día real, así que por defecto es hoy. Sin ese guion, quien llama pasa {@code hoyDatos = fecha}.
  *
- * <p>Fuera de este recorrido: retención de datos y carritos abandonados (solo tienen el método con ShedLock;
- * siguen con su cron normal), y la aprobación automática de pagos a negocios (hoy no hace nada).
+ * <p>De la retención de datos (02:30) solo entra el vencimiento de encargos aprobados sin pagar, que es lógica de
+ * negocio. Fuera de este recorrido: el resto de la retención y los carritos abandonados (solo tienen el método con
+ * ShedLock; siguen con su cron normal), y la aprobación automática de pagos a negocios (hoy no hace nada).
  */
 @Service
 @Profile("sim & (dev | test) & !prod & !production & !staging")
@@ -53,6 +55,7 @@ public class SimAvanzarDiaService {
     private final LiquidacionWalletScheduler liquidacionScheduler;
     private final EmpresaRepository empresas;
     private final InventoryForecastService pronostico;
+    private final EncargoService encargos;
 
     @SuppressWarnings("java:S107") // un colaborador por job diario; agruparlos solo escondería el orden
     public SimAvanzarDiaService(FacturaNegocioGeneracionService facturaNegocio,
@@ -63,7 +66,8 @@ public class SimAvanzarDiaService {
                                 WalletLiquidacionService liquidacion,
                                 LiquidacionWalletScheduler liquidacionScheduler,
                                 EmpresaRepository empresas,
-                                InventoryForecastService pronostico) {
+                                InventoryForecastService pronostico,
+                                EncargoService encargos) {
         this.facturaNegocio = facturaNegocio;
         this.renovaciones = renovaciones;
         this.suscripciones = suscripciones;
@@ -73,13 +77,16 @@ public class SimAvanzarDiaService {
         this.liquidacionScheduler = liquidacionScheduler;
         this.empresas = empresas;
         this.pronostico = pronostico;
+        this.encargos = encargos;
     }
 
     /** Devuelve, en orden, el resultado de cada paso. Un paso que falla no detiene los siguientes. */
     public Map<String, Object> avanzarDia(LocalDate fecha, LocalDate hoyDatos) {
         Map<String, Object> pasos = new LinkedHashMap<>();
         paso(pasos, "facturaNegocio", () -> facturaDelNegocio(fecha, hoyDatos));
-        paso(pasos, "renovaciones", () -> renovaciones.generarRenovaciones(hoyDatos));
+        // La retención de las 02:30 marca VENCIDO el encargo aprobado sin pagar; sin este paso nunca vence en la simulación.
+        paso(pasos, "encargosVencidos", encargos::marcarVencidos);
+        paso(pasos, "renovaciones",() -> renovaciones.generarRenovaciones(hoyDatos));
         paso(pasos, "trialsVencidos", suscripciones::expirarTrialsVencidos);
         paso(pasos, "pastDueVencidos", suscripciones::expirarPastDueVencidos);
         paso(pasos, "cancelacionesVencidas", suscripciones::cerrarCancelacionesVencidas);
