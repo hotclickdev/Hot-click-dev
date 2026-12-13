@@ -104,31 +104,35 @@ test.describe('Productos: composición por página (MODO = página % 3)', () => 
     await page.setViewportSize({ width: 1280, height: 900 })
     await mock(page)
     await page.goto('/?vista=productos')
-    const grilla = page.locator('ul[data-modo]')
+    const grilla = page.locator('[data-modo]')
+    const fila = grilla.locator('[data-composicion]')
 
-    // Página 1: A, producto grande «Elegido de la semana» y banner de tienda; las dos filas de arriba.
+    // Página 1: A, fila con «Elegido de la semana» y banner de tienda, lado a lado en PC; las dos filas de arriba.
     await expect(grilla).toHaveAttribute('data-modo', 'A')
-    await expect(page.getByText('Elegido de la semana')).toBeVisible()
-    await expect(page.getByRole('region', { name: /^Conocé a Tienda/ })).toBeVisible()
+    await expect(fila.getByText('Elegido de la semana')).toBeVisible()
+    await expect(fila.getByRole('region', { name: /^Conocé a Tienda/ })).toBeVisible()
+    const [izq, der] = await fila.locator(':scope > div').all()
+    expect(Math.abs(((await izq.boundingBox())?.y ?? 0) - ((await der.boundingBox())?.y ?? 1))).toBeLessThan(2)
+    await expect(grilla.locator('ul[data-muro] > li').first()).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Las favoritas' })).toBeVisible()
     await expect(page.getByText('IVA incluido').first()).toBeVisible()
     await expect(page.getByText(/envío gratis/i)).toHaveCount(0)
 
-    // Página 2: B, fila de contenido «Detrás de cada negocio» y lista.
+    // Página 2: B, «Detrás del negocio» y la lista «Seleccionados para vos».
     await page.getByRole('button', { name: 'Siguiente' }).click()
     await expect(page).toHaveURL(/page=2/)
     await expect(grilla).toHaveAttribute('data-modo', 'B')
-    await expect(grilla.getByRole('heading', { name: 'Detrás de cada negocio' })).toBeVisible()
-    await expect(grilla.getByRole('link', { name: /La historia de la finca/ })).toBeVisible()
-    await expect(page.getByRole('region', { name: 'Más para mirar' })).toBeVisible()
+    await expect(fila.getByRole('heading', { name: 'Detrás del negocio' })).toBeVisible()
+    await expect(fila.getByRole('link', { name: /La historia de la finca/ })).toBeVisible()
+    await expect(fila.getByRole('region', { name: 'Seleccionados para vos' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Ofertas de la semana' })).toHaveCount(0)
 
-    // Página 3: C, categoría para descubrir y un producto grande «Recomendado».
+    // Página 3: C, «Descubrí otra categoría» y un producto grande «Recomendado».
     await page.getByRole('button', { name: 'Siguiente' }).click()
     await expect(page).toHaveURL(/page=3/)
     await expect(grilla).toHaveAttribute('data-modo', 'C')
-    await expect(page.getByRole('region', { name: 'Para descubrir' })).toBeVisible()
-    await expect(page.getByText('Recomendado', { exact: true })).toBeVisible()
+    await expect(fila.getByRole('region', { name: 'Descubrí otra categoría' })).toBeVisible()
+    await expect(fila.getByText('Recomendado', { exact: true })).toBeVisible()
     // La pestaña sigue en la URL al paginar.
     await expect(page).toHaveURL(/vista=productos/)
   })
@@ -152,6 +156,32 @@ test.describe('Productos: composición por página (MODO = página % 3)', () => 
     await expect(page.getByRole('dialog')).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
+
+  test('celular: muro en cascada y filtro simple de ofertas y precio, un toque cada uno', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await mock(page)
+    await page.goto('/?vista=productos')
+    const rapido = page.getByRole('group', { name: 'Filtro rápido de productos' })
+
+    // Muro: dos columnas con tarjetas de alto distinto, así las columnas quedan desparejas.
+    const tarjetas = page.locator('ul[data-muro] > li')
+    await expect(tarjetas.first()).toBeVisible()
+    const alturas = await tarjetas.evaluateAll((li) => li.slice(0, 4).map((x) => Math.round(x.getBoundingClientRect().height)))
+    expect(new Set(alturas).size).toBeGreaterThan(1)
+
+    // Ofertas: un toque filtra, otro lo quita.
+    await rapido.getByRole('button', { name: 'Ofertas' }).click()
+    await expect(rapido.getByRole('button', { name: 'Ofertas' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByText(/^5 productos/)).toBeVisible()
+    await rapido.getByRole('button', { name: 'Ofertas' }).click()
+    await expect(page.getByText(/^60 productos/)).toBeVisible()
+
+    // Precio: «Hasta ₡…» se activa con un toque y aparece como filtro activo.
+    const tope = rapido.getByRole('button', { name: /^Hasta/ }).first()
+    await tope.click()
+    await expect(tope).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('list', { name: 'Filtros activos' })).toBeVisible()
   })
 })
 

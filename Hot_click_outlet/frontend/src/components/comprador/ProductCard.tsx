@@ -21,6 +21,8 @@ type ProductCardProps = {
   product: Producto
   className?: string
   priority?: boolean
+  /** Muro en cascada del celular («Mixto 4»): en pantallas chicas la foto es 4:5 en vez de 1:1. */
+  fotoAlta?: boolean
 }
 
 const CLASE_INSIGNIA = 'absolute left-2 top-2 rounded-full px-2 py-[3px] text-[11px] font-semibold leading-[13px]'
@@ -36,7 +38,7 @@ const COLOR_INSIGNIA = {
  * La foto ocupa todo el ancho de la tarjeta, borde incluido, como en Figma: 1 + 167 + 111 + 1 = 280.
  * El favorito (right-1.5) parte del borde interior: queda a 8 px del borde de la foto, que sobresale 2 px.
  */
-export default function ProductCard({ product, className = '', priority = false }: ProductCardProps) {
+export default function ProductCard({ product, className = '', priority = false, fotoAlta = false }: ProductCardProps) {
   const { t } = useTranslation()
   const agregar = useAgregarAlPedido()
   const toggleFavorito = useWishlistStore((s) => s.toggle)
@@ -53,7 +55,7 @@ export default function ProductCard({ product, className = '', priority = false 
 
   return (
     <article className={`relative flex flex-col overflow-hidden rounded-[14px] border border-hc-n-200 bg-hc-n-0 ${className}`}>
-      <Link to={destino} state={{ product }} className="relative block aspect-square w-[calc(100%+2px)] shrink-0 overflow-hidden bg-hc-n-100" tabIndex={-1} aria-hidden="true">
+      <Link to={destino} state={{ product }} className={`relative block aspect-square ${fotoAlta ? 'max-sm:aspect-[4/5]' : ''} w-[calc(100%+2px)] shrink-0 overflow-hidden bg-hc-n-100`} tabIndex={-1} aria-hidden="true">
         {foto ? (
           <ImagenLiviana src={foto} anchos={ANCHOS_TARJETA} sizes={SIZES_TARJETA} alt="" className="size-full object-cover" loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} />
         ) : (

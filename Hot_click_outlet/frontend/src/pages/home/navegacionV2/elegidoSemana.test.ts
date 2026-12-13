@@ -41,7 +41,7 @@ async function paginaDelServidor(content: FilaServidor[]): Promise<Producto[]> {
   return Array.isArray(page) ? page : page.content ?? []
 }
 
-const grandes = (b: ReturnType<typeof componerPagina>) => b.filter((x) => x.tipo === 'grande')
+const grandes = (b: ReturnType<typeof componerPagina>) => b.piezas.filter((x) => x.tipo === 'grande')
 
 describe('distintivo «Elegido de la semana» / «Recomendado»', () => {
   it('sin ningún destacado no hay distintivo en ningún modo (antes iba fijo en el 1.º y el 6.º)', async () => {
@@ -50,7 +50,7 @@ describe('distintivo «Elegido de la semana» / «Recomendado»', () => {
     for (const modo of ['A', 'B', 'C'] as const) {
       const b = componerPagina(items, modo)
       expect(grandes(b), modo).toEqual([])
-      expect(b.filter((x) => x.tipo === 'producto' || x.tipo === 'lista').length).toBeGreaterThan(0)
+      expect(b.productos.length).toBeGreaterThan(0)
     }
   })
 
@@ -67,8 +67,9 @@ describe('distintivo «Elegido de la semana» / «Recomendado»', () => {
     const [grande] = grandes(b)
     expect(grande).toMatchObject({ etiqueta: 'recomendado' })
     expect(grande?.tipo === 'grande' && grande.producto.nombre).toBe('Producto 11')
-    const sexto = b.filter((x) => x.tipo === 'producto')[5]
-    expect(sexto?.tipo === 'producto' && sexto.producto.nombre).toBe('Producto 6')
+    // El muro sigue en el orden de la lista, sin el destacado.
+    expect(b.productos[5]?.nombre).toBe('Producto 6')
+    expect(b.productos.map((p) => p.nombre)).not.toContain('Producto 11')
   })
 
   it('con varios destacados toma el primero de la página y deja el resto en su orden', () => {

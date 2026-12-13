@@ -196,11 +196,11 @@
       "bannerTienda": "Meet {{tienda}}",
       "bannerTiendaNota": "See what they have in their store",
       "verTienda": "View store",
-      "descubri": "To discover",
+      "descubri": "Discover another category",
       "verCategoria": "View {{categoria}}",
       "cantidad_one": "{{count}} product",
       "cantidad_other": "{{count}} products",
-      "listaTitulo": "More to browse",
+      "listaTitulo": "Picked for you",
       "agregar": "Add",
       "paginacionAria": "Product pages",
       "paginaDe": "Page {{actual}} of {{total}}",
@@ -208,7 +208,10 @@
       "siguiente": "Next",
       "vacio": "We found no products with those filters.",
       "cargando": "Loading products",
-      "errorCarga": "We couldn't load the products. Check your connection."
+      "errorCarga": "We couldn't load the products. Check your connection.",
+      "filtroRapidoAria": "Quick product filter",
+      "soloOfertas": "Deals",
+      "detrasNegocio": "Behind the business"
     },
     "explorar": {
       "tiendaDestacada": "Featured store",

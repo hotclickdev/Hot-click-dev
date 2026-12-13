@@ -18,16 +18,16 @@ export function ProductoGrande({ producto, etiqueta }: { producto: Producto; eti
   const tienda = nombreVendedor(producto)
   const agotado = tarjetaAgotada(producto)
   return (
-    <article className="col-span-2 flex overflow-hidden rounded-[14px] border border-hc-n-200 bg-hc-n-0 max-sm:flex-col">
+    <article className="flex h-full w-full overflow-hidden rounded-[14px] border border-hc-n-200 bg-hc-n-0 max-sm:flex-col">
       {foto && (
-        <Link to={`/productos/${producto.id}`} state={{ product: producto }} tabIndex={-1} aria-hidden="true" className="block aspect-square bg-hc-n-100 sm:w-[170px] sm:shrink-0">
-          <ImagenLiviana src={foto} anchos={[240, 360, 480]} sizes="(min-width: 640px) 170px, 100vw" alt="" className="size-full object-cover" />
+        <Link to={`/productos/${producto.id}`} state={{ product: producto }} tabIndex={-1} aria-hidden="true" className="block aspect-square bg-hc-n-100 sm:w-[200px] sm:shrink-0 lg:w-[45%]">
+          <ImagenLiviana src={foto} anchos={[240, 360, 480, 640]} sizes="(min-width: 1024px) 280px, (min-width: 640px) 200px, 100vw" alt="" className="size-full object-cover" />
         </Link>
       )}
       <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 p-4">
         <div className="flex flex-col gap-1">
-          <p className="text-[12px] font-semibold leading-[normal] text-hc-n-600">{t(`navegacionV2.productos.${etiqueta}`)}</p>
-          <Link to={`/productos/${producto.id}`} state={{ product: producto }} className="line-clamp-2 font-display text-[17px] font-bold leading-[22px] text-hc-n-900">{producto.nombre}</Link>
+          <p className="text-[12px] font-semibold uppercase leading-[normal] tracking-[0.04em] text-hc-n-600">{t(`navegacionV2.productos.${etiqueta}`)}</p>
+          <Link to={`/productos/${producto.id}`} state={{ product: producto }} className="line-clamp-2 font-display text-[17px] font-bold leading-[22px] text-hc-n-900 lg:text-[22px] lg:leading-[28px]">{producto.nombre}</Link>
           {tienda && <p className="truncate text-[12px] leading-[normal] text-hc-n-600">{t('navegacionV2.productos.deTienda', { tienda })}</p>}
         </div>
         <div className="flex items-end justify-between gap-3">
@@ -53,16 +53,15 @@ export function BannerTienda({ tienda }: { tienda: TiendaBanner }) {
     return foto ? [{ p, foto }] : []
   })
   return (
-    <section aria-label={t('navegacionV2.productos.bannerTienda', { tienda: tienda.nombre })} className="col-span-full flex flex-col gap-3 rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-4 sm:flex-row sm:items-center sm:justify-between">
+    <section aria-label={t('navegacionV2.productos.bannerTienda', { tienda: tienda.nombre })} className="flex h-full w-full flex-col justify-between gap-4 rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-4 lg:p-6">
       <div className="flex min-w-0 flex-col gap-1">
-        <h3 className="truncate font-display text-[17px] font-bold leading-[normal] text-hc-n-900">{t('navegacionV2.productos.bannerTienda', { tienda: tienda.nombre })}</h3>
+        <h3 className="truncate font-display text-[17px] font-bold leading-[normal] text-hc-n-900 lg:text-[22px]">{t('navegacionV2.productos.bannerTienda', { tienda: tienda.nombre })}</h3>
         <p className="text-[13px] leading-[normal] text-hc-n-600">{t('navegacionV2.productos.bannerTiendaNota')}</p>
-        <Link to={`/tienda/${encodeURIComponent(tienda.slug)}`} className="pt-1 text-[13px] font-semibold text-hc-blue-600">{t('navegacionV2.productos.verTienda')}</Link>
       </div>
       {conFoto.length > 0 && (
         <ul className="flex gap-2">
           {conFoto.map(({ p, foto }) => (
-            <li key={p.id} className="size-16 overflow-hidden rounded-[10px] bg-hc-n-100">
+            <li key={p.id} className="size-16 overflow-hidden rounded-[10px] bg-hc-n-100 lg:size-24">
               <Link to={`/productos/${p.id}`} state={{ product: p }} aria-label={p.nombre} className="block size-full">
                 <ImagenLiviana src={foto} anchos={[128, 192]} sizes="64px" alt="" className="size-full object-cover" />
               </Link>
@@ -70,6 +69,7 @@ export function BannerTienda({ tienda }: { tienda: TiendaBanner }) {
           ))}
         </ul>
       )}
+      <Link to={`/tienda/${encodeURIComponent(tienda.slug)}`} className={`self-start ${BOTON_ROJO}`}>{t('navegacionV2.productos.verTienda')}</Link>
     </section>
   )
 }
@@ -80,8 +80,8 @@ export function ListaCompacta({ productos }: { productos: Producto[] }) {
   const agregar = useAgregarAlPedido()
   if (productos.length === 0) return null
   return (
-    <section aria-label={t('navegacionV2.productos.listaTitulo')} className="col-span-full flex flex-col rounded-[14px] border border-hc-n-200 bg-hc-n-0">
-      <h3 className="px-4 pt-3 font-display text-[15px] font-bold leading-[normal] text-hc-n-900">{t('navegacionV2.productos.listaTitulo')}</h3>
+    <section aria-label={t('navegacionV2.productos.listaTitulo')} className="flex h-full w-full flex-col rounded-[14px] border border-hc-n-200 bg-hc-n-0">
+      <h3 className="px-4 pt-3 font-display text-[15px] lg:pt-4 lg:text-[18px] font-bold leading-[normal] text-hc-n-900">{t('navegacionV2.productos.listaTitulo')}</h3>
       <ul className="flex flex-col divide-y divide-hc-n-200">
         {productos.map((p) => {
           const foto = fotoProducto(p)
@@ -117,13 +117,13 @@ export function ListaCompacta({ productos }: { productos: Producto[] }) {
 export function CategoriaParaDescubrir({ categoria, onElegir }: { categoria: CategoriaDestacada; onElegir: (id: string) => void }) {
   const { t } = useTranslation()
   return (
-    <section aria-label={t('navegacionV2.productos.descubri')} className="col-span-2 flex flex-col justify-between gap-3 rounded-[14px] border border-hc-n-200 bg-hc-n-50 p-4">
+    <section aria-label={t('navegacionV2.productos.descubri')} className="flex h-full w-full flex-col justify-between gap-4 rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-4 lg:p-6">
       <div className="flex flex-col gap-1">
-        <p className="text-[12px] font-semibold leading-[normal] text-hc-n-600">{t('navegacionV2.productos.descubri')}</p>
-        <h3 className="font-display text-[20px] font-extrabold leading-[24px] text-hc-n-900">{categoria.nombre}</h3>
+        <p className="text-[12px] font-semibold uppercase leading-[normal] tracking-[0.04em] text-hc-n-600">{t('navegacionV2.productos.descubri')}</p>
+        <h3 className="font-display text-[22px] font-extrabold leading-[28px] text-hc-n-900 lg:text-[30px] lg:leading-[36px]">{categoria.nombre}</h3>
         <p className="text-[13px] leading-[normal] text-hc-n-600">{t('navegacionV2.productos.cantidad', { count: categoria.cantidad })}</p>
       </div>
-      <button type="button" onClick={() => onElegir(categoria.id)} className="self-start text-[14px] font-semibold text-hc-blue-600">
+      <button type="button" onClick={() => onElegir(categoria.id)} className={`self-start ${BOTON_ROJO}`}>
         {t('navegacionV2.productos.verCategoria', { categoria: categoria.nombre })}
       </button>
     </section>

@@ -196,11 +196,11 @@
       "bannerTienda": "Conocé a {{tienda}}",
       "bannerTiendaNota": "Mirá lo que tiene en su tienda",
       "verTienda": "Ver tienda",
-      "descubri": "Para descubrir",
+      "descubri": "Descubrí otra categoría",
       "verCategoria": "Ver {{categoria}}",
       "cantidad_one": "{{count}} producto",
       "cantidad_other": "{{count}} productos",
-      "listaTitulo": "Más para mirar",
+      "listaTitulo": "Seleccionados para vos",
       "agregar": "Agregar",
       "paginacionAria": "Páginas de productos",
       "paginaDe": "Página {{actual}} de {{total}}",
@@ -208,7 +208,10 @@
       "siguiente": "Siguiente",
       "vacio": "No encontramos productos con esos filtros.",
       "cargando": "Cargando productos",
-      "errorCarga": "No pudimos cargar los productos. Verificá tu conexión."
+      "errorCarga": "No pudimos cargar los productos. Verificá tu conexión.",
+      "filtroRapidoAria": "Filtro rápido de productos",
+      "soloOfertas": "Ofertas",
+      "detrasNegocio": "Detrás del negocio"
     },
     "explorar": {
       "tiendaDestacada": "Tienda destacada",
