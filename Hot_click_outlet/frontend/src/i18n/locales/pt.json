@@ -172,6 +172,10 @@
     "cupoLlenoTitle": "As {{limite}} vagas de {{periodo}} grátis já foram ocupadas",
     "cupoLlenoHint": "Você pode se cadastrar do mesmo jeito. Para publicar no catálogo, ative PYME ou Negocio Plus no Sistema."
   },
+  "encabezadoV2": {
+    "buscador": "Busque uma loja ou um produto",
+    "tuPedido": "Seu pedido"
+  },
   "navegacionV2": {
     "pestanas": {
       "aria": "Seções do início",

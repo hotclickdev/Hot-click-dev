@@ -172,6 +172,10 @@
     "cupoLlenoTitle": "The {{limite}} slots of {{periodo}} free are taken",
     "cupoLlenoHint": "You can still sign up. To publish in the catalog, activate PYME or Negocio Plus in Sistema."
   },
+  "encabezadoV2": {
+    "buscador": "Search for a store or a product",
+    "tuPedido": "Your order"
+  },
   "navegacionV2": {
     "pestanas": {
       "aria": "Home sections",
