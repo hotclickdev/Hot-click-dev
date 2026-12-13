@@ -1,8 +1,6 @@
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { fotoProducto } from '@/components/comprador/productCardHelpers'
-import { textoPrecioProducto } from '@/utils/precioProducto'
 import AvatarTienda from '@/pages/home/navegacionV2/AvatarTienda'
 import type { Producto } from '@/types/producto'
 import {
@@ -10,6 +8,7 @@ import {
   type Provincia, type SlugProvincia, type TiendaProvincia,
 } from './provinciasHelpers'
 import { NumeroBloque } from './NumeroBloque'
+import { FilaProductos } from './FilaProductos'
 
 type Props = { provincias: Provincia[]; catalogo: Producto[] }
 
@@ -80,23 +79,7 @@ function TarjetaTiendaProvincia({ tienda, catalogo }: Readonly<{ tienda: TiendaP
       </div>
       {productos.length > 0 && (
         <>
-          <ul className="grid grid-cols-4 gap-2">
-            {productos.map((p) => {
-              const foto = fotoProducto(p)
-              return (
-                <li key={p.id} className="flex min-w-0 flex-col gap-[3px]">
-                  <Link to={`/productos/${p.id}`} aria-label={p.nombre} className="block overflow-hidden rounded-[8px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-hc-blue-600">
-                    {foto ? (
-                      <img src={foto} alt="" loading="lazy" decoding="async" className="aspect-square w-full object-cover" />
-                    ) : (
-                      <span className="line-clamp-3 flex aspect-square w-full items-center justify-center rounded-[8px] border border-hc-n-200 p-1 text-center text-[10px] leading-[12px] text-hc-n-900">{p.nombre}</span>
-                    )}
-                  </Link>
-                  <span className="truncate text-[11px] font-bold leading-[14px] text-hc-n-900">{textoPrecioProducto(p)}</span>
-                </li>
-              )
-            })}
-          </ul>
+          <FilaProductos productos={productos} claseGrilla="grid grid-cols-4 gap-2" />
           <p className="text-[10px] leading-[12px] text-hc-n-600">{t('marcasV2.ivaIncluido')}</p>
         </>
       )}

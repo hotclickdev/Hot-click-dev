@@ -1,8 +1,7 @@
 import { useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { fotoProducto } from '@/components/comprador/productCardHelpers'
-import { textoPrecioProducto } from '@/utils/precioProducto'
+import { FilaProductos } from './FilaProductos'
 import { INICIALES_POR_COLECCION, iniciales, type Coleccion } from './coleccionesHelpers'
 
 /** Colores de las iniciales: solo tokens neutros y el azul de marca (un único acento por tarjeta). */
@@ -46,23 +45,7 @@ export default function TarjetaColeccion({ coleccion }: Readonly<{ coleccion: Co
           <h3 id={idTitulo} className="font-display text-[14px] font-bold leading-[18px] text-hc-n-900 lg:text-[15px]">{t(`marcasV2.colecciones.${clave}.nombre`)}</h3>
           <p className="line-clamp-2 text-[11px] leading-[14px] text-hc-n-600 lg:text-[12px] lg:leading-[16px]">{t(`marcasV2.colecciones.${clave}.descripcion`)}</p>
         </div>
-        <ul className="grid grid-cols-3 gap-[6px]">
-          {productos.map((p) => {
-            const foto = fotoProducto(p)
-            return (
-              <li key={p.id} className="flex min-w-0 flex-col gap-[3px]">
-                <Link to={`/productos/${p.id}`} aria-label={p.nombre} className="block overflow-hidden rounded-[8px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-hc-blue-600">
-                  {foto ? (
-                    <img src={foto} alt="" loading="lazy" decoding="async" className="aspect-square w-full object-cover" />
-                  ) : (
-                    <span className="line-clamp-3 flex aspect-square w-full items-center justify-center rounded-[8px] border border-hc-n-200 p-1 text-center text-[10px] leading-[12px] text-hc-n-900">{p.nombre}</span>
-                  )}
-                </Link>
-                <span className="truncate text-[11px] font-bold leading-[14px] text-hc-n-900">{textoPrecioProducto(p)}</span>
-              </li>
-            )
-          })}
-        </ul>
+        <FilaProductos productos={productos} claseGrilla="grid grid-cols-3 gap-[6px]" />
         <p className="text-[10px] leading-[12px] text-hc-n-600">{t('marcasV2.ivaIncluido')}</p>
         {tiendas.length > 0 && (
           <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
