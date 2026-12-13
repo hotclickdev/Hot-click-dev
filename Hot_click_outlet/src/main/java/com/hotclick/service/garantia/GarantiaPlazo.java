@@ -5,6 +5,7 @@ import com.hotclick.utils.Constants;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -28,7 +29,7 @@ public final class GarantiaPlazo {
     public static LocalDate fechaBase(Pedido pedido) {
         if (pedido == null) return null;
         if (pedido.getFechaEntregaReal() != null) return pedido.getFechaEntregaReal();
-        String estado = pedido.getEstadoPedido() != null ? pedido.getEstadoPedido().trim().toUpperCase() : "";
+        String estado = pedido.getEstadoPedido() != null ? pedido.getEstadoPedido().trim().toUpperCase(Locale.ROOT) : "";
         if (!ESTADOS_ENTREGADOS.contains(estado)) return null;
         if (pedido.getFechaEnvio() != null) return pedido.getFechaEnvio().toLocalDate();
         return pedido.getFechaPedido() != null ? pedido.getFechaPedido().toLocalDate() : null;
