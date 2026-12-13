@@ -9,6 +9,7 @@ import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.service.pedido.PedidoDespachoVerificador;
 import com.hotclick.service.pedido.PedidoDetailMapper;
 import com.hotclick.service.pedido.PedidoEstadoMaquina;
+import com.hotclick.service.pedido.PedidoFechaEntrega;
 import com.hotclick.service.pedido.PedidoPagoManualService;
 import com.hotclick.service.pedido.PedidoManualFactory;
 import com.hotclick.service.pedido.PedidoNotificacionAppender;
@@ -82,6 +83,7 @@ public class PedidoService {
             pedido.setEstadoPedido(Constants.PEDIDO_PENDIENTE);
         }
         pedido.setEstado(Constants.ESTADO_ACTIVO);
+        PedidoFechaEntrega.registrarSiEntregado(pedido); // venta que nace ENTREGADO
         Pedido saved = pedidoRepository.save(pedido);
 
         String cliente = nombreClienteTelegram(saved);
@@ -187,6 +189,7 @@ public class PedidoService {
             pagoCancelacion.cerrarPagoOnvoAntesDeCancelar(pedido);
         }
         pedido.setEstadoPedido(nuevoEstado);
+        PedidoFechaEntrega.registrarSiEntregado(pedido);
         if (liberarReserva && pedido.getStockReservadoEn() != null) {
             // fix2: el pedido ya está bloqueado (FOR UPDATE) y, si hubo pago, el pago antes que él. Un solo lock de
             // productos ordenado, sin catch por línea. Solo ESTE pedido (no se amplía la cancelación al grupo).

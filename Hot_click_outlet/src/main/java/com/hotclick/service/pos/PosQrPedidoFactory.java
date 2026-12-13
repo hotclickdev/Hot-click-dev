@@ -123,6 +123,7 @@ public class PosQrPedidoFactory {
         pedido.setEmpresa(empresa);
         pedido.setOrigen(OrigenPedido.POS.codigo());
         pedido.setEstadoPedido("ENTREGADO");
+        com.hotclick.service.pedido.PedidoFechaEntrega.registrarSiEntregado(pedido);
         pedido.setMetodoEnvio("RETIRO");
         pedido.setMetodoPago(metodoPago);
         pedido.setCostoEnvio(0);

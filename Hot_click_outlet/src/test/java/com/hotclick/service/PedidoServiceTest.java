@@ -226,6 +226,34 @@ class PedidoServiceTest {
     }
 
     @Test
+    @DisplayName("S-013: pasar a ENTREGADO llena fecha_entrega_real con la fecha de hoy (CR)")
+    void entregadoLlenaFechaEntregaReal() {
+        Pedido pedido = buildPedido(Constants.PEDIDO_ENVIADO);
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.save(any())).thenReturn(pedido);
+
+        service.cambiarEstado(1L, Constants.PEDIDO_ENTREGADO, null);
+
+        assertThat(pedido.getFechaEntregaReal()).isEqualTo(java.time.LocalDate.now(Constants.ZONA_CR));
+    }
+
+    @Test
+    @DisplayName("S-013: otros estados no tocan fecha_entrega_real; una fecha previa no se pisa")
+    void fechaEntregaRealSoloAlEntregarYSinPisar() {
+        Pedido pedido = buildPedido(Constants.PEDIDO_PAGADO);
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.save(any())).thenReturn(pedido);
+
+        service.cambiarEstado(1L, Constants.PEDIDO_ENVIADO, null);
+        assertThat(pedido.getFechaEntregaReal()).isNull();
+
+        java.time.LocalDate previa = java.time.LocalDate.of(2026, 1, 15);
+        pedido.setFechaEntregaReal(previa);
+        service.cambiarEstado(1L, Constants.PEDIDO_ENTREGADO, null);
+        assertThat(pedido.getFechaEntregaReal()).isEqualTo(previa);
+    }
+
+    @Test
     @DisplayName("cambiarEstado → con nota envía email de seguimiento")
     @SuppressWarnings("unchecked")
     void cambiarEstado_conNota_enviaEmail() throws Exception {
