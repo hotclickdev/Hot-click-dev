@@ -4,6 +4,7 @@ import com.hotclick.model.PayoutRequest;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.service.InventoryForecastService;
 import com.hotclick.service.SuscripcionService;
+import com.hotclick.service.fiscal.facturanegocio.FacturaNegocioCalculo;
 import com.hotclick.service.fiscal.facturanegocio.FacturaNegocioGeneracionService;
 import com.hotclick.service.payment.ReservaTiendaVencidaService;
 import com.hotclick.service.suscripcion.RenovacionesSuscripcionService;
@@ -113,6 +114,39 @@ class SimAvanzarDiaServiceTest {
 
         verify(liquidacion).liquidar(eq(7L), eq(PayoutRequest.LIQ_CONTRA_ENTREGA), any());
         verify(liquidacion, never()).liquidar(eq(7L), eq(PayoutRequest.LIQ_TARJETA), any());
+    }
+
+    @Test
+    @DisplayName("factura del negocio el día de corte: quincena cerrada del calendario simulado, llevada al día de los datos")
+    void facturaNegocioEnDiaDeCorte() {
+        // 2027-01-01 simulado con datos en 2026-12-13 (desfase 19 días): la quincena 16-31 dic queda en 27 nov - 12 dic
+        service.avanzarDia(LocalDate.of(2027, 1, 1), HOY_DATOS);
+
+        verify(facturaNegocio).generar(new FacturaNegocioCalculo.Periodo(
+            LocalDate.of(2026, 11, 27), LocalDate.of(2026, 12, 12)));
+        verify(facturaNegocio).vencer(HOY_DATOS);
+    }
+
+    @Test
+    @DisplayName("sin envejecer (hoyDatos = fecha) el 16 factura del 1 al 15")
+    void facturaNegocioSinDesfase() {
+        LocalDate dia = LocalDate.of(2027, 1, 16);
+        service.avanzarDia(dia, dia);
+
+        verify(facturaNegocio).generar(new FacturaNegocioCalculo.Periodo(
+            LocalDate.of(2027, 1, 1), LocalDate.of(2027, 1, 15)));
+    }
+
+    @Test
+    @DisplayName("regresión: fuera del 1 y el 16 no genera facturas (antes salía una por día con la base envejecida)")
+    void facturaNegocioSoloEnDiaDeCorte() {
+        Map<String, Object> r = service.avanzarDia(LocalDate.of(2027, 1, 5), HOY_DATOS);
+
+        verify(facturaNegocio, never()).generar(any());
+        verify(facturaNegocio).vencer(HOY_DATOS);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> f = (Map<String, Object>) ((Map<String, Object>) r.get("pasos")).get("facturaNegocio");
+        assertThat(f).containsKeys("omitida", "vencidas");
     }
 
     @Test
