@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-OsNZ-6Qb.js";function t(){return e()}export{t};
