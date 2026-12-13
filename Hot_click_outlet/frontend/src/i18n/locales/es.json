@@ -5403,6 +5403,23 @@
         "nombre": "Estrená ropa",
         "descripcion": "Ropa, calzado y accesorios"
       }
+    },
+    "asistenteTitulo": "Preguntale al asistente",
+    "mapa": {
+      "titulo": "Tiendas en el mapa",
+      "nota": "Tocá una provincia para ver sus tiendas",
+      "aria": "Mapa de Costa Rica por provincia",
+      "provinciaAria_one": "{{provincia}}: {{count}} tienda",
+      "provinciaAria_other": "{{provincia}}: {{count}} tiendas",
+      "top": "Top 5 provincias"
+    },
+    "provincias": {
+      "titulo": "Por provincia",
+      "cantidad_one": "{{count}} tienda",
+      "cantidad_other": "{{count}} tiendas",
+      "verTienda": "Ver tienda",
+      "verTodas_one": "Ver la tienda de {{provincia}}",
+      "verTodas_other": "Ver las {{count}} tiendas de {{provincia}}"
     }
   }
 }
