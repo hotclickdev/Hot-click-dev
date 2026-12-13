@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-DQRt1wkl.js";function t(){return e()}export{t};
