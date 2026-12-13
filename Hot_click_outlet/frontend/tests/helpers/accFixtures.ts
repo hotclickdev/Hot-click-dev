@@ -41,11 +41,11 @@ const bodega = (provincia: string) => ({ id: 1, nombreBodega: 'Bodega', provinci
 
 /** Pedidos con la forma que devuelve GET /pedidos/usuario/:id (items con producto, bodega con provincia). */
 const PEDIDOS = [
-  { id: 1042, numeroPedido: 'ORD-10482', fechaPedido: '2026-09-24T10:00:00', estadoPedido: 'ENVIADO', totalPedido: 33400, grupoPago: 'GRP-1042', numeroGuia: 'CR123456789CR', fechaEnvio: '2026-09-25T09:00:00', urlTracking: 'https://correos.go.cr/rastreo/CR123456789CR', metodoEnvio: 'ENVIO_NORMAL_GAM', costoEnvio: 4000, metodoPago: 'SINPE Móvil', fechaEntregaEstimada: '2026-09-29', bodega: bodega('San José'),
+  { id: 1042, numeroPedido: 'ORD-10482', fechaPedido: '2026-09-24T10:00:00', estadoPedido: 'ENVIADO', totalPedido: 33400, grupoPago: 'GRP-1042', numeroGuia: 'CR123456789CR', fechaEnvio: '2026-09-25T09:00:00', urlTracking: 'https://correos.go.cr/rastreo/CR123456789CR', metodoEnvio: 'ENVIO_NORMAL_GAM', costoEnvio: 4000, metodoPago: 'SINPE', fechaEntregaEstimada: '2026-09-29', bodega: bodega('San José'),
     items: [item({ nombre: 'Sofá de sala dos plazas', precio: 17500, foto: FOTOS.sofa, tienda: 'Casa Luna 506' }), item({ nombre: 'Auriculares over-ear', precio: 11900, foto: FOTOS.auriculares, tienda: 'Casa Luna 506' })] },
-  { id: 1043, numeroPedido: 'ORD-10482', fechaPedido: '2026-09-24T10:00:00', estadoPedido: 'EN_PREPARACION', totalPedido: 36000, grupoPago: 'GRP-1042', metodoEnvio: 'ENVIO_NORMAL_GAM', costoEnvio: 4000, metodoPago: 'SINPE Móvil', bodega: bodega('Cartago'),
+  { id: 1043, numeroPedido: 'ORD-10482', fechaPedido: '2026-09-24T10:00:00', estadoPedido: 'EN_PREPARACION', totalPedido: 36000, grupoPago: 'GRP-1042', metodoEnvio: 'ENVIO_NORMAL_GAM', costoEnvio: 4000, metodoPago: 'SINPE', bodega: bodega('Cartago'),
     items: [item({ nombre: 'Sillón de sala verde', precio: 32000, foto: FOTOS.silla, tienda: 'Bruma Café' })] },
-  { id: 1044, numeroPedido: 'ORD-10482', fechaPedido: '2026-09-24T10:00:00', estadoPedido: 'ENTREGADO', totalPedido: 26500, grupoPago: 'GRP-1042', numeroGuia: 'RR987654321CR', fechaEntregaReal: '2026-09-26', metodoEnvio: 'ENVIO_NORMAL_FUERA_GAM', costoEnvio: 4000, metodoPago: 'SINPE Móvil', bodega: bodega('Guanacaste'),
+  { id: 1044, numeroPedido: 'ORD-10482', fechaPedido: '2026-09-24T10:00:00', estadoPedido: 'ENTREGADO', totalPedido: 26500, grupoPago: 'GRP-1042', numeroGuia: 'RR987654321CR', fechaEntregaReal: '2026-09-26', metodoEnvio: 'ENVIO_NORMAL_FUERA_GAM', costoEnvio: 4000, metodoPago: 'SINPE', bodega: bodega('Guanacaste'),
     items: [item({ nombre: 'Bloques de madera para niños', precio: 22500, foto: FOTOS.bloques, tienda: 'Taller Ceiba' })] },
   { id: 1038, numeroPedido: '1038', fechaPedido: '2026-09-22T09:00:00', estadoPedido: 'EN_PREPARACION', totalPedido: 11900, metodoEnvio: 'ENVIO_NORMAL_GAM', costoEnvio: 0, bodega: bodega('San José'),
     items: [item({ nombre: 'Auriculares over-ear', precio: 11900, foto: FOTOS.auriculares, tienda: 'Casa Luna 506' })] },

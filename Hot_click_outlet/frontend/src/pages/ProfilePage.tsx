@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -15,6 +15,8 @@ import { testimonioService } from '@/services/testimonioService'
 import AdminWebAuthnSetup from '@/components/admin/AdminWebAuthnSetup'
 import { useEsDesktop } from '@/hooks/useEsDesktop'
 import EmpresaCard from './perfil/EmpresaCard'
+import AbrirNegocioCard from './perfil/AbrirNegocioCard'
+import { muestraAbrirNegocio, rutaAbrirNegocio } from './perfil/abrirNegocio'
 import ProfileDatosCard from './perfil/ProfileDatosCard'
 import ChangePasswordModal from './perfil/ChangePasswordModal'
 import TwoFAModal from './perfil/TwoFAModal'
@@ -72,6 +74,8 @@ export default function ProfilePage() {
   const userRole = useAuthStore((s) => s.userRole)
   const empresaNombre = useAuthStore((s) => s.empresaNombre)
   const empresaSlug = useAuthStore((s) => s.empresaSlug)
+  const empresaId = useAuthStore((s) => s.empresaId)
+  const rolEquipo = useAuthStore((s) => s.rolEquipo)
   const logout = useAuthStore((s) => s.logout)
   const isAdmin = useAuthStore((s) => s.isAdmin)
   const favoritos = useWishlistStore((s) => s.items.length)
@@ -149,9 +153,13 @@ export default function ProfilePage() {
     })
   }
 
-  const extraResumen = userRole === 'EMPRENDEDOR' && empresaNombre
-    ? <div className="px-4 pb-5 lg:px-0"><EmpresaCard empresaNombre={empresaNombre} empresaSlug={empresaSlug} /></div>
-    : null
+  const cuentaNegocio = { userRole, empresaId, rolEquipo }
+  let extraResumen: ReactNode = null
+  if (userRole === 'EMPRENDEDOR' && empresaNombre) {
+    extraResumen = <div className="px-4 pb-5 lg:px-0"><EmpresaCard empresaNombre={empresaNombre} empresaSlug={empresaSlug} /></div>
+  } else if (muestraAbrirNegocio(cuentaNegocio)) {
+    extraResumen = <div className="px-4 pb-5 lg:px-0"><AbrirNegocioCard ruta={rutaAbrirNegocio(cuentaNegocio)} /></div>
+  }
 
   const tarjetaArco = vista === 'resumen'
     ? <ProfileDatosCard onCerrada={cerrarCuenta} />
