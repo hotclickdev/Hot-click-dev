@@ -67,6 +67,18 @@ class LandingParaNegociosControllerTest {
         assertThat(p).doesNotContain("<option value=\"fr\">", "<option value=\"de\">", "<option value=\"zh\">");
     }
 
+    /** Barrido prod 13-dic: a 390 px las franjas del héroe (`.lanes`, inset derecho negativo) ensanchaban la página. */
+    @Test
+    void celular_elHeroeRecortaLasFranjasQueSalenPorLaDerecha() throws Exception {
+        String p = plantillaReal();
+        int franjasMovil = p.indexOf(".lanes{inset:2% -8% 2% 14%}");
+        assertThat(franjasMovil).as("regla móvil de las franjas").isPositive();
+        int inicioMedia = p.lastIndexOf("@media (max-width:900px){", franjasMovil);
+        int finMedia = p.indexOf("\n}", franjasMovil);
+        assertThat(inicioMedia).isPositive();
+        assertThat(p.substring(inicioMedia, finMedia)).contains(".hero-vis{overflow-x:clip}");
+    }
+
     @Test
     void conBarraFinal_redirigeALaRutaCanonica() throws Exception {
         var r = controller("").conBarra();
