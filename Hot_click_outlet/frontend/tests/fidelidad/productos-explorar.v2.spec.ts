@@ -1,7 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 import { ALTOS, ANCHOS, SELECTORES_V2, type Ancho } from './especificacion'
 import { esperarPantallaQuieta, simularApi } from './datosFidelidad'
-import { compararConReferencia } from './visual'
+import { compararConReferencia, soloConConfigFidelidad } from './visual'
+
+soloConConfigFidelidad()
 
 /** Pestañas Productos y Explorar (bandera encendida): orden que fija la ESPECIFICACION y comparación visual. */
 

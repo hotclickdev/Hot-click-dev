@@ -2,7 +2,9 @@ import { expect, test, type Page } from '@playwright/test'
 import { ALTOS, ANCHOS, PORTADA_VIEJA, SELECTORES_V2, SELECTORES_VIEJA, type Ancho } from './especificacion'
 import { esperarPantallaQuieta, simularApi } from './datosFidelidad'
 import { esParejo, esperarOrdenDeBloques, medirCuadricula } from './medidas'
-import { UMBRAL_SIN_CAMBIOS, compararConReferencia } from './visual'
+import { UMBRAL_SIN_CAMBIOS, compararConReferencia, soloConConfigFidelidad } from './visual'
+
+soloConConfigFidelidad()
 
 /**
  * Con VITE_FF_NAVEGACION_V2 apagada la portada vieja NO cambia: sus medidas quedan fijadas (PORTADA_VIEJA,

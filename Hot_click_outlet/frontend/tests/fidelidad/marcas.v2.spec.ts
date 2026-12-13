@@ -4,7 +4,9 @@ import { esperarPantallaQuieta, simularApi } from './datosFidelidad'
 import {
   colorSubrayado, compararConPrototipo, elementosEncabezado, esParejo, esperarOrdenDeBloques, medirCuadricula, textoSobre,
 } from './medidas'
-import { compararConReferencia } from './visual'
+import { compararConReferencia, soloConConfigFidelidad } from './visual'
+
+soloConConfigFidelidad()
 
 /**
  * Fidelidad de la pestaña Marcas (bandera VITE_FF_NAVEGACION_V2 encendida) contra DISENO_MIXTO4/ESPECIFICACION.md.

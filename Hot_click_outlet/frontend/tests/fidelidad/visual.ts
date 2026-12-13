@@ -6,6 +6,17 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 const DIR = path.dirname(fileURLToPath(import.meta.url))
 export const DIR_REFERENCIAS = path.join(DIR, 'referencias')
 
+/**
+ * Las pruebas de fidelidad solo corren con su configuración (proyectos `v2` y `viejo`). Con la general (por ejemplo
+ * el check E5 de CI) se saltan: las `v2` quedan en rojo a propósito hasta que el diseño sea fiel y no deben trabar PR.
+ */
+export function soloConConfigFidelidad() {
+  test.beforeEach(() => {
+    test.skip(!['v2', 'viejo'].includes(test.info().project.name),
+      'Verificador de fidelidad: correr con -c tests/fidelidad/playwright.fidelidad.config.ts (no forma parte de la suite general).')
+  })
+}
+
 /** Umbrales de la comparación visual: estrictos en estructura, con fotos y datos enmascarados. */
 export const UMBRAL_VISUAL = { maxDiffPixelRatio: 0.02, threshold: 0.2 }
 

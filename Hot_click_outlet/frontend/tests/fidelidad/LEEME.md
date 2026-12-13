@@ -38,5 +38,6 @@ Anchos: 390 × 844 (celular) y 1440 × 900 (PC).
 Las pruebas `v2` quedan en **rojo** hasta que los PR del diseño Mixto 4 dejen la pantalla igual al prototipo: ese es
 su trabajo. Las `viejo` tienen que estar siempre en verde.
 
-Con la configuración general (`playwright.config.ts`) estos archivos también se recogen; cada prueba se salta sola si
-el servidor no tiene la bandera que necesita o si las referencias no están en la carpeta que lee.
+Con la configuración general (`playwright.config.ts`, y el check E5 de CI que corre los specs tocados) estas pruebas
+se saltan todas: solo corren en los proyectos `v2` y `viejo` de su configuración, para que el rojo esperado de `v2`
+no trabe otros PR.
