@@ -115,6 +115,23 @@ public class OnvoService {
         return esLlaveDePrueba() ? "test" : "live";
     }
 
+    @Value("${hotclick.sim.cobros-prueba-liquidables:false}")
+    private boolean simCobrosPruebaLiquidables;
+
+    /**
+     * Solo simulación local: con la propiedad {@code hotclick.sim.cobros-prueba-liquidables=true} los cobros hechos
+     * con llave de prueba NO se marcan es_prueba, para poder ejercer liquidaciones en {@code hotclick_sim}.
+     * Candado: perfil sim con dev/test, nunca prod/production/staging, y solo con llave de prueba (nunca con live).
+     * En cualquier otro caso devuelve false y rige P-04 sin cambios.
+     */
+    public boolean cobrosDePruebaLiquidables() {
+        return simCobrosPruebaLiquidables
+            && environment != null
+            && esLlaveDePrueba()
+            && !perfilProduccionActivo()
+            && environment.acceptsProfiles(Profiles.of("sim & (dev | test) & !prod & !production & !staging"));
+    }
+
     private boolean perfilDeSimulacion() {
         return environment != null
             && !perfilProduccionActivo()
