@@ -357,6 +357,8 @@ p{margin:0}
 @media (max-width:900px){
   .hero{grid-template-columns:minmax(0,1fr)}
   .lanes{inset:2% -8% 2% 14%}
+  /* Barrido prod 13-dic: las franjas inclinadas salían ~90 px por la derecha y el celular ensanchaba la página (se movía de lado). */
+  .hero-vis{overflow-x:clip}
 }
 
 /* Manifiesto: palabras clave subrayadas */
