@@ -170,8 +170,9 @@ test.describe('P19 accesibilidad (390, hojas del comprador)', () => {
 
   test('búsqueda: foco atrapado, Esc y foco de vuelta al buscador del header', async ({ page }) => {
     await preparar(page)
+    // Mixto 4: en el inicio el header móvil no trae buscador (van las pestañas); se abre desde Buscar de la barra inferior.
     await page.goto('/', { waitUntil: 'domcontentloaded' })
-    await comprobarHoja(page, page.getByRole('button', { name: 'Buscá o describí lo que necesitás' }), 'Buscar en HotClick')
+    await comprobarHoja(page, page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: 'Buscar' }), 'Buscar en HotClick')
   })
 
   test('ficha: "Agregado a tu pedido" atrapa el foco y lo devuelve a Agregar', async ({ page }) => {

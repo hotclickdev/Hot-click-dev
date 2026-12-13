@@ -172,6 +172,10 @@
     "cupoLlenoTitle": "Los {{limite}} cupos de {{periodo}} gratis ya se ocuparon",
     "cupoLlenoHint": "Podés registrarte igual. Para publicar en el catálogo activá PYME o Negocio Plus en Sistema."
   },
+  "encabezadoV2": {
+    "buscador": "Buscá una tienda o un producto",
+    "tuPedido": "Tu pedido"
+  },
   "navegacionV2": {
     "pestanas": {
       "aria": "Secciones del inicio",

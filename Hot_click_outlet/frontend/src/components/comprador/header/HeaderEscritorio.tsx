@@ -8,6 +8,7 @@ import MarcaComprador from './MarcaComprador'
 import { PLANES_DIRECTORIO, rutaDirectorioPlan } from '../negocios/negociosPublicos'
 import { LARGO_MAXIMO_CONSULTA, recortarConsulta } from '@/pages/catalogo/buscarExplorar'
 import DesplegableBusqueda from './DesplegableBusqueda'
+import { navegacionV2Activa } from '@/config/featureFlags'
 import {
   RUTA_CATEGORIAS, RUTA_SERVICIOS_HOT, RUTA_VENDE, rutaCategoria, useConsultaBuscador, useHeaderComprador,
 } from './useHeaderComprador'
@@ -18,8 +19,61 @@ type HeaderEscritorioProps = {
   onBuscarConFoto: () => void
 }
 
-/** Header desktop del comprador (Figma `9:172`). */
-export default function HeaderEscritorio({ onBuscarConFoto }: HeaderEscritorioProps) {
+/**
+ * Encabezado desktop del «Mixto 4» (con `VITE_FF_NAVEGACION_V2`): logo, buscador, «Vendé en HotClick» y el botón
+ * oscuro «Tu pedido». Sin barra de categorías ni de planes: las categorías siguen en los filtros y en la búsqueda.
+ */
+function HeaderEscritorioV2({ onBuscarConFoto }: HeaderEscritorioProps) {
+  const { t } = useTranslation()
+  const { cantidadPedido, conSesion, rutaCuenta, rutaPanel } = useHeaderComprador()
+
+  return (
+    <div className="hidden items-center gap-8 border-b border-hc-n-200 bg-hc-n-0 px-8 py-3 leading-[normal] lg:flex xl:px-[max(120px,calc((100%_-_1200px)/2))]">
+      <MarcaComprador tamano="escritorio" />
+      <div className="relative z-20 min-w-px flex-1">
+        <BuscadorEscritorio onBuscarConFoto={onBuscarConFoto} simple />
+      </div>
+      <div className="flex shrink-0 items-center gap-4 text-hc-n-900">
+        {rutaPanel && (
+          <Link to={rutaPanel} className="text-[13px] font-medium text-hc-n-600 hover:text-hc-n-900">
+            {t('comprador.header.panel')}
+          </Link>
+        )}
+        <a href={RUTA_VENDE} className="whitespace-nowrap text-[13px] font-semibold text-hc-n-900 hover:text-hc-n-600">
+          {t('comprador.header.vende')}
+        </a>
+        <ThemeToggle className="min-h-11 min-w-11" />
+        <Link
+          to={rutaCuenta}
+          aria-label={conSesion ? t('comprador.header.miCuenta') : t('comprador.header.ingresar')}
+          className="flex min-h-11 min-w-11 items-center justify-center"
+        >
+          <IconoFigma src={ICONOS_COMPRADOR.headerIngresar} size={20} />
+        </Link>
+        <Link
+          to="/carrito"
+          aria-label={t('comprador.header.carrito', { count: cantidadPedido })}
+          className="flex items-center gap-2 rounded-[10px] bg-hc-n-900 px-4 py-[10px] text-[13px] font-semibold text-hc-n-0 hover:opacity-90"
+        >
+          <IconoFigma src={ICONOS_COMPRADOR.headerCarritoDesktop} size={18} />
+          {t('encabezadoV2.tuPedido')}
+          {cantidadPedido > 0 && (
+            <span className="rounded-full bg-hc-primary-boton px-[7px] py-[2px] text-[11px] font-bold text-hc-n-0">
+              {cantidadPedido}
+            </span>
+          )}
+        </Link>
+      </div>
+    </div>
+  )
+}
+
+/** Header desktop del comprador (Figma `9:172`). Con la navegación nueva, el encabezado del «Mixto 4». */
+export default function HeaderEscritorio(props: HeaderEscritorioProps) {
+  return navegacionV2Activa() ? <HeaderEscritorioV2 {...props} /> : <HeaderEscritorioClasico {...props} />
+}
+
+function HeaderEscritorioClasico({ onBuscarConFoto }: HeaderEscritorioProps) {
   const { t } = useTranslation()
   const { cantidadPedido, conSesion, rutaCuenta, rutaPanel, categorias } = useHeaderComprador()
 
@@ -114,7 +168,8 @@ function useCerrarAlSalir(caja: RefObject<HTMLElement | null>, activo: boolean, 
   }, [activo, caja, cerrar])
 }
 
-function BuscadorEscritorio({ onBuscarConFoto }: HeaderEscritorioProps) {
+/** `simple`: el buscador del «Mixto 4», solo el campo (Enter busca); la foto sigue en el buscador del celular. */
+function BuscadorEscritorio({ onBuscarConFoto, simple = false }: HeaderEscritorioProps & { simple?: boolean }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [consulta, setConsulta] = useConsultaBuscador()
@@ -136,34 +191,39 @@ function BuscadorEscritorio({ onBuscarConFoto }: HeaderEscritorioProps) {
       <form
         role="search"
         onSubmit={buscar}
-        className="flex w-full items-center gap-[10px] rounded-[12px] bg-hc-n-100 py-[6px] pl-4 pr-[6px]"
+        className={`flex w-full items-center gap-[10px] bg-hc-n-100 pl-4 ${simple ? 'rounded-full py-1 pr-1' : 'rounded-[12px] py-[6px] pr-[6px]'}`}
       >
-        <IconoFigma src={ICONOS_COMPRADOR.buscador} size={20} className="text-hc-n-600" />
+        <IconoFigma src={ICONOS_COMPRADOR.buscador} size={simple ? 18 : 20} className="text-hc-n-600" />
         <input
           type="search"
           value={consulta}
           maxLength={LARGO_MAXIMO_CONSULTA}
           onChange={(e) => { setConsulta(e.target.value.slice(0, LARGO_MAXIMO_CONSULTA)); setAbierto(true) }}
           onFocus={() => setAbierto(true)}
-          placeholder={t('comprador.header.buscadorDesktop')}
+          placeholder={t(simple ? 'encabezadoV2.buscador' : 'comprador.header.buscadorDesktop')}
           aria-label={t('comprador.header.buscar')}
           aria-controls="resultados-busqueda"
-          className="hc-input-libre min-w-px flex-1 truncate bg-transparent text-[14px] text-hc-n-900 placeholder:text-hc-n-500 focus:outline-none [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
+          className={`hc-input-libre min-w-px flex-1 truncate bg-transparent text-hc-n-900 placeholder:text-hc-n-500 focus:outline-none [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden ${simple ? 'py-[6px] text-[13px]' : 'text-[14px]'}`}
         />
         <button
           type="button"
           onClick={() => { cerrar(); onBuscarConFoto() }}
-        className="flex shrink-0 items-center gap-[6px] rounded-[9px] bg-hc-n-0 px-3 py-[9px] text-[13px] font-semibold text-hc-blue-600"
-      >
-        <IconoFigma src={ICONOS_COMPRADOR.buscarFotoDesktop} size={16} />
-        {t('comprador.header.foto')}
-      </button>
-      <button
-        type="submit"
-        className="shrink-0 rounded-[9px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-[18px] py-[9px] text-[14px] font-semibold text-hc-n-0"
-      >
-        {t('comprador.header.buscar')}
-      </button>
+          aria-label={simple ? t('comprador.header.buscarConFoto') : undefined}
+          className={simple
+            ? 'flex size-9 shrink-0 items-center justify-center rounded-full text-hc-n-600 hover:text-hc-n-900'
+            : 'flex shrink-0 items-center gap-[6px] rounded-[9px] bg-hc-n-0 px-3 py-[9px] text-[13px] font-semibold text-hc-blue-600'}
+        >
+          <IconoFigma src={ICONOS_COMPRADOR.buscarFotoDesktop} size={16} />
+          {!simple && t('comprador.header.foto')}
+        </button>
+        {!simple && (
+          <button
+            type="submit"
+            className="shrink-0 rounded-[9px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-[18px] py-[9px] text-[14px] font-semibold text-hc-n-0"
+          >
+            {t('comprador.header.buscar')}
+          </button>
+        )}
       </form>
       <DesplegableBusqueda consulta={consulta} abierto={visible} onCerrar={cerrar} onCambiar={setConsulta} />
     </div>
