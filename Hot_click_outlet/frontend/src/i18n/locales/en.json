@@ -5407,6 +5407,23 @@
         "nombre": "New clothes",
         "descripcion": "Clothing, shoes and accessories"
       }
+    },
+    "asistenteTitulo": "Ask the assistant",
+    "mapa": {
+      "titulo": "Stores on the map",
+      "nota": "Tap a province to see its stores",
+      "aria": "Map of Costa Rica by province",
+      "provinciaAria_one": "{{provincia}}: {{count}} store",
+      "provinciaAria_other": "{{provincia}}: {{count}} stores",
+      "top": "Top 5 provinces"
+    },
+    "provincias": {
+      "titulo": "By province",
+      "cantidad_one": "{{count}} store",
+      "cantidad_other": "{{count}} stores",
+      "verTienda": "View store",
+      "verTodas_one": "See the store in {{provincia}}",
+      "verTodas_other": "See all {{count}} stores in {{provincia}}"
     }
   }
 }

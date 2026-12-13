@@ -5410,6 +5410,23 @@
         "nombre": "Roupa nova",
         "descripcion": "Roupas, calçados e acessórios"
       }
+    },
+    "asistenteTitulo": "Pergunte ao assistente",
+    "mapa": {
+      "titulo": "Lojas no mapa",
+      "nota": "Toque em uma província para ver suas lojas",
+      "aria": "Mapa da Costa Rica por província",
+      "provinciaAria_one": "{{provincia}}: {{count}} loja",
+      "provinciaAria_other": "{{provincia}}: {{count}} lojas",
+      "top": "Top 5 províncias"
+    },
+    "provincias": {
+      "titulo": "Por província",
+      "cantidad_one": "{{count}} loja",
+      "cantidad_other": "{{count}} lojas",
+      "verTienda": "Ver loja",
+      "verTodas_one": "Ver a loja de {{provincia}}",
+      "verTodas_other": "Ver as {{count}} lojas de {{provincia}}"
     }
   }
 }

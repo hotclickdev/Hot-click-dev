@@ -23,6 +23,13 @@ const TIENDAS = [
   { slug: 'tienda-2', nombre: 'Tienda Monte Verde', categoria: 'Hogar', plan: 'EMPRENDEDOR', productos: 5, logoUrl: '' },
 ]
 
+const tiendaSeo = (slug: string, nombre: string) => ({ slug, nombre, tagline: 'Hecho en Costa Rica', logoUrl: '' })
+const PROVINCIAS = [
+  { slug: 'san-jose', nombre: 'San José', tiendas: [tiendaSeo('tienda-0', 'Tienda Luna'), tiendaSeo('tienda-1', 'Tienda Café Sol')] },
+  { slug: 'heredia', nombre: 'Heredia', tiendas: [tiendaSeo('tienda-2', 'Tienda Monte Verde')] },
+  { slug: 'guanacaste', nombre: 'Guanacaste', tiendas: [tiendaSeo('tienda-3', 'Tienda Casa Azul')] },
+]
+
 async function mock(page: Page) {
   await page.route('**/e2e-foto/*.svg', (route) => {
     const id = Number(route.request().url().match(/(\d+)\.svg$/)?.[1] ?? 0)
@@ -38,6 +45,7 @@ async function mock(page: Page) {
       return json(200, q ? TIENDAS.filter((t) => t.nombre.toLowerCase().includes(q)) : TIENDAS)
     }
     if (path.endsWith('/public/negocios/destacados')) return json(200, [])
+    if (path.endsWith('/public/seo/provincias')) return json(200, { success: true, data: PROVINCIAS })
     if (path.endsWith('/productos/destacados')) return json(200, { success: true, data: CATALOGO.filter((p) => p.destacado) })
     if (/\/productos$/.test(path)) {
       return json(200, { success: true, data: { content: CATALOGO, totalElements: CATALOGO.length, totalPages: 1, number: 0, size: 50 } })
@@ -81,5 +89,35 @@ for (const ancho of [390, 1440]) {
     await page.getByRole('searchbox', { name: 'Buscá una tienda por nombre' }).fill('café')
     await expect(page.getByRole('region', { name: 'Tiendas encontradas' }).getByRole('link', { name: /Tienda Café Sol/ })).toBeVisible()
     await capturar(page, `marcas-buscador-${ancho}`)
+  })
+
+  test(`Marcas a ${ancho} px: asistente, mapa con Top 5 y provincias sincronizadas`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: 900 })
+    await mock(page)
+    await page.goto('/')
+    // Orden fijo: 1 Colecciones, 2 asistente, 3 mapa, 4 provincias.
+    const titulos = page.locator('h2[id^="marcas-"]')
+    await expect(titulos).toHaveCount(4)
+    expect(await titulos.evaluateAll((hs) => hs.map((h) => h.id))).toEqual(['marcas-colecciones', 'marcas-asistente', 'marcas-mapa', 'marcas-provincias'])
+
+    const provincias = page.getByRole('region', { name: /Por provincia/ })
+    const heredia = provincias.getByRole('button', { name: /Heredia/ })
+    await expect(heredia).toHaveAttribute('aria-expanded', 'false')
+
+    // Mapa → acordeón.
+    await page.getByRole('group', { name: 'Mapa de Costa Rica por provincia' }).getByRole('button', { name: 'Heredia: 1 tienda' }).click()
+    await expect(heredia).toHaveAttribute('aria-expanded', 'true')
+    const panel = page.locator('#marcas-provincia-heredia')
+    await expect(panel.getByText('Tienda Monte Verde')).toBeVisible()
+    await expect(panel.getByRole('link', { name: 'Ver tienda' })).toHaveAttribute('href', '/tienda/tienda-2')
+    await expect(panel.locator('a[href^="/productos/"]')).toHaveCount(4)
+    await expect(panel.getByRole('link', { name: /Ver la tienda de Heredia/ })).toHaveAttribute('href', '/tiendas/heredia')
+
+    // Acordeón → mapa.
+    await provincias.getByRole('button', { name: /San José/ }).click()
+    await expect(page.getByRole('button', { name: 'San José: 2 tiendas' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(heredia).toHaveAttribute('aria-expanded', 'false')
+    await page.getByRole('region', { name: /Tiendas en el mapa/ }).scrollIntoViewIfNeeded()
+    await capturar(page, `marcas-mapa-${ancho}`)
   })
 }
