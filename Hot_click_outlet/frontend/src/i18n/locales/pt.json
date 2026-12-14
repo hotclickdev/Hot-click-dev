@@ -5469,6 +5469,9 @@
       "errorCarga": "Não foi possível carregar os pedidos de garantia"
     }
   },
+  "retiroTienda": {
+    "recibidoPorCliente": "Pedido retirado pelo cliente"
+  },
   "repartidorRuta": {
     "titulo": "Sua rota de entregas",
     "cargando": "Carregando a rota…",

@@ -38,6 +38,22 @@ export function pagaAlRetirar(estado?: string | null, datos?: DatosEntregaPedido
     && normalizar(datos?.metodoEnvio) === 'RETIRO_EN_TIENDA'
 }
 
+/** Pedido con retiro en tienda (`Constants.ENVIO_RETIRO` en el backend). */
+export function esRetiroEnTienda(datos?: DatosEntregaPedido): boolean {
+  return normalizar(datos?.metodoEnvio) === 'RETIRO_EN_TIENDA'
+}
+
+/**
+ * Pedido listo para entregar en mostrador: pendiente (pago confirmado o efectivo al retirar) y con retiro en
+ * tienda. No se despacha: el vendedor marca «Pedido recibido por el cliente» (PUT estado ENTREGADO).
+ */
+export function entregaEnTienda(
+  estado: EstadoPedidoVendedor,
+  pedido: { pagaAlRetirar?: boolean; retiroEnTienda?: boolean },
+): boolean {
+  return puedeDespachar(estado) && (pedido.pagaAlRetirar === true || pedido.retiroEnTienda === true)
+}
+
 export function estadoPedidoVendedor(estado?: string | null, datos?: DatosEntregaPedido): EstadoPedidoVendedor {
   const e = normalizar(estado)
   if (e === 'ENTREGADO' || e === 'COMPLETADO') return 'Entregado'

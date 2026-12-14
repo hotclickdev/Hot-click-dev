@@ -5466,6 +5466,9 @@
       "errorCarga": "Warranty requests could not be loaded"
     }
   },
+  "retiroTienda": {
+    "recibidoPorCliente": "Order picked up by the customer"
+  },
   "repartidorRuta": {
     "titulo": "Your delivery route",
     "cargando": "Loading the route…",

@@ -4,7 +4,7 @@ import { PackagePlaceholder } from '@/pages/carrito/cartIcons'
 import { formatPrice } from '@/utils/format'
 import despachoCheck from '@/assets/figma/pago/despacho-check.svg'
 import despachoUbicacion from '@/assets/figma/pago/despacho-ubicacion.svg'
-import { puedeDespachar } from '@/prototipo/compartido/estadoPedidoVendedor'
+import { entregaEnTienda, puedeDespachar } from '@/prototipo/compartido/estadoPedidoVendedor'
 import CampoGuiaCorreos from '@/prototipo/compartido/CampoGuiaCorreos'
 import type { PedidoEmprendedor } from '../types'
 
@@ -27,11 +27,12 @@ type DespacharPedidoVistaProps = {
  * guía de Correos; con guía, el backend notifica al cliente con el seguimiento. Sin datos de paquetes del pedido
  * ni de liquidación al vendedor, los bloques "Paquete 1 de N" y "Tu pago por este paquete" quedan pendientes.
  * Sin pago confirmado ('Esperando pago') no se ofrece despachar: el backend respondería 409.
- * Efectivo con retiro (`pagaAlRetirar`) no se despacha: se ofrece "Marcar entregado" y el backend registra el cobro.
+ * Retiro en tienda no se despacha: se ofrece «Pedido recibido por el cliente» (ENTREGADO); si era efectivo sin
+ * cobrar (`pagaAlRetirar`), el backend además registra el cobro.
  */
 export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, error, onMarcar, onEntregar, onCancelar, onConfirmarPago }: DespacharPedidoVistaProps) {
   const { t } = useTranslation()
-  const entregar = puedeDespachar(pedido.estado) && pedido.pagaAlRetirar === true
+  const entregar = entregaEnTienda(pedido.estado, pedido)
   const pendiente = puedeDespachar(pedido.estado) && !entregar
   const esperandoPago = pedido.estado === 'Esperando pago'
   return (
@@ -103,7 +104,7 @@ export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, e
             className="flex items-center justify-center gap-2 rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press py-[14px] text-[15px] font-semibold leading-[18px] text-hc-n-0 disabled:bg-hc-primary-boton-inactivo"
           >
             <IconoFigma src={despachoCheck} size={18} />
-            {marcando ? t('despacho.guardando') : t('adminOrders.markDelivered')}
+            {marcando ? t('despacho.guardando') : t('retiroTienda.recibidoPorCliente')}
           </button>
         </section>
       )}

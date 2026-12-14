@@ -5466,6 +5466,9 @@
       "errorCarga": "No se pudieron cargar las solicitudes de garantía"
     }
   },
+  "retiroTienda": {
+    "recibidoPorCliente": "Pedido recibido por el cliente"
+  },
   "repartidorRuta": {
     "titulo": "Tu ruta de entregas",
     "cargando": "Cargando la ruta…",

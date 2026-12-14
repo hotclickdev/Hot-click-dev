@@ -34,6 +34,8 @@ export type PedidoEmprendedor = {
   estadoBackend?: string
   /** Efectivo con retiro sin cobrar: se entrega en vez de despacharse (ver pagaAlRetirar). */
   pagaAlRetirar?: boolean
+  /** Retiro en tienda: no se despacha; el vendedor marca «Pedido recibido por el cliente». */
+  retiroEnTienda?: boolean
   fecha: string
   direccion: string
   /** NP-18: contacto del cliente (invitado incluido); solo llega en pedidos del propio negocio. */
