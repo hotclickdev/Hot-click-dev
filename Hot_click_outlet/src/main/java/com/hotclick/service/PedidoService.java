@@ -112,13 +112,13 @@ public class PedidoService {
         return pedidoManualFactory.crearPedidoManual(dto, empresa);
     }
 
-    /** Cambio de estado sin referencia de pago (Telegram/copiloto): PAGADO manual queda rechazado (400). */
-    @Transactional(noRollbackFor = com.hotclick.exception.CancelacionSolicitadaRegistradaException.class)
     /** Estados que cierran la entrega y acreditan la venta al negocio (ENTREGADO, o COMPLETADO si se saltó ENTREGADO). */
     static boolean cierraEntrega(String estado) {
         return Constants.PEDIDO_ENTREGADO.equals(estado) || Constants.PEDIDO_COMPLETADO.equals(estado);
     }
 
+    /** Cambio de estado sin referencia de pago (Telegram/copiloto): PAGADO manual queda rechazado (400). */
+    @Transactional(noRollbackFor = com.hotclick.exception.CancelacionSolicitadaRegistradaException.class)
     public Pedido cambiarEstado(Long id, String nuevoEstado, String nota) {
         return cambiarEstado(id, nuevoEstado, nota, null);
     }
