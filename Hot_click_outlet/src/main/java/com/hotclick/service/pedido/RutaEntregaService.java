@@ -230,7 +230,7 @@ public class RutaEntregaService {
         p.setEfectivoReportado(efectivoRecibido);
         p.setMotivo(null);
         p.setActualizadoEn(ahora());
-        paradaRepository.save(p);
+        // p es una entidad gestionada: los cambios se guardan al cerrar la transacción
         return true;
     }
 
@@ -250,7 +250,7 @@ public class RutaEntregaService {
         p.setResultado(RutaEntregaPedido.NO_ENTREGADO);
         p.setMotivo(limpio);
         p.setActualizadoEn(ahora());
-        paradaRepository.save(p);
+        // p es una entidad gestionada: los cambios se guardan al cerrar la transacción
         return true;
     }
 
