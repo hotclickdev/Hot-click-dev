@@ -38,7 +38,10 @@ public class AdminReembolsoOnvoController {
             return ResponseEntity.status(r.status()).body(ResponseDTO.success(r.mensaje(), Map.of(
                 "pedidoId", pedidoId, "estadoPedido", r.estadoPedido(), "estadoPago", r.estadoPago())));
         } catch (ReembolsoException e) {
-            return ResponseEntity.status(e.getStatus()).body(ResponseDTO.error(e.getMessage()));
+            ResponseDTO cuerpo = e.getCodigo() == null
+                ? ResponseDTO.error(e.getMessage())
+                : ResponseDTO.error(e.getMessage(), Map.of("codigo", e.getCodigo()));
+            return ResponseEntity.status(e.getStatus()).body(cuerpo);
         }
     }
 

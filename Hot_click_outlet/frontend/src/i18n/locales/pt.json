@@ -5542,5 +5542,8 @@
       "enviando": "Confirmando…",
       "error": "Não foi possível confirmar o dinheiro. Tente novamente."
     }
+  },
+  "reembolsoAdmin": {
+    "sinpeManual": "Este pedido foi pago por SINPE Móvil com a ONVO, e a API da ONVO não reembolsa pagamentos SINPE. Nada foi devolvido. Para reembolsar o valor total, envie um e-mail à ONVO com o número do pedido e o valor pago; quando a ONVO confirmar a devolução, cancele o pedido."
   }
 }

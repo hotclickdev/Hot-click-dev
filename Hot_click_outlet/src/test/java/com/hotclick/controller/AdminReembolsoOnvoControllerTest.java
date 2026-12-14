@@ -191,4 +191,47 @@ class AdminReembolsoOnvoControllerTest {
         assertEquals(Constants.PEDIDO_CANCELADO, pedido.getEstadoPedido());
         verify(onvo, times(1)).crearReembolso(anyString(), anyString(), anyString(), anyLong());
     }
+
+    /** Decisión 2026-12-14 (a): un monto parcial en el cuerpo se ignora; siempre se devuelve el total pagado. */
+    @Test
+    void montoParcialEnElCuerpo_seIgnoraYSeDevuelveElTotal() throws Exception {
+        when(onvo.crearReembolso(eq(INTENT), anyString(), anyString(), eq(1_500_000L))).thenReturn(new OnvoReembolso("rf_test_total", "succeeded"));
+
+        mvc.perform(post(URL).contentType(org.springframework.http.MediaType.APPLICATION_JSON).content("{\"monto\":5000,\"amount\":500000}"))
+            .andExpect(status().isOk());
+
+        assertEquals(15000, pago.getMontoReembolsado());
+        verify(onvo, times(1)).crearReembolso(eq(INTENT), anyString(), anyString(), eq(1_500_000L));
+        verify(onvo, never()).crearReembolso(anyString(), anyString(), anyString(), eq(500_000L));
+    }
+
+    /** Decisión 2026-12-14 (b) y S-028: SINPE por ONVO no se reembolsa por la API; aviso con la instrucción manual. */
+    @Test
+    void pagoSinpeOnvo_avisoManualSinLlamarAOnvoNiCambiarEstados() throws Exception {
+        pago.setProveedor(Constants.PROVEEDOR_SINPE);
+        pago.setMerchantToken(com.hotclick.service.pos.PosSinpeOnvoService.PREFIJO_ONVO_PI + INTENT);
+
+        mvc.perform(post(URL))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.success").value(false))
+            .andExpect(jsonPath("$.message").value(ReembolsoOnvoService.MSG_SINPE_MANUAL))
+            .andExpect(jsonPath("$.data.codigo").value(ReembolsoOnvoService.CODIGO_SINPE_MANUAL));
+
+        verify(onvo, never()).crearReembolso(anyString(), anyString(), anyString(), anyLong());
+        assertEquals(Constants.PEDIDO_PAGADO, pedido.getEstadoPedido());
+        assertEquals(Constants.PAGO_CAPTURADO, pago.getEstadoPago());
+        assertNull(pago.getMontoReembolsoPendiente());
+    }
+
+    /** Un pago SINPE pagado por fuera de ONVO (sin intent) sigue con el mensaje de siempre, sin código. */
+    @Test
+    void pagoSinpeSinOnvo_mensajeDeSiempre() throws Exception {
+        pago.setProveedor(Constants.PROVEEDOR_SINPE);
+        pago.setMerchantToken("SINPE-manual-7");
+
+        mvc.perform(post(URL))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.message").value(ReembolsoOnvoService.MSG_SIN_PAGO_ONVO))
+            .andExpect(jsonPath("$.data").doesNotExist());
+    }
 }

@@ -5539,5 +5539,8 @@
       "enviando": "Confirming…",
       "error": "The cash could not be confirmed. Try again."
     }
+  },
+  "reembolsoAdmin": {
+    "sinpeManual": "This order was paid by SINPE Móvil through ONVO, and the ONVO API does not refund SINPE payments. Nothing was refunded. To refund the full amount, email ONVO with the order number and the amount paid; once ONVO confirms the refund, cancel the order."
   }
 }

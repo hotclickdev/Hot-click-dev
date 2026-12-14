@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-CP6Cj64r.js";function t(){return e()}export{t};
