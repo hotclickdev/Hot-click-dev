@@ -84,6 +84,7 @@ public class PosSinpeOnvoService {
     public boolean esCobroDePrueba(PosQrSesion sesion) {
         if (intentIdDe(sesion) == null) return false;
         OnvoService onvo = onvoService;
+        if (onvo != null && onvo.cobrosDePruebaLiquidables()) return false; // solo simulación local
         return onvo == null || !"live".equals(onvo.modoEsperado());
     }
 

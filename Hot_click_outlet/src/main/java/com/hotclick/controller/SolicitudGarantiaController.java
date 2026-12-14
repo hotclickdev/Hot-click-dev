@@ -89,9 +89,10 @@ public class SolicitudGarantiaController {
                 .orElse(null);
             if (pedido == null)
                 return ResponseEntity.status(404).body(ResponseDTO.error(MSG_PEDIDO_NO_ENCONTRADO));
-            if (GarantiaPlazo.vencido(pedido, LocalDate.now(Constants.ZONA_CR), diasGarantia))
+            int plazo = GarantiaPlazo.plazoEfectivo(productoOpt.get().getGarantiaDias(), diasGarantia);
+            if (GarantiaPlazo.vencido(pedido, LocalDate.now(Constants.ZONA_CR), plazo))
                 return ResponseEntity.badRequest().body(ResponseDTO.error(
-                    "El plazo de garantía de " + diasGarantia + " días desde la entrega ya venció"));
+                    "El plazo de garantía de " + plazo + " días desde la entrega ya venció"));
             solicitud.setPedido(pedido);
         }
 
