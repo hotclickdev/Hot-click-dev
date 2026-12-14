@@ -3,7 +3,7 @@ import es from '@/i18n/locales/es.json'
 import en from '@/i18n/locales/en.json'
 import pt from '@/i18n/locales/pt.json'
 import {
-  desenvolver, esDespachable, esEnvioNormal, leerColones, ordenarParadas, urlMapaDireccion, urlWhatsapp,
+  desenvolver, esDespachable, esEnvioNormal, estadoRuta, leerColones, ordenarParadas, urlMapaDireccion, urlWhatsapp,
 } from './rutasReparto'
 
 describe('rutas de reparto: helpers', () => {
@@ -48,6 +48,14 @@ describe('rutas de reparto: helpers', () => {
     const lista = [{ orden: 2 }, { orden: 1 }]
     expect(ordenarParadas(lista).map((p) => p.orden)).toEqual([1, 2])
     expect(lista[0].orden).toBe(2)
+  })
+
+  it('estado de la ruta: usa el del backend y si no lo deduce', () => {
+    expect(estadoRuta({ estado: 'REVOCADA' })).toBe('revocada')
+    expect(estadoRuta({ estado: 'ACTIVA' })).toBe('activa')
+    expect(estadoRuta({ revocada: true })).toBe('revocada')
+    expect(estadoRuta({ expiraEn: '2026-01-01T00:00:00Z' }, Date.parse('2026-06-01'))).toBe('vencida')
+    expect(estadoRuta({ expiraEn: '2026-12-31T00:00:00Z' }, Date.parse('2026-06-01'))).toBe('activa')
   })
 
   it('desenvuelve ResponseDTO o cuerpo directo', () => {

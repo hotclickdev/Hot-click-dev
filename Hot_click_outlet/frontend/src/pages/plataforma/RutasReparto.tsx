@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { orderService } from '@/services/orderService'
 import { formatPrice } from '@/utils/format'
 import {
-  esDespachable, esEnvioNormal, ordenarParadas, rutasRepartoService, type RutaAdmin, type RutaCreada,
+  esDespachable, esEnvioNormal, estadoRuta, ordenarParadas, rutasRepartoService, type RutaAdmin, type RutaCreada,
 } from '@/features/repartidor/rutasReparto'
 import { filasDe, texto, type Fila } from './normalizar'
 import { Aviso, BOTON_PRIMARIO, BOTON_SECUNDARIO, CAMPO, Carga, Chip, Encabezado, TARJETA, TITULO, type TonoChip } from './piezas'
@@ -28,7 +28,7 @@ export default function RutasReparto() {
 
   const recargar = useCallback(() => setMarca((n) => n + 1), [])
 
-  const enRuta = useMemo(() => new Set(rutas.filter((r) => !r.revocada)
+  const enRuta = useMemo(() => new Set(rutas.filter((r) => estadoRuta(r) === 'activa')
     .flatMap((r) => r.paradas.filter((p) => p.resultado === 'PENDIENTE').map((p) => p.pedidoId))), [rutas])
   const candidatos = useMemo(() => pedidos.filter((p) =>
     esEnvioNormal(p.metodoEnvio) && esDespachable(p.estado) && !enRuta.has(Number(p.id))), [pedidos, enRuta])
@@ -149,11 +149,8 @@ function NuevaRuta({ candidatos, alCrear }: Readonly<{ candidatos: Fila[]; alCre
 function RutaTarjeta({ ruta, alRevocar }: Readonly<{ ruta: RutaAdmin; alRevocar: () => void }>) {
   const { t } = useTranslation()
   const [error, setError] = useState('')
-  const vencida = ruta.expiraEn ? new Date(ruta.expiraEn).getTime() < Date.now() : false
-  const activa = !ruta.revocada && !vencida
-  let estadoRuta = 'activa'
-  if (ruta.revocada) estadoRuta = 'revocada'
-  else if (vencida) estadoRuta = 'vencida'
+  const estado = estadoRuta(ruta)
+  const activa = estado === 'activa'
 
   async function revocar() {
     setError('')
@@ -172,7 +169,7 @@ function RutaTarjeta({ ruta, alRevocar }: Readonly<{ ruta: RutaAdmin; alRevocar:
           <p className={TITULO}>{ruta.nombreRepartidor}</p>
           <p className="text-xs text-hc-n-600">{ruta.telefonoWhatsapp}</p>
         </div>
-        <Chip tono={activa ? 'azul' : 'neutro'}>{t(`rutasRepartoAdmin.estado.${estadoRuta}`)}</Chip>
+        <Chip tono={activa ? 'azul' : 'neutro'}>{t(`rutasRepartoAdmin.estado.${estado}`)}</Chip>
       </div>
       <ul className="mt-3 flex flex-col gap-1.5">
         {ordenarParadas(ruta.paradas).map((p) => (

@@ -35,8 +35,19 @@ export type RutaAdmin = {
   telefonoWhatsapp: string
   creadaEn?: string
   expiraEn?: string
-  revocada: boolean
+  estado?: 'ACTIVA' | 'VENCIDA' | 'REVOCADA'
+  revocada?: boolean
   paradas: ParadaAdmin[]
+}
+
+export type EstadoRuta = 'activa' | 'vencida' | 'revocada'
+
+/** Usa el `estado` del backend; si no viene, lo deduce de `revocada` y `expiraEn`. */
+export function estadoRuta(ruta: Pick<RutaAdmin, 'estado' | 'revocada' | 'expiraEn'>, ahora = Date.now()): EstadoRuta {
+  if (ruta.estado) return ruta.estado.toLowerCase() as EstadoRuta
+  if (ruta.revocada) return 'revocada'
+  if (ruta.expiraEn && new Date(ruta.expiraEn).getTime() < ahora) return 'vencida'
+  return 'activa'
 }
 
 export type RutaCreada = { id: number; url: string; whatsappUrl: string }

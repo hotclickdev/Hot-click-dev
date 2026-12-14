@@ -232,6 +232,7 @@ public class SpaController {
         "/r/{token}", // QR de retiro de pedidos de Telegram (página mínima, sin datos personales)
         "/cotizacion/{token}",
         "/seguimiento/{token}",
+        "/repartidor/{token}", // ruta del repartidor por enlace (los datos van por /api/repartidor/**)
         "/admin",
         "/admin/{*path}",
         "/plataforma",

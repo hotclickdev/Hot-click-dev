@@ -105,7 +105,7 @@ test('admin: crea ruta con pedidos de Envío Normal y ve el enlace', async ({ pa
     }
     if (url.endsWith('/api/admin/rutas')) {
       await ok([{
-        id: 4, nombreRepartidor: 'Repartidor Ayer', telefonoWhatsapp: '8000-0004', revocada: false,
+        id: 4, nombreRepartidor: 'Repartidor Ayer', telefonoWhatsapp: '8000-0004', estado: 'ACTIVA',
         expiraEn: new Date(Date.now() + 3600_000).toISOString(),
         paradas: [
           { pedidoId: 11, numeroPedido: 'HC-1011', orden: 1, resultado: 'ENTREGADO', efectivoReportado: 15500 },
