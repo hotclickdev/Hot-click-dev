@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   ESTADOS_SIN_VENTA,
+  entregaEnTienda,
+  esRetiroEnTienda,
   estadoPedidoVendedor,
   mensajeErrorDespacho,
   pagaAlRetirar,
@@ -100,6 +102,32 @@ describe('efectivo con retiro (paga al retirar)', () => {
     const envio = aPedidoEmprendedor({ ...base, metodoPago: 'EFECTIVO', metodoEnvio: 'ENVIO_A_DOMICILIO' } as Pedido)
     expect(envio.estado).toBe('Esperando pago')
     expect(envio.pagaAlRetirar).toBe(false)
+  })
+})
+
+describe('retiro en tienda: «Pedido recibido por el cliente»', () => {
+  const base = { id: 8, totalPedido: 1000, items: [] } as unknown as Pedido
+
+  it.each(['PAGADO', 'EN_PREPARACION', 'LISTO_RETIRO'])('pagado con tarjeta + retiro en %s se entrega, no se despacha', (estado) => {
+    const p = aPedidoEmprendedor({ ...base, estadoPedido: estado, metodoPago: 'ONVO', metodoEnvio: 'retiro_en_tienda' } as Pedido)
+    expect(p.retiroEnTienda).toBe(true)
+    expect(entregaEnTienda(p.estado, p)).toBe(true)
+  })
+
+  it('efectivo al retirar también se entrega en tienda', () => {
+    const p = aPedidoEmprendedor({ ...base, estadoPedido: 'PENDIENTE_COMPROBANTE', metodoPago: 'EFECTIVO', metodoEnvio: 'RETIRO_EN_TIENDA' } as Pedido)
+    expect(entregaEnTienda(p.estado, p)).toBe(true)
+  })
+
+  it('envío a domicilio sigue despachándose', () => {
+    const p = aPedidoEmprendedor({ ...base, estadoPedido: 'PAGADO', metodoPago: 'ONVO', metodoEnvio: 'ENVIO_A_DOMICILIO' } as Pedido)
+    expect(esRetiroEnTienda({ metodoEnvio: 'ENVIO_A_DOMICILIO' })).toBe(false)
+    expect(entregaEnTienda(p.estado, p)).toBe(false)
+  })
+
+  it.each(['PENDIENTE', 'ENTREGADO', 'CANCELADO'])('retiro en %s no ofrece el botón', (estado) => {
+    const p = aPedidoEmprendedor({ ...base, estadoPedido: estado, metodoPago: 'ONVO', metodoEnvio: 'RETIRO_EN_TIENDA' } as Pedido)
+    expect(entregaEnTienda(p.estado, p)).toBe(false)
   })
 })
 

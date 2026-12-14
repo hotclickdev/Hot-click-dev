@@ -39,6 +39,8 @@ export type PedidoMock = {
   estadoBackend?: string
   /** Efectivo con retiro sin cobrar: se entrega en vez de despacharse. */
   pagaAlRetirar?: boolean
+  /** Retiro en tienda: no se despacha; el vendedor marca «Pedido recibido por el cliente». */
+  retiroEnTienda?: boolean
   fecha: string
   direccion: string
   telefono?: string

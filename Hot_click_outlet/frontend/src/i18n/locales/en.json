@@ -5465,5 +5465,8 @@
       "error": "The warranty could not be updated",
       "errorCarga": "Warranty requests could not be loaded"
     }
+  },
+  "retiroTienda": {
+    "recibidoPorCliente": "Order picked up by the customer"
   }
 }

@@ -7,7 +7,7 @@ import { EncabezadoPagina, Miniatura } from './ui'
 import { useSellerPlan, useSellerRuta } from './SellerPlanContext'
 import { usePedidosEmprendedor } from '@/prototipo/emprendedor/hooks/usePedidosEmprendedor'
 import { cancelarPedidoVendedorApi, confirmarPagoVendedorApi, despacharPaqueteApi, marcarPedidoEntregadoApi } from './pedidosVendedorApi'
-import { mensajeErrorDespacho, puedeCancelar, puedeDespachar } from './estadoPedidoVendedor'
+import { entregaEnTienda, mensajeErrorDespacho, puedeCancelar, puedeDespachar } from './estadoPedidoVendedor'
 import { estiloEstadoPedido } from './pedidosListaHelpers'
 import { fechaHoraPedido } from './fechaPedidoVendedor'
 import CampoGuiaCorreos from './CampoGuiaCorreos'
@@ -116,7 +116,7 @@ export default function PedidoDetallePage() {
             <p className="mt-1 text-sm text-hc-muted">{pedido.sucursal ?? 'Sucursal no asignada'}</p>
           ) : null}
         </header>
-        {confirmando && puedeDespachar(pedido.estado) && !pedido.pagaAlRetirar ? (
+        {confirmando && puedeDespachar(pedido.estado) && !entregaEnTienda(pedido.estado, pedido) ? (
           <ConfirmacionEnvio
             pedido={pedido}
             guia={guia}
@@ -199,7 +199,7 @@ function DetallePedidoContenido({
   errorMarca: string | null
 }) {
   const { t } = useTranslation()
-  const entregar = puedeDespachar(pedido.estado) && pedido.pagaAlRetirar === true
+  const entregar = entregaEnTienda(pedido.estado, pedido)
   return (
     <>
       {plan.id === 'negocioPlus' ? (
@@ -249,7 +249,7 @@ function DetallePedidoContenido({
           <div className="mt-6">
             {errorMarca ? <p role="alert" className="mb-3 text-sm text-hc-danger">{errorMarca}</p> : null}
             <CtaEnvio variante="primario" disabled={marcando} onClick={onEntregar}>
-              {marcando ? 'Guardando…' : t('adminOrders.markDelivered')}
+              {marcando ? 'Guardando…' : t('retiroTienda.recibidoPorCliente')}
             </CtaEnvio>
           </div>
         ) : null}

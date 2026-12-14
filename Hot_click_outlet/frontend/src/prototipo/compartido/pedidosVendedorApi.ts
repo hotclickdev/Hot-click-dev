@@ -3,7 +3,7 @@ import { listaPedidosDesdeRespuesta } from '@/pages/admin/ordenes/ordenesHelpers
 import type { Pedido, ItemPedido } from '@/types/pedido'
 import type { PedidoEmprendedor } from '@/prototipo/emprendedor/types'
 import type { PedidoMock } from '@/prototipo/compartido/mock'
-import { confirmaPagoManual, estadoPedidoVendedor, pagaAlRetirar } from './estadoPedidoVendedor'
+import { confirmaPagoManual, esRetiroEnTienda, estadoPedidoVendedor, pagaAlRetirar } from './estadoPedidoVendedor'
 import type { DespachoPaquete } from '@/prototipo/emprendedor/pages/despacho/despachoPaquete'
 
 function lineas(items: ItemPedido[] | undefined): PedidoEmprendedor['productos'] {
@@ -39,6 +39,7 @@ export function aPedidoEmprendedor(p: Pedido): PedidoEmprendedor {
     estadoBackend: (estadoCrudo ?? '').trim().toUpperCase() || undefined,
     confirmaPago: confirmaPagoManual(estado, datos),
     pagaAlRetirar: pagaAlRetirar(estadoCrudo, datos),
+    retiroEnTienda: esRetiroEnTienda(datos),
     fecha: String(p.fechaCreacion ?? p.fechaPedido ?? ''),
     direccion: direccionDePedido(p),
     telefono: contacto((p as Pedido & { clienteTel?: unknown }).clienteTel),
@@ -56,6 +57,7 @@ export function aPedidoSeller(p: PedidoEmprendedor): PedidoMock {
     estado: p.estado,
     estadoBackend: p.estadoBackend,
     pagaAlRetirar: p.pagaAlRetirar,
+    retiroEnTienda: p.retiroEnTienda,
     fecha: p.fecha,
     direccion: p.direccion,
     telefono: p.telefono,
@@ -107,7 +109,10 @@ export async function despacharPaqueteApi(id: string, numeroGuia: string | null)
   await marcarPedidoEnviadoApi(id)
 }
 
-/** Efectivo con retiro: el backend registra el cobro y deja el pedido ENTREGADO. */
+/**
+ * Retiro en tienda: «Pedido recibido por el cliente» deja el pedido ENTREGADO por la máquina de estados.
+ * Si era efectivo sin cobrar, el backend además registra el cobro.
+ */
 export async function marcarPedidoEntregadoApi(id: string) {
   await orderService.updateStatus(id, 'ENTREGADO')
 }

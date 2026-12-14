@@ -5465,5 +5465,8 @@
       "error": "No se pudo actualizar la garantía",
       "errorCarga": "No se pudieron cargar las solicitudes de garantía"
     }
+  },
+  "retiroTienda": {
+    "recibidoPorCliente": "Pedido recibido por el cliente"
   }
 }

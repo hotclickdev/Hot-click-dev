@@ -5468,5 +5468,8 @@
       "error": "Não foi possível atualizar a garantia",
       "errorCarga": "Não foi possível carregar os pedidos de garantia"
     }
+  },
+  "retiroTienda": {
+    "recibidoPorCliente": "Pedido retirado pelo cliente"
   }
 }
