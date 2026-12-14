@@ -87,6 +87,19 @@ public interface WalletRepository extends JpaRepository<Wallet, Long> {
     void liberarRetencion(@Param("empresaId") Long empresaId, @Param("monto") Long monto);
 
     /** Lee el saldo_disponible actual en una sola consulta (sin cargar la entidad entera). */
+    /**
+     * Resta una devolución del saldo disponible. Solo si alcanza (el CHECK de la tabla prohíbe saldos negativos);
+     * devuelve 0 filas si no alcanza y quien llama deja la deuda solo en el ledger.
+     */
+    @Modifying
+    @Query(value = """
+        UPDATE hot_click_wallet_tb
+           SET saldo_disponible     = saldo_disponible - :monto,
+               ultima_actualizacion = NOW()
+         WHERE fk_id_empresa = :empresaId AND saldo_disponible >= :monto
+        """, nativeQuery = true)
+    int restarDisponible(@Param("empresaId") Long empresaId, @Param("monto") Long monto);
+
     @Query("SELECT w.saldoDisponible FROM Wallet w WHERE w.empresaId = :empresaId")
     Optional<Long> findSaldoDisponible(@Param("empresaId") Long empresaId);
 }

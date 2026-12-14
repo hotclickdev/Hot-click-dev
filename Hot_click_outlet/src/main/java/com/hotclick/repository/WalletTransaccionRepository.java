@@ -20,6 +20,9 @@ public interface WalletTransaccionRepository extends JpaRepository<WalletTransac
 
     boolean existsByReferenciaTipoAndReferenciaIdAndTipo(String referenciaTipo, Long referenciaId, String tipo);
 
+    java.util.Optional<com.hotclick.model.WalletTransaccion> findFirstByReferenciaTipoAndReferenciaIdAndTipo(
+        String referenciaTipo, Long referenciaId, String tipo);
+
     /** Último saldo registrado en el ledger para calcular saldo_tras_movimiento. */
     @Query("""
         SELECT COALESCE(MAX(t.saldoTrasMovimiento), 0)

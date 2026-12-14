@@ -150,6 +150,15 @@ public class ReembolsoOnvoService {
     private final ReembolsoStockService stockService;
     private final TransactionTemplate tx;
 
+    /** S-027: revierte el crédito del negocio cuando el reembolso se confirma. Opcional (algunas pruebas no lo cablean). */
+    @Autowired(required = false)
+    private com.hotclick.service.wallet.WalletCreditService walletCredit;
+
+    private void revertirCreditoDelNegocio(Pedido pedido) {
+        if (walletCredit == null || pedido == null) return;
+        walletCredit.registrarDevolucion(pedido.getId());
+    }
+
     @Autowired
     public ReembolsoOnvoService(PedidoRepository pedidoRepository, PagoRepository pagoRepository,
                                 OnvoService onvoService, ReembolsoStockService stockService,
@@ -442,6 +451,7 @@ public class ReembolsoOnvoService {
                 pago.setMontoReembolsoPendiente(0);
                 pedido.setEstadoPedido(Constants.PEDIDO_CANCELADO);
                 stockService.reponerSiCorresponde(this, pedido, quien);
+                revertirCreditoDelNegocio(pedido);
                 mensaje = MSG_MANUAL_DEVUELTO;
             } else {
                 // El refund que se verificó afuera tiene que ser el mismo que hay ahora bajo el lock.
@@ -681,6 +691,7 @@ public class ReembolsoOnvoService {
                 pago.setReembolsoError(null);
                 pedido.setEstadoPedido(Constants.PEDIDO_CANCELADO);
                 stockService.reponerSiCorresponde(this, pedido, operador);
+                revertirCreditoDelNegocio(pedido);
                 pedidoRepository.save(pedido);
                 pagoRepository.save(pago);
                 log.info("[reembolso] Pedido {} reembolsado por ONVO ({})", pedido.getId(), OnvoService.enmascarar(r.id()));
