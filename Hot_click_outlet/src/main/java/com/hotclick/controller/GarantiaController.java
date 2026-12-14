@@ -14,6 +14,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 
 @RestController
@@ -57,7 +58,7 @@ public class GarantiaController {
                 if (garantiaDias <= 0) continue;
 
                 LocalDate vencimiento = fechaEntrega.plusDays(garantiaDias);
-                long diasRestantes = hoy.until(vencimiento).getDays();
+                long diasRestantes = diasRestantes(hoy, vencimiento);
 
                 // Solo incluir si venció hace menos de 180 días o aún está activa
                 if (diasRestantes < -180) continue;
@@ -110,7 +111,7 @@ public class GarantiaController {
                 if (garantiaDias <= 0) continue;
 
                 LocalDate vencimiento = fechaEntrega.plusDays(garantiaDias);
-                long diasRestantes = hoy.until(vencimiento).getDays();
+                long diasRestantes = diasRestantes(hoy, vencimiento);
                 if (diasRestantes < -180) continue;
 
                 Map<String, Object> entry = new LinkedHashMap<>();
@@ -134,5 +135,10 @@ public class GarantiaController {
             e -> -((Number) e.get("diasRestantes")).longValue()
         ));
         return ResponseEntity.ok(ResponseDTO.success("Garantías de productos", resultado));
+    }
+
+    /** Días totales hasta el vencimiento (negativo si ya venció). Period.getDays() solo da el componente de días. */
+    static long diasRestantes(LocalDate hoy, LocalDate vencimiento) {
+        return ChronoUnit.DAYS.between(hoy, vencimiento);
     }
 }

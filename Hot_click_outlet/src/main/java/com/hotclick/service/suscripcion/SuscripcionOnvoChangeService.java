@@ -189,6 +189,10 @@ public class SuscripcionOnvoChangeService implements PlanPagoConfirmado {
     public Optional<Plan> planPendienteDeSuspension(Long empresaId) {
         return suscripcionRepo.findTopByEmpresaIdAndEstadoOrderByFechaCreacionDesc(empresaId, "VENCIDO")
             .map(Suscripcion::getPlan)
+            .map(Plan::getId)
+            // S-021: el Plan de la suscripción es perezoso y esta llamada puede correr sin sesión (auto-invocación
+            // desde pagarSuspension, sin proxy transaccional). Se vuelve a leer por id para tener el plan completo.
+            .flatMap(planRepo::findById)
             .filter(p -> p.getPrecioMensual() != null && p.getPrecioMensual() > 0);
     }
 
