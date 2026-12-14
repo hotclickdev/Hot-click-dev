@@ -22,6 +22,9 @@ import java.util.*;
 @RequestMapping("/api/garantias")
 public class GarantiaController {
 
+    /** Tope de filas por respuesta (activas primero): las listas de garantías no crecen sin límite. */
+    private static final int MAX_LIST_GARANTIAS = 500;
+
     @Autowired private PedidoRepository pedidoRepo;
     @Autowired private UsuarioRepository usuarioRepo;
     @Autowired private CompanyScope companyScope;
@@ -47,7 +50,7 @@ public class GarantiaController {
         Long usuarioId = usuarioOpt.get().getId();
         List<Pedido> pedidos = pedidoRepo.findEntregadosConItemsByUsuarioId(usuarioId);
 
-        List<Map<String, Object>> resultado = filasGarantia(pedidos, false);
+        List<Map<String, Object>> resultado = filasGarantia(pedidos, false).stream().limit(MAX_LIST_GARANTIAS).toList();
 
         return ResponseEntity.ok(ResponseDTO.success("Garantías obtenidas", resultado));
     }
@@ -63,7 +66,7 @@ public class GarantiaController {
             return ResponseEntity.status(403).body(ResponseDTO.error("Solo disponible para empresas"));
 
         List<Pedido> pedidos = pedidoRepo.findEntregadosConItemsByEmpresaId(empresaId);
-        List<Map<String, Object>> resultado = filasGarantia(pedidos, true);
+        List<Map<String, Object>> resultado = filasGarantia(pedidos, true).stream().limit(MAX_LIST_GARANTIAS).toList();
         return ResponseEntity.ok(ResponseDTO.success("Garantías de productos", resultado));
     }
 
