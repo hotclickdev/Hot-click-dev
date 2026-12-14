@@ -1,0 +1,122 @@
+import api from '@/services/api'
+
+/*
+ * Rutas de reparto (Pieza 3 de la spec de contra entrega). Contrato de la Pieza 2:
+ * admin en /api/admin/rutas y público por token en /api/repartidor/{token}.
+ */
+
+export type ResultadoParada = 'PENDIENTE' | 'ENTREGADO' | 'NO_ENTREGADO'
+
+export type Parada = {
+  pedidoId: number
+  numeroPedido: string
+  orden: number
+  resultado: ResultadoParada
+  comprador: { nombre: string; telefono: string }
+  direccion: { texto: string; referencias?: string | null }
+  negocio: { nombre: string; telefono: string; direccionRecogida: string }
+  cobrarEfectivo: number
+}
+
+export type RutaPublica = { repartidor: string; fecha: string; paradas: Parada[] }
+
+export type ParadaAdmin = {
+  pedidoId: number
+  numeroPedido?: string
+  orden: number
+  resultado: ResultadoParada
+  efectivoReportado?: number | null
+  motivo?: string | null
+}
+
+export type RutaAdmin = {
+  id: number
+  nombreRepartidor: string
+  telefonoWhatsapp: string
+  creadaEn?: string
+  expiraEn?: string
+  estado?: 'ACTIVA' | 'VENCIDA' | 'REVOCADA'
+  revocada?: boolean
+  paradas: ParadaAdmin[]
+}
+
+export type EstadoRuta = 'activa' | 'vencida' | 'revocada'
+
+/** Usa el `estado` del backend; si no viene, lo deduce de `revocada` y `expiraEn`. */
+export function estadoRuta(ruta: Pick<RutaAdmin, 'estado' | 'revocada' | 'expiraEn'>, ahora = Date.now()): EstadoRuta {
+  if (ruta.estado) return ruta.estado.toLowerCase() as EstadoRuta
+  if (ruta.revocada) return 'revocada'
+  if (ruta.expiraEn && new Date(ruta.expiraEn).getTime() < ahora) return 'vencida'
+  return 'activa'
+}
+
+export type RutaCreada = { id: number; url: string; whatsappUrl: string }
+
+export const MOTIVO_MAX = 200
+
+/** Las respuestas pueden venir envueltas en ResponseDTO ({ data }) o sin envolver. */
+export function desenvolver<T>(cuerpo: unknown): T {
+  if (cuerpo && typeof cuerpo === 'object' && 'data' in cuerpo && !Array.isArray(cuerpo)) {
+    const interno = (cuerpo as { data: unknown }).data
+    if (interno !== undefined && interno !== null) return interno as T
+  }
+  return cuerpo as T
+}
+
+export const rutasRepartoService = {
+  listar: async () => desenvolver<RutaAdmin[]>((await api.get('/admin/rutas')).data) ?? [],
+  crear: async (nombreRepartidor: string, telefonoWhatsapp: string, pedidoIds: number[]) =>
+    desenvolver<RutaCreada>((await api.post('/admin/rutas', { nombreRepartidor, telefonoWhatsapp, pedidoIds })).data),
+  revocar: (id: number) => api.post(`/admin/rutas/${id}/revocar`),
+}
+
+export const repartidorService = {
+  ver: async (token: string) => desenvolver<RutaPublica>((await api.get(`/repartidor/${encodeURIComponent(token)}`)).data),
+  entregado: (token: string, pedidoId: number, efectivoRecibido?: number) =>
+    api.post(`/repartidor/${encodeURIComponent(token)}/pedidos/${pedidoId}/entregado`,
+      efectivoRecibido === undefined ? {} : { efectivoRecibido }),
+  noEntregado: (token: string, pedidoId: number, motivo: string) =>
+    api.post(`/repartidor/${encodeURIComponent(token)}/pedidos/${pedidoId}/no-entregado`, { motivo }),
+}
+
+/** Igual que ContraEntregaPolitica.esEnvioNormal del backend. */
+export function esEnvioNormal(metodoEnvio: unknown): boolean {
+  if (typeof metodoEnvio !== 'string') return false
+  const m = metodoEnvio.toUpperCase()
+  return m.startsWith('ENVIO_NORMAL') || m === 'DOMICILIO'
+}
+
+const DESPACHABLES = new Set(['PENDIENTE', 'PAGADO', 'CONFIRMADO', 'PREPARANDO', 'EN_PREPARACION', 'ENVIADO'])
+
+/** Filtro de pantalla; el backend vuelve a validar al crear la ruta. */
+export function esDespachable(estado: unknown): boolean {
+  return typeof estado === 'string' && DESPACHABLES.has(estado.toUpperCase())
+}
+
+export function urlMapaDireccion(direccion: string): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(direccion)}`
+}
+
+export function digitosTelefono(telefono: string | null | undefined): string {
+  return (telefono ?? '').replace(/\D/g, '')
+}
+
+/** wa.me con el número tal como lo guardó la tienda; sin prefijo se asume Costa Rica (506). */
+export function urlWhatsapp(telefono: string | null | undefined, mensaje?: string): string | null {
+  const d = digitosTelefono(telefono)
+  if (d.length < 8) return null
+  const numero = d.length === 8 ? `506${d}` : d
+  return mensaje ? `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}` : `https://wa.me/${numero}`
+}
+
+/** Colones enteros, 0 o más. Vacío o con decimales → null. */
+export function leerColones(valor: string): number | null {
+  const limpio = valor.replace(/[\s.,₡]/g, '')
+  if (!/^\d+$/.test(limpio)) return null
+  const n = Number(limpio)
+  return Number.isSafeInteger(n) ? n : null
+}
+
+export function ordenarParadas<T extends { orden: number }>(paradas: T[]): T[] {
+  return [...paradas].sort((a, b) => a.orden - b.orden)
+}

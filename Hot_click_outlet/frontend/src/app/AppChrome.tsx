@@ -69,7 +69,7 @@ export function ScrollToTop() {
 
   useEffect(() => {
     // /r/{token}: QR de retiro. El token es un secreto de un solo uso: no va a analítica ni a tracking.
-    if (pathname.startsWith('/r/')) return
+    if (pathname.startsWith('/r/') || pathname.startsWith('/repartidor/')) return
     captureAttributionFromLocation(search, pathname)
     trackPageView(pathname)
     if (!pathname.startsWith('/admin') && !pathname.startsWith('/plataforma') && !pathname.startsWith('/pos')) analytics.visita()
