@@ -210,8 +210,15 @@ class RutaEntregaTest extends BaseIntegrationTest {
         // El negocio no confirma el efectivo; el admin sí.
         mockMvc.perform(put("/api/pedidos/" + ce.getId() + "/efectivo-recibido").header("Authorization", userToken))
             .andExpect(status().isForbidden());
+        // Antes de confirmar la lista de admin trae el monto a cobrar y efectivoConfirmado=false (S-043).
+        mockMvc.perform(get("/api/admin/rutas").header("Authorization", adminToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data[0].paradas[0].cobrarEfectivo").value(15000))
+            .andExpect(jsonPath("$.data[0].paradas[0].efectivoConfirmado").value(false));
         mockMvc.perform(put("/api/pedidos/" + ce.getId() + "/efectivo-recibido").header("Authorization", adminToken))
             .andExpect(status().isOk());
+        mockMvc.perform(get("/api/admin/rutas").header("Authorization", adminToken))
+            .andExpect(jsonPath("$.data[0].paradas[0].efectivoConfirmado").value(true));
     }
 
     @Test
