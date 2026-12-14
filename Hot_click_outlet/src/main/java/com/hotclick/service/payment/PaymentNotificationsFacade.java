@@ -3,6 +3,7 @@ package com.hotclick.service.payment;
 import com.hotclick.model.Pago;
 import com.hotclick.model.Pedido;
 import com.hotclick.service.AggregatorService;
+import com.hotclick.utils.Constants;
 import com.hotclick.service.NotificacionEmailService;
 import com.hotclick.service.VentaAvisoService;
 import com.hotclick.service.WebhookDispatcherService;
@@ -45,7 +46,9 @@ public class PaymentNotificationsFacade {
         if (pedido == null || pago == null) return;
         // QA-B02-5: la billetera se acredita en la misma transacción que confirma el pago, antes de
         // avisar a nadie. Si falla, se revierte todo (pedido, Pago, stock) y no sale ningún aviso.
-        aggregatorService.acreditarVentaEnTransaccion(pedido);
+        // Decisión del dueño 2026-12-14: las ventas de la tienda en línea se acreditan al NEGOCIO cuando el pedido
+        // se entrega (onPedidoEntregado), no al pagar; así un pedido que no se entrega no deja dinero liberado.
+        if (!esperarEntregaParaAcreditar(pedido)) aggregatorService.acreditarVentaEnTransaccion(pedido);
         touchUsuarioFinalForAsync(pedido);
         // Los avisos salen recién cuando el cobro hizo COMMIT: si la transacción se revierte
         // (stock, cupón…), el comprador no recibe un "pedido confirmado" falso.
@@ -56,6 +59,24 @@ public class PaymentNotificationsFacade {
         datos.put("proveedor",    pago.getProveedor());
         Long empresaId = pedido.getEmpresaId();
         despuesDelCommit(() -> avisarPedidoPagado(pedido, pago, empresaId, datos));
+    }
+
+    /** Acredita al negocio la venta de un pedido que acaba de pasar a ENTREGADO (idempotente). */
+    public void onPedidoEntregado(Pedido pedido) {
+        if (pedido == null) return;
+        // El efectivo/contra entrega se acredita al confirmarlo el admin, no al entregar.
+        if (AggregatorService.esCobroEnEfectivo(pedido)) return;
+        aggregatorService.acreditarVentaEnTransaccion(pedido);
+    }
+
+    /** true si la venta debe esperar a la entrega: pedido web con envío o retiro que todavía no está entregado. */
+    static boolean esperarEntregaParaAcreditar(Pedido pedido) {
+        // Efectivo/contra entrega: el propio AggregatorService decide (no acredita, o acredita al confirmar el admin).
+        if (pedido == null || AggregatorService.esCobroEnEfectivo(pedido)) return false;
+        if ("POS".equalsIgnoreCase(pedido.getOrigen())) return false;
+        String estado = pedido.getEstadoPedido();
+        if (Constants.PEDIDO_ENTREGADO.equals(estado) || Constants.PEDIDO_COMPLETADO.equals(estado)) return false;
+        return pedido.getMetodoEnvio() != null && !pedido.getMetodoEnvio().isBlank();
     }
 
     private void avisarPedidoPagado(Pedido pedido, Pago pago, Long empresaId, Map<String, Object> datos) {
