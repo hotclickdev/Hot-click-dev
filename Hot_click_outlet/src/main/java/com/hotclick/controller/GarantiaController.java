@@ -47,45 +47,7 @@ public class GarantiaController {
         Long usuarioId = usuarioOpt.get().getId();
         List<Pedido> pedidos = pedidoRepo.findEntregadosConItemsByUsuarioId(usuarioId);
 
-        LocalDate hoy = LocalDate.now(Constants.ZONA_CR);
-        List<Map<String, Object>> resultado = new ArrayList<>();
-
-        for (Pedido pedido : pedidos) {
-            LocalDate fechaEntrega = GarantiaPlazo.fechaBase(pedido); // misma base que la solicitud (S-030)
-            if (fechaEntrega == null) continue;
-
-            for (PedidoItem item : pedido.getItems()) {
-                var producto = item.getProducto();
-                if (producto == null) continue;
-
-                // S-030: mismo plazo que valida la solicitud: el mayor entre la garantía del producto y el mínimo legal.
-                int garantiaDias = GarantiaPlazo.plazoEfectivo(producto.getGarantiaDias(), diasGarantiaMinimo);
-
-                LocalDate vencimiento = fechaEntrega.plusDays(garantiaDias);
-                long diasRestantes = diasRestantes(hoy, vencimiento);
-
-                // Solo incluir si venció hace menos de 180 días o aún está activa
-                if (diasRestantes < -180) continue;
-
-                Map<String, Object> entry = new LinkedHashMap<>();
-                entry.put("productoId", producto.getId());
-                entry.put("nombre", producto.getNombreProducto());
-                entry.put("imagenUrl", producto.getImagenPrincipalUrl());
-                entry.put("garantiaDias", garantiaDias);
-                entry.put("fechaEntrega", fechaEntrega.toString());
-                entry.put("fechaVencimiento", vencimiento.toString());
-                entry.put("diasRestantes", diasRestantes);
-                entry.put("activa", diasRestantes >= 0);
-                entry.put("numeroPedido", pedido.getNumeroPedido());
-                entry.put("pedidoId", pedido.getId());
-                resultado.add(entry);
-            }
-        }
-
-        // Activas primero, luego vencidas recientes
-        resultado.sort(Comparator.comparingLong(
-            e -> -((Number) e.get("diasRestantes")).longValue()
-        ));
+        List<Map<String, Object>> resultado = filasGarantia(pedidos, false);
 
         return ResponseEntity.ok(ResponseDTO.success("Garantías obtenidas", resultado));
     }
@@ -101,44 +63,48 @@ public class GarantiaController {
             return ResponseEntity.status(403).body(ResponseDTO.error("Solo disponible para empresas"));
 
         List<Pedido> pedidos = pedidoRepo.findEntregadosConItemsByEmpresaId(empresaId);
+        List<Map<String, Object>> resultado = filasGarantia(pedidos, true);
+        return ResponseEntity.ok(ResponseDTO.success("Garantías de productos", resultado));
+    }
+
+    /**
+     * Filas de garantía de los pedidos entregados: mismo plazo y base que valida la solicitud (S-030), activas primero.
+     * {@code conCliente} agrega el nombre del comprador (vista del negocio).
+     */
+    private List<Map<String, Object>> filasGarantia(List<Pedido> pedidos, boolean conCliente) {
         LocalDate hoy = LocalDate.now(Constants.ZONA_CR);
         List<Map<String, Object>> resultado = new ArrayList<>();
-
         for (Pedido pedido : pedidos) {
-            LocalDate fechaEntrega = GarantiaPlazo.fechaBase(pedido); // misma base que la solicitud (S-030)
+            LocalDate fechaEntrega = GarantiaPlazo.fechaBase(pedido);
             if (fechaEntrega == null) continue;
-
             for (PedidoItem item : pedido.getItems()) {
                 var producto = item.getProducto();
                 if (producto == null) continue;
-                // S-030: mismo plazo que valida la solicitud: el mayor entre la garantía del producto y el mínimo legal.
                 int garantiaDias = GarantiaPlazo.plazoEfectivo(producto.getGarantiaDias(), diasGarantiaMinimo);
-
                 LocalDate vencimiento = fechaEntrega.plusDays(garantiaDias);
                 long diasRestantes = diasRestantes(hoy, vencimiento);
+                // Solo incluir si venció hace menos de 180 días o aún está activa
                 if (diasRestantes < -180) continue;
-
                 Map<String, Object> entry = new LinkedHashMap<>();
-                entry.put("productoId",      producto.getId());
-                entry.put("nombre",          producto.getNombreProducto());
-                entry.put("imagenUrl",       producto.getImagenPrincipalUrl());
-                entry.put("garantiaDias",    garantiaDias);
-                entry.put("fechaEntrega",    fechaEntrega.toString());
-                entry.put("fechaVencimiento",vencimiento.toString());
-                entry.put("diasRestantes",   diasRestantes);
-                entry.put("activa",          diasRestantes >= 0);
-                entry.put("numeroPedido",    pedido.getNumeroPedido());
-                entry.put("pedidoId",        pedido.getId());
-                entry.put("clienteNombre",
-                    pedido.getUsuarioFinal() != null ? pedido.getUsuarioFinal().getNombre() : "—");
+                entry.put("productoId", producto.getId());
+                entry.put("nombre", producto.getNombreProducto());
+                entry.put("imagenUrl", producto.getImagenPrincipalUrl());
+                entry.put("garantiaDias", garantiaDias);
+                entry.put("fechaEntrega", fechaEntrega.toString());
+                entry.put("fechaVencimiento", vencimiento.toString());
+                entry.put("diasRestantes", diasRestantes);
+                entry.put("activa", diasRestantes >= 0);
+                entry.put("numeroPedido", pedido.getNumeroPedido());
+                entry.put("pedidoId", pedido.getId());
+                if (conCliente) {
+                    entry.put("clienteNombre", pedido.getUsuarioFinal() != null ? pedido.getUsuarioFinal().getNombre() : "—");
+                }
                 resultado.add(entry);
             }
         }
-
-        resultado.sort(Comparator.comparingLong(
-            e -> -((Number) e.get("diasRestantes")).longValue()
-        ));
-        return ResponseEntity.ok(ResponseDTO.success("Garantías de productos", resultado));
+        // Activas primero, luego vencidas recientes
+        resultado.sort(Comparator.comparingLong(e -> -((Number) e.get("diasRestantes")).longValue()));
+        return resultado;
     }
 
     /** Días totales hasta el vencimiento (negativo si ya venció). Period.getDays() solo da el componente de días. */
