@@ -5534,6 +5534,13 @@
     },
     "efectivo": "Dinheiro: {{monto}}",
     "revocar": "Revogar link",
-    "errorRevocar": "Não foi possível revogar a rota."
+    "errorRevocar": "Não foi possível revogar a rota.",
+    "confirmarEfectivo": {
+      "boton": "Confirmar dinheiro recebido",
+      "ayuda": "Ao confirmar, o valor é creditado ao negócio.",
+      "confirmado": "Dinheiro confirmado",
+      "enviando": "Confirmando…",
+      "error": "Não foi possível confirmar o dinheiro. Tente novamente."
+    }
   }
 }

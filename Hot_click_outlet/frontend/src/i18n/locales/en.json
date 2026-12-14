@@ -5531,6 +5531,13 @@
     },
     "efectivo": "Cash: {{monto}}",
     "revocar": "Revoke link",
-    "errorRevocar": "The route could not be revoked."
+    "errorRevocar": "The route could not be revoked.",
+    "confirmarEfectivo": {
+      "boton": "Confirm cash received",
+      "ayuda": "Confirming credits the business.",
+      "confirmado": "Cash confirmed",
+      "enviando": "Confirming…",
+      "error": "The cash could not be confirmed. Try again."
+    }
   }
 }

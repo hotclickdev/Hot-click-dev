@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { orderService } from '@/services/orderService'
 import { formatPrice } from '@/utils/format'
 import {
-  esDespachable, esEnvioNormal, estadoRuta, ordenarParadas, rutasRepartoService, type RutaAdmin, type RutaCreada,
+  accionEfectivo, esDespachable, esEnvioNormal, esYaConfirmado, estadoRuta, ordenarParadas, rutasRepartoService,
+  type ParadaAdmin, type RutaAdmin, type RutaCreada,
 } from '@/features/repartidor/rutasReparto'
 import { filasDe, texto, type Fila } from './normalizar'
 import { Aviso, BOTON_PRIMARIO, BOTON_SECUNDARIO, CAMPO, Carga, Chip, Encabezado, TARJETA, TITULO, type TonoChip } from './piezas'
@@ -43,7 +44,7 @@ export default function RutasReparto() {
       <section className="flex flex-col gap-3">
         <h2 className="font-display text-[17px] font-bold">{t('rutasRepartoAdmin.listaTitulo')}</h2>
         {rutas.length === 0 && <p className="text-sm text-hc-n-600">{t('rutasRepartoAdmin.sinRutas')}</p>}
-        {rutas.map((r) => <RutaTarjeta key={r.id} ruta={r} alRevocar={recargar} />)}
+        {rutas.map((r) => <RutaTarjeta key={r.id} ruta={r} alRevocar={recargar} alConfirmarEfectivo={recargar} />)}
       </section>
         </>
       )}
@@ -146,7 +147,9 @@ function NuevaRuta({ candidatos, alCrear }: Readonly<{ candidatos: Fila[]; alCre
   )
 }
 
-function RutaTarjeta({ ruta, alRevocar }: Readonly<{ ruta: RutaAdmin; alRevocar: () => void }>) {
+function RutaTarjeta({ ruta, alRevocar, alConfirmarEfectivo }: Readonly<{
+  ruta: RutaAdmin; alRevocar: () => void; alConfirmarEfectivo: () => void
+}>) {
   const { t } = useTranslation()
   const [error, setError] = useState('')
   const estado = estadoRuta(ruta)
@@ -180,6 +183,7 @@ function RutaTarjeta({ ruta, alRevocar }: Readonly<{ ruta: RutaAdmin; alRevocar:
               <Chip tono={TONO_RESULTADO[p.resultado] ?? 'neutro'}>{t(`repartidorRuta.resultado.${p.resultado}`)}</Chip>
             </span>
             {p.motivo && <span className="w-full text-xs text-hc-n-600">{p.motivo}</span>}
+            <EfectivoParada parada={p} alConfirmar={alConfirmarEfectivo} />
           </li>
         ))}
       </ul>
@@ -188,5 +192,41 @@ function RutaTarjeta({ ruta, alRevocar }: Readonly<{ ruta: RutaAdmin; alRevocar:
         <button type="button" className={`${BOTON_SECUNDARIO} mt-3`} onClick={() => void revocar()}>{t('rutasRepartoAdmin.revocar')}</button>
       )}
     </article>
+  )
+}
+
+/** S-043: botón para confirmar el efectivo de una parada entregada; con efectivo ya confirmado muestra la etiqueta. */
+export function EfectivoParada({ parada, alConfirmar }: Readonly<{ parada: ParadaAdmin; alConfirmar: () => void }>) {
+  const { t } = useTranslation()
+  const [enviando, setEnviando] = useState(false)
+  const [error, setError] = useState('')
+  const accion = accionEfectivo(parada)
+  if (accion === null) return null
+  if (accion === 'confirmado') {
+    return <span className="w-full"><Chip tono="ok">{t('rutasRepartoAdmin.confirmarEfectivo.confirmado')}</Chip></span>
+  }
+
+  async function confirmar() {
+    setError('')
+    setEnviando(true)
+    try {
+      await rutasRepartoService.confirmarEfectivo(parada.pedidoId)
+      alConfirmar()
+    } catch (e) {
+      if (esYaConfirmado(e)) alConfirmar()
+      else setError(t('rutasRepartoAdmin.confirmarEfectivo.error'))
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  return (
+    <div className="flex w-full flex-col gap-1 pt-1">
+      <button type="button" className={`${BOTON_PRIMARIO} w-full sm:w-auto sm:self-start`} disabled={enviando} onClick={() => void confirmar()}>
+        {enviando ? t('rutasRepartoAdmin.confirmarEfectivo.enviando') : t('rutasRepartoAdmin.confirmarEfectivo.boton')}
+      </button>
+      <p className="text-xs text-hc-n-600">{t('rutasRepartoAdmin.confirmarEfectivo.ayuda')}</p>
+      {error && <p role="alert" className="text-xs text-hc-primary-text">{error}</p>}
+    </div>
   )
 }
