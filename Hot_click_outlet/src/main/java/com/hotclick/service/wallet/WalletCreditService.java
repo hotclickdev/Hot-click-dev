@@ -29,6 +29,52 @@ public class WalletCreditService {
     }
 
     /**
+     * S-027: un reembolso confirmado devuelve al comprador lo que se había acreditado al negocio, así que el
+     * crédito de esa venta se revierte con un movimiento DEVOLUCION (negativo, idempotente por pedido).
+     * <ul>
+     *   <li>Venta sin crédito (contra entrega, efectivo, cobro de prueba): no hay nada que revertir.</li>
+     *   <li>Crédito aún sin liquidar y saldo suficiente: baja el saldo disponible en el mismo monto.</li>
+     *   <li>Crédito ya liquidado (ya se pagó al negocio): queda la deuda en el ledger y la liquidación
+     *       siguiente la descuenta del neto (los movimientos negativos se cubren primero).</li>
+     * </ul>
+     * Corre en la transacción del reembolso (REQUIRED).
+     *
+     * @return true si registró la devolución en esta llamada.
+     */
+    @Transactional
+    public boolean registrarDevolucion(Long pedidoId) {
+        if (pedidoId == null) return false;
+        var credito = txRepo.findFirstByReferenciaTipoAndReferenciaIdAndTipo(
+            WalletTransaccion.REF_PEDIDO, pedidoId, WalletTransaccion.CREDITO_VENTA).orElse(null);
+        if (credito == null || credito.getMonto() == null || credito.getMonto() <= 0) return false;
+        if (txRepo.existsByReferenciaTipoAndReferenciaIdAndTipo(
+                WalletTransaccion.REF_PEDIDO, pedidoId, WalletTransaccion.DEVOLUCION)) return false;
+        long monto = credito.getMonto();
+        Long empresaId = credito.getEmpresaId();
+
+        WalletTransaccion tx = new WalletTransaccion();
+        tx.setEmpresaId(empresaId);
+        tx.setTipo(WalletTransaccion.DEVOLUCION);
+        tx.setMonto(-monto);
+        tx.setSaldoTrasMovimiento(0L);
+        tx.setReferenciaTipo(WalletTransaccion.REF_PEDIDO);
+        tx.setReferenciaId(pedidoId);
+        tx.setDescripcion("Devolución al comprador — pedido #" + pedidoId);
+        tx = txRepo.saveAndFlush(tx);
+
+        boolean sinLiquidar = credito.getPayoutLiquidacionId() == null;
+        if (sinLiquidar && walletRepo.restarDisponible(empresaId, monto) != 1) {
+            log.warn("[ALERTA-PAGO] [wallet] devolución pedido={} empresa={}: saldo insuficiente, queda como deuda en el ledger", pedidoId, empresaId);
+        } else if (!sinLiquidar) {
+            log.info("[wallet] devolución pedido={} empresa={}: venta ya liquidada, se descuenta en la próxima liquidación", pedidoId, empresaId);
+        }
+        tx.setSaldoTrasMovimiento(walletRepo.findSaldoDisponible(empresaId).orElse(0L));
+        txRepo.save(tx);
+        log.info("[wallet] -₡{} devolución empresa={} pedido={}", monto, empresaId, pedidoId);
+        return true;
+    }
+
+    /**
      * Acredita el monto neto de una venta al wallet del emprendedor.
      *
      * ORDEN CRÍTICO para la consistencia:
