@@ -453,6 +453,8 @@ class SuscripcionOnvoChangeServiceTest {
         planPyme.setPrecioMensual(12345);
         Suscripcion vencida = new Suscripcion();
         vencida.setPlan(planPyme);
+        // S-021: el plan se relee por id (el de la suscripción puede ser un proxy perezoso sin sesión).
+        when(planRepo.findById(planPyme.getId())).thenReturn(Optional.of(planPyme));
         when(suscripcionRepo.findTopByEmpresaIdAndEstadoOrderByFechaCreacionDesc(10L, "VENCIDO"))
             .thenReturn(Optional.of(vencida));
         assertThat(service.planPendienteDeSuspension(10L)).get()
