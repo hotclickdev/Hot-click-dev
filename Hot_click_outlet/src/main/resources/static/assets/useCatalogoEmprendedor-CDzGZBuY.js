@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-DOFiV_3v.js";function t(){return e()}export{t};
