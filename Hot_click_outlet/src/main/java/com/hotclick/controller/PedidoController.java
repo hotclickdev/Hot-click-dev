@@ -250,6 +250,20 @@ public class PedidoController {
         }
     }
 
+    /** S-041: el ADMIN confirma que recibió el efectivo de una contra entrega de Envío Normal ya entregada. */
+    @PutMapping("/{id}/efectivo-recibido")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ResponseDTO> efectivoRecibido(@PathVariable Long id) {
+        try {
+            Pedido p = pedidoService.confirmarEfectivoContraEntrega(id);
+            auditoriaAdminRegistroService.registrar("PEDIDO_EFECTIVO_CONTRA_ENTREGA", "PEDIDO", p.getId(),
+                p.getEmpresaId(), "Efectivo contra entrega confirmado");
+            return ResponseEntity.ok(ResponseDTO.success("Efectivo confirmado y acreditado al negocio", p));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
+        }
+    }
+
     /** Vista «Despachar paquete»: solo el negocio dueño del paquete (o admin) ve la dirección del cliente. */
     @GetMapping("/{id}/despacho")
     @PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")

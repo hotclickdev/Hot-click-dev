@@ -127,6 +127,10 @@ public class PaymentService {
     }
 
     /** Chequeo de sobreventa para un pago manual registrado sin Pago previo (no confirma). */
+    public void acreditarContraEntregaConfirmada(com.hotclick.model.Pedido pedido, Pago pago) {
+        orderConfirmationService.acreditarContraEntregaConfirmada(pedido, pago);
+    }
+
     public boolean revisarSobreventa(Pago pago) {
         return orderConfirmationService.revisarSobreventa(pago);
     }
