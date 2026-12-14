@@ -341,6 +341,7 @@ public class SinpeOnvoMarketplaceService {
      */
     private static void marcarSiEsPrueba(OnvoService onvo, List<Pedido> pedidosGrupo, Pago pago) {
         if ("live".equals(onvo.modoEsperado())) return;
+        if (onvo.cobrosDePruebaLiquidables()) return; // solo simulación local
         pedidosGrupo.forEach(p -> p.setEsPrueba(true));
         log.warn("[ALERTA-PAGO] SINPE ONVO cobrado con llave de prueba: pedidos marcados es_prueba. pago={}", pago.getId());
     }

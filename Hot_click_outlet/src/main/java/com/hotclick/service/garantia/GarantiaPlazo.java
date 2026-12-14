@@ -35,6 +35,14 @@ public final class GarantiaPlazo {
         return pedido.getFechaPedido() != null ? pedido.getFechaPedido().toLocalDate() : null;
     }
 
+    /**
+     * Plazo efectivo de una solicitud: el mayor entre lo que promete el producto ({@code garantia_dias}) y el
+     * mínimo legal configurado. Así el envío usa la misma regla que la lista de garantías del comprador (S-024).
+     */
+    public static int plazoEfectivo(int garantiaDiasProducto, int minimoLegal) {
+        return Math.max(garantiaDiasProducto, minimoLegal);
+    }
+
     /** true si ya pasaron más de {@code dias} días completos desde la fecha base. */
     public static boolean vencido(Pedido pedido, LocalDate hoy, int dias) {
         LocalDate base = fechaBase(pedido);
