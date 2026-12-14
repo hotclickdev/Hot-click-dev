@@ -38,6 +38,9 @@ import java.util.Set;
  *       {@code failed} de un refund ya creado vuelve al estado previo.</li>
  * </ol>
  * Los pedidos sin pago ONVO cobrado (pagados por fuera de la app) no pasan por acá: se cancelan como siempre.
+ * Decisión del dueño (2026-12-14): el reembolso siempre devuelve el total pagado ({@code pago.monto}); el endpoint
+ * no recibe monto y no hay reembolso parcial desde la app. Un pago SINPE por ONVO no se reembolsa por la API:
+ * 409 con {@link #CODIGO_SINPE_MANUAL} y la instrucción de pedirlo a ONVO por correo.
  * Con {@code succeeded} (en la llamada, en una reconsulta o por webhook {@code refund.*}) repone el stock una sola vez.
  * <p>Las lecturas a ONVO (sesión e intent) se hacen antes del FOR UPDATE: el intent sale del merchantToken, que
  * ONVO no cambia. Con el lock se vuelve a validar todo y se exige el mismo merchantToken; si cambió, 409 sin
@@ -54,7 +57,16 @@ public class ReembolsoOnvoService {
         "Este pedido ya fue reembolsado. No se volvió a devolver nada; revisá el detalle del pago si tenés dudas.";
     public static final String MSG_SIN_PAGO_ONVO =
         "Este pedido no tiene un cobro de ONVO para devolver. Si se pagó por fuera de la app, cancelalo como siempre.";
-    public static final String MSG_ESTADO = "Solo se puede reembolsar un pedido pagado que todavía no se envió (estado actual: %s).";
+    /**
+     * Decisión del dueño (2026-12-14): la API de ONVO no reembolsa pagos SINPE. El admin no recibe un error técnico
+     * sino la instrucción de pedirlo a ONVO por correo. El código lo usa la pantalla para mostrarlo traducido.
+     */
+    public static final String CODIGO_SINPE_MANUAL = "REEMBOLSO_SINPE_MANUAL";
+    public static final String MSG_SINPE_MANUAL =
+        "Este pedido se pagó por SINPE Móvil con ONVO y la API de ONVO no devuelve pagos SINPE. "
+            + "No se devolvió nada. Para reembolsar el total, escribile a ONVO por correo con el número de pedido "
+            + "y el monto pagado; cuando ONVO confirme la devolución, cancelá el pedido.";
+    public static final String MSG_ESTADO ="Solo se puede reembolsar un pedido pagado que todavía no se envió (estado actual: %s).";
     public static final String MSG_VARIOS_PAQUETES =
         "La compra tiene varios paquetes con un solo cobro: el reembolso por ONVO de un paquete suelto todavía no está disponible.";
     public static final String MSG_SIN_INTENT = "No se pudo identificar el cobro en ONVO. No se hizo ningún reembolso.";
@@ -128,8 +140,25 @@ public class ReembolsoOnvoService {
     /** Error con el código HTTP que debe ver el admin. */
     public static class ReembolsoException extends RuntimeException {
         private final int status;
-        public ReembolsoException(int status, String mensaje) { super(mensaje); this.status = status; }
+        private final String codigo;
+        public ReembolsoException(int status, String mensaje) { this(status, mensaje, null); }
+        public ReembolsoException(int status, String mensaje, String codigo) {
+            super(mensaje);
+            this.status = status;
+            this.codigo = codigo;
+        }
         public int getStatus() { return status; }
+        /** Código estable para la pantalla (null si el mensaje basta). */
+        public String getCodigo() { return codigo; }
+    }
+
+    /** Pago SINPE Móvil cobrado por ONVO (marketplace o caja): merchantToken ONVOPI:&lt;intent&gt;. */
+    static boolean esSinpeOnvoCobrado(Pago pago) {
+        return pago != null
+            && Constants.PROVEEDOR_SINPE.equalsIgnoreCase(pago.getProveedor())
+            && pago.getMerchantToken() != null
+            && pago.getMerchantToken().startsWith(com.hotclick.service.pos.PosSinpeOnvoService.PREFIJO_ONVO_PI)
+            && Constants.PAGO_CAPTURADO.equals(pago.getEstadoPago());
     }
 
     public record Resultado(int status, String mensaje, String estadoPedido, String estadoPago) {}
@@ -566,7 +595,10 @@ public class ReembolsoOnvoService {
         if (pago != null && Constants.PAGO_REEMBOLSADO.equals(pago.getEstadoPago())) {
             throw new ReembolsoException(409, MSG_YA_REEMBOLSADO);
         }
-        if (!onvo || !Constants.PAGO_CAPTURADO.equals(pago.getEstadoPago())) {
+        if (esSinpeOnvoCobrado(pago)) {
+            throw new ReembolsoException(409, MSG_SINPE_MANUAL, CODIGO_SINPE_MANUAL);
+        }
+        if (!onvo ||!Constants.PAGO_CAPTURADO.equals(pago.getEstadoPago())) {
             throw new ReembolsoException(409, MSG_SIN_PAGO_ONVO);
         }
         // Cancelado con el cobro todavía capturado: se devuelve igual y el pedido sigue CANCELADO.
