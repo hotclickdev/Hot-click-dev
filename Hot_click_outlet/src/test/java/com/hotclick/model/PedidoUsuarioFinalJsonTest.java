@@ -37,4 +37,25 @@ class PedidoUsuarioFinalJsonTest {
             "id", "nombre", "apellidoPaterno", "apellidoMaterno", "correo", "telefono", "telefonoAlterno");
         assertThat(nodo.get("nombre").asText()).isEqualTo("Ana");
     }
+
+    @Test
+    @DisplayName("S-032: solicitudes de servicio y testimonios tampoco llevan la cuenta completa")
+    void solicitudesYTestimonios() throws Exception {
+        Usuario u = new Usuario();
+        u.setId(8L);
+        u.setNombre("Luis");
+        u.setCorreo("luis@example.com");
+        u.setNotasInternas("nota interna");
+        SolicitudServicio ss = new SolicitudServicio();
+        ss.setUsuario(u);
+        Testimonio t = new Testimonio();
+        t.setUsuario(u);
+        ObjectMapper om = new ObjectMapper().findAndRegisterModules();
+        for (JsonNode raiz : new JsonNode[] { om.valueToTree(ss), om.valueToTree(t) }) {
+            JsonNode nodo = raiz.get("usuario");
+            assertThat(nodo.has("notasInternas")).isFalse();
+            assertThat(nodo.has("segmento")).isFalse();
+            assertThat(nodo.get("nombre").asText()).isEqualTo("Luis");
+        }
+    }
 }

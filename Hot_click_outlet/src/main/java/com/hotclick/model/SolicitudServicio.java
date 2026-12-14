@@ -1,7 +1,6 @@
 package com.hotclick.model;
 import com.hotclick.utils.Constants;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
@@ -14,7 +13,7 @@ public class SolicitudServicio {
     @Column(name = "id_solicitud_servicio")
     private Long id;
 
-    @JsonIgnoreProperties({"contrasenaHash", "roles", "pedidos", "carritos"})
+    @com.fasterxml.jackson.databind.annotation.JsonSerialize(using = com.hotclick.model.json.UsuarioContactoSerializer.class)
     @ManyToOne
     @JoinColumn(name = "fk_id_usuario")
     private Usuario usuario;

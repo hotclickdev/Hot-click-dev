@@ -15,6 +15,7 @@ public class Testimonio {
     @Column(name = "id_testimonio")
     private Long id;
 
+    @com.fasterxml.jackson.databind.annotation.JsonSerialize(using = com.hotclick.model.json.UsuarioContactoSerializer.class)
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "fk_id_usuario", columnDefinition = "int4")
     private Usuario usuario;

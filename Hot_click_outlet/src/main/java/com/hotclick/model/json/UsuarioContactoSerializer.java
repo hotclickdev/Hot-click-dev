@@ -20,6 +20,12 @@ public class UsuarioContactoSerializer extends StdSerializer<Usuario> {
 
     @Override
     public void serialize(Usuario u, JsonGenerator gen, SerializerProvider provider) throws IOException {
+        if (!org.hibernate.Hibernate.isInitialized(u)) { // proxy perezoso sin sesión: solo el id, sin tocar la base
+            gen.writeStartObject();
+            gen.writeObjectField("id", u.getId());
+            gen.writeEndObject();
+            return;
+        }
         gen.writeStartObject();
         gen.writeObjectField("id", u.getId());
         gen.writeObjectField("nombre", u.getNombre());
