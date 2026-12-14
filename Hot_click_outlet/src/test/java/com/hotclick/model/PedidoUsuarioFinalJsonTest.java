@@ -1,0 +1,40 @@
+package com.hotclick.model;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.Set;
+import java.util.TreeSet;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@DisplayName("S-031: el pedido solo expone nombre y contacto del comprador")
+class PedidoUsuarioFinalJsonTest {
+
+    @Test
+    @DisplayName("el JSON del pedido trae solo los campos de contacto, no el resto de la cuenta")
+    void soloContacto() throws Exception {
+        Usuario u = new Usuario();
+        u.setId(7L);
+        u.setNombre("Ana");
+        u.setApellidoPaterno("Mora");
+        u.setCorreo("ana@example.com");
+        u.setTelefono("70000000");
+        u.setNotasInternas("nota interna");
+        u.setIdentificacion("1-1111-1111");
+        Pedido p = new Pedido();
+        p.setUsuarioFinal(u);
+
+        JsonNode nodo = new ObjectMapper().registerModule(new JavaTimeModule())
+            .findAndRegisterModules().valueToTree(p).get("usuarioFinal");
+
+        Set<String> campos = new TreeSet<>();
+        nodo.fieldNames().forEachRemaining(campos::add);
+        assertThat(campos).containsExactlyInAnyOrder(
+            "id", "nombre", "apellidoPaterno", "apellidoMaterno", "correo", "telefono", "telefonoAlterno");
+        assertThat(nodo.get("nombre").asText()).isEqualTo("Ana");
+    }
+}
