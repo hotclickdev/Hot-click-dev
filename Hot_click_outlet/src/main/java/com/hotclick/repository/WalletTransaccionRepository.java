@@ -32,6 +32,15 @@ public interface WalletTransaccionRepository extends JpaRepository<WalletTransac
     Long findUltimoSaldo(@Param("empresaId") Long empresaId);
 
     /** Movimientos aún no cubiertos por ninguna liquidación, anteriores a {@code hasta}. V169. */
+    /** Neto de los movimientos aún sin liquidar (ventas menos devoluciones y ajustes). Puede ser negativo. */
+    @Query("""
+        SELECT COALESCE(SUM(t.monto), 0) FROM WalletTransaccion t
+         WHERE t.empresaId = :empresaId
+           AND t.payoutLiquidacionId IS NULL
+           AND t.tipo IN :tipos
+        """)
+    long netoSinLiquidar(@Param("empresaId") Long empresaId, @Param("tipos") List<String> tipos);
+
     @Query("""
         SELECT t FROM WalletTransaccion t
          WHERE t.empresaId = :empresaId
