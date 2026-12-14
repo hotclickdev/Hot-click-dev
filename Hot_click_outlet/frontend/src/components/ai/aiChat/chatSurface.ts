@@ -38,5 +38,5 @@ export function productoIdFromPath(pathname?: string): number | null {
 /** Asistente del marketplace: no encima de tienda vendedor, prototipo ni pago POS. La ficha sí lo monta (chips "Preguntale"). */
 export function chatModalVisible(pathname: string, esTienda: boolean, esClaudeclick: boolean): boolean {
   if (esTienda || esClaudeclick) return false
-  return !pathname.startsWith('/pos') && !pathname.startsWith('/plataforma')
+  return !pathname.startsWith('/pos') && !pathname.startsWith('/plataforma') && !pathname.startsWith('/repartidor/')
 }

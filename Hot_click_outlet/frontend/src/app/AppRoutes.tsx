@@ -29,6 +29,7 @@ const ModeracionPlataforma = lazy(() => import('@/pages/plataforma/ModeracionPla
 const DineroPlataforma = lazy(() => import('@/pages/plataforma/DineroPlataforma'))
 const FacturasNegociosPlataforma = lazy(() => import('@/pages/plataforma/FacturasNegociosPlataforma'))
 const OperacionPlataforma = lazy(() => import('@/pages/plataforma/OperacionPlataforma'))
+const RutasReparto = lazy(() => import('@/pages/plataforma/RutasReparto'))
 const SeguridadPlataforma = lazy(() => import('@/pages/plataforma/SeguridadPlataforma'))
 const IaPlataforma = lazy(() => import('@/pages/plataforma/IaPlataforma'))
 const ReglasPlataforma = lazy(() => import('@/pages/plataforma/ReglasPlataforma'))
@@ -93,6 +94,7 @@ const ProvinciaLandingPage = lazy(() => import('@/pages/seo/ProvinciaLandingPage
 const ModeSelector = lazy(() => import('@/pages/auth/ModeSelector'))
 const POSPagoPage = lazy(() => import('@/pages/pos/POSPagoPage'))
 const RetiroPedidoPage = lazy(() => import('@/pages/pos/RetiroPedidoPage'))
+const RepartidorPage = lazy(() => import('@/pages/RepartidorPage'))
 const SelfCheckoutPage = lazy(() => import('@/pages/SelfCheckoutPage'))
 const RegistrarNegocioPage = lazy(() => import('@/pages/RegistrarNegocioPage'))
 const RegistroEmpresaPage = lazy(() => import('@/pages/RegistroEmpresaPage'))
@@ -206,6 +208,7 @@ export default function AppRoutes() {
         <Route path="cuenta" element={<CuentaPlataforma />} />
         <Route path="operacion" element={<OperacionPlataforma />} />
         <Route path="operacion/:vista" element={<OperacionPlataforma />} />
+        <Route path="rutas" element={<RutasReparto />} />
         <Route path="seguridad" element={<SeguridadPlataforma />} />
         <Route path="ia" element={<IaPlataforma />} />
         <Route path="reglas" element={<ReglasPlataforma />} />
@@ -223,6 +226,7 @@ export default function AppRoutes() {
 
       <Route path="/pos/pago/:token" element={<POSPagoPage />} />
       <Route path="/r/:token" element={<RetiroPedidoPage />} />
+      <Route path="/repartidor/:token" element={<RepartidorPage />} />
       <Route path="/checkout/qr/:token" element={<SelfCheckoutPage />} />
       <Route path="/tienda/:slug" element={<TiendaLayout />}>
         <Route index element={<TiendaHomePage />} />
