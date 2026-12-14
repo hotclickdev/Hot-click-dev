@@ -13,6 +13,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
+import com.hotclick.service.garantia.GarantiaPlazo;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
@@ -24,6 +25,9 @@ public class GarantiaController {
     @Autowired private PedidoRepository pedidoRepo;
     @Autowired private UsuarioRepository usuarioRepo;
     @Autowired private CompanyScope companyScope;
+
+    @org.springframework.beans.factory.annotation.Value("${hotclick.garantia.dias:" + GarantiaPlazo.DIAS_GARANTIA_DEFAULT + "}")
+    private int diasGarantiaMinimo = GarantiaPlazo.DIAS_GARANTIA_DEFAULT;
 
     /**
      * Devuelve los productos comprados por el usuario autenticado que aún tienen
@@ -47,15 +51,15 @@ public class GarantiaController {
         List<Map<String, Object>> resultado = new ArrayList<>();
 
         for (Pedido pedido : pedidos) {
-            LocalDate fechaEntrega = pedido.getFechaEntregaReal();
+            LocalDate fechaEntrega = GarantiaPlazo.fechaBase(pedido); // misma base que la solicitud (S-030)
             if (fechaEntrega == null) continue;
 
             for (PedidoItem item : pedido.getItems()) {
                 var producto = item.getProducto();
                 if (producto == null) continue;
 
-                int garantiaDias = producto.getGarantiaDias();
-                if (garantiaDias <= 0) continue;
+                // S-030: mismo plazo que valida la solicitud: el mayor entre la garantía del producto y el mínimo legal.
+                int garantiaDias = GarantiaPlazo.plazoEfectivo(producto.getGarantiaDias(), diasGarantiaMinimo);
 
                 LocalDate vencimiento = fechaEntrega.plusDays(garantiaDias);
                 long diasRestantes = diasRestantes(hoy, vencimiento);
@@ -101,14 +105,14 @@ public class GarantiaController {
         List<Map<String, Object>> resultado = new ArrayList<>();
 
         for (Pedido pedido : pedidos) {
-            LocalDate fechaEntrega = pedido.getFechaEntregaReal();
+            LocalDate fechaEntrega = GarantiaPlazo.fechaBase(pedido); // misma base que la solicitud (S-030)
             if (fechaEntrega == null) continue;
 
             for (PedidoItem item : pedido.getItems()) {
                 var producto = item.getProducto();
                 if (producto == null) continue;
-                int garantiaDias = producto.getGarantiaDias();
-                if (garantiaDias <= 0) continue;
+                // S-030: mismo plazo que valida la solicitud: el mayor entre la garantía del producto y el mínimo legal.
+                int garantiaDias = GarantiaPlazo.plazoEfectivo(producto.getGarantiaDias(), diasGarantiaMinimo);
 
                 LocalDate vencimiento = fechaEntrega.plusDays(garantiaDias);
                 long diasRestantes = diasRestantes(hoy, vencimiento);
