@@ -164,6 +164,29 @@ public class TelegramNotificacionClienteService {
         }
     }
 
+    // ── Garantía ──────────────────────────────────────────────────────────────
+
+    /** Un comprador pidió garantía de un producto del negocio. Sin datos personales del comprador. */
+    @Async
+    public void notificarGarantiaSolicitada(Long empresaId, String nombreProducto, String numeroPedido) {
+        if (!bot.isConfigured() || empresaId == null) return;
+        try {
+            enviarATodos(empresaId, textoGarantia(nombreProducto, numeroPedido));
+        } catch (Exception e) {
+            log.error("[telegram-notif] fallo notificando garantía empresa={} — {}", empresaId, e.getClass().getSimpleName());
+        }
+    }
+
+    public static String textoGarantia(String nombreProducto, String numeroPedido) {
+        StringBuilder texto = new StringBuilder("🛠 *Nueva solicitud de garantía*\n\n");
+        texto.append("Producto: *").append(esc(nombreProducto != null ? nombreProducto : "—")).append("*");
+        if (numeroPedido != null && !numeroPedido.isBlank()) {
+            texto.append("\nPedido: *").append(esc(numeroPedido)).append("*");
+        }
+        texto.append("\n\nRevisala en tu panel, en Pedidos, y cambiá el estado para que el comprador vea el avance.");
+        return texto.toString();
+    }
+
     // ── Stock bajo / agotado (post-commit del cambio de stock) ────────────────
 
     @Async

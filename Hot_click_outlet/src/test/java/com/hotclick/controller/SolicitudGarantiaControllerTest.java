@@ -10,6 +10,9 @@ import com.hotclick.repository.PedidoRepository;
 import com.hotclick.repository.ProductoRepository;
 import com.hotclick.repository.SolicitudGarantiaRepository;
 import com.hotclick.repository.UsuarioRepository;
+import com.hotclick.model.Empresa;
+import com.hotclick.security.CompanyScope;
+import com.hotclick.service.TelegramNotificacionClienteService;
 import com.hotclick.utils.Constants;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -29,7 +32,9 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -50,6 +55,8 @@ class SolicitudGarantiaControllerTest {
     private final UsuarioRepository usuarioRepo = mock(UsuarioRepository.class);
     private final ProductoRepository productoRepo = mock(ProductoRepository.class);
     private final PedidoRepository pedidoRepo = mock(PedidoRepository.class);
+    private final TelegramNotificacionClienteService telegram = mock(TelegramNotificacionClienteService.class);
+    private final CompanyScope companyScope = mock(CompanyScope.class);
     private final UserDetails principal = User.withUsername(CORREO).password("x").roles("CLIENTE").build();
     private SolicitudGarantiaController controller;
 
@@ -60,6 +67,8 @@ class SolicitudGarantiaControllerTest {
         ReflectionTestUtils.setField(controller, "usuarioRepo", usuarioRepo);
         ReflectionTestUtils.setField(controller, "productoRepo", productoRepo);
         ReflectionTestUtils.setField(controller, "pedidoRepo", pedidoRepo);
+        ReflectionTestUtils.setField(controller, "telegramNotificacion", telegram);
+        ReflectionTestUtils.setField(controller, "companyScope", companyScope);
         when(usuarioRepo.findByCorreo(CORREO)).thenReturn(Optional.of(usuario(USUARIO_ID)));
         when(productoRepo.findById(PRODUCTO_ID)).thenReturn(Optional.of(producto(PRODUCTO_ID)));
     }
@@ -207,6 +216,86 @@ class SolicitudGarantiaControllerTest {
         ArgumentCaptor<SolicitudGarantia> cap = ArgumentCaptor.forClass(SolicitudGarantia.class);
         verify(solicitudRepo).save(cap.capture());
         assertThat(cap.getValue().getPedido()).isNull();
+    }
+
+    // ── S-025: aviso al negocio y estados válidos ────────────────────────────
+
+    @Test
+    @DisplayName("S-025: al crear la solicitud se avisa al negocio del producto, con el número de pedido")
+    void creaYAvisaAlNegocio() {
+        Producto conNegocio = producto(PRODUCTO_ID);
+        conNegocio.setNombreProducto("Audífonos");
+        conNegocio.setEmpresa(empresa(3L));
+        when(productoRepo.findById(PRODUCTO_ID)).thenReturn(Optional.of(conNegocio));
+        Pedido propio = pedido(USUARIO_ID, Constants.PEDIDO_ENTREGADO, PRODUCTO_ID);
+        propio.setNumeroPedido("HC-77");
+        propio.setFechaEntregaReal(hoy().minusDays(2));
+        when(pedidoRepo.findByIdWithDetails(PEDIDO_ID)).thenReturn(Optional.of(propio));
+
+        assertThat(controller.crear(body(PEDIDO_ID), principal).getStatusCode().value()).isEqualTo(200);
+        verify(telegram).notificarGarantiaSolicitada(3L, "Audífonos", "HC-77");
+    }
+
+    @Test
+    @DisplayName("S-025: producto sin negocio → se guarda igual y no se avisa a nadie")
+    void sinNegocioNoAvisa() {
+        assertThat(controller.crear(body(null), principal).getStatusCode().value()).isEqualTo(200);
+        verify(solicitudRepo).save(any());
+        verifyNoInteractions(telegram);
+    }
+
+    @Test
+    @DisplayName("S-025: si el aviso falla, la solicitud igual queda guardada (200)")
+    void avisoFallaNoRompe() {
+        Producto conNegocio = producto(PRODUCTO_ID);
+        conNegocio.setEmpresa(empresa(3L));
+        when(productoRepo.findById(PRODUCTO_ID)).thenReturn(Optional.of(conNegocio));
+        doThrow(new IllegalStateException("bot caído")).when(telegram)
+            .notificarGarantiaSolicitada(any(), any(), any());
+
+        assertThat(controller.crear(body(null), principal).getStatusCode().value()).isEqualTo(200);
+        verify(solicitudRepo).save(any());
+    }
+
+    @Test
+    @DisplayName("S-025: el negocio cambia el estado a EN_REVISION con nota")
+    void cambiarEstadoValido() {
+        SolicitudGarantia s = new SolicitudGarantia();
+        when(solicitudRepo.findById(9L)).thenReturn(Optional.of(s));
+
+        ResponseEntity<ResponseDTO> r = controller.cambiarEstado(9L, Map.of("estado", "EN_REVISION", "notasAdmin", " Lo revisamos "));
+
+        assertThat(r.getStatusCode().value()).isEqualTo(200);
+        assertThat(s.getEstado()).isEqualTo("EN_REVISION");
+        assertThat(s.getNotasAdmin()).isEqualTo("Lo revisamos");
+        verify(companyScope).assertCanAccessNullable(any());
+    }
+
+    @Test
+    @DisplayName("S-025: estado fuera de la lista → 400 y no se guarda")
+    void cambiarEstadoInvalido400() {
+        SolicitudGarantia s = new SolicitudGarantia();
+        when(solicitudRepo.findById(9L)).thenReturn(Optional.of(s));
+
+        ResponseEntity<ResponseDTO> r = controller.cambiarEstado(9L, Map.of("estado", "CUALQUIERA"));
+
+        assertThat(r.getStatusCode().value()).isEqualTo(400);
+        assertThat(s.getEstado()).isEqualTo("PENDIENTE");
+        verify(solicitudRepo, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("S-025: el texto del aviso no lleva datos del comprador y omite el pedido si no hay")
+    void textoAviso() {
+        String conPedido = TelegramNotificacionClienteService.textoGarantia("Audífonos", "HC-77");
+        assertThat(conPedido).contains("Audífonos").contains("HC-77").doesNotContain("@");
+        assertThat(TelegramNotificacionClienteService.textoGarantia("Audífonos", null)).doesNotContain("Pedido:");
+    }
+
+    private static Empresa empresa(long id) {
+        Empresa e = new Empresa();
+        e.setId(id);
+        return e;
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────

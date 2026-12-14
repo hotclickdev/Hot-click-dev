@@ -5432,5 +5432,38 @@
       "verTodas_one": "Ver la tienda de {{provincia}}",
       "verTodas_other": "Ver las {{count}} tiendas de {{provincia}}"
     }
+  },
+  "garantiaSolicitudes": {
+    "estado": {
+      "PENDIENTE": "Recibida",
+      "EN_REVISION": "En revisión",
+      "APROBADA": "Aprobada",
+      "RECHAZADA": "Rechazada",
+      "RESUELTA": "Resuelta"
+    },
+    "productoSinNombre": "Producto",
+    "pedido": "Pedido {{numero}}",
+    "enviadaEl": "Enviada el {{fecha}}",
+    "respuesta": "Respuesta del negocio",
+    "vacio": "Todavía no pediste ninguna garantía.",
+    "nueva": {
+      "titulo": "Pedir garantía de un producto",
+      "texto": "Elegí el pedido y contanos qué pasó"
+    },
+    "cuenta_one": "{{count}} garantía",
+    "cuenta_other": "{{count}} garantías",
+    "negocio": {
+      "titulo": "Solicitudes de garantía",
+      "subtitulo": "Reclamos de tus compradores. Cambiá el estado para que vean el avance.",
+      "abiertas_one": "{{count}} abierta",
+      "abiertas_other": "{{count}} abiertas",
+      "cliente": "Comprador: {{nombre}}",
+      "cambiarEstado": "Estado",
+      "nota": "Nota para el comprador (opcional)",
+      "guardar": "Guardar",
+      "guardado": "Estado de la garantía actualizado",
+      "error": "No se pudo actualizar la garantía",
+      "errorCarga": "No se pudieron cargar las solicitudes de garantía"
+    }
   }
 }

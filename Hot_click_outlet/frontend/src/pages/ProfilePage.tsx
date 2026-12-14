@@ -12,6 +12,8 @@ import { adminService } from '@/services/orderService'
 import { authService } from '@/services/authService'
 import { servicioService } from '@/services/servicioService'
 import { testimonioService } from '@/services/testimonioService'
+import { garantiaService } from '@/services/garantiaService'
+import { QUERY_MIS_GARANTIAS, listaGarantias } from './solicitudes/garantiasHelpers'
 import AdminWebAuthnSetup from '@/components/admin/AdminWebAuthnSetup'
 import { useEsDesktop } from '@/hooks/useEsDesktop'
 import EmpresaCard from './perfil/EmpresaCard'
@@ -105,6 +107,11 @@ export default function ProfilePage() {
     queryFn: () => servicioService.misSolicitudes().then((r) => extraerLista<SolicitudBusqueda>(r.data)),
     enabled: !!userId,
   })
+  const { data: garantias = [] } = useQuery({
+    queryKey: QUERY_MIS_GARANTIAS,
+    queryFn: () => garantiaService.misSolicitudes().then((r) => listaGarantias(r.data)),
+    enabled: !!userId,
+  })
   const { data: porOpinar = [] } = useQuery({
     queryKey: ['productos-para-resenar'],
     queryFn: () => testimonioService.getProductosParaResenar().then((r) => extraerLista<ProductoPorOpinar>(r.data)),
@@ -196,6 +203,7 @@ export default function ProfilePage() {
           pedidos={orders}
           pedidoEnCurso={enCurso}
           solicitudes={solicitudes}
+          garantias={garantias.length}
           porOpinar={porOpinar}
           favoritos={favoritos}
           twoFAActiva={twoFAEnabled}

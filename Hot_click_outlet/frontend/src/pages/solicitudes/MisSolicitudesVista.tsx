@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
@@ -6,6 +7,7 @@ import Spinner from '@/components/ui/Spinner'
 import EstadoVacio from '@/components/comprador/estados/EstadoVacio'
 import useAuthStore from '@/store/authStore'
 import { servicioService } from '@/services/servicioService'
+import { garantiaService } from '@/services/garantiaService'
 import { rutaLoginConRetorno } from '@/utils/authRedirect'
 import { urlWhatsApp } from '../carrito/cartHelpers'
 import { fechaCorta } from '../perfil/cuenta/cuentaHelpers'
@@ -16,8 +18,15 @@ import type { SolicitudBusqueda } from '../servicios/serviciosHelpers'
 import {
   CLASE_CHIP_SOLICITUD, claveLinea, estadoVisual, fechaHora, fotosDeSolicitud, solicitudPorId,
 } from './solicitudesHelpers'
+import {
+  CLASE_CHIP_GARANTIA, QUERY_MIS_GARANTIAS, estadoGarantia, etiquetaPedidoGarantia, listaGarantias,
+  type SolicitudGarantiaItem,
+} from './garantiasHelpers'
 
 const RUTA_LISTA = '/servicios?vista=solicitudes'
+const RUTA_GARANTIAS = '/servicios?vista=solicitudes&tab=garantias'
+
+type TabSolicitudes = 'busquedas' | 'garantias'
 
 function ChipSolicitud({ estado }: { estado?: string }) {
   const { t } = useTranslation()
@@ -69,15 +78,76 @@ function Vacio() {
   )
 }
 
-function Lista({ solicitudes }: { solicitudes: SolicitudBusqueda[] }) {
+const CLASE_TAB_ACTIVA = 'flex-1 border-b-2 border-hc-blue-600 py-3 text-center text-[14px] font-semibold leading-[normal] text-hc-blue-600'
+const CLASE_TAB = 'flex-1 py-3 text-center text-[14px] font-medium leading-[normal] text-hc-n-600'
+
+/** Pestañas Búsquedas / Garantías: ambas viven en `/servicios?vista=solicitudes` (S-025). */
+function Pestanas({ tab, children }: { tab: TabSolicitudes; children: ReactNode }) {
   const { t } = useTranslation()
   return (
     <div className="flex flex-col lg:mx-auto lg:w-full lg:max-w-[560px]">
       <h1 className="hidden font-display text-[28px] font-bold leading-[normal] text-hc-n-900 lg:block lg:pb-4 lg:pt-8">{t('cuenta.menu.solicitudes')}</h1>
       <div role="tablist" className="flex bg-hc-n-0 px-4 lg:bg-transparent lg:px-0">
-        <span role="tab" aria-selected="true" className="flex-1 border-b-2 border-hc-blue-600 py-3 text-center text-[14px] font-semibold leading-[normal] text-hc-blue-600">{t('solicitudes.tabs.busquedas')}</span>
-        <Link role="tab" aria-selected="false" to="/servicios?vista=garantia" className="flex-1 py-3 text-center text-[14px] font-medium leading-[normal] text-hc-n-600">{t('solicitudes.tabs.garantias')}</Link>
+        <Link role="tab" aria-selected={tab === 'busquedas'} to={RUTA_LISTA} replace className={tab === 'busquedas' ? CLASE_TAB_ACTIVA : CLASE_TAB}>{t('solicitudes.tabs.busquedas')}</Link>
+        <Link role="tab" aria-selected={tab === 'garantias'} to={RUTA_GARANTIAS} replace className={tab === 'garantias' ? CLASE_TAB_ACTIVA : CLASE_TAB}>{t('solicitudes.tabs.garantias')}</Link>
       </div>
+      {children}
+    </div>
+  )
+}
+
+function TarjetaGarantia({ garantia }: { garantia: SolicitudGarantiaItem }) {
+  const { t, i18n } = useTranslation()
+  const estado = estadoGarantia(garantia.estado)
+  const pedido = etiquetaPedidoGarantia(garantia)
+  const respuesta = garantia.notasAdmin?.trim()
+  return (
+    <article className="flex items-start gap-3 rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px] leading-[normal]" data-testid="tarjeta-garantia">
+      <Miniatura src={garantia.productoImagenUrl ?? undefined} tam={56} />
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-[3px]">
+        <span className={`inline-flex shrink-0 items-center self-start rounded-full px-2 py-[3px] text-[11px] font-semibold ${CLASE_CHIP_GARANTIA[estado]}`}>
+          {t(`garantiaSolicitudes.estado.${estado}`)}
+        </span>
+        <p className="w-full text-[14px] font-semibold text-hc-n-900 [overflow-wrap:anywhere]">{garantia.productoNombre || t('garantiaSolicitudes.productoSinNombre')}</p>
+        {pedido && <p className="text-[12px] text-hc-n-600">{t('garantiaSolicitudes.pedido', { numero: pedido })}</p>}
+        <p className="text-[12px] text-hc-n-600">{t('garantiaSolicitudes.enviadaEl', { fecha: fechaCorta(garantia.fechaCreacion, i18n.language) })}</p>
+        {garantia.descripcion && <p className="line-clamp-2 text-[12px] text-hc-n-900 [overflow-wrap:anywhere]">{garantia.descripcion}</p>}
+        {respuesta && (
+          <p className="text-[12px] text-hc-n-900 [overflow-wrap:anywhere]">
+            <span className="font-semibold">{t('garantiaSolicitudes.respuesta')}: </span>{respuesta}
+          </p>
+        )}
+      </div>
+    </article>
+  )
+}
+
+function ListaGarantias({ garantias }: { garantias: SolicitudGarantiaItem[] }) {
+  const { t } = useTranslation()
+  return (
+    <div className="flex flex-col gap-3 px-4 pb-5 pt-[14px] lg:px-0">
+      <Link
+        to="/servicios?vista=garantia"
+        className="flex items-center gap-3 rounded-[14px] border border-dashed border-hc-n-200 bg-hc-n-50 p-[14px] leading-[normal]"
+      >
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-hc-blue-50 text-hc-blue-600"><IcoMas size={22} /></span>
+        <span className="flex min-w-0 flex-1 flex-col gap-px">
+          <span className="text-[14px] font-semibold text-hc-n-900">{t('garantiaSolicitudes.nueva.titulo')}</span>
+          <span className="text-[12px] text-hc-n-600">{t('garantiaSolicitudes.nueva.texto')}</span>
+        </span>
+        <span className="text-hc-blue-600"><IcoChevron /></span>
+      </Link>
+      {garantias.length === 0
+        ? <p className="py-6 text-center text-[13px] text-hc-n-600">{t('garantiaSolicitudes.vacio')}</p>
+        : garantias.map((g) => <TarjetaGarantia key={String(g.id)} garantia={g} />)}
+    </div>
+  )
+}
+
+function Lista({ solicitudes }: { solicitudes: SolicitudBusqueda[] }) {
+  const { t } = useTranslation()
+  return (
+    <Pestanas tab="busquedas">
       <div className="flex flex-col gap-3 px-4 pb-5 pt-[14px] lg:px-0">
         <Link
           to="/servicios?vista=busqueda"
@@ -92,7 +162,7 @@ function Lista({ solicitudes }: { solicitudes: SolicitudBusqueda[] }) {
         </Link>
         {solicitudes.map((s) => <TarjetaSolicitud key={String(s.id)} solicitud={s} />)}
       </div>
-    </div>
+    </Pestanas>
   )
 }
 
@@ -162,6 +232,7 @@ export default function MisSolicitudesVista() {
   const token = useAuthStore((s) => s.token)
   const [busqueda] = useSearchParams()
   const idSolicitud = busqueda.get('solicitud')
+  const tab: TabSolicitudes = busqueda.get('tab') === 'garantias' ? 'garantias' : 'busquedas'
 
   const { data, isLoading } = useQuery({
     queryKey: ['mis-solicitudes-servicio'],
@@ -169,20 +240,28 @@ export default function MisSolicitudesVista() {
     enabled: !!token,
     refetchOnWindowFocus: true,
   })
+  // S-025: las garantías tienen su propio endpoint; antes esta pantalla solo leía las búsquedas.
+  const { data: garantias = [], isLoading: cargandoGarantias } = useQuery({
+    queryKey: QUERY_MIS_GARANTIAS,
+    queryFn: () => garantiaService.misSolicitudes().then((r) => listaGarantias(r.data)),
+    enabled: !!token,
+    refetchOnWindowFocus: true,
+  })
 
-  if (!token) return <Navigate to={rutaLoginConRetorno(RUTA_LISTA)} replace />
+  if (!token) return <Navigate to={rutaLoginConRetorno(tab === 'garantias' ? RUTA_GARANTIAS : RUTA_LISTA)} replace />
 
   const solicitudes = Array.isArray(data) ? (data as SolicitudBusqueda[]) : []
   const detalle = solicitudPorId(solicitudes, idSolicitud)
 
   const cuerpo = (() => {
-    if (isLoading) return <div className="flex justify-center py-16"><Spinner variante="figma" /></div>
+    if (isLoading || cargandoGarantias) return <div className="flex justify-center py-16"><Spinner variante="figma" /></div>
     if (idSolicitud) {
       return detalle
         ? <Detalle solicitud={detalle} />
         : <p className="px-4 py-10 text-center text-[13px] text-hc-n-600">{t('solicitudes.noEncontrada')}</p>
     }
-    return solicitudes.length === 0 ? <Vacio /> : <Lista solicitudes={solicitudes} />
+    if (tab === 'garantias') return <Pestanas tab="garantias"><ListaGarantias garantias={garantias} /></Pestanas>
+    return solicitudes.length === 0 && garantias.length === 0 ? <Vacio /> : <Lista solicitudes={solicitudes} />
   })()
 
   const enDetalle = Boolean(idSolicitud && detalle)
