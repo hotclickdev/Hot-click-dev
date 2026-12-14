@@ -112,6 +112,11 @@ public class PedidoService {
         return pedidoManualFactory.crearPedidoManual(dto, empresa);
     }
 
+    /** Estados que cierran la entrega y acreditan la venta al negocio (ENTREGADO, o COMPLETADO si se saltó ENTREGADO). */
+    static boolean cierraEntrega(String estado) {
+        return Constants.PEDIDO_ENTREGADO.equals(estado) || Constants.PEDIDO_COMPLETADO.equals(estado);
+    }
+
     /** Cambio de estado sin referencia de pago (Telegram/copiloto): PAGADO manual queda rechazado (400). */
     @Transactional(noRollbackFor = com.hotclick.exception.CancelacionSolicitadaRegistradaException.class)
     public Pedido cambiarEstado(Long id, String nuevoEstado, String nota) {
@@ -205,7 +210,9 @@ public class PedidoService {
             pedidoNotificacionAppender.appendNotificacion(pedido, nuevoEstado, nota);
         }
         pedido = pedidoRepository.save(pedido);
-        if (Constants.PEDIDO_ENTREGADO.equals(nuevoEstado) && !mismoEstado && notificacionesPago != null) {
+        // S-046: ENVIADO → COMPLETADO también cierra el pedido sin pasar por ENTREGADO; acredita igual (idempotente).
+        boolean cierraEntrega = cierraEntrega(nuevoEstado);
+        if (cierraEntrega && !mismoEstado && notificacionesPago != null) {
             notificacionesPago.onPedidoEntregado(pedido); // dueño 2026-12-14: el negocio recibe el dinero al entregar
         }
         Hibernate.initialize(pedido.getItems());
