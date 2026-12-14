@@ -5218,3 +5218,35 @@ ALTER TABLE hot_click_refresh_token_tb ADD COLUMN IF NOT EXISTS motivo_revocacio
 -- Aditiva e idempotente. Motivo y fecha del ultimo rechazo de la solicitud del negocio. NULL = nunca rechazado.
 ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS motivo_rechazo VARCHAR(500);
 ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS fecha_rechazo TIMESTAMP;
+
+-- V276 (13-dic-2026): rutas de reparto por enlace (contra entrega con repartidor sin cuenta).
+--
+-- Aditiva e idempotente. En la base solo queda el SHA-256 del token del enlace (hex, 64).
+--   * resultado de cada parada: PENDIENTE | ENTREGADO | NO_ENTREGADO; efectivo_reportado no acredita nada.
+CREATE TABLE IF NOT EXISTS hot_click_ruta_entrega (
+    id                      BIGSERIAL PRIMARY KEY,
+    token_hash              VARCHAR(64)  NOT NULL,
+    nombre_repartidor       VARCHAR(100) NOT NULL,
+    telefono_whatsapp       VARCHAR(20)  NOT NULL,
+    creada_por_usuario_id   BIGINT,
+    creada_en               TIMESTAMP    NOT NULL DEFAULT NOW(),
+    expira_en               TIMESTAMP    NOT NULL,
+    revocada                BOOLEAN      NOT NULL DEFAULT FALSE,
+    CONSTRAINT uq_ruta_entrega_token_hash UNIQUE (token_hash)
+);
+
+CREATE INDEX IF NOT EXISTS idx_ruta_entrega_creada ON hot_click_ruta_entrega (creada_en);
+
+CREATE TABLE IF NOT EXISTS hot_click_ruta_entrega_pedido (
+    id                  BIGSERIAL PRIMARY KEY,
+    ruta_id             BIGINT      NOT NULL REFERENCES hot_click_ruta_entrega(id),
+    pedido_id           BIGINT      NOT NULL REFERENCES hot_click_pedido_tb(id_pedido),
+    orden               INT         NOT NULL,
+    resultado           VARCHAR(20) NOT NULL DEFAULT 'PENDIENTE',
+    efectivo_reportado  INT,
+    motivo              VARCHAR(200),
+    actualizado_en      TIMESTAMP,
+    CONSTRAINT uq_ruta_entrega_pedido UNIQUE (ruta_id, pedido_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_ruta_entrega_pedido_pedido ON hot_click_ruta_entrega_pedido (pedido_id);

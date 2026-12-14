@@ -36,6 +36,15 @@ class RutaLogSeguraTest {
     }
 
     @Test
+    void enmascaraTokenDelRepartidor() {
+        String t = "AbCd" + "EfGhIjKlMnOpQrStUvWxYz0123456789abcdefg";
+        assertThat(RutaLogSegura.enmascarar("/api/repartidor/" + t)).isEqualTo("/api/repartidor/AbCd…");
+        assertThat(RutaLogSegura.enmascarar("/api/repartidor/" + t + "/pedidos/12/entregado"))
+            .isEqualTo("/api/repartidor/AbCd…/pedidos/12/entregado");
+        assertThat(RutaLogSegura.enmascarar("/repartidor/" + t)).isEqualTo("/repartidor/AbCd…");
+    }
+
+    @Test
     void lasRutasNuevasSinTokenNoSeAlteran() {
         assertThat(RutaLogSegura.enmascarar("/api/auth/equipo-invitacion/consultar")).isEqualTo("/api/auth/equipo-invitacion/consultar");
         assertThat(RutaLogSegura.enmascarar("/api/auth/equipo-invitacion/aceptar-cuenta-nueva"))

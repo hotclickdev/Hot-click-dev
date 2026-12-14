@@ -151,6 +151,10 @@ final class SecurityAuthorizationRules {
             .requestMatchers(GET,  "/api/public/pedidos/seguimiento/*").permitAll()
             // Estado de retiro por token aleatorio — solo {estado, tienda}
             .requestMatchers(GET,  "/api/public/retiro/*").permitAll()
+            // Ruta del repartidor por enlace: el token ES la credencial (RepartidorPublicController)
+            .requestMatchers(GET,  "/api/repartidor/*").permitAll()
+            .requestMatchers(POST, "/api/repartidor/*/pedidos/*/entregado").permitAll()
+            .requestMatchers(POST, "/api/repartidor/*/pedidos/*/no-entregado").permitAll()
             .requestMatchers(GET,  "/api/encargos").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
             .requestMatchers(PUT,  "/api/encargos/*/aprobar").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
             .requestMatchers(PUT,  "/api/encargos/*/rechazar").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)

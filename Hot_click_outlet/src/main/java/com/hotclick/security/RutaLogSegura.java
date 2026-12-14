@@ -16,6 +16,8 @@ public final class RutaLogSegura {
 
     private static final String FIN = "(?:[/?#]|$)";
     private static final Pattern TOKEN_TIENDA_RAPIDA = Pattern.compile("(/tienda-rapida/)([^/?#]+)");
+    /** Enlace del repartidor: /api/repartidor/{token}/… y la página /repartidor/{token}. */
+    private static final Pattern TOKEN_REPARTIDOR = Pattern.compile("(/repartidor/)([^/?#]+)");
     /** Path viejo /api/auth/equipo-invitacion/{token}[/aceptar-cuenta-nueva]; los segmentos fijos nuevos no se tocan. */
     private static final Pattern TOKEN_INVITACION_AUTH =
         Pattern.compile("(/equipo-invitacion/)(?!(?:consultar|aceptar-cuenta-nueva)" + FIN + ")([^/?#]+)");
@@ -33,6 +35,7 @@ public final class RutaLogSegura {
     public static String enmascarar(String ruta) {
         if (ruta == null) return null;
         String r = reemplazar(TOKEN_TIENDA_RAPIDA, ruta);
+        r = reemplazar(TOKEN_REPARTIDOR, r);
         r = reemplazar(TOKEN_INVITACION_AUTH, r);
         r = reemplazar(TOKEN_INVITACION_SESION, r);
         r = reemplazar(TOKEN_INVITACION_SPA, r);

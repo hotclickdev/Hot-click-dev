@@ -21,7 +21,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class RutasExcluidasLectorTest extends BaseIntegrationTest {
 
     private static final List<String> PREFIJOS = List.of(
-        "/api/payments/", "/api/sinpe/", "/api/public/", "/api/tienda/", "/api/webhooks/", "/api/auth/", "/api/pos/qr/pago/");
+        "/api/payments/", "/api/sinpe/", "/api/public/", "/api/tienda/", "/api/webhooks/", "/api/auth/", "/api/pos/qr/pago/",
+        "/api/repartidor/");
     private static final Set<RequestMethod> LECTURAS = EnumSet.of(RequestMethod.GET, RequestMethod.HEAD, RequestMethod.OPTIONS);
 
     static final Set<String> PERMITIDAS = Set.of(
@@ -90,6 +91,9 @@ class RutasExcluidasLectorTest extends BaseIntegrationTest {
         "POST /api/webhooks/sentry",
         "POST /api/webhooks/telegram",
         "POST /api/pos/qr/pago/{token}/sinpe-onvo",
+        // Repartidor por enlace (sin sesión): el token es la credencial y solo toca las paradas de su ruta.
+        "POST /api/repartidor/{token}/pedidos/{pedidoId}/entregado",
+        "POST /api/repartidor/{token}/pedidos/{pedidoId}/no-entregado",
         "POST /api/webhooks/uptime"
     );
 
