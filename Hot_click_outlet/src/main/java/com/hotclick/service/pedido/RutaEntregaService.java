@@ -214,7 +214,18 @@ public class RutaEntregaService {
         if (efectivoRecibido != null && (efectivoRecibido < 0 || efectivoRecibido > MAX_EFECTIVO)) {
             throw new IllegalArgumentException("El efectivo recibido no es válido.");
         }
-        pedidoService.cambiarEstado(pedidoId, Constants.PEDIDO_ENTREGADO, null);
+        Pedido pedido = pedidoRepository.findById(pedidoId).orElse(null);
+        if (pedido == null) return false;
+        if (AggregatorService.esContraEntregaEnvioNormal(pedido) && !despachoVerificador.pagoVerificado(pedido)) {
+            // S-041: el mensajero cobra al entregar; el efectivo lo confirma después el ADMIN (eso acredita al negocio).
+            pedidoService.entregarContraEntregaPorRepartidor(pedidoId);
+        } else {
+            // Pago ya verificado (p. ej. tarjeta): sigue la máquina de estados normal (despachado y luego entregado).
+            if (!Constants.PEDIDO_ENVIADO.equals(PedidoEstadoMaquina.normalizarActual(pedido.getEstadoPedido()))) {
+                pedidoService.cambiarEstado(pedidoId, Constants.PEDIDO_ENVIADO, null);
+            }
+            pedidoService.cambiarEstado(pedidoId, Constants.PEDIDO_ENTREGADO, null);
+        }
         p.setResultado(RutaEntregaPedido.ENTREGADO);
         p.setEfectivoReportado(efectivoRecibido);
         p.setMotivo(null);

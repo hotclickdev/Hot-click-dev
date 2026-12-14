@@ -24,6 +24,7 @@ import java.util.TreeSet;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -194,6 +195,23 @@ class RutaEntregaTest extends BaseIntegrationTest {
         mockMvc.perform(post("/api/repartidor/" + token + "/pedidos/" + pagado1.getId() + "/no-entregado")
                 .contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"no estaba\"}"))
             .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("S-041: contra entrega sin pagar: el repartidor entrega (200), nada se acredita hasta que el ADMIN confirma el efectivo")
+    void contraEntregaSinPagarSeEntrega() throws Exception {
+        Pedido ce = crearPedido("ORD-RUTA-CE1", "CONTRA_ENTREGA", "ENVIO_NORMAL_GAM", Constants.PEDIDO_PENDIENTE);
+        String token = token(crear(ce.getId()));
+        mockMvc.perform(post("/api/repartidor/" + token + "/pedidos/" + ce.getId() + "/entregado")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"efectivoRecibido\":15000}"))
+            .andExpect(status().isOk());
+        assertThat(pedidoRepository.findById(ce.getId()).orElseThrow().getEstadoPedido())
+            .isEqualTo(Constants.PEDIDO_ENTREGADO);
+        // El negocio no confirma el efectivo; el admin sí.
+        mockMvc.perform(put("/api/pedidos/" + ce.getId() + "/efectivo-recibido").header("Authorization", userToken))
+            .andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/pedidos/" + ce.getId() + "/efectivo-recibido").header("Authorization", adminToken))
+            .andExpect(status().isOk());
     }
 
     @Test
