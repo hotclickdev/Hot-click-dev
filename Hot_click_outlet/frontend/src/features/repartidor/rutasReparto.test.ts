@@ -3,7 +3,7 @@ import es from '@/i18n/locales/es.json'
 import en from '@/i18n/locales/en.json'
 import pt from '@/i18n/locales/pt.json'
 import {
-  desenvolver, esDespachable, esEnvioNormal, estadoRuta, leerColones, ordenarParadas, urlMapaDireccion, urlWhatsapp,
+  accionEfectivo, desenvolver, efectivoDeParada, esDespachable, esYaConfirmado, esEnvioNormal, estadoRuta, leerColones, ordenarParadas, urlMapaDireccion, urlWhatsapp,
 } from './rutasReparto'
 
 describe('rutas de reparto: helpers', () => {
@@ -62,6 +62,35 @@ describe('rutas de reparto: helpers', () => {
     expect(desenvolver<number[]>({ success: true, data: [1] })).toEqual([1])
     expect(desenvolver<number[]>([1, 2])).toEqual([1, 2])
     expect(desenvolver<{ id: number }>({ id: 3 })).toEqual({ id: 3 })
+  })
+})
+
+describe('rutas de reparto: efectivo por parada (S-043)', () => {
+  it('mapea cobrarEfectivo y efectivoConfirmado tolerando que falten', () => {
+    expect(efectivoDeParada({ cobrarEfectivo: 15000, efectivoConfirmado: true })).toEqual({ cobrar: 15000, confirmado: true })
+    expect(efectivoDeParada({})).toEqual({ cobrar: 0, confirmado: false })
+    expect(efectivoDeParada({ cobrarEfectivo: null, efectivoConfirmado: null })).toEqual({ cobrar: 0, confirmado: false })
+    expect(efectivoDeParada({ cobrarEfectivo: -5 })).toEqual({ cobrar: 0, confirmado: false })
+    expect(efectivoDeParada({ cobrarEfectivo: Number.NaN })).toEqual({ cobrar: 0, confirmado: false })
+  })
+
+  it('decide botón, etiqueta o nada', () => {
+    expect(accionEfectivo({ resultado: 'ENTREGADO', cobrarEfectivo: 15000, efectivoConfirmado: false })).toBe('confirmar')
+    expect(accionEfectivo({ resultado: 'ENTREGADO', cobrarEfectivo: 15000 })).toBe('confirmar')
+    expect(accionEfectivo({ resultado: 'ENTREGADO', cobrarEfectivo: 15000, efectivoConfirmado: true })).toBe('confirmado')
+    expect(accionEfectivo({ resultado: 'ENTREGADO', cobrarEfectivo: 0 })).toBeNull()
+    expect(accionEfectivo({ resultado: 'ENTREGADO' })).toBeNull()
+    expect(accionEfectivo({ resultado: 'PENDIENTE', cobrarEfectivo: 15000 })).toBeNull()
+    expect(accionEfectivo({ resultado: 'NO_ENTREGADO', cobrarEfectivo: 15000 })).toBeNull()
+  })
+
+  it('un 400 de ya confirmado cuenta como hecho; otros errores no', () => {
+    const err = (status: number, message: string) => ({ response: { status, data: { success: false, message } } })
+    expect(esYaConfirmado(err(400, 'El efectivo de este pedido ya fue confirmado.'))).toBe(true)
+    expect(esYaConfirmado(err(400, 'Pedido no encontrado'))).toBe(false)
+    expect(esYaConfirmado(err(403, 'ya fue confirmado'))).toBe(false)
+    expect(esYaConfirmado(new Error('red'))).toBe(false)
+    expect(esYaConfirmado(null)).toBe(false)
   })
 })
 

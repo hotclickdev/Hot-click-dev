@@ -27,6 +27,35 @@ export type ParadaAdmin = {
   resultado: ResultadoParada
   efectivoReportado?: number | null
   motivo?: string | null
+  /** Colones a cobrar en efectivo; puede faltar si el backend aún no lo envía. */
+  cobrarEfectivo?: number | null
+  /** true cuando el admin ya confirmó el efectivo; puede faltar. */
+  efectivoConfirmado?: boolean | null
+}
+
+export type AccionEfectivo = 'confirmar' | 'confirmado' | null
+
+/** Normaliza los campos de efectivo de una parada: montos inválidos o ausentes → 0, confirmado solo si es true. */
+export function efectivoDeParada(p: Pick<ParadaAdmin, 'cobrarEfectivo' | 'efectivoConfirmado'>): { cobrar: number; confirmado: boolean } {
+  const n = Number(p.cobrarEfectivo)
+  return { cobrar: Number.isFinite(n) && n > 0 ? n : 0, confirmado: p.efectivoConfirmado === true }
+}
+
+/** Qué mostrar en la parada: botón para confirmar, etiqueta de confirmado o nada. */
+export function accionEfectivo(p: Pick<ParadaAdmin, 'resultado' | 'cobrarEfectivo' | 'efectivoConfirmado'>): AccionEfectivo {
+  if (p.resultado !== 'ENTREGADO') return null
+  const { cobrar, confirmado } = efectivoDeParada(p)
+  if (confirmado) return 'confirmado'
+  return cobrar > 0 ? 'confirmar' : null
+}
+
+/** Un 400 que dice que ya fue confirmado se trata como hecho. */
+export function esYaConfirmado(error: unknown): boolean {
+  const resp = (error as { response?: { status?: number; data?: unknown } } | null)?.response
+  if (resp?.status !== 400) return false
+  const d = resp.data as { message?: unknown; mensaje?: unknown; error?: unknown } | string | undefined
+  const textos = typeof d === 'string' ? [d] : [d?.message, d?.mensaje, d?.error]
+  return textos.some((x) => typeof x === 'string' && /ya fue confirmad/i.test(x))
 }
 
 export type RutaAdmin = {
@@ -68,6 +97,7 @@ export const rutasRepartoService = {
   crear: async (nombreRepartidor: string, telefonoWhatsapp: string, pedidoIds: number[]) =>
     desenvolver<RutaCreada>((await api.post('/admin/rutas', { nombreRepartidor, telefonoWhatsapp, pedidoIds })).data),
   revocar: (id: number) => api.post(`/admin/rutas/${id}/revocar`),
+  confirmarEfectivo: (pedidoId: number) => api.put(`/pedidos/${pedidoId}/efectivo-recibido`),
 }
 
 export const repartidorService = {

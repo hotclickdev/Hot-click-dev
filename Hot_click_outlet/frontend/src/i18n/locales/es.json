@@ -5531,6 +5531,13 @@
     },
     "efectivo": "Efectivo: {{monto}}",
     "revocar": "Revocar enlace",
-    "errorRevocar": "No se pudo revocar la ruta."
+    "errorRevocar": "No se pudo revocar la ruta.",
+    "confirmarEfectivo": {
+      "boton": "Confirmar efectivo recibido",
+      "ayuda": "Al confirmar, se acredita al negocio.",
+      "confirmado": "Efectivo confirmado",
+      "enviando": "Confirmando…",
+      "error": "No se pudo confirmar el efectivo. Intentá de nuevo."
+    }
   }
 }
