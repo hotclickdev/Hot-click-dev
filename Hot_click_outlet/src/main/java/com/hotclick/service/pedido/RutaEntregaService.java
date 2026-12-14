@@ -103,7 +103,8 @@ public class RutaEntregaService {
     public record RutaCreada(Long id, String url, String whatsappUrl) {}
 
     public record ParadaAdmin(Long pedidoId, String numeroPedido, Integer orden, String resultado,
-                              Integer efectivoReportado, String motivo, LocalDateTime actualizadoEn) {}
+                              Integer efectivoReportado, String motivo, LocalDateTime actualizadoEn,
+                              long cobrarEfectivo, boolean efectivoConfirmado) {}
 
     public record RutaAdmin(Long id, String nombreRepartidor, String telefonoWhatsapp, LocalDateTime creadaEn,
                             LocalDateTime expiraEn, String estado, List<ParadaAdmin> paradas) {}
@@ -178,7 +179,8 @@ public class RutaEntregaService {
             .map(r -> new RutaAdmin(r.getId(), r.getNombreRepartidor(), r.getTelefonoWhatsapp(), r.getCreadaEn(),
                 r.getExpiraEn(), estado(r, ahora), r.getParadas().stream()
                     .map(p -> new ParadaAdmin(p.getPedido().getId(), p.getPedido().getNumeroPedido(), p.getOrden(),
-                        p.getResultado(), p.getEfectivoReportado(), p.getMotivo(), p.getActualizadoEn()))
+                        p.getResultado(), p.getEfectivoReportado(), p.getMotivo(), p.getActualizadoEn(),
+                        cobrarEfectivo(p.getPedido()), efectivoConfirmado(p.getPedido())))
                     .toList()))
             .toList();
     }
@@ -275,7 +277,9 @@ public class RutaEntregaService {
 
     private static Comprador comprador(Pedido p) {
         Usuario u = p.getUsuarioFinal();
-        String nombre = u == null ? p.getClienteNombre()
+        // S-044: en la tienda pública el usuario es un «invitado» genérico; el nombre real viene en clienteNombre.
+        boolean hayNombreCliente = p.getClienteNombre() != null && !p.getClienteNombre().isBlank();
+        String nombre = hayNombreCliente ? p.getClienteNombre().trim() : u == null ? null
             : (Objects.toString(u.getNombre(), "") + " " + Objects.toString(u.getApellidoPaterno(), "")).trim();
         String telefono = u != null && u.getTelefono() != null && !u.getTelefono().isBlank()
             ? u.getTelefono() : p.getClienteTel();
@@ -298,6 +302,11 @@ public class RutaEntregaService {
         if (!AggregatorService.esContraEntregaEnvioNormal(p) || despachoVerificador.pagoVerificado(p)) return 0;
         return contraEntregaPolitica.montoAlEntregar(p.getMetodoEnvio(),
             p.getTotalPedido() == null ? 0 : p.getTotalPedido(), p.getCostoEnvio() == null ? 0 : p.getCostoEnvio());
+    }
+
+    /** S-043: contra entrega de Envío Normal cuyo efectivo ya confirmó el ADMIN (hay pago verificado). */
+    boolean efectivoConfirmado(Pedido p) {
+        return AggregatorService.esContraEntregaEnvioNormal(p) && despachoVerificador.pagoVerificado(p);
     }
 
     private void validarRepartible(Pedido p) {
