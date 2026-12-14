@@ -142,8 +142,7 @@ public class RutaEntregaService {
         LocalDateTime ahora = ahora();
         List<Long> ocupados = paradaRepository.pedidosEnRutaActiva(ids, ahora);
         if (!ocupados.isEmpty()) {
-            throw new IllegalArgumentException("El pedido " + pedidos.get(ocupados.get(0)).getNumeroPedido()
-                + " ya está en otra ruta activa.");
+            throw new IllegalArgumentException("El pedido " + ocupados.get(0) + " ya está en otra ruta activa.");
         }
 
         String token = nuevoToken();
@@ -162,7 +161,7 @@ public class RutaEntregaService {
             parada.setOrden(orden++);
             ruta.getParadas().add(parada);
         }
-        ruta = rutaRepository.save(ruta);
+        ruta = rutaRepository.saveAndFlush(ruta);
         auditoria.registrar("RUTA_ENTREGA_CREAR", "RUTA_ENTREGA", ruta.getId(), null, "pedidos=" + ids);
 
         String url = appUrl + "/repartidor/" + token;
@@ -191,8 +190,7 @@ public class RutaEntregaService {
         Optional<RutaEntrega> ruta = rutaRepository.findById(id);
         if (ruta.isEmpty()) return false;
         if (!ruta.get().isRevocada()) {
-            ruta.get().setRevocada(true);
-            rutaRepository.save(ruta.get());
+            ruta.get().setRevocada(true); // entidad gestionada: se guarda al cerrar la transacción
             auditoria.registrar("RUTA_ENTREGA_REVOCAR", "RUTA_ENTREGA", id, null, null);
         }
         return true;
@@ -293,12 +291,12 @@ public class RutaEntregaService {
 
     private void validarRepartible(Pedido p) {
         if (!ContraEntregaPolitica.esEnvioNormal(p.getMetodoEnvio())) {
-            throw new IllegalArgumentException("El pedido " + p.getNumeroPedido() + " no es de envío a domicilio.");
+            throw new IllegalArgumentException("El pedido " + p.getId() + " no es de envío a domicilio.");
         }
         String estado = PedidoEstadoMaquina.normalizarActual(p.getEstadoPedido());
         boolean cobrable = AggregatorService.esContraEntregaEnvioNormal(p) || despachoVerificador.pagoVerificado(p);
         if (!ESTADOS_DESPACHABLES.contains(estado) || !cobrable) {
-            throw new IllegalArgumentException("El pedido " + p.getNumeroPedido() + " no se puede despachar.");
+            throw new IllegalArgumentException("El pedido " + p.getId() + " no se puede despachar.");
         }
     }
 

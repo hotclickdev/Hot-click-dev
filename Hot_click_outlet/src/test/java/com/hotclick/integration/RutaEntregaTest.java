@@ -116,7 +116,7 @@ class RutaEntregaTest extends BaseIntegrationTest {
 
         crear(pagado1.getId());
         crearConCuerpo(adminToken, body(pagado1.getId())).andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.message").value("El pedido ORD-RUTA-001 ya está en otra ruta activa."));
+            .andExpect(jsonPath("$.message").value("El pedido " + pagado1.getId() + " ya está en otra ruta activa."));
     }
 
     @Test
