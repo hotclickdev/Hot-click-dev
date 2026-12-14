@@ -534,13 +534,13 @@ class PedidoPagoManualTest extends BaseIntegrationTest {
     }
 
     @Test
-    @DisplayName("R1: contra entrega con Envío Normal sin Pago (tienda propia, DOMICILIO): el vendedor confirma sin 403")
-    void contraEntregaDomicilioSinPago_vendedorConfirma() throws Exception {
+    @DisplayName("S-041 (reemplaza R1): contra entrega con Envío Normal sin Pago (tienda pública, DOMICILIO): el vendedor ya no confirma, solo el ADMIN")
+    void contraEntregaDomicilioSinPago_vendedorNoConfirma() throws Exception {
         Pedido p = crearPedido(empresa, Constants.PEDIDO_PENDIENTE, "CONTRA_ENTREGA");
         p.setMetodoEnvio("DOMICILIO");
         pedidoRepository.saveAndFlush(p);
-        cambiar(tokenEmp, p, "{\"estado\":\"PAGADO\",\"referencia\":\"recibido\"}").andExpect(status().isOk());
-        assertEstado(p, Constants.PEDIDO_PAGADO);
+        cambiar(tokenEmp, p, "{\"estado\":\"PAGADO\",\"referencia\":\"recibido\"}").andExpect(status().isForbidden());
+        assertEstado(p, Constants.PEDIDO_PENDIENTE);
     }
 
     @Test
