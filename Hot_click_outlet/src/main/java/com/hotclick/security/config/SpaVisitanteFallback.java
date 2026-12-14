@@ -18,6 +18,7 @@ public final class SpaVisitanteFallback {
     static final String[] RUTAS_PUBLICAS_VISITANTE = {
         "/privacidad", "/terminos", "/cookies", "/envios", "/devoluciones", "/acuerdo-vendedores",
         "/encargo/*", "/cotizacion/*", "/sin-conexion",
+        "/repartidor/*",
     };
 
     /** Prefijos que nunca entran al fallback: API, actuator, errores y paneles/flujos de rol. */

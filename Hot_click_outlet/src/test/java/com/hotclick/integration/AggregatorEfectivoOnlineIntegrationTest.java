@@ -41,6 +41,7 @@ class AggregatorEfectivoOnlineIntegrationTest extends BaseIntegrationTest {
     @Autowired private BodegaRepository bodegaRepository;
     @Autowired private PagoRepository pagoRepository;
     @Autowired private AuditoriaAdminRepository auditoriaRepository;
+    @Autowired private com.hotclick.service.PedidoService pedidoService;
 
     private Empresa empresa;
     private String tokenEmp;
@@ -103,6 +104,49 @@ class AggregatorEfectivoOnlineIntegrationTest extends BaseIntegrationTest {
         assertThat(pedidoRepository.findById(p.getId()).orElseThrow().getEstadoPedido())
             .isEqualTo(Constants.PEDIDO_PENDIENTE);
         verify(walletService, never()).acreditarVenta(anyLong(), anyLong(), anyLong(), anyLong(), anyLong(), anyLong());
+    }
+
+    @Test
+    @DisplayName("S-041: sin Pago previo el vendedor tampoco confirma la contra entrega de Envío Normal (403)")
+    void vendedor_sinPagoPrevio_403() throws Exception {
+        Pedido p = crearPedido(empresa, Constants.PEDIDO_PENDIENTE, "CONTRA_ENTREGA", ENVIO_NORMAL);
+        mockMvc.perform(put("/api/pedidos/" + p.getId() + "/estado")
+                .header("Authorization", tokenEmp)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"estado\":\"PAGADO\",\"referencia\":\"recibido\"}"))
+            .andExpect(status().isForbidden());
+        assertThat(pagoRepository.findAll()).isEmpty();
+        verify(walletService, never()).acreditarVenta(anyLong(), anyLong(), anyLong(), anyLong(), anyLong(), anyLong());
+    }
+
+    @Test
+    @DisplayName("S-041: repartidor entrega sin pago, el ADMIN confirma el efectivo y se acredita una sola vez")
+    void entregaYConfirmacionDelAdmin() throws Exception {
+        Pedido p = crearPedido(empresa, Constants.PEDIDO_PENDIENTE, "CONTRA_ENTREGA", ENVIO_NORMAL);
+        pedidoService.entregarContraEntregaPorRepartidor(p.getId());
+        assertThat(pedidoRepository.findById(p.getId()).orElseThrow().getEstadoPedido())
+            .isEqualTo(Constants.PEDIDO_ENTREGADO);
+        verify(walletService, never()).acreditarVenta(anyLong(), anyLong(), anyLong(), anyLong(), anyLong(), anyLong());
+
+        mockMvc.perform(put("/api/pedidos/" + p.getId() + "/efectivo-recibido").header("Authorization", tokenEmp))
+            .andExpect(status().isForbidden());
+
+        mockMvc.perform(put("/api/pedidos/" + p.getId() + "/efectivo-recibido").header("Authorization", adminToken))
+            .andExpect(status().isOk());
+        verify(walletService).acreditarVenta(eq(empresa.getId()), anyLong(), eq(15000L), anyLong(), anyLong(), eq(p.getId()));
+
+        mockMvc.perform(put("/api/pedidos/" + p.getId() + "/efectivo-recibido").header("Authorization", adminToken))
+            .andExpect(status().isBadRequest());
+        verify(walletService, org.mockito.Mockito.times(1))
+            .acreditarVenta(anyLong(), anyLong(), anyLong(), anyLong(), anyLong(), anyLong());
+    }
+
+    @Test
+    @DisplayName("S-041: la entrega por repartidor solo sirve para contra entrega de Envío Normal")
+    void entregaSoloContraEntregaNormal() {
+        Pedido p = crearPedido(empresa, Constants.PEDIDO_PENDIENTE, "EFECTIVO", Constants.ENVIO_RETIRO);
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+            () -> pedidoService.entregarContraEntregaPorRepartidor(p.getId()));
     }
 
     private Empresa crearEmpresa(String nombre, String slug, String correo) {

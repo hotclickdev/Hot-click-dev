@@ -292,6 +292,22 @@ public class PedidoService {
         return pedido;
     }
 
+    /** S-041: el ADMIN confirma el efectivo de una contra entrega de Envío Normal ya entregada (acredita al negocio). */
+    @Transactional
+    public Pedido confirmarEfectivoContraEntrega(Long id) {
+        Pedido pedido = bloquearPedido(id, false);
+        pedidoPagoManualService.confirmarEfectivoRecibido(pedido);
+        return pedidoRepository.save(pedido);
+    }
+
+    /** S-041: entrega por enlace de repartidor; no acredita (lo hace la confirmación del ADMIN). */
+    @Transactional
+    public Pedido entregarContraEntregaPorRepartidor(Long id) {
+        Pedido pedido = bloquearPedido(id, false);
+        pedidoPagoManualService.entregarContraEntregaPorRepartidor(pedido);
+        return pedidoRepository.save(pedido);
+    }
+
     private static String operadorActual() {
         var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
         return auth != null ? auth.getName() : null;
