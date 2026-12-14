@@ -38,6 +38,8 @@ public class PedidoService {
         Constants.PEDIDO_PENDIENTE, Constants.PEDIDO_PENDIENTE_COMPROBANTE, Constants.PEDIDO_PENDIENTE_APROBACION);
 
     @Autowired private PedidoRepository pedidoRepository;
+    @Autowired(required = false) @org.springframework.context.annotation.Lazy
+    private com.hotclick.service.payment.PaymentNotificationsFacade notificacionesPago;
     @Autowired private NotificacionEmailService notificacionEmailService;
     @Autowired private TelegramService telegramService;
     @Autowired private TelegramNotificacionClienteService telegramNotificacionClienteService;
@@ -203,6 +205,9 @@ public class PedidoService {
             pedidoNotificacionAppender.appendNotificacion(pedido, nuevoEstado, nota);
         }
         pedido = pedidoRepository.save(pedido);
+        if (Constants.PEDIDO_ENTREGADO.equals(nuevoEstado) && !mismoEstado && notificacionesPago != null) {
+            notificacionesPago.onPedidoEntregado(pedido); // dueño 2026-12-14: el negocio recibe el dinero al entregar
+        }
         Hibernate.initialize(pedido.getItems());
         // Inicializar proxy LAZY de usuarioFinal para que el @Async email no falle
         if (pedido.getUsuarioFinal() != null) { pedido.getUsuarioFinal().getCorreo(); }
