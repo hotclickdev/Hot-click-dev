@@ -66,19 +66,21 @@ public class WebMvcConfig implements WebMvcConfigurer {
                 .excludePathPatterns("/api/auth/**", "/api/public/**", "/api/tienda/**", "/api/webhooks/**",
                                      "/api/payments/**", "/api/sinpe/**",
                                      // pago público POS-QR del comprador (no es escritura del negocio actual)
-                                     "/api/pos/qr/pago/**");
+                                     "/api/pos/qr/pago/**",
+                                     // ruta del repartidor por enlace (el token es la credencial, no el negocio)
+                                     "/api/repartidor/**");
         // CAJERO de equipo: deny por defecto fuera del POS (allowlist en el interceptor). Mismas exclusiones
         // sin negocio que el LECTOR.
         registry.addInterceptor(cajeroSoloPosInterceptor)
                 .addPathPatterns("/api/**")
                 .excludePathPatterns("/api/auth/**", "/api/public/**", "/api/tienda/**", "/api/webhooks/**",
-                                     "/api/payments/**", "/api/sinpe/**", "/api/pos/qr/pago/**");
+                                     "/api/payments/**", "/api/sinpe/**", "/api/pos/qr/pago/**", "/api/repartidor/**");
         // CAJERO de equipo (rol Spring EMPRENDEDOR): ninguna escritura de catálogo, stock, categorías, inventario ni bodegas.
         registry.addInterceptor(cajeroSinCatalogoInterceptor)
                 // /api/** + filtro por ruta normalizada dentro del interceptor (CajeroSinCatalogoInterceptor.CATALOGO)
                 .addPathPatterns("/api/**")
                 .excludePathPatterns("/api/auth/**", "/api/public/**", "/api/tienda/**", "/api/webhooks/**",
-                                     "/api/payments/**", "/api/sinpe/**", "/api/pos/qr/pago/**");
+                                     "/api/payments/**", "/api/sinpe/**", "/api/pos/qr/pago/**", "/api/repartidor/**");
         // Área 2: pantallas de gestión del negocio (finanzas, métricas, ads, clientes, importación, borrado
         // de datos) solo para el PROPIETARIO o el ADMIN; EDITOR y LECTOR (rol Spring EMPRENDEDOR) reciben 403.
         registry.addInterceptor(soloPropietarioNegocioInterceptor)
@@ -106,7 +108,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
                                      "/api/payments/guest-checkout", "/api/payments/guest/cancel/*",
                                      "/api/sinpe/checkout", "/api/sinpe/guest-checkout",
                                      "/api/sinpe/comprobantes/*/url-firmada",
-                                     "/api/webhooks/**", "/api/pos/qr/pago/**");
+                                     "/api/webhooks/**", "/api/pos/qr/pago/**", "/api/repartidor/**");
         // H-37: aprobado sin pagar la membresía → prepara la tienda, pero no vende (caja, POS, pedidos manuales).
         if (membresiaSinPagarVentaInterceptor != null) {
             registry.addInterceptor(membresiaSinPagarVentaInterceptor)
