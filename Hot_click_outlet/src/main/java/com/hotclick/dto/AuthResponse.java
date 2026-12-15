@@ -25,6 +25,11 @@ public class AuthResponse {
      * {@link com.hotclick.security.CapacidadesEquipo}. Informativo para el menú; null sin membresía activa.
      */
     private List<String> capacidades;
+    /**
+     * Solo en la sesión de comprador que da el login social a una cuenta elevada: ADMIN (plataforma) o NEGOCIO.
+     * Informativo para que Mi cuenta ofrezca entrar a administrar con contraseña; no da ningún permiso.
+     */
+    private String       cuentaElevada;
 
     public AuthResponse() {}
 
@@ -68,4 +73,6 @@ public class AuthResponse {
     public void setPermisosEquipo(List<String> p)     { this.permisosEquipo = p; }
     public List<String> getCapacidades()              { return capacidades; }
     public void setCapacidades(List<String> c)        { this.capacidades = c; }
+    public String getCuentaElevada()                  { return cuentaElevada; }
+    public void setCuentaElevada(String c)            { this.cuentaElevada = c; }
 }

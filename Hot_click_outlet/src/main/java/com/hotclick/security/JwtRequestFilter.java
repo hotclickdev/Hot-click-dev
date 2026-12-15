@@ -122,6 +122,9 @@ public class JwtRequestFilter extends OncePerRequestFilter {
                         if (rolJwt != null && !rolJwt.isBlank()) {
                             authorities = List.of(new SimpleGrantedAuthority("ROLE_" + rolJwt));
                         }
+                    } else if (jwtUtil.isSesionCompradorToken(jwt)) {
+                        // Login social de una cuenta elevada: solo comprador, nunca los roles ni permisos de la BD.
+                        authorities = List.of(new SimpleGrantedAuthority("ROLE_" + JwtUtil.ROL_COMPRADOR));
                     }
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                             userDetails, null, authorities);
@@ -143,7 +146,38 @@ public class JwtRequestFilter extends OncePerRequestFilter {
             filtrarEscrituraImpersonacion(jwt, request, response, chain);
             return;
         }
+        if (SecurityContextHolder.getContext().getAuthentication() != null
+                && jwt != null && esRutaVedadaSesionComprador(request) && jwtUtil.isSesionCompradorToken(jwt)) {
+            responderSesionComprador(response);
+            return;
+        }
         chain.doFilter(request, response);
+    }
+
+    /**
+     * Rutas de cuenta que podrían subir de privilegio o tocar la seguridad de la cuenta: con una sesión de comprador
+     * de cuenta elevada (login social) dan 403. Para eso hay que entrar con contraseña (y 2FA).
+     */
+    private static final Pattern RUTAS_VEDADAS_SESION_COMPRADOR = Pattern.compile(
+        "^/api/auth/(cambiar-negocio|mis-negocios|seleccionar-empresa|nuevo-negocio|upgrade-emprendedor"
+            + "|registro-empresa|change-password|cerrar-todas-sesiones)$"
+            + "|^/api/auth/2fa(/.*)?$|^/api/auth/webauthn/(register(/.*)?|credentials(/.*)?)$"
+            + "|^/api/impersonacion(/.*)?$|^/api/cuenta/cierre$");
+    static final String CODIGO_SESION_COMPRADOR = "SESION_COMPRADOR";
+    static final String MSG_SESION_COMPRADOR =
+        "Entraste con Google como comprador. Para administrar o cambiar la seguridad de tu cuenta, entrá con tu contraseña.";
+
+    static boolean esRutaVedadaSesionComprador(HttpServletRequest request) {
+        String ruta = request.getRequestURI().substring(request.getContextPath().length());
+        return RUTAS_VEDADAS_SESION_COMPRADOR.matcher(ruta).matches();
+    }
+
+    private static void responderSesionComprador(HttpServletResponse response) throws IOException {
+        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+        response.setCharacterEncoding("UTF-8");
+        response.setContentType("application/json");
+        response.getWriter().write("{\"success\":false,\"code\":\"" + CODIGO_SESION_COMPRADOR + "\",\"message\":\""
+            + MSG_SESION_COMPRADOR + "\"}");
     }
 
     private void auditarTokenInvalido(HttpServletRequest request, Exception e) {

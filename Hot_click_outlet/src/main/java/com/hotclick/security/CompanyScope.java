@@ -44,6 +44,7 @@ public class CompanyScope {
         if (isImpersonating()) {
             return extractEmpresaIdFromJwt();
         }
+        if (isSesionComprador()) return null;
         if (isAdminIT(user) || isPlatformStaff(user)) return null;
         Long fromJwt = extractEmpresaIdFromJwt();
         return fromJwt != null ? fromJwt : user.getEmpresaId();
@@ -87,6 +88,15 @@ public class CompanyScope {
         Long id = getCurrentEmpresaIdOrOwn();
         if (id == null) throw new com.hotclick.exception.EmpresaRequeridaException();
         return id;
+    }
+
+    /**
+     * True si el JWT actual es la sesión de comprador que el login social da a una cuenta elevada. En esa sesión no
+     * cuentan los roles ni el negocio guardados en la base: no es ADMIN, ni staff, ni tiene empresa.
+     */
+    public boolean isSesionComprador() {
+        String jwt = extractRawJwt();
+        return jwt != null && jwtUtil.isSesionCompradorToken(jwt);
     }
 
     /** True si el JWT actual es una sesión de soporte (ver como negocio). */
@@ -135,13 +145,14 @@ public class CompanyScope {
     }
 
     public boolean isAdminIT() {
-        if (isImpersonating()) return false;
+        if (isImpersonating() || isSesionComprador()) return false;
         Usuario user = getCurrentUser();
         return user != null && isAdminIT(user);
     }
 
     public boolean isEmprendedor() {
         if (hasAuthority("ROLE_EMPRENDEDOR")) return true;
+        if (isSesionComprador()) return false;
         Usuario user = getCurrentUser();
         if (user == null) return false;
         return user.getRoles().stream()
@@ -150,6 +161,7 @@ public class CompanyScope {
 
     public boolean hasRole(String rolNombre) {
         if (hasAuthority("ROLE_" + rolNombre)) return true;
+        if (isSesionComprador()) return false;
         Usuario user = getCurrentUser();
         if (user == null) return false;
         return user.getRoles().stream()
@@ -211,7 +223,7 @@ public class CompanyScope {
         if (isImpersonating()) {
             return getCurrentEmpresaId();
         }
-        if (isAdminIT() || isPlatformStaff()) return null;
+        if (isSesionComprador() || isAdminIT() || isPlatformStaff()) return null;
         Long id = getCurrentEmpresaId();
         if (id != null) return id;
         Usuario user = getCurrentUser();
@@ -224,7 +236,7 @@ public class CompanyScope {
     }
 
     public boolean isPlatformStaff() {
-        if (isImpersonating()) return false;
+        if (isImpersonating() || isSesionComprador()) return false;
         Usuario user = getCurrentUser();
         return user != null && isPlatformStaff(user);
     }

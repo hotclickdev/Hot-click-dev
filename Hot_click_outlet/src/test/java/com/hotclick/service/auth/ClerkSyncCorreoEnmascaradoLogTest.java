@@ -22,7 +22,6 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
@@ -74,7 +73,7 @@ class ClerkSyncCorreoEnmascaradoLogTest {
     }
 
     @Test
-    @DisplayName("Cuenta elevada bloqueada: solo el correo enmascarado")
+    @DisplayName("Cuenta elevada que entra como comprador: solo el correo enmascarado")
     void cuentaElevada() {
         Usuario admin = new Usuario();
         admin.setId(2L);
@@ -85,8 +84,9 @@ class ClerkSyncCorreoEnmascaradoLogTest {
         admin.setRoles(new ArrayList<>(List.of(rol)));
         when(repo.findByCorreo(CORREO)).thenReturn(Optional.of(admin));
 
-        assertThatThrownBy(() -> s.sync("user_fict2", CORREO, "Ana", "", "", true)).isInstanceOf(SecurityException.class);
+        when(repo.save(any(Usuario.class))).thenAnswer(i -> i.getArgument(0));
+        s.sync("user_fict2", CORREO, "Ana", "", "", true);
 
-        assertThat(logs()).contains("email=a***@test.cr").doesNotContain(CORREO).doesNotContain("ana.ficticia");
+        assertThat(logs()).contains("entra como comprador: a***@test.cr").doesNotContain(CORREO).doesNotContain("ana.ficticia");
     }
 }

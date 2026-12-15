@@ -48,9 +48,38 @@ public class ClerkSyncService {
         usuarioRepository.updateUltimoAcceso(usuario.getId(), LocalDateTime.now(Constants.ZONA_CR));
         usuario = usuarioRepository.findByCorreo(usuario.getCorreo())
             .orElseThrow(() -> new IllegalStateException("Error al cargar usuario tras sync"));
+        String elevada = cuentaElevada(usuario);
+        if (elevada != null) {
+            // Google da identidad, nunca privilegios: la cuenta elevada entra como comprador y para administrar
+            // tiene que entrar con su contraseña (y 2FA). Vale también si el clerkId ya estaba vinculado.
+            log.info("[clerk-sync] Cuenta elevada ({}) entra como comprador: {} ({})",
+                elevada, CorreoEnmascarado.enmascarar(email), clerkUserId);
+            return authSupport.buildAuthResponseComprador(usuario, elevada);
+        }
         AuthResponse resp = authSupport.buildAuthResponse(usuario);
         log.info("[clerk-sync] Login social exitoso: {} ({})", CorreoEnmascarado.enmascarar(email), clerkUserId);
         return resp;
+    }
+
+    public static final String ELEVADA_ADMIN = "ADMIN";
+    public static final String ELEVADA_NEGOCIO = "NEGOCIO";
+
+    /**
+     * ADMIN o staff de plataforma: siempre ADMIN. Dueño de negocio (EMPRENDEDOR) sin correo verificado en HotClick o
+     * con verificación en dos pasos: NEGOCIO (entrar con Google se saltaría esa verificación). Cualquier otro: null,
+     * entra con su sesión normal (incluido el dueño con correo verificado y sin 2FA, decisión del 2026-12-13).
+     */
+    static String cuentaElevada(Usuario u) {
+        java.util.List<String> roles = u.getRoles().stream().map(Rol::getNombreRol).toList();
+        if (roles.contains(Constants.ROL_ADMIN) || roles.stream().anyMatch(com.hotclick.security.PlatformStaff::esStaff)) {
+            return ELEVADA_ADMIN;
+        }
+        if (roles.contains(Constants.ROL_EMPRENDEDOR)) {
+            boolean correoVerificado = Boolean.TRUE.equals(u.getCorreoVerificado());
+            boolean conDosPasos = Boolean.TRUE.equals(u.getTwoFactorEnabled());
+            if (!correoVerificado || conDosPasos) return ELEVADA_NEGOCIO;
+        }
+        return null;
     }
 
     private Usuario resolveUser(String clerkUserId, String email,
@@ -100,36 +129,24 @@ public class ClerkSyncService {
         return u;
     }
 
+    /**
+     * P1-01 igual que antes: una cuenta ya vinculada a otro clerkId nunca se re-vincula (409). Si no, se vincula el
+     * clerkId. Ya no se rechaza a la cuenta elevada (ADMIN, staff, dueño sin correo verificado o con 2FA): se vincula
+     * y {@link #sync} le da una sesión de comprador, nunca su rol. Dueño con correo verificado y sin 2FA (decisión del
+     * dueño, 2026-12-13): entra con su rol completo, porque el token de Clerk ya trae el correo verificado.
+     */
     private Usuario vincularCuentaExistente(Usuario u, String clerkUserId, String email, String fotoUrl) {
-        boolean esAdmin = u.getRoles().stream()
-            .map(Rol::getNombreRol)
-            .anyMatch(Constants.ROL_ADMIN::equals);
-        boolean esNegocio = u.getRoles().stream()
-            .map(Rol::getNombreRol)
-            .anyMatch(Constants.ROL_EMPRENDEDOR::equals);
         if (u.getClerkUserId() != null && !u.getClerkUserId().equals(clerkUserId)) {
             log.warn("[clerk-sync] P1-01 rechazado: cuenta id={} ya vinculada a otro clerkId; intento con clerkId={}",
                 u.getId(), clerkUserId);
             throw new ClerkVinculoConflictoException(
                 "Esta cuenta ya está vinculada a otro inicio de sesión social. Ingresá con tu método habitual.");
         }
-        if (esAdmin && u.getClerkUserId() == null) {
-            // El administrador de la plataforma nunca se vincula por correo: entra solo con su contraseña (y 2FA).
-            log.warn("[clerk-sync] Blocked Clerk merge for elevated account email={} clerkId={}", CorreoEnmascarado.enmascarar(email), clerkUserId);
-            throw new SecurityException("Esta cuenta requiere verificación adicional para vincular login social. Usá tu contraseña.");
-        }
-        if (esNegocio && u.getClerkUserId() == null) {
-            // Dueño de negocio (decisión del dueño, 2026-12-13): puede vincular Google porque el token de Clerk ya trae el
-            // correo VERIFICADO. Dos condiciones para que no se abra un hueco: (1) que su correo en HotClick también esté
-            // verificado, para que nadie haya podido registrar una cuenta a nombre de otra persona y heredar el acceso;
-            // (2) que no tenga verificación en dos pasos, porque entrar con Google se la saltaría.
-            boolean correoVerificado = Boolean.TRUE.equals(u.getCorreoVerificado());
-            boolean conDosPasos = Boolean.TRUE.equals(u.getTwoFactorEnabled());
-            if (!correoVerificado || conDosPasos) {
-                log.warn("[clerk-sync] Blocked Clerk merge for business account email={} clerkId={} correoVerificado={} dosPasos={}",
-                    CorreoEnmascarado.enmascarar(email), clerkUserId, correoVerificado, conDosPasos);
-                throw new SecurityException("Esta cuenta requiere verificación adicional para vincular login social. Usá tu contraseña.");
-            }
+        String elevada = cuentaElevada(u);
+        if (elevada != null) {
+            log.info("[clerk-sync] Cuenta elevada ({}) vinculada a login social solo como comprador: {} ({})",
+                elevada, CorreoEnmascarado.enmascarar(email), clerkUserId);
+        } else if (u.getRoles().stream().map(Rol::getNombreRol).anyMatch(Constants.ROL_EMPRENDEDOR::equals)) {
             log.info("[clerk-sync] Cuenta de negocio vinculada a login social: {} ({})", CorreoEnmascarado.enmascarar(email), clerkUserId);
         }
         u.setClerkUserId(clerkUserId);

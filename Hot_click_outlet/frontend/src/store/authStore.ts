@@ -4,7 +4,7 @@ import { syncSentryUser } from '@/utils/sentryClient'
 import { identifyUser, resetAnalyticsUser } from '@/utils/analytics'
 import { ADMIN_ROLES, esUsuarioSistema } from '@/utils/sistemaUser'
 import { rolUiDesdeRespuesta, permisosUiDesdeRespuesta } from '@/utils/rolEquipo'
-import type { AuthResponse, JwtClaims, RolUsuario } from '@/types/auth'
+import type { AuthResponse, CuentaElevada, JwtClaims, RolUsuario } from '@/types/auth'
 import type { Id } from '@/types/api'
 
 export { ADMIN_ROLES } from '@/utils/sistemaUser'
@@ -41,6 +41,8 @@ type AuthState = {
   /** Capacidades del miembro (servidor). Null = sin membresía activa (dueño antiguo): la UI no recorta el menú. */
   capacidades: string[] | null
   correoVerificado: boolean
+  /** Sesión de comprador de una cuenta elevada que entró con Google (ADMIN o NEGOCIO). Solo para la UI. */
+  cuentaElevada: CuentaElevada | null
   impersonando: boolean
   /** Sesión de soporte: LECTURA por defecto; ESCRITURA tras pedirla con motivo (vence sola). */
   impersonacionModo: ModoImpersonacion | null
@@ -90,6 +92,7 @@ const useAuthStore = create<AuthState>()(
       rolEquipo:     null,
       capacidades:   null,
       correoVerificado: false,
+      cuentaElevada: null,
       impersonando:  false,
       impersonacionModo: null,
       impersonacionEscrituraHasta: null,
@@ -125,6 +128,7 @@ const useAuthStore = create<AuthState>()(
           rolEquipo,
           capacidades:  Array.isArray(data.capacidades) ? data.capacidades : null,
           correoVerificado: data.correoVerificado === true,
+          cuentaElevada: data.cuentaElevada === 'ADMIN' || data.cuentaElevada === 'NEGOCIO' ? data.cuentaElevada : null,
           impersonando:  false,
           impersonacionModo: null,
           impersonacionEscrituraHasta: null,
@@ -173,6 +177,7 @@ const useAuthStore = create<AuthState>()(
           rolEquipo:    null,
           capacidades:  null,
           correoVerificado: false,
+          cuentaElevada: null,
           impersonando:  false,
           impersonacionModo: null,
           impersonacionEscrituraHasta: null,
@@ -239,6 +244,7 @@ const useAuthStore = create<AuthState>()(
         rolEquipo: state.rolEquipo,
         capacidades: state.capacidades,
         correoVerificado: state.correoVerificado,
+        cuentaElevada: state.cuentaElevada,
         impersonando: state.impersonando,
         impersonacionModo: state.impersonacionModo,
         impersonacionEscrituraHasta: state.impersonacionEscrituraHasta,

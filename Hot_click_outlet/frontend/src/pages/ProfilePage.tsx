@@ -18,6 +18,8 @@ import AdminWebAuthnSetup from '@/components/admin/AdminWebAuthnSetup'
 import { useEsDesktop } from '@/hooks/useEsDesktop'
 import EmpresaCard from './perfil/EmpresaCard'
 import AbrirNegocioCard from './perfil/AbrirNegocioCard'
+import AdministrarCuentaCard from './perfil/AdministrarCuentaCard'
+import { irAAdministrar } from './perfil/administrarCuenta'
 import { muestraAbrirNegocio, rutaAbrirNegocio } from './perfil/abrirNegocio'
 import ProfileDatosCard from './perfil/ProfileDatosCard'
 import ChangePasswordModal from './perfil/ChangePasswordModal'
@@ -78,6 +80,7 @@ export default function ProfilePage() {
   const empresaSlug = useAuthStore((s) => s.empresaSlug)
   const empresaId = useAuthStore((s) => s.empresaId)
   const rolEquipo = useAuthStore((s) => s.rolEquipo)
+  const cuentaElevada = useAuthStore((s) => s.cuentaElevada)
   const logout = useAuthStore((s) => s.logout)
   const isAdmin = useAuthStore((s) => s.isAdmin)
   const favoritos = useWishlistStore((s) => s.items.length)
@@ -96,6 +99,8 @@ export default function ProfilePage() {
   }, [userId]) // eslint-disable-line react-hooks/exhaustive-deps -- montaje por userId
 
   useEffect(() => {
+    // Sesión de comprador de una cuenta elevada (Google): el servidor no deja tocar el 2FA sin contraseña.
+    if (cuentaElevada) return
     authService.get2FAStatus()
       .then(({ data }) => setTwoFAEnabled(flagCampoApi(data, 'enabled') ?? false))
       .catch(() => toast({ message: t('cuenta.error2FA'), type: 'error' }))
@@ -143,6 +148,17 @@ export default function ProfilePage() {
     })
   }
 
+  // google-cuenta-elevada: cierra la sesión de comprador y lleva a /login con el correo listo para la contraseña.
+  const entrarAAdministrar = () => {
+    void irAAdministrar({
+      token: useAuthStore.getState().token,
+      correo: userEmail,
+      cerrarLocal: () => { cerrandoSesion.current = true },
+      avisar: () => toast({ message: t('cuentaElevadaGoogle.aviso'), type: 'info' }),
+      navegar: (destino, estado) => navigate(destino, { replace: true, state: estado }),
+    })
+  }
+
   const enCurso = useMemo(() => pedidoEnCurso(orders), [orders])
   const eventos = useMemo(() => construirEventos(orders, solicitudes, porOpinar), [orders, solicitudes, porOpinar])
   const alEnviarOpinion = () => {
@@ -162,7 +178,9 @@ export default function ProfilePage() {
 
   const cuentaNegocio = { userRole, empresaId, rolEquipo }
   let extraResumen: ReactNode = null
-  if (userRole === 'EMPRENDEDOR' && empresaNombre) {
+  if (cuentaElevada) {
+    extraResumen = <div className="px-4 pb-5 lg:px-0"><AdministrarCuentaCard cuenta={cuentaElevada} onAdministrar={entrarAAdministrar} /></div>
+  } else if (userRole === 'EMPRENDEDOR' && empresaNombre) {
     extraResumen = <div className="px-4 pb-5 lg:px-0"><EmpresaCard empresaNombre={empresaNombre} empresaSlug={empresaSlug} /></div>
   } else if (muestraAbrirNegocio(cuentaNegocio)) {
     extraResumen = <div className="px-4 pb-5 lg:px-0"><AbrirNegocioCard ruta={rutaAbrirNegocio(cuentaNegocio)} /></div>

@@ -2,6 +2,9 @@ import type { Id } from './api'
 
 export type RolUsuario = 'ADMIN' | 'EMPRENDEDOR' | 'USUARIO_FINAL' | string
 
+/** Cuenta con rol alto que entró con Google y quedó como comprador (google-cuenta-elevada). */
+export type CuentaElevada = 'ADMIN' | 'NEGOCIO'
+
 export type AuthResponse = {
   accessToken: string
   /** Puede venir en el body por compat; el FE no lo persiste (cookie HttpOnly). */
@@ -22,6 +25,11 @@ export type AuthResponse = {
   /** Partes del panel que el miembro puede usar (servidor: CapacidadesEquipo). Null sin membresía activa. */
   capacidades?: string[] | null
   correoVerificado?: boolean
+  /**
+   * Solo en la sesión de comprador que da Google a una cuenta elevada (ADMIN de plataforma o NEGOCIO).
+   * Informativo: Mi cuenta ofrece entrar a administrar con contraseña. No da ningún permiso.
+   */
+  cuentaElevada?: CuentaElevada | null
   /** Solo en «Ver como el negocio»: modo de la sesión de soporte. */
   modo?: 'LECTURA' | 'ESCRITURA'
 }

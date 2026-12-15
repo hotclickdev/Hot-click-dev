@@ -192,6 +192,25 @@ public class AuthSupport {
     }
 
     /**
+     * Sesión de comprador para una cuenta elevada que entró con login social (Google da identidad, nunca privilegios):
+     * JWT con rol USUARIO_FINAL y la marca {@code sesionComprador}, sin negocio, sin permisos y sin rol de equipo.
+     * No se emite refresh token y se cierra la sesión de refresh de este navegador para esa cuenta: al vencer el
+     * access token hay que volver a entrar. {@code cuentaElevada} (ADMIN o NEGOCIO) solo informa al perfil.
+     */
+    public AuthResponse buildAuthResponseComprador(Usuario usuario, String cuentaElevada) {
+        exigirCuentaActiva(usuario);
+        String accessToken = jwtUtil.generateTokenComprador(usuario.getCorreo(), usuario.getId());
+        refreshTokenService.cerrarSesionDeEsteNavegador(usuario);
+        String nombre = usuario.getNombre() != null ? usuario.getNombre() : usuario.getCorreo().split("@")[0];
+        AuthResponse resp = new AuthResponse(accessToken, null, usuario.getId(), usuario.getCorreo(),
+            JwtUtil.ROL_COMPRADOR, nombre);
+        resp.setPermisos(List.of());
+        resp.setCorreoVerificado(usuario.getCorreoVerificado());
+        resp.setCuentaElevada(cuentaElevada);
+        return resp;
+    }
+
+    /**
      * Campos aditivos {@code rolEquipo}/{@code permisosEquipo} según la membresía activa en el negocio de la sesión
      * (la misma que miran los interceptores del cajero). No toca {@code rol}, {@code permisos} ni el JWT.
      * Sin negocio o sin membresía (p. ej. ADMIN de plataforma, dueño antiguo sin fila) quedan nulos.

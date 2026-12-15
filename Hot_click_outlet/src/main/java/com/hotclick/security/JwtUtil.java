@@ -89,6 +89,31 @@ public class JwtUtil {
         return createToken(claims, username, EXPIRATION_TIME);
     }
 
+    /** Marca del access token de comprador que el login social entrega a una cuenta elevada (ADMIN, staff o negocio). */
+    public static final String CLAIM_SESION_COMPRADOR = "sesionComprador";
+    public static final String ROL_COMPRADOR = "USUARIO_FINAL";
+
+    /**
+     * Sesión de comprador: rol USUARIO_FINAL, sin negocio y sin permisos. El filtro JWT usa solo ese rol para
+     * esta sesión (no los roles de la base), así el login social nunca da privilegios.
+     */
+    public String generateTokenComprador(String username, Long userId) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("userId", userId);
+        claims.put("rol", ROL_COMPRADOR);
+        claims.put("permisos", List.of());
+        claims.put(CLAIM_SESION_COMPRADOR, true);
+        return createToken(claims, username, EXPIRATION_TIME);
+    }
+
+    public boolean isSesionCompradorToken(String token) {
+        try {
+            return Boolean.TRUE.equals(extractAllClaims(token).get(CLAIM_SESION_COMPRADOR));
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     @SuppressWarnings("unchecked")
     public List<String> extractPermisos(String token) {
         Object raw = extractAllClaims(token).get("permisos");

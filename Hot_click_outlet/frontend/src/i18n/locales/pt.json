@@ -5545,5 +5545,12 @@
   },
   "reembolsoAdmin": {
     "sinpeManual": "Este pedido foi pago por SINPE Móvil com a ONVO, e a API da ONVO não reembolsa pagamentos SINPE. Nada foi devolvido. Para reembolsar o valor total, envie um e-mail à ONVO com o número do pedido e o valor pago; quando a ONVO confirmar a devolução, cancele o pedido."
+  },
+  "cuentaElevadaGoogle": {
+    "tituloAdmin": "Administrar a HotClick",
+    "tituloNegocio": "Administrar meu negócio",
+    "texto": "Você entrou com o Google como comprador. Por segurança, para administrar é pedida a sua senha.",
+    "boton": "Entrar com senha",
+    "aviso": "Digite sua senha para entrar e administrar."
   }
 }
