@@ -1160,6 +1160,7 @@ public class SuscripcionOnvoChangeService implements PlanPagoConfirmado {
         // del plan anterior.
         sub.setFechaInicio(inicio);
         suscripcionRepo.save(sub);
+        cancelarOtrasSuscripcionesOnvo(sub);
 
         Empresa empresa = sub.getEmpresa();
         empresa.setPlan(plan);
@@ -1172,6 +1173,27 @@ public class SuscripcionOnvoChangeService implements PlanPagoConfirmado {
         anotarLedger(empresa, sub, BillingLedger.TIPO_COBRO_OK,
             referenciaLedger, "Pago ONVO verificado", montoCobradoCentavos(plan.getNombre()));
         log.info("[billing-onvo] Webhook verificado activó empresa={} plan={} fin={}", empresa.getId(), plan.getNombre(), fin);
+    }
+
+    /**
+     * S-054: un negocio paga una sola mensualidad. Cuando un cobro verificado activa esta suscripción ONVO, cualquier
+     * otra fila del mismo negocio con una suscripción ONVO no cancelada (por ejemplo la vieja PAST_DUE o VENCIDO que
+     * quedó al pagar la suspensión por impago con una suscripción nueva, o la nueva sin pagar si cobró la vieja) se
+     * cancela en ONVO y queda CANCELADO en local. Si no, ONVO sigue reintentando la otra y el negocio paga dos veces.
+     * Un cobro posterior de esa otra ya no reactiva nada: lo frena {@link #ignorarPorCanceladaLocal} con revisión manual.
+     * Si ONVO no confirma la cancelación, la fila queda por cancelar y en revisión manual (nunca se pierde el rastro).
+     * La subida a Negocio Plus no pasa por acá: usa la misma fila ({@link #completarReemplazoTrasPago}).
+     */
+    private void cancelarOtrasSuscripcionesOnvo(Suscripcion vigente) {
+        if (vigente.getEmpresa() == null || vigente.getEmpresa().getId() == null) return;
+        Long idVigente = vigente.getId() == null ? -1L : vigente.getId();
+        String onvoVigente = vigente.getOnvoSubscriptionId() == null ? "" : vigente.getOnvoSubscriptionId();
+        List<Suscripcion> otras = suscripcionRepo.findOtrasOnvoNoCanceladasForUpdate(vigente.getEmpresa().getId(),
+            // Tope: un negocio normal tiene una o dos filas; nunca una lista sin límite.
+            idVigente, onvoVigente, org.springframework.data.domain.PageRequest.of(0, 20));
+        if (otras == null || otras.isEmpty()) return;
+        cerrarEnOnvo(otras, vigente.getEmpresa().getId());
+        suscripcionRepo.saveAll(otras);
     }
 
     /**
@@ -1362,6 +1384,28 @@ public class SuscripcionOnvoChangeService implements PlanPagoConfirmado {
     private static void marcarRevisionManual(Suscripcion sub) {
         if (sub.getOnvoRevisionManualDesde() == null) {
             sub.setOnvoRevisionManualDesde(java.time.LocalDateTime.now(Constants.ZONA_CR));
+        }
+    }
+
+    /**
+     * S-054: deja CANCELADO cada fila y la cancela en ONVO. Solo habla con ONVO; quien llama guarda las filas en lote.
+     * Si ONVO no confirma, la fila queda por cancelar y en revisión manual.
+     */
+    private void cerrarEnOnvo(List<Suscripcion> otras, Long empresaId) {
+        for (Suscripcion otra : otras) {
+            String otraId = otra.getOnvoSubscriptionId();
+            otra.setEstado("CANCELADO");
+            try {
+                onvoBilling.cancelarInmediato(otraId);
+                log.info("[onvo] cobro verificado: otra suscripción del negocio cancelada empresa={} otra={}",
+                    empresaId, enmascarar(otraId));
+            } catch (RuntimeException e) {
+                log.error("[ALERTA-PAGO] [onvo] cobro verificado pero no se pudo cancelar otra suscripción del negocio;"
+                        + " queda para revisión manual otra={} causa={} status={}",
+                    enmascarar(otraId), e.getClass().getSimpleName(), OnvoBillingClient.statusDe(e));
+                otra.setOnvoSubPorCancelar(otraId);
+                marcarRevisionManual(otra);
+            }
         }
     }
 
