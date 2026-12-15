@@ -24,3 +24,6 @@ f5030362b43a0b9fa2498ae1318544c5d7d62824:scripts/eng-gates/ola3.test.mjs:stripe-
 # RedaccionLogTest: literales token= falsos usados como entrada del enmascarado (revisado por Seguridad, no rotar)
 796dc64f7d40c6f8de7f26b1eb6d41cb7eb70c65:Hot_click_outlet/src/test/java/com/hotclick/logging/RedaccionLogTest.java:generic-api-key:66
 ebe143e4cc7b5e6a8a6b1da3baec150b98255ebc:Hot_click_outlet/src/test/java/com/hotclick/logging/RedaccionLogTest.java:generic-api-key:44
+
+# AuthSupportSesionCompradorTest: secreto de firma ficticio del JWT de la prueba (no es un secreto real)
+4b6b2973bc2fb29ec62a55ce3930c62503227e55:Hot_click_outlet/src/test/java/com/hotclick/service/auth/AuthSupportSesionCompradorTest.java:generic-api-key:29
