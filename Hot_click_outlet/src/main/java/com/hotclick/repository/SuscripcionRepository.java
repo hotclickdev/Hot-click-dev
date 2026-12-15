@@ -90,6 +90,19 @@ public interface SuscripcionRepository extends JpaRepository<Suscripcion, Long> 
     @Query("SELECT s FROM Suscripcion s WHERE s.onvoSubscriptionId = :id")
     Optional<Suscripcion> findByOnvoSubscriptionIdForUpdate(@Param("id") String onvoSubscriptionId);
 
+    /**
+     * S-054: otras filas del mismo negocio con una suscripción ONVO todavía no cancelada en local (por ejemplo la vieja
+     * PAST_DUE o VENCIDO que quedó al pagar la suspensión con una suscripción nueva). Con lock y acotado por página.
+     */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT s FROM Suscripcion s WHERE s.empresa.id = :empresaId AND s.id <> :idVigente"
+        + " AND s.onvoSubscriptionId IS NOT NULL AND s.onvoSubscriptionId <> '' AND s.onvoSubscriptionId <> :onvoVigente"
+        + " AND s.estado <> 'CANCELADO' ORDER BY s.id")
+    List<Suscripcion> findOtrasOnvoNoCanceladasForUpdate(@Param("empresaId") Long empresaId,
+                                                         @Param("idVigente") Long idVigente,
+                                                         @Param("onvoVigente") String onvoVigente,
+                                                         org.springframework.data.domain.Pageable pagina);
+
 
     /** Suscripciones vigentes (no canceladas/vencidas) con plan cargado — consola billing. */
     @Query("""
