@@ -31,8 +31,9 @@ import java.util.List;
  *   concurrentes.
  *
  * [BUG-3b CORREGIDO] Multiple payouts simultáneos:
- *   unique partial index (uq_payout_activo_por_empresa en V81) previene
- *   que existan dos payouts PENDIENTE/EN_PROCESO para la misma empresa.
+ *   unique partial index (uq_payout_activo_por_empresa_tipo en V277, antes
+ *   uq_payout_activo_por_empresa en V81) previene que existan dos payouts
+ *   PENDIENTE/EN_PROCESO del mismo tipo de liquidación para la misma empresa.
  */
 @Service
 public class WalletService {
