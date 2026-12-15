@@ -54,7 +54,11 @@ export default function SSOComplete() {
   // H-112: el toast se pierde en la recarga que hace Clerk al cerrar sesión; el motivo queda guardado y /login lo muestra.
   const fallar = async (msg: string) => {
     guardarAvisoErrorSso(msg)
-    try { await signOut({ redirectUrl: '/login' }) } catch { /* ignore */ }
+    let recargara = false
+    try { await signOut({ redirectUrl: '/login' }); recargara = true } catch { /* ignore */ }
+    // S-051: si Clerk ya mandó a recargar /login, NO se navega aquí: el login montaría antes de la recarga, leería y borraría
+    // el aviso, y la recarga lo dejaría vacío (la persona volvía al login sin saber por qué). Solo sin recarga se navega.
+    if (recargara) return
     toast({ message: msg, type: 'error' })
     navigate('/login', { replace: true })
   }
