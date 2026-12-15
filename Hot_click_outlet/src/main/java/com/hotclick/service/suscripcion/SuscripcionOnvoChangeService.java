@@ -1191,7 +1191,7 @@ public class SuscripcionOnvoChangeService implements PlanPagoConfirmado {
         List<Suscripcion> otras = suscripcionRepo.findOtrasOnvoNoCanceladasForUpdate(vigente.getEmpresa().getId(),
             // Tope: un negocio normal tiene una o dos filas; nunca una lista sin límite.
             idVigente, onvoVigente, org.springframework.data.domain.PageRequest.of(0, 20));
-        if (otras == null) return;
+        if (otras == null || otras.isEmpty()) return;
         for (Suscripcion otra : otras) {
             String otraId = otra.getOnvoSubscriptionId();
             otra.setEstado("CANCELADO");
@@ -1206,8 +1206,8 @@ public class SuscripcionOnvoChangeService implements PlanPagoConfirmado {
                 otra.setOnvoSubPorCancelar(otraId);
                 marcarRevisionManual(otra);
             }
-            suscripcionRepo.save(otra);
         }
+        suscripcionRepo.saveAll(otras);
     }
 
     /**
