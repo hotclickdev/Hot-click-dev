@@ -5250,3 +5250,10 @@ CREATE TABLE IF NOT EXISTS hot_click_ruta_entrega_pedido (
 );
 
 CREATE INDEX IF NOT EXISTS idx_ruta_entrega_pedido_pedido ON hot_click_ruta_entrega_pedido (pedido_id);
+
+-- V277: un payout activo por empresa Y por tipo de liquidacion (S-047)
+CREATE UNIQUE INDEX IF NOT EXISTS uq_payout_activo_por_empresa_tipo
+    ON hot_click_payout_request_tb (fk_id_empresa, tipo_liquidacion)
+    WHERE estado IN ('PENDIENTE', 'EN_PROCESO');
+
+DROP INDEX IF EXISTS uq_payout_activo_por_empresa;
