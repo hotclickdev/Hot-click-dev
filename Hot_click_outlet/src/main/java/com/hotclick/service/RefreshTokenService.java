@@ -178,6 +178,18 @@ public class RefreshTokenService {
             .ifPresent(rt -> marcarRevocado(rt, MOTIVO_ROTADO, now));
     }
 
+    /**
+     * Sesión de comprador de una cuenta elevada (login social): no lleva refresh token. Se cierra la sesión de refresh
+     * que este navegador tuviera de esa misma cuenta y se borra la cookie, así el refresh nunca reconstruye los roles
+     * altos a partir de un login social.
+     */
+    @Transactional
+    public void cerrarSesionDeEsteNavegador(Usuario usuario) {
+        revocarSesionDeEsteNavegador(usuario, LocalDateTime.now(Constants.ZONA_CR));
+        ServletRequestAttributes attrs = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+        if (attrs != null) clearCookie(attrs.getResponse());
+    }
+
     @Transactional
     public void revocarTodosDeUsuario(Usuario usuario) {
         if (usuario == null) return;
