@@ -15,6 +15,9 @@ import java.util.Optional;
 @Repository
 public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
+    /** Estados de un pedido cobrado, para JPQL. Debe coincidir con CrmAdminService.ESTADOS_PAGADOS. */
+    String ESTADOS_COBRADOS_JPQL = "('PAGADO', 'CONFIRMADO', 'PREPARANDO', 'EN_PREPARACION', 'ENVIADO', 'LISTO_RETIRO', 'ENTREGADO', 'COMPLETADO')";
+
     /** A3: bloquea la venta (SELECT ... FOR UPDATE) antes de anularla/devolverla: evita la doble anulación. */
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Pedido p WHERE p.id = :id")
@@ -129,7 +132,8 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     @Query("SELECT COUNT(p) FROM Pedido p WHERE p.esPrueba = false")
     long countTotalPedidos();
 
-    @Query("SELECT COALESCE(SUM(p.totalPedido), 0) FROM Pedido p WHERE p.esPrueba = false")
+    /** Total de ventas del panel: solo pedidos cobrados (mismos estados que CrmAdminService.ESTADOS_PAGADOS). */
+    @Query("SELECT COALESCE(SUM(p.totalPedido), 0) FROM Pedido p WHERE p.esPrueba = false AND p.estadoPedido IN " + ESTADOS_COBRADOS_JPQL)
     long sumTotalVentas();
 
     @Query("SELECT DISTINCT p FROM Pedido p " +
@@ -166,7 +170,7 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     @Query("SELECT COUNT(p) FROM Pedido p WHERE p.empresa.id = :empresaId AND p.esPrueba = false")
     long countTotalPedidosByEmpresaId(@Param("empresaId") Long empresaId);
 
-    @Query("SELECT COALESCE(SUM(p.totalPedido), 0) FROM Pedido p WHERE p.empresa.id = :empresaId AND p.esPrueba = false")
+    @Query("SELECT COALESCE(SUM(p.totalPedido), 0) FROM Pedido p WHERE p.empresa.id = :empresaId AND p.esPrueba = false AND p.estadoPedido IN " + ESTADOS_COBRADOS_JPQL)
     long sumTotalVentasByEmpresaId(@Param("empresaId") Long empresaId);
 
     @Query("SELECT DISTINCT p FROM Pedido p " +
