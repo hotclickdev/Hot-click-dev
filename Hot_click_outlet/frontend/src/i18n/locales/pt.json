@@ -5546,6 +5546,70 @@
   "reembolsoAdmin": {
     "sinpeManual": "Este pedido foi pago por SINPE Móvil com a ONVO, e a API da ONVO não reembolsa pagamentos SINPE. Nada foi devolvido. Para reembolsar o valor total, envie um e-mail à ONVO com o número do pedido e o valor pago; quando a ONVO confirmar a devolução, cancele o pedido."
   },
+  "reembolsoAdminUi": {
+    "confirmacion": {
+      "titulo": "Devolver o pagamento pela ONVO?",
+      "texto": "O cliente recebe o valor total de volta pela ONVO, o pedido fica cancelado e o estoque volta ao inventário. Não é possível desfazer.",
+      "cta": "Sim, reembolsar"
+    },
+    "cancelar": "Cancelar",
+    "error": "Não foi possível pedir o reembolso. Confira na ONVO antes de tentar de novo.",
+    "listo": "Pronto.",
+    "boton": "Reembolsar pela ONVO",
+    "registrarCambio": "Registrar troca",
+    "registrarReembolso": "Registrar reembolso",
+    "registroNoDevuelve": "O registro não devolve o dinheiro sozinho.",
+    "plantilla": {
+      "titulo": "E-mail para o suporte da ONVO",
+      "ayuda": "Copie e envie você mesmo do e-mail da HotClick para o suporte da ONVO. Nada é enviado daqui.",
+      "referencia": "Referência do pagamento na ONVO",
+      "sinReferencia": "(referência do pagamento na ONVO)",
+      "etiquetaAsunto": "Assunto",
+      "asunto": "Pedido de reembolso SINPE Móvil · pedido {{numero}}",
+      "cuerpo": "Olá, equipe de suporte da ONVO:\n\nPedimos a devolução do valor total de um pagamento feito por SINPE Móvil pela ONVO.\n\nPedido: {{numero}}\nValor pago: {{monto}}\nData do pedido: {{fecha}}\nReferência do pagamento: {{referencia}}\n\nPor favor, nos avisem quando a devolução estiver feita.\n\nObrigado,\nEquipe HotClick",
+      "copiar": "Copiar",
+      "copiado": "Copiado. Cole em um novo e-mail.",
+      "errorCopiar": "Não foi possível copiar. Selecione o texto e copie manualmente."
+    }
+  },
+  "panelPlataforma": {
+    "navDominios": "Áreas da HotClick",
+    "navCompacta": "Áreas, visão compacta",
+    "buscarEtiqueta": "Buscar loja",
+    "buscarPlaceholder": "Buscar loja, pedido, comprador ou documento",
+    "cargando": "Carregando…",
+    "grupos": {
+      "operacion": "Operação",
+      "negocios": "Negócios",
+      "dinero": "Dinheiro",
+      "fiscal": "Fiscal",
+      "ajustes": "Ajustes"
+    },
+    "menu": {
+      "inicio": "Início",
+      "revisar": "Revisar",
+      "pedidos": "Pedidos",
+      "campo": "Campo",
+      "rutas": "Rotas de entrega",
+      "tiendas": "Lojas",
+      "crm": "CRM",
+      "quincena": "Quinzena",
+      "facturas": "Faturas de negócios",
+      "contador": "Contador IA",
+      "reglas": "Regras",
+      "control": "Controle",
+      "acceso": "Acesso",
+      "ia": "IA"
+    },
+    "cuenta": {
+      "rol": "Administrador",
+      "de": "Conta de {{nombre}}",
+      "menu": "Conta",
+      "aviso": "Você é o administrador, não um vendedor.",
+      "ver": "Ver a conta",
+      "salir": "Sair"
+    }
+  },
   "cuentaElevadaGoogle": {
     "tituloAdmin": "Administrar a HotClick",
     "tituloNegocio": "Administrar meu negócio",

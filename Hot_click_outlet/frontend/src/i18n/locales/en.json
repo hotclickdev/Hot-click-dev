@@ -5543,6 +5543,70 @@
   "reembolsoAdmin": {
     "sinpeManual": "This order was paid by SINPE Móvil through ONVO, and the ONVO API does not refund SINPE payments. Nothing was refunded. To refund the full amount, email ONVO with the order number and the amount paid; once ONVO confirms the refund, cancel the order."
   },
+  "reembolsoAdminUi": {
+    "confirmacion": {
+      "titulo": "Refund the payment through ONVO?",
+      "texto": "The customer gets the full amount back through ONVO, the order is cancelled and the stock goes back to inventory. This cannot be undone.",
+      "cta": "Yes, refund"
+    },
+    "cancelar": "Cancel",
+    "error": "The refund could not be requested. Check ONVO before trying again.",
+    "listo": "Done.",
+    "boton": "Refund through ONVO",
+    "registrarCambio": "Record exchange",
+    "registrarReembolso": "Record refund",
+    "registroNoDevuelve": "Recording it does not return the money by itself.",
+    "plantilla": {
+      "titulo": "Email for ONVO support",
+      "ayuda": "Copy it and send it yourself from the HotClick email to ONVO support. Nothing is sent from here.",
+      "referencia": "Payment reference in ONVO",
+      "sinReferencia": "(payment reference in ONVO)",
+      "etiquetaAsunto": "Subject",
+      "asunto": "SINPE Móvil refund request · order {{numero}}",
+      "cuerpo": "Hello, ONVO support team:\n\nWe are asking you to refund the full amount of a payment made by SINPE Móvil through ONVO.\n\nOrder: {{numero}}\nAmount paid: {{monto}}\nOrder date: {{fecha}}\nPayment reference: {{referencia}}\n\nPlease let us know when the refund is done.\n\nThank you,\nHotClick team",
+      "copiar": "Copy",
+      "copiado": "Copied. Paste it into a new email.",
+      "errorCopiar": "It could not be copied. Select the text and copy it by hand."
+    }
+  },
+  "panelPlataforma": {
+    "navDominios": "HotClick areas",
+    "navCompacta": "Areas, compact view",
+    "buscarEtiqueta": "Search store",
+    "buscarPlaceholder": "Search store, order, buyer or ID number",
+    "cargando": "Loading…",
+    "grupos": {
+      "operacion": "Operations",
+      "negocios": "Businesses",
+      "dinero": "Money",
+      "fiscal": "Tax",
+      "ajustes": "Settings"
+    },
+    "menu": {
+      "inicio": "Home",
+      "revisar": "Review",
+      "pedidos": "Orders",
+      "campo": "Field",
+      "rutas": "Delivery routes",
+      "tiendas": "Stores",
+      "crm": "CRM",
+      "quincena": "Fortnight",
+      "facturas": "Business invoices",
+      "contador": "AI accountant",
+      "reglas": "Rules",
+      "control": "Control",
+      "acceso": "Access",
+      "ia": "AI"
+    },
+    "cuenta": {
+      "rol": "Administrator",
+      "de": "Account of {{nombre}}",
+      "menu": "Account",
+      "aviso": "You are the administrator, not a seller.",
+      "ver": "View account",
+      "salir": "Sign out"
+    }
+  },
   "cuentaElevadaGoogle": {
     "tituloAdmin": "Manage HotClick",
     "tituloNegocio": "Manage my business",

@@ -9,57 +9,15 @@ import { consolaService } from './consola'
 import { IconoDominio } from './iconos'
 import { useCerrarSesion } from '@/hooks/useCerrarSesion'
 
-type ItemMenu = { icono: string; label: string; to: string; exact?: boolean; badge?: 'moderacion' | 'dinero' | 'operacion' }
+import { GRUPOS, TODOS, type ItemMenu } from './menuPlataforma'
+import { useTranslation } from 'react-i18next'
 
-/* Riel agrupado por secciones, como el prototipo aprobado. Mismas rutas y etiquetas de antes. */
-const GRUPOS: ReadonlyArray<{ titulo: string; items: ReadonlyArray<ItemMenu> }> = [
-  {
-    titulo: 'Operación',
-    items: [
-      { icono: 'inicio', label: 'Inicio', to: '/plataforma', exact: true },
-      { icono: 'moderacion', label: 'Revisar', to: '/plataforma/moderacion', badge: 'moderacion' },
-      { icono: 'pedidos', label: 'Pedidos', to: '/plataforma/pedidos' },
-      { icono: 'campo', label: 'Campo', to: '/plataforma/operacion', badge: 'operacion' },
-      { icono: 'campo', label: 'Rutas de reparto', to: '/plataforma/rutas' },
-    ],
-  },
-  {
-    titulo: 'Negocios',
-    items: [
-      { icono: 'negocios', label: 'Tiendas', to: '/plataforma/negocios' },
-      { icono: 'crm', label: 'CRM', to: '/plataforma/crm' },
-    ],
-  },
-  {
-    titulo: 'Dinero',
-    items: [
-      { icono: 'dinero', label: 'Quincena', to: '/plataforma/dinero', badge: 'dinero' },
-      { icono: 'facturas', label: 'Facturas de negocios', to: '/plataforma/facturas-negocios' },
-    ],
-  },
-  {
-    titulo: 'Fiscal',
-    items: [
-      { icono: 'contador', label: 'Contador IA', to: '/plataforma/contador' },
-      { icono: 'reglas', label: 'Reglas', to: '/plataforma/reglas' },
-    ],
-  },
-  {
-    titulo: 'Ajustes',
-    items: [
-      { icono: 'control', label: 'Control', to: '/plataforma/control' },
-      { icono: 'seguridad', label: 'Acceso', to: '/plataforma/seguridad' },
-      { icono: 'ia', label: 'IA', to: '/plataforma/ia' },
-    ],
-  },
-]
-
-const TODOS = GRUPOS.flatMap((grupo) => grupo.items)
 const FOCO = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hc-blue-600'
 
 /** Cascarón de la consola: riel oscuro por secciones, barra con búsqueda y la cuenta arriba a la derecha. */
 export default function PlataformaShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
+  const { t } = useTranslation()
   const [consulta, setConsulta] = useState('')
   const [cuentas, setCuentas] = useState<Record<string, number>>({})
 
@@ -112,7 +70,7 @@ export default function PlataformaShell({ children }: { children: ReactNode }) {
       <div className="flex min-h-dvh">
         {/* QA-131-2: el riel acompaña todo el alto de la página; el menú queda fijo arriba. */}
         <div className="hidden w-[232px] shrink-0 bg-(--hc-rail) md:block" data-testid="barra-admin">
-          <nav aria-label="Dominios de HotClick" className="sticky top-0 flex h-dvh flex-col px-2.5 py-4 text-(--hc-rail-fg)">
+          <nav aria-label={t('panelPlataforma.navDominios')} className="sticky top-0 flex h-dvh flex-col px-2.5 py-4 text-(--hc-rail-fg)">
             <div className="flex items-center gap-2.5 px-2 pb-2.5">
               <span className="grid size-8 place-items-center rounded-[10px] bg-white">
                 <HotClickMark size={20} />
@@ -121,9 +79,9 @@ export default function PlataformaShell({ children }: { children: ReactNode }) {
             </div>
             <div className="-mx-2.5 flex flex-1 flex-col overflow-y-auto px-2.5 pb-2">
               {GRUPOS.map((grupo) => (
-                <div key={grupo.titulo} role="group" aria-labelledby={`grupo-${grupo.titulo}`} className="flex flex-col gap-0.5">
-                  <p id={`grupo-${grupo.titulo}`} className="px-2.5 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[.06em] text-(--hc-rail-muted)">
-                    {grupo.titulo}
+                <div key={grupo.id} role="group" aria-labelledby={`grupo-${grupo.id}`} className="flex flex-col gap-0.5">
+                  <p id={`grupo-${grupo.id}`} className="px-2.5 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[.06em] text-(--hc-rail-muted)">
+                    {t(`panelPlataforma.grupos.${grupo.id}`)}
                   </p>
                   {grupo.items.map((item) => (
                     <ItemRiel key={item.to} item={item} cuenta={item.badge ? cuentas[item.badge] : undefined} />
@@ -137,7 +95,7 @@ export default function PlataformaShell({ children }: { children: ReactNode }) {
           <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-hc-n-200 bg-hc-surface px-4 sm:gap-3">
             <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-white md:hidden"><HotClickMark size={20} /></span>
             <form onSubmit={buscar} role="search" className="min-w-0 flex-1">
-              <label className="sr-only" htmlFor="buscar-negocio">Buscar tienda</label>
+              <label className="sr-only" htmlFor="buscar-negocio">{t('panelPlataforma.buscarEtiqueta')}</label>
               <div className="relative max-w-xl">
                 <svg aria-hidden="true" viewBox="0 0 24 24" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-hc-n-600" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round">
                   <circle cx="11" cy="11" r="6.5" />
@@ -147,7 +105,7 @@ export default function PlataformaShell({ children }: { children: ReactNode }) {
                   id="buscar-negocio"
                   value={consulta}
                   onChange={(e) => setConsulta(e.target.value)}
-                  placeholder="Buscar tienda, pedido, comprador o cédula"
+                  placeholder={t('panelPlataforma.buscarPlaceholder')}
                   className="h-11 w-full rounded-[12px] border border-hc-n-200 bg-hc-n-50 pl-9 pr-3 text-sm text-hc-n-900 outline-none placeholder:text-hc-n-500 focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)]"
                 />
               </div>
@@ -155,7 +113,7 @@ export default function PlataformaShell({ children }: { children: ReactNode }) {
             <ThemeToggle className={`grid size-11 shrink-0 place-items-center ${FOCO}`} />
             <CuentaUsuario />
           </header>
-          <nav aria-label="Dominios, vista compacta" className="flex gap-1 overflow-x-auto border-b border-hc-n-200 bg-hc-surface px-3 py-2 md:hidden">
+          <nav aria-label={t('panelPlataforma.navCompacta')} className="flex gap-1 overflow-x-auto border-b border-hc-n-200 bg-hc-surface px-3 py-2 md:hidden">
             {TODOS.map((item) => (
               <ItemCompacto key={`m-${item.to}`} item={item} cuenta={item.badge ? cuentas[item.badge] : undefined} />
             ))}
@@ -173,9 +131,10 @@ export default function PlataformaShell({ children }: { children: ReactNode }) {
 }
 
 function CargandoPantalla() {
+  const { t } = useTranslation()
   return (
     <div role="status" aria-live="polite" className="grid gap-3" data-testid="cargando-pantalla">
-      <span className="sr-only">Cargando…</span>
+      <span className="sr-only">{t('panelPlataforma.cargando')}</span>
       <div className="h-8 w-48 animate-pulse rounded-lg bg-hc-n-200 motion-reduce:animate-none" />
       <div className="h-32 animate-pulse rounded-[14px] bg-hc-n-200 motion-reduce:animate-none" />
       <div className="h-32 animate-pulse rounded-[14px] bg-hc-n-200 motion-reduce:animate-none" />
@@ -193,6 +152,7 @@ function Insignia({ cuenta, compacta = false }: { cuenta?: number; compacta?: bo
 }
 
 function ItemRiel({ item, cuenta }: { item: ItemMenu; cuenta?: number }) {
+  const { t } = useTranslation()
   return (
     <NavLink
       to={item.to}
@@ -204,13 +164,14 @@ function ItemRiel({ item, cuenta }: { item: ItemMenu; cuenta?: number }) {
       }`}
     >
       <IconoDominio id={item.icono} className="size-[18px] shrink-0" />
-      <span className="flex-1 truncate">{item.label}</span>
+      <span className="flex-1 truncate">{t(`panelPlataforma.menu.${item.clave}`)}</span>
       <Insignia cuenta={cuenta} />
     </NavLink>
   )
 }
 
 function ItemCompacto({ item, cuenta }: { item: ItemMenu; cuenta?: number }) {
+  const { t } = useTranslation()
   return (
     <NavLink
       to={item.to}
@@ -220,7 +181,7 @@ function ItemCompacto({ item, cuenta }: { item: ItemMenu; cuenta?: number }) {
       }`}
     >
       <IconoDominio id={item.icono} className="size-4 shrink-0" />
-      <span className="whitespace-nowrap">{item.label}</span>
+      <span className="whitespace-nowrap">{t(`panelPlataforma.menu.${item.clave}`)}</span>
       <Insignia cuenta={cuenta} compacta />
     </NavLink>
   )
@@ -231,8 +192,9 @@ function CuentaUsuario() {
   const nombre = useAuthStore((s) => s.userName)
   const correo = useAuthStore((s) => s.userEmail)
   const cerrarSesionCompleta = useCerrarSesion()
+  const { t } = useTranslation()
   const [abierta, setAbierta] = useState(false)
-  const visible = nombre?.trim() || correo || 'Administrador'
+  const visible = nombre?.trim() || correo || t('panelPlataforma.cuenta.rol')
   const inicial = visible.slice(0, 1).toUpperCase()
   const contenedor = useRef<HTMLDivElement>(null)
   const boton = useRef<HTMLButtonElement>(null)
@@ -280,28 +242,28 @@ function CuentaUsuario() {
         type="button"
         aria-expanded={abierta}
         aria-haspopup="menu"
-        aria-label={`Cuenta de ${visible}`}
+        aria-label={t('panelPlataforma.cuenta.de', { nombre: visible })}
         onClick={() => setAbierta((v) => !v)}
         className={`flex h-11 items-center gap-2 rounded-[12px] px-1 text-hc-n-900 hover:bg-hc-n-100 sm:pr-3 ${FOCO}`}
       >
         <span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-hc-blue-100 font-display text-sm font-bold text-hc-blue-600">{inicial}</span>
         <span className="hidden text-left sm:block">
           <span className="block max-w-36 truncate text-sm font-semibold leading-4">{visible}</span>
-          <span className="block text-[11px] font-medium text-hc-n-600">Administrador</span>
+          <span className="block text-[11px] font-medium text-hc-n-600">{t('panelPlataforma.cuenta.rol')}</span>
         </span>
       </button>
       {abierta && (
-        <div ref={menu} role="menu" aria-label="Cuenta" className="absolute right-0 top-12 z-30 grid w-64 gap-2 rounded-[14px] border border-hc-n-200 bg-hc-surface p-3 shadow-[0_12px_40px_rgba(0,0,0,.18)]">
+        <div ref={menu} role="menu" aria-label={t('panelPlataforma.cuenta.menu')} className="absolute right-0 top-12 z-30 grid w-64 gap-2 rounded-[14px] border border-hc-n-200 bg-hc-surface p-3 shadow-[0_12px_40px_rgba(0,0,0,.18)]">
           <div>
             <p className="font-display text-base font-bold">{visible}</p>
             <p className="truncate text-xs text-hc-n-600">{correo}</p>
           </div>
-          <p className="rounded-[10px] bg-hc-blue-50 px-2.5 py-1.5 text-xs font-semibold text-hc-blue-600">Vos sos el administrador, no un vendedor.</p>
+          <p className="rounded-[10px] bg-hc-blue-50 px-2.5 py-1.5 text-xs font-semibold text-hc-blue-600">{t('panelPlataforma.cuenta.aviso')}</p>
           <button type="button" role="menuitem" tabIndex={-1} className={`min-h-10 w-full rounded-[12px] border border-hc-n-200 bg-hc-surface text-sm font-semibold hover:border-hc-n-400 ${FOCO}`} onClick={() => { setAbierta(false); navigate('/plataforma/cuenta') }}>
-            Ver la cuenta
+            {t('panelPlataforma.cuenta.ver')}
           </button>
           <button type="button" role="menuitem" tabIndex={-1} className={`min-h-10 w-full rounded-[12px] bg-hc-primary-boton text-sm font-semibold text-white hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press ${FOCO}`} onClick={cerrarSesionCompleta}>
-            Salir
+            {t('panelPlataforma.cuenta.salir')}
           </button>
         </div>
       )}
