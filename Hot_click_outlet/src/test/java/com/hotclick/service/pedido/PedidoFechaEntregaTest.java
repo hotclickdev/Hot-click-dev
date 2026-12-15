@@ -33,6 +33,15 @@ class PedidoFechaEntregaTest {
     }
 
     @Test
+    @DisplayName("S-050: COMPLETADO sin fecha → se llena con hoy")
+    void completadoSinFecha() {
+        Pedido p = new Pedido();
+        p.setEstadoPedido(Constants.PEDIDO_COMPLETADO);
+        PedidoFechaEntrega.registrarSiEntregado(p, HOY);
+        assertThat(p.getFechaEntregaReal()).isEqualTo(HOY);
+    }
+
+    @Test
     @DisplayName("otros estados y null no hacen nada")
     void otrosEstados() {
         Pedido p = new Pedido();

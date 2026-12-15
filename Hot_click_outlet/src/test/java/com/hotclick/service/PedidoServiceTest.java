@@ -254,6 +254,38 @@ class PedidoServiceTest {
     }
 
     @Test
+    @DisplayName("S-050: ENVIADO → COMPLETADO llena fecha_entrega_real y la garantía cuenta desde el cierre, no desde la compra")
+    void enviadoACompletadoLlenaFechaEntregaReal() {
+        // Forma real del pedido 329 de la simulación: pagado con tarjeta días antes, sin fecha de envío ni de entrega.
+        Pedido pedido = buildPedido(Constants.PEDIDO_ENVIADO);
+        pedido.setMetodoPago("TARJETA");
+        pedido.setFechaPedido(java.time.LocalDateTime.now(Constants.ZONA_CR).minusDays(12));
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        Pedido result = service.cambiarEstado(1L, Constants.PEDIDO_COMPLETADO, null);
+
+        java.time.LocalDate hoy = java.time.LocalDate.now(Constants.ZONA_CR);
+        assertThat(result.getEstadoPedido()).isEqualTo(Constants.PEDIDO_COMPLETADO);
+        assertThat(result.getFechaEntregaReal()).isEqualTo(hoy);
+        assertThat(com.hotclick.service.garantia.GarantiaPlazo.fechaBase(result)).isEqualTo(hoy);
+    }
+
+    @Test
+    @DisplayName("S-050: ENTREGADO → COMPLETADO conserva la fecha de entrega ya registrada")
+    void entregadoACompletadoNoPisaFecha() {
+        Pedido pedido = buildPedido(Constants.PEDIDO_ENTREGADO);
+        java.time.LocalDate entrega = java.time.LocalDate.now(Constants.ZONA_CR).minusDays(4);
+        pedido.setFechaEntregaReal(entrega);
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        service.cambiarEstado(1L, Constants.PEDIDO_COMPLETADO, null);
+
+        assertThat(pedido.getFechaEntregaReal()).isEqualTo(entrega);
+    }
+
+    @Test
     @DisplayName("cambiarEstado → con nota envía email de seguimiento")
     @SuppressWarnings("unchecked")
     void cambiarEstado_conNota_enviaEmail() throws Exception {
