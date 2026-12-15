@@ -1192,21 +1192,7 @@ public class SuscripcionOnvoChangeService implements PlanPagoConfirmado {
             // Tope: un negocio normal tiene una o dos filas; nunca una lista sin límite.
             idVigente, onvoVigente, org.springframework.data.domain.PageRequest.of(0, 20));
         if (otras == null || otras.isEmpty()) return;
-        for (Suscripcion otra : otras) {
-            String otraId = otra.getOnvoSubscriptionId();
-            otra.setEstado("CANCELADO");
-            try {
-                onvoBilling.cancelarInmediato(otraId);
-                log.info("[onvo] cobro verificado: otra suscripción del negocio cancelada empresa={} otra={}",
-                    vigente.getEmpresa().getId(), enmascarar(otraId));
-            } catch (RuntimeException e) {
-                log.error("[ALERTA-PAGO] [onvo] cobro verificado pero no se pudo cancelar otra suscripción del negocio;"
-                        + " queda para revisión manual otra={} causa={} status={}",
-                    enmascarar(otraId), e.getClass().getSimpleName(), OnvoBillingClient.statusDe(e));
-                otra.setOnvoSubPorCancelar(otraId);
-                marcarRevisionManual(otra);
-            }
-        }
+        cerrarEnOnvo(otras, vigente.getEmpresa().getId());
         suscripcionRepo.saveAll(otras);
     }
 
@@ -1398,6 +1384,28 @@ public class SuscripcionOnvoChangeService implements PlanPagoConfirmado {
     private static void marcarRevisionManual(Suscripcion sub) {
         if (sub.getOnvoRevisionManualDesde() == null) {
             sub.setOnvoRevisionManualDesde(java.time.LocalDateTime.now(Constants.ZONA_CR));
+        }
+    }
+
+    /**
+     * S-054: deja CANCELADO cada fila y la cancela en ONVO. Solo habla con ONVO; quien llama guarda las filas en lote.
+     * Si ONVO no confirma, la fila queda por cancelar y en revisión manual.
+     */
+    private void cerrarEnOnvo(List<Suscripcion> otras, Long empresaId) {
+        for (Suscripcion otra : otras) {
+            String otraId = otra.getOnvoSubscriptionId();
+            otra.setEstado("CANCELADO");
+            try {
+                onvoBilling.cancelarInmediato(otraId);
+                log.info("[onvo] cobro verificado: otra suscripción del negocio cancelada empresa={} otra={}",
+                    empresaId, enmascarar(otraId));
+            } catch (RuntimeException e) {
+                log.error("[ALERTA-PAGO] [onvo] cobro verificado pero no se pudo cancelar otra suscripción del negocio;"
+                        + " queda para revisión manual otra={} causa={} status={}",
+                    enmascarar(otraId), e.getClass().getSimpleName(), OnvoBillingClient.statusDe(e));
+                otra.setOnvoSubPorCancelar(otraId);
+                marcarRevisionManual(otra);
+            }
         }
     }
 
