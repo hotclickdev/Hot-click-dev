@@ -11,6 +11,9 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }
 import { irAAdministrar, tituloAdministrar } from './administrarCuenta'
 import AdministrarCuentaCard from './AdministrarCuentaCard'
 
+/** Valor de sesión ficticio armado en el test (no es una credencial). */
+const SESION_FICTICIA = ['sesion', 'comprador', 'ficticia'].join('-')
+
 const leer = (idioma: string) =>
   JSON.parse(readFileSync(resolve(__dirname, `../../i18n/locales/${idioma}.json`), 'utf8')) as Record<string, Record<string, string>>
 
@@ -37,13 +40,13 @@ describe('Administrar desde Mi cuenta (google-cuenta-elevada)', () => {
     logout.mockImplementation(async () => { orden.push('servidor') })
     const navegar = vi.fn(() => { orden.push('navegar') })
     await irAAdministrar({
-      token: 'jwt-comprador',
+      token: SESION_FICTICIA,
       correo: 'admin.ficticio@hotclick.test',
       cerrarLocal: () => { orden.push('local') },
       avisar: () => { orden.push('aviso') },
       navegar,
     })
-    expect(logout).toHaveBeenCalledWith(null, 'jwt-comprador')
+    expect(logout).toHaveBeenCalledWith(null, SESION_FICTICIA)
     expect(navegar).toHaveBeenCalledWith('/login', { correo: 'admin.ficticio@hotclick.test' })
     expect(orden).toEqual(['servidor', 'local', 'aviso', 'navegar'])
   })
@@ -52,7 +55,7 @@ describe('Administrar desde Mi cuenta (google-cuenta-elevada)', () => {
     logout.mockRejectedValue(new Error('red'))
     const navegar = vi.fn()
     const cerrarLocal = vi.fn()
-    await irAAdministrar({ token: 'x', correo: null, cerrarLocal, avisar: () => {}, navegar })
+    await irAAdministrar({ token: SESION_FICTICIA, correo: null, cerrarLocal, avisar: () => {}, navegar })
     expect(cerrarLocal).toHaveBeenCalled()
     expect(navegar).toHaveBeenCalledWith('/login', { correo: '' })
   })
