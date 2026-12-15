@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import QrPagina from '@/features/qr-negocio/QrPagina'
 import { formatPrice } from '@/utils/format'
 import {
-  MOTIVO_MAX, leerColones, ordenarParadas, repartidorService, urlMapaDireccion, urlWhatsapp,
+  MOTIVO_MAX, fechaRuta, leerColones, ordenarParadas, repartidorService, urlMapaDireccion, urlWhatsapp,
   type Parada, type RutaPublica,
 } from '@/features/repartidor/rutasReparto'
 
@@ -19,7 +19,7 @@ const CAMPO = 'min-h-11 w-full rounded-[12px] border border-hc-n-200 bg-hc-n-0 p
  */
 export default function RepartidorPage() {
   const { token = '' } = useParams()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [ruta, setRuta] = useState<RutaPublica | null>(null)
   const [estado, setEstado] = useState<'carga' | 'listo' | 'invalido'>('carga')
 
@@ -39,7 +39,7 @@ export default function RepartidorPage() {
         {estado === 'invalido' && <p className="rounded-[14px] bg-hc-n-0 p-4 text-sm text-hc-n-900">{t('repartidorRuta.invalido')}</p>}
         {estado === 'listo' && ruta && (
           <>
-            <p className="text-sm text-hc-n-600">{t('repartidorRuta.resumen', { nombre: ruta.repartidor, fecha: ruta.fecha, count: ruta.paradas.length })}</p>
+            <p className="text-sm text-hc-n-600">{t('repartidorRuta.resumen', { nombre: ruta.repartidor, fecha: fechaRuta(ruta.fecha, i18n.language), count: ruta.paradas.length })}</p>
             {ruta.paradas.length === 0 && <p className="text-sm">{t('repartidorRuta.sinParadas')}</p>}
             <ol className="flex flex-col gap-3">
               {ordenarParadas(ruta.paradas).map((p) => (

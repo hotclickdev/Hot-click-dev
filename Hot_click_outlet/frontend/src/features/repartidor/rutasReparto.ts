@@ -147,6 +147,18 @@ export function leerColones(valor: string): number | null {
   return Number.isSafeInteger(n) ? n : null
 }
 
+/**
+ * S-045: fecha de la ruta (AAAA-MM-DD) con el formato del idioma activo. Se arma como fecha local para que
+ * en Costa Rica (UTC-6) no salga el día anterior. Si no es una fecha válida, se deja como vino.
+ */
+export function fechaRuta(valor: string, idioma: string): string {
+  const partes = /^(\d{4})-(\d{2})-(\d{2})/.exec(valor ?? '')
+  if (!partes) return valor
+  const fecha = new Date(Number(partes[1]), Number(partes[2]) - 1, Number(partes[3]))
+  if (Number.isNaN(fecha.getTime())) return valor
+  return new Intl.DateTimeFormat(idioma || 'es', { dateStyle: 'medium' }).format(fecha)
+}
+
 export function ordenarParadas<T extends { orden: number }>(paradas: T[]): T[] {
   return [...paradas].sort((a, b) => a.orden - b.orden)
 }
