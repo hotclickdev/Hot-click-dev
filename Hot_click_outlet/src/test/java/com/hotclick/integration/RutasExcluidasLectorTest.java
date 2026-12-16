@@ -74,6 +74,7 @@ class RutasExcluidasLectorTest extends BaseIntegrationTest {
         "POST /api/public/encargos",
         "POST /api/public/encargos/imagenes",
         "POST /api/public/encargos/{token}/checkout",
+        "POST /api/public/pedidos/seguimiento/{token}/confirmar-recibido",
         "POST /api/public/shopping-assistant/chat",
         "POST /api/public/shopping-assistant/feedback",
         "POST /api/public/shopping-assistant/search-by-image",
