@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Campo } from './ui'
-import type { TipoMetodoCobro } from './metodosCobroDatos'
+import { formatearIban, normalizarIban, type TipoMetodoCobro } from './metodosCobroDatos'
 
 type Props = Readonly<{
   tipo: TipoMetodoCobro
@@ -9,10 +9,27 @@ type Props = Readonly<{
 }>
 
 /**
- * El número se escribe oculto. En el paso siguiente se muestra solo la máscara.
+ * El IBAN se escribe a la vista y en grupos de 4, para revisar que no haya errores.
+ * Una vez guardado, la lista solo muestra una versión tapada.
  */
 export default function CampoDatoCobro({ tipo, value, onChange }: Props) {
   const [visible, setVisible] = useState(false)
+  if (tipo === 'iban') {
+    return (
+      <div>
+        <Campo
+          etiqueta={etiquetaDato(tipo)}
+          value={formatearIban(value)}
+          onChange={(v) => onChange(normalizarIban(v))}
+          placeholder={placeholderDato(tipo)}
+          type="text"
+        />
+        <p className="mt-1 text-[12px] text-hc-muted">
+          Revisá cada número: al guardar, la lista solo muestra una parte (CR21 **** 4521).
+        </p>
+      </div>
+    )
+  }
   return (
     <div>
       <Campo
@@ -44,6 +61,6 @@ function etiquetaDato(tipo: TipoMetodoCobro): string {
 
 function placeholderDato(tipo: TipoMetodoCobro): string {
   if (tipo === 'sinpe') return '0000-0001'
-  if (tipo === 'iban') return 'CR21 0000…'
+  if (tipo === 'iban') return 'CR21 0000 0000 0000 0000 00'
   return '•••• 4412'
 }

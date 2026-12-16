@@ -165,12 +165,14 @@ test.describe('Wizard conversacional Emprendedor', () => {
     await expect(page.getByRole('heading', { name: 'Nombre de la bodega' })).toBeVisible()
 
     await page.goto('/emprendedor/opciones/cobro/nuevo', { waitUntil: 'domcontentloaded' })
-    await expect(page.getByText('Paso 1 de 3')).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Tipo de cuenta' })).toBeVisible()
-    await page.getByRole('radio', { name: /SINPE Móvil/i }).click()
-    await expect(page.getByRole('radio', { name: /Tarjeta/i })).toHaveCount(0)
-    await page.getByRole('button', { name: 'Continuar' }).click()
+    await expect(page.getByText('Paso 1 de 2')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Datos de la cuenta' })).toBeVisible()
+    // El alta solo ofrece IBAN: no hay paso de tipo ni opción SINPE.
+    await expect(page.getByRole('radio', { name: /SINPE Móvil/i })).toHaveCount(0)
+    // El IBAN se escribe a la vista y en grupos de 4.
+    const campo = page.getByLabel('IBAN')
+    await campo.fill('cr21000012345678901234')
+    await expect(campo).toHaveValue('CR21 0000 1234 5678 9012 34')
   })
 
   test('datos del negocio: wizard de 3 pasos', async ({ page }) => {

@@ -1,5 +1,6 @@
 ﻿import { motion, useReducedMotion } from 'framer-motion'
 import {
+  formatearIban,
   mascaraDesdeDato,
   nombrePorTipo,
   type TipoMetodoCobro,
@@ -20,7 +21,7 @@ type Props = Readonly<{
 }>
 
 /**
- * Paso "Revisá los datos": máscara ••••-0000 y volver a editar.
+ * Paso "Revisá los datos": IBAN completo (para revisarlo) o máscara en SINPE, y volver a editar.
  */
 export default function RevisionMetodoCobro({ tipo, dato, onEditar }: Props) {
   const reduced = useReducedMotion() ?? false
@@ -68,7 +69,7 @@ export default function RevisionMetodoCobro({ tipo, dato, onEditar }: Props) {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: delay(0.16), duration: DURACION_ENTRADA_S, ease: EASE_PREMIUM }}
       >
-        {mascaraDesdeDato(tipo, dato)}
+        {tipo === 'iban' ? formatearIban(dato) : mascaraDesdeDato(tipo, dato)}
       </motion.p>
       <motion.p
         className="mt-2 text-xs text-hc-muted"
