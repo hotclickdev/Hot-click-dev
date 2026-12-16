@@ -65,7 +65,48 @@ export type ResumenFacturaHotclick = {
   regimenHotclick: string
 }
 
-export type PaginaFacturasAdmin = { contenido: FacturaNegocioAdmin[]; pagina: number; totalPaginas: number; total: number }
+/** Un negocio con facturas sin subir (PENDIENTE, RECHAZADA o VENCIDA). */
+export type NegocioConPendientes = {
+  empresaId: number
+  nombreNegocio: string | null
+  facturas: number
+  vencidas: number
+  montoCrc: number
+  /** IVA incluido en el monto, estimado con la tarifa general del 13 %. */
+  ivaEstimadoCrc: number
+  limiteMasAntiguo: string | null
+  recordatorios: number
+}
+
+export type ResumenTrimestre = {
+  desde: string
+  hasta: string
+  diasParaCierre: number
+  facturasFaltantes: number
+  negocios: number
+  montoSinFacturarCrc: number
+  ivaSinRespaldarCrc: number
+}
+
+export type FacturasPendientes = {
+  negocios: NegocioConPendientes[]
+  trimestre: ResumenTrimestre | null
+  intervaloDias: number
+  maxRecordatorios: number
+}
+
+/** Respuesta de «Facturas pendientes»; sin datos devuelve listas vacías (nunca `null`). */
+export function facturasPendientes(respuesta: unknown): FacturasPendientes {
+  const d = datosDe<Partial<FacturasPendientes>>(respuesta)
+  return {
+    negocios: Array.isArray(d?.negocios) ? d.negocios : [],
+    trimestre: d?.trimestre ?? null,
+    intervaloDias: d?.intervaloDias ?? 7,
+    maxRecordatorios: d?.maxRecordatorios ?? 4,
+  }
+}
+
+export type PaginaFacturasAdmin ={ contenido: FacturaNegocioAdmin[]; pagina: number; totalPaginas: number; total: number }
 
 /**
  * Contenido de la respuesta de axios. El interceptor de `api.ts` ya quita el envoltorio `ResponseDTO`, así que
@@ -108,6 +149,8 @@ export const facturaNegocioService = {
         empresaId: filtros.empresaId || undefined, page: filtros.page ?? 0, size: 50,
       },
     }),
+  /** Facturas sin subir agrupadas por negocio y el resumen del trimestre en curso. */
+  pendientes: () => api.get('/admin/facturas-negocio/pendientes'),
   detalle: (id: number) => api.get(`/admin/facturas-negocio/${id}`),
   /** RECIBIDA → ACEPTADA; recién ahí se cancelan los enlaces de cobro atados a esa factura. */
   aprobar: (id: number) => api.post(`/admin/facturas-negocio/${id}/aprobar`),

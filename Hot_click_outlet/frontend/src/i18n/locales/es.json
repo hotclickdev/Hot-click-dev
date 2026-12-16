@@ -5124,7 +5124,13 @@
         "VENCIDO": "Enlace vencido",
         "REVOCADO": "Enlace anulado"
       },
-      "regenerar": "Nuevo enlace",
+      "regenerar": "Nuevo enlace de acceso",
+      "motivoEtiqueta": "Motivo (queda registrado)",
+      "confirmar": "Generar enlace nuevo",
+      "cancelar": "Cancelar",
+      "motivoCorto": "Escribí el motivo (mínimo 5 letras).",
+      "yaAsignada": "Ya fue asignada: si la persona perdió el acceso, que use «Olvidé mi contraseña».",
+      "reemplazaAnterior": "Genera uno nuevo y el anterior deja de servir. Solo se muestra una vez: copialo ahora.",
       "revocar": "Anular enlace",
       "copiar": "Copiar enlace",
       "unSoloUso": "El enlace sirve una sola vez y vence en 72 horas."

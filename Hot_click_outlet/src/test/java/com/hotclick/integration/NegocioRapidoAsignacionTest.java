@@ -148,7 +148,8 @@ class NegocioRapidoAsignacionTest extends BaseIntegrationTest {
         mockMvc.perform(post(PUBLICO + token).contentType(MediaType.APPLICATION_JSON)
             .content(aceptarBody(true, "otra-nr@test.cr"))).andExpect(status().isConflict());
         mockMvc.perform(get(PUBLICO + token)).andExpect(status().isConflict());
-        mockMvc.perform(post(ADMIN_API + "/" + fila.getId() + "/regenerar").header("Authorization", adminToken))
+        mockMvc.perform(post(ADMIN_API + "/" + fila.getId() + "/regenerar").header("Authorization", adminToken)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"perdió el acceso\"}"))
             .andExpect(status().isConflict());
     }
 
@@ -176,7 +177,11 @@ class NegocioRapidoAsignacionTest extends BaseIntegrationTest {
             .andExpect(status().isOk()).andExpect(jsonPath("$.data.estadoEnlace").value("REVOCADO"));
         mockMvc.perform(get(PUBLICO + viejo)).andExpect(status().isGone());
 
-        String body = mockMvc.perform(post(ADMIN_API + "/" + id + "/regenerar").header("Authorization", adminToken))
+        mockMvc.perform(post(ADMIN_API + "/" + id + "/regenerar").header("Authorization", adminToken)
+                .contentType(MediaType.APPLICATION_JSON).content("{}"))
+            .andExpect(status().isBadRequest());
+        String body = mockMvc.perform(post(ADMIN_API + "/" + id + "/regenerar").header("Authorization", adminToken)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"enlace perdido en la prueba\"}"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.data.estadoEnlace").value("VIGENTE"))
             .andReturn().getResponse().getContentAsString();
         String nuevo = json.readTree(body).path("data").path("token").asText();

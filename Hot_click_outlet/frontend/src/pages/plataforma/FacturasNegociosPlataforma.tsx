@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { facturaNegocioService, datosDe, paginaFacturas, type FacturaNegocioAdmin, type PaginaFacturasAdmin } from '@/services/facturaNegocioService'
 import { etiquetaEstado, textoPeriodo, tonoEstado } from '@/utils/facturaNegocio'
 import { formatPrice } from '@/utils/format'
+import FacturasPendientesNegocios from './FacturasPendientesNegocios'
 import {
   Aviso, BOTON_PRIMARIO, BOTON_SECUNDARIO, CAMPO, Carga, Chip, Encabezado, FilaSalud, ListaSalud, Metrica, PanelLateral, Resumen,
   TABLA, TABLA_CAJA, TD, TH,
@@ -159,6 +160,8 @@ export default function FacturasNegociosPlataforma() {
           <Metrica etiqueta="Vencidas o rechazadas" valor={String(datos.contenido.filter((f) => f.estado === 'VENCIDA' || f.estado === 'RECHAZADA').length)} nota="En esta página" tono="neutro" />
         </Resumen>
       )}
+      <FacturasPendientesNegocios />
+      <h2 className="font-display text-lg font-extrabold text-hc-n-900">Todas las facturas</h2>
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex min-w-40 flex-col gap-1 text-[13px] font-semibold text-hc-n-600">
           <span>Estado</span>

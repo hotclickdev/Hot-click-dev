@@ -22,6 +22,14 @@ describe('factura del negocio a HotClick', () => {
     expect(textoAvisoPanel(3)).toBe('Enviá tu factura de la quincena (te quedan 3 días)')
     expect(textoAvisoPanel(1)).toBe('Enviá tu factura de la quincena (te queda 1 día)')
     expect(textoAvisoPanel(0)).toContain('vence hoy')
+    expect(textoAvisoPanel(0, 'PENDIENTE')).toContain('vence hoy')
+  })
+
+  it('aviso del panel con la factura vencida: atrasada y por qué importa, sin multas', () => {
+    const texto = textoAvisoPanel(0, 'VENCIDA')
+    expect(texto).toContain('atrasada')
+    expect(texto).toContain('respaldar el IVA')
+    expect(texto).not.toMatch(/multa|recargo/i)
   })
 
   it('archivo: XML de hasta 1 MB', () => {

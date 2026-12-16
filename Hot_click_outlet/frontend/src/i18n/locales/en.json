@@ -5124,7 +5124,13 @@
         "VENCIDO": "Link expired",
         "REVOCADO": "Link revoked"
       },
-      "regenerar": "New link",
+      "regenerar": "New access link",
+      "motivoEtiqueta": "Reason (logged)",
+      "confirmar": "Generate new link",
+      "cancelar": "Cancel",
+      "motivoCorto": "Write the reason (at least 5 characters).",
+      "yaAsignada": "Already assigned: if the person lost access, they should use \"Forgot my password\".",
+      "reemplazaAnterior": "Creates a new one and the previous link stops working. It is shown only once: copy it now.",
       "revocar": "Revoke link",
       "copiar": "Copy link",
       "unSoloUso": "The link works once and expires in 72 hours."

@@ -5124,7 +5124,13 @@
         "VENCIDO": "Link expirado",
         "REVOCADO": "Link anulado"
       },
-      "regenerar": "Novo link",
+      "regenerar": "Novo link de acesso",
+      "motivoEtiqueta": "Motivo (fica registrado)",
+      "confirmar": "Gerar novo link",
+      "cancelar": "Cancelar",
+      "motivoCorto": "Escreva o motivo (mínimo 5 letras).",
+      "yaAsignada": "Já atribuída: se a pessoa perdeu o acesso, deve usar «Esqueci minha senha».",
+      "reemplazaAnterior": "Gera um novo e o anterior deixa de funcionar. É mostrado só uma vez: copie agora.",
       "revocar": "Anular link",
       "copiar": "Copiar link",
       "unSoloUso": "O link funciona uma vez e expira em 72 horas."
