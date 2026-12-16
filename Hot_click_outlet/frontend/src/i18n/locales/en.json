@@ -5681,5 +5681,9 @@
     "errorNoDisponible": "This order can't be charged by QR right now. Collect cash.",
     "errorCancelar": "The QR couldn't be cancelled: the buyer may have already paid. Check again.",
     "errorCrear": "Couldn't complete it. Check your connection and try again."
+  },
+  "walletMovimientos": {
+    "AJUSTE_ENVIO_PROPIO": "Adjustment for own delivery",
+    "REVERSA_ENVIO_PROPIO": "Own delivery adjustment reversal"
   }
 }

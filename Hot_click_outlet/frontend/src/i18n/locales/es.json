@@ -5681,5 +5681,9 @@
     "errorNoDisponible": "No se puede cobrar por QR este pedido ahora. Cobrá en efectivo.",
     "errorCancelar": "No se pudo cancelar el QR: puede que el comprador ya haya pagado. Revisá de nuevo.",
     "errorCrear": "No se pudo completar. Revisá tu conexión e intentá de nuevo."
+  },
+  "walletMovimientos": {
+    "AJUSTE_ENVIO_PROPIO": "Ajuste por envío propio",
+    "REVERSA_ENVIO_PROPIO": "Reversa del ajuste por envío propio"
   }
 }

@@ -29,7 +29,8 @@ public class WalletLiquidacionService {
 
     private static final Logger log = LoggerFactory.getLogger(WalletLiquidacionService.class);
     private static final List<String> TIPOS = List.of(
-        WalletTransaccion.CREDITO_VENTA, WalletTransaccion.DEVOLUCION, WalletTransaccion.AJUSTE_MANUAL);
+        WalletTransaccion.CREDITO_VENTA, WalletTransaccion.DEVOLUCION, WalletTransaccion.AJUSTE_MANUAL,
+        WalletTransaccion.AJUSTE_ENVIO_PROPIO, WalletTransaccion.REVERSA_ENVIO_PROPIO);
 
     private final WalletTransaccionRepository txRepo;
     private final WalletRepository walletRepo;

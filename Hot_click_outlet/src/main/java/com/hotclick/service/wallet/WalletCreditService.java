@@ -44,11 +44,13 @@ public class WalletCreditService {
     @Transactional
     public boolean registrarDevolucion(Long pedidoId) {
         if (pedidoId == null) return false;
+        // Reembolso: también se revierte el ajuste por envío propio, si lo hubo (el pedido retenido no tiene crédito de venta).
+        boolean reversa = revertirAjusteEnvioPropio(pedidoId);
         var credito = txRepo.findFirstByReferenciaTipoAndReferenciaIdAndTipo(
             WalletTransaccion.REF_PEDIDO, pedidoId, WalletTransaccion.CREDITO_VENTA).orElse(null);
-        if (credito == null || credito.getMonto() == null || credito.getMonto() <= 0) return false;
+        if (credito == null || credito.getMonto() == null || credito.getMonto() <= 0) return reversa;
         if (txRepo.existsByReferenciaTipoAndReferenciaIdAndTipo(
-                WalletTransaccion.REF_PEDIDO, pedidoId, WalletTransaccion.DEVOLUCION)) return false;
+                WalletTransaccion.REF_PEDIDO, pedidoId, WalletTransaccion.DEVOLUCION)) return reversa;
         long monto = credito.getMonto();
         Long empresaId = credito.getEmpresaId();
 
@@ -71,6 +73,68 @@ public class WalletCreditService {
         tx.setSaldoTrasMovimiento(walletRepo.findSaldoDisponible(empresaId).orElse(0L));
         txRepo.save(tx);
         log.info("[wallet] -₡{} devolución empresa={} pedido={}", monto, empresaId, pedidoId);
+        return true;
+    }
+
+    /**
+     * Ajuste por envío propio: acredita al negocio lo que ONVO le retuvo de comisión sobre el envío (lo asume la
+     * plataforma). Idempotente por pedido (índice único referencia+tipo, V166) y revisado antes de insertar.
+     *
+     * @return true si acreditó en esta llamada.
+     */
+    @Transactional
+    public boolean acreditarAjusteEnvioPropio(Long empresaId, long monto, Long pedidoId) {
+        if (empresaId == null || pedidoId == null || monto <= 0) return false;
+        if (txRepo.existsByReferenciaTipoAndReferenciaIdAndTipo(
+                WalletTransaccion.REF_PEDIDO, pedidoId, WalletTransaccion.AJUSTE_ENVIO_PROPIO)) return false;
+        WalletTransaccion tx = new WalletTransaccion();
+        tx.setEmpresaId(empresaId);
+        tx.setTipo(WalletTransaccion.AJUSTE_ENVIO_PROPIO);
+        tx.setMonto(monto);
+        tx.setSaldoTrasMovimiento(0L);
+        tx.setReferenciaTipo(WalletTransaccion.REF_PEDIDO);
+        tx.setReferenciaId(pedidoId);
+        tx.setDescripcion("Ajuste por envío propio — pedido #" + pedidoId);
+        tx = txRepo.saveAndFlush(tx);
+        walletRepo.crearSiNoExiste(empresaId);
+        if (walletRepo.sumarAcreditado(empresaId, monto) != 1) {
+            throw new IllegalStateException("No se pudo acreditar el ajuste de envío propio de la empresa " + empresaId);
+        }
+        tx.setSaldoTrasMovimiento(walletRepo.findSaldoDisponible(empresaId).orElse(monto));
+        txRepo.save(tx);
+        log.info("[wallet] +₡{} ajuste envío propio empresa={} pedido={}", monto, empresaId, pedidoId);
+        return true;
+    }
+
+    /**
+     * Reembolso del pedido: revierte el ajuste por envío propio con un movimiento negativo (idempotente). Misma
+     * lógica que {@link #registrarDevolucion}: si el ajuste ya se liquidó queda como deuda para la próxima liquidación.
+     */
+    @Transactional
+    public boolean revertirAjusteEnvioPropio(Long pedidoId) {
+        if (pedidoId == null) return false;
+        var ajuste = txRepo.findFirstByReferenciaTipoAndReferenciaIdAndTipo(
+            WalletTransaccion.REF_PEDIDO, pedidoId, WalletTransaccion.AJUSTE_ENVIO_PROPIO).orElse(null);
+        if (ajuste == null || ajuste.getMonto() == null || ajuste.getMonto() <= 0) return false;
+        if (txRepo.existsByReferenciaTipoAndReferenciaIdAndTipo(
+                WalletTransaccion.REF_PEDIDO, pedidoId, WalletTransaccion.REVERSA_ENVIO_PROPIO)) return false;
+        long monto = ajuste.getMonto();
+        Long empresaId = ajuste.getEmpresaId();
+        WalletTransaccion tx = new WalletTransaccion();
+        tx.setEmpresaId(empresaId);
+        tx.setTipo(WalletTransaccion.REVERSA_ENVIO_PROPIO);
+        tx.setMonto(-monto);
+        tx.setSaldoTrasMovimiento(0L);
+        tx.setReferenciaTipo(WalletTransaccion.REF_PEDIDO);
+        tx.setReferenciaId(pedidoId);
+        tx.setDescripcion("Reversa del ajuste por envío propio (reembolso) — pedido #" + pedidoId);
+        tx = txRepo.saveAndFlush(tx);
+        if (ajuste.getPayoutLiquidacionId() == null && walletRepo.restarDisponible(empresaId, monto) != 1) {
+            log.warn("[ALERTA-PAGO] [wallet] reversa ajuste envío propio pedido={} empresa={}: saldo insuficiente, queda como deuda", pedidoId, empresaId);
+        }
+        tx.setSaldoTrasMovimiento(walletRepo.findSaldoDisponible(empresaId).orElse(0L));
+        txRepo.save(tx);
+        log.info("[wallet] -₡{} reversa ajuste envío propio empresa={} pedido={}", monto, empresaId, pedidoId);
         return true;
     }
 

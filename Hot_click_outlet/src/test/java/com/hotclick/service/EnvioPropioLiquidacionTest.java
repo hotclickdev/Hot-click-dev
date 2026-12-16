@@ -106,4 +106,69 @@ class EnvioPropioLiquidacionTest {
         assertThat(l.detalle().resultado().totalComision()).isEqualTo(2_350L); // 10 % de 23.500
         assertThat(l.neto()).isEqualTo(21_150L);
     }
+
+    private void conRetencion(String pct) {
+        var repo = mock(com.hotclick.repository.PedidoRetencionOnvoRepository.class);
+        var ret = new com.hotclick.model.PedidoRetencionOnvo();
+        ret.setFeePct(new BigDecimal(pct));
+        when(repo.findByPedidoId(PEDIDO)).thenReturn(Optional.of(ret));
+        aggregator.setRetencionRepoParaTest(repo);
+    }
+
+    @Test
+    void ajuste_tarjetaConRetencion_acreditaPctPorEnvio() {
+        conRetencion("23");
+        assertThat(aggregator.acreditarAjusteEnvioPropio(pedido("ONVO", 20_000, 3_000))).isZero(); // wallet mock devuelve false
+        verify(walletService).acreditarAjusteEnvioPropio(EMPRESA, 690L, PEDIDO);
+    }
+
+    @Test
+    void ajuste_devuelveElMontoSiSeAcredito() {
+        conRetencion("10");
+        when(walletService.acreditarAjusteEnvioPropio(EMPRESA, 300L, PEDIDO)).thenReturn(true);
+        assertThat(aggregator.acreditarAjusteEnvioPropio(pedido("ONVO", 20_000, 3_000))).isEqualTo(300L);
+    }
+
+    @Test
+    void ajuste_idempotente_loDecideElLedger() {
+        conRetencion("10");
+        when(walletService.acreditarAjusteEnvioPropio(EMPRESA, 300L, PEDIDO)).thenReturn(true, false);
+        Pedido p = pedido("ONVO", 20_000, 3_000);
+        assertThat(aggregator.acreditarAjusteEnvioPropio(p)).isEqualTo(300L);
+        assertThat(aggregator.acreditarAjusteEnvioPropio(p)).isZero();
+    }
+
+    @Test
+    void ajuste_noEnEfectivo() {
+        conRetencion("10");
+        aggregator.acreditarAjusteEnvioPropio(pedido("EFECTIVO", 20_000, 3_000));
+        verify(walletService, never()).acreditarAjusteEnvioPropio(anyLong(), anyLong(), anyLong());
+    }
+
+    @Test
+    void ajuste_noSinRetencionOnvo() {
+        aggregator.acreditarAjusteEnvioPropio(pedido("ONVO", 20_000, 3_000)); // sin PedidoRetencionOnvo
+        verify(walletService, never()).acreditarAjusteEnvioPropio(anyLong(), anyLong(), anyLong());
+    }
+
+    @Test
+    void ajuste_noConEnvioGratisNiRetencionEnCero_niPedidoDeOtroEnvio() {
+        conRetencion("10");
+        aggregator.acreditarAjusteEnvioPropio(pedido("ONVO", 20_000, 0));
+        Pedido otro = pedido("ONVO", 20_000, 3_000);
+        otro.setMetodoEnvio("ENVIO_NORMAL_GAM");
+        aggregator.acreditarAjusteEnvioPropio(otro);
+        conRetencion("0");
+        aggregator.acreditarAjusteEnvioPropio(pedido("ONVO", 20_000, 3_000));
+        verify(walletService, never()).acreditarAjusteEnvioPropio(anyLong(), anyLong(), anyLong());
+    }
+
+    @Test
+    void ajuste_noEnCobroDePrueba() {
+        conRetencion("10");
+        Pedido p = pedido("ONVO", 20_000, 3_000);
+        p.setEsPrueba(true);
+        aggregator.acreditarAjusteEnvioPropio(p);
+        verify(walletService, never()).acreditarAjusteEnvioPropio(anyLong(), anyLong(), anyLong());
+    }
 }
