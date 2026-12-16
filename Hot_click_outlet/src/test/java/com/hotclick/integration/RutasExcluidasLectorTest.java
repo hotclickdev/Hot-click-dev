@@ -94,6 +94,9 @@ class RutasExcluidasLectorTest extends BaseIntegrationTest {
         // Repartidor por enlace (sin sesión): el token es la credencial y solo toca las paradas de su ruta.
         "POST /api/repartidor/{token}/pedidos/{pedidoId}/entregado",
         "POST /api/repartidor/{token}/pedidos/{pedidoId}/no-entregado",
+        // M-QR: mismo token de ruta; crea o cancela el enlace de ONVO de la parada (sin datos personales).
+        "POST /api/repartidor/{token}/pedidos/{pedidoId}/cobro-qr",
+        "POST /api/repartidor/{token}/pedidos/{pedidoId}/cobro-qr/cancelar",
         "POST /api/webhooks/uptime"
     );
 

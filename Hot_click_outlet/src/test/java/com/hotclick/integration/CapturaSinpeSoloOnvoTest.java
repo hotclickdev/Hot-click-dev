@@ -36,6 +36,7 @@ class CapturaSinpeSoloOnvoTest {
             }
         }
         assertThat(escritores).containsExactlyInAnyOrder(
+            "CobroQrParadaEscritor.java",       // M-QR: proveedor ONVO, solo tras GET verificado (OnvoCobroVerificador)
             "OnvoCapturaService.java",          // exige proveedor ONVO
             "PedidoPagoManualService.java",     // solo proveedor MANUAL
             "SinpeOnvoMarketplaceService.java"  // SINPE: webhook succeeded + GET

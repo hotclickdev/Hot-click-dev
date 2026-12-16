@@ -63,6 +63,11 @@ public class OnvoWebhookController {
 
     void setSinpeMarketplaceParaTest(com.hotclick.service.sinpe.SinpeOnvoMarketplaceService s) { this.sinpeMarketplace = s; }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hotclick.service.pedido.CobroQrRepartidorService cobroQrService;
+
+    void setCobroQrParaTest(com.hotclick.service.pedido.CobroQrRepartidorService s) { this.cobroQrService = s; }
+
     /** Tope de cuerpo y de intentos con secret inválido por minuto (un secret válido nunca se limita). */
     static final int MAX_BODY_BYTES = 64 * 1024;
     static final int MAX_SECRET_INVALIDO_POR_MINUTO = 30;
@@ -128,6 +133,13 @@ public class OnvoWebhookController {
                         var enlace = enlacePagoService.confirmarPorWebhook(sessionId);
                         if (enlace != com.hotclick.service.onvo.cuenta.EnlacePagoOnvoService.ResultadoWebhook.NO_ES_ENLACE) {
                             return respuestaEnlace(enlace, type);
+                        }
+                    }
+                    // M-QR: cobro por QR del repartidor (pedido contra entrega que pasa a pago en línea).
+                    if (cobroQrService != null) {
+                        var qr = cobroQrService.confirmarPorWebhook(sessionId);
+                        if (qr != com.hotclick.service.pedido.CobroQrRepartidorService.ResultadoWebhook.NO_ES_COBRO_QR) {
+                            return respuestaCobroQr(qr, type);
                         }
                     }
                     ResponseEntity<Map<String, String>> resp = respuestaVerificacion(
@@ -216,6 +228,18 @@ public class OnvoWebhookController {
             case NO_VERIFICADO, DATOS_DISTINTOS -> ResponseEntity.status(409).body(Map.of("error", "not verified"));
             case NO_CONSULTABLE -> ResponseEntity.status(503).body(Map.of("error", "unavailable"));
             case NO_ES_ENLACE -> ResponseEntity.ok(Map.of("status", "ok", "type", type));
+        };
+    }
+
+    /** M-QR: CONFLICTO responde 200 (el cobro quedó registrado para reembolso; reintentar no cambia nada). */
+    static ResponseEntity<Map<String, String>> respuestaCobroQr(
+            com.hotclick.service.pedido.CobroQrRepartidorService.ResultadoWebhook r, String type) {
+        return switch (r) {
+            case PAGADO, CONFLICTO -> ResponseEntity.ok(Map.of("status", "ok", "type", type, "scope", "cobro-qr"));
+            case DUPLICADO -> ResponseEntity.ok(Map.of("status", "duplicate", "type", type));
+            case NO_PAGADO, DATOS_DISTINTOS -> ResponseEntity.status(409).body(Map.of("error", "not verified"));
+            case NO_CONSULTABLE -> ResponseEntity.status(503).body(Map.of("error", "unavailable"));
+            case NO_ES_COBRO_QR -> ResponseEntity.ok(Map.of("status", "ok", "type", type));
         };
     }
 

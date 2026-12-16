@@ -7,6 +7,14 @@ import api from '@/services/api'
 
 export type ResultadoParada = 'PENDIENTE' | 'ENTREGADO' | 'NO_ENTREGADO'
 
+/** M-QR: cobro por QR de ONVO de una parada. ABIERTO trae url, monto y vencimiento; PAGADO = solo entregar. */
+export type CobroQr = {
+  estado: 'ABIERTO' | 'PAGADO'
+  url?: string | null
+  monto?: number | null
+  expiraEn?: string | null
+}
+
 export type Parada = {
   pedidoId: number
   numeroPedido: string
@@ -16,6 +24,37 @@ export type Parada = {
   direccion: { texto: string; referencias?: string | null }
   negocio: { nombre: string; telefono: string; direccionRecogida: string }
   cobrarEfectivo: number
+  /** M-QR: puede faltar si el backend aún no lo envía. */
+  cobroQr?: CobroQr | null
+}
+
+export type EstadoCobroQr = 'pagado' | 'abierto' | 'disponible' | null
+
+/**
+ * M-QR: qué mostrar del cobro por QR en la parada. «disponible» = parada pendiente con efectivo por cobrar y sin QR.
+ * Un QR abierto sin url válida (https) no se muestra.
+ */
+export function estadoCobroQr(p: Pick<Parada, 'resultado' | 'cobrarEfectivo' | 'cobroQr'>): EstadoCobroQr {
+  if (p.cobroQr?.estado === 'PAGADO') return 'pagado'
+  if (p.resultado !== 'PENDIENTE') return null
+  if (p.cobroQr?.estado === 'ABIERTO' && esUrlPago(p.cobroQr.url)) return 'abierto'
+  return p.cobrarEfectivo > 0 ? 'disponible' : null
+}
+
+/** Solo enlaces https (o http en desarrollo local) se muestran como QR o enlace. */
+export function esUrlPago(url: unknown): url is string {
+  if (typeof url !== 'string') return false
+  try {
+    const u = new URL(url)
+    return u.protocol === 'https:' || (u.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(u.hostname))
+  } catch {
+    return false
+  }
+}
+
+/** Código HTTP de un error de axios, o undefined. */
+export function estadoHttp(error: unknown): number | undefined {
+  return (error as { response?: { status?: number } } | null)?.response?.status
 }
 
 export type RutaPublica = { repartidor: string; fecha: string; paradas: Parada[] }
@@ -107,6 +146,10 @@ export const repartidorService = {
       efectivoRecibido === undefined ? {} : { efectivoRecibido }),
   noEntregado: (token: string, pedidoId: number, motivo: string) =>
     api.post(`/repartidor/${encodeURIComponent(token)}/pedidos/${pedidoId}/no-entregado`, { motivo }),
+  cobroQr: async (token: string, pedidoId: number) =>
+    desenvolver<CobroQr>((await api.post(`/repartidor/${encodeURIComponent(token)}/pedidos/${pedidoId}/cobro-qr`)).data),
+  cancelarCobroQr: (token: string, pedidoId: number) =>
+    api.post(`/repartidor/${encodeURIComponent(token)}/pedidos/${pedidoId}/cobro-qr/cancelar`),
 }
 
 /** Igual que ContraEntregaPolitica.esEnvioNormal del backend. */
