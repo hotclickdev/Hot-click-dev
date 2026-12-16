@@ -37,7 +37,6 @@ class EnvioPropioConfirmacionCompradorTest {
 
     @Mock PedidoRepository pedidoRepository;
     @Mock PedidoGrupoService pedidoGrupoService;
-    @Mock PaymentNotificationsFacade facadeMock;
 
     private static Pedido pedido(String metodoEnvio, String estado) {
         Pedido p = new Pedido();
@@ -48,7 +47,7 @@ class EnvioPropioConfirmacionCompradorTest {
     }
 
     private SeguimientoPedidoPublicoService servicio() {
-        return new SeguimientoPedidoPublicoService(pedidoRepository, pedidoGrupoService, facadeMock);
+        return new SeguimientoPedidoPublicoService(pedidoRepository, pedidoGrupoService, facade);
     }
 
     @Test
@@ -104,10 +103,10 @@ class EnvioPropioConfirmacionCompradorTest {
 
         assertThat(servicio().confirmarRecibido(TOKEN)).contains(true);
         assertThat(p.getRecibidoConfirmadoEn()).isNotNull();
-        verify(facadeMock).onCompradorConfirmoRecibido(p);
+        verify(aggregatorService).acreditarVentaEnTransaccion(p);
 
         assertThat(servicio().confirmarRecibido(TOKEN)).contains(false); // ya confirmado
-        verify(facadeMock, org.mockito.Mockito.times(1)).onCompradorConfirmoRecibido(p);
+        verify(aggregatorService, org.mockito.Mockito.times(1)).acreditarVentaEnTransaccion(p);
     }
 
     @Test

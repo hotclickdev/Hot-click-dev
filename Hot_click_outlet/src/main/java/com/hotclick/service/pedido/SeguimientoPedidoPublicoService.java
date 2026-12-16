@@ -118,10 +118,8 @@ public class SeguimientoPedidoPublicoService {
         List<Pedido> pendientes = pedidoGrupoService.delGrupo(base.get()).stream()
             .filter(p -> visible(p) && puedeConfirmar(p))
             .toList();
-        java.time.LocalDateTime ahora = java.time.LocalDateTime.now();
-        pendientes.forEach(p -> p.setRecibidoConfirmadoEn(ahora));
+        if (notificacionesPago != null) notificacionesPago.confirmarRecibidoGrupo(pendientes);
         pedidoRepository.saveAll(pendientes);
-        if (notificacionesPago != null) pendientes.forEach(notificacionesPago::onCompradorConfirmoRecibido);
         return Optional.of(!pendientes.isEmpty());
     }
 

@@ -73,6 +73,15 @@ public class PaymentNotificationsFacade {
         aggregatorService.acreditarAjusteEnvioPropio(pedido); // envío propio con comisión retenida por ONVO
     }
 
+    /** Marca la confirmación del comprador en cada paquete pendiente del grupo y libera lo retenido. */
+    public void confirmarRecibidoGrupo(java.util.List<Pedido> pendientes) {
+        java.time.LocalDateTime ahora = java.time.LocalDateTime.now();
+        for (Pedido p : pendientes) {
+            p.setRecibidoConfirmadoEn(ahora);
+            onCompradorConfirmoRecibido(p);
+        }
+    }
+
     /**
      * El comprador confirmó que recibió un pedido de envío propio ya entregado: se acredita la venta y el ajuste por
      * la comisión sobre el envío. Idempotente (el ledger ignora lo ya acreditado).
