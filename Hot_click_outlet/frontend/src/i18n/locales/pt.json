@@ -5556,6 +5556,17 @@
       "confirmado": "Dinheiro confirmado",
       "enviando": "Confirmando…",
       "error": "Não foi possível confirmar o dinheiro. Tente novamente."
+    },
+    "avisoNegocio": {
+      "ver": "Avisar os negócios",
+      "cargando": "Carregando…",
+      "titulo": "Avisar o negócio",
+      "ayuda": "Abre o WhatsApp com a mensagem pronta para cada negócio, só com os produtos dele. Revise e envie você mesmo.",
+      "boton": "Avisar o negócio",
+      "sinTelefono": "Este negócio não tem telefone salvo.",
+      "sinNombre": "Negócio sem nome",
+      "vacio": "Esta rota não tem negócios para avisar.",
+      "error": "Não foi possível carregar os negócios da rota."
     }
   },
   "reembolsoAdmin": {
