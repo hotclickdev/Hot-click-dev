@@ -49,8 +49,10 @@ class ConfirmacionPedidoEmailBuilder {
         if (esEnvio) {
             boolean propioGratis = com.hotclick.service.envio.EnvioPropio.esEntregaPropia(pedido)
                 && (pedido.getCostoEnvio() == null || pedido.getCostoEnvio() <= 0);
+
+            boolean viajeEnOtro = com.hotclick.service.envio.EnvioPropio.viajeCobradoEnOtroPaquete(pedido);
             montos.append(layout.filaMonto(com.hotclick.service.envio.EnvioPropio.esEntregaPropia(pedido) ? "Envío del negocio" : "Envío",
-                propioGratis ? "Gratis" : layout.monto(pedido.getCostoEnvio()), false));
+                viajeEnOtro ? "Incluido en un solo viaje" : propioGratis ? "Gratis" : layout.monto(pedido.getCostoEnvio()), false));
         }
         montos.append(layout.filaMonto(pagado ? "Total pagado" : "Total a pagar al recibir",
             layout.monto(pedido.getTotalPedido()), true));

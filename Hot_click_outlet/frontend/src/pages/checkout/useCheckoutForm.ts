@@ -21,6 +21,7 @@ import {
   validateGuestEmail as mensajeEmailInvitado,
   validatePhone as mensajeTelefono,
 } from './checkoutHelpers'
+import { useEnvioPropioVigente } from './useEnvioPropioVigente'
 import { direccionCompleta, esDestinoGAMEstricto } from './ubicacionesCR'
 import { cargarMontosEnvio, cotizarZonaEnvio, type ZonaEnvio } from '@/config/montosEnvio'
 import { pasoDesdeQuery, type OpcionesPaso } from './pasosCheckoutHelpers'
@@ -127,7 +128,9 @@ export type CheckoutFormState = {
 export function useCheckoutForm({ items, total }: UseCheckoutFormParams): CheckoutFormState {
   const { t } = useTranslation()
 
-  const paquetes = useMemo(() => paquetesDesdeItems(items), [items])
+  const paquetesCarrito = useMemo(() => paquetesDesdeItems(items), [items])
+  // La tarifa del envío propio puede haber cambiado desde que se agregó al carrito: se revalida con el servidor.
+  const paquetes = useEnvioPropioVigente(paquetesCarrito)
   // Único paquete: comportamiento idéntico al carrito de un solo vendedor de siempre.
   const bodegaRetiro = paquetes.length === 1 ? bodegaRetiroDePaquete(paquetes[0]) : bodegaRetiroDesdeItems(items)
   const SHIPPING_OPTIONS = opcionesEnvio(bodegaRetiro)
@@ -213,8 +216,7 @@ export function useCheckoutForm({ items, total }: UseCheckoutFormParams): Checko
       }
       return next
     })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items])
+  }, [items, paquetes])
 
   const [encomiendaPorPaquete, setEncomiendaPorPaquete] = useState<Record<string, string>>({})
   function setEncomiendaPaquete(bodegaId: string, nombre: string) {

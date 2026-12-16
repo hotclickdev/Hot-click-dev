@@ -90,4 +90,20 @@ class EnvioPropioLiquidacionTest {
         aggregator.acreditarVentaEnTransaccion(pedido("EFECTIVO", 20_000, 3_500));
         verify(walletService, never()).acreditarVenta(anyLong(), anyLong(), anyLong(), anyLong(), anyLong(), anyLong());
     }
+
+    @Test
+    void ramaRetenidaPorOnvo_ONVOAplicaSuPorcentajeSobreElTotalCobrado_yElEnvioSeInforma() {
+        // ONVO retiene su % sobre el total cobrado (cuenta conectada): es lo que ocurre de verdad con el dinero,
+        // con o sin envío propio. La liquidación informada refleja eso y no inventa otra base.
+        var repo = mock(com.hotclick.repository.PedidoRetencionOnvoRepository.class);
+        var ret = new com.hotclick.model.PedidoRetencionOnvo();
+        ret.setFeePct(new BigDecimal("10"));
+        when(repo.findByPedidoId(PEDIDO)).thenReturn(Optional.of(ret));
+        aggregator.setRetencionRepoParaTest(repo);
+        AggregatorService.Liquidacion l = aggregator.liquidarPedido(pedido("ONVO", 20_000, 3_500));
+        assertThat(l.retenidoOnvo()).isTrue();
+        assertThat(l.envio()).isEqualTo(3_500L);
+        assertThat(l.detalle().resultado().totalComision()).isEqualTo(2_350L); // 10 % de 23.500
+        assertThat(l.neto()).isEqualTo(21_150L);
+    }
 }

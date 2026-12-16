@@ -91,7 +91,9 @@ class PedidoAdminEmailBuilder {
     String entregaPropiaBloque(Pedido pedido) {
         if (!com.hotclick.service.envio.EnvioPropio.esEntregaPropia(pedido)) return "";
         int envio = pedido.getCostoEnvio() != null ? pedido.getCostoEnvio() : 0;
-        String tarifa = envio > 0 ? "₡" + FormatoColones.miles(envio) + " por el viaje" : "envío gratis";
+        String tarifa = envio > 0 ? "₡" + FormatoColones.miles(envio) + " por el viaje"
+            : com.hotclick.service.envio.EnvioPropio.viajeCobradoEnOtroPaquete(pedido)
+                ? "el viaje se cobra una sola vez, en otro paquete de esta compra" : "envío gratis";
         String direccion = pedido.getDireccionEntrega() != null && !pedido.getDireccionEntrega().isBlank()
             ? "<p style='margin:6px 0 0;font-size:13px;color:#14171C'>Entregar en: " + layout.esc(pedido.getDireccionEntrega()) + "</p>"
             : "";

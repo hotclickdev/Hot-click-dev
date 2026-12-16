@@ -108,7 +108,8 @@ class EnvioPropioNegocioTest {
     void bodegaSinEnvioPropioRechaza() {
         Empresa a = empresa(93L);
         producto(a, bodega(931L, a, false, 0));
-        assertThatThrownBy(() -> crear(req(PROPIO))).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> crear(req(PROPIO))).isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("elegí otro método de envío");
     }
 
     @Test

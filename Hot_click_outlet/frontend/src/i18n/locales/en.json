@@ -2085,7 +2085,10 @@
         "envioPropioTexto": "If you turn it on, checkout shows \"Delivery by the business\" for this warehouse and you deliver the orders (HotClick does not send a courier).",
         "envioPropioAria": "Turn on own delivery for this warehouse",
         "envioPropioTarifa": "Fee per trip (₡)",
-        "envioPropioTarifaAyuda": "Leave 0 for free delivery. Customers see the fee before paying."
+        "envioPropioTarifaAyuda": "Leave 0 for free delivery. Customers see the fee before paying.",
+        "envioPropioGuardado": "Done, we saved own delivery for this warehouse.",
+        "envioPropioError": "Could not save. Check the fee and try again.",
+        "envioPropioGuardar": "Save own delivery"
       },
       "bodega": {
         "mapaTitulo": "Warehouse location on the map",

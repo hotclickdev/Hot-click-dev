@@ -2085,7 +2085,10 @@
         "envioPropioTexto": "Se você ativar, o checkout mostra «Entrega do negócio» para este depósito e você entrega os pedidos (a HotClick não envia entregador).",
         "envioPropioAria": "Ativar entrega própria neste depósito",
         "envioPropioTarifa": "Tarifa por viagem (₡)",
-        "envioPropioTarifaAyuda": "Deixe 0 para entrega grátis. O cliente vê a tarifa antes de pagar."
+        "envioPropioTarifaAyuda": "Deixe 0 para entrega grátis. O cliente vê a tarifa antes de pagar.",
+        "envioPropioGuardado": "Pronto, salvamos a entrega própria deste depósito.",
+        "envioPropioError": "Não foi possível salvar. Confira a tarifa e tente de novo.",
+        "envioPropioGuardar": "Salvar entrega própria"
       },
       "bodega": {
         "mapaTitulo": "Localização do depósito no mapa",

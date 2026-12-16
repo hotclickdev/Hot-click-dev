@@ -2,6 +2,7 @@ import { warehouseService } from '@/services/orderService'
 import type { BodegaEmprendedor } from '@/prototipo/emprendedor/types'
 import type { Id } from '@/types/api'
 import { payloadCrearBodega, type FormBodega } from './nuevaBodegaHelpers'
+import { payloadEnvioPropio, type EnvioPropioForm } from './envioPropioHelpers'
 import { aEstadoUbicacionDespacho, type EstadoUbicacionDespacho } from './ubicacionDespachoEstado'
 
 type BodegaApi = {
@@ -13,6 +14,8 @@ type BodegaApi = {
   productosActivos?: number | string | null
   latitud?: number | string | null
   longitud?: number | string | null
+  envioPropio?: boolean
+  envioPropioTarifaCrc?: number | null
 }
 
 function numeroMapa(valor: number | string | null | undefined): number | null {
@@ -41,6 +44,8 @@ export function aBodegaEmprendedor(b: BodegaApi, indice: number): BodegaEmprende
     principal: indice === 0,
     latitud: numeroMapa(b.latitud),
     longitud: numeroMapa(b.longitud),
+    envioPropio: Boolean(b.envioPropio),
+    envioPropioTarifa: numeroMapa(b.envioPropioTarifaCrc) ?? 0,
   }
 }
 
@@ -55,6 +60,11 @@ export async function crearBodegaVendedor(form: FormBodega) {
 
 export async function guardarPinBodega(id: string, latitud: number, longitud: number) {
   await warehouseService.update(id, { latitud: String(latitud), longitud: String(longitud) })
+}
+
+/** Activa, cambia la tarifa o apaga el envío propio de una bodega existente. */
+export async function guardarEnvioPropioBodega(id: string, envio: EnvioPropioForm) {
+  await warehouseService.update(id, payloadEnvioPropio(envio, true))
 }
 
 export async function cargarEstadoUbicacionDespacho(): Promise<EstadoUbicacionDespacho> {

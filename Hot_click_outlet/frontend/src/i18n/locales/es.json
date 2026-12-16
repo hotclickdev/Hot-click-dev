@@ -2085,7 +2085,10 @@
         "envioPropioTexto": "Si lo activás, en el checkout aparece «Envío del negocio» para esta bodega y vos entregás los pedidos (HotClick no manda repartidor).",
         "envioPropioAria": "Activar envío propio en esta bodega",
         "envioPropioTarifa": "Tarifa por viaje (₡)",
-        "envioPropioTarifaAyuda": "Dejá 0 para que el envío sea gratis. La tarifa la ve el cliente antes de pagar."
+        "envioPropioTarifaAyuda": "Dejá 0 para que el envío sea gratis. La tarifa la ve el cliente antes de pagar.",
+        "envioPropioGuardado": "Listo, guardamos el envío propio de esta bodega.",
+        "envioPropioError": "No se pudo guardar. Revisá la tarifa e intentá de nuevo.",
+        "envioPropioGuardar": "Guardar envío propio"
       },
       "bodega": {
         "mapaTitulo": "Ubicación de la bodega en el mapa",

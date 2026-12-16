@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import PinBodegaLista from './PinBodegaLista'
+import EnvioPropioBodegaLista from './EnvioPropioBodegaLista'
 import { Boton } from './ui'
 import { ListaStagger, ItemListaStagger } from './motion/ListaStagger'
 import EstadoVacioConversacional from './motion/EstadoVacioConversacional'
@@ -13,6 +14,8 @@ export type BodegaListaItem = {
   principal: boolean
   latitud?: number | null
   longitud?: number | null
+  envioPropio?: boolean
+  envioPropioTarifa?: number
 }
 
 export type BodegasListaVariante = 'emp' | 'seller'
@@ -76,6 +79,7 @@ function TarjetaEmp({ bodega }: { bodega: BodegaListaItem }) {
         <p className="text-[15px] font-semibold text-hc-text">{bodega.nombre}</p>
         <p className="text-[13px] text-hc-muted">{detalleEmp(bodega)}</p>
         <PinBodegaLista bodega={bodega} />
+        <div className="mt-3"><EnvioPropioBodegaLista bodegaId={bodega.id} envioPropio={bodega.envioPropio} tarifa={bodega.envioPropioTarifa} /></div>
       </div>
     </div>
   )
@@ -91,6 +95,7 @@ function TarjetaSeller({ bodega }: { bodega: BodegaListaItem }) {
         <p className="text-sm font-medium">{bodega.nombre}</p>
         <p className="text-xs text-hc-muted">{bodega.ubicacion || 'Sin ubicación'}</p>
         <PinBodegaLista bodega={bodega} />
+        <div className="mt-3"><EnvioPropioBodegaLista bodegaId={bodega.id} envioPropio={bodega.envioPropio} tarifa={bodega.envioPropioTarifa} /></div>
       </div>
       {bodega.principal ? (
         <span

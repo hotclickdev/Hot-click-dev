@@ -49,10 +49,24 @@ public final class EnvioPropio {
         return valor;
     }
 
+    /**
+     * Pedido de envío propio con costo 0 aunque la bodega cobre un viaje: es el 2.º paquete del mismo negocio
+     * (el viaje se cobra una sola vez, en el primer paquete). No es «gratis»: así lo dicen correos y resúmenes.
+     */
+    public static boolean viajeCobradoEnOtroPaquete(Pedido pedido) {
+        if (!esEntregaPropia(pedido)) return false;
+        if (pedido.getCostoEnvio() != null && pedido.getCostoEnvio() > 0) return false;
+        try {
+            return tarifa(pedido.getBodega()) > 0;
+        } catch (RuntimeException e) { // proxy lazy sin sesión: ante la duda no se afirma «gratis»
+            return true;
+        }
+    }
+
     /** Valida el método de un paquete: el envío propio solo si la bodega de origen lo tiene activado. */
     public static void exigirHabilitado(String metodoEnvio, Bodega bodega) {
         if (esMetodo(metodoEnvio) && (bodega == null || !Boolean.TRUE.equals(bodega.getEnvioPropio()))) {
-            throw new IllegalStateException("Este negocio no tiene habilitado el envío propio.");
+            throw new IllegalStateException("Este negocio ya no ofrece envío propio. Volvé al paso de entrega, elegí otro método de envío y el total se actualiza.");
         }
     }
 }

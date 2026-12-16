@@ -23,8 +23,12 @@ describe('envío propio de la bodega', () => {
     expect(payloadEnvioPropio({ activo: true, tarifa: ' 2 500 ' }).envioPropioTarifaCrc).toBe('2500')
   })
 
-  it('rechaza decimales, texto, negativos y montos sobre el tope', () => {
-    for (const tarifa of ['12,5', 'abc', '-100', '100001']) {
+  it('apagar una bodega existente manda envioPropio=false', () => {
+    expect(payloadEnvioPropio({ activo: false, tarifa: '' }, true)).toEqual({ envioPropio: 'false' })
+  })
+
+  it('rechaza decimales (con punto o coma), texto, negativos y montos sobre el tope', () => {
+    for (const tarifa of ['12,5', '3.5', '3.50', '1.2345', 'abc', '-100', '100001']) {
       expect(errorTarifaEnvioPropio({ activo: true, tarifa })).toBe(MENSAJE_TARIFA_INVALIDA)
     }
     expect(errorTarifaEnvioPropio({ activo: true, tarifa: '100000' })).toBeNull()

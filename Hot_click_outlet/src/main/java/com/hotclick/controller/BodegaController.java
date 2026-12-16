@@ -288,12 +288,19 @@ public class BodegaController {
      * (₡0 = gratis) y se valida acá; el checkout la lee de la bodega, nunca del cliente. Sin envío propio, la tarifa
      * queda en 0.
      */
-    private static void aplicarEnvioPropio(Bodega bodega, Map<String, String> body) {
+    static void aplicarEnvioPropio(Bodega bodega, Map<String, String> body) {
         if (body.containsKey("envioPropio")) bodega.setEnvioPropio(Boolean.parseBoolean(body.get("envioPropio")));
+        boolean activo = Boolean.TRUE.equals(bodega.getEnvioPropio());
         if (body.containsKey("envioPropioTarifaCrc")) {
-            bodega.setEnvioPropioTarifaCrc(com.hotclick.service.envio.EnvioPropio.parsearTarifa(body.get("envioPropioTarifaCrc")));
+            int tarifa = com.hotclick.service.envio.EnvioPropio.parsearTarifa(body.get("envioPropioTarifaCrc"));
+            // No se descarta en silencio: una tarifa con el envío propio apagado es un error del cliente (400).
+            if (!activo && tarifa > 0) {
+                throw new IllegalArgumentException("Activá el envío propio para fijar una tarifa; con el envío propio apagado la tarifa no aplica.");
+            }
+            bodega.setEnvioPropioTarifaCrc(tarifa);
         }
-        if (!Boolean.TRUE.equals(bodega.getEnvioPropio())) bodega.setEnvioPropioTarifaCrc(0);
+        // Apagar el envío propio deja la tarifa en 0 (intención explícita del dueño, no un descarte silencioso).
+        if (!activo) bodega.setEnvioPropioTarifaCrc(0);
     }
 
     private static String horaTexto(LocalTime hora) {
