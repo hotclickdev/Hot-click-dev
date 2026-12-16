@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-D130mvfL.js";function t(){return e()}export{t};
