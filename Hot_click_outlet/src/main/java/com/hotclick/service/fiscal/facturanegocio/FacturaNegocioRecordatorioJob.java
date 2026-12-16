@@ -23,6 +23,10 @@ public class FacturaNegocioRecordatorioJob {
     private final FacturaNegocioRecordatorioService recordatorios;
     private final Clock clock;
 
+    /** Apagado por defecto: el envío programado se enciende con facturas.recordatorios.enabled=true. */
+    @org.springframework.beans.factory.annotation.Value("${facturas.recordatorios.enabled:false}")
+    private boolean habilitado;
+
     @org.springframework.beans.factory.annotation.Autowired
     public FacturaNegocioRecordatorioJob(FacturaNegocioRecordatorioService recordatorios) {
         this(recordatorios, Clock.system(Constants.ZONA_CR));
@@ -37,6 +41,9 @@ public class FacturaNegocioRecordatorioJob {
     @Scheduled(cron = "0 0 9 * * *", zone = "America/Costa_Rica")
     @SchedulerLock(name = "factura-negocio-recordatorios", lockAtMostFor = "PT30M", lockAtLeastFor = "PT5M")
     public void ejecutarProgramado() {
+        if (!habilitado) {
+            return;
+        }
         ejecutar();
     }
 
