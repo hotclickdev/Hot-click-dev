@@ -173,6 +173,8 @@ final class SecurityAuthorizationRules {
             // Métodos de cobro del vendedor (cuentas SINPE/IBAN/tarjeta referencia)
             .requestMatchers(GET,  "/api/metodos-cobro").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
             .requestMatchers(POST, "/api/metodos-cobro").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
+            .requestMatchers(GET,  "/api/metodos-cobro/onvo").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
+            .requestMatchers(POST, "/api/metodos-cobro/onvo/enlace").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
             .requestMatchers(PUT,  "/api/metodos-cobro/*/predeterminado").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
             .requestMatchers(PUT,  "/api/metodos-cobro/*").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
             // Bot Telegram del negocio: vincular / estado / equipo. Webhook admin IT aparte.

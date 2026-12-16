@@ -236,4 +236,64 @@ class CuentaOnvoServiceTest {
         empresa.setNombreComercial("x".repeat(80));
         assertThat(CuentaOnvoService.businessName(empresa)).hasSize(50);
     }
+
+    @Test
+    @DisplayName("Dueño: sin cuenta solo lee SIN_CUENTA y sin enlace, y no crea nada")
+    void propietarioLeeSinCuenta() {
+        when(repo.findByEmpresaId(9L)).thenReturn(Optional.empty());
+        var r = svc(true).estadoParaPropietario(9L, false);
+        assertThat(r.get("estado")).isEqualTo("SIN_CUENTA");
+        assertThat(r.get("enlace")).isNull();
+        verify(repo, never()).save(any());
+        verifyNoInteractions(client);
+    }
+
+    @Test
+    @DisplayName("Dueño: lee el enlace de registro vigente; si venció, no lo muestra")
+    void propietarioLeeEnlace() {
+        fila.setEstado(EmpresaCuentaOnvo.PENDIENTE_ONBOARDING);
+        fila.setOnvoAccountId("cl_1");
+        fila.setOnboardingUrl("https://onvopay.com/setup/z");
+        fila.setOnboardingExpiraEn(ahora().plusDays(1));
+        assertThat(svc(true).estadoParaPropietario(7L, false).get("enlace")).isEqualTo("https://onvopay.com/setup/z");
+
+        fila.setOnboardingExpiraEn(ahora().minusMinutes(1));
+        assertThat(svc(true).estadoParaPropietario(7L, false).get("enlace")).isNull();
+    }
+
+    @Test
+    @DisplayName("Dueño pide el enlace: crea la cuenta en ONVO si falta y devuelve el enlace")
+    void propietarioPideEnlaceCreaCuenta() {
+        when(client.crear("Soda La Esquina")).thenReturn(
+            new OnvoCuentaConectadaClient.CuentaCreada("cl_nuevo", "pending_onboarding", "https://onvopay.com/setup/n"));
+        var r = svc(true).estadoParaPropietario(7L, true);
+        assertThat(r.get("estado")).isEqualTo(EmpresaCuentaOnvo.PENDIENTE_ONBOARDING);
+        assertThat(r.get("enlace")).isEqualTo("https://onvopay.com/setup/n");
+        assertThat(fila.isActiva()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Dueño pide el enlace con el anterior vencido: lo renueva en ONVO")
+    void propietarioPideEnlaceVencidoLoRenueva() {
+        fila.setEstado(EmpresaCuentaOnvo.PENDIENTE_ONBOARDING);
+        fila.setOnvoAccountId("cl_1");
+        fila.setOnboardingUrl("https://onvopay.com/setup/viejo");
+        fila.setOnboardingExpiraEn(ahora().minusDays(1));
+        when(client.consultar("cl_1")).thenReturn(new OnvoCuentaConectadaClient.CuentaEstado("cl_1", "pending_onboarding"));
+        when(client.regenerarOnboarding("cl_1")).thenReturn("https://onvopay.com/setup/nuevo");
+        var r = svc(true).estadoParaPropietario(7L, true);
+        assertThat(r.get("enlace")).isEqualTo("https://onvopay.com/setup/nuevo");
+    }
+
+    @Test
+    @DisplayName("Cuenta ACTIVA: no se ofrece enlace de registro")
+    void activaSinEnlace() {
+        fila.setEstado(EmpresaCuentaOnvo.ACTIVA);
+        fila.setOnvoAccountId("cl_1");
+        fila.setOnboardingUrl("https://onvopay.com/setup/z");
+        fila.setOnboardingExpiraEn(ahora().plusDays(1));
+        var r = svc(true).estadoParaPropietario(7L, false);
+        assertThat(r.get("estado")).isEqualTo(EmpresaCuentaOnvo.ACTIVA);
+        assertThat(r.get("enlace")).isNull();
+    }
 }

@@ -101,6 +101,11 @@ public class PropietarioGuard {
         if (!puedeGestionarEmpresa(empresaId)) throw new AccessDeniedException(MSG);
     }
 
+    /** PROPIETARIO de la empresa con su propia sesión (sin soporte); el ADMIN de plataforma no cuenta. */
+    public boolean esPropietarioSinSoporte(Long empresaId) {
+        return !companyScope.isImpersonating() && esPropietario(companyScope.getCurrentUser(), empresaId);
+    }
+
     /** Lanza 403 si el usuario actual no es propietario de la empresa del token. */
     public void exigirPropietario(Long empresaId) {
         if (companyScope.isImpersonating() || !esPropietario(companyScope.getCurrentUser(), empresaId)) {
