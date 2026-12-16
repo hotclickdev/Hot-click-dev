@@ -227,4 +227,23 @@ public class NegocioEmailBuilder {
             + layout.cta(layout.urlSitio("/admin"), "Ver métodos de cobro")
             + layout.footer("Si no fuiste vos, escribinos ya.");
     }
+
+    /**
+     * Recordatorio de la factura de la quincena que el negocio le debe a HotClick. Sin multas: explica por qué importa
+     * (sin ese comprobante HotClick no puede respaldar el IVA) y lleva al panel, donde está el aviso para subir el XML.
+     */
+    public String buildRecordatorioFacturaHotclick(String nombre, String periodo, String fechaLimite, Integer montoCrc,
+                                                   int numero, int tope) {
+        return layout.abrirHtml()
+            + layout.header("Tu factura a HotClick está pendiente", "Recordatorio " + numero + " de " + tope)
+            + layout.abrirCuerpo()
+            + "<p style='margin:0 0 6px;color:#14171C;font-size:16px'>Hola, <strong>" + layout.esc(nombre) + "</strong>.</p>"
+            + layout.parrafo("Todavía no recibimos la factura electrónica de tus ventas de la quincena del "
+                + layout.esc(periodo) + ". El plazo era el " + layout.esc(fechaLimite) + ".")
+            + layout.tablaMontos(layout.filaMonto("Monto a facturar", layout.monto(montoCrc), true))
+            + layout.parrafo("Sin esa factura HotClick no puede respaldar ante Hacienda el IVA de esas ventas. "
+                + "Emitila en tu sistema de facturación y subí el XML en Mi dinero, pestaña Factura a HotClick.")
+            + layout.cta(layout.urlSitio("/admin"), "Ir al panel")
+            + layout.footer("¿Tenés dudas con la factura?");
+    }
 }

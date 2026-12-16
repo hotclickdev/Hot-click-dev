@@ -56,6 +56,17 @@ public class ContadorAvisosService {
         return creados;
     }
 
+    /**
+     * Aviso suelto en la misma bandeja del ADMIN (p. ej. facturas de negocios sin subir). La clave única lo hace
+     * idempotente: devuelve false si ya existía.
+     */
+    public boolean registrar(String clave, String tipo, String titulo, String mensaje, LocalDate venceEl) {
+        int n = jdbc.update("INSERT INTO hot_click_contador_aviso_tb (clave, tipo, titulo, mensaje, vence_el) "
+            + "VALUES (?, ?, ?, ?, ?) ON CONFLICT (clave) DO NOTHING",
+            recortar(clave, 80), recortar(tipo, 30), recortar(titulo, 160), recortar(mensaje, 400), venceEl);
+        return n > 0;
+    }
+
     public List<Map<String, Object>> listar() {
         return jdbc.query("SELECT id, tipo, titulo, mensaje, vence_el, leido FROM hot_click_contador_aviso_tb "
                 + "ORDER BY vence_el DESC, id DESC LIMIT " + MAX_LISTA,
