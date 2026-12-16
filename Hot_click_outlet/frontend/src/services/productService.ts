@@ -27,6 +27,8 @@ export function normalizeProduct(p: ProductoBackend | null | undefined): Product
     bodegaId: p.bodega?.id ?? p.bodegaId ?? '',
     bodegaNombre: p.bodega?.nombreBodega ?? p.bodega?.nombre ?? p.bodegaNombre ?? '',
     bodegaPermiteRetiro: p.bodega?.permiteRetiroCliente ?? p.bodegaPermiteRetiro ?? false,
+    bodegaEnvioPropio: p.bodega?.envioPropio ?? p.bodegaEnvioPropio ?? false,
+    bodegaEnvioPropioTarifa: p.bodega?.envioPropioTarifaCrc ?? p.bodegaEnvioPropioTarifa ?? 0,
     bodegaDireccion: p.bodega?.direccionExacta ?? p.bodegaDireccion ?? '',
     bodegaTelefono: p.bodega?.telefono ?? p.bodegaTelefono ?? '',
     marcaId: p.marca?.id ?? p.marcaId ?? null,

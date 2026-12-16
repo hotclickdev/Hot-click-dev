@@ -8,10 +8,12 @@ import { adminService } from '@/services/orderService'
 import { paymentService } from '@/services/paymentService'
 import {
   PAQUETE_SIN_BODEGA,
-  SHIPPING_COSTS,
+  METODO_ENVIO_PROPIO,
   bodegaRetiroDePaquete,
   bodegaRetiroDesdeItems,
+  costoEnvioPaquete,
   destinoPendiente as calcularDestinoPendiente,
+  metodoPorDefecto,
   metodosEnvioSegunDestino,
   opcionesEnvio,
   paquetesDesdeItems,
@@ -202,12 +204,12 @@ export function useCheckoutForm({ items, total }: UseCheckoutFormParams): Checko
     setMetodoEnvioPorPaqueteState((prev) => {
       const next: Record<string, string> = {}
       for (const p of paquetes) {
-        const opciones = opcionesEnvio(bodegaRetiroDePaquete(p))
+        const opciones = opcionesEnvio(bodegaRetiroDePaquete(p), p.envioPropio)
         const actual = prev[p.bodegaId]
         // Por defecto, el envío estándar; el rápido (₡5.000) solo si el comprador lo eligió en esta pantalla.
         const vigente = actual && opciones.some((o) => o.value === actual)
           && (actual !== 'ENVIO_RAPIDO' || elegidoPorUsuario.current.has(p.bodegaId))
-        next[p.bodegaId] = vigente ? actual : 'ENVIO_NORMAL_GAM'
+        next[p.bodegaId] = vigente ? actual : metodoPorDefecto(p)
       }
       return next
     })
@@ -225,20 +227,20 @@ export function useCheckoutForm({ items, total }: UseCheckoutFormParams): Checko
   }
 
   const bodegaPrincipalId = paquetes[0]?.bodegaId ?? PAQUETE_SIN_BODEGA
-  const metodoEnvio = metodoEnvioPorPaquete[bodegaPrincipalId] ?? 'ENVIO_NORMAL_GAM'
+  const metodoEnvio = metodoEnvioPorPaquete[bodegaPrincipalId] ?? (paquetes[0] ? metodoPorDefecto(paquetes[0]) : 'ENVIO_NORMAL_GAM')
   function setMetodoEnvio(value: string) {
     setMetodoEnvioPaquete(bodegaPrincipalId, value)
   }
 
   const necesitaDireccion = paquetes.some((p) => {
-    const opciones = opcionesEnvio(bodegaRetiroDePaquete(p))
+    const opciones = opcionesEnvio(bodegaRetiroDePaquete(p), p.envioPropio)
     return opciones.find((o) => o.value === metodoEnvioPorPaquete[p.bodegaId])?.needsAddress ?? false
   })
 
   // Encomienda cuesta 0 en el pago de HotClick (la empresa de transporte cobra directo al recibir) —
   // el total del checkout no debe leerse como "envío gratis" cuando en realidad el costo varía y lo paga el cliente aparte.
   const envioVaria = paquetes.some((p) => {
-    const opciones = opcionesEnvio(bodegaRetiroDePaquete(p))
+    const opciones = opcionesEnvio(bodegaRetiroDePaquete(p), p.envioPropio)
     return opciones.find((o) => o.value === metodoEnvioPorPaquete[p.bodegaId])?.varia ?? false
   })
 
@@ -385,15 +387,17 @@ export function useCheckoutForm({ items, total }: UseCheckoutFormParams): Checko
   }
 }
 
-type PaqueteConNegocio = { bodegaId: string; items: object[] }
+type PaqueteConNegocio = { bodegaId: string; items: object[]; envioPropio?: { tarifa: number } | null }
 
 /** Suma un envío por negocio: dentro de cada uno cobra solo el monto mayor de sus paquetes. */
 export function envioPorNegocio(paquetes: PaqueteConNegocio[], metodos: Record<string, string>): number {
   const porNegocio = new Map<string, number>()
   paquetes.forEach((p, i) => {
     const empresaId = (p.items[0] as { empresaId?: unknown } | undefined)?.empresaId
-    const clave = empresaId != null ? `E${String(empresaId)}` : `B${p.bodegaId}-${i}`
-    const monto = SHIPPING_COSTS[metodos[p.bodegaId]] ?? 0
+    const base = empresaId != null ? `E${String(empresaId)}` : `B${p.bodegaId}-${i}`
+    // Igual que el servidor: el envío propio lo cobra el negocio y nunca se mezcla con el de HotClick.
+    const clave = metodos[p.bodegaId] === METODO_ENVIO_PROPIO ? `PROPIO-${base}` : base
+    const monto = costoEnvioPaquete(p, metodos[p.bodegaId])
     porNegocio.set(clave, Math.max(porNegocio.get(clave) ?? 0, monto))
   })
   return [...porNegocio.values()].reduce((a, b) => a + b, 0)

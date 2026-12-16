@@ -9,6 +9,7 @@ import {
   ubicacionCompleta,
   type UbicacionDespacho,
 } from './ubicacionDespachoHelpers'
+import { ENVIO_PROPIO_INICIAL, errorTarifaEnvioPropio, payloadEnvioPropio, type EnvioPropioForm } from './envioPropioHelpers'
 
 /** Mensaje genérico cuando la API no da un motivo que se pueda mostrar. */
 export const ERROR_GUARDAR_BODEGA = 'No se pudo guardar la bodega.'
@@ -95,6 +96,8 @@ export type FormBodega = {
   telefono: string
   encargado: string
   ubicacion: UbicacionDespacho
+  /** Envío propio del negocio (opcional; sin él, el envío lo hace HotClick). */
+  envioPropio?: EnvioPropioForm
 }
 
 export type PasoBodega = 'nombre' | 'ubicacion' | 'telefono' | 'encargado'
@@ -104,12 +107,14 @@ export const FORM_BODEGA_INICIAL: FormBodega = {
   telefono: '',
   encargado: '',
   ubicacion: UBICACION_INICIAL,
+  envioPropio: ENVIO_PROPIO_INICIAL,
 }
 
 /** Primer error que bloquea el paso; null si se puede avanzar. */
 export function validarPasoBodega(paso: PasoBodega | undefined, form: FormBodega): string | null {
   if (paso === 'nombre' && !form.nombre.trim()) return MENSAJE_NOMBRE_OBLIGATORIO
   if (paso === 'ubicacion' && !ubicacionCompleta(form.ubicacion)) return MENSAJE_UBICACION_INCOMPLETA
+  if (paso === 'ubicacion') return errorTarifaEnvioPropio(form.envioPropio)
   if (paso === 'telefono') return validarTelefonoBodega(form.telefono)
   return null
 }
@@ -121,6 +126,7 @@ export function payloadCrearBodega(form: FormBodega): Record<string, string> {
     nombreBodega: form.nombre.trim(),
     telefono: normalizarTelefonoBodega(form.telefono),
     ...payloadUbicacion(form.ubicacion),
+    ...payloadEnvioPropio(form.envioPropio),
     ...(encargado ? { encargadoNombre: encargado } : {}),
   }
 }

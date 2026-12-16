@@ -27,7 +27,7 @@ public class CheckoutValidator {
      */
     static final Set<String> METODOS_ENVIO_CHECKOUT = Set.of(
         Constants.ENVIO_RETIRO, Constants.ENVIO_ENCOMIENDA,
-        "ENVIO_NORMAL_GAM", "ENVIO_NORMAL_FUERA_GAM", "ENVIO_RAPIDO");
+        "ENVIO_NORMAL_GAM", "ENVIO_NORMAL_FUERA_GAM", "ENVIO_RAPIDO", Constants.ENVIO_PROPIO_NEGOCIO);
 
     @Autowired private BodegaRepository bodegaRepository;
 
@@ -150,6 +150,8 @@ public class CheckoutValidator {
      */
     public void validarRetiroPaquete(String metodoEnvio, Bodega bodega) {
         assertMetodoEnvioValido(metodoEnvio);
+        // Envío propio: solo si la bodega de origen de este paquete lo tiene activado (si no, 409 antes de cobrar).
+        com.hotclick.service.envio.EnvioPropio.exigirHabilitado(metodoEnvio, bodega);
         if (Constants.ENVIO_RETIRO.equals(metodoEnvio) && !Boolean.TRUE.equals(bodega.getPermiteRetiroCliente())) {
             String tienda = bodega.getEmpresa() != null && bodega.getEmpresa().getNombreEmpresa() != null
                 ? bodega.getEmpresa().getNombreEmpresa() : bodega.getNombreBodega();

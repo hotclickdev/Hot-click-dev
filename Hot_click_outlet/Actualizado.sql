@@ -5279,3 +5279,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_cobro_qr_parada_abierto
 CREATE INDEX IF NOT EXISTS idx_cobro_qr_parada_estado ON hot_click_cobro_qr_parada (estado, creado_en);
 
 CREATE INDEX IF NOT EXISTS idx_cobro_qr_parada_pedido ON hot_click_cobro_qr_parada (pedido_id, creado_en);
+
+-- V279: envío propio del negocio (bodega)
+ALTER TABLE hot_click_bodega_tb
+    ADD COLUMN IF NOT EXISTS envio_propio BOOLEAN NOT NULL DEFAULT FALSE;
+
+ALTER TABLE hot_click_bodega_tb
+    ADD COLUMN IF NOT EXISTS envio_propio_tarifa_crc INT NOT NULL DEFAULT 0;

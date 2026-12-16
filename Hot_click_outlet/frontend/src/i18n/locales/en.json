@@ -1354,6 +1354,8 @@
       "envioNormalFueraSub": "{{envioFueraDesde}} to {{envioFueraHasta}} business days · outside the GAM",
       "envioRapido": "Express shipping",
       "envioRapidoSub": "{{envioRapidoDesde}} min to {{envioRapidoHasta}} hours · inside the GAM",
+      "envioPropio": "Delivery by the business",
+      "envioPropioSub": "The business delivers it and contacts you to coordinate",
       "encomienda": "Courier",
       "encomiendaSub": "Depends on carrier and destination",
       "retiro": "Store pickup",
@@ -2078,7 +2080,12 @@
       "ubicacion": {
         "retiroTitulo": "Customers can pick up here",
         "retiroTexto": "If you turn it on, checkout shows the option to pick up at this warehouse.",
-        "retiroAria": "Allow customer pickup at this warehouse"
+        "retiroAria": "Allow customer pickup at this warehouse",
+        "envioPropioTitulo": "I deliver the orders myself",
+        "envioPropioTexto": "If you turn it on, checkout shows \"Delivery by the business\" for this warehouse and you deliver the orders (HotClick does not send a courier).",
+        "envioPropioAria": "Turn on own delivery for this warehouse",
+        "envioPropioTarifa": "Fee per trip (₡)",
+        "envioPropioTarifaAyuda": "Leave 0 for free delivery. Customers see the fee before paying."
       },
       "bodega": {
         "mapaTitulo": "Warehouse location on the map",

@@ -47,7 +47,10 @@ class ConfirmacionPedidoEmailBuilder {
         StringBuilder montos = new StringBuilder();
         montos.append(layout.filaMonto("Productos", layout.monto(pedido.getSubtotal()), false));
         if (esEnvio) {
-            montos.append(layout.filaMonto("Envío", layout.monto(pedido.getCostoEnvio()), false));
+            boolean propioGratis = com.hotclick.service.envio.EnvioPropio.esEntregaPropia(pedido)
+                && (pedido.getCostoEnvio() == null || pedido.getCostoEnvio() <= 0);
+            montos.append(layout.filaMonto(com.hotclick.service.envio.EnvioPropio.esEntregaPropia(pedido) ? "Envío del negocio" : "Envío",
+                propioGratis ? "Gratis" : layout.monto(pedido.getCostoEnvio()), false));
         }
         montos.append(layout.filaMonto(pagado ? "Total pagado" : "Total a pagar al recibir",
             layout.monto(pedido.getTotalPedido()), true));
@@ -78,6 +81,11 @@ class ConfirmacionPedidoEmailBuilder {
         }
         String etiqueta = "<strong style=\"color:#14171C\">" + MetodoEnvioTexto.etiqueta(pedido.getMetodoEnvio()) + "</strong>";
         String direccion = pedido.getDireccionEntrega();
+        if (com.hotclick.service.envio.EnvioPropio.esEntregaPropia(pedido)) {
+            return etiqueta + ". El negocio te entrega el pedido"
+                + (direccion == null || direccion.isBlank() ? "" : " en " + layout.esc(direccion))
+                + " y se comunica con vos para coordinar.";
+        }
         if (direccion == null || direccion.isBlank()) {
             return etiqueta + ". Vas a recibir tu pedido en la dirección indicada.";
         }

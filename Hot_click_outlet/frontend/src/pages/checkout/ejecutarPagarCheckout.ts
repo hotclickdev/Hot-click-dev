@@ -12,7 +12,7 @@ import { datosSinpeOnvo } from '@/utils/sinpeOnvo'
 
 /** Etiqueta legible del método de envío elegido para un paquete, para el resumen en notas. */
 function opcionesParaLabel(p: PaqueteCheckout, metodo: string): string {
-  const opciones = opcionesEnvio(bodegaRetiroDePaquete(p))
+  const opciones = opcionesEnvio(bodegaRetiroDePaquete(p), p.envioPropio)
   const label = opciones.find((o) => o.value === metodo)?.label
   return label ? `${p.bodegaNombre}: ${label}` : ''
 }

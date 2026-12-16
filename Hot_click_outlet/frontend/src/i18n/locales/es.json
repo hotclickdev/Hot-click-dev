@@ -1354,6 +1354,8 @@
       "envioNormalFueraSub": "{{envioFueraDesde}} a {{envioFueraHasta}} días hábiles · fuera del GAM",
       "envioRapido": "Envío rápido",
       "envioRapidoSub": "{{envioRapidoDesde}} min a {{envioRapidoHasta}} horas · dentro del GAM",
+      "envioPropio": "Envío del negocio",
+      "envioPropioSub": "El negocio te lo entrega y se comunica con vos para coordinar",
       "encomienda": "Encomienda",
       "encomiendaSub": "Según transportista y destino",
       "retiro": "Retiro en tienda",
@@ -2078,7 +2080,12 @@
       "ubicacion": {
         "retiroTitulo": "Los clientes pueden retirar aquí",
         "retiroTexto": "Si lo activás, en el checkout aparece la opción de retiro en esta bodega.",
-        "retiroAria": "Permitir retiro de clientes en esta bodega"
+        "retiroAria": "Permitir retiro de clientes en esta bodega",
+        "envioPropioTitulo": "Yo hago el envío",
+        "envioPropioTexto": "Si lo activás, en el checkout aparece «Envío del negocio» para esta bodega y vos entregás los pedidos (HotClick no manda repartidor).",
+        "envioPropioAria": "Activar envío propio en esta bodega",
+        "envioPropioTarifa": "Tarifa por viaje (₡)",
+        "envioPropioTarifaAyuda": "Dejá 0 para que el envío sea gratis. La tarifa la ve el cliente antes de pagar."
       },
       "bodega": {
         "mapaTitulo": "Ubicación de la bodega en el mapa",

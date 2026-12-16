@@ -78,8 +78,29 @@ class PedidoAdminEmailBuilder {
             + "</div>"
 
             + notasStr
-            + layout.cta("https://hotclick.lat/admin/pedidos", "Ver pedido en el panel")
+            + entregaPropiaBloque(pedido)
+            + layout.cta("https://hotclick.lat/admin/pedidos",
+                com.hotclick.service.envio.EnvioPropio.esEntregaPropia(pedido) ? "Gestionar la entrega" : "Ver pedido en el panel")
             + layout.footer("¿Tenés alguna pregunta sobre este pedido?");
+    }
+
+    /**
+     * Envío propio: el negocio entrega este pedido (HotClick no manda repartidor). Dice cuánto vale el viaje y a dónde
+     * llevarlo; cuando lo entregue, lo marca como entregado en el panel.
+     */
+    String entregaPropiaBloque(Pedido pedido) {
+        if (!com.hotclick.service.envio.EnvioPropio.esEntregaPropia(pedido)) return "";
+        int envio = pedido.getCostoEnvio() != null ? pedido.getCostoEnvio() : 0;
+        String tarifa = envio > 0 ? "₡" + FormatoColones.miles(envio) + " por el viaje" : "envío gratis";
+        String direccion = pedido.getDireccionEntrega() != null && !pedido.getDireccionEntrega().isBlank()
+            ? "<p style='margin:6px 0 0;font-size:13px;color:#14171C'>Entregar en: " + layout.esc(pedido.getDireccionEntrega()) + "</p>"
+            : "";
+        return "<div style='background:#EAF7EF;border:1px solid #B7E0C4;border-radius:10px;padding:12px 16px;margin-bottom:20px'>"
+            + "<p style='margin:0 0 4px;font-size:11px;font-weight:700;color:#1F7A3D;text-transform:uppercase'>Entrega propia</p>"
+            + "<p style='margin:0;font-size:13px;color:#14171C'>Este pedido lo entregás vos (" + tarifa + "). HotClick no manda repartidor.</p>"
+            + direccion
+            + "<p style='margin:6px 0 0;font-size:13px;color:#4D5560'>Cuando lo entregues, marcalo como entregado en el panel.</p>"
+            + "</div>";
     }
 
     String buildNuevoPedidoAdminIT(Pedido pedido) {

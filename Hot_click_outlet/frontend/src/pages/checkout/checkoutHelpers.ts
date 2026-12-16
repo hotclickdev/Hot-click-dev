@@ -42,6 +42,9 @@ export function destinoSinpeVisible(destino: string | null | undefined): string 
   return d ? formatTelefonoCR(d.replace(/^\+506/, '')) : ''
 }
 
+/** Método de envío cuando el negocio entrega él mismo (ver `Constants.ENVIO_PROPIO_NEGOCIO` del backend). */
+export const METODO_ENVIO_PROPIO = 'ENVIO_PROPIO_NEGOCIO'
+
 /** Defaults; `config/montosEnvio` los reemplaza con lo que configuró el ADMIN. */
 export const SHIPPING_COSTS: Record<string, number> = {
   RETIRO_EN_TIENDA:       0,
@@ -60,6 +63,9 @@ export type ItemCheckout = {
   precioVenta?: number
   bodegaId?: unknown
   bodegaPermiteRetiro?: boolean
+  /** La bodega entrega ella misma (envío propio) y su tarifa por viaje en colones; 0 = gratis. */
+  bodegaEnvioPropio?: boolean
+  bodegaEnvioPropioTarifa?: number
   /** Bodega pública del producto (incluye si acepta efectivo). */
   bodega?: { aceptaEfectivo?: boolean } | null
   bodegaNombre?: string
@@ -83,6 +89,8 @@ export type PaqueteCheckout = {
   bodegaDireccion?: string
   bodegaTelefono?: string
   bodegaPermiteRetiro: boolean
+  /** Envío propio del negocio: la tarifa la fijó el negocio; el servidor la vuelve a calcular. */
+  envioPropio?: { tarifa: number } | null
   empresaNombre?: string | null
   items: ItemCheckout[]
   subtotal: number
@@ -140,6 +148,7 @@ export function paquetesDesdeItems(items: ItemCheckout[]): PaqueteCheckout[] {
         bodegaDireccion: item.bodegaDireccion,
         bodegaTelefono: item.bodegaTelefono,
         bodegaPermiteRetiro: Boolean(item.bodegaPermiteRetiro),
+        envioPropio: item.bodegaEnvioPropio ? { tarifa: Math.max(0, Number(item.bodegaEnvioPropioTarifa) || 0) } : null,
         empresaNombre: item.empresaNombre,
         items: [],
         subtotal: 0,
@@ -206,13 +215,55 @@ export function textoEnvioTotal(
   return formatPrice(estado.costoEnvio)
 }
 
-/** Opciones que ve el comprador para un paquete: un solo envío normal (GAM o fuera) y el rápido solo en GAM. */
-export function opcionesEnvioDestino(bodegaRetiro: BodegaRetiro | null, destinoGAM: boolean, pendiente: boolean): OpcionEnvio[] {
+/** Método de envío con el que arranca un paquete: el del negocio si entrega él mismo, si no el normal de HotClick. */
+export function metodoPorDefecto(paquete: { envioPropio?: { tarifa: number } | null }): string {
+  return paquete.envioPropio ? METODO_ENVIO_PROPIO : 'ENVIO_NORMAL_GAM'
+}
+
+/** Costo de envío de un paquete según el método elegido; el envío propio usa la tarifa que fijó el negocio. */
+export function costoEnvioPaquete(
+  paquete: { envioPropio?: { tarifa: number } | null },
+  metodo: string | undefined,
+): number {
+  if (metodo === METODO_ENVIO_PROPIO) return paquete.envioPropio ? Math.max(0, paquete.envioPropio.tarifa) : 0
+  return metodo ? SHIPPING_COSTS[metodo] ?? 0 : 0
+}
+
+/**
+ * Opciones que ve el comprador para un paquete: un solo envío normal (GAM o fuera) y el rápido solo en GAM.
+ * Si el negocio entrega él mismo, esa es la opción de envío (no se ofrece el de HotClick); el retiro sigue si existe.
+ */
+export function opcionesEnvioDestino(
+  bodegaRetiro: BodegaRetiro | null,
+  destinoGAM: boolean,
+  pendiente: boolean,
+  envioPropio: { tarifa: number } | null | undefined = null,
+): OpcionEnvio[] {
+  if (envioPropio) return opcionesEnvio(bodegaRetiro, envioPropio)
   const normalDescartado = destinoGAM || pendiente ? 'ENVIO_NORMAL_FUERA_GAM' : 'ENVIO_NORMAL_GAM'
   return opcionesEnvio(bodegaRetiro).filter((o) => o.value !== normalDescartado && !(o.value === 'ENVIO_RAPIDO' && !destinoGAM))
 }
 
-export function opcionesEnvio(bodegaRetiro: BodegaRetiro | null): OpcionEnvio[] {
+export function opcionesEnvio(bodegaRetiro: BodegaRetiro | null, envioPropio: { tarifa: number } | null | undefined = null): OpcionEnvio[] {
+  const retiro: OpcionEnvio[] = bodegaRetiro ? [{
+    value: 'RETIRO_EN_TIENDA',
+    label: `Retiro en ${bodegaRetiro.nombre}`,
+    sub: [bodegaRetiro.direccion, bodegaRetiro.telefono ? formatTelefonoCR(bodegaRetiro.telefono) : ''].filter(Boolean).join(' · ') || 'Gratis · Lo coordinamos al confirmar',
+    precio: 0,
+    badge: null,
+    needsAddress: false,
+  }] : []
+  if (envioPropio) {
+    // El negocio entrega él mismo: sin repartidor de HotClick. La tarifa es la de su bodega (el servidor la recalcula).
+    return [{
+      value: METODO_ENVIO_PROPIO,
+      label: 'Envío del negocio',
+      sub: 'El negocio te lo entrega y se comunica con vos para coordinar',
+      precio: Math.max(0, envioPropio.tarifa),
+      badge: null,
+      needsAddress: true,
+    }, ...retiro]
+  }
   // Orden del Figma (29:1248): normal, rápido, encomienda y, si la tienda lo permite, retiro al final.
   // H-89: los montos salen de SHIPPING_COSTS (los del ADMIN), los mismos que suma el total.
   return [
@@ -250,14 +301,7 @@ export function opcionesEnvio(bodegaRetiro: BodegaRetiro | null): OpcionEnvio[] 
       badge: null,
       needsAddress: true,
     },
-    ...(bodegaRetiro ? [{
-      value: 'RETIRO_EN_TIENDA',
-      label: `Retiro en ${bodegaRetiro.nombre}`,
-      sub: [bodegaRetiro.direccion, bodegaRetiro.telefono ? formatTelefonoCR(bodegaRetiro.telefono) : ''].filter(Boolean).join(' · ') || 'Gratis · Lo coordinamos al confirmar',
-      precio: 0,
-      badge: null,
-      needsAddress: false,
-    }] : []),
+    ...retiro,
   ]
 }
 

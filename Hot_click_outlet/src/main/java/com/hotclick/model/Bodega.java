@@ -58,6 +58,14 @@ public class Bodega extends BaseEntity {
     @Column(name = "permite_retiro_cliente", nullable = false)
     private Boolean permiteRetiroCliente = false;
 
+    /** Si el negocio entrega él mismo los pedidos de esta bodega (envío propio). */
+    @Column(name = "envio_propio", nullable = false)
+    private Boolean envioPropio = false;
+
+    /** Tarifa por viaje del envío propio, en colones. 0 = gratis. */
+    @Column(name = "envio_propio_tarifa_crc", nullable = false)
+    private Integer envioPropioTarifaCrc = 0;
+
     /** Si el negocio acepta pago en efectivo contra entrega para pedidos de esta bodega. */
     @Column(name = "acepta_efectivo", nullable = false)
     private Boolean aceptaEfectivo = false;
@@ -119,6 +127,10 @@ public class Bodega extends BaseEntity {
 
     public Boolean getPermiteRetiroCliente() { return permiteRetiroCliente != null ? permiteRetiroCliente : false; }
     public void setPermiteRetiroCliente(Boolean permiteRetiroCliente) { this.permiteRetiroCliente = permiteRetiroCliente; }
+    public Boolean getEnvioPropio() { return envioPropio != null ? envioPropio : false; }
+    public void setEnvioPropio(Boolean envioPropio) { this.envioPropio = envioPropio; }
+    public Integer getEnvioPropioTarifaCrc() { return envioPropioTarifaCrc != null ? envioPropioTarifaCrc : 0; }
+    public void setEnvioPropioTarifaCrc(Integer envioPropioTarifaCrc) { this.envioPropioTarifaCrc = envioPropioTarifaCrc; }
     public Boolean getAceptaEfectivo() { return aceptaEfectivo != null ? aceptaEfectivo : false; }
     public void setAceptaEfectivo(Boolean aceptaEfectivo) { this.aceptaEfectivo = aceptaEfectivo; }
 

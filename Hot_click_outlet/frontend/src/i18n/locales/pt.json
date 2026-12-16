@@ -1354,6 +1354,8 @@
       "envioNormalFueraSub": "{{envioFueraDesde}} a {{envioFueraHasta}} dias úteis · fora da GAM",
       "envioRapido": "Envio rápido",
       "envioRapidoSub": "{{envioRapidoDesde}} min a {{envioRapidoHasta}} horas · dentro da GAM",
+      "envioPropio": "Entrega do negócio",
+      "envioPropioSub": "O negócio entrega e entra em contato com você para combinar",
       "encomienda": "Encomenda",
       "encomiendaSub": "Conforme transportadora e destino",
       "retiro": "Retirada na loja",
@@ -2078,7 +2080,12 @@
       "ubicacion": {
         "retiroTitulo": "Os clientes podem retirar aqui",
         "retiroTexto": "Se você ativar, o checkout mostra a opção de retirada neste depósito.",
-        "retiroAria": "Permitir retirada de clientes neste depósito"
+        "retiroAria": "Permitir retirada de clientes neste depósito",
+        "envioPropioTitulo": "Eu mesmo faço a entrega",
+        "envioPropioTexto": "Se você ativar, o checkout mostra «Entrega do negócio» para este depósito e você entrega os pedidos (a HotClick não envia entregador).",
+        "envioPropioAria": "Ativar entrega própria neste depósito",
+        "envioPropioTarifa": "Tarifa por viagem (₡)",
+        "envioPropioTarifaAyuda": "Deixe 0 para entrega grátis. O cliente vê a tarifa antes de pagar."
       },
       "bodega": {
         "mapaTitulo": "Localização do depósito no mapa",
