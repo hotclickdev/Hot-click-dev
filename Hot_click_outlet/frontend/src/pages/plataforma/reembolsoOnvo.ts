@@ -4,6 +4,26 @@ import api from '@/services/api'
 /** Reembolso por ONVO (POST /api/admin/pedidos/{id}/reembolso-onvo). Solo ADMIN de plataforma. */
 export const reembolsoOnvoService = {
   reembolsar: (pedidoId: string) => api.post(`/admin/pedidos/${pedidoId}/reembolso-onvo`),
+  /** Cierra a mano un reembolso pendiente tras revisarlo en ONVO. DEVUELTO exige confirmado=true. */
+  resolver: (pedidoId: string, resultado: ResolucionReembolso) =>
+    api.post(`/admin/pedidos/${pedidoId}/reembolso-onvo/resolucion`, { resultado, confirmado: resultado === 'DEVUELTO' }),
+}
+
+export type ResolucionReembolso = 'DEVUELTO' | 'NO_DEVUELTO'
+
+/** Pedido en REEMBOLSO_PENDIENTE: el admin puede registrar lo que ONVO hizo. */
+export function esReembolsoPendiente(estado: string | null | undefined): boolean {
+  return (estado ?? '').trim().toUpperCase() === 'REEMBOLSO_PENDIENTE'
+}
+
+/** Textos de la hoja de confirmación de cada resolución, en el idioma activo. */
+export function confirmacionResolucion(r: ResolucionReembolso): { titulo: string; texto: string; cta: string } {
+  const k = r === 'DEVUELTO' ? 'devuelto' : 'noDevuelto'
+  return {
+    titulo: i18n.t(`reembolsoAdminUi.resolucion.${k}.titulo`),
+    texto: i18n.t(`reembolsoAdminUi.resolucion.${k}.texto`),
+    cta: i18n.t(`reembolsoAdminUi.resolucion.${k}.cta`),
+  }
 }
 
 /** S-049: textos de la hoja de confirmación en el idioma activo (es, en, pt). */
