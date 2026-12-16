@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { urlGoogleMaps, urlMapaIncrustado } from '@/utils/mapaGoogle'
 import { guardarPinBodega } from './bodegasVendedorApi'
-import MapaGoogleBodega from './MapaGoogleBodega'
+
+const MapaBodega = lazy(() => import('./MapaBodega'))
 
 type BodegaPin = {
   id: string
@@ -39,9 +40,9 @@ export default function PinBodegaLista({ bodega }: { bodega: BodegaPin }) {
         style={{ color: 'var(--hc-link)' }}
         onClick={() => setAbierto((v) => !v)}
       >
-        {hayPin ? 'Cambiar pin' : 'Marcar en Google Maps'}
+        {hayPin ? 'Cambiar pin' : 'Marcar en el mapa'}
       </button>
-      {abierto ? <MapaGoogleBodega latitud={lat} longitud={lng} onCambio={guardar} /> : null}
+      {abierto ? <Suspense fallback={null}><MapaBodega latitud={lat} longitud={lng} onCambio={guardar} /></Suspense> : null}
       {error ? <p className="text-sm text-hc-danger">{error}</p> : null}
     </div>
   )

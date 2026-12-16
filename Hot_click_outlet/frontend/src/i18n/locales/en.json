@@ -2083,6 +2083,21 @@
       "bodega": {
         "mapaTitulo": "Warehouse location on the map",
         "usarUbicacion": "Use my location",
+        "mapaPuntoTitulo": "Pickup point on the map",
+        "mapaAyuda": "Tap the map or drag the pin to the warehouse door. You can also use your location or type the coordinates.",
+        "mapaPinAlt": "Warehouse pickup point",
+        "mapaSinPin": "You have not set the point yet.",
+        "mapaPuntoFijado": "Point set. You can drag the pin to fine-tune it.",
+        "geoBuscando": "Finding your location…",
+        "geoNoSoportado": "This browser cannot share your location. Tap the map or type the coordinates.",
+        "geoInseguro": "Location only works on a secure (https) connection. Tap the map or type the coordinates.",
+        "geoDenegado": "Location permission was denied. Enable it in your browser site settings, or tap the map.",
+        "geoNoDisponible": "Your location could not be determined. Check that GPS is on or tap the map.",
+        "geoTiempo": "Finding your location took too long. Try again or tap the map.",
+        "geoDesconocido": "No valid location in Costa Rica was obtained. Tap the map to set the point.",
+        "latitud": "Latitude",
+        "longitud": "Longitude",
+        "coordenadaInvalida": "Enter valid Costa Rica coordinates, for example 9.9341 and -84.0795.",
         "encargadoPlaceholder": "E.g.: Sofía Vargas"
       },
       "planes": {
@@ -5552,9 +5567,23 @@
     }
   },
   "reembolsoAdmin": {
-    "sinpeManual": "This order was paid by SINPE Móvil through ONVO, and the ONVO API does not refund SINPE payments. Nothing was refunded. To refund the full amount, email ONVO with the order number and the amount paid; once ONVO confirms the refund, cancel the order."
+    "sinpeManual": "This order was paid by SINPE Móvil through ONVO, and the ONVO API does not refund SINPE payments. It is now pending refund: ONVO refunds it manually. Email ONVO with the order number and the amount paid (the full amount); once ONVO confirms the refund, record it as refunded on this order."
   },
   "reembolsoAdminUi": {
+    "resolucion": {
+      "devuelto": {
+        "boton": "ONVO already refunded the money",
+        "titulo": "Did ONVO already refund the money?",
+        "texto": "Confirm only if ONVO already refunded the full amount to the customer. This closes the order as cancelled, restocks the items and reverses the business credit. It cannot be undone.",
+        "cta": "Yes, it was refunded"
+      },
+      "noDevuelto": {
+        "boton": "ONVO did not refund",
+        "titulo": "Did ONVO not refund the money?",
+        "texto": "The order goes back to its previous (paid) state; no stock is restored and no credit is reversed.",
+        "cta": "Yes, it was not refunded"
+      }
+    },
     "confirmacion": {
       "titulo": "Refund the payment through ONVO?",
       "texto": "The customer gets the full amount back through ONVO, the order is cancelled and the stock goes back to inventory. This cannot be undone.",

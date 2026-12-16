@@ -10,7 +10,7 @@ import { formatPrice } from '@/utils/format'
 import useAuthStore from '@/store/authStore'
 import { HojaConfirmacion } from './HojaConfirmacion'
 import { useTranslation } from 'react-i18next'
-import { confirmacionReembolso, esSinpeManual, fechaPedido, mensajeReembolso, puedeReembolsarOnvo, reembolsoOnvoService } from './reembolsoOnvo'
+import { confirmacionReembolso, confirmacionResolucion, esReembolsoPendiente, esSinpeManual, fechaPedido, mensajeReembolso, puedeReembolsarOnvo, reembolsoOnvoService, type ResolucionReembolso } from './reembolsoOnvo'
 import { PlantillaSinpeManual } from './PlantillaSinpeManual'
 
 export default function PedidoDetalle() {
@@ -176,6 +176,7 @@ function Acciones({ id, fila, onCambio }: { id: string; fila: Fila; onCambio: ()
   const [confirmarReembolso, setConfirmarReembolso] = useState(false)
   const [avisoReembolso, setAvisoReembolso] = useState('')
   const [sinpeManual, setSinpeManual] = useState(false)
+  const [resolucion, setResolucion] = useState<ResolucionReembolso | null>(null)
   const { t } = useTranslation()
 
   async function reembolsarOnvo() {
@@ -185,6 +186,7 @@ function Acciones({ id, fila, onCambio }: { id: string; fila: Fila; onCambio: ()
     try {
       const r = await reembolsoOnvoService.reembolsar(id)
       setAvisoReembolso(mensajeReembolso(r, t('reembolsoAdminUi.listo')))
+      setSinpeManual(esSinpeManual(r))
       onCambio()
     } catch (err) {
       console.error(err)
@@ -193,6 +195,23 @@ function Acciones({ id, fila, onCambio }: { id: string; fila: Fila; onCambio: ()
     } finally {
       setOcupado(false)
       setConfirmarReembolso(false)
+    }
+  }
+
+  async function resolverReembolso(r: ResolucionReembolso) {
+    setOcupado(true)
+    setAvisoReembolso('')
+    try {
+      const res = await reembolsoOnvoService.resolver(id, r)
+      setAvisoReembolso(mensajeReembolso(res, t('reembolsoAdminUi.listo')))
+      onCambio()
+    } catch (err) {
+      console.error(err)
+      // 409 (p. ej. ya se resolvió): se muestra el mensaje del servidor.
+      setAvisoReembolso(mensajeReembolso(err))
+    } finally {
+      setOcupado(false)
+      setResolucion(null)
     }
   }
 
@@ -232,9 +251,19 @@ function Acciones({ id, fila, onCambio }: { id: string; fila: Fila; onCambio: ()
         {esAdmin && (
           <button type="button" className={BOTON_SECUNDARIO} disabled={ocupado} onClick={() => setConfirmarReembolso(true)}>{t('reembolsoAdminUi.boton')}</button>
         )}
+        {esAdmin && esReembolsoPendiente(texto(fila.estado)) && (
+          <>
+            <button type="button" className={BOTON_PRIMARIO} disabled={ocupado} onClick={() => setResolucion('DEVUELTO')}>{t('reembolsoAdminUi.resolucion.devuelto.boton')}</button>
+            <button type="button" className={BOTON_SECUNDARIO} disabled={ocupado} onClick={() => setResolucion('NO_DEVUELTO')}>{t('reembolsoAdminUi.resolucion.noDevuelto.boton')}</button>
+          </>
+        )}
         {avisoReembolso && <p className="text-sm text-hc-n-900" role="status">{avisoReembolso}</p>}
         {esAdmin && sinpeManual && (
           <PlantillaSinpeManual datos={{ numero: texto(fila.numero, id), monto: colones(fila.total), fecha: fechaPedido(texto(fila.fecha)) }} />
+        )}
+        {esAdmin && resolucion && (
+          <HojaConfirmacion {...confirmacionResolucion(resolucion)} ocupado={ocupado}
+            onConfirmar={() => void resolverReembolso(resolucion)} onCancelar={() => setResolucion(null)} />
         )}
         {esAdmin && confirmarReembolso && (
           <HojaConfirmacion {...confirmacionReembolso()} ocupado={ocupado}
