@@ -31,7 +31,7 @@ import java.util.Map;
 @Service
 public class TiendaRapidaService {
     /** Seguridad #469: mismo mensaje si el correo es de una cuenta o de una tienda (no revela cuál). */
-    static final String CORREO_NO_DISPONIBLE = "Ese correo no está disponible. Usá otro.";
+    static final String CORREO_NO_DISPONIBLE = "Ya existe una cuenta con ese correo. Iniciá sesión, usá «Olvidé mi contraseña» o probá con otro correo.";
 
 
     private final TiendaRapidaRepository rapidas;
