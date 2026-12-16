@@ -150,6 +150,18 @@ public class NotificacionNegocioEmailSender {
             log.error("No se pudo enviar email de cambio de cobro: {}", e.getClass().getSimpleName());
         }
     }
+
+    /** Recordatorio de la factura a HotClick. Nunca lanza: un correo que falla no frena el resto del lote. */
+    public void enviarRecordatorioFacturaHotclick(String correo, String nombre, String periodo, String fechaLimite,
+                                                  Integer montoCrc, int numero, int tope) {
+        try {
+            resendEmailService.send(correo, "Tu factura de la quincena a HotClick está pendiente",
+                negocioEmailBuilder.buildRecordatorioFacturaHotclick(nombre, periodo, fechaLimite, montoCrc, numero, tope));
+        } catch (Exception e) {
+            log.error("No se pudo enviar el recordatorio de factura: {}", e.getClass().getSimpleName());
+        }
+    }
+
     public void enviarAlertaSobreventaAdmin(String correoAdmin, Long pagoId, String numerosPedidos,
                                             Integer monto, String proveedor) {
         try {

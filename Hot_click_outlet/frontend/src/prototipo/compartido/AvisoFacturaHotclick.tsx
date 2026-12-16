@@ -23,7 +23,7 @@ export default function AvisoFacturaHotclick({ to, className = '' }: Readonly<{ 
   return (
     <section aria-label="Factura a HotClick"
       className={`flex w-full flex-wrap items-center gap-3 rounded-[14px] border border-hc-n-200 bg-hc-surface p-4 ${className}`}>
-      <p className="min-w-0 flex-1 text-sm font-bold text-hc-n-900">{textoAvisoPanel(pendiente.diasRestantes)}</p>
+      <p className="min-w-0 flex-1 text-sm font-bold text-hc-n-900">{textoAvisoPanel(pendiente.diasRestantes, pendiente.estado)}</p>
       <Link to={to}
         className="inline-flex h-12 items-center justify-center rounded-xl bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-4 text-[15px] font-semibold text-white">
         Subir factura

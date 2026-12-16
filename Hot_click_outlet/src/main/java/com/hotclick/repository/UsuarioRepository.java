@@ -122,6 +122,17 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     @Query("SELECT DISTINCT u FROM Usuario u LEFT JOIN FETCH u.roles WHERE u.empresa.id = :empresaId ORDER BY u.id DESC")
     List<Usuario> findByEmpresaIdConRoles(@Param("empresaId") Long empresaId);
 
+    /**
+     * Correo y nombre del emprendedor activo de varios negocios en una sola consulta: [empresaId, correo, nombre].
+     * Para avisos en lote (recordatorio de la factura a HotClick); sin N+1.
+     */
+    @Query("""
+        SELECT u.empresa.id, u.correo, u.nombre FROM Usuario u JOIN u.roles r
+        WHERE u.empresa.id IN :empresaIds AND r.nombreRol = 'EMPRENDEDOR' AND u.estado = 1
+        ORDER BY u.id ASC
+        """)
+    List<Object[]> contactosEmprendedor(@Param("empresaIds") java.util.Collection<Long> empresaIds);
+
     @Query("SELECT COUNT(u) FROM Usuario u WHERE u.twoFactorEnabled = true AND u.estado = 1")
     long countWith2FAEnabled();
 
