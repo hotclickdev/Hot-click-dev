@@ -3,8 +3,9 @@ import { useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import QrPagina from '@/features/qr-negocio/QrPagina'
 import { formatPrice } from '@/utils/format'
+import CobroQrParada from '@/features/repartidor/CobroQrParada'
 import {
-  MOTIVO_MAX, fechaRuta, leerColones, ordenarParadas, repartidorService, urlMapaDireccion, urlWhatsapp,
+  MOTIVO_MAX, estadoCobroQr, fechaRuta, leerColones, ordenarParadas, repartidorService, urlMapaDireccion, urlWhatsapp,
   type Parada, type RutaPublica,
 } from '@/features/repartidor/rutasReparto'
 
@@ -59,7 +60,9 @@ function ParadaTarjeta({ token, parada, alCambiar }: Readonly<{ token: string; p
   const [valor, setValor] = useState('')
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
-  const pendiente = parada.resultado === 'PENDIENTE'
+  const qr = estadoCobroQr(parada)
+  // M-QR: con un QR abierto la parada no se cierra ni se reporta efectivo hasta que se pague o se cancele.
+  const pendiente = parada.resultado === 'PENDIENTE' && qr !== 'abierto'
   const direccion = [parada.direccion.texto, parada.direccion.referencias].filter(Boolean).join(' · ')
   const waComprador = urlWhatsapp(parada.comprador.telefono)
   const telComprador = parada.comprador.telefono?.replace(/[^\d+]/g, '')
@@ -105,14 +108,16 @@ function ParadaTarjeta({ token, parada, alCambiar }: Readonly<{ token: string; p
         </span>
       </div>
 
-      {parada.cobrarEfectivo > 0 ? (
+      {parada.cobrarEfectivo > 0 && qr !== 'pagado' && (
         <p className="mt-3 rounded-[12px] bg-hc-warning-bg px-3 py-2 text-hc-n-900">
           <span className="block text-xs font-semibold">{t('repartidorRuta.cobrar')}</span>
           <span className="font-display text-[24px] font-extrabold">{formatPrice(parada.cobrarEfectivo)}</span>
         </p>
-      ) : (
+      )}
+      {parada.cobrarEfectivo <= 0 && qr !== 'pagado' && (
         <p className="mt-3 rounded-[12px] bg-hc-success-bg px-3 py-2 text-sm font-semibold text-hc-success-text">{t('repartidorRuta.yaPagado')}</p>
       )}
+      {qr && <CobroQrParada token={token} parada={parada} alCambiar={alCambiar} />}
 
       <section className="mt-3 text-sm text-hc-n-900">
         <h2 className="text-xs font-semibold text-hc-n-600">{t('repartidorRuta.comprador')}</h2>

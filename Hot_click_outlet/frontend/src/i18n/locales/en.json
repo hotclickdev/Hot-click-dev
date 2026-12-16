@@ -5613,5 +5613,23 @@
     "texto": "You signed in with Google as a shopper. For security, managing requires your password.",
     "boton": "Sign in with password",
     "aviso": "Enter your password to start managing."
+  },
+  "repartidorCobroQr": {
+    "boton": "Charge by QR",
+    "generando": "Creating QR…",
+    "ayuda": "If the buyer doesn't want to pay cash, show them a payment QR. They pay ONVO directly.",
+    "titulo": "Ask the buyer to scan the QR",
+    "altQr": "QR code of the payment link",
+    "abrirEnlace": "Open the payment link",
+    "esperando": "Waiting for payment. This screen updates by itself.",
+    "vence": "The QR expires at {{hora}}",
+    "actualizar": "They paid, check",
+    "cancelar": "Cancel QR",
+    "cancelarAyuda": "If they don't pay, cancel the QR and collect cash or mark «Could not deliver».",
+    "pagado": "Paid by QR. Just deliver, don't collect cash.",
+    "errorFrecuencia": "Wait a minute before creating another QR.",
+    "errorNoDisponible": "This order can't be charged by QR right now. Collect cash.",
+    "errorCancelar": "The QR couldn't be cancelled: the buyer may have already paid. Check again.",
+    "errorCrear": "Couldn't complete it. Check your connection and try again."
   }
 }

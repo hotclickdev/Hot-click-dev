@@ -98,6 +98,22 @@ public class PedidoPagoManualService {
     @Autowired private CompanyScope companyScope;
     @Autowired private AutocompraNegocioGuard autocompraGuard;
     @PersistenceContext private EntityManager entityManager;
+    /** M-QR: con un cobro por QR de ONVO abierto no se confirma efectivo (evita el doble cobro). */
+    @Autowired(required = false) private com.hotclick.repository.CobroQrParadaRepository cobrosQr;
+
+    public static final String MENSAJE_COBRO_QR_ABIERTO =
+        "Este pedido tiene un cobro por QR abierto en la ruta del repartidor: no se puede confirmar efectivo hasta que "
+            + "se cancele o venza.";
+
+    /**
+     * Quien llama tiene el pedido bloqueado (FOR UPDATE), igual que la creación del QR: las dos cosas no se cruzan.
+     */
+    private void exigirSinCobroQrAbierto(Pedido pedido) {
+        if (cobrosQr != null && pedido.getId() != null
+                && cobrosQr.existsByPedidoIdAndEstado(pedido.getId(), com.hotclick.model.CobroQrParada.CREADO)) {
+            throw new IllegalStateException(MENSAJE_COBRO_QR_ABIERTO);
+        }
+    }
 
     /**
      * Confirma el pago de {@code pedido} (que está en un estado sin pago confirmado). Deja el pedido
@@ -111,6 +127,7 @@ public class PedidoPagoManualService {
         if (!METODOS_MANUALES.contains(metodo)) {
             throw new IllegalArgumentException(MENSAJE_METODO_NO_MANUAL);
         }
+        exigirSinCobroQrAbierto(pedido);
         // S-041: sin Pago previo la contra entrega de Envío Normal tampoco la confirma el negocio, solo el ADMIN.
         if (pagoOpt.isEmpty()) verificarSinContraEntregaNormal(pedido);
 
@@ -224,6 +241,7 @@ public class PedidoPagoManualService {
         if (!Constants.PEDIDO_ENTREGADO.equals(PedidoEstadoMaquina.normalizarActual(pedido.getEstadoPedido()))) {
             throw new IllegalArgumentException("Solo se confirma el efectivo de un pedido ya entregado.");
         }
+        exigirSinCobroQrAbierto(pedido);
         Optional<Pago> pagoOpt = pagoSinPasarela(pedido);
         if (pagoOpt.isPresent() && Constants.PAGO_CAPTURADO.equals(pagoOpt.get().getEstadoPago())) {
             throw new IllegalStateException("El efectivo de este pedido ya fue confirmado.");

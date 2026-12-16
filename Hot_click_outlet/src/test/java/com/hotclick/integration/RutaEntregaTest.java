@@ -39,6 +39,7 @@ class RutaEntregaTest extends BaseIntegrationTest {
     @Autowired private BodegaRepository bodegaRepository;
     @Autowired private RutaEntregaRepository rutaRepository;
     @Autowired private RutaEntregaPedidoRepository paradaRepository;
+    @Autowired private CobroQrParadaRepository cobroQrRepository;
 
     private Empresa empresa;
     private Bodega bodega;
@@ -79,6 +80,7 @@ class RutaEntregaTest extends BaseIntegrationTest {
 
     @AfterEach
     void tearDown() {
+        cobroQrRepository.deleteAll();
         paradaRepository.deleteAll();
         rutaRepository.deleteAll();
         pagoRepository.deleteAll();
@@ -142,7 +144,9 @@ class RutaEntregaTest extends BaseIntegrationTest {
         assertThat(campos(data)).containsExactlyInAnyOrder("repartidor", "fecha", "paradas");
         JsonNode p1 = data.get("paradas").get(0);
         assertThat(campos(p1)).containsExactlyInAnyOrder("pedidoId", "numeroPedido", "orden", "resultado",
-            "comprador", "direccion", "negocio", "cobrarEfectivo");
+            "comprador", "direccion", "negocio", "cobrarEfectivo", "cobroQr");
+        // M-QR: sin cobro por QR el campo va vacío (nunca ids internos ni la sesión de ONVO).
+        assertThat(p1.get("cobroQr").isNull()).isTrue();
         assertThat(campos(p1.get("comprador"))).containsExactlyInAnyOrder("nombre", "telefono");
         assertThat(campos(p1.get("direccion"))).containsExactlyInAnyOrder("texto");
         assertThat(campos(p1.get("negocio"))).containsExactlyInAnyOrder("nombre", "telefono", "direccionRecogida");
@@ -271,6 +275,33 @@ class RutaEntregaTest extends BaseIntegrationTest {
         crear(pagado1.getId(), pagado2.getId());
         mockMvc.perform(post("/api/admin/rutas/999999/revocar").header("Authorization", adminToken))
             .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("M-QR: cobro por QR es público por token (sin 401), 404 con token ajeno o revocado, 409 si ya está pagado")
+    void cobroQrPorToken() throws Exception {
+        MvcResult r = crear(pagado1.getId());
+        String token = token(r);
+        String tokenB = token(crear(pagado2.getId()));
+
+        // Ya pagado (tarjeta): no hay efectivo que cobrar por QR.
+        mockMvc.perform(post("/api/repartidor/" + token + "/pedidos/" + pagado1.getId() + "/cobro-qr"))
+            .andExpect(status().isConflict());
+        // Token de otra ruta y token inexistente: el mismo 404.
+        mockMvc.perform(post("/api/repartidor/" + tokenB + "/pedidos/" + pagado1.getId() + "/cobro-qr"))
+            .andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/repartidor/token-que-no-existe/pedidos/" + pagado1.getId() + "/cobro-qr/cancelar"))
+            .andExpect(status().isNotFound());
+        // Sin QR abierto no hay nada que cancelar.
+        mockMvc.perform(post("/api/repartidor/" + token + "/pedidos/" + pagado1.getId() + "/cobro-qr/cancelar"))
+            .andExpect(status().isConflict());
+        // Ruta revocada: 404.
+        long id = OM.readTree(r.getResponse().getContentAsString()).get("data").get("id").asLong();
+        mockMvc.perform(post("/api/admin/rutas/" + id + "/revocar").header("Authorization", adminToken))
+            .andExpect(status().isOk());
+        mockMvc.perform(post("/api/repartidor/" + token + "/pedidos/" + pagado1.getId() + "/cobro-qr"))
+            .andExpect(status().isNotFound());
+        assertThat(cobroQrRepository.count()).isZero();
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────

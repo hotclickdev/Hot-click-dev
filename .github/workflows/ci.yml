@@ -348,6 +348,13 @@ jobs:
         if: always()
         run: python3 scripts/ci/payout-tipo-pg-surefire.py Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.migration.PayoutActivoPorTipoFlywayPostgresTest.xml "$RUNNER_TEMP/payout-tipo-pg-inicio"
 
+      # M-QR (V278): cobro por QR de paradas, un QR abierto por pedido. Flyway V277 sintetico -> V278 en PostgreSQL real.
+      - name: CobroQrParadaFlywayPostgresTest (V278, cobro por QR del repartidor)
+        if: always()
+        run: mvn -f Hot_click_outlet/pom.xml -Dtest=CobroQrParadaFlywayPostgresTest test --no-transfer-progress
+        env:
+          HC_PG_TEST_URL: jdbc:postgresql://127.0.0.1:5432/hotclick_qa_alta?user=hotclick_qa&password=hotclick_qa
+
   frontend:
     name: Build React
     runs-on: ubuntu-latest

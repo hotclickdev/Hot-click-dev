@@ -5616,5 +5616,23 @@
     "texto": "Você entrou com o Google como comprador. Por segurança, para administrar é pedida a sua senha.",
     "boton": "Entrar com senha",
     "aviso": "Digite sua senha para entrar e administrar."
+  },
+  "repartidorCobroQr": {
+    "boton": "Cobrar por QR",
+    "generando": "Gerando QR…",
+    "ayuda": "Se o comprador não quiser pagar em dinheiro, mostre um QR de pagamento. Ele paga direto à ONVO.",
+    "titulo": "Peça ao comprador para escanear o QR",
+    "altQr": "Código QR do link de pagamento",
+    "abrirEnlace": "Abrir o link de pagamento",
+    "esperando": "Aguardando o pagamento. Esta tela se atualiza sozinha.",
+    "vence": "O QR vence às {{hora}}",
+    "actualizar": "Já pagou, verificar",
+    "cancelar": "Cancelar QR",
+    "cancelarAyuda": "Se não pagar, cancele o QR e cobre em dinheiro ou marque «Não consegui entregar».",
+    "pagado": "Pago por QR. Só entregar, não cobre em dinheiro.",
+    "errorFrecuencia": "Espere um minuto antes de gerar outro QR.",
+    "errorNoDisponible": "Este pedido não pode ser cobrado por QR agora. Cobre em dinheiro.",
+    "errorCancelar": "Não foi possível cancelar o QR: o comprador pode já ter pago. Verifique de novo.",
+    "errorCrear": "Não foi possível concluir. Verifique sua conexão e tente de novo."
   }
 }

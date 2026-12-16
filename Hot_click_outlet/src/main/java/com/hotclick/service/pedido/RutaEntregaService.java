@@ -1,11 +1,13 @@
 package com.hotclick.service.pedido;
 
 import com.hotclick.model.Bodega;
+import com.hotclick.model.CobroQrParada;
 import com.hotclick.model.Empresa;
 import com.hotclick.model.Pedido;
 import com.hotclick.model.RutaEntrega;
 import com.hotclick.model.RutaEntregaPedido;
 import com.hotclick.model.Usuario;
+import com.hotclick.repository.CobroQrParadaRepository;
 import com.hotclick.repository.PedidoRepository;
 import com.hotclick.repository.RutaEntregaPedidoRepository;
 import com.hotclick.repository.RutaEntregaRepository;
@@ -96,6 +98,15 @@ public class RutaEntregaService {
         this.appUrl = appUrl.endsWith("/") ? appUrl.substring(0, appUrl.length() - 1) : appUrl;
     }
 
+    /** M-QR: cobros por QR de las paradas (opcional para no tocar el constructor de las pruebas existentes). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private CobroQrParadaRepository cobrosQr;
+
+    void setCobrosQrParaTest(CobroQrParadaRepository r) { this.cobrosQr = r; }
+
+    static final String MSG_QR_ABIERTO =
+        "Hay un cobro por QR abierto en esta parada: esperá el pago o cancelá el QR antes de cerrar la parada.";
+
     // ── Contrato ─────────────────────────────────────────────────────────────────────────────
 
     public record CrearRutaRequest(String nombreRepartidor, String telefonoWhatsapp, List<Long> pedidoIds) {}
@@ -115,8 +126,18 @@ public class RutaEntregaService {
 
     public record Negocio(String nombre, String telefono, String direccionRecogida) {}
 
+    /**
+     * M-QR: cobro por QR de la parada. estado ABIERTO (url, monto, expiraEn) o PAGADO (solo entregar).
+     * Sin ids internos ni id de sesión de ONVO.
+     */
+    public record CobroQrPublico(String estado, String url, Integer monto, LocalDateTime expiraEn) {
+        public static final String ABIERTO = "ABIERTO";
+        public static final String PAGADO = "PAGADO";
+    }
+
     public record ParadaPublica(Long pedidoId, String numeroPedido, Integer orden, String resultado,
-                                Comprador comprador, Direccion direccion, Negocio negocio, long cobrarEfectivo) {}
+                                Comprador comprador, Direccion direccion, Negocio negocio, long cobrarEfectivo,
+                                CobroQrPublico cobroQr) {}
 
     public record RutaPublica(String repartidor, LocalDate fecha, List<ParadaPublica> paradas) {}
 
@@ -202,8 +223,37 @@ public class RutaEntregaService {
 
     @Transactional(readOnly = true)
     public Optional<RutaPublica> verPorToken(String token) {
-        return rutaActiva(token).map(r -> new RutaPublica(r.getNombreRepartidor(), r.getCreadaEn().toLocalDate(),
-            r.getParadas().stream().map(this::paradaPublica).toList()));
+        return rutaActiva(token).map(r -> {
+            Map<Long, CobroQrPublico> qr = cobrosQrDe(r);
+            return new RutaPublica(r.getNombreRepartidor(), r.getCreadaEn().toLocalDate(),
+                r.getParadas().stream().map(p -> paradaPublica(p, qr.get(p.getPedido().getId()))).toList());
+        });
+    }
+
+    /** M-QR: el QR abierto o pagado de cada parada de la ruta (pagado gana). Sin repositorio, ninguno. */
+    private Map<Long, CobroQrPublico> cobrosQrDe(RutaEntrega r) {
+        if (cobrosQr == null || r.getParadas().isEmpty()) return Map.of();
+        List<Long> ids = r.getParadas().stream().map(p -> p.getPedido().getId()).toList();
+        Map<Long, CobroQrPublico> porPedido = new java.util.HashMap<>();
+        for (CobroQrParada c : cobrosQr.findByPedidoIdInAndEstadoIn(ids, List.of(CobroQrParada.CREADO, CobroQrParada.PAGADO))) {
+            if (CobroQrParada.PAGADO.equals(c.getEstado())) {
+                porPedido.put(c.getPedidoId(), new CobroQrPublico(CobroQrPublico.PAGADO, null, c.getMontoCrc(), null));
+            } else {
+                porPedido.putIfAbsent(c.getPedidoId(), vistaAbierta(c));
+            }
+        }
+        return porPedido;
+    }
+
+    static CobroQrPublico vistaAbierta(CobroQrParada c) {
+        return new CobroQrPublico(CobroQrPublico.ABIERTO, c.getUrl(), c.getMontoCrc(), c.getExpiraEn());
+    }
+
+    /** M-QR: 400 si la parada tiene un QR abierto (no se cierra ni se reporta efectivo hasta que se pague o se cancele). */
+    private void exigirSinQrAbierto(Long pedidoId) {
+        if (cobrosQr != null && cobrosQr.existsByPedidoIdAndEstado(pedidoId, CobroQrParada.CREADO)) {
+            throw new IllegalArgumentException(MSG_QR_ABIERTO);
+        }
     }
 
     /** @return false si el token o la parada no valen (404 idéntico). Repetirlo sobre una parada entregada no cambia nada. */
@@ -218,9 +268,13 @@ public class RutaEntregaService {
         }
         Pedido pedido = pedidoRepository.findById(pedidoId).orElse(null);
         if (pedido == null) return false;
+        exigirSinQrAbierto(pedidoId);
         if (AggregatorService.esContraEntregaEnvioNormal(pedido) && !despachoVerificador.pagoVerificado(pedido)) {
             // S-041: el mensajero cobra al entregar; el efectivo lo confirma después el ADMIN (eso acredita al negocio).
             pedidoService.entregarContraEntregaPorRepartidor(pedidoId);
+            // M-QR: se vuelve a mirar con el pedido ya bloqueado (FOR UPDATE en PedidoService, misma transacción): si
+            // en el medio se creó un QR, la excepción revierte la entrega.
+            exigirSinQrAbierto(pedidoId);
         } else {
             // Pago ya verificado (p. ej. tarjeta): sigue la máquina de estados normal (despachado y luego entregado).
             if (!Constants.PEDIDO_ENVIADO.equals(PedidoEstadoMaquina.normalizarActual(pedido.getEstadoPedido()))) {
@@ -249,6 +303,7 @@ public class RutaEntregaService {
         if (RutaEntregaPedido.ENTREGADO.equals(p.getResultado())) {
             throw new IllegalArgumentException("Esta parada ya está marcada como entregada.");
         }
+        exigirSinQrAbierto(pedidoId);
         p.setResultado(RutaEntregaPedido.NO_ENTREGADO);
         p.setMotivo(limpio);
         p.setActualizadoEn(ahora());
@@ -264,15 +319,23 @@ public class RutaEntregaService {
         return rutaRepository.findByTokenHash(hash(token)).filter(r -> r.activaEn(ahora));
     }
 
+    /**
+     * M-QR: la parada del pedido dentro de la ruta del token, solo si la ruta está activa (no revocada ni vencida).
+     * Vacío si el token no vale o el pedido no es de esa ruta. Corre en la transacción de quien llama.
+     */
+    Optional<RutaEntregaPedido> paradaActiva(String token, Long pedidoId) {
+        return paradaDeToken(token, pedidoId);
+    }
+
     private Optional<RutaEntregaPedido> paradaDeToken(String token, Long pedidoId) {
         if (pedidoId == null) return Optional.empty();
         return rutaActiva(token).flatMap(r -> paradaRepository.deRuta(r.getId(), pedidoId));
     }
 
-    private ParadaPublica paradaPublica(RutaEntregaPedido parada) {
+    private ParadaPublica paradaPublica(RutaEntregaPedido parada, CobroQrPublico qr) {
         Pedido p = parada.getPedido();
         return new ParadaPublica(p.getId(), p.getNumeroPedido(), parada.getOrden(), parada.getResultado(),
-            comprador(p), new Direccion(p.getDireccionEntrega()), negocio(p), cobrarEfectivo(p));
+            comprador(p), new Direccion(p.getDireccionEntrega()), negocio(p), cobrarEfectivo(p), qr);
     }
 
     private static Comprador comprador(Pedido p) {
