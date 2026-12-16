@@ -119,7 +119,7 @@ public class SeguimientoPedidoPublicoService {
             .filter(p -> visible(p) && puedeConfirmar(p))
             .toList();
         if (notificacionesPago != null) notificacionesPago.confirmarRecibidoGrupo(pendientes);
-        pedidoRepository.saveAll(pendientes);
+        // Los pedidos están gestionados por la transacción: el cambio se guarda al confirmar (sin save explícito).
         return Optional.of(!pendientes.isEmpty());
     }
 
