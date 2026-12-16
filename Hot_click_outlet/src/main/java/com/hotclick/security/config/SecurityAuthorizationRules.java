@@ -149,6 +149,7 @@ final class SecurityAuthorizationRules {
             .requestMatchers(POST, "/api/public/tienda-rapida/**").permitAll()
             // Seguimiento de pedido sin cuenta — solo lectura por token aleatorio (nunca por id)
             .requestMatchers(GET,  "/api/public/pedidos/seguimiento/*").permitAll()
+            .requestMatchers(POST, "/api/public/pedidos/seguimiento/*/confirmar-recibido").permitAll()
             // Estado de retiro por token aleatorio — solo {estado, tienda}
             .requestMatchers(GET,  "/api/public/retiro/*").permitAll()
             // Ruta del repartidor por enlace: el token ES la credencial (RepartidorPublicController)

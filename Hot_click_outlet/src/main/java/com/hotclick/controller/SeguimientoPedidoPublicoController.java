@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -25,6 +26,18 @@ public class SeguimientoPedidoPublicoController {
 
     public SeguimientoPedidoPublicoController(SeguimientoPedidoPublicoService seguimientoService) {
         this.seguimientoService = seguimientoService;
+    }
+
+    /** El comprador confirma que recibió un pedido de envío propio; libera el dinero al negocio. Idempotente. */
+    @PostMapping("/{token}/confirmar-recibido")
+    public ResponseEntity<ResponseDTO> confirmarRecibido(@PathVariable String token) {
+        return seguimientoService.confirmarRecibido(token)
+            .map(hecho -> ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(ResponseDTO.success(hecho ? "Gracias, confirmamos que recibiste tu pedido." : "No hay nada pendiente de confirmar.", hecho)))
+            .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .cacheControl(CacheControl.noStore())
+                .body(ResponseDTO.error(MSG_NO_DISPONIBLE)));
     }
 
     @GetMapping("/{token}")

@@ -18,6 +18,11 @@ export type SeguimientoPaquete = {
   courier?: 'CORREOS_CR' | 'ENTREGA_DIRECTA' | null
   urlRastreo?: string | null
   productos?: SeguimientoProducto[]
+  /** Entrega el propio negocio. */
+  envioPropio?: boolean
+  /** Ya entregado por el negocio y falta que el comprador confirme que recibió. */
+  puedeConfirmarRecibido?: boolean
+  recibidoConfirmado?: boolean
 }
 
 export type SeguimientoPedido = {
@@ -32,4 +37,7 @@ export const seguimientoPedidoService = {
   /** Público: el token viene del enlace del correo. 404 si no existe (mensaje genérico). */
   porToken: (token: string) =>
     api.get(`/public/pedidos/seguimiento/${encodeURIComponent(token)}`),
+  /** Público: el comprador confirma que recibió un pedido de envío propio (libera el dinero al negocio). */
+  confirmarRecibido: (token: string) =>
+    api.post(`/public/pedidos/seguimiento/${encodeURIComponent(token)}/confirmar-recibido`),
 }

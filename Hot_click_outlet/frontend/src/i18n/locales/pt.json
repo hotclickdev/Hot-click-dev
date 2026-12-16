@@ -4144,6 +4144,10 @@
       "paquetes_other": "{{count}} pacotes",
       "entregados_one": "{{count}} entregue",
       "entregados_other": "{{count}} entregues",
+      "confirmarRecibidoTitulo": "Confirme que recebeu seu pedido",
+      "confirmarRecibidoTexto": "O negócio marcou seu pedido como entregue. Quando você confirmar que recebeu, o dinheiro é liberado ao negócio. Se algo não chegou, não confirme e fale conosco.",
+      "confirmarRecibidoCta": "Já recebi meu pedido",
+      "confirmarRecibidoError": "Não conseguimos confirmar. Tente novamente em instantes.",
       "paquete": "Pacote {{numero}} · {{tienda}}",
       "saleDe": "Sai de {{origen}}",
       "estado": {
