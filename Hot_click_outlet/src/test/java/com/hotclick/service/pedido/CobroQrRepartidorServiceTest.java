@@ -63,7 +63,7 @@ import static org.mockito.Mockito.when;
 @DisplayName("M-QR: cobro por QR de ONVO en la ruta del repartidor")
 class CobroQrRepartidorServiceTest {
 
-    private static final String TOKEN = "token-de-la-ruta";
+    private static final String TOKEN = "tok-ruta";
     private static final LocalDateTime AHORA = LocalDateTime.of(2026, 12, 15, 10, 0);
     private static final long MONTO = 15_000;
 

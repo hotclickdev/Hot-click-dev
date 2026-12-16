@@ -106,8 +106,9 @@ public class CobroQrParadaEscritor {
                 .filter(u -> u.getCreadoEn() != null && u.getCreadoEn().isAfter(ahora.minusSeconds(FRECUENCIA_SEGUNDOS)))
                 .ifPresent(u -> { throw new CobroQrFrecuenciaException(); });
         }
+        CobroQrParada vencido = abierto.orElse(null);
         return Optional.of(new Prevalidacion(p.getId(), rutaId, monto, p.getNumeroPedido(), null,
-            abierto.map(CobroQrParada::getId).orElse(null), abierto.map(CobroQrParada::getOnvoSessionId).orElse(null)));
+            vencido == null ? null : vencido.getId(), vencido == null ? null : vencido.getOnvoSessionId()));
     }
 
     /**
