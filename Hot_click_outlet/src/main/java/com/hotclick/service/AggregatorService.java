@@ -124,6 +124,33 @@ public class AggregatorService {
     }
 
     /**
+     * Ajuste por envío propio (decisión del dueño): si ONVO retuvo su comisión sobre el total cobrado y el pedido es de
+     * envío propio, esa comisión sobre el envío le corresponde al negocio. Al entregar se le acredita
+     * {@code redondeo(feePct × envío / 100)} y la plataforma asume el costo. Solo tarjeta con retención ONVO confirmada:
+     * efectivo, cobro de prueba, retención por revisar y la rama normal no generan nada. Idempotente.
+     *
+     * @return monto acreditado en esta llamada (0 si no corresponde o ya estaba).
+     */
+    @Transactional
+    public long acreditarAjusteEnvioPropio(Pedido pedido) {
+        if (pedido == null || !com.hotclick.service.envio.EnvioPropio.esEntregaPropia(pedido)) return 0L;
+        Long empresaId = pedido.getEmpresaId();
+        if (empresaId == null || pedido.isEsPrueba() || esCobroEnEfectivo(pedido)) return 0L;
+        long envio = pedido.getCostoEnvio() != null ? pedido.getCostoEnvio() : 0L;
+        if (envio <= 0) return 0L;
+        if (retencionPorRevisar(pedido.getId())) return 0L;
+        BigDecimal pct = retencionOnvoPct(pedido.getId()).orElse(null);
+        long monto = com.hotclick.service.envio.EnvioPropio.ajusteComisionEnvio(pct, envio);
+        if (monto <= 0) return 0L;
+        boolean acreditado = walletService.acreditarAjusteEnvioPropio(empresaId, monto, pedido.getId());
+        if (acreditado) {
+            log.info("[aggregator] Ajuste envío propio pedido={} empresa={} envio=₡{} fee={}% ajuste=₡{} (lo asume la plataforma)",
+                pedido.getId(), empresaId, envio, pct, monto);
+        }
+        return acreditado ? monto : 0L;
+    }
+
+    /**
      * Variante asíncrona con DLQ. Desde QA-B02-5 la confirmación de pagos usa
      * {@link #acreditarVentaEnTransaccion} (atómica); esta queda para reprocesos fuera de la confirmación.
      *

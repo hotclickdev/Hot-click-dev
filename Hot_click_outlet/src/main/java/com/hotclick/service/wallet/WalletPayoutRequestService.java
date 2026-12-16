@@ -57,7 +57,8 @@ public class WalletPayoutRequestService {
         // S-029: el saldo disponible no baja con una devolución de una venta ya liquidada (el CHECK impide negativos),
         // así que el tope real del retiro es lo que el ledger todavía le debe al negocio: ventas menos devoluciones.
         long neto = txRepo.netoSinLiquidar(empresaId, List.of(
-            WalletTransaccion.CREDITO_VENTA, WalletTransaccion.DEVOLUCION, WalletTransaccion.AJUSTE_MANUAL));
+            WalletTransaccion.CREDITO_VENTA, WalletTransaccion.DEVOLUCION, WalletTransaccion.AJUSTE_MANUAL,
+            WalletTransaccion.AJUSTE_ENVIO_PROPIO, WalletTransaccion.REVERSA_ENVIO_PROPIO));
         if (monto > neto) {
             throw new IllegalStateException("Saldo insuficiente para procesar el retiro de ₡" + String.format("%,d", monto)
                 + ": tenés devoluciones pendientes que se descuentan de tus ventas.");

@@ -16,6 +16,7 @@ const CLAVES_OPCION: Record<string, { titulo: string; sub?: string }> = {
   ENVIO_NORMAL_GAM: { titulo: 'envioNormal', sub: 'envioNormalSub' },
   ENVIO_NORMAL_FUERA_GAM: { titulo: 'envioNormal', sub: 'envioNormalFueraSub' },
   ENVIO_RAPIDO: { titulo: 'envioRapido', sub: 'envioRapidoSub' },
+  ENVIO_PROPIO_NEGOCIO: { titulo: 'envioPropio', sub: 'envioPropioSub' },
   ENCOMIENDA_PROPIA: { titulo: 'encomienda', sub: 'encomiendaSub' },
   RETIRO_EN_TIENDA: { titulo: 'retiro' },
 }
@@ -127,7 +128,7 @@ function CampoEncomienda({ paquete, escritorio, valor, onCambiar }: { paquete: P
 /** Opciones de entrega de un paquete; también la usa el pago de un encargo cotizado (H-80). */
 export function PaqueteEntrega({ paquete, numero, escritorio, metodo, varios, destinoGAM, destinoPendiente, onElegir, encomienda, onEncomienda }: PaqueteEntregaProps) {
   const { t } = useTranslation()
-  const opciones = opcionesEnvioDestino(bodegaRetiroDePaquete(paquete), destinoGAM, destinoPendiente)
+  const opciones = opcionesEnvioDestino(bodegaRetiroDePaquete(paquete), destinoGAM, destinoPendiente, paquete.envioPropio)
   const negocio = nombreVendedor(paquete)
   const titulo = negocio ? t('cart.paquete', { n: numero, negocio }) : t('cart.paqueteSinNegocio', { n: numero })
   const conteo = t('cart.paqueteProductos', { count: paquete.items.length })

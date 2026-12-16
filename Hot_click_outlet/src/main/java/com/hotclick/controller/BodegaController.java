@@ -68,6 +68,8 @@ public class BodegaController {
             m.put("distrito", b.getDistrito());
             m.put("permiteRetiroCliente", b.getPermiteRetiroCliente());
             m.put("aceptaEfectivo", b.getAceptaEfectivo());
+            m.put("envioPropio", b.getEnvioPropio());
+            m.put("envioPropioTarifaCrc", b.getEnvioPropioTarifaCrc());
             m.put("latitud", b.getLatitud());
             m.put("longitud", b.getLongitud());
             m.put("horarioApertura", horaTexto(b.getHorarioApertura()));
@@ -124,6 +126,7 @@ public class BodegaController {
             b.setDistrito(sanitizer.normalizeGeo(body.get("distrito")));
             b.setPermiteRetiroCliente(Boolean.parseBoolean(body.get("permiteRetiroCliente")));
             b.setAceptaEfectivo(Boolean.parseBoolean(body.get("aceptaEfectivo")));
+            aplicarEnvioPropio(b, body);
             aplicarCoordenadas(b, body);
             b.setHorarioApertura(parseHora(body.get("horarioApertura"), "de apertura"));
             b.setHorarioCierre(parseHora(body.get("horarioCierre"), "de cierre"));
@@ -218,6 +221,8 @@ public class BodegaController {
                 b.setPermiteRetiroCliente(Boolean.parseBoolean(body.get("permiteRetiroCliente")));
             if (body.containsKey("aceptaEfectivo"))
                 b.setAceptaEfectivo(Boolean.parseBoolean(body.get("aceptaEfectivo")));
+            if (body.containsKey("envioPropio") || body.containsKey("envioPropioTarifaCrc"))
+                aplicarEnvioPropio(b, body);
             if (body.containsKey("latitud") || body.containsKey("longitud"))
                 aplicarCoordenadas(b, body);
             if (body.containsKey("horarioApertura"))
@@ -275,6 +280,26 @@ public class BodegaController {
         } catch (DateTimeParseException e) {
             throw new IllegalArgumentException("Horario " + cual + " inválido: usá el formato HH:mm");
         }
+    }
+
+    /**
+     * Envío propio: el negocio entrega él mismo los pedidos de esta bodega. La tarifa por viaje la fija el negocio
+     * (₡0 = gratis) y se valida acá; el checkout la lee de la bodega, nunca del cliente. Sin envío propio, la tarifa
+     * queda en 0.
+     */
+    static void aplicarEnvioPropio(Bodega bodega, Map<String, String> body) {
+        if (body.containsKey("envioPropio")) bodega.setEnvioPropio(Boolean.parseBoolean(body.get("envioPropio")));
+        boolean activo = Boolean.TRUE.equals(bodega.getEnvioPropio());
+        if (body.containsKey("envioPropioTarifaCrc")) {
+            int tarifa = com.hotclick.service.envio.EnvioPropio.parsearTarifa(body.get("envioPropioTarifaCrc"));
+            // No se descarta en silencio: una tarifa con el envío propio apagado es un error del cliente (400).
+            if (!activo && tarifa > 0) {
+                throw new IllegalArgumentException("Activá el envío propio para fijar una tarifa; con el envío propio apagado la tarifa no aplica.");
+            }
+            bodega.setEnvioPropioTarifaCrc(tarifa);
+        }
+        // Apagar el envío propio deja la tarifa en 0 (intención explícita del dueño, no un descarte silencioso).
+        if (!activo) bodega.setEnvioPropioTarifaCrc(0);
     }
 
     private static String horaTexto(LocalTime hora) {

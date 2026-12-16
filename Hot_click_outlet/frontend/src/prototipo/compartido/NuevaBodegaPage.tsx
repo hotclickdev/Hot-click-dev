@@ -6,6 +6,8 @@ import { useSellerRuta } from './SellerPlanContext'
 import { crearBodegaVendedor } from './bodegasVendedorApi'
 import FormularioPorPasos from './FormularioPorPasos'
 import CamposUbicacion from './CamposUbicacion'
+import EnvioPropioCampos from './EnvioPropioCampos'
+import { ENVIO_PROPIO_INICIAL } from './envioPropioHelpers'
 import PhoneField from '@/components/ui/PhoneField'
 import type { PasoFormulario } from './formularioPorPasosHelpers'
 import {
@@ -101,6 +103,10 @@ export function NuevaBodegaPage({
               ubicacion={form.ubicacion}
               onChange={setUbicacion}
               errores={intentoUbicacion ? erroresUbicacion(form.ubicacion) : undefined}
+            />
+            <EnvioPropioCampos
+              valor={form.envioPropio ?? ENVIO_PROPIO_INICIAL}
+              onChange={(envioPropio) => setForm((prev) => ({ ...prev, envioPropio }))}
             />
             <Suspense fallback={null}>
             <MapaBodega

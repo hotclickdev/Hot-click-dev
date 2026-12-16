@@ -7,6 +7,9 @@ export type ProductoRelacion = {
   nombreBodega?: string
   permiteRetiroCliente?: boolean
   aceptaEfectivo?: boolean
+  /** El negocio entrega él mismo los pedidos de esta bodega; `envioPropioTarifaCrc` es la tarifa por viaje (0 = gratis). */
+  envioPropio?: boolean
+  envioPropioTarifaCrc?: number
   direccionExacta?: string
   telefono?: string
   provincia?: string | null
@@ -43,6 +46,8 @@ export type ProductoBackend = {
   bodegaId?: Id
   bodegaNombre?: string
   bodegaPermiteRetiro?: boolean
+  bodegaEnvioPropio?: boolean
+  bodegaEnvioPropioTarifa?: number
   bodegaDireccion?: string
   bodegaTelefono?: string
   marca?: ProductoRelacion
@@ -106,6 +111,8 @@ export type Producto = ProductoBackend & {
   bodegaId: Id | ''
   bodegaNombre: string
   bodegaPermiteRetiro: boolean
+  bodegaEnvioPropio: boolean
+  bodegaEnvioPropioTarifa: number
   bodegaDireccion: string
   bodegaTelefono: string
   marcaId: number | null

@@ -46,6 +46,9 @@ public class VentaAvisoService {
             pedido.getUsuarioFinal().getCorreo();
             pedido.getUsuarioFinal().getNombre();
         }
+        if (pedido.getBodega() != null) {
+            pedido.getBodega().getEnvioPropioTarifaCrc();
+        }
         if (pedido.getEmpresa() != null) {
             pedido.getEmpresa().getCorreoEmpresa();
             pedido.getEmpresa().getNombreComercial();

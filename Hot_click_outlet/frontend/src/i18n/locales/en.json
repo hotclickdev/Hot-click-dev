@@ -1354,6 +1354,8 @@
       "envioNormalFueraSub": "{{envioFueraDesde}} to {{envioFueraHasta}} business days · outside the GAM",
       "envioRapido": "Express shipping",
       "envioRapidoSub": "{{envioRapidoDesde}} min to {{envioRapidoHasta}} hours · inside the GAM",
+      "envioPropio": "Delivery by the business",
+      "envioPropioSub": "The business delivers it and contacts you to coordinate",
       "encomienda": "Courier",
       "encomiendaSub": "Depends on carrier and destination",
       "retiro": "Store pickup",
@@ -2078,7 +2080,15 @@
       "ubicacion": {
         "retiroTitulo": "Customers can pick up here",
         "retiroTexto": "If you turn it on, checkout shows the option to pick up at this warehouse.",
-        "retiroAria": "Allow customer pickup at this warehouse"
+        "retiroAria": "Allow customer pickup at this warehouse",
+        "envioPropioTitulo": "I deliver the orders myself",
+        "envioPropioTexto": "If you turn it on, checkout shows \"Delivery by the business\" for this warehouse and you deliver the orders (HotClick does not send a courier).",
+        "envioPropioAria": "Turn on own delivery for this warehouse",
+        "envioPropioTarifa": "Fee per trip (₡)",
+        "envioPropioTarifaAyuda": "Leave 0 for free delivery. Customers see the fee before paying.",
+        "envioPropioGuardado": "Done, we saved own delivery for this warehouse.",
+        "envioPropioError": "Could not save. Check the fee and try again.",
+        "envioPropioGuardar": "Save own delivery"
       },
       "bodega": {
         "mapaTitulo": "Warehouse location on the map",
@@ -5677,5 +5687,9 @@
     "errorNoDisponible": "This order can't be charged by QR right now. Collect cash.",
     "errorCancelar": "The QR couldn't be cancelled: the buyer may have already paid. Check again.",
     "errorCrear": "Couldn't complete it. Check your connection and try again."
+  },
+  "walletMovimientos": {
+    "AJUSTE_ENVIO_PROPIO": "Adjustment for own delivery",
+    "REVERSA_ENVIO_PROPIO": "Own delivery adjustment reversal"
   }
 }

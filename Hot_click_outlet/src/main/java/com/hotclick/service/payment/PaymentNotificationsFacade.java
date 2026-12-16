@@ -67,6 +67,7 @@ public class PaymentNotificationsFacade {
         // El efectivo/contra entrega se acredita al confirmarlo el admin, no al entregar.
         if (AggregatorService.esCobroEnEfectivo(pedido)) return;
         aggregatorService.acreditarVentaEnTransaccion(pedido);
+        aggregatorService.acreditarAjusteEnvioPropio(pedido); // envío propio con comisión retenida por ONVO
     }
 
     /** true si la venta debe esperar a la entrega: pedido web con envío o retiro que todavía no está entregado. */

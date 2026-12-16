@@ -81,6 +81,11 @@ public class WalletService {
     }
 
     @Transactional
+    public boolean acreditarAjusteEnvioPropio(Long empresaId, long monto, Long pedidoId) {
+        return creditService.acreditarAjusteEnvioPropio(empresaId, monto, pedidoId);
+    }
+
+    @Transactional
     public WalletTransaccion acreditarVenta(Long empresaId, long monto,
                                             long totalBruto, long comisionSaas, long comisionGw,
                                             Long pedidoId) {

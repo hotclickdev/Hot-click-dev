@@ -20,6 +20,7 @@ final class MetodoEnvioTexto {
         if (esRetiro(metodoEnvio)) return "Retiro en tienda";
         return switch (metodoEnvio) {
             case "ENVIO_RAPIDO"           -> "Envío rápido";
+            case "ENVIO_PROPIO_NEGOCIO"   -> "Envío del negocio";
             case "ENVIO_NORMAL_GAM"       -> "Envío normal GAM";
             case "ENVIO_NORMAL_FUERA_GAM" -> "Envío normal fuera del GAM";
             default                       -> "Envío a domicilio";

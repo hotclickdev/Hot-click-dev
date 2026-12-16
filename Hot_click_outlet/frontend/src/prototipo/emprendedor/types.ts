@@ -55,6 +55,8 @@ export type BodegaEmprendedor = {
   principal: boolean
   latitud?: number | null
   longitud?: number | null
+  envioPropio?: boolean
+  envioPropioTarifa?: number
 }
 
 export type FormProducto = {
