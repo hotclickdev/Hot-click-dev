@@ -45,8 +45,10 @@ public class TiendaRapidaController {
 
     /** Enlace nuevo de un solo uso; el anterior deja de servir. El token solo viaja en esta respuesta. */
     @PostMapping("/{id}/regenerar")
-    public ResponseEntity<ResponseDTO> regenerar(@PathVariable Long id) {
-        return ResponseEntity.ok(ResponseDTO.success("Enlace nuevo", tiendas.regenerar(id)));
+    public ResponseEntity<ResponseDTO> regenerar(@PathVariable Long id,
+                                                 @RequestBody(required = false) Map<String, Object> body) {
+        String motivo = body == null ? null : texto(body.get("motivo"));
+        return ResponseEntity.ok(ResponseDTO.success("Enlace nuevo", tiendas.regenerar(id, motivo)));
     }
 
     @PostMapping("/{id}/revocar")

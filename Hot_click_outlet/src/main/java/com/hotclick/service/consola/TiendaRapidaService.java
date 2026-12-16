@@ -44,6 +44,8 @@ public class TiendaRapidaService {
     private final SecureRandom aleatorio = new SecureRandom();
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hotclick.service.onvo.cuenta.CuentaOnvoService cuentaOnvoService;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hotclick.service.AuditoriaAdminRegistroService auditoria;
 
     public TiendaRapidaService(TiendaRapidaRepository rapidas,
                                EmpresaRepository empresas,
@@ -97,15 +99,25 @@ public class TiendaRapidaService {
         return conToken(mapa(fila, true), token);
     }
 
-    /** Nuevo enlace para una asignación aún no aceptada; el anterior deja de servir. */
+    /**
+     * Nuevo enlace de acceso para una asignación aún no aceptada; el anterior deja de servir. S-057: exige un
+     * motivo y queda auditado (sin el token). Una tienda ya reclamada NO recibe enlace: el dueño ya tiene su
+     * cuenta y recupera el acceso con «Olvidé mi contraseña»; darle otro enlace al operador permitiría
+     * tomar la cuenta de un dueño real.
+     */
     @Transactional
-    public Map<String, Object> regenerar(Long id) {
+    public Map<String, Object> regenerar(Long id, String motivo) {
+        String razon = motivo == null ? "" : motivo.trim();
+        if (razon.length() < 5 || razon.length() > 200) {
+            throw new IllegalArgumentException("Escribí el motivo del enlace nuevo (entre 5 y 200 letras).");
+        }
         TiendaRapida fila = rapidas.findById(id)
             .orElseThrow(() -> new RecursoNoEncontradoException("No existe esa tienda rápida."));
         LocalDateTime ahora = LocalDateTime.now(Constants.ZONA_CR);
         cerrarUna(fila, ahora);
-        if (fila.getUsadoEn() != null) {
-            throw new EnlaceNoVigenteException(HttpStatus.CONFLICT, "Ese negocio ya fue asignado.");
+        if (fila.getUsadoEn() != null || TiendaRapidaReglas.LISTA.equals(fila.getEstado())) {
+            throw new EnlaceNoVigenteException(HttpStatus.CONFLICT,
+                "Ese negocio ya fue asignado. Si la persona perdió el acceso, que use «Olvidé mi contraseña».");
         }
         if (TiendaRapidaReglas.VENCIDA.equals(fila.getEstado())) {
             throw new EnlaceNoVigenteException(HttpStatus.GONE, "El plazo de esa tienda ya se cumplió.");
@@ -115,6 +127,10 @@ public class TiendaRapidaService {
         fila.setTokenHash(TiendaRapidaReglas.hashToken(token));
         fila.setEnlaceVence(vencimientoEnlace(ahora, fila.getVence()));
         fila.setRevocadoEn(null);
+        if (auditoria != null) {
+            auditoria.registrar("TIENDA_RAPIDA_ENLACE_NUEVO", "TIENDA_RAPIDA", fila.getId(),
+                fila.getEmpresa() == null ? null : fila.getEmpresa().getId(), "Motivo: " + razon);
+        }
         return conToken(mapa(fila, true), token);
     }
 
@@ -126,7 +142,13 @@ public class TiendaRapidaService {
         if (fila.getUsadoEn() != null) {
             throw new EnlaceNoVigenteException(HttpStatus.CONFLICT, "Ese negocio ya fue asignado.");
         }
-        if (fila.getRevocadoEn() == null) fila.setRevocadoEn(LocalDateTime.now(Constants.ZONA_CR));
+        if (fila.getRevocadoEn() == null) {
+            fila.setRevocadoEn(LocalDateTime.now(Constants.ZONA_CR));
+            if (auditoria != null) {
+                auditoria.registrar("TIENDA_RAPIDA_ENLACE_ANULADO", "TIENDA_RAPIDA", fila.getId(),
+                    fila.getEmpresa() == null ? null : fila.getEmpresa().getId(), null);
+            }
+        }
         return mapa(fila, true);
     }
 
