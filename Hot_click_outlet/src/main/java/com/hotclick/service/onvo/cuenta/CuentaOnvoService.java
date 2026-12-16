@@ -168,9 +168,6 @@ public class CuentaOnvoService {
                 c.setUltimoError(null);
             } catch (HttpClientErrorException.NotFound e) {
                 cuentaInexistente(c);
-                c.setUltimaConsultaEn(ahora());
-                repo.save(c);
-                return c.getEstado();
             } catch (RuntimeException e) {
                 // Sin confirmación de ONVO nunca se sube a ACTIVA; una ACTIVA que no se pudo consultar se mantiene.
                 c.setUltimoError("Error consultando estado: " + e.getClass().getSimpleName());
