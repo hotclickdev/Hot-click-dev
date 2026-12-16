@@ -93,7 +93,8 @@ public class BodegaController {
 
     /**
      * SEC-11: solo ADMIN o EMPRENDEDOR. La empresa sale de la sesión (cualquier empresa del body se
-     * ignora); sin empresa en la sesión solo un IT Admin puede crear (bodega legacy sin empresa).
+     * ignora); sin empresa en la sesión (incluido un IT Admin sin «Ver como el negocio») → 403
+     * {@code EmpresaRequerida} y no se crea nada (S-055).
      */
     @PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")
     @PostMapping
@@ -101,9 +102,9 @@ public class BodegaController {
             @RequestBody Map<String, String> body,
             @AuthenticationPrincipal UserDetails ud) {
         Long eid = empresaDeLaSesion();
-        if (eid == null && !esAdminSinImpersonar()) return sinEmpresa();
+        if (eid == null) return sinEmpresa(); // S-055: ni un IT Admin sin «Ver como» crea bodegas sin empresa
         // Verificación de límite de plan — propaga PlanLimitException → GlobalExceptionHandler (HTTP 403)
-        if (eid != null) tenantService.verificarLimiteBodegas(eid);
+        tenantService.verificarLimiteBodegas(eid);
 
         try {
             if (body.get("nombreBodega") == null || body.get("nombreBodega").isBlank())
@@ -113,8 +114,7 @@ public class BodegaController {
             if (body.get("telefono") == null || body.get("telefono").isBlank())
                 return ResponseEntity.badRequest().body(ResponseDTO.error("El teléfono es obligatorio"));
             String telefono = TelefonoBodega.normalizar(body.get("telefono"));
-            // tenant-global-ok: eid null solo si esAdminSinImpersonar (SEC-11); resuelve la entidad, no lista
-            var empresa = eid != null ? empresaRepository.findById(eid).orElse(null) : null;
+            var empresa = empresaRepository.findById(eid).orElse(null);
             Bodega b = new Bodega();
             b.setNombreBodega(body.get("nombreBodega").trim());
             b.setDireccionExacta(body.get("direccionExacta").trim());
@@ -151,13 +151,12 @@ public class BodegaController {
             @RequestBody List<Map<String, String>> items,
             @AuthenticationPrincipal UserDetails ud) {
         Long eid2 = empresaDeLaSesion();
-        if (eid2 == null && !esAdminSinImpersonar()) return sinEmpresa();
+        if (eid2 == null) return sinEmpresa(); // S-055
         var admin = usuarioRepository.findByCorreo(ud.getUsername())
             .orElseThrow(() -> new RecursoNoEncontradoException("Admin no encontrado"));
         // Verifica que el lote completo quepa dentro del plan antes de procesar (HTTP 403 si no)
-        if (eid2 != null) tenantService.verificarLimiteBodegasBulk(eid2, items.size());
-        // tenant-global-ok: eid2 null solo si esAdminSinImpersonar (SEC-11); resuelve la entidad, no lista
-        var empresa = eid2 != null ? empresaRepository.findById(eid2).orElse(null) : null;
+        tenantService.verificarLimiteBodegasBulk(eid2, items.size());
+        var empresa = empresaRepository.findById(eid2).orElse(null);
         int ok = 0; int errors = 0;
         for (Map<String, String> item : items) {
             String nombre = item.get("nombreBodega");
@@ -310,10 +309,6 @@ public class BodegaController {
     /** Empresa de la sesión (JWT / impersonación); nunca la del body. */
     private Long empresaDeLaSesion() {
         return companyScope.getCurrentEmpresaIdOrOwn();
-    }
-
-    private boolean esAdminSinImpersonar() {
-        return companyScope.isAdminIT() && !companyScope.isImpersonating();
     }
 
     private static ResponseEntity<ResponseDTO> sinEmpresa() {

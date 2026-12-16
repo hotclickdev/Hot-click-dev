@@ -2093,6 +2093,21 @@
       "bodega": {
         "mapaTitulo": "Ubicación de la bodega en el mapa",
         "usarUbicacion": "Usar mi ubicación",
+        "mapaPuntoTitulo": "Punto de recolección en el mapa",
+        "mapaAyuda": "Tocá el mapa o arrastrá el pin hasta la puerta de la bodega. Si preferís, usá tu ubicación o escribí las coordenadas.",
+        "mapaPinAlt": "Punto de recolección de la bodega",
+        "mapaSinPin": "Todavía no marcaste el punto.",
+        "mapaPuntoFijado": "Punto marcado. Podés arrastrar el pin para afinarlo.",
+        "geoBuscando": "Buscando tu ubicación…",
+        "geoNoSoportado": "Este navegador no puede compartir la ubicación. Tocá el mapa o escribí las coordenadas.",
+        "geoInseguro": "La ubicación solo funciona en una conexión segura (https). Tocá el mapa o escribí las coordenadas.",
+        "geoDenegado": "No diste permiso para usar tu ubicación. Activalo en los permisos del sitio en tu navegador, o tocá el mapa.",
+        "geoNoDisponible": "No se pudo determinar tu ubicación. Revisá que el GPS esté encendido o tocá el mapa.",
+        "geoTiempo": "Tardó demasiado en encontrar tu ubicación. Probá de nuevo o tocá el mapa.",
+        "geoDesconocido": "No se obtuvo una ubicación válida en Costa Rica. Tocá el mapa para marcar el punto.",
+        "latitud": "Latitud",
+        "longitud": "Longitud",
+        "coordenadaInvalida": "Escribí coordenadas válidas de Costa Rica, por ejemplo 9.9341 y -84.0795.",
         "encargadoPlaceholder": "Ej: Sofía Vargas"
       },
       "planes": {
@@ -5548,12 +5563,37 @@
       "confirmado": "Efectivo confirmado",
       "enviando": "Confirmando…",
       "error": "No se pudo confirmar el efectivo. Intentá de nuevo."
+    },
+    "avisoNegocio": {
+      "ver": "Avisar a los negocios",
+      "cargando": "Cargando…",
+      "titulo": "Avisar al negocio",
+      "ayuda": "Abre WhatsApp con el mensaje listo para cada negocio, solo con sus productos. Revisalo y envialo vos.",
+      "boton": "Avisar al negocio",
+      "sinTelefono": "Este negocio no tiene teléfono guardado.",
+      "sinNombre": "Negocio sin nombre",
+      "vacio": "Esta ruta no tiene negocios para avisar.",
+      "error": "No se pudieron cargar los negocios de la ruta."
     }
   },
   "reembolsoAdmin": {
-    "sinpeManual": "Este pedido se pagó por SINPE Móvil con ONVO y la API de ONVO no devuelve pagos SINPE. No se devolvió nada. Para reembolsar el total, escribile a ONVO por correo con el número de pedido y el monto pagado; cuando ONVO confirme la devolución, cancelá el pedido."
+    "sinpeManual": "Este pedido se pagó por SINPE Móvil con ONVO y la API de ONVO no devuelve pagos SINPE. Quedó en reembolso pendiente: el reembolso lo hace ONVO a mano. Escribile a ONVO por correo con el número de pedido y el monto pagado (el total); cuando ONVO confirme la devolución, registrala como devuelta en este pedido."
   },
   "reembolsoAdminUi": {
+    "resolucion": {
+      "devuelto": {
+        "boton": "ONVO ya devolvió el dinero",
+        "titulo": "¿ONVO ya devolvió el dinero?",
+        "texto": "Confirmá solo si ONVO ya devolvió el total al cliente. Esto cierra el pedido como cancelado, repone el stock y revierte el crédito del negocio. No se puede deshacer.",
+        "cta": "Sí, ya lo devolvió"
+      },
+      "noDevuelto": {
+        "boton": "ONVO no devolvió",
+        "titulo": "¿ONVO no devolvió el dinero?",
+        "texto": "El pedido vuelve a su estado anterior (pagado) y no se repone stock ni se revierte crédito.",
+        "cta": "Sí, no se devolvió"
+      }
+    },
     "confirmacion": {
       "titulo": "¿Devolvés el pago por ONVO?",
       "texto": "Se le devuelve el total al cliente por ONVO, el pedido queda cancelado y el stock vuelve al inventario. No se puede deshacer.",

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Campo, EncabezadoPagina } from './ui'
@@ -8,7 +8,6 @@ import FormularioPorPasos from './FormularioPorPasos'
 import CamposUbicacion from './CamposUbicacion'
 import EnvioPropioCampos from './EnvioPropioCampos'
 import { ENVIO_PROPIO_INICIAL } from './envioPropioHelpers'
-import MapaGoogleBodega from './MapaGoogleBodega'
 import PhoneField from '@/components/ui/PhoneField'
 import type { PasoFormulario } from './formularioPorPasosHelpers'
 import {
@@ -16,6 +15,8 @@ import {
   type FormBodega, type PasoBodega,
 } from './nuevaBodegaHelpers'
 import { erroresUbicacion, type UbicacionDespacho } from './ubicacionDespachoHelpers'
+
+const MapaBodega = lazy(() => import('./MapaBodega'))
 
 const PASOS: readonly (PasoFormulario & { id: PasoBodega })[] = [
   { id: 'nombre', titulo: 'Nombre de la bodega' },
@@ -107,7 +108,8 @@ export function NuevaBodegaPage({
               valor={form.envioPropio ?? ENVIO_PROPIO_INICIAL}
               onChange={(envioPropio) => setForm((prev) => ({ ...prev, envioPropio }))}
             />
-            <MapaGoogleBodega
+            <Suspense fallback={null}>
+            <MapaBodega
               latitud={form.ubicacion.latitud ?? null}
               longitud={form.ubicacion.longitud ?? null}
               onCambio={(latitud, longitud) => setForm((prev) => ({
@@ -115,6 +117,7 @@ export function NuevaBodegaPage({
                 ubicacion: { ...prev.ubicacion, latitud, longitud },
               }))}
             />
+            </Suspense>
           </>
         ) : null}
         {idPaso === 'telefono' ? (

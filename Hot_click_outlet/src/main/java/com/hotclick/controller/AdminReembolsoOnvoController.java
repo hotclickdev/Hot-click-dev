@@ -17,7 +17,8 @@ import java.util.Map;
  * POST /api/admin/pedidos/{pedidoId}/reembolso-onvo → 200 reembolsado, 202 en proceso en ONVO,
  * POST .../reembolso-onvo/resolucion {resultado: DEVUELTO|NO_DEVUELTO, confirmado} → registra la revisión
  * manual en ONVO con usuario y fecha; DEVUELTO solo con confirmado=true.
- * 409 no aplica (p. ej. pagado por fuera de la app: se cancela como siempre), 502 ONVO rechazó o no confirmó.
+ * 202 con codigo REEMBOLSO_SINPE_MANUAL: pago SINPE por ONVO, queda pendiente y se devuelve a mano; luego
+ * resolucion DEVUELTO. 409 no aplica (p. ej. pagado por fuera de la app: se cancela como siempre), 502 ONVO rechazó o no confirmó.
  */
 @PreAuthorize("hasRole('ADMIN')")
 @RestController
@@ -35,8 +36,10 @@ public class AdminReembolsoOnvoController {
     public ResponseEntity<ResponseDTO> reembolsar(@PathVariable Long pedidoId) {
         try {
             Resultado r = reembolsoOnvoService.reembolsar(pedidoId);
-            return ResponseEntity.status(r.status()).body(ResponseDTO.success(r.mensaje(), Map.of(
-                "pedidoId", pedidoId, "estadoPedido", r.estadoPedido(), "estadoPago", r.estadoPago())));
+            Map<String, Object> datos = new java.util.HashMap<>(Map.of(
+                "pedidoId", pedidoId, "estadoPedido", r.estadoPedido(), "estadoPago", r.estadoPago()));
+            if (r.codigo() != null) datos.put("codigo", r.codigo());
+            return ResponseEntity.status(r.status()).body(ResponseDTO.success(r.mensaje(), datos));
         } catch (ReembolsoException e) {
             ResponseDTO cuerpo = e.getCodigo() == null
                 ? ResponseDTO.error(e.getMessage())
