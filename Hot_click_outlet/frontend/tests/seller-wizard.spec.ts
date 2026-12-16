@@ -32,9 +32,9 @@ test.describe('Wizard conversacional PYME', () => {
     await expect(page.getByRole('button', { name: 'Mejorar a Negocio Plus' })).toBeVisible()
   })
 
-  test('cobro/nuevo: ve Paso 1 de 3', async ({ page }) => {
+  test('cobro/nuevo: ve Paso 1 de 2', async ({ page }) => {
     await entrarSeller(page, 'PYME')
-    await expectPaso(page, '/pyme/cobro/nuevo', 'Paso 1 de 3', 'Tipo de cuenta')
+    await expectPaso(page, '/pyme/cobro/nuevo', 'Paso 1 de 2', 'Datos de la cuenta')
     await expect(page.getByRole('button', { name: 'Continuar' })).toBeVisible()
   })
 
@@ -87,10 +87,10 @@ test.describe('Wizard conversacional Negocio Plus', () => {
     await expectPaso(page, `${base}/plan`, 'Paso 1 de 3', 'Elegí tu plan', 20_000)
   })
 
-  test('cobro/nuevo: ve Paso 1 de 3', async ({ page }) => {
+  test('cobro/nuevo: ve Paso 1 de 2', async ({ page }) => {
     const base = prefijoPorPlan('NEGOCIO_PLUS')
     await entrarSeller(page, 'NEGOCIO_PLUS')
-    await expectPaso(page, `${base}/cobro/nuevo`, 'Paso 1 de 3', 'Tipo de cuenta')
+    await expectPaso(page, `${base}/cobro/nuevo`, 'Paso 1 de 2', 'Datos de la cuenta')
     await expect(page.getByRole('button', { name: 'Continuar' })).toBeVisible()
   })
 
