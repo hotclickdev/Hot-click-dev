@@ -35,7 +35,7 @@ export function vistaRegistroOnvo(estado: string | undefined): VistaRegistroOnvo
       return {
         titulo: 'Completá tu registro en ONVO',
         detalle:
-          'Para que los cobros con tarjeta se repartan solos (ONVO, HotClick y tu negocio) ONVO necesita verificar tus datos y la cuenta donde recibís el dinero. Lo completás vos en la página de ONVO.',
+          'Para que los cobros con tarjeta se repartan solos (ONVO, HotClick y tu negocio) ONVO necesita verificar tus datos y la cuenta donde recibís el dinero. Lo completás vos en la página de ONVO. Al terminar, ONVO no te regresa solo: volvé a esta pantalla y se actualiza.',
         accion: true,
         tono: 'info',
       }
