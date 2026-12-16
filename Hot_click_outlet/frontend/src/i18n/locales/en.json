@@ -5538,6 +5538,17 @@
       "confirmado": "Cash confirmed",
       "enviando": "Confirming…",
       "error": "The cash could not be confirmed. Try again."
+    },
+    "avisoNegocio": {
+      "ver": "Notify the businesses",
+      "cargando": "Loading…",
+      "titulo": "Notify the business",
+      "ayuda": "Opens WhatsApp with a ready message for each business, with only its products. Review it and send it yourself.",
+      "boton": "Notify the business",
+      "sinTelefono": "This business has no saved phone number.",
+      "sinNombre": "Unnamed business",
+      "vacio": "This route has no businesses to notify.",
+      "error": "Could not load the businesses on this route."
     }
   },
   "reembolsoAdmin": {

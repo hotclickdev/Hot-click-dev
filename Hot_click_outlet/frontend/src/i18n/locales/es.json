@@ -5538,6 +5538,17 @@
       "confirmado": "Efectivo confirmado",
       "enviando": "Confirmando…",
       "error": "No se pudo confirmar el efectivo. Intentá de nuevo."
+    },
+    "avisoNegocio": {
+      "ver": "Avisar a los negocios",
+      "cargando": "Cargando…",
+      "titulo": "Avisar al negocio",
+      "ayuda": "Abre WhatsApp con el mensaje listo para cada negocio, solo con sus productos. Revisalo y envialo vos.",
+      "boton": "Avisar al negocio",
+      "sinTelefono": "Este negocio no tiene teléfono guardado.",
+      "sinNombre": "Negocio sin nombre",
+      "vacio": "Esta ruta no tiene negocios para avisar.",
+      "error": "No se pudieron cargar los negocios de la ruta."
     }
   },
   "reembolsoAdmin": {
