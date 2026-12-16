@@ -1,0 +1,1 @@
+import{G as e}from"./index-D_s9SZRX.js";function t(t,n){return t?!0:(n(e),!1)}export{t};
