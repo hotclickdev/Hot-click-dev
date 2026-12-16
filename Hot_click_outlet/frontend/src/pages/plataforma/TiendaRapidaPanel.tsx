@@ -242,6 +242,8 @@ function FilaAbierta({ fila }: { fila: Fila }) {
   const [tokenNuevo, setTokenNuevo] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [aviso, setAviso] = useState('')
+  const [pidiendo, setPidiendo] = useState(false)
+  const [motivo, setMotivo] = useState('')
   const url = tokenNuevo ? enlaceTiendaRapida(tokenNuevo) : ''
   const enlace = url
     ? enlaceWhatsapp(texto(fila.telefono), mensajeTiendaRapida(texto(fila.persona), texto(fila.negocio), Number(fila.dias) || 30, url))
@@ -250,15 +252,21 @@ function FilaAbierta({ fila }: { fila: Fila }) {
   const asignable = estadoEnlace !== 'USADO' && estado !== 'VENCIDA'
 
   async function accion(tipo: 'regenerar' | 'revocar') {
+    if (tipo === 'regenerar' && motivo.trim().length < 5) {
+      setAviso(t('negocioRapido.admin.motivoCorto'))
+      return
+    }
     setOcupado(true)
     setAviso('')
     try {
       const respuesta = tipo === 'regenerar'
-        ? await consolaService.regenerarRapida(id)
+        ? await consolaService.regenerarRapida(id, motivo.trim())
         : await consolaService.revocarRapida(id)
       const datos = (respuesta.data ?? {}) as Fila
       setEstadoEnlace(texto(datos.estadoEnlace, tipo === 'regenerar' ? 'VIGENTE' : 'REVOCADO'))
       setTokenNuevo(tipo === 'regenerar' ? texto(datos.token) : '')
+      setPidiendo(false)
+      setMotivo('')
     } catch (err) {
       console.error(err)
       setAviso(mensajeDe(err, 'No se pudo cambiar el enlace.'))
@@ -283,7 +291,7 @@ function FilaAbierta({ fila }: { fila: Fila }) {
       </div>
       {asignable && (
         <div className="flex flex-wrap items-center gap-3 text-sm">
-          <button type="button" className="font-semibold text-hc-blue-600 disabled:opacity-60" disabled={ocupado} onClick={() => void accion('regenerar')}>
+          <button type="button" className="font-semibold text-hc-blue-600 disabled:opacity-60" disabled={ocupado || pidiendo} onClick={() => { setPidiendo(true); setAviso('') }}>
             {t('negocioRapido.admin.regenerar')}
           </button>
           {estadoEnlace === 'VIGENTE' && (
@@ -301,6 +309,29 @@ function FilaAbierta({ fila }: { fila: Fila }) {
           )}
         </div>
       )}
+      {asignable && pidiendo && (
+        <div className="flex flex-col gap-2 rounded-[12px] border border-hc-n-200 p-3">
+          <p className="text-xs text-hc-n-600">{t('negocioRapido.admin.reemplazaAnterior')}</p>
+          <label className="text-xs font-semibold text-hc-n-600">
+            {t('negocioRapido.admin.motivoEtiqueta')}
+            <input
+              value={motivo}
+              maxLength={200}
+              onChange={(e) => setMotivo(e.target.value)}
+              className="mt-1 h-10 w-full rounded-[12px] border border-hc-n-200 px-3 text-sm outline-none focus:border-hc-blue-600"
+            />
+          </label>
+          <div className="flex gap-2">
+            <button type="button" className={BOTON_PRIMARIO} disabled={ocupado} onClick={() => void accion('regenerar')}>
+              {t('negocioRapido.admin.confirmar')}
+            </button>
+            <button type="button" className={BOTON_SECUNDARIO} disabled={ocupado} onClick={() => { setPidiendo(false); setMotivo(''); setAviso('') }}>
+              {t('negocioRapido.admin.cancelar')}
+            </button>
+          </div>
+        </div>
+      )}
+      {!asignable && estadoEnlace === 'USADO' && <p className="text-xs text-hc-n-600">{t('negocioRapido.admin.yaAsignada')}</p>}
       {url && <p className="text-xs text-hc-n-600">{t('negocioRapido.admin.unSoloUso')}</p>}
       {aviso && <p className="text-sm text-hc-primary-text">{aviso}</p>}
     </li>
