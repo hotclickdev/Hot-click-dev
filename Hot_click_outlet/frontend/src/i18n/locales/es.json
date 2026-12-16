@@ -5544,6 +5544,20 @@
     "sinpeManual": "Este pedido se pagó por SINPE Móvil con ONVO y la API de ONVO no devuelve pagos SINPE. Quedó en reembolso pendiente: el reembolso lo hace ONVO a mano. Escribile a ONVO por correo con el número de pedido y el monto pagado (el total); cuando ONVO confirme la devolución, registrala como devuelta en este pedido."
   },
   "reembolsoAdminUi": {
+    "resolucion": {
+      "devuelto": {
+        "boton": "ONVO ya devolvió el dinero",
+        "titulo": "¿ONVO ya devolvió el dinero?",
+        "texto": "Confirmá solo si ONVO ya devolvió el total al cliente. Esto cierra el pedido como cancelado, repone el stock y revierte el crédito del negocio. No se puede deshacer.",
+        "cta": "Sí, ya lo devolvió"
+      },
+      "noDevuelto": {
+        "boton": "ONVO no devolvió",
+        "titulo": "¿ONVO no devolvió el dinero?",
+        "texto": "El pedido vuelve a su estado anterior (pagado) y no se repone stock ni se revierte crédito.",
+        "cta": "Sí, no se devolvió"
+      }
+    },
     "confirmacion": {
       "titulo": "¿Devolvés el pago por ONVO?",
       "texto": "Se le devuelve el total al cliente por ONVO, el pedido queda cancelado y el stock vuelve al inventario. No se puede deshacer.",
