@@ -185,6 +185,7 @@ function Acciones({ id, fila, onCambio }: { id: string; fila: Fila; onCambio: ()
     try {
       const r = await reembolsoOnvoService.reembolsar(id)
       setAvisoReembolso(mensajeReembolso(r, t('reembolsoAdminUi.listo')))
+      setSinpeManual(esSinpeManual(r))
       onCambio()
     } catch (err) {
       console.error(err)

@@ -5544,7 +5544,7 @@
     }
   },
   "reembolsoAdmin": {
-    "sinpeManual": "Este pedido foi pago por SINPE Móvil com a ONVO, e a API da ONVO não reembolsa pagamentos SINPE. Nada foi devolvido. Para reembolsar o valor total, envie um e-mail à ONVO com o número do pedido e o valor pago; quando a ONVO confirmar a devolução, cancele o pedido."
+    "sinpeManual": "Este pedido foi pago por SINPE Móvil com a ONVO, e a API da ONVO não reembolsa pagamentos SINPE. Ficou como reembolso pendente: a ONVO faz o reembolso manualmente. Envie um e-mail à ONVO com o número do pedido e o valor pago (o total); quando a ONVO confirmar a devolução, registre-a como devolvida neste pedido."
   },
   "reembolsoAdminUi": {
     "confirmacion": {
