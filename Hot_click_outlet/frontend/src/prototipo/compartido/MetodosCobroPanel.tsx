@@ -126,7 +126,7 @@ export default function MetodosCobroPanel({ agregarTo }: Props) {
       ) : metodos.length === 0 ? (
         <EstadoVacioConversacional
           titulo="Todavía no tenés una cuenta para recibir ingresos"
-          mensaje="Agregá SINPE o IBAN para que te llegue el dinero de tus ventas."
+          mensaje="Agregá tu cuenta IBAN para que te llegue el dinero de tus ventas."
           accion={<CtaAgregarMetodo to={agregarTo} />}
         />
       ) : (
@@ -294,7 +294,7 @@ function MetodoCobroFila({ metodo, predeterminado, disabled, editarTo, onElegir 
         </div>
       ) : metodo.tipo === 'tarjeta' ? (
         <p className="border-t border-hc-border px-3.5 py-2 text-[12px] text-hc-muted">
-          Las cuentas tarjeta no se editan. Agregá SINPE o IBAN.
+          Las cuentas tarjeta no se editan. Agregá una cuenta IBAN.
         </p>
       ) : null}
     </div>

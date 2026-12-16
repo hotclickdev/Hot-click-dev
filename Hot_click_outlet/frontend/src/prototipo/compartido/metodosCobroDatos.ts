@@ -50,9 +50,18 @@ export const TIPOS_METODO_COBRO: ReadonlyArray<{
   titulo: string
   ayuda: string
 }> = [
-  { tipo: 'sinpe', titulo: 'SINPE Móvil', ayuda: 'Número de 8 dígitos en Costa Rica' },
   { tipo: 'iban', titulo: 'Cuenta IBAN', ayuda: 'Cuenta bancaria CR…' },
 ]
+
+/** IBAN sin espacios y en mayúsculas (lo que se guarda y se valida). */
+export function normalizarIban(valor: string): string {
+  return valor.replace(/\s+/g, '').toUpperCase()
+}
+
+/** IBAN completo en grupos de 4 para leerlo sin equivocarse: CR21 0000 1234 … */
+export function formatearIban(valor: string): string {
+  return normalizarIban(valor).replace(/(.{4})/g, '$1 ').trim()
+}
 
 export function mascaraDesdeDato(tipo: TipoMetodoCobro, dato: string): string {
   const limpio = dato.replace(/\s+/g, '')

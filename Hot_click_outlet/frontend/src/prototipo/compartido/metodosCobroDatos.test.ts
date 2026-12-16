@@ -2,13 +2,15 @@ import { describe, expect, it } from 'vitest'
 import {
   TIPOS_METODO_COBRO,
   decidirFuenteMetodosCobro,
+  formatearIban,
   mascaraDesdeDato,
+  normalizarIban,
   validarDatoMetodo,
 } from './metodosCobroDatos'
 
 describe('TIPOS_METODO_COBRO', () => {
-  it('el alta solo ofrece SINPE e IBAN', () => {
-    expect(TIPOS_METODO_COBRO.map((t) => t.tipo)).toEqual(['sinpe', 'iban'])
+  it('el alta solo ofrece IBAN', () => {
+    expect(TIPOS_METODO_COBRO.map((t) => t.tipo)).toEqual(['iban'])
   })
 })
 
@@ -75,5 +77,17 @@ describe('mascaraDesdeDato', () => {
   it('enmascara SINPE e IBAN sin mostrar el número completo', () => {
     expect(mascaraDesdeDato('sinpe', '00000000')).toBe('••••-0000')
     expect(mascaraDesdeDato('iban', 'CR21000012344521')).toContain('****')
+  })
+})
+
+describe('IBAN a la vista al escribir', () => {
+  it('lo muestra completo en grupos de 4 y en mayúsculas', () => {
+    expect(formatearIban('cr21000012345678901234')).toBe('CR21 0000 1234 5678 9012 34')
+  })
+  it('al guardar se normaliza sin espacios', () => {
+    expect(normalizarIban('cr21 0000 1234 5678 9012 34')).toBe('CR21000012345678901234')
+  })
+  it('sigue aceptando un IBAN con espacios en la validación', () => {
+    expect(validarDatoMetodo('iban', 'CR21 0000 1234 5678 9012 34')).toBeNull()
   })
 })

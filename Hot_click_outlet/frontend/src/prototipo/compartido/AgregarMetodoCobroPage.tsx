@@ -6,7 +6,6 @@ import FormularioPorPasos from './FormularioPorPasos'
 import type { PasoFormulario } from './formularioPorPasosHelpers'
 import CampoDatoCobro from './CampoDatoCobro'
 import {
-  TIPOS_METODO_COBRO,
   cargarMetodosCobro,
   cuentaCobroEditable,
   crearMetodoCobro,
@@ -16,12 +15,9 @@ import {
 } from './metodosCobroDatos'
 import { EncabezadoPagina } from './ui'
 import { useSellerRuta } from './SellerPlanContext'
-import TarjetaOpcion from './motion/TarjetaOpcion'
 import RevisionMetodoCobro from './motion/RevisionMetodoCobro'
-import { ListaStagger, ItemListaStagger } from './motion/ListaStagger'
 
 const PASOS_ALTA: readonly PasoFormulario[] = [
-  { id: 'tipo', titulo: 'Tipo de cuenta' },
   { id: 'datos', titulo: 'Datos de la cuenta' },
   { id: 'confirmar', titulo: 'Revisá los datos' },
 ]
@@ -38,7 +34,7 @@ type Props = Readonly<{
 }>
 
 /**
- * Wizard de método de cobro: alta inmediata (SINPE/IBAN) o cambio en revisión.
+ * Wizard de método de cobro: alta inmediata (solo IBAN) o cambio en revisión.
  */
 export function AgregarMetodoCobroPage({
   volverA,
@@ -53,7 +49,7 @@ export function AgregarMetodoCobroPage({
   const editando = Boolean(idEditar)
   const pasos = editando ? PASOS_EDIT : PASOS_ALTA
   const [paso, setPaso] = useState(0)
-  const [tipo, setTipo] = useState<TipoMetodoCobro | null>(null)
+  const [tipo, setTipo] = useState<TipoMetodoCobro | null>(idEditar ? null : 'iban')
   const [dato, setDato] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [cargandoEdit, setCargandoEdit] = useState(editando)
@@ -80,7 +76,7 @@ export function AgregarMetodoCobroPage({
           setBloqueado(
             actual.enRevision
               ? 'Este método ya está en revisión.'
-              : 'Las cuentas tarjeta no se editan. Agregá SINPE o IBAN.',
+              : 'Las cuentas tarjeta no se editan. Agregá una cuenta IBAN.',
           )
           return
         }
@@ -94,7 +90,6 @@ export function AgregarMetodoCobroPage({
 
   function validar(i: number): string | null {
     const id = pasos[i]?.id
-    if (id === 'tipo' && !tipo) return 'Elegí un tipo de cuenta.'
     if (id === 'datos' && tipo) return validarDatoMetodo(tipo, dato)
     return null
   }
@@ -140,24 +135,6 @@ export function AgregarMetodoCobroPage({
       etiquetaFinal={editando ? 'Enviar a revisión' : 'Guardar método'}
       enviando={guardando}
     >
-      {idPaso === 'tipo' ? (
-        <div role="radiogroup" aria-label={t('admin.vendedor.metodoCobro.tipoAria')}>
-          <ListaStagger className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {TIPOS_METODO_COBRO.map((opcion) => (
-              <ItemListaStagger key={opcion.tipo}>
-                <TarjetaOpcion
-                  titulo={opcion.titulo}
-                  ayuda={opcion.ayuda}
-                  seleccionado={tipo === opcion.tipo}
-                  atenuar={tipo != null && tipo !== opcion.tipo}
-                  checkLayoutId="cobro-tipo-check"
-                  onSelect={() => setTipo(opcion.tipo)}
-                />
-              </ItemListaStagger>
-            ))}
-          </ListaStagger>
-        </div>
-      ) : null}
       {idPaso === 'datos' && tipo ? (
         <CampoDatoCobro tipo={tipo} value={dato} onChange={setDato} />
       ) : null}
