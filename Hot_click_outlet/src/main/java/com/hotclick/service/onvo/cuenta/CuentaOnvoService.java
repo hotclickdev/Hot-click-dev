@@ -270,11 +270,27 @@ public class CuentaOnvoService {
                 c = repo.findByEmpresaId(empresaId).orElse(null);
             }
         }
+        if (!pedirEnlace && refrescarAlAbrir(c)) {
+            try {
+                consultar(c.getId());
+            } catch (RuntimeException e) {
+                log.warn("[onvo-cuentas] No se pudo refrescar el estado empresa={}: {}", empresaId, e.getClass().getSimpleName());
+            }
+            c = repo.findByEmpresaId(empresaId).orElse(c);
+        }
         Map<String, Object> r = new LinkedHashMap<>();
         r.put("estado", c == null ? "SIN_CUENTA" : c.getEstado());
         boolean enlaceVigente = c != null && EmpresaCuentaOnvo.PENDIENTE_ONBOARDING.equals(c.getEstado()) && !onboardingVencido(c);
         r.put("enlace", enlaceVigente ? c.getOnboardingUrl() : null);
         return r;
+    }
+
+    /** ONVO no manda webhook: al abrir la pantalla se consulta si el registro sigue en curso (máx. una vez cada 15 s). */
+    private boolean refrescarAlAbrir(EmpresaCuentaOnvo c) {
+        if (!habilitado || c == null || c.getOnvoAccountId() == null) return false;
+        boolean enCurso = EmpresaCuentaOnvo.PENDIENTE_ONBOARDING.equals(c.getEstado())
+            || EmpresaCuentaOnvo.EN_APROBACION.equals(c.getEstado());
+        return enCurso && (c.getUltimaConsultaEn() == null || c.getUltimaConsultaEn().isBefore(ahora().minusSeconds(15)));
     }
 
     private LocalDateTime ahora() { return LocalDateTime.now(clock); }
