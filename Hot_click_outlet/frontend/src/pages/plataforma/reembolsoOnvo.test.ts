@@ -10,7 +10,7 @@ import en from '@/i18n/locales/en.json'
 import es from '@/i18n/locales/es.json'
 import pt from '@/i18n/locales/pt.json'
 import {
-  CODIGO_SINPE_MANUAL, confirmacionReembolso, errorReembolso, esSinpeManual, fechaPedido, mensajeReembolso,
+  CODIGO_SINPE_MANUAL, confirmacionReembolso, confirmacionResolucion, esReembolsoPendiente, errorReembolso, esSinpeManual, fechaPedido, mensajeReembolso,
   plantillaSinpeManual, puedeReembolsarOnvo, reembolsoOnvoService,
 } from './reembolsoOnvo'
 
@@ -121,5 +121,40 @@ describe('S-048: la hoja queda encima del aviso de cookies', () => {
     const zBanner = capa(banner, /fixed inset-x-3 z-\[(\d+)\]/)
     expect(zBanner).toBe(65)
     expect(zHoja).toBeGreaterThan(zBanner)
+  })
+})
+
+describe('Resolución manual del reembolso SINPE', () => {
+  it('llama a /resolucion; DEVUELTO va con confirmado=true y NO_DEVUELTO sin confirmar', async () => {
+    await reembolsoOnvoService.resolver('7', 'DEVUELTO')
+    expect(api.post).toHaveBeenLastCalledWith('/admin/pedidos/7/reembolso-onvo/resolucion', { resultado: 'DEVUELTO', confirmado: true })
+    await reembolsoOnvoService.resolver('7', 'NO_DEVUELTO')
+    expect(api.post).toHaveBeenLastCalledWith('/admin/pedidos/7/reembolso-onvo/resolucion', { resultado: 'NO_DEVUELTO', confirmado: false })
+  })
+
+  it('solo un pedido REEMBOLSO_PENDIENTE ofrece los botones', () => {
+    expect(esReembolsoPendiente('REEMBOLSO_PENDIENTE')).toBe(true)
+    expect(esReembolsoPendiente(' reembolso_pendiente ')).toBe(true)
+    expect(esReembolsoPendiente('PAGADO')).toBe(false)
+    expect(esReembolsoPendiente(null)).toBe(false)
+  })
+
+  it('un 409 de doble resolución muestra el mensaje del servidor', () => {
+    const err = { response: { status: 409, data: { message: 'Este pedido no tiene un reembolso por ONVO pendiente.' } } }
+    expect(mensajeReembolso(err)).toBe('Este pedido no tiene un reembolso por ONVO pendiente.')
+  })
+
+  it('los textos de confirmación existen en es, en y pt (DEVUELTO explica cierre, stock y crédito)', async () => {
+    for (const idioma of ['es', 'en', 'pt']) {
+      for (const r of ['DEVUELTO', 'NO_DEVUELTO'] as const) {
+        const c = await enIdioma(idioma, () => confirmacionResolucion(r))
+        expect(c.titulo).not.toContain('reembolsoAdminUi')
+        expect(c.texto).not.toContain('reembolsoAdminUi')
+        expect(c.cta).not.toContain('reembolsoAdminUi')
+      }
+    }
+    const es1 = await enIdioma('es', () => confirmacionResolucion('DEVUELTO'))
+    expect(es1.texto).toMatch(/stock/)
+    expect(es1.texto).toMatch(/crédito/)
   })
 })

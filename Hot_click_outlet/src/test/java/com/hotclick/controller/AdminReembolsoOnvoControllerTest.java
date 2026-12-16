@@ -205,22 +205,22 @@ class AdminReembolsoOnvoControllerTest {
         verify(onvo, never()).crearReembolso(anyString(), anyString(), anyString(), eq(500_000L));
     }
 
-    /** Decisión 2026-12-14 (b) y S-028: SINPE por ONVO no se reembolsa por la API; aviso con la instrucción manual. */
+    /** Decisión 2026-12-14: SINPE por ONVO no se reembolsa por la API; queda REEMBOLSO_PENDIENTE y se devuelve a mano. */
     @Test
-    void pagoSinpeOnvo_avisoManualSinLlamarAOnvoNiCambiarEstados() throws Exception {
+    void pagoSinpeOnvo_quedaPendienteManualSinLlamarAOnvo() throws Exception {
         pago.setProveedor(Constants.PROVEEDOR_SINPE);
         pago.setMerchantToken(com.hotclick.service.pos.PosSinpeOnvoService.PREFIJO_ONVO_PI + INTENT);
 
         mvc.perform(post(URL))
-            .andExpect(status().isConflict())
-            .andExpect(jsonPath("$.success").value(false))
+            .andExpect(status().isAccepted())
+            .andExpect(jsonPath("$.success").value(true))
             .andExpect(jsonPath("$.message").value(ReembolsoOnvoService.MSG_SINPE_MANUAL))
             .andExpect(jsonPath("$.data.codigo").value(ReembolsoOnvoService.CODIGO_SINPE_MANUAL));
 
         verify(onvo, never()).crearReembolso(anyString(), anyString(), anyString(), anyLong());
-        assertEquals(Constants.PEDIDO_PAGADO, pedido.getEstadoPedido());
-        assertEquals(Constants.PAGO_CAPTURADO, pago.getEstadoPago());
-        assertNull(pago.getMontoReembolsoPendiente());
+        assertEquals(Constants.PEDIDO_REEMBOLSO_PENDIENTE, pedido.getEstadoPedido());
+        assertEquals(Constants.PAGO_REEMBOLSO_PENDIENTE, pago.getEstadoPago());
+        assertEquals(15000, pago.getMontoReembolsoPendiente());
     }
 
     /** Un pago SINPE pagado por fuera de ONVO (sin intent) sigue con el mensaje de siempre, sin código. */

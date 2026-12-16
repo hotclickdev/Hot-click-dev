@@ -6,6 +6,7 @@ import {
   accionEfectivo, esDespachable, esEnvioNormal, esYaConfirmado, estadoRuta, ordenarParadas, rutasRepartoService,
   type ParadaAdmin, type RutaAdmin, type RutaCreada,
 } from '@/features/repartidor/rutasReparto'
+import { AvisosNegocio } from './AvisosNegocio'
 import { filasDe, texto, type Fila } from './normalizar'
 import { Aviso, BOTON_PRIMARIO, BOTON_SECUNDARIO, CAMPO, Carga, Chip, Encabezado, TARJETA, TITULO, type TonoChip } from './piezas'
 
@@ -187,6 +188,7 @@ function RutaTarjeta({ ruta, alRevocar, alConfirmarEfectivo }: Readonly<{
           </li>
         ))}
       </ul>
+      {activa && <AvisosNegocio rutaId={ruta.id} />}
       {error && <p role="alert" className="mt-2 text-sm text-hc-primary-text">{error}</p>}
       {activa && (
         <button type="button" className={`${BOTON_SECUNDARIO} mt-3`} onClick={() => void revocar()}>{t('rutasRepartoAdmin.revocar')}</button>

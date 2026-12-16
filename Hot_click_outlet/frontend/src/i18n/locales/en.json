@@ -5559,12 +5559,37 @@
       "confirmado": "Cash confirmed",
       "enviando": "Confirming…",
       "error": "The cash could not be confirmed. Try again."
+    },
+    "avisoNegocio": {
+      "ver": "Notify the businesses",
+      "cargando": "Loading…",
+      "titulo": "Notify the business",
+      "ayuda": "Opens WhatsApp with a ready message for each business, with only its products. Review it and send it yourself.",
+      "boton": "Notify the business",
+      "sinTelefono": "This business has no saved phone number.",
+      "sinNombre": "Unnamed business",
+      "vacio": "This route has no businesses to notify.",
+      "error": "Could not load the businesses on this route."
     }
   },
   "reembolsoAdmin": {
-    "sinpeManual": "This order was paid by SINPE Móvil through ONVO, and the ONVO API does not refund SINPE payments. Nothing was refunded. To refund the full amount, email ONVO with the order number and the amount paid; once ONVO confirms the refund, cancel the order."
+    "sinpeManual": "This order was paid by SINPE Móvil through ONVO, and the ONVO API does not refund SINPE payments. It is now pending refund: ONVO refunds it manually. Email ONVO with the order number and the amount paid (the full amount); once ONVO confirms the refund, record it as refunded on this order."
   },
   "reembolsoAdminUi": {
+    "resolucion": {
+      "devuelto": {
+        "boton": "ONVO already refunded the money",
+        "titulo": "Did ONVO already refund the money?",
+        "texto": "Confirm only if ONVO already refunded the full amount to the customer. This closes the order as cancelled, restocks the items and reverses the business credit. It cannot be undone.",
+        "cta": "Yes, it was refunded"
+      },
+      "noDevuelto": {
+        "boton": "ONVO did not refund",
+        "titulo": "Did ONVO not refund the money?",
+        "texto": "The order goes back to its previous (paid) state; no stock is restored and no credit is reversed.",
+        "cta": "Yes, it was not refunded"
+      }
+    },
     "confirmacion": {
       "titulo": "Refund the payment through ONVO?",
       "texto": "The customer gets the full amount back through ONVO, the order is cancelled and the stock goes back to inventory. This cannot be undone.",
