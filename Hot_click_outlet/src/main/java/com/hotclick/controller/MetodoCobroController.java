@@ -4,6 +4,7 @@ import com.hotclick.dto.MetodoCobroCreateRequest;
 import com.hotclick.dto.ResponseDTO;
 import com.hotclick.service.MetodoCobroCambioService;
 import com.hotclick.service.MetodoCobroService;
+import com.hotclick.service.onvo.cuenta.CuentaOnvoService;
 import com.hotclick.security.CompanyScope;
 import com.hotclick.security.PropietarioGuard;
 import jakarta.validation.Valid;
@@ -19,12 +20,15 @@ public class MetodoCobroController {
     private final MetodoCobroCambioService metodoCobroCambioService;
     private final CompanyScope companyScope;
     private final PropietarioGuard propietarioGuard;
+    private final CuentaOnvoService cuentaOnvoService;
 
     public MetodoCobroController(
             MetodoCobroService metodoCobroService,
             MetodoCobroCambioService metodoCobroCambioService,
             CompanyScope companyScope,
-            PropietarioGuard propietarioGuard) {
+            PropietarioGuard propietarioGuard,
+            CuentaOnvoService cuentaOnvoService) {
+        this.cuentaOnvoService = cuentaOnvoService;
         this.companyScope = companyScope;
         this.propietarioGuard = propietarioGuard;
         this.metodoCobroService = metodoCobroService;
@@ -58,6 +62,30 @@ public class MetodoCobroController {
         if (!puedeGestionar()) return soloPropietario(); // A2
         return ResponseEntity.ok(ResponseDTO.success(
                 "Cambio enviado a revisión", metodoCobroCambioService.solicitarCambio(id, req)));
+    }
+
+    /**
+     * Registro del negocio en ONVO (cuenta conectada para el reparto de cobros). El estado lo ve quien gestiona
+     * el negocio; el enlace de registro solo el propietario con su propia sesión (nunca en sesión de soporte).
+     */
+    @GetMapping("/onvo")
+    public ResponseEntity<ResponseDTO> estadoOnvo() {
+        Long empresaId = companyScope.getCurrentEmpresaIdOrOwn();
+        if (!puedeGestionar()) return soloPropietario();
+        var r = new java.util.LinkedHashMap<>(cuentaOnvoService.estadoParaPropietario(empresaId, false));
+        boolean esDueno = propietarioGuard.esPropietarioSinSoporte(empresaId);
+        if (!esDueno) r.put("enlace", null);
+        r.put("puedeCompletar", esDueno);
+        return ResponseEntity.ok(ResponseDTO.success("Registro en ONVO", r));
+    }
+
+    /** Deja la cuenta ONVO creada y devuelve un enlace de registro vigente (lo renueva si venció). */
+    @PostMapping("/onvo/enlace")
+    public ResponseEntity<ResponseDTO> enlaceOnvo() {
+        Long empresaId = companyScope.getCurrentEmpresaIdOrOwn();
+        propietarioGuard.exigirPropietario(empresaId);
+        return ResponseEntity.ok(ResponseDTO.success("Registro en ONVO",
+            cuentaOnvoService.estadoParaPropietario(empresaId, true)));
     }
 
     /** A2: LECTOR/EDITOR llevan rol Spring EMPRENDEDOR; cambiar dónde se cobra es solo del PROPIETARIO o ADMIN. */

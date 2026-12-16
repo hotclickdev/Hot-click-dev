@@ -11,6 +11,7 @@ import {
 import { useToast } from '@/components/ui/Toast'
 import { Boton } from './ui'
 import EstadoVacioConversacional from './motion/EstadoVacioConversacional'
+import RegistroOnvoTarjeta from './RegistroOnvoTarjeta'
 import { ListaStagger, ItemListaStagger } from './motion/ListaStagger'
 import { DURACION_ENTRADA_S, DURACION_REDUCED_S, EASE_ENTRADA, EASE_PREMIUM } from './motion/formularioMotionTokens'
 import {
@@ -114,6 +115,7 @@ export default function MetodosCobroPanel({ agregarTo }: Props) {
       <p className="rounded-xl bg-[var(--hc-info-bg)] px-4 py-3 text-[13px] leading-5 text-[var(--hc-info)]">
         El cliente paga en la tienda. Acá elegís a qué cuenta te llega el ingreso.
       </p>
+      <RegistroOnvoTarjeta />
       {pendiente ? (
         <ConfirmacionPredeterminado
           metodo={pendiente}

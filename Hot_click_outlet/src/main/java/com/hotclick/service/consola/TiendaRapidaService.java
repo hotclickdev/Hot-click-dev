@@ -42,6 +42,8 @@ public class TiendaRapidaService {
     private final PlanRepository planes;
     private final PasswordEncoder claves;
     private final SecureRandom aleatorio = new SecureRandom();
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hotclick.service.onvo.cuenta.CuentaOnvoService cuentaOnvoService;
 
     public TiendaRapidaService(TiendaRapidaRepository rapidas,
                                EmpresaRepository empresas,
@@ -90,6 +92,8 @@ public class TiendaRapidaService {
         miembros.save(new MiembroEmpresa(usuario, empresa, "PROPIETARIO"));
         TiendaRapida fila = guardarFila(empresa, usuario, dueno, cel, plazo, token, ahora);
         fila.setCreadoPor(creadoPor);
+        // Cuenta conectada ONVO (reparto de cobros): igual que el registro normal; nunca frena la creación.
+        if (cuentaOnvoService != null) cuentaOnvoService.alRegistrarEmpresa(empresa);
         return conToken(mapa(fila, true), token);
     }
 
