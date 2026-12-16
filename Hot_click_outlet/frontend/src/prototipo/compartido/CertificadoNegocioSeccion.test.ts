@@ -20,11 +20,11 @@ function render(userRole: string, rolEquipo: string | null) {
 describe('Datos de tu negocio: certificado de firma', () => {
   it('la página real monta la sección, también con soloFormulario', () => {
     const src = readFileSync(new URL('./DatosNegocioPage.tsx', import.meta.url), 'utf8')
-    expect(src).toContain("import { CertificadoNegocioSeccion } from './CertificadoNegocioSeccion'")
+    expect(src).toContain("import { RegistroFiscalNegocioSeccion } from './RegistroFiscalNegocioSeccion'")
     // Va dentro de `wizard`, que se devuelve con y sin soloFormulario.
     const iniciaWizard = src.indexOf('const wizard = (')
-    expect(src.indexOf('<CertificadoNegocioSeccion />')).toBeGreaterThan(iniciaWizard)
-    expect(src.indexOf('<CertificadoNegocioSeccion />')).toBeLessThan(src.indexOf('if (soloFormulario)'))
+    expect(src.indexOf('<RegistroFiscalNegocioSeccion />')).toBeGreaterThan(iniciaWizard)
+    expect(src.indexOf('<RegistroFiscalNegocioSeccion />')).toBeLessThan(src.indexOf('if (soloFormulario)'))
   })
 
   it('PROPIETARIO ve los inputs del certificado y del PIN', () => {
