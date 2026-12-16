@@ -12,4 +12,6 @@ public interface EmpresaCuentaOnvoRepository extends JpaRepository<EmpresaCuenta
     Optional<EmpresaCuentaOnvo> findByEmpresaId(Long empresaId);
     List<EmpresaCuentaOnvo> findByOnvoAccountIdIsNotNullOrderByIdAsc(Pageable pageable);
     List<EmpresaCuentaOnvo> findByEstadoInOrderByActualizadoEnAsc(Collection<String> estados, Pageable pageable);
+    /** Cuentas con id en ONVO: las INACTIVA sin id (inexistentes en ONVO) no ocupan lugar en el lote del poller. */
+    List<EmpresaCuentaOnvo> findByEstadoInAndOnvoAccountIdIsNotNullOrderByActualizadoEnAsc(Collection<String> estados, Pageable pageable);
 }

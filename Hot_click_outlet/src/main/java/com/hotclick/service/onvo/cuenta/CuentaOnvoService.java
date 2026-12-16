@@ -14,6 +14,7 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.client.HttpClientErrorException;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -146,7 +147,7 @@ public class CuentaOnvoService {
             intentarCrearSeguro(c.getEmpresaId());
         }
         if (!habilitado) return;
-        for (EmpresaCuentaOnvo c : repo.findByEstadoInOrderByActualizadoEnAsc(ESTADOS_POR_CONSULTAR, PageRequest.of(0, lote))) {
+        for (EmpresaCuentaOnvo c : repo.findByEstadoInAndOnvoAccountIdIsNotNullOrderByActualizadoEnAsc(ESTADOS_POR_CONSULTAR, PageRequest.of(0, lote))) {
             try {
                 consultar(c.getId());
             } catch (RuntimeException e) {
@@ -165,6 +166,8 @@ public class CuentaOnvoService {
                 c.setOnvoStatus(st.status());
                 c.setEstado(mapear(st.status()));
                 c.setUltimoError(null);
+            } catch (HttpClientErrorException.NotFound e) {
+                cuentaInexistente(c);
             } catch (RuntimeException e) {
                 // Sin confirmación de ONVO nunca se sube a ACTIVA; una ACTIVA que no se pudo consultar se mantiene.
                 c.setUltimoError("Error consultando estado: " + e.getClass().getSimpleName());
@@ -187,11 +190,34 @@ public class CuentaOnvoService {
             c.setOnboardingUrl(null);
             c.setOnboardingExpiraEn(null);
             c.setEstado(EmpresaCuentaOnvo.EN_APROBACION);
+        } catch (HttpClientErrorException.NotFound e) {
+            cuentaInexistente(c);
         } catch (RuntimeException e) {
             // No se puede regenerar: se descarta el enlace vencido para no mostrarlo; se reintenta el próximo ciclo.
             c.setOnboardingUrl(null);
             c.setUltimoError("Enlace de onboarding vencido, no se pudo regenerar: " + e.getClass().getSimpleName());
         }
+    }
+
+    /**
+     * S-058: ONVO ya no conoce el id (404, p. ej. cuentas de prueba borradas). Una cuenta ACTIVA nunca se toca
+     * (solo queda el aviso en ultimo_error: un 404 suelto no debe apagar cobros). El resto queda INACTIVA, sin id
+     * ni enlace y con el motivo: el poller ya no la consulta (sin loops) y, cuando el propietario pida su
+     * enlace en «Métodos de cobro», {@code intentarCrear} crea una cuenta nueva una sola vez.
+     */
+    private void cuentaInexistente(EmpresaCuentaOnvo c) {
+        if (EmpresaCuentaOnvo.ACTIVA.equals(c.getEstado())) {
+            c.setUltimoError("ONVO respondió 404 al consultar una cuenta ACTIVA; no se modificó, revisar a mano");
+            log.warn("[onvo-cuentas] 404 en cuenta ACTIVA empresa={}: sin cambios", c.getEmpresaId());
+            return;
+        }
+        c.setOnvoAccountId(null);
+        c.setOnvoStatus("not_found");
+        c.setEstado(EmpresaCuentaOnvo.INACTIVA);
+        c.setOnboardingUrl(null);
+        c.setOnboardingExpiraEn(null);
+        c.setUltimoError("La cuenta ya no existe en ONVO (404): INACTIVA; se crea una nueva cuando el propietario pida su enlace");
+        log.warn("[onvo-cuentas] Cuenta inexistente en ONVO empresa={}: marcada INACTIVA", c.getEmpresaId());
     }
 
     boolean onboardingVencido(EmpresaCuentaOnvo c) {

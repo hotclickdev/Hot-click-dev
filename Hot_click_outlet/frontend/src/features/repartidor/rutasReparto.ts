@@ -1,4 +1,5 @@
 import api from '@/services/api'
+import type { AvisoNegocio } from './mensajeAvisoNegocio'
 
 /*
  * Rutas de reparto (Pieza 3 de la spec de contra entrega). Contrato de la Pieza 2:
@@ -136,6 +137,9 @@ export const rutasRepartoService = {
   crear: async (nombreRepartidor: string, telefonoWhatsapp: string, pedidoIds: number[]) =>
     desenvolver<RutaCreada>((await api.post('/admin/rutas', { nombreRepartidor, telefonoWhatsapp, pedidoIds })).data),
   revocar: (id: number) => api.post(`/admin/rutas/${id}/revocar`),
+  /** «Avisar al negocio»: un aviso por negocio de la ruta; el servidor ya deja solo los productos de cada uno. */
+  avisosNegocio: async (id: number) =>
+    desenvolver<AvisoNegocio[]>((await api.get(`/admin/rutas/${id}/avisos-negocio`)).data) ?? [],
   confirmarEfectivo: (pedidoId: number) => api.put(`/pedidos/${pedidoId}/efectivo-recibido`),
 }
 

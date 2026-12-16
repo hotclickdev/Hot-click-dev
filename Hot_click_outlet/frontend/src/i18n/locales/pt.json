@@ -2083,6 +2083,21 @@
       "bodega": {
         "mapaTitulo": "Localização do depósito no mapa",
         "usarUbicacion": "Usar minha localização",
+        "mapaPuntoTitulo": "Ponto de coleta no mapa",
+        "mapaAyuda": "Toque no mapa ou arraste o pino até a porta do depósito. Se preferir, use sua localização ou digite as coordenadas.",
+        "mapaPinAlt": "Ponto de coleta do depósito",
+        "mapaSinPin": "Você ainda não marcou o ponto.",
+        "mapaPuntoFijado": "Ponto marcado. Você pode arrastar o pino para ajustá-lo.",
+        "geoBuscando": "Buscando sua localização…",
+        "geoNoSoportado": "Este navegador não pode compartilhar a localização. Toque no mapa ou digite as coordenadas.",
+        "geoInseguro": "A localização só funciona em conexão segura (https). Toque no mapa ou digite as coordenadas.",
+        "geoDenegado": "Você não deu permissão de localização. Ative nas permissões do site no navegador ou toque no mapa.",
+        "geoNoDisponible": "Não foi possível determinar sua localização. Verifique se o GPS está ligado ou toque no mapa.",
+        "geoTiempo": "Demorou demais para encontrar sua localização. Tente de novo ou toque no mapa.",
+        "geoDesconocido": "Não foi obtida uma localização válida na Costa Rica. Toque no mapa para marcar o ponto.",
+        "latitud": "Latitude",
+        "longitud": "Longitude",
+        "coordenadaInvalida": "Digite coordenadas válidas da Costa Rica, por exemplo 9.9341 e -84.0795.",
         "encargadoPlaceholder": "Ex.: Sofía Vargas"
       },
       "planes": {
@@ -5099,7 +5114,13 @@
         "VENCIDO": "Link expirado",
         "REVOCADO": "Link anulado"
       },
-      "regenerar": "Novo link",
+      "regenerar": "Novo link de acesso",
+      "motivoEtiqueta": "Motivo (fica registrado)",
+      "confirmar": "Gerar novo link",
+      "cancelar": "Cancelar",
+      "motivoCorto": "Escreva o motivo (mínimo 5 letras).",
+      "yaAsignada": "Já atribuída: se a pessoa perdeu o acesso, deve usar «Esqueci minha senha».",
+      "reemplazaAnterior": "Gera um novo e o anterior deixa de funcionar. É mostrado só uma vez: copie agora.",
       "revocar": "Anular link",
       "copiar": "Copiar link",
       "unSoloUso": "O link funciona uma vez e expira em 72 horas."
@@ -5541,12 +5562,37 @@
       "confirmado": "Dinheiro confirmado",
       "enviando": "Confirmando…",
       "error": "Não foi possível confirmar o dinheiro. Tente novamente."
+    },
+    "avisoNegocio": {
+      "ver": "Avisar os negócios",
+      "cargando": "Carregando…",
+      "titulo": "Avisar o negócio",
+      "ayuda": "Abre o WhatsApp com a mensagem pronta para cada negócio, só com os produtos dele. Revise e envie você mesmo.",
+      "boton": "Avisar o negócio",
+      "sinTelefono": "Este negócio não tem telefone salvo.",
+      "sinNombre": "Negócio sem nome",
+      "vacio": "Esta rota não tem negócios para avisar.",
+      "error": "Não foi possível carregar os negócios da rota."
     }
   },
   "reembolsoAdmin": {
-    "sinpeManual": "Este pedido foi pago por SINPE Móvil com a ONVO, e a API da ONVO não reembolsa pagamentos SINPE. Nada foi devolvido. Para reembolsar o valor total, envie um e-mail à ONVO com o número do pedido e o valor pago; quando a ONVO confirmar a devolução, cancele o pedido."
+    "sinpeManual": "Este pedido foi pago por SINPE Móvil com a ONVO, e a API da ONVO não reembolsa pagamentos SINPE. Ficou como reembolso pendente: a ONVO faz o reembolso manualmente. Envie um e-mail à ONVO com o número do pedido e o valor pago (o total); quando a ONVO confirmar a devolução, registre-a como devolvida neste pedido."
   },
   "reembolsoAdminUi": {
+    "resolucion": {
+      "devuelto": {
+        "boton": "A ONVO já devolveu o dinheiro",
+        "titulo": "A ONVO já devolveu o dinheiro?",
+        "texto": "Confirme apenas se a ONVO já devolveu o valor total ao cliente. Isso encerra o pedido como cancelado, repõe o estoque e reverte o crédito do negócio. Não pode ser desfeito.",
+        "cta": "Sim, já devolveu"
+      },
+      "noDevuelto": {
+        "boton": "A ONVO não devolveu",
+        "titulo": "A ONVO não devolveu o dinheiro?",
+        "texto": "O pedido volta ao estado anterior (pago); o estoque não é reposto e nenhum crédito é revertido.",
+        "cta": "Sim, não devolveu"
+      }
+    },
     "confirmacion": {
       "titulo": "Devolver o pagamento pela ONVO?",
       "texto": "O cliente recebe o valor total de volta pela ONVO, o pedido fica cancelado e o estoque volta ao inventário. Não é possível desfazer.",
