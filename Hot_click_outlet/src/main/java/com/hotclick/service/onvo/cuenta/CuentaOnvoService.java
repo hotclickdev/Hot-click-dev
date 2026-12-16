@@ -199,41 +199,6 @@ public class CuentaOnvoService {
             || !c.getOnboardingExpiraEn().isAfter(ahora());
     }
 
-    /**
-     * Estado de la cuenta ONVO para el propietario (pantalla «Métodos de cobro»). Con {@code pedirEnlace}
-     * deja la cuenta creada y un enlace de registro vigente (lo regenera si venció). Nunca da por activa
-     * una cuenta: el estado sale de lo que ONVO confirmó.
-     */
-    public Map<String, Object> estadoParaPropietario(Long empresaId, boolean pedirEnlace) {
-        EmpresaCuentaOnvo c = empresaId == null ? null : repo.findByEmpresaId(empresaId).orElse(null);
-        if (pedirEnlace && empresaId != null) {
-            if (c == null) {
-                try {
-                    EmpresaCuentaOnvo nueva = new EmpresaCuentaOnvo();
-                    nueva.setEmpresaId(empresaId);
-                    repo.save(nueva);
-                } catch (RuntimeException e) {
-                    log.warn("[onvo-cuentas] No se pudo dejar pendiente la cuenta de empresa={}: {}", empresaId, e.getClass().getSimpleName());
-                }
-            }
-            intentarCrearSeguro(empresaId);
-            c = repo.findByEmpresaId(empresaId).orElse(null);
-            if (c != null && EmpresaCuentaOnvo.PENDIENTE_ONBOARDING.equals(c.getEstado()) && onboardingVencido(c)) {
-                try {
-                    consultar(c.getId());
-                } catch (RuntimeException e) {
-                    log.warn("[onvo-cuentas] No se pudo renovar el enlace empresa={}: {}", empresaId, e.getClass().getSimpleName());
-                }
-                c = repo.findByEmpresaId(empresaId).orElse(null);
-            }
-        }
-        Map<String, Object> r = new LinkedHashMap<>();
-        r.put("estado", c == null ? "SIN_CUENTA" : c.getEstado());
-        boolean enlaceVigente = c != null && EmpresaCuentaOnvo.PENDIENTE_ONBOARDING.equals(c.getEstado()) && !onboardingVencido(c);
-        r.put("enlace", enlaceVigente ? c.getOnboardingUrl() : null);
-        return r;
-    }
-
     /** Enlace de onboarding vigente o vacío si no hay o venció. */
     public Optional<String> onboardingUrlVigente(Long empresaId) {
         return repo.findByEmpresaId(empresaId)
@@ -274,6 +239,42 @@ public class CuentaOnvoService {
             ? e.getNombreComercial() : e.getNombreEmpresa();
         n = n == null || n.isBlank() ? "Negocio HotClick" : n.trim();
         return n.length() > MAX_BUSINESS_NAME ? n.substring(0, MAX_BUSINESS_NAME).trim() : n;
+    }
+
+    /**
+     * Estado de la cuenta ONVO para el propietario (pantalla «Métodos de cobro»). Con {@code pedirEnlace}
+     * deja la cuenta creada y un enlace de registro vigente (lo regenera si venció). Nunca da por activa
+     * una cuenta: el estado sale de lo que ONVO confirmó.
+     */
+    public Map<String, Object> estadoParaPropietario(Long empresaId, boolean pedirEnlace) {
+        // tenant-global-ok: la empresa sale del token en el controlador; sin empresa solo se informa SIN_CUENTA
+        EmpresaCuentaOnvo c = empresaId == null ? null : repo.findByEmpresaId(empresaId).orElse(null);
+        if (pedirEnlace && empresaId != null) {
+            if (c == null) {
+                try {
+                    EmpresaCuentaOnvo nueva = new EmpresaCuentaOnvo();
+                    nueva.setEmpresaId(empresaId);
+                    repo.save(nueva);
+                } catch (RuntimeException e) {
+                    log.warn("[onvo-cuentas] No se pudo dejar pendiente la cuenta de empresa={}: {}", empresaId, e.getClass().getSimpleName());
+                }
+            }
+            intentarCrearSeguro(empresaId);
+            c = repo.findByEmpresaId(empresaId).orElse(null);
+            if (c != null && EmpresaCuentaOnvo.PENDIENTE_ONBOARDING.equals(c.getEstado()) && onboardingVencido(c)) {
+                try {
+                    consultar(c.getId());
+                } catch (RuntimeException e) {
+                    log.warn("[onvo-cuentas] No se pudo renovar el enlace empresa={}: {}", empresaId, e.getClass().getSimpleName());
+                }
+                c = repo.findByEmpresaId(empresaId).orElse(null);
+            }
+        }
+        Map<String, Object> r = new LinkedHashMap<>();
+        r.put("estado", c == null ? "SIN_CUENTA" : c.getEstado());
+        boolean enlaceVigente = c != null && EmpresaCuentaOnvo.PENDIENTE_ONBOARDING.equals(c.getEstado()) && !onboardingVencido(c);
+        r.put("enlace", enlaceVigente ? c.getOnboardingUrl() : null);
+        return r;
     }
 
     private LocalDateTime ahora() { return LocalDateTime.now(clock); }
