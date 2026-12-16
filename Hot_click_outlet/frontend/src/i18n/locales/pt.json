@@ -2083,6 +2083,21 @@
       "bodega": {
         "mapaTitulo": "Localização do depósito no mapa",
         "usarUbicacion": "Usar minha localização",
+        "mapaPuntoTitulo": "Ponto de coleta no mapa",
+        "mapaAyuda": "Toque no mapa ou arraste o pino até a porta do depósito. Se preferir, use sua localização ou digite as coordenadas.",
+        "mapaPinAlt": "Ponto de coleta do depósito",
+        "mapaSinPin": "Você ainda não marcou o ponto.",
+        "mapaPuntoFijado": "Ponto marcado. Você pode arrastar o pino para ajustá-lo.",
+        "geoBuscando": "Buscando sua localização…",
+        "geoNoSoportado": "Este navegador não pode compartilhar a localização. Toque no mapa ou digite as coordenadas.",
+        "geoInseguro": "A localização só funciona em conexão segura (https). Toque no mapa ou digite as coordenadas.",
+        "geoDenegado": "Você não deu permissão de localização. Ative nas permissões do site no navegador ou toque no mapa.",
+        "geoNoDisponible": "Não foi possível determinar sua localização. Verifique se o GPS está ligado ou toque no mapa.",
+        "geoTiempo": "Demorou demais para encontrar sua localização. Tente de novo ou toque no mapa.",
+        "geoDesconocido": "Não foi obtida uma localização válida na Costa Rica. Toque no mapa para marcar o ponto.",
+        "latitud": "Latitude",
+        "longitud": "Longitude",
+        "coordenadaInvalida": "Digite coordenadas válidas da Costa Rica, por exemplo 9.9341 e -84.0795.",
         "encargadoPlaceholder": "Ex.: Sofía Vargas"
       },
       "planes": {
