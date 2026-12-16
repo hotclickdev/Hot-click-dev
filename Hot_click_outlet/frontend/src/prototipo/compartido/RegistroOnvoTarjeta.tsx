@@ -21,11 +21,22 @@ export default function RegistroOnvoTarjeta() {
 
   useEffect(() => {
     let vivo = true
-    void metodosCobroService
-      .onvoEstado()
-      .then(({ data }) => { if (vivo) setCuenta(data) })
-      .catch(() => { /* sin estado no se muestra la tarjeta */ })
-    return () => { vivo = false }
+    const leer = () => {
+      void metodosCobroService
+        .onvoEstado()
+        .then(({ data }) => { if (vivo) setCuenta(data) })
+        .catch(() => { /* sin estado no se muestra la tarjeta */ })
+    }
+    leer()
+    // ONVO no regresa solo a HotClick: al volver a esta pestaña se vuelve a leer el estado.
+    const alVolver = () => { if (document.visibilityState === 'visible') leer() }
+    document.addEventListener('visibilitychange', alVolver)
+    window.addEventListener('focus', leer)
+    return () => {
+      vivo = false
+      document.removeEventListener('visibilitychange', alVolver)
+      window.removeEventListener('focus', leer)
+    }
   }, [])
 
   if (!cuenta) return null

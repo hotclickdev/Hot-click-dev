@@ -296,4 +296,26 @@ class CuentaOnvoServiceTest {
         assertThat(r.get("estado")).isEqualTo(EmpresaCuentaOnvo.ACTIVA);
         assertThat(r.get("enlace")).isNull();
     }
+
+    @Test
+    @DisplayName("Dueño abre la pantalla con el registro en curso: se consulta a ONVO y pasa a ACTIVA")
+    void propietarioAbreYSeRefresca() {
+        fila.setEstado(EmpresaCuentaOnvo.EN_APROBACION);
+        fila.setOnvoAccountId("cl_1");
+        when(client.consultar("cl_1")).thenReturn(new OnvoCuentaConectadaClient.CuentaEstado("cl_1", "active"));
+        var r = svc(true).estadoParaPropietario(7L, false);
+        assertThat(r.get("estado")).isEqualTo(EmpresaCuentaOnvo.ACTIVA);
+        assertThat(r.get("enlace")).isNull();
+    }
+
+    @Test
+    @DisplayName("Dueño abre dos veces seguidas: la segunda no vuelve a llamar a ONVO")
+    void propietarioAbreSeguidoNoRepite() {
+        fila.setEstado(EmpresaCuentaOnvo.EN_APROBACION);
+        fila.setOnvoAccountId("cl_1");
+        when(client.consultar("cl_1")).thenReturn(new OnvoCuentaConectadaClient.CuentaEstado("cl_1", "awaiting_approval"));
+        svc(true).estadoParaPropietario(7L, false);
+        svc(true).estadoParaPropietario(7L, false);
+        verify(client, times(1)).consultar("cl_1");
+    }
 }
