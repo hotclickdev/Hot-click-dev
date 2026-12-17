@@ -31,7 +31,7 @@ class PlanesMontosTest extends BaseIntegrationTest {
         Plan pyme = planRepository.findByNombre("PYME").orElseThrow();
         Plan plus = planRepository.findByNombre("NEGOCIO_PLUS").orElseThrow();
         assertThat(emp.getPrecioMensual()).isZero();
-        assertThat(emp.getComisionPorcentaje()).isEqualByComparingTo("9");
+        assertThat(emp.getComisionPorcentaje()).isEqualByComparingTo("10");
         assertThat(pyme.getPrecioMensual()).isEqualTo(12900);
         assertThat(pyme.getComisionPorcentaje()).isEqualByComparingTo("7.5");
         assertThat(plus.getPrecioMensual()).isEqualTo(28900);
@@ -52,9 +52,9 @@ class PlanesMontosTest extends BaseIntegrationTest {
         // sin tope: 6% de ₡10.000.000 = ₡600.000
         assertThat(aggregatorService.detalleParaEmpresa(plus.getId(), 10_000_000).resultado().totalComision()).isEqualTo(600_000);
         Empresa emp = empresa("planes-t-emp", "EMPRENDEDOR");
-        assertThat(aggregatorService.detalleParaEmpresa(emp.getId(), 100_000).resultado().totalComision()).isEqualTo(9_000);
-        // venta chica: 9% de ₡1.000 = ₡90, antes subía a ₡700
-        assertThat(aggregatorService.detalleParaEmpresa(emp.getId(), 1_000).resultado().totalComision()).isEqualTo(90);
+        assertThat(aggregatorService.detalleParaEmpresa(emp.getId(), 100_000).resultado().totalComision()).isEqualTo(10_000);
+        // venta chica: 10% de ₡1.000 = ₡100, antes subía a ₡700
+        assertThat(aggregatorService.detalleParaEmpresa(emp.getId(), 1_000).resultado().totalComision()).isEqualTo(100);
     }
 
     @Test

@@ -315,7 +315,7 @@ class BaseFiscalFlujoHttpTest extends BaseIntegrationTest {
         assertThat(inscr(tCajeroA, CED_A)).isEqualTo(403);
         // la comisión de cada uno sale de su propio plan (10 y 7.5)
         assertThat(efectiva(tDuenoA)).isEqualByComparingTo("23.00");
-        assertThat(efectiva(tDuenoB)).isEqualByComparingTo("21.50");
+        assertThat(efectiva(tDuenoB)).isEqualByComparingTo("20.50");
     }
 
     // ── 3. flujo completo ────────────────────────────────────────────────────
@@ -323,7 +323,7 @@ class BaseFiscalFlujoHttpTest extends BaseIntegrationTest {
     @Test
     @DisplayName("Flujo: sin declarar y NO_INSCRITO pagan extra; COINCIDE sigue con extra; ADMIN aprueba (solo plan); reenviar vuelve el extra; ADMIN rechaza (NO_INSCRITO)")
     void flujoCompleto() throws Exception {
-        // sin declarar: plan 9 + extra 14
+        // sin declarar: plan 10 + extra 13
         assertThat(efectiva(tDuenoA)).isEqualByComparingTo("23.00");
         assertThat(st(json(put("/api/empresa/fiscal/situacion"), "{\"situacion\":\"NO_INSCRITO\"}"), tDuenoA)).isEqualTo(200);
         assertThat(efectiva(tDuenoA)).isEqualByComparingTo("23.00");
@@ -336,7 +336,7 @@ class BaseFiscalFlujoHttpTest extends BaseIntegrationTest {
         assertThat(r).doesNotContain("Negocio de Prueba S.A."); // lo de Hacienda solo lo ve el ADMIN
         // ADMIN aprueba: solo el plan
         assertThat(st(verificar(empA, "APROBAR", huellaDe(empA)), adminToken)).isEqualTo(200);
-        assertThat(efectiva(tDuenoA)).isEqualByComparingTo("9.00");
+        assertThat(efectiva(tDuenoA)).isEqualByComparingTo("10.00");
         assertThat(JsonPath.<Boolean>read(body(get("/api/empresa/fiscal"), tEditorA), "$.data.fiscalVerificado")).isTrue();
         // reenviar anula la verificación: extra otra vez
         assertThat(inscr(tDuenoA, CED_A)).isEqualTo(200);
