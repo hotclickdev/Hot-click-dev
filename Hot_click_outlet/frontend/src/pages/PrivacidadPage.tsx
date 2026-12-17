@@ -76,7 +76,7 @@ const secciones = [
     title: 'Mecanismo de Ejercicio de Derechos ARCO',
     content: (
       <>
-        <p>Cualquier titular de datos personales podrá ejercer en cualquier momento sus derechos de <strong>Acceso, Rectificación, Cancelación y Oposición (ARCO)</strong>. Para tales efectos, deberá remitir una solicitud formal al correo electrónico <a href={`mailto:${IDENTIDAD_COMERCIANTE.correo}`}>{IDENTIDAD_COMERCIANTE.correo}</a>.</p>
+        <p>Cualquier titular de datos personales podrá ejercer en cualquier momento sus derechos de <strong>Acceso, Rectificación, Cancelación y Oposición (ARCO)</strong>. Para tales efectos, deberá remitir una solicitud formal al correo electrónico <a href={`mailto:${IDENTIDAD_COMERCIANTE.correo}`} style={{ color: 'var(--hc-link)' }}>{IDENTIDAD_COMERCIANTE.correo}</a>.</p>
         <p>HotClick tramitará y resolverá dicha petición en un plazo perentorio que no excederá los diez (10) días hábiles, conforme lo dispone la normativa de la PRODHAB. El titular también tiene derecho a presentar reclamaciones directamente ante la <strong>Agencia de Protección de Datos de los Habitantes (PRODHAB)</strong>.</p>
       </>
     ),
