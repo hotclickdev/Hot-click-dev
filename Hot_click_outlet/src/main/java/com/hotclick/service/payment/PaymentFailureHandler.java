@@ -19,6 +19,12 @@ public class PaymentFailureHandler {
 
     private static final Logger log = LoggerFactory.getLogger(PaymentFailureHandler.class);
 
+    /**
+     * Motivo con el que el comprador cancela su propio pedido. Cancelar a propósito no es un fallo de pago: al comprador
+     * le llega «pedido cancelado», no «No pudimos procesar el pago… Intentar de nuevo».
+     */
+    public static final String MOTIVO_CANCELADO_POR_USUARIO = "Cancelado por el usuario";
+
     @Autowired private PagoRepository             pagoRepository;
     @Autowired private PedidoRepository           pedidoRepository;
     @Autowired private StockReservationService    stockReservationService;
@@ -59,7 +65,11 @@ public class PaymentFailureHandler {
                 pedido.setEstadoPedido(Constants.PEDIDO_CANCELADO);
                 pedidoRepository.save(pedido);
             }
-            paymentNotificationsFacade.onPagoFallido(pedido, motivo);
+            if (MOTIVO_CANCELADO_POR_USUARIO.equals(motivo)) {
+                paymentNotificationsFacade.onPedidoCanceladoPorComprador(pedido);
+            } else {
+                paymentNotificationsFacade.onPagoFallido(pedido, motivo);
+            }
         }
         log.info("Pago {} marcado FALLIDO: {}", pago.getPedido().getNumeroPedido(), motivo);
     }

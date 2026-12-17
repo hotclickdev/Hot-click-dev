@@ -162,6 +162,13 @@ public class PaymentNotificationsFacade {
         notificacionEmailService.enviarPagoFallido(pedido, motivo);
     }
 
+    /** El comprador canceló su propio pedido sin cobro: correo «Cancelaste tu pedido», no el de pago fallido. */
+    public void onPedidoCanceladoPorComprador(Pedido pedido) {
+        if (pedido == null) return;
+        touchUsuarioFinalForAsync(pedido);
+        notificacionEmailService.enviarPedidoCanceladoPorComprador(pedido);
+    }
+
     /**
      * Inicializar proxy LAZY de usuarioFinal dentro de la TX para que el @Async
      * thread no encuentre el proxy sin sesión → LazyInitializationException.

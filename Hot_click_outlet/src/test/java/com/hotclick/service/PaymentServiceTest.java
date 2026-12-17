@@ -424,7 +424,7 @@ class PaymentServiceTest {
     // ── cancelarPorUsuario ────────────────────────────────────────────────────
 
     @Test
-    @DisplayName("cancelarPorUsuario → libera stock y envía email de pago fallido")
+    @DisplayName("cancelarPorUsuario → libera stock y envía «pedido cancelado», no el de pago fallido (G14)")
     void cancelarPorUsuario_releasesStock() {
         testProducto.setStockReservado(1);
 
@@ -446,7 +446,27 @@ class PaymentServiceTest {
 
         // SCALE1: el producto está managed (lock FOR UPDATE); el dirty checking lo persiste, sin save por ítem.
         assertThat(testProducto.getStockReservado()).isEqualTo(0);
+        verify(notificacionEmailService).enviarPedidoCanceladoPorComprador(any());
+        verify(notificacionEmailService, never()).enviarPagoFallido(any(), any());
+    }
+
+    @Test
+    @DisplayName("un fallo de pago real (no cancelación) sigue mandando «No pudimos procesar el pago»")
+    void marcarFallido_porMotivoDePago_sigueAvisandoPagoFallido() {
+        Pedido pedido = buildPedido(Constants.PEDIDO_PENDIENTE);
+        pedido.setNumeroPedido("ORD-FALLO-001");
+        testProducto.setStockReservado(1);
+        pedido.setItems(new ArrayList<>(List.of(buildItem(testProducto, 1))));
+        Pago pago = buildPago(pedido, Constants.PAGO_PENDIENTE);
+        when(productoRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(testProducto));
+        when(productoRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(pagoRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(pedidoRepository.save(any())).thenReturn(pedido);
+
+        service.marcarFallido(pago, "Tarjeta rechazada");
+
         verify(notificacionEmailService).enviarPagoFallido(any(), anyString());
+        verify(notificacionEmailService, never()).enviarPedidoCanceladoPorComprador(any());
     }
 
     @Test
