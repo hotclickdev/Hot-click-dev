@@ -83,7 +83,7 @@ public class DataSeeder implements ApplicationRunner {
      */
     static String descripcionEmprendedor(Integer cupo) {
         String primeros = (cupo != null && cupo > 0) ? "los primeros " + cupo + " negocios" : "los primeros negocios";
-        return "Gratis para " + primeros + "; después, mensualidad + 9% por venta.";
+        return "Gratis para " + primeros + "; después, mensualidad + 10% por venta.";
     }
 
     private void seedPlanesSaas() {

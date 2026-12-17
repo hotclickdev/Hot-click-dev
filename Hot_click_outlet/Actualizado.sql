@@ -5291,6 +5291,20 @@ ALTER TABLE hot_click_bodega_tb
 ALTER TABLE hot_click_pedido_tb
     ADD COLUMN IF NOT EXISTS recibido_confirmado_en TIMESTAMP;
 
+-- V286: Emprendedor 10 % y extra de no verificados 13 puntos (sin verificar = 23 %, verificado = 10 %)
+UPDATE hot_click_plan_tb
+   SET comision_porcentaje = 10.00
+ WHERE nombre = 'EMPRENDEDOR'
+   AND comision_porcentaje <> 10.00;
+
+UPDATE hot_click_plan_tb
+   SET descripcion = REPLACE(descripcion, '9% por venta', '10% por venta')
+ WHERE nombre = 'EMPRENDEDOR'
+   AND descripcion LIKE '%9% por venta%';
+
+UPDATE hot_click_config_fiscal_tb
+   SET extra_no_inscrito_pct = 13.00
+ WHERE extra_no_inscrito_pct = 14.00;
 -- V287: registro de correos transaccionales ya enviados (idempotencia)
 CREATE TABLE IF NOT EXISTS hot_click_notificacion_correo_log (
     id              BIGSERIAL    PRIMARY KEY,

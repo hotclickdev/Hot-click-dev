@@ -55,7 +55,7 @@ class EmpresaFiscalServiceTest {
             .thenReturn(new FiscalVerificacionAuto.Resultado(FiscalVerificacionAuto.COINCIDE, "{}"));
         svc = new EmpresaFiscalService(repo, scope, new ComisionEfectivaService(config), config, auditoria, auto, rateLimiter);
         Plan plan = new Plan();
-        plan.setComisionPorcentaje(new BigDecimal("9"));
+        plan.setComisionPorcentaje(new BigDecimal("10"));
         empresa = new Empresa();
         empresa.setId(5L);
         empresa.setPlan(plan);

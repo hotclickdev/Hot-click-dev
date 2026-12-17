@@ -48,7 +48,7 @@ public class ConfiguracionFiscalService {
 
     public static final SwitchesOnvo SWITCHES_APAGADOS = new SwitchesOnvo(false, false);
 
-    public static final Reglas DEFAULTS = new Reglas("SIMPLIFICADO", new BigDecimal("14.00"), 7, 20_000, 0);
+    public static final Reglas DEFAULTS = new Reglas("SIMPLIFICADO", new BigDecimal("13.00"), 7, 20_000, 0);
 
     private static final Logger log = LoggerFactory.getLogger(ConfiguracionFiscalService.class);
 

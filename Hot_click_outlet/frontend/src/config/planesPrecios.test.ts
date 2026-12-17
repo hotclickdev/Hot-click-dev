@@ -11,14 +11,14 @@ import {
 describe('planesPrecios', () => {
   it('sin monto del backend no inventa precio ni promete gratis', () => {
     expect(textoPlan('PYME')).toBe('Mensualidad del plan + 7,5% por venta')
-    expect(textoPlan('EMPRENDEDOR')).toBe('Mensualidad del plan + 9% por venta')
+    expect(textoPlan('EMPRENDEDOR')).toBe('Mensualidad del plan + 10% por venta')
     expect(textoMensualidad(0)).toBe('Mensualidad del plan')
     expect(textoPlan('PYME', null, true)).toBe('Mensualidad del plan + 7,5% por venta')
     expect(textoMensualidad(null, false, 'USD')).toBe('Mensualidad en dólares')
     expect(textoMensualidad(null, false, 'CRC')).toBe('Mensualidad en colones')
   })
   it('USD: usa el monto y la moneda que manda el backend', () => {
-    expect(textoPlan('EMPRENDEDOR', 9, false, 'USD')).toBe('US$9/mes + 9% por venta')
+    expect(textoPlan('EMPRENDEDOR', 9, false, 'USD')).toBe('US$9/mes + 10% por venta')
     expect(textoPlan('NEGOCIO_PLUS', 49, false, 'usd')).toBe('US$49/mes + 6% por venta')
   })
   it('CRC: muestra colones con miles', () => {
@@ -32,7 +32,7 @@ describe('planesPrecios', () => {
     expect(textoMensualidad(24, false, null)).toBe('Mensualidad del plan')
   })
   it('«Sin mensualidad» solo con cupo gratis', () => {
-    expect(textoPlan('EMPRENDEDOR', 9, true, 'USD')).toBe('Sin mensualidad + 9% por venta')
+    expect(textoPlan('EMPRENDEDOR', 9, true, 'USD')).toBe('Sin mensualidad + 10% por venta')
     expect(textoComision(7.5, 0)).toBe('7,5% por venta')
   })
   it('Emprendedor: gratis solo con cupo; sin cupo, monto y moneda desde backend', () => {
