@@ -44,8 +44,9 @@
 
   /* ---------- Color · Semánticos ---------- */
   --hc-success: #178A50;  --hc-success-bg: #E9F7F0;
+  --hc-success-solid: #107142;  /* éxito como FONDO con texto blanco (6,06:1); no cambia con el tema */
   --hc-success-text: #107142;  /* éxito como texto: AA sobre blanco, n-100, success-bg y el crema de Sistema */
-  --hc-warning: #9A6700;  --hc-warning-bg: #FDF3DC;
+  --hc-warning: #8A5C00;  --hc-warning-bg: #FDF3DC;  /* ámbar: 5,27:1 sobre warning-bg (el anterior #9A6700 daba 4,41:1) */
   --hc-danger:  #D02A23;  --hc-danger-bg:  #FEF2F1;
   --hc-info:    #1747A8;  --hc-info-bg:    #EFF4FE;
 
@@ -140,7 +141,7 @@
   --hc-focus-ring:     #3F6CDE;
   --hc-success: #178A50;  --hc-success-bg: #E9F7F0;
   --hc-success-text: #107142;  /* éxito como texto: AA sobre blanco, n-100, success-bg y el crema de Sistema */
-  --hc-warning: #9A6700;  --hc-warning-bg: #FDF3DC;
+  --hc-warning: #8A5C00;  --hc-warning-bg: #FDF3DC;  /* ámbar: 5,27:1 sobre warning-bg (el anterior #9A6700 daba 4,41:1) */
   --hc-danger:  #E73B33;  --hc-danger-bg:  #FEF2F1;
   --hc-info:    #1747A8;  --hc-info-bg:    #EFF4FE;
   --hc-shadow-1: 0 1px 2px rgba(11,19,43,.06);
@@ -183,7 +184,7 @@
   --hc-focus-ring:     var(--hc-blue-500);
   --hc-success: #178A50;  --hc-success-bg: #E9F7F0;
   --hc-success-text: #107142;  /* éxito como texto: AA sobre blanco, n-100, success-bg y el crema de Sistema */
-  --hc-warning: #9A6700;  --hc-warning-bg: #FDF3DC;
+  --hc-warning: #8A5C00;  --hc-warning-bg: #FDF3DC;  /* ámbar: 5,27:1 sobre warning-bg (el anterior #9A6700 daba 4,41:1) */
   --hc-danger:  #D02A23;  --hc-danger-bg:  #FEF2F1;
   --hc-info:    #1747A8;  --hc-info-bg:    #EFF4FE;
   --hc-shadow-1: 0 1px 2px rgba(20,23,28,.06);

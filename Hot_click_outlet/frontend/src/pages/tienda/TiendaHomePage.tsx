@@ -7,6 +7,7 @@ import useTiendaStore from '@/store/tiendaStore'
 import { ICONOS_TIENDA } from './iconosTienda'
 import TiendaPortada from './TiendaPortada'
 import TiendaHistorias from './TiendaHistorias'
+import { esColorClaro } from '@/utils/contraste'
 import { TEMAS_TIENDA, estiloPerfilTienda, resolverEstiloTienda } from './tiendaTheme'
 import { fichaV2Activa } from '@/config/featureFlags'
 import TiendaEncabezadoNegocio from './TiendaEncabezadoNegocio'
@@ -109,7 +110,7 @@ export default function TiendaHomePage() {
   const tema = TEMAS_TIENDA[resolverEstiloTienda(empresa?.estiloTienda, empresa?.categoriaNegocio)]
 
   return (
-    <div className={v2 ? 'hc-estilo-tienda' : undefined} style={v2 ? estiloPerfilTienda(tema) : undefined} data-estilo-tienda={v2 ? tema.clave : undefined}>
+    <div className={v2 ? `hc-estilo-tienda${esColorClaro(tema.bg) ? ' hc-papel-blanco' : ''}` : undefined} style={v2 ? estiloPerfilTienda(tema) : undefined} data-estilo-tienda={v2 ? tema.clave : undefined}>
       <TiendaPortada nombre={nombre} portadaUrl={empresa?.ogImagenUrl} />
       <TiendaEncabezadoNegocio empresa={empresa} nombre={nombre} />
       {v2 && <TiendaHistorias slug={slug as string} />}
@@ -231,7 +232,7 @@ function ChipCategoria({ activa, onClick, children }: { activa: boolean; onClick
       className={`shrink-0 whitespace-nowrap rounded-full border px-[14px] py-2 text-[13px] font-medium leading-[normal] ${
         activa ? 'text-white' : 'border-[var(--t-border)] bg-[var(--t-surface)] text-hc-n-900'
       }`}
-      style={activa ? { backgroundColor: 'var(--t-accent)', borderColor: 'var(--t-accent)' } : undefined}
+      style={activa ? { backgroundColor: 'var(--t-accent)', borderColor: 'var(--t-accent)', color: 'var(--e-acento-texto, #fff)' } : undefined}
     >
       {children}
     </button>
