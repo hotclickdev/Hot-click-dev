@@ -106,7 +106,7 @@
   --hc-scrollbar: rgba(20, 23, 28, 0.18);
   --hc-scrollbar-hover: rgba(20, 23, 28, 0.34);
   /* Wordmark bicolor (§2.1) */
-  --hc-wordmark-hot: #D93129;  /* Hot del logo como texto: 4,75:1 sobre blanco (red-500 daba 4,14:1) */
+  --hc-wordmark-hot: var(--hc-red-500);
   --hc-wordmark-click: var(--hc-blue-600);
   color-scheme: light;
 }
