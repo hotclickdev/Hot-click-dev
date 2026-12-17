@@ -190,9 +190,23 @@ public class ReembolsoOnvoService {
     @Autowired(required = false)
     private com.hotclick.service.wallet.WalletCreditService walletCredit;
 
-    private void revertirCreditoDelNegocio(Pedido pedido) {
-        if (walletCredit == null || pedido == null) return;
-        walletCredit.registrarDevolucion(pedido.getId());
+    /** @return true si esta llamada revirtió algo en el saldo del negocio (la venta ya estaba acreditada). */
+    private boolean revertirCreditoDelNegocio(Pedido pedido) {
+        if (walletCredit == null || pedido == null) return false;
+        return walletCredit.registrarDevolucion(pedido.getId());
+    }
+
+    /**
+     * Correos de reembolso (apagados por defecto): se copian los datos acá y salen después del commit, fuera de la
+     * transacción. Opcional como el crédito del negocio: algunas pruebas no lo cablean.
+     */
+    @Autowired(required = false)
+    private com.hotclick.service.email.ReembolsoCorreoAviso correoAviso;
+
+    private void avisarReembolsoCompletado(Pedido pedido, Pago pago, String estadoPrevioPedido, boolean ventaRevertida) {
+        if (correoAviso == null) return;
+        correoAviso.reembolsoCompletado(pedido, pago, esSinpeOnvo(pago),
+            com.hotclick.service.email.ReembolsoCorreoAviso.motivoDe(estadoPrevioPedido), ventaRevertida);
     }
 
     @Autowired
@@ -485,12 +499,14 @@ public class ReembolsoOnvoService {
             String resolucionGuardada = resolucion.name();
             String mensaje;
             if (resolucion == ResolucionManual.DEVUELTO) {
+                String previoPedido = estadoPrevioParaCorreo(pedido, pago);
                 pago.setEstadoPago(Constants.PAGO_REEMBOLSADO);
                 pago.setMontoReembolsado(pago.getMonto());
                 pago.setMontoReembolsoPendiente(0);
                 pedido.setEstadoPedido(Constants.PEDIDO_CANCELADO);
                 stockService.reponerSiCorresponde(this, pedido, quien);
-                revertirCreditoDelNegocio(pedido);
+                boolean ventaRevertida = revertirCreditoDelNegocio(pedido);
+                avisarReembolsoCompletado(pedido, pago, previoPedido, ventaRevertida);
                 mensaje = MSG_MANUAL_DEVUELTO;
             } else {
                 // El refund que se verificó afuera tiene que ser el mismo que hay ahora bajo el lock.
@@ -616,6 +632,9 @@ public class ReembolsoOnvoService {
         pago.setAvisoReembolsoAdminEnviadoEn(ahora);
         pedidoRepository.save(pedido);
         pagoRepository.save(pago);
+        if (correoAviso != null) {
+            correoAviso.sinpeEnGestion(pedido, pago, com.hotclick.service.email.ReembolsoCorreoAviso.motivoDe(estado));
+        }
         log.info("[reembolso] Pedido {}: pago SINPE por ONVO pasa a REEMBOLSO_PENDIENTE (reembolso manual en ONVO)", pedido.getId());
         return new Resultado(202, MSG_SINPE_MANUAL, pedido.getEstadoPedido(), pago.getEstadoPago(), CODIGO_SINPE_MANUAL);
     }
@@ -759,15 +778,17 @@ public class ReembolsoOnvoService {
         String status = r.status() == null ? "" : r.status().toLowerCase(Locale.ROOT);
         switch (status) {
             case "succeeded" -> {
+                String previoPedido = estadoPrevioParaCorreo(pedido, pago);
                 pago.setEstadoPago(Constants.PAGO_REEMBOLSADO);
                 pago.setMontoReembolsado(pago.getMonto());
                 pago.setMontoReembolsoPendiente(0);
                 pago.setReembolsoError(null);
                 pedido.setEstadoPedido(Constants.PEDIDO_CANCELADO);
                 stockService.reponerSiCorresponde(this, pedido, operador);
-                revertirCreditoDelNegocio(pedido);
+                boolean ventaRevertida = revertirCreditoDelNegocio(pedido);
                 pedidoRepository.save(pedido);
                 pagoRepository.save(pago);
+                avisarReembolsoCompletado(pedido, pago, previoPedido, ventaRevertida);
                 log.info("[reembolso] Pedido {} reembolsado por ONVO ({})", pedido.getId(), OnvoService.enmascarar(r.id()));
                 return new Resultado(200, MSG_OK, pedido.getEstadoPedido(), pago.getEstadoPago());
             }
@@ -786,6 +807,15 @@ public class ReembolsoOnvoService {
                 return new Resultado(202, MSG_PROCESANDO, pedido.getEstadoPedido(), pago.getEstadoPago());
             }
         }
+    }
+
+    /**
+     * Estado del pedido antes del reembolso, para elegir el texto del correo: el que guardó {@code preparar} (V227) o,
+     * si el pago ya llegó en REEMBOLSO_PENDIENTE (sobreventa, cobro sobre un pedido cancelado), el que tiene ahora.
+     */
+    private static String estadoPrevioParaCorreo(Pedido pedido, Pago pago) {
+        String previo = pago.getReembolsoEstadoPedidoPrevio();
+        return previo != null ? previo : pedido.getEstadoPedido();
     }
 
     private void revertir(Long pedidoId, Preparado p) {

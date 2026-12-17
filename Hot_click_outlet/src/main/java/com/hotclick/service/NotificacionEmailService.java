@@ -146,6 +146,13 @@ public class NotificacionEmailService {
 
 
 
+    /** Cancelación voluntaria del comprador (sin cobro): reemplaza al correo «No pudimos procesar el pago». */
+    @Async
+    public void enviarPedidoCanceladoPorComprador(Pedido pedido) {
+        if (esPedidoDePrueba(pedido)) return;
+        pedidoEmailSender.enviarCanceladoPorComprador(pedido);
+    }
+
     @Async
 
     public void enviarNuevoPedidoAEmprendedor(Pedido pedido) {

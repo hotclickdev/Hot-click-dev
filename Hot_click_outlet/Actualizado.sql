@@ -5305,3 +5305,13 @@ UPDATE hot_click_plan_tb
 UPDATE hot_click_config_fiscal_tb
    SET extra_no_inscrito_pct = 13.00
  WHERE extra_no_inscrito_pct = 14.00;
+-- V287: registro de correos transaccionales ya enviados (idempotencia)
+CREATE TABLE IF NOT EXISTS hot_click_notificacion_correo_log (
+    id              BIGSERIAL    PRIMARY KEY,
+    tipo            VARCHAR(40)  NOT NULL,
+    referencia_tipo VARCHAR(30)  NOT NULL,
+    referencia_id   BIGINT       NOT NULL,
+    destinatario    VARCHAR(20)  NOT NULL,
+    enviado_en      TIMESTAMP    NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_notificacion_correo_log UNIQUE (tipo, referencia_tipo, referencia_id, destinatario)
+);

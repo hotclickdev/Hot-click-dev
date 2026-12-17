@@ -61,7 +61,7 @@ public class PaymentUserCancellationService {
             return;
         }
         cerrarIntentSinpeOnvo(pago);
-        paymentFailureHandler.marcarFallido(pago, "Cancelado por el usuario");
+        paymentFailureHandler.marcarFallido(pago, PaymentFailureHandler.MOTIVO_CANCELADO_POR_USUARIO);
         log.info("Pedido {} cancelado por el usuario", numeroPedido);
     }
 
@@ -90,7 +90,7 @@ public class PaymentUserCancellationService {
             return;
         }
         cerrarIntentSinpeOnvo(pago);
-        paymentFailureHandler.marcarFallido(pago, "Cancelado por el usuario");
+        paymentFailureHandler.marcarFallido(pago, PaymentFailureHandler.MOTIVO_CANCELADO_POR_USUARIO);
         log.info("Pedido {} cancelado (invitado)", numeroPedido);
     }
 
