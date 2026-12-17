@@ -15,7 +15,7 @@ HotClick tiene 3 landings públicas de venta de planes para emprendedores/PYMEs:
 | `/para-pymes` | PYME | `frontend/src/pages/planes/PymeLandingPage.tsx` → `<PymeLanding />` de `frontend/src/pages/pyme/` |
 | `/negocio-plus-plan` | Negocio Plus | `frontend/src/pages/planes/NegocioPlusLandingPage.tsx` → `<NegocioPlusLanding />` de `frontend/src/pages/negocioplus/` |
 
-Comisión por venta (26-oct-2026, sin mínimo): Emprendedor 9%, PYME 7,5% y Negocio Plus 6%.
+Comisión por venta (26-oct-2026, sin mínimo): Emprendedor 10% (desde V286), PYME 7,5% y Negocio Plus 6%.
 Fuente única: `hotclick.planes.*.comision-pct` (backend, V185) y `PLAN_PRECIOS` en
 `frontend/src/config/planesPrecios.ts`. No repetir los números en componentes.
 

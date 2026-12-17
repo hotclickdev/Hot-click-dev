@@ -24,7 +24,7 @@ class ConfiguracionFiscalServiceTest {
     void defaultsSonLosDecididos() {
         Reglas d = ConfiguracionFiscalService.DEFAULTS;
         assertThat(d.regimen()).isEqualTo("SIMPLIFICADO");
-        assertThat(d.extraNoInscritoPct()).isEqualByComparingTo("14.00");
+        assertThat(d.extraNoInscritoPct()).isEqualByComparingTo("13.00");
         assertThat(d.diasEnviarFactura()).isEqualTo(7);
         assertThat(d.onvoPagoMinimoCrc()).isEqualTo(20_000);
         assertThat(d.onvoCostoPagoCrc()).isZero();

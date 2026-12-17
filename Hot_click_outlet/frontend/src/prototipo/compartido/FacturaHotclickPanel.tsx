@@ -109,7 +109,7 @@ export default function FacturaHotclickPanel() {
     return (
       <section className={TARJETA}>
         <h2 className={TITULO}>Factura a HotClick</h2>
-        <p className="mt-2 text-sm text-hc-n-900">{datos.mensajeNoAplica ?? 'No te corresponde facturar: ya pagás el recargo del 14 %.'}</p>
+        <p className="mt-2 text-sm text-hc-n-900">{datos.mensajeNoAplica ?? 'No te corresponde facturar: ya pagás el recargo del 13 %.'}</p>
         <p className="mt-1 text-xs text-hc-n-600">{t('admin.vendedor.factura.noAplicaAyuda')}</p>
       </section>
     )

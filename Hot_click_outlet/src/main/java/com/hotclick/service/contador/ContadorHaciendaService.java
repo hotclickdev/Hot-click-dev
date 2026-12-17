@@ -55,11 +55,11 @@ public class ContadorHaciendaService {
 
             Agradecemos la respuesta con la base normativa."""),
         new Consulta("RECARGO_IVA_RENTA", "Recargo que cubre el IVA pero no la renta",
-            "El recargo del 14 % cubre el IVA pero no la renta: ¿cuál es el tratamiento correcto?",
+            "El recargo del 13 % cubre el IVA pero no la renta: ¿cuál es el tratamiento correcto?",
             """
             Estimados señores:
 
-            HOTCLICK cobra un recargo del 14 % sobre la comisión a los negocios no inscritos o en Régimen de Tributación Simplificada, en lugar de que ellos facturen. Consultamos:
+            HOTCLICK cobra un recargo del 13 % sobre la comisión a los negocios no inscritos o en Régimen de Tributación Simplificada, en lugar de que ellos facturen. Consultamos:
             (a) si ese recargo puede considerarse una traslación del IVA aunque no exista comprobante del vendedor;
             (b) cuál es el tratamiento del impuesto sobre la renta, dado que el recargo no cubre la renta del negocio ni la de HOTCLICK;
             (c) si HOTCLICK debe retener o informar algo por esos pagos; y

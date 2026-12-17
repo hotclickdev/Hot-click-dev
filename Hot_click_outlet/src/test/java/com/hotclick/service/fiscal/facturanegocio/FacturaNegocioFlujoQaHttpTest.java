@@ -335,7 +335,7 @@ class FacturaNegocioFlujoQaHttpTest extends BaseIntegrationTest {
         assertThat((String) JsonPath.read(vistaA.body(), "$.data.receptor.cedula")).isEqualTo(CED_HOTCLICK);
         Resp vistaB = hacer(get("/api/empresa/facturas-hotclick"), tDuenoNoInscrito);
         assertThat((Boolean) JsonPath.read(vistaB.body(), "$.data.leCorrespondeFacturar")).isFalse();
-        assertThat((String) JsonPath.read(vistaB.body(), "$.data.mensajeNoAplica")).contains("14 %");
+        assertThat((String) JsonPath.read(vistaB.body(), "$.data.mensajeNoAplica")).contains("13 %");
     }
 
     @Test
