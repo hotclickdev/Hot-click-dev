@@ -205,6 +205,8 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         new PrefixLimit("/api/equipo-invitaciones/", null, 10, 60),
         // Completar la tienda rápida por token
         new PrefixLimit("/api/public/tienda-rapida/", null, 5, 60),
+        // El comprador confirma que recibió (envío propio): token en la ruta, un bucket por IP
+        new PrefixLimit("/api/public/pedidos/seguimiento/", "/confirmar-recibido", 10, 60),
         // Ruta del repartidor por enlace: marcar entregado / no entregado (un bucket por IP, cambiar token no abre cupo)
         new PrefixLimit("/api/repartidor/", null, 30, 60),
         // P8-02: WhatsApp manual del CRM (sale del número de la plataforma): 20/hora por IP

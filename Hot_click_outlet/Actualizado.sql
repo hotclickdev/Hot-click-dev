@@ -5286,3 +5286,7 @@ ALTER TABLE hot_click_bodega_tb
 
 ALTER TABLE hot_click_bodega_tb
     ADD COLUMN IF NOT EXISTS envio_propio_tarifa_crc INT NOT NULL DEFAULT 0;
+
+-- V285: el comprador confirma que recibió un pedido de envío propio
+ALTER TABLE hot_click_pedido_tb
+    ADD COLUMN IF NOT EXISTS recibido_confirmado_en TIMESTAMP;

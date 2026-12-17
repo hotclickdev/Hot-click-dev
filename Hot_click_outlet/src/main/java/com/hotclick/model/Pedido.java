@@ -45,6 +45,10 @@ public class Pedido extends BaseEntity {
     @Column(name = "fecha_entrega_real")
     private LocalDate fechaEntregaReal;
 
+    /** Envío propio: momento en que el comprador confirmó que recibió. Nulo = sin confirmar. */
+    @Column(name = "recibido_confirmado_en")
+    private LocalDateTime recibidoConfirmadoEn;
+
     @Column(name = "subtotal", nullable = false)
     private Integer subtotal;
 
@@ -222,6 +226,9 @@ public class Pedido extends BaseEntity {
 
     public LocalDate getFechaEntregaEstimada() { return fechaEntregaEstimada; }
     public void setFechaEntregaEstimada(LocalDate fechaEntregaEstimada) { this.fechaEntregaEstimada = fechaEntregaEstimada; }
+
+    public LocalDateTime getRecibidoConfirmadoEn() { return recibidoConfirmadoEn; }
+    public void setRecibidoConfirmadoEn(LocalDateTime recibidoConfirmadoEn) { this.recibidoConfirmadoEn = recibidoConfirmadoEn; }
 
     public LocalDate getFechaEntregaReal() { return fechaEntregaReal; }
     public void setFechaEntregaReal(LocalDate fechaEntregaReal) { this.fechaEntregaReal = fechaEntregaReal; }

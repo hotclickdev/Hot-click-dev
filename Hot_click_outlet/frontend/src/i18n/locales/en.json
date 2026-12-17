@@ -4144,6 +4144,10 @@
       "paquetes_other": "{{count}} packages",
       "entregados_one": "{{count}} delivered",
       "entregados_other": "{{count}} delivered",
+      "confirmarRecibidoTitulo": "Confirm you received your order",
+      "confirmarRecibidoTexto": "The business marked your order as delivered. Once you confirm you received it, the money is released to the business. If something did not arrive, do not confirm and contact us.",
+      "confirmarRecibidoCta": "I received my order",
+      "confirmarRecibidoError": "We could not confirm it. Please try again in a moment.",
       "paquete": "Package {{numero}} · {{tienda}}",
       "saleDe": "Ships from {{origen}}",
       "estado": {

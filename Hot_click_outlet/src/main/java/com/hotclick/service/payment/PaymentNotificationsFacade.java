@@ -66,8 +66,31 @@ public class PaymentNotificationsFacade {
         if (pedido == null) return;
         // El efectivo/contra entrega se acredita al confirmarlo el admin, no al entregar.
         if (AggregatorService.esCobroEnEfectivo(pedido)) return;
+        // Envío propio (dueño 2026-12-16): el negocio marcar «entregado» no libera el dinero; lo libera el comprador
+        // al confirmar que recibió (onCompradorConfirmoRecibido).
+        if (com.hotclick.service.envio.EnvioPropio.esEntregaPropia(pedido)) return;
         aggregatorService.acreditarVentaEnTransaccion(pedido);
         aggregatorService.acreditarAjusteEnvioPropio(pedido); // envío propio con comisión retenida por ONVO
+    }
+
+    /** Marca la confirmación del comprador en cada paquete pendiente del grupo y libera lo retenido. */
+    public void confirmarRecibidoGrupo(java.util.List<Pedido> pendientes) {
+        java.time.LocalDateTime ahora = java.time.LocalDateTime.now();
+        for (Pedido p : pendientes) {
+            p.setRecibidoConfirmadoEn(ahora);
+            onCompradorConfirmoRecibido(p);
+        }
+    }
+
+    /**
+     * El comprador confirmó que recibió un pedido de envío propio ya entregado: se acredita la venta y el ajuste por
+     * la comisión sobre el envío. Idempotente (el ledger ignora lo ya acreditado).
+     */
+    public void onCompradorConfirmoRecibido(Pedido pedido) {
+        if (pedido == null || !com.hotclick.service.envio.EnvioPropio.esEntregaPropia(pedido)) return;
+        if (AggregatorService.esCobroEnEfectivo(pedido)) return;
+        aggregatorService.acreditarVentaEnTransaccion(pedido);
+        aggregatorService.acreditarAjusteEnvioPropio(pedido);
     }
 
     /** true si la venta debe esperar a la entrega: pedido web con envío o retiro que todavía no está entregado. */

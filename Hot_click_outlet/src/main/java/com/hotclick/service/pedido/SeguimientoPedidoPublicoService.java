@@ -7,6 +7,7 @@ import com.hotclick.model.PedidoItem;
 import com.hotclick.model.Producto;
 import com.hotclick.model.Usuario;
 import com.hotclick.repository.PedidoRepository;
+import com.hotclick.service.envio.EnvioPropio;
 import com.hotclick.service.payment.PedidoGrupoService;
 import com.hotclick.utils.Constants;
 import com.hotclick.utils.TokenSeguimientoPedido;
@@ -35,10 +36,13 @@ public class SeguimientoPedidoPublicoService {
 
     private final PedidoRepository pedidoRepository;
     private final PedidoGrupoService pedidoGrupoService;
+    private final com.hotclick.service.payment.PaymentNotificationsFacade notificacionesPago;
 
-    public SeguimientoPedidoPublicoService(PedidoRepository pedidoRepository, PedidoGrupoService pedidoGrupoService) {
+    public SeguimientoPedidoPublicoService(PedidoRepository pedidoRepository, PedidoGrupoService pedidoGrupoService,
+                                           com.hotclick.service.payment.PaymentNotificationsFacade notificacionesPago) {
         this.pedidoRepository = pedidoRepository;
         this.pedidoGrupoService = pedidoGrupoService;
+        this.notificacionesPago = notificacionesPago;
     }
 
     /** Vacío si el token no tiene formato válido, no existe o el pedido fue eliminado: el caller no distingue. */
@@ -90,7 +94,33 @@ public class SeguimientoPedidoPublicoService {
             guia,
             guia == null ? null : (correos ? COURIER_CORREOS : COURIER_DIRECTO),
             guia == null ? null : urlRastreo(p.getUrlTracking(), guia),
-            productos(p));
+            productos(p),
+            EnvioPropio.esEntregaPropia(p),
+            puedeConfirmar(p),
+            p.getRecibidoConfirmadoEn() != null);
+    }
+
+    /** Envío propio, entregado por el negocio y sin confirmar: el comprador puede liberar el dinero. */
+    static boolean puedeConfirmar(Pedido p) {
+        return EnvioPropio.esEntregaPropia(p) && p.getRecibidoConfirmadoEn() == null
+            && (Constants.PEDIDO_ENTREGADO.equals(p.getEstadoPedido()) || Constants.PEDIDO_COMPLETADO.equals(p.getEstadoPedido()));
+    }
+
+    /**
+     * El comprador (dueño del enlace) confirma que recibió. Marca la fecha y acredita al negocio lo que estaba
+     * retenido. Idempotente. Vacío si el token no existe; false si no había nada que confirmar.
+     */
+    @Transactional
+    public Optional<Boolean> confirmarRecibido(String token) {
+        if (!TokenSeguimientoPedido.formatoValido(token)) return Optional.empty();
+        Optional<Pedido> base = pedidoRepository.findByTokenSeguimiento(token).filter(SeguimientoPedidoPublicoService::visible);
+        if (base.isEmpty()) return Optional.empty();
+        List<Pedido> pendientes = pedidoGrupoService.delGrupo(base.get()).stream()
+            .filter(p -> visible(p) && puedeConfirmar(p))
+            .toList();
+        if (notificacionesPago != null) notificacionesPago.confirmarRecibidoGrupo(pendientes);
+        // Los pedidos están gestionados por la transacción: el cambio se guarda al confirmar (sin save explícito).
+        return Optional.of(!pendientes.isEmpty());
     }
 
     /** Solo enlaces https: un urlTracking cargado a mano nunca llega como javascript: o http plano. */
