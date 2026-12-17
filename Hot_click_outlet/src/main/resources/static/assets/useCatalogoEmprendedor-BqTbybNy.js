@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-Cw4BAyvu.js";function t(){return e()}export{t};
