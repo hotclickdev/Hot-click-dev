@@ -8,8 +8,8 @@ import type { PlanPublico } from '@/services/negocioService'
 import type { NegocioDirectorio } from './directorioHelpers'
 import ImagenLiviana from '@/components/ui/ImagenLiviana'
 
-/** Fondos de las iniciales (azul 900, rojo 500 y verde del Figma `29:1159`). */
-const FONDOS_INICIALES = ['var(--hc-blue-900)', 'var(--hc-red-500)', 'var(--hc-success)']
+/** Fondos de las iniciales (azul 900, rojo y verde del Figma `29:1159`; tonos con texto blanco >= 4,5:1 en ambos modos). */
+const FONDOS_INICIALES = ['var(--hc-blue-900)', 'var(--hc-primary-boton)', 'var(--hc-success-solid)']
 
 /** Tarjeta de negocio del directorio (Figma `29:1159`): iniciales, nombre, rubro · ciudad, 3 fotos, conteo y "Ver tienda". */
 export default function NegocioCard({ negocio, indice, plan }: { negocio: NegocioDirectorio; indice: number; plan?: PlanPublico }) {

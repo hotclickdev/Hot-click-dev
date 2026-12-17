@@ -899,7 +899,7 @@ html.dark [class~="hover:bg-hc-n-100"]:hover { background-color: #232830 !import
 html.dark [class~="hover:text-hc-n-900"]:hover { color: #FFFFFF !important; }
 html.dark [class~="placeholder:text-hc-n-500"]::placeholder,
 html.dark [class~="placeholder:text-hc-n-400"]::placeholder,
-html.dark [class~="placeholder:text-hc-n-300"]::placeholder { color: #5C6571; }
+html.dark [class~="placeholder:text-hc-n-300"]::placeholder { color: #8B95A3; }  /* 5,9:1 sobre #0C0E12 (#5C6571 daba ~3:1) */
 html.dark :is(.hc-figma-ui, .hc-tenant-theme) input:not([type="checkbox"]):not([type="radio"]):not(.hc-input-libre),
 html.dark :is(.hc-figma-ui, .hc-tenant-theme) textarea:not(.hc-input-libre),
 html.dark :is(.hc-figma-ui, .hc-tenant-theme) select {
@@ -1079,6 +1079,13 @@ html.dark select:-webkit-autofill {
 @keyframes hc-panel { from { transform: translateX(102%); } to { transform: none; } }
 
 /* Perfil de tienda con estilo propio (PR 4, interruptor VITE_FF_FICHA_V2): solo las partes de la tienda. */
+/* Tailwind resuelve --color-hc-n-* en :root; sin re-enlazarlos aquí, el texto de la tienda ignoraba el `fg`/`sub` del estilo
+   (texto casi negro sobre el fondo oscuro de «café» y «tecnología» en modo claro). */
+.hc-estilo-tienda {
+  --color-hc-n-900: var(--hc-n-900);
+  --color-hc-n-600: var(--hc-n-600);
+  --color-hc-n-500: var(--hc-n-500);
+}
 .hc-estilo-tienda :is(h1, h2) {
   text-transform: var(--e-mayus, none);
   letter-spacing: var(--e-espaciado, normal);

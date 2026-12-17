@@ -133,6 +133,7 @@ export function estiloPerfilTienda(tema: TemaTienda): CSSProperties {
     '--t-hover': tema.bg,
     '--t-muted': tema.sub,
     '--t-accent': tema.acento,
+    '--e-acento-texto': tema.acentoTexto,
     '--hc-n-900': tema.fg,
     '--hc-n-600': tema.sub,
     '--hc-n-500': tema.sub,
