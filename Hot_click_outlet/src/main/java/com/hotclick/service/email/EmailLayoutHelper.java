@@ -56,7 +56,11 @@ public class EmailLayoutHelper {
      * Un pedido sin token (no persistido) cae a «Mis pedidos».
      */
     public String urlSeguimiento(Pedido pedido) {
-        String token = pedido != null ? pedido.getTokenSeguimiento() : null;
+        return urlSeguimiento(pedido != null ? pedido.getTokenSeguimiento() : null);
+    }
+
+    /** Igual que {@link #urlSeguimiento(Pedido)} pero desde el token ya leído (correos armados fuera de la transacción). */
+    public String urlSeguimiento(String token) {
         return TokenSeguimientoPedido.formatoValido(token) ? urlSitio("/seguimiento/" + token) : urlSitio("/mis-pedidos");
     }
 

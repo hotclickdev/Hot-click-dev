@@ -5290,3 +5290,14 @@ ALTER TABLE hot_click_bodega_tb
 -- V285: el comprador confirma que recibió un pedido de envío propio
 ALTER TABLE hot_click_pedido_tb
     ADD COLUMN IF NOT EXISTS recibido_confirmado_en TIMESTAMP;
+
+-- V287: registro de correos transaccionales ya enviados (idempotencia)
+CREATE TABLE IF NOT EXISTS hot_click_notificacion_correo_log (
+    id              BIGSERIAL    PRIMARY KEY,
+    tipo            VARCHAR(40)  NOT NULL,
+    referencia_tipo VARCHAR(30)  NOT NULL,
+    referencia_id   BIGINT       NOT NULL,
+    destinatario    VARCHAR(20)  NOT NULL,
+    enviado_en      TIMESTAMP    NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_notificacion_correo_log UNIQUE (tipo, referencia_tipo, referencia_id, destinatario)
+);
