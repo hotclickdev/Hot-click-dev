@@ -1144,10 +1144,10 @@
       "tituloRegistra": "Cadastre seu",
       "tituloNegocio": "negócio",
       "subtitulo": "Preencha os dados e comece a vender hoje.",
-      "consentPrefijo": "Ao marcar esta caixa, declaro de forma livre, expressa, voluntária e inequívoca que li e aceito a",
+      "consentPrefijo": "Ao marcar esta caixa, declaro de forma livre, expressa, voluntária e inequívoca que li a",
       "consentY": "e os",
-      "consentSufijo": "da HotClick.",
-      "consentSufijoArco": "da HotClick. Autorizo o tratamento dos meus dados pessoais e sua transferência ao comércio vendedor para coordenar a entrega. Conheço meus direitos ARCO em",
+      "consentSufijo": "da HotClick. Autorizo a HotClick a tratar meus dados pessoais para gerenciar minha conta e minhas compras. Consinto que meus dados de contato e entrega (nome, telefone e endereço) sejam entregues ao comércio vendedor que deve despachar meu pedido, apenas para coordenar e realizar a entrega e atender a garantia, e que meus dados sejam transferidos e tratados fora da Costa Rica pelos provedores de pagamento, e-mail, autenticação, armazenamento em nuvem e assistente de inteligência artificial descritos na Política de Privacidade, apenas para essas finalidades. Posso exercer meus direitos ou retirar este consentimento escrevendo para",
+      "consentSufijoArco": "da HotClick. Autorizo a HotClick a tratar meus dados pessoais para gerenciar minha conta e minhas compras. Consinto que meus dados de contato e entrega (nome, telefone e endereço) sejam entregues ao comércio vendedor que deve despachar meu pedido, apenas para coordenar e realizar a entrega e atender a garantia, e que meus dados sejam transferidos e tratados fora da Costa Rica pelos provedores de pagamento, e-mail, autenticação, armazenamento em nuvem e assistente de inteligência artificial descritos na Política de Privacidade, apenas para essas finalidades. Posso exercer meus direitos ou retirar este consentimento escrevendo para",
       "codigoNoEnviadoA": "Não foi possível enviar o código para",
       "presionaReenviar": ". Toque em \"Reenviar código\".",
       "noLlegoReenviar": "Não recebeu o código? Reenviar",
@@ -1156,7 +1156,8 @@
       "hacerDespues": "Fazer isso depois",
       "activarPlanTitulo": "Ative seu plano {{plan}}",
       "confirmarPago": "Confirme o pagamento para ativar sua assinatura.",
-      "inscritoHacienda": "Você está inscrito na Hacienda? *"
+      "inscritoHacienda": "Você está inscrito na Hacienda? *",
+      "consentSufijoPlazo": "A HotClick resolverá minha solicitação em no máximo cinco (5) dias úteis."
     },
     "invitacion": {
       "titulo": "Convite para a equipe",
@@ -1396,7 +1397,7 @@
         "RETIRO_EN_TIENDA": "Retirada na loja"
       },
       "envioVariaLinea": "Envio varia",
-      "consentimiento": "Autorizo o tratamento dos meus dados e a transferência ao vendedor com a única finalidade de coordenar a entrega do pedido, conforme a",
+      "consentimiento": "Autorizo o tratamento dos meus dados para gerenciar minha compra, sua entrega ao comércio vendedor que despacha meu pedido e sua transferência a provedores fora da Costa Rica (pagamento, e-mail, autenticação, nuvem e inteligência artificial), apenas para essas finalidades, conforme a",
       "consentimientoY": "e a",
       "consentimientoRequerido": "Marque esta caixa para poder pagar.",
       "politicaPrivacidad": "Política de Privacidade",
@@ -1679,17 +1680,17 @@
     "reservePoint1": "Você pode pedir fotos ou vídeo do produto pelo WhatsApp antes de confirmar",
     "reservePoint2": "Na GAM você pode combinar para ver pessoalmente",
     "warrantyTitle": "Garantia e devoluções",
-    "warrantySub": "Proteção por defeitos (40 dias) e direito de arrependimento (8 dias úteis desde o pagamento)",
-    "warrantyBannerTitle": "Garantia do produto: até 40 dias por defeitos",
-    "warrantyBannerDesc": "A garantia cobre falhas de funcionamento ou defeitos de fabricação por até 40 dias desde o recebimento. O arrependimento é de 8 dias úteis desde a confirmação do pagamento, conforme a Lei 7472, e o reembolso volta pelo mesmo meio.",
+    "warrantySub": "Proteção por defeitos (40 dias úteis) e direito de arrependimento (8 dias úteis a partir da entrega)",
+    "warrantyBannerTitle": "Garantia do produto: 40 dias úteis por defeitos",
+    "warrantyBannerDesc": "A garantia cobre falhas de funcionamento ou defeitos de fabricação por 40 dias úteis a partir da entrega. O arrependimento é de 8 dias úteis a partir da entrega, conforme a Lei 7472, e o reembolso volta pelo mesmo meio.",
     "days": "dias",
     "returnStep1Title": "Reporte a falha",
-    "returnStep1Desc": "Por e-mail para hotclick.cr@gmail.com, dentro de 40 dias por garantia ou de 8 dias úteis desde o pagamento por arrependimento. O WhatsApp é para dúvidas.",
+    "returnStep1Desc": "Por e-mail para hotclick.cr@gmail.com, dentro de 40 dias úteis por garantia ou de 8 dias úteis a partir da entrega por arrependimento. O WhatsApp é para dúvidas.",
     "returnStep2Title": "Documente o problema",
     "returnStep2Desc": "Anexe fotos ou um vídeo curto mostrando o problema. Isso nos ajuda a avaliar o caso mais rapidamente.",
     "returnStep3Title": "Resolvemos juntos",
     "returnStep3Desc": "Conforme o caso: coordenamos devolução, troca de produto ou reembolso. Sempre buscamos a melhor solução.",
-    "warrantyNote": "A garantia (40 dias) cobre falhas de funcionamento. O arrependimento (8 dias úteis desde a confirmação do pagamento) vale mesmo sem defeito, conforme a Lei 7472. A HotClick coordena com o vendedor. A garantia não cobre mau uso, quedas, líquidos ou modificações.",
+    "warrantyNote": "A garantia (40 dias úteis) cobre falhas de funcionamento. O arrependimento (8 dias úteis a partir da entrega) vale mesmo sem defeito, conforme a Lei 7472. A HotClick coordena com o vendedor. A garantia não cobre mau uso, quedas, líquidos ou modificações.",
     "faqTitle": "Perguntas frequentes",
     "faqSub": "Tudo o que costumam nos perguntar",
     "faq1q": "Quais opções de envio vocês têm?",
@@ -1716,7 +1717,7 @@
     "ctaWa": "Consultar pelo WhatsApp",
     "ctaWaAria": "Consultar pelo WhatsApp",
     "seoTitulo": "Como comprar, envios e garantia — HotClick",
-    "seoDesc": "Guia de compra do HotClick: envios na Costa Rica, garantia do produto de até 40 dias por defeitos e direito de arrependimento de 8 dias úteis a partir da confirmação do pagamento (Lei 7472)."
+    "seoDesc": "Guia de compra do HotClick: envios na Costa Rica, garantia do produto de 40 dias úteis por defeitos e direito de arrependimento de 8 dias úteis a partir da entrega (Lei 7472)."
   },
   "common": {
     "loading": "Carregando...",
@@ -2783,7 +2784,7 @@
     "errores": {
       "generico": "Não conseguimos concluir o envio. Tente de novo.",
       "demasiadasSubidas": "Você enviou muitos arquivos seguidos. Tente de novo em alguns minutos",
-    "cupoVideos": "Você já usou todos os vídeos que o seu plano inclui.",
+      "cupoVideos": "Você já usou todos os vídeos que o seu plano inclui.",
       "grande": "O arquivo é grande demais.",
       "videoNoDisponible": "O envio de vídeo não está disponível agora. Tente colar um link."
     },
@@ -2816,7 +2817,7 @@
       "rechazar": "Rejeitar",
       "motivo": "Motivo se rejeitar",
       "contenidoCambio": "O vendedor alterou este conteúdo; revise de novo",
-    "errorDecision": "Não foi possível salvar a decisão.",
+      "errorDecision": "Não foi possível salvar a decisão.",
       "enRevisionConteo": "{{count}} em revisão"
     }
   },
@@ -3177,7 +3178,11 @@
     "costInputPh": "Custo de envio (4000–20000)",
     "shippingDisplay": "Envio: {{amount}}",
     "envioZonaDisplay": "Zona {{zona}} · {{destino}} · tarifa {{amount}}",
-    "envioZona": {"GAM": "GAM", "FUERA_GAM": "fora da GAM", "EXPRESS": "expresso"},
+    "envioZona": {
+      "GAM": "GAM",
+      "FUERA_GAM": "fora da GAM",
+      "EXPRESS": "expresso"
+    },
     "guiaSection": "Rastreamento:",
     "orderDelivered": "Pedido entregue",
     "orderCancelled": "Pedido cancelado",
@@ -3827,7 +3832,7 @@
       "sinpeAvisoCajero": "Não precisa avisar o caixa: o pagamento confirma sozinho.",
       "sinpeNombre": "Nome completo",
       "sinpeCedula": "Documento (com hífens)",
-      "sinpeTelefono": "Seu número SINPE (8 dígitos)",
+      "sinpeTelefono": "Seu número SINPE Móvil",
       "sinpeRegistrar": "Ver dados do SINPE",
       "sinpeEsperando": "Aguardando a ONVO receber o SINPE…",
       "reportarError": "Reportar um problema",
@@ -3876,7 +3881,6 @@
       "sinpeTipoAutonoma": "Instituição autônoma",
       "sinpeTipoDiplomatico": "Diplomata",
       "sinpeTipoExtranjero": "Estrangeiro",
-      "sinpeTelefono": "Seu número SINPE Móvil",
       "sinpeDatosInvalidos": "Verifique o documento (formato do tipo) e seu número SINPE Móvil de 8 dígitos.",
       "sinpeCedulaAyuda": "Física: 0#-####-####. Jurídica: 3-###-######. Residente, diplomata ou estrangeiro: 12 dígitos sem hífens.",
       "sinpeNoDisponible": "O SINPE Móvil não está disponível agora. Peça ao caixa outro meio de pagamento."
@@ -4402,8 +4406,6 @@
       "indice": "Índice",
       "indicePosicion": "Índice · {{actual}} de {{total}}",
       "cerrarIndice": "Fechar índice",
-      "revisionEtiqueta": "Aviso:",
-      "revisionTexto": "Este texto está em revisão jurídica e pode ser atualizado. Se tiver dúvidas sobre um caso específico, escreva para nós antes de comprar.",
       "avisoIdioma": "Este documento está disponível em espanhol; a versão em espanhol é a juridicamente vinculante.",
       "masInfo": "Mais informações legais",
       "volverArriba": "Voltar ao topo",
@@ -4418,17 +4420,20 @@
         "ogTitulo": "Termos e Condições — HotClick",
         "pregunta": "Dúvidas sobre estes termos?",
         "secciones": {
-          "naturaleza": "Natureza Jurídica da Plataforma",
+          "naturaleza": "Natureza da Plataforma",
+          "identificacion": "Identificação e Contato",
           "capacidad": "Capacidade Legal e Cadastro",
+          "compras": "Compras, Preços, Entrega e Estado dos Produtos",
           "comisiones": "Condições Econômicas e Comissões (Vendedores)",
-          "responsabilidad": "Exclusão de Responsabilidade",
-          "pagos": "Processamento de Pagamentos e Indenidade por Dados Bancários",
+          "responsabilidad": "Responsabilidade",
+          "pagos": "Processamento de Pagamentos",
           "retracto": "Arrependimento, devoluções e garantia",
+          "reclamos": "Reclamações e Atendimento ao Consumidor",
           "propiedad": "Propriedade Intelectual",
-          "modificacion": "Alteração dos Termos",
-          "cookies": "Política de Cookies e Armazenamento Local",
+          "conducta": "Conteúdo e Conduta na Plataforma",
           "ia": "Assistentes de inteligência artificial",
-          "jurisdiccion": "Jurisdição e Lei Aplicável"
+          "modificacion": "Alteração dos Termos",
+          "jurisdiccion": "Lei Aplicável e Controvérsias"
         }
       },
       "privacidad": {
@@ -4441,14 +4446,18 @@
         "pregunta": "Quer exercer seus direitos ARCO?",
         "secciones": {
           "responsable": "Identidade do Responsável",
-          "datos": "Categorias de Dados e Finalidade do Tratamento",
-          "transferencia": "Transferência Expressa de Dados a Terceiros Operadores",
-          "arco": "Mecanismo de Exercício dos Direitos ARCO",
+          "datos": "Dados Coletados e Finalidades",
+          "consentimiento": "Consentimento",
+          "transferencia": "Quem Recebe os Dados",
+          "exterior": "Dados Fora da Costa Rica",
+          "derechos": "Direitos do Usuário",
           "cookies": "Cookies e Tecnologias Semelhantes",
-          "retencion": "Retenção de Dados",
+          "retencion": "Conservação dos Dados",
           "seguridad": "Segurança",
           "menores": "Menores de idade",
-          "ia": "Assistentes de inteligência artificial"
+          "ia": "Assistentes de inteligência artificial",
+          "cambios": "Alterações desta Política",
+          "autoridad": "Autoridade de Controle"
         }
       },
       "cookies": {
@@ -4471,17 +4480,18 @@
         "encabezado": "Política de devoluções",
         "subtitulo": "Lei n.º 7472 · Costa Rica · Última atualização: {{fecha}}",
         "seoTitulo": "Política de devoluções — HotClick Costa Rica",
-        "seoDesc": "Você tem 8 dias úteis a partir da confirmação do pagamento para exercer o direito de arrependimento. Conheça o processo de devolução e troca do HotClick.",
-        "ogDesc": "8 dias úteis a partir da confirmação do pagamento para o arrependimento. O reembolso volta pelo mesmo meio de pagamento.",
+        "seoDesc": "Você tem 8 dias úteis a partir da entrega para exercer o direito de arrependimento e 40 dias úteis de garantia. Conheça o processo de devolução, troca e reembolso do HotClick.",
+        "ogDesc": "8 dias úteis a partir da entrega para o arrependimento. O reembolso volta pelo mesmo meio de pagamento.",
         "pregunta": "Tem algum problema com seu pedido?",
         "secciones": {
           "resumen": "Resumo da Política",
-          "aplica": "Quando se aplica uma devolução?",
-          "noAplica": "Quando NÃO se aplica a devolução?",
-          "proceso": "Processo de Devolução",
+          "definiciones": "Definições",
+          "retracto": "Direito de Arrependimento",
+          "garantia": "Garantia",
+          "cambios": "Outras Devoluções e Trocas",
           "reembolsos": "Reembolsos",
           "envioDevolucion": "Custos de Envio nas Devoluções",
-          "contacto": "Precisa de Ajuda?"
+          "contacto": "Reclamações, Autoridades e Contato"
         }
       }
     },
@@ -4740,7 +4750,7 @@
     "serviciosTitle": "Serviços HOT",
     "serviciosDetalle": "Buscamos seu produto, garantia e encomenda na loja",
     "garantiaTitle": "Garantia e devoluções",
-    "garantiaDetalle": "Até 40 dias de garantia, 7 dias para devolver",
+    "garantiaDetalle": "40 dias úteis de garantia, 8 dias úteis para se arrepender",
     "enviosTitle": "Envios",
     "enviosDetalle": "Áreas de cobertura, prazos e tarifas",
     "faqTitle": "Perguntas frequentes",
@@ -5520,11 +5530,26 @@
     "rolDe": "Função de {{nombre}}"
   },
   "equipoRoles": {
-    "PROPIETARIO": { "label": "Dono", "desc": "Todo o negócio: plano, dinheiro, dados fiscais e equipe" },
-    "ADMIN": { "label": "Funcionário · administrador", "desc": "O mesmo que um Funcionário e ainda altera a visibilidade da loja" },
-    "EDITOR": { "label": "Funcionário", "desc": "Vende no caixa, atende pedidos e gerencia produtos e estoque. Não vê seu plano, seu dinheiro nem a equipe" },
-    "LECTOR": { "label": "Funcionário · somente leitura", "desc": "Vê pedidos, produtos e estoque sem alterar nada" },
-    "CAJERO": { "label": "Funcionário · somente caixa", "desc": "Só recebe pagamentos no caixa (PDV)" }
+    "PROPIETARIO": {
+      "label": "Dono",
+      "desc": "Todo o negócio: plano, dinheiro, dados fiscais e equipe"
+    },
+    "ADMIN": {
+      "label": "Funcionário · administrador",
+      "desc": "O mesmo que um Funcionário e ainda altera a visibilidade da loja"
+    },
+    "EDITOR": {
+      "label": "Funcionário",
+      "desc": "Vende no caixa, atende pedidos e gerencia produtos e estoque. Não vê seu plano, seu dinheiro nem a equipe"
+    },
+    "LECTOR": {
+      "label": "Funcionário · somente leitura",
+      "desc": "Vê pedidos, produtos e estoque sem alterar nada"
+    },
+    "CAJERO": {
+      "label": "Funcionário · somente caixa",
+      "desc": "Só recebe pagamentos no caixa (PDV)"
+    }
   },
   "abrirNegocioCuenta": {
     "titulo": "Você tem um negócio?",

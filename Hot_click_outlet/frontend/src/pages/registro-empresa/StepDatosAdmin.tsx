@@ -73,7 +73,7 @@ export default function StepDatosAdmin({
           <Link to="/privacidad" style={{ color: 'var(--hc-accent)', textDecoration: 'underline' }} target="_blank" rel="noopener noreferrer">{t('register.privacyLink')}</Link>{' '}
           {t('register.negocio.consentY')}{' '}
           <Link to="/terminos" style={{ color: 'var(--hc-accent)', textDecoration: 'underline' }} target="_blank" rel="noopener noreferrer">{t('register.termsLink')}</Link>{' '}
-          {t('register.negocio.consentSufijo')}
+          {t('register.negocio.consentSufijo')} <a href="mailto:hotclick.cr@gmail.com" style={{ color: 'var(--hc-accent)' }}>hotclick.cr@gmail.com</a>. {t('register.negocio.consentSufijoPlazo')}
         </span>
       </label>
 
