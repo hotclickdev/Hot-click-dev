@@ -1,0 +1,388 @@
+package com.hotclick.service.auth;
+
+import com.hotclick.dto.AuthResponse;
+import com.hotclick.dto.ResponseDTO;
+import com.hotclick.model.CodigoOtp;
+import com.hotclick.model.Rol;
+import com.hotclick.model.Usuario;
+import com.hotclick.security.JwtUtil;
+import com.hotclick.service.OtpService;
+import com.hotclick.service.ResendEmailService;
+import com.hotclick.service.email.EmailLayoutHelper;
+import com.hotclick.service.SecurityAuditService;
+import com.hotclick.service.TwoFactorService;
+import com.hotclick.service.UsuarioService;
+import com.hotclick.utils.Constants;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/** "Entrar como administrador" desde la sesión de comprador: elegibilidad, TOTP, bloqueo y primer enrolamiento. Datos ficticios. */
+@DisplayName("AuthElevarAdminHandler")
+class AuthElevarAdminHandlerTest {
+
+    private static final String JWT = "jwt-comprador-fict";
+
+    private AuthElevarAdminHandler h;
+    private UsuarioService usuarioService;
+    private JwtUtil jwtUtil;
+    private TwoFactorService twoFactor;
+    private OtpService otpService;
+    private SecurityAuditService audit;
+    private AuthSupport authSupport;
+    private PasswordEncoder encoder;
+    private ResendEmailService correo;
+    private MockHttpServletRequest req;
+
+    @BeforeEach
+    void preparar() {
+        h = new AuthElevarAdminHandler();
+        usuarioService = mock(UsuarioService.class);
+        jwtUtil = mock(JwtUtil.class);
+        twoFactor = mock(TwoFactorService.class);
+        otpService = mock(OtpService.class);
+        audit = mock(SecurityAuditService.class);
+        authSupport = mock(AuthSupport.class);
+        encoder = mock(PasswordEncoder.class);
+        ReflectionTestUtils.setField(h, "usuarioService", usuarioService);
+        ReflectionTestUtils.setField(h, "jwtUtil", jwtUtil);
+        ReflectionTestUtils.setField(h, "twoFactorService", twoFactor);
+        ReflectionTestUtils.setField(h, "otpService", otpService);
+        ReflectionTestUtils.setField(h, "securityAuditService", audit);
+        ReflectionTestUtils.setField(h, "authSupport", authSupport);
+        ReflectionTestUtils.setField(h, "passwordEncoder", encoder);
+        correo = mock(ResendEmailService.class);
+        ReflectionTestUtils.setField(h, "resendEmailService", correo);
+        ReflectionTestUtils.setField(h, "layout", mock(EmailLayoutHelper.class));
+        req = new MockHttpServletRequest();
+        req.addHeader("Authorization", "Bearer " + JWT);
+        when(jwtUtil.isSesionCompradorToken(JWT)).thenReturn(true);
+        when(jwtUtil.extractUserId(JWT)).thenReturn(7L);
+        when(authSupport.limite2faLoginUsuario(anyLong(), any())).thenReturn(null);
+        when(authSupport.bloqueoPorFallos(anyLong(), any())).thenReturn(null);
+        when(authSupport.buildAuthResponse(any(Usuario.class))).thenReturn(mock(AuthResponse.class));
+    }
+
+    private Usuario cuenta(boolean conTotp, String... roles) {
+        Usuario u = new Usuario();
+        u.setId(7L);
+        u.setCorreo("admin@ejemplo.test");
+        u.setEstado(1);
+        List<Rol> lista = new ArrayList<>();
+        for (String nombre : roles) {
+            Rol r = new Rol();
+            r.setNombreRol(nombre);
+            lista.add(r);
+        }
+        u.setRoles(lista);
+        if (conTotp) {
+            u.setTwoFactorSecret("secreto-cifrado-fict");
+            u.addMethod(Constants.METODO_2FA_TOTP);
+        }
+        when(usuarioService.buscarPorId(7L)).thenReturn(Optional.of(u));
+        return u;
+    }
+
+    @Test
+    @DisplayName("Cuenta que no es ADMIN ni staff: rechazada en todos los pasos")
+    void noAdminRechazado() {
+        cuenta(true, Constants.ROL_EMPRENDEDOR);
+        assertThat(h.iniciar(req).getStatusCode().value()).isEqualTo(403);
+        assertThat(h.verificar(Map.of("code", "123456"), req).getStatusCode().value()).isEqualTo(403);
+        assertThat(h.enviarCodigoCorreo(req).getStatusCode().value()).isEqualTo(403);
+        assertThat(h.setupTotp(Map.of("codigoCorreo", "123456"), req).getStatusCode().value()).isEqualTo(403);
+        assertThat(h.activarTotp(Map.of("code", "123456"), req).getStatusCode().value()).isEqualTo(403);
+        verify(authSupport, never()).buildAuthResponse(any(Usuario.class));
+    }
+
+    @Test
+    @DisplayName("Token que no es sesión de comprador (p. ej. ADMIN ya completo o temporal): rechazado")
+    void tokenNoCompradorRechazado() {
+        cuenta(true, Constants.ROL_ADMIN);
+        when(jwtUtil.isSesionCompradorToken(JWT)).thenReturn(false);
+        assertThat(h.iniciar(req).getStatusCode().value()).isEqualTo(403);
+        assertThat(h.verificar(Map.of("code", "123456"), req).getStatusCode().value()).isEqualTo(403);
+        verify(authSupport, never()).buildAuthResponse(any(Usuario.class));
+    }
+
+    @Test
+    @DisplayName("Sin encabezado Authorization: 401")
+    void sinToken() {
+        cuenta(true, Constants.ROL_ADMIN);
+        assertThat(h.iniciar(new MockHttpServletRequest()).getStatusCode().value()).isEqualTo(401);
+    }
+
+    @Test
+    @DisplayName("Cuenta ADMIN suspendida: rechazada con el mensaje genérico, sin sesión")
+    void cuentaNoActiva() {
+        Usuario u = cuenta(true, Constants.ROL_ADMIN);
+        u.setEstado(2);
+        ResponseEntity<?> r = h.verificar(Map.of("code", "123456"), req);
+        assertThat(r.getStatusCode().value()).isEqualTo(401);
+        verify(authSupport, never()).buildAuthResponse(any(Usuario.class));
+    }
+
+    @Test
+    @DisplayName("iniciar: con TOTP activo pide el código; sin TOTP pide configurar")
+    void iniciarSegunTotp() {
+        cuenta(true, Constants.ROL_ADMIN);
+        ResponseDTO conTotp = h.iniciar(req).getBody();
+        @SuppressWarnings("unchecked")
+        Map<String, Object> datosConTotp = (Map<String, Object>) conTotp.getData();
+        assertThat(datosConTotp).containsEntry("requires2fa", true).containsEntry("method", "TOTP");
+
+        cuenta(false, Constants.ROL_ADMIN);
+        ResponseDTO sinTotp = h.iniciar(req).getBody();
+        @SuppressWarnings("unchecked")
+        Map<String, Object> datosSinTotp = (Map<String, Object>) sinTotp.getData();
+        assertThat(datosSinTotp).containsEntry("requiereConfigurar", true);
+    }
+
+    @Test
+    @DisplayName("verificar: TOTP correcto entrega la sesión ADMIN y audita")
+    void totpCorrecto() {
+        Usuario u = cuenta(true, Constants.ROL_ADMIN);
+        when(twoFactor.verifyCodeWithReplayProtection(u, "123456")).thenReturn(true);
+
+        ResponseEntity<?> r = h.verificar(Map.of("code", "123456"), req);
+
+        assertThat(r.getStatusCode().value()).isEqualTo(200);
+        verify(authSupport).buildAuthResponse(u);
+        verify(audit).log2FASuccess(eq(7L), anyString(), any(), eq("ELEVAR_TOTP"));
+        verify(audit).logAdminAction(eq(7L), anyString(), eq("ELEVAR_A_ADMIN_2FA"), eq("Usuario"), eq(7L));
+        verify(usuarioService).resetearIntentosFallidos(eq(7L), any());
+    }
+
+    @Test
+    @DisplayName("verificar: TOTP incorrecto cuenta el fallo, audita y no da sesión")
+    void totpIncorrecto() {
+        Usuario u = cuenta(true, Constants.ROL_ADMIN);
+        when(twoFactor.verifyCodeWithReplayProtection(u, "000000")).thenReturn(false);
+
+        ResponseEntity<?> r = h.verificar(Map.of("code", "000000"), req);
+
+        assertThat(r.getStatusCode().value()).isEqualTo(401);
+        verify(authSupport).registrarFalloCredencial(eq(7L), any());
+        verify(audit).log2FAFailed(eq(7L), anyString(), any(), eq("ELEVAR_TOTP"));
+        verify(authSupport, never()).buildAuthResponse(any(Usuario.class));
+    }
+
+    @Test
+    @DisplayName("verificar: IP bloqueada por fallos (403) no llega a evaluar el código")
+    void bloqueadaPorFallos() {
+        cuenta(true, Constants.ROL_ADMIN);
+        when(authSupport.bloqueoPorFallos(anyLong(), any()))
+            .thenReturn(ResponseEntity.status(403).body(ResponseDTO.error("bloqueada")));
+
+        ResponseEntity<?> r = h.verificar(Map.of("code", "123456"), req);
+
+        assertThat(r.getStatusCode().value()).isEqualTo(403);
+        verify(twoFactor, never()).verifyCodeWithReplayProtection(any(), anyString());
+    }
+
+    @Test
+    @DisplayName("verificar: límite por usuario+IP (429) no llega a evaluar el código")
+    void limitada() {
+        cuenta(true, Constants.ROL_ADMIN);
+        when(authSupport.limite2faLoginUsuario(anyLong(), any()))
+            .thenReturn(ResponseEntity.status(429).body(ResponseDTO.error("limite")));
+
+        assertThat(h.verificar(Map.of("code", "123456"), req).getStatusCode().value()).isEqualTo(429);
+        verify(twoFactor, never()).verifyCodeWithReplayProtection(any(), anyString());
+    }
+
+    @Test
+    @DisplayName("verificar sin TOTP configurado: 400, nunca sesión")
+    void verificarSinTotp() {
+        cuenta(false, Constants.ROL_ADMIN);
+        assertThat(h.verificar(Map.of("code", "123456"), req).getStatusCode().value()).isEqualTo(400);
+        verify(authSupport, never()).buildAuthResponse(any(Usuario.class));
+    }
+
+    @Test
+    @DisplayName("setup sin código de correo: 400 y no se genera secreto")
+    void setupSinCodigoCorreo() {
+        cuenta(false, Constants.ROL_ADMIN);
+        assertThat(h.setupTotp(Map.of(), req).getStatusCode().value()).isEqualTo(400);
+        verify(twoFactor, never()).generateSecret();
+    }
+
+    @Test
+    @DisplayName("setup con código de correo incorrecto: 401, cuenta el fallo y no se genera secreto")
+    void setupCodigoCorreoIncorrecto() {
+        Usuario u = cuenta(false, Constants.ROL_ADMIN);
+        when(otpService.verificarOtp(u, Constants.OTP_TIPO_2FA_LOGIN, "111111"))
+            .thenThrow(new IllegalArgumentException("Código incorrecto. 4 intento(s) restante(s)."));
+
+        ResponseEntity<ResponseDTO> r = h.setupTotp(Map.of("codigoCorreo", "111111"), req);
+
+        assertThat(r.getStatusCode().value()).isEqualTo(401);
+        assertThat(r.getBody().getMessage()).isEqualTo("Código incorrecto o expirado");
+        verify(authSupport).registrarFalloCredencial(eq(7L), any());
+        verify(twoFactor, never()).generateSecret();
+        verify(usuarioService, never()).guardar(any(Usuario.class));
+    }
+
+    @Test
+    @DisplayName("setup con código de correo válido: secreto PENDIENTE, el TOTP vigente no se toca")
+    void setupConCodigoValido() {
+        Usuario u = cuenta(false, Constants.ROL_ADMIN);
+        CodigoOtp otp = new CodigoOtp();
+        when(otpService.verificarOtp(u, Constants.OTP_TIPO_2FA_LOGIN, "222222")).thenReturn(otp);
+        when(twoFactor.generateSecret()).thenReturn("SECRETOFICTICIO");
+        when(twoFactor.encryptForStorage("SECRETOFICTICIO")).thenReturn("cifrado-fict");
+        when(twoFactor.buildQrUri(anyString(), eq("SECRETOFICTICIO"))).thenReturn("otpauth://totp/x");
+
+        ResponseEntity<ResponseDTO> r = h.setupTotp(Map.of("codigoCorreo", "222222"), req);
+
+        assertThat(r.getStatusCode().value()).isEqualTo(200);
+        assertThat(u.getTwoFactorPendingSecret()).isEqualTo("cifrado-fict");
+        assertThat(u.hasTotpEnabled()).isFalse();
+        verify(otpService).marcarUsado(otp);
+        verify(authSupport, never()).buildAuthResponse(any(Usuario.class));
+    }
+
+    @Test
+    @DisplayName("setup y activar con TOTP ya configurado: 409 (no se puede rotar el segundo factor desde acá)")
+    void yaConfigurado() {
+        cuenta(true, Constants.ROL_ADMIN);
+        assertThat(h.setupTotp(Map.of("codigoCorreo", "222222"), req).getStatusCode().value()).isEqualTo(409);
+        assertThat(h.activarTotp(Map.of("code", "123456"), req).getStatusCode().value()).isEqualTo(409);
+        assertThat(h.enviarCodigoCorreo(req).getStatusCode().value()).isEqualTo(409);
+        verify(otpService, never()).enviarOtp(any(Usuario.class), anyString());
+    }
+
+    @Test
+    @DisplayName("activar sin haber hecho el setup (sin secreto pendiente): 400")
+    void activarSinPendiente() {
+        cuenta(false, Constants.ROL_ADMIN);
+        assertThat(h.activarTotp(Map.of("code", "123456"), req).getStatusCode().value()).isEqualTo(400);
+        verify(authSupport, never()).buildAuthResponse(any(Usuario.class));
+    }
+
+    @Test
+    @DisplayName("activar con código incorrecto: 401 y TOTP sigue inactivo")
+    void activarIncorrecto() {
+        Usuario u = cuenta(false, Constants.ROL_ADMIN);
+        u.setTwoFactorPendingSecret("cifrado-fict");
+        when(twoFactor.verifyCode("cifrado-fict", "000000")).thenReturn(false);
+
+        assertThat(h.activarTotp(Map.of("code", "000000"), req).getStatusCode().value()).isEqualTo(401);
+        assertThat(u.hasTotpEnabled()).isFalse();
+        verify(authSupport).registrarFalloCredencial(eq(7L), any());
+        verify(authSupport, never()).buildAuthResponse(any(Usuario.class));
+    }
+
+    @Test
+    @DisplayName("activar con código correcto: activa TOTP, devuelve códigos de recuperación una vez y la sesión ADMIN")
+    void activarCorrecto() {
+        Usuario u = cuenta(false, Constants.ROL_ADMIN);
+        u.setTwoFactorPendingSecret("cifrado-fict");
+        when(twoFactor.verifyCode("cifrado-fict", "654321")).thenReturn(true);
+        when(twoFactor.generateRecoveryCodes()).thenReturn(List.of("AAAA-1111", "BBBB-2222"));
+        when(twoFactor.normalizeRecoveryCode(anyString())).thenAnswer(i -> i.getArgument(0));
+        when(encoder.encode(anyString())).thenReturn("hash");
+        when(twoFactor.codesToJson(any())).thenReturn("[\"hash\",\"hash\"]");
+
+        ResponseEntity<ResponseDTO> r = h.activarTotp(Map.of("code", "654321"), req);
+
+        assertThat(r.getStatusCode().value()).isEqualTo(200);
+        assertThat(u.hasTotpEnabled()).isTrue();
+        assertThat(u.getTwoFactorPendingSecret()).isNull();
+        assertThat(u.getTwoFactorSecret()).isEqualTo("cifrado-fict");
+        Map<?, ?> data = (Map<?, ?>) r.getBody().getData();
+        assertThat((List<?>) data.get("recoveryCodes")).hasSize(2);
+        assertThat(data.get("auth")).isNotNull();
+        verify(authSupport).buildAuthResponse(u);
+    }
+
+    @Test
+    @DisplayName("enviarCodigoCorreo: fallo del envío devuelve mensaje genérico, sin filtrar la causa")
+    void envioFallido() {
+        Usuario u = cuenta(false, Constants.ROL_ADMIN);
+        doThrow(new IllegalStateException("smtp: detalle interno")).when(otpService).enviarOtp(u, Constants.OTP_TIPO_2FA_LOGIN);
+
+        ResponseEntity<ResponseDTO> r = h.enviarCodigoCorreo(req);
+
+        assertThat(r.getStatusCode().value()).isEqualTo(400);
+        assertThat(r.getBody().getMessage()).doesNotContain("smtp");
+    }
+
+    @Test
+    @DisplayName("Elevación exitosa y activación de TOTP mandan aviso al correo de la cuenta")
+    void avisoPorCorreo() {
+        Usuario u = cuenta(false, Constants.ROL_ADMIN);
+        u.setTwoFactorPendingSecret("cifrado-fict");
+        when(twoFactor.verifyCode("cifrado-fict", "654321")).thenReturn(true);
+        when(twoFactor.generateRecoveryCodes()).thenReturn(List.of("AAAA-1111"));
+        when(twoFactor.normalizeRecoveryCode(anyString())).thenAnswer(i -> i.getArgument(0));
+        when(encoder.encode(anyString())).thenReturn("hash");
+        when(twoFactor.codesToJson(any())).thenReturn("[]");
+
+        assertThat(h.activarTotp(Map.of("code", "654321"), req).getStatusCode().value()).isEqualTo(200);
+
+        // uno por activar la app y otro por la elevación
+        verify(correo, org.mockito.Mockito.times(2)).send(eq("admin@ejemplo.test"), anyString(), any());
+    }
+
+    @Test
+    @DisplayName("Si el aviso por correo falla, la elevación sigue adelante")
+    void falloDeAvisoTolerado() {
+        Usuario u = cuenta(true, Constants.ROL_ADMIN);
+        when(twoFactor.verifyCodeWithReplayProtection(u, "123456")).thenReturn(true);
+        doThrow(new IllegalStateException("smtp caido")).when(correo).send(anyString(), anyString(), any());
+
+        assertThat(h.verificar(Map.of("code", "123456"), req).getStatusCode().value()).isEqualTo(200);
+        verify(authSupport).buildAuthResponse(u);
+    }
+
+    @Test
+    @DisplayName("Cuenta con 2FA por correo (sin app): codigo-correo, setup, activar e iniciar responden 409")
+    void conOtroDosFactor409() {
+        Usuario u = cuenta(false, Constants.ROL_ADMIN);
+        u.addMethod(Constants.METODO_2FA_EMAIL_OTP);
+        assertThat(h.iniciar(req).getStatusCode().value()).isEqualTo(409);
+        assertThat(h.enviarCodigoCorreo(req).getStatusCode().value()).isEqualTo(409);
+        assertThat(h.setupTotp(Map.of("codigoCorreo", "222222"), req).getStatusCode().value()).isEqualTo(409);
+        assertThat(h.activarTotp(Map.of("code", "123456"), req).getStatusCode().value()).isEqualTo(409);
+        verify(otpService, never()).enviarOtp(any(Usuario.class), anyString());
+        verify(twoFactor, never()).generateSecret();
+    }
+
+    @Test
+    @DisplayName("El código de activación queda marcado como usado: se rechaza como replay en /verificar")
+    void replayDelCodigoDeActivacion() {
+        Usuario u = cuenta(false, Constants.ROL_ADMIN);
+        u.setTwoFactorPendingSecret("cifrado-fict");
+        when(twoFactor.verifyCode("cifrado-fict", "654321")).thenReturn(true);
+        when(twoFactor.generateRecoveryCodes()).thenReturn(List.of("AAAA-1111"));
+        when(twoFactor.normalizeRecoveryCode(anyString())).thenAnswer(i -> i.getArgument(0));
+        when(encoder.encode(anyString())).thenReturn("hash");
+        when(twoFactor.codesToJson(any())).thenReturn("[]");
+
+        h.activarTotp(Map.of("code", "654321"), req);
+
+        assertThat(u.getTotpLastUsedOtp()).isEqualTo("654321");
+        assertThat(u.getTotpLastUsedAt()).isNotNull();
+    }
+}

@@ -29,6 +29,12 @@ class RutasExcluidasLectorTest extends BaseIntegrationTest {
         // Revisadas 2026-10-25: auth/cuenta propia, comprador, público, webhooks; /api/sinpe/admin/** exige ADMIN.
         "DELETE /api/public/shopping-assistant/session/{sesionId}",
         "POST /api/auth/2fa/activate",
+        // Elevar a admin desde la sesion de comprador (2026-12-18): cuenta propia; exigen sesionComprador de ADMIN/staff.
+        "POST /api/auth/elevar/codigo-correo",
+        "POST /api/auth/elevar/iniciar",
+        "POST /api/auth/elevar/totp/activar",
+        "POST /api/auth/elevar/totp/setup",
+        "POST /api/auth/elevar/verificar",
         // Público: el token de invitación ES la credencial; no es una escritura de vendedor.
         "POST /api/auth/equipo-invitacion/aceptar-cuenta-nueva",
         "POST /api/auth/equipo-invitacion/consultar",

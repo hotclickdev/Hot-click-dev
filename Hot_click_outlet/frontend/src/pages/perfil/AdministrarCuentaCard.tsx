@@ -8,11 +8,14 @@ import { tituloAdministrar } from './administrarCuenta'
  * google-cuenta-elevada: la cuenta elevada que entró con Google es comprador. Esta tarjeta de Mi cuenta ofrece entrar a
  * administrar, que exige la contraseña (y 2FA). Mismo estilo que AbrirNegocioCard.
  */
-export default function AdministrarCuentaCard({ cuenta, onAdministrar }: {
+export default function AdministrarCuentaCard({ cuenta, onAdministrar, onElevar }: {
   cuenta: CuentaElevada
   onAdministrar: () => void
+  /** Solo cuenta ADMIN: abre «Entrar como administrador» (código de app, sin contraseña). Sin esto, entra con contraseña. */
+  onElevar?: () => void
 }) {
   const { t } = useTranslation()
+  const conApp = cuenta === 'ADMIN' && !!onElevar
   return (
     <motion.div
       initial={{ opacity: 0, y: 16 }}
@@ -28,16 +31,16 @@ export default function AdministrarCuentaCard({ cuenta, onAdministrar }: {
         </div>
         <div>
           <p className="text-sm font-semibold" style={{ color: 'var(--hc-text)' }}>{t(tituloAdministrar(cuenta))}</p>
-          <p className="text-xs mt-0.5" style={{ color: 'var(--hc-muted)' }}>{t('cuentaElevadaGoogle.texto')}</p>
+          <p className="text-xs mt-0.5" style={{ color: 'var(--hc-muted)' }}>{t(conApp ? 'cuentaElevadaGoogle.elevarTexto' : 'cuentaElevadaGoogle.texto')}</p>
         </div>
       </div>
       <button
         type="button"
-        onClick={onAdministrar}
+        onClick={conApp ? onElevar : onAdministrar}
         className="inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-sm font-semibold transition-opacity hover:opacity-80 shrink-0"
         style={{ backgroundColor: 'var(--hc-accent)', color: '#fff' }}
       >
-        {t('cuentaElevadaGoogle.boton')}
+        {t(conApp ? 'cuentaElevadaGoogle.elevarBoton' : 'cuentaElevadaGoogle.boton')}
       </button>
     </motion.div>
   )

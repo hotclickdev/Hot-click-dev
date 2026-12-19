@@ -74,6 +74,22 @@ export const authService = {
   regenerateRecoveryCodes: (code: string) =>
     api.post('/auth/2fa/recovery-codes/regenerate', { code }),
 
+  // Entrar como administrador desde la sesión de comprador (cuenta ADMIN/staff con Google): segundo factor de app.
+  elevarIniciar: () =>
+    api.post('/auth/elevar/iniciar', {}),
+
+  elevarVerificar: (code: string | undefined, recoveryCode?: string) =>
+    api.post('/auth/elevar/verificar', recoveryCode ? { recoveryCode } : { code: code ?? '' }),
+
+  elevarCodigoCorreo: () =>
+    api.post('/auth/elevar/codigo-correo', {}),
+
+  elevarTotpSetup: (codigoCorreo: string) =>
+    api.post('/auth/elevar/totp/setup', { codigoCorreo }),
+
+  elevarTotpActivar: (code: string) =>
+    api.post('/auth/elevar/totp/activar', { code }),
+
   registroEmpresa: (data: JsonBody) =>
     api.post('/auth/registro-empresa', data),
 

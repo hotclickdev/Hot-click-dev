@@ -15,7 +15,7 @@ type RetryConfig = InternalAxiosRequestConfig & { _retry?: boolean }
  * cierra la sesión por un simple error de tipeo.
  */
 export function esRutaDosFactores(url?: string): boolean {
-  return /\/auth\/2fa(\/|$|\?)/.test(url ?? '')
+  return /\/auth\/(2fa|elevar)(\/|$|\?)/.test(url ?? '')
 }
 
 const api = axios.create({

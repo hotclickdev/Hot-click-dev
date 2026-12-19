@@ -1,0 +1,297 @@
+package com.hotclick.service.auth;
+
+import com.hotclick.dto.ResponseDTO;
+import com.hotclick.model.Usuario;
+import com.hotclick.security.JwtUtil;
+import com.hotclick.service.OtpService;
+import com.hotclick.service.ResendEmailService;
+import com.hotclick.service.email.EmailLayoutHelper;
+import com.hotclick.service.SecurityAuditService;
+import com.hotclick.service.TwoFactorService;
+import com.hotclick.service.UsuarioService;
+import com.hotclick.utils.Constants;
+import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+/**
+ * "Entrar como administrador" desde la sesión de comprador. Una cuenta ADMIN o staff que entró con Google (sin
+ * contraseña) recibe solo sesión de comprador; acá sube a sesión ADMIN completa únicamente si supera un segundo
+ * factor de app (TOTP: Google Authenticator, Microsoft Authenticator u otra estándar).
+ *
+ * Reglas comunes a todos los pasos: el JWT debe ser la sesión de comprador de esa misma cuenta (nunca una sesión
+ * ADMIN ya completa, ni de soporte, ni temporal), la cuenta debe estar activa y ser ADMIN/staff, y se aplican el
+ * límite por usuario+IP y el bloqueo por fallos del 2FA de login. Las respuestas de rechazo son genéricas.
+ *
+ * Primer enrolamiento (sin TOTP): el secreto solo se genera tras canjear un código fresco enviado al correo de la
+ * cuenta, para que un token de sesión robado no baste para armar un segundo factor propio.
+ */
+@Service
+public class AuthElevarAdminHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthElevarAdminHandler.class);
+
+    static final String MSG_NO_DISPONIBLE = "Esta opción no está disponible para tu sesión.";
+    static final String MSG_CODIGO = "Código incorrecto o expirado";
+    static final String MSG_TOTP_YA = "Esta cuenta ya tiene verificación en dos pasos.";
+    static final String METODO_AUDITORIA_TOTP = "ELEVAR_TOTP";
+    static final String METODO_AUDITORIA_CORREO = "ELEVAR_CORREO";
+    static final String METODO_AUDITORIA_RECUPERACION = "ELEVAR_RECUPERACION";
+
+    @Autowired private UsuarioService       usuarioService;
+    @Autowired private JwtUtil              jwtUtil;
+    @Autowired private TwoFactorService     twoFactorService;
+    @Autowired private PasswordEncoder      passwordEncoder;
+    @Autowired private OtpService           otpService;
+    @Autowired private SecurityAuditService securityAuditService;
+    @Autowired private AuthSupport          authSupport;
+    @Autowired private ResendEmailService   resendEmailService;
+    @Autowired private EmailLayoutHelper    layout;
+
+    /** Resultado de validar la sesión: o el usuario elegible, o la respuesta de rechazo ya armada. */
+    private record Contexto(Usuario usuario, ResponseEntity<ResponseDTO> rechazo) {}
+
+    private Contexto validar(HttpServletRequest request) {
+        String auth = request.getHeader("Authorization");
+        if (auth == null || !auth.startsWith("Bearer ")) {
+            return rechazo(401, "Token de autenticación requerido");
+        }
+        String jwt = auth.substring(7);
+        try {
+            // Solo la sesión de comprador de una cuenta elevada: cualquier otro token (admin ya completo, soporte,
+            // temporal, de negocio) se rechaza igual, sin decir por qué.
+            if (!jwtUtil.isSesionCompradorToken(jwt)) {
+                return rechazo(403, MSG_NO_DISPONIBLE);
+            }
+            Long userId = jwtUtil.extractUserId(jwt);
+            Optional<Usuario> opt = usuarioService.buscarPorId(userId);
+            if (opt.isEmpty()) {
+                return rechazo(401, "Credenciales inválidas");
+            }
+            Usuario usuario = opt.get();
+            if (!AuthSupport.estaActiva(usuario)) {
+                return rechazo(401, CuentaNoActivaException.MENSAJE);
+            }
+            if (!ClerkSyncService.ELEVADA_ADMIN.equals(ClerkSyncService.cuentaElevada(usuario))) {
+                return rechazo(403, MSG_NO_DISPONIBLE);
+            }
+            if (usuario.getBloqueadoHasta() != null
+                    && LocalDateTime.now(Constants.ZONA_CR).isBefore(usuario.getBloqueadoHasta())) {
+                return rechazo(403, "Cuenta temporalmente bloqueada. Intentá más tarde.");
+            }
+            var limitado = authSupport.limite2faLoginUsuario(usuario.getId(), request);
+            if (limitado != null) return new Contexto(null, limitado);
+            var porFallos = authSupport.bloqueoPorFallos(usuario.getId(), request);
+            if (porFallos != null) return new Contexto(null, porFallos);
+            return new Contexto(usuario, null);
+        } catch (RuntimeException e) {
+            return rechazo(401, "Token expirado o inválido");
+        }
+    }
+
+    private static Contexto rechazo(int status, String mensaje) {
+        return new Contexto(null, ResponseEntity.status(status).body(ResponseDTO.error(mensaje)));
+    }
+
+    /** Paso 1: dice si hay que pedir el código de la app o configurarla primero. No entrega ningún secreto. */
+    public ResponseEntity<ResponseDTO> iniciar(HttpServletRequest request) {
+        Contexto ctx = validar(request);
+        if (ctx.rechazo() != null) return ctx.rechazo();
+        if (ctx.usuario().hasTotpEnabled()) {
+            return ResponseEntity.ok(ResponseDTO.success("OK", Map.of("requires2fa", true, "method", Constants.METODO_2FA_TOTP)));
+        }
+        if (Boolean.TRUE.equals(ctx.usuario().getTwoFactorEnabled())) {
+            // 2FA por otro método (p. ej. correo): esta ruta no enrola una app encima de otro factor.
+            return ResponseEntity.status(409).body(ResponseDTO.error(MSG_TOTP_YA));
+        }
+        return ResponseEntity.ok(ResponseDTO.success("OK", Map.of("requiereConfigurar", true)));
+    }
+
+    /** Paso 2 (con app ya configurada): código de la app (o de recuperación) a cambio de la sesión ADMIN. */
+    public ResponseEntity<?> verificar(Map<String, String> body, HttpServletRequest request) {
+        Contexto ctx = validar(request);
+        if (ctx.rechazo() != null) return ctx.rechazo();
+        Usuario usuario = ctx.usuario();
+        String code = valor(body, "code");
+        String recoveryCode = valor(body, "recoveryCode");
+        if (code == null && recoveryCode == null) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error("Datos incompletos"));
+        }
+        if (!usuario.hasTotpEnabled()) {
+            return ResponseEntity.status(400).body(ResponseDTO.error("Primero configurá la app de autenticación."));
+        }
+        try {
+            if (recoveryCode != null) {
+                String normalizado = twoFactorService.normalizeRecoveryCode(recoveryCode);
+                List<String> guardados = new ArrayList<>(twoFactorService.jsonToCodes(usuario.getRecoveryCodes()));
+                int idx = -1;
+                for (int i = 0; i < guardados.size(); i++) {
+                    if (passwordEncoder.matches(normalizado, guardados.get(i))) { idx = i; break; }
+                }
+                if (idx < 0) return fallo(usuario, request, METODO_AUDITORIA_RECUPERACION);
+                guardados.remove(idx);
+                usuario.setRecoveryCodes(twoFactorService.codesToJson(guardados));
+                usuarioService.guardar(usuario);
+                return exito(usuario, request, METODO_AUDITORIA_RECUPERACION);
+            }
+            if (!twoFactorService.verifyCodeWithReplayProtection(usuario, code)) {
+                return fallo(usuario, request, METODO_AUDITORIA_TOTP);
+            }
+            return exito(usuario, request, METODO_AUDITORIA_TOTP);
+        } catch (RuntimeException e) {
+            log.error("[ElevarAdmin] verificar error: {}", e.getClass().getSimpleName());
+            return ResponseEntity.status(401).body(ResponseDTO.error(MSG_CODIGO));
+        }
+    }
+
+    /** Primer enrolamiento, paso A: envía un código al correo de la cuenta. */
+    public ResponseEntity<ResponseDTO> enviarCodigoCorreo(HttpServletRequest request) {
+        Contexto ctx = validar(request);
+        if (ctx.rechazo() != null) return ctx.rechazo();
+        Usuario usuario = ctx.usuario();
+        if (Boolean.TRUE.equals(usuario.getTwoFactorEnabled())) {
+            return ResponseEntity.status(409).body(ResponseDTO.error(MSG_TOTP_YA));
+        }
+        try {
+            // Se reutiliza el tipo 2FA_LOGIN (5 min): evita una migración solo por un tipo de OTP nuevo.
+            otpService.enviarOtp(usuario, Constants.OTP_TIPO_2FA_LOGIN);
+            AuthAuditSupport.run(log, () -> securityAuditService.logOtpSent(usuario.getId(), usuario.getCorreo(), "/api/auth/elevar/codigo-correo"));
+            return ResponseEntity.ok(ResponseDTO.success("Te enviamos un código a tu correo.", null));
+        } catch (RuntimeException e) {
+            log.warn("[ElevarAdmin] envío de código falló: {}", e.getClass().getSimpleName());
+            return ResponseEntity.badRequest().body(ResponseDTO.error(AuthEmailOtpHandler.MENSAJE_ENVIO_FALLIDO));
+        }
+    }
+
+    /** Primer enrolamiento, paso B: canjea el código del correo y deja un secreto TOTP PENDIENTE. */
+    public ResponseEntity<ResponseDTO> setupTotp(Map<String, String> body, HttpServletRequest request) {
+        Contexto ctx = validar(request);
+        if (ctx.rechazo() != null) return ctx.rechazo();
+        Usuario usuario = ctx.usuario();
+        if (Boolean.TRUE.equals(usuario.getTwoFactorEnabled())) {
+            return ResponseEntity.status(409).body(ResponseDTO.error(MSG_TOTP_YA));
+        }
+        String codigoCorreo = valor(body, "codigoCorreo");
+        if (codigoCorreo == null) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error("Código requerido"));
+        }
+        try {
+            var otp = otpService.verificarOtp(usuario, Constants.OTP_TIPO_2FA_LOGIN, codigoCorreo);
+            otpService.marcarUsado(otp);
+        } catch (RuntimeException e) {
+            authSupport.registrarFalloCredencial(usuario.getId(), request);
+            AuthAuditSupport.run(log, () -> securityAuditService.log2FAFailed(usuario.getId(), usuario.getCorreo(), request, METODO_AUDITORIA_CORREO));
+            return ResponseEntity.status(401).body(ResponseDTO.error(MSG_CODIGO));
+        }
+        try {
+            String plano = twoFactorService.generateSecret();
+            usuario.setTwoFactorPendingSecret(twoFactorService.encryptForStorage(plano));
+            usuarioService.guardar(usuario);
+            String qrUri = twoFactorService.buildQrUri(usuario.getCorreo(), plano);
+            return ResponseEntity.ok(ResponseDTO.success(
+                "Escaneá el código QR con Google Authenticator o Microsoft Authenticator y escribí el código que te muestre",
+                Map.of("secret", plano, "qrUri", qrUri)));
+        } catch (RuntimeException e) {
+            log.error("[ElevarAdmin] setup error: {}", e.getClass().getSimpleName());
+            return ResponseEntity.status(500).body(ResponseDTO.error("Error al configurar 2FA"));
+        }
+    }
+
+    /** Primer enrolamiento, paso C: valida el código de la app, activa TOTP y entrega la sesión ADMIN. */
+    public ResponseEntity<ResponseDTO> activarTotp(Map<String, String> body, HttpServletRequest request) {
+        Contexto ctx = validar(request);
+        if (ctx.rechazo() != null) return ctx.rechazo();
+        Usuario usuario = ctx.usuario();
+        if (Boolean.TRUE.equals(usuario.getTwoFactorEnabled())) {
+            return ResponseEntity.status(409).body(ResponseDTO.error(MSG_TOTP_YA));
+        }
+        String code = valor(body, "code");
+        if (code == null) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error("Código requerido"));
+        }
+        String pendiente = usuario.getTwoFactorPendingSecret();
+        if (pendiente == null) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error("Primero iniciá la configuración."));
+        }
+        try {
+            if (!twoFactorService.verifyCode(pendiente, code)) {
+                authSupport.registrarFalloCredencial(usuario.getId(), request);
+                AuthAuditSupport.run(log, () -> securityAuditService.log2FAFailed(usuario.getId(), usuario.getCorreo(), request, METODO_AUDITORIA_TOTP));
+                return ResponseEntity.status(401).body(ResponseDTO.error(MSG_CODIGO));
+            }
+            usuario.setTwoFactorSecret(pendiente);
+            usuario.setTwoFactorPendingSecret(null);
+            // El código de activación queda como usado: no se puede reutilizar en /elevar/verificar.
+            usuario.setTotpLastUsedOtp(code);
+            usuario.setTotpLastUsedAt(LocalDateTime.now(Constants.ZONA_CR));
+            usuario.addMethod(Constants.METODO_2FA_TOTP);
+            // Se muestran una sola vez: se regeneran siempre acá, porque quien enrola la app tiene que verlos.
+            List<String> planos = twoFactorService.generateRecoveryCodes();
+            List<String> hashes = planos.stream()
+                .map(c -> passwordEncoder.encode(twoFactorService.normalizeRecoveryCode(c)))
+                .collect(Collectors.toList());
+            usuario.setRecoveryCodes(twoFactorService.codesToJson(hashes));
+            usuarioService.guardar(usuario);
+            avisarPorCorreo(usuario, "Activaste una app de autenticación",
+                "Se activó una app de autenticación (TOTP) en tu cuenta de administración.");
+            var sesion = exito(usuario, request, METODO_AUDITORIA_TOTP);
+            return ResponseEntity.ok(ResponseDTO.success("App de autenticación activada",
+                Map.of("auth", sesion.getBody(), "recoveryCodes", planos)));
+        } catch (RuntimeException e) {
+            log.error("[ElevarAdmin] activar error: {}", e.getClass().getSimpleName());
+            return ResponseEntity.status(500).body(ResponseDTO.error("Error al activar 2FA"));
+        }
+    }
+
+    private ResponseEntity<?> fallo(Usuario usuario, HttpServletRequest request, String metodo) {
+        authSupport.registrarFalloCredencial(usuario.getId(), request);
+        log.warn("[ElevarAdmin] segundo factor incorrecto userId={} metodo={}", usuario.getId(), metodo);
+        AuthAuditSupport.run(log, () -> securityAuditService.log2FAFailed(usuario.getId(), usuario.getCorreo(), request, metodo));
+        return ResponseEntity.status(401).body(ResponseDTO.error(MSG_CODIGO));
+    }
+
+    private ResponseEntity<com.hotclick.dto.AuthResponse> exito(Usuario usuario, HttpServletRequest request, String metodo) {
+        usuarioService.resetearIntentosFallidos(usuario.getId(), authSupport.ipCliente(request));
+        log.info("[ElevarAdmin] elevación a ADMIN exitosa userId={} metodo={}", usuario.getId(), metodo);
+        AuthAuditSupport.run(log, () -> securityAuditService.log2FASuccess(usuario.getId(), usuario.getCorreo(), request, metodo));
+        AuthAuditSupport.run(log, () -> securityAuditService.logAdminAction(
+            usuario.getId(), usuario.getCorreo(), "ELEVAR_A_ADMIN_2FA", "Usuario", usuario.getId()));
+        var respuesta = ResponseEntity.ok(authSupport.buildAuthResponse(usuario));
+        avisarPorCorreo(usuario, "Entraste como administrador",
+            "Se entró como administrador a tu cuenta desde la sesión de comprador.");
+        return respuesta;
+    }
+
+    /** Aviso al correo de la cuenta. Un fallo de envío no rompe el flujo: solo se registra la clase de la excepción. */
+    private void avisarPorCorreo(Usuario usuario, String titulo, String detalle) {
+        try {
+            String cuando = LocalDateTime.now(Constants.ZONA_CR).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+            String html = layout.abrirHtml()
+                + layout.headerConIcono(EmailLayoutHelper.FONDO_INFO, "candado", layout.esc(titulo), "Aviso de seguridad de HotClick.")
+                + layout.abrirCuerpo()
+                + layout.notaPequena(layout.esc(detalle) + " Fecha y hora (Costa Rica): " + cuando + ".")
+                + layout.notaPequena("Si no fuiste vos, actuá ya: entrá a HotClick, desactivá la app de autenticación desde la seguridad de tu cuenta y avisale a soporte.")
+                + layout.footer(EmailLayoutHelper.PREGUNTA_DUDAS);
+            resendEmailService.send(usuario.getCorreo(), titulo + " — HotClick", html);
+        } catch (RuntimeException e) {
+            log.warn("[ElevarAdmin] aviso por correo falló: {}", e.getClass().getSimpleName());
+        }
+    }
+
+    private static String valor(Map<String, String> body, String clave) {
+        if (body == null) return null;
+        String v = body.get(clave);
+        return v == null || v.isBlank() ? null : v.trim();
+    }
+}

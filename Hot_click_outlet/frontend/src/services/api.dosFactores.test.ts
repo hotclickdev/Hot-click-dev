@@ -13,7 +13,8 @@ describe('api: un 401 de /auth/2fa/* no reintenta con refresh', () => {
 
   it('esRutaDosFactores reconoce solo las rutas /auth/2fa', () => {
     for (const u of ['/auth/2fa/setup', '/auth/2fa/activate', '/auth/2fa/disable', '/auth/2fa/verify',
-      '/auth/2fa/email/send', '/auth/2fa/recovery-codes/regenerate', '/auth/2fa/status?x=1']) {
+      '/auth/2fa/email/send', '/auth/2fa/recovery-codes/regenerate', '/auth/2fa/status?x=1',
+      '/auth/elevar/verificar', '/auth/elevar/totp/activar']) {
       expect(esRutaDosFactores(u), u).toBe(true)
     }
     for (const u of ['/auth/login', '/auth/refresh', '/productos', '/auth/2fax', undefined]) {

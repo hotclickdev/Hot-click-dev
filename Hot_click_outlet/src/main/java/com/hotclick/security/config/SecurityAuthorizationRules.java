@@ -22,6 +22,12 @@ final class SecurityAuthorizationRules {
             // Actuator — locked to ADMIN only
             .requestMatchers("/actuator/**").hasRole(Constants.ROL_ADMIN)
             // Auth: 2FA verify y envío de EMAIL OTP durante login son públicos (validan tempToken internamente)
+            // Elevar a ADMIN desde la sesión de comprador (cuenta ADMIN/staff sin contraseña): solo el rol de comprador;
+            // el handler exige además la marca sesionComprador, la cuenta ADMIN/staff activa y el segundo factor.
+            .requestMatchers(POST, "/api/auth/elevar/iniciar", "/api/auth/elevar/verificar", "/api/auth/elevar/codigo-correo",
+                "/api/auth/elevar/totp/setup", "/api/auth/elevar/totp/activar")
+                .hasRole(com.hotclick.security.JwtUtil.ROL_COMPRADOR)
+            .requestMatchers("/api/auth/elevar/**").denyAll()
             .requestMatchers(POST, "/api/auth/2fa/verify").permitAll()
             .requestMatchers(POST, "/api/auth/2fa/email/send").permitAll()
             // Gestión de métodos 2FA requiere sesión activa
