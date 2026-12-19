@@ -50,6 +50,17 @@ async function entrarEmprendedor(page: Page) {
       })
       return
     }
+    if (path.endsWith('/api/bodegas') && route.request().method() === 'GET') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          data: [{ id: 1, nombreBodega: 'Principal', direccionExacta: 'Calle 1', productosActivos: 0 }],
+        }),
+      })
+      return
+    }
     await route.fulfill({
       status: 200,
       contentType: 'application/json',

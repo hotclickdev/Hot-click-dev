@@ -19,6 +19,47 @@ describe('construirGuiaTienda', () => {
     expect(g.pasos.filter((p) => p.opcional).map((p) => p.id)).toEqual(['equipo', 'venta'])
   })
 
+  it('orden de los 8 obligatorios y 2 opcionales', () => {
+    expect(construirGuiaTienda(TODO).pasos.map((p) => p.id)).toEqual(
+      ['negocio', 'aprobacion', 'plan', 'datos', 'entrega', 'producto', 'cobro', 'publicar', 'equipo', 'venta'],
+    )
+  })
+
+  it('producto sale bloqueado hasta tener bodega y se desbloquea solo', () => {
+    const sin = construirGuiaTienda({ ...TODO, totalProductos: 0, bodegasConDireccion: 0, visibilidadPublica: false })
+    const producto = sin.pasos.find((p) => p.id === 'producto')
+    expect(producto?.estado).toBe('bloqueado')
+    expect(producto?.bloqueo).toBe('productoSinBodega')
+    expect(sin.siguiente?.id).toBe('entrega')
+    const con = construirGuiaTienda({ ...TODO, totalProductos: 0, bodegasConDireccion: 1, visibilidadPublica: false })
+    expect(con.pasos.find((p) => p.id === 'producto')?.estado).toBe('siguiente')
+    expect(con.pasos.find((p) => p.id === 'producto')?.bloqueo).toBeUndefined()
+  })
+
+  it('sin aprobación ni plan activo el servidor deja preparar: producto, datos y bodega NO se bloquean', () => {
+    const g = construirGuiaTienda({
+      empresaId: 7, estadoEmpresa: 'PENDIENTE_APROBACION', estadoPlan: 'REQUIERE_MEMBRESIA', planPanel: 'pyme', bodegasConDireccion: 1,
+    })
+    for (const id of ['datos', 'entrega', 'producto', 'cobro'] as const) {
+      expect(g.pasos.find((p) => p.id === id)?.estado).not.toBe('bloqueado')
+    }
+    expect(g.pasos.find((p) => p.id === 'publicar')?.estado).toBe('bloqueado')
+  })
+
+  it('producto ya subido no aparece bloqueado aunque falte la bodega', () => {
+    const p = construirGuiaTienda({ ...TODO, bodegasConDireccion: 0 }).pasos.find((x) => x.id === 'producto')
+    expect(p?.estado).toBe('hecho')
+    expect(p?.bloqueo).toBeUndefined()
+  })
+
+  it('primera venta (opcional) bloqueada sin plan activo o sin producto', () => {
+    const venta = (ctx: CtxGuiaTienda) => construirGuiaTienda(ctx).pasos.find((p) => p.id === 'venta')
+    expect(venta({ ...TODO, estadoPlan: 'REQUIERE_MEMBRESIA' })?.bloqueo).toBe('ventaSinPlan')
+    expect(venta({ ...TODO, totalProductos: 0 })?.bloqueo).toBe('ventaSinProducto')
+    expect(venta(TODO)?.bloqueo).toBeUndefined()
+    expect(venta({ ...TODO, tienePedidos: true })?.estado).toBe('hecho')
+  })
+
   it('negocio recién creado: 1 de 8, aprobación pendiente e informativa', () => {
     const g = construirGuiaTienda({ empresaId: 7, estadoEmpresa: 'PENDIENTE_APROBACION', visibilidadPublica: false, estadoPlan: 'ACTIVO', planPanel: 'emprendedor' })
     expect(g.hechos).toBe(2) // negocio + plan (sin membresía pendiente)

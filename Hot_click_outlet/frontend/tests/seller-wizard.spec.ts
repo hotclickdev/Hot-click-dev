@@ -118,3 +118,16 @@ test.describe('Wizard conversacional Negocio Plus', () => {
     await expect(dialog.getByRole('button', { name: 'Continuar' })).toBeVisible()
   })
 })
+
+test.describe('Aviso «Primero creá tu bodega»', () => {
+  test('PYME sin bodegas: el alta de producto muestra el aviso con botón a la bodega', async ({ page }) => {
+    await entrarSeller(page, 'PYME', { sinBodegas: true })
+    await page.goto('/pyme/productos/nuevo', { waitUntil: 'domcontentloaded' })
+    const aviso = page.getByTestId('aviso-sin-bodega')
+    await expect(aviso).toBeVisible({ timeout: 15_000 })
+    await expect(aviso).toContainText('Primero creá tu bodega')
+    await expect(page.getByText('Paso 1 de 5')).toHaveCount(0)
+    await aviso.getByRole('link').click()
+    await expect(page).toHaveURL(/\/pyme\/bodegas\/nueva/)
+  })
+})

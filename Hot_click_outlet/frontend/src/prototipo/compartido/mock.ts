@@ -41,6 +41,8 @@ export type PedidoMock = {
   pagaAlRetirar?: boolean
   /** Retiro en tienda: no se despacha; el vendedor marca «Pedido recibido por el cliente». */
   retiroEnTienda?: boolean
+  /** Entrega propia del negocio (sin guía): permite «Marcar como entregado» (R-002). */
+  entregaPropia?: boolean
   fecha: string
   direccion: string
   telefono?: string

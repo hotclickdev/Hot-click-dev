@@ -15,12 +15,14 @@ import PasosProductoVendedor from '@/prototipo/compartido/PasosProductoVendedor'
 import useFormProductoVendedor from '@/prototipo/compartido/useFormProductoVendedor'
 import { tituloFormProducto } from '@/prototipo/compartido/personalizadoProductoHelpers'
 import { pasosProducto, validarPasoProducto } from '@/prototipo/compartido/productoVendedorPasos'
+import { RequiereBodega } from '@/prototipo/compartido/AvisoSinBodega'
 import PantallaExitoWizard, {
   navegarConTransicion,
 } from '@/prototipo/compartido/motion/PantallaExitoWizard'
 
 type Props = Readonly<{ personalizado?: boolean }>
 
+const RUTA_NUEVA_BODEGA = `${RUTA_EMPRENDEDOR}/opciones/bodegas/nueva`
 const TOTAL_FLUJO_NUEVO = 5
 const AUTO_CIERRE_EXITO_MS = 2200
 
@@ -78,6 +80,7 @@ export default function AgregarProductoPage({ personalizado = false }: Props) {
         titulo={tituloFormProducto(false, personalizado)}
         to={`${RUTA_EMPRENDEDOR}/productos/nuevo`}
       />
+      <RequiereBodega to={RUTA_NUEVA_BODEGA}>
       <FormularioPorPasos
         pasos={pasos}
         pasoActual={form.paso}
@@ -123,6 +126,7 @@ export default function AgregarProductoPage({ personalizado = false }: Props) {
           errorSubmit={form.errorSubmit}
         />
       </FormularioPorPasos>
+      </RequiereBodega>
     </main>
   )
 }
