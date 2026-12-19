@@ -32,6 +32,9 @@ export default function CampoGuiaCorreos({ guia, onGuia }: CampoGuiaCorreosProps
         <IconoFigma src={despachoEscanear} size={20} className="text-hc-blue-600" />
       </div>
       <p className="text-[12px] leading-4 text-hc-n-500">{t('despacho.guiaAyuda')}</p>
+      {guia.trim() === '' ? (
+        <p role="note" className="text-[12px] leading-4 text-hc-warning">{t('despacho.guiaSinGuia')}</p>
+      ) : null}
     </>
   )
 }

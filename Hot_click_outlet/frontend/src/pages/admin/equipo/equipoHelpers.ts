@@ -19,6 +19,15 @@ export type MiembroEquipo = {
   fechaIngreso?: string
 }
 
+/** R-019: invitación pendiente (`GET /empresa/equipo/invitaciones`); nunca trae el token. */
+export type InvitacionPendiente = {
+  id: Id
+  nombre?: string
+  correo?: string
+  rolEnEmpresa?: string
+  venceEn?: string
+}
+
 export const ESTADO_LABEL: Record<number, string> = {
   1: 'Activo',
   2: 'Inactivo',
