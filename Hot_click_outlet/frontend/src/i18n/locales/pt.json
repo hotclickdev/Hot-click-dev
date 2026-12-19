@@ -1398,6 +1398,7 @@
       "envioVariaLinea": "Envio varia",
       "consentimiento": "Autorizo o tratamento dos meus dados e a transferência ao vendedor com a única finalidade de coordenar a entrega do pedido, conforme a",
       "consentimientoY": "e a",
+      "consentimientoRequerido": "Marque esta caixa para poder pagar.",
       "politicaPrivacidad": "Política de Privacidade",
       "politicaCookies": "Política de Cookies",
       "pagar": "Pagar {{precio}}",

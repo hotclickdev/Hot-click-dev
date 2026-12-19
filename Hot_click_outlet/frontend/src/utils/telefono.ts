@@ -8,8 +8,11 @@ const DIGITOS_CR = 8
 
 /** Dígitos locales: quita el prefijo `+506` / `506` y todo lo que no sea dígito. Máximo 8. */
 export function digitosTelefonoCR(valor: string | null | undefined): string {
-  const solo = (valor ?? '').replace(/\D/g, '')
-  const local = solo.length > DIGITOS_CR && solo.startsWith('506') ? solo.slice(3) : solo
+  const texto = (valor ?? '').trim()
+  const solo = texto.replace(/\D/g, '')
+  // `+506` explícito siempre es el prefijo del país (aunque aún se hayan escrito pocos dígitos).
+  const conPrefijo = texto.startsWith(PREFIJO_CR) || (solo.length > DIGITOS_CR && solo.startsWith('506'))
+  const local = conPrefijo ? solo.slice(3) : solo
   return local.slice(0, DIGITOS_CR)
 }
 
