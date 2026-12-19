@@ -3,7 +3,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import '@/i18n'
 import AccionesCompra from '@/pages/producto/AccionesCompra'
 import HeaderMovil from '@/components/comprador/header/HeaderMovil'
@@ -49,12 +49,22 @@ describe('C-24: áreas tocables de 44×44 en el celular', () => {
     }
   })
 
-  it('Favoritos y Carrito de la cabecera móvil miden al menos 44×44', () => {
-    const html = renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() },
-      createElement(MemoryRouter, null, createElement(HeaderMovil, { onBuscarConFoto: () => {} }))))
-    const enlaces = html.match(/<a[^>]*href="\/(wishlist|carrito)"[^>]*>/g) ?? []
-    expect(enlaces).toHaveLength(2)
-    for (const a of enlaces) expect(a).toMatch(/min-h-11 min-w-11/)
+  const cabecera = () => renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() },
+    createElement(MemoryRouter, null, createElement(HeaderMovil, { onBuscarConFoto: () => {} }))))
+
+  it('Favoritos y Carrito de la cabecera móvil clásica miden al menos 44×44', () => {
+    vi.stubEnv('VITE_FF_NAVEGACION_V2', 'false')
+    try {
+      const enlaces = cabecera().match(/<a[^>]*href="\/(wishlist|carrito)"[^>]*>/g) ?? []
+      expect(enlaces).toHaveLength(2)
+      for (const a of enlaces) expect(a).toMatch(/min-h-11 min-w-11/)
+    } finally { vi.unstubAllEnvs() }
+  })
+
+  it('el Carrito de la cabecera móvil del Mixto 4 (encendido por defecto) mide 44×44', () => {
+    const enlaces = cabecera().match(/<a[^>]*href="\/carrito"[^>]*>/g) ?? []
+    expect(enlaces).toHaveLength(1)
+    expect(enlaces[0]).toMatch(/size-11/)
   })
 })
 

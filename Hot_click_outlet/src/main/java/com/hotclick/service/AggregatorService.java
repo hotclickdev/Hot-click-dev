@@ -138,7 +138,7 @@ public class AggregatorService {
         if (empresaId == null || pedido.isEsPrueba() || esCobroEnEfectivo(pedido)) return 0L;
         long envio = pedido.getCostoEnvio() != null ? pedido.getCostoEnvio() : 0L;
         if (envio <= 0) return 0L;
-        if (retencionPorRevisar(pedido.getId())) return 0L;
+        if (retencionPorRevisar(pedido.getId()) || retencionReembolsada(pedido.getId())) return 0L;
         BigDecimal pct = retencionOnvoPct(pedido.getId()).orElse(null);
         long monto = com.hotclick.service.envio.EnvioPropio.ajusteComisionEnvio(pct, envio);
         if (monto <= 0) return 0L;
@@ -241,6 +241,12 @@ public class AggregatorService {
     public boolean retencionPorRevisar(Long pedidoId) {
         if (retencionRepo == null || pedidoId == null) return false;
         return retencionRepo.findByPedidoId(pedidoId).map(com.hotclick.model.PedidoRetencionOnvo::porRevisar).orElse(false);
+    }
+
+    /** Pedido reembolsado por completo: la retención quedó cerrada y no hay comisión ni ajuste que acreditar. */
+    public boolean retencionReembolsada(Long pedidoId) {
+        if (retencionRepo == null || pedidoId == null) return false;
+        return retencionRepo.findByPedidoId(pedidoId).map(com.hotclick.model.PedidoRetencionOnvo::reembolsada).orElse(false);
     }
 
     boolean retenidoPorOnvo(Pedido pedido) {

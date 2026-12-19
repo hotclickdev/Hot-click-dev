@@ -1,4 +1,8 @@
+<<<<<<<< HEAD:Hot_click_outlet/src/main/resources/static/assets/ThemeToggle-COG_nynv.js
 import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{o as t}from"./vendor-misc-BTjAWXtX.js";import{s as n}from"./vendor-motion-AMIE16h0.js";import{nt as r}from"./index-Bi2G2NK9.js";var i=e(n(),1);function a({className:e=``}){let{t:n}=t(),{theme:a,setTheme:c}=r(),l=a===`dark`;return(0,i.jsx)(`button`,{type:`button`,onClick:()=>c(l?`light`:`dark`),title:n(l?`theme.light`:`theme.dark`),"aria-label":n(`theme.toggle`),className:`
+========
+import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{o as t}from"./vendor-misc-BTjAWXtX.js";import{s as n}from"./vendor-motion-AMIE16h0.js";import{nt as r}from"./index-D3zE7bgi.js";var i=e(n(),1);function a({className:e=``}){let{t:n}=t(),{theme:a,setTheme:c}=r(),l=a===`dark`;return(0,i.jsx)(`button`,{type:`button`,onClick:()=>c(l?`light`:`dark`),title:n(l?`theme.light`:`theme.dark`),"aria-label":n(`theme.toggle`),className:`
+>>>>>>>> origin/master:Hot_click_outlet/src/main/resources/static/assets/ThemeToggle-CeVH6FzE.js
         p-2 rounded-lg transition-all duration-200
         text-[var(--hc-muted)] hover:text-[var(--hc-text)] hover:bg-[var(--hc-surface-2)]
         border border-transparent hover:border-[var(--hc-border)]
