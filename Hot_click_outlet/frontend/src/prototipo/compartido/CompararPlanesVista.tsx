@@ -220,7 +220,7 @@ function PruebaGratisPlan({ plan }: { plan: PlanUi }) {
   if (!plan.pruebaGratis || visibles(1) === 0) return null
   return (
     <div className="text-xs text-hc-muted">
-      <p className="font-semibold text-hc-success">{plan.pruebaGratis}</p>
+      <p className="font-semibold text-hc-success-text">{plan.pruebaGratis}</p>
       <p>{NOTA_UNA_VEZ_POR_NEGOCIO}</p>
     </div>
   )
@@ -231,7 +231,7 @@ function ResumenPlan({ plan }: { plan: PlanUi }) {
     <div className="space-y-4 rounded-xl border border-hc-border bg-hc-surface p-5">
       <div>
         <p className="font-display text-lg font-bold">{plan.nombre}</p>
-        <p className="font-display text-[22px] font-bold text-hc-primary">{plan.precio}</p>
+        <p className="font-display text-[22px] font-bold text-hc-primary-text">{plan.precio}</p>
         <PruebaGratisPlan plan={plan} />
         {plan.rotuloPrecio ? <p className="text-xs text-hc-muted">{plan.rotuloPrecio}</p> : null}
       </div>
@@ -267,7 +267,7 @@ function TarjetaPlan({
     return (
       <article className={`flex flex-1 flex-col gap-3 rounded-xl p-5 md:px-5 md:py-6 ${borde}`}>
         <p className="font-display text-base font-bold md:text-lg">{plan.nombre}</p>
-        <p className="font-display text-lg font-bold text-hc-primary md:text-[22px]">{plan.precio}</p>
+        <p className="font-display text-lg font-bold text-hc-primary-text md:text-[22px]">{plan.precio}</p>
         <PruebaGratisPlan plan={plan} />
         {plan.rotuloPrecio ? <p className="-mt-2 text-[11px] text-hc-muted">{plan.rotuloPrecio}</p> : null}
         <ul className="flex flex-col gap-2">

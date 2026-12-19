@@ -201,8 +201,10 @@ html.dark,
   --hc-text:          #F4F6F9;
   --hc-text-secondary:#A7B0BC;
   --hc-text-disabled: #5C6571;
-  --hc-border:        #10141A;
-  --hc-border-strong: #1C2430;
+  /* Bordes = n-800 / n-700: el #10141A anterior casi no se distinguía de
+     #0C0E12 / #14171C (botones secundarios, inputs y tarjetas sin contorno). */
+  --hc-border:        #232830;
+  --hc-border-strong: #353C46;
   --hc-primary:       #F0524A;   /* rojo elevado para fondo oscuro */
   --hc-primary-text:  #F0524A;
   --hc-primary-hover: #F3766F;
@@ -238,8 +240,8 @@ html.dark .hc-seller-theme,
   --hc-text-secondary: #A7B0BC;
   --hc-text-disabled:  #5C6571;
   --hc-muted:          #A7B0BC;
-  --hc-border:         #10141A;
-  --hc-border-strong:  #1C2430;
+  --hc-border:         #232830;  /* mismo valor que html.dark (ver arriba) */
+  --hc-border-strong:  #353C46;
   --hc-primary:        #F0524A;
   --hc-primary-text:   #F0524A;
   --hc-primary-hover:  #F3766F;

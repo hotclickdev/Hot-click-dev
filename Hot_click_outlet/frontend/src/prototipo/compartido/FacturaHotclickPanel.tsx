@@ -35,7 +35,7 @@ function Desglose({ lineas }: Readonly<{ lineas: LineaDesglose[] }>) {
             <tr key={`${l.productoId ?? 'x'}-${i}`} className="border-t border-hc-n-200">
               <td className="py-2 pr-3 text-hc-n-900">{l.nombre ?? 'Producto'}</td>
               <td className="py-2 pr-3 font-mono text-xs">
-                {l.cabysValido ? l.cabys : <span className="text-hc-primary">Falta CAByS</span>}
+                {l.cabysValido ? l.cabys : <span className="text-hc-primary-text">Falta CAByS</span>}
               </td>
               <td className="py-2 pr-3 text-right">{l.cantidad}</td>
               <td className="py-2 text-right font-semibold">{formatPrice(l.monto)}</td>
@@ -52,7 +52,7 @@ function Resultado({ f }: Readonly<{ f: FacturaNegocio }>) {
   return (
     <div className="flex flex-col gap-2" aria-live="polite">
       {f.errores.length > 0 && (
-        <ul className="list-disc space-y-1 pl-5 text-sm text-hc-primary">
+        <ul className="list-disc space-y-1 pl-5 text-sm text-hc-primary-text">
           {f.errores.map((e) => <li key={e}>{e}</li>)}
         </ul>
       )}
@@ -102,7 +102,7 @@ export default function FacturaHotclickPanel() {
     }
   }
 
-  if (error) return <p className="text-sm text-hc-primary">No se pudo cargar la factura a HotClick.</p>
+  if (error) return <p className="text-sm text-hc-primary-text">No se pudo cargar la factura a HotClick.</p>
   if (!datos) return <p className="text-sm text-hc-n-600">Cargando…</p>
 
   if (!datos.leCorrespondeFacturar) {
