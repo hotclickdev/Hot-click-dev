@@ -34,7 +34,7 @@ El uso de la Plataforma está reservado exclusivamente para personas físicas co
 
 ## CLÁUSULA TERCERA: CONDICIONES ECONÓMICAS Y COMISIONES (VENDEDORES)
 
-El Vendedor acepta que el uso de los servicios de intermediación de la Plataforma está sujeto al pago de una comisión por transacción efectiva según el plan contratado: plan Emprendedor (sin membresía) **9% del total bruto del pedido con un mínimo de ₡700**; planes PYME y Negocio Plus **4% del total bruto** además de la mensualidad publicada. HotClick gestiona la pasarela de pagos (incluidos los costos de ONVO) y retiene los montos correspondientes a sus honorarios antes de liquidar los saldos netos a favor del Vendedor, en los plazos y formas pactados internamente.
+El Vendedor acepta que el uso de los servicios de intermediación de la Plataforma está sujeto al pago de una comisión por transacción efectiva según el plan contratado, calculada sobre el total bruto del pedido y sin monto mínimo por venta: plan Emprendedor (sin membresía) **10%**; plan PyME **7,5%**; plan Negocio Plus **6%**, además de la mensualidad publicada para cada plan que la tenga. Al Vendedor que no haya acreditado su inscripción tributaria y la verificación de su facturación en la Plataforma se le aplica, además, un recargo de **13 puntos porcentuales** sobre la comisión de su plan (por ejemplo, 23% en el plan Emprendedor), que deja de aplicarse cuando la verificación queda completa. Los porcentajes vigentes se publican en la página de planes y pueden modificarse con aviso previo; el cambio no se aplica a pedidos ya liquidados. HotClick gestiona la pasarela de pagos (incluidos los costos de ONVO) y retiene los montos correspondientes a sus honorarios antes de liquidar los saldos netos a favor del Vendedor. Cuando el pedido se entrega con envío propio del Vendedor, los fondos se liberan al Vendedor una vez que el Comprador confirma la recepción del pedido o, si no lo confirma, conforme al procedimiento de verificación que HotClick aplique (contacto con el Comprador por WhatsApp o correo electrónico y consulta al repartidor).
 
 ---
 
@@ -52,7 +52,7 @@ En ningún caso HotClick será responsable por retrasos del operador logístico 
 
 ## CLÁUSULA QUINTA: PROCESAMIENTO DE PAGOS
 
-Todos los pagos realizados en la Plataforma son procesados de forma segura a través del proveedor de pago autorizado Stripe. HotClick no almacena, procesa ni tiene acceso a los datos completos de instrumentos de pago del Usuario; dicha información es gestionada exclusivamente por los procesadores certificados bajo los estándares PCI-DSS. Los precios se expresan en colones costarricenses (₡) e incluyen los impuestos aplicables.
+Todos los pagos realizados en la Plataforma son procesados de forma segura a través del proveedor de pago autorizado ONVO. HotClick no almacena, procesa ni tiene acceso a los datos completos de instrumentos de pago del Usuario; dicha información es gestionada exclusivamente por los procesadores certificados bajo los estándares PCI-DSS. Los precios se expresan en colones costarricenses (₡) e incluyen los impuestos aplicables.
 
 ---
 
