@@ -39,6 +39,11 @@ public class FiscalVerificacionService {
     private final CompanyScope companyScope;
     private final AuditoriaAdminRegistroService auditoria;
     private final FiscalVerificacionAuto verificacionAuto;
+    /** Correo al negocio con el efecto en su comisión (apagado por defecto). Opcional: las pruebas armadas a mano no lo cablean. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hotclick.service.email.EscenariosCorreoAviso correos;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ComisionEfectivaService comisionEfectiva;
 
     public FiscalVerificacionService(EmpresaRepository empresaRepository, CompanyScope companyScope,
                                      AuditoriaAdminRegistroService auditoria, FiscalVerificacionAuto verificacionAuto) {
@@ -123,6 +128,7 @@ public class FiscalVerificacionService {
             throw new IllegalStateException("Este negocio no tiene una inscripción pendiente de verificar.");
         }
         LocalDateTime ahora = LocalDateTime.now(Constants.ZONA_CR);
+        java.math.BigDecimal pctAntes = comisionActual(e);
         e.setFiscalVerificadoPor(companyScope.idActorAuditoria());
         e.setFechaFiscalVerificado(ahora);
         if (aprobar) {
@@ -133,11 +139,28 @@ public class FiscalVerificacionService {
             e.setFechaSituacionFiscal(ahora);
         }
         empresaRepository.save(e);
+        avisarComision(e, aprobar, pctAntes, motivo, ahora.toLocalDate());
         // Sin cédula, nombre ni correo: solo la decisión y el motivo que escribió el ADMIN.
         String limpio = motivoLimpio(motivo);
         auditoria.registrar("FISCAL_VERIFICACION", "EMPRESA", e.getId(), e.getId(),
             (aprobar ? "APROBAR" : "RECHAZAR") + (limpio.isEmpty() ? "" : ": " + limpio));
         return detalle(empresaId);
+    }
+
+    private java.math.BigDecimal comisionActual(Empresa e) {
+        try {
+            return comisionEfectiva != null && e.getPlan() != null ? comisionEfectiva.porcentajeEfectivo(e) : null;
+        } catch (RuntimeException ex) {
+            return null;
+        }
+    }
+
+    /** Correo al negocio (si su interruptor está encendido) con la comisión de antes y la de después; nunca rompe la verificación. */
+    private void avisarComision(Empresa e, boolean aprobar, java.math.BigDecimal pctAntes, String motivo, java.time.LocalDate hoy) {
+        if (correos == null) return;
+        java.math.BigDecimal pctDespues = comisionActual(e);
+        if (pctAntes == null || pctDespues == null) return; // sin plan no hay comisión que explicar
+        correos.verificacionFiscal(e, aprobar, pctAntes, pctDespues, motivoLimpio(motivo), hoy);
     }
 
     /** SHA-256 de lo declarado (situación, cédula, nombre, actividad, correo y fecha de la declaración). */

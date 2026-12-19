@@ -43,6 +43,8 @@ public class PedidoService {
     @Autowired private NotificacionEmailService notificacionEmailService;
     /** Correo de pedido entregado al comprador (apagado por defecto). Opcional: algunas pruebas no lo cablean. */
     @Autowired(required = false) private com.hotclick.service.email.EntregaCorreoAviso entregaCorreoAviso;
+    /** Correos de pedido cancelado por la tienda o por HotClick (apagados por defecto). Opcional: algunas pruebas no lo cablean. */
+    @Autowired(required = false) private com.hotclick.service.email.EscenariosCorreoAviso escenariosCorreoAviso;
     @Autowired private TelegramService telegramService;
     @Autowired private TelegramNotificacionClienteService telegramNotificacionClienteService;
     @Autowired private PedidoManualFactory pedidoManualFactory;
@@ -225,7 +227,14 @@ public class PedidoService {
         // recibiste» si es envío propio) aunque no haya nota; la nota va adentro y no sale el seguimiento genérico.
         boolean correoEntrega = cierraEntrega && !mismoEstado && entregaCorreoAviso != null
             && entregaCorreoAviso.pedidoEntregado(pedido, nota);
-        if (!correoEntrega && nota != null && !nota.isBlank()) {
+        // Fase (c): con el correo de cancelación encendido, el comprador recibe quién canceló y el motivo (la nota va
+        // adentro) y no sale además el seguimiento genérico; el negocio recibe su propia confirmación.
+        boolean correoCancelacion = Constants.PEDIDO_CANCELADO.equals(nuevoEstado) && !mismoEstado && escenariosCorreoAviso != null
+            && escenariosCorreoAviso.pedidoCancelado(pedido, canceladoPorAdminPlataforma()
+                ? com.hotclick.service.email.CancelacionCorreoDatos.Quien.HOTCLICK
+                : com.hotclick.service.email.CancelacionCorreoDatos.Quien.TIENDA,
+                nota, !RESERVA_ACTIVA.contains(estadoActual));
+        if (!correoEntrega && !correoCancelacion && nota != null && !nota.isBlank()) {
             notificacionEmailService.enviarSeguimientoEstado(pedido, nota);
         }
         return pedido;
@@ -324,6 +333,12 @@ public class PedidoService {
         Pedido pedido = bloquearPedido(id, false);
         pedidoPagoManualService.entregarContraEntregaPorRepartidor(pedido);
         return pedidoRepository.save(pedido);
+    }
+
+    /** true si quien cambia el estado es un administrador de la plataforma (no el negocio dueño del pedido). */
+    private static boolean canceladoPorAdminPlataforma() {
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
     }
 
     private static String operadorActual() {
