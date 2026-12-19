@@ -147,11 +147,15 @@ class AuthElevarAdminHandlerTest {
     void iniciarSegunTotp() {
         cuenta(true, Constants.ROL_ADMIN);
         ResponseDTO conTotp = h.iniciar(req).getBody();
-        assertThat((Map<?, ?>) conTotp.getData()).containsEntry("requires2fa", true).containsEntry("method", "TOTP");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> datosConTotp = (Map<String, Object>) conTotp.getData();
+        assertThat(datosConTotp).containsEntry("requires2fa", true).containsEntry("method", "TOTP");
 
         cuenta(false, Constants.ROL_ADMIN);
         ResponseDTO sinTotp = h.iniciar(req).getBody();
-        assertThat((Map<?, ?>) sinTotp.getData()).containsEntry("requiereConfigurar", true);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> datosSinTotp = (Map<String, Object>) sinTotp.getData();
+        assertThat(datosSinTotp).containsEntry("requiereConfigurar", true);
     }
 
     @Test
