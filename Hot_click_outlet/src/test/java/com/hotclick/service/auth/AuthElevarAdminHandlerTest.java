@@ -99,7 +99,7 @@ class AuthElevarAdminHandlerTest {
             u.setTwoFactorSecret("secreto-cifrado-fict");
             u.addMethod(Constants.METODO_2FA_TOTP);
         }
-        when(usuarioService.buscarPorId(7L)).thenReturn(Optional.of(u));
+        when(usuarioService.buscarPorIdConRoles(7L)).thenReturn(Optional.of(u));
         return u;
     }
 

@@ -5695,7 +5695,9 @@
     "elevarRecuperacionTitulo": "Guardá tus códigos de recuperación",
     "elevarRecuperacionAviso": "Se muestran una sola vez. Si perdés el celular, cada código te deja entrar una vez. Guardalos en un lugar seguro.",
     "elevarGuardados": "Ya los guardé, entrar",
-    "elevarErrorGenerico": "No pudimos verificar el código. Revisalo e intentá de nuevo."
+    "elevarErrorGenerico": "No pudimos verificar el código. Revisalo e intentá de nuevo.",
+    "elevarSesionVencida": "Tu sesión con Google venció (dura pocos minutos). Cerrá sesión, volvé a entrar con Google y apenas entres tocá «Entrar como administrador».",
+    "elevarVolverEntrar": "Cerrar sesión y entrar de nuevo"
   },
   "repartidorCobroQr": {
     "boton": "Cobrar por QR",
