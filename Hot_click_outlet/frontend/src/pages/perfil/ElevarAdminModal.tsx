@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import QRCode from 'qrcode'
+import QrLocal from './QrLocal'
 import { BotonModalCuenta, CampoModalCuenta, ContenedorModalCuenta, ErrorModalCuenta, TextoModalCuenta } from './PiezasModalCuenta'
 import { authService } from '@/services/authService'
 import { mensajeErrorApi } from './perfilHelpers'
@@ -9,21 +9,6 @@ import {
   pasoTrasIniciar, soloCodigo, type PasoElevar, type SecretoTotp,
 } from './elevarAdmin'
 import type { AuthResponse } from '@/types/auth'
-
-/** Imagen del QR generada en el navegador: el secreto del 2FA nunca sale a un servicio de terceros. */
-function QrLocal({ valor, alt }: { valor: string; alt: string }) {
-  const [src, setSrc] = useState<string | null>(null)
-  useEffect(() => {
-    let cancelado = false
-    QRCode.toDataURL(valor, { width: 192, margin: 2, color: { dark: '#000000', light: '#ffffff' } })
-      .then((url) => { if (!cancelado) setSrc(url) })
-      .catch(() => { if (!cancelado) setSrc(null) })
-    return () => { cancelado = true }
-  }, [valor])
-  // Fondo blanco fijo: un QR necesita contraste propio, también en modo oscuro.
-  if (!src) return <div className="size-48 animate-pulse rounded-xl" style={{ backgroundColor: 'var(--hc-border)' }} aria-hidden />
-  return <img src={src} alt={alt} width={192} height={192} className="rounded-xl border" style={{ borderColor: 'var(--hc-border)' }} />
-}
 
 /**
  * «Entrar como administrador»: la cuenta ADMIN que entró con Google (solo comprador) sube a sesión de administración

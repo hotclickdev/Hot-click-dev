@@ -5,6 +5,7 @@ import { BotonModalCuenta, CampoModalCuenta, ContenedorModalCuenta, ErrorModalCu
 import { useToast } from '@/components/ui/Toast'
 import { authService } from '@/services/authService'
 import { mensajeErrorApi, textoCampoApi } from './perfilHelpers'
+import QrLocal from './QrLocal'
 
 type Paso2FA = 'info' | 'qr' | 'disable'
 
@@ -100,11 +101,7 @@ export default function TwoFAModal({
               <TextoModalCuenta figma={figma}>{t('profile.twoFAQrInfo')}</TextoModalCuenta>
               {qrUri && (
                 <div className="flex justify-center py-3">
-                  <img
-                    src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(qrUri)}`}
-                    alt="QR 2FA" className={figma ? 'rounded-[12px] border border-hc-n-200' : 'rounded-xl border'}
-                    style={figma ? undefined : { borderColor: 'var(--hc-border)' }} width={180} height={180}
-                  />
+                  <QrLocal valor={qrUri} alt="QR 2FA" size={180} />
                 </div>
               )}
               <CampoModalCuenta figma={figma} etiqueta={t('profile.twoFACodeLabel')} value={code}
