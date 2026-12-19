@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-C3WG70bo.js";function t(){return e()}export{t};
