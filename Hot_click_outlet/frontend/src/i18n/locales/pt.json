@@ -2176,7 +2176,8 @@
         "uso": "{{actual}} de {{max}} usados no seu plano",
         "estado": {
           "hecho": "Feito",
-          "bloqueado": "Bloqueado"
+          "bloqueado": "Bloqueado",
+          "bloqueadoAyuda": "Desbloqueia ao concluir a etapa anterior"
         },
         "paso": {
           "negocio": {
@@ -2223,7 +2224,17 @@
         "bloqueo": {
           "publicarSinProducto": "Envie pelo menos um produto para publicar sua loja.",
           "publicarSinAprobacion": "Ainda não podemos exibir sua loja. Aguarde a aprovação.",
-          "membresiaSinPagar": "Sua loja está pronta, mas você ainda não pode vender. Ative seu plano para começar."
+          "membresiaSinPagar": "Sua loja está pronta, mas você ainda não pode vender. Ative seu plano para começar.",
+          "productoSinBodega": "Primeiro crie o seu armazém.",
+          "ventaSinPlan": "Ative o seu plano para registrar vendas.",
+          "ventaSinProducto": "Primeiro envie um produto."
+        },
+        "requisito": {
+          "sinBodega": {
+            "titulo": "Primeiro crie o seu armazém",
+            "texto": "Para salvar produtos você precisa de pelo menos um armazém com o endereço.",
+            "boton": "Criar meu armazém"
+          }
         },
         "nota": {
           "pendienteAprobacion": "Estamos revisando seu negócio. Enquanto isso, você pode cadastrar produtos.",
@@ -5630,6 +5641,14 @@
       "error": "Não foi possível atualizar a garantia",
       "errorCarga": "Não foi possível carregar os pedidos de garantia"
     }
+  },
+  "entregaNegocio": {
+    "marcar": "Marcar como entregue",
+    "pregunta": "Você confirma que o cliente já recebeu este pedido? Isso encerra a entrega e não pode ser desfeito.",
+    "confirmar": "Sim, marcar como entregue",
+    "cancelar": "Cancelar",
+    "guardando": "Salvando…",
+    "error": "Não foi possível marcar o pedido como entregue."
   },
   "retiroTienda": {
     "recibidoPorCliente": "Pedido retirado pelo cliente"
