@@ -5695,7 +5695,9 @@
     "elevarRecuperacionTitulo": "Save your recovery codes",
     "elevarRecuperacionAviso": "They are shown only once. If you lose your phone, each code lets you in one time. Keep them somewhere safe.",
     "elevarGuardados": "I saved them, sign in",
-    "elevarErrorGenerico": "We could not verify the code. Check it and try again."
+    "elevarErrorGenerico": "We could not verify the code. Check it and try again.",
+    "elevarSesionVencida": "Your Google session expired (it lasts a few minutes). Sign out, sign in with Google again and tap “Enter as administrator” right away.",
+    "elevarVolverEntrar": "Sign out and sign in again"
   },
   "repartidorCobroQr": {
     "boton": "Charge by QR",

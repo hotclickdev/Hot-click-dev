@@ -5,7 +5,7 @@ import { BotonModalCuenta, CampoModalCuenta, ContenedorModalCuenta, ErrorModalCu
 import { authService } from '@/services/authService'
 import { mensajeErrorApi } from './perfilHelpers'
 import {
-  claveAgrupada, codigoCompleto, destinoTrasElevar, leerActivacion, leerSecretoTotp, leerSesionAdmin,
+  claveAgrupada, codigoCompleto, esSesionVencida, destinoTrasElevar, leerActivacion, leerSecretoTotp, leerSesionAdmin,
   pasoTrasIniciar, soloCodigo, type PasoElevar, type SecretoTotp,
 } from './elevarAdmin'
 import type { AuthResponse } from '@/types/auth'
@@ -15,11 +15,13 @@ import type { AuthResponse } from '@/types/auth'
  * con el código de una app de autenticación (Google Authenticator, Microsoft Authenticator…).
  * Si todavía no hay app: código por correo -> QR -> código de la app -> códigos de recuperación -> entrar.
  */
-export default function ElevarAdminModal({ open, onClose, onSesion, figma = false }: {
+export default function ElevarAdminModal({ open, onClose, onSesion, onVolverEntrar, figma = false }: {
   open: boolean
   onClose: () => void
   /** Recibe la sesión ADMIN y el destino: el padre la guarda como un login normal y navega. */
   onSesion: (auth: AuthResponse, destino: string) => void
+  /** Sesión de comprador vencida: cierra la sesión y lleva a entrar de nuevo con Google. */
+  onVolverEntrar?: () => void
   figma?: boolean
 }) {
   const { t } = useTranslation()
@@ -53,13 +55,17 @@ export default function ElevarAdminModal({ open, onClose, onSesion, figma = fals
       })
       .catch((err: unknown) => {
         if (cancelado) return
+        if (esSesionVencida(err)) { setPaso('sesionVencida'); return }
         setPaso('codigo')
         setError(mensajeErrorApi(err) ?? tRef.current('cuentaElevadaGoogle.elevarErrorGenerico'))
       })
     return () => { cancelado = true }
   }, [open, limpiar])
 
-  const fallo = (err: unknown) => setError(mensajeErrorApi(err) || t('cuentaElevadaGoogle.elevarErrorGenerico'))
+  const fallo = (err: unknown) => {
+    if (esSesionVencida(err)) { setPaso('sesionVencida'); return }
+    setError(mensajeErrorApi(err) || t('cuentaElevadaGoogle.elevarErrorGenerico'))
+  }
 
   const entrar = (auth: AuthResponse) => { onSesion(auth, destinoTrasElevar(auth)) }
 
@@ -130,6 +136,15 @@ export default function ElevarAdminModal({ open, onClose, onSesion, figma = fals
     <ContenedorModalCuenta figma={figma} open={open} onClose={onClose} titulo={t('cuentaElevadaGoogle.elevarTitulo')}>
       {paso === 'cargando' && (
         <TextoModalCuenta figma={figma}>{t('cuentaElevadaGoogle.elevarCargando')}</TextoModalCuenta>
+      )}
+
+      {paso === 'sesionVencida' && (
+        <div className={pila}>
+          <TextoModalCuenta figma={figma}>{t('cuentaElevadaGoogle.elevarSesionVencida')}</TextoModalCuenta>
+          <BotonModalCuenta figma={figma} type="button" onClick={() => onVolverEntrar?.()}>
+            {t('cuentaElevadaGoogle.elevarVolverEntrar')}
+          </BotonModalCuenta>
+        </div>
       )}
 
       {(paso === 'codigo' || paso === 'recuperacion') && (

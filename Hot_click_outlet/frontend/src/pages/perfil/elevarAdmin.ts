@@ -9,6 +9,7 @@ import type { AuthResponse } from '@/types/auth'
 
 export type PasoElevar =
   | 'cargando'
+  | 'sesionVencida'
   | 'codigo'
   | 'recuperacion'
   | 'correo'
@@ -77,4 +78,10 @@ export function destinoTrasElevar(auth: AuthResponse): string {
 /** Agrupa la clave manual en bloques de 4 para leerla y escribirla mejor. */
 export function claveAgrupada(secret: string): string {
   return secret.replace(/\s+/g, '').replace(/(.{4})/g, '$1 ').trim()
+}
+
+/** La sesión de comprador (Google) dura poco y no se renueva: un 401 significa que hay que volver a entrar con Google. */
+export function esSesionVencida(err: unknown): boolean {
+  const e = err as { response?: { status?: number } } | null
+  return e?.response?.status === 401
 }
