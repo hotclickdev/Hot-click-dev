@@ -5628,6 +5628,14 @@
       "errorCarga": "No se pudieron cargar las solicitudes de garantía"
     }
   },
+  "entregaNegocio": {
+    "marcar": "Marcar como entregado",
+    "pregunta": "¿Confirmás que el cliente ya recibió este pedido? Esto cierra la entrega y no se puede deshacer.",
+    "confirmar": "Sí, marcar como entregado",
+    "cancelar": "Cancelar",
+    "guardando": "Guardando…",
+    "error": "No se pudo marcar el pedido como entregado."
+  },
   "retiroTienda": {
     "recibidoPorCliente": "Pedido recibido por el cliente"
   },
