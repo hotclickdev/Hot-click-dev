@@ -43,7 +43,7 @@ export default function ReportesPage() {
           <section className="mt-6 flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-[15px] font-bold">Encargos personalizados</h2>
-              <Link to={ruta('encargos')} className="text-xs font-semibold text-hc-primary">
+              <Link to={ruta('encargos')} className="text-xs font-semibold text-hc-primary-text">
                 Ver encargos
               </Link>
             </div>

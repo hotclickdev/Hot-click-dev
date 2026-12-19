@@ -76,7 +76,7 @@ export function llegadaEncargo(pedidoId: number | null | undefined): string {
 }
 
 export function estiloEstadoEncargo(estado: string): { background: string; color: string } {
-  if (estado === 'PAGADO') return { background: 'var(--hc-success-bg)', color: 'var(--hc-success)' }
+  if (estado === 'PAGADO') return { background: 'var(--hc-success-bg)', color: 'var(--hc-success-text)' }
   if (estado === 'RECHAZADO' || estado === 'VENCIDO') {
     return { background: 'var(--hc-danger-bg)', color: 'var(--hc-danger)' }
   }

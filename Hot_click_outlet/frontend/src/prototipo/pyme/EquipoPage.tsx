@@ -85,7 +85,7 @@ export default function EquipoPage() {
       <EntradaPagina>
         <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
           <div>
-            <Link to={ruta('opciones')} className="mb-2 inline-block text-sm font-medium text-hc-primary md:hidden">
+            <Link to={ruta('opciones')} className="mb-2 inline-block text-sm font-medium text-hc-primary-text md:hidden">
               ← Volver
             </Link>
             <h1 className="font-display text-[22px] font-bold md:text-[28px]">Mi Equipo</h1>
@@ -145,7 +145,7 @@ export default function EquipoPage() {
             ) : null}
 
             <p className="mt-6 hidden text-xs text-hc-muted md:block">
-              También desde <a className="font-medium text-hc-primary" href={ruta('opciones')}>Opciones</a>.
+              También desde <a className="font-medium text-hc-primary-text" href={ruta('opciones')}>Opciones</a>.
             </p>
           </>
         )}
@@ -248,7 +248,7 @@ function FilaMiembro({
         className="shrink-0 rounded-md px-2.5 py-1 text-[10px] font-semibold md:text-xs"
         style={{
           background: activo ? 'var(--hc-success-bg)' : 'var(--hc-surface-2)',
-          color: activo ? 'var(--hc-success)' : 'var(--hc-muted)',
+          color: activo ? 'var(--hc-success-text)' : 'var(--hc-muted)',
         }}
       >
         {estado}

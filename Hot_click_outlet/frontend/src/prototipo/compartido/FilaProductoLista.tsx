@@ -61,7 +61,7 @@ function Tag({ children }: { children: string }) {
   return (
     <span
       className="rounded-full px-2 py-0.5 text-[9px] font-medium"
-      style={{ background: 'var(--hc-danger-bg)', color: 'var(--hc-primary)' }}
+      style={{ background: 'var(--hc-danger-bg)', color: 'var(--hc-primary-text)' }}
     >
       {children}
     </span>
@@ -75,7 +75,7 @@ function EstadoBadge({ estado }: { estado: ProductoListaItem['estado'] }) {
       className="rounded-full px-2 py-0.5 text-[9px] font-medium"
       style={{
         background: publicado ? 'var(--hc-success-bg)' : 'var(--hc-warning-bg)',
-        color: publicado ? 'var(--hc-success)' : 'var(--hc-warning)',
+        color: publicado ? 'var(--hc-success-text)' : 'var(--hc-warning)',
       }}
     >
       {estado}

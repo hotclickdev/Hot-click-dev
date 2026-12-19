@@ -155,7 +155,7 @@ function TarjetaPedido({
       {sucursalLinea ? (
         <p className="mt-1 text-xs text-hc-muted">{sucursalLinea}</p>
       ) : null}
-      <p className={emp ? 'text-[13px] font-bold text-hc-primary' : 'mt-1 text-sm font-bold text-hc-primary'}>
+      <p className={emp ? 'text-[13px] font-bold text-hc-primary-text' : 'mt-1 text-sm font-bold text-hc-primary-text'}>
         {formatoColon(pedido.total)}
       </p>
     </Link>
