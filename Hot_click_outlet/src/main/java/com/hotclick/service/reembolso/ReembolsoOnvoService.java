@@ -209,6 +209,28 @@ public class ReembolsoOnvoService {
             com.hotclick.service.email.ReembolsoCorreoAviso.motivoDe(estadoPrevioPedido), ventaRevertida);
     }
 
+    /** Retención de comisión de ONVO del pedido; se cierra al reembolsar por completo. Opcional en pruebas. */
+    @Autowired(required = false)
+    private com.hotclick.repository.PedidoRetencionOnvoRepository retencionRepo;
+
+    /**
+     * Decisión del dueño: un reembolso TOTAL no cobra comisión. Cierra la marca de retención del pedido (REEMBOLSADA)
+     * para que no quede RETENIDA ni se liquide como comisión cobrada. No mueve dinero (la devolución de la parte de
+     * HotClick en ONVO es manual). Idempotente. Reembolso parcial: no la cierra (regla anterior, sin cambios).
+     */
+    void cerrarRetencionSiTotal(Pedido pedido, Pago pago) {
+        if (retencionRepo == null || pedido == null || pago == null || pedido.getId() == null) return;
+        Integer monto = pago.getMonto();
+        Integer devuelto = pago.getMontoReembolsado();
+        if (monto == null || devuelto == null || devuelto.intValue() != monto.intValue()) return;
+        retencionRepo.findByPedidoId(pedido.getId()).ifPresent(r -> {
+            if (r.reembolsada()) return;
+            r.setEstado(com.hotclick.model.PedidoRetencionOnvo.REEMBOLSADA);
+            retencionRepo.save(r);
+            log.info("[reembolso] Pedido {}: reembolso total, retención de comisión cerrada", pedido.getId());
+        });
+    }
+
     @Autowired
     public ReembolsoOnvoService(PedidoRepository pedidoRepository, PagoRepository pagoRepository,
                                 OnvoService onvoService, ReembolsoStockService stockService,
@@ -506,6 +528,7 @@ public class ReembolsoOnvoService {
                 pedido.setEstadoPedido(Constants.PEDIDO_CANCELADO);
                 stockService.reponerSiCorresponde(this, pedido, quien);
                 boolean ventaRevertida = revertirCreditoDelNegocio(pedido);
+                cerrarRetencionSiTotal(pedido, pago);
                 avisarReembolsoCompletado(pedido, pago, previoPedido, ventaRevertida);
                 mensaje = MSG_MANUAL_DEVUELTO;
             } else {
@@ -786,6 +809,7 @@ public class ReembolsoOnvoService {
                 pedido.setEstadoPedido(Constants.PEDIDO_CANCELADO);
                 stockService.reponerSiCorresponde(this, pedido, operador);
                 boolean ventaRevertida = revertirCreditoDelNegocio(pedido);
+                cerrarRetencionSiTotal(pedido, pago);
                 pedidoRepository.save(pedido);
                 pagoRepository.save(pago);
                 avisarReembolsoCompletado(pedido, pago, previoPedido, ventaRevertida);
