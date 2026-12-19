@@ -98,7 +98,7 @@ export default function MenuPage() {
 
       <div className="hidden px-12 py-12 md:block">
         <div className="mb-2">
-          <span className="inline-flex rounded-[5px] bg-[var(--hc-danger-bg)] px-2.5 py-1 text-[10px] font-bold text-hc-primary">
+          <span className="inline-flex rounded-[5px] bg-[var(--hc-danger-bg)] px-2.5 py-1 text-[10px] font-bold text-hc-primary-text">
             {plan.badge}
           </span>
         </div>
@@ -175,7 +175,7 @@ function HeroMenu({ badge }: { badge: string }) {
       />
       <BrandLogo size={45} wordmarkSize={30} />
       <div className="mt-2">
-        <span className="inline-flex rounded-[5px] bg-[var(--hc-danger-bg)] px-2.5 py-1 text-[9px] font-bold text-hc-primary">
+        <span className="inline-flex rounded-[5px] bg-[var(--hc-danger-bg)] px-2.5 py-1 text-[9px] font-bold text-hc-primary-text">
           {badge}
         </span>
       </div>

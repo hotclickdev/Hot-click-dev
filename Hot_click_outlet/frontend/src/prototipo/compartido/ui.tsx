@@ -171,7 +171,7 @@ export function IconoEstado({ variante }: { variante: 'ok' | 'alerta' | 'espera'
   return (
     <div
       className="mx-auto mb-6 flex size-20 items-center justify-center rounded-full text-3xl font-bold"
-      style={{ background: fondo, color: variante === 'ok' ? 'var(--hc-success)' : 'var(--hc-danger)' }}
+      style={{ background: fondo, color: variante === 'ok' ? 'var(--hc-success-text)' : 'var(--hc-danger)' }}
     >
       {variante === 'espera' ? (
         <span className="block size-8 rounded-full border-2 border-hc-muted border-t-transparent" aria-hidden />

@@ -53,7 +53,7 @@ export default function MmGuiaToggle({ dataMm = 'seller-opciones-guia' }: { data
       {activo ? (
         <button
           type="button"
-          className="mt-3 min-h-10 text-xs font-semibold text-hc-primary"
+          className="mt-3 min-h-10 text-xs font-semibold text-hc-primary-text"
           onClick={() => {
             reiniciarGuiasPantalla()
             globalThis.dispatchEvent(new Event('hc-open-tour'))

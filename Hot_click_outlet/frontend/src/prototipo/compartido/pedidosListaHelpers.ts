@@ -61,7 +61,7 @@ export function etiquetaEstadoPedido(
 }
 
 export function estiloEstadoPedido(estado: EstadoPedido): { background: string; color: string } {
-  if (estado === 'Entregado') return { background: 'var(--hc-success-bg)', color: 'var(--hc-success)' }
+  if (estado === 'Entregado') return { background: 'var(--hc-success-bg)', color: 'var(--hc-success-text)' }
   if (estado === 'Enviado') return { background: 'var(--hc-info-bg)', color: 'var(--hc-info)' }
   if (estado === 'Cancelado') return { background: 'var(--hc-danger-bg)', color: 'var(--hc-danger)' }
   return { background: 'var(--hc-warning-bg)', color: 'var(--hc-warning)' }

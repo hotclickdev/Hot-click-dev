@@ -176,7 +176,7 @@ function CabeceraSucursales({
   return (
     <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
       <div>
-        <Link to={rutaOpciones} className="mb-2 inline-block text-sm font-medium text-hc-primary md:hidden">
+        <Link to={rutaOpciones} className="mb-2 inline-block text-sm font-medium text-hc-primary-text md:hidden">
           ← Volver
         </Link>
         <h1 className="font-display text-[22px] font-bold md:text-[28px]">Mis Sucursales</h1>

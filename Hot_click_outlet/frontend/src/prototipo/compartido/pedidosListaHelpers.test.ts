@@ -31,7 +31,7 @@ describe('pedidosListaHelpers', () => {
   })
 
   it('estiloEstadoPedido distingue tonos', () => {
-    expect(estiloEstadoPedido('Entregado').color).toBe('var(--hc-success)')
+    expect(estiloEstadoPedido('Entregado').color).toBe('var(--hc-success-text)')
     expect(estiloEstadoPedido('Cancelado').color).toBe('var(--hc-danger)')
     expect(estiloEstadoPedido('Pendiente').color).toBe('var(--hc-warning)')
     expect(estiloEstadoPedido('Esperando pago').color).toBe('var(--hc-warning)')

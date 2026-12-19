@@ -108,7 +108,7 @@ export default function SellerSidebar() {
         <BrandLogo size={22} wordmarkSize={17} />
         <ThemeToggle className="min-h-11 min-w-11 flex items-center justify-center" />
       </div>
-      <span className="mb-5 ml-2 inline-flex w-fit rounded-[5px] bg-[var(--hc-danger-bg)] px-2.5 py-1 text-[10px] font-bold text-hc-primary">
+      <span className="mb-5 ml-2 inline-flex w-fit rounded-[5px] bg-[var(--hc-danger-bg)] px-2.5 py-1 text-[10px] font-bold text-hc-primary-text">
         {plan.badge}
       </span>
       <NegocioPertenenciaChip variante="card" className="mb-4" />

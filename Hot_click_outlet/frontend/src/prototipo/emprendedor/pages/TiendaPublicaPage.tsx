@@ -111,7 +111,7 @@ function TarjetaTienda({ producto }: { producto: ProductoEmprendedor }) {
       <Miniatura src={producto.imagenUrl} alt="" size="lg" />
       <BadgeEstado>Disponible</BadgeEstado>
       <p className="text-xs font-medium">{producto.nombre}</p>
-      <p className="text-[13px] font-bold text-hc-primary">{formatoColon(producto.precio)}</p>
+      <p className="text-[13px] font-bold text-hc-primary-text">{formatoColon(producto.precio)}</p>
     </Link>
   )
 }

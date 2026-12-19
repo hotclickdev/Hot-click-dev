@@ -263,7 +263,7 @@ function MetodoCobroFila({ metodo, predeterminado, disabled, editarTo, onElegir 
           <span className="flex flex-wrap items-center gap-2">
             <span className="text-[15px] font-semibold text-hc-text">{metodo.nombre}</span>
             {predeterminado ? (
-              <span className="rounded-full bg-[var(--hc-success-bg)] px-2 py-0.5 text-[10px] font-medium text-hc-success">
+              <span className="rounded-full bg-[var(--hc-success-bg)] px-2 py-0.5 text-[10px] font-medium text-hc-success-text">
                 Predeterminado
               </span>
             ) : null}

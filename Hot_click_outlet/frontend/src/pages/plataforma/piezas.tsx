@@ -211,7 +211,7 @@ export function Interruptor({ titulo, detalle, checked, onChange, etiqueta }: {
         />
         <i
           aria-hidden="true"
-          className="absolute inset-0 rounded-full bg-hc-n-200 transition-colors after:absolute after:left-[3px] after:top-[3px] after:size-[18px] after:rounded-full after:bg-white after:shadow-[0_1px_3px_rgba(20,23,28,.25)] after:transition-transform peer-checked:bg-hc-success peer-checked:after:translate-x-[18px] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-hc-blue-600 motion-reduce:transition-none motion-reduce:after:transition-none"
+          className="absolute inset-0 rounded-full bg-hc-n-200 ring-1 ring-inset ring-[var(--hc-border-strong)] transition-colors after:absolute after:left-[3px] after:top-[3px] after:size-[18px] after:rounded-full after:bg-white after:shadow-[0_1px_3px_rgba(20,23,28,.25)] after:transition-transform peer-checked:bg-hc-success peer-checked:after:translate-x-[18px] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-hc-blue-600 motion-reduce:transition-none motion-reduce:after:transition-none"
         />
       </span>
     </label>
