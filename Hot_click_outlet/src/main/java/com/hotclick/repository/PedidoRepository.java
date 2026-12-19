@@ -27,6 +27,17 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     Optional<Pedido> findByNumeroPedido(String numeroPedido);
 
     /**
+     * G10: pedidos de envío propio entregados entre {@code desde} y {@code hasta} (fecha de entrega real) que el comprador
+     * todavía no confirmó. Excluye pedidos de prueba y eliminados. Trae comprador y empresa para armar el correo.
+     */
+    @Query("SELECT p FROM Pedido p LEFT JOIN FETCH p.usuarioFinal LEFT JOIN FETCH p.empresa "
+         + "WHERE p.metodoEnvio = 'ENVIO_PROPIO_NEGOCIO' AND p.estadoPedido IN ('ENTREGADO', 'COMPLETADO') "
+         + "AND p.recibidoConfirmadoEn IS NULL AND p.esPrueba = false "
+         + "AND p.fechaEntregaReal BETWEEN :desde AND :hasta "
+         + "AND (p.estado IS NULL OR p.estado <> 3)")
+    List<Pedido> findEnvioPropioSinConfirmar(@Param("desde") java.time.LocalDate desde, @Param("hasta") java.time.LocalDate hasta);
+
+    /**
      * Reclama el paquete para confirmar su pago: devuelve 1 solo a la primera confirmación
      * (webhook o retorno de ONVO, cleanup, admin o SINPE); las demás esperan el lock de fila y ven 0.
      */
