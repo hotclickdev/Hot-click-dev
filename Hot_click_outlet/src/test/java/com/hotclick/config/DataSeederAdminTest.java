@@ -1,5 +1,9 @@
 package com.hotclick.config;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.hotclick.model.Usuario;
 import com.hotclick.repository.BodegaRepository;
 import com.hotclick.repository.CategoriaRepository;
@@ -13,6 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.slf4j.LoggerFactory;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -75,10 +80,22 @@ class DataSeederAdminTest {
     void produccionSinVariableNoCreaAdmin() {
         seeder.setAppUrl("https://hotclick.lat");
         when(usuarioRepository.existsByCorreo(Constants.CORREO_ADMIN)).thenReturn(false);
-
-        seeder.run(mock(ApplicationArguments.class));
+        Logger logger = (Logger) LoggerFactory.getLogger(DataSeeder.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            seeder.run(mock(ApplicationArguments.class));
+        } finally {
+            logger.detachAppender(appender);
+        }
 
         verify(usuarioRepository, never()).save(argThat(u -> Constants.CORREO_ADMIN.equals(u.getCorreo())));
+        // Es lo esperado (el dueño decidió no tener ese admin): aviso, no error.
+        assertThat(appender.list)
+            .filteredOn(e -> e.getFormattedMessage().contains("no se crea " + Constants.CORREO_ADMIN))
+            .singleElement()
+            .satisfies(e -> assertThat(e.getLevel()).isEqualTo(Level.WARN));
     }
 
     @Test

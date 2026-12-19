@@ -41,6 +41,8 @@ public class PedidoService {
     @Autowired(required = false) @org.springframework.context.annotation.Lazy
     private com.hotclick.service.payment.PaymentNotificationsFacade notificacionesPago;
     @Autowired private NotificacionEmailService notificacionEmailService;
+    /** Correo de pedido entregado al comprador (apagado por defecto). Opcional: algunas pruebas no lo cablean. */
+    @Autowired(required = false) private com.hotclick.service.email.EntregaCorreoAviso entregaCorreoAviso;
     @Autowired private TelegramService telegramService;
     @Autowired private TelegramNotificacionClienteService telegramNotificacionClienteService;
     @Autowired private PedidoManualFactory pedidoManualFactory;
@@ -219,7 +221,11 @@ public class PedidoService {
         // Inicializar proxy LAZY de usuarioFinal para que el @Async email no falle
         if (pedido.getUsuarioFinal() != null) { pedido.getUsuarioFinal().getCorreo(); }
         if (pedido.getBodega() != null) { pedido.getBodega().getNombreBodega(); } // evita LazyInitializationException al serializar la respuesta
-        if (nota != null && !nota.isBlank()) {
+        // G08/G09: con el correo de entrega encendido, el comprador recibe «fue entregado» (o «confirmá que lo
+        // recibiste» si es envío propio) aunque no haya nota; la nota va adentro y no sale el seguimiento genérico.
+        boolean correoEntrega = cierraEntrega && !mismoEstado && entregaCorreoAviso != null
+            && entregaCorreoAviso.pedidoEntregado(pedido, nota);
+        if (!correoEntrega && nota != null && !nota.isBlank()) {
             notificacionEmailService.enviarSeguimientoEstado(pedido, nota);
         }
         return pedido;

@@ -242,6 +242,7 @@ export default function ProfilePage() {
           open={showElevarAdmin}
           onClose={() => setShowElevarAdmin(false)}
           figma={userRole === 'USUARIO_FINAL'}
+          onVolverEntrar={() => { setShowElevarAdmin(false); logout(); navigate('/login', { replace: true }) }}
           onSesion={(auth, destino) => { cerrandoSesion.current = false; login(auth); navigate(destino, { replace: true }) }}
         />
       )}
