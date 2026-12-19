@@ -37,6 +37,7 @@ class EnvioPropioConfirmacionCompradorTest {
 
     @Mock PedidoRepository pedidoRepository;
     @Mock PedidoGrupoService pedidoGrupoService;
+    @Mock com.hotclick.service.email.EntregaCorreoAviso entregaCorreoAviso;
 
     private static Pedido pedido(String metodoEnvio, String estado) {
         Pedido p = new Pedido();
@@ -73,6 +74,30 @@ class EnvioPropioConfirmacionCompradorTest {
         facade.onCompradorConfirmoRecibido(p);
         verify(aggregatorService).acreditarVentaEnTransaccion(p);
         verify(aggregatorService).acreditarAjusteEnvioPropio(p);
+    }
+
+    @Test
+    @DisplayName("G11: si la confirmación acreditó la venta, avisa al negocio con el neto (venta + ajuste del envío)")
+    void confirmacionAvisaDineroLiberado() {
+        Pedido p = pedido(Constants.ENVIO_PROPIO_NEGOCIO, Constants.PEDIDO_ENTREGADO);
+        when(aggregatorService.acreditarVentaEnTransaccion(p)).thenReturn(18_000L);
+        when(aggregatorService.acreditarAjusteEnvioPropio(p)).thenReturn(350L);
+
+        facade.onCompradorConfirmoRecibido(p);
+
+        verify(entregaCorreoAviso).dineroLiberado(p, 18_350L);
+    }
+
+    @Test
+    @DisplayName("G11: si la venta ya estaba acreditada (o no entra al wallet), no hay correo de dinero liberado")
+    void sinAcreditacionNoAvisa() {
+        Pedido p = pedido(Constants.ENVIO_PROPIO_NEGOCIO, Constants.PEDIDO_ENTREGADO);
+        when(aggregatorService.acreditarVentaEnTransaccion(p)).thenReturn(0L);
+        when(aggregatorService.acreditarAjusteEnvioPropio(p)).thenReturn(350L);
+
+        facade.onCompradorConfirmoRecibido(p);
+
+        verify(entregaCorreoAviso, never()).dineroLiberado(any(), org.mockito.ArgumentMatchers.anyLong());
     }
 
     @Test

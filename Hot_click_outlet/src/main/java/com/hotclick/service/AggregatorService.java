@@ -80,47 +80,57 @@ public class AggregatorService {
      * CAPTURADO + billetera). Si la acreditación falla, la excepción sale y se revierte todo junto:
      * no queda un pedido PAGADO con el Pago PENDIENTE ni una venta sin acreditar. Es idempotente: si el
      * pedido ya tiene movimiento en el ledger, no vuelve a acreditar.
+     *
+     * @return neto acreditado en esta llamada (₡); 0 si no acreditó nada (ya acreditado, efectivo, prueba, retenido
+     *         por ONVO o neto ≤ 0). El correo de «dinero liberado» lo usa para no inventar montos.
      */
     @Transactional
-    public void acreditarVentaEnTransaccion(Pedido pedido) {
+    public long acreditarVentaEnTransaccion(Pedido pedido) {
         Long empresaId = pedido.getEmpresaId();
         long bruto = pedido.getTotalPedido() != null ? pedido.getTotalPedido() : 0L;
-        if (empresaId == null) {
-            log.warn("[aggregator] Pedido {} sin empresa — no se acredita wallet", pedido.getId());
-            return;
-        }
-        if (sinAcreditacionPorEfectivo(pedido)) {
-            log.info("[aggregator] Pedido {} cobrado en efectivo/contra entrega: el negocio ya tiene el dinero, no entra al wallet", pedido.getId());
-            return;
-        }
-        if (pedido.isEsPrueba()) {
-            // P-04: cobrado con llave ONVO de prueba; no es plata real y no entra al wallet.
-            log.warn("[aggregator] Pedido {} es_prueba: no se acredita wallet", pedido.getId());
-            return;
-        }
-        if (bruto <= 0) {
-            log.warn("[aggregator] Pedido {} total ≤ 0 — no se acredita wallet", pedido.getId());
-            return;
-        }
-        if (retenidoPorOnvo(pedido)) {
-            log.info("[aggregator] Pedido {} cobrado con comisión retenida por ONVO: no se acredita wallet (ONVO paga al negocio)", pedido.getId());
-            return;
-        }
+        if (!acreditable(pedido, empresaId, bruto)) return 0L;
         if (walletService.ventaYaAcreditada(pedido.getId())) {
             log.info("[aggregator] Pedido {} ya acreditado — se ignora", pedido.getId());
-            return;
+            return 0L;
         }
         long costoEnvio = pedido.getCostoEnvio() != null ? pedido.getCostoEnvio() : 0L;
         Liquidacion liquidacion = liquidar(empresaId, bruto, costoEnvio);
         Resultado calc = liquidacion.detalle().resultado();
         if (liquidacion.neto() <= 0) {
             log.warn("[aggregator] Neto ≤ 0 pedido={} — revisar tasas de comisión", pedido.getId());
-            return;
+            return 0L;
         }
         walletService.acreditarVenta(
             empresaId, liquidacion.neto(), bruto, calc.comisionSaas(), calc.comisionGw(), pedido.getId());
         log.info("[aggregator] Venta acreditada pedido={} empresa={} bruto=₡{} envio=₡{} comSaas=₡{} comGw=₡{} neto=₡{}",
             pedido.getId(), empresaId, bruto, liquidacion.envio(), calc.comisionSaas(), calc.comisionGw(), liquidacion.neto());
+        return liquidacion.neto();
+    }
+
+    /** Guardas previas de {@link #acreditarVentaEnTransaccion}: false (y lo deja en el log) si la venta no entra al wallet. */
+    private boolean acreditable(Pedido pedido, Long empresaId, long bruto) {
+        if (empresaId == null) {
+            log.warn("[aggregator] Pedido {} sin empresa — no se acredita wallet", pedido.getId());
+            return false;
+        }
+        if (sinAcreditacionPorEfectivo(pedido)) {
+            log.info("[aggregator] Pedido {} cobrado en efectivo/contra entrega: el negocio ya tiene el dinero, no entra al wallet", pedido.getId());
+            return false;
+        }
+        if (pedido.isEsPrueba()) {
+            // P-04: cobrado con llave ONVO de prueba; no es plata real y no entra al wallet.
+            log.warn("[aggregator] Pedido {} es_prueba: no se acredita wallet", pedido.getId());
+            return false;
+        }
+        if (bruto <= 0) {
+            log.warn("[aggregator] Pedido {} total ≤ 0 — no se acredita wallet", pedido.getId());
+            return false;
+        }
+        if (retenidoPorOnvo(pedido)) {
+            log.info("[aggregator] Pedido {} cobrado con comisión retenida por ONVO: no se acredita wallet (ONVO paga al negocio)", pedido.getId());
+            return false;
+        }
+        return true;
     }
 
     /**
