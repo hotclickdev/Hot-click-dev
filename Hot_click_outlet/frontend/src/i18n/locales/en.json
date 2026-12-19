@@ -2176,7 +2176,8 @@
         "uso": "{{actual}} of {{max}} used in your plan",
         "estado": {
           "hecho": "Done",
-          "bloqueado": "Blocked"
+          "bloqueado": "Blocked",
+          "bloqueadoAyuda": "Unlocks when the previous step is done"
         },
         "paso": {
           "negocio": {
@@ -2223,7 +2224,17 @@
         "bloqueo": {
           "publicarSinProducto": "Upload at least one product to publish your store.",
           "publicarSinAprobacion": "We can't show your store yet. Wait for the approval.",
-          "membresiaSinPagar": "Your store is ready, but you can't sell yet. Activate your plan to start."
+          "membresiaSinPagar": "Your store is ready, but you can't sell yet. Activate your plan to start.",
+          "productoSinBodega": "Create your warehouse first.",
+          "ventaSinPlan": "Activate your plan to register sales.",
+          "ventaSinProducto": "Upload a product first."
+        },
+        "requisito": {
+          "sinBodega": {
+            "titulo": "Create your warehouse first",
+            "texto": "To save products you need at least one warehouse with its address.",
+            "boton": "Create my warehouse"
+          }
         },
         "nota": {
           "pendienteAprobacion": "We are reviewing your business. Meanwhile you can add products.",

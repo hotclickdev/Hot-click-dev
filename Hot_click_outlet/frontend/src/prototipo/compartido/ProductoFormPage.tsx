@@ -16,6 +16,7 @@ import useFormProductoVendedor from './useFormProductoVendedor'
 import type { ModoPrecioPersonalizado } from './personalizadoProductoHelpers'
 import { tituloFormProducto } from './personalizadoProductoHelpers'
 import { pasosProducto, validarPasoProducto } from './productoVendedorPasos'
+import { RequiereBodega } from './AvisoSinBodega'
 import PantallaExitoWizard, { navegarConTransicion } from './motion/PantallaExitoWizard'
 
 type Props = Readonly<{ personalizado?: boolean }>
@@ -124,6 +125,7 @@ export default function ProductoFormPage({ personalizado = false }: Props) {
   return (
     <main className="flex flex-col gap-[22px] px-5 pb-8 pt-[60px]">
       <EncabezadoPagina titulo={tituloFormProducto(editar, esPersonalizado)} volverA={volverA} />
+      <RequiereBodega to={ruta('bodegas/nueva')} activo={!editar}>
       <FormularioPorPasos
         pasos={pasos}
         pasoActual={form.paso}
@@ -169,6 +171,7 @@ export default function ProductoFormPage({ personalizado = false }: Props) {
           errorSubmit={form.errorSubmit}
         />
       </FormularioPorPasos>
+      </RequiereBodega>
       {editar && id ? (
         <Boton variante="suave" to={ruta(`productos/${id}/eliminar`)}>Eliminar producto</Boton>
       ) : null}
