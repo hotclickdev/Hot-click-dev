@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-oLu288es.js";function t(){return e()}export{t};
