@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Boton, Campo } from '../compartido/ui'
@@ -20,14 +21,18 @@ import {
   mensajeErrorEquipo,
   useTextoRolEquipo,
   type FormularioEquipo,
+  type InvitacionPendiente,
   type MiembroEquipo,
 } from '@/pages/admin/equipo/equipoHelpers'
 import { PASOS_INVITAR_EQUIPO, validarPasoInvitarEquipo } from './equipoPasos'
 import {
   esMiembroVisibleEnLista,
+  fechaVencimientoInvitacion,
   mensajeExitoInvitacion,
   nombreVisibleMiembro,
+  puedeCambiarRolMiembro,
   puedeQuitarMiembro,
+  rolesParaCambiar,
 } from './equipoConfirmacionHelpers'
 
 /**
@@ -42,6 +47,21 @@ export default function EquipoPage() {
   const [mostrarForm, setMostrarForm] = useState(false)
   const [pendiente, setPendiente] = useState<MiembroEquipo | null>(null)
   const [quitando, setQuitando] = useState(false)
+  const [invitaciones, setInvitaciones] = useState<InvitacionPendiente[]>([])
+  const [recargaInvitaciones, setRecargaInvitaciones] = useState(0)
+
+  // R-019: las invitaciones pendientes se listan aparte (no son miembros hasta aceptar). Si falla, la lista queda vacía.
+  useEffect(() => {
+    let vivo = true
+    equipoService.invitacionesPendientes()
+      .then(({ data }) => {
+        if (vivo) setInvitaciones(listaInvitaciones(data))
+      })
+      .catch(() => {
+        if (vivo) setInvitaciones([])
+      })
+    return () => { vivo = false }
+  }, [recargaInvitaciones])
 
   useEffect(() => {
     let vivo = true
@@ -128,18 +148,24 @@ export default function EquipoPage() {
                         setMostrarForm(false)
                         setPendiente(item)
                       }}
+                      onRolCambiado={(rol) => {
+                        setMiembros((prev) => prev.map((m) => (m.id === item.id ? { ...m, rolEnEmpresa: rol } : m)))
+                      }}
                     />
                   </ItemListaStagger>
                 ))}
               </ListaStagger>
             </ListadoFeedback>
 
+            <ListaInvitacionesPendientes invitaciones={invitaciones} />
+
             {mostrarForm ? (
               <FormularioInvitar
                 onCerrar={() => setMostrarForm(false)}
                 onInvitado={() => {
-                  // La invitación queda pendiente: el listado solo muestra a quien ya aceptó.
+                  // La invitación queda pendiente: aparece en «Invitaciones pendientes» hasta que la acepten.
                   setMostrarForm(false)
+                  setRecargaInvitaciones((n) => n + 1)
                 }}
               />
             ) : null}
@@ -157,6 +183,43 @@ export default function EquipoPage() {
 function listaMiembros(data: unknown): MiembroEquipo[] {
   const wrapped = data as { data?: MiembroEquipo[] } | null
   return wrapped?.data ?? (Array.isArray(data) ? data as MiembroEquipo[] : [])
+}
+
+function listaInvitaciones(data: unknown): InvitacionPendiente[] {
+  const wrapped = data as { data?: InvitacionPendiente[] } | null
+  return wrapped?.data ?? (Array.isArray(data) ? data as InvitacionPendiente[] : [])
+}
+
+function ListaInvitacionesPendientes({ invitaciones }: Readonly<{ invitaciones: InvitacionPendiente[] }>) {
+  const { t } = useTranslation()
+  const textoRol = useTextoRolEquipo()
+  if (invitaciones.length === 0) return null
+  return (
+    <section className="mt-8" aria-label={t('equipoPanel.pendientesTitulo')} data-mm="seller-equipo-invitaciones">
+      <h2 className="text-sm font-semibold md:text-[15px]">{t('equipoPanel.pendientesTitulo')}</h2>
+      <p className="mt-1 text-xs text-hc-muted">{t('equipoPanel.pendientesAyuda')}</p>
+      <ul className="mt-3 flex flex-col gap-3">
+        {invitaciones.map((inv) => {
+          const vence = fechaVencimientoInvitacion(inv.venceEn)
+          return (
+            <li key={String(inv.id)} className="flex items-center gap-3 rounded-[10px] border border-dashed border-hc-border bg-hc-surface p-3.5 md:px-4 md:py-3">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold md:text-[15px]">{nombreVisibleMiembro(inv)}</p>
+                {inv.correo ? <p className="truncate text-xs text-hc-muted md:text-[13px]">{inv.correo}</p> : null}
+                <p className="text-xs text-hc-muted md:text-[13px]">
+                  {textoRol(inv.rolEnEmpresa).label}
+                  {vence ? ` · ${t('equipoPanel.vence', { fecha: vence })}` : ''}
+                </p>
+              </div>
+              <span className="shrink-0 rounded-md bg-[var(--hc-surface-2)] px-2.5 py-1 text-[10px] font-semibold text-hc-muted md:text-xs">
+                {ESTADO_LABEL[5]}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
 }
 
 type ConfirmacionQuitarProps = Readonly<{
@@ -225,23 +288,54 @@ function CtaConfirmacion({ children, variante, disabled = false, onClick }: CtaC
 function FilaMiembro({
   miembro,
   onPedirQuitar,
+  onRolCambiado,
 }: {
   miembro: MiembroEquipo
   onPedirQuitar: () => void
+  onRolCambiado: (rol: string) => void
 }) {
+  const { t } = useTranslation()
+  const toast = useToast()
+  const textoRol = useTextoRolEquipo()
+  const [editandoRol, setEditandoRol] = useState(false)
+  const [rolNuevo, setRolNuevo] = useState(miembro.rolEnEmpresa ?? 'EDITOR')
+  const [guardandoRol, setGuardandoRol] = useState(false)
   const nombre = nombreVisibleMiembro(miembro)
   const letra = nombre.slice(0, 1).toUpperCase()
   const rol = useTextoRolEquipo()(miembro.rolEnEmpresa).label
   const estado = ESTADO_LABEL[miembro.estado ?? 1] ?? 'Activo'
   const activo = miembro.estado === 1
   const quitable = puedeQuitarMiembro(miembro)
+  const rolEditable = puedeCambiarRolMiembro(miembro)
+
+  async function guardarRol() {
+    if (rolNuevo === miembro.rolEnEmpresa) {
+      setEditandoRol(false)
+      return
+    }
+    setGuardandoRol(true)
+    try {
+      await equipoService.cambiarRol(miembro.id, rolNuevo)
+      onRolCambiado(rolNuevo)
+      setEditandoRol(false)
+      toast({ message: t('equipoPanel.rolActualizado'), type: 'success' })
+    } catch (err: unknown) {
+      toast({ message: mensajeErrorEquipo(err, t('equipoPanel.rolError')), type: 'error' })
+    } finally {
+      setGuardandoRol(false)
+    }
+  }
+
   return (
-    <article className="flex items-center gap-3 rounded-[10px] border border-hc-border bg-hc-surface p-3.5 md:px-4 md:py-3">
+    <article className="flex flex-wrap items-center gap-3 rounded-[10px] border border-hc-border bg-hc-surface p-3.5 md:px-4 md:py-3">
       <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--hc-surface-2)] text-sm font-bold text-hc-muted md:size-12 md:text-base">
         {letra}
       </span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold md:text-[15px]">{nombre}</p>
+        {miembro.correo && miembro.correo !== nombre ? (
+          <p className="truncate text-xs text-hc-muted md:text-[13px]">{miembro.correo}</p>
+        ) : null}
         <p className="text-xs text-hc-muted md:text-[13px]">{rol}</p>
       </div>
       <span
@@ -253,6 +347,18 @@ function FilaMiembro({
       >
         {estado}
       </span>
+      {rolEditable && !editandoRol ? (
+        <button
+          type="button"
+          onClick={() => {
+            setRolNuevo(miembro.rolEnEmpresa ?? 'EDITOR')
+            setEditandoRol(true)
+          }}
+          className="min-h-11 shrink-0 px-2 text-xs font-semibold text-hc-primary-text"
+        >
+          {t('equipoPanel.cambiarRol')}
+        </button>
+      ) : null}
       {quitable ? (
         <button
           type="button"
@@ -261,6 +367,37 @@ function FilaMiembro({
         >
           Quitar
         </button>
+      ) : null}
+      {editandoRol ? (
+        <div className="flex w-full flex-wrap items-center gap-2 border-t border-hc-border pt-3">
+          <select
+            value={rolNuevo}
+            onChange={(e) => setRolNuevo(e.target.value)}
+            disabled={guardandoRol}
+            aria-label={t('equipoPanel.rolDe', { nombre })}
+            className="min-h-11 min-w-0 flex-1 rounded-[10px] border border-hc-border bg-hc-surface px-3 text-sm text-hc-text"
+          >
+            {rolesParaCambiar(miembro.rolEnEmpresa).map((r) => (
+              <option key={r} value={r}>{textoRol(r).label}</option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() => void guardarRol()}
+            disabled={guardandoRol}
+            className="min-h-11 rounded-[10px] bg-hc-primary-boton px-4 text-sm font-semibold text-white disabled:bg-hc-primary-boton-inactivo"
+          >
+            {t('equipoPanel.guardar')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setEditandoRol(false)}
+            disabled={guardandoRol}
+            className="min-h-11 px-3 text-sm font-semibold text-hc-muted"
+          >
+            {t('equipoPanel.cancelar')}
+          </button>
+        </div>
       ) : null}
     </article>
   )

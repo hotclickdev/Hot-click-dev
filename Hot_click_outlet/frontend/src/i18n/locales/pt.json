@@ -4686,6 +4686,7 @@
     "enviarA": "Enviar para",
     "guiaTitulo": "Número de rastreio dos Correios CR",
     "guiaAyuda": "Leve o pacote a qualquer agência dos Correios e copie o rastreio do comprovante. O cliente recebe um e-mail com o acompanhamento.",
+    "guiaSinGuia": "Sem rastreio, o cliente não recebe o acompanhamento por e-mail e o pedido apenas passa a «Enviado».",
     "marcar": "Marcar como despachado",
     "guardando": "Salvando…",
     "error": "Não foi possível marcar o pedido como enviado.",
@@ -5432,6 +5433,17 @@
       "entregado": "Entregue",
       "cancelado": "Cancelado"
     }
+  },
+  "equipoPanel": {
+    "pendientesTitulo": "Convites pendentes",
+    "pendientesAyuda": "Ainda não aceitaram. Aparecem na equipe quando aceitarem.",
+    "vence": "Vence em {{fecha}}",
+    "cambiarRol": "Alterar função",
+    "guardar": "Salvar",
+    "cancelar": "Cancelar",
+    "rolActualizado": "Função atualizada",
+    "rolError": "Não foi possível alterar a função",
+    "rolDe": "Função de {{nombre}}"
   },
   "equipoRoles": {
     "PROPIETARIO": { "label": "Dono", "desc": "Todo o negócio: plano, dinheiro, dados fiscais e equipe" },

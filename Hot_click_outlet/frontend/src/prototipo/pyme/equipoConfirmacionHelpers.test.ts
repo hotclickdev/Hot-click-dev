@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest'
 import {
   esMiembroVisibleEnLista,
   mensajeExitoInvitacion,
+  fechaVencimientoInvitacion,
   nombreVisibleMiembro,
+  puedeCambiarRolMiembro,
   puedeQuitarMiembro,
+  rolesParaCambiar,
 } from './equipoConfirmacionHelpers'
 
 describe('equipoConfirmacionHelpers', () => {
@@ -24,6 +27,24 @@ describe('equipoConfirmacionHelpers', () => {
     expect(esMiembroVisibleEnLista({ estado: 5 })).toBe(true)
     expect(esMiembroVisibleEnLista({ estado: 2 })).toBe(false)
     expect(esMiembroVisibleEnLista({})).toBe(false)
+  })
+
+  it('R-020: puedeCambiarRolMiembro excluye al propietario', () => {
+    expect(puedeCambiarRolMiembro({ rolEnEmpresa: 'PROPIETARIO' })).toBe(false)
+    expect(puedeCambiarRolMiembro({ rolEnEmpresa: 'LECTOR' })).toBe(true)
+  })
+
+  it('R-020: rolesParaCambiar ofrece los asignables y conserva el rol actual si es otro', () => {
+    expect(rolesParaCambiar('EDITOR')).toEqual(['EDITOR', 'CAJERO'])
+    expect(rolesParaCambiar('LECTOR')).toEqual(['EDITOR', 'CAJERO', 'LECTOR'])
+    expect(rolesParaCambiar('PROPIETARIO')).toEqual(['EDITOR', 'CAJERO'])
+    expect(rolesParaCambiar(undefined)).toEqual(['EDITOR', 'CAJERO'])
+  })
+
+  it('R-019: fechaVencimientoInvitacion da una fecha legible o vacío', () => {
+    expect(fechaVencimientoInvitacion('2026-12-25T10:00:00')).toMatch(/25.*2026/)
+    expect(fechaVencimientoInvitacion('no es fecha')).toBe('')
+    expect(fechaVencimientoInvitacion(undefined)).toBe('')
   })
 
   it('mensajeExitoInvitacion usa el nombre o un fallback', () => {

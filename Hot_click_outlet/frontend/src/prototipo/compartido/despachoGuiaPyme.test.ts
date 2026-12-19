@@ -44,6 +44,12 @@ describe('Detalle compartido (PyME / Plus): paso de confirmar envío con guía d
     expect(html).toContain('Cancelar')
   })
 
+  it('R-003: con la guía vacía avisa que el cliente no recibe seguimiento; con guía el aviso desaparece', () => {
+    expect(pintar('')).toContain('Sin guía, el cliente no recibe el seguimiento por correo')
+    expect(pintar('   ')).toContain('Sin guía, el cliente no recibe el seguimiento por correo')
+    expect(pintar('RR123456789CR')).not.toContain('Sin guía, el cliente no recibe')
+  })
+
   it('muestra la guía escrita', () => {
     expect(pintar('RR123456789CR')).toContain('value="RR123456789CR"')
   })

@@ -119,6 +119,13 @@ describe('retiro en tienda: «Pedido recibido por el cliente»', () => {
     expect(entregaEnTienda(p.estado, p)).toBe(true)
   })
 
+  it.each(['RETIRO', 'retiro'])('R-004: metodoEnvio «%s» (pedido manual o de tienda propia) también se entrega, sin guía de Correos', (metodoEnvio) => {
+    const p = aPedidoEmprendedor({ ...base, estadoPedido: 'PAGADO', metodoPago: 'EFECTIVO', metodoEnvio } as Pedido)
+    expect(esRetiroEnTienda({ metodoEnvio })).toBe(true)
+    expect(p.retiroEnTienda).toBe(true)
+    expect(entregaEnTienda(p.estado, p)).toBe(true)
+  })
+
   it('envío a domicilio sigue despachándose', () => {
     const p = aPedidoEmprendedor({ ...base, estadoPedido: 'PAGADO', metodoPago: 'ONVO', metodoEnvio: 'ENVIO_A_DOMICILIO' } as Pedido)
     expect(esRetiroEnTienda({ metodoEnvio: 'ENVIO_A_DOMICILIO' })).toBe(false)

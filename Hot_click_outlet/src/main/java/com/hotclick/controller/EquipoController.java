@@ -40,6 +40,18 @@ public class EquipoController {
         return ResponseEntity.ok(ResponseDTO.success("Equipo", equipoService.listar(empresaId)));
     }
 
+    /** R-019: invitaciones pendientes del negocio; solo el propietario (igual que invitar), con la empresa de la sesión. */
+    @GetMapping("/invitaciones")
+    public ResponseEntity<ResponseDTO> invitacionesPendientes() {
+        ResponseEntity<ResponseDTO> denegado = denegarSiNoEmprendedor("Solo el emprendedor puede ver las invitaciones");
+        if (denegado != null) return denegado;
+        Long empresaId = companyScope.getCurrentEmpresaIdOrOwn();
+        if (empresaId == null) {
+            return ResponseEntity.status(403).body(ResponseDTO.error("Solo disponible para empresas"));
+        }
+        return ResponseEntity.ok(ResponseDTO.success("Invitaciones pendientes", equipoService.listarInvitacionesPendientes(empresaId)));
+    }
+
     @PostMapping
     public ResponseEntity<ResponseDTO> invitar(@RequestBody Map<String, String> body) {
         if (CAJERO.equals(body.get("rolEnEmpresa"))) return invitarCajero(body);
