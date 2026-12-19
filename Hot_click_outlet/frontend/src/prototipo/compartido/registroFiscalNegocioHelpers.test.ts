@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   FORM_FISCAL_INICIAL,
   bodyInscripcion,
+  debeMostrarCertificadoFirma,
   errorRegistroFiscal,
   formDesdeFiscal,
 } from './registroFiscalNegocioHelpers'
@@ -49,5 +50,21 @@ describe('registro fiscal del negocio', () => {
     expect(r.form.tipoCedula).toBe('JURIDICA')
     expect(r.form.acepta).toBe(false)
     expect(formDesdeFiscal({}).situacion).toBeNull()
+  })
+})
+
+describe('debeMostrarCertificadoFirma', () => {
+  it('muestra a quien factura con régimen tradicional (inscrito)', () => {
+    expect(debeMostrarCertificadoFirma({ puedeFacturar: true, regimen: 'INSCRITO' })).toBe(true)
+  })
+  it('oculta en Régimen Simplificado', () => {
+    expect(debeMostrarCertificadoFirma({ puedeFacturar: true, regimen: 'REGIMEN_SIMPLIFICADO' })).toBe(false)
+  })
+  it('oculta si no puede facturar', () => {
+    expect(debeMostrarCertificadoFirma({ puedeFacturar: false, regimen: 'INSCRITO' })).toBe(false)
+  })
+  it('sin régimen definido no oculta', () => {
+    expect(debeMostrarCertificadoFirma({ puedeFacturar: true })).toBe(true)
+    expect(debeMostrarCertificadoFirma({ puedeFacturar: true, regimen: null })).toBe(true)
   })
 })
