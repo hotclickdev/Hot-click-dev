@@ -2583,7 +2583,9 @@
     "photoTip3": "One item per photo, on a simple background if you can.",
     "photoPrivacy": "The search photo isn’t stored. It stays on HotClick only if you ask us to look for the product.",
     "photoBadType": "That file isn’t a supported image. Use a JPG, PNG or WebP photo.",
-    "photoTooBig": "The photo is larger than 5 MB. Try a lighter one."
+    "photoTooBig": "The photo is larger than 5 MB. Try a lighter one.",
+    "photoEmpty": "The file is empty. Choose another photo.",
+    "photoUnavailable": "We can’t analyze photos right now. Try searching by name or browse the catalog."
   },
   "exitIntent": {
     "title": "Still thinking?",

@@ -25,6 +25,11 @@ public class GoogleVisionService {
         this.restTemplate = restTemplate;
     }
 
+    /** false si no hay GOOGLE_VISION_API_KEY: analizar() devuelve vacío y la búsqueda por foto no puede encontrar nada. */
+    public boolean estaConfigurada() {
+        return apiKey != null && !apiKey.isBlank();
+    }
+
     public VisionResult analizar(String imagenBase64) {
         if (apiKey == null || apiKey.isBlank()) {
             log.debug("[Vision] google.vision.api-key no configurada — devolviendo resultado vacío");
