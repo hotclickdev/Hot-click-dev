@@ -28,7 +28,7 @@ class CorreosEntregaPreviaTest {
         ReflectionTestUtils.setField(entrega, "layout", layout);
         ReflectionTestUtils.setField(liberacion, "layout", layout);
 
-        String token = "0123456789abcdef".repeat(4);
+        String token = "b".repeat(64); // token de seguimiento ficticio (64 hex)
         EntregaCorreoDatos normal = new EntregaCorreoDatos(1L, "HC-2040", "Sofía", "comprador@ejemplo.test", token,
             "Tienda Luna", false, "Lo dejamos con el guarda del condominio.", false);
         EntregaCorreoDatos propio = new EntregaCorreoDatos(2L, "HC-2041", "Sofía", "comprador@ejemplo.test", token,
