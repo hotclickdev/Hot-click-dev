@@ -12,7 +12,6 @@ describe('encendidoSalvoFalse', () => {
 describe.each([
   ['VITE_FF_NAVEGACION_V2', navegacionV2Activa],
   ['VITE_FF_FICHA_V2', fichaV2Activa],
-  ['VITE_FF_CONTENIDO', contenidoActivo],
 ])('%s', (nombre, activa) => {
   afterEach(() => vi.unstubAllEnvs())
 
@@ -28,6 +27,19 @@ describe.each([
     expect(activa()).toBe(true)
     vi.stubEnv(nombre, 'false')
     expect(activa()).toBe(false)
+  })
+})
+
+describe('VITE_FF_CONTENIDO', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('sigue apagada por defecto: solo «true» exacto la enciende', () => {
+    vi.stubEnv('VITE_FF_CONTENIDO', '')
+    expect(contenidoActivo()).toBe(false)
+    vi.stubEnv('VITE_FF_CONTENIDO', '1')
+    expect(contenidoActivo()).toBe(false)
+    vi.stubEnv('VITE_FF_CONTENIDO', 'true')
+    expect(contenidoActivo()).toBe(true)
   })
 })
 

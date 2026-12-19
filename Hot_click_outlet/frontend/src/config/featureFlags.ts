@@ -2,8 +2,8 @@
  * Interruptores de funciones (VITE_FF_*). Se leen en cada llamada para poder probarlos.
  * Desde 2026-12-18 el diseño nuevo queda ENCENDIDO por defecto (pedido del dueño: «implementalo»): solo el valor
  * exacto 'false' lo apaga; cualquier otro (vacío, ausente, 'true', '1') lo deja encendido.
- * - `VITE_FF_CONTENIDO`: contenido del vendedor y cola del admin (el servidor sigue con `hotclick.contenido.enabled`
- *   apagado por defecto: sin él, el comprador ve las secciones vacías u ocultas y el vendedor recibe 404).
+ * - `VITE_FF_CONTENIDO`: contenido del vendedor y cola del admin. Sigue APAGADO por defecto (solo el valor exacto
+ *   'true' lo enciende) porque requiere `hotclick.contenido.enabled` en el servidor; sin él el vendedor recibe 404.
  * - `VITE_FF_NAVEGACION_V2`: pestañas Marcas / Productos / Explorar («Mixto 4»).
  * - `VITE_FF_FICHA_V2`: ficha de producto nueva y perfil de tienda con estilo propio (#732), separada de la navegación.
  * Como `static/` va compilado en el repositorio, para cambiarlos hay que compilar y volver a subir `static/`
@@ -14,7 +14,7 @@ export const encendidoSalvoFalse = (valor: string | undefined): boolean => valor
 
 /** Contenido del vendedor (fotos, video y textos con revisión). Requiere el interruptor del servidor. */
 export function contenidoActivo(): boolean {
-  return encendidoSalvoFalse(import.meta.env.VITE_FF_CONTENIDO)
+  return import.meta.env.VITE_FF_CONTENIDO === 'true'
 }
 
 /** Navegación nueva del comprador («Mixto 4»): pestañas Marcas, Productos y Explorar en el inicio y `/contenido/:id`. */
