@@ -140,6 +140,11 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         Map.entry("/api/auth/forgot-password",    new Limit(5,    60)),
         Map.entry("/api/auth/2fa/verify",         new Limit(5,    60)),
         Map.entry("/api/auth/2fa/email/send",     new Limit(3,   300)),
+        // Entrar como administrador desde la sesión de comprador: mismos topes que el 2FA de login
+        Map.entry("/api/auth/elevar/verificar",     new Limit(5,    60)),
+        Map.entry("/api/auth/elevar/codigo-correo", new Limit(3,   300)),
+        Map.entry("/api/auth/elevar/totp/setup",    new Limit(5,   300)),
+        Map.entry("/api/auth/elevar/totp/activar",  new Limit(10,  300)),
         Map.entry("/api/auth/verify-code",        new Limit(5,    60)),
         Map.entry("/api/auth/reset-password",     new Limit(5,    60)),
         Map.entry("/api/auth/registro-empresa",   new Limit(5,    60)),

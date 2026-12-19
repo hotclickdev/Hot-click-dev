@@ -25,6 +25,34 @@ public class AuthController {
     @Autowired private AuthLoginService        authLoginService;
     @Autowired private com.hotclick.service.auth.ReenvioVerificacionService reenvioVerificacionService;
     @Autowired private com.hotclick.service.auth.CerrarTodasSesionesHandler cerrarTodasSesionesHandler;
+    @Autowired private com.hotclick.service.auth.AuthElevarAdminHandler elevarAdminHandler;
+
+    // ── Entrar como administrador desde la sesión de comprador (cuenta ADMIN/staff, 2FA de app) ──
+
+    @PostMapping("/elevar/iniciar")
+    public ResponseEntity<ResponseDTO> elevarIniciar(HttpServletRequest request) {
+        return elevarAdminHandler.iniciar(request);
+    }
+
+    @PostMapping("/elevar/verificar")
+    public ResponseEntity<?> elevarVerificar(@RequestBody Map<String, String> body, HttpServletRequest request) {
+        return elevarAdminHandler.verificar(body, request);
+    }
+
+    @PostMapping("/elevar/codigo-correo")
+    public ResponseEntity<ResponseDTO> elevarCodigoCorreo(HttpServletRequest request) {
+        return elevarAdminHandler.enviarCodigoCorreo(request);
+    }
+
+    @PostMapping("/elevar/totp/setup")
+    public ResponseEntity<ResponseDTO> elevarTotpSetup(@RequestBody Map<String, String> body, HttpServletRequest request) {
+        return elevarAdminHandler.setupTotp(body, request);
+    }
+
+    @PostMapping("/elevar/totp/activar")
+    public ResponseEntity<ResponseDTO> elevarTotpActivar(@RequestBody Map<String, String> body, HttpServletRequest request) {
+        return elevarAdminHandler.activarTotp(body, request);
+    }
 
     // ── Registro ──────────────────────────────────────────────────────────────
 

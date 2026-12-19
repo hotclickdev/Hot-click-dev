@@ -19,6 +19,7 @@ import { useEsDesktop } from '@/hooks/useEsDesktop'
 import EmpresaCard from './perfil/EmpresaCard'
 import AbrirNegocioCard from './perfil/AbrirNegocioCard'
 import AdministrarCuentaCard from './perfil/AdministrarCuentaCard'
+import ElevarAdminModal from './perfil/ElevarAdminModal'
 import { irAAdministrar } from './perfil/administrarCuenta'
 import { muestraAbrirNegocio, rutaAbrirNegocio } from './perfil/abrirNegocio'
 import ProfileDatosCard from './perfil/ProfileDatosCard'
@@ -82,6 +83,7 @@ export default function ProfilePage() {
   const rolEquipo = useAuthStore((s) => s.rolEquipo)
   const cuentaElevada = useAuthStore((s) => s.cuentaElevada)
   const logout = useAuthStore((s) => s.logout)
+  const login = useAuthStore((s) => s.login)
   const isAdmin = useAuthStore((s) => s.isAdmin)
   const favoritos = useWishlistStore((s) => s.items.length)
 
@@ -89,6 +91,7 @@ export default function ProfilePage() {
   const [twoFAEnabled, setTwoFAEnabled] = useState(false)
   const [show2FASetup, setShow2FASetup] = useState(false)
   const [showChangePassword, setShowChangePassword] = useState(false)
+  const [showElevarAdmin, setShowElevarAdmin] = useState(false)
 
   useEffect(() => {
     if (!userId) return
@@ -179,7 +182,7 @@ export default function ProfilePage() {
   const cuentaNegocio = { userRole, empresaId, rolEquipo }
   let extraResumen: ReactNode = null
   if (cuentaElevada) {
-    extraResumen = <div className="px-4 pb-5 lg:px-0"><AdministrarCuentaCard cuenta={cuentaElevada} onAdministrar={entrarAAdministrar} /></div>
+    extraResumen = <div className="px-4 pb-5 lg:px-0"><AdministrarCuentaCard cuenta={cuentaElevada} onAdministrar={entrarAAdministrar} onElevar={() => setShowElevarAdmin(true)} /></div>
   } else if (userRole === 'EMPRENDEDOR' && empresaNombre) {
     extraResumen = <div className="px-4 pb-5 lg:px-0"><EmpresaCard empresaNombre={empresaNombre} empresaSlug={empresaSlug} /></div>
   } else if (muestraAbrirNegocio(cuentaNegocio)) {
@@ -234,6 +237,14 @@ export default function ProfilePage() {
   const modales = (
     <>
       <ChangePasswordModal open={showChangePassword} onClose={() => setShowChangePassword(false)} refreshToken={null} figma={userRole === 'USUARIO_FINAL'} />
+      {cuentaElevada === 'ADMIN' && (
+        <ElevarAdminModal
+          open={showElevarAdmin}
+          onClose={() => setShowElevarAdmin(false)}
+          figma={userRole === 'USUARIO_FINAL'}
+          onSesion={(auth, destino) => { cerrandoSesion.current = false; login(auth); navigate(destino, { replace: true }) }}
+        />
+      )}
       {isAdmin() && (
         <TwoFAModal open={show2FASetup} onClose={() => setShow2FASetup(false)} enabled={twoFAEnabled} onToggle={(val) => setTwoFAEnabled(val)} figma={userRole === 'USUARIO_FINAL'} />
       )}
