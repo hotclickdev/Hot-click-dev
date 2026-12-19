@@ -275,9 +275,12 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(org.springframework.web.multipart.MultipartException.class)
     public ResponseEntity<ResponseDTO> handleMultipart(org.springframework.web.multipart.MultipartException ex) {
-        String msg = ex.getMessage() != null && ex.getMessage().toLowerCase(Locale.ROOT).contains("size") ?
-                "La imagen no puede superar 10 MB" : "Error procesando el archivo";
-        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(ResponseDTO.error(msg));
+        // QA R-026: solo el exceso de tamaño es 413; una petición sin archivo o sin multipart es un error del cliente (400).
+        boolean tamano = ex.getMessage() != null && ex.getMessage().toLowerCase(Locale.ROOT).contains("size");
+        if (tamano) {
+            return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(ResponseDTO.error("La imagen no puede superar 10 MB"));
+        }
+        return ResponseEntity.badRequest().body(ResponseDTO.error("Falta el archivo o el formato de la solicitud no es válido"));
     }
 
     // ── Recursos estáticos no encontrados ────────────────────────────────────

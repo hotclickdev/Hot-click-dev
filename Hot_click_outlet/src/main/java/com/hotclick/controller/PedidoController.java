@@ -52,6 +52,7 @@ public class PedidoController {
     @Autowired private ProductoRepository productoRepository;
     @Autowired private InputSanitizer sanitizer;
     @Autowired private PedidoAccessGuard pedidoAccessGuard;
+    @Autowired private com.hotclick.security.PropietarioGuard propietarioGuard;
     @Autowired private PedidoTenantResponder pedidoTenantResponder;
     @Autowired private AuditoriaAdminRegistroService auditoriaAdminRegistroService;
     @Autowired private DespachoPaqueteService despachoPaqueteService;
@@ -348,6 +349,10 @@ public class PedidoController {
     @DeleteMapping("/{id}")
     public ResponseEntity<ResponseDTO> eliminarPedido(@PathVariable Long id) {
         return pedidoTenantResponder.conAcceso(id, "Pedido eliminado", existente -> {
+            // QA R-001: borrar un pedido es irreversible; solo el propietario (o el ADMIN de plataforma), no el equipo.
+            if (!propietarioGuard.puedeGestionarEmpresa(existente.getEmpresaId())) {
+                throw new com.hotclick.exception.TenantAccessDeniedException(com.hotclick.security.PropietarioGuard.MSG);
+            }
             pedidoService.eliminarPedido(existente.getId());
             return null;
         });
