@@ -68,7 +68,7 @@ export default function TiendaHistorias({ slug }: { slug: string }) {
   const activa = historias.find((h) => h.id === elegida) ?? null
 
   return (
-    <section aria-labelledby="historias-tienda" className="mx-auto flex max-w-[1232px] flex-col gap-3 px-4 pb-2 pt-4 lg:pt-6">
+    <section aria-labelledby="historias-tienda" className="hc-reveal mx-auto flex max-w-[1232px] flex-col gap-3 px-4 pb-2 pt-4 lg:pt-6">
       <h2 id="historias-tienda" className="sr-only">{t('tiendaEstilo.historiasTitulo')}</h2>
       <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 scrollbar-none lg:mx-0 lg:px-0">
         {historias.map((h) => (

@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
+import { useRebote } from '@/hooks/useRebote'
 import { useTranslation } from 'react-i18next'
 import Chip from '../Chip'
 import IconoFigma from '../IconoFigma'
@@ -20,6 +21,7 @@ type HeaderMovilProps = {
 function HeaderMovilV2({ onBuscarConFoto }: HeaderMovilProps) {
   const { t } = useTranslation()
   const { cantidadPedido } = useHeaderComprador()
+  const rebote = useRebote(cantidadPedido)
   // En el inicio el prototipo pone las pestañas justo debajo del logo y el buscador de cada pestaña después;
   // la búsqueda general sigue en «Buscar» de la barra inferior.
   const enInicio = useLocation().pathname === '/'
@@ -37,7 +39,7 @@ function HeaderMovilV2({ onBuscarConFoto }: HeaderMovilProps) {
           >
             <IconoFigma src={ICONOS_COMPRADOR.headerCarrito} size={20} />
             {cantidadPedido > 0 && (
-              <span className="absolute right-[-4px] top-[-4px] flex size-[18px] items-center justify-center rounded-full bg-hc-primary-boton text-[10px] font-bold text-hc-n-0">
+              <span key={rebote.key} className={`${rebote.className} absolute right-[-4px] top-[-4px] flex size-[18px] items-center justify-center rounded-full bg-hc-primary-boton text-[10px] font-bold text-hc-n-0`}>
                 {cantidadPedido}
               </span>
             )}
@@ -82,6 +84,7 @@ export default function HeaderMovil(props: HeaderMovilProps) {
 function HeaderMovilClasico({ onBuscarConFoto }: HeaderMovilProps) {
   const { t } = useTranslation()
   const { cantidadPedido, categorias } = useHeaderComprador()
+  const rebote = useRebote(cantidadPedido)
 
   return (
     <div className="flex flex-col gap-3 border-b border-hc-n-200 bg-hc-n-0 px-4 py-3 leading-[normal] lg:hidden">
@@ -102,7 +105,7 @@ function HeaderMovilClasico({ onBuscarConFoto }: HeaderMovilProps) {
             <span className="relative h-6 w-[26px]">
               <IconoFigma src={ICONOS_COMPRADOR.headerCarrito} size={22} className="absolute left-0 top-px" />
               {cantidadPedido > 0 && (
-                <span className="absolute left-[13px] top-[-5px] flex size-4 items-center justify-center rounded-full bg-hc-primary-boton text-[10px] font-bold text-hc-n-0">
+                <span key={rebote.key} className={`${rebote.className} absolute left-[13px] top-[-5px] flex size-4 items-center justify-center rounded-full bg-hc-primary-boton text-[10px] font-bold text-hc-n-0`}>
                   {cantidadPedido}
                 </span>
               )}

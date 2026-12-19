@@ -46,7 +46,7 @@ export default function HojaInferior({ abierta, onCerrar, titulo, children, clas
         type="button"
         aria-label={t('comprador.hoja.cerrar')}
         onClick={onCerrar}
-        className={`absolute inset-0 ${dejarVerPagina ? 'bg-transparent' : VELO_HOJA}`}
+        className={`hc-hoja-velo absolute inset-0 ${dejarVerPagina ? 'bg-transparent' : VELO_HOJA}`}
       />
       <div
         ref={hojaRef}
@@ -54,7 +54,7 @@ export default function HojaInferior({ abierta, onCerrar, titulo, children, clas
         aria-modal="true"
         aria-labelledby={idTitulo}
         tabIndex={-1}
-        className={`relative flex max-h-[92vh] w-full max-w-[480px] flex-col gap-[14px] overflow-y-auto rounded-t-[22px] bg-hc-n-0 px-4 pb-7 pt-[10px] outline-none ${className}`}
+        className={`hc-hoja-panel relative flex max-h-[92vh] w-full max-w-[480px] flex-col gap-[14px] overflow-y-auto rounded-t-[22px] bg-hc-n-0 px-4 pb-7 pt-[10px] outline-none ${className}`}
       >
         <span aria-hidden="true" className="mx-auto h-1 w-10 shrink-0 rounded-[2px] bg-hc-n-200" />
         <div id={idTitulo}>{titulo}</div>

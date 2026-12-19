@@ -9,7 +9,7 @@ import TiendaPlaceholder from './TiendaPlaceholder'
  * manual de marca (docs/figma-migration/MANUAL_MARCA_FIGMA): tarjetas claras de 14, botones de 12, Sora en
  * títulos y precios. El rojo es `--t-primary` (por defecto #E73B33): el color de marca del negocio no cambia.
  */
-export const CLASE_TARJETA = 'rounded-[14px] border border-hc-n-200 bg-hc-n-0'
+export const CLASE_TARJETA = 'hc-reveal rounded-[14px] border border-hc-n-200 bg-hc-n-0'
 
 export const CLASE_RADIO_TIENDA = 'size-5 shrink-0 appearance-none rounded-full border-[1.5px] border-hc-n-400 bg-hc-n-0 checked:border-[6px] checked:border-hc-blue-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hc-blue-600'
 

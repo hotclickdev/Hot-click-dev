@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type RefObject } from 'react'
+import { useRebote } from '@/hooks/useRebote'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import IconoFigma from '../IconoFigma'
@@ -26,6 +27,7 @@ type HeaderEscritorioProps = {
 function HeaderEscritorioV2({ onBuscarConFoto }: HeaderEscritorioProps) {
   const { t } = useTranslation()
   const { cantidadPedido, conSesion, rutaCuenta, rutaPanel } = useHeaderComprador()
+  const rebote = useRebote(cantidadPedido)
 
   return (
     <div className="hidden items-center gap-8 border-b border-hc-n-200 bg-hc-n-0 px-8 py-3 leading-[normal] lg:flex xl:px-[max(120px,calc((100%_-_1200px)/2))]">
@@ -58,7 +60,7 @@ function HeaderEscritorioV2({ onBuscarConFoto }: HeaderEscritorioProps) {
           <IconoFigma src={ICONOS_COMPRADOR.headerCarritoDesktop} size={18} />
           {t('encabezadoV2.tuPedido')}
           {cantidadPedido > 0 && (
-            <span className="rounded-full bg-hc-primary-boton px-[7px] py-[2px] text-[11px] font-bold text-hc-n-0">
+            <span key={rebote.key} className={`${rebote.className} rounded-full bg-hc-primary-boton px-[7px] py-[2px] text-[11px] font-bold text-hc-n-0`}>
               {cantidadPedido}
             </span>
           )}
@@ -76,6 +78,7 @@ export default function HeaderEscritorio(props: HeaderEscritorioProps) {
 function HeaderEscritorioClasico({ onBuscarConFoto }: HeaderEscritorioProps) {
   const { t } = useTranslation()
   const { cantidadPedido, conSesion, rutaCuenta, rutaPanel, categorias } = useHeaderComprador()
+  const rebote = useRebote(cantidadPedido)
 
   return (
     <div className="hidden flex-col gap-[14px] border-b border-hc-n-200 bg-hc-n-0 px-8 pt-4 leading-[normal] lg:flex xl:px-[max(120px,calc((100%_-_1200px)/2))]">
@@ -105,7 +108,7 @@ function HeaderEscritorioClasico({ onBuscarConFoto }: HeaderEscritorioProps) {
           >
             <IconoFigma src={ICONOS_COMPRADOR.headerCarritoDesktop} size={22} />
             {cantidadPedido > 0 && (
-              <span className="rounded-full bg-hc-primary-boton px-[7px] py-[2px] text-[11px] font-bold text-hc-n-0">
+              <span key={rebote.key} className={`${rebote.className} rounded-full bg-hc-primary-boton px-[7px] py-[2px] text-[11px] font-bold text-hc-n-0`}>
                 {cantidadPedido}
               </span>
             )}
@@ -191,7 +194,7 @@ function BuscadorEscritorio({ onBuscarConFoto, simple = false }: HeaderEscritori
       <form
         role="search"
         onSubmit={buscar}
-        className={`flex w-full items-center gap-[10px] bg-hc-n-100 pl-4 ${simple ? 'rounded-full py-1 pr-1' : 'rounded-[12px] py-[6px] pr-[6px]'}`}
+        className={`hc-foco flex w-full items-center gap-[10px] bg-hc-n-100 pl-4 ${simple ? 'rounded-full py-1 pr-1' : 'rounded-[12px] py-[6px] pr-[6px]'}`}
       >
         <IconoFigma src={ICONOS_COMPRADOR.buscador} size={simple ? 18 : 20} className="text-hc-n-600" />
         <input

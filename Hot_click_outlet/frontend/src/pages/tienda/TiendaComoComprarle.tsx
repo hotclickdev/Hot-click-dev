@@ -36,7 +36,7 @@ export default function TiendaComoComprarle({ empresa }: { empresa: EmpresaTiend
   const urlMapa = direccion ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(direccion)}` : null
 
   return (
-    <div className="overflow-hidden rounded-[14px] border border-[var(--t-border)] bg-[var(--t-surface)]">
+    <div className="hc-reveal overflow-hidden rounded-[14px] border border-[var(--t-border)] bg-[var(--t-surface)]">
       <Link to="/envios" className={CLASE_FILA}>
         <Fila
           icono={ICONOS_TIENDA.comoEnvio}

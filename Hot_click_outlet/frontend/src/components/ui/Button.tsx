@@ -64,7 +64,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(({
 }, ref) => {
   const figma = useVariantePieza(variante) === 'figma'
   const clases = figma
-    ? `inline-flex items-center justify-center gap-2 rounded-[12px] font-semibold leading-[normal] transition-colors ${variantFigma[variant]} ${sizeFigma[size]} disabled:opacity-60 disabled:cursor-not-allowed ${className}`
+    ? `inline-flex items-center justify-center gap-2 rounded-[12px] font-semibold leading-[normal] hc-press ${variantFigma[variant]} ${sizeFigma[size]} disabled:opacity-60 disabled:cursor-not-allowed ${className}`
     : `
         hc-btn
         ${variantClass[variant]}

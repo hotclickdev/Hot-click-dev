@@ -33,7 +33,7 @@ export default function ResumenCarrito({
 
   if (escritorio) {
     return (
-      <aside className="flex w-[380px] shrink-0 flex-col gap-[14px] rounded-[18px] border border-hc-n-200 bg-hc-n-0 p-6 leading-[normal]">
+      <aside className="hc-reveal flex w-[380px] shrink-0 flex-col gap-[14px] rounded-[18px] border border-hc-n-200 bg-hc-n-0 p-6 leading-[normal]">
         <h2 className="font-display text-[18px] font-bold tracking-normal text-hc-n-900">{t('cart.summary')}</h2>
         <div className="h-px bg-hc-n-200" />
         {paquetes.map((paquete) => (

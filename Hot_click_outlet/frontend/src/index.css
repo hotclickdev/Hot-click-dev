@@ -1094,3 +1094,81 @@ html.dark select:-webkit-autofill {
   border-radius: var(--e-radio, 14px);
   border-style: var(--e-borde-estilo, solid);
 }
+
+/* ═══════════════════════════════════════════════════════
+   MOVIMIENTO DE LA TIENDA PÚBLICA
+   Tokens en un solo lugar; solo transform y opacity (más sombra suave en hover). La lógica de revelado vive en
+   `utils/movimiento.ts`. Sin movimiento: `prefers-reduced-motion`, el interruptor `html.reduce-motion` y el corte
+   global de arriba (duración 0,001 ms) dejan todo en su estado final.
+   ═══════════════════════════════════════════════════════ */
+:root {
+  --hc-mo-ease: cubic-bezier(0.22, 1, 0.36, 1);      /* salida suave */
+  --hc-mo-ease-io: cubic-bezier(0.4, 0, 0.2, 1);     /* entrada y salida */
+  --hc-mo-dur-fast: 150ms;                            /* hover, foco, press */
+  --hc-mo-dur: 280ms;                                 /* entradas, hojas */
+  --hc-mo-dur-slow: 350ms;
+  --hc-mo-dist: 12px;                                 /* desplazamiento de entrada */
+  --hc-mo-stagger: 45ms;                              /* escalón entre hermanos */
+}
+
+@keyframes hc-reveal-in {
+  from { opacity: 0; transform: translateY(var(--hc-mo-dist)); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes hc-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hc-hoja-sube { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes hc-rebote-kf {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.35); }
+  65% { transform: scale(0.92); }
+  100% { transform: scale(1); }
+}
+@keyframes hc-latido-kf {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.3); }
+  100% { transform: scale(1); }
+}
+
+/* Entrada al aparecer (carga y scroll). `backwards`: al terminar vuelve al estilo base, sin transform residual. */
+@media (prefers-reduced-motion: no-preference) {
+  html.hc-mo:not(.reduce-motion) .hc-reveal:not(.hc-reveal-in) { opacity: 0; transform: translateY(var(--hc-mo-dist)); }
+  html.hc-mo:not(.reduce-motion) .hc-reveal.hc-reveal-in {
+    animation: hc-reveal-in var(--hc-mo-dur) var(--hc-mo-ease) backwards;
+    animation-delay: calc(var(--hc-i, 0) * var(--hc-mo-stagger));
+  }
+}
+
+/* Cada página nueva entra con un fundido corto (la dispara AppChrome). */
+.hc-pagina-entra { animation: hc-fade-in var(--hc-mo-dur) var(--hc-mo-ease-io) backwards; }
+
+/* Tarjetas: elevación leve al pasar el cursor y hundimiento al presionar. */
+.hc-lift { transition: transform var(--hc-mo-dur-fast) var(--hc-mo-ease), box-shadow var(--hc-mo-dur-fast) var(--hc-mo-ease), border-color var(--hc-mo-dur-fast) var(--hc-mo-ease); }
+@media (hover: hover) {
+  .hc-lift:hover { transform: translateY(-3px); box-shadow: 0 8px 20px -8px rgba(20, 23, 28, 0.18); }
+}
+.hc-lift:active { transform: scale(0.985); }
+.hc-lift:focus-within { box-shadow: 0 6px 16px -8px rgba(20, 23, 28, 0.16); }
+
+/* Botones, chips e íconos tocables. */
+.hc-press { transition: transform var(--hc-mo-dur-fast) var(--hc-mo-ease), background-color var(--hc-mo-dur-fast) var(--hc-mo-ease), color var(--hc-mo-dur-fast) var(--hc-mo-ease), border-color var(--hc-mo-dur-fast) var(--hc-mo-ease); }
+@media (hover: hover) {
+  .hc-press:not(:disabled):hover { transform: scale(1.03); }
+}
+.hc-press:not(:disabled):active { transform: scale(0.95); }
+
+/* Contador del pedido y corazón de favorito. */
+.hc-rebote { animation: hc-rebote-kf 420ms var(--hc-mo-ease) both; }
+.hc-latido { animation: hc-latido-kf 380ms var(--hc-mo-ease) both; }
+
+/* Hojas y diálogos: velo con fundido y panel que sube. */
+.hc-hoja-velo { animation: hc-fade-in var(--hc-mo-dur) var(--hc-mo-ease-io) both; }
+.hc-hoja-panel { animation: hc-hoja-sube var(--hc-mo-dur-slow) var(--hc-mo-ease) both; }
+
+/* Esqueletos: mismo brillo que `.hc-skeleton`, pero en tarjetas de la tienda. */
+@media (prefers-reduced-motion: reduce) {
+  .hc-skeleton::after { animation: none; }
+}
+
+/* Buscadores: el contenedor se resalta con suavidad al enfocar el campo (sombra, sin mover el layout). */
+.hc-foco { transition: box-shadow var(--hc-mo-dur-fast) var(--hc-mo-ease), background-color var(--hc-mo-dur-fast) var(--hc-mo-ease); }
+.hc-foco:focus-within { box-shadow: 0 0 0 2px color-mix(in srgb, var(--hc-focus-ring) 55%, transparent); }

@@ -117,7 +117,7 @@ export default function TiendaHomePage() {
 
       <div className="mx-auto grid max-w-[1232px] grid-cols-1 px-4 lg:grid-cols-[320px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-10 lg:pb-14 lg:pt-8">
         {sobreNosotros && (
-          <section className="flex flex-col gap-2 pb-[6px] pt-[18px] lg:col-start-1 lg:row-start-1 lg:gap-5 lg:pb-0 lg:pt-0">
+          <section className="hc-reveal flex flex-col gap-2 pb-[6px] pt-[18px] lg:col-start-1 lg:row-start-1 lg:gap-5 lg:pb-0 lg:pt-0">
             <h2 className={TITULO_SECCION}>{t('tienda.sobreNosotros')}</h2>
             <p className="text-sm leading-[21px] text-hc-n-600 wrap-anywhere">{sobreNosotros}</p>
           </section>
@@ -164,7 +164,7 @@ export default function TiendaHomePage() {
           )}
         </section>
 
-        <section className="flex flex-col gap-3 pb-7 pt-[22px] lg:col-start-1 lg:row-start-2 lg:gap-5 lg:self-start lg:pb-0 lg:pt-5">
+        <section className="hc-reveal flex flex-col gap-3 pb-7 pt-[22px] lg:col-start-1 lg:row-start-2 lg:gap-5 lg:self-start lg:pb-0 lg:pt-5">
           <h2 className={TITULO_SECCION}>{t('tienda.comoComprarle')}</h2>
           <TiendaComoComprarle empresa={empresa} />
         </section>

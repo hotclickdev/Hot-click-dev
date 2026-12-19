@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { useRebote } from '@/hooks/useRebote'
 import { useTranslation } from 'react-i18next'
 import IconoFigma from '@/components/comprador/IconoFigma'
 import { ICONOS_COMPRADOR } from '@/components/comprador/iconosComprador'
@@ -20,6 +21,7 @@ export default function TiendaHeader({
   cantidadCarrito: number
 }) {
   const { t } = useTranslation()
+  const rebote = useRebote(cantidadCarrito)
 
   return (
     <div role="banner" className="sticky top-0 z-40 bg-hc-n-0">
@@ -41,11 +43,11 @@ export default function TiendaHeader({
         <Link
           to={`/tienda/${slug}/carrito`}
           aria-label={cantidadCarrito > 0 ? `${t('tienda.pedidoTienda')} (${cantidadCarrito})` : t('tienda.pedidoTienda')}
-          className="relative flex size-10 shrink-0 items-center justify-center rounded-full border border-hc-n-200 bg-hc-n-0 text-hc-n-900"
+          className="hc-press relative flex size-10 shrink-0 items-center justify-center rounded-full border border-hc-n-200 bg-hc-n-0 text-hc-n-900"
         >
           <IconoFigma src={ICONOS_COMPRADOR.headerCarrito} size={20} />
           {cantidadCarrito > 0 && (
-            <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--t-primary)] px-1 text-[10px] font-bold text-hc-n-0">
+            <span key={rebote.key} className={`${rebote.className} absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--t-primary)] px-1 text-[10px] font-bold text-hc-n-0`}>
               {cantidadCarrito > 9 ? '9+' : cantidadCarrito}
             </span>
           )}

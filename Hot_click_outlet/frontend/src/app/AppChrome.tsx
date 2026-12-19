@@ -85,12 +85,7 @@ export function ScrollToTop() {
  */
 export function PageFade({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
-  return (
-    <div key={pathname} style={{ animation: 'pagefade 0.18s ease both' }}>
-      <style>{`@keyframes pagefade { from { opacity:0 } to { opacity:1 } }`}</style>
-      {children}
-    </div>
-  )
+  return <div key={pathname} className="hc-pagina-entra">{children}</div>
 }
 
 /**

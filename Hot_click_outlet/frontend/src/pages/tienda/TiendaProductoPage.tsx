@@ -101,7 +101,7 @@ export default function TiendaProductoPage() {
     <div className="mx-auto max-w-[1232px] bg-hc-n-0 pb-32 lg:bg-transparent lg:px-4 lg:py-8 lg:pb-12">
       <div className="grid lg:grid-cols-2 lg:gap-10">
         <GaleriaProducto imagenes={imagenes} imgActiva={imgActiva} onElegir={setImgActiva} nombre={producto.nombre} />
-        <div className="flex flex-col gap-[10px] px-4 pb-4 pt-[18px] leading-[normal] lg:gap-4 lg:p-0 lg:pt-2">
+        <div className="hc-reveal flex flex-col gap-[10px] px-4 pb-4 pt-[18px] leading-[normal] lg:gap-4 lg:p-0 lg:pt-2">
           {producto.marcaNombre && (
             <span className="inline-flex w-fit rounded-full bg-hc-n-100 px-2 py-[3px] text-[11px] font-semibold leading-[13px] text-hc-n-600 wrap-anywhere">
               {producto.marcaNombre}
@@ -147,7 +147,7 @@ export default function TiendaProductoPage() {
         </div>
       </div>
       {/* Igual que la ficha del marketplace: opiniones, video y más productos (mockup ficha-video). */}
-      <div className="mt-2 lg:mt-10">
+      <div className="hc-reveal mt-2 lg:mt-10">
         {v2 ? (
           <>
             <ProductoTabsV2 product={producto} conOpiniones={stockDisponible > 0} />
@@ -201,7 +201,7 @@ function GaleriaProducto({
 }) {
   return (
     <div className="flex flex-col gap-3">
-      <div className="aspect-square w-full overflow-hidden bg-hc-n-100 lg:rounded-[16px] lg:border lg:border-hc-n-200">
+      <div className="hc-reveal aspect-square w-full overflow-hidden bg-hc-n-100 lg:rounded-[16px] lg:border lg:border-hc-n-200">
         {imagenes[imgActiva]
           ? <img src={imagenes[imgActiva]} alt={nombre} className="size-full object-cover" />
           : (

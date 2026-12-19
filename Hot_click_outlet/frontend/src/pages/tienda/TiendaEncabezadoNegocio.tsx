@@ -3,10 +3,10 @@ import { useTranslation } from 'react-i18next'
 import IconoFigma from '@/components/comprador/IconoFigma'
 import type { EmpresaTiendaPublica } from '@/types/tienda'
 import { ICONOS_TIENDA } from './iconosTienda'
-import { contactoVisible, inicialesNegocio, mesAnioCorto, urlInstagram } from './tiendaHelpers'
+import { contactoVisible, inicialesNegocio, mesAnioCorto, ubicacionCorta, urlInstagram } from './tiendaHelpers'
 import { useCompartirTienda } from './useCompartirTienda'
 
-const CLASE_ACCION = 'flex min-h-11 flex-1 items-center justify-center gap-[6px] rounded-[11px] px-3 py-[11px] text-[13px] font-semibold leading-[normal] lg:flex-none lg:gap-2 lg:rounded-[12px] lg:px-4 lg:text-sm'
+const CLASE_ACCION = 'hc-press flex min-h-11 flex-1 items-center justify-center gap-[6px] rounded-[11px] px-3 py-[11px] text-[13px] font-semibold leading-[normal] lg:flex-none lg:gap-2 lg:rounded-[12px] lg:px-4 lg:text-sm'
 export const CLASE_ACCION_SECUNDARIA = `${CLASE_ACCION} border border-[var(--t-border)] bg-[var(--t-surface)] text-hc-n-900`
 
 function Dato({ icono, children }: { icono: string; children: ReactNode }) {
@@ -49,11 +49,12 @@ export default function TiendaEncabezadoNegocio({ empresa, nombre }: { empresa: 
   const compartir = useCompartirTienda(nombre)
   // WhatsApp e Instagram solo con plan PYME o NEGOCIO_PLUS (contactoDirecto del backend).
   const { whatsapp, instagram } = contactoVisible(empresa)
+  const ubicacion = ubicacionCorta(empresa?.retiro)
   const desde = mesAnioCorto(empresa?.enHotclickDesde)
   const textoWhatsapp = encodeURIComponent(t('tienda.waTexto', { nombre }))
 
   return (
-    <section className="bg-[var(--t-surface)] lg:border-b lg:border-[var(--t-border)]">
+    <section className="hc-reveal bg-[var(--t-surface)] lg:border-b lg:border-[var(--t-border)]">
       <div className="mx-auto flex max-w-[1232px] flex-col gap-[10px] px-4 pb-[18px] lg:flex-row lg:items-end lg:gap-6 lg:pb-6">
         <div className="relative h-11 w-full lg:h-[70px] lg:w-[120px] lg:shrink-0">
           <Logo nombre={nombre} logoUrl={empresa?.logoUrl} />
@@ -66,6 +67,7 @@ export default function TiendaEncabezadoNegocio({ empresa, nombre }: { empresa: 
           )}
           <div className="flex flex-wrap items-center gap-2 lg:gap-4">
             {empresa?.categoriaNegocio && <Dato icono={ICONOS_TIENDA.metaCategoria}>{empresa.categoriaNegocio}</Dato>}
+            {ubicacion && <Dato icono={ICONOS_TIENDA.comoRetiro}>{ubicacion}</Dato>}
             {desde && <Dato icono={ICONOS_TIENDA.metaCalendario}>{t('tienda.enHotclickDesde', { fecha: desde })}</Dato>}
             {empresa?.zonaEnvio && <Dato icono={ICONOS_TIENDA.metaEnvio}>{t('tienda.enviosA', { zona: empresa.zonaEnvio })}</Dato>}
           </div>

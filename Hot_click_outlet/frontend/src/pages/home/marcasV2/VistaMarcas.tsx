@@ -43,7 +43,7 @@ function BloqueColecciones({ catalogo, destacados, cargando }: Readonly<{ catalo
       </div>
       <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         {colecciones.map((c) => (
-          <li key={c.clave} className="min-w-0"><TarjetaColeccion coleccion={c} /></li>
+          <li key={c.clave} className="hc-reveal min-w-0"><TarjetaColeccion coleccion={c} /></li>
         ))}
       </ul>
     </section>

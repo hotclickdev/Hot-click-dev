@@ -38,7 +38,7 @@ export default function TarjetaColeccion({ coleccion }: Readonly<{ coleccion: Co
   const idTitulo = `${idLista}-titulo`
 
   return (
-    <article aria-labelledby={idTitulo} className="flex h-full flex-col overflow-hidden rounded-[14px] border border-hc-n-200 bg-hc-n-0 transition-shadow duration-200 hover:shadow-[0_6px_18px_rgba(15,23,42,0.08)]">
+    <article aria-labelledby={idTitulo} className="flex h-full flex-col overflow-hidden rounded-[14px] border border-hc-n-200 bg-hc-n-0 hc-lift">
       <Collage fotos={fotos} />
       <div className="flex flex-1 flex-col gap-2 p-[10px] lg:p-3">
         <div className="flex flex-col gap-[2px]">

@@ -5,6 +5,7 @@ import './index.css'
 import './i18n'
 import App from './App'
 import { registerSW } from 'virtual:pwa-register'
+import { iniciarMovimiento } from '@/utils/movimiento'
 import { initSentry, syncSentryUser } from '@/utils/sentryClient'
 import useAuthStore from '@/store/authStore'
 import { instalarDepuracionMetaSeo } from '@/components/seo/metaInicialesSeo'
@@ -60,6 +61,8 @@ if (!raiz) {
 
 // Antes de montar React: las metas SEO del HTML servido quedan como valor por defecto y se quitan cuando la página pinta las suyas.
 instalarDepuracionMetaSeo()
+
+iniciarMovimiento()
 
 createRoot(raiz).render(
   <StrictMode>{AppRoot}</StrictMode>,
