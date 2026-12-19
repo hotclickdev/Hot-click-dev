@@ -28,10 +28,11 @@ function origenDelProducto(p: ProductoPorOpinar, pedidos: PedidoCliente[]) {
 }
 
 function Estrellas({ valor, tam, onElegir, etiqueta }: { valor: number; tam: number; onElegir?: (n: number) => void; etiqueta: string }) {
+  const { t } = useTranslation()
   return (
     <div className="flex items-start gap-1" role={onElegir ? 'radiogroup' : 'img'} aria-label={etiqueta}>
       {[1, 2, 3, 4, 5].map((n) => onElegir ? (
-        <button key={n} type="button" role="radio" aria-checked={valor === n} aria-label={`${n}`} onClick={() => onElegir(n)} className="flex">
+        <button key={n} type="button" role="radio" aria-checked={valor === n} aria-label={t('cuenta.opiniones.calificacionDe', { count: n })} onClick={() => onElegir(n)} className="flex">
           <EstrellaCalificacion llena={n <= valor} size={tam} />
         </button>
       ) : <EstrellaCalificacion key={n} llena={n <= valor} size={tam} />)}
