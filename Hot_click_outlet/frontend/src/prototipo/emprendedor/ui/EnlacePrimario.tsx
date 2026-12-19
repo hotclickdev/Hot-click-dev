@@ -22,7 +22,7 @@ export default function EnlacePrimario({ to, children, variante = 'lleno', dataM
   const attrs = dataMm ? { 'data-mm': dataMm } : {}
   if (variante === 'texto') {
     return (
-      <Link to={destino} className="flex min-h-11 items-center justify-center text-[13px] font-bold text-hc-primary" {...attrs}>
+      <Link to={destino} className="flex min-h-11 items-center justify-center text-[13px] font-bold text-hc-primary-text" {...attrs}>
         {children}
       </Link>
     )

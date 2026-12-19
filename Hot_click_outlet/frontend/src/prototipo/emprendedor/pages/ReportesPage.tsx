@@ -52,7 +52,7 @@ export default function ReportesPage() {
           <section className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-[15px] font-bold">Encargos personalizados</h2>
-              <Link to={`${RUTA_EMPRENDEDOR}/encargos`} className="text-xs font-semibold text-hc-primary">
+              <Link to={`${RUTA_EMPRENDEDOR}/encargos`} className="text-xs font-semibold text-hc-primary-text">
                 Ver encargos
               </Link>
             </div>
@@ -82,7 +82,7 @@ export default function ReportesPage() {
                 <p className="truncate text-[13px] font-medium">{item.nombre}</p>
                 <p className="text-[11px] text-hc-muted">{item.vendidos} vendidos</p>
               </div>
-              <span className="rounded-full bg-[var(--hc-danger-bg)] px-2.5 py-1 text-[11px] font-bold text-hc-primary">
+              <span className="rounded-full bg-[var(--hc-danger-bg)] px-2.5 py-1 text-[11px] font-bold text-hc-primary-text">
                 {formatoColon(item.total)}
               </span>
             </ItemListaStagger>

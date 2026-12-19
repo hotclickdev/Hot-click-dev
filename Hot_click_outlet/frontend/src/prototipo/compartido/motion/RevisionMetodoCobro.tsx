@@ -39,7 +39,7 @@ export default function RevisionMetodoCobro({ tipo, dato, onEditar }: Props) {
       }
     >
       <motion.div
-        className="mb-3 flex size-10 items-center justify-center rounded-full bg-[var(--hc-success-bg)] text-lg font-bold text-[var(--hc-success)]"
+        className="mb-3 flex size-10 items-center justify-center rounded-full bg-[var(--hc-success-bg)] text-lg font-bold text-hc-success-text"
         initial={reduced ? false : { scale: 0 }}
         animate={{ scale: 1 }}
         transition={reduced ? { duration: DURACION_REDUCED_S } : SPRING_POP}
