@@ -4,6 +4,8 @@ import com.hotclick.dto.ResponseDTO;
 import com.hotclick.model.Usuario;
 import com.hotclick.security.JwtUtil;
 import com.hotclick.service.OtpService;
+import com.hotclick.service.ResendEmailService;
+import com.hotclick.service.email.EmailLayoutHelper;
 import com.hotclick.service.SecurityAuditService;
 import com.hotclick.service.TwoFactorService;
 import com.hotclick.service.UsuarioService;
@@ -42,7 +44,7 @@ public class AuthElevarAdminHandler {
 
     static final String MSG_NO_DISPONIBLE = "Esta opción no está disponible para tu sesión.";
     static final String MSG_CODIGO = "Código incorrecto o expirado";
-    static final String MSG_TOTP_YA = "La app de autenticación ya está configurada.";
+    static final String MSG_TOTP_YA = "Esta cuenta ya tiene verificación en dos pasos.";
     static final String METODO_AUDITORIA_TOTP = "ELEVAR_TOTP";
     static final String METODO_AUDITORIA_CORREO = "ELEVAR_CORREO";
     static final String METODO_AUDITORIA_RECUPERACION = "ELEVAR_RECUPERACION";
@@ -54,6 +56,8 @@ public class AuthElevarAdminHandler {
     @Autowired private OtpService           otpService;
     @Autowired private SecurityAuditService securityAuditService;
     @Autowired private AuthSupport          authSupport;
+    @Autowired private ResendEmailService   resendEmailService;
+    @Autowired private EmailLayoutHelper    layout;
 
     /** Resultado de validar la sesión: o el usuario elegible, o la respuesta de rechazo ya armada. */
     private record Contexto(Usuario usuario, ResponseEntity<ResponseDTO> rechazo) {}
@@ -107,6 +111,10 @@ public class AuthElevarAdminHandler {
         if (ctx.usuario().hasTotpEnabled()) {
             return ResponseEntity.ok(ResponseDTO.success("OK", Map.of("requires2fa", true, "method", Constants.METODO_2FA_TOTP)));
         }
+        if (Boolean.TRUE.equals(ctx.usuario().getTwoFactorEnabled())) {
+            // 2FA por otro método (p. ej. correo): esta ruta no enrola una app encima de otro factor.
+            return ResponseEntity.status(409).body(ResponseDTO.error(MSG_TOTP_YA));
+        }
         return ResponseEntity.ok(ResponseDTO.success("OK", Map.of("requiereConfigurar", true)));
     }
 
@@ -152,7 +160,7 @@ public class AuthElevarAdminHandler {
         Contexto ctx = validar(request);
         if (ctx.rechazo() != null) return ctx.rechazo();
         Usuario usuario = ctx.usuario();
-        if (usuario.hasTotpEnabled()) {
+        if (Boolean.TRUE.equals(usuario.getTwoFactorEnabled())) {
             return ResponseEntity.status(409).body(ResponseDTO.error(MSG_TOTP_YA));
         }
         try {
@@ -171,7 +179,7 @@ public class AuthElevarAdminHandler {
         Contexto ctx = validar(request);
         if (ctx.rechazo() != null) return ctx.rechazo();
         Usuario usuario = ctx.usuario();
-        if (usuario.hasTotpEnabled()) {
+        if (Boolean.TRUE.equals(usuario.getTwoFactorEnabled())) {
             return ResponseEntity.status(409).body(ResponseDTO.error(MSG_TOTP_YA));
         }
         String codigoCorreo = valor(body, "codigoCorreo");
@@ -205,7 +213,7 @@ public class AuthElevarAdminHandler {
         Contexto ctx = validar(request);
         if (ctx.rechazo() != null) return ctx.rechazo();
         Usuario usuario = ctx.usuario();
-        if (usuario.hasTotpEnabled()) {
+        if (Boolean.TRUE.equals(usuario.getTwoFactorEnabled())) {
             return ResponseEntity.status(409).body(ResponseDTO.error(MSG_TOTP_YA));
         }
         String code = valor(body, "code");
@@ -224,8 +232,9 @@ public class AuthElevarAdminHandler {
             }
             usuario.setTwoFactorSecret(pendiente);
             usuario.setTwoFactorPendingSecret(null);
-            usuario.setTotpLastUsedOtp(null);
-            usuario.setTotpLastUsedAt(null);
+            // El código de activación queda como usado: no se puede reutilizar en /elevar/verificar.
+            usuario.setTotpLastUsedOtp(code);
+            usuario.setTotpLastUsedAt(LocalDateTime.now(Constants.ZONA_CR));
             usuario.addMethod(Constants.METODO_2FA_TOTP);
             // Se muestran una sola vez: se regeneran siempre acá, porque quien enrola la app tiene que verlos.
             List<String> planos = twoFactorService.generateRecoveryCodes();
@@ -234,6 +243,8 @@ public class AuthElevarAdminHandler {
                 .collect(Collectors.toList());
             usuario.setRecoveryCodes(twoFactorService.codesToJson(hashes));
             usuarioService.guardar(usuario);
+            avisarPorCorreo(usuario, "Activaste una app de autenticación",
+                "Se activó una app de autenticación (TOTP) en tu cuenta de administración.");
             var sesion = exito(usuario, request, METODO_AUDITORIA_TOTP);
             return ResponseEntity.ok(ResponseDTO.success("App de autenticación activada",
                 Map.of("auth", sesion.getBody(), "recoveryCodes", planos)));
@@ -256,7 +267,26 @@ public class AuthElevarAdminHandler {
         AuthAuditSupport.run(log, () -> securityAuditService.log2FASuccess(usuario.getId(), usuario.getCorreo(), request, metodo));
         AuthAuditSupport.run(log, () -> securityAuditService.logAdminAction(
             usuario.getId(), usuario.getCorreo(), "ELEVAR_A_ADMIN_2FA", "Usuario", usuario.getId()));
-        return ResponseEntity.ok(authSupport.buildAuthResponse(usuario));
+        var respuesta = ResponseEntity.ok(authSupport.buildAuthResponse(usuario));
+        avisarPorCorreo(usuario, "Entraste como administrador",
+            "Se entró como administrador a tu cuenta desde la sesión de comprador.");
+        return respuesta;
+    }
+
+    /** Aviso al correo de la cuenta. Un fallo de envío no rompe el flujo: solo se registra la clase de la excepción. */
+    private void avisarPorCorreo(Usuario usuario, String titulo, String detalle) {
+        try {
+            String cuando = LocalDateTime.now(Constants.ZONA_CR).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+            String html = layout.abrirHtml()
+                + layout.headerConIcono(EmailLayoutHelper.FONDO_INFO, "candado", layout.esc(titulo), "Aviso de seguridad de HotClick.")
+                + layout.abrirCuerpo()
+                + layout.notaPequena(layout.esc(detalle) + " Fecha y hora (Costa Rica): " + cuando + ".")
+                + layout.notaPequena("Si no fuiste vos, actuá ya: entrá a HotClick, desactivá la app de autenticación desde la seguridad de tu cuenta y avisale a soporte.")
+                + layout.footer(EmailLayoutHelper.PREGUNTA_DUDAS);
+            resendEmailService.send(usuario.getCorreo(), titulo + " — HotClick", html);
+        } catch (RuntimeException e) {
+            log.warn("[ElevarAdmin] aviso por correo falló: {}", e.getClass().getSimpleName());
+        }
     }
 
     private static String valor(Map<String, String> body, String clave) {

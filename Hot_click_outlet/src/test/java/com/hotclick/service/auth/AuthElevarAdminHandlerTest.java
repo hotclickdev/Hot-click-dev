@@ -7,6 +7,8 @@ import com.hotclick.model.Rol;
 import com.hotclick.model.Usuario;
 import com.hotclick.security.JwtUtil;
 import com.hotclick.service.OtpService;
+import com.hotclick.service.ResendEmailService;
+import com.hotclick.service.email.EmailLayoutHelper;
 import com.hotclick.service.SecurityAuditService;
 import com.hotclick.service.TwoFactorService;
 import com.hotclick.service.UsuarioService;
@@ -49,6 +51,7 @@ class AuthElevarAdminHandlerTest {
     private SecurityAuditService audit;
     private AuthSupport authSupport;
     private PasswordEncoder encoder;
+    private ResendEmailService correo;
     private MockHttpServletRequest req;
 
     @BeforeEach
@@ -68,6 +71,9 @@ class AuthElevarAdminHandlerTest {
         ReflectionTestUtils.setField(h, "securityAuditService", audit);
         ReflectionTestUtils.setField(h, "authSupport", authSupport);
         ReflectionTestUtils.setField(h, "passwordEncoder", encoder);
+        correo = mock(ResendEmailService.class);
+        ReflectionTestUtils.setField(h, "resendEmailService", correo);
+        ReflectionTestUtils.setField(h, "layout", mock(EmailLayoutHelper.class));
         req = new MockHttpServletRequest();
         req.addHeader("Authorization", "Bearer " + JWT);
         when(jwtUtil.isSesionCompradorToken(JWT)).thenReturn(true);
@@ -316,5 +322,63 @@ class AuthElevarAdminHandlerTest {
 
         assertThat(r.getStatusCode().value()).isEqualTo(400);
         assertThat(r.getBody().getMessage()).doesNotContain("smtp");
+    }
+
+    @Test
+    @DisplayName("Elevación exitosa y activación de TOTP mandan aviso al correo de la cuenta")
+    void avisoPorCorreo() {
+        Usuario u = cuenta(false, Constants.ROL_ADMIN);
+        u.setTwoFactorPendingSecret("cifrado-fict");
+        when(twoFactor.verifyCode("cifrado-fict", "654321")).thenReturn(true);
+        when(twoFactor.generateRecoveryCodes()).thenReturn(List.of("AAAA-1111"));
+        when(twoFactor.normalizeRecoveryCode(anyString())).thenAnswer(i -> i.getArgument(0));
+        when(encoder.encode(anyString())).thenReturn("hash");
+        when(twoFactor.codesToJson(any())).thenReturn("[]");
+
+        assertThat(h.activarTotp(Map.of("code", "654321"), req).getStatusCode().value()).isEqualTo(200);
+
+        // uno por activar la app y otro por la elevación
+        verify(correo, org.mockito.Mockito.times(2)).send(eq("admin@ejemplo.test"), anyString(), any());
+    }
+
+    @Test
+    @DisplayName("Si el aviso por correo falla, la elevación sigue adelante")
+    void falloDeAvisoTolerado() {
+        Usuario u = cuenta(true, Constants.ROL_ADMIN);
+        when(twoFactor.verifyCodeWithReplayProtection(u, "123456")).thenReturn(true);
+        doThrow(new IllegalStateException("smtp caido")).when(correo).send(anyString(), anyString(), any());
+
+        assertThat(h.verificar(Map.of("code", "123456"), req).getStatusCode().value()).isEqualTo(200);
+        verify(authSupport).buildAuthResponse(u);
+    }
+
+    @Test
+    @DisplayName("Cuenta con 2FA por correo (sin app): codigo-correo, setup, activar e iniciar responden 409")
+    void conOtroDosFactor409() {
+        Usuario u = cuenta(false, Constants.ROL_ADMIN);
+        u.addMethod(Constants.METODO_2FA_EMAIL_OTP);
+        assertThat(h.iniciar(req).getStatusCode().value()).isEqualTo(409);
+        assertThat(h.enviarCodigoCorreo(req).getStatusCode().value()).isEqualTo(409);
+        assertThat(h.setupTotp(Map.of("codigoCorreo", "222222"), req).getStatusCode().value()).isEqualTo(409);
+        assertThat(h.activarTotp(Map.of("code", "123456"), req).getStatusCode().value()).isEqualTo(409);
+        verify(otpService, never()).enviarOtp(any(Usuario.class), anyString());
+        verify(twoFactor, never()).generateSecret();
+    }
+
+    @Test
+    @DisplayName("El código de activación queda marcado como usado: se rechaza como replay en /verificar")
+    void replayDelCodigoDeActivacion() {
+        Usuario u = cuenta(false, Constants.ROL_ADMIN);
+        u.setTwoFactorPendingSecret("cifrado-fict");
+        when(twoFactor.verifyCode("cifrado-fict", "654321")).thenReturn(true);
+        when(twoFactor.generateRecoveryCodes()).thenReturn(List.of("AAAA-1111"));
+        when(twoFactor.normalizeRecoveryCode(anyString())).thenAnswer(i -> i.getArgument(0));
+        when(encoder.encode(anyString())).thenReturn("hash");
+        when(twoFactor.codesToJson(any())).thenReturn("[]");
+
+        h.activarTotp(Map.of("code", "654321"), req);
+
+        assertThat(u.getTotpLastUsedOtp()).isEqualTo("654321");
+        assertThat(u.getTotpLastUsedAt()).isNotNull();
     }
 }
