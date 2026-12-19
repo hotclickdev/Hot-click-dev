@@ -67,11 +67,15 @@ export default function OpcionesPage() {
         <ListaStagger className="mt-4 md:max-w-[760px]">
           {FILAS(extrasPlan(plan)).filter((f) => puedeSeg(f.seg)).map((f) => (
             <ItemFila key={f.seg}>
-              <FilaOpcion to={ruta(f.seg)} label={f.label} dataMm={f.dataMm} />
+              <FilaOpcion
+                to={ruta(f.seg)}
+                label={t(`admin.vendedor.opciones.filas.${f.seg}`, { defaultValue: f.label })}
+                dataMm={f.dataMm}
+              />
             </ItemFila>
           ))}
           <ItemFila>
-            <FilaOpcion label="Cerrar sesión" peligro onClick={cerrarSesion} />
+            <FilaOpcion label={t('admin.vendedor.opciones.filas.cerrarSesion')} peligro onClick={cerrarSesion} />
           </ItemFila>
         </ListaStagger>
       </EntradaPagina>

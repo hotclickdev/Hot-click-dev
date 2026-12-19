@@ -38,6 +38,7 @@ export default function MmGuiaToggle({ dataMm = 'seller-opciones-guia' }: { data
           type="button"
           role="switch"
           aria-checked={activo}
+          aria-label={t('admin.vendedor.guias.titulo')}
           onClick={() => cambiar(!activo)}
           className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
             activo ? 'bg-hc-primary' : 'bg-[var(--hc-border-strong)]'
@@ -59,7 +60,7 @@ export default function MmGuiaToggle({ dataMm = 'seller-opciones-guia' }: { data
             globalThis.dispatchEvent(new Event('hc-open-tour'))
           }}
         >
-          Volver a ver guías de esta pantalla
+          {t('admin.vendedor.guias.volverAVer')}
         </button>
       ) : null}
     </div>

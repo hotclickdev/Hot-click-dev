@@ -2134,7 +2134,32 @@
       },
       "guias": {
         "titulo": "Guias ao entrar",
-        "texto": "Ao abrir cada aba, explicamos passo a passo o que fazer. Não é um tour único no início."
+        "texto": "Ao abrir cada aba, explicamos passo a passo o que fazer. Não é um tour único no início.",
+        "volverAVer": "Ver de novo os guias desta tela",
+        "bienvenida": {
+          "seller": "Boas-vindas ao seu negócio",
+          "sellerNombre": "Boas-vindas ao seu negócio, {{nombre}}",
+          "visitante": "Boas-vindas ao HotClick",
+          "visitanteNombre": "Boas-vindas ao HotClick, {{nombre}}",
+          "admin": "Boas-vindas ao painel",
+          "adminNombre": "Boas-vindas ao painel, {{nombre}}",
+          "sub": "Vamos deixar do seu jeito",
+          "textoSeller": "Em cada aba mostramos passo a passo o que fazer. Você pode desativar quando quiser em Opções.",
+          "textoVisitante": "Mostramos como buscar, montar o carrinho e pagar. Você pode desativar em Minha conta.",
+          "textoAdmin": "Mostramos o que você pode fazer em cada tela e onde clicar.",
+          "empezar": "Começar guias",
+          "elegirModo": "Escolher o que vou fazer",
+          "omitir": "Pular por enquanto",
+          "modosTitulo": "O que você vai fazer hoje?",
+          "modosSub": "Seu papel não muda: você só escolhe por onde entrar.",
+          "volver": "Voltar"
+        },
+        "paso": {
+          "omitir": "Pular",
+          "listo": "Pronto",
+          "entendido": "Entendi",
+          "siguiente": "Próximo"
+        }
       },
       "onboarding": {
         "titulo": "Seu primeiro passo",
@@ -2143,7 +2168,22 @@
       },
       "opciones": {
         "titulo": "Opções",
-        "subtitulo": "Configurações da sua conta"
+        "subtitulo": "Configurações da sua conta",
+        "filas": {
+          "perfil": "Editar perfil",
+          "notificaciones": "Notificações",
+          "cobro": "Meu dinheiro",
+          "telegram": "Telegram",
+          "ayuda": "Ajuda e suporte",
+          "consultas": "Perguntas para o Hot",
+          "bodegas": "Meus depósitos",
+          "recoleccion": "Coleta e entrega",
+          "negocio": "Dados do seu negócio",
+          "plan": "Seu plano",
+          "equipo": "Minha equipe",
+          "sucursales": "Minhas filiais",
+          "cerrarSesion": "Sair da conta"
+        }
       },
       "pedido": {
         "confirmarEnvio": "Você confirma que já enviou este pedido?"

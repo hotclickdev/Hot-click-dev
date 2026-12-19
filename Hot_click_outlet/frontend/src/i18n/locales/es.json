@@ -2134,7 +2134,32 @@
       },
       "guias": {
         "titulo": "Guías al entrar",
-        "texto": "Al abrir cada pestaña te explicamos paso a paso qué hacer. No es un tour único al inicio."
+        "texto": "Al abrir cada pestaña te explicamos paso a paso qué hacer. No es un tour único al inicio.",
+        "volverAVer": "Volver a ver guías de esta pantalla",
+        "bienvenida": {
+          "seller": "Te damos la bienvenida a tu negocio",
+          "sellerNombre": "Te damos la bienvenida a tu negocio, {{nombre}}",
+          "visitante": "Te damos la bienvenida a HotClick",
+          "visitanteNombre": "Te damos la bienvenida a HotClick, {{nombre}}",
+          "admin": "Te damos la bienvenida al panel",
+          "adminNombre": "Te damos la bienvenida al panel, {{nombre}}",
+          "sub": "Hagamos que sea tuyo",
+          "textoSeller": "En cada pestaña te mostramos paso a paso qué hacer. Podés apagarlo cuando quieras desde Opciones.",
+          "textoVisitante": "Te mostramos cómo buscar, armar el carrito y pagar. Podés apagarlo desde Mi cuenta.",
+          "textoAdmin": "Te mostramos qué podés hacer en cada pantalla y dónde hacer clic.",
+          "empezar": "Empezar guías",
+          "elegirModo": "Elegir qué voy a hacer",
+          "omitir": "Omitir por ahora",
+          "modosTitulo": "¿Qué vas a hacer hoy?",
+          "modosSub": "Tu rol no cambia: solo elegís por dónde entrar.",
+          "volver": "Volver"
+        },
+        "paso": {
+          "omitir": "Omitir",
+          "listo": "Listo",
+          "entendido": "Entendido",
+          "siguiente": "Siguiente"
+        }
       },
       "onboarding": {
         "titulo": "Tu primer paso",
@@ -2143,7 +2168,22 @@
       },
       "opciones": {
         "titulo": "Opciones",
-        "subtitulo": "Configuración de tu cuenta"
+        "subtitulo": "Configuración de tu cuenta",
+        "filas": {
+          "perfil": "Editar perfil",
+          "notificaciones": "Notificaciones",
+          "cobro": "Mi dinero",
+          "telegram": "Telegram",
+          "ayuda": "Ayuda y soporte",
+          "consultas": "Consultas con Hot",
+          "bodegas": "Mis bodegas",
+          "recoleccion": "Recolección y entrega",
+          "negocio": "Datos de tu negocio",
+          "plan": "Tu plan",
+          "equipo": "Mi equipo",
+          "sucursales": "Mis sucursales",
+          "cerrarSesion": "Cerrar sesión"
+        }
       },
       "pedido": {
         "confirmarEnvio": "¿Confirmás que ya enviaste este pedido?"
