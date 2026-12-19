@@ -2176,7 +2176,8 @@
         "uso": "{{actual}} de {{max}} usados en tu plan",
         "estado": {
           "hecho": "Hecho",
-          "bloqueado": "Bloqueado"
+          "bloqueado": "Bloqueado",
+          "bloqueadoAyuda": "Se desbloquea al cumplir el paso anterior"
         },
         "paso": {
           "negocio": {
@@ -2223,7 +2224,17 @@
         "bloqueo": {
           "publicarSinProducto": "Subí al menos un producto para publicar tu tienda.",
           "publicarSinAprobacion": "Todavía no podemos mostrar tu tienda. Esperá la aprobación.",
-          "membresiaSinPagar": "Tu tienda está lista, pero todavía no podés vender. Activá tu plan para empezar."
+          "membresiaSinPagar": "Tu tienda está lista, pero todavía no podés vender. Activá tu plan para empezar.",
+          "productoSinBodega": "Primero creá tu bodega.",
+          "ventaSinPlan": "Activá tu plan para registrar ventas.",
+          "ventaSinProducto": "Primero subí un producto."
+        },
+        "requisito": {
+          "sinBodega": {
+            "titulo": "Primero creá tu bodega",
+            "texto": "Para guardar productos necesitás al menos una bodega con su dirección.",
+            "boton": "Crear mi bodega"
+          }
         },
         "nota": {
           "pendienteAprobacion": "Estamos revisando tu negocio. Mientras tanto podés cargar productos.",

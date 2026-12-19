@@ -118,8 +118,9 @@ function FilaPaso({ paso, planPanel, basePath }: Readonly<{ paso: PasoGuia; plan
     <li
       data-testid={`guia-paso-${paso.id}`}
       data-estado={paso.estado}
-      className="flex items-start gap-3 rounded-xl border border-hc-border px-3 py-2"
-      style={siguiente ? { borderColor: 'var(--hc-primary-boton)' } : undefined}
+      aria-disabled={bloqueado || undefined}
+      className={`flex items-start gap-3 rounded-xl border border-hc-border px-3 py-2 ${bloqueado ? 'opacity-60' : ''}`}
+      style={siguiente ? { borderColor: 'var(--hc-primary-boton)' } : bloqueado ? { backgroundColor: 'var(--hc-surface-2)' } : undefined}
     >
       <span
         aria-hidden
@@ -128,10 +129,10 @@ function FilaPaso({ paso, planPanel, basePath }: Readonly<{ paso: PasoGuia; plan
           ? { backgroundColor: 'rgba(30,127,79,0.15)', color: '#1E7F4F' }
           : { backgroundColor: 'var(--hc-surface-2)', color: 'var(--hc-muted)' }}
       >
-        {hecho ? '✓' : bloqueado ? '—' : '○'}
+        {hecho ? '✓' : bloqueado ? '🔒' : '○'}
       </span>
       <div className="min-w-0 flex-1">
-        <p className={`text-sm font-semibold ${hecho ? 'text-hc-muted' : 'text-hc-text'}`}>
+        <p className={`text-sm font-semibold ${hecho || bloqueado ? 'text-hc-muted' : 'text-hc-text'}`}>
           {t(`${base}.paso.${paso.id}.titulo`)}
           {paso.opcional ? <span className="ml-2 text-[11px] font-medium text-hc-muted">{t(`${base}.opcional`)}</span> : null}
           {paso.recomendado && !hecho ? <span className="ml-2 text-[11px] font-medium text-hc-muted">{t(`${base}.recomendado`)}</span> : null}
@@ -141,7 +142,7 @@ function FilaPaso({ paso, planPanel, basePath }: Readonly<{ paso: PasoGuia; plan
           <p className="mt-0.5 text-xs text-hc-muted">{t(`${base}.uso`, { actual: paso.uso.actual, max: paso.uso.max })}</p>
         ) : null}
         {aviso ? <p className="mt-1 text-xs font-medium text-hc-text">{aviso}</p> : null}
-        {textoEstado ? <span className="sr-only">{textoEstado}</span> : null}
+        {textoEstado ? <span className="sr-only">{textoEstado}{bloqueado ? `. ${t(`${base}.estado.bloqueadoAyuda`)}` : ''}</span> : null}
       </div>
       {to && !hecho && !bloqueado ? (
         <Link

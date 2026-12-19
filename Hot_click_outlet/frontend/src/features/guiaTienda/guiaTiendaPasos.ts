@@ -5,7 +5,7 @@
  */
 
 export type PasoGuiaId =
-  | 'negocio' | 'aprobacion' | 'plan' | 'datos' | 'producto' | 'entrega' | 'cobro' | 'publicar'
+  | 'negocio' | 'aprobacion' | 'plan' | 'datos' | 'entrega' | 'producto' | 'cobro' | 'publicar'
   | 'equipo' | 'venta'
 
 export type EstadoPaso = 'hecho' | 'siguiente' | 'pendiente' | 'bloqueado'
@@ -40,7 +40,9 @@ export type CtxGuiaTienda = {
 }
 
 /** Claves de texto (i18n `admin.vendedor.guiaTienda.bloqueo.*` / `.nota.*`). */
-export type ClaveBloqueo = 'publicarSinProducto' | 'publicarSinAprobacion' | 'membresiaSinPagar'
+export type ClaveBloqueo =
+  | 'productoSinBodega' | 'publicarSinProducto' | 'publicarSinAprobacion' | 'membresiaSinPagar'
+  | 'ventaSinPlan' | 'ventaSinProducto'
 export type ClaveNota = 'pendienteAprobacion' | 'rechazado' | 'suspendido' | 'membresia' | 'cobroNoBloquea' | 'cobroEnRevision' | 'topeProductos'
 
 export type PasoGuia = {
@@ -73,6 +75,15 @@ function limiteValido(max?: number | null): max is number {
   return typeof max === 'number' && max > 0
 }
 
+/**
+ * Orden: negocio, aprobación, plan, datos, bodega, producto, cobro (recomendado), publicar; opcionales equipo y venta.
+ * Un paso solo sale bloqueado (gris, con candado) cuando el servidor realmente lo exige:
+ *  - Producto: `ProductoWriteOperations` rechaza el alta sin bodega del negocio («Creá una bodega antes de publicar»).
+ *    No exige aprobación ni plan activo: con negocio sin aprobar o membresía sin pagar se puede preparar la tienda.
+ *  - Publicar: el catálogo público exige producto, negocio ACTIVO y membresía confirmada.
+ *  - Primera venta: `MembresiaSinPagarVentaInterceptor` responde 403 si la membresía no está confirmada.
+ * Datos, bodega y cuenta de cobro no dependen de nada (el servidor no lo exige), por eso nunca salen bloqueados.
+ */
 export function construirGuiaTienda(ctx: CtxGuiaTienda): GuiaTienda {
   const aprobada = ctx.estadoEmpresa === 'ACTIVO'
   const planPagado = ctx.estadoPlan != null && ctx.estadoPlan !== 'REQUIERE_MEMBRESIA'
@@ -108,12 +119,13 @@ export function construirGuiaTienda(ctx: CtxGuiaTienda): GuiaTienda {
     { id: 'aprobacion', opcional: false, recomendado: false, destino: null, nota: notaAprobacion },
     { id: 'plan', opcional: false, recomendado: false, destino: 'plan', nota: planPagado ? undefined : 'membresia' },
     { id: 'datos', opcional: false, recomendado: false, destino: 'negocio' },
+    { id: 'entrega', opcional: false, recomendado: false, destino: 'bodegas' },
     {
       id: 'producto', opcional: false, recomendado: false, destino: 'productoNuevo',
+      bloqueo: tieneProducto || hecho.entrega ? undefined : 'productoSinBodega',
       uso: limiteValido(ctx.maxProductos) ? { actual: ctx.totalProductos ?? 0, max: ctx.maxProductos } : undefined,
       nota: limiteValido(ctx.maxProductos) && (ctx.totalProductos ?? 0) >= ctx.maxProductos ? 'topeProductos' : undefined,
     },
-    { id: 'entrega', opcional: false, recomendado: false, destino: 'bodegas' },
     {
       id: 'cobro', opcional: false, recomendado: true, destino: 'cobro',
       nota: hecho.cobro ? (ctx.metodoCobroEnRevision ? 'cobroEnRevision' : undefined) : 'cobroNoBloquea',
@@ -126,7 +138,10 @@ export function construirGuiaTienda(ctx: CtxGuiaTienda): GuiaTienda {
       uso: limiteValido(ctx.maxUsuarios) ? { actual: ctx.usuarios ?? 0, max: ctx.maxUsuarios } : undefined,
     })
   }
-  base.push({ id: 'venta', opcional: true, recomendado: false, destino: 'pedidos' })
+  base.push({
+    id: 'venta', opcional: true, recomendado: false, destino: 'pedidos',
+    bloqueo: hecho.venta ? undefined : !planPagado ? 'ventaSinPlan' : !tieneProducto ? 'ventaSinProducto' : undefined,
+  })
 
   // «Siguiente» = primer obligatorio pendiente que el dueño puede accionar (aprobación es solo informativa).
   const idSiguiente = base.find((p) => !p.opcional && !hecho[p.id] && p.destino !== null && !p.bloqueo)?.id
