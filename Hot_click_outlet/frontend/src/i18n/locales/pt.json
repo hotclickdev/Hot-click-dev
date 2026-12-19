@@ -2161,6 +2161,80 @@
           "siguiente": "Próximo"
         }
       },
+      "guiaTienda": {
+        "titulo": "Deixe sua loja pronta",
+        "progreso": "{{hechos}} de {{total}} passos",
+        "resumenSiguiente": "{{hechos}} de {{total}} · Próximo: {{paso}}",
+        "resumenEspera": "{{hechos}} de {{total}} · O que vem a seguir depende da HotClick",
+        "mostrar": "Guia da sua loja: {{hechos}} de {{total}}. Toque para ver",
+        "ocultar": "Ocultar guia",
+        "colapsar": "Ver menos",
+        "expandir": "Ver passos",
+        "opcional": "Opcional",
+        "recomendado": "Recomendado",
+        "ir": "Ir",
+        "uso": "{{actual}} de {{max}} usados no seu plano",
+        "estado": {
+          "hecho": "Feito",
+          "bloqueado": "Bloqueado"
+        },
+        "paso": {
+          "negocio": {
+            "titulo": "Crie seu negócio",
+            "texto": "Cadastre seu negócio para ter seu painel."
+          },
+          "aprobacion": {
+            "titulo": "Aguarde a aprovação",
+            "texto": "A HotClick revisa seu negócio antes de exibi-lo."
+          },
+          "plan": {
+            "titulo": "Ative seu plano",
+            "texto": "Confirme seu plano para poder vender."
+          },
+          "datos": {
+            "titulo": "Complete os dados do negócio",
+            "texto": "Nome, contato e categoria da sua loja."
+          },
+          "producto": {
+            "titulo": "Envie seu primeiro produto",
+            "texto": "Com foto, preço e estoque."
+          },
+          "entrega": {
+            "titulo": "Configure como você entrega",
+            "texto": "Cadastre um depósito com o endereço."
+          },
+          "cobro": {
+            "titulo": "Cadastre onde você recebe",
+            "texto": "Sua conta SINPE ou IBAN para receber seus ganhos."
+          },
+          "publicar": {
+            "titulo": "Publique sua loja",
+            "texto": "Deixe-a visível para que comprem de você."
+          },
+          "equipo": {
+            "titulo": "Convide sua equipe",
+            "texto": "Para ajudarem com o caixa e os pedidos."
+          },
+          "venta": {
+            "titulo": "Faça sua primeira venda",
+            "texto": "Pelo caixa ou com um pedido da sua loja."
+          }
+        },
+        "bloqueo": {
+          "publicarSinProducto": "Envie pelo menos um produto para publicar sua loja.",
+          "publicarSinAprobacion": "Ainda não podemos exibir sua loja. Aguarde a aprovação.",
+          "membresiaSinPagar": "Sua loja está pronta, mas você ainda não pode vender. Ative seu plano para começar."
+        },
+        "nota": {
+          "pendienteAprobacion": "Estamos revisando seu negócio. Enquanto isso, você pode cadastrar produtos.",
+          "rechazado": "Seu negócio não foi aprovado. Fale conosco pelo WhatsApp e vamos resolver.",
+          "suspendido": "Seu negócio está suspenso. Fale conosco pelo WhatsApp para resolver.",
+          "membresia": "Prepare a loja, mas você não pode vender até ativar seu plano.",
+          "cobroNoBloquea": "Você já pode vender. Para sacar seu dinheiro, cadastre sua conta SINPE ou IBAN.",
+          "cobroEnRevision": "Estamos verificando sua conta. Avisaremos assim que estiver pronta.",
+          "topeProductos": "Você atingiu o limite de produtos do seu plano. Mude para um plano maior para enviar mais."
+        }
+      },
       "onboarding": {
         "titulo": "Seu primeiro passo",
         "texto": "Envie um produto, revise os pedidos e abra o caixa quando estiver pronto para vender.",

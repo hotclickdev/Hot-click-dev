@@ -2161,6 +2161,80 @@
           "siguiente": "Next"
         }
       },
+      "guiaTienda": {
+        "titulo": "Get your store ready",
+        "progreso": "{{hechos}} of {{total}} steps",
+        "resumenSiguiente": "{{hechos}} of {{total}} · Next: {{paso}}",
+        "resumenEspera": "{{hechos}} of {{total}} · What comes next depends on HotClick",
+        "mostrar": "Store guide: {{hechos}} of {{total}}. Tap to view it",
+        "ocultar": "Hide guide",
+        "colapsar": "Show less",
+        "expandir": "Show steps",
+        "opcional": "Optional",
+        "recomendado": "Recommended",
+        "ir": "Go",
+        "uso": "{{actual}} of {{max}} used in your plan",
+        "estado": {
+          "hecho": "Done",
+          "bloqueado": "Blocked"
+        },
+        "paso": {
+          "negocio": {
+            "titulo": "Create your business",
+            "texto": "Register your business to get your dashboard."
+          },
+          "aprobacion": {
+            "titulo": "Wait for approval",
+            "texto": "HotClick reviews your business before showing it."
+          },
+          "plan": {
+            "titulo": "Activate your plan",
+            "texto": "Confirm your plan so you can sell."
+          },
+          "datos": {
+            "titulo": "Complete your business details",
+            "texto": "Name, contact and category of your store."
+          },
+          "producto": {
+            "titulo": "Upload your first product",
+            "texto": "With photo, price and stock."
+          },
+          "entrega": {
+            "titulo": "Set up how you deliver",
+            "texto": "Add a warehouse with its address."
+          },
+          "cobro": {
+            "titulo": "Register where you get paid",
+            "texto": "Your SINPE or IBAN account to receive your earnings."
+          },
+          "publicar": {
+            "titulo": "Publish your store",
+            "texto": "Make it visible so people can buy."
+          },
+          "equipo": {
+            "titulo": "Invite your team",
+            "texto": "So they can help with the register and orders."
+          },
+          "venta": {
+            "titulo": "Make your first sale",
+            "texto": "From the register or with an order from your store."
+          }
+        },
+        "bloqueo": {
+          "publicarSinProducto": "Upload at least one product to publish your store.",
+          "publicarSinAprobacion": "We can't show your store yet. Wait for the approval.",
+          "membresiaSinPagar": "Your store is ready, but you can't sell yet. Activate your plan to start."
+        },
+        "nota": {
+          "pendienteAprobacion": "We are reviewing your business. Meanwhile you can add products.",
+          "rechazado": "Your business was not approved. Message us on WhatsApp and we will look into it.",
+          "suspendido": "Your business is suspended. Message us on WhatsApp to sort it out.",
+          "membresia": "Set up the store, but you can't sell until you activate your plan.",
+          "cobroNoBloquea": "You can sell right away. To withdraw your money, register your SINPE or IBAN account.",
+          "cobroEnRevision": "We are verifying your account. We will let you know as soon as it is ready.",
+          "topeProductos": "You reached your plan's product limit. Move to a bigger plan to upload more."
+        }
+      },
       "onboarding": {
         "titulo": "Your first step",
         "texto": "Upload a product, review orders and open the register when you are ready to sell.",
