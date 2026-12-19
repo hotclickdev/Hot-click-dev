@@ -37,6 +37,9 @@ public class FacturacionEnvioProcessor {
     private final HaciendaApiClient haciendaClient;
     private final FacturacionContingenciaService contingenciaService;
     private final TransactionTemplate tx;
+    /** Correo «tu comprobante está emitido» al comprador (apagado por defecto). Opcional: las pruebas armadas a mano no lo cablean. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hotclick.service.email.EscenariosCorreoAviso correos;
 
     public FacturacionEnvioProcessor(ComprobanteFiscalRepository comprobanteRepo,
                                      ComprobanteXmlPreparer preparer,
@@ -117,6 +120,7 @@ public class FacturacionEnvioProcessor {
                 case "aceptado" -> {
                     c.setEstado(ComprobanteFiscal.ESTADO_ACEPTADO);
                     c.setFechaRespuesta(LocalDateTime.now(Constants.ZONA_CR));
+                    if (correos != null) correos.facturaEmitida(c); // copia los datos aquí; el envío sale después del commit
                 }
                 case "rechazado" -> {
                     c.setEstado(ComprobanteFiscal.ESTADO_RECHAZADO);

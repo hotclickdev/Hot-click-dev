@@ -46,6 +46,9 @@ public class TrialEmprendedorService {
     private final SuscripcionRepository suscripcionRepo;
     private final CacheManager cacheManager;
     private final int diasGracia;
+    /** Correo de prueba terminada al negocio (apagado por defecto). Opcional: las pruebas armadas a mano no lo cablean. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hotclick.service.email.EscenariosCorreoAviso correos;
 
     public TrialEmprendedorService(TrialEmprendedorRepository trialRepo, EmpresaRepository empresaRepo,
                                    SuscripcionRepository suscripcionRepo, PlanRepository planRepo,
@@ -141,6 +144,7 @@ public class TrialEmprendedorService {
         e.setFechaVencPlan(hasta);
         empresaRepo.save(e);
         evictTenant(id);
+        if (correos != null) correos.pruebaTerminada(e, hasta, diasGracia);
         log.info("[trial-emprendedor] trial terminado sin cobro: empresa={} pasa a PAST_DUE (gracia {} día(s))", id, diasGracia);
         return true;
     }
