@@ -102,6 +102,22 @@ export function productosPendientesDeOpinar(productos: ProductoPorOpinar[]): Pro
   return productos.filter((p) => p.puedeResenar !== false && (p.resenasEnviadas ?? 0) === 0)
 }
 
+/** Ruta de «Mis opiniones» con el foco puesto en un pedido (o producto) concreto, para que «Opinar» no abra otro (QA C-005). */
+export function rutaOpinar(foco: { pedidoId?: number | string | null; productoId?: number | string | null } = {}): string {
+  const q = new URLSearchParams({ vista: 'opiniones' })
+  if (foco.pedidoId != null && String(foco.pedidoId) !== '') q.set('pedido', String(foco.pedidoId))
+  if (foco.productoId != null && String(foco.productoId) !== '') q.set('producto', String(foco.productoId))
+  return `/perfil?${q.toString()}`
+}
+
+/** Primer producto pendiente que coincide con el foco de la URL; si no hay coincidencia, el primero pendiente. */
+export function productoPendienteEnFoco(pendientes: ProductoPorOpinar[], foco: { pedidoId?: string | null; productoId?: string | null }): ProductoPorOpinar | undefined {
+  const porProducto = foco.productoId ? pendientes.find((p) => String(p.productoId) === foco.productoId) : undefined
+  if (porProducto) return porProducto
+  const porPedido = foco.pedidoId ? pendientes.find((p) => String(p.pedidoId) === foco.pedidoId) : undefined
+  return porPedido ?? pendientes[0]
+}
+
 export type EventoActividad = {
   id: string
   tipo: 'pedido' | 'solicitud' | 'opinion'
@@ -171,7 +187,7 @@ export function construirEventos(
       titulo: { clave: 'cuenta.actividad.contanos', valores: { producto: p.nombre ?? '' } },
       detalle: null,
       fecha: '',
-      to: '/perfil?vista=opiniones',
+      to: rutaOpinar({ productoId: p.productoId, pedidoId: p.pedidoId }),
     })
   }
 

@@ -35,11 +35,24 @@ export function pantallaConCtaFija(pathname: string): boolean {
 }
 
 /**
+ * Pantallas de cuenta del comprador donde el botón flotante tapaba importes y el botón «Publicar» (QA C-006):
+ * en móvil la accesibilidad pasa al ícono de 44 px de la cabecera, como en las pantallas con CTA fija.
+ */
+export function pantallaDeCuentaComprador(pathname: string): boolean {
+  return /^\/(mis-pedidos|perfil)(\/|$)/.test(pathname)
+}
+
+/** Dónde el acceso a accesibilidad vive en la cabecera móvil en vez de flotar. */
+export function accesibilidadEnCabecera(pathname: string): boolean {
+  return pantallaConCtaFija(pathname) || pantallaDeCuentaComprador(pathname)
+}
+
+/**
  * BAJO 360 px: en el inicio móvil el botón de accesibilidad tapaba la tarjeta «Descubrí».
  * Ahí se oculta en móvil (el pie mantiene «Idioma y accesibilidad»); también donde hay CTA fija.
  */
 export function accesibilidadFabOcultaEnMovil(pathname: string): boolean {
-  return pathname === '/' || pantallaConCtaFija(pathname)
+  return pathname === '/' || accesibilidadEnCabecera(pathname)
 }
 
 /** 83 px con barra (Figma); 16 px si la pantalla no tiene barra inferior. */

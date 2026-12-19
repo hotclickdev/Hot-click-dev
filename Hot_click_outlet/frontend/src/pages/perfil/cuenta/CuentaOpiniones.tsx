@@ -5,7 +5,7 @@ import EstadoVacio from '@/components/comprador/estados/EstadoVacio'
 import { testimonioService } from '@/services/testimonioService'
 import useImageUpload from '../useImageUpload'
 import { mensajeErrorApi } from '../perfilHelpers'
-import { fechaCorta, productosPendientesDeOpinar, type OpinionEnviada, type ProductoPorOpinar } from './cuentaHelpers'
+import { fechaCorta, productoPendienteEnFoco, productosPendientesDeOpinar, type OpinionEnviada, type ProductoPorOpinar } from './cuentaHelpers'
 import { EstrellaCalificacion, IcoEstrella } from './iconosCuenta'
 import { Miniatura } from './piezasCuenta'
 import type { PedidoCliente } from '../../pedidos/pedidoHelpers'
@@ -15,6 +15,8 @@ type CuentaOpinionesProps = {
   pedidos: PedidoCliente[]
   opiniones: OpinionEnviada[]
   onEnviada: () => void
+  /** Pedido o producto elegido desde «Opinar» en un pedido (query de la URL). */
+  foco?: { pedidoId?: string | null; productoId?: string | null }
 }
 
 /** Tienda y fecha de entrega del producto, sacadas del pedido que ya se cargó (el endpoint solo manda `pedidoId`). */
@@ -107,14 +109,14 @@ function FormularioOpinion({ conCalificacion, onEnviar, sinFoto = false, placeho
 }
 
 /** Mis opiniones: Figma `30:1327`. Pendientes (con el formulario del primero abierto) y publicadas. */
-export default function CuentaOpiniones({ porOpinar, pedidos, opiniones, onEnviada }: CuentaOpinionesProps) {
+export default function CuentaOpiniones({ porOpinar, pedidos, opiniones, onEnviada, foco = {} }: CuentaOpinionesProps) {
   const { t, i18n } = useTranslation()
   const toast = useToast()
   const pendientes = productosPendientesDeOpinar(porOpinar)
   const [abiertoManual, setAbiertoManual] = useState<string | null>(null)
   const abierto = abiertoManual && pendientes.some((p) => String(p.productoId) === abiertoManual)
     ? abiertoManual
-    : String(pendientes[0]?.productoId ?? '')
+    : String(productoPendienteEnFoco(pendientes, foco)?.productoId ?? '')
 
   const publicar = async (producto: ProductoPorOpinar, d: { comentario: string; calificacion: number; imagenUrl: string | null }) => {
     try {

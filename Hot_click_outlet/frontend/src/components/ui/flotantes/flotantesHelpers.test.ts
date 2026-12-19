@@ -128,4 +128,12 @@ describe('BAJO 360 px: botón de accesibilidad en móvil', () => {
     expect(accesibilidadFabOcultaEnMovil('/carrito')).toBe(true)
     expect(accesibilidadFabOcultaEnMovil('/productos')).toBe(false)
   })
+  it('QA C-006: tampoco flota sobre Mis pedidos ni Mi cuenta (pasa a la cabecera)', async () => {
+    const { accesibilidadFabOcultaEnMovil, accesibilidadEnCabecera } = await import('./flotantesHelpers')
+    for (const ruta of ['/mis-pedidos', '/perfil']) {
+      expect(accesibilidadFabOcultaEnMovil(ruta)).toBe(true)
+      expect(accesibilidadEnCabecera(ruta)).toBe(true)
+    }
+    expect(accesibilidadEnCabecera('/productos')).toBe(false)
+  })
 })

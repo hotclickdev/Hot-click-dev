@@ -194,7 +194,7 @@ export default function ProfilePage() {
     : null
 
   const contenido = vista === 'opiniones'
-    ? <CuentaOpiniones porOpinar={porOpinar} pedidos={orders} opiniones={opiniones} onEnviada={alEnviarOpinion} />
+    ? <CuentaOpiniones porOpinar={porOpinar} pedidos={orders} opiniones={opiniones} onEnviada={alEnviarOpinion} foco={{ pedidoId: busqueda.get('pedido'), productoId: busqueda.get('producto') }} />
     : vista === 'seguridad'
       ? (
         <CuentaSeguridad
