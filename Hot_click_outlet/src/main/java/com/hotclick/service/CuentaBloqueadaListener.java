@@ -1,5 +1,6 @@
 package com.hotclick.service;
 
+import com.hotclick.utils.CorreoEnmascarado;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,7 +27,7 @@ public class CuentaBloqueadaListener {
         try {
             passwordResetService.enviarCodigo(event.getCorreo());
         } catch (Exception e) {
-            log.warn("email desbloqueo fallido para {}: {}", event.getCorreo(), e.getMessage());
+            log.warn("email desbloqueo fallido para {}: {}", CorreoEnmascarado.enmascarar(event.getCorreo()), e.getMessage());
         }
     }
 }

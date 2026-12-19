@@ -1,5 +1,6 @@
 package com.hotclick.service;
 
+import com.hotclick.utils.CorreoEnmascarado;
 import com.hotclick.model.Usuario;
 import com.hotclick.repository.PermisoRepository;
 import com.hotclick.repository.UsuarioRepository;
@@ -54,7 +55,7 @@ public class CustomUserDetailsService implements UserDetailsService {
             permisoRepository.findPermisosByUsuarioId(usuario.getId())
                 .forEach(p -> authorities.add(new SimpleGrantedAuthority(p)));
         } catch (DataAccessException ex) {
-            log.warn("No se pudieron cargar permisos para {}: {}", correo, ex.getMessage());
+            log.warn("No se pudieron cargar permisos para {}: {}", CorreoEnmascarado.enmascarar(correo), ex.getMessage());
         }
 
         return new HotclickUserDetails(usuario.getCorreo(), usuario.getContrasenaHash(), authorities,
