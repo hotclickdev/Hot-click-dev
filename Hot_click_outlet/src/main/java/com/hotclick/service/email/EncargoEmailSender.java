@@ -1,5 +1,6 @@
 package com.hotclick.service.email;
 
+import com.hotclick.utils.CorreoEnmascarado;
 import com.hotclick.model.EncargoPersonalizado;
 import com.hotclick.service.ResendEmailService;
 import com.hotclick.utils.FormatoColones;
@@ -35,7 +36,7 @@ public class EncargoEmailSender {
                 + layout.footer("¿Tenés dudas sobre este encargo?");
             resendEmailService.send(correoArtista, "Nuevo encargo: " + producto, html);
         } catch (Exception e) {
-            log.error("No se pudo notificar encargo al artista {}: {}", correoArtista, e.getMessage());
+            log.error("No se pudo notificar encargo al artista {}: {}", CorreoEnmascarado.enmascarar(correoArtista), e.getMessage());
         }
     }
 

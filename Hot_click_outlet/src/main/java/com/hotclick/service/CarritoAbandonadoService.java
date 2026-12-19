@@ -1,4 +1,5 @@
 package com.hotclick.service;
+import com.hotclick.utils.CorreoEnmascarado;
 import com.hotclick.utils.Constants;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -69,7 +70,7 @@ public class CarritoAbandonadoService {
         long recientes = repo.countByEmailAndCreatedAtAfter(
             email, LocalDateTime.now(Constants.ZONA_CR).minusHours(24));
         if (recientes >= MAX_CARRITOS_CON_EMAIL_POR_DIA) {
-            log.warn("Tope de carritos abandonados/día alcanzado para email={} — no se asocia, no se enviará recordatorio", email);
+            log.warn("Tope de carritos abandonados/día alcanzado para email={} — no se asocia, no se enviará recordatorio", CorreoEnmascarado.enmascarar(email));
             return false;
         }
         return true;

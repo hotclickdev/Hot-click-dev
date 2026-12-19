@@ -263,7 +263,7 @@ public class DataSeeder implements ApplicationRunner {
 
     private void crearAdmin(String correo, String clave, boolean produccion) {
         if (clave == null && produccion) {
-            log.error("[seed] Producción: no se crea {} porque falta {} o no es válida. Configurala en el .env y reiniciá.",
+            log.warn("[seed] Producción: no se crea {} (sin contraseña inicial configurada en {}); es lo esperado si el admin ya existe.",
                 correo, ClaveSemilla.ENV_ADMIN);
             return;
         }
