@@ -42,6 +42,7 @@ export default function TiendaHeader({
         </Link>
         <Link
           to={`/tienda/${slug}/carrito`}
+          data-carrito-destino=""
           aria-label={cantidadCarrito > 0 ? `${t('tienda.pedidoTienda')} (${cantidadCarrito})` : t('tienda.pedidoTienda')}
           className="hc-press relative flex size-10 shrink-0 items-center justify-center rounded-full border border-hc-n-200 bg-hc-n-0 text-hc-n-900"
         >

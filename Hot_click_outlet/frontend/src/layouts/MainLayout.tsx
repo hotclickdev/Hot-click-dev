@@ -111,7 +111,7 @@ export default function MainLayout(props: MainLayoutProps) {
           atras={props.variante === 'interna' ? props.atras : undefined}
         />
       </HeaderComprador>
-      <main id="main-content" className="flex-1" tabIndex={-1}>
+      <main id="main-content" className={`flex-1 ${variante === 'interna' || variante === 'marca' ? '' : 'hc-pagina-lateral'}`} tabIndex={-1}>
         <ReturnVisitorBanner />
         {children}
       </main>

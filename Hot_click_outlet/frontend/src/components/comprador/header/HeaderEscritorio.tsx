@@ -54,6 +54,7 @@ function HeaderEscritorioV2({ onBuscarConFoto }: HeaderEscritorioProps) {
         </Link>
         <Link
           to="/carrito"
+          data-carrito-destino=""
           aria-label={t('comprador.header.carrito', { count: cantidadPedido })}
           className="flex items-center gap-2 rounded-[10px] bg-hc-n-900 px-4 py-[10px] text-[13px] font-semibold text-hc-n-0 hover:opacity-90"
         >
@@ -103,6 +104,7 @@ function HeaderEscritorioClasico({ onBuscarConFoto }: HeaderEscritorioProps) {
           </Link>
           <Link
             to="/carrito"
+            data-carrito-destino=""
             aria-label={t('comprador.header.carrito', { count: cantidadPedido })}
             className="flex items-center gap-[6px]"
           >

@@ -61,8 +61,9 @@ export default function TiendaBuyActions({
       </div>
       <button
         type="button"
+        data-volar=""
         onClick={onAgregar}
-        className={`flex min-w-0 flex-1 items-center justify-center gap-2 rounded-[12px] py-[14px] text-[15px] font-semibold leading-[normal] text-hc-n-0 transition-colors ${
+        className={`hc-press hc-brillo flex min-w-0 flex-1 items-center justify-center gap-2 rounded-[12px] py-[14px] text-[15px] font-semibold leading-[normal] text-hc-n-0 ${
           agregado ? 'bg-hc-success' : 'bg-[var(--t-primary)]'
         }`}
       >

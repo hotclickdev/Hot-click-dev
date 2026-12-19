@@ -96,7 +96,7 @@ function HomeMarcas({ pestanas }: { pestanas?: ReactNode }) {
         aria-labelledby="home-titulo"
         className="flex flex-col lg:flex-row lg:gap-14 lg:bg-hc-n-0 lg:px-8 lg:pb-10 lg:pt-9 xl:px-[max(120px,calc((100%_-_1200px)/2))]"
       >
-        <div className="flex flex-col gap-3 bg-hc-n-0 py-[18px] lg:w-[420px] lg:shrink-0 lg:gap-4 lg:bg-transparent lg:p-0">
+        <div className="hc-parallax-suave flex flex-col gap-3 bg-hc-n-0 py-[18px] lg:w-[420px] lg:shrink-0 lg:gap-4 lg:bg-transparent lg:p-0">
           <div className="flex flex-col gap-1 px-4 lg:gap-4 lg:px-0">
             <h1 id="home-titulo" className="font-display text-[22px] font-bold leading-[28px] tracking-normal text-hc-n-900 [text-wrap:wrap] lg:text-[36px] lg:leading-[42px]">
               {t('home.compra.titulo')}

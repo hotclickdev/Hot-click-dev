@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import TextoConCifra from '@/components/ui/CifraAnimada'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { productService } from '@/services/productService'
@@ -42,8 +43,8 @@ function BloqueColecciones({ catalogo, destacados, cargando }: Readonly<{ catalo
         <p className="text-[12px] leading-[16px] text-hc-n-600">{t('marcasV2.coleccionesNota')}</p>
       </div>
       <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-        {colecciones.map((c) => (
-          <li key={c.clave} className="hc-reveal min-w-0"><TarjetaColeccion coleccion={c} /></li>
+        {colecciones.map((c, i) => (
+          <li key={c.clave} className={`hc-reveal ${i % 2 === 0 ? 'hc-reveal-izq' : 'hc-reveal-der'} min-w-0`}><TarjetaColeccion coleccion={c} /></li>
         ))}
       </ul>
     </section>
@@ -87,7 +88,7 @@ export default function VistaMarcas() {
           <h1 id="home-titulo" className="font-display text-[24px] font-bold leading-[30px] text-hc-n-900 lg:text-[30px] lg:leading-[36px]">{t('marcasV2.titulo')}</h1>
           {totalTiendas > 0 && (
             <p className="text-[13px] leading-[18px] text-hc-n-600">
-              {totalTiendas >= TOPE_TIENDAS ? t('marcasV2.subtituloMas', { count: totalTiendas }) : t('marcasV2.subtitulo', { count: totalTiendas })}
+              <TextoConCifra valor={totalTiendas} texto={totalTiendas >= TOPE_TIENDAS ? t('marcasV2.subtituloMas', { count: totalTiendas }) : t('marcasV2.subtitulo', { count: totalTiendas })} />
             </p>
           )}
         </div>

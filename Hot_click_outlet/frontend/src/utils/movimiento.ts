@@ -7,6 +7,12 @@
  *   visitante no pidió reducir movimiento. Sin eso (o con el interruptor de accesibilidad) todo se ve de una vez.
  */
 
+/** Suavizado de salida de las cifras que cuentan: arranca rápido y frena al llegar. */
+export function avanceCifra(t: number): number {
+  const x = Math.min(1, Math.max(0, t))
+  return 1 - (1 - x) ** 3
+}
+
 export const TOPE_ESCALON = 8
 
 /** Escalón de cada elemento que aparece en el mismo lote: 0, 1, 2… con tope, para que no tarde en listas largas. */
@@ -17,6 +23,59 @@ export function escalonDelLote(posicion: number): number {
 export function prefiereMenosMovimiento(): boolean {
   return globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
     || document.documentElement.classList.contains('reduce-motion')
+}
+
+export type Caja = { x: number; y: number; w: number; h: number }
+
+/** Desplazamiento y escala final de la foto que vuela desde `origen` hasta el centro de `destino`. */
+export function rutaVuelo(origen: Caja, destino: Caja): { dx: number; dy: number; escala: number; alto: number } {
+  const dx = destino.x + destino.w / 2 - (origen.x + origen.w / 2)
+  const dy = destino.y + destino.h / 2 - (origen.y + origen.h / 2)
+  const escala = Math.max(0.08, Math.min(0.3, destino.w / Math.max(origen.w, 1)))
+  // Sube un poco antes de caer al carrito: arco suave.
+  return { dx, dy, escala, alto: Math.min(90, Math.abs(dy) * 0.35 + 30) }
+}
+
+const DURACION_VUELO = 720
+
+function cajaDe(el: Element): Caja {
+  const r = el.getBoundingClientRect()
+  return { x: r.left, y: r.top, w: r.width, h: r.height }
+}
+
+function destinoCarrito(): HTMLElement | null {
+  const todos = document.querySelectorAll<HTMLElement>('[data-carrito-destino]')
+  return [...todos].find((el) => el.getBoundingClientRect().width > 0) ?? null
+}
+
+/** La foto del producto vuela hasta el ícono del carrito (clon fijo animado con transform). Sin movimiento: no hace nada. */
+export function volarAlCarrito(boton: Element): void {
+  if (prefiereMenosMovimiento() || typeof document.body.animate !== 'function') return
+  const contenedor = boton.closest('article, [data-volar-contenedor]') ?? document
+  const foto = contenedor === document
+    ? document.querySelector<HTMLImageElement>('[data-volar-img] img')
+    : (contenedor as Element).querySelector<HTMLImageElement>('img')
+  const destino = destinoCarrito()
+  if (!foto || !destino || !foto.currentSrc) return
+  const origen = cajaDe(foto)
+  if (origen.w < 8 || origen.h < 8) return
+  const { dx, dy, escala, alto } = rutaVuelo(origen, cajaDe(destino))
+  const clon = document.createElement('img')
+  clon.src = foto.currentSrc
+  clon.alt = ''
+  clon.className = 'hc-vuelo'
+  clon.style.cssText = `left:${origen.x}px;top:${origen.y}px;width:${origen.w}px;height:${origen.h}px`
+  document.body.appendChild(clon)
+  const html = document.documentElement
+  html.classList.add('hc-volando')
+  const anim = clon.animate([
+    { transform: 'translate(0,0) scale(1)', opacity: 1 },
+    { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - alto}px) scale(${(1 + escala) / 2})`, opacity: 1, offset: 0.5 },
+    { transform: `translate(${dx}px, ${dy}px) scale(${escala})`, opacity: 0.35 },
+  ], { duration: DURACION_VUELO, easing: 'cubic-bezier(0.5, 0, 0.2, 1)', fill: 'forwards' })
+  const fin = () => { clon.remove(); window.setTimeout(() => html.classList.remove('hc-volando'), 60) }
+  anim.addEventListener('finish', fin)
+  anim.addEventListener('cancel', fin)
 }
 
 let iniciado = false
@@ -56,8 +115,14 @@ export function iniciarMovimiento(): () => void {
       nuevos.clear()
     })
   })
+  // Cualquier botón con data-volar hace volar su foto al carrito (en captura: antes de que React re-renderice el contador).
+  const alClic = (e: MouseEvent) => {
+    const boton = (e.target as Element | null)?.closest?.('[data-volar]')
+    if (boton && !(boton as HTMLButtonElement).disabled) volarAlCarrito(boton)
+  }
+  document.addEventListener('click', alClic, true)
   observar(document)
   mo.observe(document.body, { childList: true, subtree: true })
 
-  return () => { mo.disconnect(); io.disconnect(); html.classList.remove('hc-mo'); iniciado = false }
+  return () => { document.removeEventListener('click', alClic, true); mo.disconnect(); io.disconnect(); html.classList.remove('hc-mo'); iniciado = false }
 }

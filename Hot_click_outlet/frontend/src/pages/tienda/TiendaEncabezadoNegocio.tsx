@@ -20,7 +20,7 @@ function Dato({ icono, children }: { icono: string; children: ReactNode }) {
 
 function Logo({ nombre, logoUrl }: { nombre: string; logoUrl?: string | null }) {
   const { t } = useTranslation()
-  const base = 'absolute left-0 top-[-34px] flex size-[76px] items-center justify-center overflow-hidden rounded-[21.28px] border-[3px] border-[var(--t-surface)] lg:top-[-50px] lg:size-[120px] lg:rounded-[32px] lg:border-4'
+  const base = 'hc-logo-entra absolute left-0 top-[-34px] flex size-[76px] items-center justify-center overflow-hidden rounded-[21.28px] border-[3px] border-[var(--t-surface)] lg:top-[-50px] lg:size-[120px] lg:rounded-[32px] lg:border-4'
   if (logoUrl) {
     return (
       <div className={`${base} bg-[var(--t-surface)] ring-1 ring-[var(--t-border)]`}>

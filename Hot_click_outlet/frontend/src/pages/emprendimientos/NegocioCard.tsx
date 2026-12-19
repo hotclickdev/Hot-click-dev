@@ -14,7 +14,7 @@ const FONDOS_INICIALES = ['var(--hc-blue-900)', 'var(--hc-primary-boton)', 'var(
 /** Logo del negocio con recorte seguro; si no hay o falla la carga, quedan las iniciales. */
 function LogoNegocio({ nombre, logoUrl, indice }: { nombre: string; logoUrl?: string; indice: number }) {
   const [falla, setFalla] = useState(false)
-  const base = 'flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-[14px]'
+  const base = 'hc-zoom flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-[14px]'
   if (logoUrl && !falla) {
     return (
       <span aria-hidden="true" className={`${base} bg-hc-n-100`}>

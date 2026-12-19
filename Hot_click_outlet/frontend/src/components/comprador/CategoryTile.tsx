@@ -14,7 +14,7 @@ export default function CategoryTile({ nombre, cantidad, fotoUrl, to, className 
   const { t } = useTranslation()
   return (
     <Link to={to} className={`hc-reveal hc-lift flex flex-col items-start gap-2 ${className}`}>
-      <span className="block h-[112px] w-full overflow-hidden rounded-[14px] bg-hc-n-100">
+      <span className="hc-zoom block h-[112px] w-full overflow-hidden rounded-[14px] bg-hc-n-100">
         {fotoUrl && <img src={fotoUrl} alt="" className="size-full object-cover" loading="lazy" decoding="async" />}
       </span>
       <span className="flex flex-col items-start">

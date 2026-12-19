@@ -7,7 +7,7 @@ import { formatPrice } from '@/utils/format'
 
 type Props = { slug: string; cantidad: number; total: number }
 
-const CLASE_CTA = 'hc-press flex items-center justify-center gap-2 rounded-[12px] bg-[var(--t-primary)] px-4 text-[15px] font-semibold leading-[18px] text-hc-n-0'
+const CLASE_CTA = 'hc-press hc-brillo flex items-center justify-center gap-2 rounded-[12px] bg-[var(--t-primary)] px-4 text-[15px] font-semibold leading-[18px] text-hc-n-0'
 
 /**
  * «Ver pedido» (boceto 13 de demo-0410, derivado de Figma `28:977`): la única CTA roja de la tienda.

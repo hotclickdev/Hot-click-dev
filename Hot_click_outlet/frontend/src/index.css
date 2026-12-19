@@ -1102,36 +1102,40 @@ html.dark select:-webkit-autofill {
    global de arriba (duración 0,001 ms) dejan todo en su estado final.
    ═══════════════════════════════════════════════════════ */
 :root {
-  --hc-mo-ease: cubic-bezier(0.22, 1, 0.36, 1);      /* salida suave */
+  --hc-mo-ease: cubic-bezier(0.16, 1, 0.3, 1);       /* salida suave, notoria */
   --hc-mo-ease-io: cubic-bezier(0.4, 0, 0.2, 1);     /* entrada y salida */
   --hc-mo-dur-fast: 150ms;                            /* hover, foco, press */
-  --hc-mo-dur: 280ms;                                 /* entradas, hojas */
-  --hc-mo-dur-slow: 350ms;
-  --hc-mo-dist: 12px;                                 /* desplazamiento de entrada */
-  --hc-mo-stagger: 45ms;                              /* escalón entre hermanos */
+  --hc-mo-dur: 620ms;                                 /* entradas */
+  --hc-mo-dur-slow: 400ms;                            /* hojas, paso de página */
+  --hc-mo-dur-zoom: 800ms;                            /* zoom lento de fotos */
+  --hc-mo-dist: 28px;                                 /* desplazamiento de entrada */
+  --hc-mo-dist-lado: 56px;                            /* entrada lateral (colecciones) */
+  --hc-mo-stagger: 80ms;                              /* escalón entre hermanos */
 }
 
 @keyframes hc-reveal-in {
-  from { opacity: 0; transform: translateY(var(--hc-mo-dist)); }
+  from { opacity: 0; transform: translate(var(--hc-rx, 0px), var(--hc-ry, var(--hc-mo-dist))) scale(0.95); }
   to { opacity: 1; transform: none; }
 }
 @keyframes hc-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes hc-hoja-sube { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes hc-rebote-kf {
   0% { transform: scale(1); }
-  35% { transform: scale(1.35); }
-  65% { transform: scale(0.92); }
+  30% { transform: scale(1.7); }
+  55% { transform: scale(0.85); }
+  80% { transform: scale(1.12); }
   100% { transform: scale(1); }
 }
 @keyframes hc-latido-kf {
   0% { transform: scale(1); }
-  40% { transform: scale(1.3); }
+  35% { transform: scale(1.6); }
+  65% { transform: scale(0.9); }
   100% { transform: scale(1); }
 }
 
 /* Entrada al aparecer (carga y scroll). `backwards`: al terminar vuelve al estilo base, sin transform residual. */
 @media (prefers-reduced-motion: no-preference) {
-  html.hc-mo:not(.reduce-motion) .hc-reveal:not(.hc-reveal-in) { opacity: 0; transform: translateY(var(--hc-mo-dist)); }
+  html.hc-mo:not(.reduce-motion) .hc-reveal:not(.hc-reveal-in) { opacity: 0; transform: translate(var(--hc-rx, 0px), var(--hc-ry, var(--hc-mo-dist))) scale(0.95); }
   html.hc-mo:not(.reduce-motion) .hc-reveal.hc-reveal-in {
     animation: hc-reveal-in var(--hc-mo-dur) var(--hc-mo-ease) backwards;
     animation-delay: calc(var(--hc-i, 0) * var(--hc-mo-stagger));
@@ -1139,12 +1143,12 @@ html.dark select:-webkit-autofill {
 }
 
 /* Cada página nueva entra con un fundido corto (la dispara AppChrome). */
-.hc-pagina-entra { animation: hc-fade-in var(--hc-mo-dur) var(--hc-mo-ease-io) backwards; }
+.hc-pagina-entra { animation: hc-fade-in var(--hc-mo-dur-slow) var(--hc-mo-ease-io) backwards; }
 
 /* Tarjetas: elevación leve al pasar el cursor y hundimiento al presionar. */
 .hc-lift { transition: transform var(--hc-mo-dur-fast) var(--hc-mo-ease), box-shadow var(--hc-mo-dur-fast) var(--hc-mo-ease), border-color var(--hc-mo-dur-fast) var(--hc-mo-ease); }
 @media (hover: hover) {
-  .hc-lift:hover { transform: translateY(-3px); box-shadow: 0 8px 20px -8px rgba(20, 23, 28, 0.18); }
+  .hc-lift:hover { transform: translateY(-6px); box-shadow: 0 16px 28px -12px rgba(20, 23, 28, 0.28); }
 }
 .hc-lift:active { transform: scale(0.985); }
 .hc-lift:focus-within { box-shadow: 0 6px 16px -8px rgba(20, 23, 28, 0.16); }
@@ -1157,8 +1161,10 @@ html.dark select:-webkit-autofill {
 .hc-press:not(:disabled):active { transform: scale(0.95); }
 
 /* Contador del pedido y corazón de favorito. */
-.hc-rebote { animation: hc-rebote-kf 420ms var(--hc-mo-ease) both; }
-.hc-latido { animation: hc-latido-kf 380ms var(--hc-mo-ease) both; }
+.hc-rebote { animation: hc-rebote-kf 650ms var(--hc-mo-ease) both; }
+/* Si una foto vuela al carrito, el rebote espera a que llegue. */
+html.hc-volando .hc-rebote { animation-delay: 0.62s; }
+.hc-latido { animation: hc-latido-kf 600ms var(--hc-mo-ease) both; }
 
 /* Hojas y diálogos: velo con fundido y panel que sube. */
 .hc-hoja-velo { animation: hc-fade-in var(--hc-mo-dur) var(--hc-mo-ease-io) both; }
@@ -1172,3 +1178,73 @@ html.dark select:-webkit-autofill {
 /* Buscadores: el contenedor se resalta con suavidad al enfocar el campo (sombra, sin mover el layout). */
 .hc-foco { transition: box-shadow var(--hc-mo-dur-fast) var(--hc-mo-ease), background-color var(--hc-mo-dur-fast) var(--hc-mo-ease); }
 .hc-foco:focus-within { box-shadow: 0 0 0 2px color-mix(in srgb, var(--hc-focus-ring) 55%, transparent); }
+
+/* ── Movimiento notorio ─────────────────────────────────── */
+/* Entradas laterales (colecciones). */
+.hc-reveal-izq { --hc-rx: calc(var(--hc-mo-dist-lado) * -1); --hc-ry: 0px; }
+.hc-reveal-der { --hc-rx: var(--hc-mo-dist-lado); --hc-ry: 0px; }
+
+/* Zoom lento de la foto al pasar el cursor sobre la tarjeta. */
+.hc-zoom { overflow: hidden; }
+.hc-zoom img { transition: transform var(--hc-mo-dur-zoom) var(--hc-mo-ease); }
+@media (hover: hover) {
+  .hc-lift:hover .hc-zoom img, .hc-zoom:hover img { transform: scale(1.07); }
+}
+
+/* Botón «Agregar»: reposo un poco abajo; al pasar sobre la tarjeta o enfocarla sube deslizando. */
+@media (hover: hover) {
+  .hc-lift .hc-agregar { transform: translateY(8px) scale(0.88); opacity: 0.7; transition: transform var(--hc-mo-dur) var(--hc-mo-ease), opacity var(--hc-mo-dur) var(--hc-mo-ease), background-color var(--hc-mo-dur-fast) var(--hc-mo-ease); }
+  .hc-lift:hover .hc-agregar, .hc-lift:focus-within .hc-agregar { transform: none; opacity: 1; }
+  .hc-lift .hc-agregar:active { transform: scale(0.92); }
+}
+
+/* Parallax con el scroll (CSS puro: sin JS). Sin soporte, la imagen queda quieta. */
+@keyframes hc-parallax-kf { from { transform: translateY(-9%) scale(1.18); } to { transform: translateY(9%) scale(1.18); } }
+@keyframes hc-px-suave-kf { from { transform: translateY(0); opacity: 1; } to { transform: translateY(70px); opacity: 0.35; } }
+@keyframes hc-zoom-lento-kf { from { scale: 1; } to { scale: 1.12; } }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    html:not(.reduce-motion) .hc-parallax { animation: hc-parallax-kf linear both, hc-zoom-lento-kf 14s ease-out both; animation-timeline: view(), auto; animation-range: cover 0% cover 100%, normal; }
+    html:not(.reduce-motion) .hc-parallax-suave { animation: hc-px-suave-kf linear both; animation-timeline: view(); animation-range: exit 0% exit 100%; }
+  }
+}
+
+/* Logo del negocio: entra con rebote. */
+@keyframes hc-logo-entra-kf { 0% { transform: scale(0.4) rotate(-8deg); opacity: 0; } 60% { transform: scale(1.12) rotate(2deg); opacity: 1; } 100% { transform: none; opacity: 1; } }
+.hc-logo-entra { animation: hc-logo-entra-kf 800ms var(--hc-mo-ease) 250ms backwards; }
+
+/* Foto que vuela al carrito (la crea utils/movimiento.ts). */
+.hc-vuelo { position: fixed; z-index: 9999; margin: 0; pointer-events: none; object-fit: cover; border-radius: 14px; box-shadow: 0 10px 24px rgba(20, 23, 28, 0.3); will-change: transform, opacity; }
+
+/* Chispas del corazón. */
+@keyframes hc-chispa-kf { 0% { transform: rotate(var(--a)) translateY(-6px) scale(0.4); opacity: 1; } 100% { transform: rotate(var(--a)) translateY(-26px) scale(1); opacity: 0; } }
+.hc-chispa { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 9999px; background: var(--hc-red-500, #e5383b); pointer-events: none; animation: hc-chispa-kf 650ms var(--hc-mo-ease) both; }
+.hc-chispa:nth-child(even) { background: #f4b400; width: 4px; height: 4px; }
+
+/* Botón principal: brillo que cruza cada ~6 s. */
+@keyframes hc-brillo-kf { 0% { transform: translateX(-160%) skewX(-20deg); } 16% { transform: translateX(260%) skewX(-20deg); } 100% { transform: translateX(260%) skewX(-20deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .hc-brillo { position: relative; overflow: hidden; isolation: isolate; }
+  html:not(.reduce-motion) .hc-brillo::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.38), transparent); animation: hc-brillo-kf 6s ease-in-out 1.5s infinite; pointer-events: none; }
+}
+
+/* Indicador deslizante (barra inferior y pestañas). Lo posiciona hooks/useIndicador.ts con --ind-x / --ind-w / --ind-on. */
+.hc-indicador { position: absolute; left: 0; width: var(--ind-w, 0px); transform: translateX(var(--ind-x, 0px)); opacity: var(--ind-on, 0); transition: transform var(--hc-mo-dur-slow) var(--hc-mo-ease), width var(--hc-mo-dur-slow) var(--hc-mo-ease), opacity var(--hc-mo-dur-fast) linear; pointer-events: none; }
+
+/* Compra confirmada: el check se dibuja y la barra avanza. */
+@keyframes hc-trazo-kf { from { stroke-dashoffset: 30; } to { stroke-dashoffset: 0; } }
+@keyframes hc-aro-kf { from { transform: scale(0.5); opacity: 0; } 60% { transform: scale(1.1); opacity: 1; } to { transform: none; opacity: 1; } }
+@keyframes hc-progreso-kf { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.hc-check-aro { animation: hc-aro-kf 600ms var(--hc-mo-ease) both; }
+.hc-check-trazo { stroke-dasharray: 30; animation: hc-trazo-kf 700ms var(--hc-mo-ease-io) 350ms both; }
+.hc-progreso { transform-origin: left; animation: hc-progreso-kf 1400ms var(--hc-mo-ease) 400ms both; }
+
+/* Contador de cifras: la cifra aparece con un leve ascenso. */
+.hc-cifra { font-variant-numeric: tabular-nums; }
+
+/* Paso de página en el marketplace: entra deslizando desde un lado con leve escala. Solo en `main` de MainLayout
+   (sin elementos fixed dentro: el transform movería su referencia). */
+@keyframes hc-pagina-lateral-kf { from { opacity: 0; transform: translateX(36px) scale(0.985); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .hc-pagina-lateral { animation: hc-pagina-lateral-kf var(--hc-mo-dur-slow) var(--hc-mo-ease) backwards; }
+}

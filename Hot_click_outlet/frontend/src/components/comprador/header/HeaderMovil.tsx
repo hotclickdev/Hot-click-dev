@@ -34,6 +34,7 @@ function HeaderMovilV2({ onBuscarConFoto }: HeaderMovilProps) {
           <ThemeToggle className="min-h-11 min-w-11" />
           <Link
             to="/carrito"
+            data-carrito-destino=""
             aria-label={t('comprador.header.carrito', { count: cantidadPedido })}
             className="relative flex size-11 items-center justify-center rounded-[12px] bg-hc-n-900 text-hc-n-0"
           >
@@ -99,6 +100,7 @@ function HeaderMovilClasico({ onBuscarConFoto }: HeaderMovilProps) {
           </Link>
           <Link
             to="/carrito"
+            data-carrito-destino=""
             aria-label={t('comprador.header.carrito', { count: cantidadPedido })}
             className="flex min-h-11 min-w-11 items-center justify-center"
           >

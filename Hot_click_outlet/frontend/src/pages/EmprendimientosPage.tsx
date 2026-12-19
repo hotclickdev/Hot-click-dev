@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, type ReactNode } from 'react'
+import TextoConCifra from '@/components/ui/CifraAnimada'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import IconoFigma from '@/components/comprador/IconoFigma'
@@ -146,7 +147,7 @@ export default function EmprendimientosPage() {
           {!loading && lista.length > 0 && (
             <>
               <p className="text-[13px] font-semibold leading-[normal] text-hc-n-600">
-                {t('emprendimientos.negocios', { count: filtrada.length })}
+                <TextoConCifra texto={t('emprendimientos.negocios', { count: filtrada.length })} valor={filtrada.length} />
               </p>
               {filtrada.length === 0 ? (
                 <p className="py-16 text-center text-sm text-hc-n-600">

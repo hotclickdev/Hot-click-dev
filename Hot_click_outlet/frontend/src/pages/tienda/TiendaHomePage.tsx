@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, type FormEvent, type ReactNode } from 'react'
+import TextoConCifra from '@/components/ui/CifraAnimada'
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router-dom'
 import IconoFigma from '@/components/comprador/IconoFigma'
@@ -126,7 +127,7 @@ export default function TiendaHomePage() {
         <section className="flex flex-col gap-3 pb-[6px] pt-5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:gap-4 lg:pb-0 lg:pt-0">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex items-center justify-between gap-3 lg:justify-start lg:gap-4">
-              <h2 className="font-display text-[17px] font-bold leading-[normal] text-hc-n-900 lg:text-[22px] lg:leading-7">{catalogoNuevo ? t('tienda.productos') : t('tienda.productosTotal', { total: totalProductos })}</h2>
+              <h2 className="font-display text-[17px] font-bold leading-[normal] text-hc-n-900 lg:text-[22px] lg:leading-7">{catalogoNuevo ? t('tienda.productos') : <TextoConCifra texto={t('tienda.productosTotal', { total: totalProductos })} valor={totalProductos} />}</h2>
               <VerPedidoEscritorio slug={slug as string} cantidad={totalItems()} total={totalImporte()} />
             </div>
             {!catalogoNuevo && !loadError && (

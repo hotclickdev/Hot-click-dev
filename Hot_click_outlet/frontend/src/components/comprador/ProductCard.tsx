@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import Chispas from '@/components/ui/Chispas'
 import { useRebote } from '@/hooks/useRebote'
 import { useTranslation } from 'react-i18next'
 import useWishlistStore from '@/store/wishlistStore'
@@ -57,7 +58,7 @@ export default function ProductCard({ product, className = '', priority = false,
 
   return (
     <article className={`hc-reveal hc-lift relative flex flex-col overflow-hidden rounded-[14px] border border-hc-n-200 bg-hc-n-0 ${className}`}>
-      <Link to={destino} state={{ product }} className={`relative block aspect-square ${fotoAlta ? 'max-sm:aspect-[4/5]' : ''} w-[calc(100%+2px)] shrink-0 overflow-hidden bg-hc-n-100`} tabIndex={-1} aria-hidden="true">
+      <Link to={destino} state={{ product }} className={`hc-zoom relative block aspect-square ${fotoAlta ? 'max-sm:aspect-[4/5]' : ''} w-[calc(100%+2px)] shrink-0 overflow-hidden bg-hc-n-100`} tabIndex={-1} aria-hidden="true">
         {foto ? (
           <ImagenLiviana src={foto} anchos={ANCHOS_TARJETA} sizes={SIZES_TARJETA} alt="" className="size-full object-cover" loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} />
         ) : (
@@ -84,6 +85,7 @@ export default function ProductCard({ product, className = '', priority = false,
         <span key={latido.key} className={`flex ${latido.className}`}>
           <IconoFigma src={esFavorito ? favoritoActivo : ICONOS_COMPRADOR.favorito} size={16} />
         </span>
+        {esFavorito && latido.key > 0 && <Chispas key={latido.key} />}
       </button>
       <div className="flex flex-col gap-[2px] p-[10px]">
         <Link to={destino} state={{ product }} className="line-clamp-2 min-h-[34px] text-[13px] font-medium leading-[17px] text-hc-n-900">
@@ -110,7 +112,8 @@ export default function ProductCard({ product, className = '', priority = false,
             onClick={() => agregar(product)}
             disabled={agotado}
             aria-label={t(cotizable ? 'comprador.tarjeta.solicitarEncargo' : 'comprador.tarjeta.agregar', { nombre })}
-            className="hc-press flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-hc-n-0 disabled:bg-hc-primary-boton-inactivo"
+            data-volar={cotizable ? undefined : ''}
+            className="hc-press hc-agregar flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-hc-n-0 disabled:bg-hc-primary-boton-inactivo"
           >
             <IconoFigma src={ICONOS_COMPRADOR.agregar} size={16} />
           </button>
