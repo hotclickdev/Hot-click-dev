@@ -29,6 +29,8 @@ public class PaymentNotificationsFacade {
     @Autowired(required = false) @org.springframework.context.annotation.Lazy
     private com.hotclick.service.telegram.TelegramCompradorAvisos telegramCompradorAvisos;
     @Autowired(required = false) private PostHogCaptureService postHogCaptureService;
+    /** Correo «tu dinero fue liberado» al negocio (apagado por defecto). Opcional: algunas pruebas no lo cablean. */
+    @Autowired(required = false) private com.hotclick.service.email.EntregaCorreoAviso entregaCorreoAviso;
     @Autowired(required = false) private com.hotclick.service.analytics.MetaConversionApiService metaConversionApiService;
     @Autowired(required = false) private com.hotclick.service.analytics.Ga4MeasurementProtocolService ga4MeasurementProtocolService;
 
@@ -89,8 +91,10 @@ public class PaymentNotificationsFacade {
     public void onCompradorConfirmoRecibido(Pedido pedido) {
         if (pedido == null || !com.hotclick.service.envio.EnvioPropio.esEntregaPropia(pedido)) return;
         if (AggregatorService.esCobroEnEfectivo(pedido)) return;
-        aggregatorService.acreditarVentaEnTransaccion(pedido);
-        aggregatorService.acreditarAjusteEnvioPropio(pedido);
+        long venta = aggregatorService.acreditarVentaEnTransaccion(pedido);
+        long ajuste = aggregatorService.acreditarAjusteEnvioPropio(pedido);
+        // G11: el correo «tu dinero fue liberado» solo sale si esta confirmación acreditó la venta (sale tras el commit).
+        if (venta > 0 && entregaCorreoAviso != null) entregaCorreoAviso.dineroLiberado(pedido, venta + ajuste);
     }
 
     /** true si la venta debe esperar a la entrega: pedido web con envío o retiro que todavía no está entregado. */
