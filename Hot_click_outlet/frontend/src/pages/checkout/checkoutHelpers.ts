@@ -1,6 +1,6 @@
 import { precioUnitarioEfectivo } from '@/utils/precioProducto'
 import { isValidEmail } from '@/utils/validators'
-import { formatTelefonoCR } from '@/utils/telefono'
+import { digitosTelefonoCR, formatTelefonoCR } from '@/utils/telefono'
 import { formatPrice } from '@/utils/format'
 import { TEXTO_TIEMPO_ENVIO } from '@/config/tiemposEnvio'
 import type { Id } from '@/types/api'
@@ -306,7 +306,7 @@ export function opcionesEnvio(bodegaRetiro: BodegaRetiro | null, envioPropio: { 
 }
 
 export function validatePhone(v: string, t: (key: string) => string): string {
-  const d = v.replace(/\D/g, '')
+  const d = digitosTelefonoCR(v)
   if (!v.trim()) return t('checkout.phoneRequired')
   if (d.length < 8) return t('checkout.phoneInvalid')
   return ''

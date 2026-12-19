@@ -189,12 +189,13 @@ export function ConsentimientoDatos({ marcado, onCambiar, error }: { marcado: bo
   const { t } = useTranslation()
   return (
     <label className={`flex cursor-pointer items-start gap-2 rounded-[12px] border p-3 leading-[normal] ${error && !marcado ? 'border-hc-danger' : 'border-hc-n-200'} bg-hc-n-0`}>
-      <input type="checkbox" checked={marcado} onChange={(e) => onCambiar(e.target.checked)} className="mt-[2px] size-4 shrink-0 accent-hc-blue-600" />
+      <input type="checkbox" checked={marcado} onChange={(e) => onCambiar(e.target.checked)} aria-invalid={error && !marcado ? true : undefined} aria-describedby={error && !marcado ? 'consentimiento-error' : undefined} className="mt-[2px] size-4 shrink-0 accent-hc-blue-600" />
       <span className="text-[11px] leading-[15px] text-hc-n-600">
         {t('checkout.f.consentimiento')}{' '}
         <Link to="/privacidad" target="_blank" rel="noopener noreferrer" className="font-semibold text-hc-blue-600">{t('checkout.f.politicaPrivacidad')}</Link>
         {' '}{t('checkout.f.consentimientoY')}{' '}
         <Link to="/cookies" target="_blank" rel="noopener noreferrer" className="font-semibold text-hc-blue-600">{t('checkout.f.politicaCookies')}</Link>.
+        {error && !marcado && <span id="consentimiento-error" role="alert" className="mt-1 block font-semibold text-hc-danger">{t('checkout.f.consentimientoRequerido')}</span>}
       </span>
     </label>
   )

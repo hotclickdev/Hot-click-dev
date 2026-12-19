@@ -1398,6 +1398,7 @@
       "envioVariaLinea": "Shipping varies",
       "consentimiento": "I authorize the processing of my data and its transfer to the seller for the sole purpose of coordinating delivery, in accordance with the",
       "consentimientoY": "and the",
+      "consentimientoRequerido": "Tick this box to be able to pay.",
       "politicaPrivacidad": "Privacy Policy",
       "politicaCookies": "Cookie Policy",
       "pagar": "Pay {{precio}}",
