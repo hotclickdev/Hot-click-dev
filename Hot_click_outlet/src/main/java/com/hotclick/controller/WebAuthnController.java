@@ -9,6 +9,7 @@ import com.hotclick.service.WebAuthnService;
 import com.hotclick.service.auth.AuthSupport;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -45,7 +46,8 @@ public class WebAuthnController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> registerStart(
             @RequestBody Map<String, String> body,
-            @RequestAttribute("authenticatedEmail") String email) {
+            Authentication authentication) {
+        String email = authentication.getName();
         try {
             String deviceName = body.getOrDefault("deviceName", "Llave de seguridad");
             String options = webAuthnService.startRegistration(email, deviceName);
@@ -59,7 +61,8 @@ public class WebAuthnController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> registerFinish(
             @RequestBody Map<String, String> body,
-            @RequestAttribute("authenticatedEmail") String email) {
+            Authentication authentication) {
+        String email = authentication.getName();
         try {
             String response   = body.get("response");
             String deviceName = body.getOrDefault("deviceName", "Llave de seguridad");
@@ -130,7 +133,8 @@ public class WebAuthnController {
 
     @GetMapping("/credentials")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> listCredentials(@RequestAttribute("authenticatedEmail") String email) {
+    public ResponseEntity<?> listCredentials(Authentication authentication) {
+        String email = authentication.getName();
         boolean tiene = webAuthnService.tieneCredenciales(email);
         return ResponseEntity.ok(Map.of("hasCredentials", tiene));
     }
