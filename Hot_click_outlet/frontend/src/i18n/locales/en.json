@@ -2133,7 +2133,32 @@
       },
       "guias": {
         "titulo": "Guides on each screen",
-        "texto": "When you open each tab we explain step by step what to do. It is not a one-time tour at the start."
+        "texto": "When you open each tab we explain step by step what to do. It is not a one-time tour at the start.",
+        "volverAVer": "Show this screen's guides again",
+        "bienvenida": {
+          "seller": "Welcome to your business",
+          "sellerNombre": "Welcome to your business, {{nombre}}",
+          "visitante": "Welcome to HotClick",
+          "visitanteNombre": "Welcome to HotClick, {{nombre}}",
+          "admin": "Welcome to the panel",
+          "adminNombre": "Welcome to the panel, {{nombre}}",
+          "sub": "Let's make it yours",
+          "textoSeller": "On each tab we show you step by step what to do. You can turn this off anytime from Options.",
+          "textoVisitante": "We show you how to search, fill your cart and pay. You can turn this off from My account.",
+          "textoAdmin": "We show you what you can do on each screen and where to click.",
+          "empezar": "Start guides",
+          "elegirModo": "Choose what I'll do",
+          "omitir": "Skip for now",
+          "modosTitulo": "What are you doing today?",
+          "modosSub": "Your role doesn't change: you only choose where to start.",
+          "volver": "Back"
+        },
+        "paso": {
+          "omitir": "Skip",
+          "listo": "Done",
+          "entendido": "Got it",
+          "siguiente": "Next"
+        }
       },
       "onboarding": {
         "titulo": "Your first step",
@@ -2142,7 +2167,22 @@
       },
       "opciones": {
         "titulo": "Options",
-        "subtitulo": "Your account settings"
+        "subtitulo": "Your account settings",
+        "filas": {
+          "perfil": "Edit profile",
+          "notificaciones": "Notifications",
+          "cobro": "My money",
+          "telegram": "Telegram",
+          "ayuda": "Help and support",
+          "consultas": "Ask Hot",
+          "bodegas": "My warehouses",
+          "recoleccion": "Pickup and delivery",
+          "negocio": "Your business details",
+          "plan": "Your plan",
+          "equipo": "My team",
+          "sucursales": "My branches",
+          "cerrarSesion": "Log out"
+        }
       },
       "pedido": {
         "confirmarEnvio": "Can you confirm you have already shipped this order?"
