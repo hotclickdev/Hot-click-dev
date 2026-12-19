@@ -44,7 +44,7 @@ Adicionalmente, HotClick utiliza los siguientes proveedores de servicios tecnol�
 
 | Proveedor | Dato compartido | Finalidad |
 | --- | --- | --- |
-| Stripe | Datos de pago | Procesamiento de transacciones (PCI-DSS) |
+| ONVO | Datos de pago | Procesamiento de transacciones (PCI-DSS) |
 | SendGrid | Correo electrónico | Notificaciones transaccionales |
 | Clerk | Correo, nombre | Autenticación social (Google, Microsoft, Apple) |
 | Correos de Costa Rica | Nombre, dirección | Entrega de envíos postales |

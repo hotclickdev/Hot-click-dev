@@ -94,9 +94,9 @@
 
 | Medio de pago | Plazo estimado |
 | --- | --- |
-| Tarjeta Stripe | Cinco (5) a diez (10) días hábiles, sujeto a los plazos del banco emisor |
+| Tarjeta (pasarela ONVO) | Normalmente algunos días hábiles; el tiempo en que se refleja depende del banco emisor |
 
-| SINPE Móvil | Uno (1) a tres (3) días hábiles |
+| SINPE Móvil | Gestión manual por HotClick con la pasarela; se confirma por correo electrónico cuando se completa |
 
 **Artículo 9. Confirmación.** HOTCLICK o el Vendedor, según corresponda, remitirán al Comprador una confirmación por correo electrónico una vez procesado el reembolso, indicando el monto acreditado y el medio de pago al que fue aplicado.
 
