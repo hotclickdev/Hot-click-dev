@@ -11,6 +11,7 @@ import { estadoDePedido, itemsDePedido, notificacionesDePedido, ESTADO_LABELS } 
 import type { PedidoCliente } from './pedidoHelpers'
 import { estadoPaquete } from './paquetePedido'
 import { nombreMetodoPago } from './textosPedido'
+import { rutaOpinar } from '../perfil/cuenta/cuentaHelpers'
 import {
   cantidadProductos, diasDeGarantia, envioDelPedido, mostrarPieAcciones, nombreTienda, paquetesEntregados, subtotalProductos,
   textoSinGuia, urlRastreo,
@@ -132,7 +133,7 @@ function PaqueteDetalle({ paquete, numero, total, pedidoNumero }: { paquete: Ped
         <Accion
           icono={<IcoEstrella size={15} />}
           texto={t('pedidoDetalle.opinar')}
-          to="/perfil?vista=opiniones"
+          to={rutaOpinar({ pedidoId: paquete.id })}
           activo={entregado}
           titulo={t('pedidoDetalle.opinarAntes')}
         />
