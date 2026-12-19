@@ -9,6 +9,7 @@ import AvisoFacturaHotclick from '@/prototipo/compartido/AvisoFacturaHotclick'
 import { RUTA_EMPRENDEDOR } from '../constants'
 import { consolaService } from '@/pages/plataforma/consola'
 import { RUTA_ONBOARDING_RAPIDO, onboardingPendiente } from '@/pages/plataforma/tiendaRapida'
+import GuiaTiendaLista from '@/features/guiaTienda/GuiaTiendaLista'
 import NegocioPertenenciaChip from '@/prototipo/compartido/NegocioPertenenciaChip'
 import OnboardingPrimeraVez from '@/prototipo/compartido/OnboardingPrimeraVez'
 import TarjetaTrialCard from '@/features/billing/TarjetaTrialCard'
@@ -48,6 +49,7 @@ export default function MenuPage() {
         <HeroMarca />
         <AvisoFaltaUbicacion className="mb-2" />
         <AvisoFacturaHotclick to={`${RUTA_EMPRENDEDOR}/opciones/cobro?tab=factura`} className="mb-2" />
+        <GuiaTiendaLista planPanel="emprendedor" basePath={RUTA_EMPRENDEDOR} />
         <OnboardingPrimeraVez rol="emprendedor" />
         <div className="mb-2 w-full empty:hidden"><TarjetaTrialCard /></div>
         <ListaStagger className="flex w-full flex-col gap-2">

@@ -10,6 +10,7 @@ import { useSellerPlan, useSellerRuta } from './SellerPlanContext'
 import { verSucursales } from './menuRoles'
 import OnboardingPrimeraVez from './OnboardingPrimeraVez'
 import AvisoFacturaHotclick from './AvisoFacturaHotclick'
+import GuiaTiendaLista from '@/features/guiaTienda/GuiaTiendaLista'
 import EntradaPagina from './motion/EntradaPagina'
 import { ListaStagger, ItemListaStagger } from './motion/ListaStagger'
 import { EASE_PREMIUM } from './motion/formularioMotionTokens'
@@ -53,6 +54,7 @@ export default function MenuPage() {
     <EntradaPagina>
       <div className="px-6 pt-6 empty:hidden md:px-12">
         <AvisoFacturaHotclick to={`${ruta('cobro')}?tab=factura`} />
+        <GuiaTiendaLista planPanel={plan.id} basePath={plan.basePath} />
       </div>
       <div className="flex min-h-[calc(100dvh-4rem)] flex-col items-center px-6 pb-8 pt-[90px] md:hidden">
         <HeroMenu badge={plan.badge} />

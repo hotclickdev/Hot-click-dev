@@ -2161,6 +2161,80 @@
           "siguiente": "Siguiente"
         }
       },
+      "guiaTienda": {
+        "titulo": "Dejá tu tienda lista",
+        "progreso": "{{hechos}} de {{total}} pasos",
+        "resumenSiguiente": "{{hechos}} de {{total}} · Siguiente: {{paso}}",
+        "resumenEspera": "{{hechos}} de {{total}} · Lo que sigue depende de HotClick",
+        "mostrar": "Guía de tu tienda: {{hechos}} de {{total}}. Tocá para verla",
+        "ocultar": "Ocultar guía",
+        "colapsar": "Ver menos",
+        "expandir": "Ver pasos",
+        "opcional": "Opcional",
+        "recomendado": "Recomendado",
+        "ir": "Ir",
+        "uso": "{{actual}} de {{max}} usados en tu plan",
+        "estado": {
+          "hecho": "Hecho",
+          "bloqueado": "Bloqueado"
+        },
+        "paso": {
+          "negocio": {
+            "titulo": "Creá tu negocio",
+            "texto": "Registrá tu negocio para tener tu panel."
+          },
+          "aprobacion": {
+            "titulo": "Esperá la aprobación",
+            "texto": "HotClick revisa tu negocio antes de mostrarlo."
+          },
+          "plan": {
+            "titulo": "Activá tu plan",
+            "texto": "Confirmá tu plan para poder vender."
+          },
+          "datos": {
+            "titulo": "Completá los datos del negocio",
+            "texto": "Nombre, contacto y categoría de tu tienda."
+          },
+          "producto": {
+            "titulo": "Subí tu primer producto",
+            "texto": "Con foto, precio y stock."
+          },
+          "entrega": {
+            "titulo": "Configurá cómo entregás",
+            "texto": "Cargá una bodega con su dirección."
+          },
+          "cobro": {
+            "titulo": "Registrá dónde cobrás",
+            "texto": "Tu cuenta SINPE o IBAN para recibir tus ganancias."
+          },
+          "publicar": {
+            "titulo": "Publicá tu tienda",
+            "texto": "Hacela visible para que te compren."
+          },
+          "equipo": {
+            "titulo": "Invitá a tu equipo",
+            "texto": "Para que te ayuden con la caja y los pedidos."
+          },
+          "venta": {
+            "titulo": "Hacé tu primera venta",
+            "texto": "Desde la caja o con un pedido de tu tienda."
+          }
+        },
+        "bloqueo": {
+          "publicarSinProducto": "Subí al menos un producto para publicar tu tienda.",
+          "publicarSinAprobacion": "Todavía no podemos mostrar tu tienda. Esperá la aprobación.",
+          "membresiaSinPagar": "Tu tienda está lista, pero todavía no podés vender. Activá tu plan para empezar."
+        },
+        "nota": {
+          "pendienteAprobacion": "Estamos revisando tu negocio. Mientras tanto podés cargar productos.",
+          "rechazado": "Tu negocio no fue aprobado. Escribinos por WhatsApp y lo vemos.",
+          "suspendido": "Tu negocio está suspendido. Escribinos por WhatsApp para resolverlo.",
+          "membresia": "Prepará la tienda, pero no podés vender hasta activar tu plan.",
+          "cobroNoBloquea": "Podés vender ya. Para retirar tu dinero registrá tu cuenta SINPE o IBAN.",
+          "cobroEnRevision": "Estamos verificando tu cuenta. Te avisamos apenas esté lista.",
+          "topeProductos": "Llegaste al límite de productos de tu plan. Pasate a un plan mayor para subir más."
+        }
+      },
       "onboarding": {
         "titulo": "Tu primer paso",
         "texto": "Subí un producto, revisá pedidos y abrí la caja cuando estés listo para vender.",
