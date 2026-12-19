@@ -64,6 +64,7 @@ class ReembolsoCierraRetencionTest {
         when(pagoRepository.findTopByPedidoId(7L)).thenReturn(Optional.of(pago));
         when(pagoRepository.findById(70L)).thenReturn(Optional.of(pago));
         when(retencionRepo.findByPedidoId(7L)).thenReturn(Optional.of(retencion));
+        when(onvo.reembolsable(anyString())).thenReturn(true);
         doReturn(Map.of("id", SESION, "paymentIntentId", INTENT)).when(onvo).obtenerCheckoutSession(SESION);
         doReturn(Map.of("id", INTENT, "status", "succeeded", "amount", 1_500_000, "currency", "CRC"))
             .when(onvo).obtenerPaymentIntent(INTENT);
