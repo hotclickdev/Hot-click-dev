@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-mLJZMeD4.js";function t(){return e()}export{t};
