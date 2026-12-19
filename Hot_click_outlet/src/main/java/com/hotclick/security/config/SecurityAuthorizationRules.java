@@ -250,6 +250,7 @@ final class SecurityAuthorizationRules {
             .requestMatchers(POST, "/api/empresa/perfil/portada").hasAnyRole(Constants.ROL_EMPRENDEDOR, Constants.ROL_ADMIN)
             // Gestión de equipo — accesible para EMPRENDEDOR de la misma empresa
             .requestMatchers(GET,    "/api/empresa/equipo").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
+            .requestMatchers(GET,    "/api/empresa/equipo/invitaciones").hasRole(Constants.ROL_EMPRENDEDOR)
             .requestMatchers(POST,   "/api/empresa/equipo").hasRole(Constants.ROL_EMPRENDEDOR)
             .requestMatchers(PUT,    "/api/empresa/equipo/*/rol").hasRole(Constants.ROL_EMPRENDEDOR)
             .requestMatchers(DELETE, "/api/empresa/equipo/*").hasRole(Constants.ROL_EMPRENDEDOR)

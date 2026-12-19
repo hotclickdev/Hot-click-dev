@@ -44,6 +44,27 @@ public class EquipoService {
     }
 
     /**
+     * R-019: invitaciones pendientes del negocio para que el dueño las vea en «Mi Equipo». Nunca devuelve el token
+     * ni su hash: solo nombre, correo, rol y vencimiento. El llamador debe haber verificado que puede gestionar
+     * {@code empresaId}.
+     */
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> listarInvitacionesPendientes(Long empresaId) {
+        return invitacionRepository.listarPendientes(empresaId, LocalDateTime.now(Constants.ZONA_CR)).stream()
+            .map(i -> {
+                Map<String, Object> r = new HashMap<>();
+                r.put("id", i.getId());
+                r.put("nombre", i.getNombre());
+                r.put("correo", i.getCorreo());
+                r.put("rolEnEmpresa", i.getRolEnEmpresa());
+                r.put("venceEn", i.getVenceEn());
+                r.put("fechaCreacion", i.getFechaCreacion());
+                return r;
+            })
+            .toList();
+    }
+
+    /**
      * Invita al equipo de {@code empresaId}. NUNCA agrega al miembro ni crea el Usuario: solo emite una invitación
      * pendiente de un solo uso que la persona acepta con el enlace del correo. El resultado es indistinguible para
      * quien invita (exista o no la cuenta, ya sea miembro, esté suspendida/inactiva o en el tope de negocios): en esos casos no

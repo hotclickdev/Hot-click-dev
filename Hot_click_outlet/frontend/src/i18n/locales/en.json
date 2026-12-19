@@ -4760,6 +4760,7 @@
     "enviarA": "Ship to",
     "guiaTitulo": "Correos CR tracking number",
     "guiaAyuda": "Take the package to any Correos branch and copy the tracking number from the receipt. The customer receives an email with the tracking.",
+    "guiaSinGuia": "Without a tracking number the customer gets no tracking email and the order is only marked as Shipped.",
     "marcar": "Mark as dispatched",
     "guardando": "Saving…",
     "error": "The order could not be marked as shipped.",
@@ -5503,6 +5504,17 @@
       "entregado": "Delivered",
       "cancelado": "Cancelled"
     }
+  },
+  "equipoPanel": {
+    "pendientesTitulo": "Pending invitations",
+    "pendientesAyuda": "They have not accepted yet. They appear in the team once they accept.",
+    "vence": "Expires on {{fecha}}",
+    "cambiarRol": "Change role",
+    "guardar": "Save",
+    "cancelar": "Cancel",
+    "rolActualizado": "Role updated",
+    "rolError": "Could not change the role",
+    "rolDe": "Role of {{nombre}}"
   },
   "equipoRoles": {
     "PROPIETARIO": { "label": "Owner", "desc": "The whole business: plan, money, tax details and team" },

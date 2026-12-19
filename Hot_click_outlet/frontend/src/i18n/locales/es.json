@@ -4760,6 +4760,7 @@
     "enviarA": "Enviar a",
     "guiaTitulo": "Número de guía de Correos CR",
     "guiaAyuda": "Llevá el paquete a cualquier sucursal de Correos y copiá la guía del comprobante. El cliente recibe un correo con el seguimiento.",
+    "guiaSinGuia": "Sin guía, el cliente no recibe el seguimiento por correo y el pedido solo pasa a «Enviado».",
     "marcar": "Marcar como despachado",
     "guardando": "Guardando…",
     "error": "No se pudo marcar el pedido como enviado.",
@@ -5503,6 +5504,17 @@
       "entregado": "Entregado",
       "cancelado": "Cancelado"
     }
+  },
+  "equipoPanel": {
+    "pendientesTitulo": "Invitaciones pendientes",
+    "pendientesAyuda": "Aún no aceptaron. Aparecen en el equipo cuando acepten.",
+    "vence": "Vence el {{fecha}}",
+    "cambiarRol": "Cambiar rol",
+    "guardar": "Guardar",
+    "cancelar": "Cancelar",
+    "rolActualizado": "Rol actualizado",
+    "rolError": "No se pudo cambiar el rol",
+    "rolDe": "Rol de {{nombre}}"
   },
   "equipoRoles": {
     "PROPIETARIO": { "label": "Dueño", "desc": "Todo el negocio: plan, dinero, datos fiscales y equipo" },

@@ -38,9 +38,14 @@ export function pagaAlRetirar(estado?: string | null, datos?: DatosEntregaPedido
     && normalizar(datos?.metodoEnvio) === 'RETIRO_EN_TIENDA'
 }
 
-/** Pedido con retiro en tienda (`Constants.ENVIO_RETIRO` en el backend). */
+/**
+ * Pedido con retiro en tienda: `RETIRO_EN_TIENDA` (`Constants.ENVIO_RETIRO`, checkout y caja) o `RETIRO`
+ * (tienda propia y pedidos manuales). Ninguno viaja por Correos, así que no se pide guía.
+ */
+const METODOS_RETIRO: ReadonlySet<string> = new Set(['RETIRO_EN_TIENDA', 'RETIRO'])
+
 export function esRetiroEnTienda(datos?: DatosEntregaPedido): boolean {
-  return normalizar(datos?.metodoEnvio) === 'RETIRO_EN_TIENDA'
+  return METODOS_RETIRO.has(normalizar(datos?.metodoEnvio))
 }
 
 /**

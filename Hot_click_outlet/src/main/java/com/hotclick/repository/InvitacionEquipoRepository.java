@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 public interface InvitacionEquipoRepository extends JpaRepository<InvitacionEquipo, Long> {
@@ -20,6 +21,14 @@ public interface InvitacionEquipoRepository extends JpaRepository<InvitacionEqui
         """)
     long contarPendientesExcluyendoCorreo(@Param("empresaId") Long empresaId, @Param("correo") String correo,
                                           @Param("ahora") LocalDateTime ahora);
+
+    /** R-019: invitaciones vivas (sin usar, sin revocar, no vencidas) del negocio, la más reciente primero. */
+    @Query("""
+        SELECT i FROM InvitacionEquipo i WHERE i.empresa.id = :empresaId
+          AND i.usadoEn IS NULL AND i.revocadoEn IS NULL AND i.venceEn > :ahora
+        ORDER BY i.fechaCreacion DESC
+        """)
+    List<InvitacionEquipo> listarPendientes(@Param("empresaId") Long empresaId, @Param("ahora") LocalDateTime ahora);
 
     /** Invalida la invitación viva anterior del mismo correo y negocio (un solo uso vigente). */
     @Modifying(flushAutomatically = true)
