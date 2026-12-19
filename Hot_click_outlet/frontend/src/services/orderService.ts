@@ -11,6 +11,7 @@ export const orderService = {
   getPending: () => api.get('/pedidos/pendientes'),
   getDespacho: (id: Id) => api.get(`/pedidos/${id}/despacho`),
   updateStatus: (id: Id, estado: string, nota?: string | null) => api.put(`/pedidos/${id}/estado`, { estado, nota: nota || null }),
+  marcarEntregadoNegocio: (id: Id) => api.post(`/pedidos/${id}/marcar-entregado`),
   asignarGuia:  (id: Id, numeroGuia: string) => api.put(`/pedidos/${id}/guia`, { numeroGuia }),
   procesarEnvio:(id: Id, guia: string, costoEnvio: number) => api.put(`/pedidos/${id}/envio`, { guia, costoEnvio }),
   delete: (id: Id) => api.delete(`/pedidos/${id}`),

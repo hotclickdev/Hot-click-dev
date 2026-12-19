@@ -79,7 +79,7 @@ export default function DetallePedidoPage() {
 
   return (
     <EmprendedorPageFrame titulo={puedeDespachar(pedido.estado) && !entregaEnTienda(pedido.estado, pedido) ?t('despacho.titulo') : `Pedido #${pedido.id}`} volverA={`${RUTA_EMPRENDEDOR}/pedidos`}>
-      <DespacharPedidoVista pedido={pedido} guia={guia} onGuia={setGuia} marcando={marcando} error={errorMarca} onMarcar={() => void marcarEnviado()} onEntregar={() => void marcarEntregado()} onCancelar={() => void cambiar(cancelarPedidoVendedorApi)} onConfirmarPago={() => void cambiar(confirmarPagoVendedorApi)} />
+      <DespacharPedidoVista pedido={pedido} guia={guia} onGuia={setGuia} marcando={marcando} error={errorMarca} onMarcar={() => void marcarEnviado()} onEntregar={() => void marcarEntregado()} onCancelar={() => void cambiar(cancelarPedidoVendedorApi)} onConfirmarPago={() => void cambiar(confirmarPagoVendedorApi)} onEntregado={() => navigate(`${RUTA_EMPRENDEDOR}/pedidos`)} />
     </EmprendedorPageFrame>
   )
 }

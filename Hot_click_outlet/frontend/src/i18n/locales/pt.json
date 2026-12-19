@@ -5642,6 +5642,14 @@
       "errorCarga": "Não foi possível carregar os pedidos de garantia"
     }
   },
+  "entregaNegocio": {
+    "marcar": "Marcar como entregue",
+    "pregunta": "Você confirma que o cliente já recebeu este pedido? Isso encerra a entrega e não pode ser desfeito.",
+    "confirmar": "Sim, marcar como entregue",
+    "cancelar": "Cancelar",
+    "guardando": "Salvando…",
+    "error": "Não foi possível marcar o pedido como entregue."
+  },
   "retiroTienda": {
     "recibidoPorCliente": "Pedido retirado pelo cliente"
   },

@@ -5639,6 +5639,14 @@
       "errorCarga": "Warranty requests could not be loaded"
     }
   },
+  "entregaNegocio": {
+    "marcar": "Mark as delivered",
+    "pregunta": "Do you confirm the customer already received this order? This closes the delivery and cannot be undone.",
+    "confirmar": "Yes, mark as delivered",
+    "cancelar": "Cancel",
+    "guardando": "Saving…",
+    "error": "The order could not be marked as delivered."
+  },
   "retiroTienda": {
     "recibidoPorCliente": "Order picked up by the customer"
   },
