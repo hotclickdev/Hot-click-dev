@@ -75,7 +75,7 @@ public class AuthElevarAdminHandler {
                 return rechazo(403, MSG_NO_DISPONIBLE);
             }
             Long userId = jwtUtil.extractUserId(jwt);
-            Optional<Usuario> opt = usuarioService.buscarPorId(userId);
+            Optional<Usuario> opt = usuarioService.buscarPorIdConRoles(userId);
             if (opt.isEmpty()) {
                 return rechazo(401, "Credenciales inválidas");
             }
@@ -96,6 +96,8 @@ public class AuthElevarAdminHandler {
             if (porFallos != null) return new Contexto(null, porFallos);
             return new Contexto(usuario, null);
         } catch (RuntimeException e) {
+            // Solo la clase: nunca mensajes ni datos de la cuenta (un 401 mudo escondio un LazyInitializationException).
+            log.warn("[elevar] validación fallida: {}", e.getClass().getSimpleName());
             return rechazo(401, "Token expirado o inválido");
         }
     }
