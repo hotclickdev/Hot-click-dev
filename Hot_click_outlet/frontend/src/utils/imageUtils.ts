@@ -158,3 +158,67 @@ export function getResponsiveImage(
     srcSet: lista.map((a) => `${proxyUrl(path, { width: a, quality })} ${a}w`).join(', '),
   }
 }
+
+// ── Miniaturas (dos tamaños) ──────────────────────────────────────────────────────────────
+
+const UNSPLASH_HOST = 'images.unsplash.com'
+/** Ancho de la miniatura WebP que genera el navegador al subir (`MAX_LADO_MINIATURA`). */
+export const ANCHO_MINIATURA = 480
+const SUFIJO_MINIATURA = '_t.webp'
+/** Solo las fotos de producto en WebP tienen miniatura (`ImageModerationService` guarda `<clave>_t.webp` solo para `productos/<uuid>.webp`). */
+const CLAVE_CON_MINIATURA = /^productos\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/i
+
+/**
+ * Miniatura por convención de nombre para una foto del bucket subida en WebP: `<clave>.webp` → `<clave>_t.webp`.
+ * Devuelve `null` si la URL no es del bucket propio o es una foto antigua (JPG/PNG), que no tiene miniatura.
+ * Conserva la URL pública directa (el bucket está en la CSP); no pasa por /api/img.
+ */
+export function urlMiniaturaBucket(url?: string | null): string | null {
+  if (!url) return null
+  const key = extractBucketPath(url)
+  if (!key || !CLAVE_CON_MINIATURA.test(key)) return null
+  const corte = url.search(/[?#]/)
+  const base = corte === -1 ? url : url.substring(0, corte)
+  const resto = corte === -1 ? '' : url.substring(corte)
+  if (!/\.webp$/i.test(base)) return null
+  return base.slice(0, -'.webp'.length) + SUFIJO_MINIATURA + resto
+}
+
+/**
+ * URL liviana de una foto para tarjetas y listados:
+ *  - Unsplash: añade `fm=webp&w=<ancho>&q=70&auto=format&fit=crop` (sin pisar parámetros que ya tenga).
+ *  - Bucket de HotClick (foto WebP): la miniatura por convención; si no existe, quien la usa cae a la original con
+ *    `onError` (ver `ImagenLiviana`).
+ *  - Cualquier otra URL, o una foto antigua del bucket: la misma URL.
+ */
+export function urlMiniatura(url: string | null | undefined, ancho: number = ANCHO_MINIATURA): string {
+  if (!url) return ''
+  try {
+    const u = new URL(url)
+    if (u.protocol === 'https:' && u.hostname === UNSPLASH_HOST) {
+      const defecto: Array<[string, string]> = [['fm', 'webp'], ['w', String(ancho)], ['q', '70'], ['auto', 'format'], ['fit', 'crop']]
+      for (const [k, v] of defecto) if (!u.searchParams.has(k)) u.searchParams.set(k, v)
+      return u.toString()
+    }
+  } catch {
+    return url
+  }
+  return urlMiniaturaBucket(url) ?? url
+}
+
+/** `src` y `srcSet` para unsplash en varios anchos (mismo criterio que `urlMiniatura`). */
+export function srcSetUnsplash(url: string, anchos: readonly number[]): string | undefined {
+  try {
+    if (new URL(url).hostname !== UNSPLASH_HOST) return undefined
+  } catch {
+    return undefined
+  }
+  return [...new Set(anchos)].sort((a, b) => a - b).map((a) => {
+    const u = new URL(url)
+    u.searchParams.set('w', String(a))
+    for (const [k, v] of [['fm', 'webp'], ['q', '70'], ['auto', 'format'], ['fit', 'crop']] as const) {
+      if (!u.searchParams.has(k)) u.searchParams.set(k, v)
+    }
+    return `${u.toString()} ${a}w`
+  }).join(', ')
+}

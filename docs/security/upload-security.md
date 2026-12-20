@@ -197,3 +197,19 @@ Si ningún formato coincide con los bytes reales → `IllegalArgumentException`.
 - **Texto dentro de la imagen:** Google Vision `TEXT_DETECTION` en la misma llamada que SafeSearch. Texto con
   forma de instrucción, teléfono/WhatsApp/SINPE/correo o enlace web manda la foto a revisión del admin.
   Se guardan solo las categorías, nunca el texto (`HOTCLICK_MODERACION_TEXTO_EN_IMAGEN`).
+
+---
+
+## WebP y miniaturas (2026-12)
+
+- El navegador convierte las fotos a WebP (máx. 1600 px, calidad 0,8; respaldo JPEG/PNG si no hay soporte).
+- El servidor no re-codifica un WebP estático (no hay escritor WebP en Java): `WebpInspector` valida el contenedor RIFF
+  (firma, tamaños de chunks, dimensiones VP8/VP8L/VP8X, tope de 12000 px y 40 MP, sin decodificar) y lo reconstruye con
+  una lista blanca de chunks (`VP8X`, `ALPH`, `VP8 `, `VP8L`, `ICCP`): EXIF, XMP, chunks desconocidos y bytes
+  sobrantes después del RIFF se descartan. WebP animado y GIF siguen pasando a un cuadro estático PNG/JPG.
+- Miniatura (~480 px): viaja en la misma petición de `POST /api/productos/imagen` (parte `thumb`, opcional), pasa por el
+  mismo filtro de imágenes que la foto grande y se guarda como `<uuid>_t.webp` junto a ella (convención de nombre, sin
+  cambios en la base de datos). Ver la fila `webp-subida` de `amenazas-activas.md`.
+- Antes de guardar, el WebP estático se decodifica una vez y se comprueba que sus dimensiones coincidan con la cabecera.
+- Moderación: `AnalizadorImagen` decodifica el WebP con el lector TwelveMonkeys y manda JPEG a Claude y SafeSearch;
+  la moderación no depende del formato guardado.

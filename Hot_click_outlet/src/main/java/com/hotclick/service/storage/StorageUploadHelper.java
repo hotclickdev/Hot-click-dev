@@ -239,6 +239,18 @@ public class StorageUploadHelper {
         return StorageUrlHelper.urlPublica(publicUrl, path);
     }
 
+    /**
+     * Guarda en el bucket público bytes que ya validó quien llama (miniatura WebP), bajo la clave indicada.
+     * La clave sigue la convención de {@link StorageUrlHelper#claveMiniatura}.
+     */
+    public void subirPublicoConClave(byte[] bytes, String key, String contentType, String bucket) {
+        validarClave(key);
+        if (bytes == null || bytes.length == 0 || bytes.length > MAX_FOTO_BYTES) {
+            throw new IllegalArgumentException("La imagen está vacía o supera 10 MB");
+        }
+        s3Client.putObject(requestPublico(bucket, key, contentType), RequestBody.fromBytes(bytes));
+    }
+
     // ── Archivos grandes (videos del espacio de contenido) ────────────────────
 
     /** Sube un archivo del disco tal cual (sin leerlo entero en memoria). Público = con ACL pública si el proveedor la usa. */

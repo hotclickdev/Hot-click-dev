@@ -182,7 +182,9 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         Map.entry("/api/public/shopping-assistant/search-by-image",   new Limit(5,   60)),
         Map.entry("/api/public/shopping-assistant/feedback",          new Limit(20,  60)),
         Map.entry("/api/public/solicitud-especial",                   new Limit(5,   60)),
-        Map.entry("/api/admin/ai/chat",                               new Limit(20,  60))
+        Map.entry("/api/admin/ai/chat",                               new Limit(20,  60)),
+        // Subida de foto de producto (con miniatura opcional): cada una decodifica y analiza imágenes.
+        Map.entry("/api/productos/imagen",                            new Limit(30,  60))
     );
 
     // Prefix-based limits for paths with variables (e.g. /api/pedidos/123/notificar).

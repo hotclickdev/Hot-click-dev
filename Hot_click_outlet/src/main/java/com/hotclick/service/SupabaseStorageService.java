@@ -284,6 +284,11 @@ public class SupabaseStorageService {
         return clave.isBlank() || clave.contains("..") ? null : clave;
     }
 
+    /** Guarda una miniatura WebP ya validada en el bucket público. */
+    public void subirMiniaturaPublica(byte[] bytes, String claveMiniatura) {
+        uploadHelper.subirPublicoConClave(bytes, claveMiniatura, "image/webp", bucket);
+    }
+
     /** Prefijo de las URLs públicas del bucket (sin barra final), o vacío si no está configurado. */
     public String prefijoUrlPublica() {
         return publicUrl == null ? "" : com.hotclick.service.storage.StorageUrlHelper.sinBarraFinal(publicUrl);

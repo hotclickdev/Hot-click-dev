@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 import IconoFigma from '@/components/comprador/IconoFigma'
 import directorioChevron from '@/assets/figma/tienda/directorio-chevron.svg'
 import { inicialesNegocio } from '@/pages/tienda/tiendaHelpers'
@@ -18,7 +19,7 @@ function LogoNegocio({ nombre, logoUrl, indice }: { nombre: string; logoUrl?: st
   if (logoUrl && !falla) {
     return (
       <span aria-hidden="true" className={`${base} bg-hc-n-100`}>
-        <img src={logoUrl} alt="" width={48} height={48} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFalla(true)} className="size-full object-cover" />
+        <ImagenLiviana src={logoUrl} anchos={[96, 144]} sizes="48px" alt="" width={48} height={48} referrerPolicy="no-referrer" onError={() => setFalla(true)} className="size-full object-cover" />
       </span>
     )
   }

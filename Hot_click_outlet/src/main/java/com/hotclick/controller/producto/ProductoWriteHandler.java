@@ -140,8 +140,8 @@ public class ProductoWriteHandler {
         return ResponseEntity.ok(ResponseDTO.success(result.mensaje(), result.data()));
     }
 
-    public ResponseEntity<ResponseDTO> subirImagen(MultipartFile file) {
-        return deleteImagenHandler.subirImagen(file);
+    public ResponseEntity<ResponseDTO> subirImagen(MultipartFile file, MultipartFile thumb) {
+        return deleteImagenHandler.subirImagen(file, thumb);
     }
 
     public ResponseEntity<ResponseDTO> eliminarProducto(Long id) {

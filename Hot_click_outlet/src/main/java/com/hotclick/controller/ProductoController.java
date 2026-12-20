@@ -158,8 +158,9 @@ public class ProductoController {
     }
 
     @PostMapping("/imagen")
-    public ResponseEntity<ResponseDTO> subirImagen(@RequestParam("file") MultipartFile file) {
-        return writeHandler.subirImagen(file);
+    public ResponseEntity<ResponseDTO> subirImagen(@RequestParam("file") MultipartFile file,
+                                                   @RequestParam(value = "thumb", required = false) MultipartFile thumb) {
+        return writeHandler.subirImagen(file, thumb);
     }
 
     @DeleteMapping("/{id}")

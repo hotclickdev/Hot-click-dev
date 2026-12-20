@@ -159,6 +159,77 @@ public class ImageModerationService {
         return subirActivo(bytes, ext, carpeta, origen, () -> storage.subirImagen(file, carpeta), contextoDe(origen, negocioModa));
     }
 
+    /** Tope de la miniatura que viaja junto a la foto grande. */
+    static final int MAX_BYTES_MINIATURA = 150 * 1024;
+    static final int MAX_LADO_MINIATURA = 640;
+
+    /**
+     * Foto grande y, opcionalmente, su miniatura WebP (~480 px) en la MISMA subida: misma sesión, mismo negocio y el
+     * mismo filtro de imágenes para las dos. La miniatura se guarda junto a la grande como {@code <clave>_t.webp}
+     * (convención de nombre, sin columna nueva) solo si la grande quedó publicada como WebP y la miniatura también
+     * quedó aprobada; si la grande queda en revisión o la miniatura no es aprobada, se descarta (las tarjetas usan la
+     * grande por el proxy). Si el filtro rechaza cualquiera de las dos, no se guarda ninguna. La miniatura nunca hace
+     * fallar la subida de la grande por un error de almacenamiento.
+     */
+    public String subirPublicaConMiniatura(MultipartFile file, MultipartFile thumb, String carpeta, String origen)
+            throws IOException {
+        if (thumb == null || thumb.isEmpty()) return subirPublica(file, carpeta, origen);
+        byte[] mini = validarMiniatura(thumb);
+        String modoOrigen = modoEfectivo(origen);
+        boolean miniAprobada = true;
+        if (MODO_ACTIVO.equals(modoOrigen)) miniAprobada = miniaturaAprobada(mini, carpeta, origen);
+        String url = subirPublica(file, carpeta, origen);
+        if (!miniAprobada || esUrlEnRevision(url)) return url;
+        try {
+            String clave = storage.claveDeUrlPublica(url);
+            String claveMini = StorageUrlHelper.claveMiniatura(clave);
+            if (claveMini == null || !clave.startsWith(carpeta + "/")) return url;
+            storage.subirMiniaturaPublica(mini, claveMini);
+            if (MODO_SOMBRA.equals(modoOrigen)) {
+                registrarSombra(mini, "webp", carpeta, origen, storage.prefijoUrlPublica() + "/" + claveMini);
+            }
+        } catch (Exception e) {
+            log.warn("[moderacion-imagen] no se guardó la miniatura: {}", e.getClass().getSimpleName());
+        }
+        return url;
+    }
+
+    /** WebP estático, pequeño, validado y limpio (ver {@link StorageImageValidator#normalizar}). */
+    private byte[] validarMiniatura(MultipartFile thumb) throws IOException {
+        if (thumb.getSize() > MAX_BYTES_MINIATURA) throw new IllegalArgumentException("La miniatura es demasiado pesada");
+        byte[] bytes = VALIDADOR.validarArchivo(thumb);
+        if (!"webp".equals(StorageUrlHelper.obtenerExtension(thumb.getOriginalFilename()))) {
+            throw new IllegalArgumentException("La miniatura debe ser WebP");
+        }
+        var limpia = VALIDADOR.normalizar(bytes, "webp");
+        if (!"webp".equals(limpia.extension())) throw new IllegalArgumentException("La miniatura no puede ser animada");
+        var info = com.hotclick.service.storage.WebpInspector.inspeccionar(limpia.bytes());
+        if (Math.max(info.ancho(), info.alto()) > MAX_LADO_MINIATURA) {
+            throw new IllegalArgumentException("La miniatura es demasiado grande");
+        }
+        return limpia.bytes();
+    }
+
+    /**
+     * Modo activo: la miniatura pasa por el analizador antes de publicar la grande. Rechazada → la evidencia queda en
+     * privado y se corta toda la subida ({@link ImagenRechazadaException}); en duda → solo se descarta la miniatura.
+     */
+    private boolean miniaturaAprobada(byte[] mini, String carpeta, String origen) {
+        ImagenModerada fila = nuevaFila(mini, "webp", carpeta, origen, MODO_ACTIVO);
+        AnalizadorImagen.Veredicto v = veredictoPrevioOAnalizar(fila.getSha256(), mini, timeoutActivoMs);
+        aplicarVeredicto(fila, v);
+        if (ImagenModerada.APROBADA.equals(v.estado())) return true;
+        if (ImagenModerada.RECHAZADA.equals(v.estado())) {
+            String clave = storage.subirCuarentena(mini, "webp");
+            fila.setClaveCuarentena(clave);
+            fila.setExtension(extensionDeClave(clave, fila.getExtension()));
+            guardarConEvento(fila, ACTOR_SISTEMA, fila.getEstado(), v.motivo(), v);
+            alertarRechazoGrave(fila);
+            throw new ImagenRechazadaException(v.motivo());
+        }
+        return false;
+    }
+
     /** Foto del espacio de contenido de una tienda: modo activo y política v3. */
     public String subirContenido(MultipartFile file, boolean negocioModa) throws IOException {
         return subirPublica(file, CARPETA_CONTENIDO, ORIGEN_CONTENIDO, negocioModa);
