@@ -84,11 +84,12 @@ class ImageModerationServiceTest {
     /** El analizador responde según sea la miniatura (WebP) o la foto grande (PNG del test). */
     private void veredictos(String estadoMini, String estadoGrande) throws Exception {
         int largoMini = miniatura().getBytes().length;
-        when(analizador.analizar(any(), anyLong())).thenAnswer(inv -> {
+        // doAnswer: re-stubbear con when(...) ejecutaría la respuesta anterior con argumentos null.
+        doAnswer(inv -> {
             byte[] b = inv.getArgument(0);
             String e = b.length == largoMini ? estadoMini : estadoGrande;
             return new AnalizadorImagen.Veredicto(e, ImagenModerada.APROBADA.equals(e) ? null : "motivo", "{}", 5);
-        });
+        }).when(analizador).analizar(any(), anyLong());
     }
 
     @Test
