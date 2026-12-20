@@ -239,6 +239,11 @@ public class PedidoController {
             return pedidoTenantResponder.conAcceso(id, "Estado actualizado",
                 existente -> {
                     String anterior = existente.getEstadoPedido();
+                    com.hotclick.service.pedido.PedidoEstadoMaquina.verificarCierreManualCorreos(
+                        existente.getMetodoEnvio(),
+                        com.hotclick.service.pedido.PedidoEstadoMaquina.normalizarActual(anterior),
+                        estado.trim().toUpperCase(java.util.Locale.ROOT), existente.getNumeroGuia(),
+                        pedidoAccessGuard.isAdmin());
                     Pedido resultado = pedidoService.cambiarEstado(existente.getId(), estado, nota, referencia);
                     // SEC-05: el cambio de estado queda auditado para cualquier rol, no solo ADMIN.
                     auditoriaAdminRegistroService.registrar("PEDIDO_CAMBIO_ESTADO", "PEDIDO",
