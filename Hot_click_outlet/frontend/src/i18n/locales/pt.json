@@ -2326,6 +2326,7 @@
     "titulo": "Meus pedidos",
     "volver": "Voltar",
     "factura": {
+      "aviso": "Estes dados são compartilhados com a loja que vendeu o produto, apenas para emitir sua fatura eletrônica (Lei 8968).",
       "pedir": "Pedir fatura eletrônica",
       "hasta": "até {{fecha}}",
       "cedula": "Documento de identidade",

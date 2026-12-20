@@ -74,6 +74,7 @@ export default function PedirFacturaPaquete({ paquete }: { paquete: PedidoClient
   }
   return (
     <form onSubmit={enviar} className="flex flex-col gap-[8px]" aria-label={t('misPedidos.factura.pedir')} noValidate>
+      <p className="text-[12px] leading-[16px] text-hc-n-600">{t('misPedidos.factura.aviso')}</p>
       <label className="flex flex-col gap-[4px] text-[12px] text-hc-n-600">
         {t('misPedidos.factura.cedula')}
         <input className={CAMPO} inputMode="numeric" autoComplete="off" value={valores.cedula} aria-invalid={errores.cedula === true}

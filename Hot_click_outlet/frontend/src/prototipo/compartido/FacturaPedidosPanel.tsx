@@ -39,6 +39,11 @@ function Fila({ o, onSubido }: Readonly<{ o: ObligacionNegocio; onSubido: () => 
         <span className="font-semibold text-hc-n-900">Pedido {o.numeroPedido ?? o.id}</span>
         <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${TONO[tonoEstadoPedido(o.estado)]}`}>{etiquetaEstadoPedido(o.estado)}</span>
       </div>
+      {o.receptor && (
+        <p className="text-sm text-hc-n-900">
+          Emitila a nombre de <strong>{o.receptor.nombre}</strong>, cédula {o.receptor.cedula}, correo {o.receptor.correo}. El comprador aceptó compartir estos datos contigo solo para esta factura.
+        </p>
+      )}
       {o.estado === 'SOLICITADA' && (
         <p className="text-sm text-hc-n-600">Fecha límite: {new Date(o.fechaLimite).toLocaleDateString('es-CR')}. {textoPlazo(o.diasRestantes)}.</p>
       )}
@@ -48,7 +53,7 @@ function Fila({ o, onSubido }: Readonly<{ o: ObligacionNegocio; onSubido: () => 
       {(o.estado === 'VENCIDA_RECARGO_POR_PAGAR' || o.estado === 'SUSPENDIDA') && (
         <div className="flex flex-col gap-2 text-sm text-hc-n-900">
           <p>Pasó el plazo para subir la factura. El recargo es de <strong>{formatPrice(o.recargoCrc ?? 0)}</strong> (13 % del pedido).</p>
-          {o.enlaceUrl
+          {o.enlaceUrl?.startsWith('https://')
             ? <a className={BOTON} href={o.enlaceUrl} target="_blank" rel="noopener noreferrer">Pagar {formatPrice(o.enlaceMontoCrc ?? o.recargoCrc ?? 0)}</a>
             : <p className="text-hc-n-600">Estamos generando tu enlace de pago. Aparece acá y en tu panel en cuanto esté listo.</p>}
         </div>

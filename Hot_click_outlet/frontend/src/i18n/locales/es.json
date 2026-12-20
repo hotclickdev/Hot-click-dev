@@ -2326,6 +2326,7 @@
     "titulo": "Mis pedidos",
     "volver": "Volver",
     "factura": {
+      "aviso": "Estos datos se comparten con el negocio que te vendió, solo para que emita tu factura electrónica (Ley 8968).",
       "pedir": "Pedir factura electrónica",
       "hasta": "hasta el {{fecha}}",
       "cedula": "Cédula",

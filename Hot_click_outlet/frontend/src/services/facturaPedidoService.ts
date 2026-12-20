@@ -22,6 +22,8 @@ export type ObligacionNegocio = {
   tieneXml: boolean
   enlaceUrl?: string
   enlaceMontoCrc?: number
+  /** Solo para el propietario: datos del comprador para emitir la factura. */
+  receptor?: { cedula: string; nombre: string; correo: string }
 }
 
 export type ResumenFacturaPedidos = {

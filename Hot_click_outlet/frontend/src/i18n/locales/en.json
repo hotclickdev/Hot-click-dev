@@ -2326,6 +2326,7 @@
     "titulo": "My orders",
     "volver": "Back",
     "factura": {
+      "aviso": "These details are shared with the store that sold you the item, only so it can issue your electronic invoice (Law 8968).",
       "pedir": "Request electronic invoice",
       "hasta": "until {{fecha}}",
       "cedula": "ID number",
