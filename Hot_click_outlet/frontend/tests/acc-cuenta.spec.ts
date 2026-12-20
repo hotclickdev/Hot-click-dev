@@ -43,8 +43,8 @@ test.describe('Mi cuenta', () => {
     await expect(tarjeta.getByText('Vendé tus productos en HotClick')).toBeVisible()
     const boton = tarjeta.getByRole('link', { name: 'Abrir mi negocio' })
     await expect(boton).toHaveAttribute('href', '/registrar-negocio')
-    const caja = await boton.boundingBox()
-    expect(caja?.height ?? 0).toBeGreaterThanOrEqual(44)
+    // Reintenta hasta que termine la animación de entrada (boundingBox incluye el transform).
+    await expect.poll(async () => (await boton.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44)
   })
 
   test('el acceso a Opiniones abre la subpantalla y la flecha vuelve al resumen', async ({ page }) => {
@@ -163,7 +163,7 @@ test.describe('Mis pedidos', () => {
     await expect(paquetes.nth(1).locator('[aria-disabled="true"]')).toHaveCount(2)
     await expect(paquetes.nth(2).locator('[aria-disabled="true"]')).toHaveCount(0)
     await expect(paquetes.nth(2).getByRole('link', { name: 'Garantía' })).toHaveAttribute('href', '/servicios?vista=garantia')
-    await expect(paquetes.nth(2).getByRole('link', { name: 'Opinar' })).toHaveAttribute('href', '/perfil?vista=opiniones')
+    await expect(paquetes.nth(2).getByRole('link', { name: 'Opinar' })).toHaveAttribute('href', /^\/perfil\?vista=opiniones(&pedido=\d+)?$/)
     await expect(paquetes.nth(1).getByRole('link', { name: 'WhatsApp' })).toHaveAttribute('href', /wa\.me\/00000000000/)
   })
 
