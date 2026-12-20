@@ -267,7 +267,11 @@ public class StorageImageValidator {
             // WebP estático: no hay escritor WebP en Java, así que se acepta tal cual tras verificar el contenedor
             // (firma, chunks, dimensiones) y se reconstruye sin EXIF, XMP ni chunks desconocidos. Sin decodificar.
             WebpInspector.Info info = WebpInspector.inspeccionar(bytes);
-            if (!info.animado()) return new ImagenLimpia(WebpInspector.limpiar(bytes), "webp");
+            if (!info.animado()) {
+                byte[] limpio = WebpInspector.limpiar(bytes);
+                verificarDecodificacionWebp(limpio, info);
+                return new ImagenLimpia(limpio, "webp");
+            }
             // Animado: sigue el camino de siempre (primer cuadro a PNG/JPEG).
         }
         verificarDimensiones(bytes);
@@ -280,6 +284,27 @@ public class StorageImageValidator {
             throw new IllegalArgumentException(MSG_NO_PROCESABLE);
         } catch (Exception ex) {
             log.warn("[sanitize] No se pudo re-encodear imagen .{}: {} — se rechaza", e, ex.getMessage());
+            throw new IllegalArgumentException(MSG_NO_PROCESABLE, ex);
+        }
+    }
+
+    /**
+     * Un WebP estático se guarda sin re-codificar, así que antes se decodifica una vez (mismo camino y semáforo que el
+     * analizador de imágenes) y se exige que se pueda leer y que sus dimensiones coincidan con las de la cabecera.
+     * Un archivo que el lector no decodifica o cuyo tamaño real no es el declarado se rechaza (400).
+     */
+    static void verificarDecodificacionWebp(byte[] webp, WebpInspector.Info info) {
+        try {
+            BufferedImage img = conPermisoDeDecodificacion(() -> ImageIO.read(new ByteArrayInputStream(webp)));
+            if (img == null || img.getWidth() != info.ancho() || img.getHeight() != info.alto()) {
+                throw new IllegalArgumentException(MSG_NO_PROCESABLE);
+            }
+        } catch (ImagenOcupadaException | IllegalArgumentException ex) {
+            throw ex;
+        } catch (OutOfMemoryError ex) {
+            throw new IllegalArgumentException(MSG_NO_PROCESABLE);
+        } catch (Exception ex) {
+            log.warn("[sanitize] WebP no decodificable: {}", ex.getClass().getSimpleName());
             throw new IllegalArgumentException(MSG_NO_PROCESABLE, ex);
         }
     }

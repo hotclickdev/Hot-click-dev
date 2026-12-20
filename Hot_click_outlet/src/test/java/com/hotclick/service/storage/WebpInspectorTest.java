@@ -132,6 +132,126 @@ class WebpInspectorTest {
         assertThatThrownBy(() -> WebpInspector.limpiar(b)).isInstanceOf(IllegalArgumentException.class);
     }
 
+    // ── estructura estricta ─────────────────────────────────────────────────
+
+    private static void escribir(ByteArrayOutputStream o, String id, byte[] payload) {
+        o.writeBytes(id.getBytes(StandardCharsets.US_ASCII));
+        o.writeBytes(new byte[] {(byte) payload.length, (byte) (payload.length >> 8), (byte) (payload.length >> 16), 0});
+        o.writeBytes(payload);
+        if ((payload.length & 1) == 1) o.write(0);
+    }
+
+    private static byte[] riff(byte[]... chunks) {
+        ByteArrayOutputStream c = new ByteArrayOutputStream();
+        c.writeBytes("WEBP".getBytes(StandardCharsets.US_ASCII));
+        for (byte[] ch : chunks) c.writeBytes(ch);
+        byte[] cb = c.toByteArray();
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        out.writeBytes("RIFF".getBytes(StandardCharsets.US_ASCII));
+        out.writeBytes(new byte[] {(byte) cb.length, (byte) (cb.length >> 8), (byte) (cb.length >> 16), 0});
+        out.writeBytes(cb);
+        return out.toByteArray();
+    }
+
+    private static byte[] chunk(String id, byte[] payload) {
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        escribir(o, id, payload);
+        return o.toByteArray();
+    }
+
+    /** Payload VP8X de 10 bytes: flags + 3 reservados + ancho-1 + alto-1 (24 bits). */
+    private static byte[] vp8x(int flags, int ancho, int alto) {
+        return new byte[] {(byte) flags, 0, 0, 0, (byte) (ancho - 1), (byte) ((ancho - 1) >> 8), 0,
+            (byte) (alto - 1), (byte) ((alto - 1) >> 8), 0};
+    }
+
+    /** Payload VP8 (con pérdida) de 64x48 tomado de foto.webp. */
+    private static byte[] vp8() throws Exception {
+        byte[] b = recurso("foto.webp");
+        return Arrays.copyOfRange(b, 20, 20 + (int) ((b[16] & 0xFF) | ((b[17] & 0xFF) << 8)));
+    }
+
+    private static byte[] iccValido(int largo) {
+        byte[] p = new byte[largo];
+        p[0] = (byte) (largo >> 24); p[1] = (byte) (largo >> 16); p[2] = (byte) (largo >> 8); p[3] = (byte) largo;
+        p[36] = 'a'; p[37] = 'c'; p[38] = 's'; p[39] = 'p';
+        return p;
+    }
+
+    @Test
+    @DisplayName("ICCP: se conserva solo con flag ICC, cabecera válida y ≤ 64 KB; si no, se descarta")
+    void iccp() throws Exception {
+        byte[] ok = riff(chunk("VP8X", vp8x(0x20, 64, 48)), chunk("ICCP", iccValido(200)), chunk("VP8 ", vp8()));
+        assertThat(new String(WebpInspector.limpiar(ok), StandardCharsets.ISO_8859_1)).contains("ICCP");
+
+        byte[] sinFlag = riff(chunk("VP8X", vp8x(0x00, 64, 48)), chunk("ICCP", iccValido(200)), chunk("VP8 ", vp8()));
+        assertThat(new String(WebpInspector.limpiar(sinFlag), StandardCharsets.ISO_8859_1)).doesNotContain("ICCP");
+
+        byte[] basura = riff(chunk("VP8X", vp8x(0x20, 64, 48)), chunk("ICCP", new byte[200]), chunk("VP8 ", vp8()));
+        byte[] limpio = WebpInspector.limpiar(basura);
+        assertThat(new String(limpio, StandardCharsets.ISO_8859_1)).doesNotContain("ICCP");
+        assertThat(limpio[20] & 0x20).as("flag ICC apagado").isZero();
+
+        byte[] enorme = riff(chunk("VP8X", vp8x(0x20, 64, 48)), chunk("ICCP", iccValido(70 * 1024)), chunk("VP8 ", vp8()));
+        assertThat(new String(WebpInspector.limpiar(enorme), StandardCharsets.ISO_8859_1)).doesNotContain("ICCP");
+    }
+
+    @Test
+    @DisplayName("ALPH solo con VP8X con flag de alfa y chunk VP8 con pérdida")
+    void alph() throws Exception {
+        byte[] ok = riff(chunk("VP8X", vp8x(0x10, 64, 48)), chunk("ALPH", new byte[] {0, 1, 2, 3}), chunk("VP8 ", vp8()));
+        assertThat(WebpInspector.inspeccionar(ok).alfa()).isTrue();
+
+        byte[] sinFlag = riff(chunk("VP8X", vp8x(0x00, 64, 48)), chunk("ALPH", new byte[] {0, 1, 2, 3}), chunk("VP8 ", vp8()));
+        assertThatThrownBy(() -> WebpInspector.inspeccionar(sinFlag)).isInstanceOf(IllegalArgumentException.class);
+
+        byte[] conVp8l = riff(chunk("VP8X", vp8x(0x10, 300, 200)), chunk("ALPH", new byte[] {0, 1}), vp8lChunk(300, 200));
+        assertThatThrownBy(() -> WebpInspector.inspeccionar(conVp8l)).isInstanceOf(IllegalArgumentException.class);
+
+        byte[] simple = riff(chunk("ALPH", new byte[] {0, 1}), chunk("VP8 ", vp8()));
+        assertThatThrownBy(() -> WebpInspector.inspeccionar(simple)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private static byte[] vp8lChunk(int ancho, int alto) {
+        byte[] r = vp8l(ancho, alto, false);
+        return Arrays.copyOfRange(r, 12, r.length);
+    }
+
+    @Test
+    @DisplayName("orden estricto: VP8X, ICCP?, ALPH?, imagen; ni dos imágenes ni ICCP después de la imagen")
+    void orden() throws Exception {
+        byte[] icAntes = riff(chunk("VP8X", vp8x(0x20, 64, 48)), chunk("VP8 ", vp8()), chunk("ICCP", iccValido(200)));
+        assertThatThrownBy(() -> WebpInspector.inspeccionar(icAntes)).isInstanceOf(IllegalArgumentException.class);
+
+        byte[] dos = riff(chunk("VP8X", vp8x(0, 64, 48)), chunk("VP8 ", vp8()), chunk("VP8 ", vp8()));
+        assertThatThrownBy(() -> WebpInspector.inspeccionar(dos)).isInstanceOf(IllegalArgumentException.class);
+
+        byte[] simpleDos = riff(chunk("VP8 ", vp8()), chunk("VP8 ", vp8()));
+        assertThatThrownBy(() -> WebpInspector.inspeccionar(simpleDos)).isInstanceOf(IllegalArgumentException.class);
+
+        byte[] sinImagen = riff(chunk("VP8X", vp8x(0, 64, 48)));
+        assertThatThrownBy(() -> WebpInspector.inspeccionar(sinImagen)).isInstanceOf(IllegalArgumentException.class);
+
+        byte[] mismatch = riff(chunk("VP8X", vp8x(0, 100, 48)), chunk("VP8 ", vp8()));
+        assertThatThrownBy(() -> WebpInspector.inspeccionar(mismatch)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("VP8: first_part_size debe caber dentro del chunk")
+    void firstPartSize() throws Exception {
+        byte[] v = vp8().clone();
+        // tag: bits 5..23 = first_part_size; se pone mucho mayor que el chunk
+        long tag = (v[0] & 0xFFL) | ((v[1] & 0xFFL) << 8) | ((v[2] & 0xFFL) << 16);
+        tag = (tag & 0x1F) | (70000L << 5);
+        v[0] = (byte) tag; v[1] = (byte) (tag >> 8); v[2] = (byte) (tag >> 16);
+        byte[] malo = riff(chunk("VP8 ", v));
+        assertThatThrownBy(() -> WebpInspector.inspeccionar(malo)).isInstanceOf(IllegalArgumentException.class);
+        // y en cero tampoco
+        byte[] c = vp8().clone();
+        c[0] = (byte) (c[0] & 0x1F); c[1] = 0; c[2] = 0;
+        assertThatThrownBy(() -> WebpInspector.inspeccionar(riff(chunk("VP8 ", c)))).isInstanceOf(IllegalArgumentException.class);
+    }
+
     /** WebP VP8L mínimo: solo el encabezado importa, el inspector no decodifica. */
     static byte[] vp8l(int ancho, int alto, boolean alfa) {
         long bits = (ancho - 1) | ((long) (alto - 1) << 14) | (alfa ? 1L << 28 : 0);

@@ -3,7 +3,6 @@ import { productService } from '@/services/productService'
 import { useTranslation } from 'react-i18next'
 import CloseIcon from '@/components/ui/CloseIcon'
 import { comprimirConMiniatura, MAX_BYTES_IMAGEN } from '@/utils/comprimirImagen'
-import { subirMiniaturaEnSegundoPlano } from '@/utils/subirMiniatura'
 import { confirmarAntesDeSubir } from '@/utils/avisoDesnudez/confirmarFoto'
 import FondoBlancoDialog from '@/components/ui/FondoBlancoDialog'
 import { consultarCupoFondoBlanco, dataUrlAArchivo, type CupoFondoBlanco } from '@/components/ui/fondoBlanco'
@@ -31,10 +30,11 @@ function mensajeFallo(reason: unknown): string | undefined {
 async function uploadImagen(file: File, miniatura: File | null = null): Promise<string> {
   const fd = new FormData()
   fd.append('file', file)
+  // La miniatura viaja en la misma petición y pasa por el mismo filtro de imágenes que la foto grande.
+  if (miniatura) fd.append('thumb', miniatura)
   const r = await productService.uploadImage(fd)
   const url = extraerUrlSubida(r.data)
   if (!url || typeof url !== 'string') throw new Error('No se obtuvo URL de la imagen')
-  subirMiniaturaEnSegundoPlano(url, miniatura)
   return url
 }
 

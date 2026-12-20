@@ -27,33 +27,20 @@ public class ProductoDeleteImagenHandler {
     @Autowired private ProductoService    productoService;
     @Autowired private ProductoAccessGuard productoAccessGuard;
     @Autowired private ProductoModerationFacade productoModerationFacade;
-    @Autowired private com.hotclick.service.storage.MiniaturaImagenService miniaturaImagenService;
     @Autowired private AuditoriaAdminRegistroService auditoriaAdminRegistroService;
 
-    public ResponseEntity<ResponseDTO> subirImagen(MultipartFile file) {
+    /** {@code thumb}: miniatura WebP opcional que viaja en la misma petición y pasa por el mismo filtro de imágenes. */
+    public ResponseEntity<ResponseDTO> subirImagen(MultipartFile file, MultipartFile thumb) {
         if (file == null || file.isEmpty())
             return ResponseEntity.badRequest().body(ResponseDTO.error("No se recibió ningún archivo"));
         try {
-            String url = productoModerationFacade.subirImagen(file);
+            String url = productoModerationFacade.subirImagen(file, thumb);
             return ResponseEntity.ok(ResponseDTO.success("Imagen subida", Map.of("url", url)));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
         } catch (Exception e) {
             log.error("[productos/imagen] Error al subir: {}", e.getMessage(), e);
             return ResponseEntity.internalServerError().body(ResponseDTO.error("Error al subir imagen: " + e.getMessage()));
-        }
-    }
-
-    /** Miniatura WebP de una foto ya publicada (ver MiniaturaImagenService). Best effort: el front ignora el fallo. */
-    public ResponseEntity<ResponseDTO> subirMiniatura(String url, MultipartFile thumb) {
-        try {
-            String urlMiniatura = miniaturaImagenService.subir(url, thumb);
-            return ResponseEntity.ok(ResponseDTO.success("Miniatura guardada", Map.of("url", urlMiniatura)));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
-        } catch (Exception e) {
-            log.warn("[productos/imagen/miniatura] no se guardó: {}", e.getClass().getSimpleName());
-            return ResponseEntity.internalServerError().body(ResponseDTO.error("No se pudo guardar la miniatura"));
         }
     }
 

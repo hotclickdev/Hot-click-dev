@@ -17,7 +17,10 @@ public final class WebpInspector {
     private static final String MSG_INVALIDO = "El archivo WebP no es válido";
 
     /** Chunks que se conservan: lo necesario para dibujar la imagen y su perfil de color. */
-    private static final List<String> CHUNKS_PERMITIDOS = List.of("VP8X", "ALPH", "VP8 ", "VP8L", "ICCP");
+    /** Chunks con significado estructural: su presencia y orden se verifican estrictamente. */
+    private static final List<String> CHUNKS_ESTRUCTURALES = List.of("VP8X", "ALPH", "VP8 ", "VP8L", "ICCP", "ANIM", "ANMF");
+    /** Perfil de color: tope razonable de tamaño. */
+    private static final int MAX_ICC_BYTES = 64 * 1024;
 
     private static final int FLAG_ICC = 0x20;
     private static final int FLAG_ALFA = 0x10;
@@ -52,15 +55,16 @@ public final class WebpInspector {
         if (a.info.animado()) throw new IllegalArgumentException("El WebP animado no se puede limpiar sin re-codificarlo");
         ByteArrayOutputStream cuerpo = new ByteArrayOutputStream(b.length);
         cuerpo.writeBytes(new byte[] {'W', 'E', 'B', 'P'});
-        for (Chunk c : a.chunks) {
-            if (!CHUNKS_PERMITIDOS.contains(c.id)) continue;
-            cuerpo.writeBytes(c.id.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
-            escribirLe32(cuerpo, c.largo);
-            byte[] payload = java.util.Arrays.copyOfRange(b, c.inicio, c.inicio + c.largo);
-            if ("VP8X".equals(c.id)) payload[0] = (byte) (payload[0] & ~(FLAG_EXIF | FLAG_XMP));
-            cuerpo.writeBytes(payload);
-            if ((c.largo & 1) == 1) cuerpo.write(0);
+        if (a.vp8x != null) {
+            byte[] payload = java.util.Arrays.copyOfRange(b, a.vp8x.inicio, a.vp8x.inicio + a.vp8x.largo);
+            int flags = payload[0] & ~(FLAG_EXIF | FLAG_XMP);
+            if (a.iccp == null) flags &= ~FLAG_ICC;
+            payload[0] = (byte) flags;
+            escribirChunk(cuerpo, "VP8X", payload);
         }
+        if (a.iccp != null) escribirChunk(cuerpo, "ICCP", java.util.Arrays.copyOfRange(b, a.iccp.inicio, a.iccp.inicio + a.iccp.largo));
+        if (a.alph != null) escribirChunk(cuerpo, "ALPH", java.util.Arrays.copyOfRange(b, a.alph.inicio, a.alph.inicio + a.alph.largo));
+        escribirChunk(cuerpo, a.imagen.id, java.util.Arrays.copyOfRange(b, a.imagen.inicio, a.imagen.inicio + a.imagen.largo));
         byte[] c = cuerpo.toByteArray();
         ByteArrayOutputStream out = new ByteArrayOutputStream(c.length + 8);
         out.writeBytes(new byte[] {'R', 'I', 'F', 'F'});
@@ -70,15 +74,28 @@ public final class WebpInspector {
         return java.util.Arrays.equals(limpio, b) ? b : limpio;
     }
 
+    private static void escribirChunk(ByteArrayOutputStream out, String id, byte[] payload) {
+        out.writeBytes(id.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+        escribirLe32(out, payload.length);
+        out.writeBytes(payload);
+        if ((payload.length & 1) == 1) out.write(0);
+    }
+
     // ── análisis ────────────────────────────────────────────────────────────
 
     private static final class Analisis {
         final Info info;
-        final List<Chunk> chunks;
+        final Chunk vp8x;
+        final Chunk iccp;
+        final Chunk alph;
+        final Chunk imagen;
 
-        Analisis(Info info, List<Chunk> chunks) {
+        Analisis(Info info, Chunk vp8x, Chunk iccp, Chunk alph, Chunk imagen) {
             this.info = info;
-            this.chunks = chunks;
+            this.vp8x = vp8x;
+            this.iccp = iccp;
+            this.alph = alph;
+            this.imagen = imagen;
         }
     }
 
@@ -113,7 +130,12 @@ public final class WebpInspector {
         boolean alfa;
         boolean animado = false;
         boolean conMetadatos = false;
+        Chunk iccp = null;
+        Chunk alph = null;
+        Chunk imagen = null;
+        Chunk vp8x = null;
         if ("VP8X".equals(primero.id)) {
+            vp8x = primero;
             if (primero.largo < 10) throw new IllegalArgumentException(MSG_INVALIDO);
             int flags = b[primero.inicio] & 0xFF;
             animado = (flags & FLAG_ANIMACION) != 0;
@@ -124,16 +146,37 @@ public final class WebpInspector {
                 if ("EXIF".equals(c.id) || "XMP ".equals(c.id)) conMetadatos = true;
             }
             if ((flags & (FLAG_EXIF | FLAG_XMP)) != 0) conMetadatos = true;
-            if (!animado) {
-                Chunk imagen = unicaImagen(chunks);
+            if (animado) {
+                if (chunks.stream().noneMatch(c -> "ANMF".equals(c.id))) throw new IllegalArgumentException(MSG_INVALIDO);
+            } else {
+                // Orden estricto: VP8X, ICCP?, ALPH?, imagen. Después solo chunks ignorables (se descartan).
+                int i = 1;
+                if (i < chunks.size() && "ICCP".equals(chunks.get(i).id)) {
+                    Chunk c = chunks.get(i++);
+                    // Solo con el flag ICC y un perfil con cabecera válida; si no, se descarta.
+                    if ((flags & FLAG_ICC) != 0 && perfilIccValido(b, c)) iccp = c;
+                }
+                if (i < chunks.size() && "ALPH".equals(chunks.get(i).id)) {
+                    if (!alfa) throw new IllegalArgumentException(MSG_INVALIDO);
+                    alph = chunks.get(i++);
+                }
+                if (i >= chunks.size()) throw new IllegalArgumentException(MSG_INVALIDO);
+                imagen = chunks.get(i++);
+                if (!"VP8 ".equals(imagen.id) && !"VP8L".equals(imagen.id)) throw new IllegalArgumentException(MSG_INVALIDO);
+                if (alph != null && !"VP8 ".equals(imagen.id)) throw new IllegalArgumentException(MSG_INVALIDO);
+                for (; i < chunks.size(); i++) {
+                    if (CHUNKS_ESTRUCTURALES.contains(chunks.get(i).id)) throw new IllegalArgumentException(MSG_INVALIDO);
+                }
                 int[] dim = dimensionesDeImagen(b, imagen);
                 if (dim[0] != ancho || dim[1] != alto) throw new IllegalArgumentException(MSG_INVALIDO);
-                alfa = alfa || dim[2] == 1 || chunks.stream().anyMatch(c -> "ALPH".equals(c.id));
-            } else if (chunks.stream().noneMatch(c -> "ANMF".equals(c.id))) {
-                throw new IllegalArgumentException(MSG_INVALIDO);
+                alfa = alfa || dim[2] == 1;
             }
         } else if ("VP8 ".equals(primero.id) || "VP8L".equals(primero.id)) {
-            Chunk imagen = unicaImagen(chunks);
+            // Formato simple: exactamente un chunk de imagen; lo que venga después solo puede ser ignorable.
+            imagen = primero;
+            for (int i = 1; i < chunks.size(); i++) {
+                if (CHUNKS_ESTRUCTURALES.contains(chunks.get(i).id)) throw new IllegalArgumentException(MSG_INVALIDO);
+            }
             int[] dim = dimensionesDeImagen(b, imagen);
             ancho = dim[0];
             alto = dim[1];
@@ -142,20 +185,16 @@ public final class WebpInspector {
             throw new IllegalArgumentException(MSG_INVALIDO);
         }
         verificarTopes(ancho, alto);
-        return new Analisis(new Info(ancho, alto, alfa, animado, conMetadatos), chunks);
+        return new Analisis(new Info(ancho, alto, alfa, animado, conMetadatos), vp8x, iccp, alph, imagen);
     }
 
-    /** Un WebP estático lleva exactamente un chunk de imagen (VP8 o VP8L). */
-    private static Chunk unicaImagen(List<Chunk> chunks) {
-        Chunk imagen = null;
-        for (Chunk c : chunks) {
-            if ("VP8 ".equals(c.id) || "VP8L".equals(c.id)) {
-                if (imagen != null) throw new IllegalArgumentException(MSG_INVALIDO);
-                imagen = c;
-            }
-        }
-        if (imagen == null) throw new IllegalArgumentException(MSG_INVALIDO);
-        return imagen;
+    /** Perfil ICC: ≤ 64 KB, cabecera de 128 bytes con firma «acsp» y tamaño declarado igual al del chunk. */
+    private static boolean perfilIccValido(byte[] b, Chunk c) {
+        if (c.largo < 128 || c.largo > MAX_ICC_BYTES) return false;
+        long declarado = ((b[c.inicio] & 0xFFL) << 24) | ((b[c.inicio + 1] & 0xFFL) << 16)
+            | ((b[c.inicio + 2] & 0xFFL) << 8) | (b[c.inicio + 3] & 0xFFL);
+        return declarado == c.largo && b[c.inicio + 36] == 'a' && b[c.inicio + 37] == 'c'
+            && b[c.inicio + 38] == 's' && b[c.inicio + 39] == 'p';
     }
 
     /** {ancho, alto, alfa(0/1)} leídos del encabezado del bitstream. */
@@ -168,6 +207,11 @@ public final class WebpInspector {
             if ((b[o + 3] & 0xFF) != 0x9D || (b[o + 4] & 0xFF) != 0x01 || (b[o + 5] & 0xFF) != 0x2A) {
                 throw new IllegalArgumentException(MSG_INVALIDO);
             }
+            // first_part_size (19 bits del tag) debe caber en el chunk, después de los 10 bytes de cabecera.
+            long tag = (b[o] & 0xFFL) | ((b[o + 1] & 0xFFL) << 8) | ((b[o + 2] & 0xFFL) << 16);
+            long primeraParte = (tag >> 5) & 0x7FFFF;
+            int version = (int) ((tag >> 1) & 0x7);
+            if (version > 3 || primeraParte == 0 || primeraParte > c.largo - 10) throw new IllegalArgumentException(MSG_INVALIDO);
             int ancho = ((b[o + 6] & 0xFF) | ((b[o + 7] & 0xFF) << 8)) & 0x3FFF;
             int alto = ((b[o + 8] & 0xFF) | ((b[o + 9] & 0xFF) << 8)) & 0x3FFF;
             return new int[] {ancho, alto, 0};

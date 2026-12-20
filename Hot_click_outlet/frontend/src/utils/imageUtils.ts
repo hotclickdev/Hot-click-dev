@@ -165,7 +165,7 @@ const UNSPLASH_HOST = 'images.unsplash.com'
 /** Ancho de la miniatura WebP que genera el navegador al subir (`MAX_LADO_MINIATURA`). */
 export const ANCHO_MINIATURA = 480
 const SUFIJO_MINIATURA = '_t.webp'
-/** Solo las fotos de producto en WebP tienen miniatura (misma regla que `MiniaturaImagenService`). */
+/** Solo las fotos de producto en WebP tienen miniatura (`ImageModerationService` guarda `<clave>_t.webp` solo para `productos/<uuid>.webp`). */
 const CLAVE_CON_MINIATURA = /^productos\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/i
 
 /**

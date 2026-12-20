@@ -70,6 +70,109 @@ class ImageModerationServiceTest {
         when(analizador.analizar(any(), anyLong())).thenReturn(new AnalizadorImagen.Veredicto(estado, motivo, "{}", 5));
     }
 
+    // ── miniatura en la misma subida ────────────────────────────────────────────
+
+    private static final String CLAVE_WEBP = "productos/0a1b2c3d-1111-2222-3333-444455556666.webp";
+    private static final String URL_WEBP = "https://cdn.test/" + CLAVE_WEBP;
+
+    private MockMultipartFile miniatura() throws Exception {
+        try (var in = ImageModerationServiceTest.class.getResourceAsStream("/imagenes/foto.webp")) {
+            return new MockMultipartFile("thumb", "t.webp", "image/webp", in.readAllBytes());
+        }
+    }
+
+    /** El analizador responde según sea la miniatura (WebP) o la foto grande (PNG del test). */
+    private void veredictos(String estadoMini, String estadoGrande) throws Exception {
+        int largoMini = miniatura().getBytes().length;
+        when(analizador.analizar(any(), anyLong())).thenAnswer(inv -> {
+            byte[] b = inv.getArgument(0);
+            String e = b.length == largoMini ? estadoMini : estadoGrande;
+            return new AnalizadorImagen.Veredicto(e, ImagenModerada.APROBADA.equals(e) ? null : "motivo", "{}", 5);
+        });
+    }
+
+    @Test
+    @DisplayName("miniatura: pasa el mismo filtro y se guarda como <clave>_t.webp junto a la grande")
+    void miniaturaSeGuardaTrasAprobar() throws Exception {
+        service.modo = "activo";
+        veredictos(ImagenModerada.APROBADA, ImagenModerada.APROBADA);
+        when(storage.subirImagen(any(), eq("productos"))).thenReturn(URL_WEBP);
+        when(storage.claveDeUrlPublica(URL_WEBP)).thenReturn(CLAVE_WEBP);
+
+        assertThat(service.subirPublicaConMiniatura(foto, miniatura(), "productos", "PRODUCTO")).isEqualTo(URL_WEBP);
+
+        verify(storage).subirMiniaturaPublica(any(byte[].class), eq("productos/0a1b2c3d-1111-2222-3333-444455556666_t.webp"));
+        verify(analizador, times(2)).analizar(any(), anyLong());
+    }
+
+    @Test
+    @DisplayName("miniatura rechazada por el filtro: ninguna de las dos se guarda")
+    void miniaturaRechazadaCortaTodo() throws Exception {
+        service.modo = "activo";
+        veredictos(ImagenModerada.RECHAZADA, ImagenModerada.APROBADA);
+        when(storage.subirCuarentena(any(), anyString())).thenReturn("cuarentena/m.webp");
+
+        assertThatThrownBy(() -> service.subirPublicaConMiniatura(foto, miniatura(), "productos", "PRODUCTO"))
+            .isInstanceOf(ImagenRechazadaException.class);
+
+        verify(storage, never()).subirImagen(any(), anyString());
+        verify(storage, never()).subirMiniaturaPublica(any(), anyString());
+    }
+
+    @Test
+    @DisplayName("grande rechazada: tampoco se guarda la miniatura")
+    void grandeRechazadaSinMiniatura() throws Exception {
+        service.modo = "activo";
+        veredictos(ImagenModerada.APROBADA, ImagenModerada.RECHAZADA);
+        when(storage.subirCuarentena(any(), anyString())).thenReturn("cuarentena/g.png");
+
+        assertThatThrownBy(() -> service.subirPublicaConMiniatura(foto, miniatura(), "productos", "PRODUCTO"))
+            .isInstanceOf(ImagenRechazadaException.class);
+
+        verify(storage, never()).subirMiniaturaPublica(any(), anyString());
+    }
+
+    @Test
+    @DisplayName("grande en revisión (cuarentena) o miniatura en duda: sin miniatura, la subida sigue")
+    void sinMiniaturaSiHayDuda() throws Exception {
+        service.modo = "activo";
+        veredictos(ImagenModerada.APROBADA, ImagenModerada.PENDIENTE_REVISION);
+        when(storage.subirCuarentena(any(), anyString())).thenReturn("cuarentena/g.png");
+        assertThat(service.subirPublicaConMiniatura(foto, miniatura(), "productos", "PRODUCTO"))
+            .startsWith(ImageModerationService.RUTA_PUBLICA);
+
+        veredictos(ImagenModerada.PENDIENTE_REVISION, ImagenModerada.APROBADA);
+        when(storage.subirImagen(any(), eq("productos"))).thenReturn(URL_WEBP);
+        when(storage.claveDeUrlPublica(URL_WEBP)).thenReturn(CLAVE_WEBP);
+        assertThat(service.subirPublicaConMiniatura(foto, miniatura(), "productos", "PRODUCTO")).isEqualTo(URL_WEBP);
+
+        verify(storage, never()).subirMiniaturaPublica(any(), anyString());
+    }
+
+    @Test
+    @DisplayName("miniatura inválida (no WebP, o animada) → 400 antes de guardar nada")
+    void miniaturaInvalida() throws Exception {
+        service.modo = "activo";
+        var falsa = new MockMultipartFile("thumb", "t.webp", "image/webp", new byte[] {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13});
+        assertThatThrownBy(() -> service.subirPublicaConMiniatura(foto, falsa, "productos", "PRODUCTO"))
+            .isInstanceOf(IllegalArgumentException.class);
+        try (var in = ImageModerationServiceTest.class.getResourceAsStream("/imagenes/animada.webp")) {
+            var animada = new MockMultipartFile("thumb", "t.webp", "image/webp", in.readAllBytes());
+            assertThatThrownBy(() -> service.subirPublicaConMiniatura(foto, animada, "productos", "PRODUCTO"))
+                .isInstanceOf(IllegalArgumentException.class);
+        }
+        verify(storage, never()).subirImagen(any(), anyString());
+    }
+
+    @Test
+    @DisplayName("sin miniatura se comporta como subirPublica")
+    void sinMiniatura() throws Exception {
+        service.modo = "off";
+        when(storage.subirImagen(any(), eq("productos"))).thenReturn("https://cdn.test/productos/a.png");
+        assertThat(service.subirPublicaConMiniatura(foto, null, "productos", "PRODUCTO")).isEqualTo("https://cdn.test/productos/a.png");
+        verify(storage, never()).subirMiniaturaPublica(any(), anyString());
+    }
+
     @Test
     @DisplayName("modo sombra (prueba): publica como siempre, registra el veredicto y NO bloquea aunque sea rechazo")
     void sombraNoBloquea() throws Exception {

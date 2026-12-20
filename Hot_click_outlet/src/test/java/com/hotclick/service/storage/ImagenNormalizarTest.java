@@ -120,6 +120,24 @@ class ImagenNormalizarTest {
     }
 
     @Test
+    @DisplayName("un WebP con contenedor válido pero que no se decodifica se rechaza (400), no se guarda a ciegas")
+    void webpNoDecodificableSeRechaza() {
+        byte[] falso = WebpInspectorTest.vp8l(300, 200, false);
+        assertThatThrownBy(() -> validator.normalizar(falso, "webp"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage(StorageImageValidator.MSG_NO_PROCESABLE);
+    }
+
+    @Test
+    @DisplayName("convención de nombre de la miniatura")
+    void convencionMiniatura() {
+        String c = "productos/0a1b2c3d-1111-2222-3333-444455556666.webp";
+        assertThat(StorageUrlHelper.claveMiniatura(c)).isEqualTo("productos/0a1b2c3d-1111-2222-3333-444455556666_t.webp");
+        assertThat(StorageUrlHelper.claveMiniatura("productos/a_t.webp")).isNull();
+        assertThat(StorageUrlHelper.claveMiniatura("productos/a.jpg")).isNull();
+    }
+
+    @Test
     @DisplayName("subirImagen acepta WebP y lo guarda como .webp con content-type image/webp")
     void subirImagenAceptaWebp() throws Exception {
         S3Client s3 = mock(S3Client.class);

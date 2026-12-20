@@ -11,4 +11,4 @@ Decisión: **no se convierte nada en el servidor** y no hay endpoint ni runner d
 - Una foto antigua se convierte sola cuando el vendedor la vuelve a subir (editar producto y elegir la foto).
 - Si más adelante se quiere, la opción segura es un script fuera del servidor (estación controlada, `cwebp`, modo
   dry-run por defecto) que solo escriba `productos/<uuid>_t.webp` junto a cada JPG/PNG, sin tocar originales ni la base,
-  y luego ampliar `CLAVE_CON_MINIATURA` de `imageUtils.ts`/`MiniaturaImagenService` a esas claves.
+  y luego ampliar `CLAVE_CON_MINIATURA` de `imageUtils.ts` a esas claves.

@@ -207,8 +207,9 @@ Si ningún formato coincide con los bytes reales → `IllegalArgumentException`.
   (firma, tamaños de chunks, dimensiones VP8/VP8L/VP8X, tope de 12000 px y 40 MP, sin decodificar) y lo reconstruye con
   una lista blanca de chunks (`VP8X`, `ALPH`, `VP8 `, `VP8L`, `ICCP`): EXIF, XMP, chunks desconocidos y bytes
   sobrantes después del RIFF se descartan. WebP animado y GIF siguen pasando a un cuadro estático PNG/JPG.
-- Miniatura (~480 px): `POST /api/productos/imagen/miniatura` (`url` de la foto grande + `thumb`). Solo para
-  `productos/<uuid>.webp` ya publicada en el bucket propio; se guarda como `<uuid>_t.webp` (convención de nombre, sin
-  cambios en la base de datos). Ver la fila `miniatura-webp` de `amenazas-activas.md`.
+- Miniatura (~480 px): viaja en la misma petición de `POST /api/productos/imagen` (parte `thumb`, opcional), pasa por el
+  mismo filtro de imágenes que la foto grande y se guarda como `<uuid>_t.webp` junto a ella (convención de nombre, sin
+  cambios en la base de datos). Ver la fila `webp-subida` de `amenazas-activas.md`.
+- Antes de guardar, el WebP estático se decodifica una vez y se comprueba que sus dimensiones coincidan con la cabecera.
 - Moderación: `AnalizadorImagen` decodifica el WebP con el lector TwelveMonkeys y manda JPEG a Claude y SafeSearch;
   la moderación no depende del formato guardado.

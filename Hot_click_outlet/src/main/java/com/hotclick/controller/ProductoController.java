@@ -158,16 +158,9 @@ public class ProductoController {
     }
 
     @PostMapping("/imagen")
-    public ResponseEntity<ResponseDTO> subirImagen(@RequestParam("file") MultipartFile file) {
-        return writeHandler.subirImagen(file);
-    }
-
-    /** Miniatura WebP (~480 px) de una foto de producto ya publicada; se deriva por nombre, sin tocar la base. */
-    @PostMapping("/imagen/miniatura")
-    @PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")
-    public ResponseEntity<ResponseDTO> subirMiniatura(@RequestParam("url") @Size(max = 500) String url,
-                                                      @RequestParam("thumb") MultipartFile thumb) {
-        return writeHandler.subirMiniatura(url, thumb);
+    public ResponseEntity<ResponseDTO> subirImagen(@RequestParam("file") MultipartFile file,
+                                                   @RequestParam(value = "thumb", required = false) MultipartFile thumb) {
+        return writeHandler.subirImagen(file, thumb);
     }
 
     @DeleteMapping("/{id}")

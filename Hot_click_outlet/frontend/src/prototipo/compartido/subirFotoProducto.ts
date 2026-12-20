@@ -1,7 +1,6 @@
 import { productService } from '@/services/productService'
 import { urlDesdeUpload } from './fotoProductoValidacion'
 import { comprimirConMiniatura } from '@/utils/comprimirImagen'
-import { subirMiniaturaEnSegundoPlano } from '@/utils/subirMiniatura'
 import { confirmarAntesDeSubir } from '@/utils/avisoDesnudez/confirmarFoto'
 
 export {
@@ -17,8 +16,8 @@ export async function subirFotoProducto(file: File): Promise<string | null> {
   const fd = new FormData()
   const { archivo, miniatura } = await comprimirConMiniatura(file)
   fd.append('file', archivo)
+  // La miniatura viaja en la misma petición y pasa por el mismo filtro de imágenes que la foto grande.
+  if (miniatura) fd.append('thumb', miniatura)
   const res = await productService.uploadImage(fd)
-  const url = urlDesdeUpload(res.data)
-  subirMiniaturaEnSegundoPlano(url, miniatura)
-  return url
+  return urlDesdeUpload(res.data)
 }
