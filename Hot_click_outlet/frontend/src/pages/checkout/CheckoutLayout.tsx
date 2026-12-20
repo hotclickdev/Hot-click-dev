@@ -9,6 +9,7 @@ import { formatPrice } from '@/utils/format'
 import CheckoutPayError from './CheckoutPayError'
 import PasoDatos from './PasoDatos'
 import PasoEntrega from './PasoEntrega'
+import { configPermitePagar } from './pagoPrincipal'
 import { ConsentimientoDatos, FacturaElectronicaCheckout, MetodosPago, ResumenPagoMovil } from './PasoPago'
 import { CabeceraCompraSegura, IndicadorPasos, PieCheckoutMovil } from './PiezasCheckout'
 import { pasoMaximoCheckout, useVolver } from './pasosCheckoutHelpers'
@@ -63,7 +64,7 @@ export default function CheckoutLayout({
 
   const paquetesResumen = useMemo(() => paquetesConEnvioElegido(form.paquetes, form.metodoEnvioPorPaquete), [form.paquetes, form.metodoEnvioPorPaquete])
   const unidades = items.reduce((suma, item) => suma + (item.cantidad ?? 0), 0)
-  const ocupado = estado === 'loading' || estado === 'redirecting' || intentos >= maxIntentos
+  const ocupado = estado === 'loading' || estado === 'redirecting' || intentos >= maxIntentos || !configPermitePagar(form.configEstado)
   const requiereEntrega = form.paquetes.some((p) => form.metodoEnvioPorPaquete[p.bodegaId] !== 'RETIRO_EN_TIENDA')
 
   // R3: `?paso=` no deja saltar pasos (enlace o recarga): se queda en el primer paso incompleto.

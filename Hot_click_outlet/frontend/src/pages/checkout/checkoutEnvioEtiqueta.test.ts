@@ -69,6 +69,7 @@ describe('H-90: «Más usado» solo en SINPE Móvil', () => {
       setMetodoPago: () => {},
       sinpeManualHabilitado: true,
       tarjetaOnvoHabilitada: true,
+      configEstado: 'lista',
       sinpeDestino: '',
     } as unknown as CheckoutFormState
     const html = renderToStaticMarkup(createElement(MetodosPago, { form, token: null, total: 1000, escritorio: false }))
