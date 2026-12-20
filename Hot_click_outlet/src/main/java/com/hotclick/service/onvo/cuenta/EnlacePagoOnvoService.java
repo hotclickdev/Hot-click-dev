@@ -68,6 +68,12 @@ public class EnlacePagoOnvoService {
 
     void setFacturasParaTest(com.hotclick.repository.FacturaNegocioRepository r) { this.facturas = r; }
 
+    /** V299: avisa a quien espera el pago (recargo por factura de pedido). Opcional: sin publicador no hay aviso. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.context.ApplicationEventPublisher publicador;
+
+    void setPublicadorParaTest(org.springframework.context.ApplicationEventPublisher p) { this.publicador = p; }
+
     /** Sin factura: el enlace no queda atado y no se cancela solo al recibir una factura. */
     public EnlacePagoOnvo crear(Long empresaId, Integer montoCrc, String motivo) {
         return crear(empresaId, montoCrc, motivo, null);
@@ -178,6 +184,13 @@ public class EnlacePagoOnvoService {
         e.setCerradoEn(e.getPagadoEn());
         repo.save(e);
         log.info("[onvo-enlace] Enlace pagado id={} empresa={}", e.getId(), e.getEmpresaId());
+        if (publicador != null) {
+            try {
+                publicador.publishEvent(new com.hotclick.service.fiscal.obligacion.EnlacePagoPagadoEvent(e.getId(), e.getEmpresaId()));
+            } catch (RuntimeException ex) {
+                log.warn("[onvo-enlace] aviso de pago no entregado id={}: {}", e.getId(), ex.getClass().getSimpleName());
+            }
+        }
         return ResultadoWebhook.PAGADO;
     }
 

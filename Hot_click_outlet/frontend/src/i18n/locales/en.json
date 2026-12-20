@@ -2328,6 +2328,20 @@
   "misPedidos": {
     "titulo": "My orders",
     "volver": "Back",
+    "factura": {
+      "aviso": "These details are shared with the store that sold you the item, only so it can issue your electronic invoice (Law 8968).",
+      "pedir": "Request electronic invoice",
+      "hasta": "until {{fecha}}",
+      "cedula": "ID number",
+      "nombre": "Full name",
+      "correo": "Email to receive the invoice",
+      "enviar": "Request invoice",
+      "solicitada": "You requested the electronic invoice. The store will send it to your email.",
+      "ventanaCerrada": "More than 2 days have passed since delivery: the invoice can no longer be requested.",
+      "errorCedula": "Check the ID number (9 to 12 digits).",
+      "errorNombre": "Enter your full name.",
+      "errorCorreo": "Check the email."
+    },
     "filtrosAria": "Filter orders by status",
     "filtro": {
       "todos": "All",
