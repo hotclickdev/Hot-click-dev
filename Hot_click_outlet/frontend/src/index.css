@@ -1248,3 +1248,111 @@ html.hc-volando .hc-rebote { animation-delay: 0.62s; }
 @media (prefers-reduced-motion: no-preference) {
   html:not(.reduce-motion) .hc-pagina-lateral { animation: hc-pagina-lateral-kf var(--hc-mo-dur-slow) var(--hc-mo-ease) backwards; }
 }
+
+
+/* ═══════════════════════════════════════════════════════
+   FAMILIAS DE MOVIMIENTO (variantes de entrada) Y CAPA GLOBAL DE INTERACCIÓN
+   Familias: lado (colecciones), cortina (portadas), enfoque (títulos), resorte (tarjetas de acceso, insignias),
+   centro (grillas de categorías), palabras (títulos héroe), flotación, marquesina, tilt, magnético, confeti, rodillo.
+   ═══════════════════════════════════════════════════════ */
+@keyframes hc-cortina-kf { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes hc-enfoca-kf { from { opacity: 0; filter: blur(14px); transform: scale(1.05); } to { opacity: 1; filter: none; transform: none; } }
+@keyframes hc-resorte-kf { 0% { opacity: 0; transform: scale(0.6); } 55% { opacity: 1; transform: scale(1.08); } 100% { opacity: 1; transform: none; } }
+@keyframes hc-centro-kf { from { opacity: 0; transform: scale(0.3); } to { opacity: 1; transform: none; } }
+@keyframes hc-palabra-kf { from { opacity: 0; transform: translateY(105%) rotate(4deg); } to { opacity: 1; transform: none; } }
+@keyframes hc-flota-kf { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes hc-marquesina-kf { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes hc-sacude-kf { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+@keyframes hc-rodillo-kf { from { opacity: 0; transform: translateY(70%); } to { opacity: 1; transform: none; } }
+@keyframes hc-abre-kf { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@keyframes hc-onda-kf { from { transform: translate(-50%, -50%) scale(0); opacity: 0.28; } to { transform: translate(-50%, -50%) scale(1); opacity: 0; } }
+@keyframes hc-marca-kf { 0% { transform: scale(0.8); } 55% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes hc-hoja-baja-kf { from { transform: none; } to { transform: translateY(100%); } }
+@keyframes hc-fade-out-kf { from { opacity: 1; } to { opacity: 0; } }
+@keyframes hc-confeti-kf { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Variantes del revelado: sobre `.hc-reveal` (las activa el mismo observador). */
+  html.hc-mo:not(.reduce-motion) .hc-reveal.hc-v-cortina:not(.hc-reveal-in) { opacity: 1; transform: none; }
+  /* El recorte va en los hijos: un clip-path en el propio elemento dejaría su área visible en 0 y el observador nunca lo revelaría. */
+  html.hc-mo:not(.reduce-motion) .hc-reveal.hc-v-cortina:not(.hc-reveal-in) > * { clip-path: inset(0 100% 0 0); }
+  html.hc-mo:not(.reduce-motion) .hc-reveal.hc-v-cortina.hc-reveal-in { animation: none; }
+  html.hc-mo:not(.reduce-motion) .hc-reveal.hc-v-cortina.hc-reveal-in > * { animation: hc-cortina-kf 950ms cubic-bezier(0.77, 0, 0.175, 1) backwards; }
+  html.hc-mo:not(.reduce-motion) .hc-reveal.hc-v-enfoca:not(.hc-reveal-in) { opacity: 0; transform: none; filter: blur(14px); }
+  html.hc-mo:not(.reduce-motion) .hc-reveal.hc-v-enfoca.hc-reveal-in { animation: hc-enfoca-kf 850ms var(--hc-mo-ease) backwards; }
+  html.hc-mo:not(.reduce-motion) .hc-reveal.hc-v-resorte:not(.hc-reveal-in) { opacity: 0; transform: scale(0.6); }
+  html.hc-mo:not(.reduce-motion) .hc-reveal.hc-v-resorte.hc-reveal-in { animation: hc-resorte-kf 700ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+  html.hc-mo:not(.reduce-motion) .hc-reveal.hc-v-centro:not(.hc-reveal-in) { opacity: 0; transform: scale(0.3); }
+  html.hc-mo:not(.reduce-motion) .hc-reveal.hc-v-centro.hc-reveal-in { animation: hc-centro-kf 600ms var(--hc-mo-ease) backwards; animation-delay: calc(var(--hc-i, 0) * 70ms); }
+  /* Texto por palabras: el contenedor lo observa (`.hc-observa`); cada palabra sube desde una máscara. */
+  html.hc-mo:not(.reduce-motion) .hc-observa:not(.hc-reveal-in) .hc-palabra { opacity: 0; transform: translateY(105%); }
+  html.hc-mo:not(.reduce-motion) .hc-observa.hc-reveal-in .hc-palabra { animation: hc-palabra-kf 650ms var(--hc-mo-ease) backwards; animation-delay: calc(var(--hc-p, 0) * 70ms); }
+  /* Insignias y chips: aparecen con resorte (al montar). */
+  html:not(.reduce-motion) .hc-pop { animation: hc-resorte-kf 600ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards; animation-delay: calc(var(--hc-p, 0) * 60ms); }
+  /* Flotación continua suave. */
+  html:not(.reduce-motion) .hc-flota { animation: hc-flota-kf 3.6s ease-in-out infinite; }
+  /* Marquesina infinita, pausable al pasar el cursor o enfocar. */
+  html:not(.reduce-motion) .hc-marquesina-pista { animation: hc-marquesina-kf 32s linear infinite; }
+  html:not(.reduce-motion) .hc-marquesina:hover .hc-marquesina-pista, html:not(.reduce-motion) .hc-marquesina:focus-within .hc-marquesina-pista { animation-play-state: paused; }
+  /* Sacudida en errores (la pone JS al aparecer role=alert / aria-invalid). */
+  html:not(.reduce-motion) .hc-sacude { animation: hc-sacude-kf 450ms ease-in-out; }
+  /* Tilt 3D con el cursor (JS pone --rx / --ry). */
+  html:not(.reduce-motion) .hc-tilt { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 180ms var(--hc-mo-ease); will-change: transform; }
+  /* Rodillo: un número que cambia entra desde abajo. */
+  html:not(.reduce-motion) .hc-rodillo { display: inline-block; animation: hc-rodillo-kf 260ms var(--hc-mo-ease) backwards; }
+  /* Contenido que se abre (acordeones, detalles, menús). */
+  html:not(.reduce-motion) .hc-abre, html:not(.reduce-motion) details[open] > :not(summary) { animation: hc-abre-kf 260ms var(--hc-mo-ease) backwards; }
+  /* Hoja que se cierra. */
+  html:not(.reduce-motion) .hc-hoja-sale { animation: hc-hoja-baja-kf 240ms var(--hc-mo-ease-io) forwards; }
+  html:not(.reduce-motion) .hc-velo-sale { animation: hc-fade-out-kf 240ms var(--hc-mo-ease-io) forwards; pointer-events: none; }
+  /* Marcas dibujadas (casillas, radios, interruptores) con resorte. */
+  html:not(.reduce-motion) :is(.hc-figma-ui, .hc-tenant-theme) :is(input[type='checkbox'], input[type='radio']):checked { animation: hc-marca-kf 320ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  html:not(.reduce-motion) :is(.hc-figma-ui, .hc-tenant-theme) [role='switch'][aria-checked='true'] { animation: hc-marca-kf 320ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  /* Error de campo: sacudida (se dispara al pasar a inválido). */
+  html:not(.reduce-motion) :is(.hc-figma-ui, .hc-tenant-theme) :is(input, select, textarea)[aria-invalid='true'] { animation: hc-sacude-kf 450ms ease-in-out; }
+}
+.hc-palabra-caja { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.12em; margin-bottom: -0.12em; }
+.hc-marquesina { overflow: hidden; }
+.hc-marquesina-pista { display: flex; width: max-content; }
+.hc-flecha { transition: transform var(--hc-mo-dur-fast) var(--hc-mo-ease); }
+:is(a, button):hover > .hc-flecha, :is(a, button):focus-visible > .hc-flecha, a:hover .hc-flecha { transform: translateX(4px); }
+.hc-chevron { transition: transform 220ms var(--hc-mo-ease), rotate 220ms var(--hc-mo-ease); }
+[aria-expanded='true'] > .hc-chevron, details[open] > summary .hc-chevron { transform: rotate(180deg); }
+.hc-onda-caja { position: fixed; z-index: 9998; overflow: hidden; pointer-events: none; }
+.hc-onda { position: absolute; border-radius: 9999px; background: currentColor; pointer-events: none; animation: hc-onda-kf 600ms var(--hc-mo-ease) forwards; }
+.hc-confeti { position: fixed; z-index: 9999; width: 8px; height: 12px; pointer-events: none; will-change: transform, opacity; }
+.hc-subraya { background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat; background-position: 0 100%; background-size: 0 1.5px; transition: background-size 350ms var(--hc-mo-ease); }
+.hc-subraya:hover, .hc-subraya:focus-visible { background-size: 100% 1.5px; }
+
+/* Barra de lectura: avanza con el scroll de la página (solo con soporte de scroll-timeline). */
+.hc-lectura { display: none; }
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    html:not(.reduce-motion) .hc-lectura { display: block; position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 60; transform-origin: left; background: var(--hc-primary-boton, #e5383b); animation: hc-progreso-kf linear both; animation-timeline: scroll(root); pointer-events: none; }
+  }
+}
+
+/* ── Capa global de interacción (marketplace y tiendas): todo lo clicable responde ── */
+:is(.hc-figma-ui, .hc-tenant-theme) :is(button, a[href], [role='button'], [role='tab'], [role='menuitem'], [role='switch'], summary, label):not(.inset-0) {
+  transition-property: transform, background-color, border-color, color, opacity, box-shadow, translate;
+  transition-duration: var(--hc-mo-dur-fast);
+  transition-timing-function: var(--hc-mo-ease);
+}
+@media (prefers-reduced-motion: no-preference) {
+html:not(.reduce-motion) :is(.hc-figma-ui, .hc-tenant-theme) :is(button, [role='button'], [role='tab'], [role='menuitem'], summary):not(:disabled, [aria-disabled='true'], .inset-0, .hc-sin-clic):active { transform: scale(0.96); }
+html:not(.reduce-motion) :is(.hc-figma-ui, .hc-tenant-theme) a[href]:not(.inset-0, .hc-sin-clic):active { transform: scale(0.985); }
+html:not(.reduce-motion) :is(.hc-figma-ui, .hc-tenant-theme) label:has(input[type='checkbox'], input[type='radio']):active { transform: scale(0.97); }
+}
+/* Enlaces de texto sin clase: subrayado que se dibuja. */
+:is(.hc-figma-ui, .hc-tenant-theme) a[href]:not([class]) { background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat; background-position: 0 100%; background-size: 0 1.5px; transition: background-size 350ms var(--hc-mo-ease), color var(--hc-mo-dur-fast) var(--hc-mo-ease); }
+:is(.hc-figma-ui, .hc-tenant-theme) a[href]:not([class]):is(:hover, :focus-visible) { background-size: 100% 1.5px; }
+/* Campos: el anillo de foco aparece con suavidad. */
+:is(.hc-figma-ui, .hc-tenant-theme) :is(input, select, textarea) { transition: box-shadow 200ms var(--hc-mo-ease), border-color 200ms var(--hc-mo-ease), background-color 200ms var(--hc-mo-ease); }
+:is(.hc-figma-ui, .hc-tenant-theme) :is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea):focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--hc-focus-ring, #1d4ed8) 30%, transparent); }
+:is(.hc-figma-ui, .hc-tenant-theme) :focus-visible { transition: outline-offset 150ms var(--hc-mo-ease); }
+/* Carga y deshabilitado: el cambio es suave. */
+:is(.hc-figma-ui, .hc-tenant-theme) :is(button, [role='button']):disabled { transition: opacity 200ms linear, background-color 200ms linear; }
+@keyframes hc-aparece-kf { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+.hc-aparece { animation: hc-aparece-kf 180ms var(--hc-mo-ease) backwards; }
+@media (prefers-reduced-motion: reduce) { .hc-lectura, .hc-onda-caja, .hc-confeti { display: none !important; } }
+html.reduce-motion :is(.hc-lectura, .hc-onda-caja, .hc-confeti) { display: none !important; }

@@ -83,7 +83,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(({
       {...props}
     >
       {loading && figma && (
-        <span aria-hidden="true" className="size-4 shrink-0 animate-spin rounded-full border-2 border-current/30 border-t-current" />
+        <span aria-hidden="true" className="hc-aparece inline-flex shrink-0"><span className="size-4 animate-spin rounded-full border-2 border-current/30 border-t-current" /></span>
       )}
       {loading && !figma && (
         <svg className="animate-spin h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24">

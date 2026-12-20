@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { prefiereMenosMovimiento } from '@/utils/movimiento'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import IconoFigma from '@/components/comprador/IconoFigma'
@@ -15,11 +16,24 @@ import { VELO_HOJA } from '@/components/ui/sistema/estilosHoja'
 export default function HojaAgregado() {
   const agregado = useHojaAgregadoStore((s) => s.agregado)
   const cerrar = useHojaAgregadoStore((s) => s.cerrar)
-  if (!agregado) return null
-  return <Hoja agregado={agregado} onCerrar={cerrar} />
+  // Salida animada (240 ms): se conserva el último producto mientras la hoja baja. La acción de cerrar ya corrió.
+  const [ultimo, setUltimo] = useState<ProductoAgregado | null>(agregado)
+  const [saliendo, setSaliendo] = useState(false)
+  if (agregado && (agregado !== ultimo || saliendo)) { setUltimo(agregado); setSaliendo(false) }
+  if (!agregado && ultimo && !saliendo) {
+    if (prefiereMenosMovimiento()) setUltimo(null)
+    else setSaliendo(true)
+  }
+  useEffect(() => {
+    if (!saliendo) return undefined
+    const id = window.setTimeout(() => { setUltimo(null); setSaliendo(false) }, 240)
+    return () => window.clearTimeout(id)
+  }, [saliendo])
+  if (!ultimo) return null
+  return <Hoja agregado={ultimo} onCerrar={cerrar} saliendo={saliendo} />
 }
 
-function Hoja({ agregado, onCerrar }: { agregado: ProductoAgregado; onCerrar: () => void }) {
+function Hoja({ agregado, onCerrar, saliendo }: { agregado: ProductoAgregado; onCerrar: () => void; saliendo: boolean }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const items = useCartStore((s) => s.items)
@@ -43,12 +57,12 @@ function Hoja({ agregado, onCerrar }: { agregado: ProductoAgregado; onCerrar: ()
 
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center">
-      <button type="button" aria-label={t('compra.agregado.cerrar')} onClick={onCerrar} className={`absolute inset-0 ${VELO_HOJA}`} />
+      <button type="button" aria-label={t('compra.agregado.cerrar')} onClick={onCerrar} className={`${saliendo ? 'hc-velo-sale' : 'hc-hoja-velo'} absolute inset-0 ${VELO_HOJA}`} />
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="hoja-agregado-titulo"
-        className="relative flex w-full max-w-[480px] flex-col gap-[14px] rounded-t-[22px] bg-hc-n-0 px-[16px] pb-[28px] pt-[10px]"
+        className={`${saliendo ? 'hc-hoja-sale' : 'hc-hoja-panel'} relative flex w-full max-w-[480px] flex-col gap-[14px] rounded-t-[22px] bg-hc-n-0 px-[16px] pb-[28px] pt-[10px]`}
       >
         <span className="mx-auto h-[4px] w-[40px] rounded-[2px] bg-hc-n-200" />
         <h2 id="hoja-agregado-titulo" className="flex items-center gap-[8px] font-display text-[17px] font-bold text-hc-n-900">

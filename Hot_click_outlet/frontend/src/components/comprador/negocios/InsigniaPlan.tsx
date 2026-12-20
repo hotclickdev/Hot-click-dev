@@ -12,7 +12,7 @@ const ESTILO: Record<PlanPublico, string> = {
 export default function InsigniaPlan({ plan, className = '' }: { plan: PlanPublico; className?: string }) {
   const { t } = useTranslation()
   return (
-    <span className={`inline-flex shrink-0 items-center rounded-full px-2 py-[2px] text-[11px] font-semibold leading-[14px] ${ESTILO[plan] ?? ESTILO.EMPRENDEDOR} ${className}`}>
+    <span className={`hc-pop inline-flex shrink-0 items-center rounded-full px-2 py-[2px] text-[11px] font-semibold leading-[14px] ${ESTILO[plan] ?? ESTILO.EMPRENDEDOR} ${className}`}>
       {t(ETIQUETA_PLAN[plan] ?? ETIQUETA_PLAN.EMPRENDEDOR)}
     </span>
   )

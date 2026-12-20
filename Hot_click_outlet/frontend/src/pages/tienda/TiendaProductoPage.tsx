@@ -201,7 +201,7 @@ function GaleriaProducto({
 }) {
   return (
     <div className="flex flex-col gap-3">
-      <div data-volar-img className="hc-reveal aspect-square w-full overflow-hidden bg-hc-n-100 lg:rounded-[16px] lg:border lg:border-hc-n-200">
+      <div data-volar-img data-tilt className="hc-reveal hc-v-cortina hc-tilt aspect-square w-full overflow-hidden bg-hc-n-100 lg:rounded-[16px] lg:border lg:border-hc-n-200">
         {imagenes[imgActiva]
           ? <img src={imagenes[imgActiva]} alt={nombre} className="size-full object-cover" />
           : (

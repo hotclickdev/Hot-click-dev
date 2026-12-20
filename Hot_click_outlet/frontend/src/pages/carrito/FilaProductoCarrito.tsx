@@ -35,7 +35,7 @@ function Cantidad({ item, escritorio, onCantidad }: Pick<FilaProductoCarritoProp
   return (
     <div className={`flex shrink-0 items-center gap-[10px] rounded-[8px] border border-hc-n-200 px-2 leading-[normal] ${escritorio ? 'py-[5px]' : 'py-1'}`}>
       <BotonCantidad icono={ICONOS_CHECKOUT.cantidadMenos} etiqueta={t('cart.menosUno', { nombre: item.nombre })} onClick={() => onCantidad(item, item.cantidad - 1)} />
-      <span aria-live="polite" className="text-[13px] font-semibold text-hc-n-900">{item.cantidad}</span>
+      <span aria-live="polite" className="text-[13px] font-semibold text-hc-n-900"><span key={item.cantidad} className="hc-rodillo">{item.cantidad}</span></span>
       <BotonCantidad icono={ICONOS_CHECKOUT.cantidadMas} etiqueta={t('cart.masUno', { nombre: item.nombre })} deshabilitado={item.cantidad >= stockMax} onClick={() => onCantidad(item, item.cantidad + 1)} />
     </div>
   )

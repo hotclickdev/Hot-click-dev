@@ -45,10 +45,10 @@ export default function NegocioCard({ negocio, indice, plan, logoUrl }: { negoci
           </span>
           {subtitulo && <span className="truncate text-xs leading-[normal] text-hc-n-600">{subtitulo}</span>}
         </span>
-        <IconoFigma src={directorioChevron} size={18} className="text-hc-n-400" />
+        <IconoFigma src={directorioChevron} size={18} className="hc-flecha text-hc-n-400" />
       </Link>
       <div className="flex items-center justify-end text-[13px] font-semibold leading-[normal]">
-        <Link to={ruta} className="text-hc-blue-600">{t('emprendimientos.verTienda')}</Link>
+        <Link to={ruta} className="hc-subraya text-hc-blue-600">{t('emprendimientos.verTienda')}</Link>
       </div>
     </article>
   )

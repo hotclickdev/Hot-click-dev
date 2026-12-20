@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
+import BarraLectura from '@/components/ui/BarraLectura'
 import { Outlet, useLocation, useMatch, useParams } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import tiendaService from '@/services/tiendaService'
@@ -97,6 +98,7 @@ export default function TiendaLayout() {
           cantidadCarrito={cantidadCarrito}
         />
       )}
+      <BarraLectura />
       <main className={`flex-1 ${esPerfil && cantidadCarrito > 0 ? 'pb-24 md:pb-0' : ''}`}>
         <Outlet />
       </main>

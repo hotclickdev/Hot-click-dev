@@ -59,7 +59,7 @@ export default function PagoExito({ pagoData, numeroPedido, token }: PagoExitoPr
             <button type="button" onClick={copiar} aria-label={t('payment.exito.copiar')} className="relative flex size-[15px] items-center justify-center text-hc-blue-600 after:absolute after:-inset-3">
               <IconoFigma src={ICONOS_PAGO.copiarPedido} size={15} />
             </button>
-            {copiado && <span role="status" className="text-[12px] font-semibold text-hc-success-text">{t('payment.exito.copiado')}</span>}
+            {copiado && <span role="status" className="hc-pop text-[12px] font-semibold text-hc-success-text">{t('payment.exito.copiado')}</span>}
           </div>
         )}
         {correo && <p className="text-[13px] text-hc-n-600">{t('payment.exito.comprobante', { correo })}</p>}

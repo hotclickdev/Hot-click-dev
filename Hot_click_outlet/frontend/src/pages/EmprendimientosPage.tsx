@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, type ReactNode } from 'react'
+import PalabrasSube from '@/components/ui/PalabrasSube'
 import TextoConCifra from '@/components/ui/CifraAnimada'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -21,7 +22,7 @@ function Chip({ activo, onClick, children }: { activo: boolean; onClick: () => v
       type="button"
       aria-pressed={activo}
       onClick={onClick}
-      className={`hc-press shrink-0 whitespace-nowrap rounded-full border px-[14px] py-2 text-[13px] font-medium leading-[normal] ${
+      className={`hc-press hc-pop shrink-0 whitespace-nowrap rounded-full border px-[14px] py-2 text-[13px] font-medium leading-[normal] ${
         activo ? 'border-hc-blue-600 bg-hc-blue-600 text-white' : 'border-hc-n-200 bg-hc-n-0 text-hc-n-900'
       }`}
     >
@@ -113,7 +114,7 @@ export default function EmprendimientosPage() {
               <button type="button" onClick={volver} aria-label={t('common.back')} className="relative flex size-[22px] shrink-0 items-center justify-center text-hc-n-900 after:absolute after:-inset-2 after:content-[''] lg:hidden">
                 <IconoFigma src={directorioAtras} size={22} />
               </button>
-              <h1 className="font-display text-lg font-bold leading-[23px] text-hc-n-900 lg:text-2xl lg:leading-[normal]">{titulo}</h1>
+              <PalabrasSube key={titulo} como="h1" className="font-display text-lg font-bold leading-[23px] text-hc-n-900 lg:text-2xl lg:leading-[normal]" texto={titulo} />
             </div>
             <p className="text-[13px] leading-[18px] text-hc-n-600 lg:text-sm">
               {t('emprendimientos.intro')}

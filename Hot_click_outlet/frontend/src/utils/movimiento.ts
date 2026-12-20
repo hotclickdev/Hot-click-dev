@@ -13,11 +13,25 @@ export function avanceCifra(t: number): number {
   return 1 - (1 - x) ** 3
 }
 
+const SELECTOR = ':is(.hc-reveal, .hc-observa):not(.hc-reveal-in)'
+
 export const TOPE_ESCALON = 8
 
 /** Escalón de cada elemento que aparece en el mismo lote: 0, 1, 2… con tope, para que no tarde en listas largas. */
 export function escalonDelLote(posicion: number): number {
   return Math.max(0, Math.min(posicion, TOPE_ESCALON))
+}
+
+/** Escalón radial: 0 en el centro de la grilla, hasta 6 en las esquinas (las tarjetas «salen» del centro). */
+export function escalonRadial(el: HTMLElement): number {
+  const padre = el.parentElement
+  if (!padre) return 0
+  const p = padre.getBoundingClientRect()
+  const r = el.getBoundingClientRect()
+  const dx = r.left + r.width / 2 - (p.left + p.width / 2)
+  const dy = r.top + r.height / 2 - (p.top + p.height / 2)
+  const max = Math.hypot(p.width / 2, p.height / 2) || 1
+  return Math.round(Math.min(1, Math.hypot(dx, dy) / max) * 6)
 }
 
 export function prefiereMenosMovimiento(): boolean {
@@ -78,6 +92,8 @@ export function volarAlCarrito(boton: Element): void {
   anim.addEventListener('cancel', fin)
 }
 
+import { iniciarInteracciones, sacudir } from './interacciones'
+
 let iniciado = false
 
 /** Arranca la revelación al hacer scroll. Idempotente; devuelve una función para detenerla (pruebas). */
@@ -92,21 +108,30 @@ export function iniciarMovimiento(): () => void {
     for (const e of entradas) {
       if (!e.isIntersecting) continue
       const el = e.target as HTMLElement
-      if (!el.style.getPropertyValue('--hc-i')) el.style.setProperty('--hc-i', String(escalonDelLote(n++)))
+      if (el.classList.contains('hc-v-centro')) el.style.setProperty('--hc-i', String(escalonRadial(el)))
+      else if (!el.style.getPropertyValue('--hc-i')) el.style.setProperty('--hc-i', String(escalonDelLote(n++)))
       el.classList.add('hc-reveal-in')
       io.unobserve(el)
     }
   }, { rootMargin: '0px 0px -6% 0px', threshold: 0.05 })
 
   const observar = (raiz: ParentNode) => {
-    if (raiz instanceof Element && raiz.matches('.hc-reveal:not(.hc-reveal-in)')) io.observe(raiz)
-    raiz.querySelectorAll?.('.hc-reveal:not(.hc-reveal-in)').forEach((el) => io.observe(el))
+    if (raiz instanceof Element && raiz.matches(SELECTOR)) io.observe(raiz)
+    raiz.querySelectorAll?.(SELECTOR).forEach((el) => io.observe(el))
   }
 
   let pendiente = false
   const nuevos = new Set<Node>()
   const mo = new MutationObserver((cambios) => {
-    for (const c of cambios) c.addedNodes.forEach((n) => { if (n.nodeType === 1) nuevos.add(n) })
+    for (const c of cambios) {
+      c.addedNodes.forEach((n) => {
+        if (n.nodeType !== 1) return
+        nuevos.add(n)
+        const el = n as Element
+        if (el.closest('.hc-figma-ui, .hc-tenant-theme')) el.querySelectorAll('[role="alert"]').forEach(sacudir)
+        if (el.matches('[role="alert"]') && el.closest('.hc-figma-ui, .hc-tenant-theme')) sacudir(el)
+      })
+    }
     if (pendiente || nuevos.size === 0) return
     pendiente = true
     requestAnimationFrame(() => {
@@ -123,6 +148,7 @@ export function iniciarMovimiento(): () => void {
   document.addEventListener('click', alClic, true)
   observar(document)
   mo.observe(document.body, { childList: true, subtree: true })
+  const quitarInteracciones = iniciarInteracciones()
 
-  return () => { document.removeEventListener('click', alClic, true); mo.disconnect(); io.disconnect(); html.classList.remove('hc-mo'); iniciado = false }
+  return () => { quitarInteracciones(); document.removeEventListener('click', alClic, true); mo.disconnect(); io.disconnect(); html.classList.remove('hc-mo'); iniciado = false }
 }

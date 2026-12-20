@@ -54,14 +54,14 @@ export default function TiendaEncabezadoNegocio({ empresa, nombre }: { empresa: 
   const textoWhatsapp = encodeURIComponent(t('tienda.waTexto', { nombre }))
 
   return (
-    <section className="hc-reveal bg-[var(--t-surface)] lg:border-b lg:border-[var(--t-border)]">
+    <section className="bg-[var(--t-surface)] lg:border-b lg:border-[var(--t-border)]">
       <div className="mx-auto flex max-w-[1232px] flex-col gap-[10px] px-4 pb-[18px] lg:flex-row lg:items-end lg:gap-6 lg:pb-6">
         <div className="relative h-11 w-full lg:h-[70px] lg:w-[120px] lg:shrink-0">
           <Logo nombre={nombre} logoUrl={empresa?.logoUrl} />
         </div>
 
         <div className="flex min-w-0 flex-col gap-[10px] lg:flex-1 lg:gap-2 lg:pt-4">
-          <h1 className="font-display text-[22px] font-bold leading-7 text-hc-n-900 wrap-anywhere lg:text-[30px] lg:leading-[normal]">{nombre}</h1>
+          <h1 className="hc-reveal hc-v-enfoca font-display text-[22px] font-bold leading-7 text-hc-n-900 wrap-anywhere lg:text-[30px] lg:leading-[normal]">{nombre}</h1>
           {empresa?.tagline && (
             <p className="text-sm leading-5 text-hc-n-600 wrap-anywhere lg:text-[15px] lg:leading-[18px]">{empresa.tagline}</p>
           )}
