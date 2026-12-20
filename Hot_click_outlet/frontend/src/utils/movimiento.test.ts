@@ -22,3 +22,12 @@ describe('rutaVuelo', () => {
     expect(r.alto).toBeLessThanOrEqual(90)
   })
 })
+
+describe('iniciarMovimiento: clases que llegan sin nodo nuevo', () => {
+  it('vigila también el atributo class (React reutiliza el div del esqueleto y solo le pone hc-reveal)', async () => {
+    const { readFileSync } = await import('node:fs')
+    const src = readFileSync(new URL('./movimiento.ts', import.meta.url), 'utf8')
+    expect(src).toMatch(/attributeFilter: \['class'\]/)
+    expect(src).toContain("c.type === 'attributes'")
+  })
+})

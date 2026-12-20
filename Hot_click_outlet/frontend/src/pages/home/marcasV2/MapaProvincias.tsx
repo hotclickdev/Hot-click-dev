@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import AvatarTienda from '@/pages/home/navegacionV2/AvatarTienda'
 import type { Producto } from '@/types/producto'
 import {
-  FORMAS_PROVINCIA, SLUGS_PROVINCIA, TIENDAS_POR_PROVINCIA, productosDeTienda, topProvincias,
+  FORMAS_PROVINCIA, LIENZO_MAPA, SLUGS_PROVINCIA, TIENDAS_POR_PROVINCIA, productosDeTienda, topProvincias,
   type Provincia, type SlugProvincia, type TiendaProvincia,
 } from './provinciasHelpers'
 import { NumeroBloque } from './NumeroBloque'
@@ -24,7 +24,7 @@ function MapaCostaRica({ provincias, top, abierta, onElegir }: Readonly<{
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onElegir(s) }
   }
   return (
-    <svg viewBox="0 0 400 320" role="group" aria-label={t('marcasV2.mapa.aria')} className="h-auto w-full">
+    <svg viewBox={`0 0 ${LIENZO_MAPA.ancho} ${LIENZO_MAPA.alto}`} role="group" aria-label={t('marcasV2.mapa.aria')} className="h-auto w-full">
       {SLUGS_PROVINCIA.map((s) => {
         const p = conTiendas.get(s)
         const { d } = FORMAS_PROVINCIA[s]
