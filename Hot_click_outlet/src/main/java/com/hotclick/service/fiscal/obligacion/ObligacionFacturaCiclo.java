@@ -43,6 +43,7 @@ public class ObligacionFacturaCiclo {
     }
 
     private final ObligacionFacturaPedidoRepository repo;
+    private final ObligacionFacturaAcceso datos;
     private final PedidoRepository pedidos;
     private final EnlacePagoOnvoRepository enlaceRepo;
     private final ConfiguracionFiscalService config;
@@ -66,6 +67,7 @@ public class ObligacionFacturaCiclo {
                                   SuspensionFacturaService suspension, ObligacionFacturaAvisos avisos,
                                   AuditoriaAdminRegistroService auditoria, Clock clock) {
         this.repo = repo;
+        this.datos = new ObligacionFacturaAcceso(repo);
         this.pedidos = pedidos;
         this.enlaceRepo = enlaceRepo;
         this.config = config;
@@ -128,7 +130,7 @@ public class ObligacionFacturaCiclo {
         if (debido >= 10 && o.getRecordatorio10En() == null) o.setRecordatorio10En(ahora);
         if (debido >= 14 && o.getRecordatorio14En() == null) o.setRecordatorio14En(ahora);
         o.setActualizadoEn(ahora);
-        repo.save(o);
+        datos.guardar(o);
         avisos.recordatorio(o, numero(o), debido);
         return true;
     }
@@ -149,7 +151,7 @@ public class ObligacionFacturaCiclo {
         } else {
             o.setEstado(ObligacionFacturaPedido.VENCIDA);
         }
-        repo.save(o);
+        datos.guardar(o);
         auditoria.registrar("FACTURA_PEDIDO_VENCIDA", "OBLIGACION_FACTURA", o.getId(), o.getEmpresaId(), "recargo=" + monto);
         return monto > 0;
     }
@@ -167,7 +169,7 @@ public class ObligacionFacturaCiclo {
                         n += servicio.onEnlacePagado(e.getId());
                     } else if (EnlacePagoOnvo.EXPIRADO.equals(e.getEstado()) || EnlacePagoOnvo.CANCELADO.equals(e.getEstado())) {
                         o.asignarEnlace(null); // se regenera abajo; el historial del enlace se conserva
-                        repo.save(o);
+                        datos.guardar(o);
                     }
                 } catch (RuntimeException ex) {
                     fallo("conciliación", o, ex);
@@ -219,7 +221,7 @@ public class ObligacionFacturaCiclo {
                 o.setEnlaceUltimoIntentoEn(ahora);
                 o.setEnlaceUltimoError(null);
                 o.setActualizadoEn(ahora);
-                repo.save(o);
+                datos.guardar(o);
                 auditoria.registrar("FACTURA_PEDIDO_ENLACE", "OBLIGACION_FACTURA", o.getId(), empresaId, "enlace=" + e.getId());
             }
         } catch (RuntimeException ex) {
@@ -251,7 +253,7 @@ public class ObligacionFacturaCiclo {
             if (x.getEnlaceAvisadoEn() == null) {
                 x.setEnlaceAvisadoEn(ahora);
                 x.setActualizadoEn(ahora);
-                repo.save(x);
+                datos.guardar(x);
             }
         }
     }
@@ -278,7 +280,7 @@ public class ObligacionFacturaCiclo {
                 avisos.alertaAdmin("no se pudo generar el enlace de pago (obligación " + o.getId() + ", empresa " + o.getEmpresaId()
                     + ", error " + error + "). Se reintenta en el próximo ciclo; nadie queda suspendido mientras no exista el enlace.");
             }
-            repo.save(o);
+            datos.guardar(o);
         }
     }
 
@@ -302,7 +304,7 @@ public class ObligacionFacturaCiclo {
                 o.setEstado(ObligacionFacturaPedido.SUSPENDIDA);
                 o.setSuspendidaEn(ahora);
                 o.setActualizadoEn(ahora);
-                repo.save(o);
+                datos.guardar(o);
                 suspension.suspender(o.getEmpresaId(), ahora);
                 auditoria.registrar("FACTURA_PEDIDO_SUSPENDIDA", "OBLIGACION_FACTURA", o.getId(), o.getEmpresaId(), "5 dias sin pagar");
                 avisos.suspendido(o, numero(o));
@@ -321,7 +323,7 @@ public class ObligacionFacturaCiclo {
             if (o.getAContactarEn() != null || !ObligacionFacturaCalculo.toca(o.getSuspendidaEn(), ObligacionFacturaCalculo.DIAS_HASTA_CONTACTAR, ahora)) continue;
             o.setAContactarEn(ahora);
             o.setActualizadoEn(ahora);
-            repo.save(o);
+            datos.guardar(o);
             avisos.alertaAdmin("el negocio " + o.getEmpresaId() + " lleva 10 días suspendido por la factura del pedido "
                 + o.getPedidoId() + " (recargo ₡" + o.getRecargoCrc() + "): contactalo desde Negocios suspendidos por factura.");
             n++;

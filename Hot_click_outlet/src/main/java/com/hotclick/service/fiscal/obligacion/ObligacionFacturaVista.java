@@ -31,6 +31,7 @@ public class ObligacionFacturaVista {
     static final int MAX = 200;
 
     private final ObligacionFacturaPedidoRepository repo;
+    private final ObligacionFacturaAcceso datos;
     private final PedidoRepository pedidos;
     private final EmpresaRepository empresas;
     private final EnlacePagoOnvoRepository enlaces;
@@ -40,6 +41,7 @@ public class ObligacionFacturaVista {
     public ObligacionFacturaVista(ObligacionFacturaPedidoRepository repo, PedidoRepository pedidos, EmpresaRepository empresas,
                                   EnlacePagoOnvoRepository enlaces, ConfiguracionFiscalService config) {
         this.repo = repo;
+        this.datos = new ObligacionFacturaAcceso(repo);
         this.pedidos = pedidos;
         this.empresas = empresas;
         this.enlaces = enlaces;
@@ -108,7 +110,7 @@ public class ObligacionFacturaVista {
         m.put("recargoPorCobrarCrc", repo.sumarRecargo(ObligacionFacturaPedido.POR_PAGAR));
         m.put("recargoCobradoCrc", repo.sumarRecargo(Set.of(ObligacionFacturaPedido.RECARGO_PAGADO)));
         List<ObligacionFacturaPedido> filas = (estado == null || estado.isBlank())
-            ? repo.findAll(PageRequest.of(0, MAX, org.springframework.data.domain.Sort.by("actualizadoEn").descending())).getContent()
+            ? datos.recientes(MAX)
             : repo.findByEstadoInOrderByActualizadoEnDesc(Set.of(estado), PageRequest.of(0, MAX));
         List<Map<String, Object>> lista = new ArrayList<>();
         List<Map<String, Object>> atascadas = new ArrayList<>();

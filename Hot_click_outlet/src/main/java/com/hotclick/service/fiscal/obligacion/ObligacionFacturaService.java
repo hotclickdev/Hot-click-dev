@@ -64,6 +64,7 @@ public class ObligacionFacturaService {
     public record ResultadoXml(boolean aceptada, List<String> errores, List<String> avisos, String estado) {}
 
     private final ObligacionFacturaPedidoRepository repo;
+    private final ObligacionFacturaAcceso datos;
     private final PedidoRepository pedidos;
     private final EmpresaRepository empresas;
     private final ConfiguracionFiscalService config;
@@ -91,6 +92,7 @@ public class ObligacionFacturaService {
                                     SuspensionFacturaService suspension, ObligacionFacturaAvisos avisos,
                                     AuditoriaAdminRegistroService auditoria, Clock clock) {
         this.repo = repo;
+        this.datos = new ObligacionFacturaAcceso(repo);
         this.pedidos = pedidos;
         this.empresas = empresas;
         this.config = config;
@@ -261,7 +263,7 @@ public class ObligacionFacturaService {
             o.setAnuladaEn(ahora);
             o.setAnuladaMotivo(motivo == null ? null : motivo.substring(0, Math.min(60, motivo.length())));
             o.setActualizadoEn(ahora);
-            repo.save(o);
+            datos.guardar(o);
             if (enlaceId != null) invalidarEnlace(enlaceId, o.getId());
             reactivarSiCorresponde(o.getEmpresaId());
             auditoria.registrar("FACTURA_PEDIDO_ANULADA", "OBLIGACION_FACTURA", o.getId(), o.getEmpresaId(), motivo);
@@ -277,7 +279,7 @@ public class ObligacionFacturaService {
         for (ObligacionFacturaPedido otra : repo.findByEnlacePagoId(enlaceId)) {
             if (!otra.getId().equals(obligacionAnulada) && otra.porPagar()) {
                 otra.asignarEnlace(null);
-                repo.save(otra);
+                datos.guardar(otra);
             }
         }
         try {
@@ -333,7 +335,7 @@ public class ObligacionFacturaService {
             o.setEstado(ObligacionFacturaPedido.RECARGO_PAGADO);
             o.setRecargoPagadoEn(ahora);
             o.setActualizadoEn(ahora);
-            repo.save(o);
+            datos.guardar(o);
             auditoria.registrar("FACTURA_PEDIDO_RECARGO_PAGADO", "OBLIGACION_FACTURA", o.getId(), o.getEmpresaId(), huerfano ? "enlace-previo" : "enlace");
             empresaId = o.getEmpresaId();
             n++;
@@ -386,7 +388,7 @@ public class ObligacionFacturaService {
         o.setContactoNota(n == null || n.isEmpty() ? null : n.substring(0, Math.min(500, n.length())));
         o.setActualizadoEn(ahora());
         auditoria.registrarSiAdmin("FACTURA_PEDIDO_CONTACTADO", "OBLIGACION_FACTURA", o.getId(), o.getEmpresaId(), "contactado");
-        return repo.save(o);
+        return datos.guardar(o);
     }
 
     /** Admin: anula una obligación a mano (p. ej. reembolso o acuerdo posterior a la entrega). Motivo obligatorio; idempotente. */
