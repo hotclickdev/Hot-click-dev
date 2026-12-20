@@ -86,11 +86,12 @@ export default function VistaMarcas() {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
         <div className="flex flex-col gap-1">
           <h1 id="home-titulo" className="font-display text-[24px] font-bold leading-[30px] text-hc-n-900 lg:text-[30px] lg:leading-[36px]">{t('marcasV2.titulo')}</h1>
-          {totalTiendas > 0 && (
-            <p className="text-[13px] leading-[18px] text-hc-n-600">
+          {/* Reserva la línea (18 px) para que el subtítulo no empuje el contenido al llegar (CLS, F5-001). */}
+          <p className="min-h-[18px] text-[13px] leading-[18px] text-hc-n-600">
+            {totalTiendas > 0 && (
               <TextoConCifra valor={totalTiendas} texto={totalTiendas >= TOPE_TIENDAS ? t('marcasV2.subtituloMas', { count: totalTiendas }) : t('marcasV2.subtitulo', { count: totalTiendas })} />
-            </p>
-          )}
+            )}
+          </p>
         </div>
         <BuscadorTiendas className="w-full lg:w-[300px]" />
       </div>
