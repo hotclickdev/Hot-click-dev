@@ -6,7 +6,6 @@ import IconoFigma from '../IconoFigma'
 import { ICONOS_COMPRADOR } from '../iconosComprador'
 import ThemeToggle from '@/components/ui/ThemeToggle'
 import MarcaComprador from './MarcaComprador'
-import { PLANES_DIRECTORIO, rutaDirectorioPlan } from '../negocios/negociosPublicos'
 import { LARGO_MAXIMO_CONSULTA, recortarConsulta } from '@/pages/catalogo/buscarExplorar'
 import DesplegableBusqueda from './DesplegableBusqueda'
 import { navegacionV2Activa } from '@/config/featureFlags'
@@ -123,17 +122,6 @@ function HeaderEscritorioClasico({ onBuscarConFoto }: HeaderEscritorioProps) {
           {t('comprador.header.todasCategorias')}
           <IconoFigma src={ICONOS_COMPRADOR.chevronAbajo} size={16} />
         </Link>
-        {/* Tiendas por plan (directorio filtrado en el backend), separadas de las categorías por un divisor fino. */}
-        {PLANES_DIRECTORIO.map((p) => (
-          <Link
-            key={p.alias}
-            to={rutaDirectorioPlan(p.alias)}
-            className="shrink-0 whitespace-nowrap text-[14px] font-medium text-hc-n-600 hover:text-hc-n-900"
-          >
-            {t(p.nav)}
-          </Link>
-        ))}
-        <span aria-hidden="true" className="h-4 w-px shrink-0 bg-hc-n-200" />
         {/* Las categorías que no caben pasan a una segunda línea oculta: nunca empujan "Servicios HOT". */}
         <div className="flex h-[18px] min-w-0 flex-1 flex-wrap items-center gap-x-[26px] overflow-hidden">
           {categorias.slice(0, CATEGORIAS_VISIBLES_ESCRITORIO).map((categoria) => (

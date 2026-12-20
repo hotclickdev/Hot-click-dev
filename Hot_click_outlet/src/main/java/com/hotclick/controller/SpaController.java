@@ -158,6 +158,17 @@ public class SpaController {
     }
 
     /**
+     * El directorio público de negocios (/negocios y el alias viejo /emprendimientos) está desactivado: 301 al inicio.
+     * Las tiendas individuales (/tienda/{slug}) y la API pública siguen igual.
+     */
+    @GetMapping(value = {"/negocios", "/negocios/", "/emprendimientos", "/emprendimientos/"})
+    public ResponseEntity<Void> directorioDesactivado() {
+        return ResponseEntity.status(org.springframework.http.HttpStatus.MOVED_PERMANENTLY)
+            .header("Location", "/")
+            .build();
+    }
+
+    /**
      * Páginas públicas indexables sin datos propios en el servidor: el mismo index.html, pero con el canonical, og:url
      * y hreflang de su ruta (QA 2026-11-30, B2: todas decían https://hotclick.lat/ y Google podía tomarlas como la home).
      * Title, description y robots los pone la página; el bloque fijo se quita al pintarlos (metaInicialesSeo.ts).
@@ -176,9 +187,7 @@ public class SpaController {
         "/envios",
         "/devoluciones",
         "/acuerdo-vendedores",
-        "/servicios",
-        "/emprendimientos",
-        "/negocios"
+        "/servicios"
     })
     @ResponseBody
     public ResponseEntity<String> paginaPublica(HttpServletRequest request) {

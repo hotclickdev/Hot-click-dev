@@ -10,5 +10,5 @@ export default function RedirigirConQuery({ a }: { a: string }) {
 export function RedirigirEmprendimientoATienda() {
   const { slug } = useParams()
   const { search, hash } = useLocation()
-  return <Navigate to={slug ? `/tienda/${encodeURIComponent(slug)}${search}${hash}` : '/negocios'} replace />
+  return <Navigate to={slug ? `/tienda/${encodeURIComponent(slug)}${search}${hash}` : '/'} replace />
 }

@@ -24,7 +24,6 @@ const CONSOLE_ALLOWLIST = [
   /\[pedidosVendedor\]/i,
   /\[VendedorAvisos\]/i,
   /\[productoVisitante\]/i,
-  /\[EmprendimientosPage\]/i,
   /\[useHeroRotator\]/i,
   /\[ConveniosMarquee\]/i,
 ]

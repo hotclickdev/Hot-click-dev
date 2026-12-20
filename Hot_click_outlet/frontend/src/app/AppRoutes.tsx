@@ -1,4 +1,4 @@
-import RedirigirConQuery, { RedirigirEmprendimientoATienda } from '@/app/RedirigirConQuery'
+import { RedirigirEmprendimientoATienda } from '@/app/RedirigirConQuery'
 import IrALandingNegocios from '@/app/IrALandingNegocios'
 import { lazy } from 'react'
 import { navegacionV2Activa } from '@/config/featureFlags'
@@ -88,7 +88,6 @@ const EmpresaSelectionPage = lazy(() => import('@/pages/EmpresaSelectionPage'))
 const BlogPage = lazy(() => import('@/pages/BlogPage'))
 const BlogPostPage = lazy(() => import('@/pages/BlogPostPage'))
 const ContenidoPage = lazy(() => import('@/pages/ContenidoPage'))
-const EmprendimientosPage = lazy(() => import('@/pages/EmprendimientosPage'))
 const SectorLandingPage = lazy(() => import('@/pages/seo/SectorLandingPage'))
 const ProvinciaLandingPage = lazy(() => import('@/pages/seo/ProvinciaLandingPage'))
 const ModeSelector = lazy(() => import('@/pages/auth/ModeSelector'))
@@ -181,8 +180,9 @@ export default function AppRoutes() {
       {navegacionV2Activa() && <Route path="/contenido/:id" element={<ContenidoPage />} />}
       {/* Páginas viejas de planes y /vender: todo va a la landing de negocios (el servidor también da 301). */}
       {RUTAS_LANDING_RETIRADAS.map((ruta) => <Route key={ruta} path={ruta} element={<IrALandingNegocios />} />)}
-      <Route path="/negocios" element={<EmprendimientosPage />} />
-      <Route path="/emprendimientos" element={<RedirigirConQuery a="/negocios" />} />
+      {/* Directorio público desactivado: /negocios y /emprendimientos vuelven al inicio (las tiendas siguen en /tienda/:slug). */}
+      <Route path="/negocios" element={<Navigate to="/" replace />} />
+      <Route path="/emprendimientos" element={<Navigate to="/" replace />} />
       <Route path="/emprendimientos/:slug" element={<RedirigirEmprendimientoATienda />} />
 
       <Route path="/plataforma" element={<PlataformaAcceso />}>

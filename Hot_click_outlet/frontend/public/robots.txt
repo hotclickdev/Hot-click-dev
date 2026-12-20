@@ -6,7 +6,6 @@ Allow: /nosotros
 Allow: /contacto
 Allow: /servicios
 Allow: /blog
-Allow: /emprendimientos
 Allow: /comprar
 Allow: /tiendas
 Allow: /para-negocios

@@ -19,13 +19,7 @@ export default function NegociosEnResultados({ consulta }: { consulta: string })
 
   return (
     <section aria-labelledby="negocios-resultados" className="flex flex-col gap-2 leading-[normal]">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="negocios-resultados" className="text-[13px] font-semibold text-hc-n-600">{t('negocios.enResultados')}</h2>
-        <Link to="/negocios" className="flex shrink-0 items-center gap-0.5 text-[13px] font-semibold text-hc-blue-600">
-          {t('negocios.verTodos')}
-          <IconoFigma src={ICONOS_COMPRADOR.verTodo} size={14} />
-        </Link>
-      </div>
+      <h2 id="negocios-resultados" className="text-[13px] font-semibold text-hc-n-600">{t('negocios.enResultados')}</h2>
       <ul className="-mx-4 flex gap-[10px] overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-3 lg:overflow-visible lg:px-0">
         {negocios.map((n) => (
           <li key={n.slug} className="w-[248px] shrink-0 lg:w-auto">
