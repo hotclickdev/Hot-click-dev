@@ -5,7 +5,6 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import MainLayout from '@/layouts/MainLayout'
-import { productService } from '@/services/productService'
 import { negocioService } from '@/services/negocioService'
 import useChatStore from '@/store/chatStore'
 import Chip from '@/components/comprador/Chip'
@@ -18,12 +17,12 @@ import { esFalloServidor, referenciaDelError } from '@/components/comprador/esta
 import PantallaSinConexion from '@/components/comprador/estados/PantallaSinConexion'
 import { esSinConexion } from '@/components/comprador/estados/conexionHelpers'
 import TarjetaInstalarApp from '@/components/comprador/instalar/TarjetaInstalarApp'
-import type { Producto } from '@/types/producto'
 import { navegacionV2Activa } from '@/config/featureFlags'
 import PestanasHome from './home/navegacionV2/PestanasHome'
 import Spinner from '@/components/ui/Spinner'
 import { vistaDeUrl } from './home/navegacionV2/navV2Helpers'
 import HomeSeo from './home/HomeSeo'
+import { useDatosInicio } from './home/compra/useDatosInicio'
 import EncabezadoSeccion from './home/compra/EncabezadoSeccion'
 import TarjetaAsistente from './home/compra/TarjetaAsistente'
 import SeguiDondeLoDejaste from './home/compra/SeguiDondeLoDejaste'
@@ -38,33 +37,18 @@ const VistaProductos = lazy(() => import('./home/navegacionV2/VistaProductos'))
 const VistaExplorar = lazy(() => import('./home/navegacionV2/VistaExplorar'))
 const VistaMarcas = lazy(() => import('./home/marcasV2/VistaMarcas'))
 
-const TAMANO_CATALOGO_HOME = 24
 const VIGENCIA_MS = 60_000
 
-function listaDePagina(data: unknown): Producto[] {
-  if (Array.isArray(data)) return data as Producto[]
-  if (data && typeof data === 'object' && 'content' in data) return (data as { content: Producto[] }).content ?? []
-  return []
-}
-
-/** Inicio de siempre (la vista «Marcas»). `pestanas` solo llega con la navegación nueva encendida. */
-function HomeMarcas({ pestanas }: { pestanas?: ReactNode }) {
+/**
+ * Hero del inicio (título animado, asistente, destacados y carrusel «Modo descubrir»). Es lo primero al entrar a `/`,
+ * con la navegación nueva encendida o no. Comparte las consultas (mismas claves) con el resto del inicio.
+ */
+export function HeroInicio({ conPestanas = false }: { conPestanas?: boolean }) {
+  const idTitulo = conPestanas ? 'hero-titulo' : 'home-titulo'
   const { t } = useTranslation()
   const abrirChat = useChatStore((s) => s.open)
   const { categorias } = useCategoriasCatalogo()
-
-  const destacadosQuery = useQuery({
-    queryKey: ['home', 'destacados'],
-    queryFn: () => productService.getDestacados().then((r) => r.data),
-    staleTime: VIGENCIA_MS,
-  })
-  const catalogoQuery = useQuery({
-    queryKey: ['home', 'catalogo', TAMANO_CATALOGO_HOME],
-    queryFn: () => productService.getAll(0, TAMANO_CATALOGO_HOME).then((r) => listaDePagina(r.data)),
-    staleTime: VIGENCIA_MS,
-  })
-
-  // Carrusel: negocios destacados del catálogo público; un error se trata como bloque vacío (HANDOFF §6).
+  const { destacadosQuery, catalogoQuery } = useDatosInicio()
   const negociosDestacadosQuery = useQuery({
     queryKey: ['home', 'carrusel', 'negocios', MAX_POR_BLOQUE],
     queryFn: () => negocioService.destacados(MAX_POR_BLOQUE).then((r) => (Array.isArray(r.data) ? soloPublicables(r.data) : [])),
@@ -72,34 +56,17 @@ function HomeMarcas({ pestanas }: { pestanas?: ReactNode }) {
   })
   const catalogo = catalogoQuery.data ?? []
   const destacados = elegirDestacados(destacadosQuery.data ?? [], catalogo)
-  const nuevos = elegirNuevos(catalogo, destacados, MAX_NUEVOS)
-  // Bloque «Producto destacado»: solo `GET /productos/destacados` (sin rellenar con nuevos ni catálogo).
   const bloquesCarrusel = armarBloques(destacadosQuery.data ?? [], negociosDestacadosQuery.data ?? [], catalogo)
   const cargandoCarrusel = catalogoQuery.isPending || destacadosQuery.isPending || negociosDestacadosQuery.isPending
   const preguntar = (texto: string) => abrirChat(texto)
-  const referenciaFallo = useMemo(() => referenciaDelError(catalogoQuery.error), [catalogoQuery.error])
-
-  const sinDatos = catalogo.length === 0 && destacados.length === 0
-  const reintentar = () => { void catalogoQuery.refetch(); void destacadosQuery.refetch() }
-  const falloServidor = esFalloServidor(catalogoQuery.error) && sinDatos
-  if (falloServidor) {
-    return <PantallaFalloServidor referencia={referenciaFallo} onReintentar={reintentar} />
-  }
-  const sinConexion = (esSinConexion(catalogoQuery.error) || esSinConexion(destacadosQuery.error)) && sinDatos
-  if (sinConexion) return <PantallaSinConexion onReintentar={reintentar} />
-
   return (
-    <MainLayout>
-      {pestanas}
-      <HomeSeo destacados={destacados} />
-
       <section
-        aria-labelledby="home-titulo"
+        aria-labelledby={idTitulo}
         className="flex flex-col lg:flex-row lg:gap-14 lg:bg-hc-n-0 lg:px-8 lg:pb-10 lg:pt-9 xl:px-[max(120px,calc((100%_-_1200px)/2))]"
       >
         <div className="hc-parallax-suave flex flex-col gap-3 bg-hc-n-0 py-[18px] lg:w-[420px] lg:shrink-0 lg:gap-4 lg:bg-transparent lg:p-0">
           <div className="flex flex-col gap-1 px-4 lg:gap-4 lg:px-0">
-            <PalabrasSube como="h1" id="home-titulo" className="font-display text-[22px] font-bold leading-[28px] tracking-normal text-hc-n-900 [text-wrap:wrap] lg:text-[36px] lg:leading-[42px]" texto={t('home.compra.titulo')} />
+            <PalabrasSube como={conPestanas ? 'h2' : 'h1'} id={idTitulo} className="font-display text-[22px] font-bold leading-[28px] tracking-normal text-hc-n-900 [text-wrap:wrap] lg:text-[36px] lg:leading-[42px]" texto={t('home.compra.titulo')} />
             <p className="text-[13px] leading-[18px] text-hc-n-600 lg:text-[15px] lg:leading-[22px]">
               <span className="lg:hidden">{t('home.compra.subtituloMovil')}</span>
               <span className="hidden lg:inline">{t('home.compra.subtitulo')}</span>
@@ -137,6 +104,38 @@ function HomeMarcas({ pestanas }: { pestanas?: ReactNode }) {
           <BannerDescubrir bloques={bloquesCarrusel} cargando={cargandoCarrusel} />
         </div>
       </section>
+  )
+}
+
+/** Inicio de siempre (la vista «Marcas»). `pestanas` solo llega con la navegación nueva encendida. */
+function HomeMarcas({ pestanas }: { pestanas?: ReactNode }) {
+  const { t } = useTranslation()
+  const abrirChat = useChatStore((s) => s.open)
+  const { categorias } = useCategoriasCatalogo()
+
+  const { destacadosQuery, catalogoQuery } = useDatosInicio()
+
+  const catalogo = catalogoQuery.data ?? []
+  const destacados = elegirDestacados(destacadosQuery.data ?? [], catalogo)
+  const nuevos = elegirNuevos(catalogo, destacados, MAX_NUEVOS)
+  const preguntar = (texto: string) => abrirChat(texto)
+  const referenciaFallo = useMemo(() => referenciaDelError(catalogoQuery.error), [catalogoQuery.error])
+
+  const sinDatos = catalogo.length === 0 && destacados.length === 0
+  const reintentar = () => { void catalogoQuery.refetch(); void destacadosQuery.refetch() }
+  const falloServidor = esFalloServidor(catalogoQuery.error) && sinDatos
+  if (falloServidor) {
+    return <PantallaFalloServidor referencia={referenciaFallo} onReintentar={reintentar} />
+  }
+  const sinConexion = (esSinConexion(catalogoQuery.error) || esSinConexion(destacadosQuery.error)) && sinDatos
+  if (sinConexion) return <PantallaSinConexion onReintentar={reintentar} />
+
+  return (
+    <MainLayout>
+      {pestanas}
+      <HomeSeo destacados={destacados} />
+
+      <HeroInicio />
 
       {/* Figma: en móvil "Seguí donde lo dejaste" va antes de categorías (`12:370`); en desktop después (`9:340`, `9:379`). */}
       <div className="flex flex-col">
@@ -203,6 +202,7 @@ function HomeConPestanas() {
   const vista = vistaDeUrl(params.get('vista'))
   return (
     <MainLayout>
+      <HeroInicio conPestanas />
       <PestanasHome vista={vista} />
       <Suspense fallback={<div className="flex justify-center py-24"><Spinner variante="figma" /></div>}>
         {vista === 'marcas' && <VistaMarcas />}
