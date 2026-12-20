@@ -106,7 +106,7 @@
   --hc-scrollbar: rgba(20, 23, 28, 0.18);
   --hc-scrollbar-hover: rgba(20, 23, 28, 0.34);
   /* Wordmark bicolor (§2.1) */
-  --hc-wordmark-hot: var(--hc-red-500);
+  --hc-wordmark-hot: #C9302A;
   --hc-wordmark-click: var(--hc-blue-600);
   color-scheme: light;
 }
@@ -140,7 +140,7 @@ html.dark {
   --hc-scrollbar: rgba(244, 246, 249, 0.14);
   --hc-scrollbar-hover: rgba(244, 246, 249, 0.28);
   /* Logo sobre fondo oscuro (§2.4): rojo elevado + "Click" en blanco */
-  --hc-wordmark-hot: #F0524A;
+  --hc-wordmark-hot: #FF6A62;
   --hc-wordmark-click: #FFFFFF;
   color-scheme: dark;
 }
@@ -634,7 +634,7 @@ html.dark .hc-isotipo-placa {
   --hc-glass-strong-border: rgba(20, 23, 28, 0.12);
   --hc-scrollbar: rgba(20, 23, 28, 0.18);
   --hc-scrollbar-hover: rgba(20, 23, 28, 0.34);
-  --hc-wordmark-hot: var(--hc-red-500);
+  --hc-wordmark-hot: #C9302A;
   --hc-wordmark-click: var(--hc-blue-600);
   color-scheme: light;
 }
@@ -673,7 +673,7 @@ html.dark .hc-superadmin-theme {
   --hc-glass-strong-border: rgba(244, 246, 249, 0.12);
   --hc-scrollbar: rgba(244, 246, 249, 0.14);
   --hc-scrollbar-hover: rgba(244, 246, 249, 0.28);
-  --hc-wordmark-hot: #F0524A;
+  --hc-wordmark-hot: #FF6A62;
   --hc-wordmark-click: #FFFFFF;
   color-scheme: dark;
 }

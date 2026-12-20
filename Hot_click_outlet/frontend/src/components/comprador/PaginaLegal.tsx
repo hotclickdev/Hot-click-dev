@@ -148,7 +148,6 @@ export default function PaginaLegal({ titulo, encabezado, subtitulo, intro, secc
         <ListaIndice secciones={secciones} activa={activa} onElegir={elegir} />
       </HojaIndice>
       <div className="flex flex-col bg-hc-n-50 pb-8 lg:bg-transparent">
-        {/* [REVISIÓN LEGAL] Aviso visible hasta que un abogado valide el texto. TODO copy Producto. */}
         {!enEspanol && (
           <div className="px-4 pt-[18px] lg:px-0">
             <p role="note" lang={i18n.language} className="rounded-2xl border border-hc-blue-100 bg-hc-blue-50 px-[14px] py-3 text-[13px] font-semibold leading-[18px] text-hc-n-900">
@@ -156,11 +155,6 @@ export default function PaginaLegal({ titulo, encabezado, subtitulo, intro, secc
             </p>
           </div>
         )}
-        <div className="px-4 pt-[18px] lg:px-0">
-          <p role="note" className="rounded-2xl border border-hc-n-200 bg-hc-n-0 px-[14px] py-3 text-[12px] leading-[18px] text-hc-n-600">
-            <strong className="font-semibold text-hc-n-900">{t('comprador.legal.revisionEtiqueta')}</strong> {t('comprador.legal.revisionTexto')}
-          </p>
-        </div>
         {RESUMEN_APROBADO && intro && (
           <div className="px-4 pt-[18px] lg:px-0">
             <TarjetaLegal>{intro}</TarjetaLegal>

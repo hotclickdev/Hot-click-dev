@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import { useTranslation } from 'react-i18next'
 import PaginaLegal, { type EnlaceLegal } from '@/components/comprador/PaginaLegal'
@@ -23,118 +24,159 @@ const secciones = [
     id: 'responsable',
     num: 'SECCIÓN I',
     title: 'Identidad del Responsable',
-    content: <BloqueIdentidad />,
+    content: (
+      <>
+        <p>El responsable del tratamiento de los datos personales es HotClick, identificado por su sitio oficial. Su canal oficial de contacto para consultas y para ejercer los derechos descritos en esta Política es el correo y el canal de soporte por WhatsApp indicados a continuación.</p>
+        <BloqueIdentidad />
+      </>
+    ),
   },
   {
     id: 'datos',
     num: 'SECCIÓN II',
-    title: 'Categorías de Datos y Finalidad del Tratamiento',
+    title: 'Datos que se Recogen y Finalidades',
     content: (
       <>
-        <p>Para el correcto funcionamiento del ecosistema digital, HotClick recopilará datos personales de carácter identificativo y de contacto, a saber: nombre completo, número de identificación (cédula física, jurídica o DIMEX), dirección exacta de entrega, correo electrónico y número telefónico.</p>
-        <p>Dichos datos serán tratados exclusivamente para las siguientes finalidades:</p>
+        <p>HotClick recoge los datos que el usuario proporciona o que se generan al usar la Plataforma: nombre completo, número de identificación (cédula física, jurídica o DIMEX) cuando se requiere para facturar, dirección de entrega, correo electrónico, número de teléfono, historial de pedidos, y datos técnicos de uso (dirección IP, tipo de dispositivo y navegador).</p>
+        <p>Los datos se tratan para las siguientes finalidades:</p>
         <ul>
-          <li>Gestionar el registro de usuarios y la personalización de la experiencia en la Plataforma.</li>
-          <li>Procesar, validar y facturar las transacciones comerciales.</li>
-          <li>Notificar los estados de envío y gestionar la logística inversa (devoluciones).</li>
-          <li>Responder consultas del asistente de chat con IA: los mensajes pueden procesarse para generar la respuesta y conservarse en registros operativos el tiempo necesario para soporte y mejora del servicio.</li>
+          <li>Crear y administrar la cuenta y el acceso del usuario.</li>
+          <li>Procesar, cobrar, entregar y facturar las compras, y gestionar devoluciones, garantías y reembolsos.</li>
+          <li>Enviar notificaciones sobre el estado de los pedidos y comunicaciones necesarias del servicio.</li>
+          <li>Atender consultas y reclamos.</li>
+          <li>Prevenir fraudes y abusos y mantener la seguridad de la Plataforma.</li>
+          <li>Medir y mejorar el uso de la Plataforma, solo con el consentimiento del usuario cuando se trate de analítica o publicidad.</li>
+          <li>Cumplir obligaciones legales, incluidas las tributarias.</li>
         </ul>
+        <p>Los datos no se usan para finalidades incompatibles con estas. El usuario decide por separado si desea recibir comunicaciones comerciales; no se envían sin su consentimiento y puede retirarlo en cualquier momento.</p>
       </>
+    ),
+  },
+  {
+    id: 'consentimiento',
+    num: 'SECCIÓN III',
+    title: 'Consentimiento',
+    content: (
+      <p>Antes de recoger sus datos, la Plataforma informa al usuario quién es el responsable, para qué se usarán, a quién se entregarán y qué derechos tiene. El usuario otorga su consentimiento de forma expresa mediante una casilla que aparece desmarcada en el registro y en el pago. Los datos que son necesarios para cumplir la compra (nombre, teléfono y dirección de entrega) son obligatorios para ese fin; los demás son opcionales. El usuario puede retirar su consentimiento en cualquier momento por el canal de contacto, sin efecto sobre los tratamientos ya realizados.</p>
     ),
   },
   {
     id: 'transferencia',
-    num: 'SECCIÓN III',
-    title: 'Transferencia Expresa de Datos a Terceros Encargados',
+    num: 'SECCIÓN IV',
+    title: 'A Quién se Entregan los Datos',
     content: (
       <>
-        <p>En estricto cumplimiento del principio de legalidad, se informa al Cliente sobre las siguientes transferencias de datos según la modalidad de compra:</p>
         <ul>
-          <li><strong>Compras directas a HotClick:</strong> los datos de contacto y entrega son procesados exclusivamente por HotClick para ejecutar el pedido. No se transfieren a vendedores externos.</li>
-          <li><strong>Compras a vendedores del marketplace:</strong> HotClick transferirá los datos de contacto e identificación del Cliente (nombre, teléfono y dirección) al Vendedor específico que deba entregar el producto. Esta transferencia es estrictamente necesaria para la ejecución del contrato de compraventa. El Vendedor receptor adquirirá la condición jurídica de "Encargado de Tratamiento" y estará sujeto a las limitaciones de la Ley N.° 8968.</li>
+          <li><strong>Compras directas a HotClick:</strong> los datos de contacto y entrega son tratados por HotClick para ejecutar el pedido y no se entregan a vendedores externos.</li>
+          <li><strong>Compras a vendedores del marketplace:</strong> HotClick entrega al Vendedor que debe despachar el producto los datos necesarios para la venta y la entrega (nombre, teléfono, dirección y detalle del pedido). El Vendedor solo puede usarlos para cumplir ese pedido, atender su garantía y cumplir sus obligaciones legales, y debe protegerlos conforme a la Ley N.° 8968.</li>
         </ul>
-        <p>Adicionalmente, HotClick utiliza los siguientes proveedores que actúan como encargados del tratamiento:</p>
+        <p>HotClick utiliza proveedores de servicios tecnológicos que tratan datos por cuenta de HotClick y solo para prestar el servicio contratado:</p>
         <ul>
-          <li><strong>ONVO:</strong> único procesador de pagos; recibe los datos de pago para el cobro con tarjeta y de mensualidades. HotClick no guarda el número de tarjeta ni el código de seguridad.</li>
+          <li><strong>ONVO:</strong> datos de pago y del pedido, para el procesamiento de pagos con tarjeta (estándar PCI-DSS).</li>
           <li><strong>SINPE Móvil:</strong> el pago se confirma únicamente mediante el webhook de ONVO; no recopilamos datos adicionales del remitente para verificarlo.</li>
-          <li><strong>SendGrid:</strong> correos transaccionales del pedido.</li>
-          <li><strong>Clerk:</strong> inicio de sesión con Google, Microsoft o Apple.</li>
-          <li><strong>Correos de Costa Rica:</strong> entrega de envíos en el país.</li>
-          <li><strong>Amazon Web Services:</strong> almacenamiento de imágenes y archivos de la plataforma.</li>
-          <li><strong>Anthropic (Claude):</strong> mensajes del chat de la tienda, para generar la respuesta y dar soporte.</li>
-          <li><strong>Anthropic (Claude) y Google (Cloud Vision):</strong> revisión de seguridad de las fotos que se publican en la Plataforma (productos, logos, portadas, reseñas). Se envía solo una versión reducida de la foto, sin metadatos (sin ubicación GPS ni datos del dispositivo) y sin datos del vendedor, para detectar contenido prohibido como desnudez, drogas o violencia. Es una transferencia internacional (Estados Unidos) con finalidad de seguridad del contenido; según sus condiciones de uso por API, los proveedores no la usan para entrenar sus modelos.</li>
-          <li><strong>Sentry:</strong> diagnóstico de errores técnicos. Puede recibir identificadores técnicos y no se usa para publicidad.</li>
-          <li><strong>Google Analytics 4, PostHog, Microsoft Clarity y Meta:</strong> medición y publicidad, solo con consentimiento previo en el banner de cookies.</li>
+          <li><strong>Resend:</strong> correo electrónico y contenido del aviso, para el envío de correos transaccionales y notificaciones.</li>
+          <li><strong>Clerk:</strong> correo, nombre y credenciales de acceso, para la autenticación y el acceso a la cuenta, incluido el inicio de sesión con proveedores sociales.</li>
+          <li><strong>Almacenamiento en la nube</strong> (compatible con Amazon S3, en AWS u Oracle Cloud Infrastructure): imágenes y archivos que el usuario sube.</li>
+          <li><strong>Correos de Costa Rica:</strong> nombre, dirección y teléfono, para la entrega de envíos postales.</li>
+          <li><strong>Cloudflare (Turnstile):</strong> datos técnicos de la visita, para la verificación contra abusos y bots en formularios.</li>
+          <li><strong>Sentry:</strong> datos técnicos del error, para detectar y corregir fallas (con ocultamiento de datos personales).</li>
+          <li><strong>Anthropic y Voyage AI:</strong> mensajes escritos en el chat de la tienda, para generar las respuestas del asistente de inteligencia artificial.</li>
+          <li><strong>Anthropic y Google (Cloud Vision):</strong> revisión de seguridad de las fotos que se publican en la Plataforma (productos, logos, portadas, reseñas). Se envía solo una versión reducida de la foto, sin metadatos (sin ubicación GPS ni datos del dispositivo) y sin datos del vendedor, para detectar contenido prohibido como desnudez, drogas o violencia.</li>
+          <li><strong>WhatsApp y Telegram:</strong> número de contacto y contenido del mensaje, para avisos y atención, solo si el usuario los usa o los elige.</li>
+          <li><strong>Google Analytics 4, PostHog, Microsoft Clarity y Meta:</strong> datos de navegación y uso, para analítica y medición de publicidad, solo con consentimiento.</li>
         </ul>
-        <p><strong>HotClick no vende, cede a título oneroso ni comercializa los datos personales de sus usuarios con terceros bajo ninguna circunstancia.</strong></p>
+        <p><strong>HotClick no vende ni cede a título oneroso los datos personales de sus usuarios.</strong></p>
       </>
     ),
   },
   {
-    id: 'arco',
-    num: 'SECCIÓN IV',
-    title: 'Mecanismo de Ejercicio de Derechos ARCO',
+    id: 'exterior',
+    num: 'SECCIÓN V',
+    title: 'Datos Fuera de Costa Rica',
     content: (
       <>
-        <p>Cualquier titular de datos personales podrá ejercer en cualquier momento sus derechos de <strong>Acceso, Rectificación, Cancelación y Oposición (ARCO)</strong>. Para tales efectos, deberá remitir una solicitud formal al correo electrónico <a href={`mailto:${IDENTIDAD_COMERCIANTE.correo}`} style={{ color: 'var(--hc-link)' }}>{IDENTIDAD_COMERCIANTE.correo}</a>.</p>
-        <p>HotClick tramitará y resolverá dicha petición en un plazo perentorio que no excederá los diez (10) días hábiles, conforme lo dispone la normativa de la PRODHAB. El titular también tiene derecho a presentar reclamaciones directamente ante la <strong>Agencia de Protección de Datos de los Habitantes (PRODHAB)</strong>.</p>
+        <p>Algunos de los proveedores mencionados en la sección anterior operan o almacenan datos en servidores ubicados fuera de Costa Rica, en el país o países que cada proveedor utiliza para prestar su servicio. Por eso, al aceptar esta Política mediante la casilla de consentimiento del registro y del pago, el usuario consiente expresamente que sus datos sean transferidos y tratados por esos proveedores fuera de Costa Rica, únicamente para las finalidades descritas. HotClick elige proveedores que ofrecen medidas de seguridad adecuadas y solo les entrega los datos que necesitan para su función.</p>
+        <p>El usuario puede negar o retirar este consentimiento escribiendo al canal de contacto. Si lo hace, algunas funciones que dependen de esos proveedores (por ejemplo, el pago con tarjeta, el inicio de sesión o el chat con inteligencia artificial) podrían no estar disponibles para él. Para la analítica y la publicidad, el usuario decide en el aviso de cookies y puede cambiar su elección en cualquier momento.</p>
       </>
+    ),
+  },
+  {
+    id: 'derechos',
+    num: 'SECCIÓN VI',
+    title: 'Derechos del Usuario',
+    content: (
+      <p>El titular de los datos tiene derecho a <strong>acceder</strong> a sus datos, <strong>rectificarlos</strong> cuando sean inexactos, <strong>solicitar su eliminación</strong>, <strong>oponerse</strong> a ciertos tratamientos y <strong>retirar su consentimiento</strong>. Para ejercerlos debe enviar una solicitud al correo <a href={`mailto:${IDENTIDAD_COMERCIANTE.correo}`} style={{ color: 'var(--hc-link)' }}>{IDENTIDAD_COMERCIANTE.correo}</a>, indicando su nombre y el derecho que desea ejercer. El ejercicio de estos derechos es gratuito. HotClick atenderá y resolverá la solicitud en un plazo máximo de <strong>cinco (5) días hábiles</strong> contados desde que la recibe. Para proteger al titular, HotClick puede pedirle que acredite su identidad. La eliminación procede salvo que exista una obligación legal de conservar el dato, como la tributaria.</p>
     ),
   },
   {
     id: 'cookies',
-    num: 'SECCIÓN V',
+    num: 'SECCIÓN VII',
     title: 'Cookies y Tecnologías Similares',
     content: (
       <>
-        <p><strong>Google Analytics 4, PostHog, Microsoft Clarity y Meta:</strong> medición y publicidad activadas únicamente con consentimiento expreso del titular en el banner de cookies de la Plataforma.</p>
-        <p><strong>Almacenamiento local (localStorage):</strong> Utilizado para conservar en el dispositivo del titular su carrito de compras y preferencias de interfaz. Este almacenamiento no implica transferencia de datos a servidores externos y es estrictamente necesario para el funcionamiento básico de la Plataforma.</p>
+        <ul>
+          <li><strong>Técnicas:</strong> son necesarias para el funcionamiento de la Plataforma (sesión, carrito, preferencias y seguridad).</li>
+          <li><strong>Analítica y publicidad (Google Analytics 4, PostHog, Microsoft Clarity y Meta):</strong> se activan únicamente con el consentimiento expreso del usuario en el aviso de cookies, que puede cambiar en cualquier momento desde el enlace «Configurar cookies» del pie de página.</li>
+          <li><strong>Almacenamiento local del navegador:</strong> guarda el carrito y las preferencias de la interfaz en el dispositivo del usuario.</li>
+        </ul>
+        <p>El detalle está en la <Link to="/cookies" style={{ color: 'var(--hc-accent)', textDecoration: 'none' }}>Política de Cookies</Link>.</p>
       </>
     ),
   },
   {
     id: 'retencion',
-    num: 'SECCIÓN VI',
-    title: 'Retención de Datos',
+    num: 'SECCIÓN VIII',
+    title: 'Conservación de los Datos',
     content: (
-      <ul>
-        <li><strong>Datos de pedidos y transacciones:</strong> cinco (5) años, en cumplimiento de obligaciones fiscales ante el Ministerio de Hacienda de Costa Rica.</li>
-        <li><strong>Registros de actividad técnica:</strong> noventa (90) días naturales.</li>
-        <li><strong>Datos de carrito abandonado:</strong> treinta (30) días naturales.</li>
-        <li><strong>Cuenta activa de usuario:</strong> mientras el titular mantenga su cuenta. Ante solicitud de supresión, eliminación en un plazo máximo de treinta (30) días hábiles, salvo obligación legal de conservación.</li>
-      </ul>
+      <>
+        <ul>
+          <li><strong>Datos de pedidos y transacciones:</strong> cinco (5) años, por obligación tributaria y contable.</li>
+          <li><strong>Registros de actividad técnica:</strong> noventa (90) días, por seguridad y detección de fallas.</li>
+          <li><strong>Datos de carrito abandonado:</strong> treinta (30) días, para la atención de la compra pendiente.</li>
+          <li><strong>Cuenta activa de usuario:</strong> mientras esté activa y hasta su cierre, para la ejecución del contrato.</li>
+        </ul>
+        <p>Vencidos los períodos, los datos se eliminan o se anonimizan.</p>
+      </>
     ),
   },
   {
     id: 'seguridad',
-    num: 'SECCIÓN VII',
+    num: 'SECCIÓN IX',
     title: 'Seguridad',
     content: (
-      <p>HotClick implementa las siguientes medidas de seguridad: transmisión cifrada mediante protocolo HTTPS/TLS, almacenamiento de contraseñas mediante hash bcrypt (nunca en texto plano), tokens JWT con tiempo de expiración reducido y tokens de refresco de rotación automática, auditoría de acciones administrativas sobre datos sensibles, y acceso restringido al personal autorizado bajo el principio de mínimo privilegio. En caso de brecha de seguridad, HotClick notificará a las autoridades competentes y a los titulares afectados conforme a la Ley N.° 8968.</p>
+      <p>HotClick aplica medidas técnicas y organizativas para proteger los datos: transmisión cifrada (HTTPS/TLS), almacenamiento de contraseñas mediante hash, sesiones con vigencia limitada, registro de las acciones administrativas y acceso restringido según el principio de mínimo privilegio. Si ocurre un incidente que afecte datos personales, HotClick lo comunicará a los titulares afectados y a las autoridades en los términos que exija la ley.</p>
     ),
   },
   {
     id: 'menores',
-    num: 'SECCIÓN VIII',
+    num: 'SECCIÓN X',
     title: 'Personas menores de edad',
     content: (
-      <>
-        <p>La Plataforma está dirigida a personas mayores de dieciocho (18) años, con capacidad legal para contratar según el Código Civil de Costa Rica. No se permite el registro ni la compra a personas menores de edad.</p>
-        <p>HotClick no recaba de forma intencional datos de personas menores de trece (13) años. Si un padre, madre o tutor advierte que un menor creó una cuenta o suministró datos, debe escribir a <a href={`mailto:${IDENTIDAD_COMERCIANTE.correo}`} style={{ color: 'var(--hc-accent)' }}>{IDENTIDAD_COMERCIANTE.correo}</a>. HotClick cerrará la cuenta y eliminará o anonimizará esos datos, salvo la conservación fiscal de comprobantes cuando exista una compra.</p>
-        <p>El consentimiento para tratar datos de un menor, cuando excepcionalmente proceda, lo otorga quien ejerza la patria potestad, conforme a la Sala Constitucional y a la Ley N.° 8968.</p>
-      </>
+      <p>La Plataforma está dirigida a personas mayores de dieciocho (18) años. No se permite el registro ni la compra a menores de edad y HotClick no recoge intencionalmente sus datos. Si un padre, madre o tutor advierte una cuenta de un menor, debe escribir a <a href={`mailto:${IDENTIDAD_COMERCIANTE.correo}`} style={{ color: 'var(--hc-accent)' }}>{IDENTIDAD_COMERCIANTE.correo}</a> para que sea cerrada. Cuando excepcionalmente proceda tratar datos de un menor, el consentimiento lo otorga quien ejerza la patria potestad.</p>
     ),
   },
   {
     id: 'ia',
-    num: 'SECCIÓN IX',
+    num: 'SECCIÓN XI',
     title: 'Asistentes de inteligencia artificial',
     content: (
-      <>
-        <p>El chat de la tienda es un asistente de inteligencia artificial. No es una persona. Eso se indica en la ventana del chat antes de que el usuario escriba.</p>
-        <p>Los mensajes pueden enviarse a <strong>Anthropic (Claude)</strong> para generar la respuesta. Se usan para atender la consulta, soporte y mejora del servicio. No se venden. El titular puede pedir la supresión de esos registros por el canal ARCO, con las excepciones legales de conservación.</p>
-        <p>Las respuestas del asistente son orientativas. No sustituyen la ficha del producto, el precio publicado ni el contrato de compraventa.</p>
-      </>
+      <p>El chat de la tienda es un asistente de inteligencia artificial y no una persona. Los mensajes que el usuario escribe se envían a los proveedores de inteligencia artificial indicados en la sección «A quién se entregan los datos» para generar la respuesta, y no se venden. Las respuestas son orientativas y no sustituyen la ficha del producto ni las condiciones publicadas. El usuario no debe escribir en el chat datos sensibles ni de menores de edad.</p>
+    ),
+  },
+  {
+    id: 'cambios',
+    num: 'SECCIÓN XII',
+    title: 'Cambios a esta Política',
+    content: (
+      <p>HotClick puede actualizar esta Política. Los cambios se comunican con aviso visible en la Plataforma o por correo electrónico con antelación razonable, no tienen efecto retroactivo sobre el tratamiento ya realizado, y cuando impliquen una nueva finalidad o una nueva transferencia, se solicitará un nuevo consentimiento.</p>
+    ),
+  },
+  {
+    id: 'autoridad',
+    num: 'SECCIÓN XIII',
+    title: 'Autoridad de Control',
+    content: (
+      <p>El titular puede presentar una reclamación ante la <strong>Agencia de Protección de Datos de los Habitantes (PRODHAB)</strong>, autoridad de control en materia de protección de datos personales en Costa Rica.</p>
     ),
   },
 ]
@@ -171,7 +213,7 @@ export default function PrivacidadPage() {
         titulo={t(`${L}.titulo`)}
         encabezado={t(`${L}.encabezado`)}
         subtitulo={t(`${L}.subtitulo`, { fecha: fechaPoliticas(i18n.language ?? 'es') })}
-        intro={<p>De conformidad con la <strong>Ley de Protección de la Persona frente al Tratamiento de sus Datos Personales (Ley N.° 8968)</strong> de la República de Costa Rica y su Reglamento (Decreto Ejecutivo N.° 37554-JP).</p>}
+        intro={<p>Esta Política se emite de conformidad con la <strong>Ley de Protección de la Persona frente al Tratamiento de sus Datos Personales (Ley N.° 8968)</strong> de la República de Costa Rica y su Reglamento (Decreto Ejecutivo N.° 37554-JP).</p>}
         secciones={seccionesVista}
         pregunta={t(`${L}.pregunta`)}
         correo={IDENTIDAD_COMERCIANTE.correo}

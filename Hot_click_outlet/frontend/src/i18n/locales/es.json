@@ -1144,10 +1144,10 @@
       "tituloRegistra": "Registrá tu",
       "tituloNegocio": "negocio",
       "subtitulo": "Completá los datos y empezá a vender hoy.",
-      "consentPrefijo": "Al marcar esta casilla, manifiesto de forma libre, expresa, voluntaria e inequívoca que he leído y acepto la",
+      "consentPrefijo": "Al marcar esta casilla, manifiesto de forma libre, expresa, voluntaria e inequívoca que he leído la",
       "consentY": "y los",
-      "consentSufijo": "de HotClick.",
-      "consentSufijoArco": "de HotClick. Autorizo el tratamiento de mis datos personales y su transferencia al comercio vendedor para coordinar la entrega. Conozco mis derechos ARCO en",
+      "consentSufijo": "de HotClick. Autorizo a HotClick para que trate mis datos personales para gestionar mi cuenta y mis compras. Consiento que mis datos de contacto y entrega (nombre, teléfono y dirección) se entreguen al comercio vendedor que debe despachar mi pedido, solo para coordinar y ejecutar la entrega y atender la garantía, y que mis datos sean transferidos y tratados fuera de Costa Rica por los proveedores de pago, correo, autenticación, almacenamiento en la nube y asistente de inteligencia artificial descritos en la Política de Privacidad, únicamente para esas finalidades. Puedo ejercer mis derechos o retirar este consentimiento escribiendo a",
+      "consentSufijoArco": "de HotClick. Autorizo a HotClick para que trate mis datos personales para gestionar mi cuenta y mis compras. Consiento que mis datos de contacto y entrega (nombre, teléfono y dirección) se entreguen al comercio vendedor que debe despachar mi pedido, solo para coordinar y ejecutar la entrega y atender la garantía, y que mis datos sean transferidos y tratados fuera de Costa Rica por los proveedores de pago, correo, autenticación, almacenamiento en la nube y asistente de inteligencia artificial descritos en la Política de Privacidad, únicamente para esas finalidades. Puedo ejercer mis derechos o retirar este consentimiento escribiendo a",
       "codigoNoEnviadoA": "No se pudo enviar el código a",
       "presionaReenviar": ". Presioná \"Reenviar código\".",
       "noLlegoReenviar": "¿No llegó el código? Reenviar",
@@ -1156,7 +1156,8 @@
       "hacerDespues": "Hacer esto después",
       "activarPlanTitulo": "Activá tu plan {{plan}}",
       "confirmarPago": "Confirmá el pago para activar tu suscripción.",
-      "inscritoHacienda": "¿Estás inscrito en Hacienda? *"
+      "inscritoHacienda": "¿Estás inscrito en Hacienda? *",
+      "consentSufijoPlazo": "HotClick resolverá mi solicitud en un máximo de cinco (5) días hábiles."
     },
     "invitacion": {
       "titulo": "Invitación al equipo",
@@ -1396,7 +1397,7 @@
         "RETIRO_EN_TIENDA": "Retiro en tienda"
       },
       "envioVariaLinea": "Envío varía",
-      "consentimiento": "Autorizo el tratamiento de mis datos y su transferencia al vendedor con el único fin de coordinar la entrega del pedido, conforme a la",
+      "consentimiento": "Autorizo el tratamiento de mis datos para gestionar mi compra, su entrega al comercio vendedor que despacha mi pedido y su transferencia a proveedores fuera de Costa Rica (pago, correo, autenticación, nube e inteligencia artificial), solo para esas finalidades, conforme a la",
       "consentimientoY": "y la",
       "consentimientoRequerido": "Marcá esta casilla para poder pagar.",
       "politicaPrivacidad": "Política de Privacidad",
@@ -1679,17 +1680,17 @@
     "reservePoint1": "Podés pedir fotos o video del producto por WhatsApp antes de confirmar",
     "reservePoint2": "En el GAM podés coordinarlo para verlo en persona",
     "warrantyTitle": "Garantía y devoluciones",
-    "warrantySub": "Protección por defectos (40 días) y derecho de retracto (8 días hábiles desde el pago)",
-    "warrantyBannerTitle": "Garantía del producto: hasta 40 días por defectos",
-    "warrantyBannerDesc": "La garantía cubre fallos de funcionamiento o defectos de fabricación hasta 40 días desde la recepción. El retracto es de 8 días hábiles desde la confirmación del pago, conforme a la Ley N.° 7472, y el reembolso vuelve por el mismo medio.",
+    "warrantySub": "Protección por defectos (40 días hábiles) y derecho de retracto (8 días hábiles desde la entrega)",
+    "warrantyBannerTitle": "Garantía del producto: 40 días hábiles por defectos",
+    "warrantyBannerDesc": "La garantía cubre fallos de funcionamiento o defectos de fabricación durante 40 días hábiles desde la entrega. El retracto es de 8 días hábiles desde la entrega, conforme a la Ley N.° 7472, y el reembolso vuelve por el mismo medio.",
     "days": "días",
     "returnStep1Title": "Reportá el fallo",
-    "returnStep1Desc": "Por correo a hotclick.cr@gmail.com, dentro de los 40 días por garantía o de los 8 días hábiles desde el pago por retracto. WhatsApp es para consultas.",
+    "returnStep1Desc": "Por correo a hotclick.cr@gmail.com, dentro de los 40 días hábiles por garantía o de los 8 días hábiles desde la entrega por retracto. WhatsApp es para consultas.",
     "returnStep2Title": "Documentá el fallo",
     "returnStep2Desc": "Adjuntá fotos o un video corto mostrando el problema. Esto nos ayuda a evaluar el caso más rápido.",
     "returnStep3Title": "Resolvemos juntos",
     "returnStep3Desc": "Según el caso: coordinamos devolución, cambio de producto o reembolso. Siempre buscamos la mejor solución.",
-    "warrantyNote": "La garantía (40 días) cubre fallos de funcionamiento. El retracto (8 días hábiles desde la confirmación del pago) aplica aunque no haya defecto, conforme a la Ley N.° 7472. HotClick coordina con el vendedor. La garantía no aplica para daños por mal uso, caídas, líquidos o modificaciones.",
+    "warrantyNote": "La garantía (40 días hábiles) cubre fallos de funcionamiento. El retracto (8 días hábiles desde la entrega) aplica aunque no haya defecto, conforme a la Ley N.° 7472. HotClick coordina con el vendedor. La garantía no aplica para daños por mal uso, caídas, líquidos o modificaciones.",
     "faqTitle": "Preguntas frecuentes",
     "faqSub": "Todo lo que suelen preguntarnos",
     "faq1q": "¿Qué opciones de envío tienen?",
@@ -1716,7 +1717,7 @@
     "ctaWa": "Consultar por WhatsApp",
     "ctaWaAria": "Consultar por WhatsApp",
     "seoTitulo": "Cómo comprar, envíos y garantía — HotClick",
-    "seoDesc": "Guía de compra en HotClick: envíos en Costa Rica, garantía de producto hasta 40 días por defectos y derecho de retracto de 8 días hábiles desde la confirmación del pago (Ley 7472)."
+    "seoDesc": "Guía de compra en HotClick: envíos en Costa Rica, garantía de producto de 40 días hábiles por defectos y derecho de retracto de 8 días hábiles desde la entrega (Ley N.° 7472)."
   },
   "common": {
     "loading": "Cargando...",
@@ -2794,7 +2795,7 @@
     "errores": {
       "generico": "No pudimos completar la subida. Probá de nuevo.",
       "demasiadasSubidas": "Subiste muchos archivos seguidos. Probá de nuevo en unos minutos",
-    "cupoVideos": "Ya usaste todos los videos que incluye tu plan.",
+      "cupoVideos": "Ya usaste todos los videos que incluye tu plan.",
       "grande": "El archivo es demasiado grande.",
       "videoNoDisponible": "La subida de video no está disponible ahora. Probá pegando un enlace."
     },
@@ -2827,7 +2828,7 @@
       "rechazar": "Rechazar",
       "motivo": "Motivo si rechazás",
       "contenidoCambio": "El vendedor cambió este contenido; revisalo de nuevo",
-    "errorDecision": "No se pudo guardar la decisión.",
+      "errorDecision": "No se pudo guardar la decisión.",
       "enRevisionConteo": "{{count}} en revisión"
     }
   },
@@ -3188,7 +3189,11 @@
     "costInputPh": "Costo envío (4000–20000)",
     "shippingDisplay": "Envío: {{amount}}",
     "envioZonaDisplay": "Zona {{zona}} · {{destino}} · tarifa {{amount}}",
-    "envioZona": {"GAM": "GAM", "FUERA_GAM": "fuera del GAM", "EXPRESS": "express"},
+    "envioZona": {
+      "GAM": "GAM",
+      "FUERA_GAM": "fuera del GAM",
+      "EXPRESS": "express"
+    },
     "guiaSection": "Guía:",
     "orderDelivered": "Pedido entregado",
     "orderCancelled": "Pedido cancelado",
@@ -3838,7 +3843,7 @@
       "sinpeAvisoCajero": "No hace falta avisarle al cajero: el pago se confirma solo.",
       "sinpeNombre": "Nombre completo",
       "sinpeCedula": "Identificación (con guiones)",
-      "sinpeTelefono": "Tu número SINPE (8 dígitos)",
+      "sinpeTelefono": "Tu número SINPE Móvil",
       "sinpeRegistrar": "Ver datos para el SINPE",
       "sinpeEsperando": "Esperando que ONVO reciba el SINPE…",
       "reportarError": "Reportar un problema",
@@ -3887,7 +3892,6 @@
       "sinpeTipoAutonoma": "Institución autónoma",
       "sinpeTipoDiplomatico": "Diplomático",
       "sinpeTipoExtranjero": "Extranjero",
-      "sinpeTelefono": "Tu número SINPE Móvil",
       "sinpeDatosInvalidos": "Revisá la identificación (formato de su tipo) y tu número SINPE Móvil de 8 dígitos.",
       "sinpeCedulaAyuda": "Física: 0#-####-####. Jurídica: 3-###-######. Residente, diplomático o extranjero: 12 dígitos sin guiones.",
       "sinpeNoDisponible": "SINPE Móvil no está disponible en este momento. Pedile al cajero otro método de pago."
@@ -4413,8 +4417,6 @@
       "indice": "Índice",
       "indicePosicion": "Índice · {{actual}} de {{total}}",
       "cerrarIndice": "Cerrar índice",
-      "revisionEtiqueta": "Aviso:",
-      "revisionTexto": "Este texto está en revisión legal y puede actualizarse. Si tenés dudas sobre un caso puntual, escribinos antes de comprar.",
       "avisoIdioma": "Este documento está disponible en español; la versión en español es la única jurídicamente vinculante.",
       "masInfo": "Más información legal",
       "volverArriba": "Volver arriba",
@@ -4429,17 +4431,20 @@
         "ogTitulo": "Términos y Condiciones — HotClick",
         "pregunta": "¿Preguntas sobre estos términos?",
         "secciones": {
-          "naturaleza": "Naturaleza Jurídica de la Plataforma",
+          "naturaleza": "Naturaleza de la Plataforma",
+          "identificacion": "Identificación y Contacto",
           "capacidad": "Capacidad Legal y Registro",
+          "compras": "Compras, Precios, Entrega y Estado de los Productos",
           "comisiones": "Condiciones Económicas y Comisiones (Vendedores)",
-          "responsabilidad": "Exclusión de Responsabilidad",
-          "pagos": "Procesamiento de Pagos e Indemnidad por Datos Bancarios",
+          "responsabilidad": "Responsabilidad",
+          "pagos": "Procesamiento de Pagos",
           "retracto": "Retracto, devoluciones y garantía",
+          "reclamos": "Reclamos y Atención al Consumidor",
           "propiedad": "Propiedad Intelectual",
-          "modificacion": "Modificación de Términos",
-          "cookies": "Política de Cookies y Almacenamiento Local",
+          "conducta": "Contenido y Conducta en la Plataforma",
           "ia": "Asistentes de inteligencia artificial",
-          "jurisdiccion": "Jurisdicción y Ley Aplicable"
+          "modificacion": "Modificación de los Términos",
+          "jurisdiccion": "Ley Aplicable y Controversias"
         }
       },
       "privacidad": {
@@ -4452,14 +4457,18 @@
         "pregunta": "¿Querés ejercer tus derechos ARCO?",
         "secciones": {
           "responsable": "Identidad del Responsable",
-          "datos": "Categorías de Datos y Finalidad del Tratamiento",
-          "transferencia": "Transferencia Expresa de Datos a Terceros Encargados",
-          "arco": "Mecanismo de Ejercicio de Derechos ARCO",
+          "datos": "Datos que se Recogen y Finalidades",
+          "consentimiento": "Consentimiento",
+          "transferencia": "A Quién se Entregan los Datos",
+          "exterior": "Datos Fuera de Costa Rica",
+          "derechos": "Derechos del Usuario",
           "cookies": "Cookies y Tecnologías Similares",
-          "retencion": "Retención de Datos",
+          "retencion": "Conservación de los Datos",
           "seguridad": "Seguridad",
           "menores": "Personas menores de edad",
-          "ia": "Asistentes de inteligencia artificial"
+          "ia": "Asistentes de inteligencia artificial",
+          "cambios": "Cambios a esta Política",
+          "autoridad": "Autoridad de Control"
         }
       },
       "cookies": {
@@ -4482,17 +4491,18 @@
         "encabezado": "Política de devoluciones",
         "subtitulo": "Ley N.° 7472 · Costa Rica · Última actualización: {{fecha}}",
         "seoTitulo": "Política de devoluciones — HotClick Costa Rica",
-        "seoDesc": "Tenés 8 días hábiles desde la confirmación del pago para ejercer el retracto. Conocé el proceso de devolución y cambio de HotClick.",
-        "ogDesc": "8 días hábiles desde la confirmación del pago para el retracto. El reembolso vuelve por el mismo medio de pago.",
+        "seoDesc": "Tenés 8 días hábiles desde la entrega para ejercer el retracto y 40 días hábiles de garantía. Conocé el proceso de devolución, cambio y reembolso de HotClick.",
+        "ogDesc": "8 días hábiles desde la entrega para el retracto. El reembolso vuelve por el mismo medio de pago.",
         "pregunta": "¿Tenés un problema con tu pedido?",
         "secciones": {
           "resumen": "Resumen de la Política",
-          "aplica": "¿Cuándo aplica una devolución?",
-          "noAplica": "¿Cuándo NO aplica devolución?",
-          "proceso": "Proceso de Devolución",
+          "definiciones": "Definiciones",
+          "retracto": "Derecho de retracto",
+          "garantia": "Garantía",
+          "cambios": "Otras devoluciones y cambios",
           "reembolsos": "Reembolsos",
           "envioDevolucion": "Costos de Envío en Devoluciones",
-          "contacto": "¿Necesitás Ayuda?"
+          "contacto": "Reclamos, autoridades y contacto"
         }
       }
     },
@@ -4751,7 +4761,7 @@
     "serviciosTitle": "Servicios HOT",
     "serviciosDetalle": "Buscamos tu producto, garantía y encargo en tienda",
     "garantiaTitle": "Garantía y devoluciones",
-    "garantiaDetalle": "Hasta 40 días de garantía, 7 días para devolver",
+    "garantiaDetalle": "40 días hábiles de garantía, 8 días hábiles para retractarte",
     "enviosTitle": "Envíos",
     "enviosDetalle": "Zonas de cobertura, tiempos y tarifas",
     "faqTitle": "Preguntas frecuentes",
@@ -5352,7 +5362,10 @@
       "titulo": "Tarjeta guardada",
       "detalle": "Listo, tu tarjeta quedó guardada. No se cobra nada durante tu prueba: te quedan {{dias}}."
     },
-    "banner": {"esperaCupo": "Tu negocio espera que aprobemos tu cupo de Emprendedor. Te avisamos apenas esté; mientras tanto no se cobra nada.", "verEstado": "Ver estado"},
+    "banner": {
+      "esperaCupo": "Tu negocio espera que aprobemos tu cupo de Emprendedor. Te avisamos apenas esté; mientras tanto no se cobra nada.",
+      "verEstado": "Ver estado"
+    },
     "simulada": {
       "titulo": "Tarjeta simulada (modo de prueba)",
       "detalle": "Este entorno no usa ONVO real, así que no se guardó ninguna tarjeta."
@@ -5525,11 +5538,26 @@
     "rolDe": "Rol de {{nombre}}"
   },
   "equipoRoles": {
-    "PROPIETARIO": { "label": "Dueño", "desc": "Todo el negocio: plan, dinero, datos fiscales y equipo" },
-    "ADMIN": { "label": "Empleado · administrador", "desc": "Lo mismo que un Empleado y además cambia la visibilidad de la tienda" },
-    "EDITOR": { "label": "Empleado", "desc": "Vende en la caja, atiende pedidos y maneja productos y stock. No ve tu plan, tu dinero ni el equipo" },
-    "LECTOR": { "label": "Empleado · solo lectura", "desc": "Mira pedidos, productos y stock sin cambiar nada" },
-    "CAJERO": { "label": "Empleado · solo caja", "desc": "Solo cobra en la caja (POS)" }
+    "PROPIETARIO": {
+      "label": "Dueño",
+      "desc": "Todo el negocio: plan, dinero, datos fiscales y equipo"
+    },
+    "ADMIN": {
+      "label": "Empleado · administrador",
+      "desc": "Lo mismo que un Empleado y además cambia la visibilidad de la tienda"
+    },
+    "EDITOR": {
+      "label": "Empleado",
+      "desc": "Vende en la caja, atiende pedidos y maneja productos y stock. No ve tu plan, tu dinero ni el equipo"
+    },
+    "LECTOR": {
+      "label": "Empleado · solo lectura",
+      "desc": "Mira pedidos, productos y stock sin cambiar nada"
+    },
+    "CAJERO": {
+      "label": "Empleado · solo caja",
+      "desc": "Solo cobra en la caja (POS)"
+    }
   },
   "abrirNegocioCuenta": {
     "titulo": "¿Tenés un negocio?",
