@@ -189,12 +189,33 @@ class EmprendedorPedidoTest extends BaseIntegrationTest {
     @DisplayName("T-PED-011 | INTERMEDIO — Procesar envío con guía y costo → 200")
     void procesarEnvio_ownPedido_200() throws Exception {
         pagoCapturado(pedido2);
+        cobrarEnvio(pedido2, 2500);
         mockMvc.perform(put("/api/pedidos/" + pedido2.getId() + "/envio")
                 .header("Authorization", tokenEmp)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"guia\":\"CR999888777CR\",\"costoEnvio\":2500}"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.data.numeroGuia").value("CR999888777CR"));
+    }
+
+    private void cobrarEnvio(Pedido p, int monto) {
+        p.setCostoEnvio(monto);
+        pedidoRepository.save(p);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest(name = "procesarEnvio costoEnvio={0} (cobrado 2500) → 400")
+    @org.junit.jupiter.params.provider.ValueSource(ints = {-1, -2500, 2501, 20000})
+    void procesarEnvio_costoInvalido_400(int costo) throws Exception {
+        pagoCapturado(pedido2);
+        cobrarEnvio(pedido2, 2500);
+        mockMvc.perform(put("/api/pedidos/" + pedido2.getId() + "/envio")
+                .header("Authorization", tokenEmp)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"guia\":\"CR999888777CR\",\"costoEnvio\":" + costo + "}"))
+            .andExpect(status().isBadRequest());
+        Pedido recargado = pedidoRepository.findById(pedido2.getId()).orElseThrow();
+        Assertions.assertEquals(2500, recargado.getCostoEnvio());
+        Assertions.assertEquals(Constants.PEDIDO_PAGADO, recargado.getEstadoPedido());
     }
 
     // ── T-PED-012: Procesar envío sin guía → 400 ─────────────────────────────
@@ -299,6 +320,7 @@ class EmprendedorPedidoTest extends BaseIntegrationTest {
     @DisplayName("T-PED-021 | INTERMEDIO — procesarEnvio cambia estado a ENVIADO")
     void procesarEnvio_updatesEstadoToEnviado() throws Exception {
         pagoCapturado(pedido2);
+        cobrarEnvio(pedido2, 3000);
         mockMvc.perform(put("/api/pedidos/" + pedido2.getId() + "/envio")
                 .header("Authorization", tokenEmp)
                 .contentType(MediaType.APPLICATION_JSON)

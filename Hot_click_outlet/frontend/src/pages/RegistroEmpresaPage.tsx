@@ -197,7 +197,7 @@ export default function RegistroEmpresaPage() {
 
       <RegistroEmpresaAside />
 
-      <div className="flex-1 flex flex-col overflow-y-auto" style={{ background: 'var(--hc-bg)' }}>
+      <main id="main-content" className="flex-1 flex flex-col overflow-y-auto" style={{ background: 'var(--hc-bg)' }}>
 
         <div className="flex items-center justify-between px-6 py-4 shrink-0"
           style={{ borderBottom: '1px solid var(--hc-border)' }}>
@@ -312,7 +312,7 @@ export default function RegistroEmpresaPage() {
             </p>
           </div>
         </div>
-      </div>
+      </main>
     </div>
     </>
   )

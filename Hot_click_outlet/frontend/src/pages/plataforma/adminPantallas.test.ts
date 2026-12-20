@@ -5,7 +5,7 @@ import api from '@/services/api'
 import { facturaNegocioService, paginaFacturas } from '@/services/facturaNegocioService'
 import { cargarMontosEnvioAdmin } from './montosEnvioAdmin'
 import { puedeActivar } from './fichaAprobacion'
-import { estadoPedido, eventoAcceso, filaPedidoCola, textoPlan } from './textos'
+import { estadoPedido, eventoAcceso, filaPedidoCola, mensualidadPlan, textoPlan } from './textos'
 
 /**
  * QA C-19, C-20, C-21 y C-22 (consola del administrador). Las respuestas pasan por el interceptor real de
@@ -102,5 +102,17 @@ describe('C-22: «Activar» no reenvía la aprobación a un negocio activo', () 
     expect(src).toContain('disabled={ocupado || !activable}')
     expect(src).not.toContain('globalThis.confirm(')
     expect(src).toContain('<HojaConfirmacion')
+  })
+})
+
+describe('F3a-001: Reglas > Planes muestra el precio vigente, no los colones heredados', () => {
+  it('usa precioUsd con la moneda del backend e ignora precioMensual', () => {
+    expect(mensualidadPlan({ nombre: 'EMPRENDEDOR', precioUsd: 9, moneda: 'USD', precioMensual: 0 })).toBe('US$9/mes')
+    expect(mensualidadPlan({ nombre: 'PYME', precioUsd: 24, moneda: 'USD', precioMensual: 12900 })).toBe('US$24/mes')
+    expect(mensualidadPlan({ nombre: 'NEGOCIO_PLUS', precioUsd: 49, moneda: 'USD', precioMensual: 28900 })).toBe('US$49/mes')
+  })
+  it('con moneda CRC muestra colones y sin monto no inventa nada', () => {
+    expect(mensualidadPlan({ precioUsd: 12900, moneda: 'CRC' })).toBe('₡12.900/mes')
+    expect(mensualidadPlan({ precioMensual: 12900 })).toBe('—')
   })
 })

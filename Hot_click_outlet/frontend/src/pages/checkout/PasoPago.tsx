@@ -8,7 +8,7 @@ import type { PaqueteCarrito } from '@/pages/carrito/cartHelpers'
 import { formatPrice } from '@/utils/format'
 import { destinoSinpeVisible } from './checkoutHelpers'
 import type { CheckoutFormState } from './useCheckoutForm'
-import { PAGO_EFECTIVO, PAGO_SINPE, metodoProximamente, metodoSeleccionable, muestraMasUsado, proveedorDe } from './pagoPrincipal'
+import { type EstadoConfigPago, PAGO_EFECTIVO, PAGO_SINPE, metodoProximamente, metodoSeleccionable, muestraMasUsado, proveedorDe } from './pagoPrincipal'
 import { metodosDisponibles } from './metodosPago'
 import { TIPOS_IDENTIFICACION_SINPE } from '@/utils/sinpeOnvo'
 
@@ -27,9 +27,12 @@ export function MetodosPago({ form, escritorio }: MetodosPagoProps) {
   const disponibles = METODOS.filter((m) => !(m.id === PAGO_EFECTIVO && rapido)).map((m) => m.id as string)
   const seleccionable = metodoSeleccionable(form.metodoPago, disponibles, form.sinpeManualHabilitado, form.tarjetaOnvoHabilitada)
   const { setMetodoPago } = form
+  const configLista = form.configEstado === 'lista'
   useEffect(() => {
-    if (seleccionable !== form.metodoPago) setMetodoPago(seleccionable)
-  }, [seleccionable, form.metodoPago, setMetodoPago])
+    if (configLista && seleccionable !== form.metodoPago) setMetodoPago(seleccionable)
+  }, [configLista, seleccionable, form.metodoPago, setMetodoPago])
+
+  if (!configLista) return <EstadoConfigPagoUi estado={form.configEstado} onReintentar={form.reintentarConfig} />
 
   if (escritorio) {
     return (
@@ -88,6 +91,25 @@ export function MetodosPago({ form, escritorio }: MetodosPagoProps) {
         )
       })}
       <DatosSinpeOnvo form={form} />
+    </div>
+  )
+}
+
+/** F1-005: esqueleto mientras carga la config de pago; si falla, aviso claro con «Reintentar». */
+function EstadoConfigPagoUi({ estado, onReintentar }: Readonly<{ estado: EstadoConfigPago; onReintentar: () => void }>) {
+  const { t } = useTranslation()
+  if (estado === 'error') {
+    return (
+      <div role="alert" className="flex flex-col items-start gap-3 rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px] leading-[normal]">
+        <p className="text-[13px] text-hc-n-900">{t('checkout.f.configPagoError')}</p>
+        <button type="button" onClick={onReintentar} className="rounded-[12px] border border-hc-blue-600 px-4 py-2 text-[13px] font-semibold text-hc-blue-600">{t('checkout.f.configPagoReintentar')}</button>
+      </div>
+    )
+  }
+  return (
+    <div role="status" aria-busy="true" aria-live="polite" className="flex flex-col gap-3">
+      <span className="sr-only">{t('checkout.f.configPagoCargando')}</span>
+      {[0, 1].map((i) => <div key={i} aria-hidden="true" className="h-[62px] animate-pulse rounded-[14px] border border-hc-n-200 bg-hc-n-100" />)}
     </div>
   )
 }

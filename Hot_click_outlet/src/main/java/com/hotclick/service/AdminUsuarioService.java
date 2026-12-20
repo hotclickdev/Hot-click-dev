@@ -1,5 +1,6 @@
 package com.hotclick.service;
 
+import com.hotclick.exception.AdminProtegidoException;
 import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.model.Rol;
 import com.hotclick.model.Usuario;
@@ -7,6 +8,8 @@ import com.hotclick.repository.RolRepository;
 import com.hotclick.repository.UsuarioRepository;
 import com.hotclick.utils.Constants;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -63,6 +66,9 @@ public class AdminUsuarioService {
         }
         Rol rol = rolRepository.findByNombreRol(rolNombre.trim())
             .orElseThrow(() -> new IllegalArgumentException("Rol '" + rolNombre + "' no existe"));
+        if (!Constants.ROL_ADMIN.equals(rol.getNombreRol())) {
+            protegerAdmin(id);
+        }
         Usuario usuario = usuarioConRoles(id);
         usuario.getRoles().clear();
         usuario.getRoles().add(rol);
@@ -96,6 +102,7 @@ public class AdminUsuarioService {
     }
 
     public void bloquear(Long id) {
+        protegerAdmin(id);
         Usuario usuario = usuario(id);
         if (usuario.getEstado() != null && usuario.getEstado() == Constants.ESTADO_ELIMINADO) {
             throw new IllegalArgumentException("No se puede bloquear un usuario eliminado");
@@ -118,6 +125,30 @@ public class AdminUsuarioService {
         liberadorFallos.liberar(usuario.getId()); // tras el commit y en transacción aparte
     }
 
+    /**
+     * F3a-004: si el objetivo es un ADMIN activo, rechaza la acción cuando es la propia cuenta de quien la pide
+     * o cuando es el último admin activo (409). Sobre usuarios que no son admin no hace nada.
+     */
+    private void protegerAdmin(Long id) {
+        if (usuarioRepository.countAdminActivoPorId(id) == 0) {
+            return;
+        }
+        if (esCuentaPropia(id)) {
+            throw new AdminProtegidoException(AdminProtegidoException.MENSAJE_PROPIA_CUENTA);
+        }
+        if (usuarioRepository.countAdminsActivos() <= 1) {
+            throw new AdminProtegidoException(AdminProtegidoException.MENSAJE_ULTIMO_ADMIN);
+        }
+    }
+
+    private boolean esCuentaPropia(Long id) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || auth.getName() == null) {
+            return false;
+        }
+        return usuarioRepository.findByCorreo(auth.getName()).map(u -> id.equals(u.getId())).orElse(false);
+    }
+
     private Usuario usuario(Long id) {
         return usuarioRepository.findById(id)
             .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado"));
@@ -129,6 +160,9 @@ public class AdminUsuarioService {
     }
 
     private void setEstado(Long id, int estado) {
+        if (estado != Constants.ESTADO_ACTIVO) {
+            protegerAdmin(id);
+        }
         Usuario usuario = usuario(id);
         usuario.setEstado(estado);
         // Motivo: ELIMINADO desde aquí es siempre decisión de admin (no reinvitable); al volver a ACTIVO se limpia.

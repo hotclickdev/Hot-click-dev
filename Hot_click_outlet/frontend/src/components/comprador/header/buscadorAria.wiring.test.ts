@@ -17,7 +17,8 @@ describe('buscador del header de escritorio: ARIA válido (barrido a11y B17)', (
     expect(buscador).not.toBe('')
     // Sin role="combobox", aria-expanded no está permitido en un searchbox (axe aria-allowed-attr).
     if (!buscador.includes('role="combobox"')) expect(buscador).not.toContain('aria-expanded')
-    expect(buscador).toContain('aria-controls="resultados-busqueda"')
+    // F4-002: aria-controls solo cuando el panel existe (abierto); si no, apuntaría a un id inexistente.
+    expect(buscador).toContain("aria-controls={visible ? 'resultados-busqueda' : undefined}")
   })
 
   it('el panel que controla existe con ese id', () => {

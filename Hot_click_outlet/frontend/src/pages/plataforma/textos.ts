@@ -1,4 +1,5 @@
 import { formatDateTime, formatMiles, formatPrice } from '@/utils/format'
+import { montoPlanVisible } from '@/features/billing/montoPlan'
 import { texto, type Fila } from './normalizar'
 import type { TonoChip } from './piezas'
 
@@ -96,4 +97,9 @@ export function textoPlan(plan: string): string {
   if (clave === 'PYME') return 'PyME'
   if (clave === 'NEGOCIO_PLUS' || clave === 'NEGOCIOPLUS') return 'Negocio Plus'
   return plan
+}
+
+/** F3a-001: mensualidad vigente de un plan de GET /billing/planes (`precioUsd` + `moneda`, misma regla que la página pública). */
+export function mensualidadPlan(fila: Fila): string {
+  return montoPlanVisible(fila as { precioUsd?: unknown; moneda?: string }) ?? '—'
 }
