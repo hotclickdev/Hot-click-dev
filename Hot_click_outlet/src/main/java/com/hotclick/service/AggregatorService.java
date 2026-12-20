@@ -60,6 +60,8 @@ public class AggregatorService {
     private final WalletService walletService;
     private final WalletDlqTxOps dlqTxOps;
     private final EmpresaRepository empresaRepo;
+    /** Única fuente del % de comisión (plan + extra a no inscritos según el interruptor de factura). */
+    private final com.hotclick.service.fiscal.ComisionEfectivaService comisionEfectiva;
 
     /** Opcional: pedidos cobrados con marketplaceAppFee de ONVO (ONVO ya retuvo la comisión de HotClick). */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -69,10 +71,12 @@ public class AggregatorService {
 
     public AggregatorService(WalletService walletService,
                              WalletDlqTxOps dlqTxOps,
-                             EmpresaRepository empresaRepo) {
+                             EmpresaRepository empresaRepo,
+                             com.hotclick.service.fiscal.ComisionEfectivaService comisionEfectiva) {
         this.walletService = walletService;
         this.dlqTxOps = dlqTxOps;
         this.empresaRepo = empresaRepo;
+        this.comisionEfectiva = comisionEfectiva;
     }
 
     /**
@@ -288,14 +292,24 @@ public class AggregatorService {
         return new Liquidacion(envio, detalle, detalle.resultado().neto() + envio);
     }
 
-    /** Mismo cálculo que acredita el wallet; solo lectura, para mostrarle al vendedor lo que va a recibir. */
+    /**
+     * Mismo cálculo que acredita el wallet; solo lectura, para mostrarle al vendedor lo que va a recibir.
+     * El % sale de {@link com.hotclick.service.fiscal.ComisionEfectivaService} (misma fuente que la retención ONVO y
+     * la ficha del admin): plan + extra a no inscritos según el interruptor de factura. Base: los {@code bruto}
+     * que recibe (productos, sin envío); la base de la retención ONVO (total cobrado) la fija ONVO y no cambia.
+     * Fail-closed: si la fuente falla, la excepción sale y no se acredita.
+     */
     public DetalleComision detalleParaEmpresa(Long empresaId, long bruto) {
         Empresa empresa = empresaRepo.findByIdWithPlan(empresaId).orElse(null);
         Plan plan = empresa != null ? empresa.getPlan() : null;
         String nombrePlan = nombrePlan(empresa, plan);
-        BigDecimal pct = plan != null && plan.getComisionPorcentaje() != null
+        BigDecimal planPct = plan != null && plan.getComisionPorcentaje() != null
             ? plan.getComisionPorcentaje()
             : pctFallback;
+        var d = empresa != null
+            ? comisionEfectiva.desglose(planPct, empresa.getSituacionFiscal(), empresa.isFiscalVerificado())
+            : comisionEfectiva.desglose(planPct, null);
+        BigDecimal pct = d.efectivaPct();
         // V185: sin mínimo por venta. comision_minima_crc queda en la BD solo como historia.
         Resultado resultado = AggregatorCommissionMath.calcular(
             bruto, pct, false, 0, pctGateway);
