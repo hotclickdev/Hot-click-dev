@@ -5314,6 +5314,10 @@
     "cancelar": "Cancelar",
     "error": "No se pudo completar. Probá de nuevo."
   },
+  "mensualidadEmprendedor": {
+    "conGratis": "Tu suscripción Emprendedor cuesta {{monto}} al mes. Tenés {{dias}} días gratis para empezar a pagar.",
+    "sinGratis": "Tu suscripción Emprendedor cuesta {{monto}} al mes."
+  },
   "trialTarjeta": {
     "titulo": "Tu prueba de Emprendedor",
     "cargando": "Revisando el estado de tu prueba…",

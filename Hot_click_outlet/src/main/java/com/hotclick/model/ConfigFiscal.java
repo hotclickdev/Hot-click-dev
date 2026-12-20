@@ -53,6 +53,18 @@ public class ConfigFiscal {
     @Column(name = "onvo_enlaces_pago", nullable = false, columnDefinition = "boolean default false")
     private Boolean onvoEnlacesPago = false;
 
+    /** V300: mensualidad Emprendedor (todo apagado por defecto; ver SuscripcionEmprendedorConfigLector). */
+    @Column(name = "suscripcion_emprendedor_enabled", nullable = false, columnDefinition = "boolean default false")
+    private boolean suscripcionEmprendedorEnabled;
+    @Column(name = "suscripcion_emprendedor_monto_crc", nullable = false, columnDefinition = "integer default 5000")
+    private Integer suscripcionEmprendedorMontoCrc = 5000;
+    @Column(name = "suscripcion_emprendedor_dias_gracia", nullable = false, columnDefinition = "integer default 30")
+    private Integer suscripcionEmprendedorDiasGracia = 30;
+    @Column(name = "suscripcion_emprendedor_dias_gratis", nullable = false, columnDefinition = "integer default 10")
+    private Integer suscripcionEmprendedorDiasGratis = 10;
+    @Column(name = "suscripcion_emprendedor_exigir_pago", nullable = false, columnDefinition = "boolean default false")
+    private boolean suscripcionEmprendedorExigirPago;
+
     public Boolean getOnvoCobroANombreNegocio() { return onvoCobroANombreNegocio; }
     public Boolean getOnvoEnlacesPago() { return onvoEnlacesPago; }
     public Long getId() { return id; }

@@ -8,6 +8,7 @@ import useAuthStore from '@/store/authStore'
 import useTenantStore from '@/store/tenantStore'
 import GlobalSearch from '@/components/admin/GlobalSearch'
 import TrialBanner from '@/components/TrialBanner'
+import AvisoMensualidadEmprendedor from '@/components/AvisoMensualidadEmprendedor'
 import OfflineBanner from '@/components/OfflineBanner'
 import ImpersonacionBanner from '@/components/ImpersonacionBanner'
 import AppTour from '@/components/ui/AppTour'
@@ -158,6 +159,7 @@ export default function AdminLayout({ children }: { children?: ReactNode }) {
         {!modoCaptura && <ImpersonacionBanner />}
         {!modoCaptura && <OfflineBanner />}
         {!modoCaptura && <TrialBanner />}
+        {!modoCaptura && <AvisoMensualidadEmprendedor />}
         <motion.main
           key={location.pathname}
           initial={{ opacity: 0, y: 6 }}

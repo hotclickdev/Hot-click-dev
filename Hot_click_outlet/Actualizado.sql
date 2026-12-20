@@ -5315,3 +5315,12 @@ CREATE TABLE IF NOT EXISTS hot_click_notificacion_correo_log (
     enviado_en      TIMESTAMP    NOT NULL DEFAULT NOW(),
     CONSTRAINT uq_notificacion_correo_log UNIQUE (tipo, referencia_tipo, referencia_id, destinatario)
 );
+
+-- V300: mensualidad opcional del plan EMPRENDEDOR (apagada por defecto)
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS suscripcion_emprendedor_enabled BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS suscripcion_emprendedor_monto_crc INTEGER NOT NULL DEFAULT 5000;
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS suscripcion_emprendedor_dias_gracia INTEGER NOT NULL DEFAULT 30;
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS suscripcion_emprendedor_dias_gratis INTEGER NOT NULL DEFAULT 10;
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS suscripcion_emprendedor_exigir_pago BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS suscripcion_emprendedor_cobro_desde DATE;
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS suscripcion_emprendedor_gratis_hasta DATE;

@@ -5314,6 +5314,10 @@
     "cancelar": "Cancel",
     "error": "Could not complete. Please try again."
   },
+  "mensualidadEmprendedor": {
+    "conGratis": "Your Emprendedor subscription costs {{monto}} per month. You have {{dias}} free days before billing starts.",
+    "sinGratis": "Your Emprendedor subscription costs {{monto}} per month."
+  },
   "trialTarjeta": {
     "titulo": "Your Emprendedor trial",
     "cargando": "Checking your trial…",
