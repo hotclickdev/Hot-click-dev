@@ -39,7 +39,7 @@ public class ObligacionFacturaCiclo {
     static final int HORAS_ENTRE_ALERTAS = 24;
 
     public record Resumen(boolean encendido, int recordatorios, int vencidas, int enlaces, int pagadas, int suspendidas, int aContactar) {
-        static Resumen apagado() { return new Resumen(false, 0, 0, 0, 0, 0, 0); }
+        static Resumen apagado(int pagadas) { return new Resumen(false, 0, 0, 0, pagadas, 0, 0); }
     }
 
     private final ObligacionFacturaPedidoRepository repo;
@@ -79,7 +79,12 @@ public class ObligacionFacturaCiclo {
     void setEnlacesParaTest(EnlacePagoOnvoService e) { this.enlaces = e; }
 
     public Resumen ejecutar() {
-        if (!config.facturaRecargoActivo()) return Resumen.apagado();
+        if (!config.facturaRecargoActivo()) {
+            // Apagar el interruptor no congela a nadie: sigue conciliando pagos y reactivando, pero no genera recargos ni suspensiones nuevas.
+            int cerradas = conciliarPagos();
+            servicio.reconciliarSuspensiones();
+            return Resumen.apagado(cerradas);
+        }
         LocalDateTime ahora = LocalDateTime.now(clock);
         int recordatorios = 0;
         int vencidas = 0;
@@ -96,8 +101,10 @@ public class ObligacionFacturaCiclo {
         }
         int pagadas = conciliarPagos();
         int enlacesNuevos = generarEnlaces(ahora);
+        avisarEnlacesPendientes(ahora);
         int suspendidas = suspender(ahora);
         int contactar = marcarAContactar(ahora);
+        servicio.reconciliarSuspensiones();
         Resumen r = new Resumen(true, recordatorios, vencidas, enlacesNuevos, pagadas, suspendidas, contactar);
         log.info("[factura-pedido] ciclo {}", r);
         return r;
@@ -159,7 +166,7 @@ public class ObligacionFacturaCiclo {
                     if (EnlacePagoOnvo.PAGADO.equals(e.getEstado())) {
                         n += servicio.onEnlacePagado(e.getId());
                     } else if (EnlacePagoOnvo.EXPIRADO.equals(e.getEstado()) || EnlacePagoOnvo.CANCELADO.equals(e.getEstado())) {
-                        o.setEnlacePagoId(null); // se regenera abajo; enlace_avisado_en se conserva
+                        o.asignarEnlace(null); // se regenera abajo; el historial del enlace se conserva
                         repo.save(o);
                     }
                 } catch (RuntimeException ex) {
@@ -197,13 +204,17 @@ public class ObligacionFacturaCiclo {
             registrarIntento(sinEnlace, ahora, enlaces == null ? "SIN_SERVICIO" : "ENLACE_ABIERTO", false);
             return false;
         }
+        EnlacePagoOnvo e;
         try {
             if (total > EnlacePagoOnvoService.MONTO_MAX_CRC) throw new IllegalArgumentException("monto sobre el máximo");
-            EnlacePagoOnvo e = enlaces.crear(empresaId, (int) total,
-                "Recargo por factura de pedido sin subir (" + sinEnlace.size() + ")");
+            e = enlaces.crear(empresaId, (int) total, "Recargo por factura de pedido sin subir (" + sinEnlace.size() + ")");
+        } catch (RuntimeException ex) {
+            registrarIntento(sinEnlace, ahora, ex.getClass().getSimpleName(), true);
+            return false;
+        }
+        try {
             for (ObligacionFacturaPedido o : sinEnlace) {
-                o.setEnlacePagoId(e.getId());
-                if (o.getEnlaceAvisadoEn() == null) o.setEnlaceAvisadoEn(ahora); // el aviso en el panel es inmediato
+                o.asignarEnlace(e.getId());
                 o.setEnlaceIntentos(o.getEnlaceIntentos() + 1);
                 o.setEnlaceUltimoIntentoEn(ahora);
                 o.setEnlaceUltimoError(null);
@@ -211,11 +222,48 @@ public class ObligacionFacturaCiclo {
                 repo.save(o);
                 auditoria.registrar("FACTURA_PEDIDO_ENLACE", "OBLIGACION_FACTURA", o.getId(), empresaId, "enlace=" + e.getId());
             }
-            avisos.enlaceGenerado(sinEnlace.get(0), numero(sinEnlace.get(0)), total);
-            return true;
         } catch (RuntimeException ex) {
-            registrarIntento(sinEnlace, ahora, ex.getClass().getSimpleName(), true);
+            // No dejar un enlace huérfano que el negocio podría pagar sin que quede registrado.
+            try { enlaces.cancelar(e.getId()); } catch (RuntimeException ignored) { /* alerta abajo */ }
+            avisos.alertaAdmin("se creó el enlace " + e.getId() + " pero no se pudo guardar en las obligaciones de la empresa " + empresaId
+                + "; se intentó cancelarlo (" + ex.getClass().getSimpleName() + ")");
             return false;
+        }
+        avisarEnlace(sinEnlace, ahora);
+        return true;
+    }
+
+    /**
+     * La cuenta de los 5 días solo empieza con un aviso efectivo (correo o Telegram enviado). Si no salió, se reintenta
+     * en el próximo ciclo; mientras tanto el negocio lo ve igual en el banner del panel y no se suspende.
+     */
+    private void avisarEnlace(List<ObligacionFacturaPedido> lista, LocalDateTime ahora) {
+        ObligacionFacturaPedido o = lista.get(0);
+        long total = lista.stream().mapToLong(x -> x.getRecargoCrc() == null ? 0L : x.getRecargoCrc()).sum();
+        boolean enviado;
+        try {
+            enviado = avisos.enlaceGenerado(o, numero(o), total);
+        } catch (RuntimeException ex) {
+            enviado = false;
+        }
+        if (!enviado) return;
+        for (ObligacionFacturaPedido x : lista) {
+            if (x.getEnlaceAvisadoEn() == null) {
+                x.setEnlaceAvisadoEn(ahora);
+                x.setActualizadoEn(ahora);
+                repo.save(x);
+            }
+        }
+    }
+
+    /** Enlaces ya creados cuyo aviso todavía no salió (canal caído o apagado): se reintenta cada ciclo. */
+    void avisarEnlacesPendientes(LocalDateTime ahora) {
+        java.util.Map<Long, List<ObligacionFacturaPedido>> porEnlace = new java.util.LinkedHashMap<>();
+        for (ObligacionFacturaPedido o : repo.findByEstadoOrderBySolicitadaEnAsc(ObligacionFacturaPedido.VENCIDA, PageRequest.of(0, LOTE))) {
+            if (o.getEnlacePagoId() != null && o.getEnlaceAvisadoEn() == null) porEnlace.computeIfAbsent(o.getEnlacePagoId(), k -> new java.util.ArrayList<>()).add(o);
+        }
+        for (List<ObligacionFacturaPedido> lista : porEnlace.values()) {
+            try { avisarEnlace(lista, ahora); } catch (RuntimeException ex) { fallo("aviso del enlace", lista.get(0), ex); }
         }
     }
 
@@ -244,7 +292,9 @@ public class ObligacionFacturaCiclo {
                 if (e == null || !e.abierto()) continue; // sin enlace vigente no se suspende: se regenera primero
                 if (e.getCreadoEn() != null && e.getCreadoEn().isAfter(ahora.minusDays(1))) continue; // enlace recién regenerado: un día para pagarlo
                 if (enlaces != null) {
-                    try { enlaces.conciliarUno(e.getId()); } catch (RuntimeException ignored) { /* ONVO no respondió: se decide con lo que hay */ }
+                    try { enlaces.conciliarUno(e.getId()); } catch (RuntimeException ex) {
+                        continue; // ONVO no respondió: no se puede descartar un pago, así que no se suspende en este ciclo
+                    }
                     e = enlaceRepo.findById(e.getId()).orElse(e);
                     if (EnlacePagoOnvo.PAGADO.equals(e.getEstado())) { servicio.onEnlacePagado(e.getId()); continue; }
                     if (!e.abierto()) continue;

@@ -33,6 +33,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.*;
 
 /**
@@ -82,6 +83,8 @@ class ObligacionFacturaCicloTest {
                     case "empresasConEstado" -> {
                         return db.values().stream().filter(o -> ((Collection<String>) a[0]).contains(o.getEstado())).map(ObligacionFacturaPedido::getEmpresaId).distinct().collect(Collectors.toList());
                     }
+                    case "findByEnlacesPreviosContaining" -> { return db.values().stream().filter(o -> o.getEnlacesPrevios() != null && o.getEnlacesPrevios().contains((String) a[0])).collect(Collectors.toList()); }
+                    case "findByEmpresaIdOrderBySolicitadaEnDesc" -> { return db.values().stream().filter(o -> o.getEmpresaId().equals(a[0])).collect(Collectors.toList()); }
                     case "existsByClaveXmlAndIdNot" -> { return false; }
                     case "countByEstado" -> { return db.values().stream().filter(o -> o.getEstado().equals(a[0])).count(); }
                     default -> throw new UnsupportedOperationException(m.getName());
@@ -99,6 +102,7 @@ class ObligacionFacturaCicloTest {
     ObligacionFacturaService servicio;
     ObligacionFacturaCiclo ciclo;
     boolean onvoCaido;
+    EmpresaRepository empresas;
 
     @BeforeEach
     void preparar() {
@@ -124,7 +128,7 @@ class ObligacionFacturaCicloTest {
 
         PedidoRepository pedidos = mock(PedidoRepository.class);
         when(pedidos.findById(100L)).thenReturn(Optional.of(pedido));
-        EmpresaRepository empresas = mock(EmpresaRepository.class);
+        empresas = mock(EmpresaRepository.class);
         when(empresas.findById(7L)).thenReturn(Optional.of(empresa));
         EnlacePagoOnvoRepository enlaceRepo = mock(EnlacePagoOnvoRepository.class);
         when(enlaceRepo.findById(anyLong())).thenAnswer(i -> Optional.ofNullable(enlacesDb.get(i.getArgument(0))));
@@ -151,6 +155,7 @@ class ObligacionFacturaCicloTest {
 
         avisos = spy(new ObligacionFacturaAvisos());
         doNothing().when(avisos).alertaAdmin(anyString());
+        doReturn(true).when(avisos).enlaceGenerado(any(), anyString(), anyLong()); // aviso efectivo (correo enviado)
         SuspensionFacturaService suspension = new SuspensionFacturaService(empresas);
         AuditoriaAdminRegistroService auditoria = mock(AuditoriaAdminRegistroService.class);
         var repo = repoEnMemoria(db);
@@ -341,5 +346,146 @@ class ObligacionFacturaCicloTest {
         assertThat(o.getEnlacePagoId()).isNull();
         assertThat(o.getEnlaceUltimoError()).isEqualTo("BAJO_MINIMO");
         assertThat(empresa.isSuspendidoFactura()).isFalse();
+    }
+
+    @Test
+    @DisplayName("M4: sin aviso efectivo al negocio no corren los 5 días; al salir el aviso, la cuenta empieza ahí")
+    void sinAvisoEfectivoNoSuspende() {
+        doReturn(false).when(avisos).enlaceGenerado(any(), anyString(), anyLong());
+        ObligacionFacturaPedido o = solicitar();
+        reloj.avanzarDias(15);
+        ciclo.ejecutar();
+        assertThat(o.getEnlacePagoId()).isEqualTo(77L);
+        assertThat(o.getEnlaceAvisadoEn()).isNull();
+        reloj.avanzarDias(30);
+        ciclo.ejecutar();
+        assertThat(empresa.isSuspendidoFactura()).isFalse();
+        doReturn(true).when(avisos).enlaceGenerado(any(), anyString(), anyLong()); // el correo vuelve
+        ciclo.ejecutar();
+        assertThat(o.getEnlaceAvisadoEn()).isNotNull();
+        reloj.avanzarDias(4);
+        assertThat(ciclo.ejecutar().suspendidas()).isZero();
+        reloj.avanzarDias(1);
+        assertThat(ciclo.ejecutar().suspendidas()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("B1: si ONVO no responde al releer el enlace, ese ciclo no suspende")
+    void sinRespuestaDeOnvoNoSuspende() {
+        ObligacionFacturaPedido o = solicitar();
+        reloj.avanzarDias(15);
+        ciclo.ejecutar();
+        reloj.avanzarDias(5);
+        doThrow(new IllegalStateException("ONVO caído")).when(enlacesSvc).conciliarUno(77L);
+        assertThat(ciclo.ejecutar().suspendidas()).isZero();
+        assertThat(empresa.isSuspendidoFactura()).isFalse();
+        doNothing().when(enlacesSvc).conciliarUno(77L);
+        assertThat(ciclo.ejecutar().suspendidas()).isEqualTo(1);
+        assertThat(o.getEstado()).isEqualTo("SUSPENDIDA");
+    }
+
+    @Test
+    @DisplayName("M1/M3: con el interruptor apagado se sigue conciliando y reactivando, sin generar nada nuevo")
+    void apagadoIgualReactiva() {
+        ObligacionFacturaPedido o = solicitar();
+        reloj.avanzarDias(15);
+        ciclo.ejecutar();
+        reloj.avanzarDias(5);
+        ciclo.ejecutar();
+        assertThat(empresa.isSuspendidoFactura()).isTrue();
+        ConfiguracionFiscalService apagada = mock(ConfiguracionFiscalService.class);
+        when(apagada.facturaRecargoActivo()).thenReturn(false);
+        when(empresas.findIdsSuspendidosFactura()).thenReturn(List.of(7L));
+        var repo = repoEnMemoria(db);
+        EnlacePagoOnvoRepository enlaceRepo = mock(EnlacePagoOnvoRepository.class);
+        when(enlaceRepo.findById(anyLong())).thenAnswer(i -> Optional.ofNullable(enlacesDb.get(i.getArgument(0))));
+        var c = new ObligacionFacturaCiclo(repo, mock(PedidoRepository.class), enlaceRepo, apagada, servicio,
+            new SuspensionFacturaService(empresas), avisos, mock(AuditoriaAdminRegistroService.class), reloj);
+        enlacesDb.get(77L).setEstado(EnlacePagoOnvo.PAGADO);
+        var r = c.ejecutar();
+        assertThat(r.encendido()).isFalse();
+        assertThat(r.pagadas()).isEqualTo(1);
+        assertThat(o.getEstado()).isEqualTo("RECARGO_PAGADO");
+        assertThat(empresa.isSuspendidoFactura()).isFalse();
+        // Carrera: queda la marca de suspensión sin ninguna obligación suspendida -> la conciliación la quita.
+        empresa.setSuspendidoFactura(true);
+        empresa.setTiendaPausada(true);
+        assertThat(servicio.reconciliarSuspensiones()).isEqualTo(1);
+        assertThat(empresa.isSuspendidoFactura()).isFalse();
+    }
+
+    @Test
+    @DisplayName("M2: pago de un enlace ya desvinculado se aplica a lo pendiente si alcanza, o alerta al admin")
+    void pagoDeEnlaceDesvinculado() {
+        ObligacionFacturaPedido o = solicitar();
+        reloj.avanzarDias(15);
+        ciclo.ejecutar();
+        assertThat(o.getEnlacesPrevios()).contains(",77,");
+        o.asignarEnlace(null); // se canceló/expiró y se desvinculó
+        enlacesDb.get(77L).setEstado(EnlacePagoOnvo.PAGADO);
+        assertThat(servicio.onEnlacePagado(77L)).isEqualTo(1); // 1 300 cubre lo debido
+        assertThat(o.getEstado()).isEqualTo("RECARGO_PAGADO");
+        // Un segundo pago sobre el mismo enlace, sin nada pendiente: alerta para devolver.
+        ObligacionFacturaPedido otra = new ObligacionFacturaPedido();
+        otra.setPedidoId(101L); otra.setEmpresaId(7L); otra.setSolicitadaEn(reloj.instant().atZone(CR).toLocalDateTime());
+        otra.setEstado("ANULADA"); otra.asignarEnlace(88L);
+        db.put(55L, otra);
+        enlacesDb.put(88L, enlacesDb.get(77L));
+        otra.asignarEnlace(null);
+        reset(avisos);
+        doNothing().when(avisos).alertaAdmin(anyString());
+        assertThat(servicio.onEnlacePagado(88L)).isZero();
+        verify(avisos).alertaAdmin(contains("devolvé"));
+    }
+
+    @Test
+    @DisplayName("A2: el admin anula una obligación con motivo obligatorio y es idempotente; no anula una ya pagada")
+    void anulacionAdmin() {
+        ObligacionFacturaPedido o = solicitar();
+        assertThatThrownBy(() -> servicio.anularAdmin(o.getId(), " ")).isInstanceOf(IllegalArgumentException.class);
+        assertThat(servicio.anularAdmin(o.getId(), "Reembolso acordado por SINPE").getEstado()).isEqualTo("ANULADA");
+        assertThat(servicio.anularAdmin(o.getId(), "Reembolso acordado por SINPE").getEstado()).isEqualTo("ANULADA");
+        o.setEstado("RECARGO_PAGADO");
+        assertThatThrownBy(() -> servicio.anularAdmin(o.getId(), "Reembolso acordado por SINPE"))
+            .isInstanceOf(ObligacionFacturaService.ConflictoObligacionException.class);
+    }
+
+    @Test
+    @DisplayName("A2: el admin levanta la suspensión con motivo; repetirlo no falla")
+    void levantarSuspensionAdmin() {
+        solicitar();
+        reloj.avanzarDias(20);
+        ciclo.ejecutar();
+        reloj.avanzarDias(5);
+        ciclo.ejecutar();
+        assertThat(empresa.isSuspendidoFactura()).isTrue();
+        assertThatThrownBy(() -> servicio.levantarSuspension(7L, "x")).isInstanceOf(IllegalArgumentException.class);
+        assertThat(servicio.levantarSuspension(7L, "Acuerdo con el dueño")).isTrue();
+        assertThat(empresa.isSuspendidoFactura()).isFalse();
+        assertThat(servicio.levantarSuspension(7L, "Acuerdo con el dueño")).isFalse();
+    }
+
+    @Test
+    @DisplayName("A1: los datos del comprador solo salen al propietario, y solo mientras falta subir la factura")
+    void datosDelCompradorSoloAlPropietario() {
+        solicitar();
+        var vista = new ObligacionFacturaVista(repoEnMemoria(db), mock(PedidoRepository.class), empresas, mock(EnlacePagoOnvoRepository.class), mock(ConfiguracionFiscalService.class));
+        @SuppressWarnings("unchecked")
+        var fila = ((List<java.util.Map<String, Object>>) vista.delNegocio(7L, true).get("obligaciones")).get(0);
+        assertThat(fila).containsKey("receptor");
+        @SuppressWarnings("unchecked")
+        var filaEquipo = ((List<java.util.Map<String, Object>>) vista.delNegocio(7L, false).get("obligaciones")).get(0);
+        assertThat(filaEquipo).doesNotContainKey("receptor");
+    }
+
+    @Test
+    @DisplayName("M6: un pedido de otro comprador y la obligación de otro negocio responden 404 (mismo mensaje)")
+    void ajenosResponden404() {
+        assertThatThrownBy(() -> servicio.solicitar(100L, 99L, "123456789", "Ana", "a@b.com"))
+            .isInstanceOf(com.hotclick.exception.RecursoNoEncontradoException.class);
+        assertThatThrownBy(() -> servicio.elegibilidad(100L, 99L)).isInstanceOf(com.hotclick.exception.RecursoNoEncontradoException.class);
+        ObligacionFacturaPedido o = solicitar();
+        assertThatThrownBy(() -> servicio.subirXml(8L, o.getId(), "<x/>".getBytes()))
+            .isInstanceOf(com.hotclick.exception.RecursoNoEncontradoException.class);
     }
 }

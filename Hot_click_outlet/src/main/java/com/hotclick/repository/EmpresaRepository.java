@@ -177,6 +177,10 @@ public interface EmpresaRepository extends JpaRepository<Empresa, Long> {
     @Query("SELECT e.suspendidoFactura FROM Empresa e WHERE e.id = :id")
     Optional<Boolean> findSuspendidoFacturaById(@Param("id") Long id);
 
+    /** V299: negocios hoy suspendidos por un recargo de factura (para la conciliación diaria). */
+    @Query("SELECT e.id FROM Empresa e WHERE e.suspendidoFactura = true")
+    List<Long> findIdsSuspendidosFactura();
+
     /** Batch UPDATE: degrada plan y estado de múltiples empresas en un solo statement. */
     @Modifying
     @Transactional

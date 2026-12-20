@@ -54,6 +54,8 @@ public class ObligacionFacturaPedido {
     @Column(name = "recargo_crc") private Long recargoCrc;
     @Column(name = "vencida_en") private LocalDateTime vencidaEn;
     @Column(name = "fk_enlace_pago") private Long enlacePagoId;
+    /** Historial de enlaces ya usados, como «,12,15,» (un pago sobre un enlace desvinculado no se pierde). */
+    @Column(name = "enlaces_previos", length = 200) private String enlacesPrevios;
     @Column(name = "enlace_avisado_en") private LocalDateTime enlaceAvisadoEn;
     @Column(name = "enlace_intentos", nullable = false) private int enlaceIntentos;
     @Column(name = "enlace_ultimo_intento_en") private LocalDateTime enlaceUltimoIntentoEn;
@@ -113,6 +115,15 @@ public class ObligacionFacturaPedido {
     public void setVencidaEn(LocalDateTime v) { this.vencidaEn = v; }
     public Long getEnlacePagoId() { return enlacePagoId; }
     public void setEnlacePagoId(Long v) { this.enlacePagoId = v; }
+    public String getEnlacesPrevios() { return enlacesPrevios; }
+    /** Vincula un enlace nuevo y lo anota en el historial. */
+    public void asignarEnlace(Long id) {
+        this.enlacePagoId = id;
+        if (id != null) {
+            String h = enlacesPrevios == null ? "," : enlacesPrevios;
+            if (!h.contains("," + id + ",") && h.length() < 180) enlacesPrevios = h + id + ",";
+        }
+    }
     public LocalDateTime getEnlaceAvisadoEn() { return enlaceAvisadoEn; }
     public void setEnlaceAvisadoEn(LocalDateTime v) { this.enlaceAvisadoEn = v; }
     public int getEnlaceIntentos() { return enlaceIntentos; }

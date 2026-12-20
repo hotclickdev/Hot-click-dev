@@ -21,6 +21,7 @@ public interface ObligacionFacturaPedidoRepository extends JpaRepository<Obligac
     List<ObligacionFacturaPedido> findByEstadoInOrderByActualizadoEnDesc(Collection<String> estados, Pageable pageable);
     long countByEstado(String estado);
     boolean existsByClaveXmlAndIdNot(String claveXml, Long id);
+    List<ObligacionFacturaPedido> findByEnlacesPreviosContaining(String fragmento);
 
     @Query("SELECT COALESCE(SUM(o.recargoCrc),0) FROM ObligacionFacturaPedido o WHERE o.estado IN :estados")
     long sumarRecargo(@Param("estados") Collection<String> estados);

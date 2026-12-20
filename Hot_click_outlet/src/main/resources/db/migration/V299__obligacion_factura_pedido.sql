@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS hot_click_obligacion_factura_tb (
     recargo_crc            BIGINT,
     vencida_en             TIMESTAMP,
     fk_enlace_pago         BIGINT,
+    enlaces_previos        VARCHAR(200),
     enlace_avisado_en      TIMESTAMP,
     enlace_intentos        INTEGER      NOT NULL DEFAULT 0,
     enlace_ultimo_intento_en TIMESTAMP,
@@ -48,3 +49,4 @@ CREATE TABLE IF NOT EXISTS hot_click_obligacion_factura_tb (
 CREATE UNIQUE INDEX IF NOT EXISTS uq_obligacion_factura_pedido ON hot_click_obligacion_factura_tb (fk_id_pedido);
 CREATE INDEX IF NOT EXISTS idx_obligacion_factura_estado_limite ON hot_click_obligacion_factura_tb (estado, fecha_limite);
 CREATE INDEX IF NOT EXISTS idx_obligacion_factura_empresa_estado ON hot_click_obligacion_factura_tb (fk_id_empresa, estado);
+CREATE INDEX IF NOT EXISTS idx_obligacion_factura_enlace ON hot_click_obligacion_factura_tb (fk_enlace_pago);

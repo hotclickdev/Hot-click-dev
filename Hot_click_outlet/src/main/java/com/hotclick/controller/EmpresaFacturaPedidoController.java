@@ -41,7 +41,10 @@ public class EmpresaFacturaPedidoController {
 
     @GetMapping
     public ResponseEntity<ResponseDTO> resumen() {
-        return ResponseEntity.ok(ResponseDTO.success("Facturas de pedidos", vista.delNegocio(companyScope.requireEmpresaId())));
+        Long empresaId = companyScope.requireEmpresaId();
+        // Los datos del comprador solo los ve el propietario (nunca el equipo ni soporte).
+        boolean propietario = !companyScope.isImpersonating() && propietarioGuard.puedeGestionarEmpresa(empresaId);
+        return ResponseEntity.ok(ResponseDTO.success("Facturas de pedidos", vista.delNegocio(empresaId, propietario)));
     }
 
     @PostMapping(value = "/{id}/xml", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

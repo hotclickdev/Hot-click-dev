@@ -43,10 +43,16 @@ public class ObligacionFacturaAvisos {
 
     void setCanalesParaTest(boolean correo, boolean telegram) { this.correoHabilitado = correo; this.telegramHabilitado = telegram; }
 
+    /**
+     * Aviso de la solicitud. Los datos del comprador (cédula, nombre, correo) van SOLO en el correo al correo del negocio
+     * y en el detalle del panel del propietario; nunca por Telegram (le llega a todo el equipo).
+     */
     public void solicitada(ObligacionFacturaPedido o, String numeroPedido) {
-        aviso(o, "SOLICITADA", "Un comprador pidió factura electrónica del pedido " + numeroPedido,
-            "Subí el XML de la factura del pedido " + numeroPedido + " antes del " + o.getFechaLimite().format(FECHA)
-                + " en Mi dinero, pestaña Facturas de pedidos.");
+        String base = "Subí el XML de la factura del pedido " + numeroPedido + " antes del " + o.getFechaLimite().format(FECHA)
+            + " en Mi dinero, pestaña Facturas de pedidos.";
+        String datos = " Datos para emitirla: cédula " + o.getReceptorCedula() + ", nombre " + o.getReceptorNombre()
+            + ", correo " + o.getReceptorCorreo() + ".";
+        aviso(o, "SOLICITADA", "Un comprador pidió factura electrónica del pedido " + numeroPedido, base, base + datos);
     }
 
     public void recordatorio(ObligacionFacturaPedido o, String numeroPedido, int dia) {
@@ -55,8 +61,9 @@ public class ObligacionFacturaAvisos {
                 + o.getFechaLimite().format(FECHA) + ". Subilo en Mi dinero, pestaña Facturas de pedidos.");
     }
 
-    public void enlaceGenerado(ObligacionFacturaPedido o, String numeroPedido, long montoCrc) {
-        aviso(o, "ENLACE", "Pago pendiente por la factura del pedido " + numeroPedido,
+    /** @return true si el negocio recibió un aviso efectivo (correo o Telegram). */
+    public boolean enlaceGenerado(ObligacionFacturaPedido o, String numeroPedido, long montoCrc) {
+        return aviso(o, "ENLACE", "Pago pendiente por la factura del pedido " + numeroPedido,
             "Pasó el plazo para subir la factura del pedido " + numeroPedido + ". Generamos un enlace de pago por ₡"
                 + montoCrc + " desde tu panel. Si se paga en 5 días tu tienda sigue activa sin cambios.");
     }
@@ -81,22 +88,30 @@ public class ObligacionFacturaAvisos {
         }
     }
 
-    private void aviso(ObligacionFacturaPedido o, String tipo, String asunto, String cuerpo) {
-        if (o == null) return;
+    private boolean aviso(ObligacionFacturaPedido o, String tipo, String asunto, String cuerpo) {
+        return aviso(o, tipo, asunto, cuerpo, cuerpo);
+    }
+
+    /** @return true si salió al menos un canal (o el correo ya había salido antes). */
+    private boolean aviso(ObligacionFacturaPedido o, String tipo, String asunto, String cuerpo, String cuerpoCorreo) {
+        if (o == null) return false;
+        boolean enviado = false;
         try {
             if (telegramHabilitado && telegramNegocio != null) {
                 telegramNegocio.notificarFacturaPedido(o.getEmpresaId(), "🧾 *" + asunto.replaceAll("[*_`\\[\\]]", "") + "*\n\n"
                     + cuerpo.replaceAll("[*_`\\[\\]]", ""));
+                enviado = true;
             }
             if (correoHabilitado && correo != null && correoLog != null && empresas != null) {
                 Empresa e = empresas.findById(o.getEmpresaId()).orElse(null);
                 String to = e == null ? null : e.getCorreoEmpresa();
-                if (to == null || to.isBlank() || e.isEsPrueba()) return;
+                if (to == null || to.isBlank() || e.isEsPrueba()) return enviado;
                 String tipoLog = "FACTURA_OB_" + tipo;
-                if (!correoLog.reclamar(tipoLog, REF, o.getId(), NotificacionCorreoLogService.DESTINO_NEGOCIO)) return;
+                if (!correoLog.reclamar(tipoLog, REF, o.getId(), NotificacionCorreoLogService.DESTINO_NEGOCIO)) return true; // ya salió antes
                 try {
                     correo.send(to, asunto, "<div style=\"font-family:sans-serif;max-width:560px\"><h2>" + HtmlUtils.htmlEscape(asunto)
-                        + "</h2><p>" + HtmlUtils.htmlEscape(cuerpo) + "</p></div>");
+                        + "</h2><p>" + HtmlUtils.htmlEscape(cuerpoCorreo) + "</p></div>");
+                    enviado = true;
                 } catch (RuntimeException ex) {
                     log.warn("[factura-pedido] correo {} no salió a {}: {}", tipo, CorreoEnmascarado.enmascarar(to), ex.getClass().getSimpleName());
                     correoLog.liberar(tipoLog, REF, o.getId(), NotificacionCorreoLogService.DESTINO_NEGOCIO);
@@ -105,5 +120,9 @@ public class ObligacionFacturaAvisos {
         } catch (RuntimeException e) {
             log.warn("[factura-pedido] aviso {} falló: {}", tipo, e.getClass().getSimpleName());
         }
+        return enviado;
     }
+
+    /** El correo al negocio está encendido (requisito para encender el interruptor: es el aviso que cuenta los 5 días). */
+    public boolean correoActivo() { return correoHabilitado && correo != null; }
 }

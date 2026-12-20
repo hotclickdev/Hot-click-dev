@@ -21,7 +21,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Vistas (mapas listos para JSON) de las obligaciones: lado negocio y lado administrador. Sin datos del comprador al negocio. */
+/**
+ * Vistas (mapas listos para JSON) de las obligaciones: lado negocio y lado administrador. Los datos del comprador para
+ * emitir la factura (cédula, nombre, correo) solo se entregan al propietario del negocio dueño de la obligación.
+ */
 @Service
 public class ObligacionFacturaVista {
 
@@ -46,7 +49,7 @@ public class ObligacionFacturaVista {
 
     /** Lo que ve el negocio: sus obligaciones, el aviso de suspensión y el enlace de pago si lo hay. */
     @Transactional(readOnly = true)
-    public Map<String, Object> delNegocio(Long empresaId) {
+    public Map<String, Object> delNegocio(Long empresaId, boolean propietario) {
         Map<String, Object> m = new LinkedHashMap<>();
         boolean activo = config.facturaRecargoActivo();
         m.put("activo", activo);
@@ -68,8 +71,17 @@ public class ObligacionFacturaVista {
             f.put("puedeSubirXml", o.getXmlPath() == null && Set.of(ObligacionFacturaPedido.SOLICITADA, ObligacionFacturaPedido.VENCIDA,
                 ObligacionFacturaPedido.SUSPENDIDA).contains(o.getEstado()));
             f.put("tieneXml", o.getXmlPath() != null);
+            if (propietario && ObligacionFacturaPedido.MOD_NEGOCIO.equals(o.getModalidad()) && o.getXmlPath() == null
+                && Set.of(ObligacionFacturaPedido.SOLICITADA, ObligacionFacturaPedido.VENCIDA, ObligacionFacturaPedido.SUSPENDIDA).contains(o.getEstado())) {
+                Map<String, Object> r = new LinkedHashMap<>();
+                r.put("cedula", o.getReceptorCedula());
+                r.put("nombre", o.getReceptorNombre());
+                r.put("correo", o.getReceptorCorreo());
+                f.put("receptor", r);
+            }
             if (o.getEnlacePagoId() != null) {
                 enlaces.findById(o.getEnlacePagoId()).filter(EnlacePagoOnvo::abierto)
+                    .filter(en -> en.getUrl() != null && en.getUrl().startsWith("https://"))
                     .ifPresent(en -> { f.put("enlaceUrl", en.getUrl()); f.put("enlaceMontoCrc", en.getMontoCrc()); });
             }
             lista.add(f);

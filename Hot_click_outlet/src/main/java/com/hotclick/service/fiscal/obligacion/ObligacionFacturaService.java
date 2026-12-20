@@ -210,7 +210,11 @@ public class ObligacionFacturaService {
         FacturaNegocioXmlValidador.Resultado r = validador.validar(xml, new FacturaNegocioXmlValidador.Esperado(
             e.getCedulaFiscal(), o.getReceptorCedula(), total, config.reglasFactura().toleranciaCrc(),
             clave -> repo.existsByClaveXmlAndIdNot(clave, obligacionId), desde, LocalDate.now(clock)));
-        List<String> errores = new ArrayList<>(r.errores());
+        List<String> errores = new ArrayList<>();
+        for (String er : r.errores()) {
+            // Acá el receptor es el comprador que pidió la factura, no HotClick.
+            errores.add(er.contains("nombre de HotClick") ? "La factura tiene que ir a nombre del comprador que la pidió: la cédula del receptor no coincide con la de la solicitud." : er);
+        }
         if (!errores.isEmpty()) return new ResultadoXml(false, errores, r.avisos(), o.getEstado());
         String key = "facturas-pedido/" + empresaId + "/" + o.getId() + "-" + System.currentTimeMillis() + ".xml";
         String path;
@@ -240,7 +244,7 @@ public class ObligacionFacturaService {
     // ───────────────────────── Eventos y anulación ─────────────────────────
 
     /** Reembolso o cancelación del pedido: anula la obligación si el recargo todavía no se pagó. Nunca lanza. */
-    @Transactional
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public boolean anularPorPedido(Long pedidoId, String motivo) {
         try {
             ObligacionFacturaPedido o = repo.findByPedidoId(pedidoId).orElse(null);
@@ -272,7 +276,7 @@ public class ObligacionFacturaService {
     private void invalidarEnlace(Long enlaceId, Long obligacionAnulada) {
         for (ObligacionFacturaPedido otra : repo.findByEnlacePagoId(enlaceId)) {
             if (!otra.getId().equals(obligacionAnulada) && otra.porPagar()) {
-                otra.setEnlacePagoId(null);
+                otra.asignarEnlace(null);
                 repo.save(otra);
             }
         }
@@ -295,25 +299,68 @@ public class ObligacionFacturaService {
         }
     }
 
-    /** Pago confirmado: las obligaciones del enlace pasan a RECARGO_PAGADO y el negocio se reactiva. Idempotente. */
+    /**
+     * Pago confirmado: las obligaciones del enlace pasan a RECARGO_PAGADO y el negocio se reactiva. Idempotente.
+     * Si el enlace ya no estaba vinculado (se canceló o desvinculó y se pagó igual) se busca en el historial: se aplica a
+     * lo que siga pendiente de ese negocio si alcanza, y si no se alerta al admin para devolver el dinero.
+     */
     @Transactional
     public int onEnlacePagado(Long enlaceId) {
         LocalDateTime ahora = ahora();
+        List<ObligacionFacturaPedido> vinculadas = repo.findByEnlacePagoId(enlaceId);
+        boolean huerfano = vinculadas.isEmpty();
+        if (huerfano) {
+            vinculadas = repo.findByEnlacesPreviosContaining("," + enlaceId + ",");
+            if (vinculadas.isEmpty()) return 0; // no es un enlace de recargo
+        }
+        long monto = enlaceRepo.findById(enlaceId).map(EnlacePagoOnvo::getMontoCrc).map(Integer::longValue).orElse(0L);
+        if (huerfano) {
+            Long empresaId = vinculadas.get(0).getEmpresaId();
+            List<ObligacionFacturaPedido> pendientes = repo.findByEmpresaIdAndEstadoIn(empresaId, ObligacionFacturaPedido.POR_PAGAR);
+            long debido = pendientes.stream().mapToLong(o -> o.getRecargoCrc() == null ? 0L : o.getRecargoCrc()).sum();
+            if (pendientes.isEmpty() || monto < debido) {
+                avisos.alertaAdmin("se pagó el enlace " + enlaceId + " (₡" + monto + ") de la empresa " + empresaId
+                    + " pero ya no corresponde a una obligación pendiente" + (pendientes.isEmpty() ? "" : " o no cubre lo debido (₡" + debido + ")")
+                    + ": revisalo y devolvé el dinero si hace falta");
+                return 0;
+            }
+            vinculadas = pendientes;
+        }
         int n = 0;
         Long empresaId = null;
-        for (ObligacionFacturaPedido o : repo.findByEnlacePagoId(enlaceId)) {
+        for (ObligacionFacturaPedido o : vinculadas) {
             if (!o.porPagar()) continue;
             o.setEstado(ObligacionFacturaPedido.RECARGO_PAGADO);
             o.setRecargoPagadoEn(ahora);
             o.setActualizadoEn(ahora);
             repo.save(o);
-            auditoria.registrar("FACTURA_PEDIDO_RECARGO_PAGADO", "OBLIGACION_FACTURA", o.getId(), o.getEmpresaId(), "enlace");
+            auditoria.registrar("FACTURA_PEDIDO_RECARGO_PAGADO", "OBLIGACION_FACTURA", o.getId(), o.getEmpresaId(), huerfano ? "enlace-previo" : "enlace");
             empresaId = o.getEmpresaId();
             n++;
         }
         if (empresaId != null && reactivarSiCorresponde(empresaId)) {
-            ObligacionFacturaPedido ultima = repo.findByEnlacePagoId(enlaceId).stream().findFirst().orElse(null);
-            if (ultima != null) avisos.reactivado(ultima, "");
+            ObligacionFacturaPedido ultima = vinculadas.get(0);
+            avisos.reactivado(ultima, "");
+        }
+        return n;
+    }
+
+    /**
+     * Conciliación diaria (corre aunque el interruptor esté apagado): un negocio marcado como suspendido por factura que ya
+     * no tiene ninguna obligación SUSPENDIDA se reactiva. Cubre la carrera entre el job y un pago.
+     */
+    public int reconciliarSuspensiones() {
+        int n = 0;
+        try {
+            for (Long id : empresas.findIdsSuspendidosFactura()) {
+                try {
+                    if (reactivarSiCorresponde(id)) n++;
+                } catch (RuntimeException e) {
+                    log.warn("[factura-pedido] no se pudo reconciliar la empresa {}: {}", id, e.getClass().getSimpleName());
+                }
+            }
+        } catch (RuntimeException e) {
+            log.warn("[factura-pedido] conciliación de suspensiones falló: {}", e.getClass().getSimpleName());
         }
         return n;
     }
@@ -337,6 +384,32 @@ public class ObligacionFacturaService {
         o.setActualizadoEn(ahora());
         auditoria.registrarSiAdmin("FACTURA_PEDIDO_CONTACTADO", "OBLIGACION_FACTURA", o.getId(), o.getEmpresaId(), "contactado");
         return repo.save(o);
+    }
+
+    /** Admin: anula una obligación a mano (p. ej. reembolso o acuerdo posterior a la entrega). Motivo obligatorio; idempotente. */
+    public ObligacionFacturaPedido anularAdmin(Long obligacionId, String motivo) {
+        String m = motivo == null ? "" : motivo.trim();
+        if (m.length() < 5) throw new IllegalArgumentException("El motivo es obligatorio (mínimo 5 caracteres).");
+        ObligacionFacturaPedido o = repo.findById(obligacionId).orElseThrow(() -> new RecursoNoEncontradoException("Obligación no encontrada"));
+        if (ObligacionFacturaPedido.ANULADA.equals(o.getEstado())) return o;
+        if (ObligacionFacturaPedido.RECARGO_PAGADO.equals(o.getEstado())) {
+            throw new ConflictoObligacionException("El recargo ya se pagó: no se anula. Si hay que devolverlo, hacelo por ONVO y dejá constancia.");
+        }
+        if (!ObligacionFacturaPedido.ANULABLES.contains(o.getEstado())) throw new ConflictoObligacionException("Esta obligación ya está cerrada.");
+        if (!anularPorPedido(o.getPedidoId(), "ADMIN")) throw new ConflictoObligacionException("No se pudo anular; revisá el estado e intentá de nuevo.");
+        auditoria.registrarSiAdmin("FACTURA_PEDIDO_ANULADA_ADMIN", "OBLIGACION_FACTURA", obligacionId, o.getEmpresaId(), m.substring(0, Math.min(300, m.length())));
+        return repo.findById(obligacionId).orElse(o);
+    }
+
+    /** Admin: levanta la suspensión de un negocio sin tocar las obligaciones (deja de bloquear tienda y caja). Motivo obligatorio; idempotente. */
+    public boolean levantarSuspension(Long empresaId, String motivo) {
+        String m = motivo == null ? "" : motivo.trim();
+        if (m.length() < 5) throw new IllegalArgumentException("El motivo es obligatorio (mínimo 5 caracteres).");
+        if (empresas.findById(empresaId).isEmpty()) throw new RecursoNoEncontradoException("Negocio no encontrado");
+        boolean hecho = suspension.reactivar(empresaId);
+        auditoria.registrarSiAdmin("FACTURA_PEDIDO_SUSPENSION_LEVANTADA", "EMPRESA", empresaId, empresaId,
+            (hecho ? "levantada: " : "ya estaba activa: ") + m.substring(0, Math.min(300, m.length())));
+        return hecho;
     }
 
     public Optional<EnlacePagoOnvo> enlaceDe(ObligacionFacturaPedido o) {
