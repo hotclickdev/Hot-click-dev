@@ -4,7 +4,12 @@ import com.hotclick.model.AuditoriaAdmin;
 import com.hotclick.repository.AuditoriaAdminRepository;
 import com.hotclick.security.CompanyScope;
 import com.hotclick.utils.Constants;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -22,8 +27,48 @@ import java.time.LocalDateTime;
 @Service
 public class AuditoriaAdminRegistroService {
 
+    private static final Logger log = LoggerFactory.getLogger(AuditoriaAdminRegistroService.class);
+
+    // Tipos de acción de las acciones de administración de plataforma (F3a-003). Nunca llevan contraseñas,
+    // tokens, cédulas ni datos de tarjeta: solo ids, estados y el motivo escrito por el admin.
+    public static final String USUARIO_APROBADO = "USUARIO_APROBADO";
+    public static final String USUARIO_RECHAZADO = "USUARIO_RECHAZADO";
+    public static final String USUARIO_ELIMINADO = "USUARIO_ELIMINADO";
+    public static final String USUARIO_RESTAURADO = "USUARIO_RESTAURADO";
+    public static final String USUARIO_BLOQUEADO = "USUARIO_BLOQUEADO";
+    public static final String USUARIO_DESBLOQUEADO = "USUARIO_DESBLOQUEADO";
+    public static final String USUARIO_ROL = "USUARIO_ROL";
+    public static final String USUARIO_ESTADO = "USUARIO_ESTADO";
+    public static final String REEMBOLSO_ONVO = "REEMBOLSO_ONVO";
+    public static final String REEMBOLSO_ONVO_RESOLUCION = "REEMBOLSO_ONVO_RESOLUCION";
+    public static final String NEGOCIO_APROBADO = "NEGOCIO_APROBADO";
+    public static final String NEGOCIO_RECHAZADO = "NEGOCIO_RECHAZADO";
+    public static final String FLAG_ACTIVADO = "FLAG_ACTIVADO";
+    public static final String FLAG_DESACTIVADO = "FLAG_DESACTIVADO";
+
     @Autowired private AuditoriaAdminRepository auditoriaAdminRepository;
     @Autowired private CompanyScope companyScope;
+    @Autowired(required = false) private PlatformTransactionManager txManager;
+
+    /**
+     * Registra una acción de admin sin poder tumbar la acción de negocio: corre en transacción propia
+     * (un fallo no deja la transacción de negocio marcada para rollback) y cualquier error se deja en el
+     * log de error sin propagarse. Decisión de seguridad: la acción ya ocurrió; perderla por un fallo de
+     * auditoría sería peor, pero el fallo queda visible en el log para corregirlo.
+     */
+    public void registrarAccionAdmin(String accion, String entidad, Long entidadId, Long empresaId, String detalle) {
+        try {
+            if (txManager == null) {
+                registrar(accion, entidad, entidadId, empresaId, detalle);
+                return;
+            }
+            TransactionTemplate t = new TransactionTemplate(txManager);
+            t.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            t.executeWithoutResult(st -> registrar(accion, entidad, entidadId, empresaId, detalle));
+        } catch (RuntimeException e) {
+            log.error("[auditoria-admin] No se pudo registrar {} sobre {} {}: {}", accion, entidad, entidadId, e.toString());
+        }
+    }
 
     public void registrarSiAdmin(String accion, String entidad, Long entidadId, Long empresaId, String detalle) {
         if (!companyScope.isAdminIT()) return;
