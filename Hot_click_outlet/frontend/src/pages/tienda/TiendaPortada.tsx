@@ -12,8 +12,8 @@ export default function TiendaPortada({ nombre, portadaUrl }: { nombre: string; 
   const compartir = useCompartirTienda(nombre)
 
   return (
-    <div className="relative h-[150px] w-full overflow-hidden lg:h-[220px]" style={{ backgroundColor: 'var(--t-secondary)' }}>
-      {portadaUrl ? <img src={portadaUrl} alt="" className="size-full object-cover" /> : null}
+    <div className="hc-reveal hc-v-cortina relative h-[150px] w-full overflow-hidden lg:h-[220px]" style={{ backgroundColor: 'var(--t-secondary)' }}>
+      <div className="size-full overflow-hidden">{portadaUrl ? <img src={portadaUrl} alt="" className="hc-parallax size-full object-cover" /> : null}</div>
       <button type="button" onClick={compartir} aria-label={`Compartir ${nombre}`} className={`${CLASE_BOTON} right-4 z-10`}>
         <IconoFigma src={ICONOS_TIENDA.portadaCompartir} size={19} />
       </button>

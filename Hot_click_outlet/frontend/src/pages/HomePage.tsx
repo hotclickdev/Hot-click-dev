@@ -1,4 +1,5 @@
 import { lazy, Suspense, useMemo, type ReactNode } from 'react'
+import PalabrasSube from '@/components/ui/PalabrasSube'
 import { soloPublicables } from '@/pages/plataforma/destacados'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -96,11 +97,9 @@ function HomeMarcas({ pestanas }: { pestanas?: ReactNode }) {
         aria-labelledby="home-titulo"
         className="flex flex-col lg:flex-row lg:gap-14 lg:bg-hc-n-0 lg:px-8 lg:pb-10 lg:pt-9 xl:px-[max(120px,calc((100%_-_1200px)/2))]"
       >
-        <div className="flex flex-col gap-3 bg-hc-n-0 py-[18px] lg:w-[420px] lg:shrink-0 lg:gap-4 lg:bg-transparent lg:p-0">
+        <div className="hc-parallax-suave flex flex-col gap-3 bg-hc-n-0 py-[18px] lg:w-[420px] lg:shrink-0 lg:gap-4 lg:bg-transparent lg:p-0">
           <div className="flex flex-col gap-1 px-4 lg:gap-4 lg:px-0">
-            <h1 id="home-titulo" className="font-display text-[22px] font-bold leading-[28px] tracking-normal text-hc-n-900 [text-wrap:wrap] lg:text-[36px] lg:leading-[42px]">
-              {t('home.compra.titulo')}
-            </h1>
+            <PalabrasSube como="h1" id="home-titulo" className="font-display text-[22px] font-bold leading-[28px] tracking-normal text-hc-n-900 [text-wrap:wrap] lg:text-[36px] lg:leading-[42px]" texto={t('home.compra.titulo')} />
             <p className="text-[13px] leading-[18px] text-hc-n-600 lg:text-[15px] lg:leading-[22px]">
               <span className="lg:hidden">{t('home.compra.subtituloMovil')}</span>
               <span className="hidden lg:inline">{t('home.compra.subtitulo')}</span>
@@ -128,9 +127,9 @@ function HomeMarcas({ pestanas }: { pestanas?: ReactNode }) {
               accion={{ texto: t('home.compra.verTodo'), to: '/productos' }}
             />
           </div>
-          <ul aria-labelledby="home-destacados" className="flex gap-3 overflow-x-auto px-4 [scrollbar-width:none] lg:grid lg:grid-cols-[repeat(4,minmax(0,167px))] lg:justify-between lg:overflow-visible lg:px-0">
+          <ul aria-labelledby="home-destacados" className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-4 [scrollbar-width:none] lg:grid lg:grid-cols-[repeat(4,minmax(0,167px))] lg:justify-between lg:overflow-visible lg:px-0">
             {destacados.map((p, i) => (
-              <li key={p.id} className="w-[167px] shrink-0 lg:w-auto">
+              <li key={p.id} className="w-[167px] shrink-0 snap-start lg:w-auto">
                 <ProductCard product={p} priority={i < 2} className="h-full" />
               </li>
             ))}

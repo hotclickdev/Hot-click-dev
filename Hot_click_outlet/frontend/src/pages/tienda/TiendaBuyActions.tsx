@@ -56,18 +56,19 @@ export default function TiendaBuyActions({
     <div className="flex items-center gap-[10px]">
       <div className="flex shrink-0 items-center gap-[14px] rounded-[12px] border border-hc-n-200 bg-hc-n-0 p-3 text-[16px] font-semibold leading-[normal] text-hc-n-900">
         <Glifo etiqueta="Uno menos" disabled={cantidad <= 1} onClick={() => onCantidad(Math.max(1, cantidad - 1))}>−</Glifo>
-        <span aria-live="polite" className="min-w-[7px] text-center text-[15px]">{cantidad}</span>
+        <span aria-live="polite" className="min-w-[7px] text-center text-[15px]"><span key={cantidad} className="hc-rodillo">{cantidad}</span></span>
         <Glifo etiqueta="Uno más" disabled={cantidad >= stockDisponible} onClick={() => onCantidad(Math.min(stockDisponible, cantidad + 1))}>+</Glifo>
       </div>
       <button
         type="button"
+        data-volar=""
         onClick={onAgregar}
-        className={`flex min-w-0 flex-1 items-center justify-center gap-2 rounded-[12px] py-[14px] text-[15px] font-semibold leading-[normal] text-hc-n-0 transition-colors ${
+        className={`hc-press hc-brillo flex min-w-0 flex-1 items-center justify-center gap-2 rounded-[12px] py-[14px] text-[15px] font-semibold leading-[normal] text-hc-n-0 ${
           agregado ? 'bg-hc-success' : 'bg-[var(--t-primary)]'
         }`}
       >
         <IconoFigma src={ICONOS_PRODUCTO.bolsa} size={18} className="text-hc-n-0" />
-        <span className="whitespace-nowrap">{agregado ? 'Agregado al pedido' : `Agregar · ${total}`}</span>
+        <span key={agregado ? 'ok' : total} className="hc-rodillo whitespace-nowrap">{agregado ? 'Agregado al pedido' : `Agregar · ${total}`}</span>
       </button>
     </div>
   )

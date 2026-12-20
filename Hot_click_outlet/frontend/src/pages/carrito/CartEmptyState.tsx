@@ -20,7 +20,7 @@ export default function CartEmptyState({ destacados }: { destacados: Producto[] 
   return (
     <div className="mx-auto flex w-full max-w-[480px] flex-col">
       <div className="flex flex-col items-center gap-3 px-5 pb-2 pt-10">
-        <div className="flex size-16 items-center justify-center rounded-full bg-hc-n-100 text-hc-n-600">
+        <div className="hc-flota flex size-16 items-center justify-center rounded-full bg-hc-n-100 text-hc-n-600">
           <IconoFigma src={ICONOS_CHECKOUT.carritoVacio} size={28.16} />
         </div>
         <h1 className="font-display text-[20px] font-bold leading-[normal] tracking-normal text-hc-n-900">{t('cart.empty')}</h1>

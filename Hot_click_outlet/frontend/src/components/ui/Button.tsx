@@ -27,7 +27,7 @@ const sizeClass = {
 
 /** Visitante (manual de marca): primario rojo de 48, secundario con borde n200, radio 12, SemiBold 15. */
 const variantFigma = {
-  primary: 'bg-hc-primary-boton text-hc-n-0 hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press',
+  primary: 'hc-brillo bg-hc-primary-boton text-hc-n-0 hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press',
   secondary: 'border border-hc-n-200 bg-hc-n-0 text-hc-n-900 hover:bg-hc-n-50',
   ghost: 'bg-transparent text-hc-blue-600 hover:bg-hc-blue-50',
   danger: 'border border-hc-danger bg-hc-n-0 text-hc-danger hover:bg-hc-red-50',
@@ -64,7 +64,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(({
 }, ref) => {
   const figma = useVariantePieza(variante) === 'figma'
   const clases = figma
-    ? `inline-flex items-center justify-center gap-2 rounded-[12px] font-semibold leading-[normal] transition-colors ${variantFigma[variant]} ${sizeFigma[size]} disabled:opacity-60 disabled:cursor-not-allowed ${className}`
+    ? `inline-flex items-center justify-center gap-2 rounded-[12px] font-semibold leading-[normal] hc-press ${variantFigma[variant]} ${sizeFigma[size]} disabled:opacity-60 disabled:cursor-not-allowed ${className}`
     : `
         hc-btn
         ${variantClass[variant]}
@@ -83,7 +83,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(({
       {...props}
     >
       {loading && figma && (
-        <span aria-hidden="true" className="size-4 shrink-0 animate-spin rounded-full border-2 border-current/30 border-t-current" />
+        <span aria-hidden="true" className="hc-aparece inline-flex shrink-0"><span className="size-4 animate-spin rounded-full border-2 border-current/30 border-t-current" /></span>
       )}
       {loading && !figma && (
         <svg className="animate-spin h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24">

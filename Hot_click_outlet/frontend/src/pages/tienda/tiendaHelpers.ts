@@ -1,3 +1,4 @@
+import { nombreProvincia } from '@/pages/emprendimientos/directorioHelpers'
 import type { EmpresaTiendaPublica, RetiroTienda } from '@/types/tienda'
 
 const MESES_CORTOS = ['ene.', 'feb.', 'mar.', 'abr.', 'may.', 'jun.', 'jul.', 'ago.', 'sept.', 'oct.', 'nov.', 'dic.']
@@ -54,4 +55,17 @@ export function contactoVisible(empresa?: Pick<EmpresaTiendaPublica, 'contactoDi
     whatsapp: (empresa.whatsapp ?? '').replace(/\D/g, ''),
     instagram: (empresa.instagram ?? '').trim(),
   }
+}
+
+/** "TURRIALBA" a "Turrialba" (solo si viene todo en mayúsculas). */
+function aTitulo(v: string): string {
+  return v && v === v.toUpperCase() ? v.toLowerCase().replace(/(^|\s)\p{L}/gu, (m) => m.toUpperCase()) : v
+}
+
+/** Ubicación breve del negocio para el encabezado ("Escazú, San José"); vacío si no hay dato. */
+export function ubicacionCorta(retiro: { provincia?: string | null; canton?: string | null } | null | undefined): string {
+  if (!retiro) return ''
+  const provincia = nombreProvincia(retiro.provincia)
+  const canton = aTitulo((retiro.canton ?? '').trim())
+  return [canton, provincia].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', ')
 }

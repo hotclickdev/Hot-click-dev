@@ -1,3 +1,4 @@
+import CheckExito from '@/components/ui/CheckExito'
 import AsistentePostCompra from '@/components/ai/AsistentePostCompra'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -5,7 +6,7 @@ import IconoFigma from '@/components/comprador/IconoFigma'
 import useAuthStore from '@/store/authStore'
 import { leerUltimoPedido } from '@/utils/ultimoPedido'
 import { ICONOS_PAGO } from './iconosPago'
-import { BotonPago, IconoEstado, MarcoPago } from './PiezasPago'
+import { BotonPago, MarcoPago } from './PiezasPago'
 import type { PagoResumen } from './pagoHelpers'
 
 type PagoExitoProps = {
@@ -46,7 +47,8 @@ export default function PagoExito({ pagoData, numeroPedido, token }: PagoExitoPr
   return (
     <MarcoPago>
       <div className="flex flex-col items-center gap-[10px] px-4 pb-3 pt-7 text-center leading-[normal]">
-        <IconoEstado src={ICONOS_PAGO.exitoCheck} tamano={36} circulo={72} clase="bg-hc-success-bg text-hc-success" />
+        <CheckExito />
+        <div aria-hidden="true" className="h-1 w-40 overflow-hidden rounded-full bg-hc-n-100"><div className="hc-progreso h-full w-full rounded-full bg-hc-success" /></div>
         <h1 className="font-display text-[19px] font-bold leading-[normal] tracking-normal text-hc-n-900">
           {nombre ? t('payment.exito.titulo', { nombre }) : t('payment.exito.tituloSinNombre')}
         </h1>
@@ -57,7 +59,7 @@ export default function PagoExito({ pagoData, numeroPedido, token }: PagoExitoPr
             <button type="button" onClick={copiar} aria-label={t('payment.exito.copiar')} className="relative flex size-[15px] items-center justify-center text-hc-blue-600 after:absolute after:-inset-3">
               <IconoFigma src={ICONOS_PAGO.copiarPedido} size={15} />
             </button>
-            {copiado && <span role="status" className="text-[12px] font-semibold text-hc-success-text">{t('payment.exito.copiado')}</span>}
+            {copiado && <span role="status" className="hc-pop text-[12px] font-semibold text-hc-success-text">{t('payment.exito.copiado')}</span>}
           </div>
         )}
         {correo && <p className="text-[13px] text-hc-n-600">{t('payment.exito.comprobante', { correo })}</p>}

@@ -21,7 +21,7 @@ function Fila({ icono, titulo, detalle, tituloAlto = false, children }: { icono:
   )
 }
 
-const Chevron = () => <IconoFigma src={ICONOS_TIENDA.comoChevron} size={16} className="text-hc-n-400" />
+const Chevron = () => <IconoFigma src={ICONOS_TIENDA.comoChevron} size={16} className="hc-flecha text-hc-n-400" />
 
 /**
  * "Cómo comprarle" (Figma `29:1114`, `29:2410`): envío, retiro en tienda (solo si el negocio lo ofrece)
@@ -36,7 +36,7 @@ export default function TiendaComoComprarle({ empresa }: { empresa: EmpresaTiend
   const urlMapa = direccion ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(direccion)}` : null
 
   return (
-    <div className="overflow-hidden rounded-[14px] border border-[var(--t-border)] bg-[var(--t-surface)]">
+    <div className="hc-reveal overflow-hidden rounded-[14px] border border-[var(--t-border)] bg-[var(--t-surface)]">
       <Link to="/envios" className={CLASE_FILA}>
         <Fila
           icono={ICONOS_TIENDA.comoEnvio}

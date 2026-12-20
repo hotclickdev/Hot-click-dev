@@ -5111,10 +5111,7 @@
     "emprender": "Start your business on HotClick",
     "verTienda": "View store",
     "verTiendaAria": "{{nombre}}: view store",
-    "productos_one": "{{count}} product",
-    "productos_other": "{{count}} products",
-    "filtrar": "Filter businesses by category",
-    "todos": "All"
+    "filtrar": "Filter businesses by category"
   },
   "encargosVendedor": {
     "estado": {

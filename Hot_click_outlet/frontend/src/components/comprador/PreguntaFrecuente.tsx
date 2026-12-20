@@ -22,10 +22,10 @@ export default function PreguntaFrecuente({ pregunta, children, abiertaInicial =
         className="flex w-full items-center gap-2 text-left"
       >
         <span className="min-w-0 flex-1 text-[14px] font-semibold text-hc-n-900">{pregunta}</span>
-        <IcoSrv nombre="infoChevronAbajo" size={16} className={abierta ? 'rotate-180' : ''} />
+        <IcoSrv nombre="infoChevronAbajo" size={16} className={`hc-chevron ${abierta ? 'rotate-180' : ''}`} />
       </button>
       {abierta && (
-        <div id={idRespuesta} className="text-[13px] leading-[18px] text-hc-n-600">{children}</div>
+        <div id={idRespuesta} className="hc-abre text-[13px] leading-[18px] text-hc-n-600">{children}</div>
       )}
     </div>
   )

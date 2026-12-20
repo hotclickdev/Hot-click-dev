@@ -5111,10 +5111,7 @@
     "emprender": "Empreender na HotClick",
     "verTienda": "Ver loja",
     "verTiendaAria": "{{nombre}}: ver loja",
-    "productos_one": "{{count}} produto",
-    "productos_other": "{{count}} produtos",
-    "filtrar": "Filtrar negócios por categoria",
-    "todos": "Todos"
+    "filtrar": "Filtrar negócios por categoria"
   },
   "encargosVendedor": {
     "estado": {

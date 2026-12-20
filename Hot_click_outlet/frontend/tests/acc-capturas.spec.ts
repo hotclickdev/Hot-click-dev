@@ -81,7 +81,7 @@ test('capturas de recuperar contraseña y seguimiento', async ({ page }) => {
   await page.route('**/api/auth/verify-code', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: {} }) }))
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/recuperar-contrasena', { waitUntil: 'networkidle' })
-  await page.getByLabel('Correo').fill('ana.solis@gmail.com')
+  await page.getByLabel('Correo', { exact: true }).fill('ana.solis@gmail.com')
   await page.screenshot({ path: `${SALIDA}/recuperar-1-movil.png`, fullPage: true })
   await page.getByRole('button', { name: 'Enviar código' }).click()
   await page.waitForTimeout(700)
