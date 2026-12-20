@@ -328,7 +328,7 @@ test.describe('Recuperar contraseña y seguimiento sin cuenta', () => {
     await mockApisAcc(page)
     await page.route('**/api/auth/forgot-password', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: {} }) }))
     await ir(page, '/recuperar-contrasena')
-    await page.getByLabel('Correo').fill('ana.solis@gmail.com')
+    await page.getByLabel('Correo', { exact: true }).fill('ana.solis@gmail.com')
     await page.getByRole('button', { name: 'Enviar código' }).click()
     await page.locator('input[inputmode="numeric"]').first().click()
     await page.keyboard.type('123456')
@@ -374,7 +374,7 @@ test.describe('Login y recuperar: responsive y tokens (P08)', () => {
 
       // 44:1551 y 44:1580: la pantalla no usa MainLayout; sin `hc-figma-ui` la regla de 16 px de SHELL la agrandaba en móvil.
       await ir(page, '/recuperar-contrasena', tam)
-      const correo = page.getByLabel('Correo')
+      const correo = page.getByLabel('Correo', { exact: true })
       await expect(correo).toHaveCSS('font-size', '15px')
       await correo.fill('ana.solis@gmail.com')
       await page.getByRole('button', { name: 'Enviar código' }).click()

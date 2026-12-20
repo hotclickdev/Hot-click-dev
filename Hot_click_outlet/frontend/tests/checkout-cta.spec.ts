@@ -47,7 +47,7 @@ async function seedPedido(page: Page) {
 
 /** Pasos 1 y 2 del checkout móvil (Figma 28:1083 y 29:1248) hasta llegar al pago. */
 async function llegarAlPago(page: Page) {
-  await page.getByLabel('Correo').fill('ana@example.com')
+  await page.getByLabel('Correo', { exact: true }).fill('ana@example.com')
   await page.getByLabel('Teléfono (WhatsApp)').fill('00000002')
   await page.getByLabel('Nombre completo').fill('Ana Pérez')
   await page.getByRole('button', { name: 'Continuar a entrega' }).click()
@@ -97,7 +97,7 @@ test.describe('Checkout en tres pasos (Figma 28:1083, 29:1248, 29:1344)', () => 
     await mockApis(page)
     await seedPedido(page)
     await page.goto('/checkout', { waitUntil: 'domcontentloaded' })
-    await page.getByLabel('Correo').fill('ana@example.com')
+    await page.getByLabel('Correo', { exact: true }).fill('ana@example.com')
     await page.getByLabel('Teléfono (WhatsApp)').fill('00000002')
     await page.getByLabel('Nombre completo').fill('Ana Pérez')
     await page.getByRole('button', { name: 'Continuar a entrega' }).click()
@@ -224,7 +224,7 @@ test.describe('Checkout en tres pasos (Figma 28:1083, 29:1248, 29:1344)', () => 
     await expect(page.getByRole('heading', { name: '¿A quién le enviamos la confirmación?' })).toBeVisible()
     await expect(page).toHaveURL(/[?&]paso=1\b/)
 
-    await page.getByLabel('Correo').fill('ana@example.com')
+    await page.getByLabel('Correo', { exact: true }).fill('ana@example.com')
     await page.getByLabel('Teléfono (WhatsApp)').fill('00000002')
     await page.getByLabel('Nombre completo').fill('Ana Pérez')
     await page.getByRole('button', { name: 'Continuar a entrega' }).click()
