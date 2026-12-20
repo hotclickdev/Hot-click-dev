@@ -3859,6 +3859,8 @@
       "tarjetaMetodo": "Cartão",
       "tarjetaMetodoDesc": "Visa ou Mastercard · pagamento seguro",
       "pagarSinpe": "Pagar com SINPE Móvil",
+      "pagarTarjeta": "Pagar com cartão",
+      "tarjetaNoIniciada": "Não foi possível abrir o pagamento com cartão. Tente de novo.",
       "protegido": "Pagamento protegido pela HotClick",
       "tuPedido": "Seu pedido",
       "total": "Total",

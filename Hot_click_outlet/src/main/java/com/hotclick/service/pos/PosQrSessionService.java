@@ -48,6 +48,8 @@ public class PosQrSessionService {
     @Autowired private PosQrStockReserva stockReserva;
 
     void setSinpeOnvoParaTest(PosSinpeOnvoService s) { this.sinpeOnvo = s; }
+    @Autowired(required = false) private PosTarjetaOnvoService tarjetaOnvo;
+    void setTarjetaOnvoParaTest(PosTarjetaOnvoService t) { this.tarjetaOnvo = t; }
 
     private final ObjectMapper mapper = new ObjectMapper();
 
@@ -87,6 +89,10 @@ public class PosQrSessionService {
             throw new IllegalArgumentException("Método de pago debe ser SINPE o TARJETA");
         }
         List<String> habilitados = PosQrMetodos.normalizar(metodosPago, metodoPago);
+        // Caja que solo cobra tarjeta: sin ONVO disponible no se genera un QR que el cliente no podría pagar.
+        if (habilitados.equals(List.of(PosQrMetodos.TARJETA)) && tarjetaOnvo != null && !tarjetaOnvo.disponible()) {
+            throw new IllegalStateException(MSG_TARJETA_NO_DISPONIBLE);
+        }
         exigirItemsDelNegocio(empresaId, items);
 
         Usuario usuario  = usuarioRepo.findById(usuarioId)
@@ -189,6 +195,8 @@ public class PosQrSessionService {
         r.put("colorPrimario", empresa.getColorPrimario());
         // SINPE por ONVO: destino de config y el monto exacto (total). Sin referencia inventada.
         r.put("sinpeNumero",  destinoSinpe(sesion));
+        r.put("tarjetaDisponible", PosQrMetodos.habilitado(sesion, PosQrMetodos.TARJETA)
+            && tarjetaOnvo != null && tarjetaOnvo.disponible());
         return r;
     }
 
@@ -342,6 +350,11 @@ public class PosQrSessionService {
             // Sin cancelar el intent en ONVO la transferencia podría entrar igual: no se da por cancelado.
             throw new IllegalStateException("No se pudo cancelar el cobro SINPE en ONVO; reintentá en unos segundos.");
         }
+        if (PosTarjetaOnvoService.esCheckoutOnvo(sesion.getStripeSessionId()) && "PENDIENTE".equals(sesion.getEstado())
+                && (tarjetaOnvo == null || !tarjetaOnvo.cerrar(sesion))) {
+            // Sin expirar el checkout en ONVO el cliente podría pagar igual: no se da por cancelado.
+            throw new IllegalStateException("No se pudo cancelar el pago con tarjeta en ONVO; reintentá en unos segundos.");
+        }
         sesion.setEstado("CANCELADO");
         posQrRepo.save(sesion);
     }
@@ -353,7 +366,8 @@ public class PosQrSessionService {
             throw new NoSuchElementException("El QR ha expirado o fue cancelado");
         }
         if (LocalDateTime.now(Constants.ZONA_CR).isAfter(sesion.getFechaExpiracion()) && "PENDIENTE".equals(sesion.getEstado())) {
-            if (PosSinpeOnvoService.esIntentOnvo(sesion.getStripeSessionId())) {
+            if (PosSinpeOnvoService.esIntentOnvo(sesion.getStripeSessionId())
+                    || PosTarjetaOnvoService.esCheckoutOnvo(sesion.getStripeSessionId())) {
                 // El intent ONVO sigue abierto hasta que se cancele: lo expira el barrido/estado tras cancelarlo.
                 throw new NoSuchElementException("El QR ha expirado");
             }
@@ -363,6 +377,8 @@ public class PosQrSessionService {
         }
         return sesion;
     }
+
+    public static final String MSG_TARJETA_NO_DISPONIBLE = PosTarjetaOnvoService.MSG_NO_DISPONIBLE;
 
     public ObjectMapper getMapper() {
         return mapper;

@@ -36,6 +36,9 @@ public class PosQrVentaService {
     @Autowired private com.hotclick.repository.PosSinpeConfirmacionRepository confirmacionRepo;
     @Autowired private com.hotclick.service.AuditoriaAdminRegistroService auditoria;
     @Autowired private PosSinpeOnvoService sinpeOnvo;
+    @Autowired(required = false) private PosTarjetaOnvoService tarjetaOnvo;
+
+    void setTarjetaOnvoParaTest(PosTarjetaOnvoService t) { this.tarjetaOnvo = t; }
 
     /** Reloj inyectable (tests); en producción, hora de Costa Rica. */
     private volatile Clock clock = Clock.system(Constants.ZONA_CR);
@@ -185,6 +188,10 @@ public class PosQrVentaService {
             return verificarSinpeOnvo(sesion);
         }
 
+        if (PosTarjetaOnvoService.esCheckoutOnvo(sesion.getStripeSessionId()) && tarjetaOnvo != null) {
+            return verificarTarjetaOnvo(sesion);
+        }
+
         if (!estaVigente(sesion, LocalDateTime.now(clock))) {
             sesion.setEstado("EXPIRADO");
             posQrRepo.save(sesion);
@@ -219,6 +226,52 @@ public class PosQrVentaService {
             return "EXPIRADO";
         }
         return sesion.getEstado();
+    }
+
+    /**
+     * Tarjeta por ONVO: si ONVO ya cobró (releído por GET con monto, moneda y modo exactos) cierra la venta; vencida y
+     * sin cobro, la sesión pasa a EXPIRADO solo cuando ONVO confirma el checkout expirado. Es la red de seguridad
+     * del webhook: ambos cierran por el mismo camino idempotente.
+     */
+    String verificarTarjetaOnvo(PosQrSesion sesion) {
+        if (tarjetaOnvo.leer(sesion) == PosTarjetaOnvoService.Lectura.PAGADO) {
+            completarSiPagoPasarela(sesion.getStripeSessionId());
+            return sesion.getEstado();
+        }
+        boolean vencida = !estaVigente(sesion, LocalDateTime.now(clock));
+        if (vencida && tarjetaOnvo.cerrar(sesion)) {
+            sesion.setEstado("EXPIRADO");
+            posQrRepo.save(sesion);
+            log.info("[POS-TARJETA-ONVO] Sesión {} vencida; checkout expirado en ONVO", mascararToken(sesion.getToken()));
+            return "EXPIRADO";
+        }
+        return sesion.getEstado();
+    }
+
+    /** Webhook {@code checkout-session.succeeded} de una sesión de caja; NO_ES_POS si la sesión es de otro tipo. */
+    @Transactional
+    public PosTarjetaOnvoService.ResultadoWebhook confirmarTarjetaOnvoPorWebhook(String checkoutId) {
+        if (tarjetaOnvo == null || checkoutId == null || checkoutId.isBlank()) return PosTarjetaOnvoService.ResultadoWebhook.NO_ES_POS;
+        PosQrSesion sesion = posQrRepo.findByStripeSessionId(PosTarjetaOnvoService.PREFIJO_ONVO_CS + checkoutId).orElse(null);
+        if (sesion == null) return PosTarjetaOnvoService.ResultadoWebhook.NO_ES_POS;
+        if ("PAGADO".equals(sesion.getEstado()) || PosQrSesion.ESTADO_REEMBOLSO_PENDIENTE.equals(sesion.getEstado())) {
+            return PosTarjetaOnvoService.ResultadoWebhook.DUPLICADO;
+        }
+        return switch (tarjetaOnvo.leer(sesion)) {
+            case PAGADO -> {
+                if (!"PENDIENTE".equals(sesion.getEstado())) {
+                    // Cobrado después de cancelar o vencer: no hay venta que cerrar; se avisa para devolver el dinero.
+                    log.error("[ALERTA-PAGO] Cobro con tarjeta sobre sesión POS {} en estado {}: devolver el dinero",
+                        sesion.getId(), sesion.getEstado());
+                    yield PosTarjetaOnvoService.ResultadoWebhook.FUERA_DE_PLAZO;
+                }
+                completarSiPagoPasarela(sesion.getStripeSessionId());
+                yield PosTarjetaOnvoService.ResultadoWebhook.PAGADO;
+            }
+            case ESPERANDO -> PosTarjetaOnvoService.ResultadoWebhook.NO_PAGADO;
+            case DATOS_DISTINTOS -> PosTarjetaOnvoService.ResultadoWebhook.DATOS_DISTINTOS;
+            case NO_CONSULTABLE -> PosTarjetaOnvoService.ResultadoWebhook.NO_CONSULTABLE;
+        };
     }
 
     /** Webhook {@code payment-intent.succeeded}: relee el intent y cierra la venta POS si coincide. */

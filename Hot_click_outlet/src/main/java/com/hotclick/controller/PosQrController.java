@@ -41,7 +41,8 @@ public class PosQrController {
 
     private static final java.util.Set<String> MSG_CREAR_PUBLICOS = java.util.Set.of(
         com.hotclick.service.pos.PosQrStockReserva.MSG_TOPE_PENDIENTES,
-        com.hotclick.service.pos.PosQrSessionService.MSG_NO_APROBADO);
+        com.hotclick.service.pos.PosQrSessionService.MSG_NO_APROBADO,
+        com.hotclick.service.pos.PosQrSessionService.MSG_TARJETA_NO_DISPONIBLE);
 
     @Autowired private PosQrService    posQrService;
     @Autowired private JwtUtil         jwtUtil;
@@ -154,6 +155,29 @@ public class PosQrController {
             log.error("[POS-SINPE-ONVO] ONVO falló token={}: {}",
                 com.hotclick.service.pos.PosQrVentaService.mascararToken(token), e.getMessage());
             return ResponseEntity.status(503).body(Map.of("error", "SINPE Móvil no disponible en este momento. Probá de nuevo o pagá con tarjeta."));
+        }
+    }
+
+    /**
+     * Cliente paga con tarjeta (Apple Pay y Google Pay incluidos) en la página hospedada de ONVO: crea la sesión de
+     * checkout por el total exacto del QR y devuelve su URL. La venta se cierra solo cuando ONVO confirma el cobro.
+     */
+    @PostMapping("/pago/{token}/tarjeta-onvo")
+    public ResponseEntity<?> iniciarTarjetaOnvo(@PathVariable String token) {
+        try {
+            return ResponseEntity.ok(posQrService.iniciarTarjetaOnvo(token));
+        } catch (java.util.NoSuchElementException e) {
+            return ResponseEntity.status(404).body(Map.of("error", "QR no encontrado o expirado"));
+        } catch (IllegalStateException e) {
+            String detalle = e.getMessage();
+            boolean publico = com.hotclick.service.pos.PosTarjetaOnvoService.MSG_NO_DISPONIBLE.equals(detalle)
+                || com.hotclick.service.pos.PosTarjetaOnvoService.MSG_ABIERTO_SINPE.equals(detalle)
+                || com.hotclick.service.pos.PosTarjetaOnvoService.MSG_NO_CERRADA.equals(detalle);
+            return ResponseEntity.status(409).body(Map.of("error", publico ? detalle : MSG_PAGO_TARJETA_NO_INICIADO));
+        } catch (RuntimeException e) {
+            log.error("[POS-TARJETA-ONVO] ONVO falló token={}: {}",
+                com.hotclick.service.pos.PosQrVentaService.mascararToken(token), e.getClass().getSimpleName());
+            return ResponseEntity.status(503).body(Map.of("error", "El pago con tarjeta no está disponible en este momento. Probá de nuevo."));
         }
     }
 

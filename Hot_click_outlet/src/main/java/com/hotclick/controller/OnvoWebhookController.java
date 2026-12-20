@@ -142,6 +142,13 @@ public class OnvoWebhookController {
                             return respuestaCobroQr(qr, type);
                         }
                     }
+                    // Tarjeta del QR de caja: se relee por GET (monto, moneda, modo) y cierra la venta de la caja.
+                    if (posQrVentaService != null) {
+                        var pos = posQrVentaService.confirmarTarjetaOnvoPorWebhook(sessionId);
+                        if (pos != null && pos != com.hotclick.service.pos.PosTarjetaOnvoService.ResultadoWebhook.NO_ES_POS) {
+                            return respuestaTarjetaPos(pos, type);
+                        }
+                    }
                     ResponseEntity<Map<String, String>> resp = respuestaVerificacion(
                         onvoPaymentProvider.procesarPagoVerificado(sessionId, "webhook"), type);
                     if (resp != null) return resp;
@@ -240,6 +247,18 @@ public class OnvoWebhookController {
             case NO_PAGADO, DATOS_DISTINTOS -> ResponseEntity.status(409).body(Map.of("error", "not verified"));
             case NO_CONSULTABLE -> ResponseEntity.status(503).body(Map.of("error", "unavailable"));
             case NO_ES_COBRO_QR -> ResponseEntity.ok(Map.of("status", "ok", "type", type));
+        };
+    }
+
+    static ResponseEntity<Map<String, String>> respuestaTarjetaPos(
+            com.hotclick.service.pos.PosTarjetaOnvoService.ResultadoWebhook r, String type) {
+        return switch (r) {
+            case PAGADO -> ResponseEntity.ok(Map.of("status", "ok", "type", type, "scope", "pos-tarjeta"));
+            case DUPLICADO -> ResponseEntity.ok(Map.of("status", "duplicate", "type", type));
+            case FUERA_DE_PLAZO -> ResponseEntity.ok(Map.of("status", "refund_pending", "type", type));
+            case NO_PAGADO, DATOS_DISTINTOS -> ResponseEntity.status(409).body(Map.of("error", "not verified"));
+            case NO_CONSULTABLE -> ResponseEntity.status(503).body(Map.of("error", "unavailable"));
+            case NO_ES_POS -> ResponseEntity.ok(Map.of("status", "ok", "type", type));
         };
     }
 

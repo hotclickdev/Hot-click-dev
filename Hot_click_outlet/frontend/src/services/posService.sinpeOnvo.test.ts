@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-const post = vi.hoisted(() => vi.fn(() => Promise.resolve({ data: { destino: 'd', monto: 1 } })))
+const post = vi.hoisted(() => vi.fn((..._args: unknown[]) => Promise.resolve({ data: { destino: 'd', monto: 1 } as Record<string, unknown> })))
 vi.mock('./api', () => ({ default: { defaults: { baseURL: '' }, post: vi.fn(), get: vi.fn(), delete: vi.fn() } }))
 vi.mock('axios', () => ({ default: { create: () => ({ post, get: vi.fn() }) } }))
 
@@ -12,5 +12,14 @@ describe('posService.iniciarSinpeOnvoQr', () => {
     expect(post).toHaveBeenCalledWith('/pos/qr/pago/tok/sinpe-onvo', {
       identificacion: '01-0000-0000', tipoIdentificacion: 0, telefono: '+50600000001',
     })
+  })
+})
+
+describe('posService.iniciarTarjetaOnvoQr', () => {
+  it('pide la página de pago de ONVO para el token, sin cuerpo', async () => {
+    post.mockResolvedValueOnce({ data: { url: 'https://pay.onvo.example/x', monto: 5000, moneda: 'CRC' } })
+    const r = await posService.iniciarTarjetaOnvoQr('tok')
+    expect(post).toHaveBeenLastCalledWith('/pos/qr/pago/tok/tarjeta-onvo')
+    expect(r.url).toBe('https://pay.onvo.example/x')
   })
 })

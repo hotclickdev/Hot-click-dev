@@ -214,12 +214,13 @@ export function useAdminPOS() {
 
   const handleQrCliente = async () => {
     if (cartItems.length === 0) return
-    // QR para el cliente: el POS solo cobra SINPE por QR (sin tarjeta).
+    // QR para el cliente: SINPE; la tarjeta sale del método «Tarjeta» del cobro.
     await crearSesionQr('SINPE', ['SINPE'])
   }
 
   const handleConfirmarPago = async (payload: PayloadCobroPos) => {
-    if (payload.metodoPago === 'SINPE') {
+    // SINPE y tarjeta se cobran por QR (el cliente paga en ONVO); solo el efectivo se registra directo.
+    if (payload.metodoPago === 'SINPE' || payload.metodoPago === 'TARJETA') {
       await crearSesionQr(payload.metodoPago)
       return
     }

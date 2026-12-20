@@ -82,7 +82,7 @@ public class PosSinpeOnvoService {
      * Fail-closed: intent ONVO sin OnvoService se considera prueba.
      */
     public boolean esCobroDePrueba(PosQrSesion sesion) {
-        if (intentIdDe(sesion) == null) return false;
+        if (intentIdDe(sesion) == null && !PosTarjetaOnvoService.esCheckoutOnvo(sesion == null ? null : sesion.getStripeSessionId())) return false;
         OnvoService onvo = onvoService;
         if (onvo != null && onvo.cobrosDePruebaLiquidables()) return false; // solo simulación local
         return onvo == null || !"live".equals(onvo.modoEsperado());
@@ -127,6 +127,9 @@ public class PosSinpeOnvoService {
         Integer total = sesion.getTotal();
         if (destino.isEmpty() || total == null || total <= 0) {
             throw new IllegalStateException(MSG_NO_DISPONIBLE);
+        }
+        if (PosTarjetaOnvoService.esCheckoutOnvo(sesion.getStripeSessionId())) {
+            throw new IllegalStateException("Hay un pago con tarjeta abierto; esperá o generá un QR nuevo.");
         }
         String previo = intentIdDe(sesion);
         if (previo != null && !"canceled".equalsIgnoreCase(onvoService.cancelarPaymentIntent(previo))) {
