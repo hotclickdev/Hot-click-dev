@@ -60,6 +60,25 @@ class ShoppingAssistantImageSearchHandlerTest {
     }
 
     @Test
+    @DisplayName("Informa si el an\u00e1lisis de im\u00e1genes est\u00e1 disponible (hay clave de Vision)")
+    void informaDisponibilidadDelAnalisis() throws Exception {
+        for (boolean configurada : new boolean[] { true, false }) {
+            ShoppingAssistantTenantGuard guard = mock(ShoppingAssistantTenantGuard.class);
+            VectorSearchService vector = mock(VectorSearchService.class);
+            GoogleVisionService vision = mock(GoogleVisionService.class);
+            ProductoCatalogQueries queries = mock(ProductoCatalogQueries.class);
+            when(vision.estaConfigurada()).thenReturn(configurada);
+            when(vision.analizar(anyString())).thenReturn(new GoogleVisionService.VisionResult());
+            when(queries.tiendasVisibles(anyCollection())).thenReturn(Map.of());
+
+            ShoppingAssistantImageSearchHandler handler = new ShoppingAssistantImageSearchHandler(guard, vector, vision, queries, cuotaLibre());
+            Map<String, Object> body = handler.searchByImage(new MockMultipartFile("image", "f.png", "image/png", PNG), "hotclick", null).getBody();
+
+            assertThat(body).containsEntry("analisisDisponible", configurada).containsEntry("encontrado", false);
+        }
+    }
+
+    @Test
     @DisplayName("La etiqueta de Vision entra a la búsqueda aunque no haya entidades web")
     void buscaConEtiquetaCuandoNoHayEntidadesWeb() {
         ShoppingAssistantTenantGuard guard = mock(ShoppingAssistantTenantGuard.class);

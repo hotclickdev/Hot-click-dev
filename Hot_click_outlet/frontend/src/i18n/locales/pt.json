@@ -2584,7 +2584,9 @@
     "photoTip3": "Um item por foto, com fundo simples se puder.",
     "photoPrivacy": "A foto da busca não é guardada. Ela fica na HotClick só se você pedir que a gente procure o produto.",
     "photoBadType": "Esse arquivo não é uma imagem compatível. Use uma foto JPG, PNG ou WebP.",
-    "photoTooBig": "A foto tem mais de 5 MB. Tente uma mais leve."
+    "photoTooBig": "A foto tem mais de 5 MB. Tente uma mais leve.",
+    "photoEmpty": "O arquivo está vazio. Escolha outra foto.",
+    "photoUnavailable": "Não podemos analisar fotos agora. Tente buscar pelo nome ou explore o catálogo."
   },
   "exitIntent": {
     "title": "Ainda pensando?",

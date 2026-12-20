@@ -136,6 +136,8 @@ public class ShoppingAssistantImageSearchHandler {
         result.put("analisis",   analisis);
         result.put("productos",  productosConSim);
         result.put("encontrado", !productosConSim.isEmpty());
+        // Sin clave de Vision la foto nunca se reconoce: el cliente debe decir «no disponible», no «no está en el catálogo».
+        result.put("analisisDisponible", visionService.estaConfigurada());
 
         log.debug("[img-search] empresa={} etiqueta='{}' resultados={}",
             empresaId, etiquetaPrincipal, productosConSim.size());
