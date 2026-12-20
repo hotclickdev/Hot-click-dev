@@ -2325,6 +2325,19 @@
   "misPedidos": {
     "titulo": "Mis pedidos",
     "volver": "Volver",
+    "factura": {
+      "pedir": "Pedir factura electrónica",
+      "hasta": "hasta el {{fecha}}",
+      "cedula": "Cédula",
+      "nombre": "Nombre completo",
+      "correo": "Correo para recibir la factura",
+      "enviar": "Solicitar factura",
+      "solicitada": "Pediste la factura electrónica. El negocio la enviará a tu correo.",
+      "ventanaCerrada": "Pasaron más de 2 días desde la entrega: ya no se puede pedir la factura.",
+      "errorCedula": "Revisá la cédula (9 a 12 números).",
+      "errorNombre": "Escribí tu nombre completo.",
+      "errorCorreo": "Revisá el correo."
+    },
     "filtrosAria": "Filtrar pedidos por estado",
     "filtro": {
       "todos": "Todos",

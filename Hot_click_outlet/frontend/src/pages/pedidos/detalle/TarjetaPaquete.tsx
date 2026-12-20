@@ -8,6 +8,7 @@ import { TONO_ESTADO_PAQUETE, estadoPaquete, nombreTienda } from '../paquetePedi
 import { origenPaquete } from '../textosPedido'
 import type { ItemPedidoCliente, PedidoCliente } from '../pedidoHelpers'
 import AccionesPaquete from './AccionesPaquete'
+import PedirFacturaPaquete from './PedirFacturaPaquete'
 import GuiaPaquete from './GuiaPaquete'
 
 function montoItem(item: ItemPedidoCliente): number {
@@ -54,6 +55,7 @@ export default function TarjetaPaquete({ compra, paquete }: TarjetaPaqueteProps)
       {(paquete.items ?? []).map((item, indice) => <FilaProducto key={item.producto?.id ?? indice} item={item} />)}
       <GuiaPaquete paquete={paquete} />
       <AccionesPaquete compra={compra} paquete={paquete} />
+      {estado === 'entregado' && <PedirFacturaPaquete paquete={paquete} />}
     </article>
   )
 }
