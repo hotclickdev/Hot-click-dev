@@ -20,6 +20,9 @@ public interface ObligacionFacturaPedidoRepository extends JpaRepository<Obligac
     List<ObligacionFacturaPedido> findByEnlacePagoId(Long enlacePagoId);
     List<ObligacionFacturaPedido> findByEstadoInOrderByActualizadoEnDesc(Collection<String> estados, Pageable pageable);
     long countByEstado(String estado);
+
+    @Query("SELECT o.estado, COUNT(o) FROM ObligacionFacturaPedido o GROUP BY o.estado")
+    List<Object[]> contarPorEstado();
     boolean existsByClaveXmlAndIdNot(String claveXml, Long id);
     List<ObligacionFacturaPedido> findByEnlacesPreviosContaining(String fragmento);
 

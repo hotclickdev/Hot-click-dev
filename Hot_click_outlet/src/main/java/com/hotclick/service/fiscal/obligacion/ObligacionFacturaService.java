@@ -352,9 +352,12 @@ public class ObligacionFacturaService {
     public int reconciliarSuspensiones() {
         int n = 0;
         try {
+            // Dos consultas en lote: marcados como suspendidos menos los que todavía tienen una obligación SUSPENDIDA.
+            java.util.Set<Long> conSuspendida = new java.util.HashSet<>(repo.empresasConEstado(List.of(ObligacionFacturaPedido.SUSPENDIDA)));
             for (Long id : empresas.findIdsSuspendidosFactura()) {
+                if (conSuspendida.contains(id)) continue;
                 try {
-                    if (reactivarSiCorresponde(id)) n++;
+                    if (suspension.reactivar(id)) n++;
                 } catch (RuntimeException e) {
                     log.warn("[factura-pedido] no se pudo reconciliar la empresa {}: {}", id, e.getClass().getSimpleName());
                 }

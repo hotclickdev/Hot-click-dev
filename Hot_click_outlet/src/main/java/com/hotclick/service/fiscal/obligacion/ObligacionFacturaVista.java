@@ -57,11 +57,15 @@ public class ObligacionFacturaVista {
         m.put("suspendido", e != null && e.isSuspendidoFactura());
         List<Map<String, Object>> lista = new ArrayList<>();
         LocalDateTime ahora = LocalDateTime.now(clock);
-        for (ObligacionFacturaPedido o : repo.findByEmpresaIdOrderBySolicitadaEnDesc(empresaId, PageRequest.of(0, 100))) {
+        List<ObligacionFacturaPedido> propias = repo.findByEmpresaIdOrderBySolicitadaEnDesc(empresaId, PageRequest.of(0, 100));
+        Map<Long, String> numeros = numeros(propias);
+        Map<Long, EnlacePagoOnvo> enlacesPorId = enlaces.findAllById(propias.stream().map(ObligacionFacturaPedido::getEnlacePagoId).filter(java.util.Objects::nonNull).distinct().toList())
+            .stream().collect(java.util.stream.Collectors.toMap(EnlacePagoOnvo::getId, en -> en));
+        for (ObligacionFacturaPedido o : propias) {
             if (ObligacionFacturaPedido.ANULADA.equals(o.getEstado())) continue;
             Map<String, Object> f = new LinkedHashMap<>();
             f.put("id", o.getId());
-            f.put("numeroPedido", pedidos.findById(o.getPedidoId()).map(p -> p.getNumeroPedido()).orElse(null));
+            f.put("numeroPedido", numeros.get(o.getPedidoId()));
             f.put("estado", o.getEstado());
             f.put("modalidad", o.getModalidad());
             f.put("solicitadaEn", o.getSolicitadaEn());
@@ -80,7 +84,7 @@ public class ObligacionFacturaVista {
                 f.put("receptor", r);
             }
             if (o.getEnlacePagoId() != null) {
-                enlaces.findById(o.getEnlacePagoId()).filter(EnlacePagoOnvo::abierto)
+                java.util.Optional.ofNullable(enlacesPorId.get(o.getEnlacePagoId())).filter(EnlacePagoOnvo::abierto)
                     .filter(en -> en.getUrl() != null && en.getUrl().startsWith("https://"))
                     .ifPresent(en -> { f.put("enlaceUrl", en.getUrl()); f.put("enlaceMontoCrc", en.getMontoCrc()); });
             }
@@ -96,11 +100,10 @@ public class ObligacionFacturaVista {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("activo", config.facturaRecargoActivo());
         Map<String, Long> porEstado = new LinkedHashMap<>();
-        for (String s : List.of(ObligacionFacturaPedido.SOLICITADA, ObligacionFacturaPedido.CUMPLIDA, ObligacionFacturaPedido.VENCIDA,
+        for (String st : List.of(ObligacionFacturaPedido.SOLICITADA, ObligacionFacturaPedido.CUMPLIDA, ObligacionFacturaPedido.VENCIDA,
             ObligacionFacturaPedido.RECARGO_PAGADO, ObligacionFacturaPedido.ANULADA, ObligacionFacturaPedido.SUSPENDIDA,
-            ObligacionFacturaPedido.PENDIENTE_EMISION_HOTCLICK)) {
-            porEstado.put(s, repo.countByEstado(s));
-        }
+            ObligacionFacturaPedido.PENDIENTE_EMISION_HOTCLICK)) porEstado.put(st, 0L);
+        for (Object[] r : repo.contarPorEstado()) porEstado.put((String) r[0], ((Number) r[1]).longValue()); // una sola consulta agrupada
         m.put("conteos", porEstado);
         m.put("recargoPorCobrarCrc", repo.sumarRecargo(ObligacionFacturaPedido.POR_PAGAR));
         m.put("recargoCobradoCrc", repo.sumarRecargo(Set.of(ObligacionFacturaPedido.RECARGO_PAGADO)));
@@ -110,15 +113,23 @@ public class ObligacionFacturaVista {
         List<Map<String, Object>> lista = new ArrayList<>();
         List<Map<String, Object>> atascadas = new ArrayList<>();
         List<Map<String, Object>> suspendidos = new ArrayList<>();
-        for (ObligacionFacturaPedido o : filas) lista.add(fila(o));
-        for (ObligacionFacturaPedido o : repo.findByEstadoInOrderByActualizadoEnDesc(Set.of(ObligacionFacturaPedido.VENCIDA), PageRequest.of(0, MAX))) {
-            if (o.getEnlacePagoId() == null) atascadas.add(fila(o));
+        List<ObligacionFacturaPedido> vencidas = repo.findByEstadoInOrderByActualizadoEnDesc(Set.of(ObligacionFacturaPedido.VENCIDA), PageRequest.of(0, MAX));
+        List<ObligacionFacturaPedido> susp = repo.findByEstadoInOrderByActualizadoEnDesc(Set.of(ObligacionFacturaPedido.SUSPENDIDA), PageRequest.of(0, MAX));
+        List<ObligacionFacturaPedido> todas = new ArrayList<>(filas);
+        todas.addAll(vencidas);
+        todas.addAll(susp);
+        Map<Long, String> numeros = numeros(todas);
+        Map<Long, Empresa> negocios = empresas.findAllById(susp.stream().map(ObligacionFacturaPedido::getEmpresaId).distinct().toList())
+            .stream().collect(java.util.stream.Collectors.toMap(Empresa::getId, en -> en));
+        for (ObligacionFacturaPedido o : filas) lista.add(fila(o, numeros));
+        for (ObligacionFacturaPedido o : vencidas) {
+            if (o.getEnlacePagoId() == null) atascadas.add(fila(o, numeros));
         }
         LocalDateTime ahora = LocalDateTime.now(clock);
-        for (ObligacionFacturaPedido o : repo.findByEstadoInOrderByActualizadoEnDesc(Set.of(ObligacionFacturaPedido.SUSPENDIDA), PageRequest.of(0, MAX))) {
-            Map<String, Object> f = fila(o);
+        for (ObligacionFacturaPedido o : susp) {
+            Map<String, Object> f = fila(o, numeros);
             f.put("diasSuspendido", o.getSuspendidaEn() == null ? 0L : ObligacionFacturaCalculo.dias(o.getSuspendidaEn(), ahora));
-            empresas.findById(o.getEmpresaId()).ifPresent(e -> {
+            java.util.Optional.ofNullable(negocios.get(o.getEmpresaId())).ifPresent(e -> {
                 f.put("negocio", e.getNombreComercial() != null ? e.getNombreComercial() : e.getNombreEmpresa());
                 f.put("correo", e.getCorreoEmpresa());
                 f.put("telefono", e.getTelefonoEmpresa());
@@ -132,12 +143,20 @@ public class ObligacionFacturaVista {
         return m;
     }
 
-    private Map<String, Object> fila(ObligacionFacturaPedido o) {
+    /** Números de pedido de todas las filas en una sola consulta (sin buscar pedido por pedido). */
+    private Map<Long, String> numeros(List<ObligacionFacturaPedido> filas) {
+        Map<Long, String> m = new java.util.HashMap<>();
+        pedidos.findAllById(filas.stream().map(ObligacionFacturaPedido::getPedidoId).distinct().toList())
+            .forEach(pd -> m.put(pd.getId(), pd.getNumeroPedido()));
+        return m;
+    }
+
+    private Map<String, Object> fila(ObligacionFacturaPedido o, Map<Long, String> numeros) {
         Map<String, Object> f = new LinkedHashMap<>();
         f.put("id", o.getId());
         f.put("empresaId", o.getEmpresaId());
         f.put("pedidoId", o.getPedidoId());
-        f.put("numeroPedido", pedidos.findById(o.getPedidoId()).map(p -> p.getNumeroPedido()).orElse(null));
+        f.put("numeroPedido", numeros.get(o.getPedidoId()));
         f.put("estado", o.getEstado());
         f.put("modalidad", o.getModalidad());
         f.put("solicitadaEn", o.getSolicitadaEn());
