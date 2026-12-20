@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-Cps9-nnD.js";function t(){return e()}export{t};
