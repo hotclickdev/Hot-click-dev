@@ -22,7 +22,8 @@ import static org.mockito.Mockito.when;
 @DisplayName("B1 PR 927: cancelar solo cambia una sesión PENDIENTE")
 class PosQrCancelarEstadoTest {
 
-    private static final String TOKEN = "tokqrcaja0000001";
+    /** El mismo código de QR que arma {@link PosQrMetodosTest#sesion}. */
+    private static final String QR_CAJA = PosQrMetodosTest.sesion("SINPE", "SINPE").getToken();
 
     @Mock PosQrSesionRepository posQrRepo;
     @InjectMocks PosQrSessionService service;
@@ -30,7 +31,7 @@ class PosQrCancelarEstadoTest {
     private PosQrSesion sesionEn(String estado) {
         PosQrSesion s = PosQrMetodosTest.sesion("SINPE", "SINPE");
         s.setEstado(estado);
-        when(posQrRepo.findByToken(TOKEN)).thenReturn(Optional.of(s));
+        when(posQrRepo.findByToken(QR_CAJA)).thenReturn(Optional.of(s));
         return s;
     }
 
@@ -38,7 +39,7 @@ class PosQrCancelarEstadoTest {
     @DisplayName("Sesión PAGADO (con venta) no pasa a CANCELADO")
     void pagadoNoSeCancela() {
         PosQrSesion s = sesionEn("PAGADO");
-        assertThatThrownBy(() -> service.cancelar(TOKEN, 9L)).hasMessage(PosQrSessionService.MSG_NO_CANCELABLE);
+        assertThatThrownBy(() -> service.cancelar(QR_CAJA, 9L)).hasMessage(PosQrSessionService.MSG_NO_CANCELABLE);
         assertThat(s.getEstado()).isEqualTo("PAGADO");
         verify(posQrRepo, never()).save(any());
     }
@@ -47,7 +48,7 @@ class PosQrCancelarEstadoTest {
     @DisplayName("Sesión en reembolso pendiente tampoco")
     void reembolsoNoSeCancela() {
         PosQrSesion s = sesionEn(PosQrSesion.ESTADO_REEMBOLSO_PENDIENTE);
-        assertThatThrownBy(() -> service.cancelar(TOKEN, 9L)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> service.cancelar(QR_CAJA, 9L)).isInstanceOf(IllegalStateException.class);
         assertThat(s.getEstado()).isEqualTo(PosQrSesion.ESTADO_REEMBOLSO_PENDIENTE);
     }
 
@@ -55,9 +56,9 @@ class PosQrCancelarEstadoTest {
     @DisplayName("Ya cancelada o vencida: idempotente, sin guardar")
     void cerradaEsIdempotente() {
         sesionEn("CANCELADO");
-        service.cancelar(TOKEN, 9L);
+        service.cancelar(QR_CAJA, 9L);
         sesionEn("EXPIRADO");
-        service.cancelar(TOKEN, 9L);
+        service.cancelar(QR_CAJA, 9L);
         verify(posQrRepo, never()).save(any());
     }
 
@@ -65,7 +66,7 @@ class PosQrCancelarEstadoTest {
     @DisplayName("PENDIENTE sin pasarela: pasa a CANCELADO")
     void pendienteSeCancela() {
         PosQrSesion s = sesionEn("PENDIENTE");
-        service.cancelar(TOKEN, 9L);
+        service.cancelar(QR_CAJA, 9L);
         assertThat(s.getEstado()).isEqualTo("CANCELADO");
         verify(posQrRepo).save(s);
     }

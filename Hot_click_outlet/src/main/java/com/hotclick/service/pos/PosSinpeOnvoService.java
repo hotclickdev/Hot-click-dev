@@ -82,7 +82,8 @@ public class PosSinpeOnvoService {
      * Fail-closed: intent ONVO sin OnvoService se considera prueba.
      */
     public boolean esCobroDePrueba(PosQrSesion sesion) {
-        if (intentIdDe(sesion) == null && !PosTarjetaOnvoService.esCheckoutOnvo(sesion == null ? null : sesion.getStripeSessionId())) return false;
+        String pasarelaId = sesion == null ? null : sesion.getStripeSessionId();
+        if (!esIntentOnvo(pasarelaId) && !PosTarjetaOnvoService.esCheckoutOnvo(pasarelaId)) return false;
         OnvoService onvo = onvoService;
         if (onvo != null && onvo.cobrosDePruebaLiquidables()) return false; // solo simulación local
         return onvo == null || !"live".equals(onvo.modoEsperado());
