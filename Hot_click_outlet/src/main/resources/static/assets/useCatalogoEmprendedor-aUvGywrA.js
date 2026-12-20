@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-BGb1-cbs.js";function t(){return e()}export{t};

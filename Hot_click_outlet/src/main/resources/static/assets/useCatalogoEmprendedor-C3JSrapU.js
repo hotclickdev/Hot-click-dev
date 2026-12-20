@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-BTG4ii-f.js";function t(){return e()}export{t};
