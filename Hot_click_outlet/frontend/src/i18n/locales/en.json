@@ -5099,20 +5099,6 @@
       "consultar": "Ask HotClick"
     }
   },
-  "emprendimientos": {
-    "titulo": "Local businesses",
-    "intro": "Meet the Costa Rican businesses that sell on HotClick.",
-    "negocios_one": "{{count}} business",
-    "negocios_other": "{{count}} businesses",
-    "sinCoincidencias": "No business matches “{{busqueda}}”.",
-    "buscar": "Search for a business",
-    "proximamente": "Coming soon",
-    "cerrandoConvenios": "We're finalizing partnerships with Costa Rican businesses.",
-    "emprender": "Start your business on HotClick",
-    "verTienda": "View store",
-    "verTiendaAria": "{{nombre}}: view store",
-    "filtrar": "Filter businesses by category"
-  },
   "encargosVendedor": {
     "estado": {
       "TODOS": "All",
@@ -5166,24 +5152,11 @@
     "planEmprendedor": "Small business",
     "planPyme": "SME",
     "planNegocioPlus": "Negocio Plus",
-    "navEmprendimientos": "Small businesses",
-    "navPymes": "SMEs",
-    "navNegocioPlus": "Negocio Plus",
-    "navAria": "Stores by business type",
-    "tituloEmprendimientos": "Small businesses",
-    "tituloPymes": "SMEs",
-    "tituloNegocioPlus": "Negocio Plus",
-    "introPlan": "{{plan}} stores selling on HotClick.",
-    "filtrarPlan": "Filter by business type",
-    "todos": "All",
     "verTienda": "{{nombre}}: view store",
     "productos_one": "{{count}} product",
     "productos_other": "{{count}} products",
-    "sinNegocios": "No business is called “{{q}}”.",
     "sinResultados": "We found no products or businesses for “{{q}}”.",
-    "enResultados": "Matching businesses",
-    "verTodos": "See all businesses",
-    "sinPlan": "There are no {{plan}} stores on HotClick yet."
+    "enResultados": "Matching businesses"
   },
   "impersonacion": {
     "soloLectura": "Read only: changes are not saved.",

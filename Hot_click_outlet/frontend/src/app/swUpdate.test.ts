@@ -5,7 +5,7 @@ import { aplicarSwTrasLogin, crearLimitadorChequeo, debeAplicarTrasLogin, debeAu
 
 describe('SW · auto-actualización solo para visitantes sin sesión', () => {
   it('visitante sin sesión en rutas de vitrina: se actualiza solo', () => {
-    for (const ruta of ['/', '/productos', '/productos/284', '/categorias', '/emprendimientos', '/tienda/casa-luna-506', '/privacidad', '/envios', '/blog/algo']) {
+    for (const ruta of ['/', '/productos', '/productos/284', '/categorias', '/tienda/casa-luna-506', '/privacidad', '/envios', '/blog/algo']) {
       expect(debeAutoActualizar(ruta, false)).toBe(true)
     }
   })

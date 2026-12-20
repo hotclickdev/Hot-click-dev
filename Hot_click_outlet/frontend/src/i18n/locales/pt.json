@@ -5099,20 +5099,6 @@
       "consultar": "Falar com o HotClick"
     }
   },
-  "emprendimientos": {
-    "titulo": "Empreendimentos",
-    "intro": "Conheça os negócios da Costa Rica que vendem na HotClick.",
-    "negocios_one": "{{count}} negócio",
-    "negocios_other": "{{count}} negócios",
-    "sinCoincidencias": "Nenhum negócio corresponde a “{{busqueda}}”.",
-    "buscar": "Pesquisar um negócio",
-    "proximamente": "Em breve",
-    "cerrandoConvenios": "Estamos fechando parcerias com empreendimentos da Costa Rica.",
-    "emprender": "Empreender na HotClick",
-    "verTienda": "Ver loja",
-    "verTiendaAria": "{{nombre}}: ver loja",
-    "filtrar": "Filtrar negócios por categoria"
-  },
   "encargosVendedor": {
     "estado": {
       "TODOS": "Todos",
@@ -5166,24 +5152,11 @@
     "planEmprendedor": "Empreendimento",
     "planPyme": "PME",
     "planNegocioPlus": "Negocio Plus",
-    "navEmprendimientos": "Empreendimentos",
-    "navPymes": "PMEs",
-    "navNegocioPlus": "Negocio Plus",
-    "navAria": "Lojas por tipo de negócio",
-    "tituloEmprendimientos": "Empreendimentos",
-    "tituloPymes": "PMEs",
-    "tituloNegocioPlus": "Negocio Plus",
-    "introPlan": "Lojas {{plan}} que vendem na HotClick.",
-    "filtrarPlan": "Filtrar por tipo de negócio",
-    "todos": "Todos",
     "verTienda": "{{nombre}}: ver loja",
     "productos_one": "{{count}} produto",
     "productos_other": "{{count}} produtos",
-    "sinNegocios": "Nenhum negócio se chama “{{q}}”.",
     "sinResultados": "Não encontramos produtos nem negócios para “{{q}}”.",
-    "enResultados": "Negócios que correspondem",
-    "verTodos": "Ver todos os negócios",
-    "sinPlan": "Ainda não há lojas {{plan}} na HotClick."
+    "enResultados": "Negócios que correspondem"
   },
   "impersonacion": {
     "soloLectura": "Somente leitura: as alterações não são salvas.",
