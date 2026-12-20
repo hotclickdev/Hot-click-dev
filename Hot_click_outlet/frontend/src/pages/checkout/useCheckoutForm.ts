@@ -25,7 +25,7 @@ import { useEnvioPropioVigente } from './useEnvioPropioVigente'
 import { direccionCompleta, esDestinoGAMEstricto } from './ubicacionesCR'
 import { cargarMontosEnvio, cotizarZonaEnvio, type ZonaEnvio } from '@/config/montosEnvio'
 import { pasoDesdeQuery, type OpcionesPaso } from './pasosCheckoutHelpers'
-import { metodoPagoPrincipal, sinpeDestinoDesdeConfig, sinpeManualDesdeConfig, tarjetaOnvoDesdeConfig } from './pagoPrincipal'
+import { BACKOFF_CONFIG_PAGO_MS, metodoPagoPrincipal, sinpeDestinoDesdeConfig, sinpeManualDesdeConfig, tarjetaOnvoDesdeConfig, type EstadoConfigPago } from './pagoPrincipal'
 import type { BodegaRetiro, ItemCheckout, OpcionEnvio, PaqueteCheckout } from './checkoutHelpers'
 
 type UseCheckoutFormParams = {
@@ -59,6 +59,9 @@ export type CheckoutFormState = {
   /** Destino SINPE de ONVO publicado por /public/checkout-config ('' = no disponible). */
   sinpeDestino: string
   tarjetaOnvoHabilitada: boolean
+  /** F1-005: estado de /public/checkout-config; solo `lista` permite mostrar métodos y pagar. */
+  configEstado: EstadoConfigPago
+  reintentarConfig: () => void
   setMetodoPago: Dispatch<SetStateAction<string>>
   notas: string
   setNotas: (value: string) => void
@@ -179,19 +182,36 @@ export function useCheckoutForm({ items, total }: UseCheckoutFormParams): Checko
   const [sinpeManualHabilitado, setSinpeManualHabilitado] = useState(false)
   const [tarjetaOnvoHabilitada, setTarjetaOnvoHabilitada] = useState(false)
   const [sinpeDestino, setSinpeDestino] = useState('')
+  // F1-005: la config pública decide qué métodos existen; hasta tenerla no se muestra «Próximamente» ni se paga.
+  const [configEstado, setConfigEstado] = useState<EstadoConfigPago>('cargando')
+  const [configIntento, setConfigIntento] = useState(0)
+  const reintentarConfig = useCallback(() => {
+    setConfigEstado('cargando')
+    setConfigIntento((n) => n + 1)
+  }, [])
   useEffect(() => {
     let vivo = true
-    paymentService.getCheckoutConfig()
-      .then(({ data }) => {
-        if (!vivo) return
-        setContraEntregaHabilitada(data?.contraEntregaNormal === true)
-        setSinpeManualHabilitado(sinpeManualDesdeConfig(data))
-        setTarjetaOnvoHabilitada(tarjetaOnvoDesdeConfig(data))
-        setSinpeDestino(sinpeDestinoDesdeConfig(data))
-      })
-      .catch(() => { /* sin config: sin contra entrega ni SINPE manual (fail-closed) */ })
-    return () => { vivo = false }
-  }, [])
+    let temporizador: ReturnType<typeof setTimeout> | undefined
+    const intentar = (n: number) => {
+      paymentService.getCheckoutConfig()
+        .then(({ data }) => {
+          if (!vivo) return
+          setContraEntregaHabilitada(data?.contraEntregaNormal === true)
+          setSinpeManualHabilitado(sinpeManualDesdeConfig(data))
+          setTarjetaOnvoHabilitada(tarjetaOnvoDesdeConfig(data))
+          setSinpeDestino(sinpeDestinoDesdeConfig(data))
+          setConfigEstado('lista')
+        })
+        .catch(() => {
+          if (!vivo) return
+          // Fail-closed: ningún método queda habilitado. Backoff corto y, agotados los intentos, error con «Reintentar».
+          if (n < BACKOFF_CONFIG_PAGO_MS.length) temporizador = setTimeout(() => intentar(n + 1), BACKOFF_CONFIG_PAGO_MS[n])
+          else setConfigEstado('error')
+        })
+    }
+    intentar(0)
+    return () => { vivo = false; if (temporizador) clearTimeout(temporizador) }
+  }, [configIntento])
   // R3: el paso del checkout móvil vive en `?paso=`; el guard de CheckoutLayout impide saltar pasos.
   const [searchParams, setSearchParams] = useSearchParams()
   const paso = pasoDesdeQuery(searchParams.get('paso'))
@@ -329,6 +349,8 @@ export function useCheckoutForm({ items, total }: UseCheckoutFormParams): Checko
     sinpeManualHabilitado,
     sinpeDestino,
     tarjetaOnvoHabilitada,
+    configEstado,
+    reintentarConfig,
     notas,
     setNotas,
     sinpeNombre,
