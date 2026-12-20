@@ -4,6 +4,7 @@ import { facturaNegocioService, datosDe, paginaFacturas, type FacturaNegocioAdmi
 import { etiquetaEstado, textoPeriodo, tonoEstado } from '@/utils/facturaNegocio'
 import { formatPrice } from '@/utils/format'
 import FacturasPendientesNegocios from './FacturasPendientesNegocios'
+import FacturaObligacionesPlataforma from './FacturaObligacionesPlataforma'
 import {
   Aviso, BOTON_PRIMARIO, BOTON_SECUNDARIO, CAMPO, Carga, Chip, Encabezado, FilaSalud, ListaSalud, Metrica, PanelLateral, Resumen,
   TABLA, TABLA_CAJA, TD, TH,
@@ -161,6 +162,7 @@ export default function FacturasNegociosPlataforma() {
         </Resumen>
       )}
       <FacturasPendientesNegocios />
+      <FacturaObligacionesPlataforma />
       <h2 className="font-display text-lg font-extrabold text-hc-n-900">Todas las facturas</h2>
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex min-w-40 flex-col gap-1 text-[13px] font-semibold text-hc-n-600">
