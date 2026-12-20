@@ -111,7 +111,7 @@ export default function BlogPage() {
       </Helmet>
 
       <div className="flex flex-col leading-[normal] lg:mx-auto lg:w-full lg:max-w-[720px]">
-        {esDesktop && <h1 className="hidden lg:block lg:pt-8 lg:font-display lg:text-[28px] lg:font-bold lg:text-hc-n-900">{t('comprador.blog.titulo')}</h1>}
+        {esDesktop && <h1 className="hidden lg:block lg:pt-8 lg:font-display lg:text-[28px] lg:font-bold lg:text-[var(--hc-text)]">{t('comprador.blog.titulo')}</h1>}
         <p className="px-4 pb-1 pt-4 text-[13px] leading-[18px] text-hc-n-600 lg:px-0">
           {t('comprador.blog.intro')}
         </p>

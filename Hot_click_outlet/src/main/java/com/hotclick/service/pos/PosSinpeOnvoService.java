@@ -108,7 +108,7 @@ public class PosSinpeOnvoService {
         if (OnvoService.normalizarNumeroSinpe(telefono) == null) {
             throw new IllegalArgumentException(MSG_TELEFONO);
         }
-        PosQrSesion sesion = posQrRepo.findByToken(token)
+        PosQrSesion sesion = posQrRepo.findByTokenConEmpresa(token)
             .orElseThrow(() -> new java.util.NoSuchElementException("QR no encontrado"));
         if (!"PENDIENTE".equals(sesion.getEstado())) {
             throw new IllegalStateException("El cobro ya no está pendiente");

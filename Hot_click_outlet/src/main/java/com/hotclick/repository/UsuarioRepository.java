@@ -92,6 +92,14 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     @Query("SELECT DISTINCT u FROM Usuario u JOIN FETCH u.roles r WHERE r.nombreRol = 'ADMIN' ORDER BY u.id DESC")
     List<Usuario> findOperadores();
 
+    /** F3a-004: cuántos ADMIN activos hay (guarda de último admin). */
+    @Query("SELECT COUNT(DISTINCT u.id) FROM Usuario u JOIN u.roles r WHERE r.nombreRol = 'ADMIN' AND u.estado = 1")
+    long countAdminsActivos();
+
+    /** F3a-004: 1 si ese usuario es ADMIN activo, 0 si no. */
+    @Query("SELECT COUNT(DISTINCT u.id) FROM Usuario u JOIN u.roles r WHERE u.id = :id AND r.nombreRol = 'ADMIN' AND u.estado = 1")
+    long countAdminActivoPorId(@Param("id") Long id);
+
     @Query("SELECT COUNT(u) FROM Usuario u WHERE u.estado = 1")
     long countUsuariosActivos();
 

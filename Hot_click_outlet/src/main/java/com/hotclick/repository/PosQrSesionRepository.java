@@ -15,6 +15,13 @@ public interface PosQrSesionRepository extends JpaRepository<PosQrSesion, Long> 
 
     Optional<PosQrSesion> findByToken(String token);
 
+    /**
+     * Sesión con la empresa ya cargada, para servicios sin transacción (open-in-view=false) que leen
+     * {@code getEmpresa().getEstadoEmpresa()} sin tocar un proxy LAZY (F2-09).
+     */
+    @Query("SELECT s FROM PosQrSesion s LEFT JOIN FETCH s.empresa WHERE s.token = :token")
+    Optional<PosQrSesion> findByTokenConEmpresa(@Param("token") String token);
+
     Optional<PosQrSesion> findByStripeSessionId(String stripeSessionId);
 
     java.util.List<PosQrSesion> findByEstadoAndStripeSessionIdStartingWith(String estado, String prefijo);

@@ -422,15 +422,29 @@ public class PedidoService {
         return pedido;
     }
 
+    /** El costo informado por el negocio debe ser >= 0 y no exceder lo cobrado al comprador en este pedido. */
+    static void validarCostoEnvioInformado(Pedido pedido, Integer costoEnvio) {
+        if (costoEnvio == null) return;
+        int cobrado = Math.max(0, pedido.getCostoEnvio() != null ? pedido.getCostoEnvio() : 0);
+        if (costoEnvio < 0) {
+            throw new IllegalArgumentException("El costo de envío no puede ser negativo.");
+        }
+        if (costoEnvio > cobrado) {
+            throw new IllegalArgumentException("El costo de envío no puede ser mayor al cobrado al comprador en este pedido.");
+        }
+    }
+
     @Transactional
     public Pedido procesarEnvio(Long id, String guia, Integer costoEnvio) {
         Pedido pedido = pedidoRepository.findById(id)
             .orElseThrow(() -> new RecursoNoEncontradoException("Pedido no encontrado"));
         verificarDespachoConGuia(pedido);
+        validarCostoEnvioInformado(pedido, costoEnvio);
         pedido.setNumeroGuia(guia);
         pedido.setUrlTracking("https://rastreo.correos.go.cr/?codigo=" + guia);
         pedido.setFechaEnvio(LocalDateTime.now(Constants.ZONA_CR));
-        if (costoEnvio != null) pedido.setCostoEnvio(costoEnvio);
+        // El costo de envío registrado es el cobrado al comprador en el checkout: el costo informado por el
+        // negocio se valida pero no lo reemplaza (es la base de la comisión).
         pedido.setEstadoPedido(Constants.PEDIDO_ENVIADO);
         pedido = pedidoRepository.save(pedido);
         Hibernate.initialize(pedido.getItems());
