@@ -48,7 +48,7 @@ class PosSinpeOnvoServiceTest {
         sesion.setEstado("PENDIENTE");
         sesion.setTotal(5000);
         sesion.setFechaExpiracion(AHORA.plusMinutes(30));
-        when(repo.findByToken("tok")).thenReturn(Optional.of(sesion));
+        when(repo.findByTokenConEmpresa("tok")).thenReturn(Optional.of(sesion));
     }
 
     @Test
