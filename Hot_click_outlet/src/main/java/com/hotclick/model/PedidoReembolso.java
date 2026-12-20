@@ -66,13 +66,13 @@ public class PedidoReembolso {
     private String resolucion;
 
     @Column(name = "creado_en", nullable = false)
-    private LocalDateTime creadoEn = LocalDateTime.now();
+    private LocalDateTime creadoEn = LocalDateTime.now(com.hotclick.utils.Constants.ZONA_CR);
 
     @Column(name = "actualizado_en", nullable = false)
-    private LocalDateTime actualizadoEn = LocalDateTime.now();
+    private LocalDateTime actualizadoEn = LocalDateTime.now(com.hotclick.utils.Constants.ZONA_CR);
 
     @PreUpdate
-    void alActualizar() { this.actualizadoEn = LocalDateTime.now(); }
+    void alActualizar() { this.actualizadoEn = LocalDateTime.now(com.hotclick.utils.Constants.ZONA_CR); }
 
     /** El monto cuenta contra lo cobrado mientras el reembolso no se haya descartado. */
     public boolean activo() {
