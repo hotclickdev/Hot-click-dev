@@ -1,0 +1,1 @@
+import{K as e}from"./index-CO19B0fC.js";function t(t,n){return t?!0:(n(e),!1)}export{t};
