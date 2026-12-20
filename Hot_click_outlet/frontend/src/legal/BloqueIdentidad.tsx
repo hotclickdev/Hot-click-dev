@@ -22,12 +22,9 @@ export default function BloqueIdentidad() {
           Correo:{' '}
           <a href={`mailto:${id.correo}`} style={{ color: 'var(--hc-accent)' }}>{id.correo}</a>
         </li>
-        <li>Razón social o nombre del titular: se publicará en este bloque cuando el titular la confirme.</li>
-        <li>Cédula física o jurídica: se publicará en este bloque cuando el titular la confirme.</li>
-        <li>Domicilio y cantón: se publicarán en este bloque cuando el titular los confirme.</li>
       </ul>
       <p>
-        Mientras esos datos se confirman, los reclamos y las solicitudes sobre datos personales se reciben en el correo y el WhatsApp de esta sección.
+        Los reclamos y las solicitudes sobre datos personales se reciben en el correo y el canal de soporte de esta sección.
       </p>
     </>
   )

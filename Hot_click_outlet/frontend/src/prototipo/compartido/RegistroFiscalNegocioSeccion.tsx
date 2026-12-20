@@ -17,6 +17,7 @@ import { CertificadoNegocioSeccion } from './CertificadoNegocioSeccion'
 import {
   FORM_FISCAL_INICIAL,
   bodyInscripcion,
+  debeMostrarCertificadoFirma,
   errorRegistroFiscal,
   formDesdeFiscal,
   type FormRegistroFiscal,
@@ -191,7 +192,7 @@ export function RegistroFiscalNegocioSeccion() {
         <p className="text-xs text-hc-muted">Solo el propietario del negocio puede cambiar el registro fiscal.</p>
       )}
 
-      {form.puedeFacturar ? (
+      {debeMostrarCertificadoFirma(form) ? (
         <div className="mt-2">
           <p className="mt-4 text-xs text-hc-muted">
             Paso opcional: para emitir facturas desde HotClick subí tu certificado de firma y su PIN.

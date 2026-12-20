@@ -84,3 +84,11 @@ export function formDesdeFiscal(raw: unknown): { form: FormRegistroFiscal; situa
     },
   }
 }
+
+/**
+ * El certificado de firma y su PIN solo se piden a quien firma facturas electrónicas con Tribu:
+ * puede facturar y NO está en Régimen Simplificado. Sin régimen definido (undefined/null) no se oculta.
+ */
+export function debeMostrarCertificadoFirma(f: { puedeFacturar: boolean; regimen?: SituacionFiscal | null }): boolean {
+  return f.puedeFacturar && f.regimen !== 'REGIMEN_SIMPLIFICADO'
+}

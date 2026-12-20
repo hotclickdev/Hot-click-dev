@@ -11,11 +11,12 @@ const L = 'comprador.legal.devoluciones'
 /** Clave i18n del título de cada sección (el cuerpo queda en español: versión vinculante). */
 const CLAVE_SECCION: Record<string, string> = {
   resumen: 'resumen',
-  aplica: 'aplica',
-  'no-aplica': 'noAplica',
-  proceso: 'proceso',
   reembolsos: 'reembolsos',
   'envio-devolucion': 'envioDevolucion',
+  definiciones: 'definiciones',
+  retracto: 'retracto',
+  garantia: 'garantia',
+  cambios: 'cambios',
   contacto: 'contacto',
 }
 

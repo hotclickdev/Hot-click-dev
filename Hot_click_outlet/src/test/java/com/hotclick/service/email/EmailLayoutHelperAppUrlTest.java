@@ -26,6 +26,14 @@ class EmailLayoutHelperAppUrlTest {
     }
 
     @Test
+    @DisplayName("«Hot» del logo usa el rojo profundo: #C9302A sobre claro, #FF6A62 sobre oscuro")
+    void hotRojoProfundo() {
+        EmailLayoutHelper l = layout(OTRA);
+        assertThat(l.wordmark(false)).contains("color:#C9302A\">Hot").doesNotContain("#E73B33");
+        assertThat(l.wordmark(true)).contains("color:#FF6A62\">Hot");
+    }
+
+    @Test
     @DisplayName("el enlace del pie apunta a app.url, no a hotclick.lat")
     void pieUsaAppUrl() {
         String html = layout(OTRA).footer("¿Dudas?");
