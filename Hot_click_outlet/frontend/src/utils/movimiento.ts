@@ -124,6 +124,8 @@ export function iniciarMovimiento(): () => void {
   const nuevos = new Set<Node>()
   const mo = new MutationObserver((cambios) => {
     for (const c of cambios) {
+      // React reutiliza el mismo <div> del esqueleto y solo le cambia `className`: ahí `hc-reveal` aparece sin nodo nuevo.
+      if (c.type === 'attributes') { if (c.target.nodeType === 1) nuevos.add(c.target); continue }
       c.addedNodes.forEach((n) => {
         if (n.nodeType !== 1) return
         nuevos.add(n)
@@ -147,7 +149,7 @@ export function iniciarMovimiento(): () => void {
   }
   document.addEventListener('click', alClic, true)
   observar(document)
-  mo.observe(document.body, { childList: true, subtree: true })
+  mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] })
   const quitarInteracciones = iniciarInteracciones()
 
   return () => { quitarInteracciones(); document.removeEventListener('click', alClic, true); mo.disconnect(); io.disconnect(); html.classList.remove('hc-mo'); iniciado = false }

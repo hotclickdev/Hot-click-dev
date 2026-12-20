@@ -26,6 +26,12 @@ describe('tienda Pyme: una sola CTA roja (boceto 13)', () => {
     expect(src).toContain('safe-area-inset-bottom')
   })
 
+  it('la barra fija de «Agregar» de la ficha publica su alto (el banner de cookies no la tapa)', () => {
+    const src = fuente('TiendaBuyActions.tsx')
+    expect(src).toContain('useDockInferior')
+    expect(src).not.toMatch(/<div className="fixed inset-x-0 bottom-0/)
+  })
+
   it('no hay botón flotante de WhatsApp en /tienda/*', () => {
     expect(whatsappOculto('/tienda/qa-pyme', true, false)).toBe(true)
     expect(whatsappOculto('/tienda/qa-pyme/producto/1', true, false)).toBe(true)
