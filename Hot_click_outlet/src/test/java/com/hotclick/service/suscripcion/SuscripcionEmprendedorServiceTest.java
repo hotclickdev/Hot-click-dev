@@ -41,7 +41,8 @@ class SuscripcionEmprendedorServiceTest {
         precios = new PreciosPlanesConfig("5000", "12900", "28900", "crc");
         hoy = LocalDate.of(2026, 3, 15);
         Clock reloj = Clock.fixed(hoy.atTime(12, 0).atZone(CR).toInstant(), CR);
-        servicio = new SuscripcionEmprendedorService(lector, repo, empresaRepo, subRepo, precios, reloj);
+        servicio = new SuscripcionEmprendedorService(lector, repo, empresaRepo, subRepo,
+            new SuscripcionEmprendedorCobroTx(repo, empresaRepo, subRepo), precios, reloj);
     }
 
     private static Empresa emprendedor(Long id, LocalDate alta) {
@@ -150,23 +151,56 @@ class SuscripcionEmprendedorServiceTest {
     }
 
     @Test
-    void avisoSoloDespuesDelMesYConMontoCoincidente() {
+    void avisoSoloSiElJobYaEscribioCobroDesde() {
         config(true, false);
-        when(empresaRepo.findById(1L)).thenReturn(Optional.of(emprendedor(1L, hoy.minusDays(29))));
-        assertNull(servicio.aviso(1L)); // día 29: aún no se muestra
-        when(empresaRepo.findById(1L)).thenReturn(Optional.of(emprendedor(1L, hoy.minusDays(30))));
+        Empresa e = emprendedor(1L, hoy.minusDays(90)); // ya cumplió el mes, pero el job aún no marcó nada
+        when(empresaRepo.findById(1L)).thenReturn(Optional.of(e));
+        assertNull(servicio.aviso(1L));
+        e.setSuscripcionEmprendedorCobroDesde(hoy.minusDays(1));
         Map<String, Object> a = servicio.aviso(1L);
         assertNotNull(a);
         assertEquals(5000, a.get("montoCrc"));
-        assertFalse(a.containsKey("diasGratisRestantes")); // «gratis» solo cuando el cobro ya inició y hay días
+        assertEquals("CRC", a.get("moneda"));
+        assertFalse(a.containsKey("diasGratisRestantes")); // sin días gratis no se habla de «gratis»
+    }
+
+    @Test
+    void avisoNoSeMuestraAQuienNuncaSeCobrara() {
+        config(true, false);
+        Empresa e = emprendedor(1L, hoy.minusDays(90));
+        e.setSuscripcionEmprendedorCobroDesde(hoy.minusDays(1));
+        when(empresaRepo.findById(1L)).thenReturn(Optional.of(e));
+        when(subRepo.tuvoPlanDePago(1L)).thenReturn(true);
+        assertNull(servicio.aviso(1L));
+        when(subRepo.tuvoPlanDePago(1L)).thenReturn(false);
+        when(subRepo.findActivaByEmpresaId(1L)).thenReturn(Optional.of(new Suscripcion()));
+        assertNull(servicio.aviso(1L));
+    }
+
+    @Test
+    void exigirPagoDejaUnDiaDeMargenParaElWebhook() {
+        config(true, true);
+        Empresa e = emprendedor(1L, hoy.minusDays(60));
+        e.setSuscripcionEmprendedorCobroDesde(hoy.minusDays(11));
+        e.setSuscripcionEmprendedorGratisHasta(hoy.minusDays(1)); // el último día gratis fue ayer
+        when(repo.idsSinCobroIniciado()).thenReturn(List.of());
+        when(repo.idsConCobroIniciado(hoy)).thenReturn(List.of(1L));
+        when(empresaRepo.findByIdForUpdate(1L)).thenReturn(Optional.of(e));
+        assertEquals(0, servicio.procesar().exigidos());
+        assertEquals("ACTIVO", e.getEstadoPlan());
+        e.setSuscripcionEmprendedorGratisHasta(hoy.minusDays(2));
+        assertEquals(1, servicio.procesar().exigidos());
     }
 
     @Test
     void avisoNoSeMuestraSiElMontoPublicadoNoCoincide() {
         when(lector.leer()).thenReturn(new SuscripcionEmprendedorConfig(true, 5000, 30, 10, false));
         servicio = new SuscripcionEmprendedorService(lector, repo, empresaRepo, subRepo,
+            new SuscripcionEmprendedorCobroTx(repo, empresaRepo, subRepo),
             new PreciosPlanesConfig("9", "12900", "28900", "usd"), Clock.fixed(Instant.parse("2026-03-15T18:00:00Z"), CR));
-        when(empresaRepo.findById(1L)).thenReturn(Optional.of(emprendedor(1L, hoy.minusDays(90))));
+        Empresa e = emprendedor(1L, hoy.minusDays(90));
+        e.setSuscripcionEmprendedorCobroDesde(hoy.minusDays(1));
+        when(empresaRepo.findById(1L)).thenReturn(Optional.of(e));
         assertNull(servicio.aviso(1L));
     }
 
@@ -185,6 +219,7 @@ class SuscripcionEmprendedorServiceTest {
     void negocioDeOtroPlanOSuspendidoNoVeAviso() {
         config(true, false);
         Empresa e = emprendedor(1L, hoy.minusDays(90));
+        e.setSuscripcionEmprendedorCobroDesde(hoy.minusDays(1));
         e.setPlanSaas("PYME");
         when(empresaRepo.findById(1L)).thenReturn(Optional.of(e));
         assertNull(servicio.aviso(1L));

@@ -8,6 +8,8 @@ import { vistaMensualidad, type VistaMensualidad } from '@/features/billing/mens
 /**
  * Aviso de la mensualidad opcional del plan Emprendedor. Solo pinta lo que el backend manda en
  * `emprendedorMensual` (con el interruptor apagado no llega nada y no se muestra nada). Solo para el dueño.
+ * El monto llega en CRC (el backend solo lo publica si coincide con el precio que verifica ONVO).
+ * Es la única lectura de /billing/suscripcion en el layout (TrialBanner usa el store del tenant), no se duplica.
  */
 export default function AvisoMensualidadEmprendedor() {
   const { t, i18n } = useTranslation()
@@ -27,8 +29,8 @@ export default function AvisoMensualidadEmprendedor() {
   const monto = formatMontoMoneda(vista.monto, vista.moneda, i18n.language)
   return (
     <div role="status" data-testid="aviso-mensualidad-emprendedor"
-      className="px-4 py-2.5 text-sm text-white" style={{ backgroundColor: '#78350f', borderBottom: '1px solid #d97706' }}>
-      {t(vista.clave, { monto, dias: vista.dias })}
+      className="border-b border-hc-warning bg-hc-warning-bg px-4 py-2.5 text-sm text-hc-warning">
+      {t(vista.clave, { monto, count: vista.dias })}
     </div>
   )
 }

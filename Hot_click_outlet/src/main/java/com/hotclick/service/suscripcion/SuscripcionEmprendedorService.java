@@ -8,10 +8,7 @@ import com.hotclick.utils.Constants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.cache.Cache;
-import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -40,26 +37,25 @@ public class SuscripcionEmprendedorService {
     private final SuscripcionEmprendedorRepository repo;
     private final EmpresaRepository empresaRepo;
     private final SuscripcionRepository suscripcionRepo;
+    private final SuscripcionEmprendedorCobroTx tx;
     private final PreciosPlanesConfig precios;
     private final Clock clock;
-
-    @Autowired(required = false)
-    private CacheManager cacheManager;
 
     @Autowired
     public SuscripcionEmprendedorService(SuscripcionEmprendedorConfigLector lector, SuscripcionEmprendedorRepository repo,
                                          EmpresaRepository empresaRepo, SuscripcionRepository suscripcionRepo,
-                                         PreciosPlanesConfig precios) {
-        this(lector, repo, empresaRepo, suscripcionRepo, precios, Clock.system(Constants.ZONA_CR));
+                                         SuscripcionEmprendedorCobroTx tx, PreciosPlanesConfig precios) {
+        this(lector, repo, empresaRepo, suscripcionRepo, tx, precios, Clock.system(Constants.ZONA_CR));
     }
 
     SuscripcionEmprendedorService(SuscripcionEmprendedorConfigLector lector, SuscripcionEmprendedorRepository repo,
                                   EmpresaRepository empresaRepo, SuscripcionRepository suscripcionRepo,
-                                  PreciosPlanesConfig precios, Clock clock) {
+                                  SuscripcionEmprendedorCobroTx tx, PreciosPlanesConfig precios, Clock clock) {
         this.lector = lector;
         this.repo = repo;
         this.empresaRepo = empresaRepo;
         this.suscripcionRepo = suscripcionRepo;
+        this.tx = tx;
         this.precios = precios;
         this.clock = clock;
     }
@@ -84,7 +80,7 @@ public class SuscripcionEmprendedorService {
         int exigidos = 0;
         for (Long id : repo.idsSinCobroIniciado()) {
             try {
-                if (iniciarCobro(id, hoy, cfg)) iniciados++;
+                if (tx.iniciarCobro(id, hoy, cfg)) iniciados++;
             } catch (RuntimeException e) {
                 log.warn("[suscripcion-emprendedor] no se pudo iniciar el cobro empresa={}: {}", id, e.getClass().getSimpleName());
             }
@@ -92,7 +88,7 @@ public class SuscripcionEmprendedorService {
         if (cfg.exigirPago()) {
             for (Long id : repo.idsConCobroIniciado(hoy)) {
                 try {
-                    if (exigirPago(id, hoy)) exigidos++;
+                    if (tx.exigirPago(id, hoy)) exigidos++;
                 } catch (RuntimeException e) {
                     log.warn("[suscripcion-emprendedor] no se pudo exigir pago empresa={}: {}", id, e.getClass().getSimpleName());
                 }
@@ -102,40 +98,6 @@ public class SuscripcionEmprendedorService {
             log.info("[suscripcion-emprendedor] cobros iniciados={} exigidos={}", iniciados, exigidos);
         }
         return new Resultado(iniciados, exigidos);
-    }
-
-    /**
-     * Marca el inicio de cobro de UN negocio (una sola vez). cobro_desde = el día que corresponde, pero nunca anterior
-     * a hoy (si el interruptor se enciende tarde, los días gratis arrancan hoy y no ya vencidos).
-     */
-    @Transactional
-    public boolean iniciarCobro(Long id, LocalDate hoy, SuscripcionEmprendedorConfig cfg) {
-        Empresa e = empresaRepo.findByIdForUpdate(id).orElse(null);
-        if (e == null || !SuscripcionEmprendedorPolicy.debeEmpezarCobro(e, hoy, cfg.diasGracia())) return false;
-        if (tieneSuscripcionVigente(id) || tuvoPlanDePago(id)) return false; // nunca a quien ya paga o pagó otro plan
-        LocalDate corresponde = SuscripcionEmprendedorPolicy.cobroCorrespondeDesde(e, cfg.diasGracia());
-        LocalDate desde = corresponde.isBefore(hoy) ? hoy : corresponde;
-        boolean tuvoHistorial = suscripcionRepo.tuvoEmprendedorActivado(id);
-        int gratis = SuscripcionEmprendedorPolicy.diasGratisAlEmpezar(e, cfg.diasGratis(), tuvoHistorial);
-        LocalDate hasta = gratis > 0 ? desde.plusDays(gratis - 1L) : null;
-        int filas = repo.marcarInicioCobro(id, desde, hasta);
-        if (filas > 0) evictTenant(id);
-        return filas > 0;
-    }
-
-    /** Pasa a REQUIERE_MEMBRESIA al terminar los días gratis; solo si sigue sano y sin suscripción vigente. */
-    @Transactional
-    public boolean exigirPago(Long id, LocalDate hoy) {
-        Empresa e = empresaRepo.findByIdForUpdate(id).orElse(null);
-        if (e == null || !SuscripcionEmprendedorPolicy.esCandidata(e)
-            || !SuscripcionEmprendedorPolicy.gratisTerminado(e, hoy)) {
-            return false;
-        }
-        if (tieneSuscripcionVigente(id)) return false;
-        e.setEstadoPlan(Constants.ESTADO_PLAN_REQUIERE_MEMBRESIA);
-        empresaRepo.save(e);
-        evictTenant(id);
-        return true;
     }
 
     /**
@@ -157,12 +119,10 @@ public class SuscripcionEmprendedorService {
         Empresa e = empresaRepo.findById(empresaId).orElse(null);
         if (e == null || !SuscripcionEmprendedorPolicy.esCandidata(e)) return null;
         LocalDate hoy = hoy();
+        // «Solo cuando cobran»: nada hasta que el job escribió cobro_desde, ni a quien nunca se cobrará.
         LocalDate desde = e.getSuscripcionEmprendedorCobroDesde();
-        if (desde == null) {
-            LocalDate corresponde = SuscripcionEmprendedorPolicy.cobroCorrespondeDesde(e, cfg.diasGracia());
-            if (corresponde == null || hoy.isBefore(corresponde)) return null; // aún en el mes de gracia: nada
-            desde = corresponde;
-        }
+        if (desde == null || hoy.isBefore(desde) || !seCobrara(empresaId)) return null;
+        // precioPublicoUsd es legado en el nombre: con moneda CRC el monto está en colones (se exige abajo).
         Optional<BigDecimal> publicado = precios.precioPublicoUsd(PLAN);
         boolean enCrc = precios.monedaPublica().filter("CRC"::equals).isPresent();
         if (publicado.isEmpty() || !enCrc || publicado.get().compareTo(BigDecimal.valueOf(cfg.montoCrc())) != 0) {
@@ -181,17 +141,8 @@ public class SuscripcionEmprendedorService {
         return m;
     }
 
-    private boolean tieneSuscripcionVigente(Long id) {
-        return suscripcionRepo.findActivaByEmpresaId(id).isPresent();
-    }
-
-    private boolean tuvoPlanDePago(Long id) {
-        return suscripcionRepo.tuvoPlanDePago(id);
-    }
-
-    private void evictTenant(Long empresaId) {
-        if (cacheManager == null) return;
-        Cache c = cacheManager.getCache("tenantInfo");
-        if (c != null) c.evict(empresaId);
+    /** Quien ya tiene suscripción vigente o tuvo PYME/NEGOCIO_PLUS nunca se cobra por esta vía: tampoco se le avisa. */
+    private boolean seCobrara(Long id) {
+        return suscripcionRepo.findActivaByEmpresaId(id).isEmpty() && !suscripcionRepo.tuvoPlanDePago(id);
     }
 }

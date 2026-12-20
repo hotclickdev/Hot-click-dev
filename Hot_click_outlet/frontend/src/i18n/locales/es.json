@@ -5315,7 +5315,8 @@
     "error": "No se pudo completar. Probá de nuevo."
   },
   "mensualidadEmprendedor": {
-    "conGratis": "Tu suscripción Emprendedor cuesta {{monto}} al mes. Tenés {{dias}} días gratis para empezar a pagar.",
+    "conGratis_one": "Te quedan {{count}} día gratis; después se cobra {{monto}} al mes",
+    "conGratis_other": "Te quedan {{count}} días gratis; después se cobra {{monto}} al mes",
     "sinGratis": "Tu suscripción Emprendedor cuesta {{monto}} al mes."
   },
   "trialTarjeta": {

@@ -5315,7 +5315,8 @@
     "error": "Could not complete. Please try again."
   },
   "mensualidadEmprendedor": {
-    "conGratis": "Your Emprendedor subscription costs {{monto}} per month. You have {{dias}} free days before billing starts.",
+    "conGratis_one": "You have {{count}} free day left; after that it is {{monto}} per month",
+    "conGratis_other": "You have {{count}} free days left; after that it is {{monto}} per month",
     "sinGratis": "Your Emprendedor subscription costs {{monto}} per month."
   },
   "trialTarjeta": {

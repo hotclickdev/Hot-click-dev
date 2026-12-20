@@ -22,20 +22,9 @@ public class SuscripcionQueryService {
     @Autowired private FacturaSaasRepository facturaRepo;
     @Autowired(required = false) private com.hotclick.repository.EmpresaRepository empresaRepo;
     @Autowired(required = false) private com.hotclick.repository.PlanRepository planRepo;
-    /** V300: aviso de la mensualidad Emprendedor (null con el interruptor apagado). */
-    @Autowired(required = false) private SuscripcionEmprendedorService emprendedorMensual;
 
     @Transactional(readOnly = true)
     public Map<String, Object> getSuscripcionInfo(Long empresaId) {
-        Map<String, Object> info = getSuscripcionInfoBase(empresaId);
-        if (emprendedorMensual != null) {
-            Map<String, Object> aviso = emprendedorMensual.aviso(empresaId);
-            if (aviso != null) info.put("emprendedorMensual", aviso);
-        }
-        return info;
-    }
-
-    private Map<String, Object> getSuscripcionInfoBase(Long empresaId) {
         Optional<Suscripcion> subOpt = suscripcionRepo.findActivaByEmpresaId(empresaId);
         Map<String, Object> info = new HashMap<>();
 
