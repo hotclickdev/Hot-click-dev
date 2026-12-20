@@ -39,7 +39,8 @@ import java.util.Set;
  * </ol>
  * Los pedidos sin pago ONVO cobrado (pagados por fuera de la app) no pasan por acá: se cancelan como siempre.
  * Decisión del dueño (2026-12-14): el reembolso siempre devuelve el total pagado ({@code pago.monto}); el endpoint
- * no recibe monto y no hay reembolso parcial desde la app. Un pago SINPE por ONVO no se reembolsa por la API:
+ * no recibe monto. Excepción (2026-12-20, F3b-002): en una compra con varios negocios (un cobro, varios pedidos con el
+ * mismo {@code grupo_pago}) se devuelve POR PEDIDO con reembolso parcial: ver {@link ReembolsoPorPedidoService}. Un pago SINPE por ONVO no se reembolsa por la API:
  * el pedido y el pago pasan a REEMBOLSO_PENDIENTE (202 con {@link #CODIGO_SINPE_MANUAL}) sin llamar a ONVO; el reembolso
  * se pide a ONVO por correo y, cuando lo confirma, el admin lo registra con {@code resolverManual(DEVUELTO, true)}
  * (mismo camino de siempre: pago REEMBOLSADO, pedido CANCELADO, stock repuesto y crédito del negocio revertido).
@@ -70,8 +71,10 @@ public class ReembolsoOnvoService {
             + "número de pedido y el monto pagado (el total); cuando ONVO confirme la devolución, registrala como "
             + "devuelta en este pedido.";
     public static final String MSG_ESTADO ="Solo se puede reembolsar un pedido pagado que todavía no se envió (estado actual: %s).";
+    /** Red de seguridad del camino del cobro completo; las compras con grupo_pago van por {@link ReembolsoPorPedidoService}. */
     public static final String MSG_VARIOS_PAQUETES =
-        "La compra tiene varios paquetes con un solo cobro: el reembolso por ONVO de un paquete suelto todavía no está disponible.";
+        "La compra tiene varios paquetes con un solo cobro: no se puede devolver el cobro completo de un paquete suelto. "
+            + "Reembolsá cada pedido por separado.";
     public static final String MSG_SIN_INTENT = "No se pudo identificar el cobro en ONVO. No se hizo ningún reembolso.";
     public static final String MSG_RECHAZO =
         "ONVO rechazó el reembolso. No se devolvió nada y el pedido sigue como estaba.";
@@ -190,6 +193,12 @@ public class ReembolsoOnvoService {
     @Autowired(required = false)
     private com.hotclick.service.wallet.WalletCreditService walletCredit;
 
+    /** Reembolso por pedido de las compras con varios negocios. Opcional: algunas pruebas no lo cablean. */
+    @Autowired(required = false)
+    private ReembolsoPorPedidoService porPedido;
+
+    void setPorPedido(ReembolsoPorPedidoService v) { this.porPedido = v; }
+
     /** @return true si esta llamada revirtió algo en el saldo del negocio (la venta ya estaba acreditada). */
     private boolean revertirCreditoDelNegocio(Pedido pedido) {
         if (walletCredit == null || pedido == null) return false;
@@ -247,6 +256,8 @@ public class ReembolsoOnvoService {
     }
 
     public Resultado reembolsar(Long pedidoId, String operador) {
+        // Compra con varios negocios (un cobro, varios pedidos): se devuelve SOLO este pedido, con reembolso parcial.
+        if (porPedido != null && porPedido.aplica(pedidoId)) return porPedido.reembolsar(pedidoId, operador);
         // 1) Lectura sin lock y GET a ONVO fuera de la transacción: no se tiene el FOR UPDATE esperando la red.
         Lectura l = tx.execute(s -> leer(pedidoId));
         // SINPE por ONVO: no hay refund por API. Se deja pendiente (idempotente) y el reembolso es manual.
@@ -474,6 +485,7 @@ public class ReembolsoOnvoService {
     public WebhookResultado resolverPorWebhook(String refundId) {
         if (refundId == null || !onvoService.reembolsable(refundId)) return WebhookResultado.NO_CONSULTABLE;
         Pago pagoLeido = pagoRepository.findByOnvoReembolsoId(refundId).orElse(null);
+        if (pagoLeido == null && porPedido != null) return porPedido.resolverPorWebhook(refundId);
         if (pagoLeido == null || pagoLeido.getPedido() == null || pagoLeido.getPedido().getId() == null) return WebhookResultado.NO_ENCONTRADO;
         OnvoReembolso r = onvoService.obtenerReembolso(refundId);
         if (r == null || !refundId.equals(r.id())) return WebhookResultado.NO_CONSULTABLE;
@@ -505,6 +517,10 @@ public class ReembolsoOnvoService {
      * si ONVO confirma failed/canceled; sin id, con un POST sin respuesta, se audita como NO_DEVUELTO_SIN_ID.
      */
     public Resultado resolverManual(Long pedidoId, ResolucionManual resolucion, boolean confirmado, String operador) {
+        // Compra con varios negocios: la resolución aplica SOLO a este pedido, nunca al total del cobro.
+        if (porPedido != null && porPedido.aplica(pedidoId)) {
+            return porPedido.resolverManual(pedidoId, resolucion, confirmado, operador);
+        }
         if (resolucion == null) throw new ReembolsoException(400, "Falta el resultado (DEVUELTO o NO_DEVUELTO).");
         if (resolucion == ResolucionManual.DEVUELTO && !confirmado) throw new ReembolsoException(400, MSG_MANUAL_SIN_CONFIRMAR);
         if (resolucion == ResolucionManual.DEVUELTO) bloquearSiOnvoDiceNoDevuelto(pedidoId);

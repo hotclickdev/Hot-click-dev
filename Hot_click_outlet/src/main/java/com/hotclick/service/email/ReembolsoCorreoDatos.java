@@ -42,10 +42,20 @@ public record ReembolsoCorreoDatos(
      * @param ventaRevertida true si en esta misma transacción se revirtió el crédito de la venta en el saldo del negocio
      */
     public static ReembolsoCorreoDatos de(Pedido pedido, Pago pago, Medio medio, Motivo motivo, boolean ventaRevertida) {
+        return de(pedido, pago, medio, motivo, ventaRevertida, null);
+    }
+
+    /**
+     * @param montoDevuelto lo devuelto por ESTE pedido (reembolso por paquete de una compra con varios negocios);
+     *                      null = lo que dice el pago (reembolso del cobro completo)
+     */
+    public static ReembolsoCorreoDatos de(Pedido pedido, Pago pago, Medio medio, Motivo motivo, boolean ventaRevertida,
+                                          Integer montoDevuelto) {
         var cliente = pedido.getUsuarioFinal();
         var empresa = pedido.getEmpresa();
         int pagado = pago.getMonto() != null ? pago.getMonto() : 0;
-        int devuelto = pago.getMontoReembolsado() != null ? pago.getMontoReembolsado() : pagado;
+        int devuelto = montoDevuelto != null ? montoDevuelto
+            : pago.getMontoReembolsado() != null ? pago.getMontoReembolsado() : pagado;
         return new ReembolsoCorreoDatos(
             pago.getId(),
             pedido.getNumeroPedido(),
