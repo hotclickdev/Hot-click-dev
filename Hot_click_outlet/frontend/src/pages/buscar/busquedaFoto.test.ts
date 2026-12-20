@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { etiquetaParecido, leerRespuestaFoto } from './busquedaFoto'
+import { etiquetaParecido, leerRespuestaFoto, productoParaTarjeta, validarFoto } from './busquedaFoto'
 
 describe('leerRespuestaFoto', () => {
   it('toma etiquetas sin repetir y normaliza los productos', () => {
@@ -23,7 +23,7 @@ describe('leerRespuestaFoto', () => {
   })
 
   it('tolera una respuesta vacía o rara', () => {
-    expect(leerRespuestaFoto(null)).toEqual({ categoriaDetectada: '', etiquetas: [], productos: [], limite: null })
+    expect(leerRespuestaFoto(null)).toEqual({ categoriaDetectada: '', etiquetas: [], productos: [], limite: null, analisisDisponible: true })
   })
 })
 
@@ -75,5 +75,25 @@ describe('leerRespuestaFoto · cupo diario agotado', () => {
   it('una respuesta normal no trae aviso', () => {
     expect(leerRespuestaFoto({ analisis: {}, productos: [], encontrado: false }).limite).toBeNull()
     expect(leerRespuestaFoto({ productos: [{ id: 1, nombre: 'x' }], mensaje: 'hola', acciones: [] }).limite).toBeNull()
+  })
+})
+
+describe('búsqueda por foto: validación, disponibilidad y tarjeta', () => {
+  it('rechaza archivos vacíos, de otro formato o de más de 5 MB', () => {
+    expect(validarFoto({ type: 'image/png', size: 0 })).toBe('vacia')
+    expect(validarFoto({ type: 'application/pdf', size: 100 })).toBe('formato')
+    expect(validarFoto({ type: 'image/jpeg', size: 6 * 1024 * 1024 })).toBe('pesada')
+    expect(validarFoto({ type: 'image/webp', size: 1000 })).toBe('ok')
+  })
+
+  it('analisisDisponible solo es false cuando el backend lo dice (backends viejos no lo mandan)', () => {
+    expect(leerRespuestaFoto({ analisis: {}, productos: [], analisisDisponible: false }).analisisDisponible).toBe(false)
+    expect(leerRespuestaFoto({ analisis: {}, productos: [] }).analisisDisponible).toBe(true)
+    expect(leerRespuestaFoto(null).analisisDisponible).toBe(true)
+  })
+
+  it('productoParaTarjeta arma lo que usa ProductCard', () => {
+    const p = productoParaTarjeta({ id: '7', nombre: 'Taza', precio: 4500, imagenUrl: null, similitud: 80, tienda: 'Casa Luna', categoria: 'Hogar' })
+    expect(p).toMatchObject({ id: 7, nombre: 'Taza', precio: 4500, imagenUrl: '', empresaNombre: 'Casa Luna' })
   })
 })
