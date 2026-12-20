@@ -7,6 +7,17 @@ const publicApi = axios.create({ baseURL: api.defaults.baseURL })
 /** Destino ONVO de config y monto exacto en colones que devuelve el backend. */
 export type SinpeOnvoQrDatos = { destino: string; monto: number; moneda: string; expiracion: string }
 
+/** B3 (PR 927): la página de pago solo se abre si es https y sin usuario/clave en la URL. */
+export function esUrlPagoSegura(url: unknown): url is string {
+  if (typeof url !== 'string') return false
+  try {
+    const u = new URL(url)
+    return u.protocol === 'https:' && !u.username && !u.password && u.hostname.length > 0
+  } catch {
+    return false
+  }
+}
+
 /** Página de pago hospedada de ONVO (tarjeta, Apple Pay, Google Pay) para el QR de caja. */
 export type TarjetaOnvoQrDatos = { url: string; monto: number; moneda: string }
 

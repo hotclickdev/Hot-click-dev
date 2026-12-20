@@ -8,7 +8,7 @@ import PosPagoEstado from '@/features/pos-pago/PosPagoEstado'
 import PosPagoSinpe from '@/features/pos-pago/PosPagoSinpe'
 import PosPagoReporteModal from '@/features/pos-pago/PosPagoReporteModal'
 import PosPagoCta from '@/features/pos-pago/PosPagoCta'
-import { posService } from '@/services/posService'
+import { esUrlPagoSegura, posService } from '@/services/posService'
 import { usePosPagoQr } from '@/features/pos-pago/usePosPagoQr'
 import { useCuentaRegresiva } from '@/features/pos-pago/useCuentaRegresiva'
 import QrPagina from '@/features/qr-negocio/QrPagina'
@@ -113,7 +113,8 @@ export default function POSPagoPage() {
     setTarjetaError(null)
     try {
       const { url } = await posService.iniciarTarjetaOnvoQr(token)
-      if (!/^https?:\/\//i.test(url)) throw new Error('url')
+      // B3 (PR 927): solo https; nunca se navega a otro esquema aunque lo devuelva la API.
+      if (!esUrlPagoSegura(url)) throw new Error('url')
       window.location.assign(url)
     } catch (e: unknown) {
       const msg = (e as { response?: { data?: { error?: string } } })?.response?.data?.error

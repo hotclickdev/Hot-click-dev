@@ -6,10 +6,14 @@ import type { PosPagoVista, QrPagoInfo } from './posPagoTypes'
 const POLL_MS = 2500
 const POLL_MAX = 24
 
-function vistaDesdeQuery(resultado: string | null, estado?: string): PosPagoVista | null {
+/**
+ * M3 (PR 927): `?resultado=exito` lo puede escribir cualquiera en la URL; solo muestra «Confirmando pago…».
+ * «Pago recibido» sale únicamente del estado PAGADO que devuelve el servidor.
+ */
+export function vistaDesdeQuery(resultado: string | null, estado?: string): PosPagoVista | null {
+  if (estado === 'PAGADO') return 'pagado'
   if (resultado === 'exito') return 'exito'
   if (resultado === 'cancelado') return 'cancelado'
-  if (estado === 'PAGADO') return 'pagado'
   return null
 }
 
