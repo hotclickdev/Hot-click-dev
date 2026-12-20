@@ -2,7 +2,8 @@ import { useState, useRef, useEffect, type DragEvent } from 'react'
 import { productService } from '@/services/productService'
 import { useTranslation } from 'react-i18next'
 import CloseIcon from '@/components/ui/CloseIcon'
-import { comprimirParaSubir, MAX_BYTES_IMAGEN } from '@/utils/comprimirImagen'
+import { comprimirConMiniatura, MAX_BYTES_IMAGEN } from '@/utils/comprimirImagen'
+import { subirMiniaturaEnSegundoPlano } from '@/utils/subirMiniatura'
 import { confirmarAntesDeSubir } from '@/utils/avisoDesnudez/confirmarFoto'
 import FondoBlancoDialog from '@/components/ui/FondoBlancoDialog'
 import { consultarCupoFondoBlanco, dataUrlAArchivo, type CupoFondoBlanco } from '@/components/ui/fondoBlanco'
@@ -27,12 +28,13 @@ function mensajeFallo(reason: unknown): string | undefined {
   return undefined
 }
 
-async function uploadImagen(file: File): Promise<string> {
+async function uploadImagen(file: File, miniatura: File | null = null): Promise<string> {
   const fd = new FormData()
   fd.append('file', file)
   const r = await productService.uploadImage(fd)
   const url = extraerUrlSubida(r.data)
   if (!url || typeof url !== 'string') throw new Error('No se obtuvo URL de la imagen')
+  subirMiniaturaEnSegundoPlano(url, miniatura)
   return url
 }
 
@@ -59,7 +61,8 @@ export default function MultiImagePicker({ imagenes = [], onChange }: MultiImage
   /** "Usar": la imagen nueva pasa por la subida normal (re-codificación y filtro); la original no se borra. */
   const usarFondoBlanco = async (imagen: string) => {
     if (fondoIdx === null) return
-    const nueva = await uploadImagen(await comprimirParaSubir(await dataUrlAArchivo(imagen, 'fondo-blanco.jpg')))
+    const { archivo, miniatura } = await comprimirConMiniatura(await dataUrlAArchivo(imagen, 'fondo-blanco.jpg'))
+    const nueva = await uploadImagen(archivo, miniatura)
     const reemplazada = imagenes[fondoIdx]
     onChange(imagenes.map((u, i) => (i === fondoIdx && u === reemplazada ? nueva : u)))
     setFondoIdx(null)
@@ -78,10 +81,10 @@ export default function MultiImagePicker({ imagenes = [], onChange }: MultiImage
       toUpload.map(async (f): Promise<string | null> => {
         // Aviso de desnudez (local, nunca bloquea): si el vendedor elige otra, esta foto no se sube.
         if (!(await confirmarAntesDeSubir(f))) return null
-        // Se achica en el navegador (2048 px, JPEG 0,85) y recién después se mide contra el tope.
-        const lista = await comprimirParaSubir(f)
-        if (lista.size > MAX_BYTES_IMAGEN) throw new Error(`${f.name}: máx 10 MB`)
-        return uploadImagen(lista)
+        // Se convierte a WebP 1600 px (con miniatura) en el navegador y recién después se mide contra el tope.
+        const { archivo, miniatura } = await comprimirConMiniatura(f)
+        if (archivo.size > MAX_BYTES_IMAGEN) throw new Error(`${f.name}: máx 10 MB`)
+        return uploadImagen(archivo, miniatura)
       })
     )
     const newUrls = results

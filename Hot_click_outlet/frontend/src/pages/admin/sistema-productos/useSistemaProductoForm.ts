@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { productService, denormalizeProduct } from '@/services/productService'
+import { comprimirParaSubir } from '@/utils/comprimirImagen'
 import { warehouseService } from '@/services/orderService'
 import { empresaService } from '@/services/empresaService'
 import { confirmarAntesDeSubir } from '@/utils/avisoDesnudez/confirmarFoto'
@@ -76,7 +77,7 @@ export function useSistemaProductoForm() {
     try {
       if (!(await confirmarAntesDeSubir(file))) return
       const fd = new FormData()
-      fd.append('file', file)
+      fd.append('file', await comprimirParaSubir(file))
       const r = await productService.uploadImage(fd)
       const url = urlDesdeUpload(r.data)
       if (url) setForm((prev) => ({ ...prev, imagenUrl: url }))

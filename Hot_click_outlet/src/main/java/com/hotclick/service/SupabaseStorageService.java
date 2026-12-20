@@ -284,6 +284,16 @@ public class SupabaseStorageService {
         return clave.isBlank() || clave.contains("..") ? null : clave;
     }
 
+    /** True si ya existe el objeto en el bucket público (p. ej. la miniatura de una foto). */
+    public boolean existePublico(String clave) {
+        return uploadHelper.existe(clave, bucket);
+    }
+
+    /** Guarda una miniatura WebP ya validada en el bucket público. */
+    public void subirMiniaturaPublica(byte[] bytes, String claveMiniatura) {
+        uploadHelper.subirPublicoConClave(bytes, claveMiniatura, "image/webp", bucket);
+    }
+
     /** Prefijo de las URLs públicas del bucket (sin barra final), o vacío si no está configurado. */
     public String prefijoUrlPublica() {
         return publicUrl == null ? "" : com.hotclick.service.storage.StorageUrlHelper.sinBarraFinal(publicUrl);

@@ -91,19 +91,24 @@ class ImagenNormalizarTest {
     }
 
     @Test
-    @DisplayName("WebP se re-codifica (a JPEG si no tiene transparencia) y pierde el EXIF con GPS")
+    @DisplayName("WebP estático se conserva como WebP y pierde el chunk EXIF con GPS")
     void webpConExifSaleLimpio() throws Exception {
         byte[] webp = webpConExif(recurso("foto.webp"));
         assertThat(contiene(webp, MARCA_GPS)).isTrue();
 
         StorageImageValidator.ImagenLimpia limpia = validator.normalizar(webp, "webp");
 
-        assertThat(limpia.extension()).isEqualTo("jpg");
+        assertThat(limpia.extension()).isEqualTo("webp");
+        assertThat(limpia.contentType()).isEqualTo("image/webp");
         assertThat(contiene(limpia.bytes(), MARCA_GPS)).isFalse();
-        assertThat(contiene(limpia.bytes(), "Exif")).isFalse();
+        assertThat(contiene(limpia.bytes(), "EXIF")).isFalse();
+        WebpInspector.Info info = WebpInspector.inspeccionar(limpia.bytes());
+        assertThat(info.ancho()).isEqualTo(64);
+        assertThat(info.alto()).isEqualTo(48);
+        assertThat(info.conMetadatos()).isFalse();
+        // El resultado sigue siendo un WebP que ImageIO (lector TwelveMonkeys) puede abrir.
         BufferedImage img = ImageIO.read(new ByteArrayInputStream(limpia.bytes()));
         assertThat(img.getWidth()).isEqualTo(64);
-        assertThat(img.getHeight()).isEqualTo(48);
     }
 
     @Test
@@ -112,6 +117,32 @@ class ImagenNormalizarTest {
         StorageImageValidator.ImagenLimpia limpia = validator.normalizar(recurso("animada.webp"), "webp");
         assertThat(limpia.extension()).isIn("jpg", "png");
         assertThat(cuadros(limpia.bytes())).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("subirImagen acepta WebP y lo guarda como .webp con content-type image/webp")
+    void subirImagenAceptaWebp() throws Exception {
+        S3Client s3 = mock(S3Client.class);
+        var helper = new StorageUploadHelper(s3, validator, false);
+        String url = helper.subirImagen(new MockMultipartFile("f", "a.webp", "image/webp", recurso("foto.webp")),
+            "productos", "bkt", "https://pub.example/");
+        assertThat(url).startsWith("https://pub.example/productos/").endsWith(".webp");
+        org.mockito.ArgumentCaptor<software.amazon.awssdk.services.s3.model.PutObjectRequest> req =
+            org.mockito.ArgumentCaptor.forClass(software.amazon.awssdk.services.s3.model.PutObjectRequest.class);
+        verify(s3).putObject(req.capture(), org.mockito.ArgumentMatchers.any(software.amazon.awssdk.core.sync.RequestBody.class));
+        assertThat(req.getValue().contentType()).isEqualTo("image/webp");
+    }
+
+    @Test
+    @DisplayName("subirPublicoConClave guarda la miniatura bajo la clave pedida")
+    void guardaMiniatura() throws Exception {
+        S3Client s3 = mock(S3Client.class);
+        var helper = new StorageUploadHelper(s3, validator, false);
+        helper.subirPublicoConClave(recurso("foto.webp"), "productos/x_t.webp", "image/webp", "bkt");
+        org.mockito.ArgumentCaptor<software.amazon.awssdk.services.s3.model.PutObjectRequest> req =
+            org.mockito.ArgumentCaptor.forClass(software.amazon.awssdk.services.s3.model.PutObjectRequest.class);
+        verify(s3).putObject(req.capture(), org.mockito.ArgumentMatchers.any(software.amazon.awssdk.core.sync.RequestBody.class));
+        assertThat(req.getValue().key()).isEqualTo("productos/x_t.webp");
     }
 
     @Test
@@ -125,13 +156,13 @@ class ImagenNormalizarTest {
     }
 
     @Test
-    @DisplayName("una foto privada WebP cambia la extensión de la clave a la del formato real")
+    @DisplayName("una foto privada WebP conserva la extensión .webp de la clave")
     void clavePrivadaConExtensionReal() throws Exception {
         S3Client s3 = mock(S3Client.class);
         var helper = new StorageUploadHelper(s3, validator, false);
         String clave = helper.subirImagenPrivada(
             new MockMultipartFile("f", "a.webp", "image/webp", recurso("foto.webp")), "Encargos/abc.webp", "bkt");
-        assertThat(clave).isEqualTo("Encargos/abc.jpg");
+        assertThat(clave).isEqualTo("Encargos/abc.webp");
     }
 
     // ── utilidades ──────────────────────────────────────────────────────────

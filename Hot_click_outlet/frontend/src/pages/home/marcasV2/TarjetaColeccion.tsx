@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 import { FilaProductos } from './FilaProductos'
 import { INICIALES_POR_COLECCION, iniciales, type Coleccion } from './coleccionesHelpers'
 
@@ -14,13 +15,13 @@ function Collage({ fotos }: Readonly<{ fotos: string[] }>) {
   return (
     <div className={`grid h-[98px] gap-[2px] overflow-hidden lg:h-[104px] ${chicas.length > 0 ? 'grid-cols-[2fr_1fr]' : 'grid-cols-1'}`}>
       <span className="relative block min-h-0 overflow-hidden">
-        <img src={grande} alt="" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />
+        <ImagenLiviana src={grande} anchos={[240, 320, 480]} sizes="(min-width: 1024px) 200px, 60vw" alt="" className="absolute inset-0 size-full object-cover" />
       </span>
       {chicas.length > 0 && (
         <div className={`grid min-h-0 gap-[2px] ${chicas.length > 1 ? 'grid-rows-[repeat(2,minmax(0,1fr))]' : 'grid-rows-[minmax(0,1fr)]'}`}>
           {chicas.map((f) => (
             <span key={f} className="relative block min-h-0 overflow-hidden">
-              <img src={f} alt="" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />
+              <ImagenLiviana src={f} anchos={[160, 240]} sizes="(min-width: 1024px) 100px, 30vw" alt="" className="absolute inset-0 size-full object-cover" />
             </span>
           ))}
         </div>

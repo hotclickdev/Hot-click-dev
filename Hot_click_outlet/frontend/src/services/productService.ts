@@ -174,6 +174,14 @@ export const productService = {
   uploadImage: (formData: FormData) =>
     api.post('/productos/imagen', formData, { timeout: 60000 }),
 
+  /** Miniatura WebP (~480 px) de una foto ya subida; el servidor la guarda como `<clave>_t.webp`. */
+  uploadMiniatura: (url: string, miniatura: File) => {
+    const fd = new FormData()
+    fd.append('url', url)
+    fd.append('thumb', miniatura)
+    return api.post('/productos/imagen/miniatura', fd, { timeout: 30000 })
+  },
+
   /** Botón "Fondo blanco": si está activo y cuántas fotos quedan este mes. */
   fondoBlancoCupo: () => api.get('/productos/fondo-blanco/cupo'),
 

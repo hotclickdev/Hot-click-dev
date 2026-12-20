@@ -144,6 +144,10 @@ public class ProductoWriteHandler {
         return deleteImagenHandler.subirImagen(file);
     }
 
+    public ResponseEntity<ResponseDTO> subirMiniatura(String url, MultipartFile thumb) {
+        return deleteImagenHandler.subirMiniatura(url, thumb);
+    }
+
     public ResponseEntity<ResponseDTO> eliminarProducto(Long id) {
         return deleteImagenHandler.eliminarProducto(id);
     }

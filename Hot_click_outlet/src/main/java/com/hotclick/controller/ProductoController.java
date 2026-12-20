@@ -162,6 +162,14 @@ public class ProductoController {
         return writeHandler.subirImagen(file);
     }
 
+    /** Miniatura WebP (~480 px) de una foto de producto ya publicada; se deriva por nombre, sin tocar la base. */
+    @PostMapping("/imagen/miniatura")
+    @PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")
+    public ResponseEntity<ResponseDTO> subirMiniatura(@RequestParam("url") @Size(max = 500) String url,
+                                                      @RequestParam("thumb") MultipartFile thumb) {
+        return writeHandler.subirMiniatura(url, thumb);
+    }
+
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")
     public ResponseEntity<ResponseDTO> eliminarProducto(@PathVariable Long id) {

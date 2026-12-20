@@ -1,6 +1,7 @@
 import { productService } from '@/services/productService'
 import { urlDesdeUpload } from './fotoProductoValidacion'
-import { comprimirParaSubir } from '@/utils/comprimirImagen'
+import { comprimirConMiniatura } from '@/utils/comprimirImagen'
+import { subirMiniaturaEnSegundoPlano } from '@/utils/subirMiniatura'
 import { confirmarAntesDeSubir } from '@/utils/avisoDesnudez/confirmarFoto'
 
 export {
@@ -14,7 +15,10 @@ export {
 export async function subirFotoProducto(file: File): Promise<string | null> {
   if (!(await confirmarAntesDeSubir(file))) return null
   const fd = new FormData()
-  fd.append('file', await comprimirParaSubir(file))
+  const { archivo, miniatura } = await comprimirConMiniatura(file)
+  fd.append('file', archivo)
   const res = await productService.uploadImage(fd)
-  return urlDesdeUpload(res.data)
+  const url = urlDesdeUpload(res.data)
+  subirMiniaturaEnSegundoPlano(url, miniatura)
+  return url
 }

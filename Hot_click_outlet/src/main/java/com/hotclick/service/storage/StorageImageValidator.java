@@ -23,7 +23,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Validación de magic bytes y re-encode de imágenes.
- * Re-codifica todos los formatos (ver {@link #normalizar}).
+ * Re-codifica JPG/PNG/GIF y limpia WebP (ver {@link #normalizar}).
  */
 public class StorageImageValidator {
 
@@ -248,8 +248,9 @@ public class StorageImageValidator {
      *   <li>JPG/JPEG → JPEG; PNG → PNG.</li>
      *   <li>GIF → PNG estático con el primer cuadro. No se guardan animaciones: lo publicado es justo el cuadro
      *       que analiza el filtro de imágenes.</li>
-     *   <li>WebP (también animado) → primer cuadro, a PNG si tiene transparencia o a JPEG si no
-     *       (no hay escritor WebP fiable en Java).</li>
+     *   <li>WebP estático → se conserva como WebP: se valida el contenedor y se reconstruye sin EXIF/XMP
+     *       ({@link WebpInspector}), sin decodificar. WebP animado → primer cuadro, a PNG si tiene transparencia o a
+     *       JPEG si no (no hay escritor WebP fiable en Java).</li>
      *   <li>AVIF → se rechaza: el backend no lo decodifica de forma fiable y guardarlo crudo dejaría los metadatos.</li>
      * </ul>
      *
@@ -262,6 +263,13 @@ public class StorageImageValidator {
         if ("avif".equals(e)) throw new IllegalArgumentException(MSG_AVIF);
         if (!RECODIFICABLES.contains(e)) throw new IllegalArgumentException("Formato no permitido. Usá JPG, PNG, WebP o GIF");
         if (bytes == null || bytes.length == 0) throw new IllegalArgumentException("El archivo está vacío");
+        if ("webp".equals(e)) {
+            // WebP estático: no hay escritor WebP en Java, así que se acepta tal cual tras verificar el contenedor
+            // (firma, chunks, dimensiones) y se reconstruye sin EXIF, XMP ni chunks desconocidos. Sin decodificar.
+            WebpInspector.Info info = WebpInspector.inspeccionar(bytes);
+            if (!info.animado()) return new ImagenLimpia(WebpInspector.limpiar(bytes), "webp");
+            // Animado: sigue el camino de siempre (primer cuadro a PNG/JPEG).
+        }
         verificarDimensiones(bytes);
         try {
             return conPermisoDeDecodificacion(() -> recodificar(bytes, e));

@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 import IconoFigma from '@/components/comprador/IconoFigma'
 import { ICONOS_CHECKOUT } from '@/pages/checkout/iconosCheckout'
 import { formatPrice } from '@/utils/format'
@@ -45,7 +46,7 @@ function Foto({ item, tamano }: { item: ItemCarrito; tamano: string }) {
   const imagen = imagenItemCarrito(item)
   return (
     <div className={`flex shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-hc-n-100 ${tamano}`}>
-      {imagen ? <img src={imagen} alt="" className="size-full object-cover" /> : <PackagePlaceholder />}
+      {imagen ? <ImagenLiviana src={imagen} anchos={[96, 160, 240]} sizes="96px" alt="" className="size-full object-cover" /> : <PackagePlaceholder />}
     </div>
   )
 }
@@ -60,7 +61,7 @@ function DetallePersonalizado({ item }: { item: ItemCarrito }) {
       <p className="text-[11px] font-semibold leading-[normal] text-hc-n-600">{t('cart.personalizado')}</p>
       {referencias.length > 0 && (
         <div className="flex gap-1">
-          {referencias.slice(0, 3).map((url) => <img key={url} src={url} alt="" className="size-8 rounded-[6px] border border-hc-n-200 object-cover" />)}
+          {referencias.slice(0, 3).map((url) => <ImagenLiviana key={url} src={url} anchos={[64, 96]} sizes="32px" alt="" className="size-8 rounded-[6px] border border-hc-n-200 object-cover" />)}
         </div>
       )}
       {item.personalizacion.notas && <p className="line-clamp-2 text-[11px] leading-[15px] text-hc-n-600">{item.personalizacion.notas}</p>}

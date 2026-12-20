@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 import HojaInferior from '@/components/comprador/HojaInferior'
 import { BotonPago } from '@/pages/pago/PiezasPago'
 import { useToast } from '@/components/ui/Toast'
@@ -65,7 +66,7 @@ export default function CartModal({ open, cart, addItem, onClose, onDone }: Cart
           {items.slice(0, 3).map((item, i) => (
             <div key={i} className="flex items-center gap-[10px] border-t border-hc-n-200 px-[14px] py-[10px] first:border-t-0">
               <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-hc-n-100">
-                {item.imagenUrl && <img src={item.imagenUrl} alt="" width={44} height={44} className="size-full object-cover" />}
+                {item.imagenUrl && <ImagenLiviana src={item.imagenUrl} anchos={[88, 132]} sizes="44px" alt="" width={44} height={44} className="size-full object-cover" />}
               </span>
               <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-hc-n-900">{item.nombre}</span>
               <span className="shrink-0 text-[13px] text-hc-n-600">×{item.cantidad ?? 1}</span>
