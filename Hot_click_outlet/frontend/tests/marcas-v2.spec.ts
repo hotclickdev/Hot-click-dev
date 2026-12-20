@@ -68,6 +68,8 @@ for (const ancho of [390, 1440]) {
     await page.setViewportSize({ width: ancho, height: 900 })
     await mock(page)
     await page.goto('/')
+    // El hero va primero: la cifra de tiendas se anima al entrar en pantalla, así que se baja hasta ella.
+    await page.locator('#home-titulo').scrollIntoViewIfNeeded()
     await expect(page.locator('#home-titulo')).toHaveText('Tiendas')
     await expect(page.getByText('3 tiendas de toda Costa Rica')).toBeVisible()
 
