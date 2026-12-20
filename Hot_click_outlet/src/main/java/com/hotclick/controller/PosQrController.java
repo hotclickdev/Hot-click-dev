@@ -172,7 +172,9 @@ public class PosQrController {
             String detalle = e.getMessage();
             boolean publico = com.hotclick.service.pos.PosTarjetaOnvoService.MSG_NO_DISPONIBLE.equals(detalle)
                 || com.hotclick.service.pos.PosTarjetaOnvoService.MSG_ABIERTO_SINPE.equals(detalle)
-                || com.hotclick.service.pos.PosTarjetaOnvoService.MSG_NO_CERRADA.equals(detalle);
+                || com.hotclick.service.pos.PosTarjetaOnvoService.MSG_NO_CERRADA.equals(detalle)
+                || com.hotclick.service.pos.PosTarjetaOnvoService.MSG_CONCURRENTE.equals(detalle)
+                || com.hotclick.service.pos.PosTarjetaOnvoService.MSG_LIGADA_A_PEDIDO.equals(detalle);
             return ResponseEntity.status(409).body(Map.of("error", publico ? detalle : MSG_PAGO_TARJETA_NO_INICIADO));
         } catch (RuntimeException e) {
             log.error("[POS-TARJETA-ONVO] ONVO falló token={}: {}",

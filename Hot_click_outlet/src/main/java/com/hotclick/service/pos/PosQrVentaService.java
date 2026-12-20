@@ -72,6 +72,11 @@ public class PosQrVentaService {
 
     @Transactional
     public boolean completarSiPagoPasarela(String pasarelaSessionId) {
+        return completarPasarela(pasarelaSessionId);
+    }
+
+    /** Cuerpo de {@link #completarSiPagoPasarela}; se llama directo desde métodos de esta clase (sin proxy). */
+    boolean completarPasarela(String pasarelaSessionId) {
         if (pasarelaSessionId == null || pasarelaSessionId.isBlank()) return false;
         PosQrSesion sesion = posQrRepo.findByStripeSessionId(pasarelaSessionId).orElse(null);
         if (sesion == null) return false;
@@ -234,12 +239,15 @@ public class PosQrVentaService {
      * del webhook: ambos cierran por el mismo camino idempotente.
      */
     String verificarTarjetaOnvo(PosQrSesion sesion) {
-        if (tarjetaOnvo.leer(sesion) == PosTarjetaOnvoService.Lectura.PAGADO) {
-            completarSiPagoPasarela(sesion.getStripeSessionId());
+        PosTarjetaOnvoService t = tarjetaOnvo;
+        if (t == null) return sesion.getEstado();
+        // M2: el sondeo público y el barrido releen ONVO a lo sumo una vez cada pocos segundos por checkout.
+        if (t.leerParaSondeo(sesion) == PosTarjetaOnvoService.Lectura.PAGADO) {
+            completarPasarela(sesion.getStripeSessionId());
             return sesion.getEstado();
         }
         boolean vencida = !estaVigente(sesion, LocalDateTime.now(clock));
-        if (vencida && tarjetaOnvo.cerrar(sesion)) {
+        if (vencida && t.cerrar(sesion)) {
             sesion.setEstado("EXPIRADO");
             posQrRepo.save(sesion);
             log.info("[POS-TARJETA-ONVO] Sesión {} vencida; checkout expirado en ONVO", mascararToken(sesion.getToken()));
@@ -251,27 +259,69 @@ public class PosQrVentaService {
     /** Webhook {@code checkout-session.succeeded} de una sesión de caja; NO_ES_POS si la sesión es de otro tipo. */
     @Transactional
     public PosTarjetaOnvoService.ResultadoWebhook confirmarTarjetaOnvoPorWebhook(String checkoutId) {
-        if (tarjetaOnvo == null || checkoutId == null || checkoutId.isBlank()) return PosTarjetaOnvoService.ResultadoWebhook.NO_ES_POS;
+        return confirmarTarjetaOnvoPorWebhook(checkoutId, false);
+    }
+
+    /**
+     * Igual que {@link #confirmarTarjetaOnvoPorWebhook(String)}. {@code origenPosQr} = el cuerpo del webhook trae
+     * {@code metadata.origen=pos-qr}: si no hay sesión con ese checkout (A1: lo pisó una carrera), se relee el
+     * checkout por GET y, si ONVO lo da por pagado y es de caja, queda una alerta guardada para devolver el dinero.
+     */
+    @Transactional
+    public PosTarjetaOnvoService.ResultadoWebhook confirmarTarjetaOnvoPorWebhook(String checkoutId, boolean origenPosQr) {
+        PosTarjetaOnvoService t = tarjetaOnvo;
+        if (t == null || checkoutId == null || checkoutId.isBlank()) return PosTarjetaOnvoService.ResultadoWebhook.NO_ES_POS;
         PosQrSesion sesion = posQrRepo.findByStripeSessionId(PosTarjetaOnvoService.PREFIJO_ONVO_CS + checkoutId).orElse(null);
-        if (sesion == null) return PosTarjetaOnvoService.ResultadoWebhook.NO_ES_POS;
-        if ("PAGADO".equals(sesion.getEstado()) || PosQrSesion.ESTADO_REEMBOLSO_PENDIENTE.equals(sesion.getEstado())) {
+        if (sesion == null) {
+            return origenPosQr ? alertarCheckoutSinSesion(t, checkoutId) : PosTarjetaOnvoService.ResultadoWebhook.NO_ES_POS;
+        }
+        if ("PAGADO".equals(sesion.getEstado()) || PosQrSesion.ESTADO_REEMBOLSO_PENDIENTE.equals(sesion.getEstado())
+                || sesion.isReembolsoPendiente()) {
             return PosTarjetaOnvoService.ResultadoWebhook.DUPLICADO;
         }
-        return switch (tarjetaOnvo.leer(sesion)) {
+        return switch (t.leer(sesion)) {
             case PAGADO -> {
                 if (!"PENDIENTE".equals(sesion.getEstado())) {
-                    // Cobrado después de cancelar o vencer: no hay venta que cerrar; se avisa para devolver el dinero.
-                    log.error("[ALERTA-PAGO] Cobro con tarjeta sobre sesión POS {} en estado {}: devolver el dinero",
-                        sesion.getId(), sesion.getEstado());
+                    // M1: cobrado después de cancelar o vencer: no hay venta; queda marcado para devolver el dinero.
+                    registrarReembolsoPendiente(sesion.getId(), sesion.getEmpresa() != null ? sesion.getEmpresa().getId() : null,
+                        "Cobro con tarjeta sobre sesión en estado " + sesion.getEstado() + "; devolver el dinero");
+                    sesion.setReembolsoPendiente(true);
                     yield PosTarjetaOnvoService.ResultadoWebhook.FUERA_DE_PLAZO;
                 }
-                completarSiPagoPasarela(sesion.getStripeSessionId());
+                completarPasarela(sesion.getStripeSessionId());
                 yield PosTarjetaOnvoService.ResultadoWebhook.PAGADO;
             }
             case ESPERANDO -> PosTarjetaOnvoService.ResultadoWebhook.NO_PAGADO;
             case DATOS_DISTINTOS -> PosTarjetaOnvoService.ResultadoWebhook.DATOS_DISTINTOS;
             case NO_CONSULTABLE -> PosTarjetaOnvoService.ResultadoWebhook.NO_CONSULTABLE;
         };
+    }
+
+    /** Acción de auditoría: cobro de caja sin venta que hay que devolver (M1 y A1 del PR 927). */
+    public static final String AUDIT_REEMBOLSO_PENDIENTE = "POS_QR_REEMBOLSO_PENDIENTE";
+
+    /**
+     * A1: checkout de caja pagado que no está ligado a ninguna sesión. Si ONVO lo confirma pagado y de caja, se deja
+     * {@code [ALERTA-PAGO]} en el log y en la auditoría (y la bandera de reembolso en la sesión, si existe).
+     */
+    private PosTarjetaOnvoService.ResultadoWebhook alertarCheckoutSinSesion(PosTarjetaOnvoService t, String checkoutId) {
+        Long sesionId = t.sesionPosDeCheckoutHuerfano(checkoutId);
+        if (sesionId == null) return PosTarjetaOnvoService.ResultadoWebhook.NO_ES_POS;
+        PosQrSesion sesion = sesionId > 0 ? posQrRepo.findById(sesionId).orElse(null) : null;
+        Long empresaId = sesion != null && sesion.getEmpresa() != null ? sesion.getEmpresa().getId() : null;
+        registrarReembolsoPendiente(sesion != null ? sesion.getId() : null, empresaId,
+            "Checkout de caja " + com.hotclick.service.OnvoService.enmascarar(checkoutId)
+                + " pagado sin sesión ligada; devolver el dinero");
+        return PosTarjetaOnvoService.ResultadoWebhook.FUERA_DE_PLAZO;
+    }
+
+    /** M1: marca la bandera de reembolso (sin cambiar el estado), deja alerta en el log y registro en auditoría. */
+    private void registrarReembolsoPendiente(Long sesionId, Long empresaId, String detalle) {
+        if (sesionId != null) posQrRepo.marcarSoloReembolsoPendiente(sesionId);
+        log.error("[ALERTA-PAGO] POS QR {}: {}", sesionId, detalle);
+        if (auditoria != null) {
+            auditoria.registrar(AUDIT_REEMBOLSO_PENDIENTE, "POS_QR_SESION", sesionId, empresaId, detalle);
+        }
     }
 
     /** Webhook {@code payment-intent.succeeded}: relee el intent y cierra la venta POS si coincide. */

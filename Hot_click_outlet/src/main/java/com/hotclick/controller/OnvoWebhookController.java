@@ -144,7 +144,9 @@ public class OnvoWebhookController {
                     }
                     // Tarjeta del QR de caja: se relee por GET (monto, moneda, modo) y cierra la venta de la caja.
                     if (posQrVentaService != null) {
-                        var pos = posQrVentaService.confirmarTarjetaOnvoPorWebhook(sessionId);
+                        // A1: con metadata.origen=pos-qr y sin sesión ligada, se relee por GET y queda una alerta guardada.
+                        boolean origenPosQr = "pos-qr".equals(data.path("metadata").path("origen").asText(""));
+                        var pos = posQrVentaService.confirmarTarjetaOnvoPorWebhook(sessionId, origenPosQr);
                         if (pos != null && pos != com.hotclick.service.pos.PosTarjetaOnvoService.ResultadoWebhook.NO_ES_POS) {
                             return respuestaTarjetaPos(pos, type);
                         }

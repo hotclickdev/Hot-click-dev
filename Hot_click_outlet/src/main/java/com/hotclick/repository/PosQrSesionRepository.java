@@ -50,6 +50,28 @@ public interface PosQrSesionRepository extends JpaRepository<PosQrSesion, Long> 
     @Query("UPDATE PosQrSesion s SET s.estado = 'REEMBOLSO_PENDIENTE', s.reembolsoPendiente = true, s.fechaPago = :fecha WHERE s.id = :id AND s.pedidoId IS NULL")
     int marcarReembolsoPendiente(@Param("id") Long id, @Param("fecha") java.time.LocalDateTime fecha);
 
+    /**
+     * A1 (PR 927): liga el id de pasarela (checkout o intent ONVO) solo si la sesión sigue PENDIENTE, sin pedido de
+     * tienda y con el mismo id que se leyó antes de llamar a ONVO ({@code previo}; "" = sin id). Devuelve 0 si otro
+     * pedido concurrente ya lo cambió: quien llama expira o cancela lo que acaba de crear en ONVO.
+     */
+    @org.springframework.transaction.annotation.Transactional
+    @Modifying(flushAutomatically = true)
+    @Query("""
+        UPDATE PosQrSesion s SET s.stripeSessionId = :nuevo, s.metodoPago = :metodo, s.fechaExpiracion = :expira
+        WHERE s.id = :id AND s.estado = 'PENDIENTE' AND s.pedidoId IS NULL
+          AND COALESCE(s.stripeSessionId, '') = :previo""")
+    int ligarPasarelaSiSinCambios(@Param("id") Long id, @Param("previo") String previo, @Param("nuevo") String nuevo,
+                                  @Param("metodo") String metodo, @Param("expira") LocalDateTime expira);
+
+    /**
+     * M1 (PR 927): cobro con tarjeta que llegó cuando la sesión ya estaba cancelada o vencida. Solo marca la bandera
+     * de reembolso (no cambia el estado ni crea venta) para que la caja y soporte lo vean.
+     */
+    @Modifying(flushAutomatically = true)
+    @Query("UPDATE PosQrSesion s SET s.reembolsoPendiente = true WHERE s.id = :id AND s.reembolsoPendiente = false")
+    int marcarSoloReembolsoPendiente(@Param("id") Long id);
+
     /** ALTO 2: suelta la marca de reserva una sola vez; quien recibe 1 devuelve las unidades. */
     @Modifying(flushAutomatically = true)
     @Query("UPDATE PosQrSesion s SET s.stockReservado = false WHERE s.id = :id AND s.stockReservado = true")

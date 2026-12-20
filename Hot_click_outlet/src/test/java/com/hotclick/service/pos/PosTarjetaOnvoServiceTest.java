@@ -50,6 +50,7 @@ class PosTarjetaOnvoServiceTest {
         sesion.setTotal(5000);
         sesion.setFechaExpiracion(AHORA.plusMinutes(30));
         when(repo.findByTokenConEmpresa("tok")).thenReturn(Optional.of(sesion));
+        when(repo.ligarPasarelaSiSinCambios(anyLong(), anyString(), anyString(), any(), any())).thenReturn(1);
     }
 
     @Test
@@ -65,7 +66,8 @@ class PosTarjetaOnvoServiceTest {
         verify(onvo).crearCheckoutSession(eq(5000), anyString(),
             eq("https://tienda.example/pos/pago/tok?resultado=exito"),
             eq("https://tienda.example/pos/pago/tok?resultado=cancelado"), isNull(), anyMap());
-        verify(repo).save(sesion);
+        verify(repo).ligarPasarelaSiSinCambios(eq(7L), eq(""), eq("ONVOCS:cs_1"), eq("TARJETA"), any());
+        verify(repo, never()).save(any());
     }
 
     @Test
@@ -116,9 +118,75 @@ class PosTarjetaOnvoServiceTest {
     void falloAlGuardarExpiraElCheckout() {
         when(onvo.crearCheckoutSession(eq(5000), anyString(), anyString(), anyString(), isNull(), anyMap()))
             .thenReturn(new OnvoService.OnvoCheckoutSession("cs_1", "https://pay.onvo.example/cs_1"));
-        when(repo.save(any())).thenThrow(new IllegalStateException("bd"));
+        when(repo.ligarPasarelaSiSinCambios(anyLong(), anyString(), anyString(), any(), any()))
+            .thenThrow(new IllegalStateException("bd"));
         assertThatThrownBy(() -> svc.iniciar("tok")).isInstanceOf(IllegalStateException.class);
         verify(provider).expirarSesionParaCancelar("cs_1");
+    }
+
+    @Test
+    @DisplayName("A1: dos POST a la vez; el que pierde la comparación expira su checkout en ONVO y responde 409")
+    void carreraPierdeExpiraYResponde409() {
+        when(onvo.crearCheckoutSession(eq(5000), anyString(), anyString(), anyString(), isNull(), anyMap()))
+            .thenReturn(new OnvoService.OnvoCheckoutSession("cs_b", "https://pay.onvo.example/cs_b"));
+        when(repo.ligarPasarelaSiSinCambios(anyLong(), anyString(), anyString(), any(), any())).thenReturn(0);
+        when(provider.expirarSesionParaCancelar("cs_b")).thenReturn(true);
+
+        assertThatThrownBy(() -> svc.iniciar("tok")).hasMessage(PosTarjetaOnvoService.MSG_CONCURRENTE);
+        verify(provider).expirarSesionParaCancelar("cs_b");
+        assertThat(sesion.getStripeSessionId()).isNull();
+    }
+
+    @Test
+    @DisplayName("A1: la comparación usa el id leído antes de llamar a ONVO (reintento compara contra el anterior)")
+    void carreraComparaContraElPrevio() {
+        sesion.setStripeSessionId("ONVOCS:cs_old");
+        when(provider.expirarSesionParaCancelar("cs_old")).thenReturn(true);
+        when(onvo.crearCheckoutSession(eq(5000), anyString(), anyString(), anyString(), isNull(), anyMap()))
+            .thenReturn(new OnvoService.OnvoCheckoutSession("cs_new", "https://pay.onvo.example/cs_new"));
+        svc.iniciar("tok");
+        verify(repo).ligarPasarelaSiSinCambios(eq(7L), eq("ONVOCS:cs_old"), eq("ONVOCS:cs_new"), any(), any());
+    }
+
+    @Test
+    @DisplayName("M4: sesión ligada a un pedido de tienda: 409 y no se crea checkout")
+    void ligadaAPedidoDeTienda() {
+        sesion.setPedidoId(99L);
+        assertThatThrownBy(() -> svc.iniciar("tok")).hasMessage(PosTarjetaOnvoService.MSG_LIGADA_A_PEDIDO);
+        verify(onvo, never()).crearCheckoutSession(anyInt(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("M2: el sondeo relee ONVO a lo sumo una vez por intervalo; el webhook siempre relee")
+    void sondeoConIntervalo() {
+        sesion.setStripeSessionId("ONVOCS:cs_1");
+        doReturn(Map.of("id", "cs_1", "status", "open", "paymentStatus", "unpaid", "mode", "test"))
+            .when(onvo).obtenerCheckoutSession("cs_1");
+        assertThat(svc.leerParaSondeo(sesion)).isEqualTo(PosTarjetaOnvoService.Lectura.ESPERANDO);
+        assertThat(svc.leerParaSondeo(sesion)).isEqualTo(PosTarjetaOnvoService.Lectura.ESPERANDO);
+        verify(onvo, times(1)).obtenerCheckoutSession("cs_1");
+
+        svc.setClock(Clock.fixed(AHORA.plusSeconds(13).atZone(Constants.ZONA_CR).toInstant(), Constants.ZONA_CR));
+        svc.leerParaSondeo(sesion);
+        verify(onvo, times(2)).obtenerCheckoutSession("cs_1");
+        svc.leer(sesion);
+        verify(onvo, times(3)).obtenerCheckoutSession("cs_1");
+    }
+
+    @Test
+    @DisplayName("A1: checkout sin sesión: solo cuenta si ONVO lo da pagado y con origen pos-qr")
+    void checkoutHuerfano() {
+        doReturn(Map.of("id", "cs_x", "paymentStatus", "paid", "metadata", Map.of("origen", "pos-qr", "posQrSesionId", "7")))
+            .when(onvo).obtenerCheckoutSession("cs_x");
+        assertThat(svc.sesionPosDeCheckoutHuerfano("cs_x")).isEqualTo(7L);
+
+        doReturn(Map.of("id", "cs_y", "paymentStatus", "unpaid", "metadata", Map.of("origen", "pos-qr", "posQrSesionId", "7")))
+            .when(onvo).obtenerCheckoutSession("cs_y");
+        assertThat(svc.sesionPosDeCheckoutHuerfano("cs_y")).isNull();
+
+        doReturn(Map.of("id", "cs_z", "paymentStatus", "paid", "metadata", Map.of("origen", "tienda")))
+            .when(onvo).obtenerCheckoutSession("cs_z");
+        assertThat(svc.sesionPosDeCheckoutHuerfano("cs_z")).isNull();
     }
 
     private void checkoutPagado(String modo, long monto, String estadoIntent) {

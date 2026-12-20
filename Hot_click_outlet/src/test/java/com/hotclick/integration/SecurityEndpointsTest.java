@@ -97,6 +97,13 @@ class SecurityEndpointsTest extends BaseIntegrationTest {
                 .isIn(400, 404));
     }
 
+    @Test
+    @DisplayName("POS: /tarjeta-onvo es público pero con token inexistente da 404 (ni 401 ni 500) y no crea checkout")
+    void posQrTarjetaOnvo_tokenInexistente404() throws Exception {
+        mockMvc.perform(post("/api/pos/qr/pago/tokeninexistente99/tarjeta-onvo"))
+            .andExpect(status().isNotFound());
+    }
+
     // ── Endpoints autenticados — requieren JWT válido ─────────────────────────
 
     @Test
