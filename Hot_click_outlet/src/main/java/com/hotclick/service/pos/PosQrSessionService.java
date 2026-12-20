@@ -345,6 +345,12 @@ public class PosQrSessionService {
         if (!exigirEmpresa(sesion).getId().equals(empresaId)) {
             throw new SecurityException("No autorizado");
         }
+        // Ya cerrada sin cobro: nada que cancelar (idempotente para la caja).
+        if ("CANCELADO".equals(sesion.getEstado()) || "EXPIRADO".equals(sesion.getEstado())) return;
+        if (!"PENDIENTE".equals(sesion.getEstado())) {
+            // B1: una sesión PAGADO (con venta) o en reembolso no pasa a CANCELADO.
+            throw new IllegalStateException(MSG_NO_CANCELABLE);
+        }
         if (PosSinpeOnvoService.esIntentOnvo(sesion.getStripeSessionId()) && "PENDIENTE".equals(sesion.getEstado())
                 && (sinpeOnvo == null || !sinpeOnvo.cancelarIntent(sesion))) {
             // Sin cancelar el intent en ONVO la transferencia podría entrar igual: no se da por cancelado.
@@ -379,6 +385,7 @@ public class PosQrSessionService {
     }
 
     public static final String MSG_TARJETA_NO_DISPONIBLE = PosTarjetaOnvoService.MSG_NO_DISPONIBLE;
+    static final String MSG_NO_CANCELABLE = "Este cobro ya no está pendiente; no se puede cancelar.";
 
     public ObjectMapper getMapper() {
         return mapper;
