@@ -328,6 +328,10 @@ public class EmpresaAdminService {
             throw new IllegalArgumentException("Campo tiendaPausada requerido (true o false)");
         }
         Empresa empresa = empresa(id);
+        // V299: mientras el negocio esté suspendido por un recargo de factura, la tienda no se puede reanudar a mano.
+        if (!pausar && empresa.isSuspendidoFactura()) {
+            throw new IllegalArgumentException("La tienda está en pausa por un pago pendiente de recargo de factura. Se reactiva sola al pagarlo.");
+        }
         empresa.setTiendaPausada(pausar);
         empresaRepository.save(empresa);
         auditoriaAdminRegistroService.registrarSiAdmin(

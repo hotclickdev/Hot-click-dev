@@ -43,6 +43,9 @@ public class PedidoService {
     @Autowired private NotificacionEmailService notificacionEmailService;
     /** Correo de pedido entregado al comprador (apagado por defecto). Opcional: algunas pruebas no lo cablean. */
     @Autowired(required = false) private com.hotclick.service.email.EntregaCorreoAviso entregaCorreoAviso;
+    /** V299: cancelar el pedido anula su obligación de factura (si el recargo no se pagó). */
+    @Autowired(required = false) @org.springframework.context.annotation.Lazy
+    private com.hotclick.service.fiscal.obligacion.ObligacionFacturaService obligacionFactura;
     /** Correos de pedido cancelado por la tienda o por HotClick (apagados por defecto). Opcional: algunas pruebas no lo cablean. */
     @Autowired(required = false) private com.hotclick.service.email.EscenariosCorreoAviso escenariosCorreoAviso;
     @Autowired private TelegramService telegramService;
@@ -215,6 +218,9 @@ public class PedidoService {
         }
         pedido = pedidoRepository.save(pedido);
         // S-046: ENVIADO → COMPLETADO también cierra el pedido sin pasar por ENTREGADO; acredita igual (idempotente).
+        if (Constants.PEDIDO_CANCELADO.equals(nuevoEstado) && !mismoEstado && obligacionFactura != null) {
+            obligacionFactura.anularPorPedido(pedido.getId(), "CANCELACION");
+        }
         boolean cierraEntrega = cierraEntrega(nuevoEstado);
         if (cierraEntrega && !mismoEstado && notificacionesPago != null) {
             notificacionesPago.onPedidoEntregado(pedido); // dueño 2026-12-14: el negocio recibe el dinero al entregar
