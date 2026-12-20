@@ -76,9 +76,9 @@ public class EmailLayoutHelper {
              + "<a href=\"" + esc(url) + "\" style=\"color:#1747A8;text-decoration:none;font-weight:700\">" + label + "</a></p>";
     }
 
-    /** Isotipo + wordmark bicolor. Sobre fondo oscuro el rojo sube un paso y «Click» pasa a blanco. */
+    /** Isotipo + wordmark bicolor. Sobre fondo oscuro el rojo sube un paso (Hot: #C9302A sobre claro 5,33:1, #FF6A62 sobre oscuro) y «Click» pasa a blanco. */
     public String wordmark(boolean sobreOscuro) {
-        String hot   = sobreOscuro ? "#F0524A" : "#E73B33";
+        String hot   = sobreOscuro ? "#FF6A62" : "#C9302A";
         String click = sobreOscuro ? "#FFFFFF" : "#1747A8";
         return IMG_SRC + esc(urlSitio("/brand/hotclick-isotipo.png")) + "\" alt=\"HotClick\" width=\"34\" height=\"27\""
              + " style=\"display:inline-block;vertical-align:middle;margin-right:8px;border:0\">"

@@ -3,7 +3,7 @@ import { listaPedidosDesdeRespuesta } from '@/pages/admin/ordenes/ordenesHelpers
 import type { Pedido, ItemPedido } from '@/types/pedido'
 import type { PedidoEmprendedor } from '@/prototipo/emprendedor/types'
 import type { PedidoMock } from '@/prototipo/compartido/mock'
-import { confirmaPagoManual, esRetiroEnTienda, estadoPedidoVendedor, pagaAlRetirar } from './estadoPedidoVendedor'
+import { confirmaPagoManual, esEntregaPropia, esRetiroEnTienda, estadoPedidoVendedor, pagaAlRetirar } from './estadoPedidoVendedor'
 import type { DespachoPaquete } from '@/prototipo/emprendedor/pages/despacho/despachoPaquete'
 
 function lineas(items: ItemPedido[] | undefined): PedidoEmprendedor['productos'] {
@@ -40,6 +40,7 @@ export function aPedidoEmprendedor(p: Pedido): PedidoEmprendedor {
     confirmaPago: confirmaPagoManual(estado, datos),
     pagaAlRetirar: pagaAlRetirar(estadoCrudo, datos),
     retiroEnTienda: esRetiroEnTienda(datos),
+    entregaPropia: esEntregaPropia(datos),
     fecha: String(p.fechaCreacion ?? p.fechaPedido ?? ''),
     direccion: direccionDePedido(p),
     telefono: contacto((p as Pedido & { clienteTel?: unknown }).clienteTel),
@@ -58,6 +59,7 @@ export function aPedidoSeller(p: PedidoEmprendedor): PedidoMock {
     estadoBackend: p.estadoBackend,
     pagaAlRetirar: p.pagaAlRetirar,
     retiroEnTienda: p.retiroEnTienda,
+    entregaPropia: p.entregaPropia,
     fecha: p.fecha,
     direccion: p.direccion,
     telefono: p.telefono,
@@ -115,6 +117,14 @@ export async function despacharPaqueteApi(id: string, numeroGuia: string | null)
  */
 export async function marcarPedidoEntregadoApi(id: string) {
   await orderService.updateStatus(id, 'ENTREGADO')
+}
+
+/**
+ * R-002: «Marcar como entregado» del negocio (retiro en tienda o entrega propia). Va por el endpoint propio, que exige
+ * el método de envío y el rol, y deja la auditoría; el cambio de estado es el mismo que usan comprador, admin y repartidor.
+ */
+export async function marcarEntregadoNegocioApi(id: string) {
+  await orderService.marcarEntregadoNegocio(id)
 }
 
 /** Asigna la guía de Correos: el backend deja el pedido en ENVIADO y avisa al cliente con el seguimiento. */

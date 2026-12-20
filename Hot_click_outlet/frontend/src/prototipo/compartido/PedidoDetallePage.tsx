@@ -7,7 +7,8 @@ import { EncabezadoPagina, Miniatura } from './ui'
 import { useSellerPlan, useSellerRuta } from './SellerPlanContext'
 import { usePedidosEmprendedor } from '@/prototipo/emprendedor/hooks/usePedidosEmprendedor'
 import { cancelarPedidoVendedorApi, confirmarPagoVendedorApi, despacharPaqueteApi, marcarPedidoEntregadoApi } from './pedidosVendedorApi'
-import { entregaEnTienda, mensajeErrorDespacho, puedeCancelar, puedeDespachar } from './estadoPedidoVendedor'
+import { entregaEnTienda, mensajeErrorDespacho, puedeCancelar, puedeDespachar, puedeMarcarEntregado } from './estadoPedidoVendedor'
+import MarcarEntregadoNegocio from './MarcarEntregadoNegocio'
 import { estiloEstadoPedido } from './pedidosListaHelpers'
 import { fechaHoraPedido } from './fechaPedidoVendedor'
 import CampoGuiaCorreos from './CampoGuiaCorreos'
@@ -132,6 +133,7 @@ export default function PedidoDetallePage() {
             plan={plan}
             onConfirmarEnvio={abrirConfirmacion}
             onEntregar={() => void marcarEntregado()}
+            onEntregado={() => navigate(ruta('pedidos'))}
             onConfirmarPago={() => void confirmarPago()}
             onCancelar={() => void cancelarPedido()}
             marcando={marcando}
@@ -184,6 +186,7 @@ function DetallePedidoContenido({
   plan,
   onConfirmarEnvio,
   onEntregar,
+  onEntregado,
   onConfirmarPago,
   onCancelar,
   marcando,
@@ -193,6 +196,7 @@ function DetallePedidoContenido({
   plan: PlanConfig
   onConfirmarEnvio: () => void
   onEntregar: () => void
+  onEntregado: () => void
   onConfirmarPago: () => void
   onCancelar: () => void
   marcando: boolean
@@ -258,6 +262,11 @@ function DetallePedidoContenido({
             <CtaEnvio variante="primario" onClick={onConfirmarEnvio}>
               Confirmar envío
             </CtaEnvio>
+          </div>
+        ) : null}
+        {!entregar && puedeMarcarEntregado(pedido) ? (
+          <div className="mt-3">
+            <MarcarEntregadoNegocio pedidoId={pedido.id} onListo={onEntregado} />
           </div>
         ) : null}
       </div>

@@ -78,7 +78,7 @@
     '.hs-card.on{opacity:1;transform:none}' +
     '.hs-card>div{display:flex;align-items:center;gap:16px;padding:20px 26px;border-radius:24px;background:rgba(11,13,17,.88);box-shadow:0 20px 50px rgba(0,0,0,.45)}' +
     '.hs-card svg{width:clamp(36px,7vw,76px);height:clamp(36px,7vw,76px)}' +
-    '.hs-card .wm{font:800 clamp(22px,3.6vw,40px)/1 var(--display,"Sora",sans-serif);letter-spacing:-.02em}.hs-card .wm .h{color:#F0524A}.hs-card .wm .c{color:#7AA3F2}' +
+    '.hs-card .wm{font:800 clamp(22px,3.6vw,40px)/1 var(--display,"Sora",sans-serif);letter-spacing:-.02em}.hs-card .wm .h{color:#FF6A62}.hs-card .wm .c{color:#7AA3F2}' +
     '.hs-err{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--muted,#9AA1AE)}';
 
   var UI = {
