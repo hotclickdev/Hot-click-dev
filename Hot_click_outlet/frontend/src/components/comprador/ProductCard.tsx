@@ -80,7 +80,7 @@ export default function ProductCard({ product, className = '', priority = false,
         onClick={() => toggleFavorito(product)}
         aria-pressed={esFavorito}
         aria-label={t(esFavorito ? 'comprador.tarjeta.favoritoQuitar' : 'comprador.tarjeta.favoritoAgregar', { nombre })}
-        className={`hc-press absolute right-1.5 top-2 flex size-8 items-center justify-center rounded-full bg-hc-n-0 shadow-[0px_1px_4px_0px_rgba(0,0,0,0.12)] ${esFavorito ? 'text-hc-red-600' : 'text-hc-n-600'}`}
+        className={`hc-press absolute right-1.5 top-2 flex size-8 after:absolute after:left-1/2 after:top-1/2 after:size-11 after:-translate-x-1/2 after:-translate-y-1/2 items-center justify-center rounded-full bg-hc-n-0 shadow-[0px_1px_4px_0px_rgba(0,0,0,0.12)] ${esFavorito ? 'text-hc-red-600' : 'text-hc-n-600'}`}
       >
         <span key={latido.key} className={`flex ${latido.className}`}>
           <IconoFigma src={esFavorito ? favoritoActivo : ICONOS_COMPRADOR.favorito} size={16} />
@@ -113,7 +113,7 @@ export default function ProductCard({ product, className = '', priority = false,
             disabled={agotado}
             aria-label={t(cotizable ? 'comprador.tarjeta.solicitarEncargo' : 'comprador.tarjeta.agregar', { nombre })}
             data-volar={cotizable ? undefined : ''}
-            className="hc-press hc-agregar flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-hc-n-0 disabled:bg-hc-primary-boton-inactivo"
+            className="hc-press hc-agregar relative flex size-8 shrink-0 after:absolute after:left-1/2 after:top-1/2 after:size-11 after:-translate-x-1/2 after:-translate-y-1/2 items-center justify-center rounded-[10px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-hc-n-0 disabled:bg-hc-primary-boton-inactivo"
           >
             <IconoFigma src={ICONOS_COMPRADOR.agregar} size={16} />
           </button>

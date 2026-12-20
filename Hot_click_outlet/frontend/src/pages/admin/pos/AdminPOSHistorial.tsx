@@ -93,7 +93,7 @@ export default function AdminPOSHistorial() {
           </Link>
           <h1 className="text-xl font-bold mt-1" style={{ color: 'var(--hc-text)' }}>{t('pos.historial.title')}</h1>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <ThemeToggle className="min-h-11 min-w-11 flex shrink-0 items-center justify-center" />
           <div className="flex rounded-xl overflow-hidden border" style={{ borderColor: 'var(--hc-border)' }}>
             {FILTROS.map(f => (
