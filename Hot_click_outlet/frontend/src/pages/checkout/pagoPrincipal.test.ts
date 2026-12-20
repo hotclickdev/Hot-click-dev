@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  PAGO_EFECTIVO, PAGO_SINPE, PAGO_TARJETA, contraEntregaDisponible, metodoProximamente, metodoSeleccionable, proveedorDe, sinpeDestinoDesdeConfig, sinpeManualDesdeConfig, tarjetaOnvoDesdeConfig,
+  BACKOFF_CONFIG_PAGO_MS, PAGO_EFECTIVO, PAGO_SINPE, PAGO_TARJETA, configPermitePagar, contraEntregaDisponible, metodoProximamente, metodoSeleccionable, proveedorDe, sinpeDestinoDesdeConfig, sinpeManualDesdeConfig, tarjetaOnvoDesdeConfig,
 } from './pagoPrincipal'
 import { metodosDisponibles } from './metodosPago'
 
@@ -80,5 +80,18 @@ describe('pago solo con ONVO', () => {
 
   it('sin ningún método disponible: se queda el actual (Pagar avisa)', () => {
     expect(metodoSeleccionable(PAGO_SINPE, [PAGO_SINPE, PAGO_TARJETA], false)).toBe(PAGO_SINPE)
+  })
+})
+
+describe('F1-005: config de pago', () => {
+  it('solo permite pagar con la config lista', () => {
+    expect(configPermitePagar('lista')).toBe(true)
+    expect(configPermitePagar('cargando')).toBe(false)
+    expect(configPermitePagar('error')).toBe(false)
+  })
+  it('reintenta como máximo 3 veces con espera corta creciente', () => {
+    expect(BACKOFF_CONFIG_PAGO_MS).toHaveLength(3)
+    expect([...BACKOFF_CONFIG_PAGO_MS]).toEqual([...BACKOFF_CONFIG_PAGO_MS].sort((a, b) => a - b))
+    expect(Math.max(...BACKOFF_CONFIG_PAGO_MS)).toBeLessThanOrEqual(5000)
   })
 })

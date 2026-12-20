@@ -414,10 +414,10 @@ class PedidoServiceTest {
     // ── procesarEnvio ─────────────────────────────────────────────────────────
 
     @Test
-    @DisplayName("procesarEnvio → actualiza costoEnvio y estado ENVIADO")
-    void procesarEnvio_updatesCostoEnvio() {
+    @DisplayName("procesarEnvio → costo igual al cobrado: ok, estado ENVIADO y costo registrado intacto")
+    void procesarEnvio_costoIgualAlCobrado_ok() {
         Pedido pedido = buildPedido(Constants.PEDIDO_PAGADO);
-        pedido.setCostoEnvio(0);
+        pedido.setCostoEnvio(3500);
         when(pedidoRepository.findById(1L)).thenReturn(Optional.of(pedido));
         when(pedidoRepository.save(any())).thenReturn(pedido);
 
@@ -426,6 +426,47 @@ class PedidoServiceTest {
         assertThat(pedido.getCostoEnvio()).isEqualTo(3500);
         assertThat(pedido.getNumeroGuia()).isEqualTo("GU987654321");
         assertThat(pedido.getEstadoPedido()).isEqualTo(Constants.PEDIDO_ENVIADO);
+    }
+
+    @Test
+    @DisplayName("procesarEnvio → sin costo informado: ok y costo registrado intacto")
+    void procesarEnvio_sinCosto_ok() {
+        Pedido pedido = buildPedido(Constants.PEDIDO_PAGADO);
+        pedido.setCostoEnvio(2000);
+        when(pedidoRepository.findById(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.save(any())).thenReturn(pedido);
+
+        service.procesarEnvio(1L, "GU1", null);
+
+        assertThat(pedido.getCostoEnvio()).isEqualTo(2000);
+        assertThat(pedido.getEstadoPedido()).isEqualTo(Constants.PEDIDO_ENVIADO);
+    }
+
+    @Test
+    @DisplayName("procesarEnvio → costo menor al cobrado no cambia el costo registrado")
+    void procesarEnvio_costoMenor_noReemplazaElCobrado() {
+        Pedido pedido = buildPedido(Constants.PEDIDO_PAGADO);
+        pedido.setCostoEnvio(3500);
+        when(pedidoRepository.findById(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.save(any())).thenReturn(pedido);
+
+        service.procesarEnvio(1L, "GU1", 1000);
+
+        assertThat(pedido.getCostoEnvio()).isEqualTo(3500);
+    }
+
+    @ParameterizedTest(name = "procesarEnvio con costo {0} y cobrado {1} → rechaza sin guardar")
+    @CsvSource({"-1,3500", "-5000,0", "3501,3500", "1,0", "9999999,3500"})
+    void procesarEnvio_costoInvalido_rechaza(int informado, int cobrado) {
+        Pedido pedido = buildPedido(Constants.PEDIDO_PAGADO);
+        pedido.setCostoEnvio(cobrado);
+        when(pedidoRepository.findById(1L)).thenReturn(Optional.of(pedido));
+
+        assertThatThrownBy(() -> service.procesarEnvio(1L, "GU1", informado))
+            .isInstanceOf(IllegalArgumentException.class);
+        assertThat(pedido.getCostoEnvio()).isEqualTo(cobrado);
+        assertThat(pedido.getEstadoPedido()).isEqualTo(Constants.PEDIDO_PAGADO);
+        verify(pedidoRepository, never()).save(any());
     }
 
     // ── despacho sin pago confirmado (BUG-02) ─────────────────────────────────
