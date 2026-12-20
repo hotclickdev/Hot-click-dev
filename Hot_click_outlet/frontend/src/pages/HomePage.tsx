@@ -5,7 +5,6 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import MainLayout from '@/layouts/MainLayout'
-import { productService } from '@/services/productService'
 import { negocioService } from '@/services/negocioService'
 import useChatStore from '@/store/chatStore'
 import Chip from '@/components/comprador/Chip'
@@ -18,12 +17,12 @@ import { esFalloServidor, referenciaDelError } from '@/components/comprador/esta
 import PantallaSinConexion from '@/components/comprador/estados/PantallaSinConexion'
 import { esSinConexion } from '@/components/comprador/estados/conexionHelpers'
 import TarjetaInstalarApp from '@/components/comprador/instalar/TarjetaInstalarApp'
-import type { Producto } from '@/types/producto'
 import { navegacionV2Activa } from '@/config/featureFlags'
 import PestanasHome from './home/navegacionV2/PestanasHome'
 import Spinner from '@/components/ui/Spinner'
 import { vistaDeUrl } from './home/navegacionV2/navV2Helpers'
 import HomeSeo from './home/HomeSeo'
+import { useDatosInicio } from './home/compra/useDatosInicio'
 import EncabezadoSeccion from './home/compra/EncabezadoSeccion'
 import TarjetaAsistente from './home/compra/TarjetaAsistente'
 import SeguiDondeLoDejaste from './home/compra/SeguiDondeLoDejaste'
@@ -38,14 +37,7 @@ const VistaProductos = lazy(() => import('./home/navegacionV2/VistaProductos'))
 const VistaExplorar = lazy(() => import('./home/navegacionV2/VistaExplorar'))
 const VistaMarcas = lazy(() => import('./home/marcasV2/VistaMarcas'))
 
-const TAMANO_CATALOGO_HOME = 24
 const VIGENCIA_MS = 60_000
-
-function listaDePagina(data: unknown): Producto[] {
-  if (Array.isArray(data)) return data as Producto[]
-  if (data && typeof data === 'object' && 'content' in data) return (data as { content: Producto[] }).content ?? []
-  return []
-}
 
 /**
  * Hero del inicio (título animado, asistente, destacados y carrusel «Modo descubrir»). Es lo primero al entrar a `/`,
@@ -56,16 +48,7 @@ export function HeroInicio({ conPestanas = false }: { conPestanas?: boolean }) {
   const { t } = useTranslation()
   const abrirChat = useChatStore((s) => s.open)
   const { categorias } = useCategoriasCatalogo()
-  const destacadosQuery = useQuery({
-    queryKey: ['home', 'destacados'],
-    queryFn: () => productService.getDestacados().then((r) => r.data),
-    staleTime: VIGENCIA_MS,
-  })
-  const catalogoQuery = useQuery({
-    queryKey: ['home', 'catalogo', TAMANO_CATALOGO_HOME],
-    queryFn: () => productService.getAll(0, TAMANO_CATALOGO_HOME).then((r) => listaDePagina(r.data)),
-    staleTime: VIGENCIA_MS,
-  })
+  const { destacadosQuery, catalogoQuery } = useDatosInicio()
   const negociosDestacadosQuery = useQuery({
     queryKey: ['home', 'carrusel', 'negocios', MAX_POR_BLOQUE],
     queryFn: () => negocioService.destacados(MAX_POR_BLOQUE).then((r) => (Array.isArray(r.data) ? soloPublicables(r.data) : [])),
@@ -130,16 +113,7 @@ function HomeMarcas({ pestanas }: { pestanas?: ReactNode }) {
   const abrirChat = useChatStore((s) => s.open)
   const { categorias } = useCategoriasCatalogo()
 
-  const destacadosQuery = useQuery({
-    queryKey: ['home', 'destacados'],
-    queryFn: () => productService.getDestacados().then((r) => r.data),
-    staleTime: VIGENCIA_MS,
-  })
-  const catalogoQuery = useQuery({
-    queryKey: ['home', 'catalogo', TAMANO_CATALOGO_HOME],
-    queryFn: () => productService.getAll(0, TAMANO_CATALOGO_HOME).then((r) => listaDePagina(r.data)),
-    staleTime: VIGENCIA_MS,
-  })
+  const { destacadosQuery, catalogoQuery } = useDatosInicio()
 
   const catalogo = catalogoQuery.data ?? []
   const destacados = elegirDestacados(destacadosQuery.data ?? [], catalogo)
