@@ -1144,10 +1144,10 @@
       "tituloRegistra": "Register your",
       "tituloNegocio": "business",
       "subtitulo": "Fill in your details and start selling today.",
-      "consentPrefijo": "By checking this box, I freely, expressly, voluntarily and unequivocally state that I have read and accept the",
+      "consentPrefijo": "By checking this box, I freely, expressly, voluntarily and unequivocally state that I have read the",
       "consentY": "and the",
-      "consentSufijo": "of HotClick.",
-      "consentSufijoArco": "of HotClick. I authorize the processing of my personal data and its transfer to the selling business to coordinate delivery. I know my ARCO rights at",
+      "consentSufijo": "of HotClick. I authorize HotClick to process my personal data to manage my account and my purchases. I consent to my contact and delivery data (name, phone and address) being given to the selling business that must dispatch my order, only to coordinate and carry out delivery and handle the warranty, and to my data being transferred to and processed outside Costa Rica by the payment, email, authentication, cloud storage and artificial intelligence providers described in the Privacy Policy, only for those purposes. I can exercise my rights or withdraw this consent by writing to",
+      "consentSufijoArco": "of HotClick. I authorize HotClick to process my personal data to manage my account and my purchases. I consent to my contact and delivery data (name, phone and address) being given to the selling business that must dispatch my order, only to coordinate and carry out delivery and handle the warranty, and to my data being transferred to and processed outside Costa Rica by the payment, email, authentication, cloud storage and artificial intelligence providers described in the Privacy Policy, only for those purposes. I can exercise my rights or withdraw this consent by writing to",
       "codigoNoEnviadoA": "Could not send the code to",
       "presionaReenviar": ". Press \"Resend code\".",
       "noLlegoReenviar": "Didn't get the code? Resend",
@@ -1156,7 +1156,8 @@
       "hacerDespues": "Do this later",
       "activarPlanTitulo": "Activate your {{plan}} plan",
       "confirmarPago": "Confirm the payment to activate your subscription.",
-      "inscritoHacienda": "Are you registered with Hacienda? *"
+      "inscritoHacienda": "Are you registered with Hacienda? *",
+      "consentSufijoPlazo": "HotClick will resolve my request within a maximum of five (5) business days."
     },
     "invitacion": {
       "titulo": "Team invitation",
@@ -1396,7 +1397,7 @@
         "RETIRO_EN_TIENDA": "Store pickup"
       },
       "envioVariaLinea": "Shipping varies",
-      "consentimiento": "I authorize the processing of my data and its transfer to the seller for the sole purpose of coordinating delivery, in accordance with the",
+      "consentimiento": "I authorize the processing of my data to manage my purchase, its delivery to the selling business that dispatches my order, and its transfer to providers outside Costa Rica (payment, email, authentication, cloud and artificial intelligence), only for those purposes, in accordance with the",
       "consentimientoY": "and the",
       "consentimientoRequerido": "Tick this box to be able to pay.",
       "politicaPrivacidad": "Privacy Policy",
@@ -1679,17 +1680,17 @@
     "reservePoint1": "You can request photos or video of the product via WhatsApp before confirming",
     "reservePoint2": "In the GAM you can arrange to see it in person",
     "warrantyTitle": "Warranty and returns",
-    "warrantySub": "Defect protection (40 days) and withdrawal right (8 business days from payment)",
-    "warrantyBannerTitle": "Product warranty: up to 40 days for defects",
-    "warrantyBannerDesc": "Warranty covers functionality failures or manufacturing defects for up to 40 days from receipt. The withdrawal right is 8 business days from payment confirmation under Law 7472, and the refund returns by the same payment method.",
+    "warrantySub": "Defect protection (40 business days) and withdrawal right (8 business days from delivery)",
+    "warrantyBannerTitle": "Product warranty: 40 business days for defects",
+    "warrantyBannerDesc": "Warranty covers functionality failures or manufacturing defects for 40 business days from delivery. The withdrawal right is 8 business days from delivery under Law 7472, and the refund returns by the same payment method.",
     "days": "days",
     "returnStep1Title": "Report the issue",
-    "returnStep1Desc": "By email to hotclick.cr@gmail.com, within 40 days for warranty or 8 business days from payment for withdrawal. WhatsApp is for questions.",
+    "returnStep1Desc": "By email to hotclick.cr@gmail.com, within 40 business days for warranty or 8 business days from delivery for withdrawal. WhatsApp is for questions.",
     "returnStep2Title": "Document the issue",
     "returnStep2Desc": "Attach photos or a short video showing the problem. This helps us evaluate the case faster.",
     "returnStep3Title": "We resolve it together",
     "returnStep3Desc": "Depending on the case: we coordinate a return, product exchange, or refund. We always look for the best solution.",
-    "warrantyNote": "The 40-day warranty covers functionality failures. The withdrawal right (8 business days from payment confirmation) applies even without a defect, under Law 7472. HotClick coordinates with the seller. Warranty does not cover misuse, drops, liquids, or modifications.",
+    "warrantyNote": "The 40-business-day warranty covers functionality failures. The withdrawal right (8 business days from delivery) applies even without a defect, under Law 7472. HotClick coordinates with the seller. Warranty does not cover misuse, drops, liquids, or modifications.",
     "faqTitle": "Frequently asked questions",
     "faqSub": "Everything we usually get asked",
     "faq1q": "What shipping options do you have?",
@@ -1716,7 +1717,7 @@
     "ctaWa": "Ask via WhatsApp",
     "ctaWaAria": "Ask via WhatsApp",
     "seoTitulo": "How to buy, shipping and warranty — HotClick",
-    "seoDesc": "HotClick buying guide: shipping in Costa Rica, product warranty of up to 40 days for defects and an 8-business-day right of withdrawal from payment confirmation (Law 7472)."
+    "seoDesc": "HotClick buying guide: shipping in Costa Rica, a 40-business-day product warranty for defects and an 8-business-day right of withdrawal from delivery (Law 7472)."
   },
   "common": {
     "loading": "Loading...",
@@ -2794,7 +2795,7 @@
     "errores": {
       "generico": "We could not complete the upload. Try again.",
       "demasiadasSubidas": "You uploaded many files in a row. Try again in a few minutes",
-    "cupoVideos": "You already used all the videos your plan includes.",
+      "cupoVideos": "You already used all the videos your plan includes.",
       "grande": "The file is too large.",
       "videoNoDisponible": "Video upload is not available right now. Try pasting a link."
     },
@@ -2827,7 +2828,7 @@
       "rechazar": "Reject",
       "motivo": "Reason if you reject",
       "contenidoCambio": "The seller changed this content; review it again",
-    "errorDecision": "Could not save the decision.",
+      "errorDecision": "Could not save the decision.",
       "enRevisionConteo": "{{count}} in review"
     }
   },
@@ -3188,7 +3189,11 @@
     "costInputPh": "Shipping cost (4000–20000)",
     "shippingDisplay": "Shipping: {{amount}}",
     "envioZonaDisplay": "{{zona}} zone · {{destino}} · rate {{amount}}",
-    "envioZona": {"GAM": "GAM", "FUERA_GAM": "outside GAM", "EXPRESS": "express"},
+    "envioZona": {
+      "GAM": "GAM",
+      "FUERA_GAM": "outside GAM",
+      "EXPRESS": "express"
+    },
     "guiaSection": "Tracking:",
     "orderDelivered": "Order delivered",
     "orderCancelled": "Order cancelled",
@@ -3838,7 +3843,7 @@
       "sinpeAvisoCajero": "No need to tell the cashier — payment confirms automatically.",
       "sinpeNombre": "Full name",
       "sinpeCedula": "ID number (with dashes)",
-      "sinpeTelefono": "Your SINPE number (8 digits)",
+      "sinpeTelefono": "Your SINPE Móvil number",
       "sinpeRegistrar": "Get SINPE details",
       "sinpeEsperando": "Waiting for ONVO to receive the SINPE…",
       "reportarError": "Report a problem",
@@ -3887,7 +3892,6 @@
       "sinpeTipoAutonoma": "Autonomous institution",
       "sinpeTipoDiplomatico": "Diplomat",
       "sinpeTipoExtranjero": "Foreigner",
-      "sinpeTelefono": "Your SINPE Móvil number",
       "sinpeDatosInvalidos": "Check the ID (format for its type) and your 8-digit SINPE Móvil number.",
       "sinpeCedulaAyuda": "National: 0#-####-####. Corporate: 3-###-######. Resident, diplomat or foreigner: 12 digits, no dashes.",
       "sinpeNoDisponible": "SINPE Móvil is not available right now. Ask the cashier for another payment method."
@@ -4413,8 +4417,6 @@
       "indice": "Contents",
       "indicePosicion": "Contents · {{actual}} of {{total}}",
       "cerrarIndice": "Close contents",
-      "revisionEtiqueta": "Notice:",
-      "revisionTexto": "This text is under legal review and may be updated. If you have questions about a specific case, write to us before you buy.",
       "avisoIdioma": "This document is available in Spanish; the Spanish version is the legally binding one.",
       "masInfo": "More legal information",
       "volverArriba": "Back to top",
@@ -4429,17 +4431,20 @@
         "ogTitulo": "Terms and Conditions — HotClick",
         "pregunta": "Questions about these terms?",
         "secciones": {
-          "naturaleza": "Legal Nature of the Platform",
+          "naturaleza": "Nature of the Platform",
+          "identificacion": "Identification and Contact",
           "capacidad": "Legal Capacity and Registration",
+          "compras": "Purchases, Prices, Delivery and Product Condition",
           "comisiones": "Economic Terms and Commissions (Sellers)",
-          "responsabilidad": "Limitation of Liability",
-          "pagos": "Payment Processing and Indemnity for Banking Data",
+          "responsabilidad": "Liability",
+          "pagos": "Payment Processing",
           "retracto": "Withdrawal, returns and warranty",
+          "reclamos": "Claims and Consumer Support",
           "propiedad": "Intellectual Property",
-          "modificacion": "Changes to the Terms",
-          "cookies": "Cookie Policy and Local Storage",
+          "conducta": "Content and Conduct on the Platform",
           "ia": "Artificial intelligence assistants",
-          "jurisdiccion": "Jurisdiction and Applicable Law"
+          "modificacion": "Changes to the Terms",
+          "jurisdiccion": "Applicable Law and Disputes"
         }
       },
       "privacidad": {
@@ -4452,14 +4457,18 @@
         "pregunta": "Do you want to exercise your ARCO rights?",
         "secciones": {
           "responsable": "Identity of the Data Controller",
-          "datos": "Data Categories and Purpose of Processing",
-          "transferencia": "Express Transfer of Data to Third-Party Processors",
-          "arco": "How to Exercise ARCO Rights",
+          "datos": "Data Collected and Purposes",
+          "consentimiento": "Consent",
+          "transferencia": "Who Receives the Data",
+          "exterior": "Data Outside Costa Rica",
+          "derechos": "User Rights",
           "cookies": "Cookies and Similar Technologies",
           "retencion": "Data Retention",
           "seguridad": "Security",
           "menores": "Minors",
-          "ia": "Artificial intelligence assistants"
+          "ia": "Artificial intelligence assistants",
+          "cambios": "Changes to this Policy",
+          "autoridad": "Supervisory Authority"
         }
       },
       "cookies": {
@@ -4482,17 +4491,18 @@
         "encabezado": "Return policy",
         "subtitulo": "Law No. 7472 · Costa Rica · Last updated: {{fecha}}",
         "seoTitulo": "Return policy — HotClick Costa Rica",
-        "seoDesc": "You have 8 business days from payment confirmation to withdraw from your purchase. Learn about HotClick's return and exchange process.",
-        "ogDesc": "8 business days from payment confirmation to withdraw. Refunds go back to the same payment method.",
+        "seoDesc": "You have 8 business days from delivery to withdraw from your purchase and a 40-business-day warranty. Learn about HotClick's return, exchange and refund process.",
+        "ogDesc": "8 business days from delivery to withdraw. Refunds go back to the same payment method.",
         "pregunta": "Having a problem with your order?",
         "secciones": {
           "resumen": "Policy Summary",
-          "aplica": "When does a return apply?",
-          "noAplica": "When does a return NOT apply?",
-          "proceso": "Return Process",
+          "definiciones": "Definitions",
+          "retracto": "Right of Withdrawal",
+          "garantia": "Warranty",
+          "cambios": "Other Returns and Exchanges",
           "reembolsos": "Refunds",
           "envioDevolucion": "Return Shipping Costs",
-          "contacto": "Need Help?"
+          "contacto": "Claims, Authorities and Contact"
         }
       }
     },
@@ -4751,7 +4761,7 @@
     "serviciosTitle": "HOT Services",
     "serviciosDetalle": "We search for your product, warranty and in-store requests",
     "garantiaTitle": "Warranty and returns",
-    "garantiaDetalle": "Up to 40 days of warranty, 7 days to return",
+    "garantiaDetalle": "40 business days of warranty, 8 business days to withdraw",
     "enviosTitle": "Shipping",
     "enviosDetalle": "Coverage areas, times and rates",
     "faqTitle": "Frequently asked questions",
@@ -5355,7 +5365,10 @@
       "titulo": "Card saved",
       "detalle": "Done, your card is saved. Nothing is charged during your trial: you have {{dias}} left."
     },
-    "banner": {"esperaCupo": "Your business is waiting for us to approve your Emprendedor slot. We will let you know as soon as it is ready; meanwhile nothing is charged.", "verEstado": "View status"},
+    "banner": {
+      "esperaCupo": "Your business is waiting for us to approve your Emprendedor slot. We will let you know as soon as it is ready; meanwhile nothing is charged.",
+      "verEstado": "View status"
+    },
     "simulada": {
       "titulo": "Simulated card (test mode)",
       "detalle": "This environment does not use real ONVO, so no card was saved."
@@ -5528,11 +5541,26 @@
     "rolDe": "Role of {{nombre}}"
   },
   "equipoRoles": {
-    "PROPIETARIO": { "label": "Owner", "desc": "The whole business: plan, money, tax details and team" },
-    "ADMIN": { "label": "Employee · administrator", "desc": "Same as an Employee, plus changing the store's visibility" },
-    "EDITOR": { "label": "Employee", "desc": "Sells at the register, handles orders and manages products and stock. Can't see your plan, your money or the team" },
-    "LECTOR": { "label": "Employee · read only", "desc": "Views orders, products and stock without changing anything" },
-    "CAJERO": { "label": "Employee · register only", "desc": "Only takes payments at the register (POS)" }
+    "PROPIETARIO": {
+      "label": "Owner",
+      "desc": "The whole business: plan, money, tax details and team"
+    },
+    "ADMIN": {
+      "label": "Employee · administrator",
+      "desc": "Same as an Employee, plus changing the store's visibility"
+    },
+    "EDITOR": {
+      "label": "Employee",
+      "desc": "Sells at the register, handles orders and manages products and stock. Can't see your plan, your money or the team"
+    },
+    "LECTOR": {
+      "label": "Employee · read only",
+      "desc": "Views orders, products and stock without changing anything"
+    },
+    "CAJERO": {
+      "label": "Employee · register only",
+      "desc": "Only takes payments at the register (POS)"
+    }
   },
   "abrirNegocioCuenta": {
     "titulo": "Do you have a business?",
