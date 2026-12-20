@@ -195,7 +195,7 @@ function BuscadorEscritorio({ onBuscarConFoto, simple = false }: HeaderEscritori
           onFocus={() => setAbierto(true)}
           placeholder={t(simple ? 'encabezadoV2.buscador' : 'comprador.header.buscadorDesktop')}
           aria-label={t('comprador.header.buscar')}
-          aria-controls="resultados-busqueda"
+          aria-controls={visible ? 'resultados-busqueda' : undefined}
           className={`hc-input-libre min-w-px flex-1 truncate bg-transparent text-hc-n-900 placeholder:text-hc-n-500 focus:outline-none [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden ${simple ? 'py-[6px] text-[13px]' : 'text-[14px]'}`}
         />
         <button

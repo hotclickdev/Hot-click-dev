@@ -77,7 +77,7 @@ export default function ActivarPlanPage() {
   if (!planQuery) return <Navigate to="/registro-empresa" replace />
 
   return (
-    <div className="min-h-screen flex flex-col items-center" style={{ fontFamily: 'var(--hc-font-text)', background: 'var(--hc-bg)' }}>
+    <main id="main-content" className="min-h-screen flex flex-col items-center" style={{ fontFamily: 'var(--hc-font-text)', background: 'var(--hc-bg)' }}>
       <div className="flex items-center justify-between w-full px-6 py-4" style={{ borderBottom: '1px solid var(--hc-border)' }}>
         <Link to="/" className="flex items-center gap-2.5" style={{ textDecoration: 'none' }}>
           <HotClickMark size={28} className="shrink-0" />
@@ -162,6 +162,6 @@ export default function ActivarPlanPage() {
           Continuar y pagar después
         </Link>
       </div>
-    </div>
+    </main>
   )
 }
