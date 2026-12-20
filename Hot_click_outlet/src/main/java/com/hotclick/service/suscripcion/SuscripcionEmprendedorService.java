@@ -74,8 +74,15 @@ public class SuscripcionEmprendedorService {
     /** Cuerpo del job diario. Cada negocio en su propia transacción corta: un fallo no afecta a los demás. */
     public Resultado procesar() {
         SuscripcionEmprendedorConfig cfg = lector.leer();
-        if (!cfg.enabled()) return new Resultado(0, 0);
         LocalDate hoy = hoy();
+        if (!cfg.enabled()) {
+            if (cfg.encendidoDesde() != null) lector.limpiarEncendido(); // un encendido futuro vuelve a avisar
+            return new Resultado(0, 0);
+        }
+        if (cfg.encendidoDesde() == null) { // primera corrida con el interruptor encendido
+            lector.marcarEncendido(hoy);
+            cfg = cfg.conEncendidoDesde(hoy);
+        }
         int iniciados = 0;
         int exigidos = 0;
         for (Long id : repo.idsSinCobroIniciado()) {
@@ -106,7 +113,7 @@ public class SuscripcionEmprendedorService {
      */
     public int diasGratisParaAlta(Empresa e) {
         if (e == null || !activo() || e.getSuscripcionEmprendedorCobroDesde() == null) return -1;
-        return SuscripcionEmprendedorPolicy.diasGratisRestantes(e, hoy());
+        return SuscripcionEmprendedorPolicy.diasHastaPrimerCobro(e, hoy());
     }
 
     /**
@@ -121,7 +128,7 @@ public class SuscripcionEmprendedorService {
         LocalDate hoy = hoy();
         // «Solo cuando cobran»: nada hasta que el job escribió cobro_desde, ni a quien nunca se cobrará.
         LocalDate desde = e.getSuscripcionEmprendedorCobroDesde();
-        if (desde == null || hoy.isBefore(desde) || !seCobrara(empresaId)) return null;
+        if (desde == null || !seCobrara(empresaId)) return null;
         // precioPublicoUsd es legado en el nombre: con moneda CRC el monto está en colones (se exige abajo).
         Optional<BigDecimal> publicado = precios.precioPublicoUsd(PLAN);
         boolean enCrc = precios.monedaPublica().filter("CRC"::equals).isPresent();
@@ -133,6 +140,7 @@ public class SuscripcionEmprendedorService {
         m.put("montoCrc", cfg.montoCrc());
         m.put("moneda", "CRC");
         m.put("cobroDesde", desde);
+        m.put("yaCobra", !hoy.isBefore(desde)); // false = aviso previo: «se cobrará desde» esa fecha
         int gratis = SuscripcionEmprendedorPolicy.diasGratisRestantes(e, hoy);
         if (gratis > 0) {
             m.put("diasGratisRestantes", gratis);
@@ -141,8 +149,8 @@ public class SuscripcionEmprendedorService {
         return m;
     }
 
-    /** Quien ya tiene suscripción vigente o tuvo PYME/NEGOCIO_PLUS nunca se cobra por esta vía: tampoco se le avisa. */
+    /** Quien ya tiene suscripción vigente no se cobra por esta vía (ya paga): tampoco se le avisa. */
     private boolean seCobrara(Long id) {
-        return suscripcionRepo.findActivaByEmpresaId(id).isEmpty() && !suscripcionRepo.tuvoPlanDePago(id);
+        return suscripcionRepo.findActivaByEmpresaId(id).isEmpty();
     }
 }

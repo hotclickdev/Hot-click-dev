@@ -56,7 +56,7 @@ class SuscripcionEmprendedorServiceTest {
     }
 
     private void config(boolean on, boolean exigir) {
-        when(lector.leer()).thenReturn(new SuscripcionEmprendedorConfig(on, 5000, 30, 10, exigir));
+        when(lector.leer()).thenReturn(new SuscripcionEmprendedorConfig(on, 5000, 30, 10, exigir, 30, hoy.minusDays(365)));
     }
 
     @Test
@@ -93,16 +93,86 @@ class SuscripcionEmprendedorServiceTest {
     }
 
     @Test
-    void nuncaCobraAQuienYaTieneSuscripcionVigenteOHistorialDePago() {
+    void nuncaProgramaAQuienYaTieneSuscripcionVigente() {
         config(true, false);
-        when(repo.idsSinCobroIniciado()).thenReturn(List.of(1L, 2L));
+        when(repo.idsSinCobroIniciado()).thenReturn(List.of(1L));
         when(empresaRepo.findByIdForUpdate(1L)).thenReturn(Optional.of(emprendedor(1L, hoy.minusDays(60))));
-        when(empresaRepo.findByIdForUpdate(2L)).thenReturn(Optional.of(emprendedor(2L, hoy.minusDays(60))));
         when(subRepo.findActivaByEmpresaId(1L)).thenReturn(Optional.of(new Suscripcion()));
-        when(subRepo.findActivaByEmpresaId(2L)).thenReturn(Optional.empty());
-        when(subRepo.tuvoPlanDePago(2L)).thenReturn(true);
         assertEquals(0, servicio.procesar().iniciados());
         verify(repo, never()).marcarInicioCobro(any(), any(), any());
+    }
+
+    @Test
+    void quienBajoDePymeOPlusSiPagaPeroSinDiasGratis() {
+        config(true, false);
+        when(repo.idsSinCobroIniciado()).thenReturn(List.of(2L));
+        when(empresaRepo.findByIdForUpdate(2L)).thenReturn(Optional.of(emprendedor(2L, hoy.minusDays(60))));
+        when(subRepo.findActivaByEmpresaId(2L)).thenReturn(Optional.empty());
+        when(subRepo.tuvoPlanDePago(2L)).thenReturn(true);
+        when(repo.marcarInicioCobro(any(), any(), any())).thenReturn(1);
+        assertEquals(1, servicio.procesar().iniciados());
+        verify(repo).marcarInicioCobro(2L, hoy, null); // paga desde hoy, sin gratis
+    }
+
+    @Test
+    void reRegistroConLaMismaCedulaNoRecibeGraciaNiDiasGratis() {
+        config(true, false);
+        Empresa nueva = emprendedor(3L, hoy.minusDays(2)); // solo 2 días de alta: sin repetición no se programaría
+        nueva.setRucCedula("3-101-123456");
+        when(repo.idsSinCobroIniciado()).thenReturn(List.of(3L));
+        when(empresaRepo.findByIdForUpdate(3L)).thenReturn(Optional.of(nueva));
+        when(subRepo.findActivaByEmpresaId(3L)).thenReturn(Optional.empty());
+        when(repo.identificacionesDeUsuarios(3L)).thenReturn(List.of("112340567"));
+        when(repo.otrosNegociosConCedulaConBeneficio(eq(3L), any(), any())).thenReturn(1L);
+        when(repo.marcarInicioCobro(any(), any(), any())).thenReturn(1);
+        assertEquals(1, servicio.procesar().iniciados());
+        verify(repo).marcarInicioCobro(3L, hoy, null);
+    }
+
+    @Test
+    void sinCedulaOSinCoincidenciaSiRecibeElBeneficio() {
+        config(true, false);
+        Empresa nueva = emprendedor(3L, hoy.minusDays(2));
+        when(repo.idsSinCobroIniciado()).thenReturn(List.of(3L));
+        when(empresaRepo.findByIdForUpdate(3L)).thenReturn(Optional.of(nueva));
+        when(repo.identificacionesDeUsuarios(3L)).thenReturn(List.of());
+        assertEquals(0, servicio.procesar().iniciados()); // sin cédula no hay vínculo: sigue su mes de gracia
+        nueva.setRucCedula("3-101-123456");
+        when(repo.otrosNegociosConCedulaConBeneficio(eq(3L), any(), any())).thenReturn(0L);
+        when(repo.otrosPropietariosConBeneficio(eq(3L), any(), any())).thenReturn(0L);
+        assertEquals(0, servicio.procesar().iniciados());
+        verify(repo, never()).marcarInicioCobro(any(), any(), any());
+    }
+
+    @Test
+    void antiguoSeProgramaAlEncenderConFechaFuturaYAvisoPrevio() {
+        // primera corrida con el interruptor encendido: la config aún no tiene fecha de encendido
+        when(lector.leer()).thenReturn(new SuscripcionEmprendedorConfig(true, 5000, 30, 10, false, 30, null));
+        Empresa antigua = emprendedor(4L, hoy.minusDays(400));
+        when(repo.idsSinCobroIniciado()).thenReturn(List.of(4L));
+        when(empresaRepo.findByIdForUpdate(4L)).thenReturn(Optional.of(antigua));
+        when(subRepo.findActivaByEmpresaId(4L)).thenReturn(Optional.empty());
+        when(repo.marcarInicioCobro(any(), any(), any())).thenReturn(1);
+        assertEquals(1, servicio.procesar().iniciados());
+        verify(lector).marcarEncendido(hoy);
+        verify(repo).marcarInicioCobro(4L, hoy.plusDays(30), hoy.plusDays(39)); // cobra +30 días; 10 gratis desde ahí
+        // el aviso ya muestra la fecha futura y que aún no cobra
+        antigua.setSuscripcionEmprendedorCobroDesde(hoy.plusDays(30));
+        antigua.setSuscripcionEmprendedorGratisHasta(hoy.plusDays(39));
+        when(lector.leer()).thenReturn(new SuscripcionEmprendedorConfig(true, 5000, 30, 10, false, 30, hoy));
+        when(empresaRepo.findById(4L)).thenReturn(Optional.of(antigua));
+        Map<String, Object> a = servicio.aviso(4L);
+        assertEquals(hoy.plusDays(30), a.get("cobroDesde"));
+        assertEquals(false, a.get("yaCobra"));
+        assertEquals(10, a.get("diasGratisRestantes"));
+    }
+
+    @Test
+    void alApagarseSeBorraLaFechaDeEncendido() {
+        when(lector.leer()).thenReturn(new SuscripcionEmprendedorConfig(false, 5000, 30, 10, false, 30, hoy.minusDays(3)));
+        servicio.procesar();
+        verify(lector).limpiarEncendido();
+        verifyNoInteractions(repo);
     }
 
     @Test
@@ -165,14 +235,11 @@ class SuscripcionEmprendedorServiceTest {
     }
 
     @Test
-    void avisoNoSeMuestraAQuienNuncaSeCobrara() {
+    void avisoNoSeMuestraAQuienYaPaga() {
         config(true, false);
         Empresa e = emprendedor(1L, hoy.minusDays(90));
         e.setSuscripcionEmprendedorCobroDesde(hoy.minusDays(1));
         when(empresaRepo.findById(1L)).thenReturn(Optional.of(e));
-        when(subRepo.tuvoPlanDePago(1L)).thenReturn(true);
-        assertNull(servicio.aviso(1L));
-        when(subRepo.tuvoPlanDePago(1L)).thenReturn(false);
         when(subRepo.findActivaByEmpresaId(1L)).thenReturn(Optional.of(new Suscripcion()));
         assertNull(servicio.aviso(1L));
     }

@@ -29,4 +29,26 @@ public interface SuscripcionEmprendedorRepository extends Repository<Empresa, Lo
     @Query("UPDATE Empresa e SET e.suscripcionEmprendedorCobroDesde = :desde, e.suscripcionEmprendedorGratisHasta = :hasta "
          + "WHERE e.id = :id AND e.suscripcionEmprendedorCobroDesde IS NULL")
     int marcarInicioCobro(@Param("id") Long id, @Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta);
+
+    /** Cédulas (empresa) y identificaciones (usuarios) de un negocio, para detectar re-registros del mismo dueño. */
+    @Query("SELECT u.identificacion FROM Usuario u WHERE u.empresa.id = :id AND u.identificacion IS NOT NULL")
+    List<String> identificacionesDeUsuarios(@Param("id") Long id);
+
+    /**
+     * Otros negocios con alguna de esas cédulas que ya usaron el beneficio: cobro ya iniciado, o Emprendedor aprobado
+     * antes (su mes de gracia ya corre). Solo cuenta; nunca devuelve ni registra la cédula.
+     */
+    @Query("SELECT COUNT(o) FROM Empresa o WHERE o.id <> :id AND (REPLACE(REPLACE(o.rucCedula, '-', ''), ' ', '') IN :claves "
+         + "OR REPLACE(REPLACE(o.cedulaFiscal, '-', ''), ' ', '') IN :claves "
+         + "OR REPLACE(REPLACE(o.cedulaJuridica, '-', ''), ' ', '') IN :claves) AND (o.suscripcionEmprendedorCobroDesde IS NOT NULL "
+         + "OR (o.planSaas = 'EMPRENDEDOR' AND o.fechaAprobacion < :alta))")
+    long otrosNegociosConCedulaConBeneficio(@Param("id") Long id, @Param("claves") java.util.Collection<String> claves,
+                                            @Param("alta") java.time.LocalDateTime alta);
+
+    /** Igual, pero por la identificación del propietario (usuario) de otros negocios. */
+    @Query("SELECT COUNT(u) FROM Usuario u WHERE REPLACE(REPLACE(u.identificacion, '-', ''), ' ', '') IN :claves AND u.empresa IS NOT NULL "
+         + "AND u.empresa.id <> :id AND (u.empresa.suscripcionEmprendedorCobroDesde IS NOT NULL "
+         + "OR (u.empresa.planSaas = 'EMPRENDEDOR' AND u.empresa.fechaAprobacion < :alta))")
+    long otrosPropietariosConBeneficio(@Param("id") Long id, @Param("claves") java.util.Collection<String> claves,
+                                       @Param("alta") java.time.LocalDateTime alta);
 }

@@ -64,6 +64,10 @@ public class ConfigFiscal {
     private Integer suscripcionEmprendedorDiasGratis = 10;
     @Column(name = "suscripcion_emprendedor_exigir_pago", nullable = false, columnDefinition = "boolean default false")
     private boolean suscripcionEmprendedorExigirPago;
+    @Column(name = "suscripcion_emprendedor_aviso_previo_dias", nullable = false, columnDefinition = "integer default 30")
+    private Integer suscripcionEmprendedorAvisoPrevioDias = 30;
+    @Column(name = "suscripcion_emprendedor_encendido_desde")
+    private java.time.LocalDate suscripcionEmprendedorEncendidoDesde;
 
     public Boolean getOnvoCobroANombreNegocio() { return onvoCobroANombreNegocio; }
     public Boolean getOnvoEnlacesPago() { return onvoEnlacesPago; }

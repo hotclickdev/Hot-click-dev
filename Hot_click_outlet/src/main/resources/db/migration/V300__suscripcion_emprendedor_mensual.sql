@@ -7,6 +7,8 @@ ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS suscripcion_empr
 ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS suscripcion_emprendedor_dias_gracia INTEGER NOT NULL DEFAULT 30;
 ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS suscripcion_emprendedor_dias_gratis INTEGER NOT NULL DEFAULT 10;
 ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS suscripcion_emprendedor_exigir_pago BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS suscripcion_emprendedor_aviso_previo_dias INTEGER NOT NULL DEFAULT 30;
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS suscripcion_emprendedor_encendido_desde DATE;
 
 -- Por negocio: fecha en que empezo a cobrarse (una sola vez) y ultimo dia gratis (una sola vez).
 ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS suscripcion_emprendedor_cobro_desde DATE;

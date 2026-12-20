@@ -10,6 +10,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class SuscripcionEmprendedorPolicyTest {
 
+    private static final SuscripcionEmprendedorConfig CFG = new SuscripcionEmprendedorConfig(true, 5000, 30, 10, false);
+
     private static Empresa emprendedor(LocalDate alta) {
         Empresa e = new Empresa();
         e.setPlanSaas("EMPRENDEDOR");
@@ -22,10 +24,10 @@ class SuscripcionEmprendedorPolicyTest {
     @Test
     void mesDeGraciaDia29NoCobraDia30SiDia31SiYAntesNo() {
         Empresa e = emprendedor(LocalDate.of(2026, 1, 31)); // enero de 31 días: no depende del largo del mes
-        assertFalse(SuscripcionEmprendedorPolicy.debeEmpezarCobro(e, LocalDate.of(2026, 1, 31).plusDays(29), 30));
-        assertTrue(SuscripcionEmprendedorPolicy.debeEmpezarCobro(e, LocalDate.of(2026, 1, 31).plusDays(30), 30));
-        assertTrue(SuscripcionEmprendedorPolicy.debeEmpezarCobro(e, LocalDate.of(2026, 1, 31).plusDays(31), 30));
-        assertFalse(SuscripcionEmprendedorPolicy.debeEmpezarCobro(e, LocalDate.of(2026, 1, 30), 30));
+        assertFalse(SuscripcionEmprendedorPolicy.debeProgramarCobro(e, LocalDate.of(2026, 1, 31).plusDays(29), CFG, false));
+        assertTrue(SuscripcionEmprendedorPolicy.debeProgramarCobro(e, LocalDate.of(2026, 1, 31).plusDays(30), CFG, false));
+        assertTrue(SuscripcionEmprendedorPolicy.debeProgramarCobro(e, LocalDate.of(2026, 1, 31).plusDays(31), CFG, false));
+        assertFalse(SuscripcionEmprendedorPolicy.debeProgramarCobro(e, LocalDate.of(2026, 1, 30), CFG, false));
     }
 
     @Test
@@ -33,7 +35,7 @@ class SuscripcionEmprendedorPolicyTest {
         Empresa e = emprendedor(LocalDate.of(2026, 2, 1));
         e.setFechaAprobacion(null);
         assertNull(SuscripcionEmprendedorPolicy.cobroCorrespondeDesde(e, 30));
-        assertFalse(SuscripcionEmprendedorPolicy.debeEmpezarCobro(e, LocalDate.of(2030, 1, 1), 30)); // fail-closed
+        assertFalse(SuscripcionEmprendedorPolicy.debeProgramarCobro(e, LocalDate.of(2030, 1, 1), CFG, false)); // fail-closed
         e.setFechaRegistro(LocalDateTime.of(2026, 2, 1, 8, 0));
         assertEquals(LocalDate.of(2026, 3, 3), SuscripcionEmprendedorPolicy.cobroCorrespondeDesde(e, 30));
     }
@@ -59,7 +61,7 @@ class SuscripcionEmprendedorPolicyTest {
     void cobroYaIniciadoNoSeReinicia() {
         Empresa e = emprendedor(LocalDate.of(2026, 1, 1));
         e.setSuscripcionEmprendedorCobroDesde(LocalDate.of(2026, 2, 1));
-        assertFalse(SuscripcionEmprendedorPolicy.debeEmpezarCobro(e, LocalDate.of(2026, 6, 1), 30));
+        assertFalse(SuscripcionEmprendedorPolicy.debeProgramarCobro(e, LocalDate.of(2026, 6, 1), CFG, false));
     }
 
     @Test
@@ -104,5 +106,51 @@ class SuscripcionEmprendedorPolicyTest {
         assertEquals(60, c.diasGratis());
         assertFalse(new SuscripcionEmprendedorConfig(true, 0, 30, 10, false).enabled());
         assertFalse(SuscripcionEmprendedorConfig.APAGADA.enabled());
+    }
+
+    @Test
+    void antiguoCobraDesdeEncendidoMasAvisoPrevioYSeProgramaDeInmediato() {
+        LocalDate encendido = LocalDate.of(2026, 6, 1);
+        SuscripcionEmprendedorConfig cfg = CFG.conEncendidoDesde(encendido);
+        Empresa antigua = emprendedor(LocalDate.of(2025, 1, 10)); // alta muy anterior: su mes de gracia ya pasó
+        assertTrue(SuscripcionEmprendedorPolicy.esAntigua(antigua, cfg));
+        assertTrue(SuscripcionEmprendedorPolicy.debeProgramarCobro(antigua, encendido, cfg, false)); // aviso ya
+        assertEquals(LocalDate.of(2026, 7, 1), SuscripcionEmprendedorPolicy.cobroProgramado(antigua, cfg, false)); // +30
+        // alta 10 días antes del encendido: su gracia vence después del aviso previo? (alta+30 = 5 jun < 1 jul) manda el aviso
+        Empresa reciente = emprendedor(encendido.minusDays(10));
+        assertEquals(LocalDate.of(2026, 7, 1), SuscripcionEmprendedorPolicy.cobroProgramado(reciente, cfg, false));
+        // aviso previo de 0 días: manda la gracia propia si es posterior
+        SuscripcionEmprendedorConfig sinAviso = new SuscripcionEmprendedorConfig(true, 5000, 30, 10, false, 0, encendido);
+        assertEquals(encendido, SuscripcionEmprendedorPolicy.cobroProgramado(antigua, sinAviso, false));
+    }
+
+    @Test
+    void nuevoDespuesDelEncendidoSigueSuMesDeGraciaYNoSeProgramaAntes() {
+        LocalDate encendido = LocalDate.of(2026, 6, 1);
+        SuscripcionEmprendedorConfig cfg = CFG.conEncendidoDesde(encendido);
+        Empresa nueva = emprendedor(encendido.plusDays(5));
+        assertFalse(SuscripcionEmprendedorPolicy.esAntigua(nueva, cfg));
+        assertFalse(SuscripcionEmprendedorPolicy.debeProgramarCobro(nueva, encendido.plusDays(5 + 29), cfg, false));
+        assertTrue(SuscripcionEmprendedorPolicy.debeProgramarCobro(nueva, encendido.plusDays(5 + 30), cfg, false));
+    }
+
+    @Test
+    void repetidoNoTieneMesDeGraciaYSeProgramaDeInmediato() {
+        Empresa nueva = emprendedor(LocalDate.of(2026, 6, 10));
+        assertTrue(SuscripcionEmprendedorPolicy.debeProgramarCobro(nueva, LocalDate.of(2026, 6, 10), CFG, true));
+        assertEquals(LocalDate.of(2026, 6, 10), SuscripcionEmprendedorPolicy.cobroProgramado(nueva, CFG, true));
+    }
+
+    @Test
+    void diasGratisParaMostrarYParaOnvoAntesDeLaFechaDeCobro() {
+        Empresa e = emprendedor(LocalDate.of(2025, 1, 1));
+        LocalDate desde = LocalDate.of(2026, 7, 1);
+        e.setSuscripcionEmprendedorCobroDesde(desde);
+        e.setSuscripcionEmprendedorGratisHasta(desde.plusDays(9));
+        LocalDate hoy = LocalDate.of(2026, 6, 10); // aviso previo
+        assertEquals(10, SuscripcionEmprendedorPolicy.diasGratisRestantes(e, hoy)); // se muestran los 10 completos
+        // ONVO: el primer cobro solo después del último día gratis, nunca antes de la fecha de cobro
+        assertEquals(30, SuscripcionEmprendedorPolicy.diasHastaPrimerCobro(e, hoy));
+        assertFalse(SuscripcionEmprendedorPolicy.gratisTerminado(e, hoy));
     }
 }

@@ -40,24 +40,50 @@ public class SuscripcionEmprendedorCobroTx {
     }
 
     /**
-     * Marca el inicio de cobro (una sola vez). cobro_desde = el día que corresponde, pero nunca anterior a hoy (si el
-     * interruptor se enciende tarde, los días gratis arrancan hoy y no ya vencidos).
+     * Programa el cobro (una sola vez). Nuevo: alta + gracia, nunca anterior a hoy. Antiguo: encendido + aviso previo
+     * (se escribe ya, para que el aviso muestre la fecha futura). Sin días gratis (y sin mes de gracia) si otro negocio
+     * de la misma cédula ya usó el beneficio; sin días gratis si ya tuvo Emprendedor activado o un plan de pago
+     * (esos SÍ pagan). Nunca a quien ya tiene suscripción vigente.
      */
     @Transactional
     public boolean iniciarCobro(Long id, LocalDate hoy, SuscripcionEmprendedorConfig cfg) {
         Empresa e = empresaRepo.findByIdForUpdate(id).orElse(null);
-        if (e == null || !SuscripcionEmprendedorPolicy.debeEmpezarCobro(e, hoy, cfg.diasGracia())) return false;
-        if (suscripcionRepo.findActivaByEmpresaId(id).isPresent() || suscripcionRepo.tuvoPlanDePago(id)) {
-            return false; // nunca a quien ya paga o pagó otro plan
+        if (e == null || !SuscripcionEmprendedorPolicy.esCandidata(e)
+            || e.getSuscripcionEmprendedorCobroDesde() != null) {
+            return false;
         }
-        LocalDate corresponde = SuscripcionEmprendedorPolicy.cobroCorrespondeDesde(e, cfg.diasGracia());
-        LocalDate desde = corresponde.isBefore(hoy) ? hoy : corresponde;
-        int gratis = SuscripcionEmprendedorPolicy.diasGratisAlEmpezar(e, cfg.diasGratis(),
-            suscripcionRepo.tuvoEmprendedorActivado(id));
+        boolean repetido = beneficioYaUsadoPorOtroNegocio(e);
+        if (!SuscripcionEmprendedorPolicy.debeProgramarCobro(e, hoy, cfg, repetido)) return false;
+        if (suscripcionRepo.findActivaByEmpresaId(id).isPresent()) return false; // ya paga: no se programa nada
+        LocalDate programado = SuscripcionEmprendedorPolicy.cobroProgramado(e, cfg, repetido);
+        LocalDate desde = programado.isBefore(hoy) ? hoy : programado;
+        boolean historial = repetido || suscripcionRepo.tuvoEmprendedorActivado(id) || suscripcionRepo.tuvoPlanDePago(id);
+        int gratis = SuscripcionEmprendedorPolicy.diasGratisAlEmpezar(e, cfg.diasGratis(), historial);
         LocalDate hasta = gratis > 0 ? desde.plusDays(gratis - 1L) : null;
         int filas = repo.marcarInicioCobro(id, desde, hasta);
         if (filas > 0) evictTenant(id);
         return filas > 0;
+    }
+
+    /** true si otro negocio con la misma cédula (de la empresa o del propietario) ya usó el beneficio. Sin logs de cédulas. */
+    boolean beneficioYaUsadoPorOtroNegocio(Empresa e) {
+        java.util.Set<String> claves = new java.util.LinkedHashSet<>();
+        agregarClaves(claves, e.getRucCedula());
+        agregarClaves(claves, e.getCedulaFiscal());
+        agregarClaves(claves, e.getCedulaJuridica());
+        for (String ident : repo.identificacionesDeUsuarios(e.getId())) agregarClaves(claves, ident);
+        if (claves.isEmpty()) return false; // sin cédula no hay vínculo posible (correo y usuario son únicos por cuenta)
+        java.time.LocalDateTime alta = e.getFechaAprobacion() != null ? e.getFechaAprobacion() : e.getFechaRegistro();
+        if (alta == null) return false;
+        return repo.otrosNegociosConCedulaConBeneficio(e.getId(), claves, alta) > 0
+            || repo.otrosPropietariosConBeneficio(e.getId(), claves, alta) > 0;
+    }
+
+    /** Cédula sin guiones ni espacios (igual que la normalización de las consultas; mínimo 5 caracteres). */
+    static void agregarClaves(java.util.Set<String> claves, String valor) {
+        if (valor == null) return;
+        String limpio = valor.replace("-", "").replace(" ", "");
+        if (limpio.length() >= 5) claves.add(limpio);
     }
 
     /**

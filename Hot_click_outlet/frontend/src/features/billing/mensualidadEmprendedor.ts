@@ -3,13 +3,21 @@ export type MensualidadEmprendedor = {
   montoCrc: number
   moneda: string
   cobroDesde: string
+  /** false = aviso previo: todavía no se cobra, se cobrará desde `cobroDesde`. */
+  yaCobra?: boolean
   diasGratisRestantes?: number
   gratisHasta?: string
 }
 
 export type VistaMensualidad = {
   /** Clave i18n del texto principal. */
-  clave: 'mensualidadEmprendedor.conGratis' | 'mensualidadEmprendedor.sinGratis'
+  clave:
+    | 'mensualidadEmprendedor.conGratis'
+    | 'mensualidadEmprendedor.sinGratis'
+    | 'mensualidadEmprendedor.programado'
+    | 'mensualidadEmprendedor.programadoGratis'
+  /** Fecha desde la que se cobra (AAAA-MM-DD), para el aviso previo. */
+  cobroDesde: string
   monto: number
   moneda: string
   dias: number
@@ -26,8 +34,13 @@ export function vistaMensualidad(info: unknown): VistaMensualidad | null {
     return null
   }
   const dias = typeof bloque.diasGratisRestantes === 'number' ? Math.max(0, Math.floor(bloque.diasGratisRestantes)) : 0
+  const previo = bloque.yaCobra === false && typeof bloque.cobroDesde === 'string'
+  const clave = previo
+    ? (dias > 0 ? 'mensualidadEmprendedor.programadoGratis' : 'mensualidadEmprendedor.programado')
+    : (dias > 0 ? 'mensualidadEmprendedor.conGratis' : 'mensualidadEmprendedor.sinGratis')
   return {
-    clave: dias > 0 ? 'mensualidadEmprendedor.conGratis' : 'mensualidadEmprendedor.sinGratis',
+    clave,
+    cobroDesde: typeof bloque.cobroDesde === 'string' ? bloque.cobroDesde : '',
     monto: bloque.montoCrc,
     moneda: bloque.moneda,
     dias,

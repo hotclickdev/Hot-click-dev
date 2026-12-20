@@ -54,7 +54,9 @@ class ConfigFiscalEsquemaAlineadoTest {
                 + "suscripcion_emprendedor_monto_crc INTEGER NOT NULL DEFAULT 5000,"
                 + "suscripcion_emprendedor_dias_gracia INTEGER NOT NULL DEFAULT 30,"
                 + "suscripcion_emprendedor_dias_gratis INTEGER NOT NULL DEFAULT 10,"
-                + "suscripcion_emprendedor_exigir_pago BOOLEAN NOT NULL DEFAULT FALSE)");
+                + "suscripcion_emprendedor_exigir_pago BOOLEAN NOT NULL DEFAULT FALSE,"
+                + "suscripcion_emprendedor_aviso_previo_dias INTEGER NOT NULL DEFAULT 30,"
+                + "suscripcion_emprendedor_encendido_desde DATE)");
         }
         try {
             new MetadataSources(registry).addAnnotatedClass(ConfigFiscal.class).buildMetadata()

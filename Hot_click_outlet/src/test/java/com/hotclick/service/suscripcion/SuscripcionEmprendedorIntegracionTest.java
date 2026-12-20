@@ -64,8 +64,8 @@ class SuscripcionEmprendedorIntegracionTest {
             + " hacienda_mensaje_receptor_habilitado, tolerancia_factura_negocio_crc, base_factura_negocio,"
             + " onvo_cobro_a_nombre_negocio, onvo_enlaces_pago, suscripcion_emprendedor_enabled,"
             + " suscripcion_emprendedor_monto_crc, suscripcion_emprendedor_dias_gracia, suscripcion_emprendedor_dias_gratis,"
-            + " suscripcion_emprendedor_exigir_pago) VALUES (1, 'REGIMEN_GENERAL', 13.00, 5, 1000, 500, 462200, 20.00, 30, FALSE, 1,"
-            + " 'NETO', FALSE, FALSE, TRUE, 5000, 30, 10, FALSE)");
+            + " suscripcion_emprendedor_exigir_pago, suscripcion_emprendedor_aviso_previo_dias) VALUES (1, 'REGIMEN_GENERAL', 13.00, 5, 1000, 500, 462200, 20.00, 30, FALSE, 1,"
+            + " 'NETO', FALSE, FALSE, TRUE, 5000, 30, 10, FALSE, 30)");
         Empresa e = new Empresa();
         e.setNombreEmpresa("Negocio IT");
         e.setSlug("negocio-it-" + System.nanoTime());
@@ -105,5 +105,29 @@ class SuscripcionEmprendedorIntegracionTest {
         assertThat(servicio.procesar().iniciados()).isZero();
         assertThat(empresas.findById(empresaId).orElseThrow().getSuscripcionEmprendedorCobroDesde()).isNull();
         assertThat(servicio.aviso(empresaId)).isNull();
+    }
+
+    @Test
+    void reRegistroConLaMismaCedulaPagaSinGratisConConsultasReales() {
+        Empresa primera = empresas.findById(empresaId).orElseThrow();
+        primera.setRucCedula("3-101-777888");
+        empresas.saveAndFlush(primera);
+        servicio.procesar(); // la primera queda programada (antigua: cobro_desde ya escrito)
+        assertThat(empresas.findById(empresaId).orElseThrow().getSuscripcionEmprendedorGratisHasta()).isNotNull();
+
+        Empresa segunda = new Empresa();
+        segunda.setNombreEmpresa("Negocio IT 2");
+        segunda.setSlug("negocio-it2-" + System.nanoTime());
+        segunda.setCorreoEmpresa("it2" + System.nanoTime() + "@example.com");
+        segunda.setPlanSaas("EMPRENDEDOR");
+        segunda.setEstadoEmpresa("ACTIVO");
+        segunda.setEstadoPlan("ACTIVO");
+        segunda.setRucCedula("3101777888"); // misma cédula sin guiones
+        segunda.setFechaAprobacion(LocalDateTime.now().minusDays(2));
+        Long id2 = empresas.saveAndFlush(segunda).getId();
+        assertThat(servicio.procesar().iniciados()).isEqualTo(1);
+        Empresa e2 = empresas.findById(id2).orElseThrow();
+        assertThat(e2.getSuscripcionEmprendedorCobroDesde()).isNotNull();
+        assertThat(e2.getSuscripcionEmprendedorGratisHasta()).isNull(); // sin días gratis
     }
 }

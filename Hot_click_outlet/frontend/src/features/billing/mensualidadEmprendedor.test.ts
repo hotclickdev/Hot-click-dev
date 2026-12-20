@@ -15,7 +15,9 @@ describe('vistaMensualidad', () => {
 
   it('con cobro iniciado y sin días gratis muestra solo el monto', () => {
     const v = vistaMensualidad({ emprendedorMensual: { montoCrc: 5000, moneda: 'CRC', cobroDesde: '2026-03-01' } })
-    expect(v).toEqual({ clave: 'mensualidadEmprendedor.sinGratis', monto: 5000, moneda: 'CRC', dias: 0 })
+    expect(v).toEqual({
+      clave: 'mensualidadEmprendedor.sinGratis', cobroDesde: '2026-03-01', monto: 5000, moneda: 'CRC', dias: 0,
+    })
   })
 
   it('con días gratis restantes muestra el texto de gratis', () => {
@@ -24,5 +26,13 @@ describe('vistaMensualidad', () => {
     })
     expect(v?.clave).toBe('mensualidadEmprendedor.conGratis')
     expect(v?.dias).toBe(9)
+  })
+
+  it('aviso previo (aún no cobra) muestra la fecha de cobro, con o sin días gratis', () => {
+    const base = { montoCrc: 5000, moneda: 'CRC', cobroDesde: '2026-07-01', yaCobra: false }
+    expect(vistaMensualidad({ emprendedorMensual: base })?.clave).toBe('mensualidadEmprendedor.programado')
+    const v = vistaMensualidad({ emprendedorMensual: { ...base, diasGratisRestantes: 10 } })
+    expect(v?.clave).toBe('mensualidadEmprendedor.programadoGratis')
+    expect(v?.cobroDesde).toBe('2026-07-01')
   })
 })

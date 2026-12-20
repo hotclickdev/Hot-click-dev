@@ -27,10 +27,18 @@ export default function AvisoMensualidadEmprendedor() {
 
   if (!vista) return null
   const monto = formatMontoMoneda(vista.monto, vista.moneda, i18n.language)
+  const fecha = formatearFecha(vista.cobroDesde, i18n.language)
   return (
     <div role="status" data-testid="aviso-mensualidad-emprendedor"
       className="border-b border-hc-warning bg-hc-warning-bg px-4 py-2.5 text-sm text-hc-warning">
-      {t(vista.clave, { monto, count: vista.dias })}
+      {t(vista.clave, { monto, fecha, count: vista.dias })}
     </div>
   )
+}
+
+/** AAAA-MM-DD a fecha local legible, sin pasar por UTC (evita el corrimiento de un día). */
+function formatearFecha(iso: string, idioma: string): string {
+  const [a, m, d] = iso.split('-').map(Number)
+  if (!a || !m || !d) return iso
+  return new Date(a, m - 1, d).toLocaleDateString(idioma, { day: 'numeric', month: 'long', year: 'numeric' })
 }

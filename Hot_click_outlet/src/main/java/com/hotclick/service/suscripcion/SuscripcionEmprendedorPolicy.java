@@ -41,11 +41,36 @@ public final class SuscripcionEmprendedorPolicy {
         return !TrialEmprendedorService.tuvoTrial(e);
     }
 
-    /** true si hoy ya cumplió el mes de gracia y no se le ha empezado a cobrar. */
-    public static boolean debeEmpezarCobro(Empresa e, LocalDate hoy, int diasGracia) {
+    /** Negocio con alta anterior al día en que se encendió el interruptor: recibe aviso previo antes del primer cobro. */
+    public static boolean esAntigua(Empresa e, SuscripcionEmprendedorConfig cfg) {
+        LocalDate alta = altaReal(e);
+        return alta != null && cfg.encendidoDesde() != null && alta.isBefore(cfg.encendidoDesde());
+    }
+
+    /**
+     * Primer día de cobro. Negocio nuevo: alta + mes de gracia (sin gracia si {@code repetido}: ya usó el beneficio
+     * otro negocio de la misma cédula). Negocio antiguo: además nunca antes de encendido + aviso previo. null si no hay alta.
+     */
+    public static LocalDate cobroProgramado(Empresa e, SuscripcionEmprendedorConfig cfg, boolean repetido) {
+        LocalDate alta = altaReal(e);
+        if (alta == null) return null;
+        LocalDate desde = alta.plusDays(repetido ? 0 : cfg.diasGracia());
+        if (esAntigua(e, cfg)) {
+            LocalDate conAviso = cfg.encendidoDesde().plusDays(cfg.avisoPrevioDias());
+            if (conAviso.isAfter(desde)) desde = conAviso;
+        }
+        return desde;
+    }
+
+    /**
+     * true si hay que escribir cobro_desde hoy. Los antiguos se programan de inmediato (así el aviso muestra la fecha
+     * futura); los nuevos solo al cumplir su mes de gracia (nada se muestra durante el primer mes).
+     */
+    public static boolean debeProgramarCobro(Empresa e, LocalDate hoy, SuscripcionEmprendedorConfig cfg, boolean repetido) {
         if (!esCandidata(e) || e.getSuscripcionEmprendedorCobroDesde() != null) return false;
-        LocalDate desde = cobroCorrespondeDesde(e, diasGracia);
-        return desde != null && !hoy.isBefore(desde);
+        LocalDate desde = cobroProgramado(e, cfg, repetido);
+        if (desde == null) return false;
+        return esAntigua(e, cfg) || !hoy.isBefore(altaReal(e).plusDays(repetido ? 0 : cfg.diasGracia()));
     }
 
     /**
@@ -57,17 +82,37 @@ public final class SuscripcionEmprendedorPolicy {
         return diasGratis;
     }
 
-    /** Días gratis que le quedan (0 si no hay fecha o ya pasó): es el trialPeriodDays a mandar a ONVO. */
+    /** Último día sin cobro: el último día gratis, o el día anterior al primer cobro si no hay días gratis. */
+    static LocalDate ultimoDiaSinCobro(Empresa e) {
+        if (e == null || e.getSuscripcionEmprendedorCobroDesde() == null) return null;
+        LocalDate hasta = e.getSuscripcionEmprendedorGratisHasta();
+        return hasta != null ? hasta : e.getSuscripcionEmprendedorCobroDesde().minusDays(1);
+    }
+
+    /**
+     * Días que faltan hasta el último día sin cobro: es el trialPeriodDays a mandar a ONVO, así nunca se cobra antes de
+     * la fecha de cobro (ni de los días gratis). 0 si no hay fecha o ya pasó.
+     */
+    public static int diasHastaPrimerCobro(Empresa e, LocalDate hoy) {
+        LocalDate ultimo = ultimoDiaSinCobro(e);
+        return ultimo == null ? 0 : (int) Math.max(0, ChronoUnit.DAYS.between(hoy, ultimo));
+    }
+
+    /** Días gratis para mostrar: si el cobro aún no empieza, todos los concedidos; si ya empezó, los que quedan. */
     public static int diasGratisRestantes(Empresa e, LocalDate hoy) {
-        if (e == null || e.getSuscripcionEmprendedorGratisHasta() == null) return 0;
-        return (int) Math.max(0, ChronoUnit.DAYS.between(hoy, e.getSuscripcionEmprendedorGratisHasta()));
+        if (e == null || e.getSuscripcionEmprendedorGratisHasta() == null
+            || e.getSuscripcionEmprendedorCobroDesde() == null) {
+            return 0;
+        }
+        LocalDate desde = e.getSuscripcionEmprendedorCobroDesde();
+        LocalDate hasta = e.getSuscripcionEmprendedorGratisHasta();
+        LocalDate referencia = hoy.isBefore(desde) ? desde.minusDays(1) : hoy;
+        return (int) Math.max(0, ChronoUnit.DAYS.between(referencia, hasta));
     }
 
     /** true si el cobro ya empezó y los días gratis (si hubo) ya terminaron. */
     public static boolean gratisTerminado(Empresa e, LocalDate hoy) {
-        if (e == null || e.getSuscripcionEmprendedorCobroDesde() == null) return false;
-        LocalDate hasta = e.getSuscripcionEmprendedorGratisHasta();
-        LocalDate ultimo = hasta == null ? e.getSuscripcionEmprendedorCobroDesde().minusDays(1) : hasta;
-        return hoy.isAfter(ultimo);
+        LocalDate ultimo = ultimoDiaSinCobro(e);
+        return ultimo != null && hoy.isAfter(ultimo);
     }
 }
