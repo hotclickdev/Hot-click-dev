@@ -2328,6 +2328,20 @@
   "misPedidos": {
     "titulo": "Meus pedidos",
     "volver": "Voltar",
+    "factura": {
+      "aviso": "Estes dados são compartilhados com a loja que vendeu o produto, apenas para emitir sua fatura eletrônica (Lei 8968).",
+      "pedir": "Pedir fatura eletrônica",
+      "hasta": "até {{fecha}}",
+      "cedula": "Documento de identidade",
+      "nombre": "Nome completo",
+      "correo": "E-mail para receber a fatura",
+      "enviar": "Solicitar fatura",
+      "solicitada": "Você pediu a fatura eletrônica. A loja a enviará para o seu e-mail.",
+      "ventanaCerrada": "Passaram-se mais de 2 dias desde a entrega: a fatura não pode mais ser pedida.",
+      "errorCedula": "Confira o documento (9 a 12 números).",
+      "errorNombre": "Digite seu nome completo.",
+      "errorCorreo": "Confira o e-mail."
+    },
     "filtrosAria": "Filtrar pedidos por status",
     "filtro": {
       "todos": "Todos",
