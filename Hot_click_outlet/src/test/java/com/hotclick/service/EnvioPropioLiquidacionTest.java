@@ -86,6 +86,22 @@ class EnvioPropioLiquidacionTest {
     }
 
     @Test
+    void liquidacion_envioNegativoSeTrataComoCero() {
+        AggregatorService.Liquidacion negativo = aggregator.liquidar(EMPRESA, 20_000, -5_000);
+        AggregatorService.Liquidacion cero = aggregator.liquidar(EMPRESA, 20_000, 0);
+        assertThat(negativo.envio()).isZero();
+        assertThat(negativo.neto()).isEqualTo(cero.neto());
+        assertThat(negativo.detalle().resultado().comisionSaas()).isEqualTo(cero.detalle().resultado().comisionSaas());
+    }
+
+    @Test
+    void liquidacionPedido_usaElEnvioCobradoRegistrado() {
+        AggregatorService.Liquidacion l = aggregator.liquidarPedido(pedido("ONVO", 20_000, 3_500));
+        assertThat(l.envio()).isEqualTo(3_500L);
+        assertThat(l.neto()).isEqualTo(aggregator.liquidar(EMPRESA, 23_500, 3_500).neto());
+    }
+
+    @Test
     void efectivoConEnvioPropio_noEntraALaBilletera() {
         aggregator.acreditarVentaEnTransaccion(pedido("EFECTIVO", 20_000, 3_500));
         verify(walletService, never()).acreditarVenta(anyLong(), anyLong(), anyLong(), anyLong(), anyLong(), anyLong());
