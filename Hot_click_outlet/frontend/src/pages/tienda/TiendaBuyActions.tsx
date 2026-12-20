@@ -1,6 +1,14 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import IconoFigma from '@/components/comprador/IconoFigma'
 import { ICONOS_PRODUCTO } from '@/pages/producto/iconosProducto'
+import { useDockInferior } from '@/hooks/useDockInferior'
+
+/** Barra fija del celular: publica su alto en `--hc-dock-alto` para que el banner de cookies se apile encima y no tape «Agregar». */
+function BarraFija({ className, children }: { className: string; children: ReactNode }) {
+  const ref = useDockInferior<HTMLDivElement>()
+  return <div ref={ref} className={className}>{children}</div>
+}
 
 /** Glifo − / + con área táctil mayor que el carácter (Figma `28:977`). */
 function Glifo({ etiqueta, disabled, onClick, children }: { etiqueta: string; disabled?: boolean; onClick: () => void; children: string }) {
@@ -47,7 +55,7 @@ export default function TiendaBuyActions({
       </Link>
     )
     return esBarra
-      ? <div className="fixed inset-x-0 bottom-0 z-40 border-t border-hc-n-200 bg-hc-n-0 px-4 pb-6 pt-3">{cotizar}</div>
+      ? <BarraFija className="fixed inset-x-0 bottom-0 z-40 border-t border-hc-n-200 bg-hc-n-0 px-4 pb-6 pt-3">{cotizar}</BarraFija>
       : cotizar
   }
   if (stockDisponible <= 0) return null
@@ -92,10 +100,10 @@ export default function TiendaBuyActions({
 
   if (esBarra) {
     return (
-      <div className="fixed inset-x-0 bottom-0 z-40 flex flex-col gap-2 border-t border-hc-n-200 bg-hc-n-0 px-4 pb-6 pt-3">
+      <BarraFija className="fixed inset-x-0 bottom-0 z-40 flex flex-col gap-2 border-t border-hc-n-200 bg-hc-n-0 px-4 pb-6 pt-3">
         {fila}
         {comprar}
-      </div>
+      </BarraFija>
     )
   }
   return (
