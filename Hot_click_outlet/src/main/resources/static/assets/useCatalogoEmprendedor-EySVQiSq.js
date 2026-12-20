@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-Dbu8-TaI.js";function t(){return e()}export{t};

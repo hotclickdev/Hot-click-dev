@@ -131,7 +131,6 @@ public class ProductoFeedController {
         sitemapUrl(xml, appUrl + "/", "1.0", "daily", hoy);
         sitemapUrl(xml, appUrl + "/productos", "0.9", "daily", hoy);
         sitemapUrl(xml, appUrl + "/para-negocios", "0.8", "weekly", hoy);
-        sitemapUrl(xml, appUrl + "/emprendimientos", "0.6", "weekly", hoy);
         sitemapUrl(xml, appUrl + "/nosotros", "0.5", "monthly", hoy);
         sitemapUrl(xml, appUrl + "/contacto", "0.5", "monthly", hoy);
         for (String legal : PAGINAS_LEGALES) sitemapUrl(xml, appUrl + legal, "0.3", "yearly", hoy);

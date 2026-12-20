@@ -34,7 +34,7 @@ test.describe('Encabezado del Mixto 4 sin barra de categorías ni de planes', ()
       for (const texto of ['Todas las categorías', 'Emprendimientos', 'Pymes', 'Negocio Plus', 'Servicios HOT']) {
         await expect(header.getByRole('link', { name: texto, exact: true })).toHaveCount(0)
       }
-      await expect(header.locator('a[href^="/negocios?plan="]')).toHaveCount(0)
+      await expect(header.locator('a[href^="/negocios"], a[href^="/emprendimientos"]')).toHaveCount(0)
       await expect(header.locator('a[href="/carrito"]:visible')).toHaveAttribute('aria-label', /^Tu pedido/)
       const pestanas = page.getByRole('navigation', { name: 'Secciones del inicio' })
       expect((await pestanas.getByRole('link').allInnerTexts()).map((t) => t.trim())).toEqual(['Marcas', 'Productos', 'Explorar'])
