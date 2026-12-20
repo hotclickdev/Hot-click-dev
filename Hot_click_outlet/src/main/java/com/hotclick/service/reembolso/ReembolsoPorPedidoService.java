@@ -59,7 +59,7 @@ public class ReembolsoPorPedidoService {
     public static final String MSG_SINPE_PAQUETE =
         "Este pedido se pagó por SINPE Móvil con ONVO y la API de ONVO no devuelve pagos SINPE. Quedó en "
             + "REEMBOLSO_PENDIENTE solo este pedido: el reembolso lo hace ONVO a mano. Escribile a ONVO por correo con el "
-            + "número de pedido y el monto de ESTE pedido (₡%d, no el total de la compra); cuando ONVO confirme la "
+            + "número de pedido y el monto de ESTE pedido (%s, no el total de la compra); cuando ONVO confirme la "
             + "devolución, registrala como devuelta en este pedido. Los demás pedidos de la compra no cambian.";
     public static final String MSG_GRUPO_NO_CUADRA =
         "El total de los pedidos de la compra no coincide con lo cobrado en ONVO. No se devolvió nada; revisalo antes "
@@ -67,8 +67,11 @@ public class ReembolsoPorPedidoService {
     public static final String MSG_EXCEDE =
         "Devolver este pedido haría que lo reembolsado supere lo cobrado en ONVO. No se devolvió nada.";
     public static final String MSG_LEGACY =
-        "La compra tiene un reembolso del cobro completo pedido antes de que existiera el reembolso por pedido, así que "
-            + "no se puede aplicar a un solo pedido. No se devolvió nada; revisalo con soporte técnico.";
+        "La compra tiene pendiente un reembolso del cobro completo (de todos sus pedidos), así que no se puede aplicar "
+            + "a un solo pedido. No se devolvió nada; revisalo con soporte técnico.";
+    public static final String MSG_DEVOLUCION_FUERA =
+        "La compra tiene devoluciones registradas fuera del reembolso por pedido (por ejemplo, una sobreventa resuelta), "
+            + "así que no se puede saber qué pedido ya se devolvió. No se devolvió nada; revisalo con soporte técnico.";
     public static final String MSG_SIN_MONTO = "El pedido no tiene un monto para devolver. No se devolvió nada.";
     public static final String MSG_ONVO_DISTINTO =
         "ONVO informa un reembolso de este cobro que no está registrado acá, o el monto no coincide. No se pidió otro. "
@@ -79,6 +82,7 @@ public class ReembolsoPorPedidoService {
     private static final long CENTIMOS_POR_COLON = 100L;
     private static final String INTENT_CAPTURADO = "succeeded";
     private static final String INTENT_PARCIAL = "partially_refunded";
+    private static final String REFUND_EXITOSO = "succeeded";
     private static final String RESOLUCION_NO_DEVUELTO_SIN_ID = "NO_DEVUELTO_SIN_ID";
 
     private final PedidoRepository pedidoRepository;
@@ -143,14 +147,30 @@ public class ReembolsoPorPedidoService {
         return CompraPaquetes.pagoDe(grupo.get(0), pagoRepository).orElse(null);
     }
 
-    /** Bloquea el grupo completo (FOR UPDATE, orden por id), relee y devuelve el pedido, el grupo y el pago. */
+    /**
+     * Bloquea el pago del cobro y después el grupo completo (FOR UPDATE, orden por id), relee y devuelve el pedido, el
+     * grupo y el pago. Mismo orden que captura, expiración y sobreventa (Pago → Pedidos → Productos) para no cruzarse
+     * en deadlock con ellos.
+     */
     private Ctx bloquear(Long pedidoId) {
         Pedido base = pedidoRepository.findById(pedidoId)
             .orElseThrow(() -> new ReembolsoException(404, ReembolsoOnvoService.MSG_NO_EXISTE));
+        Pago pago = bloquearPago(grupoDe(base));
         List<Pedido> grupo = grupoService.bloquearGrupo(base);
         Pedido pedido = grupo.stream().filter(p -> Objects.equals(p.getId(), pedidoId)).findFirst()
             .orElseThrow(() -> new ReembolsoException(409, ReembolsoOnvoService.MSG_CAMBIO));
-        return new Ctx(pedido, grupo, pagoDelGrupo(grupo));
+        return new Ctx(pedido, grupo, pago);
+    }
+
+    /** El pago del grupo, leído y bloqueado en la misma consulta (FOR UPDATE). */
+    private Pago bloquearPago(List<Pedido> grupo) {
+        for (Pedido p : grupo) {
+            if (p.getId() == null) continue;
+            Optional<Pago> pago = pagoRepository.findTopByPedidoIdForUpdate(p.getId());
+            if (pago != null && pago.isPresent()) return pago.get();
+        }
+        return CompraPaquetes.pagoDe(grupo.get(0), pagoRepository)
+            .flatMap(p -> pagoRepository.findByIdForUpdate(p.getId())).orElse(null);
     }
 
     // ---------------------------------------------------------------- reembolso nuevo (tarjeta) o SINPE manual
@@ -209,6 +229,7 @@ public class ReembolsoPorPedidoService {
         if (otrosYDevuelto(pago, pedido.getId()) + (long) monto > pago.getMonto()) {
             throw new ReembolsoException(409, MSG_EXCEDE);
         }
+        exigirDevolucionesConocidas(pago, cancelado);
         PedidoReembolso fila = existente != null ? existente : new PedidoReembolso();
         fila.setPedidoId(pedido.getId());
         fila.setPagoId(pago.getId());
@@ -222,6 +243,24 @@ public class ReembolsoPorPedidoService {
         }
         pedidoRepository.save(pedido);
         return reembolsoRepository.save(fila);
+    }
+
+    /**
+     * Revisión A2: una sobreventa parcial devuelve (o deja por devolver) un paquete sin fila de reembolso por pedido.
+     * Si este pedido ya está CANCELADO y hay sobreventa pendiente, o si lo devuelto del pago no es exactamente la suma
+     * de las filas COMPLETADO, no se sabe qué paquete se devolvió: 409 y no se pide nada a ONVO (evita devolver dos
+     * veces el mismo paquete).
+     */
+    private void exigirDevolucionesConocidas(Pago pago, boolean pedidoCancelado) {
+        if (pedidoCancelado && nz(pago.getMontoReembolsoPendiente()) > 0) {
+            throw new ReembolsoException(409, MSG_DEVOLUCION_FUERA);
+        }
+        List<PedidoReembolso> filas = reembolsoRepository.findByPagoId(pago.getId());
+        long completado = filas == null ? 0 : filas.stream().filter(f -> PedidoReembolso.COMPLETADO.equals(f.getEstado()))
+            .mapToLong(f -> f.getMonto() == null ? 0 : f.getMonto()).sum();
+        if (nz(pago.getMontoReembolsado()) != completado) {
+            throw new ReembolsoException(409, MSG_DEVOLUCION_FUERA);
+        }
     }
 
     /** Ya devuelto (pago) + montos de sobreventa + reservas de los DEMÁS pedidos del cobro. */
@@ -265,7 +304,8 @@ public class ReembolsoPorPedidoService {
     }
 
     private static Resultado resultadoManual(Ctx c, PedidoReembolso fila) {
-        return new Resultado(202, String.format(MSG_SINPE_PAQUETE, fila.getMonto()), c.pedido().getEstadoPedido(),
+        return new Resultado(202, String.format(MSG_SINPE_PAQUETE, com.hotclick.utils.FormatoColones.colones(fila.getMonto())),
+            c.pedido().getEstadoPedido(),
             c.pago().getEstadoPago(), ReembolsoOnvoService.CODIGO_SINPE_MANUAL);
     }
 
@@ -319,21 +359,22 @@ public class ReembolsoPorPedidoService {
     private Resultado pedirNuevo(Long pedidoId, Preparado p, String operador) {
         Map<?, ?> intent = leerIntent(p.intentId());
         if (intent == null) {
-            tx.executeWithoutResult(s -> descartar(pedidoId, "No se pudo leer el cobro en ONVO."));
+            descartarSiSigue(pedidoId, PedidoReembolso.RESERVADO, p.key(), "No se pudo leer el cobro en ONVO.");
             throw new ReembolsoException(502, ReembolsoOnvoService.MSG_EN_DUDA);
         }
         String problema = problemaDeCobro(p, intent);
         if (problema != null) {
-            tx.executeWithoutResult(s -> descartar(pedidoId, problema));
+            descartarSiSigue(pedidoId, PedidoReembolso.RESERVADO, p.key(), problema);
             throw new ReembolsoException(problema.equals(ReembolsoOnvoService.MSG_MONTO) ? 422 : 409, problema);
         }
-        reclamarPost(pedidoId);
+        reclamarPost(pedidoId, p.key());
         try {
             OnvoReembolso r = onvoService.crearReembolso(p.intentId(), "Reembolso pedido " + p.numeroPedido(),
                 p.key(), p.monto() * CENTIMOS_POR_COLON);
+            guardarIdDelRefund(pedidoId, p.key(), r);
             return exigirOk(tx.execute(s -> aplicarRespuesta(pedidoId, r, operador)));
         } catch (HttpClientErrorException e) {
-            return rechazoHttp(pedidoId, e);
+            return rechazoHttp(pedidoId, p.key(), e);
         } catch (RuntimeException e) {
             if (e instanceof ReembolsoException re) throw re;
             log.error("[reembolso] Reembolso ONVO del pedido {} sin respuesta clara: {}", pedidoId, e.getClass().getSimpleName());
@@ -399,8 +440,11 @@ public class ReembolsoPorPedidoService {
         return intent != null && token.equals(String.valueOf(intent.get("id"))) ? token : null;
     }
 
-    /** RESERVADO → EN_VUELO bajo el lock del pedido, antes del POST: un segundo clic ya no manda otro. */
-    private void reclamarPost(Long pedidoId) {
+    /**
+     * RESERVADO → EN_VUELO bajo el lock del pedido, antes del POST: un segundo clic ya no manda otro. La reserva tiene
+     * que ser la misma que preparó esta petición (misma clave de idempotencia).
+     */
+    private void reclamarPost(Long pedidoId, String key) {
         tx.executeWithoutResult(s -> {
             pedidoRepository.findByIdForUpdate(pedidoId)
                 .orElseThrow(() -> new ReembolsoException(404, ReembolsoOnvoService.MSG_NO_EXISTE));
@@ -409,7 +453,7 @@ public class ReembolsoPorPedidoService {
             if (PedidoReembolso.EN_VUELO.equals(fila.getEstado()) || PedidoReembolso.PENDIENTE.equals(fila.getEstado())) {
                 throw new ReembolsoException(409, ReembolsoOnvoService.MSG_EN_DUDA_PREVIO);
             }
-            if (!PedidoReembolso.RESERVADO.equals(fila.getEstado())) {
+            if (!PedidoReembolso.RESERVADO.equals(fila.getEstado()) || !Objects.equals(key, fila.getIdempotencyKey())) {
                 throw new ReembolsoException(409, ReembolsoOnvoService.MSG_CAMBIO);
             }
             fila.setEstado(PedidoReembolso.EN_VUELO);
@@ -417,7 +461,26 @@ public class ReembolsoPorPedidoService {
         });
     }
 
-    private Resultado rechazoHttp(Long pedidoId, HttpClientErrorException e) {
+    /**
+     * Revisión M1: el id del refund se guarda en una transacción corta propia, apenas responde ONVO y antes de aplicar
+     * la respuesta. Si después {@code aplicarRespuesta} se aborta (deadlock, caída), el webhook y la reconsulta igual
+     * encuentran la fila por ese id. Solo escribe si la fila sigue siendo la de este POST (misma clave, sin id).
+     */
+    private void guardarIdDelRefund(Long pedidoId, String key, OnvoReembolso r) {
+        if (r == null || r.id() == null || r.id().isBlank()) return;
+        try {
+            Integer n = tx.execute(s -> reembolsoRepository.guardarIdDelRefund(pedidoId, key, r.id()));
+            if (n == null || n == 0) {
+                log.warn("[reembolso] Pedido {}: no se guardó el refund {} (la fila ya no es la de este POST)",
+                    pedidoId, OnvoService.enmascarar(r.id()));
+            }
+        } catch (RuntimeException e) {
+            log.error("[ALERTA-PAGO] Pedido {}: ONVO creó el refund {} y no se pudo guardar su id: {}", pedidoId,
+                OnvoService.enmascarar(r.id()), e.getClass().getSimpleName());
+        }
+    }
+
+    private Resultado rechazoHttp(Long pedidoId, String key, HttpClientErrorException e) {
         String motivo = OnvoService.motivoOnvo(e.getResponseBodyAsString());
         log.warn("[reembolso] ONVO rechazó el reembolso del pedido {}: {} {}", pedidoId, e.getStatusCode(), motivo);
         int sc = e.getStatusCode().value();
@@ -425,19 +488,34 @@ public class ReembolsoPorPedidoService {
             // Timeout, conflicto o límite: no se sabe si el refund quedó creado. Queda EN_VUELO y no se repite.
             throw new ReembolsoException(502, ReembolsoOnvoService.MSG_EN_DUDA);
         }
-        tx.executeWithoutResult(s -> descartar(pedidoId, motivo));
+        descartarSiSigue(pedidoId, PedidoReembolso.EN_VUELO, key, motivo);
         if (sc == 401 || sc == 403) throw new ReembolsoException(502, ReembolsoOnvoService.MSG_RECHAZO);
         throw new ReembolsoException(422, String.format(MSG_RECHAZO_PAQUETE, motivo));
     }
 
-    /** Aún no se llamó a ONVO (o ONVO rechazó): se descarta la reserva y el pedido vuelve a su estado. */
-    private void descartar(Long pedidoId, String motivo) {
-        Pedido pedido = pedidoRepository.findByIdForUpdate(pedidoId).orElse(null);
-        PedidoReembolso fila = reembolsoRepository.findByPedidoId(pedidoId).orElse(null);
-        if (pedido == null || fila == null || PedidoReembolso.COMPLETADO.equals(fila.getEstado())) return;
-        restaurar(pedido, fila, motivo);
-        pedidoRepository.save(pedido);
-        reembolsoRepository.save(fila);
+    /**
+     * Aún no se llamó a ONVO (o ONVO rechazó ESTE POST): se descarta la reserva y el pedido vuelve a su estado.
+     * Revisión A1: solo si la fila sigue exactamente como la dejó esta petición ({@code esperado} y la misma clave).
+     * Si otra petición ya la reclamó (EN_VUELO), ONVO respondió (PENDIENTE/COMPLETADO) o se reservó de nuevo con otra
+     * clave, no se toca nada y se responde 409: deshacerla podría dejar PAGADO un pedido cuyo dinero ya salió.
+     */
+    private void descartarSiSigue(Long pedidoId, String esperado, String key, String motivo) {
+        Boolean descartada = tx.execute(s -> {
+            Pedido pedido = pedidoRepository.findByIdForUpdate(pedidoId).orElse(null);
+            PedidoReembolso fila = reembolsoRepository.findByPedidoId(pedidoId).orElse(null);
+            if (pedido == null || fila == null || !esperado.equals(fila.getEstado())
+                    || key == null || !key.equals(fila.getIdempotencyKey())) {
+                return false;
+            }
+            restaurar(pedido, fila, motivo);
+            pedidoRepository.save(pedido);
+            reembolsoRepository.save(fila);
+            return true;
+        });
+        if (!Boolean.TRUE.equals(descartada)) {
+            log.warn("[reembolso] Pedido {}: la reserva cambió mientras se consultaba ONVO; no se descarta", pedidoId);
+            throw new ReembolsoException(409, ReembolsoOnvoService.MSG_EN_DUDA_PREVIO);
+        }
     }
 
     private static void restaurar(Pedido pedido, PedidoReembolso fila, String motivo) {
@@ -615,6 +693,10 @@ public class ReembolsoPorPedidoService {
         throw new ReembolsoException(409, ReembolsoOnvoService.MSG_MANUAL_NO_VERIFICADO);
     }
 
+    private static boolean esExitoso(String status) {
+        return status != null && REFUND_EXITOSO.equals(status.toLowerCase(Locale.ROOT).trim());
+    }
+
     private static boolean esFallido(String status) {
         String st = status.toLowerCase(Locale.ROOT);
         return "failed".equals(st) || "canceled".equals(st) || "cancelled".equals(st);
@@ -632,6 +714,13 @@ public class ReembolsoPorPedidoService {
             PedidoReembolso fila = reembolsoRepository.findByPedidoId(pedidoId).orElse(null);
             if (fila == null || !refundId.equals(fila.getOnvoReembolsoId())) return WebhookResultado.NO_ENCONTRADO;
             if (!PedidoReembolso.PENDIENTE.equals(fila.getEstado()) && !PedidoReembolso.EN_VUELO.equals(fila.getEstado())) {
+                if (!PedidoReembolso.COMPLETADO.equals(fila.getEstado()) && esExitoso(r.status())) {
+                    // Revisión A1: ONVO devolvió la plata pero la app tiene el reembolso descartado. No se responde
+                    // 2xx en silencio: alerta y 409 para que ONVO reintente mientras un admin lo revisa.
+                    log.error("[ALERTA-PAGO] Pedido {}: ONVO confirma el refund {} pero la fila está {}; revisar a mano",
+                        pedidoId, OnvoService.enmascarar(refundId), fila.getEstado());
+                    return WebhookResultado.PENDIENTE;
+                }
                 return WebhookResultado.YA_RESUELTO;
             }
             Resultado res = aplicar(c, fila, r, "webhook ONVO");

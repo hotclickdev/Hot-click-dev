@@ -119,6 +119,7 @@ class ReembolsoPorPedidoTest {
         when(pedidoRepository.save(any(Pedido.class))).thenAnswer(inv -> inv.getArgument(0));
         // El Pago vive en el paquete 1; los paquetes 2 y 3 no lo encuentran por su id (como en la base real).
         when(pagoRepository.findTopByPedidoId(321L)).thenReturn(Optional.of(pago));
+        when(pagoRepository.findTopByPedidoIdForUpdate(321L)).thenReturn(Optional.of(pago));
         when(pagoRepository.findById(91L)).thenReturn(Optional.of(pago));
         when(pagoRepository.save(any(Pago.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -132,6 +133,13 @@ class ReembolsoPorPedidoTest {
             if (f.getId() == null) ReflectionTestUtils.setField(f, "id", secuencia.getAndIncrement());
             filas.put(f.getPedidoId(), f);
             return f;
+        });
+        when(reembolsoRepository.guardarIdDelRefund(anyLong(), anyString(), anyString())).thenAnswer(inv -> {
+            PedidoReembolso f = filas.get(inv.<Long>getArgument(0));
+            if (f == null || !inv.getArgument(1).equals(f.getIdempotencyKey()) || f.getOnvoReembolsoId() != null
+                    || !PedidoReembolso.EN_VUELO.equals(f.getEstado())) return 0;
+            f.setOnvoReembolsoId(inv.getArgument(2));
+            return 1;
         });
 
         when(onvo.reembolsable(anyString())).thenReturn(true);
@@ -428,7 +436,7 @@ class ReembolsoPorPedidoTest {
         Resultado r = service.reembolsar(322L);
         assertThat(r.status()).isEqualTo(202);
         assertThat(r.codigo()).isEqualTo(ReembolsoOnvoService.CODIGO_SINPE_MANUAL);
-        assertThat(r.mensaje()).contains("₡21800");
+        assertThat(r.mensaje()).contains("₡21.800");
         assertThat(pb.getEstadoPedido()).isEqualTo(Constants.PEDIDO_REEMBOLSO_PENDIENTE);
         assertThat(pa.getEstadoPedido()).isEqualTo(Constants.PEDIDO_PAGADO);
         assertThat(pc.getEstadoPedido()).isEqualTo(Constants.PEDIDO_PAGADO);
@@ -500,6 +508,171 @@ class ReembolsoPorPedidoTest {
             assertThat(e.getMessage()).isEqualTo(ReembolsoPorPedidoService.MSG_EXCEDE);
         });
         assertThat(pc.getEstadoPedido()).isEqualTo(Constants.PEDIDO_PAGADO);
+    }
+
+    // ---------------------------------------------------------------- revisión PR #926: A1 (carrera con descartar)
+
+    /** Simula la petición A: reclamó la fila, mandó el POST y ONVO respondió pending (el dinero ya salió). */
+    private void peticionAEnviada(String refundId) {
+        PedidoReembolso f = filas.get(322L);
+        f.setEstado(PedidoReembolso.PENDIENTE);
+        f.setOnvoReembolsoId(refundId);
+        devueltoEnOnvo.addAndGet(TOTAL_B * 100L);
+    }
+
+    @Test
+    @DisplayName("A1: el intent cambia entre el preparar de B y su GET (A ya reembolsó): B no deshace la reserva de A")
+    void a1IntentCambiaEntrePrepararYGet() {
+        doAnswer(inv -> {
+            peticionAEnviada("rf_test_a");
+            return intentActual();
+        }).when(onvo).obtenerPaymentIntent(INTENT);
+
+        assertThatThrownBy(() -> service.reembolsar(322L)).isInstanceOfSatisfying(ReembolsoException.class, e -> {
+            assertThat(e.getStatus()).isEqualTo(409);
+            assertThat(e.getMessage()).isEqualTo(ReembolsoOnvoService.MSG_EN_DUDA_PREVIO);
+        });
+        verify(onvo, never()).crearReembolso(anyString(), anyString(), anyString(), anyLong());
+        assertThat(filas.get(322L).getEstado()).isEqualTo(PedidoReembolso.PENDIENTE);
+        assertThat(pb.getEstadoPedido()).isEqualTo(Constants.PEDIDO_REEMBOLSO_PENDIENTE);
+
+        // El webhook de A cierra el pedido como siempre.
+        when(pagoRepository.findByOnvoReembolsoId("rf_test_a")).thenReturn(Optional.empty());
+        when(onvo.obtenerReembolso("rf_test_a")).thenReturn(new OnvoReembolso("rf_test_a", "succeeded"));
+        assertThat(service.resolverPorWebhook("rf_test_a")).isEqualTo(WebhookResultado.RESUELTO);
+        assertThat(pb.getEstadoPedido()).isEqualTo(Constants.PEDIDO_CANCELADO);
+        assertThat(pago.getMontoReembolsado()).isEqualTo(TOTAL_B);
+    }
+
+    @Test
+    @DisplayName("A1: el GET de B falla mientras A está EN_VUELO: B responde 409 y la fila sigue EN_VUELO")
+    void a1GetFallaConOtraEnVuelo() {
+        doAnswer(inv -> {
+            filas.get(322L).setEstado(PedidoReembolso.EN_VUELO);
+            throw new ResourceAccessException("timeout");
+        }).when(onvo).obtenerPaymentIntent(INTENT);
+
+        assertThatThrownBy(() -> service.reembolsar(322L)).isInstanceOfSatisfying(ReembolsoException.class,
+            e -> assertThat(e.getStatus()).isEqualTo(409));
+        assertThat(filas.get(322L).getEstado()).isEqualTo(PedidoReembolso.EN_VUELO);
+        assertThat(pb.getEstadoPedido()).isEqualTo(Constants.PEDIDO_REEMBOLSO_PENDIENTE);
+        verify(onvo, never()).crearReembolso(anyString(), anyString(), anyString(), anyLong());
+    }
+
+    @Test
+    @DisplayName("A1: la reserva se rehízo con otra clave mientras B consultaba: B no la descarta")
+    void a1ReservaConOtraClave() {
+        doAnswer(inv -> {
+            filas.get(322L).setIdempotencyKey("hc-reembolso-pedido-322-otra");
+            return intentActual();
+        }).when(onvo).obtenerPaymentIntent(INTENT);
+        devueltoEnOnvo.set(1_000_000L); // problema de cobro: B querría descartar
+
+        assertThatThrownBy(() -> service.reembolsar(322L)).isInstanceOfSatisfying(ReembolsoException.class,
+            e -> assertThat(e.getMessage()).isEqualTo(ReembolsoOnvoService.MSG_EN_DUDA_PREVIO));
+        assertThat(filas.get(322L).getEstado()).isEqualTo(PedidoReembolso.RESERVADO);
+    }
+
+    @Test
+    @DisplayName("A1: webhook succeeded sobre una fila RECHAZADO: alerta y no 2xx (PENDIENTE), sin tocar el pedido")
+    void a1WebhookSobreRechazado() {
+        PedidoReembolso f = new PedidoReembolso();
+        f.setPedidoId(322L);
+        f.setPagoId(91L);
+        f.setMonto(TOTAL_B);
+        f.setEstado(PedidoReembolso.RECHAZADO);
+        f.setOnvoReembolsoId("rf_test_perdido");
+        filas.put(322L, f);
+        when(pagoRepository.findByOnvoReembolsoId("rf_test_perdido")).thenReturn(Optional.empty());
+        when(onvo.obtenerReembolso("rf_test_perdido")).thenReturn(new OnvoReembolso("rf_test_perdido", "succeeded"));
+
+        assertThat(service.resolverPorWebhook("rf_test_perdido")).isEqualTo(WebhookResultado.PENDIENTE);
+        assertThat(pb.getEstadoPedido()).isEqualTo(Constants.PEDIDO_PAGADO);
+        assertThat(f.getEstado()).isEqualTo(PedidoReembolso.RECHAZADO);
+
+        // Un refund fallido sobre la misma fila sí es duplicado (no se movió dinero).
+        when(onvo.obtenerReembolso("rf_test_perdido")).thenReturn(new OnvoReembolso("rf_test_perdido", "failed"));
+        assertThat(service.resolverPorWebhook("rf_test_perdido")).isEqualTo(WebhookResultado.YA_RESUELTO);
+    }
+
+    // ---------------------------------------------------------------- revisión PR #926: A2 (sobreventa previa)
+
+    @Test
+    @DisplayName("A2: paquete ya devuelto por sobreventa (REEMBOLSO_PROCESADO, sin fila): 409 y ONVO no recibe nada")
+    void a2SobreventaYaDevuelta() {
+        pb.setEstadoPedido(Constants.PEDIDO_CANCELADO);
+        pago.setMontoReembolsado(TOTAL_B);
+        devueltoEnOnvo.set(TOTAL_B * 100L);
+
+        assertThatThrownBy(() -> service.reembolsar(322L)).isInstanceOfSatisfying(ReembolsoException.class, e -> {
+            assertThat(e.getStatus()).isEqualTo(409);
+            assertThat(e.getMessage()).isEqualTo(ReembolsoPorPedidoService.MSG_DEVOLUCION_FUERA);
+        });
+        assertThat(postsEnCentimos).isEmpty();
+        assertThat(filas).isEmpty();
+        assertThat(pago.getMontoReembolsado()).isEqualTo(TOTAL_B);
+    }
+
+    @Test
+    @DisplayName("A2: paquete cancelado con sobreventa pendiente (CANCELAR): 409 y ONVO no recibe nada")
+    void a2SobreventaPendiente() {
+        pb.setEstadoPedido(Constants.PEDIDO_CANCELADO);
+        pago.setMontoReembolsoPendiente(TOTAL_B);
+
+        assertThatThrownBy(() -> service.reembolsar(322L)).isInstanceOfSatisfying(ReembolsoException.class,
+            e -> assertThat(e.getMessage()).isEqualTo(ReembolsoPorPedidoService.MSG_DEVOLUCION_FUERA));
+        assertThat(postsEnCentimos).isEmpty();
+        assertThat(pago.getMontoReembolsoPendiente()).isEqualTo(TOTAL_B);
+    }
+
+    @Test
+    @DisplayName("A2: lo devuelto coincide con las filas COMPLETADO: el siguiente paquete se devuelve normal")
+    void a2DevueltoConocidoNoBloquea() {
+        service.reembolsar(322L);
+        assertThat(service.reembolsar(321L).status()).isEqualTo(200);
+        assertThat(pago.getMontoReembolsado()).isEqualTo(TOTAL_A + TOTAL_B);
+    }
+
+    // ---------------------------------------------------------------- revisión PR #926: M1 (orden de locks e id)
+
+    @Test
+    @DisplayName("M1: se bloquea el Pago (FOR UPDATE) antes que los pedidos del grupo")
+    void m1PagoAntesQuePedidos() {
+        service.reembolsar(322L);
+        org.mockito.InOrder orden = inOrder(pagoRepository, pedidoRepository);
+        orden.verify(pagoRepository).findTopByPedidoIdForUpdate(321L);
+        orden.verify(pedidoRepository).findByGrupoPagoForUpdateOrderById(GRUPO);
+    }
+
+    @Test
+    @DisplayName("M1: si aplicar la respuesta se aborta tras el POST, el id del refund ya quedó guardado y el webhook lo cierra")
+    void m1IdGuardadoAunqueAplicarFalle() {
+        java.util.concurrent.atomic.AtomicBoolean postHecho = new java.util.concurrent.atomic.AtomicBoolean();
+        java.util.concurrent.atomic.AtomicBoolean yaFallo = new java.util.concurrent.atomic.AtomicBoolean();
+        when(onvo.crearReembolso(eq(INTENT), anyString(), anyString(), anyLong())).thenAnswer(inv -> {
+            postHecho.set(true);
+            devueltoEnOnvo.addAndGet(inv.<Long>getArgument(3));
+            return new OnvoReembolso("rf_test_m1", "succeeded");
+        });
+        List<Pedido> grupo = List.of(pa, pb, pc);
+        when(pedidoRepository.findByGrupoPagoForUpdateOrderById(GRUPO)).thenAnswer(inv -> {
+            if (postHecho.get() && yaFallo.compareAndSet(false, true)) {
+                throw new org.springframework.dao.CannotAcquireLockException("deadlock detected");
+            }
+            return grupo;
+        });
+
+        assertThatThrownBy(() -> service.reembolsar(322L)).isInstanceOfSatisfying(ReembolsoException.class,
+            e -> assertThat(e.getStatus()).isEqualTo(502));
+        PedidoReembolso f = filas.get(322L);
+        assertThat(f.getEstado()).isEqualTo(PedidoReembolso.EN_VUELO);
+        assertThat(f.getOnvoReembolsoId()).isEqualTo("rf_test_m1");
+
+        when(pagoRepository.findByOnvoReembolsoId("rf_test_m1")).thenReturn(Optional.empty());
+        when(onvo.obtenerReembolso("rf_test_m1")).thenReturn(new OnvoReembolso("rf_test_m1", "succeeded"));
+        assertThat(service.resolverPorWebhook("rf_test_m1")).isEqualTo(WebhookResultado.RESUELTO);
+        assertThat(pb.getEstadoPedido()).isEqualTo(Constants.PEDIDO_CANCELADO);
+        assertThat(pago.getMontoReembolsado()).isEqualTo(TOTAL_B);
     }
 
     // ---------------------------------------------------------------- aplica()
