@@ -1,0 +1,1 @@
+import{g as e}from"./index-DXBsWDYH.js";function t(t,n){!n||!t||!/^https:\/\/.+\.webp(\?|#|$)/i.test(t)||e.uploadMiniatura(t,n).catch(()=>void 0)}export{t};
