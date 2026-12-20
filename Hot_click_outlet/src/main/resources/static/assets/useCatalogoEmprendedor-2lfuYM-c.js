@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-87C930BU.js";function t(){return e()}export{t};
