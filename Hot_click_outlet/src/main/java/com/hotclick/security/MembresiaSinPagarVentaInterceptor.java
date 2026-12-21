@@ -24,6 +24,9 @@ import java.util.Set;
 public class MembresiaSinPagarVentaInterceptor implements HandlerInterceptor {
 
     static final String CODIGO = "MEMBRESIA_INACTIVA";
+    static final String CODIGO_SUSPENDIDO = "NEGOCIO_SUSPENDIDO_FACTURA";
+    static final String MSG_SUSPENDIDO = "Tu caja y tus ventas están en pausa por un pago pendiente de recargo de factura. "
+        + "Entrá a «Facturas de pedidos» en Mi dinero, pagá el enlace y se reactivan solas.";
     static final String MSG = "Activa tu membresía para vender. Ve a «Tu plan» para pagarla.";
 
     /** Método + ruta exacta de las ventas del negocio (también registradas en WebMvcConfig). */
@@ -61,11 +64,16 @@ public class MembresiaSinPagarVentaInterceptor implements HandlerInterceptor {
         Long empresaId = companyScope.getCurrentEmpresaIdOrOwn();
         if (empresaId == null) return true;
         String estadoPlan = empresaRepository.findEstadoPlanById(empresaId).orElse(null);
-        if (!MembresiaPlan.sinConfirmar(estadoPlan)) return true;
+        boolean sinMembresia = MembresiaPlan.sinConfirmar(estadoPlan);
+        // V299: suspendido por un recargo de factura sin pagar. Solo bloquea ventas; el panel sigue disponible.
+        boolean suspendido = !sinMembresia && Boolean.TRUE.equals(empresaRepository.findSuspendidoFacturaById(empresaId).orElse(false));
+        if (!sinMembresia && !suspendido) return true;
         res.setStatus(HttpServletResponse.SC_FORBIDDEN);
         res.setContentType(MediaType.APPLICATION_JSON_VALUE);
         res.setCharacterEncoding("UTF-8");
-        objectMapper.writeValue(res.getWriter(), ResponseDTO.error(MSG, Map.of("codigo", CODIGO)));
+        objectMapper.writeValue(res.getWriter(), sinMembresia
+            ? ResponseDTO.error(MSG, Map.of("codigo", CODIGO))
+            : ResponseDTO.error(MSG_SUSPENDIDO, Map.of("codigo", CODIGO_SUSPENDIDO)));
         return false;
     }
 }

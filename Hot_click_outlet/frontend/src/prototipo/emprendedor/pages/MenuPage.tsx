@@ -6,6 +6,7 @@ import BrandLogo from '@/components/ui/BrandLogo'
 import EnlacePrimario from '../ui/EnlacePrimario'
 import AvisoFaltaUbicacion from '../ui/AvisoFaltaUbicacion'
 import AvisoFacturaHotclick from '@/prototipo/compartido/AvisoFacturaHotclick'
+import AvisoFacturaPedidos from '@/prototipo/compartido/AvisoFacturaPedidos'
 import { RUTA_EMPRENDEDOR } from '../constants'
 import { consolaService } from '@/pages/plataforma/consola'
 import { RUTA_ONBOARDING_RAPIDO, onboardingPendiente } from '@/pages/plataforma/tiendaRapida'
@@ -49,6 +50,7 @@ export default function MenuPage() {
         <HeroMarca />
         <AvisoFaltaUbicacion className="mb-2" />
         <AvisoFacturaHotclick to={`${RUTA_EMPRENDEDOR}/opciones/cobro?tab=factura`} className="mb-2" />
+        <AvisoFacturaPedidos to={`${RUTA_EMPRENDEDOR}/opciones/cobro?tab=pedidos`} className="mb-2" />
         <GuiaTiendaLista planPanel="emprendedor" basePath={RUTA_EMPRENDEDOR} />
         <OnboardingPrimeraVez rol="emprendedor" />
         <div className="mb-2 w-full empty:hidden"><TarjetaTrialCard /></div>

@@ -190,8 +190,13 @@ public class ReembolsoOnvoService {
     @Autowired(required = false)
     private com.hotclick.service.wallet.WalletCreditService walletCredit;
 
+    /** V299: un reembolso anula la obligación de factura del pedido si el recargo todavía no se pagó. Opcional. */
+    @Autowired(required = false)
+    private com.hotclick.service.fiscal.obligacion.ObligacionFacturaService obligacionFactura;
+
     /** @return true si esta llamada revirtió algo en el saldo del negocio (la venta ya estaba acreditada). */
     private boolean revertirCreditoDelNegocio(Pedido pedido) {
+        if (obligacionFactura != null && pedido != null) obligacionFactura.anularPorPedido(pedido.getId(), "REEMBOLSO");
         if (walletCredit == null || pedido == null) return false;
         return walletCredit.registrarDevolucion(pedido.getId());
     }
