@@ -33,11 +33,11 @@ public class WalletCreditService {
      * crédito de esa venta se revierte con un movimiento DEVOLUCION (negativo, idempotente por pedido).
      * <ul>
      *   <li>Venta sin crédito (contra entrega, efectivo, cobro de prueba): no hay nada que revertir.</li>
-     *   <li>Crédito aún sin liquidar: baja el saldo disponible; si no alcanza (ya se retiró a mano), el
-     *       faltante queda como deuda visible en la billetera (F3b-001, {@link #descontarOAdeudar}).</li>
-     *   <li>Crédito ya liquidado (ya se pagó al negocio): queda la deuda en el ledger y la liquidación
-     *       siguiente la descuenta del neto (los movimientos negativos se cubren primero).</li>
+     *   <li>Venta con crédito, esté o no liquidada: baja el saldo disponible; si no alcanza (ese dinero ya se
+     *       retiró o se liquidó), el faltante queda como deuda visible en la billetera
+     *       (F3b-001, {@link #descontarOAdeudar}).</li>
      * </ul>
+     * No se cobra dos veces: la liquidación paga {@code min(neto del ledger, disponible)}, y los dos bajan lo mismo.
      * Corre en la transacción del reembolso (REQUIRED).
      *
      * @return true si registró la devolución en esta llamada.
@@ -65,12 +65,7 @@ public class WalletCreditService {
         tx.setDescripcion("Devolución al comprador — pedido #" + pedidoId);
         tx = txRepo.saveAndFlush(tx);
 
-        boolean sinLiquidar = credito.getPayoutLiquidacionId() == null;
-        if (sinLiquidar) {
-            anotarDeuda(tx, descontarOAdeudar(empresaId, monto, pedidoId));
-        } else {
-            log.info("[wallet] devolución pedido={} empresa={}: venta ya liquidada, se descuenta en la próxima liquidación", pedidoId, empresaId);
-        }
+        anotarDeuda(tx, descontarOAdeudar(empresaId, monto, pedidoId));
         tx.setSaldoTrasMovimiento(walletRepo.findSaldoDisponible(empresaId).orElse(0L));
         txRepo.save(tx);
         log.info("[wallet] -₡{} devolución empresa={} pedido={}", monto, empresaId, pedidoId);
@@ -78,9 +73,9 @@ public class WalletCreditService {
     }
 
     /**
-     * F3b-001 (regla conservadora, fail-closed): un movimiento negativo de un crédito que todavía no pasó por
-     * una liquidación automática baja el saldo disponible. Si no alcanza (el negocio ya retiró ese dinero con
-     * un retiro manual), se toma todo el disponible y el faltante queda como deuda visible
+     * F3b-001 (regla conservadora, fail-closed): la reversa de un crédito siempre baja el saldo disponible. Si no
+     * alcanza (el negocio ya cobró ese dinero, por retiro manual o por liquidación automática), se toma todo el
+     * disponible y el faltante queda como deuda visible
      * ({@code saldo_adeudado}) que se cobra primero de las próximas ventas. Nunca deja saldo negativo ni pierde
      * la diferencia. Bloquea la fila de la billetera para no cruzarse con un retiro simultáneo.
      *
@@ -91,7 +86,9 @@ public class WalletCreditService {
         walletRepo.bloquearFila(empresaId);
         if (walletRepo.restarDisponible(empresaId, monto) == 1) return 0L;
         long disponible = walletRepo.findSaldoDisponible(empresaId).orElse(0L);
-        walletRepo.adeudarFaltante(empresaId, monto);
+        if (walletRepo.adeudarFaltante(empresaId, monto) != 1) {
+            throw new IllegalStateException("No se pudo registrar la deuda por devolución de la empresa " + empresaId);
+        }
         long adeudado = monto - Math.max(disponible, 0L);
         log.warn("[ALERTA-PAGO] [wallet] pedido={} empresa={}: el disponible no alcanza para devolver ₡{}; ₡{} queda como deuda del negocio",
             pedidoId, empresaId, monto, adeudado);
@@ -137,7 +134,7 @@ public class WalletCreditService {
 
     /**
      * Reembolso del pedido: revierte el ajuste por envío propio con un movimiento negativo (idempotente). Misma
-     * lógica que {@link #registrarDevolucion}: si el ajuste ya se liquidó queda como deuda para la próxima liquidación.
+     * lógica que {@link #registrarDevolucion}: baja el disponible y lo que falte queda como deuda.
      */
     @Transactional
     public boolean revertirAjusteEnvioPropio(Long pedidoId) {
@@ -158,9 +155,7 @@ public class WalletCreditService {
         tx.setReferenciaId(pedidoId);
         tx.setDescripcion("Reversa del ajuste por envío propio (reembolso) — pedido #" + pedidoId);
         tx = txRepo.saveAndFlush(tx);
-        if (ajuste.getPayoutLiquidacionId() == null) {
-            anotarDeuda(tx, descontarOAdeudar(empresaId, monto, pedidoId));
-        }
+        anotarDeuda(tx, descontarOAdeudar(empresaId, monto, pedidoId));
         tx.setSaldoTrasMovimiento(walletRepo.findSaldoDisponible(empresaId).orElse(0L));
         txRepo.save(tx);
         log.info("[wallet] -₡{} reversa ajuste envío propio empresa={} pedido={}", monto, empresaId, pedidoId);

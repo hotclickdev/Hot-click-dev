@@ -90,22 +90,26 @@ public interface WalletRepository extends JpaRepository<Wallet, Long> {
     int confirmarPayout(@Param("empresaId") Long empresaId, @Param("monto") Long monto);
 
     /**
-     * Rechaza el payout: libera saldo_retenido de vuelta a saldo_disponible.
+     * Rechaza el payout: lo retenido paga primero la deuda del negocio ({@code saldo_adeudado}) y solo el resto
+     * vuelve a saldo_disponible (misma regla que {@link #sumarAcreditado}). Sin esto, un retiro rechazado tras un
+     * reembolso dejaba disponible dinero que HotClick ya devolvió al comprador.
+     * Devuelve filas afectadas: 0 = lo retenido no alcanza, inconsistencia (lanzar excepción).
      */
     @Modifying
     @Query(value = """
         UPDATE hot_click_wallet_tb
-           SET saldo_disponible    = saldo_disponible + :monto,
-               saldo_retenido      = saldo_retenido   - :monto,
+           SET saldo_disponible     = saldo_disponible + GREATEST(:monto - saldo_adeudado, 0),
+               saldo_adeudado       = GREATEST(saldo_adeudado - :monto, 0),
+               saldo_retenido       = saldo_retenido - :monto,
                ultima_actualizacion = NOW()
          WHERE fk_id_empresa = :empresaId
+           AND saldo_retenido >= :monto
         """, nativeQuery = true)
-    void liberarRetencion(@Param("empresaId") Long empresaId, @Param("monto") Long monto);
+    int liberarRetencion(@Param("empresaId") Long empresaId, @Param("monto") Long monto);
 
-    /** Lee el saldo_disponible actual en una sola consulta (sin cargar la entidad entera). */
     /**
      * Resta una devolución del saldo disponible. Solo si alcanza (el CHECK de la tabla prohíbe saldos negativos);
-     * devuelve 0 filas si no alcanza y quien llama deja la deuda solo en el ledger.
+     * devuelve 0 filas si no alcanza y quien llama registra la deuda con {@link #adeudarFaltante}.
      */
     @Modifying
     @Query(value = """
@@ -131,6 +135,7 @@ public interface WalletRepository extends JpaRepository<Wallet, Long> {
         """, nativeQuery = true)
     int adeudarFaltante(@Param("empresaId") Long empresaId, @Param("monto") Long monto);
 
+    /** Lee el saldo_disponible actual en una sola consulta (sin cargar la entidad entera). */
     @Query("SELECT w.saldoDisponible FROM Wallet w WHERE w.empresaId = :empresaId")
     Optional<Long> findSaldoDisponible(@Param("empresaId") Long empresaId);
 }

@@ -105,9 +105,16 @@ public class WalletPayoutAdminService {
             throw new IllegalStateException("El payout ya fue " + pr.getEstado());
         }
 
-        walletRepo.liberarRetencion(pr.getEmpresaId(), pr.getMonto());
+        walletRepo.bloquearFila(pr.getEmpresaId());
+        long saldoPrevio = walletRepo.findSaldoDisponible(pr.getEmpresaId()).orElse(0L);
+        if (walletRepo.liberarRetencion(pr.getEmpresaId(), pr.getMonto()) != 1) {
+            throw new IllegalStateException(
+                "Saldo retenido insuficiente para empresa=" + pr.getEmpresaId() +
+                " — posible inconsistencia de datos. Revisar manualmente.");
+        }
 
         long saldoActual = walletRepo.findSaldoDisponible(pr.getEmpresaId()).orElse(0L);
+        long deudaCobrada = pr.getMonto() - (saldoActual - saldoPrevio);
         WalletTransaccion txLib = new WalletTransaccion();
         txLib.setEmpresaId(pr.getEmpresaId());
         txLib.setTipo(WalletTransaccion.LIBERACION_PAYOUT);
@@ -115,7 +122,7 @@ public class WalletPayoutAdminService {
         txLib.setSaldoTrasMovimiento(saldoActual);
         txLib.setReferenciaTipo(WalletTransaccion.REF_PAYOUT);
         txLib.setReferenciaId(pr.getId());
-        txLib.setDescripcion("Retiro rechazado — fondos liberados — payout #" + pr.getId());
+        txLib.setDescripcion(descripcionLiberacion(pr.getId(), deudaCobrada));
         txRepo.save(txLib);
         txRepo.liberarLiquidacion(pr.getId());
 
@@ -123,9 +130,17 @@ public class WalletPayoutAdminService {
         pr.setNotasAdmin(notasAdmin);
         pr = payoutRepo.save(pr);
 
-        log.info("[wallet] Payout #{} RECHAZADO empresa={} — fondos liberados", payoutId, pr.getEmpresaId());
+        log.info("[wallet] Payout #{} RECHAZADO empresa={} — fondos liberados, ₡{} cubren deuda",
+            payoutId, pr.getEmpresaId(), deudaCobrada);
         moderacionAvisoService.avisarRechazado(
             pr.getEmpresaId(), "Tu retiro", "Retiro #" + pr.getId(), notasAdmin);
         return pr;
+    }
+
+    /** El historial del negocio explica por qué lo liberado no sube entero al disponible. */
+    private static String descripcionLiberacion(Long payoutId, long deudaCobrada) {
+        String base = "Retiro rechazado — fondos liberados — payout #" + payoutId;
+        if (deudaCobrada <= 0) return base;
+        return base + " (₡" + String.format("%,d", deudaCobrada) + " cubre la deuda por devoluciones)";
     }
 }

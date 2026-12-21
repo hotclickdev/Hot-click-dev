@@ -54,8 +54,10 @@ public class WalletPayoutRequestService {
                                          String notas) {
         if (monto <= 0) throw new IllegalArgumentException("El monto del payout debe ser mayor a 0");
         MetodoCobro cuenta = cuentaVerificada(empresaId);
-        // S-029: el saldo disponible no baja con una devolución de una venta ya liquidada (el CHECK impide negativos),
-        // así que el tope real del retiro es lo que el ledger todavía le debe al negocio: ventas menos devoluciones.
+        // Bloquear antes de leer el neto: un reembolso simultáneo no se cuela entre la lectura y la retención.
+        walletRepo.bloquearFila(empresaId);
+        // S-029: además del disponible, el retiro no pasa de lo que el ledger todavía le debe al negocio
+        // (ventas menos devoluciones). Cubre también las devoluciones anteriores a la deuda visible (V302).
         long neto = txRepo.netoSinLiquidar(empresaId, List.of(
             WalletTransaccion.CREDITO_VENTA, WalletTransaccion.DEVOLUCION, WalletTransaccion.AJUSTE_MANUAL,
             WalletTransaccion.AJUSTE_ENVIO_PROPIO, WalletTransaccion.REVERSA_ENVIO_PROPIO));
