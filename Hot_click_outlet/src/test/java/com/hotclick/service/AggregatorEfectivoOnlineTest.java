@@ -33,7 +33,7 @@ class AggregatorEfectivoOnlineTest {
         walletService = mock(WalletService.class);
         EmpresaRepository empresaRepo = mock(EmpresaRepository.class);
         when(empresaRepo.findByIdWithPlan(EMPRESA)).thenReturn(Optional.empty());
-        aggregator = new AggregatorService(walletService, mock(WalletDlqTxOps.class), empresaRepo);
+        aggregator = new AggregatorService(walletService, mock(WalletDlqTxOps.class), empresaRepo, com.hotclick.service.fiscal.ComisionTestSupport.sinExtra());
         ReflectionTestUtils.setField(aggregator, "pctGateway", 4);
         ReflectionTestUtils.setField(aggregator, "pctFallback", new BigDecimal("9"));
     }

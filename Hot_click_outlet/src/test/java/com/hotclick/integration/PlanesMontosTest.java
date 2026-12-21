@@ -94,6 +94,8 @@ class PlanesMontosTest extends BaseIntegrationTest {
         e.setCorreoEmpresa(slug + "@test.cr"); e.setEstadoEmpresa("ACTIVO"); e.setFechaRegistro(LocalDateTime.now());
         e.setPlan(planRepository.findByNombre(plan).orElseThrow());
         e.setPlanSaas(plan);
+        // Inscrita y verificada: paga solo el % del plan (sin el extra a no inscritos).
+        e.setSituacionFiscal("INSCRITO"); e.setFiscalVerificado(true);
         return empresaRepository.saveAndFlush(e);
     }
 }
