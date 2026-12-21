@@ -1,0 +1,1 @@
+import{K as e}from"./index-WeeT9z12.js";function t(t,n){return t?!0:(n(e),!1)}export{t};

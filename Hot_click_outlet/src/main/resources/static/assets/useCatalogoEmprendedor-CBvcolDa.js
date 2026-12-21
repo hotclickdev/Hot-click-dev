@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-DYH3-NJh.js";function t(){return e()}export{t};
