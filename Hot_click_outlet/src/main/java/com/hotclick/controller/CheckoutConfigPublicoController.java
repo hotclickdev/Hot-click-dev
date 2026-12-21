@@ -109,9 +109,9 @@ public class CheckoutConfigPublicoController {
      * GuestCheckoutGuard en el backend; aquí solo se publica para que el front lo muestre.
      */
     @GetMapping("/public/checkout-config")
-    public ResponseEntity<Map<String, Object>> config() {
+    public ResponseEntity<Map<String, Object>> config(org.springframework.web.context.request.WebRequest request) {
         String sinpeDestino = this.sinpeDestino.get();
-        return ResponseEntity.ok(Map.of(
+        return RespuestaPublicaCacheable.responder(request, Map.of(
             "contraEntregaNormal", contraEntregaPolitica.habilitada(),
             "maxUnidadesPorProducto", guestCheckoutGuard.getMaxPorProducto(),
             "pagoPorTienda", pagoPorTienda,

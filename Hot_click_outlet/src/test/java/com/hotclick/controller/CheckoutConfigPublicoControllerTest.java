@@ -17,7 +17,7 @@ class CheckoutConfigPublicoControllerTest {
         when(politica.habilitada()).thenReturn(true);
         when(guard.getMaxPorProducto()).thenReturn(3);
 
-        var body = new CheckoutConfigPublicoController(politica, guard).config().getBody();
+        var body = new CheckoutConfigPublicoController(politica, guard).config(new org.springframework.web.context.request.ServletWebRequest(new org.springframework.mock.web.MockHttpServletRequest())).getBody();
 
         assertThat(body).containsEntry("maxUnidadesPorProducto", 3).containsEntry("contraEntregaNormal", true);
         assertThat(body.keySet()).containsExactlyInAnyOrder(
@@ -31,8 +31,8 @@ class CheckoutConfigPublicoControllerTest {
     void sinpeManualSaleDeLaConfiguracionYSoloEsBooleano() {
         ContraEntregaPolitica politica = mock(ContraEntregaPolitica.class);
         GuestCheckoutGuard guard = mock(GuestCheckoutGuard.class);
-        var on = new CheckoutConfigPublicoController(politica, guard, false, true).conSinpeDestino("DESTINO_ONVO_PRUEBA").config().getBody();
-        var off = new CheckoutConfigPublicoController(politica, guard, false, false).config().getBody();
+        var on = new CheckoutConfigPublicoController(politica, guard, false, true).conSinpeDestino("DESTINO_ONVO_PRUEBA").config(new org.springframework.web.context.request.ServletWebRequest(new org.springframework.mock.web.MockHttpServletRequest())).getBody();
+        var off = new CheckoutConfigPublicoController(politica, guard, false, false).config(new org.springframework.web.context.request.ServletWebRequest(new org.springframework.mock.web.MockHttpServletRequest())).getBody();
         assertThat(on).containsEntry("sinpeManual", true);
         assertThat(off).containsEntry("sinpeManual", false);
         assertThat(on.get("sinpeManual")).isInstanceOf(Boolean.class);
@@ -42,7 +42,7 @@ class CheckoutConfigPublicoControllerTest {
     void pagoPorTiendaSaleDeLaConfiguracion() {
         ContraEntregaPolitica politica = mock(ContraEntregaPolitica.class);
         GuestCheckoutGuard guard = mock(GuestCheckoutGuard.class);
-        var body = new CheckoutConfigPublicoController(politica, guard, true).config().getBody();
+        var body = new CheckoutConfigPublicoController(politica, guard, true).config(new org.springframework.web.context.request.ServletWebRequest(new org.springframework.mock.web.MockHttpServletRequest())).getBody();
         assertThat(body).containsEntry("pagoPorTienda", true);
     }
 
@@ -50,24 +50,24 @@ class CheckoutConfigPublicoControllerTest {
     void tarjetaOnvoFailClosed() {
         ContraEntregaPolitica politica = mock(ContraEntregaPolitica.class);
         GuestCheckoutGuard guard = mock(GuestCheckoutGuard.class);
-        assertThat(new CheckoutConfigPublicoController(politica, guard).config().getBody()).containsEntry("tarjetaOnvo", false);
-        assertThat(new CheckoutConfigPublicoController(politica, guard, false, false, true).config().getBody()).containsEntry("tarjetaOnvo", true);
+        assertThat(new CheckoutConfigPublicoController(politica, guard).config(new org.springframework.web.context.request.ServletWebRequest(new org.springframework.mock.web.MockHttpServletRequest())).getBody()).containsEntry("tarjetaOnvo", false);
+        assertThat(new CheckoutConfigPublicoController(politica, guard, false, false, true).config(new org.springframework.web.context.request.ServletWebRequest(new org.springframework.mock.web.MockHttpServletRequest())).getBody()).containsEntry("tarjetaOnvo", true);
         com.hotclick.service.OnvoService onvo = mock(com.hotclick.service.OnvoService.class);
         org.mockito.Mockito.when(onvo.isPagosDisponibles()).thenReturn(false);
         @SuppressWarnings("unchecked")
         org.springframework.beans.factory.ObjectProvider<com.hotclick.service.OnvoService> prov = mock(org.springframework.beans.factory.ObjectProvider.class);
         org.mockito.Mockito.when(prov.getIfAvailable()).thenReturn(onvo);
-        assertThat(new CheckoutConfigPublicoController(politica, guard, false, false, true, prov).config().getBody()).containsEntry("tarjetaOnvo", false);
+        assertThat(new CheckoutConfigPublicoController(politica, guard, false, false, true, prov).config(new org.springframework.web.context.request.ServletWebRequest(new org.springframework.mock.web.MockHttpServletRequest())).getBody()).containsEntry("tarjetaOnvo", false);
         org.mockito.Mockito.when(onvo.isPagosDisponibles()).thenReturn(true);
-        assertThat(new CheckoutConfigPublicoController(politica, guard, false, false, false, prov).config().getBody()).containsEntry("tarjetaOnvo", false);
-        assertThat(new CheckoutConfigPublicoController(politica, guard, false, false, true, prov).config().getBody()).containsEntry("tarjetaOnvo", true);
+        assertThat(new CheckoutConfigPublicoController(politica, guard, false, false, false, prov).config(new org.springframework.web.context.request.ServletWebRequest(new org.springframework.mock.web.MockHttpServletRequest())).getBody()).containsEntry("tarjetaOnvo", false);
+        assertThat(new CheckoutConfigPublicoController(politica, guard, false, false, true, prov).config(new org.springframework.web.context.request.ServletWebRequest(new org.springframework.mock.web.MockHttpServletRequest())).getBody()).containsEntry("tarjetaOnvo", true);
     }
 
     @Test
     void sinpeManualSinDestinoOnvoQuedaApagado() {
         ContraEntregaPolitica politica = mock(ContraEntregaPolitica.class);
         GuestCheckoutGuard guard = mock(GuestCheckoutGuard.class);
-        var body = new CheckoutConfigPublicoController(politica, guard, false, true).config().getBody();
+        var body = new CheckoutConfigPublicoController(politica, guard, false, true).config(new org.springframework.web.context.request.ServletWebRequest(new org.springframework.mock.web.MockHttpServletRequest())).getBody();
         assertThat(body).containsEntry("sinpeManual", false).containsEntry("sinpeDestino", "");
     }
 
@@ -98,12 +98,12 @@ class CheckoutConfigPublicoControllerTest {
 
         // No disponible (sin plazo interno, simulado, etc.): ni destino ni sinpeManual, aunque el destino crudo exista.
         when(sinpe.destinoDisponible()).thenReturn("");
-        assertThat(controller.config().getBody())
+        assertThat(controller.config(new org.springframework.web.context.request.ServletWebRequest(new org.springframework.mock.web.MockHttpServletRequest())).getBody())
             .containsEntry("sinpeDestino", "").containsEntry("sinpeManual", false);
 
         // Disponible: se publica. Se evalúa en cada request, no al arrancar.
         when(sinpe.destinoDisponible()).thenReturn(" DESTINO_ONVO_PRUEBA ");
-        assertThat(controller.config().getBody())
+        assertThat(controller.config(new org.springframework.web.context.request.ServletWebRequest(new org.springframework.mock.web.MockHttpServletRequest())).getBody())
             .containsEntry("sinpeDestino", "DESTINO_ONVO_PRUEBA").containsEntry("sinpeManual", true);
     }
 
@@ -119,7 +119,7 @@ class CheckoutConfigPublicoControllerTest {
             mock(org.springframework.beans.factory.ObjectProvider.class);
         when(provOnvo.getIfAvailable()).thenReturn(onvo);
 
-        var body = new CheckoutConfigPublicoController(politica, guard, false, true, true, provOnvo).config().getBody();
+        var body = new CheckoutConfigPublicoController(politica, guard, false, true, true, provOnvo).config(new org.springframework.web.context.request.ServletWebRequest(new org.springframework.mock.web.MockHttpServletRequest())).getBody();
         assertThat(body).containsEntry("sinpeDestino", "").containsEntry("sinpeManual", false);
     }
 }

@@ -47,7 +47,7 @@ class ComisionNoDuplicadaOnvoTest {
         e.setId(EMPRESA);
         e.setPlan(plan);
         when(empresaRepo.findByIdWithPlan(EMPRESA)).thenReturn(Optional.of(e));
-        aggregator = new AggregatorService(wallet, mock(WalletDlqTxOps.class), empresaRepo);
+        aggregator = new AggregatorService(wallet, mock(WalletDlqTxOps.class), empresaRepo, com.hotclick.service.fiscal.ComisionTestSupport.sinExtra());
         ReflectionTestUtils.setField(aggregator, "pctGateway", 4);
         ReflectionTestUtils.setField(aggregator, "pctFallback", new BigDecimal("9"));
         aggregator.setRetencionRepoParaTest(retencionRepo);
