@@ -117,6 +117,15 @@
     "hojaTitulo": "Idioma y accesibilidad",
     "listo": "Listo"
   },
+  "seoProvincia": {
+    "cargando": "Cargando tiendas…",
+    "vaciaTitulo": "Sin tiendas en esta provincia",
+    "vaciaTexto": "Todavía no hay tiendas publicadas en esta provincia.",
+    "verProductos": "Ver productos en HotClick",
+    "falloTitulo": "No pudimos cargar las tiendas",
+    "falloTexto": "Fue un problema de conexión, no faltan tiendas. Probá de nuevo en un momento.",
+    "reintentar": "Reintentar"
+  },
   "notFound": {
     "title": "Esta página no existe",
     "subtitle": "El enlace está roto o la página se movió. Elegí por dónde seguir.",

@@ -117,6 +117,15 @@
     "hojaTitulo": "Language and accessibility",
     "listo": "Done"
   },
+  "seoProvincia": {
+    "cargando": "Loading stores…",
+    "vaciaTitulo": "No stores in this province",
+    "vaciaTexto": "There are no published stores in this province yet.",
+    "verProductos": "See products on HotClick",
+    "falloTitulo": "We couldn't load the stores",
+    "falloTexto": "It was a connection problem, not a lack of stores. Try again in a moment.",
+    "reintentar": "Retry"
+  },
   "notFound": {
     "title": "This page does not exist",
     "subtitle": "The link is broken or the page moved. Choose where to go next.",
