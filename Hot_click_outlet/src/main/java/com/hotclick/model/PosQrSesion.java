@@ -9,6 +9,9 @@ import java.time.LocalDateTime;
 public class PosQrSesion {
     /** Cobrada sin stock para entregar: sin pedido, no es venta, hay que reembolsar. */
     public static final String ESTADO_REEMBOLSO_PENDIENTE = "REEMBOLSO_PENDIENTE";
+    public static final String ESTADO_PENDIENTE = "PENDIENTE";
+    public static final String ESTADO_CANCELADO = "CANCELADO";
+    public static final String ESTADO_EXPIRADO = "EXPIRADO";
 
 
     @Id

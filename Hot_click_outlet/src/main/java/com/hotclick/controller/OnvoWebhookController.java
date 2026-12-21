@@ -257,11 +257,16 @@ public class OnvoWebhookController {
         return switch (r) {
             case PAGADO -> ResponseEntity.ok(Map.of("status", "ok", "type", type, "scope", "pos-tarjeta"));
             case DUPLICADO -> ResponseEntity.ok(Map.of("status", "duplicate", "type", type));
-            case FUERA_DE_PLAZO -> ResponseEntity.ok(Map.of("status", "refund_pending", "type", type));
+            case FUERA_DE_PLAZO -> reembolsoPendiente(type);
             case NO_PAGADO, DATOS_DISTINTOS -> ResponseEntity.status(409).body(Map.of("error", "not verified"));
             case NO_CONSULTABLE -> ResponseEntity.status(503).body(Map.of("error", "unavailable"));
             case NO_ES_POS -> ResponseEntity.ok(Map.of("status", "ok", "type", type));
         };
+    }
+
+    /** Cobro procesado que queda para reembolso del admin: 200 para que ONVO no reintente. */
+    private static ResponseEntity<Map<String, String>> reembolsoPendiente(String type) {
+        return ResponseEntity.ok(Map.of("status", "refund_pending", "type", type));
     }
 
     /** Clave de dedupe (ONVO no manda id de evento): tipo + data.id. */
@@ -276,7 +281,7 @@ public class OnvoWebhookController {
             case NO_ENCONTRADO -> null;
             case CONFIRMADO -> ResponseEntity.ok(Map.of("status", "ok", "type", type, "scope", "sinpe"));
             case DUPLICADO -> ResponseEntity.ok(Map.of("status", "duplicate", "type", type));
-            case COBRADO_SOBRE_CANCELADO, COBRADO_SOBREVENTA -> ResponseEntity.ok(Map.of("status", "refund_pending", "type", type));
+            case COBRADO_SOBRE_CANCELADO, COBRADO_SOBREVENTA -> reembolsoPendiente(type);
             case NO_CONSULTABLE -> ResponseEntity.status(503).body(Map.of("error", "unavailable"));
             case EN_ESPERA, NO_VERIFICADO -> ResponseEntity.status(409).body(Map.of("error", "not verified"));
         };
@@ -289,7 +294,7 @@ public class OnvoWebhookController {
             case OK -> null;
             case DUPLICADO -> ResponseEntity.ok(Map.of("status", "duplicate", "type", type));
             // Procesado: queda para reembolso del admin; reintentar no cambia nada.
-            case COBRADO_SOBRE_CANCELADO, COBRADO_SOBREVENTA -> ResponseEntity.ok(Map.of("status", "refund_pending", "type", type));
+            case COBRADO_SOBRE_CANCELADO, COBRADO_SOBREVENTA -> reembolsoPendiente(type);
             case NO_ENCONTRADO -> ResponseEntity.status(404).body(Map.of("error", "not found"));
             // Sin llave no se pudo verificar: error temporal para que ONVO reintente cuando vuelva la llave.
             case NO_CONSULTABLE -> ResponseEntity.status(503).body(Map.of("error", "unavailable"));

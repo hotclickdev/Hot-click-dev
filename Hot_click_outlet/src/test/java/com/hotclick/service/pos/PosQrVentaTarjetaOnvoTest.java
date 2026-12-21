@@ -165,4 +165,13 @@ class PosQrVentaTarjetaOnvoTest {
         verify(tarjeta, never()).leer(any());
         verify(venta).completarPasarela("ONVOCS:cs_1");
     }
+
+    @Test
+    @DisplayName("Sondeo sin sesión: error claro, sin consultar ni cerrar en ONVO")
+    void sondeoSinSesion() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> venta.verificarTarjetaOnvo(null))
+            .isInstanceOf(IllegalStateException.class);
+        verifyNoInteractions(tarjeta);
+        verify(repo, never()).save(any());
+    }
 }

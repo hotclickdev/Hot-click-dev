@@ -346,38 +346,45 @@ public class PosQrSessionService {
             throw new SecurityException("No autorizado");
         }
         // Ya cerrada sin cobro: nada que cancelar (idempotente para la caja).
-        if ("CANCELADO".equals(sesion.getEstado()) || "EXPIRADO".equals(sesion.getEstado())) return;
-        if (!"PENDIENTE".equals(sesion.getEstado())) {
+        if (cerradaSinCobro(sesion)) return;
+        if (!PosQrSesion.ESTADO_PENDIENTE.equals(sesion.getEstado())) {
             // B1: una sesión PAGADO (con venta) o en reembolso no pasa a CANCELADO.
             throw new IllegalStateException(MSG_NO_CANCELABLE);
         }
-        if (PosSinpeOnvoService.esIntentOnvo(sesion.getStripeSessionId()) && "PENDIENTE".equals(sesion.getEstado())
+        if (PosSinpeOnvoService.esIntentOnvo(sesion.getStripeSessionId())
                 && (sinpeOnvo == null || !sinpeOnvo.cancelarIntent(sesion))) {
             // Sin cancelar el intent en ONVO la transferencia podría entrar igual: no se da por cancelado.
             throw new IllegalStateException("No se pudo cancelar el cobro SINPE en ONVO; reintentá en unos segundos.");
         }
-        if (PosTarjetaOnvoService.esCheckoutOnvo(sesion.getStripeSessionId()) && "PENDIENTE".equals(sesion.getEstado())
+        if (PosTarjetaOnvoService.esCheckoutOnvo(sesion.getStripeSessionId())
                 && (tarjetaOnvo == null || !tarjetaOnvo.cerrar(sesion))) {
             // Sin expirar el checkout en ONVO el cliente podría pagar igual: no se da por cancelado.
             throw new IllegalStateException("No se pudo cancelar el pago con tarjeta en ONVO; reintentá en unos segundos.");
         }
-        sesion.setEstado("CANCELADO");
+        sesion.setEstado(PosQrSesion.ESTADO_CANCELADO);
         posQrRepo.save(sesion);
+    }
+
+    /** Cerrada sin cobro: cancelada por la caja o vencida. */
+    private static boolean cerradaSinCobro(PosQrSesion sesion) {
+        return PosQrSesion.ESTADO_CANCELADO.equals(sesion.getEstado())
+            || PosQrSesion.ESTADO_EXPIRADO.equals(sesion.getEstado());
     }
 
     public PosQrSesion findSesionActiva(String token) {
         PosQrSesion sesion = posQrRepo.findByToken(token)
             .orElseThrow(() -> new NoSuchElementException("QR no encontrado"));
-        if ("EXPIRADO".equals(sesion.getEstado()) || "CANCELADO".equals(sesion.getEstado())) {
+        if (cerradaSinCobro(sesion)) {
             throw new NoSuchElementException("El QR ha expirado o fue cancelado");
         }
-        if (LocalDateTime.now(Constants.ZONA_CR).isAfter(sesion.getFechaExpiracion()) && "PENDIENTE".equals(sesion.getEstado())) {
+        if (LocalDateTime.now(Constants.ZONA_CR).isAfter(sesion.getFechaExpiracion())
+                && PosQrSesion.ESTADO_PENDIENTE.equals(sesion.getEstado())) {
             if (PosSinpeOnvoService.esIntentOnvo(sesion.getStripeSessionId())
                     || PosTarjetaOnvoService.esCheckoutOnvo(sesion.getStripeSessionId())) {
                 // El intent ONVO sigue abierto hasta que se cancele: lo expira el barrido/estado tras cancelarlo.
                 throw new NoSuchElementException("El QR ha expirado");
             }
-            sesion.setEstado("EXPIRADO");
+            sesion.setEstado(PosQrSesion.ESTADO_EXPIRADO);
             posQrRepo.save(sesion);
             throw new NoSuchElementException("El QR ha expirado");
         }

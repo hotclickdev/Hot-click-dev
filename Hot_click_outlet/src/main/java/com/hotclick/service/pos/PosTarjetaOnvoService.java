@@ -233,7 +233,7 @@ public class PosTarjetaOnvoService {
         return l;
     }
 
-    /** Relee la sesión y el intent por GET; PAGADO solo con todo coincidiendo. */
+    /** Relee la sesión y el intent por GET; PAGADO solo si estado, monto, moneda y modo coinciden. */
     public Lectura leer(PosQrSesion sesion) {
         String id = checkoutIdDe(sesion);
         OnvoService o = onvoService;

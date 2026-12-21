@@ -106,13 +106,18 @@ public class PosQrController {
 
     // ── PÚBLICO: el cliente escanea el QR ──────────────────────
 
+    /** 404 público común: el QR no existe, venció o fue cancelado. */
+    private static ResponseEntity<Map<String, String>> qrNoEncontrado() {
+        return ResponseEntity.status(404).body(Map.of("error", "QR no encontrado o expirado"));
+    }
+
     /** Info de la sesión para mostrar al cliente (productos + total + método). */
     @GetMapping("/pago/{token}")
     public ResponseEntity<?> infoPublica(@PathVariable String token) {
         try {
             return ResponseEntity.ok(posQrService.getInfoPublica(token));
         } catch (java.util.NoSuchElementException e) {
-            return ResponseEntity.status(404).body(Map.of("error", "QR no encontrado o expirado"));
+            return qrNoEncontrado();
         }
     }
 
@@ -141,7 +146,7 @@ public class PosQrController {
             SinpeOnvoRequest b = body == null ? new SinpeOnvoRequest(null, null, null) : body;
             return ResponseEntity.ok(posQrService.iniciarSinpeOnvo(token, b.identificacion(), b.tipoIdentificacion(), b.telefono()));
         } catch (java.util.NoSuchElementException e) {
-            return ResponseEntity.status(404).body(Map.of("error", "QR no encontrado o expirado"));
+            return qrNoEncontrado();
         } catch (IllegalArgumentException e) {
             // Mensaje constante: nunca se devuelve el detalle de la excepción (podría venir de ONVO o de un parser).
             return ResponseEntity.badRequest().body(Map.of("error", com.hotclick.service.pos.PosSinpeOnvoService.MSG_IDENTIFICACION));
@@ -167,7 +172,7 @@ public class PosQrController {
         try {
             return ResponseEntity.ok(posQrService.iniciarTarjetaOnvo(token));
         } catch (java.util.NoSuchElementException e) {
-            return ResponseEntity.status(404).body(Map.of("error", "QR no encontrado o expirado"));
+            return qrNoEncontrado();
         } catch (IllegalStateException e) {
             String detalle = e.getMessage();
             boolean publico = com.hotclick.service.pos.PosTarjetaOnvoService.MSG_NO_DISPONIBLE.equals(detalle)

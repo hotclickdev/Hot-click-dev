@@ -239,6 +239,9 @@ public class PosQrVentaService {
      * del webhook: ambos cierran por el mismo camino idempotente.
      */
     String verificarTarjetaOnvo(PosQrSesion sesion) {
+        if (sesion == null) {
+            throw new IllegalStateException(MSG_SESION_INEXISTENTE);
+        }
         PosTarjetaOnvoService t = tarjetaOnvo;
         if (t == null) return sesion.getEstado();
         // M2: el sondeo público y el barrido releen ONVO a lo sumo una vez cada pocos segundos por checkout.
