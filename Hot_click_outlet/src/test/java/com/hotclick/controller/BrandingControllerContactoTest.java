@@ -4,10 +4,13 @@ import com.hotclick.model.Empresa;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.service.FeatureFlagService;
 import com.hotclick.service.contacto.ContactoPublicoService;
+import com.hotclick.utils.Constants;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -42,10 +45,64 @@ class BrandingControllerContactoTest {
         assertThat(BrandingController.toBrandingMap(empresa()).get("whatsapp")).isEqualTo("50600000007");
     }
 
+    @ParameterizedTest(name = "slug «{0}»")
+    @NullSource
+    @ValueSource(strings = {"", "  "})
+    @DisplayName("Sin slug responde la marca HotClick, nunca la del primer negocio activo (F4-007)")
+    void sinSlug_marcaHotClick(String slug) {
+        EmpresaRepository repo = repoConNegocioActivo();
+
+        Map<String, Object> body = brandingPublico(controller(repo), slug);
+
+        assertThat(body)
+            .containsEntry("nombreComercial", "HotClick")
+            .containsEntry("slug", "hotclick")
+            .containsEntry("empresaId", null)
+            .containsEntry("faviconUrl", null)
+            .containsEntry("logoUrl", null)
+            .containsEntry("whatsapp", null)
+            .containsEntry("colorAcento", new Empresa().getColorAcento());
+    }
+
+    @ParameterizedTest(name = "empresa de plataforma {0} → nombre {1}")
+    @CsvSource({"ACTIVO, Marca Plataforma", "INACTIVO, HotClick"})
+    @DisplayName("Sin slug usa la empresa de plataforma solo si está activa")
+    void sinSlug_empresaPlataforma(String estado, String esperado) {
+        Empresa plataforma = new Empresa();
+        plataforma.setId(Constants.EMPRESA_PLATAFORMA_ID);
+        plataforma.setNombreComercial("Marca Plataforma");
+        plataforma.setEstadoEmpresa(estado);
+        EmpresaRepository repo = repoConNegocioActivo();
+        when(repo.findById(Constants.EMPRESA_PLATAFORMA_ID)).thenReturn(Optional.of(plataforma));
+
+        assertThat(brandingPublico(controller(repo), null)).containsEntry("nombreComercial", esperado);
+    }
+
+    /** El primer negocio activo tiene marca propia: no debe salir en el sitio principal. */
+    private static EmpresaRepository repoConNegocioActivo() {
+        EmpresaRepository repo = mock(EmpresaRepository.class);
+        Empresa negocio = empresa();
+        negocio.setColorAcento("#AA0000");
+        negocio.setFaviconUrl("https://example.com/favicon.png");
+        when(repo.findFirstByEstadoEmpresaOrderByIdAsc("ACTIVO")).thenReturn(Optional.of(negocio));
+        return repo;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> brandingPublico(BrandingController c, String slug) {
+        ResponseEntity<?> resp = c.publicBranding(slug, new org.springframework.web.context.request.ServletWebRequest(new org.springframework.mock.web.MockHttpServletRequest()));
+        assertThat(resp.getStatusCode().value()).isEqualTo(200);
+        return (Map<String, Object>) resp.getBody();
+    }
+
     private static BrandingController controller(String plan) {
         EmpresaRepository repo = mock(EmpresaRepository.class);
         when(repo.findBySlug("casa-luna-506")).thenReturn(Optional.of(empresa()));
         when(repo.findNombrePlanEfectivo(77L)).thenReturn(Optional.of(plan));
+        return controller(repo);
+    }
+
+    private static BrandingController controller(EmpresaRepository repo) {
         BrandingController c = new BrandingController();
         ReflectionTestUtils.setField(c, "empresaRepository", repo);
         ReflectionTestUtils.setField(c, "flagService", mock(FeatureFlagService.class));
