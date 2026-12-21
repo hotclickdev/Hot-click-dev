@@ -21,15 +21,20 @@ type ResumenCarritoProps = {
   botonDeshabilitado?: boolean
   /** El envío total no incluye el costo de encomienda (lo cobra la empresa de transporte). */
   envioVaria?: boolean
+  /** Carrito: el envío aún no se eligió; se avisa que se suma en el checkout (QA C-016). */
+  avisoEnvioAlElegir?: boolean
 }
 
 /** Resumen del pedido: Figma `37:1647` (móvil, dentro del flujo) y `30:2351` (escritorio, columna lateral). */
 export default function ResumenCarrito({
   paquetes, unidades, subtotal, envio, total, escritorio, onContinuar, onWhatsApp,
-  textoBoton, consentimiento, botonDeshabilitado, envioVaria = false,
+  textoBoton, consentimiento, botonDeshabilitado, envioVaria = false, avisoEnvioAlElegir = false,
 }: ResumenCarritoProps) {
   const { t } = useTranslation()
   const [detalleAbierto, setDetalleAbierto] = useState(true)
+  const envioPendiente = envioVaria && envio === 0
+  // "Varía" en el carrito: el checkout suma el envío al elegir la entrega; se avisa (QA C-016).
+  const avisoEnvio = avisoEnvioAlElegir && envioPendiente
 
   if (escritorio) {
     return (
@@ -55,11 +60,12 @@ export default function ResumenCarrito({
         </div>
         <div className="flex items-center justify-between text-[13px]">
           <p className="font-medium text-hc-n-600">{t('cart.envioLinea', { count: paquetes.length })}</p>
-          <p className="font-semibold text-hc-n-900">{envioVaria && envio === 0 ? t('checkout.f.varia') : formatPrice(envio)}</p>
+          <p className="font-semibold text-hc-n-900">{envioPendiente ? t('checkout.f.varia') : formatPrice(envio)}</p>
         </div>
+        {avisoEnvio && <p className="text-[12px] leading-4 text-hc-n-600">{t('cart.envioSeCalcula')}</p>}
         <div className="h-px bg-hc-n-200" />
         <div className="flex items-center justify-between text-hc-n-900">
-          <p className="text-[16px] font-semibold">{t('cart.total')}</p>
+          <p className="text-[16px] font-semibold">{avisoEnvio ? t('cart.totalEstimado') : t('cart.total')}</p>
           <p className="font-display text-[20px] font-bold">{formatPrice(total)}</p>
         </div>
         <p className="text-[12px] text-hc-n-600">{t('cart.ivaIncluido')}</p>
@@ -99,8 +105,9 @@ export default function ResumenCarrito({
           {t('cart.envioLinea', { count: paquetes.length })}
           <IconoFigma src={ICONOS_CHECKOUT.resumenChevron} size={14} className={`text-hc-blue-600 transition-transform ${detalleAbierto ? '' : 'rotate-180'}`} />
         </button>
-        <p className="text-[14px] font-semibold text-hc-n-900">{envioVaria && envio === 0 ? t('checkout.f.varia') : formatPrice(envio)}</p>
+        <p className="text-[14px] font-semibold text-hc-n-900">{envioPendiente ? t('checkout.f.varia') : formatPrice(envio)}</p>
       </div>
+      {avisoEnvio && <p className="text-[12px] leading-4 text-hc-n-600">{t('cart.envioSeCalcula')}</p>}
       {detalleAbierto && (
         <div className="flex flex-col gap-1 border-l-2 border-hc-n-200 pl-3 text-[12px] text-hc-n-600">
           {paquetes.map((paquete) => (

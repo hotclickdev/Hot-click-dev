@@ -6,7 +6,7 @@ import type { PedidoCliente } from '../../pedidos/pedidoHelpers'
 import {
   etiquetaPedido, estadoGlobal, fechaCorta, haceCuanto, iniciales, miniaturasDePedido, primerNombre,
   productosPendientesDeOpinar, resumenDePedidos, solicitudesCotizadas, solicitudesEnBusqueda,
-  type EventoActividad, type ProductoPorOpinar,
+  textoProductosPedido, type EventoActividad, type ProductoPorOpinar,
 } from './cuentaHelpers'
 import {
   IcoCaja, IcoBandeja, IcoCamion, IcoChevron, IcoCorazon, IcoEscudo, IcoEstrella,
@@ -149,7 +149,8 @@ function PedidoActivo({ pedidos, esDesktop, idioma }: { pedidos: PedidoCliente[]
   const guia = pedidos.find((p) => p.numeroGuia)?.numeroGuia
   const llegada = fechaCorta(pedidos.find((p) => p.fechaEntregaEstimada)?.fechaEntregaEstimada, idioma)
   const destino = principal.numeroPedido ? `/mis-pedidos?pedido=${encodeURIComponent(principal.numeroPedido)}` : '/mis-pedidos'
-  const lineaLlegada = llegada ? t('cuenta.activo.llega', { fecha: llegada }) : t(`cuenta.activo.enCurso.${estado}`, { defaultValue: '' })
+  // El estado ya va en el título y en el chip: sin fecha estimada se muestran los productos (QA C-008).
+  const lineaLlegada = llegada ? t('cuenta.activo.llega', { fecha: llegada }) : textoProductosPedido(t, pedidos)
 
   if (esDesktop) {
     return (

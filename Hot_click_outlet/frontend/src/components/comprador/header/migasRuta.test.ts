@@ -36,7 +36,7 @@ describe('migasDeRuta', () => {
   it('arma el perfil del negocio y sus subpantallas', () => {
     expect(migasDeRuta('/tienda/luna', '', etiquetas, { nombreTienda: 'Luna' })).toEqual([
       { etiqueta: 'inicio', to: '/' },
-      { etiqueta: 'tiendas' },
+      { etiqueta: 'tiendas', to: '/' },
       { etiqueta: 'Luna' },
     ])
     expect(migasDeRuta('/tienda/luna/carrito', '', etiquetas, { nombreTienda: 'Luna' })).toEqual([
@@ -44,6 +44,11 @@ describe('migasDeRuta', () => {
       { etiqueta: 'Luna', to: '/tienda/luna' },
       { etiqueta: 'carrito' },
     ])
+  })
+
+  it('el 404 muestra el título publicado y no el slug crudo de la URL (QA C-012)', () => {
+    const migas = migasDeRuta('/esta-ruta-no-existe', '', etiquetas, { actual: 'Esta página no existe' })
+    expect(migas.map((m) => m.etiqueta)).toEqual(['inicio', 'Esta página no existe'])
   })
 
   it('agrega la pestaña de la cuenta', () => {

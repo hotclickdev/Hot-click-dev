@@ -10,6 +10,7 @@ import CheckoutPayError from './CheckoutPayError'
 import PasoDatos from './PasoDatos'
 import PasoEntrega from './PasoEntrega'
 import { configPermitePagar } from './pagoPrincipal'
+import { validarNombreCompleto } from './validacionCompra'
 import { ConsentimientoDatos, FacturaElectronicaCheckout, MetodosPago, ResumenPagoMovil } from './PasoPago'
 import { CabeceraCompraSegura, IndicadorPasos, PieCheckoutMovil } from './PiezasCheckout'
 import { pasoMaximoCheckout, useVolver } from './pasosCheckoutHelpers'
@@ -110,7 +111,7 @@ export default function CheckoutLayout({
     }
     const errCorreo = form.validateGuestEmail(form.guestEmail)
     const errTelefono = requiereEntrega ? form.validatePhone(form.guestPhone) : ''
-    const errNombre = form.sinpeNombre.trim() ? '' : t('checkout.f.nombreRequerido')
+    const errNombre = validarNombreCompleto(form.sinpeNombre, t, 'checkout.f.nombreRequerido')
     form.setGuestEmailError(errCorreo)
     form.setGuestEmailDirty(true)
     form.setGuestPhoneError(errTelefono)

@@ -25,6 +25,7 @@ import { encargoService, encargoDesdeRespuesta } from '@/services/encargoService
 import useAuthStore from '@/store/authStore'
 import { useTurnstileForm } from '@/hooks/useTurnstileForm'
 import { mensajeErrorApi } from '@/utils/mensajeErrorApi'
+import { esAgregadoRepetido } from './antirreboteAgregar'
 
 /** Debajo del breakpoint `lg` de Tailwind: la ficha móvil de Figma (390 px). */
 const MEDIA_MOVIL = '(max-width: 1023.98px)'
@@ -53,6 +54,7 @@ export function useProductDetail(id: string | undefined, t: TFunction) {
     resetTurnstile, turnstileSiteKey, turnstileBloqueaSubmit,
   } = useTurnstileForm()
   const addTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const ultimoAgregado = useRef(0)
   const mainCTARef = useRef<HTMLButtonElement>(null)
   const addRecentlyViewed = useRecentlyViewedStore((s) => s.addItem)
   const recentlyViewed = useRecentlyViewedStore((s) => s.items)
@@ -231,6 +233,9 @@ export function useProductDetail(id: string | undefined, t: TFunction) {
   }
 
   function agregarAlPedido({ conAviso }: { conAviso: boolean }) {
+    const ahora = Date.now()
+    if (esAgregadoRepetido(ultimoAgregado.current, ahora)) return
+    ultimoAgregado.current = ahora
     const productoActual = product as Producto
     const pers = productoActual.esPersonalizado
       ? {

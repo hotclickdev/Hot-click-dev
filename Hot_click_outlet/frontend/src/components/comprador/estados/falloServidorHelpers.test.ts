@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import {
-  crearReferenciaError, enlaceWhatsappSoporte, esFalloServidor, esRutaPanel, referenciaDelError, WHATSAPP_SOPORTE,
+  contenidoFallo, crearReferenciaError, enlaceWhatsappSoporte, esFalloServidor, esRutaPanel, referenciaDelError, WHATSAPP_SOPORTE,
 } from './falloServidorHelpers'
+
+describe('contenidoFallo', () => {
+  it('sin red dice "sin conexión" y no ofrece WhatsApp (QA F1-004)', () => {
+    const c = contenidoFallo(true, true)
+    expect(c.titulo).toBe('estadosComprador.sinConexionTitulo')
+    expect(c.whatsapp).toBe(false)
+  })
+
+  it('con red es fallo del servidor; WhatsApp solo con teléfono configurado (QA C-007)', () => {
+    expect(contenidoFallo(false, true)).toMatchObject({ titulo: 'comprador.falloServidor.titulo', whatsapp: true })
+    expect(contenidoFallo(false, false).whatsapp).toBe(false)
+  })
+})
 
 describe('esFalloServidor', () => {
   it('detecta respuestas 5xx', () => {

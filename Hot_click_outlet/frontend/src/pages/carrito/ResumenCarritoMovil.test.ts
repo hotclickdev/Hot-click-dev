@@ -30,6 +30,17 @@ describe('H-86: carrito móvil siempre con «Continuar compra»', () => {
     expect(onContinuar).toHaveBeenCalledTimes(1)
   })
 
+  it('con envío "Varía" el carrito avisa que se suma al elegir la entrega (QA C-016)', () => {
+    const props = { paquetes: [], unidades: 1, subtotal: 1000, envio: 0, total: 1000, onContinuar: () => {}, envioVaria: true }
+    const aviso = i18n.t('cart.envioSeCalcula')
+    expect(aviso).not.toBe('cart.envioSeCalcula')
+    for (const escritorio of [true, false]) {
+      expect(renderToStaticMarkup(createElement(ResumenCarrito, { ...props, escritorio, avisoEnvioAlElegir: true }))).toContain(aviso)
+      // En el checkout "Varía" es la encomienda: no lleva este aviso.
+      expect(renderToStaticMarkup(createElement(ResumenCarrito, { ...props, escritorio }))).not.toContain(aviso)
+    }
+  })
+
   it('escritorio sigue con un solo botón principal (sin duplicar)', () => {
     const html = pintarResumen(true)
     expect(html).not.toContain('data-continuar-resumen')

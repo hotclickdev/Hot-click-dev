@@ -117,6 +117,15 @@
     "hojaTitulo": "Idioma y accesibilidad",
     "listo": "Listo"
   },
+  "seoProvincia": {
+    "cargando": "Cargando tiendas…",
+    "vaciaTitulo": "Sin tiendas en esta provincia",
+    "vaciaTexto": "Todavía no hay tiendas publicadas en esta provincia.",
+    "verProductos": "Ver productos en HotClick",
+    "falloTitulo": "No pudimos cargar las tiendas",
+    "falloTexto": "Fue un problema de conexión, no faltan tiendas. Probá de nuevo en un momento.",
+    "reintentar": "Reintentar"
+  },
   "notFound": {
     "title": "Esta página no existe",
     "subtitle": "El enlace está roto o la página se movió. Elegí por dónde seguir.",
@@ -849,6 +858,7 @@
     "envioLinea_other": "Envío ({{count}} paquetes)",
     "detalleEnvio": "Detalle del envío",
     "totalEstimado": "Total estimado",
+    "envioSeCalcula": "El envío se suma cuando elegís cómo te llega, antes de pagar.",
     "notaResumen": "Pagás todo junto a HotClick. Cada tienda despacha su paquete. IVA incluido en el precio de cada producto.",
     "notaResumenEscritorio": "Pagás todo junto a HotClick. Cada tienda despacha su paquete.",
     "ivaIncluido": "IVA incluido",
@@ -1335,6 +1345,7 @@
       "telefono": "Teléfono (WhatsApp)",
       "nombre": "Nombre completo",
       "nombreRequerido": "Ingresá tu nombre completo",
+      "nombreCorto": "Escribí tu nombre completo (al menos 3 letras)",
       "yaTenesCuenta": "¿Ya tenés cuenta?",
       "ingresar": "Ingresar",
       "sinCuentaEscritorio": "Comprá sin crear cuenta · ¿Ya tenés cuenta?",
@@ -4168,8 +4179,8 @@
       "servicios": "Servicios HOT",
       "buscarProducto": "Buscar un producto",
       "digitalizar": "Digitalizar inventario",
-      "tiendas": "Negocios",
-      "tienda": "Negocio",
+      "tiendas": "Tiendas",
+      "tienda": "Tienda",
       "login": "Ingresar",
       "registro": "Crear cuenta",
       "ayuda": "Ayuda",
@@ -4872,7 +4883,8 @@
       "llega": "Llega el {{fecha}}",
       "guia": "Guía {{guia}}",
       "correosGuia": "Correos de Costa Rica · {{guia}}",
-      "verSeguimiento": "Ver seguimiento"
+      "verSeguimiento": "Ver seguimiento",
+      "productosMas": "{{nombre}} y {{mas}} más"
     },
     "actividad": {
       "titulo": "Actividad reciente",

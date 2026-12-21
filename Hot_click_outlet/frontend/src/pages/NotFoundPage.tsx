@@ -3,6 +3,7 @@ import MainLayout from '@/layouts/MainLayout'
 import useUiStore from '@/store/uiStore'
 import ListaAccesos from '@/components/comprador/estados/ListaAccesos'
 import { ICONOS_ESTADOS } from '@/components/comprador/estados/iconosEstados'
+import { usePublicarMigas } from '@/components/comprador/header/migasContexto'
 
 function Icono18({ src }: { src: string }) {
   return <img src={src} alt="" width={18} height={18} className="block size-[18px]" />
@@ -12,6 +13,8 @@ function Icono18({ src }: { src: string }) {
 export default function NotFoundPage() {
   const { t } = useTranslation()
   const setSearchOpen = useUiStore((s) => s.setSearchOpen)
+  // Sin esto la última miga es el slug crudo de la URL ("esta ruta no existe"), QA C-012.
+  usePublicarMigas({ actual: t('notFound.title') })
 
   const accesos = [
     { to: '/', texto: t('estadosComprador.irInicio'), icono: <Icono18 src={ICONOS_ESTADOS.accesoInicio} /> },
