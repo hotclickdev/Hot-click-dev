@@ -54,8 +54,8 @@ public record ReembolsoCorreoDatos(
         var cliente = pedido.getUsuarioFinal();
         var empresa = pedido.getEmpresa();
         int pagado = pago.getMonto() != null ? pago.getMonto() : 0;
-        int devuelto = montoDevuelto != null ? montoDevuelto
-            : pago.getMontoReembolsado() != null ? pago.getMontoReembolsado() : pagado;
+        int devuelto = pago.getMontoReembolsado() != null ? pago.getMontoReembolsado() : pagado;
+        if (montoDevuelto != null) devuelto = montoDevuelto;
         return new ReembolsoCorreoDatos(
             pago.getId(),
             pedido.getNumeroPedido(),

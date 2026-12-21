@@ -493,21 +493,25 @@ public class ReembolsoOnvoService {
         OnvoReembolso r = onvoService.obtenerReembolso(refundId);
         if (r == null || !refundId.equals(r.id())) return WebhookResultado.NO_CONSULTABLE;
         Long pedidoId = pagoLeido.getPedido().getId();
-        return tx.execute(s -> {
-            Pedido pedido = pedidoRepository.findByIdForUpdate(pedidoId).orElse(null);
-            Pago pago = pagoRepository.findById(pagoLeido.getId()).orElse(null);
-            if (pedido == null || pago == null || !refundId.equals(pago.getOnvoReembolsoId())) {
-                return WebhookResultado.NO_ENCONTRADO;
-            }
-            if (!Constants.PAGO_REEMBOLSO_PENDIENTE.equals(pago.getEstadoPago())) return WebhookResultado.YA_RESUELTO;
-            Resultado res = aplicar(pedido, pago, r, "webhook ONVO");
-            // BAJO Seguridad: un refund failed sin estado previo guardado deja el pago REEMBOLSO_PENDIENTE; eso no
-            // está resuelto, así que PENDIENTE (409) para que ONVO reintente, igual que un pending.
-            if (res.status() == 202 || Constants.PAGO_REEMBOLSO_PENDIENTE.equals(pago.getEstadoPago())) {
-                return WebhookResultado.PENDIENTE;
-            }
-            return WebhookResultado.RESUELTO;
-        });
+        Long pagoId = pagoLeido.getId();
+        return tx.execute(s -> aplicarWebhook(pedidoId, pagoId, refundId, r));
+    }
+
+    /** Parte transaccional del webhook: relee pedido (FOR UPDATE) y pago y aplica la respuesta de ONVO. */
+    private WebhookResultado aplicarWebhook(Long pedidoId, Long pagoId, String refundId, OnvoReembolso r) {
+        Pedido pedido = pedidoRepository.findByIdForUpdate(pedidoId).orElse(null);
+        Pago pago = pagoRepository.findById(pagoId).orElse(null);
+        if (pedido == null || pago == null || !refundId.equals(pago.getOnvoReembolsoId())) {
+            return WebhookResultado.NO_ENCONTRADO;
+        }
+        if (!Constants.PAGO_REEMBOLSO_PENDIENTE.equals(pago.getEstadoPago())) return WebhookResultado.YA_RESUELTO;
+        Resultado res = aplicar(pedido, pago, r, "webhook ONVO");
+        // BAJO Seguridad: un refund failed sin estado previo guardado deja el pago REEMBOLSO_PENDIENTE; eso no
+        // está resuelto, así que PENDIENTE (409) para que ONVO reintente, igual que un pending.
+        if (res.status() == 202 || Constants.PAGO_REEMBOLSO_PENDIENTE.equals(pago.getEstadoPago())) {
+            return WebhookResultado.PENDIENTE;
+        }
+        return WebhookResultado.RESUELTO;
     }
 
     /** Resultado de la revisión manual en el panel de ONVO. */
