@@ -12,15 +12,26 @@ public interface WalletRepository extends JpaRepository<Wallet, Long> {
     Optional<Wallet> findByEmpresaId(Long empresaId);
 
     /**
+     * F3b-011: bloquea la fila de la billetera ({@code SELECT … FOR UPDATE}) hasta el fin de la transacción.
+     * Serializa los retiros/liquidaciones de una misma empresa: el segundo espera, y al seguir ve el payout
+     * ya confirmado por el primero. Lock de fila de una sola transacción corta: válido con PgBouncer en
+     * transaction mode (no es advisory lock ni variable de sesión). Vacío si la empresa no tiene billetera.
+     */
+    @Query(value = "SELECT fk_id_empresa FROM hot_click_wallet_tb WHERE fk_id_empresa = :empresaId FOR UPDATE",
+           nativeQuery = true)
+    Optional<Long> bloquearFila(@Param("empresaId") Long empresaId);
+
+    /**
      * Crea la billetera de la empresa en cero si todavía no existe. {@code ON CONFLICT DO NOTHING}
      * no aborta la transacción en PostgreSQL y funciona en H2 (modo PostgreSQL) de los tests.
      */
     @Modifying
     @Query(value = """
         INSERT INTO hot_click_wallet_tb
-            (fk_id_empresa, saldo_disponible, saldo_retenido, total_acreditado, total_retirado, ultima_actualizacion)
+            (fk_id_empresa, saldo_disponible, saldo_retenido, total_acreditado, total_retirado, saldo_adeudado,
+             ultima_actualizacion)
         VALUES
-            (:empresaId, 0, 0, 0, 0, NOW())
+            (:empresaId, 0, 0, 0, 0, 0, NOW())
         ON CONFLICT DO NOTHING
         """, nativeQuery = true)
     int crearSiNoExiste(@Param("empresaId") Long empresaId);
@@ -30,11 +41,16 @@ public interface WalletRepository extends JpaRepository<Wallet, Long> {
      * Antes era un UPSERT con {@code ON CONFLICT … DO UPDATE SET saldo_disponible = saldo_disponible + …}
      * que en PostgreSQL fallaba con «column reference "saldo_disponible" is ambiguous» (QA-B02-5).
      * Devuelve las filas actualizadas (1 si la billetera existe).
+     *
+     * <p>F3b-001: si el negocio tiene deuda ({@code saldo_adeudado}), la venta la paga primero y solo el
+     * resto llega al disponible. Las expresiones del SET leen los valores previos de la fila (SQL estándar).
      */
     @Modifying
     @Query(value = """
         UPDATE hot_click_wallet_tb
-           SET saldo_disponible     = hot_click_wallet_tb.saldo_disponible + :monto,
+           SET saldo_disponible     = hot_click_wallet_tb.saldo_disponible
+                                      + GREATEST(:monto - hot_click_wallet_tb.saldo_adeudado, 0),
+               saldo_adeudado       = GREATEST(hot_click_wallet_tb.saldo_adeudado - :monto, 0),
                total_acreditado     = hot_click_wallet_tb.total_acreditado + :monto,
                ultima_actualizacion = NOW()
          WHERE fk_id_empresa = :empresaId
@@ -99,6 +115,21 @@ public interface WalletRepository extends JpaRepository<Wallet, Long> {
          WHERE fk_id_empresa = :empresaId AND saldo_disponible >= :monto
         """, nativeQuery = true)
     int restarDisponible(@Param("empresaId") Long empresaId, @Param("monto") Long monto);
+
+    /**
+     * F3b-001: la devolución no alcanza con el disponible (el negocio ya retiró ese dinero). Se toma todo el
+     * disponible y lo que falta queda como deuda visible en {@code saldo_adeudado}, que se cobra de las
+     * próximas ventas ({@link #sumarAcreditado}). Llamar con la fila bloqueada ({@link #bloquearFila}).
+     */
+    @Modifying
+    @Query(value = """
+        UPDATE hot_click_wallet_tb
+           SET saldo_adeudado       = saldo_adeudado + (:monto - saldo_disponible),
+               saldo_disponible     = 0,
+               ultima_actualizacion = NOW()
+         WHERE fk_id_empresa = :empresaId AND saldo_disponible < :monto
+        """, nativeQuery = true)
+    int adeudarFaltante(@Param("empresaId") Long empresaId, @Param("monto") Long monto);
 
     @Query("SELECT w.saldoDisponible FROM Wallet w WHERE w.empresaId = :empresaId")
     Optional<Long> findSaldoDisponible(@Param("empresaId") Long empresaId);

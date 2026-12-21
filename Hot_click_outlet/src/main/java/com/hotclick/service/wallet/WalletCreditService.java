@@ -33,7 +33,8 @@ public class WalletCreditService {
      * crédito de esa venta se revierte con un movimiento DEVOLUCION (negativo, idempotente por pedido).
      * <ul>
      *   <li>Venta sin crédito (contra entrega, efectivo, cobro de prueba): no hay nada que revertir.</li>
-     *   <li>Crédito aún sin liquidar y saldo suficiente: baja el saldo disponible en el mismo monto.</li>
+     *   <li>Crédito aún sin liquidar: baja el saldo disponible; si no alcanza (ya se retiró a mano), el
+     *       faltante queda como deuda visible en la billetera (F3b-001, {@link #descontarOAdeudar}).</li>
      *   <li>Crédito ya liquidado (ya se pagó al negocio): queda la deuda en el ledger y la liquidación
      *       siguiente la descuenta del neto (los movimientos negativos se cubren primero).</li>
      * </ul>
@@ -65,15 +66,43 @@ public class WalletCreditService {
         tx = txRepo.saveAndFlush(tx);
 
         boolean sinLiquidar = credito.getPayoutLiquidacionId() == null;
-        if (sinLiquidar && walletRepo.restarDisponible(empresaId, monto) != 1) {
-            log.warn("[ALERTA-PAGO] [wallet] devolución pedido={} empresa={}: saldo insuficiente, queda como deuda en el ledger", pedidoId, empresaId);
-        } else if (!sinLiquidar) {
+        if (sinLiquidar) {
+            anotarDeuda(tx, descontarOAdeudar(empresaId, monto, pedidoId));
+        } else {
             log.info("[wallet] devolución pedido={} empresa={}: venta ya liquidada, se descuenta en la próxima liquidación", pedidoId, empresaId);
         }
         tx.setSaldoTrasMovimiento(walletRepo.findSaldoDisponible(empresaId).orElse(0L));
         txRepo.save(tx);
         log.info("[wallet] -₡{} devolución empresa={} pedido={}", monto, empresaId, pedidoId);
         return true;
+    }
+
+    /**
+     * F3b-001 (regla conservadora, fail-closed): un movimiento negativo de un crédito que todavía no pasó por
+     * una liquidación automática baja el saldo disponible. Si no alcanza (el negocio ya retiró ese dinero con
+     * un retiro manual), se toma todo el disponible y el faltante queda como deuda visible
+     * ({@code saldo_adeudado}) que se cobra primero de las próximas ventas. Nunca deja saldo negativo ni pierde
+     * la diferencia. Bloquea la fila de la billetera para no cruzarse con un retiro simultáneo.
+     *
+     * @return lo que quedó como deuda (0 si alcanzó el disponible).
+     */
+    private long descontarOAdeudar(Long empresaId, long monto, Long pedidoId) {
+        walletRepo.crearSiNoExiste(empresaId);
+        walletRepo.bloquearFila(empresaId);
+        if (walletRepo.restarDisponible(empresaId, monto) == 1) return 0L;
+        long disponible = walletRepo.findSaldoDisponible(empresaId).orElse(0L);
+        walletRepo.adeudarFaltante(empresaId, monto);
+        long adeudado = monto - Math.max(disponible, 0L);
+        log.warn("[ALERTA-PAGO] [wallet] pedido={} empresa={}: el disponible no alcanza para devolver ₡{}; ₡{} queda como deuda del negocio",
+            pedidoId, empresaId, monto, adeudado);
+        return adeudado;
+    }
+
+    /** Deja la deuda escrita en el movimiento, visible en el historial del negocio. */
+    private static void anotarDeuda(WalletTransaccion tx, long adeudado) {
+        if (adeudado <= 0) return;
+        tx.setDescripcion(tx.getDescripcion() + " (saldo insuficiente: ₡" + String.format("%,d", adeudado)
+            + " queda como deuda y se descuenta de las próximas ventas)");
     }
 
     /**
@@ -129,8 +158,8 @@ public class WalletCreditService {
         tx.setReferenciaId(pedidoId);
         tx.setDescripcion("Reversa del ajuste por envío propio (reembolso) — pedido #" + pedidoId);
         tx = txRepo.saveAndFlush(tx);
-        if (ajuste.getPayoutLiquidacionId() == null && walletRepo.restarDisponible(empresaId, monto) != 1) {
-            log.warn("[ALERTA-PAGO] [wallet] reversa ajuste envío propio pedido={} empresa={}: saldo insuficiente, queda como deuda", pedidoId, empresaId);
+        if (ajuste.getPayoutLiquidacionId() == null) {
+            anotarDeuda(tx, descontarOAdeudar(empresaId, monto, pedidoId));
         }
         tx.setSaldoTrasMovimiento(walletRepo.findSaldoDisponible(empresaId).orElse(0L));
         txRepo.save(tx);

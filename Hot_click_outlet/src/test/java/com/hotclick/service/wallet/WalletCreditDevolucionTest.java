@@ -94,14 +94,19 @@ class WalletCreditDevolucionTest {
     }
 
     @Test
-    @DisplayName("saldo insuficiente: la deuda queda en el ledger sin romper el reembolso")
+    @DisplayName("F3b-001 saldo insuficiente: bloquea la billetera, deja la deuda visible y no rompe el reembolso")
     void saldoInsuficiente() {
         when(txRepo.findFirstByReferenciaTipoAndReferenciaIdAndTipo("PEDIDO", 9L, WalletTransaccion.CREDITO_VENTA))
             .thenReturn(Optional.of(credito(500, null)));
         when(walletRepo.restarDisponible(16L, 500L)).thenReturn(0);
+        when(walletRepo.adeudarFaltante(16L, 500L)).thenReturn(1);
 
         assertThat(svc.registrarDevolucion(9L)).isTrue();
 
-        verify(txRepo).saveAndFlush(any(WalletTransaccion.class));
+        verify(walletRepo).bloquearFila(16L);
+        verify(walletRepo).adeudarFaltante(16L, 500L);
+        ArgumentCaptor<WalletTransaccion> cap = ArgumentCaptor.forClass(WalletTransaccion.class);
+        verify(txRepo).save(cap.capture());
+        assertThat(cap.getValue().getDescripcion()).contains("₡500 queda como deuda");
     }
 }
