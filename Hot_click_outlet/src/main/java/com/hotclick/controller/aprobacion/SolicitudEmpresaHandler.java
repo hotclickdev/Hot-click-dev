@@ -41,6 +41,9 @@ public class SolicitudEmpresaHandler {
     }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hotclick.service.AuditoriaAdminRegistroService auditoria;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hotclick.service.wallet.CuentaCobroVerificada cuentaCobroVerificada;
 
     /** Ficha de tienda: avisar antes de aprobar si el negocio no tiene cuenta de cobro aprobada. */
@@ -57,6 +60,10 @@ public class SolicitudEmpresaHandler {
         Optional<Empresa> opt = empresaRepository.findById(id);
         if (opt.isEmpty()) return ResponseEntity.status(404).body(ResponseDTO.error("Empresa no encontrada"));
         Empresa e = empresaAprobacionService.aprobarYPublicar(id);
+        if (auditoria != null) {
+            auditoria.registrarAccionAdmin(com.hotclick.service.AuditoriaAdminRegistroService.NEGOCIO_APROBADO,
+                "EMPRESA", id, id, "estado " + opt.get().getEstadoEmpresa() + "→" + e.getEstadoEmpresa());
+        }
         String nombreNegocio = nombreNegocio(e);
         usuarioRepository.findByEmpresaIdConRoles(e.getId()).stream()
             .filter(u -> u.getRoles().stream().anyMatch(r -> "EMPRENDEDOR".equals(r.getNombreRol())))
@@ -74,6 +81,11 @@ public class SolicitudEmpresaHandler {
         // Marca RECHAZADO, guarda motivo y fecha (H-103) y libera el puesto de trial Emprendedor en una sola transacción.
         Empresa e = empresaAprobacionService.rechazar(id, motivo);
         if (e == null) return ResponseEntity.status(404).body(ResponseDTO.error("Empresa no encontrada"));
+        if (auditoria != null) {
+            String m = e.getMotivoRechazo();
+            auditoria.registrarAccionAdmin(com.hotclick.service.AuditoriaAdminRegistroService.NEGOCIO_RECHAZADO,
+                "EMPRESA", id, id, m == null || m.isBlank() ? "RECHAZADO" : "RECHAZADO: " + m);
+        }
         String nombreNegocio = nombreNegocio(e);
         usuarioRepository.findByEmpresaIdConRoles(e.getId()).stream()
             .filter(u -> u.getRoles().stream().anyMatch(r -> "EMPRENDEDOR".equals(r.getNombreRol())))
