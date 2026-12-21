@@ -36,6 +36,11 @@ public final class PedidoEstadoMaquina {
     public static final String MENSAJE_PRIMERO_PAGO =
         "No se puede pasar un pedido de %s a %s: primero hay que confirmar el pago (PAGADO).";
 
+    public static final String MENSAJE_CORREOS_SOLO_RASTREO =
+        "Este pedido va por Correos: se marca como entregado con el rastreo de la guía, no desde aquí.";
+    public static final String MENSAJE_CORREOS_SIN_GUIA =
+        "Este pedido va por Correos y todavía no tiene guía enviada, así que no se puede cerrar como entregado.";
+
     private static final int LARGO_MAXIMO_EN_MENSAJE = 40;
 
     private static final Set<String> DESPUES_DEL_PAGO = Set.of(
@@ -92,6 +97,24 @@ public final class PedidoEstadoMaquina {
         boolean sinPago = PedidoDespachoPolicy.ESTADOS_SIN_PAGO_CONFIRMADO.contains(actual);
         String plantilla = sinPago ? MENSAJE_PRIMERO_PAGO : MENSAJE_TRANSICION_INVALIDA;
         throw new IllegalArgumentException(String.format(plantilla, recortar(actual), nuevo));
+    }
+
+    /**
+     * Cierre manual ({@code PUT /pedidos/{id}/estado}, Telegram) de pedidos por Correos: {@code ENTREGADO} solo desde
+     * {@code ENVIADO} con guía y solo por ADMIN. Retiro en tienda, envío propio y demás métodos no cambian. Los flujos
+     * automáticos (rastreo, repartidor, token de retiro) no pasan por acá.
+     */
+    public static void verificarCierreManualCorreos(String metodoEnvio, String estadoActual, String nuevo,
+                                                    String numeroGuia, boolean esAdmin) {
+        if (!Constants.PEDIDO_ENTREGADO.equals(nuevo) || Constants.PEDIDO_ENTREGADO.equals(estadoActual)
+                || !com.hotclick.service.envio.ContraEntregaPolitica.esEnvioNormal(metodoEnvio)) {
+            return;
+        }
+        if (!esAdmin) throw new IllegalArgumentException(MENSAJE_CORREOS_SOLO_RASTREO);
+        boolean conGuia = numeroGuia != null && !numeroGuia.isBlank();
+        if (!Constants.PEDIDO_ENVIADO.equals(estadoActual) || !conGuia) {
+            throw new IllegalArgumentException(MENSAJE_CORREOS_SIN_GUIA);
+        }
     }
 
     private static String recortar(String valor) {

@@ -53,6 +53,10 @@ public class ConfigFiscal {
     @Column(name = "onvo_enlaces_pago", nullable = false, columnDefinition = "boolean default false")
     private Boolean onvoEnlacesPago = false;
 
+    @Column(name = "factura_recargo_enabled", nullable = false, columnDefinition = "boolean default false")
+    private Boolean facturaRecargoEnabled = false;
+
+    public Boolean getFacturaRecargoEnabled() { return facturaRecargoEnabled; }
     public Boolean getOnvoCobroANombreNegocio() { return onvoCobroANombreNegocio; }
     public Boolean getOnvoEnlacesPago() { return onvoEnlacesPago; }
     public Long getId() { return id; }

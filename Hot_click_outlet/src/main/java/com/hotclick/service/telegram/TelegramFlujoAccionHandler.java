@@ -116,6 +116,12 @@ public class TelegramFlujoAccionHandler {
         }
         String nuevoEstado = (String) e.getPar().get("nuevoEstado");
         String nota = (String) e.getPar().get("nota");
+        // El negocio por Telegram no es ADMIN: los pedidos por Correos no se cierran a mano.
+        com.hotclick.service.pedido.PedidoEstadoMaquina.verificarCierreManualCorreos(
+            pedido.getMetodoEnvio(),
+            com.hotclick.service.pedido.PedidoEstadoMaquina.normalizarActual(pedido.getEstadoPedido()),
+            nuevoEstado == null ? null : nuevoEstado.trim().toUpperCase(java.util.Locale.ROOT),
+            pedido.getNumeroGuia(), false);
         Pedido actualizado = flujo.cambiarEstadoPedidoTx(e.getEid(), nuevoEstado, nota);
         support.limpiar(v);
         bot.enviarMensaje(v.getChatId(), "✅ Pedido *" + esc(actualizado.getNumeroPedido())

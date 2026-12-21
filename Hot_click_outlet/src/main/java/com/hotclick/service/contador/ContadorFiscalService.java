@@ -65,7 +65,8 @@ public class ContadorFiscalService {
 
         if (trad) {
             YearMonth periodo = YearMonth.from(hoy).minusMonths(1);
-            m.put("iva", ivaDelPeriodo(periodo, anio, v, c, recargos.cobradoEnMes(periodo), reglas.extraNoInscritoPct()));
+            m.put("iva", ivaDelPeriodo(periodo, anio, v, c, recargos.cobradoEnMes(periodo),
+                config.facturaRecargoActivo() ? BigDecimal.ZERO : reglas.extraNoInscritoPct()));
             ContadorCalendario.Evento prox = ContadorCalendario.proximo(cal, "F150");
             m.put("proximoVencimiento", prox == null ? null : evento(prox));
         } else {
