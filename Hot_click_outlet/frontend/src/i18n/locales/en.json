@@ -117,6 +117,15 @@
     "hojaTitulo": "Language and accessibility",
     "listo": "Done"
   },
+  "seoProvincia": {
+    "cargando": "Loading stores…",
+    "vaciaTitulo": "No stores in this province",
+    "vaciaTexto": "There are no published stores in this province yet.",
+    "verProductos": "See products on HotClick",
+    "falloTitulo": "We couldn't load the stores",
+    "falloTexto": "It was a connection problem, not a lack of stores. Try again in a moment.",
+    "reintentar": "Retry"
+  },
   "notFound": {
     "title": "This page does not exist",
     "subtitle": "The link is broken or the page moved. Choose where to go next.",
@@ -849,6 +858,7 @@
     "envioLinea_other": "Shipping ({{count}} packages)",
     "detalleEnvio": "Shipping details",
     "totalEstimado": "Estimated total",
+    "envioSeCalcula": "Shipping is added when you choose how it gets to you, before paying.",
     "notaResumen": "You pay everything together to HotClick. Each store ships its package. VAT included in each product price.",
     "notaResumenEscritorio": "You pay everything together to HotClick. Each store ships its package.",
     "ivaIncluido": "VAT included",
@@ -1335,6 +1345,7 @@
       "telefono": "Phone (WhatsApp)",
       "nombre": "Full name",
       "nombreRequerido": "Enter your full name",
+      "nombreCorto": "Enter your full name (at least 3 letters)",
       "yaTenesCuenta": "Already have an account?",
       "ingresar": "Sign in",
       "sinCuentaEscritorio": "Buy without creating an account · Already have an account?",
@@ -4168,8 +4179,8 @@
       "servicios": "HOT Services",
       "buscarProducto": "Find a product",
       "digitalizar": "Digitize inventory",
-      "tiendas": "Shops",
-      "tienda": "Shop",
+      "tiendas": "Stores",
+      "tienda": "Store",
       "login": "Sign in",
       "registro": "Create account",
       "ayuda": "Help",
@@ -4872,7 +4883,8 @@
       "llega": "Arrives {{fecha}}",
       "guia": "Tracking {{guia}}",
       "correosGuia": "Correos de Costa Rica · {{guia}}",
-      "verSeguimiento": "Track order"
+      "verSeguimiento": "Track order",
+      "productosMas": "{{nombre}} and {{mas}} more"
     },
     "actividad": {
       "titulo": "Recent activity",

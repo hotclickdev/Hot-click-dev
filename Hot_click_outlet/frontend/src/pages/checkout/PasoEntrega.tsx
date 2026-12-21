@@ -182,6 +182,8 @@ export function PaqueteEntrega({ paquete, numero, escritorio, metodo, varios, de
 /** Atajo "Envío internacional" por WhatsApp (Figma `52:2261`). */
 function AtajoInternacional() {
   const { t } = useTranslation()
+  // Sin teléfono de soporte el enlace sería wa.me/ sin número (QA C-007): no se muestra.
+  if (!WHATSAPP) return null
   return (
     <a
       href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(t('checkout.f.waInternacional'))}`}

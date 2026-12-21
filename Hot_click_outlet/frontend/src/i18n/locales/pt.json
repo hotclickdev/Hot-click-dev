@@ -117,6 +117,15 @@
     "hojaTitulo": "Idioma e acessibilidade",
     "listo": "Pronto"
   },
+  "seoProvincia": {
+    "cargando": "Carregando lojas…",
+    "vaciaTitulo": "Sem lojas nesta província",
+    "vaciaTexto": "Ainda não há lojas publicadas nesta província.",
+    "verProductos": "Ver produtos na HotClick",
+    "falloTitulo": "Não conseguimos carregar as lojas",
+    "falloTexto": "Foi um problema de conexão, não faltam lojas. Tente de novo em um momento.",
+    "reintentar": "Tentar de novo"
+  },
   "notFound": {
     "title": "Esta página não existe",
     "subtitle": "O link está quebrado ou a página mudou. Escolha por onde seguir.",
@@ -849,6 +858,7 @@
     "envioLinea_other": "Envio ({{count}} pacotes)",
     "detalleEnvio": "Detalhe do envio",
     "totalEstimado": "Total estimado",
+    "envioSeCalcula": "O frete é somado quando você escolhe como recebe, antes de pagar.",
     "notaResumen": "Você paga tudo junto à HotClick. Cada loja envia o seu pacote. IVA incluído no preço de cada produto.",
     "notaResumenEscritorio": "Você paga tudo junto à HotClick. Cada loja envia o seu pacote.",
     "ivaIncluido": "IVA incluído",
@@ -1335,6 +1345,7 @@
       "telefono": "Telefone (WhatsApp)",
       "nombre": "Nome completo",
       "nombreRequerido": "Informe seu nome completo",
+      "nombreCorto": "Informe seu nome completo (pelo menos 3 letras)",
       "yaTenesCuenta": "Já tem conta?",
       "ingresar": "Entrar",
       "sinCuentaEscritorio": "Compre sem criar conta · Já tem conta?",
@@ -4168,8 +4179,8 @@
       "servicios": "Serviços HOT",
       "buscarProducto": "Pesquisar um produto",
       "digitalizar": "Digitalizar estoque",
-      "tiendas": "Negócios",
-      "tienda": "Negócio",
+      "tiendas": "Lojas",
+      "tienda": "Loja",
       "login": "Entrar",
       "registro": "Criar conta",
       "ayuda": "Ajuda",
@@ -4872,7 +4883,8 @@
       "llega": "Chega em {{fecha}}",
       "guia": "Rastreio {{guia}}",
       "correosGuia": "Correos de Costa Rica · {{guia}}",
-      "verSeguimiento": "Ver rastreio"
+      "verSeguimiento": "Ver rastreio",
+      "productosMas": "{{nombre}} e mais {{mas}}"
     },
     "actividad": {
       "titulo": "Atividade recente",
