@@ -71,6 +71,7 @@ import java.util.Map;
  *   /api/public/tienda-rapida/**   →  20 / 60s
  *   /api/auth/equipo-invitacion/** →  20 / 60s  (no hay GET hoy; por si alguien lo agrega o prueba el path viejo)
  *   /api/equipo-invitaciones/**    →  20 / 60s
+ *   config pública de solo lectura (branding, checkout-config, envio/montos|cotizar, seo/**) → 600 / 60s (bucket propio)
  *   /api/public/**                 →  60 / 60s
  *   /api/tienda/**                 → 120 / 60s
  *   /api/productos/**              → 120 / 60s
@@ -252,6 +253,21 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         new GetLimit("/api/productos",                  120,  60)
     );
 
+    // Configuración pública de solo lectura (igual para todos, sin datos de usuario): el checkout y cada página
+    // las piden, y una IP compartida (CGNAT móvil) agotaba el tope de /api/public. Bucket propio y generoso;
+    // además se sirven con Cache-Control + ETag. Login, registro, escritura, IA y subidas no entran aquí.
+    private static final java.util.Set<String> CONFIG_PUBLICA_EXACTA = java.util.Set.of(
+        "/api/public/branding", "/api/public/checkout-config",
+        "/api/public/envio/montos", "/api/public/envio/cotizar");
+    private static final String CONFIG_PUBLICA_PREFIJO_SEO = "/api/public/seo/";
+    private static final String CONFIG_PUBLICA_BUCKET = "/api/public/config-lectura";
+    private static final int CONFIG_PUBLICA_MAX = 600;
+    private static final int CONFIG_PUBLICA_VENTANA = 60;
+
+    static boolean esConfigPublicaLectura(String path) {
+        return CONFIG_PUBLICA_EXACTA.contains(path) || path.startsWith(CONFIG_PUBLICA_PREFIJO_SEO);
+    }
+
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request,
                                     @NonNull HttpServletResponse response,
@@ -322,8 +338,11 @@ public class RateLimitingFilter extends OncePerRequestFilter {
             // HEAD: Spring MVC lo enruta al handler de GET y ejecuta el mismo código, así que comparte el
             // bucket de GET ("ip:<ip>:GET:<prefijo>"). Sin esto, repetir HEAD evadía todos los GetLimit.
             String ip = clientIpResolver.resolve(request); // IP real: para log y auditoría
-            for (GetLimit gl : GET_LIMITS) {
-                if (path.startsWith(gl.prefix())) {
+            boolean config = esConfigPublicaLectura(path);
+            for (GetLimit gl : config
+                    ? List.of(new GetLimit(CONFIG_PUBLICA_BUCKET, CONFIG_PUBLICA_MAX, CONFIG_PUBLICA_VENTANA))
+                    : GET_LIMITS) {
+                if (config || path.startsWith(gl.prefix())) {
                     String key = "ip:" + IpParaLlave.clave(ip) + ":GET:" + gl.prefix(); // llave por /64 (B2)
                     if (!rateLimiter.tryAcquire(key, gl.maxRequests(), gl.windowSeconds())) {
                         log.warn("[RATE-LIMIT] GET ip={} path={}", ip, RutaLogSegura.enmascarar(path));

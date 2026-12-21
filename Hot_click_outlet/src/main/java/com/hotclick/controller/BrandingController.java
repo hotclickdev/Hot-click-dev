@@ -29,31 +29,44 @@ public class BrandingController {
     @Autowired private FeatureFlagService flagService;
     @Autowired private ContactoPublicoService contactoPublico;
 
+    /** Branding público por slug: igual para todos, TTL corto; se invalida al guardar el branding. */
+    private final com.github.benmanes.caffeine.cache.Cache<String, Map<String, Object>> brandingCache =
+        com.github.benmanes.caffeine.cache.Caffeine.newBuilder()
+            .expireAfterWrite(RespuestaPublicaCacheable.TTL)
+            .maximumSize(500)
+            .build();
+
     // ── Public — no auth — used by storefront to fetch tenant branding ────────
     /**
      * Returns branding for the empresa identified by ?slug= or, if omitted,
      * the first active empresa (used in single-tenant deployments).
      */
     @GetMapping("/public/branding")
-    public ResponseEntity<?> publicBranding(@RequestParam(required = false) String slug) {
-        Optional<Empresa> opt = slug != null && !slug.isBlank()
-            ? empresaRepository.findBySlug(slug)
-            : empresaRepository.findFirstByEstadoEmpresaOrderByIdAsc("ACTIVO");
+    public ResponseEntity<?> publicBranding(@RequestParam(required = false) String slug,
+                                            org.springframework.web.context.request.WebRequest request) {
+        String clave = slug == null || slug.isBlank() ? "" : slug;
+        Map<String, Object> result = brandingCache.getIfPresent(clave);
+        if (result == null) {
+            Optional<Empresa> opt = !clave.isEmpty()
+                ? empresaRepository.findBySlug(slug)
+                : empresaRepository.findFirstByEstadoEmpresaOrderByIdAsc("ACTIVO");
 
-        if (opt.isEmpty()) return ResponseEntity.notFound().build();
-        Empresa e = opt.get();
-        Map<String, Object> result = new java.util.LinkedHashMap<>(toBrandingMap(e));
-        // Contacto directo del vendedor solo con plan PYME o NEGOCIO_PLUS (ContactoPublicoPolicy).
-        boolean contacto = contactoPublico.permiteContacto(e.getId());
-        if (!contacto) {
-            result.put("whatsapp", null);
-            // Texto libre público sin teléfonos, correos, @usuarios ni enlaces externos.
-            ContactoTextoPublico.ocultarEnMapa(result, java.util.List.of("tagline", "footerTexto", "descripcion"));
+            if (opt.isEmpty()) return ResponseEntity.notFound().build(); // los 404 no se guardan en cache
+            Empresa e = opt.get();
+            result = new java.util.LinkedHashMap<>(toBrandingMap(e));
+            // Contacto directo del vendedor solo con plan PYME o NEGOCIO_PLUS (ContactoPublicoPolicy).
+            boolean contacto = contactoPublico.permiteContacto(e.getId());
+            if (!contacto) {
+                result.put("whatsapp", null);
+                // Texto libre público sin teléfonos, correos, @usuarios ni enlaces externos.
+                ContactoTextoPublico.ocultarEnMapa(result, java.util.List.of("tagline", "footerTexto", "descripcion"));
+            }
+            result.put("contactoDirecto", contacto);
+            result.put("chatActivo",    flagService.isEnabled("chat_publico",       e.getId()));
+            result.put("copilotActivo", flagService.isEnabled("copilot_emprendedor", e.getId()));
+            brandingCache.put(clave, result);
         }
-        result.put("contactoDirecto", contacto);
-        result.put("chatActivo",    flagService.isEnabled("chat_publico",       e.getId()));
-        result.put("copilotActivo", flagService.isEnabled("copilot_emprendedor", e.getId()));
-        return ResponseEntity.ok(result);
+        return RespuestaPublicaCacheable.responder(request, result);
     }
 
     // ── Admin — get current empresa branding ──────────────────────────────────
@@ -77,6 +90,7 @@ public class BrandingController {
 
         apply(empresa, body);
         empresaRepository.save(empresa);
+        brandingCache.invalidateAll();
         return ResponseEntity.ok(toBrandingMap(empresa));
     }
 

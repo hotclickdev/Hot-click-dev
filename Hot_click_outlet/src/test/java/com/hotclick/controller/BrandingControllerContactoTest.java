@@ -27,7 +27,7 @@ class BrandingControllerContactoTest {
     void publico_segunPlan(String plan, boolean conContacto) {
         BrandingController controller = controller(plan);
 
-        ResponseEntity<?> resp = controller.publicBranding("casa-luna-506");
+        ResponseEntity<?> resp = controller.publicBranding("casa-luna-506", new org.springframework.web.context.request.ServletWebRequest(new org.springframework.mock.web.MockHttpServletRequest()));
         Map<String, Object> body = (Map<String, Object>) resp.getBody();
 
         assertThat(body).isNotNull();

@@ -29,6 +29,7 @@ class AdminUsuarioProteccionTest {
     @Mock private UsuarioRepository usuarioRepository;
     @Mock private RolRepository rolRepository;
     @Mock private SesionesUsuarioService sesionesUsuarioService;
+    @Mock private AuditoriaAdminRegistroService auditoria;
     @InjectMocks private AdminUsuarioService service;
 
     @AfterEach

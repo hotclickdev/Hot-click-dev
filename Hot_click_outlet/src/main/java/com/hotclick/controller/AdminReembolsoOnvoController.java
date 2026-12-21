@@ -27,6 +27,14 @@ public class AdminReembolsoOnvoController {
 
     private final ReembolsoOnvoService reembolsoOnvoService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hotclick.service.AuditoriaAdminRegistroService auditoria;
+
+    /** Solo ids, estado y resultado del reembolso: nada de datos de tarjeta ni tokens de ONVO. */
+    private void auditar(String accion, Long pedidoId, String detalle) {
+        if (auditoria != null) auditoria.registrarAccionAdmin(accion, "PEDIDO", pedidoId, null, detalle);
+    }
+
     public AdminReembolsoOnvoController(ReembolsoOnvoService reembolsoOnvoService) {
         this.reembolsoOnvoService = reembolsoOnvoService;
     }
@@ -39,6 +47,11 @@ public class AdminReembolsoOnvoController {
             Map<String, Object> datos = new java.util.HashMap<>(Map.of(
                 "pedidoId", pedidoId, "estadoPedido", r.estadoPedido(), "estadoPago", r.estadoPago()));
             if (r.codigo() != null) datos.put("codigo", r.codigo());
+            if (r.status() == 200 || r.status() == 202) {
+                auditar(com.hotclick.service.AuditoriaAdminRegistroService.REEMBOLSO_ONVO, pedidoId,
+                    "http " + r.status() + ", pedido " + r.estadoPedido() + ", pago " + r.estadoPago()
+                        + (r.codigo() != null ? ", " + r.codigo() : ""));
+            }
             return ResponseEntity.status(r.status()).body(ResponseDTO.success(r.mensaje(), datos));
         } catch (ReembolsoException e) {
             ResponseDTO cuerpo = e.getCodigo() == null
@@ -63,6 +76,9 @@ public class AdminReembolsoOnvoController {
         try {
             Resultado r = reembolsoOnvoService.resolverManual(pedidoId, resolucion,
                 body != null && Boolean.TRUE.equals(body.confirmado()), auth == null ? null : auth.getName());
+            auditar(com.hotclick.service.AuditoriaAdminRegistroService.REEMBOLSO_ONVO_RESOLUCION, pedidoId,
+                resolucion + (body != null && Boolean.TRUE.equals(body.confirmado()) ? " (confirmado)" : "")
+                    + ", pedido " + r.estadoPedido() + ", pago " + r.estadoPago());
             return ResponseEntity.ok(ResponseDTO.success(r.mensaje(), Map.of(
                 "pedidoId", pedidoId, "estadoPedido", r.estadoPedido(), "estadoPago", r.estadoPago())));
         } catch (ReembolsoException e) {

@@ -46,6 +46,7 @@ class SesionesAlDesactivarCuentaTest {
     @Mock RefreshTokenService refreshTokenService;
     @Mock MiembroEmpresaRepository miembroEmpresaRepository;
     @Mock com.hotclick.service.telegram.TelegramRevocacionMiembro telegramRevocacionMiembro;
+    @Mock AuditoriaAdminRegistroService auditoria;
     private final Cache<String, UserDetails> userDetailsCache = Caffeine.newBuilder().build();
     @Spy SesionesUsuarioService sesiones = new SesionesUsuarioService();
     @InjectMocks AdminUsuarioService adminService;
