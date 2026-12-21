@@ -112,6 +112,14 @@ public class Empresa {
     @Column(name = "tienda_pausada", nullable = false)
     private Boolean tiendaPausada = false;
 
+    /** V299: suspendido por no pagar el recargo de una factura de pedido incumplida. */
+    @Column(name = "suspendido_factura", nullable = false, columnDefinition = "boolean default false")
+    private Boolean suspendidoFactura = false;
+    @Column(name = "suspendido_factura_en")
+    private java.time.LocalDateTime suspendidoFacturaEn;
+    @Column(name = "pausa_previa_suspension", nullable = false, columnDefinition = "boolean default false")
+    private Boolean pausaPreviaSuspension = false;
+
     @Column(name = "fk_id_estado", nullable = false)
     private Integer estado = 1;
 
@@ -428,6 +436,12 @@ public class Empresa {
     public boolean isEsPrueba() { return esPrueba; }
     public void setEsPrueba(boolean esPrueba) { this.esPrueba = esPrueba; }
 
+    public boolean isSuspendidoFactura() { return Boolean.TRUE.equals(suspendidoFactura); }
+    public void setSuspendidoFactura(Boolean v) { this.suspendidoFactura = Boolean.TRUE.equals(v); }
+    public java.time.LocalDateTime getSuspendidoFacturaEn() { return suspendidoFacturaEn; }
+    public void setSuspendidoFacturaEn(java.time.LocalDateTime v) { this.suspendidoFacturaEn = v; }
+    public boolean isPausaPreviaSuspension() { return Boolean.TRUE.equals(pausaPreviaSuspension); }
+    public void setPausaPreviaSuspension(Boolean v) { this.pausaPreviaSuspension = Boolean.TRUE.equals(v); }
     public boolean isTiendaPausada() { return Boolean.TRUE.equals(tiendaPausada); }
     public void setTiendaPausada(Boolean tiendaPausada) { this.tiendaPausada = Boolean.TRUE.equals(tiendaPausada); }
 

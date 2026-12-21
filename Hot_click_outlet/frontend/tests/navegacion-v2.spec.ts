@@ -89,6 +89,21 @@ test.describe('pestañas del inicio', () => {
     await expect(page.locator('#home-titulo')).toBeVisible()
   })
 
+  test('el hero va primero en / y las pestañas debajo; en otras rutas no hay hero', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await mock(page)
+    for (const ruta of ['/', '/?vista=productos', '/?vista=explorar']) {
+      await page.goto(ruta)
+      const hero = page.locator('section[aria-labelledby="hero-titulo"]')
+      await expect(hero).toBeVisible()
+      const cajaHero = await hero.boundingBox()
+      const cajaPestanas = await pestanas(page).boundingBox()
+      expect(cajaHero!.y).toBeLessThan(cajaPestanas!.y)
+    }
+    await page.goto('/productos')
+    await expect(page.locator('section[aria-labelledby="hero-titulo"]')).toHaveCount(0)
+  })
+
   test('entrar directo a ?vista=productos abre Productos y un valor raro cae en Marcas', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await mock(page)

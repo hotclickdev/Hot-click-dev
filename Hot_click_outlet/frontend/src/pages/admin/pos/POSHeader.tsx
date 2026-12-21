@@ -38,7 +38,7 @@ export default function POSHeader({ userName, turno, step, mostrarVolverSistema 
 
   return (
     <div
-      className="flex shrink-0 items-center gap-2 px-3 py-2 sm:gap-3 sm:px-4 sm:py-2.5"
+      className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 sm:gap-3 sm:px-4 sm:py-2.5"
       style={{ backgroundColor: posUi.barra, borderBottom: `1.5px solid ${posUi.borde}` }}
     >
       <div className="mr-1 flex items-center gap-2">

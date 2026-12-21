@@ -5,10 +5,13 @@ import com.hotclick.model.Plan;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.PlanRepository;
 import com.hotclick.service.AggregatorService;
+import com.hotclick.config.DataSeeder;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.DefaultApplicationArguments;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -21,6 +24,17 @@ class PlanesMontosTest extends BaseIntegrationTest {
     @Autowired private PlanRepository planRepository;
     @Autowired private EmpresaRepository empresaRepository;
     @Autowired private AggregatorService aggregatorService;
+    @Autowired private DataSeeder dataSeeder;
+
+    /**
+     * Los planes los siembra DataSeeder una sola vez al arrancar el contexto, pero la H2 en memoria es compartida entre
+     * contextos cacheados y otras pruebas de integración borran planes (p. ej. ReporteIvaPortableTest.planRepository.deleteAll()).
+     * Según el orden de ejecución, aquí los planes ya no existían (NoSuchElementException). El seeder es idempotente y
+     * crea los que falten con los montos de configuración, así que se repite antes de cada prueba; los montos se siguen
+     * verificando contra lo que siembra el código de producción, no contra literales de la prueba.
+     */
+    @BeforeEach
+    void sembrarPlanes() { dataSeeder.run(new DefaultApplicationArguments()); }
 
     @AfterEach
     void limpiar() { empresaRepository.findAll().stream().filter(e -> e.getSlug().startsWith("planes-t-")).forEach(empresaRepository::delete); }

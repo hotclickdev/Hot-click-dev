@@ -69,6 +69,10 @@ public class ConfigFiscal {
     @Column(name = "suscripcion_emprendedor_encendido_desde")
     private java.time.LocalDate suscripcionEmprendedorEncendidoDesde;
 
+    @Column(name = "factura_recargo_enabled", nullable = false, columnDefinition = "boolean default false")
+    private Boolean facturaRecargoEnabled = false;
+
+    public Boolean getFacturaRecargoEnabled() { return facturaRecargoEnabled; }
     public Boolean getOnvoCobroANombreNegocio() { return onvoCobroANombreNegocio; }
     public Boolean getOnvoEnlacesPago() { return onvoEnlacesPago; }
     public Long getId() { return id; }

@@ -225,6 +225,10 @@ public class SpaController {
         "/perfil",
         "/checkout",
         "/mis-pedidos",
+        "/mis-pedidos/{id}", // detalle (ruta protegida en la SPA; aquí solo se sirve el index.html, F4-008)
+        "/cuenta-suspendida",
+        "/tienda-rapida/{token}", // enlace que el negocio comparte con clientes
+        "/contenido/{id}",
         "/wishlist",
         "/pago/exito",
         "/pago/cancelado",

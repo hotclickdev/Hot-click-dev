@@ -249,4 +249,16 @@ class EnlacePagoOnvoServiceTest {
     }
 
     private static <T> T eq(T v) { return org.mockito.ArgumentMatchers.eq(v); }
+
+    @Test
+    @DisplayName("Al quedar PAGADO publica el evento una sola vez (reactiva al negocio suspendido por factura)")
+    void pagoPublicaEvento() {
+        EnlacePagoOnvo e = abierto();
+        var publicador = mock(org.springframework.context.ApplicationEventPublisher.class);
+        svc.setPublicadorParaTest(publicador);
+        doReturn(pagada()).when(onvo).obtenerCheckoutSession("sess_1");
+        svc.confirmarPorWebhook("sess_1");
+        svc.confirmarPorWebhook("sess_1"); // duplicado: no vuelve a publicar
+        verify(publicador, times(1)).publishEvent(any(com.hotclick.service.fiscal.obligacion.EnlacePagoPagadoEvent.class));
+    }
 }

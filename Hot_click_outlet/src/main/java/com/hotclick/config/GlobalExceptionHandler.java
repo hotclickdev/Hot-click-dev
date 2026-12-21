@@ -82,6 +82,12 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(ResponseDTO.error(ex.getMessage()));
     }
 
+    /** F3a-004: auto-acción del admin o último admin activo. */
+    @ExceptionHandler(com.hotclick.exception.AdminProtegidoException.class)
+    public ResponseEntity<ResponseDTO> handleAdminProtegido(com.hotclick.exception.AdminProtegidoException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ResponseDTO.error(ex.getMessage()));
+    }
+
     @ExceptionHandler(StockInsuficienteException.class)
     public ResponseEntity<ResponseDTO> handleStock(StockInsuficienteException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ResponseDTO.error(ex.getMessage()));

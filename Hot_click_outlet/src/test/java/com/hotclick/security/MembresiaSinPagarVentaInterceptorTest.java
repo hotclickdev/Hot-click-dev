@@ -92,4 +92,32 @@ class MembresiaSinPagarVentaInterceptorTest {
     void rutasRegistradas() {
         assertEquals(6, Arrays.stream(MembresiaSinPagarVentaInterceptor.rutas()).distinct().count());
     }
+
+    @ParameterizedTest(name = "suspendido por recargo de factura: {0} → 403 NEGOCIO_SUSPENDIDO_FACTURA")
+    @ValueSource(strings = {"/api/pos/caja/abrir", "/api/pos/venta", "/api/pos/qr", "/api/pedidos/manual", "/api/ventas"})
+    void suspendidoPorFactura_noVende(String ruta) throws Exception {
+        negocioEnEstado("ACTIVO");
+        when(repo.findSuspendidoFacturaById(7L)).thenReturn(Optional.of(true));
+        MockHttpServletResponse res = new MockHttpServletResponse();
+        assertFalse(pasa("POST", ruta, res));
+        assertEquals(403, res.getStatus());
+        assertTrue(res.getContentAsString().contains("NEGOCIO_SUSPENDIDO_FACTURA"));
+    }
+
+    @Test
+    @DisplayName("suspendido por recargo de factura: el panel (preparar, entregar pedidos, pagar) sigue disponible")
+    void suspendidoPorFactura_panelSigue() throws Exception {
+        MockHttpServletResponse res = new MockHttpServletResponse();
+        assertTrue(pasa("PUT", "/api/pedidos/5/estado", res));
+        assertTrue(pasa("GET", "/api/empresa/factura-pedidos", new MockHttpServletResponse()));
+        assertTrue(pasa("POST", "/api/empresa/factura-pedidos/5/xml", new MockHttpServletResponse()));
+    }
+
+    @Test
+    @DisplayName("sin suspender por factura y con membresía: vende")
+    void noSuspendido_vende() throws Exception {
+        negocioEnEstado("ACTIVO");
+        when(repo.findSuspendidoFacturaById(7L)).thenReturn(Optional.of(false));
+        assertTrue(pasa("POST", "/api/pos/venta", new MockHttpServletResponse()));
+    }
 }

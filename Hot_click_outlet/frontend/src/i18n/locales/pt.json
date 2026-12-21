@@ -478,7 +478,7 @@
     },
     "compra": {
       "titulo": "O que você está procurando hoje?",
-      "subtitulo": "Produtos de empreendedores da Costa Rica. Pague com SINPE Móvil, cartão ou dinheiro onde o negócio aceitar e receba em todo o país.",
+      "subtitulo": "Produtos de empreendedores da Costa Rica. Pague com SINPE Móvil ou cartão e receba em todo o país.",
       "destacados": "Destaques",
       "verTodo": "Ver tudo",
       "categorias": "Explore por categoria",
@@ -509,7 +509,7 @@
         "envioTitulo": "Envio para toda a Costa Rica",
         "envioTexto": "A partir de ₡4.000 com Correos de Costa Rica ou por encomenda",
         "pagoTitulo": "Pague como preferir",
-        "pagoTexto": "SINPE Móvil, cartão ou dinheiro onde o negócio aceitar",
+        "pagoTexto": "SINPE Móvil ou cartão",
         "sinCuentaTitulo": "Compre sem criar conta",
         "sinCuentaTexto": "Só seu e-mail e telefone",
         "devolucionesTitulo": "Devoluções",
@@ -733,7 +733,7 @@
     "envioTitulo": "Envio para toda a Costa Rica",
     "envioDetalle": "A partir de {{monto}} · {{envioNormalDesde}} a {{envioNormalHasta}} dias úteis na GAM",
     "pagoTitulo": "Pague como preferir",
-    "pagoDetalle": "SINPE Móvil, cartão ou dinheiro onde o negócio aceitar · compra sem criar conta",
+    "pagoDetalle": "SINPE Móvil ou cartão · compra sem criar conta",
     "preguntaTitulo": "Pergunte sobre este produto",
     "preguntaAyuda": "Responde com os dados da ficha. Se não souber algo, ele avisa.",
     "preguntaMedidas": "Quais são as medidas?",
@@ -852,7 +852,7 @@
     "notaResumen": "Você paga tudo junto à HotClick. Cada loja envia o seu pacote. IVA incluído no preço de cada produto.",
     "notaResumenEscritorio": "Você paga tudo junto à HotClick. Cada loja envia o seu pacote.",
     "ivaIncluido": "IVA incluído",
-    "pagoProtegido": "Pagamento protegido · SINPE Móvil, cartão ou dinheiro onde o negócio aceitar",
+    "pagoProtegido": "Pagamento protegido · SINPE Móvil ou cartão",
     "continuar": "Continuar compra",
     "continuarPrecio": "Continuar compra · {{precio}}",
     "whatsapp": "Pedir pelo WhatsApp",
@@ -1418,6 +1418,9 @@
       "pagoTarjetaSub": "Crédito ou débito, na página segura da ONVO.",
       "proximamente": "Em breve",
       "sinMetodoPago": "No momento não há método de pagamento disponível para este pedido. Tente o Envio Normal ou fale conosco.",
+      "configPagoError": "Não foi possível carregar os métodos de pagamento. Verifique sua conexão e tente novamente.",
+      "configPagoReintentar": "Tentar novamente",
+      "configPagoCargando": "Carregando métodos de pagamento…",
       "contraEntrega": "Pagamento na entrega",
       "contraEntregaSub": "Pague em dinheiro ao receber (Envio Normal).",
       "sinpeTarjeta": "SINPE / Cartão",
@@ -2325,6 +2328,20 @@
   "misPedidos": {
     "titulo": "Meus pedidos",
     "volver": "Voltar",
+    "factura": {
+      "aviso": "Estes dados são compartilhados com a loja que vendeu o produto, apenas para emitir sua fatura eletrônica (Lei 8968).",
+      "pedir": "Pedir fatura eletrônica",
+      "hasta": "até {{fecha}}",
+      "cedula": "Documento de identidade",
+      "nombre": "Nome completo",
+      "correo": "E-mail para receber a fatura",
+      "enviar": "Solicitar fatura",
+      "solicitada": "Você pediu a fatura eletrônica. A loja a enviará para o seu e-mail.",
+      "ventanaCerrada": "Passaram-se mais de 2 dias desde a entrega: a fatura não pode mais ser pedida.",
+      "errorCedula": "Confira o documento (9 a 12 números).",
+      "errorNombre": "Digite seu nome completo.",
+      "errorCorreo": "Confira o e-mail."
+    },
     "filtrosAria": "Filtrar pedidos por status",
     "filtro": {
       "todos": "Todos",
@@ -4591,7 +4608,7 @@
       "total": "Total",
       "ivaIncluido": "IVA incluído",
       "notaDesktop": "Você paga tudo junto à HotClick. Cada loja despacha seu pacote.",
-      "pagoProtegido": "Pagamento protegido · SINPE Móvil, cartão ou dinheiro onde o negócio aceitar"
+      "pagoProtegido": "Pagamento protegido · SINPE Móvil ou cartão"
     },
     "envio": {
       "ENVIO_NORMAL_GAM": {

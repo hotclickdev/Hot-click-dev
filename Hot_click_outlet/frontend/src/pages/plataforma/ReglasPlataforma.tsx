@@ -4,8 +4,7 @@ import { adminService } from '@/services/orderService'
 import { flagService } from '@/services/flagService'
 import { filasDe, texto, type Fila } from './normalizar'
 import { Aviso, Carga, Chip, Encabezado, FilaSalud, ListaSalud, Segmento, TARJETA } from './piezas'
-import { textoPlan } from './textos'
-import { formatPrice } from '@/utils/format'
+import { mensualidadPlan, textoPlan } from './textos'
 import useAuthStore from '@/store/authStore'
 import EnviosReglas from './EnviosReglas'
 import FiscalReglas from './FiscalReglas'
@@ -54,7 +53,7 @@ function Planes() {
           <li key={texto(fila.nombre, texto(fila.id, 'plan'))} className={`${TARJETA} grid gap-1`}>
             <p className="text-sm font-semibold text-hc-n-600">{textoPlan(texto(fila.nombre, 'Plan'))}</p>
             <p className="font-display text-[30px] font-extrabold leading-9 tabular-nums text-hc-n-900">{porcentaje(fila.comisionPorcentaje ?? fila.comision)}</p>
-            <p className="text-xs text-hc-n-600">Comisión · mensualidad {plata(fila.precioMensual ?? fila.precio)}</p>
+            <p className="text-xs text-hc-n-600">Comisión · mensualidad {mensualidadPlan(fila)}</p>
           </li>
         ))}
       </ul>
@@ -120,12 +119,6 @@ function porcentaje(valor: unknown): string {
   const crudo = texto(valor, '')
   if (!crudo) return '—'
   return crudo.includes('%') ? crudo : `${crudo}%`
-}
-
-function plata(valor: unknown): string {
-  const n = typeof valor === 'number' ? valor : Number(texto(valor, ''))
-  if (!texto(valor, '') || !Number.isFinite(n)) return '—'
-  return formatPrice(n)
 }
 
 function useLista(cargar: () => Promise<{ data: unknown }>) {

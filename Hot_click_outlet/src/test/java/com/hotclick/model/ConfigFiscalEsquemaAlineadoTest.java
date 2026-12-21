@@ -50,6 +50,7 @@ class ConfigFiscalEsquemaAlineadoTest {
                 + "base_factura_negocio VARCHAR(10) NOT NULL DEFAULT 'NETO',"
                 + "onvo_cobro_a_nombre_negocio BOOLEAN NOT NULL DEFAULT FALSE,"
                 + "onvo_enlaces_pago BOOLEAN NOT NULL DEFAULT FALSE,"
+                + "factura_recargo_enabled BOOLEAN NOT NULL DEFAULT FALSE,"
                 + "suscripcion_emprendedor_enabled BOOLEAN NOT NULL DEFAULT FALSE,"
                 + "suscripcion_emprendedor_monto_crc INTEGER NOT NULL DEFAULT 5000,"
                 + "suscripcion_emprendedor_dias_gracia INTEGER NOT NULL DEFAULT 30,"

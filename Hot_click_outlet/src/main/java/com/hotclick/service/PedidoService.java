@@ -43,6 +43,9 @@ public class PedidoService {
     @Autowired private NotificacionEmailService notificacionEmailService;
     /** Correo de pedido entregado al comprador (apagado por defecto). Opcional: algunas pruebas no lo cablean. */
     @Autowired(required = false) private com.hotclick.service.email.EntregaCorreoAviso entregaCorreoAviso;
+    /** V299: cancelar el pedido anula su obligación de factura (si el recargo no se pagó). */
+    @Autowired(required = false) @org.springframework.context.annotation.Lazy
+    private com.hotclick.service.fiscal.obligacion.ObligacionFacturaService obligacionFactura;
     /** Correos de pedido cancelado por la tienda o por HotClick (apagados por defecto). Opcional: algunas pruebas no lo cablean. */
     @Autowired(required = false) private com.hotclick.service.email.EscenariosCorreoAviso escenariosCorreoAviso;
     @Autowired private TelegramService telegramService;
@@ -215,6 +218,9 @@ public class PedidoService {
         }
         pedido = pedidoRepository.save(pedido);
         // S-046: ENVIADO → COMPLETADO también cierra el pedido sin pasar por ENTREGADO; acredita igual (idempotente).
+        if (Constants.PEDIDO_CANCELADO.equals(nuevoEstado) && !mismoEstado && obligacionFactura != null) {
+            obligacionFactura.anularPorPedido(pedido.getId(), "CANCELACION");
+        }
         boolean cierraEntrega = cierraEntrega(nuevoEstado);
         if (cierraEntrega && !mismoEstado && notificacionesPago != null) {
             notificacionesPago.onPedidoEntregado(pedido); // dueño 2026-12-14: el negocio recibe el dinero al entregar
@@ -416,15 +422,29 @@ public class PedidoService {
         return pedido;
     }
 
+    /** El costo informado por el negocio debe ser >= 0 y no exceder lo cobrado al comprador en este pedido. */
+    static void validarCostoEnvioInformado(Pedido pedido, Integer costoEnvio) {
+        if (costoEnvio == null) return;
+        int cobrado = Math.max(0, pedido.getCostoEnvio() != null ? pedido.getCostoEnvio() : 0);
+        if (costoEnvio < 0) {
+            throw new IllegalArgumentException("El costo de envío no puede ser negativo.");
+        }
+        if (costoEnvio > cobrado) {
+            throw new IllegalArgumentException("El costo de envío no puede ser mayor al cobrado al comprador en este pedido.");
+        }
+    }
+
     @Transactional
     public Pedido procesarEnvio(Long id, String guia, Integer costoEnvio) {
         Pedido pedido = pedidoRepository.findById(id)
             .orElseThrow(() -> new RecursoNoEncontradoException("Pedido no encontrado"));
         verificarDespachoConGuia(pedido);
+        validarCostoEnvioInformado(pedido, costoEnvio);
         pedido.setNumeroGuia(guia);
         pedido.setUrlTracking("https://rastreo.correos.go.cr/?codigo=" + guia);
         pedido.setFechaEnvio(LocalDateTime.now(Constants.ZONA_CR));
-        if (costoEnvio != null) pedido.setCostoEnvio(costoEnvio);
+        // El costo de envío registrado es el cobrado al comprador en el checkout: el costo informado por el
+        // negocio se valida pero no lo reemplaza (es la base de la comisión).
         pedido.setEstadoPedido(Constants.PEDIDO_ENVIADO);
         pedido = pedidoRepository.save(pedido);
         Hibernate.initialize(pedido.getItems());
