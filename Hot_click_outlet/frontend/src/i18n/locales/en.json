@@ -858,6 +858,7 @@
     "envioLinea_other": "Shipping ({{count}} packages)",
     "detalleEnvio": "Shipping details",
     "totalEstimado": "Estimated total",
+    "envioSeCalcula": "Shipping is added when you choose how it gets to you, before paying.",
     "notaResumen": "You pay everything together to HotClick. Each store ships its package. VAT included in each product price.",
     "notaResumenEscritorio": "You pay everything together to HotClick. Each store ships its package.",
     "ivaIncluido": "VAT included",

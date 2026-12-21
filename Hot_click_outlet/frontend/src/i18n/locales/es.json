@@ -858,6 +858,7 @@
     "envioLinea_other": "Envío ({{count}} paquetes)",
     "detalleEnvio": "Detalle del envío",
     "totalEstimado": "Total estimado",
+    "envioSeCalcula": "El envío se suma cuando elegís cómo te llega, antes de pagar.",
     "notaResumen": "Pagás todo junto a HotClick. Cada tienda despacha su paquete. IVA incluido en el precio de cada producto.",
     "notaResumenEscritorio": "Pagás todo junto a HotClick. Cada tienda despacha su paquete.",
     "ivaIncluido": "IVA incluido",

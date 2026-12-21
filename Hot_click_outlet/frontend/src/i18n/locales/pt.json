@@ -858,6 +858,7 @@
     "envioLinea_other": "Envio ({{count}} pacotes)",
     "detalleEnvio": "Detalhe do envio",
     "totalEstimado": "Total estimado",
+    "envioSeCalcula": "O frete é somado quando você escolhe como recebe, antes de pagar.",
     "notaResumen": "Você paga tudo junto à HotClick. Cada loja envia o seu pacote. IVA incluído no preço de cada produto.",
     "notaResumenEscritorio": "Você paga tudo junto à HotClick. Cada loja envia o seu pacote.",
     "ivaIncluido": "IVA incluído",
