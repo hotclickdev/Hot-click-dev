@@ -60,11 +60,11 @@ export default function ProductCard({ product, className = '', priority = false,
     <article className={`hc-reveal hc-lift relative flex flex-col overflow-hidden rounded-[14px] border border-hc-n-200 bg-hc-n-0 ${className}`}>
       <Link to={destino} state={{ product }} className={`hc-zoom relative block aspect-square ${fotoAlta ? 'max-sm:aspect-[4/5]' : ''} w-[calc(100%+2px)] shrink-0 overflow-hidden bg-hc-n-100`} tabIndex={-1} aria-hidden="true">
         {foto ? (
-          <ImagenLiviana src={foto} anchos={ANCHOS_TARJETA} sizes={SIZES_TARJETA} alt="" className="size-full object-cover" loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} />
+          <ImagenLiviana src={foto} anchos={ANCHOS_TARJETA} sizes={SIZES_TARJETA} alt="" width={167} height={167} className="size-full object-cover" loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} />
         ) : (
           // BAJO 360 px: sin foto se veía un bloque gris vacío; mostramos el isotipo atenuado.
           <span data-sin-foto className="flex size-full items-center justify-center bg-hc-n-50">
-            <img src={isotipo} alt="" className="size-12 opacity-30" loading="lazy" decoding="async" />
+            <img src={isotipo} alt="" width={48} height={48} className="size-12 object-contain opacity-30" loading="lazy" decoding="async" />
           </span>
         )}
         {insignia && (
