@@ -75,6 +75,8 @@ test.describe('Catálogo — CTA de compra', () => {
 
     const tarjeta = page.locator('article').first()
     await expect(tarjeta).toBeVisible()
+    // La tarjeta entra con `hc-reveal` (escala 0,95 → 1): se mide cuando la animación terminó.
+    await expect.poll(async () => Math.round((await tarjeta.boundingBox())?.width ?? 0)).toBe(167)
     const caja = await tarjeta.boundingBox()
     expect(caja?.width).toBeCloseTo(167, 0)
     expect(caja?.height).toBeCloseTo(280, 0)

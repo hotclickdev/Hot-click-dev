@@ -47,9 +47,12 @@ async function sinDesborde(page: Page) {
 }
 
 /**
- * La barra móvil lleva logo + título (86c0b86dd): 57 px; en pantallas con CTA fija suma el
- * botón de accesibilidad de 44 px (0b232a219) y mide 73. El h1 no debe estirarla.
+ * La barra móvil lleva logo + título (86c0b86dd): 57 px; en pantallas con CTA fija (0b232a219) y en las de
+ * cuenta (`/mis-pedidos` y `/perfil`, 8f651bd98) suma el botón de accesibilidad de 44 px y mide 73.
+ * El h1 no debe estirarla.
  */
+const ALTO_CON_ACCESIBILIDAD = 73
+
 async function barraSinEstirar(page: Page, alto = 57) {
   const titulo = page.getByRole('heading', { level: 1 })
   const medida = await titulo.evaluate((nodo) => {
@@ -76,7 +79,7 @@ test.describe('h1 de la barra interna', () => {
     await mockVacio(page)
     await ir(page, '/carrito', MOVIL)
     await unSoloH1(page, 'Tu pedido (1)')
-    await barraSinEstirar(page, 73)
+    await barraSinEstirar(page, ALTO_CON_ACCESIBILIDAD)
     await sinDesborde(page)
   })
 
@@ -103,11 +106,11 @@ test.describe('h1 de la barra interna', () => {
     await mockApisAcc(page, { pedidos: [] })
     await ir(page, '/mis-pedidos', MOVIL)
     await unSoloH1(page, 'Mis pedidos')
-    await barraSinEstirar(page)
+    await barraSinEstirar(page, ALTO_CON_ACCESIBILIDAD)
 
     await ir(page, '/perfil?vista=opiniones', MOVIL)
     await unSoloH1(page, 'Mis opiniones')
-    await barraSinEstirar(page)
+    await barraSinEstirar(page, ALTO_CON_ACCESIBILIDAD)
 
     await ir(page, '/perfil?vista=seguridad', MOVIL)
     await unSoloH1(page, 'Datos y seguridad')
