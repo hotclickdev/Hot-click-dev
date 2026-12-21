@@ -4872,7 +4872,8 @@
       "llega": "Arrives {{fecha}}",
       "guia": "Tracking {{guia}}",
       "correosGuia": "Correos de Costa Rica · {{guia}}",
-      "verSeguimiento": "Track order"
+      "verSeguimiento": "Track order",
+      "productosMas": "{{nombre}} and {{mas}} more"
     },
     "actividad": {
       "titulo": "Recent activity",

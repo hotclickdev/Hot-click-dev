@@ -4872,7 +4872,8 @@
       "llega": "Chega em {{fecha}}",
       "guia": "Rastreio {{guia}}",
       "correosGuia": "Correos de Costa Rica · {{guia}}",
-      "verSeguimiento": "Ver rastreio"
+      "verSeguimiento": "Ver rastreio",
+      "productosMas": "{{nombre}} e mais {{mas}}"
     },
     "actividad": {
       "titulo": "Atividade recente",

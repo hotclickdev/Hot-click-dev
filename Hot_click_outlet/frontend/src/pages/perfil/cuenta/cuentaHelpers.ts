@@ -89,6 +89,23 @@ export function miniaturasDePedido(pedidos: PedidoCliente[], limite = 2): Miniat
   return salida
 }
 
+/**
+ * "Taza" o "Taza y 2 más": nombre del primer producto del pedido y cuántos distintos quedan.
+ * Distingue pedidos en Mi cuenta y Mis pedidos sin repetir el estado (QA C-008, C-009). '' si no hay nombres.
+ */
+export function textoProductosPedido(t: (clave: string, valores?: Record<string, unknown>) => string, pedidos: PedidoCliente[]): string {
+  const nombres = new Set<string>()
+  for (const pedido of pedidos) {
+    for (const item of itemsDePedido(pedido)) {
+      const nombre = (item.nombreProducto ?? item.producto?.nombreProducto ?? '').trim()
+      if (nombre) nombres.add(nombre)
+    }
+  }
+  const [primero] = nombres
+  if (!primero) return ''
+  return nombres.size === 1 ? primero : t('cuenta.activo.productosMas', { nombre: primero, mas: nombres.size - 1 })
+}
+
 export function solicitudesCotizadas(solicitudes: SolicitudBusqueda[]): number {
   return solicitudes.filter((s) => s.estado === 'ENCONTRADO').length
 }

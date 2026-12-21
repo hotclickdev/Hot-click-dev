@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { formatPrice } from '@/utils/format'
-import { fechaConAnio, miniaturasDePedido } from '../perfil/cuenta/cuentaHelpers'
+import { fechaConAnio, miniaturasDePedido, textoProductosPedido } from '../perfil/cuenta/cuentaHelpers'
 import { IcoChevron } from '../perfil/cuenta/iconosCuenta'
 import { Miniatura } from '../perfil/cuenta/piezasCuenta'
 import ChipEstadoPedido from './ChipEstadoPedido'
@@ -21,6 +21,7 @@ function TarjetaPedido({ pedido }: { pedido: PedidoComprador }) {
   const { t, i18n } = useTranslation()
   const pie = pieTarjetaPedido(t, pedido, i18n.language)
   const fotos = miniaturasDePedido(pedido.paquetes, 2)
+  const nombres = textoProductosPedido(t, pedido.paquetes)
   const productos = cantidadProductos(pedido)
   const tiendas = tiendasDelPedido(pedido)
   const etiqueta = /^\d+$/.test(pedido.numero) ? `#${pedido.numero}` : pedido.numero
@@ -38,7 +39,9 @@ function TarjetaPedido({ pedido }: { pedido: PedidoComprador }) {
       </div>
       <div className="flex items-center gap-2">
         {fotos.map((f, i) => <Miniatura key={i} src={f.src} tam={52} />)}
-        <div className="flex min-w-0 flex-1 flex-col items-end gap-px">
+        {/* Nombre del producto: sin foto, el número solo no distingue un pedido de otro (QA C-009). */}
+        <p className="min-w-0 flex-1 truncate text-[13px] font-medium text-hc-n-900">{nombres}</p>
+        <div className="flex shrink-0 flex-col items-end gap-px">
           <p className="font-display text-[15px] font-bold text-hc-n-900">{formatPrice(pedido.total)}</p>
           {detalle && <p className="text-[12px] text-hc-n-600">{detalle}</p>}
         </div>
