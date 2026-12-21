@@ -49,7 +49,8 @@ class ConfigFiscalEsquemaAlineadoTest {
                 + "tolerancia_factura_negocio_crc INTEGER NOT NULL DEFAULT 1,"
                 + "base_factura_negocio VARCHAR(10) NOT NULL DEFAULT 'NETO',"
                 + "onvo_cobro_a_nombre_negocio BOOLEAN NOT NULL DEFAULT FALSE,"
-                + "onvo_enlaces_pago BOOLEAN NOT NULL DEFAULT FALSE)");
+                + "onvo_enlaces_pago BOOLEAN NOT NULL DEFAULT FALSE,"
+                + "factura_recargo_enabled BOOLEAN NOT NULL DEFAULT FALSE)");
         }
         try {
             new MetadataSources(registry).addAnnotatedClass(ConfigFiscal.class).buildMetadata()

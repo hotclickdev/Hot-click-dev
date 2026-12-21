@@ -94,6 +94,19 @@ public class TelegramNotificacionClienteService {
         }
     }
 
+    // ── Factura de pedido (recargo diferido, V299) ─────────────────────────────────────────────────────────
+
+    /** Aviso de texto libre ya armado por el servidor (sin datos del comprador). Apagado desde quien lo llama. */
+    @Async
+    public void notificarFacturaPedido(Long empresaId, String texto) {
+        if (!bot.isConfigured() || empresaId == null || texto == null) return;
+        try {
+            enviarATodos(empresaId, texto);
+        } catch (Exception e) {
+            log.error("[telegram-notif] fallo avisando factura de pedido empresa={} — {}", empresaId, e.getClass().getSimpleName());
+        }
+    }
+
     // ── Aprobación de productos / promociones ──────────────────────────────────
 
     @Async
