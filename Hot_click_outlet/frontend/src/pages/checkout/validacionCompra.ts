@@ -14,11 +14,21 @@ function sinVacios(errores: ErroresCompra): ErroresCompra {
   return Object.fromEntries(Object.entries(errores).filter(([, mensaje]) => mensaje)) as ErroresCompra
 }
 
+const MIN_LETRAS_NOMBRE = 3
+
+/** Vacío → clave de "requerido"; menos de 3 letras ("A", "..") → pide el nombre completo (QA F1-007). */
+export function validarNombreCompleto(nombre: string, t: Traductor, claveRequerido: string): string {
+  const limpio = nombre.trim()
+  if (!limpio) return t(claveRequerido)
+  const letras = limpio.match(/\p{L}/gu)?.length ?? 0
+  return letras < MIN_LETRAS_NOMBRE ? t('checkout.f.nombreCorto') : ''
+}
+
 export function erroresDatos(datos: DatosCompra, t: Traductor): ErroresCompra {
   return sinVacios({
     correo: validateGuestEmail(datos.correo, t),
     telefono: validatePhone(datos.telefono, t),
-    nombre: datos.nombre.trim() ? '' : t('compra.datos.nombreRequerido'),
+    nombre: validarNombreCompleto(datos.nombre, t, 'compra.datos.nombreRequerido'),
   })
 }
 

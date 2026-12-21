@@ -279,8 +279,10 @@ export default function VistaProductos() {
         )}
 
         <div className="flex items-center justify-between gap-3">
+          {/* Con error o cargando no se afirma "0 productos" (QA F1-013). */}
           <p className="text-[13px] leading-[normal] text-hc-n-600">
-            {t('navegacionV2.productos.cantidad', { count: conOfertas.length })} · {t('navegacionV2.productos.ivaIncluido')}
+            {!error && !loading && `${t('navegacionV2.productos.cantidad', { count: conOfertas.length })} · `}
+            {t('navegacionV2.productos.ivaIncluido')}
           </p>
           <OrdenarResultados sort={sort} setSort={setSort} variante="movil" />
           <OrdenarResultados sort={sort} setSort={setSort} variante="escritorio" />

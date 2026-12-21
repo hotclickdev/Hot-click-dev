@@ -118,7 +118,7 @@ export default function CheckoutPayError({
             />
           )}
       </div>
-      <WhatsAppAtajo href={hrefWa}>{etiquetaWa}</WhatsAppAtajo>
+      {WHATSAPP && <WhatsAppAtajo href={hrefWa}>{etiquetaWa}</WhatsAppAtajo>}
     </div>
   )
 }

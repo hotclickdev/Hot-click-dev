@@ -4,6 +4,7 @@ import MainLayout from '@/layouts/MainLayout'
 import IconoFigma from '@/components/comprador/IconoFigma'
 import { ICONOS_CHECKOUT } from '@/pages/checkout/iconosCheckout'
 import { WHATSAPP } from '@/pages/checkout/checkoutHelpers'
+import { enlaceSoporte } from '@/config/soporteTelefono'
 import { leerUltimoPedido } from '@/utils/ultimoPedido'
 import revisionGuia from '@/assets/figma/pago/revision-guia.svg'
 import revisionRecibido from '@/assets/figma/pago/revision-recibido.svg'
@@ -36,7 +37,7 @@ export default function PagoEnRevision({ titulo, texto, numeroPedido, token, onW
     { icono: ICONOS_CHECKOUT.campoCorreo, color: 'text-hc-n-600', titulo: t('payment.revision.correo'), sub: t('payment.revision.correoSub'), activo: false },
     { icono: revisionGuia, color: 'text-hc-n-600', titulo: t('payment.revision.guia'), sub: paquetes > 0 ? t('payment.fallo.paquetesN', { count: paquetes }) : t('payment.revision.guiaSub'), activo: false },
   ]
-  const textoWa = encodeURIComponent(t('payment.fallo.whatsappTexto', { pedido: numeroPedido ?? '' }))
+  const textoWa = t('payment.fallo.whatsappTexto', { pedido: numeroPedido ?? '' })
 
   return (
     <MainLayout variante="propia" encabezadoEscritorio="compacto" barraInferior={false}>
@@ -74,9 +75,7 @@ export default function PagoEnRevision({ titulo, texto, numeroPedido, token, onW
             </BotonPago>
           ) : (
             <a
-              href={`https://wa.me/${WHATSAPP}?text=${textoWa}`}
-              target="_blank"
-              rel="noopener noreferrer"
+              {...enlaceSoporte(WHATSAPP, textoWa)}
               className="flex w-full items-center justify-center gap-2 rounded-[12px] border border-hc-n-200 bg-hc-n-0 px-4 py-[13px] text-[14px] font-semibold leading-[normal] text-hc-n-900"
             >
               <IconoFigma src={revisionSoporte} size={18} className="text-hc-n-900" />

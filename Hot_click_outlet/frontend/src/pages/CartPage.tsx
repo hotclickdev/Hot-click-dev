@@ -212,6 +212,7 @@ export default function CartPage() {
               envio={envio}
               total={totalEstimado}
               envioVaria={envioPendiente}
+              avisoEnvioAlElegir
               escritorio
               onContinuar={continuar}
               onWhatsApp={abrirWhatsAppPedido}
@@ -244,6 +245,7 @@ export default function CartPage() {
           envio={envio}
           total={totalEstimado}
           envioVaria={envioPendiente}
+          avisoEnvioAlElegir
           escritorio={false}
           onContinuar={continuar}
         />

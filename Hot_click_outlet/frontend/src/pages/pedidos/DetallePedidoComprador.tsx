@@ -11,6 +11,7 @@ import { estadoDePedido, itemsDePedido, notificacionesDePedido, ESTADO_LABELS } 
 import type { PedidoCliente } from './pedidoHelpers'
 import { estadoPaquete } from './paquetePedido'
 import { nombreMetodoPago } from './textosPedido'
+import { nombreProvincia } from '../checkout/ubicacionesCR'
 import { rutaOpinar } from '../perfil/cuenta/cuentaHelpers'
 import {
   cantidadProductos, diasDeGarantia, envioDelPedido, mostrarPieAcciones, nombreTienda, paquetesEntregados, subtotalProductos,
@@ -32,7 +33,7 @@ function PaqueteDetalle({ paquete, numero, total, pedidoNumero }: { paquete: Ped
   const [verNovedades, setVerNovedades] = useState(false)
   const estado = estadoDePedido(paquete)
   const tienda = nombreTienda(paquete) ?? ''
-  const origen = paquete.bodega?.provincia ?? null
+  const origen = nombreProvincia(paquete.bodega?.provincia) || null
   const envio = paquete.costoEnvio ?? 0
   const guia = paquete.numeroGuia
   const rastreo = urlRastreo(paquete)

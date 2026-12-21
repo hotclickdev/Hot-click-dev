@@ -47,6 +47,19 @@ export function esDestinoGAMEstricto(provincia: string | null | undefined, canto
 
 export const PROVINCIAS_CR = Object.keys(UBICACIONES_CR)
 
+/**
+ * Provincia para mostrar: "SAN JOSE" o "san jose" → "San José" (QA C-010). Lo que no es una
+ * provincia conocida y llega todo en mayúsculas pasa a mayúscula inicial; el resto, tal cual.
+ */
+export function nombreProvincia(raw: string | null | undefined): string {
+  const texto = (raw ?? '').trim()
+  if (!texto) return ''
+  const conocida = PROVINCIAS_CR.find((p) => sinTildes(p) === sinTildes(texto))
+  if (conocida) return conocida
+  if (texto !== texto.toUpperCase()) return texto
+  return texto.toLowerCase().replace(/(^|\s)(\p{L})/gu, (_m, espacio: string, letra: string) => espacio + letra.toUpperCase())
+}
+
 export function cantonesDeProvincia(provincia: string): string[] {
   return UBICACIONES_CR[provincia] ?? []
 }
