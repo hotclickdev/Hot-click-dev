@@ -123,6 +123,11 @@ export function qrDataDesdeRespuesta(data: unknown, totalFallback: number): PosQ
   }
 }
 
+/** M1 (PR 927): el servidor marcó un cobro recibido sin venta (fuera de plazo o sin stock): hay que devolverlo. */
+export function hayReembolsoPendiente(res: { estado?: string; reembolsoPendiente?: boolean } | undefined): boolean {
+  return res?.reembolsoPendiente === true || res?.estado === 'REEMBOLSO_PENDIENTE'
+}
+
 export function enlacePagoPosQr(token: string) {
   // Preferir URL pública (celular no puede abrir localhost del cajero).
   const publica = (import.meta.env.VITE_PUBLIC_APP_URL as string | undefined)?.replace(/\/$/, '')

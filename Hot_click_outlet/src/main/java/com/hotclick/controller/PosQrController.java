@@ -41,7 +41,8 @@ public class PosQrController {
 
     private static final java.util.Set<String> MSG_CREAR_PUBLICOS = java.util.Set.of(
         com.hotclick.service.pos.PosQrStockReserva.MSG_TOPE_PENDIENTES,
-        com.hotclick.service.pos.PosQrSessionService.MSG_NO_APROBADO);
+        com.hotclick.service.pos.PosQrSessionService.MSG_NO_APROBADO,
+        com.hotclick.service.pos.PosQrSessionService.MSG_TARJETA_NO_DISPONIBLE);
 
     @Autowired private PosQrService    posQrService;
     @Autowired private JwtUtil         jwtUtil;
@@ -105,13 +106,18 @@ public class PosQrController {
 
     // ── PÚBLICO: el cliente escanea el QR ──────────────────────
 
+    /** 404 público común: el QR no existe, venció o fue cancelado. */
+    private static ResponseEntity<Map<String, String>> qrNoEncontrado() {
+        return ResponseEntity.status(404).body(Map.of("error", "QR no encontrado o expirado"));
+    }
+
     /** Info de la sesión para mostrar al cliente (productos + total + método). */
     @GetMapping("/pago/{token}")
     public ResponseEntity<?> infoPublica(@PathVariable String token) {
         try {
             return ResponseEntity.ok(posQrService.getInfoPublica(token));
         } catch (java.util.NoSuchElementException e) {
-            return ResponseEntity.status(404).body(Map.of("error", "QR no encontrado o expirado"));
+            return qrNoEncontrado();
         }
     }
 
@@ -140,7 +146,7 @@ public class PosQrController {
             SinpeOnvoRequest b = body == null ? new SinpeOnvoRequest(null, null, null) : body;
             return ResponseEntity.ok(posQrService.iniciarSinpeOnvo(token, b.identificacion(), b.tipoIdentificacion(), b.telefono()));
         } catch (java.util.NoSuchElementException e) {
-            return ResponseEntity.status(404).body(Map.of("error", "QR no encontrado o expirado"));
+            return qrNoEncontrado();
         } catch (IllegalArgumentException e) {
             // Mensaje constante: nunca se devuelve el detalle de la excepción (podría venir de ONVO o de un parser).
             return ResponseEntity.badRequest().body(Map.of("error", com.hotclick.service.pos.PosSinpeOnvoService.MSG_IDENTIFICACION));
@@ -154,6 +160,31 @@ public class PosQrController {
             log.error("[POS-SINPE-ONVO] ONVO falló token={}: {}",
                 com.hotclick.service.pos.PosQrVentaService.mascararToken(token), e.getMessage());
             return ResponseEntity.status(503).body(Map.of("error", "SINPE Móvil no disponible en este momento. Probá de nuevo o pagá con tarjeta."));
+        }
+    }
+
+    /**
+     * Cliente paga con tarjeta (Apple Pay y Google Pay incluidos) en la página hospedada de ONVO: crea la sesión de
+     * checkout por el total exacto del QR y devuelve su URL. La venta se cierra solo cuando ONVO confirma el cobro.
+     */
+    @PostMapping("/pago/{token}/tarjeta-onvo")
+    public ResponseEntity<?> iniciarTarjetaOnvo(@PathVariable String token) {
+        try {
+            return ResponseEntity.ok(posQrService.iniciarTarjetaOnvo(token));
+        } catch (java.util.NoSuchElementException e) {
+            return qrNoEncontrado();
+        } catch (IllegalStateException e) {
+            String detalle = e.getMessage();
+            boolean publico = com.hotclick.service.pos.PosTarjetaOnvoService.MSG_NO_DISPONIBLE.equals(detalle)
+                || com.hotclick.service.pos.PosTarjetaOnvoService.MSG_ABIERTO_SINPE.equals(detalle)
+                || com.hotclick.service.pos.PosTarjetaOnvoService.MSG_NO_CERRADA.equals(detalle)
+                || com.hotclick.service.pos.PosTarjetaOnvoService.MSG_CONCURRENTE.equals(detalle)
+                || com.hotclick.service.pos.PosTarjetaOnvoService.MSG_LIGADA_A_PEDIDO.equals(detalle);
+            return ResponseEntity.status(409).body(Map.of("error", publico ? detalle : MSG_PAGO_TARJETA_NO_INICIADO));
+        } catch (RuntimeException e) {
+            log.error("[POS-TARJETA-ONVO] ONVO falló token={}: {}",
+                com.hotclick.service.pos.PosQrVentaService.mascararToken(token), e.getClass().getSimpleName());
+            return ResponseEntity.status(503).body(Map.of("error", "El pago con tarjeta no está disponible en este momento. Probá de nuevo."));
         }
     }
 

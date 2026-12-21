@@ -20,6 +20,7 @@ public class PosQrService {
     @Autowired private PosQrSessionService sessionService;
     @Autowired private PosQrVentaService   ventaService;
     @Autowired private com.hotclick.service.pos.PosSinpeOnvoService sinpeOnvo;
+    @Autowired private com.hotclick.service.pos.PosTarjetaOnvoService tarjetaOnvo;
 
     /**
      * Crea la sesión y arma el payload del cajero en la misma transacción.
@@ -76,6 +77,10 @@ public class PosQrService {
         return sinpeOnvo.iniciar(token, identificacion, tipoIdentificacion, telefono);
     }
 
+    /** Tarjeta por la página de pago de ONVO. Sin @Transactional: la llamada a ONVO va fuera de cualquier transacción. */
+    public Map<String, Object> iniciarTarjetaOnvo(String token) {
+        return tarjetaOnvo.iniciar(token);
+    }
 
     @Transactional
     public String verificarEstado(String token) {

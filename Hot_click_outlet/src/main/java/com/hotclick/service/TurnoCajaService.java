@@ -79,11 +79,9 @@ public class TurnoCajaService {
             throw new IllegalStateException("El turno ya está cerrado");
         }
 
-        int montoCalculado = turno.getMontoInicial()
-            + turno.getTotalEfectivo()
-            + turno.getTotalSinpe()
-            + turno.getTotalTarjeta()
-            + turno.getTotalTransferencia();
+        // F2-11: el cuadre es de lo que hay físicamente en la caja: fondo inicial + efectivo. SINPE, tarjeta y
+        // transferencia no pasan por la gaveta; quedan guardados aparte (totalSinpe, totalTarjeta, totalTransferencia).
+        int montoCalculado = turno.getMontoInicial() + turno.getTotalEfectivo();
 
         turno.setMontoDeclarado(montoDeclarado != null ? montoDeclarado : 0);
         turno.setMontoCalculado(montoCalculado);

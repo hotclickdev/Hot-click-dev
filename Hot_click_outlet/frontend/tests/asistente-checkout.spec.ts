@@ -36,9 +36,12 @@ test.describe('Asistente — no cobra en el chat', () => {
     await seedPedidoYOverlays(page)
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/', { waitUntil: 'domcontentloaded' })
-    const campo = page.getByRole('textbox', { name: 'Preguntale al asistente' })
+    // La portada también tiene la tarjeta móvil (lg:hidden); si el CSS aún no aplicó, ambas son visibles.
+    // Se acota al hero de escritorio para no depender de cuándo carga la hoja de estilos.
+    const hero = page.getByRole('region', { name: '¿Qué estás buscando hoy?' })
+    const campo = hero.getByRole('textbox', { name: 'Preguntale al asistente' })
     await campo.fill('ofertas')
-    await page.getByRole('button', { name: 'Enviar al asistente', exact: true }).click()
+    await hero.getByRole('button', { name: 'Enviar al asistente', exact: true }).click()
 
     const dialog = page.getByRole('dialog', { name: 'Asistente HotClick' })
     await expect(dialog).toBeVisible()

@@ -49,6 +49,7 @@ class PosSinpeOnvoServiceTest {
         sesion.setTotal(5000);
         sesion.setFechaExpiracion(AHORA.plusMinutes(30));
         when(repo.findByTokenConEmpresa("tok")).thenReturn(Optional.of(sesion));
+        when(repo.ligarPasarelaSiSinCambios(anyLong(), anyString(), anyString(), any(), any())).thenReturn(1);
     }
 
     @Test
@@ -65,8 +66,37 @@ class PosSinpeOnvoServiceTest {
         assertThat(sesion.getFechaExpiracion()).isEqualTo(AHORA.plusMinutes(10));
         var orden = inOrder(onvo, repo);
         orden.verify(onvo).crearPaymentIntent(eq(5000), anyString(), anyMap());
-        orden.verify(repo).save(sesion);
+        orden.verify(repo).ligarPasarelaSiSinCambios(7L, "", "ONVOPI:pi_1", "SINPE", AHORA.plusMinutes(10));
         orden.verify(onvo).confirmarPaymentIntent("pi_1", "pm_1");
+    }
+
+    @Test
+    @DisplayName("A1: carrera perdida (UPDATE condicional = 0): cancela el intent nuevo antes de confirmarlo y responde 409")
+    void carreraPerdidaCancelaElIntent() {
+        when(onvo.crearPaymentIntent(eq(5000), anyString(), anyMap())).thenReturn(new OnvoService.OnvoPaymentIntent("pi_b"));
+        when(repo.ligarPasarelaSiSinCambios(anyLong(), anyString(), anyString(), any(), any())).thenReturn(0);
+        when(onvo.cancelarPaymentIntent("pi_b")).thenReturn("canceled");
+
+        assertThatThrownBy(() -> svc.iniciar("tok", IDENT, 0, TEL)).hasMessage(PosTarjetaOnvoService.MSG_CONCURRENTE);
+        verify(onvo).cancelarPaymentIntent("pi_b");
+        verify(onvo, never()).confirmarPaymentIntent(any(), any());
+        verify(repo, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("A1: con un checkout de tarjeta abierto no se cambia a SINPE")
+    void conTarjetaAbierta() {
+        sesion.setStripeSessionId("ONVOCS:cs_1");
+        assertThatThrownBy(() -> svc.iniciar("tok", IDENT, 0, TEL)).hasMessage(PosSinpeOnvoService.MSG_ABIERTO_TARJETA);
+        verify(onvo, never()).crearPaymentIntent(anyInt(), any(), any());
+    }
+
+    @Test
+    @DisplayName("M4: sesión ligada a un pedido de tienda: 409 y no se crea intent")
+    void ligadaAPedidoDeTienda() {
+        sesion.setPedidoId(99L);
+        assertThatThrownBy(() -> svc.iniciar("tok", IDENT, 0, TEL)).hasMessage(PosTarjetaOnvoService.MSG_LIGADA_A_PEDIDO);
+        verify(onvo, never()).crearPaymentIntent(anyInt(), any(), any());
     }
 
     @Test

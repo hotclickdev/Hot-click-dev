@@ -98,6 +98,8 @@ class RutasExcluidasLectorTest extends BaseIntegrationTest {
         "POST /api/webhooks/sentry",
         "POST /api/webhooks/telegram",
         "POST /api/pos/qr/pago/{token}/sinpe-onvo",
+        // Cliente del QR (sin sesión): crea el checkout ONVO por el total del servidor; el token es la credencial.
+        "POST /api/pos/qr/pago/{token}/tarjeta-onvo",
         // Repartidor por enlace (sin sesión): el token es la credencial y solo toca las paradas de su ruta.
         "POST /api/repartidor/{token}/pedidos/{pedidoId}/entregado",
         "POST /api/repartidor/{token}/pedidos/{pedidoId}/no-entregado",

@@ -7,6 +7,20 @@ const publicApi = axios.create({ baseURL: api.defaults.baseURL })
 /** Destino ONVO de config y monto exacto en colones que devuelve el backend. */
 export type SinpeOnvoQrDatos = { destino: string; monto: number; moneda: string; expiracion: string }
 
+/** B3 (PR 927): la página de pago solo se abre si es https y sin usuario/clave en la URL. */
+export function esUrlPagoSegura(url: unknown): url is string {
+  if (typeof url !== 'string') return false
+  try {
+    const u = new URL(url)
+    return u.protocol === 'https:' && !u.username && !u.password && u.hostname.length > 0
+  } catch {
+    return false
+  }
+}
+
+/** Página de pago hospedada de ONVO (tarjeta, Apple Pay, Google Pay) para el QR de caja. */
+export type TarjetaOnvoQrDatos = { url: string; monto: number; moneda: string }
+
 export const posService = {
   crearVenta:    (dto: JsonBody)     => api.post('/pos/venta', dto).then(r => r.data),
   // M4: total exacto (IVA según régimen y comprobante) sin registrar la venta.
@@ -29,4 +43,7 @@ export const posService = {
   /** SINPE Móvil por ONVO: crea y confirma el intent con identificación, tipo y SINPE (+506########) del pagador. */
   iniciarSinpeOnvoQr: (token: string, identificacion: string, tipoIdentificacion: number, telefono: string) =>
     publicApi.post<SinpeOnvoQrDatos>(`/pos/qr/pago/${token}/sinpe-onvo`, { identificacion, tipoIdentificacion, telefono }).then(r => r.data),
+  /** Tarjeta: crea la sesión de checkout en ONVO y devuelve la URL de su página de pago. */
+  iniciarTarjetaOnvoQr: (token: string) =>
+    publicApi.post<TarjetaOnvoQrDatos>(`/pos/qr/pago/${token}/tarjeta-onvo`).then(r => r.data),
 }
