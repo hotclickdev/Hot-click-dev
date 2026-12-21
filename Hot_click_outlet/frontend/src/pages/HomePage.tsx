@@ -39,6 +39,16 @@ const VistaMarcas = lazy(() => import('./home/marcasV2/VistaMarcas'))
 
 const VIGENCIA_MS = 60_000
 
+/** Tarjeta de producto vacía del mismo tamaño (Figma `5:23`, 167x280) mientras cargan los destacados. */
+const TARJETAS_ESQUELETO = [0, 1, 2, 3] as const
+function EsqueletoTarjetas() {
+  return TARJETAS_ESQUELETO.map((n) => (
+    <li key={n} aria-hidden="true" data-testid="destacado-esqueleto" className="w-[167px] shrink-0 lg:w-auto">
+      <div className="hc-skeleton aspect-[167/280] w-full rounded-[14px] border border-hc-n-200" />
+    </li>
+  ))
+}
+
 /**
  * Hero del inicio (título animado, asistente, destacados y carrusel «Modo descubrir»). Es lo primero al entrar a `/`,
  * con la navegación nueva encendida o no. Comparte las consultas (mismas claves) con el resto del inicio.
@@ -58,6 +68,8 @@ export function HeroInicio({ conPestanas = false }: { conPestanas?: boolean }) {
   const destacados = elegirDestacados(destacadosQuery.data ?? [], catalogo)
   const bloquesCarrusel = armarBloques(destacadosQuery.data ?? [], negociosDestacadosQuery.data ?? [], catalogo)
   const cargandoCarrusel = catalogoQuery.isPending || destacadosQuery.isPending || negociosDestacadosQuery.isPending
+  // Mientras llegan los datos la fila ocupa lo mismo que las tarjetas: si no, aparece de golpe y empuja todo (CLS, F4-003).
+  const esqueletoDestacados = destacados.length === 0 && (catalogoQuery.isPending || destacadosQuery.isPending)
   const preguntar = (texto: string) => abrirChat(texto)
   return (
       <section
@@ -100,6 +112,7 @@ export function HeroInicio({ conPestanas = false }: { conPestanas?: boolean }) {
                 <ProductCard product={p} priority={i < 2} className="h-full" />
               </li>
             ))}
+            {esqueletoDestacados && <EsqueletoTarjetas />}
           </ul>
           <BannerDescubrir bloques={bloquesCarrusel} cargando={cargandoCarrusel} />
         </div>
