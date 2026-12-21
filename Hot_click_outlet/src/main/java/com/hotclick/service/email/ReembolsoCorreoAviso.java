@@ -33,9 +33,15 @@ public class ReembolsoCorreoAviso {
 
     /** Reembolso completado. Llamar dentro de la transacción, con el pago ya en REEMBOLSADO y su monto devuelto puesto. */
     public void reembolsoCompletado(Pedido pedido, Pago pago, boolean sinpe, Motivo motivo, boolean ventaRevertida) {
+        reembolsoCompletado(pedido, pago, sinpe, motivo, ventaRevertida, null);
+    }
+
+    /** Igual, para el reembolso de un solo paquete: {@code montoDevuelto} es lo devuelto por ese pedido. */
+    public void reembolsoCompletado(Pedido pedido, Pago pago, boolean sinpe, Motivo motivo, boolean ventaRevertida,
+                                    Integer montoDevuelto) {
         if (pedido == null || pago == null || !envio.habilitado()) return;
         try {
-            ReembolsoCorreoDatos datos = ReembolsoCorreoDatos.de(pedido, pago, sinpe ? Medio.SINPE : Medio.TARJETA, motivo, ventaRevertida);
+            ReembolsoCorreoDatos datos = ReembolsoCorreoDatos.de(pedido, pago, sinpe ? Medio.SINPE : Medio.TARJETA, motivo, ventaRevertida, montoDevuelto);
             despuesDelCommit(() -> envio.enviarConfirmado(datos));
         } catch (RuntimeException e) {
             log.warn("[reembolso-correo] no se pudo preparar el aviso del pedido {}: {}", pedido.getNumeroPedido(), e.getClass().getSimpleName());
@@ -44,9 +50,14 @@ public class ReembolsoCorreoAviso {
 
     /** SINPE pasó a gestión manual con ONVO. Llamar dentro de la transacción. */
     public void sinpeEnGestion(Pedido pedido, Pago pago, Motivo motivo) {
+        sinpeEnGestion(pedido, pago, motivo, null);
+    }
+
+    /** Igual, para un solo paquete: {@code montoDevuelto} es lo que se devolverá por ese pedido. */
+    public void sinpeEnGestion(Pedido pedido, Pago pago, Motivo motivo, Integer montoDevuelto) {
         if (pedido == null || pago == null || !envio.habilitado()) return;
         try {
-            ReembolsoCorreoDatos datos = ReembolsoCorreoDatos.de(pedido, pago, Medio.SINPE, motivo, false);
+            ReembolsoCorreoDatos datos = ReembolsoCorreoDatos.de(pedido, pago, Medio.SINPE, motivo, false, montoDevuelto);
             despuesDelCommit(() -> envio.enviarSinpeEnProceso(datos));
         } catch (RuntimeException e) {
             log.warn("[reembolso-correo] no se pudo preparar el aviso SINPE del pedido {}: {}", pedido.getNumeroPedido(), e.getClass().getSimpleName());
