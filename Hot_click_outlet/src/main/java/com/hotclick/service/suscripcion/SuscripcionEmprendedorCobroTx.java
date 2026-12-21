@@ -52,7 +52,7 @@ public class SuscripcionEmprendedorCobroTx {
             || e.getSuscripcionEmprendedorCobroDesde() != null) {
             return false;
         }
-        boolean repetido = beneficioYaUsadoPorOtroNegocio(e);
+        boolean repetido = SuscripcionEmprendedorCedulas.beneficioYaUsadoPorOtroNegocio(repo, e);
         if (!SuscripcionEmprendedorPolicy.debeProgramarCobro(e, hoy, cfg, repetido)) return false;
         if (suscripcionRepo.findActivaByEmpresaId(id).isPresent()) return false; // ya paga: no se programa nada
         LocalDate programado = SuscripcionEmprendedorPolicy.cobroProgramado(e, cfg, repetido);
@@ -63,27 +63,6 @@ public class SuscripcionEmprendedorCobroTx {
         int filas = repo.marcarInicioCobro(id, desde, hasta);
         if (filas > 0) evictTenant(id);
         return filas > 0;
-    }
-
-    /** true si otro negocio con la misma cédula (de la empresa o del propietario) ya usó el beneficio. Sin logs de cédulas. */
-    boolean beneficioYaUsadoPorOtroNegocio(Empresa e) {
-        java.util.Set<String> claves = new java.util.LinkedHashSet<>();
-        agregarClaves(claves, e.getRucCedula());
-        agregarClaves(claves, e.getCedulaFiscal());
-        agregarClaves(claves, e.getCedulaJuridica());
-        for (String ident : repo.identificacionesDeUsuarios(e.getId())) agregarClaves(claves, ident);
-        if (claves.isEmpty()) return false; // sin cédula no hay vínculo posible (correo y usuario son únicos por cuenta)
-        java.time.LocalDateTime alta = e.getFechaAprobacion() != null ? e.getFechaAprobacion() : e.getFechaRegistro();
-        if (alta == null) return false;
-        return repo.otrosNegociosConCedulaConBeneficio(e.getId(), claves, alta) > 0
-            || repo.otrosPropietariosConBeneficio(e.getId(), claves, alta) > 0;
-    }
-
-    /** Cédula sin guiones ni espacios (igual que la normalización de las consultas; mínimo 5 caracteres). */
-    static void agregarClaves(java.util.Set<String> claves, String valor) {
-        if (valor == null) return;
-        String limpio = valor.replace("-", "").replace(" ", "");
-        if (limpio.length() >= 5) claves.add(limpio);
     }
 
     /**
