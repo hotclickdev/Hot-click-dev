@@ -52,7 +52,7 @@ public class PosQrSesion {
     private String metodoPago;
 
     @Column(name = "estado", nullable = false, length = 20)
-    private String estado = "PENDIENTE";
+    private String estado = ESTADO_PENDIENTE;
 
     @Column(name = "fk_id_pedido")
     private Long pedidoId;
