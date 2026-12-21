@@ -1,9 +1,9 @@
 # Stack generado (DOC1)
 
 <!-- generated-by: scripts/eng-gates/stack-docs.mjs -->
-<!-- fingerprint: eyJqYXZhVmVyc2lvbiI6IjIxIiwic3ByaW5nQm9vdCI6IjMuNC40IiwicmVhY3QiOiIxOS4yLjUiLCJ2aXRlIjoiOC4wLjEwIiwiZmx5d2F5Q291bnQiOjEyOCwiZmx5d2F5TWF4IjoxMzAsImZseXdheUxhdGVzdCI6IlYxMzBfX3RpY2tldF9zb3BvcnRlX3ByaW9yaWRhZC5zcWwiLCJjb250cm9sbGVycyI6MTAzLCJzZXJ2aWNlcyI6MTU4LCJyZXBvc2l0b3JpZXMiOjgzLCJlbnRpdGllcyI6ODZ9 -->
+<!-- fingerprint: eyJqYXZhVmVyc2lvbiI6IjIxIiwic3ByaW5nQm9vdCI6IjMuNS4xNiIsInJlYWN0IjoiMTkuMi41Iiwidml0ZSI6IjguMS43IiwiZmx5d2F5Q291bnQiOjI0OSwiZmx5d2F5TWF4IjozMDEsImZseXdheUxhdGVzdCI6IlYzMDFfX3BlZGlkb19yZWVtYm9sc29fcG9yX3BhcXVldGUuc3FsIiwiY29udHJvbGxlcnMiOjE0OSwic2VydmljZXMiOjI2NSwicmVwb3NpdG9yaWVzIjoxMjAsImVudGl0aWVzIjoxMzB9 -->
 
-> Autogenerado el **2026-09-13** desde `pom.xml`, Flyway, `frontend/package.json` y conteos de Java.
+> Autogenerado el **2026-12-21** desde `pom.xml`, Flyway, `frontend/package.json` y conteos de Java.
 > No editar a mano. Corré `scripts/generate-stack-docs.sh`. **No incluye secretos.**
 
 ## Runtime (fuente: repo, no marketing)
@@ -11,43 +11,43 @@
 | Hecho | Valor | Fuente |
 | --- | --- | --- |
 | Java | **21** | `Hot_click_outlet/pom.xml` `java.version` |
-| Spring Boot | **3.4.4** | `spring-boot-starter-parent` |
+| Spring Boot | **3.5.16** | `spring-boot-starter-parent` |
 | React | **19.2.5** | `frontend/package.json` |
-| Vite | **8.0.10** | `frontend/package.json` |
+| Vite | **8.1.7** | `frontend/package.json` |
 | Node (engines) | >=22.13.0 | `frontend/package.json` |
 | Package manager | pnpm@11.1.2 | `frontend/package.json` |
-| Flyway archivos | **128** (`V1`–`V130`) | `src/main/resources/db/migration/` |
-| Última migración | `V130__ticket_soporte_prioridad.sql` | mismo dir |
-| Controllers | 103 | `*Controller.java` |
-| Services | 158 | `*Service.java` |
-| Repositories | 83 | `*Repository.java` |
-| Entidades `model/` | 86 | `com/hotclick/model` |
+| Flyway archivos | **249** (`V1`–`V301`) | `src/main/resources/db/migration/` |
+| Última migración | `V301__pedido_reembolso_por_paquete.sql` | mismo dir |
+| Controllers | 149 | `*Controller.java` |
+| Services | 265 | `*Service.java` |
+| Repositories | 120 | `*Repository.java` |
+| Entidades `model/` | 130 | `com/hotclick/model` |
 
 ## Controllers más grandes (líneas)
 
 | Archivo | Líneas |
 | --- | --- |
-| `src/main/java/com/hotclick/controller/PedidoController.java` | 216 |
-| `src/main/java/com/hotclick/controller/ProductoFeedController.java` | 206 |
-| `src/main/java/com/hotclick/controller/AuthController.java` | 201 |
-| `src/main/java/com/hotclick/controller/PosQrController.java` | 195 |
-| `src/main/java/com/hotclick/controller/BodegaController.java` | 187 |
-| `src/main/java/com/hotclick/controller/SpaController.java` | 184 |
-| `src/main/java/com/hotclick/controller/ProductoController.java` | 183 |
-| `src/main/java/com/hotclick/controller/TestimonioController.java` | 183 |
+| `src/main/java/com/hotclick/controller/SuscripcionController.java` | 411 |
+| `src/main/java/com/hotclick/controller/PedidoController.java` | 383 |
+| `src/main/java/com/hotclick/controller/BodegaController.java` | 357 |
+| `src/main/java/com/hotclick/controller/OnvoWebhookController.java` | 321 |
+| `src/main/java/com/hotclick/controller/SpaController.java` | 318 |
+| `src/main/java/com/hotclick/controller/AdminContadorController.java` | 275 |
+| `src/main/java/com/hotclick/controller/AuthController.java` | 257 |
+| `src/main/java/com/hotclick/controller/ImageProxyController.java` | 250 |
 
 ## Services más grandes (líneas)
 
 | Archivo | Líneas |
 | --- | --- |
-| `src/main/java/com/hotclick/service/EncargoService.java` | 464 |
-| `src/main/java/com/hotclick/service/pos/PosQrVentaService.java` | 360 |
-| `src/main/java/com/hotclick/service/suscripcion/SuscripcionOnvoChangeService.java` | 326 |
-| `src/main/java/com/hotclick/rag/service/VectorSearchService.java` | 319 |
-| `src/main/java/com/hotclick/service/OnvoService.java` | 280 |
-| `src/main/java/com/hotclick/service/MetodoCobroCambioService.java` | 251 |
-| `src/main/java/com/hotclick/service/pos/PosQrSessionService.java` | 243 |
-| `src/main/java/com/hotclick/service/EmpresaAdminService.java` | 242 |
+| `src/main/java/com/hotclick/service/suscripcion/SuscripcionOnvoChangeService.java` | 1540 |
+| `src/main/java/com/hotclick/service/reembolso/ReembolsoOnvoService.java` | 901 |
+| `src/main/java/com/hotclick/service/OnvoService.java` | 813 |
+| `src/main/java/com/hotclick/service/reembolso/ReembolsoPorPedidoService.java` | 777 |
+| `src/main/java/com/hotclick/service/ImageModerationService.java` | 655 |
+| `src/main/java/com/hotclick/service/inventario/InventarioPaqueteService.java` | 554 |
+| `src/main/java/com/hotclick/service/telegram/TelegramCompradorService.java` | 550 |
+| `src/main/java/com/hotclick/service/EncargoService.java` | 547 |
 
 ## Docs que suelen quedar viejos
 
