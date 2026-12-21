@@ -3,8 +3,8 @@ import type { ReactNode } from 'react'
 type Props = Readonly<{
   /** Ruta de un SVG de Figma, o un nodo propio para estados sin frame. */
   icono: string | ReactNode
-  /** Fondo del círculo: verde (éxito) o rojo claro (vencido o error). */
-  tono: 'exito' | 'alerta'
+  /** Fondo del círculo: verde (éxito), rojo claro (vencido o error) o neutro (esperando confirmación). */
+  tono: 'exito' | 'alerta' | 'espera'
   titulo: string
   descripcion?: string
   /** Separación superior: 40 en pago, 32 en pedido enviado. */
@@ -17,7 +17,8 @@ type Props = Readonly<{
  * círculo de 72 con ícono de 34, título Sora 22 y descripción centrada.
  */
 export default function QrResultado({ icono, tono, titulo, descripcion, compacto, children }: Props) {
-  const fondo = tono === 'exito' ? 'bg-hc-success-bg' : 'bg-hc-red-50'
+  const fondos = { exito: 'bg-hc-success-bg', alerta: 'bg-hc-red-50', espera: 'bg-hc-n-100' } as const
+  const fondo = fondos[tono]
   return (
     <section
       className={`flex flex-col items-center px-4 ${compacto ? 'gap-2 pb-3 pt-8' : 'gap-[10px] pb-4 pt-10'}`}

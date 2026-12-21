@@ -36,6 +36,9 @@ public class PosSinpeOnvoService {
     /** Prefijo del id del intent en {@code stripe_session_id} para distinguirlo de los checkouts. */
     public static final String PREFIJO_ONVO_PI = "ONVOPI:";
 
+    /** Estado de ONVO de un intent cancelado (lo confirma ONVO al cancelar o al releer). */
+    private static final String STATUS_CANCELED = "canceled";
+
     public static final String MSG_NO_DISPONIBLE = "SINPE Móvil no está disponible por ahora. Cobrá con otro método.";
     public static final String MSG_IDENTIFICACION = "Ingresá la identificación en el formato de su tipo (física 0#-####-####, jurídica 3-###-######, residente/diplomático/extranjero 12 dígitos sin guiones).";
     public static final String MSG_TELEFONO = "Ingresá tu número SINPE Móvil (8 dígitos).";
@@ -82,7 +85,8 @@ public class PosSinpeOnvoService {
      * Fail-closed: intent ONVO sin OnvoService se considera prueba.
      */
     public boolean esCobroDePrueba(PosQrSesion sesion) {
-        if (intentIdDe(sesion) == null) return false;
+        String pasarelaId = sesion == null ? null : sesion.getStripeSessionId();
+        if (!esIntentOnvo(pasarelaId) && !PosTarjetaOnvoService.esCheckoutOnvo(pasarelaId)) return false;
         OnvoService onvo = onvoService;
         if (onvo != null && onvo.cobrosDePruebaLiquidables()) return false; // solo simulación local
         return onvo == null || !"live".equals(onvo.modoEsperado());
@@ -100,6 +104,43 @@ public class PosSinpeOnvoService {
      * confirmación falle, para que el barrido lo encuentre y lo cancele.
      */
     static final String MSG_TIENDA_NO_VENDE = "Esta tienda no puede recibir pagos por ahora.";
+    static final String MSG_ABIERTO_TARJETA = "Hay un pago con tarjeta abierto; esperá o generá un QR nuevo.";
+
+    /**
+     * A1 (PR 927): guarda el intent con un UPDATE condicional (sesión PENDIENTE, sin pedido y con el mismo id leído
+     * antes de llamar a ONVO). Si otro pedido concurrente ganó, o el guardado falla, el intent recién creado se
+     * cancela en ONVO antes de confirmarlo (nadie puede pagarlo) y se responde 409.
+     */
+    private void ligarOCancelar(PosQrSesion sesion, String previoId, String intentId) {
+        String nuevo = PREFIJO_ONVO_PI + intentId;
+        int filas;
+        try {
+            filas = posQrRepo.ligarPasarelaSiSinCambios(sesion.getId(), previoId == null ? "" : previoId, nuevo,
+                sesion.getMetodoPago(), sesion.getFechaExpiracion());
+        } catch (RuntimeException e) {
+            cancelarHuerfano(intentId);
+            throw e;
+        }
+        if (filas != 1) {
+            log.warn("[POS-SINPE-ONVO] Sesión {} cambió mientras se creaba el intent; se descarta el nuevo", sesion.getId());
+            cancelarHuerfano(intentId);
+            throw new IllegalStateException(PosTarjetaOnvoService.MSG_CONCURRENTE);
+        }
+        sesion.setStripeSessionId(nuevo);
+    }
+
+    private void cancelarHuerfano(String intentId) {
+        String estado = null;
+        try {
+            estado = onvoService.cancelarPaymentIntent(intentId);
+        } catch (RuntimeException e) {
+            log.warn("[POS-SINPE-ONVO] Cancelar intent sin ligar falló: {}", e.getClass().getSimpleName());
+        }
+        if (!STATUS_CANCELED.equalsIgnoreCase(estado)) {
+            // Sin confirmar no hay método de pago: el intent no se puede cobrar, pero queda para revisar.
+            log.error("[ALERTA-PAGO] Intent POS sin ligar y sin cancelar en ONVO: {}", OnvoService.enmascarar(intentId));
+        }
+    }
 
     public Map<String, Object> iniciar(String token, String identificacion, Integer tipoIdentificacion, String telefono) {
         if (!OnvoService.identificacionSinpeValida(identificacion, tipoIdentificacion)) {
@@ -128,8 +169,16 @@ public class PosSinpeOnvoService {
         if (destino.isEmpty() || total == null || total <= 0) {
             throw new IllegalStateException(MSG_NO_DISPONIBLE);
         }
+        if (PosTarjetaOnvoService.esCheckoutOnvo(sesion.getStripeSessionId())) {
+            throw new IllegalStateException(MSG_ABIERTO_TARJETA);
+        }
+        if (sesion.getPedidoId() != null) {
+            // M4: ya ligada a un pedido de tienda; un cobro acá sumaría al turno sin pagar ese pedido.
+            throw new IllegalStateException(PosTarjetaOnvoService.MSG_LIGADA_A_PEDIDO);
+        }
+        String previoId = sesion.getStripeSessionId();
         String previo = intentIdDe(sesion);
-        if (previo != null && !"canceled".equalsIgnoreCase(onvoService.cancelarPaymentIntent(previo))) {
+        if (previo != null && !STATUS_CANCELED.equalsIgnoreCase(onvoService.cancelarPaymentIntent(previo))) {
             throw new IllegalStateException("Hay un cobro SINPE abierto que no se pudo cancelar; esperá o generá un QR nuevo.");
         }
         PosQrVentaService.elegirMetodo(sesion, PosQrMetodos.SINPE);
@@ -145,8 +194,7 @@ public class PosSinpeOnvoService {
         if (sesion.getFechaExpiracion() == null || vence.isBefore(sesion.getFechaExpiracion())) {
             sesion.setFechaExpiracion(vence);
         }
-        sesion.setStripeSessionId(PREFIJO_ONVO_PI + intent.id());
-        posQrRepo.save(sesion);
+        ligarOCancelar(sesion, previoId, intent.id());
 
         OnvoService.OnvoPaymentMethod metodo = onvoService.crearMetodoPagoSinpePos(identificacion, tipoIdentificacion, telefono, null);
         onvoService.confirmarPaymentIntent(intent.id(), metodo.id());
@@ -190,7 +238,7 @@ public class PosSinpeOnvoService {
     public static EstadoIntent clasificar(Map<?, ?> pi, String intentId, long totalColones, String modoEsperado) {
         if (pi == null || pi.isEmpty() || !intentId.equals(String.valueOf(pi.get("id")))) return EstadoIntent.DESCONOCIDO;
         String status = String.valueOf(pi.get("status"));
-        if ("canceled".equalsIgnoreCase(status) || "failed".equalsIgnoreCase(status)) return EstadoIntent.CANCELADO;
+        if (STATUS_CANCELED.equalsIgnoreCase(status) || "failed".equalsIgnoreCase(status)) return EstadoIntent.CANCELADO;
         if (!"succeeded".equalsIgnoreCase(status)) return EstadoIntent.ESPERANDO;
         Object modo = pi.get("mode");
         if (modoEsperado == null || modoEsperado.isBlank() || modo == null
@@ -219,7 +267,7 @@ public class PosSinpeOnvoService {
         if (intentId == null) return true;
         OnvoService onvo = onvoService;
         if (onvo == null) return false;
-        boolean cancelado = "canceled".equalsIgnoreCase(onvo.cancelarPaymentIntent(intentId));
+        boolean cancelado = STATUS_CANCELED.equalsIgnoreCase(onvo.cancelarPaymentIntent(intentId));
         if (!cancelado) log.warn("[POS-SINPE-ONVO] Intent de la sesión {} sin cancelar todavía", sesion.getId());
         return cancelado;
     }

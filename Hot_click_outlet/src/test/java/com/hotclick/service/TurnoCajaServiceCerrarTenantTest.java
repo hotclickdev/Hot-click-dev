@@ -112,4 +112,24 @@ class TurnoCajaServiceCerrarTenantTest {
         verify(turnoCajaRepository).save(turno);
         verifyNoInteractions(companyScope);
     }
+
+    @Test
+    @DisplayName("F2-11: el cuadre es solo efectivo; SINPE y tarjeta se guardan aparte y no generan faltante")
+    void cierre_cuadraSoloEfectivo() {
+        doNothing().when(companyScope).assertCanAccessNullable(10L);
+        when(companyScope.isAdminIT()).thenReturn(false);
+        when(companyScope.getCurrentUserId()).thenReturn(5L);
+        when(turnoCajaRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        turno.setMontoInicial(10_000);
+        turno.setTotalEfectivo(3_000);
+        turno.setTotalSinpe(7_000);
+        turno.setTotalTarjeta(5_000);
+
+        TurnoCaja cerrado = service.cerrarTurno(1L, 13_000, null);
+
+        assertThat(cerrado.getMontoCalculado()).isEqualTo(13_000);
+        assertThat(cerrado.getDiferencia()).isZero();
+        assertThat(cerrado.getTotalSinpe()).isEqualTo(7_000);
+        assertThat(cerrado.getTotalTarjeta()).isEqualTo(5_000);
+    }
 }

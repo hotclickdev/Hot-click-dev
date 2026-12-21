@@ -32,10 +32,13 @@ public class PosSinpeOnvoBarrido {
     int barrerVencidos() {
         int cerradas = 0;
         var ahora = sinpeOnvo.ahora();
-        for (PosQrSesion s : posQrRepo.findByEstadoAndStripeSessionIdStartingWith("PENDIENTE", PosSinpeOnvoService.PREFIJO_ONVO_PI)) {
+        var pendientes = new java.util.ArrayList<>(posQrRepo.findByEstadoAndStripeSessionIdStartingWith(PosQrSesion.ESTADO_PENDIENTE, PosSinpeOnvoService.PREFIJO_ONVO_PI));
+        // Tarjeta por ONVO: misma red de seguridad (cierra lo cobrado y expira en ONVO lo vencido).
+        pendientes.addAll(posQrRepo.findByEstadoAndStripeSessionIdStartingWith(PosQrSesion.ESTADO_PENDIENTE, PosTarjetaOnvoService.PREFIJO_ONVO_CS));
+        for (PosQrSesion s : pendientes) {
             if (PosQrVentaService.estaVigente(s, ahora)) continue;
             try {
-                if (!"PENDIENTE".equals(ventaService.verificarEstado(s.getToken()))) cerradas++;
+                if (!PosQrSesion.ESTADO_PENDIENTE.equals(ventaService.verificarEstado(s.getToken()))) cerradas++;
             } catch (RuntimeException e) {
                 log.warn("[POS-SINPE-ONVO] Barrido sesión {}: {}", PosQrVentaService.mascararToken(s.getToken()), e.getMessage());
             }
