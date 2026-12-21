@@ -46,6 +46,10 @@ public class TrialPlanesPagoService {
     @Autowired(required = false)
     private CacheManager cacheManager;
 
+    /** Mensualidad Emprendedor (V300). Opcional: sin él, o con el interruptor apagado, nada cambia. */
+    @Autowired(required = false)
+    private SuscripcionEmprendedorService emprendedorMensual;
+
     /** Defensa en profundidad del endpoint de soporte: sin scope (o sin admin real) no se libera nada. */
     @Autowired(required = false)
     private com.hotclick.security.CompanyScope companyScope;
@@ -104,7 +108,14 @@ public class TrialPlanesPagoService {
 
     /** Igual que {@link #diasTrial} pero partiendo de unos días base (Emprendedor o de la suscripción vieja), una sola vez. */
     public int aplicar(Empresa empresa, String planDestino, int diasBase) {
-        return elegible(empresa, planDestino) ? Math.max(diasBase, config.diasDe(planDestino)) : diasBase;
+        if (!elegible(empresa, planDestino)) return diasBase;
+        // V300: con la mensualidad Emprendedor encendida y el cobro ya iniciado, los días gratis son los que le quedan
+        // de su ventana (una sola vez), no el mes normal. Apagada o sin cobro iniciado: comportamiento de siempre.
+        if ("EMPRENDEDOR".equalsIgnoreCase(planDestino) && emprendedorMensual != null) {
+            int ventana = emprendedorMensual.diasGratisParaAlta(empresa);
+            if (ventana >= 0) return Math.max(diasBase, ventana);
+        }
+        return Math.max(diasBase, config.diasDe(planDestino));
     }
 
     /** Días gratis configurados para el plan (meses del plan × días por mes); 0 si el plan no tiene beneficio. */

@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Con {@code ddl-auto=update} (perfil dev) Hibernate no debe intentar ningun ALTER sobre
- * {@code hot_click_config_fiscal_tb} cuando la tabla ya existe con la forma que dejan V244, V245, V262 y V263.
+ * {@code hot_click_config_fiscal_tb} cuando la tabla ya existe con la forma que dejan V244, V245, V262, V263 y V300.
  * El esquema se crea a mano (copia fiel de las migraciones) en una H2 en modo PostgreSQL y se pide a Hibernate
  * el script de actualizacion sin ejecutarlo.
  */
@@ -50,7 +50,14 @@ class ConfigFiscalEsquemaAlineadoTest {
                 + "base_factura_negocio VARCHAR(10) NOT NULL DEFAULT 'NETO',"
                 + "onvo_cobro_a_nombre_negocio BOOLEAN NOT NULL DEFAULT FALSE,"
                 + "onvo_enlaces_pago BOOLEAN NOT NULL DEFAULT FALSE,"
-                + "factura_recargo_enabled BOOLEAN NOT NULL DEFAULT FALSE)");
+                + "factura_recargo_enabled BOOLEAN NOT NULL DEFAULT FALSE,"
+                + "suscripcion_emprendedor_enabled BOOLEAN NOT NULL DEFAULT FALSE,"
+                + "suscripcion_emprendedor_monto_crc INTEGER NOT NULL DEFAULT 5000,"
+                + "suscripcion_emprendedor_dias_gracia INTEGER NOT NULL DEFAULT 30,"
+                + "suscripcion_emprendedor_dias_gratis INTEGER NOT NULL DEFAULT 10,"
+                + "suscripcion_emprendedor_exigir_pago BOOLEAN NOT NULL DEFAULT FALSE,"
+                + "suscripcion_emprendedor_aviso_previo_dias INTEGER NOT NULL DEFAULT 30,"
+                + "suscripcion_emprendedor_encendido_desde DATE)");
         }
         try {
             new MetadataSources(registry).addAnnotatedClass(ConfigFiscal.class).buildMetadata()

@@ -5337,6 +5337,14 @@
     "cancelar": "Cancelar",
     "error": "No se pudo completar. Probá de nuevo."
   },
+  "mensualidadEmprendedor": {
+    "conGratis_one": "Te quedan {{count}} día gratis; después se cobra {{monto}} al mes",
+    "conGratis_other": "Te quedan {{count}} días gratis; después se cobra {{monto}} al mes",
+    "sinGratis": "Tu suscripción Emprendedor cuesta {{monto}} al mes.",
+    "programado": "A partir del {{fecha}} tu suscripción Emprendedor cuesta {{monto}} al mes.",
+    "programadoGratis_one": "A partir del {{fecha}} tu suscripción Emprendedor cuesta {{monto}} al mes. El primer día es gratis.",
+    "programadoGratis_other": "A partir del {{fecha}} tu suscripción Emprendedor cuesta {{monto}} al mes. Los primeros {{count}} días son gratis."
+  },
   "trialTarjeta": {
     "titulo": "Tu prueba de Emprendedor",
     "cargando": "Revisando el estado de tu prueba…",

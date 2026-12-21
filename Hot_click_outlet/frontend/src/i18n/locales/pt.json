@@ -5337,6 +5337,14 @@
     "cancelar": "Cancelar",
     "error": "Não foi possível concluir. Tente novamente."
   },
+  "mensualidadEmprendedor": {
+    "conGratis_one": "Resta {{count}} dia grátis; depois são cobrados {{monto}} por mês",
+    "conGratis_other": "Restam {{count}} dias grátis; depois são cobrados {{monto}} por mês",
+    "sinGratis": "Sua assinatura Emprendedor custa {{monto}} por mês.",
+    "programado": "A partir de {{fecha}} sua assinatura Emprendedor custa {{monto}} por mês.",
+    "programadoGratis_one": "A partir de {{fecha}} sua assinatura Emprendedor custa {{monto}} por mês. O primeiro dia é grátis.",
+    "programadoGratis_other": "A partir de {{fecha}} sua assinatura Emprendedor custa {{monto}} por mês. Os primeiros {{count}} dias são grátis."
+  },
   "trialTarjeta": {
     "titulo": "Seu teste do Emprendedor",
     "cargando": "Verificando o estado do seu teste…",

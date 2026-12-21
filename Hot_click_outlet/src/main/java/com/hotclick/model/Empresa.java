@@ -245,6 +245,14 @@ public class Empresa {
     @Column(name = "trial_emprendedor_hasta")
     private LocalDate trialEmprendedorHasta;
 
+    /** V300: día en que empezó a cobrarse la mensualidad Emprendedor (se escribe una sola vez). NULL = aún no. */
+    @Column(name = "suscripcion_emprendedor_cobro_desde")
+    private LocalDate suscripcionEmprendedorCobroDesde;
+
+    /** V300: último día gratis al empezar el cobro (una sola vez por negocio). NULL = sin días gratis. */
+    @Column(name = "suscripcion_emprendedor_gratis_hasta")
+    private LocalDate suscripcionEmprendedorGratisHasta;
+
     /** Puesto (1..cupo) que ocupó en el trial Emprendedor (V206). UNIQUE: dos negocios nunca comparten puesto. */
     @Column(name = "trial_emprendedor_pos", unique = true)
     private Integer trialEmprendedorPos;
@@ -523,6 +531,11 @@ public class Empresa {
     public void setPlanSolicitado(String planSolicitado) { this.planSolicitado = planSolicitado; }
     public String getEstadoPlan() { return estadoPlan; }
     public void setEstadoPlan(String estadoPlan) { this.estadoPlan = estadoPlan; }
+
+    public LocalDate getSuscripcionEmprendedorCobroDesde() { return suscripcionEmprendedorCobroDesde; }
+    public void setSuscripcionEmprendedorCobroDesde(LocalDate v) { this.suscripcionEmprendedorCobroDesde = v; }
+    public LocalDate getSuscripcionEmprendedorGratisHasta() { return suscripcionEmprendedorGratisHasta; }
+    public void setSuscripcionEmprendedorGratisHasta(LocalDate v) { this.suscripcionEmprendedorGratisHasta = v; }
 
     public LocalDate getFechaVencPlan() { return fechaVencPlan; }
     public void setFechaVencPlan(LocalDate fechaVencPlan) { this.fechaVencPlan = fechaVencPlan; }

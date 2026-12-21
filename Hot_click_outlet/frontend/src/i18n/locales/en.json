@@ -5337,6 +5337,14 @@
     "cancelar": "Cancel",
     "error": "Could not complete. Please try again."
   },
+  "mensualidadEmprendedor": {
+    "conGratis_one": "You have {{count}} free day left; after that it is {{monto}} per month",
+    "conGratis_other": "You have {{count}} free days left; after that it is {{monto}} per month",
+    "sinGratis": "Your Emprendedor subscription costs {{monto}} per month.",
+    "programado": "From {{fecha}} your Emprendedor subscription costs {{monto}} per month.",
+    "programadoGratis_one": "From {{fecha}} your Emprendedor subscription costs {{monto}} per month. The first day is free.",
+    "programadoGratis_other": "From {{fecha}} your Emprendedor subscription costs {{monto}} per month. The first {{count}} days are free."
+  },
   "trialTarjeta": {
     "titulo": "Your Emprendedor trial",
     "cargando": "Checking your trial…",

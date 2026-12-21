@@ -64,6 +64,9 @@ public class SuscripcionController {
     static final int RECONCILIAR_MAX = 6;
     static final int RECONCILIAR_VENTANA_SEG = 60;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hotclick.service.suscripcion.SuscripcionEmprendedorService emprendedorMensual;
+
     public SuscripcionController(SuscripcionService suscripcionService,
                                   PlanRepository planRepo,
                                   AuthSupport authSupport,
@@ -115,7 +118,13 @@ public class SuscripcionController {
         Long empresaId = TenantContext.get();
         if (empresaId == null) return ResponseEntity.status(401).build();
         if (!propietarioGuard.puedeGestionarEmpresa(empresaId)) return soloPropietario(); // QA2-área2
-        return ResponseEntity.ok(suscripcionService.getSuscripcionInfo(empresaId));
+        Map<String, Object> info = new java.util.HashMap<>(suscripcionService.getSuscripcionInfo(empresaId));
+        // V300: aviso de la mensualidad Emprendedor solo aquí (no en /plan-pendiente); ausente con el interruptor apagado.
+        if (emprendedorMensual != null) {
+            Map<String, Object> aviso = emprendedorMensual.aviso(empresaId);
+            if (aviso != null) info.put("emprendedorMensual", aviso);
+        }
+        return ResponseEntity.ok(info);
     }
 
     /** Historial de facturas SaaS de la empresa. */

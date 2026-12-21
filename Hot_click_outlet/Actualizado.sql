@@ -5370,6 +5370,17 @@ CREATE INDEX IF NOT EXISTS idx_obligacion_factura_estado_limite ON hot_click_obl
 CREATE INDEX IF NOT EXISTS idx_obligacion_factura_empresa_estado ON hot_click_obligacion_factura_tb (fk_id_empresa, estado);
 CREATE INDEX IF NOT EXISTS idx_obligacion_factura_enlace ON hot_click_obligacion_factura_tb (fk_enlace_pago);
 
+-- V300: mensualidad opcional del plan EMPRENDEDOR (apagada por defecto)
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS suscripcion_emprendedor_enabled BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS suscripcion_emprendedor_monto_crc INTEGER NOT NULL DEFAULT 5000;
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS suscripcion_emprendedor_dias_gracia INTEGER NOT NULL DEFAULT 30;
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS suscripcion_emprendedor_dias_gratis INTEGER NOT NULL DEFAULT 10;
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS suscripcion_emprendedor_exigir_pago BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS suscripcion_emprendedor_aviso_previo_dias INTEGER NOT NULL DEFAULT 30;
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS suscripcion_emprendedor_encendido_desde DATE;
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS suscripcion_emprendedor_cobro_desde DATE;
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS suscripcion_emprendedor_gratis_hasta DATE;
+
 -- V301: reembolso por pedido (paquete) de una compra con varios negocios (un cobro de ONVO, varios pedidos).
 CREATE TABLE IF NOT EXISTS hot_click_pedido_reembolso_tb (
     id_pedido_reembolso  BIGSERIAL    PRIMARY KEY,
