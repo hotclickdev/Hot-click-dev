@@ -1335,6 +1335,7 @@
       "telefono": "Phone (WhatsApp)",
       "nombre": "Full name",
       "nombreRequerido": "Enter your full name",
+      "nombreCorto": "Enter your full name (at least 3 letters)",
       "yaTenesCuenta": "Already have an account?",
       "ingresar": "Sign in",
       "sinCuentaEscritorio": "Buy without creating an account · Already have an account?",
