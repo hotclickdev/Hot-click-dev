@@ -205,9 +205,7 @@ public class ReembolsoOnvoService {
 
     /** @return true si esta llamada revirtió algo en el saldo del negocio (la venta ya estaba acreditada). */
     private boolean revertirCreditoDelNegocio(Pedido pedido) {
-        if (obligacionFactura != null && pedido != null) obligacionFactura.anularPorPedido(pedido.getId(), "REEMBOLSO");
-        if (walletCredit == null || pedido == null) return false;
-        return walletCredit.registrarDevolucion(pedido.getId());
+        return ReversaVentaNegocio.revertir(pedido, obligacionFactura, walletCredit);
     }
 
     /**

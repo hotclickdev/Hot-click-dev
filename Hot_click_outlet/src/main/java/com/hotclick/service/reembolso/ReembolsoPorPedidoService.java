@@ -95,6 +95,9 @@ public class ReembolsoPorPedidoService {
 
     @Autowired(required = false)
     private com.hotclick.service.wallet.WalletCreditService walletCredit;
+    /** V299: devolver el paquete anula su obligación de factura, igual que el reembolso del cobro completo. */
+    @Autowired(required = false)
+    private com.hotclick.service.fiscal.obligacion.ObligacionFacturaService obligacionFactura;
     @Autowired(required = false)
     private com.hotclick.service.email.ReembolsoCorreoAviso correoAviso;
     @Autowired(required = false)
@@ -582,7 +585,7 @@ public class ReembolsoPorPedidoService {
         pedido.setEstadoPedido(Constants.PEDIDO_CANCELADO);
         String quien = operador == null || operador.isBlank() ? "ADMIN" : operador;
         stockService.reponerSiCorresponde(this, pedido, quien);
-        boolean ventaRevertida = walletCredit != null && walletCredit.registrarDevolucion(pedido.getId());
+        boolean ventaRevertida = ReversaVentaNegocio.revertir(pedido, obligacionFactura, walletCredit);
         cerrarRetencion(pedido);
         pedidoRepository.save(pedido);
         pagoRepository.save(pago);

@@ -12,6 +12,7 @@ import com.hotclick.repository.PedidoRepository;
 import com.hotclick.repository.ProductoRepository;
 import com.hotclick.service.OnvoService;
 import com.hotclick.service.OnvoService.OnvoReembolso;
+import com.hotclick.service.fiscal.obligacion.ObligacionFacturaService;
 import com.hotclick.service.payment.PedidoGrupoService;
 import com.hotclick.service.pos.PosSinpeOnvoService;
 import com.hotclick.service.reembolso.ReembolsoOnvoService.ReembolsoException;
@@ -380,6 +381,59 @@ class ReembolsoPorPedidoTest {
         // Otro webhook del mismo refund no suma dos veces.
         assertThat(service.resolverPorWebhook("rf_test_pend")).isEqualTo(WebhookResultado.YA_RESUELTO);
         assertThat(pago.getMontoReembolsado()).isEqualTo(TOTAL_B);
+    }
+
+    // ---------------------------------------------------------------- M2 (V299): obligación de factura
+
+    @Test
+    @DisplayName("M2: devolver un paquete anula SOLO su obligación de factura, igual que el reembolso del cobro completo")
+    void m2AnulaObligacionDelPaqueteDevuelto() {
+        ObligacionFacturaService obligacion = conObligacionFactura();
+
+        assertThat(service.reembolsar(322L).status()).isEqualTo(200);
+
+        verify(obligacion).anularPorPedido(322L, "REEMBOLSO");
+        verify(obligacion, never()).anularPorPedido(eq(321L), anyString());
+        verify(obligacion, never()).anularPorPedido(eq(323L), anyString());
+        assertThat(reversasDeCredito).containsExactly(322L);
+    }
+
+    @Test
+    @DisplayName("M2: si ONVO rechaza el reembolso, la obligación de factura sigue viva")
+    void m2RechazoNoAnulaObligacion() {
+        ObligacionFacturaService obligacion = conObligacionFactura();
+        when(onvo.crearReembolso(eq(INTENT), anyString(), anyString(), anyLong())).thenThrow(
+            HttpClientErrorException.create(HttpStatus.BAD_REQUEST, "Bad Request", null,
+                "{\"message\":[\"amount must be positive\"]}".getBytes(), null));
+
+        assertThatThrownBy(() -> service.reembolsar(322L)).isInstanceOf(ReembolsoException.class);
+
+        verify(obligacion, never()).anularPorPedido(anyLong(), anyString());
+        assertThat(reversasDeCredito).isEmpty();
+    }
+
+    @Test
+    @DisplayName("M2: refund pending no anula nada; el webhook succeeded anula la obligación una sola vez")
+    void m2PendienteAnulaAlConfirmar() {
+        ObligacionFacturaService obligacion = conObligacionFactura();
+        when(onvo.crearReembolso(eq(INTENT), anyString(), anyString(), anyLong()))
+            .thenReturn(new OnvoReembolso("rf_test_m2", "pending"));
+        assertThat(service.reembolsar(322L).status()).isEqualTo(202);
+        verify(obligacion, never()).anularPorPedido(anyLong(), anyString());
+
+        when(pagoRepository.findByOnvoReembolsoId("rf_test_m2")).thenReturn(Optional.empty());
+        when(onvo.obtenerReembolso("rf_test_m2")).thenReturn(new OnvoReembolso("rf_test_m2", "succeeded"));
+        assertThat(service.resolverPorWebhook("rf_test_m2")).isEqualTo(WebhookResultado.RESUELTO);
+        assertThat(service.resolverPorWebhook("rf_test_m2")).isEqualTo(WebhookResultado.YA_RESUELTO);
+
+        verify(obligacion, times(1)).anularPorPedido(322L, "REEMBOLSO");
+    }
+
+    private ObligacionFacturaService conObligacionFactura() {
+        ObligacionFacturaService obligacion = mock(ObligacionFacturaService.class);
+        when(obligacion.anularPorPedido(anyLong(), anyString())).thenReturn(true);
+        ReflectionTestUtils.setField(porPedido, "obligacionFactura", obligacion);
+        return obligacion;
     }
 
     @Test
