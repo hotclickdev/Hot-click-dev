@@ -38,6 +38,21 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     List<Pedido> findEnvioPropioSinConfirmar(@Param("desde") java.time.LocalDate desde, @Param("hasta") java.time.LocalDate hasta);
 
     /**
+     * Cierre automático por rastreo: pedidos por Correos (Envío Normal o DOMICILIO de la tienda pública) en ENVIADO con
+     * guía y rastreo de Correos (sin URL propia o de correos.go.cr), despachados desde {@code desde} o sin fecha de
+     * envío. Excluye eliminados. Solo trae lo necesario para consultar la guía.
+     */
+    @Query("SELECT new com.hotclick.service.envio.correos.CandidatoCierreCorreos(p.id, p.numeroGuia, p.fechaEnvio) "
+         + "FROM Pedido p WHERE p.estadoPedido = 'ENVIADO' "
+         + "AND p.numeroGuia IS NOT NULL AND TRIM(p.numeroGuia) <> '' "
+         + "AND (UPPER(p.metodoEnvio) LIKE 'ENVIO_NORMAL%' OR UPPER(p.metodoEnvio) = 'DOMICILIO') "
+         + "AND (p.urlTracking IS NULL OR p.urlTracking LIKE '%correos.go.cr%') "
+         + "AND (p.fechaEnvio IS NULL OR p.fechaEnvio >= :desde) "
+         + "AND (p.estado IS NULL OR p.estado <> 3) ORDER BY p.id")
+    List<com.hotclick.service.envio.correos.CandidatoCierreCorreos> candidatosCierreAutoCorreos(
+        @Param("desde") java.time.LocalDateTime desde, Pageable pagina);
+
+    /**
      * Reclama el paquete para confirmar su pago: devuelve 1 solo a la primera confirmación
      * (webhook o retorno de ONVO, cleanup, admin o SINPE); las demás esperan el lock de fila y ven 0.
      */
