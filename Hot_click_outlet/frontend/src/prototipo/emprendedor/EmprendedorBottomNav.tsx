@@ -3,6 +3,7 @@ import iconTienda from './assets/icon-tienda.svg?raw'
 import iconOpciones from './assets/icon-opciones.svg?raw'
 import { useLocation } from 'react-router-dom'
 import { RUTA_EMPRENDEDOR } from './constants'
+import { usePuedeRutaEmprendedor } from './capacidadEmprendedor'
 import BottomNavPrimitivo, { type ItemBottomNavPrimitivo } from '@/components/layout/BottomNavPrimitivo'
 import { IconoSvgTab, IconoMenuTab, IconoReportesTab } from '../compartido/bottomNavIconos'
 
@@ -11,6 +12,7 @@ import { IconoSvgTab, IconoMenuTab, IconoReportesTab } from '../compartido/botto
  */
 export default function EmprendedorBottomNav() {
   const { pathname } = useLocation()
+  const puedeRuta = usePuedeRutaEmprendedor()
 
   const items: ItemBottomNavPrimitivo[] = [
     {
@@ -46,5 +48,5 @@ export default function EmprendedorBottomNav() {
     },
   ]
 
-  return <BottomNavPrimitivo items={items} pathname={pathname} ariaLabel="Navegación emprendedor" />
+  return <BottomNavPrimitivo items={items.filter((i) => puedeRuta(i.to))} pathname={pathname} ariaLabel="Navegación emprendedor" />
 }

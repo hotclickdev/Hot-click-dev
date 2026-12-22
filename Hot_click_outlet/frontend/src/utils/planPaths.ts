@@ -99,7 +99,7 @@ function mapearSegmentoAdmin(
     return rutaCuentaSeller(planNombre, resto)
   }
   if (limpio === 'equipo' || limpio.startsWith('equipo/')) {
-    return prefijoPorPlan(planNombre) === RUTA_PYME ? limpio : rutaCuentaSeller(planNombre, '')
+    return rutaCuentaSeller(planNombre, 'equipo')
   }
   if (limpio === 'marcas') return rutaCuentaSeller(planNombre, '')
   return limpio
