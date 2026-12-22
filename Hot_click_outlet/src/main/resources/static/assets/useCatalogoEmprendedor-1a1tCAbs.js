@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-BQ_-jaTH.js";function t(){return e()}export{t};
