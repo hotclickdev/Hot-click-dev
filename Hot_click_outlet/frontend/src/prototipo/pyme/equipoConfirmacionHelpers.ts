@@ -8,6 +8,16 @@ export function nombreVisibleMiembro(m: Pick<MiembroEquipo, 'nombre' | 'correo'>
   return 'Miembro'
 }
 
+/** El servidor manda las filas sin `id` ni contacto a quien no gestiona el equipo: se muestran solo para leer. */
+export function esVistaDeCompaneros(miembros: readonly Partial<Pick<MiembroEquipo, 'id'>>[]): boolean {
+  return miembros.length > 0 && miembros.every((m) => m.id == null)
+}
+
+/** Personas que ocupan lugar en el plan: solo las activas, como las cuenta el servidor. */
+export function miembrosQueOcupanCupo(miembros: readonly Pick<MiembroEquipo, 'estado'>[]): number {
+  return miembros.filter((m) => m.estado === 1).length
+}
+
 export function puedeQuitarMiembro(m: Pick<MiembroEquipo, 'rolEnEmpresa'>): boolean {
   return m.rolEnEmpresa !== 'PROPIETARIO'
 }
@@ -32,14 +42,26 @@ export function rolesParaCambiar(rolActual?: string | null): string[] {
 }
 
 /** R-019: fecha corta (día/mes/año) del vencimiento; vacía si no hay fecha válida. */
-export function fechaVencimientoInvitacion(venceEn?: string | null): string {
+export function fechaVencimientoInvitacion(venceEn?: string | null, idioma = 'es-CR'): string {
   if (!venceEn) return ''
   const d = new Date(venceEn)
   if (Number.isNaN(d.getTime())) return ''
-  return d.toLocaleDateString('es-CR', { day: 'numeric', month: 'short', year: 'numeric' })
+  return d.toLocaleDateString(idioma, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
-export function mensajeExitoInvitacion(nombre?: string | null): string {
-  const quien = nombre?.trim() || 'La persona'
-  return `${quien} recibe un correo para aceptar la invitación. Aparece en el equipo cuando acepte; si sale del equipo, hay que volver a invitarla.`
+export type CupoEquipo = { usados: number; max: number; lleno: boolean }
+
+/**
+ * Cupo de personas del plan como lo cuenta el servidor: miembros (con el dueño) más invitaciones pendientes.
+ * `null` si el plan no tiene tope (-1) o si todavía no se conoce: no se muestra un límite inventado.
+ */
+export function cupoEquipo(miembros: number, pendientes: number, max: number | null): CupoEquipo | null {
+  if (max == null || max < 0) return null
+  const usados = miembros + pendientes
+  return { usados, max, lleno: usados >= max }
+}
+
+/** El dueño todavía no tiene a nadie más: ni empleados ni invitaciones en camino. */
+export function equipoSinEmpleados(miembros: readonly Pick<MiembroEquipo, 'rolEnEmpresa'>[], pendientes: number): boolean {
+  return pendientes === 0 && miembros.every((m) => m.rolEnEmpresa === 'PROPIETARIO')
 }

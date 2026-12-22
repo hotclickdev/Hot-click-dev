@@ -34,6 +34,7 @@ const NuevaBodegaPage = lazy(() => import('./pages/NuevaBodegaPage'))
 const PedidosPage = lazy(() => import('./pages/PedidosPage'))
 const DetallePedidoPage = lazy(() => import('./pages/DetallePedidoPage'))
 const DatosNegocioPage = lazy(() => import('./pages/DatosNegocioPage'))
+const EquipoEmprendedorPage = lazy(() => import('./pages/EquipoEmprendedorPage'))
 const PlanesPage = lazy(() => import('./pages/PlanesPage'))
 const PlanActualizadoPage = lazy(() => import('./pages/PlanActualizadoPage'))
 const NegocioRapidoOnboardingPage = lazy(() => import('./pages/NegocioRapidoOnboardingPage'))
@@ -108,6 +109,7 @@ export default function EmprendedorRoutes() {
         <Route path="opciones/bodegas" element={page(BodegasPage)} />
         <Route path="opciones/bodegas/nueva" element={page(NuevaBodegaPage)} />
         <Route path="opciones/negocio" element={page(DatosNegocioPage)} />
+        <Route path="opciones/equipo" element={page(EquipoEmprendedorPage)} />
         <Route path="opciones/plan" element={page(PlanesPage)} />
         <Route path="opciones/plan/actualizado" element={page(PlanActualizadoPage)} />
         <Route path="proximamente/pedidos" element={<Navigate to={`${RUTA_EMPRENDEDOR}/pedidos`} replace />} />

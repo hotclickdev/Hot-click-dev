@@ -61,13 +61,19 @@ public class AuthSupport {
      * el token y el panel lo mandaba a crear otro. Orden: staff de plataforma sin tenant; negocio principal del usuario;
      * si no tiene, su única membresía activa (rol de la membresía, igual que cambiar-negocio). Con varias membresías
      * no se elige ninguna: el login por contraseña pide la selección y el panel muestra el selector (cambiar-negocio).
+     * El negocio principal solo vale si la persona no salió de él: {@code usuario.empresa} puede seguir apuntando a un
+     * equipo del que ya la quitaron.
      */
     public EmpresaActiva empresaActiva(Usuario usuario, String rolBase) {
-        if (PlatformStaff.esSinTenant(rolBase) || usuario.getEmpresaId() != null || miembroEmpresaRepository == null) {
+        if (PlatformStaff.esSinTenant(rolBase) || miembroEmpresaRepository == null) {
             return EmpresaActiva.principal(usuario, rolBase);
         }
         List<com.hotclick.model.MiembroEmpresa> activas;
         try {
+            if (usuario.getEmpresaId() != null
+                    && !miembroEmpresaRepository.salioDelNegocio(usuario.getId(), usuario.getEmpresaId())) {
+                return EmpresaActiva.principal(usuario, rolBase);
+            }
             activas = miembroEmpresaRepository.findByUsuarioIdAndEstado(usuario.getId(), 1);
         } catch (DataAccessException ex) {
             log.warn("No se pudieron leer membresías userId={}: {}", usuario.getId(), ex.getClass().getSimpleName());

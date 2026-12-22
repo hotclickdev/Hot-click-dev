@@ -2,6 +2,7 @@ package com.hotclick.security;
 
 import com.hotclick.exception.TenantAccessDeniedException;
 import com.hotclick.model.Usuario;
+import com.hotclick.repository.MiembroEmpresaRepository;
 import com.hotclick.repository.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
@@ -28,6 +29,9 @@ public class CompanyScope {
     @Autowired
     private JwtUtil jwtUtil;
 
+    @Autowired
+    private MiembroEmpresaRepository miembroEmpresaRepository;
+
     /**
      * Retorna el empresa_id del usuario autenticado.
      * Lee primero del JWT (claim empresaId) para soportar multi-negocio.
@@ -47,7 +51,15 @@ public class CompanyScope {
         if (isSesionComprador()) return null;
         if (isAdminIT(user) || isPlatformStaff(user)) return null;
         Long fromJwt = extractEmpresaIdFromJwt();
-        return fromJwt != null ? fromJwt : user.getEmpresaId();
+        // La membresía del negocio del token ya la revisó JwtRequestFilter en esta misma petición.
+        return fromJwt != null ? fromJwt : empresaPrincipalVigente(user);
+    }
+
+    /** {@code usuario.empresa}, salvo que la persona ya haya salido de ese negocio (membresía no activa) → null. */
+    private Long empresaPrincipalVigente(Usuario user) {
+        Long empresaId = user.getEmpresaId();
+        if (empresaId == null || miembroEmpresaRepository == null) return empresaId;
+        return miembroEmpresaRepository.salioDelNegocio(user.getId(), empresaId) ? null : empresaId;
     }
 
     private Long extractEmpresaIdFromJwt() {
@@ -224,10 +236,7 @@ public class CompanyScope {
             return getCurrentEmpresaId();
         }
         if (isSesionComprador() || isAdminIT() || isPlatformStaff()) return null;
-        Long id = getCurrentEmpresaId();
-        if (id != null) return id;
-        Usuario user = getCurrentUser();
-        return user != null ? user.getEmpresaId() : null;
+        return getCurrentEmpresaId();
     }
 
     private boolean isAdminIT(Usuario user) {

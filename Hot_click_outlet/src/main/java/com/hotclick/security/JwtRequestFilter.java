@@ -1,6 +1,7 @@
 package com.hotclick.security;
 
 import com.github.benmanes.caffeine.cache.Cache;
+import com.hotclick.repository.MiembroEmpresaRepository;
 import com.hotclick.service.AuditoriaAdminRegistroService;
 import com.hotclick.service.SecurityAuditService;
 import com.hotclick.service.TokenRevocadoService;
@@ -45,6 +46,7 @@ public class JwtRequestFilter extends OncePerRequestFilter {
     @Autowired private Cache<String, UserDetails> userDetailsCache;
     @Autowired private TokenRevocadoService   tokenRevocadoService;
     @Autowired private AuditoriaAdminRegistroService auditoriaAdminRegistroService;
+    @Autowired private MiembroEmpresaRepository miembroEmpresaRepository;
 
     /** Rutas de escritura permitidas en modo solo lectura de «Ver como el negocio». */
     private static final Pattern RUTAS_PERMITIDAS_SOLO_LECTURA =
@@ -114,7 +116,7 @@ public class JwtRequestFilter extends OncePerRequestFilter {
                     chain.doFilter(request, response);
                     return;
                 }
-                if (jwtUtil.validateToken(jwt, username)) {
+                if (jwtUtil.validateToken(jwt, username) && !esDeNegocioDelQueSalio(jwt)) {
                     // Soporte: authorities del claim rol (EMPRENDEDOR), no roles de BD del ADMIN.
                     Collection<? extends GrantedAuthority> authorities = userDetails.getAuthorities();
                     if (jwtUtil.isImpersonationToken(jwt)) {
@@ -249,6 +251,17 @@ public class JwtRequestFilter extends OncePerRequestFilter {
                 log.error("[impersonacion] no se pudo auditar {} {}: {}", request.getMethod(), ruta, ae.toString());
             }
         }
+    }
+
+    /**
+     * El negocio del token es uno del que la persona ya salió: el token no autentica (401). Cubre el que tenía en uso
+     * al quitarla y cualquiera emitido antes. Soporte y comprador no dependen de una membresía. Si la consulta falla,
+     * el catch del filtro deja la petición sin autenticar.
+     */
+    private boolean esDeNegocioDelQueSalio(String jwt) {
+        if (jwtUtil.isImpersonationToken(jwt) || jwtUtil.isSesionCompradorToken(jwt)) return false;
+        Long empresaId = jwtUtil.extractEmpresaId(jwt);
+        return empresaId != null && miembroEmpresaRepository.salioDelNegocio(jwtUtil.extractUserId(jwt), empresaId);
     }
 
     /**

@@ -114,4 +114,48 @@ class InvitacionEquipoConcurrentePostgresTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM membresia_prueba", Integer.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT usado_en IS NOT NULL FROM hot_click_invitacion_equipo_tb", Boolean.class)).isTrue();
     }
+
+    /**
+     * Mismo orden que {@code EquipoService.invitar}: bloquear el negocio, contar pendientes, guardar. Aquí se prueba el
+     * bloqueo de fila de PostgreSQL con READ COMMITTED; el servicio real en paralelo, con H2, lo cubre
+     * {@code InvitacionEquipoCupoConcurrenteTest}.
+     */
+    @Test
+    @DisplayName("2 invitaciones a la vez por el último lugar: con el negocio bloqueado entra una sola")
+    void dosInvitacionesPorElUltimoLugar() throws Exception {
+        jdbc.execute("CREATE TABLE negocio_prueba (id BIGINT PRIMARY KEY)");
+        jdbc.update("INSERT INTO negocio_prueba (id) VALUES (1)");
+        TransactionTemplate tx = new TransactionTemplate(new DataSourceTransactionManager(ds));
+        LocalDateTime vence = LocalDateTime.now().plusDays(7);
+
+        int hilos = 2;
+        ExecutorService pool = Executors.newFixedThreadPool(hilos);
+        CountDownLatch listos = new CountDownLatch(hilos);
+        CountDownLatch salida = new CountDownLatch(1);
+        List<Future<Boolean>> resultados = new ArrayList<>();
+        for (int i = 0; i < hilos; i++) {
+            String hash = "cupo" + i;
+            resultados.add(pool.submit(() -> {
+                listos.countDown();
+                salida.await(10, TimeUnit.SECONDS);
+                return tx.execute(st -> {
+                    jdbc.queryForObject("SELECT id FROM negocio_prueba WHERE id = 1 FOR UPDATE", Long.class);
+                    Integer pendientes = jdbc.queryForObject("SELECT count(*) FROM hot_click_invitacion_equipo_tb "
+                        + "WHERE usado_en IS NULL AND revocado_en IS NULL", Integer.class);
+                    if (pendientes == null || pendientes >= 1) return false;
+                    jdbc.update("INSERT INTO hot_click_invitacion_equipo_tb (token_hash, vence_en) VALUES (?, ?)",
+                        hash, Timestamp.valueOf(vence));
+                    return true;
+                });
+            }));
+        }
+        assertThat(listos.await(10, TimeUnit.SECONDS)).isTrue();
+        salida.countDown();
+        List<Boolean> entraron = new ArrayList<>();
+        for (Future<Boolean> f : resultados) entraron.add(f.get(30, TimeUnit.SECONDS));
+        pool.shutdownNow();
+
+        assertThat(entraron).containsExactlyInAnyOrder(true, false);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM hot_click_invitacion_equipo_tb", Integer.class)).isEqualTo(1);
+    }
 }

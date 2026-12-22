@@ -1,11 +1,14 @@
-import { Outlet } from 'react-router-dom'
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import VendedorAvisos from '@/app/VendedorAvisos'
 import ImpersonacionBanner from '@/components/ImpersonacionBanner'
 import MentalModelCoach from '@/components/ui/mentalModel/MentalModelCoach'
 import ThemeToggle from '@/components/ui/ThemeToggle'
+import AvisosCobroEmprendedor from '@/features/billing/AvisosCobroEmprendedor'
 import NegocioPertenenciaChip from '@/prototipo/compartido/NegocioPertenenciaChip'
 import EmprendedorBottomNav from './EmprendedorBottomNav'
 import EmprendedorSidebar from './EmprendedorSidebar'
+import { usePuedeRutaEmprendedor } from './capacidadEmprendedor'
+import { RUTA_EMPRENDEDOR } from './constants'
 
 type Props = {
   conNav?: boolean
@@ -18,6 +21,10 @@ type Props = {
  * `.hc-seller-theme` sigue html.dark (tokens semánticos).
  */
 export default function EmprendedorShell({ conNav = false, sinCabecera = false }: Props) {
+  const { pathname } = useLocation()
+  const puedeRuta = usePuedeRutaEmprendedor()
+  // Empleado que escribe a mano una URL del dueño (Tu plan, Mi dinero, Equipo…): vuelve al inicio del panel.
+  if (!puedeRuta(pathname)) return <Navigate to={RUTA_EMPRENDEDOR} replace />
   return (
     <div
       className="hc-seller-theme min-h-dvh bg-hc-bg text-hc-text"
@@ -36,6 +43,7 @@ export default function EmprendedorShell({ conNav = false, sinCabecera = false }
                 <ThemeToggle className="min-h-11 min-w-11 flex shrink-0 items-center justify-center" />
               </div>
             )}
+            <AvisosCobroEmprendedor />
             <VendedorAvisos />
             <Outlet />
           </div>

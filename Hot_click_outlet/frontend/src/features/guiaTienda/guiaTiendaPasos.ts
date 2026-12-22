@@ -19,7 +19,7 @@ export type CtxGuiaTienda = {
   visibilidadPublica?: boolean | null
   /** `REQUIERE_MEMBRESIA` = plan elegido pero sin pagar. */
   estadoPlan?: string | null
-  /** Plan del panel actual; en el Emprendedor no hay pantalla de equipo. */
+  /** Plan del panel actual; la guía del Emprendedor no sugiere el paso opcional de equipo. */
   planPanel?: 'emprendedor' | 'pyme' | 'negocioPlus'
   nombreComercial?: string | null
   /** WhatsApp o teléfono de contacto. */
