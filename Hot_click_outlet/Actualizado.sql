@@ -5401,3 +5401,13 @@ CREATE TABLE IF NOT EXISTS hot_click_pedido_reembolso_tb (
 CREATE UNIQUE INDEX IF NOT EXISTS uq_pedido_reembolso_pedido ON hot_click_pedido_reembolso_tb (fk_id_pedido);
 CREATE UNIQUE INDEX IF NOT EXISTS uq_pedido_reembolso_onvo_id ON hot_click_pedido_reembolso_tb (onvo_reembolso_id) WHERE onvo_reembolso_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS ix_pedido_reembolso_pago ON hot_click_pedido_reembolso_tb (fk_id_pago);
+
+-- V302: deuda visible del negocio con HotClick en la billetera (F3b-001).
+ALTER TABLE hot_click_wallet_tb ADD COLUMN IF NOT EXISTS saldo_adeudado BIGINT NOT NULL DEFAULT 0;
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ck_wallet_saldo_adeudado_no_negativo') THEN
+        ALTER TABLE hot_click_wallet_tb
+            ADD CONSTRAINT ck_wallet_saldo_adeudado_no_negativo CHECK (saldo_adeudado >= 0);
+    END IF;
+END $$;

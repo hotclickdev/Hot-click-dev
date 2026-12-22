@@ -106,11 +106,13 @@ class AjusteEnvioPropioWalletTest {
     }
 
     @Test
-    void reembolso_ajusteYaLiquidado_quedaComoDeudaSinRestarSaldo() {
+    void reembolso_ajusteYaLiquidado_tambienRestaOAdeuda() {
         when(txRepo.findFirstByReferenciaTipoAndReferenciaIdAndTipo("PEDIDO", 300L, WalletTransaccion.AJUSTE_ENVIO_PROPIO))
             .thenReturn(Optional.of(ajuste(55L)));
+        when(walletRepo.restarDisponible(16L, 690L)).thenReturn(0);
+        when(walletRepo.adeudarFaltante(16L, 690L)).thenReturn(1);
         assertThat(svc.revertirAjusteEnvioPropio(300L)).isTrue();
-        verify(walletRepo, never()).restarDisponible(anyLong(), anyLong());
+        verify(walletRepo).adeudarFaltante(16L, 690L);
     }
 
     @Test

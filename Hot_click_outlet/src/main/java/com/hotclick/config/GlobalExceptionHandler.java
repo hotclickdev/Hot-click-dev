@@ -93,6 +93,12 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ResponseDTO.error(ex.getMessage()));
     }
 
+    /** F3b-011: retiro simultáneo o repetido del mismo negocio (antes 400 o 500 según quién ganaba la carrera). */
+    @ExceptionHandler(com.hotclick.exception.RetiroEnCursoException.class)
+    public ResponseEntity<ResponseDTO> handleRetiroEnCurso(com.hotclick.exception.RetiroEnCursoException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ResponseDTO.error(ex.getMessage()));
+    }
+
     /** Despacho de un pedido sin pago confirmado o cancelado (PedidoDespachoPolicy). */
     @ExceptionHandler(PedidoNoDespachableException.class)
     public ResponseEntity<ResponseDTO> handlePedidoNoDespachable(PedidoNoDespachableException ex) {
