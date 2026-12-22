@@ -8,6 +8,7 @@ import com.hotclick.service.ResendEmailService;
 import com.hotclick.service.email.EmailLayoutHelper;
 import com.hotclick.service.email.NotificacionCorreoLogService;
 import com.hotclick.service.pos.PosQrReciboCorreo.Resultado;
+import com.hotclick.utils.Constants;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -60,6 +62,7 @@ class PosQrReciboCorreoTest {
         PosQrSesion s = PosQrMetodosTest.sesion("SINPE", null);
         s.setId(12L);
         s.setMontoImpuesto(impuesto);
+        s.setFechaPago(LocalDateTime.now(Constants.ZONA_CR).minusHours(23));
         Map<String, Object> c = new HashMap<>();
         c.put("numeroCobro", "P-12");
         c.put("empresaNombre", "Bruma <b>Café</b>");
@@ -128,15 +131,27 @@ class PosQrReciboCorreoTest {
     }
 
     @Test
+    @DisplayName("Pasadas 24 horas del pago ya no reserva ni envía")
+    void vencido() {
+        PosQrSesion s = PosQrMetodosTest.sesion("SINPE", null);
+        s.setId(12L);
+        s.setFechaPago(LocalDateTime.now(Constants.ZONA_CR).minusHours(25));
+        when(sesiones.getComprobante("tok")).thenReturn(Map.of("numeroCobro", "P-12"));
+        when(repo.findByToken("tok")).thenReturn(Optional.of(s));
+        assertThat(recibo.enviar("tok", CORREO)).isEqualTo(Resultado.VENCIDO);
+        verifyNoInteractions(correo, correoLog);
+    }
+
+    @Test
     @DisplayName("El controlador traduce cada resultado a su código HTTP")
     void codigosHttp() {
         PosQrService servicio = org.mockito.Mockito.mock(PosQrService.class);
         PosQrController controller = new PosQrController();
         ReflectionTestUtils.setField(controller, "posQrService", servicio);
         when(servicio.enviarRecibo(any(), any()))
-            .thenReturn(Resultado.ENVIADO, Resultado.YA_ENVIADO, Resultado.FALLO)
+            .thenReturn(Resultado.ENVIADO, Resultado.YA_ENVIADO, Resultado.VENCIDO, Resultado.FALLO)
             .thenThrow(new IllegalArgumentException("x"), new IllegalStateException("x"), new NoSuchElementException("x"));
-        for (int esperado : new int[] {200, 409, 503, 400, 409, 404}) {
+        for (int esperado : new int[] {200, 409, 409, 503, 400, 409, 404}) {
             assertThat(controller.enviarRecibo("tok", new PosQrController.ReciboRequest(CORREO)).getStatusCode().value())
                 .isEqualTo(esperado);
         }

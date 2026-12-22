@@ -5,11 +5,13 @@ import com.hotclick.repository.PosQrSesionRepository;
 import com.hotclick.service.ResendEmailService;
 import com.hotclick.service.email.EmailLayoutHelper;
 import com.hotclick.service.email.NotificacionCorreoLogService;
+import com.hotclick.utils.Constants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -26,7 +28,10 @@ import java.util.regex.Pattern;
 @Service
 public class PosQrReciboCorreo {
 
-    public enum Resultado { ENVIADO, YA_ENVIADO, FALLO }
+    public enum Resultado { ENVIADO, YA_ENVIADO, VENCIDO, FALLO }
+
+    /** El enlace del QR no caduca: pasado este plazo ya no sirve para mandar correos. */
+    static final int HORAS_PARA_PEDIRLO = 24;
 
     private static final Logger log = LoggerFactory.getLogger(PosQrReciboCorreo.class);
 
@@ -72,6 +77,7 @@ public class PosQrReciboCorreo {
         }
         Map<String, Object> comprobante = sesiones.getComprobante(token);
         PosQrSesion sesion = repo.findByToken(token).orElseThrow(() -> new NoSuchElementException("QR no encontrado"));
+        if (vencido(sesion)) return Resultado.VENCIDO;
         Long id = sesion.getId();
         if (!correoLog.reclamar(TIPO, REFERENCIA, id, NotificacionCorreoLogService.DESTINO_COMPRADOR)) {
             return Resultado.YA_ENVIADO;
@@ -85,6 +91,11 @@ public class PosQrReciboCorreo {
             log.warn("[POS-QR] No salió el recibo de la sesión {}: {}", id, e.getClass().getSimpleName());
             return Resultado.FALLO;
         }
+    }
+
+    private static boolean vencido(PosQrSesion sesion) {
+        LocalDateTime pago = sesion.getFechaPago() != null ? sesion.getFechaPago() : sesion.getFechaCreacion();
+        return pago == null || pago.isBefore(LocalDateTime.now(Constants.ZONA_CR).minusHours(HORAS_PARA_PEDIRLO));
     }
 
     String html(Map<String, Object> c, int impuesto) {

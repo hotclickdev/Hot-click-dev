@@ -144,6 +144,7 @@ public class PosQrController {
             return switch (posQrService.enviarRecibo(token, body == null ? null : body.correo())) {
                 case ENVIADO -> ResponseEntity.ok(Map.of("estado", "ENVIADO"));
                 case YA_ENVIADO -> ResponseEntity.status(409).body(Map.of("estado", "YA_ENVIADO", "error", "El recibo de este cobro ya se envió"));
+                case VENCIDO -> ResponseEntity.status(409).body(Map.of("estado", "VENCIDO", "error", "El recibo se puede pedir hasta 24 horas después del pago"));
                 case FALLO -> ResponseEntity.status(503).body(Map.of("error", "No pudimos enviar el recibo. Probá de nuevo."));
             };
         } catch (java.util.NoSuchElementException e) {
