@@ -31,7 +31,7 @@ public class EquipoController {
     private static final int MAX_CORREO = 150;
     private static final int MAX_TELEFONO = 30;
     /** Un solo @, sin espacios y con punto en el dominio; que la dirección exista lo prueba el propio enlace. */
-    private static final Pattern FORMATO_CORREO = Pattern.compile("[^\\s@]+@[^\\s@.]+(?:\\.[^\\s@.]+)+");
+    private static final Pattern FORMATO_CORREO = Pattern.compile("[^\\s@]++@[^\\s@.]++(?:\\.[^\\s@.]++)++");
     private static final String MSG_ROL_INVALIDO = "Rol inválido. Valores aceptados: EDITOR, LECTOR, ADMIN, CAJERO";
 
     @Autowired private CompanyScope companyScope;
