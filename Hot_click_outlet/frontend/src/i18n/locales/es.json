@@ -2585,6 +2585,7 @@
     "photoRequestPhone": "Teléfono",
     "photoRequestPhonePh": "0000 0001",
     "photoRequestPhoneHint": "Te avisamos por este número cuando encontremos el producto.",
+    "photoRequestConsent": "Acepto que HotClick guarde la foto y estos datos para buscar el producto y responderme.",
     "photoAskRequestNo": "Ahora no",
     "photoRequestSending": "Mandando la solicitud…",
     "photoRequestChecking": "Confirmando que no sos un robot. En un segundo se habilita el botón.",
@@ -4582,6 +4583,10 @@
         "seoDesc": "Política de privacidad de HotClick. Protección de datos personales conforme a la Ley N.° 8968 de Costa Rica. Conocé cómo usamos tu información.",
         "ogTitulo": "Política de Privacidad — HotClick",
         "pregunta": "¿Querés ejercer tus derechos ARCO?",
+        "plazoFoto": {
+          "titulo": "Solicitudes desde la búsqueda por foto:",
+          "texto": "noventa (90) días desde que se resuelven, o ciento ochenta (180) días desde que se reciben si nadie las atendió. La foto se elimina junto con la solicitud."
+        },
         "secciones": {
           "responsable": "Identidad del Responsable",
           "datos": "Datos que se Recogen y Finalidades",

@@ -19,6 +19,14 @@ const privacyJsonLd = {
   dateModified: POLITICAS_ACTUALIZADAS_ISO,
 }
 
+/** Plazo de las solicitudes de /buscar/foto. Mismos días que EncargoFotoRetencion en el backend. */
+function PlazoSolicitudesFoto() {
+  const { t } = useTranslation()
+  return (
+    <li><strong>{t('comprador.legal.privacidad.plazoFoto.titulo')}</strong> {t('comprador.legal.privacidad.plazoFoto.texto')}</li>
+  )
+}
+
 const secciones = [
   {
     id: 'responsable',
@@ -133,6 +141,7 @@ const secciones = [
           <li><strong>Datos de pedidos y transacciones:</strong> cinco (5) años, por obligación tributaria y contable.</li>
           <li><strong>Registros de actividad técnica:</strong> noventa (90) días, por seguridad y detección de fallas.</li>
           <li><strong>Datos de carrito abandonado:</strong> treinta (30) días, para la atención de la compra pendiente.</li>
+          <PlazoSolicitudesFoto />
           <li><strong>Cuenta activa de usuario:</strong> mientras esté activa y hasta su cierre, para la ejecución del contrato.</li>
         </ul>
         <p>Vencidos los períodos, los datos se eliminan o se anonimizan.</p>

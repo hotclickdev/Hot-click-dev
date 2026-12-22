@@ -2585,6 +2585,7 @@
     "photoRequestPhone": "Phone",
     "photoRequestPhonePh": "0000 0001",
     "photoRequestPhoneHint": "We’ll use this number to tell you when we find the product.",
+    "photoRequestConsent": "I agree that HotClick may keep the photo and these details to look for the product and reply to me.",
     "photoAskRequestNo": "Not now",
     "photoRequestSending": "Sending the request…",
     "photoRequestChecking": "Checking that you’re not a robot. The button unlocks in a second.",
@@ -4582,6 +4583,10 @@
         "seoDesc": "HotClick privacy policy. Personal data protection under Costa Rica's Law No. 8968. Learn how we use your information.",
         "ogTitulo": "Privacy Policy — HotClick",
         "pregunta": "Do you want to exercise your ARCO rights?",
+        "plazoFoto": {
+          "titulo": "Requests made from photo search:",
+          "texto": "ninety (90) days after they are resolved, or one hundred eighty (180) days after we receive them if nobody handled them. The photo is deleted together with the request."
+        },
         "secciones": {
           "responsable": "Identity of the Data Controller",
           "datos": "Data Collected and Purposes",

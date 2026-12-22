@@ -108,7 +108,8 @@ test.describe('Buscar con una foto', () => {
       }
       if (url.pathname === '/api/servicios' && route.request().method() === 'POST') {
         servicios += 1
-        const body = route.request().postDataJSON() as { descripcion?: string; fotosUrls?: string; telefonoContacto?: string }
+        const body = route.request().postDataJSON() as { descripcion?: string; fotosUrls?: string; telefonoContacto?: string; aceptaPrivacidad?: string }
+        expect(body.aceptaPrivacidad).toBe('true')
         expect(body.descripcion).toContain('[Búsqueda por foto]')
         expect(body.descripcion).toContain('Reloj')
         expect(body.fotosUrls).toContain('https://cdn.example/foto.jpg')
@@ -124,6 +125,8 @@ test.describe('Buscar con una foto', () => {
     await expect(page.getByRole('heading', { name: '¿Mandamos una solicitud para buscarlo?' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Sí, mandar solicitud' })).toBeDisabled()
     await page.getByLabel('Teléfono').fill('0000 0000')
+    await expect(page.getByRole('button', { name: 'Sí, mandar solicitud' })).toBeDisabled()
+    await page.getByLabel(/Acepto que HotClick guarde la foto/).check()
     await page.getByRole('button', { name: 'Sí, mandar solicitud' }).click()
     await expect(page.getByText('Listo. Ya mandamos la solicitud.')).toBeVisible()
     await expect(page).toHaveURL(/\/buscar\/foto$/)
@@ -174,6 +177,7 @@ test.describe('Buscar con una foto', () => {
     await page.getByRole('button', { name: 'No es este' }).click()
     await expect(page.getByRole('heading', { name: '¿Mandamos una solicitud para encontrarlo?' })).toBeVisible()
     await page.getByLabel('Teléfono').fill('0000 0000')
+    await page.getByLabel(/Acepto que HotClick guarde la foto/).check()
     await page.getByRole('button', { name: 'Sí, mandar solicitud' }).click()
     await expect(page.getByText('Listo. Ya mandamos la solicitud.')).toBeVisible()
     await expect(page).toHaveURL(/\/buscar\/foto/)

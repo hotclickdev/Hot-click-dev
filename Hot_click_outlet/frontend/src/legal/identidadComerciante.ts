@@ -32,8 +32,8 @@ export const IDENTIDAD_COMERCIANTE: IdentidadComerciante = {
   sitio: 'https://hotclick.lat',
 }
 
-export const POLITICAS_ACTUALIZADAS = '19 de diciembre de 2026'
-export const POLITICAS_ACTUALIZADAS_ISO = '2026-12-19'
+export const POLITICAS_ACTUALIZADAS = '22 de diciembre de 2026'
+export const POLITICAS_ACTUALIZADAS_ISO = '2026-12-22'
 
 /** Fecha de actualización de las políticas en el idioma de la interfaz; en español es `POLITICAS_ACTUALIZADAS`. */
 export function fechaPoliticas(idioma: string): string {
