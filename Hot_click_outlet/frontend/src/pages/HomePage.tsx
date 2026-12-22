@@ -39,6 +39,16 @@ const VistaMarcas = lazy(() => import('./home/marcasV2/VistaMarcas'))
 
 const VIGENCIA_MS = 60_000
 
+/** Tarjeta de producto vacía del mismo tamaño (Figma `5:23`, 167x280) mientras cargan los destacados. */
+const TARJETAS_ESQUELETO = [0, 1, 2, 3] as const
+function EsqueletoTarjetas() {
+  return TARJETAS_ESQUELETO.map((n) => (
+    <li key={n} aria-hidden="true" data-testid="destacado-esqueleto" className="w-[167px] shrink-0 lg:w-auto">
+      <div className="hc-skeleton aspect-[167/280] w-full rounded-[14px] border border-hc-n-200" />
+    </li>
+  ))
+}
+
 /**
  * Hero del inicio (título animado, asistente, destacados y carrusel «Modo descubrir»). Es lo primero al entrar a `/`,
  * con la navegación nueva encendida o no. Comparte las consultas (mismas claves) con el resto del inicio.
@@ -58,6 +68,8 @@ export function HeroInicio({ conPestanas = false }: { conPestanas?: boolean }) {
   const destacados = elegirDestacados(destacadosQuery.data ?? [], catalogo)
   const bloquesCarrusel = armarBloques(destacadosQuery.data ?? [], negociosDestacadosQuery.data ?? [], catalogo)
   const cargandoCarrusel = catalogoQuery.isPending || destacadosQuery.isPending || negociosDestacadosQuery.isPending
+  // Mientras llegan los datos la fila ocupa lo mismo que las tarjetas: si no, aparece de golpe y empuja todo (CLS, F4-003).
+  const esqueletoDestacados = destacados.length === 0 && (catalogoQuery.isPending || destacadosQuery.isPending)
   const preguntar = (texto: string) => abrirChat(texto)
   return (
       <section
@@ -100,11 +112,25 @@ export function HeroInicio({ conPestanas = false }: { conPestanas?: boolean }) {
                 <ProductCard product={p} priority={i < 2} className="h-full" />
               </li>
             ))}
+            {esqueletoDestacados && <EsqueletoTarjetas />}
           </ul>
           <BannerDescubrir bloques={bloquesCarrusel} cargando={cargandoCarrusel} />
         </div>
       </section>
   )
+}
+
+/** Pantalla completa de «fallo del servidor» o «sin conexión» cuando el inicio no tiene ningún dato que mostrar; si no, `null`. */
+function usePantallaDeFallo(): ReactNode {
+  const { destacadosQuery, catalogoQuery } = useDatosInicio()
+  const catalogo = catalogoQuery.data ?? []
+  const sinDatos = catalogo.length === 0 && elegirDestacados(destacadosQuery.data ?? [], catalogo).length === 0
+  const referencia = useMemo(() => referenciaDelError(catalogoQuery.error), [catalogoQuery.error])
+  if (!sinDatos) return null
+  const reintentar = () => { void catalogoQuery.refetch(); void destacadosQuery.refetch() }
+  if (esFalloServidor(catalogoQuery.error)) return <PantallaFalloServidor referencia={referencia} onReintentar={reintentar} />
+  if (esSinConexion(catalogoQuery.error) || esSinConexion(destacadosQuery.error)) return <PantallaSinConexion onReintentar={reintentar} />
+  return null
 }
 
 /** Inicio de siempre (la vista «Marcas»). `pestanas` solo llega con la navegación nueva encendida. */
@@ -119,16 +145,8 @@ function HomeMarcas({ pestanas }: { pestanas?: ReactNode }) {
   const destacados = elegirDestacados(destacadosQuery.data ?? [], catalogo)
   const nuevos = elegirNuevos(catalogo, destacados, MAX_NUEVOS)
   const preguntar = (texto: string) => abrirChat(texto)
-  const referenciaFallo = useMemo(() => referenciaDelError(catalogoQuery.error), [catalogoQuery.error])
-
-  const sinDatos = catalogo.length === 0 && destacados.length === 0
-  const reintentar = () => { void catalogoQuery.refetch(); void destacadosQuery.refetch() }
-  const falloServidor = esFalloServidor(catalogoQuery.error) && sinDatos
-  if (falloServidor) {
-    return <PantallaFalloServidor referencia={referenciaFallo} onReintentar={reintentar} />
-  }
-  const sinConexion = (esSinConexion(catalogoQuery.error) || esSinConexion(destacadosQuery.error)) && sinDatos
-  if (sinConexion) return <PantallaSinConexion onReintentar={reintentar} />
+  const pantallaDeFallo = usePantallaDeFallo()
+  if (pantallaDeFallo) return pantallaDeFallo
 
   return (
     <MainLayout>
@@ -196,10 +214,13 @@ function HomeMarcas({ pestanas }: { pestanas?: ReactNode }) {
 /**
  * Con la navegación nueva (`VITE_FF_NAVEGACION_V2=true`) el inicio tiene tres pestañas; apagada, es exactamente el inicio de siempre.
  * Marcas usa sus propios componentes (`home/marcasV2`): el diseño viejo no se reutiliza ni se toca.
+ * Sin datos por un fallo, la entrada (`/`) muestra la pantalla completa; Productos y Explorar avisan con lo suyo.
  */
 function HomeConPestanas() {
   const [params] = useSearchParams()
   const vista = vistaDeUrl(params.get('vista'))
+  const pantallaDeFallo = usePantallaDeFallo()
+  if (vista === 'marcas' && pantallaDeFallo) return pantallaDeFallo
   return (
     <MainLayout>
       <HeroInicio conPestanas />

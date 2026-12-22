@@ -46,8 +46,9 @@ export default function ProductDetailPage() {
   const layout = { variante: 'propia', barraInferior: false, encabezadoEscritorio: 'completo' } as const
 
   if (loading) {
+    // Mismo layout que la ficha cargada: si no, el header de la portada aparece y desaparece y todo salta (CLS, F4-003).
     return (
-      <MainLayout>
+      <MainLayout {...layout}>
         <div className="flex justify-center py-32"><Spinner size="xl" variante="figma" /></div>
       </MainLayout>
     )

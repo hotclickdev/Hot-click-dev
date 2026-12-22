@@ -75,7 +75,8 @@ test.describe('Sistema — ventas de mostrador', () => {
     await expect(page).toHaveURL(/\/emprendedor\/pedidos/)
 
     await page.goto('/admin/pos', { waitUntil: 'domcontentloaded' })
-    await expect(page).toHaveURL(/\/admin\/pos/)
+    // La caja del dueño vive en el prefijo de su plan (956246915); /admin/pos solo redirige.
+    await expect(page).toHaveURL(/\/emprendedor\/pos$/)
     await expect(page.getByRole('heading', { name: /abrí el turno/i })).toBeVisible()
   })
 })

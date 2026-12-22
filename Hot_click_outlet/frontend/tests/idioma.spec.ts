@@ -35,6 +35,15 @@ async function elegirIdioma(page: Page, nombre: RegExp) {
   await radio.click()
 }
 
+/** Mixto 4: el encabezado ya no tiene barra de categorías; la navegación de la portada son las tres pestañas. */
+async function pestanasEn(page: Page, aria: string, nombres: string[]) {
+  const enlaces = page.getByRole('navigation', { name: aria, exact: true }).getByRole('link')
+  await expect(enlaces).toHaveText(nombres)
+  await expect(enlaces.first()).toBeVisible()
+}
+
+const EN = { aria: 'Home sections', nombres: ['Brands', 'Products', 'Explore'], vende: 'Sell on HotClick' }
+
 test.describe('Cambio de idioma accesible', () => {
   test('panel a11y cambia a English, actualiza html lang y navbar, y persiste', async ({ page }) => {
     await mockApiYConsent(page)
@@ -47,12 +56,13 @@ test.describe('Cambio de idioma accesible', () => {
     await elegirIdioma(page, /^English$/i)
 
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-    // El header desktop del comprador (Figma `12:809`) ya no tiene «Productos»: se mira «Todas las categorías».
-    await expect(page.getByRole('link', { name: /^All categories$/i }).first()).toBeVisible()
+    await pestanasEn(page, EN.aria, EN.nombres)
+    await expect(page.getByRole('banner').getByRole('link', { name: EN.vende })).toBeVisible()
 
     await page.reload({ waitUntil: 'domcontentloaded' })
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-    await expect(page.getByRole('link', { name: /^All categories$/i }).first()).toBeVisible()
+    await pestanasEn(page, EN.aria, EN.nombres)
+    await expect(page.getByRole('banner').getByRole('link', { name: EN.vende })).toBeVisible()
   })
 
   test('panel a11y cambia a Português', async ({ page }) => {
@@ -64,7 +74,7 @@ test.describe('Cambio de idioma accesible', () => {
     await elegirIdioma(page, /^Português$/i)
 
     await expect(page.locator('html')).toHaveAttribute('lang', 'pt')
-    await expect(page.getByRole('link', { name: /^Todas as categorias$/i }).first()).toBeVisible()
+    await pestanasEn(page, 'Seções do início', ['Marcas', 'Produtos', 'Explorar'])
   })
 
   test('radiogroup de idioma es operable con teclado', async ({ page }) => {
@@ -101,6 +111,7 @@ test.describe('Cambio de idioma accesible', () => {
     await elegirIdioma(page, /^English$/i)
 
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-    await expect(page.getByPlaceholder(/search products/i)).toBeVisible()
+    await expect(page.getByPlaceholder('Search for a store or a product').filter({ visible: true })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'All products' })).toBeVisible()
   })
 })
