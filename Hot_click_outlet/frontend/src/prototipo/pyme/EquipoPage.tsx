@@ -17,12 +17,15 @@ import {
   type MiembroEquipo,
 } from '@/pages/admin/equipo/equipoHelpers'
 import ConfirmacionEquipo from './ConfirmacionEquipo'
+import EquipoCompaneros from './EquipoCompaneros'
 import EquipoInvitaciones from './EquipoInvitaciones'
 import EquipoInvitar from './EquipoInvitar'
 import {
   cupoEquipo,
   equipoSinEmpleados,
   esMiembroVisibleEnLista,
+  esVistaDeCompaneros,
+  miembrosQueOcupanCupo,
   nombreVisibleMiembro,
   puedeCambiarRolMiembro,
   puedeQuitarMiembro,
@@ -98,7 +101,9 @@ export default function EquipoPage() {
 
   const visibles = miembros.filter(esMiembroVisibleEnLista)
   const listo = !cargando && !error
-  const cupo = listo ? cupoEquipo(miembros.length, invitaciones.length, maxUsuarios) : null
+  const cupo = listo ? cupoEquipo(miembrosQueOcupanCupo(miembros), invitaciones.length, maxUsuarios) : null
+
+  if (listo && esVistaDeCompaneros(miembros)) return <EquipoCompaneros companeros={miembros} />
 
   return (
     <main className="px-5 pb-10 pt-8 md:px-12 md:py-12" data-mm="seller-equipo">

@@ -49,6 +49,20 @@ test('llega a Mi equipo desde Opciones y abre el formulario de invitar', async (
   await expect(page.getByText('Paso 1 de 4')).toBeVisible()
 })
 
+test('si el servidor solo manda nombre y rol, la pantalla es de lectura y no muestra error', async ({ page }) => {
+  await entrarSeller(page, 'EMPRENDEDOR')
+  await page.route('**/api/empresa/equipo**', (route) => route.fulfill({
+    json: { success: true, data: [{ nombre: 'Persona Companera', rolEnEmpresa: 'EDITOR' }] },
+  }))
+  await page.route('**/api/empresa/equipo/invitaciones**', (route) => route.fulfill({
+    status: 403, json: { success: false, message: 'Sin permiso' },
+  }))
+  await page.goto('/emprendedor/opciones/equipo', { waitUntil: 'domcontentloaded' })
+  await expect(page.getByText('Persona Companera')).toBeVisible()
+  await expect(page.getByRole('button', { name: '+ Invitar miembro' })).toHaveCount(0)
+  await expect(page.locator('main').getByRole('alert')).toHaveCount(0)
+})
+
 test('con el cupo lleno no deja invitar; reenvía y cancela la invitación pendiente', async ({ page }) => {
   await entrarSeller(page, 'EMPRENDEDOR')
   const llamadas = await simularEquipo(page, [INVITACION])

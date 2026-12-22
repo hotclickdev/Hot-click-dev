@@ -3,6 +3,8 @@ import {
   cupoEquipo,
   equipoSinEmpleados,
   esMiembroVisibleEnLista,
+  esVistaDeCompaneros,
+  miembrosQueOcupanCupo,
   fechaVencimientoInvitacion,
   nombreVisibleMiembro,
   puedeCambiarRolMiembro,
@@ -46,6 +48,16 @@ describe('equipoConfirmacionHelpers', () => {
     expect(fechaVencimientoInvitacion('2026-12-25T10:00:00')).toMatch(/25.*2026/)
     expect(fechaVencimientoInvitacion('no es fecha')).toBe('')
     expect(fechaVencimientoInvitacion(undefined)).toBe('')
+  })
+
+  it('esVistaDeCompaneros: filas sin id; con id o sin filas es la pantalla de gestión', () => {
+    expect(esVistaDeCompaneros([{}, {}])).toBe(true)
+    expect(esVistaDeCompaneros([{ id: 1 }, { id: 2 }])).toBe(false)
+    expect(esVistaDeCompaneros([])).toBe(false)
+  })
+
+  it('miembrosQueOcupanCupo cuenta solo a las personas activas', () => {
+    expect(miembrosQueOcupanCupo([{ estado: 1 }, { estado: 2 }, { estado: 5 }, {}])).toBe(1)
   })
 
   it('cupoEquipo cuenta al dueño y las pendientes, como el servidor', () => {

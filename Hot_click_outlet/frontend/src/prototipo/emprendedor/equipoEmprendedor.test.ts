@@ -12,6 +12,9 @@ import pt from '@/i18n/locales/pt.json'
 import EmprendedorSidebar from './EmprendedorSidebar'
 import OpcionesPage from './pages/OpcionesPage'
 import EquipoEmprendedorPage from './pages/EquipoEmprendedorPage'
+import { PLAN_EMPRENDEDOR } from '../compartido/plan'
+import { SellerPlanProvider } from '../compartido/SellerPlanContext'
+import EquipoCompaneros from '../pyme/EquipoCompaneros'
 import EquipoInvitaciones from '../pyme/EquipoInvitaciones'
 import { segmentoEmprendedor } from './capacidadEmprendedor'
 
@@ -64,6 +67,19 @@ describe('Equipo en el panel Emprendedor', () => {
     expect(html).toContain('Mi Equipo')
     expect(html).toContain('+ Invitar miembro')
     expect(html).toContain('href="/emprendedor/opciones"')
+  })
+})
+
+describe('Compañeros vistos por quien no gestiona el equipo', () => {
+  it('muestra nombre y rol, sin correo ni acciones aunque vinieran en la fila', () => {
+    const companeros = [{ nombre: 'Eva', rolEnEmpresa: 'CAJERO', correo: 'eva@example.com' }]
+    const html = render(() => createElement(SellerPlanProvider, {
+      plan: PLAN_EMPRENDEDOR, children: createElement(EquipoCompaneros, { companeros }),
+    }))
+    expect(html).toContain('Eva')
+    expect(html).toContain('Empleado · solo caja')
+    expect(html).not.toContain('eva@example.com')
+    expect(html).not.toContain('<button')
   })
 })
 

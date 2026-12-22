@@ -8,6 +8,16 @@ export function nombreVisibleMiembro(m: Pick<MiembroEquipo, 'nombre' | 'correo'>
   return 'Miembro'
 }
 
+/** El servidor manda las filas sin `id` ni contacto a quien no gestiona el equipo: se muestran solo para leer. */
+export function esVistaDeCompaneros(miembros: readonly Partial<Pick<MiembroEquipo, 'id'>>[]): boolean {
+  return miembros.length > 0 && miembros.every((m) => m.id == null)
+}
+
+/** Personas que ocupan lugar en el plan: solo las activas, como las cuenta el servidor. */
+export function miembrosQueOcupanCupo(miembros: readonly Pick<MiembroEquipo, 'estado'>[]): number {
+  return miembros.filter((m) => m.estado === 1).length
+}
+
 export function puedeQuitarMiembro(m: Pick<MiembroEquipo, 'rolEnEmpresa'>): boolean {
   return m.rolEnEmpresa !== 'PROPIETARIO'
 }
