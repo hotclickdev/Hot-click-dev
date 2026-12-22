@@ -1,4 +1,5 @@
 package com.hotclick.model;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.hotclick.utils.Constants;
 
 import jakarta.persistence.*;
@@ -7,6 +8,9 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "hot_click_solicitud_servicio_tb")
 public class SolicitudServicio {
+
+    /** Origen de las solicitudes que nacen en /buscar/foto. */
+    public static final String ORIGEN_FOTO = "FOTO";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -41,6 +45,58 @@ public class SolicitudServicio {
 
     @Column(name = "fecha_creacion", nullable = false, updatable = false)
     private LocalDateTime fechaCreacion = LocalDateTime.now(Constants.ZONA_CR);
+
+    // V303, encargo desde la foto. Fuera del JSON de la entidad: la nota interna y el contacto solo los ve
+    // el administrador, por EncargoFotoAdminDTO.
+
+    @JsonIgnore
+    @Column(name = "origen", length = 20)
+    private String origen;
+
+    @JsonIgnore
+    @Column(name = "correo_contacto", length = 150)
+    private String correoContacto;
+
+    @JsonIgnore
+    @Column(name = "cantidad")
+    private Integer cantidad;
+
+    @JsonIgnore
+    @Column(name = "nota_interna", columnDefinition = "TEXT")
+    private String notaInterna;
+
+    @JsonIgnore
+    @Column(name = "respondido_en")
+    private LocalDateTime respondidoEn;
+
+    @JsonIgnore
+    @Column(name = "consentimiento_en")
+    private LocalDateTime consentimientoEn;
+
+    @JsonIgnore
+    @Column(name = "autoriza_avisar")
+    private Boolean autorizaAvisar;
+
+    public String getOrigen() { return origen; }
+    public void setOrigen(String origen) { this.origen = origen; }
+
+    public String getCorreoContacto() { return correoContacto; }
+    public void setCorreoContacto(String correoContacto) { this.correoContacto = correoContacto; }
+
+    public Integer getCantidad() { return cantidad; }
+    public void setCantidad(Integer cantidad) { this.cantidad = cantidad; }
+
+    public String getNotaInterna() { return notaInterna; }
+    public void setNotaInterna(String notaInterna) { this.notaInterna = notaInterna; }
+
+    public LocalDateTime getRespondidoEn() { return respondidoEn; }
+    public void setRespondidoEn(LocalDateTime respondidoEn) { this.respondidoEn = respondidoEn; }
+
+    public LocalDateTime getConsentimientoEn() { return consentimientoEn; }
+    public void setConsentimientoEn(LocalDateTime consentimientoEn) { this.consentimientoEn = consentimientoEn; }
+
+    public Boolean getAutorizaAvisar() { return autorizaAvisar; }
+    public void setAutorizaAvisar(Boolean autorizaAvisar) { this.autorizaAvisar = autorizaAvisar; }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }

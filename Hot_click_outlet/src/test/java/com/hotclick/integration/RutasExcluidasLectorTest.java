@@ -78,6 +78,8 @@ class RutasExcluidasLectorTest extends BaseIntegrationTest {
         "POST /api/public/chat",
         "POST /api/public/embudo",
         "POST /api/public/encargos",
+        // Comprador (con o sin cuenta) deja un encargo desde la foto: no toca datos de ningún negocio; anti-bot y tope diario.
+        "POST /api/public/encargos-foto",
         "POST /api/public/encargos/imagenes",
         "POST /api/public/encargos/{token}/checkout",
         "POST /api/public/pedidos/seguimiento/{token}/confirmar-recibido",

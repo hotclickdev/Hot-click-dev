@@ -11,13 +11,14 @@ import useAuthStore from '@/store/authStore'
 import { ICONOS_CATALOGO } from '@/pages/catalogo/iconosCatalogo'
 import { etiquetaParecido, leerRespuestaFoto, productoParaTarjeta, validarFoto, type LimiteFoto, type RespuestaFoto } from './busquedaFoto'
 import PreguntaResultadoFoto, { type PasoResultadoFoto } from './PreguntaResultadoFoto'
+import EncargoFotoPanel from './EncargoFotoPanel'
 import { descripcionSolicitudFoto } from './solicitudDesdeFoto'
 import { SLUG_MARKETPLACE } from './rutasBuscar'
 import ProductCard from '@/components/comprador/ProductCard'
 
 type Estado = 'inicio' | 'buscando' | 'listo' | 'limite' | 'error' | 'formato' | 'pesada' | 'vacia' | 'noDisponible'
 
-const RESPUESTA_VACIA: RespuestaFoto = { categoriaDetectada: '', etiquetas: [], productos: [], limite: null, analisisDisponible: true }
+const RESPUESTA_VACIA: RespuestaFoto = { categoriaDetectada: '', etiquetas: [], productos: [], limite: null, analisisDisponible: true, bajaConfianza: false, encargos: null }
 const BOTON = 'flex h-12 flex-1 items-center justify-center gap-2 rounded-[12px] px-4 text-[14px] font-semibold leading-[normal] transition-colors focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_var(--hc-blue-100)]'
 const BOTON_PRIMARIO = `${BOTON} bg-hc-primary-boton text-hc-n-0 hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press`
 const BOTON_SECUNDARIO = `${BOTON} border border-hc-n-200 bg-hc-n-0 text-hc-n-900 hover:border-hc-n-400`
@@ -33,7 +34,7 @@ export default function BusquedaFotoPage() {
   const tieneSesion = useAuthStore((s) => Boolean(s.token))
   const camaraRef = useRef<HTMLInputElement>(null)
   const galeriaRef = useRef<HTMLInputElement>(null)
-  const archivoRef = useRef<File | null>(null)
+  const [archivoFoto, setArchivoFoto] = useState<File | null>(null)
   const peticionRef = useRef(0)
   const [vista, setVista] = useState<string | null>(null)
   const [estado, setEstado] = useState<Estado>('inicio')
@@ -50,7 +51,7 @@ export default function BusquedaFotoPage() {
       setEstado(valida)
       return
     }
-    archivoRef.current = archivo
+    setArchivoFoto(archivo)
     const peticion = ++peticionRef.current
     setVista(URL.createObjectURL(archivo))
     setDescartadas(new Set())
@@ -94,6 +95,8 @@ export default function BusquedaFotoPage() {
 
   const etiquetas = respuesta.etiquetas.filter((e) => !descartadas.has(e))
   const conFoto = vista != null
+  /** Con encargos encendidos, el paso «solicitud» muestra las dos salidas en vez de la solicitud de siempre. */
+  const conEncargo = respuesta.encargos != null && (estado === 'noDisponible' || (estado === 'listo' && paso === 'solicitud'))
   const avisoArchivo = estado === 'formato' ? t('search.photoBadType') : estado === 'pesada' ? t('search.photoTooBig') : estado === 'vacia' ? t('search.photoEmpty') : null
 
   return (
@@ -218,6 +221,9 @@ export default function BusquedaFotoPage() {
                 {respuesta.productos.length > 0 && (
                   <h2 className="font-display text-[16px] font-bold text-hc-n-900">{t('search.photoSimilar')}</h2>
                 )}
+                {respuesta.productos.length > 0 && respuesta.bajaConfianza && (
+                  <p className="rounded-[12px] border border-hc-blue-100 bg-hc-blue-50 px-3 py-[10px] text-[13px] leading-[18px] text-hc-n-900" data-testid="foto-baja-confianza">{t('encargoFoto.bajaConfianza')}</p>
+                )}
                 {respuesta.productos.length > 0 && (
                   <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3" data-testid="foto-resultados">
                     {respuesta.productos.map((p) => {
@@ -234,19 +240,30 @@ export default function BusquedaFotoPage() {
                     })}
                   </ul>
                 )}
-                <PreguntaResultadoFoto
+                {!conEncargo && <PreguntaResultadoFoto
                   paso={paso}
                   sinParecidos={estado === 'error' || respuesta.productos.length === 0}
                   analisisFallo={estado === 'error'}
-                  archivo={archivoRef.current}
+                  archivo={archivoFoto}
                   descripcion={descripcionSolicitudFoto(etiquetas, respuesta.productos.length > 0, estado === 'error')}
                   nombre={userName}
                   tieneSesion={tieneSesion}
                   onPaso={setPaso}
-                />
-                <div className="h-52 lg:hidden" aria-hidden="true" />
+                />}
               </>
             )}
+            {conEncargo && respuesta.encargos && (
+              <EncargoFotoPanel
+                key={vista}
+                encargos={respuesta.encargos}
+                archivo={archivoFoto}
+                etiquetas={etiquetas}
+                habiaParecidos={respuesta.productos.length > 0}
+                sinAnalisis={estado === 'noDisponible'}
+                tieneSesion={tieneSesion}
+              />
+            )}
+            {(estado === 'listo' || estado === 'error' || conEncargo) && <div className="h-52 lg:hidden" aria-hidden="true" />}
           </section>
         </div>
 

@@ -148,6 +148,9 @@ final class SecurityAuthorizationRules {
             .requestMatchers(GET,    "/api/servicios").hasRole(Constants.ROL_ADMIN)
             .requestMatchers(PUT,    "/api/servicios/*/estado").hasRole(Constants.ROL_ADMIN)
             .requestMatchers(DELETE, "/api/servicios/*").hasRole(Constants.ROL_ADMIN)
+            // Encargo desde la búsqueda por foto: crear es público; la bandeja, solo ADMIN de plataforma
+            .requestMatchers(POST, "/api/public/encargos-foto").permitAll()
+            .requestMatchers("/api/admin/encargos-foto", "/api/admin/encargos-foto/**").hasRole(Constants.ROL_ADMIN)
             // Encargos personalizados — público: subir imagen, crear, ver token, checkout
             .requestMatchers(POST, "/api/public/encargos/imagenes").permitAll()
             .requestMatchers(POST, "/api/public/encargos").permitAll()
