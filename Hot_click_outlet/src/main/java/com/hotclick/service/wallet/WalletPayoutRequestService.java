@@ -1,10 +1,10 @@
 package com.hotclick.service.wallet;
 
+import com.hotclick.exception.RetiroEnCursoException;
 import com.hotclick.model.MetodoCobro;
-import com.hotclick.service.consola.QuincenaCalculo;
-import com.hotclick.utils.Constants;
-import java.time.LocalDate;
 import java.util.Optional;
+import org.springframework.core.NestedExceptionUtils;
+import org.springframework.dao.DataIntegrityViolationException;
 import com.hotclick.model.PayoutRequest;
 import com.hotclick.model.WalletTransaccion;
 import com.hotclick.repository.MetodoCobroRepository;
@@ -54,8 +54,10 @@ public class WalletPayoutRequestService {
                                          String notas) {
         if (monto <= 0) throw new IllegalArgumentException("El monto del payout debe ser mayor a 0");
         MetodoCobro cuenta = cuentaVerificada(empresaId);
-        // S-029: el saldo disponible no baja con una devolución de una venta ya liquidada (el CHECK impide negativos),
-        // así que el tope real del retiro es lo que el ledger todavía le debe al negocio: ventas menos devoluciones.
+        // Bloquear antes de leer el neto: un reembolso simultáneo no se cuela entre la lectura y la retención.
+        walletRepo.bloquearFila(empresaId);
+        // S-029: además del disponible, el retiro no pasa de lo que el ledger todavía le debe al negocio
+        // (ventas menos devoluciones). Cubre también las devoluciones anteriores a la deuda visible (V302).
         long neto = txRepo.netoSinLiquidar(empresaId, List.of(
             WalletTransaccion.CREDITO_VENTA, WalletTransaccion.DEVOLUCION, WalletTransaccion.AJUSTE_MANUAL,
             WalletTransaccion.AJUSTE_ENVIO_PROPIO, WalletTransaccion.REVERSA_ENVIO_PROPIO));
@@ -75,19 +77,29 @@ public class WalletPayoutRequestService {
         return new CuentaCobroVerificada(metodoRepo).buscar(empresaId);
     }
 
-    /** Retiene saldo y crea el payout hacia la cuenta verificada. Usado por retiros manuales y liquidaciones. */
+    /**
+     * Retiene saldo y crea el payout hacia la cuenta verificada. Usado por retiros manuales y liquidaciones.
+     *
+     * <p>F3b-011, modelo de bloqueo: (1) {@code SELECT … FOR UPDATE} sobre la fila de la billetera de la
+     * empresa, así dos solicitudes simultáneas se serializan y la segunda ve el payout del primero y recibe
+     * {@link RetiroEnCursoException} (409); (2) el UPDATE condicional {@code saldo_disponible >= monto}
+     * impide saldo negativo; (3) el índice único parcial {@code uq_payout_activo_por_empresa_tipo} queda de
+     * red final y, si salta, también se traduce a 409 en vez de un 500.
+     */
     @Transactional
     public PayoutRequest retenerYCrear(Long empresaId, long monto, String tipoLiquidacion,
                                        MetodoCobro cuenta, String notas) {
+        if (walletRepo.bloquearFila(empresaId).isEmpty()) {
+            throw saldoInsuficiente(monto);
+        }
         if (payoutRepo.existsByEmpresaIdAndTipoLiquidacionAndEstadoIn(empresaId, tipoLiquidacion,
                 List.of(PayoutRequest.PENDIENTE, PayoutRequest.EN_PROCESO))) {
-            throw new IllegalStateException("Ya tienes un retiro en proceso. Espera a que sea resuelto antes de solicitar otro.");
+            throw new RetiroEnCursoException();
         }
 
         int filasActualizadas = walletRepo.retenerParaPayout(empresaId, monto);
         if (filasActualizadas == 0) {
-            throw new IllegalStateException("Saldo insuficiente para procesar el retiro de ₡" +
-                String.format("%,d", monto));
+            throw saldoInsuficiente(monto);
         }
 
         long saldoActual = walletRepo.findSaldoDisponible(empresaId).orElse(0L);
@@ -118,7 +130,7 @@ public class WalletPayoutRequestService {
         }
         pr.setNotasSolicitante(notas);
         pr.setWalletTxRetencionId(txRetencion.getId());
-        pr = payoutRepo.save(pr);
+        pr = guardarPayoutUnico(pr);
 
         txRetencion.setReferenciaId(pr.getId());
         txRetencion.setPayoutLiquidacionId(pr.getId());
@@ -128,5 +140,22 @@ public class WalletPayoutRequestService {
             pr.getId(), tipoLiquidacion, empresaId, monto, pr.getMetodo());
         moderacionAdminAvisoService.avisarPayout(pr.getId(), empresaId, monto);
         return pr;
+    }
+
+    private static IllegalStateException saldoInsuficiente(long monto) {
+        return new IllegalStateException("Saldo insuficiente para procesar el retiro de ₡" + String.format("%,d", monto));
+    }
+
+    /** Red final de F3b-011: si el índice único de payout activo salta, responde 409 y no un 500. */
+    private PayoutRequest guardarPayoutUnico(PayoutRequest pr) {
+        try {
+            return payoutRepo.saveAndFlush(pr);
+        } catch (DataIntegrityViolationException e) {
+            String detalle = String.valueOf(NestedExceptionUtils.getMostSpecificCause(e).getMessage());
+            if (detalle.toLowerCase(java.util.Locale.ROOT).contains("uq_payout_activo")) {
+                throw new RetiroEnCursoException();
+            }
+            throw e;
+        }
     }
 }

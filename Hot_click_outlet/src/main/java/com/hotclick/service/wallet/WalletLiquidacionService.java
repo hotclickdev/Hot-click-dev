@@ -56,6 +56,8 @@ public class WalletLiquidacionService {
             return Optional.empty();
         }
 
+        // Bloquear antes de leer los movimientos: un reembolso simultáneo espera y no queda a medio descontar.
+        walletRepo.bloquearFila(empresaId);
         List<WalletTransaccion> pendientes = txRepo.findSinLiquidar(empresaId, TIPOS, hasta);
         Set<Long> pedidoIds = new HashSet<>();
         for (WalletTransaccion t : pendientes) {

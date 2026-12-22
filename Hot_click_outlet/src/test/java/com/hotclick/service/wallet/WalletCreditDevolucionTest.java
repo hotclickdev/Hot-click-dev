@@ -11,6 +11,7 @@ import org.mockito.ArgumentCaptor;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -58,15 +59,30 @@ class WalletCreditDevolucionTest {
     }
 
     @Test
-    @DisplayName("crédito ya liquidado: queda la deuda en el ledger y no toca el saldo")
+    @DisplayName("931-2 crédito ya liquidado: también baja el disponible y lo que falta queda como deuda")
     void creditoLiquidado() {
         when(txRepo.findFirstByReferenciaTipoAndReferenciaIdAndTipo("PEDIDO", 7L, WalletTransaccion.CREDITO_VENTA))
             .thenReturn(Optional.of(credito(1000, 99L)));
+        when(walletRepo.restarDisponible(16L, 1000L)).thenReturn(0);
+        when(walletRepo.adeudarFaltante(16L, 1000L)).thenReturn(1);
 
         assertThat(svc.registrarDevolucion(7L)).isTrue();
 
         verify(txRepo).saveAndFlush(any(WalletTransaccion.class));
-        verify(walletRepo, never()).restarDisponible(anyLong(), anyLong());
+        verify(walletRepo).adeudarFaltante(16L, 1000L);
+    }
+
+    @Test
+    @DisplayName("931-7: si la deuda no se guarda, falla en vez de anotar una deuda que no existe")
+    void deudaNoGuardada_falla() {
+        when(txRepo.findFirstByReferenciaTipoAndReferenciaIdAndTipo("PEDIDO", 9L, WalletTransaccion.CREDITO_VENTA))
+            .thenReturn(Optional.of(credito(500, null)));
+        when(walletRepo.restarDisponible(16L, 500L)).thenReturn(0);
+        when(walletRepo.adeudarFaltante(16L, 500L)).thenReturn(0);
+
+        assertThatThrownBy(() -> svc.registrarDevolucion(9L)).isInstanceOf(IllegalStateException.class);
+
+        verify(txRepo, never()).save(any(WalletTransaccion.class));
     }
 
     @Test
@@ -94,14 +110,19 @@ class WalletCreditDevolucionTest {
     }
 
     @Test
-    @DisplayName("saldo insuficiente: la deuda queda en el ledger sin romper el reembolso")
+    @DisplayName("F3b-001 saldo insuficiente: bloquea la billetera, deja la deuda visible y no rompe el reembolso")
     void saldoInsuficiente() {
         when(txRepo.findFirstByReferenciaTipoAndReferenciaIdAndTipo("PEDIDO", 9L, WalletTransaccion.CREDITO_VENTA))
             .thenReturn(Optional.of(credito(500, null)));
         when(walletRepo.restarDisponible(16L, 500L)).thenReturn(0);
+        when(walletRepo.adeudarFaltante(16L, 500L)).thenReturn(1);
 
         assertThat(svc.registrarDevolucion(9L)).isTrue();
 
-        verify(txRepo).saveAndFlush(any(WalletTransaccion.class));
+        verify(walletRepo).bloquearFila(16L);
+        verify(walletRepo).adeudarFaltante(16L, 500L);
+        ArgumentCaptor<WalletTransaccion> cap = ArgumentCaptor.forClass(WalletTransaccion.class);
+        verify(txRepo).save(cap.capture());
+        assertThat(cap.getValue().getDescripcion()).contains("₡500 queda como deuda");
     }
 }
