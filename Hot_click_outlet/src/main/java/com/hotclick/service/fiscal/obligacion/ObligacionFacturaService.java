@@ -161,11 +161,10 @@ public class ObligacionFacturaService {
         o.setReceptorCorreo(cor);
         o.setSolicitadaEn(ahora);
         o.setFechaLimite(ObligacionFacturaCalculo.fechaLimite(ahora));
-        try {
-            o = repo.saveAndFlush(o);
-        } catch (DataIntegrityViolationException ex) {
-            return repo.findByPedidoId(p.getId()).orElseThrow(() -> ex);
-        }
+        boolean creada = repo.insertarSiNoExiste(o) == 1;
+        o = repo.findByPedidoId(p.getId()).orElseThrow(() ->
+            new ConflictoObligacionException("Tu solicitud se está procesando. Recargá la página para ver el estado."));
+        if (!creada) return o; // otra solicitud simultánea ganó: misma respuesta, sin repetir auditoría ni aviso
         auditoria.registrar("FACTURA_PEDIDO_SOLICITADA", "OBLIGACION_FACTURA", o.getId(), e.getId(), o.getModalidad());
         if (negocioFactura) avisos.solicitada(o, p.getNumeroPedido());
         return o;
