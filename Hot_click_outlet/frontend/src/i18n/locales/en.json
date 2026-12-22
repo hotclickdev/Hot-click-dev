@@ -3791,7 +3791,14 @@
       "qrTarjetaCliente": "Card payment QR (customer)",
       "carritoVacioAviso": "Add at least one product to charge",
       "buscarPlaceholder": "Search for a product or scan a code",
-      "sinProductosCategoria": "No products in this category"
+      "sinProductosCategoria": "No products in this category",
+      "lectura": {
+        "ninguno": "We couldn't find “{{texto}}”. Nothing was added.",
+        "varios": "Several products match “{{texto}}”. None was added: search for it and tap the right one.",
+        "sinStock": "“{{texto}}” is out of stock. It was not added.",
+        "error": "We couldn't look up “{{texto}}”. It was not added: scan it again.",
+        "cerrar": "Got it"
+      }
     },
     "cobro": {
       "title": "Charge",

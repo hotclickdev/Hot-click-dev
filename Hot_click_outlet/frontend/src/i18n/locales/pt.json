@@ -3791,7 +3791,14 @@
       "qrTarjetaCliente": "QR pagamento com cartão (cliente)",
       "carritoVacioAviso": "Adicione pelo menos um produto para cobrar",
       "buscarPlaceholder": "Buscar produto ou escanear código",
-      "sinProductosCategoria": "Nenhum produto nesta categoria"
+      "sinProductosCategoria": "Nenhum produto nesta categoria",
+      "lectura": {
+        "ninguno": "Não encontramos “{{texto}}”. Nada foi adicionado.",
+        "varios": "Há vários produtos para “{{texto}}”. Nenhum foi adicionado: busque e toque no correto.",
+        "sinStock": "“{{texto}}” está sem estoque. Não foi adicionado.",
+        "error": "Não foi possível buscar “{{texto}}”. Não foi adicionado: leia de novo.",
+        "cerrar": "Entendi"
+      }
     },
     "cobro": {
       "title": "Cobrar",
