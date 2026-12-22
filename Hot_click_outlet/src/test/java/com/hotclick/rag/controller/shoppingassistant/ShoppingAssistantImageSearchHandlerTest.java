@@ -122,6 +122,47 @@ class ShoppingAssistantImageSearchHandlerTest {
         verify(vector).buscarSimilares(eq(7L), eq("Chair"), eq(5), eq(false));
     }
 
+    private static org.springframework.http.ResponseEntity<Map<String, Object>> buscarCon(
+            GoogleVisionService.VisionResult resultado, VectorSearchService vector) {
+        GoogleVisionService vision = mock(GoogleVisionService.class);
+        when(vision.estaConfigurada()).thenReturn(true);
+        when(vision.analizar(anyString())).thenReturn(resultado);
+        return new ShoppingAssistantImageSearchHandler(mock(ShoppingAssistantTenantGuard.class), vector, vision,
+            mock(ProductoCatalogQueries.class), cuotaLibre())
+            .searchByImage(new MockMultipartFile("image", "f.png", "image/png", PNG), "hotclick", null);
+    }
+
+    @Test
+    @DisplayName("F4: si el proveedor falla responde 503 claro y no busca; sin coincidencias sigue en 200")
+    void falloDelProveedorNoEsSinCoincidencias() {
+        VectorSearchService vector = mock(VectorSearchService.class);
+        GoogleVisionService.VisionResult fallido = new GoogleVisionService.VisionResult();
+        fallido.fallo = true;
+
+        var resp = buscarCon(fallido, vector);
+
+        assertThat(resp.getStatusCode().value()).isEqualTo(503);
+        assertThat(resp.getBody()).containsEntry("analisisFallo", true)
+            .containsEntry("message", "No pudimos analizar la foto, probá de nuevo");
+        verifyNoInteractions(vector);
+
+        var vacio = buscarCon(new GoogleVisionService.VisionResult(), vector);
+        assertThat(vacio.getStatusCode().value()).isEqualTo(200);
+        assertThat(vacio.getBody()).containsEntry("encontrado", false).doesNotContainKey("analisisFallo");
+    }
+
+    @Test
+    @DisplayName("F4: un error parcial con etiquetas útiles igual busca")
+    void errorParcialConEtiquetasBusca() {
+        VectorSearchService vector = mock(VectorSearchService.class);
+        GoogleVisionService.VisionResult parcial = new GoogleVisionService.VisionResult();
+        parcial.fallo = true;
+        parcial.labelsFisicos.add("Chair");
+
+        assertThat(buscarCon(parcial, vector).getStatusCode().value()).isEqualTo(200);
+        verify(vector).buscarSimilares(isNull(), eq("Chair"), eq(5), eq(true));
+    }
+
     private static AsistenteCuotaDiaria cuotaLibre() {
         AsistenteCuotaDiaria c = mock(AsistenteCuotaDiaria.class);
         when(c.reservar(any(), anyBoolean(), any())).thenReturn(AsistenteCuotaDiaria.Reserva.OK);

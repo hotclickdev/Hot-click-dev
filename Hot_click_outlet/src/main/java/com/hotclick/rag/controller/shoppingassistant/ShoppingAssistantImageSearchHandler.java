@@ -27,8 +27,6 @@ public class ShoppingAssistantImageSearchHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ShoppingAssistantImageSearchHandler.class);
 
-    private static final int[] SIM_SCORES = { 94, 87, 80, 74, 68 };
-
     private final ShoppingAssistantTenantGuard tenantGuard;
     private final VectorSearchService          vectorSearchService;
     private final GoogleVisionService          visionService;
@@ -102,12 +100,15 @@ public class ShoppingAssistantImageSearchHandler {
         String categoriaFisica   = vision.getCategoriaFisica();
         String query = buildImageQuery(vision);
 
+        // Falló el proveedor y no hay etiquetas: no se sabe si el producto está, así que no es «sin coincidencias».
+        if (vision.fallo && query.isBlank()) {
+            return analisisFallido();
+        }
+
         List<ProductoContexto> productos = query.isBlank()
             ? List.of()
             : vectorSearchService.buscarSimilares(empresaId, query, 5, marketplace);
 
-        // Asignar porcentajes de similitud decrecientes (sin image embeddings, es estimación)
-        int[] simScores = SIM_SCORES;
         // Tienda y categoría de cada resultado (Figma 27:882): la tienda con la regla pública del catálogo.
         Map<Long, String> tiendas = catalogQueries.tiendasVisibles(
             productos.stream().map(ProductoContexto::id).filter(Objects::nonNull).toList());
@@ -123,7 +124,7 @@ public class ShoppingAssistantImageSearchHandler {
                 m.put("imagenUrl",       p.imagenUrl());
                 m.put("empresaNombre",   tiendas.get(p.id()));
                 m.put("categoria",       p.categoria());
-                m.put("similarity",      i < simScores.length ? simScores[i] : 60);
+                m.put("similarity",      SimilitudFoto.puntaje(vision.etiquetas, p.nombre(), i));
                 return m;
             })
             .toList();
@@ -143,6 +144,18 @@ public class ShoppingAssistantImageSearchHandler {
             empresaId, etiquetaPrincipal, productosConSim.size());
 
         return ResponseEntity.ok(result);
+    }
+
+    /** 503: el proveedor no analizó la foto. El detalle queda en el log del servidor, no en la respuesta. */
+    private static ResponseEntity<Map<String, Object>> analisisFallido() {
+        Map<String, Object> cuerpo = new LinkedHashMap<>();
+        cuerpo.put("analisis",           Map.of());
+        cuerpo.put("productos",          List.of());
+        cuerpo.put("encontrado",         false);
+        cuerpo.put("analisisDisponible", true);
+        cuerpo.put("analisisFallo",      true);
+        cuerpo.put("message",            "No pudimos analizar la foto, probá de nuevo");
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(cuerpo);
     }
 
     /**
