@@ -23,6 +23,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -30,11 +31,13 @@ import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @DisplayName("Solicitudes por foto: plazos de conservación, borrado de la foto, consentimiento y aviso al administrador")
 @TestPropertySource(properties = {
+    "hotclick.foto.encargos.enabled=true",
     "hotclick.foto.encargos.retencion.enabled=true",
     "hotclick.foto.encargos.avisar-admin.enabled=true",
     "hotclick.foto.encargos.avisar-admin.correo=admin@negocio.example"
@@ -89,6 +92,41 @@ class EncargoFotoConservacionTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("Un lote entero de fotos que no se pueden borrar no tapa a las solicitudes que siguen")
+    void fotosAtascadasNoBloquean() {
+        for (int i = 0; i < 20; i++) solicitud(1, "CANCELADO", 100, 91);
+        long sana = solicitud(2, "CANCELADO", 100, 91);
+        doThrow(new IllegalStateException("caído")).when(supabaseStorageService).eliminarPrivado(clave(1));
+
+        assertThat(retencion.limpiar()).isEqualTo(1);
+
+        assertThat(solicitudes.existsById(sana)).isFalse();
+        assertThat(solicitudes.count()).isEqualTo(20);
+    }
+
+    @Test
+    @DisplayName("Si el administrador la reabre mientras se borra la foto, la fila se queda")
+    void reabiertaDuranteElBorrado() {
+        long id = solicitud(1, "CANCELADO", 100, 91);
+        doAnswer(inv -> jdbc.update("UPDATE hot_click_solicitud_servicio_tb SET estado = 'EN_BUSQUEDA', resuelto_en = NULL "
+            + "WHERE id_solicitud_servicio = ?", id)).when(supabaseStorageService).eliminarPrivado(clave(1));
+
+        assertThat(retencion.limpiar()).isZero();
+        assertThat(solicitudes.existsById(id)).isTrue();
+    }
+
+    @Test
+    @DisplayName("PUT estado: solo la lista cerrada (400) y solo ADMIN (403)")
+    void estadoValidado() throws Exception {
+        long id = solicitud(1, "PENDIENTE", 1, null);
+        cambiarEstado(id, "RESUELTO", adminToken).andExpect(status().isBadRequest());
+        cambiarEstado(id, "CANCELADO", userToken).andExpect(status().isForbidden());
+        assertThat(solicitudes.findById(id).orElseThrow().getEstado()).isEqualTo("PENDIENTE");
+        cambiarEstado(id, "en_busqueda", adminToken).andExpect(status().isOk());
+        assertThat(solicitudes.findById(id).orElseThrow().getEstado()).isEqualTo("EN_BUSQUEDA");
+    }
+
+    @Test
     @DisplayName("DELETE /api/servicios/{id} borra la foto; si no puede, responde 503 y conserva la solicitud")
     void borrarSolicitud() throws Exception {
         long id = solicitud(1, "PENDIENTE", 1, null);
@@ -137,6 +175,11 @@ class EncargoFotoConservacionTest extends BaseIntegrationTest {
         return mockMvc.perform(post("/api/servicios").contentType(MediaType.APPLICATION_JSON)
             .content("{\"descripcion\":\"" + DESCRIPCION + "\",\"nombreContacto\":\"Ana\",\"telefonoContacto\":\"+50600000000\""
                 + extra + "}"));
+    }
+
+    private ResultActions cambiarEstado(long id, String estado, String token) throws Exception {
+        return mockMvc.perform(put("/api/servicios/" + id + "/estado").header("Authorization", token)
+            .contentType(MediaType.APPLICATION_JSON).content("{\"estado\":\"" + estado + "\"}"));
     }
 
     private ResultActions borrar(long id) throws Exception {

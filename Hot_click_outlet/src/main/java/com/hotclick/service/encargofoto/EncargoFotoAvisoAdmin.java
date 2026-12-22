@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Le avisa al administrador, por correo y Telegram, que entró una solicitud desde /buscar/foto. Nace apagado
- * ({@code hotclick.foto.encargos.avisar-admin.enabled}). Va solo el número: quién la pidió, el texto y la foto se
+ * ({@code hotclick.foto.encargos.avisar-admin.enabled}) y necesita los encargos encendidos. Va solo el número: quién la pidió, el texto y la foto se
  * ven en la bandeja. Corre aparte y nunca lanza: un aviso que falla no puede frenar la solicitud del comprador.
  */
 @Component
@@ -30,8 +30,10 @@ public class EncargoFotoAvisoAdmin {
 
     public EncargoFotoAvisoAdmin(@Value("${hotclick.foto.encargos.avisar-admin.enabled:false}") boolean habilitado,
                                  @Value("${hotclick.foto.encargos.avisar-admin.correo:}") String destino,
-                                 EncargoFotoCorreo correo, TelegramService telegram, RateLimiter limiter) {
-        this.habilitado = habilitado;
+                                 EncargoFotoConfig config, EncargoFotoCorreo correo, TelegramService telegram,
+                                 RateLimiter limiter) {
+        // La bandeja solo existe con los encargos encendidos: sin ella el aviso mandaría a una pantalla vacía.
+        this.habilitado = habilitado && config.habilitado();
         this.destino = destino;
         this.correo = correo;
         this.telegram = telegram;
