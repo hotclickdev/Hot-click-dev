@@ -63,9 +63,16 @@ public class AsistenteCuotaDiaria {
     public enum Motivo { CLIENTE, NEGOCIO, GLOBAL, ERROR }
 
     /** Resultado de reservar; si no se permite, trae el mensaje y los botones listos para el cliente. */
-    public record Reserva(boolean permitida, Motivo motivo, String mensaje, List<AccionChat> acciones) {
+    public record Reserva(boolean permitida, Motivo motivo, String mensaje, List<AccionChat> acciones, Tomado tomado) {
         public static final Reserva OK = new Reserva(true, null, null, List.of());
+
+        public Reserva(boolean permitida, Motivo motivo, String mensaje, List<AccionChat> acciones) {
+            this(permitida, motivo, mensaje, acciones, null);
+        }
     }
+
+    /** Lo que se puede devolver de una reserva: cliente, negocio y global, con el día en que se tomaron. */
+    public record Tomado(List<String> claves, LocalDate dia) { }
 
     static final String CLAVE_GLOBAL = "g";
     static final String PLAN_EMPRENDEDOR = "EMPRENDEDOR";
@@ -236,7 +243,7 @@ public class AsistenteCuotaDiaria {
                 if (!tomar(t.clave(), dia, t.limite())) {
                     tomados.forEach(c -> devolver(c, dia));
                     if (t.motivo() == Motivo.GLOBAL) alertarGlobal(dia);
-                    else if (t.clave().startsWith("r") || t.clave().startsWith("s:") || t.clave().startsWith("x:")) {
+                    else if (t.deRed()) {
                         log.info("[asistente-cuota] Tope de red alcanzado ({}) empresa={}", t.clave().substring(0, t.clave().indexOf(':')), empresaId);
                     }
                     return negar(t.motivo(), empresaId, esMarketplace);
@@ -244,7 +251,7 @@ public class AsistenteCuotaDiaria {
                 tomados.push(t.clave());
             }
             alertarPorcentaje(dia);
-            return Reserva.OK;
+            return new Reserva(true, null, null, List.of(), new Tomado(devolvibles(topes), dia));
         } catch (RuntimeException e) {
             log.warn("[asistente-cuota] Error verificando cupo empresa={} → fail-closed: {}",
                 empresaId, e.getClass().getName());
@@ -253,7 +260,25 @@ public class AsistenteCuotaDiaria {
         }
     }
 
-    private record Tope(String clave, int limite, Motivo motivo) { }
+    /**
+     * Devuelve el cupo de una consulta que no se pudo atender (por ejemplo, falló el análisis de la foto).
+     * Los topes por red no se devuelven: son el freno contra quien repita a propósito pedidos que fallan y cuestan.
+     */
+    public void devolver(Reserva reserva) {
+        if (reserva == null || reserva.tomado() == null) return;
+        reserva.tomado().claves().forEach(clave -> devolver(clave, reserva.tomado().dia()));
+    }
+
+    private static List<String> devolvibles(List<Tope> topes) {
+        return topes.stream().filter(t -> !t.deRed()).map(Tope::clave).toList();
+    }
+
+    private record Tope(String clave, int limite, Motivo motivo) {
+        /** Topes por IP, subred, subred × negocio o IP desconocida. */
+        boolean deRed() {
+            return clave.startsWith("r") || clave.startsWith("s:") || clave.startsWith("x:");
+        }
+    }
 
     /** Orden: cliente, red (IP, subred, subred × negocio), negocio y global. */
     private List<Tope> topes(String visitorId, String negocio, int topeNegocio) {

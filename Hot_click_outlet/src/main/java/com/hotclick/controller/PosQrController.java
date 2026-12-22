@@ -133,6 +133,29 @@ public class PosQrController {
         }
     }
 
+    /** Correo del comprador para mandarle el recibo; no se guarda. */
+    public record ReciboRequest(String correo) {}
+
+    /** Manda el recibo del cobro pagado, una sola vez por cobro. 404 con el interruptor apagado. */
+    @PostMapping("/pago/{token}/recibo")
+    public ResponseEntity<Map<String, String>> enviarRecibo(@PathVariable String token,
+                                                            @RequestBody(required = false) ReciboRequest body) {
+        try {
+            return switch (posQrService.enviarRecibo(token, body == null ? null : body.correo())) {
+                case ENVIADO -> ResponseEntity.ok(Map.of("estado", "ENVIADO"));
+                case YA_ENVIADO -> ResponseEntity.status(409).body(Map.of("estado", "YA_ENVIADO", "error", "El recibo de este cobro ya se envió"));
+                case VENCIDO -> ResponseEntity.status(409).body(Map.of("estado", "VENCIDO", "error", "El recibo se puede pedir hasta 24 horas después del pago"));
+                case FALLO -> ResponseEntity.status(503).body(Map.of("error", "No pudimos enviar el recibo. Probá de nuevo."));
+            };
+        } catch (java.util.NoSuchElementException e) {
+            return qrNoEncontrado();
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Revisá el correo"));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(409).body(Map.of("error", "El cobro todavía no está pagado"));
+        }
+    }
+
     /** Datos del pagador para SINPE Móvil por ONVO (identificación según tipo ONVO 0-5/9 y SINPE del pagador). */
     public record SinpeOnvoRequest(String identificacion, Integer tipoIdentificacion, String telefono) {}
 

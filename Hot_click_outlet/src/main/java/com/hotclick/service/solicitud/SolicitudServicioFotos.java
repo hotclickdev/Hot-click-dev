@@ -16,7 +16,10 @@ import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.List;
+import java.util.Locale;
 import java.util.function.LongSupplier;
 import java.util.regex.Pattern;
 
@@ -37,6 +40,8 @@ public class SolicitudServicioFotos {
 
     public static final String CARPETA = "privado/servicios-solicitudes";
     public static final String RUTA = "/api/servicios/fotos/";
+    /** Carpeta del bucket público donde quedaban estas fotos antes de pasar a privado. */
+    private static final String CARPETA_VIEJA = "servicios/solicitudes/";
     static final Pattern NOMBRE = Pattern.compile(
         "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.](jpg|jpeg|png)");
     private static final String ALG = "HmacSHA256";
@@ -100,6 +105,41 @@ public class SolicitudServicioFotos {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    /**
+     * Borra del almacenamiento las fotos de una solicitud. Si el almacenamiento falla, lanza: quien llama no debe
+     * borrar la fila, porque sin ella la foto queda huérfana. Repetirlo es inofensivo.
+     * No toca las que rechazó el filtro (se conservan en privado como evidencia) ni las URLs de otras carpetas o sitios.
+     */
+    public void eliminarFotos(String fotosUrls) {
+        for (String valor : valores(fotosUrls)) eliminarFoto(valor);
+    }
+
+    private void eliminarFoto(String valor) {
+        if (esReferencia(valor)) {
+            String nombre = valor.substring(RUTA.length());
+            if (rechazada(nombre)) return;
+            storage.eliminarPrivado(CARPETA + "/" + nombre);
+            moderacion.olvidarPrivada(CARPETA + "/" + nombre);
+            return;
+        }
+        String clave = storage.claveDeUrlPublica(valor);
+        if (clave != null && clave.toLowerCase(Locale.ROOT).startsWith(CARPETA_VIEJA)) storage.eliminarPublico(clave);
+    }
+
+    /** Textos del JSON de fotos; vacío si no hay o si está roto. */
+    private static List<String> valores(String fotosUrls) {
+        List<String> salida = new ArrayList<>();
+        if (fotosUrls == null || fotosUrls.isBlank()) return salida;
+        try {
+            for (JsonNode item : JSON.readTree(fotosUrls)) {
+                if (item.isTextual()) salida.add(item.asText());
+            }
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            return List.of();
+        }
+        return salida;
     }
 
     String urlFirmada(String nombre) {

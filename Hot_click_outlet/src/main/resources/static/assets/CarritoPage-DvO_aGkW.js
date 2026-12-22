@@ -1,1 +1,0 @@
-import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{i as t}from"./vendor-react-Cl8Y82Cf.js";import{s as n}from"./vendor-motion-AMIE16h0.js";var r=e(n(),1);function i(){return(0,r.jsx)(t,{to:`/carrito`,replace:!0})}export{i as default};

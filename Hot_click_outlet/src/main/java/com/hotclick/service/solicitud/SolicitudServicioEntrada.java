@@ -19,20 +19,30 @@ public final class SolicitudServicioEntrada {
     public static final int FOTOS_MAX = 3;
     public static final int URL_MAX = 500;
 
+    /** Con esto empieza la descripción de las solicitudes que manda /buscar/foto (solicitudDesdeFoto.ts). */
+    static final String PREFIJO_FOTO = "[Búsqueda por foto]";
+
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private SolicitudServicioEntrada() {}
 
-    public record Datos(String descripcion, String nombre, String telefono, String presupuesto, String fotosUrls) {}
+    public record Datos(String descripcion, String nombre, String telefono, String presupuesto, String fotosUrls,
+                        boolean porFoto) {}
 
     public static Datos validar(Map<String, String> body) {
         String descripcion = texto(body.get("descripcion"), DESCRIPCION_MAX, "La descripción es requerida", "La descripción es demasiado larga");
+        boolean porFoto = descripcion.startsWith(PREFIJO_FOTO);
+        if (porFoto && !"true".equals(body.get("aceptaPrivacidad"))) {
+            throw new IllegalArgumentException(
+                "Aceptá el uso de tus datos para mandar la solicitud. Si no ves la casilla, recargá la página.");
+        }
         return new Datos(
             descripcion,
             opcional(body.get("nombreContacto"), NOMBRE_MAX, "El nombre es demasiado largo"),
             opcional(body.get("telefonoContacto"), TELEFONO_MAX, "El teléfono es demasiado largo"),
             opcional(body.get("presupuesto"), PRESUPUESTO_MAX, "El presupuesto es demasiado largo"),
-            fotosHttps(body.get("fotosUrls"))
+            fotosHttps(body.get("fotosUrls")),
+            porFoto
         );
     }
 

@@ -2585,6 +2585,7 @@
     "photoRequestPhone": "Teléfono",
     "photoRequestPhonePh": "0000 0001",
     "photoRequestPhoneHint": "Te avisamos por este número cuando encontremos el producto.",
+    "photoRequestConsent": "Acepto que HotClick guarde la foto y estos datos para buscar el producto y responderme.",
     "photoAskRequestNo": "Ahora no",
     "photoRequestSending": "Mandando la solicitud…",
     "photoRequestChecking": "Confirmando que no sos un robot. En un segundo se habilita el botón.",
@@ -4010,6 +4011,14 @@
       "comprobanteMetodo": "Método",
       "comprobanteReferencia": "Referencia",
       "imprimirComprobante": "Imprimir o guardar en PDF",
+      "reciboCorreo": "Tu correo",
+      "reciboUso": "Lo usamos solo para mandarte este recibo.",
+      "reciboEnviar": "Enviar recibo",
+      "reciboEnviando": "Enviando…",
+      "reciboEnviado": "Listo, te mandamos el recibo.",
+      "reciboYaEnviado": "Ya mandamos el recibo de este cobro. También podés imprimirlo.",
+      "reciboCorreoInvalido": "Revisá el correo.",
+      "reciboError": "No pudimos enviar el recibo. Probá de nuevo.",
       "sinpeDniIntro": "ONVO, la pasarela de cobro, pide la identificación de quien va a transferir para reconocer el SINPE.",
       "sinpeTipoId": "Tipo de identificación",
       "sinpeTipoFisica": "Cédula física nacional",
@@ -4582,6 +4591,10 @@
         "seoDesc": "Política de privacidad de HotClick. Protección de datos personales conforme a la Ley N.° 8968 de Costa Rica. Conocé cómo usamos tu información.",
         "ogTitulo": "Política de Privacidad — HotClick",
         "pregunta": "¿Querés ejercer tus derechos ARCO?",
+        "plazoFoto": {
+          "titulo": "Solicitudes desde la búsqueda por foto:",
+          "texto": "por ahora no se eliminan de forma automática; el usuario puede pedir su eliminación en cualquier momento por el canal de contacto. Cuando la eliminación automática esté activa, se borrarán noventa (90) días después de resolverse, o ciento ochenta (180) días después de recibirse si nadie las atendió; las que estén en gestión se conservan hasta resolverse. La foto se elimina junto con la solicitud, salvo las rechazadas por el filtro de imágenes, que se guardan en privado como respaldo de moderación."
+        },
         "secciones": {
           "responsable": "Identidad del Responsable",
           "datos": "Datos que se Recogen y Finalidades",
@@ -5416,6 +5429,23 @@
     "cambiarEstado": "Cambiar estado",
     "guia": "Número de guía",
     "guardarGuia": "Guardar guía"
+  },
+  "comisionEfectivo": {
+    "pestana": "Efectivo",
+    "titulo": "Comisión por ventas en efectivo",
+    "aviso": "Es solo un análisis: no se cobra nada ni cambia el saldo de ningún negocio.",
+    "detalle": "Ventas de caja y retiros en tienda pagados en efectivo y entregados. Se calcula sobre los productos menos el descuento, sin envío ni IVA: 3 % Emprendedor, 2 % Pyme y 1,5 % Negocio Plus.",
+    "mes": "Mes",
+    "ventas": "Ventas en efectivo",
+    "base": "Base sin envío ni IVA",
+    "comision": "Comisión estimada",
+    "negocio": "Negocio",
+    "plan": "Plan",
+    "canal": "Canal",
+    "tasa": "Tasa",
+    "canales": { "CAJA": "Caja", "RETIRO": "Retiro en tienda" },
+    "vacio": "En este mes no hay ventas en efectivo registradas.",
+    "error": "No se pudo cargar el análisis."
   },
   "impagoAdmin": {
     "enGracia": "Tiendas en periodo de gracia",

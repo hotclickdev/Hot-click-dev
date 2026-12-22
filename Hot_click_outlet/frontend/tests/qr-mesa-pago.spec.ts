@@ -18,7 +18,7 @@ const ITEMS_PAGO = [
 
 async function preparar(
   page: Page,
-  opts: { mesaOk?: boolean; estado?: string; metodo?: string; metodos?: string[]; caja?: string | null; vigencia?: number } = {},
+  opts: { mesaOk?: boolean; estado?: string; metodo?: string; metodos?: string[]; caja?: string | null; vigencia?: number; recibo?: boolean } = {},
 ) {
   await page.route('**/api/**', async (route) => {
     const path = new URL(route.request().url()).pathname
@@ -44,7 +44,12 @@ async function preparar(
         items: ITEMS_PAGO,
         fechaPago: '2026-10-02T15:30:00',
         referencia: '3F9A2C1B',
+        reciboPorCorreo: opts.recibo ?? false,
       })
+    }
+    if (path.endsWith('/recibo') && metodo === 'POST') {
+      expect(route.request().postDataJSON()).toEqual({ correo: 'compra@cliente.example' })
+      return json({ estado: 'ENVIADO' })
     }
     if (path.includes('/pos/qr/pago/')) {
       return json({
@@ -183,6 +188,21 @@ test.describe('QR de pago', () => {
     await expect(comprobante.getByText('SINPE Móvil')).toBeVisible()
     await expect(comprobante.getByText('1 × Funda de silicona para iPhone')).toBeVisible()
     await expect(comprobante.getByRole('button', { name: 'Imprimir o guardar en PDF' })).toBeVisible()
+    // Interruptor apagado (por defecto): no se pide el correo.
+    await expect(comprobante.getByLabel('Tu correo')).toHaveCount(0)
+  })
+
+  test('recibo por correo encendido: valida el correo, lo manda y confirma', async ({ page }) => {
+    await preparar(page, { estado: 'PAGADO', recibo: true })
+    await page.goto('/pos/pago/tok1', { waitUntil: 'domcontentloaded' })
+    await page.getByRole('button', { name: 'Ver comprobante' }).click()
+    await page.getByLabel('Tu correo').fill('sin-arroba')
+    await page.getByRole('button', { name: 'Enviar recibo' }).click()
+    await expect(page.getByRole('alert')).toHaveText('Revisá el correo.')
+    await page.getByLabel('Tu correo').fill('compra@cliente.example')
+    await page.getByRole('button', { name: 'Enviar recibo' }).click()
+    await expect(page.getByText('Listo, te mandamos el recibo.')).toBeVisible()
+    await sinDesborde(page)
   })
 
   test('B16: aunque la caja habilite TARJETA, el QR solo ofrece SINPE; número de cobro y caja', async ({ page }) => {

@@ -36,6 +36,19 @@ Las solicitudes por foto anteriores también aparecen en la bandeja: la migraci�
 
 Con `hotclick.foto.encargos.avisar-negocios.enabled=true`, además, el comprador puede autorizar hasta 3 negocios. El aviso sale cuando el administrador lo libera, nunca solo. Lleva la descripción, la cantidad y el presupuesto, sin contacto ni foto. El tope diario suma todos los encargos (20 por defecto).
 
+## Consentimiento, conservación y avisos
+
+- La solicitud simple («Sí, mandar solicitud», con los encargos apagados) también pide aceptar el uso de datos. Sin eso el servidor responde 400. Entra a la bandeja con `origen = 'FOTO'` y la fecha del consentimiento.
+- `DELETE /api/servicios/{id}` borra primero la foto y después la fila. Si el almacenamiento falla, responde 503 y la fila queda para reintentar. Las fotos rechazadas por el filtro de imágenes no se borran: son evidencia de moderación.
+- Un análisis de foto que falla no gasta la cuota diaria de la persona. Los topes por red sí cuentan, para frenar abusos.
+
+| Interruptor | Qué hace al encenderlo | Por defecto |
+|---|---|---|
+| `hotclick.foto.encargos.retencion.enabled` | Borra foto y fila a los 90 días de resuelto o a los 180 de creado sin atender (`DataRetentionScheduler`, 2:30 a. m.) | apagado |
+| `hotclick.foto.encargos.avisar-admin.enabled` | Telegram y correo al administrador por cada encargo, solo con el número. Necesita también `hotclick.foto.encargos.enabled` | apagado |
+
+La política de privacidad dice que hoy no hay borrado automático y qué plazos van a regir cuando se active. Al encender la retención hay que quitar esa salvedad de `comprador.legal.privacidad.plazoFoto` en los tres idiomas. Cada corrida borra hasta 200 encargos; los que tienen una foto que no se puede borrar no frenan a los demás. Un encargo «En gestión» no tiene plazo y no se borra solo. Las filas cerradas antes de V304 empiezan a contar los 90 días desde la migración.
+
 ## Qué negocios se muestran
 
 Los del directorio público: aprobados, visibles, con membresía confirmada y que no son de prueba. El orden sale de los productos cercanos a la foto (distancia hasta 0,50) y de las palabras que coinciden con la categoría o el nombre del negocio.

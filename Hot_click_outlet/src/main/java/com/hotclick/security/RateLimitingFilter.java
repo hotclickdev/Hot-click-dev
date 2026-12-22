@@ -197,6 +197,9 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         new PrefixLimit("/api/pedidos/", "/notificar", 5, 60, true),   // 5 notificar calls/min per IP
         // Borrado de datos con contraseña: frena adivinar la contraseña por esta ruta
         new PrefixLimit("/api/admin/reset-", null, 10, 300, true),
+        // Recibo por correo del cobro QR: manda un correo a la dirección que escriban. Un bucket por IP, cambiar de
+        // token no abre otro cupo (va antes de la regla por pago: gana el primero)
+        new PrefixLimit("/api/pos/qr/pago/", "/recibo", 10, 60),
         // QR de pago POS público: cada POST crea un intento de pago en ONVO
         new PrefixLimit("/api/pos/qr/pago/", null, 10, 60, true),
         // MEDIO 3: generar QR del POS reserva stock; frena ráfagas por IP (va después de /pago/: gana el primero)

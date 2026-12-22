@@ -39,7 +39,7 @@ public class EncargoFotoService {
     static final String NUEVO = "PENDIENTE";
     static final String EN_GESTION = "EN_BUSQUEDA";
     /** Mismos estados que ya entiende «Mis solicitudes» del comprador. */
-    private static final Set<String> RESUELTOS = Set.of("ENCONTRADO", "NO_ENCONTRADO", "CANCELADO");
+    private static final Set<String> RESUELTOS = SolicitudServicio.RESUELTOS;
     private static final Map<String, Set<String>> FILTROS = Map.of(
         "nuevo", Set.of(NUEVO),
         "gestion", Set.of(EN_GESTION),
@@ -55,11 +55,13 @@ public class EncargoFotoService {
     private final SolicitudServicioFotos fotos;
     private final TextModerationService moderacion;
     private final RateLimiter limiter;
+    private final EncargoFotoAvisoAdmin avisoAdmin;
 
     public EncargoFotoService(EncargoFotoConfig config, EncargoFotoAlmacen almacen, EncargoFotoNegocios negocios,
                               EncargoFotoCorreo correo, SolicitudServicioRepository solicitudes,
                               UsuarioRepository usuarios, SolicitudServicioFotos fotos,
-                              TextModerationService moderacion, RateLimiter limiter) {
+                              TextModerationService moderacion, RateLimiter limiter,
+                              EncargoFotoAvisoAdmin avisoAdmin) {
         this.config = config;
         this.almacen = almacen;
         this.negocios = negocios;
@@ -69,6 +71,7 @@ public class EncargoFotoService {
         this.fotos = fotos;
         this.moderacion = moderacion;
         this.limiter = limiter;
+        this.avisoAdmin = avisoAdmin;
     }
 
     /** 404 con el interruptor apagado, para que la función no se note desde afuera. */
@@ -101,7 +104,9 @@ public class EncargoFotoService {
         s.setFotosUrls(datos.foto() == null ? null : "[\"" + datos.foto() + "\"]");
         s.setConsentimientoEn(LocalDateTime.now(Constants.ZONA_CR));
         s.setAutorizaAvisar(!elegidos.isEmpty());
-        return almacen.crear(s, elegidos).getId();
+        Long id = almacen.crear(s, elegidos).getId();
+        avisoAdmin.nuevo(id);
+        return id;
     }
 
     private void exigirCupo(Usuario usuario, String llaveIp) {

@@ -5433,3 +5433,8 @@ CREATE TABLE IF NOT EXISTS hot_click_encargo_foto_aviso_tb (
     enviado_en      TIMESTAMP,
     CONSTRAINT uq_encargo_foto_aviso UNIQUE (fk_id_solicitud, fk_id_empresa)
 );
+
+-- V304: fecha de cierre de la solicitud, para los plazos de conservación de los encargos por foto.
+ALTER TABLE hot_click_solicitud_servicio_tb ADD COLUMN IF NOT EXISTS resuelto_en TIMESTAMP;
+UPDATE hot_click_solicitud_servicio_tb SET resuelto_en = NOW()
+ WHERE resuelto_en IS NULL AND estado IN ('ENCONTRADO', 'NO_ENCONTRADO', 'CANCELADO');

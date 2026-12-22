@@ -92,6 +92,28 @@ class SolicitudServicioFotosTest {
         assertThat(fotos.firmarFotos(null, true)).isNull();
     }
 
+    @Test
+    @DisplayName("al borrar: privada y pública vieja sí; rechazada por el filtro, URL ajena y otra carpeta no")
+    void eliminarFotos() {
+        String otra = "223e4567-e89b-12d3-a456-426614174000.png";
+        ImagenModerada rechazada = new ImagenModerada();
+        rechazada.setEstado(ImagenModerada.RECHAZADA);
+        when(moderacion.porClavePrivada(SolicitudServicioFotos.CARPETA + "/" + otra)).thenReturn(Optional.of(rechazada));
+        when(storage.claveDeUrlPublica("https://bucket.test/Servicios/Solicitudes/a.jpg")).thenReturn("Servicios/Solicitudes/a.jpg");
+        when(storage.claveDeUrlPublica("https://bucket.test/productos/b.jpg")).thenReturn("productos/b.jpg");
+
+        fotos.eliminarFotos("[\"/api/servicios/fotos/" + NOMBRE + "\",\"/api/servicios/fotos/" + otra
+            + "\",\"https://bucket.test/Servicios/Solicitudes/a.jpg\",\"https://bucket.test/productos/b.jpg\",\"https://otro.test/c.jpg\"]");
+        fotos.eliminarFotos(null);
+        fotos.eliminarFotos("no es json");
+
+        verify(storage, times(1)).eliminarPrivado(anyString());
+        verify(storage).eliminarPrivado(SolicitudServicioFotos.CARPETA + "/" + NOMBRE);
+        verify(moderacion).olvidarPrivada(SolicitudServicioFotos.CARPETA + "/" + NOMBRE);
+        verify(storage, times(1)).eliminarPublico(anyString());
+        verify(storage).eliminarPublico("Servicios/Solicitudes/a.jpg");
+    }
+
     private static Map<String, String> query(String url) {
         Map<String, String> m = new HashMap<>();
         for (String par : URI.create(url).getRawQuery().split("&")) {

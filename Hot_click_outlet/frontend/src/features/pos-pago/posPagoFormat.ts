@@ -68,6 +68,19 @@ export function fechaComprobante(iso: string | null | undefined): string {
   return `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}`
 }
 
+/** Formato de correo que acepta el recibo; la regla final la aplica el servidor. */
+export function correoValido(correo: string): boolean {
+  const limpio = correo.trim()
+  return limpio.length <= 150 && /^[^@\s<>"',;]{1,64}@[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63}){1,4}$/i.test(limpio)
+}
+
+/** Qué mostrar cuando el envío del recibo falla, según la respuesta del servidor. */
+export function falloRecibo(error: unknown): 'invalido' | 'yaEnviado' | 'error' {
+  const r = (error as { response?: { status?: number; data?: { estado?: string } } } | null)?.response
+  if (r?.status === 400) return 'invalido'
+  return r?.data?.estado === 'YA_ENVIADO' ? 'yaEnviado' : 'error'
+}
+
 /**
  * Minutos que dura un cobro por QR si la respuesta no los trae (la vista «vencido» puede
  * llegar sin info). Debe ser igual a `PosQrSessionService.VIGENCIA_MINUTOS`; lo vigila

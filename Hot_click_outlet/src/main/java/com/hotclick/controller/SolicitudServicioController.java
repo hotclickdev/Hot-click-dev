@@ -6,21 +6,25 @@ import com.hotclick.dto.ResponseDTO;
 import com.hotclick.model.SolicitudServicio;
 import com.hotclick.repository.SolicitudServicioRepository;
 import com.hotclick.repository.UsuarioRepository;
+import com.hotclick.service.solicitud.SolicitudServicioAdmin;
 import com.hotclick.service.solicitud.SolicitudServicioFotos;
 import com.hotclick.service.TurnstileFormGuard;
+import com.hotclick.service.encargofoto.EncargoFotoAvisoAdmin;
 import com.hotclick.service.solicitud.SolicitudServicioEntrada;
+import com.hotclick.utils.Constants;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 @RestController
@@ -33,6 +37,8 @@ public class SolicitudServicioController {
     @Autowired private UsuarioRepository usuarioRepo;
     @Autowired private SolicitudServicioFotos fotos;
     @Autowired private TurnstileFormGuard turnstileFormGuard;
+    @Autowired private EncargoFotoAvisoAdmin avisoAdmin;
+    @Autowired private SolicitudServicioAdmin solicitudAdmin;
 
     /** Subir foto para una solicitud — devuelve una referencia privada (ver SolicitudServicioFotos) */
     /*
@@ -85,12 +91,19 @@ public class SolicitudServicioController {
             s.setNombreContacto(datos.nombre());
             s.setTelefonoContacto(datos.telefono());
 
+            if (datos.porFoto()) {
+                // Misma bandeja que los encargos (/plataforma/operacion/encargos), con el permiso ya validado.
+                s.setOrigen(SolicitudServicio.ORIGEN_FOTO);
+                s.setConsentimientoEn(LocalDateTime.now(Constants.ZONA_CR));
+            }
+
             SolicitudServicio guardada = solicitudRepo.save(s);
+            if (datos.porFoto()) avisoAdmin.nuevo(guardada.getId());
             return ResponseEntity.ok(ResponseDTO.success("Solicitud enviada con éxito", guardada));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
         } catch (Exception e) {
-            log.error("[servicios] No se pudo crear la solicitud: {}", e.getMessage());
+            log.error("[servicios] No se pudo crear la solicitud: {}", e.getClass().getSimpleName()); // el mensaje puede traer datos del comprador
             return ResponseEntity.badRequest().body(ResponseDTO.error("No se pudo enviar la solicitud"));
         }
     }
@@ -161,29 +174,26 @@ public class SolicitudServicioController {
 
     /** Cambiar estado — admin */
     @PutMapping("/{id}/estado")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ResponseDTO> cambiarEstado(
             @PathVariable Long id,
             @RequestBody Map<String, String> body) {
         try {
-            SolicitudServicio s = solicitudRepo.findById(id)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Solicitud", id));
-            String nuevoEstado = body.get("estado");
-            if (nuevoEstado == null || nuevoEstado.isBlank())
-                return ResponseEntity.badRequest().body(ResponseDTO.error("Estado requerido"));
-            s.setEstado(nuevoEstado.toUpperCase(Locale.ROOT));
-            if (body.containsKey("notasAdmin")) s.setNotasAdmin(body.get("notasAdmin"));
-            solicitudRepo.save(s);
-            return ResponseEntity.ok(ResponseDTO.success("Estado actualizado", s));
+            return ResponseEntity.ok(ResponseDTO.success("Estado actualizado", solicitudAdmin.cambiarEstado(id, body)));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error("Error: " + e.getMessage()));
         }
     }
 
-    /** Eliminar solicitud — admin */
+    /** Eliminar solicitud y sus fotos — admin. Si la foto no se pudo borrar, la solicitud se queda para reintentar. */
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ResponseDTO> eliminar(@PathVariable Long id) {
         try {
-            solicitudRepo.deleteById(id);
+            if (!solicitudAdmin.eliminar(id)) {
+                return ResponseEntity.status(503)
+                    .body(ResponseDTO.error("No se pudo borrar la foto. La solicitud sigue guardada: probá de nuevo."));
+            }
             return ResponseEntity.ok(ResponseDTO.success("Solicitud eliminada", null));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error("Error: " + e.getMessage()));

@@ -4,6 +4,7 @@ import com.hotclick.utils.Constants;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.Set;
 
 @Entity
 @Table(name = "hot_click_solicitud_servicio_tb")
@@ -11,6 +12,13 @@ public class SolicitudServicio {
 
     /** Origen de las solicitudes que nacen en /buscar/foto. */
     public static final String ORIGEN_FOTO = "FOTO";
+
+    /** Estados que cierran una solicitud: desde ese momento corre el plazo de conservación. */
+    public static final Set<String> RESUELTOS = Set.of("ENCONTRADO", "NO_ENCONTRADO", "CANCELADO");
+
+    /** Todos los estados válidos. Con otro valor la solicitud sale de la bandeja y no le corre ningún plazo. */
+    public static final Set<String> ESTADOS =
+        Set.of("PENDIENTE", "EN_BUSQUEDA", "ENCONTRADO", "NO_ENCONTRADO", "CANCELADO");
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -77,6 +85,13 @@ public class SolicitudServicio {
     @Column(name = "autoriza_avisar")
     private Boolean autorizaAvisar;
 
+    /** V304: cuándo se cerró. Null mientras siga abierta o si se reabre. */
+    @JsonIgnore
+    @Column(name = "resuelto_en")
+    private LocalDateTime resueltoEn;
+
+    public LocalDateTime getResueltoEn() { return resueltoEn; }
+
     public String getOrigen() { return origen; }
     public void setOrigen(String origen) { this.origen = origen; }
 
@@ -120,7 +135,15 @@ public class SolicitudServicio {
     public void setFotosUrls(String fotosUrls) { this.fotosUrls = fotosUrls; }
 
     public String getEstado() { return estado; }
-    public void setEstado(String estado) { this.estado = estado; }
+    /** Cambia el estado y mantiene {@code resueltoEn}: se fija al cerrar, no se mueve entre cierres y se borra al reabrir. */
+    public void setEstado(String estado) {
+        this.estado = estado;
+        if (estado == null || !RESUELTOS.contains(estado)) {
+            this.resueltoEn = null;
+        } else if (this.resueltoEn == null) {
+            this.resueltoEn = LocalDateTime.now(Constants.ZONA_CR);
+        }
+    }
 
     public String getNotasAdmin() { return notasAdmin; }
     public void setNotasAdmin(String notasAdmin) { this.notasAdmin = notasAdmin; }

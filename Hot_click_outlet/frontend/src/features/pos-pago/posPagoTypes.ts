@@ -43,6 +43,8 @@ export type QrComprobante = {
   items?: QrPagoItem[]
   fechaPago?: string | null
   referencia?: string
+  /** El servidor puede mandar el recibo por correo (interruptor, apagado por defecto). */
+  reciboPorCorreo?: boolean
 }
 
 export type PosPagoVista =

@@ -42,6 +42,7 @@ export class SolicitudFotoError extends Error {
 /**
  * Manda la solicitud desde la búsqueda por foto, sin pasar por Servicios HOT.
  * La foto de la búsqueda se adjunta para que quien la atienda vea el producto.
+ * Solo se llama con la casilla de permiso marcada: el servidor rechaza la solicitud sin `aceptaPrivacidad`.
  */
 export async function enviarSolicitudDesdeFoto(
   archivo: File,
@@ -61,6 +62,7 @@ export async function enviarSolicitudDesdeFoto(
     nombreContacto: nombre ?? '',
     ...(telefono ? { telefonoContacto: telefono } : {}),
     fotosUrls: JSON.stringify([url]),
+    aceptaPrivacidad: 'true',
     ...(turnstileToken ? { turnstileToken } : {}),
   })
 }

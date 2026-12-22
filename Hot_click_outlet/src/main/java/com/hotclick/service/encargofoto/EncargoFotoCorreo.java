@@ -8,7 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-/** Correos de los encargos. Los dispara siempre el administrador; en el log solo va el número de encargo. */
+/** Correos de los encargos. En el log solo va el número de encargo. */
 @Component
 public class EncargoFotoCorreo {
 
@@ -49,6 +49,17 @@ public class EncargoFotoCorreo {
             + layout.cta(layout.urlSitio("/admin"), "Ir a mi panel")
             + layout.footer(EmailLayoutHelper.PREGUNTA_DUDAS);
         return enviar(destino, "Un comprador busca un producto (encargo #" + encargo.getId() + ")", html, encargo.getId());
+    }
+
+    /** Aviso interno de que entró un encargo. Sin datos del comprador. */
+    public boolean avisarAdmin(String destino, Long encargoId) {
+        String html = layout.abrirHtml()
+            + layout.header("Entró un encargo por foto", "Encargo #" + encargoId)
+            + layout.abrirCuerpo()
+            + parrafo("El pedido, el contacto y la foto están en la bandeja de encargos.")
+            + layout.cta(layout.urlSitio("/plataforma/operacion/encargos"), "Ver la bandeja")
+            + layout.footer(EmailLayoutHelper.PREGUNTA_DUDAS);
+        return enviar(destino, "Encargo por foto #" + encargoId, html, encargoId);
     }
 
     private boolean enviar(String destino, String asunto, String html, Long encargoId) {
