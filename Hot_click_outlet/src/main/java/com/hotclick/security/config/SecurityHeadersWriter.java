@@ -14,6 +14,7 @@ import org.springframework.security.web.header.HeaderWriter;
  * Clerk (ingreso con Google): con la protección contra bots activa, clerk-js carga el CAPTCHA de Cloudflare
  * (script + iframe de challenges.cloudflare.com) y los hosts de protección de Clerk (*.protect.clerk.com).
  * Sin ellos la CSP los bloquea y /sso-callback queda en «Verificando identidad…» para siempre.
+ * Cámara: solo el propio origen, para el escáner de la caja; los iframes de terceros no la reciben.
  */
 final class SecurityHeadersWriter {
 
@@ -25,7 +26,7 @@ final class SecurityHeadersWriter {
     static HeaderWriter create(String s3PublicUrl) {
         return (req, res) -> {
             res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-            res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(self)");
+            res.setHeader("Permissions-Policy", "camera=(self), microphone=(), geolocation=(self)");
             res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
             res.setHeader("Content-Security-Policy",
                 "default-src 'self'; " +
