@@ -8,7 +8,7 @@ import { payloadAuth } from './seller-wizard-helpers'
 
 test.use(process.env.CI ? {} : { channel: 'chrome' })
 
-const TOKEN = 'invitacion-de-prueba-0001'
+const CODIGO_INVITACION = 'invitacion-de-prueba'
 const CORREO = 'invitada@hotclick.test'
 
 async function preparar(page: Page, cuentaExiste: boolean, sesionCorreo?: string) {
@@ -26,7 +26,7 @@ async function preparar(page: Page, cuentaExiste: boolean, sesionCorreo?: string
     localStorage.setItem('hotclick-cookie-consent', JSON.stringify({ analytics: false, functional: true, timestamp: Date.now() }))
     if (sesion) localStorage.setItem('hotclick-auth', JSON.stringify(sesion))
   }, sesionCorreo ? { ...auth, state: { ...auth.state, userEmail: sesionCorreo } } : null)
-  await page.goto(`/equipo/invitacion#t=${TOKEN}`, { waitUntil: 'domcontentloaded' })
+  await page.goto(`/equipo/invitacion#t=${CODIGO_INVITACION}`, { waitUntil: 'domcontentloaded' })
   return envios
 }
 
@@ -40,7 +40,7 @@ test('cuenta nueva: ve el negocio, define la contraseña y queda en el equipo', 
   await page.getByRole('button', { name: 'Definir contraseña y aceptar' }).click()
   await expect(page.getByText('Listo: ya sos parte del equipo.')).toBeVisible()
   expect(envios.at(-1)).toEqual({
-    ruta: '/api/auth/equipo-invitacion/aceptar-cuenta-nueva', cuerpo: { token: TOKEN, contrasena },
+    ruta: '/api/auth/equipo-invitacion/aceptar-cuenta-nueva', cuerpo: { token: CODIGO_INVITACION, contrasena },
   })
 })
 
@@ -48,7 +48,7 @@ test('cuenta existente con su sesión abierta: acepta con un botón', async ({ p
   const envios = await preparar(page, true, CORREO)
   await page.getByRole('button', { name: 'Aceptar invitación' }).click()
   await expect(page.getByText('Listo: ya sos parte del equipo.')).toBeVisible()
-  expect(envios.at(-1)).toEqual({ ruta: '/api/equipo-invitaciones/aceptar', cuerpo: { token: TOKEN } })
+  expect(envios.at(-1)).toEqual({ ruta: '/api/equipo-invitaciones/aceptar', cuerpo: { token: CODIGO_INVITACION } })
 })
 
 test('cuenta existente sin sesión: la manda a iniciar sesión', async ({ page }) => {
