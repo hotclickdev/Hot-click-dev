@@ -76,10 +76,11 @@ public class NegocioEmailBuilder {
     public String buildInvitacionMiembro(String correo, String nombre, String rolEnEmpresa,
                                          String nombreEmpresa, boolean cuentaNueva, String token) {
         String rolLabel = switch (rolEnEmpresa) {
-            case "EDITOR" -> "Editor — puede editar productos y pedidos";
-            case "LECTOR" -> "Lector — solo visualización";
-            case "ADMIN"  -> "Admin — acceso completo";
-            case "CAJERO" -> "Cajero — solo opera el punto de venta";
+            // Mismos nombres y alcances que la pantalla «Mi Equipo» (claves equipoRoles.* del frontend).
+            case "EDITOR" -> "Empleado: vende en la caja, atiende pedidos y maneja productos y stock";
+            case "LECTOR" -> "Empleado · solo lectura: mira pedidos, productos y stock sin cambiar nada";
+            case "ADMIN"  -> "Empleado · administrador: lo mismo que un Empleado y además cambia la visibilidad de la tienda";
+            case "CAJERO" -> "Empleado · solo caja: solo cobra en la caja (POS)";
             default -> rolEnEmpresa;
         };
 
