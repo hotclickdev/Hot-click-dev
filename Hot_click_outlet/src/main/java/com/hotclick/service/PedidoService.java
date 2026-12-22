@@ -57,6 +57,7 @@ public class PedidoService {
     @Autowired private PedidoDespachoVerificador despachoVerificador;
     @Autowired private com.hotclick.service.payment.StockReservationService stockReservationService;
     @Autowired private com.hotclick.service.pedido.PedidoManualEntregaStockService manualEntregaStock;
+    @Autowired private com.hotclick.service.reembolso.ReembolsoStockService reposicionStock;
     @org.springframework.context.annotation.Lazy @Autowired
     private com.hotclick.service.payment.PaymentUserCancellationService pagoCancelacion;
     // Dependencia OBLIGATORIA: @PersistenceContext hace fallar el arranque si no hay EntityManagerFactory. La fase sin
@@ -193,7 +194,7 @@ public class PedidoService {
         // MED-2: cobro manual sin stock → el pedido queda en revisión (no se despacha ni se entrega).
         if (sobreventa) nuevoEstado = Constants.PEDIDO_REVISION_SOBREVENTA;
         // CMP-1: cancelar un pedido que todavía no pagó devuelve sus unidades reservadas.
-        // (Un pedido PAGADO ya consumió stockActual; su reposición es otra decisión.)
+        // Si ya había pagado, consumió stockActual: se repone más abajo (F3b-012).
         boolean liberarReserva = Constants.PEDIDO_CANCELADO.equals(nuevoEstado) && !mismoEstado
             && RESERVA_ACTIVA.contains(estadoActual);
         // QA MEDIO: cancelar desde el panel cierra antes el link/intent ONVO (fail-closed, 409 si no se confirma).
@@ -208,6 +209,10 @@ public class PedidoService {
             // fix2: el pedido ya está bloqueado (FOR UPDATE) y, si hubo pago, el pago antes que él. Un solo lock de
             // productos ordenado, sin catch por línea. Solo ESTE pedido (no se amplía la cancelación al grupo).
             stockReservationService.liberarReservasDeGrupoBloqueado(List.of(pedido));
+        }
+        // F3b-012: cancelar un pedido ya pagado (todavía no despachado) devuelve sus unidades, una sola vez.
+        if (Constants.PEDIDO_CANCELADO.equals(nuevoEstado) && !RESERVA_ACTIVA.contains(estadoActual)) {
+            reposicionStock.reponerPorCancelacion(this, pedido, operadorActual());
         }
         // P-07: pedido manual entregado → descuenta stock una sola vez (idempotente por stockDescontadoEn).
         if (Constants.PEDIDO_ENTREGADO.equals(nuevoEstado) && !mismoEstado) {

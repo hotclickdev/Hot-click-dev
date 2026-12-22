@@ -51,6 +51,10 @@ class PedidoServiceTest {
     @Mock private com.hotclick.service.payment.PaymentUserCancellationService pagoCancelacion;
     @Mock private com.hotclick.security.CompanyScope companyScope; // Seguridad #343: no admin de plataforma
 
+    @Mock private com.hotclick.service.stock.StockMovimientoSupport movimientoStock;
+    /** Servicio real sobre el repositorio simulado: la prueba mira las unidades del producto, no solo la llamada. */
+    private com.hotclick.service.reembolso.ReembolsoStockService reposicionStock;
+
     @InjectMocks private PedidoManualFactory         pedidoManualFactory;
     @InjectMocks private PedidoNotificacionAppender  pedidoNotificacionAppender;
     @InjectMocks private PedidoDetailMapper          pedidoDetailMapper;
@@ -64,6 +68,7 @@ class PedidoServiceTest {
     @BeforeEach
     void setUp() {
         service = new PedidoService();
+        reposicionStock = new com.hotclick.service.reembolso.ReembolsoStockService(productoRepository, movimientoStock);
         ReflectionTestUtils.setField(service, "pedidoRepository", pedidoRepository);
         ReflectionTestUtils.setField(service, "notificacionEmailService", notificacionEmailService);
         ReflectionTestUtils.setField(service, "pedidoManualFactory", pedidoManualFactory);
@@ -72,6 +77,7 @@ class PedidoServiceTest {
         ReflectionTestUtils.setField(service, "pedidoPagoManualService", pedidoPagoManualService);
         ReflectionTestUtils.setField(service, "stockReservationService", stockReservationService);
         ReflectionTestUtils.setField(service, "manualEntregaStock", manualEntregaStock);
+        ReflectionTestUtils.setField(service, "reposicionStock", reposicionStock);
         ReflectionTestUtils.setField(service, "pagoCancelacion", pagoCancelacion);
         ReflectionTestUtils.setField(service, "despachoVerificador", new PedidoDespachoVerificador(pedidoGrupoService));
         // Por defecto el pedido tiene un Pago CAPTURADO; los tests de "sin pago" lo cambian.
@@ -745,6 +751,50 @@ class PedidoServiceTest {
         // fix2: un solo lock de productos ordenado (solo ESTE pedido), no liberarReservas por línea.
         verify(stockReservationService).liberarReservasDeGrupoBloqueado(List.of(pedido));
         verify(stockReservationService, never()).liberarReservas(any());
+    }
+
+    private Pedido pedidoConDosUnidades(String estado, boolean consumioStock) {
+        Pedido pedido = buildPedido(estado);
+        PedidoItem item = new PedidoItem();
+        item.setProducto(testProducto);
+        item.setCantidad(2);
+        pedido.getItems().add(item);
+        if (consumioStock) pedido.setStockDescontadoEn(java.time.LocalDateTime.now());
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+        return pedido;
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"PAGADO", "CONFIRMADO", "PREPARANDO"})
+    @DisplayName("F3b-012 | cancelar un pedido pagado devuelve sus unidades una sola vez, aunque después se reembolse")
+    void cancelarPagadoDevuelveStock(String estado) {
+        Pedido pedido = pedidoConDosUnidades(estado, true);
+        when(productoRepository.findAllByIdsForUpdate(List.of(10L))).thenReturn(List.of(testProducto));
+        when(movimientoStock.buildMovimiento(any(), any(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), any(), any()))
+            .thenReturn(new MovimientoStock());
+
+        service.cambiarEstado(1L, Constants.PEDIDO_CANCELADO, null);
+
+        assertThat(testProducto.getStockActual()).isEqualTo(7);
+        assertThat(pedido.getStockRepuestoEn()).isNotNull();
+        verify(movimientoStock).guardarLote(argThat(lote -> lote.size() == 1
+            && lote.get(0).getNotas().equals("Cancelación del pedido ORD-TEST-001")));
+        verify(stockReservationService, never()).liberarReservasDeGrupoBloqueado(any());
+
+        assertThat(reposicionStock.reponerSiCorresponde(this, pedido, "reembolso")).isFalse();
+        assertThat(testProducto.getStockActual()).isEqualTo(7);
+    }
+
+    @Test
+    @DisplayName("F3b-012 | si el pedido nunca descontó stock, o seguía sin pagar, cancelar no suma unidades")
+    void cancelarSinConsumoNoSumaStock() {
+        pedidoConDosUnidades(Constants.PEDIDO_PAGADO, false);
+        service.cambiarEstado(1L, Constants.PEDIDO_CANCELADO, null);
+        pedidoConDosUnidades(Constants.PEDIDO_PENDIENTE, false);
+        service.cambiarEstado(1L, Constants.PEDIDO_CANCELADO, null);
+        assertThat(testProducto.getStockActual()).isEqualTo(5);
+        verify(movimientoStock, never()).guardarLote(any());
     }
 
     @Test
