@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { aplicarSwTrasLogin, crearLimitadorChequeo, debeAplicarTrasLogin, debeAutoActualizar, marcarActualizacionEnEspera, VENTANA_ANTIBUCLE_MS, debeMostrarAvisoSw, INTERVALO_MIN_CHEQUEO_MS, posponerAvisoSw, POSPONER_AVISO_MS } from './swUpdate'
+import { aplicarSwTrasLogin, crearLimitadorChequeo, ESPERA_MAX_INACTIVIDAD_MS, trasCargaInactiva, debeAplicarTrasLogin, debeAutoActualizar, marcarActualizacionEnEspera, VENTANA_ANTIBUCLE_MS, debeMostrarAvisoSw, INTERVALO_MIN_CHEQUEO_MS, posponerAvisoSw, POSPONER_AVISO_MS } from './swUpdate'
 
 describe('SW · auto-actualización solo para visitantes sin sesión', () => {
   it('visitante sin sesión en rutas de vitrina: se actualiza solo', () => {
@@ -97,5 +97,55 @@ describe('aplicar SW tras login (regresión: con sesión el precache viejo nunca
     expect(flujo).toMatch(/navigate\(destino, \{ replace: true \}\)\s*\n\s*setTimeout\(\(\) => \{ aplicarSwTrasLogin\(\) \}/)
     const main = readFileSync(resolve(__dirname, '../main.tsx'), 'utf8')
     expect(main).toContain('marcarActualizacionEnEspera()')
+  })
+})
+
+describe('SW · registro después de la primera carga (F4-006)', () => {
+  function ventana(readyState: DocumentReadyState, conIdle = true) {
+    const oyentes: Array<() => void> = []
+    const idle = vi.fn((cb: () => void) => { cb(); return 1 })
+    const timeout = vi.fn((cb: () => void) => { cb() })
+    return {
+      oyentes, idle, timeout,
+      win: {
+        document: { readyState },
+        addEventListener: (tipo: string, cb: () => void) => { if (tipo === 'load') oyentes.push(cb) },
+        requestIdleCallback: conIdle ? idle : undefined,
+        setTimeout: timeout,
+      },
+    }
+  }
+
+  it('con la página aún cargando espera a load y después a la inactividad, con tope', () => {
+    const { win, oyentes, idle } = ventana('loading')
+    const fn = vi.fn()
+    trasCargaInactiva(fn, win)
+    expect(fn).not.toHaveBeenCalled()
+    expect(oyentes).toHaveLength(1)
+    oyentes[0]()
+    expect(idle).toHaveBeenCalledWith(fn, { timeout: ESPERA_MAX_INACTIVIDAD_MS })
+    expect(fn).toHaveBeenCalledTimes(1)
+  })
+
+  it('si load ya pasó no espera un evento que no va a llegar', () => {
+    const { win, oyentes } = ventana('complete')
+    const fn = vi.fn()
+    trasCargaInactiva(fn, win)
+    expect(oyentes).toHaveLength(0)
+    expect(fn).toHaveBeenCalledTimes(1)
+  })
+
+  it('sin requestIdleCallback (Safari) usa un timeout', () => {
+    const { win, timeout } = ventana('complete', false)
+    const fn = vi.fn()
+    trasCargaInactiva(fn, win)
+    expect(timeout).toHaveBeenCalled()
+    expect(fn).toHaveBeenCalledTimes(1)
+  })
+
+  it('main.tsx registra el SW con trasCargaInactiva y conserva el aviso de versión nueva', () => {
+    const main = readFileSync(resolve(__dirname, '../main.tsx'), 'utf8')
+    expect(main).toContain('trasCargaInactiva(registrarServiceWorker)')
+    expect(main).toContain('onNeedRefresh()')
   })
 })

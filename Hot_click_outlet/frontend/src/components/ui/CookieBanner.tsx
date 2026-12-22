@@ -53,18 +53,12 @@ export default function CookieBanner({ onConsent }: Readonly<{ onConsent?: (cons
     <>
       <AnimatePresence>
         {visible && !hoja && (
-          <motion.div
+          <BarraCookies
             key="banner-cookies"
-            initial={{ y: 40, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 40, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-          >
-            <BarraCookies
-              onConfigurar={() => setHoja(true)}
-              onAceptarTodo={() => guardar(consentDesdeCategorias(true, true))}
-            />
-          </motion.div>
+            animada
+            onConfigurar={() => setHoja(true)}
+            onAceptarTodo={() => guardar(consentDesdeCategorias(true, true))}
+          />
         )}
       </AnimatePresence>
       <HojaPreferenciasCookies
@@ -79,11 +73,23 @@ export default function CookieBanner({ onConsent }: Readonly<{ onConsent?: (cons
   )
 }
 
+/**
+ * Entrada desde abajo. Se anima la propia `section` fija: si la animara un ancestro, su `transform` cambiaría el bloque
+ * contenedor del `fixed` y al terminar el banner saltaría (layout shift ~0.2 en móvil, F5-002).
+ */
+const ANIMACION_BARRA = {
+  initial: { y: 40, opacity: 0 },
+  animate: { y: 0, opacity: 1 },
+  exit: { y: 40, opacity: 0 },
+  transition: { type: 'spring', stiffness: 300, damping: 30 },
+} as const
+
 /** Barra compacta: `cookies.title` + `cookies.moreInfo` y 2 botones de 44 px. Ninguno es rojo. */
-export function BarraCookies({ onConfigurar, onAceptarTodo }: Readonly<{ onConfigurar: () => void; onAceptarTodo: () => void }>) {
+export function BarraCookies({ onConfigurar, onAceptarTodo, animada = false }: Readonly<{ onConfigurar: () => void; onAceptarTodo: () => void; animada?: boolean }>) {
   const { t } = useTranslation()
   return (
-    <section
+    <motion.section
+      {...(animada ? ANIMACION_BARRA : {})}
       aria-label={t('cookies.title')}
       className="fixed inset-x-3 z-[65] mx-auto flex max-w-[480px] flex-col gap-3 rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-3 shadow-[0_8px_24px_rgba(0,0,0,0.12)] sm:inset-x-auto sm:left-6 sm:mx-0 sm:max-w-none sm:flex-row sm:items-center sm:gap-4 sm:py-2 lg:!bottom-6"
       style={{ bottom: BOTTOM_BANNER_COOKIES }}
@@ -100,6 +106,6 @@ export function BarraCookies({ onConfigurar, onAceptarTodo }: Readonly<{ onConfi
           {t('cookies.acceptAll')}
         </button>
       </div>
-    </section>
+    </motion.section>
   )
 }
