@@ -16,6 +16,10 @@ public class SolicitudServicio {
     /** Estados que cierran una solicitud: desde ese momento corre el plazo de conservación. */
     public static final Set<String> RESUELTOS = Set.of("ENCONTRADO", "NO_ENCONTRADO", "CANCELADO");
 
+    /** Todos los estados válidos. Con otro valor la solicitud sale de la bandeja y no le corre ningún plazo. */
+    public static final Set<String> ESTADOS =
+        Set.of("PENDIENTE", "EN_BUSQUEDA", "ENCONTRADO", "NO_ENCONTRADO", "CANCELADO");
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_solicitud_servicio")
