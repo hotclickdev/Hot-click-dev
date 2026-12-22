@@ -4593,7 +4593,7 @@
         "pregunta": "¿Querés ejercer tus derechos ARCO?",
         "plazoFoto": {
           "titulo": "Solicitudes desde la búsqueda por foto:",
-          "texto": "noventa (90) días desde que se resuelven, o ciento ochenta (180) días desde que se reciben si nadie las atendió. La foto se elimina junto con la solicitud."
+          "texto": "por ahora no se eliminan de forma automática; el usuario puede pedir su eliminación en cualquier momento por el canal de contacto. Cuando la eliminación automática esté activa, se borrarán noventa (90) días después de resolverse, o ciento ochenta (180) días después de recibirse si nadie las atendió; las que estén en gestión se conservan hasta resolverse. La foto se elimina junto con la solicitud, salvo las rechazadas por el filtro de imágenes, que se guardan en privado como respaldo de moderación."
         },
         "secciones": {
           "responsable": "Identidad del Responsable",

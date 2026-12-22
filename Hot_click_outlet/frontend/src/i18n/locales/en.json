@@ -4593,7 +4593,7 @@
         "pregunta": "Do you want to exercise your ARCO rights?",
         "plazoFoto": {
           "titulo": "Requests made from photo search:",
-          "texto": "ninety (90) days after they are resolved, or one hundred eighty (180) days after we receive them if nobody handled them. The photo is deleted together with the request."
+          "texto": "for now they are not deleted automatically; you can ask us to delete them at any time through the contact channel. Once automatic deletion is active, they will be deleted ninety (90) days after they are resolved, or one hundred eighty (180) days after we receive them if nobody handled them; requests in progress are kept until they are resolved. The photo is deleted together with the request, except photos rejected by the image filter, which are kept privately as a moderation record."
         },
         "secciones": {
           "responsable": "Identity of the Data Controller",

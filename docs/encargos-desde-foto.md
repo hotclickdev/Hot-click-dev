@@ -45,9 +45,9 @@ Con `hotclick.foto.encargos.avisar-negocios.enabled=true`, además, el comprador
 | Interruptor | Qué hace al encenderlo | Por defecto |
 |---|---|---|
 | `hotclick.foto.encargos.retencion.enabled` | Borra foto y fila a los 90 días de resuelto o a los 180 de creado sin atender (`DataRetentionScheduler`, 2:30 a. m.) | apagado |
-| `hotclick.foto.encargos.avisar-admin.enabled` | Telegram y correo al administrador por cada encargo, solo con el número | apagado |
+| `hotclick.foto.encargos.avisar-admin.enabled` | Telegram y correo al administrador por cada encargo, solo con el número. Necesita también `hotclick.foto.encargos.enabled` | apagado |
 
-La política de privacidad ya publica los plazos de 90 y 180 días: la retención se enciende junto con el despliegue que la publica. Un encargo «En gestión» no tiene plazo y no se borra solo. Las filas cerradas antes de V304 empiezan a contar los 90 días desde la migración.
+La política de privacidad dice que hoy no hay borrado automático y qué plazos van a regir cuando se active. Al encender la retención hay que quitar esa salvedad de `comprador.legal.privacidad.plazoFoto` en los tres idiomas. Cada corrida borra hasta 200 encargos; los que tienen una foto que no se puede borrar no frenan a los demás. Un encargo «En gestión» no tiene plazo y no se borra solo. Las filas cerradas antes de V304 empiezan a contar los 90 días desde la migración.
 
 ## Qué negocios se muestran
 

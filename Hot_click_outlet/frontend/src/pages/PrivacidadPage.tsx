@@ -19,7 +19,10 @@ const privacyJsonLd = {
   dateModified: POLITICAS_ACTUALIZADAS_ISO,
 }
 
-/** Plazo de las solicitudes de /buscar/foto. Mismos días que EncargoFotoRetencion en el backend. */
+/**
+ * Plazo de las solicitudes de /buscar/foto. Mismos días que EncargoFotoRetencion en el backend, que nace apagado: el
+ * texto dice que hoy no hay borrado automático. Al encender la retención hay que cambiarlo en los tres idiomas.
+ */
 function PlazoSolicitudesFoto() {
   const { t } = useTranslation()
   return (

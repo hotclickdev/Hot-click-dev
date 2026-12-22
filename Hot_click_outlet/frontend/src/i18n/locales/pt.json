@@ -4593,7 +4593,7 @@
         "pregunta": "Quer exercer seus direitos ARCO?",
         "plazoFoto": {
           "titulo": "Pedidos feitos pela busca por foto:",
-          "texto": "noventa (90) dias desde que são resolvidos, ou cento e oitenta (180) dias desde que são recebidos se ninguém os atendeu. A foto é apagada junto com o pedido."
+          "texto": "por enquanto não são apagados automaticamente; você pode pedir a exclusão a qualquer momento pelo canal de contato. Quando a exclusão automática estiver ativa, serão apagados noventa (90) dias depois de resolvidos, ou cento e oitenta (180) dias depois de recebidos se ninguém os atendeu; os que estiverem em andamento são mantidos até serem resolvidos. A foto é apagada junto com o pedido, exceto as rejeitadas pelo filtro de imagens, que são guardadas em privado como registro de moderação."
         },
         "secciones": {
           "responsable": "Identidade do Responsável",
