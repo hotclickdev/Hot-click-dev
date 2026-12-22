@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -102,9 +103,59 @@ public class VectorSearchService {
         return priorizarPersonalizados(fused, limit);
     }
 
+    /** Distancia máxima para sugerir el negocio de un producto cercano que no alcanza a ser coincidencia. */
+    static final double FOTO_DISTANCIA_NEGOCIOS = 0.50;
+    private static final int FOTO_CERCANOS = 20;
+
+    /** Producto con su distancia coseno medida; {@code distancia} null si coincidió solo por palabras. */
+    public record ProductoPuntuado(ProductoContexto producto, Double distancia) {
+        /** Similitud 0-100 medida, o null si no se midió. */
+        public Integer similitud() {
+            if (distancia == null) return null;
+            return (int) Math.round(Math.clamp(1 - distancia, 0.0, 1.0) * 100);
+        }
+    }
+
+    /** {@code coincidencias}: lo que se muestra, de más a menos parecido. {@code cercanos}: para sugerir negocios. */
+    public record ResultadoFoto(List<ProductoPuntuado> coincidencias, List<ProductoContexto> cercanos) {}
+
+    /** Búsqueda por foto: un solo embedding, similitud medida y ordenada, más los vecinos lejanos. */
+    public ResultadoFoto buscarParaFoto(Long empresaId, String query, int limit, boolean marketplace) {
+        List<ProductoPuntuado> vecinos = consultarEmbedding(
+            empresaId, query, FOTO_CERCANOS, marketplace, false, FOTO_DISTANCIA_NEGOCIOS);
+        List<ProductoContexto> keywords = buscarPorKeywords(empresaId, query, limit, marketplace, false);
+        return combinarFoto(vecinos, keywords, limit);
+    }
+
+    static ResultadoFoto combinarFoto(List<ProductoPuntuado> vecinos, List<ProductoContexto> keywords, int limit) {
+        Map<Long, ProductoPuntuado> medidos = new LinkedHashMap<>();
+        Map<Long, ProductoPuntuado> elegidos = new LinkedHashMap<>();
+        for (ProductoPuntuado v : vecinos) {
+            medidos.putIfAbsent(v.producto().id(), v);
+            if (v.distancia() <= ChatRankingConstants.CHAT_DISTANCIA_MAXIMA) elegidos.putIfAbsent(v.producto().id(), v);
+        }
+        for (ProductoContexto k : keywords) {
+            elegidos.putIfAbsent(k.id(), medidos.getOrDefault(k.id(), new ProductoPuntuado(k, null)));
+        }
+        List<ProductoPuntuado> coincidencias = elegidos.values().stream()
+            .sorted(Comparator.comparing(ProductoPuntuado::distancia, Comparator.nullsLast(Comparator.naturalOrder())))
+            .limit(limit)
+            .toList();
+        return new ResultadoFoto(coincidencias, vecinos.stream().map(ProductoPuntuado::producto).toList());
+    }
+
     private List<ProductoContexto> buscarPorEmbedding(Long empresaId, String query, int limit,
                                                       boolean marketplace,
                                                       boolean preferirPersonalizado) {
+        return consultarEmbedding(empresaId, query, limit, marketplace, preferirPersonalizado,
+                ChatRankingConstants.CHAT_DISTANCIA_MAXIMA)
+            .stream().map(ProductoPuntuado::producto).toList();
+    }
+
+    private List<ProductoPuntuado> consultarEmbedding(Long empresaId, String query, int limit,
+                                                      boolean marketplace,
+                                                      boolean preferirPersonalizado,
+                                                      double distanciaMaxima) {
         // Sin la tabla de embeddings (dev sin pgvector) no se llama a Voyage: va directo a keywords.
         if (!embeddingRepo.tablaDisponible()) return List.of();
         try {
@@ -115,7 +166,7 @@ public class VectorSearchService {
             CatalogoChatSql.bindEmpresaSiTenant(params, empresaId, marketplace);
             params.add(vectorStr); // SELECT distancia
             params.add(vectorStr); // WHERE distancia
-            params.add(ChatRankingConstants.CHAT_DISTANCIA_MAXIMA);
+            params.add(distanciaMaxima);
             params.add(vectorStr); // ORDER BY
             params.add(limit);
 
@@ -133,7 +184,8 @@ public class VectorSearchService {
                 + "CASE WHEN p.imagen_principal_url IS NOT NULL AND TRIM(p.imagen_principal_url) <> '' THEN 0 ELSE 1 END"
                 + " LIMIT ?";
 
-            List<ProductoContexto> resultados = jdbc.query(sql, (rs, rowNum) -> mapProducto(rs), params.toArray());
+            List<ProductoPuntuado> resultados = jdbc.query(sql,
+                (rs, rowNum) -> new ProductoPuntuado(mapProducto(rs), rs.getDouble("distancia")), params.toArray());
             if (!resultados.isEmpty()) return resultados;
             log.debug("[vector-search] Embedding OK pero sin filas bajo umbral — fallback keyword");
         } catch (Exception e) {

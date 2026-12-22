@@ -174,6 +174,8 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         Map.entry("/api/servicios/fotos",                             new Limit(10,  60)),
         // Crear la solicitud también es público. Sin tope, un clic repetido llena la tabla.
         Map.entry("/api/servicios",                                   new Limit(5,   60)),
+        // Encargo desde la búsqueda por foto (además hay tope diario por usuario o IP en el servicio)
+        Map.entry("/api/public/encargos-foto",                        new Limit(5,   60)),
         Map.entry("/api/public/encargos/imagenes",                    new Limit(10,  60)),
         Map.entry("/api/public/encargos",                             new Limit(5,   60)),
         Map.entry("/api/recolecciones",                               new Limit(10,  60)),
