@@ -45,15 +45,22 @@ public class DirectorioNegociosService {
         int tope = limite == null || limite < 1 ? LIMITE_DEFECTO : Math.min(limite, LIMITE_MAXIMO);
 
         final String q = consulta;
-        return empresaRepository.findNegociosPublicos(PageRequest.of(0, MAX_NEGOCIOS)).stream()
-            .filter(f -> f.getSlug() != null && !f.getSlug().isBlank() && f.getNombre() != null)
-            .filter(f -> f.getProductos() != null && f.getProductos() > 0)
-            .map(DirectorioNegociosService::aDto)
+        return publicos().stream()
             .filter(n -> filtroPlan.isEmpty() || filtroPlan.equals(n.plan()))
             .filter(n -> q.isEmpty() || coincide(n, q))
             .sorted(Comparator.comparingInt((NegocioPublicoDTO n) -> q.isEmpty() ? 0 : rango(n, q))
                 .thenComparing(n -> normalizar(n.nombre())))
             .limit(tope)
+            .toList();
+    }
+
+    /** Todo el directorio (hasta {@link #MAX_NEGOCIOS}): negocios activos, públicos y con productos. */
+    @Transactional(readOnly = true)
+    public List<NegocioPublicoDTO> publicos() {
+        return empresaRepository.findNegociosPublicos(PageRequest.of(0, MAX_NEGOCIOS)).stream()
+            .filter(f -> f.getSlug() != null && !f.getSlug().isBlank() && f.getNombre() != null)
+            .filter(f -> f.getProductos() != null && f.getProductos() > 0)
+            .map(DirectorioNegociosService::aDto)
             .toList();
     }
 
@@ -81,7 +88,7 @@ public class DirectorioNegociosService {
     }
 
     /** Minúsculas, sin tildes y con espacios simples: "Café  Luna" y "cafe luna" coinciden. */
-    static String normalizar(String valor) {
+    public static String normalizar(String valor) {
         if (valor == null) return "";
         String sinTildes = Normalizer.normalize(valor, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
         return sinTildes.toLowerCase(Locale.ROOT).replaceAll("\\s+", " ").trim();

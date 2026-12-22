@@ -1,5 +1,6 @@
 import type { Producto } from '@/types/producto'
 import { accionesSeguras, type AiChatAccion } from '@/components/ai/aiChat/aiChatHelpers'
+import { leerEncargos, type EncargosFoto } from './encargoFoto'
 
 export type ResultadoFoto = {
   id: number | string
@@ -21,6 +22,10 @@ export type RespuestaFoto = {
   limite: LimiteFoto | null
   /** false cuando el servidor no tiene configurado el análisis de imágenes (no es «no está en el catálogo»). */
   analisisDisponible: boolean
+  /** El backend midió que nada es «muy parecido»: hay que decir que son parecidos, no el mismo producto. */
+  bajaConfianza: boolean
+  /** null con los encargos apagados: la página usa la solicitud de siempre. */
+  encargos: EncargosFoto | null
 }
 
 export type LimiteFoto = {
@@ -53,7 +58,15 @@ export function leerRespuestaFoto(data: unknown): RespuestaFoto {
       tienda: texto(p.empresaNombre) || null,
       categoria: texto(p.categoriaNombre) || texto(p.categoria) || null,
     }))
-  return { categoriaDetectada: texto(analisis.categoria), etiquetas, productos, limite: leerLimite(raiz, productos.length), analisisDisponible: raiz.analisisDisponible !== false }
+  return {
+    categoriaDetectada: texto(analisis.categoria),
+    etiquetas,
+    productos,
+    limite: leerLimite(raiz, productos.length),
+    analisisDisponible: raiz.analisisDisponible !== false,
+    bajaConfianza: raiz.confianza === 'BAJA',
+    encargos: leerEncargos(raiz.encargos),
+  }
 }
 
 /** El backend responde 200 con {@code mensaje} + {@code acciones} cuando el cupo diario se agotó (no llamó a Vision). */

@@ -4,6 +4,7 @@ import com.hotclick.rag.dto.ProductoContexto;
 import com.hotclick.rag.service.VectorSearchService;
 import com.hotclick.service.GoogleVisionService;
 import com.hotclick.service.catalogo.MarketplaceCatalogo;
+import com.hotclick.service.encargofoto.EncargoFotoSugerencias;
 import com.hotclick.service.producto.ProductoCatalogQueries;
 import com.hotclick.service.shoppingassistant.AsistenteCuotaDiaria;
 import com.hotclick.service.storage.StorageImageValidator;
@@ -16,29 +17,35 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.*;
-import java.util.stream.IntStream;
 
 /**
  * Búsqueda por imagen del asistente de compras.
- * Extraído bit-idéntico de ShoppingAssistantController — no cambia comportamiento.
+ * La similitud es la que mide el buscador (distancia coseno) o la coincidencia de nombre ({@link SimilitudFoto}),
+ * nunca un número por posición.
  */
 @Component
 public class ShoppingAssistantImageSearchHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ShoppingAssistantImageSearchHandler.class);
 
+    /** Desde esta similitud el resultado es «muy parecido»; por debajo, solo «parecido». */
+    static final int SIMILITUD_ALTA = 80;
+
     private final ShoppingAssistantTenantGuard tenantGuard;
     private final VectorSearchService          vectorSearchService;
     private final GoogleVisionService          visionService;
     private final ProductoCatalogQueries       catalogQueries;
     private final AsistenteCuotaDiaria          cuota;
+    private final EncargoFotoSugerencias       sugerencias;
     private final StorageImageValidator        imageValidator = new StorageImageValidator();
 
     ShoppingAssistantImageSearchHandler(ShoppingAssistantTenantGuard tenantGuard,
                                         VectorSearchService vectorSearchService,
                                         GoogleVisionService visionService,
                                         ProductoCatalogQueries catalogQueries,
-                                        AsistenteCuotaDiaria cuota) {
+                                        AsistenteCuotaDiaria cuota,
+                                        EncargoFotoSugerencias sugerencias) {
+        this.sugerencias         = sugerencias;
         this.cuota               = cuota;
         this.tenantGuard         = tenantGuard;
         this.vectorSearchService = vectorSearchService;
@@ -105,28 +112,16 @@ public class ShoppingAssistantImageSearchHandler {
             return analisisFallido();
         }
 
-        List<ProductoContexto> productos = query.isBlank()
-            ? List.of()
-            : vectorSearchService.buscarSimilares(empresaId, query, 5, marketplace);
+        VectorSearchService.ResultadoFoto encontrados = query.isBlank()
+            ? new VectorSearchService.ResultadoFoto(List.of(), List.of())
+            : vectorSearchService.buscarParaFoto(empresaId, query, 5, marketplace);
+        List<VectorSearchService.ProductoPuntuado> coincidencias = encontrados.coincidencias();
 
         // Tienda y categoría de cada resultado (Figma 27:882): la tienda con la regla pública del catálogo.
         Map<Long, String> tiendas = catalogQueries.tiendasVisibles(
-            productos.stream().map(ProductoContexto::id).filter(Objects::nonNull).toList());
-        List<Map<String, Object>> productosConSim = IntStream.range(0, productos.size())
-            .mapToObj(i -> {
-                ProductoContexto p = productos.get(i);
-                Map<String, Object> m = new LinkedHashMap<>();
-                m.put("id",              p.id());
-                m.put("nombre",          p.nombre());
-                m.put("sku",             p.sku());
-                m.put("precio",          p.precio());
-                m.put("descripcionCorta", p.descripcionCorta());
-                m.put("imagenUrl",       p.imagenUrl());
-                m.put("empresaNombre",   tiendas.get(p.id()));
-                m.put("categoria",       p.categoria());
-                m.put("similarity",      SimilitudFoto.puntaje(vision.etiquetas, p.nombre(), i));
-                return m;
-            })
+            coincidencias.stream().map(c -> c.producto().id()).filter(Objects::nonNull).toList());
+        List<Map<String, Object>> productosConSim = coincidencias.stream()
+            .map(c -> productoJson(c, SimilitudFoto.puntaje(vision.etiquetas, c.producto().nombre(), c.similitud()), tiendas))
             .toList();
 
         Map<String, Object> analisis = new LinkedHashMap<>();
@@ -137,8 +132,14 @@ public class ShoppingAssistantImageSearchHandler {
         result.put("analisis",   analisis);
         result.put("productos",  productosConSim);
         result.put("encontrado", !productosConSim.isEmpty());
+        result.put("confianza",  confianza(productosConSim));
         // Sin clave de Vision la foto nunca se reconoce: el cliente debe decir «no disponible», no «no está en el catálogo».
         result.put("analisisDisponible", visionService.estaConfigurada());
+
+        // Encargo y negocios parecidos: solo en el marketplace y con el interruptor encendido.
+        if (marketplace && sugerencias.habilitadas()) {
+            result.put("encargos", sugerencias.para(query, encontrados.cercanos()));
+        }
 
         log.debug("[img-search] empresa={} etiqueta='{}' resultados={}",
             empresaId, etiquetaPrincipal, productosConSim.size());
@@ -156,6 +157,29 @@ public class ShoppingAssistantImageSearchHandler {
         cuerpo.put("analisisFallo",      true);
         cuerpo.put("message",            "No pudimos analizar la foto, probá de nuevo");
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(cuerpo);
+    }
+
+    /** ALTA si algo es muy parecido de verdad; BAJA si solo hay parecidos; NINGUNA sin resultados. */
+    private static String confianza(List<Map<String, Object>> productos) {
+        if (productos.isEmpty()) return "NINGUNA";
+        boolean alta = productos.stream().anyMatch(p -> p.get("similarity") instanceof Integer s && s >= SIMILITUD_ALTA);
+        return alta ? "ALTA" : "BAJA";
+    }
+
+    private static Map<String, Object> productoJson(VectorSearchService.ProductoPuntuado c, Integer similitud,
+                                                    Map<Long, String> tiendas) {
+        ProductoContexto p = c.producto();
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id",              p.id());
+        m.put("nombre",          p.nombre());
+        m.put("sku",             p.sku());
+        m.put("precio",          p.precio());
+        m.put("descripcionCorta", p.descripcionCorta());
+        m.put("imagenUrl",       p.imagenUrl());
+        m.put("empresaNombre",   tiendas.get(p.id()));
+        m.put("categoria",       p.categoria());
+        m.put("similarity",      similitud);
+        return m;
     }
 
     /**

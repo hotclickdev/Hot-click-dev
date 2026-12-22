@@ -23,7 +23,7 @@ describe('leerRespuestaFoto', () => {
   })
 
   it('tolera una respuesta vacía o rara', () => {
-    expect(leerRespuestaFoto(null)).toEqual({ categoriaDetectada: '', etiquetas: [], productos: [], limite: null, analisisDisponible: true })
+    expect(leerRespuestaFoto(null)).toEqual({ categoriaDetectada: '', etiquetas: [], productos: [], limite: null, analisisDisponible: true, bajaConfianza: false, encargos: null })
   })
 })
 
