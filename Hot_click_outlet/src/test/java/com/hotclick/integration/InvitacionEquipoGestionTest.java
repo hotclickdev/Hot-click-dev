@@ -22,6 +22,10 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -105,6 +109,76 @@ class InvitacionEquipoGestionTest extends BaseIntegrationTest {
         assertThat(estado(delete(BASE + id), empleado)).isEqualTo(403);
         assertThat(estado(post(BASE + id + "/reenviar"), empleado)).isEqualTo(403);
         assertThat(pendiente().getId()).isEqualTo(id);
+    }
+
+    @Test
+    @DisplayName("una sesión de soporte, aun en modo escritura, recibe 403 y la invitación sigue viva")
+    void soporteNoPuede() throws Exception {
+        String soporte = "Bearer " + jwtUtil.generateImpersonationWriteToken(
+            jwtUtil.generateImpersonationToken(adminUser.getCorreo(), adminUser.getId(), Constants.ROL_EMPRENDEDOR,
+                negocio.getId(), negocio.getSlug(), adminUser.getId(), adminUser.getCorreo()),
+            "Prueba de permisos de invitaciones");
+        Long id = pendiente().getId();
+        assertThat(estado(delete(BASE + id), soporte)).isEqualTo(403);
+        assertThat(estado(post(BASE + id + "/reenviar"), soporte)).isEqualTo(403);
+        assertThat(pendiente().getId()).isEqualTo(id);
+    }
+
+    @Test
+    @DisplayName("tope por negocio: invitar y cancelar no devuelve cupo diario; reenviar tampoco pasa y el enlace vivo sigue sirviendo")
+    void topeDiarioPorNegocio() throws Exception {
+        String vigente = tokenInvitacionEnviadoA(CORREO);
+        emitidasYCanceladas(negocio, 19, LocalDateTime.now(Constants.ZONA_CR).minusHours(1)); // con la de setUp: 20
+
+        assertThat(invitar("inv-otra@test.cr", dueno)).isEqualTo(429);
+        assertThat(estado(post(BASE + pendiente().getId() + "/reenviar"), dueno)).isEqualTo(429);
+
+        verify(notificacionEmailService, times(1)).enviarInvitacionMiembro(any(), any(), any(), any(), anyBoolean(), any());
+        assertThat(invitar("inv-otra@test.cr", duenoAjeno)).as("el tope es de cada negocio").isEqualTo(200);
+        assertThat(aceptar(vigente)).isEqualTo(200);
+    }
+
+    @Test
+    @DisplayName("tope por negocio: lo enviado hace más de 24 horas ya no cuenta")
+    void topeDiarioSeRenueva() throws Exception {
+        emitidasYCanceladas(negocio, 30, LocalDateTime.now(Constants.ZONA_CR).minusHours(25));
+        assertThat(invitar("inv-otra@test.cr", dueno)).isEqualTo(200);
+    }
+
+    @Test
+    @DisplayName("tope por destinatario: 3 correos al día sumando reenvíos, y cancelar no lo reinicia; otro correo sí pasa")
+    void topeDiarioPorDestinatario() throws Exception {
+        assertThat(estado(post(BASE + pendiente().getId() + "/reenviar"), dueno)).isEqualTo(200);
+        assertThat(estado(post(BASE + pendiente().getId() + "/reenviar"), dueno)).isEqualTo(200);
+        assertThat(estado(post(BASE + pendiente().getId() + "/reenviar"), dueno)).isEqualTo(429);
+
+        assertThat(estado(delete(BASE + pendiente().getId()), dueno)).isEqualTo(200);
+        assertThat(invitar(CORREO, dueno)).isEqualTo(429);
+        assertThat(invitar(CORREO.toUpperCase(java.util.Locale.ROOT), dueno)).isEqualTo(429);
+        assertThat(invitar("inv-otra@test.cr", dueno)).isEqualTo(200);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"sin-arroba", "a@sinpunto", "con espacio@test.cr", "dos@@test.cr", "a@test.cr,b@test.cr"})
+    @DisplayName("correo mal formado: 400 y no se envía nada")
+    void correoInvalido(String correo) throws Exception {
+        assertThat(invitar(correo, dueno)).isEqualTo(400);
+        assertThat(pendientes()).hasSize(1);
+    }
+
+    private int invitar(String correo, String token) throws Exception {
+        return estado(post("/api/empresa/equipo").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"nombre\":\"Otra Prueba\",\"correo\":\"" + correo + "\"}"), token);
+    }
+
+    /** Invitaciones a direcciones distintas, ya canceladas. */
+    private void emitidasYCanceladas(Empresa e, int cuantas, LocalDateTime cuando) {
+        jdbcTemplate.batchUpdate("""
+            INSERT INTO hot_click_invitacion_equipo_tb
+                (fk_id_empresa, correo, nombre, rol_en_empresa, token_hash, vence_en, revocado_en, fecha_creacion)
+            VALUES (?, ?, 'Previa', 'EDITOR', ?, ?, ?, ?)
+            """, java.util.stream.IntStream.range(0, cuantas).mapToObj(i -> new Object[] {
+                e.getId(), "previa" + i + "@test.cr", "previa-" + i, cuando.plusDays(7), cuando, cuando}).toList());
     }
 
     @Test

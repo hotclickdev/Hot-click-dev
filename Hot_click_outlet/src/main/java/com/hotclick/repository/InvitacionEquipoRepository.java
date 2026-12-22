@@ -22,6 +22,21 @@ public interface InvitacionEquipoRepository extends JpaRepository<InvitacionEqui
     long contarPendientesExcluyendoCorreo(@Param("empresaId") Long empresaId, @Param("correo") String correo,
                                           @Param("ahora") LocalDateTime ahora);
 
+    /**
+     * Invitaciones emitidas por el negocio desde {@code desde}, en cualquier estado: usadas, canceladas y reenviadas
+     * también cuentan (cada fila fue un correo). Cancelar no devuelve cupo diario.
+     */
+    @Query("SELECT COUNT(i) FROM InvitacionEquipo i WHERE i.empresa.id = :empresaId AND i.fechaCreacion > :desde")
+    long contarEmitidasDesde(@Param("empresaId") Long empresaId, @Param("desde") LocalDateTime desde);
+
+    /** Igual que {@link #contarEmitidasDesde}, solo las dirigidas a {@code correo}. */
+    @Query("""
+        SELECT COUNT(i) FROM InvitacionEquipo i
+        WHERE i.empresa.id = :empresaId AND i.correo = :correo AND i.fechaCreacion > :desde
+        """)
+    long contarEmitidasACorreoDesde(@Param("empresaId") Long empresaId, @Param("correo") String correo,
+                                    @Param("desde") LocalDateTime desde);
+
     /** R-019: invitaciones vivas (sin usar, sin revocar, no vencidas) del negocio, la más reciente primero. */
     @Query("""
         SELECT i FROM InvitacionEquipo i WHERE i.empresa.id = :empresaId
