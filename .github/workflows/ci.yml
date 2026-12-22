@@ -251,13 +251,13 @@ jobs:
           rm -f Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.integration.InvitacionEquipoConcurrentePostgresTest.xml
           touch "$RUNNER_TEMP/invitacion-pg-inicio"
 
-      - name: InvitacionEquipoConcurrentePostgresTest (dos aceptaciones simultaneas)
+      - name: InvitacionEquipoConcurrentePostgresTest (aceptar e invitar a la vez)
         if: always()
         run: mvn -f Hot_click_outlet/pom.xml -Dtest=InvitacionEquipoConcurrentePostgresTest test --no-transfer-progress
         env:
           HC_PG_TEST_URL: jdbc:postgresql://127.0.0.1:5432/hotclick_qa_alta?user=hotclick_qa&password=hotclick_qa
 
-      - name: "Gate invitacion PG: corrio, fresco, 1 caso, 0 skipped/fallos/errores"
+      - name: "Gate invitacion PG: corrio, fresco, 2 casos, 0 skipped/fallos/errores"
         if: always()
         run: python3 scripts/ci/invitacion-concurrente-pg-surefire.py Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.integration.InvitacionEquipoConcurrentePostgresTest.xml "$RUNNER_TEMP/invitacion-pg-inicio"
 
