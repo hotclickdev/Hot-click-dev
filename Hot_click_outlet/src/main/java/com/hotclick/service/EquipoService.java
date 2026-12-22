@@ -106,6 +106,40 @@ public class EquipoService {
             existente.isEmpty() || !esActiva(existente.get()), token);
     }
 
+    /**
+     * Reenvía una invitación pendiente de {@code empresaId} con los datos guardados. Del token solo existe el hash, así
+     * que se emite otro y el anterior queda revocado (lo hace {@link #invitar}, con sus mismas reglas y cupo). Id
+     * ajeno, usado, revocado o vencido: el mismo 404. El negocio se bloquea antes de leer la invitación para que una
+     * revocación simultánea no reviva.
+     */
+    @Transactional
+    public void reenviarInvitacion(Long invitacionId, Long empresaId, Long invitaUsuarioId) {
+        bloquearNegocio(empresaId);
+        InvitacionEquipo i = invitacionRepository
+            .findPendiente(invitacionId, empresaId, LocalDateTime.now(Constants.ZONA_CR))
+            .orElseThrow(EquipoService::invitacionNoEncontrada);
+        invitar(empresaId, i.getNombre(), i.getCorreo(), i.getTelefono(), i.getRolEnEmpresa(), invitaUsuarioId);
+    }
+
+    /** Revoca una invitación pendiente de {@code empresaId}. Id ajeno, usado, revocado o vencido: el mismo 404. */
+    @Transactional
+    public void revocarInvitacion(Long invitacionId, Long empresaId) {
+        bloquearNegocio(empresaId);
+        if (invitacionRepository.revocarPorId(invitacionId, empresaId, LocalDateTime.now(Constants.ZONA_CR)) != 1) {
+            throw invitacionNoEncontrada();
+        }
+    }
+
+    private void bloquearNegocio(Long empresaId) {
+        if (empresaId == null) throw new com.hotclick.exception.EmpresaRequeridaException();
+        empresaRepository.findByIdForUpdate(empresaId)
+            .orElseThrow(() -> new RecursoNoEncontradoException("Empresa no encontrada"));
+    }
+
+    private static RecursoNoEncontradoException invitacionNoEncontrada() {
+        return new RecursoNoEncontradoException("Esta invitación ya no está pendiente");
+    }
+
     private static boolean esActiva(Usuario u) {
         return Integer.valueOf(Constants.ESTADO_ACTIVO).equals(u.getEstado());
     }

@@ -30,6 +30,23 @@ public interface InvitacionEquipoRepository extends JpaRepository<InvitacionEqui
         """)
     List<InvitacionEquipo> listarPendientes(@Param("empresaId") Long empresaId, @Param("ahora") LocalDateTime ahora);
 
+    /** Una invitación viva por id, solo si es de {@code empresaId} (un id de otro negocio no aparece). */
+    @Query("""
+        SELECT i FROM InvitacionEquipo i WHERE i.id = :id AND i.empresa.id = :empresaId
+          AND i.usadoEn IS NULL AND i.revocadoEn IS NULL AND i.venceEn > :ahora
+        """)
+    Optional<InvitacionEquipo> findPendiente(@Param("id") Long id, @Param("empresaId") Long empresaId,
+                                             @Param("ahora") LocalDateTime ahora);
+
+    /** Revoca una invitación viva de {@code empresaId}: 1 si la revocó, 0 si es de otro negocio o ya no está viva. */
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+        UPDATE hot_click_invitacion_equipo_tb SET revocado_en = :ahora
+        WHERE id_invitacion = :id AND fk_id_empresa = :empresaId
+          AND usado_en IS NULL AND revocado_en IS NULL AND vence_en > :ahora
+        """, nativeQuery = true)
+    int revocarPorId(@Param("id") Long id, @Param("empresaId") Long empresaId, @Param("ahora") LocalDateTime ahora);
+
     /** Invalida la invitación viva anterior del mismo correo y negocio (un solo uso vigente). */
     @Modifying(flushAutomatically = true)
     @Query(value = """

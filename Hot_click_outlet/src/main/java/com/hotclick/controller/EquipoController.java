@@ -52,6 +52,24 @@ public class EquipoController {
         return ResponseEntity.ok(ResponseDTO.success("Invitaciones pendientes", equipoService.listarInvitacionesPendientes(empresaId)));
     }
 
+    /** Reenvía una invitación pendiente: enlace nuevo de 7 días; el anterior deja de servir. Solo el propietario. */
+    @PostMapping("/invitaciones/{id}/reenviar")
+    public ResponseEntity<ResponseDTO> reenviarInvitacion(@PathVariable Long id) {
+        ResponseEntity<ResponseDTO> denegado = denegarSiNoEmprendedor("Solo el emprendedor puede reenviar invitaciones");
+        if (denegado != null) return denegado;
+        equipoService.reenviarInvitacion(id, companyScope.getCurrentEmpresaIdOrOwn(), companyScope.getCurrentUserId());
+        return ResponseEntity.ok(ResponseDTO.success(MSG_INVITACION_ENVIADA, null));
+    }
+
+    /** Revoca una invitación pendiente: su enlace deja de servir y libera el cupo. Solo el propietario. */
+    @DeleteMapping("/invitaciones/{id}")
+    public ResponseEntity<ResponseDTO> revocarInvitacion(@PathVariable Long id) {
+        ResponseEntity<ResponseDTO> denegado = denegarSiNoEmprendedor("Solo el emprendedor puede cancelar invitaciones");
+        if (denegado != null) return denegado;
+        equipoService.revocarInvitacion(id, companyScope.getCurrentEmpresaIdOrOwn());
+        return ResponseEntity.ok(ResponseDTO.success("Invitación cancelada", null));
+    }
+
     @PostMapping
     public ResponseEntity<ResponseDTO> invitar(@RequestBody Map<String, String> body) {
         if (CAJERO.equals(body.get("rolEnEmpresa"))) return invitarCajero(body);
