@@ -299,6 +299,11 @@ public class SupabaseStorageService {
         return uploadHelper.leerPrivado(clave, bucket);
     }
 
+    /** Borra un objeto del bucket público. Sin reintentos ni fallback: quien llama decide qué hacer si falla. */
+    public void eliminarPublico(String clave) {
+        uploadHelper.eliminarPrivado(clave, bucket);
+    }
+
     // ── Videos del espacio de contenido ───────────────────────────────────────
     // Un video que el filtro aprobó vive en el bucket público; uno en duda, en el privado hasta que un admin lo apruebe.
 

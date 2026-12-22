@@ -347,6 +347,14 @@ public class ImageModerationService {
         return repo.findFirstByClaveCuarentenaOrderByIdDesc(clave);
     }
 
+    /** La foto privada ya no está en el bucket: la fila del filtro se queda, sin clave que abrir. */
+    public void olvidarPrivada(String clave) {
+        porClavePrivada(clave).ifPresent(fila -> {
+            fila.setClaveCuarentena(null);
+            repo.save(fila);
+        });
+    }
+
     /**
      * True si la clave del bucket público es de una imagen que este sistema subió y registró, y el filtro deja
      * usarla: en modo activo solo APROBADA; en sombra basta con estar registrada (sombra nunca bloquea, pero cada

@@ -3,6 +3,7 @@ import com.hotclick.utils.Constants;
 
 import com.hotclick.repository.IpBloqueadaRepository;
 import com.hotclick.service.EncargoService;
+import com.hotclick.service.encargofoto.EncargoFotoRetencion;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,6 +31,8 @@ import java.time.LocalDateTime;
  *
  *   - hot_click_embudo_sesion_tb:                90 días (sesión anónima del embudo)
  *   - hot_click_contador_consulta_tb:            12 meses (bitácora del Contador IA)
+ *   - hot_click_solicitud_servicio_tb (origen FOTO): 90 días desde que se resolvió, 180 si nadie la atendió;
+ *     borra también la foto. Tiene interruptor propio, ver EncargoFotoRetencion.
  *
  * Corre a las 2:30 AM con ShedLock — solo un pod lo ejecuta en multi-pod.
  * Borra en lotes pequeños (LIMIT 500) para no generar un lock masivo en la tabla.
@@ -45,12 +48,14 @@ public class DataRetentionScheduler {
     private final JdbcTemplate          jdbc;
     private final IpBloqueadaRepository ipBloqueadaRepo;
     private final EncargoService        encargoService;
+    private final EncargoFotoRetencion  encargosFoto;
 
     public DataRetentionScheduler(JdbcTemplate jdbc, IpBloqueadaRepository ipBloqueadaRepo,
-                                  EncargoService encargoService) {
+                                  EncargoService encargoService, EncargoFotoRetencion encargosFoto) {
         this.jdbc            = jdbc;
         this.ipBloqueadaRepo = ipBloqueadaRepo;
         this.encargoService  = encargoService;
+        this.encargosFoto    = encargosFoto;
     }
 
     @Scheduled(cron = "0 30 2 * * *")
@@ -72,6 +77,7 @@ public class DataRetentionScheduler {
         total += limpiarEncargosViejos();
         total += limpiarEmbudoSesiones();
         total += limpiarConsultasContador();
+        total += limpiarEncargosFoto();
 
         long ms = System.currentTimeMillis() - inicio;
         if (total > 0) {
@@ -157,6 +163,16 @@ public class DataRetentionScheduler {
             return n;
         } catch (RuntimeException e) {
             log.warn("[retention] contador_consulta: no se pudo limpiar ({})", e.getClass().getSimpleName());
+            return 0;
+        }
+    }
+
+    /** Solicitudes y encargos que nacieron en /buscar/foto, con su foto. */
+    private int limpiarEncargosFoto() {
+        try {
+            return encargosFoto.limpiar();
+        } catch (RuntimeException e) {
+            log.warn("[retention] encargos por foto: no se pudo limpiar ({})", e.getClass().getSimpleName());
             return 0;
         }
     }

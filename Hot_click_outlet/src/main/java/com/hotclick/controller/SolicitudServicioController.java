@@ -8,7 +8,9 @@ import com.hotclick.repository.SolicitudServicioRepository;
 import com.hotclick.repository.UsuarioRepository;
 import com.hotclick.service.solicitud.SolicitudServicioFotos;
 import com.hotclick.service.TurnstileFormGuard;
+import com.hotclick.service.encargofoto.EncargoFotoAvisoAdmin;
 import com.hotclick.service.solicitud.SolicitudServicioEntrada;
+import com.hotclick.utils.Constants;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,6 +21,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -33,6 +36,7 @@ public class SolicitudServicioController {
     @Autowired private UsuarioRepository usuarioRepo;
     @Autowired private SolicitudServicioFotos fotos;
     @Autowired private TurnstileFormGuard turnstileFormGuard;
+    @Autowired private EncargoFotoAvisoAdmin avisoAdmin;
 
     /** Subir foto para una solicitud — devuelve una referencia privada (ver SolicitudServicioFotos) */
     /*
@@ -85,7 +89,14 @@ public class SolicitudServicioController {
             s.setNombreContacto(datos.nombre());
             s.setTelefonoContacto(datos.telefono());
 
+            if (datos.porFoto()) {
+                // Misma bandeja que los encargos (/plataforma/operacion/encargos), con el permiso ya validado.
+                s.setOrigen(SolicitudServicio.ORIGEN_FOTO);
+                s.setConsentimientoEn(LocalDateTime.now(Constants.ZONA_CR));
+            }
+
             SolicitudServicio guardada = solicitudRepo.save(s);
+            if (datos.porFoto()) avisoAdmin.nuevo(guardada.getId());
             return ResponseEntity.ok(ResponseDTO.success("Solicitud enviada con éxito", guardada));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
@@ -179,14 +190,30 @@ public class SolicitudServicioController {
         }
     }
 
-    /** Eliminar solicitud — admin */
+    /** Eliminar solicitud y sus fotos — admin. Si la foto no se pudo borrar, la solicitud se queda para reintentar. */
     @DeleteMapping("/{id}")
     public ResponseEntity<ResponseDTO> eliminar(@PathVariable Long id) {
         try {
+            SolicitudServicio solicitud = solicitudRepo.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Solicitud", id));
+            if (!fotosBorradas(solicitud)) {
+                return ResponseEntity.status(503)
+                    .body(ResponseDTO.error("No se pudo borrar la foto. La solicitud sigue guardada: probá de nuevo."));
+            }
             solicitudRepo.deleteById(id);
             return ResponseEntity.ok(ResponseDTO.success("Solicitud eliminada", null));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error("Error: " + e.getMessage()));
+        }
+    }
+
+    private boolean fotosBorradas(SolicitudServicio solicitud) {
+        try {
+            fotos.eliminarFotos(solicitud.getFotosUrls());
+            return true;
+        } catch (RuntimeException e) {
+            log.warn("[servicios] No se pudo borrar la foto de la solicitud {}: {}", solicitud.getId(), e.getClass().getSimpleName());
+            return false;
         }
     }
 }
