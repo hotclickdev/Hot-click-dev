@@ -28,6 +28,9 @@
         <!-- GHSA-hjgg-fgrg-v37h (CVE-2026-118028, RewriteValve) afecta 10.1.20 a 10.1.61 y se corrige
              en 10.1.62. 10.1.63 corrige además CVE-2026-133325 (crítica, TLS). -->
         <tomcat.version>10.1.63</tomcat.version>
+        <!-- webauthn-server-core trae httpclient5 transitivo; el BOM de Spring Boot lo gestiona con esta
+             propiedad. GHSA-72q8-9rgw-5g6j (CVE-2026-71290, CRITICAL) afecta desde 5.4; fix 5.6.4. -->
+        <httpclient5.version>5.6.4</httpclient5.version>
         <httpcore5.version>5.4.3</httpcore5.version>
         <postgresql.version>42.7.12</postgresql.version>
         <!-- jackson-bom 2.21.4 (Spring Boot 3.5.16): jackson-core con GHSA-7hhh-6rmp-j9qf
