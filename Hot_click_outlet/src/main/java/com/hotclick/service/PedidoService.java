@@ -153,7 +153,7 @@ public class PedidoService {
         // fix2 (orden Pago → Pedido): PAGADO manual y cobro al retirar bloquean el pago ANTES que el pedido; un pago de
         // pasarela se rechaza (400) sin haber tomado el lock del pedido (antes: Pedido → Pago, deadlock con la captura).
         boolean pagoPrimero = bloquearPagoAntesDelPedido(id, estadoSolicitado);
-        Pedido pedido = bloquearPedido(id, cierre != null || pagoPrimero);
+        Pedido pedido = bloquearPedido(id, cierre != null || pagoPrimero || entityManager != null);
         if (cierre == com.hotclick.service.payment.PaymentUserCancellationService.CierrePanel.CANCELADO_CON_COBRO) {
             // El cobro llegó antes de confirmar: la captura ya canceló el pedido, liberó la reserva y dejó el pago en
             // REEMBOLSO_PENDIENTE. No se repiten efectos.
@@ -310,7 +310,7 @@ public class PedidoService {
     }
 
     /**
-     * FOR UPDATE del pedido. Si la fase previa ya lo cargó en la sesión, el SELECT con lock devuelve esa misma copia sin
+     * FOR UPDATE del pedido. Si la fase previa o quien llama ya lo cargó en la sesión, el SELECT con lock devuelve esa misma copia sin
      * actualizarla: se relee (refresh) ya con el lock tomado para decidir con el estado actual.
      */
     private Pedido bloquearPedido(Long id, boolean refrescar) {
@@ -409,11 +409,18 @@ public class PedidoService {
         PedidoEstadoMaquina.verificarTransicion(estadoActual, Constants.PEDIDO_ENVIADO);
     }
 
+    /**
+     * Mismo FOR UPDATE que la cancelación y el reembolso: gana el primero que toma el pedido y el otro decide con el
+     * estado ya confirmado. Si la guía llega primero, el pedido queda ENVIADO: ya no se cancela ni se devuelve el dinero.
+     */
+    private Pedido bloquearParaDespachar(Long id) {
+        return bloquearPedido(id, entityManager != null);
+    }
+
     @Transactional
     public Pedido asignarGuia(Long id, String numeroGuia) {
         String guia = guiaNormalizada(numeroGuia);
-        Pedido pedido = pedidoRepository.findById(id)
-            .orElseThrow(() -> new RecursoNoEncontradoException("Pedido no encontrado"));
+        Pedido pedido = bloquearParaDespachar(id);
         verificarDespachoConGuia(pedido);
         pedido.setNumeroGuia(guia);
         pedido.setUrlTracking("https://rastreo.correos.go.cr/?codigo=" + guia);
@@ -441,8 +448,7 @@ public class PedidoService {
 
     @Transactional
     public Pedido procesarEnvio(Long id, String guia, Integer costoEnvio) {
-        Pedido pedido = pedidoRepository.findById(id)
-            .orElseThrow(() -> new RecursoNoEncontradoException("Pedido no encontrado"));
+        Pedido pedido = bloquearParaDespachar(id);
         verificarDespachoConGuia(pedido);
         validarCostoEnvioInformado(pedido, costoEnvio);
         pedido.setNumeroGuia(guia);

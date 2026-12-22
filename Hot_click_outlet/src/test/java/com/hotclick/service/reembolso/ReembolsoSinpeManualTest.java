@@ -84,7 +84,10 @@ class ReembolsoSinpeManualTest {
         when(pedidoRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(pedido));
         when(pagoRepository.findTopByPedidoId(7L)).thenReturn(Optional.of(pago));
         when(pagoRepository.findById(70L)).thenReturn(Optional.of(pago));
-        when(productoRepository.findAllByIdsForUpdate(anyList())).thenReturn(List.of(producto));
+        com.hotclick.model.Empresa empresa = new com.hotclick.model.Empresa();
+        empresa.setId(3L);
+        pedido.setEmpresa(empresa);
+        when(productoRepository.findAllByIdsAndEmpresaForUpdate(anyList(), eq(3L))).thenReturn(List.of(producto));
         when(movimientos.buildMovimiento(any(), anyString(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), any(), any()))
             .thenAnswer(inv -> {
                 MovimientoStock m = new MovimientoStock();

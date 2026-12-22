@@ -153,7 +153,7 @@ class ReembolsoPorPedidoTest {
             return new OnvoReembolso("rf_test_" + postsEnCentimos.size(), "succeeded");
         });
 
-        when(productoRepository.findAllByIdsForUpdate(anyList())).thenAnswer(inv -> {
+        when(productoRepository.findAllByIdsAndEmpresaForUpdate(anyList(), eq(3L))).thenAnswer(inv -> {
             List<Long> ids = inv.getArgument(0);
             return List.of(prodA, prodB, prodC).stream().filter(p -> ids.contains(p.getId())).toList();
         });
@@ -753,6 +753,9 @@ class ReembolsoPorPedidoTest {
         p.setGrupoPago(GRUPO);
         p.setEstadoPedido(Constants.PEDIDO_PAGADO);
         p.setTotalPedido(total);
+        com.hotclick.model.Empresa empresa = new com.hotclick.model.Empresa();
+        empresa.setId(3L);
+        p.setEmpresa(empresa);
         PedidoItem item = new PedidoItem();
         item.setProducto(producto);
         item.setCantidad(cantidad);
