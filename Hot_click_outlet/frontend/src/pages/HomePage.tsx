@@ -120,6 +120,19 @@ export function HeroInicio({ conPestanas = false }: { conPestanas?: boolean }) {
   )
 }
 
+/** Pantalla completa de «fallo del servidor» o «sin conexión» cuando el inicio no tiene ningún dato que mostrar; si no, `null`. */
+function usePantallaDeFallo(): ReactNode {
+  const { destacadosQuery, catalogoQuery } = useDatosInicio()
+  const catalogo = catalogoQuery.data ?? []
+  const sinDatos = catalogo.length === 0 && elegirDestacados(destacadosQuery.data ?? [], catalogo).length === 0
+  const referencia = useMemo(() => referenciaDelError(catalogoQuery.error), [catalogoQuery.error])
+  if (!sinDatos) return null
+  const reintentar = () => { void catalogoQuery.refetch(); void destacadosQuery.refetch() }
+  if (esFalloServidor(catalogoQuery.error)) return <PantallaFalloServidor referencia={referencia} onReintentar={reintentar} />
+  if (esSinConexion(catalogoQuery.error) || esSinConexion(destacadosQuery.error)) return <PantallaSinConexion onReintentar={reintentar} />
+  return null
+}
+
 /** Inicio de siempre (la vista «Marcas»). `pestanas` solo llega con la navegación nueva encendida. */
 function HomeMarcas({ pestanas }: { pestanas?: ReactNode }) {
   const { t } = useTranslation()
@@ -132,16 +145,8 @@ function HomeMarcas({ pestanas }: { pestanas?: ReactNode }) {
   const destacados = elegirDestacados(destacadosQuery.data ?? [], catalogo)
   const nuevos = elegirNuevos(catalogo, destacados, MAX_NUEVOS)
   const preguntar = (texto: string) => abrirChat(texto)
-  const referenciaFallo = useMemo(() => referenciaDelError(catalogoQuery.error), [catalogoQuery.error])
-
-  const sinDatos = catalogo.length === 0 && destacados.length === 0
-  const reintentar = () => { void catalogoQuery.refetch(); void destacadosQuery.refetch() }
-  const falloServidor = esFalloServidor(catalogoQuery.error) && sinDatos
-  if (falloServidor) {
-    return <PantallaFalloServidor referencia={referenciaFallo} onReintentar={reintentar} />
-  }
-  const sinConexion = (esSinConexion(catalogoQuery.error) || esSinConexion(destacadosQuery.error)) && sinDatos
-  if (sinConexion) return <PantallaSinConexion onReintentar={reintentar} />
+  const pantallaDeFallo = usePantallaDeFallo()
+  if (pantallaDeFallo) return pantallaDeFallo
 
   return (
     <MainLayout>
@@ -209,10 +214,13 @@ function HomeMarcas({ pestanas }: { pestanas?: ReactNode }) {
 /**
  * Con la navegación nueva (`VITE_FF_NAVEGACION_V2=true`) el inicio tiene tres pestañas; apagada, es exactamente el inicio de siempre.
  * Marcas usa sus propios componentes (`home/marcasV2`): el diseño viejo no se reutiliza ni se toca.
+ * Sin datos por un fallo, la entrada (`/`) muestra la pantalla completa; Productos y Explorar avisan con lo suyo.
  */
 function HomeConPestanas() {
   const [params] = useSearchParams()
   const vista = vistaDeUrl(params.get('vista'))
+  const pantallaDeFallo = usePantallaDeFallo()
+  if (vista === 'marcas' && pantallaDeFallo) return pantallaDeFallo
   return (
     <MainLayout>
       <HeroInicio conPestanas />

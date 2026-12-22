@@ -279,11 +279,16 @@ test('solicitar búsqueda no usa emoji de cámara', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('hc-promo-seen', String(Date.now()))
   })
-  await page.goto('/', { waitUntil: 'domcontentloaded' })
-  const link = page.getByRole('link', { name: 'Pedilo por WhatsApp' })
+  // Mixto 4: la portada ya no lleva la franja con «Pedilo por WhatsApp»; a Servicios HOT se entra desde Ayuda.
+  await page.goto('/ayuda', { waitUntil: 'domcontentloaded' })
+  const link = page.locator('main a[href="/servicios"]')
   await expect(link).toBeVisible()
-  await expect(link).toHaveAttribute('href', '/servicios')
-  await expect(link).not.toContainText('📸')
+  await expect(link).not.toContainText(DECORATIVOS)
+
+  await link.click()
+  await expect(page).toHaveURL(/\/servicios$/)
+  await expect(page.locator('main').getByRole('button', { name: /Te lo conseguimos/ })).toBeVisible()
+  await expect(page.locator('main')).not.toContainText('📸')
 })
 
 test('el teléfono del registro usa código ISO, no bandera emoji', async ({ page }) => {

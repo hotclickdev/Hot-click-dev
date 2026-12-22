@@ -62,7 +62,8 @@ test.describe('Hojas contra flotantes y barra inferior (390)', () => {
 
     await page.locator('footer').getByRole('button', { name: 'Idioma y accesibilidad' }).click()
     await expect(page.getByRole('button', { name: 'Listo' })).toBeVisible()
-    expect(await recibeElClic(page.getByRole('button', { name: 'Listo' }))).toBe(true)
+    // La hoja sube con una animación: se consulta hasta que queda en su lugar.
+    await expect.poll(() => recibeElClic(page.getByRole('button', { name: 'Listo' }))).toBe(true)
     expect(await recibeElClic(whatsapp)).toBe(false)
     expect(await recibeElClic(barra)).toBe(false)
   })

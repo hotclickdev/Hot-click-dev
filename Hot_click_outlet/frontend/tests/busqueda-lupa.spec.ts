@@ -121,9 +121,14 @@ test.describe('Lupa: resultados, seguridad y navegación', () => {
     await preparar(page)
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/', { waitUntil: 'domcontentloaded' })
-    const casilla = page.getByRole('button', { name: /regalo a mi pareja|accesorio para mi celular|perro o mi gato|cuidar mi piel|Juguetes para niños/i })
-    await expect(casilla).toBeVisible()
-    await expect(casilla).toHaveClass(/text-hc-blue-600/)
-    await expect(casilla).toHaveClass(/font-semibold/)
+    const casillas = page.getByRole('button', { name: /regalo a mi pareja|accesorio para mi celular|perro o mi gato|cuidar mi piel|Juguetes para niños/i })
+    // Mixto 4: el asistente está en el hero y en el bloque 2 de la pestaña Marcas; las dos casillas cumplen lo mismo.
+    await expect(casillas).toHaveCount(2)
+    await expect(page.getByRole('region', { name: /Preguntale al asistente/ }).locator(casillas)).toHaveCount(1)
+    for (const casilla of [casillas.first(), casillas.last()]) {
+      await expect(casilla).toBeVisible()
+      await expect(casilla).toHaveClass(/text-hc-blue-600/)
+      await expect(casilla).toHaveClass(/font-semibold/)
+    }
   })
 })

@@ -38,8 +38,8 @@ public class BrandingController {
 
     // ── Public — no auth — used by storefront to fetch tenant branding ────────
     /**
-     * Returns branding for the empresa identified by ?slug= or, if omitted,
-     * the first active empresa (used in single-tenant deployments).
+     * Branding del negocio de ?slug=. Sin slug responde el de la plataforma, nunca el de un negocio:
+     * el sitio principal lo aplica a todas sus páginas (acento, fuente y favicon).
      */
     @GetMapping("/public/branding")
     public ResponseEntity<?> publicBranding(@RequestParam(required = false) String slug,
@@ -49,7 +49,7 @@ public class BrandingController {
         if (result == null) {
             Optional<Empresa> opt = !clave.isEmpty()
                 ? empresaRepository.findBySlug(slug)
-                : empresaRepository.findFirstByEstadoEmpresaOrderByIdAsc("ACTIVO");
+                : Optional.of(empresaPlataforma());
 
             if (opt.isEmpty()) return ResponseEntity.notFound().build(); // los 404 no se guardan en cache
             Empresa e = opt.get();
@@ -95,6 +95,20 @@ public class BrandingController {
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
+
+    /** Empresa de la plataforma si está activa; si no, una en memoria con los colores por defecto de HotClick. */
+    private Empresa empresaPlataforma() {
+        return empresaRepository.findById(com.hotclick.utils.Constants.EMPRESA_PLATAFORMA_ID)
+            .filter(e -> "ACTIVO".equals(e.getEstadoEmpresa()))
+            .orElseGet(BrandingController::marcaHotClick);
+    }
+
+    private static Empresa marcaHotClick() {
+        Empresa e = new Empresa();
+        e.setSlug(com.hotclick.service.catalogo.MarketplaceCatalogo.SLUG);
+        e.setNombreComercial("HotClick");
+        return e;
+    }
 
     /** Negocio de la sesión; el ADMIN de plataforma sin «ver como el negocio» no tiene: 403 EMPRESA_REQUERIDA, no 500. */
     private static Long empresaDelContexto() {
