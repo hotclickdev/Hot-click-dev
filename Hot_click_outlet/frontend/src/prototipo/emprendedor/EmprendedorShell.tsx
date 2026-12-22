@@ -3,6 +3,7 @@ import VendedorAvisos from '@/app/VendedorAvisos'
 import ImpersonacionBanner from '@/components/ImpersonacionBanner'
 import MentalModelCoach from '@/components/ui/mentalModel/MentalModelCoach'
 import ThemeToggle from '@/components/ui/ThemeToggle'
+import AvisosCobroEmprendedor from '@/features/billing/AvisosCobroEmprendedor'
 import NegocioPertenenciaChip from '@/prototipo/compartido/NegocioPertenenciaChip'
 import EmprendedorBottomNav from './EmprendedorBottomNav'
 import EmprendedorSidebar from './EmprendedorSidebar'
@@ -42,6 +43,7 @@ export default function EmprendedorShell({ conNav = false, sinCabecera = false }
                 <ThemeToggle className="min-h-11 min-w-11 flex shrink-0 items-center justify-center" />
               </div>
             )}
+            <AvisosCobroEmprendedor />
             <VendedorAvisos />
             <Outlet />
           </div>
