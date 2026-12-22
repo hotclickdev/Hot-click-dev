@@ -2,6 +2,7 @@ package com.hotclick.security;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
+import com.hotclick.repository.MiembroEmpresaRepository;
 import com.hotclick.service.SecurityAuditService;
 import com.hotclick.service.TokenRevocadoService;
 import jakarta.servlet.FilterChain;
@@ -34,6 +35,7 @@ class JwtRequestFilterEstadoTest {
     private UserDetailsService userDetailsService;
     private JwtRequestFilter filter;
     private SecurityAuditService auditService;
+    private MiembroEmpresaRepository miembros;
     private final FilterChain chain = mock(FilterChain.class);
 
     @BeforeEach
@@ -53,6 +55,10 @@ class JwtRequestFilterEstadoTest {
         ReflectionTestUtils.setField(filter, "auditService", auditService);
         ReflectionTestUtils.setField(filter, "userDetailsCache", cache);
         ReflectionTestUtils.setField(filter, "tokenRevocadoService", revocados);
+        miembros = mock(MiembroEmpresaRepository.class);
+        ReflectionTestUtils.setField(filter, "miembroEmpresaRepository", miembros);
+        when(jwtUtil.extractEmpresaId("jwt")).thenReturn(9L);
+        when(jwtUtil.extractUserId("jwt")).thenReturn(4L);
     }
 
     @AfterEach
@@ -99,5 +105,38 @@ class JwtRequestFilterEstadoTest {
             .thenReturn(new User("estado@test.cr", "x", List.of()));
         pasarPorElFiltro();
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isNotNull();
+    }
+
+    @Test
+    @DisplayName("el negocio del token es uno del que la persona ya salió → sin autenticación")
+    void negocioDelQueSalioNoAutentica() throws Exception {
+        when(userDetailsService.loadUserByUsername(anyString()))
+            .thenReturn(new User("estado@test.cr", "x", List.of()));
+        when(miembros.salioDelNegocio(4L, 9L)).thenReturn(true);
+        pasarPorElFiltro();
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+    }
+
+    @Test
+    @DisplayName("si no se puede leer la membresía → sin autenticación")
+    void falloAlLeerMembresiaNoAutentica() throws Exception {
+        when(userDetailsService.loadUserByUsername(anyString()))
+            .thenReturn(new User("estado@test.cr", "x", List.of()));
+        when(miembros.salioDelNegocio(4L, 9L))
+            .thenThrow(new org.springframework.dao.DataAccessResourceFailureException("bd"));
+        pasarPorElFiltro();
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+    }
+
+    @Test
+    @DisplayName("sesión de soporte: no depende de una membresía")
+    void soporteNoMiraMembresia() throws Exception {
+        when(userDetailsService.loadUserByUsername(anyString()))
+            .thenReturn(new User("estado@test.cr", "x", List.of()));
+        when(jwtUtil.isImpersonationToken("jwt")).thenReturn(true);
+        when(jwtUtil.extractRol("jwt")).thenReturn("EMPRENDEDOR");
+        pasarPorElFiltro();
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNotNull();
+        org.mockito.Mockito.verifyNoInteractions(miembros);
     }
 }

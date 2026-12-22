@@ -45,6 +45,7 @@ class SesionesAlDesactivarCuentaTest {
     @Mock RolRepository rolRepository;
     @Mock RefreshTokenService refreshTokenService;
     @Mock MiembroEmpresaRepository miembroEmpresaRepository;
+    @Mock com.hotclick.repository.EmpresaRepository empresaRepository;
     @Mock com.hotclick.service.telegram.TelegramRevocacionMiembro telegramRevocacionMiembro;
     @Mock AuditoriaAdminRegistroService auditoria;
     private final Cache<String, UserDetails> userDetailsCache = Caffeine.newBuilder().build();
@@ -64,6 +65,7 @@ class SesionesAlDesactivarCuentaTest {
         usuario.setCorreo("cortar@test.cr");
         usuario.setEstado(Constants.ESTADO_ACTIVO);
         when(usuarioRepository.findById(31L)).thenReturn(Optional.of(usuario));
+        when(empresaRepository.findByIdForUpdate(5L)).thenReturn(Optional.of(empresa(5L)));
         when(usuarioRepository.save(any(Usuario.class))).thenAnswer(i -> i.getArgument(0));
         userDetailsCache.put("cortar@test.cr", new User("cortar@test.cr", "x", List.of()));
     }
@@ -122,7 +124,7 @@ class SesionesAlDesactivarCuentaTest {
     void equipoEliminarUltimoNegocio() {
         MiembroEmpresa m = new MiembroEmpresa(usuario, new com.hotclick.model.Empresa(), "EDITOR");
         when(miembroEmpresaRepository.findByUsuarioIdAndEmpresaIdAndEstado(31L, 5L, 1)).thenReturn(Optional.of(m));
-        when(miembroEmpresaRepository.countEmpresasByUsuarioId(31L)).thenReturn(0L);
+        when(miembroEmpresaRepository.findByUsuarioIdAndEstado(31L, 1)).thenReturn(List.of());
 
         equipoService.eliminar(31L, 5L, 1L);
         verify(telegramRevocacionMiembro).revocar(31L, 5L);
@@ -133,17 +135,28 @@ class SesionesAlDesactivarCuentaTest {
     }
 
     @Test
-    @DisplayName("equipo.eliminar con otros negocios → sigue activo y no se cortan sus sesiones")
-    void equipoEliminarConOtrosNegociosNoCorta() {
-        MiembroEmpresa m = new MiembroEmpresa(usuario, new com.hotclick.model.Empresa(), "EDITOR");
+    @DisplayName("equipo.eliminar con otros negocios → sigue activo, pasa a su otro negocio y se cortan sus sesiones")
+    void equipoEliminarConOtrosNegociosCortaYReasigna() {
+        com.hotclick.model.Empresa deLaQueSale = empresa(5L);
+        com.hotclick.model.Empresa otra = empresa(6L);
+        usuario.setEmpresa(deLaQueSale);
+        MiembroEmpresa m = new MiembroEmpresa(usuario, deLaQueSale, "EDITOR");
         when(miembroEmpresaRepository.findByUsuarioIdAndEmpresaIdAndEstado(31L, 5L, 1)).thenReturn(Optional.of(m));
-        when(miembroEmpresaRepository.countEmpresasByUsuarioId(31L)).thenReturn(1L);
+        when(miembroEmpresaRepository.findByUsuarioIdAndEstado(31L, 1))
+            .thenReturn(List.of(new MiembroEmpresa(usuario, otra, "EDITOR")));
 
         equipoService.eliminar(31L, 5L, 1L);
         verify(telegramRevocacionMiembro).revocar(31L, 5L);
 
         assertThat(usuario.getEstado()).isEqualTo(Constants.ESTADO_ACTIVO);
         assertThat(usuario.getMotivoEliminacion()).isNull();
-        verify(refreshTokenService, never()).revocarTodosDeUsuario(any());
+        assertThat(usuario.getEmpresaId()).isEqualTo(6L);
+        assertSesionesCortadas();
+    }
+
+    private static com.hotclick.model.Empresa empresa(long id) {
+        com.hotclick.model.Empresa e = new com.hotclick.model.Empresa();
+        e.setId(id);
+        return e;
     }
 }

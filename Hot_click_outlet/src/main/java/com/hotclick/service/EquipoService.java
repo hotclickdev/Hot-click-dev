@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -156,7 +157,10 @@ public class EquipoService {
             && miembroEmpresaRepository.countEmpresasByUsuarioId(u.getId()) < MAX_EMPRESAS_POR_USUARIO;
     }
 
+    /** Bloquea el negocio: un cambio de rol y un «Quitar» simultáneos no se pisan (no revive a quien se quitó). */
+    @Transactional
     public Map<String, Object> cambiarRol(Long usuarioId, Long empresaId, String nuevoRol) {
+        bloquearNegocio(empresaId);
         MiembroEmpresa m = miembroEmpresaRepository
             .findByUsuarioIdAndEmpresaIdAndEstado(usuarioId, empresaId, 1)
             .orElseThrow(() -> new RecursoNoEncontradoException("Miembro no encontrado en tu equipo"));
@@ -175,10 +179,17 @@ public class EquipoService {
             .orElse(false);
     }
 
+    /**
+     * Quita a la persona de {@code empresaId} y le corta el acceso en el acto, tenga o no otros negocios: la membresía
+     * queda inactiva, {@code usuario.empresa} deja de apuntar a este negocio y se cierran todas sus sesiones (si tiene
+     * otro negocio, vuelve a entrar y queda en ese).
+     */
+    @Transactional
     public void eliminar(Long usuarioId, Long empresaId, Long currentUserId) {
         if (usuarioId.equals(currentUserId)) {
             throw new IllegalArgumentException("No puedes eliminarte a ti mismo");
         }
+        bloquearNegocio(empresaId);
         MiembroEmpresa m = miembroEmpresaRepository
             .findByUsuarioIdAndEmpresaIdAndEstado(usuarioId, empresaId, 1)
             .orElseThrow(() -> new TenantAccessDeniedException("El usuario no pertenece a tu equipo"));
@@ -190,18 +201,23 @@ public class EquipoService {
         telegramRevocacionMiembro.revocar(usuarioId, empresaId);
         m.setEstado(0);
         miembroEmpresaRepository.save(m);
-        if (miembroEmpresaRepository.countEmpresasByUsuarioId(usuarioId) == 0) {
-            usuarioRepository.findById(usuarioId).ifPresent(u -> {
-                // Solo una cuenta ACTIVA y sin motivo se marca SALIDA_EQUIPO. Eliminada por admin, bloqueada,
-                // suspendida, inactiva o con cualquier motivo previo: se conserva tal cual (solo se quitó la membresía);
-                // si no, la salida "lavaría" la decisión del admin y la invitación reactivaría la cuenta.
-                if (!esActiva(u) || u.getMotivoEliminacion() != null) return;
-                u.setEstado(Constants.ESTADO_ELIMINADO);
-                u.setMotivoEliminacion(Constants.MOTIVO_ELIMINACION_SALIDA_EQUIPO);
-                usuarioRepository.save(u);
-                sesionesUsuarioService.cortarSesiones(u);
-            });
+        List<MiembroEmpresa> otras = miembroEmpresaRepository.findByUsuarioIdAndEstado(usuarioId, 1);
+        usuarioRepository.findById(usuarioId).ifPresent(u -> cortarAcceso(u, empresaId, otras));
+    }
+
+    private void cortarAcceso(Usuario u, Long empresaId, List<MiembroEmpresa> otras) {
+        if (empresaId.equals(u.getEmpresaId())) {
+            u.setEmpresa(otras.stream().min(Comparator.comparing(MiembroEmpresa::getId))
+                .map(MiembroEmpresa::getEmpresa).orElse(null));
         }
+        // Solo una cuenta ACTIVA, sin motivo y sin otro negocio se marca SALIDA_EQUIPO. Eliminada por admin, bloqueada,
+        // suspendida, inactiva o con cualquier motivo previo: conserva su estado; si no, la salida "lavaría" la
+        // decisión del admin y la invitación reactivaría la cuenta.
+        if (otras.isEmpty() && esActiva(u) && u.getMotivoEliminacion() == null) {
+            u.setEstado(Constants.ESTADO_ELIMINADO);
+            u.setMotivoEliminacion(Constants.MOTIVO_ELIMINACION_SALIDA_EQUIPO);
+        }
+        sesionesUsuarioService.cortarSesiones(u); // también guarda al usuario
     }
 
     /**
