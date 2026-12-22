@@ -21,13 +21,15 @@ export default function POSProductSearch({
     query,
     searchResults,
     searchLoading,
+    avisoLectura,
+    cerrarAvisoLectura,
     inputRef,
     cargarPorCategoria,
     cargarTodos,
     handleChange,
     handleKeyDown,
     handleAdd,
-  } = usePOSProductSearch()
+  } = usePOSProductSearch(onAdd)
 
   const items = query ? searchResults : productos
   const vacioBusqueda = Boolean(query) && searchResults.length === 0 && !searchLoading
@@ -42,7 +44,7 @@ export default function POSProductSearch({
           data-mm="pos-buscar"
           value={query}
           onChange={handleChange}
-          onKeyDown={(e) => handleKeyDown(e, onAdd)}
+          onKeyDown={handleKeyDown}
           placeholder={t('pos.venta.buscarPlaceholder')}
           className="w-full rounded-xl border border-hc-border bg-hc-surface-2 px-3.5 py-3 text-[13px] text-hc-text outline-none placeholder:text-hc-muted"
         />
@@ -53,6 +55,21 @@ export default function POSProductSearch({
           />
         )}
       </div>
+
+      {avisoLectura && (
+        <div
+          role="alert"
+          data-testid="pos-aviso-lectura"
+          className="flex items-center justify-between gap-3 rounded-xl bg-hc-warning-bg px-3.5 py-2 text-[13px] text-hc-warning"
+        >
+          <span className="min-w-0 break-words">
+            {t(`pos.venta.lectura.${avisoLectura.tipo}`, { texto: avisoLectura.texto })}
+          </span>
+          <button type="button" onClick={cerrarAvisoLectura} className="min-h-11 shrink-0 font-semibold underline">
+            {t('pos.venta.lectura.cerrar')}
+          </button>
+        </div>
+      )}
 
       {!query && (
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1">
@@ -86,7 +103,7 @@ export default function POSProductSearch({
             Este negocio aún no tiene productos para vender en caja
           </p>
         ) : (
-          <ProductGrid items={items} cantidades={cantidades} onAdd={(p) => handleAdd(p, onAdd)} />
+          <ProductGrid items={items} cantidades={cantidades} onAdd={handleAdd} />
         )}
       </div>
     </div>

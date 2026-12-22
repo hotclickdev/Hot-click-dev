@@ -49,10 +49,11 @@ export default function AceptarInvitacionEquipoPage() {
   useEffect(() => {
     if (!token) return // enlace sin token: el estado inicial ya es 'invalida'
     let cancelado = false
+    // services/api.ts ya desenvuelve el ResponseDTO: `r.data` es la invitación.
     api.post('/auth/equipo-invitacion/consultar', { token })
       .then((r) => {
         if (cancelado) return
-        setInv((r.data as { data: Invitacion }).data)
+        setInv(r.data as Invitacion)
         setEstado('lista')
       })
       .catch(() => { if (!cancelado) setEstado('invalida') })

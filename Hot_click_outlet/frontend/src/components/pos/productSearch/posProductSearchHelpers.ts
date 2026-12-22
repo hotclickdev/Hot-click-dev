@@ -32,6 +32,35 @@ export function CatColor(idx: number) { return CAT_COLORS[idx % CAT_COLORS.lengt
 export function idProductoPos(p: Pick<ProductoPos, 'id' | 'idProducto'>): string {
   return String(p.id ?? p.idProducto ?? '')
 }
+
+export function stockPos(p: Pick<ProductoPos, 'stockActual' | 'stock'>): number {
+  return p.stockActual ?? p.stock ?? 0
+}
+
+export type ResultadoLectura =
+  | { tipo: 'agregar'; producto: ProductoPos }
+  | { tipo: 'sinStock'; producto: ProductoPos }
+  | { tipo: 'varios'; lista: ProductoPos[] }
+  | { tipo: 'ninguno' }
+  | { tipo: 'error' }
+
+/**
+ * Qué hacer con un texto confirmado con Enter (pistola o teclado) y los resultados de ESE texto.
+ * Manda el código de barras exacto, luego el SKU exacto y, si no hay código, el único resultado.
+ * Ante la duda (varios) no elige: cobrar otro producto es peor que pedir que lo toquen.
+ */
+export function elegirPorLectura(lista: ProductoPos[], texto: string): ResultadoLectura {
+  const codigo = texto.trim().toLowerCase()
+  const igual = (valor: string | null | undefined) => valor?.trim().toLowerCase() === codigo
+  const porBarras = lista.filter((p) => igual(p.barcode))
+  const porSku = lista.filter((p) => igual(p.sku))
+  const candidatos = [porBarras, porSku, lista].find((grupo) => grupo.length > 0) ?? []
+  if (candidatos.length === 0) return { tipo: 'ninguno' }
+  if (candidatos.length > 1) return { tipo: 'varios', lista: candidatos }
+  const [producto] = candidatos
+  return { tipo: stockPos(producto) > 0 ? 'agregar' : 'sinStock', producto }
+}
+
 export function listaDesdeRespuesta<T>(data: unknown): T[] {
   if (Array.isArray(data)) return data as T[]
   if (data && typeof data === 'object') {

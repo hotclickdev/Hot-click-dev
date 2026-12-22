@@ -1,18 +1,10 @@
-import { productService, normalizeProduct } from '@/services/productService'
+import { productService } from '@/services/productService'
 import { marcaService } from '@/services/marcaService'
-import type { Producto, ProductoBackend } from '@/types/producto'
+import { cargarCatalogoCompleto } from '@/pages/catalogo/useCatalogoFetch'
+import type { Producto } from '@/types/producto'
 import { getBrandCache, getProductCache, setBrandCache, setProductCache, type MarcaBusqueda } from './searchPanelHelpers'
 
-const TAMANO_PAGINA = 48
-
 let vuelo: Promise<void> | null = null
-
-function productosDesdeRespuesta(data: unknown): Producto[] {
-  const pagina = data as { content?: unknown }
-  const fuente = pagina.content ?? data ?? []
-  if (!Array.isArray(fuente)) return []
-  return fuente.map((item) => normalizeProduct(item as ProductoBackend) as Producto)
-}
 
 function marcasDesdeRespuesta(data: unknown): MarcaBusqueda[] {
   const envelope = data as { data?: unknown }
@@ -20,14 +12,19 @@ function marcasDesdeRespuesta(data: unknown): MarcaBusqueda[] {
   return Array.isArray(brands) ? brands as MarcaBusqueda[] : []
 }
 
-/** Una sola carga de productos y marcas para el panel y el desplegable del header. */
+/**
+ * Una sola carga de productos y marcas para el panel y el desplegable del header.
+ * Trae el catálogo público completo, igual que /productos: la API pública no busca por texto y con una sola página
+ * las sugerencias decían «No encontramos» productos que sí existen. `getAll` ya normaliza cada producto.
+ */
 export function asegurarCatalogoBusqueda(): Promise<void> {
   if (getProductCache() && getBrandCache()) return Promise.resolve()
   if (vuelo) return vuelo
   vuelo = Promise.all([
     getProductCache()
       ? Promise.resolve()
-      : productService.getAll(0, TAMANO_PAGINA).then(({ data }) => { setProductCache(productosDesdeRespuesta(data)) }),
+      : cargarCatalogoCompleto((pagina, tamano) => productService.getAll(pagina, tamano))
+        .then((todos) => { setProductCache(todos as Producto[]) }),
     getBrandCache()
       ? Promise.resolve()
       : marcaService.getPublicas().then((respuesta) => { setBrandCache(marcasDesdeRespuesta(respuesta.data)) }),
