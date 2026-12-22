@@ -1,3 +1,26 @@
+/** Tope de espera de la inactividad tras `load`: en un celular ocupado igual se registra a los pocos segundos. */
+export const ESPERA_MAX_INACTIVIDAD_MS = 4000
+
+type VentanaCarga = {
+  addEventListener: (tipo: 'load', cb: () => void, opts?: { once: boolean }) => void
+  document: Pick<Document, 'readyState'>
+  requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+  setTimeout: (cb: () => void, ms: number) => unknown
+}
+
+/**
+ * Corre `fn` después de `load` y cuando el hilo principal queda libre. El registro del service worker baja ~500
+ * archivos de precache; si arranca durante la primera carga compite con la foto y los chunks de la vista (F4-006).
+ */
+export function trasCargaInactiva(fn: () => void, win: VentanaCarga = globalThis as unknown as VentanaCarga): void {
+  const enInactividad = () => {
+    if (typeof win.requestIdleCallback === 'function') win.requestIdleCallback(fn, { timeout: ESPERA_MAX_INACTIVIDAD_MS })
+    else win.setTimeout(fn, 1)
+  }
+  if (win.document.readyState === 'complete') enInactividad()
+  else win.addEventListener('load', enInactividad, { once: true })
+}
+
 /**
  * Callback para aplicar update del service worker tras confirmación del usuario.
  * Evita SKIP_WAITING + reload silencioso mid-wizard.

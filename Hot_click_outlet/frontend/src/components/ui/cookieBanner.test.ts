@@ -42,6 +42,14 @@ describe('banner de cookies compacto (boceto 14)', () => {
     expect(BOTTOM_BANNER_COOKIES).toContain('safe-area-inset-bottom')
   })
 
+  it('la animación va en la propia section fija, sin un ancestro con transform (CLS, F5-002)', () => {
+    const animada = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(BarraCookies, { onConfigurar: () => {}, onAceptarTodo: () => {}, animada: true })))
+    // El primer elemento del árbol es la section fija: nada por encima que pueda cambiar su bloque contenedor.
+    expect(animada.startsWith('<section aria-label=')).toBe(true)
+    expect(animada).toMatch(/<section[^>]*class="fixed inset-x-3 z-\[65\]/)
+    expect(animada).toMatch(/<section[^>]*style="[^"]*opacity:0/)
+  })
+
   it('solo esenciales se guarda sin análisis ni publicidad, así ningún init carga scripts', () => {
     setCookieConsent(consentDesdeCategorias(false, false))
     expect(store.has(COOKIE_CONSENT_KEY)).toBe(true)

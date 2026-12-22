@@ -9,7 +9,7 @@ import { iniciarMovimiento } from '@/utils/movimiento'
 import { initSentry, syncSentryUser } from '@/utils/sentryClient'
 import useAuthStore from '@/store/authStore'
 import { instalarDepuracionMetaSeo } from '@/components/seo/metaInicialesSeo'
-import { crearLimitadorChequeo, debeAutoActualizar, debeMostrarAvisoSw, marcarActualizacionEnEspera, registrarAplicarSwUpdate } from '@/app/swUpdate'
+import { crearLimitadorChequeo, debeAutoActualizar, debeMostrarAvisoSw, marcarActualizacionEnEspera, registrarAplicarSwUpdate, trasCargaInactiva } from '@/app/swUpdate'
 
 initSentry()
 const sesion = useAuthStore.getState()
@@ -17,7 +17,8 @@ if (sesion.userId) {
   syncSentryUser({ userId: sesion.userId, empresaId: sesion.empresaId, rol: sesion.userRole })
 }
 
-if ('serviceWorker' in navigator) {
+// Se registra después de la primera carga (load + inactividad), así el precache no compite con lo que ve el usuario (F4-006).
+function registrarServiceWorker() {
   const updateSW = registerSW({
     immediate: true,
     onNeedRefresh() {
@@ -50,6 +51,8 @@ if ('serviceWorker' in navigator) {
   })
   registrarAplicarSwUpdate((recargar = true) => updateSW(recargar))
 }
+
+if ('serviceWorker' in navigator) trasCargaInactiva(registrarServiceWorker)
 
 // PostHog se carga aparte, solo con consentimiento de analítica (utils/posthog.ts → cargarPosthog).
 const AppRoot = <App />
