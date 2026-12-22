@@ -9,13 +9,22 @@ import { ICONOS_COMPRADOR } from '@/components/comprador/iconosComprador'
 import { shoppingAssistantService } from '@/services/shoppingAssistantService'
 import useAuthStore from '@/store/authStore'
 import { ICONOS_CATALOGO } from '@/pages/catalogo/iconosCatalogo'
-import { etiquetaParecido, leerRespuestaFoto, productoParaTarjeta, validarFoto, type LimiteFoto, type RespuestaFoto } from './busquedaFoto'
+import { etiquetaParecido, leerRespuestaFoto, productoParaTarjeta, type LimiteFoto, type RespuestaFoto } from './busquedaFoto'
+import { prepararFoto } from './prepararFoto'
 import PreguntaResultadoFoto, { type PasoResultadoFoto } from './PreguntaResultadoFoto'
 import { descripcionSolicitudFoto } from './solicitudDesdeFoto'
 import { SLUG_MARKETPLACE } from './rutasBuscar'
 import ProductCard from '@/components/comprador/ProductCard'
 
-type Estado = 'inicio' | 'buscando' | 'listo' | 'limite' | 'error' | 'formato' | 'pesada' | 'vacia' | 'noDisponible'
+type Estado = 'inicio' | 'buscando' | 'listo' | 'limite' | 'error' | 'formato' | 'pesada' | 'vacia' | 'heic' | 'noDisponible'
+
+/** Avisos sobre el archivo elegido (no se llamó al servidor). */
+const AVISOS_ARCHIVO: Partial<Record<Estado, string>> = {
+  formato: 'search.photoBadType',
+  pesada: 'search.photoTooBig',
+  vacia: 'search.photoEmpty',
+  heic: 'search.photoHeic',
+}
 
 const RESPUESTA_VACIA: RespuestaFoto = { categoriaDetectada: '', etiquetas: [], productos: [], limite: null, analisisDisponible: true }
 const BOTON = 'flex h-12 flex-1 items-center justify-center gap-2 rounded-[12px] px-4 text-[14px] font-semibold leading-[normal] transition-colors focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_var(--hc-blue-100)]'
@@ -33,8 +42,8 @@ export default function BusquedaFotoPage() {
   const tieneSesion = useAuthStore((s) => Boolean(s.token))
   const camaraRef = useRef<HTMLInputElement>(null)
   const galeriaRef = useRef<HTMLInputElement>(null)
-  const archivoRef = useRef<File | null>(null)
   const peticionRef = useRef(0)
+  const [foto, setFoto] = useState<File | null>(null)
   const [vista, setVista] = useState<string | null>(null)
   const [estado, setEstado] = useState<Estado>('inicio')
   const [arrastrando, setArrastrando] = useState(false)
@@ -44,19 +53,21 @@ export default function BusquedaFotoPage() {
 
   useEffect(() => () => { if (vista) URL.revokeObjectURL(vista) }, [vista])
 
-  const buscar = async (archivo: File) => {
-    const valida = validarFoto(archivo)
-    if (valida !== 'ok') {
-      setEstado(valida)
+  const buscar = async (original: File) => {
+    const peticion = ++peticionRef.current
+    // Reducir una foto grande puede tardar unos segundos en un teléfono: el aviso de «Buscando» sale desde ya.
+    setEstado('buscando')
+    const { archivo, validacion } = await prepararFoto(original)
+    if (peticion !== peticionRef.current) return
+    if (validacion !== 'ok') {
+      setEstado(validacion)
       return
     }
-    archivoRef.current = archivo
-    const peticion = ++peticionRef.current
+    setFoto(archivo)
     setVista(URL.createObjectURL(archivo))
     setDescartadas(new Set())
     setRespuesta(RESPUESTA_VACIA)
     setPaso('cerrada')
-    setEstado('buscando')
     try {
       const data = await shoppingAssistantService.searchByImage({ empresaSlug: SLUG_MARKETPLACE, imageFile: archivo, visitorId: getOrCreateVisitorId() ?? undefined })
       if (peticion !== peticionRef.current) return
@@ -74,7 +85,7 @@ export default function BusquedaFotoPage() {
       setEstado('listo')
     } catch {
       if (peticion !== peticionRef.current) return
-      setPaso('solicitud')
+      // No se sabe si el producto está en el catálogo: se pide reintentar, sin ofrecer la solicitud.
       setEstado('error')
     }
   }
@@ -94,7 +105,8 @@ export default function BusquedaFotoPage() {
 
   const etiquetas = respuesta.etiquetas.filter((e) => !descartadas.has(e))
   const conFoto = vista != null
-  const avisoArchivo = estado === 'formato' ? t('search.photoBadType') : estado === 'pesada' ? t('search.photoTooBig') : estado === 'vacia' ? t('search.photoEmpty') : null
+  const claveAviso = AVISOS_ARCHIVO[estado]
+  const avisoArchivo = claveAviso ? t(claveAviso) : null
 
   return (
     <MainLayout variante="interna" titulo={t('search.photoTitle')} esTituloPrincipal>
@@ -213,7 +225,7 @@ export default function BusquedaFotoPage() {
             )}
             {estado === 'limite' && respuesta.limite && <AvisoLimiteFoto limite={respuesta.limite} />}
             {estado === 'error' && <p role="alert" className="rounded-[12px] bg-hc-danger-bg px-3 py-[10px] text-[13px] text-hc-danger">{t('search.photoError')}</p>}
-            {(estado === 'listo' || estado === 'error') && (
+            {estado === 'listo' && (
               <>
                 {respuesta.productos.length > 0 && (
                   <h2 className="font-display text-[16px] font-bold text-hc-n-900">{t('search.photoSimilar')}</h2>
@@ -236,10 +248,9 @@ export default function BusquedaFotoPage() {
                 )}
                 <PreguntaResultadoFoto
                   paso={paso}
-                  sinParecidos={estado === 'error' || respuesta.productos.length === 0}
-                  analisisFallo={estado === 'error'}
-                  archivo={archivoRef.current}
-                  descripcion={descripcionSolicitudFoto(etiquetas, respuesta.productos.length > 0, estado === 'error')}
+                  sinParecidos={respuesta.productos.length === 0}
+                  archivo={foto}
+                  descripcion={descripcionSolicitudFoto(etiquetas, respuesta.productos.length > 0)}
                   nombre={userName}
                   tieneSesion={tieneSesion}
                   onPaso={setPaso}

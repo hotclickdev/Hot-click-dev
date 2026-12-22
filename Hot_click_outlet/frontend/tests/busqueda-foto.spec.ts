@@ -69,6 +69,23 @@ test.describe('Buscar con una foto', () => {
     expect(contador.llamadas).toBe(0)
   })
 
+  test('si el análisis falla (503) pide reintentar y no ofrece la solicitud', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.route('**/api/**', async (route) => {
+      const esFoto = new URL(route.request().url()).pathname === '/api/public/shopping-assistant/search-by-image'
+      await route.fulfill({
+        status: esFoto ? 503 : 200,
+        contentType: 'application/json',
+        body: JSON.stringify(esFoto ? { encontrado: false, productos: [], analisisFallo: true } : { success: true, data: [] }),
+      })
+    })
+    await page.goto('/buscar/foto', { waitUntil: 'domcontentloaded' })
+    await page.locator('input[type=file]').last().setInputFiles({ name: 'taza.png', mimeType: 'image/png', buffer: PNG })
+    await expect(page.getByText('No pudimos analizar la foto, probá de nuevo.')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Sí, mandar solicitud' })).toHaveCount(0)
+    await expect(page.getByText(/No está en el catálogo/)).toHaveCount(0)
+  })
+
   test('sin coincidencias manda la solicitud en la misma página', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.addInitScript(() => {
