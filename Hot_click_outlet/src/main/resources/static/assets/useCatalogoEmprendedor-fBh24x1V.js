@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-B9QAVwzb.js";function t(){return e()}export{t};
