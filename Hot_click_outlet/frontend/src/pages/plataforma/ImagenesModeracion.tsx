@@ -50,7 +50,7 @@ function ColaFotos() {
   useEffect(() => {
     let vivo = true
     imagenModeracionService.listar(filtro || undefined)
-      .then((r) => { if (vivo) setResultado({ clave, cola: r.data.data, fallo: false }) })
+      .then((r) => { if (vivo) setResultado({ clave, cola: r.data, fallo: false }) })
       .catch((err: unknown) => { console.error(err); if (vivo) setResultado({ clave, cola: null, fallo: true }) })
     return () => { vivo = false }
   }, [filtro, clave])

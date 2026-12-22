@@ -66,6 +66,25 @@ test.describe('Lupa: resultados, seguridad y navegación', () => {
     await expect(panel.getByText('Buscar con una foto')).toBeVisible()
   })
 
+  test('sugiere un producto que no está en la primera página del catálogo', async ({ page }) => {
+    await preparar(page)
+    await page.route('**/api/productos?*', (route) => {
+      const params = new URL(route.request().url()).searchParams
+      const tamano = Math.min(Number(params.get('size')), 50)
+      const desde = Number(params.get('page')) * tamano
+      const content = Array.from({ length: Math.max(0, Math.min(tamano, 120 - desde)) }, (_, i) => ({
+        id: desde + i + 1, nombreProducto: desde + i === 119 ? 'Taladro percutor' : `Artículo ${desde + i + 1}`,
+        precioVenta: 1000, stockActual: 1,
+      }))
+      return route.fulfill({ json: { success: true, data: { content, totalElements: 120 } } })
+    })
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    await page.getByRole('searchbox', { name: 'Buscar' }).fill('taladro')
+    await expect(page.getByRole('region', { name: 'Buscar en HotClick' })
+      .getByRole('button', { name: /^Taladro percutor ₡/ })).toBeVisible()
+  })
+
   test('un payload no se ejecuta y la navegación queda dentro de HotClick', async ({ page }) => {
     await preparar(page)
     await page.setViewportSize({ width: 1440, height: 900 })
