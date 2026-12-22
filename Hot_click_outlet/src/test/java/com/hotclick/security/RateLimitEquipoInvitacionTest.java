@@ -59,6 +59,15 @@ class RateLimitEquipoInvitacionTest {
     }
 
     @Test
+    void reenviarCompartaUnBucketAunqueCambieElId() throws Exception {
+        RateLimiter rl = permisivo();
+        RateLimitingFilter f = filtro(rl);
+        llamar(f, "POST", "/api/empresa/equipo/invitaciones/1/reenviar");
+        llamar(f, "POST", "/api/empresa/equipo/invitaciones/2/reenviar");
+        verify(rl, times(2)).tryAcquire("ip:1.2.3.4:/api/empresa/equipo/invitaciones/*/reenviar", 5, 60);
+    }
+
+    @Test
     void consultarYAceptarCuentaNuevaComparteUnBucketPorPrefijo() throws Exception {
         RateLimiter rl = permisivo();
         RateLimitingFilter f = filtro(rl);

@@ -11,6 +11,7 @@ import {
   QuestionMarkCircleIcon,
   SparklesIcon,
   TruckIcon,
+  UserGroupIcon,
 } from '@heroicons/react/24/outline'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -22,9 +23,14 @@ import PrototipoSidebarNav, { type GrupoNav, type ItemNav } from '@/prototipo/co
 import NegocioPertenenciaChip from '@/prototipo/compartido/NegocioPertenenciaChip'
 import { useEncargosPendientesCount } from '@/features/encargos/useEncargos'
 import { RUTA_EMPRENDEDOR } from './constants'
+import { usePuedeRutaEmprendedor } from './capacidadEmprendedor'
 import { useCerrarSesion } from '@/hooks/useCerrarSesion'
 
-function gruposNav(pendientesEncargos: number, etiquetaContenido: string): readonly GrupoNav[] {
+function gruposNav(
+  pendientesEncargos: number,
+  etiquetaContenido: string,
+  etiquetaEquipo: string,
+): readonly GrupoNav[] {
   return [
   {
     titulo: 'Operar',
@@ -58,6 +64,7 @@ function gruposNav(pendientesEncargos: number, etiquetaContenido: string): reado
     items: [
       { to: `${RUTA_EMPRENDEDOR}/opciones/negocio`, etiqueta: 'Datos de tu Negocio', Icono: BuildingOffice2Icon, end: true },
       { to: `${RUTA_EMPRENDEDOR}/opciones/cobro`, etiqueta: 'Métodos de Cobro', Icono: CreditCardIcon, end: true },
+      { to: `${RUTA_EMPRENDEDOR}/opciones/equipo`, etiqueta: etiquetaEquipo, Icono: UserGroupIcon, end: true },
       { to: `${RUTA_EMPRENDEDOR}/opciones/plan`, etiqueta: 'Tu Plan', Icono: SparklesIcon },
     ],
   },
@@ -78,7 +85,15 @@ export default function EmprendedorSidebar() {
   const cerrarSesionCompleta = useCerrarSesion()
   const { data: pendientesEncargos = 0 } = useEncargosPendientesCount()
   const etiquetaContenido = t('contenido.menu')
-  const grupos = useMemo(() => gruposNav(pendientesEncargos, etiquetaContenido), [pendientesEncargos, etiquetaContenido])
+  const etiquetaEquipo = t('admin.vendedor.opciones.filas.equipo')
+  const todos = useMemo(
+    () => gruposNav(pendientesEncargos, etiquetaContenido, etiquetaEquipo),
+    [pendientesEncargos, etiquetaContenido, etiquetaEquipo],
+  )
+  const puedeRuta = usePuedeRutaEmprendedor()
+  const grupos = todos
+    .map((g) => ({ ...g, items: g.items.filter((i) => puedeRuta(i.to)) }))
+    .filter((g) => g.items.length > 0)
 
   function cerrarSesion() {
     cerrarSesionCompleta()

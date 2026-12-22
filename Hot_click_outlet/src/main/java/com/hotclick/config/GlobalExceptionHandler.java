@@ -99,6 +99,11 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ResponseDTO.error(ex.getMessage()));
     }
 
+    @ExceptionHandler(com.hotclick.exception.LimiteInvitacionesEquipoException.class)
+    public ResponseEntity<ResponseDTO> handleLimiteInvitacionesEquipo(com.hotclick.exception.LimiteInvitacionesEquipoException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(ResponseDTO.error(ex.getMessage()));
+    }
+
     /** Despacho de un pedido sin pago confirmado o cancelado (PedidoDespachoPolicy). */
     @ExceptionHandler(PedidoNoDespachableException.class)
     public ResponseEntity<ResponseDTO> handlePedidoNoDespachable(PedidoNoDespachableException ex) {

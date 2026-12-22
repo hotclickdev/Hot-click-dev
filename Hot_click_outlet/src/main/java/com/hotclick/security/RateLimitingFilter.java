@@ -213,6 +213,8 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         // Invitación de equipo (token en el body): un bucket por IP + prefijo, cambiar token/body no abre cupo
         new PrefixLimit("/api/auth/equipo-invitacion/", null, 10, 60),
         new PrefixLimit("/api/equipo-invitaciones/", null, 10, 60),
+        // Reenviar una invitación manda un correo: mismo tope que invitar; cambiar el id no abre otro cupo
+        new PrefixLimit("/api/empresa/equipo/invitaciones/", "/reenviar", 5, 60),
         // Completar la tienda rápida por token
         new PrefixLimit("/api/public/tienda-rapida/", null, 5, 60),
         // El comprador confirma que recibió (envío propio): token en la ruta, un bucket por IP

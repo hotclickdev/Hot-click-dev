@@ -8,6 +8,7 @@ import AvisoFaltaUbicacion from '../ui/AvisoFaltaUbicacion'
 import AvisoFacturaHotclick from '@/prototipo/compartido/AvisoFacturaHotclick'
 import AvisoFacturaPedidos from '@/prototipo/compartido/AvisoFacturaPedidos'
 import { RUTA_EMPRENDEDOR } from '../constants'
+import { usePuedeRutaEmprendedor } from '../capacidadEmprendedor'
 import { consolaService } from '@/pages/plataforma/consola'
 import { RUTA_ONBOARDING_RAPIDO, onboardingPendiente } from '@/pages/plataforma/tiendaRapida'
 import GuiaTiendaLista from '@/features/guiaTienda/GuiaTiendaLista'
@@ -33,6 +34,7 @@ const ACCIONES_BASE = [
 export default function MenuPage() {
   const { data: pendientesEncargos = 0 } = useEncargosPendientesCount()
   const { t } = useTranslation()
+  const puedeRuta = usePuedeRutaEmprendedor()
   const [armarTienda, setArmarTienda] = useState(false)
 
   useEffect(() => {
@@ -66,7 +68,7 @@ export default function MenuPage() {
               </Link>
             </ItemMenu>
           )}
-          {ACCIONES_BASE.map((accion) => (
+          {ACCIONES_BASE.filter((accion) => puedeRuta(accion.to)).map((accion) => (
             <ItemMenu key={accion.to}>
               <Link
                 to={accion.to}
