@@ -69,10 +69,10 @@ Referrer-Policy: strict-origin-when-cross-origin
 ### Permissions-Policy
 
 ```http
-Permissions-Policy: camera=(), microphone=(), geolocation=()
+Permissions-Policy: camera=(self), microphone=(), geolocation=(self)
 ```
 
-**Qué hace:** Deshabilita el acceso a APIs de hardware del browser. La aplicación no necesita cámara, micrófono ni geolocalización.
+**Qué hace:** Limita las APIs de hardware del browser. La cámara (escáner de la caja) y la ubicación (mapa de bodega) solo se permiten al propio origen; el micrófono queda deshabilitado. Los iframes de terceros no reciben ninguna.
 
 **Qué previene:** Que scripts maliciosos inyectados (XSS) soliciten permisos de hardware al usuario.
 
@@ -158,7 +158,7 @@ Strict-Transport-Security: max-age=31536000; includeSubDomains
 X-Content-Type-Options: nosniff
 X-Frame-Options: DENY
 Referrer-Policy: strict-origin-when-cross-origin
-Permissions-Policy: camera=(), microphone=(), geolocation=()
+Permissions-Policy: camera=(self), microphone=(), geolocation=(self)
 Content-Security-Policy: default-src 'self'; ...
 X-Request-Id: a1b2c3d4e5f6
 ```

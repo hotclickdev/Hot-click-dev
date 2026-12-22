@@ -69,6 +69,13 @@ class ObligacionFacturaCicloTest {
                         db.put(o.getId(), o);
                         return o;
                     }
+                    case "insertarSiNoExiste" -> {
+                        ObligacionFacturaPedido o = (ObligacionFacturaPedido) a[0];
+                        if (db.values().stream().anyMatch(x -> x.getPedidoId().equals(o.getPedidoId()))) return 0;
+                        ReflectionTestUtils.setField(o, "id", ++seq[0]);
+                        db.put(o.getId(), o);
+                        return 1;
+                    }
                     case "findById" -> { return Optional.ofNullable(db.get((Long) a[0])); }
                     case "findByPedidoId" -> { return db.values().stream().filter(o -> o.getPedidoId().equals(a[0])).findFirst(); }
                     case "findByIdAndEmpresaId" -> { return db.values().stream().filter(o -> o.getId().equals(a[0]) && o.getEmpresaId().equals(a[1])).findFirst(); }

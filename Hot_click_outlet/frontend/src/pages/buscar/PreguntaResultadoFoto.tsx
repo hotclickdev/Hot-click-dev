@@ -17,8 +17,6 @@ type Props = {
   paso: PasoResultadoFoto
   /** Sin productos parecidos la pregunta va directo a la solicitud. */
   sinParecidos: boolean
-  /** La foto no se pudo analizar: el texto no dice que el catálogo no lo tiene. */
-  analisisFallo?: boolean
   archivo: File | null
   descripcion: string
   nombre: string | null
@@ -28,7 +26,7 @@ type Props = {
 }
 
 /** Confirmación en la misma pantalla (derivada de la tarjeta de `/buscar/foto`, Figma `27:882`). */
-export default function PreguntaResultadoFoto({ paso, sinParecidos, analisisFallo = false, archivo, descripcion, nombre, tieneSesion, onPaso }: Props) {
+export default function PreguntaResultadoFoto({ paso, sinParecidos, archivo, descripcion, nombre, tieneSesion, onPaso }: Props) {
   const { t } = useTranslation()
   const [error, setError] = useState('')
   const [telefono, setTelefono] = useState('')
@@ -57,7 +55,7 @@ export default function PreguntaResultadoFoto({ paso, sinParecidos, analisisFall
     : t(sinParecidos ? 'search.photoAskRequestEmpty' : 'search.photoAskRequest')
   const detalle = preguntaProducto
     ? t('search.photoAskMatchSub')
-    : t(analisisFallo ? 'search.photoAskRequestFailSub' : sinParecidos ? 'search.photoAskRequestEmptySub' : 'search.photoAskRequestSub')
+    : t(sinParecidos ? 'search.photoAskRequestEmptySub' : 'search.photoAskRequestSub')
 
   const tel = tieneSesion ? null : telefonoSolicitudFoto(telefono)
 

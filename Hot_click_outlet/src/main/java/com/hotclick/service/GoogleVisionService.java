@@ -54,7 +54,7 @@ public class GoogleVisionService {
             return parseResponse(response.getBody());
         } catch (Exception e) {
             log.warn("Vision API no disponible, continuando sin resultados web: {}", e.getMessage());
-            return new VisionResult();
+            return VisionResult.conFallo();
         }
     }
 
@@ -91,12 +91,17 @@ public class GoogleVisionService {
     @SuppressWarnings("unchecked")
     private VisionResult parseResponse(Map<?, ?> body) {
         VisionResult result = new VisionResult();
-        if (body == null) return result;
+        if (body == null) return VisionResult.conFallo();
 
         List<?> responses = (List<?>) body.get("responses");
-        if (responses == null || responses.isEmpty()) return result;
+        if (responses == null || responses.isEmpty()) return VisionResult.conFallo();
 
         Map<?, ?> resp = (Map<?, ?>) responses.get(0);
+        // Vision puede contestar 200 y traer el error adentro de la respuesta de esa imagen.
+        if (resp.get("error") instanceof Map<?, ?> error) {
+            log.warn("[Vision] La respuesta trae un error: code={}", error.get("code"));
+            result.fallo = true;
+        }
         Map<?, ?> web  = (Map<?, ?>) resp.get("webDetection");
 
         if (web != null) {
@@ -183,6 +188,14 @@ public class GoogleVisionService {
         public List<WebEntity> webEntities = new ArrayList<>();
         public List<String> labelsFisicos  = new ArrayList<>();
         public String textoOcr = "";
+        /** El proveedor falló (HTTP, red o error en la respuesta). Vacío con {@code false} es «no reconoció nada». */
+        public boolean fallo;
+
+        static VisionResult conFallo() {
+            VisionResult r = new VisionResult();
+            r.fallo = true;
+            return r;
+        }
 
         public boolean tieneResultados() {
             return !etiquetas.isEmpty() || !urlsEcommerce.isEmpty();

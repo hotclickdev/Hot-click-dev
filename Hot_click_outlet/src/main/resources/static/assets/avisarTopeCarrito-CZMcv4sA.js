@@ -1,0 +1,1 @@
+import{q as e}from"./index-N8VLXYuk.js";function t(t,n){return t?!0:(n(e),!1)}export{t};
