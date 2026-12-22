@@ -78,6 +78,23 @@ class AsistenteCuotaDiariaRedTest {
     }
 
     @Test
+    @DisplayName("Devolver una reserva libera cliente, negocio y global, pero no el freno por red")
+    void devolverNoLiberaLaRed() {
+        AsistenteCuotaDiaria c = cuota(1, 1000, 3000, new AsistenteCuotaDiaria.TopesRed(3, 0, 0, true));
+        for (int i = 0; i < 3; i++) {
+            var r = c.reservar(7L, false, visitor(1));
+            assertThat(r.permitida()).isTrue();
+            c.devolver(r);
+        }
+        assertThat(usos("c:v:" + visitor(1))).isZero();
+        assertThat(usos("n:7")).isZero();
+        assertThat(usos("g")).isZero();
+        assertThat(c.reservar(7L, false, visitor(1)).permitida()).isFalse();
+        c.devolver(AsistenteCuotaDiaria.Reserva.OK);
+        c.devolver(null);
+    }
+
+    @Test
     @DisplayName("Rotar IPs dentro de la misma /24 choca con el tope de subred")
     void rotarIpsMismaSubred() {
         AsistenteCuotaDiaria c = cuota(20, 1000, 3000, new AsistenteCuotaDiaria.TopesRed(30, 50, 0, true));

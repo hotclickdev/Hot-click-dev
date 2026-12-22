@@ -98,6 +98,7 @@ public class ShoppingAssistantImageSearchHandler {
             String base64 = Base64.getEncoder().encodeToString(bytes);
             vision = visionService.analizar(base64);
         } catch (Exception e) {
+            cuota.devolver(reserva);
             log.warn("[img-search] Error leyendo imagen: {}", e.getMessage());
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No se pudo procesar la imagen");
         }
@@ -108,7 +109,10 @@ public class ShoppingAssistantImageSearchHandler {
         String query = buildImageQuery(vision);
 
         // Falló el proveedor y no hay etiquetas: no se sabe si el producto está, así que no es «sin coincidencias».
-        if (vision.fallo && query.isBlank()) {
+        boolean fallido = vision.fallo && query.isBlank();
+        // Sin análisis (falló o no hay clave de Vision) la persona no recibió nada: no le gasta el cupo del día.
+        if (fallido || !visionService.estaConfigurada()) cuota.devolver(reserva);
+        if (fallido) {
             return analisisFallido();
         }
 

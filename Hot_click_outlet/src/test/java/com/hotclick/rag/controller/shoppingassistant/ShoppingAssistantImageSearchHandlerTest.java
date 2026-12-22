@@ -10,11 +10,13 @@ import com.hotclick.service.shoppingassistant.AsistenteCuotaDiaria;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyCollection;
@@ -25,6 +27,7 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -222,6 +225,36 @@ class ShoppingAssistantImageSearchHandlerTest {
         List<Map<String, Object>> productos = (List<Map<String, Object>>) body.get("productos");
         assertThat(productos.get(0)).containsEntry("similarity", 67);
         assertThat(productos.get(1)).containsEntry("similarity", SimilitudFoto.ALTA);
+    }
+
+    @Test
+    @DisplayName("El análisis que falla devuelve el cupo del día; el que sale bien o encuentra poco lo gasta")
+    void analisisFallidoDevuelveElCupo() {
+        MockMultipartFile foto = new MockMultipartFile("image", "f.png", "image/png", PNG);
+        VectorSearchService vector = mock(VectorSearchService.class);
+        when(vector.buscarParaFoto(isNull(), anyString(), anyInt(), anyBoolean())).thenReturn(hallados());
+        GoogleVisionService.VisionResult fallido = new GoogleVisionService.VisionResult();
+        fallido.fallo = true;
+        GoogleVisionService.VisionResult parcial = new GoogleVisionService.VisionResult();
+        parcial.fallo = true;
+        parcial.labelsFisicos.add("Chair");
+
+        GoogleVisionService vision = mock(GoogleVisionService.class);
+        when(vision.estaConfigurada()).thenReturn(true);
+        AsistenteCuotaDiaria cuota = cuotaLibre();
+        ShoppingAssistantImageSearchHandler handler = new ShoppingAssistantImageSearchHandler(
+            mock(ShoppingAssistantTenantGuard.class), vector, vision, mock(ProductoCatalogQueries.class), cuota, encargos);
+
+        when(vision.analizar(anyString())).thenReturn(parcial, new GoogleVisionService.VisionResult());
+        handler.searchByImage(foto, "hotclick", null);
+        handler.searchByImage(foto, "hotclick", null);
+        verify(cuota, never()).devolver(any());
+
+        when(vision.analizar(anyString())).thenReturn(fallido).thenThrow(new IllegalStateException("caído"));
+        handler.searchByImage(foto, "hotclick", null);
+        verify(cuota, times(1)).devolver(AsistenteCuotaDiaria.Reserva.OK);
+        assertThatThrownBy(() -> handler.searchByImage(foto, "hotclick", null)).isInstanceOf(ResponseStatusException.class);
+        verify(cuota, times(2)).devolver(AsistenteCuotaDiaria.Reserva.OK);
     }
 
     private static AsistenteCuotaDiaria cuotaLibre() {
