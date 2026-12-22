@@ -14,6 +14,7 @@ const ESPERADO: Record<string, string> = {
   cobro: '/emprendedor/opciones/cobro',
   'cobro/nuevo': '/emprendedor/opciones/cobro/nuevo',
   telegram: '/emprendedor/opciones/telegram',
+  equipo: '/emprendedor/opciones/equipo',
 }
 
 describe('ALTO-02 alias Emprendedor', () => {

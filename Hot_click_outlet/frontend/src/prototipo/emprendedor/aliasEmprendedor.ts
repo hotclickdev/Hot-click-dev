@@ -6,7 +6,7 @@ import { RUTA_EMPRENDEDOR } from '@/utils/planPaths'
  */
 const ALIAS = [
   'bodegas', 'bodegas/nueva', 'negocio', 'plan', 'plan/actualizado', 'ayuda',
-  'consultas', 'perfil', 'cobro', 'cobro/nuevo', 'telegram',
+  'consultas', 'perfil', 'cobro', 'cobro/nuevo', 'telegram', 'equipo',
 ] as const
 
 export const ALIAS_EMPRENDEDOR: ReadonlyArray<{ path: string; destino: string }> = ALIAS.map((path) => ({

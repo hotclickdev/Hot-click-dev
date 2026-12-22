@@ -2,14 +2,15 @@
 """Gate fail-on-skip del test de concurrencia de invitaciones de equipo (PR 583) en PostgreSQL real.
 
 Lee el XML de Surefire de InvitacionEquipoConcurrentePostgresTest. Exige: el XML existe y es MAS NUEVO que la marca de
-inicio, tests == numero exacto de @Test de la clase (1), el caso esperado presente, y skipped == failures == errors == 0.
+inicio, tests == numero exacto de @Test de la clase (CASOS), cada caso presente, y skipped == failures == errors == 0.
 No imprime URLs ni contraseñas.
 """
 import os
 import sys
 import xml.etree.ElementTree as ET
 
-CASOS = ("dosAceptacionesSimultaneas",)  # un @Test por caso; si se agrega uno a la clase, se agrega aqui
+# un @Test por caso; si se agrega uno a la clase, se agrega aqui
+CASOS = ("dosAceptacionesSimultaneas", "dosInvitacionesPorElUltimoLugar")
 
 
 def main(ruta: str, marca: str) -> int:

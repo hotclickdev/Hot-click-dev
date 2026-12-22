@@ -11,7 +11,7 @@ describe('validarPasoInvitarEquipo — contacto sin contraseña', () => {
     expect(validarPasoInvitarEquipo(1, form('ana@example.com'))).toBeNull()
   })
   it('rechaza un correo inválido', () => {
-    expect(validarPasoInvitarEquipo(1, form('no-es-correo'))).toBe('Correo inválido.')
+    expect(validarPasoInvitarEquipo(1, form('no-es-correo'))).toBe('equipoPanel.errores.correo')
   })
 })
 
@@ -23,6 +23,6 @@ describe('validarPasoInvitarEquipo — rol CAJERO', () => {
     expect(validarPasoInvitarEquipo(2, form('CAJERO'))).toBeNull()
   })
   it('rechaza un rol fuera de la lista', () => {
-    expect(validarPasoInvitarEquipo(2, form('GERENTE'))).toBe('Elegí un rol.')
+    expect(validarPasoInvitarEquipo(2, form('GERENTE'))).toBe('equipoPanel.errores.rol')
   })
 })

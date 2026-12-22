@@ -1,5 +1,6 @@
 package com.hotclick.service;
 
+import com.hotclick.exception.LimiteInvitacionesEquipoException;
 import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.exception.TenantAccessDeniedException;
 import com.hotclick.model.Empresa;
@@ -13,10 +14,14 @@ import com.hotclick.repository.UsuarioRepository;
 import com.hotclick.utils.Constants;
 import com.hotclick.utils.EmpresaNombre;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +31,18 @@ import java.util.Optional;
 public class EquipoService {
 
     static final int MAX_EMPRESAS_POR_USUARIO = 20;
+
+    static final String MSG_TOPE_NEGOCIO =
+        "Llegaste al máximo de invitaciones por día. Podés enviar más mañana.";
+    static final String MSG_TOPE_DESTINATARIO =
+        "Ya enviaste varias invitaciones a este correo hoy. Pedile que revise su bandeja o probá mañana.";
+
+    /** Correos de invitación por negocio en 24 horas (invitar y reenviar suman; las canceladas también cuentan). */
+    @Value("${hotclick.equipo.invitaciones.max-dia-negocio:20}")
+    private int maxInvitacionesDiaNegocio = 20;
+    /** De esos, cuántos puede recibir un mismo correo. */
+    @Value("${hotclick.equipo.invitaciones.max-dia-destinatario:3}")
+    private int maxInvitacionesDiaDestinatario = 3;
 
     @Autowired private UsuarioRepository usuarioRepository;
     @Autowired private MiembroEmpresaRepository miembroEmpresaRepository;
@@ -37,10 +54,26 @@ public class EquipoService {
     @Autowired private InvitacionEquipoService invitacionEquipoService;
     @Autowired private com.hotclick.service.telegram.TelegramRevocacionMiembro telegramRevocacionMiembro;
 
+    /** Equipo completo, con datos de contacto. El llamador debe haber verificado que puede gestionar {@code empresaId}. */
     public List<Map<String, Object>> listar(Long empresaId) {
         return miembroEmpresaRepository.findByEmpresaIdAndEstado(empresaId, 1).stream()
             .map(this::filaMiembro)
             .toList();
+    }
+
+    /** Lo que un Empleado ve de sus compañeros: nombre y rol. Nada de correo, teléfono, foto, estado ni id. */
+    public List<Map<String, Object>> listarParaCompaneros(Long empresaId) {
+        return miembroEmpresaRepository.findByEmpresaIdAndEstado(empresaId, 1).stream()
+            .map(EquipoService::filaCompanero)
+            .toList();
+    }
+
+    private static Map<String, Object> filaCompanero(MiembroEmpresa m) {
+        Map<String, Object> r = new HashMap<>();
+        r.put("nombre", m.getUsuario().getNombre());
+        r.put("apellidoPaterno", m.getUsuario().getApellidoPaterno());
+        r.put("rolEnEmpresa", m.getRolEnEmpresa());
+        return r;
     }
 
     /**
@@ -87,6 +120,7 @@ public class EquipoService {
         LocalDateTime ahora = LocalDateTime.now(Constants.ZONA_CR);
         long pendientes = invitacionRepository.contarPendientesExcluyendoCorreo(empresa.getId(), correoNorm, ahora);
         tenantService.verificarLimiteUsuariosEquipo(empresa.getId(), pendientes);
+        exigirTopeDiario(empresa.getId(), correoNorm, ahora);
         // La invitación viva anterior de este correo y negocio deja de servir, se emita o no una nueva.
         invitacionRepository.revocarPendientes(empresa.getId(), correoNorm, ahora);
         // findByCorreo ignora ELIMINADAS; el camino de reactivación (SALIDA_EQUIPO) las busca aparte.
@@ -99,11 +133,74 @@ public class EquipoService {
         // findByIdForUpdate y EmpresaNombre.mostrar solo lee sus columnas; de `existente` solo se leen id/estado/motivo
         // (sin tocar roles ni otras colecciones lazy). El INSERT vive en InvitacionEquipoService.emitir.
         String token = invitacionEquipoService.emitir(empresa, nombre, correoNorm, telefono, rolEnEmpresa, invitaUsuarioId, ahora);
-        notificacionEmailService.enviarInvitacionMiembro(
-            correoNorm, nombre.trim(), rolEnEmpresa, EmpresaNombre.mostrar(empresa, null),
-            // Cuenta nueva (true) = la persona tiene que definir una contraseña: no existe cuenta, o está ELIMINADA
-            // y no puede iniciar sesión. false solo si es una cuenta ACTIVA que entra con su contraseña habitual.
-            existente.isEmpty() || !esActiva(existente.get()), token);
+        // Cuenta nueva (true) = la persona tiene que definir una contraseña: no existe cuenta, o está ELIMINADA
+        // y no puede iniciar sesión. false solo si es una cuenta ACTIVA que entra con su contraseña habitual.
+        boolean cuentaNueva = existente.isEmpty() || !esActiva(existente.get());
+        String negocio = EmpresaNombre.mostrar(empresa, null);
+        trasConfirmar(() -> notificacionEmailService.enviarInvitacionMiembro(
+            correoNorm, nombre.trim(), rolEnEmpresa, negocio, cuentaNueva, token));
+    }
+
+    /** El correo sale solo si la invitación quedó guardada; si la transacción falla, no llega un enlace que no sirve. */
+    private static void trasConfirmar(Runnable envio) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            envio.run();
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                envio.run();
+            }
+        });
+    }
+
+    /**
+     * Reenvía una invitación pendiente de {@code empresaId} con los datos guardados. Del token solo existe el hash, así
+     * que se emite otro y el anterior queda revocado (lo hace {@link #invitar}, con sus mismas reglas y cupo). Id
+     * ajeno, usado, revocado o vencido: el mismo 404. El negocio se bloquea antes de leer la invitación para que una
+     * revocación simultánea no reviva.
+     */
+    @Transactional
+    public void reenviarInvitacion(Long invitacionId, Long empresaId, Long invitaUsuarioId) {
+        bloquearNegocio(empresaId);
+        InvitacionEquipo i = invitacionRepository
+            .findPendiente(invitacionId, empresaId, LocalDateTime.now(Constants.ZONA_CR))
+            .orElseThrow(EquipoService::invitacionNoEncontrada);
+        invitar(empresaId, i.getNombre(), i.getCorreo(), i.getTelefono(), i.getRolEnEmpresa(), invitaUsuarioId);
+    }
+
+    /** Revoca una invitación pendiente de {@code empresaId}. Id ajeno, usado, revocado o vencido: el mismo 404. */
+    @Transactional
+    public void revocarInvitacion(Long invitacionId, Long empresaId) {
+        bloquearNegocio(empresaId);
+        if (invitacionRepository.revocarPorId(invitacionId, empresaId, LocalDateTime.now(Constants.ZONA_CR)) != 1) {
+            throw invitacionNoEncontrada();
+        }
+    }
+
+    /**
+     * Topes de envío en las últimas 24 horas. Se cuenta con el negocio ya bloqueado (dos envíos a la vez no pasan
+     * juntos) y sobre todas las filas emitidas, así cancelar o reenviar no abre lugar para más correos.
+     */
+    private void exigirTopeDiario(Long empresaId, String correoNorm, LocalDateTime ahora) {
+        LocalDateTime desde = ahora.minusDays(1);
+        if (invitacionRepository.contarEmitidasDesde(empresaId, desde) >= maxInvitacionesDiaNegocio) {
+            throw new LimiteInvitacionesEquipoException(MSG_TOPE_NEGOCIO);
+        }
+        if (invitacionRepository.contarEmitidasACorreoDesde(empresaId, correoNorm, desde) >= maxInvitacionesDiaDestinatario) {
+            throw new LimiteInvitacionesEquipoException(MSG_TOPE_DESTINATARIO);
+        }
+    }
+
+    private void bloquearNegocio(Long empresaId) {
+        if (empresaId == null) throw new com.hotclick.exception.EmpresaRequeridaException();
+        empresaRepository.findByIdForUpdate(empresaId)
+            .orElseThrow(() -> new RecursoNoEncontradoException("Empresa no encontrada"));
+    }
+
+    private static RecursoNoEncontradoException invitacionNoEncontrada() {
+        return new RecursoNoEncontradoException("Esta invitación ya no está pendiente");
     }
 
     private static boolean esActiva(Usuario u) {
@@ -122,7 +219,10 @@ public class EquipoService {
             && miembroEmpresaRepository.countEmpresasByUsuarioId(u.getId()) < MAX_EMPRESAS_POR_USUARIO;
     }
 
+    /** Bloquea el negocio: un cambio de rol y un «Quitar» simultáneos no se pisan (no revive a quien se quitó). */
+    @Transactional
     public Map<String, Object> cambiarRol(Long usuarioId, Long empresaId, String nuevoRol) {
+        bloquearNegocio(empresaId);
         MiembroEmpresa m = miembroEmpresaRepository
             .findByUsuarioIdAndEmpresaIdAndEstado(usuarioId, empresaId, 1)
             .orElseThrow(() -> new RecursoNoEncontradoException("Miembro no encontrado en tu equipo"));
@@ -141,10 +241,17 @@ public class EquipoService {
             .orElse(false);
     }
 
+    /**
+     * Quita a la persona de {@code empresaId} y le corta el acceso en el acto, tenga o no otros negocios: la membresía
+     * queda inactiva, {@code usuario.empresa} deja de apuntar a este negocio y se cierran todas sus sesiones (si tiene
+     * otro negocio, vuelve a entrar y queda en ese).
+     */
+    @Transactional
     public void eliminar(Long usuarioId, Long empresaId, Long currentUserId) {
         if (usuarioId.equals(currentUserId)) {
             throw new IllegalArgumentException("No puedes eliminarte a ti mismo");
         }
+        bloquearNegocio(empresaId);
         MiembroEmpresa m = miembroEmpresaRepository
             .findByUsuarioIdAndEmpresaIdAndEstado(usuarioId, empresaId, 1)
             .orElseThrow(() -> new TenantAccessDeniedException("El usuario no pertenece a tu equipo"));
@@ -156,18 +263,23 @@ public class EquipoService {
         telegramRevocacionMiembro.revocar(usuarioId, empresaId);
         m.setEstado(0);
         miembroEmpresaRepository.save(m);
-        if (miembroEmpresaRepository.countEmpresasByUsuarioId(usuarioId) == 0) {
-            usuarioRepository.findById(usuarioId).ifPresent(u -> {
-                // Solo una cuenta ACTIVA y sin motivo se marca SALIDA_EQUIPO. Eliminada por admin, bloqueada,
-                // suspendida, inactiva o con cualquier motivo previo: se conserva tal cual (solo se quitó la membresía);
-                // si no, la salida "lavaría" la decisión del admin y la invitación reactivaría la cuenta.
-                if (!esActiva(u) || u.getMotivoEliminacion() != null) return;
-                u.setEstado(Constants.ESTADO_ELIMINADO);
-                u.setMotivoEliminacion(Constants.MOTIVO_ELIMINACION_SALIDA_EQUIPO);
-                usuarioRepository.save(u);
-                sesionesUsuarioService.cortarSesiones(u);
-            });
+        List<MiembroEmpresa> otras = miembroEmpresaRepository.findByUsuarioIdAndEstado(usuarioId, 1);
+        usuarioRepository.findById(usuarioId).ifPresent(u -> cortarAcceso(u, empresaId, otras));
+    }
+
+    private void cortarAcceso(Usuario u, Long empresaId, List<MiembroEmpresa> otras) {
+        if (empresaId.equals(u.getEmpresaId())) {
+            u.setEmpresa(otras.stream().min(Comparator.comparing(MiembroEmpresa::getId))
+                .map(MiembroEmpresa::getEmpresa).orElse(null));
         }
+        // Solo una cuenta ACTIVA, sin motivo y sin otro negocio se marca SALIDA_EQUIPO. Eliminada por admin, bloqueada,
+        // suspendida, inactiva o con cualquier motivo previo: conserva su estado; si no, la salida "lavaría" la
+        // decisión del admin y la invitación reactivaría la cuenta.
+        if (otras.isEmpty() && esActiva(u) && u.getMotivoEliminacion() == null) {
+            u.setEstado(Constants.ESTADO_ELIMINADO);
+            u.setMotivoEliminacion(Constants.MOTIVO_ELIMINACION_SALIDA_EQUIPO);
+        }
+        sesionesUsuarioService.cortarSesiones(u); // también guarda al usuario
     }
 
     /**

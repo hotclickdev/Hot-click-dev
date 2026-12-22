@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 @RestController
 @RequestMapping("/api/empresa/equipo")
@@ -25,19 +26,28 @@ public class EquipoController {
     /** Misma respuesta exista o no la cuenta, ya sea miembro o no: evita enumerar correos. */
     static final String MSG_INVITACION_ENVIADA = "Invitación enviada";
     private static final String CAJERO = "CAJERO";
+    /** Largos de las columnas de la invitación. */
+    private static final int MAX_NOMBRE = 150;
+    private static final int MAX_CORREO = 150;
+    private static final int MAX_TELEFONO = 30;
+    /** Un solo @, sin espacios y con punto en el dominio; que la dirección exista lo prueba el propio enlace. */
+    private static final Pattern FORMATO_CORREO = Pattern.compile("[^\\s@]++@[^\\s@.]++(?:\\.[^\\s@.]++)++");
     private static final String MSG_ROL_INVALIDO = "Rol inválido. Valores aceptados: EDITOR, LECTOR, ADMIN, CAJERO";
 
     @Autowired private CompanyScope companyScope;
     @Autowired private EquipoService equipoService;
     @Autowired private com.hotclick.security.PropietarioGuard propietarioGuard;
 
+    /** El Dueño recibe el equipo completo; cualquier otro miembro (o una sesión de soporte), solo nombre y rol. */
     @GetMapping
     public ResponseEntity<ResponseDTO> listar() {
         Long empresaId = companyScope.getCurrentEmpresaIdOrOwn();
         if (empresaId == null) {
             return ResponseEntity.status(403).body(ResponseDTO.error("Solo disponible para empresas"));
         }
-        return ResponseEntity.ok(ResponseDTO.success("Equipo", equipoService.listar(empresaId)));
+        boolean gestiona = !companyScope.isImpersonating() && propietarioGuard.puedeGestionarEmpresa(empresaId);
+        return ResponseEntity.ok(ResponseDTO.success("Equipo",
+            gestiona ? equipoService.listar(empresaId) : equipoService.listarParaCompaneros(empresaId)));
     }
 
     /** R-019: invitaciones pendientes del negocio; solo el propietario (igual que invitar), con la empresa de la sesión. */
@@ -50,6 +60,24 @@ public class EquipoController {
             return ResponseEntity.status(403).body(ResponseDTO.error("Solo disponible para empresas"));
         }
         return ResponseEntity.ok(ResponseDTO.success("Invitaciones pendientes", equipoService.listarInvitacionesPendientes(empresaId)));
+    }
+
+    /** Reenvía una invitación pendiente: enlace nuevo de 7 días; el anterior deja de servir. Solo el propietario. */
+    @PostMapping("/invitaciones/{id}/reenviar")
+    public ResponseEntity<ResponseDTO> reenviarInvitacion(@PathVariable Long id) {
+        ResponseEntity<ResponseDTO> denegado = denegarSiNoEmprendedor("Solo el emprendedor puede reenviar invitaciones");
+        if (denegado != null) return denegado;
+        equipoService.reenviarInvitacion(id, companyScope.getCurrentEmpresaIdOrOwn(), companyScope.getCurrentUserId());
+        return ResponseEntity.ok(ResponseDTO.success(MSG_INVITACION_ENVIADA, null));
+    }
+
+    /** Revoca una invitación pendiente: su enlace deja de servir y libera el cupo. Solo el propietario. */
+    @DeleteMapping("/invitaciones/{id}")
+    public ResponseEntity<ResponseDTO> revocarInvitacion(@PathVariable Long id) {
+        ResponseEntity<ResponseDTO> denegado = denegarSiNoEmprendedor("Solo el emprendedor puede cancelar invitaciones");
+        if (denegado != null) return denegado;
+        equipoService.revocarInvitacion(id, companyScope.getCurrentEmpresaIdOrOwn());
+        return ResponseEntity.ok(ResponseDTO.success("Invitación cancelada", null));
     }
 
     @PostMapping
@@ -147,6 +175,16 @@ public class EquipoController {
         }
         if (body.get("correo") == null || body.get("correo").isBlank()) {
             return ResponseEntity.badRequest().body(ResponseDTO.error("El correo es requerido"));
+        }
+        String correo = body.get("correo").trim();
+        if (correo.length() > MAX_CORREO || !FORMATO_CORREO.matcher(correo).matches()) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error("El correo no es válido"));
+        }
+        if (body.get("nombre").trim().length() > MAX_NOMBRE) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error("El nombre no puede superar 150 caracteres"));
+        }
+        if (body.get("telefono") != null && body.get("telefono").length() > MAX_TELEFONO) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error("El teléfono no puede superar 30 caracteres"));
         }
         // La contraseña ya no es parte de la API: si llega "password" se ignora (nunca se usa).
         String rolEnEmpresa = body.getOrDefault("rolEnEmpresa", "EDITOR");

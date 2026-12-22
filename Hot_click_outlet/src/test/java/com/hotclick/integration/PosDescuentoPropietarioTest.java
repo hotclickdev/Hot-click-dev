@@ -217,7 +217,7 @@ class PosDescuentoPropietarioTest extends BaseIntegrationTest {
     }
 
     @Test
-    @DisplayName("miembro expulsado (fila inactiva, fk_id_empresa aún puesto) no pasa como dueño antiguo: sin descuento")
+    @DisplayName("miembro expulsado (fila inactiva, fk_id_empresa aún puesto): no es propietario y su token anterior da 401")
     void expulsadoNoSeCuelaComoDuenoAntiguo() throws Exception {
         // Igual que EquipoService.eliminar: la fila queda con estado 0 y el usuario conserva fk_id_empresa.
         // Se deja la cuenta ACTIVA (peor caso: miembro de otro negocio, no se marca SALIDA_EQUIPO).
@@ -232,7 +232,7 @@ class PosDescuentoPropietarioTest extends BaseIntegrationTest {
             usuarioRepository.findById(editor.getId()).orElseThrow(), empresa.getId())).isFalse();
         mockMvc.perform(post("/api/pos/venta").header("Authorization", tEditor)
                 .contentType(MediaType.APPLICATION_JSON).content(body(1000)))
-            .andExpect(status().isForbidden());
+            .andExpect(status().isUnauthorized()); // el token de un negocio del que salió ya no autentica
         sinPedidos();
     }
 
