@@ -104,6 +104,14 @@ class SecurityEndpointsTest extends BaseIntegrationTest {
             .andExpect(status().isNotFound());
     }
 
+    @Test
+    @DisplayName("POS: /recibo es público y con el interruptor apagado (por defecto) responde 404")
+    void posQrRecibo_apagado404() throws Exception {
+        mockMvc.perform(post("/api/pos/qr/pago/tokeninexistente99/recibo")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"correo\":\"compra@cliente.example\"}"))
+            .andExpect(status().isNotFound());
+    }
+
     // ── Endpoints autenticados — requieren JWT válido ─────────────────────────
 
     @Test

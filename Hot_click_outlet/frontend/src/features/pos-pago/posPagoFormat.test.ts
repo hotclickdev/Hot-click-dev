@@ -7,6 +7,8 @@ import {
   identificacionSinpeValida,
   normalizarNumeroSinpe,
   TIPOS_IDENTIFICACION,
+  correoValido,
+  falloRecibo,
   fechaComprobante,
   formatColones,
   inicialesProducto,
@@ -120,6 +122,19 @@ describe('fechaComprobante', () => {
   it('formatea la fecha local del servidor', () => {
     expect(fechaComprobante('2026-10-02T15:30:12.5')).toBe('02/10/2026 15:30')
     expect(fechaComprobante(null)).toBe('')
+  })
+})
+
+describe('recibo por correo', () => {
+  it('valida el correo antes de mandarlo', () => {
+    expect(correoValido(' compra@cliente.example ')).toBe(true)
+    for (const malo of ['', 'sin-arroba', 'a@b', 'a@b.cr,otro@b.cr', 'a b@c.cr']) expect(correoValido(malo)).toBe(false)
+  })
+  it('distingue correo inválido, recibo ya enviado y cualquier otra falla', () => {
+    expect(falloRecibo({ response: { status: 400 } })).toBe('invalido')
+    expect(falloRecibo({ response: { status: 409, data: { estado: 'YA_ENVIADO' } } })).toBe('yaEnviado')
+    expect(falloRecibo({ response: { status: 409, data: {} } })).toBe('error')
+    expect(falloRecibo(new Error('red'))).toBe('error')
   })
 })
 

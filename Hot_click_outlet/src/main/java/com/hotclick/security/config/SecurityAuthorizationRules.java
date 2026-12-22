@@ -57,6 +57,7 @@ final class SecurityAuthorizationRules {
             .requestMatchers(POST, "/api/pos/qr/pago/*/intent").permitAll()
             .requestMatchers(POST, "/api/pos/qr/pago/*/sinpe-onvo").permitAll()
             .requestMatchers(POST, "/api/pos/qr/pago/*/tarjeta-onvo").permitAll()
+            .requestMatchers(POST, "/api/pos/qr/pago/*/recibo").permitAll()
             // Retiro por Telegram: canje autenticado (cajero con pos.usar, admin o emprendedor); nunca permitAll
             .requestMatchers(POST, "/api/pos/retiro-telegram/canjear").hasAnyAuthority(
                 "ROLE_" + Constants.ROL_ADMIN, "ROLE_" + Constants.ROL_EMPRENDEDOR, "pos.usar")

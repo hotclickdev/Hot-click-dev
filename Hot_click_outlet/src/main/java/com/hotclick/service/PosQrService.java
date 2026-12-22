@@ -21,6 +21,7 @@ public class PosQrService {
     @Autowired private PosQrVentaService   ventaService;
     @Autowired private com.hotclick.service.pos.PosSinpeOnvoService sinpeOnvo;
     @Autowired private com.hotclick.service.pos.PosTarjetaOnvoService tarjetaOnvo;
+    @Autowired private com.hotclick.service.pos.PosQrReciboCorreo recibo;
 
     /**
      * Crea la sesión y arma el payload del cajero en la misma transacción.
@@ -65,9 +66,15 @@ public class PosQrService {
 
     @Transactional(readOnly = true)
     public Map<String, Object> getComprobante(String token) {
-        return sessionService.getComprobante(token);
+        Map<String, Object> comprobante = sessionService.getComprobante(token);
+        comprobante.put("reciboPorCorreo", recibo.habilitado());
+        return comprobante;
     }
 
+    /** Recibo por correo. Sin @Transactional: el envío va fuera de cualquier transacción. */
+    public com.hotclick.service.pos.PosQrReciboCorreo.Resultado enviarRecibo(String token, String correo) {
+        return recibo.enviar(token, correo);
+    }
 
     /**
      * SINPE Móvil por ONVO. Sin @Transactional a propósito: el id del intent se guarda antes de confirmarlo
