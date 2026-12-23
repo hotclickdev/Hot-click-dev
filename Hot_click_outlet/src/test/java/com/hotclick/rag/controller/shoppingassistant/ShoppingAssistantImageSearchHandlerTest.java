@@ -3,6 +3,8 @@ package com.hotclick.rag.controller.shoppingassistant;
 import com.hotclick.model.Empresa;
 import com.hotclick.rag.dto.ProductoContexto;
 import com.hotclick.rag.service.VectorSearchService;
+import com.hotclick.service.BusquedaFotoVision;
+import com.hotclick.service.ClaudeVisionService;
 import com.hotclick.service.GoogleVisionService;
 import com.hotclick.service.encargofoto.EncargoFotoSugerencias;
 import com.hotclick.service.producto.ProductoCatalogQueries;
@@ -54,10 +56,10 @@ class ShoppingAssistantImageSearchHandlerTest {
     @SuppressWarnings("unchecked")
     void similitudMedidaYConfianza() {
         VectorSearchService vector = mock(VectorSearchService.class);
-        GoogleVisionService vision = mock(GoogleVisionService.class);
+        BusquedaFotoVision vision = mock(BusquedaFotoVision.class);
         GoogleVisionService.VisionResult resultado = new GoogleVisionService.VisionResult();
         resultado.labelsFisicos.add("Chair");
-        when(vision.analizar(anyString())).thenReturn(resultado);
+        when(vision.analizar(any())).thenReturn(resultado);
         ShoppingAssistantImageSearchHandler handler = new ShoppingAssistantImageSearchHandler(
             mock(ShoppingAssistantTenantGuard.class), vector, vision, mock(ProductoCatalogQueries.class), cuotaLibre(), encargos);
         MockMultipartFile foto = new MockMultipartFile("image", "f.png", "image/png", PNG);
@@ -85,12 +87,12 @@ class ShoppingAssistantImageSearchHandlerTest {
     void incluyeTiendaYCategoria() throws Exception {
         ShoppingAssistantTenantGuard guard = mock(ShoppingAssistantTenantGuard.class);
         VectorSearchService vector = mock(VectorSearchService.class);
-        GoogleVisionService vision = mock(GoogleVisionService.class);
+        BusquedaFotoVision vision = mock(BusquedaFotoVision.class);
         ProductoCatalogQueries queries = mock(ProductoCatalogQueries.class);
 
         GoogleVisionService.VisionResult resultado = new GoogleVisionService.VisionResult();
         resultado.labelsFisicos.add("Chair");
-        when(vision.analizar(anyString())).thenReturn(resultado);
+        when(vision.analizar(any())).thenReturn(resultado);
         when(vector.buscarParaFoto(nullable(Long.class), anyString(), anyInt(), anyBoolean()))
             .thenReturn(hallados(puntuado(10, "Silla", 0.1), puntuado(11, "Banco", 0.2)));
         when(queries.tiendasVisibles(anyCollection())).thenReturn(Map.of(10L, "Casa Luna"));
@@ -110,10 +112,10 @@ class ShoppingAssistantImageSearchHandlerTest {
         for (boolean configurada : new boolean[] { true, false }) {
             ShoppingAssistantTenantGuard guard = mock(ShoppingAssistantTenantGuard.class);
             VectorSearchService vector = mock(VectorSearchService.class);
-            GoogleVisionService vision = mock(GoogleVisionService.class);
+            BusquedaFotoVision vision = mock(BusquedaFotoVision.class);
             ProductoCatalogQueries queries = mock(ProductoCatalogQueries.class);
             when(vision.estaConfigurada()).thenReturn(configurada);
-            when(vision.analizar(anyString())).thenReturn(new GoogleVisionService.VisionResult());
+            when(vision.analizar(any())).thenReturn(new GoogleVisionService.VisionResult());
             when(queries.tiendasVisibles(anyCollection())).thenReturn(Map.of());
 
             ShoppingAssistantImageSearchHandler handler = new ShoppingAssistantImageSearchHandler(guard, vector, vision, queries, cuotaLibre(), encargos);
@@ -128,12 +130,12 @@ class ShoppingAssistantImageSearchHandlerTest {
     void buscaConEtiquetaCuandoNoHayEntidadesWeb() {
         ShoppingAssistantTenantGuard guard = mock(ShoppingAssistantTenantGuard.class);
         VectorSearchService vector = mock(VectorSearchService.class);
-        GoogleVisionService vision = mock(GoogleVisionService.class);
+        BusquedaFotoVision vision = mock(BusquedaFotoVision.class);
         ProductoCatalogQueries queries = mock(ProductoCatalogQueries.class);
 
         GoogleVisionService.VisionResult resultado = new GoogleVisionService.VisionResult();
         resultado.etiquetas.add("Sillón verde");
-        when(vision.analizar(anyString())).thenReturn(resultado);
+        when(vision.analizar(any())).thenReturn(resultado);
         when(vector.buscarParaFoto(nullable(Long.class), anyString(), anyInt(), anyBoolean())).thenReturn(hallados());
         when(queries.tiendasVisibles(anyCollection())).thenReturn(Map.of());
 
@@ -149,7 +151,7 @@ class ShoppingAssistantImageSearchHandlerTest {
     void tiendaAjenaExigeEmpresaActiva() {
         ShoppingAssistantTenantGuard guard = mock(ShoppingAssistantTenantGuard.class);
         VectorSearchService vector = mock(VectorSearchService.class);
-        GoogleVisionService vision = mock(GoogleVisionService.class);
+        BusquedaFotoVision vision = mock(BusquedaFotoVision.class);
         ProductoCatalogQueries queries = mock(ProductoCatalogQueries.class);
 
         Empresa empresa = new Empresa();
@@ -157,7 +159,7 @@ class ShoppingAssistantImageSearchHandlerTest {
         when(guard.requireEmpresaActivaForImageSearch("casa-luna")).thenReturn(empresa);
         GoogleVisionService.VisionResult resultado = new GoogleVisionService.VisionResult();
         resultado.labelsFisicos.add("Chair");
-        when(vision.analizar(anyString())).thenReturn(resultado);
+        when(vision.analizar(any())).thenReturn(resultado);
         when(vector.buscarParaFoto(eq(7L), anyString(), anyInt(), eq(false))).thenReturn(hallados());
         when(queries.tiendasVisibles(anyCollection())).thenReturn(Map.of());
 
@@ -169,9 +171,9 @@ class ShoppingAssistantImageSearchHandlerTest {
 
     private org.springframework.http.ResponseEntity<Map<String, Object>> buscarCon(
             GoogleVisionService.VisionResult resultado, VectorSearchService vector) {
-        GoogleVisionService vision = mock(GoogleVisionService.class);
+        BusquedaFotoVision vision = mock(BusquedaFotoVision.class);
         when(vision.estaConfigurada()).thenReturn(true);
-        when(vision.analizar(anyString())).thenReturn(resultado);
+        when(vision.analizar(any())).thenReturn(resultado);
         return new ShoppingAssistantImageSearchHandler(mock(ShoppingAssistantTenantGuard.class), vector, vision,
             mock(ProductoCatalogQueries.class), cuotaLibre(), encargos)
             .searchByImage(new MockMultipartFile("image", "f.png", "image/png", PNG), "hotclick", null);
@@ -239,22 +241,53 @@ class ShoppingAssistantImageSearchHandlerTest {
         parcial.fallo = true;
         parcial.labelsFisicos.add("Chair");
 
-        GoogleVisionService vision = mock(GoogleVisionService.class);
+        BusquedaFotoVision vision = mock(BusquedaFotoVision.class);
         when(vision.estaConfigurada()).thenReturn(true);
         AsistenteCuotaDiaria cuota = cuotaLibre();
         ShoppingAssistantImageSearchHandler handler = new ShoppingAssistantImageSearchHandler(
             mock(ShoppingAssistantTenantGuard.class), vector, vision, mock(ProductoCatalogQueries.class), cuota, encargos);
 
-        when(vision.analizar(anyString())).thenReturn(parcial, new GoogleVisionService.VisionResult());
+        when(vision.analizar(any())).thenReturn(parcial, new GoogleVisionService.VisionResult());
         handler.searchByImage(foto, "hotclick", null);
         handler.searchByImage(foto, "hotclick", null);
         verify(cuota, never()).devolver(any());
 
-        when(vision.analizar(anyString())).thenReturn(fallido).thenThrow(new IllegalStateException("caído"));
+        when(vision.analizar(any())).thenReturn(fallido).thenThrow(new IllegalStateException("caído"));
         handler.searchByImage(foto, "hotclick", null);
         verify(cuota, times(1)).devolver(AsistenteCuotaDiaria.Reserva.OK);
         assertThatThrownBy(() -> handler.searchByImage(foto, "hotclick", null)).isInstanceOf(ResponseStatusException.class);
         verify(cuota, times(2)).devolver(AsistenteCuotaDiaria.Reserva.OK);
+    }
+
+    @Test
+    @DisplayName("Claude caído: 503 de análisis, cupo devuelto y nada a Google; sin etiquetas válidas: 200 y cupo gastado")
+    void claudeCaidoNoEsSinCoincidencias() {
+        MockMultipartFile foto = new MockMultipartFile("image", "f.png", "image/png", PNG);
+        VectorSearchService vector = mock(VectorSearchService.class);
+        ClaudeVisionService claude = mock(ClaudeVisionService.class);
+        GoogleVisionService google = mock(GoogleVisionService.class);
+        when(claude.estaConfigurada()).thenReturn(true);
+        when(google.estaConfigurada()).thenReturn(true);
+        GoogleVisionService.VisionResult fallido = new GoogleVisionService.VisionResult();
+        fallido.fallo = true;
+        when(claude.analizar(any())).thenReturn(fallido, new GoogleVisionService.VisionResult());
+        AsistenteCuotaDiaria cuota = cuotaLibre();
+        ShoppingAssistantImageSearchHandler handler = new ShoppingAssistantImageSearchHandler(
+            mock(ShoppingAssistantTenantGuard.class), vector, new BusquedaFotoVision(claude, google, "claude", false),
+            mock(ProductoCatalogQueries.class), cuota, encargos);
+
+        var caido = handler.searchByImage(foto, "hotclick", null);
+        assertThat(caido.getStatusCode().value()).isEqualTo(503);
+        assertThat(caido.getBody()).containsEntry("analisisFallo", true);
+        verify(cuota, times(1)).devolver(AsistenteCuotaDiaria.Reserva.OK);
+
+        var vacio = handler.searchByImage(foto, "hotclick", null);
+        assertThat(vacio.getStatusCode().value()).isEqualTo(200);
+        assertThat(vacio.getBody()).containsEntry("encontrado", false).containsEntry("analisisDisponible", true)
+            .doesNotContainKey("analisisFallo");
+        verify(cuota, times(1)).devolver(any());
+        verify(google, never()).analizar(anyString());
+        verifyNoInteractions(vector);
     }
 
     private static AsistenteCuotaDiaria cuotaLibre() {
@@ -268,7 +301,7 @@ class ShoppingAssistantImageSearchHandlerTest {
     void sinCuota_noLlamaAVision() throws Exception {
         ShoppingAssistantTenantGuard guard = mock(ShoppingAssistantTenantGuard.class);
         VectorSearchService vector = mock(VectorSearchService.class);
-        GoogleVisionService vision = mock(GoogleVisionService.class);
+        BusquedaFotoVision vision = mock(BusquedaFotoVision.class);
         AsistenteCuotaDiaria cuota = mock(AsistenteCuotaDiaria.class);
         var acciones = java.util.List.of(new com.hotclick.rag.dto.AccionChat("buscar", "Buscar productos", "/productos"));
         when(cuota.reservar(any(), anyBoolean(), any())).thenReturn(new AsistenteCuotaDiaria.Reserva(

@@ -102,7 +102,7 @@ public class AnalizadorImagen {
      * el primer cuadro, que es justo lo que se guarda: {@code StorageImageValidator.normalizar} los convierte a
      * un cuadro estático y nunca se publica la animación.
      */
-    static byte[] reducir(byte[] bytes) throws Exception {
+    public static byte[] reducir(byte[] bytes) throws Exception {
         VALIDADOR.verificarDimensiones(bytes);
         return StorageImageValidator.conPermisoDeDecodificacion(() -> {
             BufferedImage img = ImageIO.read(new ByteArrayInputStream(bytes));
