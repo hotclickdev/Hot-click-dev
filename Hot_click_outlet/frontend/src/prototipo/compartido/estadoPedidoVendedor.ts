@@ -110,6 +110,11 @@ export function puedeCancelar(estado: EstadoPedidoVendedor): boolean {
   return estado === 'Esperando pago'
 }
 
+/** Pagado y sin preparar: el negocio puede avisar que empezó. */
+export function puedeIniciarPreparacion(estadoBackend?: string | null): boolean {
+  return ['PAGADO', 'CONFIRMADO'].includes(normalizar(estadoBackend))
+}
+
 /** Pedido de la tienda propia (SINPE/transferencia coordinado con el vendedor, sin pasarela): el vendedor confirma el pago. */
 export function confirmaPagoManual(estado: EstadoPedidoVendedor, datos?: DatosEntregaPedido): boolean {
   const pago = normalizar(datos?.metodoPago)

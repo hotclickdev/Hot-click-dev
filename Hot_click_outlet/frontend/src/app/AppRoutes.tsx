@@ -71,6 +71,7 @@ const InformacionPage = lazy(() => import('@/pages/InformacionPage'))
 const PrivacidadPage = lazy(() => import('@/pages/PrivacidadPage'))
 const TerminosPage = lazy(() => import('@/pages/TerminosPage'))
 const DevolucionesPage = lazy(() => import('@/pages/DevolucionesPage'))
+const PoliticaDevolucionesPage = lazy(() => import('@/pages/PoliticaDevolucionesPage'))
 const EnviosPage = lazy(() => import('@/pages/EnviosPage'))
 const AcuerdoVendedoresPage = lazy(() => import('@/pages/AcuerdoVendedoresPage'))
 const CookiesPage = lazy(() => import('@/pages/CookiesPage'))
@@ -162,6 +163,7 @@ export default function AppRoutes() {
       <Route path="/privacidad" element={<PrivacidadPage />} />
       <Route path="/terminos" element={<TerminosPage />} />
       <Route path="/devoluciones" element={<DevolucionesPage />} />
+      <Route path="/politica-devoluciones" element={<PoliticaDevolucionesPage />} />
       <Route path="/envios" element={<EnviosPage />} />
       <Route path="/acuerdo-vendedores" element={<AcuerdoVendedoresPage />} />
       <Route path="/cookies" element={<CookiesPage />} />

@@ -1,11 +1,16 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createElement, type ReactElement } from 'react'
+import { createElement, type ComponentProps, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { MemoryRouter } from 'react-router-dom'
 import i18n from '@/i18n'
 import ResumenCarrito, { BotonContinuarResumen } from './ResumenCarrito'
 
+// El resumen enlaza a la política de devoluciones: necesita router.
+const pintar = (props: ComponentProps<typeof ResumenCarrito>) =>
+  renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ResumenCarrito, props)))
+
 const pintarResumen = (escritorio: boolean) =>
-  renderToStaticMarkup(createElement(ResumenCarrito, {
+  pintar({
     paquetes: [],
     unidades: 2,
     subtotal: 1000,
@@ -13,7 +18,7 @@ const pintarResumen = (escritorio: boolean) =>
     total: 1000,
     escritorio,
     onContinuar: () => {},
-  }))
+  })
 
 describe('H-86: carrito móvil siempre con «Continuar compra»', () => {
   it('el resumen móvil trae su propio botón «Continuar compra» (el pie fijo se oculta mientras se ve)', () => {
@@ -35,9 +40,9 @@ describe('H-86: carrito móvil siempre con «Continuar compra»', () => {
     const aviso = i18n.t('cart.envioSeCalcula')
     expect(aviso).not.toBe('cart.envioSeCalcula')
     for (const escritorio of [true, false]) {
-      expect(renderToStaticMarkup(createElement(ResumenCarrito, { ...props, escritorio, avisoEnvioAlElegir: true }))).toContain(aviso)
+      expect(pintar({ ...props, escritorio, avisoEnvioAlElegir: true })).toContain(aviso)
       // En el checkout "Varía" es la encomienda: no lleva este aviso.
-      expect(renderToStaticMarkup(createElement(ResumenCarrito, { ...props, escritorio }))).not.toContain(aviso)
+      expect(pintar({ ...props, escritorio })).not.toContain(aviso)
     }
   })
 

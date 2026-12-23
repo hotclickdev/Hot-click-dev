@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import AvisoDevolucion from '@/components/comprador/AvisoDevolucion'
 import IconoFigma from '@/components/comprador/IconoFigma'
 import { ICONOS_CHECKOUT } from '@/pages/checkout/iconosCheckout'
 import { formatPrice } from '@/utils/format'
@@ -69,6 +70,7 @@ export default function ResumenCarrito({
           <p className="font-display text-[20px] font-bold">{formatPrice(total)}</p>
         </div>
         <p className="text-[12px] text-hc-n-600">{t('cart.ivaIncluido')}</p>
+        <AvisoDevolucion />
         {consentimiento}
         <button type="button" onClick={onContinuar} disabled={botonDeshabilitado} className="flex items-center justify-center rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-[18px] py-[14px] text-[15px] font-semibold text-hc-n-0 disabled:cursor-not-allowed disabled:bg-hc-primary-boton-inactivo">
           {textoBoton ?? t('cart.continuar')}
@@ -124,6 +126,7 @@ export default function ResumenCarrito({
         <p className="text-[18px]">{formatPrice(total)}</p>
       </div>
       <p className="text-[11px] leading-[15px] text-hc-n-600">{t('cart.notaResumen')}</p>
+      <AvisoDevolucion />
       <BotonContinuarResumen texto={t('cart.continuar')} onContinuar={onContinuar} />
     </section>
   )

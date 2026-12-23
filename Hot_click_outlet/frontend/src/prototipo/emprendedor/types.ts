@@ -18,6 +18,7 @@ export type ProductoEmprendedor = {
   imagenUrl?: string
   categoriaId?: string
   esPersonalizado?: boolean
+  devolucionEnPreparacion?: boolean
   modoPrecioPersonalizado?: string
   precioPersonalizadoMin?: number
   precioPersonalizadoMax?: number

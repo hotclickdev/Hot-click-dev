@@ -59,6 +59,7 @@ export default function EditarProductoPage() {
       precioMin: original.precioPersonalizadoMin != null ? String(original.precioPersonalizadoMin) : '',
       precioMax: original.precioPersonalizadoMax != null ? String(original.precioPersonalizadoMax) : '',
       imagenUrl: original.imagenUrl ?? '',
+      devolucionEnPreparacion: original.devolucionEnPreparacion,
     })
     setIniciado(true)
   }, [original, iniciado, cargarDesde])
@@ -162,6 +163,8 @@ export default function EditarProductoPage() {
           onPrecioMaxChange={form.setPrecioMax}
           imagenUrl={form.imagenUrl}
           onImagenChange={form.setImagenUrl}
+          devolucionEnPreparacion={form.devolucionEnPreparacion}
+          onDevolucionChange={form.setDevolucionEnPreparacion}
           errorSubmit={form.errorSubmit}
         />
       </FormularioPorPasos>

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Campo } from './ui'
 import FilaChips from '@/prototipo/emprendedor/ui/FilaChips'
+import CampoDevolucionProducto from './CampoDevolucionProducto'
 import CamposPersonalizadoProducto from './CamposPersonalizadoProducto'
 import ChipsBodegaProducto from './ChipsBodegaProducto'
 import ChipsCategoriaVendedor from './ChipsCategoriaVendedor'
@@ -43,6 +44,9 @@ type Props = Readonly<{
   /** Solo en alta: bodega del stock (en edición no se mueve). */
   bodegaId?: string
   onBodegaChange?: (id: string) => void
+  /** Política del negocio para este producto: acepta cancelar o devolver con la preparación ya iniciada. */
+  devolucionEnPreparacion: boolean
+  onDevolucionChange: (v: boolean) => void
   errorSubmit: string | null
 }>
 
@@ -80,6 +84,8 @@ export default function PasosProductoVendedor({
   onImagenChange,
   bodegaId = '',
   onBodegaChange,
+  devolucionEnPreparacion,
+  onDevolucionChange,
   errorSubmit,
 }: Props) {
   const { t } = useTranslation()
@@ -166,6 +172,7 @@ export default function PasosProductoVendedor({
           {!personalizado && !editar && onBodegaChange ? (
             <ChipsBodegaProducto bodegaId={bodegaId} onChange={onBodegaChange} />
           ) : null}
+          <CampoDevolucionProducto personalizado={personalizado} permite={devolucionEnPreparacion} onChange={onDevolucionChange} />
         </>
       ) : null}
       {idPaso === 'estado' ? (

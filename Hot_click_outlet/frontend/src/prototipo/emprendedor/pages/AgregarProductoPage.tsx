@@ -123,6 +123,8 @@ export default function AgregarProductoPage({ personalizado = false }: Props) {
           onImagenChange={form.setImagenUrl}
           bodegaId={form.bodegaId}
           onBodegaChange={form.setBodegaId}
+          devolucionEnPreparacion={form.devolucionEnPreparacion}
+          onDevolucionChange={form.setDevolucionEnPreparacion}
           errorSubmit={form.errorSubmit}
         />
       </FormularioPorPasos>

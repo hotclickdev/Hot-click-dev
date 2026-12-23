@@ -63,6 +63,7 @@ export function normalizeProduct(p: ProductoBackend | null | undefined): Product
     grupoVarianteId: p.grupoVarianteId ?? null,
     colorVariante: p.colorVariante ?? null,
     esPersonalizado: p.esPersonalizado === true,
+    devolucionEnPreparacion: p.devolucionEnPreparacion === true,
     modoPrecioPersonalizado: p.modoPrecioPersonalizado ?? null,
     precioPersonalizadoMin: p.precioPersonalizadoMin ?? null,
     precioPersonalizadoMax: p.precioPersonalizadoMax ?? null,
@@ -105,6 +106,10 @@ export function denormalizeProduct(form: ProductoForm) {
     barcode: form.barcode || null,
     tags:    form.tags    || null,
     esPersonalizado: form.esPersonalizado === true,
+    // Sin valor no se manda: el servidor conserva lo que el negocio ya eligió. Un personalizado nunca lo permite.
+    ...(form.esPersonalizado === true
+      ? { devolucionEnPreparacion: false }
+      : form.devolucionEnPreparacion !== undefined && { devolucionEnPreparacion: form.devolucionEnPreparacion }),
     modoPrecioPersonalizado: form.esPersonalizado
       ? (form.modoPrecioPersonalizado || 'FIJO')
       : null,

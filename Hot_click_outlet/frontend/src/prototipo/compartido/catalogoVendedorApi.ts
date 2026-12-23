@@ -17,6 +17,8 @@ export type DatosProductoVendedor = {
   categoriaId?: string
   estado?: 'Publicado' | 'Pausado'
   esPersonalizado?: boolean
+  /** Política del negocio: acepta cancelar o devolver con la preparación ya iniciada. */
+  devolucionEnPreparacion?: boolean
   modoPrecioPersonalizado?: 'FIJO' | 'RANGO' | 'COTIZACION'
   precioPersonalizadoMin?: string
   precioPersonalizadoMax?: string
@@ -53,6 +55,7 @@ export function aProductoEmprendedor(p: Producto): ProductoEmprendedor {
     imagenUrl: p.imagenUrl || undefined,
     categoriaId: p.categoriaId != null && p.categoriaId !== '' ? String(p.categoriaId) : '',
     esPersonalizado: p.esPersonalizado === true,
+    devolucionEnPreparacion: p.devolucionEnPreparacion === true,
     modoPrecioPersonalizado: p.modoPrecioPersonalizado ?? undefined,
     precioPersonalizadoMin: p.precioPersonalizadoMin ?? undefined,
     precioPersonalizadoMax: p.precioPersonalizadoMax ?? undefined,
@@ -76,6 +79,7 @@ export function aProductoSeller(p: Producto): ProductoMock {
     imagenUrl: e.imagenUrl,
     categoriaId: e.categoriaId,
     esPersonalizado: e.esPersonalizado,
+    devolucionEnPreparacion: e.devolucionEnPreparacion,
     modoPrecioPersonalizado: e.modoPrecioPersonalizado,
     precioPersonalizadoMin: e.precioPersonalizadoMin,
     precioPersonalizadoMax: e.precioPersonalizadoMax,
@@ -121,6 +125,7 @@ export function cuerpoProductoVendedor(datos: DatosProductoVendedor) {
       stock: stockAlPublicar(datos.stock),
       categoriaId: datos.categoriaId || undefined,
       esPersonalizado: personalizado,
+      devolucionEnPreparacion: datos.devolucionEnPreparacion,
       modoPrecioPersonalizado: personalizado ? modo : datos.modoPrecioPersonalizado,
       precioPersonalizadoMin: personalizado && modo === 'RANGO' ? datos.precioPersonalizadoMin : undefined,
       precioPersonalizadoMax: personalizado && modo === 'RANGO' ? datos.precioPersonalizadoMax : undefined,

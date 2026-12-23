@@ -18,6 +18,7 @@ export type ValoresInicialesProducto = Readonly<{
   precioMin?: string
   precioMax?: string
   imagenUrl?: string
+  devolucionEnPreparacion?: boolean
 }>
 
 /**
@@ -39,6 +40,7 @@ export default function useFormProductoVendedor(personalizado: boolean) {
   const [precioMax, setPrecioMax] = useState('')
   const [imagenUrl, setImagenUrl] = useState('')
   const [bodegaId, setBodegaId] = useState('')
+  const [devolucionEnPreparacion, setDevolucionEnPreparacion] = useState(false)
   const [errorSubmit, setErrorSubmit] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
 
@@ -75,6 +77,7 @@ export default function useFormProductoVendedor(personalizado: boolean) {
     setPrecioMin(valores.precioMin ?? '')
     setPrecioMax(valores.precioMax ?? '')
     setImagenUrl(valores.imagenUrl ?? '')
+    setDevolucionEnPreparacion(valores.devolucionEnPreparacion === true)
   }, [])
 
   function payloadPublicacion(): DatosProductoVendedor {
@@ -93,6 +96,7 @@ export default function useFormProductoVendedor(personalizado: boolean) {
       categoriaId,
       estado: estado as 'Publicado' | 'Pausado',
       esPersonalizado: personalizado,
+      devolucionEnPreparacion: !personalizado && devolucionEnPreparacion,
       modoPrecioPersonalizado: precios.modoPrecioPersonalizado,
       precioPersonalizadoMin: precios.precioPersonalizadoMin,
       precioPersonalizadoMax: precios.precioPersonalizadoMax,
@@ -131,6 +135,8 @@ export default function useFormProductoVendedor(personalizado: boolean) {
     setImagenUrl,
     bodegaId,
     setBodegaId,
+    devolucionEnPreparacion,
+    setDevolucionEnPreparacion,
     errorSubmit,
     setErrorSubmit,
     guardando,

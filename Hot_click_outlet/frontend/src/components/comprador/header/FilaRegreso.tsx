@@ -156,6 +156,7 @@ function etiquetasDe(t: (clave: string) => string): EtiquetasMigas {
     privacidad: clave('privacidad'),
     terminos: clave('terminos'),
     devoluciones: clave('devoluciones'),
+    politicaDevolucion: clave('politicaDevolucion'),
     envios: clave('envios'),
     cookies: clave('cookies'),
     acuerdo: clave('acuerdo'),
