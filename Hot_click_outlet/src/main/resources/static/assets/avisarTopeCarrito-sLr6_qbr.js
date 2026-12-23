@@ -1,0 +1,1 @@
+import{q as e}from"./index-NUKTMo0h.js";function t(t,n){return t?!0:(n(e),!1)}export{t};
