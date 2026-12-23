@@ -132,6 +132,9 @@ public class Constants {
     /** Retención de hot_click_auditoria_admin_tb (DataRetentionScheduler). */
     public static final int DIAS_RETENCION_AUDITORIA_ADMIN = 90;
 
+    /** Excepción: los reembolsos y cancelaciones forzados mueven dinero y su motivo se conserva más tiempo. */
+    public static final int ANIOS_RETENCION_AUDITORIA_FORZADOS = 5;
+
     /** Retención de hot_click_embudo_sesion_tb (DataRetentionScheduler). */
     public static final int DIAS_RETENCION_EMBUDO_SESION = 90;
 

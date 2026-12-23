@@ -29,8 +29,19 @@ public class ComisionEfectivaService {
     }
 
     public ComisionEfectiva.Desglose desglose(BigDecimal planPct, String situacionFiscal, boolean verificado) {
+        return desglose(planPct, situacionFiscal, verificado, extraVigentePct());
+    }
+
+    /** Para muchos negocios: el extra se lee una sola vez con {@link #extraVigentePct()} y acá no hay consultas. */
+    public ComisionEfectiva.Desglose desglose(BigDecimal planPct, String situacionFiscal, boolean verificado,
+                                              BigDecimal extraNoInscritoPct) {
         return ComisionEfectiva.calcular(planPct, SituacionFiscal.desde(situacionFiscal).orElse(null), verificado,
-            config.facturaRecargoActivo() ? BigDecimal.ZERO : config.reglas().extraNoInscritoPct());
+            extraNoInscritoPct);
+    }
+
+    /** Extra que pagan hoy los no inscritos (0 con el recargo por factura encendido). Lee la configuración. */
+    public BigDecimal extraVigentePct() {
+        return config.facturaRecargoActivo() ? BigDecimal.ZERO : config.reglas().extraNoInscritoPct();
     }
 
     /** Porcentaje efectivo (plan + extra si no hay inscripción verificada), con 2 decimales. */

@@ -180,17 +180,27 @@ class PoliticaDevolucionPedidoTest extends BaseIntegrationTest {
 
         cancelar(id, adminToken, forzado).andExpect(status().isOk());
         assertThat(estado(id)).isEqualTo(Constants.PEDIDO_CANCELADO);
-        assertThat(jdbcTemplate.queryForList("SELECT detalle FROM hot_click_auditoria_admin_tb "
-            + "WHERE accion = 'PEDIDO_CANCELACION_FORZADA' AND entidad_id = " + id, String.class))
-            .singleElement().asString().contains("Error del negocio");
+        assertThat(auditado(id, "PEDIDO_CANCELACION_FORZADA")).singleElement().asString()
+            .contains("Estado previo: EN_PREPARACION", "Error del negocio");
+        assertThat(auditado(id, "PEDIDO_CAMBIO_ESTADO")).singleElement().asString()
+            .contains("EN_PREPARACION → CANCELADO");
+        assertThat(jdbcTemplate.queryForList("SELECT DISTINCT fk_id_empresa FROM hot_click_auditoria_admin_tb "
+            + "WHERE entidad = 'PEDIDO' AND entidad_id = ?", Long.class, id)).containsExactly(empresa.getId());
     }
 
     @Test
-    @DisplayName("Ni forzando se cancela un pedido ya enviado")
+    @DisplayName("Ni forzando se cancela un pedido ya enviado; la solicitud queda auditada aunque se revierta")
     void enviadoNiForzado() throws Exception {
         Long id = pedido(Constants.PEDIDO_ENVIADO);
         cancelar(id, adminToken, "{\"estado\":\"CANCELADO\",\"forzar\":true,\"motivo\":\"x\"}").andExpect(status().isBadRequest());
         assertThat(estado(id)).isEqualTo(Constants.PEDIDO_ENVIADO);
+        assertThat(auditado(id, "PEDIDO_CANCELACION_FORZADA")).singleElement().asString().contains("Estado previo: ENVIADO");
+        assertThat(auditado(id, "PEDIDO_CAMBIO_ESTADO")).isEmpty();
+    }
+
+    private List<String> auditado(Long pedidoId, String accion) {
+        return jdbcTemplate.queryForList("SELECT detalle FROM hot_click_auditoria_admin_tb "
+            + "WHERE accion = ? AND entidad_id = ?", String.class, accion, pedidoId);
     }
 
     @RepeatedTest(5)

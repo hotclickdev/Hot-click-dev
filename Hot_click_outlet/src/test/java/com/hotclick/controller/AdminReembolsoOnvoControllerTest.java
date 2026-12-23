@@ -1,11 +1,13 @@
 package com.hotclick.controller;
 
+import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.model.Pago;
 import com.hotclick.model.Pedido;
 import com.hotclick.repository.PagoRepository;
 import com.hotclick.repository.PedidoRepository;
 import com.hotclick.service.OnvoService;
 import com.hotclick.service.OnvoService.OnvoReembolso;
+import com.hotclick.service.PedidoService;
 import com.hotclick.service.reembolso.ReembolsoOnvoService;
 import com.hotclick.utils.Constants;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,6 +47,7 @@ class AdminReembolsoOnvoControllerTest {
     private final com.hotclick.service.reembolso.ReembolsoStockService stock = mock(com.hotclick.service.reembolso.ReembolsoStockService.class);
     private final com.hotclick.service.AuditoriaAdminRegistroService auditoria =
         mock(com.hotclick.service.AuditoriaAdminRegistroService.class);
+    private final PedidoService pedidoService = mock(PedidoService.class);
     private MockMvc mvc;
     private Pedido pedido;
     private Pago pago;
@@ -71,7 +74,13 @@ class AdminReembolsoOnvoControllerTest {
         doReturn(java.util.Map.of("id", INTENT, "status", "succeeded", "amount", 1_500_000, "currency", "CRC"))
             .when(onvo).obtenerPaymentIntent(INTENT);
         ReembolsoOnvoService service = new ReembolsoOnvoService(pedidoRepository, pagoRepository, onvo, stock, txManager);
-        AdminReembolsoOnvoController controller = new AdminReembolsoOnvoController(service);
+        com.hotclick.model.Empresa empresa = new com.hotclick.model.Empresa();
+        empresa.setId(5L);
+        pedido.setEmpresa(empresa);
+        when(pedidoService.buscarPorId(7L)).thenReturn(pedido);
+        when(pedidoService.buscarPorId(99L)).thenThrow(new RecursoNoEncontradoException("Pedido no encontrado"));
+        AdminReembolsoOnvoController controller =
+            new AdminReembolsoOnvoController(service, pedidoService, new com.hotclick.utils.InputSanitizer());
         org.springframework.test.util.ReflectionTestUtils.setField(controller, "auditoria", auditoria);
         mvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
@@ -184,9 +193,32 @@ class AdminReembolsoOnvoControllerTest {
         mvc.perform(post(URL + "/forzado").contentType("application/json").content("{\"motivo\":\"Error del negocio\"}"))
             .andExpect(status().isOk());
         var orden = inOrder(auditoria, onvo);
-        orden.verify(auditoria).registrar(eq("REEMBOLSO_ONVO_FORZADO"), eq("PEDIDO"), eq(7L), any(), contains("Error del negocio"));
+        orden.verify(auditoria).registrar("REEMBOLSO_ONVO_FORZADO", "PEDIDO", 7L, 5L,
+            "Solicitado fuera de la política de devoluciones. Estado previo: EN_PREPARACION. Motivo: Error del negocio");
         orden.verify(onvo).crearReembolso(anyString(), anyString(), anyString(), anyLong());
         assertEquals(Constants.PEDIDO_CANCELADO, pedido.getEstadoPedido());
+    }
+
+    @Test
+    void forzado_pedidoInexistente404SinAuditar() throws Exception {
+        mvc.perform(post("/api/admin/pedidos/99/reembolso-onvo/forzado").contentType("application/json")
+                .content("{\"motivo\":\"x\"}"))
+            .andExpect(status().isNotFound());
+        verifyNoInteractions(auditoria, onvo);
+    }
+
+    /** Mismo saneamiento que la cancelación forzada: sin HTML y hasta 300 caracteres; solo etiquetas cuenta como vacío. */
+    @Test
+    void forzado_motivoSaneadoYConLimite() throws Exception {
+        mvc.perform(post(URL + "/forzado").contentType("application/json").content("{\"motivo\":\"<b> </b>\"}"))
+            .andExpect(status().isBadRequest());
+        verifyNoInteractions(auditoria);
+
+        pedido.setEstadoPedido(Constants.PEDIDO_ENVIADO);
+        mvc.perform(post(URL + "/forzado").contentType("application/json")
+                .content("{\"motivo\":\"<b>" + "a".repeat(400) + "</b>\"}"))
+            .andExpect(status().isConflict());
+        verify(auditoria).registrar(any(), any(), any(), any(), endsWith("Motivo: " + "a".repeat(300)));
     }
 
     @Test

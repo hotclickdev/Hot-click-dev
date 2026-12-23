@@ -35,7 +35,7 @@ class AdminAccionesAuditadasTest {
     void reembolsoOnvoAudita() {
         ReembolsoOnvoService svc = mock(ReembolsoOnvoService.class);
         when(svc.reembolsar(7L)).thenReturn(new ReembolsoOnvoService.Resultado(200, "ok", "CANCELADO", "REEMBOLSADO"));
-        AdminReembolsoOnvoController c = new AdminReembolsoOnvoController(svc);
+        AdminReembolsoOnvoController c = new AdminReembolsoOnvoController(svc, null, null);
         ReflectionTestUtils.setField(c, "auditoria", auditoria);
 
         c.reembolsar(7L);
@@ -47,7 +47,7 @@ class AdminAccionesAuditadasTest {
     void reembolsoRechazadoPorOnvoNoAudita() {
         ReembolsoOnvoService svc = mock(ReembolsoOnvoService.class);
         when(svc.reembolsar(7L)).thenReturn(new ReembolsoOnvoService.Resultado(502, "no", "PAGADO", "CAPTURADO"));
-        AdminReembolsoOnvoController c = new AdminReembolsoOnvoController(svc);
+        AdminReembolsoOnvoController c = new AdminReembolsoOnvoController(svc, null, null);
         ReflectionTestUtils.setField(c, "auditoria", auditoria);
         c.reembolsar(7L);
         org.mockito.Mockito.verifyNoInteractions(auditoria);

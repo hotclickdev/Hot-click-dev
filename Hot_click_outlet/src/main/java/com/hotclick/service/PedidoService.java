@@ -154,9 +154,10 @@ public class PedidoService {
     }
 
     /**
-     * Cancelación fuera de la política de devoluciones: solo ADMIN de plataforma, con motivo. La auditoría va en la
-     * misma transacción (si no se puede registrar, no se cancela). La máquina de estados sigue mandando: un pedido ya
-     * enviado o entregado tampoco se cancela por acá.
+     * Cancelación fuera de la política de devoluciones: solo ADMIN de plataforma, con motivo. La solicitud se
+     * audita ANTES y en transacción propia: si no se puede registrar no se toca nada, y el motivo queda aunque ONVO no
+     * confirme el cierre del pago o la cancelación se rechace. El resultado se audita con la cancelación. La máquina de
+     * estados sigue mandando: un pedido ya enviado o entregado tampoco se cancela por acá.
      */
     @Transactional(noRollbackFor = com.hotclick.exception.CancelacionSolicitadaRegistradaException.class)
     public Pedido cancelarForzado(Long id, String motivo, String nota) {
@@ -165,9 +166,16 @@ public class PedidoService {
                 "Solo un administrador puede forzar la cancelación.");
         }
         if (motivo == null || motivo.isBlank()) throw new IllegalArgumentException(MSG_MOTIVO_FORZAR);
+        Pedido previo = pedidoRepository.findById(id)
+            .orElseThrow(() -> new RecursoNoEncontradoException("Pedido no encontrado"));
+        String estadoPrevio = previo.getEstadoPedido();
+        Long empresaId = previo.getEmpresaId();
+        auditoria.registrarAparte(AuditoriaAdminRegistroService.PEDIDO_CANCELACION_FORZADA, "PEDIDO", id, empresaId,
+            "Solicitada fuera de la política de devoluciones. Estado previo: " + estadoPrevio
+                + ". Motivo: " + motivo.trim());
         Pedido cancelado = aplicarCambio(id, Constants.PEDIDO_CANCELADO, nota, null, true);
-        auditoria.registrar(AuditoriaAdminRegistroService.PEDIDO_CANCELACION_FORZADA, "PEDIDO",
-            id, cancelado.getEmpresaId(), "Fuera de la política de devoluciones. Motivo: " + motivo.trim());
+        auditoria.registrar("PEDIDO_CAMBIO_ESTADO", "PEDIDO", id, empresaId,
+            "Estado " + estadoPrevio + " → " + cancelado.getEstadoPedido() + " (forzado)");
         return cancelado;
     }
 

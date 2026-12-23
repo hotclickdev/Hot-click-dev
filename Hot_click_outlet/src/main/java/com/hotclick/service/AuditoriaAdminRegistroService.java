@@ -62,16 +62,24 @@ public class AuditoriaAdminRegistroService {
      */
     public void registrarAccionAdmin(String accion, String entidad, Long entidadId, Long empresaId, String detalle) {
         try {
-            if (txManager == null) {
-                registrar(accion, entidad, entidadId, empresaId, detalle);
-                return;
-            }
-            TransactionTemplate t = new TransactionTemplate(txManager);
-            t.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-            t.executeWithoutResult(st -> registrar(accion, entidad, entidadId, empresaId, detalle));
+            registrarAparte(accion, entidad, entidadId, empresaId, detalle);
         } catch (RuntimeException e) {
             log.error("[auditoria-admin] No se pudo registrar {} sobre {} {}: {}", accion, entidad, entidadId, e.toString());
         }
+    }
+
+    /**
+     * Registra en transacción propia y PROPAGA el error. Para dejar constancia ANTES de una acción sensible: si no se
+     * puede registrar, la acción no arranca; y si la acción después falla o se revierte, la constancia queda.
+     */
+    public void registrarAparte(String accion, String entidad, Long entidadId, Long empresaId, String detalle) {
+        if (txManager == null) {
+            registrar(accion, entidad, entidadId, empresaId, detalle);
+            return;
+        }
+        TransactionTemplate t = new TransactionTemplate(txManager);
+        t.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        t.executeWithoutResult(st -> registrar(accion, entidad, entidadId, empresaId, detalle));
     }
 
     public void registrarSiAdmin(String accion, String entidad, Long entidadId, Long empresaId, String detalle) {

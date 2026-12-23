@@ -3,6 +3,7 @@ package com.hotclick.service.consola;
 import com.hotclick.service.AggregatorService;
 import com.hotclick.service.negocio.PlanPublico;
 import com.hotclick.service.wallet.AggregatorCommissionMath;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -10,7 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -48,14 +48,26 @@ public class ComisionEfectivoReporte {
                    AND p.es_prueba = FALSE AND e.es_prueba = FALSE AND p.total_pedido > 0) v
          GROUP BY v.empresa_id, v.nombre, v.plan_nombre, v.canal, v.base
          ORDER BY v.nombre, v.empresa_id, v.canal
+         LIMIT ?
         """;
 
     private final JdbcTemplate jdbc;
     private final AggregatorService aggregator;
+    private final int maxFilas;
 
-    public ComisionEfectivoReporte(JdbcTemplate jdbc, AggregatorService aggregator) {
+    /** {@code maxFilas}: tope de importes distintos (por negocio y canal) que se traen a memoria en una consulta. */
+    public ComisionEfectivoReporte(JdbcTemplate jdbc, AggregatorService aggregator,
+                                   @Value("${hotclick.comision-efectivo.max-filas:20000}") int maxFilas) {
         this.jdbc = jdbc;
         this.aggregator = aggregator;
+        this.maxFilas = maxFilas;
+    }
+
+    /** El período pasa el tope: se rechaza entero, porque un total recortado parecería completo. */
+    public static class DemasiadasVentasException extends RuntimeException {
+        public DemasiadasVentasException() {
+            super("Hay demasiadas ventas en ese período. Elegí uno más corto.");
+        }
     }
 
     /** Una línea por negocio y canal (CAJA o RETIRO). {@code comision} es una estimación, no un cobro. */
@@ -71,10 +83,12 @@ public class ComisionEfectivoReporte {
         if (hasta.isBefore(desde) || ChronoUnit.DAYS.between(desde, hasta) >= MAX_DIAS) {
             throw new IllegalArgumentException("El período va de 1 a " + MAX_DIAS + " días.");
         }
-        List<Linea> lineas = agrupar(jdbc.query(SQL, (rs, n) -> new Fila(rs.getLong("empresa_id"),
+        List<Fila> filas = jdbc.query(SQL, (rs, n) -> new Fila(rs.getLong("empresa_id"),
                 rs.getString("nombre"), rs.getString("plan_nombre"), rs.getString("canal"), rs.getLong("base"),
                 rs.getLong("ventas")),
-            desde.atStartOfDay(), hasta.plusDays(1).atStartOfDay()));
+            desde.atStartOfDay(), hasta.plusDays(1).atStartOfDay(), maxFilas + 1);
+        if (filas.size() > maxFilas) throw new DemasiadasVentasException();
+        List<Linea> lineas = agrupar(filas);
         Map<String, Object> salida = new LinkedHashMap<>();
         salida.put("desde", desde);
         salida.put("hasta", hasta);
@@ -87,13 +101,13 @@ public class ComisionEfectivoReporte {
     }
 
     private List<Linea> agrupar(List<Fila> filas) {
-        // El porcentaje no depende del monto: se lee una vez por negocio.
-        Map<Long, BigDecimal> tasas = new HashMap<>();
+        // El porcentaje no depende del monto: se leen todos los negocios juntos, no uno por uno.
+        Map<Long, BigDecimal> tasas = aggregator.porcentajesPorEmpresa(
+            filas.stream().map(Fila::empresaId).collect(Collectors.toSet()));
         return filas.stream()
             .collect(Collectors.groupingBy(f -> new Clave(f.empresaId(), f.canal()), LinkedHashMap::new, Collectors.toList()))
             .values().stream()
-            .map(grupo -> linea(grupo, tasas.computeIfAbsent(grupo.get(0).empresaId(),
-                id -> aggregator.detalleParaEmpresa(id, 0).porcentaje())))
+            .map(grupo -> linea(grupo, tasas.get(grupo.get(0).empresaId())))
             .toList();
     }
 
