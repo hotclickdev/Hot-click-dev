@@ -18,6 +18,8 @@ Faltaba:
 
 ## Cómo funciona ahora
 
+Claude con visión (`claude-haiku-5-5`) describe la foto; Google Vision ya no es necesario. La foto sale reducida a 768 px y sin metadatos, solo hacia Anthropic. `hotclick.foto.busqueda.proveedor` elige `claude` (por defecto) o `google`. El respaldo en Google exige su clave y además `hotclick.foto.busqueda.respaldo-google.enabled=true`.
+
 La similitud medida se usa siempre, también con los interruptores apagados. `confianza` vale `ALTA` (80 % o más), `BAJA` o `NINGUNA`. Con `BAJA`, la pantalla dice que los productos son parecidos, no exactos.
 
 Con `hotclick.foto.encargos.enabled=true`:
