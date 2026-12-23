@@ -6,8 +6,9 @@ import { formatoColon } from '@/theme/formatoColon'
 import { EncabezadoPagina, Miniatura } from './ui'
 import { useSellerPlan, useSellerRuta } from './SellerPlanContext'
 import { usePedidosEmprendedor } from '@/prototipo/emprendedor/hooks/usePedidosEmprendedor'
-import { cancelarPedidoVendedorApi, confirmarPagoVendedorApi, despacharPaqueteApi, marcarPedidoEntregadoApi } from './pedidosVendedorApi'
-import { entregaEnTienda, mensajeErrorDespacho, puedeCancelar, puedeDespachar, puedeMarcarEntregado } from './estadoPedidoVendedor'
+import { cancelarPedidoVendedorApi, confirmarPagoVendedorApi, despacharPaqueteApi, iniciarPreparacionApi, marcarPedidoEntregadoApi } from './pedidosVendedorApi'
+import { entregaEnTienda, mensajeErrorDespacho, puedeCancelar, puedeDespachar, puedeIniciarPreparacion, puedeMarcarEntregado } from './estadoPedidoVendedor'
+import IniciarPreparacion from './IniciarPreparacion'
 import MarcarEntregadoNegocio from './MarcarEntregadoNegocio'
 import { estiloEstadoPedido } from './pedidosListaHelpers'
 import { fechaHoraPedido } from './fechaPedidoVendedor'
@@ -66,6 +67,7 @@ export default function PedidoDetallePage() {
 
   const marcarEntregado = () => cambiar(marcarPedidoEntregadoApi, 'No se pudo marcar el pedido como entregado.')
   const confirmarPago = () => cambiar(confirmarPagoVendedorApi, 'No se pudo confirmar el pago.')
+  const iniciarPreparacion = () => cambiar(iniciarPreparacionApi, 'No se pudo marcar el pedido en preparación.')
   const cancelarPedido = () => cambiar(cancelarPedidoVendedorApi, 'No se pudo cancelar el pedido.')
 
   function abrirConfirmacion() {
@@ -136,6 +138,7 @@ export default function PedidoDetallePage() {
             onEntregado={() => navigate(ruta('pedidos'))}
             onConfirmarPago={() => void confirmarPago()}
             onCancelar={() => void cancelarPedido()}
+            onIniciarPreparacion={() => void iniciarPreparacion()}
             marcando={marcando}
             errorMarca={errorMarca}
           />
@@ -189,6 +192,7 @@ function DetallePedidoContenido({
   onEntregado,
   onConfirmarPago,
   onCancelar,
+  onIniciarPreparacion,
   marcando,
   errorMarca,
 }: {
@@ -199,6 +203,7 @@ function DetallePedidoContenido({
   onEntregado: () => void
   onConfirmarPago: () => void
   onCancelar: () => void
+  onIniciarPreparacion: () => void
   marcando: boolean
   errorMarca: string | null
 }) {
@@ -247,6 +252,12 @@ function DetallePedidoContenido({
             <CtaEnvio variante="contorno" disabled={marcando} onClick={onCancelar}>
               Cancelar pedido
             </CtaEnvio>
+          </div>
+        ) : null}
+        {puedeIniciarPreparacion(pedido.estadoBackend) ? (
+          <div className="mt-6">
+            {errorMarca && !entregar ? <p role="alert" className="mb-3 text-sm text-hc-danger">{errorMarca}</p> : null}
+            <IniciarPreparacion marcando={marcando} onIniciar={onIniciarPreparacion} />
           </div>
         ) : null}
         {entregar ? (

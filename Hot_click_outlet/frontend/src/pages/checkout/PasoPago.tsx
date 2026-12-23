@@ -3,6 +3,7 @@ import { useFacturaElectronica } from '@/components/facturacion/facturaElectroni
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import AvisoDevolucion from '@/components/comprador/AvisoDevolucion'
 import IconoFigma from '@/components/comprador/IconoFigma'
 import type { PaqueteCarrito } from '@/pages/carrito/cartHelpers'
 import { formatPrice } from '@/utils/format'
@@ -196,6 +197,7 @@ export function ResumenPagoMovil({ paquetes, unidades, subtotal, envio, envioVar
         <p className="font-semibold text-hc-n-900">{envioVaria && envio === 0 ? t('checkout.f.varia') : formatPrice(envio)}</p>
       </div>
       <p className="text-[11px] leading-[15px] text-hc-n-600">{t('cart.notaResumenEscritorio')}</p>
+      <AvisoDevolucion />
     </section>
   )
 }

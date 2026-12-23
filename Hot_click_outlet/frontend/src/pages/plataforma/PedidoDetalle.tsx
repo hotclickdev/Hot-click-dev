@@ -8,6 +8,8 @@ import { estadoPedido } from './textos'
 import { Aviso, BOTON_PRIMARIO, BOTON_SECUNDARIO, Carga, Chip, Marco, TARJETA } from './piezas'
 import { formatPrice } from '@/utils/format'
 import useAuthStore from '@/store/authStore'
+import { bloqueadoPorPolitica } from '@/legal/politicaDevolucion'
+import { ForzarReembolso } from './ForzarReembolso'
 import { HojaConfirmacion } from './HojaConfirmacion'
 import { useTranslation } from 'react-i18next'
 import { confirmacionReembolso, confirmacionResolucion, esReembolsoPendiente, esSinpeManual, fechaPedido, mensajeReembolso, puedeReembolsarOnvo, reembolsoOnvoService, type ResolucionReembolso } from './reembolsoOnvo'
@@ -176,20 +178,23 @@ function Acciones({ id, fila, onCambio }: { id: string; fila: Fila; onCambio: ()
   const [confirmarReembolso, setConfirmarReembolso] = useState(false)
   const [avisoReembolso, setAvisoReembolso] = useState('')
   const [sinpeManual, setSinpeManual] = useState(false)
+  const [fueraDePolitica, setFueraDePolitica] = useState(false)
   const [resolucion, setResolucion] = useState<ResolucionReembolso | null>(null)
   const { t } = useTranslation()
 
-  async function reembolsarOnvo() {
+  async function reembolsarOnvo(motivoForzado?: string) {
     setOcupado(true)
     setAvisoReembolso('')
     setSinpeManual(false)
+    setFueraDePolitica(false)
     try {
-      const r = await reembolsoOnvoService.reembolsar(id)
+      const r = motivoForzado ? await reembolsoOnvoService.forzar(id, motivoForzado) : await reembolsoOnvoService.reembolsar(id)
       setAvisoReembolso(mensajeReembolso(r, t('reembolsoAdminUi.listo')))
       setSinpeManual(esSinpeManual(r))
       onCambio()
     } catch (err) {
       console.error(err)
+      setFueraDePolitica(bloqueadoPorPolitica(err))
       setAvisoReembolso(mensajeReembolso(err))
       setSinpeManual(esSinpeManual(err))
     } finally {
@@ -258,6 +263,7 @@ function Acciones({ id, fila, onCambio }: { id: string; fila: Fila; onCambio: ()
           </>
         )}
         {avisoReembolso && <p className="text-sm text-hc-n-900" role="status">{avisoReembolso}</p>}
+        {esAdmin && fueraDePolitica && <ForzarReembolso ocupado={ocupado} onForzar={(motivo) => void reembolsarOnvo(motivo)} />}
         {esAdmin && sinpeManual && (
           <PlantillaSinpeManual datos={{ numero: texto(fila.numero, id), monto: colones(fila.total), fecha: fechaPedido(texto(fila.fecha)) }} />
         )}

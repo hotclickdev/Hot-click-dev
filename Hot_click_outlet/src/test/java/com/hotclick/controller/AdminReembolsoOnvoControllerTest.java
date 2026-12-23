@@ -1,11 +1,13 @@
 package com.hotclick.controller;
 
+import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.model.Pago;
 import com.hotclick.model.Pedido;
 import com.hotclick.repository.PagoRepository;
 import com.hotclick.repository.PedidoRepository;
 import com.hotclick.service.OnvoService;
 import com.hotclick.service.OnvoService.OnvoReembolso;
+import com.hotclick.service.PedidoService;
 import com.hotclick.service.reembolso.ReembolsoOnvoService;
 import com.hotclick.utils.Constants;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,6 +45,9 @@ class AdminReembolsoOnvoControllerTest {
     private final OnvoService onvo = mock(OnvoService.class);
     private final PlatformTransactionManager txManager = mock(PlatformTransactionManager.class);
     private final com.hotclick.service.reembolso.ReembolsoStockService stock = mock(com.hotclick.service.reembolso.ReembolsoStockService.class);
+    private final com.hotclick.service.AuditoriaAdminRegistroService auditoria =
+        mock(com.hotclick.service.AuditoriaAdminRegistroService.class);
+    private final PedidoService pedidoService = mock(PedidoService.class);
     private MockMvc mvc;
     private Pedido pedido;
     private Pago pago;
@@ -69,7 +74,15 @@ class AdminReembolsoOnvoControllerTest {
         doReturn(java.util.Map.of("id", INTENT, "status", "succeeded", "amount", 1_500_000, "currency", "CRC"))
             .when(onvo).obtenerPaymentIntent(INTENT);
         ReembolsoOnvoService service = new ReembolsoOnvoService(pedidoRepository, pagoRepository, onvo, stock, txManager);
-        mvc = MockMvcBuilders.standaloneSetup(new AdminReembolsoOnvoController(service)).build();
+        com.hotclick.model.Empresa empresa = new com.hotclick.model.Empresa();
+        empresa.setId(5L);
+        pedido.setEmpresa(empresa);
+        when(pedidoService.buscarPorId(7L)).thenReturn(pedido);
+        when(pedidoService.buscarPorId(99L)).thenThrow(new RecursoNoEncontradoException("Pedido no encontrado"));
+        AdminReembolsoOnvoController controller =
+            new AdminReembolsoOnvoController(service, pedidoService, new com.hotclick.utils.InputSanitizer());
+        org.springframework.test.util.ReflectionTestUtils.setField(controller, "auditoria", auditoria);
+        mvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 
     @Test
@@ -162,6 +175,74 @@ class AdminReembolsoOnvoControllerTest {
             .andExpect(jsonPath("$.message").value(ReembolsoOnvoService.MSG_SIN_PAGO_ONVO));
         assertEquals(Constants.PEDIDO_PAGADO, pedido.getEstadoPedido());
         verify(onvo, never()).crearReembolso(anyString(), anyString(), anyString(), anyLong());
+    }
+
+    /** V305: con la preparación iniciada y sin permiso del negocio no se devuelve; forzar exige motivo y auditoría. */
+    @Test
+    void preparacionIniciada_409YForzadoConMotivoAuditado() throws Exception {
+        pedido.setEstadoPedido(Constants.PEDIDO_EN_PREPARACION);
+        when(onvo.crearReembolso(eq(INTENT), anyString(), anyString(), eq(1_500_000L))).thenReturn(new OnvoReembolso("rf_test_f", "succeeded"));
+
+        mvc.perform(post(URL)).andExpect(status().isConflict())
+            .andExpect(jsonPath("$.data.codigo").value("DEVOLUCION_NEGOCIO_NO_PERMITE"));
+        mvc.perform(post(URL + "/forzado").contentType("application/json").content("{\"motivo\":\"  \"}"))
+            .andExpect(status().isBadRequest());
+        verify(onvo, never()).crearReembolso(anyString(), anyString(), anyString(), anyLong());
+        assertEquals(Constants.PEDIDO_EN_PREPARACION, pedido.getEstadoPedido());
+
+        mvc.perform(post(URL + "/forzado").contentType("application/json").content("{\"motivo\":\"Error del negocio\"}"))
+            .andExpect(status().isOk());
+        var orden = inOrder(auditoria, onvo);
+        orden.verify(auditoria).registrar("REEMBOLSO_ONVO_FORZADO", "PEDIDO", 7L, 5L,
+            "Solicitado fuera de la política de devoluciones. Estado previo: EN_PREPARACION. Motivo: Error del negocio");
+        orden.verify(onvo).crearReembolso(anyString(), anyString(), anyString(), anyLong());
+        assertEquals(Constants.PEDIDO_CANCELADO, pedido.getEstadoPedido());
+    }
+
+    @Test
+    void forzado_pedidoInexistente404SinAuditar() throws Exception {
+        mvc.perform(post("/api/admin/pedidos/99/reembolso-onvo/forzado").contentType("application/json")
+                .content("{\"motivo\":\"x\"}"))
+            .andExpect(status().isNotFound());
+        verifyNoInteractions(auditoria, onvo);
+    }
+
+    /** Mismo saneamiento que la cancelación forzada: sin HTML y hasta 300 caracteres; solo etiquetas cuenta como vacío. */
+    @Test
+    void forzado_motivoSaneadoYConLimite() throws Exception {
+        mvc.perform(post(URL + "/forzado").contentType("application/json").content("{\"motivo\":\"<b> </b>\"}"))
+            .andExpect(status().isBadRequest());
+        verifyNoInteractions(auditoria);
+
+        pedido.setEstadoPedido(Constants.PEDIDO_ENVIADO);
+        mvc.perform(post(URL + "/forzado").contentType("application/json")
+                .content("{\"motivo\":\"<b>" + "a".repeat(400) + "</b>\"}"))
+            .andExpect(status().isConflict());
+        verify(auditoria).registrar(any(), any(), any(), any(), endsWith("Motivo: " + "a".repeat(300)));
+    }
+
+    @Test
+    void forzado_sinPoderAuditarNoDevuelveNada() {
+        pedido.setEstadoPedido(Constants.PEDIDO_EN_PREPARACION);
+        doThrow(new IllegalStateException("bd")).when(auditoria).registrar(any(), any(), any(), any(), any());
+        org.junit.jupiter.api.Assertions.assertThrows(Exception.class, () ->
+            mvc.perform(post(URL + "/forzado").contentType("application/json").content("{\"motivo\":\"x\"}")));
+        verify(onvo, never()).crearReembolso(anyString(), anyString(), anyString(), anyLong());
+    }
+
+    @Test
+    void enviado_niForzadoSeReembolsa() throws Exception {
+        pedido.setEstadoPedido(Constants.PEDIDO_ENVIADO);
+        mvc.perform(post(URL + "/forzado").contentType("application/json").content("{\"motivo\":\"x\"}"))
+            .andExpect(status().isConflict());
+        verify(onvo, never()).crearReembolso(anyString(), anyString(), anyString(), anyLong());
+    }
+
+    @Test
+    void forzado_soloAdmin() throws Exception {
+        assertEquals("hasRole('ADMIN')", AdminReembolsoOnvoController.class
+            .getMethod("reembolsarForzado", Long.class, AdminReembolsoOnvoController.ForzarRequest.class)
+            .getAnnotation(PreAuthorize.class).value());
     }
 
     @Test

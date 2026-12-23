@@ -72,6 +72,7 @@ export default function ProductoFormPage({ personalizado = false }: Props) {
       precioMin: existente.precioPersonalizadoMin != null ? String(existente.precioPersonalizadoMin) : '',
       precioMax: existente.precioPersonalizadoMax != null ? String(existente.precioPersonalizadoMax) : '',
       imagenUrl: existente.imagenUrl ?? '',
+      devolucionEnPreparacion: existente.devolucionEnPreparacion,
     })
     setIniciado(true)
   }, [existente, iniciado, cargarDesde])
@@ -168,6 +169,8 @@ export default function ProductoFormPage({ personalizado = false }: Props) {
           onImagenChange={form.setImagenUrl}
           bodegaId={form.bodegaId}
           onBodegaChange={form.setBodegaId}
+          devolucionEnPreparacion={form.devolucionEnPreparacion}
+          onDevolucionChange={form.setDevolucionEnPreparacion}
           errorSubmit={form.errorSubmit}
         />
       </FormularioPorPasos>

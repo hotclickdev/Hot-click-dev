@@ -34,6 +34,8 @@ public class AdminComisionEfectivoController {
         LocalDate fin = hasta != null ? hasta : inicio.withDayOfMonth(inicio.lengthOfMonth());
         try {
             return ResponseEntity.ok(ResponseDTO.success("Comisión por efectivo (análisis)", reporte.periodo(inicio, fin)));
+        } catch (ComisionEfectivoReporte.DemasiadasVentasException e) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error("El período no es válido."));
         }

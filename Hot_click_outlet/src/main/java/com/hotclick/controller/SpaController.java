@@ -186,6 +186,7 @@ public class SpaController {
         "/cookies",
         "/envios",
         "/devoluciones",
+        "/politica-devoluciones",
         "/acuerdo-vendedores",
         "/servicios"
     })

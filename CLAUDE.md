@@ -367,7 +367,7 @@ public void miJob() { ... }
 
 | Tabla | Retención |
 |-------|-----------|
-| `hot_click_auditoria_admin_tb` | 90 días |
+| `hot_click_auditoria_admin_tb` | 90 días; 5 años solo `REEMBOLSO_ONVO_FORZADO` y `PEDIDO_CANCELACION_FORZADA` |
 | `hot_click_carrito_abandonado_tb` (VENCIDO/EMAIL_ENVIADO) | 30 días |
 
 Al agregar nuevas tablas de alto volumen (webhook logs, AI messages, etc.) agregar la limpieza en `DataRetentionScheduler`.

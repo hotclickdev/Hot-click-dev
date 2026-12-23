@@ -132,7 +132,7 @@ export default function ProductInfo({
 
       {!agotado && (
         <>
-          <BloqueEntregaPago />
+          <BloqueEntregaPago product={product} />
           {fichaV2Activa() ? (
             <>
               <LoImportante product={product} />

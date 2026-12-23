@@ -259,16 +259,21 @@ public class ReembolsoOnvoService {
     }
 
     public Resultado reembolsar(Long pedidoId, String operador) {
+        return reembolsar(pedidoId, operador, false);
+    }
+
+    /** {@code forzar}: el ADMIN salta la política de devoluciones (el controller exige motivo y lo audita antes). */
+    public Resultado reembolsar(Long pedidoId, String operador, boolean forzar) {
         // Compra con varios negocios (un cobro, varios pedidos): se devuelve SOLO este pedido, con reembolso parcial.
-        if (porPedido != null && porPedido.aplica(pedidoId)) return porPedido.reembolsar(pedidoId, operador);
+        if (porPedido != null && porPedido.aplica(pedidoId)) return porPedido.reembolsar(pedidoId, operador, forzar);
         // 1) Lectura sin lock y GET a ONVO fuera de la transacción: no se tiene el FOR UPDATE esperando la red.
         Lectura l = tx.execute(s -> leer(pedidoId));
         // SINPE por ONVO: no hay refund por API. Se deja pendiente (idempotente) y el reembolso es manual.
-        if (l.sinpeOnvo()) return tx.execute(s -> pasarSinpeAPendiente(pedidoId));
+        if (l.sinpeOnvo()) return tx.execute(s -> pasarSinpeAPendiente(pedidoId, forzar));
         // Con id de refund solo se reconsulta. Sin id (aunque ya esté REEMBOLSO_PENDIENTE) hace falta el intent.
         String intentId = l.reconsulta() ? null : intentDe(l.token());
         // 2) Con el lock se revalida todo (estado, pago, mismo token) y recién ahí se pasa a REEMBOLSO_PENDIENTE.
-        Preparado p = tx.execute(s -> preparar(pedidoId, l.token(), intentId));
+        Preparado p = tx.execute(s -> preparar(pedidoId, l.token(), intentId, forzar));
         if (p.refundIdExistente() != null) return reconsultar(pedidoId, p, operador);
         return pedirNuevo(pedidoId, p, operador);
     }
@@ -638,6 +643,22 @@ public class ReembolsoOnvoService {
         throw new ReembolsoException(409, MSG_MANUAL_NO_VERIFICADO);
     }
 
+    /**
+     * Estado reembolsable y política de devoluciones, siempre con el pedido bloqueado. Un pedido ya CANCELADO con el
+     * cobro capturado se devuelve igual: la cancelación ya pasó por la política.
+     */
+    static void exigirReembolsable(Pedido pedido, boolean forzar) {
+        String estado = PedidoEstadoMaquina.normalizarActual(pedido.getEstadoPedido());
+        if (Constants.PEDIDO_CANCELADO.equals(estado)) return;
+        if (!REEMBOLSABLES.contains(estado)) throw new ReembolsoException(409, String.format(MSG_ESTADO, estado));
+        if (forzar) return;
+        try {
+            com.hotclick.exception.DevolucionNoPermitidaException.exigir(pedido);
+        } catch (com.hotclick.exception.DevolucionNoPermitidaException e) {
+            throw new ReembolsoException(409, e.getMessage(), e.getCodigo());
+        }
+    }
+
     private Lectura leer(Long pedidoId) {
         Pedido pedido = pedidoRepository.findById(pedidoId)
             .orElseThrow(() -> new ReembolsoException(404, MSG_NO_EXISTE));
@@ -652,7 +673,7 @@ public class ReembolsoOnvoService {
      * REEMBOLSO_PENDIENTE (guardando los estados previos) sin llamar a ONVO. Segundo clic: mismo 202, sin cambios.
      * Se cierra con {@code resolverManual(DEVUELTO, true)} cuando ONVO confirma la devolución por correo.
      */
-    private Resultado pasarSinpeAPendiente(Long pedidoId) {
+    private Resultado pasarSinpeAPendiente(Long pedidoId, boolean forzar) {
         Pedido pedido = pedidoRepository.findByIdForUpdate(pedidoId)
             .orElseThrow(() -> new ReembolsoException(404, MSG_NO_EXISTE));
         Pago pago = CompraPaquetes.pagoDe(pedido, pagoRepository).orElse(null);
@@ -664,9 +685,7 @@ public class ReembolsoOnvoService {
         if (!Constants.PAGO_CAPTURADO.equals(pago.getEstadoPago())) throw new ReembolsoException(409, MSG_SIN_PAGO_ONVO);
         String estado = PedidoEstadoMaquina.normalizarActual(pedido.getEstadoPedido());
         boolean cancelado = Constants.PEDIDO_CANCELADO.equals(estado);
-        if (!cancelado && !REEMBOLSABLES.contains(estado)) {
-            throw new ReembolsoException(409, String.format(MSG_ESTADO, estado));
-        }
+        exigirReembolsable(pedido, forzar);
         LocalDateTime ahora = LocalDateTime.now();
         pago.setReembolsoEstadoPedidoPrevio(estado);
         pago.setReembolsoEstadoPagoPrevio(pago.getEstadoPago());
@@ -685,7 +704,7 @@ public class ReembolsoOnvoService {
         return new Resultado(202, MSG_SINPE_MANUAL, pedido.getEstadoPedido(), pago.getEstadoPago(), CODIGO_SINPE_MANUAL);
     }
 
-    private Preparado preparar(Long pedidoId, String tokenLeido, String intentId) {
+    private Preparado preparar(Long pedidoId, String tokenLeido, String intentId, boolean forzar) {
         Pedido pedido = pedidoRepository.findByIdForUpdate(pedidoId)
             .orElseThrow(() -> new ReembolsoException(404, MSG_NO_EXISTE));
         String estado = PedidoEstadoMaquina.normalizarActual(pedido.getEstadoPedido());
@@ -710,9 +729,7 @@ public class ReembolsoOnvoService {
         }
         // Cancelado con el cobro todavía capturado: se devuelve igual y el pedido sigue CANCELADO.
         boolean cancelado = Constants.PEDIDO_CANCELADO.equals(estado);
-        if (!cancelado && !REEMBOLSABLES.contains(estado)) {
-            throw new ReembolsoException(409, String.format(MSG_ESTADO, estado));
-        }
+        exigirReembolsable(pedido, forzar);
         if (CompraPaquetes.paquetesDe(pedido, pedidoRepository).size() > 1) {
             throw new ReembolsoException(409, MSG_VARIOS_PAQUETES);
         }

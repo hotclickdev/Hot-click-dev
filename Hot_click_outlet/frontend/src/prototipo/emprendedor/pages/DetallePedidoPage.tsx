@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { cancelarPedidoVendedorApi, confirmarPagoVendedorApi, marcarPedidoConGuiaApi, marcarPedidoEntregadoApi, marcarPedidoEnviadoApi } from '@/prototipo/compartido/pedidosVendedorApi'
+import { cancelarPedidoVendedorApi, confirmarPagoVendedorApi, iniciarPreparacionApi, marcarPedidoConGuiaApi, marcarPedidoEntregadoApi, marcarPedidoEnviadoApi } from '@/prototipo/compartido/pedidosVendedorApi'
 import { entregaEnTienda, mensajeErrorDespacho, puedeDespachar } from '@/prototipo/compartido/estadoPedidoVendedor'
 import EstadoVacioConversacional from '@/prototipo/compartido/motion/EstadoVacioConversacional'
 import CabeceraAtras from '../ui/CabeceraAtras'
@@ -79,7 +79,7 @@ export default function DetallePedidoPage() {
 
   return (
     <EmprendedorPageFrame titulo={puedeDespachar(pedido.estado) && !entregaEnTienda(pedido.estado, pedido) ?t('despacho.titulo') : `Pedido #${pedido.id}`} volverA={`${RUTA_EMPRENDEDOR}/pedidos`}>
-      <DespacharPedidoVista pedido={pedido} guia={guia} onGuia={setGuia} marcando={marcando} error={errorMarca} onMarcar={() => void marcarEnviado()} onEntregar={() => void marcarEntregado()} onCancelar={() => void cambiar(cancelarPedidoVendedorApi)} onConfirmarPago={() => void cambiar(confirmarPagoVendedorApi)} onEntregado={() => navigate(`${RUTA_EMPRENDEDOR}/pedidos`)} />
+      <DespacharPedidoVista pedido={pedido} guia={guia} onGuia={setGuia} marcando={marcando} error={errorMarca} onMarcar={() => void marcarEnviado()} onEntregar={() => void marcarEntregado()} onCancelar={() => void cambiar(cancelarPedidoVendedorApi)} onConfirmarPago={() => void cambiar(confirmarPagoVendedorApi)} onIniciarPreparacion={() => void cambiar(iniciarPreparacionApi)} onEntregado={() => navigate(`${RUTA_EMPRENDEDOR}/pedidos`)} />
     </EmprendedorPageFrame>
   )
 }

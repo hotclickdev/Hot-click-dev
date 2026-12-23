@@ -2,6 +2,7 @@ package com.hotclick.scheduler;
 import com.hotclick.utils.Constants;
 
 import com.hotclick.repository.IpBloqueadaRepository;
+import com.hotclick.service.AuditoriaAdminRegistroService;
 import com.hotclick.service.EncargoService;
 import com.hotclick.service.encargofoto.EncargoFotoRetencion;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
@@ -19,7 +20,8 @@ import java.time.LocalDateTime;
  * progresiva de performance en producción.
  *
  * Política de retención:
- *   - hot_click_auditoria_admin_tb (seguridad):  90 días
+ *   - hot_click_auditoria_admin_tb (seguridad):  90 días; 5 años solo REEMBOLSO_ONVO_FORZADO y
+ *     PEDIDO_CANCELACION_FORZADA (llevan el motivo de un movimiento de dinero)
  *   - hot_click_carrito_abandonado_tb:           30 días (estado EXPIRADO o EMAIL_ENVIADO)
  *   - hot_click_ai_mensaje_tb:                   30 días (historial chat copilot)
  *   - hot_click_webhook_event_tb:                90 días (solo procesado=true)
@@ -87,14 +89,17 @@ public class DataRetentionScheduler {
 
     private int limpiarAuditoriaSeguridad() {
         try {
-            LocalDateTime corte = LocalDateTime.now(Constants.ZONA_CR)
-                    .minusDays(Constants.DIAS_RETENCION_AUDITORIA_ADMIN);
+            LocalDateTime ahora = LocalDateTime.now(Constants.ZONA_CR);
             int n = jdbc.update(
                 "DELETE FROM hot_click_auditoria_admin_tb " +
-                "WHERE ctid IN (SELECT ctid FROM hot_click_auditoria_admin_tb WHERE fecha < ? LIMIT 500)",
-                corte
+                "WHERE ctid IN (SELECT ctid FROM hot_click_auditoria_admin_tb " +
+                "WHERE fecha < ? AND (accion NOT IN (?, ?) OR fecha < ?) LIMIT 500)",
+                ahora.minusDays(Constants.DIAS_RETENCION_AUDITORIA_ADMIN),
+                AuditoriaAdminRegistroService.REEMBOLSO_ONVO_FORZADO,
+                AuditoriaAdminRegistroService.PEDIDO_CANCELACION_FORZADA,
+                ahora.minusYears(Constants.ANIOS_RETENCION_AUDITORIA_FORZADOS)
             );
-            if (n > 0) log.info("[retention] auditoria_admin: {} registros eliminados (> 90 días)", n);
+            if (n > 0) log.info("[retention] auditoria_admin: {} eliminados (> 90 días; forzados > 5 años)", n);
             return n;
         } catch (Exception e) {
             log.warn("[retention] auditoria_admin: tabla no disponible, omitiendo — {}", e.getMessage());

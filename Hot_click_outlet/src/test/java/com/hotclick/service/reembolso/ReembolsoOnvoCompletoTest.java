@@ -68,6 +68,7 @@ class ReembolsoOnvoCompletoTest {
         producto.setId(5L);
         producto.setStockActual(1);
         producto.setStockReservado(0);
+        producto.setDevolucionEnPreparacion(true); // V305: el pedido está en preparación y el negocio lo permite
         PedidoItem item = new PedidoItem();
         item.setProducto(producto);
         item.setCantidad(2);

@@ -99,6 +99,9 @@ public class ProductoDtoMapper {
             p.setPrecioPersonalizadoMax(null);
             p.setInstruccionesPersonalizacion(null);
         }
+        if (dto.getDevolucionEnPreparacion() != null) p.setDevolucionEnPreparacion(dto.getDevolucionEnPreparacion());
+        // Un personalizado nunca se devuelve con la elaboración iniciada: el permiso no se guarda.
+        if (Boolean.TRUE.equals(p.getEsPersonalizado())) p.setDevolucionEnPreparacion(false);
         Long mid = dto.getMarcaId();
         if (mid != null) {
             p.setMarca(marcaRepository.findById(mid)

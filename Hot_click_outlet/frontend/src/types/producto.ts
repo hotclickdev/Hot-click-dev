@@ -89,6 +89,8 @@ export type ProductoBackend = {
   colorVariante?: string | null
   condicion?: string
   esPersonalizado?: boolean
+  /** El negocio acepta cancelar o devolver con la preparación ya iniciada. */
+  devolucionEnPreparacion?: boolean
   modoPrecioPersonalizado?: 'FIJO' | 'RANGO' | 'COTIZACION' | string | null
   precioPersonalizadoMin?: number | null
   precioPersonalizadoMax?: number | null
@@ -184,6 +186,8 @@ export type ProductoForm = {
   barcode?: string | null
   tags?: string | null
   esPersonalizado?: boolean
+  /** Sin valor no se manda y el servidor conserva el actual. */
+  devolucionEnPreparacion?: boolean
   modoPrecioPersonalizado?: string | null
   precioPersonalizadoMin?: number | string | null
   precioPersonalizadoMax?: number | string | null

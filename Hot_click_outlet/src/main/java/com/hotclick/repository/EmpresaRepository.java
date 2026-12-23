@@ -59,6 +59,10 @@ public interface EmpresaRepository extends JpaRepository<Empresa, Long> {
     @Query("SELECT e FROM Empresa e LEFT JOIN FETCH e.plan WHERE e.id = :id")
     Optional<Empresa> findByIdWithPlan(@Param("id") Long id);
 
+    /** Varios negocios con su plan en una sola consulta (reportes). */
+    @Query("SELECT e FROM Empresa e LEFT JOIN FETCH e.plan WHERE e.id IN :ids")
+    List<Empresa> findAllByIdWithPlan(@Param("ids") java.util.Collection<Long> ids);
+
     /** Plan efectivo para la API pública: el del Plan estructurado o, si no hay, plan_saas. */
     @Query("SELECT COALESCE(p.nombre, e.planSaas) FROM Empresa e LEFT JOIN e.plan p WHERE e.id = :id")
     Optional<String> findNombrePlanEfectivo(@Param("id") Long id);

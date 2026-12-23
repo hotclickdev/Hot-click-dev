@@ -2,6 +2,7 @@ import { Helmet } from 'react-helmet-async'
 import { useTranslation } from 'react-i18next'
 import PaginaLegal, { type EnlaceLegal, type SeccionLegal } from '@/components/comprador/PaginaLegal'
 import { fechaPoliticas } from '@/legal/identidadComerciante'
+import { RUTA_POLITICA_DEVOLUCION } from '@/legal/politicaDevolucion'
 import { IcoSrv } from './servicios/IcoSrv'
 import WhatsAppSoporteDevoluciones from './devoluciones/WhatsAppSoporteDevoluciones'
 import { SITE_URL, resumen, returnPolicyJsonLd, sections } from './devoluciones/devolucionesData'
@@ -48,6 +49,7 @@ export default function DevolucionesPage() {
   const { t, i18n } = useTranslation()
   const seccionesVista = secciones.map((s) => (CLAVE_SECCION[s.id] ? { ...s, title: t(`${L}.secciones.${CLAVE_SECCION[s.id]}`) } : s))
   const enlaces: EnlaceLegal[] = [
+    { to: RUTA_POLITICA_DEVOLUCION, texto: t('politicaDevolucion.pagina.titulo') },
     { to: '/envios', texto: t('comprador.migas.envios') },
     { to: '/informacion', texto: t('informacion.warranty') },
     { to: '/terminos', texto: t('comprador.migas.terminos') },

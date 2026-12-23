@@ -12,20 +12,30 @@ import com.hotclick.repository.CategoriaRepository;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.PedidoRepository;
 import com.hotclick.repository.ProductoRepository;
+import com.hotclick.service.consola.ComisionEfectivoReporte;
+import com.hotclick.service.fiscal.ConfiguracionFiscalService;
 import com.hotclick.utils.Constants;
+import jakarta.persistence.EntityManagerFactory;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -35,6 +45,10 @@ class ComisionEfectivoReporteTest extends BaseIntegrationTest {
 
     private static final String RUTA = "/api/admin/consola/comision-efectivo";
 
+    @Autowired private com.hotclick.service.AggregatorService aggregatorService;
+    @Autowired private ComisionEfectivoReporte reporte;
+    @Autowired private EntityManagerFactory emf;
+    @MockitoSpyBean private ConfiguracionFiscalService configFiscal;
     @Autowired private EmpresaRepository empresaRepository;
     @Autowired private PedidoRepository pedidoRepository;
     @Autowired private BodegaRepository bodegaRepository;
@@ -100,7 +114,7 @@ class ComisionEfectivoReporteTest extends BaseIntegrationTest {
     @DisplayName("Suma caja y retiro en efectivo; deja fuera lo electrónico, anulado, de prueba, con mensajero y de otra fecha")
     void soloEfectivoRegistrado() throws Exception {
         venta(p -> { });
-        venta(p -> p.setDescuentoTotal(1300));
+        venta(p -> { p.setDescuentoTotal(1295); p.setTotalPedido(10005); });
         venta(p -> p.setOrigen(OrigenPedido.ONLINE.codigo()));
         venta(p -> p.setMetodoPago("SINPE"));
         venta(p -> p.setEstadoPedido("ANULADO"));
@@ -109,27 +123,99 @@ class ComisionEfectivoReporteTest extends BaseIntegrationTest {
         venta(p -> { p.setOrigen(OrigenPedido.ONLINE.codigo()); p.setMetodoEnvio("ENVIO_NORMAL_GAM"); });
         venta(p -> p.setFechaPedido(LocalDateTime.of(2026, 9, 30, 23, 59)));
 
-        // Simplificado: el precio no trae IVA. Caja 11300 + 10000; retiro 11300. Sin plan = 3 %.
+        // Caja 11300 + 10005; retiro 11300. La comisión es la que se cobraría por cada venta con tarjeta.
+        int caja = (int) (comisionTarjeta(11300, 0) + comisionTarjeta(10005, 0));
+        int retiro = (int) comisionTarjeta(11300, 0);
+        assertThat(retiro).isPositive();
         consultar()
             .andExpect(jsonPath("$.data.soloAnalisis").value(true))
             .andExpect(jsonPath("$.data.ventas").value(3))
-            .andExpect(jsonPath("$.data.base").value(32600))
-            .andExpect(jsonPath("$.data.comision").value(978))
+            .andExpect(jsonPath("$.data.base").value(32605))
+            .andExpect(jsonPath("$.data.comision").value(caja + retiro))
             .andExpect(jsonPath("$.data.lineas.length()").value(2))
             .andExpect(jsonPath("$.data.lineas[0].canal").value("CAJA"))
             .andExpect(jsonPath("$.data.lineas[0].ventas").value(2))
-            .andExpect(jsonPath("$.data.lineas[0].comision").value(639))
+            .andExpect(jsonPath("$.data.lineas[0].comision").value(caja))
             .andExpect(jsonPath("$.data.lineas[1].canal").value("RETIRO"))
-            .andExpect(jsonPath("$.data.lineas[1].comision").value(339));
+            .andExpect(jsonPath("$.data.lineas[1].comision").value(retiro));
     }
 
     @Test
-    @DisplayName("Régimen tradicional: a la base se le quita el IVA que trae el precio")
-    void tradicionalSinIva() throws Exception {
+    @DisplayName("Misma base y mismo porcentaje que la tarjeta: total menos envío, con el plan del negocio")
+    void igualQueTarjeta() throws Exception {
         empresa.setRegimenIva("TRADICIONAL");
         empresaRepository.saveAndFlush(empresa);
+        venta(p -> { p.setTotalPedido(13333); p.setCostoEnvio(2000); });
+        var tarjeta = aggregatorService.liquidar(empresa.getId(), 13333, 2000).detalle();
+        consultar()
+            .andExpect(jsonPath("$.data.base").value(11333))
+            .andExpect(jsonPath("$.data.lineas[0].porcentaje").value(tarjeta.porcentaje().doubleValue()))
+            .andExpect(jsonPath("$.data.comision").value((int) tarjeta.resultado().totalComision()));
+    }
+
+    @Test
+    @DisplayName("La cantidad de consultas no crece con los negocios y cada uno sale con su mismo porcentaje de tarjeta")
+    void sinConsultaPorNegocio() {
         venta(p -> { });
-        consultar().andExpect(jsonPath("$.data.base").value(10000)).andExpect(jsonPath("$.data.comision").value(300));
+        long conUno = consultasDelReporte();
+        for (int i = 2; i <= 4; i++) {
+            Empresa otra = otroNegocio(i);
+            venta(p -> p.setEmpresa(otra));
+        }
+        assertThat(consultasDelReporte()).isEqualTo(conUno);
+        assertThat(lineas(reporte)).hasSize(4).allSatisfy(l -> assertThat(l.porcentaje())
+            .isEqualByComparingTo(aggregatorService.detalleParaEmpresa(l.empresaId(), 0).porcentaje()));
+        // El negocio 2 está inscrito y verificado: no paga el extra, así que hay dos porcentajes distintos.
+        assertThat(lineas(reporte).stream().map(ComisionEfectivoReporte.Linea::porcentaje).distinct()).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("Más importes distintos que el tope: se rechaza, no se recorta el total")
+    void topeDeFilas() {
+        venta(p -> { });
+        venta(p -> p.setTotalPedido(10005));
+        assertThat(lineas(new ComisionEfectivoReporte(jdbcTemplate, aggregatorService, 2))).hasSize(1);
+        ComisionEfectivoReporte conTopeUno = new ComisionEfectivoReporte(jdbcTemplate, aggregatorService, 1);
+        assertThatThrownBy(() -> lineas(conTopeUno))
+            .isInstanceOf(ComisionEfectivoReporte.DemasiadasVentasException.class);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<ComisionEfectivoReporte.Linea> lineas(ComisionEfectivoReporte r) {
+        return (List<ComisionEfectivoReporte.Linea>) r.periodo(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31)).get("lineas");
+    }
+
+    /** Consultas que prepara Hibernate más las lecturas de la configuración fiscal (van por JdbcTemplate). */
+    private long consultasDelReporte() {
+        Statistics s = emf.unwrap(SessionFactory.class).getStatistics();
+        boolean antes = s.isStatisticsEnabled();
+        s.setStatisticsEnabled(true);
+        s.clear();
+        Mockito.clearInvocations(configFiscal);
+        try {
+            lineas(reporte);
+            return s.getPrepareStatementCount() + Mockito.mockingDetails(configFiscal).getInvocations().size();
+        } finally {
+            s.setStatisticsEnabled(antes);
+        }
+    }
+
+    private Empresa otroNegocio(int n) {
+        Empresa e = new Empresa();
+        e.setNombreEmpresa("Efectivo " + n);
+        e.setSlug("efectivo-" + n);
+        if (n == 2) {
+            e.setSituacionFiscal("INSCRITO");
+            e.setFiscalVerificado(true);
+        }
+        e.setCorreoEmpresa("efectivo" + n + "@test.example");
+        e.setEstadoEmpresa("ACTIVO");
+        e.setFechaRegistro(LocalDateTime.now());
+        return empresaRepository.saveAndFlush(e);
+    }
+
+    private long comisionTarjeta(long total, long envio) {
+        return aggregatorService.liquidar(empresa.getId(), total, envio).detalle().resultado().totalComision();
     }
 
     @Test

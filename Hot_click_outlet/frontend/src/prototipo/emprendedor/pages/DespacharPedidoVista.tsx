@@ -4,7 +4,8 @@ import { PackagePlaceholder } from '@/pages/carrito/cartIcons'
 import { formatPrice } from '@/utils/format'
 import despachoCheck from '@/assets/figma/pago/despacho-check.svg'
 import despachoUbicacion from '@/assets/figma/pago/despacho-ubicacion.svg'
-import { entregaEnTienda, puedeDespachar, puedeMarcarEntregado } from '@/prototipo/compartido/estadoPedidoVendedor'
+import { entregaEnTienda, puedeDespachar, puedeIniciarPreparacion, puedeMarcarEntregado } from '@/prototipo/compartido/estadoPedidoVendedor'
+import IniciarPreparacion from '@/prototipo/compartido/IniciarPreparacion'
 import MarcarEntregadoNegocio from '@/prototipo/compartido/MarcarEntregadoNegocio'
 import CampoGuiaCorreos from '@/prototipo/compartido/CampoGuiaCorreos'
 import type { PedidoEmprendedor } from '../types'
@@ -21,6 +22,7 @@ type DespacharPedidoVistaProps = {
   /** NP-18: pedido sin pago confirmado. */
   onCancelar?: () => void
   onConfirmarPago?: () => void
+  onIniciarPreparacion?: () => void
   /** R-002: tras «Marcar como entregado» (retiro o entrega propia) con éxito. */
   onEntregado?: () => void
 }
@@ -33,7 +35,7 @@ type DespacharPedidoVistaProps = {
  * Retiro en tienda no se despacha: se ofrece «Pedido recibido por el cliente» (ENTREGADO); si era efectivo sin
  * cobrar (`pagaAlRetirar`), el backend además registra el cobro.
  */
-export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, error, onMarcar, onEntregar, onCancelar, onConfirmarPago, onEntregado }: DespacharPedidoVistaProps) {
+export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, error, onMarcar, onEntregar, onCancelar, onConfirmarPago, onIniciarPreparacion, onEntregado }: DespacharPedidoVistaProps) {
   const { t } = useTranslation()
   const entregar = entregaEnTienda(pedido.estado, pedido)
   const pendiente = puedeDespachar(pedido.estado) && !entregar
@@ -94,6 +96,12 @@ export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, e
               Cancelar pedido
             </button>
           )}
+        </section>
+      )}
+
+      {onIniciarPreparacion && puedeIniciarPreparacion(pedido.estadoBackend) && (
+        <section className="flex flex-col gap-[10px] rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px]">
+          <IniciarPreparacion marcando={marcando} onIniciar={onIniciarPreparacion} />
         </section>
       )}
 

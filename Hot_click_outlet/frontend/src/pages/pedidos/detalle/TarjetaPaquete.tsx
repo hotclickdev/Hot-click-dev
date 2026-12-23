@@ -7,6 +7,7 @@ import { nombreItem, totalPaquetes, type CompraCliente } from '../comprasCliente
 import { TONO_ESTADO_PAQUETE, estadoPaquete, nombreTienda } from '../paquetePedido'
 import { origenPaquete } from '../textosPedido'
 import type { ItemPedidoCliente, PedidoCliente } from '../pedidoHelpers'
+import CancelarDevolver from '../CancelarDevolver'
 import AccionesPaquete from './AccionesPaquete'
 import PedirFacturaPaquete from './PedirFacturaPaquete'
 import GuiaPaquete from './GuiaPaquete'
@@ -55,6 +56,7 @@ export default function TarjetaPaquete({ compra, paquete }: TarjetaPaqueteProps)
       {(paquete.items ?? []).map((item, indice) => <FilaProducto key={item.producto?.id ?? indice} item={item} />)}
       <GuiaPaquete paquete={paquete} />
       <AccionesPaquete compra={compra} paquete={paquete} />
+      <CancelarDevolver paquete={paquete} numero={paquete.numeroPedido ?? compra.numero} />
       {estado === 'entregado' && <PedirFacturaPaquete paquete={paquete} />}
     </article>
   )

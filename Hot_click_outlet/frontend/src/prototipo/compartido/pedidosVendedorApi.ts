@@ -89,6 +89,11 @@ export async function confirmarPagoVendedorApi(id: string) {
   await orderService.updateStatus(id, 'PAGADO')
 }
 
+/** El negocio empieza a preparar: desde ahí rige la política de devoluciones de cada producto. */
+export async function iniciarPreparacionApi(id: string) {
+  await orderService.updateStatus(id, 'EN_PREPARACION')
+}
+
 export async function marcarPedidoEnviadoApi(id: string) {
   await orderService.updateStatus(id, 'ENVIADO')
 }

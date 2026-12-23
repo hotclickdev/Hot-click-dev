@@ -236,6 +236,9 @@ public class PedidoController {
                 return ResponseEntity.badRequest().body(ResponseDTO.error(PedidoPagoManualService.MENSAJE_REFERENCIA_LARGA));
             }
             String referencia = sanitizer.clean(referenciaCruda);
+            if (Boolean.parseBoolean(body.get("forzar"))) {
+                return cancelarForzado(id, estado, sanitizer.cleanWithLimit(body.get("motivo"), 300), nota);
+            }
             return pedidoTenantResponder.conAcceso(id, "Estado actualizado",
                 existente -> {
                     String anterior = existente.getEstadoPedido();
@@ -254,6 +257,18 @@ public class PedidoController {
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
+    }
+
+    /** Cancelar fuera de la política de devoluciones: solo ADMIN de plataforma, con motivo, y queda auditado. */
+    private ResponseEntity<ResponseDTO> cancelarForzado(Long id, String estado, String motivo, String nota) {
+        if (!pedidoAccessGuard.isAdmin()) {
+            return ResponseEntity.status(403).body(ResponseDTO.error("Solo un administrador puede forzar la cancelación."));
+        }
+        if (!Constants.PEDIDO_CANCELADO.equalsIgnoreCase(estado.trim())) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error("Solo se puede forzar una cancelación."));
+        }
+        return pedidoTenantResponder.conAcceso(id, "Pedido cancelado",
+            existente -> pedidoService.cancelarForzado(existente.getId(), motivo, nota));
     }
 
     /** S-041: el ADMIN confirma que recibió el efectivo de una contra entrega de Envío Normal ya entregada. */

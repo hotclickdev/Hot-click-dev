@@ -46,6 +46,10 @@ public class AuditoriaAdminRegistroService {
     public static final String FLAG_ACTIVADO = "FLAG_ACTIVADO";
     public static final String FLAG_DESACTIVADO = "FLAG_DESACTIVADO";
 
+    /** Cancelación o reembolso fuera de la política de devoluciones, con el motivo escrito por el ADMIN. */
+    public static final String PEDIDO_CANCELACION_FORZADA = "PEDIDO_CANCELACION_FORZADA";
+    public static final String REEMBOLSO_ONVO_FORZADO = "REEMBOLSO_ONVO_FORZADO";
+
     @Autowired private AuditoriaAdminRepository auditoriaAdminRepository;
     @Autowired private CompanyScope companyScope;
     @Autowired(required = false) private PlatformTransactionManager txManager;
@@ -58,16 +62,24 @@ public class AuditoriaAdminRegistroService {
      */
     public void registrarAccionAdmin(String accion, String entidad, Long entidadId, Long empresaId, String detalle) {
         try {
-            if (txManager == null) {
-                registrar(accion, entidad, entidadId, empresaId, detalle);
-                return;
-            }
-            TransactionTemplate t = new TransactionTemplate(txManager);
-            t.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-            t.executeWithoutResult(st -> registrar(accion, entidad, entidadId, empresaId, detalle));
+            registrarAparte(accion, entidad, entidadId, empresaId, detalle);
         } catch (RuntimeException e) {
             log.error("[auditoria-admin] No se pudo registrar {} sobre {} {}: {}", accion, entidad, entidadId, e.toString());
         }
+    }
+
+    /**
+     * Registra en transacción propia y PROPAGA el error. Para dejar constancia ANTES de una acción sensible: si no se
+     * puede registrar, la acción no arranca; y si la acción después falla o se revierte, la constancia queda.
+     */
+    public void registrarAparte(String accion, String entidad, Long entidadId, Long empresaId, String detalle) {
+        if (txManager == null) {
+            registrar(accion, entidad, entidadId, empresaId, detalle);
+            return;
+        }
+        TransactionTemplate t = new TransactionTemplate(txManager);
+        t.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        t.executeWithoutResult(st -> registrar(accion, entidad, entidadId, empresaId, detalle));
     }
 
     public void registrarSiAdmin(String accion, String entidad, Long entidadId, Long empresaId, String detalle) {

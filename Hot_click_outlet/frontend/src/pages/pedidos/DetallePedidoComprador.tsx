@@ -6,6 +6,7 @@ import { urlWhatsApp } from '../carrito/cartHelpers'
 import { fechaCorta, fechaConAnio } from '../perfil/cuenta/cuentaHelpers'
 import { IcoCaja, IcoEscudo, IcoEstrella, IcoExterno, IcoInfo, IcoPin, IcoWhatsapp } from '../perfil/cuenta/iconosCuenta'
 import { Miniatura } from '../perfil/cuenta/piezasCuenta'
+import CancelarDevolver from './CancelarDevolver'
 import ChipEstadoPedido from './ChipEstadoPedido'
 import { estadoDePedido, itemsDePedido, notificacionesDePedido, ESTADO_LABELS } from './pedidoHelpers'
 import type { PedidoCliente } from './pedidoHelpers'
@@ -139,6 +140,7 @@ function PaqueteDetalle({ paquete, numero, total, pedidoNumero }: { paquete: Ped
           titulo={t('pedidoDetalle.opinarAntes')}
         />
       </div>
+      <CancelarDevolver paquete={paquete} numero={paquete.numeroPedido ?? pedidoNumero} />
     </article>
   )
 }

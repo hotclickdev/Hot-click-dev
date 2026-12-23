@@ -42,6 +42,7 @@ export type EtiquetasMigas = {
   privacidad: string
   terminos: string
   devoluciones: string
+  politicaDevolucion: string
   envios: string
   cookies: string
   acuerdo: string
@@ -200,6 +201,7 @@ const EXACTAS: Record<string, Paso[]> = {
   '/privacidad': [inicio(), { clave: 'privacidad' }],
   '/terminos': [inicio(), { clave: 'terminos' }],
   '/devoluciones': [inicio(), { clave: 'devoluciones' }],
+  '/politica-devoluciones': [inicio(), { clave: 'devoluciones', to: '/devoluciones' }, { clave: 'politicaDevolucion' }],
   '/envios': [inicio(), { clave: 'envios' }],
   '/cookies': [inicio(), { clave: 'cookies' }],
   '/acuerdo-vendedores': [inicio(), { clave: 'acuerdo' }],

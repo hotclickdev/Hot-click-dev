@@ -106,6 +106,9 @@ public class ProductoRequestDTO {
 
     private Boolean esPersonalizado = false;
 
+    /** V305. Null = no cambia lo guardado. */
+    private Boolean devolucionEnPreparacion;
+
     @Pattern(regexp = "^(FIJO|RANGO|COTIZACION)?$", message = "Modo de precio inválido")
     private String modoPrecioPersonalizado;
 
@@ -198,6 +201,8 @@ public class ProductoRequestDTO {
     public void setTags(String v) { this.tags = v; }
     public Boolean getEsPersonalizado() { return esPersonalizado; }
     public void setEsPersonalizado(Boolean v) { this.esPersonalizado = v; }
+    public Boolean getDevolucionEnPreparacion() { return devolucionEnPreparacion; }
+    public void setDevolucionEnPreparacion(Boolean v) { this.devolucionEnPreparacion = v; }
     public String getModoPrecioPersonalizado() { return modoPrecioPersonalizado; }
     public void setModoPrecioPersonalizado(String v) { this.modoPrecioPersonalizado = v; }
     public Integer getPrecioPersonalizadoMin() { return precioPersonalizadoMin; }

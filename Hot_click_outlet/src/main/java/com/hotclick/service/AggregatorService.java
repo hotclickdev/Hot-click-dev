@@ -16,8 +16,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Motor del Modelo Agregador.
@@ -303,9 +306,7 @@ public class AggregatorService {
         Empresa empresa = empresaRepo.findByIdWithPlan(empresaId).orElse(null);
         Plan plan = empresa != null ? empresa.getPlan() : null;
         String nombrePlan = nombrePlan(empresa, plan);
-        BigDecimal planPct = plan != null && plan.getComisionPorcentaje() != null
-            ? plan.getComisionPorcentaje()
-            : pctFallback;
+        BigDecimal planPct = planPct(plan);
         var d = empresa != null
             ? comisionEfectiva.desglose(planPct, empresa.getSituacionFiscal(), empresa.isFiscalVerificado())
             : comisionEfectiva.desglose(planPct, null);
@@ -314,6 +315,23 @@ public class AggregatorService {
         Resultado resultado = AggregatorCommissionMath.calcular(
             bruto, pct, false, 0, pctGateway);
         return new DetalleComision(nombrePlan, pct, 0, resultado);
+    }
+
+    private BigDecimal planPct(Plan plan) {
+        return plan != null && plan.getComisionPorcentaje() != null ? plan.getComisionPorcentaje() : pctFallback;
+    }
+
+    /**
+     * El mismo % de {@link #detalleParaEmpresa} para muchos negocios (reportes): una consulta para los negocios con su
+     * plan y una lectura de la configuración fiscal, sin importar cuántos sean.
+     */
+    @Transactional(readOnly = true)
+    public Map<Long, BigDecimal> porcentajesPorEmpresa(Collection<Long> empresaIds) {
+        if (empresaIds.isEmpty()) return Map.of();
+        BigDecimal extra = comisionEfectiva.extraVigentePct();
+        return empresaRepo.findAllByIdWithPlan(empresaIds).stream().collect(Collectors.toMap(Empresa::getId,
+            e -> comisionEfectiva.desglose(planPct(e.getPlan()), e.getSituacionFiscal(), e.isFiscalVerificado(), extra)
+                .efectivaPct()));
     }
 
     private static String nombrePlan(Empresa empresa, Plan plan) {

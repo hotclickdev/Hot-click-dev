@@ -1,4 +1,5 @@
 import { formatDateShort, formatPrice } from '@/utils/format'
+import type { DevolucionPedido } from '@/legal/politicaDevolucion'
 
 export const DIAS_GARANTIA = 40
 export const MS_POR_DIA = 86_400_000
@@ -64,6 +65,8 @@ export type PedidoCliente = {
   fechaEntregaReal?: string | null
   /** Bodega de origen del paquete (el backend la serializa; `provincia` alimenta "Sale de …"). */
   bodega?: { id?: number; nombreBodega?: string; provincia?: string | null } | null
+  /** Si todavía se puede cancelar o devolver, según el servidor. */
+  devolucion?: DevolucionPedido | null
 }
 
 /** Un grupo de pedidos que comparten `grupoPago` (checkout multivendedor). */

@@ -16,7 +16,7 @@ public final class SpaVisitanteFallback {
 
     /** Páginas públicas de visitante que antes caían en {@code anyRequest().authenticated()} → HTTP 401. */
     static final String[] RUTAS_PUBLICAS_VISITANTE = {
-        "/privacidad", "/terminos", "/cookies", "/envios", "/devoluciones", "/acuerdo-vendedores",
+        "/privacidad", "/terminos", "/cookies", "/envios", "/devoluciones", "/politica-devoluciones", "/acuerdo-vendedores",
         "/encargo/*", "/cotizacion/*", "/sin-conexion",
         "/repartidor/*",
     };

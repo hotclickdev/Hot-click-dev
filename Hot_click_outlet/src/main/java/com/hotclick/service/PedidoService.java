@@ -5,6 +5,7 @@ import com.hotclick.model.Empresa;
 import com.hotclick.model.Pedido;
 import com.hotclick.model.PedidoItem;
 import com.hotclick.repository.PedidoRepository;
+import com.hotclick.exception.DevolucionNoPermitidaException;
 import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.service.pedido.PedidoDespachoVerificador;
 import com.hotclick.service.pedido.PedidoDetailMapper;
@@ -37,7 +38,10 @@ public class PedidoService {
     private static final java.util.Set<String> RESERVA_ACTIVA = java.util.Set.of(
         Constants.PEDIDO_PENDIENTE, Constants.PEDIDO_PENDIENTE_COMPROBANTE, Constants.PEDIDO_PENDIENTE_APROBACION);
 
+    public static final String MSG_MOTIVO_FORZAR = "Escribí el motivo para cancelar fuera de la política de devoluciones.";
+
     @Autowired private PedidoRepository pedidoRepository;
+    @Autowired private AuditoriaAdminRegistroService auditoria;
     @Autowired(required = false) @org.springframework.context.annotation.Lazy
     private com.hotclick.service.payment.PaymentNotificationsFacade notificacionesPago;
     @Autowired private NotificacionEmailService notificacionEmailService;
@@ -146,9 +150,39 @@ public class PedidoService {
     // cancelar en el pago (V238) y sin otros cambios en esta transacción, para que esa intención quede durable.
     @Transactional(noRollbackFor = com.hotclick.exception.CancelacionSolicitadaRegistradaException.class)
     public Pedido cambiarEstado(Long id, String estadoSolicitado, String nota, String referenciaPago) {
+        return aplicarCambio(id, estadoSolicitado, nota, referenciaPago, false);
+    }
+
+    /**
+     * Cancelación fuera de la política de devoluciones: solo ADMIN de plataforma, con motivo. La solicitud se
+     * audita ANTES y en transacción propia: si no se puede registrar no se toca nada, y el motivo queda aunque ONVO no
+     * confirme el cierre del pago o la cancelación se rechace. El resultado se audita con la cancelación. La máquina de
+     * estados sigue mandando: un pedido ya enviado o entregado tampoco se cancela por acá.
+     */
+    @Transactional(noRollbackFor = com.hotclick.exception.CancelacionSolicitadaRegistradaException.class)
+    public Pedido cancelarForzado(Long id, String motivo, String nota) {
+        if (!canceladoPorAdminPlataforma()) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                "Solo un administrador puede forzar la cancelación.");
+        }
+        if (motivo == null || motivo.isBlank()) throw new IllegalArgumentException(MSG_MOTIVO_FORZAR);
+        Pedido previo = pedidoRepository.findById(id)
+            .orElseThrow(() -> new RecursoNoEncontradoException("Pedido no encontrado"));
+        String estadoPrevio = previo.getEstadoPedido();
+        Long empresaId = previo.getEmpresaId();
+        auditoria.registrarAparte(AuditoriaAdminRegistroService.PEDIDO_CANCELACION_FORZADA, "PEDIDO", id, empresaId,
+            "Solicitada fuera de la política de devoluciones. Estado previo: " + estadoPrevio
+                + ". Motivo: " + motivo.trim());
+        Pedido cancelado = aplicarCambio(id, Constants.PEDIDO_CANCELADO, nota, null, true);
+        auditoria.registrar("PEDIDO_CAMBIO_ESTADO", "PEDIDO", id, empresaId,
+            "Estado " + estadoPrevio + " → " + cancelado.getEstadoPedido() + " (forzado)");
+        return cancelado;
+    }
+
+    private Pedido aplicarCambio(Long id, String estadoSolicitado, String nota, String referenciaPago, boolean forzar) {
         // fix2 (orden de locks): cancelar cierra el pago ONVO ANTES de bloquear el pedido. La intención se confirma
         // antes de la red, la red corre sin locks y el pago se bloquea antes que el pedido (mismo orden que la captura).
-        var cierre = cerrarPagoAntesDelLock(id, estadoSolicitado);
+        var cierre = cerrarPagoAntesDelLock(id, estadoSolicitado, forzar);
         // QA5 MEDIO: FOR UPDATE serializa los PUT paralelos; el segundo ya ve el estado nuevo y no repite efectos.
         // fix2 (orden Pago → Pedido): PAGADO manual y cobro al retirar bloquean el pago ANTES que el pedido; un pago de
         // pasarela se rechaza (400) sin haber tomado el lock del pedido (antes: Pedido → Pago, deadlock con la captura).
@@ -182,6 +216,8 @@ public class PedidoService {
             sobreventa = pedidoPagoManualService.confirmarCobroAlRetirar(pedido, estadoActual, referenciaPago);
         } else {
             PedidoEstadoMaquina.verificarTransicion(estadoActual, nuevoEstado);
+            // Política de devoluciones, con el pedido bloqueado: si el negocio avisó la entrega primero, gana la entrega.
+            if (Constants.PEDIDO_CANCELADO.equals(nuevoEstado) && !forzar) DevolucionNoPermitidaException.exigir(pedido);
             if (Constants.PEDIDO_ENTREGADO.equals(nuevoEstado) && !mismoEstado
                     && !Constants.PEDIDO_ENVIADO.equals(estadoActual)) {
                 despachoVerificador.verificarDespachable(pedido);
@@ -256,7 +292,7 @@ public class PedidoService {
      * transición es válida con el estado leído sin lock; si no, devuelve null y decide el camino normal bajo lock.
      */
     private com.hotclick.service.payment.PaymentUserCancellationService.CierrePanel cerrarPagoAntesDelLock(
-            Long id, String estadoSolicitado) {
+            Long id, String estadoSolicitado, boolean forzar) {
         if (pagoCancelacion == null || id == null) return null;
         String nuevo;
         try {
@@ -274,6 +310,8 @@ public class PedidoService {
         } catch (RuntimeException e) {
             return null;
         }
+        // Antes de tocar ONVO: si la política no lo permite no se cierra ningún cobro.
+        if (!forzar) DevolucionNoPermitidaException.exigir(previo);
         return pagoCancelacion.cerrarPagoOnvoAntesDeCancelarSinLocks(previo);
     }
 

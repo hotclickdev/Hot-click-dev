@@ -4292,6 +4292,7 @@
       "devoluciones": "Returns",
       "envios": "Shipping",
       "cookies": "Cookies",
+      "politicaDevolucion": "Policy",
       "acuerdo": "Seller agreement",
       "emprendimientos": "Businesses",
       "pago": "Payment",
@@ -5434,10 +5435,10 @@
     "pestana": "Cash",
     "titulo": "Commission on cash sales",
     "aviso": "This is only an analysis: nothing is charged and no business balance changes.",
-    "detalle": "Register sales and store pickups paid in cash and delivered. Calculated on products minus the discount, without shipping or VAT: 3% Emprendedor, 2% Pyme and 1.5% Negocio Plus.",
+    "detalle": "Register sales and store pickups paid in cash and delivered. Calculated the same way as a card sale: the same percentage of each business's plan, on the total without shipping.",
     "mes": "Month",
     "ventas": "Cash sales",
-    "base": "Base without shipping or VAT",
+    "base": "Total without shipping",
     "comision": "Estimated commission",
     "negocio": "Business",
     "plan": "Plan",
@@ -6087,5 +6088,84 @@
   "walletMovimientos": {
     "AJUSTE_ENVIO_PROPIO": "Adjustment for own delivery",
     "REVERSA_ENVIO_PROPIO": "Own delivery adjustment reversal"
+  },
+  "politicaDevolucion": {
+    "verPolitica": "See the policy",
+    "avisoCompra": "You can cancel before the business starts preparing your order. After that it depends on each product, and once delivery is announced it is no longer possible.",
+    "ficha": {
+      "titulo": "Cancellation and returns",
+      "permitida": "You can cancel or return it until you are told it is out for delivery.",
+      "noPermitida": "You can cancel before the business starts preparing it. After that, returns are not accepted.",
+      "personalizado": "Made for you: you can cancel before work on it starts. After that there is no refund."
+    },
+    "motivo": {
+      "personalizado": "No longer possible: your order has a custom product and work on it has started.",
+      "negocio": "No longer possible: preparation has started and the business does not accept returns of these products from that point.",
+      "entrega": "No longer possible: we let you know your order is being delivered.",
+      "estado": "The order's current status does not allow cancelling or returning it."
+    },
+    "pedido": {
+      "boton": "Cancel or return",
+      "ayuda": "You can still request it. Support reviews the request before the order moves to delivery.",
+      "mensaje": "Hi HotClick, I want to cancel or return order {{numero}}."
+    },
+    "formulario": {
+      "titulo": "Accept returns once preparation has started",
+      "activo": "Customers can cancel or return it until you announce it is being delivered.",
+      "inactivo": "Customers can only cancel before you start preparing it.",
+      "personalizado": "Custom products cannot be returned once work on them has started.",
+      "nota": "Customers see this on the product page. Each purchase keeps the option in place that day."
+    },
+    "preparar": {
+      "ayuda": "Once you start, custom products and products without returns can no longer be cancelled.",
+      "boton": "Start preparing"
+    },
+    "forzar": {
+      "ayuda": "The policy does not allow this refund. You can still do it by giving a reason, which is recorded in the audit log.",
+      "motivo": "Reason for refunding outside the policy",
+      "boton": "Refund outside the policy"
+    },
+    "pagina": {
+      "seoTitulo": "Cancellation and returns policy | HotClick",
+      "titulo": "Cancellation and returns policy",
+      "subtitulo": "How long you can cancel an order or ask for your money back, depending on the product and the moment.",
+      "si": "Possible",
+      "no": "Not possible",
+      "casos": {
+        "acepta": "Product with returns",
+        "noAcepta": "Product without returns",
+        "personalizado": "Custom product"
+      },
+      "momentosTitulo": "By moment",
+      "momentosIntro": "What counts is the order's status when your request is handled.",
+      "momentos": {
+        "antes": { "titulo": "Before preparation", "texto": "You placed the order and the business has not started yet." },
+        "preparacion": { "titulo": "In preparation", "texto": "The business has started preparing or making your order." },
+        "aviso": { "titulo": "Being delivered", "texto": "You were told it is ready for pickup or on its way." },
+        "entregado": { "titulo": "Delivered", "texto": "You already have the order." }
+      },
+      "retracto": "This is about cancelling the order. After delivery you still have your right of withdrawal (8 business days) and the warranty, under the conditions and exceptions in Warranty and returns.",
+      "irRetracto": "See withdrawal and warranty",
+      "productosTitulo": "By product",
+      "productos": {
+        "acepta": "The business lets you cancel or return it even after preparation has started, until delivery is announced.",
+        "noAcepta": "It can only be cancelled before preparation starts. This applies when the business does not say otherwise.",
+        "personalizado": "It is made to your instructions. Once work on it starts there is no refund.",
+        "varios": "If a package has several products, the strictest rule applies: one that does not allow it is enough. Each product page says which option it has."
+      },
+      "comoTitulo": "How to request it",
+      "paso1": "Open the order in My orders and tap “Cancel or return”. If it is no longer possible, the reason is shown there.",
+      "paso2": "Support checks the order's status and replies. Meanwhile the order keeps moving: if delivery is announced first, it can no longer be cancelled.",
+      "paso3": "If it is approved, the money goes back to the payment method you used. How soon you see it depends on your bank.",
+      "irPedidos": "Go to My orders",
+      "problemasTitulo": "If the product arrived with a problem",
+      "problemasTexto": "A faulty, incomplete or different product is handled under the warranty. This policy does not limit the rights the law gives you.",
+      "irDevoluciones": "See warranty and returns",
+      "negociosTitulo": "For businesses",
+      "negocio1": "On each product you choose whether you accept returns once preparation has started. If you leave it as is, they are not accepted.",
+      "negocio2": "Tap “Start preparing” when you begin: from then on each product's option applies.",
+      "negocio3": "Once you announce the order is ready or on its way, it can no longer be cancelled or refunded.",
+      "negocio4": "Changing a product's option does not affect earlier purchases."
+    }
   }
 }

@@ -4,6 +4,8 @@ import api from '@/services/api'
 /** Reembolso por ONVO (POST /api/admin/pedidos/{id}/reembolso-onvo). Solo ADMIN de plataforma. */
 export const reembolsoOnvoService = {
   reembolsar: (pedidoId: string) => api.post(`/admin/pedidos/${pedidoId}/reembolso-onvo`),
+  /** Fuera de la política de devoluciones: motivo obligatorio, queda en la auditoría. */
+  forzar: (pedidoId: string, motivo: string) => api.post(`/admin/pedidos/${pedidoId}/reembolso-onvo/forzado`, { motivo: motivo.trim() }),
   /** Cierra a mano un reembolso pendiente tras revisarlo en ONVO. DEVUELTO exige confirmado=true. */
   resolver: (pedidoId: string, resultado: ResolucionReembolso) =>
     api.post(`/admin/pedidos/${pedidoId}/reembolso-onvo/resolucion`, { resultado, confirmado: resultado === 'DEVUELTO' }),

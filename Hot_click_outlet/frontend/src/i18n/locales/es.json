@@ -4292,6 +4292,7 @@
       "devoluciones": "Devoluciones",
       "envios": "Envíos",
       "cookies": "Cookies",
+      "politicaDevolucion": "Política",
       "acuerdo": "Acuerdo de vendedores",
       "emprendimientos": "Emprendimientos",
       "pago": "Pago",
@@ -5434,10 +5435,10 @@
     "pestana": "Efectivo",
     "titulo": "Comisión por ventas en efectivo",
     "aviso": "Es solo un análisis: no se cobra nada ni cambia el saldo de ningún negocio.",
-    "detalle": "Ventas de caja y retiros en tienda pagados en efectivo y entregados. Se calcula sobre los productos menos el descuento, sin envío ni IVA: 3 % Emprendedor, 2 % Pyme y 1,5 % Negocio Plus.",
+    "detalle": "Ventas de caja y retiros en tienda pagados en efectivo y entregados. Se calcula igual que una venta con tarjeta: el mismo porcentaje del plan de cada negocio, sobre el total sin el envío.",
     "mes": "Mes",
     "ventas": "Ventas en efectivo",
-    "base": "Base sin envío ni IVA",
+    "base": "Total sin envío",
     "comision": "Comisión estimada",
     "negocio": "Negocio",
     "plan": "Plan",
@@ -6087,5 +6088,84 @@
   "walletMovimientos": {
     "AJUSTE_ENVIO_PROPIO": "Ajuste por envío propio",
     "REVERSA_ENVIO_PROPIO": "Reversa del ajuste por envío propio"
+  },
+  "politicaDevolucion": {
+    "verPolitica": "Ver la política",
+    "avisoCompra": "Podés cancelar antes de que el negocio empiece a preparar tu pedido. Después depende de cada producto, y con el aviso de entrega ya no se puede.",
+    "ficha": {
+      "titulo": "Cancelación y devolución",
+      "permitida": "Podés cancelar o devolver hasta que te avisen que va en proceso de entrega.",
+      "noPermitida": "Podés cancelar antes de que el negocio empiece a prepararlo. Después no se aceptan devoluciones.",
+      "personalizado": "Se hace para vos: podés cancelar antes de que empiece la elaboración. Después no hay reembolso."
+    },
+    "motivo": {
+      "personalizado": "Ya no se puede: tu pedido tiene un producto personalizado y su elaboración empezó.",
+      "negocio": "Ya no se puede: la preparación empezó y el negocio no acepta devoluciones de estos productos desde ese momento.",
+      "entrega": "Ya no se puede: te avisamos que tu pedido está en proceso de entrega.",
+      "estado": "El estado actual del pedido no permite cancelarlo ni devolverlo."
+    },
+    "pedido": {
+      "boton": "Cancelar o devolver",
+      "ayuda": "Todavía podés pedirlo. Soporte revisa la solicitud antes de que el pedido pase a entrega.",
+      "mensaje": "Hola HotClick, quiero cancelar o devolver el pedido {{numero}}."
+    },
+    "formulario": {
+      "titulo": "Aceptar devoluciones con la preparación iniciada",
+      "activo": "El cliente puede cancelar o devolver hasta que avisés que va en proceso de entrega.",
+      "inactivo": "El cliente solo puede cancelar antes de que empecés a prepararlo.",
+      "personalizado": "Los personalizados no se devuelven una vez iniciada la elaboración.",
+      "nota": "El cliente lo ve en la ficha. Cada compra conserva la opción que tenía ese día."
+    },
+    "preparar": {
+      "ayuda": "Al empezar, los personalizados y los productos sin devolución ya no se pueden cancelar.",
+      "boton": "Empezar a preparar"
+    },
+    "forzar": {
+      "ayuda": "La política no permite este reembolso. Podés hacerlo igual con un motivo: queda en la auditoría.",
+      "motivo": "Motivo del reembolso fuera de la política",
+      "boton": "Reembolsar fuera de la política"
+    },
+    "pagina": {
+      "seoTitulo": "Política de cancelación y devolución | HotClick",
+      "titulo": "Política de cancelación y devolución",
+      "subtitulo": "Hasta cuándo podés cancelar un pedido o pedir que te devuelvan el dinero, según el producto y el momento.",
+      "si": "Se puede",
+      "no": "No se puede",
+      "casos": {
+        "acepta": "Producto con devolución",
+        "noAcepta": "Producto sin devolución",
+        "personalizado": "Producto personalizado"
+      },
+      "momentosTitulo": "Según el momento",
+      "momentosIntro": "Lo que cuenta es el estado del pedido cuando se atiende tu solicitud.",
+      "momentos": {
+        "antes": { "titulo": "Antes de prepararlo", "texto": "Hiciste el pedido y el negocio todavía no empieza." },
+        "preparacion": { "titulo": "En preparación", "texto": "El negocio ya empezó a preparar o a elaborar tu pedido." },
+        "aviso": { "titulo": "En proceso de entrega", "texto": "Se avisó que está listo para retirar o que va en camino." },
+        "entregado": { "titulo": "Entregado", "texto": "Ya recibiste el pedido." }
+      },
+      "retracto": "Esto se refiere a cancelar el pedido. Después de la entrega siguen vigentes tu derecho de retracto (8 días hábiles) y la garantía, con las condiciones y excepciones de Garantía y devoluciones.",
+      "irRetracto": "Ver retracto y garantía",
+      "productosTitulo": "Según el producto",
+      "productos": {
+        "acepta": "El negocio acepta que cancelés o devolvás aunque ya haya empezado a prepararlo, hasta el aviso de entrega.",
+        "noAcepta": "Solo se puede cancelar antes de que empiece la preparación. Es lo que rige si el negocio no indica otra cosa.",
+        "personalizado": "Se elabora con tus indicaciones. Cuando empieza la elaboración ya no hay reembolso.",
+        "varios": "Si un paquete trae varios productos, rige el más estricto: basta uno que no lo permita. La ficha de cada producto dice cuál opción tiene."
+      },
+      "comoTitulo": "Cómo pedirlo",
+      "paso1": "Abrí el pedido en Mis pedidos y tocá «Cancelar o devolver». Si ya no se puede, ahí mismo dice por qué.",
+      "paso2": "Soporte revisa el estado del pedido y te responde. Mientras tanto el pedido sigue su curso: si se avisa la entrega antes, ya no se puede cancelar.",
+      "paso3": "Si procede, el dinero vuelve por el mismo medio con que pagaste. El tiempo en que lo ves depende de tu banco.",
+      "irPedidos": "Ir a Mis pedidos",
+      "problemasTitulo": "Si el producto llegó mal",
+      "problemasTexto": "Un producto defectuoso, incompleto o distinto se atiende por garantía. Esta política no limita los derechos que te da la ley.",
+      "irDevoluciones": "Ver garantía y devoluciones",
+      "negociosTitulo": "Para negocios",
+      "negocio1": "En cada producto elegís si aceptás devoluciones con la preparación iniciada. Si no lo tocás, no se aceptan.",
+      "negocio2": "Marcá «Empezar a preparar» cuando empecés: desde ese momento rige la opción de cada producto.",
+      "negocio3": "Cuando avisás que el pedido está listo o va en camino, ya no se cancela ni se reembolsa.",
+      "negocio4": "Cambiar la opción de un producto no afecta las compras anteriores."
+    }
   }
 }

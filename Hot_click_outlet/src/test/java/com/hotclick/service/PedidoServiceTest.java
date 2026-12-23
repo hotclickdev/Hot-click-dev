@@ -772,6 +772,7 @@ class PedidoServiceTest {
     @DisplayName("F3b-012 | cancelar un pedido pagado devuelve sus unidades una sola vez, aunque después se reembolse")
     void cancelarPagadoDevuelveStock(String estado) {
         Pedido pedido = pedidoConDosUnidades(estado, true);
+        testProducto.setDevolucionEnPreparacion(true); // V305: en preparación solo se cancela si el negocio lo permite
         when(productoRepository.findAllByIdsAndEmpresaForUpdate(List.of(10L), 3L)).thenReturn(List.of(testProducto));
         when(movimientoStock.buildMovimiento(any(), any(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), any(), any()))
             .thenReturn(new MovimientoStock());
