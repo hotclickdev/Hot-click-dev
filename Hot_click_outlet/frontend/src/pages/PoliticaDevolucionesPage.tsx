@@ -27,6 +27,20 @@ function Tarjeta({ children }: { children: ReactNode }) {
   return <div className="flex flex-col gap-2 rounded-[16px] border border-hc-n-200 bg-hc-n-0 p-4 text-[14px] leading-[21px] text-hc-n-600">{children}</div>
 }
 
+/**
+ * PENDIENTE DE REVISIÓN LEGAL (PR #941, M1): textos `retracto` e `irRetracto` en es/en/pt. Solo remiten a lo que ya
+ * publica `/devoluciones` (8 días hábiles y garantía); si cambia ese plazo, cambiar también estos textos.
+ */
+function NotaRetracto() {
+  const { t } = useTranslation()
+  return (
+    <p className="border-t border-hc-n-200 pt-2 text-[13px] leading-[18px] text-hc-n-600">
+      {t(`${P}.retracto`)}{' '}
+      <Link to="/devoluciones" className="font-semibold text-hc-blue-600">{t(`${P}.irRetracto`)}</Link>
+    </p>
+  )
+}
+
 function Momentos() {
   const { t } = useTranslation()
   return (
@@ -45,6 +59,7 @@ function Momentos() {
               </div>
             ))}
           </dl>
+          {m.clave === 'entregado' && <NotaRetracto />}
         </li>
       ))}
     </ul>

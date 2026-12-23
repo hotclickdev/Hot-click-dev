@@ -6144,6 +6144,8 @@
         "aviso": { "titulo": "Em processo de entrega", "texto": "Foi avisado que está pronto para retirada ou a caminho." },
         "entregado": { "titulo": "Entregue", "texto": "Você já recebeu o pedido." }
       },
+      "retracto": "Isto se refere a cancelar o pedido. Depois da entrega continuam valendo o seu direito de arrependimento (8 dias úteis) e a garantia, com as condições e exceções de Garantia e devoluções.",
+      "irRetracto": "Ver arrependimento e garantia",
       "productosTitulo": "Conforme o produto",
       "productos": {
         "acepta": "O negócio aceita que você cancele ou devolva mesmo com a preparação iniciada, até o aviso de entrega.",

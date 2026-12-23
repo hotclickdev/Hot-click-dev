@@ -6144,6 +6144,8 @@
         "aviso": { "titulo": "Being delivered", "texto": "You were told it is ready for pickup or on its way." },
         "entregado": { "titulo": "Delivered", "texto": "You already have the order." }
       },
+      "retracto": "This is about cancelling the order. After delivery you still have your right of withdrawal (8 business days) and the warranty, under the conditions and exceptions in Warranty and returns.",
+      "irRetracto": "See withdrawal and warranty",
       "productosTitulo": "By product",
       "productos": {
         "acepta": "The business lets you cancel or return it even after preparation has started, until delivery is announced.",
