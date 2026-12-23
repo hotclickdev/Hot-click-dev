@@ -84,6 +84,7 @@ public class PedidoDetailMapper {
         m.put("origen",        p.getOrigen());
         m.put("costoEnvio",    p.getCostoEnvio());
         m.put("numeroGuia",    p.getNumeroGuia());
+        m.put("devolucion",    p.getDevolucion());
         m.put("notas",         p.getNotas());
         m.put("direccionEntrega", p.getDireccionEntrega());
         // MED-5: el negocio ve la zona que se cobró y el destino declarado.

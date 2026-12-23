@@ -248,6 +248,10 @@ public class Producto extends BaseEntity {
     @Column(name = "es_personalizado", nullable = false)
     private Boolean esPersonalizado = false;
 
+    /** V305: el negocio acepta cancelar con devolución aunque la preparación ya haya empezado. No aplica a personalizados. */
+    @Column(name = "devolucion_en_preparacion", nullable = false, columnDefinition = "BOOLEAN NOT NULL DEFAULT FALSE")
+    private boolean devolucionEnPreparacion = false;
+
     /** FIJO | RANGO | COTIZACION — solo si esPersonalizado */
     @Column(name = "modo_precio_personalizado", length = 20)
     private String modoPrecioPersonalizado;
@@ -522,6 +526,9 @@ public class Producto extends BaseEntity {
 
     public Boolean getEsPersonalizado() { return esPersonalizado != null ? esPersonalizado : false; }
     public void setEsPersonalizado(Boolean esPersonalizado) { this.esPersonalizado = esPersonalizado; }
+
+    public boolean isDevolucionEnPreparacion() { return devolucionEnPreparacion; }
+    public void setDevolucionEnPreparacion(boolean v) { this.devolucionEnPreparacion = v; }
 
     public String getModoPrecioPersonalizado() { return modoPrecioPersonalizado; }
     public void setModoPrecioPersonalizado(String modoPrecioPersonalizado) {

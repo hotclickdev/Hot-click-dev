@@ -43,6 +43,8 @@ class AdminReembolsoOnvoControllerTest {
     private final OnvoService onvo = mock(OnvoService.class);
     private final PlatformTransactionManager txManager = mock(PlatformTransactionManager.class);
     private final com.hotclick.service.reembolso.ReembolsoStockService stock = mock(com.hotclick.service.reembolso.ReembolsoStockService.class);
+    private final com.hotclick.service.AuditoriaAdminRegistroService auditoria =
+        mock(com.hotclick.service.AuditoriaAdminRegistroService.class);
     private MockMvc mvc;
     private Pedido pedido;
     private Pago pago;
@@ -69,7 +71,9 @@ class AdminReembolsoOnvoControllerTest {
         doReturn(java.util.Map.of("id", INTENT, "status", "succeeded", "amount", 1_500_000, "currency", "CRC"))
             .when(onvo).obtenerPaymentIntent(INTENT);
         ReembolsoOnvoService service = new ReembolsoOnvoService(pedidoRepository, pagoRepository, onvo, stock, txManager);
-        mvc = MockMvcBuilders.standaloneSetup(new AdminReembolsoOnvoController(service)).build();
+        AdminReembolsoOnvoController controller = new AdminReembolsoOnvoController(service);
+        org.springframework.test.util.ReflectionTestUtils.setField(controller, "auditoria", auditoria);
+        mvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 
     @Test
@@ -162,6 +166,51 @@ class AdminReembolsoOnvoControllerTest {
             .andExpect(jsonPath("$.message").value(ReembolsoOnvoService.MSG_SIN_PAGO_ONVO));
         assertEquals(Constants.PEDIDO_PAGADO, pedido.getEstadoPedido());
         verify(onvo, never()).crearReembolso(anyString(), anyString(), anyString(), anyLong());
+    }
+
+    /** V305: con la preparación iniciada y sin permiso del negocio no se devuelve; forzar exige motivo y auditoría. */
+    @Test
+    void preparacionIniciada_409YForzadoConMotivoAuditado() throws Exception {
+        pedido.setEstadoPedido(Constants.PEDIDO_EN_PREPARACION);
+        when(onvo.crearReembolso(eq(INTENT), anyString(), anyString(), eq(1_500_000L))).thenReturn(new OnvoReembolso("rf_test_f", "succeeded"));
+
+        mvc.perform(post(URL)).andExpect(status().isConflict())
+            .andExpect(jsonPath("$.data.codigo").value("DEVOLUCION_NEGOCIO_NO_PERMITE"));
+        mvc.perform(post(URL + "/forzado").contentType("application/json").content("{\"motivo\":\"  \"}"))
+            .andExpect(status().isBadRequest());
+        verify(onvo, never()).crearReembolso(anyString(), anyString(), anyString(), anyLong());
+        assertEquals(Constants.PEDIDO_EN_PREPARACION, pedido.getEstadoPedido());
+
+        mvc.perform(post(URL + "/forzado").contentType("application/json").content("{\"motivo\":\"Error del negocio\"}"))
+            .andExpect(status().isOk());
+        var orden = inOrder(auditoria, onvo);
+        orden.verify(auditoria).registrar(eq("REEMBOLSO_ONVO_FORZADO"), eq("PEDIDO"), eq(7L), any(), contains("Error del negocio"));
+        orden.verify(onvo).crearReembolso(anyString(), anyString(), anyString(), anyLong());
+        assertEquals(Constants.PEDIDO_CANCELADO, pedido.getEstadoPedido());
+    }
+
+    @Test
+    void forzado_sinPoderAuditarNoDevuelveNada() {
+        pedido.setEstadoPedido(Constants.PEDIDO_EN_PREPARACION);
+        doThrow(new IllegalStateException("bd")).when(auditoria).registrar(any(), any(), any(), any(), any());
+        org.junit.jupiter.api.Assertions.assertThrows(Exception.class, () ->
+            mvc.perform(post(URL + "/forzado").contentType("application/json").content("{\"motivo\":\"x\"}")));
+        verify(onvo, never()).crearReembolso(anyString(), anyString(), anyString(), anyLong());
+    }
+
+    @Test
+    void enviado_niForzadoSeReembolsa() throws Exception {
+        pedido.setEstadoPedido(Constants.PEDIDO_ENVIADO);
+        mvc.perform(post(URL + "/forzado").contentType("application/json").content("{\"motivo\":\"x\"}"))
+            .andExpect(status().isConflict());
+        verify(onvo, never()).crearReembolso(anyString(), anyString(), anyString(), anyLong());
+    }
+
+    @Test
+    void forzado_soloAdmin() throws Exception {
+        assertEquals("hasRole('ADMIN')", AdminReembolsoOnvoController.class
+            .getMethod("reembolsarForzado", Long.class, AdminReembolsoOnvoController.ForzarRequest.class)
+            .getAnnotation(PreAuthorize.class).value());
     }
 
     @Test

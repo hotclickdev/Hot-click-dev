@@ -1,6 +1,7 @@
 package com.hotclick.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 
 @Entity
@@ -34,6 +35,12 @@ public class PedidoItem extends BaseEntity {
     @Column(name = "sin_inventario", nullable = false)
     private boolean sinInventario = false;
 
+    /** Regla de devolución vigente al comprar (V305). La fija el servidor; null en pedidos anteriores. */
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Enumerated(EnumType.STRING)
+    @Column(name = "regla_devolucion", length = 20, columnDefinition = "VARCHAR(20)")
+    private PoliticaDevolucion.Regla reglaDevolucion;
+
     @JsonIgnore
     @ManyToOne
     @JoinColumn(name = "fk_id_pedido", nullable = false)
@@ -42,6 +49,13 @@ public class PedidoItem extends BaseEntity {
     @ManyToOne
     @JoinColumn(name = "fk_id_producto", nullable = false)
     private Producto producto;
+
+    /** Siempre desde el producto del catálogo, sin mirar lo que traiga la línea. */
+    @PrePersist
+    void fijarReglaDevolucion() { reglaDevolucion = PoliticaDevolucion.reglaDelProducto(producto); }
+
+    public PoliticaDevolucion.Regla getReglaDevolucion() { return reglaDevolucion; }
+    public void setReglaDevolucion(PoliticaDevolucion.Regla v) { this.reglaDevolucion = v; }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }

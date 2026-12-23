@@ -32,7 +32,8 @@ public class ProductoFeedController {
      * decían noindex y el resto no estaba en el sitemap; un marketplace las necesita encontrables.
      */
     static final String[] PAGINAS_LEGALES = {
-        "/terminos", "/privacidad", "/cookies", "/acuerdo-vendedores", "/envios", "/devoluciones", "/ayuda"};
+        "/terminos", "/privacidad", "/cookies", "/acuerdo-vendedores", "/envios", "/devoluciones",
+        "/politica-devoluciones", "/ayuda"};
 
     @Autowired private ProductoRepository    productoRepository;
     @Autowired private BlogEntradaRepository blogEntradaRepository;

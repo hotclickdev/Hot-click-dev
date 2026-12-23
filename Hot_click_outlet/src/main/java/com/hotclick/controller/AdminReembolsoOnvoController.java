@@ -42,8 +42,33 @@ public class AdminReembolsoOnvoController {
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/pedidos/{pedidoId}/reembolso-onvo")
     public ResponseEntity<ResponseDTO> reembolsar(@PathVariable Long pedidoId) {
+        return responder(pedidoId, () -> reembolsoOnvoService.reembolsar(pedidoId));
+    }
+
+    public record ForzarRequest(String motivo) {}
+
+    /**
+     * Reembolso fuera de la política de devoluciones (preparación iniciada o listo para retirar). El motivo es
+     * obligatorio y se audita ANTES de tocar ONVO: si no se puede registrar, no se devuelve nada.
+     */
+    @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("/pedidos/{pedidoId}/reembolso-onvo/forzado")
+    public ResponseEntity<ResponseDTO> reembolsarForzado(@PathVariable Long pedidoId,
+                                                         @RequestBody(required = false) ForzarRequest body) {
+        String motivo = body == null || body.motivo() == null ? "" : body.motivo().trim();
+        if (motivo.isEmpty()) {
+            return ResponseEntity.badRequest().body(
+                ResponseDTO.error("Escribí el motivo para reembolsar fuera de la política de devoluciones."));
+        }
+        if (auditoria == null) throw new IllegalStateException("Sin auditoría no se puede forzar un reembolso");
+        auditoria.registrar(com.hotclick.service.AuditoriaAdminRegistroService.REEMBOLSO_ONVO_FORZADO, "PEDIDO",
+            pedidoId, null, "Solicitado fuera de la política de devoluciones. Motivo: " + motivo);
+        return responder(pedidoId, () -> reembolsoOnvoService.reembolsar(pedidoId, "ADMIN", true));
+    }
+
+    private ResponseEntity<ResponseDTO> responder(Long pedidoId, java.util.function.Supplier<Resultado> accion) {
         try {
-            Resultado r = reembolsoOnvoService.reembolsar(pedidoId);
+            Resultado r = accion.get();
             Map<String, Object> datos = new java.util.HashMap<>(Map.of(
                 "pedidoId", pedidoId, "estadoPedido", r.estadoPedido(), "estadoPago", r.estadoPago()));
             if (r.codigo() != null) datos.put("codigo", r.codigo());

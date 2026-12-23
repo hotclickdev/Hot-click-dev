@@ -182,10 +182,15 @@ public class ReembolsoPorPedidoService {
     // ---------------------------------------------------------------- reembolso nuevo (tarjeta) o SINPE manual
 
     public Resultado reembolsar(Long pedidoId, String operador) {
+        return reembolsar(pedidoId, operador, false);
+    }
+
+    /** {@code forzar}: ver {@link ReembolsoOnvoService#reembolsar(Long, String, boolean)}. */
+    public Resultado reembolsar(Long pedidoId, String operador, boolean forzar) {
         Lectura l = tx.execute(s -> leer(pedidoId));
-        if (l.sinpeOnvo()) return tx.execute(s -> pasarSinpeAManual(pedidoId, operador));
+        if (l.sinpeOnvo()) return tx.execute(s -> pasarSinpeAManual(pedidoId, operador, forzar));
         String intentId = l.reconsulta() ? null : intentDe(l.token());
-        Preparado p = tx.execute(s -> preparar(pedidoId, l.token(), intentId, operador));
+        Preparado p = tx.execute(s -> preparar(pedidoId, l.token(), intentId, operador, forzar));
         if (p.refundIdExistente() != null) return reconsultar(pedidoId, p, operador);
         return pedirNuevo(pedidoId, p, operador);
     }
@@ -203,14 +208,14 @@ public class ReembolsoPorPedidoService {
      * Valida con el grupo bloqueado y reserva el monto del pedido (fila RESERVADO, pedido en REEMBOLSO_PENDIENTE).
      * Un segundo clic ve la fila y no reserva otra vez; el tope de lo cobrado se comprueba con las demás reservas.
      */
-    private PedidoReembolso reservar(Ctx c, PedidoReembolso existente, String operador) {
+    private PedidoReembolso reservar(Ctx c, PedidoReembolso existente, String operador, boolean forzar) {
         Pedido pedido = c.pedido();
         Pago pago = exigirPagoOnvoCapturado(c.pago());
         exigirGrupoCuadra(c.grupo(), pago);
         String estado = PedidoEstadoMaquina.normalizarActual(pedido.getEstadoPedido());
         boolean cancelado = Constants.PEDIDO_CANCELADO.equals(estado);
         boolean yaPendiente = Constants.PEDIDO_REEMBOLSO_PENDIENTE.equals(estado);
-        exigirEstadoReembolsable(estado, yaPendiente, cancelado, existente);
+        exigirEstadoReembolsable(pedido, yaPendiente, existente, forzar);
         int monto = nz(pedido.getTotalPedido());
         if (monto <= 0) throw new ReembolsoException(409, MSG_SIN_MONTO);
         if (otrosYDevuelto(pago, pedido.getId()) + monto > pago.getMonto()) {
@@ -255,14 +260,12 @@ public class ReembolsoPorPedidoService {
         }
     }
 
-    private static void exigirEstadoReembolsable(String estado, boolean yaPendiente, boolean cancelado,
-                                                 PedidoReembolso existente) {
+    private static void exigirEstadoReembolsable(Pedido pedido, boolean yaPendiente, PedidoReembolso existente,
+                                                 boolean forzar) {
         if (yaPendiente && existente == null) {
             throw new ReembolsoException(409, ReembolsoOnvoService.MSG_EN_DUDA_PREVIO);
         }
-        if (!yaPendiente && !cancelado && !ReembolsoOnvoService.REEMBOLSABLES.contains(estado)) {
-            throw new ReembolsoException(409, String.format(ReembolsoOnvoService.MSG_ESTADO, estado));
-        }
+        if (!yaPendiente) ReembolsoOnvoService.exigirReembolsable(pedido, forzar);
     }
 
     private static String quien(String operador) {
@@ -304,7 +307,7 @@ public class ReembolsoPorPedidoService {
 
     private static int nz(Integer v) { return v == null ? 0 : v; }
 
-    private Resultado pasarSinpeAManual(Long pedidoId, String operador) {
+    private Resultado pasarSinpeAManual(Long pedidoId, String operador, boolean forzar) {
         Ctx c = bloquear(pedidoId);
         if (!ReembolsoOnvoService.esSinpeOnvo(c.pago())) throw new ReembolsoException(409, ReembolsoOnvoService.MSG_CAMBIO);
         PedidoReembolso existente = reembolsoRepository.findByPedidoId(pedidoId).orElse(null);
@@ -319,7 +322,7 @@ public class ReembolsoPorPedidoService {
                 default -> { /* RESERVADO o RECHAZADO: se reserva de nuevo */ }
             }
         }
-        PedidoReembolso fila = reservar(c, existente, operador);
+        PedidoReembolso fila = reservar(c, existente, operador, forzar);
         fila.setEstado(PedidoReembolso.MANUAL);
         acceso.guardarFila(fila);
         if (correoAviso != null) {
@@ -336,7 +339,8 @@ public class ReembolsoPorPedidoService {
             c.pago().getEstadoPago(), ReembolsoOnvoService.CODIGO_SINPE_MANUAL);
     }
 
-    private Preparado preparar(Long pedidoId, String tokenLeido, String intentId, String operador) {
+    private Preparado preparar(Long pedidoId, String tokenLeido, String intentId, String operador,
+                               boolean forzar) {
         Ctx c = bloquear(pedidoId);
         PedidoReembolso existente = reembolsoRepository.findByPedidoId(pedidoId).orElse(null);
         if (existente != null) {
@@ -362,7 +366,7 @@ public class ReembolsoPorPedidoService {
         if (intentId == null || !onvoService.reembolsable(intentId)) {
             throw new ReembolsoException(409, ReembolsoOnvoService.MSG_SIN_INTENT);
         }
-        PedidoReembolso fila = reservar(c, existente, operador);
+        PedidoReembolso fila = reservar(c, existente, operador, forzar);
         if (fila.getIdempotencyKey() == null || existente == null || PedidoReembolso.RECHAZADO.equals(existente.getEstado())) {
             fila.setIdempotencyKey("hc-reembolso-pedido-" + pedidoId + "-" + System.currentTimeMillis());
             acceso.guardarFila(fila);

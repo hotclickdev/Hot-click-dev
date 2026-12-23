@@ -47,7 +47,7 @@ class ReembolsoCierraRetencionTest {
         pedido = new Pedido();
         pedido.setId(7L);
         pedido.setNumeroPedido("HC-7");
-        pedido.setEstadoPedido(Constants.PEDIDO_PREPARANDO);
+        pedido.setEstadoPedido(Constants.PEDIDO_PAGADO);
         pedido.setItems(new ArrayList<>());
         pago = new Pago();
         pago.setId(70L);

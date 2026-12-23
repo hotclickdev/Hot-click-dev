@@ -46,6 +46,10 @@ public class AuditoriaAdminRegistroService {
     public static final String FLAG_ACTIVADO = "FLAG_ACTIVADO";
     public static final String FLAG_DESACTIVADO = "FLAG_DESACTIVADO";
 
+    /** Cancelación o reembolso fuera de la política de devoluciones, con el motivo escrito por el ADMIN. */
+    public static final String PEDIDO_CANCELACION_FORZADA = "PEDIDO_CANCELACION_FORZADA";
+    public static final String REEMBOLSO_ONVO_FORZADO = "REEMBOLSO_ONVO_FORZADO";
+
     @Autowired private AuditoriaAdminRepository auditoriaAdminRepository;
     @Autowired private CompanyScope companyScope;
     @Autowired(required = false) private PlatformTransactionManager txManager;

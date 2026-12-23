@@ -23,7 +23,7 @@ class SpaVisitanteRutasPublicasTest extends BaseIntegrationTest {
 
     @ParameterizedTest(name = "{0} sin sesión → 200 SPA")
     @ValueSource(strings = {
-        "/privacidad", "/terminos", "/cookies", "/envios", "/devoluciones", "/acuerdo-vendedores",
+        "/privacidad", "/terminos", "/cookies", "/envios", "/devoluciones", "/politica-devoluciones", "/acuerdo-vendedores",
         "/encargo/tok123", "/cotizacion/tok123", "/sin-conexion",
         "/repartidor/tok123",
         // /logout por URL daba 404 (regresión): ahora sirve el SPA y la ruta cierra la sesión.

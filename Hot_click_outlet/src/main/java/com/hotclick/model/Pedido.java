@@ -391,6 +391,18 @@ public class Pedido extends BaseEntity {
     public Integer getNumeroPaquete() { return numeroPaquete; }
     public void setNumeroPaquete(Integer numeroPaquete) { this.numeroPaquete = numeroPaquete; }
 
+    /**
+     * Solo salida: si el pedido se puede cancelar o devolver ahora y, si no, por qué. Null si las líneas no están
+     * cargadas. Es informativo: la regla se vuelve a exigir en el servidor con el pedido bloqueado.
+     */
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    public PoliticaDevolucion.Evaluacion getDevolucion() {
+        if (items == null || !Hibernate.isInitialized(items)) return null;
+        boolean evaluable = items.stream().allMatch(i ->
+            i.getReglaDevolucion() != null || Hibernate.isInitialized(i.getProducto()));
+        return evaluable ? PoliticaDevolucion.evaluar(this) : null;
+    }
+
     @JsonRawValue
     public String getNotificaciones() { return notificaciones != null ? notificaciones : "[]"; }
     @JsonSetter
