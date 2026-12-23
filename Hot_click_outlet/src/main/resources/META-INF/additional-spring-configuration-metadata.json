@@ -66,6 +66,16 @@
       "description": "Google Cloud Vision API key. Opcional — sin key, análisis de imagen y moderación quedan deshabilitados (fail-open)."
     },
     {
+      "name": "hotclick.foto.busqueda.proveedor",
+      "type": "java.lang.String",
+      "description": "Proveedor que analiza la foto en la búsqueda por foto: claude (por defecto) o google."
+    },
+    {
+      "name": "hotclick.foto.busqueda.respaldo-google.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Si Claude falla, manda la foto a Google Vision (exige google.vision.api-key). Default: false."
+    },
+    {
       "name": "voyage.api-key",
       "type": "java.lang.String",
       "description": "Voyage AI API key (pa-...) para generar embeddings del catálogo. Tier gratis: 200M tokens/mes. Obtener en https://dash.voyageai.com"

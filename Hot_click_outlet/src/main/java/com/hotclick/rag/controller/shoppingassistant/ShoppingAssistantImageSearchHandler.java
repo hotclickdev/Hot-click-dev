@@ -2,6 +2,7 @@ package com.hotclick.rag.controller.shoppingassistant;
 
 import com.hotclick.rag.dto.ProductoContexto;
 import com.hotclick.rag.service.VectorSearchService;
+import com.hotclick.service.BusquedaFotoVision;
 import com.hotclick.service.GoogleVisionService;
 import com.hotclick.service.catalogo.MarketplaceCatalogo;
 import com.hotclick.service.encargofoto.EncargoFotoSugerencias;
@@ -33,7 +34,7 @@ public class ShoppingAssistantImageSearchHandler {
 
     private final ShoppingAssistantTenantGuard tenantGuard;
     private final VectorSearchService          vectorSearchService;
-    private final GoogleVisionService          visionService;
+    private final BusquedaFotoVision           visionService;
     private final ProductoCatalogQueries       catalogQueries;
     private final AsistenteCuotaDiaria          cuota;
     private final EncargoFotoSugerencias       sugerencias;
@@ -41,7 +42,7 @@ public class ShoppingAssistantImageSearchHandler {
 
     ShoppingAssistantImageSearchHandler(ShoppingAssistantTenantGuard tenantGuard,
                                         VectorSearchService vectorSearchService,
-                                        GoogleVisionService visionService,
+                                        BusquedaFotoVision visionService,
                                         ProductoCatalogQueries catalogQueries,
                                         AsistenteCuotaDiaria cuota,
                                         EncargoFotoSugerencias sugerencias) {
@@ -71,7 +72,7 @@ public class ShoppingAssistantImageSearchHandler {
         try {
             bytes = image.getBytes();
         } catch (Exception e) {
-            log.warn("[img-search] Error leyendo imagen: {}", e.getMessage());
+            log.warn("[img-search] Error leyendo imagen: {}", e.getClass().getSimpleName());
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No se pudo procesar la imagen");
         }
         if (!imageValidator.esImagenPorContenido(bytes)) {
@@ -81,7 +82,7 @@ public class ShoppingAssistantImageSearchHandler {
         boolean marketplace = MarketplaceCatalogo.esMarketplace(empresaSlug);
         Long empresaId = idEmpresaParaBusqueda(empresaSlug, marketplace);
 
-        // ALTO-1: Vision cuesta dinero → misma cuota que el chat, ANTES de llamar a Vision.
+        // ALTO-1: analizar la foto cuesta dinero → misma cuota que el chat, ANTES de llamar al proveedor.
         AsistenteCuotaDiaria.Reserva reserva = cuota.reservar(empresaId, marketplace, visitorId);
         if (!reserva.permitida()) {
             Map<String, Object> agotado = new LinkedHashMap<>();
@@ -95,11 +96,10 @@ public class ShoppingAssistantImageSearchHandler {
 
         GoogleVisionService.VisionResult vision;
         try {
-            String base64 = Base64.getEncoder().encodeToString(bytes);
-            vision = visionService.analizar(base64);
+            vision = visionService.analizar(bytes);
         } catch (Exception e) {
             cuota.devolver(reserva);
-            log.warn("[img-search] Error leyendo imagen: {}", e.getMessage());
+            log.warn("[img-search] Error leyendo imagen: {}", e.getClass().getSimpleName());
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No se pudo procesar la imagen");
         }
 
@@ -110,7 +110,7 @@ public class ShoppingAssistantImageSearchHandler {
 
         // Falló el proveedor y no hay etiquetas: no se sabe si el producto está, así que no es «sin coincidencias».
         boolean fallido = vision.fallo && query.isBlank();
-        // Sin análisis (falló o no hay clave de Vision) la persona no recibió nada: no le gasta el cupo del día.
+        // Sin análisis (falló o no hay clave del proveedor) la persona no recibió nada: no le gasta el cupo del día.
         if (fallido || !visionService.estaConfigurada()) cuota.devolver(reserva);
         if (fallido) {
             return analisisFallido();
@@ -137,7 +137,7 @@ public class ShoppingAssistantImageSearchHandler {
         result.put("productos",  productosConSim);
         result.put("encontrado", !productosConSim.isEmpty());
         result.put("confianza",  confianza(productosConSim));
-        // Sin clave de Vision la foto nunca se reconoce: el cliente debe decir «no disponible», no «no está en el catálogo».
+        // Sin clave del proveedor la foto nunca se reconoce: el cliente debe decir «no disponible», no «no está en el catálogo».
         result.put("analisisDisponible", visionService.estaConfigurada());
 
         // Encargo y negocios parecidos: solo en el marketplace y con el interruptor encendido.
@@ -145,8 +145,8 @@ public class ShoppingAssistantImageSearchHandler {
             result.put("encargos", sugerencias.para(query, encontrados.cercanos()));
         }
 
-        log.debug("[img-search] empresa={} etiqueta='{}' resultados={}",
-            empresaId, etiquetaPrincipal, productosConSim.size());
+        // Sin la etiqueta: sale de la foto de una persona y no va a los logs.
+        log.debug("[img-search] empresa={} resultados={}", empresaId, productosConSim.size());
 
         return ResponseEntity.ok(result);
     }
