@@ -8,7 +8,8 @@ import java.util.List;
 
 public interface AiMensajeRepository extends JpaRepository<AiMensaje, Long> {
 
-    List<AiMensaje> findByEmpresaIdOrderByFechaCreacionAsc(Long empresaId, Pageable pageable);
+    /** Los mensajes MÁS RECIENTES primero (desempate por id). Quien arma historial debe invertir la lista. */
+    List<AiMensaje> findByEmpresaIdOrderByFechaCreacionDescIdDesc(Long empresaId, Pageable pageable);
 
     void deleteByEmpresaId(Long empresaId);
 }

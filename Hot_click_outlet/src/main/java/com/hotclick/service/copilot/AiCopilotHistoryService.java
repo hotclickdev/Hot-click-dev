@@ -1,11 +1,14 @@
 package com.hotclick.service.copilot;
 
+import com.hotclick.model.AiMensaje;
 import com.hotclick.repository.AiMensajeRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -20,8 +23,11 @@ public class AiCopilotHistoryService {
 
     /** Returns the last HISTORY_TURNS messages for the empresa. */
     public List<Map<String, Object>> getHistorial(Long empresaId) {
-        return aiMensajeRepository.findByEmpresaIdOrderByFechaCreacionAsc(
-            empresaId, PageRequest.of(0, 50))
+        // Los 50 MÁS RECIENTES, mostrados en orden cronológico.
+        List<AiMensaje> recientes = new ArrayList<>(aiMensajeRepository
+            .findByEmpresaIdOrderByFechaCreacionDescIdDesc(empresaId, PageRequest.of(0, 50)));
+        Collections.reverse(recientes);
+        return recientes
             .stream().map(m -> Map.<String, Object>of(
                 "id",       m.getId(),
                 "rol",      m.getRol(),

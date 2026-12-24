@@ -1,11 +1,13 @@
 package com.hotclick.service.copilot;
 
+import com.hotclick.model.AiMensaje;
 import com.hotclick.repository.AiMensajeRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -17,14 +19,34 @@ public class AiCopilotRequestBuilder {
     @Autowired private AiMensajeRepository aiMensajeRepository;
 
     public List<Map<String, Object>> buildMessages(Long empresaId, String userMessage) {
-        List<Map<String, Object>> history = aiMensajeRepository
-            .findByEmpresaIdOrderByFechaCreacionAsc(empresaId, PageRequest.of(0, HISTORY_TURNS))
-            .stream().map(m -> {
-                String content = m.getContenido();
-                return Map.<String, Object>of("role", m.getRol(), "content", content != null ? content : "");
-            })
-            .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+        // Los ÚLTIMOS N + 1 (el +1 cubre el mensaje del usuario que el caller ya guardó antes de llamar aquí).
+        List<AiMensaje> recientes = new ArrayList<>(aiMensajeRepository
+            .findByEmpresaIdOrderByFechaCreacionDescIdDesc(empresaId, PageRequest.of(0, HISTORY_TURNS + 1)));
+        return construir(recientes, userMessage);
+    }
 
+    /**
+     * @param recientes mensajes del más nuevo al más viejo (se modifica la lista)
+     * @return historial cronológico (sin el mensaje recién guardado, que se agrega al final una sola vez)
+     */
+    static List<Map<String, Object>> construir(List<AiMensaje> recientes, String userMessage) {
+        // El caller guarda el mensaje del usuario ANTES de pedir el historial: sin esto iría duplicado.
+        if (!recientes.isEmpty()) {
+            AiMensaje ultimo = recientes.get(0);
+            if ("user".equals(ultimo.getRol()) && userMessage != null && userMessage.equals(ultimo.getContenido())) {
+                recientes.remove(0);
+            }
+        }
+        if (recientes.size() > HISTORY_TURNS) recientes = new ArrayList<>(recientes.subList(0, HISTORY_TURNS));
+        Collections.reverse(recientes);
+        // La API de Claude espera que la conversación abra con el usuario.
+        while (!recientes.isEmpty() && !"user".equals(recientes.get(0).getRol())) recientes.remove(0);
+
+        List<Map<String, Object>> history = new ArrayList<>();
+        for (AiMensaje m : recientes) {
+            String content = m.getContenido();
+            history.add(Map.of("role", m.getRol(), "content", content != null ? content : ""));
+        }
         history.add(Map.of("role", "user", "content", userMessage));
         return history;
     }
