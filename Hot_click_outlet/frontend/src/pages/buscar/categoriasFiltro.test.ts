@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { filtrarCategorias } from './categoriasFiltro'
 
 const cats = [
-  { id: 1, nombre: 'Tecnología', cantidad: 5, fotoUrl: null },
-  { id: 2, nombre: 'Hogar', cantidad: 5, fotoUrl: null },
+  { id: 1, nombre: 'Tecnología', slug: 'tecnologia', cantidad: 5, fotoUrl: null },
+  { id: 2, nombre: 'Hogar', slug: 'hogar', cantidad: 5, fotoUrl: null },
 ]
 
 describe('filtrarCategorias', () => {

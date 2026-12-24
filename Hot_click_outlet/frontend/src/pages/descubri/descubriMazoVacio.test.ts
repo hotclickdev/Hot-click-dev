@@ -45,7 +45,7 @@ describe('Descubrí · mazo vacío (H-91)', () => {
     const html = render({ conResultados: false, mazoAgotado: true })
     expect(html).toContain('Todavía no hay recomendaciones')
     expect(html).not.toContain('Seguir descubriendo')
-    expect(html).toContain('href="/productos"')
+    expect(html).toContain('href="/categorias"')
     expect(html).toContain('Ver catálogo completo')
   })
 
@@ -53,7 +53,7 @@ describe('Descubrí · mazo vacío (H-91)', () => {
     await i18n.changeLanguage('es')
     const html = render({ conResultados: true, mazoAgotado: true })
     expect(html).not.toContain('Seguir descubriendo')
-    expect(html).toMatch(/<a[^>]*rounded-full[^>]*href="\/productos"[^>]*>Ver catálogo completo<\/a>/)
+    expect(html).toMatch(/<a[^>]*rounded-full[^>]*href="\/categorias"[^>]*>Ver catálogo completo<\/a>/)
   })
 
   it('con el mazo no vacío, «Seguir descubriendo» sigue igual (botón que rearma el mazo)', async () => {
@@ -64,9 +64,9 @@ describe('Descubrí · mazo vacío (H-91)', () => {
     expect(conResultados).toMatch(/<button[^>]*>Seguir descubriendo<\/button>/)
   })
 
-  it('la página pasa mazoAgotado y, si está agotado, navega a /productos en vez de rearmar el mazo', () => {
+  it('la página pasa mazoAgotado y, si está agotado, navega a /categorias en vez de rearmar el mazo', () => {
     const pagina = readFileSync(resolve(aqui, '..', 'DescubriPage.tsx'), 'utf8')
     expect(pagina).toContain('mazoAgotado={agotado}')
-    expect(pagina).toMatch(/if \(mazoAgotado\(products, loadGustos\(\)\)\) \{\s*navigate\('\/productos'\)/)
+    expect(pagina).toMatch(/if \(mazoAgotado\(products, loadGustos\(\)\)\) \{\s*navigate\('\/categorias'\)/)
   })
 })

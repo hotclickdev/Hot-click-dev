@@ -20,7 +20,8 @@ export default function SectorLandingPage() {
 
   const title = data ? t('comprador.sector.seoTitulo', { nombre: data.nombre }) : t('comprador.sector.seoTituloVacio')
   const descripcion = data?.descripcion ?? t('comprador.sector.noPublicadoDesc')
-  const url = `${SITE}/comprar/${slug}`
+  // Misma selección que la página de la categoría: la canónica es esa (igual que en SpaSeoSupport.injectSector).
+  const url = `${SITE}/categoria/${slug}`
 
   return (
     <MainLayout>
@@ -36,7 +37,7 @@ export default function SectorLandingPage() {
           <script type="application/ld+json">
             {JSON.stringify(generateBreadcrumbJsonLd([
               { name: 'Inicio', url: `${SITE}/` },
-              { name: 'Productos', url: `${SITE}/productos` },
+              { name: 'Categorías', url: `${SITE}/categorias` },
               { name: data.nombre, url },
             ]))}
           </script>
@@ -59,7 +60,7 @@ export default function SectorLandingPage() {
             <p className="mt-3" style={{ color: 'var(--hc-muted)' }}>
               {t('comprador.sector.noPublicadoTexto')}
             </p>
-            <Link to="/productos" className="inline-block mt-6 underline">{t('comprador.sector.verCatalogo')}</Link>
+            <Link to="/categorias" className="inline-block mt-6 underline">{t('comprador.sector.verCatalogo')}</Link>
           </>
         )}
         {data && (
@@ -67,7 +68,7 @@ export default function SectorLandingPage() {
             <nav className="text-xs mb-4" style={{ color: 'var(--hc-muted)' }}>
               <Link to="/">{t('comprador.migas.inicio')}</Link>
               <span aria-hidden="true"> / </span>
-              <Link to="/productos">{t('comprador.sector.productos')}</Link>
+              <Link to="/categorias">{t('comprador.migas.categorias')}</Link>
               <span aria-hidden="true"> / </span>
               <span>{data.nombre}</span>
             </nav>

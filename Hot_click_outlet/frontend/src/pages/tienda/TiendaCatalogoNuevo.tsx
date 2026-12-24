@@ -10,7 +10,7 @@ export default function TiendaCatalogoNuevo({ nombre }: { nombre: string }) {
       icono={<IconoPaquete />}
       titulo={t('tienda.nuevaTitulo')}
       texto={t('tienda.nuevaTexto', { nombre })}
-      accion={{ texto: t('tienda.verProductosHotclick'), to: '/productos' }}
+      accion={{ texto: t('tienda.verProductosHotclick'), to: '/categorias' }}
     />
   )
 }

@@ -183,7 +183,7 @@ public class NegocioEmailBuilder {
                 + "<p style='margin:0 0 24px;color:#4D5560;font-size:14px;line-height:1.6'>Publicamos tu reseña"
                 + (productoNombre != null ? " de <strong style='color:#14171C'>" + layout.esc(productoNombre) + "</strong>" : "")
                 + ". Gracias por ayudar a otros compradores.</p>"
-                + layout.cta(layout.urlSitio("/productos"), "Seguir comprando")
+                + layout.cta(layout.urlSitio("/categorias"), "Seguir comprando")
                 + layout.footer("¿Tenés alguna pregunta?");
         }
         return layout.abrirHtml()

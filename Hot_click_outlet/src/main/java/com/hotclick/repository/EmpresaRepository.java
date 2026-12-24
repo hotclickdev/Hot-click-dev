@@ -52,6 +52,35 @@ public interface EmpresaRepository extends JpaRepository<Empresa, Long> {
         "ORDER BY 2")
     List<Object[]> findTiendasPublicasSeo();
 
+    /**
+     * Negocios con productos públicos en una categoría, los de más productos primero. Una sola consulta (sin N+1):
+     * mismo gate que el catálogo público. El promedio y las reseñas son del negocio completo, solo aprobadas.
+     * Columnas: slug, nombre visible, logo, provincia, productos en la categoría, promedio, cantidad de reseñas.
+     */
+    @Query(nativeQuery = true, value =
+        "SELECT e.slug, COALESCE(NULLIF(trim(e.nombre_comercial), ''), e.nombre_empresa), e.logo_url, " +
+        "COALESCE(NULLIF(trim(bo.provincia), ''), (" +
+        "  SELECT b.provincia FROM hot_click_bodega_tb b " +
+        "  WHERE b.fk_id_empresa = e.id_empresa " +
+        "  AND b.provincia IS NOT NULL AND trim(b.provincia) <> '' " +
+        "  ORDER BY b.id_bodega LIMIT 1)), " +
+        "cat.total, " +
+        "(SELECT AVG(CAST(t.calificacion AS DOUBLE PRECISION)) FROM hot_click_testimonio_tb t " +
+        "  INNER JOIN hot_click_producto_tb pt ON pt.id_producto = t.fk_id_producto " +
+        "  WHERE pt.fk_id_empresa = e.id_empresa AND t.estado = 'APROBADO' AND t.tipo = 'RESENA' AND t.calificacion IS NOT NULL), " +
+        "(SELECT COUNT(*) FROM hot_click_testimonio_tb t2 " +
+        "  INNER JOIN hot_click_producto_tb p2 ON p2.id_producto = t2.fk_id_producto " +
+        "  WHERE p2.fk_id_empresa = e.id_empresa AND t2.estado = 'APROBADO' AND t2.tipo = 'RESENA' AND t2.calificacion IS NOT NULL) " +
+        "FROM (SELECT p.fk_id_empresa AS id_empresa, COUNT(*) AS total FROM hot_click_producto_tb p " +
+        "  WHERE p.fk_id_categoria = :categoriaId AND p.fk_id_estado = 1 " +
+        "  AND p.visible_catalogo = TRUE AND p.vendido = FALSE GROUP BY p.fk_id_empresa) cat " +
+        "INNER JOIN hot_click_empresa_tb e ON e.id_empresa = cat.id_empresa " +
+        "LEFT JOIN hot_click_bodega_tb bo ON bo.id_bodega = e.fk_id_bodega_venta_online " +
+        "WHERE e.slug IS NOT NULL AND trim(e.slug) <> '' " +
+        "AND e.estado_empresa = 'ACTIVO' AND e.visibilidad_publica = TRUE AND e.es_prueba = FALSE AND (e.estado_plan IS NULL OR e.estado_plan <> 'REQUIERE_MEMBRESIA') " +
+        "ORDER BY cat.total DESC, e.id_empresa ASC")
+    List<Object[]> findNegociosDeCategoria(@Param("categoriaId") Long categoriaId, Pageable pageable);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT e FROM Empresa e WHERE e.id = :id")
     Optional<Empresa> findByIdForUpdate(@Param("id") Long id);

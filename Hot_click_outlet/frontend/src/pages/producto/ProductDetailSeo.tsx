@@ -26,7 +26,7 @@ export default function ProductDetailSeo({ product, seoTitle, seoDescription }: 
         <script type="application/ld+json">
           {JSON.stringify(generateBreadcrumbJsonLd([
             { name: 'HotClick', url: `${globalThis.location.origin}/` },
-            { name: 'Productos', url: `${globalThis.location.origin}/productos` },
+            { name: 'Categorías', url: `${globalThis.location.origin}/categorias` },
             ...(product.marcaNombre ? [{ name: product.marcaNombre, url: `${globalThis.location.origin}/productos?marcaId=${product.marcaId}` }] : []),
             { name: product.titulo || product.nombre, url: globalThis.location.href },
           ]))}

@@ -1,21 +1,22 @@
 import { useTranslation } from 'react-i18next'
 import IconoFigma from '@/components/comprador/IconoFigma'
 import { ICONOS_CATALOGO } from './iconosCatalogo'
-import { SORT_OPTIONS } from './catalogoFiltros'
+import { SORT_OPTIONS, type FiltroOption } from './catalogoFiltros'
 
 /**
  * Orden de los resultados. Se ve como el texto de Figma (móvil `26:756`: "Relevancia ⌄";
  * desktop `30:1876`: caja "Ordenar: Relevancia ⌄") y por debajo es un `<select>` nativo.
  */
 export default function OrdenarResultados({
-  sort, setSort, variante,
+  sort, setSort, variante, opciones = SORT_OPTIONS,
 }: {
   sort: string
   setSort: (valor: string) => void
   variante: 'movil' | 'escritorio'
+  opciones?: FiltroOption[]
 }) {
   const { t } = useTranslation()
-  const actual = SORT_OPTIONS.find((o) => o.value === sort) ?? SORT_OPTIONS[0]
+  const actual = opciones.find((o) => o.value === sort) ?? opciones[0]
   const etiqueta = t(actual.labelKey)
   const movil = variante === 'movil'
   return (
@@ -35,7 +36,7 @@ export default function OrdenarResultados({
         aria-label={t('products.sortBy')}
         className="absolute inset-0 size-full cursor-pointer opacity-0"
       >
-        {SORT_OPTIONS.map((opt) => (
+        {opciones.map((opt) => (
           <option key={opt.value} value={opt.value}>{t(opt.labelKey)}</option>
         ))}
       </select>

@@ -197,7 +197,7 @@ export default function BusquedaFotoPage() {
                   <IconoFigma src={ICONOS_CATALOGO.galeria18} size={18} />
                   {t('search.photoChoose')}
                 </button>
-                <Link to="/productos" className={`${BOTON_SECUNDARIO} hidden lg:flex`}>
+                <Link to="/categorias" className={`${BOTON_SECUNDARIO} hidden lg:flex`}>
                   {t('search.photoExplore')}
                 </Link>
               </div>
@@ -209,7 +209,7 @@ export default function BusquedaFotoPage() {
             {estado === 'noDisponible' && (
               <div className="flex flex-col gap-3 rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-4" data-testid="foto-no-disponible">
                 <p className="text-[14px] leading-[1.45] text-hc-n-900">{t('search.photoUnavailable')}</p>
-                <Link to="/productos" className="self-start rounded-full bg-hc-primary-boton px-4 py-2 text-[13px] font-semibold text-hc-n-0 hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press">{t('search.photoExplore')}</Link>
+                <Link to="/categorias" className="self-start rounded-full bg-hc-primary-boton px-4 py-2 text-[13px] font-semibold text-hc-n-0 hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press">{t('search.photoExplore')}</Link>
               </div>
             )}
             {estado === 'buscando' && (

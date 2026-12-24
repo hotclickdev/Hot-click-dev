@@ -1,42 +1,48 @@
+import { useState } from 'react'
+import { Navigate, useSearchParams } from 'react-router-dom'
+import { useCategoriasCatalogo } from '@/components/comprador/useCategoriasCatalogo'
+import Spinner from '@/components/ui/Spinner'
 import MainLayout from '@/layouts/MainLayout'
 import useLazyLoad from '@/hooks/useLazyLoad'
 import CatalogSeoHelmet from './catalogo/CatalogSeoHelmet'
 import CatalogAllView from './catalogo/CatalogAllView'
+import { parseCategoryFromSearchParams } from './catalogo/catalogoFiltros'
+import { destinoCatalogo, esConsultaDeCatalogo } from './catalogo/destinoCatalogo'
 import { useCatalogoPage } from './catalogo/useCatalogoPage'
-import { useSlugsSector } from './seo/useSlugsSector'
 
-/** Catálogo: en móvil la pantalla dibuja su propio encabezado (Figma `26:722`, `43:1530`), por eso `variante="propia"`. */
-export default function ProductsPage() {
+/** Sin búsqueda ni marca no hay catálogo mezclado: manda a la categoría del enlace viejo o a /categorias. */
+function RedirigirCatalogo({ params }: { params: URLSearchParams }) {
+  const { categorias, cargando } = useCategoriasCatalogo()
+  if (cargando && parseCategoryFromSearchParams(params)) {
+    return <MainLayout variante="propia"><div className="flex justify-center py-20"><Spinner size="lg" variante="figma" /></div></MainLayout>
+  }
+  return <Navigate to={destinoCatalogo(params, categorias)} replace />
+}
+
+/** Resultados de una búsqueda o de una marca. En móvil la pantalla dibuja su encabezado (Figma `26:722`): `variante="propia"`. */
+function ResultadosCatalogo({ sinConsulta }: { sinConsulta: boolean }) {
   const catalogo = useCatalogoPage()
   const [productGridRef, shouldRenderGrid] = useLazyLoad({ threshold: 0.1, rootMargin: '200px' })
-  const slugsSector = useSlugsSector()
-  const {
-    marcas, category, marcasFilter, hasFilters, activeCatName, products, categories,
-    search, priceMin, priceMax, filterStock, filterCond, filterTalla,
-  } = catalogo
-  const catActiva = categories.find(c => String(c.id) === String(category))
-  const stockPorDefecto = !filterStock || filterStock === 'ok'
-  const soloCategoria = !!category && marcasFilter.size === 0
-    && !search && !priceMin && !priceMax && stockPorDefecto && !filterCond && !filterTalla
+  const { marcas, category, marcasFilter, search, products } = catalogo
 
   return (
     <MainLayout variante="propia">
-      <CatalogSeoHelmet
-        activeCatName={activeCatName}
-        marcas={marcas}
-        marcasFilter={marcasFilter}
-        hasFilters={hasFilters}
-        category={category}
-        products={products}
-        categorySlug={catActiva?.slug}
-        sectorIndexable={!!catActiva?.slug && slugsSector.has(catActiva.slug)}
-        soloCategoria={soloCategoria}
-      />
+      <CatalogSeoHelmet marcas={marcas} marcasFilter={marcasFilter} search={search} category={category} products={products} />
       <CatalogAllView
         catalogo={catalogo}
         productGridRef={productGridRef}
         shouldRenderGrid={shouldRenderGrid}
+        sinConsulta={sinConsulta}
       />
     </MainLayout>
   )
+}
+
+export default function ProductsPage() {
+  const [params] = useSearchParams()
+  const consulta = esConsultaDeCatalogo(params)
+  // Si alguien borra lo que escribió no se le saca de la pantalla (perdería el foco del buscador): ve cómo seguir.
+  const [llegoConConsulta] = useState(consulta)
+  if (!consulta && !llegoConConsulta) return <RedirigirCatalogo params={params} />
+  return <ResultadosCatalogo sinConsulta={!consulta} />
 }

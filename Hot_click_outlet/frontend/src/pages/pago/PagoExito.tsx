@@ -95,7 +95,7 @@ export default function PagoExito({ pagoData, numeroPedido, token }: PagoExitoPr
 
       <div className="flex flex-col gap-[10px] px-4 pb-[10px] pt-[14px]">
         {rutaPedido && <BotonPago to={rutaPedido} variante="primario">{t('payment.exito.verPedido')}</BotonPago>}
-        <BotonPago to="/productos" variante={rutaPedido ? 'secundario' : 'primario'}>{t('checkout.continueShopping')}</BotonPago>
+        <BotonPago to="/categorias" variante={rutaPedido ? 'secundario' : 'primario'}>{t('checkout.continueShopping')}</BotonPago>
       </div>
 
       {/* Funciones previas que Figma `29:1932` no dibuja ni elimina: garantía de 40 días (política de InformacionPage) e imprimir. */}

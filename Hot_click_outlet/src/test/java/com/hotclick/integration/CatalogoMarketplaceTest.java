@@ -223,6 +223,55 @@ class CatalogoMarketplaceTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("Página de categoría: totales y negocios solo con el gate público; el catálogo trae solo esa categoría")
+    void paginaDeCategoria_soloNegociosYProductosPublicos() throws Exception {
+        Empresa grande = crearEmpresa("Pag Grande", "mkt-pag-g", "mkt-pag-g@test.cr", "ACTIVO", true);
+        Empresa chica = crearEmpresa("Pag Chica", "mkt-pag-c", "mkt-pag-c@test.cr", "ACTIVO", true);
+        Empresa sinPago = crearEmpresa("Pag Sin Pago", "mkt-pag-s", "mkt-pag-s@test.cr", "ACTIVO", true);
+        sinPago.setEstadoPlan(Constants.ESTADO_PLAN_REQUIERE_MEMBRESIA);
+        empresaRepository.saveAndFlush(sinPago);
+        Empresa pendiente = crearEmpresa("Pag Pendiente", "mkt-pag-p", "mkt-pag-p@test.cr", "PENDIENTE_APROBACION", false);
+        crearProducto("Pag C1", "SKU-PAG-C1", chica, true);
+        crearProducto("Pag G1", "SKU-PAG-G1", grande, true);
+        crearProducto("Pag G2", "SKU-PAG-G2", grande, true);
+        crearProducto("Pag G3 oculto", "SKU-PAG-G3", grande, false);
+        crearProducto("Pag S1", "SKU-PAG-S1", sinPago, true);
+        crearProducto("Pag P1", "SKU-PAG-P1", pendiente, true);
+        Categoria otra = new Categoria();
+        otra.setNombreCategoria("Otra Mkt");
+        otra.setEstado(Constants.ESTADO_ACTIVO);
+        otra.setAdminCliente(adminUser);
+        otra = categoriaRepository.saveAndFlush(otra);
+        Producto ajeno = crearProducto("Pag de otra", "SKU-PAG-O1", grande, true);
+        ajeno.setCategoria(otra);
+        productoRepository.saveAndFlush(ajeno);
+
+        String slug = com.hotclick.seo.SeoSlugs.desde(categoria.getNombreCategoria());
+        mockMvc.perform(get("/api/categorias/publicas/" + slug))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.productos").value(3))
+            .andExpect(jsonPath("$.data.totalNegocios").value(2))
+            .andExpect(jsonPath("$.data.negocios.length()").value(2))
+            .andExpect(jsonPath("$.data.negocios[0].slug").value("mkt-pag-g"))
+            .andExpect(jsonPath("$.data.negocios[0].productos").value(2))
+            .andExpect(jsonPath("$.data.negocios[0].calificacion").value(org.hamcrest.Matchers.nullValue()))
+            .andExpect(jsonPath("$.data.negocios[1].slug").value("mkt-pag-c"));
+
+        mockMvc.perform(get("/api/productos?size=50&categoria=" + slug))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.content.length()").value(3))
+            .andExpect(jsonPath("$.data.content[?(@.nombreProducto == 'Pag de otra')]").doesNotExist())
+            .andExpect(jsonPath("$.data.content[?(@.nombreProducto == 'Pag G3 oculto')]").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("Categoría inexistente: 404 en la página y en el catálogo")
+    void categoriaInexistente_404() throws Exception {
+        mockMvc.perform(get("/api/categorias/publicas/no-existe")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/productos?categoria=no-existe")).andExpect(status().isNotFound());
+    }
+
+    @Test
     @DisplayName("ADMIN pausa un producto de empresa ACTIVA y deja de verse; Publicar lo restaura")
     void adminPausaYPublicaProducto_catalogoSigueLaDecision() throws Exception {
         Empresa activa = crearEmpresa("Tienda Pausa Admin", "mkt-pausa-adm", "mkt-pausa-adm@test.cr",

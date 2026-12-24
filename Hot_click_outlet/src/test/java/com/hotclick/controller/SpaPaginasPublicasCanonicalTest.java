@@ -49,7 +49,7 @@ class SpaPaginasPublicasCanonicalTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"/productos", "/blog", "/terminos", "/privacidad", "/nosotros", "/acuerdo-vendedores"})
+    @ValueSource(strings = {"/blog", "/terminos", "/privacidad", "/nosotros", "/acuerdo-vendedores"})
     void cadaRutaTraeSuCanonical(String ruta) {
         ResponseEntity<String> r = pedir(ruta);
         assertThat(r.getStatusCode()).isEqualTo(HttpStatus.OK);

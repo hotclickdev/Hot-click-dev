@@ -45,7 +45,7 @@ export default function CotizacionPublicaPage() {
           icono={<IcoBuscarCaja size={28} />}
           titulo="Cotización no encontrada"
           texto="El enlace puede haber expirado o ser inválido."
-          accion={{ texto: 'Ir al catálogo', to: '/productos' }}
+          accion={{ texto: 'Ir al catálogo', to: '/categorias' }}
         />
       </Pantalla>
     )

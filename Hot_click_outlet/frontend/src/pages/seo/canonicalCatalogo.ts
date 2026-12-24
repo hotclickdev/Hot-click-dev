@@ -1,7 +1,6 @@
-const CATALOGO = 'https://hotclick.lat/productos'
+const SITIO = 'https://hotclick.lat'
 
-/** Si el filtro es solo una categoría con landing, la canónica es /comprar/{slug}. */
-export function hrefCanonicalCatalogo(soloCategoria: boolean, slug: string | undefined, indexable: boolean) {
-  if (soloCategoria && slug && indexable) return `https://hotclick.lat/comprar/${slug}`
-  return CATALOGO
+/** Canónica de /productos: la de la marca si se filtra solo por una; si no, la lista de categorías (el catálogo mezclado ya no existe). */
+export function hrefCanonicalCatalogo(marcaId: string | null): string {
+  return marcaId ? `${SITIO}/productos?marcaId=${encodeURIComponent(marcaId)}` : `${SITIO}/categorias`
 }

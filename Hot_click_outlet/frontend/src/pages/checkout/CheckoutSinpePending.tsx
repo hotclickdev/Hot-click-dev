@@ -104,7 +104,7 @@ function PedidoEfectivo({ pagoData, totalFinal, onSinpeWhatsApp, token }: Pick<C
           </div>
         </section>
         <p className="rounded-[10px] bg-hc-warning-bg p-3 text-[12px] leading-4 text-hc-warning">{t('payment.sinpe.efectivoAviso')}</p>
-        <BotonPago to={token ? '/mis-pedidos' : '/productos'} variante="primario">{token ? t('payment.revision.verPedidos') : t('payment.revision.seguir')}</BotonPago>
+        <BotonPago to={token ? '/mis-pedidos' : '/categorias'} variante="primario">{token ? t('payment.revision.verPedidos') : t('payment.revision.seguir')}</BotonPago>
         <BotonPago onClick={onSinpeWhatsApp} variante="secundario">{t('payment.sinpe.avisarWhatsapp')}</BotonPago>
       </div>
     </MarcoPago>
@@ -145,7 +145,7 @@ export default function CheckoutSinpePending(props: CheckoutSinpePendingProps) {
   }
 
   const verPedidos = (
-    <Link to={token ? '/mis-pedidos' : '/productos'} className="text-center text-[13px] font-semibold text-hc-n-600">{token ? t('payment.revision.verPedidos') : t('payment.revision.seguir')}</Link>
+    <Link to={token ? '/mis-pedidos' : '/categorias'} className="text-center text-[13px] font-semibold text-hc-n-600">{token ? t('payment.revision.verPedidos') : t('payment.revision.seguir')}</Link>
   )
 
   if (estadoPago === 'pagado' || estadoPago === 'cerrado') {

@@ -67,7 +67,7 @@ export default function PagoEnRevision({ titulo, texto, numeroPedido, token, onW
         </div>
         <div className="flex-1" />
         <div className="flex flex-col items-center gap-[10px] rounded-[14px] border-t border-hc-n-200 bg-hc-n-0 px-4 pb-6 pt-3">
-          <BotonPago to="/productos" variante="primario" compacto>{t('payment.revision.seguir')}</BotonPago>
+          <BotonPago to="/categorias" variante="primario" compacto>{t('payment.revision.seguir')}</BotonPago>
           {onWhatsApp ? (
             <BotonPago onClick={onWhatsApp} variante="secundario" compacto>
               <IconoFigma src={revisionSoporte} size={18} className="text-hc-n-900" />

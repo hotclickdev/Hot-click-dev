@@ -6101,5 +6101,45 @@
   "walletMovimientos": {
     "AJUSTE_ENVIO_PROPIO": "Adjustment for own delivery",
     "REVERSA_ENVIO_PROPIO": "Own delivery adjustment reversal"
+  },
+  "categoriaPagina": {
+    "todas": "All categories",
+    "negocios_one": "{{count}} business",
+    "negocios_other": "{{count}} businesses",
+    "productos_one": "{{count}} product",
+    "productos_other": "{{count}} products",
+    "negociosTitulo": "Businesses in this category",
+    "negociosParcial": "The {{visibles}} with the most products, out of {{total}}",
+    "calificacion_one": "Rated {{nota}} out of 5, {{count}} review",
+    "calificacion_other": "Rated {{nota}} out of 5, {{count}} reviews",
+    "productosTitulo": "Products",
+    "vaciaTitulo": "No products here yet",
+    "vaciaTexto": "Businesses are adding products to this category. In the meantime, take a look at the others.",
+    "verCategorias": "See all categories",
+    "irInicio": "Go to home",
+    "noExisteTitulo": "We couldn’t find that category",
+    "noExisteTexto": "It may have been renamed or is no longer published.",
+    "error": "We couldn’t load this category. Check your connection and try again.",
+    "errorProductos": "We couldn’t load the products. Check your connection and try again.",
+    "buscarTitulo": "What are you looking for?",
+    "buscarTexto": "Type in the search box or open a category to see its products.",
+    "frases": {
+      "general": "What Costa Rican businesses make and sell, all in one place.",
+      "moda": "Clothes for every day and for the occasions that matter.",
+      "calzado": "Comfortable steps, from work to the weekend.",
+      "joyeria": "Details that pull your style together.",
+      "belleza": "Care for your skin, your hair and your routine.",
+      "arte": "Handmade pieces with a story of their own.",
+      "comida": "Flavors from Costa Rican kitchens for your table.",
+      "hogar": "Ideas to make your home feel more like yours.",
+      "papeleria": "Everything for writing, studying and gifting.",
+      "tecnologia": "Devices and accessories to work, play and stay connected.",
+      "mascotas": "What the one waiting at your door needs.",
+      "deporte": "Gear to get moving, indoors or outdoors.",
+      "juguetes": "Games to learn, imagine and share.",
+      "salud": "Products to feel good every day.",
+      "jardin": "Plants and care for your green corner.",
+      "servicios": "Professionals who help you get it done."
+    }
   }
 }

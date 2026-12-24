@@ -6101,5 +6101,45 @@
   "walletMovimientos": {
     "AJUSTE_ENVIO_PROPIO": "Ajuste por envío propio",
     "REVERSA_ENVIO_PROPIO": "Reversa del ajuste por envío propio"
+  },
+  "categoriaPagina": {
+    "todas": "Todas las categorías",
+    "negocios_one": "{{count}} negocio",
+    "negocios_other": "{{count}} negocios",
+    "productos_one": "{{count}} producto",
+    "productos_other": "{{count}} productos",
+    "negociosTitulo": "Negocios de esta categoría",
+    "negociosParcial": "Los {{visibles}} con más productos, de {{total}}",
+    "calificacion_one": "Calificación {{nota}} de 5, {{count}} reseña",
+    "calificacion_other": "Calificación {{nota}} de 5, {{count}} reseñas",
+    "productosTitulo": "Productos",
+    "vaciaTitulo": "Todavía no hay productos acá",
+    "vaciaTexto": "Los negocios están sumando productos a esta categoría. Mientras tanto, mirá las demás.",
+    "verCategorias": "Ver todas las categorías",
+    "irInicio": "Ir al inicio",
+    "noExisteTitulo": "No encontramos esa categoría",
+    "noExisteTexto": "Puede que haya cambiado de nombre o que ya no esté publicada.",
+    "error": "No pudimos cargar esta categoría. Revisá tu conexión e intentá de nuevo.",
+    "errorProductos": "No pudimos cargar los productos. Revisá tu conexión e intentá de nuevo.",
+    "buscarTitulo": "¿Qué estás buscando?",
+    "buscarTexto": "Escribí en el buscador o entrá a una categoría para ver sus productos.",
+    "frases": {
+      "general": "Lo que hacen y venden los negocios de Costa Rica, en un solo lugar.",
+      "moda": "Prendas para todos los días y para las ocasiones que importan.",
+      "calzado": "Pasos cómodos, del trabajo al fin de semana.",
+      "joyeria": "Detalles que terminan de armar tu estilo.",
+      "belleza": "Cuidado para tu piel, tu pelo y tu rutina.",
+      "arte": "Piezas hechas a mano, con historia propia.",
+      "comida": "Sabores de cocinas ticas para tu mesa.",
+      "hogar": "Ideas para que tu casa se sienta más tuya.",
+      "papeleria": "Todo para escribir, estudiar y regalar.",
+      "tecnologia": "Equipos y accesorios para trabajar, jugar y conectarte.",
+      "mascotas": "Lo que necesita quien te espera en la puerta.",
+      "deporte": "Equipo para moverte, adentro o al aire libre.",
+      "juguetes": "Juegos para aprender, imaginar y compartir.",
+      "salud": "Productos para sentirte bien todos los días.",
+      "jardin": "Plantas y cuidados para tu rincón verde.",
+      "servicios": "Profesionales que te ayudan a resolver."
+    }
   }
 }

@@ -53,8 +53,8 @@ export default function FilaRegreso({
   const padre = destinoAlVolver(migas)
   const volver = () => {
     if (typeof atras === 'function') { atras(); return }
-    // «Todos los productos»: atrás sube a Categorías. El historial suele dejar en el inicio.
-    if (padre === RUTA_CATEGORIAS) { navigate(padre); return }
+    // En una categoría, atrás siempre sube a Categorías. El historial suele dejar en el inicio.
+    if (pathname.startsWith('/categoria/')) { navigate(RUTA_CATEGORIAS); return }
     if (puedeVolverAtras(window.history.state)) { navigate(-1); return }
     if (typeof atras === 'string') { navigate(atras); return }
     navigate(padre)

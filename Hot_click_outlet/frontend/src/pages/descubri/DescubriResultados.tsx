@@ -43,9 +43,9 @@ export default function DescubriResultados({
         titulo={t('descubri.emptyTitle')}
         texto={t('descubri.emptySub')}
         accion={mazoAgotado
-          ? { texto: t('descubri.backToCatalog'), to: '/productos' }
+          ? { texto: t('descubri.backToCatalog'), to: '/categorias' }
           : { texto: t('descubri.keepSwiping'), onClick: onSeguirDescubriendo }}
-        secundaria={mazoAgotado ? undefined : { texto: t('descubri.backToCatalog'), to: '/productos' }}
+        secundaria={mazoAgotado ? undefined : { texto: t('descubri.backToCatalog'), to: '/categorias' }}
       />
     )
   }
@@ -59,7 +59,7 @@ export default function DescubriResultados({
           {t('descubri.resultsCount', { count: products.length })}
         </p>
         {mazoAgotado ? (
-          <Link to="/productos" className={claseSeguir}>
+          <Link to="/categorias" className={claseSeguir}>
             {t('descubri.backToCatalog')}
           </Link>
         ) : (
@@ -118,7 +118,7 @@ export default function DescubriResultados({
         <Link to="/productos?sort=para_vos" className={CLASE_PRIMARIO}>
           {t('descubri.catalogByTaste')}
         </Link>
-        <Link to="/productos" className={CLASE_SECUNDARIO}>
+        <Link to="/categorias" className={CLASE_SECUNDARIO}>
           {t('descubri.backToCatalog')}
         </Link>
       </div>
