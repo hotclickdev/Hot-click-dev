@@ -7,7 +7,8 @@ import { ICONOS_COMPRADOR } from '../iconosComprador'
 import ThemeToggle from '@/components/ui/ThemeToggle'
 import MarcaComprador from './MarcaComprador'
 import { rutaCategoria, useHeaderComprador } from './useHeaderComprador'
-import { navegacionV2Activa } from '@/config/featureFlags'
+import { encontrarV3Activa, navegacionV2Activa } from '@/config/featureFlags'
+import BotonAsistente from '@/pages/home/encontrar/BotonAsistente'
 
 type HeaderMovilProps = {
   onBuscarConFoto: () => void
@@ -46,12 +47,13 @@ function HeaderMovilV2({ onBuscarConFoto }: HeaderMovilProps) {
           </Link>
         </div>
       </div>
-      {!enInicio && <BuscadorMovil onBuscarConFoto={onBuscarConFoto} texto={t('encabezadoV2.buscador')} />}
+      {/* «Encontrar»: buscador, cámara y asistente fijos arriba también en el inicio, sin desplazar. */}
+      {(!enInicio || encontrarV3Activa()) && <BuscadorMovil onBuscarConFoto={onBuscarConFoto} texto={t('encabezadoV2.buscador')} conAsistente={encontrarV3Activa()} />}
     </div>
   )
 }
 
-function BuscadorMovil({ onBuscarConFoto, texto }: HeaderMovilProps & { texto: string }) {
+function BuscadorMovil({ onBuscarConFoto, texto, conAsistente = false }: HeaderMovilProps & { texto: string; conAsistente?: boolean }) {
   const { t } = useTranslation()
   const { abrirBusqueda } = useHeaderComprador()
   return (
@@ -59,7 +61,7 @@ function BuscadorMovil({ onBuscarConFoto, texto }: HeaderMovilProps & { texto: s
       <button
         type="button"
         onClick={abrirBusqueda}
-        className="flex min-w-0 flex-1 items-center gap-[10px] text-left"
+        className={`flex min-w-0 flex-1 items-center gap-[10px] text-left ${conAsistente ? 'min-h-11' : ''}`}
       >
         <IconoFigma src={ICONOS_COMPRADOR.buscador} size={20} className="text-hc-n-600" />
         <span className="min-w-0 flex-1 truncate text-[14px] text-hc-n-600">{texto}</span>
@@ -68,10 +70,11 @@ function BuscadorMovil({ onBuscarConFoto, texto }: HeaderMovilProps & { texto: s
         type="button"
         onClick={onBuscarConFoto}
         aria-label={t('comprador.header.buscarConFoto')}
-        className="flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-hc-n-0 text-hc-blue-600"
+        className={`flex shrink-0 items-center justify-center bg-hc-n-0 text-hc-blue-600 ${conAsistente ? 'size-11 rounded-[12px]' : 'size-9 rounded-[9px]'}`}
       >
         <IconoFigma src={ICONOS_COMPRADOR.buscarFoto} size={18} />
       </button>
+      {conAsistente && <BotonAsistente />}
     </div>
   )
 }
