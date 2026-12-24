@@ -6010,6 +6010,7 @@
       "ajustes": "Settings"
     },
     "menu": {
+      "ocasiones": "Occasions",
       "inicio": "Home",
       "revisar": "Review",
       "pedidos": "Orders",
@@ -6087,5 +6088,52 @@
   "walletMovimientos": {
     "AJUSTE_ENVIO_PROPIO": "Adjustment for own delivery",
     "REVERSA_ENVIO_PROPIO": "Own delivery adjustment reversal"
+  },
+  "ocasionPagina": {
+    "todas": "All occasions",
+    "frase": "Pick how you feel or what you are up to and see what local Costa Rican businesses offer.",
+    "negocios_one": "{{count}} business",
+    "negocios_other": "{{count}} businesses",
+    "productos_one": "{{count}} product",
+    "productos_other": "{{count}} products",
+    "negociosTitulo": "Businesses for this occasion",
+    "negociosParcial": "Showing {{visibles}} of {{total}}",
+    "productosTitulo": "Products for this occasion",
+    "otras": "Other occasions",
+    "vaciaTitulo": "No products for this occasion yet",
+    "vaciaTexto": "Try another occasion: more businesses will show up here soon.",
+    "noExisteTitulo": "That occasion does not exist",
+    "noExisteTexto": "It may no longer be available. Browse the other occasions or go back home.",
+    "irInicio": "Go to home",
+    "error": "We could not load the occasions. Check your connection and try again.",
+    "errorNegocios": "We could not load the businesses. Check your connection and try again.",
+    "errorProductos": "We could not load the products. Check your connection and try again.",
+    "paginacion": "Product pages",
+    "anterior": "Previous",
+    "siguiente": "Next",
+    "paginaDe": "Page {{pagina}} of {{total}}",
+    "seoTitulo": "{{name}}: products from Costa Rican businesses | HotClick",
+    "seoDescripcion": "Products and businesses from Costa Rica for the occasion \"{{name}}\", paying by card, SINPE Móvil or WhatsApp."
+  },
+  "ocasionesAdmin": {
+    "titulo": "Occasions of a product",
+    "detalle": "Only the administrator changes occasions. Up to {{max}} per product; with none, the product does not appear on occasion pages.",
+    "productoId": "Product number",
+    "productoIdAyuda": "The product number (id), for example the one in /productos/123.",
+    "buscar": "Search",
+    "idInvalido": "Type only the product number (greater than 0).",
+    "noEncontrado": "There is no product with that number.",
+    "errorCarga": "We could not load the product. Try again.",
+    "errorLista": "We could not load the list of occasions.",
+    "deProducto": "Product {{id}}",
+    "deProductoNombre": "Product {{id}}: {{nombre}}",
+    "contador": "Selected {{count}} of {{max}}",
+    "inactiva": "(turned off)",
+    "guardar": "Save occasions",
+    "guardando": "Saving…",
+    "descartar": "Discard changes",
+    "guardado": "Occasions saved.",
+    "rechazado": "The server rejected the list (maximum 3, existing occasions only).",
+    "errorGuardar": "We could not save. Try again."
   }
 }
