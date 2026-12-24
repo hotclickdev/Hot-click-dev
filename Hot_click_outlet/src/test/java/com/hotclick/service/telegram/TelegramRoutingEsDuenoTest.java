@@ -80,7 +80,7 @@ class TelegramRoutingEsDuenoTest {
     private boolean esDuenoRecibido() {
         helper.despacharIa(vinculo(), CHAT, "¿cuánto vendí este mes?");
         ArgumentCaptor<Boolean> esDueno = ArgumentCaptor.forClass(Boolean.class);
-        verify(self).responderConIa(eq(CHAT), eq(EMPRESA), anyString(), any(), anyBoolean(), esDueno.capture());
+        verify(self).responderConIa(eq(CHAT), eq(EMPRESA), anyString(), any(), anyBoolean(), esDueno.capture(), any());
         return esDueno.getValue();
     }
 

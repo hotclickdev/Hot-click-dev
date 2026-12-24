@@ -25,6 +25,10 @@ public class AiCopilotClaudeClient {
     @Value("${anthropic.model:claude-haiku-4-5-20251001}")
     private String claudeModel;
 
+    /** Tope de salida por ronda. Con modelos que razonan por defecto, el razonamiento cuenta dentro de este tope. */
+    @Value("${hotclick.ia.copilot.max-tokens:2048}")
+    private int maxTokens = 2048;
+
     @Autowired private ObjectMapper objectMapper;
     @Autowired private AiCopilotClaudeLoopHelper loopHelper;
 
@@ -69,6 +73,10 @@ public class AiCopilotClaudeClient {
             }
 
             texto = loopHelper.extraerTexto(content);
+            if (!texto.isBlank() && "max_tokens".equals(node.path("stop_reason").asText(""))) {
+                // La IA llegó al límite de salida: el texto termina a media frase. Se avisa en vez de callar.
+                texto = texto + AiCopilotTextoRespuesta.AVISO_CORTADA;
+            }
             break;
         }
 
@@ -85,7 +93,7 @@ public class AiCopilotClaudeClient {
         try {
             Map<String, Object> body = new LinkedHashMap<>();
             body.put("model",      claudeModel);
-            body.put("max_tokens", 1024);
+            body.put("max_tokens", maxTokens);
             body.put("system",     systemPrompt);
             body.put("messages",   messages);
             if (!tools.isEmpty()) {
