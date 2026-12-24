@@ -5476,3 +5476,6 @@ INSERT INTO hot_click_ocasion_tb (slug, nombre_es, nombre_en, nombre_pt, icono, 
     ('mascotas',       'Mascotas',         'Pets',             'Pets',              'paw',       11),
     ('para-hoy',       'Para hoy',         'For today',        'Para hoje',         'bolt',      12)
 ON CONFLICT (slug) DO NOTHING;
+
+-- El administrador ya revisó las ocasiones del producto: la IA no vuelve a poner etiquetas.
+ALTER TABLE hot_click_producto_tb ADD COLUMN IF NOT EXISTS ocasiones_revisadas BOOLEAN NOT NULL DEFAULT FALSE;

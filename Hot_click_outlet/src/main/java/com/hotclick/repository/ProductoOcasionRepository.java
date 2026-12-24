@@ -12,14 +12,29 @@ import java.util.List;
 
 public interface ProductoOcasionRepository extends JpaRepository<ProductoOcasion, ProductoOcasion.Pk> {
 
-    /** Mismas condiciones del catálogo público: negocio aprobado y visible, producto activo, visible, con stock. */
+    /**
+     * Mismas condiciones del catálogo público (negocio aprobado y visible, producto activo, visible, con stock) y,
+     * como en las vitrinas de destacados y contenido, sin tiendas pausadas (su página responde 410).
+     */
     String PUBLICO =
         "p.fk_id_estado = 1 AND p.visible_catalogo = TRUE AND p.vendido = FALSE AND p.stock_actual > 0 AND "
-        + com.hotclick.catalogo.CatalogoPublicoGate.SQL_LISTADO;
+        + com.hotclick.catalogo.CatalogoPublicoGate.SQL_LISTADO + " AND e.tienda_pausada = FALSE";
+
+    /** Misma regla que {@code OrderPricingService.precioEfectivo}: la oferta aplica si está activa y 0 < oferta < venta. */
+    String OFERTA_VIGENTE = "(p.en_oferta = TRUE AND p.precio_oferta IS NOT NULL AND p.precio_oferta > 0 "
+        + "AND p.precio_oferta < p.precio_venta)";
+
+    /** Producto «a cotizar»: su precio_venta es un relleno (₡1) y no se muestra. */
+    String A_COTIZAR = "(p.es_personalizado = TRUE AND UPPER(p.modo_precio_personalizado) = 'COTIZACION')";
 
     @Query(nativeQuery = true,
         value = "SELECT p.id_producto AS id, COALESCE(NULLIF(trim(p.titulo_producto), ''), p.nombre_producto) AS nombre, "
-            + "p.precio_venta AS precio, p.imagen_principal_url AS imagenUrl, e.slug AS negocioSlug, "
+            + "CASE WHEN " + A_COTIZAR + " THEN NULL WHEN " + OFERTA_VIGENTE + " THEN p.precio_oferta "
+            + "ELSE p.precio_venta END AS precio, "
+            + "CASE WHEN " + A_COTIZAR + " THEN NULL WHEN " + OFERTA_VIGENTE + " THEN p.precio_venta "
+            + "ELSE NULL END AS precioAnterior, "
+            + "CASE WHEN " + A_COTIZAR + " THEN TRUE ELSE FALSE END AS cotizar, "
+            + "p.imagen_principal_url AS imagenUrl, e.slug AS negocioSlug, "
             + "COALESCE(NULLIF(e.nombre_comercial, ''), e.nombre_empresa) AS negocioNombre "
             + "FROM hot_click_producto_ocasion_tb po "
             + "JOIN hot_click_producto_tb p ON p.id_producto = po.fk_id_producto "
@@ -50,9 +65,12 @@ public interface ProductoOcasionRepository extends JpaRepository<ProductoOcasion
     @Query("DELETE FROM ProductoOcasion po WHERE po.productoId = :productoId")
     void borrarDeProducto(@Param("productoId") Long productoId);
 
-    @Query("SELECT po FROM ProductoOcasion po WHERE po.productoId = :productoId")
-    List<ProductoOcasion> deProducto(@Param("productoId") Long productoId);
+    /** Solo ocasiones activas: una desactivada ni se muestra al administrador ni ocupa cupo. */
+    @Query("SELECT po FROM ProductoOcasion po, Ocasion o WHERE o.id = po.ocasionId AND o.activo = TRUE "
+        + "AND po.productoId = :productoId")
+    List<ProductoOcasion> activasDeProducto(@Param("productoId") Long productoId);
 
-    @Query("SELECT o.slug FROM ProductoOcasion po, Ocasion o WHERE o.id = po.ocasionId AND po.productoId = :productoId ORDER BY o.orden")
+    @Query("SELECT o.slug FROM ProductoOcasion po, Ocasion o WHERE o.id = po.ocasionId AND o.activo = TRUE "
+        + "AND po.productoId = :productoId ORDER BY o.orden, o.id")
     List<String> slugsDeProducto(@Param("productoId") Long productoId);
 }

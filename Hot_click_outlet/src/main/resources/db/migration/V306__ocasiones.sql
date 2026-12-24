@@ -1,5 +1,5 @@
 -- V306: Ocasiones (regalar, celebrar, antojo...). Catálogo chico de ocasiones y su relación con productos
--- (la fija el negocio a mano o la propone la IA). Solo aditiva e idempotente, sin DO $$ ni cambios de tipo.
+-- (la fija solo el administrador de plataforma o la propone la IA). Solo aditiva e idempotente, sin DO $$ ni cambios de tipo.
 CREATE TABLE IF NOT EXISTS hot_click_ocasion_tb (
     id_ocasion BIGSERIAL    PRIMARY KEY,
     slug       VARCHAR(60)  NOT NULL,
@@ -36,3 +36,6 @@ INSERT INTO hot_click_ocasion_tb (slug, nombre_es, nombre_en, nombre_pt, icono, 
     ('mascotas',       'Mascotas',         'Pets',             'Pets',              'paw',       11),
     ('para-hoy',       'Para hoy',         'For today',        'Para hoje',         'bolt',      12)
 ON CONFLICT (slug) DO NOTHING;
+
+-- El administrador ya revisó las ocasiones del producto: la IA no vuelve a poner etiquetas.
+ALTER TABLE hot_click_producto_tb ADD COLUMN IF NOT EXISTS ocasiones_revisadas BOOLEAN NOT NULL DEFAULT FALSE;

@@ -6,7 +6,7 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
-/** Relación producto-ocasión. {@code origen}: MANUAL (la fijó el negocio) o IA (la propuso la IA). */
+/** Relación producto-ocasión. {@code origen}: MANUAL (la fijó el administrador) o IA (la propuso la IA). */
 @Entity
 @Table(name = "hot_click_producto_ocasion_tb")
 @IdClass(ProductoOcasion.Pk.class)

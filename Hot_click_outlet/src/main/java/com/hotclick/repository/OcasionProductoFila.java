@@ -5,6 +5,8 @@ public interface OcasionProductoFila {
     Long getId();
     String getNombre();
     Integer getPrecio();
+    Integer getPrecioAnterior();
+    Boolean getCotizar();
     String getImagenUrl();
     String getNegocioSlug();
     String getNegocioNombre();

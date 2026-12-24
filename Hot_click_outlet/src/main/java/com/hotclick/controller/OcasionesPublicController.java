@@ -1,18 +1,19 @@
 package com.hotclick.controller;
 
-import com.hotclick.dto.OcasionDTO;
 import com.hotclick.service.ocasion.OcasionService;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /** Ocasiones públicas (solo lectura, sin JWT). Productos y negocios con las mismas reglas del catálogo público. */
 @RestController
 @RequestMapping("/api/public/ocasiones")
 public class OcasionesPublicController {
+
+    /** Mismos 60 segundos públicos del catálogo; el 404 no se cachea. */
+    private static final CacheControl VITRINA = CacheControl.maxAge(60, TimeUnit.SECONDS).cachePublic();
 
     private final OcasionService servicio;
 
@@ -21,7 +22,7 @@ public class OcasionesPublicController {
     }
 
     @GetMapping
-    public ResponseEntity<List<OcasionDTO>> listar() {
+    public ResponseEntity<?> listar() {
         return ResponseEntity.ok().cacheControl(CacheControl.maxAge(5, TimeUnit.MINUTES).cachePublic())
             .body(servicio.listarActivas());
     }
@@ -31,7 +32,7 @@ public class OcasionesPublicController {
                                        @RequestParam(defaultValue = "0") int page,
                                        @RequestParam(defaultValue = "24") int size) {
         return servicio.productos(slug, page, size)
-            .<ResponseEntity<?>>map(p -> ResponseEntity.ok(p))
+            .<ResponseEntity<?>>map(p -> ResponseEntity.ok().cacheControl(VITRINA).body(p))
             .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
@@ -40,7 +41,7 @@ public class OcasionesPublicController {
                                       @RequestParam(defaultValue = "0") int page,
                                       @RequestParam(defaultValue = "24") int size) {
         return servicio.negocios(slug, page, size)
-            .<ResponseEntity<?>>map(p -> ResponseEntity.ok(p))
+            .<ResponseEntity<?>>map(p -> ResponseEntity.ok().cacheControl(VITRINA).body(p))
             .orElseGet(() -> ResponseEntity.notFound().build());
     }
 }

@@ -10,7 +10,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -39,8 +38,10 @@ public class AdminOcasionesController {
     public ResponseEntity<?> crear(@RequestBody @Valid OcasionAdminRequest body) {
         try {
             var o = servicio.crear(body);
-            auditoria.registrar("OCASION_CREAR", "OCASION", o.id(), null, "Ocasión " + o.slug());
+            auditoria.registrarAccionAdmin("OCASION_CREAR", "OCASION", o.id(), null, "Ocasión " + o.slug());
             return ResponseEntity.ok(o);
+        } catch (OcasionService.OcasionDuplicadaException e) {
+            return ResponseEntity.status(409).body(Map.of("error", e.getMessage()));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
@@ -49,10 +50,11 @@ public class AdminOcasionesController {
     @PutMapping("/ocasiones/{id}")
     public ResponseEntity<?> actualizar(@PathVariable Long id, @RequestBody @Valid OcasionAdminRequest body) {
         try {
-            var o = servicio.actualizar(id, body);
-            auditoria.registrar("OCASION_EDITAR", "OCASION", id, null,
-                "Ocasión " + o.slug() + (Boolean.TRUE.equals(o.activo()) ? " activa" : " inactiva"));
-            return ResponseEntity.ok(o);
+            var c = servicio.actualizar(id, body);
+            auditoria.registrarAccionAdmin("OCASION_EDITAR", "OCASION", id, null,
+                "Ocasión " + c.despues().slug() + ": activa " + c.antes().activo() + " -> " + c.despues().activo()
+                    + ", orden " + c.antes().orden() + " -> " + c.despues().orden());
+            return ResponseEntity.ok(c.despues());
         } catch (RecursoNoEncontradoException e) {
             return ResponseEntity.status(404).body(Map.of("error", "Ocasión no encontrada"));
         }
@@ -70,9 +72,10 @@ public class AdminOcasionesController {
     @PutMapping("/productos/{id}/ocasiones")
     public ResponseEntity<?> fijar(@PathVariable Long id, @RequestBody @Valid OcasionesProductoRequest body) {
         try {
-            List<String> slugs = servicio.fijarComoAdmin(id, body.slugs());
-            auditoria.registrar("PRODUCTO_OCASIONES", "PRODUCTO", id, null, "Ocasiones: " + String.join(",", slugs));
-            return ResponseEntity.ok(Map.of("slugs", slugs));
+            var c = servicio.fijarComoAdmin(id, body.slugs());
+            auditoria.registrarAccionAdmin("PRODUCTO_OCASIONES", "PRODUCTO", id, c.empresaId(),
+                "Ocasiones: [" + String.join(",", c.antes()) + "] -> [" + String.join(",", c.despues()) + "]");
+            return ResponseEntity.ok(Map.of("slugs", c.despues()));
         } catch (RecursoNoEncontradoException e) {
             return ResponseEntity.status(404).body(Map.of("error", "Producto no encontrado"));
         } catch (IllegalArgumentException e) {
