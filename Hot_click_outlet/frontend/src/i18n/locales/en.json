@@ -6098,7 +6098,7 @@
   },
   "productoAutocompletar": {
     "titulo": "Complete with AI",
-    "ayuda": "We analyze the photo and suggest a name and description. You review everything before publishing.",
+    "ayuda": "We analyze the photo and suggest a name and description. You review everything before publishing. The photo is sent to an external AI provider (Anthropic) only for this analysis; it is not stored there.",
     "sinFoto": "Upload the product photo first.",
     "boton": "Complete with AI",
     "cargando": "Analyzing…",
@@ -6110,6 +6110,20 @@
     "ideas": "Ideas:",
     "marca": "Suggested by AI — review before publishing",
     "ocasiones": "Suggested occasions:",
-    "ocasionesNota": "Occasions are confirmed by the HotClick team."
+    "ocasionesNota": "Occasions are confirmed by the HotClick team.",
+    "ocasion": {
+      "regalar": "To gift",
+      "celebrar": "To celebrate",
+      "antojo": "A craving",
+      "para-mama": "For mom",
+      "para-papa": "For dad",
+      "con-amor": "With love",
+      "aventura": "Adventure",
+      "cuidarme": "Self-care",
+      "fiesta-en-casa": "House party",
+      "hogar-nuevo": "New home",
+      "mascotas": "Pets",
+      "para-hoy": "For today"
+    }
   }
 }

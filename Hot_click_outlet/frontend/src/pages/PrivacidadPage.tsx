@@ -93,6 +93,7 @@ const secciones = [
           <li><strong>Sentry:</strong> datos técnicos del error, para detectar y corregir fallas (con ocultamiento de datos personales).</li>
           <li><strong>Anthropic y Voyage AI:</strong> mensajes escritos en el chat de la tienda, para generar las respuestas del asistente de inteligencia artificial.</li>
           <li><strong>Anthropic y Google (Cloud Vision):</strong> revisión de seguridad de las fotos que se publican en la Plataforma (productos, logos, portadas, reseñas). Se envía solo una versión reducida de la foto, sin metadatos (sin ubicación GPS ni datos del dispositivo) y sin datos del vendedor, para detectar contenido prohibido como desnudez, drogas o violencia.</li>
+          <li><strong>Anthropic (Completar con IA):</strong> la foto del producto, reducida y sin metadatos, junto con el precio de venta y los nombres de las categorías del negocio, para sugerir nombre y descripción al dar de alta un producto. Solo ocurre cuando el vendedor pulsa «Completar con IA», no se guarda la foto en el proveedor y la persona revisa todo antes de publicar.</li>
           <li><strong>WhatsApp y Telegram:</strong> número de contacto y contenido del mensaje, para avisos y atención, solo si el usuario los usa o los elige.</li>
           <li><strong>Google Analytics 4, PostHog, Microsoft Clarity y Meta:</strong> datos de navegación y uso, para analítica y medición de publicidad, solo con consentimiento.</li>
         </ul>

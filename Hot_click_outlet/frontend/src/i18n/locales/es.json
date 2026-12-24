@@ -6098,7 +6098,7 @@
   },
   "productoAutocompletar": {
     "titulo": "Completar con IA",
-    "ayuda": "Analizamos la foto y sugerimos nombre y descripción. Vos revisás todo antes de publicar.",
+    "ayuda": "Analizamos la foto y sugerimos nombre y descripción. Vos revisás todo antes de publicar. La foto se envía a un proveedor externo de inteligencia artificial (Anthropic) solo para este análisis; no se guarda allí.",
     "sinFoto": "Primero subí la foto del producto.",
     "boton": "Completar con IA",
     "cargando": "Analizando…",
@@ -6110,6 +6110,20 @@
     "ideas": "Ideas:",
     "marca": "Sugerido por IA — revisá antes de publicar",
     "ocasiones": "Ocasiones sugeridas:",
-    "ocasionesNota": "Las ocasiones las confirma el equipo de HotClick."
+    "ocasionesNota": "Las ocasiones las confirma el equipo de HotClick.",
+    "ocasion": {
+      "regalar": "Para regalar",
+      "celebrar": "Para celebrar",
+      "antojo": "Un antojo",
+      "para-mama": "Para mamá",
+      "para-papa": "Para papá",
+      "con-amor": "Con amor",
+      "aventura": "Aventura",
+      "cuidarme": "Para cuidarme",
+      "fiesta-en-casa": "Fiesta en casa",
+      "hogar-nuevo": "Hogar nuevo",
+      "mascotas": "Mascotas",
+      "para-hoy": "Para hoy"
+    }
   }
 }
