@@ -30,7 +30,7 @@ class PedidoCanceladoEmailBuilder {
             + layout.abrirCuerpo()
             + layout.parrafo(saludo + "Cancelaste tu pedido #" + numero + ". No se te hizo ningún cobro.")
             + layout.parrafo("Tus productos siguen esperándote si cambiás de opinión.")
-            + layout.cta(layout.urlSitio("/productos"), "Volver a la tienda")
+            + layout.cta(layout.urlSitio("/categorias"), "Volver a la tienda")
             + layout.footer(EmailLayoutHelper.PREGUNTA_DUDAS);
     }
 }

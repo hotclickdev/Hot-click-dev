@@ -38,6 +38,7 @@ public class ProductoCatalogHandler {
     @Autowired private StockService        stockService;
     @Autowired private ProductoAccessGuard productoAccessGuard;
     @Autowired private ContactoTextoPublico contactoTexto;
+    @Autowired private com.hotclick.service.producto.CategoriaPublicaService categoriaPublica;
     @Autowired(required = false) private com.hotclick.service.producto.ProductoCatalogQueries catalogQueries;
 
     /**
@@ -56,6 +57,16 @@ public class ProductoCatalogHandler {
         // tenant-global-ok: catálogo público filtrado (visible_catalogo + negocio ACTIVO y visible)
         var productos = productoService.listarTodosActivos(pageable);
         return ResponseEntity.ok(ResponseDTO.success("Productos obtenidos", productos));
+    }
+
+    /** Catálogo público de una sola categoría ({@code GET /api/productos?categoria=slug}), con el mismo gate y tope. */
+    public ResponseEntity<ResponseDTO> listarPorCategoria(String slug, int page, int size) {
+        var pageable = PageRequest.of(Math.max(0, page), Math.clamp(size, 1, MAX_PAGE_SIZE_PUBLIC));
+        // tenant-global-ok: catálogo público filtrado (visible_catalogo + negocio ACTIVO y visible)
+        return categoriaPublica.resumen(slug)
+            .map(c -> ResponseEntity.ok(ResponseDTO.success("Productos de la categoría",
+                productoService.listarPorCategoria(c.id(), pageable))))
+            .orElseGet(() -> ResponseEntity.status(404).body(ResponseDTO.error("Categoría no encontrada")));
     }
 
     public ResponseEntity<ResponseDTO> listarTodosAdmin(int page, int size) {

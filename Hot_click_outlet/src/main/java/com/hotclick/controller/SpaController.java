@@ -7,6 +7,7 @@ import com.hotclick.repository.BlogEntradaRepository;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.ProductoRepository;
 import com.hotclick.seo.SeoPublicoService;
+import com.hotclick.service.producto.CategoriaPublicaService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,9 +20,13 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.util.UriComponentsBuilder;
+import org.springframework.web.util.UriUtils;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.io.IOException;
+import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 import java.nio.charset.StandardCharsets;
 
@@ -47,6 +52,9 @@ public class SpaController {
 
     @Autowired
     private SeoPublicoService seoPublicoService;
+
+    @Autowired
+    private CategoriaPublicaService categoriaPublicaService;
 
     @Value("classpath:/static/index.html")
     private Resource indexHtmlResource;
@@ -118,6 +126,52 @@ public class SpaController {
                 "Este sector no está publicado en HotClick.", "/comprar/" + slug));
     }
 
+    /** Página propia de una categoría. Si no existe: HTTP 404 + SPA, que muestra el aviso con enlace a /categorias. */
+    @GetMapping(value = "/categoria/{slug}", produces = MediaType.TEXT_HTML_VALUE)
+    @ResponseBody
+    public ResponseEntity<String> categoriaPage(@PathVariable String slug) {
+        return categoriaPublicaService.resumen(slug)
+            .map(categoria -> html(spaSeoSupport.injectCategoria(indexHtmlContent, categoria)))
+            .orElseGet(() -> htmlNoIndex("Categoría no encontrada | HOTCLICK",
+                "Esta categoría no existe en HotClick.", "/categorias"));
+    }
+
+    /** Parámetros con los que /productos sigue mostrando resultados (misma regla que destinoCatalogo.ts). */
+    private static final Set<String> PARAMS_CONSULTA = Set.of("search", "q", "marcaId", "marcas");
+    /** Parámetros del listado viejo: no viajan al destino. El resto (utm_*, ref) sí. */
+    private static final Set<String> PARAMS_LISTADO = Set.of("cat", "categoria", "page", "sort", "vista",
+        "search", "q", "marcaId", "marcas", "marcaNombre", "ai");
+
+    /**
+     * /productos ya no muestra el catálogo mezclado: sin búsqueda ni marca va a /categorias, y los enlaces viejos
+     * con ?cat= o ?categoria= van directo a /categoria/{slug} (un solo salto).
+     */
+    @GetMapping(value = "/productos", produces = MediaType.TEXT_HTML_VALUE)
+    public ResponseEntity<String> catalogoPage(HttpServletRequest request) {
+        boolean consulta = PARAMS_CONSULTA.stream().anyMatch(p -> tieneValor(request, p))
+            || "1".equals(request.getParameter("ai")) || "para_vos".equals(request.getParameter("sort"));
+        if (consulta) return paginaPublica(request);
+        String vieja = tieneValor(request, "cat") ? request.getParameter("cat") : request.getParameter("categoria");
+        var slug = categoriaPublicaService.slugDeEnlaceViejo(vieja);
+        // Una categoría sin productos hoy puede volver mañana: ese salto no es permanente.
+        var estado = slug.isEmpty() && vieja != null && !vieja.isBlank()
+            ? org.springframework.http.HttpStatus.FOUND
+            : org.springframework.http.HttpStatus.MOVED_PERMANENTLY;
+        UriComponentsBuilder url = UriComponentsBuilder.fromPath(slug.map(s -> "/categoria/" + s).orElse("/categorias"));
+        for (Map.Entry<String, String[]> p : request.getParameterMap().entrySet()) {
+            if (PARAMS_LISTADO.contains(p.getKey())) continue;
+            url.queryParam(UriUtils.encode(p.getKey(), StandardCharsets.UTF_8), UriUtils.encode(p.getValue()[0], StandardCharsets.UTF_8));
+        }
+        return ResponseEntity.status(estado)
+            .header("Location", url.build(true).toUriString())
+            .build();
+    }
+
+    private static boolean tieneValor(HttpServletRequest request, String parametro) {
+        String valor = request.getParameter(parametro);
+        return valor != null && !valor.isBlank();
+    }
+
     @GetMapping(value = "/tiendas/{provincia}", produces = MediaType.TEXT_HTML_VALUE)
     @ResponseBody
     public ResponseEntity<String> provinciaPage(@PathVariable String provincia) {
@@ -174,7 +228,6 @@ public class SpaController {
      * Title, description y robots los pone la página; el bloque fijo se quita al pintarlos (metaInicialesSeo.ts).
      */
     @GetMapping(value = {
-        "/productos",
         "/descubri",
         "/categorias",
         "/ayuda",

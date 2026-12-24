@@ -9,12 +9,14 @@ import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.UsuarioRepository;
 import com.hotclick.security.CompanyScope;
 import com.hotclick.service.producto.CategoriaCatalogoQueries;
+import com.hotclick.service.producto.CategoriaPublicaService;
 import com.hotclick.service.producto.CategoriaSlugs;
 import com.hotclick.utils.Constants;
 import com.hotclick.utils.InputSanitizer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -38,6 +40,7 @@ public class CategoriaController {
     @Autowired private CompanyScope        companyScope;
     @Autowired private InputSanitizer      sanitizer;
     @Autowired private CategoriaCatalogoQueries categoriaCatalogoQueries;
+    @Autowired private CategoriaPublicaService  categoriaPublicaService;
 
     // Sin @Cacheable: el resultado varía según el usuario autenticado (empresa) vs público.
     // Cachear con clave única causaría que un usuario contamine el caché del otro.
@@ -64,6 +67,14 @@ public class CategoriaController {
     public ResponseEntity<ResponseDTO> listarConProductos() {
         return ResponseEntity.ok(ResponseDTO.success("Categorías con productos",
             categoriaCatalogoQueries.categoriasConProductos()));
+    }
+
+    /** Página /categoria/{slug}: totales y negocios (con tope). Los productos van por GET /api/productos?categoria=. */
+    @GetMapping("/publicas/{slug}")
+    public ResponseEntity<ResponseDTO> obtenerPublica(@PathVariable String slug) {
+        return categoriaPublicaService.porSlug(slug)
+            .map(categoria -> ResponseEntity.ok(ResponseDTO.success("Categoría", categoria)))
+            .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).body(ResponseDTO.error("Categoría no encontrada")));
     }
 
     @PreAuthorize("hasAnyRole('ADMIN', 'EMPRENDEDOR')")
