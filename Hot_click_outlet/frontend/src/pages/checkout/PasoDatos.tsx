@@ -4,6 +4,7 @@ import { rutaLoginConRetorno } from '@/utils/authRedirect'
 import useAuthStore from '@/store/authStore'
 import { Campo, CampoTexto } from './PiezasCheckout'
 import { formatoTelefonoCampo, telefonoDesdeCampo } from './pasosCheckoutHelpers'
+import { validarNombreCompleto } from './validacionCompra'
 import { ICONOS_CHECKOUT } from './iconosCheckout'
 import type { CheckoutFormState } from './useCheckoutForm'
 
@@ -11,10 +12,12 @@ type PasoDatosProps = {
   form: CheckoutFormState
   token: string | null
   escritorio: boolean
+  /** Checkout rápido (VITE_FF_COMPRA_RAPIDA): sin encabezados repetidos, teclado con «siguiente» y validación en línea. */
+  unaPantalla?: boolean
 }
 
 /** Datos de contacto: nombre, correo y teléfono (Figma `28:1107`, `30:2400`). Con sesión el correo es el de la cuenta. */
-export default function PasoDatos({ form, token, escritorio }: PasoDatosProps) {
+export default function PasoDatos({ form, token, escritorio, unaPantalla = false }: PasoDatosProps) {
   const { t } = useTranslation()
   const correoCuenta = useAuthStore((s) => s.userEmail)
   const separacion = escritorio ? 'gap-[14px]' : 'gap-4'
@@ -34,6 +37,7 @@ export default function PasoDatos({ form, token, escritorio }: PasoDatosProps) {
           tipo="tel"
           inputMode="tel"
           autoComplete="tel-national"
+          enterKeyHint={unaPantalla ? 'next' : undefined}
           valor={formatoTelefonoCampo(telefono.valor)}
           error={Boolean(telefono.error)}
           onCambiar={(texto) => telefono.cambiar(telefonoDesdeCampo(texto))}
@@ -51,8 +55,10 @@ export default function PasoDatos({ form, token, escritorio }: PasoDatosProps) {
           escritorio={escritorio}
           icono={ICONOS_CHECKOUT.campoUsuario}
           autoComplete="name"
+          enterKeyHint={unaPantalla ? 'next' : undefined}
           valor={form.sinpeNombre}
           error={Boolean(form.sinpeNombreErr)}
+          onBlur={unaPantalla ? () => form.setSinpeNombreErr(validarNombreCompleto(form.sinpeNombre, t, 'checkout.f.nombreRequerido')) : undefined}
           onCambiar={(valor) => { form.setSinpeNombre(valor); if (form.sinpeNombreErr) form.setSinpeNombreErr('') }}
         />
       )}
@@ -68,7 +74,7 @@ export default function PasoDatos({ form, token, escritorio }: PasoDatosProps) {
     )
     return (
       <div className={`flex flex-col ${separacion}`}>
-        {!escritorio && <h2 className="font-display text-[18px] font-bold leading-[23px] tracking-normal text-hc-n-900">{t('checkout.f.tusDatos')}</h2>}
+        {!escritorio && !unaPantalla && <h2 className="font-display text-[18px] font-bold leading-[23px] tracking-normal text-hc-n-900">{t('checkout.f.tusDatos')}</h2>}
         {campoNombre}
         {campoCorreoCuenta}
         {campoTelefono}
@@ -88,6 +94,7 @@ export default function PasoDatos({ form, token, escritorio }: PasoDatosProps) {
           tipo="email"
           inputMode="email"
           autoComplete="email"
+          enterKeyHint={unaPantalla ? 'next' : undefined}
           valor={form.guestEmail}
           error={Boolean(errorCorreo)}
           onCambiar={(valor) => {
@@ -117,8 +124,8 @@ export default function PasoDatos({ form, token, escritorio }: PasoDatosProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="font-display text-[18px] font-bold leading-[23px] tracking-normal text-hc-n-900">{t('checkout.f.datosTitulo')}</h2>
-      <p className="text-[14px] leading-5 text-hc-n-600">{t('checkout.f.datosTexto')}</p>
+      {!unaPantalla && <h2 className="font-display text-[18px] font-bold leading-[23px] tracking-normal text-hc-n-900">{t('checkout.f.datosTitulo')}</h2>}
+      {!unaPantalla && <p className="text-[14px] leading-5 text-hc-n-600">{t('checkout.f.datosTexto')}</p>}
       {campoCorreo}
       {campoTelefono}
       {campoNombre}
