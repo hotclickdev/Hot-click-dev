@@ -77,10 +77,13 @@ public class AiCopilotService {
             return;
         }
 
-        if (!aiQuotaService.verificarYReservar(empresaId)) {
-            streamProcessor.sendError(emitter, "Cuota mensual de AI agotada. Actualiza tu plan.");
+        AiQuotaService.ResultadoReserva reserva = aiQuotaService.reservar(empresaId);
+        if (reserva != AiQuotaService.ResultadoReserva.OK) {
+            streamProcessor.sendError(emitter, reserva.mensajeUsuario());
             return;
         }
+        // Si la IA falla o no responde, la consulta se devuelve (una sola vez); si la respuesta sale, queda gastada.
+        ReservaConsultaIa consulta = new ReservaConsultaIa(aiQuotaService, empresaId);
 
         Empresa empresa = empresaRepository.findById(empresaId).orElse(null);
         messageStore.saveMsg(empresa, "user", userMessage, 0);
@@ -93,10 +96,12 @@ public class AiCopilotService {
                 messageStore.saveMsg(empresa, "assistant", "Mock response", 0);
                 return;
             }
-            emitirRespuestaClaude(empresaId, empresa, userMessage, emitter, tenantId, esDueno);
+            emitirRespuestaClaude(empresaId, empresa, userMessage, emitter, tenantId, esDueno, consulta);
         } catch (IntegracionExternaException e) {
+            consulta.devolver();
             throw e;
         } catch (Exception e) {
+            consulta.devolver();
             throw new IntegracionExternaException("claude-api",
                 IntegracionExternaException.Tipo.DESCONOCIDO, tenantId,
                 "Fallo en el stream del copilot", e);
@@ -104,13 +109,14 @@ public class AiCopilotService {
     }
 
     private void emitirRespuestaClaude(Long empresaId, Empresa empresa, String userMessage,
-                                       SseEmitter emitter, Long tenantId, boolean esDueno) {
+                                       SseEmitter emitter, Long tenantId, boolean esDueno,
+                                       ReservaConsultaIa consulta) {
         try {
             // Panel web: sin tools de mutación (no hay botones de confirmar como en Telegram).
             // esDueno lo calcula el controller en el hilo del request (rol real, nunca del cliente).
             AiCopilotClaudeClient.ResultadoLoopClaude loop =
                 syncChatService.completarConClaude(empresaId, empresa, userMessage, null, false, esDueno);
-            if (loop == null) {
+            if (loop == null || loop.texto() == null || loop.texto().isBlank()) {
                 throw new IntegracionExternaException("claude-api",
                     IntegracionExternaException.Tipo.IO_ERROR, tenantId,
                     "Claude no respondió", null);
@@ -119,6 +125,7 @@ public class AiCopilotService {
             String texto = filtroSalida.filtrar(
                 AiCopilotTextoRespuesta.normalizar(loop.texto(), AiCopilotTextoRespuesta.MAX_CHARS));
             streamProcessor.streamText(emitter, texto);
+            consulta.marcarEntregada();
             messageStore.saveMsg(empresa, "assistant", texto, loop.tokensOut());
             aiQuotaService.actualizarTokens(empresaId, loop.uso());
         } catch (InterruptedException e) {

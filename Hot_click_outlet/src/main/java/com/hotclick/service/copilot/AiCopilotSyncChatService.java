@@ -3,6 +3,7 @@ package com.hotclick.service.copilot;
 import com.hotclick.model.Empresa;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.service.AiQuotaService;
+import com.hotclick.service.ReservaConsultaIa;
 import com.hotclick.service.ai.FiltroSalidaIa;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -90,11 +91,13 @@ public class AiCopilotSyncChatService {
 
     private ChatConAccionesResultado chatSyncInterno(Long empresaId, String userMessage,
                                                        String nombreUsuario, boolean puedeGestionar, boolean esDueno) {
-        if (!aiQuotaService.verificarYReservar(empresaId)) {
+        AiQuotaService.ResultadoReserva reserva = aiQuotaService.reservar(empresaId);
+        if (reserva != AiQuotaService.ResultadoReserva.OK) {
             return new ChatConAccionesResultado(
-                "Se agotó la cuota mensual de consultas con IA de tu plan. Podés seguir usando los botones del menú (/menu), que no consumen cuota.",
+                reserva.mensajeUsuario() + " Podés seguir usando los botones del menú (/menu), que no consumen consultas.",
                 null);
         }
+        ReservaConsultaIa consulta = new ReservaConsultaIa(aiQuotaService, empresaId);
 
         Empresa empresa = empresaRepository.findById(empresaId).orElse(null);
         messageStore.saveMsg(empresa, "user", userMessage, 0);
@@ -108,20 +111,26 @@ public class AiCopilotSyncChatService {
         try {
             AiCopilotClaudeClient.ResultadoLoopClaude loop =
                 completarConClaude(empresaId, empresa, userMessage, nombreUsuario, puedeGestionar, esDueno);
-            if (loop == null) return null;
+            if (loop == null || loop.texto() == null || loop.texto().isBlank()) {
+                consulta.devolver(); // la IA falló o no dijo nada: la consulta no se cobra
+                return null;
+            }
 
             // Filtro determinista antes de guardar y de mandar a Telegram: sin enlaces externos,
             // teléfonos, cuentas ni correos aunque un dato de terceros haya inyectado instrucciones.
             String texto = filtroSalida.filtrar(
                 AiCopilotTextoRespuesta.normalizar(loop.texto(), AiCopilotTextoRespuesta.MAX_CHARS));
+            consulta.marcarEntregada();
             messageStore.saveMsg(empresa, "assistant", texto, loop.tokensOut());
             aiQuotaService.actualizarTokens(empresaId, loop.uso());
             return new ChatConAccionesResultado(texto, loop.accionPropuesta());
 
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+            consulta.devolver();
             return null;
         } catch (Exception e) {
+            consulta.devolver();
             log.error("[AI-sync] empresaId={} fallo llamando a Claude — {}", empresaId, e.getMessage());
             return null;
         }

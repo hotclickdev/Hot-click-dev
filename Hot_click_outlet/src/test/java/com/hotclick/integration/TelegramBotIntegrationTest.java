@@ -380,14 +380,14 @@ class TelegramBotIntegrationTest extends BaseIntegrationTest {
     // ── IA de texto libre ─────────────────────────────────────────────────────
 
     @Test
-    @DisplayName("Texto libre sin créditos de IA → mensaje de cuota, sin llamar a Claude")
+    @DisplayName("Texto libre sin créditos de IA → «tu plan no incluye consultas con Hot» (H7), sin llamar a Claude")
     void textoLibre_sinCreditos_mensajeDeCuota() throws Exception {
         vincularDirecto(duenno, empresa, CHAT_ID); // empresa GRATUITO sin plan → 0 créditos
 
         postUpdate(mensajeTexto(CHAT_ID, "¿qué me recomendás mejorar?")); // sin keywords de fallback
 
         // La rama de texto libre es async — el webhook responde 200 al instante
-        verify(bot, timeout(3000)).enviarMensajeIa(eq(CHAT_ID), contains("cuota"), anyList());
+        verify(bot, timeout(3000)).enviarMensajeIa(eq(CHAT_ID), contains("Tu plan no incluye consultas con Hot"), anyList());
     }
 
     @Test
