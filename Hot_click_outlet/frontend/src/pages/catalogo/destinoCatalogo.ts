@@ -3,7 +3,7 @@ import { RUTA_CATEGORIAS, rutaCategoria } from '@/pages/buscar/rutasBuscar'
 import { claveCategoria } from '@/utils/categoriaI18n'
 import { parseCategoryFromSearchParams, parseMarcasFilterFromSearchParams, parseSearchFromSearchParams } from './catalogoFiltros'
 
-type CategoriaConSlug = Pick<CategoriaConProductos, 'id' | 'slug'>
+type CategoriaConSlug = Pick<CategoriaConProductos, 'id' | 'slug'> & { nombreOriginal?: string }
 
 /** Parámetros del listado viejo: no viajan al destino. El resto (utm_*, ref) sí. Misma lista en SpaController. */
 const PARAMS_LISTADO = ['cat', 'categoria', 'page', 'sort', 'vista', 'search', 'q', 'marcaId', 'marcas', 'marcaNombre', 'ai']
@@ -24,7 +24,9 @@ export function slugDeEnlaceViejo(valor: string, categorias: readonly CategoriaC
   const limpio = valor.trim()
   if (!limpio) return null
   const clave = claveCategoria(limpio)
-  return categorias.find((c) => String(c.id) === limpio || c.slug === clave)?.slug ?? null
+  // El slug no cambia al renombrar la categoría: por eso también se compara el nombre original (no el traducido).
+  return categorias.find((c) => String(c.id) === limpio || c.slug === clave
+    || (c.nombreOriginal != null && claveCategoria(c.nombreOriginal) === clave))?.slug ?? null
 }
 
 /** A dónde manda /productos cuando no hay consulta: la página de la categoría pedida o la lista de categorías. */

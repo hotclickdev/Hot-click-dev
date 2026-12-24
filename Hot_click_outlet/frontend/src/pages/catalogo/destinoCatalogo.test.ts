@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { destinoCatalogo, esConsultaDeCatalogo } from './destinoCatalogo'
+import { destinoCatalogo, esConsultaDeCatalogo, slugDeEnlaceViejo } from './destinoCatalogo'
 
 const CATEGORIAS = [{ id: 7, slug: 'ropa-y-moda' }, { id: 8, slug: 'hogar' }]
 const p = (query: string) => new URLSearchParams(query)
+
+describe('slugDeEnlaceViejo con la categoría renombrada', () => {
+  const renombrada = [{ id: 9, slug: 'hogar-2', nombreOriginal: 'Casa y Jardín' }]
+  it('la encuentra por su nombre aunque el slug sea otro', () => {
+    expect(slugDeEnlaceViejo('Casa y Jardín', renombrada)).toBe('hogar-2')
+    expect(slugDeEnlaceViejo('casa-y-jardin', renombrada)).toBe('hogar-2')
+  })
+  it('no la encuentra por un nombre ajeno', () => expect(slugDeEnlaceViejo('Ropa', renombrada)).toBeNull())
+})
 
 describe('esConsultaDeCatalogo', () => {
   it.each(['search=taza', 'q=taza', 'search=taza&cat=7', 'marcaId=3', 'marcas=3,4', 'ai=1', 'ai=1&q=regalo', 'sort=para_vos'])(

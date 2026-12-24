@@ -4,6 +4,8 @@ import { claveCategoria } from '@/utils/categoriaI18n'
 export interface CategoriaConProductos {
   id: number
   nombre: string
+  /** Nombre tal como lo guarda el servidor (`nombre` puede venir traducido). Solo lo pone useCategoriasCatalogo. */
+  nombreOriginal?: string
   /** Slug estable de /categoria/:slug. */
   slug: string
   cantidad: number
