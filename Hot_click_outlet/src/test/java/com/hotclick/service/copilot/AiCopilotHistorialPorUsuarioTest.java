@@ -24,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * M1 del PR #949: el historial del copiloto es PERSONAL. Con la consulta real sobre H2: un empleado no ve ni recibe
- * en su prompt lo que preguntó o respondió el dueño; el dueño ve lo suyo y los mensajes anteriores a V307 (sin
+ * en su prompt lo que preguntó o respondió el dueño; el dueño ve lo suyo y los mensajes anteriores a V305 (sin
  * autor); un usuario sin identificar no ve nada.
  */
 @DataJpaTest
@@ -69,7 +69,7 @@ class AiCopilotHistorialPorUsuarioTest {
         empresa = crearEmpresa("neg-a");
         otra = crearEmpresa("neg-b");
         reloj = 0;
-        // Antiguos (V307 sin autor), del dueño, del empleado, y de OTRO negocio con el mismo usuario.
+        // Antiguos (V305 sin autor), del dueño, del empleado, y de OTRO negocio con el mismo usuario.
         guardar(empresa, null, "user", "antigua-pregunta");
         guardar(empresa, null, "assistant", "antigua-respuesta-finanzas");
         guardar(empresa, DUENO, "user", "cuanto gane");

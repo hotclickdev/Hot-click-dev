@@ -19,7 +19,7 @@ public class AiCopilotRequestBuilder {
     @Autowired private AiMensajeRepository aiMensajeRepository;
 
     /**
-     * Solo entran al prompt los mensajes del propio usuario (más los anteriores a V307 si es el dueño): el
+     * Solo entran al prompt los mensajes del propio usuario (más los anteriores a V305 si es el dueño): el
      * historial de otro miembro puede traer respuestas financieras que este usuario no puede consultar.
      */
     public List<Map<String, Object>> buildMessages(Long empresaId, Long usuarioId, boolean esDueno, String userMessage) {

@@ -13,7 +13,7 @@ public interface AiMensajeRepository extends JpaRepository<AiMensaje, Long> {
 
     /**
      * Los mensajes MÁS RECIENTES primero (desempate por id) de UN usuario del negocio. Quien arma historial debe
-     * invertir la lista. {@code incluirSinUsuario} (solo el dueño) suma los mensajes anteriores a V307, que no
+     * invertir la lista. {@code incluirSinUsuario} (solo el dueño) suma los mensajes anteriores a V305, que no
      * tienen autor.
      */
     @Query("select m from AiMensaje m where m.empresa.id = :empresaId "

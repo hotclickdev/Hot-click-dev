@@ -23,7 +23,7 @@ public class AiCopilotHistoryService {
 
     /**
      * Los últimos 50 mensajes del USUARIO en el negocio (el historial es personal: un empleado no ve lo que el
-     * dueño preguntó). Sin usuario identificado no se devuelve nada. Los mensajes anteriores a V307 no tienen
+     * dueño preguntó). Sin usuario identificado no se devuelve nada. Los mensajes anteriores a V305 no tienen
      * autor y solo los ve el dueño.
      */
     public List<Map<String, Object>> getHistorial(Long empresaId, Long usuarioId, boolean esDueno) {

@@ -18,7 +18,7 @@ public class AiMensaje {
     @JoinColumn(name = "fk_id_empresa", nullable = false)
     private Empresa empresa;
 
-    /** Autor de la conversación. NULL = mensaje anterior a V307: solo lo ve el dueño del negocio. */
+    /** Autor de la conversación. NULL = mensaje anterior a V305: solo lo ve el dueño del negocio. */
     @Column(name = "fk_id_usuario")
     private Long usuarioId;
 
