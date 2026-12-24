@@ -5439,7 +5439,7 @@ ALTER TABLE hot_click_solicitud_servicio_tb ADD COLUMN IF NOT EXISTS resuelto_en
 UPDATE hot_click_solicitud_servicio_tb SET resuelto_en = NOW()
  WHERE resuelto_en IS NULL AND estado IN ('ENCONTRADO', 'NO_ENCONTRADO', 'CANCELADO');
 
--- V306: ocasiones y su relación con productos.
+-- V307: ocasiones y su relación con productos.
 CREATE TABLE IF NOT EXISTS hot_click_ocasion_tb (
     id_ocasion BIGSERIAL    PRIMARY KEY,
     slug       VARCHAR(60)  NOT NULL,
