@@ -2,6 +2,12 @@ package com.hotclick.service;
 
 import com.hotclick.service.GoogleVisionService.VisionResult;
 import org.junit.jupiter.api.BeforeEach;
+import org.mockito.ArgumentCaptor;
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.util.Base64;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -19,7 +25,17 @@ import static org.mockito.Mockito.when;
 @DisplayName("Búsqueda por foto: elección del proveedor")
 class BusquedaFotoVisionTest {
 
-    private static final byte[] FOTO = { 1, 2, 3 };
+    private static final byte[] FOTO = png(2000, 1500);
+
+    private static byte[] png(int ancho, int alto) {
+        try {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            ImageIO.write(new BufferedImage(ancho, alto, BufferedImage.TYPE_INT_RGB), "png", out);
+            return out.toByteArray();
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
     private final ClaudeVisionService claude = mock(ClaudeVisionService.class);
     private final GoogleVisionService google = mock(GoogleVisionService.class);
@@ -90,5 +106,37 @@ class BusquedaFotoVisionTest {
         assertThat(con("claude", true).estaConfigurada()).isTrue();
         assertThat(con("claude", true).analizar(FOTO)).isSameAs(deGoogle);
         assertThat(con("google", false).estaConfigurada()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Google recibe la foto reducida (JPEG de hasta 768 px), nunca los bytes originales")
+    void googleRecibeLaFotoReducida() throws Exception {
+        con("google", false).analizar(FOTO);
+        ArgumentCaptor<String> enviado = ArgumentCaptor.forClass(String.class);
+        verify(google).analizar(enviado.capture());
+        byte[] bytes = Base64.getDecoder().decode(enviado.getValue());
+        assertThat(bytes).isNotEqualTo(FOTO);
+        assertThat(bytes[0]).isEqualTo((byte) 0xFF);
+        assertThat(bytes[1]).isEqualTo((byte) 0xD8);
+        BufferedImage img = ImageIO.read(new ByteArrayInputStream(bytes));
+        assertThat(Math.max(img.getWidth(), img.getHeight())).isLessThanOrEqualTo(768);
+    }
+
+    @Test
+    @DisplayName("Con el respaldo, Google también recibe la foto reducida")
+    void respaldoRecibeLaFotoReducida() {
+        deClaude.fallo = true;
+        con("claude", true).analizar(FOTO);
+        ArgumentCaptor<String> enviado = ArgumentCaptor.forClass(String.class);
+        verify(google).analizar(enviado.capture());
+        assertThat(Base64.getDecoder().decode(enviado.getValue())).isNotEqualTo(FOTO);
+    }
+
+    @Test
+    @DisplayName("Una foto ilegible con proveedor=google no llega a Google")
+    void fotoIlegibleNoVaAGoogle() {
+        BusquedaFotoVision vision = con("google", false);
+        assertThatThrownBy(() -> vision.analizar(new byte[] { 1, 2, 3 })).isInstanceOf(IllegalArgumentException.class);
+        verify(google, never()).analizar(anyString());
     }
 }

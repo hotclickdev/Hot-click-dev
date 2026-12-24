@@ -190,6 +190,8 @@ public class GoogleVisionService {
         public String textoOcr = "";
         /** El proveedor falló (HTTP, red o error en la respuesta). Vacío con {@code false} es «no reconoció nada». */
         public boolean fallo;
+        /** El proveedor respondió y cobró (trae {@code usage}) aunque el resultado no sirva: ese cupo no se devuelve entero. */
+        public boolean cobrado;
 
         static VisionResult conFallo() {
             VisionResult r = new VisionResult();

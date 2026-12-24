@@ -95,6 +95,21 @@ class AsistenteCuotaDiariaRedTest {
     }
 
     @Test
+    @DisplayName("devolverSoloCliente libera el cupo de la persona y conserva negocio, global y red")
+    void devolverSoloClienteConservaElGasto() {
+        AsistenteCuotaDiaria c = cuota(5, 1000, 3000, new AsistenteCuotaDiaria.TopesRed(30, 0, 0, true));
+        var r = c.reservar(7L, false, visitor(1));
+        assertThat(r.permitida()).isTrue();
+        c.devolverSoloCliente(r);
+        assertThat(usos("c:v:" + visitor(1))).isZero();
+        assertThat(usos("n:7")).isEqualTo(1);
+        assertThat(usos("g")).isEqualTo(1);
+        assertThat(usos("r:" + c.huella("203.0.113.9"))).isEqualTo(1);
+        c.devolverSoloCliente(AsistenteCuotaDiaria.Reserva.OK);
+        c.devolverSoloCliente(null);
+    }
+
+    @Test
     @DisplayName("Rotar IPs dentro de la misma /24 choca con el tope de subred")
     void rotarIpsMismaSubred() {
         AsistenteCuotaDiaria c = cuota(20, 1000, 3000, new AsistenteCuotaDiaria.TopesRed(30, 50, 0, true));

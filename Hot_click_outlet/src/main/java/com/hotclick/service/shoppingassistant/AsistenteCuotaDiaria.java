@@ -269,6 +269,16 @@ public class AsistenteCuotaDiaria {
         reserva.tomado().claves().forEach(clave -> devolver(clave, reserva.tomado().dia()));
     }
 
+    /**
+     * Para un fallo que el proveedor sí cobró (respondió, pero rechazó o contestó fuera del esquema): se devuelve solo
+     * el cupo de la persona; el del negocio y el global se conservan, porque ese gasto ya ocurrió.
+     */
+    public void devolverSoloCliente(Reserva reserva) {
+        if (reserva == null || reserva.tomado() == null) return;
+        reserva.tomado().claves().stream().filter(c -> c.startsWith("c:"))
+            .forEach(clave -> devolver(clave, reserva.tomado().dia()));
+    }
+
     private static List<String> devolvibles(List<Tope> topes) {
         return topes.stream().filter(t -> !t.deRed()).map(Tope::clave).toList();
     }
