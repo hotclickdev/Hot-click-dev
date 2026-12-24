@@ -1,5 +1,5 @@
 import { useMemo, useRef } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import EstadoVacio from '@/components/comprador/estados/EstadoVacio'
 import { IconoBuscarNada, IconoPaquete } from '@/components/comprador/estados/iconosEstado'
@@ -13,7 +13,7 @@ import CatalogProductGrid from '@/pages/catalogo/CatalogProductGrid'
 import { PAGE_SIZE, paginaEnRango, parsePageFromSearchParams } from '@/pages/catalogo/catalogoFiltros'
 import { ORDENES_LISTADO, aplicarFiltrosListado, FILTROS_LISTADO_VACIOS } from '@/pages/listado/listadoFiltros'
 import { useMarcasPublicas, useProductosListado } from '@/pages/listado/useProductosListado'
-import { inicialesMarca, marcaPorId, tiendasDeMarca } from './marcaHelpers'
+import { idMarcaCanonico, inicialesMarca, marcaPorId, tiendasDeMarca } from './marcaHelpers'
 
 const SITIO = 'https://hotclick.lat'
 const CHIP_TIENDA = 'hc-press flex min-h-11 items-center rounded-full border border-hc-n-200 bg-hc-n-0 px-4 text-[13px] font-medium leading-[normal] text-hc-n-900'
@@ -27,7 +27,8 @@ export default function MarcaPage() {
   const { id = '' } = useParams()
   const [params, setParams] = useSearchParams()
   const { marcas, cargando: cargandoMarcas, error: errorMarcas, reintentar: reintentarMarcas } = useMarcasPublicas()
-  const idValido = /^\d+$/.test(id) ? id : ''
+  const idCanonico = idMarcaCanonico(id)
+  const idValido = idCanonico ?? ''
   const { productos, cargando: cargandoProductos, error: errorProductos, reintentar } = useProductosListado({ marcaId: idValido })
   const marca = idValido ? marcaPorId(marcas, idValido) : null
   const nombre = marca?.nombreMarca?.trim() || productos.find((p) => p.marcaNombre)?.marcaNombre || ''
@@ -93,7 +94,7 @@ export default function MarcaPage() {
             <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:px-0">
               {tiendas.map((x) => (
                 <li key={x.slug} className="shrink-0">
-                  <Link to={`/tienda/${x.slug}`} className={CHIP_TIENDA}>{x.nombre}</Link>
+                  <Link to={`/tienda/${encodeURIComponent(x.slug)}`} className={CHIP_TIENDA}>{x.nombre}</Link>
                 </li>
               ))}
             </ul>
@@ -142,6 +143,11 @@ export default function MarcaPage() {
     )
   }
 
+  // `/marca/0012` y `/marca/12` son la misma marca: una sola URL canónica.
+  if (idCanonico && idCanonico !== id) return <Navigate to={`/marca/${idCanonico}${params.toString() ? `?${params.toString()}` : ''}`} replace />
+
+  const marcaVacia = !cargando && !errorProductos && !cargandoProductos && productos.length === 0
+
   return (
     <MainLayout>
       {nombre && !noExiste && (
@@ -150,6 +156,7 @@ export default function MarcaPage() {
           description={t('encontrarV3.marca.seoDescripcion', { marca: nombre })}
           url={`${SITIO}/marca/${idValido}`}
           image={marca?.logoUrl ?? undefined}
+          noindex={marcaVacia}
         />
       )}
       {noExiste && <Seo title={`${t('encontrarV3.marca.noExisteTitulo')} | HotClick`} description={t('encontrarV3.marca.noExisteTexto')} url={`${SITIO}/productos`} noindex />}

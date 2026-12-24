@@ -31,10 +31,15 @@ type Activo = { clave: keyof FiltrosListado; texto: string }
 export default function ListadoProductosPage() {
   const { t } = useTranslation()
   const [params, setParams] = useSearchParams()
-  const { categorias } = useCategoriasCatalogo()
+  const { categorias, cargando: cargandoCategorias } = useCategoriasCatalogo()
   const { marcas } = useMarcasPublicas()
   const filtros = useMemo(() => filtrosDeUrl(params, categorias), [params, categorias])
-  const { productos, cargando, error, reintentar } = useProductosListado({ categoria: filtros.categoria, marcaId: filtros.marcaId })
+  const { productos, cargando, error, reintentar } = useProductosListado({
+    categoria: filtros.categoria,
+    marcaId: filtros.marcaId,
+    // Con `?categoria=` o `?cat=` no se pide el catálogo entero mientras no se sepa a qué slug corresponde.
+    habilitado: !(cargandoCategorias && (params.has('categoria') || params.has('cat'))),
+  })
   const grilla = useRef<HTMLDivElement>(null)
   usePublicarMigas({ actual: t('encontrarV3.listado.titulo') })
 

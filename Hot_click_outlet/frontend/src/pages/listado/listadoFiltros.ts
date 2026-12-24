@@ -36,6 +36,15 @@ export function esBusquedaOAsistente(params: URLSearchParams): boolean {
 /** Parámetros que este listado maneja (y quita al cambiar un filtro: la página vuelve a la 1). */
 const PARAMS_PROPIOS = ['cat', 'categoria', 'marcaId', 'marcas', 'marcaNombre', 'tienda', 'max', 'sort', 'page']
 
+/** Largo máximo del texto de `?tienda=` que se acepta y se muestra. */
+export const TIENDA_MAX = 60
+
+/** Quita caracteres de control, junta espacios y corta a `TIENDA_MAX`. */
+export function normalizarTienda(valor: string): string {
+  // eslint-disable-next-line no-control-regex
+  return valor.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, TIENDA_MAX).trim()
+}
+
 function enteroPositivo(valor: string | null): number | null {
   if (valor === null || !/^\d+$/.test(valor.trim())) return null
   const n = Number(valor)
@@ -50,7 +59,7 @@ export function filtrosDeUrl(params: URLSearchParams, categorias: readonly Categ
   return {
     categoria: slugDeEnlaceViejo(crudo, categorias) ?? '',
     marcaId: /^\d+$/.test(marcaCruda) ? marcaCruda : '',
-    tienda: (params.get('tienda') ?? '').trim(),
+    tienda: normalizarTienda(params.get('tienda') ?? ''),
     max: enteroPositivo(params.get('max')),
     orden: ORDENES_LISTADO.some((o) => o.value === pedido) ? pedido as string : 'default',
   }

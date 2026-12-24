@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Producto } from '@/types/producto'
 import {
-  FILTROS_LISTADO_VACIOS, aplicarFiltrosListado, esBusquedaOAsistente, filtrosDeUrl, hayFiltrosListado, opcionesDeListado, paramsConFiltro,
+  FILTROS_LISTADO_VACIOS, aplicarFiltrosListado, esBusquedaOAsistente, filtrosDeUrl, hayFiltrosListado, normalizarTienda, opcionesDeListado, paramsConFiltro, TIENDA_MAX,
 } from './listadoFiltros'
 
 const CATEGORIAS = [
@@ -122,5 +122,15 @@ describe('esBusquedaOAsistente (qué sigue en la pantalla de resultados de siemp
     ['search=', false],
   ])('%s -> %s', (qs, esperado) => {
     expect(esBusquedaOAsistente(new URLSearchParams(qs))).toBe(esperado)
+  })
+})
+
+describe('normalizarTienda', () => {
+  it('recorta, junta espacios y quita caracteres de control', () => {
+    expect(normalizarTienda('  casa \n\t verde  ')).toBe('casa verde')
+    expect(normalizarTienda('x'.repeat(500))).toHaveLength(TIENDA_MAX)
+  })
+  it('filtrosDeUrl aplica el límite a ?tienda=', () => {
+    expect(filtrosDeUrl(new URLSearchParams({ tienda: 'a'.repeat(200) }), CATEGORIAS).tienda).toHaveLength(TIENDA_MAX)
   })
 })

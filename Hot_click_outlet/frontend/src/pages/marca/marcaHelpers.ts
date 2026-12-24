@@ -31,3 +31,10 @@ export function tiendasDeMarca(productos: readonly Producto[]): TiendaDeMarca[] 
   }
   return [...mapa.values()].sort((a, b) => b.productos - a.productos || a.nombre.localeCompare(b.nombre))
 }
+
+/** Id numérico en su forma canónica (`0012` → `12`); `null` si no es un entero positivo seguro. */
+export function idMarcaCanonico(id: string): string | null {
+  if (!/^\d+$/.test(id)) return null
+  const n = Number(id)
+  return Number.isSafeInteger(n) && n > 0 ? String(n) : null
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Producto } from '@/types/producto'
-import { inicialesMarca, marcaPorId, rutaMarca, tiendasDeMarca } from './marcaHelpers'
+import { idMarcaCanonico, inicialesMarca, marcaPorId, rutaMarca, tiendasDeMarca } from './marcaHelpers'
 
 describe('marcaHelpers', () => {
   it('rutaMarca arma /marca/:id', () => {
@@ -27,5 +27,13 @@ describe('marcaHelpers', () => {
       { slug: 'b', nombre: 'Beta', productos: 2 },
       { slug: 'a', nombre: 'Alfa', productos: 1 },
     ])
+  })
+})
+
+describe('idMarcaCanonico', () => {
+  it('normaliza ceros a la izquierda y rechaza lo no numérico, el cero y lo enorme', () => {
+    expect(idMarcaCanonico('0012')).toBe('12')
+    expect(idMarcaCanonico('12')).toBe('12')
+    for (const malo of ['', 'abc', '0', '-3', '1e3', '99999999999999999999']) expect(idMarcaCanonico(malo)).toBeNull()
   })
 })

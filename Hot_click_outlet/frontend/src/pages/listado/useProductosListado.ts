@@ -8,14 +8,14 @@ import type { Producto } from '@/types/producto'
 
 const VIGENCIA_MS = 60_000
 
-type Alcance = { categoria?: string; marcaId?: string }
+type Alcance = { categoria?: string; marcaId?: string; habilitado?: boolean }
 
 /**
  * Productos del listado único. El servidor filtra por categoría (`GET /productos?categoria=`) o por marca
  * (`GET /productos/marca/:id`); el resto de filtros (tienda, precio, orden) se aplican en el cliente.
  * Una sola consulta con caché: cambiar tienda, precio u orden no vuelve a pedir nada.
  */
-export function useProductosListado({ categoria = '', marcaId = '' }: Alcance) {
+export function useProductosListado({ categoria = '', marcaId = '', habilitado = true }: Alcance) {
   const consulta = useQuery({
     queryKey: ['listado-productos', categoria, categoria ? '' : marcaId],
     queryFn: async () => {
@@ -28,10 +28,11 @@ export function useProductosListado({ categoria = '', marcaId = '' }: Alcance) {
       return colapsarGruposVariante(todos.map(normalizeProduct) as Producto[])
     },
     staleTime: VIGENCIA_MS,
+    enabled: habilitado,
   })
   return {
     productos: consulta.data ?? [],
-    cargando: consulta.isLoading,
+    cargando: !habilitado || consulta.isLoading,
     error: consulta.isError,
     reintentar: () => { void consulta.refetch() },
   }

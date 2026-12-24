@@ -173,6 +173,31 @@ test.describe('Encontrar V3 encendido', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'No encontramos esa marca' })).toBeVisible()
   })
 
+  test('marca con id no canónico (/marca/0003) redirige a /marca/3', async ({ page }) => {
+    await mockEncontrar(page)
+    await page.goto('/marca/0003')
+    await expect(page).toHaveURL(/\/marca\/3$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Acme Tech' })).toBeVisible()
+  })
+
+  test('con ?categoria= no se pide el catálogo completo mientras cargan las categorías', async ({ page }) => {
+    await mockEncontrar(page)
+    const pedidos: string[] = []
+    page.on('request', (r) => { const u = new URL(r.url()); if (u.pathname.endsWith('/api/productos')) pedidos.push(u.search) })
+    await page.goto('/productos?categoria=tecnologia-y-accesorios')
+    await expect(page.locator('main article').first()).toBeVisible()
+    expect(pedidos.length).toBeGreaterThan(0)
+    expect(pedidos.every((q) => q.includes('categoria=tecnologia-y-accesorios'))).toBe(true)
+  })
+
+  test('?tienda= larga se recorta en el chip', async ({ page }) => {
+    await mockEncontrar(page)
+    await page.goto(`/productos?tienda=${'x'.repeat(300)}`)
+    const chip = page.getByRole('list', { name: 'Filtros activos' }).getByRole('button').first()
+    await expect(chip).toBeVisible()
+    expect(((await chip.textContent()) ?? '').length).toBeLessThan(90)
+  })
+
   test('la ficha enlaza a /marca/:id', async ({ page }) => {
     await mockEncontrar(page)
     await page.goto(`/productos/${TECNO.id}`)
