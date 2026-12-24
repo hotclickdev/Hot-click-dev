@@ -1,7 +1,6 @@
 package com.hotclick.controller;
 
 import com.hotclick.exception.EmpresaRequeridaException;
-import com.hotclick.model.Categoria;
 import com.hotclick.repository.CategoriaRepository;
 import com.hotclick.security.CompanyScope;
 import com.hotclick.service.ClaudeProductoVisionService;
@@ -12,6 +11,7 @@ import com.hotclick.utils.Constants;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -56,9 +56,8 @@ class ProductoAutocompletarControllerTest {
         when(scope.requireEmpresaId()).thenReturn(7L);
         when(vision.estaConfigurada()).thenReturn(true);
         when(cuota.reservar(7L)).thenReturn(reserva);
-        Categoria c = new Categoria();
-        c.setNombreCategoria("Hogar y cocina");
-        when(categorias.findByEmpresaIdOrNoEmpresaAndEstado(7L, Constants.ESTADO_ACTIVO)).thenReturn(List.of(c));
+        when(categorias.findNombresActivosDeEmpresaOGlobales(eq(7L), eq(Constants.ESTADO_ACTIVO), any(Pageable.class)))
+            .thenReturn(List.of("Hogar y cocina"));
     }
 
     private ProductoAutocompletarController nuevo(boolean habilitado) {
@@ -121,12 +120,12 @@ class ProductoAutocompletarControllerTest {
 
         when(scope.requireEmpresaId()).thenReturn(99L);
         when(cuota.reservar(99L)).thenReturn(new ProductoAutocompletarCuota.Reserva("pa:99", LocalDate.now()));
-        when(categorias.findByEmpresaIdOrNoEmpresaAndEstado(99L, Constants.ESTADO_ACTIVO)).thenReturn(List.of());
+        when(categorias.findNombresActivosDeEmpresaOGlobales(eq(99L), eq(Constants.ESTADO_ACTIVO), any(Pageable.class))).thenReturn(List.of());
         when(vision.analizar(any(), eq(99L), isNull(), anyList())).thenReturn(ficha());
         controlador.autocompletar(foto("image/png"), null);
         verify(cuota).reservar(99L);
         verify(cuota, never()).reservar(7L);
-        verify(categorias, never()).findByEmpresaIdOrNoEmpresaAndEstado(eq(7L), any());
+        verify(categorias, never()).findNombresActivosDeEmpresaOGlobales(eq(7L), any(), any());
     }
 
     @Test
@@ -166,7 +165,7 @@ class ProductoAutocompletarControllerTest {
             assertThatThrownBy(() -> controlador.autocompletar(f, null))
                 .satisfies(e -> assertThat(estado(e)).isEqualTo(HttpStatus.BAD_REQUEST));
         }
-        for (String precio : List.of("abc", "-5", "99999999999999")) {
+        for (String precio : List.of("abc", "-5", "99999999999999", "1E-500000000", "0E-500000000", "1e3", "1,5", "0x10", "12.345", ".5", "+5", "1000000000")) {
             assertThatThrownBy(() -> controlador.autocompletar(foto("image/png"), precio))
                 .satisfies(e -> assertThat(estado(e)).isEqualTo(HttpStatus.BAD_REQUEST));
         }
@@ -187,5 +186,45 @@ class ProductoAutocompletarControllerTest {
         when(vision.analizar(any(), any(), any(), any())).thenReturn(ficha());
         Map<String, Object> cuerpo = controlador.autocompletar(foto("image/png"), null).getBody();
         assertThat(cuerpo).hasSize(7);
+    }
+
+    @Test
+    @DisplayName("A1: un precio con exponente o con miles de cifras se rechaza por su texto, sin convertirlo")
+    void precioMalicioso() throws Exception {
+        String decimales = "0." + "1".repeat(10_000);
+        for (String precio : List.of("1E-500000000", "0E-500000000", decimales, "9".repeat(5_000_000))) {
+            assertThatThrownBy(() -> controlador.autocompletar(foto("image/png"), precio))
+                .satisfies(e -> assertThat(estado(e)).isEqualTo(HttpStatus.BAD_REQUEST));
+        }
+        verifyNoInteractions(vision, cuota);
+    }
+
+    @Test
+    @DisplayName("A1: los precios normales (enteros o con hasta dos decimales) pasan")
+    void preciosValidos() throws Exception {
+        when(vision.analizar(any(), any(), any(), any())).thenReturn(ficha());
+        for (String precio : List.of("0", "1500", " 12500 ", "1500.5", "1500.50", "999999999")) {
+            assertThat(controlador.autocompletar(foto("image/png"), precio).getStatusCode()).isEqualTo(HttpStatus.OK);
+        }
+    }
+
+    @Test
+    @DisplayName("M1: si Anthropic respondió y cobró (rechazo, fuera del esquema) el cupo no se devuelve")
+    void falloCobradoConservaElCupo() throws Exception {
+        when(vision.analizar(any(), any(), any(), any())).thenThrow(new AnalisisFallidoException("fuera del esquema", true));
+        assertThatThrownBy(() -> controlador.autocompletar(foto("image/png"), null))
+            .satisfies(e -> assertThat(estado(e)).isEqualTo(HttpStatus.BAD_GATEWAY));
+        verify(cuota, never()).devolver(any());
+    }
+
+    @Test
+    @DisplayName("B4: las categorías se piden con tope y solo los nombres")
+    void categoriasConTope() throws Exception {
+        when(vision.analizar(any(), any(), any(), any())).thenReturn(ficha());
+        controlador.autocompletar(foto("image/png"), null);
+        org.mockito.ArgumentCaptor<Pageable> p = org.mockito.ArgumentCaptor.forClass(Pageable.class);
+        verify(categorias).findNombresActivosDeEmpresaOGlobales(eq(7L), eq(Constants.ESTADO_ACTIVO), p.capture());
+        assertThat(p.getValue().getPageSize()).isEqualTo(ClaudeProductoVisionService.MAX_CATEGORIAS_EN_PROMPT);
+        verify(categorias, never()).findByEmpresaIdOrNoEmpresaAndEstado(any(), any());
     }
 }

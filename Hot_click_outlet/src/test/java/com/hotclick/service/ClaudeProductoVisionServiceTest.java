@@ -166,7 +166,7 @@ class ClaudeProductoVisionServiceTest {
         f.put("etiquetas", List.of("a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10"));
         Sugerencia s = responde(mensaje("end_turn", mapper.writeValueAsString(f)));
         assertThat(s.nombre()).hasSize(200);
-        assertThat(s.descripcionCorta()).hasSize(500);
+        assertThat(s.descripcionCorta()).hasSize(300);
         assertThat(s.descripcionLarga()).hasSize(3000);
         assertThat(s.etiquetas()).hasSize(8);
     }
@@ -197,6 +197,38 @@ class ClaudeProductoVisionServiceTest {
         for (String fin : List.of("max_tokens", "refusal", "tool_use")) {
             assertThatThrownBy(() -> responde(mensaje(fin, "{}"))).as(fin).isInstanceOf(AnalisisFallidoException.class);
         }
+    }
+
+    @Test
+    @DisplayName("M1: un fallo con uso registrado (Anthropic cobra) se marca cobrado; red, 5xx o sin uso, no")
+    void falloCobrado() throws Exception {
+        for (String fin : List.of("refusal", "max_tokens")) {
+            assertThatThrownBy(() -> responde(mensaje(fin, "{}"))).as(fin)
+                .isInstanceOfSatisfying(AnalisisFallidoException.class, e -> assertThat(e.cobrado()).isTrue());
+        }
+        assertThatThrownBy(() -> responde(mensaje("end_turn", "esto no es json")))
+            .isInstanceOfSatisfying(AnalisisFallidoException.class, e -> assertThat(e.cobrado()).isTrue());
+        assertThatThrownBy(() -> responde(mensaje("end_turn", "{\"nombre\":\"\"}")))
+            .isInstanceOfSatisfying(AnalisisFallidoException.class, e -> assertThat(e.cobrado()).isTrue());
+        // Sin «usage» no hubo cobro.
+        assertThatThrownBy(() -> responde("{\"stop_reason\":\"refusal\",\"content\":[]}"))
+            .isInstanceOfSatisfying(AnalisisFallidoException.class, e -> assertThat(e.cobrado()).isFalse());
+        servidor.reset();
+        servidor.expect(requestTo(ClaudeVisionService.URL)).andRespond(withServerError());
+        assertThatThrownBy(() -> claude.analizar(png(), 7L, null, CATEGORIAS))
+            .isInstanceOfSatisfying(AnalisisFallidoException.class, e -> assertThat(e.cobrado()).isFalse());
+    }
+
+    @Test
+    @DisplayName("B1: los caracteres invisibles (ancho cero, inversión de dirección) se quitan y no esconden un contacto")
+    void caracteresInvisibles() throws Exception {
+        Map<String, Object> f = ficha();
+        f.put("nombre", "Ta\u200Bza \u202Eazul\u2066");
+        Sugerencia s = responde(mensaje("end_turn", mapper.writeValueAsString(f)));
+        assertThat(s.nombre()).isEqualTo("Taza azul");
+        // Un teléfono partido con ancho cero se detecta como contacto y la descripción se descarta.
+        f.put("descripcionCorta", "Llamá al 8\u200B8\u200B8\u200B8-\u200B7777");
+        assertThat(responde(mensaje("end_turn", mapper.writeValueAsString(f))).descripcionCorta()).isEmpty();
     }
 
     @Test

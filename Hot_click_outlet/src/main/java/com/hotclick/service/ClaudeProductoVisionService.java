@@ -46,7 +46,7 @@ public class ClaudeProductoVisionService {
 
     static final int MAX_TOKENS = 1_200;
     public static final int MAX_NOMBRE = 200;
-    public static final int MAX_CORTA = 500;
+    public static final int MAX_CORTA = 300;
     public static final int MAX_LARGA = 3_000;
     public static final int MAX_OCASIONES = 3;
     public static final int MAX_ETIQUETAS = 8;
@@ -66,10 +66,24 @@ public class ClaudeProductoVisionService {
     public record Sugerencia(String nombre, String descripcionCorta, String descripcionLarga, String categoriaSugerida,
                              List<String> ocasionesSugeridas, List<String> etiquetas, String confianza) { }
 
-    /** El análisis no se pudo hacer o no se puede confiar en él: no cuenta contra el cupo. */
+    /**
+     * El análisis no se pudo hacer o no se puede confiar en él. Si {@code cobrado} es false (red, HTTP o foto
+     * ilegible) no cuenta contra el cupo; si es true, Anthropic respondió y cobró, y el cupo se conserva.
+     */
     public static class AnalisisFallidoException extends RuntimeException {
+        private final boolean cobrado;
+
         public AnalisisFallidoException(String mensaje) {
+            this(mensaje, false);
+        }
+
+        public AnalisisFallidoException(String mensaje, boolean cobrado) {
             super(mensaje);
+            this.cobrado = cobrado;
+        }
+
+        public boolean cobrado() {
+            return cobrado;
         }
     }
 
@@ -136,6 +150,7 @@ public class ClaudeProductoVisionService {
             throw new IllegalArgumentException("La foto no se pudo leer", e);
         }
         List<String> existentes = nombresLimpios(categorias);
+        boolean cobrado = false;
         try {
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
@@ -145,16 +160,15 @@ public class ClaudeProductoVisionService {
             byte[] body = mapper.writeValueAsBytes(cuerpo(jpeg, precio, existentes));
             String respuesta = rest.postForObject(ClaudeVisionService.URL, new HttpEntity<>(body, headers), String.class);
             JsonNode root = mapper.readTree(respuesta == null ? "{}" : respuesta);
-            if (usoRegistrador != null && !root.path("usage").isMissingNode()) {
-                usoRegistrador.registrar(empresaId, root.path("usage"));
-            }
+            cobrado = !root.path("usage").isMissingNode();
+            if (usoRegistrador != null && cobrado) usoRegistrador.registrar(empresaId, root.path("usage"));
             return interpretar(root, existentes);
         } catch (AnalisisFallidoException e) {
-            throw e;
+            throw cobrado && !e.cobrado() ? new AnalisisFallidoException(e.getMessage(), true) : e;
         } catch (Exception e) {
             // Solo la clase: el mensaje puede traer el cuerpo de la respuesta o lo leído en la foto.
             log.warn("[producto-autocompletar] Claude no analizó la foto: {}", e.getClass().getSimpleName());
-            throw new AnalisisFallidoException("fallo del proveedor");
+            throw new AnalisisFallidoException("fallo del proveedor", cobrado);
         }
     }
 
@@ -258,7 +272,8 @@ public class ClaudeProductoVisionService {
     static String limpiar(String valor, int max) {
         if (valor == null) return "";
         String plano = ETIQUETAS_HTML.matcher(valor).replaceAll(" ");
-        plano = plano.replaceAll("[\\p{Cntrl}<>]", " ").replaceAll("\\s{2,}", " ").strip();
+        // Los de formato (ancho cero, inversión de dirección) se quitan sin dejar hueco: así no parten un teléfono ni una palabra.
+        plano = plano.replaceAll("\\p{Cf}", "").replaceAll("[\\p{Cntrl}<>]", " ").replaceAll("\\s{2,}", " ").strip();
         if (plano.isEmpty() || !TextoEnImagen.clasificar(plano).isEmpty()) return "";
         if (plano.length() > max) {
             plano = plano.substring(0, max);
