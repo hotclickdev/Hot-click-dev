@@ -136,6 +136,14 @@ public class SpaController {
                 "Esta categoría no existe en HotClick.", "/categorias"));
     }
 
+    /** Página de una marca: la SPA con HTTP 200 (el listado y el aviso de marca vacía los pinta React). */
+    @GetMapping(value = "/marca/{id:\\d{1,18}}", produces = MediaType.TEXT_HTML_VALUE)
+    @ResponseBody
+    public ResponseEntity<String> marcaPage(@PathVariable String id) {
+        return html(spaSeoSupport.injectLandingPlan(indexHtmlContent, "Productos de la marca | HOTCLICK",
+            "Productos de esta marca en HotClick, la tienda en línea de Costa Rica.", "/marca/" + id));
+    }
+
     /** Parámetros con los que /productos sigue mostrando resultados (misma regla que destinoCatalogo.ts). */
     private static final Set<String> PARAMS_CONSULTA = Set.of("search", "q", "marcaId", "marcas");
     /** Parámetros del listado viejo: no viajan al destino. El resto (utm_*, ref) sí. */
