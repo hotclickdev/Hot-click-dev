@@ -114,7 +114,8 @@ class TelegramMessageRoutingHelper {
         String nombreUsuario = v.getUsuario() != null ? v.getUsuario().getNombre() : null;
         boolean puedeGestionar = telegramFlujoService.esPropietarioOAdmin(v.getUsuario(), empresaId);
         boolean esDueno = telegramFlujoService.esDueno(v.getUsuario(), empresaId);
-        self.responderConIa(chatId, empresaId, texto, nombreUsuario, puedeGestionar, esDueno);
+        Long usuarioId = v.getUsuario() != null ? v.getUsuario().getId() : null;
+        self.responderConIa(chatId, empresaId, texto, nombreUsuario, puedeGestionar, esDueno, usuarioId);
     }
 
     static boolean esMenu(String texto) {

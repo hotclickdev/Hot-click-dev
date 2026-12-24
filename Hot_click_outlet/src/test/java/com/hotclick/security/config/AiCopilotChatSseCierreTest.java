@@ -169,7 +169,7 @@ class AiCopilotChatSseCierreTest {
             SseEmitter emitter = inv.getArgument(2);
             contexto.getBean(AiCopilotStreamProcessor.class).streamText(emitter, "Vendiste ₡32.400 este mes.");
             return null;
-        }).when(aiCopilotService).chatStream(eq(11L), eq("ventas del mes"), any(SseEmitter.class), anyBoolean());
+        }).when(aiCopilotService).chatStream(eq(11L), eq("ventas del mes"), any(SseEmitter.class), anyBoolean(), any());
 
         MvcResult fin = chatHastaElFinal("ventas del mes");
 
@@ -185,7 +185,7 @@ class AiCopilotChatSseCierreTest {
         MvcResult fin = chatHastaElFinal("   ");
         assertThat(fin.getResponse().getStatus()).isEqualTo(200);
         assertThat(fin.getResponse().getContentAsString()).contains("event:error").contains("Escribí tu consulta");
-        verify(aiCopilotService, never()).chatStream(anyLong(), anyString(), any(), anyBoolean());
+        verify(aiCopilotService, never()).chatStream(anyLong(), anyString(), any(), anyBoolean(), any());
     }
 
     @Test
@@ -194,7 +194,7 @@ class AiCopilotChatSseCierreTest {
         MvcResult fin = chatHastaElFinal("a".repeat(2001));
         assertThat(fin.getResponse().getStatus()).isEqualTo(200);
         assertThat(fin.getResponse().getContentAsString()).contains("event:error").contains("2000");
-        verify(aiCopilotService, never()).chatStream(anyLong(), anyString(), any(), anyBoolean());
+        verify(aiCopilotService, never()).chatStream(anyLong(), anyString(), any(), anyBoolean(), any());
     }
 
     @Test
@@ -203,6 +203,6 @@ class AiCopilotChatSseCierreTest {
         mockMvc.perform(post("/api/admin/ai/chat").header("X-Test-Sin-Sesion", "1")
                 .contentType("application/json").accept("text/event-stream").content(cuerpo("hola")))
             .andExpect(status().isUnauthorized());
-        verify(aiCopilotService, never()).chatStream(anyLong(), anyString(), any(), anyBoolean());
+        verify(aiCopilotService, never()).chatStream(anyLong(), anyString(), any(), anyBoolean(), any());
     }
 }

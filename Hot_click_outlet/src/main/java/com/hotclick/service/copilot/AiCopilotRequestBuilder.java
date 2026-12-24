@@ -18,10 +18,14 @@ public class AiCopilotRequestBuilder {
 
     @Autowired private AiMensajeRepository aiMensajeRepository;
 
-    public List<Map<String, Object>> buildMessages(Long empresaId, String userMessage) {
+    /**
+     * Solo entran al prompt los mensajes del propio usuario (más los anteriores a V307 si es el dueño): el
+     * historial de otro miembro puede traer respuestas financieras que este usuario no puede consultar.
+     */
+    public List<Map<String, Object>> buildMessages(Long empresaId, Long usuarioId, boolean esDueno, String userMessage) {
         // Los ÚLTIMOS N + 1 (el +1 cubre el mensaje del usuario que el caller ya guardó antes de llamar aquí).
-        List<AiMensaje> recientes = new ArrayList<>(aiMensajeRepository
-            .findByEmpresaIdOrderByFechaCreacionDescIdDesc(empresaId, PageRequest.of(0, HISTORY_TURNS + 1)));
+        List<AiMensaje> recientes = usuarioId == null ? new ArrayList<>() : new ArrayList<>(aiMensajeRepository
+            .recientesDelUsuario(empresaId, usuarioId, esDueno, PageRequest.of(0, HISTORY_TURNS + 1)));
         return construir(recientes, userMessage);
     }
 

@@ -54,28 +54,28 @@ class AiCopilotHistorialRecienteTest {
     void ultimosMensajesSinDuplicado() {
         AiMensajeRepository repo = mock(AiMensajeRepository.class);
         // Respeta el tamaño de página que pide el builder.
-        when(repo.findByEmpresaIdOrderByFechaCreacionDescIdDesc(eq(5L), any(Pageable.class))).thenAnswer(inv -> {
-            Pageable p = inv.getArgument(1);
+        when(repo.recientesDelUsuario(eq(5L), eq(9L), eq(false), any(Pageable.class))).thenAnswer(inv -> {
+            Pageable p = inv.getArgument(3);
             List<AiMensaje> todos = charlaDescendente();
             return todos.subList(0, Math.min(p.getPageSize(), todos.size()));
         });
 
-        List<Map<String, Object>> enviados = builder(repo).buildMessages(5L, "p7");
+        List<Map<String, Object>> enviados = builder(repo).buildMessages(5L, 9L, false, "p7");
 
         assertThat(enviados).extracting(m -> m.get("content"))
             .containsExactly("p3", "r3", "p4", "r4", "p5", "r5", "p6", "r6", "p7");
         assertThat(enviados.get(0).get("role")).isEqualTo("user");
-        verify(repo).findByEmpresaIdOrderByFechaCreacionDescIdDesc(5L, PageRequest.of(0, 9));
+        verify(repo).recientesDelUsuario(5L, 9L, false, PageRequest.of(0, 9));
     }
 
     @Test
     @DisplayName("Primera pregunta: el mensaje recién guardado no va duplicado")
     void primeraPreguntaSinDuplicado() {
         AiMensajeRepository repo = mock(AiMensajeRepository.class);
-        when(repo.findByEmpresaIdOrderByFechaCreacionDescIdDesc(eq(5L), any(Pageable.class)))
+        when(repo.recientesDelUsuario(eq(5L), eq(9L), eq(false), any(Pageable.class)))
             .thenReturn(new ArrayList<>(List.of(msg("user", "hola"))));
 
-        List<Map<String, Object>> enviados = builder(repo).buildMessages(5L, "hola");
+        List<Map<String, Object>> enviados = builder(repo).buildMessages(5L, 9L, false, "hola");
 
         assertThat(enviados).hasSize(1);
         assertThat(enviados.get(0)).containsEntry("role", "user").containsEntry("content", "hola");
@@ -86,10 +86,10 @@ class AiCopilotHistorialRecienteTest {
     void repetirLaMismaPregunta() {
         AiMensajeRepository repo = mock(AiMensajeRepository.class);
         // nuevo → viejo: hola (recién guardado), r1, hola
-        when(repo.findByEmpresaIdOrderByFechaCreacionDescIdDesc(eq(5L), any(Pageable.class)))
+        when(repo.recientesDelUsuario(eq(5L), eq(9L), eq(false), any(Pageable.class)))
             .thenReturn(new ArrayList<>(List.of(msg("user", "hola"), msg("assistant", "r1"), msg("user", "hola"))));
 
-        List<Map<String, Object>> enviados = builder(repo).buildMessages(5L, "hola");
+        List<Map<String, Object>> enviados = builder(repo).buildMessages(5L, 9L, false, "hola");
 
         assertThat(enviados).extracting(m -> m.get("content")).containsExactly("hola", "r1", "hola");
     }
@@ -98,7 +98,7 @@ class AiCopilotHistorialRecienteTest {
     @DisplayName("Si la ventana abre con una respuesta del asistente, se descarta para que la charla abra con el usuario")
     void noAbreConAsistente() {
         AiMensajeRepository repo = mock(AiMensajeRepository.class);
-        when(repo.findByEmpresaIdOrderByFechaCreacionDescIdDesc(eq(5L), any(Pageable.class)))
+        when(repo.recientesDelUsuario(eq(5L), eq(9L), eq(false), any(Pageable.class)))
             .thenReturn(new ArrayList<>(List.of(msg("user", "nueva"), msg("assistant", "r"), msg("user", "p"))));
         // ventana cortada justo antes de "p": el builder trabaja con lo que le llega
         List<AiMensaje> ventana = new ArrayList<>(List.of(msg("user", "nueva"), msg("assistant", "r")));
@@ -118,11 +118,11 @@ class AiCopilotHistorialRecienteTest {
             ReflectionTestUtils.setField(m, "id", i);
             desc.add(m);
         }
-        when(repo.findByEmpresaIdOrderByFechaCreacionDescIdDesc(5L, PageRequest.of(0, 50))).thenReturn(desc);
+        when(repo.recientesDelUsuario(5L, 9L, false, PageRequest.of(0, 50))).thenReturn(desc);
         AiCopilotHistoryService svc = new AiCopilotHistoryService();
         ReflectionTestUtils.setField(svc, "aiMensajeRepository", repo);
 
-        List<Map<String, Object>> pantalla = svc.getHistorial(5L);
+        List<Map<String, Object>> pantalla = svc.getHistorial(5L, 9L, false);
 
         assertThat(pantalla).hasSize(50);
         assertThat(pantalla.get(0)).containsEntry("contenido", "m11");

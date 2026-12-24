@@ -94,7 +94,10 @@ public class AiCopilotController {
     /** Conversation history. */
     @GetMapping("/historial")
     public ResponseEntity<?> historial() {
-        return ResponseEntity.ok(aiCopilotService.getHistorial(TenantContext.get()));
+        Long empresaId = TenantContext.get();
+        // Historial personal: rol y usuario reales del servidor (un empleado no ve lo del dueño).
+        return ResponseEntity.ok(aiCopilotService.getHistorial(
+            empresaId, rolResolver.usuarioIdActual(), rolResolver.esDuenoActual(empresaId)));
     }
 
     /** Preguntas sugeridas dinámicas — priorizan hallazgos reales del negocio del tenant. */
@@ -122,7 +125,8 @@ public class AiCopilotController {
     @DeleteMapping("/historial")
     @PreAuthorize("hasAnyRole('EMPRENDEDOR','ADMIN')")
     public ResponseEntity<?> limpiar() {
-        aiCopilotService.limpiarHistorial(TenantContext.get());
+        Long empresaId = TenantContext.get();
+        aiCopilotService.limpiarHistorial(empresaId, rolResolver.usuarioIdActual(), rolResolver.esDuenoActual(empresaId));
         return ResponseEntity.ok(Map.of("ok", true));
     }
 
@@ -139,9 +143,10 @@ public class AiCopilotController {
     private void lanzarChat(SseEmitter emitter, Long empresaId, String message) {
         // Rol real, en el hilo del request: el hilo SSE no tiene SecurityContext.
         final boolean esDueno = rolResolver.esDuenoActual(empresaId);
+        final Long usuarioId = rolResolver.usuarioIdActual();
         sseExecutor.execute(() -> {
             try {
-                aiCopilotService.chatStream(empresaId, message, emitter, esDueno);
+                aiCopilotService.chatStream(empresaId, message, emitter, esDueno, usuarioId);
             } catch (Exception e) {
                 log.error("[AI] stream copilot falló empresaId={}", empresaId, e);
                 Sentry.captureException(e);

@@ -51,15 +51,15 @@ class AiCopilotServiceChatStreamTest {
         when(aiQuotaService.reservar(7L)).thenReturn(AiQuotaService.ResultadoReserva.OK);
         when(syncChatService.claudeDisponible()).thenReturn(true);
         when(empresaRepository.findById(7L)).thenReturn(Optional.of(empresa));
-        when(syncChatService.completarConClaude(eq(7L), eq(empresa), eq("ventas de hoy"), isNull(), eq(false), eq(false)))
+        when(syncChatService.completarConClaude(eq(7L), eq(empresa), eq("ventas de hoy"), isNull(), eq(false), eq(false), isNull()))
             .thenReturn(new AiCopilotClaudeClient.ResultadoLoopClaude("Hoy ₡50.000", 10, 20, null));
         when(streamProcessor.startHeartbeat(emitter)).thenReturn(() -> { });
 
-        service.chatStream(7L, "ventas de hoy", emitter, false);
+        service.chatStream(7L, "ventas de hoy", emitter, false, null);
 
-        verify(syncChatService).completarConClaude(7L, empresa, "ventas de hoy", null, false, false);
+        verify(syncChatService).completarConClaude(7L, empresa, "ventas de hoy", null, false, false, null);
         verify(streamProcessor).streamText(emitter, "Hoy ₡50.000");
-        verify(messageStore).saveMsg(empresa, "assistant", "Hoy ₡50.000", 20);
+        verify(messageStore).saveMsg(empresa, null, "assistant", "Hoy ₡50.000", 20);
     }
 
     @Test
@@ -70,20 +70,20 @@ class AiCopilotServiceChatStreamTest {
         when(aiQuotaService.reservar(7L)).thenReturn(AiQuotaService.ResultadoReserva.OK);
         when(syncChatService.claudeDisponible()).thenReturn(true);
         when(empresaRepository.findById(7L)).thenReturn(Optional.of(empresa));
-        when(syncChatService.completarConClaude(eq(7L), eq(empresa), eq("ganancia"), isNull(), eq(false), eq(true)))
+        when(syncChatService.completarConClaude(eq(7L), eq(empresa), eq("ganancia"), isNull(), eq(false), eq(true), isNull()))
             .thenReturn(new AiCopilotClaudeClient.ResultadoLoopClaude("ok", 1, 2, null));
         when(streamProcessor.startHeartbeat(emitter)).thenReturn(() -> { });
 
-        service.chatStream(7L, "ganancia", emitter, true);
+        service.chatStream(7L, "ganancia", emitter, true, null);
 
-        verify(syncChatService).completarConClaude(7L, empresa, "ganancia", null, false, true);
+        verify(syncChatService).completarConClaude(7L, empresa, "ganancia", null, false, true, null);
     }
 
     @Test
     @DisplayName("Sin empresaId no consulta Claude ni la BD")
     void chatStream_sinTenant_noNpe() {
         SseEmitter emitter = new SseEmitter();
-        service.chatStream(null, "ventas de hoy", emitter, false);
+        service.chatStream(null, "ventas de hoy", emitter, false, null);
         verify(streamProcessor).sendError(emitter, "Seleccioná un negocio para usar el copilot.");
         verify(empresaRepository, org.mockito.Mockito.never()).findById(org.mockito.ArgumentMatchers.any());
     }
@@ -103,10 +103,10 @@ class AiCopilotServiceChatStreamTest {
         Empresa empresa = new Empresa();
         SseEmitter emitter = new SseEmitter();
         preparar(empresa, emitter);
-        when(syncChatService.completarConClaude(eq(7L), eq(empresa), eq("hola"), isNull(), eq(false), eq(false)))
+        when(syncChatService.completarConClaude(eq(7L), eq(empresa), eq("hola"), isNull(), eq(false), eq(false), isNull()))
             .thenReturn(null);
 
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.chatStream(7L, "hola", emitter, false))
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.chatStream(7L, "hola", emitter, false, null))
             .isInstanceOf(com.hotclick.exception.IntegracionExternaException.class);
 
         verify(aiQuotaService, org.mockito.Mockito.times(1)).devolverConsulta(7L);
@@ -119,28 +119,44 @@ class AiCopilotServiceChatStreamTest {
         Empresa empresa = new Empresa();
         SseEmitter emitter = new SseEmitter();
         preparar(empresa, emitter);
-        when(syncChatService.completarConClaude(eq(7L), eq(empresa), eq("hola"), isNull(), eq(false), eq(false)))
+        when(syncChatService.completarConClaude(eq(7L), eq(empresa), eq("hola"), isNull(), eq(false), eq(false), isNull()))
             .thenThrow(new java.io.IOException("connection reset"));
 
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.chatStream(7L, "hola", emitter, false))
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.chatStream(7L, "hola", emitter, false, null))
             .isInstanceOf(com.hotclick.exception.IntegracionExternaException.class);
 
         verify(aiQuotaService, org.mockito.Mockito.times(1)).devolverConsulta(7L);
     }
 
     @Test
-    @DisplayName("H4: respuesta sin texto → cuenta como sin respuesta y se devuelve")
-    void respuestaVacia_devuelveConsulta() throws Exception {
+    @DisplayName("H4: respuesta sin texto y sin tokens cobrados → se devuelve")
+    void respuestaVaciaSinTokens_devuelveConsulta() throws Exception {
         Empresa empresa = new Empresa();
         SseEmitter emitter = new SseEmitter();
         preparar(empresa, emitter);
-        when(syncChatService.completarConClaude(eq(7L), eq(empresa), eq("hola"), isNull(), eq(false), eq(false)))
-            .thenReturn(new AiCopilotClaudeClient.ResultadoLoopClaude("  ", 5, 0, null));
+        when(syncChatService.completarConClaude(eq(7L), eq(empresa), eq("hola"), isNull(), eq(false), eq(false), isNull()))
+            .thenReturn(new AiCopilotClaudeClient.ResultadoLoopClaude("  ", 0, 0, null));
 
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.chatStream(7L, "hola", emitter, false))
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.chatStream(7L, "hola", emitter, false, null))
             .isInstanceOf(com.hotclick.exception.IntegracionExternaException.class);
 
         verify(aiQuotaService).devolverConsulta(7L);
+    }
+
+    @Test
+    @DisplayName("B1: respuesta vacía pero con tokens ya cobrados → NO se devuelve y los tokens se registran")
+    void respuestaVaciaConTokens_noSeDevuelve() throws Exception {
+        Empresa empresa = new Empresa();
+        SseEmitter emitter = new SseEmitter();
+        preparar(empresa, emitter);
+        when(syncChatService.completarConClaude(eq(7L), eq(empresa), eq("hola"), isNull(), eq(false), eq(false), isNull()))
+            .thenReturn(new AiCopilotClaudeClient.ResultadoLoopClaude("  ", 5, 7, null));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.chatStream(7L, "hola", emitter, false, null))
+            .isInstanceOf(com.hotclick.exception.IntegracionExternaException.class);
+
+        verify(aiQuotaService, org.mockito.Mockito.never()).devolverConsulta(7L);
+        verify(aiQuotaService).actualizarTokens(eq(7L), org.mockito.ArgumentMatchers.any());
     }
 
     @Test
@@ -149,12 +165,12 @@ class AiCopilotServiceChatStreamTest {
         Empresa empresa = new Empresa();
         SseEmitter emitter = new SseEmitter();
         preparar(empresa, emitter);
-        when(syncChatService.completarConClaude(eq(7L), eq(empresa), eq("hola"), isNull(), eq(false), eq(false)))
+        when(syncChatService.completarConClaude(eq(7L), eq(empresa), eq("hola"), isNull(), eq(false), eq(false), isNull()))
             .thenReturn(new AiCopilotClaudeClient.ResultadoLoopClaude("Hola, listo", 5, 7, null));
         org.mockito.Mockito.lenient().doThrow(new IllegalStateException("bd"))
-            .when(messageStore).saveMsg(eq(empresa), eq("assistant"), org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyInt());
+            .when(messageStore).saveMsg(eq(empresa), isNull(), eq("assistant"), org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyInt());
 
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.chatStream(7L, "hola", emitter, false))
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.chatStream(7L, "hola", emitter, false, null))
             .isInstanceOf(com.hotclick.exception.IntegracionExternaException.class);
 
         verify(streamProcessor).streamText(emitter, "Hola, listo");
@@ -167,12 +183,12 @@ class AiCopilotServiceChatStreamTest {
         SseEmitter emitter = new SseEmitter();
         when(aiQuotaService.reservar(7L)).thenReturn(AiQuotaService.ResultadoReserva.SIN_PLAN);
 
-        service.chatStream(7L, "hola", emitter, false);
+        service.chatStream(7L, "hola", emitter, false, null);
 
         verify(streamProcessor).sendError(emitter, AiQuotaService.ResultadoReserva.SIN_PLAN.mensajeUsuario());
         verify(syncChatService, org.mockito.Mockito.never()).completarConClaude(
             org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString(),
-            org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyBoolean(), org.mockito.ArgumentMatchers.anyBoolean());
+            org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyBoolean(), org.mockito.ArgumentMatchers.anyBoolean(), org.mockito.ArgumentMatchers.any());
         verify(aiQuotaService, org.mockito.Mockito.never()).devolverConsulta(org.mockito.ArgumentMatchers.anyLong());
     }
 }

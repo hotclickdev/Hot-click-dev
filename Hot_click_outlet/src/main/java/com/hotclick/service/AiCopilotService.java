@@ -48,12 +48,12 @@ public class AiCopilotService {
         return syncChatService.claudeDisponible();
     }
 
-    public List<Map<String, Object>> getHistorial(Long empresaId) {
-        return historyService.getHistorial(empresaId);
+    public List<Map<String, Object>> getHistorial(Long empresaId, Long usuarioId, boolean esDueno) {
+        return historyService.getHistorial(empresaId, usuarioId, esDueno);
     }
 
-    public void limpiarHistorial(Long empresaId) {
-        historyService.limpiarHistorial(empresaId);
+    public void limpiarHistorial(Long empresaId, Long usuarioId, boolean esDueno) {
+        historyService.limpiarHistorial(empresaId, usuarioId, esDueno);
     }
 
     public List<Map<String, Object>> getProductosSinVentaAccionables(Long empresaId) {
@@ -70,7 +70,7 @@ public class AiCopilotService {
 
     /** Panel admin y resumen ejecutivo: Claude + tools de consulta, respuesta por SSE. */
     @CircuitBreaker(name = "claude", fallbackMethod = "chatStreamFallback")
-    public void chatStream(Long empresaId, String userMessage, SseEmitter emitter, boolean esDueno) {
+    public void chatStream(Long empresaId, String userMessage, SseEmitter emitter, boolean esDueno, Long usuarioId) {
         Long tenantId = TenantContext.get();
         if (empresaId == null) {
             streamProcessor.sendError(emitter, "Seleccioná un negocio para usar el copilot.");
@@ -86,17 +86,17 @@ public class AiCopilotService {
         ReservaConsultaIa consulta = new ReservaConsultaIa(aiQuotaService, empresaId);
 
         Empresa empresa = empresaRepository.findById(empresaId).orElse(null);
-        messageStore.saveMsg(empresa, "user", userMessage, 0);
+        messageStore.saveMsg(empresa, usuarioId, "user", userMessage, 0);
 
         try (AutoCloseable ignored = streamProcessor.startHeartbeat(emitter)) {
             if (!isEnabled()) {
                 streamProcessor.streamMock(emitter,
                     "*(modo desarrollo — configura ANTHROPIC_API_KEY para respuestas reales)*\n\n"
                         + "Hola, soy tu copilot de HOTCLICK. ¿En qué te puedo ayudar con tu negocio?");
-                messageStore.saveMsg(empresa, "assistant", "Mock response", 0);
+                messageStore.saveMsg(empresa, usuarioId, "assistant", "Mock response", 0);
                 return;
             }
-            emitirRespuestaClaude(empresaId, empresa, userMessage, emitter, tenantId, esDueno, consulta);
+            emitirRespuestaClaude(empresaId, empresa, userMessage, emitter, tenantId, esDueno, usuarioId, consulta);
         } catch (IntegracionExternaException e) {
             consulta.devolver();
             throw e;
@@ -110,13 +110,18 @@ public class AiCopilotService {
 
     private void emitirRespuestaClaude(Long empresaId, Empresa empresa, String userMessage,
                                        SseEmitter emitter, Long tenantId, boolean esDueno,
-                                       ReservaConsultaIa consulta) {
+                                       Long usuarioId, ReservaConsultaIa consulta) {
         try {
             // Panel web: sin tools de mutación (no hay botones de confirmar como en Telegram).
             // esDueno lo calcula el controller en el hilo del request (rol real, nunca del cliente).
             AiCopilotClaudeClient.ResultadoLoopClaude loop =
-                syncChatService.completarConClaude(empresaId, empresa, userMessage, null, false, esDueno);
+                syncChatService.completarConClaude(empresaId, empresa, userMessage, null, false, esDueno, usuarioId);
             if (loop == null || loop.texto() == null || loop.texto().isBlank()) {
+                if (AiCopilotSyncChatService.cobrada(loop)) {
+                    // Respondió vacío pero los tokens ya se pagaron: no se devuelve (B1 PR #949).
+                    consulta.marcarEntregada();
+                    aiQuotaService.actualizarTokens(empresaId, loop.uso());
+                }
                 throw new IntegracionExternaException("claude-api",
                     IntegracionExternaException.Tipo.IO_ERROR, tenantId,
                     "Claude no respondió", null);
@@ -126,7 +131,7 @@ public class AiCopilotService {
                 AiCopilotTextoRespuesta.normalizar(loop.texto(), AiCopilotTextoRespuesta.MAX_CHARS));
             streamProcessor.streamText(emitter, texto);
             consulta.marcarEntregada();
-            messageStore.saveMsg(empresa, "assistant", texto, loop.tokensOut());
+            messageStore.saveMsg(empresa, usuarioId, "assistant", texto, loop.tokensOut());
             aiQuotaService.actualizarTokens(empresaId, loop.uso());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -159,8 +164,8 @@ public class AiCopilotService {
 
     public ChatConAccionesResultado chatSyncConAcciones(Long empresaId, String userMessage,
                                                          String nombreUsuario, boolean puedeGestionar,
-                                                         boolean esDueno) {
-        return syncChatService.chatSyncConAcciones(empresaId, userMessage, nombreUsuario, puedeGestionar, esDueno);
+                                                         boolean esDueno, Long usuarioId) {
+        return syncChatService.chatSyncConAcciones(empresaId, userMessage, nombreUsuario, puedeGestionar, esDueno, usuarioId);
     }
 
     public String crossSellCliente(Long empresaId, Long clienteId) {
@@ -170,7 +175,7 @@ public class AiCopilotService {
 
     /** Resilience4j exige el fallback en la misma clase que {@link #chatStream}. */
     @SuppressWarnings("unused")
-    private void chatStreamFallback(Long empresaId, String userMessage, SseEmitter emitter, boolean esDueno, Throwable t) {
+    private void chatStreamFallback(Long empresaId, String userMessage, SseEmitter emitter, boolean esDueno, Long usuarioId, Throwable t) {
         streamProcessor.chatStreamFallback(empresaId, userMessage, emitter, t);
     }
 }

@@ -73,10 +73,10 @@ class AiCopilotSyncChatDevolucionTest {
     @Test
     @DisplayName("H4: el proveedor falla (null) → devuelve null para el fallback de Telegram y devuelve la consulta")
     void proveedorFalla() throws Exception {
-        when(mensajes.findByEmpresaIdOrderByFechaCreacionDescIdDesc(eq(1L), any())).thenReturn(new ArrayList<>());
+        when(mensajes.recientesDelUsuario(eq(1L), eq(5L), anyBoolean(), any())).thenReturn(new ArrayList<>());
         when(claude.ejecutarLoopClaude(anyLong(), anyString(), any(), any(), anyBoolean())).thenReturn(null);
 
-        assertThat(svc.chatSyncConAcciones(1L, "hola", "Ana", false, false)).isNull();
+        assertThat(svc.chatSyncConAcciones(1L, "hola", "Ana", false, false, 5L)).isNull();
 
         verify(cuota).devolverConsulta(1L);
     }
@@ -84,23 +84,40 @@ class AiCopilotSyncChatDevolucionTest {
     @Test
     @DisplayName("H4: excepción (conexión cortada) → null y se devuelve la consulta")
     void excepcion() throws Exception {
-        when(mensajes.findByEmpresaIdOrderByFechaCreacionDescIdDesc(eq(1L), any())).thenReturn(new ArrayList<>());
+        when(mensajes.recientesDelUsuario(eq(1L), eq(5L), anyBoolean(), any())).thenReturn(new ArrayList<>());
         when(claude.ejecutarLoopClaude(anyLong(), anyString(), any(), any(), anyBoolean()))
             .thenThrow(new java.io.IOException("connection reset"));
 
-        assertThat(svc.chatSyncConAcciones(1L, "hola", "Ana", false, false)).isNull();
+        assertThat(svc.chatSyncConAcciones(1L, "hola", "Ana", false, false, 5L)).isNull();
 
         verify(cuota).devolverConsulta(1L);
     }
 
     @Test
+    @DisplayName("B1: texto vacío sin tokens cobrados → se devuelve; vacío con tokens cobrados → NO se devuelve")
+    void vacioSegunTokens() throws Exception {
+        when(mensajes.recientesDelUsuario(eq(1L), eq(5L), anyBoolean(), any())).thenReturn(new ArrayList<>());
+        when(claude.ejecutarLoopClaude(anyLong(), anyString(), any(), any(), anyBoolean()))
+            .thenReturn(new AiCopilotClaudeClient.ResultadoLoopClaude(" ", 0, 0, null));
+        assertThat(svc.chatSyncConAcciones(1L, "hola", "Ana", false, false, 5L)).isNull();
+        verify(cuota).devolverConsulta(1L);
+
+        org.mockito.Mockito.clearInvocations(cuota);
+        when(cuota.reservar(1L)).thenReturn(AiQuotaService.ResultadoReserva.OK);
+        when(claude.ejecutarLoopClaude(anyLong(), anyString(), any(), any(), anyBoolean()))
+            .thenReturn(new AiCopilotClaudeClient.ResultadoLoopClaude(" ", 40, 12, null));
+        assertThat(svc.chatSyncConAcciones(1L, "hola", "Ana", false, false, 5L)).isNull();
+        verify(cuota, never()).devolverConsulta(anyLong());
+    }
+
+    @Test
     @DisplayName("H4: respuesta correcta → no se devuelve nada")
     void respuestaOk() throws Exception {
-        when(mensajes.findByEmpresaIdOrderByFechaCreacionDescIdDesc(eq(1L), any())).thenReturn(new ArrayList<>());
+        when(mensajes.recientesDelUsuario(eq(1L), eq(5L), anyBoolean(), any())).thenReturn(new ArrayList<>());
         when(claude.ejecutarLoopClaude(anyLong(), anyString(), any(), any(), anyBoolean()))
             .thenReturn(new AiCopilotClaudeClient.ResultadoLoopClaude("Vendiste ₡10.000", 3, 4, null));
 
-        ChatConAccionesResultado r = svc.chatSyncConAcciones(1L, "ventas", "Ana", false, false);
+        ChatConAccionesResultado r = svc.chatSyncConAcciones(1L, "ventas", "Ana", false, false, 5L);
 
         assertThat(r.texto()).isEqualTo("Vendiste ₡10.000");
         verify(cuota, never()).devolverConsulta(anyLong());
@@ -111,7 +128,7 @@ class AiCopilotSyncChatDevolucionTest {
     void topeDiario() throws Exception {
         when(cuota.reservar(1L)).thenReturn(AiQuotaService.ResultadoReserva.TOPE_DIARIO);
 
-        ChatConAccionesResultado r = svc.chatSyncConAcciones(1L, "ventas", "Ana", false, false);
+        ChatConAccionesResultado r = svc.chatSyncConAcciones(1L, "ventas", "Ana", false, false, 5L);
 
         assertThat(r.texto()).contains("tope diario").contains("/menu");
         verify(claude, never()).ejecutarLoopClaude(anyLong(), anyString(), any(), any(), anyBoolean());
@@ -121,12 +138,12 @@ class AiCopilotSyncChatDevolucionTest {
     @DisplayName("H3: Telegram arma el historial con los ÚLTIMOS mensajes y sin duplicar el recién guardado")
     void historialReciente() throws Exception {
         // nuevo → viejo: p3 (recién guardado), r2, p2, r1, p1
-        when(mensajes.findByEmpresaIdOrderByFechaCreacionDescIdDesc(eq(1L), any())).thenReturn(new ArrayList<>(List.of(
+        when(mensajes.recientesDelUsuario(eq(1L), eq(5L), anyBoolean(), any())).thenReturn(new ArrayList<>(List.of(
             msg("user", "p3"), msg("assistant", "r2"), msg("user", "p2"), msg("assistant", "r1"), msg("user", "p1"))));
         when(claude.ejecutarLoopClaude(anyLong(), anyString(), any(), any(), anyBoolean()))
             .thenReturn(new AiCopilotClaudeClient.ResultadoLoopClaude("ok", 1, 1, null));
 
-        svc.chatSyncConAcciones(1L, "p3", "Ana", false, false);
+        svc.chatSyncConAcciones(1L, "p3", "Ana", false, false, 5L);
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<Map<String, Object>>> enviados = ArgumentCaptor.forClass(List.class);

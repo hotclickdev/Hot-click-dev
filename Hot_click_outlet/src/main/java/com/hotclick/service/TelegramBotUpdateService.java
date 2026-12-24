@@ -60,10 +60,10 @@ public class TelegramBotUpdateService {
      */
     @org.springframework.scheduling.annotation.Async
     public void responderConIa(Long chatId, Long empresaId, String texto, String nombreUsuario, boolean puedeGestionar,
-                             boolean esDueno) {
+                             boolean esDueno, Long usuarioId) {
         try {
             AiCopilotService.ChatConAccionesResultado resultado =
-                aiCopilotService.chatSyncConAcciones(empresaId, texto, nombreUsuario, puedeGestionar, esDueno);
+                aiCopilotService.chatSyncConAcciones(empresaId, texto, nombreUsuario, puedeGestionar, esDueno, usuarioId);
             if (resultado != null) {
                 boolean hayAccionPendiente = resultado.accionPropuesta() != null;
                 bot.enviarMensajeIa(chatId, resultado.texto(), hayAccionPendiente ? null : menuBuilder.tecladoRespuestaIa());
