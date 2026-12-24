@@ -100,7 +100,7 @@ test.describe('pestañas del inicio', () => {
       const cajaPestanas = await pestanas(page).boundingBox()
       expect(cajaHero!.y).toBeLessThan(cajaPestanas!.y)
     }
-    await page.goto('/productos')
+    await page.goto('/productos?q=producto')
     await expect(page.locator('section[aria-labelledby="hero-titulo"]')).toHaveCount(0)
   })
 

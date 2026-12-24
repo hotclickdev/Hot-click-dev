@@ -1,0 +1,1 @@
+var e=`/buscar/foto`,t=`/categorias`;function n(e){return`/categoria/${encodeURIComponent(e)}`}var r=`hotclick`;export{n as i,t as n,r,e as t};

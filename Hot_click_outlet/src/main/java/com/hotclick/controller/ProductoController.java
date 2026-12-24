@@ -30,7 +30,9 @@ public class ProductoController {
     @GetMapping
     public ResponseEntity<ResponseDTO> listarProductos(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String categoria) {
+        if (categoria != null) return catalogHandler.listarPorCategoria(categoria, page, size);
         return catalogHandler.listarProductos(page, size);
     }
 

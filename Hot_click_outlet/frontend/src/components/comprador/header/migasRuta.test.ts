@@ -24,13 +24,23 @@ describe('migasDeRuta', () => {
     expect(migasDeRuta('/productos/9', '', etiquetas, {
       actual: 'Taza',
       categoriaNombre: 'Cocina',
-      categoriaId: 4,
+      categoriaSlug: 'cocina',
     })).toEqual([
       { etiqueta: 'inicio', to: '/' },
-      { etiqueta: 'catalogo', to: '/productos' },
-      { etiqueta: 'Cocina', to: '/productos?cat=4' },
+      { etiqueta: 'categorias', to: '/categorias' },
+      { etiqueta: 'Cocina', to: '/categoria/cocina' },
       { etiqueta: 'Taza' },
     ])
+  })
+
+  it('la página de una categoría cuelga de Categorías', () => {
+    const migas = migasDeRuta('/categoria/cocina', '', etiquetas, { actual: 'Cocina' })
+    expect(migas).toEqual([
+      { etiqueta: 'inicio', to: '/' },
+      { etiqueta: 'categorias', to: '/categorias' },
+      { etiqueta: 'Cocina' },
+    ])
+    expect(destinoAlVolver(migas)).toBe('/categorias')
   })
 
   it('arma el perfil del negocio y sus subpantallas', () => {
@@ -61,7 +71,7 @@ describe('migasDeRuta', () => {
 
   it('usa la búsqueda como última miga del catálogo', () => {
     expect(migasDeRuta('/productos', '?search=taza', etiquetas).map((m) => m.etiqueta)).toEqual(['inicio', 'catalogo', 'taza'])
-    expect(migasDeRuta('/productos', '?search=taza', etiquetas)[1]).toEqual({ etiqueta: 'catalogo', to: '/productos' })
+    expect(migasDeRuta('/productos', '?search=taza', etiquetas)[1]).toEqual({ etiqueta: 'catalogo', to: '/categorias' })
   })
 
   it('el listado general enlaza Catálogo con la pantalla de categorías', () => {

@@ -156,7 +156,7 @@ export function useSearchPanel() {
     const trimmed = recortarConsulta(query)
     if (trimmed) saveRecent(trimmed)
     close()
-    navigate(trimmed ? `/productos?search=${encodeURIComponent(trimmed)}` : '/productos')
+    navigate(trimmed ? `/productos?search=${encodeURIComponent(trimmed)}` : '/categorias')
   }
 
   const clearRecent = () => {

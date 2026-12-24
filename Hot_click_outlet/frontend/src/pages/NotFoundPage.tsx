@@ -18,7 +18,7 @@ export default function NotFoundPage() {
 
   const accesos = [
     { to: '/', texto: t('estadosComprador.irInicio'), icono: <Icono18 src={ICONOS_ESTADOS.accesoInicio} /> },
-    { to: '/productos', texto: t('estadosComprador.verCategorias'), icono: <Icono18 src={ICONOS_ESTADOS.accesoCategorias} /> },
+    { to: '/categorias', texto: t('estadosComprador.verCategorias'), icono: <Icono18 src={ICONOS_ESTADOS.accesoCategorias} /> },
     { to: '/mis-pedidos', texto: t('estadosComprador.misPedidos'), icono: <Icono18 src={ICONOS_ESTADOS.accesoPedidos} /> },
     { to: '/ayuda', texto: t('estadosComprador.ayudaContacto'), icono: <Icono18 src={ICONOS_ESTADOS.accesoAyuda} /> },
   ]

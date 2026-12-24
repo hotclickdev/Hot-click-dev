@@ -17,7 +17,7 @@ export function useCategoriasCatalogo(): { categorias: CategoriaConProductos[]; 
   })
   const nombreCategoria = useNombreCategoria()
   const categorias = useMemo(
-    () => (data ?? []).map((c) => ({ ...c, nombre: nombreCategoria(c.nombre) })),
+    () => (data ?? []).map((c) => ({ ...c, nombreOriginal: c.nombre, nombre: nombreCategoria(c.nombre) })),
     [data, nombreCategoria],
   )
   return { categorias, cargando: isLoading }

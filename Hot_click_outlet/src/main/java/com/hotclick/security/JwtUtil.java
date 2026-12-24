@@ -1,6 +1,8 @@
 package com.hotclick.security;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.CompressionException;
+import io.jsonwebtoken.MalformedJwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
@@ -50,9 +52,25 @@ public class JwtUtil {
         return claimsResolver.apply(extractAllClaims(token));
     }
 
+    /** Longitud máxima aceptada de un token; los emitidos por HotClick miden una fracción de esto. */
+    static final int MAX_TOKEN_CHARS = 8192;
+
     private Claims extractAllClaims(String token) {
+        if (token == null) {
+            throw new IllegalArgumentException("Token requerido");
+        }
+        if (token.length() > MAX_TOKEN_CHARS) {
+            throw new MalformedJwtException("Token fuera del tamaño permitido");
+        }
         return Jwts.parserBuilder()
                 .setSigningKey(getSigningKey())
+                // HotClick no emite tokens con la cabecera de compresión: se rechaza antes de procesar el cuerpo.
+                .setCompressionCodecResolver(header -> {
+                    if (header.getCompressionAlgorithm() != null) {
+                        throw new CompressionException("Token con formato no admitido");
+                    }
+                    return null;
+                })
                 .build()
                 .parseClaimsJws(token)
                 .getBody();

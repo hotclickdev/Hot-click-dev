@@ -1,4 +1,4 @@
-import { RUTA_CATEGORIAS } from '@/pages/buscar/rutasBuscar'
+import { RUTA_CATEGORIAS, rutaCategoria } from '@/pages/buscar/rutasBuscar'
 import { RUTA_TODAS_LAS_TIENDAS } from '@/pages/home/inicio/destinosInicio'
 
 export type Miga = { etiqueta: string; to?: string }
@@ -6,7 +6,8 @@ export type Miga = { etiqueta: string; to?: string }
 export type ExtraMigas = {
   actual?: string
   categoriaNombre?: string
-  categoriaId?: number | string | null
+  /** Slug de la categoría del producto: su miga enlaza a /categoria/:slug. */
+  categoriaSlug?: string
   nombreTienda?: string
 }
 
@@ -134,12 +135,13 @@ function pasosTienda(etiquetas: EtiquetasMigas, nombre: string, perfil: string, 
 
 function migasCatalogo(pathname: string, params: URLSearchParams, etiquetas: EtiquetasMigas, extra: ExtraMigas): Miga[] | null {
   if (pathname === '/productos') return migasListado(params, etiquetas, extra)
+  if (/^\/categoria\/[^/]+$/.test(pathname)) {
+    return resolver([inicio(), { clave: 'categorias', to: RUTA_CATEGORIAS }, { clave: 'categoria' }], etiquetas)
+  }
   if (!/^\/productos\/[^/]+$/.test(pathname)) return null
-  const migas = resolver([inicio(), { clave: 'catalogo', to: '/productos' }], etiquetas)
+  const migas = resolver([inicio(), { clave: 'categorias', to: RUTA_CATEGORIAS }], etiquetas)
   if (extra.categoriaNombre) {
-    const to = extra.categoriaId != null && extra.categoriaId !== ''
-      ? `/productos?cat=${encodeURIComponent(String(extra.categoriaId))}`
-      : undefined
+    const to = extra.categoriaSlug ? rutaCategoria(extra.categoriaSlug) : undefined
     migas.push(to ? { etiqueta: extra.categoriaNombre, to } : { etiqueta: extra.categoriaNombre })
   }
   migas.push({ etiqueta: etiquetas.producto })
@@ -149,10 +151,10 @@ function migasCatalogo(pathname: string, params: URLSearchParams, etiquetas: Eti
 function migasListado(params: URLSearchParams, etiquetas: EtiquetasMigas, extra: ExtraMigas): Miga[] {
   const busqueda = params.get('search')
   if (busqueda) {
-    return resolver([inicio(), { clave: 'catalogo', to: '/productos' }], etiquetas).concat([{ etiqueta: busqueda }])
+    return resolver([inicio(), { clave: 'catalogo', to: RUTA_CATEGORIAS }], etiquetas).concat([{ etiqueta: busqueda }])
   }
   if (params.get('cat') || extra.categoriaNombre) {
-    return resolver([inicio(), { clave: 'catalogo', to: '/productos' }], etiquetas)
+    return resolver([inicio(), { clave: 'catalogo', to: RUTA_CATEGORIAS }], etiquetas)
       .concat([{ etiqueta: extra.categoriaNombre || etiquetas.categoria }])
   }
   return resolver([inicio(), { clave: 'catalogo', to: RUTA_CATEGORIAS }], etiquetas)

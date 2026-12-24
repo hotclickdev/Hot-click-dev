@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
+Allow: /categorias
+Allow: /categoria/
 Allow: /productos
 Allow: /productos/
 Allow: /nosotros

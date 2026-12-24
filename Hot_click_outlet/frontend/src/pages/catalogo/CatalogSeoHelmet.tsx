@@ -6,52 +6,40 @@ import type { Producto } from '@/types/producto'
 import type { CatalogMarca } from './catalogoTipos'
 
 type SeoArgs = {
-  activeCatName?: string | null
   activeMarcaName?: string | null
   productsLength: number
   t: (key: string, opts?: Record<string, string | number>) => string
 }
 
-function tituloSeo({ activeCatName, activeMarcaName, t }: SeoArgs) {
-  if (activeCatName) return t('products.seoTitleCat', { name: activeCatName })
+function tituloSeo({ activeMarcaName, t }: SeoArgs) {
   if (activeMarcaName) return t('products.seoTitleBrand', { name: activeMarcaName })
   return t('products.seoTitleDefault')
 }
 
-function descripcionSeo({
-  activeCatName, activeMarcaName, productsLength, t,
-}: SeoArgs) {
-  if (activeCatName) return t('products.seoDescCat', { name: activeCatName })
+function descripcionSeo({ activeMarcaName, productsLength, t }: SeoArgs) {
   if (activeMarcaName) return t('products.seoDescBrand', { name: activeMarcaName })
   if (productsLength > 0) return t('products.seoDescDefault', { count: productsLength })
   return t('products.seoDescDefaultEmpty')
 }
 
+/** Solo la página de una marca se indexa: las búsquedas y las combinaciones de filtros llevan noindex. */
 export default function CatalogSeoHelmet({
-  activeCatName, marcas, marcasFilter, hasFilters, category, products,
-  categorySlug, sectorIndexable = false, soloCategoria = false,
+  marcas, marcasFilter, search, category, products,
 }: {
-  activeCatName?: string | null
   marcas: CatalogMarca[]
   marcasFilter: Set<string>
-  hasFilters: boolean
+  search: string
   category: string
   products: Producto[]
-  categorySlug?: string | null
-  sectorIndexable?: boolean
-  soloCategoria?: boolean
 }) {
   const { t } = useTranslation()
-  const activeMarcaName = marcasFilter.size === 1
-    ? marcas.find(m => String(m.id) === [...marcasFilter][0])?.nombreMarca
-    : null
-  const seoArgs: SeoArgs = {
-    activeCatName, activeMarcaName, productsLength: products.length, t,
-  }
+  const marcaUnica = marcasFilter.size === 1 && !search.trim() && !category ? [...marcasFilter][0] : null
+  const activeMarcaName = marcaUnica ? marcas.find(m => String(m.id) === marcaUnica)?.nombreMarca : null
+  const seoArgs: SeoArgs = { activeMarcaName, productsLength: products.length, t }
   const seoTitle = tituloSeo(seoArgs)
   const seoDesc = descripcionSeo(seoArgs)
-  const canonicalUrl = hrefCanonicalCatalogo(soloCategoria, categorySlug ?? undefined, sectorIndexable)
-  const shouldNoIndex = hasFilters && (marcasFilter.size > 1 || (marcasFilter.size > 0 && !!category))
+  const canonicalUrl = hrefCanonicalCatalogo(marcaUnica)
+  const shouldNoIndex = marcaUnica === null
 
   return (
     <Helmet>

@@ -152,7 +152,7 @@ describe('ocasiones', () => {
     expect(html.match(/href="\/productos\?ocasion=/g)).toHaveLength(12)
     expect(html).toContain('Ver las 12')
     expect(rutaOcasion('para-mama')).toBe('/productos?ocasion=para-mama')
-    expect(rutaCategoriaInicio(7)).toBe('/productos?cat=7')
+    expect(rutaCategoriaInicio('velas-y-aromas')).toBe('/categoria/velas-y-aromas')
   })
 })
 

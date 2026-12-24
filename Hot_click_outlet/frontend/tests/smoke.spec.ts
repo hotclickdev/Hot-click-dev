@@ -115,13 +115,13 @@ test.describe('Smoke público', () => {
     guards.assertClean()
   })
 
-  test('Catálogo /productos renderiza UI', async ({ page }) => {
+  test('Catálogo /productos lleva a las categorías', async ({ page }) => {
     const guards = attachGuards(page)
     await page.goto('/productos', { waitUntil: 'domcontentloaded' })
     await cerrarOverlays(page)
     await assertNotBlank(page)
     await expect(
-      page.getByRole('heading', { name: /Todos los productos/i }).or(page.getByText(/Catálogo|Cargando productos|No se encontraron productos|Emprendimientos|Buscar productos|Shop/i)).first(),
+      page.getByRole('heading', { level: 1, name: /Categorías/i }).first(),
     ).toBeVisible({ timeout: 20_000 })
     await assertSinSkusMock(page)
     guards.assertClean()
@@ -129,9 +129,9 @@ test.describe('Smoke público', () => {
 
   test('Catálogo con stock permite agregar al carrito y abrir checkout', async ({ page }) => {
     const guards = attachGuards(page)
-    await page.goto('/productos', { waitUntil: 'domcontentloaded' })
+    await page.goto('/productos?q=caf%C3%A9', { waitUntil: 'domcontentloaded' })
     await cerrarOverlays(page)
-    const vacio = page.getByText('No se encontraron productos')
+    const vacio = page.getByText(/No se encontraron productos|No encontramos/).first()
     const cafe = page.getByRole('heading', { name: 'Café de especialidad 250g' })
     await expect(vacio.or(cafe).or(page.getByRole('heading', { level: 3 })).first()).toBeVisible({ timeout: 20_000 })
     if (await vacio.isVisible().catch(() => false)) {
@@ -163,7 +163,7 @@ test.describe('Smoke público', () => {
   test('Prototipo visitante redirige al marketplace real, sin SKUs mock', async ({ page }) => {
     const guards = attachGuards(page)
     await page.goto('/prototipo/visitante/shop', { waitUntil: 'domcontentloaded' })
-    await expect(page).toHaveURL(/\/productos$/)
+    await expect(page).toHaveURL(/\/categorias$/)
     await cerrarOverlays(page)
     await assertNotBlank(page)
     await assertSinSkusMock(page)
@@ -177,7 +177,7 @@ test.describe('Smoke público', () => {
     await assertSinSkusMock(page)
 
     await page.goto('/prototipo/visitante/negocio/qa2', { waitUntil: 'domcontentloaded' })
-    await expect(page).toHaveURL(/\/productos$/)
+    await expect(page).toHaveURL(/\/categorias$/)
     await assertSinSkusMock(page)
 
     await page.goto('/prototipo/visitante/favoritos', { waitUntil: 'domcontentloaded' })

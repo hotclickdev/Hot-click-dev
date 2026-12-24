@@ -202,4 +202,73 @@ class JwtUtilTest {
         String token = jwtUtil.generateToken(EMAIL, 1L, "ADMIN");
         assertThat(jwtUtil.isImpersonationToken(token)).isFalse();
     }
+
+    // ── endurecimiento del parseo ────────────────────────────────────────────
+
+    private static String b64(byte[] b) {
+        return java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(b);
+    }
+
+    private static String tokenConCabecera(String cabeceraJson, byte[] payload) {
+        return b64(cabeceraJson.getBytes(java.nio.charset.StandardCharsets.UTF_8)) + "."
+            + b64(payload) + "." + b64(new byte[32]);
+    }
+
+    private static byte[] deflate(byte[] in) throws Exception {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.DeflaterOutputStream d = new java.util.zip.DeflaterOutputStream(out)) {
+            d.write(in);
+        }
+        return out.toByteArray();
+    }
+
+    @Test
+    @DisplayName("token con cabecera de compresión se rechaza")
+    void tokenConZip_seRechaza() throws Exception {
+        byte[] payload = deflate("{\"sub\":\"x\"}".getBytes());
+        String token = tokenConCabecera("{\"alg\":\"HS256\",\"zip\":\"DEF\"}", payload);
+        assertThatThrownBy(() -> jwtUtil.extractUsername(token))
+            .isInstanceOf(io.jsonwebtoken.JwtException.class);
+        assertThat(jwtUtil.isTempToken(token)).isFalse();
+    }
+
+    @Test
+    @DisplayName("token con la clave de compresión escapada también se rechaza antes de descomprimir")
+    void tokenConZipEscapado_seRechaza() throws Exception {
+        byte[] payload = deflate("{\"sub\":\"x\"}".getBytes());
+        String token = tokenConCabecera("{\"alg\":\"HS256\",\"\\u007aip\":\"DEF\"}", payload);
+        assertThatThrownBy(() -> jwtUtil.extractUsername(token))
+            .isInstanceOf(io.jsonwebtoken.CompressionException.class);
+    }
+
+    @Test
+    @DisplayName("token de más de 8192 caracteres se rechaza")
+    void tokenLargo_seRechaza() {
+        String token = "a".repeat(JwtUtil.MAX_TOKEN_CHARS + 1);
+        assertThatThrownBy(() -> jwtUtil.extractUsername(token))
+            .isInstanceOf(io.jsonwebtoken.MalformedJwtException.class);
+    }
+
+    @Test
+    @DisplayName("token nulo → IllegalArgumentException (igual que antes)")
+    void tokenNulo_seRechaza() {
+        assertThatThrownBy(() -> jwtUtil.extractUsername(null))
+            .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("token HS256 emitido con la API vigente (sin zip) sigue válido")
+    void tokenEmitidoAntes_siguePasando() {
+        String token = io.jsonwebtoken.Jwts.builder()
+            .setSubject(EMAIL)
+            .claim("userId", 7L)
+            .setIssuedAt(new java.util.Date())
+            .setExpiration(new java.util.Date(System.currentTimeMillis() + 60_000))
+            .signWith(io.jsonwebtoken.security.Keys.hmacShaKeyFor(SECRET.getBytes()),
+                io.jsonwebtoken.SignatureAlgorithm.HS256)
+            .compact();
+        assertThat(jwtUtil.extractUsername(token)).isEqualTo(EMAIL);
+        assertThat(jwtUtil.extractUserId(token)).isEqualTo(7L);
+        assertThat(jwtUtil.validateToken(token, EMAIL)).isTrue();
+    }
 }

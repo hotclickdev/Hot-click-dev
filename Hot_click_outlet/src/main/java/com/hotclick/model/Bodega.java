@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 @Entity
+@org.hibernate.annotations.BatchSize(size = 50)
 @Table(name = "hot_click_bodega_tb")
 public class Bodega extends BaseEntity {
 

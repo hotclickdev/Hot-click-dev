@@ -28,7 +28,7 @@ export default function WishlistPage() {
             icono={<IconoCorazon />}
             titulo={t('favoritos.vacioTitulo')}
             texto={t('favoritos.vacioTexto')}
-            accion={{ texto: t('favoritos.explorar'), onClick: () => navigate('/productos') }}
+            accion={{ texto: t('favoritos.explorar'), onClick: () => navigate('/categorias') }}
           >
             <p className="flex items-center gap-[10px] rounded-[12px] bg-hc-blue-50 px-[14px] py-3 text-left text-[13px] leading-[18px] text-hc-blue-600">
               <IconoFigma src={ICONOS_COMPRADOR.consultaDestello} size={18} className="shrink-0" />

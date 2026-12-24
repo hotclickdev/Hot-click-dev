@@ -83,14 +83,14 @@ test.describe('Carrito por paquetes (Figma 28:989, 30:2268, 51:1820)', () => {
     const ver = page.getByRole('link', { name: 'Ver productos' })
     await expect(ver).toBeVisible()
     await ver.click()
-    await expect(page).toHaveURL(/\/productos/)
+    await expect(page).toHaveURL(/\/categorias$/)
   })
 
   test('en el catálogo, Ver pedido abre /carrito', async ({ page }) => {
     await mockApis(page)
     await seedPedido(page)
     await page.setViewportSize({ width: 1280, height: 800 })
-    await page.goto('/productos', { waitUntil: 'domcontentloaded' })
+    await page.goto('/productos?q=mouse', { waitUntil: 'domcontentloaded' })
 
     await page.getByRole('link', { name: /Ver pedido/ }).or(page.getByRole('button', { name: /Ver pedido/ })).first().click()
     await expect(page).toHaveURL(/\/carrito/)

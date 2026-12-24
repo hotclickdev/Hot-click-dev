@@ -57,6 +57,8 @@ En la columna "¿Podría hacer falta?":
 | Números de bloque en Marcas | `pages/home/marcasV2/NumeroBloque.tsx` | Numeraba cada sección (1, 2, 3…) | feat/inicio-reorden (23-dic-2026) | No. Con el orden nuevo ya no hay pasos que numerar |
 | Buscador de tiendas, Colecciones y mapa en la pestaña Marcas | `pages/home/marcasV2/VistaMarcas.tsx` | Mostraba el directorio completo en el inicio | feat/inicio-reorden (23-dic-2026) | No se borró: se movió a Explorar (`marcasV2/BloqueTiendas.tsx`, `/?vista=explorar#tiendas`) |
 | Envío automático al abrir el chat con texto | `components/ai/aiChat/useAiChat.ts` (`autoQuery`, `enviarDirecto`) | Mandaba la sugerencia al asistente sin que la persona la confirmara | feat/inicio-reorden (23-dic-2026) | No (pedido del dueño). Ahora el texto queda escrito y la persona pulsa enviar |
+| Catálogo mezclado de `/productos` ("Todos los productos") y las casillas "Categoría" al entrar a una categoría | `pages/ProductsPage.tsx`, `pages/catalogo/*` | Mostraba los productos de todas las categorías juntos; `?cat=` / `?categoria=` filtraban con casillas. La vista agrupada con "Ver más" (`CategoryRowsView`) queda en el código, pero sin entrada | feat/categoria-paginas (23-dic-2026) | No (pedido del dueño). Cada categoría tiene su página `/categoria/:slug`, derivada de `5:39`, `43:1531`, `28:839` y `30:1824`. `/productos` queda para búsquedas y marcas; lo demás redirige |
+| `useSlugsSector` | `pages/seo/useSlugsSector.ts` | Traducía categorías a `/comprar/:slug` para el canonical del catálogo | feat/categoria-paginas (23-dic-2026) | No. El canonical de una categoría es su propia página |
 
 ## Hace falta agregar (Figma lo pide y el sistema no lo tiene)
 

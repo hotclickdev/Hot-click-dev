@@ -4,9 +4,9 @@ import { rutaCategoria } from '@/components/comprador/header/useHeaderComprador'
 export const ANCLA_TIENDAS = 'tiendas'
 export const RUTA_TODAS_LAS_TIENDAS = `/?vista=explorar#${ANCLA_TIENDAS}`
 
-/** Destino de cada tarjeta de categoría: el catálogo ya filtrado por ella (`/categoria/:slug` aún no existe). */
-export function rutaCategoriaInicio(id: number): string {
-  return rutaCategoria(id)
+/** Destino de cada tarjeta de categoría: su página propia `/categoria/:slug`. */
+export function rutaCategoriaInicio(slug: string): string {
+  return rutaCategoria(slug)
 }
 
 /** `/ocasion/:slug` se construye en otra fase; mientras tanto abre el catálogo, que ignora el parámetro sin romperse. */

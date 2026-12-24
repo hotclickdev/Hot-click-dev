@@ -7,7 +7,9 @@ import com.hotclick.model.Empresa;
 import com.hotclick.model.Plan;
 import com.hotclick.repository.AiUsoRepository;
 import com.hotclick.repository.EmpresaRepository;
+import com.hotclick.security.RateLimiter;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,13 +24,17 @@ import java.util.Map;
  *
  * Límites leídos directamente de Plan.maxCreditosAi:
  *   -1 = ilimitado   (NEGOCIO_PLUS / ADMIN)
- *   10 = 10/mes      (EMPRENDEDOR — gateado además por el flag 'copilot_emprendedor')
+ *    0 = sin consultas (EMPRENDEDOR hoy: V105 lo dejó en 0; si se le da cupo, además va detrás del flag 'copilot_emprendedor')
  *   80 = 80/mes      (PYME)
  *
  * El flujo atómico correcto es:
  *   1. verificarYReservar()  — decrementa el slot ANTES del call HTTP a Claude
  *   2. actualizarTokens()    — actualiza tokens IN/OUT DESPUÉS del call
  * No llamar registrarUso() si ya se usó verificarYReservar().
+ *
+ * Plan ilimitado (-1): también se cuenta cada llamada y rige un tope diario de seguridad
+ * ({@code hotclick.ia.copilot.tope-diario-ilimitado}, 300 por negocio; el plan interno ADMIN no lo lleva).
+ * Si la IA no responde, {@link #devolverConsulta(Long)} devuelve la consulta (ver {@link ReservaConsultaIa}).
  */
 @Service
 public class AiQuotaService {
@@ -36,6 +42,27 @@ public class AiQuotaService {
     @Autowired private AiUsoRepository     aiUsoRepository;
     @Autowired private EmpresaRepository   empresaRepository;
     @Autowired private FeatureFlagService  featureFlagService;
+    @Autowired private RateLimiter         rateLimiter;
+
+    /** Tope de consultas por día y negocio para planes ilimitados; 0 o menos = sin tope. */
+    @Value("${hotclick.ia.copilot.tope-diario-ilimitado:300}")
+    private int topeDiarioIlimitado = 300;
+
+    private static final int VENTANA_DIA_SEG = 24 * 60 * 60;
+
+    /** Resultado de reservar una consulta de IA. */
+    public enum ResultadoReserva {
+        OK(""),
+        SIN_PLAN("Tu plan no incluye consultas con Hot. Podés mejorar tu plan para usarlas."),
+        CUOTA_MENSUAL_AGOTADA("Ya usaste todas las consultas con Hot de este mes. Se renuevan el mes que viene, o podés mejorar tu plan."),
+        TOPE_DIARIO("Llegaste al tope diario de uso razonable de consultas con Hot. Volvé a intentarlo mañana.");
+
+        private final String mensaje;
+        ResultadoReserva(String mensaje) { this.mensaje = mensaje; }
+
+        /** Texto para el usuario cuando se negó la reserva (vacío si fue OK). */
+        public String mensajeUsuario() { return mensaje; }
+    }
 
     // ── API pública ───────────────────────────────────────────────────────────
 
@@ -64,17 +91,44 @@ public class AiQuotaService {
      */
     @Transactional
     public boolean verificarYReservar(Long empresaId) {
+        return reservar(empresaId) == ResultadoReserva.OK;
+    }
+
+    /** Igual que {@link #verificarYReservar} pero dice POR QUÉ se negó, para dar un mensaje claro. */
+    @Transactional
+    public ResultadoReserva reservar(Long empresaId) {
         Empresa empresa = empresaRepository.findById(empresaId).orElse(null);
-        if (empresa == null) return false;
+        if (empresa == null) return ResultadoReserva.SIN_PLAN;
 
         int limite = resolverLimite(empresa);
-        if (limite < 0) return true;   // ilimitado
-        if (limite == 0) return false;
+        if (limite == 0) return ResultadoReserva.SIN_PLAN;
 
         LocalDate hoy = LocalDate.now(Constants.ZONA_CR);
+        if (limite < 0) {
+            // Ilimitado: tope diario de seguridad (salvo el plan interno ADMIN) y se cuenta siempre.
+            if (!"ADMIN".equals(empresa.getPlanSaas()) && topeDiarioIlimitado > 0
+                    && !rateLimiter.tryAcquireEstricto("empresa:" + empresaId + ":ai:diario",
+                        topeDiarioIlimitado, VENTANA_DIA_SEG)) {
+                return ResultadoReserva.TOPE_DIARIO;
+            }
+            aiUsoRepository.upsertIncrement(empresaId, hoy.getYear(), hoy.getMonthValue(), 1, 0, 0, 0L, 0L);
+            return ResultadoReserva.OK;
+        }
+
         List<Object[]> result = aiUsoRepository.reservarSlot(
             empresaId, hoy.getYear(), hoy.getMonthValue(), limite);
-        return !result.isEmpty();
+        return result.isEmpty() ? ResultadoReserva.CUOTA_MENSUAL_AGOTADA : ResultadoReserva.OK;
+    }
+
+    /**
+     * Devuelve una consulta reservada que no produjo respuesta (falla de la IA). Atómico en SQL y sin bajar de 0.
+     * Usar solo a través de {@link ReservaConsultaIa}, que evita la doble devolución.
+     * El contador diario del plan ilimitado no se devuelve: es un tope de seguridad, no de facturación.
+     */
+    @Transactional
+    public boolean devolverConsulta(Long empresaId) {
+        LocalDate hoy = LocalDate.now(Constants.ZONA_CR);
+        return aiUsoRepository.liberarSlot(empresaId, hoy.getYear(), hoy.getMonthValue()) > 0;
     }
 
     /** Incrementa contadores completos (llamadas + tokens). Usar cuando NO se usó verificarYReservar(). */

@@ -105,13 +105,13 @@ test.describe('Cambio de idioma accesible', () => {
   test('catálogo refleja idioma tras cambio', async ({ page }) => {
     await mockApiYConsent(page)
     await page.setViewportSize({ width: 1280, height: 800 })
-    await page.goto('/productos', { waitUntil: 'domcontentloaded' })
+    await page.goto('/categorias', { waitUntil: 'domcontentloaded' })
 
     await abrirPanelA11y(page)
     await elegirIdioma(page, /^English$/i)
 
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     await expect(page.getByPlaceholder('Search for a store or a product').filter({ visible: true })).toBeVisible()
-    await expect(page.getByRole('heading', { level: 1, name: 'All products' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Categories' })).toBeVisible()
   })
 })

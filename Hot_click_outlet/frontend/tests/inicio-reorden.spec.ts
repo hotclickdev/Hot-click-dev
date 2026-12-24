@@ -42,7 +42,7 @@ async function mock(page: Page, opc: Opciones = {}) {
     if (path.endsWith('/public/negocios/destacados')) return json(200, NEGOCIOS.slice(0, 2).map((n) => ({ ...n, provincia: 'Heredia', fotoPortada: '' })))
     if (path.endsWith('/public/negocios')) return opc.negocios === 500 ? json(500, { message: 'x' }) : json(200, NEGOCIOS)
     if (path.endsWith('/categorias/publicas/con-productos')) {
-      return json(200, { success: true, data: CATEGORIAS.map((c) => ({ id: c.id, nombre: c.nombreCategoria, cantidad: 6, fotoUrl: c.id === 3 ? null : `/e2e-foto/${c.id}.svg` })) })
+      return json(200, { success: true, data: CATEGORIAS.map((c) => ({ id: c.id, slug: `categoria-${c.id}`, nombre: c.nombreCategoria, cantidad: 6, fotoUrl: c.id === 3 ? null : `/e2e-foto/${c.id}.svg` })) })
     }
     if (path.endsWith('/categorias/publicas')) return json(200, { success: true, data: CATEGORIAS })
     if (path.endsWith('/productos/destacados')) return json(200, { success: true, data: CATALOGO.filter((p) => p.destacado) })
@@ -210,3 +210,11 @@ for (const ancho of [390, 1440]) {
     await expect.poll(() => envios.length).toBe(1)
   })
 }
+
+test('las tarjetas de categoría del inicio abren /categoria/:slug', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await mock(page)
+  await page.goto('/')
+  const enlace = page.locator('#home-categorias').locator('xpath=ancestor::section[1]').getByRole('link', { name: /Categoría 1/ }).first()
+  await expect(enlace).toHaveAttribute('href', '/categoria/categoria-1')
+})

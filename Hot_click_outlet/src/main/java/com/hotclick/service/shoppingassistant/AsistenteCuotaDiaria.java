@@ -343,7 +343,7 @@ public class AsistenteCuotaDiaria {
         try {
             acciones = aviso.acciones(empresaId, esMarketplace);
         } catch (RuntimeException e) {
-            acciones = List.of(new AccionChat(AccionChat.BUSCAR, "Buscar productos", "/productos"));
+            acciones = List.of(new AccionChat(AccionChat.BUSCAR, "Buscar productos", "/categorias"));
         }
         return new Reserva(false, motivo, aviso.mensaje(motivo), acciones);
     }

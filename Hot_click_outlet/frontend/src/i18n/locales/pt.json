@@ -2130,7 +2130,21 @@
         "subtitulo": "Escolha o plano que melhor se adapta ao seu negócio"
       },
       "consultas": {
-        "placeholder": "Escreva sua pergunta..."
+        "placeholder": "Escreva sua pergunta...",
+        "titulo": "Consultas com o Hot",
+        "pronto": "Em breve",
+        "desc": "Em breve você poderá perguntar ao Hot sobre seu estoque, suas vendas e suas finanças e receber respostas com os dados reais do seu negócio. Ainda não está disponível, por isso não mostramos números de exemplo.",
+        "soporte": "Falar com o suporte",
+        "volver": "Voltar",
+        "asistente": "Assistente Hot",
+        "sub": "Estoque · Finanças · Suporte",
+        "enviar": "Enviar",
+        "contador": "{{n}}/{{max}}",
+        "saludo": "Olá. Sou o assistente da HotClick. Pergunte sobre o estoque, as vendas ou as finanças da sua loja.",
+        "respuesta": "Respostas do Hot",
+        "mostrarSug": "Ver sugestões",
+        "ocultarSug": "Ocultar sugestões",
+        "aviso": "As respostas são geradas por IA e podem conter erros."
       },
       "negocio": {
         "categoriaPrincipal": "Categoria principal"
@@ -6149,5 +6163,45 @@
   "walletMovimientos": {
     "AJUSTE_ENVIO_PROPIO": "Ajuste por entrega própria",
     "REVERSA_ENVIO_PROPIO": "Estorno do ajuste por entrega própria"
+  },
+  "categoriaPagina": {
+    "todas": "Todas as categorias",
+    "negocios_one": "{{count}} negócio",
+    "negocios_other": "{{count}} negócios",
+    "productos_one": "{{count}} produto",
+    "productos_other": "{{count}} produtos",
+    "negociosTitulo": "Negócios desta categoria",
+    "negociosParcial": "Os {{visibles}} com mais produtos, de {{total}}",
+    "calificacion_one": "Avaliação {{nota}} de 5, {{count}} avaliação",
+    "calificacion_other": "Avaliação {{nota}} de 5, {{count}} avaliações",
+    "productosTitulo": "Produtos",
+    "vaciaTitulo": "Ainda não há produtos aqui",
+    "vaciaTexto": "Os negócios estão adicionando produtos a esta categoria. Enquanto isso, veja as outras.",
+    "verCategorias": "Ver todas as categorias",
+    "irInicio": "Ir para o início",
+    "noExisteTitulo": "Não encontramos essa categoria",
+    "noExisteTexto": "Ela pode ter mudado de nome ou não estar mais publicada.",
+    "error": "Não foi possível carregar esta categoria. Verifique sua conexão e tente de novo.",
+    "errorProductos": "Não foi possível carregar os produtos. Verifique sua conexão e tente de novo.",
+    "buscarTitulo": "O que você está procurando?",
+    "buscarTexto": "Digite na busca ou abra uma categoria para ver seus produtos.",
+    "frases": {
+      "general": "O que os negócios da Costa Rica fazem e vendem, em um só lugar.",
+      "moda": "Roupas para o dia a dia e para as ocasiões que importam.",
+      "calzado": "Passos confortáveis, do trabalho ao fim de semana.",
+      "joyeria": "Detalhes que completam o seu estilo.",
+      "belleza": "Cuidado para sua pele, seu cabelo e sua rotina.",
+      "arte": "Peças feitas à mão, com história própria.",
+      "comida": "Sabores das cozinhas da Costa Rica para a sua mesa.",
+      "hogar": "Ideias para sua casa ficar mais com a sua cara.",
+      "papeleria": "Tudo para escrever, estudar e presentear.",
+      "tecnologia": "Aparelhos e acessórios para trabalhar, jogar e se conectar.",
+      "mascotas": "O que precisa quem espera você na porta.",
+      "deporte": "Equipamento para se mexer, dentro de casa ou ao ar livre.",
+      "juguetes": "Jogos para aprender, imaginar e compartilhar.",
+      "salud": "Produtos para se sentir bem todos os dias.",
+      "jardin": "Plantas e cuidados para o seu cantinho verde.",
+      "servicios": "Profissionais que ajudam você a resolver."
+    }
   }
 }

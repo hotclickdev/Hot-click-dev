@@ -36,7 +36,7 @@ const scrollY = (page: Page) => page.evaluate(() => Math.round(globalThis.scroll
 test.describe('P18 navegación del comprador', () => {
   test('atrás desde la ficha vuelve a la misma altura del catálogo', async ({ page }) => {
     await preparar(page, 400)
-    await page.goto('/productos', { waitUntil: 'networkidle' })
+    await page.goto('/productos?search=producto', { waitUntil: 'networkidle' })
     await expect(page.locator('a[href="/productos/24"]').first()).toBeAttached()
     await page.evaluate(() => globalThis.scrollTo(0, 1500))
     await expect.poll(() => scrollY(page)).toBe(1500)
@@ -53,7 +53,7 @@ test.describe('P18 navegación del comprador', () => {
     await expect.poll(() => scrollY(page)).toBe(0)
 
     await page.goBack()
-    await expect(page).toHaveURL(/\/productos$/)
+    await expect(page).toHaveURL(/\/productos\?search=producto$/)
     await expect.poll(() => scrollY(page), { timeout: 5000 }).toBe(1500)
   })
 

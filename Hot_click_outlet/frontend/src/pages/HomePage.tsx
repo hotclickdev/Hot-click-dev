@@ -72,7 +72,7 @@ export function HeroInicio() {
           </div>
           {categorias.length > 0 && (
             <nav aria-label={t('comprador.header.categoriasAria')} className="hidden flex-wrap gap-2 lg:flex">
-              {categorias.slice(0, 5).map((c) => <Chip key={c.id} texto={c.nombre} to={rutaCategoria(c.id)} />)}
+              {categorias.slice(0, 5).map((c) => <Chip key={c.id} texto={c.nombre} to={rutaCategoria(c.slug)} />)}
             </nav>
           )}
           <div className="flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] lg:hidden">
@@ -89,7 +89,7 @@ export function HeroInicio() {
               id="home-destacados"
               titulo={t('home.compra.destacados')}
               tituloDesktop={t('home.compra.destacadosDesktop')}
-              accion={{ texto: t('home.compra.verTodo'), to: '/productos' }}
+              accion={{ texto: t('home.compra.verTodo'), to: '/categorias' }}
             />
           </div>
           <ul aria-labelledby="home-destacados" className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-4 [scrollbar-width:none] lg:grid lg:grid-cols-[repeat(4,minmax(0,167px))] lg:justify-between lg:overflow-visible lg:px-0">
@@ -154,7 +154,7 @@ function HomeMarcas() {
             <ul className="grid grid-cols-[repeat(2,minmax(0,167px))] justify-between gap-y-[18px] sm:grid-cols-[repeat(auto-fill,167px)] sm:justify-start sm:gap-x-4 lg:grid-cols-[repeat(6,minmax(0,167px))] lg:justify-between lg:gap-x-4">
               {categorias.slice(0, MAX_CATEGORIAS_HOME).map((c) => (
                 <li key={c.id}>
-                  <CategoryTile nombre={c.nombre} cantidad={c.cantidad} fotoUrl={c.fotoUrl} to={rutaCategoria(c.id)} />
+                  <CategoryTile nombre={c.nombre} cantidad={c.cantidad} fotoUrl={c.fotoUrl} to={rutaCategoria(c.slug)} />
                 </li>
               ))}
             </ul>

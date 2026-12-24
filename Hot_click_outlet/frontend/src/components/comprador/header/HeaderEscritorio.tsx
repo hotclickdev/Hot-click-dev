@@ -127,7 +127,7 @@ function HeaderEscritorioClasico({ onBuscarConFoto }: HeaderEscritorioProps) {
           {categorias.slice(0, CATEGORIAS_VISIBLES_ESCRITORIO).map((categoria) => (
             <Link
               key={categoria.id}
-              to={rutaCategoria(categoria.id)}
+              to={rutaCategoria(categoria.slug)}
               className="shrink-0 whitespace-nowrap text-[14px] font-medium leading-[18px] text-hc-n-600 hover:text-hc-n-900"
             >
               {categoria.nombre}

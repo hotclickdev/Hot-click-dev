@@ -58,7 +58,7 @@ export default function ProvinciaLandingPage() {
           <>
             <h1 className="text-3xl font-black" style={{ color: 'var(--hc-text)' }}>{t('seoProvincia.vaciaTitulo')}</h1>
             <p className="mt-3" style={{ color: 'var(--hc-muted)' }}>{t('seoProvincia.vaciaTexto')}</p>
-            <Link to="/productos" className="inline-block mt-6 underline">{t('seoProvincia.verProductos')}</Link>
+            <Link to="/categorias" className="inline-block mt-6 underline">{t('seoProvincia.verProductos')}</Link>
           </>
         )}
         {fallo && (

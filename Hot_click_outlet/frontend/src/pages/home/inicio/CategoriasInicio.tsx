@@ -26,7 +26,7 @@ export default function CategoriasInicio() {
       ) : (
         <ul className={GRILLA}>
           {categorias.slice(0, MAX_CATEGORIAS_HOME).map((c) => (
-            <li key={c.id} className="min-w-0"><CategoryTile nombre={c.nombre} cantidad={c.cantidad} fotoUrl={c.fotoUrl} to={rutaCategoriaInicio(c.id)} /></li>
+            <li key={c.id} className="min-w-0"><CategoryTile nombre={c.nombre} cantidad={c.cantidad} fotoUrl={c.fotoUrl} to={rutaCategoriaInicio(c.slug)} /></li>
           ))}
         </ul>
       )}
