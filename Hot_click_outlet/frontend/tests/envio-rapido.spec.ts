@@ -19,7 +19,7 @@ async function mockApis(page: Page) {
 async function portadaCargada(page: Page) {
   const hero = page.locator('section[aria-labelledby="hero-titulo"]')
   await expect(hero.getByText(/(con envío|te llega) a todo el país/).filter({ visible: true })).toBeVisible()
-  await expect(page.locator('#home-titulo')).toBeVisible()
+  await expect(page.locator('#inicio-negocios')).toBeVisible()
 }
 
 async function sinEnvioPorWhatsApp(page: Page) {

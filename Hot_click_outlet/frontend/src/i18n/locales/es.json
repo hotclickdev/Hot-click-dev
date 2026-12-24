@@ -492,7 +492,6 @@
       "verTodo": "Ver todo",
       "categorias": "Explorá por categoría",
       "todas": "Todas",
-      "nuevos": "Nuevos en HotClick",
       "verCatalogo": "Ver todo el catálogo",
       "seguirTitulo": "Seguí donde lo dejaste",
       "seguirNota": "Lo último que miraste",
@@ -2557,7 +2556,9 @@
     "inputLabel": "Buscar productos",
     "back": "Volver",
     "askAssistant": "Preguntale al asistente",
-    "askAssistantSub": "“{{q}}” · te recomienda productos reales según presupuesto y gustos",
+    "askAssistantWith": "Preguntale al asistente: {{texto}}",
+    "askIdeaGift": "{{q}} para regalar",
+    "askIdeaPrice": "{{q}} con buen precio",
     "suggestions": "Sugerencias",
     "photoSearch": "Buscar con una foto",
     "photoSearchSub": "Subí una imagen y te mostramos productos parecidos",
@@ -5759,6 +5760,67 @@
     "titulo": "¿Tenés un negocio?",
     "texto": "Vendé tus productos en HotClick",
     "boton": "Abrir mi negocio"
+  },
+  "inicio": {
+    "hero": {
+      "titulo": "Comprá a negocios ticos, sin vueltas",
+      "subtitulo": "Descubrí tiendas cerca de vos y pagá con tarjeta o SINPE Móvil, con envío a todo el país."
+    },
+    "accesos": {
+      "aria": "Accesos rápidos",
+      "foto": "Buscar con foto",
+      "fotoCorto": "Con foto",
+      "favoritos": "Favoritos",
+      "favoritosCorto": "Favoritos",
+      "pedido": "Seguir mi pedido",
+      "pedidoCorto": "Mi pedido",
+      "asistente": "Preguntar al asistente",
+      "asistenteCorto": "Asistente"
+    },
+    "negocios": {
+      "titulo": "Negocios para conocer",
+      "nota": "Tiendas de todo el país. Cambian cada día.",
+      "verTodos": "Ver todos",
+      "verTodosDesktop": "Ver todos los negocios",
+      "error": "No pudimos cargar los negocios.",
+      "reintentar": "Reintentar",
+      "vacio": "Todavía no hay negocios para mostrar."
+    },
+    "ocasiones": {
+      "titulo": "Comprá por ocasión",
+      "nota": "Decinos para qué es y te mostramos ideas",
+      "verTodas": "Ver las {{total}}",
+      "verMenos": "Ver menos",
+      "nombres": {
+        "regalar": "Regalar",
+        "celebrar": "Celebrar",
+        "antojo": "Un antojo",
+        "para-mama": "Para mamá",
+        "para-papa": "Para papá",
+        "con-amor": "Con amor",
+        "aventura": "Aventura",
+        "cuidarme": "Cuidarme",
+        "fiesta-en-casa": "Fiesta en casa",
+        "hogar-nuevo": "Hogar nuevo",
+        "mascotas": "Mascotas",
+        "para-hoy": "Para hoy"
+      }
+    },
+    "presupuesto": {
+      "titulo": "Regalos para todo presupuesto",
+      "chiquito": {
+        "titulo": "Un detalle chiquito",
+        "nota": "Lo más económico del catálogo"
+      },
+      "especial": {
+        "titulo": "Algo especial",
+        "nota": "Para quedar bien"
+      },
+      "grande": {
+        "titulo": "El gran regalo",
+        "nota": "Para una ocasión importante"
+      }
+    }
   },
   "marcasV2": {
     "titulo": "Tiendas",

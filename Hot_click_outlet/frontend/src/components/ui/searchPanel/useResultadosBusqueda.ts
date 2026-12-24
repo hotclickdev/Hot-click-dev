@@ -24,7 +24,8 @@ export type CuerpoResultadosBusqueda = {
   viewAll: () => void
   clearRecent: () => void
   setQuery: (consulta: string) => void
-  preguntarAsistente: () => void
+  /** Abre el chat con ese texto escrito en la caja, sin enviarlo. */
+  preguntarAsistente: (texto: string) => void
   buscarConFoto: () => void
   elegirSugerencia: (texto: string) => void
 }
@@ -70,9 +71,9 @@ function useAccionesBusqueda(consulta: string, cerrar: () => void, alCambiar: (t
       const segura = recortarConsulta(sugerencia)
       ir(`/productos?search=${encodeURIComponent(segura)}`, segura)
     },
-    preguntarAsistente: () => {
+    preguntarAsistente: (pregunta: string) => {
       cerrar()
-      useChatStore.getState().open(texto || null)
+      useChatStore.getState().open(pregunta)
     },
     buscarConFoto: () => {
       cerrar()

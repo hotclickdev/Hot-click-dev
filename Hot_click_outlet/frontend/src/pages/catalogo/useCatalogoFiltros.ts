@@ -7,6 +7,7 @@ import {
   parseSearchFromSearchParams,
   parseCategoryFromSearchParams,
   parseMarcasFilterFromSearchParams,
+  parsePrecioFromSearchParams,
   catalogoSearchParamsFromState,
   claveMarcas,
   debeReiniciarPagina,
@@ -41,8 +42,8 @@ export function useCatalogoFiltros(searchParams: URLSearchParams, setSearchParam
   const [filterStock, setFilterStock] = useState('ok')
   const [filterCond, setFilterCond] = useState('')
   const [filterTalla, setFilterTalla] = useState('')
-  const [priceMin, setPriceMin] = useState('')
-  const [priceMax, setPriceMax] = useState('')
+  const [priceMin, setPriceMin] = useState(() => parsePrecioFromSearchParams(searchParams, 'precioMin'))
+  const [priceMax, setPriceMax] = useState(() => parsePrecioFromSearchParams(searchParams, 'precioMax'))
   const query = searchParams.toString()
   const queryRef = useRef(query)
 
@@ -83,6 +84,8 @@ export function useCatalogoFiltros(searchParams: URLSearchParams, setSearchParam
     setSearch((prev) => (prev === searchUrl ? prev : searchUrl))
     setPage((prev) => (prev === pageUrl ? prev : pageUrl))
     setMarcasFilter((prev) => (mismosIds(prev, marcasUrl) ? prev : marcasUrl))
+    setPriceMin(parsePrecioFromSearchParams(params, 'precioMin'))
+    setPriceMax(parsePrecioFromSearchParams(params, 'precioMax'))
   }, [query])
 
   useEffect(() => {
@@ -92,10 +95,12 @@ export function useCatalogoFiltros(searchParams: URLSearchParams, setSearchParam
     const vista = actual.get('vista')
     if (vista) siguiente.set('vista', vista)
     for (const [clave, valor] of Object.entries(catalogoSearchParamsFromState({ search, category, marcasFilter, page, sort }))) siguiente.set(clave, valor)
+    if (priceMin) siguiente.set('precioMin', priceMin)
+    if (priceMax) siguiente.set('precioMax', priceMax)
     if (siguiente.toString() === actual.toString()) return
     // Cambiar de página agrega una entrada al historial (Atrás vuelve a la página anterior); el resto reemplaza.
     setSearchParams(siguiente, { replace: !soloCambiaPagina(actual, siguiente) })
-  }, [search, category, marcasFilter, page, sort, setSearchParams])
+  }, [search, category, marcasFilter, page, sort, priceMin, priceMax, setSearchParams])
 
   const toggleMarca = useCallback((id: string) => {
     setMarcasFilter((prev) => {

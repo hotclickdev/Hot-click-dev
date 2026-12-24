@@ -1,11 +1,7 @@
 import { lazy, Suspense, useMemo, type ReactNode } from 'react'
-import PalabrasSube from '@/components/ui/PalabrasSube'
-import { soloPublicables } from '@/pages/plataforma/destacados'
-import { useQuery } from '@tanstack/react-query'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import MainLayout from '@/layouts/MainLayout'
-import { negocioService } from '@/services/negocioService'
 import useChatStore from '@/store/chatStore'
 import Chip from '@/components/comprador/Chip'
 import ProductCard from '@/components/comprador/ProductCard'
@@ -28,16 +24,13 @@ import TarjetaAsistente from './home/compra/TarjetaAsistente'
 import SeguiDondeLoDejaste from './home/compra/SeguiDondeLoDejaste'
 import FranjaConfianza from './home/compra/FranjaConfianza'
 import BannerDescubrir from './home/compra/BannerDescubrir'
-import { MAX_POR_BLOQUE, armarBloques } from './home/compra/bannerSlides'
-import {
-  CHIPS_ASISTENTE, MAX_CATEGORIAS_HOME, MAX_NUEVOS, elegirDestacados, elegirNuevos,
-} from './home/homeCompraHelpers'
+import { useBloquesCarrusel } from './home/compra/useBloquesCarrusel'
+import HeroCorto from './home/inicio/HeroCorto'
+import { CHIPS_ASISTENTE, MAX_CATEGORIAS_HOME, elegirDestacados } from './home/homeCompraHelpers'
 
 const VistaProductos = lazy(() => import('./home/navegacionV2/VistaProductos'))
 const VistaExplorar = lazy(() => import('./home/navegacionV2/VistaExplorar'))
 const VistaMarcas = lazy(() => import('./home/marcasV2/VistaMarcas'))
-
-const VIGENCIA_MS = 60_000
 
 /** Tarjeta de producto vacía del mismo tamaño (Figma `5:23`, 167x280) mientras cargan los destacados. */
 const TARJETAS_ESQUELETO = [0, 1, 2, 3] as const
@@ -50,35 +43,28 @@ function EsqueletoTarjetas() {
 }
 
 /**
- * Hero del inicio (título animado, asistente, destacados y carrusel «Modo descubrir»). Es lo primero al entrar a `/`,
- * con la navegación nueva encendida o no. Comparte las consultas (mismas claves) con el resto del inicio.
+ * Hero del inicio clásico (navegación nueva apagada): título, asistente, destacados y carrusel «Modo descubrir».
+ * Con pestañas se usa `HeroCorto`.
  */
-export function HeroInicio({ conPestanas = false }: { conPestanas?: boolean }) {
-  const idTitulo = conPestanas ? 'hero-titulo' : 'home-titulo'
+export function HeroInicio() {
   const { t } = useTranslation()
   const abrirChat = useChatStore((s) => s.open)
   const { categorias } = useCategoriasCatalogo()
   const { destacadosQuery, catalogoQuery } = useDatosInicio()
-  const negociosDestacadosQuery = useQuery({
-    queryKey: ['home', 'carrusel', 'negocios', MAX_POR_BLOQUE],
-    queryFn: () => negocioService.destacados(MAX_POR_BLOQUE).then((r) => (Array.isArray(r.data) ? soloPublicables(r.data) : [])),
-    staleTime: VIGENCIA_MS,
-  })
+  const { bloques: bloquesCarrusel, cargando: cargandoCarrusel } = useBloquesCarrusel()
   const catalogo = catalogoQuery.data ?? []
   const destacados = elegirDestacados(destacadosQuery.data ?? [], catalogo)
-  const bloquesCarrusel = armarBloques(destacadosQuery.data ?? [], negociosDestacadosQuery.data ?? [], catalogo)
-  const cargandoCarrusel = catalogoQuery.isPending || destacadosQuery.isPending || negociosDestacadosQuery.isPending
   // Mientras llegan los datos la fila ocupa lo mismo que las tarjetas: si no, aparece de golpe y empuja todo (CLS, F4-003).
   const esqueletoDestacados = destacados.length === 0 && (catalogoQuery.isPending || destacadosQuery.isPending)
   const preguntar = (texto: string) => abrirChat(texto)
   return (
       <section
-        aria-labelledby={idTitulo}
+        aria-labelledby="home-titulo"
         className="flex flex-col lg:flex-row lg:gap-14 lg:bg-hc-n-0 lg:px-8 lg:pb-10 lg:pt-9 xl:px-[max(120px,calc((100%_-_1200px)/2))]"
       >
-        <div className="hc-parallax-suave flex flex-col gap-3 bg-hc-n-0 py-[18px] lg:w-[420px] lg:shrink-0 lg:gap-4 lg:bg-transparent lg:p-0">
+        <div className="flex flex-col gap-3 bg-hc-n-0 py-[18px] lg:w-[420px] lg:shrink-0 lg:gap-4 lg:bg-transparent lg:p-0">
           <div className="flex flex-col gap-1 px-4 lg:gap-4 lg:px-0">
-            <PalabrasSube como={conPestanas ? 'h2' : 'h1'} id={idTitulo} className="font-display text-[22px] font-bold leading-[28px] tracking-normal text-hc-n-900 [text-wrap:wrap] lg:text-[36px] lg:leading-[42px]" texto={t('home.compra.titulo')} />
+            <h1 id="home-titulo" className="font-display text-[22px] font-bold leading-[28px] tracking-normal text-hc-n-900 [text-wrap:wrap] lg:text-[36px] lg:leading-[42px]">{t('home.compra.titulo')}</h1>
             <p className="text-[13px] leading-[18px] text-hc-n-600 lg:text-[15px] lg:leading-[22px]">
               <span className="lg:hidden">{t('home.compra.subtituloMovil')}</span>
               <span className="hidden lg:inline">{t('home.compra.subtitulo')}</span>
@@ -133,8 +119,8 @@ function usePantallaDeFallo(): ReactNode {
   return null
 }
 
-/** Inicio de siempre (la vista «Marcas»). `pestanas` solo llega con la navegación nueva encendida. */
-function HomeMarcas({ pestanas }: { pestanas?: ReactNode }) {
+/** Inicio clásico, con la navegación nueva apagada. */
+function HomeMarcas() {
   const { t } = useTranslation()
   const abrirChat = useChatStore((s) => s.open)
   const { categorias } = useCategoriasCatalogo()
@@ -143,14 +129,12 @@ function HomeMarcas({ pestanas }: { pestanas?: ReactNode }) {
 
   const catalogo = catalogoQuery.data ?? []
   const destacados = elegirDestacados(destacadosQuery.data ?? [], catalogo)
-  const nuevos = elegirNuevos(catalogo, destacados, MAX_NUEVOS)
   const preguntar = (texto: string) => abrirChat(texto)
   const pantallaDeFallo = usePantallaDeFallo()
   if (pantallaDeFallo) return pantallaDeFallo
 
   return (
     <MainLayout>
-      {pestanas}
       <HomeSeo destacados={destacados} />
 
       <HeroInicio />
@@ -182,29 +166,6 @@ function HomeMarcas({ pestanas }: { pestanas?: ReactNode }) {
         <TarjetaAsistente variante="seccion" onPreguntar={preguntar} />
       </section>
 
-      {nuevos.length > 0 && (
-        <section aria-labelledby="home-nuevos" className="flex flex-col gap-[14px] px-4 pb-[6px] pt-6 lg:gap-[18px] lg:px-8 lg:pb-2 lg:pt-11 xl:px-[max(120px,calc((100%_-_1200px)/2))]">
-          <EncabezadoSeccion
-            id="home-nuevos"
-            titulo={t('home.compra.nuevos')}
-            accion={{ texto: t('home.compra.verTodo'), textoDesktop: t('home.compra.verCatalogo'), to: '/productos' }}
-          />
-          <ul className="grid grid-cols-[repeat(2,minmax(0,167px))] justify-between gap-y-4 sm:grid-cols-[repeat(auto-fill,167px)] sm:justify-start sm:gap-x-4 lg:grid-cols-[repeat(6,minmax(0,167px))] lg:justify-between lg:gap-x-4">
-            {nuevos.map((p, i) => (
-              <li key={p.id} className={i >= 4 ? 'hidden lg:block' : undefined}>
-                <ProductCard product={p} className="h-full" />
-              </li>
-            ))}
-          </ul>
-          <Link
-            to="/productos"
-            className="flex items-center justify-center rounded-[12px] border border-hc-n-200 bg-hc-n-0 py-[13px] text-[14px] font-semibold leading-[normal] text-hc-n-900 lg:hidden"
-          >
-            {t('home.compra.verCatalogo')}
-          </Link>
-        </section>
-      )}
-
       <FranjaConfianza />
       <TarjetaInstalarApp />
     </MainLayout>
@@ -212,8 +173,8 @@ function HomeMarcas({ pestanas }: { pestanas?: ReactNode }) {
 }
 
 /**
- * Con la navegación nueva (`VITE_FF_NAVEGACION_V2=true`) el inicio tiene tres pestañas; apagada, es exactamente el inicio de siempre.
- * Marcas usa sus propios componentes (`home/marcasV2`): el diseño viejo no se reutiliza ni se toca.
+ * Con la navegación nueva (`VITE_FF_NAVEGACION_V2=true`) el inicio tiene tres pestañas; apagada, es el inicio clásico.
+ * Las pestañas van pegadas al hero: las dos cosas se ven juntas en la primera pantalla.
  * Sin datos por un fallo, la entrada (`/`) muestra la pantalla completa; Productos y Explorar avisan con lo suyo.
  */
 function HomeConPestanas() {
@@ -223,7 +184,7 @@ function HomeConPestanas() {
   if (vista === 'marcas' && pantallaDeFallo) return pantallaDeFallo
   return (
     <MainLayout>
-      <HeroInicio conPestanas />
+      <HeroCorto principal={vista === 'marcas'} />
       <PestanasHome vista={vista} />
       <Suspense fallback={<div className="flex justify-center py-24"><Spinner variante="figma" /></div>}>
         {vista === 'marcas' && <VistaMarcas />}

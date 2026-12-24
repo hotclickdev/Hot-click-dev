@@ -14,6 +14,7 @@ import TarjetaContenido from './TarjetaContenido'
 import { useContenidoLista } from './useContenidoLista'
 import { interesesDeContenido, mezclarMuro } from './navV2Helpers'
 import AvatarTienda from './AvatarTienda'
+import BloqueTiendas from '../marcasV2/BloqueTiendas'
 
 const MARGEN = 'px-4 lg:px-8 xl:px-[max(120px,calc((100%_-_1200px)/2))]'
 const VIGENCIA_MS = 60_000
@@ -154,7 +155,7 @@ function MuroParaVos({ productos, contenidos }: { productos: Producto[]; conteni
   )
 }
 
-/** Pestaña Explorar: «Detrás de cada negocio» (por tipo e interés), una tienda destacada, tiendas nuevas y el muro «Para vos». */
+/** Pestaña Explorar: «Detrás de cada negocio» (por tipo e interés), una tienda destacada, tiendas nuevas, «Tiendas» (buscador, colecciones y mapa) y el muro «Para vos». */
 export default function VistaExplorar() {
   const { t } = useTranslation()
   const destacadaQuery = useQuery({
@@ -182,6 +183,7 @@ export default function VistaExplorar() {
       <DetrasDeCadaNegocio />
       {destacada && <TiendaDestacada negocio={destacada} />}
       <TiendasNuevas tiendas={nuevasQuery.data ?? []} />
+      <BloqueTiendas />
       <MuroParaVos productos={catalogoQuery.data ?? []} contenidos={contenidoMuro} />
     </div>
   )

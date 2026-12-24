@@ -72,7 +72,7 @@ test.describe('pestañas del inicio', () => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await mock(page)
     await page.goto('/')
-    await expect(page.locator('#home-titulo')).toBeVisible()
+    await expect(page.locator('#inicio-negocios')).toBeVisible()
     await expect(pestanas(page).getByRole('link', { name: 'Marcas' })).toHaveAttribute('aria-current', 'page')
 
     await pestanas(page).getByRole('link', { name: 'Productos' }).click()
@@ -86,7 +86,7 @@ test.describe('pestañas del inicio', () => {
 
     await pestanas(page).getByRole('link', { name: 'Marcas' }).click()
     await expect(page).toHaveURL(/\/$/)
-    await expect(page.locator('#home-titulo')).toBeVisible()
+    await expect(page.locator('#inicio-negocios')).toBeVisible()
   })
 
   test('el hero va primero en / y las pestañas debajo; en otras rutas no hay hero', async ({ page }) => {
@@ -110,7 +110,7 @@ test.describe('pestañas del inicio', () => {
     await page.goto('/?vista=productos')
     await expect(page.getByRole('button', { name: /^Filtros/ })).toBeVisible()
     await page.goto('/?vista=%3Cscript%3E')
-    await expect(page.locator('#home-titulo')).toBeVisible()
+    await expect(page.locator('#inicio-negocios')).toBeVisible()
   })
 })
 

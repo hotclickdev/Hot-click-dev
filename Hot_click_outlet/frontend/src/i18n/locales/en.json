@@ -492,7 +492,6 @@
       "verTodo": "See all",
       "categorias": "Shop by category",
       "todas": "All",
-      "nuevos": "New on HotClick",
       "verCatalogo": "See the full catalog",
       "seguirTitulo": "Pick up where you left off",
       "seguirNota": "What you viewed last",
@@ -2557,7 +2556,9 @@
     "inputLabel": "Search products",
     "back": "Back",
     "askAssistant": "Ask the assistant",
-    "askAssistantSub": "“{{q}}” · recommends real products based on budget and taste",
+    "askAssistantWith": "Ask the assistant: {{texto}}",
+    "askIdeaGift": "{{q}} as a gift",
+    "askIdeaPrice": "{{q}} at a good price",
     "suggestions": "Suggestions",
     "photoSearch": "Search with a photo",
     "photoSearchSub": "Upload an image and we show you similar products",
@@ -5759,6 +5760,67 @@
     "titulo": "Do you have a business?",
     "texto": "Sell your products on HotClick",
     "boton": "Open my business"
+  },
+  "inicio": {
+    "hero": {
+      "titulo": "Buy from Costa Rican businesses, hassle-free",
+      "subtitulo": "Discover stores near you and pay by card or SINPE Móvil, with shipping across the country."
+    },
+    "accesos": {
+      "aria": "Quick links",
+      "foto": "Search by photo",
+      "fotoCorto": "By photo",
+      "favoritos": "Favorites",
+      "favoritosCorto": "Favorites",
+      "pedido": "Track my order",
+      "pedidoCorto": "My order",
+      "asistente": "Ask the assistant",
+      "asistenteCorto": "Assistant"
+    },
+    "negocios": {
+      "titulo": "Businesses to discover",
+      "nota": "Stores from all over the country. They change every day.",
+      "verTodos": "See all",
+      "verTodosDesktop": "See all businesses",
+      "error": "We couldn't load the businesses.",
+      "reintentar": "Try again",
+      "vacio": "There are no businesses to show yet."
+    },
+    "ocasiones": {
+      "titulo": "Shop by occasion",
+      "nota": "Tell us what it's for and we'll show you ideas",
+      "verTodas": "See all {{total}}",
+      "verMenos": "See fewer",
+      "nombres": {
+        "regalar": "Gifts",
+        "celebrar": "Celebrate",
+        "antojo": "A treat",
+        "para-mama": "For mom",
+        "para-papa": "For dad",
+        "con-amor": "With love",
+        "aventura": "Adventure",
+        "cuidarme": "Self-care",
+        "fiesta-en-casa": "House party",
+        "hogar-nuevo": "New home",
+        "mascotas": "Pets",
+        "para-hoy": "For today"
+      }
+    },
+    "presupuesto": {
+      "titulo": "Gifts for every budget",
+      "chiquito": {
+        "titulo": "A little something",
+        "nota": "The most affordable in the catalog"
+      },
+      "especial": {
+        "titulo": "Something special",
+        "nota": "To make a good impression"
+      },
+      "grande": {
+        "titulo": "The big gift",
+        "nota": "For an important occasion"
+      }
+    }
   },
   "marcasV2": {
     "titulo": "Stores",

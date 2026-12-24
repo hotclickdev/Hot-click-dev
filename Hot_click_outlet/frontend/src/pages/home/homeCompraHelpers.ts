@@ -2,8 +2,6 @@ import type { Producto } from '@/types/producto'
 
 /** Figma `9:218`: la fila de destacados del hero desktop muestra 4. */
 export const MAX_DESTACADOS = 4
-/** Figma `9:388`: "Nuevos en HotClick" muestra 6 en desktop y 4 en móvil. */
-export const MAX_NUEVOS = 6
 export const MAX_CATEGORIAS_HOME = 6
 export const MAX_VISTOS = 4
 
@@ -31,19 +29,4 @@ export function elegirDestacados(destacados: Producto[], catalogo: Producto[], m
   const ids = new Set(elegidos.map((p) => p.id))
   const relleno = conStock(catalogo).filter((p) => !ids.has(p.id))
   return [...elegidos, ...relleno].slice(0, max)
-}
-
-/** Productos del catálogo que no aparecen ya en destacados, más recientes primero. */
-export function elegirNuevos(catalogo: Producto[], excluir: Producto[], max = MAX_NUEVOS): Producto[] {
-  const ids = new Set(excluir.map((p) => p.id))
-  return conStock(catalogo)
-    .filter((p) => !ids.has(p.id))
-    .sort((a, b) => fechaMs(b) - fechaMs(a))
-    .slice(0, max)
-}
-
-function fechaMs(p: Producto): number {
-  const valor = (p as { fechaCreacion?: string | null }).fechaCreacion
-  const ms = valor ? Date.parse(valor) : Number.NaN
-  return Number.isNaN(ms) ? 0 : ms
 }

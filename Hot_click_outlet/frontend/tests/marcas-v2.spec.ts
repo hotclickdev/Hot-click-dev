@@ -3,7 +3,7 @@ import { test, expect, type Page } from '@playwright/test'
 test.use(process.env.CI ? {} : { channel: 'chrome' })
 
 /**
- * Pestaña Marcas del Mixto 4 (navegación nueva): «Tiendas», buscador de tienda y bloque 1 Colecciones.
+ * Bloque «Tiendas» (buscador de tienda, Colecciones, mapa y provincias). Desde el reorden del inicio vive en Explorar.
  * API simulada. Con `CAPTURAS_DIR` guarda capturas a 390 y 1440 px para compararlas con el prototipo.
  */
 
@@ -64,13 +64,13 @@ async function capturar(page: Page, nombre: string) {
 }
 
 for (const ancho of [390, 1440]) {
-  test(`Marcas a ${ancho} px: Tiendas, buscador y Colecciones`, async ({ page }) => {
+  test(`Tiendas a ${ancho} px: buscador y Colecciones`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: 900 })
     await mock(page)
-    await page.goto('/')
-    // El hero va primero: la cifra de tiendas se anima al entrar en pantalla, así que se baja hasta ella.
-    await page.locator('#home-titulo').scrollIntoViewIfNeeded()
-    await expect(page.locator('#home-titulo')).toHaveText('Tiendas')
+    await page.goto('/?vista=explorar#tiendas')
+    // El ancla baja hasta el bloque aunque lo de arriba termine de cargar después.
+    await expect(page.locator('#tiendas-titulo')).toBeInViewport()
+    await expect(page.locator('#tiendas-titulo')).toHaveText('Tiendas')
     await expect(page.getByText('3 tiendas de toda Costa Rica')).toBeVisible()
 
     const colecciones = page.getByRole('region', { name: /Colecciones/ })
@@ -93,14 +93,14 @@ for (const ancho of [390, 1440]) {
     await capturar(page, `marcas-buscador-${ancho}`)
   })
 
-  test(`Marcas a ${ancho} px: asistente, mapa con Top 5 y provincias sincronizadas`, async ({ page }) => {
+  test(`Tiendas a ${ancho} px: mapa con Top 5 y provincias sincronizadas`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: 900 })
     await mock(page)
-    await page.goto('/')
-    // Orden fijo: 1 Colecciones, 2 asistente, 3 mapa, 4 provincias.
-    const titulos = page.locator('h2[id^="marcas-"]')
-    await expect(titulos).toHaveCount(4)
-    expect(await titulos.evaluateAll((hs) => hs.map((h) => h.id))).toEqual(['marcas-colecciones', 'marcas-asistente', 'marcas-mapa', 'marcas-provincias'])
+    await page.goto('/?vista=explorar#tiendas')
+    // Orden fijo: Colecciones, mapa, provincias.
+    const titulos = page.locator('h3[id^="marcas-"]')
+    await expect(titulos).toHaveCount(3)
+    expect(await titulos.evaluateAll((hs) => hs.map((h) => h.id))).toEqual(['marcas-colecciones', 'marcas-mapa', 'marcas-provincias'])
 
     const provincias = page.getByRole('region', { name: /Por provincia/ })
     const heredia = provincias.getByRole('button', { name: /Heredia/ })

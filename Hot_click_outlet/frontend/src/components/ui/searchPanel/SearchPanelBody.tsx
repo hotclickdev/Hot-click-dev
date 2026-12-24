@@ -6,6 +6,7 @@ import { ICONOS_COMPRADOR } from '@/components/comprador/iconosComprador'
 import { fotoProducto, nombreVendedor } from '@/components/comprador/productCardHelpers'
 import FilaNegocio from '@/components/comprador/negocios/FilaNegocio'
 import { highlight } from './searchPanelHighlight'
+import { sugerenciasAsistente } from './sugerenciasAsistente'
 import type { CuerpoResultadosBusqueda } from './useResultadosBusqueda'
 import ImagenLiviana from '@/components/ui/ImagenLiviana'
 
@@ -29,22 +30,20 @@ export function SearchPanelBody({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-[18px] overflow-y-auto px-4 pb-4 pt-1">
-      {consulta && (
-        <button
-          type="button"
-          onClick={preguntarAsistente}
-          className="flex items-center gap-3 rounded-[14px] border border-hc-blue-100 bg-hc-blue-50 px-[14px] py-[14px] text-left"
-        >
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-hc-blue-600 text-hc-n-0">
-            <IconoFigma src={ICONOS_COMPRADOR.asistente} size={18} />
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
-            <span className="text-[14px] font-semibold text-hc-blue-600">{t('search.askAssistant')}</span>
-            <span className="text-[12px] leading-4 text-hc-n-600">{t('search.askAssistantSub', { q: consulta })}</span>
-          </span>
-          <IconoFigma src={ICONOS_COMPRADOR.verTodo} size={18} className="text-hc-blue-600" />
-        </button>
-      )}
+      <ul aria-label={t('search.askAssistant')} className="flex shrink-0 flex-col overflow-hidden rounded-[14px] border border-hc-blue-100 bg-hc-blue-50">
+        {sugerenciasAsistente(consulta, t).map((texto, i) => (
+          <li key={texto} className={i > 0 ? 'border-t border-hc-blue-100' : undefined}>
+            <button
+              type="button"
+              onClick={() => preguntarAsistente(texto)}
+              className="flex min-h-11 w-full items-center gap-3 px-[14px] py-[10px] text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-hc-blue-600"
+            >
+              <IconoFigma src={ICONOS_COMPRADOR.asistente} size={18} className="text-hc-blue-600" />
+              <span className="min-w-0 flex-1 break-words text-[14px] font-semibold leading-[18px] text-hc-blue-600">{t('search.askAssistantWith', { texto })}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
 
       {!consulta && recent.length > 0 && (
         <Bloque titulo={t('search.recent')}>
