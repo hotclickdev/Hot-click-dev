@@ -106,7 +106,7 @@ public class ProductoRequestDTO {
 
     private Boolean esPersonalizado = false;
 
-    /** V305. Null = no cambia lo guardado. */
+    /** V306. Null = no cambia lo guardado. */
     private Boolean devolucionEnPreparacion;
 
     @Pattern(regexp = "^(FIJO|RANGO|COTIZACION)?$", message = "Modo de precio inválido")

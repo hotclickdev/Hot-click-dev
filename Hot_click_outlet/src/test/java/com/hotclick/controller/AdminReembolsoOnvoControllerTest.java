@@ -177,7 +177,7 @@ class AdminReembolsoOnvoControllerTest {
         verify(onvo, never()).crearReembolso(anyString(), anyString(), anyString(), anyLong());
     }
 
-    /** V305: con la preparación iniciada y sin permiso del negocio no se devuelve; forzar exige motivo y auditoría. */
+    /** V306: con la preparación iniciada y sin permiso del negocio no se devuelve; forzar exige motivo y auditoría. */
     @Test
     void preparacionIniciada_409YForzadoConMotivoAuditado() throws Exception {
         pedido.setEstadoPedido(Constants.PEDIDO_EN_PREPARACION);

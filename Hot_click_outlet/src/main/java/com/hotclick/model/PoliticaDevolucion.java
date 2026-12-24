@@ -54,7 +54,7 @@ public final class PoliticaDevolucion {
         return reglas.contains(Regla.NO_PERMITIDA) ? no(Motivo.NEGOCIO_NO_PERMITE) : SI;
     }
 
-    /** Regla guardada al comprar; los pedidos anteriores a V305 usan la del producto. */
+    /** Regla guardada al comprar; los pedidos anteriores a V306 usan la del producto. */
     private static Regla reglaDe(PedidoItem item) {
         return item.getReglaDevolucion() != null ? item.getReglaDevolucion() : reglaDelProducto(item.getProducto());
     }

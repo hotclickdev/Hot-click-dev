@@ -69,7 +69,7 @@ class PoliticaDevolucionTest {
     }
 
     @Test
-    @DisplayName("Pedido anterior a V305 (línea sin regla): usa la del producto; por defecto no permite")
+    @DisplayName("Pedido anterior a V306 (línea sin regla): usa la del producto; por defecto no permite")
     void lineaSinRegla() {
         Pedido p = pedido("EN_PREPARACION", (Regla) null);
         Producto producto = new Producto();

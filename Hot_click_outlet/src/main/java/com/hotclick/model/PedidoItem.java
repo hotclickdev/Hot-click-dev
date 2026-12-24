@@ -35,7 +35,7 @@ public class PedidoItem extends BaseEntity {
     @Column(name = "sin_inventario", nullable = false)
     private boolean sinInventario = false;
 
-    /** Regla de devolución vigente al comprar (V305). La fija el servidor; null en pedidos anteriores. */
+    /** Regla de devolución vigente al comprar (V306). La fija el servidor; null en pedidos anteriores. */
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     @Enumerated(EnumType.STRING)
     @Column(name = "regla_devolucion", length = 20, columnDefinition = "VARCHAR(20)")

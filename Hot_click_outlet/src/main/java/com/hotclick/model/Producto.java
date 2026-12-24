@@ -248,7 +248,7 @@ public class Producto extends BaseEntity {
     @Column(name = "es_personalizado", nullable = false)
     private Boolean esPersonalizado = false;
 
-    /** V305: el negocio acepta cancelar con devolución aunque la preparación ya haya empezado. No aplica a personalizados. */
+    /** V306: el negocio acepta cancelar con devolución aunque la preparación ya haya empezado. No aplica a personalizados. */
     @Column(name = "devolucion_en_preparacion", nullable = false, columnDefinition = "BOOLEAN NOT NULL DEFAULT FALSE")
     private boolean devolucionEnPreparacion = false;
 
