@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { ocasionesActivas } from '@/config/featureFlags'
 import { ocasionesService } from '@/services/ocasionesService'
 import EncabezadoSeccion from '../compra/EncabezadoSeccion'
 import { rutaOcasion } from './destinosInicio'
@@ -48,13 +49,17 @@ export function ListaOcasiones({ ocasiones }: Readonly<{ ocasiones: OcasionInici
   )
 }
 
-/** «Comprá por ocasión». Sin endpoint, con error o sin ocasiones, la sección no existe. */
+/** «Comprá por ocasión». Apagada por bandera (sin destino ni endpoint todavía); sin endpoint, con error o sin ocasiones, la sección no existe. */
 export default function SeccionOcasiones() {
+  const activa = ocasionesActivas()
   const { data } = useQuery({
     queryKey: ['inicio', 'ocasiones'],
     queryFn: ({ signal }) => ocasionesService.listar(signal),
     staleTime: VIGENCIA_MS,
     retry: false,
+    enabled: activa,
+    refetchOnWindowFocus: false,
   })
+  if (!activa) return null
   return <ListaOcasiones ocasiones={ocasionesVisibles(data ?? [])} />
 }

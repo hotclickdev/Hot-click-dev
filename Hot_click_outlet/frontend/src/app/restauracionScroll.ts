@@ -37,7 +37,18 @@ export function destinoScroll(tipo: string, guardada: number | undefined): numbe
  * scroll ni corta una restauración en curso.
  */
 export function cambiaDePagina(tipo: string, url: string, urlAnterior: string | null): boolean {
-  return tipo !== 'REPLACE' || url !== urlAnterior
+  if (tipo !== 'REPLACE') return true
+  return sinPrecio(url) !== (urlAnterior === null ? null : sinPrecio(urlAnterior))
+}
+
+/** El filtro de precio del catálogo vive en la URL, pero cambiarlo no es cambiar de página (no sube al tope). */
+function sinPrecio(url: string): string {
+  const [ruta, consulta = ''] = url.split('?')
+  const params = new URLSearchParams(consulta)
+  params.delete('precioMin')
+  params.delete('precioMax')
+  const resto = params.toString()
+  return resto ? `${ruta}?${resto}` : ruta
 }
 
 /** Hay que seguir intentando mientras no se llegó (la página aún no es tan alta) y queda tiempo. */

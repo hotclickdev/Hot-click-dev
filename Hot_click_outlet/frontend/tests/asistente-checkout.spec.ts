@@ -39,7 +39,7 @@ test.describe('Asistente — no cobra en el chat', () => {
     const asistente = page.getByRole('region', { name: 'Preguntale al asistente' })
     const campo = asistente.getByRole('textbox', { name: 'Preguntale al asistente' })
     await campo.fill('ofertas')
-    await asistente.getByRole('button', { name: 'Enviar al asistente', exact: true }).click()
+    await asistente.getByRole('button', { name: 'Abrir en el asistente', exact: true }).click()
 
     const dialog = page.getByRole('dialog', { name: 'Asistente HotClick' })
     await expect(dialog).toBeVisible()

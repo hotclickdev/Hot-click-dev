@@ -1,4 +1,5 @@
 import { RUTA_CATEGORIAS } from '@/pages/buscar/rutasBuscar'
+import { RUTA_TODAS_LAS_TIENDAS } from '@/pages/home/inicio/destinosInicio'
 
 export type Miga = { etiqueta: string; to?: string }
 
@@ -121,8 +122,8 @@ function migasTienda(pathname: string, etiquetas: EtiquetasMigas, extra: ExtraMi
     return pasosTienda(etiquetas, nombre, perfil, { clave: 'carrito', to: `${perfil}/carrito` }, { clave: 'checkout' })
   }
   if (resto === '/checkout/exito') return pasosTienda(etiquetas, nombre, perfil, { clave: 'pagoListo' })
-  // Las tiendas se listan en el inicio (/negocios redirige a /): la miga enlaza ahí (QA F1-010).
-  return resolver([inicio(), { clave: 'tiendas', to: '/' }, { clave: 'tienda' }], etiquetas)
+  // El directorio de tiendas está en Explorar (/negocios redirige ahí): la miga enlaza a ese bloque.
+  return resolver([inicio(), { clave: 'tiendas', to: RUTA_TODAS_LAS_TIENDAS }, { clave: 'tienda' }], etiquetas)
     .map((miga, i) => (i === 2 ? { etiqueta: nombre } : miga))
 }
 

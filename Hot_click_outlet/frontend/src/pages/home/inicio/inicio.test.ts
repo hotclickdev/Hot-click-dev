@@ -34,6 +34,7 @@ function pintar(nodo: ReactNode, datos: [readonly unknown[], unknown][] = []) {
 afterEach(async () => {
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
   await i18n.changeLanguage('es')
 })
 
@@ -70,6 +71,7 @@ describe('orden de las secciones de Marcas', () => {
   it('negocios, categorías, ocasiones, presupuesto, ofertas, asistente y confianza', () => {
     // `HomeSeo` arma los datos estructurados con el origen del sitio.
     vi.stubGlobal('location', { origin: 'https://hotclick.lat' })
+    vi.stubEnv('VITE_FF_OCASIONES', 'true')
     const catalogo = [1, 2, 3, 4, 5, 6].map((n) => prod(n, n === 2 ? { precioOferta: 500 } : {}))
     const html = pintar(createElement(VistaMarcas), [
       [['home', 'destacados'], []], [['home', 'catalogo', 24], catalogo], [['marcas', 'catalogo', 50], catalogo],
@@ -138,6 +140,10 @@ describe('ocasiones', () => {
     expect(pintar(createElement(SeccionOcasiones), [[['inicio', 'ocasiones'], []]])).not.toContain('<section')
   })
 
+  it('apagada por bandera (por defecto) la sección no existe aunque haya datos', () => {
+    expect(pintar(createElement(SeccionOcasiones), [[['inicio', 'ocasiones'], [{ slug: 'regalar', nombre: 'Regalar' }]]])).not.toContain('<section')
+  })
+
   it('con datos respeta el orden aprobado, enlaza al catálogo y ofrece ver todas', () => {
     const todas = ocasionesVisibles([...OCASIONES].reverse().map((o) => ({ slug: o.slug, nombre: '' })))
     expect(todas.map((o) => o.slug)).toEqual(OCASIONES.map((o) => o.slug))
@@ -146,7 +152,7 @@ describe('ocasiones', () => {
     expect(html.match(/href="\/productos\?ocasion=/g)).toHaveLength(12)
     expect(html).toContain('Ver las 12')
     expect(rutaOcasion('para-mama')).toBe('/productos?ocasion=para-mama')
-    expect(rutaCategoriaInicio()).toBe('/categorias')
+    expect(rutaCategoriaInicio(7)).toBe('/productos?cat=7')
   })
 })
 

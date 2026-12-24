@@ -47,6 +47,7 @@ export default defineConfig({
         env: {
           VITE_SOPORTE_TELEFONO: SOPORTE_TELEFONO_FAKE,
           VITE_FF_CONTENIDO: 'true',
+          VITE_FF_OCASIONES: 'true',
           VITE_FF_NAVEGACION_V2: process.env.E2E_FF_NAVEGACION_V2 ?? 'true',
           VITE_FF_FICHA_V2: process.env.E2E_FF_FICHA_V2 ?? 'true',
         },

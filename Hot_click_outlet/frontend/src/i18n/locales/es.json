@@ -4355,7 +4355,7 @@
       "pregunta4": "Algo para cuidar mi piel",
       "pregunta5": "Juguetes para niños pequeños",
       "enfocada": "Escribí lo que buscás",
-      "enviar": "Enviar al asistente",
+      "enviar": "Abrir en el asistente",
       "aria": "Preguntale al asistente"
     },
     "aviso": {
@@ -5779,7 +5779,7 @@
     },
     "negocios": {
       "titulo": "Negocios para conocer",
-      "nota": "Tiendas de todo el país. Cambian cada día.",
+      "nota": "Tiendas de todo el país.",
       "verTodos": "Ver todos",
       "verTodosDesktop": "Ver todos los negocios",
       "error": "No pudimos cargar los negocios.",

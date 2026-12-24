@@ -82,7 +82,7 @@ function DestacadosHero() {
   return (
     <div className="flex min-w-0 flex-col gap-2 lg:w-[520px] lg:shrink-0">
       <p id="home-destacados" className="sr-only text-hc-n-600 lg:not-sr-only lg:text-[13px] lg:font-semibold lg:leading-[18px]">{t('home.compra.destacadosDesktop')}</p>
-      <ul aria-labelledby="home-destacados" className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-2 lg:gap-3 lg:overflow-visible lg:px-0">
+      <ul aria-labelledby="home-destacados" className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-2 lg:gap-3 lg:overflow-visible lg:px-0">
         {cargando
           ? Array.from({ length: MAX_DESTACADOS }, (_, n) => (
             <li key={n} aria-hidden="true" data-testid="destacado-esqueleto" className="w-[210px] shrink-0 lg:w-auto">

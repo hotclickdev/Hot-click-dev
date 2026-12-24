@@ -57,8 +57,16 @@ export default function BloqueTiendas() {
 
   // El router no baja al ancla. Se repite al llegar los datos, porque lo que carga arriba corre el bloque.
   const cargando = catalogoQuery.isPending || provinciasQuery.isPending
+  const huboScroll = useRef(false)
   useEffect(() => {
-    if (hash === `#${ANCLA_TIENDAS}`) ref.current?.scrollIntoView({ behavior: 'instant', block: 'start' })
+    // Si la persona ya se desplazó (o volvió con «Atrás»), no se le repite el salto.
+    const marcar = () => { huboScroll.current = true }
+    const eventos = ['wheel', 'touchmove', 'keydown'] as const
+    for (const e of eventos) globalThis.addEventListener(e, marcar, { passive: true })
+    return () => { for (const e of eventos) globalThis.removeEventListener(e, marcar) }
+  }, [])
+  useEffect(() => {
+    if (hash === `#${ANCLA_TIENDAS}` && !huboScroll.current) ref.current?.scrollIntoView({ behavior: 'instant', block: 'start' })
   }, [hash, cargando])
 
   return (

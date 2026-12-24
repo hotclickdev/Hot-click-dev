@@ -4355,7 +4355,7 @@
       "pregunta4": "Something for my skin care",
       "pregunta5": "Toys for young children",
       "enfocada": "Type what you are looking for",
-      "enviar": "Send to the assistant",
+      "enviar": "Open in the assistant",
       "aria": "Ask the assistant"
     },
     "aviso": {
@@ -5779,7 +5779,7 @@
     },
     "negocios": {
       "titulo": "Businesses to discover",
-      "nota": "Stores from all over the country. They change every day.",
+      "nota": "Stores from all over the country.",
       "verTodos": "See all",
       "verTodosDesktop": "See all businesses",
       "error": "We couldn't load the businesses.",
