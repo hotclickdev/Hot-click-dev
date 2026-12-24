@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 @Entity
+@org.hibernate.annotations.BatchSize(size = 50)
 @Table(name = "hot_click_marca_tb")
 public class Marca extends BaseEntity {
 
