@@ -12,6 +12,7 @@ export type ChatMensaje = {
 
 type ChatState = {
   isOpen: boolean
+  /** Texto que se deja escrito en la caja al abrir. No se envía: la persona toca enviar. */
   pendingMessage: string | null
   /** Contexto opcional que la pantalla de origen manda al asistente (p. ej. `CARRITO:...`); null = GENERAL. */
   contexto: string | null

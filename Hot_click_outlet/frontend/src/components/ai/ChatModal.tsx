@@ -58,7 +58,7 @@ export default function ChatModal() {
 
   useEffect(() => {
     if (isOpen && pendingMessage) clearPending()
-  }, [isOpen]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isOpen, pendingMessage, clearPending])
 
   useEffect(() => {
     if (!isOpen) return
@@ -129,7 +129,7 @@ export default function ChatModal() {
                 sessionKey={sessionKey}
                 chips={chips}
                 placeholder={t('chat.placeholder')}
-                autoQuery={pendingMessage || undefined}
+                borrador={pendingMessage}
                 fullHeight
                 variante="hoja"
               />

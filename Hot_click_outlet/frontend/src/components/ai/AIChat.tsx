@@ -17,7 +17,8 @@ export type AIChatProps = {
   sessionKey?: string
   chips?: string[]
   placeholder?: string
-  autoQuery?: string | null
+  /** Texto que se escribe en la caja al abrir. Nunca se envía solo: lo manda la persona. */
+  borrador?: string | null
   accentColor?: string | null
   maxHistoryHeight?: number
   inputRef?: Ref<HTMLInputElement | HTMLTextAreaElement | null> | null
@@ -38,7 +39,7 @@ export default function AIChat({
   sessionKey = 'hotclick',
   chips = [],
   placeholder = '¿En qué te puedo ayudar?',
-  autoQuery = null,
+  borrador = null,
   accentColor = null,
   maxHistoryHeight = 320,
   inputRef: externalInputRef = null,
@@ -57,7 +58,7 @@ export default function AIChat({
     productoId,
     sessionKey,
     chips,
-    autoQuery,
+    borrador,
     accentColor,
     inputRef: externalInputRef,
     onProductAdd,
