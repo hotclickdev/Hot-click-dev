@@ -6,6 +6,7 @@ import com.hotclick.repository.BlogEntradaRepository;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.ProductoRepository;
 import com.hotclick.seo.SeoPublicoService;
+import com.hotclick.service.producto.CategoriaPublicaService;
 import jakarta.servlet.Filter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -67,6 +68,7 @@ class SecurityAuthorizationRulesCajaSpaTest {
         @Bean EmpresaRepository empresaRepository() { return mock(EmpresaRepository.class); }
         @Bean SpaSeoSupport spaSeoSupport() { return mock(SpaSeoSupport.class); }
         @Bean SeoPublicoService seoPublicoService() { return mock(SeoPublicoService.class); }
+        @Bean CategoriaPublicaService categoriaPublicaService() { return mock(CategoriaPublicaService.class); }
         @Bean SpaController spaController() { return new SpaController(); }
 
         /** Sondas de la API del POS: si el filtro las dejara pasar, responderían 200. */
