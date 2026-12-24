@@ -2131,7 +2131,21 @@
         "subtitulo": "Escolha o plano que melhor se adapta ao seu negócio"
       },
       "consultas": {
-        "placeholder": "Escreva sua pergunta..."
+        "placeholder": "Escreva sua pergunta...",
+        "titulo": "Consultas com o Hot",
+        "pronto": "Em breve",
+        "desc": "Em breve você poderá perguntar ao Hot sobre seu estoque, suas vendas e suas finanças e receber respostas com os dados reais do seu negócio. Ainda não está disponível, por isso não mostramos números de exemplo.",
+        "soporte": "Falar com o suporte",
+        "volver": "Voltar",
+        "asistente": "Assistente Hot",
+        "sub": "Estoque · Finanças · Suporte",
+        "enviar": "Enviar",
+        "contador": "{{n}}/{{max}}",
+        "saludo": "Olá. Sou o assistente da HotClick. Pergunte sobre o estoque, as vendas ou as finanças da sua loja.",
+        "respuesta": "Respostas do Hot",
+        "mostrarSug": "Ver sugestões",
+        "ocultarSug": "Ocultar sugestões",
+        "aviso": "As respostas são geradas por IA e podem conter erros."
       },
       "negocio": {
         "categoriaPrincipal": "Categoria principal"

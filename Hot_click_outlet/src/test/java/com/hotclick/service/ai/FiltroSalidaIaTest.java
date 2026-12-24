@@ -148,4 +148,44 @@ class FiltroSalidaIaTest {
         assertThat(filtro.filtrar(null)).isNull();
         assertThat(filtro.filtrar("")).isEmpty();
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "Escribí a ventas arroba tienda punto com ya",
+        "Escribí a ventas ARROBA tienda PUNTO com ya",
+        "Escribí a ventas [at] tienda [dot] com ya",
+        "Escribí a ventas (at) tienda (dot) com ya",
+        "Escribí a ventas [arroba] tienda [punto] com ya",
+        "Escribí a ventas.ficticias arroba tienda-ejemplo punto co punto cr ya",
+        "Escribí a ventas arroba tienda.com ya",
+        "Escribí a ventas arroba tienda dot com ya",
+    })
+    @DisplayName("H11: correos escritos con palabras (arroba, punto, [at], [dot]) se quitan")
+    void correosEnPalabras(String texto) {
+        String r = filtro.filtrar(texto);
+        assertThat(r).isEqualTo("Escribí a " + FiltroSalidaIa.DATO_OMITIDO + " ya");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "Una arroba de café cuesta ₡12.500 y punto final",
+        "Vendiste ₡1.250.000 en 3 pedidos, punto com mejor que punto net",
+        "Precio: 15.990 colones, 2.5 kg; el punto de venta abre a las 9:00",
+        "El plan Plus (at the top) incluye 80 consultas. Punto.",
+        "Escribí «arroba» para ver el significado. Punto.",
+        "Pedidos 12-15 de enero, total ₡45.000 - ₡60.000",
+    })
+    @DisplayName("H11: precios, números y frases normales con «arroba», «punto» o «at» no se rompen")
+    void correosEnPalabrasNoRompeTextoNormal(String texto) {
+        assertThat(filtro.filtrar(texto)).isEqualTo(texto);
+    }
+
+    @Test
+    @DisplayName("H11: entrada larga sin arroba se procesa en tiempo acotado (sin backtracking explosivo)")
+    void correosEnPalabrasSinReDoS() {
+        String hostil = "a.".repeat(4_000) + " arroba " + "b".repeat(3_000);
+        long t0 = System.nanoTime();
+        filtro.filtrar(hostil);
+        assertThat((System.nanoTime() - t0) / 1_000_000).isLessThan(2_000);
+    }
 }

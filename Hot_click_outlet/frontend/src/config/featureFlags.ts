@@ -25,3 +25,9 @@ export const navegacionV2Activa = (): boolean => encendidoSalvoFalse(import.meta
  * Separada de la navegación (D-02) para poder encender una sin la otra.
  */
 export const fichaV2Activa = (): boolean => encendidoSalvoFalse(import.meta.env.VITE_FF_FICHA_V2)
+
+/**
+ * Copiloto de IA para negocios PyME / Negocio Plus (`VITE_FF_COPILOTO_NEGOCIO`). APAGADO por defecto: solo el valor
+ * exacto 'true' lo enciende. Apagado, «Consultas con Hot» muestra «muy pronto» y nunca datos inventados.
+ */
+export const copilotoNegocioActivo = (): boolean => import.meta.env.VITE_FF_COPILOTO_NEGOCIO === 'true'

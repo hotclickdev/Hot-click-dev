@@ -1,6 +1,7 @@
 package com.hotclick.security.config;
 
 import com.hotclick.utils.Constants;
+import jakarta.servlet.DispatcherType;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
@@ -19,6 +20,11 @@ final class SecurityAuthorizationRules {
 
     static Customizer<AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry> configure() {
         return auth -> auth
+            // Despacho ASYNC (cierre de SseEmitter/DeferredResult): la petición original ya pasó estas reglas y el
+            // cliente no puede originar un despacho ASYNC. El filtro JWT (OncePerRequestFilter) no corre en ese paso,
+            // así que sin esta regla el contexto llega anónimo, se lanza AuthorizationDeniedException al cerrar el
+            // stream y el navegador ve ERR_INCOMPLETE_CHUNKED_ENCODING (copiloto, resumen ejecutivo, stock SSE).
+            .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
             // Actuator — locked to ADMIN only
             .requestMatchers("/actuator/**").hasRole(Constants.ROL_ADMIN)
             // Auth: 2FA verify y envío de EMAIL OTP durante login son públicos (validan tempToken internamente)

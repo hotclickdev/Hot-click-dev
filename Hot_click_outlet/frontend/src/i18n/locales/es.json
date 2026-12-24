@@ -2131,7 +2131,21 @@
         "subtitulo": "Elegí el plan que mejor se ajuste a tu negocio"
       },
       "consultas": {
-        "placeholder": "Escribí tu consulta..."
+        "placeholder": "Escribí tu consulta...",
+        "titulo": "Consultas con Hot",
+        "pronto": "Muy pronto",
+        "desc": "Pronto podrás preguntarle a Hot por tu inventario, tus ventas y tus finanzas, y recibir respuestas con los datos reales de tu negocio. Todavía no está disponible, así que no te mostramos cifras de ejemplo.",
+        "soporte": "Escribir a soporte",
+        "volver": "Volver",
+        "asistente": "Asistente Hot",
+        "sub": "Inventario · Finanzas · Soporte",
+        "enviar": "Enviar",
+        "contador": "{{n}}/{{max}}",
+        "saludo": "Hola. Soy el asistente de HotClick. Preguntame por el inventario, las ventas o las finanzas de tu tienda.",
+        "respuesta": "Respuestas de Hot",
+        "mostrarSug": "Ver sugerencias",
+        "ocultarSug": "Ocultar sugerencias",
+        "aviso": "Las respuestas se generan con IA y pueden contener errores."
       },
       "negocio": {
         "categoriaPrincipal": "Categoría principal"
