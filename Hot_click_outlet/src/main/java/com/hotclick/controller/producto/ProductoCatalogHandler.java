@@ -30,6 +30,7 @@ public class ProductoCatalogHandler {
 
     private static final int MAX_PAGE_SIZE        = 100;
     private static final int MAX_PAGE_SIZE_PUBLIC =  50;
+    private static final int MAX_PAGE_PUBLIC = 10_000;
 
     @Autowired private ProductoService     productoService;
     @Autowired private ProductoRepository  productoRepository;
@@ -145,8 +146,13 @@ public class ProductoCatalogHandler {
                 productoService.getRecomendaciones(id, limit)));
     }
 
+    /** Tamaño saneado: fuera de rango no da 500, vuelve al valor por defecto (12) o al tope. */
+    static int tamanoPagina(int size) {
+        return size <= 0 ? 12 : Math.min(size, MAX_PAGE_SIZE_PUBLIC);
+    }
+
     public ResponseEntity<ResponseDTO> listarPorMarca(Long marcaId, int page, int size) {
-        var productos = productoService.listarPorMarca(marcaId, PageRequest.of(Math.max(0, page), Math.min(size, MAX_PAGE_SIZE_PUBLIC)));
+        var productos = productoService.listarPorMarca(marcaId, PageRequest.of(Math.max(0, Math.min(page, MAX_PAGE_PUBLIC)), tamanoPagina(size)));
         return ResponseEntity.ok(ResponseDTO.success("Productos por marca", productos));
     }
 
