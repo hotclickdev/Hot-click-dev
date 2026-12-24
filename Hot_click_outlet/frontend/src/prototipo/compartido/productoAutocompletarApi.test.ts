@@ -21,7 +21,12 @@ describe('autocompletarProducto', () => {
     expect(ruta).toBe(api.RUTA_AUTOCOMPLETAR_PRODUCTO)
     expect((fd.get('imagen') as File).name).toBe('f.jpg')
     expect(fd.get('precioVenta')).toBe('2500')
-    expect(s.ocasionesSugeridas).toHaveLength(3)
+    expect(s.ocasionesSugeridas).toHaveLength(0)
+  })
+
+  it('descarta ocasiones fuera de la lista cerrada y limita a 3', () => {
+    const s = api.normalizarSugerencia({ ...resp, ocasionesSugeridas: ['inventada', 'para-mama', 'x', 'regalar', 'mascotas', 'para-hoy'] })
+    expect(s.ocasionesSugeridas).toEqual(['para-mama', 'regalar', 'mascotas'])
   })
 
   it('omite el precio si está vacío', async () => {

@@ -17,6 +17,12 @@ export type SugerenciaProducto = Readonly<{
 
 export type ErrorAutocompletar = 'limite' | 'fallo'
 
+/** Lista cerrada de ocasiones del contrato con el servidor; cualquier otro valor se descarta. */
+export const OCASIONES_SUGERIDAS = [
+  'regalar', 'celebrar', 'antojo', 'para-mama', 'para-papa', 'con-amor',
+  'aventura', 'cuidarme', 'fiesta-en-casa', 'hogar-nuevo', 'mascotas', 'para-hoy',
+] as const
+
 function texto(v: unknown): string {
   return typeof v === 'string' ? v : ''
 }
@@ -34,7 +40,9 @@ export function normalizarSugerencia(data: unknown): SugerenciaProducto {
     descripcionCorta: texto(d.descripcionCorta).trim(),
     descripcionLarga: texto(d.descripcionLarga).trim(),
     categoriaSugerida: texto(d.categoriaSugerida).trim() || null,
-    ocasionesSugeridas: lista(d.ocasionesSugeridas, 3),
+    ocasionesSugeridas: lista(d.ocasionesSugeridas, Number.MAX_SAFE_INTEGER)
+      .filter((o) => (OCASIONES_SUGERIDAS as readonly string[]).includes(o))
+      .slice(0, 3),
     etiquetas: lista(d.etiquetas, 8),
     confianza: conf,
   }

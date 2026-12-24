@@ -84,7 +84,7 @@ export default function AutocompletarIAPanel({ archivo, venta, actual, onRellena
             ) : null}
             {sugerencia.ocasionesSugeridas.length ? (
               <p className="text-hc-muted">
-                {t('productoAutocompletar.ocasiones')} {sugerencia.ocasionesSugeridas.join(' · ')}
+                {t('productoAutocompletar.ocasiones')} {sugerencia.ocasionesSugeridas.map((o) => t(`productoAutocompletar.ocasion.${o}`)).join(' · ')}
                 <span className="block">{t('productoAutocompletar.ocasionesNota')}</span>
               </p>
             ) : null}
