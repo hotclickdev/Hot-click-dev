@@ -48,18 +48,18 @@ for (const ancho of ['celular', 'pc'] as const) {
     })
 
     test('título Tiendas con su subtítulo', async ({ page }) => {
-      await abrir(page, ancho)
+      await abrir(page, ancho, ESPEC_MARCAS.rutaTiendas)
       await expect(page.locator(SELECTORES_V2.titulo)).toHaveText(ESPEC_MARCAS.titulo)
       await expect(page.getByText(ESPEC_MARCAS.subtitulo).first()).toBeVisible()
     })
 
-    test('orden de bloques: Colecciones, asistente, mapa, provincias', async ({ page }) => {
-      await abrir(page, ancho)
+    test('orden de bloques: Colecciones, mapa, provincias', async ({ page }) => {
+      await abrir(page, ancho, ESPEC_MARCAS.rutaTiendas)
       await esperarOrdenDeBloques(page, SELECTORES_V2.bloques, ESPEC_MARCAS.ordenBloques)
     })
 
     test('Colecciones: columnas, tarjetas parejas y separación', async ({ page }) => {
-      await abrir(page, ancho)
+      await abrir(page, ancho, ESPEC_MARCAS.rutaTiendas)
       const m = await medirCuadricula(page, SELECTORES_V2.tarjetaColeccion)
       test.info().annotations.push({ type: 'medida', description: JSON.stringify(m) })
       expect(m.total, 'hay tarjetas de colección').toBeGreaterThan(0)
@@ -73,7 +73,7 @@ for (const ancho of ['celular', 'pc'] as const) {
     })
 
     test('Colecciones: cada tarjeta trae collage, nombre, 3 mini productos y Ver N tiendas', async ({ page }) => {
-      await abrir(page, ancho)
+      await abrir(page, ancho, ESPEC_MARCAS.rutaTiendas)
       const tarjetas = page.locator(SELECTORES_V2.tarjetaColeccion)
       await expect(tarjetas.first()).toBeVisible()
       const total = await tarjetas.count()
@@ -103,7 +103,7 @@ test.describe('Marcas: comparación visual con el prototipo', () => {
     await compararConReferencia(page, 'MixCel4Orden-390')
   })
   test('mapa y provincias a 1440 (MarcasPCMapaV2)', async ({ page }) => {
-    await abrir(page, 'pc')
+    await abrir(page, 'pc', ESPEC_MARCAS.rutaTiendas)
     const mapa = page.locator(SELECTORES_V2.bloques.mapa)
     await expect(mapa).toBeVisible()
     await compararConReferencia(page, 'MarcasPCMapaV2-1440', { bloque: mapa })

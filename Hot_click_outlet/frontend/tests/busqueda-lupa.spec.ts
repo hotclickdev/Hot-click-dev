@@ -53,15 +53,15 @@ test.describe('Lupa: resultados, seguridad y navegación', () => {
     const buscador = page.getByRole('searchbox', { name: 'Buscar' })
     await buscador.fill('regalo para mi mamá')
     const panel = page.getByRole('region', { name: 'Buscar en HotClick' })
-    await expect(panel.getByText('Preguntale al asistente')).toBeVisible()
-    await expect(panel.getByText('regalos')).toBeVisible()
+    await expect(panel.getByRole('button', { name: /^Preguntale al asistente: / }).first()).toBeVisible()
+    await expect(panel.getByText('regalos', { exact: true })).toBeVisible()
     await expect(panel.getByText('Taza personalizada con nombre y color')).toBeVisible()
     await expect(panel.getByText('Sérum facial de día')).toHaveCount(0)
     await expect(panel.getByRole('button', { name: /Ver el resultado de/ })).toBeVisible()
     await expect(panel.getByText('Buscar con una foto')).toBeVisible()
 
     await buscador.fill('sds')
-    await expect(panel.getByText('Preguntale al asistente')).toBeVisible()
+    await expect(panel.getByRole('button', { name: /^Preguntale al asistente: / }).first()).toBeVisible()
     await expect(panel.getByText('Taza personalizada con nombre y color')).toHaveCount(0)
     await expect(panel.getByText('Buscar con una foto')).toBeVisible()
   })
@@ -92,7 +92,7 @@ test.describe('Lupa: resultados, seguridad y navegación', () => {
     const buscador = page.getByRole('searchbox', { name: 'Buscar' })
     await buscador.fill(PAYLOAD)
     const panel = page.getByRole('region', { name: 'Buscar en HotClick' })
-    await expect(panel.getByText(PAYLOAD, { exact: false })).toBeVisible()
+    await expect(panel.getByText(PAYLOAD, { exact: false }).first()).toBeVisible()
     await expect(panel.locator('img')).toHaveCount(0)
     await expect(panel.locator('script')).toHaveCount(0)
 
@@ -107,8 +107,8 @@ test.describe('Lupa: resultados, seguridad y navegación', () => {
 
     await page.goto('/')
     await buscador.fill('regalo')
-    await panel.getByRole('button', { name: /Preguntale al asistente/ }).click()
-    await expect(page.getByRole('dialog', { name: 'Asistente HotClick' })).toBeVisible()
+    await panel.getByRole('button', { name: 'Preguntale al asistente: regalo', exact: true }).click()
+    await expect(page.getByRole('dialog', { name: 'Asistente HotClick' }).getByRole('textbox')).toHaveValue('regalo')
 
     await page.goto('/')
     await buscador.fill('regalo')
@@ -125,12 +125,11 @@ test.describe('Lupa: resultados, seguridad y navegación', () => {
   test('en móvil el panel de búsqueda activa sigue el mismo recorrido', async ({ page }) => {
     await preparar(page)
     await page.setViewportSize({ width: 390, height: 844 })
-    // Mixto 4: en el inicio el header móvil no trae buscador (van las pestañas); se abre desde Buscar de la barra inferior.
     await page.goto('/', { waitUntil: 'domcontentloaded' })
     await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: 'Buscar' }).click()
     const dialogo = page.getByRole('dialog', { name: 'Buscar en HotClick' })
     await dialogo.getByRole('searchbox').fill('regalo para mi mamá')
-    await expect(dialogo.getByText('Preguntale al asistente')).toBeVisible()
+    await expect(dialogo.getByRole('button', { name: 'Preguntale al asistente: regalo para mi mamá', exact: true })).toBeVisible()
     await expect(dialogo.getByText('Taza personalizada con nombre y color')).toBeVisible()
     await dialogo.getByRole('button', { name: /Taza personalizada/ }).click()
     await expect(page).toHaveURL(/\/productos\/1$/)
@@ -141,13 +140,10 @@ test.describe('Lupa: resultados, seguridad y navegación', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/', { waitUntil: 'domcontentloaded' })
     const casillas = page.getByRole('button', { name: /regalo a mi pareja|accesorio para mi celular|perro o mi gato|cuidar mi piel|Juguetes para niños/i })
-    // Mixto 4: el asistente está en el hero y en el bloque 2 de la pestaña Marcas; las dos casillas cumplen lo mismo.
-    await expect(casillas).toHaveCount(2)
+    await expect(casillas).toHaveCount(1)
     await expect(page.getByRole('region', { name: /Preguntale al asistente/ }).locator(casillas)).toHaveCount(1)
-    for (const casilla of [casillas.first(), casillas.last()]) {
-      await expect(casilla).toBeVisible()
-      await expect(casilla).toHaveClass(/text-hc-blue-600/)
-      await expect(casilla).toHaveClass(/font-semibold/)
-    }
+    await expect(casillas).toBeVisible()
+    await expect(casillas).toHaveClass(/text-hc-blue-600/)
+    await expect(casillas).toHaveClass(/font-semibold/)
   })
 })

@@ -7,7 +7,6 @@ import {
   FORMAS_PROVINCIA, LIENZO_MAPA, SLUGS_PROVINCIA, TIENDAS_POR_PROVINCIA, productosDeTienda, topProvincias,
   type Provincia, type SlugProvincia, type TiendaProvincia,
 } from './provinciasHelpers'
-import { NumeroBloque } from './NumeroBloque'
 import { FilaProductos } from './FilaProductos'
 
 type Props = { provincias: Provincia[]; catalogo: Producto[] }
@@ -114,10 +113,9 @@ export default function MapaProvincias({ provincias, catalogo }: Readonly<Props>
     <>
       <section aria-labelledby="marcas-mapa" className="flex flex-col gap-3">
         <div className="flex flex-col gap-[2px]">
-          <h2 id="marcas-mapa" className="flex items-center gap-2 font-display text-[18px] font-bold leading-[23px] text-hc-n-900 lg:text-[20px]">
-            <NumeroBloque n={3} />
+          <h3 id="marcas-mapa" className="font-display text-[18px] font-bold leading-[23px] text-hc-n-900 lg:text-[20px]">
             {t('marcasV2.mapa.titulo')}
-          </h2>
+          </h3>
           <p className="text-[12px] leading-[16px] text-hc-n-600">{t('marcasV2.mapa.nota')}</p>
         </div>
         <div className="flex flex-col gap-4 rounded-[18px] border border-hc-n-200 bg-hc-n-0 p-4 lg:flex-row lg:items-center lg:gap-8 lg:p-6">
@@ -125,7 +123,7 @@ export default function MapaProvincias({ provincias, catalogo }: Readonly<Props>
             <MapaCostaRica provincias={provincias} top={top} abierta={abierta} onElegir={elegirDesdeMapa} />
           </div>
           <div className="flex flex-1 flex-col gap-2">
-            <h3 className="font-display text-[15px] font-bold text-hc-n-900">{t('marcasV2.mapa.top')}</h3>
+            <h4 className="font-display text-[15px] font-bold text-hc-n-900">{t('marcasV2.mapa.top')}</h4>
             <ol className="flex flex-col gap-1">
               {top.map((p, i) => (
                 <li key={p.slug}>
@@ -148,10 +146,9 @@ export default function MapaProvincias({ provincias, catalogo }: Readonly<Props>
       </section>
 
       <section aria-labelledby="marcas-provincias" className="flex flex-col gap-3">
-        <h2 id="marcas-provincias" className="flex items-center gap-2 font-display text-[18px] font-bold leading-[23px] text-hc-n-900 lg:text-[20px]">
-          <NumeroBloque n={4} />
+        <h3 id="marcas-provincias" className="font-display text-[18px] font-bold leading-[23px] text-hc-n-900 lg:text-[20px]">
           {t('marcasV2.provincias.titulo')}
-        </h2>
+        </h3>
         <ul className="flex flex-col gap-2">
           {provincias.map((p) => {
             const abiertaEsta = abierta === p.slug
@@ -161,7 +158,7 @@ export default function MapaProvincias({ provincias, catalogo }: Readonly<Props>
                 ref={(el) => { if (el) refs.current.set(p.slug, el); else refs.current.delete(p.slug) }}
                 className={`overflow-hidden rounded-[14px] border bg-hc-n-0 transition-colors ${abiertaEsta ? 'border-hc-blue-600' : 'border-hc-n-200'}`}
               >
-                <h3>
+                <h4>
                   <button
                     type="button"
                     aria-expanded={abiertaEsta}
@@ -173,7 +170,7 @@ export default function MapaProvincias({ provincias, catalogo }: Readonly<Props>
                     <span className="text-[12px] text-hc-n-600">{t('marcasV2.provincias.cantidad', { count: p.tiendas.length })}</span>
                     <span aria-hidden="true" className={`text-hc-n-600 transition-transform duration-200 ${abiertaEsta ? 'rotate-180' : ''}`}>⌄</span>
                   </button>
-                </h3>
+                </h4>
                 <div id={idPanel(p.slug)} hidden={!abiertaEsta} className={`${abiertaEsta ? 'flex' : 'hidden'} flex-col gap-3 px-4 pb-4`}>
                   <ul className="grid gap-3 lg:grid-cols-3">
                     {p.tiendas.slice(0, TIENDAS_POR_PROVINCIA).map((ti) => <TarjetaTiendaProvincia key={ti.slug} tienda={ti} catalogo={catalogo} />)}

@@ -33,6 +33,9 @@ describe('restauración del scroll al navegar', () => {
   it('un reemplazo con la misma URL no cuenta como página nueva', () => {
     expect(cambiaDePagina('REPLACE', '/productos', '/productos')).toBe(false)
     expect(cambiaDePagina('REPLACE', '/productos?cat=2', '/productos')).toBe(true)
+    expect(cambiaDePagina('REPLACE', '/productos?cat=2&precioMin=100', '/productos?cat=2')).toBe(false)
+    expect(cambiaDePagina('REPLACE', '/productos?precioMax=9', '/productos?precioMax=8')).toBe(false)
+    expect(cambiaDePagina('REPLACE', '/productos?cat=3&precioMin=100', '/productos?cat=2&precioMin=100')).toBe(true)
     expect(cambiaDePagina('POP', '/productos', '/productos')).toBe(true)
     expect(cambiaDePagina('PUSH', '/productos', null)).toBe(true)
   })

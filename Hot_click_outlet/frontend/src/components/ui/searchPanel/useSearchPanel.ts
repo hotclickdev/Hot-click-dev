@@ -117,10 +117,9 @@ export function useSearchPanel() {
 
   const close = () => setSearchOpen(false)
 
-  const preguntarAsistente = () => {
-    const texto = recortarConsulta(query)
+  const preguntarAsistente = (pregunta: string) => {
     close()
-    useChatStore.getState().open(texto || null)
+    useChatStore.getState().open(pregunta)
   }
 
   const buscarConFoto = () => {

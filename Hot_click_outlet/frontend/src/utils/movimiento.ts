@@ -13,7 +13,7 @@ export function avanceCifra(t: number): number {
   return 1 - (1 - x) ** 3
 }
 
-const SELECTOR = ':is(.hc-reveal, .hc-observa):not(.hc-reveal-in)'
+const SELECTOR = '.hc-reveal:not(.hc-reveal-in)'
 
 export const TOPE_ESCALON = 8
 

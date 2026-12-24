@@ -74,12 +74,11 @@ test('pago fallido · la ayuda del asistente abre el chat con la pregunta y el p
   await expect(ayuda).toContainText('No ve datos de tu tarjeta.')
   await ayuda.getByRole('button', { name: '¿Me cobraron algo?' }).click()
   await expect(page.getByRole('dialog', { name: 'Asistente HotClick' })).toBeVisible()
-  // El envío automático de la pregunta (useAiChatEffects, 700 ms) no corre en dev con StrictMode
-  // (el efecto se monta dos veces); en el build sí. Con PW_BUILD=1 (vite preview) se verifica completo.
-  if (process.env.PW_BUILD) {
-    await expect(page.getByRole('dialog')).toContainText('¿Me cobraron algo? (pedido HC-10482)')
-    await expect.poll(() => cuerpos.join('\n'), { timeout: 10000 }).toContain('PAGO_FALLO')
-  }
+  // Abrir el asistente con texto solo lo deja escrito en la caja; el contexto viaja al enviar.
+  const caja = page.getByRole('dialog', { name: 'Asistente HotClick' }).getByRole('textbox')
+  await expect(caja).toHaveValue('¿Me cobraron algo? (pedido HC-10482)')
+  await page.getByRole('dialog', { name: 'Asistente HotClick' }).getByRole('button', { name: /enviar/i }).click()
+  await expect.poll(() => cuerpos.join('\n'), { timeout: 10000 }).toContain('PAGO_FALLO')
 })
 
 test('devoluciones · WhatsApp de soporte con el número de HotClick', async ({ page }) => {

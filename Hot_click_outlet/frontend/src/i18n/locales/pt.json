@@ -492,7 +492,6 @@
       "verTodo": "Ver tudo",
       "categorias": "Explore por categoria",
       "todas": "Todas",
-      "nuevos": "Novidades no HotClick",
       "verCatalogo": "Ver o catálogo completo",
       "seguirTitulo": "Continue de onde parou",
       "seguirNota": "O que você viu por último",
@@ -2571,7 +2570,9 @@
     "inputLabel": "Pesquisar produtos",
     "back": "Voltar",
     "askAssistant": "Pergunte ao assistente",
-    "askAssistantSub": "“{{q}}” · recomenda produtos reais de acordo com orçamento e gosto",
+    "askAssistantWith": "Pergunte ao assistente: {{texto}}",
+    "askIdeaGift": "{{q}} para presente",
+    "askIdeaPrice": "{{q}} com bom preço",
     "suggestions": "Sugestões",
     "photoSearch": "Pesquisar com uma foto",
     "photoSearchSub": "Envie uma imagem e mostramos produtos parecidos",
@@ -4368,7 +4369,7 @@
       "pregunta4": "Algo para cuidar da minha pele",
       "pregunta5": "Brinquedos para crianças pequenas",
       "enfocada": "Escreva o que você procura",
-      "enviar": "Enviar ao assistente",
+      "enviar": "Abrir no assistente",
       "aria": "Pergunte ao assistente"
     },
     "aviso": {
@@ -5773,6 +5774,67 @@
     "titulo": "Você tem um negócio?",
     "texto": "Venda seus produtos na HotClick",
     "boton": "Abrir meu negócio"
+  },
+  "inicio": {
+    "hero": {
+      "titulo": "Compre de negócios da Costa Rica, sem complicação",
+      "subtitulo": "Descubra lojas perto de você e pague com cartão ou SINPE Móvil, com envio para todo o país."
+    },
+    "accesos": {
+      "aria": "Acessos rápidos",
+      "foto": "Buscar com foto",
+      "fotoCorto": "Com foto",
+      "favoritos": "Favoritos",
+      "favoritosCorto": "Favoritos",
+      "pedido": "Acompanhar meu pedido",
+      "pedidoCorto": "Meu pedido",
+      "asistente": "Perguntar ao assistente",
+      "asistenteCorto": "Assistente"
+    },
+    "negocios": {
+      "titulo": "Negócios para conhecer",
+      "nota": "Lojas de todo o país.",
+      "verTodos": "Ver todos",
+      "verTodosDesktop": "Ver todos os negócios",
+      "error": "Não conseguimos carregar os negócios.",
+      "reintentar": "Tentar de novo",
+      "vacio": "Ainda não há negócios para mostrar."
+    },
+    "ocasiones": {
+      "titulo": "Compre por ocasião",
+      "nota": "Diga para que é e mostramos ideias",
+      "verTodas": "Ver as {{total}}",
+      "verMenos": "Ver menos",
+      "nombres": {
+        "regalar": "Presentear",
+        "celebrar": "Celebrar",
+        "antojo": "Um desejo",
+        "para-mama": "Para a mãe",
+        "para-papa": "Para o pai",
+        "con-amor": "Com amor",
+        "aventura": "Aventura",
+        "cuidarme": "Cuidar de mim",
+        "fiesta-en-casa": "Festa em casa",
+        "hogar-nuevo": "Casa nova",
+        "mascotas": "Pets",
+        "para-hoy": "Para hoje"
+      }
+    },
+    "presupuesto": {
+      "titulo": "Presentes para todo orçamento",
+      "chiquito": {
+        "titulo": "Uma lembrancinha",
+        "nota": "O mais econômico do catálogo"
+      },
+      "especial": {
+        "titulo": "Algo especial",
+        "nota": "Para causar boa impressão"
+      },
+      "grande": {
+        "titulo": "O grande presente",
+        "nota": "Para uma ocasião importante"
+      }
+    }
   },
   "marcasV2": {
     "titulo": "Lojas",

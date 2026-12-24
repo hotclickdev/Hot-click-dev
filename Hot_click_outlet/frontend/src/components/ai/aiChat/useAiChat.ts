@@ -22,7 +22,7 @@ type UseAiChatArgs = Pick<AIChatProps,
   | 'productoId'
   | 'sessionKey'
   | 'chips'
-  | 'autoQuery'
+  | 'borrador'
   | 'accentColor'
   | 'inputRef'
   | 'onProductAdd'
@@ -39,7 +39,7 @@ export function useAiChat({
   productoId = null,
   sessionKey = 'hotclick',
   chips = [],
-  autoQuery = null,
+  borrador = null,
   accentColor = null,
   inputRef: externalInputRef = null,
   onProductAdd = null,
@@ -66,31 +66,14 @@ export function useAiChat({
   const internalInputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null)
   const inputRef         = (externalInputRef || internalInputRef) as RefObject<HTMLInputElement | HTMLTextAreaElement | null>
   const cargRef          = useRef(false)
-  const autoSent         = useRef(false)
 
   const accent = accentColor || 'var(--hc-blue-600)'
 
   function setLoading(v: boolean) { cargRef.current = v; setCargando(v) }
 
-  async function enviarDirecto(msg?: string) {
-    if (!msg?.trim() || cargRef.current) return
-    const texto = msg.trim()
-    setLoading(true)
-    setSessionSearches(prev => {
-      const next = [texto, ...prev.filter(s => s !== texto)].slice(0, 6)
-      return next
-    })
-    setMensajes(prev => [...prev,
-      { rol: 'user', texto },
-      { rol: 'assistant', typing: true, texto: '', productos: [] },
-    ])
-    await streamChat({ empresaSlug, msg: texto, history: [], context, focusIds: [], productoId, setMensajes })
-    setLoading(false)
-  }
-
   useAiChatEffects({
     mensajes, storageKey, sessionKey, searchKey, sessionSearches,
-    historyRef, autoQuery, autoSent, enviarDirecto,
+    historyRef, borrador, setInput, inputRef,
     proactiveTrigger, proactiveSent, setProactiveSent, userName, setMensajes, cargRef,
     exitIntentEnabled, exitShown, setExitShown,
   })

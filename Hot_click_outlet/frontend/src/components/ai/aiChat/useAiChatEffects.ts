@@ -3,6 +3,11 @@ import useChatStore from '@/store/chatStore'
 import { persistMensajes, persistSessionSearches } from './aiChatStorage'
 import type { AiChatMensaje } from './aiChatHelpers'
 
+/** `maxLength` de la caja del chat: el atributo no recorta lo que se escribe por código. */
+const LARGO_MAXIMO_MENSAJE = 500
+/** El modal enfoca su primer botón al abrir; la caja toma el foco después. */
+const ESPERA_FOCO_MS = 120
+
 function esSessionKeyDeTienda(sessionKey: string) {
   return sessionKey === 'hotclick'
     || sessionKey === 'tienda-home'
@@ -16,9 +21,9 @@ type UseAiChatEffectsArgs = {
   searchKey: string
   sessionSearches: string[]
   historyRef: RefObject<HTMLDivElement | null>
-  autoQuery: string | null
-  autoSent: MutableRefObject<boolean>
-  enviarDirecto: (msg?: string) => Promise<void>
+  borrador: string | null
+  setInput: Dispatch<SetStateAction<string>>
+  inputRef: RefObject<HTMLInputElement | HTMLTextAreaElement | null>
   proactiveTrigger: boolean
   proactiveSent: boolean
   setProactiveSent: Dispatch<SetStateAction<boolean>>
@@ -31,11 +36,11 @@ type UseAiChatEffectsArgs = {
 }
 
 /**
- * Efectos de scroll, persistencia, auto-query, proactivo y exit-intent.
+ * Efectos de scroll, persistencia, borrador, proactivo y exit-intent.
  */
 export function useAiChatEffects({
   mensajes, storageKey, sessionKey, searchKey, sessionSearches,
-  historyRef, autoQuery, autoSent, enviarDirecto,
+  historyRef, borrador, setInput, inputRef,
   proactiveTrigger, proactiveSent, setProactiveSent, userName, setMensajes, cargRef,
   exitIntentEnabled, exitShown, setExitShown,
 }: UseAiChatEffectsArgs) {
@@ -64,11 +69,11 @@ export function useAiChatEffects({
   }, [sessionSearches, searchKey])
 
   useEffect(() => {
-    if (!autoQuery || autoSent.current) return
-    autoSent.current = true
-    const timer = setTimeout(() => enviarDirecto(autoQuery), 700)
-    return () => clearTimeout(timer)
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    if (!borrador) return
+    setInput(borrador.slice(0, LARGO_MAXIMO_MENSAJE))
+    // Sin limpieza: `ChatModal` borra el borrador enseguida y cancelaría el foco. Si el chat ya se cerró, el ref está vacío.
+    setTimeout(() => inputRef.current?.focus(), ESPERA_FOCO_MS)
+  }, [borrador, setInput, inputRef])
 
   useEffect(() => {
     if (!proactiveTrigger || proactiveSent || mensajes.length > 0) return

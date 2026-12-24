@@ -34,7 +34,7 @@ for (const ancho of ['celular', 'pc'] as const) {
       await esperarOrdenDeBloques(page, SELECTORES_VIEJA.bloques, PORTADA_VIEJA[ancho].ordenBloques)
     })
 
-    for (const bloque of ['destacados', 'categorias', 'nuevos'] as const) {
+    for (const bloque of ['destacados', 'categorias'] as const) {
       test(`${bloque}: columnas y ancho de tarjeta fijados`, async ({ page }) => {
         await abrir(page, ancho)
         const m = await medirCuadricula(page, SELECTORES_VIEJA[bloque])

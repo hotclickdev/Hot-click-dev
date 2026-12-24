@@ -67,9 +67,9 @@ describe('MapaProvincias', () => {
     expect(html(createElement(MapaProvincias, { provincias: [], catalogo: [] }))).toBe('')
   })
 
-  it('orden de bloques: Colecciones, asistente, mapa y provincias', () => {
-    const vista = readFileSync(resolve(aqui, 'VistaMarcas.tsx'), 'utf8')
-    const pos = ['<BloqueColecciones', '<BloqueAsistente', '<MapaProvincias'].map((x) => vista.indexOf(x))
+  it('orden dentro de «Tiendas»: buscador, Colecciones, mapa y provincias', () => {
+    const vista = readFileSync(resolve(aqui, 'BloqueTiendas.tsx'), 'utf8')
+    const pos = ['<BuscadorTiendas', '<BloqueColecciones', '<MapaProvincias'].map((x) => vista.indexOf(x))
     expect(pos.every((x) => x > 0)).toBe(true)
     expect(pos).toEqual([...pos].sort((a, b) => a - b))
   })

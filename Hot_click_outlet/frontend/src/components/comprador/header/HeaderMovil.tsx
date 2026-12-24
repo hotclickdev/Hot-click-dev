@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useRebote } from '@/hooks/useRebote'
 import { useTranslation } from 'react-i18next'
 import Chip from '../Chip'
@@ -21,9 +21,6 @@ function HeaderMovilV2({ onBuscarConFoto }: HeaderMovilProps) {
   const { t } = useTranslation()
   const { cantidadPedido } = useHeaderComprador()
   const rebote = useRebote(cantidadPedido)
-  // En el inicio el prototipo pone las pestañas justo debajo del logo y el buscador de cada pestaña después;
-  // la búsqueda general sigue en «Buscar» de la barra inferior.
-  const enInicio = useLocation().pathname === '/'
 
   return (
     <div className="flex flex-col gap-3 border-b border-hc-n-200 bg-hc-n-0 px-4 py-3 leading-[normal] lg:hidden">
@@ -46,7 +43,7 @@ function HeaderMovilV2({ onBuscarConFoto }: HeaderMovilProps) {
           </Link>
         </div>
       </div>
-      {!enInicio && <BuscadorMovil onBuscarConFoto={onBuscarConFoto} texto={t('encabezadoV2.buscador')} />}
+      <BuscadorMovil onBuscarConFoto={onBuscarConFoto} texto={t('encabezadoV2.buscador')} />
     </div>
   )
 }

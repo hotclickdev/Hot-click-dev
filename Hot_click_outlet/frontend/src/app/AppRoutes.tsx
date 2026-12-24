@@ -1,5 +1,6 @@
 import { RedirigirEmprendimientoATienda } from '@/app/RedirigirConQuery'
 import IrALandingNegocios from '@/app/IrALandingNegocios'
+import { RUTA_TODAS_LAS_TIENDAS } from '@/pages/home/inicio/destinosInicio'
 import { lazy } from 'react'
 import { navegacionV2Activa } from '@/config/featureFlags'
 import { Routes, Route, Navigate } from 'react-router-dom'
@@ -183,7 +184,7 @@ export default function AppRoutes() {
       {/* Páginas viejas de planes y /vender: todo va a la landing de negocios (el servidor también da 301). */}
       {RUTAS_LANDING_RETIRADAS.map((ruta) => <Route key={ruta} path={ruta} element={<IrALandingNegocios />} />)}
       {/* Directorio público desactivado: /negocios y /emprendimientos vuelven al inicio (las tiendas siguen en /tienda/:slug). */}
-      <Route path="/negocios" element={<Navigate to="/" replace />} />
+      <Route path="/negocios" element={<Navigate to={RUTA_TODAS_LAS_TIENDAS} replace />} />
       <Route path="/emprendimientos" element={<Navigate to="/" replace />} />
       <Route path="/emprendimientos/:slug" element={<RedirigirEmprendimientoATienda />} />
 

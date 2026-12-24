@@ -227,6 +227,12 @@ export function parsePageFromSearchParams(searchParams: URLSearchParams): number
   return Number.isNaN(p) || p < 1 ? 0 : p - 1
 }
 
+/** Tope o piso de precio de la URL, en colones enteros. Cualquier otra cosa → sin filtro. */
+export function parsePrecioFromSearchParams(searchParams: URLSearchParams, clave: 'precioMin' | 'precioMax'): string {
+  const valor = searchParams.get(clave) ?? ''
+  return /^\d{1,9}$/.test(valor) ? valor : ''
+}
+
 /** Índice de página dentro de [0, totalPaginas - 1]. */
 export function paginaEnRango(page: number, totalPaginas: number): number {
   return Math.min(Math.max(0, page), Math.max(0, totalPaginas - 1))

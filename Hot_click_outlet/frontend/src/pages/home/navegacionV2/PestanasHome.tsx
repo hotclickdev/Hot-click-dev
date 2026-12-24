@@ -14,7 +14,7 @@ export default function PestanasHome({ vista }: { vista: VistaHome }) {
   const lista = useRef<HTMLUListElement>(null)
   useIndicador(lista)
   return (
-    <nav aria-label={t('navegacionV2.pestanas.aria')} className="border-b border-hc-n-200 bg-hc-n-0 px-4 py-3 lg:px-8 lg:py-0 xl:px-[max(120px,calc((100%_-_1200px)/2))]">
+    <nav aria-label={t('navegacionV2.pestanas.aria')} className="hc-pestanas-home border-b border-hc-n-200 bg-hc-n-0 px-4 pb-2 pt-0 lg:px-8 lg:py-0 xl:px-[max(120px,calc((100%_-_1200px)/2))]">
       <ul ref={lista} className="relative flex rounded-[14px] bg-hc-n-100 p-1 lg:rounded-none lg:bg-transparent lg:p-0">
         <span aria-hidden="true" className="hc-indicador inset-y-1 rounded-[10px] bg-hc-n-0 shadow-[0px_1px_3px_0px_rgba(20,23,28,0.12)] lg:inset-y-auto lg:bottom-0 lg:h-0.5 lg:rounded-none lg:bg-hc-primary-boton lg:shadow-none" />
         {VISTAS_HOME.map((v) => {
@@ -26,7 +26,7 @@ export default function PestanasHome({ vista }: { vista: VistaHome }) {
               <Link
                 to={rutaDeVista(v)}
                 aria-current={activa ? 'page' : undefined}
-                className={`block rounded-[10px] py-2 text-center text-[13px] font-semibold leading-[normal] lg:rounded-none lg:border-b-2 lg:bg-transparent lg:py-[14px] lg:shadow-none ${movil} ${pc}`}
+                className={`flex min-h-11 items-center justify-center rounded-[10px] text-center text-[13px] font-semibold leading-[normal] lg:rounded-none lg:border-b-2 lg:bg-transparent lg:py-[14px] lg:shadow-none ${movil} ${pc}`}
               >
                 {t(`navegacionV2.pestanas.${v}`)}
               </Link>

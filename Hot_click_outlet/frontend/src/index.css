@@ -868,6 +868,10 @@ html.dark [class~="bg-hc-n-0"]:not(:is(.hc-papel-blanco, .hc-papel-blanco *)) { 
   html.dark .hc-banda-home > [class~="bg-hc-n-0"][class~="lg:bg-transparent"]:not(:is(.hc-papel-blanco, .hc-papel-blanco *)) {
     background-color: transparent !important;
   }
+  /* Pestañas del inicio: en PC no hay interruptor. Sin esto, el remapeo de n-100 y n-0 pinta
+     una franja gris y tapa la línea roja de la activa. */
+  html.dark .hc-pestanas-home > ul[class~="bg-hc-n-100"] { background-color: transparent !important; }
+  html.dark .hc-pestanas-home .hc-indicador[class~="bg-hc-n-0"] { background-color: var(--hc-primary) !important; }
 }
 html.dark [class~="bg-hc-n-50"]:not(:is(.hc-papel-blanco, .hc-papel-blanco *)) { background-color: #050608 !important; }
 html.dark [class~="bg-hc-n-100"]:not(:is(.hc-papel-blanco, .hc-papel-blanco *)) { background-color: #232830 !important; }
@@ -1200,12 +1204,10 @@ html.hc-volando .hc-rebote { animation-delay: 0.62s; }
 
 /* Parallax con el scroll (CSS puro: sin JS). Sin soporte, la imagen queda quieta. */
 @keyframes hc-parallax-kf { from { transform: translateY(-9%) scale(1.18); } to { transform: translateY(9%) scale(1.18); } }
-@keyframes hc-px-suave-kf { from { transform: translateY(0); opacity: 1; } to { transform: translateY(70px); opacity: 0.35; } }
 @keyframes hc-zoom-lento-kf { from { scale: 1; } to { scale: 1.12; } }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     html:not(.reduce-motion) .hc-parallax { animation: hc-parallax-kf linear both, hc-zoom-lento-kf 14s ease-out both; animation-timeline: view(), auto; animation-range: cover 0% cover 100%, normal; }
-    html:not(.reduce-motion) .hc-parallax-suave { animation: hc-px-suave-kf linear both; animation-timeline: view(); animation-range: exit 0% exit 100%; }
   }
 }
 
@@ -1259,7 +1261,6 @@ html.hc-volando .hc-rebote { animation-delay: 0.62s; }
 @keyframes hc-enfoca-kf { from { opacity: 0; filter: blur(14px); transform: scale(1.05); } to { opacity: 1; filter: none; transform: none; } }
 @keyframes hc-resorte-kf { 0% { opacity: 0; transform: scale(0.6); } 55% { opacity: 1; transform: scale(1.08); } 100% { opacity: 1; transform: none; } }
 @keyframes hc-centro-kf { from { opacity: 0; transform: scale(0.3); } to { opacity: 1; transform: none; } }
-@keyframes hc-palabra-kf { from { opacity: 0; transform: translateY(105%) rotate(4deg); } to { opacity: 1; transform: none; } }
 @keyframes hc-flota-kf { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
 @keyframes hc-marquesina-kf { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @keyframes hc-sacude-kf { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
@@ -1284,9 +1285,6 @@ html.hc-volando .hc-rebote { animation-delay: 0.62s; }
   html.hc-mo:not(.reduce-motion) .hc-reveal.hc-v-resorte.hc-reveal-in { animation: hc-resorte-kf 700ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
   html.hc-mo:not(.reduce-motion) .hc-reveal.hc-v-centro:not(.hc-reveal-in) { opacity: 0; transform: scale(0.3); }
   html.hc-mo:not(.reduce-motion) .hc-reveal.hc-v-centro.hc-reveal-in { animation: hc-centro-kf 600ms var(--hc-mo-ease) backwards; animation-delay: calc(var(--hc-i, 0) * 70ms); }
-  /* Texto por palabras: el contenedor lo observa (`.hc-observa`); cada palabra sube desde una máscara. */
-  html.hc-mo:not(.reduce-motion) .hc-observa:not(.hc-reveal-in) .hc-palabra { opacity: 0; transform: translateY(105%); }
-  html.hc-mo:not(.reduce-motion) .hc-observa.hc-reveal-in .hc-palabra { animation: hc-palabra-kf 650ms var(--hc-mo-ease) backwards; animation-delay: calc(var(--hc-p, 0) * 70ms); }
   /* Insignias y chips: aparecen con resorte (al montar). */
   html:not(.reduce-motion) .hc-pop { animation: hc-resorte-kf 600ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards; animation-delay: calc(var(--hc-p, 0) * 60ms); }
   /* Flotación continua suave. */
@@ -1311,7 +1309,6 @@ html.hc-volando .hc-rebote { animation-delay: 0.62s; }
   /* Error de campo: sacudida (se dispara al pasar a inválido). */
   html:not(.reduce-motion) :is(.hc-figma-ui, .hc-tenant-theme) :is(input, select, textarea)[aria-invalid='true'] { animation: hc-sacude-kf 450ms ease-in-out; }
 }
-.hc-palabra-caja { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.12em; margin-bottom: -0.12em; }
 .hc-marquesina { overflow: hidden; }
 .hc-marquesina-pista { display: flex; width: max-content; }
 .hc-flecha { transition: transform var(--hc-mo-dur-fast) var(--hc-mo-ease); }

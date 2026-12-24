@@ -12,11 +12,11 @@ function pintarHeroCargando() {
   const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return renderToStaticMarkup(
     createElement(QueryClientProvider, { client: cliente },
-      createElement(MemoryRouter, null, createElement(HeroInicio, { conPestanas: true }))),
+      createElement(MemoryRouter, null, createElement(HeroInicio))),
   )
 }
 
-describe('Hero del inicio: reserva el alto de los destacados mientras cargan (CLS, F4-003)', () => {
+describe('Hero del inicio clásico: reserva el alto de los destacados mientras cargan (CLS, F4-003)', () => {
   it('pinta 4 tarjetas vacías del tamaño de ProductCard (167x280), ocultas al lector', () => {
     const html = pintarHeroCargando()
     expect(html.match(/data-testid="destacado-esqueleto"/g) ?? []).toHaveLength(4)

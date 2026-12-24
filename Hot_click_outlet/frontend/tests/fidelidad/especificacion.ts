@@ -18,10 +18,9 @@ export const TOLERANCIA_PX = 2
 /** Selectores del contrato con las pantallas nuevas (los usan los PR de diseño Mixto 4; no se tocan pantallas aquí). */
 export const SELECTORES_V2 = {
   pestanas: 'nav[aria-label="Secciones del inicio"]',
-  titulo: 'h1#home-titulo',
+  titulo: 'h2#tiendas-titulo',
   bloques: {
     colecciones: 'section[aria-labelledby="marcas-colecciones"]',
-    asistente: 'section[aria-labelledby="marcas-asistente"]',
     mapa: 'section[aria-labelledby="marcas-mapa"]',
     provincias: 'section[aria-labelledby="marcas-provincias"]',
   },
@@ -50,8 +49,10 @@ export const ESPEC_MARCAS = {
   colorSubrayadoActiva: 'rgb(208, 42, 35)',
   titulo: 'Tiendas',
   subtitulo: /tiendas? de toda Costa Rica/i,
+  /** Dónde vive el bloque «Tiendas» desde el reorden del inicio (23 dic 2026). */
+  rutaTiendas: '/?vista=explorar',
   /** Orden fijo de bloques, de arriba hacia abajo. */
-  ordenBloques: ['colecciones', 'asistente', 'mapa', 'provincias'] as const,
+  ordenBloques: ['colecciones', 'mapa', 'provincias'] as const,
   colecciones: {
     columnas: { celular: 2, pc: 4 },
     nombres: ['Para regalar', 'Desayuno tico', 'Recién llegadas', 'Las más queridas', 'Casa linda', 'Para cuidarte', 'Oficina y estudio', /Estren[aá] ropa/],
@@ -69,19 +70,18 @@ export const ESPEC_MARCAS = {
 /**
  * Portada vieja (bandera apagada), medida en master el 2026-12-13 con la API simulada de `datosFidelidad.ts`.
  * Si una de estas cambia, el diseño nuevo está tocando la portada vieja: eso no se permite.
+ * Única excepción: la fila «Nuevos» se quitó por decisión del dueño (23 dic 2026).
  */
 export const PORTADA_VIEJA = {
   celular: {
     destacados: { anchoTarjeta: 167, desplazaHorizontal: true },
     categorias: { columnas: 2, anchoTarjeta: 167 },
-    nuevos: { columnas: 2, anchoTarjeta: 167 },
-    ordenBloques: ['hero', 'categorias', 'nuevos'] as const,
+    ordenBloques: ['hero', 'categorias'] as const,
   },
   pc: {
     destacados: { columnas: 4, anchoTarjeta: 167 },
     categorias: { columnas: 6, anchoTarjeta: 167 },
-    nuevos: { columnas: 6, anchoTarjeta: 167 },
-    ordenBloques: ['hero', 'categorias', 'nuevos'] as const,
+    ordenBloques: ['hero', 'categorias'] as const,
   },
 } as const
 
@@ -89,10 +89,8 @@ export const SELECTORES_VIEJA = {
   hero: 'section[aria-labelledby="home-titulo"]',
   destacados: 'ul[aria-labelledby="home-destacados"] > li',
   categorias: 'section[aria-labelledby="home-categorias"] ul > li',
-  nuevos: 'section[aria-labelledby="home-nuevos"] ul > li',
   bloques: {
     hero: 'section[aria-labelledby="home-titulo"]',
     categorias: 'section[aria-labelledby="home-categorias"]',
-    nuevos: 'section[aria-labelledby="home-nuevos"]',
   },
 } as const

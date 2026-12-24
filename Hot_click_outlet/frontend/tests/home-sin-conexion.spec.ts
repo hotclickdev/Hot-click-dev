@@ -73,7 +73,7 @@ test.describe('Home sin conexión (45:2264)', () => {
 
     await apiVacia(page)
     await page.getByRole('button', { name: 'Reintentar' }).click()
-    await expect(page.locator('#home-titulo')).toBeVisible({ timeout: 20_000 })
+    await expect(page.locator('#hero-titulo')).toBeVisible({ timeout: 20_000 })
     await expect(page.getByRole('heading', { name: 'Estás sin conexión' })).toHaveCount(0)
     await expect(page.getByRole('link', { name: FAB, exact: true })).toBeVisible()
   })
