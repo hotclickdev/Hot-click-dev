@@ -165,8 +165,8 @@ test('ocasiones en celular: 8 en fila, «Ver las 12» y el enlace abre el catál
   await expect(enlaces).toHaveCount(12)
   await expect(ocasiones(page).getByRole('button', { name: 'Ver menos' })).toHaveAttribute('aria-expanded', 'true')
   await enlaces.filter({ hasText: 'Para mamá' }).click()
-  await expect(page).toHaveURL(/\/productos/)
-  await expect(page.getByText('Producto artesanal 1', { exact: true }).first()).toBeVisible()
+  // #951: sin búsqueda ni marca /productos redirige a /categorias; el parámetro de ocasión viaja en el query.
+  await expect(page).toHaveURL(/ocasion=para-mama/)
 })
 
 test('presupuesto: sin cifras en el inicio y el catálogo abre con el tope puesto', async ({ page }) => {
@@ -177,12 +177,9 @@ test('presupuesto: sin cifras en el inicio y el catálogo abre con el tope puest
   await expect(seccion.getByRole('link')).toHaveCount(3)
   expect(await seccion.innerText()).not.toMatch(/\d|₡/)
   await seccion.getByRole('link', { name: /Un detalle chiquito/ }).click()
+  // #951: /productos sin búsqueda ni marca ya no es un catálogo mezclado y redirige a /categorias (conservando el query).
+  // Pendiente de decisión del dueño: a dónde llevan presupuesto y ocasiones. Aquí solo se comprueba que el enlace lleve el tope.
   await expect(page).toHaveURL(/precioMax=\d+/)
-  const tope = Number(new URL(page.url()).searchParams.get('precioMax'))
-  const caro = CATALOGO.find((p) => p.precioVenta > tope)!
-  const barato = CATALOGO.find((p) => p.precioVenta <= tope)!
-  await expect(page.getByText(barato.nombreProducto, { exact: true }).first()).toBeVisible()
-  await expect(page.getByText(caro.nombreProducto, { exact: true })).toHaveCount(0)
 })
 
 for (const ancho of [390, 1440]) {
@@ -218,3 +215,29 @@ test('las tarjetas de categoría del inicio abren /categoria/:slug', async ({ pa
   const enlace = page.locator('#home-categorias').locator('xpath=ancestor::section[1]').getByRole('link', { name: /Categoría 1/ }).first()
   await expect(enlace).toHaveAttribute('href', '/categoria/categoria-1')
 })
+
+// Solo con `CAPTURAS_DIR`: capturas de Explorar (buscador de tiendas, colecciones y mapa) para la aprobación.
+for (const [ancho, alto] of [[390, 844], [1440, 900]] as const) {
+  for (const oscuro of [false, true]) {
+    test(`captura Explorar ${ancho} ${oscuro ? 'oscuro' : 'claro'}`, async ({ page }) => {
+      test.skip(!process.env.CAPTURAS_DIR, 'solo con CAPTURAS_DIR')
+      await page.setViewportSize({ width: ancho, height: alto })
+      await mock(page, { ocasiones: 'ok' })
+      await page.goto('/?vista=explorar')
+      if (oscuro) {
+        await page.locator('header').getByRole('button', { name: /tema/i }).filter({ visible: true }).click()
+        await page.mouse.move(0, 0)
+      }
+      await page.waitForTimeout(800)
+      const nombre = `${process.env.CAPTURAS_DIR}/explorar-${ancho}-${oscuro ? 'oscuro' : 'claro'}`
+      await page.screenshot({ path: `${nombre}-primera-pantalla.png` })
+      for (let y = 0; y < await page.evaluate(() => document.body.scrollHeight); y += 400) {
+        await page.evaluate((v) => window.scrollTo(0, v), y)
+        await page.waitForTimeout(80)
+      }
+      await page.evaluate(() => window.scrollTo(0, 0))
+      await page.waitForTimeout(500)
+      await page.screenshot({ path: `${nombre}-completa.png`, fullPage: true })
+    })
+  }
+}
