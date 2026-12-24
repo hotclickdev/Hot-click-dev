@@ -3,6 +3,7 @@ import useAuthStore from '@/store/authStore'
 import { rutaLoginConRetorno } from '@/utils/authRedirect'
 import type { AuthPersistido } from '@/types/auth'
 import type { ResponseDTO } from '@/types/api'
+import { limpiarDatosCompra } from '@/utils/limpiarDatosCompra'
 import { quitarContentTypeSiFormData } from './apiMultipart'
 import { esCierrePorOtroDispositivo, guardarAvisoOtroDispositivo } from '@/utils/avisoSesionCerrada'
 import { esErrorSuscripcionImpaga, useSuspensionStore } from '@/features/suspension/suspensionImpaga'
@@ -86,6 +87,7 @@ api.interceptors.response.use(
 
       localStorage.removeItem('hotclick-auth')
       if (hadSession) {
+        limpiarDatosCompra()
         const dest = `${globalThis.location.pathname}${globalThis.location.search}`
         globalThis.location.href = rutaLoginConRetorno(dest)
       }
