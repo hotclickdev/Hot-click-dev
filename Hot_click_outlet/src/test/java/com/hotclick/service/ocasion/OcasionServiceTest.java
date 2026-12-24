@@ -1,0 +1,138 @@
+package com.hotclick.service.ocasion;
+
+import com.hotclick.controller.OcasionesPublicController;
+import com.hotclick.controller.ProductoOcasionController;
+import com.hotclick.dto.OcasionesProductoRequest;
+import com.hotclick.exception.TenantAccessDeniedException;
+import com.hotclick.model.Ocasion;
+import com.hotclick.model.Producto;
+import com.hotclick.repository.*;
+import com.hotclick.security.CompanyScope;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.mockito.ArgumentCaptor;
+
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.Mockito.*;
+
+class OcasionServiceTest {
+
+    private final OcasionRepository ocasiones = mock(OcasionRepository.class);
+    private final ProductoOcasionRepository relaciones = mock(ProductoOcasionRepository.class);
+    private final ProductoRepository productos = mock(ProductoRepository.class);
+    private final CompanyScope scope = mock(CompanyScope.class);
+    private OcasionService servicio;
+
+    @BeforeEach
+    void init() {
+        servicio = new OcasionService(ocasiones, relaciones, productos, scope);
+    }
+
+    private static Ocasion ocasion(long id, String slug) {
+        Ocasion o = new Ocasion();
+        o.setId(id); o.setSlug(slug); o.setNombreEs(slug); o.setNombreEn(slug); o.setNombrePt(slug);
+        return o;
+    }
+
+    private Producto productoDe(long empresaId) {
+        Producto p = mock(Producto.class);
+        when(p.getEmpresaId()).thenReturn(empresaId);
+        when(productos.findById(10L)).thenReturn(Optional.of(p));
+        return p;
+    }
+
+    @Test
+    @DisplayName("slug inexistente o inactivo: vacío (el controlador responde 404) sin consultar productos")
+    void slugInexistente() {
+        when(ocasiones.findBySlugAndActivoTrue("nada")).thenReturn(Optional.empty());
+        assertThat(servicio.productos("nada", 0, 10)).isEmpty();
+        assertThat(servicio.negocios("nada", 0, 10)).isEmpty();
+        verifyNoInteractions(relaciones);
+
+        var c = new OcasionesPublicController(servicio);
+        assertThat(c.productos("nada", 0, 10).getStatusCode().value()).isEqualTo(404);
+        assertThat(c.negocios("nada", 0, 10).getStatusCode().value()).isEqualTo(404);
+    }
+
+    @Test
+    @DisplayName("el tamaño de página se acota al máximo y la página negativa pasa a 0")
+    void limites() {
+        when(ocasiones.findBySlugAndActivoTrue("regalar")).thenReturn(Optional.of(ocasion(1, "regalar")));
+        when(relaciones.productosPublicos(eq(1L), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
+        servicio.productos("  REGALAR ", -5, 100000);
+        ArgumentCaptor<Pageable> cap = ArgumentCaptor.forClass(Pageable.class);
+        verify(relaciones).productosPublicos(eq(1L), cap.capture());
+        assertThat(cap.getValue().getPageSize()).isEqualTo(OcasionService.LIMITE_MAXIMO);
+        assertThat(cap.getValue().getPageNumber()).isZero();
+    }
+
+    @Test
+    @DisplayName("la consulta pública exige negocio aprobado y visible, producto visible y con stock")
+    void soloPublicos() {
+        assertThat(ProductoOcasionRepository.PUBLICO)
+            .contains("p.visible_catalogo = TRUE", "p.stock_actual > 0", "p.vendido = FALSE",
+                "e.estado_empresa = 'ACTIVO'", "e.visibilidad_publica = TRUE", "e.es_prueba = FALSE",
+                "REQUIERE_MEMBRESIA");
+    }
+
+    @Test
+    @DisplayName("negocio ajeno: el guard de tenant corta antes de escribir (y el controlador responde 404)")
+    void aislamientoEntreNegocios() {
+        productoDe(99L);
+        doThrow(new TenantAccessDeniedException("ajeno")).when(scope).assertCanAccessNullable(99L);
+
+        assertThatThrownBy(() -> servicio.fijar(10L, List.of("regalar"))).isInstanceOf(TenantAccessDeniedException.class);
+        verify(relaciones, never()).borrarDeProducto(any());
+        verify(relaciones, never()).saveAll(anyCollection());
+
+        var r = new ProductoOcasionController(servicio).fijar(10L, new OcasionesProductoRequest(List.of("regalar")));
+        assertThat(r.getStatusCode().value()).isEqualTo(404);
+    }
+
+    @Test
+    @DisplayName("más de 3, repetidas o desconocidas se rechazan sin escribir")
+    void validaciones() {
+        productoDe(1L);
+        assertThatThrownBy(() -> servicio.fijar(10L, List.of("a", "b", "c", "d"))).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> servicio.fijar(10L, List.of("regalar", "REGALAR"))).isInstanceOf(IllegalArgumentException.class);
+        when(ocasiones.findBySlugInAndActivoTrue(anyCollection())).thenReturn(List.of());
+        assertThatThrownBy(() -> servicio.fijar(10L, List.of("inventada"))).isInstanceOf(IllegalArgumentException.class);
+        verify(relaciones, never()).saveAll(anyCollection());
+        var r = new ProductoOcasionController(servicio).fijar(10L, new OcasionesProductoRequest(List.of("a", "b", "c", "d")));
+        assertThat(r.getStatusCode().value()).isEqualTo(400);
+    }
+
+    @Test
+    @DisplayName("fija hasta 3 ocasiones con un solo saveAll (sin guardar dentro de bucles)")
+    void fijaEnLote() {
+        productoDe(1L);
+        when(ocasiones.findBySlugInAndActivoTrue(anyCollection()))
+            .thenReturn(List.of(ocasion(1, "regalar"), ocasion(2, "fiesta")));
+        when(relaciones.slugsDeProducto(10L)).thenReturn(List.of("regalar", "fiesta"));
+
+        assertThat(servicio.fijar(10L, List.of("regalar", "fiesta"))).containsExactly("regalar", "fiesta");
+        verify(scope).assertCanAccessNullable(1L);
+        verify(relaciones).borrarDeProducto(10L);
+        verify(relaciones, times(1)).saveAll(anyCollection());
+        verify(relaciones, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("lista vacía quita las ocasiones")
+    void quitar() {
+        productoDe(1L);
+        servicio.fijar(10L, List.of());
+        verify(relaciones).borrarDeProducto(10L);
+        verify(ocasiones, never()).findBySlugInAndActivoTrue(anyCollection());
+    }
+}

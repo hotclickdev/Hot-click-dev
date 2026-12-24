@@ -112,6 +112,18 @@ class SecurityEndpointsTest extends BaseIntegrationTest {
             .andExpect(status().isNotFound());
     }
 
+    @Test
+    @DisplayName("Ocasiones: lectura pública sin token, slug inexistente 404 y fijar ocasiones exige sesión")
+    void ocasiones_publicas_y_escritura_protegida() throws Exception {
+        mockMvc.perform(get("/api/public/ocasiones")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/public/ocasiones/no-existe-zz/productos")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/public/ocasiones/no-existe-zz/negocios")).andExpect(status().isNotFound());
+        mockMvc.perform(put("/api/productos/1/ocasiones").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"slugs\":[\"regalar\"]}"))
+            .andExpect(result -> org.assertj.core.api.Assertions.assertThat(result.getResponse().getStatus())
+                .isIn(401, 403));
+    }
+
     // ── Endpoints autenticados — requieren JWT válido ─────────────────────────
 
     @Test
