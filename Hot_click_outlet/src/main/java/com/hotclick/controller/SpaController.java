@@ -136,6 +136,18 @@ public class SpaController {
                 "Esta categoría no existe en HotClick.", "/categorias"));
     }
 
+    /**
+     * /marca/{id}: la SPA con noindex y canonical a /categorias. En esta rama React aún no tiene la ruta /marca/:id
+     * (la añade el rediseño de «encontrar»), así que el cliente pinta el 404: no debe indexarse ni declarar canonical propio.
+     * Cuando la ruta React exista, esta respuesta pasará a indexable con canonical propio.
+     */
+    @GetMapping(value = "/marca/{id:\\d{1,18}}", produces = MediaType.TEXT_HTML_VALUE)
+    @ResponseBody
+    public ResponseEntity<String> marcaPage(@PathVariable String id) {
+        return html(spaSeoSupport.injectNoindex(indexHtmlContent, "Marca | HOTCLICK",
+            "Marcas y productos en HotClick, la tienda en línea de Costa Rica.", "/categorias"));
+    }
+
     /** Parámetros con los que /productos sigue mostrando resultados (misma regla que destinoCatalogo.ts). */
     private static final Set<String> PARAMS_CONSULTA = Set.of("search", "q", "marcaId", "marcas");
     /** Parámetros del listado viejo: no viajan al destino. El resto (utm_*, ref) sí. */
