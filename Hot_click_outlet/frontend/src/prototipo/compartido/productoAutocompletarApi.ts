@@ -1,7 +1,7 @@
 import api from '@/services/api'
 
 /** Ruta del contrato (el cliente `api` ya antepone `/api`). Un solo lugar para ajustarla. */
-export const RUTA_AUTOCOMPLETAR_PRODUCTO = '/negocio/productos/autocompletar'
+export const RUTA_AUTOCOMPLETAR_PRODUCTO = '/productos/autocompletar'
 
 export type ConfianzaSugerencia = 'alta' | 'media' | 'baja'
 
