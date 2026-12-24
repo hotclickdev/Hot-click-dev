@@ -3,6 +3,7 @@ package com.hotclick.service.copilot;
 import com.hotclick.model.Empresa;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.service.AiQuotaService;
+import com.hotclick.service.ReservaConsultaIa;
 import com.hotclick.service.ai.FiltroSalidaIa;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -50,9 +51,9 @@ public class AiCopilotSyncChatService {
      */
     public AiCopilotClaudeClient.ResultadoLoopClaude completarConClaude(
             Long empresaId, Empresa empresa, String userMessage,
-            String nombreUsuario, boolean puedeGestionar, boolean esDueno)
+            String nombreUsuario, boolean puedeGestionar, boolean esDueno, Long usuarioId)
             throws java.io.IOException, InterruptedException {
-        List<Map<String, Object>> messages = requestBuilder.buildMessages(empresaId, userMessage);
+        List<Map<String, Object>> messages = requestBuilder.buildMessages(empresaId, usuarioId, esDueno, userMessage);
         String systemPrompt = toolExecutor.buildSystemPromptConTools(
             empresaId, empresa, nombreUsuario, puedeGestionar, esDueno);
         List<Map<String, Object>> tools = toolExecutor.buildTools(empresaId, puedeGestionar, esDueno);
@@ -74,7 +75,7 @@ public class AiCopilotSyncChatService {
 
     /** Variante con el nombre del usuario que escribe (Telegram) para personalizar el saludo/tono. */
     public String chatSync(Long empresaId, String userMessage, String nombreUsuario) {
-        ChatConAccionesResultado r = chatSyncInterno(empresaId, userMessage, nombreUsuario, false, false); // fail-closed: sin rol, sin finanzas
+        ChatConAccionesResultado r = chatSyncInterno(empresaId, userMessage, nombreUsuario, false, false, null); // fail-closed: sin rol, sin finanzas
         return r != null ? r.texto() : null;
     }
 
@@ -84,46 +85,70 @@ public class AiCopilotSyncChatService {
      * proponer una acción — nunca para ejecutarla directamente (ver AccionPropuestaTelegram).
      */
     public ChatConAccionesResultado chatSyncConAcciones(Long empresaId, String userMessage,
-                                                         String nombreUsuario, boolean puedeGestionar, boolean esDueno) {
-        return chatSyncInterno(empresaId, userMessage, nombreUsuario, puedeGestionar, esDueno);
+                                                         String nombreUsuario, boolean puedeGestionar, boolean esDueno,
+                                                         Long usuarioId) {
+        return chatSyncInterno(empresaId, userMessage, nombreUsuario, puedeGestionar, esDueno, usuarioId);
     }
 
     private ChatConAccionesResultado chatSyncInterno(Long empresaId, String userMessage,
-                                                       String nombreUsuario, boolean puedeGestionar, boolean esDueno) {
-        if (!aiQuotaService.verificarYReservar(empresaId)) {
+                                                       String nombreUsuario, boolean puedeGestionar, boolean esDueno,
+                                                       Long usuarioId) {
+        AiQuotaService.ResultadoReserva reserva = aiQuotaService.reservar(empresaId);
+        if (reserva != AiQuotaService.ResultadoReserva.OK) {
             return new ChatConAccionesResultado(
-                "Se agotó la cuota mensual de consultas con IA de tu plan. Podés seguir usando los botones del menú (/menu), que no consumen cuota.",
+                reserva.mensajeUsuario() + " Podés seguir usando los botones del menú (/menu), que no consumen consultas.",
                 null);
         }
+        ReservaConsultaIa consulta = new ReservaConsultaIa(aiQuotaService, empresaId);
 
         Empresa empresa = empresaRepository.findById(empresaId).orElse(null);
-        messageStore.saveMsg(empresa, "user", userMessage, 0);
+        messageStore.saveMsg(empresa, usuarioId, "user", userMessage, 0);
 
         if (!isClaudeEnabled()) {
             String mock = "(modo desarrollo — configurá ANTHROPIC_API_KEY para respuestas reales)\n\nHola, soy tu copilot de HotClick. ¿En qué te ayudo con tu negocio?";
-            messageStore.saveMsg(empresa, "assistant", mock, 0);
+            messageStore.saveMsg(empresa, usuarioId, "assistant", mock, 0);
             return new ChatConAccionesResultado(mock, null);
         }
 
         try {
             AiCopilotClaudeClient.ResultadoLoopClaude loop =
-                completarConClaude(empresaId, empresa, userMessage, nombreUsuario, puedeGestionar, esDueno);
-            if (loop == null) return null;
+                completarConClaude(empresaId, empresa, userMessage, nombreUsuario, puedeGestionar, esDueno, usuarioId);
+            if (loop == null || loop.texto() == null || loop.texto().isBlank()) {
+                if (loop != null && cobrada(loop)) {
+                    // El modelo respondió (vacío) y la plataforma ya pagó los tokens: no se devuelve (B1 PR #949).
+                    consulta.marcarEntregada();
+                    aiQuotaService.actualizarTokens(empresaId, loop.uso());
+                } else {
+                    consulta.devolver(); // falla de transporte o nada cobrado: la consulta no se cuenta
+                }
+                return null;
+            }
 
             // Filtro determinista antes de guardar y de mandar a Telegram: sin enlaces externos,
             // teléfonos, cuentas ni correos aunque un dato de terceros haya inyectado instrucciones.
             String texto = filtroSalida.filtrar(
                 AiCopilotTextoRespuesta.normalizar(loop.texto(), AiCopilotTextoRespuesta.MAX_CHARS));
-            messageStore.saveMsg(empresa, "assistant", texto, loop.tokensOut());
+            consulta.marcarEntregada();
+            messageStore.saveMsg(empresa, usuarioId, "assistant", texto, loop.tokensOut());
             aiQuotaService.actualizarTokens(empresaId, loop.uso());
             return new ChatConAccionesResultado(texto, loop.accionPropuesta());
 
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+            consulta.devolver();
             return null;
         } catch (Exception e) {
+            consulta.devolver();
             log.error("[AI-sync] empresaId={} fallo llamando a Claude — {}", empresaId, e.getMessage());
             return null;
         }
+    }
+
+    /**
+     * true si el modelo respondió y la plataforma ya pagó tokens (usage con entrada o salida): esa consulta no se
+     * devuelve aunque el texto venga vacío, para que un mensaje inyectado («respondé sin texto») no regale llamadas.
+     */
+    public static boolean cobrada(AiCopilotClaudeClient.ResultadoLoopClaude loop) {
+        return loop != null && (loop.tokensIn() > 0 || loop.tokensOut() > 0);
     }
 }

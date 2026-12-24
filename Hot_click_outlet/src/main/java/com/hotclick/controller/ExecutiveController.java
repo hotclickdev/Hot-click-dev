@@ -91,7 +91,8 @@ public class ExecutiveController {
         emitter.onTimeout(emitter::complete);
         // Rol real, en el hilo del request: el hilo SSE no tiene SecurityContext.
         final boolean esDueno = rolResolver.esDuenoActual(empresaId);
-        sseExecutor.execute(() -> aiCopilotService.chatStream(empresaId, prompt, emitter, esDueno));
+        final Long usuarioId = rolResolver.usuarioIdActual();
+        sseExecutor.execute(() -> aiCopilotService.chatStream(empresaId, prompt, emitter, esDueno, usuarioId));
         return emitter;
     }
 

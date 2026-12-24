@@ -25,6 +25,36 @@
       "reason": "CVE-2026-47890: solo afecta SSE que envía fragmentos de vista (ModelAndView por SseEmitter/Flux). HotClick no usa ModelAndView; el SSE del copilot envía texto/JSON plano, que ya escapa CR/LF. El fix OSS es Framework 7.0.9 (Boot 4, salto de major); 6.2.20 es solo soporte enterprise.",
       "acceptedAt": "2026-10-10",
       "expiresOn": "2027-03-31"
+    },
+    {
+      "id": "GHSA-qrf8-rpgm-gx6r",
+      "reason": "CVE-2026-59414: el fallo esta solo en los matchers EndpointRequest (Actuator) y PathRequest de Spring Boot, no en requestMatchers(String) de Spring Security. HotClick no usa EndpointRequest ni PathRequest, Actuator no esta en el classpath y useTrailingSlashMatch queda en false (una ruta con barra final da 404 y cae en reglas mas estrictas). El fix OSS esta en Boot 4.0.10/4.1.3 (salto de major); en 3.5 no hay version corregida gratuita. Vale mientras no se agregue Actuator, EndpointRequest ni PathRequest y no se active la coincidencia con barra final; la prueba de rutas con barra final es la condicion.",
+      "acceptedAt": "2026-12-23",
+      "expiresOn": "2027-03-31"
+    },
+    {
+      "id": "GHSA-53cv-4frm-9p27",
+      "reason": "CVE-2026-47889: solo afecta apps WebFlux sobre el adaptador reactivo de Jetty 12. HotClick usa spring-webmvc sobre Tomcat (sin spring-webflux, jetty ni reactor-netty) y autentica con JWT sin cookie de sesion. El fix OSS es Framework 7.0.9 (Boot 4); 6.2.20 es solo soporte enterprise.",
+      "acceptedAt": "2026-12-23",
+      "expiresOn": "2027-03-31"
+    },
+    {
+      "id": "GHSA-j78m-9g88-c867",
+      "reason": "jjwt-impl 0.11.5: no existe version corregida (la ultima, 0.13.0, figura como afectada). La causa de fondo se mitiga en nuestro codigo: JwtUtil rechaza tokens con compresion y de tamano excesivo antes de parsear, y el tope de tamano del cuerpo tambien aplica a peticiones por partes (ver docs/security/amenazas-activas.md). Condicion de la excepcion: que esa mitigacion siga en JwtUtil; revisar al migrar a Spring Boot 4 / jjwt posterior.",
+      "acceptedAt": "2026-12-23",
+      "expiresOn": "2027-03-31"
+    },
+    {
+      "id": "GHSA-96vf-qc2m-7q49",
+      "reason": "CVE-2026-59282 (spring-beans 6.2.19): DoS por crecimiento de lista al ligar rutas de propiedad del request con el DataBinder (@ModelAttribute, POJO sin anotar, formularios). HotClick no lo usa hoy: 0 @ModelAttribute/@InitBinder/BeanWrapper y los 644 handlers solo tienen parametros anotados (@RequestBody JSON via Jackson, @PathVariable, @RequestParam simple) o de infraestructura (analisis 2026-12-23). Deja de valer si se agrega binding de formularios o un POJO sin anotar. Fix OSS solo en Framework 7.0.9 (Boot 4); 6.2.20+ es soporte comercial.",
+      "acceptedAt": "2026-12-23",
+      "expiresOn": "2027-03-31"
+    },
+    {
+      "id": "GHSA-cqhh-73qg-8434",
+      "reason": "CVE-2026-59313 (spring-webmvc 6.2.19): inyeccion CR/LF en SSE de Spring MVC funcional (ServerResponse.sse / SseServerResponse). HotClick no usa RouterFunction ni ServerResponse ni webflux; todo su SSE es SseEmitter, que en 6.2.19 ya rechaza CR/LF en id/event y escapa data/comment, con nombres de evento constantes y datos JSON de Jackson (analisis 2026-12-23). Deja de valer si se introduce MVC funcional con SSE. Fix OSS solo en Framework 7.0.9 (Boot 4); 6.2.20+ es soporte comercial.",
+      "acceptedAt": "2026-12-23",
+      "expiresOn": "2027-03-31"
     }
   ]
 }

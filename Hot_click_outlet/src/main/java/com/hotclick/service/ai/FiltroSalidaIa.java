@@ -76,6 +76,18 @@ public class FiltroSalidaIa {
     /** Puntuación que puede rodear un enlace sin ser parte de él. */
     private static final String PUNTUACION_BORDE = ".,;:!?¿¡*_~";
 
+    /**
+     * Correo escrito con palabras para esquivar el filtro: «ventas arroba tienda punto com», «ventas [at] tienda [dot] com».
+     * Exige la palabra de arroba («arroba» o at/arroba entre corchetes/paréntesis), así que precios y números no
+     * se tocan. Todas las repeticiones están acotadas: sin ReDoS.
+     */
+    private static final Pattern CORREO_EN_PALABRAS = Pattern.compile(
+        "(?iu)(?<![\\p{L}\\p{N}])[\\p{L}\\p{N}._%+-]{1,64}\\s{0,3}"
+            + "(?:[\\[({]\\s{0,2}(?:at|arroba)\\s{0,2}[\\])}]|\\barroba\\b)\\s{0,3}"
+            + "[\\p{L}\\p{N}-]{1,63}"
+            + "(?:(?:\\s{0,3}(?:[\\[({]\\s{0,2}(?:dot|punto)\\s{0,2}[\\])}]|\\bpunto\\b|\\bdot\\b)\\s{0,3}|\\.)"
+            + "[\\p{L}\\p{N}-]{1,63}){1,4}");
+
     private static final Pattern TOKEN = Pattern.compile("[^\\s<>\"'`()\\[\\]]+");
     private static final Pattern INICIO_IBAN = Pattern.compile("(?<![\\p{L}\\p{N}])[A-Z]{2}\\d{2}");
 
@@ -177,6 +189,7 @@ public class FiltroSalidaIa {
         String wa = SoporteTelefono.digitosWa(whatsappTienda);
         // Sin caracteres invisibles (U+200B, U+2060…) que partan un número o un dominio.
         String t = texto.replaceAll("\\p{Cf}", "");
+        t = CORREO_EN_PALABRAS.matcher(t).replaceAll(Matcher.quoteReplacement(DATO_OMITIDO));
         t = reemplazarEnlacesYCorreos(t, wa);
         t = reemplazarIban(t);
         return reemplazarDigitos(t, wa);
