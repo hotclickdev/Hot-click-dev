@@ -81,9 +81,9 @@ api.interceptors.response.use(
           return api(original)
         }
       } catch (refreshErr) {
-        // Solo un rechazo explícito (401/403) cierra la sesión: un corte de red o un 5xx no debe borrar nada.
+        // Un corte de red, un 5xx o un 429 no deben borrar nada; un rechazo del servidor (400 sin cookie, 401, 403) sí cierra la sesión.
         const refreshStatus = (refreshErr as AxiosError)?.response?.status
-        if (refreshStatus !== 401 && refreshStatus !== 403) return Promise.reject(error)
+        if (refreshStatus === undefined || refreshStatus >= 500 || refreshStatus === 429) return Promise.reject(error)
         // Refresh falló → logout completo. H-41: si lo cerró el límite de dispositivos, el login lo explica.
         if (esCierrePorOtroDispositivo(refreshErr)) guardarAvisoOtroDispositivo()
       }
