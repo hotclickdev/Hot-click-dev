@@ -150,7 +150,7 @@ public class SpaController {
     public ResponseEntity<String> catalogoPage(HttpServletRequest request) {
         boolean consulta = PARAMS_CONSULTA.stream().anyMatch(p -> tieneValor(request, p))
             || "1".equals(request.getParameter("ai")) || "para_vos".equals(request.getParameter("sort"));
-        if (consulta) return paginaPublica(request);
+        if (consulta) return consultaCatalogoPage(request);
         String vieja = tieneValor(request, "cat") ? request.getParameter("cat") : request.getParameter("categoria");
         var slug = categoriaPublicaService.slugDeEnlaceViejo(vieja);
         // Una categoría sin productos hoy puede volver mañana: ese salto no es permanente.
@@ -165,6 +165,24 @@ public class SpaController {
         return ResponseEntity.status(estado)
             .header("Location", url.build(true).toUriString())
             .build();
+    }
+
+    /**
+     * HTML inicial de /productos con una consulta: solo la página de UNA marca es indexable (canonical con su marcaId);
+     * búsquedas, varias marcas, «para vos» y el asistente salen con noindex y canonical a /categorias. Así un rastreador
+     * sin JS lee lo mismo que deja React (canonicalCatalogo.ts).
+     */
+    private ResponseEntity<String> consultaCatalogoPage(HttpServletRequest request) {
+        String marcaId = request.getParameter("marcaId");
+        boolean soloMarca = marcaId != null && marcaId.matches("[0-9]{1,18}")
+            && !tieneValor(request, "search") && !tieneValor(request, "q") && !tieneValor(request, "marcas")
+            && !"1".equals(request.getParameter("ai")) && !"para_vos".equals(request.getParameter("sort"));
+        if (soloMarca) {
+            return html(spaSeoSupport.injectLandingPlan(indexHtmlContent, "Productos de la marca | HOTCLICK",
+                "Productos de esta marca en HotClick, la tienda en línea de Costa Rica.", "/productos?marcaId=" + marcaId));
+        }
+        return html(spaSeoSupport.injectNoindex(indexHtmlContent, "Resultados | HOTCLICK",
+            "Resultados de búsqueda en HotClick.", "/categorias"));
     }
 
     private static boolean tieneValor(HttpServletRequest request, String parametro) {

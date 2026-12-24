@@ -102,6 +102,22 @@ class SpaCategoriaRedireccionTest {
     }
 
     @Test
+    void laPaginaDeUnaMarcaTraeSuCanonicalIndexable() {
+        String body = productos("marcaId=3").getBody();
+        assertThat(body)
+            .contains("<link rel=\"canonical\" href=\"https://hotclick.lat/productos?marcaId=3\" />")
+            .contains("content=\"index, follow\"");
+    }
+
+    @ParameterizedTest(name = "/productos?{0} sale con noindex y canonical a /categorias")
+    @ValueSource(strings = {"search=taza", "marcaId=3&search=taza", "marcas=3,4", "marcaId=abc", "ai=1", "sort=para_vos"})
+    void lasBusquedasSalenConNoindex(String query) {
+        assertThat(productos(query).getBody())
+            .contains("<link rel=\"canonical\" href=\"https://hotclick.lat/categorias\" />")
+            .contains("content=\"noindex, follow\"");
+    }
+
+    @Test
     void laCategoriaTraeSuCanonicalYSusMigas() {
         ResponseEntity<String> r = controller.categoriaPage("ropa-y-calzado");
         assertThat(r.getStatusCode()).isEqualTo(HttpStatus.OK);
