@@ -119,7 +119,7 @@ function HeaderMovilClasico({ onBuscarConFoto }: HeaderMovilProps) {
 
       <nav aria-label={t('comprador.header.categoriasAria')} className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
         {categorias.map((categoria) => (
-          <Chip key={categoria.id} texto={categoria.nombre} to={rutaCategoria(categoria.id)} />
+          <Chip key={categoria.id} texto={categoria.nombre} to={rutaCategoria(categoria.slug)} />
         ))}
       </nav>
     </div>

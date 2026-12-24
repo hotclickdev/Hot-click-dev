@@ -69,7 +69,7 @@ export default function EncargoFotoPanel({ encargos, archivo, etiquetas, habiaPa
             {encargos.negocios.map((n) => <FilaNegocio key={n.slug} negocio={n} />)}
           </ul>
         ) : (
-          <Link to="/productos" className="flex min-h-11 items-center self-start text-[14px] font-semibold text-hc-blue-600 hover:underline">
+          <Link to="/categorias" className="flex min-h-11 items-center self-start text-[14px] font-semibold text-hc-blue-600 hover:underline">
             {t('search.photoExplore')}
           </Link>
         )}

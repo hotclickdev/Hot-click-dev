@@ -66,7 +66,7 @@ export default function MisPedidosPage() {
       case 'noEncontrado':
         return <p className="px-4 py-10 text-center text-[13px] text-hc-n-600">{t('pedidoDetalle.noEncontrado')}</p>
       case 'vacio':
-        return <PedidosEmptyState onVerProductos={() => navigate('/productos')} />
+        return <PedidosEmptyState onVerProductos={() => navigate('/categorias')} />
       default:
         return <ListaPedidosComprador pedidos={pedidos} filtro={filtro} onFiltro={setFiltro} />
     }

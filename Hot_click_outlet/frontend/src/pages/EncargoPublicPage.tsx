@@ -118,7 +118,7 @@ export default function EncargoPublicPage() {
             icono={<IcoBuscarCaja size={28} />}
             titulo={t('encargoPublico.noEncontrado')}
             texto={t('encargoPublico.enlaceInvalido')}
-            accion={{ texto: t('encargoPublico.volverCatalogo'), to: '/productos' }}
+            accion={{ texto: t('encargoPublico.volverCatalogo'), to: '/categorias' }}
           />
         </div>
       </MainLayout>

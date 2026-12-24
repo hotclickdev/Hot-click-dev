@@ -238,7 +238,7 @@ export default function DescubriPage() {
   const handleSeguirDescubriendo = useCallback(() => {
     // Sin productos por ver, rearmar el mazo vuelve al mismo estado vacío (H-91): ir al catálogo.
     if (mazoAgotado(products, loadGustos())) {
-      navigate('/productos')
+      navigate('/categorias')
       return
     }
     revelacionTracked.current = false

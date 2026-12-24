@@ -125,7 +125,7 @@ export default function EnviosPage() {
             {t(`${E}.whatsapp`)}
           </a>
           <p className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 pt-1 text-[13px] font-semibold text-hc-blue-600">
-            <Link to="/productos">{t(`${E}.pedirRapido`)}</Link>
+            <Link to="/categorias">{t(`${E}.pedirRapido`)}</Link>
             <Link to="/devoluciones">{t(`${E}.problemaLink`)}</Link>
             <Link to="/contacto">{t('comprador.migas.contacto')}</Link>
           </p>
