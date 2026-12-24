@@ -25,7 +25,6 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -139,12 +138,11 @@ public class ProductoAutocompletarController {
         }
     }
 
+    /** Tope fijo: al prompt no entran más de 120 nombres, así que no se arma una lista mayor. */
     private List<String> nombresDeCategorias(Long empresaId) {
-        List<String> nombres = new ArrayList<>();
-        for (Categoria c : categorias.findByEmpresaIdOrNoEmpresaAndEstado(empresaId, Constants.ESTADO_ACTIVO)) {
-            if (c.getNombreCategoria() != null) nombres.add(c.getNombreCategoria());
-        }
-        return nombres;
+        return categorias.findByEmpresaIdOrNoEmpresaAndEstado(empresaId, Constants.ESTADO_ACTIVO).stream()
+            .map(Categoria::getNombreCategoria).filter(n -> n != null)
+            .limit(ClaudeProductoVisionService.MAX_CATEGORIAS_EN_PROMPT).toList();
     }
 
     private static Map<String, Object> aJson(Sugerencia s) {

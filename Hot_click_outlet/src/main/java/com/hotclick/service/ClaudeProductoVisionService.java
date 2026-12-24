@@ -51,7 +51,7 @@ public class ClaudeProductoVisionService {
     public static final int MAX_OCASIONES = 3;
     public static final int MAX_ETIQUETAS = 8;
     static final int MAX_LARGO_ETIQUETA = 40;
-    static final int MAX_CATEGORIAS_EN_PROMPT = 120;
+    public static final int MAX_CATEGORIAS_EN_PROMPT = 120;
 
     /** Lista cerrada de ocasiones (decisión del dueño 2026-12-23); el contrato con el front. Solo sugerencia: el servidor no escribe ocasiones, las edita únicamente el administrador. */
     public static final List<String> OCASIONES = List.of("regalar", "celebrar", "antojo", "para-mama", "para-papa",
