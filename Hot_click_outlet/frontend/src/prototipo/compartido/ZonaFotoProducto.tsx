@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useToast } from '@/components/ui/Toast'
 import { mensajeErrorProducto } from './catalogoVendedorApi'
 import { ACCEPT_FOTO_PRODUCTO, errorValidacionFoto, subirFotoProducto } from './subirFotoProducto'
+import { entregarFotoSubida } from './entregarFotoSubida'
 import { clasesZonaFotoDrag } from './zonaFotoProductoDrag'
 import iconCamara from './assets/icon-camara.svg'
 
@@ -47,13 +48,10 @@ export default function ZonaFotoProducto({
       toast({ message: error, type: 'error' })
       return
     }
-    onArchivoElegido?.(file)
     setSubiendo(true)
     try {
-      const url = await subirFotoProducto(file)
-      if (url === null) return
-      if (url) onImagenChange(url)
-      else toast({ message: 'No se recibió la URL de la foto.', type: 'error' })
+      const r = await entregarFotoSubida(file, subirFotoProducto, { onImagenChange, onArchivoElegido })
+      if (r === 'sin-url') toast({ message: 'No se recibió la URL de la foto.', type: 'error' })
     } catch (err: unknown) {
       toast({ message: mensajeErrorProducto(err, 'No se pudo subir la foto.'), type: 'error' })
     } finally {
