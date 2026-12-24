@@ -98,7 +98,8 @@ public class AuthTenantSwitchHandler {
     @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<?> seleccionarEmpresa(Map<String, Object> body,
                                                 jakarta.servlet.http.HttpServletResponse response) {
-        String tempToken = (String) body.get("tempToken");
+        Object tempTokenRaw = body.get("tempToken");
+        String tempToken = tempTokenRaw instanceof String t ? t : null;
         Object empresaIdRaw = body.get("empresaId");
         if (tempToken == null || empresaIdRaw == null)
             return ResponseEntity.badRequest().body(ResponseDTO.error("Datos incompletos"));
