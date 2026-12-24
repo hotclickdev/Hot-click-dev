@@ -2667,7 +2667,12 @@
       "errorAccion": "Não foi possível salvar a alteração.",
       "vacio": "Não há pedidos nesta lista.",
       "filtro": "Filtrar pedidos",
-      "filtros": { "nuevo": "Novos", "gestion": "Em andamento", "resuelto": "Resolvidos", "todos": "Todos" },
+      "filtros": {
+        "nuevo": "Novos",
+        "gestion": "Em andamento",
+        "resuelto": "Resolvidos",
+        "todos": "Todos"
+      },
       "estados": {
         "PENDIENTE": "Novo",
         "EN_BUSQUEDA": "Em andamento",
@@ -5443,7 +5448,10 @@
     "plan": "Plano",
     "canal": "Canal",
     "tasa": "Taxa",
-    "canales": { "CAJA": "Caixa", "RETIRO": "Retirada na loja" },
+    "canales": {
+      "CAJA": "Caixa",
+      "RETIRO": "Retirada na loja"
+    },
     "vacio": "Não há vendas em dinheiro registradas neste mês.",
     "error": "Não foi possível carregar a análise."
   },
@@ -6087,5 +6095,19 @@
   "walletMovimientos": {
     "AJUSTE_ENVIO_PROPIO": "Ajuste por entrega própria",
     "REVERSA_ENVIO_PROPIO": "Estorno do ajuste por entrega própria"
+  },
+  "productoAutocompletar": {
+    "titulo": "Completar com IA",
+    "ayuda": "Analisamos a foto e sugerimos nome e descrição. Você revisa tudo antes de publicar.",
+    "sinFoto": "Primeiro envie a foto do produto.",
+    "boton": "Completar com IA",
+    "cargando": "Analisando…",
+    "analizando": "Analisando a foto, um momento…",
+    "limite": "Você atingiu o limite de hoje.",
+    "fallo": "Não conseguimos analisar a foto, preencha os dados à mão.",
+    "sugerido": "Sugerido por IA — revise antes de publicar",
+    "nadaQueRellenar": "Você já tinha preenchido os dados; não mudamos nada.",
+    "ideas": "Ideias:",
+    "marca": "Sugerido por IA — revise antes de publicar"
   }
 }

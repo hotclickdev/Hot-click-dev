@@ -12,6 +12,8 @@ type Props = Readonly<{
   onImagenChange: (url: string) => void
   className?: string
   bordeDiscontinuo?: boolean
+  /** Archivo válido elegido (para «Completar con IA»); no se usa si no se pasa. */
+  onArchivoElegido?: (file: File) => void
 }>
 
 /**
@@ -22,6 +24,7 @@ export default function ZonaFotoProducto({
   onImagenChange,
   className = '',
   bordeDiscontinuo = false,
+  onArchivoElegido,
 }: Props) {
   const { t } = useTranslation()
   const inputId = useId()
@@ -44,6 +47,7 @@ export default function ZonaFotoProducto({
       toast({ message: error, type: 'error' })
       return
     }
+    onArchivoElegido?.(file)
     setSubiendo(true)
     try {
       const url = await subirFotoProducto(file)
@@ -56,7 +60,7 @@ export default function ZonaFotoProducto({
       setSubiendo(false)
       if (inputRef.current) inputRef.current.value = ''
     }
-  }, [onImagenChange, toast])
+  }, [onImagenChange, onArchivoElegido, toast])
 
   const resetDrag = () => {
     profundidadDrag.current = 0

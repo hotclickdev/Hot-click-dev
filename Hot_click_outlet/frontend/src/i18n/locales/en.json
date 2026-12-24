@@ -2667,7 +2667,12 @@
       "errorAccion": "The change couldn’t be saved.",
       "vacio": "There are no requests in this list.",
       "filtro": "Filter requests",
-      "filtros": { "nuevo": "New", "gestion": "In progress", "resuelto": "Resolved", "todos": "All" },
+      "filtros": {
+        "nuevo": "New",
+        "gestion": "In progress",
+        "resuelto": "Resolved",
+        "todos": "All"
+      },
       "estados": {
         "PENDIENTE": "New",
         "EN_BUSQUEDA": "In progress",
@@ -5443,7 +5448,10 @@
     "plan": "Plan",
     "canal": "Channel",
     "tasa": "Rate",
-    "canales": { "CAJA": "Register", "RETIRO": "Store pickup" },
+    "canales": {
+      "CAJA": "Register",
+      "RETIRO": "Store pickup"
+    },
     "vacio": "There are no cash sales recorded this month.",
     "error": "The analysis could not be loaded."
   },
@@ -6087,5 +6095,19 @@
   "walletMovimientos": {
     "AJUSTE_ENVIO_PROPIO": "Adjustment for own delivery",
     "REVERSA_ENVIO_PROPIO": "Own delivery adjustment reversal"
+  },
+  "productoAutocompletar": {
+    "titulo": "Complete with AI",
+    "ayuda": "We analyze the photo and suggest a name and description. You review everything before publishing.",
+    "sinFoto": "Upload the product photo first.",
+    "boton": "Complete with AI",
+    "cargando": "Analyzing…",
+    "analizando": "Analyzing the photo, one moment…",
+    "limite": "You reached today's limit.",
+    "fallo": "We couldn't analyze the photo, please fill in the details by hand.",
+    "sugerido": "Suggested by AI — review before publishing",
+    "nadaQueRellenar": "You had already filled in the data; nothing was changed.",
+    "ideas": "Ideas:",
+    "marca": "Suggested by AI — review before publishing"
   }
 }
