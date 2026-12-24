@@ -11,12 +11,12 @@ export const MAX_CONSULTA = 2000
 /** Consultas con Hot con el copiloto real (solo con `VITE_FF_COPILOTO_NEGOCIO=true`). */
 export default function ConsultasChat({ volverA }: { volverA: string }) {
   const { t } = useTranslation()
-  const chat = useCopilotChat()
+  const { mensajes, streamText, input, setInput, enviando, uso, chipsFijos, enviar, enviarTexto, onKeyDown, bottomRef, textareaRef } = useCopilotChat()
   const [verSug, setVerSug] = useState(true)
   const p = 'admin.vendedor.consultas.'
-  const deshabilitado = Boolean(chat.enviando || (chat.uso && !chat.uso.habilitado))
-  const sugerenciasVisibles = verSug && chat.mensajes.length === 0 && !chat.streamText
-  const vacio = !chat.input.trim()
+  const deshabilitado = Boolean(enviando || (uso && !uso.habilitado))
+  const sugerenciasVisibles = verSug && mensajes.length === 0 && !streamText
+  const vacio = !input.trim()
 
   return (
     <EntradaPagina className="flex h-dvh flex-col">
@@ -30,24 +30,24 @@ export default function ConsultasChat({ volverA }: { volverA: string }) {
           </div>
         </header>
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4" role="log" aria-live="polite" aria-label={t(`${p}respuesta`)}>
-          {chat.mensajes.length === 0 && !chat.streamText && <Burbuja lado="assistant">{t(`${p}saludo`)}</Burbuja>}
-          {chat.mensajes.map((m, i) => <Burbuja key={i} lado={m.rol === 'user' ? 'user' : 'assistant'}>{m.contenido}</Burbuja>)}
-          {chat.streamText && <Burbuja lado="assistant">{chat.streamText}</Burbuja>}
-          <div ref={chat.bottomRef} />
+          {mensajes.length === 0 && !streamText && <Burbuja lado="assistant">{t(`${p}saludo`)}</Burbuja>}
+          {mensajes.map((m, i) => <Burbuja key={i} lado={m.rol === 'user' ? 'user' : 'assistant'}>{m.contenido}</Burbuja>)}
+          {streamText && <Burbuja lado="assistant">{streamText}</Burbuja>}
+          <div ref={bottomRef} />
         </div>
         <div className="space-y-2 border-t border-hc-border px-5 py-3">
-          {chat.mensajes.length === 0 && (
+          {mensajes.length === 0 && (
             <button type="button" className="text-xs font-semibold text-hc-muted underline" onClick={() => setVerSug((v) => !v)} aria-expanded={verSug}>
               {t(verSug ? `${p}ocultarSug` : `${p}mostrarSug`)}
             </button>
           )}
-          {sugerenciasVisibles && <CopilotFixedChips chips={chat.chipsFijos} onPick={chat.enviarTexto} disabled={deshabilitado} pills />}
-          <form onSubmit={chat.enviar} className="flex items-end gap-2">
+          {sugerenciasVisibles && <CopilotFixedChips chips={chipsFijos} onPick={enviarTexto} disabled={deshabilitado} pills />}
+          <form onSubmit={enviar} className="flex items-end gap-2">
             <textarea
-              ref={chat.textareaRef}
-              value={chat.input}
-              onChange={(e) => chat.setInput(e.target.value)}
-              onKeyDown={chat.onKeyDown}
+              ref={textareaRef}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={onKeyDown}
               maxLength={MAX_CONSULTA}
               rows={1}
               disabled={deshabilitado}
@@ -57,12 +57,12 @@ export default function ConsultasChat({ volverA }: { volverA: string }) {
             />
             <button type="submit" disabled={deshabilitado || vacio} aria-label={t(`${p}enviar`)}
               className="flex size-11 items-center justify-center rounded-full bg-hc-primary-boton text-white hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press disabled:opacity-40">
-              {chat.enviando ? '…' : '→'}
+              {enviando ? '…' : '→'}
             </button>
           </form>
           <p className="flex justify-between text-[11px] text-hc-muted">
             <span>{t(`${p}aviso`)}</span>
-            <span aria-hidden="true">{t(`${p}contador`, { n: chat.input.length, max: MAX_CONSULTA })}</span>
+            <span aria-hidden="true">{t(`${p}contador`, { n: input.length, max: MAX_CONSULTA })}</span>
           </p>
         </div>
       </main>
