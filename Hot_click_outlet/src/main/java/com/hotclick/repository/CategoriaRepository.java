@@ -52,6 +52,12 @@ public interface CategoriaRepository extends JpaRepository<Categoria, Long> {
     @Query("SELECT c FROM Categoria c WHERE c.estado = :estado AND (c.empresa.id = :empresaId OR c.empresa IS NULL)")
     List<Categoria> findByEmpresaIdOrNoEmpresaAndEstado(@Param("empresaId") Long empresaId, @Param("estado") Integer estado);
 
+    /** Solo los nombres (sin cargar entidades) y con tope, para el prompt de autocompletar producto. */
+    @Query("SELECT c.nombreCategoria FROM Categoria c WHERE c.estado = :estado AND c.nombreCategoria IS NOT NULL "
+        + "AND (c.empresa.id = :empresaId OR c.empresa IS NULL) ORDER BY c.nombreCategoria, c.id")
+    List<String> findNombresActivosDeEmpresaOGlobales(@Param("empresaId") Long empresaId, @Param("estado") Integer estado,
+                                                      org.springframework.data.domain.Pageable pageable);
+
     /** POS: solo categorías donde este negocio tiene al menos un producto activo. */
     @Query("SELECT DISTINCT c FROM Producto p JOIN p.categoria c "
         + "WHERE p.empresa.id = :empresaId AND p.estado = :estado AND c.estado = :estado "
