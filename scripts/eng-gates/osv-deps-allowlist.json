@@ -37,6 +37,12 @@
       "reason": "CVE-2026-47889: solo afecta apps WebFlux sobre el adaptador reactivo de Jetty 12. HotClick usa spring-webmvc sobre Tomcat (sin spring-webflux, jetty ni reactor-netty) y autentica con JWT sin cookie de sesion. El fix OSS es Framework 7.0.9 (Boot 4); 6.2.20 es solo soporte enterprise.",
       "acceptedAt": "2026-12-23",
       "expiresOn": "2027-03-31"
+    },
+    {
+      "id": "GHSA-j78m-9g88-c867",
+      "reason": "jjwt-impl 0.11.5: no existe version corregida (la ultima, 0.13.0, figura como afectada). La causa de fondo se mitiga en nuestro codigo: JwtUtil rechaza tokens con compresion y de tamano excesivo antes de parsear, y el tope de tamano del cuerpo tambien aplica a peticiones por partes (ver docs/security/amenazas-activas.md). Condicion de la excepcion: que esa mitigacion siga en JwtUtil; revisar al migrar a Spring Boot 4 / jjwt posterior.",
+      "acceptedAt": "2026-12-23",
+      "expiresOn": "2027-03-31"
     }
   ]
 }
