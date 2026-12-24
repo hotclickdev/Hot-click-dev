@@ -1,30 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import type { Producto } from '@/types/producto'
-
-// Los stores persist leen localStorage al crearse: stub primero y módulos nuevos en cada prueba.
-const instalarStorage = () => {
-  const memStorage = (): Storage => {
-    const m = new Map<string, string>()
-    return {
-      get length() { return m.size },
-      clear: () => m.clear(),
-      getItem: (k) => m.get(k) ?? null,
-      key: (i) => [...m.keys()][i] ?? null,
-      removeItem: (k) => { m.delete(k) },
-      setItem: (k, v) => { m.set(k, String(v)) },
-    }
-  }
-  const local = memStorage()
-  const sesion = memStorage()
-  vi.stubGlobal('localStorage', local)
-  vi.stubGlobal('sessionStorage', sesion)
-  // zustand persist resuelve `window.localStorage`
-  vi.stubGlobal('window', { localStorage: local, sessionStorage: sesion })
-}
+import { instalarStorageEnMemoria } from '@/test-utils/storageEnMemoria'
 
 type Mod = { auth: typeof import('./authStore').default; cart: typeof import('./cartStore').default; tienda: typeof import('./tiendaStore').default }
 async function cargar(): Promise<Mod> {
-  instalarStorage()
+  instalarStorageEnMemoria()
   vi.resetModules()
   return {
     auth: (await import('./authStore')).default,
