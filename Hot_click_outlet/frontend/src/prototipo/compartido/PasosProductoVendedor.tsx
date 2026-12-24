@@ -7,7 +7,13 @@ import ChipsCategoriaVendedor from './ChipsCategoriaVendedor'
 import StepperNumero from './motion/StepperNumero'
 import ZonaFotoProducto from './ZonaFotoProducto'
 import AvisoVentaBajoCosto from './AvisoVentaBajoCosto'
+import AutocompletarIAPanel from './AutocompletarIAPanel'
 import type { ModoPrecioPersonalizado } from './personalizadoProductoHelpers'
+
+function SugeridoIA() {
+  const { t } = useTranslation()
+  return <p className="-mt-1 text-xs font-medium text-hc-accent">{t('productoAutocompletar.marca')}</p>
+}
 
 const ESTADOS = ['Publicado', 'Pausado'] as const
 
@@ -44,6 +50,13 @@ type Props = Readonly<{
   bodegaId?: string
   onBodegaChange?: (id: string) => void
   errorSubmit: string | null
+  /** «Completar con IA» (opcional; solo alta con la bandera encendida). */
+  autocompletar?: Readonly<{
+    archivo: File | null
+    onArchivoElegido: (f: File) => void
+    onRellenar: (patch: Partial<Record<'nombre' | 'descripcion', string>>) => void
+    sugeridos: Readonly<{ nombre: boolean; descripcion: boolean }>
+  }>
 }>
 
 /**
@@ -81,15 +94,28 @@ export default function PasosProductoVendedor({
   bodegaId = '',
   onBodegaChange,
   errorSubmit,
+  autocompletar,
 }: Props) {
   const { t } = useTranslation()
   return (
     <>
       {idPaso === 'foto' ? (
-        <ZonaFotoProducto imagenUrl={imagenUrl} onImagenChange={onImagenChange} bordeDiscontinuo />
+        <ZonaFotoProducto imagenUrl={imagenUrl}
+          onImagenChange={onImagenChange}
+          onArchivoElegido={autocompletar?.onArchivoElegido}
+          bordeDiscontinuo
+        />
       ) : null}
       {idPaso === 'identidad' ? (
         <>
+          {autocompletar ? (
+            <AutocompletarIAPanel
+              archivo={autocompletar.archivo}
+              venta={venta}
+              actual={{ nombre, descripcion }}
+              onRellenar={autocompletar.onRellenar}
+            />
+          ) : null}
           <Campo
             etiqueta="Nombre del producto"
             value={nombre}
@@ -98,6 +124,7 @@ export default function PasosProductoVendedor({
             estado={nombre.trim() ? 'ok' : 'idle'}
             clearable
           />
+          {autocompletar?.sugeridos.nombre ? <SugeridoIA /> : null}
           <div>
             <p className="mb-2 text-xs font-medium text-hc-muted">{t('admin.vendedor.producto.categoria')}</p>
             <ChipsCategoriaVendedor categoriaId={categoriaId} onChange={onCategoriaChange} />
@@ -147,6 +174,7 @@ export default function PasosProductoVendedor({
             placeholder={editar ? undefined : 'Ej: Auriculares con estuche de carga…'}
             clearable
           />
+          {autocompletar?.sugeridos.descripcion ? <SugeridoIA /> : null}
           {!personalizado ? (
             <Campo
               etiqueta="Stock disponible"

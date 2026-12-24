@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useToast } from '@/components/ui/Toast'
 import { mensajeErrorProducto } from './catalogoVendedorApi'
 import { ACCEPT_FOTO_PRODUCTO, errorValidacionFoto, subirFotoProducto } from './subirFotoProducto'
+import { entregarFotoSubida } from './entregarFotoSubida'
 import { clasesZonaFotoDrag } from './zonaFotoProductoDrag'
 import iconCamara from './assets/icon-camara.svg'
 
@@ -12,6 +13,8 @@ type Props = Readonly<{
   onImagenChange: (url: string) => void
   className?: string
   bordeDiscontinuo?: boolean
+  /** Archivo válido elegido (para «Completar con IA»); no se usa si no se pasa. */
+  onArchivoElegido?: (file: File) => void
 }>
 
 /**
@@ -22,6 +25,7 @@ export default function ZonaFotoProducto({
   onImagenChange,
   className = '',
   bordeDiscontinuo = false,
+  onArchivoElegido,
 }: Props) {
   const { t } = useTranslation()
   const inputId = useId()
@@ -46,17 +50,15 @@ export default function ZonaFotoProducto({
     }
     setSubiendo(true)
     try {
-      const url = await subirFotoProducto(file)
-      if (url === null) return
-      if (url) onImagenChange(url)
-      else toast({ message: 'No se recibió la URL de la foto.', type: 'error' })
+      const r = await entregarFotoSubida(file, subirFotoProducto, { onImagenChange, onArchivoElegido })
+      if (r === 'sin-url') toast({ message: 'No se recibió la URL de la foto.', type: 'error' })
     } catch (err: unknown) {
       toast({ message: mensajeErrorProducto(err, 'No se pudo subir la foto.'), type: 'error' })
     } finally {
       setSubiendo(false)
       if (inputRef.current) inputRef.current.value = ''
     }
-  }, [onImagenChange, toast])
+  }, [onImagenChange, onArchivoElegido, toast])
 
   const resetDrag = () => {
     profundidadDrag.current = 0

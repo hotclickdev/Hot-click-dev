@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Boton, EncabezadoPagina } from './ui'
 import { useSellerRuta } from './SellerPlanContext'
@@ -18,6 +18,8 @@ import { tituloFormProducto } from './personalizadoProductoHelpers'
 import { pasosProducto, validarPasoProducto } from './productoVendedorPasos'
 import { RequiereBodega } from './AvisoSinBodega'
 import PantallaExitoWizard, { navegarConTransicion } from './motion/PantallaExitoWizard'
+
+import { productoAutocompletarActivo } from '@/config/featureFlags'
 
 type Props = Readonly<{ personalizado?: boolean }>
 
@@ -41,10 +43,22 @@ export default function ProductoFormPage({ personalizado = false }: Props) {
   const { cargarDesde } = form
   const [iniciado, setIniciado] = useState(false)
   const [exito, setExito] = useState(false)
+  const [archivoFoto, setArchivoFoto] = useState<File | null>(null)
+  const [sugeridos, setSugeridos] = useState({ nombre: false, descripcion: false })
   const [resultado, setResultado] = useState<ResultadoPublicacion | null>(null)
   const pasos = useMemo(() => pasosProducto(esPersonalizado, editar), [esPersonalizado, editar])
   const idPaso = pasos[form.paso]?.id
   const volverA = editar ? ruta('productos') : ruta('productos/nuevo')
+
+  const { setNombre, setDescripcion } = form
+  const rellenarIA = useCallback((patch: Partial<Record<'nombre' | 'descripcion', string>>) => {
+    if (patch.nombre) setNombre(patch.nombre)
+    if (patch.descripcion) setDescripcion(patch.descripcion)
+    setSugeridos((s) => ({ nombre: s.nombre || Boolean(patch.nombre), descripcion: s.descripcion || Boolean(patch.descripcion) }))
+  }, [setNombre, setDescripcion])
+  const autocompletar = productoAutocompletarActivo() && !editar
+    ? { archivo: archivoFoto, onArchivoElegido: setArchivoFoto, onRellenar: rellenarIA, sugeridos }
+    : undefined
 
   function irAProductos() {
     navegarConTransicion(() => navigate(ruta('productos')))
@@ -143,13 +157,13 @@ export default function ProductoFormPage({ personalizado = false }: Props) {
           editar={editar}
           idPrefijo={editar ? 'pyme-edit' : 'pyme'}
           nombre={form.nombre}
-          onNombreChange={form.setNombre}
+          onNombreChange={(v) => { setSugeridos((s) => ({ ...s, nombre: false })); form.setNombre(v) }}
           compra={form.compra}
           onCompraChange={form.setCompra}
           venta={form.venta}
           onVentaChange={form.setVenta}
           descripcion={form.descripcion}
-          onDescripcionChange={form.setDescripcion}
+          onDescripcionChange={(v) => { setSugeridos((s) => ({ ...s, descripcion: false })); form.setDescripcion(v) }}
           stock={form.stock}
           onStockChange={form.setStock}
           categoriaId={form.categoriaId}
@@ -169,6 +183,7 @@ export default function ProductoFormPage({ personalizado = false }: Props) {
           bodegaId={form.bodegaId}
           onBodegaChange={form.setBodegaId}
           errorSubmit={form.errorSubmit}
+          autocompletar={autocompletar}
         />
       </FormularioPorPasos>
       </RequiereBodega>

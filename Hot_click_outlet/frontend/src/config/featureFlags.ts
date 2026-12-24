@@ -25,3 +25,6 @@ export const navegacionV2Activa = (): boolean => encendidoSalvoFalse(import.meta
  * Separada de la navegación (D-02) para poder encender una sin la otra.
  */
 export const fichaV2Activa = (): boolean => encendidoSalvoFalse(import.meta.env.VITE_FF_FICHA_V2)
+
+/** «Completar con IA» en el formulario de producto del negocio: APAGADO por defecto, solo el valor exacto 'true' lo enciende. */
+export const productoAutocompletarActivo = (): boolean => import.meta.env.VITE_FF_PRODUCTO_AUTOCOMPLETAR === 'true'

@@ -17,6 +17,8 @@ interface ImportMetaEnv {
   readonly VITE_FF_NAVEGACION_V2?: string
   /** Ficha de producto y perfil de tienda nuevos: solo el valor exacto 'true' la enciende. */
   readonly VITE_FF_FICHA_V2?: string
+  /** «Completar con IA» en el alta de producto: solo el valor exacto 'true' lo enciende. */
+  readonly VITE_FF_PRODUCTO_AUTOCOMPLETAR?: string
 }
 
 interface Window {
