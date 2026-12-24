@@ -23,14 +23,16 @@ CREATE TABLE IF NOT EXISTS hot_click_producto_ocasion_tb (
 CREATE INDEX IF NOT EXISTS ix_producto_ocasion_ocasion ON hot_click_producto_ocasion_tb (fk_id_ocasion, fk_id_producto);
 
 INSERT INTO hot_click_ocasion_tb (slug, nombre_es, nombre_en, nombre_pt, icono, orden) VALUES
-    ('regalar',         'Regalar',            'Gift ideas',        'Presentear',          'gift',      1),
-    ('celebrar',        'Celebrar',           'Celebrate',         'Celebrar',            'party',     2),
-    ('antojo',          'Antojo',             'Treat yourself',    'Desejo',              'cookie',    3),
-    ('para-mama',       'Para mamá',          'For mom',           'Para a mãe',          'heart',     4),
-    ('aventura',        'Aventura',           'Adventure',         'Aventura',            'compass',   5),
-    ('fiesta',          'Fiesta',             'Party',             'Festa',               'music',     6),
-    ('romantico',       'Romántico',          'Romantic',          'Romântico',           'rose',      7),
-    ('hogar',           'Hogar',              'Home',              'Casa',                'home',      8),
-    ('trabajo-estudio', 'Trabajo y estudio',  'Work and study',    'Trabalho e estudo',   'briefcase', 9),
-    ('cuidarme',        'Cuidarme',           'Self-care',         'Cuidar de mim',       'sparkles',  10)
+    ('regalar',        'Regalar',          'Gift ideas',       'Presentear',        'gift',      1),
+    ('celebrar',       'Celebrar',         'Celebrate',        'Celebrar',          'party',     2),
+    ('antojo',         'Antojo',           'Treat yourself',   'Desejo',            'cookie',    3),
+    ('para-mama',      'Para mamá',        'For mom',          'Para a mãe',        'heart',     4),
+    ('para-papa',      'Para papá',        'For dad',          'Para o pai',        'tie',       5),
+    ('con-amor',       'Con amor',         'With love',        'Com amor',          'rose',      6),
+    ('aventura',       'Aventura',         'Adventure',        'Aventura',          'compass',   7),
+    ('cuidarme',       'Cuidarme',         'Self-care',        'Cuidar de mim',     'sparkles',  8),
+    ('fiesta-en-casa', 'Fiesta en casa',   'Home party',       'Festa em casa',     'music',     9),
+    ('hogar-nuevo',    'Hogar nuevo',      'New home',         'Casa nova',         'home',      10),
+    ('mascotas',       'Mascotas',         'Pets',             'Pets',              'paw',       11),
+    ('para-hoy',       'Para hoy',         'For today',        'Para hoje',         'bolt',      12)
 ON CONFLICT (slug) DO NOTHING;

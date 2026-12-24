@@ -93,7 +93,6 @@ final class SecurityAuthorizationRules {
             .requestMatchers(POST, "/api/productos/*/avisar-reposicion").permitAll()
             // Gestión de productos — roles de empresa + API keys con scope write:productos
             .requestMatchers(POST,   "/api/productos").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
-            .requestMatchers(PUT,    "/api/productos/*/ocasiones").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
             .requestMatchers(PUT,    API_PRODUCTO_POR_ID).hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
             .requestMatchers(PATCH,  "/api/productos/*/visibilidad-catalogo").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
             .requestMatchers(DELETE, API_PRODUCTO_POR_ID).hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
@@ -154,6 +153,7 @@ final class SecurityAuthorizationRules {
             // Encargo desde la búsqueda por foto: crear es público; la bandeja, solo ADMIN de plataforma
             .requestMatchers(POST, "/api/public/encargos-foto").permitAll()
             .requestMatchers("/api/admin/encargos-foto", "/api/admin/encargos-foto/**").hasRole(Constants.ROL_ADMIN)
+            .requestMatchers("/api/admin/ocasiones", "/api/admin/ocasiones/**", "/api/admin/productos/*/ocasiones").hasRole(Constants.ROL_ADMIN)
             // Encargos personalizados — público: subir imagen, crear, ver token, checkout
             .requestMatchers(POST, "/api/public/encargos/imagenes").permitAll()
             .requestMatchers(POST, "/api/public/encargos").permitAll()

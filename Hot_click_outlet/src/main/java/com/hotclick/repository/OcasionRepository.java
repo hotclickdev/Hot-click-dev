@@ -12,5 +12,9 @@ public interface OcasionRepository extends JpaRepository<Ocasion, Long> {
 
     Optional<Ocasion> findBySlugAndActivoTrue(String slug);
 
+    List<Ocasion> findAllByOrderByOrdenAscIdAsc();
+
+    boolean existsBySlug(String slug);
+
     List<Ocasion> findBySlugInAndActivoTrue(java.util.Collection<String> slugs);
 }

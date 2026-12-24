@@ -1,16 +1,16 @@
 package com.hotclick.service.ocasion;
 
+import com.hotclick.dto.OcasionAdminDTO;
+import com.hotclick.dto.OcasionAdminRequest;
 import com.hotclick.dto.OcasionDTO;
 import com.hotclick.dto.OcasionNegocioDTO;
 import com.hotclick.dto.OcasionProductoDTO;
 import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.model.Ocasion;
-import com.hotclick.model.Producto;
 import com.hotclick.model.ProductoOcasion;
 import com.hotclick.repository.OcasionRepository;
 import com.hotclick.repository.ProductoOcasionRepository;
 import com.hotclick.repository.ProductoRepository;
-import com.hotclick.security.CompanyScope;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-/** Ocasiones: lectura pública acotada y fijación por el negocio dueño del producto. */
+/** Ocasiones: lectura pública acotada y edición solo por el administrador. */
 @Service
 public class OcasionService {
 
@@ -33,14 +33,12 @@ public class OcasionService {
     private final OcasionRepository ocasiones;
     private final ProductoOcasionRepository relaciones;
     private final ProductoRepository productos;
-    private final CompanyScope companyScope;
 
     public OcasionService(OcasionRepository ocasiones, ProductoOcasionRepository relaciones,
-                          ProductoRepository productos, CompanyScope companyScope) {
+                          ProductoRepository productos) {
         this.ocasiones = ocasiones;
         this.relaciones = relaciones;
         this.productos = productos;
-        this.companyScope = companyScope;
     }
 
     @Transactional(readOnly = true)
@@ -67,17 +65,60 @@ public class OcasionService {
                     f.getProductos() == null ? 0 : f.getProductos())));
     }
 
+    /** Lista completa (activas e inactivas) para el administrador. */
+    @Transactional(readOnly = true)
+    public List<OcasionAdminDTO> listarTodas() {
+        return ocasiones.findAllByOrderByOrdenAscIdAsc().stream().map(OcasionService::aAdmin).toList();
+    }
+
+    @Transactional
+    public OcasionAdminDTO crear(OcasionAdminRequest r) {
+        String slug = normalizar(r.slug());
+        if (slug.isEmpty()) throw new IllegalArgumentException("Slug requerido");
+        if (ocasiones.existsBySlug(slug)) throw new IllegalArgumentException("Ya existe una ocasión con ese slug");
+        Ocasion o = new Ocasion();
+        o.setSlug(slug);
+        aplicar(o, r);
+        return aAdmin(ocasiones.save(o));
+    }
+
+    /** Edita nombres, ícono, orden y activa/desactiva. El slug no cambia. */
+    @Transactional
+    public OcasionAdminDTO actualizar(Long id, OcasionAdminRequest r) {
+        Ocasion o = ocasiones.findById(id).orElseThrow(() -> new RecursoNoEncontradoException("Ocasión no encontrada"));
+        aplicar(o, r);
+        return aAdmin(ocasiones.save(o));
+    }
+
+    private static void aplicar(Ocasion o, OcasionAdminRequest r) {
+        o.setNombreEs(r.nombreEs().trim());
+        o.setNombreEn(r.nombreEn().trim());
+        o.setNombrePt(r.nombrePt().trim());
+        o.setIcono(r.icono() == null || r.icono().isBlank() ? null : r.icono().trim());
+        if (r.orden() != null) o.setOrden(r.orden());
+        if (r.activo() != null) o.setActivo(r.activo());
+    }
+
+    private static OcasionAdminDTO aAdmin(Ocasion o) {
+        return new OcasionAdminDTO(o.getId(), o.getSlug(), o.getNombreEs(), o.getNombreEn(), o.getNombrePt(),
+            o.getIcono(), o.getOrden(), o.getActivo());
+    }
+
+    @Transactional(readOnly = true)
+    public List<String> ocasionesDeProducto(Long productoId) {
+        productos.findById(productoId).orElseThrow(() -> new RecursoNoEncontradoException("Producto no encontrado"));
+        return relaciones.slugsDeProducto(productoId);
+    }
+
     /**
-     * Fija (reemplaza) las ocasiones MANUAL de un producto. La pertenencia se valida con el mismo guard que la
-     * edición de productos ({@link CompanyScope}); el tenant sale de la sesión, nunca del cliente.
+     * El administrador fija (reemplaza) todas las ocasiones de un producto, origen MANUAL. Solo lo llama el
+     * controlador ADMIN; los negocios no editan ocasiones.
      *
-     * @throws IllegalArgumentException si hay más de 3, repetidas o desconocidas
+     * @throws IllegalArgumentException si hay más de 3, repetidas o desconocidas/inactivas
      */
     @Transactional
-    public List<String> fijar(Long productoId, List<String> slugsPedidos) {
-        Producto p = productos.findById(productoId)
-            .orElseThrow(() -> new RecursoNoEncontradoException("Producto no encontrado"));
-        companyScope.assertCanAccessNullable(p.getEmpresaId());
+    public List<String> fijarComoAdmin(Long productoId, List<String> slugsPedidos) {
+        productos.findById(productoId).orElseThrow(() -> new RecursoNoEncontradoException("Producto no encontrado"));
 
         Set<String> slugs = new LinkedHashSet<>();
         for (String s : slugsPedidos == null ? List.<String>of() : slugsPedidos) {
@@ -92,6 +133,36 @@ public class OcasionService {
         relaciones.borrarDeProducto(productoId);
         relaciones.saveAll(encontradas.stream()
             .map(o -> new ProductoOcasion(productoId, o.getId(), ProductoOcasion.ORIGEN_MANUAL)).toList());
+        return relaciones.slugsDeProducto(productoId);
+    }
+
+    /**
+     * Uso interno (flujo de autocompletado con IA, sin endpoint). Agrega ocasiones con origen IA: solo slugs
+     * activos, nunca más de 3 en total por producto, no toca las ya fijadas (MANUAL o IA) y repetirla no
+     * cambia nada (idempotente). Slugs desconocidos se ignoran.
+     */
+    @Transactional
+    public List<String> asignarOcasionesIa(Long productoId, List<String> slugsSugeridos) {
+        if (productoId == null || slugsSugeridos == null || slugsSugeridos.isEmpty()) return List.of();
+        Set<String> slugs = new LinkedHashSet<>();
+        for (String s : slugsSugeridos) {
+            String n = normalizar(s);
+            if (!n.isEmpty()) slugs.add(n);
+        }
+        if (slugs.isEmpty()) return List.of();
+        Set<Long> yaAsignadas = relaciones.deProducto(productoId).stream()
+            .map(ProductoOcasion::getOcasionId).collect(java.util.stream.Collectors.toSet());
+        int cupo = MAX_POR_PRODUCTO - yaAsignadas.size();
+        if (cupo > 0) {
+            List<Ocasion> activas = ocasiones.findBySlugInAndActivoTrue(slugs);
+            List<ProductoOcasion> nuevas = slugs.stream()
+                .flatMap(sl -> activas.stream().filter(o -> o.getSlug().equals(sl)))
+                .filter(o -> !yaAsignadas.contains(o.getId()))
+                .limit(cupo)
+                .map(o -> new ProductoOcasion(productoId, o.getId(), ProductoOcasion.ORIGEN_IA))
+                .toList();
+            if (!nuevas.isEmpty()) relaciones.saveAll(nuevas);
+        }
         return relaciones.slugsDeProducto(productoId);
     }
 

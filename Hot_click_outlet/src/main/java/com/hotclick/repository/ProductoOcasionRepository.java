@@ -50,6 +50,9 @@ public interface ProductoOcasionRepository extends JpaRepository<ProductoOcasion
     @Query("DELETE FROM ProductoOcasion po WHERE po.productoId = :productoId")
     void borrarDeProducto(@Param("productoId") Long productoId);
 
+    @Query("SELECT po FROM ProductoOcasion po WHERE po.productoId = :productoId")
+    List<ProductoOcasion> deProducto(@Param("productoId") Long productoId);
+
     @Query("SELECT o.slug FROM ProductoOcasion po, Ocasion o WHERE o.id = po.ocasionId AND po.productoId = :productoId ORDER BY o.orden")
     List<String> slugsDeProducto(@Param("productoId") Long productoId);
 }
