@@ -21,6 +21,13 @@ export function contenidoActivo(): boolean {
 export const navegacionV2Activa = (): boolean => encendidoSalvoFalse(import.meta.env.VITE_FF_NAVEGACION_V2)
 
 /**
+ * «Comprá por ocasión» en el inicio. APAGADO por defecto: el destino (`/ocasion/:slug` o el filtro del catálogo) y
+ * el endpoint `/api/public/ocasiones` (#945) aún no existen en producción. Se enciende (`VITE_FF_OCASIONES=true`)
+ * junto con ese backend.
+ */
+export const ocasionesActivas = (): boolean => import.meta.env.VITE_FF_OCASIONES === 'true'
+
+/**
  * Ficha de producto nueva (asesor en línea, «Lo importante», pestañas) y perfil de tienda con estilo propio (#732).
  * Separada de la navegación (D-02) para poder encender una sin la otra.
  */

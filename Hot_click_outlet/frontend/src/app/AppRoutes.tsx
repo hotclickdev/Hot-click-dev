@@ -1,7 +1,7 @@
 import { RedirigirEmprendimientoATienda } from '@/app/RedirigirConQuery'
 import IrALandingNegocios from '@/app/IrALandingNegocios'
 import { lazy } from 'react'
-import { navegacionV2Activa } from '@/config/featureFlags'
+import { navegacionV2Activa, ocasionesActivas } from '@/config/featureFlags'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { ProtectedRoute, AdminHomeRoute } from '@/app/routeGuards'
 import AdminRoleSwitch from '@/app/AdminRoleSwitch'
@@ -50,6 +50,8 @@ const PymeArea = lazy(() => import('@/app/FigmaSellerGate').then((m) => ({ defau
 const NegocioPlusArea = lazy(() => import('@/app/FigmaSellerGate').then((m) => ({ default: m.NegocioPlusArea })))
 const ProductsPage = lazy(() => import('@/pages/ProductsPage'))
 const DescubriPage = lazy(() => import('@/pages/DescubriPage'))
+const OcasionPage = lazy(() => import('@/pages/ocasion/OcasionPage'))
+const OcasionesProductoPlataforma = lazy(() => import('@/pages/plataforma/OcasionesProductoPlataforma'))
 const CategoriasPage = lazy(() => import('@/pages/buscar/CategoriasPage'))
 const BusquedaFotoPage = lazy(() => import('@/pages/buscar/BusquedaFotoPage'))
 const ProductDetailPage = lazy(() => import('@/pages/ProductDetailPage'))
@@ -127,6 +129,7 @@ export default function AppRoutes() {
       <Route path="/productos" element={<ProductsPage />} />
       <Route path="/descubri" element={<DescubriPage />} />
       <Route path="/categorias" element={<CategoriasPage />} />
+      {ocasionesActivas() && <Route path="/ocasion/:slug" element={<OcasionPage />} />}
       <Route path="/buscar/foto" element={<BusquedaFotoPage />} />
       <Route path="/productos/:id" element={<ProductDetailPage />} />
       <Route path="/carrito" element={<CartPage />} />
@@ -213,6 +216,7 @@ export default function AppRoutes() {
         <Route path="ia" element={<IaPlataforma />} />
         <Route path="reglas" element={<ReglasPlataforma />} />
         <Route path="contador" element={<ContadorPlataforma />} />
+        {ocasionesActivas() && <Route path="ocasiones" element={<OcasionesProductoPlataforma />} />}
       </Route>
 
       <Route path="/caja" element={<CajaAcceso />}>
