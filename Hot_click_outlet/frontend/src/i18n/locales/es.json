@@ -6108,6 +6108,8 @@
     "sugerido": "Sugerido por IA — revisá antes de publicar",
     "nadaQueRellenar": "Ya tenías los datos escritos; no cambiamos nada.",
     "ideas": "Ideas:",
-    "marca": "Sugerido por IA — revisá antes de publicar"
+    "marca": "Sugerido por IA — revisá antes de publicar",
+    "ocasiones": "Ocasiones sugeridas:",
+    "ocasionesNota": "Las ocasiones las confirma el equipo de HotClick."
   }
 }

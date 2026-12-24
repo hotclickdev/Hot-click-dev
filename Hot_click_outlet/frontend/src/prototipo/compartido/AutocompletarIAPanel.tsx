@@ -51,7 +51,7 @@ export default function AutocompletarIAPanel({ archivo, venta, actual, onRellena
   }
 
   const extras = sugerencia
-    ? [sugerencia.categoriaSugerida, ...sugerencia.ocasionesSugeridas, ...sugerencia.etiquetas].filter(Boolean)
+    ? [sugerencia.categoriaSugerida, ...sugerencia.etiquetas].filter(Boolean)
     : []
 
   return (
@@ -80,6 +80,12 @@ export default function AutocompletarIAPanel({ archivo, venta, actual, onRellena
             {extras.length ? (
               <p className="text-hc-muted">
                 {t('productoAutocompletar.ideas')} {extras.join(' · ')}
+              </p>
+            ) : null}
+            {sugerencia.ocasionesSugeridas.length ? (
+              <p className="text-hc-muted">
+                {t('productoAutocompletar.ocasiones')} {sugerencia.ocasionesSugeridas.join(' · ')}
+                <span className="block">{t('productoAutocompletar.ocasionesNota')}</span>
               </p>
             ) : null}
           </div>

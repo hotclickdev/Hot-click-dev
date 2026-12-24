@@ -6108,6 +6108,8 @@
     "sugerido": "Suggested by AI — review before publishing",
     "nadaQueRellenar": "You had already filled in the data; nothing was changed.",
     "ideas": "Ideas:",
-    "marca": "Suggested by AI — review before publishing"
+    "marca": "Suggested by AI — review before publishing",
+    "ocasiones": "Suggested occasions:",
+    "ocasionesNota": "Occasions are confirmed by the HotClick team."
   }
 }
