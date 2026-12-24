@@ -17,6 +17,8 @@ interface ImportMetaEnv {
   readonly VITE_FF_NAVEGACION_V2?: string
   /** Ficha de producto y perfil de tienda nuevos: solo el valor exacto 'true' la enciende. */
   readonly VITE_FF_FICHA_V2?: string
+  /** Compra rápida del comprador («Comprar ahora», checkout en una pantalla, «Volver a comprar»): solo 'true' la enciende. */
+  readonly VITE_FF_COMPRA_RAPIDA?: string
   /** Copiloto de IA de negocios (Consultas con Hot): solo el valor exacto 'true' lo enciende. */
   readonly VITE_FF_COPILOTO_NEGOCIO?: string
 }

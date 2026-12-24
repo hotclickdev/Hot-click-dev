@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { contenidoActivo, encendidoSalvoFalse, fichaV2Activa, navegacionV2Activa } from './featureFlags'
+import { compraRapidaActiva, contenidoActivo, encendidoSalvoFalse, fichaV2Activa, navegacionV2Activa } from './featureFlags'
 
 /** Desde 2026-12-18 el diseño nuevo está encendido por defecto: solo el valor exacto 'false' lo apaga. */
 describe('encendidoSalvoFalse', () => {
@@ -56,5 +56,20 @@ describe('banderas independientes', () => {
     vi.stubEnv('VITE_FF_FICHA_V2', 'false')
     expect(navegacionV2Activa()).toBe(true)
     expect(fichaV2Activa()).toBe(false)
+  })
+})
+
+describe('VITE_FF_COMPRA_RAPIDA', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('está apagada por defecto: solo «true» exacto la enciende', () => {
+    vi.stubEnv('VITE_FF_COMPRA_RAPIDA', '')
+    expect(compraRapidaActiva()).toBe(false)
+    for (const v of ['1', 'TRUE', 'false', 'yes']) {
+      vi.stubEnv('VITE_FF_COMPRA_RAPIDA', v)
+      expect(compraRapidaActiva()).toBe(false)
+    }
+    vi.stubEnv('VITE_FF_COMPRA_RAPIDA', 'true')
+    expect(compraRapidaActiva()).toBe(true)
   })
 })

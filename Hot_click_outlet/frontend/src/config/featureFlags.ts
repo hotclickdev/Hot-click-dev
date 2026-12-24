@@ -31,3 +31,10 @@ export const fichaV2Activa = (): boolean => encendidoSalvoFalse(import.meta.env.
  * exacto 'true' lo enciende. Apagado, «Consultas con Hot» muestra «muy pronto» y nunca datos inventados.
  */
 export const copilotoNegocioActivo = (): boolean => import.meta.env.VITE_FF_COPILOTO_NEGOCIO === 'true'
+
+/**
+ * Compra rápida del comprador (`VITE_FF_COMPRA_RAPIDA`): «Comprar ahora» en la ficha, checkout en una sola pantalla en
+ * móvil y «Volver a comprar» en el detalle del pedido. APAGADO por defecto: solo el valor exacto 'true' lo enciende.
+ * Apagado, la ficha, el checkout y el pedido se comportan como antes.
+ */
+export const compraRapidaActiva = (): boolean => import.meta.env.VITE_FF_COMPRA_RAPIDA === 'true'
