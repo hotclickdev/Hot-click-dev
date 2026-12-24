@@ -110,7 +110,7 @@ public class ShoppingAssistantController {
 
     /**
      * Búsqueda de productos por imagen.
-     * Analiza la imagen con Google Vision → extrae etiquetas → búsqueda semántica RAG.
+     * Analiza la imagen con Claude (o Google si se eligió) → extrae etiquetas → búsqueda semántica RAG.
      * Retorna: { analisis:{etiquetaPrincipal,categoria}, productos:[...], encontrado:boolean }
      */
     @PostMapping("/search-by-image")

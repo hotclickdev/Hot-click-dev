@@ -290,6 +290,28 @@ class ShoppingAssistantImageSearchHandlerTest {
         verifyNoInteractions(vector);
     }
 
+    @Test
+    @DisplayName("Un fallo que el proveedor sí cobró devuelve solo el cupo de la persona; el global y el del negocio se conservan")
+    void falloCobradoConservaElCupoGlobal() {
+        MockMultipartFile foto = new MockMultipartFile("image", "f.png", "image/png", PNG);
+        ClaudeVisionService claude = mock(ClaudeVisionService.class);
+        when(claude.estaConfigurada()).thenReturn(true);
+        GoogleVisionService.VisionResult cobrado = new GoogleVisionService.VisionResult();
+        cobrado.fallo = true;
+        cobrado.cobrado = true;
+        when(claude.analizar(any())).thenReturn(cobrado);
+        AsistenteCuotaDiaria cuota = cuotaLibre();
+        ShoppingAssistantImageSearchHandler handler = new ShoppingAssistantImageSearchHandler(
+            mock(ShoppingAssistantTenantGuard.class), mock(VectorSearchService.class),
+            new BusquedaFotoVision(claude, mock(GoogleVisionService.class), "claude", false),
+            mock(ProductoCatalogQueries.class), cuota, encargos);
+
+        var r = handler.searchByImage(foto, "hotclick", null);
+        assertThat(r.getStatusCode().value()).isEqualTo(503);
+        verify(cuota, times(1)).devolverSoloCliente(AsistenteCuotaDiaria.Reserva.OK);
+        verify(cuota, never()).devolver(any());
+    }
+
     private static AsistenteCuotaDiaria cuotaLibre() {
         AsistenteCuotaDiaria c = mock(AsistenteCuotaDiaria.class);
         when(c.reservar(any(), anyBoolean(), any())).thenReturn(AsistenteCuotaDiaria.Reserva.OK);

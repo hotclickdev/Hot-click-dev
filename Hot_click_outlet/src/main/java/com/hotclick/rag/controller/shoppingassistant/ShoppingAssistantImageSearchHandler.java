@@ -111,7 +111,10 @@ public class ShoppingAssistantImageSearchHandler {
         // Falló el proveedor y no hay etiquetas: no se sabe si el producto está, así que no es «sin coincidencias».
         boolean fallido = vision.fallo && query.isBlank();
         // Sin análisis (falló o no hay clave del proveedor) la persona no recibió nada: no le gasta el cupo del día.
-        if (fallido || !visionService.estaConfigurada()) cuota.devolver(reserva);
+        // Si el proveedor sí cobró (respondió y rechazó o salió del esquema), se devuelve solo el cupo de la persona:
+        // el del negocio y el global ya se gastaron.
+        if (fallido && vision.cobrado) cuota.devolverSoloCliente(reserva);
+        else if (fallido || !visionService.estaConfigurada()) cuota.devolver(reserva);
         if (fallido) {
             return analisisFallido();
         }

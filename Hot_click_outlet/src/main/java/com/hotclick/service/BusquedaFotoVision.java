@@ -1,6 +1,8 @@
 package com.hotclick.service;
 
+import com.hotclick.exception.ImagenOcupadaException;
 import com.hotclick.service.GoogleVisionService.VisionResult;
+import com.hotclick.service.moderacion.AnalizadorImagen;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -57,7 +59,17 @@ public class BusquedaFotoVision {
         return respaldoGoogle && google.estaConfigurada();
     }
 
+    /** Google recibe la misma foto reducida (JPEG sin EXIF ni GPS) que Claude: nunca los bytes originales. */
     private VisionResult conGoogle(byte[] foto) {
-        return google.analizar(Base64.getEncoder().encodeToString(foto));
+        byte[] jpeg;
+        try {
+            jpeg = AnalizadorImagen.reducir(foto);
+        } catch (ImagenOcupadaException | OutOfMemoryError e) {
+            log.warn("[foto-busqueda] Sin recursos para reducir la foto: {}", e.getClass().getSimpleName());
+            return VisionResult.conFallo();
+        } catch (Exception e) {
+            throw new IllegalArgumentException("La foto no se pudo leer", e);
+        }
+        return google.analizar(Base64.getEncoder().encodeToString(jpeg));
     }
 }
