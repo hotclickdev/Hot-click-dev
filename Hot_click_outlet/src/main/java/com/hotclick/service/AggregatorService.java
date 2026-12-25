@@ -67,6 +67,10 @@ public class AggregatorService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hotclick.repository.PedidoRetencionOnvoRepository retencionRepo;
 
+    /** Para releer la retención bajo bloqueo (B1). Null en pruebas unitarias sin Spring. */
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entityManager;
+
     void setRetencionRepoParaTest(com.hotclick.repository.PedidoRetencionOnvoRepository r) { this.retencionRepo = r; }
 
     public AggregatorService(WalletService walletService,
@@ -156,7 +160,7 @@ public class AggregatorService {
         if (envio <= 0) return 0L;
         // B1: bloquea la fila de retención hasta el commit; un reembolso total concurrente espera y ve este ajuste (o lo
         // cierra antes y aquí se ve REEMBOLSADA). Sin esto el ajuste podía quedar sin reversa.
-        if (retencionRepo != null) retencionRepo.findByPedidoIdForUpdate(pedido.getId());
+        RetencionOnvoBloqueo.tomar(retencionRepo, entityManager, pedido.getId());
         if (retencionPorRevisar(pedido.getId()) || retencionReembolsada(pedido.getId())) return 0L;
         BigDecimal pct = retencionOnvoPct(pedido.getId()).orElse(null);
         long bruto = pedido.getTotalPedido() != null ? pedido.getTotalPedido() : 0L;

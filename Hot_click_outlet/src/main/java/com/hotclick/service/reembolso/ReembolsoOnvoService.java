@@ -206,7 +206,7 @@ public class ReembolsoOnvoService {
     /** @return true si esta llamada revirtió algo en el saldo del negocio (la venta ya estaba acreditada). */
     private boolean revertirCreditoDelNegocio(Pedido pedido) {
         // B1: bloquea la retención antes de revertir; una entrega concurrente espera y ve REEMBOLSADA, o ya acreditó y se revierte.
-        if (retencionRepo != null && pedido != null && pedido.getId() != null) retencionRepo.findByPedidoIdForUpdate(pedido.getId());
+        if (pedido != null) com.hotclick.service.RetencionOnvoBloqueo.tomar(retencionRepo, entityManager, pedido.getId());
         return ReversaVentaNegocio.revertir(pedido, obligacionFactura, walletCredit);
     }
 
@@ -226,6 +226,10 @@ public class ReembolsoOnvoService {
     /** Retención de comisión de ONVO del pedido; se cierra al reembolsar por completo. Opcional en pruebas. */
     @Autowired(required = false)
     private com.hotclick.repository.PedidoRetencionOnvoRepository retencionRepo;
+
+    /** Para releer la retención bajo bloqueo (B1). Null en pruebas unitarias sin Spring. */
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entityManager;
 
     /**
      * Decisión del dueño: un reembolso TOTAL no cobra comisión. Cierra la marca de retención del pedido (REEMBOLSADA)

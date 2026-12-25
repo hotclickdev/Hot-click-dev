@@ -125,4 +125,37 @@ class AjusteEnvioReembolsoConcurrenteTest extends BaseIntegrationTest {
             pool.shutdownNow();
         }
     }
+
+    @Test
+    @DisplayName("B1-1: la retención ya está cargada (RETENIDA) en la transacción de entrega; tras el bloqueo se relee REEMBOLSADA")
+    void retencionYaCargadaSeReleeTrasElBloqueo() throws Exception {
+        CountDownLatch reembolsoTieneLaFila = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<Long> entrega = pool.submit(() -> new TransactionTemplate(txManager).execute(st -> {
+                // Como acreditarVentaEnTransaccion: lee la retención sin bloqueo y queda en el contexto de persistencia.
+                assertThat(retencionRepo.findByPedidoId(pedido.getId()).orElseThrow().getEstado())
+                    .isEqualTo(PedidoRetencionOnvo.RETENIDA);
+                Future<?> reembolso = pool.submit(() -> new TransactionTemplate(txManager).executeWithoutResult(s2 -> {
+                    PedidoRetencionOnvo r = retencionRepo.findByPedidoIdForUpdate(pedido.getId()).orElseThrow();
+                    r.setEstado(PedidoRetencionOnvo.REEMBOLSADA);
+                    retencionRepo.save(r);
+                    reembolsoTieneLaFila.countDown();
+                    try { Thread.sleep(1500); } catch (InterruptedException ex) { Thread.currentThread().interrupt(); }
+                }));
+                try {
+                    assertThat(reembolsoTieneLaFila.await(10, TimeUnit.SECONDS)).isTrue();
+                    long r = aggregatorService.acreditarAjusteEnvioPropio(pedido); // espera el commit del reembolso
+                    reembolso.get(30, TimeUnit.SECONDS);
+                    return r;
+                } catch (Exception ex) {
+                    throw new IllegalStateException(ex);
+                }
+            }));
+            assertThat(entrega.get(60, TimeUnit.SECONDS)).as("debe ver REEMBOLSADA tras el bloqueo").isZero();
+            verify(walletService, never()).acreditarAjusteEnvioPropio(anyLong(), anyLong(), anyLong());
+        } finally {
+            pool.shutdownNow();
+        }
+    }
 }
