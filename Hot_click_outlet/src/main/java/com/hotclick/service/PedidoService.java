@@ -415,10 +415,14 @@ public class PedidoService {
     }
 
     private void verificarDespachoConGuia(Pedido pedido) {
-        verificarSinRetiroEnTienda(pedido);
         String estadoActual = PedidoEstadoMaquina.normalizarActual(pedido.getEstadoPedido());
-        if (Constants.PEDIDO_ENVIADO.equals(estadoActual)) return;
+        if (Constants.PEDIDO_ENVIADO.equals(estadoActual)) {
+            verificarSinRetiroEnTienda(pedido);
+            return;
+        }
+        // Cancelado o sin pago verificado gana con su propio mensaje; después, el retiro en tienda.
         despachoVerificador.verificarDespachable(pedido);
+        verificarSinRetiroEnTienda(pedido);
         PedidoEstadoMaquina.verificarTransicion(estadoActual, Constants.PEDIDO_ENVIADO);
     }
 
