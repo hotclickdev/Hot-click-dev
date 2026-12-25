@@ -1908,8 +1908,7 @@
       "deleted": "Product deleted",
       "saved": "Product saved",
       "countOf": "{{filtered}} of {{total}} products",
-      "account": "Account",
-      "bulkUpload": "Bulk upload"
+      "account": "Account"
     },
     "orders": {
       "title": "Orders",
@@ -2308,6 +2307,17 @@
       "proximamente": {
         "titulo": "Coming soon",
         "texto": "This feature is in development. Very soon you will be able to use it from here."
+      },
+      "rutaNoEncontrada": {
+        "titulo": "We couldn't find this screen",
+        "texto": "The address does not exist or has changed. Your data is safe: go back to the dashboard home to continue.",
+        "irInicio": "Go to dashboard home",
+        "ayuda": "View help"
+      },
+      "sinCategorias": {
+        "titulo": "There are no categories yet.",
+        "texto": "You need at least one to publish a product. Ask the HotClick team to add it.",
+        "accion": "Contact HotClick"
       },
       "reportes": {
         "masVendidos": "Best sellers",
@@ -6214,5 +6224,8 @@
       "seoTitulo": "Products on HotClick",
       "seoDescripcion": "Products from stores and brands in Costa Rica. Filter by category, store, brand and price."
     }
+  },
+  "facturaPedidosPanel": {
+    "recargoSoloPropietario": "The owner sees the surcharge amount and the payment link."
   }
 }

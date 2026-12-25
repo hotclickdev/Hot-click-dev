@@ -97,6 +97,14 @@ public class SecurityAuditService {
         geoIpService.checkAsync(ip, userId, email);
     }
 
+    /** Contraseña correcta de un ADMIN/staff sin segundo factor con 2FA obligatorio: recibió sesión de comprador. */
+    public void logLoginDegradadoAdminSin2fa(Long userId, String email, HttpServletRequest request) {
+        String ip = getIp(request);
+        log(SecurityEventType.LOGIN_DEGRADADO_ADMIN_SIN_2FA, SecurityEventSeverity.MEDIUM,
+            userId, email, ip, getUa(request), "/api/auth/login", Map.of("sesion", "COMPRADOR"));
+        geoIpService.checkAsync(ip, userId, email);
+    }
+
     public void logLoginFailed(String email, HttpServletRequest request, String reason) {
         Map<String, Object> meta = new HashMap<>();
         meta.put("reason", reason);

@@ -35,8 +35,6 @@ export const ADMIN_IT_SECCION = {
   FISCAL: 'fiscal',
 } as const
 
-export type AdminItSeccionId = (typeof ADMIN_IT_SECCION)[keyof typeof ADMIN_IT_SECCION]
-
 /** Secciones Sistema / roles — IDs estables fuera de ADMIN_IT_SECCION. */
 export const SISTEMA_SECCION = {
   VENDER: 'vender',
@@ -161,61 +159,4 @@ export function filtrarLinksPorPermiso(
     out.push(link)
   }
   return out
-}
-
-/**
- * Rutas de ops de un negocio (POS, catálogo, finanzas, etc.).
- * El rol ADMIN de plataforma no debe operarlas como si fueran su tienda.
- */
-const PREFIJOS_TENANT_OPS = [
-  '/admin/pos',
-  '/admin/productos',
-  '/admin/nuevo-producto',
-  '/admin/finanzas',
-  '/admin/ads',
-  '/admin/mi-empresa',
-  '/admin/bodegas',
-  '/admin/compras',
-  '/admin/proveedores',
-  '/admin/ventas',
-  '/admin/cotizaciones',
-  '/admin/clientes',
-  '/admin/asignar-compra',
-  '/admin/encargos',
-  '/admin/billetera',
-  '/admin/reportes',
-  '/admin/executive',
-  '/admin/inventario',
-  '/admin/copilot',
-  '/admin/equipo',
-  '/admin/billing',
-  '/admin/blog',
-  '/admin/publicaciones',
-  '/admin/ofertas',
-  '/admin/offline',
-  '/admin/garantias',
-  '/admin/ayuda',
-] as const
-
-/** True si un ADMIN de plataforma no debe quedarse en esta ruta. */
-export function esRutaTenantOpsParaAdmin(pathname: string): boolean {
-  if (pathname.startsWith('/admin/reportes-producto')) return false
-  if (esAltaCatalogoParaAdmin(pathname)) return false
-  if (esDigitalizacionInventarioParaAdmin(pathname)) return false
-  return PREFIJOS_TENANT_OPS.some(
-    (p) => pathname === p || pathname.startsWith(`${p}/`),
-  )
-}
-
-/** Carga masiva / importar CSV: el ADMIN elige el negocio destino, no opera tienda propia. */
-function esAltaCatalogoParaAdmin(pathname: string): boolean {
-  return pathname.startsWith('/admin/productos/carga-masiva')
-    || pathname.startsWith('/admin/productos/importar')
-}
-
-/** Captura y paquetes de digitalización: ops de plataforma, no tienda propia. */
-function esDigitalizacionInventarioParaAdmin(pathname: string): boolean {
-  return pathname.startsWith('/admin/inventario/captura')
-    || pathname.startsWith('/admin/inventario/paquetes')
-    || pathname.startsWith('/admin/offline')
 }

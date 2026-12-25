@@ -304,6 +304,18 @@ public class EmpresaPerfilService {
             .orElseThrow(() -> new RecursoNoEncontradoException("Empresa no encontrada"));
     }
 
+    /** Claves fiscales y de Hacienda del perfil: solo las ve el dueño, el ADMIN y el soporte (N-029 / H-1). */
+    static final java.util.List<String> CLAVES_FISCALES = java.util.List.of(
+        "cedulaJuridica", "tipoCedula", "actividadEconomica", "nombreComercialFe", "usuarioHacienda", "ambienteHacienda",
+        "tieneCertP12", "tieneClaveHacienda", "tienePinCert", "configuracionFiscalCompleta", "inscritoHacienda",
+        "nombreHacienda", "regimenTributario", "regimenIva");
+
+    /** Quita del perfil los datos fiscales; el resto del perfil se queda para el equipo. */
+    public Map<String, Object> sinDatosFiscales(Map<String, Object> perfil) {
+        CLAVES_FISCALES.forEach(perfil::remove);
+        return perfil;
+    }
+
     Map<String, Object> toSafeMap(Empresa e) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", e.getId());

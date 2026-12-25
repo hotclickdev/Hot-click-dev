@@ -501,6 +501,11 @@ public class PedidoService {
     }
 
     @Transactional(readOnly = true)
+    public org.springframework.data.domain.Page<Map<String, Object>> paginaConDetalles(Long empresaId, int page, int size) {
+        return pedidoDetailMapper.paginaConDetalles(empresaId, page, size);
+    }
+
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> listarTodosConDetallesByEmpresa(Long empresaId) {
         return pedidoDetailMapper.listarTodosConDetallesByEmpresa(empresaId);
     }

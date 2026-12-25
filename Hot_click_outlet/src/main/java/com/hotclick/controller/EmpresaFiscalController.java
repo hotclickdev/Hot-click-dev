@@ -41,6 +41,9 @@ public class EmpresaFiscalController {
     @GetMapping
     public ResponseEntity<ResponseDTO> obtener() {
         Long empresaId = companyScope.requireEmpresaId();
+        if (!propietarioGuard.puedeLeerDatosDueno(empresaId)) { // N-029: dato del dueño
+            return ResponseEntity.status(403).body(ResponseDTO.error(PropietarioGuard.MSG));
+        }
         return ResponseEntity.ok(ResponseDTO.success("Situación fiscal", fiscal.obtener(empresaId)));
     }
 
