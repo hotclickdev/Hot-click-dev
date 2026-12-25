@@ -1,7 +1,7 @@
 # Lightsail 4 GB (Ohio) — app + Postgres en Docker. Producción desde el 24 sep 2026.
 # No usar en la EC2 apagada: ese host sigue con docker-compose.prod.yml + RDS.
 #
-# RAM aproximada: Postgres 768 MB + JVM 1.5 GB + OS/Nginx/Docker ~1.5 GB.
+# RAM aproximada: Postgres 768 MB + app 2 GB (tope; heap JVM máx. ~1,2 GB + metaspace + Chromium) + OS/Nginx/Docker ~1,2 GB.
 # Sin sidecar de guardrails (el copilot ya no lo usa).
 # Servicio opcional "fondo" (botón Fondo blanco): apagado salvo COMPOSE_PROFILES=fondo-blanco.
 
@@ -48,18 +48,14 @@ services:
       EMPRENDEDOR_PRECIO_MENSUAL_USD: ${EMPRENDEDOR_PRECIO_MENSUAL_USD:?falta EMPRENDEDOR_PRECIO_MENSUAL_USD}
       PYME_PRECIO_MENSUAL_USD: ${PYME_PRECIO_MENSUAL_USD:?falta PYME_PRECIO_MENSUAL_USD}
       NEGOCIO_PLUS_PRECIO_MENSUAL_USD: ${NEGOCIO_PLUS_PRECIO_MENSUAL_USD:?falta NEGOCIO_PLUS_PRECIO_MENSUAL_USD}
+      # Afinación JVM (medida en docs/operaciones/jvm-afinacion.md). Para volver a los flags anteriores sin tocar el
+      # compose: HC_JAVA_OPTS="-Xms512m -Xmx1536m -XX:+UseG1GC" en el .env del servidor y recrear solo la app.
+      JAVA_OPTS: ${HC_JAVA_OPTS:--XX:MaxRAMPercentage=60 -XX:InitialRAMPercentage=20 -XX:MaxMetaspaceSize=256m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError}
     ports:
       - "8080:8080"
     depends_on:
       postgres:
         condition: service_healthy
-    entrypoint:
-      - java
-      - -Xms512m
-      - -Xmx1536m
-      - -XX:+UseG1GC
-      - -jar
-      - app.jar
     restart: unless-stopped
     mem_limit: 2g
     logging:
