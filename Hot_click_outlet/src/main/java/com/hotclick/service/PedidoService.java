@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
+import com.hotclick.exception.PedidoNoDespachableException;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
@@ -402,10 +403,26 @@ public class PedidoService {
         return guia;
     }
 
+    static final String MENSAJE_RETIRO_SIN_GUIA =
+        "Un pedido de retiro en tienda no lleva guía de Correos. Márcalo como listo para retiro o entregado.";
+
+    /** N-030: la guía de Correos no aplica a un retiro en tienda (ni se notifica al cliente con ella). */
+    static void verificarSinRetiroEnTienda(Pedido pedido) {
+        String metodo = pedido.getMetodoEnvio() == null ? "" : pedido.getMetodoEnvio().trim().toUpperCase(Locale.ROOT);
+        if (Constants.ENVIO_RETIRO.equals(metodo) || "RETIRO".equals(metodo) || "EN_TIENDA".equals(metodo)) {
+            throw new PedidoNoDespachableException(MENSAJE_RETIRO_SIN_GUIA);
+        }
+    }
+
     private void verificarDespachoConGuia(Pedido pedido) {
         String estadoActual = PedidoEstadoMaquina.normalizarActual(pedido.getEstadoPedido());
-        if (Constants.PEDIDO_ENVIADO.equals(estadoActual)) return;
+        if (Constants.PEDIDO_ENVIADO.equals(estadoActual)) {
+            verificarSinRetiroEnTienda(pedido);
+            return;
+        }
+        // Cancelado o sin pago verificado gana con su propio mensaje; después, el retiro en tienda.
         despachoVerificador.verificarDespachable(pedido);
+        verificarSinRetiroEnTienda(pedido);
         PedidoEstadoMaquina.verificarTransicion(estadoActual, Constants.PEDIDO_ENVIADO);
     }
 
@@ -447,7 +464,8 @@ public class PedidoService {
     }
 
     @Transactional
-    public Pedido procesarEnvio(Long id, String guia, Integer costoEnvio) {
+    public Pedido procesarEnvio(Long id, String numeroGuia, Integer costoEnvio) {
+        String guia = guiaNormalizada(numeroGuia);
         Pedido pedido = bloquearParaDespachar(id);
         verificarDespachoConGuia(pedido);
         validarCostoEnvioInformado(pedido, costoEnvio);

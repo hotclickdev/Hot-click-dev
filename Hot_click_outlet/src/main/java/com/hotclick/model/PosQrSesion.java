@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
+@org.hibernate.annotations.DynamicUpdate // H-2: el UPDATE escribe solo lo que cambió (no repone stock_reservado soltado por el barrido)
 @Table(name = "hot_click_pos_qr_sesion_tb")
 public class PosQrSesion {
     /** Cobrada sin stock para entregar: sin pedido, no es venta, hay que reembolsar. */

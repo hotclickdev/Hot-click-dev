@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
+import EnlaceImportar from '@/features/importarProductos/EnlaceImportar'
 import BotonesAgregarProducto from './BotonesAgregarProducto'
 import EntradaPagina from './motion/EntradaPagina'
 import EstadoVacioConversacional from './motion/EstadoVacioConversacional'
@@ -54,6 +55,7 @@ export default function ProductosListaVista({
         {encabezado}
 
         {emp && vacio ? null : <BotonesAgregarProducto baseNuevo={baseNuevo} />}
+        <EnlaceImportar to={baseNuevo.replace(/nuevo$/, 'importar')} />
 
         {emp ? (
           !vacio ? <FilaChipsFiltro filtros={filtros} valor={filtro} onChange={setFiltro} /> : null
