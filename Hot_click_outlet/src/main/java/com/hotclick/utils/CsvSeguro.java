@@ -11,13 +11,12 @@ public final class CsvSeguro {
     /** Invisibles o de control al inicio que Excel/Sheets ignoran antes de leer el primer caracter. */
     private static final String IGNORABLES =
         "[\\s\\p{Cc}\\p{Cf}\\p{Zs}\\u00A0\\u00AD\\u034F\\u115F\\u1160\\u17B4\\u17B5\\u180B-\\u180F"
-        + "\\u200B-\\u200F\\u2060-\\u206F\\u3000\\u3164\\uFE00-\\uFE0F\\uFEFF\\uFFA0]*";
+        + "\\u200B-\\u200F\\u2028\\u2029\\u2060-\\u206F\\u3000\\u3164\\uFE00-\\uFE0F\\uFEFF\\uFFA0]*";
     /** Activadores de formula: = + - @ tab CR y sus formas de ancho completo. */
     private static final Pattern INICIO_FORMULA =
         Pattern.compile("^" + IGNORABLES + "[=+\\-@\\t\\r\\uFF1D\\uFF0B\\uFF0D\\uFF20]");
-    /** Numeros y telefonos legitimos: -5, -5.5, +50688881234, +506 8888-8888. */
-    private static final Pattern NUMERO_LITERAL = Pattern.compile(
-        "^(?:[-+]?\\d+(?:[.,]\\d+)?|\\+\\d{1,3}(?:[ -]?\\d{2,}){1,4})$");
+    /** Numeros legitimos (tambien telefonos sin separadores): -5, -5.5, +50688881234. Regla lineal. */
+    private static final Pattern NUMERO_LITERAL = Pattern.compile("^[-+]?\\d+(?:[.,]\\d+)?$");
 
     private CsvSeguro() {}
 

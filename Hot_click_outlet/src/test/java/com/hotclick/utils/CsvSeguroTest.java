@@ -21,9 +21,23 @@ class CsvSeguroTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"-5", "-5.5", "+50688881234", "+506 8888-8888", "5", "Juan", "", "a=b", "O'Brien"})
+    @ValueSource(strings = {"-5", "-5.5", "+50688881234", "5", "Juan", "", "a=b", "O'Brien"})
     void noTocaLegitimos(String entrada) {
         assertThat(CsvSeguro.neutralizar(entrada)).isEqualTo(entrada);
+    }
+
+    @Test
+    void telefonoConSeparadoresSeNeutraliza() {
+        assertThat(CsvSeguro.neutralizar("+506 8888-8888")).isEqualTo("'+506 8888-8888");
+        assertThat(CsvSeguro.neutralizar("+506-8888-8888")).isEqualTo("'+506-8888-8888");
+    }
+
+    @Test
+    void entradaHostilLargaNoCuelga() {
+        String hostil = "+1" + "1".repeat(5000) + "x";
+        org.junit.jupiter.api.Assertions.assertTimeout(java.time.Duration.ofSeconds(2),
+            () -> CsvSeguro.neutralizar(hostil));
+        assertThat(CsvSeguro.neutralizar(hostil)).startsWith("'");
     }
 
     @Test
