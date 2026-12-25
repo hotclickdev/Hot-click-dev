@@ -12,6 +12,11 @@ import java.util.Optional;
 public interface PedidoRetencionOnvoRepository extends JpaRepository<PedidoRetencionOnvo, Long> {
     Optional<PedidoRetencionOnvo> findByPedidoId(Long pedidoId);
 
+    /** Lee la fila con bloqueo de escritura (SELECT ... FOR UPDATE): serializa entrega y reembolso (B1). */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from PedidoRetencionOnvo r where r.pedidoId = :pedidoId")
+    Optional<PedidoRetencionOnvo> findByPedidoIdForUpdate(@Param("pedidoId") Long pedidoId);
+
     java.util.List<PedidoRetencionOnvo> findByOnvoSessionId(String onvoSessionId);
 
     @Modifying

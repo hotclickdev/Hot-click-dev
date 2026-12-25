@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Boton } from '@/prototipo/compartido/ui'
 import CabeceraAtras from '../ui/CabeceraAtras'
@@ -29,6 +29,8 @@ export default function EditarProductoPage() {
   const form = useFormProductoVendedor(esPersonalizado)
   const { cargarDesde } = form
   const [iniciado, setIniciado] = useState(false)
+  /** Stock con que se abrió el formulario (base del ajuste relativo): no cambia si la lista se refresca. */
+  const stockCargado = useRef<number | null>(null)
   const [exito, setExito] = useState(false)
   const pasos = useMemo(() => pasosProducto(esPersonalizado, true), [esPersonalizado])
   const idPaso = pasos[form.paso]?.id
@@ -60,6 +62,7 @@ export default function EditarProductoPage() {
       precioMax: original.precioPersonalizadoMax != null ? String(original.precioPersonalizadoMax) : '',
       imagenUrl: original.imagenUrl ?? '',
     })
+    stockCargado.current = original.stock
     setIniciado(true)
   }, [original, iniciado, cargarDesde])
 
@@ -97,7 +100,7 @@ export default function EditarProductoPage() {
     form.setGuardando(true)
     form.setErrorSubmit(null)
     try {
-      await guardarProductoVendedor(id, form.payloadPublicacion())
+      await guardarProductoVendedor(id, form.payloadPublicacion(), stockCargado.current)
       setExito(true)
     } catch (err: unknown) {
       form.setErrorSubmit(mensajeErrorProducto(err, 'No se pudo guardar el producto.'))

@@ -16,7 +16,7 @@ function etiqueta(chip: ChipEntendi, t: (k: string, o?: Record<string, unknown>)
   return chip.valor
 }
 
-const CLASE_CHIP = 'flex shrink-0 items-center gap-[6px] whitespace-nowrap rounded-full border border-hc-n-200 bg-hc-n-0 px-[14px] py-2 text-[13px] font-medium leading-[normal] text-hc-n-900'
+const CLASE_CHIP = 'flex min-h-11 lg:min-h-0 shrink-0 items-center gap-[6px] whitespace-nowrap rounded-full border border-hc-n-200 bg-hc-n-0 px-[14px] py-2 text-[13px] font-medium leading-[normal] text-hc-n-900'
 
 /**
  * Fila "Entendí" (Figma `26:723` móvil, `30:1880` desktop): lo que el catálogo interpretó, cada chip removible.

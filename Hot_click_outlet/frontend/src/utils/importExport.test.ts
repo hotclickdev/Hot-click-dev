@@ -17,8 +17,20 @@ describe('neutralizarFormula', () => {
 })
 
 describe('neutralizarFormula invisibles y ancho completo', () => {
-  it.each([' =1+1', '\u00A0=1', '\uFEFF@x', '\u200B+cmd', '\uFF1D1+1'])('prefija %j', (v) => {
+  const PELIGROSOS = [
+    ' =1+1', '\u00A0=1', '\uFEFF@x', '\u200B+cmd', '\uFF1D1+1',
+    '\uFF0Bcmd', '\uFF0Dcmd', '\uFF20SUM(A1)', '\uFF0B1',
+    '\u2060=1+1', '\u2060\uFF1D1', '\u200E=1', '\u202E=1', '\u2066@x', '\u00AD-cmd', '\u180E=1', '\uFE0F=1',
+    '\u0000=1', '\u001F+cmd', ' \u2060\u200B =1',
+  ]
+  it.each(PELIGROSOS)('prefija %j', (v) => {
     expect(neutralizarFormula(v)).toBe(`'${v}`)
+  })
+  it.each(PELIGROSOS)('reimportar %j devuelve el valor original', (v) => {
+    expect(quitarApostrofoExport(neutralizarFormula(v))).toBe(v)
+  })
+  it.each(['\u2060Camisa', '\u200BHola =x', 'Talla M \uFF0B L', '😀 Gorra', 'Ñandú', ''])('no toca %j', (v) => {
+    expect(neutralizarFormula(v)).toBe(v)
   })
 })
 

@@ -1,25 +1,12 @@
 import * as XLSX from 'xlsx'
 import { sanitizarFilaImportada } from './sanitizarFilaImportada'
+import { empiezaComoFormula, neutralizarFormula } from './neutralizarFormula'
 
 type FilaExport = Record<string, unknown>
 
 // ─── EXPORT ──────────────────────────────────────────────────────────────────
 
-// Activadores de fórmula, tras ignorar espacios, NBSP, BOM y espacios de ancho cero iniciales.
-const INICIO_FORMULA = /^[\s\u00A0\uFEFF\u200B-\u200D]*[=+\-@\uFF1D\t\r]/
-const APOSTROFO_EXPORT = /^'[\s\u00A0\uFEFF\u200B-\u200D]*([=+\-@\uFF1D]|\t|\r)/
-const NUMERO_LITERAL = /^[-+]?\d+(\.\d+)?$/
-
-/**
- * Neutraliza inyección de fórmulas (CSV injection, OWASP): un texto que empieza con
- * = + - @ tab o CR se antepone con comilla simple para que Excel/Sheets lo trate como texto.
- * Los números (tipo number) y los textos puramente numéricos (p. ej. "-5.5") no se tocan.
- */
-export function neutralizarFormula(v: unknown): unknown {
-  if (typeof v !== 'string') return v
-  if (!INICIO_FORMULA.test(v) || NUMERO_LITERAL.test(v)) return v
-  return `'${v}`
-}
+export { neutralizarFormula }
 
 /**
  * Descarga datos como archivo CSV.
@@ -62,8 +49,9 @@ export function exportExcel(
 
 /** Quita el apóstrofo inicial que agrega la exportación (reimportar sin ensuciar datos). */
 export function quitarApostrofoExport(v: unknown): unknown {
-  if (typeof v !== 'string' || !APOSTROFO_EXPORT.test(v)) return v
-  return v.slice(1)
+  if (typeof v !== 'string' || !v.startsWith("'")) return v
+  const original = v.slice(1)
+  return empiezaComoFormula(original) ? original : v
 }
 
 // ─── IMPORT ──────────────────────────────────────────────────────────────────

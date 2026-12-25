@@ -1,12 +1,16 @@
+import { neutralizarFormula } from '../../utils/neutralizarFormula'
 import { CAMPOS, type Campo } from './tipos'
 
 type Fila = ReadonlyArray<string | number>
 
-/** Un texto que empieza con = + - @ se ejecuta como fórmula al abrirlo en Excel: se antepone un apóstrofo. */
+/**
+ * Neutraliza fórmulas (helper común con utils/importExport) y escapa para CSV con «;». También entrecomilla las
+ * comas: en un Excel que separa con «,», `x,=cmd` se partiría y dejaría `=cmd` sola en otra celda.
+ */
 export function celdaCsv(valor: string | number): string {
   if (typeof valor === 'number') return String(valor)
-  const seguro = /^[\s]*[=+\-@]/.test(valor) || /^[\t\r]/.test(valor) ? `'${valor}` : valor
-  return /[;"\r\n]/.test(seguro) ? `"${seguro.replaceAll('"', '""')}"` : seguro
+  const seguro = String(neutralizarFormula(valor))
+  return /[;,"\r\n]/.test(seguro) ? `"${seguro.replaceAll('"', '""')}"` : seguro
 }
 
 /** «;» y BOM: es como Excel en español abre las tildes y las columnas bien con doble clic. */

@@ -164,7 +164,8 @@ describe('mapeo de columnas', () => {
 describe('CSV de salida', () => {
   it('neutraliza fórmulas y escapa comillas y separadores', () => {
     expect(celdaCsv('=HYPERLINK("x")')).toBe('"\'=HYPERLINK(""x"")"')
-    expect(celdaCsv('+1')).toBe("'+1")
+    expect(celdaCsv('+cmd')).toBe("'+cmd")
+    expect(celdaCsv('+1')).toBe('+1') // literal numérico: no es fórmula (misma regla que importExport)
     expect(celdaCsv(' @a')).toBe("' @a")
     expect(celdaCsv('a;b')).toBe('"a;b"')
     expect(celdaCsv(-5)).toBe('-5')

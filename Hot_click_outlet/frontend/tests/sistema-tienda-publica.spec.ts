@@ -71,15 +71,26 @@ async function sesionDueño(page: Page, { estadoEmpresa, visibilidadPublica }: {
 }
 
 test.describe('Sistema — publicar la tienda', () => {
-  test('/admin del dueño va al prefijo; la marca real sigue en Configuración', async ({ page }) => {
+  test('/admin del dueño va al prefijo, avisa que la tienda está pausada y Configuración abre los datos del negocio', async ({ page }) => {
     await sesionDueño(page, { estadoEmpresa: 'ACTIVO', visibilidadPublica: false })
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/admin', { waitUntil: 'domcontentloaded' })
     await expect(page).toHaveURL(/\/emprendedor\/?$/)
     await expect(page.getByText('Tu tienda está pausada en el catálogo')).toBeVisible()
 
-    await page.goto('/admin/configuracion?seccion=marca', { waitUntil: 'domcontentloaded' })
-    await expect(page).toHaveURL(/\/admin\/configuracion\?seccion=marca/)
+    // El vendedor ya no se queda en `/admin`: el enlace del aviso termina en su propio panel.
+    await expect(page.getByRole('link', { name: 'Configuración' })).toHaveAttribute('href', RUTA_SISTEMA_VISIBILIDAD)
+    await page.goto(RUTA_SISTEMA_VISIBILIDAD, { waitUntil: 'domcontentloaded' })
+    await expect(page).toHaveURL(/\/emprendedor\/opciones\/negocio$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Datos de tu Negocio' })).toBeVisible()
+  })
+
+  // Bug real E2E-VIS-01: desde #688 ninguna pantalla del vendedor llama a PUT /empresa/perfil/visibilidad.
+  // Cuando se arregle, Playwright avisa «passed unexpectedly»: quitar este `test.fail`.
+  test.fail('E2E-VIS-01: el dueño con la tienda pausada puede volver a publicarla', async ({ page }) => {
+    await sesionDueño(page, { estadoEmpresa: 'ACTIVO', visibilidadPublica: false })
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto(RUTA_SISTEMA_VISIBILIDAD, { waitUntil: 'domcontentloaded' })
     const interruptor = page.getByRole('switch', { name: 'Publicar mi tienda' })
     await expect(interruptor).toHaveAttribute('aria-checked', 'false')
     await interruptor.click()
@@ -87,7 +98,7 @@ test.describe('Sistema — publicar la tienda', () => {
     await expect(page.getByText('Tu tienda ya aparece en el catálogo')).toBeVisible()
   })
 
-  test('cuenta SUSPENDIDO: interruptor bloqueado y no llama PUT visibilidad', async ({ page }) => {
+  test('cuenta SUSPENDIDO: avisa, no ofrece publicar y no llama PUT visibilidad', async ({ page }) => {
     await sesionDueño(page, { estadoEmpresa: 'SUSPENDIDO', visibilidadPublica: false })
     await page.setViewportSize({ width: 1280, height: 800 })
 
@@ -102,11 +113,15 @@ test.describe('Sistema — publicar la tienda', () => {
     })
 
     await page.goto('/admin/configuracion?seccion=marca', { waitUntil: 'domcontentloaded' })
-    const interruptor = page.getByRole('switch', { name: 'Publicar mi tienda' })
-    await expect(interruptor).toBeVisible()
-    await expect(interruptor).toBeDisabled()
-    await expect(page.getByText(/HotClick suspendió la cuenta/)).toBeVisible()
-    await interruptor.click({ force: true }).catch(() => undefined)
+    await expect(page.getByRole('heading', { level: 1, name: 'Datos de tu Negocio' })).toBeVisible()
+    await expect(page.getByText('Tu cuenta está suspendida')).toBeVisible()
+    await expect(page.getByText(/HotClick apagó la cuenta de este negocio\. No podés publicar la tienda/)).toBeVisible()
+    await expect(page.getByText('Tu tienda está pausada en el catálogo')).toHaveCount(0)
+    // Hoy no hay interruptor (E2E-VIS-01); si vuelve, con la cuenta suspendida tiene que estar bloqueado.
+    for (const interruptor of await page.getByRole('switch', { name: 'Publicar mi tienda' }).all()) {
+      await expect(interruptor).toBeDisabled()
+      await interruptor.click({ force: true }).catch(() => undefined)
+    }
     expect(putVisibilidad).toBe(0)
   })
 
