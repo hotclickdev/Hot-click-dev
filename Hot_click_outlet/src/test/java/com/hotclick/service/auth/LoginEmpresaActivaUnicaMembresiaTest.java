@@ -152,6 +152,7 @@ class LoginEmpresaActivaUnicaMembresiaTest {
         ReflectionTestUtils.setField(h, "usuarioService", mock(com.hotclick.service.UsuarioService.class));
         ReflectionTestUtils.setField(h, "securityAuditService", mock(com.hotclick.service.SecurityAuditService.class));
         ReflectionTestUtils.setField(h, "tokenRevocadoService", mock(com.hotclick.service.TokenRevocadoService.class));
+        ReflectionTestUtils.setField(h, "adminDosPasosPolicy", mock(AdminDosPasosPolicy.class));
 
         h.refresh(Map.of(), req, mock(HttpServletResponse.class));
         verify(jwtUtil).generateTokenFull(anyString(), eq(7L), eq("EMPRENDEDOR"), eq(41L), eq("negocio-ficticio"), anyList());

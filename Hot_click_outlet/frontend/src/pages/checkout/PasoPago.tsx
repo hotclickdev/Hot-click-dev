@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import IconoFigma from '@/components/comprador/IconoFigma'
 import type { PaqueteCarrito } from '@/pages/carrito/cartHelpers'
 import { formatPrice } from '@/utils/format'
+import LineasResumen from './LineasResumen'
 import { destinoSinpeVisible } from './checkoutHelpers'
 import type { CheckoutFormState } from './useCheckoutForm'
 import { type EstadoConfigPago, PAGO_EFECTIVO, PAGO_SINPE, metodoProximamente, metodoSeleccionable, muestraMasUsado, proveedorDe } from './pagoPrincipal'
@@ -158,10 +159,12 @@ type ResumenPagoMovilProps = {
   subtotal: number
   envio: number
   envioVaria: boolean
+  /** VITE_FF_COMPRA_RAPIDA: nombra cada producto de cada paquete. */
+  conProductos?: boolean
 }
 
 /** "Resumen · 4 productos en 3 paquetes" (Figma `29:1408`). */
-export function ResumenPagoMovil({ paquetes, unidades, subtotal, envio, envioVaria }: ResumenPagoMovilProps) {
+export function ResumenPagoMovil({ paquetes, unidades, subtotal, envio, envioVaria, conProductos = false }: ResumenPagoMovilProps) {
   const { t } = useTranslation()
   const [abierto, setAbierto] = useState(true)
   return (
@@ -180,6 +183,7 @@ export function ResumenPagoMovil({ paquetes, unidades, subtotal, envio, envioVar
             <p>{paquete.negocio}</p>
             <p>{formatPrice(paquete.subtotal)}</p>
           </div>
+          {conProductos && <LineasResumen items={paquete.items} />}
           <div className="flex items-start justify-between gap-2 text-[12px] text-hc-n-600">
             <p>{t('cart.paqueteProductos', { count: paquete.items.length })}{paquete.metodo ? ` · ${t(`checkout.f.metodoResumen.${paquete.metodo}`)}` : ''}</p>
             <p className="shrink-0">{paquete.envioVaria ? t('checkout.f.envioVariaLinea') : t('cart.envioDe', { precio: formatPrice(paquete.envio) })}</p>

@@ -39,6 +39,10 @@ public class EmpresaPerfilController {
         if (propietarioGuard.puedeGestionarEmpresa(empresaId)) {
             empresaPerfilService.agregarRechazo(empresaId, perfil);
         }
+        // N-029 / H-1: cédula, actividad, régimen y datos de Hacienda solo para dueño, ADMIN y soporte.
+        if (!propietarioGuard.puedeLeerDatosDueno(empresaId)) {
+            empresaPerfilService.sinDatosFiscales(perfil);
+        }
         return ResponseEntity.ok(ResponseDTO.success("Perfil empresa", perfil));
     }
 

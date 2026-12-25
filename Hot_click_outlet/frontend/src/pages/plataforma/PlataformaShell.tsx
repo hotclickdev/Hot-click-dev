@@ -9,13 +9,15 @@ import { consolaService } from './consola'
 import { IconoDominio } from './iconos'
 import { useCerrarSesion } from '@/hooks/useCerrarSesion'
 
-import { GRUPOS, TODOS, type ItemMenu } from './menuPlataforma'
+import { paquetesInventarioActivo } from '@/config/featureFlags'
+import { GRUPOS, TODOS, itemsVisibles, type ItemMenu } from './menuPlataforma'
 import { useTranslation } from 'react-i18next'
 
 const FOCO = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hc-blue-600'
 
 /** Cascarón de la consola: riel oscuro por secciones, barra con búsqueda y la cuenta arriba a la derecha. */
 export default function PlataformaShell({ children }: { children: ReactNode }) {
+  const encendidos = { paquetes: paquetesInventarioActivo() }
   const navigate = useNavigate()
   const { t } = useTranslation()
   const [consulta, setConsulta] = useState('')
@@ -78,7 +80,7 @@ export default function PlataformaShell({ children }: { children: ReactNode }) {
               <span className="font-display text-[15px] font-extrabold leading-5 text-white">HotClick ADMIN</span>
             </div>
             <div className="-mx-2.5 flex flex-1 flex-col overflow-y-auto px-2.5 pb-2">
-              {GRUPOS.map((grupo) => (
+              {GRUPOS.map((grupo) => ({ ...grupo, items: itemsVisibles(grupo.items, encendidos) })).map((grupo) => (
                 <div key={grupo.id} role="group" aria-labelledby={`grupo-${grupo.id}`} className="flex flex-col gap-0.5">
                   <p id={`grupo-${grupo.id}`} className="px-2.5 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[.06em] text-(--hc-rail-muted)">
                     {t(`panelPlataforma.grupos.${grupo.id}`)}
@@ -114,7 +116,7 @@ export default function PlataformaShell({ children }: { children: ReactNode }) {
             <CuentaUsuario />
           </header>
           <nav aria-label={t('panelPlataforma.navCompacta')} className="flex gap-1 overflow-x-auto border-b border-hc-n-200 bg-hc-surface px-3 py-2 md:hidden">
-            {TODOS.map((item) => (
+            {itemsVisibles(TODOS, encendidos).map((item) => (
               <ItemCompacto key={`m-${item.to}`} item={item} cuenta={item.badge ? cuentas[item.badge] : undefined} />
             ))}
           </nav>

@@ -7,6 +7,7 @@ import EntradaPagina from '@/prototipo/compartido/motion/EntradaPagina'
 import { ListaStagger, ItemListaStagger } from '@/prototipo/compartido/motion/ListaStagger'
 import { useCerrarSesion } from '@/hooks/useCerrarSesion'
 import { usePuedeRutaEmprendedor } from '../capacidadEmprendedor'
+import { etiquetasActivo } from '@/config/featureFlags'
 
 const OPCIONES = [
   { to: '/opciones/perfil', etiqueta: 'Editar perfil' },
@@ -17,6 +18,7 @@ const OPCIONES = [
   { to: '/opciones/consultas', etiqueta: 'Consultas con Hot' },
   { to: '/opciones/equipo', etiqueta: 'Mi equipo', clave: 'admin.vendedor.opciones.filas.equipo' },
   { to: '/opciones/bodegas', etiqueta: 'Mis bodegas' },
+  { to: '/etiquetas', etiqueta: 'Etiquetas y códigos de barras', clave: 'admin.vendedor.opciones.filas.etiquetas' },
   { to: '/recoleccion', etiqueta: 'Recolección y entrega' },
   { to: '/opciones/negocio', etiqueta: 'Datos de tu negocio', dataMm: 'seller-opciones-negocio' },
   { to: '/opciones/plan', etiqueta: 'Tu plan' },
@@ -53,7 +55,7 @@ export default function OpcionesPage() {
         </div>
         <MmGuiaToggle />
         <ListaStagger className="mt-2">
-          {OPCIONES.filter((item) => puedeRuta(item.to)).map((item) => (
+          {OPCIONES.filter((item) => (item.to !== '/etiquetas' || etiquetasActivo()) && puedeRuta(item.to)).map((item) => (
             <ItemListaStagger key={item.to}>
               <FilaOpcion
                 to={`${RUTA_EMPRENDEDOR}${item.to}`}
