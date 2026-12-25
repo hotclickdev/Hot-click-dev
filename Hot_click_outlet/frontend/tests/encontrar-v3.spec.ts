@@ -30,7 +30,7 @@ async function enPrimeraPantalla(page: Page, locator: ReturnType<Page['locator']
   expect(caja!.y + caja!.height).toBeLessThanOrEqual(alto)
 }
 
-async function medida(page: Page, locator: ReturnType<Page['locator']>) {
+async function medida(_page: Page, locator: ReturnType<Page['locator']>) {
   const caja = await locator.boundingBox()
   expect(caja).not.toBeNull()
   return { ancho: Math.round(caja!.width), alto: Math.round(caja!.height) }

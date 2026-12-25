@@ -31,7 +31,7 @@ export async function mockEncontrar(page: Page, tema: 'light' | 'dark' = 'light'
     const ruta = url.pathname
     if (ruta.endsWith('/marcas/publicas')) return json(route, MARCAS)
     const porMarca = /\/productos\/marca\/(\d+)$/.exec(ruta)
-    if (porMarca) return json(route, pagina(PRODUCTOS_CON_MARCA.filter((p) => p.marcaId === Number(porMarca[1]))))
+    if (porMarca) return json(route, pagina(PRODUCTOS_CON_MARCA.filter((p) => (p as { marcaId?: number }).marcaId === Number(porMarca[1]))))
     const detalle = /\/api\/productos\/(\d+)$/.exec(ruta)
     if (detalle) {
       const p = PRODUCTOS_CON_MARCA.find((x) => x.id === Number(detalle[1]))
