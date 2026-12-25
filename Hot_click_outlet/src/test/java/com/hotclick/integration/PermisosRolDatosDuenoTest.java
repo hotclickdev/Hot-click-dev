@@ -1,0 +1,122 @@
+package com.hotclick.integration;
+
+import com.hotclick.model.*;
+import com.hotclick.repository.*;
+import com.hotclick.utils.Constants;
+import org.junit.jupiter.api.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+
+/**
+ * N-029 / F2-14: matriz de roles de la empresa (dueño, admin de equipo, editor, lector, cajero) contra las lecturas
+ * de dinero, fiscales y de equipo que son solo del dueño. Solo lectura: no toca reglas de dinero ni precios.
+ */
+@DisplayName("[ALTO] Lecturas solo-dueño: editor, lector, cajero y admin de equipo reciben 403")
+class PermisosRolDatosDuenoTest extends BaseIntegrationTest {
+
+    @Autowired private EmpresaRepository empresaRepository;
+    @Autowired private MiembroEmpresaRepository miembroEmpresaRepository;
+
+    private Empresa emp;
+    private String tDueno, tAdminEq, tEditor, tLector, tCajero;
+
+    /** Lecturas que solo el dueño (o el ADMIN de plataforma) puede hacer. */
+    private static final List<String> SOLO_DUENO = List.of(
+        "/api/empresa/fiscal",
+        "/api/empresa/facturas-hotclick",
+        "/api/admin/configuracion/comision",
+        "/api/admin/configuracion/comision/sugerido?neto=10000",
+        "/api/wallet/saldo",
+        "/api/wallet/transacciones",
+        "/api/wallet/payouts",
+        "/api/metodos-cobro",
+        "/api/billing/suscripcion",
+        "/api/billing/facturas",
+        "/api/facturas",
+        "/api/admin/finanzas/reporte-iva",
+        "/api/admin/dashboard",
+        "/api/empresa/equipo/invitaciones");
+
+    @BeforeEach
+    void setUp() {
+        emp = new Empresa();
+        emp.setNombreEmpresa("prd"); emp.setNombreComercial("prd"); emp.setSlug("prd-n029");
+        emp.setCorreoEmpresa("prd@test.cr"); emp.setEstadoEmpresa("ACTIVO"); emp.setFechaRegistro(LocalDateTime.now());
+        emp = empresaRepository.saveAndFlush(emp);
+        Rol rolEmp = obtenerOCrearRol(Constants.ROL_EMPRENDEDOR, 5);
+        tDueno = token("prd-dueno@test.cr", "PROPIETARIO", rolEmp);
+        tAdminEq = token("prd-admin@test.cr", "ADMIN", rolEmp);
+        tEditor = token("prd-editor@test.cr", "EDITOR", rolEmp);
+        tLector = token("prd-lector@test.cr", "LECTOR", rolEmp);
+        tCajero = token("prd-cajero@test.cr", "CAJERO", rolEmp);
+    }
+
+    @AfterEach
+    void tearDown() {
+        miembroEmpresaRepository.deleteAll();
+        usuarioRepository.findAll().forEach(u -> { u.setEmpresa(null); u.setEmpresaRegistro(null); usuarioRepository.save(u); });
+        empresaRepository.deleteAll();
+    }
+
+    private String token(String correo, String rolEquipo, Rol rol) {
+        Usuario u = crearUsuario(correo, rolEquipo, rol);
+        u.setEmpresa(emp);
+        u = usuarioRepository.saveAndFlush(u);
+        miembroEmpresaRepository.saveAndFlush(new MiembroEmpresa(u, emp, rolEquipo));
+        return "Bearer " + jwtUtil.generateToken(u.getCorreo(), u.getId(), Constants.ROL_EMPRENDEDOR, emp.getId(), emp.getSlug());
+    }
+
+    private int st(String ruta, String token) throws Exception {
+        MockHttpServletRequestBuilder b = get(ruta);
+        return mockMvc.perform(b.header("Authorization", token)).andReturn().getResponse().getStatus();
+    }
+
+    @Test
+    @DisplayName("Dueño: ninguna de las lecturas solo-dueño responde 401 ni 403")
+    void duenoLee() throws Exception {
+        for (String ruta : SOLO_DUENO) {
+            assertThat(st(ruta, tDueno)).as("dueño " + ruta).isNotIn(401, 403);
+        }
+    }
+
+    @Test
+    @DisplayName("Admin de equipo, editor, lector y cajero: 403 en todas las lecturas solo-dueño")
+    void equipoNoLee() throws Exception {
+        for (String ruta : SOLO_DUENO) {
+            assertThat(st(ruta, tAdminEq)).as("admin equipo " + ruta).isEqualTo(403);
+            assertThat(st(ruta, tEditor)).as("editor " + ruta).isEqualTo(403);
+            assertThat(st(ruta, tLector)).as("lector " + ruta).isEqualTo(403);
+            assertThat(st(ruta, tCajero)).as("cajero " + ruta).isEqualTo(403);
+        }
+    }
+
+    @Test
+    @DisplayName("Sin romper la operación: editor y lector leen lo operativo; el cajero sigue en caja")
+    void operacionSigue() throws Exception {
+        assertThat(st("/api/productos", tEditor)).isNotIn(401, 403);
+        assertThat(st("/api/pedidos", tEditor)).isNotIn(401, 403);
+        assertThat(st("/api/productos", tLector)).isNotIn(401, 403);
+        assertThat(st("/api/pedidos", tLector)).isNotIn(401, 403);
+        assertThat(st("/api/pos/historial", tCajero)).isNotIn(401, 403);
+        assertThat(st("/api/productos", tCajero)).isNotIn(401, 403);
+    }
+
+    @Test
+    @DisplayName("Equipo: el no-dueño recibe solo nombre y rol de sus compañeros, sin correo ni teléfono")
+    void equipoSinContacto() throws Exception {
+        for (String t : List.of(tEditor, tLector)) {
+            String cuerpo = mockMvc.perform(get("/api/empresa/equipo").header("Authorization", t))
+                .andReturn().getResponse().getContentAsString();
+            assertThat(cuerpo).doesNotContain("prd-dueno@test.cr").doesNotContain("prd-admin@test.cr");
+        }
+        String cuerpo = mockMvc.perform(get("/api/empresa/equipo").header("Authorization", tDueno))
+            .andReturn().getResponse().getContentAsString();
+        assertThat(cuerpo).contains("prd-editor@test.cr");
+    }
+}
