@@ -102,6 +102,7 @@ class PosEntradasTest {
         assertThatCode(() -> PosEntradas.clienteNuevo("María O'Neil", null, null)).doesNotThrowAnyException();
         assertThatCode(() -> PosEntradas.clienteNuevo("Ana", "+506 8888 1234", "")).doesNotThrowAnyException();
         assertThatCode(() -> PosEntradas.clienteNuevo("Ana", "00000000", null)).doesNotThrowAnyException();
+        assertThatCode(() -> PosEntradas.clienteNuevo("Ana", null, "maria.o'neil@correo.cr")).doesNotThrowAnyException();
     }
 
     @ParameterizedTest
@@ -127,7 +128,7 @@ class PosEntradasTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"sinarroba", "a@b", "a b@c.cr", "<x>@c.cr", "a@c.cr,b@c.cr"})
+    @ValueSource(strings = {"sinarroba", "a@b", "a b@c.cr", "<x>@c.cr", "a@c.cr,b@c.cr", "a@c'x.cr"})
     void clienteCorreoInvalido(String correo) {
         assertThatThrownBy(() -> PosEntradas.clienteNuevo("Ana", null, correo))
             .satisfies(e -> assertThat(((PosValidacionException) e).getCodigo())

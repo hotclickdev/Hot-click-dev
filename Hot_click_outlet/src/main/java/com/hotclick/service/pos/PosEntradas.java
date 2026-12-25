@@ -86,7 +86,7 @@ public final class PosEntradas {
     private static final java.util.regex.Pattern TELEFONO =
         java.util.regex.Pattern.compile("^\\+?[0-9][0-9 ()\\-]{5,18}[0-9]$");
     private static final java.util.regex.Pattern CORREO =
-        java.util.regex.Pattern.compile("^[^\\s@<>\"',;]+@[^\\s@<>\"',;]+\\.[^\\s@<>\"',;]{2,}$");
+        java.util.regex.Pattern.compile("^[^\\s@<>\",;]+@[^\\s@<>\"',;]+\\.[^\\s@<>\"',;]{2,}$");
     public static final int NOMBRE_MAXIMO = 100;
     public static final int CORREO_MAXIMO = 254;
 
