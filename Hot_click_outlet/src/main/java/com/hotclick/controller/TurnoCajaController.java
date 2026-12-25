@@ -2,7 +2,9 @@ package com.hotclick.controller;
 
 import com.hotclick.dto.ResponseDTO;
 import com.hotclick.exception.PlanLimitException;
+import com.hotclick.exception.PosValidacionException;
 import com.hotclick.exception.RecursoNoEncontradoException;
+import com.hotclick.service.pos.PosEntradas;
 import com.hotclick.exception.TenantAccessDeniedException;
 import com.hotclick.model.TurnoCaja;
 import com.hotclick.security.JwtUtil;
@@ -34,12 +36,14 @@ public class TurnoCajaController {
         Long empresaId  = extractEmpresaId(request);
         try {
             Long usuarioId  = extractUserId(request);
-            Integer monto   = body.containsKey("montoInicial")
-                ? Integer.valueOf(body.get("montoInicial").toString()) : 0;
+            // F2-03/F2-13: 0..tope; texto, negativo, decimal o desbordado es 400 con código, no 500.
+            Integer monto   = PosEntradas.montoInicial(body.get("montoInicial"));
             TurnoCaja turno = turnoCajaService.abrirTurno(usuarioId, empresaId, monto);
             return ResponseEntity.ok(ResponseDTO.success("Turno abierto correctamente", turno));
         } catch (PlanLimitException e) {
             throw e; // H-36: GlobalExceptionHandler responde 403 LIMIT_REACHED (antes caía en el 500 genérico)
+        } catch (PosValidacionException e) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage(), e.datos()));
         } catch (IllegalStateException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
         } catch (Exception e) {
@@ -51,11 +55,13 @@ public class TurnoCajaController {
     @PreAuthorize("hasAuthority('pos.caja.cerrar') or hasAnyRole('ADMIN','EMPRENDEDOR')")
     public ResponseEntity<?> cerrar(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         try {
-            Integer montoDeclarado = body.containsKey("montoDeclarado")
-                ? Integer.valueOf(body.get("montoDeclarado").toString()) : 0;
-            String notas = (String) body.get("notas");
+            // F2-12: 0 es un conteo válido (turno sin efectivo); lo inválido es 400 con código.
+            Integer montoDeclarado = PosEntradas.montoDeclarado(body.get("montoDeclarado"));
+            String notas = PosEntradas.notas(body.get("notas"));
             TurnoCaja turno = turnoCajaService.cerrarTurno(id, montoDeclarado, notas);
             return ResponseEntity.ok(ResponseDTO.success("Turno cerrado correctamente", turno));
+        } catch (PosValidacionException e) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage(), e.datos()));
         } catch (TenantAccessDeniedException | SecurityException e) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ResponseDTO.error(e.getMessage()));
         } catch (RecursoNoEncontradoException e) {

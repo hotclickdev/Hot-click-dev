@@ -5,7 +5,7 @@ import { useToast } from '@/components/ui/Toast'
 import { CloseIcon } from './posIcons'
 import TextoMas from '@/components/ui/TextoMas'
 import type { JsonBody } from '@/types/api'
-import { mensajeErrorPos, type ClientePos, type ClienteSeleccionadoPos } from './posHelpers'
+import { mensajeValidacionPos, type ClientePos, type ClienteSeleccionadoPos } from './posHelpers'
 import PosReporteModal from './PosReporteModal'
 
 export default function ClienteSelector({ cliente, onChange }: {
@@ -62,7 +62,7 @@ export default function ClienteSelector({ cliente, onChange }: {
       setNombre(''); setTelefono('')
       showToast(t('pos.cliente.toastRegistrado'), 'success')
     } catch (err: unknown) {
-      showToast(mensajeErrorPos(err, t('pos.cliente.toastError')), 'error')
+      showToast(mensajeValidacionPos(err, t, t('pos.cliente.toastError')), 'error')
       setFalloRegistro(true)
     } finally {
       setCreando(false)
@@ -138,10 +138,10 @@ export default function ClienteSelector({ cliente, onChange }: {
             </div>
           ) : (
             <div className="p-2 space-y-1.5">
-              <input value={nombre} onChange={e => setNombre(e.target.value)} placeholder={t('pos.cliente.nombrePh')}
+              <input value={nombre} maxLength={100} onChange={e => setNombre(e.target.value)} placeholder={t('pos.cliente.nombrePh')}
                 className="w-full px-3 py-2 rounded-lg text-sm outline-none"
                 style={{ backgroundColor: 'var(--hc-surface-2)', border: '1px solid var(--hc-border)', color: 'var(--hc-text)' }} />
-              <input value={telefono} onChange={e => setTelefono(e.target.value)} placeholder={t('pos.cliente.telefonoPh')}
+              <input value={telefono} maxLength={20} inputMode="tel" onChange={e => setTelefono(e.target.value)} placeholder={t('pos.cliente.telefonoPh')}
                 className="w-full px-3 py-2 rounded-lg text-sm outline-none"
                 style={{ backgroundColor: 'var(--hc-surface-2)', border: '1px solid var(--hc-border)', color: 'var(--hc-text)' }} />
               <button type="button" onClick={crear} disabled={!nombre.trim() || creando}
