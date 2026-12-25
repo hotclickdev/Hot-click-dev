@@ -6,6 +6,15 @@ on:
   pull_request:
     branches: [ master ]
 
+permissions:
+  contents: read
+
+# Cancela la corrida vieja del mismo PR cuando llega un push nuevo (ahorra runners y cola).
+# En master (push) y workflow_dispatch cada corrida tiene su propio grupo: nunca se cancela.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   backend:
     name: Tests Java
@@ -32,8 +41,11 @@ jobs:
           rm -f Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.config.FlywayBaseVacia*PostgresTest.xml
           touch "$RUNNER_TEMP/flyway-base-vacia-inicio"
 
+      # Dos JVM de prueba en paralelo (clases repartidas; cada JVM aislada, H2 y contextos propios).
+      # Medido local 2026-12-25: 7600 pruebas, 0 fallos, 93 omitidas igual que en serie; 29:14 -> 21:44 min.
+      # Para volver a serie: quitar -DforkCount/-DreuseForks.
       - name: Run tests
-        run: mvn test --no-transfer-progress -f Hot_click_outlet/pom.xml
+        run: mvn test --no-transfer-progress -f Hot_click_outlet/pom.xml -DforkCount=2 -DreuseForks=true
         env:
           DB_URL: jdbc:h2:mem:testdb
           DB_USERNAME: sa
@@ -355,6 +367,25 @@ jobs:
         env:
           HC_PG_TEST_URL: jdbc:postgresql://127.0.0.1:5432/hotclick_qa_alta?user=hotclick_qa&password=hotclick_qa
 
+      # Ocasiones (deuda B8 del PR #945): concurrencia real (tope de 3, admin vs IA, idempotencia, alta duplicada).
+      # Se activa solo cuando la clase existe en el árbol (rama test/ocasiones-concurrencia); desde entonces es
+      # compuerta fail-on-skip: XML fresco, 8 casos exactos, 0 skipped/fallos/errores. Schema propio del test.
+      - name: "Marca de inicio ocasiones concurrencia PG"
+        if: always() && hashFiles('Hot_click_outlet/src/test/java/com/hotclick/service/ocasion/OcasionesConcurrenciaPostgresTest.java') != ''
+        run: |
+          rm -f Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.service.ocasion.OcasionesConcurrenciaPostgresTest.xml
+          touch "$RUNNER_TEMP/ocasiones-pg-inicio"
+
+      - name: OcasionesConcurrenciaPostgresTest (tope de 3 y carreras admin/IA)
+        if: always() && hashFiles('Hot_click_outlet/src/test/java/com/hotclick/service/ocasion/OcasionesConcurrenciaPostgresTest.java') != ''
+        run: mvn -f Hot_click_outlet/pom.xml -Dtest=OcasionesConcurrenciaPostgresTest test --no-transfer-progress
+        env:
+          HC_PG_TEST_URL: jdbc:postgresql://127.0.0.1:5432/hotclick_qa_alta?user=hotclick_qa&password=hotclick_qa
+
+      - name: "Gate ocasiones concurrencia PG: corrio, fresco, 8 casos, 0 skipped/fallos/errores"
+        if: always() && hashFiles('Hot_click_outlet/src/test/java/com/hotclick/service/ocasion/OcasionesConcurrenciaPostgresTest.java') != ''
+        run: python3 scripts/ci/ocasiones-concurrencia-pg-surefire.py Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.service.ocasion.OcasionesConcurrenciaPostgresTest.xml "$RUNNER_TEMP/ocasiones-pg-inicio"
+
   frontend:
     name: Build React
     runs-on: ubuntu-latest
@@ -364,12 +395,12 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           version: 11.1.2
 
       - name: Setup Node 22
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '22'
           cache: 'pnpm'
@@ -423,7 +454,7 @@ jobs:
 
       - name: Setup Node 22
         if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'hotfix/')
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '22'
 
@@ -474,18 +505,27 @@ jobs:
     if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/master'
 
     steps:
+      # Valores por env (no interpolados en el script): sin inyección por template y el token fuera del texto del paso.
       - name: Enviar alerta a Telegram
+        env:
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          RAMA: ${{ github.ref_name }}
+          AUTOR: ${{ github.actor }}
+          COMMIT_SHA: ${{ github.sha }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          JOB_URL="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          JOB_URL="https://github.com/${REPO}/actions/runs/${RUN_ID}"
           MESSAGE=$(printf '%s\n' \
             "❌ *FALLO EN CI/CD*" \
             "*Detectado por:* GitHub Actions" \
-            "*Rama:* ${{ github.ref_name }}" \
-            "*Autor del commit:* ${{ github.actor }}" \
-            "*Commit:* \`${{ github.sha }}\`" \
+            "*Rama:* ${RAMA}" \
+            "*Autor del commit:* ${AUTOR}" \
+            "*Commit:* \`${COMMIT_SHA}\`" \
             "" \
             "[Ver detalle del fallo]($JOB_URL)")
-          curl -s -X POST "https://api.telegram.org/bot${{ secrets.TELEGRAM_BOT_TOKEN }}/sendMessage" \
-            -d chat_id="${{ secrets.TELEGRAM_CHAT_ID }}" \
+          curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            -d chat_id="${TELEGRAM_CHAT_ID}" \
             -d text="$MESSAGE" \
             -d parse_mode="Markdown"

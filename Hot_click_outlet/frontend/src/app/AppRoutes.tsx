@@ -1,7 +1,7 @@
 import { RedirigirEmprendimientoATienda } from '@/app/RedirigirConQuery'
 import IrALandingNegocios from '@/app/IrALandingNegocios'
 import { lazy } from 'react'
-import { navegacionV2Activa } from '@/config/featureFlags'
+import { encontrarV3Activa, navegacionV2Activa, paquetesInventarioActivo } from '@/config/featureFlags'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { ProtectedRoute, AdminHomeRoute } from '@/app/routeGuards'
 import AdminRoleSwitch from '@/app/AdminRoleSwitch'
@@ -29,6 +29,7 @@ const ModeracionPlataforma = lazy(() => import('@/pages/plataforma/ModeracionPla
 const DineroPlataforma = lazy(() => import('@/pages/plataforma/DineroPlataforma'))
 const FacturasNegociosPlataforma = lazy(() => import('@/pages/plataforma/FacturasNegociosPlataforma'))
 const OperacionPlataforma = lazy(() => import('@/pages/plataforma/OperacionPlataforma'))
+const PaquetesInventarioPlataforma = lazy(() => import('@/pages/plataforma/paquetes/PaquetesInventarioPlataforma'))
 const RutasReparto = lazy(() => import('@/pages/plataforma/RutasReparto'))
 const SeguridadPlataforma = lazy(() => import('@/pages/plataforma/SeguridadPlataforma'))
 const IaPlataforma = lazy(() => import('@/pages/plataforma/IaPlataforma'))
@@ -52,6 +53,7 @@ const ProductsPage = lazy(() => import('@/pages/ProductsPage'))
 const DescubriPage = lazy(() => import('@/pages/DescubriPage'))
 const CategoriasPage = lazy(() => import('@/pages/buscar/CategoriasPage'))
 const CategoriaPage = lazy(() => import('@/pages/categoria/CategoriaPage'))
+const MarcaPage = lazy(() => import('@/pages/marca/MarcaPage'))
 const BusquedaFotoPage = lazy(() => import('@/pages/buscar/BusquedaFotoPage'))
 const ProductDetailPage = lazy(() => import('@/pages/ProductDetailPage'))
 const CartPage = lazy(() => import('@/pages/CartPage'))
@@ -129,6 +131,7 @@ export default function AppRoutes() {
       <Route path="/descubri" element={<DescubriPage />} />
       <Route path="/categorias" element={<CategoriasPage />} />
       <Route path="/categoria/:slug" element={<CategoriaPage />} />
+      {encontrarV3Activa() && <Route path="/marca/:id" element={<MarcaPage />} />}
       <Route path="/buscar/foto" element={<BusquedaFotoPage />} />
       <Route path="/productos/:id" element={<ProductDetailPage />} />
       <Route path="/carrito" element={<CartPage />} />
@@ -211,6 +214,7 @@ export default function AppRoutes() {
         <Route path="operacion" element={<OperacionPlataforma />} />
         <Route path="operacion/:vista" element={<OperacionPlataforma />} />
         <Route path="rutas" element={<RutasReparto />} />
+        {paquetesInventarioActivo() && <Route path="paquetes" element={<PaquetesInventarioPlataforma />} />}
         <Route path="seguridad" element={<SeguridadPlataforma />} />
         <Route path="ia" element={<IaPlataforma />} />
         <Route path="reglas" element={<ReglasPlataforma />} />

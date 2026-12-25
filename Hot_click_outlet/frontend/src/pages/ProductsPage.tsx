@@ -9,6 +9,9 @@ import CatalogAllView from './catalogo/CatalogAllView'
 import { parseCategoryFromSearchParams } from './catalogo/catalogoFiltros'
 import { destinoCatalogo, esConsultaDeCatalogo } from './catalogo/destinoCatalogo'
 import { useCatalogoPage } from './catalogo/useCatalogoPage'
+import { encontrarV3Activa } from '@/config/featureFlags'
+import ListadoProductosPage from './listado/ListadoProductosPage'
+import { esBusquedaOAsistente } from './listado/listadoFiltros'
 
 /** Sin búsqueda ni marca no hay catálogo mezclado: manda a la categoría del enlace viejo o a /categorias. */
 function RedirigirCatalogo({ params }: { params: URLSearchParams }) {
@@ -43,6 +46,7 @@ export default function ProductsPage() {
   const consulta = esConsultaDeCatalogo(params)
   // Si alguien borra lo que escribió no se le saca de la pantalla (perdería el foco del buscador): ve cómo seguir.
   const [llegoConConsulta] = useState(consulta)
+  if (encontrarV3Activa() && !esBusquedaOAsistente(params)) return <ListadoProductosPage />
   if (!consulta && !llegoConConsulta) return <RedirigirCatalogo params={params} />
   return <ResultadosCatalogo sinConsulta={!consulta} />
 }

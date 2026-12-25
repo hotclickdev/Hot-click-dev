@@ -56,6 +56,7 @@ public class PosVentaService {
     @Autowired private VentaAvisoService ventaAvisoService;
     @Autowired private CompanyScope companyScope;
     @Autowired private PropietarioGuard propietarioGuard;
+    @Autowired private com.hotclick.controller.crm.CrmAccessGuard crmAccessGuard;
     @Autowired private ClienteMostradorResolver clienteMostradorResolver;
     @Autowired private com.hotclick.repository.PosVentaTurnoRepository ventaTurnoRepository;
 
@@ -71,7 +72,8 @@ public class PosVentaService {
     public Pedido crearVenta(PosVentaDTO dto, Long usuarioId, Long empresaId, String correo) {
         // Tope y cantidades se validan ANTES de leer la base (fail-fast, sin consultas con 51+ líneas).
         exigirCantidadesValidas(dto);
-        Usuario cliente = resolverCliente(dto.getClienteId());
+        exigirMetodoPagoPresente(dto.getMetodoPago());
+        Usuario cliente = resolverCliente(dto.getClienteId(), empresaId);
         Empresa empresa = empresaRepository.findById(empresaId)
             .orElseThrow(() -> new RecursoNoEncontradoException("Empresa no encontrada"));
         Bodega bodega = resolverBodega(dto.getBodegaId(), empresaId);
@@ -79,6 +81,8 @@ public class PosVentaService {
 
         Pedido pedido = armarPedido(dto, cliente, bodega, empresa);
         TotalesPos totales = cargarItemsYStock(dto, pedido, correo);
+        // F2-04: en efectivo, lo recibido (si viene) alcanza para el total; si no, la transacción se revierte entera.
+        PosEntradas.montoRecibidoEfectivo(dto.getMontoRecibido(), totales.totalPedido());
         aplicarTotales(pedido, totales);
 
         Pedido saved = pedidoRepository.save(pedido);
@@ -124,6 +128,15 @@ public class PosVentaService {
      * Fail-closed (#221): la venta directa de caja nace ENTREGADO, así que solo admite cobros en mano
      * (EFECTIVO). SINPE (G1: solo se confirma por pasarela), tarjeta y cualquier otra van por el QR del POS.
      */
+    static final String MSG_METODO_REQUERIDO = "Indicá el método de pago de la venta (en caja directa: EFECTIVO).";
+
+    /** N-057: sin método de pago la venta se rechaza (400); antes se registraba como EFECTIVO en silencio. */
+    static void exigirMetodoPagoPresente(String metodoPago) {
+        if (metodoPago == null || metodoPago.isBlank()) {
+            throw new IllegalArgumentException(MSG_METODO_REQUERIDO);
+        }
+    }
+
     static void exigirMetodoSinPasarela(String metodoPago) {
         if (!com.hotclick.service.VentaService.esMetodoSinPasarela(metodoPago)) {
             throw new IllegalArgumentException("En caja directa solo se registra EFECTIVO; "
@@ -154,9 +167,19 @@ public class PosVentaService {
         return m;
     }
 
-    private Usuario resolverCliente(Long clienteId) {
-        if (clienteId == null) return clienteMostradorResolver.mostrador();
-        return usuarioRepository.findById(clienteId).orElseGet(clienteMostradorResolver::mostrador);
+    /**
+     * F2-07: solo un cliente de la cartera del negocio (compró ahí o el negocio lo registró). Inexistente y de otro
+     * negocio responden igual (404, texto fijo) para no revelar qué ids existen.
+     */
+    private Usuario resolverCliente(Long clienteId, Long empresaId) {
+        if (clienteId == null || Constants.ID_USUARIO_MOSTRADOR.equals(clienteId)) {
+            return clienteMostradorResolver.mostrador();
+        }
+        Usuario cliente = usuarioRepository.findById(clienteId).orElse(null);
+        if (cliente == null || !crmAccessGuard.clientePerteneceAEmpresa(cliente, empresaId)) {
+            throw new RecursoNoEncontradoException("Cliente no encontrado");
+        }
+        return cliente;
     }
 
     private Bodega resolverBodega(Long bodegaId, Long empresaId) {
@@ -226,7 +249,9 @@ public class PosVentaService {
         }
         pedido.setItems(items);
         // M4: en régimen simplificado la factura suma el IVA; el tiquete cobra el precio tal cual.
-        int descuento = Math.min(Math.max(0, pedido.getDescuentoTotal()), subtotal);
+        // F2-05: el descuento no puede pasar del subtotal (antes se recortaba en silencio y dejaba la venta en ₡0).
+        int descuento = Math.max(0, pedido.getDescuentoTotal());
+        PosEntradas.descuentoContraSubtotal(descuento, subtotal);
         pedido.setDescuentoTotal(descuento);
         // IVA sobre el neto después del descuento de caja, igual que el XML.
         int impuesto = com.hotclick.service.hacienda.MontoExacto.aInt(com.hotclick.service.hacienda.CalculadoraIva.ivaACobrar(
@@ -262,7 +287,8 @@ public class PosVentaService {
             subtotal += (long) precio * cantidad;
             lineasIva.add(new com.hotclick.service.hacienda.CalculadoraIva.Linea(precio, cantidad, producto.getPorcentajeIva()));
         }
-        long descuento = Math.min(resolverDescuento(dto.getDescuentoGlobal(), empresaId), subtotal);
+        long descuento = resolverDescuento(dto.getDescuentoGlobal(), empresaId);
+        PosEntradas.descuentoContraSubtotal((int) Math.min(descuento, Integer.MAX_VALUE), subtotal);
         long impuesto = com.hotclick.service.hacienda.CalculadoraIva.ivaACobrar(
             empresa, dto.isFacturaElectronica(), lineasIva, descuento);
         java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
@@ -274,7 +300,7 @@ public class PosVentaService {
     }
 
     private int resolverDescuento(Integer solicitado, Long empresaId) {
-        if (solicitado == null || solicitado <= 0) {
+        if (PosEntradas.descuento(solicitado) == 0) {
             return 0;
         }
         if (!puedeAplicarDescuento(empresaId)) {

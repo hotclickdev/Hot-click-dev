@@ -22,8 +22,6 @@ const AdminClientes = lazy(() => import('@/pages/admin/AdminClientes'))
 const SistemaClientes = lazy(() => import('@/pages/admin/SistemaClientes'))
 const AdminBlog = lazy(() => import('@/pages/admin/AdminBlog'))
 const SistemaPosts = lazy(() => import('@/pages/admin/SistemaPosts'))
-const AdminCopilot = lazy(() => import('@/pages/admin/AdminCopilot'))
-const SistemaCopilot = lazy(() => import('@/pages/admin/SistemaCopilot'))
 
 type ConHijos = { children: ReactNode }
 
@@ -125,11 +123,6 @@ export function AdminClientesRoute() {
 export function AdminBlogRoute() {
   const userRole = useAuthStore((s) => s.userRole)
   return esUsuarioSistema(userRole) ? <SistemaPosts /> : <AdminBlog />
-}
-
-export function AdminCopilotRoute() {
-  const userRole = useAuthStore((s) => s.userRole)
-  return esUsuarioSistema(userRole) ? <SistemaCopilot /> : <AdminCopilot />
 }
 
 export function RedirectSiSistema({ to, children }: { to: string; children: ReactNode }) {

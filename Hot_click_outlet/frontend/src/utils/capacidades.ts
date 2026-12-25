@@ -20,6 +20,7 @@ export const CAPACIDAD_POR_SEGMENTO: Readonly<Record<string, Capacidad>> = {
   recoleccion: 'pedidos',
   encargos: 'pedidos',
   productos: 'productos',
+  etiquetas: 'productos',
   bodegas: 'stock',
   tienda: 'visibilidad',
   reportes: 'reportes.costos',

@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useIndicador } from '@/hooks/useIndicador'
 import { useTranslation } from 'react-i18next'
+import { encontrarV3Activa } from '@/config/featureFlags'
 import { VISTAS_HOME, rutaDeVista, type VistaHome } from './navV2Helpers'
 
 /**
@@ -28,7 +29,7 @@ export default function PestanasHome({ vista }: { vista: VistaHome }) {
                 aria-current={activa ? 'page' : undefined}
                 className={`block rounded-[10px] py-2 text-center text-[13px] font-semibold leading-[normal] lg:rounded-none lg:border-b-2 lg:bg-transparent lg:py-[14px] lg:shadow-none ${movil} ${pc}`}
               >
-                {t(`navegacionV2.pestanas.${v}`)}
+                {encontrarV3Activa() && v === 'marcas' ? t('encontrarV3.pestanas.tiendas') : t(`navegacionV2.pestanas.${v}`)}
               </Link>
             </li>
           )
