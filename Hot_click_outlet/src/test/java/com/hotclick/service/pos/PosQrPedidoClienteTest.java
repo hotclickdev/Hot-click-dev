@@ -56,6 +56,7 @@ class PosQrPedidoClienteTest {
     @Mock PosQrStockReserva stockReserva;
     @Mock VentaAvisoService ventaAvisoService;
     @Mock PosSinpeOnvoService sinpeOnvo;
+    @Mock com.hotclick.controller.crm.CrmAccessGuard crmAccessGuard;
     @InjectMocks PosQrPedidoFactory factory;
 
     @Test
@@ -77,6 +78,7 @@ class PosQrPedidoClienteTest {
 
         when(sessionService.getMapper()).thenReturn(new com.fasterxml.jackson.databind.ObjectMapper());
         when(usuarioRepo.findById(42L)).thenReturn(Optional.of(cliente));
+        when(crmAccessGuard.clientePerteneceAEmpresa(cliente, 1L)).thenReturn(true);
         when(bodegaRepo.findById(3L)).thenReturn(Optional.of(bodega));
         mouse.setEmpresa(empresa);
         when(productoRepo.findByIdForUpdate(10L)).thenReturn(Optional.of(mouse));
@@ -211,8 +213,37 @@ class PosQrPedidoClienteTest {
     void sinClienteUsaMostrador() {
         when(usuarioRepo.findById(Constants.ID_USUARIO_MOSTRADOR))
             .thenReturn(Optional.of(usuario(999L, "Mostrador", "pos@hotclick.lat")));
-        Usuario cliente = factory.resolverCliente(null);
+        Usuario cliente = factory.resolverCliente(null, 1L);
         assertThat(cliente.getId()).isEqualTo(999L);
+    }
+
+    @Test
+    @DisplayName("Cliente de la cartera: la venta QR queda a su nombre")
+    void clientePropioSeConserva() {
+        Usuario propio = usuario(42L, "Carlos", "carlos@mail.cr");
+        when(usuarioRepo.findById(42L)).thenReturn(Optional.of(propio));
+        when(crmAccessGuard.clientePerteneceAEmpresa(propio, 1L)).thenReturn(true);
+        assertThat(factory.resolverCliente(42L, 1L)).isSameAs(propio);
+    }
+
+    @Test
+    @DisplayName("Cliente de otro negocio: no se cuelga la venta, usa mostrador")
+    void clienteAjenoUsaMostrador() {
+        Usuario ajeno = usuario(77L, "Ajeno", "ajeno@otro.cr");
+        when(usuarioRepo.findById(77L)).thenReturn(Optional.of(ajeno));
+        when(crmAccessGuard.clientePerteneceAEmpresa(ajeno, 1L)).thenReturn(false);
+        when(usuarioRepo.findById(Constants.ID_USUARIO_MOSTRADOR))
+            .thenReturn(Optional.of(usuario(999L, "Mostrador", "pos@hotclick.lat")));
+        assertThat(factory.resolverCliente(77L, 1L).getId()).isEqualTo(999L);
+    }
+
+    @Test
+    @DisplayName("Cliente inexistente: usa mostrador")
+    void clienteInexistenteUsaMostrador() {
+        when(usuarioRepo.findById(555L)).thenReturn(Optional.empty());
+        when(usuarioRepo.findById(Constants.ID_USUARIO_MOSTRADOR))
+            .thenReturn(Optional.of(usuario(999L, "Mostrador", "pos@hotclick.lat")));
+        assertThat(factory.resolverCliente(555L, 1L).getId()).isEqualTo(999L);
     }
 
     private static Usuario usuario(Long id, String nombre, String correo) {

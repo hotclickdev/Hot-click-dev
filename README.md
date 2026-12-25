@@ -158,7 +158,7 @@ Fuera de las pruebas automatizadas, el arranque puede borrar tiendas y productos
 
 | Pieza | Ubicación |
 | --- | --- |
-| Aplicación | Lightsail 4 GB en us-east-2 (`18.119.201.126`), Docker, Nginx y certificado |
+| Aplicación | Lightsail 4 GB en us-east-2 (`<IP_SERVIDOR>`), Docker, Nginx y certificado |
 | Base de datos | PostgreSQL 18 en Docker, en el mismo host (`hotclick-postgres`) |
 | Imágenes y archivos | Amazon S3, bucket `hotclick-media` |
 | Dominio | `hotclick.lat` |
