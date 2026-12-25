@@ -483,6 +483,10 @@ class ObligacionFacturaCicloTest {
         @SuppressWarnings("unchecked")
         var filaEquipo = ((List<java.util.Map<String, Object>>) vista.delNegocio(7L, false).get("obligaciones")).get(0);
         assertThat(filaEquipo).doesNotContainKey("receptor");
+        @SuppressWarnings("unchecked")
+        var sinDinero = ((List<java.util.Map<String, Object>>) vista.delNegocio(7L, false, false).get("obligaciones")).get(0);
+        assertThat(sinDinero).doesNotContainKey("recargoCrc").doesNotContainKey("enlaceUrl"); // N-029 / H-2
+        assertThat(fila).containsKey("recargoCrc");
     }
 
     @Test

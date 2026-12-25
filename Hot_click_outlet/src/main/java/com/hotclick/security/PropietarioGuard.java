@@ -45,6 +45,15 @@ public class PropietarioGuard {
     }
 
     /**
+     * N-029: lecturas de datos solo-dueño (situación fiscal, factura a HotClick, comisión). Pasa el PROPIETARIO, el
+     * ADMIN de plataforma y la sesión de soporte "ver como el negocio" (la emite solo un ADMIN); EDITOR, LECTOR,
+     * CAJERO y ADMIN de equipo, no. Solo lectura: las escrituras siguen con {@link #puedeGestionarEmpresa}.
+     */
+    public boolean puedeLeerDatosDueno(Long empresaId) {
+        return companyScope.isImpersonating() || puedeGestionarEmpresa(empresaId);
+    }
+
+    /**
      * Visibilidad pública de la tienda: además del PROPIETARIO y del ADMIN de plataforma, la puede cambiar el
      * ADMIN de equipo activo (sin sesión de soporte). EDITOR, LECTOR y CAJERO, no.
      */
