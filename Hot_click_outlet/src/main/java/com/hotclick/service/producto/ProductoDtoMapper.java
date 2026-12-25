@@ -126,7 +126,7 @@ public class ProductoDtoMapper {
     /** Vacío borra el código; omitido (null) no cambia el valor guardado. */
     private void aplicarBarcode(ProductoRequestDTO dto, Producto p) {
         if (dto.getBarcode() == null) return;
-        p.setBarcode(BarcodeNormalizer.normalize(sanitizer.cleanWithLimit(dto.getBarcode(), 50)));
+        p.setBarcode(BarcodeNormalizer.paraGuardar(dto.getBarcode()));
     }
 
     private void validarModoPersonalizado(ProductoRequestDTO dto, Producto p) {

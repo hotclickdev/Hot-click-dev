@@ -129,7 +129,7 @@ public class ProductoWriteHandler {
     }
 
     public ResponseEntity<ResponseDTO> importarBulk(List<ProductoRequestDTO> dtos) {
-        if (dtos == null || dtos.isEmpty() || dtos.size() > 200)
+        if (dtos == null || dtos.isEmpty() || dtos.size() > com.hotclick.service.producto.ProductoBulkOperationsService.MAX_FILAS)
             return ResponseEntity.badRequest().body(ResponseDTO.error("El bulk acepta entre 1 y 200 productos por lote"));
         com.hotclick.service.producto.ProductoBulkOperationsService.BulkImportResult result;
         try {
