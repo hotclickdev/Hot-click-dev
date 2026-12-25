@@ -129,15 +129,15 @@ class ProductoBulkImportRobustoTest {
     @DisplayName("reimportar: barcode o SKU ya existentes en el negocio se omiten sin crear ni modificar")
     void duplicadoExistenteSeOmite() {
         altaOk();
-        when(repo.findClavesPorBarcodes(eq(EMPRESA), anyCollection()))
-            .thenReturn(List.of(clave(1L, "E7-0001", "7501234")));
-        when(repo.findClavesPorSkus(eq(EMPRESA), anyCollection()))
-            .thenReturn(List.of(clave(2L, "E7-0002", null)));
+        var c1 = clave(1L, "E7-0001", "7501234");
+        var c2 = clave(2L, "E7-0002", null);
+        when(repo.findClavesPorBarcodes(eq(EMPRESA), anyCollection())).thenReturn(List.of(c1));
+        when(repo.findClavesPorSkus(eq(EMPRESA), anyCollection())).thenReturn(List.of(c2));
 
         var r = servicio.importar(List.of(
-            fila("A", null, "7501-234"),      // barcode normalizado coincide
-            fila("B", "E7-0002", null),       // SKU coincide
-            fila("C", "NUEVO", "9990001")), "a@b.c");
+            fila("Prod A", null, "7501-234"),      // barcode normalizado coincide
+            fila("Prod B", "E7-0002", null),       // SKU coincide
+            fila("Prod C", "NUEVO", "9990001")), "a@b.c");
 
         assertThat(r.data().get("ok")).isEqualTo(1);
         assertThat(r.data().get("omitidos")).isEqualTo(2);
@@ -151,8 +151,8 @@ class ProductoBulkImportRobustoTest {
     @DisplayName("repetidos dentro del mismo lote: solo se crea el primero")
     void duplicadoEnElMismoLote() {
         altaOk();
-        var r = servicio.importar(List.of(fila("A", null, "123456"), fila("A2", null, "123456"),
-            fila("B", "S1", null), fila("B2", "S1", null)), "a@b.c");
+        var r = servicio.importar(List.of(fila("Prod A", null, "123456"), fila("Prod A2", null, "123456"),
+            fila("Prod B", "S1", null), fila("Prod B2", "S1", null)), "a@b.c");
         assertThat(r.data().get("ok")).isEqualTo(2);
         assertThat(r.data().get("omitidos")).isEqualTo(2);
         assertThat(filas(r).get(1)).containsEntry("estado", "DUPLICADO");
@@ -164,7 +164,7 @@ class ProductoBulkImportRobustoTest {
     @SuppressWarnings("unchecked")
     void dedupeFiltraPorEmpresaDeSesion() {
         altaOk();
-        servicio.importar(List.of(fila("A", "S1", "123456")), "a@b.c");
+        servicio.importar(List.of(fila("Prod A", "S1", "123456")), "a@b.c");
         ArgumentCaptor<Collection<String>> bc = ArgumentCaptor.forClass(Collection.class);
         verify(repo).findClavesPorBarcodes(eq(EMPRESA), bc.capture());
         verify(repo).findClavesPorSkus(eq(EMPRESA), anyCollection());
@@ -176,7 +176,7 @@ class ProductoBulkImportRobustoTest {
     void carreraIndiceUnico() {
         when(alta.crearYPublicar(any(), any(), any()))
             .thenThrow(new org.springframework.dao.DataIntegrityViolationException("uk"));
-        var r = servicio.importar(List.of(fila("A", null, "123456")), "a@b.c");
+        var r = servicio.importar(List.of(fila("Prod A", null, "123456")), "a@b.c");
         assertThat(r.data().get("omitidos")).isEqualTo(1);
         assertThat(r.data().get("errors")).isEqualTo(0);
     }
@@ -186,9 +186,9 @@ class ProductoBulkImportRobustoTest {
     void bodegaAjenaRechazaTodo() {
         when(bodegaGuard.exigirDeLaEmpresa(eq(99L), eq(EMPRESA)))
             .thenThrow(new com.hotclick.exception.RecursoNoEncontradoException("Bodega", 99L));
-        ProductoRequestDTO d = fila("A", null, null);
+        ProductoRequestDTO d = fila("Prod A", null, null);
         d.setBodegaId(99L);
-        assertThatThrownBy(() -> servicio.importar(List.of(fila("B", null, null), d), "a@b.c"))
+        assertThatThrownBy(() -> servicio.importar(List.of(fila("Prod B", null, null), d), "a@b.c"))
             .isInstanceOf(com.hotclick.exception.RecursoNoEncontradoException.class);
         verify(alta, never()).crearYPublicar(any(), any(), any());
     }
@@ -198,7 +198,7 @@ class ProductoBulkImportRobustoTest {
     void topes() {
         assertThatThrownBy(() -> servicio.importar(List.of(), "a@b.c")).isInstanceOf(IllegalArgumentException.class);
         List<ProductoRequestDTO> grande = java.util.Collections.nCopies(ProductoBulkOperationsService.MAX_FILAS + 1,
-            fila("A", null, null));
+            fila("Prod A", null, null));
         assertThatThrownBy(() -> servicio.importar(grande, "a@b.c")).isInstanceOf(IllegalArgumentException.class);
         verify(tenant, never()).verificarLimiteProductosBulk(anyLong(), anyInt());
     }
