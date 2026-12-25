@@ -18,7 +18,7 @@ class EnteroProductoTextoLargoTest {
     @Test
     void textoNumericoEnormeSeRechazaRapido() {
         String enorme = "9".repeat(100_000);
-        String json = "{\"nombre\":\"x\",\"stockActual\":\"" + enorme + "\"}";
+        String json = "{\"stockActual\":\"" + enorme + "\"}";
         assertTimeout(Duration.ofMillis(500), () ->
             assertThatThrownBy(() -> om.readValue(json, ProductoRequestDTO.class))
                 .isInstanceOf(InvalidFormatException.class));
@@ -26,7 +26,7 @@ class EnteroProductoTextoLargoTest {
 
     @Test
     void textoNumericoNormalSigueFuncionando() throws Exception {
-        ProductoRequestDTO dto = om.readValue("{\"nombre\":\"x\",\"stockActual\":\"12\"}", ProductoRequestDTO.class);
+        ProductoRequestDTO dto = om.readValue("{\"stockActual\":\"12\"}", ProductoRequestDTO.class);
         assertThat(dto.getStockActual()).isEqualTo(12);
     }
 }
