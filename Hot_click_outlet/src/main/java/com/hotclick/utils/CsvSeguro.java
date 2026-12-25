@@ -15,7 +15,7 @@ public final class CsvSeguro {
     /** Activadores de formula: = + - @ tab CR y sus formas de ancho completo. */
     private static final Pattern INICIO_FORMULA =
         Pattern.compile("^" + IGNORABLES + "[=+\\-@\\t\\r\\uFF1D\\uFF0B\\uFF0D\\uFF20]");
-    /** Numeros legitimos (tambien telefonos sin separadores): -5, -5.5, +50688881234. Regla lineal. */
+    /** Numeros legitimos (tambien telefonos sin separadores): -5, -5.5, +50600000001. Regla lineal. */
     private static final Pattern NUMERO_LITERAL = Pattern.compile("^[-+]?\\d+(?:[.,]\\d+)?$");
 
     private CsvSeguro() {}
