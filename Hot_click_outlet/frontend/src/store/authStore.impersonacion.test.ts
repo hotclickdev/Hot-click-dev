@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/utils/sentryClient', () => ({
+vi.mock('@/utils/sentryDiferido', () => ({
   syncSentryUser: vi.fn(),
 }))
 vi.mock('@/utils/analytics', () => ({

@@ -1,5 +1,6 @@
-import { lazy, Suspense } from 'react'
+import { Suspense } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { lazyConTextos } from '@/app/lazyConTextos'
 import useAuthStore, { ADMIN_ROLES } from '@/store/authStore'
 import AdminErrorBoundary from '@/app/AdminErrorBoundary'
 import { isTokenAlive } from '@/utils/authToken'
@@ -10,7 +11,7 @@ import { useTenantPlanListo } from '@/app/useTenantPlanListo'
 import { destinoPlataformaDesdeAdmin } from '@/pages/plataforma/normalizar'
 
 // QA 30-nov, M4: el layout del panel no va en el JS inicial del marketplace.
-const AdminLayout = lazy(() => import('@/layouts/AdminLayout'))
+const AdminLayout = lazyConTextos(() => import('@/layouts/AdminLayout'))
 
 function SpinnerRuta() {
   return (
