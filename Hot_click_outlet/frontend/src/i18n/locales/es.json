@@ -674,6 +674,9 @@
     "verCategoriaCompleta": "Ver categoría completa"
   },
   "product": {
+    "comprarAhoraPrecio": "Comprar ahora · {{precio}}",
+    "elegirTalla": "Elegí tu talla antes de comprar.",
+    "pedidoPrevio": "Ya tenías {{cantidad}} en tu pedido. Van todos juntos en este pago.",
     "addToCart": "Agregar al pedido",
     "buyNow": "Comprar ahora",
     "outOfStock": "Agotado",
@@ -4071,6 +4074,17 @@
       "waRecibido": "Recibido: ₡{{monto}}",
       "waVuelto": "Vuelto: ₡{{monto}}"
     },
+    "validacion": {
+      "POS_MONTO_INICIAL_INVALIDO": "El fondo inicial tiene que ser un monto entre ₡0 y ₡{{maxFondo}}.",
+      "POS_MONTO_DECLARADO_INVALIDO": "El efectivo contado tiene que ser un monto entre ₡0 y ₡{{maxDeclarado}}.",
+      "POS_MONTO_RECIBIDO_INVALIDO": "El monto recibido no es válido. Revisá lo que entregó el cliente.",
+      "POS_MONTO_RECIBIDO_INSUFICIENTE": "El monto recibido (₡{{recibido}}) no alcanza para el total (₡{{total}}).",
+      "POS_DESCUENTO_INVALIDO": "El descuento no es válido: tiene que estar entre ₡0 y el total de la venta.",
+      "POS_NOTAS_INVALIDAS": "Las notas no son válidas: solo texto, hasta 500 caracteres.",
+      "POS_CLIENTE_INVALIDO": "El nombre del cliente no es válido: hasta 100 caracteres y sin símbolos especiales.",
+      "POS_CLIENTE_TELEFONO_INVALIDO": "El teléfono no es válido: usá solo números, entre 7 y 20 caracteres.",
+      "POS_CLIENTE_CORREO_INVALIDO": "El correo del cliente no es válido."
+    },
     "caja": {
       "toastNoTurno": "No hay turno activo",
       "toastCerrado": "Turno cerrado correctamente",
@@ -4103,6 +4117,7 @@
       "notasLabel": "Notas del turno (opcional)",
       "notasPh": "Observaciones…",
       "contaPrimero": "Contá el efectivo primero",
+      "sinEfectivo": "No hay efectivo en caja (cerrar con ₡0)",
       "cerrarTurno": "Cerrar turno",
       "cerrando": "Cerrando…"
     },
@@ -5066,6 +5081,13 @@
     }
   },
   "pedidoDetalle": {
+    "volverAComprar": "Volver a comprar",
+    "recompraRevisando": "Revisando disponibilidad…",
+    "recompraOk": "Agregamos a tu pedido lo que sigue disponible ({{cantidad}}).",
+    "recompraNada": "Ninguno de estos productos se puede volver a comprar desde aquí.",
+    "recompraOmitidos": "No agregamos: {{lista}}. Ya no están disponibles o necesitan que elijas talla u opciones desde su ficha.",
+    "recompraError": "No pudimos revisar la disponibilidad. Intentá de nuevo.",
+    "verProducto": "Ver {{nombre}}",
     "titulo": "Pedido {{numero}}",
     "noEncontrado": "No encontramos ese pedido en tu cuenta.",
     "mensajeWhatsapp": "Hola, consulto por el pedido {{numero}} de {{tienda}}",
@@ -6140,6 +6162,57 @@
       "salud": "Productos para sentirte bien todos los días.",
       "jardin": "Plantas y cuidados para tu rincón verde.",
       "servicios": "Profesionales que te ayudan a resolver."
+    }
+  },
+  "encontrarV3": {
+    "inicio": {
+      "titulo": "¿Qué buscás hoy?"
+    },
+    "atajos": {
+      "aria": "Atajos",
+      "foto": "Buscar con foto",
+      "asistente": "Preguntale a Hot",
+      "favoritos": "Favoritos",
+      "descubri": "Descubrí"
+    },
+    "pestanas": {
+      "tiendas": "Tiendas"
+    },
+    "asistenteAria": "Abrir el asistente de HotClick",
+    "marca": {
+      "productosTitulo": "Productos de {{marca}}",
+      "productos_one": "{{count}} producto",
+      "productos_other": "{{count}} productos",
+      "seVendeEn": "Se vende en",
+      "vaciaTitulo": "Esta marca no tiene productos ahora",
+      "vaciaTexto": "Volvé más tarde o mirá todo lo que hay en HotClick.",
+      "noExisteTitulo": "No encontramos esa marca",
+      "noExisteTexto": "Puede que ya no esté disponible. Mirá los productos que sí tenemos.",
+      "verProductos": "Ver productos",
+      "error": "No pudimos cargar esta marca.",
+      "errorProductos": "No pudimos cargar los productos de esta marca.",
+      "seoTitulo": "{{marca}}: productos y tiendas | HotClick",
+      "seoDescripcion": "Productos de la marca {{marca}} y las tiendas de HotClick donde se vende."
+    },
+    "listado": {
+      "titulo": "Productos",
+      "categoriasAria": "Categorías",
+      "todas": "Todas",
+      "filtrosAria": "Filtros del listado",
+      "activosAria": "Filtros activos",
+      "quitar": "Quitar filtro: {{filtro}}",
+      "limpiar": "Limpiar filtros",
+      "tienda": "Tienda",
+      "marca": "Marca",
+      "todasTiendas": "Todas las tiendas",
+      "todasMarcas": "Todas las marcas",
+      "precioAria": "Precio máximo",
+      "hasta": "Hasta {{precio}}",
+      "cantidad_one": "{{count}} producto",
+      "cantidad_other": "{{count}} productos",
+      "error": "No pudimos cargar los productos.",
+      "seoTitulo": "Productos en HotClick",
+      "seoDescripcion": "Productos de tiendas y marcas de Costa Rica. Filtrá por categoría, tienda, marca y precio."
     }
   }
 }

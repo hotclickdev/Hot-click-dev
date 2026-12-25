@@ -49,6 +49,9 @@ export default defineConfig({
           VITE_FF_CONTENIDO: 'true',
           VITE_FF_NAVEGACION_V2: process.env.E2E_FF_NAVEGACION_V2 ?? 'true',
           VITE_FF_FICHA_V2: process.env.E2E_FF_FICHA_V2 ?? 'true',
+          // Compra rápida: apagada por defecto; `E2E_FF_COMPRA_RAPIDA=true` para tests/compra-rapida.spec.ts.
+          VITE_FF_COMPRA_RAPIDA: process.env.E2E_FF_COMPRA_RAPIDA ?? 'false',
+          VITE_FF_ENCONTRAR_V3: process.env.E2E_FF_ENCONTRAR_V3 ?? 'false',
         },
         timeout: 120_000,
       }
