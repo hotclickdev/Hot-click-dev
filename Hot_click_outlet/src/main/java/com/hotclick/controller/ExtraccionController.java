@@ -91,7 +91,8 @@ public class ExtraccionController {
                 return ResponseEntity.badRequest().body(ResponseDTO.error("El archivo debe ser una imagen"));
             }
 
-            String base64 = Base64.getEncoder().encodeToString(imagen.getBytes());
+            String base64 = Base64.getEncoder().encodeToString(
+                com.hotclick.service.moderacion.ImagenSinMetadatos.limpiar(imagen.getBytes(), 1568, 0.85));
             ResultadoExtraccion resultado = extraccionService.extraer(base64, visionService);
 
             if (producto != null) {
@@ -169,7 +170,8 @@ public class ExtraccionController {
                 if (img.isEmpty()) continue;
                 String ct = img.getContentType();
                 if (ct == null || !ct.startsWith("image/")) continue;
-                base64List.add(Base64.getEncoder().encodeToString(img.getBytes()));
+                base64List.add(Base64.getEncoder().encodeToString(
+                    com.hotclick.service.moderacion.ImagenSinMetadatos.limpiar(img.getBytes(), 1568, 0.85)));
             }
 
             if (base64List.isEmpty())

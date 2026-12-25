@@ -268,6 +268,25 @@ class ShoppingAssistantImageSearchHandlerTest {
         verify(cuota, times(2)).devolver(AsistenteCuotaDiaria.Reserva.OK);
     }
 
+    @Test
+    @DisplayName("Buscar por foto: la foto sale a Vision sin EXIF/GPS")
+    void laFotoSaleSinExifNiGps() throws Exception {
+        GoogleVisionService vision = mock(GoogleVisionService.class);
+        GoogleVisionService.VisionResult resultado = new GoogleVisionService.VisionResult();
+        resultado.labelsFisicos.add("Chair");
+        when(vision.analizar(anyString())).thenReturn(resultado);
+        VectorSearchService vector = mock(VectorSearchService.class);
+        when(vector.buscarParaFoto(nullable(Long.class), anyString(), anyInt(), anyBoolean()))
+            .thenReturn(hallados(puntuado(1, "Silla", 0.1)));
+        byte[] jpeg = com.hotclick.service.moderacion.JpegConExifParaPruebas.jpeg(1200, 900);
+        new ShoppingAssistantImageSearchHandler(mock(ShoppingAssistantTenantGuard.class), vector, vision,
+            mock(ProductoCatalogQueries.class), cuotaLibre(), encargos)
+            .searchByImage(new MockMultipartFile("image", "f.jpg", "image/jpeg", jpeg), "hotclick", null);
+        org.mockito.ArgumentCaptor<String> b64 = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(vision).analizar(b64.capture());
+        assertThat(com.hotclick.service.moderacion.JpegConExifParaPruebas.limpioDeExifYGps(b64.getValue())).isTrue();
+    }
+
     private static AsistenteCuotaDiaria cuotaLibre() {
         AsistenteCuotaDiaria c = mock(AsistenteCuotaDiaria.class);
         when(c.reservar(any(), anyBoolean(), any())).thenReturn(AsistenteCuotaDiaria.Reserva.OK);

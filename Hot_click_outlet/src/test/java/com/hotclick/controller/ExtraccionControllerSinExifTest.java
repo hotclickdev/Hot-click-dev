@@ -1,0 +1,63 @@
+package com.hotclick.controller;
+
+import com.hotclick.security.CompanyScope;
+import com.hotclick.service.ExtraccionService;
+import com.hotclick.service.GoogleVisionService;
+import com.hotclick.service.moderacion.JpegConExifParaPruebas;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+
+/** Extracción (Vision + Claude): la foto sale sin EXIF/GPS; si no se puede leer, no sale nada. Sin IA real. */
+class ExtraccionControllerSinExifTest {
+
+    private final ExtraccionService servicio = mock(ExtraccionService.class);
+    private final ExtraccionController controller = new ExtraccionController();
+
+    ExtraccionControllerSinExifTest() {
+        ReflectionTestUtils.setField(controller, "extraccionService", servicio);
+        ReflectionTestUtils.setField(controller, "visionService", mock(GoogleVisionService.class));
+        ReflectionTestUtils.setField(controller, "companyScope", mock(CompanyScope.class));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void analizarEnviaLaFotoSinExif() throws Exception {
+        byte[] original = JpegConExifParaPruebas.jpeg(1200, 900);
+        controller.analizar(new MockMultipartFile("imagen", "f.jpg", "image/jpeg", original), null);
+        ArgumentCaptor<String> b64 = ArgumentCaptor.forClass(String.class);
+        verify(servicio).extraer(b64.capture(), any());
+        assertThat(JpegConExifParaPruebas.limpioDeExifYGps(b64.getValue())).isTrue();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void detallesProductoEnviaLasFotosSinExif() throws Exception {
+        byte[] original = JpegConExifParaPruebas.jpeg(1200, 900);
+        controller.detallesProducto(List.of(new MockMultipartFile("imagenes", "f.jpg", "image/jpeg", original)));
+        ArgumentCaptor<List<String>> lista = ArgumentCaptor.forClass(List.class);
+        verify(servicio).extraerDetallesProducto(lista.capture(), any());
+        assertThat(lista.getValue()).hasSize(1);
+        assertThat(JpegConExifParaPruebas.limpioDeExifYGps(lista.getValue().get(0))).isTrue();
+    }
+
+    @Test
+    void siNoSePuedeLeerNoSeEnviaElOriginal() throws Exception {
+        var r = controller.analizar(new MockMultipartFile("imagen", "f.jpg", "image/jpeg", "no es imagen".getBytes()), null);
+        assertThat(r.getStatusCode().is4xxClientError()).isTrue();
+        verify(servicio, never()).extraer(anyString(), any());
+        controller.detallesProducto(List.of(new MockMultipartFile("imagenes", "f.jpg", "image/jpeg", "no es imagen".getBytes())));
+        verify(servicio, never()).extraerDetallesProducto(anyList(), any());
+    }
+}
