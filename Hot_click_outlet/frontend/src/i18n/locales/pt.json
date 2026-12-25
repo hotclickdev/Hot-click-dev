@@ -2308,6 +2308,17 @@
         "titulo": "Em breve",
         "texto": "Este recurso está em desenvolvimento. Em breve você poderá usá-lo por aqui."
       },
+      "rutaNoEncontrada": {
+        "titulo": "Não encontramos esta tela",
+        "texto": "O endereço não existe ou mudou. Seus dados estão seguros: volte ao início do painel para continuar.",
+        "irInicio": "Ir para o início do painel",
+        "ayuda": "Ver ajuda"
+      },
+      "sinCategorias": {
+        "titulo": "Ainda não há categorias.",
+        "texto": "É preciso ter pelo menos uma para publicar um produto. Peça à equipe da HotClick para adicioná-la.",
+        "accion": "Falar com a HotClick"
+      },
       "reportes": {
         "masVendidos": "Mais vendidos",
         "sinVentas": "Ainda não há vendas para mostrar."
@@ -6213,5 +6224,8 @@
       "seoTitulo": "Produtos na HotClick",
       "seoDescripcion": "Produtos de lojas e marcas da Costa Rica. Filtre por categoria, loja, marca e preço."
     }
+  },
+  "facturaPedidosPanel": {
+    "recargoSoloPropietario": "O proprietário vê o valor da taxa adicional e o link de pagamento."
   }
 }

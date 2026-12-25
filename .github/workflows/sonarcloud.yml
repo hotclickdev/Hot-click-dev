@@ -7,6 +7,16 @@ on:
     branches: [ master ]
   workflow_dispatch:   # Permite correrlo manualmente desde GitHub
 
+permissions:
+  contents: read
+  pull-requests: read
+
+# Cancela la corrida vieja del mismo PR cuando llega un push nuevo (ahorra runners y cola).
+# En master (push) y workflow_dispatch cada corrida tiene su propio grupo: nunca se cancela.
+concurrency:
+  group: sonarcloud-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   sonarcloud:
     name: Escaneo SonarCloud

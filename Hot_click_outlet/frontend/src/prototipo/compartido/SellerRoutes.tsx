@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import SellerShell from './SellerShell'
+import { useSellerRuta } from './SellerPlanContext'
 import { rutasCajaRelativas } from '@/app/CajaShell'
 import { contenidoActivo } from '@/config/featureFlags'
 
@@ -34,6 +35,7 @@ const RecoleccionSellerPage = lazy(() => import('./RecoleccionSellerPage'))
 const EncargosSellerPage = lazy(() => import('./EncargosSellerPage'))
 const ContenidoListaPage = lazy(() => import('@/features/contenido/ContenidoListaPage'))
 const ContenidoFormPage = lazy(() => import('@/features/contenido/ContenidoFormPage'))
+const RutaNoEncontradaPage = lazy(() => import('./RutaNoEncontradaPage'))
 
 function SpinnerRuta() {
   return (
@@ -62,6 +64,7 @@ function page(Comp: ComponentType) {
  * Rutas compartidas PYME / Negocio Plus. `extra` cuelga Equipo o Sucursales.
  */
 export default function SellerRoutes({ extra }: { extra?: ReactNode }) {
+  const ruta = useSellerRuta()
   return (
     <Routes>
       <Route element={<SellerShell />}>
@@ -76,6 +79,7 @@ export default function SellerRoutes({ extra }: { extra?: ReactNode }) {
         <Route path="recoleccion" element={page(RecoleccionSellerPage)} />
         <Route path="encargos" element={page(EncargosSellerPage)} />
         {contenidoActivo() && <Route path="contenido" element={page(ContenidoListaPage)} />}
+        <Route path="*" element={<LazyPage><RutaNoEncontradaPage inicio={ruta()} ayuda={ruta('ayuda')} /></LazyPage>} />
       </Route>
       <Route path="login" element={<Navigate to="/login" replace />} />
       <Route path="registro" element={<Navigate to="/registro" replace />} />

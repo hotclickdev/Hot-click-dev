@@ -35,6 +35,7 @@ public class AuthTenantSwitchHandler {
     @Autowired private MiembroEmpresaRepository    miembroEmpresaRepository;
     @Autowired private EmpresaRepository           empresaRepository;
     @Autowired private AuthSupport                 authSupport;
+    @Autowired private AdminDosPasosPolicy         adminDosPasosPolicy;
 
     // P1-03: RolMembresia lee Usuario.roles (lazy); sin transacción daba LazyInitializationException.
     @org.springframework.transaction.annotation.Transactional
@@ -42,6 +43,10 @@ public class AuthTenantSwitchHandler {
                                             jakarta.servlet.http.HttpServletResponse response) {
         try {
             Usuario currentUser = authSupport.usuarioFromRequest(request);
+            // 2FA obligatorio para ADMIN (apagado por defecto): una sesión de comprador de un ADMIN sin segundo factor
+            // no obtiene acá un token de negocio ni un refresh nuevo.
+            var corte = adminDosPasosPolicy.cortarSiExige(currentUser, response, "cambiar-negocio");
+            if (corte != null) return corte;
             Long empresaId = Long.parseLong(body.get("empresaId").toString());
             // La membresía es la única fuente de verdad sobre pertenencia Y rol en
             // ESE negocio — currentUser.getRoles() es el rol global de la cuenta y
@@ -119,6 +124,8 @@ public class AuthTenantSwitchHandler {
                 return ResponseEntity.status(403).body(ResponseDTO.error("No tenés acceso a ese negocio"));
             Empresa empresa = empresaRepository.findById(empresaId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Negocio no encontrado"));
+            var corte = adminDosPasosPolicy.cortarSiExige(usuario, response, "seleccionar-empresa");
+            if (corte != null) return corte;
             // Generar JWT apuntando a la empresa seleccionada, con el rol QUE TIENE
             // en esa empresa (no el rol global de la cuenta)
             String rol          = RolMembresia.paraJwt(membresia, usuario);
