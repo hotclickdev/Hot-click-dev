@@ -125,12 +125,12 @@ class FacturaNegocioHttpTest extends BaseIntegrationTest {
     // ── matriz del negocio ──────────────────────────────────────────────────────────────────────────────────
 
     @Test
-    @DisplayName("GET: anónimo fuera; comprador 403; cajero, dueño e impersonación ven; ADMIN sin empresa 403")
+    @DisplayName("GET: anónimo fuera; comprador 403; dueño e impersonación ven; cajero y editor 403 (N-029); ADMIN sin empresa 403")
     void matrizLectura() throws Exception {
         var ruta = get("/api/empresa/facturas-hotclick");
         assertThat(st(get("/api/empresa/facturas-hotclick"), null)).isIn(401, 403);
         assertThat(st(get("/api/empresa/facturas-hotclick"), userToken)).isEqualTo(403);
-        assertThat(st(get("/api/empresa/facturas-hotclick"), tCajeroA)).isEqualTo(200);
+        assertThat(st(get("/api/empresa/facturas-hotclick"), tCajeroA)).isEqualTo(403);
         assertThat(st(get("/api/empresa/facturas-hotclick"), tDuenoA)).isEqualTo(200);
         assertThat(st(get("/api/empresa/facturas-hotclick"), tImpLectura)).isEqualTo(200);
         assertThat(st(ruta, adminToken)).isEqualTo(403);
