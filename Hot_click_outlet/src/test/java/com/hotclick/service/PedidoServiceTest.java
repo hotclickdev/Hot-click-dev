@@ -442,6 +442,18 @@ class PedidoServiceTest {
     }
 
     @Test
+    @DisplayName("N-030 (H-4): un pedido EN_TIENDA (autoservicio) tampoco recibe guía")
+    void asignarGuia_enTiendaSeRechaza() {
+        Pedido pedido = buildPedido(Constants.PEDIDO_PAGADO);
+        pedido.setMetodoEnvio("EN_TIENDA");
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+
+        assertThatThrownBy(() -> service.asignarGuia(1L, "RR123456789CR"))
+            .isInstanceOf(PedidoNoDespachableException.class);
+        verify(pedidoRepository, never()).save(any());
+    }
+
+    @Test
     @DisplayName("N-030: un envío a domicilio sí recibe guía")
     void asignarGuia_domicilioSigueFuncionando() {
         Pedido pedido = buildPedido(Constants.PEDIDO_PAGADO);

@@ -36,5 +36,7 @@ class EquipoServiceEliminaInexistenteTest {
         assertThatThrownBy(() -> equipo.eliminar(777L, 13L, 99L))
             .isInstanceOf(RecursoNoEncontradoException.class)
             .hasMessage("Miembro no encontrado en tu equipo");
+        // La búsqueda va filtrada por el negocio de la sesión: un id de otro negocio recorre el mismo camino.
+        org.mockito.Mockito.verify(mr).findByUsuarioIdAndEmpresaIdAndEstado(777L, 13L, 1);
     }
 }

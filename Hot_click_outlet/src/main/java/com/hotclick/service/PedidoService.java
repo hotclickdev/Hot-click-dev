@@ -409,7 +409,7 @@ public class PedidoService {
     /** N-030: la guía de Correos no aplica a un retiro en tienda (ni se notifica al cliente con ella). */
     static void verificarSinRetiroEnTienda(Pedido pedido) {
         String metodo = pedido.getMetodoEnvio() == null ? "" : pedido.getMetodoEnvio().trim().toUpperCase(Locale.ROOT);
-        if (Constants.ENVIO_RETIRO.equals(metodo) || "RETIRO".equals(metodo)) {
+        if (Constants.ENVIO_RETIRO.equals(metodo) || "RETIRO".equals(metodo) || "EN_TIENDA".equals(metodo)) {
             throw new PedidoNoDespachableException(MENSAJE_RETIRO_SIN_GUIA);
         }
     }
