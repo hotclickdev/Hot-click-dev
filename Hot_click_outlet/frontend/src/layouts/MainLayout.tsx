@@ -18,7 +18,7 @@ import {
   espacioReservadoMovil,
   whatsappOculto,
 } from '@/components/ui/flotantes/flotantesHelpers'
-import SearchPanel from '@/components/ui/SearchPanel'
+import SearchPanelDiferido from '@/components/ui/SearchPanelDiferido'
 import ExitIntentModal from '@/components/ui/ExitIntentModal'
 import ReturnVisitorBanner from '@/components/ui/ReturnVisitorBanner'
 
@@ -124,7 +124,7 @@ export default function MainLayout(props: MainLayoutProps) {
       )}
       <EspacioFlotante px={espacio} />
       {barraInferior && <BarraInferior />}
-      <SearchPanel />
+      <SearchPanelDiferido />
       <ExitIntentModal />
     </div>
   )

@@ -42,7 +42,7 @@ jobs:
         run: sudo apt-get install -y maven --quiet
 
       - name: Setup Node 22
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '22'
 
@@ -67,13 +67,13 @@ jobs:
 
       - name: Setup pnpm
         if: steps.scope.outputs.fe == 'true'
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           version: 11.1.2
 
       - name: Node cache pnpm
         if: steps.scope.outputs.fe == 'true'
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '22'
           cache: 'pnpm'

@@ -162,8 +162,29 @@ export async function publicarProductoVendedor(datos: DatosProductoVendedor): Pr
   return resultadoPublicacion(await productService.create(cuerpoAltaProductoVendedor(datos)))
 }
 
-export async function guardarProductoVendedor(id: string, datos: DatosProductoVendedor) {
-  await productService.update(id, cuerpoProductoVendedor(datos))
+/**
+ * Cuerpo de la EDICIÓN. El servidor solo toca el stock si llega `stockBase` (el stock con que se abrió el
+ * formulario) y aplica `stockActual - stockBase` como ajuste relativo. Por eso:
+ * - con stock visible (no personalizado) mandamos el stock tal cual lo escribió el negocio (0 se conserva, sin
+ *   pasarlo por `stockAlPublicar`) y el stock cargado como `stockBase`;
+ * - en personalizados (stock oculto) o sin stock cargado/valor válido no mandamos `stockBase`: la edición no toca el stock.
+ */
+export function cuerpoEdicionProductoVendedor(datos: DatosProductoVendedor, stockCargado?: number | null) {
+  const cuerpo = cuerpoProductoVendedor(datos)
+  const nuevo = datos.stock.trim() === '' ? Number.NaN : Number(datos.stock)
+  const puedeAjustar =
+    datos.esPersonalizado !== true &&
+    stockCargado != null &&
+    Number.isFinite(Number(stockCargado)) &&
+    Number.isInteger(nuevo) &&
+    nuevo >= 0
+  if (!puedeAjustar) return cuerpo
+  return { ...cuerpo, stockActual: nuevo, stockBase: Math.max(0, Math.trunc(Number(stockCargado))) }
+}
+
+/** `stockCargado`: el stock que trajo el servidor al abrir el formulario (base del ajuste relativo). */
+export async function guardarProductoVendedor(id: string, datos: DatosProductoVendedor, stockCargado?: number | null) {
+  await productService.update(id, cuerpoEdicionProductoVendedor(datos, stockCargado))
 }
 
 export async function borrarProductoVendedor(id: string) {

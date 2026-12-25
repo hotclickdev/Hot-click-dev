@@ -24,7 +24,6 @@ final class SecurityControllerHelpers {
     }
 
     static String csv(String v) {
-        if (v == null) return "";
-        return "\"" + v.replace("\"", "\"\"") + "\"";
+        return com.hotclick.utils.CsvSeguro.celda(v);
     }
 }

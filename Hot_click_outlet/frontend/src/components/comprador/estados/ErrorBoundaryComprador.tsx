@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
-import * as Sentry from '@sentry/react'
+import { capturarExcepcion } from '@/utils/sentryDiferido'
 import PantallaFalloServidor from './PantallaFalloServidor'
 import { crearReferenciaError } from './falloServidorHelpers'
 import { esSinConexion } from './conexionHelpers'
@@ -33,7 +33,7 @@ export default class ErrorBoundaryComprador extends Component<Props, Estado> {
   componentDidCatch(error: Error, info: ErrorInfo) {
     // Sin red no es un fallo nuestro: no se reporta.
     if (esSinConexion(error)) return
-    Sentry.captureException(error, {
+    capturarExcepcion(error, {
       tags: { referencia: this.state.referencia ?? 'sin-referencia' },
       extra: { componentStack: info.componentStack?.slice(0, 300) },
     })

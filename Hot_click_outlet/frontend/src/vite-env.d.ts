@@ -23,6 +23,12 @@ interface ImportMetaEnv {
   readonly VITE_FF_COPILOTO_NEGOCIO?: string
   /** «Encontrar» (buscador fijo, atajos, Tiendas, marca y listado único): solo el valor exacto 'true' lo enciende. */
   readonly VITE_FF_ENCONTRAR_V3?: string
+  /** Etiquetas de producto con código de barras (panel del negocio): solo el valor exacto 'true' las enciende. */
+  readonly VITE_FF_ETIQUETAS?: string
+  /** Paquetes de inventario en la consola de plataforma: solo el valor exacto 'true' los enciende. */
+  readonly VITE_FF_PAQUETES_INVENTARIO?: string
+  /** Importar productos desde CSV/Excel en el panel del vendedor: solo el valor exacto 'true' lo enciende. */
+  readonly VITE_FF_IMPORTAR_PRODUCTOS?: string
 }
 
 interface Window {
@@ -33,3 +39,6 @@ interface Window {
 interface ImportMeta {
   readonly env: ImportMetaEnv
 }
+
+/** Mismo `es.json` como módulo aparte (ver `i18n/textosEsResto.ts`). */
+declare module '*.json?resto'

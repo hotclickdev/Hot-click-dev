@@ -5,6 +5,8 @@ public enum SecurityEventType {
     LOGIN_SUCCESS,
     LOGIN_FAILED,
     LOGIN_BLOCKED,
+    // ADMIN o staff sin segundo factor con 2FA obligatorio encendido: recibió sesión de comprador, no ADMIN.
+    LOGIN_DEGRADADO_ADMIN_SIN_2FA,
     LOGOUT,
     // ── Contraseña ────────────────────────────────────────────────────────────
     PASSWORD_RESET_REQUEST,

@@ -72,6 +72,7 @@ public class PosVentaService {
     public Pedido crearVenta(PosVentaDTO dto, Long usuarioId, Long empresaId, String correo) {
         // Tope y cantidades se validan ANTES de leer la base (fail-fast, sin consultas con 51+ líneas).
         exigirCantidadesValidas(dto);
+        exigirMetodoPagoPresente(dto.getMetodoPago());
         Usuario cliente = resolverCliente(dto.getClienteId(), empresaId);
         Empresa empresa = empresaRepository.findById(empresaId)
             .orElseThrow(() -> new RecursoNoEncontradoException("Empresa no encontrada"));
@@ -127,6 +128,15 @@ public class PosVentaService {
      * Fail-closed (#221): la venta directa de caja nace ENTREGADO, así que solo admite cobros en mano
      * (EFECTIVO). SINPE (G1: solo se confirma por pasarela), tarjeta y cualquier otra van por el QR del POS.
      */
+    static final String MSG_METODO_REQUERIDO = "Indicá el método de pago de la venta (en caja directa: EFECTIVO).";
+
+    /** N-057: sin método de pago la venta se rechaza (400); antes se registraba como EFECTIVO en silencio. */
+    static void exigirMetodoPagoPresente(String metodoPago) {
+        if (metodoPago == null || metodoPago.isBlank()) {
+            throw new IllegalArgumentException(MSG_METODO_REQUERIDO);
+        }
+    }
+
     static void exigirMetodoSinPasarela(String metodoPago) {
         if (!com.hotclick.service.VentaService.esMetodoSinPasarela(metodoPago)) {
             throw new IllegalArgumentException("En caja directa solo se registra EFECTIVO; "

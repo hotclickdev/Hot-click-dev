@@ -20,9 +20,9 @@ const ESTILOS: Record<ChipVariante, string> = {
   seleccionado: 'border-hc-blue-600 bg-hc-blue-600 text-hc-n-0',
 }
 
-/** Chip de categoría, de consulta sugerida al asistente o de filtro activo (Figma `5:44`, `28:1318`). */
+/** Chip de categoría, de consulta sugerida al asistente o de filtro activo (Figma `5:44`, `28:1318`). En móvil mide 44 px de alto (objetivo táctil). */
 export default function Chip({ texto, variante = 'categoria', to, onClick, className = '', presionado }: ChipProps) {
-  const clases = `hc-press hc-pop flex shrink-0 items-center gap-[6px] whitespace-nowrap rounded-full border px-[14px] py-2 text-[13px] font-medium leading-[normal] ${ESTILOS[variante]} ${className}`
+  const clases = `hc-press hc-pop flex min-h-11 shrink-0 items-center gap-[6px] whitespace-nowrap rounded-full border px-[14px] py-2 text-[13px] font-medium leading-[normal] lg:min-h-0 ${ESTILOS[variante]} ${className}`
   const contenido = (
     <>
       {variante === 'asistente' && <IconoFigma src={ICONOS_COMPRADOR.chipAsistente} size={14} />}
