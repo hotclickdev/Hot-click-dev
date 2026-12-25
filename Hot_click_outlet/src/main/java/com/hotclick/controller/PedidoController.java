@@ -333,8 +333,15 @@ public class PedidoController {
 
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")
-    public ResponseEntity<ResponseDTO> listarTodos() {
+    public ResponseEntity<ResponseDTO> listarTodos(@RequestParam(required = false) Integer page,
+                                                   @RequestParam(required = false) Integer size) {
         try {
+            if (page != null || size != null) {
+                // Con page/size: página + total (content, totalElements...). Sin ellos: lista de siempre con tope.
+                Long empresaId = companyScope.requireEmpresaIdOrAdmin();
+                var pagina = pedidoService.paginaConDetalles(empresaId, page != null ? page : 0, size != null ? size : 20);
+                return ResponseEntity.ok(ResponseDTO.success("Pedidos", pagina));
+            }
             return ResponseEntity.ok(ResponseDTO.success("Pedidos", listarConDetalles()));
         } catch (com.hotclick.exception.TenantAccessDeniedException e) {
             throw e;

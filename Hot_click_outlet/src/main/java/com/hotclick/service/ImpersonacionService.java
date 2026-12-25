@@ -34,12 +34,19 @@ public class ImpersonacionService {
     @Autowired private JwtUtil jwtUtil;
     @Autowired private CompanyScope companyScope;
     @Autowired private TokenRevocadoService tokenRevocadoService;
+    @Autowired private com.hotclick.service.auth.AdminDosPasosPolicy adminDosPasosPolicy;
 
     /** Largo mínimo del motivo para habilitar escritura en soporte. */
     public static final int MOTIVO_ESCRITURA_MIN = 15;
 
-    @Transactional
+    // noRollbackFor: el corte lanza después de revocar el refresh; sin esto el rollback deshace la revocación.
+    @Transactional(noRollbackFor = TenantAccessDeniedException.class)
     public Map<String, Object> iniciar(Long empresaId) {
+        // 2FA obligatorio para ADMIN (apagado por defecto): una sesión ADMIN emitida sin segundo factor no abre la
+        // vista de soporte (su token viviría más que el access token); se revoca su refresh y debe volver a entrar.
+        if (adminDosPasosPolicy.cortarSiExige(companyScope.getCurrentUser(), null, "impersonacion") != null) {
+            throw new TenantAccessDeniedException("Volvé a iniciar sesión para usar la vista de soporte");
+        }
         Empresa empresa = empresaRepository.findById(empresaId)
             .orElseThrow(() -> new RecursoNoEncontradoException("Empresa no encontrada"));
 

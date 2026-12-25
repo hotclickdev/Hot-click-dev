@@ -4,6 +4,7 @@ import com.hotclick.controller.producto.ProductoCatalogHandler;
 import com.hotclick.controller.producto.ProductoWriteHandler;
 import com.hotclick.dto.ProductoRequestDTO;
 import com.hotclick.dto.ResponseDTO;
+import com.hotclick.service.producto.CatalogoFiltros;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,11 +28,23 @@ public class ProductoController {
     @Autowired private ProductoCatalogHandler catalogHandler;
     @Autowired private ProductoWriteHandler   writeHandler;
 
+    /**
+     * Catálogo público paginado (hasta 50 por página). Con solo {@code page}, {@code size} y {@code categoria} responde
+     * como siempre; el resto es opcional: {@code marcaId}, {@code tienda} (slug), {@code max} (colones),
+     * {@code sort} (disponibles, featured, price_asc, price_desc, name) y {@code agrupar} (una fila por grupo de variantes).
+     */
     @GetMapping
     public ResponseEntity<ResponseDTO> listarProductos(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
-            @RequestParam(required = false) String categoria) {
+            @RequestParam(required = false) String categoria,
+            @RequestParam(required = false) Long marcaId,
+            @RequestParam(required = false) String tienda,
+            @RequestParam(required = false) Integer max,
+            @RequestParam(required = false) String sort,
+            @RequestParam(defaultValue = "false") boolean agrupar) {
+        var filtros = new CatalogoFiltros(null, marcaId, tienda, max, CatalogoFiltros.Orden.desde(sort), agrupar);
+        if (!filtros.soloCatalogoBase()) return catalogHandler.listarFiltrados(categoria, filtros, page, size);
         if (categoria != null) return catalogHandler.listarPorCategoria(categoria, page, size);
         return catalogHandler.listarProductos(page, size);
     }
@@ -155,7 +168,8 @@ public class ProductoController {
     @PostMapping("/bulk")
     public ResponseEntity<ResponseDTO> importarBulk(
             @RequestBody @Size(max = MAX_BULK_IMPORT, message = "El bulk acepta entre 1 y 200 productos por lote")
-            List<@Valid ProductoRequestDTO> dtos) {
+            List<ProductoRequestDTO> dtos) {
+        // Sin @Valid por elemento: cada fila se valida en el servicio y una mala no rechaza el lote.
         return writeHandler.importarBulk(dtos);
     }
 

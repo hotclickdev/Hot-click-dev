@@ -1,0 +1,1 @@
+var e=/^[\s\u00A0\uFEFF\u200B-\u200D]*[=+\-@\uFF1D\t\r]/,t=/^[-+]?\d+(\.\d+)?$/;function n(n){return typeof n!=`string`||!e.test(n)||t.test(n)?n:`'${n}`}export{n as t};

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { facturaPedidoService, resumenFacturaPedidos, type ObligacionNegocio, type ResumenFacturaPedidos } from '@/services/facturaPedidoService'
 import { etiquetaEstadoPedido, textoPlazo, tonoEstadoPedido } from '@/utils/facturaPedido'
 import { formatPrice } from '@/utils/format'
@@ -11,7 +12,8 @@ function mensajeDe(err: unknown, porDefecto: string): string {
   return (err as { response?: { data?: { message?: string } } })?.response?.data?.message ?? porDefecto
 }
 
-function Fila({ o, onSubido }: Readonly<{ o: ObligacionNegocio; onSubido: () => void }>) {
+export function Fila({ o, onSubido }: Readonly<{ o: ObligacionNegocio; onSubido: () => void }>) {
+  const { t } = useTranslation()
   const input = useRef<HTMLInputElement>(null)
   const [subiendo, setSubiendo] = useState(false)
   const [mensaje, setMensaje] = useState<string | null>(null)
@@ -52,10 +54,16 @@ function Fila({ o, onSubido }: Readonly<{ o: ObligacionNegocio; onSubido: () => 
       )}
       {(o.estado === 'VENCIDA_RECARGO_POR_PAGAR' || o.estado === 'SUSPENDIDA') && (
         <div className="flex flex-col gap-2 text-sm text-hc-n-900">
-          <p>Pasó el plazo para subir la factura. El recargo es de <strong>{formatPrice(o.recargoCrc ?? 0)}</strong> (13 % del pedido).</p>
-          {o.enlaceUrl?.startsWith('https://')
-            ? <a className={BOTON} href={o.enlaceUrl} target="_blank" rel="noopener noreferrer">Pagar {formatPrice(o.enlaceMontoCrc ?? o.recargoCrc ?? 0)}</a>
-            : <p className="text-hc-n-600">Estamos generando tu enlace de pago. Aparece acá y en tu panel en cuanto esté listo.</p>}
+          {o.recargoCrc == null ? (
+            <p>Pasó el plazo para subir la factura. {t('facturaPedidosPanel.recargoSoloPropietario')}</p>
+          ) : (
+            <>
+              <p>Pasó el plazo para subir la factura. El recargo es de <strong>{formatPrice(o.recargoCrc)}</strong> (13 % del pedido).</p>
+              {o.enlaceUrl?.startsWith('https://')
+                ? <a className={BOTON} href={o.enlaceUrl} target="_blank" rel="noopener noreferrer">Pagar {formatPrice(o.enlaceMontoCrc ?? o.recargoCrc)}</a>
+                : <p className="text-hc-n-600">Estamos generando tu enlace de pago. Aparece acá y en tu panel en cuanto esté listo.</p>}
+            </>
+          )}
         </div>
       )}
       {o.puedeSubirXml && (

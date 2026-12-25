@@ -8,6 +8,7 @@ import com.hotclick.repository.ProductoRepository;
 import com.hotclick.security.CompanyScope;
 import com.hotclick.service.ProductoService;
 import com.hotclick.service.StockService;
+import com.hotclick.service.producto.CatalogoFiltros;
 import com.hotclick.service.producto.ProductoAccessGuard;
 import com.hotclick.service.catalogo.ChatSearchTerms;
 import com.hotclick.utils.Constants;
@@ -68,6 +69,26 @@ public class ProductoCatalogHandler {
             .map(c -> ResponseEntity.ok(ResponseDTO.success("Productos de la categoría",
                 productoService.listarPorCategoria(c.id(), pageable))))
             .orElseGet(() -> ResponseEntity.status(404).body(ResponseDTO.error("Categoría no encontrada")));
+    }
+
+    /**
+     * Página del catálogo público con filtros y orden en el servidor. La categoría llega por slug (inexistente = 404);
+     * el resto viene en {@code filtros}. Página y tamaño fuera de rango se sanean, no dan error.
+     */
+    public ResponseEntity<ResponseDTO> listarFiltrados(String categoria, CatalogoFiltros filtros, int page, int size) {
+        CatalogoFiltros completos = filtros;
+        if (categoria != null) {
+            var encontrada = categoriaPublica.resumen(categoria);
+            if (encontrada.isEmpty()) {
+                return ResponseEntity.status(404).body(ResponseDTO.error("Categoría no encontrada"));
+            }
+            completos = new CatalogoFiltros(encontrada.get().id(), filtros.marcaId(), filtros.tienda(),
+                filtros.precioMax(), filtros.orden(), filtros.agruparVariantes());
+        }
+        var pageable = PageRequest.of(Math.clamp(page, 0, MAX_PAGE_PUBLIC), tamanoPagina(size));
+        // tenant-global-ok: catálogo público filtrado (visible_catalogo + negocio ACTIVO y visible)
+        return ResponseEntity.ok(ResponseDTO.success("Productos obtenidos",
+            productoService.listarFiltrados(completos, pageable)));
     }
 
     public ResponseEntity<ResponseDTO> listarTodosAdmin(int page, int size) {

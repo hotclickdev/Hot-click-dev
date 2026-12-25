@@ -120,14 +120,14 @@ class IDORCrosstenantAttackTest extends BaseIntegrationTest {
             .andExpect(status().isNotFound());
     }
 
-    // ── IDOR-04: EmprendedorA elimina miembro de EmpresaB → 403 ─────────────
+    // ── IDOR-04: EmprendedorA elimina miembro de EmpresaB → 404 (N-058) ─────────────
 
     @Test
-    @DisplayName("IDOR-04 | CRÍTICO — EmprendedorA DELETE /equipo/{memberB} → 403 (no pertenece al equipo)")
-    void emprendedorA_eliminarMiembroB_retorna403() throws Exception {
+    @DisplayName("IDOR-04 | CRÍTICO — EmprendedorA DELETE /equipo/{memberB} → 404 (no pertenece al equipo, mismo código que un id inexistente)")
+    void emprendedorA_eliminarMiembroB_retorna404() throws Exception {
         mockMvc.perform(delete("/api/empresa/equipo/" + miembroB.getId())
                 .header("Authorization", tokenA))
-            .andExpect(status().isForbidden());
+            .andExpect(status().isNotFound());
 
         // La membresía de miembroB en empresaB sigue activa
         assertThat(miembroEmpresaRepository

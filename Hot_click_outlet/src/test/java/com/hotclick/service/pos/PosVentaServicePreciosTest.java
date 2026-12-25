@@ -140,6 +140,7 @@ class PosVentaServicePreciosTest {
         when(companyScope.isAdminIT()).thenReturn(false);
 
         PosVentaDTO dto = new PosVentaDTO();
+        dto.setMetodoPago("EFECTIVO");
         dto.setDescuentoGlobal(1000);
         PosVentaDTO.Item item = new PosVentaDTO.Item();
         item.setProductoId(10L);
