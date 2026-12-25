@@ -2298,7 +2298,8 @@
           "plan": "Seu plano",
           "equipo": "Minha equipe",
           "sucursales": "Minhas filiais",
-          "cerrarSesion": "Sair da conta"
+          "cerrarSesion": "Sair da conta",
+          "etiquetas": "Etiquetas e códigos de barras"
         }
       },
       "pedido": {
@@ -2326,6 +2327,41 @@
       "telegram": {
         "qrAlt": "Código QR para abrir o bot do Telegram",
         "yaVincule": "Já vinculei"
+      },
+      "etiquetas": {
+        "titulo": "Etiquetas de produto",
+        "subtitulo": "Escolha produtos, quantas etiquetas quer de cada um e imprima com o código de barras.",
+        "tamano": "Tamanho da etiqueta",
+        "tamanos": {
+          "rollo50x25": "Rolo 50 × 25 mm",
+          "rollo60x40": "Rolo 60 × 40 mm",
+          "rollo100x50": "Rolo 100 × 50 mm",
+          "carta_3x10": "Folha carta, 3 × 10 (66,7 × 25,4 mm)",
+          "a4_3x8": "Folha A4, 3 × 8 (70 × 37 mm)"
+        },
+        "codigoLargo": "O código é longo demais para este tamanho e o leitor pode não conseguir ler. Escolha uma etiqueta mais larga.",
+        "buscar": "Buscar produto",
+        "buscarPlaceholder": "Nome, SKU ou código",
+        "seleccionarTodos": "Selecionar todos",
+        "quitarSeleccion": "Limpar seleção",
+        "seleccionar": "Selecionar {{nombre}}",
+        "cantidad": "Quantidade de etiquetas de {{nombre}}",
+        "sinCodigo": "Sem código de barras nem SKU que possa ser impresso: não é possível etiquetar.",
+        "usaSku": "Usa o SKU",
+        "usaBarcode": "Usa o código de barras",
+        "cargando": "Carregando produtos…",
+        "error": "Não foi possível carregar o catálogo. Tente novamente.",
+        "reintentar": "Tentar de novo",
+        "vacio": "Você ainda não tem produtos para etiquetar.",
+        "sinResultados": "Nenhum produto corresponde à busca.",
+        "vistaPrevia": "Pré-visualização",
+        "sinSeleccion": "Selecione pelo menos um produto para ver a pré-visualização.",
+        "total": "Total de etiquetas: {{count}}",
+        "tope": "No máximo {{max}} etiquetas são impressas por vez; as demais ficam de fora.",
+        "imprimir": "Imprimir ou salvar PDF",
+        "ayudaImprimir": "Na janela de impressão escolha sua impressora ou \"Salvar como PDF\". Use escala de 100% e sem margens.",
+        "etiquetaAria": "Etiqueta de {{nombre}}, código {{codigo}}",
+        "barrasAria": "Código de barras {{codigo}}"
       }
     }
   },
@@ -2694,7 +2730,12 @@
       "errorAccion": "Não foi possível salvar a alteração.",
       "vacio": "Não há pedidos nesta lista.",
       "filtro": "Filtrar pedidos",
-      "filtros": { "nuevo": "Novos", "gestion": "Em andamento", "resuelto": "Resolvidos", "todos": "Todos" },
+      "filtros": {
+        "nuevo": "Novos",
+        "gestion": "Em andamento",
+        "resuelto": "Resolvidos",
+        "todos": "Todos"
+      },
       "estados": {
         "PENDIENTE": "Novo",
         "EN_BUSQUEDA": "Em andamento",
@@ -5489,7 +5530,10 @@
     "plan": "Plano",
     "canal": "Canal",
     "tasa": "Taxa",
-    "canales": { "CAJA": "Caixa", "RETIRO": "Retirada na loja" },
+    "canales": {
+      "CAJA": "Caixa",
+      "RETIRO": "Retirada na loja"
+    },
     "vacio": "Não há vendas em dinheiro registradas neste mês.",
     "error": "Não foi possível carregar a análise."
   },
@@ -6069,7 +6113,8 @@
       "reglas": "Regras",
       "control": "Controle",
       "acceso": "Acesso",
-      "ia": "IA"
+      "ia": "IA",
+      "paquetes": "Pacotes de inventário"
     },
     "cuenta": {
       "rol": "Administrador",
@@ -6227,5 +6272,253 @@
   },
   "facturaPedidosPanel": {
     "recargoSoloPropietario": "O proprietário vê o valor da taxa adicional e o link de pagamento."
+  },
+  "paquetesInventario": {
+    "titulo": "Pacotes de inventário",
+    "descripcion": "Lotes de produtos que são digitalizados para um negócio. Crie o pacote, adicione as linhas e feche-o quando estiver pronto.",
+    "nuevo": "Novo pacote",
+    "filtroEtiqueta": "Filtrar pacotes por estado",
+    "filtros": {
+      "todos": "Todos",
+      "ABIERTO": "Abertos",
+      "CERRADO": "Fechados",
+      "ASIGNADO": "Atribuídos"
+    },
+    "estados": {
+      "ABIERTO": "Aberto",
+      "CERRADO": "Fechado",
+      "ASIGNADO": "Atribuído"
+    },
+    "lista": {
+      "error": "Não conseguimos carregar os pacotes.",
+      "reintentar": "Tentar de novo",
+      "vacio": "Ainda não há pacotes. Crie o primeiro com «Novo pacote».",
+      "vacioFiltro": "Não há pacotes com esse estado.",
+      "caption": "Pacotes de inventário",
+      "codigo": "Código",
+      "destino": "Negócio",
+      "estado": "Estado",
+      "lineas": "Linhas",
+      "acciones": "Ações",
+      "sinDestino": "Sem negócio",
+      "ver": "Ver",
+      "verDe": "Ver o pacote {{codigo}}"
+    },
+    "crear": {
+      "titulo": "Novo pacote",
+      "detalle": "Informe o negócio ou um nome temporário até a atribuição.",
+      "nombreTemporal": "Nome temporário do negócio",
+      "empresaId": "Número do negócio (opcional)",
+      "empresaAyuda": "Se já existe na HotClick, informe o número. Se não, use o nome temporário.",
+      "notas": "Notas",
+      "guardar": "Criar pacote",
+      "guardando": "Salvando…",
+      "cancelar": "Cancelar",
+      "errorServidor": "Não conseguimos salvar. Tente de novo.",
+      "errores": {
+        "destino": "Informe o número do negócio ou um nome temporário.",
+        "empresaId": "O número do negócio deve ser um inteiro positivo.",
+        "nombreLargo": "O nome temporário aceita até 200 caracteres.",
+        "notasLargas": "As notas aceitam até 2000 caracteres."
+      }
+    },
+    "detalle": {
+      "titulo": "Pacote {{codigo}}",
+      "tituloCargando": "Pacote",
+      "error": "Não conseguimos carregar o pacote.",
+      "errorAccion": "Não conseguimos concluir a ação. Tente de novo.",
+      "cerrar": "Fechar pacote",
+      "reabrir": "Reabrir pacote",
+      "ayudaAbierto": "Aberto: é possível adicionar, editar e remover linhas.",
+      "ayudaCerrado": "Fechado: as linhas não são editadas. Reabra para fazer alterações.",
+      "ayudaAsignado": "Atribuído a um negócio: já não pode ser alterado.",
+      "resumen": "Resumo do pacote",
+      "stockTotal": "Estoque total",
+      "stockNota": "Soma das linhas",
+      "lineas": "Linhas",
+      "conflictos_one": "{{count}} em conflito",
+      "conflictos_other": "{{count}} em conflito",
+      "valorVenta": "Valor de venda",
+      "sinLineas": "Este pacote ainda não tem linhas.",
+      "listaLineas": "Linhas do pacote"
+    },
+    "linea": {
+      "agregar": "Adicionar linha",
+      "editar": "Editar",
+      "editarDe": "Editar {{nombre}}",
+      "quitar": "Remover",
+      "quitarDe": "Remover {{nombre}}",
+      "confirmarQuitar": "Remover «{{nombre}}» do pacote?",
+      "siQuitar": "Sim, remover",
+      "guardar": "Salvar linha",
+      "nombre": "Nome do produto",
+      "barcode": "Código de barras",
+      "compra": "Preço de compra",
+      "venta": "Preço de venda",
+      "stock": "Estoque",
+      "unidades": "un.",
+      "conflicto": "Em conflito",
+      "errores": {
+        "nombre": "O nome é obrigatório.",
+        "nombreLargo": "O nome aceita até 200 caracteres.",
+        "precioCompra": "O preço de compra deve ser um inteiro de 0 ou mais.",
+        "precioVenta": "O preço de venda deve ser um inteiro de 1 ou mais.",
+        "stock": "O estoque deve ser um inteiro de 0 ou mais.",
+        "barcodeLargo": "O código de barras aceita até 50 caracteres.",
+        "skuLargo": "O SKU aceita até 50 caracteres."
+      }
+    }
+  },
+  "importarProductos": {
+    "entrada": "Importar produtos (CSV ou Excel)",
+    "titulo": "Importar produtos",
+    "subtitulo": "Adicione muitos produtos de uma vez com um arquivo CSV ou Excel.",
+    "volver": "Voltar para Meus Produtos",
+    "otroArchivo": "Escolher outro arquivo",
+    "reintentar": "Tentar de novo",
+    "errorCategorias": "Não foi possível carregar as categorias. Sem elas não dá para importar.",
+    "pasosAria": "Etapas da importação",
+    "pasos": {
+      "archivo": "Arquivo",
+      "columnas": "Colunas",
+      "revisar": "Revisar",
+      "resultado": "Importar"
+    },
+    "campos": {
+      "nombre": "Nome",
+      "precio": "Preço",
+      "stock": "Estoque",
+      "sku": "SKU",
+      "barcode": "Código de barras",
+      "categoria": "Categoria",
+      "descripcion": "Descrição"
+    },
+    "plantilla": {
+      "titulo": "Modelo",
+      "ayuda": "Se você não tem um arquivo, comece com o modelo. Ele traz uma linha de exemplo que não é importada.",
+      "excel": "Baixar modelo Excel",
+      "csv": "Baixar modelo CSV",
+      "error": "Não foi possível criar o modelo. Tente o de CSV.",
+      "archivo": "modelo-produtos",
+      "ejemploNombre": "Exemplo: Camiseta azul tamanho M",
+      "ejemploDescripcion": "Algodão, manga curta"
+    },
+    "archivo": {
+      "titulo": "Seu arquivo",
+      "ayuda": "CSV ou Excel (.xlsx), até {{mb}} MB e {{filas}} produtos. A primeira linha deve ter os nomes das colunas.",
+      "elegir": "Escolher arquivo",
+      "leyendo": "Lendo o arquivo…",
+      "errores": {
+        "tipo": "Esse tipo de arquivo não serve. Use um .csv ou um .xlsx.",
+        "pesado": "O arquivo tem mais de {{mb}} MB. Divida em partes.",
+        "vacio": "O arquivo está vazio.",
+        "sinFilas": "O arquivo tem cabeçalhos, mas nenhum produto.",
+        "muchasFilas": "O arquivo tem mais de {{filas}} produtos. Divida em partes.",
+        "comillas": "Há uma aspa (\") sem fechar no arquivo. Corrija e tente de novo.",
+        "ilegible": "Não foi possível ler o arquivo. Abra no Excel, salve de novo e tente outra vez."
+      }
+    },
+    "columnas": {
+      "titulo": "Confira as colunas",
+      "ayuda": "Sugerimos qual coluna do seu arquivo vai com cada dado. Mude as que não estiverem certas.",
+      "obligatorio": "obrigatório",
+      "ninguna": "Não importar",
+      "sinNombre": "Coluna {{numero}} (sem nome)",
+      "avisoSku": "O HotClick dá um SKU próprio a cada produto. O do seu arquivo só serve para achar repetidos e não é salvo.",
+      "categoriaDefecto": "Categoria para as linhas sem uma categoria válida",
+      "categoriaNinguna": "Nenhuma (essas linhas ficam com erro)",
+      "categoriaAyuda": "Cada produto precisa de uma categoria que já exista no HotClick.",
+      "faltan": "Falta escolher a coluna de: {{campos}}.",
+      "faltaCategoria": "Escolha uma coluna de categoria ou uma categoria para todas as linhas.",
+      "seguir": "Revisar produtos"
+    },
+    "revisar": {
+      "titulo": "Revise antes de importar",
+      "listas_one": "{{count}} produto pronto para importar.",
+      "listas_other": "{{count}} produtos prontos para importar.",
+      "conErrores_one": "{{count}} linha tem erros e não será importada.",
+      "conErrores_other": "{{count}} linhas têm erros e não serão importadas.",
+      "filtrar": "Filtrar linhas",
+      "filtros": {
+        "todas": "Todas",
+        "errores": "Com erros",
+        "avisos": "Com avisos"
+      },
+      "tabla": "Prévia dos produtos",
+      "fila": "Linha",
+      "estado": "Situação",
+      "lista": "Pronta",
+      "sinFilas": "Não há linhas neste filtro.",
+      "paginas": "Páginas da prévia",
+      "pagina": "Página {{pagina}} de {{total}}",
+      "anterior": "Anterior",
+      "siguiente": "Próxima",
+      "publicar": "Publicar na minha loja ao importar",
+      "publicarAyuda": "São importados sem foto: você pode adicionar depois em cada produto. Se não marcar, ficam pausados.",
+      "volver": "Voltar para colunas",
+      "importar_one": "Importar {{count}} produto",
+      "importar_other": "Importar {{count}} produtos"
+    },
+    "problemas": {
+      "nombreVacio": "Falta o nome.",
+      "filaEjemplo": "É a linha de exemplo do modelo.",
+      "nombreCorto": "O nome precisa de pelo menos 2 letras.",
+      "nombreLargo": "O nome passa de {{max}} caracteres.",
+      "precioVacio": "Falta o preço.",
+      "precioInvalido": "Não entendemos o preço “{{valor}}”.",
+      "precioCero": "O preço deve ser de ₡1 ou mais.",
+      "precioRedondeado": "O preço é arredondado para ₡{{precio}} (sem decimais).",
+      "stockVacio": "Sem estoque no arquivo: fica em 0.",
+      "stockInvalido": "O estoque “{{valor}}” deve ser um número inteiro de 0 ou mais.",
+      "skuLargo": "O SKU passa de {{max}} caracteres.",
+      "skuDuplicado": "O SKU “{{valor}}” já está na linha {{fila}}.",
+      "barcodeCientifico": "O Excel cortou o código de barras (“{{valor}}”). Formate essa coluna como texto e digite o código completo.",
+      "barcodeCorto": "O código de barras precisa de pelo menos {{min}} caracteres.",
+      "barcodeLargo": "O código de barras passa de {{max}} caracteres.",
+      "barcodeDuplicado": "O código de barras “{{valor}}” já está na linha {{fila}}.",
+      "categoriaVacia": "Falta a categoria.",
+      "categoriaDesconocida": "A categoria “{{valor}}” não existe no HotClick.",
+      "categoriaReemplazada": "A categoria “{{valor}}” não existe: usamos {{categoria}}.",
+      "descripcionLarga": "A descrição passa de {{max}} caracteres."
+    },
+    "resultado": {
+      "titulo": "Importação concluída",
+      "importando": "Importando produtos…",
+      "incompleta": "Alguns produtos não foram importados",
+      "progreso": "Andamento da importação",
+      "avance": "{{hechas}} de {{total}} produtos processados",
+      "noCierres": "Não feche esta página até terminar.",
+      "detener": "Parar",
+      "deteniendo": "Terminando o lote atual…",
+      "creadas": "Importados",
+      "rechazadas": "Rejeitados",
+      "faltan": "Não importados",
+      "conErrores": "Com erros no arquivo",
+      "rechazadasTitulo": "Produtos rejeitados",
+      "filaMotivo": "Linha {{fila}}, {{nombre}}: {{motivo}}",
+      "yaExiste": "Você já tem um produto com esse código de barras.",
+      "verResumen_one": "Há mais {{count}} no resumo para baixar.",
+      "verResumen_other": "Há mais {{count}} no resumo para baixar.",
+      "continuar_one": "Continuar com {{count}} produto",
+      "continuar_other": "Continuar com {{count}} produtos",
+      "descargar": "Baixar resumo",
+      "verProductos": "Ver Meus Produtos",
+      "resultado": "Resultado",
+      "detalle": "Detalhe",
+      "archivo": "resumo-importacao",
+      "estados": {
+        "creada": "Importado",
+        "rechazada": "Rejeitado",
+        "pendiente": "Não importado",
+        "incierta": "Não confirmado",
+        "conError": "Com erros no arquivo"
+      },
+      "corte": {
+        "limite": "Seu negócio não pode adicionar estes produtos. Este lote não foi importado.",
+        "rechazo": "O servidor não aceitou este lote. Você pode continuar com os que faltam.",
+        "red": "A conexão caiu. Ao continuar, primeiro conferimos quais produtos já foram criados, para não repetir.",
+        "verificacion": "Não foi possível conferir seu catálogo, então não enviamos mais produtos para não repetir. Tente de novo em instantes."
+      }
+    }
   }
 }
