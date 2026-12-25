@@ -674,6 +674,9 @@
     "verCategoriaCompleta": "Ver categoría completa"
   },
   "product": {
+    "comprarAhoraPrecio": "Comprar ahora · {{precio}}",
+    "elegirTalla": "Elegí tu talla antes de comprar.",
+    "pedidoPrevio": "Ya tenías {{cantidad}} en tu pedido. Van todos juntos en este pago.",
     "addToCart": "Agregar al pedido",
     "buyNow": "Comprar ahora",
     "outOfStock": "Agotado",
@@ -1905,8 +1908,7 @@
       "deleted": "Producto eliminado",
       "saved": "Producto guardado",
       "countOf": "{{filtered}} de {{total}} productos",
-      "account": "Cuenta",
-      "bulkUpload": "Carga masiva"
+      "account": "Cuenta"
     },
     "orders": {
       "title": "Pedidos",
@@ -4071,6 +4073,17 @@
       "waRecibido": "Recibido: ₡{{monto}}",
       "waVuelto": "Vuelto: ₡{{monto}}"
     },
+    "validacion": {
+      "POS_MONTO_INICIAL_INVALIDO": "El fondo inicial tiene que ser un monto entre ₡0 y ₡{{maxFondo}}.",
+      "POS_MONTO_DECLARADO_INVALIDO": "El efectivo contado tiene que ser un monto entre ₡0 y ₡{{maxDeclarado}}.",
+      "POS_MONTO_RECIBIDO_INVALIDO": "El monto recibido no es válido. Revisá lo que entregó el cliente.",
+      "POS_MONTO_RECIBIDO_INSUFICIENTE": "El monto recibido (₡{{recibido}}) no alcanza para el total (₡{{total}}).",
+      "POS_DESCUENTO_INVALIDO": "El descuento no es válido: tiene que estar entre ₡0 y el total de la venta.",
+      "POS_NOTAS_INVALIDAS": "Las notas no son válidas: solo texto, hasta 500 caracteres.",
+      "POS_CLIENTE_INVALIDO": "El nombre del cliente no es válido: hasta 100 caracteres y sin símbolos especiales.",
+      "POS_CLIENTE_TELEFONO_INVALIDO": "El teléfono no es válido: usá solo números, entre 7 y 20 caracteres.",
+      "POS_CLIENTE_CORREO_INVALIDO": "El correo del cliente no es válido."
+    },
     "caja": {
       "toastNoTurno": "No hay turno activo",
       "toastCerrado": "Turno cerrado correctamente",
@@ -4103,6 +4116,7 @@
       "notasLabel": "Notas del turno (opcional)",
       "notasPh": "Observaciones…",
       "contaPrimero": "Contá el efectivo primero",
+      "sinEfectivo": "No hay efectivo en caja (cerrar con ₡0)",
       "cerrarTurno": "Cerrar turno",
       "cerrando": "Cerrando…"
     },
@@ -5066,6 +5080,13 @@
     }
   },
   "pedidoDetalle": {
+    "volverAComprar": "Volver a comprar",
+    "recompraRevisando": "Revisando disponibilidad…",
+    "recompraOk": "Agregamos a tu pedido lo que sigue disponible ({{cantidad}}).",
+    "recompraNada": "Ninguno de estos productos se puede volver a comprar desde aquí.",
+    "recompraOmitidos": "No agregamos: {{lista}}. Ya no están disponibles o necesitan que elijas talla u opciones desde su ficha.",
+    "recompraError": "No pudimos revisar la disponibilidad. Intentá de nuevo.",
+    "verProducto": "Ver {{nombre}}",
     "titulo": "Pedido {{numero}}",
     "noEncontrado": "No encontramos ese pedido en tu cuenta.",
     "mensajeWhatsapp": "Hola, consulto por el pedido {{numero}} de {{tienda}}",

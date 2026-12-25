@@ -7,14 +7,16 @@ Costo del plan: ~USD 20/mes. Compose de la app: `docker-compose.lightsail.yml`.
 
 Producción es Lightsail. No desplegar en la EC2 ni apuntar la app viva a RDS.
 
+> Repo público: `<IP_SERVIDOR>`, `<IP_EC2_RESPALDO>`, `<USUARIO_SSH>` y `<LLAVE_SSH>` son marcadores. Los valores reales están en el gestor de contraseñas del dueño.
+
 | Pieza | Estado |
 | --- | --- |
-| DNS `hotclick.lat` y `www` | `18.119.201.126` (Lightsail, us-east-2). Nginx 1.30.4. |
+| DNS `hotclick.lat` y `www` | `<IP_SERVIDOR>` (Lightsail, us-east-2). Nginx 1.30.4. |
 | App | Contenedor `hotclick`. `https://hotclick.lat/api/health` respondió 200 después de apagar la EC2. |
 | Base viva | Contenedor `hotclick-postgres` (sano). `DB_URL` del `.env` en Lightsail usa el host `postgres`, no RDS. |
 | Guardrails | El contenedor `hotclick-guardrails` estaba corriendo en Lightsail. No forma parte de `docker-compose.lightsail.yml`. |
-| EC2 `hotclick-app` | **Stopped** el 24 sep 2026 (~20:31, hora de Costa Rica), con `sudo shutdown -h now` en `18.227.68.15` (hostname `ip-172-31-37-118`). No es Terminate: el disco queda. Tras el apagado, 22/80/443/8080 de esa IP no respondían. |
-| Elastic IP `18.227.68.15` | Sigue asignada. Con la instancia apagada, AWS la cobra. Dejarla mientras exista chance de rollback. |
+| EC2 `hotclick-app` | **Stopped** el 24 sep 2026 (~20:31, hora de Costa Rica), con `sudo shutdown -h now` en `<IP_EC2_RESPALDO>` (hostname `ip-172-31-37-118`). No es Terminate: el disco queda. Tras el apagado, 22/80/443/8080 de esa IP no respondían. |
+| Elastic IP `<IP_EC2_RESPALDO>` | Sigue asignada. Con la instancia apagada, AWS la cobra. Dejarla mientras exista chance de rollback. |
 | RDS `hotclick-db` | **Pendiente.** Sigue existiendo. La EC2 apuntaba a ese host; el sitio no. No se pudo parar: el rol de Lightsail no tiene `rds:*` y en la PC no había credenciales de AWS. |
 
 ### Pendiente, en este orden
@@ -26,7 +28,7 @@ Producción es Lightsail. No desplegar en la EC2 ni apuntar la app viva a RDS.
 
 ### Rollback
 
-La EC2 solo vuelve a servir el sitio si está encendida **y** RDS está available (su `.env` sigue en RDS). Después, DNS de `hotclick.lat` y `www` otra vez a `18.227.68.15`. Lightsail se queda prendida hasta confirmar ese corte.
+La EC2 solo vuelve a servir el sitio si está encendida **y** RDS está available (su `.env` sigue en RDS). Después, DNS de `hotclick.lat` y `www` otra vez a `<IP_EC2_RESPALDO>`. Lightsail se queda prendida hasta confirmar ese corte.
 
 ## 0. Antes
 
@@ -114,7 +116,7 @@ Igual que el EC2: proxy a `127.0.0.1:8080`, `certbot` para `hotclick.lat`.
 
 ## 8. Cortar a Lightsail
 
-1. Spaceship: `hotclick.lat` (y `www`) → **IP estática de Lightsail**. Hecho: `18.119.201.126`.
+1. Spaceship: `hotclick.lat` (y `www`) → **IP estática de Lightsail**. Hecho: `<IP_SERVIDOR>`.
 2. `https://hotclick.lat/api/health` en 200. Hecho el 24 sep 2026, también después de apagar la EC2.
 3. ONVO / webhooks: la URL pública sigue siendo `https://hotclick.lat`.
 4. EC2 apagada el 24 sep 2026 (Stop, no Terminate).
@@ -122,7 +124,7 @@ Igual que el EC2: proxy a `127.0.0.1:8080`, `certbot` para `hotclick.lat`.
 
 ## Rollback
 
-Encender la EC2, confirmar que RDS `hotclick-db` está available, y pasar el DNS otra vez a `18.227.68.15`. Lightsail no se apaga hasta que ese corte responda.
+Encender la EC2, confirmar que RDS `hotclick-db` está available, y pasar el DNS otra vez a `<IP_EC2_RESPALDO>`. Lightsail no se apaga hasta que ese corte responda.
 
 ## Qué no hacer
 

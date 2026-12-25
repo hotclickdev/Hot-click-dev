@@ -96,10 +96,10 @@ fixes que ya se habían hecho, todos corregidos ya en esta sesión:
    que ya existía el código fiel a Figma. — **Corregido restaurando el
    orquestador verbatim del commit `1325a672`**, commit `d9f0e9d6`.
 
-Además, producción migró de EC2 a **Lightsail** (`18.119.201.126`) el
+Además, producción migró de EC2 a **Lightsail** (`<IP_SERVIDOR>`) el
 2026-09-25 — ver `Hot_click_outlet/MIGRACION_LIGHTSAIL.md` y la sección
 "Infraestructura AWS" de `CLAUDE.md` (ya actualizada, commit `a53dc65d`).
-El EC2 viejo (`18.227.68.15`) está detenido, no se usa.
+El EC2 viejo (`<IP_EC2_RESPALDO>`) está detenido, no se usa.
 
 ## Estado al momento de escribir esto (2026-09-25, actualizado — tarea completa)
 
@@ -137,8 +137,8 @@ Ver `CLAUDE.md` sección "Infraestructura AWS (producción)" para el
 procedimiento completo. Resumen:
 
 ```bash
-ssh -i "C:\Users\pmdan\Downloads\hotclick-key.pem" ec2-user@18.119.201.126
-cd /home/ec2-user/app && git pull origin master
+ssh -i <LLAVE_SSH> <USUARIO_SSH>@<IP_SERVIDOR>
+cd /home/<USUARIO_SSH>/app && git pull origin master
 cd Hot_click_outlet
 docker build -t hot_click_outlet-app .
 docker compose -f docker-compose.lightsail.yml up -d

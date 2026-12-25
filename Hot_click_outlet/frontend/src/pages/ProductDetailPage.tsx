@@ -22,7 +22,7 @@ import HojaAgregadoAlPedido from '@/components/comprador/HojaAgregadoAlPedido'
 import { Helmet } from 'react-helmet-async'
 import ProductoTabsV2 from './producto/ProductoTabsV2'
 import VistoEnRedes from './producto/VistoEnRedes'
-import { fichaV2Activa } from '@/config/featureFlags'
+import { compraRapidaActiva, fichaV2Activa } from '@/config/featureFlags'
 
 export default function ProductDetailPage() {
   const { id } = useParams()
@@ -30,7 +30,7 @@ export default function ProductDetailPage() {
   const {
     product, loading, quantity, activeTab, setActiveTab, justAdded, hojaAgregadoAbierta, setHojaAgregadoAbierta,
     recommendations, galeria, activeImg, setActiveImg,
-    variantes, tallaSeleccionada, setTallaSeleccionada, mainCTARef,
+    variantes, tallaSeleccionada, seleccionarTalla, handleComprarAhora, mainCTARef,
     recentlyViewed, inStock, atMax, handleDecrease, handleIncrease, handleAdd,
     personalizacion, setPersonalizacion, contactoEncargo, setContactoEncargo, enviandoEncargo,
     turnstileRef, setTurnstileToken, turnstileSiteKey, turnstileBloqueaSubmit,
@@ -98,7 +98,7 @@ export default function ProductDetailPage() {
   return (
     <MainLayout {...layout}>
       <ProductDetailSeo product={product} seoTitle={seoTitle} seoDescription={seoDescription} />
-      <div className="bg-hc-n-0 pb-[83px] lg:bg-transparent lg:pb-0">
+      <div className={`bg-hc-n-0 lg:bg-transparent lg:pb-0 ${compraRapidaActiva() ? 'pb-[140px]' : 'pb-[83px]'}`}>
         <div className="lg:mx-auto lg:w-[calc(100%-4rem)] lg:max-w-[1200px] lg:pt-5">
           <div className="lg:grid lg:grid-cols-[minmax(0,644px)_minmax(360px,1fr)] lg:items-start lg:gap-12 lg:pb-10">
             <ProductGallery
@@ -113,11 +113,12 @@ export default function ProductDetailPage() {
               product={product}
               variantes={variantes}
               tallaSeleccionada={tallaSeleccionada}
-              onSelectTalla={setTallaSeleccionada}
+              onSelectTalla={seleccionarTalla}
               quantity={quantity}
               onDecrease={handleDecrease}
               onIncrease={handleIncrease}
               onAdd={handleAdd}
+              onComprarAhora={handleComprarAhora}
               justAdded={justAdded}
               inStock={inStock}
               atMax={atMax}

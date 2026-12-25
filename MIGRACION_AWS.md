@@ -449,7 +449,7 @@ Consola AWS → EC2 → Launch Instance:
 | Name | `hotclick-app` |
 | AMI | Amazon Linux 2023 (64-bit x86) |
 | Instance type | `t2.micro` |
-| Key pair | Crear → `hotclick-key` → guardar el .pem |
+| Key pair | Crear → `<LLAVE_SSH>` → guardar el .pem |
 | Security group | `hotclick-ec2-sg` |
 | Storage | 20 GB gp3 |
 | IAM instance profile | `hotclick-ec2-role` ← **importante** |
@@ -466,10 +466,10 @@ EC2 → Elastic IPs → Allocate → Associate a `hotclick-app`.
 
 ```bash
 # Windows: Git Bash o PowerShell
-ssh -i "hotclick-key.pem" ec2-user@[ELASTIC_IP]
+ssh -i <LLAVE_SSH> <USUARIO_SSH>@[ELASTIC_IP]
 
 # Si hay error de permisos:
-icacls "hotclick-key.pem" /inheritance:r /grant:r "%USERNAME%:R"
+icacls <LLAVE_SSH> /inheritance:r /grant:r "%USERNAME%:R"
 ```
 
 ### 9.2 Instalar Docker
@@ -479,10 +479,10 @@ sudo dnf update -y
 sudo dnf install -y docker git
 sudo systemctl start docker
 sudo systemctl enable docker
-sudo usermod -aG docker ec2-user
+sudo usermod -aG docker <USUARIO_SSH>
 exit   # cerrar y reconectar para aplicar el grupo
 
-ssh -i "hotclick-key.pem" ec2-user@[ELASTIC_IP]
+ssh -i <LLAVE_SSH> <USUARIO_SSH>@[ELASTIC_IP]
 docker --version
 ```
 
@@ -499,8 +499,8 @@ docker-compose --version
 ### 9.4 Crear el archivo de variables de entorno
 
 ```bash
-mkdir -p /home/ec2-user/hotclick
-cat > /home/ec2-user/hotclick/.env << 'EOF'
+mkdir -p /home/<USUARIO_SSH>/hotclick
+cat > /home/<USUARIO_SSH>/hotclick/.env << 'EOF'
 # ── BASE DE DATOS ─────────────────────────────────────────────────────────────
 DB_URL=jdbc:postgresql://[RDS_ENDPOINT]:5432/hotclick
 DB_USERNAME=hotclick_admin
@@ -551,7 +551,7 @@ EOF
 ### 9.5 Clonar el repo y construir la imagen
 
 ```bash
-cd /home/ec2-user
+cd /home/<USUARIO_SSH>
 git clone [URL_DE_TU_REPO] repo
 cd repo
 
@@ -565,7 +565,7 @@ docker build -t hotclick-app:latest .
 ### 9.6 Docker Compose y levantar
 
 ```bash
-cat > /home/ec2-user/hotclick/docker-compose.yml << 'EOF'
+cat > /home/<USUARIO_SSH>/hotclick/docker-compose.yml << 'EOF'
 services:
   hotclick:
     image: hotclick-app:latest
@@ -582,7 +582,7 @@ services:
       start_period: 90s
 EOF
 
-cd /home/ec2-user/hotclick
+cd /home/<USUARIO_SSH>/hotclick
 docker-compose up -d
 docker-compose logs -f
 ```
@@ -604,8 +604,8 @@ After=docker.service network-online.target
 
 [Service]
 Type=simple
-User=ec2-user
-WorkingDirectory=/home/ec2-user/hotclick
+User=<USUARIO_SSH>
+WorkingDirectory=/home/<USUARIO_SSH>/hotclick
 ExecStart=/usr/local/bin/docker-compose up
 ExecStop=/usr/local/bin/docker-compose down
 Restart=always
@@ -622,19 +622,19 @@ sudo systemctl enable hotclick
 ### 9.8 Script de deploy para actualizaciones futuras
 
 ```bash
-cat > /home/ec2-user/hotclick/deploy.sh << 'EOF'
+cat > /home/<USUARIO_SSH>/hotclick/deploy.sh << 'EOF'
 #!/bin/bash
 set -e
-cd /home/ec2-user/repo
+cd /home/<USUARIO_SSH>/repo
 git pull origin master
 docker build -t hotclick-app:latest .
-cd /home/ec2-user/hotclick
+cd /home/<USUARIO_SSH>/hotclick
 docker-compose down
 docker-compose up -d
 echo "Deploy completado:"
 docker-compose logs --tail=20
 EOF
-chmod +x /home/ec2-user/hotclick/deploy.sh
+chmod +x /home/<USUARIO_SSH>/hotclick/deploy.sh
 ```
 
 Para cada deploy futuro, desde tu máquina local:
@@ -643,7 +643,7 @@ Para cada deploy futuro, desde tu máquina local:
 git push origin master
 
 # 2. Ejecutar en el EC2
-ssh -i "hotclick-key.pem" ec2-user@[ELASTIC_IP] "/home/ec2-user/hotclick/deploy.sh"
+ssh -i <LLAVE_SSH> <USUARIO_SSH>@[ELASTIC_IP] "/home/<USUARIO_SSH>/hotclick/deploy.sh"
 ```
 
 ---
