@@ -5,6 +5,7 @@ import com.hotclick.repository.PedidoRepository;
 import com.hotclick.security.CompanyScope;
 import com.hotclick.service.FinanzasReporteService;
 import com.hotclick.service.TenantService;
+import com.hotclick.utils.CsvSeguro;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -94,8 +95,8 @@ public class FinanzasReporteController {
             pw.println("Fecha,Documento/Ticket,Cliente,Subtotal,IVA,Total,Metodo de Pago,Origen");
             for (Object[] r : rows) {
                 pw.println(String.join(",",
-                    csv(r[0]), csv(r[1]), csv(r[2]), csv(r[3]),
-                    csv(r[4]), csv(r[5]), csv(r[6]), origenLabel(r[7])));
+                    CsvSeguro.celda(r[0]), CsvSeguro.celda(r[1]), CsvSeguro.celda(r[2]), CsvSeguro.celda(r[3]),
+                    CsvSeguro.celda(r[4]), CsvSeguro.celda(r[5]), CsvSeguro.celda(r[6]), CsvSeguro.celda(origenLabel(r[7]))));
             }
             pw.flush();
         }
@@ -108,11 +109,5 @@ public class FinanzasReporteController {
             case "MANUAL" -> "Manual";
             default       -> "Web";
         };
-    }
-
-    private String csv(Object v) {
-        if (v == null) return "";
-        String s = v.toString().replace("\"", "\"\"");
-        return (s.contains(",") || s.contains("\"") || s.contains("\n")) ? "\"" + s + "\"" : s;
     }
 }

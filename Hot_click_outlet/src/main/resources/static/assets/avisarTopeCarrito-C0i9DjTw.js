@@ -1,0 +1,1 @@
+import{Bn as e}from"./arranque-UXm9Hj8s.js";function t(t,n){return t?!0:(n(e),!1)}export{t};

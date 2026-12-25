@@ -138,7 +138,10 @@ export function beforeSendTransaction(event: TransactionEvent): TransactionEvent
   }
 }
 
-/** Devuelve true solo si inicializó Sentry (requiere VITE_SENTRY_DSN no vacío). */
+/**
+ * Devuelve true solo si inicializó Sentry (requiere VITE_SENTRY_DSN no vacío).
+ * La app no importa este archivo directo (arrastra el SDK al JS inicial): usa `utils/sentryDiferido`.
+ */
 export function initSentry(dsn: string | undefined = import.meta.env.VITE_SENTRY_DSN): boolean {
   if (!dsn || !String(dsn).trim()) return false
   Sentry.init({
@@ -154,6 +157,10 @@ export function initSentry(dsn: string | undefined = import.meta.env.VITE_SENTRY
     beforeSendTransaction,
   })
   return true
+}
+
+export function capturarExcepcion(error: unknown, contexto?: Parameters<typeof Sentry.captureException>[1]) {
+  Sentry.captureException(error, contexto)
 }
 
 export function syncSentryUser(identity: {

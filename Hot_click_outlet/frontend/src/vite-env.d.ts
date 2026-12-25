@@ -39,3 +39,6 @@ interface Window {
 interface ImportMeta {
   readonly env: ImportMetaEnv
 }
+
+/** Mismo `es.json` como módulo aparte (ver `i18n/textosEsResto.ts`). */
+declare module '*.json?resto'

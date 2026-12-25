@@ -103,7 +103,7 @@ public class WalletCreditService {
     }
 
     /**
-     * Ajuste por envío propio: acredita al negocio lo que ONVO le retuvo de comisión sobre el envío (lo asume la
+     * Ajuste por envío: acredita al negocio lo que ONVO le retuvo de comisión sobre el envío, sea cual sea el método (lo asume la
      * plataforma). Idempotente por pedido (índice único referencia+tipo, V166) y revisado antes de insertar.
      *
      * @return true si acreditó en esta llamada.
@@ -120,7 +120,7 @@ public class WalletCreditService {
         tx.setSaldoTrasMovimiento(0L);
         tx.setReferenciaTipo(WalletTransaccion.REF_PEDIDO);
         tx.setReferenciaId(pedidoId);
-        tx.setDescripcion("Ajuste por envío propio — pedido #" + pedidoId);
+        tx.setDescripcion("Ajuste de comisión sobre el envío — pedido #" + pedidoId);
         tx = txRepo.saveAndFlush(tx);
         walletRepo.crearSiNoExiste(empresaId);
         if (walletRepo.sumarAcreditado(empresaId, monto) != 1) {

@@ -3839,6 +3839,11 @@
     "sentAt": "-{{pct}}% · enviado {{date}}"
   },
   "pos": {
+    "conteo": {
+      "cantidadAria": "Cantidad de {{valor}}",
+      "menosAria": "Quitar uno de {{valor}}",
+      "masAria": "Agregar uno de {{valor}}"
+    },
     "common": {
       "pos": "POS",
       "cerrar": "Cerrar",
@@ -5901,6 +5906,9 @@
     },
     "asistenteTitulo": "Preguntale al asistente",
     "mapa": {
+      "topRegla": "Son las provincias con más tiendas. Si empatan, se sigue el orden oficial de provincias.",
+      "topTambien": "También con tiendas: {{provincias}}.",
+      "topSinTiendas": "Sin tiendas aún: {{provincias}}.",
       "titulo": "Tiendas en el mapa",
       "nota": "Tocá una provincia para ver sus tiendas",
       "aria": "Mapa de Costa Rica por provincia",
@@ -6176,8 +6184,8 @@
     "errorCrear": "No se pudo completar. Revisá tu conexión e intentá de nuevo."
   },
   "walletMovimientos": {
-    "AJUSTE_ENVIO_PROPIO": "Ajuste por envío propio",
-    "REVERSA_ENVIO_PROPIO": "Reversa del ajuste por envío propio"
+    "AJUSTE_ENVIO_PROPIO": "Ajuste por envío (comisión solo sobre productos)",
+    "REVERSA_ENVIO_PROPIO": "Reversa del ajuste por envío (comisión solo sobre productos)"
   },
   "categoriaPagina": {
     "todas": "Todas las categorías",

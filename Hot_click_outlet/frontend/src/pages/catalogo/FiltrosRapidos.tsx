@@ -8,7 +8,7 @@ export const PRECIO_RAPIDO_MAX = 20000
 /** Cuántas tiendas se ofrecen como chip (Figma muestra una). */
 const TIENDAS_RAPIDAS_MAX = 3
 
-const BASE = 'flex shrink-0 items-center whitespace-nowrap rounded-full border px-[14px] py-2 text-[13px] font-medium leading-[normal]'
+const BASE = 'flex min-h-11 lg:min-h-0 shrink-0 items-center whitespace-nowrap rounded-full border px-[14px] py-2 text-[13px] font-medium leading-[normal]'
 const INACTIVO = 'border-hc-n-200 bg-hc-n-0 text-hc-n-900'
 const ACTIVO = 'border-hc-blue-600 bg-hc-blue-600 text-hc-n-0'
 

@@ -1,5 +1,6 @@
-import { lazy, Suspense, type ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import { Navigate, Outlet, Route, useLocation } from 'react-router-dom'
+import { lazyConTextos } from '@/app/lazyConTextos'
 import AdminErrorBoundary from '@/app/AdminErrorBoundary'
 import useAuthStore from '@/store/authStore'
 import { rutaLoginConRetorno } from '@/utils/authRedirect'
@@ -7,11 +8,11 @@ import { isTokenAlive } from '@/utils/authToken'
 import { ROLES_POS, esStaffPlataforma, esUsuarioSistema } from '@/utils/sistemaUser'
 
 // QA 30-nov, M4: la caja no va en el JS inicial del marketplace.
-const POSShell = lazy(() => import('@/layouts/POSShell'))
+const POSShell = lazyConTextos(() => import('@/layouts/POSShell'))
 
-const AdminPOS = lazy(() => import('@/pages/admin/pos/AdminPOS'))
-const AdminPOSCaja = lazy(() => import('@/pages/admin/pos/AdminPOSCaja'))
-const AdminPOSHistorial = lazy(() => import('@/pages/admin/pos/AdminPOSHistorial'))
+const AdminPOS = lazyConTextos(() => import('@/pages/admin/pos/AdminPOS'))
+const AdminPOSCaja = lazyConTextos(() => import('@/pages/admin/pos/AdminPOSCaja'))
+const AdminPOSHistorial = lazyConTextos(() => import('@/pages/admin/pos/AdminPOSHistorial'))
 
 function SpinnerCaja() {
   return (
