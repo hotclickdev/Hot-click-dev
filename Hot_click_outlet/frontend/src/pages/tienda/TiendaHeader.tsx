@@ -31,7 +31,7 @@ export default function TiendaHeader({
           {logoUrl
             ? <img src={logoUrl} alt="" className="size-8 shrink-0 rounded-[10px] border border-hc-n-200 object-contain" />
             : (
-              <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-[10px] font-display text-[12px] font-extrabold text-hc-n-0" style={{ backgroundColor: 'var(--t-secondary)' }}>
+              <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-[10px] font-display text-[12px] font-extrabold" style={{ backgroundColor: 'var(--t-secondary)', color: 'var(--t-secondary-texto)' }}>
                 {inicialesNegocio(nombre)}
               </span>
               )}
@@ -48,7 +48,7 @@ export default function TiendaHeader({
         >
           <IconoFigma src={ICONOS_COMPRADOR.headerCarrito} size={20} />
           {cantidadCarrito > 0 && (
-            <span key={rebote.key} className={`${rebote.className} absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--t-primary)] px-1 text-[10px] font-bold text-hc-n-0`}>
+            <span key={rebote.key} className={`${rebote.className} absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--t-primary)] px-1 text-[10px] font-bold text-[var(--t-primary-texto)]`}>
               {cantidadCarrito > 9 ? '9+' : cantidadCarrito}
             </span>
           )}

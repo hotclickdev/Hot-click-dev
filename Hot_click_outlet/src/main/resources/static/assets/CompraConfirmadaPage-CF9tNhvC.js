@@ -1,1 +1,0 @@
-import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{i as t}from"./vendor-react-BTw83kB2.js";import{s as n}from"./vendor-motion-CkU-yIvY.js";var r=e(n(),1);function i(){return(0,r.jsx)(t,{to:`/pago/exito`,replace:!0})}export{i as default};

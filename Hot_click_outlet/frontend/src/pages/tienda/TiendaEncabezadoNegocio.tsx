@@ -30,7 +30,7 @@ function Logo({ nombre, logoUrl }: { nombre: string; logoUrl?: string | null }) 
   }
   return (
     <div className={base} style={{ backgroundColor: 'var(--t-secondary)' }} role="img" aria-label={t('tienda.logoDe', { nombre })}>
-      <span className="font-display text-[27.36px] font-extrabold leading-[normal] text-white lg:text-[42px]">
+      <span className="font-display text-[27.36px] font-extrabold leading-[normal] text-[var(--t-secondary-texto)] lg:text-[42px]">
         {inicialesNegocio(nombre)}
       </span>
     </div>

@@ -28,7 +28,7 @@ const MARGEN = 'px-4 lg:px-8 xl:px-[max(120px,calc((100%_-_1200px)/2))]'
  * Desde 640 px: grilla de siempre; en PC, tarjetas de al menos 200 px.
  */
 const MURO = 'columns-2 gap-3 sm:grid sm:grid-cols-[repeat(auto-fill,minmax(167px,1fr))] sm:gap-4 lg:grid-cols-[repeat(auto-fill,minmax(200px,1fr))]'
-const CHIP = 'flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border text-[13px] font-medium leading-[normal]'
+const CHIP = 'flex min-h-11 lg:min-h-0 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border text-[13px] font-medium leading-[normal]'
 const CHIP_ACTIVO = 'border-hc-n-900 bg-hc-n-900 text-hc-n-0'
 const CHIP_INACTIVO = 'border-hc-n-200 bg-hc-n-0 text-hc-n-900'
 
@@ -251,7 +251,7 @@ export default function VistaProductos() {
             type="button"
             onClick={() => setFiltrosAbiertos(true)}
             aria-haspopup="dialog"
-            className="shrink-0 rounded-full border border-hc-n-900 bg-hc-n-0 px-4 py-2 text-[13px] font-semibold leading-[normal] text-hc-n-900"
+            className="min-h-11 shrink-0 rounded-full border border-hc-n-900 bg-hc-n-0 px-4 py-2 lg:min-h-0 text-[13px] font-semibold leading-[normal] text-hc-n-900"
           >
             {t('navegacionV2.productos.filtros')}{activos > 0 ? ` (${activos})` : ''}
           </button>
@@ -267,14 +267,14 @@ export default function VistaProductos() {
                     type="button"
                     onClick={() => quitar(chip)}
                     aria-label={t('navegacionV2.productos.quitarFiltro', { filtro: texto })}
-                    className="flex items-center gap-[6px] rounded-full border border-hc-n-200 bg-hc-n-0 px-[14px] py-2 text-[13px] font-medium leading-[normal] text-hc-n-900"
+                    className="flex min-h-11 items-center gap-[6px] rounded-full border border-hc-n-200 bg-hc-n-0 px-[14px] py-2 lg:min-h-0 text-[13px] font-medium leading-[normal] text-hc-n-900"
                   >
                     {texto}<span aria-hidden="true" className="text-hc-n-600">×</span>
                   </button>
                 </li>
               )
             })}
-            <li><button type="button" onClick={limpiar} className="px-1 text-[13px] font-semibold text-hc-blue-600">{t('navegacionV2.productos.limpiar')}</button></li>
+            <li><button type="button" onClick={limpiar} className="min-h-11 min-w-11 px-1 text-[13px] font-semibold text-hc-blue-600 lg:min-h-0">{t('navegacionV2.productos.limpiar')}</button></li>
           </ul>
         )}
 

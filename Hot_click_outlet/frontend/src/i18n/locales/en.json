@@ -3839,6 +3839,11 @@
     "sentAt": "-{{pct}}% · sent {{date}}"
   },
   "pos": {
+    "conteo": {
+      "cantidadAria": "Quantity of {{valor}}",
+      "menosAria": "Remove one {{valor}}",
+      "masAria": "Add one {{valor}}"
+    },
     "common": {
       "pos": "POS",
       "cerrar": "Close",
@@ -5901,6 +5906,9 @@
     },
     "asistenteTitulo": "Ask the assistant",
     "mapa": {
+      "topRegla": "These are the provinces with the most stores. Ties follow the official province order.",
+      "topTambien": "Also with stores: {{provincias}}.",
+      "topSinTiendas": "No stores yet: {{provincias}}.",
       "titulo": "Stores on the map",
       "nota": "Tap a province to see its stores",
       "aria": "Map of Costa Rica by province",
