@@ -74,6 +74,8 @@ public class SpaController {
             long productId = Long.parseLong(id);
             return productoRepository.findById(productId)
                 .filter(p -> p.getEstado() != null && p.getEstado() == 1)
+                // Mismo criterio de visibilidad que el catálogo público y ProductoAccessGuard.
+                .filter(p -> productoRepository.esPublicable(p.getId()))
                 .map(p -> ResponseEntity.ok()
                     .contentType(MediaType.parseMediaType("text/html;charset=UTF-8"))
                     .body(spaSeoSupport.injectProductMeta(indexHtmlContent, p)))

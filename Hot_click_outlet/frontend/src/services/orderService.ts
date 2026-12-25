@@ -8,6 +8,8 @@ export const orderService = {
   getCompra: (id: Id) => api.get(`/pedidos/${id}/compra`),
   getByUser: (userId: Id, page = 0, size = 20) => api.get(`/pedidos/usuario/${userId}?page=${page}&size=${size}`),
   getAll: () => api.get('/pedidos'),
+  /** Página de pedidos del negocio (más recientes primero): data = { content, totalElements, totalPages, number, size }. */
+  getPage: (page = 0, size = 20) => api.get('/pedidos', { params: { page, size } }),
   getPending: () => api.get('/pedidos/pendientes'),
   getDespacho: (id: Id) => api.get(`/pedidos/${id}/despacho`),
   updateStatus: (id: Id, estado: string, nota?: string | null) => api.put(`/pedidos/${id}/estado`, { estado, nota: nota || null }),
