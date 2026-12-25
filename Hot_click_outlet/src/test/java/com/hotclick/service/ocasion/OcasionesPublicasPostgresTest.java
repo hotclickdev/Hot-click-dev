@@ -89,14 +89,15 @@ class OcasionesPublicasPostgresTest {
             StandardCharsets.UTF_8);
         j.execute(v306);
         j.execute(v306); // idempotente: segunda corrida sin error ni duplicados
-        // Negocios: 1 válido; 2 sin aprobar; 3 oculto; 4 de prueba; 5 sin membresía; 6 pausado.
+        // Negocios: 1 válido; 2 sin aprobar; 3 oculto; 4 de prueba; 5 sin membresía; 6 pausado; 7 válido pero sin slug.
         j.update("INSERT INTO hot_click_empresa_tb VALUES "
             + "(1,'ok','Tienda OK','x','l.png','Café','ACTIVO',TRUE,FALSE,NULL,FALSE),"
             + "(2,'pend','Pend','x',NULL,NULL,'PENDIENTE',TRUE,FALSE,NULL,FALSE),"
             + "(3,'oculta','Oculta','x',NULL,NULL,'ACTIVO',FALSE,FALSE,NULL,FALSE),"
             + "(4,'prueba','Prueba','x',NULL,NULL,'ACTIVO',TRUE,TRUE,NULL,FALSE),"
             + "(5,'sinmem','Sin membresia','x',NULL,NULL,'ACTIVO',TRUE,FALSE,'REQUIERE_MEMBRESIA',FALSE),"
-            + "(6,'pausada','Pausada','x',NULL,NULL,'ACTIVO',TRUE,FALSE,NULL,TRUE)");
+            + "(6,'pausada','Pausada','x',NULL,NULL,'ACTIVO',TRUE,FALSE,NULL,TRUE),"
+            + "(7,NULL,'PRUEBA QA sin slug','x',NULL,NULL,'ACTIVO',TRUE,FALSE,NULL,FALSE)");
         // Productos del negocio válido: 1 normal, 2 en oferta, 3 a cotizar, y cuatro que NO deben salir.
         j.update("INSERT INTO hot_click_producto_tb (id_producto, fk_id_empresa, fk_id_estado, visible_catalogo, vendido, "
             + "stock_actual, nombre_producto, precio_venta, en_oferta, precio_oferta, es_personalizado, modo_precio_personalizado) VALUES "
@@ -111,7 +112,8 @@ class OcasionesPublicasPostgresTest {
             + "(12,3,1,TRUE,FALSE,5,'DeOculto',100,FALSE,NULL,FALSE,NULL),"
             + "(13,4,1,TRUE,FALSE,5,'DePrueba',100,FALSE,NULL,FALSE,NULL),"
             + "(14,5,1,TRUE,FALSE,5,'SinMembresia',100,FALSE,NULL,FALSE,NULL),"
-            + "(15,6,1,TRUE,FALSE,5,'DePausada',100,FALSE,NULL,FALSE,NULL)");
+            + "(15,6,1,TRUE,FALSE,5,'DePausada',100,FALSE,NULL,FALSE,NULL),"
+            + "(16,7,1,TRUE,FALSE,5,'DeSinSlug',100,FALSE,NULL,FALSE,NULL)");
         j.update("INSERT INTO hot_click_producto_ocasion_tb (fk_id_producto, fk_id_ocasion, origen) "
             + "SELECT p.id_producto, o.id_ocasion, 'MANUAL' FROM hot_click_producto_tb p, hot_click_ocasion_tb o "
             + "WHERE o.slug = 'regalar'");
@@ -156,7 +158,15 @@ class OcasionesPublicasPostgresTest {
     }
 
     @Test
-    @DisplayName("/negocios: solo el negocio válido (no aprobado, oculto, de prueba, sin membresía ni pausado quedan fuera)")
+    @DisplayName("/productos: ningún producto llega sin slug de negocio (el enlace a la tienda saldría roto)")
+    void productosSinSlugQuedanFuera() {
+        var pagina = repo.productosPublicos(regalar(), PageRequest.of(0, 50));
+        assertThat(pagina.getContent()).extracting(OcasionProductoFila::getNegocioSlug).isNotEmpty().doesNotContainNull();
+        assertThat(pagina.getContent()).extracting(OcasionProductoFila::getId).doesNotContain(16L);
+    }
+
+    @Test
+    @DisplayName("/negocios: solo el negocio válido (no aprobado, oculto, de prueba, sin membresía, pausado ni sin slug)")
     void negocios() {
         var pagina = repo.negociosPublicos(regalar(), PageRequest.of(0, 50));
         assertThat(pagina.getTotalElements()).isEqualTo(1);

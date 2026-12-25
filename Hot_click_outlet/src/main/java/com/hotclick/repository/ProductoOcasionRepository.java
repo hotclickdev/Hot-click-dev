@@ -14,11 +14,12 @@ public interface ProductoOcasionRepository extends JpaRepository<ProductoOcasion
 
     /**
      * Mismas condiciones del catálogo público (negocio aprobado y visible, producto activo, visible, con stock) y,
-     * como en las vitrinas de destacados y contenido, sin tiendas pausadas (su página responde 410).
+     * como en las vitrinas de destacados y contenido, sin tiendas pausadas (su página responde 410). Un negocio sin
+     * slug tampoco sale: no tiene página a la que enlazar.
      */
     String PUBLICO =
         "p.fk_id_estado = 1 AND p.visible_catalogo = TRUE AND p.vendido = FALSE AND p.stock_actual > 0 AND "
-        + com.hotclick.catalogo.CatalogoPublicoGate.SQL_LISTADO + " AND e.tienda_pausada = FALSE";
+        + com.hotclick.catalogo.CatalogoPublicoGate.SQL_LISTADO + " AND e.tienda_pausada = FALSE AND e.slug IS NOT NULL";
 
     /** Misma regla que {@code OrderPricingService.precioEfectivo}: la oferta aplica si está activa y 0 < oferta < venta. */
     String OFERTA_VIGENTE = "(p.en_oferta = TRUE AND p.precio_oferta IS NOT NULL AND p.precio_oferta > 0 "
@@ -52,13 +53,13 @@ public interface ProductoOcasionRepository extends JpaRepository<ProductoOcasion
             + "FROM hot_click_producto_ocasion_tb po "
             + "JOIN hot_click_producto_tb p ON p.id_producto = po.fk_id_producto "
             + "JOIN hot_click_empresa_tb e ON e.id_empresa = p.fk_id_empresa "
-            + "WHERE po.fk_id_ocasion = :ocasionId AND e.slug IS NOT NULL AND " + PUBLICO
+            + "WHERE po.fk_id_ocasion = :ocasionId AND " + PUBLICO
             + " GROUP BY e.id_empresa, e.slug, e.nombre_comercial, e.nombre_empresa, e.logo_url, e.categoria_negocio "
             + "ORDER BY COUNT(p.id_producto) DESC, e.id_empresa ASC",
         countQuery = "SELECT COUNT(DISTINCT e.id_empresa) FROM hot_click_producto_ocasion_tb po "
             + "JOIN hot_click_producto_tb p ON p.id_producto = po.fk_id_producto "
             + "JOIN hot_click_empresa_tb e ON e.id_empresa = p.fk_id_empresa "
-            + "WHERE po.fk_id_ocasion = :ocasionId AND e.slug IS NOT NULL AND " + PUBLICO)
+            + "WHERE po.fk_id_ocasion = :ocasionId AND " + PUBLICO)
     Page<OcasionNegocioFila> negociosPublicos(@Param("ocasionId") Long ocasionId, Pageable pageable);
 
     @Modifying
