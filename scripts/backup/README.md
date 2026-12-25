@@ -1,5 +1,7 @@
 # Respaldo local cifrado (pg_dump + GPG)
 
+> Respaldo fuera del servidor (Google Drive, todas las capas, cifrado con age): `respaldo-drive.sh`, guía en `docs/infra/respaldo-drive.md`. Prueba de restauración en la PC: `prueba-restauracion-local.sh`. Runbook: `docs/infra/recuperacion-desastres.md`.
+
 `backup-local-gpg.sh` hace `pg_dump` de la base de Docker (`hotclick-postgres`), lo comprime y lo cifra con la **llave pública** de "HotClick Backups". Guarda el resultado en un directorio local del servidor. No usa AWS ni ningún servicio externo.
 
 - El dump nunca toca disco en claro: `pg_dump | gzip | gpg` en tubería.

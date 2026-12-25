@@ -1,4 +1,6 @@
-# F29.7 — Disaster Recovery Plan
+# F29.7 — Disaster Recovery Plan (OBSOLETO)
+
+> **No usar.** Este plan describe Supabase, Render y Stripe, que ya no se usan. El runbook vigente está en [`docs/infra/recuperacion-desastres.md`](docs/infra/recuperacion-desastres.md) y los respaldos en [`docs/infra/respaldo-drive.md`](docs/infra/respaldo-drive.md). Se conserva solo como historia.
 **Fecha:** 2026-06-02 | **Proyecto:** HOTCLICK SaaS
 
 ---
