@@ -9,6 +9,7 @@ import { urlWhatsApp } from '../carrito/cartHelpers'
 import { IcoEscudo } from '../perfil/cuenta/iconosCuenta'
 import { IcoSrv } from './IcoSrv'
 import { CLASE_CAMPO, CLAVE_MOTIVO, MOTIVOS_GARANTIA, claveGarantia, descripcionGarantia, fechaDiaMes, textoVigencia, type GarantiaItem, type MotivoGarantia } from './serviciosHelpers'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 
 type VistaGarantiaProps = {
   token: string | null
@@ -39,7 +40,7 @@ function FilaProducto({ g, elegida, onElegir }: { g: GarantiaItem; elegida: bool
       className={`flex w-full items-center gap-3 rounded-[14px] p-[10px] text-left ${estado}`}
     >
       {g.imagenUrl
-        ? <img src={g.imagenUrl} alt="" className="size-[52px] shrink-0 rounded-[10px] object-cover" loading="lazy" />
+        ? <ImagenLiviana src={g.imagenUrl} anchos={[80, 160]} sizes="52px" alt="" className="size-[52px] shrink-0 rounded-[10px] object-cover" loading="lazy" />
         : <span aria-hidden="true" className="size-[52px] shrink-0 rounded-[10px] bg-hc-n-100" />}
       <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
         <span className="truncate text-[14px] font-medium text-hc-n-900">{g.nombre}</span>

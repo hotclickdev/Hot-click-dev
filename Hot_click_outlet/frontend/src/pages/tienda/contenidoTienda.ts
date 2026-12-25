@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { contenidoActivo } from '@/config/featureFlags'
 import tiendaService from '@/services/tiendaService'
 import { itemsDesdeRespuesta, type ItemContenido } from './contenidoItems'
 
@@ -9,7 +10,8 @@ import { itemsDesdeRespuesta, type ItemContenido } from './contenidoItems'
 export function useContenidoTienda(slug: string | null | undefined): ItemContenido[] | null {
   const [cargado, setCargado] = useState<{ slug: string; items: ItemContenido[] } | null>(null)
   useEffect(() => {
-    if (!slug) return
+    // Con el interruptor apagado el servidor responde 404 en cada tienda y ficha: ni se pide (N-048).
+    if (!slug || !contenidoActivo()) return
     let cancelado = false
     tiendaService.getContenido(slug)
       .then((data) => {

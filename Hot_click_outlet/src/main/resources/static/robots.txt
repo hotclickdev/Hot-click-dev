@@ -7,9 +7,6 @@ Allow: /productos/
 Allow: /nosotros
 Allow: /contacto
 Allow: /servicios
-Allow: /blog
-Allow: /comprar
-Allow: /tiendas
 Allow: /para-negocios
 Allow: /llms.txt
 

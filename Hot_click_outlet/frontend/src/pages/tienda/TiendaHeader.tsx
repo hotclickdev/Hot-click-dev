@@ -6,6 +6,7 @@ import { ICONOS_COMPRADOR } from '@/components/comprador/iconosComprador'
 import FilaRegreso from '@/components/comprador/header/FilaRegreso'
 import MarcaComprador from '@/components/comprador/header/MarcaComprador'
 import { inicialesNegocio } from './tiendaHelpers'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 
 /**
  * Barra de la tienda pública (derivado de Figma `28:1144` y `29:2308`).
@@ -29,7 +30,7 @@ export default function TiendaHeader({
         <MarcaComprador tamano="pequena" />
         <Link to={`/tienda/${slug}`} className="flex min-w-0 flex-1 items-center gap-[10px]">
           {logoUrl
-            ? <img src={logoUrl} alt="" className="size-8 shrink-0 rounded-[10px] border border-hc-n-200 object-contain" />
+            ? <ImagenLiviana src={logoUrl} anchos={[80, 160]} sizes="32px" conTransparencia loading="eager" alt="" className="size-8 shrink-0 rounded-[10px] border border-hc-n-200 object-contain" />
             : (
               <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-[10px] font-display text-[12px] font-extrabold text-hc-n-0" style={{ backgroundColor: 'var(--t-secondary)' }}>
                 {inicialesNegocio(nombre)}

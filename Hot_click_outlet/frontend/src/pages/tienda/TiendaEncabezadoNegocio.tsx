@@ -5,6 +5,7 @@ import type { EmpresaTiendaPublica } from '@/types/tienda'
 import { ICONOS_TIENDA } from './iconosTienda'
 import { contactoVisible, inicialesNegocio, mesAnioCorto, ubicacionCorta, urlInstagram } from './tiendaHelpers'
 import { useCompartirTienda } from './useCompartirTienda'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 
 const CLASE_ACCION = 'hc-press flex min-h-11 flex-1 items-center justify-center gap-[6px] rounded-[11px] px-3 py-[11px] text-[13px] font-semibold leading-[normal] lg:flex-none lg:gap-2 lg:rounded-[12px] lg:px-4 lg:text-sm'
 export const CLASE_ACCION_SECUNDARIA = `${CLASE_ACCION} border border-[var(--t-border)] bg-[var(--t-surface)] text-hc-n-900`
@@ -24,7 +25,7 @@ function Logo({ nombre, logoUrl }: { nombre: string; logoUrl?: string | null }) 
   if (logoUrl) {
     return (
       <div className={`${base} bg-[var(--t-surface)] ring-1 ring-[var(--t-border)]`}>
-        <img src={logoUrl} alt={t('tienda.logoDe', { nombre })} className="size-full object-contain p-2" />
+        <ImagenLiviana src={logoUrl} anchos={[160, 240]} sizes="(min-width: 1024px) 120px, 76px" conTransparencia loading="eager" alt={t('tienda.logoDe', { nombre })} className="size-full object-contain p-2" />
       </div>
     )
   }

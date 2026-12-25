@@ -10,6 +10,7 @@ import { IcoSrv } from './servicios/IcoSrv'
 import { fechaConMes } from './servicios/serviciosHelpers'
 import { ESTADOS_COTIZACION, datosDelCliente, montoCotizacion, textoLinea } from './cotizacion/cotizacionHelpers'
 import type { CotizacionPublica } from './cotizacion/cotizacionHelpers'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 
 const TARJETA = 'rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px]'
 const ETIQUETA_MONO = 'font-mono text-[10px] font-medium text-hc-n-600'
@@ -92,7 +93,7 @@ export default function CotizacionPublicaPage() {
               return (
                 <div key={i} className="flex items-start gap-3">
                   {item.imagenUrl
-                    ? <img src={item.imagenUrl} alt="" className="size-[52px] shrink-0 rounded-[10px] object-cover" loading="lazy" />
+                    ? <ImagenLiviana src={item.imagenUrl} anchos={[80, 160]} sizes="52px" alt="" className="size-[52px] shrink-0 rounded-[10px] object-cover" loading="lazy" />
                     : <span aria-hidden="true" className="size-[52px] shrink-0 rounded-[10px] bg-hc-n-100" />}
                   <div className="flex min-w-0 flex-1 flex-col gap-[2px]">
                     <p className="text-[13px] font-medium leading-[17px] text-hc-n-900 [overflow-wrap:anywhere]">{item.nombre}</p>

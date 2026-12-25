@@ -10,6 +10,7 @@ import type { ItemPedidoCliente, PedidoCliente } from '../pedidoHelpers'
 import AccionesPaquete from './AccionesPaquete'
 import PedirFacturaPaquete from './PedirFacturaPaquete'
 import GuiaPaquete from './GuiaPaquete'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 
 function montoItem(item: ItemPedidoCliente): number {
   return item.subtotalItem ?? (item.precioUnitarioMomento ?? 0) * (item.cantidad ?? 1)
@@ -20,7 +21,7 @@ function FilaProducto({ item }: { item: ItemPedidoCliente }) {
   return (
     <div className="flex items-center gap-[10px]">
       {imagen
-        ? <img src={imagen} alt="" className="size-[44px] shrink-0 rounded-[8px] object-cover" loading="lazy" />
+        ? <ImagenLiviana src={imagen} anchos={[80, 160]} sizes="44px" alt="" className="size-[44px] shrink-0 rounded-[8px] object-cover" loading="lazy" />
         : <span aria-hidden="true" className="size-[44px] shrink-0 rounded-[8px] bg-hc-n-100" />}
       <span className="min-w-0 flex-1 truncate text-[13px] leading-[15px] text-hc-n-900">{nombreItem(item)}</span>
       <span className="shrink-0 font-display text-[13px] font-semibold leading-[16px] text-hc-n-900">{formatPrice(montoItem(item))}</span>

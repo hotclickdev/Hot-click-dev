@@ -113,7 +113,7 @@ export default function BusquedaFotoPage() {
 
   return (
     <MainLayout variante="interna" titulo={t('search.photoTitle')} esTituloPrincipal>
-      <Seo title={t('search.photoTitle')} description={t('search.photoSearchSub')} />
+      <Seo title={`${t('search.photoTitle')} | HotClick`} description={t('search.photoSearchSub')} />
       <input ref={camaraRef} type="file" accept="image/*" capture="environment" className="sr-only" onChange={alElegir} tabIndex={-1} aria-hidden="true" />
       <input ref={galeriaRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={alElegir} tabIndex={-1} aria-hidden="true" />
 

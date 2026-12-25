@@ -63,7 +63,7 @@ export default function BloqueSeo({
             <input
               value={form.metaTitle || ''}
               maxLength={60}
-              placeholder="Nombre del producto | HotClick Outlet"
+              placeholder="Nombre del producto | HotClick"
               onChange={(e) => { setSeoAutoTitle(false); setField(setForm, 'metaTitle', e.target.value) }}
               className="w-full px-4 py-3 rounded-xl text-sm focus:outline-none transition-all"
               style={taStyle}

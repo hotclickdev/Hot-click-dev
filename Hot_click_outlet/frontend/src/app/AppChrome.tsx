@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Helmet } from 'react-helmet-async'
 import { posponerAvisoSw } from '@/app/swUpdate'
+import { claveTituloRuta } from '@/app/tituloRuta'
 import { useLocation, useNavigationType } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import useAuthStore from '@/store/authStore'
@@ -81,11 +83,12 @@ export function ScrollToTop() {
 }
 
 /**
- * Envuelve las Routes para aplicar fade-in en cada cambio de ruta.
+ * Envuelve las Routes para aplicar fade-in en cada cambio de ruta. La primera página (clave 'default' del router) se
+ * pinta de una vez: con el fundido, el contenido principal tardaba más en verse (LCP, N-014).
  */
 export function PageFade({ children }: { children: ReactNode }) {
-  const { pathname } = useLocation()
-  return <div key={pathname} className="hc-pagina-entra">{children}</div>
+  const { pathname, key } = useLocation()
+  return <div key={pathname} className={key === 'default' ? undefined : 'hc-pagina-entra'}>{children}</div>
 }
 
 /**
@@ -227,6 +230,14 @@ export function AnalyticsInit() {
     })
   }, [])
   return null
+}
+
+/** Título propio para las páginas que no pintan uno (ver `tituloRuta.ts`). */
+export function TituloDeRuta() {
+  const { t } = useTranslation()
+  const { pathname } = useLocation()
+  const clave = claveTituloRuta(pathname)
+  return clave ? <Helmet><title>{`${t(clave)} | HotClick`}</title></Helmet> : null
 }
 
 /** Fallback de `Suspense`: visitante con la espera de Figma, paneles y landings con el `PageLoader` de siempre. */

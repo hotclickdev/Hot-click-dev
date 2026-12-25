@@ -9,6 +9,7 @@ import { etiquetaPrecioChat, requiereFichaEncargo } from '../chatProductoPrecio'
 import { MarkdownSpan } from './MarkdownSpan'
 import type { AiChatMensaje, AiChatProducto } from './aiChatHelpers'
 import type { Producto } from '@/types/producto'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 
 /** Producto recomendado en la hoja del asistente (Figma `8:261`): foto 64, nombre, tienda, precio y Agregar. */
 function ProductoRecomendado({ producto, onAdd }: { producto: AiChatProducto; onAdd: (producto: Producto) => void }) {
@@ -33,7 +34,7 @@ function ProductoRecomendado({ producto, onAdd }: { producto: AiChatProducto; on
   return (
     <div className="flex items-center gap-3 rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[10px]">
       <Link to={destino} className="size-16 shrink-0 overflow-hidden rounded-[10px] bg-hc-n-100" tabIndex={-1} aria-hidden="true">
-        {imagen && <img src={imagen} alt="" className="size-full object-cover" loading="lazy" />}
+        {imagen && <ImagenLiviana src={imagen} anchos={[80, 160]} sizes="64px" alt="" className="size-full object-cover" loading="lazy" />}
       </Link>
       <div className="flex min-w-0 flex-1 flex-col gap-[2px]">
         <Link to={destino} className="line-clamp-2 text-[13px] font-medium leading-[17px] text-hc-n-900">{producto.nombre}</Link>

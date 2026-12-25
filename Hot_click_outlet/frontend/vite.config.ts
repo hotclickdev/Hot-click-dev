@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { VitePWA } from 'vite-plugin-pwa'
+import { listaPrecarga, type ChunkPrecarga } from './precargaRutas'
 
 const directorioFrontend = path.dirname(fileURLToPath(import.meta.url))
 
@@ -43,6 +44,22 @@ function injectSiteVerification() {
   }
 }
 
+/** Deja en el index.html qué archivos pide cada ruta de entrada; `/js/arranque.js` los precarga (LCP, N-014). */
+function precargaDeRutas() {
+  return {
+    name: 'precarga-de-rutas',
+    transformIndexHtml: {
+      order: 'post' as const,
+      handler(html: string, ctx: { bundle?: Record<string, { type: string }> }) {
+        if (!ctx.bundle) return html
+        const chunks = Object.values(ctx.bundle).filter((c) => c.type === 'chunk') as unknown as ChunkPrecarga[]
+        const datos = JSON.stringify(listaPrecarga(chunks, html))
+        return html.replace('<script async src="/js/arranque.js">', `<script type="application/json" id="hc-precarga">${datos}</script>\n    $&`)
+      },
+    },
+  }
+}
+
 /**
  * Aviso de desnudez (nsfwjs): nsfwjs importa `@tensorflow/tfjs` completo y `buffer` (para modelos en base64).
  * Solo para los imports que salen de nsfwjs, se cambian por `tfjsMinimo.ts` (core + layers + WebGL) y un `Buffer`
@@ -77,6 +94,7 @@ export default defineConfig({
   plugins: [
     aliasNsfwjs(),
     injectSiteVerification(),
+    precargaDeRutas(),
     react(),
     tailwindcss(),
     VitePWA({

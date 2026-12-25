@@ -77,7 +77,7 @@ export default function MarcaPage() {
         <div className="flex items-center gap-4">
           <span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-[16px] border border-hc-n-200 bg-hc-n-100 font-display text-[22px] font-bold text-hc-n-600 lg:size-20">
             {marca?.logoUrl
-              ? <ImagenLiviana src={marca.logoUrl} anchos={[160, 240]} sizes="80px" alt="" className="size-full object-contain" />
+              ? <ImagenLiviana src={marca.logoUrl} anchos={[160, 240]} sizes="80px" conTransparencia alt="" className="size-full object-contain" />
               : <span aria-hidden="true">{inicialesMarca(nombre)}</span>}
           </span>
           <div className="min-w-0">

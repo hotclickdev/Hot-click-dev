@@ -30,6 +30,7 @@ import {
   AnalyticsInit,
   ServiceWorkerRefresh,
   CargaDeRuta,
+  TituloDeRuta,
 } from '@/app/AppChrome'
 
 const queryClient = new QueryClient({
@@ -50,6 +51,7 @@ export default function App() {
           {/* Variante Figma de las piezas compartidas solo en rutas del visitante (paneles sin cambios). */}
           <VarianteVisitanteProvider>
           <HtmlClassManager />
+          <TituloDeRuta />
           <BrandingInit />
           <PageProgressBar />
           <ScrollToTop />

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ArrowLongRightIcon, BuildingStorefrontIcon, PauseIcon, PlayIcon } from '@heroicons/react/16/solid'
 import { StarIcon } from '@heroicons/react/24/outline'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 import {
   REANUDAR_MS, ROTACION_MS, anterior, direccionSwipe, iniciales, siguiente,
   type BloqueCarrusel, type ElementoCarrusel, type Posicion, type TipoBloque,
@@ -18,6 +19,9 @@ const ICONO: Record<TipoBloque, typeof PauseIcon> = {
 const FOCO = 'outline-none focus-visible:ring-2 focus-visible:ring-hc-blue-600 focus-visible:ring-offset-2 focus-visible:ring-offset-hc-blue-100 dark:focus-visible:ring-[#6EA0FF]'
 /** Alto fijo del slide por breakpoint, para que no salte el layout (CLS ≈ 0). */
 const ALTO_SLIDE = 'h-[230px] lg:h-[330px]'
+/** Fotos del slide: 110 px en móvil y 220 px en escritorio. */
+const ANCHOS_FOTO = [240, 320, 480] as const
+const SIZES_FOTO = '(min-width: 1024px) 220px, 110px'
 
 function useReduceMotion(): boolean {
   const consulta = '(prefers-reduced-motion: reduce)'
@@ -51,10 +55,12 @@ function Foto({ src, nombre, lazy }: { src: string | null; nombre: string; lazy:
   const medida = 'size-[110px] lg:size-[220px]'
   if (!src || rota === src) return <SinFoto nombre={nombre} className={medida} />
   return (
-    <img
+    <ImagenLiviana
       src={src}
+      anchos={ANCHOS_FOTO}
+      sizes={SIZES_FOTO}
       alt=""
-      loading={lazy ? 'lazy' : undefined}
+      loading={lazy ? 'lazy' : 'eager'}
       onError={() => setRota(src)}
       className={`${medida} shrink-0 rounded-[14px] border border-hc-n-200 bg-hc-n-100 object-cover dark:border-[#30363D]`}
     />
@@ -79,10 +85,10 @@ function FotosDescubri({ fotos }: { fotos: string[] }) {
   return (
     <span aria-hidden="true" className={`relative ${medida} shrink-0`}>
       {sanas[1] && (
-        <img src={sanas[1]} alt="" onError={() => setRotas((r) => [...r, sanas[1]])}
+        <ImagenLiviana src={sanas[1]} anchos={ANCHOS_FOTO} sizes={SIZES_FOTO} loading="eager" alt="" onError={() => setRotas((r) => [...r, sanas[1]])}
           className="absolute inset-0 size-full rotate-6 rounded-[14px] border border-hc-n-200 bg-hc-n-100 object-cover dark:border-[#30363D]" />
       )}
-      <img src={sanas[0]} alt="" onError={() => setRotas((r) => [...r, sanas[0]])}
+      <ImagenLiviana src={sanas[0]} anchos={ANCHOS_FOTO} sizes={SIZES_FOTO} loading="eager" alt="" onError={() => setRotas((r) => [...r, sanas[0]])}
         className="absolute inset-0 size-full -rotate-3 rounded-[14px] border border-hc-n-200 bg-hc-n-100 object-cover dark:border-[#30363D]" />
     </span>
   )

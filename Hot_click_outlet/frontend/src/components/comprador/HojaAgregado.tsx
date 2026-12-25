@@ -11,6 +11,7 @@ import { precioUnitarioEfectivo } from '@/utils/precioProducto'
 import { formatPrice } from '@/utils/format'
 import { ICONOS_COMPRA } from '@/pages/checkout/iconosCompra'
 import { VELO_HOJA } from '@/components/ui/sistema/estilosHoja'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 
 /** Hoja «Agregado a tu pedido» (Figma `45:1607`), montada una vez para todo el sitio. */
 export default function HojaAgregado() {
@@ -73,7 +74,7 @@ function Hoja({ agregado, onCerrar, saliendo }: { agregado: ProductoAgregado; on
         </h2>
         <div className="flex items-center gap-[12px] rounded-[14px] bg-hc-n-50 p-[10px]">
           {producto.imagenUrl
-            ? <img src={producto.imagenUrl} alt="" width={56} height={56} className="size-[56px] shrink-0 rounded-[10px] object-cover" />
+            ? <ImagenLiviana src={producto.imagenUrl} anchos={[80, 160]} sizes="56px" alt="" width={56} height={56} className="size-[56px] shrink-0 rounded-[10px] object-cover" />
             : <span className="size-[56px] shrink-0 rounded-[10px] bg-hc-n-100" />}
           <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
             <span className="truncate text-[14px] font-medium text-hc-n-900">{producto.nombre}</span>

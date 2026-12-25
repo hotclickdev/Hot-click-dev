@@ -33,7 +33,7 @@ export default function CategoriasPage() {
 
   return (
     <MainLayout variante="propia">
-      <Seo title={t('products.categoriesTitle')} description={t('products.categoriesSub')} url="https://hotclick.lat/categorias" />
+      <Seo title={`${t('products.categoriesTitle')} | HotClick`} description={t('products.categoriesSub')} url="https://hotclick.lat/categorias" />
       <div className="mx-auto flex w-full max-w-5xl flex-col lg:max-w-none lg:px-8 lg:pt-6 xl:px-[max(120px,calc((100%_-_1200px)/2))]">
         <form
           onSubmit={alBuscar}

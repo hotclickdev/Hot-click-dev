@@ -1,0 +1,1 @@
+import{g as e}from"./api-D8liw3VZ.js";function t(t,n){return t?!0:(n(e),!1)}export{t};

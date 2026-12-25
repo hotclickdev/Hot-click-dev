@@ -13,40 +13,43 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="preconnect" href="https://nkevwfcjhjaawtdqquns.supabase.co" crossorigin />
-    <link rel="dns-prefetch" href="https://nkevwfcjhjaawtdqquns.supabase.co" />
     <!-- Clerk CDN preconnect — saves ~300 ms on LCP per PageSpeed -->
 
     <!-- Fuentes de marca (Brand Book cap. 4): Sora display · Public Sans texto · IBM Plex Mono datos -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" />
+    <link rel="preload" as="style" data-hc-fuentes href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" />
+    <script async src="/js/fuentes.js"></script>
+    <!-- Precarga de la página de entrada: el build pone la lista justo antes (vite.config.ts). -->
+    <script type="application/json" id="hc-precarga">{"a":["/assets/HomePage-BB4MGz5f.js","/assets/useCategoriasCatalogo-DKQ8tAIh.js","/assets/categoriaI18n-D2PBGa3I.js","/assets/rutasBuscar-BmbJhCUq.js","/assets/pwaDisplay-CY0aFtxP.js","/assets/Seo-DiogNPxA.js","/assets/isotipo-Cgrl51ev.js","/assets/MainLayout-D_0OokgK.js","/assets/ThemeToggle-D6TABlvZ.js","/assets/useRutaPanel-BEUuX-Rs.js","/assets/buscarExplorar-CNJwgx5T.js","/assets/FilaRegreso-BK8YIatr.js","/assets/MarcaComprador-C6ir5D1H.js","/assets/headerHelpers-hJVcZTPk.js","/assets/iconosProducto-8mlQrdgZ.js","/assets/useRebote-DPscxtmy.js","/assets/tiendaHelpers-5pUBY3ke.js","/assets/negocioService-CXD9X1xN.js","/assets/marcaService-5MGYsfwm.js","/assets/useCatalogoFetch-Bi5Jc5Zf.js","/assets/Chip-Dz1J74Oc.js","/assets/blogService-BYLfDdxx.js","/assets/serviciosHelpers-l22h7L75.js","/assets/ProductCard-P_U_KtFt.js","/assets/Chispas-B7wmiiiV.js","/assets/useAgregarConHoja-QdKlmDjN.js","/assets/avisarTopeCarrito-DnIPU5k0.js","/assets/paquetesCompra-Daw9ImUC.js","/assets/destacados-CVUaj8mT.js","/assets/CategoryTile-MhHU_YH4.js","/assets/recentlyViewedStore-Z_TVqUxg.js","/assets/PantallaSinConexion-Ct2IfqFQ.js","/assets/navV2Helpers-DQs7vfas.js","/assets/TarjetaAsistente-MkPTV7iu.js","/assets/jsonLd-D1wb90aD.js","/assets/EncabezadoSeccion-BZoFrAIF.js","/assets/VistaMarcas-D8QzvyAC.js","/assets/AvatarTienda-BGsGzlgB.js","/assets/CifraAnimada-En4BrJL6.js","/assets/ProductDetailPage-BMHBiu7B.js","/assets/encargoService-C-stQQfa.js","/assets/mensajeErrorApi-DEyFp0mf.js","/assets/checkoutHelpers-JlOVkWzx.js","/assets/validators-DnF6YerV.js","/assets/TurnstileCampo-DXvgGrGF.js","/assets/dist-CAM31K_f.js","/assets/productoHelpers-t_BnYpeq.js","/assets/catalogoFiltros-DdouQC7b.js","/assets/gustos-DJkohUR_.js","/assets/marcaHelpers-CKV5_gFH.js","/assets/useDockInferior-Bh-KjAh0.js","/assets/VistoEnRedes-DgjJbnPZ.js","/assets/aiChatStream-BUSW4buo.js","/assets/aiChatHelpers-C041rk8D.js","/assets/visitorId-CrnC1dN_.js","/assets/contenidoTienda-D-fMcQhG.js","/assets/tiendaService-DM-e9F4v.js","/assets/testimonioService-BBqR1J1a.js","/assets/moderacionService-CnRe_2A6.js","/assets/TiendaLayout-D5vsJP30.js","/assets/EstadoVacio-D6gFVKbL.js","/assets/iconosEstado-Dc850QjN.js","/assets/tiendaTheme-Bf8p_r9g.js","/assets/TiendaBarraPedido-DY2PomaK.js","/assets/TiendaHomePage-TFmNpfec.js","/assets/TiendaPlaceholder-DrrZXOmy.js","/assets/miEmpresaHelpers-DywcmeBg.js","/assets/TiendaProductoPage-xyLBIDrO.js","/assets/PiezasTienda-XCX_5hU3.js","/assets/iconosCheckout-nRTI8CGe.js"],"r":{"inicio":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38],"producto":[39,40,26,1,2,41,5,7,8,9,3,10,11,12,6,13,14,15,16,17,18,19,20,21,22,42,43,23,24,25,27,44,45,46,47,34,48,30,49,50,51,52,53,54,55,56,57,58],"tienda":[59,5,11,3,12,6,13,14,15,16,60,34,61,56,62,63,50,64,24,46,47,10,55,38,65,66],"tiendaProducto":[59,5,11,3,12,6,13,14,15,16,60,34,61,56,62,63,50,67,51,52,53,54,23,24,25,26,27,46,47,10,55,57,65,68,69]}}</script>
+    <script async src="/js/arranque.js"></script>
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" /></noscript>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <!-- HC_SEO_BLOCK_START -->
-    <title>HOTCLICK — Tienda en línea para comprar en Costa Rica</title>
+    <title>HotClick — Tienda en línea para comprar en Costa Rica</title>
     <meta name="description" content="Comprá en línea en Costa Rica a emprendedores, pymes y negocios. Envío a todo el país, pago con SINPE Móvil o tarjeta y soporte local por WhatsApp." />
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
     <link rel="canonical" href="https://hotclick.lat/" />
     <!-- hreflang: solo locales reales (la UI en/pt no tiene URLs propias). Dentro del bloque para que el servidor ponga la ruta. -->
     <link rel="alternate" hreflang="es-CR" href="https://hotclick.lat/" />
     <link rel="alternate" hreflang="x-default" href="https://hotclick.lat/" />
-    <meta property="og:title" content="HOTCLICK — Tienda en línea para comprar en Costa Rica" />
+    <meta property="og:title" content="HotClick — Tienda en línea para comprar en Costa Rica" />
     <meta property="og:description" content="Productos de emprendedores, pymes y negocios de Costa Rica en un solo lugar. Envío a todo el país, SINPE Móvil o tarjeta." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://hotclick.lat/" />
     <meta property="og:image" content="https://hotclick.lat/og-image.png" />
-    <meta property="og:image:alt" content="HOTCLICK — Tienda en línea para comprar en Costa Rica" />
+    <meta property="og:image:alt" content="HotClick — Tienda en línea para comprar en Costa Rica" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:locale" content="es_CR" />
-    <meta property="og:site_name" content="HOTCLICK" />
+    <meta property="og:site_name" content="HotClick" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@hotclickcr" />
-    <meta name="twitter:title" content="HOTCLICK — Tienda en línea para comprar en Costa Rica" />
+    <meta name="twitter:title" content="HotClick — Tienda en línea para comprar en Costa Rica" />
     <meta name="twitter:description" content="Productos de emprendedores, pymes y negocios de Costa Rica. Envío a todo el país." />
     <meta name="twitter:image" content="https://hotclick.lat/og-image.png" />
-    <meta name="twitter:image:alt" content="HOTCLICK — Tienda en línea en Costa Rica" />
+    <meta name="twitter:image:alt" content="HotClick — Tienda en línea en Costa Rica" />
     <link rel="alternate" type="application/rss+xml" title="Google Merchant Center" href="https://hotclick.lat/api/public/feed/shopping.xml" />
     <!-- HC_SEO_BLOCK_END -->
     <meta name="keywords" content="tienda en línea Costa Rica, comprar en línea Costa Rica, marketplace Costa Rica, compras online CR, emprendedores costarricenses, pymes Costa Rica, envío Costa Rica, inventario digital" />
@@ -200,14 +203,14 @@
       ]
     }
     </script>
-    <script type="module" crossorigin src="/assets/index--y4PbX3s.js"></script>
+    <script type="module" crossorigin src="/assets/index-Ds7fCvs9.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/rolldown-runtime-DAXXjFlN.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-misc-HLyC27CZ.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-BTw83kB2.js">
     <link rel="modulepreload" crossorigin href="/assets/format-d4BOxZE8.js">
     <link rel="modulepreload" crossorigin href="/assets/tiendaStore-Ex56EaZ3.js">
     <link rel="modulepreload" crossorigin href="/assets/sistemaUser-NrbmVWzm.js">
-    <link rel="modulepreload" crossorigin href="/assets/api-DAY8weeh.js">
+    <link rel="modulepreload" crossorigin href="/assets/api-D8liw3VZ.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-CkU-yIvY.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-DpmhKYMI.js">
     <link rel="modulepreload" crossorigin href="/assets/TrustGlyph-BDs9j7XP.js">
@@ -226,10 +229,10 @@
     <link rel="modulepreload" crossorigin href="/assets/soporteTelefono-BjNgnnzT.js">
     <link rel="modulepreload" crossorigin href="/assets/telefono-BaV0fTR_.js">
     <link rel="modulepreload" crossorigin href="/assets/falloServidorHelpers-Dgfe5SlG.js">
-    <link rel="modulepreload" crossorigin href="/assets/tenantStore-CPsRUMSD.js">
+    <link rel="modulepreload" crossorigin href="/assets/tenantStore-BOWjlTjO.js">
     <link rel="modulepreload" crossorigin href="/assets/authToken-xdXdS0vS.js">
-    <link rel="modulepreload" crossorigin href="/assets/paymentService-DJO8uwJU.js">
-    <link rel="modulepreload" crossorigin href="/assets/abandonedCartService-B6G0hFh5.js">
+    <link rel="modulepreload" crossorigin href="/assets/paymentService-Chrx98Ye.js">
+    <link rel="modulepreload" crossorigin href="/assets/abandonedCartService-DGllaX7e.js">
     <link rel="stylesheet" crossorigin href="/assets/index-DJAxRzS_.css">
   <link rel="manifest" href="/manifest.webmanifest"></head>
   <body>

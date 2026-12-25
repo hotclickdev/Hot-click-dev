@@ -132,7 +132,7 @@ export function seoDesdeProducto(product: Producto, userLang: string): { seoTitl
     fr: { title: product.metaTitleFr,       description: product.metaDescriptionFr },
   }
   const activeSeo = seoByLang[userLang] ?? {}
-  const fallbackTitle = `${product.titulo || product.nombre} | HotClick Outlet`
+  const fallbackTitle = `${product.titulo || product.nombre} | HotClick`
   const fallbackDesc  = `${product.descripcion || product.nombre} | Precio: ${formatPrice(product.precio)} | Envíos en Costa Rica`
   const seoTitle       = activeSeo.title       || seoByLang.es.title       || fallbackTitle
   const seoDescription = activeSeo.description || seoByLang.es.description || fallbackDesc

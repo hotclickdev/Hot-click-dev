@@ -9,6 +9,7 @@ import useCartStore from '@/store/cartStore'
 import { precioUnitarioEfectivo } from '@/utils/precioProducto'
 import { formatPrice } from '@/utils/format'
 import type { Producto } from '@/types/producto'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 
 type HojaAgregadoAlPedidoProps = {
   abierta: boolean
@@ -51,7 +52,7 @@ export default function HojaAgregadoAlPedido({ abierta, onCerrar, producto, cant
     >
       <div className="flex items-center gap-3 rounded-[14px] bg-hc-n-50 p-[10px]">
         {foto ? (
-          <img src={foto} alt="" className="size-14 shrink-0 rounded-[10px] object-cover" />
+          <ImagenLiviana src={foto} anchos={[80, 160]} sizes="56px" alt="" className="size-14 shrink-0 rounded-[10px] object-cover" />
         ) : (
           <span aria-hidden="true" className="size-14 shrink-0 rounded-[10px] bg-hc-n-200" />
         )}

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import IconoFigma from '@/components/comprador/IconoFigma'
 import { ICONOS_CHECKOUT } from '@/pages/checkout/iconosCheckout'
 import TiendaPlaceholder from './TiendaPlaceholder'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 
 /**
  * Piezas visuales de la tienda pública, derivadas de Figma (`28:839`, `28:989`, `28:1083`, `29:1932`) y del
@@ -43,7 +44,7 @@ export function BotonTienda({ variante, children, ...props }: BotonTiendaProps) 
 export function FotoTienda({ src, tamano }: { src?: string | null; tamano: string }) {
   return (
     <div className={`flex shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-hc-n-100 ${tamano}`}>
-      {src ? <img src={src} alt="" className="size-full object-cover" /> : <TiendaPlaceholder className="size-1/2" />}
+      {src ? <ImagenLiviana src={src} anchos={[80, 160, 240]} sizes="72px" alt="" className="size-full object-cover" /> : <TiendaPlaceholder className="size-1/2" />}
     </div>
   )
 }

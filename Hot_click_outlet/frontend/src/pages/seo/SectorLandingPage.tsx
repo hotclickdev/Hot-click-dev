@@ -6,6 +6,7 @@ import MainLayout from '@/layouts/MainLayout'
 import { seoService } from '@/services/seoService'
 import { formatPrice } from '@/utils/format'
 import { generateBreadcrumbJsonLd, generateItemListJsonLd } from '@/utils/jsonLd'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 
 const SITE = 'https://hotclick.lat'
 
@@ -83,7 +84,7 @@ export default function SectorLandingPage() {
                 <li key={producto.id}>
                   <Link to={`/productos/${producto.id}`} className="block rounded-2xl overflow-hidden border" style={{ borderColor: 'var(--hc-border)', background: 'var(--hc-surface)' }}>
                     {producto.imagenUrl
-                      ? <img src={producto.imagenUrl} alt={producto.nombre} className="aspect-square w-full object-cover" />
+                      ? <ImagenLiviana src={producto.imagenUrl} anchos={[240, 320, 480, 640]} sizes="(min-width: 1024px) 270px, (min-width: 640px) 33vw, 50vw" alt={producto.nombre} className="aspect-square w-full object-cover" />
                       : <div className="aspect-square" />}
                     <div className="p-3">
                       <p className="text-sm font-semibold line-clamp-2" style={{ color: 'var(--hc-text)' }}>{producto.nombre}</p>

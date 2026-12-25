@@ -10,6 +10,7 @@ import { blogService } from '@/services/blogService'
 import { IcoBandeja } from './perfil/cuenta/iconosCuenta'
 import { IcoSrv } from './servicios/IcoSrv'
 import { fechaEntrada, listaEntradas, metaEntrada, urlEntrada, type EntradaBlog } from './blog/blogHelpers'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 
 export type { EntradaBlog } from './blog/blogHelpers'
 
@@ -41,7 +42,7 @@ function Fila({ e }: { e: EntradaBlog }) {
   return (
     <Link to={urlEntrada(e)} className="flex items-start gap-3">
       {e.imagenUrl
-        ? <img src={e.imagenUrl} alt="" className="size-24 shrink-0 rounded-[12px] object-cover" loading="lazy" />
+        ? <ImagenLiviana src={e.imagenUrl} anchos={[160, 240]} sizes="96px" alt="" className="size-24 shrink-0 rounded-[12px] object-cover" loading="lazy" />
         : <span aria-hidden="true" className="size-24 shrink-0 rounded-[12px] bg-hc-n-100" />}
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className={META}>{fechaEntrada(e)}</span>

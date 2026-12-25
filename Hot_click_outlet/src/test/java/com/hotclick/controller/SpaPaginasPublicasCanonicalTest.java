@@ -6,6 +6,7 @@ import com.hotclick.service.contacto.ContactoTextoPublico;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,12 +23,14 @@ class SpaPaginasPublicasCanonicalTest {
     private static final String INDEX = """
         <html><head>
         <!-- HC_SEO_BLOCK_START -->
-        <title>HOTCLICK — Tienda en línea para comprar en Costa Rica</title>
+        <title>HotClick — Tienda en línea para comprar en Costa Rica</title>
         <meta name="robots" content="index, follow" />
         <link rel="canonical" href="https://hotclick.lat/" />
         <link rel="alternate" hreflang="es-CR" href="https://hotclick.lat/" />
         <link rel="alternate" hreflang="x-default" href="https://hotclick.lat/" />
         <meta property="og:url" content="https://hotclick.lat/" />
+        <meta property="og:title" content="HotClick — Tienda en línea para comprar en Costa Rica" />
+        <meta name="twitter:title" content="HotClick — Tienda en línea para comprar en Costa Rica" />
         <!-- HC_SEO_BLOCK_END -->
         <link rel="canonical" href="https://fuera-del-bloque/" />
         </head><body><div id="root"></div></body></html>
@@ -64,6 +67,31 @@ class SpaPaginasPublicasCanonicalTest {
             .doesNotContain("<link rel=\"canonical\" href=\"https://hotclick.lat/\" />");
         assertThat(body.split("<meta name=\"robots\"", -1)).hasSize(2);
         assertThat(body).contains("id=\"root\"");
+    }
+
+    /** N-052: todas las páginas públicas servían el título de la portada. */
+    @ParameterizedTest(name = "{0} → {1}")
+    @CsvSource(delimiter = ';', value = {
+        "/descubri; Descubrí productos | HotClick",
+        "/categorias; Categorías | HotClick",
+        "/ayuda; Centro de ayuda — HotClick",
+        "/nosotros; Sobre nosotros — HotClick Marketplace Costa Rica",
+        "/contacto; Contacto — HotClick Marketplace Costa Rica",
+        "/informacion; Cómo comprar, envíos y garantía — HotClick",
+        "/privacidad; Política de Privacidad — HotClick Costa Rica",
+        "/terminos; Términos y Condiciones — HotClick Costa Rica",
+        "/cookies; Política de Cookies — HotClick Costa Rica",
+        "/envios; Envíos a todo Costa Rica — HotClick",
+        "/devoluciones; Política de devoluciones — HotClick Costa Rica",
+        "/acuerdo-vendedores; Acuerdo de Vendedores — HotClick Costa Rica",
+        "/servicios; Servicios HotClick — Búsqueda de productos y garantías en Costa Rica"
+    })
+    void cadaRutaTraeSuTitulo(String ruta, String titulo) {
+        String body = pedir(ruta).getBody();
+        assertThat(body).contains("<title>" + titulo + "</title>")
+            .contains("<meta property=\"og:title\" content=\"" + titulo + "\" />")
+            .contains("<meta name=\"twitter:title\" content=\"" + titulo + "\" />")
+            .doesNotContain("HotClick — Tienda en línea para comprar en Costa Rica");
     }
 
     @ParameterizedTest(name = "{0} queda igual")

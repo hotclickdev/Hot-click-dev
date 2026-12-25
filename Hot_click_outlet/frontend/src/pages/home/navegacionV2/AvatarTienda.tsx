@@ -1,3 +1,4 @@
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 /**
  * Logo redondo de una tienda. Sin logo muestra la inicial del nombre (D-05: nada de círculos grises vacíos).
  */
@@ -5,7 +6,7 @@ export default function AvatarTienda({ nombre, logoUrl }: Readonly<{ nombre: str
   if (logoUrl) {
     return (
       <span className="size-10 shrink-0 overflow-hidden rounded-full border border-hc-n-200 bg-hc-n-0">
-        <img src={logoUrl} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
+        <ImagenLiviana src={logoUrl} anchos={[80, 160]} sizes="40px" conTransparencia alt="" className="size-full object-cover" />
       </span>
     )
   }

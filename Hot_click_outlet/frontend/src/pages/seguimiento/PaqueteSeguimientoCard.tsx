@@ -5,6 +5,7 @@ import iconoCaja from '@/assets/figma/comprador/seguimiento-caja.svg'
 import iconoExterno from '@/assets/figma/comprador/seguimiento-externo.svg'
 import type { SeguimientoPaquete } from '@/services/seguimientoPedidoService'
 import { CLASES_TONO, claveEstado, lineaGuia, tonoDeEstado } from './seguimientoHelpers'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 
 const ICONOS = { camion: iconoCamion, caja: iconoCaja } as const
 
@@ -37,8 +38,10 @@ export default function PaqueteSeguimientoCard({ paquete, numero }: Props) {
           {productos.map((producto, i) => (
             <li key={`${producto.nombre ?? ''}-${i}`} className="size-12 shrink-0 overflow-hidden rounded-[8px] bg-hc-n-100">
               {producto.imagenUrl && (
-                <img
+                <ImagenLiviana
                   src={producto.imagenUrl}
+                  anchos={[80, 160]}
+                  sizes="48px"
                   alt={producto.nombre ?? ''}
                   title={producto.cantidad && producto.cantidad > 1 ? `${producto.nombre ?? ''} ×${producto.cantidad}` : producto.nombre ?? undefined}
                   loading="lazy"

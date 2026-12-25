@@ -5,6 +5,7 @@ import { usePublicarMigas } from '@/components/comprador/header/migasContexto'
 import useTiendaStore from '@/store/tiendaStore'
 import tiendaService from '@/services/tiendaService'
 import { formatPrice } from '@/utils/format'
+import Seo from '@/components/seo/Seo'
 import TiendaPlaceholder from './TiendaPlaceholder'
 import TiendaBuyActions from './TiendaBuyActions'
 import { BotonTienda } from './PiezasTienda'
@@ -18,6 +19,7 @@ import OpinionesProducto from '@/pages/producto/OpinionesProducto'
 import ProductVideo from '@/pages/producto/ProductVideo'
 import CarruselProductos from '@/pages/producto/CarruselProductos'
 import type { Producto } from '@/types/producto'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 
 /** Productos con 3 o menos se anuncian como "Quedan N" en ámbar (mismo umbral que la ficha del marketplace). */
 const STOCK_BAJO = 3
@@ -30,7 +32,7 @@ const STOCK_BAJO = 3
 export default function TiendaProductoPage() {
   const { slug, productoId } = useParams()
   const navigate = useNavigate()
-  const { agregarAlCarrito } = useTiendaStore()
+  const { agregarAlCarrito, empresa } = useTiendaStore()
   const [producto, setProducto] = useState<Producto | null>(null)
   const [loading, setLoading] = useState(true)
   const [cantidad, setCantidad] = useState(1)
@@ -75,7 +77,7 @@ export default function TiendaProductoPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-[1232px] lg:px-4 lg:py-8" aria-busy="true">
+      <div className="mx-auto min-h-screen max-w-[1232px] lg:px-4 lg:py-8" aria-busy="true">
         <div className="grid gap-6 lg:grid-cols-2 lg:gap-10">
           <div className="aspect-square animate-pulse bg-hc-n-100 lg:rounded-[16px]" />
           <div className="space-y-3 px-4 lg:px-0 lg:pt-4">
@@ -97,8 +99,19 @@ export default function TiendaProductoPage() {
   // «A cotizar»: la cotización se pide en la ficha del marketplace (flujo de encargo con referencias).
   const cotizarHref = producto.esPersonalizado && producto.modoPrecioPersonalizado === 'COTIZACION' ? `/productos/${producto.id}` : undefined
 
+  const nombreTienda = empresa?.nombreComercial ?? producto.empresaNombre ?? slug
+  const nombreProducto = producto.titulo || producto.nombre || ''
+
   return (
     <div className="mx-auto max-w-[1232px] bg-hc-n-0 pb-32 lg:bg-transparent lg:px-4 lg:py-8 lg:pb-12">
+      {/* Antes todas las fichas de una tienda compartían el título de la tienda (N-052). La canónica es la del marketplace. */}
+      <Seo
+        title={`${nombreProducto} | ${nombreTienda} · HotClick`}
+        description={producto.descripcion?.trim().slice(0, 155) || `${nombreProducto} en la tienda de ${nombreTienda}, dentro de HotClick.`}
+        image={producto.imagenUrl || undefined}
+        url={`https://hotclick.lat/productos/${producto.id}`}
+        type="product"
+      />
       <div className="grid lg:grid-cols-2 lg:gap-10">
         <GaleriaProducto imagenes={imagenes} imgActiva={imgActiva} onElegir={setImgActiva} nombre={producto.nombre} />
         <div className="hc-reveal flex flex-col gap-[10px] px-4 pb-4 pt-[18px] leading-[normal] lg:gap-4 lg:p-0 lg:pt-2">
@@ -203,7 +216,7 @@ function GaleriaProducto({
     <div className="flex flex-col gap-3">
       <div data-volar-img data-tilt className="hc-reveal hc-v-cortina hc-tilt aspect-square w-full overflow-hidden bg-hc-n-100 lg:rounded-[16px] lg:border lg:border-hc-n-200">
         {imagenes[imgActiva]
-          ? <img src={imagenes[imgActiva]} alt={nombre} className="size-full object-cover" fetchPriority="high" decoding="async" />
+          ? <ImagenLiviana src={imagenes[imgActiva]} anchos={[480, 640, 800, 960, 1200]} sizes="(min-width: 1024px) 596px, 100vw" quality={85} alt={nombre} className="size-full object-cover" loading="eager" fetchPriority="high" />
           : (
             <div className="flex size-full items-center justify-center">
               <TiendaPlaceholder className="size-16" />
@@ -223,7 +236,7 @@ function GaleriaProducto({
                 i === imgActiva ? 'border-2 border-hc-blue-600' : 'border border-hc-n-200'
               }`}
             >
-              <img src={img} alt="" className="size-full object-cover" />
+              <ImagenLiviana src={img} anchos={[80, 160]} sizes="64px" alt="" className="size-full object-cover" />
             </button>
           ))}
         </div>
