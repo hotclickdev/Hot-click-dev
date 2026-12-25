@@ -53,6 +53,7 @@ export default defineConfig({
           // Compra rápida: apagada por defecto; `E2E_FF_COMPRA_RAPIDA=true` para tests/compra-rapida.spec.ts.
           VITE_FF_COMPRA_RAPIDA: process.env.E2E_FF_COMPRA_RAPIDA ?? 'false',
           VITE_FF_ENCONTRAR_V3: process.env.E2E_FF_ENCONTRAR_V3 ?? 'false',
+          VITE_FF_PAQUETES_INVENTARIO: process.env.E2E_FF_PAQUETES_INVENTARIO ?? 'true',
         },
         timeout: 120_000,
       }

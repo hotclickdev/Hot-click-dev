@@ -6086,6 +6086,7 @@
       "pedidos": "Orders",
       "campo": "Field",
       "rutas": "Delivery routes",
+      "paquetes": "Inventory packages",
       "tiendas": "Stores",
       "crm": "CRM",
       "quincena": "Fortnight",
@@ -6248,6 +6249,102 @@
       "error": "We could not load the products.",
       "seoTitulo": "Products on HotClick",
       "seoDescripcion": "Products from stores and brands in Costa Rica. Filter by category, store, brand and price."
+    }
+  },
+  "paquetesInventario": {
+    "titulo": "Inventory packages",
+    "descripcion": "Batches of products being digitized for a business. Create the package, add its lines and close it when it is ready.",
+    "nuevo": "New package",
+    "filtroEtiqueta": "Filter packages by status",
+    "filtros": {
+      "todos": "All",
+      "ABIERTO": "Open",
+      "CERRADO": "Closed",
+      "ASIGNADO": "Assigned"
+    },
+    "estados": {
+      "ABIERTO": "Open",
+      "CERRADO": "Closed",
+      "ASIGNADO": "Assigned"
+    },
+    "lista": {
+      "error": "We could not load the packages.",
+      "reintentar": "Try again",
+      "vacio": "There are no packages yet. Create the first one with “New package”.",
+      "vacioFiltro": "No packages with that status.",
+      "caption": "Inventory packages",
+      "codigo": "Code",
+      "destino": "Business",
+      "estado": "Status",
+      "lineas": "Lines",
+      "acciones": "Actions",
+      "sinDestino": "No business",
+      "ver": "View",
+      "verDe": "View package {{codigo}}"
+    },
+    "crear": {
+      "titulo": "New package",
+      "detalle": "Enter the business or a temporary name until it is assigned.",
+      "nombreTemporal": "Temporary business name",
+      "empresaId": "Business number (optional)",
+      "empresaAyuda": "If it already exists in HotClick, enter its number. If not, use the temporary name.",
+      "notas": "Notes",
+      "guardar": "Create package",
+      "guardando": "Saving…",
+      "cancelar": "Cancel",
+      "errorServidor": "We could not save. Please try again.",
+      "errores": {
+        "destino": "Enter the business number or a temporary name.",
+        "empresaId": "The business number must be a positive whole number.",
+        "nombreLargo": "The temporary name allows up to 200 characters.",
+        "notasLargas": "Notes allow up to 2000 characters."
+      }
+    },
+    "detalle": {
+      "titulo": "Package {{codigo}}",
+      "tituloCargando": "Package",
+      "error": "We could not load the package.",
+      "errorAccion": "We could not complete the action. Please try again.",
+      "cerrar": "Close package",
+      "reabrir": "Reopen package",
+      "ayudaAbierto": "Open: lines can be added, edited and removed.",
+      "ayudaCerrado": "Closed: lines cannot be edited. Reopen it to make changes.",
+      "ayudaAsignado": "Assigned to a business: it can no longer be changed.",
+      "resumen": "Package summary",
+      "stockTotal": "Total stock",
+      "stockNota": "Sum of the lines",
+      "lineas": "Lines",
+      "conflictos_one": "{{count}} in conflict",
+      "conflictos_other": "{{count}} in conflict",
+      "valorVenta": "Sales value",
+      "sinLineas": "This package has no lines yet.",
+      "listaLineas": "Package lines"
+    },
+    "linea": {
+      "agregar": "Add line",
+      "editar": "Edit",
+      "editarDe": "Edit {{nombre}}",
+      "quitar": "Remove",
+      "quitarDe": "Remove {{nombre}}",
+      "confirmarQuitar": "Remove “{{nombre}}” from the package?",
+      "siQuitar": "Yes, remove",
+      "guardar": "Save line",
+      "nombre": "Product name",
+      "barcode": "Barcode",
+      "compra": "Purchase price",
+      "venta": "Sale price",
+      "stock": "Stock",
+      "unidades": "units",
+      "conflicto": "In conflict",
+      "errores": {
+        "nombre": "The name is required.",
+        "nombreLargo": "The name allows up to 200 characters.",
+        "precioCompra": "The purchase price must be a whole number of 0 or more.",
+        "precioVenta": "The sale price must be a whole number of 1 or more.",
+        "stock": "Stock must be a whole number of 0 or more.",
+        "barcodeLargo": "The barcode allows up to 50 characters.",
+        "skuLargo": "The SKU allows up to 50 characters."
+      }
     }
   }
 }

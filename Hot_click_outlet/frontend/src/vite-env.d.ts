@@ -25,6 +25,8 @@ interface ImportMetaEnv {
   readonly VITE_FF_ENCONTRAR_V3?: string
   /** Etiquetas de producto con código de barras (panel del negocio): solo el valor exacto 'true' las enciende. */
   readonly VITE_FF_ETIQUETAS?: string
+  /** Paquetes de inventario en la consola de plataforma: solo el valor exacto 'true' los enciende. */
+  readonly VITE_FF_PAQUETES_INVENTARIO?: string
 }
 
 interface Window {

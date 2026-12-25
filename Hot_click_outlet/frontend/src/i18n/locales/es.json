@@ -6086,6 +6086,7 @@
       "pedidos": "Pedidos",
       "campo": "Campo",
       "rutas": "Rutas de reparto",
+      "paquetes": "Paquetes de inventario",
       "tiendas": "Tiendas",
       "crm": "CRM",
       "quincena": "Quincena",
@@ -6248,6 +6249,102 @@
       "error": "No pudimos cargar los productos.",
       "seoTitulo": "Productos en HotClick",
       "seoDescripcion": "Productos de tiendas y marcas de Costa Rica. Filtrá por categoría, tienda, marca y precio."
+    }
+  },
+  "paquetesInventario": {
+    "titulo": "Paquetes de inventario",
+    "descripcion": "Lotes de productos que se digitalizan para un negocio. Creá el paquete, cargá sus líneas y cerralo cuando esté listo.",
+    "nuevo": "Nuevo paquete",
+    "filtroEtiqueta": "Filtrar paquetes por estado",
+    "filtros": {
+      "todos": "Todos",
+      "ABIERTO": "Abiertos",
+      "CERRADO": "Cerrados",
+      "ASIGNADO": "Asignados"
+    },
+    "estados": {
+      "ABIERTO": "Abierto",
+      "CERRADO": "Cerrado",
+      "ASIGNADO": "Asignado"
+    },
+    "lista": {
+      "error": "No pudimos cargar los paquetes.",
+      "reintentar": "Reintentar",
+      "vacio": "Todavía no hay paquetes. Creá el primero con «Nuevo paquete».",
+      "vacioFiltro": "No hay paquetes con ese estado.",
+      "caption": "Paquetes de inventario",
+      "codigo": "Código",
+      "destino": "Negocio",
+      "estado": "Estado",
+      "lineas": "Líneas",
+      "acciones": "Acciones",
+      "sinDestino": "Sin negocio",
+      "ver": "Ver",
+      "verDe": "Ver el paquete {{codigo}}"
+    },
+    "crear": {
+      "titulo": "Nuevo paquete",
+      "detalle": "Indicá el negocio o un nombre temporal mientras se asigna.",
+      "nombreTemporal": "Nombre temporal del negocio",
+      "empresaId": "Número del negocio (opcional)",
+      "empresaAyuda": "Si ya existe en HotClick, escribí su número. Si no, usá el nombre temporal.",
+      "notas": "Notas",
+      "guardar": "Crear paquete",
+      "guardando": "Guardando…",
+      "cancelar": "Cancelar",
+      "errorServidor": "No pudimos guardar. Intentá de nuevo.",
+      "errores": {
+        "destino": "Escribí el número del negocio o un nombre temporal.",
+        "empresaId": "El número del negocio debe ser un entero positivo.",
+        "nombreLargo": "El nombre temporal admite hasta 200 caracteres.",
+        "notasLargas": "Las notas admiten hasta 2000 caracteres."
+      }
+    },
+    "detalle": {
+      "titulo": "Paquete {{codigo}}",
+      "tituloCargando": "Paquete",
+      "error": "No pudimos cargar el paquete.",
+      "errorAccion": "No pudimos completar la acción. Intentá de nuevo.",
+      "cerrar": "Cerrar paquete",
+      "reabrir": "Reabrir paquete",
+      "ayudaAbierto": "Abierto: se pueden agregar, editar y quitar líneas.",
+      "ayudaCerrado": "Cerrado: no se editan líneas. Reabrilo para hacer cambios.",
+      "ayudaAsignado": "Asignado a un negocio: ya no se puede cambiar.",
+      "resumen": "Resumen del paquete",
+      "stockTotal": "Stock total",
+      "stockNota": "Suma de las líneas",
+      "lineas": "Líneas",
+      "conflictos_one": "{{count}} en conflicto",
+      "conflictos_other": "{{count}} en conflicto",
+      "valorVenta": "Valor de venta",
+      "sinLineas": "Este paquete no tiene líneas todavía.",
+      "listaLineas": "Líneas del paquete"
+    },
+    "linea": {
+      "agregar": "Agregar línea",
+      "editar": "Editar",
+      "editarDe": "Editar {{nombre}}",
+      "quitar": "Quitar",
+      "quitarDe": "Quitar {{nombre}}",
+      "confirmarQuitar": "¿Quitar «{{nombre}}» del paquete?",
+      "siQuitar": "Sí, quitar",
+      "guardar": "Guardar línea",
+      "nombre": "Nombre del producto",
+      "barcode": "Código de barras",
+      "compra": "Precio de compra",
+      "venta": "Precio de venta",
+      "stock": "Stock",
+      "unidades": "uds.",
+      "conflicto": "En conflicto",
+      "errores": {
+        "nombre": "El nombre es obligatorio.",
+        "nombreLargo": "El nombre admite hasta 200 caracteres.",
+        "precioCompra": "El precio de compra debe ser un entero de 0 o más.",
+        "precioVenta": "El precio de venta debe ser un entero de 1 o más.",
+        "stock": "El stock debe ser un entero de 0 o más.",
+        "barcodeLargo": "El código de barras admite hasta 50 caracteres.",
+        "skuLargo": "El SKU admite hasta 50 caracteres."
+      }
     }
   }
 }

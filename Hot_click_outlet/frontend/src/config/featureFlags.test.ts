@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { compraRapidaActiva, contenidoActivo, encendidoSalvoFalse, encontrarV3Activa, etiquetasActivo, fichaV2Activa, navegacionV2Activa } from './featureFlags'
+import { compraRapidaActiva, contenidoActivo, encendidoSalvoFalse, encontrarV3Activa, etiquetasActivo, fichaV2Activa, navegacionV2Activa, paquetesInventarioActivo } from './featureFlags'
 
 /** Desde 2026-12-18 el diseño nuevo está encendido por defecto: solo el valor exacto 'false' lo apaga. */
 describe('encendidoSalvoFalse', () => {
@@ -74,22 +74,25 @@ describe('VITE_FF_COMPRA_RAPIDA', () => {
   })
 })
 
-/** «Encontrar» (rediseño del comprador) nace APAGADO: solo el valor exacto 'true' lo enciende. */
-describe('VITE_FF_ENCONTRAR_V3', () => {
+/** «Encontrar» y los paquetes de inventario nacen APAGADOS: solo el valor exacto 'true' los enciende. */
+describe.each([
+  ['VITE_FF_ENCONTRAR_V3', encontrarV3Activa],
+  ['VITE_FF_PAQUETES_INVENTARIO', paquetesInventarioActivo],
+])('%s', (nombre, activa) => {
   afterEach(() => vi.unstubAllEnvs())
 
   it('está apagada por defecto (ausente, vacía o cualquier otro valor)', () => {
-    vi.stubEnv('VITE_FF_ENCONTRAR_V3', '')
-    expect(encontrarV3Activa()).toBe(false)
+    vi.stubEnv(nombre, '')
+    expect(activa()).toBe(false)
     for (const v of ['1', 'TRUE', 'false', 'si']) {
-      vi.stubEnv('VITE_FF_ENCONTRAR_V3', v)
-      expect(encontrarV3Activa()).toBe(false)
+      vi.stubEnv(nombre, v)
+      expect(activa()).toBe(false)
     }
   })
 
   it('solo «true» exacto la enciende', () => {
-    vi.stubEnv('VITE_FF_ENCONTRAR_V3', 'true')
-    expect(encontrarV3Activa()).toBe(true)
+    vi.stubEnv(nombre, 'true')
+    expect(activa()).toBe(true)
   })
 })
 

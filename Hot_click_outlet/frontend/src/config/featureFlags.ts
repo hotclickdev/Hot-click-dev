@@ -51,3 +51,10 @@ export const encontrarV3Activa = (): boolean => import.meta.env.VITE_FF_ENCONTRA
  * el valor exacto 'true' lo enciende. Apagado, no existe la ruta `etiquetas` ni la fila en Opciones.
  */
 export const etiquetasActivo = (): boolean => import.meta.env.VITE_FF_ETIQUETAS === 'true'
+
+/**
+ * Paquetes de inventario (digitalización) en la consola de plataforma, `/plataforma/paquetes`
+ * (`VITE_FF_PAQUETES_INVENTARIO`). APAGADO por defecto: solo el valor exacto 'true' lo enciende. Apagado, la ruta
+ * y la entrada del menú no existen. Los endpoints `/api/inventario/*` ya son solo ADMIN en el servidor.
+ */
+export const paquetesInventarioActivo = (): boolean => import.meta.env.VITE_FF_PAQUETES_INVENTARIO === 'true'
