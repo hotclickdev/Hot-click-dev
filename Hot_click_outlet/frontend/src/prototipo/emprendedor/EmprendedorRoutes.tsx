@@ -40,6 +40,7 @@ const PlanActualizadoPage = lazy(() => import('./pages/PlanActualizadoPage'))
 const NegocioRapidoOnboardingPage = lazy(() => import('./pages/NegocioRapidoOnboardingPage'))
 const ContenidoListaPage = lazy(() => import('@/features/contenido/ContenidoListaPage'))
 const ContenidoFormPage = lazy(() => import('@/features/contenido/ContenidoFormPage'))
+const RutaNoEncontradaPage = lazy(() => import('../compartido/RutaNoEncontradaPage'))
 
 function SpinnerRuta() {
   return (
@@ -90,6 +91,10 @@ export default function EmprendedorRoutes() {
         <Route path="reportes" element={page(ReportesPage)} />
         <Route path="opciones" element={page(OpcionesPage)} />
         {contenidoActivo() && <Route path="contenido" element={page(ContenidoListaPage)} />}
+        <Route
+          path="*"
+          element={<LazyPage><RutaNoEncontradaPage inicio={RUTA_EMPRENDEDOR} ayuda={`${RUTA_EMPRENDEDOR}/opciones/ayuda`} /></LazyPage>}
+        />
       </Route>
       <Route element={<EmprendedorShell />}>
         {contenidoActivo() && <Route path="contenido/nuevo" element={page(ContenidoFormPage)} />}

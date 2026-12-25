@@ -2306,6 +2306,17 @@
         "titulo": "Em breve",
         "texto": "Este recurso está em desenvolvimento. Em breve você poderá usá-lo por aqui."
       },
+      "rutaNoEncontrada": {
+        "titulo": "Não encontramos esta tela",
+        "texto": "O endereço não existe ou mudou. Seus dados estão seguros: volte ao início do painel para continuar.",
+        "irInicio": "Ir para o início do painel",
+        "ayuda": "Ver ajuda"
+      },
+      "sinCategorias": {
+        "titulo": "Ainda não há categorias.",
+        "texto": "É preciso ter pelo menos uma para publicar um produto. Peça à equipe da HotClick para adicioná-la.",
+        "accion": "Falar com a HotClick"
+      },
       "reportes": {
         "masVendidos": "Mais vendidos",
         "sinVentas": "Ainda não há vendas para mostrar."
@@ -4102,7 +4113,13 @@
       "cuadreExacto": "fechamento exato",
       "notasLabel": "Notas do turno (opcional)",
       "notasPh": "Observações…",
-      "contaPrimero": "Conte o dinheiro primeiro",
+      "cerrarSinEfectivo": "Fechar turno com ₡0 no caixa",
+      "sinEfectivoTitulo": "Fechar o turno com ₡0?",
+      "sinEfectivoTexto": "Você não contou notas nem moedas. Confirme somente se o caixa ficou realmente sem dinheiro.",
+      "efectivoEsperado": "Dinheiro esperado",
+      "sinEfectivoFaltante": "O turno vai ficar com uma falta de {{monto}}.",
+      "volverAContar": "Contar de novo",
+      "confirmarSinEfectivo": "Sim, fechar com ₡0",
       "cerrarTurno": "Fechar turno",
       "cerrando": "Fechando…"
     },

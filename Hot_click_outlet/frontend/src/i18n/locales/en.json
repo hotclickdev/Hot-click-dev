@@ -2306,6 +2306,17 @@
         "titulo": "Coming soon",
         "texto": "This feature is in development. Very soon you will be able to use it from here."
       },
+      "rutaNoEncontrada": {
+        "titulo": "We couldn't find this screen",
+        "texto": "The address does not exist or has changed. Your data is safe: go back to the dashboard home to continue.",
+        "irInicio": "Go to dashboard home",
+        "ayuda": "View help"
+      },
+      "sinCategorias": {
+        "titulo": "There are no categories yet.",
+        "texto": "You need at least one to publish a product. Ask the HotClick team to add it.",
+        "accion": "Contact HotClick"
+      },
       "reportes": {
         "masVendidos": "Best sellers",
         "sinVentas": "No sales to show yet."
@@ -4102,7 +4113,13 @@
       "cuadreExacto": "exact balance",
       "notasLabel": "Shift notes (optional)",
       "notasPh": "Notes…",
-      "contaPrimero": "Count the cash first",
+      "cerrarSinEfectivo": "Close shift with ₡0 in the drawer",
+      "sinEfectivoTitulo": "Close the shift with ₡0?",
+      "sinEfectivoTexto": "You didn't count any bills or coins. Confirm only if the drawer really has no cash left.",
+      "efectivoEsperado": "Expected cash",
+      "sinEfectivoFaltante": "The shift will be recorded {{monto}} short.",
+      "volverAContar": "Count again",
+      "confirmarSinEfectivo": "Yes, close with ₡0",
       "cerrarTurno": "Close shift",
       "cerrando": "Closing…"
     },
