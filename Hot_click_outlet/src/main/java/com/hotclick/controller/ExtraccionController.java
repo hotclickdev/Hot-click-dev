@@ -51,6 +51,7 @@ public class ExtraccionController {
 
     // Rate limit: max 10 llamadas IA por empresa por minuto (evita costos descontrolados #25)
     private static final int AI_MAX_PER_MINUTE = 10;
+    private static final int MAX_IMAGENES_DETALLES = 5;
     private final Cache<Long, AtomicInteger> aiCallsPerMinute = Caffeine.newBuilder()
         .maximumSize(5_000)
         .expireAfterWrite(60, TimeUnit.SECONDS)
@@ -101,6 +102,8 @@ public class ExtraccionController {
             }
 
             return ResponseEntity.ok(ResponseDTO.success("Análisis completado", resultado));
+        } catch (com.hotclick.exception.ImagenOcupadaException e) {
+            return ocupada(e);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
@@ -165,13 +168,24 @@ public class ExtraccionController {
             if (imagenes == null || imagenes.isEmpty())
                 return ResponseEntity.badRequest().body(ResponseDTO.error("Se requiere al menos una imagen"));
 
+            if (imagenes.size() > MAX_IMAGENES_DETALLES)
+                return ResponseEntity.badRequest().body(ResponseDTO.error(
+                    "Podés analizar hasta " + MAX_IMAGENES_DETALLES + " imágenes a la vez."));
+
             List<String> base64List = new ArrayList<>();
             for (MultipartFile img : imagenes) {
                 if (img.isEmpty()) continue;
                 String ct = img.getContentType();
                 if (ct == null || !ct.startsWith("image/")) continue;
-                base64List.add(Base64.getEncoder().encodeToString(
-                    com.hotclick.service.moderacion.ImagenSinMetadatos.limpiar(img.getBytes(), 1568, 0.85)));
+                try {
+                    // Sin EXIF/GPS; una imagen ilegible se omite (nunca se envía el original) y el resto sigue.
+                    base64List.add(Base64.getEncoder().encodeToString(
+                        com.hotclick.service.moderacion.ImagenSinMetadatos.limpiar(img.getBytes(), 1568, 0.85)));
+                } catch (com.hotclick.exception.ImagenOcupadaException e) {
+                    throw e;
+                } catch (Exception e) {
+                    log.warn("[extraccion] imagen omitida: no se pudo limpiar");
+                }
             }
 
             if (base64List.isEmpty())
@@ -179,9 +193,18 @@ public class ExtraccionController {
 
             var detalles = extraccionService.extraerDetallesProducto(base64List, visionService);
             return ResponseEntity.ok(ResponseDTO.success("Detalles extraídos", detalles));
+        } catch (com.hotclick.exception.ImagenOcupadaException e) {
+            return ocupada(e);
         } catch (Exception e) {
             log.error("Error en detalles-producto: {}", e.getMessage());
             return ResponseEntity.ok(ResponseDTO.success("Análisis completado", new ExtraccionService.DetallesProducto()));
         }
+    }
+
+    /** Semáforo de decodificación ocupado: 503 para que el cliente reintente (no es un error de la imagen). */
+    private static ResponseEntity<ResponseDTO> ocupada(com.hotclick.exception.ImagenOcupadaException e) {
+        return ResponseEntity.status(503)
+            .header("Retry-After", String.valueOf(com.hotclick.exception.ImagenOcupadaException.RETRY_AFTER_SEGUNDOS))
+            .body(ResponseDTO.error(e.getMessage()));
     }
 }

@@ -60,4 +60,27 @@ class ExtraccionControllerSinExifTest {
         controller.detallesProducto(List.of(new MockMultipartFile("imagenes", "f.jpg", "image/jpeg", "no es imagen".getBytes())));
         verify(servicio, never()).extraerDetallesProducto(anyList(), any());
     }
+
+    @Test
+    void masDeCincoImagenesSeRechaza() throws Exception {
+        byte[] jpeg = JpegConExifParaPruebas.jpeg(100, 100);
+        var seis = java.util.stream.IntStream.range(0, 6)
+            .mapToObj(i -> (org.springframework.web.multipart.MultipartFile) new MockMultipartFile("imagenes", "f" + i + ".jpg", "image/jpeg", jpeg)).toList();
+        var r = controller.detallesProducto(seis);
+        assertThat(r.getStatusCode().value()).isEqualTo(400);
+        verify(servicio, never()).extraerDetallesProducto(anyList(), any());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void unaImagenIlegibleNoTumbaElLote() throws Exception {
+        byte[] jpeg = JpegConExifParaPruebas.jpeg(300, 200);
+        controller.detallesProducto(List.of(
+            new MockMultipartFile("imagenes", "mala.jpg", "image/jpeg", "no es imagen".getBytes()),
+            new MockMultipartFile("imagenes", "buena.jpg", "image/jpeg", jpeg)));
+        ArgumentCaptor<List<String>> lista = ArgumentCaptor.forClass(List.class);
+        verify(servicio).extraerDetallesProducto(lista.capture(), any());
+        assertThat(lista.getValue()).hasSize(1);
+        assertThat(JpegConExifParaPruebas.limpioDeExifYGps(lista.getValue().get(0))).isTrue();
+    }
 }

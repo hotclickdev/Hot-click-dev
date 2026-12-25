@@ -82,6 +82,19 @@ public class AiGenerationService {
         AiGenerationValidator.validarApiKey(apiKey);
         AiGenerationValidator.validarImagen(imagen);
 
+        // Sin EXIF/GPS (Ley 8968): se re-codifica a JPEG ANTES de reservar el crédito, así una foto rechazada no lo gasta.
+        // Si no se puede, no se envía el original. Semáforo ocupado → ImagenOcupadaException (503).
+        final byte[] bytes;
+        try {
+            bytes = com.hotclick.service.moderacion.ImagenSinMetadatos.limpiar(imagen.getBytes(), 1568, 0.85);
+        } catch (com.hotclick.exception.ImagenOcupadaException e) {
+            throw e;
+        } catch (IllegalArgumentException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IllegalArgumentException(com.hotclick.service.storage.StorageImageValidator.MSG_NO_PROCESABLE, e);
+        }
+
         // Reserva atómica: decrementa el contador ANTES del call para evitar TOCTOU
         if (!aiQuotaService.verificarYReservar(empresaId)) {
             throw new PlanLimitException(
@@ -92,8 +105,6 @@ public class AiGenerationService {
         }
 
         try {
-            // Sin EXIF/GPS: se re-codifica a JPEG antes de salir a la IA (Ley 8968). Si no se puede, no se envía.
-            byte[] bytes   = com.hotclick.service.moderacion.ImagenSinMetadatos.limpiar(imagen.getBytes(), 1568, 0.85);
             String base64  = Base64.getEncoder().encodeToString(bytes);
             String mediaType = "image/jpeg";
 
