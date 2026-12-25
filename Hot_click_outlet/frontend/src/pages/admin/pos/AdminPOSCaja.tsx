@@ -14,6 +14,12 @@ import ThemeToggle from '@/components/ui/ThemeToggle'
 import TrustGlyph from '@/components/ui/TrustGlyph'
 import type { JsonBody } from '@/types/api'
 
+/** Color de la diferencia del cuadre, con tokens que se leen en claro y en oscuro. */
+function colorDiferencia(diff: number): string {
+  if (diff === 0) return 'var(--hc-success-text)'
+  return diff > 0 ? 'var(--hc-warning)' : 'var(--hc-danger)'
+}
+
 export default function AdminPOSCaja() {
   const { t } = useTranslation()
   const baseCaja = useBaseCaja()
@@ -69,11 +75,11 @@ export default function AdminPOSCaja() {
         <div className="rounded-3xl p-6 text-center space-y-4"
           style={{ backgroundColor: 'var(--hc-surface)', border: '1px solid var(--hc-border)' }}>
           <div className="w-16 h-16 rounded-2xl mx-auto flex items-center justify-center"
-            style={{ backgroundColor: 'rgba(52,211,153,0.15)', border: '1px solid rgba(52,211,153,0.25)', color: '#34d399' }}>
+            style={{ backgroundColor: 'rgba(52,211,153,0.15)', border: '1px solid rgba(52,211,153,0.25)', color: 'var(--hc-success-text)' }}>
             <CheckIcon />
           </div>
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest" style={{ color: '#34d399' }}>{t('pos.caja.turnoCerrado')}</p>
+            <p className="text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--hc-success-text)' }}>{t('pos.caja.turnoCerrado')}</p>
             <p className="text-3xl font-black mt-1 tabular-nums" style={{ color: 'var(--hc-text)' }}>
               ₡{formatMontoPos(cerrado.montoDeclarado ?? 0)}
             </p>
@@ -86,7 +92,7 @@ export default function AdminPOSCaja() {
             }}>
             <p className="text-xs" style={{ color: 'var(--hc-muted)' }}>{t('pos.caja.diferencia')}</p>
             <p className="text-lg font-black tabular-nums"
-              style={{ color: diff === 0 ? '#34d399' : diff > 0 ? '#fbbf24' : '#f87171' }}>
+              style={{ color: colorDiferencia(diff) }}>
               {diff >= 0 ? '+' : ''}₡{formatMontoPos(diff)}
               <span className="text-xs font-medium ml-1">
                 {diff > 0 ? t('pos.caja.sobrante') : diff < 0 ? t('pos.caja.faltante') : t('pos.caja.exacto')}
@@ -96,7 +102,7 @@ export default function AdminPOSCaja() {
         </div>
         <Link to={baseCaja}
           className="block w-full py-4 rounded-2xl font-black text-center text-base"
-          style={{ background: 'var(--hc-accent)', color: '#fff' }}>
+          style={{ background: 'var(--hc-blue-600)', color: '#fff' }}>
           <TextoFlecha dir="atras">{t('pos.common.volverAlPos')}</TextoFlecha>
         </Link>
       </div>
@@ -122,7 +128,7 @@ export default function AdminPOSCaja() {
         </div>
         <Link to={baseCaja}
           className="flex w-full py-4 rounded-2xl font-black items-center justify-center gap-1 text-base"
-          style={{ background: 'var(--hc-accent)', color: '#fff' }}>
+          style={{ background: 'var(--hc-blue-600)', color: '#fff' }}>
           {t('pos.caja.irAlPos')} <TrustGlyph tipo="adelante" className="w-3.5 h-3.5" /> {t('pos.caja.abrirTurnoHint')}
         </Link>
       </div>
@@ -157,7 +163,7 @@ export default function AdminPOSCaja() {
           >
             {t('pos.header.reportar')}
           </button>
-          <span className="px-2.5 py-1 rounded-full text-xs font-medium text-green-400"
+          <span className="px-2.5 py-1 rounded-full text-xs font-medium text-hc-success-text"
             style={{ backgroundColor: 'rgba(52,211,153,0.12)' }}>
             {t('pos.common.turnoActivo')}
           </span>
@@ -166,10 +172,10 @@ export default function AdminPOSCaja() {
 
       {/* KPIs del turno */}
       <div className="grid grid-cols-2 gap-3">
-        <StatBox label={t('pos.caja.efectivoCobrado')}  value={turno.totalEfectivo}      color="#34d399"/>
-        <StatBox label={t('pos.caja.sinpe')}             value={turno.totalSinpe}          color="#6490EA"/>
-        <StatBox label={t('pos.caja.tarjeta')}           value={turno.totalTarjeta}        color="#7aa3ff"/>
-        <StatBox label={t('pos.caja.transferencia')}     value={turno.totalTransferencia}  color="#fbbf24"/>
+        <StatBox label={t('pos.caja.efectivoCobrado')}  value={turno.totalEfectivo}      color="var(--hc-success-text)"/>
+        <StatBox label={t('pos.caja.sinpe')}             value={turno.totalSinpe}          color="var(--hc-accent)"/>
+        <StatBox label={t('pos.caja.tarjeta')}           value={turno.totalTarjeta}        color="var(--hc-accent)"/>
+        <StatBox label={t('pos.caja.transferencia')}     value={turno.totalTransferencia}  color="var(--hc-warning)"/>
       </div>
 
       <div className="rounded-xl px-4 py-3 flex justify-between items-center"
@@ -205,7 +211,7 @@ export default function AdminPOSCaja() {
             }}>
             <p className="text-xs" style={{ color: 'var(--hc-muted)' }}>{t('pos.caja.diferenciaDetalle')}</p>
             <p className="font-black text-lg tabular-nums mt-0.5"
-              style={{ color: diff === 0 ? '#34d399' : diff > 0 ? '#fbbf24' : '#f87171' }}>
+              style={{ color: colorDiferencia(diff) }}>
               {diff >= 0 ? '+' : ''}₡{formatMontoPos(diff)}
               <span className="text-xs font-medium ml-1.5">
                 {diff > 0 ? t('pos.caja.sobrantePlain') : diff < 0 ? t('pos.caja.faltantePlain') : t('pos.caja.cuadreExacto')}
@@ -216,8 +222,8 @@ export default function AdminPOSCaja() {
 
         {/* Notas */}
         <div>
-          <label className="text-xs font-medium" style={{ color: 'var(--hc-muted)' }}>{t('pos.caja.notasLabel')}</label>
-          <textarea value={notas} onChange={e => setNotas(e.target.value)} rows={2}
+          <label htmlFor="caja-notas" className="text-xs font-medium" style={{ color: 'var(--hc-muted)' }}>{t('pos.caja.notasLabel')}</label>
+          <textarea id="caja-notas" value={notas} onChange={e => setNotas(e.target.value)} rows={2}
             placeholder={t('pos.caja.notasPh')}
             className="w-full mt-1.5 px-4 py-2.5 rounded-xl text-sm outline-none resize-none"
             style={{ backgroundColor: 'var(--hc-surface-2)', border: '1px solid var(--hc-border)', color: 'var(--hc-text)' }}/>
@@ -225,7 +231,7 @@ export default function AdminPOSCaja() {
 
         <button type="button" onClick={handleCerrar} disabled={saving || montoDeclarado === 0}
           className="w-full py-3.5 rounded-xl font-bold text-sm transition-opacity hover:opacity-80 disabled:opacity-40"
-          style={{ backgroundColor: 'rgba(239,68,68,0.8)', color: '#fff' }}>
+          style={{ backgroundColor: 'var(--hc-primary-boton)', color: '#fff' }}>
           {saving ? t('pos.caja.cerrando') : montoDeclarado === 0 ? t('pos.caja.contaPrimero') : t('pos.caja.cerrarTurno')}
         </button>
 

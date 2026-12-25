@@ -107,7 +107,7 @@ export default function PasoDatos({ form, token, escritorio, unaPantalla = false
     </Campo>
   )
   const entrar = (
-    <Link to={rutaLoginConRetorno('/checkout')} className="font-semibold text-hc-blue-600">{t('checkout.f.ingresar')}</Link>
+    <Link to={rutaLoginConRetorno('/checkout')} className="relative font-semibold text-hc-blue-600 after:absolute after:left-1/2 after:top-1/2 after:h-11 after:w-full after:min-w-11 after:-translate-x-1/2 after:-translate-y-1/2">{t('checkout.f.ingresar')}</Link>
   )
 
   if (escritorio) {

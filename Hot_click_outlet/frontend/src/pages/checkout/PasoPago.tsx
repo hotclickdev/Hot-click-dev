@@ -68,7 +68,7 @@ export function MetodosPago({ form, escritorio }: MetodosPagoProps) {
         const masUsado = muestraMasUsado(metodo.id, proximamente, METODOS.length)
         return (
           <div key={metodo.id} className={`flex flex-col gap-3 rounded-[14px] p-[14px] leading-[normal] ${activo ? 'border-2 border-hc-blue-600 bg-hc-blue-50' : 'border border-hc-n-200 bg-hc-n-0'} ${bloqueado ? 'opacity-45' : ''}`}>
-            <label className={`flex items-center gap-3 ${bloqueado ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
+            <label className={`-my-[5px] flex min-h-11 items-center gap-3 ${bloqueado ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
               <input
                 type="radio"
                 name="pago"
@@ -102,7 +102,7 @@ function EstadoConfigPagoUi({ estado, onReintentar }: Readonly<{ estado: EstadoC
     return (
       <div role="alert" className="flex flex-col items-start gap-3 rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px] leading-[normal]">
         <p className="text-[13px] text-hc-n-900">{t('checkout.f.configPagoError')}</p>
-        <button type="button" onClick={onReintentar} className="rounded-[12px] border border-hc-blue-600 px-4 py-2 text-[13px] font-semibold text-hc-blue-600">{t('checkout.f.configPagoReintentar')}</button>
+        <button type="button" onClick={onReintentar} className="min-h-11 rounded-[12px] border border-hc-blue-600 px-4 py-2 text-[13px] font-semibold text-hc-blue-600">{t('checkout.f.configPagoReintentar')}</button>
       </div>
     )
   }
@@ -170,7 +170,7 @@ export function ResumenPagoMovil({ paquetes, unidades, subtotal, envio, envioVar
         <h2 className="min-w-0 flex-1 font-sans text-[14px] tracking-normal text-hc-n-900">
           {t('checkout.f.resumenTitulo', { productos: t('checkout.f.productosN', { count: unidades }), paquetes: t('checkout.f.paquetesN', { count: paquetes.length }) })}
         </h2>
-        <button type="button" onClick={() => setAbierto((v) => !v)} aria-expanded={abierto} className="shrink-0 text-[12px] text-hc-blue-600">
+        <button type="button" onClick={() => setAbierto((v) => !v)} aria-expanded={abierto} className="relative shrink-0 text-[12px] text-hc-blue-600 after:absolute after:right-0 after:top-1/2 after:h-11 after:w-full after:min-w-11 after:-translate-y-1/2">
           {abierto ? t('checkout.f.ocultar') : t('checkout.f.ver')}
         </button>
       </div>

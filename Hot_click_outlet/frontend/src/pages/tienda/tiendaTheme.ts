@@ -1,14 +1,27 @@
 import type { EmpresaTiendaPublica } from '@/types/tienda'
 import type { CSSProperties } from 'react'
+import { textoLegibleSobre } from '@/utils/contraste'
+
+const ROJO_HOT = '#E73B33'
+/** = --hc-primary-boton: el Rojo Hot no llega a AA con texto blanco, así que en botones va un paso más oscuro. */
+const ROJO_BOTON = '#D02A23'
 
 /**
  * Colores de marca del vendedor. Los neutros viven en `.hc-tenant-theme`.
+ * Cada color trae su `-texto`: blanco, tinta o negro según la luminancia, para que siempre se lea (4,5:1).
  */
 export function estiloMarcaTienda(empresa: EmpresaTiendaPublica | null): CSSProperties {
+  const elegido = empresa?.colorPrimario ?? ROJO_HOT
+  const primario = elegido.trim().toUpperCase() === ROJO_HOT ? ROJO_BOTON : elegido
+  const secundario = empresa?.colorSecundario ?? '#152B5E'
+  const acento = empresa?.colorAcento ?? '#1747A8'
   return {
-    '--t-primary': empresa?.colorPrimario ?? '#E73B33',
-    '--t-secondary': empresa?.colorSecundario ?? '#152B5E',
-    '--t-accent': empresa?.colorAcento ?? '#1747A8',
+    '--t-primary': primario,
+    '--t-primary-texto': textoLegibleSobre(primario),
+    '--t-secondary': secundario,
+    '--t-secondary-texto': textoLegibleSobre(secundario),
+    '--t-accent': acento,
+    '--t-accent-texto': textoLegibleSobre(acento),
   } as CSSProperties
 }
 
@@ -30,6 +43,7 @@ export type TemaTienda = {
   sub: string
   /** Un solo acento por componente: chips activos y detalles de la tienda. */
   acento: string
+  /** Texto preferido sobre el acento; si no llega a 4,5:1 se calcula otro (`textoLegibleSobre`). */
   acentoTexto: string
   card: string
   borde: string
@@ -133,7 +147,7 @@ export function estiloPerfilTienda(tema: TemaTienda): CSSProperties {
     '--t-hover': tema.bg,
     '--t-muted': tema.sub,
     '--t-accent': tema.acento,
-    '--e-acento-texto': tema.acentoTexto,
+    '--t-accent-texto': textoLegibleSobre(tema.acento, tema.acentoTexto),
     '--hc-n-900': tema.fg,
     '--hc-n-600': tema.sub,
     '--hc-n-500': tema.sub,

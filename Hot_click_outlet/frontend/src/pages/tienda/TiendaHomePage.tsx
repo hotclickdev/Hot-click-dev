@@ -230,10 +230,10 @@ function ChipCategoria({ activa, onClick, children }: { activa: boolean; onClick
       type="button"
       onClick={onClick}
       aria-pressed={activa}
-      className={`shrink-0 whitespace-nowrap rounded-full border px-[14px] py-2 text-[13px] font-medium leading-[normal] ${
-        activa ? 'text-white' : 'border-[var(--t-border)] bg-[var(--t-surface)] text-hc-n-900'
+      className={`min-h-11 shrink-0 whitespace-nowrap rounded-full border px-[14px] py-2 text-[13px] font-medium leading-[normal] lg:min-h-0 ${
+        activa ? '' : 'border-[var(--t-border)] bg-[var(--t-surface)] text-hc-n-900'
       }`}
-      style={activa ? { backgroundColor: 'var(--t-accent)', borderColor: 'var(--t-accent)', color: 'var(--e-acento-texto, #fff)' } : undefined}
+      style={activa ? { backgroundColor: 'var(--t-accent)', borderColor: 'var(--t-accent)', color: 'var(--t-accent-texto)' } : undefined}
     >
       {children}
     </button>

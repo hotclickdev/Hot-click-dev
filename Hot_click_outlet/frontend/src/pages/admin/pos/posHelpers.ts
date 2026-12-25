@@ -5,6 +5,7 @@ import { MAX_LINEAS_CARRITO, MENSAJE_MAX_LINEAS_CARRITO } from '@/store/cartStor
 export type DenominacionPos = {
   v: number
   label: string
+  /** Color del billete: solo borde y fondo. Como texto no llega a AA (₡100 daba 1,38:1). */
   color: string
   bg: string
 }

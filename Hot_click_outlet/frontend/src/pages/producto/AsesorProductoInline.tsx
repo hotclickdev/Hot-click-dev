@@ -68,7 +68,7 @@ export default function AsesorProductoInline({ product, empresaSlug }: Props) {
               type="button"
               disabled={ocupado}
               onClick={() => void preguntar(pregunta)}
-              className="min-h-9 rounded-full border border-hc-n-200 bg-hc-n-0 px-[14px] py-2 text-[13px] font-medium text-hc-n-900 disabled:opacity-60"
+              className="min-h-11 lg:min-h-9 rounded-full border border-hc-n-200 bg-hc-n-0 px-[14px] py-2 text-[13px] font-medium text-hc-n-900 disabled:opacity-60"
             >
               {pregunta}
             </button>
