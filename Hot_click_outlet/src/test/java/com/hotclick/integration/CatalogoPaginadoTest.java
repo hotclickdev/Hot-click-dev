@@ -189,7 +189,7 @@ class CatalogoPaginadoTest extends BaseIntegrationTest {
         mockMvc.perform(get("/api/productos").param("max", "1e9")).andExpect(status().isBadRequest());
         mockMvc.perform(get("/api/productos").param("categoria", "no-existe").param("sort", "name"))
             .andExpect(status().isNotFound());
-        for (String tienda : List.of("qa\u0000pag", "' OR 1=1 --", "%")) {
+        for (String tienda : List.of("qa\u0000pag", "' OR 1=1 --", "%", "a".repeat(121), "a".repeat(3000))) {
             JsonNode data = leer(mockMvc.perform(get("/api/productos").param("tienda", tienda))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
             assertThat(data.get("totalElements").asInt()).as(tienda).isZero();

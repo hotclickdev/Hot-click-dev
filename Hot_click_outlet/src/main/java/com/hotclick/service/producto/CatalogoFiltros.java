@@ -83,9 +83,12 @@ public record CatalogoFiltros(Long categoriaId, Long marcaId, String tienda, Int
         return cb.and(y.toArray(Predicate[]::new));
     }
 
-    /** Un slug con caracteres de control no existe, y PostgreSQL rechaza el nulo con un error: no llega a la base. */
+    /** Tope de un slug de tienda: uno más largo no existe y no se manda a la base. */
+    static final int TIENDA_MAX = 120;
+
+    /** Un slug con caracteres de control o demasiado largo no existe (y PostgreSQL rechaza el nulo): no llega a la base. */
     private Predicate deLaTienda(Join<Producto, Empresa> negocio, CriteriaBuilder cb) {
-        return tienda.chars().anyMatch(Character::isISOControl)
+        return tienda.length() > TIENDA_MAX || tienda.chars().anyMatch(Character::isISOControl)
             ? cb.disjunction()
             : cb.equal(negocio.get("slug"), tienda);
     }

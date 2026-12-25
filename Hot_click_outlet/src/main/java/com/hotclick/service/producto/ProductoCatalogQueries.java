@@ -113,17 +113,6 @@ public class ProductoCatalogQueries {
         return page;
     }
 
-    /**
-     * Página del catálogo público con filtros y orden. Sin caché a propósito: tienda y precio son texto libre del
-     * visitante y llenarían el caché compartido (500 entradas), desalojando las páginas que sí se repiten.
-     */
-    @Transactional(readOnly = true)
-    public Page<Producto> listarFiltrados(CatalogoFiltros filtros, Pageable pageable) {
-        var page = productoRepository.findAll(filtros.especificacion(), pageable);
-        page.forEach(this::poblarBadgeEmpresa);
-        return page;
-    }
-
     @Cacheable(value = "productos-publicos", key = "'destacados'")
     @Transactional(readOnly = true)
     public List<Producto> listarDestacados() {
@@ -207,5 +196,20 @@ public class ProductoCatalogQueries {
         if (e.getId().equals(empresaPrincipalId)) return;
         p.setEmpresaNombre(com.hotclick.utils.EmpresaNombre.mostrar(e, null));
         p.setEmpresaSlug(e.getSlug());
+    }
+
+    /**
+     * Página del catálogo público con filtros y orden. Sin caché a propósito: tienda y precio son texto libre del
+     * visitante y llenarían el caché compartido (500 entradas), desalojando las páginas que sí se repiten.
+     */
+    @Transactional(readOnly = true)
+    public Page<Producto> listarFiltrados(CatalogoFiltros filtros, Pageable pageable) {
+        return conBadges(productoRepository.findAll(filtros.especificacion(), pageable));
+    }
+
+    /** Solo asigna campos en memoria: el negocio ya viene en la consulta (grafo de entidad de findAll). */
+    private Page<Producto> conBadges(Page<Producto> page) {
+        page.iterator().forEachRemaining(this::poblarBadgeEmpresa);
+        return page;
     }
 }
