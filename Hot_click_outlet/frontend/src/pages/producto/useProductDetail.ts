@@ -26,6 +26,7 @@ import useAuthStore from '@/store/authStore'
 import { useTurnstileForm } from '@/hooks/useTurnstileForm'
 import { mensajeErrorApi } from '@/utils/mensajeErrorApi'
 import { esAgregadoRepetido } from './antirreboteAgregar'
+import { decidirComprarAhora } from './comprarAhora'
 
 /** Debajo del breakpoint `lg` de Tailwind: la ficha móvil de Figma (390 px). */
 const MEDIA_MOVIL = '(max-width: 1023.98px)'
@@ -46,6 +47,7 @@ export function useProductDetail(id: string | undefined, t: TFunction) {
   const [activeImg, setActiveImg] = useState(0)
   const [variantes, setVariantes] = useState<VarianteProducto[]>([])
   const [tallaSeleccionada, setTallaSeleccionada] = useState<string | null>(null)
+  const [tallaElegida, setTallaElegida] = useState(false)
   const [personalizacion, setPersonalizacion] = useState<PersonalizacionCarrito>({ imagenes: [], notas: '' })
   const [contactoEncargo, setContactoEncargo] = useState({ nombre: '', email: '', telefono: '' })
   const [enviandoEncargo, setEnviandoEncargo] = useState(false)
@@ -76,6 +78,7 @@ export function useProductDetail(id: string | undefined, t: TFunction) {
         }
         setProduct(p)
         setTallaSeleccionada(parseTallas(p.talla)[0] ?? null)
+        setTallaElegida(false)
         addRecentlyViewed(p)
         bumpGustosDesdeVista(p)
         analytics.productView(p)
@@ -183,6 +186,30 @@ export function useProductDetail(id: string | undefined, t: TFunction) {
     agregarAlPedido({ conAviso: true })
   }
 
+  /** Cambio de talla hecho por la persona (la de fábrica no cuenta como elegida para «Comprar ahora»). */
+  const seleccionarTalla = (talla: string) => {
+    setTallaElegida(true)
+    setTallaSeleccionada(talla)
+  }
+
+  /**
+   * «Comprar ahora» (VITE_FF_COMPRA_RAPIDA): agrega este producto al pedido (conserva lo que ya hubiera) y va directo al
+   * pago, sin la hoja «Agregado» ni la pantalla del carrito. Topes de carrito y stock los aplica `addItem`.
+   */
+  const handleComprarAhora = () => {
+    if (!product || justAdded) return
+    const decision = decidirComprarAhora(product, tallaElegida)
+    if (decision === 'elegir-talla') {
+      toast({ message: t('product.elegirTalla'), type: 'warning' })
+      return
+    }
+    if (decision !== 'comprar') return
+    const previos = useCartStore.getState().items.length
+    if (!agregarAlPedido({ conAviso: false })) return
+    if (previos > 0) toast({ message: t('product.pedidoPrevio', { cantidad: previos }), type: 'info' })
+    navigate('/checkout')
+  }
+
   async function handleSolicitarEncargo() {
     if (!product || enviandoEncargo) return
     if (!tieneReferencia(personalizacion)) {
@@ -232,9 +259,10 @@ export function useProductDetail(id: string | undefined, t: TFunction) {
     }
   }
 
-  function agregarAlPedido({ conAviso }: { conAviso: boolean }) {
+  /** Devuelve `true` si el producto quedó en el pedido (no hubo rebote de doble toque ni tope de carrito). */
+  function agregarAlPedido({ conAviso }: { conAviso: boolean }): boolean {
     const ahora = Date.now()
-    if (esAgregadoRepetido(ultimoAgregado.current, ahora)) return
+    if (esAgregadoRepetido(ultimoAgregado.current, ahora)) return false
     ultimoAgregado.current = ahora
     const productoActual = product as Producto
     const pers = productoActual.esPersonalizado
@@ -248,12 +276,12 @@ export function useProductDetail(id: string | undefined, t: TFunction) {
       tallaSeleccionada,
       personalizacion: pers,
     } as Producto, quantity)
-    if (!avisarSiTopeCarrito(agregado, (m) => toast({ message: m, type: 'error' }))) return
-    if (!conAviso) return
+    if (!avisarSiTopeCarrito(agregado, (m) => toast({ message: m, type: 'error' }))) return false
+    if (!conAviso) return true
     // Figma 45:1607: en móvil la ficha no tiene header ni barra inferior, así que la hoja es el camino al carrito.
     if (globalThis.matchMedia?.(MEDIA_MOVIL).matches) {
       setHojaAgregadoAbierta(true)
-      return
+      return true
     }
     const qtyPrefix = quantity > 1 ? `${quantity}× ` : ''
     toast({
@@ -265,12 +293,13 @@ export function useProductDetail(id: string | undefined, t: TFunction) {
     })
     setJustAdded(true)
     addTimeout.current = setTimeout(() => setJustAdded(false), 1400)
+    return true
   }
 
   return {
     product, loading, quantity, activeTab, setActiveTab, justAdded, hojaAgregadoAbierta, setHojaAgregadoAbierta,
     recommendations, galeria, activeImg, setActiveImg,
-    variantes, tallaSeleccionada, setTallaSeleccionada, mainCTARef,
+    variantes, tallaSeleccionada, setTallaSeleccionada, seleccionarTalla, handleComprarAhora, mainCTARef,
     recentlyViewed, inStock, atMax, handleDecrease, handleIncrease, handleAdd,
     personalizacion, setPersonalizacion, contactoEncargo, setContactoEncargo, enviandoEncargo,
     turnstileRef, setTurnstileToken, turnstileSiteKey, turnstileBloqueaSubmit,

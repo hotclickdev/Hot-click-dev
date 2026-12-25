@@ -29,6 +29,8 @@ type AccionesCompraProps = {
   onDecrease: () => void
   onIncrease: () => void
   onAdd: () => void
+  /** Presente solo con VITE_FF_COMPRA_RAPIDA: agrega y va directo al pago. */
+  onComprarAhora?: () => void
   mainCTARef?: RefObject<HTMLButtonElement | null>
 }
 
@@ -60,7 +62,7 @@ function BotonGlifo({ onClick, disabled, etiqueta, children }: {
 
 export default function AccionesCompra({
   variante, product, quantity, atMax, inStock, agotado, cotizable, justAdded,
-  enviandoEncargo, turnstileBloqueaSubmit, tallaSeleccionada, onDecrease, onIncrease, onAdd, mainCTARef,
+  enviandoEncargo, turnstileBloqueaSubmit, tallaSeleccionada, onDecrease, onIncrease, onAdd, onComprarAhora, mainCTARef,
 }: AccionesCompraProps) {
   const { t } = useTranslation()
   const toggleWishlist = useWishlistStore((s) => s.toggle)
@@ -98,6 +100,49 @@ export default function AccionesCompra({
       >
         {enviandoEncargo ? t('product.enviando') : t('product.solicitarEncargo')}
       </button>
+    )
+  } else if (onComprarAhora && !product.esPersonalizado) {
+    // Compra rápida: «Comprar ahora» es la acción principal y «Agregar al pedido» queda como secundaria.
+    const cantidad = (
+      <div
+        className={`flex shrink-0 items-center rounded-[12px] border border-hc-n-200 bg-hc-n-0 font-semibold leading-[normal] text-hc-n-900 ${
+          esBarra ? 'gap-[14px] p-3 text-[16px]' : 'gap-[18px] px-4 py-[14px] text-[16px]'
+        }`}
+      >
+        <BotonGlifo onClick={onDecrease} disabled={quantity <= 1} etiqueta={t('product.menosUno')}>−</BotonGlifo>
+        <span aria-live="polite" className={`w-[7px] text-center ${esBarra ? 'text-[15px]' : ''}`}>{quantity}</span>
+        <BotonGlifo onClick={onIncrease} disabled={atMax || !inStock} etiqueta={t('product.masUno')}>+</BotonGlifo>
+      </div>
+    )
+    const comprar = (
+      <button
+        ref={esBarra ? undefined : mainCTARef}
+        type="button"
+        onClick={onComprarAhora}
+        disabled={!inStock}
+        className={`${botonBase} min-h-11 bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press disabled:opacity-60`}
+      >
+        <IconoFigma src={iconoBoton} size={18} className="text-hc-n-0" />
+        <span className="whitespace-nowrap">{esBarra ? t('product.comprarAhoraPrecio', { precio }) : t('product.buyNow')}</span>
+      </button>
+    )
+    const agregar = (
+      <button
+        type="button"
+        onClick={onAdd}
+        disabled={!inStock}
+        className={`flex min-h-11 items-center justify-center rounded-[12px] border border-hc-n-200 bg-hc-n-0 px-4 text-[15px] font-semibold leading-[normal] text-hc-n-900 disabled:opacity-60 ${esBarra ? 'w-full' : 'shrink-0'}`}
+      >
+        {justAdded ? t('product.addedBtn') : t('product.addToCart')}
+      </button>
+    )
+    principal = esBarra ? (
+      <div className="flex w-full flex-col gap-2">
+        <div className="flex items-center gap-[10px]">{cantidad}{comprar}</div>
+        {agregar}
+      </div>
+    ) : (
+      <>{cantidad}{comprar}{agregar}</>
     )
   } else {
     principal = (
