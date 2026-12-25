@@ -1,1 +1,0 @@
-function e(e){if(Array.isArray(e))return e;if(e&&typeof e==`object`&&`data`in e){let t=e.data;return Array.isArray(t)?t:[]}return[]}function t(e){return(e.nombreCategoria||e.nombre||``).trim()||`Categoría`}function n(e){if(!e)return null;let t=Number(e);return!Number.isFinite(t)||t<1?null:String(t)}export{e as n,t as r,n as t};

@@ -42,6 +42,7 @@ const EtiquetasPage = lazy(() => import('@/features/etiquetas/EtiquetasPage'))
 const ContenidoListaPage = lazy(() => import('@/features/contenido/ContenidoListaPage'))
 const ContenidoFormPage = lazy(() => import('@/features/contenido/ContenidoFormPage'))
 const ImportarProductosPage = lazy(() => import('@/features/importarProductos/ImportarProductosPage'))
+const RutaNoEncontradaPage = lazy(() => import('../compartido/RutaNoEncontradaPage'))
 
 function SpinnerRuta() {
   return (
@@ -94,6 +95,10 @@ export default function EmprendedorRoutes() {
         {contenidoActivo() && <Route path="contenido" element={page(ContenidoListaPage)} />}
         {etiquetasActivo() && <Route path="etiquetas" element={page(EtiquetasPage)} />}
         {importarProductosActivo() && <Route path="productos/importar" element={page(ImportarProductosPage)} />}
+        <Route
+          path="*"
+          element={<LazyPage><RutaNoEncontradaPage inicio={RUTA_EMPRENDEDOR} ayuda={`${RUTA_EMPRENDEDOR}/opciones/ayuda`} /></LazyPage>}
+        />
       </Route>
       <Route element={<EmprendedorShell />}>
         {contenidoActivo() && <Route path="contenido/nuevo" element={page(ContenidoFormPage)} />}

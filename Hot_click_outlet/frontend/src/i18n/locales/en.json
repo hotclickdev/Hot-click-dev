@@ -2282,6 +2282,52 @@
         "texto": "Upload a product, review orders and open the register when you are ready to sell.",
         "entendido": "Got it"
       },
+      "opciones": {
+        "titulo": "Options",
+        "subtitulo": "Your account settings",
+        "filas": {
+          "perfil": "Edit profile",
+          "notificaciones": "Notifications",
+          "cobro": "My money",
+          "telegram": "Telegram",
+          "ayuda": "Help and support",
+          "consultas": "Ask Hot",
+          "bodegas": "My warehouses",
+          "recoleccion": "Pickup and delivery",
+          "negocio": "Your business details",
+          "plan": "Your plan",
+          "equipo": "My team",
+          "sucursales": "My branches",
+          "cerrarSesion": "Log out",
+          "etiquetas": "Labels and barcodes"
+        }
+      },
+      "pedido": {
+        "confirmarEnvio": "Can you confirm you have already shipped this order?"
+      },
+      "proximamente": {
+        "titulo": "Coming soon",
+        "texto": "This feature is in development. Very soon you will be able to use it from here."
+      },
+      "rutaNoEncontrada": {
+        "titulo": "We couldn't find this screen",
+        "texto": "The address does not exist or has changed. Your data is safe: go back to the dashboard home to continue.",
+        "irInicio": "Go to dashboard home",
+        "ayuda": "View help"
+      },
+      "sinCategorias": {
+        "titulo": "There are no categories yet.",
+        "texto": "You need at least one to publish a product. Ask the HotClick team to add it.",
+        "accion": "Contact HotClick"
+      },
+      "reportes": {
+        "masVendidos": "Best sellers",
+        "sinVentas": "No sales to show yet."
+      },
+      "telegram": {
+        "qrAlt": "QR code to open the Telegram bot",
+        "yaVincule": "I already linked it"
+      },
       "etiquetas": {
         "titulo": "Product labels",
         "subtitulo": "Pick products, how many labels you want of each, and print them with their barcode.",
@@ -2316,41 +2362,6 @@
         "ayudaImprimir": "In the print dialog choose your printer or \"Save as PDF\". Set the scale to 100% and no margins.",
         "etiquetaAria": "Label for {{nombre}}, code {{codigo}}",
         "barrasAria": "Barcode {{codigo}}"
-      },
-      "opciones": {
-        "titulo": "Options",
-        "subtitulo": "Your account settings",
-        "filas": {
-          "perfil": "Edit profile",
-          "notificaciones": "Notifications",
-          "cobro": "My money",
-          "telegram": "Telegram",
-          "ayuda": "Help and support",
-          "consultas": "Ask Hot",
-          "bodegas": "My warehouses",
-          "recoleccion": "Pickup and delivery",
-          "negocio": "Your business details",
-          "plan": "Your plan",
-          "equipo": "My team",
-          "sucursales": "My branches",
-          "cerrarSesion": "Log out",
-          "etiquetas": "Labels and barcodes"
-        }
-      },
-      "pedido": {
-        "confirmarEnvio": "Can you confirm you have already shipped this order?"
-      },
-      "proximamente": {
-        "titulo": "Coming soon",
-        "texto": "This feature is in development. Very soon you will be able to use it from here."
-      },
-      "reportes": {
-        "masVendidos": "Best sellers",
-        "sinVentas": "No sales to show yet."
-      },
-      "telegram": {
-        "qrAlt": "QR code to open the Telegram bot",
-        "yaVincule": "I already linked it"
       }
     }
   },
@@ -6094,7 +6105,6 @@
       "pedidos": "Orders",
       "campo": "Field",
       "rutas": "Delivery routes",
-      "paquetes": "Inventory packages",
       "tiendas": "Stores",
       "crm": "CRM",
       "quincena": "Fortnight",
@@ -6103,7 +6113,8 @@
       "reglas": "Rules",
       "control": "Control",
       "acceso": "Access",
-      "ia": "AI"
+      "ia": "AI",
+      "paquetes": "Inventory packages"
     },
     "cuenta": {
       "rol": "Administrator",
@@ -6258,6 +6269,9 @@
       "seoTitulo": "Products on HotClick",
       "seoDescripcion": "Products from stores and brands in Costa Rica. Filter by category, store, brand and price."
     }
+  },
+  "facturaPedidosPanel": {
+    "recargoSoloPropietario": "The owner sees the surcharge amount and the payment link."
   },
   "paquetesInventario": {
     "titulo": "Inventory packages",

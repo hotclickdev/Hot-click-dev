@@ -2282,6 +2282,52 @@
         "texto": "Subí un producto, revisá pedidos y abrí la caja cuando estés listo para vender.",
         "entendido": "Entendido"
       },
+      "opciones": {
+        "titulo": "Opciones",
+        "subtitulo": "Configuración de tu cuenta",
+        "filas": {
+          "perfil": "Editar perfil",
+          "notificaciones": "Notificaciones",
+          "cobro": "Mi dinero",
+          "telegram": "Telegram",
+          "ayuda": "Ayuda y soporte",
+          "consultas": "Consultas con Hot",
+          "bodegas": "Mis bodegas",
+          "recoleccion": "Recolección y entrega",
+          "negocio": "Datos de tu negocio",
+          "plan": "Tu plan",
+          "equipo": "Mi equipo",
+          "sucursales": "Mis sucursales",
+          "cerrarSesion": "Cerrar sesión",
+          "etiquetas": "Etiquetas y códigos de barras"
+        }
+      },
+      "pedido": {
+        "confirmarEnvio": "¿Confirmás que ya enviaste este pedido?"
+      },
+      "proximamente": {
+        "titulo": "Próximamente",
+        "texto": "Esta función está en desarrollo. Muy pronto vas a poder usarla desde acá."
+      },
+      "rutaNoEncontrada": {
+        "titulo": "No encontramos esta pantalla",
+        "texto": "La dirección no existe o cambió. Tus datos están bien: volvé al inicio del panel para seguir.",
+        "irInicio": "Ir al inicio del panel",
+        "ayuda": "Ver ayuda"
+      },
+      "sinCategorias": {
+        "titulo": "Todavía no hay categorías.",
+        "texto": "Hace falta al menos una para publicar un producto. Pedile al equipo de HotClick que la agregue.",
+        "accion": "Contactar a HotClick"
+      },
+      "reportes": {
+        "masVendidos": "Más vendidos",
+        "sinVentas": "Todavía no hay ventas para mostrar."
+      },
+      "telegram": {
+        "qrAlt": "Código QR para abrir el bot de Telegram",
+        "yaVincule": "Ya lo vinculé"
+      },
       "etiquetas": {
         "titulo": "Etiquetas de producto",
         "subtitulo": "Elegí productos, cuántas etiquetas querés de cada uno e imprimilas con su código de barras.",
@@ -2316,41 +2362,6 @@
         "ayudaImprimir": "En el cuadro de impresión elegí tu impresora o «Guardar como PDF». Poné la escala al 100 % y sin márgenes.",
         "etiquetaAria": "Etiqueta de {{nombre}}, código {{codigo}}",
         "barrasAria": "Código de barras {{codigo}}"
-      },
-      "opciones": {
-        "titulo": "Opciones",
-        "subtitulo": "Configuración de tu cuenta",
-        "filas": {
-          "perfil": "Editar perfil",
-          "notificaciones": "Notificaciones",
-          "cobro": "Mi dinero",
-          "telegram": "Telegram",
-          "ayuda": "Ayuda y soporte",
-          "consultas": "Consultas con Hot",
-          "bodegas": "Mis bodegas",
-          "recoleccion": "Recolección y entrega",
-          "negocio": "Datos de tu negocio",
-          "plan": "Tu plan",
-          "equipo": "Mi equipo",
-          "sucursales": "Mis sucursales",
-          "cerrarSesion": "Cerrar sesión",
-          "etiquetas": "Etiquetas y códigos de barras"
-        }
-      },
-      "pedido": {
-        "confirmarEnvio": "¿Confirmás que ya enviaste este pedido?"
-      },
-      "proximamente": {
-        "titulo": "Próximamente",
-        "texto": "Esta función está en desarrollo. Muy pronto vas a poder usarla desde acá."
-      },
-      "reportes": {
-        "masVendidos": "Más vendidos",
-        "sinVentas": "Todavía no hay ventas para mostrar."
-      },
-      "telegram": {
-        "qrAlt": "Código QR para abrir el bot de Telegram",
-        "yaVincule": "Ya lo vinculé"
       }
     }
   },
@@ -6094,7 +6105,6 @@
       "pedidos": "Pedidos",
       "campo": "Campo",
       "rutas": "Rutas de reparto",
-      "paquetes": "Paquetes de inventario",
       "tiendas": "Tiendas",
       "crm": "CRM",
       "quincena": "Quincena",
@@ -6103,7 +6113,8 @@
       "reglas": "Reglas",
       "control": "Control",
       "acceso": "Acceso",
-      "ia": "IA"
+      "ia": "IA",
+      "paquetes": "Paquetes de inventario"
     },
     "cuenta": {
       "rol": "Administrador",
@@ -6258,6 +6269,9 @@
       "seoTitulo": "Productos en HotClick",
       "seoDescripcion": "Productos de tiendas y marcas de Costa Rica. Filtrá por categoría, tienda, marca y precio."
     }
+  },
+  "facturaPedidosPanel": {
+    "recargoSoloPropietario": "El propietario ve el monto del recargo y el enlace de pago."
   },
   "paquetesInventario": {
     "titulo": "Paquetes de inventario",
