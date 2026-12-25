@@ -100,8 +100,7 @@ public class CategoriaController {
             );
             String padreIdStr = body.get("padreId");
             if (padreIdStr != null && !padreIdStr.isBlank()) {
-                categoriaRepository.findById(Long.parseLong(padreIdStr))
-                    .ifPresent(cat::setCategoriaPadre);
+                cat.setCategoriaPadre(resolverPadre(padreIdStr, cat));
             }
             return ResponseEntity.ok(ResponseDTO.success("Categoría creada", categoriaRepository.save(cat)));
         } catch (Exception e) {
@@ -158,13 +157,7 @@ public class CategoriaController {
                 if (padreIdStr == null || padreIdStr.isBlank()) {
                     cat.setCategoriaPadre(null);
                 } else {
-                    Categoria padre = categoriaRepository.findById(Long.parseLong(padreIdStr))
-                        .orElseThrow(() -> new RecursoNoEncontradoException("Categoría padre no encontrada"));
-                    // Tenant isolation: padre y hijo deben pertenecer a la misma empresa
-                    if (padre.getEmpresaId() != null && !padre.getEmpresaId().equals(cat.getEmpresaId())) {
-                        throw new SecurityException("La categoría padre pertenece a otra empresa");
-                    }
-                    cat.setCategoriaPadre(padre);
+                    cat.setCategoriaPadre(resolverPadre(padreIdStr, cat));
                 }
             }
             return ResponseEntity.ok(ResponseDTO.success("Categoría actualizada", categoriaRepository.save(cat)));
@@ -187,6 +180,19 @@ public class CategoriaController {
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
+    }
+
+    /**
+     * Resuelve la categoría padre: debe existir y ser global o del mismo negocio que la categoría.
+     * Inexistente y de otro negocio dan el mismo error, para no revelar qué ids existen.
+     */
+    private Categoria resolverPadre(String padreIdStr, Categoria cat) {
+        Categoria padre = categoriaRepository.findById(Long.parseLong(padreIdStr.trim()))
+            .orElseThrow(() -> new RecursoNoEncontradoException("Categoría padre no encontrada"));
+        if (padre.getEmpresaId() != null && !padre.getEmpresaId().equals(cat.getEmpresaId())) {
+            throw new RecursoNoEncontradoException("Categoría padre no encontrada");
+        }
+        return padre;
     }
 
     /** ADMIN: categoría global. EMPRENDEDOR: atada a su empresa. */

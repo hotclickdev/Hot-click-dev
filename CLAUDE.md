@@ -108,21 +108,23 @@ Admin sembrado: `admin@hotclick.com`, contraseña desde `HOTCLICK_ADMIN_INITIAL_
 
 Desde el **24 sep 2026** el sitio lo atiende Lightsail. La EC2 está apagada y RDS no es la base viva. El registro de lo hecho y lo pendiente está en [`Hot_click_outlet/MIGRACION_LIGHTSAIL.md`](Hot_click_outlet/MIGRACION_LIGHTSAIL.md).
 
+> **Datos de acceso fuera del repo.** El repositorio es público: `<IP_SERVIDOR>`, `<IP_EC2_RESPALDO>`, `<USUARIO_SSH>` y `<LLAVE_SSH>` son marcadores. Los valores reales viven en el gestor de contraseñas del dueño, nunca en git. El gate `seguridad-merge` falla si una línea nueva de docs o config trae una IP pública o el nombre de una llave.
+
 | Servicio | Recurso | Detalle |
 |----------|---------|---------|
-| **Lightsail** | `hotclick-lightsail`, IP `18.119.201.126` | us-east-2, 4 GB. App + Postgres en Docker. Nginx y Certbot en el host. SSH: `ec2-user`, la misma key del EC2. |
+| **Lightsail** | `hotclick-lightsail`, IP `<IP_SERVIDOR>` | us-east-2, 4 GB. App + Postgres en Docker. Nginx y Certbot en el host. SSH: `<USUARIO_SSH>`, la misma key del EC2. |
 | **Base viva** | contenedor `hotclick-postgres` | Imagen `postgres:18-alpine`, volumen `hotclick_pgdata`. `DB_URL` con host `postgres`. No apuntar esta app a RDS. |
 | **S3** | `hotclick-media` | us-east-2, imágenes y archivos públicos |
 | **IAM** | Política `HotclickS3Access` | Solo S3. Lightsail no tiene Instance Profile: las credenciales S3 van en `.env` (`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`). El rol de Lightsail tampoco puede parar RDS. |
-| **Dominio** | `hotclick.lat` y `www` | DNS en Spaceship → `18.119.201.126`, HTTPS con Let's Encrypt |
-| **EC2** | `hotclick-app` t3.small | **Stopped** el 24 sep 2026. Elastic IP `18.227.68.15` (se cobra con la instancia apagada). No está terminada. |
+| **Dominio** | `hotclick.lat` y `www` | DNS en Spaceship → `<IP_SERVIDOR>`, HTTPS con Let's Encrypt |
+| **EC2** | `hotclick-app` t3.small | **Stopped** el 24 sep 2026. Elastic IP `<IP_EC2_RESPALDO>` (se cobra con la instancia apagada). No está terminada. |
 | **RDS** | `hotclick-db` db.t4g.micro | **Pendiente de snapshot y Stop.** No borrala el mismo día. Un Stop dura como máximo 7 días; después AWS la enciende sola. |
 
 ### Deploy en producción
 
 En el host hay `/usr/local/bin/docker-compose` y también `docker compose` v2.29.7. El compose de la app viva es `docker-compose.lightsail.yml` (app + Postgres). **No uses** `docker-compose.prod.yml` aquí: ese archivo es el stack EC2 + RDS + guardrails.
 
-No desplegar en `18.227.68.15`. Esa EC2 está apagada y su `.env` apunta a RDS.
+No desplegar en `<IP_EC2_RESPALDO>`. Esa EC2 está apagada y su `.env` apunta a RDS.
 
 **Importante:** el frontend se sirve compilado desde
 `src/main/resources/static/` (commiteado a git, no se builda en el
@@ -131,10 +133,10 @@ pusheado antes de desplegar.
 
 ```bash
 # 1. Conectarse a Lightsail
-ssh -i "C:\Users\pmdan\Downloads\hotclick-key.pem" ec2-user@18.119.201.126
+ssh -i <LLAVE_SSH> <USUARIO_SSH>@<IP_SERVIDOR>
 
 # 2. Actualizar código (el build del frontend ya viene commiteado)
-cd /home/ec2-user/app && git pull origin master
+cd /home/<USUARIO_SSH>/app && git pull origin master
 
 # 3. Build de la imagen y reemplazo del contenedor
 cd Hot_click_outlet
@@ -148,11 +150,11 @@ curl -s https://hotclick.lat/api/health
 
 ### Variables de entorno en Lightsail
 
-El archivo `/home/ec2-user/app/Hot_click_outlet/.env` contiene todas las
+El archivo `/home/<USUARIO_SSH>/app/Hot_click_outlet/.env` contiene todas las
 variables (compartido por `app` y `postgres` vía `env_file`). Para modificar
 una variable:
 ```bash
-nano /home/ec2-user/app/Hot_click_outlet/.env
+nano /home/<USUARIO_SSH>/app/Hot_click_outlet/.env
 docker compose -f docker-compose.lightsail.yml restart app
 ```
 
@@ -162,7 +164,7 @@ El 24 sep 2026 también corría `hotclick-guardrails` en esta máquina, fuera de
 
 ### Volver a la EC2
 
-Solo si Lightsail falla. Orden: encender `hotclick-app`, confirmar que RDS `hotclick-db` está available, y pasar el DNS a `18.227.68.15`. En esa instancia el binario es `docker-compose` (con guion); buildx 0.12.1 no alcanza para `docker-compose --build`, así que las imágenes se buildean con `docker build` y después `docker-compose -f docker-compose.prod.yml up -d`.
+Solo si Lightsail falla. Orden: encender `hotclick-app`, confirmar que RDS `hotclick-db` está available, y pasar el DNS a `<IP_EC2_RESPALDO>`. En esa instancia el binario es `docker-compose` (con guion); buildx 0.12.1 no alcanza para `docker-compose --build`, así que las imágenes se buildean con `docker build` y después `docker-compose -f docker-compose.prod.yml up -d`.
 
 ## Arquitectura
 
@@ -275,7 +277,7 @@ Un pedido aparece en finanzas automáticamente al marcarlo como ENTREGADO.
 | **Local (backend)** | `Hot_click_outlet/.env` — en `.gitignore`, NUNCA a git |
 | **Local (frontend)** | `Hot_click_outlet/frontend/.env.local` — excluido por `*.local` |
 | **Templates** | `.env.example` y `frontend/.env.example` — SÍ van a git, sin valores reales |
-| **Producción (Lightsail)** | `/home/ec2-user/app/Hot_click_outlet/.env` en el servidor, fuera del repo |
+| **Producción (Lightsail)** | `/home/<USUARIO_SSH>/app/Hot_click_outlet/.env` en el servidor, fuera del repo |
 | **`application.properties`** | Solo referencias `${ENV_VAR:default}`, nunca valores reales |
 | **Pre-commit hook local** | `scripts/hooks/pre-commit` (versionado) — instalar una vez por clon con `sh scripts/install-git-hooks.sh` |
 | **CI (gate real)** | `.github/workflows/security.yml` — job `gitleaks`, bloquea el PR si detecta un secreto |
@@ -285,7 +287,7 @@ Un pedido aparece en finanzas automáticamente al marcarlo como ENTREGADO.
 
 1. **Agregar nueva variable** → agregarla en `.env` (local) + `.env.example` (template sin valor) + documentarla en esta sección si es crítica.
 2. **Nunca poner secrets en el frontend** — las variables `VITE_*` quedan expuestas en el bundle del navegador. Solo van ahí claves *publishable* (Clerk, GA4, Sentry DSN, PostHog token). Claves secretas solo en el backend.
-3. **Rotación de API key comprometida** → cambiar en el servicio origen primero, luego actualizar `.env` en Lightsail (`nano /home/ec2-user/app/Hot_click_outlet/.env && docker compose -f docker-compose.lightsail.yml restart app`).
+3. **Rotación de API key comprometida** → cambiar en el servicio origen primero, luego actualizar `.env` en Lightsail (`nano /home/<USUARIO_SSH>/app/Hot_click_outlet/.env && docker compose -f docker-compose.lightsail.yml restart app`).
 4. **Escaneo de secretos** corre en 2 capas: el hook local (`scripts/hooks/pre-commit`, patrones fijos + `gitleaks protect` si está instalado — feedback rápido, no es el gate real) y el job `gitleaks` en CI (`.github/workflows/security.yml`, ~150 reglas + detección de entropía — este sí bloquea el merge). Si un PR falla por esto, mover la credencial a `.env`. Falsos positivos conocidos van al allowlist de `.gitleaks.toml`, no se desactiva el job.
 5. **Escaneo de dependencias vulnerables** — `deps-vuln.yml` corre [osv-scanner](https://google.github.io/osv-scanner/) (sin API key de pago, sin `mvn`/`pnpm install`). Lee el **lockfile real** (`Hot_click_outlet/frontend/pnpm-lock.yaml`) y `Hot_click_outlet/pom.xml`. **HIGH/CRITICAL fallan el PR**; medium/low solo se reportan. Cómo leer un fallo y cómo suprimir: [`docs/security/dependency-scanning.md`](docs/security/dependency-scanning.md). Allowlist versionada: `scripts/eng-gates/osv-deps-allowlist.json` (exige `id`, `reason`, `acceptedAt`; preferí `expiresOn`). Dependabot no sustituye este gate.
 
