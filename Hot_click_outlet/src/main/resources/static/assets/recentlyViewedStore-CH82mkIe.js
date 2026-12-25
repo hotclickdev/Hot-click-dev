@@ -1,0 +1,1 @@
+import{fr as e,pr as t}from"./arranque-nkKAMC6Q.js";var n=6,r=t()(e((e,t)=>({items:[],addItem:r=>{let i=t().items.filter(e=>e.id!==r.id);e({items:[{id:r.id,nombre:r.nombre,precio:r.precio,imagenUrl:r.imagenUrl},...i].slice(0,n)})}}),{name:`hotclick-recently-viewed`}));export{r as t};

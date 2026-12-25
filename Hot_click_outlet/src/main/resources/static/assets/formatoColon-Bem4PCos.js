@@ -1,0 +1,1 @@
+import{Qn as e}from"./arranque-nkKAMC6Q.js";function t(t){return e(Math.round(t??0))}export{t};
