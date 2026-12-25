@@ -35,6 +35,9 @@ public class SeguimientoPedidoPublicoService {
     private static final String PREFIJO_INVITADO = "GUEST-";
 
     private final PedidoRepository pedidoRepository;
+
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entityManager;
     private final PedidoGrupoService pedidoGrupoService;
     private final com.hotclick.service.payment.PaymentNotificationsFacade notificacionesPago;
 
@@ -118,9 +121,22 @@ public class SeguimientoPedidoPublicoService {
         List<Pedido> pendientes = pedidoGrupoService.delGrupo(base.get()).stream()
             .filter(p -> visible(p) && puedeConfirmar(p))
             .toList();
+        // B1-2: orden de bloqueos pedido(s) por id ascendente, retención, billetera (igual que reembolso y panel).
+        // La retención se bloquea después, dentro de acreditarAjusteEnvioPropio; aquí se toman los pedidos primero.
+        pendientes = bloquearEnOrden(pendientes);
         if (notificacionesPago != null) notificacionesPago.confirmarRecibidoGrupo(pendientes);
         // Los pedidos están gestionados por la transacción: el cambio se guarda al confirmar (sin save explícito).
         return Optional.of(!pendientes.isEmpty());
+    }
+
+    /** Bloquea los pedidos por id ascendente, relee su estado y vuelve a filtrar los que aún se pueden confirmar. */
+    private List<Pedido> bloquearEnOrden(List<Pedido> pendientes) {
+        return pendientes.stream().sorted(Comparator.comparing(Pedido::getId))
+            .map(p -> pedidoRepository.findByIdForUpdate(p.getId()).orElse(null))
+            .filter(Objects::nonNull)
+            .peek(p -> { if (entityManager != null && entityManager.contains(p)) entityManager.refresh(p); })
+            .filter(p -> visible(p) && puedeConfirmar(p))
+            .toList();
     }
 
     /** Solo enlaces https: un urlTracking cargado a mano nunca llega como javascript: o http plano. */

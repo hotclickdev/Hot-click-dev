@@ -1,14 +1,12 @@
 import * as XLSX from 'xlsx'
 import { sanitizarFilaImportada } from './sanitizarFilaImportada'
-import { neutralizarFormula } from './neutralizarFormula'
+import { empiezaComoFormula, neutralizarFormula } from './neutralizarFormula'
 
 type FilaExport = Record<string, unknown>
 
 // ─── EXPORT ──────────────────────────────────────────────────────────────────
 
 export { neutralizarFormula }
-
-const APOSTROFO_EXPORT = /^'[\s\u00A0\uFEFF\u200B-\u200D]*([=+\-@\uFF1D]|\t|\r)/
 
 /**
  * Descarga datos como archivo CSV.
@@ -51,8 +49,9 @@ export function exportExcel(
 
 /** Quita el apóstrofo inicial que agrega la exportación (reimportar sin ensuciar datos). */
 export function quitarApostrofoExport(v: unknown): unknown {
-  if (typeof v !== 'string' || !APOSTROFO_EXPORT.test(v)) return v
-  return v.slice(1)
+  if (typeof v !== 'string' || !v.startsWith("'")) return v
+  const original = v.slice(1)
+  return empiezaComoFormula(original) ? original : v
 }
 
 // ─── IMPORT ──────────────────────────────────────────────────────────────────

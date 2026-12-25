@@ -41,29 +41,35 @@ function BannerVendedor() {
   )
 }
 
+/** En móvil cada acceso es un objetivo de 44 × 44 y separa el espacio; en PC, la línea con puntos de Figma. */
+const CLASE_ACCESO = 'inline-flex min-h-11 min-w-11 items-center hover:text-hc-n-900 lg:inline lg:min-h-0 lg:min-w-0'
+const SEPARADOR = <span aria-hidden="true" className="hidden lg:inline"> · </span>
+
 function EnlacesLegales() {
   const { t } = useTranslation()
   const enlaces = enlacesFooter(useArticulosBlogPublicados())
   return (
-    <p className="text-[12px] leading-[18px] text-hc-n-600 lg:text-[13px] lg:leading-[15px]">
+    <div className="text-[12px] leading-[18px] text-hc-n-600 lg:text-[13px] lg:leading-[15px]">
+      <span className="flex flex-wrap gap-x-4 lg:inline">
       {enlaces.map((enlace, indice) => (
         <span key={enlace.clave}>
-          {indice > 0 && ' · '}
-          <Link to={enlace.to} className="hover:text-hc-n-900">{t(`comprador.footer.${enlace.clave}`)}</Link>
+          {indice > 0 && SEPARADOR}
+          <Link to={enlace.to} className={CLASE_ACCESO}>{t(`comprador.footer.${enlace.clave}`)}</Link>
         </span>
       ))}
-      <span className="hidden lg:inline"> · </span>
-      <span className="block lg:inline">
+      </span>
+      {SEPARADOR}
+      <span className="flex flex-wrap gap-x-4 lg:inline">
         {ACCIONES.map((accion, indice) => (
           <span key={accion.clave} className="whitespace-nowrap">
-            {indice > 0 && ' · '}
-            <button type="button" onClick={accion.abrir} className="hover:text-hc-n-900">
+            {indice > 0 && SEPARADOR}
+            <button type="button" onClick={accion.abrir} className={CLASE_ACCESO}>
               {t(`comprador.footer.${accion.clave}`)}
             </button>
           </span>
         ))}
       </span>
-    </p>
+    </div>
   )
 }
 

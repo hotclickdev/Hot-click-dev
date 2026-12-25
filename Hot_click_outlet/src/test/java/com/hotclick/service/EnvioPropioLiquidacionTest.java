@@ -108,9 +108,9 @@ class EnvioPropioLiquidacionTest {
     }
 
     @Test
-    void ramaRetenidaPorOnvo_ONVOAplicaSuPorcentajeSobreElTotalCobrado_yElEnvioSeInforma() {
-        // ONVO retiene su % sobre el total cobrado (cuenta conectada): es lo que ocurre de verdad con el dinero,
-        // con o sin envío propio. La liquidación informada refleja eso y no inventa otra base.
+    void ramaRetenidaPorOnvo_laComisionEsSobreProductos_yLaDiferenciaDelEnvioSeAjusta() {
+        // N-034 (dueño 2026-12-25): la comisión es siempre sobre los productos. ONVO retiene su % sobre el total
+        // cobrado, así que lo retenido de más por el envío se informa como ajuste y se acredita al negocio.
         var repo = mock(com.hotclick.repository.PedidoRetencionOnvoRepository.class);
         var ret = new com.hotclick.model.PedidoRetencionOnvo();
         ret.setFeePct(new BigDecimal("10"));
@@ -119,8 +119,9 @@ class EnvioPropioLiquidacionTest {
         AggregatorService.Liquidacion l = aggregator.liquidarPedido(pedido("ONVO", 20_000, 3_500));
         assertThat(l.retenidoOnvo()).isTrue();
         assertThat(l.envio()).isEqualTo(3_500L);
-        assertThat(l.detalle().resultado().totalComision()).isEqualTo(2_350L); // 10 % de 23.500
-        assertThat(l.neto()).isEqualTo(21_150L);
+        assertThat(l.detalle().resultado().totalComision()).isEqualTo(2_000L); // 10 % de 20.000 (productos)
+        assertThat(l.ajusteEnvio()).isEqualTo(350L);                           // 10 % de 3.500 que ONVO retuvo de más
+        assertThat(l.neto()).isEqualTo(21_500L);                               // 23.500 - 2.000 = ONVO (21.150) + ajuste
     }
 
     private void conRetencion(String pct) {
@@ -168,12 +169,9 @@ class EnvioPropioLiquidacionTest {
     }
 
     @Test
-    void ajuste_noConEnvioGratisNiRetencionEnCero_niPedidoDeOtroEnvio() {
+    void ajuste_noConEnvioGratisNiRetencionEnCero() {
         conRetencion("10");
         aggregator.acreditarAjusteEnvioPropio(pedido("ONVO", 20_000, 0));
-        Pedido otro = pedido("ONVO", 20_000, 3_000);
-        otro.setMetodoEnvio("ENVIO_NORMAL_GAM");
-        aggregator.acreditarAjusteEnvioPropio(otro);
         conRetencion("0");
         aggregator.acreditarAjusteEnvioPropio(pedido("ONVO", 20_000, 3_000));
         verify(walletService, never()).acreditarAjusteEnvioPropio(anyLong(), anyLong(), anyLong());
@@ -186,5 +184,14 @@ class EnvioPropioLiquidacionTest {
         p.setEsPrueba(true);
         aggregator.acreditarAjusteEnvioPropio(p);
         verify(walletService, never()).acreditarAjusteEnvioPropio(anyLong(), anyLong(), anyLong());
+    }
+
+    @Test
+    void ajuste_tambienConEnvioDeHotClick_laBaseEsSiempreProductos() {
+        conRetencion("10");
+        Pedido otro = pedido("ONVO", 20_000, 3_000);
+        otro.setMetodoEnvio("ENVIO_NORMAL_GAM");
+        aggregator.acreditarAjusteEnvioPropio(otro);
+        verify(walletService).acreditarAjusteEnvioPropio(EMPRESA, 300L, PEDIDO);
     }
 }

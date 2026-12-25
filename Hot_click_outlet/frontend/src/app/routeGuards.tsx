@@ -1,5 +1,6 @@
-import { lazy, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { Navigate, Outlet, useLocation, useParams } from 'react-router-dom'
+import { lazyConTextos } from '@/app/lazyConTextos'
 import useAuthStore, { ADMIN_ROLES } from '@/store/authStore'
 import useTenantStore from '@/store/tenantStore'
 import { esUsuarioSistema, esStaffPlataforma } from '@/utils/sistemaUser'
@@ -7,21 +8,21 @@ import { rutaNuevoProductoSeller } from '@/prototipo/compartido/rutaNuevoProduct
 import { isTokenAlive } from '@/utils/authToken'
 import { rutaLoginConRetorno } from '@/utils/authRedirect'
 
-const AdminDashboard = lazy(() => import('@/pages/admin/AdminDashboard'))
-const SistemaInicio = lazy(() => import('@/pages/admin/SistemaInicio'))
-const AdminOrders = lazy(() => import('@/pages/admin/AdminOrders'))
-const SistemaVentasPedidos = lazy(() => import('@/pages/admin/SistemaVentasPedidos'))
-const AdminReportes = lazy(() => import('@/pages/admin/AdminReportes'))
-const SistemaReportes = lazy(() => import('@/pages/admin/SistemaReportes'))
-const AdminOfertas = lazy(() => import('@/pages/admin/AdminOfertas'))
-const SistemaPromociones = lazy(() => import('@/pages/admin/SistemaPromociones'))
-const AdminProducts = lazy(() => import('@/pages/admin/AdminProducts'))
-const SistemaProductos = lazy(() => import('@/pages/admin/SistemaProductos'))
-const SistemaProductoForm = lazy(() => import('@/pages/admin/sistema-productos/SistemaProductoForm'))
-const AdminClientes = lazy(() => import('@/pages/admin/AdminClientes'))
-const SistemaClientes = lazy(() => import('@/pages/admin/SistemaClientes'))
-const AdminBlog = lazy(() => import('@/pages/admin/AdminBlog'))
-const SistemaPosts = lazy(() => import('@/pages/admin/SistemaPosts'))
+const AdminDashboard = lazyConTextos(() => import('@/pages/admin/AdminDashboard'))
+const SistemaInicio = lazyConTextos(() => import('@/pages/admin/SistemaInicio'))
+const AdminOrders = lazyConTextos(() => import('@/pages/admin/AdminOrders'))
+const SistemaVentasPedidos = lazyConTextos(() => import('@/pages/admin/SistemaVentasPedidos'))
+const AdminReportes = lazyConTextos(() => import('@/pages/admin/AdminReportes'))
+const SistemaReportes = lazyConTextos(() => import('@/pages/admin/SistemaReportes'))
+const AdminOfertas = lazyConTextos(() => import('@/pages/admin/AdminOfertas'))
+const SistemaPromociones = lazyConTextos(() => import('@/pages/admin/SistemaPromociones'))
+const AdminProducts = lazyConTextos(() => import('@/pages/admin/AdminProducts'))
+const SistemaProductos = lazyConTextos(() => import('@/pages/admin/SistemaProductos'))
+const SistemaProductoForm = lazyConTextos(() => import('@/pages/admin/sistema-productos/SistemaProductoForm'))
+const AdminClientes = lazyConTextos(() => import('@/pages/admin/AdminClientes'))
+const SistemaClientes = lazyConTextos(() => import('@/pages/admin/SistemaClientes'))
+const AdminBlog = lazyConTextos(() => import('@/pages/admin/AdminBlog'))
+const SistemaPosts = lazyConTextos(() => import('@/pages/admin/SistemaPosts'))
 
 type ConHijos = { children: ReactNode }
 

@@ -93,8 +93,9 @@ public class QuincenaAdminService {
         if (esEfectivo) acumulado.efectivoPedidos += total;
         else if (liquidacion.retenidoOnvo()) {
             // ONVO ya retuvo la comisión y le paga el neto al negocio: no se gira ni se descuenta otra vez.
-            acumulado.retenidoOnvo += liquidacion.detalle().resultado().totalComision();
-            acumulado.netoOnvo += liquidacion.neto();
+            // ONVO retuvo comisión + lo retenido de más por el envío; ese ajuste lo acredita HotClick a la billetera al entregar (no entra en aGirar).
+            acumulado.retenidoOnvo += liquidacion.detalle().resultado().totalComision() + liquidacion.ajusteEnvio();
+            acumulado.netoOnvo += liquidacion.neto() - liquidacion.ajusteEnvio();
             if (aggregator.retencionPorRevisar(pedido.getId())) acumulado.retencionPorRevisar++;
         } else acumulado.netoBanco += liquidacion.neto();
         acumulado.plan = liquidacion.detalle().plan();

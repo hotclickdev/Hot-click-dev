@@ -108,7 +108,7 @@ class AggregatorComisionFuenteUnicaTest {
             .isInstanceOf(IllegalStateException.class);
     }
 
-    @Test @DisplayName("Retención ONVO (Modo B): la base sigue siendo el total cobrado (₡16.345) y el % es el de la fuente")
+    @Test @DisplayName("Retención ONVO (Modo B): la base es la misma que en la billetera (productos ₡12.345) y el % es el de la fuente")
     void retencionOnvoBaseTotal() {
         var c = new Caso("EMPRENDEDOR", "10", "NO_INSCRITO", false);
         ComisionEfectivaService fuente = ComisionTestSupport.conExtra("13");
@@ -126,7 +126,8 @@ class AggregatorComisionFuenteUnicaTest {
         var l = a.liquidarPedido(p);
         assertThat(l.retenidoOnvo()).isTrue();
         assertThat(l.detalle().porcentaje()).isEqualByComparingTo("23.00");
-        assertThat(l.detalle().resultado().totalComision()).isEqualTo(3_759);  // 16.345 x 23 % = 3.759,35
-        assertThat(l.neto()).isEqualTo(12_586);
+        assertThat(l.detalle().resultado().totalComision()).isEqualTo(2_839);  // 12.345 x 23 % = 2.839,35 (igual que la billetera)
+        assertThat(l.ajusteEnvio()).isEqualTo(920);                             // ONVO retiene 3.759 (23 % de 16.345): sobran 920
+        assertThat(l.neto()).isEqualTo(13_506);                                 // igual que la rama billetera con envío
     }
 }

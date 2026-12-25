@@ -212,7 +212,7 @@ function CalculadoraEfectivo({
           {vuelto > 0 && billetesSugeridos.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {billetesSugeridos.map((billete, i) => (
-                <span key={i} className="rounded-lg px-2 py-1 text-xs font-bold" style={{ backgroundColor: billete.bg, color: billete.color }}>
+                <span key={i} className="rounded-lg px-2 py-1 text-xs font-bold" style={{ backgroundColor: billete.bg, color: 'var(--hc-text)' }}>
                   {billete.q}× {billete.label}
                 </span>
               ))}

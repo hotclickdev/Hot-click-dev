@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { syncSentryUser } from '@/utils/sentryClient'
+import { syncSentryUser } from '@/utils/sentryDiferido'
 import { identifyUser, resetAnalyticsUser } from '@/utils/analytics'
 import { limpiarDatosCompra } from '@/utils/limpiarDatosCompra'
 import { ADMIN_ROLES, esUsuarioSistema } from '@/utils/sistemaUser'
