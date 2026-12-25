@@ -8,7 +8,8 @@ import ThemeToggle from '@/components/ui/ThemeToggle'
 import MarcaComprador from './MarcaComprador'
 import { LARGO_MAXIMO_CONSULTA, recortarConsulta } from '@/pages/catalogo/buscarExplorar'
 import DesplegableBusqueda from './DesplegableBusqueda'
-import { navegacionV2Activa } from '@/config/featureFlags'
+import { encontrarV3Activa, navegacionV2Activa } from '@/config/featureFlags'
+import BotonAsistente from '@/pages/home/encontrar/BotonAsistente'
 import {
   RUTA_CATEGORIAS, RUTA_SERVICIOS_HOT, RUTA_VENDE, rutaCategoria, useConsultaBuscador, useHeaderComprador,
 } from './useHeaderComprador'
@@ -34,6 +35,7 @@ function HeaderEscritorioV2({ onBuscarConFoto }: HeaderEscritorioProps) {
       <div className="relative z-20 min-w-px flex-1">
         <BuscadorEscritorio onBuscarConFoto={onBuscarConFoto} simple />
       </div>
+      {encontrarV3Activa() && <BotonAsistente conTexto />}
       <div className="flex shrink-0 items-center gap-4 text-hc-n-900">
         {rutaPanel && (
           <Link to={rutaPanel} className="text-[13px] font-medium text-hc-n-600 hover:text-hc-n-900">

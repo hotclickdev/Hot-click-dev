@@ -6141,5 +6141,56 @@
       "jardin": "Plantas e cuidados para o seu cantinho verde.",
       "servicios": "Profissionais que ajudam você a resolver."
     }
+  },
+  "encontrarV3": {
+    "inicio": {
+      "titulo": "O que você procura hoje?"
+    },
+    "atajos": {
+      "aria": "Atalhos",
+      "foto": "Buscar com foto",
+      "asistente": "Pergunte à Hot",
+      "favoritos": "Favoritos",
+      "descubri": "Descubra"
+    },
+    "pestanas": {
+      "tiendas": "Lojas"
+    },
+    "asistenteAria": "Abrir o assistente da HotClick",
+    "marca": {
+      "productosTitulo": "Produtos de {{marca}}",
+      "productos_one": "{{count}} produto",
+      "productos_other": "{{count}} produtos",
+      "seVendeEn": "Vendido em",
+      "vaciaTitulo": "Esta marca não tem produtos agora",
+      "vaciaTexto": "Volte mais tarde ou veja tudo o que há na HotClick.",
+      "noExisteTitulo": "Não encontramos essa marca",
+      "noExisteTexto": "Ela pode não estar mais disponível. Veja os produtos que temos.",
+      "verProductos": "Ver produtos",
+      "error": "Não conseguimos carregar esta marca.",
+      "errorProductos": "Não conseguimos carregar os produtos desta marca.",
+      "seoTitulo": "{{marca}}: produtos e lojas | HotClick",
+      "seoDescripcion": "Produtos da marca {{marca}} e as lojas da HotClick que a vendem."
+    },
+    "listado": {
+      "titulo": "Produtos",
+      "categoriasAria": "Categorias",
+      "todas": "Todas",
+      "filtrosAria": "Filtros da lista",
+      "activosAria": "Filtros ativos",
+      "quitar": "Remover filtro: {{filtro}}",
+      "limpiar": "Limpar filtros",
+      "tienda": "Loja",
+      "marca": "Marca",
+      "todasTiendas": "Todas as lojas",
+      "todasMarcas": "Todas as marcas",
+      "precioAria": "Preço máximo",
+      "hasta": "Até {{precio}}",
+      "cantidad_one": "{{count}} produto",
+      "cantidad_other": "{{count}} produtos",
+      "error": "Não conseguimos carregar os produtos.",
+      "seoTitulo": "Produtos na HotClick",
+      "seoDescripcion": "Produtos de lojas e marcas da Costa Rica. Filtre por categoria, loja, marca e preço."
+    }
   }
 }

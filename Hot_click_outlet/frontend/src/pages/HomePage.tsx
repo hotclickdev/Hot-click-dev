@@ -17,7 +17,8 @@ import { esFalloServidor, referenciaDelError } from '@/components/comprador/esta
 import PantallaSinConexion from '@/components/comprador/estados/PantallaSinConexion'
 import { esSinConexion } from '@/components/comprador/estados/conexionHelpers'
 import TarjetaInstalarApp from '@/components/comprador/instalar/TarjetaInstalarApp'
-import { navegacionV2Activa } from '@/config/featureFlags'
+import { encontrarV3Activa, navegacionV2Activa } from '@/config/featureFlags'
+import CabeceraEncontrar from './home/encontrar/CabeceraEncontrar'
 import PestanasHome from './home/navegacionV2/PestanasHome'
 import Spinner from '@/components/ui/Spinner'
 import { vistaDeUrl } from './home/navegacionV2/navV2Helpers'
@@ -223,7 +224,7 @@ function HomeConPestanas() {
   if (vista === 'marcas' && pantallaDeFallo) return pantallaDeFallo
   return (
     <MainLayout>
-      <HeroInicio conPestanas />
+      {encontrarV3Activa() ? <CabeceraEncontrar /> : <HeroInicio conPestanas />}
       <PestanasHome vista={vista} />
       <Suspense fallback={<div className="flex justify-center py-24"><Spinner variante="figma" /></div>}>
         {vista === 'marcas' && <VistaMarcas />}

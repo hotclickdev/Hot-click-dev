@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { contenidoActivo, encendidoSalvoFalse, fichaV2Activa, navegacionV2Activa } from './featureFlags'
+import { contenidoActivo, encendidoSalvoFalse, encontrarV3Activa, fichaV2Activa, navegacionV2Activa } from './featureFlags'
 
 /** Desde 2026-12-18 el diseño nuevo está encendido por defecto: solo el valor exacto 'false' lo apaga. */
 describe('encendidoSalvoFalse', () => {
@@ -56,5 +56,24 @@ describe('banderas independientes', () => {
     vi.stubEnv('VITE_FF_FICHA_V2', 'false')
     expect(navegacionV2Activa()).toBe(true)
     expect(fichaV2Activa()).toBe(false)
+  })
+})
+
+/** «Encontrar» (rediseño del comprador) nace APAGADO: solo el valor exacto 'true' lo enciende. */
+describe('VITE_FF_ENCONTRAR_V3', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('está apagada por defecto (ausente, vacía o cualquier otro valor)', () => {
+    vi.stubEnv('VITE_FF_ENCONTRAR_V3', '')
+    expect(encontrarV3Activa()).toBe(false)
+    for (const v of ['1', 'TRUE', 'false', 'si']) {
+      vi.stubEnv('VITE_FF_ENCONTRAR_V3', v)
+      expect(encontrarV3Activa()).toBe(false)
+    }
+  })
+
+  it('solo «true» exacto la enciende', () => {
+    vi.stubEnv('VITE_FF_ENCONTRAR_V3', 'true')
+    expect(encontrarV3Activa()).toBe(true)
   })
 })

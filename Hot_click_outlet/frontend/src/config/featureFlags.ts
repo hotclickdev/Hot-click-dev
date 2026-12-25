@@ -31,3 +31,10 @@ export const fichaV2Activa = (): boolean => encendidoSalvoFalse(import.meta.env.
  * exacto 'true' lo enciende. Apagado, «Consultas con Hot» muestra «muy pronto» y nunca datos inventados.
  */
 export const copilotoNegocioActivo = (): boolean => import.meta.env.VITE_FF_COPILOTO_NEGOCIO === 'true'
+
+/**
+ * «Encontrar» (rediseño del comprador, `VITE_FF_ENCONTRAR_V3`). APAGADO por defecto: solo el valor exacto 'true' lo
+ * enciende. Encendido: buscador, cámara y asistente fijos arriba, atajos, pestaña «Tiendas», página de marca
+ * (`/marca/:id`) y listado único de productos con filtros en la URL. Apagado, nada cambia.
+ */
+export const encontrarV3Activa = (): boolean => import.meta.env.VITE_FF_ENCONTRAR_V3 === 'true'
