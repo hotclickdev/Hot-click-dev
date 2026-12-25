@@ -2,6 +2,8 @@ import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { formatPrice } from '@/utils/format'
+import { compraRapidaActiva } from '@/config/featureFlags'
+import { useVolverAComprar } from './useVolverAComprar'
 import { urlWhatsApp } from '../carrito/cartHelpers'
 import { fechaCorta, fechaConAnio } from '../perfil/cuenta/cuentaHelpers'
 import { IcoCaja, IcoEscudo, IcoEstrella, IcoExterno, IcoInfo, IcoPin, IcoWhatsapp } from '../perfil/cuenta/iconosCuenta'
@@ -77,7 +79,16 @@ function PaqueteDetalle({ paquete, numero, total, pedidoNumero }: { paquete: Ped
         <div key={i} className="flex items-center gap-[10px]">
           <span className="shrink-0 overflow-hidden rounded-[8px]"><Miniatura src={item.producto?.imagenPrincipalUrl} tam={44} /></span>
           <p className="min-w-0 flex-1 truncate text-[13px] text-hc-n-900">
-            {(item.cantidad ?? 1) > 1 ? `${item.cantidad} × ` : ''}{item.nombreProducto ?? item.producto?.nombreProducto}
+            {(item.cantidad ?? 1) > 1 ? `${item.cantidad} × ` : ''}
+            {compraRapidaActiva() && (item.producto?.id ?? item.productoId) != null ? (
+              <Link
+                to={`/productos/${item.producto?.id ?? item.productoId}`}
+                aria-label={t('pedidoDetalle.verProducto', { nombre: item.nombreProducto ?? item.producto?.nombreProducto })}
+                className="underline decoration-hc-n-300 underline-offset-2 hover:decoration-hc-n-900"
+              >
+                {item.nombreProducto ?? item.producto?.nombreProducto}
+              </Link>
+            ) : (item.nombreProducto ?? item.producto?.nombreProducto)}
           </p>
           <p className="shrink-0 font-display text-[13px] font-semibold text-hc-n-900">{formatPrice(item.subtotalItem ?? item.precioUnitarioMomento)}</p>
         </div>
@@ -143,6 +154,23 @@ function PaqueteDetalle({ paquete, numero, total, pedidoNumero }: { paquete: Ped
   )
 }
 
+/** «Volver a comprar»: componente aparte para que sus hooks (toast, navegación) solo corran con la bandera encendida. */
+function BotonVolverAComprar({ pedido }: { pedido: PedidoComprador }) {
+  const { t } = useTranslation()
+  const { volverAComprar, cargando } = useVolverAComprar(pedido)
+  return (
+    <button
+      type="button"
+      onClick={() => void volverAComprar()}
+      disabled={cargando}
+      aria-busy={cargando}
+      className="flex min-h-11 items-center justify-center rounded-[12px] bg-hc-primary-boton px-4 py-[13px] text-[15px] font-semibold text-hc-n-0 hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press disabled:opacity-60"
+    >
+      {cargando ? t('pedidoDetalle.recompraRevisando') : t('pedidoDetalle.volverAComprar')}
+    </button>
+  )
+}
+
 /** Detalle de pedido por paquete: Figma `29:1434`. Se abre con `?pedido=<numero>` (sin ruta nueva). */
 export default function DetallePedidoComprador({ pedido }: { pedido: PedidoComprador }) {
   const { t, i18n } = useTranslation()
@@ -185,6 +213,7 @@ export default function DetallePedidoComprador({ pedido }: { pedido: PedidoCompr
           </p>
         )}
       </section>
+      {compraRapidaActiva() && <BotonVolverAComprar pedido={pedido} />}
       {pedido.paquetes.map((p, i) => (
         <PaqueteDetalle key={p.id} paquete={p} numero={i + 1} total={pedido.paquetes.length} pedidoNumero={pedido.numero} />
       ))}

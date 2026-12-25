@@ -4,11 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { useBaseCaja } from './baseCaja'
 import { posService } from '@/services/posService'
 import { useToast } from '@/components/ui/Toast'
-import ConfirmarCierreSinEfectivo from './ConfirmarCierreSinEfectivo'
 import ConteoEfectivo from './ConteoEfectivo'
 import StatBox from './StatBox'
 import PosReporteModal from './PosReporteModal'
-import { formatMontoPos, mensajeErrorPos, type PosCierre, type PosTurno, turnoDeRespuesta } from './posHelpers'
+import { formatMontoPos, mensajeValidacionPos, type PosCierre, type PosTurno, turnoDeRespuesta } from './posHelpers'
 import { CheckIcon, TransferenciaIcon } from './posIcons'
 import TextoFlecha from '@/components/ui/TextoFlecha'
 import ThemeToggle from '@/components/ui/ThemeToggle'
@@ -27,7 +26,8 @@ export default function AdminPOSCaja() {
   const [cerrado, setCerrado] = useState<PosCierre | null>(null)
   const [reporteAbierto, setReporteAbierto] = useState(false)
   const [errorCerrar, setErrorCerrar] = useState(false)
-  const [confirmarCero, setConfirmarCero] = useState(false)
+  // F2-12: un turno sin efectivo (fondo ₡0 y solo cobros por QR) se cierra declarando ₡0 de forma explícita.
+  const [sinEfectivo, setSinEfectivo] = useState(false)
 
   useEffect(() => {
     posService.getCajaActiva()
@@ -46,12 +46,9 @@ export default function AdminPOSCaja() {
       setTurno(null)
       showToast(t('pos.caja.toastCerrado'), 'success')
     } catch (err: unknown) {
-      showToast(mensajeErrorPos(err, t('pos.caja.toastErrorCerrar')), 'error')
+      showToast(mensajeValidacionPos(err, t, t('pos.caja.toastErrorCerrar')), 'error')
       setErrorCerrar(true)
-    } finally {
-      setSaving(false)
-      setConfirmarCero(false)
-    }
+    } finally { setSaving(false) }
   }
 
   if (loading) {
@@ -137,8 +134,6 @@ export default function AdminPOSCaja() {
   /* ── Turno activo — cuadre de cierre ── */
   const esperado = (turno.montoInicial ?? 0) + (turno.totalEfectivo ?? 0)
   const diff = montoDeclarado > 0 ? montoDeclarado - esperado : null
-  const etiquetaEnReposo = montoDeclarado === 0 ? t('pos.caja.cerrarSinEfectivo') : t('pos.caja.cerrarTurno')
-  const etiquetaCerrar = saving ? t('pos.caja.cerrando') : etiquetaEnReposo
 
   return (
     <div className="max-w-xl mx-auto px-3 sm:px-6 py-5 space-y-5">
@@ -230,10 +225,22 @@ export default function AdminPOSCaja() {
             style={{ backgroundColor: 'var(--hc-surface-2)', border: '1px solid var(--hc-border)', color: 'var(--hc-text)' }}/>
         </div>
 
-        <button type="button" onClick={montoDeclarado === 0 ? () => setConfirmarCero(true) : handleCerrar} disabled={saving}
+        {montoDeclarado === 0 && (
+          <label className="flex items-center gap-2 text-sm" style={{ color: 'var(--hc-text)' }}>
+            <input
+              type="checkbox"
+              checked={sinEfectivo}
+              onChange={e => setSinEfectivo(e.target.checked)}
+              className="h-5 w-5"
+            />
+            {t('pos.caja.sinEfectivo')}
+          </label>
+        )}
+
+        <button type="button" onClick={handleCerrar} disabled={saving || (montoDeclarado === 0 && !sinEfectivo)}
           className="w-full py-3.5 rounded-xl font-bold text-sm transition-opacity hover:opacity-80 disabled:opacity-40"
           style={{ backgroundColor: 'rgba(239,68,68,0.8)', color: '#fff' }}>
-          {etiquetaCerrar}
+          {saving ? t('pos.caja.cerrando') : montoDeclarado === 0 && !sinEfectivo ? t('pos.caja.contaPrimero') : t('pos.caja.cerrarTurno')}
         </button>
 
         {errorCerrar && (
@@ -250,14 +257,6 @@ export default function AdminPOSCaja() {
           </div>
         )}
       </div>
-
-      <ConfirmarCierreSinEfectivo
-        open={confirmarCero}
-        esperado={esperado}
-        guardando={saving}
-        onCancelar={() => setConfirmarCero(false)}
-        onConfirmar={handleCerrar}
-      />
 
       <PosReporteModal
         open={reporteAbierto}

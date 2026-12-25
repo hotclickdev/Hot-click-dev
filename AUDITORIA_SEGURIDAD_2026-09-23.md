@@ -172,7 +172,7 @@ React 19, todo actualizado), manejo de errores (sin fuga de stack traces,
 
 ## Bug de infraestructura encontrado y corregido (no es de seguridad de app)
 
-`C:\Users\pmdan\Hot-click-dev\.gitignore` tenía `*.jar` sin excepción, lo
+`<RUTA_LOCAL>\Hot-click-dev\.gitignore` tenía `*.jar` sin excepción, lo
 que significa que **los ~77 jars de `maven/lib/` y `maven/boot/` nunca se
 subieron a git** — cualquiera que clonara el repo se encontraba con un
 Maven roto (`Could not find or load main class

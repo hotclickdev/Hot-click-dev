@@ -674,6 +674,9 @@
     "verCategoriaCompleta": "Ver categoria completa"
   },
   "product": {
+    "comprarAhoraPrecio": "Comprar agora · {{precio}}",
+    "elegirTalla": "Escolha o seu tamanho antes de comprar.",
+    "pedidoPrevio": "Você já tinha {{cantidad}} no seu pedido. Tudo vai junto neste pagamento.",
     "addToCart": "Adicionar ao pedido",
     "buyNow": "Comprar agora",
     "outOfStock": "Esgotado",
@@ -1905,8 +1908,7 @@
       "deleted": "Produto excluído",
       "saved": "Produto salvo",
       "countOf": "{{filtered}} de {{total}} produtos",
-      "account": "Conta",
-      "bulkUpload": "Carga em massa"
+      "account": "Conta"
     },
     "orders": {
       "title": "Pedidos",
@@ -4082,6 +4084,17 @@
       "waRecibido": "Recebido: ₡{{monto}}",
       "waVuelto": "Troco: ₡{{monto}}"
     },
+    "validacion": {
+      "POS_MONTO_INICIAL_INVALIDO": "O fundo inicial deve ser um valor entre ₡0 e ₡{{maxFondo}}.",
+      "POS_MONTO_DECLARADO_INVALIDO": "O dinheiro contado deve ser um valor entre ₡0 e ₡{{maxDeclarado}}.",
+      "POS_MONTO_RECIBIDO_INVALIDO": "O valor recebido não é válido. Confira o que o cliente entregou.",
+      "POS_MONTO_RECIBIDO_INSUFICIENTE": "O valor recebido (₡{{recibido}}) não cobre o total (₡{{total}}).",
+      "POS_DESCUENTO_INVALIDO": "O desconto não é válido: deve estar entre ₡0 e o total da venda.",
+      "POS_NOTAS_INVALIDAS": "As notas não são válidas: somente texto, até 500 caracteres.",
+      "POS_CLIENTE_INVALIDO": "O nome do cliente não é válido: até 100 caracteres e sem símbolos especiais.",
+      "POS_CLIENTE_TELEFONO_INVALIDO": "O telefone não é válido: use somente números, de 7 a 20 caracteres.",
+      "POS_CLIENTE_CORREO_INVALIDO": "O e-mail do cliente não é válido."
+    },
     "caja": {
       "toastNoTurno": "Não há turno ativo",
       "toastCerrado": "Turno fechado com sucesso",
@@ -4113,13 +4126,8 @@
       "cuadreExacto": "fechamento exato",
       "notasLabel": "Notas do turno (opcional)",
       "notasPh": "Observações…",
-      "cerrarSinEfectivo": "Fechar turno com ₡0 no caixa",
-      "sinEfectivoTitulo": "Fechar o turno com ₡0?",
-      "sinEfectivoTexto": "Você não contou notas nem moedas. Confirme somente se o caixa ficou realmente sem dinheiro.",
-      "efectivoEsperado": "Dinheiro esperado",
-      "sinEfectivoFaltante": "O turno vai ficar com uma falta de {{monto}}.",
-      "volverAContar": "Contar de novo",
-      "confirmarSinEfectivo": "Sim, fechar com ₡0",
+      "contaPrimero": "Conte o dinheiro primeiro",
+      "sinEfectivo": "Não há dinheiro no caixa (fechar com ₡0)",
       "cerrarTurno": "Fechar turno",
       "cerrando": "Fechando…"
     },
@@ -5083,6 +5091,13 @@
     }
   },
   "pedidoDetalle": {
+    "volverAComprar": "Comprar de novo",
+    "recompraRevisando": "Verificando disponibilidade…",
+    "recompraOk": "Adicionamos ao seu pedido o que ainda está disponível ({{cantidad}}).",
+    "recompraNada": "Nenhum destes produtos pode ser comprado de novo por aqui.",
+    "recompraOmitidos": "Não adicionamos: {{lista}}. Não estão mais disponíveis ou precisam que você escolha tamanho ou opções na página do produto.",
+    "recompraError": "Não foi possível verificar a disponibilidade. Tente novamente.",
+    "verProducto": "Ver {{nombre}}",
     "titulo": "Pedido {{numero}}",
     "noEncontrado": "Não encontramos esse pedido na sua conta.",
     "mensajeWhatsapp": "Olá, consulto sobre o pedido {{numero}} de {{tienda}}",
