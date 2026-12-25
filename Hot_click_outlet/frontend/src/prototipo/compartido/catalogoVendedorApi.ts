@@ -1,5 +1,6 @@
 import { productService, denormalizeProduct, normalizeProduct } from '@/services/productService'
 import type { Producto } from '@/types/producto'
+import type { ClaveAlta } from '@/utils/claveAlta'
 import type { ProductoEmprendedor } from '@/prototipo/emprendedor/types'
 import type { ProductoMock } from '@/prototipo/compartido/mock'
 import {
@@ -158,8 +159,13 @@ export function cuerpoAltaProductoVendedor(datos: DatosProductoVendedor) {
   return { ...cuerpoProductoVendedor(datos), stockMinimo: STOCK_MINIMO_ALTA }
 }
 
-export async function publicarProductoVendedor(datos: DatosProductoVendedor): Promise<ResultadoPublicacion> {
-  return resultadoPublicacion(await productService.create(cuerpoAltaProductoVendedor(datos)))
+/** `claveAlta`: una por formulario abierto, para que un envío repetido no cree otro producto (N-032). */
+export async function publicarProductoVendedor(
+  datos: DatosProductoVendedor,
+  claveAlta: ClaveAlta,
+): Promise<ResultadoPublicacion> {
+  const cuerpo = cuerpoAltaProductoVendedor(datos)
+  return resultadoPublicacion(await productService.create(cuerpo, claveAlta.configPara(cuerpo)))
 }
 
 /**

@@ -1,5 +1,6 @@
-import { useCallback, useRef, type FormEvent } from 'react'
+import { useCallback, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { crearClaveAlta } from '@/utils/claveAlta'
 import { productService, denormalizeProduct } from '@/services/productService'
 import { ofertaService } from '@/services/ofertaService'
 import {
@@ -40,9 +41,13 @@ export function useAdminProductsCrud(deps: Pick<AdminProductsActionsDeps,
   const navigate = useNavigate()
   /** Tras un update exitoso el stock del formulario pasa a ser la base: un segundo guardado no reaplica el delta. */
   const stockGuardadoRef = useRef<StockBaseGuardado<ProductoAdmin>>(null)
+  const [claveAlta] = useState(crearClaveAlta)
+  /** El botón se deshabilita recién en el siguiente render: esto corta el segundo clic del mismo instante. */
+  const enviandoRef = useRef(false)
 
   const handleSave = useCallback(async (e: FormEvent) => {
     e.preventDefault()
+    if (enviandoRef.current) return
     if (!form.categoriaId) {
       toast({ message: 'Selecciona una categoría', type: 'error' })
       return
@@ -65,6 +70,7 @@ export function useAdminProductsCrud(deps: Pick<AdminProductsActionsDeps,
       toast({ message: 'El precio de venta no puede ser menor al precio de compra', type: 'error' })
       return
     }
+    enviandoRef.current = true
     setSaving(true)
     try {
       const dto = denormalizeProduct(editing ? { ...form, stockBase: stockBaseParaGuardar(stockGuardadoRef.current, editing) } : form)
@@ -76,7 +82,7 @@ export function useAdminProductsCrud(deps: Pick<AdminProductsActionsDeps,
         productoId = editing.id
         toast({ message: 'Producto actualizado', type: 'success' })
       } else {
-        const res = await productService.create(dto)
+        const res = await productService.create(dto, claveAlta.configPara(dto))
         productoId = idDesdeRespuestaProducto(res.data)
         toast({ message: 'Producto creado', type: 'success' })
       }
@@ -85,6 +91,8 @@ export function useAdminProductsCrud(deps: Pick<AdminProductsActionsDeps,
       }
       editInitialFormRef.current = null
       stockGuardadoRef.current = null
+      // Recién aquí: si el alta salió bien pero fallaron las imágenes, reintentar no debe crear otro producto.
+      claveAlta.reiniciar()
       setModalOpen(false)
       void load()
     } catch (err: unknown) {
@@ -96,10 +104,12 @@ export function useAdminProductsCrud(deps: Pick<AdminProductsActionsDeps,
         accion: accion && { label: accion.label, onClick: () => navigate(accion.ruta) },
       })
     } finally {
+      enviandoRef.current = false
       setSaving(false)
     }
   }, [
     bodegas.length,
+    claveAlta,
     editing,
     editInitialFormRef,
     form,
