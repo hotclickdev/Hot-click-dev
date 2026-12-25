@@ -113,6 +113,17 @@ public class ProductoCatalogQueries {
         return page;
     }
 
+    /**
+     * Página del catálogo público con filtros y orden. Sin caché a propósito: tienda y precio son texto libre del
+     * visitante y llenarían el caché compartido (500 entradas), desalojando las páginas que sí se repiten.
+     */
+    @Transactional(readOnly = true)
+    public Page<Producto> listarFiltrados(CatalogoFiltros filtros, Pageable pageable) {
+        var page = productoRepository.findAll(filtros.especificacion(), pageable);
+        page.forEach(this::poblarBadgeEmpresa);
+        return page;
+    }
+
     @Cacheable(value = "productos-publicos", key = "'destacados'")
     @Transactional(readOnly = true)
     public List<Producto> listarDestacados() {
