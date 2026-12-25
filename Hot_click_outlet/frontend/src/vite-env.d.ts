@@ -27,6 +27,8 @@ interface ImportMetaEnv {
   readonly VITE_FF_ETIQUETAS?: string
   /** Paquetes de inventario en la consola de plataforma: solo el valor exacto 'true' los enciende. */
   readonly VITE_FF_PAQUETES_INVENTARIO?: string
+  /** Importar productos desde CSV/Excel en el panel del vendedor: solo el valor exacto 'true' lo enciende. */
+  readonly VITE_FF_IMPORTAR_PRODUCTOS?: string
 }
 
 interface Window {

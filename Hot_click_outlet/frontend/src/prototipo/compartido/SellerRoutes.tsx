@@ -2,7 +2,7 @@ import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import SellerShell from './SellerShell'
 import { rutasCajaRelativas } from '@/app/CajaShell'
-import { contenidoActivo, etiquetasActivo } from '@/config/featureFlags'
+import { contenidoActivo, etiquetasActivo, importarProductosActivo } from '@/config/featureFlags'
 
 const MenuPage = lazy(() => import('./MenuPage'))
 const ProductosPage = lazy(() => import('./ProductosPage'))
@@ -35,6 +35,7 @@ const EncargosSellerPage = lazy(() => import('./EncargosSellerPage'))
 const EtiquetasPage = lazy(() => import('@/features/etiquetas/EtiquetasPage'))
 const ContenidoListaPage = lazy(() => import('@/features/contenido/ContenidoListaPage'))
 const ContenidoFormPage = lazy(() => import('@/features/contenido/ContenidoFormPage'))
+const ImportarProductosPage = lazy(() => import('@/features/importarProductos/ImportarProductosPage'))
 
 function SpinnerRuta() {
   return (
@@ -78,6 +79,7 @@ export default function SellerRoutes({ extra }: { extra?: ReactNode }) {
         <Route path="encargos" element={page(EncargosSellerPage)} />
         {contenidoActivo() && <Route path="contenido" element={page(ContenidoListaPage)} />}
         {etiquetasActivo() && <Route path="etiquetas" element={page(EtiquetasPage)} />}
+        {importarProductosActivo() && <Route path="productos/importar" element={page(ImportarProductosPage)} />}
       </Route>
       <Route path="login" element={<Navigate to="/login" replace />} />
       <Route path="registro" element={<Navigate to="/registro" replace />} />

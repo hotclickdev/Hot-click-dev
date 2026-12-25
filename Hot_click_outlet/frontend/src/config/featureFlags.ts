@@ -58,3 +58,9 @@ export const etiquetasActivo = (): boolean => import.meta.env.VITE_FF_ETIQUETAS 
  * y la entrada del menú no existen. Los endpoints `/api/inventario/*` ya son solo ADMIN en el servidor.
  */
 export const paquetesInventarioActivo = (): boolean => import.meta.env.VITE_FF_PAQUETES_INVENTARIO === 'true'
+
+/**
+ * «Importar productos» desde CSV/Excel en el panel del vendedor (`VITE_FF_IMPORTAR_PRODUCTOS`). APAGADO por defecto:
+ * solo el valor exacto 'true' lo enciende. Apagado, no hay ruta ni botón. Usa `POST /api/productos/bulk`.
+ */
+export const importarProductosActivo = (): boolean => import.meta.env.VITE_FF_IMPORTAR_PRODUCTOS === 'true'

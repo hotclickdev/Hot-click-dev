@@ -54,6 +54,7 @@ export default defineConfig({
           VITE_FF_COMPRA_RAPIDA: process.env.E2E_FF_COMPRA_RAPIDA ?? 'false',
           VITE_FF_ENCONTRAR_V3: process.env.E2E_FF_ENCONTRAR_V3 ?? 'false',
           VITE_FF_PAQUETES_INVENTARIO: process.env.E2E_FF_PAQUETES_INVENTARIO ?? 'true',
+          VITE_FF_IMPORTAR_PRODUCTOS: process.env.E2E_FF_IMPORTAR_PRODUCTOS ?? 'true',
         },
         timeout: 120_000,
       }

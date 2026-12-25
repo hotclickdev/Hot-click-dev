@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { compraRapidaActiva, contenidoActivo, encendidoSalvoFalse, encontrarV3Activa, etiquetasActivo, fichaV2Activa, navegacionV2Activa, paquetesInventarioActivo } from './featureFlags'
+import { compraRapidaActiva, contenidoActivo, encendidoSalvoFalse, encontrarV3Activa, etiquetasActivo, fichaV2Activa, importarProductosActivo, navegacionV2Activa, paquetesInventarioActivo } from './featureFlags'
 
 /** Desde 2026-12-18 el diseño nuevo está encendido por defecto: solo el valor exacto 'false' lo apaga. */
 describe('encendidoSalvoFalse', () => {
@@ -112,5 +112,19 @@ describe('VITE_FF_ETIQUETAS', () => {
   it('solo «true» exacto la enciende', () => {
     vi.stubEnv('VITE_FF_ETIQUETAS', 'true')
     expect(etiquetasActivo()).toBe(true)
+  })
+})
+
+/** Importar productos nace APAGADO: solo el valor exacto 'true' lo enciende. */
+describe('VITE_FF_IMPORTAR_PRODUCTOS', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('solo «true» exacto la enciende', () => {
+    for (const v of ['', '1', 'TRUE', 'false', 'si']) {
+      vi.stubEnv('VITE_FF_IMPORTAR_PRODUCTOS', v)
+      expect(importarProductosActivo()).toBe(false)
+    }
+    vi.stubEnv('VITE_FF_IMPORTAR_PRODUCTOS', 'true')
+    expect(importarProductosActivo()).toBe(true)
   })
 })

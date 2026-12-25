@@ -2719,7 +2719,12 @@
       "errorAccion": "The change couldn’t be saved.",
       "vacio": "There are no requests in this list.",
       "filtro": "Filter requests",
-      "filtros": { "nuevo": "New", "gestion": "In progress", "resuelto": "Resolved", "todos": "All" },
+      "filtros": {
+        "nuevo": "New",
+        "gestion": "In progress",
+        "resuelto": "Resolved",
+        "todos": "All"
+      },
       "estados": {
         "PENDIENTE": "New",
         "EN_BUSQUEDA": "In progress",
@@ -5514,7 +5519,10 @@
     "plan": "Plan",
     "canal": "Channel",
     "tasa": "Rate",
-    "canales": { "CAJA": "Register", "RETIRO": "Store pickup" },
+    "canales": {
+      "CAJA": "Register",
+      "RETIRO": "Store pickup"
+    },
     "vacio": "There are no cash sales recorded this month.",
     "error": "The analysis could not be loaded."
   },
@@ -6344,6 +6352,158 @@
         "stock": "Stock must be a whole number of 0 or more.",
         "barcodeLargo": "The barcode allows up to 50 characters.",
         "skuLargo": "The SKU allows up to 50 characters."
+      }
+    }
+  },
+  "importarProductos": {
+    "entrada": "Import products (CSV or Excel)",
+    "titulo": "Import products",
+    "subtitulo": "Add many products at once from a CSV or Excel file.",
+    "volver": "Back to My Products",
+    "otroArchivo": "Choose another file",
+    "reintentar": "Try again",
+    "errorCategorias": "We could not load the categories. You need them to import.",
+    "pasosAria": "Import steps",
+    "pasos": {
+      "archivo": "File",
+      "columnas": "Columns",
+      "revisar": "Review",
+      "resultado": "Import"
+    },
+    "campos": {
+      "nombre": "Name",
+      "precio": "Price",
+      "stock": "Stock",
+      "sku": "SKU",
+      "barcode": "Barcode",
+      "categoria": "Category",
+      "descripcion": "Description"
+    },
+    "plantilla": {
+      "titulo": "Template",
+      "ayuda": "If you do not have a file, start with the template. It has an example row that is not imported.",
+      "excel": "Download Excel template",
+      "csv": "Download CSV template",
+      "error": "We could not create the template. Try the CSV one.",
+      "archivo": "product-template",
+      "ejemploNombre": "Example: Blue T-shirt size M",
+      "ejemploDescripcion": "Cotton, short sleeve"
+    },
+    "archivo": {
+      "titulo": "Your file",
+      "ayuda": "CSV or Excel (.xlsx), up to {{mb}} MB and {{filas}} products. The first row must have the column names.",
+      "elegir": "Choose file",
+      "leyendo": "Reading the file…",
+      "errores": {
+        "tipo": "That file type does not work. Use a .csv or .xlsx file.",
+        "pesado": "The file is larger than {{mb}} MB. Split it into parts.",
+        "vacio": "The file is empty.",
+        "sinFilas": "The file has headers but no products.",
+        "muchasFilas": "The file has more than {{filas}} products. Split it into parts.",
+        "comillas": "There is an unclosed quote (\") in the file. Fix it and try again.",
+        "ilegible": "We could not read the file. Open it in Excel, save it again and retry."
+      }
+    },
+    "columnas": {
+      "titulo": "Check the columns",
+      "ayuda": "We suggest which column in your file goes with each field. Change any that are wrong.",
+      "obligatorio": "required",
+      "ninguna": "Do not import",
+      "sinNombre": "Column {{numero}} (no name)",
+      "avisoSku": "HotClick gives each product its own SKU. The one in your file is only used to find duplicates and is not saved.",
+      "categoriaDefecto": "Category for rows without a valid category",
+      "categoriaNinguna": "None (those rows will have an error)",
+      "categoriaAyuda": "Every product needs a category that already exists in HotClick.",
+      "faltan": "Choose a column for: {{campos}}.",
+      "faltaCategoria": "Choose a category column or one category for all rows.",
+      "seguir": "Review products"
+    },
+    "revisar": {
+      "titulo": "Review before importing",
+      "listas_one": "{{count}} product ready to import.",
+      "listas_other": "{{count}} products ready to import.",
+      "conErrores_one": "{{count}} row has errors and will not be imported.",
+      "conErrores_other": "{{count}} rows have errors and will not be imported.",
+      "filtrar": "Filter rows",
+      "filtros": {
+        "todas": "All",
+        "errores": "With errors",
+        "avisos": "With notices"
+      },
+      "tabla": "Product preview",
+      "fila": "Row",
+      "estado": "Status",
+      "lista": "Ready",
+      "sinFilas": "There are no rows in this filter.",
+      "paginas": "Preview pages",
+      "pagina": "Page {{pagina}} of {{total}}",
+      "anterior": "Previous",
+      "siguiente": "Next",
+      "publicar": "Publish them in my store when importing",
+      "publicarAyuda": "They are imported without a photo: you can add it later in each product. If you leave this unchecked, they stay paused.",
+      "volver": "Back to columns",
+      "importar_one": "Import {{count}} product",
+      "importar_other": "Import {{count}} products"
+    },
+    "problemas": {
+      "nombreVacio": "The name is missing.",
+      "filaEjemplo": "This is the example row from the template.",
+      "nombreCorto": "The name needs at least 2 letters.",
+      "nombreLargo": "The name is longer than {{max}} characters.",
+      "precioVacio": "The price is missing.",
+      "precioInvalido": "We do not understand the price “{{valor}}”.",
+      "precioCero": "The price must be ₡1 or more.",
+      "precioRedondeado": "The price is rounded to ₡{{precio}} (no decimals).",
+      "stockVacio": "No stock in the file: it is set to 0.",
+      "stockInvalido": "The stock “{{valor}}” must be a whole number, 0 or more.",
+      "skuLargo": "The SKU is longer than {{max}} characters.",
+      "skuDuplicado": "The SKU “{{valor}}” is already in row {{fila}}.",
+      "barcodeCientifico": "Excel shortened the barcode (“{{valor}}”). Format that column as text and type the full code.",
+      "barcodeCorto": "The barcode needs at least {{min}} characters.",
+      "barcodeLargo": "The barcode is longer than {{max}} characters.",
+      "barcodeDuplicado": "The barcode “{{valor}}” is already in row {{fila}}.",
+      "categoriaVacia": "The category is missing.",
+      "categoriaDesconocida": "The category “{{valor}}” does not exist in HotClick.",
+      "categoriaReemplazada": "The category “{{valor}}” does not exist: {{categoria}} is used.",
+      "descripcionLarga": "The description is longer than {{max}} characters."
+    },
+    "resultado": {
+      "titulo": "Import finished",
+      "importando": "Importing products…",
+      "incompleta": "Some products were not imported",
+      "progreso": "Import progress",
+      "avance": "{{hechas}} of {{total}} products processed",
+      "noCierres": "Do not close this page until it finishes.",
+      "detener": "Stop",
+      "deteniendo": "Finishing the current batch…",
+      "creadas": "Imported",
+      "rechazadas": "Rejected",
+      "faltan": "Not imported",
+      "conErrores": "With errors in the file",
+      "rechazadasTitulo": "Rejected products",
+      "filaMotivo": "Row {{fila}}, {{nombre}}: {{motivo}}",
+      "yaExiste": "You already have a product with that barcode.",
+      "verResumen_one": "There is {{count}} more in the downloadable summary.",
+      "verResumen_other": "There are {{count}} more in the downloadable summary.",
+      "continuar_one": "Continue with {{count}} product",
+      "continuar_other": "Continue with {{count}} products",
+      "descargar": "Download summary",
+      "verProductos": "See My Products",
+      "resultado": "Result",
+      "detalle": "Details",
+      "archivo": "import-summary",
+      "estados": {
+        "creada": "Imported",
+        "rechazada": "Rejected",
+        "pendiente": "Not imported",
+        "incierta": "Not confirmed",
+        "conError": "With errors in the file"
+      },
+      "corte": {
+        "limite": "Your business cannot add these products. This batch was not imported.",
+        "rechazo": "The server did not accept this batch. You can continue with the remaining ones.",
+        "red": "The connection was lost. When you continue, we first check which products were already created so they are not repeated.",
+        "verificacion": "We could not check your catalog, so we sent no more products to avoid repeating them. Try again in a moment."
       }
     }
   }

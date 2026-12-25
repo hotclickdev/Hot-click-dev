@@ -2719,7 +2719,12 @@
       "errorAccion": "No se pudo guardar el cambio.",
       "vacio": "No hay encargos en esta lista.",
       "filtro": "Filtrar encargos",
-      "filtros": { "nuevo": "Nuevos", "gestion": "En gestión", "resuelto": "Resueltos", "todos": "Todos" },
+      "filtros": {
+        "nuevo": "Nuevos",
+        "gestion": "En gestión",
+        "resuelto": "Resueltos",
+        "todos": "Todos"
+      },
       "estados": {
         "PENDIENTE": "Nuevo",
         "EN_BUSQUEDA": "En gestión",
@@ -5514,7 +5519,10 @@
     "plan": "Plan",
     "canal": "Canal",
     "tasa": "Tasa",
-    "canales": { "CAJA": "Caja", "RETIRO": "Retiro en tienda" },
+    "canales": {
+      "CAJA": "Caja",
+      "RETIRO": "Retiro en tienda"
+    },
     "vacio": "En este mes no hay ventas en efectivo registradas.",
     "error": "No se pudo cargar el análisis."
   },
@@ -6344,6 +6352,158 @@
         "stock": "El stock debe ser un entero de 0 o más.",
         "barcodeLargo": "El código de barras admite hasta 50 caracteres.",
         "skuLargo": "El SKU admite hasta 50 caracteres."
+      }
+    }
+  },
+  "importarProductos": {
+    "entrada": "Importar productos (CSV o Excel)",
+    "titulo": "Importar productos",
+    "subtitulo": "Cargá muchos productos de una vez desde un archivo CSV o Excel.",
+    "volver": "Volver a Mis Productos",
+    "otroArchivo": "Elegir otro archivo",
+    "reintentar": "Reintentar",
+    "errorCategorias": "No pudimos cargar las categorías. Sin ellas no se puede importar.",
+    "pasosAria": "Pasos de la importación",
+    "pasos": {
+      "archivo": "Archivo",
+      "columnas": "Columnas",
+      "revisar": "Revisar",
+      "resultado": "Importar"
+    },
+    "campos": {
+      "nombre": "Nombre",
+      "precio": "Precio",
+      "stock": "Stock",
+      "sku": "SKU",
+      "barcode": "Código de barras",
+      "categoria": "Categoría",
+      "descripcion": "Descripción"
+    },
+    "plantilla": {
+      "titulo": "Plantilla",
+      "ayuda": "Si no tenés un archivo, empezá con la plantilla. Trae una fila de ejemplo que no se importa.",
+      "excel": "Descargar plantilla Excel",
+      "csv": "Descargar plantilla CSV",
+      "error": "No pudimos crear la plantilla. Probá con la de CSV.",
+      "archivo": "plantilla-productos",
+      "ejemploNombre": "Ejemplo: Camiseta azul talla M",
+      "ejemploDescripcion": "Algodón, manga corta"
+    },
+    "archivo": {
+      "titulo": "Tu archivo",
+      "ayuda": "CSV o Excel (.xlsx), hasta {{mb}} MB y {{filas}} productos. La primera fila debe tener los nombres de las columnas.",
+      "elegir": "Elegir archivo",
+      "leyendo": "Leyendo el archivo…",
+      "errores": {
+        "tipo": "Ese tipo de archivo no sirve. Usá un .csv o un .xlsx.",
+        "pesado": "El archivo pesa más de {{mb}} MB. Dividilo en partes.",
+        "vacio": "El archivo está vacío.",
+        "sinFilas": "El archivo tiene encabezados, pero ningún producto.",
+        "muchasFilas": "El archivo tiene más de {{filas}} productos. Dividilo en partes.",
+        "comillas": "Hay una comilla (\") sin cerrar en el archivo. Corregila y volvé a intentar.",
+        "ilegible": "No pudimos leer el archivo. Abrilo en Excel, guardalo de nuevo y volvé a intentar."
+      }
+    },
+    "columnas": {
+      "titulo": "Revisá las columnas",
+      "ayuda": "Sugerimos qué columna de tu archivo va con cada dato. Cambiá las que no estén bien.",
+      "obligatorio": "obligatorio",
+      "ninguna": "No importar",
+      "sinNombre": "Columna {{numero}} (sin nombre)",
+      "avisoSku": "HotClick le asigna su propio SKU a cada producto. El de tu archivo solo se usa para encontrar repetidos y no se guarda.",
+      "categoriaDefecto": "Categoría para las filas sin una categoría válida",
+      "categoriaNinguna": "Ninguna (esas filas quedan con error)",
+      "categoriaAyuda": "Cada producto necesita una categoría que ya exista en HotClick.",
+      "faltan": "Falta elegir la columna de: {{campos}}.",
+      "faltaCategoria": "Elegí una columna de categoría o una categoría para todas las filas.",
+      "seguir": "Revisar productos"
+    },
+    "revisar": {
+      "titulo": "Revisá antes de importar",
+      "listas_one": "{{count}} producto listo para importar.",
+      "listas_other": "{{count}} productos listos para importar.",
+      "conErrores_one": "{{count}} fila tiene errores y no se importará.",
+      "conErrores_other": "{{count}} filas tienen errores y no se importarán.",
+      "filtrar": "Filtrar filas",
+      "filtros": {
+        "todas": "Todas",
+        "errores": "Con errores",
+        "avisos": "Con avisos"
+      },
+      "tabla": "Vista previa de los productos",
+      "fila": "Fila",
+      "estado": "Estado",
+      "lista": "Lista",
+      "sinFilas": "No hay filas en este filtro.",
+      "paginas": "Páginas de la vista previa",
+      "pagina": "Página {{pagina}} de {{total}}",
+      "anterior": "Anterior",
+      "siguiente": "Siguiente",
+      "publicar": "Publicarlos en mi tienda al importar",
+      "publicarAyuda": "Se importan sin foto: podés agregarla después en cada producto. Si no marcás esto, quedan pausados.",
+      "volver": "Volver a columnas",
+      "importar_one": "Importar {{count}} producto",
+      "importar_other": "Importar {{count}} productos"
+    },
+    "problemas": {
+      "nombreVacio": "Falta el nombre.",
+      "filaEjemplo": "Es la fila de ejemplo de la plantilla.",
+      "nombreCorto": "El nombre debe tener al menos 2 letras.",
+      "nombreLargo": "El nombre pasa de {{max}} caracteres.",
+      "precioVacio": "Falta el precio.",
+      "precioInvalido": "No entendemos el precio «{{valor}}».",
+      "precioCero": "El precio debe ser de ₡1 o más.",
+      "precioRedondeado": "El precio se redondea a ₡{{precio}} (sin decimales).",
+      "stockVacio": "Sin stock en el archivo: queda en 0.",
+      "stockInvalido": "El stock «{{valor}}» debe ser un número entero de 0 o más.",
+      "skuLargo": "El SKU pasa de {{max}} caracteres.",
+      "skuDuplicado": "El SKU «{{valor}}» ya está en la fila {{fila}}.",
+      "barcodeCientifico": "Excel recortó el código de barras («{{valor}}»). Poné esa columna como texto y escribí el código completo.",
+      "barcodeCorto": "El código de barras debe tener al menos {{min}} caracteres.",
+      "barcodeLargo": "El código de barras pasa de {{max}} caracteres.",
+      "barcodeDuplicado": "El código de barras «{{valor}}» ya está en la fila {{fila}}.",
+      "categoriaVacia": "Falta la categoría.",
+      "categoriaDesconocida": "La categoría «{{valor}}» no existe en HotClick.",
+      "categoriaReemplazada": "La categoría «{{valor}}» no existe: se usa {{categoria}}.",
+      "descripcionLarga": "La descripción pasa de {{max}} caracteres."
+    },
+    "resultado": {
+      "titulo": "Importación terminada",
+      "importando": "Importando productos…",
+      "incompleta": "Quedaron productos sin importar",
+      "progreso": "Avance de la importación",
+      "avance": "{{hechas}} de {{total}} productos procesados",
+      "noCierres": "No cerrés esta página hasta que termine.",
+      "detener": "Detener",
+      "deteniendo": "Terminando el lote actual…",
+      "creadas": "Importados",
+      "rechazadas": "Rechazados",
+      "faltan": "Sin importar",
+      "conErrores": "Con errores en el archivo",
+      "rechazadasTitulo": "Productos rechazados",
+      "filaMotivo": "Fila {{fila}}, {{nombre}}: {{motivo}}",
+      "yaExiste": "Ya tenés un producto con ese código de barras.",
+      "verResumen_one": "Hay {{count}} más en el resumen descargable.",
+      "verResumen_other": "Hay {{count}} más en el resumen descargable.",
+      "continuar_one": "Continuar con {{count}} producto",
+      "continuar_other": "Continuar con {{count}} productos",
+      "descargar": "Descargar resumen",
+      "verProductos": "Ver Mis Productos",
+      "resultado": "Resultado",
+      "detalle": "Detalle",
+      "archivo": "resumen-importacion",
+      "estados": {
+        "creada": "Importado",
+        "rechazada": "Rechazado",
+        "pendiente": "Sin importar",
+        "incierta": "Sin confirmar",
+        "conError": "Con errores en el archivo"
+      },
+      "corte": {
+        "limite": "Tu negocio no puede agregar estos productos. No se importó este lote.",
+        "rechazo": "El servidor no aceptó este lote. Podés continuar con los que faltan.",
+        "red": "Se cortó la conexión. Al continuar revisamos primero qué productos ya se crearon, para no repetirlos.",
+        "verificacion": "No pudimos revisar tu catálogo, así que no enviamos más productos para no repetirlos. Intentá de nuevo en un momento."
       }
     }
   }
