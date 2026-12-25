@@ -1,0 +1,1 @@
+import{g as e}from"./api-BBYQ0b09.js";function t(t,n){return t?!0:(n(e),!1)}export{t};
