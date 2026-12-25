@@ -1,0 +1,1 @@
+import{f as e}from"./api-DLYSOF73.js";import{u as t}from"./planPaths-u1KsMm-1.js";import{t as n}from"./tenantStore-CYAD3hKw.js";function r(){return t(e(e=>e.userRole),n(e=>e.planNombre))}export{r as t};
