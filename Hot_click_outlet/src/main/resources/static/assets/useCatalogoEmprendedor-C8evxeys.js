@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-Bulc2AGu.js";function t(){return e()}export{t};
