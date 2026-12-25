@@ -33,7 +33,8 @@ export function blockingHighAlerts(report, rules) {
       if (String(a.riskcode) !== '3') continue;
       if (String(a.confidence) === '0') continue;
       const action = rules.get(String(a.pluginid))?.action;
-      if (action === 'IGNORE' || action === 'OUTOFSCOPE') continue;
+      // OUTOFSCOPE acota URLs, no acepta el riesgo de toda la regla: solo IGNORE exceptúa.
+      if (action === 'IGNORE') continue;
       out.push({
         pluginid: String(a.pluginid),
         name: a.name ?? a.alert ?? '?',
@@ -48,8 +49,8 @@ export function blockingHighAlerts(report, rules) {
 export function runGate(reportPath, rulesPath) {
   const rules = parseRules(readFileSync(rulesPath, 'utf8'));
   const report = JSON.parse(readFileSync(reportPath, 'utf8'));
-  if (!Array.isArray(report?.site)) {
-    console.error('ZAP gate FAIL — el reporte no tiene "site"; no se puede evaluar.');
+  if (!Array.isArray(report?.site) || report.site.length === 0) {
+    console.error('ZAP gate FAIL — el reporte no trae ningún sitio escaneado; no se puede evaluar.');
     return 1;
   }
   const blocking = blockingHighAlerts(report, rules);
