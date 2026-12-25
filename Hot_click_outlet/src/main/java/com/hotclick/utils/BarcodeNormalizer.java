@@ -20,4 +20,14 @@ public final class BarcodeNormalizer {
         }
         return codigo;
     }
+
+    private static final InputSanitizer SANITIZER = new InputSanitizer();
+
+    /**
+     * Código tal como queda guardado en el producto: {@code normalize(cleanWithLimit(raw, 50))}.
+     * Lo usan el mapper al guardar y el dedupe del bulk, para comparar siempre la misma clave.
+     */
+    public static String paraGuardar(String raw) {
+        return normalize(SANITIZER.cleanWithLimit(raw, 50));
+    }
 }
