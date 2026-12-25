@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { neutralizarFormula } from './importExport'
+import { neutralizarFormula, quitarApostrofoExport } from './importExport'
 
 describe('neutralizarFormula', () => {
   it.each(['=1+1', '+cmd|x', '-2+3', '@SUM(A1)', '\tx', '\rx'])('prefija %j', (v) => {
@@ -16,6 +16,26 @@ describe('neutralizarFormula', () => {
   })
 })
 
+describe('neutralizarFormula invisibles y ancho completo', () => {
+  it.each([' =1+1', '\u00A0=1', '\uFEFF@x', '\u200B+cmd', '\uFF1D1+1'])('prefija %j', (v) => {
+    expect(neutralizarFormula(v)).toBe(`'${v}`)
+  })
+})
+
+describe('quitarApostrofoExport', () => {
+  it('quita el apóstrofo agregado ante activadores y teléfonos +', () => {
+    expect(quitarApostrofoExport("'=1+1")).toBe('=1+1')
+    expect(quitarApostrofoExport("'-Nombre")).toBe('-Nombre')
+    expect(quitarApostrofoExport("'+506 8888-8888")).toBe('+506 8888-8888')
+    expect(quitarApostrofoExport("'@x")).toBe('@x')
+  })
+  it('no toca apóstrofos legítimos ni no-texto', () => {
+    expect(quitarApostrofoExport("'hola")).toBe("'hola")
+    expect(quitarApostrofoExport("D'Angelo")).toBe("D'Angelo")
+    expect(quitarApostrofoExport(5)).toBe(5)
+  })
+})
+
 describe('exportCSV', () => {
   it('escribe fórmulas neutralizadas y negativos numéricos intactos', async () => {
     let blob: Blob | undefined
@@ -26,6 +46,16 @@ describe('exportCSV', () => {
     exportCSV([{ n: '=HYPERLINK("x")', m: -3 }], 'f')
     const txt = await blob!.text()
     expect(txt).toContain(`"'=HYPERLINK(""x"")",-3`)
+  })
+  it('cita campos con CR y punto y coma', async () => {
+    let blob: Blob | undefined
+    URL.createObjectURL = ((b: Blob) => { blob = b; return 'blob:x' }) as typeof URL.createObjectURL
+    URL.revokeObjectURL = () => {}
+    vi.stubGlobal('document', { createElement: () => ({ click: () => {} }) })
+    const { exportCSV } = await import('./importExport')
+    exportCSV([{ a: 'a\r=1+1', b: 'x;=1+1' }], 'f')
+    const txt = await blob!.text()
+    expect(txt).toContain('"a\r=1+1","x;=1+1"')
   })
 })
 
