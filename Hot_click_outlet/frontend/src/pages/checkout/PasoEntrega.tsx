@@ -232,12 +232,12 @@ export default function PasoEntrega({ form, escritorio, unaPantalla = false, onE
       {!escritorio && !unaPantalla && <h2 className="font-display text-[16px] font-semibold leading-5 tracking-normal text-hc-n-900">{t('checkout.f.direccionTitulo')}</h2>}
       {territorio.error && <p className="text-[12px] leading-[15px] text-hc-n-600" role="status">{t('checkout.f.divisionNoDisponible')}</p>}
       <div className={`flex items-start ${escritorio ? 'gap-[14px]' : 'gap-[10px]'}`}>
-        <Campo etiqueta={t('checkout.f.provincia')} error={faltaProvincia ?t('checkout.f.provinciaRequerida') : ''}>
+        <Campo etiqueta={t('checkout.f.provincia')} error={faltaProvincia ? t('checkout.f.provinciaRequerida') : ''}>
           {({ id, describedBy }) => (
             <CampoSelector id={id} describedBy={describedBy} escritorio={escritorio} valor={form.provincia} opciones={provincias} placeholder={t('checkout.f.elegir')} onCambiar={form.setProvincia} error={marcarSelectores && faltaProvincia} autoComplete={unaPantalla ? 'address-level1' : undefined} />
           )}
         </Campo>
-        <Campo etiqueta={t('checkout.f.canton')} error={faltaCanton ?t('checkout.f.cantonRequerido') : ''}>
+        <Campo etiqueta={t('checkout.f.canton')} error={faltaCanton ? t('checkout.f.cantonRequerido') : ''}>
           {({ id, describedBy }) => (
             <CampoSelector id={id} describedBy={describedBy} escritorio={escritorio} valor={form.canton} opciones={cantones} placeholder={t('checkout.f.elegir')} onCambiar={form.setCanton} error={marcarSelectores && faltaCanton} deshabilitado={!form.provincia} autoComplete={unaPantalla ? 'address-level2' : undefined} />
           )}
