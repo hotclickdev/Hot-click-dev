@@ -2,7 +2,7 @@ import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import SellerShell from './SellerShell'
 import { rutasCajaRelativas } from '@/app/CajaShell'
-import { contenidoActivo } from '@/config/featureFlags'
+import { contenidoActivo, etiquetasActivo } from '@/config/featureFlags'
 
 const MenuPage = lazy(() => import('./MenuPage'))
 const ProductosPage = lazy(() => import('./ProductosPage'))
@@ -32,6 +32,7 @@ const PedidosPage = lazy(() => import('./PedidosPage'))
 const PedidoDetallePage = lazy(() => import('./PedidoDetallePage'))
 const RecoleccionSellerPage = lazy(() => import('./RecoleccionSellerPage'))
 const EncargosSellerPage = lazy(() => import('./EncargosSellerPage'))
+const EtiquetasPage = lazy(() => import('@/features/etiquetas/EtiquetasPage'))
 const ContenidoListaPage = lazy(() => import('@/features/contenido/ContenidoListaPage'))
 const ContenidoFormPage = lazy(() => import('@/features/contenido/ContenidoFormPage'))
 
@@ -76,6 +77,7 @@ export default function SellerRoutes({ extra }: { extra?: ReactNode }) {
         <Route path="recoleccion" element={page(RecoleccionSellerPage)} />
         <Route path="encargos" element={page(EncargosSellerPage)} />
         {contenidoActivo() && <Route path="contenido" element={page(ContenidoListaPage)} />}
+        {etiquetasActivo() && <Route path="etiquetas" element={page(EtiquetasPage)} />}
       </Route>
       <Route path="login" element={<Navigate to="/login" replace />} />
       <Route path="registro" element={<Navigate to="/registro" replace />} />

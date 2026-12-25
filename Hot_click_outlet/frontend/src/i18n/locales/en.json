@@ -2282,6 +2282,41 @@
         "texto": "Upload a product, review orders and open the register when you are ready to sell.",
         "entendido": "Got it"
       },
+      "etiquetas": {
+        "titulo": "Product labels",
+        "subtitulo": "Pick products, how many labels you want of each, and print them with their barcode.",
+        "tamano": "Label size",
+        "tamanos": {
+          "rollo50x25": "Roll 50 × 25 mm",
+          "rollo60x40": "Roll 60 × 40 mm",
+          "rollo100x50": "Roll 100 × 50 mm",
+          "carta_3x10": "Letter sheet, 3 × 10 (66.7 × 25.4 mm)",
+          "a4_3x8": "A4 sheet, 3 × 8 (70 × 37 mm)"
+        },
+        "codigoLargo": "This code is too long for this size and scanners may not read it. Choose a wider label.",
+        "buscar": "Search product",
+        "buscarPlaceholder": "Name, SKU or code",
+        "seleccionarTodos": "Select all",
+        "quitarSeleccion": "Clear selection",
+        "seleccionar": "Select {{nombre}}",
+        "cantidad": "Number of labels for {{nombre}}",
+        "sinCodigo": "No printable barcode or SKU, so it cannot be labeled.",
+        "usaSku": "Uses the SKU",
+        "usaBarcode": "Uses the barcode",
+        "cargando": "Loading products…",
+        "error": "Could not load the catalog. Please try again.",
+        "reintentar": "Retry",
+        "vacio": "You have no products to label yet.",
+        "sinResultados": "No product matches your search.",
+        "vistaPrevia": "Preview",
+        "sinSeleccion": "Select at least one product to see the preview.",
+        "total": "Total labels: {{count}}",
+        "tope": "At most {{max}} labels are printed at a time; the rest are left out.",
+        "imprimir": "Print or save PDF",
+        "ayudaImprimir": "In the print dialog choose your printer or \"Save as PDF\". Set the scale to 100% and no margins.",
+        "etiquetaAria": "Label for {{nombre}}, code {{codigo}}",
+        "barrasAria": "Barcode {{codigo}}"
+      },
       "opciones": {
         "titulo": "Options",
         "subtitulo": "Your account settings",
@@ -2298,7 +2333,8 @@
           "plan": "Your plan",
           "equipo": "My team",
           "sucursales": "My branches",
-          "cerrarSesion": "Log out"
+          "cerrarSesion": "Log out",
+          "etiquetas": "Labels and barcodes"
         }
       },
       "pedido": {

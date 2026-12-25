@@ -2282,6 +2282,41 @@
         "texto": "Subí un producto, revisá pedidos y abrí la caja cuando estés listo para vender.",
         "entendido": "Entendido"
       },
+      "etiquetas": {
+        "titulo": "Etiquetas de producto",
+        "subtitulo": "Elegí productos, cuántas etiquetas querés de cada uno e imprimilas con su código de barras.",
+        "tamano": "Tamaño de etiqueta",
+        "tamanos": {
+          "rollo50x25": "Rollo 50 × 25 mm",
+          "rollo60x40": "Rollo 60 × 40 mm",
+          "rollo100x50": "Rollo 100 × 50 mm",
+          "carta_3x10": "Hoja carta, 3 × 10 (66,7 × 25,4 mm)",
+          "a4_3x8": "Hoja A4, 3 × 8 (70 × 37 mm)"
+        },
+        "codigoLargo": "El código es muy largo para este tamaño y el lector podría no leerlo. Elegí una etiqueta más ancha.",
+        "buscar": "Buscar producto",
+        "buscarPlaceholder": "Nombre, SKU o código",
+        "seleccionarTodos": "Seleccionar todos",
+        "quitarSeleccion": "Quitar selección",
+        "seleccionar": "Seleccionar {{nombre}}",
+        "cantidad": "Cantidad de etiquetas de {{nombre}}",
+        "sinCodigo": "Sin código de barras ni SKU que se pueda imprimir: no se puede etiquetar.",
+        "usaSku": "Usa el SKU",
+        "usaBarcode": "Usa el código de barras",
+        "cargando": "Cargando productos…",
+        "error": "No se pudo cargar el catálogo. Intentá de nuevo.",
+        "reintentar": "Reintentar",
+        "vacio": "Aún no tenés productos para etiquetar.",
+        "sinResultados": "Ningún producto coincide con la búsqueda.",
+        "vistaPrevia": "Vista previa",
+        "sinSeleccion": "Seleccioná al menos un producto para ver la vista previa.",
+        "total": "Total de etiquetas: {{count}}",
+        "tope": "Se imprimen como máximo {{max}} etiquetas por vez; las demás no se incluyen.",
+        "imprimir": "Imprimir o guardar PDF",
+        "ayudaImprimir": "En el cuadro de impresión elegí tu impresora o «Guardar como PDF». Poné la escala al 100 % y sin márgenes.",
+        "etiquetaAria": "Etiqueta de {{nombre}}, código {{codigo}}",
+        "barrasAria": "Código de barras {{codigo}}"
+      },
       "opciones": {
         "titulo": "Opciones",
         "subtitulo": "Configuración de tu cuenta",
@@ -2298,7 +2333,8 @@
           "plan": "Tu plan",
           "equipo": "Mi equipo",
           "sucursales": "Mis sucursales",
-          "cerrarSesion": "Cerrar sesión"
+          "cerrarSesion": "Cerrar sesión",
+          "etiquetas": "Etiquetas y códigos de barras"
         }
       },
       "pedido": {

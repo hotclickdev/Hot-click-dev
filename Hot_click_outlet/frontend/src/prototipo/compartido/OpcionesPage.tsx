@@ -11,6 +11,7 @@ import { ListaStagger, ItemListaStagger } from './motion/ListaStagger'
 import { EASE_PREMIUM } from './motion/formularioMotionTokens'
 import { useCerrarSesion } from '@/hooks/useCerrarSesion'
 import { usePuedeSegmento } from '@/utils/capacidades'
+import { etiquetasActivo } from '@/config/featureFlags'
 
 type FilaDef = { seg: string; label: string; dataMm?: string }
 
@@ -25,6 +26,7 @@ function FILAS(extras: readonly { label: string; to: string }[]): FilaDef[] {
     { seg: 'consultas', label: 'Consultas con Hot' },
     ...extras.map((e) => ({ seg: e.to, label: e.label })),
     { seg: 'bodegas', label: 'Mis bodegas' },
+    ...(etiquetasActivo() ? [{ seg: 'etiquetas', label: 'Etiquetas y códigos de barras' }] : []),
     { seg: 'recoleccion', label: 'Recolección y entrega' },
     { seg: 'negocio', label: 'Datos de tu negocio', dataMm: 'seller-opciones-negocio' },
     { seg: 'plan', label: 'Tu plan' },

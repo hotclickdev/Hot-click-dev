@@ -23,6 +23,8 @@ interface ImportMetaEnv {
   readonly VITE_FF_COPILOTO_NEGOCIO?: string
   /** «Encontrar» (buscador fijo, atajos, Tiendas, marca y listado único): solo el valor exacto 'true' lo enciende. */
   readonly VITE_FF_ENCONTRAR_V3?: string
+  /** Etiquetas de producto con código de barras (panel del negocio): solo el valor exacto 'true' las enciende. */
+  readonly VITE_FF_ETIQUETAS?: string
 }
 
 interface Window {

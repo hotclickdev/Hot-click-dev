@@ -45,3 +45,9 @@ export const compraRapidaActiva = (): boolean => import.meta.env.VITE_FF_COMPRA_
  * (`/marca/:id`) y listado único de productos con filtros en la URL. Apagado, nada cambia.
  */
 export const encontrarV3Activa = (): boolean => import.meta.env.VITE_FF_ENCONTRAR_V3 === 'true'
+
+/**
+ * Etiquetas de producto con código de barras en el panel del negocio (`VITE_FF_ETIQUETAS`). APAGADO por defecto: solo
+ * el valor exacto 'true' lo enciende. Apagado, no existe la ruta `etiquetas` ni la fila en Opciones.
+ */
+export const etiquetasActivo = (): boolean => import.meta.env.VITE_FF_ETIQUETAS === 'true'

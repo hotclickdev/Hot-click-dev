@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { compraRapidaActiva, contenidoActivo, encendidoSalvoFalse, encontrarV3Activa, fichaV2Activa, navegacionV2Activa } from './featureFlags'
+import { compraRapidaActiva, contenidoActivo, encendidoSalvoFalse, encontrarV3Activa, etiquetasActivo, fichaV2Activa, navegacionV2Activa } from './featureFlags'
 
 /** Desde 2026-12-18 el diseño nuevo está encendido por defecto: solo el valor exacto 'false' lo apaga. */
 describe('encendidoSalvoFalse', () => {
@@ -90,5 +90,24 @@ describe('VITE_FF_ENCONTRAR_V3', () => {
   it('solo «true» exacto la enciende', () => {
     vi.stubEnv('VITE_FF_ENCONTRAR_V3', 'true')
     expect(encontrarV3Activa()).toBe(true)
+  })
+})
+
+/** Etiquetas de producto nacen APAGADAS: solo el valor exacto 'true' las enciende. */
+describe('VITE_FF_ETIQUETAS', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('está apagada por defecto (ausente, vacía o cualquier otro valor)', () => {
+    vi.stubEnv('VITE_FF_ETIQUETAS', '')
+    expect(etiquetasActivo()).toBe(false)
+    for (const v of ['1', 'TRUE', 'false', 'si']) {
+      vi.stubEnv('VITE_FF_ETIQUETAS', v)
+      expect(etiquetasActivo()).toBe(false)
+    }
+  })
+
+  it('solo «true» exacto la enciende', () => {
+    vi.stubEnv('VITE_FF_ETIQUETAS', 'true')
+    expect(etiquetasActivo()).toBe(true)
   })
 })
