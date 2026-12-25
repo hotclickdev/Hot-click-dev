@@ -36,6 +36,7 @@ public class ProductoWriteOperations {
     @Autowired private UbicacionDespachoService ubicacionDespachoService;
     @Autowired private SkuAsignador skuAsignador;
     @Autowired private SancionPlataformaRepository sancionRepo;
+    @Autowired private com.hotclick.service.stock.StockMovimientoSupport movimientoSupport;
     @Autowired(required = false) private com.hotclick.service.contacto.ContactoPublicoService contactoPublico;
 
     @Transactional
@@ -76,8 +77,17 @@ public class ProductoWriteOperations {
             p.setSku("HC-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT));
         }
         Producto saved = productoRepository.save(p);
+        registrarAperturaKardex(saved, adminCorreo);
         guardadoNotifier.publish(source, saved, empresa != null ? empresa.getId() : null);
         return saved;
+    }
+
+    /** A3: el alta con stock inicial deja el movimiento de apertura (mismo commit que el producto). */
+    private void registrarAperturaKardex(Producto saved, String operadorCorreo) {
+        Integer stock = saved.getStockActual();
+        if (movimientoSupport == null || stock == null || stock <= 0) return;
+        movimientoSupport.registrar(saved, com.hotclick.model.MovimientoStock.ENTRADA_INICIAL, stock,
+            0, stock, 0, 0, "alta-producto", operadorCorreo);
     }
 
     @Transactional
