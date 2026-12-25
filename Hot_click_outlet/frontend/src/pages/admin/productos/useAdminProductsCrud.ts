@@ -1,10 +1,12 @@
-import { useCallback, type FormEvent } from 'react'
+import { useCallback, useRef, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { productService, denormalizeProduct } from '@/services/productService'
 import { ofertaService } from '@/services/ofertaService'
 import {
   PCT_OFERTA_RAPIDA,
   idDesdeRespuestaProducto,
+  stockBaseParaGuardar,
+  type StockBaseGuardado,
   mensajeErrorProducto,
   accionErrorProducto,
 } from './productosHelpers'
@@ -36,6 +38,8 @@ export function useAdminProductsCrud(deps: Pick<AdminProductsActionsDeps,
     setDeleteTarget,
   } = deps
   const navigate = useNavigate()
+  /** Tras un update exitoso el stock del formulario pasa a ser la base: un segundo guardado no reaplica el delta. */
+  const stockGuardadoRef = useRef<StockBaseGuardado>(null)
 
   const handleSave = useCallback(async (e: FormEvent) => {
     e.preventDefault()
@@ -63,11 +67,12 @@ export function useAdminProductsCrud(deps: Pick<AdminProductsActionsDeps,
     }
     setSaving(true)
     try {
-      const dto = denormalizeProduct(editing ? { ...form, stockBase: editing.stock ?? editing.stockActual ?? 0 } : form)
+      const dto = denormalizeProduct(editing ? { ...form, stockBase: stockBaseParaGuardar(stockGuardadoRef.current, editing) } : form)
       if (form.imagenes.length > 0) dto.imagenPrincipalUrl = form.imagenes[0]
       let productoId
       if (editing) {
         await productService.update(editing.id, dto)
+        stockGuardadoRef.current = { id: editing.id, base: Number(form.stock) || 0 }
         productoId = editing.id
         toast({ message: 'Producto actualizado', type: 'success' })
       } else {

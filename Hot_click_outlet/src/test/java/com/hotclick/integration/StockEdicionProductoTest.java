@@ -275,6 +275,45 @@ class StockEdicionProductoTest extends BaseIntegrationTest {
             .isEqualTo(inicial + 2 * edicionesOk.get() - ventasOk.get());
     }
 
+    @Test
+    @DisplayName("EDIT-09 | S-1: precio + delta desbordado => no se guarda nada (ni precio) y el producto queda igual")
+    void deltaDesbordadoNoGuardaPrecio() {
+        Producto p = crearProductoBase("Edit09", 2);
+        ProductoRequestDTO dto = new ProductoRequestDTO();
+        dto.setPrecioVenta(99999);
+        dto.setNombreProducto("Nombre nuevo");
+        dto.setStockBase(0);
+        dto.setStockActual(Integer.MAX_VALUE);
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                () -> productoService.actualizarProducto(p.getId(), dto, adminUser.getCorreo()))
+            .isInstanceOf(IllegalArgumentException.class);
+
+        Producto fin = productoRepository.findById(p.getId()).orElseThrow();
+        assertThat(fin.getPrecioVenta()).isEqualTo(10000);
+        assertThat(fin.getNombreProducto()).isEqualTo("Edit09");
+        assertThat(fin.getStockActual()).isEqualTo(2);
+        assertThat(movimientoRepository.findByProductoIdOrderByFechaMovimientoDesc(p.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("EDIT-10 | S-3: un delta mayor al tope (100000) se rechaza con mensaje propio")
+    void deltaMayorAlTopeSeRechaza() {
+        Producto p = crearProductoBase("Edit10", 5);
+        ProductoRequestDTO dto = new ProductoRequestDTO();
+        dto.setPrecioVenta(12000);
+        dto.setStockBase(5);
+        dto.setStockActual(5 + 100_001);
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                () -> productoService.actualizarProducto(p.getId(), dto, adminUser.getCorreo()))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("no puede superar");
+        assertThat(productoRepository.findById(p.getId()).orElseThrow().getPrecioVenta()).isEqualTo(10000);
+
+        dto.setStockActual(5 + 100_000); // exactamente el tope: permitido
+        productoService.actualizarProducto(p.getId(), dto, adminUser.getCorreo());
+        assertThat(productoRepository.findById(p.getId()).orElseThrow().getStockActual()).isEqualTo(100_005);
+    }
+
     // ── helpers ───────────────────────────────────────────────────────────────
 
     private void venderUno(Long id) {

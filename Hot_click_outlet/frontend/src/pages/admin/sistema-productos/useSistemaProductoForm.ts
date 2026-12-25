@@ -107,6 +107,7 @@ export function useSistemaProductoForm() {
       if (editing) {
         if (stockBaseRef.current != null) Object.assign(dto, { stockBase: stockBaseRef.current })
         await productService.update(id as Id, dto)
+        stockBaseRef.current = Number(form.stock) || 0
         toast({ message: 'Producto actualizado', type: 'success' })
         navigate('/admin/productos')
         return

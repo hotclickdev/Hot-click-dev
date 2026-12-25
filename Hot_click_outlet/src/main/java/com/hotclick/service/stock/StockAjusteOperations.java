@@ -1,6 +1,7 @@
 package com.hotclick.service.stock;
 
 import com.hotclick.exception.RecursoNoEncontradoException;
+import com.hotclick.dto.stock.AjusteEntradaRequest;
 import com.hotclick.model.MovimientoStock;
 import com.hotclick.model.Producto;
 import com.hotclick.repository.MovimientoStockRepository;
@@ -112,6 +113,10 @@ public class StockAjusteOperations {
     public void ajustarPorDelta(Object source, Long productoId, int delta, String referencia, String notas,
                                 String operadorCorreo) {
         if (delta == 0) return;
+        if (Math.abs((long) delta) > AjusteEntradaRequest.CANTIDAD_MAX) {
+            throw new IllegalArgumentException("El cambio de stock no puede superar " + AjusteEntradaRequest.CANTIDAD_MAX
+                + " unidades por edicion. Usá una entrada de stock o dividilo en varios cambios.");
+        }
         Producto producto = productoRepository.findByIdForUpdate(productoId)
             .orElseThrow(() -> new RecursoNoEncontradoException("Producto", productoId));
         int actAntes = producto.getStockActual();
