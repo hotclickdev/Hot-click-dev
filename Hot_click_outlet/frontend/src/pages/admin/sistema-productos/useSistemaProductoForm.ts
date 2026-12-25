@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { productService, denormalizeProduct } from '@/services/productService'
 import { comprimirParaSubir } from '@/utils/comprimirImagen'
@@ -38,6 +38,8 @@ export function useSistemaProductoForm() {
   const [loading, setLoading] = useState(editing)
   const [subiendo, setSubiendo] = useState(false)
   const [creado, setCreado] = useState<ProductoCreadoSistema | null>(null)
+  /** Stock que cargó el formulario al editar: base del ajuste relativo en el backend. */
+  const stockBaseRef = useRef<number | null>(null)
 
   useEffect(() => {
     let vivo = true
@@ -51,7 +53,11 @@ export function useSistemaProductoForm() {
       const bods = listaBodegas(bodsRes.data)
       const primera = bods[0]?.id ?? ''
       setBodegaId(primera)
-      if (prodRes?.data) setForm(formDesdeApi(prodRes.data, primera))
+      if (prodRes?.data) {
+        const cargado = formDesdeApi(prodRes.data, primera)
+        stockBaseRef.current = Number(cargado.stock) || 0
+        setForm(cargado)
+      }
     }).catch((err: unknown) => {
       console.error('[SistemaProductoForm] carga', err)
       toast({ message: 'No se pudo cargar el producto.', type: 'error' })
@@ -99,6 +105,7 @@ export function useSistemaProductoForm() {
     try {
       const dto = dtoDesdeForm(form, bodegaId)
       if (editing) {
+        if (stockBaseRef.current != null) Object.assign(dto, { stockBase: stockBaseRef.current })
         await productService.update(id as Id, dto)
         toast({ message: 'Producto actualizado', type: 'success' })
         navigate('/admin/productos')

@@ -171,6 +171,110 @@ class StockEdicionProductoTest extends BaseIntegrationTest {
         assertThat(movimientoRepository.findByProductoIdOrderByFechaMovimientoDesc(creado.getId())).isEmpty();
     }
 
+    @Test
+    @DisplayName("EDIT-05 | con stockBase, el cambio es un delta relativo: la venta concurrente no se pierde y queda kardex")
+    void deltaRelativoConservaVentaYDejaKardex() {
+        Producto p = crearProductoBase("Edit05", 10);
+        venderUno(p.getId()); // stock vigente 9; el formulario cargo 10
+
+        ProductoRequestDTO dto = new ProductoRequestDTO();
+        dto.setStockBase(10);
+        dto.setStockActual(15); // el usuario sumo 5 viendo 10
+        dto.setPrecioVenta(10000);
+        productoService.actualizarProducto(p.getId(), dto, adminUser.getCorreo());
+
+        assertThat(productoRepository.findById(p.getId()).orElseThrow().getStockActual())
+            .as("9 vigente + 5 = 14 (no 15)").isEqualTo(14);
+        List<MovimientoStock> movs = movimientoRepository.findByProductoIdOrderByFechaMovimientoDesc(p.getId());
+        assertThat(movs).anyMatch(m -> MovimientoStock.AJUSTE_ENTRADA.equals(m.getTipoMovimiento())
+            && m.getCantidad() == 5 && m.getStockActualAntes() == 9 && m.getStockActualDespues() == 14);
+    }
+
+    @Test
+    @DisplayName("EDIT-06 | bajar stock deja AJUSTE_SALIDA; sin cambio no deja movimiento")
+    void bajaDejaSalidaYSinCambioNada() {
+        Producto p = crearProductoBase("Edit06", 10);
+        ProductoRequestDTO dto = new ProductoRequestDTO();
+        dto.setStockBase(10);
+        dto.setStockActual(7);
+        productoService.actualizarProducto(p.getId(), dto, adminUser.getCorreo());
+        assertThat(productoRepository.findById(p.getId()).orElseThrow().getStockActual()).isEqualTo(7);
+        List<MovimientoStock> movs = movimientoRepository.findByProductoIdOrderByFechaMovimientoDesc(p.getId());
+        assertThat(movs).hasSize(1);
+        assertThat(movs.get(0).getTipoMovimiento()).isEqualTo(MovimientoStock.AJUSTE_SALIDA);
+        assertThat(movs.get(0).getCantidad()).isEqualTo(3);
+
+        ProductoRequestDTO igual = new ProductoRequestDTO();
+        igual.setStockBase(7);
+        igual.setStockActual(7);
+        productoService.actualizarProducto(p.getId(), igual, adminUser.getCorreo());
+        assertThat(movimientoRepository.findByProductoIdOrderByFechaMovimientoDesc(p.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("EDIT-07 | una baja que dejaria el stock negativo se rechaza con mensaje claro y no cambia nada")
+    void negativoSeRechaza() {
+        Producto p = crearProductoBase("Edit07", 10);
+        for (int i = 0; i < 8; i++) venderUno(p.getId()); // vigente 2; el formulario cargo 10
+
+        ProductoRequestDTO dto = new ProductoRequestDTO();
+        dto.setNombreProducto("No debe guardarse");
+        dto.setStockBase(10);
+        dto.setStockActual(5); // delta -5 sobre 2 => -3
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                () -> productoService.actualizarProducto(p.getId(), dto, adminUser.getCorreo()))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("No se puede bajar el stock");
+
+        Producto fin = productoRepository.findById(p.getId()).orElseThrow();
+        assertThat(fin.getStockActual()).isEqualTo(2);
+        assertThat(fin.getNombreProducto()).isEqualTo("Edit07");
+    }
+
+    @Test
+    @DisplayName("EDIT-08 | carrera editar-ajuste (+delta) vs vender: ninguna venta se pierde")
+    void carreraAjusteVsVender() throws InterruptedException {
+        int inicial = 10;
+        int ventas = 6;
+        int ediciones = 3; // cada una suma +2 sobre lo que vio (10)
+        Producto p = crearProductoBase("Edit08", inicial);
+        Long id = p.getId();
+        int n = ventas + ediciones;
+
+        CountDownLatch start = new CountDownLatch(1);
+        CountDownLatch done = new CountDownLatch(n);
+        AtomicInteger ventasOk = new AtomicInteger();
+        AtomicInteger edicionesOk = new AtomicInteger();
+        ExecutorService pool = Executors.newFixedThreadPool(n);
+        for (int i = 0; i < ventas; i++) {
+            pool.submit(() -> {
+                try { start.await(); venderUno(id); ventasOk.incrementAndGet(); }
+                catch (Exception ignored) { } finally { done.countDown(); }
+            });
+        }
+        for (int i = 0; i < ediciones; i++) {
+            pool.submit(() -> {
+                try {
+                    start.await();
+                    ProductoRequestDTO dto = new ProductoRequestDTO();
+                    dto.setPrecioVenta(11000);
+                    dto.setStockBase(inicial);
+                    dto.setStockActual(inicial + 2);
+                    productoService.actualizarProducto(id, dto, adminUser.getCorreo());
+                    edicionesOk.incrementAndGet();
+                } catch (Exception ignored) { } finally { done.countDown(); }
+            });
+        }
+        start.countDown();
+        assertThat(done.await(40, TimeUnit.SECONDS)).isTrue();
+        pool.shutdownNow();
+
+        Producto fin = productoRepository.findById(id).orElseThrow();
+        assertThat(fin.getStockActual())
+            .as("stock = inicial + 2*ediciones - ventas (ninguna venta pisada)")
+            .isEqualTo(inicial + 2 * edicionesOk.get() - ventasOk.get());
+    }
+
     // ── helpers ───────────────────────────────────────────────────────────────
 
     private void venderUno(Long id) {

@@ -63,7 +63,7 @@ export function useAdminProductsCrud(deps: Pick<AdminProductsActionsDeps,
     }
     setSaving(true)
     try {
-      const dto = denormalizeProduct(form)
+      const dto = denormalizeProduct(editing ? { ...form, stockBase: editing.stock ?? editing.stockActual ?? 0 } : form)
       if (form.imagenes.length > 0) dto.imagenPrincipalUrl = form.imagenes[0]
       let productoId
       if (editing) {
