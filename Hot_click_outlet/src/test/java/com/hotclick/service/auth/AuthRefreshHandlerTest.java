@@ -126,15 +126,14 @@ class AuthRefreshHandlerTest {
     void refresh_adminSinSegundoFactor_revocaYRechaza() {
         when(refreshTokenService.readCookie(request)).thenReturn("viva");
         when(refreshTokenService.rotar("viva", request)).thenReturn(rotated);
-        when(adminDosPasosPolicy.exigeSegundoFactor(usuario)).thenReturn(true);
+        when(adminDosPasosPolicy.cortarSiExige(usuario, response, "refresh"))
+            .thenReturn(ResponseEntity.status(401).body(com.hotclick.dto.ResponseDTO.error("Sesión expirada. Iniciá sesión de nuevo.")));
 
         ResponseEntity<?> resp = handler.refresh(Map.of(), request, response);
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         verify(jwtUtil, never()).generateTokenFull(any(), any(), any(), any(), any(), any());
         verify(refreshTokenService, never()).writeCookie(any(), any());
-        verify(refreshTokenService).revocarTodosDeUsuario(usuario);
-        verify(refreshTokenService).clearCookie(response);
     }
 
     @Test

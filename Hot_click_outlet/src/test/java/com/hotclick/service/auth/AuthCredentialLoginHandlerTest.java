@@ -206,6 +206,9 @@ class AuthCredentialLoginHandlerTest {
         verify(authSupport, never()).buildAuthResponse(any());
         // La autenticación ADMIN no terminó: los contadores de fallos siguen.
         verify(usuarioService, never()).resetearIntentosFallidos(any(), any());
+        // Auditado como degradado, nunca como login exitoso de ADMIN.
+        verify(securityAuditService).logLoginDegradadoAdminSin2fa(10L, CORREO, httpRequest);
+        verify(securityAuditService, never()).logLoginSuccess(any(), any(), any());
     }
 
     @Test
@@ -221,6 +224,8 @@ class AuthCredentialLoginHandlerTest {
 
         assertThat(resp.getStatusCode().value()).isEqualTo(200);
         verify(authSupport, never()).buildAuthResponseComprador(any(), any());
+        verify(securityAuditService).logLoginSuccess(10L, CORREO, httpRequest);
+        verify(securityAuditService, never()).logLoginDegradadoAdminSin2fa(any(), any(), any());
     }
 
     private static void assertCredencialesInvalidas(ResponseEntity<?> resp) {

@@ -58,12 +58,8 @@ public class AuthRefreshHandler {
             }
             // 2FA obligatorio para ADMIN (apagado por defecto): una sesión ADMIN emitida sin segundo factor no se
             // renueva. Se revoca la familia y al volver a entrar pasa por «Entrar como administrador».
-            if (adminDosPasosPolicy.exigeSegundoFactor(usuario)) {
-                log.info("[admin-2fa] refresh rechazado para ADMIN sin segundo factor userId={}", usuario.getId());
-                refreshTokenService.revocarTodosDeUsuario(usuario);
-                refreshTokenService.clearCookie(response);
-                return ResponseEntity.status(401).body(ResponseDTO.error("Sesión expirada. Iniciá sesión de nuevo."));
-            }
+            ResponseEntity<ResponseDTO> corte = adminDosPasosPolicy.cortarSiExige(usuario, response, "refresh");
+            if (corte != null) return corte;
             if (rt.getRawToken() != null) {
                 refreshTokenService.writeCookie(response, rt.getRawToken());
             }

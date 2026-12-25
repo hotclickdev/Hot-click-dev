@@ -79,6 +79,14 @@ public class AuthCredentialLoginHandler {
         // y quien solo tiene la contraseña no debe poder borrar el tope global. Se limpian al completar el login
         // (sin 2FA, abajo; con 2FA, en AuthTotpVerifyHandler tras verificar el código).
         usuarioService.actualizarUltimoAcceso(usuario.getId());
+        if (adminDosPasosPolicy.exigeSegundoFactor(usuario)) {
+            // 2FA obligatorio para ADMIN (interruptor apagado por defecto): sin segundo factor no hay sesión ADMIN.
+            // Sesión de comprador + «Entrar como administrador», que enrola la app. Se audita como degradado, no como
+            // login exitoso de ADMIN, y los fallos previos no se limpian: la autenticación ADMIN no terminó.
+            log.info("[admin-2fa] ADMIN sin segundo factor recibe sesión de comprador userId={}", usuario.getId());
+            AuthAuditSupport.run(log, () -> securityAuditService.logLoginDegradadoAdminSin2fa(usuario.getId(), usuario.getCorreo(), httpRequest));
+            return ResponseEntity.ok(authSupport.buildAuthResponseComprador(usuario, ClerkSyncService.ELEVADA_ADMIN));
+        }
         AuthAuditSupport.run(log, () -> securityAuditService.logLoginSuccess(usuario.getId(), usuario.getCorreo(), httpRequest));
 
         boolean esAdminIT = usuario.getRoles().stream()
@@ -88,13 +96,6 @@ public class AuthCredentialLoginHandler {
         }
         if (Boolean.TRUE.equals(usuario.getTwoFactorEnabled())) {
             return respuesta2fa(usuario);
-        }
-        if (adminDosPasosPolicy.exigeSegundoFactor(usuario)) {
-            // 2FA obligatorio para ADMIN (interruptor apagado por defecto): sin segundo factor no hay sesión ADMIN.
-            // Sesión de comprador + «Entrar como administrador», que enrola la app. Los fallos previos no se limpian:
-            // la autenticación ADMIN no terminó.
-            log.info("[admin-2fa] ADMIN sin segundo factor recibe sesión de comprador userId={}", usuario.getId());
-            return ResponseEntity.ok(authSupport.buildAuthResponseComprador(usuario, ClerkSyncService.ELEVADA_ADMIN));
         }
         // Sin 2FA, la autenticación terminó acá: los tropiezos previos ya no cuentan.
         usuarioService.resetearIntentosFallidos(usuario.getId(), authSupport.ipCliente(httpRequest));
