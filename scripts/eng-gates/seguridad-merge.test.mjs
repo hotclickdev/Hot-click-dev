@@ -6,7 +6,10 @@ import {
   evaluatePentest,
   evaluateSeguridadMerge,
   evaluateStripeTests,
+  isDocOConfig,
   isIpv4Publica,
+  pathDeCabecera,
+  scanDatosAccesoDetalle,
   isSuperficieSeguridad,
   scanDatosAcceso,
   scanCopilotTenantArgs,
@@ -142,4 +145,36 @@ test('datos de acceso: cuenta la línea correcta y respeta el skip del gate', ()
   assert.equal(evaluateSeguridadMerge({ ...base, skip: false, diffText: d }).ok, false);
   assert.equal(evaluateSeguridadMerge({ ...base, skip: true, diffText: d }).ok, true);
   assert.equal(evaluateSeguridadMerge({ ...base, skip: false }).ok, true);
+});
+
+test('datos de acceso M1: IP al final de una frase con punto se detecta; versiones de 5 partes no', () => {
+  assert.equal(scanDatosAcceso(diff('docs/a.md', [`el servidor está en ${PUB}.`])).length, 1);
+  assert.equal(scanDatosAcceso(diff('docs/a.md', [`(${PUB}), luego`])).length, 1);
+  assert.equal(scanDatosAcceso(diff('docs/a.md', [`version ${PUB}.7`])).length, 0);
+});
+
+test('datos de acceso B1: cabecera entre comillas (nombre con tilde) también se escanea', () => {
+  const d = ['--- "a/docs/migraci\\303\\263n.md"', '+++ "b/docs/migración.md"', '@@ -0,0 +1 @@', `+host ${PUB}`].join('\n');
+  assert.deepEqual(scanDatosAcceso(d), [{ path: 'docs/migración.md', line: 1, tipo: 'IP pública' }]);
+  assert.equal(pathDeCabecera('+++ /dev/null'), null);
+});
+
+test('datos de acceso B2: scripts, xml, html y nginx entran al alcance; código Java y pruebas no', () => {
+  for (const f of ['loadtest/k6.js', 'deploy/subir.mjs', 'scripts/a.ts', 'pom.xml', 'docs/x.html', 'deploy/nginx/sites-available/hotclick', 'nginx.conf']) {
+    assert.equal(isDocOConfig(f), true, f);
+  }
+  for (const f of ['Hot_click_outlet/src/main/java/A.java', 'Hot_click_outlet/frontend/src/a.ts', 'scripts/eng-gates/x.test.mjs']) {
+    assert.equal(isDocOConfig(f), false, f);
+  }
+  assert.equal(scanDatosAcceso(diff('docs/tls.md', ['ssl_certificate /etc/letsencrypt/live/x/fullchain.pem; privkey.pem'])).length, 0);
+});
+
+test('datos de acceso B3: el marcador de omisión queda registrado sin el valor', () => {
+  const { hits, omitidas } = scanDatosAccesoDetalle(diff('docs/a.md', ['hola', `ok ${PUB} datos-acceso-ok`]));
+  assert.equal(hits.length, 0);
+  assert.deepEqual(omitidas, [{ path: 'docs/a.md', line: 2 }]);
+  const v = evaluateDatosAcceso(diff('docs/a.md', [`ok ${PUB} datos-acceso-ok`]));
+  assert.equal(v.ok, true);
+  assert.match(v.reason, /1 línea\(s\) con datos-acceso-ok: docs\/a\.md:1/);
+  assert.equal(v.reason.includes(PUB), false);
 });
