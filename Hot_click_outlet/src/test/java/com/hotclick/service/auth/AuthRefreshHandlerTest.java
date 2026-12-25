@@ -38,6 +38,7 @@ class AuthRefreshHandlerTest {
     @Mock private UsuarioService usuarioService;
     @Mock private HttpServletRequest request;
     @Mock private HttpServletResponse response;
+    @Mock private AdminDosPasosPolicy adminDosPasosPolicy;
 
     @InjectMocks private AuthRefreshHandler handler;
 
@@ -110,6 +111,22 @@ class AuthRefreshHandlerTest {
         usuario.setEstado(estado);
         when(refreshTokenService.readCookie(request)).thenReturn("viva");
         when(refreshTokenService.rotar("viva", request)).thenReturn(rotated);
+
+        ResponseEntity<?> resp = handler.refresh(Map.of(), request, response);
+
+        assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        verify(jwtUtil, never()).generateTokenFull(any(), any(), any(), any(), any(), any());
+        verify(refreshTokenService, never()).writeCookie(any(), any());
+        verify(refreshTokenService).revocarTodosDeUsuario(usuario);
+        verify(refreshTokenService).clearCookie(response);
+    }
+
+    @Test
+    @DisplayName("2FA ADMIN obligatorio: refresh de ADMIN sin segundo factor → 401, revoca familia, sin access token")
+    void refresh_adminSinSegundoFactor_revocaYRechaza() {
+        when(refreshTokenService.readCookie(request)).thenReturn("viva");
+        when(refreshTokenService.rotar("viva", request)).thenReturn(rotated);
+        when(adminDosPasosPolicy.exigeSegundoFactor(usuario)).thenReturn(true);
 
         ResponseEntity<?> resp = handler.refresh(Map.of(), request, response);
 

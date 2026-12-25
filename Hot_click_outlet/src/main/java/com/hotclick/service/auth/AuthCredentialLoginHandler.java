@@ -53,6 +53,7 @@ public class AuthCredentialLoginHandler {
     @Autowired private SecurityDetectionService    securityDetectionService;
     @Autowired private TurnstileService            turnstileService;
     @Autowired private AuthSupport                 authSupport;
+    @Autowired private AdminDosPasosPolicy         adminDosPasosPolicy;
 
     public ResponseEntity<?> login(JwtRequest request, HttpServletRequest httpRequest) {
         if (!turnstileService.verify(request.getTurnstileToken(), securityAuditService.getIp(httpRequest))) {
@@ -87,6 +88,13 @@ public class AuthCredentialLoginHandler {
         }
         if (Boolean.TRUE.equals(usuario.getTwoFactorEnabled())) {
             return respuesta2fa(usuario);
+        }
+        if (adminDosPasosPolicy.exigeSegundoFactor(usuario)) {
+            // 2FA obligatorio para ADMIN (interruptor apagado por defecto): sin segundo factor no hay sesión ADMIN.
+            // Sesión de comprador + «Entrar como administrador», que enrola la app. Los fallos previos no se limpian:
+            // la autenticación ADMIN no terminó.
+            log.info("[admin-2fa] ADMIN sin segundo factor recibe sesión de comprador userId={}", usuario.getId());
+            return ResponseEntity.ok(authSupport.buildAuthResponseComprador(usuario, ClerkSyncService.ELEVADA_ADMIN));
         }
         // Sin 2FA, la autenticación terminó acá: los tropiezos previos ya no cuentan.
         usuarioService.resetearIntentosFallidos(usuario.getId(), authSupport.ipCliente(httpRequest));

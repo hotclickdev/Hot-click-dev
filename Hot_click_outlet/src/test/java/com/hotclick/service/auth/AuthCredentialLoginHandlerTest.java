@@ -60,6 +60,7 @@ class AuthCredentialLoginHandlerTest {
     @Mock AuthSupport authSupport;
     @Mock OtpService otpService;
     @Mock HttpServletRequest httpRequest;
+    @Mock AdminDosPasosPolicy adminDosPasosPolicy;
 
     @InjectMocks AuthCredentialLoginHandler handler;
 
@@ -186,6 +187,40 @@ class AuthCredentialLoginHandlerTest {
         }
         assertThat(appender.list).anyMatch(e -> e.getFormattedMessage().contains("Login bloqueado para u***@example.com"));
         assertThat(appender.list).noneMatch(e -> e.getFormattedMessage().contains(CORREO));
+    }
+
+    @Test
+    @DisplayName("2FA ADMIN obligatorio: ADMIN sin segundo factor + clave ok → sesión de comprador, nunca ADMIN")
+    void adminSinSegundoFactorRecibeSesionComprador() {
+        Usuario u = usuarioActivo();
+        when(usuarioService.buscarPorCorreo(CORREO)).thenReturn(Optional.of(u));
+        when(passwordEncoder.matches(CLAVE, HASH_REAL)).thenReturn(true);
+        when(adminDosPasosPolicy.exigeSegundoFactor(u)).thenReturn(true);
+        com.hotclick.dto.AuthResponse comprador = new com.hotclick.dto.AuthResponse();
+        when(authSupport.buildAuthResponseComprador(u, ClerkSyncService.ELEVADA_ADMIN)).thenReturn(comprador);
+
+        ResponseEntity<?> resp = handler.login(request(), httpRequest);
+
+        assertThat(resp.getStatusCode().value()).isEqualTo(200);
+        assertThat(resp.getBody()).isSameAs(comprador);
+        verify(authSupport, never()).buildAuthResponse(any());
+        // La autenticación ADMIN no terminó: los contadores de fallos siguen.
+        verify(usuarioService, never()).resetearIntentosFallidos(any(), any());
+    }
+
+    @Test
+    @DisplayName("2FA ADMIN obligatorio apagado (o cuenta que cumple) → login normal")
+    void politicaNoExigeLoginNormal() {
+        Usuario u = usuarioActivo();
+        when(usuarioService.buscarPorCorreo(CORREO)).thenReturn(Optional.of(u));
+        when(passwordEncoder.matches(CLAVE, HASH_REAL)).thenReturn(true);
+        when(adminDosPasosPolicy.exigeSegundoFactor(u)).thenReturn(false);
+        when(authSupport.buildAuthResponse(u)).thenReturn(null);
+
+        ResponseEntity<?> resp = handler.login(request(), httpRequest);
+
+        assertThat(resp.getStatusCode().value()).isEqualTo(200);
+        verify(authSupport, never()).buildAuthResponseComprador(any(), any());
     }
 
     private static void assertCredencialesInvalidas(ResponseEntity<?> resp) {

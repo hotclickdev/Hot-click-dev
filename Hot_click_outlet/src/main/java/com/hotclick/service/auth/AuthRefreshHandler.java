@@ -32,6 +32,7 @@ public class AuthRefreshHandler {
     @Autowired private AuthSupport                 authSupport;
     @Autowired private SecurityAuditService        securityAuditService;
     @Autowired private UsuarioService              usuarioService;
+    @Autowired private AdminDosPasosPolicy         adminDosPasosPolicy;
     @Autowired private com.hotclick.repository.MiembroEmpresaRepository miembroEmpresaRepository;
     @Autowired private com.hotclick.repository.EmpresaRepository empresaRepository;
 
@@ -51,6 +52,14 @@ public class AuthRefreshHandler {
             // Solo una cuenta activa (estado 1) renueva sesión: eliminado, suspendido, inactivo o pendiente con un
             // refresh token vivo no obtiene access token; se revoca toda su familia y se limpia la cookie.
             if (!Integer.valueOf(Constants.ESTADO_ACTIVO).equals(usuario.getEstado())) {
+                refreshTokenService.revocarTodosDeUsuario(usuario);
+                refreshTokenService.clearCookie(response);
+                return ResponseEntity.status(401).body(ResponseDTO.error("Sesión expirada. Iniciá sesión de nuevo."));
+            }
+            // 2FA obligatorio para ADMIN (apagado por defecto): una sesión ADMIN emitida sin segundo factor no se
+            // renueva. Se revoca la familia y al volver a entrar pasa por «Entrar como administrador».
+            if (adminDosPasosPolicy.exigeSegundoFactor(usuario)) {
+                log.info("[admin-2fa] refresh rechazado para ADMIN sin segundo factor userId={}", usuario.getId());
                 refreshTokenService.revocarTodosDeUsuario(usuario);
                 refreshTokenService.clearCookie(response);
                 return ResponseEntity.status(401).body(ResponseDTO.error("Sesión expirada. Iniciá sesión de nuevo."));
