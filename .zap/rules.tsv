@@ -1,0 +1,24 @@
+# Reglamento de ZAP baseline (DAST al merge). Formato: id<TAB>ACCION<TAB>motivo.
+# Acciones validas: IGNORE, INFO, WARN, FAIL, OUTOFSCOPE. Lo que no aparece aqui queda en WARN.
+# Objetivo: solo la app levantada en el propio runner (perfil dev, 127.0.0.1:8080). Nunca produccion.
+#
+# Ademas de este archivo, scripts/eng-gates/zap-high-gate.mjs rompe el job ante CUALQUIER alerta
+# de riesgo ALTO (riskcode 3) con confianza >= baja, salvo que su id este aqui como IGNORE.
+# Agregar un IGNORE o bajar un FAIL requiere motivo en la columna 3 y revision de seguridad en el PR.
+#
+# --- Linea base aceptada (corrida del 2026-12-25 sobre master e56135993a: 0 FAIL, 7 WARN, 0 altas) ---
+10055	WARN	CSP sin form-action/frame-ancestors explicitos y style-src unsafe-inline (estilos de React/Tailwind). Deuda: endurecer CSP.
+90003	WARN	SRI ausente en recursos servidos por la propia app; aplica a terceros, se revisa si se agrega un CDN.
+90004	WARN	COEP/COOP/CORP ausentes; COEP require-corp rompe imagenes de S3 y pasarelas. Deuda: COOP same-origin.
+10027	INFO	Comentarios "sospechosos" en el bundle minificado de Vite (palabras como TODO/user en librerias).
+10109	INFO	Informativo: detecta SPA moderna.
+10049	INFO	Respuestas no cacheables por diseno (API y HTML con no-store).
+10031	INFO	Atributo HTML controlado por el usuario (confianza baja); React escapa atributos.
+#
+# --- Regresiones que rompen el job (hoy en PASS; si aparecen, es un retroceso real) ---
+10003	FAIL	Libreria JS con vulnerabilidad conocida (Retire.js).
+10010	FAIL	Cookie sin HttpOnly.
+10020	FAIL	Falta proteccion anti-clickjacking (X-Frame-Options / frame-ancestors).
+10021	FAIL	Falta X-Content-Type-Options: nosniff.
+10038	FAIL	Falta la cabecera Content-Security-Policy.
+10115	FAIL	Script servido desde dominio malicioso conocido (polyfill.io y similares).
