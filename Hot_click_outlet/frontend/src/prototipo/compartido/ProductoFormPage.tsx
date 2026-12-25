@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Boton, EncabezadoPagina } from './ui'
 import { useSellerRuta } from './SellerPlanContext'
@@ -40,6 +40,8 @@ export default function ProductoFormPage({ personalizado = false }: Props) {
   const form = useFormProductoVendedor(esPersonalizado)
   const { cargarDesde } = form
   const [iniciado, setIniciado] = useState(false)
+  /** Stock con que se abrió el formulario (base del ajuste relativo): no cambia si la lista se refresca. */
+  const stockCargado = useRef<number | null>(null)
   const [exito, setExito] = useState(false)
   const [resultado, setResultado] = useState<ResultadoPublicacion | null>(null)
   const pasos = useMemo(() => pasosProducto(esPersonalizado, editar), [esPersonalizado, editar])
@@ -73,6 +75,7 @@ export default function ProductoFormPage({ personalizado = false }: Props) {
       precioMax: existente.precioPersonalizadoMax != null ? String(existente.precioPersonalizadoMax) : '',
       imagenUrl: existente.imagenUrl ?? '',
     })
+    stockCargado.current = existente.stock
     setIniciado(true)
   }, [existente, iniciado, cargarDesde])
 
@@ -99,7 +102,7 @@ export default function ProductoFormPage({ personalizado = false }: Props) {
     form.setErrorSubmit(null)
     try {
       const datos = form.payloadPublicacion()
-      if (id) await guardarProductoVendedor(id, datos)
+      if (id) await guardarProductoVendedor(id, datos, stockCargado.current)
       else setResultado(await publicarProductoVendedor(datos))
       setExito(true)
     } catch (err: unknown) {
