@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-BkoQ-r_W.js";function t(){return e()}export{t};
