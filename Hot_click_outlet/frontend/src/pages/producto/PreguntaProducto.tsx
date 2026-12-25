@@ -30,7 +30,7 @@ export default function PreguntaProducto({ product }: { product: Producto }) {
               key={pregunta}
               type="button"
               onClick={() => abrirChat(t('product.preguntaMensaje', { nombre, pregunta }))}
-              className="flex shrink-0 items-center gap-[6px] whitespace-nowrap rounded-full border border-hc-blue-100 bg-hc-n-0 px-[14px] py-2 text-[13px] font-medium text-hc-blue-600 lg:bg-hc-blue-50"
+              className="flex min-h-11 shrink-0 items-center gap-[6px] whitespace-nowrap rounded-full border border-hc-blue-100 bg-hc-n-0 px-[14px] py-2 text-[13px] font-medium text-hc-blue-600 lg:min-h-0 lg:bg-hc-blue-50"
             >
               <IconoFigma src={ICONOS_COMPRADOR.chipAsistente} size={14} />
               {pregunta}

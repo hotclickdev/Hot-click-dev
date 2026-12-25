@@ -14,7 +14,7 @@ export function CabeceraCompraSegura({ onAtras }: CabeceraProps) {
   return (
     <div className="flex items-center justify-between border-b border-hc-n-200 bg-hc-n-0 px-4 py-[14px] leading-[normal]">
       <div className="flex items-center gap-2">
-        <button type="button" onClick={onAtras} aria-label={t('comprador.header.volver')} className="flex shrink-0 text-hc-n-900">
+        <button type="button" onClick={onAtras} aria-label={t('comprador.header.volver')} className="relative flex shrink-0 text-hc-n-900 after:absolute after:left-1/2 after:top-1/2 after:size-11 after:-translate-x-1/2 after:-translate-y-1/2">
           <IconoFigma src={ICONOS_COMPRADOR.barraAtras} size={22} />
         </button>
         <MarcaComprador tamano="centrada" />
@@ -45,7 +45,7 @@ export function IndicadorPasos({ paso, onIr }: IndicadorPasosProps) {
             <li key={etiqueta} className="flex min-w-px flex-1 flex-col gap-[6px]">
               <span className={`h-1 w-full rounded-[2px] ${numero <= paso ? 'bg-hc-blue-600' : 'bg-hc-n-200'}`} />
               {hecho ? (
-                <button type="button" onClick={() => onIr(numero)} className={`text-left text-[12px] leading-[normal] ${color}`}>{etiqueta}</button>
+                <button type="button" onClick={() => onIr(numero)} className={`relative text-left text-[12px] leading-[normal] after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:min-w-11 after:-translate-y-1/2 ${color}`}>{etiqueta}</button>
               ) : (
                 <span aria-current={actual ? 'step' : undefined} className={`text-[12px] leading-[normal] ${color}`}>{etiqueta}</span>
               )}

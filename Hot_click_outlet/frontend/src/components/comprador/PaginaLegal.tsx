@@ -176,7 +176,7 @@ export default function PaginaLegal({ titulo, encabezado, subtitulo, intro, secc
                 <Link
                   key={e.to}
                   to={e.to}
-                  className="rounded-full border border-hc-n-200 bg-hc-n-0 px-[14px] py-2 text-[13px] font-medium text-hc-n-900"
+                  className="flex min-h-11 items-center rounded-full border border-hc-n-200 bg-hc-n-0 px-[14px] py-2 text-[13px] lg:min-h-0 font-medium text-hc-n-900"
                 >
                   {e.texto}
                 </Link>
