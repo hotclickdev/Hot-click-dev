@@ -23,3 +23,4 @@ Reglas:
 - El SKU de un producto nuevo lo asigna el sistema (`E<empresa>-NNNN`); un SKU enviado solo sirve para detectar duplicados.
 - Una bodega que no es del negocio rechaza el lote completo (400, sin crear nada; misma respuesta que una bodega inexistente).
 - El límite de productos del plan se verifica con las filas que se van a crear (los duplicados no cuentan).
+- Un campo fuera de límite (p. ej. especificaciones de más de 5000 caracteres) ya no responde 400 al lote: responde 200 con esa fila en `ERROR` (mensaje de validación y número de fila) y la fila no se guarda; las demás se procesan. (Antes: 400 con `[i] campo`.)
