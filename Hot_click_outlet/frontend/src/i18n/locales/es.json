@@ -2150,7 +2150,13 @@
         "aviso": "Las respuestas se generan con IA y pueden contener errores."
       },
       "negocio": {
-        "categoriaPrincipal": "Categoría principal"
+        "categoriaPrincipal": "Categoría principal",
+        "publicar": "Publicar mi tienda",
+        "publicadaAyuda": "Tu tienda y tus productos aparecen en el catálogo.",
+        "pausadaAyuda": "Los compradores no ven tu tienda. Activala para volver al catálogo.",
+        "publicadaOk": "Tu tienda ya aparece en el catálogo",
+        "pausadaOk": "Tu tienda quedó pausada en el catálogo",
+        "publicarError": "No se pudo cambiar la publicación de la tienda. Probá de nuevo."
       },
       "factura": {
         "noAplicaAyuda": "Si te inscribís en Hacienda y HotClick verifica tus datos, vas a facturar cada quincena y deja de cobrarse el recargo.",

@@ -2150,7 +2150,13 @@
         "aviso": "As respostas são geradas por IA e podem conter erros."
       },
       "negocio": {
-        "categoriaPrincipal": "Categoria principal"
+        "categoriaPrincipal": "Categoria principal",
+        "publicar": "Publicar minha loja",
+        "publicadaAyuda": "Sua loja e seus produtos aparecem no catálogo.",
+        "pausadaAyuda": "Os compradores não veem sua loja. Ative para voltar ao catálogo.",
+        "publicadaOk": "Sua loja já aparece no catálogo",
+        "pausadaOk": "Sua loja ficou pausada no catálogo",
+        "publicarError": "Não foi possível alterar a publicação da loja. Tente novamente."
       },
       "factura": {
         "noAplicaAyuda": "Se você se inscrever na Hacienda e a HotClick verificar seus dados, vai faturar a cada quinzena e o acréscimo deixa de ser cobrado.",

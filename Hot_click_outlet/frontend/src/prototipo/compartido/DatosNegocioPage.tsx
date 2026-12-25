@@ -7,6 +7,7 @@ import { digitosTelefonoCR } from '@/utils/telefono'
 import { unwrapEmpresa } from '@/pages/admin/mi-empresa/miEmpresaHelpers'
 import { guardarExtrasLocal, limpiarExtrasLocal } from '@/prototipo/emprendedor/data/negocioExtras'
 import { RegistroFiscalNegocioSeccion } from './RegistroFiscalNegocioSeccion'
+import PublicarTiendaSeccion from './PublicarTiendaSeccion'
 import FormularioPorPasos from './FormularioPorPasos'
 import type { PasoFormulario } from './formularioPorPasosHelpers'
 import { Campo, Chip, EncabezadoPagina } from './ui'
@@ -98,6 +99,7 @@ export function DatosNegocioPage({
 
   const wizard = (
     <>
+      <PublicarTiendaSeccion />
       <p className="mb-4 text-sm text-hc-muted">
         Esta información es la que ven los compradores en tu perfil público. Mantenela actualizada.
       </p>

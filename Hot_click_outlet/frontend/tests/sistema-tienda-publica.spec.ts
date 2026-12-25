@@ -71,23 +71,50 @@ async function sesionDueño(page: Page, { estadoEmpresa, visibilidadPublica }: {
 }
 
 test.describe('Sistema — publicar la tienda', () => {
-  test('/admin del dueño va al prefijo; la marca real sigue en Configuración', async ({ page }) => {
+  test('/admin del dueño va al prefijo, avisa que la tienda está pausada y Configuración abre los datos del negocio', async ({ page }) => {
     await sesionDueño(page, { estadoEmpresa: 'ACTIVO', visibilidadPublica: false })
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/admin', { waitUntil: 'domcontentloaded' })
     await expect(page).toHaveURL(/\/emprendedor\/?$/)
     await expect(page.getByText('Tu tienda está pausada en el catálogo')).toBeVisible()
 
-    await page.goto('/admin/configuracion?seccion=marca', { waitUntil: 'domcontentloaded' })
-    await expect(page).toHaveURL(/\/admin\/configuracion\?seccion=marca/)
-    const interruptor = page.getByRole('switch', { name: 'Publicar mi tienda' })
-    await expect(interruptor).toHaveAttribute('aria-checked', 'false')
-    await interruptor.click()
-    await expect(interruptor).toHaveAttribute('aria-checked', 'true')
-    await expect(page.getByText('Tu tienda ya aparece en el catálogo')).toBeVisible()
+    // El vendedor ya no se queda en `/admin`: el enlace del aviso termina en su propio panel.
+    await page.getByRole('link', { name: 'Configuración' }).click()
+    await expect(page).toHaveURL(/\/emprendedor\/opciones\/negocio$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Datos de tu Negocio' })).toBeVisible()
   })
 
-  test('cuenta SUSPENDIDO: interruptor bloqueado y no llama PUT visibilidad', async ({ page }) => {
+  test('E2E-VIS-01: el dueño con la tienda pausada puede volver a publicarla', async ({ page }) => {
+    await sesionDueño(page, { estadoEmpresa: 'ACTIVO', visibilidadPublica: false })
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto(RUTA_SISTEMA_VISIBILIDAD, { waitUntil: 'domcontentloaded' })
+    const interruptor = page.getByRole('switch', { name: 'Publicar mi tienda' })
+    await expect(interruptor).toHaveAttribute('aria-checked', 'false')
+    const put = page.waitForRequest((r) => r.method() === 'PUT' && r.url().includes('/empresa/perfil/visibilidad'))
+    await interruptor.click()
+    expect((await put).postDataJSON()).toEqual({ visibilidadPublica: true })
+    await expect(interruptor).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByText('Tu tienda ya aparece en el catálogo')).toBeVisible()
+    await expect(page.getByText('Tu tienda está pausada en el catálogo')).toHaveCount(0)
+  })
+
+  test('si el servidor rechaza publicar, la tienda sigue pausada', async ({ page }) => {
+    await sesionDueño(page, { estadoEmpresa: 'ACTIVO', visibilidadPublica: false })
+    await page.route('**/api/empresa/perfil/visibilidad', (route) => route.fulfill({
+      status: 400,
+      contentType: 'application/json',
+      body: JSON.stringify({ success: false, message: 'Hay una sanción vigente. El catálogo sigue oculto.' }),
+    }))
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(RUTA_SISTEMA_VISIBILIDAD, { waitUntil: 'domcontentloaded' })
+    const interruptor = page.getByRole('switch', { name: 'Publicar mi tienda' })
+    await interruptor.click()
+    await expect(page.getByText('Hay una sanción vigente. El catálogo sigue oculto.')).toBeVisible()
+    await expect(interruptor).toHaveAttribute('aria-checked', 'false')
+    await expect(page.getByText('Tu tienda está pausada en el catálogo')).toBeVisible()
+  })
+
+  test('cuenta SUSPENDIDO: avisa, no ofrece publicar y no llama PUT visibilidad', async ({ page }) => {
     await sesionDueño(page, { estadoEmpresa: 'SUSPENDIDO', visibilidadPublica: false })
     await page.setViewportSize({ width: 1280, height: 800 })
 
@@ -102,11 +129,11 @@ test.describe('Sistema — publicar la tienda', () => {
     })
 
     await page.goto('/admin/configuracion?seccion=marca', { waitUntil: 'domcontentloaded' })
-    const interruptor = page.getByRole('switch', { name: 'Publicar mi tienda' })
-    await expect(interruptor).toBeVisible()
-    await expect(interruptor).toBeDisabled()
-    await expect(page.getByText(/HotClick suspendió la cuenta/)).toBeVisible()
-    await interruptor.click({ force: true }).catch(() => undefined)
+    await expect(page.getByRole('heading', { level: 1, name: 'Datos de tu Negocio' })).toBeVisible()
+    await expect(page.getByText('Tu cuenta está suspendida')).toBeVisible()
+    await expect(page.getByText(/HotClick apagó la cuenta de este negocio\. No podés publicar la tienda/)).toBeVisible()
+    await expect(page.getByText('Tu tienda está pausada en el catálogo')).toHaveCount(0)
+    await expect(page.getByRole('switch', { name: 'Publicar mi tienda' })).toHaveCount(0)
     expect(putVisibilidad).toBe(0)
   })
 
