@@ -6120,8 +6120,8 @@
     "errorCrear": "Couldn't complete it. Check your connection and try again."
   },
   "walletMovimientos": {
-    "AJUSTE_ENVIO_PROPIO": "Adjustment for own delivery",
-    "REVERSA_ENVIO_PROPIO": "Own delivery adjustment reversal"
+    "AJUSTE_ENVIO_PROPIO": "Shipping adjustment (commission on products only)",
+    "REVERSA_ENVIO_PROPIO": "Shipping adjustment reversal (commission on products only)"
   },
   "categoriaPagina": {
     "todas": "All categories",

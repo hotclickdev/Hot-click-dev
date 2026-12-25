@@ -6120,8 +6120,8 @@
     "errorCrear": "No se pudo completar. Revisá tu conexión e intentá de nuevo."
   },
   "walletMovimientos": {
-    "AJUSTE_ENVIO_PROPIO": "Ajuste por envío propio",
-    "REVERSA_ENVIO_PROPIO": "Reversa del ajuste por envío propio"
+    "AJUSTE_ENVIO_PROPIO": "Ajuste por envío (comisión solo sobre productos)",
+    "REVERSA_ENVIO_PROPIO": "Reversa del ajuste por envío (comisión solo sobre productos)"
   },
   "categoriaPagina": {
     "todas": "Todas las categorías",
