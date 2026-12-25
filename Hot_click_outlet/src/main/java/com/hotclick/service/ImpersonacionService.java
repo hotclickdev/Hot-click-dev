@@ -39,7 +39,8 @@ public class ImpersonacionService {
     /** Largo mínimo del motivo para habilitar escritura en soporte. */
     public static final int MOTIVO_ESCRITURA_MIN = 15;
 
-    @Transactional
+    // noRollbackFor: el corte lanza después de revocar el refresh; sin esto el rollback deshace la revocación.
+    @Transactional(noRollbackFor = TenantAccessDeniedException.class)
     public Map<String, Object> iniciar(Long empresaId) {
         // 2FA obligatorio para ADMIN (apagado por defecto): una sesión ADMIN emitida sin segundo factor no abre la
         // vista de soporte (su token viviría más que el access token); se revoca su refresh y debe volver a entrar.
