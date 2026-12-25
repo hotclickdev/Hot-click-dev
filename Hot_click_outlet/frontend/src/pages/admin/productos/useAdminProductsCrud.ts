@@ -39,7 +39,7 @@ export function useAdminProductsCrud(deps: Pick<AdminProductsActionsDeps,
   } = deps
   const navigate = useNavigate()
   /** Tras un update exitoso el stock del formulario pasa a ser la base: un segundo guardado no reaplica el delta. */
-  const stockGuardadoRef = useRef<StockBaseGuardado>(null)
+  const stockGuardadoRef = useRef<StockBaseGuardado<ProductoAdmin>>(null)
 
   const handleSave = useCallback(async (e: FormEvent) => {
     e.preventDefault()
@@ -72,7 +72,7 @@ export function useAdminProductsCrud(deps: Pick<AdminProductsActionsDeps,
       let productoId
       if (editing) {
         await productService.update(editing.id, dto)
-        stockGuardadoRef.current = { id: editing.id, base: Number(form.stock) || 0 }
+        stockGuardadoRef.current = { editing, base: Number(form.stock) || 0 }
         productoId = editing.id
         toast({ message: 'Producto actualizado', type: 'success' })
       } else {
@@ -84,6 +84,7 @@ export function useAdminProductsCrud(deps: Pick<AdminProductsActionsDeps,
         await productService.sincronizarImagenes(productoId, form.imagenes)
       }
       editInitialFormRef.current = null
+      stockGuardadoRef.current = null
       setModalOpen(false)
       void load()
     } catch (err: unknown) {

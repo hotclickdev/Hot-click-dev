@@ -24,7 +24,6 @@ public class ProductoRequestDTO {
     private Integer precioVenta;
 
     @Min(value = 0, message = "El stock actual no puede ser negativo")
-    @jakarta.validation.constraints.Max(value = 100_000, message = "El stock no puede superar 100000 unidades")
     private Integer stockActual;
 
     /**
@@ -33,7 +32,6 @@ public class ProductoRequestDTO {
      * Sin stockBase la edicion NO modifica el stock.
      */
     @Min(value = 0, message = "El stock base no puede ser negativo")
-    @jakarta.validation.constraints.Max(value = 100_000, message = "El stock base no puede superar 100000 unidades")
     private Integer stockBase;
 
     @Min(value = 0, message = "El stock mínimo no puede ser negativo")

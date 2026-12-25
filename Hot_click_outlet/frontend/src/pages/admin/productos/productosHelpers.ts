@@ -280,14 +280,17 @@ export function accionErrorProducto(err: unknown): AccionError | undefined {
 }
 
 /** Stock que el servidor ya conoce tras guardar: base del siguiente guardado (evita reaplicar el delta, S-2). */
-export type StockBaseGuardado = { id: Id; base: number } | null
+export type StockBaseGuardado<T extends object = object> = { editing: T; base: number } | null
 
-/** Base del ajuste relativo: la del ultimo guardado exitoso de este producto, o la que cargo el formulario. */
-export function stockBaseParaGuardar(
-  guardado: StockBaseGuardado,
-  editing: { id: Id; stock?: number | string | null; stockActual?: number | string | null },
+/**
+ * Base del ajuste relativo: la del ultimo guardado exitoso SOLO si sigue siendo el mismo objeto `editing`
+ * (misma apertura del modal). Si se reabrio el producto (objeto nuevo, p. ej. tras recargar), manda el stock cargado (S-4).
+ */
+export function stockBaseParaGuardar<T extends { stock?: number | string | null; stockActual?: number | string | null }>(
+  guardado: StockBaseGuardado<T>,
+  editing: T,
 ): number {
-  if (guardado && guardado.id === editing.id) return guardado.base
+  if (guardado && guardado.editing === editing) return guardado.base
   return Number(editing.stock ?? editing.stockActual ?? 0) || 0
 }
 

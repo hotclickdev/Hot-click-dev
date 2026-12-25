@@ -20,19 +20,22 @@ describe('denormalizeProduct - stockBase (A3)', () => {
   })
 })
 
-describe('stockBaseParaGuardar (S-2)', () => {
+describe('stockBaseParaGuardar (S-2, S-4)', () => {
   it('sin guardado previo usa el stock que cargo el formulario', () => {
-    expect(stockBaseParaGuardar(null, { id: 1, stock: 10 })).toBe(10)
+    expect(stockBaseParaGuardar(null, { stock: 10 })).toBe(10)
   })
 
-  it('tras un guardado exitoso (aunque falle la sincronizacion de imagenes) usa el stock ya guardado', () => {
-    // primer guardado: base 10, usuario pone 15 -> delta 5; update ok => base pasa a 15
-    const guardado = { id: 1, base: 15 }
-    const dto = denormalizeProduct({ nombre: 'Taza', precioVenta: 1000, stock: 15, stockBase: stockBaseParaGuardar(guardado, { id: 1, stock: 10 }) })
+  it('mismo modal tras un guardado exitoso (fallo posterior de imagenes): usa el stock ya guardado', () => {
+    const editing = { stock: 10 }
+    const guardado = { editing, base: 15 }
+    const dto = denormalizeProduct({ nombre: 'Taza', precioVenta: 1000, stock: 15, stockBase: stockBaseParaGuardar(guardado, editing) })
     expect(dto.stockActual - ((dto as { stockBase?: number }).stockBase ?? 0)).toBe(0)
   })
 
-  it('el guardado de otro producto no se mezcla', () => {
-    expect(stockBaseParaGuardar({ id: 1, base: 15 }, { id: 2, stock: 3 })).toBe(3)
+  it('reabrir con stock recargado: la base vieja no se usa (la venta no se descuenta dos veces)', () => {
+    const abierto1 = { stock: 10 }
+    const guardado = { editing: abierto1, base: 15 } // guardo 15; luego se vendio 1 (servidor 14)
+    const reabierto = { stock: 14 } // la lista se recargo: objeto nuevo
+    expect(stockBaseParaGuardar(guardado, reabierto)).toBe(14)
   })
 })
