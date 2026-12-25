@@ -1908,8 +1908,7 @@
       "deleted": "Product deleted",
       "saved": "Product saved",
       "countOf": "{{filtered}} of {{total}} products",
-      "account": "Account",
-      "bulkUpload": "Bulk upload"
+      "account": "Account"
     },
     "orders": {
       "title": "Orders",
