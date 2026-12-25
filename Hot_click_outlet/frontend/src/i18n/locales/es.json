@@ -1908,8 +1908,7 @@
       "deleted": "Producto eliminado",
       "saved": "Producto guardado",
       "countOf": "{{filtered}} de {{total}} productos",
-      "account": "Cuenta",
-      "bulkUpload": "Carga masiva"
+      "account": "Cuenta"
     },
     "orders": {
       "title": "Pedidos",
