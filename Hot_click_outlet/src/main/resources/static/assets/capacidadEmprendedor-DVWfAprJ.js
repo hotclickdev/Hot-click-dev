@@ -1,0 +1,1 @@
+import{f as e}from"./api-D2iFwU31.js";import{t}from"./planPaths-u1KsMm-1.js";import{r as n,t as r}from"./capacidades-D_ny4xy1.js";function i(e){return r((e.startsWith(`/emprendedor`)?e.slice(t.length):e).replace(/^\/opciones\//,`/`))}function a(){let t=e(e=>e.capacidades);return e=>n(t,i(e))}export{a as t};

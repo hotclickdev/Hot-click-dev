@@ -6214,5 +6214,8 @@
       "seoTitulo": "Produtos na HotClick",
       "seoDescripcion": "Produtos de lojas e marcas da Costa Rica. Filtre por categoria, loja, marca e preço."
     }
+  },
+  "facturaPedidosPanel": {
+    "recargoSoloPropietario": "O proprietário vê o valor da taxa adicional e o link de pagamento."
   }
 }
