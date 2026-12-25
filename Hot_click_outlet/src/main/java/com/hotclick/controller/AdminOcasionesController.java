@@ -6,6 +6,7 @@ import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.service.AuditoriaAdminRegistroService;
 import com.hotclick.service.ocasion.OcasionService;
 import jakarta.validation.Valid;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -16,6 +17,7 @@ import java.util.Map;
  * Edición de ocasiones: SOLO administrador de plataforma (regla de ruta y {@code @PreAuthorize}). Los negocios
  * no pueden cambiar las ocasiones de sus productos; las etiquetas que pone la IA las corrige el administrador.
  */
+@ConditionalOnProperty(name = "hotclick.ocasiones.enabled", havingValue = "true")
 @RestController
 @RequestMapping("/api/admin")
 @PreAuthorize("hasRole('ADMIN')")

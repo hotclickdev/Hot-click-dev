@@ -153,6 +153,24 @@ class SecurityEndpointsTest extends BaseIntegrationTest {
         mockMvc.perform(get("/api/admin/ocasiones").header("Authorization", adminToken)).andExpect(status().isOk());
     }
 
+    @Test
+    @DisplayName("Ocasiones: nombres con <, > o control e ícono fuera de [a-z0-9-] dan 400 al ADMIN")
+    void ocasiones_textosPeligrososDan400() throws Exception {
+        String[] malos = {
+            "{\"slug\":\"x-ok\",\"nombreEs\":\"<b>a</b>\",\"nombreEn\":\"b\",\"nombrePt\":\"c\"}",
+            "{\"slug\":\"x-ok\",\"nombreEs\":\"a\",\"nombreEn\":\"b>\",\"nombrePt\":\"c\"}",
+            "{\"slug\":\"x-ok\",\"nombreEs\":\"a\",\"nombreEn\":\"b\",\"nombrePt\":\"c\\u0007\"}",
+            "{\"slug\":\"x-ok\",\"nombreEs\":\"a\",\"nombreEn\":\"b\",\"nombrePt\":\"c\",\"icono\":\"Gift\"}",
+            "{\"slug\":\"x-ok\",\"nombreEs\":\"a\",\"nombreEn\":\"b\",\"nombrePt\":\"c\",\"icono\":\"a<b\"}",
+        };
+        for (String cuerpo : malos) {
+            mockMvc.perform(post("/api/admin/ocasiones").header("Authorization", adminToken)
+                    .contentType(MediaType.APPLICATION_JSON).content(cuerpo)).andExpect(status().isBadRequest());
+            mockMvc.perform(put("/api/admin/ocasiones/1").header("Authorization", adminToken)
+                    .contentType(MediaType.APPLICATION_JSON).content(cuerpo)).andExpect(status().isBadRequest());
+        }
+    }
+
     // ── Endpoints autenticados — requieren JWT válido ─────────────────────────
 
     @Test

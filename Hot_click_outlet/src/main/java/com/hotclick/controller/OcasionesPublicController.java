@@ -1,6 +1,7 @@
 package com.hotclick.controller;
 
 import com.hotclick.service.ocasion.OcasionService;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -8,6 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.concurrent.TimeUnit;
 
 /** Ocasiones públicas (solo lectura, sin JWT). Productos y negocios con las mismas reglas del catálogo público. */
+@ConditionalOnProperty(name = "hotclick.ocasiones.enabled", havingValue = "true")
 @RestController
 @RequestMapping("/api/public/ocasiones")
 public class OcasionesPublicController {
