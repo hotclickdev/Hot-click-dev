@@ -3,12 +3,12 @@
 Este documento es para que **otra sesión de Claude Code** retome exactamente donde
 quedó esta. El usuario va a correr `/clean` en esta sesión (borra el contexto de
 conversación, NO borra archivos en disco). Todo lo que hay que saber está acá y
-en la memoria persistente (`~/.claude/projects/C--Users-pmdan/memory/`).
+en la memoria persistente (`~/.claude/projects/<RUTA_LOCAL>/memory/`).
 
 ## Quién es el usuario y cómo trabajar con él
 
 - Dueño/operador de **HotClick** (hotclick.lat), marketplace de emprendedores en
-  Costa Rica. Repo: `C:\Users\pmdan\Hot-click-dev`.
+  Costa Rica. Repo: `<RUTA_LOCAL>\Hot-click-dev`.
 - Escribe en español informal y rápido, con errores de tipeo. Responder en
   español claro, sin jerga, con ejemplos en colones cuando sea plata.
 - Le gusta: diseñar TODO el flujo en Figma primero (con datos reales del
@@ -27,7 +27,7 @@ en la memoria persistente (`~/.claude/projects/C--Users-pmdan/memory/`).
 - Frontend: React + Vite, en `Hot_click_outlet/frontend/`.
 - Maven local: usar `../maven/bin/mvn` desde `Hot_click_outlet/` (no hay `mvn`
   global instalado).
-- Producción: Lightsail (`18.119.201.126`), no EC2/RDS (migrado 24 sep 2026).
+- Producción: Lightsail (`<IP_SERVIDOR>`), no EC2/RDS (migrado 24 sep 2026).
   Ver `CLAUDE.md` del repo para el procedimiento de deploy.
 - Figma del rediseño: `fileKey TmxYFj2nauu10WZnZ0t6yt`, archivo "Sin título",
   página **"Home de compra · prototipo"** (id `4:2`). Tiene ~76+ pantallas en
