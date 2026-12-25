@@ -2308,6 +2308,17 @@
         "titulo": "Próximamente",
         "texto": "Esta función está en desarrollo. Muy pronto vas a poder usarla desde acá."
       },
+      "rutaNoEncontrada": {
+        "titulo": "No encontramos esta pantalla",
+        "texto": "La dirección no existe o cambió. Tus datos están bien: volvé al inicio del panel para seguir.",
+        "irInicio": "Ir al inicio del panel",
+        "ayuda": "Ver ayuda"
+      },
+      "sinCategorias": {
+        "titulo": "Todavía no hay categorías.",
+        "texto": "Hace falta al menos una para publicar un producto. Pedile al equipo de HotClick que la agregue.",
+        "accion": "Contactar a HotClick"
+      },
       "reportes": {
         "masVendidos": "Más vendidos",
         "sinVentas": "Todavía no hay ventas para mostrar."

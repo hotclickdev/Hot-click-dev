@@ -51,7 +51,10 @@ public class ProductoDtoMapper {
         if (dto.getCondicion()          != null) p.setCondicion(dto.getCondicion());
         if (dto.getPrecioCompra()       != null) p.setPrecioCompra(dto.getPrecioCompra());
         if (dto.getPrecioVenta()        != null) p.setPrecioVenta(dto.getPrecioVenta());
-        if (dto.getStockActual()        != null) p.setStockActual(dto.getStockActual());
+        // A3: el stock de un producto YA existente solo cambia por kardex (venta, entrada, ajuste a conteo).
+        // El formulario de edicion trae el stock con el que se abrio y pisaria ventas confirmadas despues.
+        // Solo el alta (producto nuevo, sin id) toma el stock inicial del DTO; lleva movimiento de apertura.
+        if (dto.getStockActual()        != null && p.getId() == null) p.setStockActual(dto.getStockActual());
         if (dto.getStockMinimo()        != null) p.setStockMinimo(dto.getStockMinimo());
         if (dto.getVisibleCatalogo()    != null) p.setVisibleCatalogo(dto.getVisibleCatalogo());
         if (dto.getDestacado()          != null) p.setDestacado(dto.getDestacado());

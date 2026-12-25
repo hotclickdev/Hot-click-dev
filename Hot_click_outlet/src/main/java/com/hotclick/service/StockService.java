@@ -144,6 +144,11 @@ public class StockService {
         ajusteOperations.ajustarAExistencia(this, productoId, cantidadReal, referencia, operadorCorreo);
     }
 
+    @Transactional
+    public void ajustarPorDelta(Long productoId, int delta, String referencia, String notas, String operadorCorreo) {
+        ajusteOperations.ajustarPorDelta(this, productoId, delta, referencia, notas, operadorCorreo);
+    }
+
     // ── Consulta de auditoría ────────────────────────────────────────────────────
 
     public java.util.List<MovimientoStock> historialPorProducto(Long productoId) {
