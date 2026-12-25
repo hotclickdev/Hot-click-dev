@@ -171,14 +171,47 @@ class ProductoBulkImportRobustoTest {
         assertThat(bc.getValue()).containsExactly("123456");
     }
 
+    private static org.springframework.dao.DataIntegrityViolationException violacion(String sqlState, String restriccion) {
+        var cve = new org.hibernate.exception.ConstraintViolationException("dup",
+            new java.sql.SQLException("violacion " + restriccion, sqlState), restriccion);
+        return new org.springframework.dao.DataIntegrityViolationException("x", cve);
+    }
+
     @Test
-    @DisplayName("condición de carrera (índice único) se reporta como DUPLICADO, no como error")
+    @DisplayName("B-1: 23505 en el índice de SKU o barcode por negocio es DUPLICADO")
     void carreraIndiceUnico() {
         when(alta.crearYPublicar(any(), any(), any()))
-            .thenThrow(new org.springframework.dao.DataIntegrityViolationException("uk"));
-        var r = servicio.importar(List.of(fila("Prod A", null, "123456")), "a@b.c");
-        assertThat(r.data().get("omitidos")).isEqualTo(1);
+            .thenThrow(violacion("23505", "idx_producto_empresa_barcode"))
+            .thenThrow(violacion("23505", "idx_producto_sku_empresa"));
+        var r = servicio.importar(List.of(fila("Prod A", null, "123456"), fila("Prod B", null, "654321")), "a@b.c");
+        assertThat(r.data().get("omitidos")).isEqualTo(2);
         assertThat(r.data().get("errors")).isEqualTo(0);
+    }
+
+    @Test
+    @DisplayName("B-1: otra violación de integridad (otra restricción u otro SQLState) es ERROR con mensaje público")
+    void otraViolacionEsError() {
+        when(alta.crearYPublicar(any(), any(), any()))
+            .thenThrow(violacion("23505", "uk_otra_cosa"))
+            .thenThrow(violacion("23503", "idx_producto_sku_empresa"));
+        var r = servicio.importar(List.of(fila("Prod A", null, "123456"), fila("Prod B", null, "654321")), "a@b.c");
+        assertThat(r.data().get("errors")).isEqualTo(2);
+        assertThat(r.data().get("omitidos")).isEqualTo(0);
+        assertThat(filas(r).get(0).get("mensaje").toString()).doesNotContain("uk_otra_cosa").contains("conflicto");
+    }
+
+    @Test
+    @DisplayName("B-2: la clave de dedupe usa la misma normalización que al guardar (sanea HTML y recorta a 50)")
+    void barcodeSeComparaComoSeGuarda() {
+        altaOk();
+        var existente = clave(9L, null, "7501234");
+        when(repo.findClavesPorBarcodes(eq(EMPRESA), anyCollection())).thenReturn(List.of(existente));
+        var r = servicio.importar(List.of(fila("Prod A", null, "<b>7501-234</b>")), "a@b.c");
+        assertThat(filas(r).get(0)).containsEntry("estado", "DUPLICADO").containsEntry("productoId", 9L);
+
+        String largo = "1".repeat(60);
+        assertThat(com.hotclick.utils.BarcodeNormalizer.paraGuardar(largo)).isEqualTo("1".repeat(50));
+        assertThat(com.hotclick.utils.BarcodeNormalizer.paraGuardar("12-3")).isNull();
     }
 
     @Test

@@ -21,5 +21,5 @@ Reglas:
 - Dedupe dentro del negocio: código de barras normalizado (sin espacios ni guiones, mínimo 4) y SKU exacto (sin espacios en los extremos). Existente en el catálogo (incluye archivados) o repetido en el mismo archivo = `DUPLICADO`. Reimportar el mismo archivo no crea nada.
 - No hay upsert de campos: un duplicado nunca cambia precios, stock ni otros datos.
 - El SKU de un producto nuevo lo asigna el sistema (`E<empresa>-NNNN`); un SKU enviado solo sirve para detectar duplicados.
-- Una bodega que no es del negocio rechaza el lote completo (404 de bodega, sin crear nada).
+- Una bodega que no es del negocio rechaza el lote completo (400, sin crear nada; misma respuesta que una bodega inexistente).
 - El límite de productos del plan se verifica con las filas que se van a crear (los duplicados no cuentan).

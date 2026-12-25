@@ -135,7 +135,7 @@ public class ProductoBulkOperationsService {
                 detalle[i] = violaciones;
                 continue;
             }
-            barcodes[i] = BarcodeNormalizer.normalize(dto.getBarcode());
+            barcodes[i] = BarcodeNormalizer.paraGuardar(dto.getBarcode());
             String sku = dto.getSku() == null ? null : dto.getSku().trim();
             skus[i] = (sku == null || sku.isEmpty()) ? null : sku;
         }
@@ -203,9 +203,14 @@ public class ProductoBulkOperationsService {
                     avisos++;
                 }
             } catch (org.springframework.dao.DataIntegrityViolationException e) {
-                // Carrera con otra importación: la clave única por negocio ya la ocupó alguien más.
-                estado[i] = FILA_DUPLICADO;
-                detalle[i] = "Ya existe un producto con ese SKU o código de barras; se omitió";
+                if (esClaveDuplicada(e)) {
+                    // Carrera con otra importación: la clave única por negocio ya la ocupó alguien más.
+                    estado[i] = FILA_DUPLICADO;
+                    detalle[i] = "Ya existe un producto con ese SKU o código de barras; se omitió";
+                } else {
+                    estado[i] = FILA_ERROR;
+                    detalle[i] = "No se pudo guardar la fila por un conflicto de datos; revisá los valores";
+                }
             } catch (Exception e) {
                 estado[i] = FILA_ERROR;
                 detalle[i] = ProductoRequestSanitizer.mensajePublico(e);
@@ -245,6 +250,28 @@ public class ProductoBulkOperationsService {
         data.put("total", n);
         data.put("filas", filas);
         return new BulkImportResult(mensaje, data);
+    }
+
+    /** SQLState 23505 (única violada) y solo de los índices de SKU o código de barras por negocio. */
+    static boolean esClaveDuplicada(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause() == t ? null : t.getCause()) {
+            String estado = null;
+            String restriccion = null;
+            if (t instanceof org.hibernate.exception.ConstraintViolationException cve) {
+                estado = cve.getSQLState();
+                restriccion = cve.getConstraintName();
+            } else if (t instanceof java.sql.SQLException se) {
+                estado = se.getSQLState();
+            }
+            if ("23505".equals(estado)) {
+                String texto = ((restriccion != null ? restriccion : "") + " " + t.getMessage())
+                    .toLowerCase(java.util.Locale.ROOT);
+                if (texto.contains("idx_producto_sku_empresa") || texto.contains("idx_producto_empresa_barcode")) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     public record BulkImportResult(String mensaje, Map<String, Object> data) {
