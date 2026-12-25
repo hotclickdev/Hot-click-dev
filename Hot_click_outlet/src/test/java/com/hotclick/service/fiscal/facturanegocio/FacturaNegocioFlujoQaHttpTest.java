@@ -442,10 +442,10 @@ class FacturaNegocioFlujoQaHttpTest extends BaseIntegrationTest {
     // ── 2. matriz HTTP y aislamiento ────────────────────────────────────────────────────────────────────────
 
     @Test
-    @DisplayName("Editor: ve (GET 200) pero no sube (403); staff global.companies: 403 en negocio y en ADMIN")
+    @DisplayName("Editor: ni ve ni sube (403, N-029); staff global.companies: 403 en negocio y en ADMIN")
     void matrizEditorYStaff() throws Exception {
         FacturaNegocio f = pendiente(empA);
-        assertThat(st(get("/api/empresa/facturas-hotclick"), tEditorA)).isEqualTo(200);
+        assertThat(st(get("/api/empresa/facturas-hotclick"), tEditorA)).isEqualTo(403);
         assertThat(st(subir(f.getId(), xmlValido(), null), tEditorA)).isEqualTo(403);
         assertThat(st(get("/api/empresa/facturas-hotclick"), tStaff)).isEqualTo(403);
         assertThat(st(subir(f.getId(), xmlValido(), null), tStaff)).isEqualTo(403);
@@ -465,11 +465,11 @@ class FacturaNegocioFlujoQaHttpTest extends BaseIntegrationTest {
     }
 
     @Test
-    @DisplayName("Aislamiento: cajero e impersonación de A solo ven lo de A; dueño de D no sube a A (404)")
+    @DisplayName("Aislamiento: la impersonación de A solo ve lo de A; dueño de D no sube a A (404)")
     void aislamiento() throws Exception {
         FacturaNegocio fa = pendiente(empA);
         FacturaNegocio fd = pendiente(empD);
-        for (String t : new String[] {tCajeroA, tEditorA, tImpLectura}) {
+        for (String t : new String[] {tImpLectura}) {
             List<Integer> ids = JsonPath.read(hacer(get("/api/empresa/facturas-hotclick"), t).body(), "$.data.historial[*].id");
             assertThat(ids).containsExactly(fa.getId().intValue());
         }

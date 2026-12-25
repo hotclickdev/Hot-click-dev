@@ -41,6 +41,13 @@ type AccionesCompraProps = {
 const CLASE_GLIFO_CANTIDAD =
   'relative flex w-[10px] items-center justify-center after:absolute after:left-1/2 after:top-1/2 after:size-11 after:-translate-x-1/2 after:-translate-y-1/2 disabled:opacity-30'
 
+/**
+ * «Comprar ahora» en la fila de escritorio (VITE_FF_COMPRA_RAPIDA). Nunca se encoge por debajo de su texto: si la columna
+ * es angosta (1024–1235 px, o un idioma más largo), «Agregar al pedido» baja a la segunda línea (QA Fase B, H-1).
+ */
+const CLASE_COMPRAR_FILA =
+  'flex shrink-0 grow-[999] items-center justify-center gap-2 rounded-[12px] px-2 py-[15px] text-[16px] font-semibold leading-[normal] text-hc-n-0 transition-colors'
+
 function BotonGlifo({ onClick, disabled, etiqueta, children }: {
   onClick: () => void
   disabled?: boolean
@@ -120,7 +127,7 @@ export default function AccionesCompra({
         type="button"
         onClick={onComprarAhora}
         disabled={!inStock}
-        className={`${botonBase} min-h-11 bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press disabled:opacity-60`}
+        className={`${esBarra ? botonBase : CLASE_COMPRAR_FILA} min-h-11 bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press disabled:opacity-60`}
       >
         <IconoFigma src={iconoBoton} size={18} className="text-hc-n-0" />
         <span className="whitespace-nowrap">{esBarra ? t('product.comprarAhoraPrecio', { precio }) : t('product.buyNow')}</span>
@@ -131,7 +138,7 @@ export default function AccionesCompra({
         type="button"
         onClick={onAdd}
         disabled={!inStock}
-        className={`flex min-h-11 items-center justify-center rounded-[12px] border border-hc-n-200 bg-hc-n-0 px-4 text-[15px] font-semibold leading-[normal] text-hc-n-900 disabled:opacity-60 ${esBarra ? 'w-full' : 'shrink-0'}`}
+        className={`flex min-h-11 items-center justify-center rounded-[12px] border border-hc-n-200 bg-hc-n-0 text-[15px] font-semibold leading-[normal] text-hc-n-900 disabled:opacity-60 ${esBarra ? 'w-full px-4' : 'shrink-0 grow whitespace-nowrap px-3'}`}
       >
         {justAdded ? t('product.addedBtn') : t('product.addToCart')}
       </button>
@@ -142,7 +149,7 @@ export default function AccionesCompra({
         {agregar}
       </div>
     ) : (
-      <>{cantidad}{comprar}{agregar}</>
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-[10px]">{cantidad}{comprar}{agregar}</div>
     )
   } else {
     principal = (
@@ -190,7 +197,7 @@ export default function AccionesCompra({
         onClick={() => toggleWishlist(product)}
         aria-label={guardado ? t('product.saved') : t('common.save')}
         aria-pressed={guardado}
-        className="flex size-[52px] shrink-0 items-center justify-center rounded-[12px] border border-hc-n-200 bg-hc-n-0 text-hc-n-900"
+        className={`flex size-[52px] shrink-0 items-center justify-center rounded-[12px] border border-hc-n-200 bg-hc-n-0 text-hc-n-900 ${onComprarAhora ? 'self-start' : ''}`}
       >
         <IconoFigma src={ICONOS_PRODUCTO.favoritoEscritorio} size={20} className={guardado ? 'text-hc-red-500' : ''} />
       </button>
