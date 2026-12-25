@@ -1,0 +1,1 @@
+import{mn as e,xn as t}from"./arranque-FJnX6O0k.js";var n=`/registro-empresa`,r=`/registrar-negocio`,i=e;function a({tokenVivo:e,rol:i,empresaId:a,planNombre:s}){return e?o(i,a)?t(i,s):r:n}function o(e,t){return e===`ADMIN`?!0:e===`EMPRENDEDOR`?!!t:!!t&&e!==`USUARIO_FINAL`}export{a as i,r as n,n as r,i as t};

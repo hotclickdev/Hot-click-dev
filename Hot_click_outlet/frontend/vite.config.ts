@@ -62,6 +62,62 @@ function aliasNsfwjs() {
   }
 }
 
+/**
+ * `es.json?resto` (ver `src/i18n/textosEsResto.ts`) como módulo propio: Vite 8 no convierte un JSON con query,
+ * ni al compilar ni en el servidor de desarrollo. Un export por grupo, así cada archivo compilado lleva solo los textos que nombra.
+ */
+function textosEsResto() {
+  const id = '\0textos-es-resto'
+  const archivo = path.resolve(directorioFrontend, 'src/i18n/locales/es.json')
+  return {
+    name: 'textos-es-resto',
+    enforce: 'pre' as const,
+    resolveId(origen: string) {
+      return origen.endsWith('locales/es.json?resto') ? id : null
+    },
+    load(this: { addWatchFile: (ruta: string) => void }, modulo: string) {
+      if (modulo !== id) return null
+      this.addWatchFile(archivo)
+      const grupos = Object.entries(JSON.parse(fs.readFileSync(archivo, 'utf8')) as Record<string, unknown>)
+      return grupos.map(([grupo, textos]) => `export const ${grupo} = ${JSON.stringify(textos)}`).join('\n')
+    },
+  }
+}
+
+type InfoModulo = (id: string) => { importedIds: readonly string[] } | null
+
+const normalizar = (id: string) => id.replaceAll('\\', '/')
+
+/** Archivos de `src/` que `raiz` importa de forma estática, directa o indirecta (sin contar la propia raíz). */
+function importadosPor(raiz: string, info: InfoModulo): Set<string> {
+  const vistos = new Set<string>()
+  const cola = [...(info(raiz)?.importedIds ?? [])]
+  while (cola.length > 0) {
+    const id = cola.pop()!
+    if (vistos.has(id) || !normalizar(id).includes('/frontend/src/')) continue
+    vistos.add(id)
+    cola.push(...(info(id)?.importedIds ?? []))
+  }
+  return vistos
+}
+
+/**
+ * Junta en un archivo lo que siempre baja junto: `arranque` (lo que importa `main.tsx`) y `marco` (lo que suma `MainLayout`,
+ * el marco de las páginas del comprador). Sin esto el inicio pedía ~70 archivos, la mayoría de 1 KB.
+ */
+function agruparArranque() {
+  const ruta = (r: string) => path.resolve(directorioFrontend, 'src', r)
+  let grupos: { arranque: Set<string>; marco: Set<string> } | null = null
+  return (id: string, info: InfoModulo): string | undefined => {
+    const [main, layout] = [ruta('main.tsx'), ruta('layouts/MainLayout.tsx')].map((x) => (info(x) ? x : normalizar(x)))
+    grupos ??= { arranque: importadosPor(main, info), marco: importadosPor(layout, info).add(layout) }
+    if (grupos.arranque.has(id)) return 'arranque'
+    return grupos.marco.has(id) ? 'marco' : undefined
+  }
+}
+
+const grupoArranque = agruparArranque()
+
 export default defineConfig({
   worker: {
     format: 'es',
@@ -76,6 +132,7 @@ export default defineConfig({
   },
   plugins: [
     aliasNsfwjs(),
+    textosEsResto(),
     injectSiteVerification(),
     react(),
     tailwindcss(),
@@ -219,11 +276,12 @@ export default defineConfig({
     reportCompressedSize: false,
     rollupOptions: {
       output: {
-        manualChunks(id) {
-          if (id.includes('node_modules/framer-motion')) return 'vendor-motion'
+        manualChunks(id, { getModuleInfo }) {
+          // framer-motion sin chunk fijo: el arranque solo usa `MotionConfig`; el motor de animación baja con quien lo usa.
           if (id.includes('node_modules/react-dom') || id.includes('node_modules/react/') || id.includes('node_modules/react-router-dom') || id.includes('node_modules/react-router/')) return 'vendor-react'
           if (id.includes('node_modules/@tanstack')) return 'vendor-query'
           if (id.includes('node_modules/zustand') || id.includes('node_modules/react-i18next') || id.includes('node_modules/i18next') || id.includes('node_modules/axios')) return 'vendor-misc'
+          return grupoArranque(id, getModuleInfo)
         },
       },
     },
