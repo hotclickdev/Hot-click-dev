@@ -154,6 +154,9 @@ public class AggregatorService {
         if (empresaId == null || pedido.isEsPrueba() || esCobroEnEfectivo(pedido)) return 0L;
         long envio = pedido.getCostoEnvio() != null ? pedido.getCostoEnvio() : 0L;
         if (envio <= 0) return 0L;
+        // B1: bloquea la fila de retención hasta el commit; un reembolso total concurrente espera y ve este ajuste (o lo
+        // cierra antes y aquí se ve REEMBOLSADA). Sin esto el ajuste podía quedar sin reversa.
+        if (retencionRepo != null) retencionRepo.findByPedidoIdForUpdate(pedido.getId());
         if (retencionPorRevisar(pedido.getId()) || retencionReembolsada(pedido.getId())) return 0L;
         BigDecimal pct = retencionOnvoPct(pedido.getId()).orElse(null);
         long bruto = pedido.getTotalPedido() != null ? pedido.getTotalPedido() : 0L;

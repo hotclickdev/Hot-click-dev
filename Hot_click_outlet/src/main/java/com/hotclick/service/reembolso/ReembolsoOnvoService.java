@@ -205,6 +205,8 @@ public class ReembolsoOnvoService {
 
     /** @return true si esta llamada revirtió algo en el saldo del negocio (la venta ya estaba acreditada). */
     private boolean revertirCreditoDelNegocio(Pedido pedido) {
+        // B1: bloquea la retención antes de revertir; una entrega concurrente espera y ve REEMBOLSADA, o ya acreditó y se revierte.
+        if (retencionRepo != null && pedido != null && pedido.getId() != null) retencionRepo.findByPedidoIdForUpdate(pedido.getId());
         return ReversaVentaNegocio.revertir(pedido, obligacionFactura, walletCredit);
     }
 
