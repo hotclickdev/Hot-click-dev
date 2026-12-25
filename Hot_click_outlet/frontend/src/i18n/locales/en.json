@@ -6151,5 +6151,56 @@
       "jardin": "Plants and care for your green corner.",
       "servicios": "Professionals who help you get it done."
     }
+  },
+  "encontrarV3": {
+    "inicio": {
+      "titulo": "What are you looking for today?"
+    },
+    "atajos": {
+      "aria": "Shortcuts",
+      "foto": "Search by photo",
+      "asistente": "Ask Hot",
+      "favoritos": "Favorites",
+      "descubri": "Discover"
+    },
+    "pestanas": {
+      "tiendas": "Stores"
+    },
+    "asistenteAria": "Open the HotClick assistant",
+    "marca": {
+      "productosTitulo": "Products by {{marca}}",
+      "productos_one": "{{count}} product",
+      "productos_other": "{{count}} products",
+      "seVendeEn": "Sold at",
+      "vaciaTitulo": "This brand has no products right now",
+      "vaciaTexto": "Come back later or browse everything on HotClick.",
+      "noExisteTitulo": "We could not find that brand",
+      "noExisteTexto": "It may no longer be available. See the products we do have.",
+      "verProductos": "See products",
+      "error": "We could not load this brand.",
+      "errorProductos": "We could not load this brand's products.",
+      "seoTitulo": "{{marca}}: products and stores | HotClick",
+      "seoDescripcion": "Products from the {{marca}} brand and the HotClick stores that sell them."
+    },
+    "listado": {
+      "titulo": "Products",
+      "categoriasAria": "Categories",
+      "todas": "All",
+      "filtrosAria": "List filters",
+      "activosAria": "Active filters",
+      "quitar": "Remove filter: {{filtro}}",
+      "limpiar": "Clear filters",
+      "tienda": "Store",
+      "marca": "Brand",
+      "todasTiendas": "All stores",
+      "todasMarcas": "All brands",
+      "precioAria": "Maximum price",
+      "hasta": "Up to {{precio}}",
+      "cantidad_one": "{{count}} product",
+      "cantidad_other": "{{count}} products",
+      "error": "We could not load the products.",
+      "seoTitulo": "Products on HotClick",
+      "seoDescripcion": "Products from stores and brands in Costa Rica. Filter by category, store, brand and price."
+    }
   }
 }

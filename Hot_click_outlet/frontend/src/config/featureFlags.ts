@@ -38,3 +38,10 @@ export const copilotoNegocioActivo = (): boolean => import.meta.env.VITE_FF_COPI
  * Apagado, la ficha, el checkout y el pedido se comportan como antes.
  */
 export const compraRapidaActiva = (): boolean => import.meta.env.VITE_FF_COMPRA_RAPIDA === 'true'
+
+/**
+ * «Encontrar» (rediseño del comprador, `VITE_FF_ENCONTRAR_V3`). APAGADO por defecto: solo el valor exacto 'true' lo
+ * enciende. Encendido: buscador, cámara y asistente fijos arriba, atajos, pestaña «Tiendas», página de marca
+ * (`/marca/:id`) y listado único de productos con filtros en la URL. Apagado, nada cambia.
+ */
+export const encontrarV3Activa = (): boolean => import.meta.env.VITE_FF_ENCONTRAR_V3 === 'true'

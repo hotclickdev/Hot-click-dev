@@ -21,6 +21,8 @@ interface ImportMetaEnv {
   readonly VITE_FF_COMPRA_RAPIDA?: string
   /** Copiloto de IA de negocios (Consultas con Hot): solo el valor exacto 'true' lo enciende. */
   readonly VITE_FF_COPILOTO_NEGOCIO?: string
+  /** «Encontrar» (buscador fijo, atajos, Tiendas, marca y listado único): solo el valor exacto 'true' lo enciende. */
+  readonly VITE_FF_ENCONTRAR_V3?: string
 }
 
 interface Window {

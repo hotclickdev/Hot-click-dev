@@ -6151,5 +6151,56 @@
       "jardin": "Plantas y cuidados para tu rincón verde.",
       "servicios": "Profesionales que te ayudan a resolver."
     }
+  },
+  "encontrarV3": {
+    "inicio": {
+      "titulo": "¿Qué buscás hoy?"
+    },
+    "atajos": {
+      "aria": "Atajos",
+      "foto": "Buscar con foto",
+      "asistente": "Preguntale a Hot",
+      "favoritos": "Favoritos",
+      "descubri": "Descubrí"
+    },
+    "pestanas": {
+      "tiendas": "Tiendas"
+    },
+    "asistenteAria": "Abrir el asistente de HotClick",
+    "marca": {
+      "productosTitulo": "Productos de {{marca}}",
+      "productos_one": "{{count}} producto",
+      "productos_other": "{{count}} productos",
+      "seVendeEn": "Se vende en",
+      "vaciaTitulo": "Esta marca no tiene productos ahora",
+      "vaciaTexto": "Volvé más tarde o mirá todo lo que hay en HotClick.",
+      "noExisteTitulo": "No encontramos esa marca",
+      "noExisteTexto": "Puede que ya no esté disponible. Mirá los productos que sí tenemos.",
+      "verProductos": "Ver productos",
+      "error": "No pudimos cargar esta marca.",
+      "errorProductos": "No pudimos cargar los productos de esta marca.",
+      "seoTitulo": "{{marca}}: productos y tiendas | HotClick",
+      "seoDescripcion": "Productos de la marca {{marca}} y las tiendas de HotClick donde se vende."
+    },
+    "listado": {
+      "titulo": "Productos",
+      "categoriasAria": "Categorías",
+      "todas": "Todas",
+      "filtrosAria": "Filtros del listado",
+      "activosAria": "Filtros activos",
+      "quitar": "Quitar filtro: {{filtro}}",
+      "limpiar": "Limpiar filtros",
+      "tienda": "Tienda",
+      "marca": "Marca",
+      "todasTiendas": "Todas las tiendas",
+      "todasMarcas": "Todas las marcas",
+      "precioAria": "Precio máximo",
+      "hasta": "Hasta {{precio}}",
+      "cantidad_one": "{{count}} producto",
+      "cantidad_other": "{{count}} productos",
+      "error": "No pudimos cargar los productos.",
+      "seoTitulo": "Productos en HotClick",
+      "seoDescripcion": "Productos de tiendas y marcas de Costa Rica. Filtrá por categoría, tienda, marca y precio."
+    }
   }
 }

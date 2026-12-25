@@ -3,6 +3,7 @@ import useAuthStore from '@/store/authStore'
 import { rutaLoginConRetorno } from '@/utils/authRedirect'
 import type { AuthPersistido } from '@/types/auth'
 import type { ResponseDTO } from '@/types/api'
+import { limpiarDatosCompra } from '@/utils/limpiarDatosCompra'
 import { quitarContentTypeSiFormData } from './apiMultipart'
 import { esCierrePorOtroDispositivo, guardarAvisoOtroDispositivo } from '@/utils/avisoSesionCerrada'
 import { esErrorSuscripcionImpaga, useSuspensionStore } from '@/features/suspension/suspensionImpaga'
@@ -80,12 +81,16 @@ api.interceptors.response.use(
           return api(original)
         }
       } catch (refreshErr) {
+        // Un corte de red, un 5xx o un 429 no deben borrar nada; un rechazo del servidor (400 sin cookie, 401, 403) sí cierra la sesión.
+        const refreshStatus = (refreshErr as AxiosError)?.response?.status
+        if (refreshStatus === undefined || refreshStatus >= 500 || refreshStatus === 429) return Promise.reject(error)
         // Refresh falló → logout completo. H-41: si lo cerró el límite de dispositivos, el login lo explica.
         if (esCierrePorOtroDispositivo(refreshErr)) guardarAvisoOtroDispositivo()
       }
 
       localStorage.removeItem('hotclick-auth')
       if (hadSession) {
+        limpiarDatosCompra()
         const dest = `${globalThis.location.pathname}${globalThis.location.search}`
         globalThis.location.href = rutaLoginConRetorno(dest)
       }
