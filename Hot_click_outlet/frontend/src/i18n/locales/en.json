@@ -6213,5 +6213,8 @@
       "seoTitulo": "Products on HotClick",
       "seoDescripcion": "Products from stores and brands in Costa Rica. Filter by category, store, brand and price."
     }
+  },
+  "facturaPedidosPanel": {
+    "recargoSoloPropietario": "The owner sees the surcharge amount and the payment link."
   }
 }

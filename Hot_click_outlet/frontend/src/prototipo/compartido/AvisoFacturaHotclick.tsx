@@ -1,13 +1,18 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { facturaNegocioService, datosDe, type FacturaNegocio, type ResumenFacturaHotclick } from '@/services/facturaNegocioService'
+import useAuthStore from '@/store/authStore'
+import { puede } from '@/utils/capacidades'
 import { sePuedeSubir, textoAvisoPanel } from '@/utils/facturaNegocio'
 
 /** Aviso del panel mientras el negocio debe la factura de la quincena a HotClick. */
 export default function AvisoFacturaHotclick({ to, className = '' }: Readonly<{ to: string; className?: string }>) {
   const [pendiente, setPendiente] = useState<FacturaNegocio | null>(null)
+  // N-029: la factura a HotClick es dinero del dueño; el equipo no la pide (el servidor respondería 403).
+  const verDinero = puede(useAuthStore((s) => s.capacidades), 'dinero')
 
   useEffect(() => {
+    if (!verDinero) return
     let vivo = true
     facturaNegocioService.resumen()
       .then((r) => {
@@ -17,9 +22,9 @@ export default function AvisoFacturaHotclick({ to, className = '' }: Readonly<{ 
       })
       .catch(() => { if (vivo) setPendiente(null) })
     return () => { vivo = false }
-  }, [])
+  }, [verDinero])
 
-  if (!pendiente) return null
+  if (!verDinero || !pendiente) return null
   return (
     <section aria-label="Factura a HotClick"
       className={`flex w-full flex-wrap items-center gap-3 rounded-[14px] border border-hc-n-200 bg-hc-surface p-4 ${className}`}>
