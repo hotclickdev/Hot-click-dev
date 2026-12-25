@@ -40,7 +40,7 @@ describe('consola de plataforma', () => {
 
   it('cuenta suscripciones atrasadas y valida una IP', () => {
     expect(contarAtrasadas([{ estado: 'PAST_DUE' }, { estado: 'ACTIVA' }])).toBe(1)
-    expect(ipValida('18.119.201.126')).toBe(true)
+    expect(ipValida('203.0.113.10')).toBe(true)
     expect(ipValida('::1')).toBe(true)
     expect(ipValida('abc')).toBe(false)
     expect(ipValida('999.1.1.1')).toBe(false)
