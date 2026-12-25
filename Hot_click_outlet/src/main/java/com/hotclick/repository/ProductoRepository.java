@@ -174,23 +174,29 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
         "SELECT p.* FROM hot_click_producto_tb p " +
         "INNER JOIN hot_click_empresa_tb e ON p.fk_id_empresa = e.id_empresa " +
         "WHERE p.fk_id_marca = :marcaId AND p.fk_id_estado = :estado AND p.stock_actual > 0 " +
-        "AND e.estado_empresa = 'ACTIVO' AND e.visibilidad_publica = TRUE AND e.es_prueba = FALSE AND (e.estado_plan IS NULL OR e.estado_plan <> 'REQUIERE_MEMBRESIA')",
+        "AND p.visible_catalogo = TRUE AND p.vendido = FALSE " +
+        "AND e.estado_empresa = 'ACTIVO' AND e.visibilidad_publica = TRUE AND e.es_prueba = FALSE AND (e.estado_plan IS NULL OR e.estado_plan <> 'REQUIERE_MEMBRESIA') AND e.tienda_pausada = FALSE " +
+        "ORDER BY p.fecha_creacion DESC NULLS LAST, p.id_producto DESC",
         countQuery =
         "SELECT COUNT(*) FROM hot_click_producto_tb p " +
         "INNER JOIN hot_click_empresa_tb e ON p.fk_id_empresa = e.id_empresa " +
         "WHERE p.fk_id_marca = :marcaId AND p.fk_id_estado = :estado AND p.stock_actual > 0 " +
-        "AND e.estado_empresa = 'ACTIVO' AND e.visibilidad_publica = TRUE AND e.es_prueba = FALSE AND (e.estado_plan IS NULL OR e.estado_plan <> 'REQUIERE_MEMBRESIA')")
+        "AND p.visible_catalogo = TRUE AND p.vendido = FALSE " +
+        "AND e.estado_empresa = 'ACTIVO' AND e.visibilidad_publica = TRUE AND e.es_prueba = FALSE AND (e.estado_plan IS NULL OR e.estado_plan <> 'REQUIERE_MEMBRESIA') AND e.tienda_pausada = FALSE")
     Page<Producto> findByMarcaPublico(@Param("marcaId") Long marcaId, @Param("estado") Integer estado, Pageable pageable);
 
     @Query(nativeQuery = true, value =
         "SELECT p.* FROM hot_click_producto_tb p " +
         "INNER JOIN hot_click_empresa_tb e ON p.fk_id_empresa = e.id_empresa " +
         "WHERE p.fk_id_categoria = :catId AND p.fk_id_estado = :estado " +
-        "AND e.estado_empresa = 'ACTIVO' AND e.visibilidad_publica = TRUE AND e.es_prueba = FALSE AND (e.estado_plan IS NULL OR e.estado_plan <> 'REQUIERE_MEMBRESIA')",
+        "AND p.visible_catalogo = TRUE AND p.vendido = FALSE " +
+        "AND e.estado_empresa = 'ACTIVO' AND e.visibilidad_publica = TRUE AND e.es_prueba = FALSE AND (e.estado_plan IS NULL OR e.estado_plan <> 'REQUIERE_MEMBRESIA') " +
+        "ORDER BY p.id_producto DESC",
         countQuery =
         "SELECT COUNT(*) FROM hot_click_producto_tb p " +
         "INNER JOIN hot_click_empresa_tb e ON p.fk_id_empresa = e.id_empresa " +
         "WHERE p.fk_id_categoria = :catId AND p.fk_id_estado = :estado " +
+        "AND p.visible_catalogo = TRUE AND p.vendido = FALSE " +
         "AND e.estado_empresa = 'ACTIVO' AND e.visibilidad_publica = TRUE AND e.es_prueba = FALSE AND (e.estado_plan IS NULL OR e.estado_plan <> 'REQUIERE_MEMBRESIA')")
     Page<Producto> findByCategoriaPublico(@Param("catId") Long catId, @Param("estado") Integer estado, Pageable pageable);
 
@@ -219,7 +225,7 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
     /** Categorías con productos en el catálogo público: mismo gate que findByEstadoAndEmpresaAprobada. */
     @Query(nativeQuery = true, value =
         "SELECT c.id_categoria, c.nombre_categoria, COUNT(p.id_producto), " +
-        "COALESCE(MAX(c.imagen_url), MAX(p.imagen_principal_url)) " +
+        "COALESCE(MAX(c.imagen_url), MAX(p.imagen_principal_url)), c.slug, COUNT(DISTINCT p.fk_id_empresa) " +
         "FROM hot_click_producto_tb p " +
         "INNER JOIN hot_click_empresa_tb e ON p.fk_id_empresa = e.id_empresa " +
         "INNER JOIN hot_click_categoria_tb c ON p.fk_id_categoria = c.id_categoria " +
@@ -227,7 +233,7 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
         "AND p.visible_catalogo = TRUE " +
         "AND p.vendido = FALSE " +
         "AND e.estado_empresa = 'ACTIVO' AND e.visibilidad_publica = TRUE AND e.es_prueba = FALSE AND (e.estado_plan IS NULL OR e.estado_plan <> 'REQUIERE_MEMBRESIA') " +
-        "GROUP BY c.id_categoria, c.nombre_categoria " +
+        "GROUP BY c.id_categoria, c.nombre_categoria, c.slug " +
         "ORDER BY COUNT(p.id_producto) DESC, c.nombre_categoria ASC")
     List<Object[]> contarCatalogoPublicoPorCategoria();
 

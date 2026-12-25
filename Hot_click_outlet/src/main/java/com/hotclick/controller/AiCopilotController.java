@@ -9,7 +9,6 @@ import com.hotclick.service.copilot.AiCopilotStreamProcessor;
 import com.hotclick.sse.SseStreamHeaders;
 import io.sentry.Sentry;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,22 +45,23 @@ public class AiCopilotController {
 
     /** SSE streaming chat endpoint. */
     @PostMapping(value = "/chat", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter chat(@Valid @RequestBody AiChatRequest body, HttpServletResponse response) {
+    public SseEmitter chat(@RequestBody AiChatRequest body, HttpServletResponse response) {
+        // Sin @Valid a propósito: un fallo de validación aquí terminaba en 405 (el reenvío de error a /error no acepta
+        // POST) y el panel mostraba «No pude conectar». Se valida a mano y se responde como evento SSE de error.
         SseStreamHeaders.aplicar(response);
         String message = body.getMessage() == null ? "" : body.getMessage().trim();
         SseEmitter emitter = new SseEmitter(120_000L);
 
         if (message.isBlank()) {
-            return errorEmitter(emitter, "Mensaje vacío");
+            return errorEmitter(emitter, "Escribí tu consulta para Hot.");
+        }
+        if (message.length() > MAX_MSG_CHARS) {
+            return errorEmitter(emitter, "Tu mensaje supera las " + MAX_MSG_CHARS + " letras. Acortalo e intentá de nuevo.");
         }
 
         var textMod = textModerationService.moderar(message);
         if (!textMod.safe()) {
             return errorEmitter(emitter, "Mensaje rechazado: contenido no permitido en la plataforma");
-        }
-
-        if (message.length() > MAX_MSG_CHARS) {
-            message = message.substring(0, MAX_MSG_CHARS);
         }
 
         Long empresaId = TenantContext.get();
@@ -94,7 +94,10 @@ public class AiCopilotController {
     /** Conversation history. */
     @GetMapping("/historial")
     public ResponseEntity<?> historial() {
-        return ResponseEntity.ok(aiCopilotService.getHistorial(TenantContext.get()));
+        Long empresaId = TenantContext.get();
+        // Historial personal: rol y usuario reales del servidor (un empleado no ve lo del dueño).
+        return ResponseEntity.ok(aiCopilotService.getHistorial(
+            empresaId, rolResolver.usuarioIdActual(), rolResolver.esDuenoActual(empresaId)));
     }
 
     /** Preguntas sugeridas dinámicas — priorizan hallazgos reales del negocio del tenant. */
@@ -122,7 +125,8 @@ public class AiCopilotController {
     @DeleteMapping("/historial")
     @PreAuthorize("hasAnyRole('EMPRENDEDOR','ADMIN')")
     public ResponseEntity<?> limpiar() {
-        aiCopilotService.limpiarHistorial(TenantContext.get());
+        Long empresaId = TenantContext.get();
+        aiCopilotService.limpiarHistorial(empresaId, rolResolver.usuarioIdActual(), rolResolver.esDuenoActual(empresaId));
         return ResponseEntity.ok(Map.of("ok", true));
     }
 
@@ -139,9 +143,10 @@ public class AiCopilotController {
     private void lanzarChat(SseEmitter emitter, Long empresaId, String message) {
         // Rol real, en el hilo del request: el hilo SSE no tiene SecurityContext.
         final boolean esDueno = rolResolver.esDuenoActual(empresaId);
+        final Long usuarioId = rolResolver.usuarioIdActual();
         sseExecutor.execute(() -> {
             try {
-                aiCopilotService.chatStream(empresaId, message, emitter, esDueno);
+                aiCopilotService.chatStream(empresaId, message, emitter, esDueno, usuarioId);
             } catch (Exception e) {
                 log.error("[AI] stream copilot falló empresaId={}", empresaId, e);
                 Sentry.captureException(e);

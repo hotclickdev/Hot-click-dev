@@ -241,7 +241,7 @@ public class Producto extends BaseEntity {
     @Column(name = "precio_oferta")
     private Integer precioOferta;
 
-    /** El administrador ya revisó las ocasiones del producto: la IA no vuelve a poner etiquetas (V307). */
+    /** El administrador ya revisó las ocasiones del producto: la IA no vuelve a poner etiquetas (V306). */
     @com.fasterxml.jackson.annotation.JsonIgnore
     @Column(name = "ocasiones_revisadas", columnDefinition = "BOOLEAN NOT NULL DEFAULT FALSE")
     private Boolean ocasionesRevisadas = false;

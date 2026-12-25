@@ -48,7 +48,7 @@ test.describe('Buscar con una foto', () => {
     await page.goto('/buscar/foto', { waitUntil: 'domcontentloaded' })
     await expect(page.getByRole('heading', { level: 1, name: 'Buscá con una foto' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Elegir una foto' })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Explorar el catálogo' })).toHaveAttribute('href', '/productos')
+    await expect(page.getByRole('link', { name: 'Explorar el catálogo' })).toHaveAttribute('href', '/categorias')
     const zona = await page.getByRole('button', { name: /Arrastrá una foto/ }).boundingBox()
     const pasos = await page.getByRole('heading', { name: 'Así funciona' }).boundingBox()
     expect(pasos!.x).toBeGreaterThan(zona!.x + zona!.width)

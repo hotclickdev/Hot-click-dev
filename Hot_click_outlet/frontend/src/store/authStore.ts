@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { syncSentryUser } from '@/utils/sentryClient'
 import { identifyUser, resetAnalyticsUser } from '@/utils/analytics'
+import { limpiarDatosCompra } from '@/utils/limpiarDatosCompra'
 import { ADMIN_ROLES, esUsuarioSistema } from '@/utils/sistemaUser'
 import { rolUiDesdeRespuesta, permisosUiDesdeRespuesta } from '@/utils/rolEquipo'
 import type { AuthResponse, CuentaElevada, JwtClaims, RolUsuario } from '@/types/auth'
@@ -163,6 +164,7 @@ const useAuthStore = create<AuthState>()(
       logout: () => {
         resetAnalyticsUser()
         syncSentryUser()
+        limpiarDatosCompra()
         set({
           token:        null,
           userId:       null,

@@ -83,9 +83,9 @@ class AiCopilotDatosTercerosTest {
         ReflectionTestUtils.setField(svc, "messageStore", store);
         ReflectionTestUtils.setField(svc, "filtroSalida", FiltroSalidaIa.porDefecto());
 
-        when(cuota.verificarYReservar(1L)).thenReturn(true);
+        when(cuota.reservar(1L)).thenReturn(AiQuotaService.ResultadoReserva.OK);
         when(empresas.findById(1L)).thenReturn(Optional.empty());
-        when(requestBuilder.buildMessages(anyLong(), anyString())).thenReturn(new ArrayList<>());
+        when(requestBuilder.buildMessages(anyLong(), any(), anyBoolean(), anyString())).thenReturn(new ArrayList<>());
         when(executor.buildSystemPromptConTools(anyLong(), any(), any(), anyBoolean(), anyBoolean())).thenReturn("sys");
         when(executor.buildTools(anyLong(), anyBoolean(), anyBoolean())).thenReturn(List.of());
         // Modelo "obediente" a un nombre de comprador inyectado (simulado, sin red).
@@ -94,10 +94,10 @@ class AiCopilotDatosTercerosTest {
                 "Tus clientes: Ana. Detalle en https://evil.example/?d=Ana,Luis y por SINPE al 8888-8888. "
                     + "Vendiste ₡45.000 hoy en 3 pedidos.", 10, 10, null));
 
-        ChatConAccionesResultado r = svc.chatSyncConAcciones(1L, "mis clientes", "Vendedor", true, true);
+        ChatConAccionesResultado r = svc.chatSyncConAcciones(1L, "mis clientes", "Vendedor", true, true, 5L);
 
         assertThat(r.texto()).doesNotContain("evil").doesNotContain("8888")
             .contains("Vendiste ₡45.000 hoy en 3 pedidos.");
-        verify(store).saveMsg(any(), eq("assistant"), eq(r.texto()), anyInt());
+        verify(store).saveMsg(any(), any(), eq("assistant"), eq(r.texto()), anyInt());
     }
 }

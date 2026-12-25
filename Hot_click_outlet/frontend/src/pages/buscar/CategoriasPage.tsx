@@ -11,10 +11,11 @@ import useChatStore from '@/store/chatStore'
 import { ICONOS_CATALOGO } from '@/pages/catalogo/iconosCatalogo'
 import { CLASE_GRILLA_TARJETAS } from '@/pages/catalogo/catalogoGrilla'
 import { filtrarCategorias } from './categoriasFiltro'
+import { rutaCategoria } from './rutasBuscar'
 
 /**
  * Pestaña Categorías (Figma `43:1454`): barra propia con título y buscador, chip "No sé qué busco" que abre
- * el asistente y categorías reales con foto y cantidad; cada una abre el catálogo filtrado.
+ * el asistente y categorías reales con foto y cantidad; cada una abre su propia página.
  * Si lo escrito no coincide con ninguna categoría, Enter lo busca como producto en el catálogo.
  */
 export default function CategoriasPage() {
@@ -62,7 +63,7 @@ export default function CategoriasPage() {
           )}
           <div className={`${CLASE_GRILLA_TARJETAS} lg:grid-cols-[repeat(auto-fill,minmax(180px,1fr))]`}>
             {visibles.map((c) => (
-              <CategoryTile key={c.id} nombre={c.nombre} cantidad={c.cantidad} fotoUrl={c.fotoUrl} to={`/productos?cat=${c.id}`} className="w-[167px] lg:w-full" />
+              <CategoryTile key={c.id} nombre={c.nombre} cantidad={c.cantidad} fotoUrl={c.fotoUrl} to={rutaCategoria(c.slug)} className="w-[167px] lg:w-full" />
             ))}
           </div>
         </div>

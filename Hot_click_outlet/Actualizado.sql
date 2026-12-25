@@ -5439,7 +5439,15 @@ ALTER TABLE hot_click_solicitud_servicio_tb ADD COLUMN IF NOT EXISTS resuelto_en
 UPDATE hot_click_solicitud_servicio_tb SET resuelto_en = NOW()
  WHERE resuelto_en IS NULL AND estado IN ('ENCONTRADO', 'NO_ENCONTRADO', 'CANCELADO');
 
--- V307: ocasiones y su relación con productos.
+-- V305: el historial del copiloto pasa de ser por negocio a ser por usuario (M1 PR #949).
+-- Aditiva e idempotente. Los mensajes anteriores quedan con fk_id_usuario NULL: solo los ve el dueño.
+ALTER TABLE hot_click_ai_mensaje_tb
+    ADD COLUMN IF NOT EXISTS fk_id_usuario BIGINT REFERENCES hot_click_usuario_tb(id_usuario) ON DELETE SET NULL;
+
+CREATE INDEX IF NOT EXISTS idx_ai_msg_empresa_usuario
+    ON hot_click_ai_mensaje_tb (fk_id_empresa, fk_id_usuario, fecha_creacion DESC);
+
+-- V306: ocasiones y su relación con productos.
 CREATE TABLE IF NOT EXISTS hot_click_ocasion_tb (
     id_ocasion BIGSERIAL    PRIMARY KEY,
     slug       VARCHAR(60)  NOT NULL,

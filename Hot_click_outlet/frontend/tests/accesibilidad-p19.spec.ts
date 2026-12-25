@@ -72,7 +72,7 @@ async function comprobarHoja(page: Page, disparador: Locator, nombre: string) {
   await expect(disparador).toBeFocused()
 }
 
-const RUTAS_H1 = ['/', '/productos', '/carrito', '/checkout', '/servicios?vista=busqueda', '/servicios?vista=garantia', '/registro', '/ayuda']
+const RUTAS_H1 = ['/', '/productos?q=taza', '/categorias', '/carrito', '/checkout', '/servicios?vista=busqueda', '/servicios?vista=garantia', '/registro', '/ayuda']
 
 for (const [etiqueta, ancho, alto] of [['390', 390, 844], ['1440', 1440, 900]] as const) {
   test.describe(`P19 accesibilidad (${etiqueta})`, () => {

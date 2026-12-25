@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
+@org.hibernate.annotations.BatchSize(size = 50)
 @Table(name = "hot_click_empresa_tb")
 public class Empresa {
 

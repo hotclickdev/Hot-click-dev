@@ -7,7 +7,7 @@ export function sessionKeyFromPath(pathname?: string) {
   const path = pathname || '/'
   const ficha = path.match(/^\/productos\/([^/]+)/)
   if (ficha) return `producto-${ficha[1]}`
-  if (path.startsWith('/productos')) return 'tienda-catalogo'
+  if (path.startsWith('/productos') || path.startsWith('/categoria')) return 'tienda-catalogo'
   if (path.startsWith('/carrito')) return 'hotclick-cart'
   return 'tienda-home'
 }
@@ -23,7 +23,7 @@ export function surfaceFromSessionKey(sessionKey?: string): AiChatSurface {
 export function surfaceFromPath(pathname?: string): AiChatSurface {
   const path = pathname || '/'
   if (/^\/productos\/[^/]+/.test(path)) return 'producto'
-  if (path.startsWith('/productos')) return 'catalogo'
+  if (path.startsWith('/productos') || path.startsWith('/categoria')) return 'catalogo'
   if (path.startsWith('/carrito')) return 'carrito'
   if (path === '/' || path.startsWith('/descubri')) return 'home'
   return 'otra'

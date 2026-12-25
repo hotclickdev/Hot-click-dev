@@ -168,7 +168,7 @@ test.describe('Encargo y cotización públicos', () => {
     await page.route('**/api/public/encargos/xxx', (route) => json(route, { success: false }, 404))
     await ir(page, '/encargo/xxx')
     await expect(page.getByRole('heading', { name: 'No encontramos este encargo' })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Volver al catálogo' })).toHaveAttribute('href', '/productos')
+    await expect(page.getByRole('link', { name: 'Volver al catálogo' })).toHaveAttribute('href', '/categorias')
   })
 
   test('cotización pública: totales con punto de miles y consulta por WhatsApp', async ({ page }) => {

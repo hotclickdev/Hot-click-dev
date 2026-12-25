@@ -15,7 +15,7 @@ export function MigasProvider({ children }: { children: ReactNode }) {
   const ruta = useRef(pathname)
   if (ruta.current !== pathname) {
     ruta.current = pathname
-    if (extra.actual || extra.categoriaNombre || extra.categoriaId || extra.nombreTienda) setExtra({})
+    if (extra.actual || extra.categoriaNombre || extra.categoriaSlug || extra.nombreTienda) setExtra({})
   }
   const publicar = useCallback((valor: ExtraMigas) => setExtra(valor), [])
   const value = useMemo(() => ({ extra, publicar }), [extra, publicar])
@@ -31,7 +31,7 @@ export function usePublicarMigas(extra: ExtraMigas) {
   const publicar = useContext(MigasEstado)?.publicar
   const actual = extra.actual ?? ''
   const categoriaNombre = extra.categoriaNombre ?? ''
-  const categoriaId = extra.categoriaId ?? ''
+  const categoriaSlug = extra.categoriaSlug ?? ''
   const nombreTienda = extra.nombreTienda ?? ''
 
   useEffect(() => {
@@ -39,9 +39,9 @@ export function usePublicarMigas(extra: ExtraMigas) {
     publicar({
       actual: actual || undefined,
       categoriaNombre: categoriaNombre || undefined,
-      categoriaId: categoriaId === '' ? undefined : categoriaId,
+      categoriaSlug: categoriaSlug || undefined,
       nombreTienda: nombreTienda || undefined,
     })
     return () => publicar({})
-  }, [publicar, actual, categoriaNombre, categoriaId, nombreTienda])
+  }, [publicar, actual, categoriaNombre, categoriaSlug, nombreTienda])
 }

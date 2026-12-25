@@ -108,7 +108,7 @@ public class ProductoFeedController {
             fallback.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
             fallback.append("<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
             sitemapUrl(fallback, appUrl + "/", "1.0", "daily", hoy);
-            sitemapUrl(fallback, appUrl + "/productos", "0.9", "daily", hoy);
+            sitemapUrl(fallback, appUrl + "/categorias", "0.9", "daily", hoy);
             sitemapUrl(fallback, appUrl + "/para-negocios", "0.8", "weekly", hoy);
             fallback.append("</urlset>");
             return ResponseEntity.status(HttpStatus.OK)
@@ -129,7 +129,7 @@ public class ProductoFeedController {
         xml.append("        xmlns:image=\"http://www.google.com/schemas/sitemap-image/1.1\">\n");
 
         sitemapUrl(xml, appUrl + "/", "1.0", "daily", hoy);
-        sitemapUrl(xml, appUrl + "/productos", "0.9", "daily", hoy);
+        sitemapUrl(xml, appUrl + "/categorias", "0.9", "daily", hoy);
         sitemapUrl(xml, appUrl + "/para-negocios", "0.8", "weekly", hoy);
         sitemapUrl(xml, appUrl + "/nosotros", "0.5", "monthly", hoy);
         sitemapUrl(xml, appUrl + "/contacto", "0.5", "monthly", hoy);
@@ -141,7 +141,7 @@ public class ProductoFeedController {
         if (!articulos.isEmpty()) sitemapUrl(xml, appUrl + "/blog", "0.6", "weekly", hoy);
         agregarRutasSeo(xml, hoy);
 
-        // Sin ?cat= — el canonical del catálogo es /productos (evita URLs facetadas duplicadas)
+        // /productos no va: sin búsqueda redirige a /categorias, y sus resultados llevan noindex.
 
         for (Producto p : productos) {
             String lastmod = lastmodProducto(p, hoy);

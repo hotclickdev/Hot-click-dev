@@ -173,7 +173,8 @@ test.describe('Checkout en tres pasos (Figma 28:1083, 29:1248, 29:1344)', () => 
     await expect(seguir).toBeVisible()
     await expect(seguir).toHaveClass(/bg-hc-primary-boton/)
     await seguir.click()
-    await expect(page).toHaveURL(/\/productos/)
+    // /productos sin filtros redirige a /categorias desde las páginas por categoría.
+    await expect(page).toHaveURL(/\/(productos|categorias)/)
   })
 
   test('SINPE por ONVO: se registra el pedido sin subir comprobante (confirmación manual retirada)', async ({ page }) => {

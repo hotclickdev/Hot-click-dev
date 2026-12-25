@@ -17,7 +17,7 @@ export function destinoMarketplaceDesdeVisitante(pathname: string, search: strin
   const [primero, segundo] = resto.split('/').filter(Boolean)
 
   if (!primero) return '/'
-  if (primero === 'shop') return '/productos'
+  if (primero === 'shop') return '/categorias'
   if (primero === 'discover' || primero === 'recomendados') return '/descubri'
   if (primero === 'carrito') return '/carrito'
   if (primero === 'checkout') return `/checkout${search}`
@@ -34,7 +34,7 @@ export function destinoMarketplaceDesdeVisitante(pathname: string, search: strin
   // Asesor IA Visitante era script local (no LLM); el chat real ya vive global en el marketplace.
   if (primero === 'asistente' || primero === 'asesor-ia') return '/'
   // Ficha de negocio Visitante no tiene equivalente 1:1 (id de negocio ≠ slug de /tienda/:slug).
-  if (primero === 'negocio') return '/productos'
+  if (primero === 'negocio') return '/categorias'
   return '/'
 }
 

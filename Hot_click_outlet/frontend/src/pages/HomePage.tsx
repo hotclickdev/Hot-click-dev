@@ -86,7 +86,7 @@ export function HeroInicio({ conPestanas = false }: { conPestanas?: boolean }) {
           </div>
           {categorias.length > 0 && (
             <nav aria-label={t('comprador.header.categoriasAria')} className="hidden flex-wrap gap-2 lg:flex">
-              {categorias.slice(0, 5).map((c) => <Chip key={c.id} texto={c.nombre} to={rutaCategoria(c.id)} />)}
+              {categorias.slice(0, 5).map((c) => <Chip key={c.id} texto={c.nombre} to={rutaCategoria(c.slug)} />)}
             </nav>
           )}
           <div className="flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] lg:hidden">
@@ -103,7 +103,7 @@ export function HeroInicio({ conPestanas = false }: { conPestanas?: boolean }) {
               id="home-destacados"
               titulo={t('home.compra.destacados')}
               tituloDesktop={t('home.compra.destacadosDesktop')}
-              accion={{ texto: t('home.compra.verTodo'), to: '/productos' }}
+              accion={{ texto: t('home.compra.verTodo'), to: '/categorias' }}
             />
           </div>
           <ul aria-labelledby="home-destacados" className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-4 [scrollbar-width:none] lg:grid lg:grid-cols-[repeat(4,minmax(0,167px))] lg:justify-between lg:overflow-visible lg:px-0">
@@ -170,7 +170,7 @@ function HomeMarcas({ pestanas }: { pestanas?: ReactNode }) {
             <ul className="grid grid-cols-[repeat(2,minmax(0,167px))] justify-between gap-y-[18px] sm:grid-cols-[repeat(auto-fill,167px)] sm:justify-start sm:gap-x-4 lg:grid-cols-[repeat(6,minmax(0,167px))] lg:justify-between lg:gap-x-4">
               {categorias.slice(0, MAX_CATEGORIAS_HOME).map((c) => (
                 <li key={c.id}>
-                  <CategoryTile nombre={c.nombre} cantidad={c.cantidad} fotoUrl={c.fotoUrl} to={rutaCategoria(c.id)} />
+                  <CategoryTile nombre={c.nombre} cantidad={c.cantidad} fotoUrl={c.fotoUrl} to={rutaCategoria(c.slug)} />
                 </li>
               ))}
             </ul>
@@ -187,7 +187,7 @@ function HomeMarcas({ pestanas }: { pestanas?: ReactNode }) {
           <EncabezadoSeccion
             id="home-nuevos"
             titulo={t('home.compra.nuevos')}
-            accion={{ texto: t('home.compra.verTodo'), textoDesktop: t('home.compra.verCatalogo'), to: '/productos' }}
+            accion={{ texto: t('home.compra.verTodo'), textoDesktop: t('home.compra.verCatalogo'), to: '/categorias' }}
           />
           <ul className="grid grid-cols-[repeat(2,minmax(0,167px))] justify-between gap-y-4 sm:grid-cols-[repeat(auto-fill,167px)] sm:justify-start sm:gap-x-4 lg:grid-cols-[repeat(6,minmax(0,167px))] lg:justify-between lg:gap-x-4">
             {nuevos.map((p, i) => (
@@ -197,7 +197,7 @@ function HomeMarcas({ pestanas }: { pestanas?: ReactNode }) {
             ))}
           </ul>
           <Link
-            to="/productos"
+            to="/categorias"
             className="flex items-center justify-center rounded-[12px] border border-hc-n-200 bg-hc-n-0 py-[13px] text-[14px] font-semibold leading-[normal] text-hc-n-900 lg:hidden"
           >
             {t('home.compra.verCatalogo')}

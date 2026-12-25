@@ -51,6 +51,7 @@ const NegocioPlusArea = lazy(() => import('@/app/FigmaSellerGate').then((m) => (
 const ProductsPage = lazy(() => import('@/pages/ProductsPage'))
 const DescubriPage = lazy(() => import('@/pages/DescubriPage'))
 const CategoriasPage = lazy(() => import('@/pages/buscar/CategoriasPage'))
+const CategoriaPage = lazy(() => import('@/pages/categoria/CategoriaPage'))
 const BusquedaFotoPage = lazy(() => import('@/pages/buscar/BusquedaFotoPage'))
 const ProductDetailPage = lazy(() => import('@/pages/ProductDetailPage'))
 const CartPage = lazy(() => import('@/pages/CartPage'))
@@ -127,6 +128,7 @@ export default function AppRoutes() {
       <Route path="/productos" element={<ProductsPage />} />
       <Route path="/descubri" element={<DescubriPage />} />
       <Route path="/categorias" element={<CategoriasPage />} />
+      <Route path="/categoria/:slug" element={<CategoriaPage />} />
       <Route path="/buscar/foto" element={<BusquedaFotoPage />} />
       <Route path="/productos/:id" element={<ProductDetailPage />} />
       <Route path="/carrito" element={<CartPage />} />

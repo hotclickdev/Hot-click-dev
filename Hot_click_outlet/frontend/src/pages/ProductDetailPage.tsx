@@ -6,6 +6,7 @@ import {
   esProductoCotizable, parecidosDisponibles, parseTallas, seoDesdeProducto, tabsDesdeProducto,
 } from './producto/productoHelpers'
 import { usePublicarMigas } from '@/components/comprador/header/migasContexto'
+import { useCategoriasCatalogo } from '@/components/comprador/useCategoriasCatalogo'
 import ProductGallery from './producto/ProductGallery'
 import ProductInfo from './producto/ProductInfo'
 import ProductTabs from './producto/ProductTabs'
@@ -35,10 +36,11 @@ export default function ProductDetailPage() {
     turnstileRef, setTurnstileToken, turnstileSiteKey, turnstileBloqueaSubmit,
   } = useProductDetail(id, t)
   const masDeLaMarca = useMasDeLaMarca(product)
+  const { categorias } = useCategoriasCatalogo()
   usePublicarMigas({
     actual: product?.titulo || product?.nombre || undefined,
     categoriaNombre: product?.categoriaNombre || undefined,
-    categoriaId: product?.categoriaId,
+    categoriaSlug: categorias.find((c) => String(c.id) === String(product?.categoriaId))?.slug,
   })
 
   // Figma 28:839: la ficha dibuja su propia barra (atrás, compartir, favorito sobre la foto) y una barra
@@ -70,7 +72,7 @@ export default function ProductDetailPage() {
             {t('notFound.subtitle')}
           </p>
           <Link
-            to="/productos"
+            to="/categorias"
             className="inline-flex items-center justify-center rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-5 py-2.5 text-sm font-semibold text-hc-n-0"
           >
             {t('notFound.comprarHint')}

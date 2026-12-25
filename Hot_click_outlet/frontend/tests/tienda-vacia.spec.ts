@@ -59,7 +59,7 @@ test.describe('Tienda pública — catálogo vacío', () => {
     await expect(page.getByRole('button', { name: 'Buscar' })).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Ver productos en HotClick' })).toHaveAttribute(
       'href',
-      '/productos',
+      '/categorias',
     )
     // Bloque 5: la banda "Tienda de … en HotClick" se reemplazó por el encabezado blanco con el nombre y "en HotClick".
     await expect(page.getByText('en HotClick', { exact: true }).first()).toBeVisible()

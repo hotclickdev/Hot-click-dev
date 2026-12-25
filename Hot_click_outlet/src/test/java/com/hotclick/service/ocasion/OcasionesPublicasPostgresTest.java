@@ -26,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Postgres REAL (HC_PG_TEST_URL, el Postgres de servicio del job de CI; nunca QA ni producción): ejecuta de verdad
- * las dos consultas públicas de ocasiones y la migración V307 (dos veces: idempotente). Sin la variable el test NO
+ * las dos consultas públicas de ocasiones y la migración V306 (dos veces: idempotente). Sin la variable el test NO
  * corre (queda SKIPPED, no es evidencia).
  */
 @EnabledIfEnvironmentVariable(named = "HC_PG_TEST_URL", matches = ".+")
@@ -85,7 +85,7 @@ class OcasionesPublicasPostgresTest {
                 es_personalizado BOOLEAN NOT NULL DEFAULT FALSE, modo_precio_personalizado VARCHAR(20))
             """);
         String v306 = StreamUtils.copyToString(
-            new org.springframework.core.io.ClassPathResource("db/migration/V307__ocasiones.sql").getInputStream(),
+            new org.springframework.core.io.ClassPathResource("db/migration/V306__ocasiones.sql").getInputStream(),
             StandardCharsets.UTF_8);
         j.execute(v306);
         j.execute(v306); // idempotente: segunda corrida sin error ni duplicados
@@ -130,7 +130,7 @@ class OcasionesPublicasPostgresTest {
     }
 
     @Test
-    @DisplayName("la migración V307 corre dos veces, deja 12 ocasiones y la marca de revisión en falso")
+    @DisplayName("la migración V306 corre dos veces, deja 12 ocasiones y la marca de revisión en falso")
     void migracion() {
         JdbcTemplate j = new JdbcTemplate(new DriverManagerDataSource(conSchema()));
         assertThat(j.queryForObject("SELECT COUNT(*) FROM hot_click_ocasion_tb", Integer.class)).isEqualTo(12);

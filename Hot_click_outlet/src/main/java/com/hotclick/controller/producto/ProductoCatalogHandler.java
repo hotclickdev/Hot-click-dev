@@ -30,6 +30,7 @@ public class ProductoCatalogHandler {
 
     private static final int MAX_PAGE_SIZE        = 100;
     private static final int MAX_PAGE_SIZE_PUBLIC =  50;
+    private static final int MAX_PAGE_PUBLIC = 10_000;
 
     @Autowired private ProductoService     productoService;
     @Autowired private ProductoRepository  productoRepository;
@@ -38,6 +39,7 @@ public class ProductoCatalogHandler {
     @Autowired private StockService        stockService;
     @Autowired private ProductoAccessGuard productoAccessGuard;
     @Autowired private ContactoTextoPublico contactoTexto;
+    @Autowired private com.hotclick.service.producto.CategoriaPublicaService categoriaPublica;
     @Autowired(required = false) private com.hotclick.service.producto.ProductoCatalogQueries catalogQueries;
 
     /**
@@ -56,6 +58,16 @@ public class ProductoCatalogHandler {
         // tenant-global-ok: catálogo público filtrado (visible_catalogo + negocio ACTIVO y visible)
         var productos = productoService.listarTodosActivos(pageable);
         return ResponseEntity.ok(ResponseDTO.success("Productos obtenidos", productos));
+    }
+
+    /** Catálogo público de una sola categoría ({@code GET /api/productos?categoria=slug}), con el mismo gate y tope. */
+    public ResponseEntity<ResponseDTO> listarPorCategoria(String slug, int page, int size) {
+        var pageable = PageRequest.of(Math.max(0, page), Math.clamp(size, 1, MAX_PAGE_SIZE_PUBLIC));
+        // tenant-global-ok: catálogo público filtrado (visible_catalogo + negocio ACTIVO y visible)
+        return categoriaPublica.resumen(slug)
+            .map(c -> ResponseEntity.ok(ResponseDTO.success("Productos de la categoría",
+                productoService.listarPorCategoria(c.id(), pageable))))
+            .orElseGet(() -> ResponseEntity.status(404).body(ResponseDTO.error("Categoría no encontrada")));
     }
 
     public ResponseEntity<ResponseDTO> listarTodosAdmin(int page, int size) {
@@ -134,8 +146,13 @@ public class ProductoCatalogHandler {
                 productoService.getRecomendaciones(id, limit)));
     }
 
+    /** Tamaño saneado: fuera de rango no da 500, vuelve al valor por defecto (12) o al tope. */
+    static int tamanoPagina(int size) {
+        return size <= 0 ? 12 : Math.min(size, MAX_PAGE_SIZE_PUBLIC);
+    }
+
     public ResponseEntity<ResponseDTO> listarPorMarca(Long marcaId, int page, int size) {
-        var productos = productoService.listarPorMarca(marcaId, PageRequest.of(Math.max(0, page), Math.min(size, MAX_PAGE_SIZE_PUBLIC)));
+        var productos = productoService.listarPorMarca(marcaId, PageRequest.of(Math.max(0, Math.min(page, MAX_PAGE_PUBLIC)), tamanoPagina(size)));
         return ResponseEntity.ok(ResponseDTO.success("Productos por marca", productos));
     }
 
