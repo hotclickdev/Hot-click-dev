@@ -4,7 +4,7 @@ import { denormalizeProduct } from '@/services/productService'
 import { listaCategoriasVendedor, nombreCategoriaVendedor } from '@/prototipo/compartido/categoriaVendedor'
 import { STOCK_MINIMO_ALTA } from '@/prototipo/compartido/catalogoVendedorApi'
 import type { ProductoBackend } from '@/types/producto'
-import type { ApiImportacion, ProductoCatalogo } from './lotes'
+import type { ApiImportacion, FilaBulk, ProductoCatalogo } from './lotes'
 import type { CategoriaOpcion, ProductoImportado } from './tipos'
 
 /** 200 altas con moderación y bloqueo por fila pueden pasar de los 15 s que usa el resto de la app. */
@@ -58,14 +58,22 @@ export function crearApiImportacion(visible: boolean): ApiImportacion {
   return {
     leerCatalogo,
     enviar: async (productos) => {
-      const res = await api.post<{ ok?: number; errors?: number }>(
+      const res = await api.post<{ ok?: number; errors?: number; omitidos?: number; total?: number; filas?: FilaBulk[] }>(
         '/productos/bulk',
         productos.map((p) => cuerpoBulk(p, visible)),
         { timeout: TIMEOUT_BULK_MS },
       )
       // El interceptor deja en `data` los conteos y el texto del servidor en `mensajeServidor`.
       const mensaje = (res as { mensajeServidor?: string }).mensajeServidor ?? ''
-      return { ok: Number(res.data?.ok ?? 0), errores: Number(res.data?.errors ?? 0), mensaje }
+      const { omitidos, total, filas } = res.data ?? {}
+      return {
+        ok: Number(res.data?.ok ?? 0),
+        errores: Number(res.data?.errors ?? 0),
+        mensaje,
+        ...(omitidos === undefined ? {} : { omitidos: Number(omitidos) }),
+        ...(total === undefined ? {} : { total: Number(total) }),
+        ...(Array.isArray(filas) ? { filas } : {}),
+      }
     },
   }
 }

@@ -25,7 +25,11 @@ export type FilaEnvio = Readonly<{
 
 export type ProductoCatalogo = Readonly<{ id: number; nombre: string; precio: number; barcode: string }>
 
-export type RespuestaBulk = Readonly<{ ok: number; errores: number; mensaje: string }>
+/** Una entrada por fila de `data.filas` (contrato docs/contratos/productos-bulk.md): `fila` va en base 1. */
+export type FilaBulk = Readonly<{ fila: number; estado: 'CREADO' | 'DUPLICADO' | 'ERROR'; productoId?: number; mensaje?: string }>
+
+/** `omitidos`, `total` y `filas` solo existen con el backend de importación robusta: sin ellos se usa el texto del servidor. */
+export type RespuestaBulk = Readonly<{ ok: number; errores: number; mensaje: string; omitidos?: number; total?: number; filas?: readonly FilaBulk[] }>
 
 export type ApiImportacion = Readonly<{
   enviar: (productos: readonly ProductoImportado[]) => Promise<RespuestaBulk>
@@ -104,7 +108,27 @@ export function conciliar(
   })
 }
 
+/** Con el detalle por fila del servidor no hay nada incierto: cada fila dice si se creó, ya existía o falló. */
+function interpretarDetalle(lote: readonly FilaEnvio[], filas: readonly FilaBulk[]): FilaEnvio[] | null {
+  if (filas.length !== lote.length) return null
+  const porFila = new Map(filas.map((f) => [f.fila, f]))
+  if (porFila.size !== lote.length) return null
+  const resultado: FilaEnvio[] = []
+  for (const [i, fila] of lote.entries()) {
+    const detalle = porFila.get(i + 1)
+    if (!detalle) return null
+    if (detalle.estado === 'CREADO') resultado.push({ ...fila, estado: 'creada' })
+    else if (detalle.estado === 'DUPLICADO') resultado.push({ ...fila, estado: 'rechazada', yaExiste: true })
+    else resultado.push({ ...fila, estado: 'rechazada', motivo: detalle.mensaje ?? '' })
+  }
+  return resultado
+}
+
 function interpretarRespuesta(lote: readonly FilaEnvio[], r: RespuestaBulk): FilaEnvio[] {
+  if (Array.isArray(r.filas)) {
+    const exacto = interpretarDetalle(lote, r.filas)
+    if (exacto) return exacto
+  }
   if (r.errores === 0 && r.ok === lote.length) return lote.map((f) => ({ ...f, estado: 'creada' }))
   const motivos = leerErroresDeFila(r.mensaje)
   // El servidor solo detalla los primeros 5 errores: si faltan, no sabemos cuáles del resto se crearon.

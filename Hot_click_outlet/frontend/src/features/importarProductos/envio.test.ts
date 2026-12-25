@@ -170,6 +170,31 @@ describe('envío por lotes', () => {
     expect(r.filas[1].motivo).toBe('Contenido no permitido.')
   })
 
+  it('con el detalle por fila del contrato nuevo (filas, omitidos), no queda nada incierto ni se lee el catálogo', async () => {
+    const { api } = servidor()
+    api.enviar = async () => ({
+      ok: 1, errores: 1, omitidos: 1, total: 3, mensaje: '',
+      filas: [
+        { fila: 1, estado: 'CREADO', productoId: 10 },
+        { fila: 2, estado: 'DUPLICADO', productoId: 4 },
+        { fila: 3, estado: 'ERROR', mensaje: 'Contenido no permitido.' },
+      ],
+    })
+    const r = await importarEnLotes(pendientes(3), opciones(api))
+    expect(estados(r.filas)).toEqual(['creada', 'rechazada', 'rechazada'])
+    expect(r.filas[1]).toMatchObject({ yaExiste: true })
+    expect(r.filas[2].motivo).toBe('Contenido no permitido.')
+    expect(r.corte).toBeNull()
+    expect(api.leerCatalogo).not.toHaveBeenCalled()
+  })
+
+  it('si el detalle por fila viene incompleto, vuelve a decidir con el texto y el catálogo', async () => {
+    const { api } = servidor()
+    api.enviar = async () => ({ ok: 3, errores: 0, mensaje: '', filas: [{ fila: 1, estado: 'CREADO' }] })
+    const r = await importarEnLotes(pendientes(3), opciones(api))
+    expect(estados(r.filas)).toEqual(['creada', 'creada', 'creada'])
+  })
+
   it('si el servidor calla parte de los errores (solo da 5), los distingue con el catálogo', async () => {
     const filas = pendientes(8)
     const detalle = [1, 2, 3, 4, 5].map((n) => `Fila ${n}: Mal. `).join('')
