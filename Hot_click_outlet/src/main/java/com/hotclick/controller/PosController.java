@@ -45,6 +45,8 @@ public class PosController {
         } catch (com.hotclick.exception.TurnoCajaRequeridoException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage(),
                 com.hotclick.exception.TurnoCajaRequeridoException.datos()));
+        } catch (com.hotclick.exception.PosValidacionException e) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage(), e.datos()));
         } catch (IllegalArgumentException | IllegalStateException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
         } catch (com.hotclick.exception.RecursoNoEncontradoException e) {
@@ -66,6 +68,8 @@ public class PosController {
             return ResponseEntity.ok(ResponseDTO.success("OK", posVentaService.cotizarCobro(dto, extractEmpresaId(request))));
         } catch (TenantAccessDeniedException | SecurityException e) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ResponseDTO.error(e.getMessage()));
+        } catch (com.hotclick.exception.PosValidacionException e) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage(), e.datos()));
         } catch (IllegalArgumentException | IllegalStateException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
         } catch (com.hotclick.exception.RecursoNoEncontradoException e) {

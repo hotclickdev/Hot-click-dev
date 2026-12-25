@@ -4,7 +4,10 @@ import com.hotclick.model.Producto;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -15,7 +18,15 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface ProductoRepository extends JpaRepository<Producto, Long> {
+public interface ProductoRepository extends JpaRepository<Producto, Long>, JpaSpecificationExecutor<Producto> {
+
+    /**
+     * Catálogo público filtrado: trae negocio, bodega, categoría y marca en la misma consulta (sin N+1 por fila;
+     * esta ruta no tiene caché). Spring aplica el grafo a la consulta de datos y no al conteo.
+     */
+    @Override
+    @EntityGraph(attributePaths = {"empresa", "bodega", "categoria", "marca"})
+    Page<Producto> findAll(Specification<Producto> spec, Pageable pageable);
 
     /** SEC-02: empresa duenia del producto, sin cargar la entidad. */
     /**

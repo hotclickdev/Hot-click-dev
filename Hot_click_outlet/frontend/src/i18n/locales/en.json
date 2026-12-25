@@ -674,6 +674,9 @@
     "verCategoriaCompleta": "View full category"
   },
   "product": {
+    "comprarAhoraPrecio": "Buy now · {{precio}}",
+    "elegirTalla": "Choose your size before buying.",
+    "pedidoPrevio": "You already had {{cantidad}} in your order. Everything goes together in this payment.",
     "addToCart": "Add to order",
     "buyNow": "Buy now",
     "outOfStock": "Out of stock",
@@ -1905,8 +1908,7 @@
       "deleted": "Product deleted",
       "saved": "Product saved",
       "countOf": "{{filtered}} of {{total}} products",
-      "account": "Account",
-      "bulkUpload": "Bulk upload"
+      "account": "Account"
     },
     "orders": {
       "title": "Orders",
@@ -4071,6 +4073,17 @@
       "waRecibido": "Received: ₡{{monto}}",
       "waVuelto": "Change: ₡{{monto}}"
     },
+    "validacion": {
+      "POS_MONTO_INICIAL_INVALIDO": "The opening cash must be an amount between ₡0 and ₡{{maxFondo}}.",
+      "POS_MONTO_DECLARADO_INVALIDO": "The counted cash must be an amount between ₡0 and ₡{{maxDeclarado}}.",
+      "POS_MONTO_RECIBIDO_INVALIDO": "The amount received is not valid. Check what the customer handed over.",
+      "POS_MONTO_RECIBIDO_INSUFICIENTE": "The amount received (₡{{recibido}}) is not enough for the total (₡{{total}}).",
+      "POS_DESCUENTO_INVALIDO": "The discount is not valid: it must be between ₡0 and the sale total.",
+      "POS_NOTAS_INVALIDAS": "The notes are not valid: text only, up to 500 characters.",
+      "POS_CLIENTE_INVALIDO": "The customer name is not valid: up to 100 characters and no special symbols.",
+      "POS_CLIENTE_TELEFONO_INVALIDO": "The phone number is not valid: use digits only, 7 to 20 characters.",
+      "POS_CLIENTE_CORREO_INVALIDO": "The customer email is not valid."
+    },
     "caja": {
       "toastNoTurno": "No open shift",
       "toastCerrado": "Shift closed successfully",
@@ -4103,6 +4116,7 @@
       "notasLabel": "Shift notes (optional)",
       "notasPh": "Notes…",
       "contaPrimero": "Count the cash first",
+      "sinEfectivo": "There is no cash in the drawer (close with ₡0)",
       "cerrarTurno": "Close shift",
       "cerrando": "Closing…"
     },
@@ -5066,6 +5080,13 @@
     }
   },
   "pedidoDetalle": {
+    "volverAComprar": "Buy again",
+    "recompraRevisando": "Checking availability…",
+    "recompraOk": "We added what is still available to your order ({{cantidad}}).",
+    "recompraNada": "None of these products can be bought again from here.",
+    "recompraOmitidos": "Not added: {{lista}}. They are no longer available or need you to choose a size or options on their page.",
+    "recompraError": "We could not check availability. Please try again.",
+    "verProducto": "View {{nombre}}",
     "titulo": "Order {{numero}}",
     "noEncontrado": "We could not find that order in your account.",
     "mensajeWhatsapp": "Hi, I am asking about order {{numero}} from {{tienda}}",

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import useRutaPanel from '@/app/useRutaPanel'
 import { posService } from '@/services/posService'
 import { campoFactura } from '@/components/facturacion/facturaElectronica'
@@ -18,6 +19,7 @@ import {
   rutaTuPlanPos,
   MENSAJE_MAX_LINEAS_POS,
   mensajeErrorPos,
+  mensajeValidacionPos,
   qrDataDesdeRespuesta,
   statusErrorPos,
   turnoDeRespuesta,
@@ -73,6 +75,7 @@ export function useAdminPOS() {
   const toast = useToast()
   const { showToast } = toast
   const navigate = useNavigate()
+  const { t } = useTranslation()
   const rutaTuPlan = rutaTuPlanPos(useRutaPanel())
   const userName = useAuthStore(s => s.userName)
   const userRole = useAuthStore(s => s.userRole)
@@ -206,7 +209,7 @@ export function useAdminPOS() {
       }
       const recuperado = await turnoYaAbierto(err)
       if (recuperado) { setTurno(recuperado); setStep('venta'); return }
-      toastErrorConReporte(mensajeErrorPos(err) || 'Error al abrir turno')
+      toastErrorConReporte(mensajeValidacionPos(err, t) || 'Error al abrir turno')
     } finally {
       setSaving(false)
     }
@@ -245,7 +248,7 @@ export function useAdminPOS() {
       showToast('Venta registrada', 'success')
     } catch (err: unknown) {
       if (esTurnoRequeridoPos(err)) { showToast(mensajeErrorPos(err), 'error'); volverAApertura(); return }
-      toastErrorConReporte(mensajeErrorPos(err, 'Error al procesar la venta'))
+      toastErrorConReporte(mensajeValidacionPos(err, t, 'Error al procesar la venta'))
     } finally {
       setLoadingVenta(false)
     }
@@ -277,7 +280,7 @@ export function useAdminPOS() {
       setStep('qr')
     } catch (err: unknown) {
       if (esTurnoRequeridoPos(err)) { showToast(mensajeErrorPos(err), 'error'); volverAApertura(); return }
-      toastErrorConReporte(mensajeErrorPos(err, 'Error al generar QR'))
+      toastErrorConReporte(mensajeValidacionPos(err, t, 'Error al generar QR'))
     } finally {
       setLoadingVenta(false)
     }

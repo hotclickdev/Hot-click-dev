@@ -207,10 +207,9 @@ export function esRutaTenantOpsParaAdmin(pathname: string): boolean {
   )
 }
 
-/** Carga masiva / importar CSV: el ADMIN elige el negocio destino, no opera tienda propia. */
+/** Importar CSV: el ADMIN elige el negocio destino, no opera tienda propia. */
 function esAltaCatalogoParaAdmin(pathname: string): boolean {
-  return pathname.startsWith('/admin/productos/carga-masiva')
-    || pathname.startsWith('/admin/productos/importar')
+  return pathname.startsWith('/admin/productos/importar')
 }
 
 /** Captura y paquetes de digitalización: ops de plataforma, no tienda propia. */
