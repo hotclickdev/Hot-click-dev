@@ -73,6 +73,22 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
         Long getEmpresaId();
     }
 
+    /** Claves (SKU / código de barras) ya usadas por el negocio, para deduplicar importaciones masivas. Incluye archivados. */
+    @Query("SELECT p.id AS id, p.sku AS sku, p.barcode AS barcode, p.estado AS estado FROM Producto p "
+         + "WHERE p.empresa.id = :empresaId AND p.sku IN :skus")
+    List<ClaveProducto> findClavesPorSkus(@Param("empresaId") Long empresaId, @Param("skus") java.util.Collection<String> skus);
+
+    @Query("SELECT p.id AS id, p.sku AS sku, p.barcode AS barcode, p.estado AS estado FROM Producto p "
+         + "WHERE p.empresa.id = :empresaId AND p.barcode IN :barcodes")
+    List<ClaveProducto> findClavesPorBarcodes(@Param("empresaId") Long empresaId, @Param("barcodes") java.util.Collection<String> barcodes);
+
+    interface ClaveProducto {
+        Long getId();
+        String getSku();
+        String getBarcode();
+        Integer getEstado();
+    }
+
     Optional<Producto> findByBarcode(String barcode);
 
     @Query("SELECT p FROM Producto p WHERE p.empresa.id = :empresaId AND p.barcode = :barcode AND p.estado = 1")
