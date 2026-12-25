@@ -4,9 +4,9 @@ name: Security — Trivy (imagen Docker)
 # y la escanea con Trivy: CVE de paquetes del sistema (alpine, Chromium, ffmpeg),
 # del JRE y de las dependencias Java dentro del jar.
 # - Severidad HIGH y CRITICAL.
-# - Solo reporta, no bloquea (exit-code 0). El resumen va al "Job summary",
-#   el SARIF a Security → Code scanning (categoría trivy-imagen) y los reportes
-#   como artefacto.
+# - Solo reporta, no bloquea (exit-code 0). El detalle va únicamente a
+#   Security → Code scanning (SARIF, categoría trivy-imagen). El repo es público:
+#   en el "Job summary" solo van conteos y el listado de CVE no se sube como artefacto.
 # - También revisa la configuración del Dockerfile (trivy config) y deja el SBOM
 #   CycloneDX de la imagen como artefacto.
 # - El binario de Trivy se descarga del release oficial y se verifica por sha256
@@ -68,16 +68,13 @@ jobs:
             --severity HIGH,CRITICAL --exit-code 0 \
             --format sarif --output trivy-imagen.sarif "$IMAGE"
 
-      - name: Escanear imagen (tabla y JSON)
+      - name: Contar hallazgos (solo totales en el resumen)
         run: |
           set -euo pipefail
           # La base ya quedó en caché del paso anterior.
           trivy image --quiet --skip-db-update --skip-java-db-update \
             --severity HIGH,CRITICAL --exit-code 0 \
             --format json --output trivy-imagen.json "$IMAGE"
-          trivy image --quiet --skip-db-update --skip-java-db-update \
-            --severity HIGH,CRITICAL --exit-code 0 \
-            --format table --output trivy-imagen.txt "$IMAGE"
           total=$(jq '[.Results[]?.Vulnerabilities[]?] | length' trivy-imagen.json)
           crit=$(jq '[.Results[]?.Vulnerabilities[]? | select(.Severity=="CRITICAL")] | length' trivy-imagen.json)
           confix=$(jq '[.Results[]?.Vulnerabilities[]? | select((.FixedVersion // "") != "")] | length' trivy-imagen.json)
@@ -88,12 +85,7 @@ jobs:
             echo "|---|---|---|"
             echo "| ${total} | ${crit} | ${confix} |"
             echo ""
-            echo "<details><summary>Detalle (tabla de Trivy)</summary>"
-            echo ""
-            echo '```'
-            head -c 60000 trivy-imagen.txt
-            echo '```'
-            echo "</details>"
+            echo "Detalle: Security → Code scanning, categoría trivy-imagen."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Revisar configuración del Dockerfile
@@ -128,9 +120,6 @@ jobs:
         with:
           name: trivy-imagen-${{ github.run_number }}
           path: |
-            trivy-imagen.sarif
-            trivy-imagen.json
-            trivy-imagen.txt
             trivy-dockerfile.txt
             sbom-imagen.cdx.json
           if-no-files-found: ignore
