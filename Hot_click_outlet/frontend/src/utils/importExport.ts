@@ -5,6 +5,20 @@ type FilaExport = Record<string, unknown>
 
 // ─── EXPORT ──────────────────────────────────────────────────────────────────
 
+const INICIO_FORMULA = /^[=+\-@\t\r]/
+const NUMERO_LITERAL = /^[-+]?\d+(\.\d+)?$/
+
+/**
+ * Neutraliza inyección de fórmulas (CSV injection, OWASP): un texto que empieza con
+ * = + - @ tab o CR se antepone con comilla simple para que Excel/Sheets lo trate como texto.
+ * Los números (tipo number) y los textos puramente numéricos (p. ej. "-5.5") no se tocan.
+ */
+export function neutralizarFormula(v: unknown): unknown {
+  if (typeof v !== 'string') return v
+  if (!INICIO_FORMULA.test(v) || NUMERO_LITERAL.test(v)) return v
+  return `'${v}`
+}
+
 /**
  * Descarga datos como archivo CSV.
  */
@@ -13,7 +27,7 @@ export function exportCSV(rows: FilaExport[], filename: string, columns?: string
   const cols = columns ?? Object.keys(rows[0])
   const escape = (v: unknown) => {
     if (v == null) return ''
-    const s = String(v)
+    const s = String(neutralizarFormula(v))
     return s.includes(',') || s.includes('"') || s.includes('\n')
       ? `"${s.replaceAll('"', '""')}"`
       : s
@@ -37,7 +51,7 @@ export function exportExcel(
   const cols = columns ?? Object.keys(rows[0])
   const data  = rows.map((r) => {
     const obj: FilaExport = {}
-    cols.forEach((c) => { obj[c] = r[c] ?? '' })
+    cols.forEach((c) => { obj[c] = neutralizarFormula(r[c] ?? '') })
     return obj
   })
   const ws = XLSX.utils.json_to_sheet(data, { header: cols })

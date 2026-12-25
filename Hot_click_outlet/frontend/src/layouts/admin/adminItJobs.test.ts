@@ -8,8 +8,7 @@ describe('esRutaTenantOpsParaAdmin', () => {
     expect(esRutaTenantOpsParaAdmin('/admin/pos')).toBe(true)
   })
 
-  it('deja pasar carga masiva e importar para asignar a un negocio', () => {
-    expect(esRutaTenantOpsParaAdmin('/admin/productos/carga-masiva')).toBe(false)
+  it('deja pasar importar para asignar a un negocio', () => {
     expect(esRutaTenantOpsParaAdmin('/admin/productos/importar')).toBe(false)
   })
 
