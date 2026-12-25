@@ -111,6 +111,8 @@ class StockEdicionProductoTest extends BaseIntegrationTest {
         Long id = p.getId();
         int n = ventas + ediciones;
 
+        // Errores de los hilos: ninguno es esperado (el lock de fila serializa venta y edicion, sin negativos).
+        List<Throwable> errores = new CopyOnWriteArrayList<>();
         CountDownLatch start = new CountDownLatch(1);
         CountDownLatch done = new CountDownLatch(n);
         AtomicInteger ventasOk = new AtomicInteger();
@@ -121,7 +123,8 @@ class StockEdicionProductoTest extends BaseIntegrationTest {
                     start.await();
                     venderUno(id);
                     ventasOk.incrementAndGet();
-                } catch (Exception ignored) {
+                } catch (Exception e) {
+                    errores.add(e);
                 } finally { done.countDown(); }
             });
         }
@@ -134,7 +137,8 @@ class StockEdicionProductoTest extends BaseIntegrationTest {
                     dto.setPrecioVenta(11000 + k);
                     dto.setStockActual(inicial); // stock viejo del formulario
                     productoService.actualizarProducto(id, dto, adminUser.getCorreo());
-                } catch (Exception ignored) {
+                } catch (Exception e) {
+                    errores.add(e);
                 } finally { done.countDown(); }
             });
         }
@@ -142,6 +146,7 @@ class StockEdicionProductoTest extends BaseIntegrationTest {
         assertThat(done.await(30, TimeUnit.SECONDS)).isTrue();
         pool.shutdownNow();
 
+        assertThat(errores).as("ningun hilo debe fallar").isEmpty();
         Producto fin = productoRepository.findById(id).orElseThrow();
         assertThat(ventasOk.get()).isGreaterThan(0);
         assertThat(fin.getStockActual())
@@ -241,6 +246,8 @@ class StockEdicionProductoTest extends BaseIntegrationTest {
         Long id = p.getId();
         int n = ventas + ediciones;
 
+        // Errores de los hilos: ninguno es esperado (el lock de fila serializa venta y edicion, sin negativos).
+        List<Throwable> errores = new CopyOnWriteArrayList<>();
         CountDownLatch start = new CountDownLatch(1);
         CountDownLatch done = new CountDownLatch(n);
         AtomicInteger ventasOk = new AtomicInteger();
@@ -249,7 +256,7 @@ class StockEdicionProductoTest extends BaseIntegrationTest {
         for (int i = 0; i < ventas; i++) {
             pool.submit(() -> {
                 try { start.await(); venderUno(id); ventasOk.incrementAndGet(); }
-                catch (Exception ignored) { } finally { done.countDown(); }
+                catch (Exception e) { errores.add(e); } finally { done.countDown(); }
             });
         }
         for (int i = 0; i < ediciones; i++) {
@@ -262,13 +269,14 @@ class StockEdicionProductoTest extends BaseIntegrationTest {
                     dto.setStockActual(inicial + 2);
                     productoService.actualizarProducto(id, dto, adminUser.getCorreo());
                     edicionesOk.incrementAndGet();
-                } catch (Exception ignored) { } finally { done.countDown(); }
+                } catch (Exception e) { errores.add(e); } finally { done.countDown(); }
             });
         }
         start.countDown();
         assertThat(done.await(40, TimeUnit.SECONDS)).isTrue();
         pool.shutdownNow();
 
+        assertThat(errores).as("ningun hilo debe fallar").isEmpty();
         Producto fin = productoRepository.findById(id).orElseThrow();
         assertThat(fin.getStockActual())
             .as("stock = inicial + 2*ediciones - ventas (ninguna venta pisada)")
