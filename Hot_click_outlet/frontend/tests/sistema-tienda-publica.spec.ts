@@ -46,6 +46,10 @@ async function sesionDueño(page: Page, { estadoEmpresa, visibilidadPublica }: {
   await page.addInitScript((auth: unknown) => {
     localStorage.setItem('hotclick-auth', JSON.stringify(auth))
     localStorage.setItem('hc-admin-tour-v4-done', '1')
+    // La bienvenida de la guía tapa la pantalla la primera vez.
+    localStorage.setItem('hc-mm-v1-off', '1')
+    localStorage.setItem('hc-mm-v1-welcome-done', '1')
+    localStorage.setItem('hc-mm-v1-welcome-seller-done', '1')
     localStorage.setItem('hotclick-setup-dismissed', '1')
     localStorage.setItem('hotclick-cookie-consent', JSON.stringify({
       analytics: false,
