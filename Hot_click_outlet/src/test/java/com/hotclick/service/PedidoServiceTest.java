@@ -389,6 +389,71 @@ class PedidoServiceTest {
         assertThat(pedido.getUrlTracking()).endsWith("?codigo=RR123456789CR");
     }
 
+    @Test
+    @DisplayName("N-021: procesarEnvio rechaza una guía con formato inválido, sin tocar el pedido ni armar el enlace")
+    void procesarEnvio_rechazaGuiaInvalida() {
+        assertThatThrownBy(() -> service.procesarEnvio(1L, "hola que tal", null))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("guía no válido");
+        verify(pedidoRepository, never()).save(any());
+        verify(notificacionEmailService, never()).enviarNotificacionGuia(any());
+    }
+
+    @Test
+    @DisplayName("N-021: procesarEnvio normaliza la guía y arma el enlace de rastreo con ella")
+    void procesarEnvio_guiaValidaArmaEnlace() {
+        Pedido pedido = buildPedido(Constants.PEDIDO_PAGADO);
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.save(any())).thenReturn(pedido);
+
+        service.procesarEnvio(1L, " rr123456789cr ", null);
+
+        assertThat(pedido.getNumeroGuia()).isEqualTo("RR123456789CR");
+        assertThat(pedido.getUrlTracking()).endsWith("?codigo=RR123456789CR");
+    }
+
+    @Test
+    @DisplayName("N-030: asignarGuia a un retiro en tienda se rechaza sin guardar ni notificar")
+    void asignarGuia_retiroEnTiendaSeRechaza() {
+        Pedido pedido = buildPedido(Constants.PEDIDO_PAGADO);
+        pedido.setMetodoEnvio(Constants.ENVIO_RETIRO);
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+
+        assertThatThrownBy(() -> service.asignarGuia(1L, "RR123456789CR"))
+            .isInstanceOf(PedidoNoDespachableException.class)
+            .hasMessage(PedidoService.MENSAJE_RETIRO_SIN_GUIA);
+        assertThat(pedido.getNumeroGuia()).isNull();
+        assertThat(pedido.getEstadoPedido()).isEqualTo(Constants.PEDIDO_PAGADO);
+        verify(pedidoRepository, never()).save(any());
+        verify(notificacionEmailService, never()).enviarNotificacionGuia(any());
+    }
+
+    @Test
+    @DisplayName("N-030: procesarEnvio a un pedido RETIRO se rechaza sin guardar ni notificar")
+    void procesarEnvio_retiroSeRechaza() {
+        Pedido pedido = buildPedido(Constants.PEDIDO_PAGADO);
+        pedido.setMetodoEnvio("retiro");
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+
+        assertThatThrownBy(() -> service.procesarEnvio(1L, "RR123456789CR", null))
+            .isInstanceOf(PedidoNoDespachableException.class);
+        verify(pedidoRepository, never()).save(any());
+        verify(notificacionEmailService, never()).enviarNotificacionGuia(any());
+    }
+
+    @Test
+    @DisplayName("N-030: un envío a domicilio sí recibe guía")
+    void asignarGuia_domicilioSigueFuncionando() {
+        Pedido pedido = buildPedido(Constants.PEDIDO_PAGADO);
+        pedido.setMetodoEnvio("DOMICILIO");
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.save(any())).thenReturn(pedido);
+
+        service.asignarGuia(1L, "RR123456789CR");
+
+        verify(notificacionEmailService).enviarNotificacionGuia(any(Pedido.class));
+    }
+
     // ── listarPorUsuario ──────────────────────────────────────────────────────
 
     @Test
