@@ -148,6 +148,7 @@ sudo install -m 644 /opt/hotclick/app/scripts/backup/respaldo-drive.cron.example
 ```
 
 Requisitos: `age`, `rclone` (1.60 o más nuevo), `curl`, `git`, `docker`. Espacio libre local: al menos 1 GB más dos dumps.
+El script se niega a cargar `/etc/hotclick/respaldo-drive.env` si no es de root con permisos `600` (o `400`). El token de Telegram y la URL de healthchecks se le pasan a `curl` por la entrada estándar, no como argumentos, para que no se vean con `ps`.
 
 Correr una capa suelta: `sudo /opt/hotclick/bin/respaldo-drive.sh bd|config|archivos|secretos|codigo`.
 Después de cambiar el `.env` de la app: `sudo /opt/hotclick/bin/respaldo-drive.sh secretos`.
@@ -165,7 +166,7 @@ bash scripts/backup/prueba-restauracion-local.sh \
   --identidad <archivo-con-la-llave-de-respaldos>
 ```
 
-Crea un clúster nuevo solo en `127.0.0.1`, restaura, compara conteos y versión de Flyway con el manifiesto, mide el tiempo y lo borra. Deja un informe sin datos personales. El Postgres de la PC tiene que ser **de la misma versión mayor que producción (18) o más nuevo** y tener la extensión `vector`; si no, el script lo avisa. Para restaurar en un servidor nuevo, ver `docs/infra/recuperacion-desastres.md`.
+Crea un clúster nuevo solo en `127.0.0.1`, restaura, compara conteos y versión de Flyway con el manifiesto, mide el tiempo y lo borra. Deja un informe sin datos personales en la carpeta temporal del usuario (o en `--informe-dir`; se niega a escribirlo dentro de un repo git). Necesita `initdb`, `pg_ctl`, `pg_restore` y `psql`: en el PATH o en la carpeta indicada por `PG_BIN`. El Postgres de la PC tiene que ser **de la misma versión mayor que producción (18) o más nuevo** y tener la extensión `vector`; si no, el script lo avisa. Para restaurar en un servidor nuevo, ver `docs/infra/recuperacion-desastres.md`.
 
 **Archivos.** Con el `rclone.conf` del dueño (remoto `hccifrado` con la misma contraseña y sal):
 ```bash
@@ -196,12 +197,15 @@ El script se niega a subir si el remoto no es de tipo crypt. Para programarlo: P
 
 | Riesgo | Cómo se cubre |
 |---|---|
-| Alguien entra al servidor y usa el token de Drive para **borrar** los respaldos | rclone manda lo borrado a la **papelera de Drive** (30 días). Además: una vez al mes bajá el último mensual a un disco externo (copia fuera de línea). |
+| Alguien entra al servidor y usa el token de Drive para **borrar** los respaldos | **Hoy no está cubierto del todo.** La papelera de Drive (30 días) sirve para errores propios, pero no frena a un intruso: con el mismo token puede vaciarla o borrar para siempre. Control principal: **una vez al mes bajá el último mensual a un disco externo** que quede desconectado (copia fuera de línea). Mejora recomendada: un **segundo destino con bloqueo de objetos** (Backblaze B2 con «Object Lock» o R2 con regla de retención), donde ni el propio servidor pueda borrar antes de N días. |
 | Se pierde la llave privada age | Dos copias: gestor de contraseñas + USB/papel en otro lugar. Probar la restauración cada mes confirma que la llave sirve. |
 | Se roba la cuenta de Google | Verificación en dos pasos obligatoria. Aun así, los archivos están cifrados. |
 | Google cambia el acceso o vence el token | healthchecks avisa la primera noche que falle. App OAuth publicada «En producción» (paso 3.2). |
 | Datos personales fuera del servidor (Ley 8968) | Salen cifrados y Google no tiene la llave. Igual es una transferencia a un proveedor: **decisión del dueño** y conviene mencionarla en la política de privacidad (consultar con el abogado). |
 | RPO de 24 h | Suficiente hoy. Bajarlo a minutos requiere archivar WAL (`wal-g`/`pgBackRest`) a un almacenamiento S3; queda para la etapa siguiente. |
+| Un valor secreto escrito dentro de un archivo de configuración (por ejemplo `Environment=CLAVE=...` en un unit de systemd, o en el crontab) | **Deuda.** La capa de configuración excluye por nombre de archivo, no por contenido; ese valor quedaría cifrado con la llave de respaldos (la que se puede prestar). Regla: los secretos viven solo en el `.env`; los units y el cron usan `EnvironmentFile=` o leen el `.env`. Pendiente: un chequeo que avise si encuentra `PASSWORD=`, `SECRET=` o `TOKEN=` con valor en lo empaquetado. |
+| La prueba de restauración con un dump real deja datos en la PC | El clúster es solo de `127.0.0.1`, pero con `--auth=trust` mientras dura la prueba. Con un dump real: no usar `--conservar` salvo para diagnosticar (y borrar la carpeta al terminar), no correrlo en una PC compartida ni dentro de un clon del repo. **Deuda:** clave de un solo uso (`scram-sha-256`) en el clúster de prueba. |
+| Un origen de archivos mal configurado aparece vacío y la copia mueve todo a `versiones` | `--max-delete` (500 por corrida y bucket, `RESPALDO_ARCHIVOS_MAX_BORRADOS`): si se pasa, la corrida falla y avisa en vez de seguir. |
 
 ## 8. Alternativas a Drive (si algún día se cambia)
 
@@ -219,3 +223,4 @@ Si se usa uno de estos **además** de Drive, se tienen dos destinos distintos (l
 - Restauración: OK en 11–17 s, conteos y Flyway iguales al manifiesto. Llave equivocada, archivo alterado y manifiesto que no cuadra: falla, como debe.
 - Falla forzada de `pg_dump`: no deja archivos a medias y manda el latido `/fail`.
 - `bash -n` y `shellcheck` sin observaciones.
+- Tras la revisión de seguridad (UNIR CON ARREGLOS): permisos del `.env` de respaldos, secretos por stdin en `curl`, `--max-delete`, retenciones mínimas de 1, informe de la prueba fuera del repo e ignorado por git, sin rutas de usuario por defecto.

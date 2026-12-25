@@ -33,6 +33,11 @@ umask 077
 
 ENV_FILE="${RESPALDO_ENV_FILE:-/etc/hotclick/respaldo-drive.env}"
 if [[ -r "$ENV_FILE" ]]; then
+  # Solo se carga si es del usuario que corre el script (root en el servidor) y nadie más
+  # puede leerlo ni escribirlo (600 o 400).
+  _perm="$(stat -c '%u %a' "$ENV_FILE")"
+  [[ "$_perm" == "$(id -u) 600" || "$_perm" == "$(id -u) 400" ]] \
+    || { echo "respaldo: ERROR: $ENV_FILE debe ser del usuario que corre el respaldo y tener permisos 600" >&2; exit 1; }
   set -a
   # shellcheck disable=SC1090
   . "$ENV_FILE"
@@ -63,6 +68,7 @@ PSQL_CMD="${RESPALDO_PSQL_CMD:-docker exec -i $PG_CONTENEDOR sh -c 'psql -X -q -
 TABLAS_CLAVE="${RESPALDO_TABLAS_CLAVE:-hot_click_usuario_tb hot_click_empresa_tb hot_click_producto_tb hot_click_pedido_tb hot_click_pedido_item_tb hot_click_pago_tb hot_click_comprobante_fiscal_tb flyway_schema_history}"
 ARCHIVOS_ORIGENES="${RESPALDO_ARCHIVOS_ORIGENES:-}"               # "hcs3:bucket-publico hcs3:bucket-privado"
 ARCHIVOS_VERSIONES_DIAS="${RESPALDO_ARCHIVOS_VERSIONES_DIAS:-90}"
+ARCHIVOS_MAX_BORRADOS="${RESPALDO_ARCHIVOS_MAX_BORRADOS:-500}"    # tope de borrados por corrida y bucket
 CONFIG_RUTAS="${RESPALDO_CONFIG_RUTAS:-/opt/hotclick/docker-compose.pgvector.yml /opt/hotclick/app/Hot_click_outlet/docker-compose.lightsail.yml /opt/hotclick/bin /etc/nginx /etc/cron.d /etc/systemd/system}"
 ENV_APP="${RESPALDO_ENV_APP:-/opt/hotclick/app/Hot_click_outlet/.env}"
 SECRETOS_RUTAS="${RESPALDO_SECRETOS_RUTAS:-$ENV_APP}"
@@ -101,13 +107,16 @@ trap limpiar EXIT
 alertar() {  # Telegram opcional; nunca imprime el token.
   local msg="$1"
   [[ -n "${TELEGRAM_BOT_TOKEN:-}" && -n "${TELEGRAM_CHAT_ID:-}" ]] || return 0
-  curl -fsS -m 15 -o /dev/null "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
-    --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" --data-urlencode "text=${msg}" 2>/dev/null || true
+  # La URL (con el token) va por stdin con -K -, no como argumento: así no aparece en `ps`.
+  printf 'url = "https://api.telegram.org/bot%s/sendMessage"\n' "$TELEGRAM_BOT_TOKEN" \
+    | curl -fsS -m 15 -o /dev/null -K - \
+      --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" --data-urlencode "text=${msg}" 2>/dev/null || true
 }
 
 latido() {  # $1 = url base, $2 = "" | "/start" | "/fail". Nunca se registra la URL.
   [[ -n "$1" ]] || return 0
-  curl -fsS -m 10 --retry 3 -o /dev/null "${1}${2}" 2>/dev/null || log "aviso: no se pudo enviar el latido${2}"
+  printf 'url = "%s%s"\n' "$1" "$2" | curl -fsS -m 10 --retry 3 -o /dev/null -K - 2>/dev/null \
+    || log "aviso: no se pudo enviar el latido${2}"
 }
 
 requiere() { local c; for c in "$@"; do command -v "$c" >/dev/null || die "falta el comando '$c'"; done; }
@@ -121,6 +130,10 @@ preparar() {
   validar_recipient RESPALDO_AGE_RECIPIENT "$AGE_R"
   [[ "$LOCAL_KEEP" =~ ^[1-9][0-9]*$ && "$DIARIOS" =~ ^[1-9][0-9]*$ && "$SEMANALES" =~ ^[0-9]+$ && "$MENSUALES" =~ ^[0-9]+$ ]] \
     || die "las cantidades de rotación deben ser enteros"
+  # Con 0 se borraría hasta la copia recién subida.
+  [[ "$SECRETOS_KEEP" =~ ^[1-9][0-9]*$ && "$CODIGO_KEEP" =~ ^[1-9][0-9]*$ && "$IMAGEN_KEEP" =~ ^[1-9][0-9]*$ ]] \
+    || die "RESPALDO_SECRETOS_KEEP, RESPALDO_CODIGO_KEEP y RESPALDO_IMAGEN_KEEP deben ser 1 o más"
+  [[ "$ARCHIVOS_MAX_BORRADOS" =~ ^[0-9]+$ ]] || die "RESPALDO_ARCHIVOS_MAX_BORRADOS debe ser un entero"
   [[ -r "$RCLONE_CONFIG" ]] || die "no se puede leer RCLONE_CONFIG (lo crea el dueño, ver docs/infra/respaldo-drive.md)"
   mkdir -p "$DIR_LOCAL"; chmod 700 "$DIR_LOCAL"
   TMP="$(mktemp -d)"; chmod 700 "$TMP"; : >"$TMP/.respaldo-drive-tmp"
@@ -297,10 +310,13 @@ capa_archivos() {
     nombre="$(echo "${origen#*:}" | tr '/:' '__')"
     [[ "$nombre" =~ ^[A-Za-z0-9._-]+$ ]] || die "archivos: origen con nombre raro"
     # sync con --backup-dir: lo borrado o reemplazado en el origen se MUEVE a versiones/<fecha>, no se pierde.
+    # --max-delete: si el origen aparece vacío o casi (remoto mal configurado, bucket
+    # equivocado), se detiene en vez de mover todo a versiones; falla y avisa.
     rclone sync "${RCLONE_FLAGS[@]}" --fast-list --transfers 4 --checkers 8 \
+      --max-delete "$ARCHIVOS_MAX_BORRADOS" \
       "$origen" "${REMOTO_CIFRADO}actual/$nombre" \
       --backup-dir "${REMOTO_CIFRADO}versiones/$HOY/$nombre" \
-      || die "archivos: falló la copia de $nombre"
+      || die "archivos: falló la copia de $nombre (o superó $ARCHIVOS_MAX_BORRADOS borrados: revisar el origen; para un borrado masivo legítimo, subir RESPALDO_ARCHIVOS_MAX_BORRADOS una vez)"
     log "archivos: $nombre sincronizado ($(rclone size --json "${REMOTO_CIFRADO}actual/$nombre" 2>/dev/null | grep -o '"count":[0-9]*' | cut -d: -f2) objetos)"
   done
   # Retención de versiones por fecha de carpeta (no por fecha del archivo).

@@ -71,3 +71,6 @@ Hot_click_outlet/.local-migrations/
 
 # Informes sensibles de los agentes (repo publico)
 reportes-privados/
+
+# Informes de la prueba de restauración (scripts/backup/prueba-restauracion-local.sh)
+prueba-restauracion-*.txt

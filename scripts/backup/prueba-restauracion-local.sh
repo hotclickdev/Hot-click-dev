@@ -11,22 +11,30 @@
 #   prueba-restauracion-local.sh --archivo <hotclick-bd-*.dump.age | *.dump>
 #       [--identidad <archivo de llave age privada>]   # obligatorio si el dump es .age
 #       [--manifiesto <hotclick-bd-*.manifest.json.age | .json>]
-#       [--conservar]                                  # no borra el clúster (para inspeccionar)
+#       [--informe-dir <carpeta>]                      # dónde dejar el informe (def. carpeta temporal)
+#       [--conservar]                                  # no borra el clúster (solo para diagnosticar;
+#                                                      # con un dump real, borralo apenas termines)
 #
 # Variables:
-#   PG_BIN     carpeta con initdb, pg_ctl, pg_restore, psql
-#              (def. Herramientas/PostgresLocal/env/Library/bin en la PC del dueño)
+#   PG_BIN     carpeta con initdb, pg_ctl, pg_restore, psql. Si no se da, se buscan en el PATH.
 #   PRUEBA_PUERTO  (def. 55432)
 #   TABLAS_CLAVE   lista separada por espacios (igual que el servidor)
 #
 # La llave privada se lee del archivo indicado y nunca se copia ni se imprime.
 # El dump descifrado nunca se escribe a disco: age -d | pg_restore en tubería.
 # Resultado: imprime OK/FALLA, el tiempo total (para medir el RTO) y deja un
-# informe sin datos personales en la carpeta actual.
+# informe sin datos personales FUERA del repo (carpeta temporal o --informe-dir).
+# Con un dump real: no correrlo en una PC compartida ni dentro de un clon del repo.
 set -euo pipefail
 umask 077
 
-PG_BIN="${PG_BIN:-/c/Users/pmdan/Desktop/General/Trabajos-Negocios/Herramientas/PostgresLocal/env/Library/bin}"
+PG_BIN="${PG_BIN:-}"
+if [[ -z "$PG_BIN" ]]; then
+  _pr="$(command -v pg_restore || true)"
+  [[ -n "$_pr" ]] || { echo "prueba: FALLA: definí PG_BIN (carpeta de initdb/pg_ctl/pg_restore/psql) o ponelos en el PATH" >&2; exit 1; }
+  PG_BIN="$(dirname "$_pr")"
+fi
+INFORME_DIR="${PRUEBA_INFORME_DIR:-${TMPDIR:-${TEMP:-/tmp}}}"
 PUERTO="${PRUEBA_PUERTO:-55432}"
 TABLAS_CLAVE="${TABLAS_CLAVE:-hot_click_usuario_tb hot_click_empresa_tb hot_click_producto_tb hot_click_pedido_tb hot_click_pedido_item_tb hot_click_pago_tb hot_click_comprobante_fiscal_tb flyway_schema_history}"
 ARCHIVO=""; IDENTIDAD=""; MANIF=""; CONSERVAR=0
@@ -39,11 +47,16 @@ while [[ $# -gt 0 ]]; do
     --archivo) ARCHIVO="${2:-}"; shift 2;;
     --identidad) IDENTIDAD="${2:-}"; shift 2;;
     --manifiesto) MANIF="${2:-}"; shift 2;;
+    --informe-dir) INFORME_DIR="${2:-}"; shift 2;;
     --conservar) CONSERVAR=1; shift;;
     *) die "argumento desconocido: $1";;
   esac
 done
 [[ -r "$ARCHIVO" ]] || die "uso: --archivo <dump> [--identidad <llave>] [--manifiesto <json>]"
+[[ -d "$INFORME_DIR" && -w "$INFORME_DIR" ]] || die "no se puede escribir en la carpeta del informe"
+if git -C "$INFORME_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  die "la carpeta del informe está dentro de un repo git; usá otra con --informe-dir"
+fi
 if ! [[ "$PUERTO" =~ ^[0-9]+$ ]] || (( PUERTO <= 1024 )); then die "PRUEBA_PUERTO inválido"; fi
 
 ext() { [[ -x "$PG_BIN/$1" || -x "$PG_BIN/$1.exe" ]] || die "no encuentro $1 en PG_BIN"; }
@@ -153,7 +166,7 @@ if [[ -n "$MANIF" ]]; then
 fi
 
 FIN=$(date +%s); DUR=$(( FIN - INICIO ))
-INFORME="prueba-restauracion-$(date +%Y%m%d-%H%M%S).txt"
+INFORME="$INFORME_DIR/prueba-restauracion-$(date +%Y%m%d-%H%M%S).txt"
 {
   echo "Prueba de restauración HotClick — $(date '+%F %T')"
   echo "archivo: $(basename "$ARCHIVO") ($(wc -c <"$ARCHIVO") bytes, cifrado=$cifrado)"

@@ -77,7 +77,7 @@ No es un desastre de datos. Avisar a los negocios, dejar activos los métodos qu
 
 ## Simulacros
 
-- **Mensual:** prueba de restauración de la base en la PC con el último dump de Drive (`prueba-restauracion-local.sh`) + muestra de archivos. 20 minutos.
+- **Mensual:** prueba de restauración de la base en la PC con el último dump de Drive (`prueba-restauracion-local.sh`) + muestra de archivos. 20 minutos. Ese mismo día, copiar el último juego `bd/mensual` (y `config`) a un disco externo que después se desconecta: es la única copia que un intruso con el token de Drive no puede borrar.
 - **Trimestral:** escenario C completo en una VM temporal (gratis en la capa Always Free o borrada el mismo día), con cronómetro. Nada de datos de producción fuera de esa VM temporal; se borra al terminar.
 
 ### Registro de simulacros
