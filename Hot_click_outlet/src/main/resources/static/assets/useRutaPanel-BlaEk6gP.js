@@ -1,1 +1,0 @@
-import{f as e}from"./api-D2iFwU31.js";import{u as t}from"./planPaths-u1KsMm-1.js";import{t as n}from"./tenantStore-CLmt2j-7.js";function r(){return t(e(e=>e.userRole),n(e=>e.planNombre))}export{r as t};
