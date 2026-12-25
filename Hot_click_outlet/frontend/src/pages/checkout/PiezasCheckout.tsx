@@ -126,6 +126,8 @@ type CampoTextoProps = {
   tipo?: string
   autoComplete?: string
   inputMode?: 'text' | 'tel' | 'email' | 'numeric'
+  /** Tecla de acción del teclado móvil («siguiente» entre campos, «listo» en el último). */
+  enterKeyHint?: 'next' | 'done'
   maxLength?: number
   placeholder?: string
   /** Dato fijo de la cuenta: se ve pero no se edita. */
@@ -133,7 +135,7 @@ type CampoTextoProps = {
 }
 
 /** Campo de texto: con ícono en móvil, sin ícono en escritorio (Figma `28:1112`, `30:2410`). */
-export function CampoTexto({ id, describedBy, valor, onCambiar, onBlur, icono, escritorio, error, tipo = 'text', autoComplete, inputMode, maxLength, placeholder, soloLectura }: CampoTextoProps) {
+export function CampoTexto({ id, describedBy, valor, onCambiar, onBlur, icono, escritorio, error, tipo = 'text', autoComplete, inputMode, enterKeyHint, maxLength, placeholder, soloLectura }: CampoTextoProps) {
   return (
     <div className={`${claseCaja(escritorio, Boolean(error))} ${soloLectura ? '!bg-hc-n-50' : ''}`}>
       {icono && !escritorio && <IconoFigma src={icono} size={18} className="text-hc-n-500" />}
@@ -147,6 +149,7 @@ export function CampoTexto({ id, describedBy, valor, onCambiar, onBlur, icono, e
         aria-describedby={describedBy}
         autoComplete={autoComplete}
         inputMode={inputMode}
+        enterKeyHint={enterKeyHint}
         maxLength={maxLength}
         placeholder={placeholder}
         readOnly={soloLectura}
@@ -167,16 +170,18 @@ type CampoSelectorProps = {
   escritorio: boolean
   error?: boolean
   deshabilitado?: boolean
+  autoComplete?: string
 }
 
 /** Selector nativo con el chevron del Figma (`29:1324`). */
-export function CampoSelector({ id, describedBy, valor, opciones, placeholder, onCambiar, onBlur, escritorio, error, deshabilitado }: CampoSelectorProps) {
+export function CampoSelector({ id, describedBy, valor, opciones, placeholder, onCambiar, onBlur, escritorio, error, deshabilitado, autoComplete }: CampoSelectorProps) {
   return (
     <div className={`relative ${claseCaja(escritorio, Boolean(error))}`}>
       <select
         id={id}
         value={valor}
         disabled={deshabilitado}
+        autoComplete={autoComplete}
         onChange={(e) => onCambiar(e.target.value)}
         onBlur={onBlur}
         aria-invalid={error || undefined}

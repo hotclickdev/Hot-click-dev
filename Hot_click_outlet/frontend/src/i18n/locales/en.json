@@ -674,6 +674,9 @@
     "verCategoriaCompleta": "View full category"
   },
   "product": {
+    "comprarAhoraPrecio": "Buy now · {{precio}}",
+    "elegirTalla": "Choose your size before buying.",
+    "pedidoPrevio": "You already had {{cantidad}} in your order. Everything goes together in this payment.",
     "addToCart": "Add to order",
     "buyNow": "Buy now",
     "outOfStock": "Out of stock",
@@ -5078,6 +5081,13 @@
     }
   },
   "pedidoDetalle": {
+    "volverAComprar": "Buy again",
+    "recompraRevisando": "Checking availability…",
+    "recompraOk": "We added what is still available to your order ({{cantidad}}).",
+    "recompraNada": "None of these products can be bought again from here.",
+    "recompraOmitidos": "Not added: {{lista}}. They are no longer available or need you to choose a size or options on their page.",
+    "recompraError": "We could not check availability. Please try again.",
+    "verProducto": "View {{nombre}}",
     "titulo": "Order {{numero}}",
     "noEncontrado": "We could not find that order in your account.",
     "mensajeWhatsapp": "Hi, I am asking about order {{numero}} from {{tienda}}",
