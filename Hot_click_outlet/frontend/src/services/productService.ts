@@ -78,6 +78,7 @@ export function denormalizeProduct(form: ProductoForm) {
     precioCompra: Number(form.precioCompra) || 0,
     precioVenta: Number(form.precioVenta || form.precio) || 0,
     stockActual: Number(form.stock) || 0,
+    ...(form.stockBase != null && form.stockBase !== '' ? { stockBase: Number(form.stockBase) || 0 } : {}),
     condicion: form.condicion ?? 'NUEVO',
     categoriaId: form.categoriaId ? Number(form.categoriaId) : null,
     bodegaId: form.bodegaId ? Number(form.bodegaId) : null,

@@ -1,8 +1,9 @@
 import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import SellerShell from './SellerShell'
+import { useSellerRuta } from './SellerPlanContext'
 import { rutasCajaRelativas } from '@/app/CajaShell'
-import { contenidoActivo } from '@/config/featureFlags'
+import { contenidoActivo, etiquetasActivo, importarProductosActivo } from '@/config/featureFlags'
 
 const MenuPage = lazy(() => import('./MenuPage'))
 const ProductosPage = lazy(() => import('./ProductosPage'))
@@ -32,8 +33,11 @@ const PedidosPage = lazy(() => import('./PedidosPage'))
 const PedidoDetallePage = lazy(() => import('./PedidoDetallePage'))
 const RecoleccionSellerPage = lazy(() => import('./RecoleccionSellerPage'))
 const EncargosSellerPage = lazy(() => import('./EncargosSellerPage'))
+const EtiquetasPage = lazy(() => import('@/features/etiquetas/EtiquetasPage'))
 const ContenidoListaPage = lazy(() => import('@/features/contenido/ContenidoListaPage'))
 const ContenidoFormPage = lazy(() => import('@/features/contenido/ContenidoFormPage'))
+const ImportarProductosPage = lazy(() => import('@/features/importarProductos/ImportarProductosPage'))
+const RutaNoEncontradaPage = lazy(() => import('./RutaNoEncontradaPage'))
 
 function SpinnerRuta() {
   return (
@@ -62,6 +66,7 @@ function page(Comp: ComponentType) {
  * Rutas compartidas PYME / Negocio Plus. `extra` cuelga Equipo o Sucursales.
  */
 export default function SellerRoutes({ extra }: { extra?: ReactNode }) {
+  const ruta = useSellerRuta()
   return (
     <Routes>
       <Route element={<SellerShell />}>
@@ -76,6 +81,9 @@ export default function SellerRoutes({ extra }: { extra?: ReactNode }) {
         <Route path="recoleccion" element={page(RecoleccionSellerPage)} />
         <Route path="encargos" element={page(EncargosSellerPage)} />
         {contenidoActivo() && <Route path="contenido" element={page(ContenidoListaPage)} />}
+        {etiquetasActivo() && <Route path="etiquetas" element={page(EtiquetasPage)} />}
+        {importarProductosActivo() && <Route path="productos/importar" element={page(ImportarProductosPage)} />}
+        <Route path="*" element={<LazyPage><RutaNoEncontradaPage inicio={ruta()} ayuda={ruta('ayuda')} /></LazyPage>} />
       </Route>
       <Route path="login" element={<Navigate to="/login" replace />} />
       <Route path="registro" element={<Navigate to="/registro" replace />} />

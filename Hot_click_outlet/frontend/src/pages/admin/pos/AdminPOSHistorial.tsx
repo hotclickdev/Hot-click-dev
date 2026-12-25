@@ -10,6 +10,7 @@ import type { PosVenta } from './posHelpers'
 import PosReporteModal from './PosReporteModal'
 import { filasHistorialPos } from './historialPos'
 import { formatMiles } from '@/utils/format'
+import { exportCSV } from '@/utils/importExport'
 
 const fmt = (n: number | null | undefined) => formatMiles(n ?? 0)
 
@@ -57,30 +58,24 @@ export default function AdminPOSHistorial() {
   const numTx         = ventasFiltradas.length
   const ticketPromedio = numTx > 0 ? Math.round(totalVendido / numTx) : 0
 
-  const exportCSV = () => {
-    const rows = [
-      [
-        t('pos.historial.csvTicket'),
-        t('pos.historial.csvFecha'),
-        t('pos.historial.csvCliente'),
-        t('pos.historial.csvItems'),
-        t('pos.historial.csvMetodo'),
-        t('pos.historial.csvTotal'),
-      ],
-      ...ventasFiltradas.map(v => [
-        v.numeroPedido,
-        fmtDate(v.fechaPedido),
-        v.usuarioFinal?.nombre ?? t('pos.historial.mostrador'),
-        (v.items ?? []).length,
-        v.metodoPago,
-        v.totalPedido,
-      ])
+  const exportarCSV = () => {
+    const cols = [
+      t('pos.historial.csvTicket'),
+      t('pos.historial.csvFecha'),
+      t('pos.historial.csvCliente'),
+      t('pos.historial.csvItems'),
+      t('pos.historial.csvMetodo'),
+      t('pos.historial.csvTotal'),
     ]
-    const csv = rows.map(r => r.join(',')).join('\n')
-    const a = document.createElement('a')
-    a.href = `data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`
-    a.download = `ventas-pos-${filtro}.csv`
-    a.click()
+    const rows = ventasFiltradas.map(v => ({
+      [cols[0]]: v.numeroPedido,
+      [cols[1]]: fmtDate(v.fechaPedido),
+      [cols[2]]: v.usuarioFinal?.nombre ?? t('pos.historial.mostrador'),
+      [cols[3]]: (v.items ?? []).length,
+      [cols[4]]: v.metodoPago,
+      [cols[5]]: v.totalPedido,
+    }))
+    exportCSV(rows, `ventas-pos-${filtro}`, cols)
   }
 
   return (
@@ -107,7 +102,7 @@ export default function AdminPOSHistorial() {
               </button>
             ))}
           </div>
-          <button type="button" onClick={exportCSV}
+          <button type="button" onClick={exportarCSV}
             className="px-3 py-1.5 rounded-xl text-xs font-medium transition-opacity hover:opacity-70"
             style={{ backgroundColor: 'var(--hc-surface-2)', color: 'var(--hc-muted)' }}>
             {t('pos.historial.csv')}

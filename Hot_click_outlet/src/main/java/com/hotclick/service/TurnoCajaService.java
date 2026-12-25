@@ -47,6 +47,8 @@ public class TurnoCajaService {
 
     @Transactional
     public TurnoCaja abrirTurno(Long usuarioId, Long empresaId, Integer montoInicial) {
+        // F2-03: defensa en el servicio (no solo en el controlador): fondo entre 0 y el tope.
+        montoInicial = com.hotclick.service.pos.PosEntradas.montoInicial(montoInicial);
         Optional<TurnoCaja> turnoExistente = turnoCajaRepository.findByUsuario_IdAndEstado(usuarioId, "ABIERTO");
         if (turnoExistente.isPresent()) {
             throw new IllegalStateException("Ya tienes un turno abierto. Cerralo antes de abrir uno nuevo.");
@@ -73,6 +75,7 @@ public class TurnoCajaService {
     @Transactional
     public TurnoCaja cerrarTurno(Long turnoId, Integer montoDeclarado, String notas) {
         // A3: FOR UPDATE — una anulación en curso termina (o espera) antes de que se calcule el cierre.
+        montoDeclarado = com.hotclick.service.pos.PosEntradas.montoDeclarado(montoDeclarado);
         TurnoCaja turno = bloquearTurno(turnoId);
         assertPuedeOperarTurno(turno);
         if (!"ABIERTO".equals(turno.getEstado())) {

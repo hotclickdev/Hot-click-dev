@@ -264,6 +264,47 @@ export function mensajeErrorPos(err: unknown, fallback = ''): string {
   return fallback
 }
 
+/** Códigos de validación de entradas de la caja (F2-03/04/05/07). El servidor manda `data.codigo`; el texto sale de i18n. */
+export const CODIGOS_VALIDACION_POS = [
+  'POS_MONTO_INICIAL_INVALIDO',
+  'POS_MONTO_DECLARADO_INVALIDO',
+  'POS_MONTO_RECIBIDO_INVALIDO',
+  'POS_MONTO_RECIBIDO_INSUFICIENTE',
+  'POS_DESCUENTO_INVALIDO',
+  'POS_NOTAS_INVALIDAS',
+  'POS_CLIENTE_INVALIDO',
+  'POS_CLIENTE_TELEFONO_INVALIDO',
+  'POS_CLIENTE_CORREO_INVALIDO',
+] as const
+
+export function codigoValidacionPos(err: unknown): string | null {
+  if (!err || typeof err !== 'object') return null
+  const inner = (err as AxiosErrorBody).response?.data?.data
+  const codigo = inner && typeof inner === 'object' ? (inner as { codigo?: unknown }).codigo : undefined
+  return typeof codigo === 'string' && (CODIGOS_VALIDACION_POS as readonly string[]).includes(codigo) ? codigo : null
+}
+
+/**
+ * Mensaje claro y traducido (es/en/pt) de un rechazo de validación del servidor; si el error no trae un código
+ * conocido, cae al texto del servidor o al respaldo.
+ */
+export function mensajeValidacionPos(
+  err: unknown,
+  t: (clave: string, opciones?: Record<string, unknown>) => string,
+  fallback = '',
+): string {
+  const codigo = codigoValidacionPos(err)
+  if (!codigo) return mensajeErrorPos(err, fallback)
+  const datos = ((err as AxiosErrorBody).response?.data?.data ?? {}) as Record<string, unknown>
+  const num = (v: unknown) => (typeof v === 'number' ? formatMiles(v) : '')
+  return t(`pos.validacion.${codigo}`, {
+    maxFondo: formatMiles(10_000_000),
+    maxDeclarado: formatMiles(1_000_000_000),
+    recibido: num(datos.recibido),
+    total: num(datos.total),
+  })
+}
+
 export function statusErrorPos(err: unknown): number | undefined {
   if (!err || typeof err !== 'object' || !('response' in err)) return undefined
   return (err as AxiosErrorBody).response?.status

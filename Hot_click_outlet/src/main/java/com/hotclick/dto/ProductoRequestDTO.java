@@ -26,6 +26,14 @@ public class ProductoRequestDTO {
     @Min(value = 0, message = "El stock actual no puede ser negativo")
     private Integer stockActual;
 
+    /**
+     * Solo en edicion: el stock que el formulario cargo (el que vio el usuario). Con el, un cambio de
+     * stockActual se aplica como ajuste relativo (stockActual - stockBase) sobre el stock vigente, con kardex.
+     * Sin stockBase la edicion NO modifica el stock.
+     */
+    @Min(value = 0, message = "El stock base no puede ser negativo")
+    private Integer stockBase;
+
     @Min(value = 0, message = "El stock mínimo no puede ser negativo")
     private Integer stockMinimo;
 
@@ -140,6 +148,8 @@ public class ProductoRequestDTO {
     public void setPrecioVenta(Integer v) { this.precioVenta = v; }
     public Integer getStockActual() { return stockActual; }
     public void setStockActual(Integer v) { this.stockActual = v; }
+    public Integer getStockBase() { return stockBase; }
+    public void setStockBase(Integer v) { this.stockBase = v; }
     public Integer getStockMinimo() { return stockMinimo; }
     public void setStockMinimo(Integer v) { this.stockMinimo = v; }
     public String getLinkAmazon() { return linkAmazon; }

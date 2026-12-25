@@ -1,6 +1,7 @@
 package com.hotclick.service.stock;
 
 import com.hotclick.exception.RecursoNoEncontradoException;
+import com.hotclick.dto.stock.AjusteEntradaRequest;
 import com.hotclick.model.MovimientoStock;
 import com.hotclick.model.Producto;
 import com.hotclick.repository.MovimientoStockRepository;
@@ -102,5 +103,44 @@ public class StockAjusteOperations {
         movimientoSupport.publicarCambioStock(source, producto, cantidadReal);
 
         log.info("Ajuste a existencia — producto id={}: actual {} → {}", productoId, actAntes, cantidadReal);
+    }
+
+    /**
+     * Ajuste RELATIVO bajo bloqueo de fila (edicion de producto con stockBase): suma {@code delta} al stock
+     * vigente, nunca fija un absoluto. Rechaza si el stock quedaria negativo. Deja movimiento de kardex.
+     */
+    @Transactional
+    public void ajustarPorDelta(Object source, Long productoId, int delta, String referencia, String notas,
+                                String operadorCorreo) {
+        if (delta == 0) return;
+        if (Math.abs((long) delta) > AjusteEntradaRequest.CANTIDAD_MAX) {
+            throw new IllegalArgumentException("El cambio de stock no puede superar " + AjusteEntradaRequest.CANTIDAD_MAX
+                + " unidades por edicion. Usá una entrada de stock o dividilo en varios cambios.");
+        }
+        Producto producto = productoRepository.findByIdForUpdate(productoId)
+            .orElseThrow(() -> new RecursoNoEncontradoException("Producto", productoId));
+        int actAntes = producto.getStockActual();
+        long despues = (long) actAntes + delta;
+        if (despues < 0) {
+            throw new IllegalArgumentException("No se puede bajar el stock en " + Math.abs(delta)
+                + ": ahora hay " + actAntes + " (hubo ventas desde que abriste el formulario). Recargá e intentá de nuevo.");
+        }
+        if (despues > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("La cantidad excede el maximo de stock");
+        }
+        int actDespues = (int) despues;
+        producto.setStockActual(actDespues);
+        productoRepository.save(producto);
+
+        MovimientoStock m = movimientoSupport.buildMovimiento(producto,
+            delta > 0 ? MovimientoStock.AJUSTE_ENTRADA : MovimientoStock.AJUSTE_SALIDA,
+            Math.abs(delta), actAntes, actDespues,
+            producto.getStockReservado(), producto.getStockReservado(),
+            referencia, operadorCorreo);
+        m.setNotas(notas);
+        movimientoStockRepository.save(m);
+
+        movimientoSupport.publicarCambioStock(source, producto, actDespues);
+        log.info("Ajuste por delta — producto id={}: actual {} → {}", productoId, actAntes, actDespues);
     }
 }

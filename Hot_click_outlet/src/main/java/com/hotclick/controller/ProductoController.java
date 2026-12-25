@@ -168,7 +168,8 @@ public class ProductoController {
     @PostMapping("/bulk")
     public ResponseEntity<ResponseDTO> importarBulk(
             @RequestBody @Size(max = MAX_BULK_IMPORT, message = "El bulk acepta entre 1 y 200 productos por lote")
-            List<@Valid ProductoRequestDTO> dtos) {
+            List<ProductoRequestDTO> dtos) {
+        // Sin @Valid por elemento: cada fila se valida en el servicio y una mala no rechaza el lote.
         return writeHandler.importarBulk(dtos);
     }
 
