@@ -6184,8 +6184,8 @@
     "errorCrear": "Não foi possível concluir. Verifique sua conexão e tente de novo."
   },
   "walletMovimientos": {
-    "AJUSTE_ENVIO_PROPIO": "Ajuste por entrega própria",
-    "REVERSA_ENVIO_PROPIO": "Estorno do ajuste por entrega própria"
+    "AJUSTE_ENVIO_PROPIO": "Ajuste pelo frete (comissão apenas sobre os produtos)",
+    "REVERSA_ENVIO_PROPIO": "Estorno do ajuste pelo frete (comissão apenas sobre os produtos)"
   },
   "categoriaPagina": {
     "todas": "Todas as categorias",
