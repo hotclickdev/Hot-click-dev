@@ -35,7 +35,18 @@ import static org.mockito.Mockito.when;
 @DisplayName("B\u00fasqueda por foto - tienda y categor\u00eda de cada resultado (Figma 27:882)")
 class ShoppingAssistantImageSearchHandlerTest {
 
-    private static final byte[] PNG = { (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
+    /** PNG real de 4x4: el handler re-codifica la foto (sin EXIF/GPS) antes de mandarla al proveedor. */
+    private static final byte[] PNG = pngReal();
+
+    private static byte[] pngReal() {
+        try {
+            var out = new java.io.ByteArrayOutputStream();
+            javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(4, 4, java.awt.image.BufferedImage.TYPE_INT_RGB), "png", out);
+            return out.toByteArray();
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
     /** Interruptor de encargos: apagado salvo que la prueba lo encienda. */
     private final EncargoFotoSugerencias encargos = mock(EncargoFotoSugerencias.class);

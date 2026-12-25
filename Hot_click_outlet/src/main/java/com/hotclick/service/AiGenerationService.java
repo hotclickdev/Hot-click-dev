@@ -92,9 +92,10 @@ public class AiGenerationService {
         }
 
         try {
-            byte[] bytes   = imagen.getBytes();
+            // Sin EXIF/GPS: se re-codifica a JPEG antes de salir a la IA (Ley 8968). Si no se puede, no se envía.
+            byte[] bytes   = com.hotclick.service.moderacion.ImagenSinMetadatos.limpiar(imagen.getBytes(), 1568, 0.85);
             String base64  = Base64.getEncoder().encodeToString(bytes);
-            String mediaType = AiGenerationValidator.normalizeMediaType(imagen.getContentType());
+            String mediaType = "image/jpeg";
 
             Map<String, Object> requestBody = AiGenerationRequestBuilder.buildRequestBody(
                 model, MAX_TOKENS, base64, mediaType, categoriaHint, marcaHint);
