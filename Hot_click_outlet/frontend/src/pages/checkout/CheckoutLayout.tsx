@@ -132,9 +132,9 @@ export default function CheckoutLayout({
     return !errSenas && Boolean(form.provincia) && Boolean(form.canton)
   }
 
-  function enfocarPrimerError() {
+  function enfocarPrimerError(selector = '[aria-invalid="true"]') {
     requestAnimationFrame(() => {
-      const campo = document.querySelector<HTMLElement>('[aria-invalid="true"]')
+      const campo = document.querySelector<HTMLElement>(selector)
       campo?.scrollIntoView({ block: 'center', behavior: 'smooth' })
       campo?.focus({ preventScroll: true })
     })
@@ -143,6 +143,8 @@ export default function CheckoutLayout({
   function pagar() {
     if (!form.aceptaDatos) {
       setConsentimientoPendiente(true)
+      // QA Fase B, H-3: el aviso queda al final de la página; sin llevar ahí a la persona, «Pagar» parece no responder.
+      if (compraRapidaActiva()) enfocarPrimerError('[aria-describedby="consentimiento-error"]')
       return
     }
     if ((esDesktop || unaPantalla) && !(validarDatos() && validarEntrega())) {
@@ -202,6 +204,7 @@ export default function CheckoutLayout({
               subtotal={form.subtotalCart}
               envio={form.costoEnvio}
               envioVaria={hayEnvioQueVaria}
+              conProductos
             />
             {consentimiento}
           </div>
@@ -245,6 +248,7 @@ export default function CheckoutLayout({
               botonDeshabilitado={ocupado}
               consentimiento={consentimiento}
               envioVaria={hayEnvioQueVaria}
+              conProductos={compraRapidaActiva()}
             />
           </div>
         </div>
