@@ -8,7 +8,7 @@ si difiere, alinéalo a mano (este repositorio no guarda IPs ni rutas del servid
 
 | Cambio | Antes | Ahora | Cómo revertir |
 |---|---|---|---|
-| Flags JVM | `-Xms512m -Xmx1536m -XX:+UseG1GC` en `entrypoint` | `JAVA_OPTS` con `MaxRAMPercentage=60`, `InitialRAMPercentage=20`, `MaxMetaspaceSize=256m`, `UseSerialGC`, `ExitOnOutOfMemoryError` | `HC_JAVA_OPTS="-Xms512m -Xmx1536m -XX:+UseG1GC"` en el `.env` del servidor y recrear solo la app |
+| Flags JVM | `-Xms512m -Xmx1536m -XX:+UseG1GC` en `entrypoint` | `JAVA_OPTS` con `MaxRAMPercentage=60`, `InitialRAMPercentage=20`, `MaxMetaspaceSize=384m`, `UseSerialGC`, `ExitOnOutOfMemoryError` | `HC_JAVA_OPTS="-Xms512m -Xmx1536m -XX:+UseG1GC"` en el `.env` del servidor y recrear solo la app |
 | Pool Hikari | 10 fijo | 10 por defecto, ajustable con `DB_POOL_MAX` | no hace falta |
 | Tope de `@Scheduled` simultáneos | sin tope | 6 (`SCHEDULING_CONCURRENCY_LIMIT`) | `SCHEDULING_CONCURRENCY_LIMIT=-1` |
 | Hilos virtuales | ya activos (`spring.threads.virtual.enabled=true`) | sin cambio | `SPRING_THREADS_VIRTUAL_ENABLED=false` |
