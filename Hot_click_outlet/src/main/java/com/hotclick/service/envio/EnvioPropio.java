@@ -63,16 +63,6 @@ public final class EnvioPropio {
         }
     }
 
-    /**
-     * Ajuste que se le acredita al negocio por el envío propio cuando ONVO retuvo su comisión sobre el total cobrado:
-     * {@code redondeo(feePct × envío / 100)} en colones (mitad hacia arriba). Sin envío o sin porcentaje: 0.
-     */
-    public static long ajusteComisionEnvio(java.math.BigDecimal feePct, long envioCrc) {
-        if (feePct == null || feePct.signum() <= 0 || envioCrc <= 0) return 0L;
-        return feePct.multiply(java.math.BigDecimal.valueOf(envioCrc))
-            .divide(java.math.BigDecimal.valueOf(100), 0, java.math.RoundingMode.HALF_UP).longValueExact();
-    }
-
     /** Valida el método de un paquete: el envío propio solo si la bodega de origen lo tiene activado. */
     public static void exigirHabilitado(String metodoEnvio, Bodega bodega) {
         if (esMetodo(metodoEnvio) && (bodega == null || !Boolean.TRUE.equals(bodega.getEnvioPropio()))) {
