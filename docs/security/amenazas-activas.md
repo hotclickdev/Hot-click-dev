@@ -7,6 +7,7 @@ Lista que el merge exige actualizar si cambia login, roles, tenant, Stripe o el 
 | auth-rol | login | Un vendedor llama un endpoint de admin | `@PreAuthorize` y `SecurityConfig` | `gate-authz` | cubierto |
 | tenant-pedido | tenant | El negocio A lee un pedido del B | alcance por empresa | `EmprendedorPedidoTest` | cubierto |
 | tenant-producto | tenant | El negocio A cambia un producto del B | alcance por empresa | `EmprendedorProductoTest` | cubierto |
+| tenant-clave-alta | tenant | La clave de idempotencia de un negocio bloquea el alta de productos de otro; el encabezado se suma a los permitidos por CORS | `ProductoIdempotencyService` guarda la clave junto con el id de empresa resuelto por el servidor; CORS solo agrega `X-Idempotency-Key`, sin orígenes ni credenciales nuevas | `ProductoIdempotencyServiceTest.aisladaPorNegocio`, `ProductoCreateHandlerDobleEnvioTest` | cubierto |
 | tenant-bodega | tenant | `empresaId` de otra empresa en el query | el id ajeno se ignora | `BodegaListadoScopeTest` | cubierto |
 | tenant-carrito | tenant | Borrar el carrito de otra sesión | `sessionId` | `CartAbandonadoSecurityTest` | cubierto |
 | stripe-firma | stripe | Webhook sin firma | `BillingWebhookController` eliminado (Stripe retirado del checkout): `POST /api/webhooks/stripe` devuelve 404 | `StripeRetiradoTest.webhookStripeNoExiste` | cubierto |
