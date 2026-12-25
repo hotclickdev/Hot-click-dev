@@ -36,6 +36,10 @@ public class EnteroProductoDeserializer extends StdDeserializer<Integer> {
         if (t == JsonToken.VALUE_STRING) {
             String s = p.getText().trim();
             if (s.isEmpty()) return null;
+            // Un numero entero razonable no pasa de 20 caracteres; evita convertir textos enormes.
+            if (s.length() > 20) {
+                return (Integer) ctxt.handleWeirdStringValue(Integer.class, "(texto demasiado largo)", "debe ser un número entero");
+            }
             BigDecimal valor;
             try {
                 valor = new BigDecimal(s);
