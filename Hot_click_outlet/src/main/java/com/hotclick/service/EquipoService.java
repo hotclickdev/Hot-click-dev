@@ -2,7 +2,6 @@ package com.hotclick.service;
 
 import com.hotclick.exception.LimiteInvitacionesEquipoException;
 import com.hotclick.exception.RecursoNoEncontradoException;
-import com.hotclick.exception.TenantAccessDeniedException;
 import com.hotclick.model.Empresa;
 import com.hotclick.model.InvitacionEquipo;
 import com.hotclick.model.MiembroEmpresa;
@@ -254,7 +253,7 @@ public class EquipoService {
         bloquearNegocio(empresaId);
         MiembroEmpresa m = miembroEmpresaRepository
             .findByUsuarioIdAndEmpresaIdAndEstado(usuarioId, empresaId, 1)
-            .orElseThrow(() -> new TenantAccessDeniedException("El usuario no pertenece a tu equipo"));
+            .orElseThrow(() -> new RecursoNoEncontradoException("Miembro no encontrado en tu equipo"));
         if ("PROPIETARIO".equals(m.getRolEnEmpresa())) {
             throw new IllegalArgumentException("No puedes eliminar al propietario del negocio");
         }

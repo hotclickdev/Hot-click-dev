@@ -377,6 +377,10 @@ public class PosQrSessionService {
         }
         sesion.setEstado(PosQrSesion.ESTADO_CANCELADO);
         posQrRepo.save(sesion);
+        // N-041: cancelar devuelve el stock reservado ya, una sola vez (la marca atómica evita doble liberación con el barrido).
+        if (sesion.isStockReservado() && stockReserva != null) {
+            stockReserva.liberar(sesion, PosQrStockReserva.itemsDe(sesion));
+        }
     }
 
     /** Cerrada sin cobro: cancelada por la caja o vencida. */
