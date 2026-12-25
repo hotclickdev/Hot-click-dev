@@ -46,7 +46,7 @@ class SpaFichaVisibilidadTest {
 
         ResponseEntity<String> resp = controller.productPage("7");
 
-        assertThat(resp.getBody()).doesNotContain("injected");
+        assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         verify(seo, never()).injectProductMeta(any(), any());
     }
 
