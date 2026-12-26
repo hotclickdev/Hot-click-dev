@@ -1,7 +1,16 @@
-/** `randomUUID` solo existe en contextos seguros (https o localhost). */
+let contador = 0
+
+/** `randomUUID` solo existe en contextos seguros (https o localhost); `getRandomValues` sirve en cualquiera. */
 function nuevaClave(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID()
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+  if (typeof crypto !== 'undefined') {
+    if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+    if (typeof crypto.getRandomValues === 'function') {
+      const bytes = crypto.getRandomValues(new Uint8Array(16))
+      return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+    }
+  }
+  contador += 1
+  return `${Date.now().toString(36)}-${contador.toString(36)}`
 }
 
 export type ClaveAlta = Readonly<{
