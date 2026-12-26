@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-CY7_LvwX.js";function t(){return e()}export{t};
