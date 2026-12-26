@@ -35,6 +35,7 @@ public class EmpresaAprobacionService {
     @Autowired private UbicacionDespachoService      ubicacionDespachoService;
     @Autowired private CupoEmprendedorAprobacionService cupoEmprendedorAprobacionService;
     @Autowired(required = false) private QaAltaPymeTestService qaAltaPymeTest;
+    @Autowired(required = false) private AuditoriaAdminRegistroService auditoriaAdmin;
 
     @Transactional
     @CacheEvict(value = "tenantInfo", key = "#empresaId")
@@ -57,6 +58,7 @@ public class EmpresaAprobacionService {
         LocalDateTime ahora = LocalDateTime.now(Constants.ZONA_CR);
         e.setEstadoEmpresa("ACTIVO");
         e.setVisibilidadPublica(visibleAlAprobar(qaCobro, cupo));
+        boolean teniaMarca = e.isOcultaPorPlataforma();
         e.setOcultaPorPlataforma(false); // V307: aprobar o reactivar es decisión de la plataforma y levanta el bloqueo.
         if (Constants.ESTADO_PLAN_PRUEBA_CERRADA.equals(e.getEstadoPlan())) {
             e.setEstadoPlan("ACTIVO");
@@ -66,6 +68,11 @@ public class EmpresaAprobacionService {
         if (e.getFechaAprobacion() == null) e.setFechaAprobacion(ahora);
         e.setMotivoRechazo(null); // H-103: un rechazo anterior ya no aplica.
         empresaRepository.save(e);
+        // H-3 (S-984): quitar el bloqueo queda en la misma acción que ocultar, para quien filtre EMPRESA_VISIBILIDAD.
+        if (teniaMarca && auditoriaAdmin != null) {
+            auditoriaAdmin.registrarSiAdmin("EMPRESA_VISIBILIDAD", "EMPRESA", empresaId, empresaId,
+                "Bloqueo de la plataforma levantado al aprobar o reactivar");
+        }
         productoRepository.publicarProductosDeEmpresa(empresaId);
         solicitudAprobacionRepository.aprobarPendientesProductoDeEmpresa(empresaId, ahora);
         // El catálogo público se cachea 60s (Caffeine "productos-publicos"); sin el

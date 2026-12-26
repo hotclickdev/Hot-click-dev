@@ -195,6 +195,46 @@ class TiendaOcultaPorPlataformaTest {
 
         assertThat(empresa.isOcultaPorPlataforma()).isFalse();
         assertThat(empresa.getVisibilidadPublica()).isTrue();
+        // H-3: levantar el bloqueo también queda en EMPRESA_VISIBILIDAD.
+        auditada("Bloqueo de la plataforma levantado al aprobar o reactivar");
+    }
+
+    /** H-1: la copia vieja (leída sin bloqueo) está visible; la fila real ya fue ocultada por el administrador. */
+    private Empresa copiaVieja() {
+        Empresa vieja = new Empresa();
+        vieja.setId(ID);
+        vieja.setNombreEmpresa("PRUEBA QA");
+        vieja.setEstadoEmpresa("ACTIVO");
+        vieja.setVisibilidadPublica(true);
+        vieja.setOcultaPorPlataforma(false);
+        when(empresaRepository.findById(ID)).thenReturn(Optional.of(vieja));
+        admin.cambiarVisibilidad(ID, false); // el administrador la oculta sobre la fila bloqueada
+        return vieja;
+    }
+
+    @Test
+    @DisplayName("H-1: guardar el perfil con una copia vieja no republica la tienda ni borra la marca")
+    void guardadoConCopiaViejaNoPisaLaMarca() {
+        copiaVieja();
+
+        perfil.update(ID, java.util.Map.of("descripcion", "nueva"));
+
+        verify(empresaRepository, never()).save(org.mockito.ArgumentMatchers.argThat(
+            e -> e != empresa && Boolean.TRUE.equals(e.getVisibilidadPublica())));
+        assertThat(empresa.getVisibilidadPublica()).isFalse();
+        assertThat(empresa.isOcultaPorPlataforma()).isTrue();
+        assertThat(empresa.getDescripcion()).isEqualTo("nueva");
+    }
+
+    @Test
+    @DisplayName("H-1: guardar datos fiscales también parte de la fila bloqueada")
+    void fiscalConCopiaViejaNoPisaLaMarca() {
+        copiaVieja();
+
+        perfil.updateFiscal(ID, java.util.Map.of("ambienteHacienda", "STAG"), false);
+
+        assertThat(empresa.getVisibilidadPublica()).isFalse();
+        assertThat(empresa.isOcultaPorPlataforma()).isTrue();
     }
 
     @Test

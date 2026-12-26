@@ -1,5 +1,0 @@
-<<<<<<<< HEAD:Hot_click_outlet/src/main/resources/static/assets/EntradaPagina-Did60PE0.js
-import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{Lr as t}from"./arranque-C5qH_-rb.js";import{t as n}from"./proxy-IT6mYigc.js";import{t as r}from"./use-reduced-motion-B0kIV-GG.js";import{a as i,o as a,s as o}from"./formularioMotionTokens-P4NGU8oO.js";var s=e(t(),1);function c({children:e,className:t}){let c=r()??!1;return(0,s.jsx)(n.div,{className:t,initial:!c&&{opacity:0,y:18},animate:{opacity:1,y:0},transition:{duration:c?a:i,ease:o},children:e})}export{c as t};
-========
-import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{Lr as t}from"./arranque-D_Xg9mr_.js";import{t as n}from"./proxy-DlTLYNiA.js";import{t as r}from"./use-reduced-motion-B5dLjqjF.js";import{a as i,o as a,s as o}from"./formularioMotionTokens-P4NGU8oO.js";var s=e(t(),1);function c({children:e,className:t}){let c=r()??!1;return(0,s.jsx)(n.div,{className:t,initial:!c&&{opacity:0,y:18},animate:{opacity:1,y:0},transition:{duration:c?a:i,ease:o},children:e})}export{c as t};
->>>>>>>> origin/master:Hot_click_outlet/src/main/resources/static/assets/EntradaPagina-D3FrHWVP.js

@@ -173,6 +173,15 @@ function Cuenta({ id, fila, onCambio }: { id: string; fila: Fila; onCambio: () =
           () => adminService.setEmpresaVisibilidad(id, !visible),
           onCambio, setError, setOcupado, 'No se pudo cambiar la visibilidad.',
         )}>{visible ? 'Ocultar catálogo' : 'Mostrar catálogo'}</button>
+        {!visible && fila.ocultaPorPlataforma !== true && (
+          <>
+            <p className="mt-2 text-xs text-hc-n-600">Hoy el dueño puede volver a publicarla. Si querés mantenerla oculta, bloqueá la publicación.</p>
+            <button type="button" className={`${BOTON_SECUNDARIO} mt-2`} disabled={ocupado} onClick={() => void correr(
+              () => adminService.setEmpresaVisibilidad(id, false),
+              onCambio, setError, setOcupado, 'No se pudo bloquear la publicación.',
+            )}>Bloquear publicación</button>
+          </>
+        )}
       </div>
       <div className={TARJETA}>
         <div className="flex items-start justify-between gap-2">

@@ -1,5 +1,0 @@
-<<<<<<<< HEAD:Hot_click_outlet/src/main/resources/static/assets/POSShell-BMy4KZuX.js
-import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{Lr as t,hr as n}from"./arranque-C5qH_-rb.js";import{n as r,t as i}from"./MentalModelCoach-CA9362tz.js";var a=e(t(),1);function o({children:e}){return(0,a.jsxs)(`div`,{className:`hc-seller-theme min-h-screen bg-hc-bg text-hc-text`,style:{backgroundColor:`var(--hc-bg)`},children:[(0,a.jsx)(n,{children:(0,a.jsx)(`meta`,{name:`robots`,content:`noindex, nofollow`})}),(0,a.jsx)(r,{}),e,(0,a.jsx)(i,{})]})}export{o as default};
-========
-import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{Lr as t,hr as n}from"./arranque-D_Xg9mr_.js";import{n as r,t as i}from"./MentalModelCoach-DRRGWAO6.js";var a=e(t(),1);function o({children:e}){return(0,a.jsxs)(`div`,{className:`hc-seller-theme min-h-screen bg-hc-bg text-hc-text`,style:{backgroundColor:`var(--hc-bg)`},children:[(0,a.jsx)(n,{children:(0,a.jsx)(`meta`,{name:`robots`,content:`noindex, nofollow`})}),(0,a.jsx)(r,{}),e,(0,a.jsx)(i,{})]})}export{o as default};
->>>>>>>> origin/master:Hot_click_outlet/src/main/resources/static/assets/POSShell-CgdgzGNu.js

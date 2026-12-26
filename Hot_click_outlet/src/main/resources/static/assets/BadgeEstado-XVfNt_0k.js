@@ -1,5 +1,0 @@
-<<<<<<<< HEAD:Hot_click_outlet/src/main/resources/static/assets/BadgeEstado-x0wYEOqb.js
-import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{Lr as t}from"./arranque-C5qH_-rb.js";var n=e(t(),1),r={exito:`bg-[var(--hc-success-bg)] text-hc-success`,alerta:`bg-[var(--hc-warning-bg)] text-hc-warning`,marca:`bg-[var(--hc-danger-bg)] text-hc-primary`,info:`bg-[var(--hc-info-bg)] text-hc-accent`};function i({children:e,tono:t=`marca`}){return(0,n.jsx)(`span`,{className:`inline-flex rounded-full px-2 py-0.5 text-[9px] font-medium ${r[t]}`,children:e})}export{i as t};
-========
-import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{Lr as t}from"./arranque-D_Xg9mr_.js";var n=e(t(),1),r={exito:`bg-[var(--hc-success-bg)] text-hc-success`,alerta:`bg-[var(--hc-warning-bg)] text-hc-warning`,marca:`bg-[var(--hc-danger-bg)] text-hc-primary`,info:`bg-[var(--hc-info-bg)] text-hc-accent`};function i({children:e,tono:t=`marca`}){return(0,n.jsx)(`span`,{className:`inline-flex rounded-full px-2 py-0.5 text-[9px] font-medium ${r[t]}`,children:e})}export{i as t};
->>>>>>>> origin/master:Hot_click_outlet/src/main/resources/static/assets/BadgeEstado-XVfNt_0k.js

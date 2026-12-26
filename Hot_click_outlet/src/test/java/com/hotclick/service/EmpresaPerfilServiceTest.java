@@ -47,7 +47,8 @@ class EmpresaPerfilServiceTest {
         e.setDescripcion("No borrar [FOTOS][][/FOTOS]");
         e.setNumeroWhatsapp("50600000030");
         e.setColorAcento("#1747A8");
-        when(empresaRepository.findById(1L)).thenReturn(Optional.of(e));
+        org.mockito.Mockito.lenient().when(empresaRepository.findById(1L)).thenReturn(Optional.of(e));
+        org.mockito.Mockito.lenient().when(empresaRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(e));
         when(empresaRepository.save(any(Empresa.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Map<String, String> body = new LinkedHashMap<>();
@@ -79,7 +80,8 @@ class EmpresaPerfilServiceTest {
         Empresa e = new Empresa();
         e.setId(2L);
         e.setNombreComercial("Negocio");
-        when(empresaRepository.findById(2L)).thenReturn(Optional.of(e));
+        org.mockito.Mockito.lenient().when(empresaRepository.findById(2L)).thenReturn(Optional.of(e));
+        org.mockito.Mockito.lenient().when(empresaRepository.findByIdForUpdate(2L)).thenReturn(Optional.of(e));
         when(empresaRepository.save(any(Empresa.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Map<String, String> body = new LinkedHashMap<>();
@@ -100,7 +102,8 @@ class EmpresaPerfilServiceTest {
     @Test
     @DisplayName("obtener falla si la empresa no existe")
     void obtener_inexistente() {
-        when(empresaRepository.findById(44L)).thenReturn(Optional.empty());
+        org.mockito.Mockito.lenient().when(empresaRepository.findById(44L)).thenReturn(Optional.empty());
+        org.mockito.Mockito.lenient().when(empresaRepository.findByIdForUpdate(44L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.obtener(44L))
                 .isInstanceOf(RecursoNoEncontradoException.class)
@@ -114,7 +117,8 @@ class EmpresaPerfilServiceTest {
         e.setClaveHaciendaEnc("enc-secreto");
         e.setCertP12Path("certs/5.p12");
         e.setPinCertEnc("enc-pin");
-        when(empresaRepository.findById(5L)).thenReturn(Optional.of(e));
+        org.mockito.Mockito.lenient().when(empresaRepository.findById(5L)).thenReturn(Optional.of(e));
+        org.mockito.Mockito.lenient().when(empresaRepository.findByIdForUpdate(5L)).thenReturn(Optional.of(e));
 
         Map<String, Object> out = service.obtener(5L);
 
@@ -198,7 +202,8 @@ class EmpresaPerfilServiceTest {
     @Test
     @DisplayName("updateFiscal rechaza tipo de cédula inválido")
     void update_fiscal_tipo_cedula_invalido() {
-        when(empresaRepository.findById(1L)).thenReturn(Optional.of(empresaBase(1L)));
+        org.mockito.Mockito.lenient().when(empresaRepository.findById(1L)).thenReturn(Optional.of(empresaBase(1L)));
+        org.mockito.Mockito.lenient().when(empresaRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(empresaBase(1L)));
 
         Map<String, String> body = Map.of("tipoCedula", "99");
 
@@ -210,7 +215,8 @@ class EmpresaPerfilServiceTest {
     @Test
     @DisplayName("updateFiscal rechaza ambiente inválido")
     void update_fiscal_ambiente_invalido() {
-        when(empresaRepository.findById(1L)).thenReturn(Optional.of(empresaBase(1L)));
+        org.mockito.Mockito.lenient().when(empresaRepository.findById(1L)).thenReturn(Optional.of(empresaBase(1L)));
+        org.mockito.Mockito.lenient().when(empresaRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(empresaBase(1L)));
 
         Map<String, String> body = Map.of("ambienteHacienda", "DEV");
 
@@ -222,7 +228,8 @@ class EmpresaPerfilServiceTest {
     @Test
     @DisplayName("updateFiscal PROD sin permiso de admin lo niega")
     void update_fiscal_prod_sin_permiso() {
-        when(empresaRepository.findById(1L)).thenReturn(Optional.of(empresaBase(1L)));
+        org.mockito.Mockito.lenient().when(empresaRepository.findById(1L)).thenReturn(Optional.of(empresaBase(1L)));
+        org.mockito.Mockito.lenient().when(empresaRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(empresaBase(1L)));
 
         Map<String, String> body = Map.of("ambienteHacienda", "PROD");
 
@@ -236,7 +243,8 @@ class EmpresaPerfilServiceTest {
     @DisplayName("updateFiscal cifra la clave Hacienda y acepta PROD con permiso")
     void update_fiscal_ok_con_clave_y_prod() {
         Empresa e = empresaBase(1L);
-        when(empresaRepository.findById(1L)).thenReturn(Optional.of(e));
+        org.mockito.Mockito.lenient().when(empresaRepository.findById(1L)).thenReturn(Optional.of(e));
+        org.mockito.Mockito.lenient().when(empresaRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(e));
         when(empresaRepository.save(any(Empresa.class))).thenAnswer(inv -> inv.getArgument(0));
         when(encryptionService.encrypt("clave-plana")).thenReturn("enc-clave");
 
@@ -260,7 +268,8 @@ class EmpresaPerfilServiceTest {
     @Test
     @DisplayName("updateFiscal rechaza cédula demasiado larga")
     void update_fiscal_cedula_larga() {
-        when(empresaRepository.findById(1L)).thenReturn(Optional.of(empresaBase(1L)));
+        org.mockito.Mockito.lenient().when(empresaRepository.findById(1L)).thenReturn(Optional.of(empresaBase(1L)));
+        org.mockito.Mockito.lenient().when(empresaRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(empresaBase(1L)));
 
         Map<String, String> body = Map.of("cedulaJuridica", "x".repeat(21));
 
@@ -310,7 +319,8 @@ class EmpresaPerfilServiceTest {
     void update_fiscal_regimen_iva_null() {
         var e = empresaBase(1L);
         var antes = e.getRegimenIva();
-        when(empresaRepository.findById(1L)).thenReturn(Optional.of(e));
+        org.mockito.Mockito.lenient().when(empresaRepository.findById(1L)).thenReturn(Optional.of(e));
+        org.mockito.Mockito.lenient().when(empresaRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(e));
         var body = new java.util.HashMap<String, String>();
         body.put("regimenIva", null);
 
@@ -324,7 +334,8 @@ class EmpresaPerfilServiceTest {
     @DisplayName("updateFiscal rechaza un régimen de IVA inválido y no lo guarda")
     void update_fiscal_regimen_iva_invalido() {
         var e = empresaBase(1L);
-        when(empresaRepository.findById(1L)).thenReturn(Optional.of(e));
+        org.mockito.Mockito.lenient().when(empresaRepository.findById(1L)).thenReturn(Optional.of(e));
+        org.mockito.Mockito.lenient().when(empresaRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(e));
 
         assertThatThrownBy(() -> service.updateFiscal(1L, Map.of("regimenIva", "MIXTO"), false))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -336,7 +347,8 @@ class EmpresaPerfilServiceTest {
     @DisplayName("updateFiscal guarda el régimen de IVA tradicional")
     void update_fiscal_regimen_iva_valido() {
         var e = empresaBase(1L);
-        when(empresaRepository.findById(1L)).thenReturn(Optional.of(e));
+        org.mockito.Mockito.lenient().when(empresaRepository.findById(1L)).thenReturn(Optional.of(e));
+        org.mockito.Mockito.lenient().when(empresaRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(e));
         when(empresaRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
         org.springframework.test.util.ReflectionTestUtils.setField(service, "cambioRegimenIvaHabilitado", true);
@@ -350,7 +362,8 @@ class EmpresaPerfilServiceTest {
     @DisplayName("Con el flag apagado (default) NO se puede pasar a TRADICIONAL: sigue SIMPLIFICADO")
     void update_fiscal_cambio_regimen_apagado_por_defecto() {
         var e = empresaBase(1L);
-        when(empresaRepository.findById(1L)).thenReturn(Optional.of(e));
+        org.mockito.Mockito.lenient().when(empresaRepository.findById(1L)).thenReturn(Optional.of(e));
+        org.mockito.Mockito.lenient().when(empresaRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(e));
 
         assertThat(e.getRegimenIva()).isEqualTo("SIMPLIFICADO");
         assertThatThrownBy(() -> service.updateFiscal(1L, Map.of("regimenIva", "TRADICIONAL"), false))
@@ -364,7 +377,8 @@ class EmpresaPerfilServiceTest {
     @DisplayName("Con el flag apagado, reenviar el régimen actual (SIMPLIFICADO) se acepta")
     void update_fiscal_mismo_regimen_con_flag_apagado() {
         var e = empresaBase(1L);
-        when(empresaRepository.findById(1L)).thenReturn(Optional.of(e));
+        org.mockito.Mockito.lenient().when(empresaRepository.findById(1L)).thenReturn(Optional.of(e));
+        org.mockito.Mockito.lenient().when(empresaRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(e));
         when(empresaRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
         service.updateFiscal(1L, Map.of("regimenIva", "SIMPLIFICADO"), false);
