@@ -1,0 +1,1 @@
+import{ar as e}from"./arranque-DMqFBy21.js";function t(t){return e(Math.round(t??0))}export{t};
