@@ -5921,6 +5921,52 @@
       "enviado": "Shipped",
       "entregado": "Delivered",
       "cancelado": "Cancelled"
+    },
+    "fecha": {
+      "grupo": "Filter by date",
+      "hoy": "Today",
+      "ayer": "Yesterday",
+      "ultimos7": "Last 7 days",
+      "mes": "This month",
+      "mesPasado": "Last month",
+      "rango": "Custom range",
+      "desde": "From",
+      "hasta": "To",
+      "desdeSolo": "From {{desde}}",
+      "hastaSolo": "Until {{hasta}}",
+      "rangoDias": "{{desde}} – {{hasta}}"
+    },
+    "filtros": {
+      "grupoEstado": "Filter by status",
+      "activos": "Active filters",
+      "quitarDe": "Clear filter: {{filtro}}"
+    },
+    "resumen": {
+      "linea_one": "{{count}} order · total {{total}}",
+      "linea_other": "{{count}} orders · total {{total}}",
+      "porCobrar_one": "+{{count}} awaiting payment ({{total}})",
+      "porCobrar_other": "+{{count}} awaiting payment ({{total}})",
+      "ayuda": "The total only adds orders with confirmed payment; it leaves out cancelled orders and those awaiting payment.",
+      "limite": "Showing the 1000 most recent orders. Older ones do not appear here."
+    },
+    "dia": {
+      "hoy": "Today",
+      "ayer": "Yesterday",
+      "sinFecha": "No date",
+      "pedidos_one": "{{count}} order",
+      "pedidos_other": "{{count}} orders"
+    },
+    "tarjeta": {
+      "pedido": "Order #{{id}}",
+      "llegoPor": "Came in through {{origen}}"
+    },
+    "vacio": {
+      "titulo": "No orders in this range",
+      "mensaje": "Try other dates or another status, or clear the filter to see them all.",
+      "quitarFecha": "Clear date filter",
+      "verTodos": "See all orders",
+      "tituloEstado": "Nothing in this filter",
+      "mensajeEstado": "Try another status or go back to All."
     }
   },
   "equipoPanel": {
