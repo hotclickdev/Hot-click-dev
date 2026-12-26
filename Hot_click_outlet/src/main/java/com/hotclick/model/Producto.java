@@ -241,6 +241,11 @@ public class Producto extends BaseEntity {
     @Column(name = "precio_oferta")
     private Integer precioOferta;
 
+    /** El administrador ya revisó las ocasiones del producto: la IA no vuelve a poner etiquetas (V306). */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(name = "ocasiones_revisadas", columnDefinition = "BOOLEAN NOT NULL DEFAULT FALSE")
+    private Boolean ocasionesRevisadas = false;
+
     @Column(name = "porcentaje_descuento")
     private Integer porcentajeDescuento;
 
@@ -514,6 +519,8 @@ public class Producto extends BaseEntity {
     public Boolean getEnOferta() { return enOferta != null ? enOferta : false; }
     public void setEnOferta(Boolean enOferta) { this.enOferta = enOferta; }
 
+    public boolean isOcasionesRevisadas() { return Boolean.TRUE.equals(ocasionesRevisadas); }
+    public void setOcasionesRevisadas(boolean v) { this.ocasionesRevisadas = v; }
     public Integer getPrecioOferta() { return precioOferta; }
     public void setPrecioOferta(Integer precioOferta) { this.precioOferta = precioOferta; }
 

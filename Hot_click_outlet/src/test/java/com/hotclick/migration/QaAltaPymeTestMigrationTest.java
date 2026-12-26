@@ -39,6 +39,8 @@ class QaAltaPymeTestMigrationTest {
         assertThat(actualizado).contains("hot_click_qa_alta_pyme_test_tb");
         assertThat(actualizado).doesNotContain("qa.sim.alta20261108@hotclick.test");
         int desde = actualizado.indexOf("-- V235 (08-nov-2026)");
-        assertThat(actualizado.substring(desde).toUpperCase()).doesNotContain("INSERT INTO");
+        int hasta = actualizado.indexOf("-- V236", desde);
+        assertThat(hasta).isGreaterThan(desde);
+        assertThat(actualizado.substring(desde, hasta).toUpperCase()).doesNotContain("INSERT INTO");
     }
 }

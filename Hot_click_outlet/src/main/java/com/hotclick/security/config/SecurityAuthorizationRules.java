@@ -127,6 +127,7 @@ final class SecurityAuthorizationRules {
             .requestMatchers("/api/billing/**").authenticated()
             // White label branding y chat público — sin auth
             .requestMatchers(GET,  "/api/public/branding").permitAll()
+            .requestMatchers(GET,  "/api/public/ocasiones", "/api/public/ocasiones/*/productos", "/api/public/ocasiones/*/negocios").permitAll()
             // A-2: montos de envío, solo lectura (la escritura es /api/admin/configuracion/envio, ADMIN)
             .requestMatchers(GET,  "/api/public/envio/montos").permitAll()
             .requestMatchers(GET,  "/api/public/envio/cotizar").permitAll()
@@ -158,6 +159,7 @@ final class SecurityAuthorizationRules {
             // Encargo desde la búsqueda por foto: crear es público; la bandeja, solo ADMIN de plataforma
             .requestMatchers(POST, "/api/public/encargos-foto").permitAll()
             .requestMatchers("/api/admin/encargos-foto", "/api/admin/encargos-foto/**").hasRole(Constants.ROL_ADMIN)
+            .requestMatchers("/api/admin/ocasiones", "/api/admin/ocasiones/**", "/api/admin/productos/*/ocasiones").hasRole(Constants.ROL_ADMIN)
             // Encargos personalizados — público: subir imagen, crear, ver token, checkout
             .requestMatchers(POST, "/api/public/encargos/imagenes").permitAll()
             .requestMatchers(POST, "/api/public/encargos").permitAll()

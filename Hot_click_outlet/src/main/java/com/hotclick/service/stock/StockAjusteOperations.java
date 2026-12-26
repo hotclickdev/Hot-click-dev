@@ -7,6 +7,7 @@ import com.hotclick.model.Producto;
 import com.hotclick.repository.MovimientoStockRepository;
 import com.hotclick.repository.ProductoRepository;
 import com.hotclick.utils.Constants;
+import com.hotclick.utils.LimitesProducto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -125,9 +126,8 @@ public class StockAjusteOperations {
             throw new IllegalArgumentException("No se puede bajar el stock en " + Math.abs(delta)
                 + ": ahora hay " + actAntes + " (hubo ventas desde que abriste el formulario). Recargá e intentá de nuevo.");
         }
-        if (despues > Integer.MAX_VALUE) {
-            throw new IllegalArgumentException("La cantidad excede el maximo de stock");
-        }
+        // N-031: solo al subir; un stock que ya estaba sobre el tope se puede bajar.
+        if (delta > 0) LimitesProducto.exigirStock(despues);
         int actDespues = (int) despues;
         producto.setStockActual(actDespues);
         productoRepository.save(producto);
