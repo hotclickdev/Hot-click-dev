@@ -1,127 +1,147 @@
-# POLÍTICA DE DEVOLUCIONES Y REEMBOLSOS
+# POLÍTICA DE DEVOLUCIONES, GARANTÍA Y REEMBOLSOS
 
-## Plataforma HOTCLICK
+## Plataforma HotClick
 
-**Responsable:** HOTCLICK
-**Correo electrónico:** <hotclick.cr@gmail.com>
+**Responsable:** HotClick
+**Sitio oficial:** <https://hotclick.lat>
+**Correo de contacto:** <hotclick.cr@gmail.com>
 **País:** República de Costa Rica
-**Fecha de entrada en vigencia:** 5 de junio de 2025
-**Última modificación:** 5 de junio de 2025
+**Versión vigente desde:** 19 de diciembre de 2026
+**Última modificación:** 19 de diciembre de 2026
 
 ---
 
 ## CONSIDERANDOS
 
-**PRIMERO:** Que la Ley de Promoción de la Competencia y Defensa Efectiva del Consumidor, Ley N.° 7472 de la República de Costa Rica, reconoce al consumidor el derecho a recibir productos que se correspondan fielmente con lo ofrecido y a obtener reparación o compensación cuando ello no ocurra.
+**PRIMERO:** Que la Ley de Promoción de la Competencia y Defensa Efectiva del Consumidor, Ley N.° 7472 de la República de Costa Rica, y su Reglamento reconocen al consumidor el derecho a recibir productos que correspondan con lo ofrecido, a una garantía, a retractarse en las compras a distancia y a obtener reparación cuando ello no ocurra.
 
-**SEGUNDO:** Que HOTCLICK, en su calidad de plataforma intermediaria, promueve relaciones comerciales justas y transparentes entre compradores y vendedores, y establece mediante el presente instrumento el marco normativo interno aplicable al proceso de devoluciones y reembolsos.
+**SEGUNDO:** Que HotClick, como plataforma intermediaria, promueve relaciones comerciales justas y transparentes entre compradores y vendedores, y establece en este documento el procedimiento aplicable al retracto, a la garantía, a las devoluciones y a los reembolsos.
 
-**TERCERO:** Que la presente Política forma parte integral de los Términos y Condiciones de Uso de la Plataforma, y su aceptación es condición necesaria para efectuar cualquier compra a través de la misma.
+**TERCERO:** Que esta Política forma parte de los Términos y Condiciones de Uso de la Plataforma, y que ninguna de sus disposiciones limita los derechos irrenunciables del consumidor. Si alguna regla de esta Política resultara menos favorable que la ley, prevalece la ley; si otra resultara más favorable, prevalece la más favorable al consumidor.
 
 ---
 
 ## CAPÍTULO I — DEFINICIONES
 
-**Artículo 1. Definiciones.** Para los efectos del presente instrumento, se entenderá por:
+**Artículo 1. Definiciones.** Para los efectos de este documento:
 
-**a) Devolución:** Acto mediante el cual el Comprador devuelve al Vendedor un producto adquirido a través de la Plataforma, por las causales taxativamente establecidas en la presente Política.
+**a) Retracto:** derecho del Comprador de arrepentirse de una compra a distancia sin explicar el motivo, dentro del plazo del artículo 3.
 
-**b) Reembolso:** Devolución total o parcial del importe abonado por el Comprador, efectuada a través del mismo medio de pago utilizado en la transacción original.
+**b) Garantía:** derecho del Comprador a que el producto sea conforme con lo ofrecido y esté libre de defectos, durante el plazo del artículo 6.
 
-**c) Producto defectuoso:** Artículo que presenta fallas de fabricación, daños estructurales, mal funcionamiento o cualquier vicio oculto que lo haga impropio para el uso al que ordinariamente se destina.
+**c) Reembolso:** devolución total o parcial del importe pagado por el Comprador, efectuada por el mismo medio de pago utilizado en la compra.
 
-**d) Producto incorrecto:** Artículo recibido que difiere del solicitado en cuanto a modelo, referencia, color, talla, cantidad u otras especificaciones esenciales publicadas en la Plataforma.
+**d) Producto defectuoso:** artículo con fallas de fabricación, daños estructurales, mal funcionamiento o cualquier vicio, incluso oculto, que lo haga impropio para el uso al que ordinariamente se destina.
 
-**e) Plazo de devolución:** Período máximo dentro del cual el Comprador puede presentar una solicitud de devolución, contado a partir de la fecha de recepción efectiva del producto.
+**e) Producto incorrecto, incompleto o distinto:** artículo que difiere del ofrecido en modelo, referencia, color, talla, cantidad, partes, accesorios u otras características publicadas en la Plataforma.
 
----
+**f) Día hábil:** cualquier día que no sea sábado, domingo ni feriado de ley en Costa Rica.
 
-## CAPÍTULO II — CAUSALES QUE DAN LUGAR A DEVOLUCIÓN
-
-**Artículo 2. Causales procedentes.** El Comprador tendrá derecho a solicitar la devolución del producto y, cuando corresponda, el reembolso del precio pagado, únicamente en los siguientes supuestos:
-
-**a) Producto defectuoso:** El artículo recibido presenta fallas de fabricación, defectos estructurales o un mal funcionamiento que lo hace impropio para el uso al que ordinariamente se destina.
-
-**b) Producto incorrecto:** El artículo recibido no corresponde al que fue solicitado en cuanto a modelo, referencia, color, talla u otras especificaciones esenciales publicadas en la Plataforma al momento de la compra.
-
-**c) Producto incompleto:** El artículo recibido carece de partes, accesorios, manuales u otros componentes que se anunciaban expresamente como incluidos en la descripción del producto.
-
-**d) Discrepancia significativa con la descripción:** El artículo recibido difiere de manera sustancial y verificable de las imágenes, descripción o especificaciones técnicas publicadas en la Plataforma por el Vendedor.
-
-**Artículo 3. Causales no procedentes.** No procederá la devolución en los siguientes casos:
-
-**a)** Solicitudes presentadas con posterioridad al vencimiento del plazo establecido en el artículo 5 del presente instrumento.
-
-**b)** Productos que hayan sido utilizados, manipulados de manera inadecuada, dañados por negligencia del Comprador o que no conserven su embalaje y etiquetas originales.
-
-**c)** Productos personalizados, confeccionados a medida o fabricados según especificaciones particulares del Comprador.
-
-**d)** Artículos de higiene personal —incluyendo, sin limitación, ropa interior, trajes de baño y cosméticos— por razones de salud pública y salubridad.
-
-**e)** Productos digitales o licencias de software cuya entrega haya sido completada de forma exitosa.
-
-**f)** Solicitudes motivadas únicamente en el arrepentimiento de compra, sin concurrencia de alguno de los supuestos del artículo 2, quedando la aceptación de tales solicitudes a la exclusiva discreción del Vendedor.
+**g) Vendedor:** el negocio o emprendedor que vende el producto en la Plataforma, o HotClick cuando el producto se indique como vendido directamente por esta.
 
 ---
 
-## CAPÍTULO III — PLAZO Y PROCEDIMIENTO DE DEVOLUCIÓN
+## CAPÍTULO II — DERECHO DE RETRACTO
 
-**Artículo 4. Plazo para presentar la solicitud.** El Comprador dispondrá de un plazo improrrogable de siete (7) días hábiles, contados a partir de la fecha de recepción efectiva del producto, para presentar su solicitud de devolución al Vendedor correspondiente.
+**Artículo 2. Condición del derecho.** Toda compra realizada en la Plataforma es una compra a distancia. El Comprador puede retractarse sin expresar el motivo y sin penalidad.
 
-**Artículo 5. Procedimiento.** El proceso de devolución se llevará a cabo mediante los siguientes pasos:
+**Artículo 3. Plazo.** El Comprador puede ejercer el retracto dentro de los **ocho (8) días hábiles siguientes a la entrega** del producto.
 
-**Paso primero — Notificación al Vendedor:** El Comprador deberá comunicarse con el Vendedor a través de los canales habilitados en la sección "Mis Pedidos" de la Plataforma, dentro del plazo señalado en el artículo anterior. La notificación deberá incluir:
+**Artículo 4. Cómo se ejerce.** El Comprador comunica su decisión por el mismo medio por el que compró (la sección "Mis pedidos" de la Plataforma) o por el correo de contacto, indicando el número de pedido. El Vendedor o HotClick confirman el recibo de la solicitud e indican cómo y dónde entregar el producto.
 
-- El número de Pedido.
-- Una descripción detallada del motivo de la devolución.
-- Evidencia fotográfica o audiovisual que acredite el defecto o discrepancia alegada.
+**Artículo 5. Condiciones del producto y excepciones.** Para ejercer el retracto el producto debe devolverse sin uso, completo y con su empaque, accesorios y documentación. No procede el retracto cuando la naturaleza del producto no lo permite:
 
-**Paso segundo — Evaluación por el Vendedor:** El Vendedor deberá acusar recibo de la solicitud y comunicar al Comprador su resolución en un plazo no mayor a tres (3) días hábiles, indicando si acepta la devolución y las instrucciones para proceder.
+**a)** productos personalizados o hechos a medida según especificaciones del Comprador;
 
-**Paso tercero — Devolución del producto:** Una vez acordadas las condiciones, el Comprador devolverá el producto en su embalaje original, junto con todos sus accesorios y documentación incluida, según las instrucciones proporcionadas por el Vendedor.
+**b)** artículos de higiene personal o de uso íntimo (por ejemplo ropa interior, trajes de baño, cosméticos) cuyo sello o empaque de higiene haya sido abierto, por razones de salud pública;
 
-**Paso cuarto — Reembolso o reemplazo:** Verificada la recepción del producto devuelto y constatada la causal alegada, el Vendedor procederá a emitir el reembolso correspondiente o a enviar el producto de reemplazo, según lo que hubieren acordado las partes.
+**c)** productos digitales, licencias o servicios ya entregados o ejecutados con el consentimiento del Comprador;
 
-**Artículo 6. Mediación por parte de HOTCLICK.** En caso de que el Comprador y el Vendedor no lleguen a un acuerdo dentro de los plazos establecidos en el artículo anterior, cualquiera de las partes podrá solicitar la intervención de HOTCLICK como mediador, mediante comunicación escrita a <hotclick.cr@gmail.com>. HOTCLICK analizará el caso y emitirá una recomendación no vinculante en un plazo de cinco (5) días hábiles, sin perjuicio del derecho de las partes de acudir a las vías administrativas o judiciales que correspondan.
+**d)** productos perecederos o que por su naturaleza se deterioran con rapidez.
+
+Estas excepciones no se aplican a la garantía por defecto (Capítulo III).
 
 ---
 
-## CAPÍTULO IV — REEMBOLSOS
+## CAPÍTULO III — GARANTÍA
 
-**Artículo 7. Procedencia del reembolso.** El reembolso procederá cuando la devolución haya sido aceptada por el Vendedor conforme al procedimiento establecido en el capítulo anterior, y el producto devuelto cumpla con las condiciones acordadas.
+**Artículo 6. Plazo de garantía.** Todos los productos vendidos en la Plataforma tienen una garantía de **cuarenta (40) días hábiles contados desde la entrega**. Si el defecto estaba oculto, el plazo se cuenta desde que el Comprador lo descubre. Si el fabricante, el Vendedor o la ley establecen un plazo mayor, rige el mayor.
 
-**Artículo 8. Plazos de acreditación del reembolso.** El reembolso se procesará a través del mismo medio de pago utilizado en la transacción original, en los siguientes plazos estimados contados a partir de la confirmación de la devolución:
+**Artículo 7. Qué cubre.** La garantía cubre, entre otros, los siguientes supuestos:
 
-| Medio de pago | Plazo estimado |
+**a) Producto defectuoso:** fallas de fabricación, defectos estructurales o mal funcionamiento.
+
+**b) Producto incorrecto o distinto:** el producto recibido no corresponde al pedido o a lo publicado en la Plataforma.
+
+**c) Producto incompleto:** faltan partes, accesorios, manuales u otros componentes que se anunciaban como incluidos.
+
+**d) Diferencia significativa con la descripción:** el producto difiere de manera sustancial de las imágenes, la descripción o las especificaciones publicadas.
+
+**Artículo 8. Qué no cubre.** La garantía no cubre los daños causados por uso indebido, golpes, humedad, manipulación por terceros, desgaste normal ni por no seguir las instrucciones del fabricante o del Vendedor.
+
+**Artículo 9. Productos usados, reacondicionados o de liquidación.** Cuando un producto se ofrezca como usado, reacondicionado, de exhibición, de liquidación o con empaque dañado, así consta en la ficha del producto antes de la compra y en el comprobante. La garantía del artículo 6 aplica igualmente a estos productos respecto de los defectos que no se hayan informado. Un producto que no esté identificado de ese modo se considera nuevo.
+
+**Artículo 10. Procedimiento.** El Comprador presenta su reclamo de garantía así:
+
+**Paso primero — Reclamo:** desde la sección "Mis pedidos" o por el correo de contacto, dentro del plazo de garantía, indicando el número de pedido, una descripción del problema y fotografías o video que lo muestren.
+
+**Paso segundo — Respuesta:** el Vendedor acusa recibo y responde en un máximo de tres (3) días hábiles, indicando las instrucciones para continuar.
+
+**Paso tercero — Diagnóstico:** cuando se requiera revisar el producto, el diagnóstico se completa en un máximo de quince (15) días naturales contados desde que el Vendedor recibe el producto o la evidencia suficiente.
+
+**Paso cuarto — Solución:** comprobado el defecto, el Comprador puede elegir entre la reparación del producto, su cambio por otro igual o equivalente, o la devolución del dinero pagado, según lo permita la naturaleza del defecto y la ley.
+
+**Artículo 11. Mediación de HotClick.** Si el Comprador y el Vendedor no llegan a un acuerdo en los plazos anteriores, cualquiera puede pedir la intervención de HotClick por el correo de contacto. HotClick analiza el caso, escucha a ambas partes y emite una recomendación en un máximo de cinco (5) días hábiles. La mediación es gratuita y no impide que el Comprador acuda en cualquier momento al MEIC o a los tribunales.
+
+---
+
+## CAPÍTULO IV — OTRAS DEVOLUCIONES Y CAMBIOS
+
+**Artículo 12. Cambios por gusto.** Fuera del retracto y de la garantía, un Vendedor puede aceptar cambios o devoluciones por motivos como talla, color o gusto, según la política que publique en su tienda. Esa política no reduce los derechos del Comprador de los capítulos II y III.
+
+---
+
+## CAPÍTULO V — REEMBOLSOS
+
+**Artículo 13. Procedencia.** Procede el reembolso cuando el Comprador ejerce el retracto de forma válida, cuando se comprueba un defecto, error o incumplimiento cubierto por la garantía y el Comprador elige la devolución del dinero, y cuando la ley lo disponga.
+
+**Artículo 14. Monto.** En el retracto el reembolso es por el total pagado por el producto. Cuando la devolución se deba a un defecto, error o incumplimiento del Vendedor, el reembolso incluye también el costo de envío que el Comprador haya pagado.
+
+**Artículo 15. Medio y plazo.** El reembolso se realiza por el mismo medio de pago de la compra y se ordena en un plazo máximo de **ocho (8) días naturales** contados desde que se recibe el producto devuelto o desde que se acepta el reclamo cuando no deba devolverse el producto. El tiempo en que el dinero aparece en la cuenta del Comprador depende de su banco o emisor.
+
+| Medio de pago | Cómo se reembolsa |
 | --- | --- |
-| Tarjeta Stripe | Cinco (5) a diez (10) días hábiles, sujeto a los plazos del banco emisor |
+| Tarjeta (pasarela ONVO) | Reverso o devolución a la misma tarjeta; el reflejo depende del banco emisor |
+| SINPE Móvil | Gestión manual de HotClick con la pasarela, mediante transferencia SINPE a la cuenta de origen; se confirma por correo electrónico cuando se completa |
 
-| SINPE Móvil | Uno (1) a tres (3) días hábiles |
-
-**Artículo 9. Confirmación.** HOTCLICK o el Vendedor, según corresponda, remitirán al Comprador una confirmación por correo electrónico una vez procesado el reembolso, indicando el monto acreditado y el medio de pago al que fue aplicado.
-
----
-
-## CAPÍTULO V — COSTOS DE ENVÍO EN DEVOLUCIONES
-
-**Artículo 10. Asignación de costos.** Los costos de envío derivados del proceso de devolución se asignarán conforme a los siguientes criterios:
-
-**a)** Cuando la causal de devolución sea imputable al Vendedor —producto defectuoso, incorrecto o incompleto—, los costos de envío de devolución y de reenvío del producto de reemplazo correrán íntegramente por cuenta del Vendedor.
-
-**b)** Cuando la devolución sea aceptada por el Vendedor a solicitud del Comprador por motivos no imputables al Vendedor, los costos de envío de ida y vuelta serán responsabilidad del Comprador, salvo acuerdo expreso en contrario entre las partes.
+**Artículo 16. Confirmación.** HotClick o el Vendedor, según corresponda, envían al Comprador una confirmación por correo electrónico cuando el reembolso se procesa, con el monto y el medio de pago utilizado.
 
 ---
 
-## CAPÍTULO VI — DISPOSICIONES FINALES
+## CAPÍTULO VI — COSTOS DE ENVÍO EN DEVOLUCIONES
 
-**Artículo 11. Normativa aplicable.** La presente Política se interpreta y aplica de conformidad con la legislación vigente de la República de Costa Rica, en particular la Ley N.° 7472, Ley de Promoción de la Competencia y Defensa Efectiva del Consumidor, y sus reformas.
+**Artículo 17. Asignación de costos.**
 
-**Artículo 12. Independencia de acciones.** Lo dispuesto en la presente Política no limita ni excluye los derechos que el consumidor pueda ejercer ante el Ministerio de Economía, Industria y Comercio (MEIC) o la Comisión Nacional del Consumidor, de conformidad con la legislación costarricense aplicable.
+**a)** Cuando la devolución se deba a un defecto, error o incumplimiento atribuible al Vendedor (producto defectuoso, incorrecto, incompleto o distinto), el envío de devolución y el reenvío del producto de reemplazo corren por cuenta del Vendedor.
 
-**Artículo 13. Modificaciones.** HOTCLICK se reserva el derecho de modificar la presente Política en cualquier momento, comunicando los cambios conforme a lo dispuesto en los Términos y Condiciones de Uso de la Plataforma.
+**b)** Cuando el Comprador ejerce el retracto o solicita un cambio por gusto, el costo de enviar el producto de regreso lo asume el Comprador, salvo que el Vendedor ofrezca asumirlo. En el retracto, el Comprador recupera el precio pagado conforme al artículo 14.
+
+---
+
+## CAPÍTULO VII — RECLAMOS Y AUTORIDADES
+
+**Artículo 18. Canal de reclamos.** El Comprador puede reclamar sin costo por el correo de contacto, por el canal de soporte de la Plataforma o desde "Mis pedidos". HotClick acusa recibo en un máximo de tres (3) días hábiles y responde o da seguimiento en un máximo de diez (10) días hábiles.
+
+**Artículo 19. Autoridades.** Lo dispuesto en esta Política no limita ni excluye los derechos que el consumidor puede ejercer ante el Ministerio de Economía, Industria y Comercio (MEIC) y su Comisión Nacional del Consumidor, o ante los tribunales de justicia. La línea de atención del MEIC es 800-CONSUMO.
+
+---
+
+## CAPÍTULO VIII — DISPOSICIONES FINALES
+
+**Artículo 20. Normativa aplicable.** Esta Política se interpreta y aplica conforme a la legislación de la República de Costa Rica, en particular la Ley N.° 7472 y su Reglamento, y sus reformas.
+
+**Artículo 21. Modificaciones.** HotClick puede modificar esta Política con aviso previo razonable, conforme a los Términos y Condiciones. Los cambios no tienen efecto retroactivo: cada compra se rige por la Política vigente al momento de realizarse.
 
 ---
 
 ## FIN DEL DOCUMENTO
-
-*Este documento fue elaborado para uso exclusivo de HOTCLICK. Su contenido ha sido redactado conforme a la legislación vigente de la República de Costa Rica al momento de su emisión. Se recomienda revisión periódica por parte de asesoría legal especializada ante cambios normativos.*
