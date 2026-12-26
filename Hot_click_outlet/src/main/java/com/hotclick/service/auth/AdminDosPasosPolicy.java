@@ -133,7 +133,20 @@ public class AdminDosPasosPolicy {
      * correo. Con el interruptor apagado, ese enrolamiento sigue rechazado (409).
      */
     public boolean puedeEnrolarAppSobreCorreo(Usuario usuario) {
-        return esAdminAlcanzado(usuario) && soloCorreo(usuario);
+        return esAdminAlcanzado(usuario) && soloCorreo(usuario) && !tienePasskey(usuario);
+    }
+
+    /**
+     * true si el código por correo NO basta para dar sesión ADMIN a esta cuenta: política exigible (encendida, sin
+     * gracia vigente ni excepción) sobre una cuenta ADMIN. Aunque tenga app o passkey, verificar con el correo no
+     * prueba ese factor fuerte (la contraseña se recupera por el mismo correo): recibe sesión de comprador y sube con
+     * la app en {@code /elevar/verificar}. Apagada devuelve false sin consultar nada.
+     */
+    public boolean correoNoBasta(Usuario usuario) {
+        if (!activo || usuario == null) return false;
+        if (!ClerkSyncService.ELEVADA_ADMIN.equals(ClerkSyncService.cuentaElevada(usuario))) return false;
+        if (usuario.getId() != null && parsearExcepciones().ids().contains(usuario.getId())) return false;
+        return estadoGracia() != Gracia.VIGENTE;
     }
 
     /** Al enrolar la primera app de una cuenta ADMIN se cortan las sesiones abiertas antes, nacidas sin ese factor. */

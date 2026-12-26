@@ -297,7 +297,7 @@ public class AuthElevarAdminHandler {
                 + layout.headerConIcono(EmailLayoutHelper.FONDO_INFO, "candado", layout.esc(titulo), "Aviso de seguridad de HotClick.")
                 + layout.abrirCuerpo()
                 + layout.notaPequena(layout.esc(detalle) + " Fecha y hora (Costa Rica): " + cuando + ".")
-                + layout.notaPequena("Si no fuiste vos, actuá ya: entrá a HotClick, desactivá la app de autenticación desde la seguridad de tu cuenta y avisale a soporte.")
+                + layout.notaPequena("Si no fuiste vos, actuá ya: entrá a HotClick, cambiá tu contraseña ya y avisale a soporte.")
                 + layout.footer(EmailLayoutHelper.PREGUNTA_DUDAS);
             resendEmailService.send(usuario.getCorreo(), titulo + " — HotClick", html);
         } catch (RuntimeException e) {

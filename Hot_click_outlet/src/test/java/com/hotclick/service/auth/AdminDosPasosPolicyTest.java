@@ -187,6 +187,22 @@ class AdminDosPasosPolicyTest {
     }
 
     @Test
+    @DisplayName("H2: passkey + correo no puede enrolar app sobre el correo; correoNoBasta solo con política exigible")
+    void passkeyMasCorreoNoEnrolaYCorreoNoBasta() {
+        policy.activo = true;
+        Usuario u = conRol(Constants.ROL_ADMIN);
+        u.addMethod(Constants.METODO_2FA_EMAIL_OTP);
+        when(webAuthnService.tieneCredenciales("admin@example.com")).thenReturn(true);
+        assertThat(policy.puedeEnrolarAppSobreCorreo(u)).isFalse();
+        assertThat(policy.correoNoBasta(u)).isTrue();
+        policy.graciaHasta = LocalDate.now(Constants.ZONA_CR).plusDays(2).toString();
+        assertThat(policy.correoNoBasta(u)).isFalse();
+        policy.graciaHasta = "";
+        policy.activo = false;
+        assertThat(policy.correoNoBasta(u)).isFalse();
+    }
+
+    @Test
     @DisplayName("aviso de gracia: solo encendida, vigente y para un ADMIN que no cumple ni está exceptuado")
     void avisoDeGracia() {
         LocalDate hoy = LocalDate.now(Constants.ZONA_CR);

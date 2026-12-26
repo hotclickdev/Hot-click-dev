@@ -151,6 +151,36 @@ class AuthTotpAdminDosPasosTest {
         verify(authSupport, never()).buildAuthResponseAdminSin2fa(any());
     }
 
+    @Test
+    @DisplayName("H1: app + correo verificando con EMAIL_OTP da comprador; con TOTP da ADMIN")
+    void appMasCorreoPorCorreoDaComprador() throws Exception {
+        cuenta(Constants.ROL_ADMIN, Constants.METODO_2FA_TOTP, Constants.METODO_2FA_EMAIL_OTP);
+        assertThat(verificarCon(Constants.METODO_2FA_EMAIL_OTP).getBody()).isSameAs(sesionComprador);
+        verify(authSupport, never()).buildAuthResponse(any(Usuario.class));
+        assertThat(verificarCon(Constants.METODO_2FA_TOTP).getBody()).isSameAs(sesionAdmin);
+    }
+
+    @Test
+    @DisplayName("H1: passkey + correo verificando con EMAIL_OTP da comprador")
+    void passkeyMasCorreoPorCorreoDaComprador() throws Exception {
+        cuenta(Constants.ROL_ADMIN, Constants.METODO_2FA_EMAIL_OTP);
+        when(webAuthn.tieneCredenciales("admin@ejemplo.test")).thenReturn(true);
+        assertThat(verificarCon(Constants.METODO_2FA_EMAIL_OTP).getBody()).isSameAs(sesionComprador);
+        verify(authSupport, never()).buildAuthResponse(any(Usuario.class));
+    }
+
+    @Test
+    @DisplayName("H1: con la gracia vigente o apagada, app + correo por correo sigue igual que hoy (sesión completa)")
+    void appMasCorreoConGraciaOApagada() throws Exception {
+        cuenta(Constants.ROL_ADMIN, Constants.METODO_2FA_TOTP, Constants.METODO_2FA_EMAIL_OTP);
+        politica.graciaHasta = java.time.LocalDate.now(Constants.ZONA_CR).plusDays(3).toString();
+        assertThat(verificarCon(Constants.METODO_2FA_EMAIL_OTP).getBody()).isSameAs(sesionAdmin);
+        politica.graciaHasta = "";
+        politica.activo = false;
+        assertThat(verificarCon(Constants.METODO_2FA_EMAIL_OTP).getBody()).isSameAs(sesionAdmin);
+        verify(authSupport, never()).buildAuthResponseAdminSin2fa(any());
+    }
+
     private ResponseEntity<ResponseDTO> activar(Usuario u) {
         u.setTwoFactorPendingSecret("pendiente-fict");
         return setup.activate2FA(Map.of("code", CODIGO, "contrasena", CLAVE), req);

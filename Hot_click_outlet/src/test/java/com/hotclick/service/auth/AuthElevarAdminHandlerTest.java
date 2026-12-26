@@ -389,6 +389,7 @@ class AuthElevarAdminHandlerTest {
     @DisplayName("Política encendida y solo correo: enrola la app encima, conserva el correo y corta antes de dar la sesión nueva")
     void encendidaEnrolaSobreCorreo() {
         politica.activo = true;
+        ReflectionTestUtils.setField(politica, "webAuthnService", mock(com.hotclick.service.WebAuthnService.class));
         Usuario u = cuenta(false, Constants.ROL_ADMIN);
         u.addMethod(Constants.METODO_2FA_EMAIL_OTP);
         assertThat(h.iniciar(req).getBody().getData()).isEqualTo(Map.of("requiereConfigurar", true));
@@ -403,6 +404,19 @@ class AuthElevarAdminHandlerTest {
         orden.verify(usuarioService).guardar(u);
         orden.verify(sesiones).cortarSesiones(u);
         orden.verify(authSupport).buildAuthResponse(u);
+    }
+
+    @Test
+    @DisplayName("H2: passkey + correo con la política encendida no puede enrolar una app desde /elevar: 409")
+    void passkeyMasCorreoNoEnrolaApp() {
+        politica.activo = true;
+        var webAuthn = mock(com.hotclick.service.WebAuthnService.class);
+        ReflectionTestUtils.setField(politica, "webAuthnService", webAuthn);
+        Usuario u = cuenta(false, Constants.ROL_ADMIN);
+        u.addMethod(Constants.METODO_2FA_EMAIL_OTP);
+        when(webAuthn.tieneCredenciales(u.getCorreo())).thenReturn(true);
+        assertThat(h.setupTotp(Map.of("codigoCorreo", "222222"), req).getStatusCode().value()).isEqualTo(409);
+        assertThat(h.activarTotp(Map.of("code", "654321"), req).getStatusCode().value()).isEqualTo(409);
     }
 
     @Test
