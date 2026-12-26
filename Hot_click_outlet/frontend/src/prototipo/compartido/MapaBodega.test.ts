@@ -1,0 +1,40 @@
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it, vi } from 'vitest'
+import es from '@/i18n/locales/es.json'
+import en from '@/i18n/locales/en.json'
+import pt from '@/i18n/locales/pt.json'
+
+vi.mock('leaflet', () => ({ default: { divIcon: () => ({}) } }))
+vi.mock('leaflet/dist/leaflet.css', () => ({}))
+
+const { default: MapaBodega } = await import('./MapaBodega')
+
+describe('MapaBodega (formulario de ubicación de la bodega)', () => {
+  it('no muestra campos de latitud ni longitud editables', () => {
+    const html = renderToStaticMarkup(createElement(MapaBodega, { latitud: null, longitud: null, onCambio: vi.fn() }))
+    expect(html).not.toContain('<input')
+    expect(html).not.toMatch(/Latitud|Longitud/)
+    expect(html).toContain('Usar mi ubicación')
+    expect(html).toContain('Todavía no marcaste el punto')
+  })
+
+  it('con un punto ya guardado solo dice «Ubicación guardada» y no emite cambios (conserva el valor)', () => {
+    const onCambio = vi.fn()
+    const html = renderToStaticMarkup(createElement(MapaBodega, { latitud: 9.9341, longitud: -84.0795, onCambio }))
+    expect(html).toContain('Ubicación guardada')
+    expect(html).not.toContain('9.9341')
+    expect(html).not.toContain('-84.0795')
+    expect(onCambio).not.toHaveBeenCalled()
+  })
+
+  it('los tres idiomas tienen las mismas claves de ubicación y sin claves de latitud/longitud', () => {
+    const claves = (o: unknown) => Object.keys((o as { admin: { vendedor: { bodega: object } } }).admin.vendedor.bodega).filter((k) => /^geo|^mapa|usarUbicacion/.test(k)).sort()
+    expect(claves(en)).toEqual(claves(es))
+    expect(claves(pt)).toEqual(claves(es))
+    expect(claves(es)).toContain('geoFueraCR')
+    const bodega = (es as unknown as { admin: { vendedor: { bodega: Record<string, string> } } }).admin.vendedor.bodega
+    expect(bodega.latitud).toBeUndefined()
+    expect(bodega.longitud).toBeUndefined()
+  })
+})

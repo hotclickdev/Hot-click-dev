@@ -2,14 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { Campo } from './ui'
 import {
   CENTRO_COSTA_RICA,
   ZOOM_PAIS,
   ZOOM_PUNTO,
-  claveErrorGeolocalizacion,
-  dentroDeCostaRica,
-  puntoDesdeTexto,
+  obtenerUbicacionActual,
   redondearCoordenada,
   type ClaveErrorUbicacion,
 } from './mapaBodegaHelpers'
@@ -32,8 +29,8 @@ const ICONO_PIN = L.divIcon({
 
 /**
  * Punto de recolección de la bodega sobre OpenStreetMap (Leaflet): clic en el mapa o pin arrastrable,
- * «Usar mi ubicación» y, como alternativa para teclado y lectores de pantalla, latitud y longitud escritas.
- * Atribución visible de OSM (política de uso de teselas).
+ * y «Usar mi ubicación». Las coordenadas nunca se muestran como números editables: el negocio solo ve
+ * «Ubicación guardada». Atribución visible de OSM (política de uso de teselas).
  */
 export default function MapaBodega({ latitud, longitud, onCambio }: Props) {
   const { t } = useTranslation()
@@ -42,10 +39,7 @@ export default function MapaBodega({ latitud, longitud, onCambio }: Props) {
   const pin = useRef<L.Marker | null>(null)
   const onCambioRef = useRef(onCambio)
   const [errorGeo, setErrorGeo] = useState<ClaveErrorUbicacion | null>(null)
-  const [errorManual, setErrorManual] = useState(false)
   const [buscando, setBuscando] = useState(false)
-  const [textoLat, setTextoLat] = useState(latitud == null ? '' : String(latitud))
-  const [textoLng, setTextoLng] = useState(longitud == null ? '' : String(longitud))
   const hayPin = latitud != null && longitud != null
 
   useEffect(() => { onCambioRef.current = onCambio }, [onCambio])
@@ -53,9 +47,7 @@ export default function MapaBodega({ latitud, longitud, onCambio }: Props) {
   const fijar = useCallback((lat: number, lng: number) => {
     const la = redondearCoordenada(lat)
     const lo = redondearCoordenada(lng)
-    setTextoLat(String(la))
-    setTextoLng(String(lo))
-    setErrorManual(false)
+    setErrorGeo(null)
     onCambioRef.current(la, lo)
   }, [])
 
@@ -102,42 +94,16 @@ export default function MapaBodega({ latitud, longitud, onCambio }: Props) {
     m.setView([latitud, longitud], Math.max(m.getZoom(), ZOOM_PUNTO))
   }, [latitud, longitud, fijar, t])
 
-  function usarAqui() {
+  async function usarAqui() {
     setErrorGeo(null)
-    if (!window.isSecureContext) {
-      setErrorGeo('geoInseguro')
-      return
-    }
-    if (!navigator.geolocation) {
-      setErrorGeo('geoNoSoportado')
-      return
-    }
     setBuscando(true)
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setBuscando(false)
-        if (!dentroDeCostaRica(pos.coords.latitude, pos.coords.longitude)) {
-          setErrorGeo('geoDesconocido')
-          return
-        }
-        fijar(pos.coords.latitude, pos.coords.longitude)
-      },
-      (err) => {
-        setBuscando(false)
-        setErrorGeo(claveErrorGeolocalizacion(err.code))
-      },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
-    )
-  }
-
-  function aplicarTexto(lat: string, lng: string) {
-    if (!lat.trim() && !lng.trim()) return
-    const punto = puntoDesdeTexto(lat, lng)
-    if (!punto) {
-      setErrorManual(true)
+    const r = await obtenerUbicacionActual()
+    setBuscando(false)
+    if ('error' in r) {
+      setErrorGeo(r.error)
       return
     }
-    fijar(punto.latitud, punto.longitud)
+    fijar(r.punto.latitud, r.punto.longitud)
   }
 
   return (
@@ -155,19 +121,10 @@ export default function MapaBodega({ latitud, longitud, onCambio }: Props) {
       <p className="text-sm text-hc-muted" role="status" aria-live="polite">
         {buscando ? t('admin.vendedor.bodega.geoBuscando') : hayPin ? t('admin.vendedor.bodega.mapaPuntoFijado') : t('admin.vendedor.bodega.mapaSinPin')}
       </p>
-      <button type="button" className={CLASE_BOTON} onClick={usarAqui} disabled={buscando}>
+      <button type="button" className={CLASE_BOTON} onClick={() => { void usarAqui() }} disabled={buscando}>
         {t('admin.vendedor.bodega.usarUbicacion')}
       </button>
       {errorGeo ? <p className="text-sm text-hc-danger" role="alert">{t(`admin.vendedor.bodega.${errorGeo}`)}</p> : null}
-      <div className="grid grid-cols-2 gap-3">
-        <div onBlur={() => aplicarTexto(textoLat, textoLng)}>
-          <Campo etiqueta={t('admin.vendedor.bodega.latitud')} value={textoLat} onChange={setTextoLat} placeholder="9.9341" />
-        </div>
-        <div onBlur={() => aplicarTexto(textoLat, textoLng)}>
-          <Campo etiqueta={t('admin.vendedor.bodega.longitud')} value={textoLng} onChange={setTextoLng} placeholder="-84.0795" />
-        </div>
-      </div>
-      {errorManual ? <p className="text-sm text-hc-danger" role="alert">{t('admin.vendedor.bodega.coordenadaInvalida')}</p> : null}
     </section>
   )
 }
