@@ -1,0 +1,1 @@
+import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{Ur as t}from"./arranque-4EzXJ7ES.js";import{t as n}from"./PantallaSinConexion-DkcQOS3O.js";var r=e(t(),1);function i(){return(0,r.jsx)(n,{})}export{i as default};
