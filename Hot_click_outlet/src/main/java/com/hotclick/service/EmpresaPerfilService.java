@@ -80,18 +80,21 @@ public class EmpresaPerfilService {
         return toSafeMap(e);
     }
 
-    @org.springframework.transaction.annotation.Transactional
     public void subirCertP12(Long empresaId, MultipartFile file) throws java.io.IOException {
+        // La subida a almacenamiento va FUERA de la transacción: no retiene una conexión del pool mientras dura la red.
         String path = supabaseStorageService.subirCertificado(file, empresaId);
         byte[] nuevo = file.getBytes();
-        empresaRepository.findByIdForUpdate(empresaId).ifPresent(e -> {
-            e.setCertP12Path(path);
-            // Un PIN guardado solo sirve si abre el archivo nuevo; si no, se limpia y la UI lo pide otra vez.
-            if (e.getPinCertEnc() != null && !e.getPinCertEnc().isBlank() && !pinGuardadoAbre(e, path, nuevo)) {
-                e.setPinCertEnc(null);
-                log.info("[empresa/cert-p12] PIN anterior no corresponde al .p12 nuevo; se limpió empresa={}", empresaId);
-            }
-            empresaRepository.save(e);
+        enTransaccion(() -> {
+            empresaRepository.findByIdForUpdate(empresaId).ifPresent(e -> {
+                e.setCertP12Path(path);
+                // Un PIN guardado solo sirve si abre el archivo nuevo; si no, se limpia y la UI lo pide otra vez.
+                if (e.getPinCertEnc() != null && !e.getPinCertEnc().isBlank() && !pinGuardadoAbre(e, path, nuevo)) {
+                    e.setPinCertEnc(null);
+                    log.info("[empresa/cert-p12] PIN anterior no corresponde al .p12 nuevo; se limpió empresa={}", empresaId);
+                }
+                empresaRepository.save(e);
+            });
+            return null;
         });
         firmaDigitalService.invalidarCache(empresaId);
         log.info("[empresa/cert-p12] Cert subido empresa={}", empresaId);
