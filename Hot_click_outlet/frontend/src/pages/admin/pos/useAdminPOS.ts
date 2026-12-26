@@ -9,6 +9,7 @@ import { limitarDescuentoPos } from './cobroPos'
 import { reciboConMontoRecibido } from './reciboPos'
 import { abrirTurnoAutomaticoPos } from './aperturaAutomaticaPos'
 import { crmService } from '@/services/crmService'
+import { puedeCrearClienteCrmPos, resolverClienteVentaPos } from './clienteVentaPos'
 import {
   COMPROBANTE_POS_VACIO,
   clienteNuevoDesdeDatos,
@@ -243,16 +244,17 @@ export function useAdminPOS() {
 
   /** Cliente de la venta: el elegido, o el que se registra con los datos escritos (solo si escribieron algo). */
   const resolverClienteId = async (): Promise<Id | null> => {
-    if (cliente?.id) return cliente.id
-    const nuevo = clienteNuevoDesdeDatos(comprobante)
-    if (!nuevo) return null
-    const creado = (await crmService.crearCliente(nuevo as JsonBody)) as { id?: Id; nombre?: string } | null
-    if (!creado?.id) return null
-    setCliente({ id: creado.id, nombre: creado.nombre ?? nuevo.nombre })
-    return creado.id
+    const r = await resolverClienteVentaPos({
+      clienteElegidoId: cliente?.id,
+      nuevo: clienteNuevoDesdeDatos(comprobante),
+      puedeCrear: puedeCrearClienteCrmPos(userRole),
+      crear: nuevo => crmService.crearCliente(nuevo as JsonBody) as Promise<{ id?: Id; nombre?: string } | null>,
+    })
+    if (r.creado) setCliente(r.creado)
+    return r.clienteId
   }
 
-  /** Receptor de la factura (solo con factura y datos completos). Aún lo ignora el backend: ver informe. */
+  /** Receptor de la factura (solo con factura y datos completos); lo valida y guarda el backend (#1008). */
   const campoReceptor = () => {
     const receptor = receptorFacturaPos(comprobante)
     return receptor ? { receptorFactura: receptor } : {}
