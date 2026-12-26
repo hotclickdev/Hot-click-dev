@@ -1,1 +1,0 @@
-import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{Kr as t,Ur as n}from"./arranque-I3HZemg_.js";var r=e(n(),1);function i(){return(0,r.jsx)(t,{to:`/carrito`,replace:!0})}export{i as default};
