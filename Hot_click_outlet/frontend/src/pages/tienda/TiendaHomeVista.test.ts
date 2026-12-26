@@ -77,8 +77,9 @@ describe('tienda pública por defecto: fondo con imagen', () => {
     expect(html).toContain('hc-estilo-tienda')
   })
 
-  it('el acento de marca elegido pisa el del estilo; el predeterminado lo deja', () => {
+  it('el acento de marca del negocio gana siempre al del estilo (también el predeterminado); sin acento, el del estilo', () => {
     expect(pintar({ v2: true, empresa: { ...BASE.empresa, colorAcento: '#2B6C8F' } })).toContain('--t-accent:#2B6C8F')
-    expect(pintar({ v2: true, empresa: { ...BASE.empresa, colorAcento: '#1747A8' } })).not.toContain('--t-accent:#1747A8')
+    expect(pintar({ v2: true, empresa: { ...BASE.empresa, colorAcento: '#1747A8' } })).toContain('--t-accent:#1747A8')
+    expect(pintar({ v2: true, empresa: { ...BASE.empresa, colorAcento: undefined } })).not.toContain('--t-accent:#1747A8')
   })
 })

@@ -47,6 +47,38 @@ describe('VistaPreviaTienda', () => {
     expect(pintar(APARIENCIA_VACIA, { ...EMPRESA, colorPrimario: '#7A2E3A' })).toContain('--t-primary:#7A2E3A')
   })
 
+  const COLORES = { colorPrimario: '#7A2E3A', colorSecundario: '#1D3B2C', colorAcento: '#3F7D5E' }
+  const variable = (html: string, nombre: string) => new RegExp(`${nombre}:(#[0-9A-Fa-f]{6})`).exec(html)?.[1]
+
+  it('cambiar el color principal cambia la vista previa: banner y variable de marca', () => {
+    const roja = pintar(APARIENCIA_VACIA, { ...EMPRESA, ...COLORES })
+    const verde = pintar(APARIENCIA_VACIA, { ...EMPRESA, ...COLORES, colorPrimario: '#2F6B4F' })
+    expect(variable(roja, '--t-primary')).toBe('#7A2E3A')
+    expect(variable(verde, '--t-primary')).toBe('#2F6B4F')
+    expect(roja).not.toBe(verde)
+    expect(verde).toContain('background-color:var(--t-primary)')
+  })
+
+  it('cambiar el patrón no altera los tres colores resueltos de la tienda', () => {
+    const base = pintar(APARIENCIA_VACIA, { ...EMPRESA, ...COLORES, estiloTienda: 'mano' })
+    for (const estilo of ['panaderia', 'cafe', 'casero', 'moda', 'casa', 'tecnologia', 'natural', '']) {
+      const html = pintar(APARIENCIA_VACIA, { ...EMPRESA, ...COLORES, estiloTienda: estilo })
+      for (const v of ['--t-primary', '--t-secondary', '--t-accent']) expect(variable(html, v), `${estilo} ${v}`).toBe(variable(base, v))
+    }
+    expect(variable(base, '--t-accent')).toBe('#3F7D5E')
+  })
+
+  it('los tres colores llegan a TiendaHomeVista aunque el acento sea el predeterminado', () => {
+    const html = pintar(APARIENCIA_VACIA, { ...EMPRESA, ...COLORES, colorAcento: '#1747A8', estiloTienda: 'cafe' })
+    expect(variable(html, '--t-accent')).toBe('#1747A8')
+    expect(variable(html, '--t-primary')).toBe('#7A2E3A')
+    expect(variable(html, '--t-secondary')).toBe('#1D3B2C')
+  })
+
+  it('el marco de la vista previa es un iframe con sandbox allow-same-origin', () => {
+    expect(pintarMarco(APARIENCIA_VACIA)).toContain('sandbox="allow-same-origin"')
+  })
+
   it('el nombre y el logo del borrador se ven en la tienda', () => {
     const html = pintar(APARIENCIA_VACIA, { ...EMPRESA, nombreComercial: 'Taller Nuevo', logoUrl: 'blob:http://127.0.0.1/logo-nuevo' })
     expect(html).toContain('Taller Nuevo')

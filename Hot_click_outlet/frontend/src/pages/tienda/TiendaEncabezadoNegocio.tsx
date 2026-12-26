@@ -54,7 +54,7 @@ export default function TiendaEncabezadoNegocio({ empresa, nombre }: { empresa: 
   const textoWhatsapp = encodeURIComponent(t('tienda.waTexto', { nombre }))
 
   return (
-    <section className="bg-[var(--t-surface)] lg:border-b lg:border-[var(--t-border)]">
+    <section className="bg-[color-mix(in_srgb,var(--t-secondary)_7%,var(--t-surface))] lg:border-b lg:border-[color-mix(in_srgb,var(--t-secondary)_30%,var(--t-border))]">
       <div className="mx-auto flex max-w-[1232px] flex-col gap-[10px] px-4 pb-[18px] lg:flex-row lg:items-end lg:gap-6 lg:pb-6">
         <div className="relative h-11 w-full lg:h-[70px] lg:w-[120px] lg:shrink-0">
           <Logo nombre={nombre} logoUrl={empresa?.logoUrl} />

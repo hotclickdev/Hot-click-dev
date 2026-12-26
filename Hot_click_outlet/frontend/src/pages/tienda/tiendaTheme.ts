@@ -135,17 +135,15 @@ export function resolverEstiloTienda(
   return estiloDesdeCategoria(categoriaNegocio) ?? ESTILO_TIENDA_POR_DEFECTO
 }
 
-/** Acento que trae toda empresa nueva en la base de datos (`Empresa.colorAcento`). */
-export const ACENTO_POR_DEFECTO = '#1747A8'
 const HEX_SEIS = /^#[0-9a-f]{6}$/i
 
 /**
- * Acento de marca que el negocio eligió en «Apariencia de tu tienda»: un hex `#RRGGBB` distinto del predeterminado.
- * Con el predeterminado devuelve `null` y la tienda conserva el acento de su estilo, igual que hasta ahora.
+ * Acento de marca del negocio (`colorAcento`, un hex `#RRGGBB`), o `null` si falta o no es válido.
+ * El patrón de la tienda no lo reemplaza: con un acento válido, siempre gana el del negocio; solo sin él se usa el del estilo.
  */
 export function acentoPropio(empresa: { colorAcento?: string | null } | null): string | null {
   const color = empresa?.colorAcento?.trim() ?? ''
-  return HEX_SEIS.test(color) && color.toUpperCase() !== ACENTO_POR_DEFECTO ? color : null
+  return HEX_SEIS.test(color) ? color : null
 }
 
 /** Variables CSS del estilo; solo las lee `.hc-estilo-tienda` (perfil de la tienda). `acentoMarca` pisa el acento del estilo. */

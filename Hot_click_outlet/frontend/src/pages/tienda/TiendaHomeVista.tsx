@@ -59,7 +59,8 @@ export type TiendaHomeVistaProps = {
 /**
  * Perfil del negocio en /tienda/:slug (Figma `29:922` móvil, `29:2308` escritorio, `51:2468` con los
  * colores de la tienda): portada, encabezado, sobre nosotros, catálogo con buscador y categorías, y "Cómo comprarle".
- * Los colores de marca salen de `--t-secondary` (portada, logo) y `--t-accent` (acciones y chip activo).
+ * Los colores de marca: `--t-primary` (banner y botones principales), `--t-secondary` (fondos suaves, bordes y logo sin imagen) y
+ * `--t-accent` (botones «+», chip activo e íconos). El patrón (estilo) no los reemplaza.
  * Es el ÚNICO diseño de tienda: lo comparten `TiendaHomePage` y la vista previa de «Apariencia de tu tienda».
  */
 export default function TiendaHomeVista(p: TiendaHomeVistaProps) {
@@ -190,7 +191,7 @@ function ChipCategoria({ activa, onClick, children }: { activa: boolean; onClick
       onClick={onClick}
       aria-pressed={activa}
       className={`min-h-11 shrink-0 whitespace-nowrap rounded-full border px-[14px] py-2 text-[13px] font-medium leading-[normal] lg:min-h-0 ${
-        activa ? '' : 'border-[var(--t-border)] bg-[var(--t-surface)] text-hc-n-900'
+        activa ? '' : 'border-[color-mix(in_srgb,var(--t-secondary)_35%,var(--t-border))] bg-[var(--t-surface)] text-hc-n-900'
       }`}
       style={activa ? { backgroundColor: 'var(--t-accent)', borderColor: 'var(--t-accent)', color: 'var(--t-accent-texto)' } : undefined}
     >

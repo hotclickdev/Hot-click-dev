@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '@/components/ui/Toast'
@@ -107,7 +107,7 @@ function Editor({ fondoInicial, negocio, claveCache }: { fondoInicial: Aparienci
   const [fondo, setFondo] = useState(fondoInicial)
   const [logoGuardado, setLogoGuardado] = useState(negocio.logoUrl)
   const [logoElegido, setLogoElegido] = useState<{ archivo: File; vista: string } | null>(null)
-  useLiberarAlSalir(logoElegido?.vista ?? null)
+  useLiberarLogo(logoElegido?.vista ?? null)
 
   const coloresOk = CLAVES_COLOR.every((k) => esHexValido(perfil.colores[k]))
   const nombreOk = perfil.nombre.trim() !== ''
@@ -142,7 +142,6 @@ function Editor({ fondoInicial, negocio, claveCache }: { fondoInicial: Aparienci
       setPerfil(nuevo.perfil)
       setPerfilGuardado(nuevo.perfil)
       setLogoGuardado(nuevo.logoUrl)
-      if (logoElegido) URL.revokeObjectURL(logoElegido.vista)
       setLogoElegido(null)
       setFondoGuardado(nuevo.fondo)
       setFondo(nuevo.fondo)
@@ -161,10 +160,8 @@ function Editor({ fondoInicial, negocio, claveCache }: { fondoInicial: Aparienci
       return
     }
     try {
-      if (await confirmarAntesDeSubir(file)) setLogoElegido((anterior) => {
-        if (anterior) URL.revokeObjectURL(anterior.vista)
-        return { archivo: file, vista: URL.createObjectURL(file) }
-      })
+      // La URL temporal se crea fuera del actualizador de estado (que React puede ejecutar dos veces); `useLiberarLogo` la libera.
+      if (await confirmarAntesDeSubir(file)) setLogoElegido({ archivo: file, vista: URL.createObjectURL(file) })
     } catch (err: unknown) {
       toast({ message: mensajeErrorEmpresa(err, t('aparienciaTienda.identidad.error.logo')), type: 'error' })
     }
@@ -233,15 +230,12 @@ function urlSubida(data: unknown): string | null {
   return typeof o?.url === 'string' ? o.url : null
 }
 
-/** Libera la dirección temporal (`blob:`) del logo elegido al salir de la pantalla. */
-function useLiberarAlSalir(vista: string | null) {
-  const ultima = useRef<string | null>(null)
+/** Libera la dirección temporal (`blob:`) del logo elegido cuando se cambia por otro, tras guardar o al salir de la pantalla. */
+function useLiberarLogo(vista: string | null) {
   useEffect(() => {
-    ultima.current = vista
+    if (!vista) return
+    return () => URL.revokeObjectURL(vista)
   }, [vista])
-  useEffect(() => () => {
-    if (ultima.current) URL.revokeObjectURL(ultima.current)
-  }, [])
 }
 
 /** Negocio con la forma de la tienda pública y el borrador encima. Un hex a medias no pisa el color guardado. */

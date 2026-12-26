@@ -20,7 +20,7 @@ describe('SeccionColores', () => {
 
   it('cada color propio tiene etiqueta, selector de color y campo hexadecimal', () => {
     const html = pintar(COLORES_POR_DEFECTO)
-    for (const texto of ['Color principal', 'Color de portada', 'Color de acento']) expect(html).toContain(texto)
+    for (const texto of ['Principal: banner y botones', 'Secundario: fondos suaves y bordes', 'Acento: detalles y botón «+»']) expect(html).toContain(texto)
     expect((html.match(/type="color"/g) ?? []).length).toBe(3)
     expect((html.match(/placeholder="#RRGGBB"/g) ?? []).length).toBe(3)
     expect(html).toContain('cumple AA')

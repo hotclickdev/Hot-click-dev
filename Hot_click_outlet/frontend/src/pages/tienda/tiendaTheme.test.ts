@@ -77,10 +77,11 @@ describe('acento de marca sobre el estilo de la tienda', () => {
   const tema = TEMAS_TIENDA.cafe
   const vars = (s: object) => s as Record<string, string>
 
-  it('el acento predeterminado, o uno inválido o vacío, deja el acento del estilo: la tienda se ve como siempre', () => {
-    for (const c of [{ colorAcento: '#1747A8' }, { colorAcento: '#1747a8' }, { colorAcento: 'azul' }, { colorAcento: '#abc' }, { colorAcento: '' }, {}, null]) {
+  it('un acento inválido o vacío deja el acento del estilo; uno válido (también el predeterminado) siempre gana', () => {
+    for (const c of [{ colorAcento: 'azul' }, { colorAcento: '#abc' }, { colorAcento: '' }, {}, null]) {
       expect(acentoPropio(c)).toBeNull()
     }
+    expect(acentoPropio({ colorAcento: '#1747A8' })).toBe('#1747A8')
     expect(vars(estiloPerfilTienda(tema, null))['--t-accent']).toBe(tema.acento)
     expect(estiloPerfilTienda(tema)).toEqual(estiloPerfilTienda(tema, null))
   })

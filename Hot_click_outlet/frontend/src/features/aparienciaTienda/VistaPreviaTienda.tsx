@@ -151,6 +151,7 @@ function MarcoTienda({ ancho, alto, escala, oscuro, titulo, children }: {
       <iframe
         ref={marco}
         title={titulo}
+        sandbox="allow-same-origin"
         srcDoc="<!doctype html><html><head></head><body></body></html>"
         onLoad={alCargar}
         style={{ width: ancho, height: alto, border: 0, transform: `scale(${escala})`, transformOrigin: 'top left' }}

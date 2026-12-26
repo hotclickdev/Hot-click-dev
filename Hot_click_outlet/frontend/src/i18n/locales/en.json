@@ -5796,16 +5796,16 @@
       "textoAjustado": "White is hard to read on this color: we use dark text (contrast {{razon}}:1, meets AA).",
       "campos": {
         "colorPrimario": {
-          "nombre": "Main color",
-          "uso": "\"View order\" button."
+          "nombre": "Main: banner and buttons",
+          "uso": "Store banner and main buttons such as \"View order\"."
         },
         "colorSecundario": {
-          "nombre": "Cover color",
-          "uso": "Cover and logo without an image."
+          "nombre": "Secondary: soft backgrounds and borders",
+          "uso": "Soft header background, category borders and logo without an image."
         },
         "colorAcento": {
-          "nombre": "Accent color",
-          "uso": "Selected category and highlighted actions."
+          "nombre": "Accent: details and \"+\" button",
+          "uso": "Selected category, the \"+\" button on products and icons."
         }
       },
       "paletas": {

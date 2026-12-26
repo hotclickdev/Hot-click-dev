@@ -5796,16 +5796,16 @@
       "textoAjustado": "El blanco no se lee bien sobre este color: usamos texto oscuro (contraste {{razon}}:1, cumple AA).",
       "campos": {
         "colorPrimario": {
-          "nombre": "Color principal",
-          "uso": "Botón «Ver pedido»."
+          "nombre": "Principal: banner y botones",
+          "uso": "Banner de la tienda y botones principales como «Ver pedido»."
         },
         "colorSecundario": {
-          "nombre": "Color de portada",
-          "uso": "Portada y logo sin imagen."
+          "nombre": "Secundario: fondos suaves y bordes",
+          "uso": "Fondo suave del encabezado, bordes de categorías y logo sin imagen."
         },
         "colorAcento": {
-          "nombre": "Color de acento",
-          "uso": "Categoría elegida y acciones destacadas."
+          "nombre": "Acento: detalles y botón «+»",
+          "uso": "Categoría elegida, botón «+» de los productos e íconos."
         }
       },
       "paletas": {
