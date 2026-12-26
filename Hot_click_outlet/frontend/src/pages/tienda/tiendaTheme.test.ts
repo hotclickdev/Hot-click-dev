@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { cumpleContraste } from '@/utils/contraste'
 import {
-  CLAVES_ESTILO_TIENDA, ESTILO_TIENDA_POR_DEFECTO, TEMAS_TIENDA, estiloDesdeCategoria, estiloMarcaTienda, estiloPerfilTienda, resolverEstiloTienda,
+  CLAVES_ESTILO_TIENDA, ESTILO_TIENDA_POR_DEFECTO, acentoPropio, TEMAS_TIENDA, estiloDesdeCategoria, estiloMarcaTienda, estiloPerfilTienda, resolverEstiloTienda,
 } from './tiendaTheme'
 
 describe('resolverEstiloTienda: estilo elegido, categoría y por defecto', () => {
@@ -70,5 +70,25 @@ describe('N-050: contraste de los temas de tienda', () => {
   it('el Rojo Hot por defecto conserva el texto blanco: usa el rojo de botón de la marca', () => {
     expect(vars(estiloMarcaTienda(null))).toMatchObject({ '--t-primary': '#D02A23', '--t-primary-texto': '#FFFFFF' })
     expect(vars(estiloMarcaTienda({ colorPrimario: '#e73b33' }))['--t-primary']).toBe('#D02A23')
+  })
+})
+
+describe('acento de marca sobre el estilo de la tienda', () => {
+  const tema = TEMAS_TIENDA.cafe
+  const vars = (s: object) => s as Record<string, string>
+
+  it('el acento predeterminado, o uno inválido o vacío, deja el acento del estilo: la tienda se ve como siempre', () => {
+    for (const c of [{ colorAcento: '#1747A8' }, { colorAcento: '#1747a8' }, { colorAcento: 'azul' }, { colorAcento: '#abc' }, { colorAcento: '' }, {}, null]) {
+      expect(acentoPropio(c)).toBeNull()
+    }
+    expect(vars(estiloPerfilTienda(tema, null))['--t-accent']).toBe(tema.acento)
+    expect(estiloPerfilTienda(tema)).toEqual(estiloPerfilTienda(tema, null))
+  })
+
+  it('un acento propio pisa el del estilo y su texto se lee', () => {
+    expect(acentoPropio({ colorAcento: '#2B6C8F' })).toBe('#2B6C8F')
+    const v = vars(estiloPerfilTienda(tema, '#7FD1FF'))
+    expect(v['--t-accent']).toBe('#7FD1FF')
+    expect(cumpleContraste(v['--t-accent-texto'], ['#7FD1FF'])).toBe(true)
   })
 })

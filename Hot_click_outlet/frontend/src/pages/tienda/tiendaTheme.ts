@@ -135,8 +135,22 @@ export function resolverEstiloTienda(
   return estiloDesdeCategoria(categoriaNegocio) ?? ESTILO_TIENDA_POR_DEFECTO
 }
 
-/** Variables CSS del estilo; solo las lee `.hc-estilo-tienda` (perfil de la tienda). */
-export function estiloPerfilTienda(tema: TemaTienda): CSSProperties {
+/** Acento que trae toda empresa nueva en la base de datos (`Empresa.colorAcento`). */
+export const ACENTO_POR_DEFECTO = '#1747A8'
+const HEX_SEIS = /^#[0-9a-f]{6}$/i
+
+/**
+ * Acento de marca que el negocio eligió en «Apariencia de tu tienda»: un hex `#RRGGBB` distinto del predeterminado.
+ * Con el predeterminado devuelve `null` y la tienda conserva el acento de su estilo, igual que hasta ahora.
+ */
+export function acentoPropio(empresa: { colorAcento?: string | null } | null): string | null {
+  const color = empresa?.colorAcento?.trim() ?? ''
+  return HEX_SEIS.test(color) && color.toUpperCase() !== ACENTO_POR_DEFECTO ? color : null
+}
+
+/** Variables CSS del estilo; solo las lee `.hc-estilo-tienda` (perfil de la tienda). `acentoMarca` pisa el acento del estilo. */
+export function estiloPerfilTienda(tema: TemaTienda, acentoMarca: string | null = null): CSSProperties {
+  const acento = acentoMarca ?? tema.acento
   return {
     '--e-radio': tema.radio,
     '--e-borde-estilo': tema.bordeEstilo,
@@ -146,8 +160,8 @@ export function estiloPerfilTienda(tema: TemaTienda): CSSProperties {
     '--t-border': tema.borde,
     '--t-hover': tema.bg,
     '--t-muted': tema.sub,
-    '--t-accent': tema.acento,
-    '--t-accent-texto': textoLegibleSobre(tema.acento, tema.acentoTexto),
+    '--t-accent': acento,
+    '--t-accent-texto': textoLegibleSobre(acento, acentoMarca ? undefined : tema.acentoTexto),
     '--hc-n-900': tema.fg,
     '--hc-n-600': tema.sub,
     '--hc-n-500': tema.sub,

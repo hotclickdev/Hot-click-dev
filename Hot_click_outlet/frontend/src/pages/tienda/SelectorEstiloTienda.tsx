@@ -11,13 +11,18 @@ type Props = {
   onCambiar: (estilo: string) => void
   nombreNegocio: string
   categoria: string
+  /** Título y ayuda propios (la pantalla «Apariencia de tu tienda» lo llama «Patrón»). */
+  titulo?: string
+  ayuda?: string
+  /** `false` oculta la vista previa propia (cuando la pantalla ya muestra la tienda real). */
+  conVistaPrevia?: boolean
 }
 
 /**
  * Elección del estilo de la tienda con chips y vista previa. Solo cambia las partes de la tienda;
  * los botones y la navegación de HotClick no se tocan.
  */
-export default function SelectorEstiloTienda({ valor, onCambiar, nombreNegocio, categoria }: Props) {
+export default function SelectorEstiloTienda({ valor, onCambiar, nombreNegocio, categoria, titulo, ayuda, conVistaPrevia = true }: Props) {
   const { t } = useTranslation()
   const idTitulo = useId()
   const tema = TEMAS_TIENDA[resolverEstiloTienda(valor, categoria)]
@@ -25,16 +30,16 @@ export default function SelectorEstiloTienda({ valor, onCambiar, nombreNegocio, 
 
   return (
     <section aria-labelledby={idTitulo} className="mb-4">
-      <p id={idTitulo} className="mb-1 text-xs font-medium text-hc-muted">{t('tiendaEstilo.titulo')}</p>
-      <p className="mb-2 text-xs text-hc-muted">{t('tiendaEstilo.ayuda')}</p>
+      <p id={idTitulo} className="mb-1 text-xs font-medium text-hc-muted">{titulo ?? t('tiendaEstilo.titulo')}</p>
+      <p className="mb-2 text-xs text-hc-muted">{ayuda ?? t('tiendaEstilo.ayuda')}</p>
       <div role="group" aria-labelledby={idTitulo} className="mb-3 flex flex-wrap gap-2">
         <Chip activo={valor === ''} onClick={() => onCambiar('')}>{t('tiendaEstilo.automatico')}</Chip>
         {CLAVES_ESTILO_TIENDA.map((clave) => (
           <Chip key={clave} activo={valor === clave} onClick={() => onCambiar(clave)}>{t(`tiendaEstilo.${clave}`)}</Chip>
         ))}
       </div>
-      <p className="mb-1 text-xs font-medium text-hc-muted">{t('tiendaEstilo.vistaPrevia')}</p>
-      <div
+      {conVistaPrevia && <p className="mb-1 text-xs font-medium text-hc-muted">{t('tiendaEstilo.vistaPrevia')}</p>}
+      {conVistaPrevia && <div
         data-testid="vista-previa-estilo"
         data-estilo-tienda={tema.clave}
         className="hc-estilo-tienda flex flex-col gap-3 rounded-xl p-4"
@@ -51,7 +56,7 @@ export default function SelectorEstiloTienda({ valor, onCambiar, nombreNegocio, 
           <p className="text-[13px] font-medium">{t('tiendaEstilo.ejemploProducto')}</p>
           <p className="text-[12px]" style={{ color: tema.sub }}>{t('tiendaEstilo.ejemploDetalle')}</p>
         </article>
-      </div>
+      </div>}
     </section>
   )
 }

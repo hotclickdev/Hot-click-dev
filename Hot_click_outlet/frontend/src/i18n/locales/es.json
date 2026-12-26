@@ -5714,32 +5714,19 @@
   },
   "aparienciaTienda": {
     "titulo": "Apariencia de tu tienda",
-    "subtitulo": "Elegí cómo ven tu tienda los compradores. Nada cambia hasta que guardés.",
+    "subtitulo": "Personalizá tu tienda: logo, nombre, colores, patrón e imagen de fondo. Nada cambia hasta que guardés.",
     "cargando": "Cargando la apariencia…",
     "errorCargar": "No se pudo cargar la apariencia de tu tienda.",
     "reintentar": "Reintentar",
-    "elegiTema": "Elegí un tema",
-    "cantidadTemas": "{{total}} temas, con tu logo, tu nombre y tus productos.",
-    "sinTema": "Sin tema",
-    "sinTemaDetalle": "La apariencia de siempre",
-    "sinTemaVista": "Tu tienda se ve como hasta ahora.",
-    "elegido": "Elegido",
     "guardar": "Guardar",
     "guardando": "Guardando…",
     "guardado": "Apariencia guardada",
     "errorGuardar": "No se pudo guardar la apariencia",
-    "sinGuardar": "Tenés cambios sin guardar.",
-    "alDia": "Tu tienda ya usa esta apariencia.",
     "productoEjemplo": "Producto de ejemplo {{numero}}",
     "negocioEjemplo": "Tu negocio",
-    "favorito": "Favorito: {{nombre}}",
-    "personalizar": "Personalizar {{nombre}}",
-    "agregar": "Agregar al pedido: {{nombre}}",
-    "agregado": "Agregado al pedido: {{nombre}}",
     "fondo": {
       "titulo": "Imagen de fondo",
       "ayuda": "Subí una foto y la ponemos detrás de tu catálogo. La suavizamos para que los textos siempre se lean. JPG, PNG o WebP, hasta 5 MB.",
-      "necesitaTema": "Elegí un tema para poder usar tu propia imagen de fondo.",
       "subir": "Subir imagen",
       "cambiar": "Cambiar imagen",
       "subiendo": "Subiendo…",
@@ -5757,252 +5744,6 @@
         "subir": "No se pudo subir la imagen"
       }
     },
-    "temas": {
-      "cafeteria": {
-        "nombre": "Tostado",
-        "para": "Cafeterías y tostadores"
-      },
-      "panaderia": {
-        "nombre": "Horno de barrio",
-        "para": "Panaderías y reposterías"
-      },
-      "pasarela": {
-        "nombre": "Pasarela",
-        "para": "Ropa y diseño de autor"
-      },
-      "calle": {
-        "nombre": "Calle",
-        "para": "Ropa urbana y tenis"
-      },
-      "circuito": {
-        "nombre": "Circuito",
-        "para": "Tecnología y electrónica"
-      },
-      "cancha": {
-        "nombre": "Cancha",
-        "para": "Deportes y gimnasios"
-      },
-      "telar": {
-        "nombre": "Telar",
-        "para": "Artesanía y textiles"
-      },
-      "tocador": {
-        "nombre": "Tocador",
-        "para": "Belleza y maquillaje"
-      },
-      "patitas": {
-        "nombre": "Patitas",
-        "para": "Mascotas y veterinarias"
-      },
-      "joyero": {
-        "nombre": "Joyero",
-        "para": "Joyería y relojes"
-      },
-      "combo": {
-        "nombre": "Combo",
-        "para": "Comida rápida"
-      },
-      "estante": {
-        "nombre": "Estante",
-        "para": "Librerías y cómics"
-      },
-      "taller": {
-        "nombre": "Taller",
-        "para": "Ferreterías y herramientas"
-      },
-      "invernadero": {
-        "nombre": "Invernadero",
-        "para": "Floristerías y viveros"
-      },
-      "juguetes": {
-        "nombre": "Caja de juguetes",
-        "para": "Jugueterías"
-      },
-      "soda": {
-        "nombre": "Menú de la casa",
-        "para": "Sodas y restaurantes"
-      },
-      "heladeria": {
-        "nombre": "Paleta",
-        "para": "Heladerías y dulces"
-      },
-      "cava": {
-        "nombre": "Cava",
-        "para": "Vinos, cervezas y licores"
-      },
-      "feria": {
-        "nombre": "Feria",
-        "para": "Verduras y productos del campo"
-      },
-      "sala": {
-        "nombre": "Sala",
-        "para": "Muebles y decoración"
-      },
-      "nube": {
-        "nombre": "Nube",
-        "para": "Bebés y maternidad"
-      },
-      "vinilo": {
-        "nombre": "Vinilo",
-        "para": "Música e instrumentos"
-      },
-      "galeria": {
-        "nombre": "Galería",
-        "para": "Arte y fotografía"
-      },
-      "motor": {
-        "nombre": "Motor",
-        "para": "Repuestos, autos y motos"
-      },
-      "cuaderno": {
-        "nombre": "Cuaderno",
-        "para": "Papelerías y útiles"
-      },
-      "sendero": {
-        "nombre": "Sendero",
-        "para": "Turismo y aventura"
-      },
-      "fiesta": {
-        "nombre": "Fiesta",
-        "para": "Regalos y eventos"
-      },
-      "calma": {
-        "nombre": "Calma",
-        "para": "Salud, farmacia y bienestar"
-      }
-    },
-    "plantillas": {
-      "titulo": "Plantillas por tipo de negocio",
-      "ayuda": "Una plantilla elige por vos el tema y el fondo que mejor le van a tu rubro. Solo llena el borrador: nada cambia hasta que guardés.",
-      "filtro": "Filtrar plantillas",
-      "todas": "Todas",
-      "recomendadas": "Recomendadas para tu negocio",
-      "fondoRecomendado": "Fondo recomendado: {{modo}}",
-      "aplicada": "Aplicada",
-      "aplicar": "Aplicar la plantilla {{nombre}}. {{descripcion}}",
-      "tipos": {
-        "comida": "Comida y bebida",
-        "moda": "Ropa y moda",
-        "belleza": "Belleza y salud",
-        "tecnologia": "Tecnología",
-        "hogar": "Hogar y jardín",
-        "mascotas": "Mascotas",
-        "deportes": "Deportes y aventura",
-        "regalos": "Regalos y fiestas",
-        "servicios": "Servicios",
-        "minimalista": "Minimalista"
-      },
-      "modos": {
-        "cubrir": "cubrir",
-        "mosaico": "mosaico"
-      },
-      "items": {
-        "cafeteria": {
-          "nombre": "Cafetería y café de especialidad",
-          "descripcion": "Tonos de grano tostado para cafés y tostadores."
-        },
-        "panaderia": {
-          "nombre": "Panadería y repostería",
-          "descripcion": "Calidez de horno de barrio para pan y pasteles."
-        },
-        "restaurante": {
-          "nombre": "Restaurante y soda",
-          "descripcion": "Un menú de la casa claro y apetitoso."
-        },
-        "comidaRapida": {
-          "nombre": "Comida rápida",
-          "descripcion": "Colores vivos y energía para combos y antojos."
-        },
-        "dulces": {
-          "nombre": "Heladería y dulces",
-          "descripcion": "Pasteles suaves para helados, paletas y golosinas."
-        },
-        "ropa": {
-          "nombre": "Ropa y moda",
-          "descripcion": "Un escaparate de pasarela para ropa y diseño de autor."
-        },
-        "urbana": {
-          "nombre": "Ropa urbana y tenis",
-          "descripcion": "Estilo de calle, directo y con carácter."
-        },
-        "joyeria": {
-          "nombre": "Joyería y relojes",
-          "descripcion": "Elegancia sobria para piezas que brillan solas."
-        },
-        "belleza": {
-          "nombre": "Belleza y maquillaje",
-          "descripcion": "Un tocador cuidado para cosméticos y cuidado personal."
-        },
-        "bienestar": {
-          "nombre": "Salud y bienestar",
-          "descripcion": "Tonos serenos para farmacia, spa y vida sana."
-        },
-        "tecnologia": {
-          "nombre": "Tecnología y electrónica",
-          "descripcion": "Look de circuito para gadgets, equipos y accesorios."
-        },
-        "repuestos": {
-          "nombre": "Repuestos, autos y motos",
-          "descripcion": "Aire de taller mecánico, claro y técnico."
-        },
-        "muebles": {
-          "nombre": "Muebles y decoración",
-          "descripcion": "Ambientes cálidos para sala, comedor y decoración."
-        },
-        "jardin": {
-          "nombre": "Floristería y jardín",
-          "descripcion": "Verde fresco para flores, plantas y viveros."
-        },
-        "ferreteria": {
-          "nombre": "Ferretería y herramientas",
-          "descripcion": "Estética de taller, práctica y resistente."
-        },
-        "artesania": {
-          "nombre": "Artesanía y textiles",
-          "descripcion": "Tramas y colores hechos a mano."
-        },
-        "mascotas": {
-          "nombre": "Mascotas y veterinaria",
-          "descripcion": "Alegre y amigable para perros, gatos y más."
-        },
-        "deportes": {
-          "nombre": "Deportes y gimnasio",
-          "descripcion": "Energía de cancha para equipo y entrenamiento."
-        },
-        "aventura": {
-          "nombre": "Turismo y aventura",
-          "descripcion": "Tonos de sendero para tours, camping y outdoor."
-        },
-        "fiestas": {
-          "nombre": "Regalos y fiestas",
-          "descripcion": "Confeti y color para sorprender."
-        },
-        "juguetes": {
-          "nombre": "Juguetería",
-          "descripcion": "Divertida y colorida para los más chicos."
-        },
-        "papeleria": {
-          "nombre": "Papelería y librería",
-          "descripcion": "Páginas de cuaderno para útiles, libros y oficina."
-        },
-        "servicios": {
-          "nombre": "Servicios y talleres",
-          "descripcion": "Directa y confiable para ofrecer lo que hacés."
-        },
-        "consultoria": {
-          "nombre": "Asesorías y cursos",
-          "descripcion": "Ordenada y seria para conocimiento y formación."
-        },
-        "minimalista": {
-          "nombre": "Minimalista",
-          "descripcion": "Mucho aire y poco ruido: tus productos al frente."
-        },
-        "sereno": {
-          "nombre": "Minimalista suave",
-          "descripcion": "Colores tranquilos y formas limpias."
-        }
-      }
-    },
     "vista": {
       "titulo": "Vista previa de tu tienda",
       "ayuda": "Así se vería tu tienda con lo que elegiste, aunque todavía no lo hayas guardado. Podés desplazarte dentro de la vista.",
@@ -6017,8 +5758,73 @@
         "oscuro": "Oscuro"
       },
       "region": "Vista previa de tu tienda en {{dispositivo}}",
-      "sinTema": "Sin tema tu tienda se ve como hasta ahora. Elegí un tema o una plantilla para ver la vista previa.",
       "fondoEnRevision": "Tu imagen de fondo está en revisión: se verá en la tienda cuando la aprueben, y aquí todavía no aparece."
+    },
+    "estado": {
+      "sinGuardar": "Tenés cambios sin guardar.",
+      "alDia": "Tu tienda ya usa esta apariencia.",
+      "nombreRequerido": "Escribí el nombre de tu negocio para poder guardar.",
+      "coloresInvalidos": "Revisá los colores: usá el formato #RRGGBB para poder guardar."
+    },
+    "identidad": {
+      "titulo": "Logo y nombre",
+      "ayuda": "Es lo primero que ve quien entra a tu tienda.",
+      "nombre": "Nombre de tu negocio",
+      "nombreRequerido": "El nombre no puede quedar vacío.",
+      "logo": "Logo",
+      "logoActual": "Logo de tu negocio",
+      "sinLogo": "Sin logo",
+      "subirLogo": "Subir logo",
+      "cambiarLogo": "Cambiar logo",
+      "logoAyuda": "JPG, PNG o WebP, hasta 5 MB. Se cuadra solo en la tienda.",
+      "logoPendiente": "Logo nuevo elegido: se sube cuando toqués Guardar.",
+      "error": {
+        "tipo": "Usá una imagen JPG, PNG o WebP.",
+        "peso": "La imagen pesa más de 5 MB. Elegí una más liviana.",
+        "logo": "No se pudo preparar el logo"
+      }
+    },
+    "colores": {
+      "titulo": "Colores de tu marca",
+      "ayuda": "Elegí una paleta sugerida o poné los colores de tu marca. El texto sobre cada color se ajusta solo para que se lea.",
+      "sugeridas": "Paletas sugeridas",
+      "propios": "Colores propios",
+      "usarPaleta": "Usar la paleta {{nombre}}",
+      "selector": "Elegir el color: {{color}}",
+      "formato": "Usá el formato #RRGGBB, por ejemplo #1E5A7A.",
+      "textoCumple": "El texto se lee bien sobre este color (contraste {{razon}}:1, cumple AA).",
+      "textoAjustado": "El blanco no se lee bien sobre este color: usamos texto oscuro (contraste {{razon}}:1, cumple AA).",
+      "campos": {
+        "colorPrimario": {
+          "nombre": "Color principal",
+          "uso": "Botón «Ver pedido»."
+        },
+        "colorSecundario": {
+          "nombre": "Color de portada",
+          "uso": "Portada y logo sin imagen."
+        },
+        "colorAcento": {
+          "nombre": "Color de acento",
+          "uso": "Categoría elegida y acciones destacadas."
+        }
+      },
+      "paletas": {
+        "hotclick": "HotClick (la de siempre)",
+        "grafito": "Grafito",
+        "oceano": "Océano",
+        "bosque": "Bosque",
+        "arena": "Arena",
+        "vino": "Vino",
+        "pizarra": "Pizarra",
+        "oliva": "Oliva",
+        "terracota": "Terracota",
+        "lavanda": "Lavanda",
+        "petroleo": "Petróleo"
+      }
+    },
+    "patron": {
+      "titulo": "Patrón de tu tienda",
+      "ayuda": "Elegí el patrón de fondo y la forma de las tarjetas. Los botones y la navegación de HotClick no cambian."
     }
   },
   "tiendaEstilo": {
