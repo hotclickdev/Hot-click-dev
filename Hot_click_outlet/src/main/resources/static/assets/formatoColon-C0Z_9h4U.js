@@ -1,0 +1,1 @@
+import{ar as e}from"./arranque-D7IJ-Qj_.js";function t(t){return e(Math.round(t??0))}export{t};
