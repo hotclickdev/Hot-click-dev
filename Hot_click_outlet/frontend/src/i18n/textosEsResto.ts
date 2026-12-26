@@ -9,7 +9,7 @@ export {
   entregaNegocio, equipoPanel, equipoRoles, facturaElectronica, facturaPedidosPanel, favoritos, footer, forgot,
   garantiaSolicitudes, hero, impagoAdmin, impersonacion, importExport, importarProductos, informacion, login,
   membresiaVenta, mensualidadEmprendedor, metodosCobro, misPedidos, multiImagePicker, negocioRapido, nosotros,
-  orders, panelPlataforma, paquetesInventario, payment, pedidoDetalle, pedidosVendedor, pos, productoVendedor,
+  ocasionPagina, ocasionesAdmin, orders, panelPlataforma, paquetesInventario, payment, pedidoDetalle, pedidosVendedor, pos, productoVendedor,
   profile, recuperarCarrito, reembolsoAdmin, reembolsoAdminUi, register, repartidorCobroQr, repartidorRuta,
   retiroTienda, revisarTestimonio, rutasRepartoAdmin, seoProvincia, solicitudes, suspension, tienda, tiendaEstilo,
   trialTarjeta, walletMovimientos, wishlist,

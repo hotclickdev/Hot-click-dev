@@ -1,7 +1,7 @@
 import { RedirigirEmprendimientoATienda } from '@/app/RedirigirConQuery'
 import IrALandingNegocios from '@/app/IrALandingNegocios'
 import { lazy } from 'react'
-import { encontrarV3Activa, navegacionV2Activa, paquetesInventarioActivo } from '@/config/featureFlags'
+import { encontrarV3Activa, navegacionV2Activa, ocasionesActivas, paquetesInventarioActivo } from '@/config/featureFlags'
 import { lazyConTextos } from '@/app/lazyConTextos'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { ProtectedRoute, AdminHomeRoute } from '@/app/routeGuards'
@@ -53,6 +53,8 @@ const PymeArea = lazyConTextos(() => import('@/app/FigmaSellerGate').then((m) =>
 const NegocioPlusArea = lazyConTextos(() => import('@/app/FigmaSellerGate').then((m) => ({ default: m.NegocioPlusArea })))
 const ProductsPage = lazy(() => import('@/pages/ProductsPage'))
 const DescubriPage = lazyConTextos(() => import('@/pages/DescubriPage'))
+const OcasionPage = lazyConTextos(() => import('@/pages/ocasion/OcasionPage'))
+const OcasionesProductoPlataforma = lazyConTextos(() => import('@/pages/plataforma/OcasionesProductoPlataforma'))
 const CategoriasPage = lazyConTextos(() => import('@/pages/buscar/CategoriasPage'))
 const CategoriaPage = lazyConTextos(() => import('@/pages/categoria/CategoriaPage'))
 const MarcaPage = lazyConTextos(() => import('@/pages/marca/MarcaPage'))
@@ -134,6 +136,7 @@ export default function AppRoutes() {
       <Route path="/categorias" element={<CategoriasPage />} />
       <Route path="/categoria/:slug" element={<CategoriaPage />} />
       {encontrarV3Activa() && <Route path="/marca/:id" element={<MarcaPage />} />}
+      {ocasionesActivas() && <Route path="/ocasion/:slug" element={<OcasionPage />} />}
       <Route path="/buscar/foto" element={<BusquedaFotoPage />} />
       <Route path="/productos/:id" element={<ProductDetailPage />} />
       <Route path="/carrito" element={<CartPage />} />
@@ -221,6 +224,7 @@ export default function AppRoutes() {
         <Route path="ia" element={<IaPlataforma />} />
         <Route path="reglas" element={<ReglasPlataforma />} />
         <Route path="contador" element={<ContadorPlataforma />} />
+        {ocasionesActivas() && <Route path="ocasiones" element={<OcasionesProductoPlataforma />} />}
       </Route>
 
       <Route path="/caja" element={<CajaAcceso />}>
