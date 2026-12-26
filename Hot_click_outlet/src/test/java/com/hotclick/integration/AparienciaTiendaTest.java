@@ -249,7 +249,8 @@ class AparienciaTiendaTest extends BaseIntegrationTest {
     void publico() throws Exception {
         String enRevision = imagen(emp, AparienciaTiendaService.ORIGEN_FONDO, ImagenModerada.PENDIENTE_REVISION);
         guardar(tDueno, "{\"temaId\":\"cafeteria\",\"fondoUrl\":\"" + enRevision + "\"}").andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.fondoEnRevision").value(true));
+            .andExpect(jsonPath("$.data.fondoEnRevision").value(true))
+            .andExpect(jsonPath("$.data.fondoRechazado").value(false));
         assertThat(publicaDe(emp)).containsOnlyKeys("temaId", "fondoUrl", "fondoModo")
             .containsEntry("temaId", "cafeteria").containsEntry("fondoUrl", null).containsEntry("fondoModo", "cubrir");
 
@@ -258,6 +259,39 @@ class AparienciaTiendaTest extends BaseIntegrationTest {
         f.setUrlPublica(CDN + "fondos-tienda/aprobada.png");
         imagenRepository.saveAndFlush(f);
         assertThat(publicaDe(emp)).containsEntry("fondoUrl", CDN + "fondos-tienda/aprobada.png");
+    }
+
+    @Test
+    @DisplayName("Una imagen RECHAZADA no se muestra al público, ni con URL directa del bucket; el dueño la ve como rechazada")
+    void rechazadaNoSeMuestra() throws Exception {
+        String url = imagen(emp, AparienciaTiendaService.ORIGEN_FONDO, ImagenModerada.APROBADA);
+        guardar(tDueno, "{\"temaId\":\"cafeteria\",\"fondoUrl\":\"" + url + "\"}").andExpect(status().isOk());
+        assertThat(publicaDe(emp)).containsEntry("fondoUrl", url);
+
+        ImagenModerada f = imagenRepository.findFirstByClavePublicaOrderByIdDesc(url.substring(CDN.length())).orElseThrow();
+        f.setEstado(ImagenModerada.RECHAZADA);
+        imagenRepository.saveAndFlush(f);
+
+        assertThat(publicaDe(emp)).containsEntry("fondoUrl", null).containsEntry("temaId", "cafeteria");
+        enviar(get(RUTA), tDueno).andExpect(status().isOk()).andExpect(jsonPath("$.data.fondoUrl").value(url))
+            .andExpect(jsonPath("$.data.fondoRechazado").value(true)).andExpect(jsonPath("$.data.fondoEnRevision").value(false))
+            .andExpect(jsonPath("$.data.temaId").value("cafeteria")).andExpect(jsonPath("$.data.fondoModo").value("cubrir"));
+    }
+
+    @Test
+    @DisplayName("Subir un fondo de 3000 px guarda una imagen de 2000 px por lado")
+    void subidaSeReduce() throws Exception {
+        String carpeta = "fondos-tienda/" + emp.getId();
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(3000, 1500, BufferedImage.TYPE_INT_RGB), "png", out);
+        org.mockito.ArgumentCaptor<org.springframework.web.multipart.MultipartFile> cap =
+            org.mockito.ArgumentCaptor.forClass(org.springframework.web.multipart.MultipartFile.class);
+        when(supabaseStorageService.subirImagen(any(), eq(carpeta))).thenReturn(CDN + carpeta + "/g.png");
+        subir(tDueno, "g.png", out.toByteArray()).andExpect(status().isOk());
+        verify(supabaseStorageService).subirImagen(cap.capture(), eq(carpeta));
+        BufferedImage guardada = ImageIO.read(new java.io.ByteArrayInputStream(cap.getValue().getBytes()));
+        assertThat(guardada.getWidth()).isEqualTo(2000);
+        assertThat(guardada.getHeight()).isEqualTo(1000);
     }
 
     @SuppressWarnings("unchecked")

@@ -17,16 +17,16 @@ import java.nio.charset.StandardCharsets;
 import java.util.Set;
 
 /**
- * Con {@code hotclick.tienda.apariencia.enabled} apagado, las escrituras de {@code /api/empresa/apariencia} responden
+ * Con {@code hotclick.tienda.apariencia.enabled} apagado, todos los métodos de {@code /api/empresa/apariencia} (también GET y HEAD) responden
  * 404 antes de Spring Security y de leer el cuerpo: sin sesión, sin permiso o con un cuerpo inválido se ve lo mismo que
- * si no existieran (mismo criterio que {@link ContenidoFlagFilter}). El GET sigue: el controlador lo devuelve vacío.
+ * si no existieran (mismo criterio que {@link ContenidoFlagFilter}). Solo OPTIONS (CORS) sigue su curso.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 4)
 public class AparienciaFlagFilter extends OncePerRequestFilter {
 
     private static final String RUTA = "/api/empresa/apariencia";
-    private static final Set<String> LECTURAS = Set.of("GET", "HEAD", "OPTIONS");
+    private static final Set<String> LECTURAS = Set.of("OPTIONS");
 
     private final boolean habilitada;
 

@@ -2,6 +2,7 @@ package com.hotclick.service.apariencia;
 
 import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.model.Empresa;
+import com.hotclick.model.ImagenModerada;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.security.RateLimiter;
 import com.hotclick.service.ImageModerationService;
@@ -38,6 +39,7 @@ public class AparienciaTiendaService {
     private static final String FONDO_URL = "fondoUrl";
     private static final String FONDO_MODO = "fondoModo";
     private static final String EN_REVISION = "fondoEnRevision";
+    private static final String RECHAZADO = "fondoRechazado";
 
     private final EmpresaRepository empresaRepository;
     private final ImageModerationService moderacion;
@@ -82,7 +84,7 @@ public class AparienciaTiendaService {
         if (!rateLimiter.tryAcquireEstricto("apariencia:fondo:" + empresaId, SUBIDAS_MAX, SUBIDAS_VENTANA_SEGUNDOS)) {
             throw new FrecuenciaExcedidaException(MSG_CUOTA, SUBIDAS_VENTANA_SEGUNDOS);
         }
-        String url = moderacion.subirPublica(file, carpetaDe(empresaId), ORIGEN_FONDO);
+        String url = moderacion.subirPublica(FondoTiendaReductor.reducir(file), carpetaDe(empresaId), ORIGEN_FONDO);
         return Map.of(FONDO_URL, url, EN_REVISION, ImageModerationService.esUrlEnRevision(url));
     }
 
@@ -100,14 +102,17 @@ public class AparienciaTiendaService {
 
     /** Lo que ve el público: solo tres campos. Apagado, ninguno. Un fondo en revisión no se muestra. */
     public Map<String, Object> publica(Empresa e) {
-        return habilitada ? campos(e, moderacion.urlMostrable(e.getFondoTiendaUrl())) : Map.of();
+        return habilitada ? campos(e, moderacion.urlMostrableSinRechazadas(e.getFondoTiendaUrl())) : Map.of();
     }
 
     private Map<String, Object> vistaDueno(Empresa e) {
         String url = e.getFondoTiendaUrl();
-        String mostrable = moderacion.urlMostrable(url);
+        String mostrable = moderacion.urlMostrableSinRechazadas(url);
         Map<String, Object> m = campos(e, mostrable == null ? url : mostrable);
-        m.put(EN_REVISION, url != null && mostrable == null);
+        String estado = moderacion.estadoDeUrl(url).orElse("");
+        m.put(EN_REVISION, mostrable == null && (ImagenModerada.PENDIENTE_REVISION.equals(estado)
+            || ImagenModerada.PENDIENTE_ANALISIS.equals(estado)));
+        m.put(RECHAZADO, ImagenModerada.RECHAZADA.equals(estado));
         return m;
     }
 

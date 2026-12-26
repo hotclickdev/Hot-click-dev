@@ -24,10 +24,11 @@ class AparienciaTiendaInterruptorApagadoTest extends BaseIntegrationTest {
     @Autowired private StorefrontInfoMapper infoMapper;
 
     @Test
-    @DisplayName("El GET devuelve data vacío")
+    @DisplayName("El GET y el HEAD también dan 404, con y sin sesión")
     void getVacio() throws Exception {
-        mockMvc.perform(get(RUTA).header("Authorization", adminToken))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.data").isEmpty());
+        mockMvc.perform(get(RUTA).header("Authorization", adminToken)).andExpect(status().isNotFound());
+        mockMvc.perform(get(RUTA)).andExpect(status().isNotFound());
+        mockMvc.perform(head(RUTA).header("Authorization", adminToken)).andExpect(status().isNotFound());
     }
 
     @Test

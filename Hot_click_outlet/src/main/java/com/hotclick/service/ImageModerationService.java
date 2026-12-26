@@ -411,6 +411,21 @@ public class ImageModerationService {
             .map(ImagenModerada::getUrlPublica).orElse(null);
     }
 
+    /**
+     * Como {@link #urlMostrable}, y además null si la fila de la imagen (por URL de revisión o por URL directa del
+     * bucket) fue RECHAZADA: rechazar en la cola de imágenes retira la imagen de donde se use como fondo público.
+     */
+    public String urlMostrableSinRechazadas(String url) {
+        if (url == null) return null;
+        if (esUrlEnRevision(url)) return urlMostrable(url);
+        return filaDeUrl(url).filter(f -> ImagenModerada.RECHAZADA.equals(f.getEstado())).isPresent() ? null : url;
+    }
+
+    /** Estado de la fila del filtro para esa URL (de revisión o directa del bucket); vacío si no hay fila. */
+    public Optional<String> estadoDeUrl(String url) {
+        return url == null ? Optional.empty() : filaDeUrl(url).map(ImagenModerada::getEstado);
+    }
+
     private static boolean usablePor(ImagenModerada f, Long empresaId, String origen) {
         return origen.equals(f.getOrigen()) && empresaId.equals(f.getEmpresaId())
             && !ImagenModerada.RECHAZADA.equals(f.getEstado());
