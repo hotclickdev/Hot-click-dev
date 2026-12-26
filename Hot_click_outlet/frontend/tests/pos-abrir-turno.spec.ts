@@ -70,21 +70,17 @@ async function mockApiConTurno(page: Page) {
   return estado
 }
 
-test.describe('POS: abrir turno antes de vender', () => {
-  test('sin turno no hay insignia: pide el monto inicial, abre y recién ahí se vende', async ({ page }) => {
+test.describe('POS: la caja se abre sola, sin preguntar el monto', () => {
+  test('sin turno abre uno solo con monto 0 y deja vender directo', async ({ page }) => {
     const estado = await mockApiConTurno(page)
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/admin/pos', { waitUntil: 'domcontentloaded' })
 
-    await expect(page.getByRole('heading', { name: 'Abrí el turno' })).toBeVisible()
-    await expect(page.getByText('Turno activo')).toHaveCount(0)
-
-    await page.getByRole('button', { name: '₡20.000' }).click()
-    await page.getByRole('button', { name: /Abrir turno — ₡20\.000/ }).click()
-
+    // Nunca aparece un paso que pregunte con cuánto se abre.
     await expect(page.getByRole('heading', { name: 'Caja (POS)' })).toBeVisible()
     await expect(page.getByText('Turno activo')).toBeVisible()
-    expect(estado.montoAbrir).toBe(20000)
+    await expect(page.getByLabel('Efectivo en caja al inicio')).toHaveCount(0)
+    expect(estado.montoAbrir).toBe(0)
 
     await page.getByRole('button', { name: 'Accesorios' }).click()
     await page.getByRole('button', { name: /Mouse/ }).click()
@@ -94,7 +90,7 @@ test.describe('POS: abrir turno antes de vender', () => {
     await expect.poll(() => estado.ventas).toBe(1)
   })
 
-  test('si el backend dice que no hay turno al cobrar, vuelve al paso de apertura', async ({ page }) => {
+  test('si el backend dice que no hay turno al cobrar, la caja se reabre sola', async ({ page }) => {
     const estado = await mockApiConTurno(page)
     estado.turnoAbierto = true
     await page.setViewportSize({ width: 1280, height: 800 })
@@ -108,7 +104,8 @@ test.describe('POS: abrir turno antes de vender', () => {
     await page.getByRole('button', { name: /Exacto/ }).click()
     await page.getByRole('button', { name: 'Confirmar cobro' }).click()
 
-    await expect(page.getByRole('heading', { name: 'Abrí el turno' })).toBeVisible()
-    await expect(page.getByText('Turno activo')).toHaveCount(0)
+    await expect(page.getByText('Turno activo')).toBeVisible()
+    expect(estado.turnoAbierto).toBe(true)
+    expect(estado.montoAbrir).toBe(0)
   })
 })
