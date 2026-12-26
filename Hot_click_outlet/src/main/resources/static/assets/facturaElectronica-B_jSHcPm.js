@@ -1,0 +1,1 @@
+import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{li as t}from"./arranque-C-lfuU0H.js";var n=e(t(),1),r=!1,i=new Set;function a(){return r}function o(e){r!==e&&(r=e,i.forEach(e=>e()))}function s(e){return i.add(e),()=>{i.delete(e)}}function c(){return[(0,n.useSyncExternalStore)(s,a,a),o]}function l(e){return e?{facturaElectronica:!0}:{}}export{a as n,c as r,l as t};
