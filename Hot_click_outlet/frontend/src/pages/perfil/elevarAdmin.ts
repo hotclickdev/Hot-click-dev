@@ -64,8 +64,9 @@ export function tieneAppActiva(data: unknown): boolean {
 
 /** Error de activar: el servidor pide volver a pedir y escribir el código del correo (faltó, venció o era otro). */
 export function pideVolverAlCodigoCorreo(err: unknown): boolean {
-  const e = err as { response?: { data?: { requiereCodigoCorreo?: boolean } } } | null
-  return e?.response?.data?.requiereCodigoCorreo === true
+  // El servidor responde { success, message, data: { requiereCodigoCorreo } } y el interceptor no desenvuelve errores.
+  const e = err as { response?: { data?: { data?: { requiereCodigoCorreo?: boolean } } } } | null
+  return e?.response?.data?.data?.requiereCodigoCorreo === true
 }
 
 /** Respuesta de /2fa/setup: true si activar la app pide además el código que se envió al correo. */

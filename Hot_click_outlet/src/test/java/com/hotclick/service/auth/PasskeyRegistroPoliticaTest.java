@@ -6,6 +6,8 @@ import com.hotclick.model.Usuario;
 import com.hotclick.service.OtpService;
 import com.hotclick.service.ResendEmailService;
 import com.hotclick.service.SecurityAuditService;
+import com.hotclick.service.SesionesUsuarioService;
+import com.hotclick.service.TwoFactorService;
 import com.hotclick.service.UsuarioService;
 import com.hotclick.service.WebAuthnService;
 import com.hotclick.service.email.EmailLayoutHelper;
@@ -43,6 +45,8 @@ class PasskeyRegistroPoliticaTest {
     private PasswordEncoder encoder;
     private SecurityAuditService audit;
     private ResendEmailService correo;
+    private TwoFactorService twoFactor;
+    private SesionesUsuarioService sesiones;
     private MockHttpServletRequest req;
     private Usuario admin;
 
@@ -56,6 +60,8 @@ class PasskeyRegistroPoliticaTest {
         encoder = mock(PasswordEncoder.class);
         audit = mock(SecurityAuditService.class);
         correo = mock(ResendEmailService.class);
+        twoFactor = mock(TwoFactorService.class);
+        sesiones = mock(SesionesUsuarioService.class);
         ReflectionTestUtils.setField(p, "adminDosPasosPolicy", politica);
         ReflectionTestUtils.setField(p, "authSupport", authSupport);
         ReflectionTestUtils.setField(p, "usuarioService", usuarioService);
@@ -64,6 +70,8 @@ class PasskeyRegistroPoliticaTest {
         ReflectionTestUtils.setField(p, "securityAuditService", audit);
         ReflectionTestUtils.setField(p, "resendEmailService", correo);
         ReflectionTestUtils.setField(p, "layout", mock(EmailLayoutHelper.class));
+        ReflectionTestUtils.setField(p, "twoFactorService", twoFactor);
+        ReflectionTestUtils.setField(p, "sesionesUsuarioService", sesiones);
         req = new MockHttpServletRequest();
         admin = new Usuario();
         admin.setId(7L);
@@ -92,12 +100,13 @@ class PasskeyRegistroPoliticaTest {
     }
 
     @Test
-    @DisplayName("encendida, sin contraseña: 401 con la marca para pedirla y no envía código")
+    @DisplayName("encendida, sin contraseña: 400 con la marca para pedirla, NO cuenta fallo y no envía código")
     void sinContrasena() {
         encender();
         ResponseEntity<Map<String, Object>> r = p.exigirAlIniciar(Map.of("deviceName", "x"), req);
-        assertThat(r.getStatusCode().value()).isEqualTo(401);
+        assertThat(r.getStatusCode().value()).isEqualTo(400);
         assertThat(r.getBody()).containsEntry("requiereContrasena", true);
+        verify(authSupport, never()).registrarFalloCredencial(any(), any());
         verify(otp, never()).enviarOtp(any(Usuario.class), anyString());
     }
 
@@ -150,5 +159,83 @@ class PasskeyRegistroPoliticaTest {
         p.avisarRegistro(req);
         verify(audit).log2FAEnabled(7L, "admin@ejemplo.test", req, PasskeyRegistroPolitica.METODO_AUDITORIA);
         verify(correo).send(anyString(), anyString(), anyString());
+    }
+
+    private void conApp() {
+        admin.setTwoFactorEnabled(true);
+        admin.addMethod(Constants.METODO_2FA_TOTP);
+        when(encoder.matches("buena", "hash-fict")).thenReturn(true);
+    }
+
+    @Test
+    @DisplayName("N3: con app activa, el primer paso envía el código del correo y avisa que también hace falta el de la app")
+    void conAppPideTambienLaApp() {
+        encender();
+        conApp();
+        ResponseEntity<Map<String, Object>> r = p.exigirAlIniciar(Map.of("contrasena", "buena"), req);
+        assertThat(r.getStatusCode().value()).isEqualTo(200);
+        assertThat(r.getBody()).containsEntry("requiereCodigoCorreo", true).containsEntry("requiereCodigoApp", true);
+    }
+
+    @Test
+    @DisplayName("N3: con app activa y sin código de la app: 400, no cuenta fallo y no gasta el código del correo")
+    void conAppSinCodigoDeApp() {
+        encender();
+        conApp();
+        ResponseEntity<Map<String, Object>> r = p.exigirAlIniciar(Map.of("contrasena", "buena", "codigoCorreo", "111111"), req);
+        assertThat(r.getStatusCode().value()).isEqualTo(400);
+        assertThat(r.getBody()).containsEntry("requiereCodigoApp", true);
+        verify(authSupport, never()).registrarFalloCredencial(any(), any());
+        verify(otp, never()).verificarOtp(any(Usuario.class), anyString(), anyString());
+    }
+
+    @Test
+    @DisplayName("N3: con app activa y código de la app malo: 401, cuenta el fallo y no gasta el código del correo")
+    void conAppCodigoMalo() {
+        encender();
+        conApp();
+        when(twoFactor.verifyCodeWithReplayProtection(admin, "000000")).thenReturn(false);
+        ResponseEntity<Map<String, Object>> r = p.exigirAlIniciar(
+            Map.of("contrasena", "buena", "codigoCorreo", "111111", "codigoApp", "000000"), req);
+        assertThat(r.getStatusCode().value()).isEqualTo(401);
+        verify(authSupport).registrarFalloCredencial(7L, req);
+        verify(otp, never()).verificarOtp(any(Usuario.class), anyString(), anyString());
+    }
+
+    @Test
+    @DisplayName("N3: con app activa, contraseña, correo y app buenos: deja seguir")
+    void conAppTodoBien() {
+        encender();
+        conApp();
+        when(twoFactor.verifyCodeWithReplayProtection(admin, "123456")).thenReturn(true);
+        CodigoOtp codigo = new CodigoOtp();
+        when(otp.verificarOtp(admin, Constants.OTP_TIPO_2FA_LOGIN, "111111")).thenReturn(codigo);
+        assertThat(p.exigirAlIniciar(Map.of("contrasena", "buena", "codigoCorreo", "111111", "codigoApp", "123456"), req)).isNull();
+        verify(otp).marcarUsado(codigo);
+    }
+
+    @Test
+    @DisplayName("N3: sin app activa no se pide el código de la app")
+    void sinAppNoPideApp() {
+        encender();
+        when(encoder.matches("buena", "hash-fict")).thenReturn(true);
+        ResponseEntity<Map<String, Object>> r = p.exigirAlIniciar(Map.of("contrasena", "buena"), req);
+        assertThat(r.getBody()).containsEntry("requiereCodigoApp", false);
+        verify(twoFactor, never()).verifyCodeWithReplayProtection(any(Usuario.class), anyString());
+    }
+
+    @Test
+    @DisplayName("N3: al registrar la llave con la política encendida se cortan las sesiones abiertas")
+    void registroCortaSesiones() {
+        encender();
+        assertThat(p.avisarRegistro(req)).isTrue();
+        verify(sesiones).cortarSesionesSoloMarca(admin);
+    }
+
+    @Test
+    @DisplayName("N3: apagada, registrar la llave no corta sesiones")
+    void apagadaNoCortaSesiones() {
+        assertThat(p.avisarRegistro(req)).isFalse();
+        verifyNoInteractions(sesiones);
     }
 }

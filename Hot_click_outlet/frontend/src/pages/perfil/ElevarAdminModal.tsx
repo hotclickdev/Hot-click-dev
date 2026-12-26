@@ -111,8 +111,9 @@ export default function ElevarAdminModal({ open, onClose, onSesion, onVolverEntr
     } catch (err) {
       if (pideVolverAlCodigoCorreo(err)) {
         // Faltó, venció o era otro: se vuelve a pedir uno nuevo al correo.
+        // El 401 trae la marca: no es sesión vencida, así que el mensaje se muestra sin pasar por fallo().
         codigoCorreoRef.current = ''; setCodigo(''); setSecreto(null)
-        fallo(err); setPaso('correo')
+        setError(mensajeErrorApi(err) || t('cuentaElevadaGoogle.elevarErrorGenerico')); setPaso('correo')
       } else fallo(err)
     } finally { setCargando(false) }
   }

@@ -11,26 +11,30 @@ export const webAuthnService = {
 
   /**
    * Con el 2FA obligatorio de ADMIN encendido el servidor pide además la contraseña y un código del correo:
-   * la primera llamada con la contraseña envía el código y devuelve `requiereCodigoCorreo`; la segunda lo canjea.
+   * la primera llamada con la contraseña envía el código y devuelve `requiereCodigoCorreo` (más `requiereCodigoApp`
+   * si la cuenta tiene app: también hay que escribir su código); la segunda lo canjea. `ok` trae si se cerraron las
+   * demás sesiones (hay que volver a entrar).
    */
-  async registerKey(deviceName = 'Llave de seguridad', contrasena?: string, codigoCorreo?: string): Promise<'ok' | 'requiereCodigoCorreo'> {
+  async registerKey(deviceName = 'Llave de seguridad', contrasena?: string, codigoCorreo?: string, codigoApp?: string):
+    Promise<{ estado: 'ok'; sesionesCerradas: boolean } | { estado: 'requiereCodigoCorreo'; requiereCodigoApp: boolean }> {
     // 1. Obtener opciones del servidor
     const cuerpo: Record<string, string> = { deviceName }
     if (contrasena) cuerpo.contrasena = contrasena
     if (codigoCorreo) cuerpo.codigoCorreo = codigoCorreo
-    const { data } = await api.post<{ options?: string; requiereCodigoCorreo?: boolean }>('/auth/webauthn/register/start', cuerpo)
-    if (data.requiereCodigoCorreo === true) return 'requiereCodigoCorreo'
+    if (codigoApp) cuerpo.codigoApp = codigoApp
+    const { data } = await api.post<{ options?: string; requiereCodigoCorreo?: boolean; requiereCodigoApp?: boolean }>('/auth/webauthn/register/start', cuerpo)
+    if (data.requiereCodigoCorreo === true) return { estado: 'requiereCodigoCorreo', requiereCodigoApp: data.requiereCodigoApp === true }
     const options = JSON.parse(data.options ?? '{}') as PublicKeyCredentialCreationOptionsJSON
 
     // 2. Activar el autenticador (browser API)
     const credential = await startRegistration({ optionsJSON: options })
 
     // 3. Enviar resultado al servidor
-    await api.post('/auth/webauthn/register/finish', {
+    const { data: fin } = await api.post<{ sesionesCerradas?: boolean }>('/auth/webauthn/register/finish', {
       response: JSON.stringify(credential),
       deviceName,
     })
-    return 'ok'
+    return { estado: 'ok', sesionesCerradas: fin?.sesionesCerradas === true }
   },
 
   // ── Autenticación (paso 2 del login ADMIN) ─────────────────────────────

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import useAuthStore from '@/store/authStore'
 import { webAuthnService } from '@/services/webAuthnService'
 import { esCancelacionWebAuthn, mensajeAmigable } from '@/utils/mensajeAmigable'
 
@@ -15,6 +16,10 @@ export default function AdminWebAuthnSetup() {
   const [pide, setPide]         = useState<'nada' | 'contrasena' | 'codigo'>('nada')
   const [contrasena, setContrasena] = useState('')
   const [codigoCorreo, setCodigoCorreo] = useState('')
+  // Solo si la cuenta ya tiene app de autenticación: la llave también prueba la app.
+  const [pideApp, setPideApp]   = useState(false)
+  const [codigoApp, setCodigoApp] = useState('')
+  const logout = useAuthStore((s) => s.logout)
 
   useEffect(() => {
     webAuthnService.hasCredentials()
@@ -27,21 +32,34 @@ export default function AdminWebAuthnSetup() {
     setWorking(true)
     setMsg(null)
     try {
-      const r = await webAuthnService.registerKey(deviceName, contrasena, codigoCorreo)
-      if (r === 'requiereCodigoCorreo') {
+      const r = await webAuthnService.registerKey(deviceName, contrasena, codigoCorreo, codigoApp)
+      if (r.estado === 'requiereCodigoCorreo') {
         setPide('codigo')
-        setMsg({ text: 'Te enviamos un código al correo. Escribilo para registrar la llave.', type: 'success' })
+        setPideApp(r.requiereCodigoApp)
+        setMsg({ text: r.requiereCodigoApp
+          ? 'Te enviamos un código al correo. Escribilo junto con el código de tu app para registrar la llave.'
+          : 'Te enviamos un código al correo. Escribilo para registrar la llave.', type: 'success' })
         return
       }
       setHasKey(true)
-      setPide('nada'); setContrasena(''); setCodigoCorreo('')
-      setMsg({ text: 'Llave registrada correctamente.', type: 'success' })
+      setPide('nada'); setPideApp(false); setContrasena(''); setCodigoCorreo(''); setCodigoApp('')
+      if (r.sesionesCerradas) {
+        // Las sesiones abiertas antes nacieron sin este factor: el servidor las cortó, incluida esta.
+        setMsg({ text: 'Llave registrada. Por seguridad cerramos las sesiones abiertas: volvé a entrar con tu contraseña y la llave.', type: 'success' })
+        setTimeout(logout, 4000)
+      } else {
+        setMsg({ text: 'Llave registrada correctamente.', type: 'success' })
+      }
     } catch (err: unknown) {
-      const d = (err as { response?: { data?: { requiereContrasena?: boolean; requiereCodigoCorreo?: boolean } } } | null)?.response?.data
+      const d = (err as { response?: { data?: { requiereContrasena?: boolean; requiereCodigoCorreo?: boolean; requiereCodigoApp?: boolean } } } | null)?.response?.data
       if (d?.requiereContrasena) setPide('contrasena')
       else if (d?.requiereCodigoCorreo) { setPide('codigo'); setCodigoCorreo('') }
+      else if (d?.requiereCodigoApp) { setPide('codigo'); setPideApp(true); setCodigoApp('') }
       if (esCancelacionWebAuthn(err)) {
-        setMsg({ text: 'Registro cancelado.', type: 'error' })
+        // El código del correo ya se gastó al iniciar: se vacía y el próximo intento pide uno nuevo.
+        setCodigoCorreo(''); setCodigoApp('')
+        if (pide !== 'nada') setPide('contrasena')
+        setMsg({ text: 'Registro cancelado. Si volvés a intentar te enviamos un código nuevo.', type: 'error' })
       } else {
         setMsg({ text: mensajeAmigable(err, 'No pudimos registrar la llave. Intentá de nuevo.'), type: 'error' })
       }
@@ -104,6 +122,16 @@ export default function AdminWebAuthnSetup() {
               </label>
               <input id="webauthn-codigo-correo" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
                 value={codigoCorreo} onChange={e => setCodigoCorreo(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                className="w-full border border-neutral-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          )}
+          {pide === 'codigo' && pideApp && (
+            <div>
+              <label htmlFor="webauthn-codigo-app" className="text-sm font-medium text-neutral-700 block mb-1">
+                Código de tu app de autenticación
+              </label>
+              <input id="webauthn-codigo-app" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
+                value={codigoApp} onChange={e => setCodigoApp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 className="w-full border border-neutral-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
           )}

@@ -56,7 +56,10 @@ describe('Entrar como administrador desde comprador (helpers)', () => {
   })
 
   it('pideVolverAlCodigoCorreo solo con la marca explícita del servidor en el error', () => {
-    expect(pideVolverAlCodigoCorreo({ response: { data: { requiereCodigoCorreo: true } } })).toBe(true)
+    // Forma real del servidor: ResponseDTO.error(mensaje, { requiereCodigoCorreo: true }).
+    expect(pideVolverAlCodigoCorreo({ response: { data: { success: false, message: 'x', data: { requiereCodigoCorreo: true } } } })).toBe(true)
+    expect(pideVolverAlCodigoCorreo({ response: { data: { requiereCodigoCorreo: true } } })).toBe(false)
+    expect(pideVolverAlCodigoCorreo({ response: { data: { success: false, message: 'x', data: null } } })).toBe(false)
     expect(pideVolverAlCodigoCorreo({ response: { data: {} } })).toBe(false)
     expect(pideVolverAlCodigoCorreo(null)).toBe(false)
   })

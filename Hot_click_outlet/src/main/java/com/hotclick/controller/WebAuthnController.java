@@ -76,8 +76,8 @@ public class WebAuthnController {
             String response   = body.get("response");
             String deviceName = body.getOrDefault("deviceName", "Llave de seguridad");
             webAuthnService.finishRegistration(email, response, deviceName);
-            passkeyPolitica.avisarRegistro(request);
-            return ResponseEntity.ok(Map.of("success", true));
+            boolean sesionesCerradas = passkeyPolitica.avisarRegistro(request);
+            return ResponseEntity.ok(Map.of("success", true, "sesionesCerradas", sesionesCerradas));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
