@@ -5923,6 +5923,52 @@
       "enviado": "Enviado",
       "entregado": "Entregado",
       "cancelado": "Cancelado"
+    },
+    "fecha": {
+      "grupo": "Filtrar por fecha",
+      "hoy": "Hoy",
+      "ayer": "Ayer",
+      "ultimos7": "Últimos 7 días",
+      "mes": "Este mes",
+      "mesPasado": "Mes pasado",
+      "rango": "Rango personalizado",
+      "desde": "Desde",
+      "hasta": "Hasta",
+      "desdeSolo": "Desde {{desde}}",
+      "hastaSolo": "Hasta {{hasta}}",
+      "rangoDias": "{{desde}} – {{hasta}}"
+    },
+    "filtros": {
+      "grupoEstado": "Filtrar por estado",
+      "activos": "Filtros activos",
+      "quitarDe": "Quitar filtro: {{filtro}}"
+    },
+    "resumen": {
+      "linea_one": "{{count}} pedido · total {{total}}",
+      "linea_other": "{{count}} pedidos · total {{total}}",
+      "porCobrar_one": "+{{count}} esperando pago ({{total}})",
+      "porCobrar_other": "+{{count}} esperando pago ({{total}})",
+      "ayuda": "El total suma solo pedidos con pago confirmado; no incluye cancelados ni los que esperan pago.",
+      "limite": "Mostrando los 1000 pedidos más recientes. Los más viejos no aparecen acá."
+    },
+    "dia": {
+      "hoy": "Hoy",
+      "ayer": "Ayer",
+      "sinFecha": "Sin fecha",
+      "pedidos_one": "{{count}} pedido",
+      "pedidos_other": "{{count}} pedidos"
+    },
+    "tarjeta": {
+      "pedido": "Pedido #{{id}}",
+      "llegoPor": "Llegó por {{origen}}"
+    },
+    "vacio": {
+      "titulo": "No hay pedidos en este rango",
+      "mensaje": "Probá con otras fechas u otro estado, o quitá el filtro para ver todos.",
+      "quitarFecha": "Quitar filtro de fechas",
+      "verTodos": "Ver todos los pedidos",
+      "tituloEstado": "Nada en este filtro",
+      "mensajeEstado": "Probá con otro estado o volvé a Todos."
     }
   },
   "equipoPanel": {
