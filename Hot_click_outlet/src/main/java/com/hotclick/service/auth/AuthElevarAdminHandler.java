@@ -49,6 +49,9 @@ public class AuthElevarAdminHandler {
     static final String MSG_TOTP_YA = "Esta cuenta ya tiene verificación en dos pasos.";
     static final String MSG_PASSKEY =
         "Tu cuenta ya tiene una llave de seguridad. Para administrar, cerrá sesión y entrá con tu contraseña y esa llave.";
+    static final String MSG_CODIGO_CORREO_REQUERIDO = "Escribí también el código que te enviamos al correo.";
+    /** Marca para la pantalla: hay que volver a pedir y escribir el código del correo. */
+    static final Map<String, Object> DATOS_PIDE_CORREO = Map.of("requiereCodigoCorreo", true);
     static final String METODO_AUDITORIA_TOTP = "ELEVAR_TOTP";
     static final String METODO_AUDITORIA_CORREO = "ELEVAR_CORREO";
     static final String METODO_AUDITORIA_RECUPERACION = "ELEVAR_RECUPERACION";
@@ -213,7 +216,8 @@ public class AuthElevarAdminHandler {
         }
         try {
             var otp = otpService.verificarOtp(usuario, Constants.OTP_TIPO_2FA_LOGIN, codigoCorreo);
-            otpService.marcarUsado(otp);
+            // Con la política ADMIN encendida el código se gasta recién al activar la app (A1): aquí solo se verifica.
+            if (!adminDosPasosPolicy.exigeCodigoCorreoAlEnrolar(usuario)) otpService.marcarUsado(otp);
         } catch (RuntimeException e) {
             authSupport.registrarFalloCredencial(usuario.getId(), request);
             AuthAuditSupport.run(log, () -> securityAuditService.log2FAFailed(usuario.getId(), usuario.getCorreo(), request, METODO_AUDITORIA_CORREO));
@@ -249,11 +253,27 @@ public class AuthElevarAdminHandler {
         if (pendiente == null) {
             return ResponseEntity.badRequest().body(ResponseDTO.error("Primero iniciá la configuración."));
         }
+        // A1: con la política encendida ningún secreto pendiente se activa sin el código del correo, venga de donde venga.
+        boolean exigeCorreo = adminDosPasosPolicy.exigeCodigoCorreoAlEnrolar(usuario);
+        String codigoCorreo = valor(body, "codigoCorreo");
+        if (exigeCorreo && codigoCorreo == null) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error(MSG_CODIGO_CORREO_REQUERIDO, DATOS_PIDE_CORREO));
+        }
         try {
             if (!twoFactorService.verifyCode(pendiente, code)) {
                 authSupport.registrarFalloCredencial(usuario.getId(), request);
                 AuthAuditSupport.run(log, () -> securityAuditService.log2FAFailed(usuario.getId(), usuario.getCorreo(), request, METODO_AUDITORIA_TOTP));
                 return ResponseEntity.status(401).body(ResponseDTO.error(MSG_CODIGO));
+            }
+            // Después del código de la app: el del correo es de un solo uso y no se gasta por un error de tipeo en el otro.
+            if (exigeCorreo) {
+                try {
+                    otpService.marcarUsado(otpService.verificarOtp(usuario, Constants.OTP_TIPO_2FA_LOGIN, codigoCorreo));
+                } catch (RuntimeException e) {
+                    authSupport.registrarFalloCredencial(usuario.getId(), request);
+                    AuthAuditSupport.run(log, () -> securityAuditService.log2FAFailed(usuario.getId(), usuario.getCorreo(), request, METODO_AUDITORIA_CORREO));
+                    return ResponseEntity.status(401).body(ResponseDTO.error(MSG_CODIGO, DATOS_PIDE_CORREO));
+                }
             }
             usuario.setTwoFactorSecret(pendiente);
             usuario.setTwoFactorPendingSecret(null);

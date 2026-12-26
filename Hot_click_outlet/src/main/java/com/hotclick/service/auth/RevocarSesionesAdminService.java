@@ -71,7 +71,7 @@ public class RevocarSesionesAdminService {
         int fallidas = 0;
         for (Usuario cuenta : cuentas) {
             try {
-                sesionesUsuarioService.cortarSesiones(cuenta);
+                sesionesUsuarioService.cortarSesionesSoloMarca(cuenta);
             } catch (RuntimeException e) {
                 fallidas++;
                 log.error("[admin-2fa] no se pudieron cortar las sesiones userId={}: {}", cuenta.getId(), e.getClass().getSimpleName());

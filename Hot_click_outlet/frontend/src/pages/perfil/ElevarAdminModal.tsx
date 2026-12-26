@@ -6,7 +6,7 @@ import { authService } from '@/services/authService'
 import { mensajeErrorApi } from './perfilHelpers'
 import {
   cierreBloqueado, claveAgrupada, codigoCompleto, esSesionVencida, destinoTrasElevar, leerActivacion,
-  leerCodigosRecuperacion, leerSecretoTotp, leerSesionAdmin, pasoTrasIniciar, soloCodigo, type PasoElevar, type SecretoTotp,
+  leerCodigosRecuperacion, leerSecretoTotp, pideVolverAlCodigoCorreo, leerSesionAdmin, pasoTrasIniciar, soloCodigo, type PasoElevar, type SecretoTotp,
 } from './elevarAdmin'
 import type { AuthResponse } from '@/types/auth'
 
@@ -35,10 +35,13 @@ export default function ElevarAdminModal({ open, onClose, onSesion, onVolverEntr
   const [cargando, setCargando] = useState(false)
   // La sesión ADMIN queda aparte hasta que se confirmen los códigos de recuperación (se ven una sola vez).
   const sesionPendiente = useRef<AuthResponse | null>(null)
+  // El código del correo se verifica al pedir el QR y se canjea al activar la app: se guarda solo en memoria.
+  const codigoCorreoRef = useRef('')
 
   const limpiar = useCallback(() => {
     setCodigo(''); setRecuperacion(''); setError(''); setSecreto(null); setCodigosRecuperacion([])
     sesionPendiente.current = null
+    codigoCorreoRef.current = ''
   }, [])
 
   useEffect(() => {
@@ -86,6 +89,7 @@ export default function ElevarAdminModal({ open, onClose, onSesion, onVolverEntr
       const { data } = await authService.elevarTotpSetup(codigo)
       const s = leerSecretoTotp(data)
       if (!s) { setError(t('cuentaElevadaGoogle.elevarErrorGenerico')); return }
+      codigoCorreoRef.current = codigo
       setSecreto(s); setCodigo(''); setPaso('qr')
     } catch (err) { fallo(err) } finally { setCargando(false) }
   }
@@ -95,15 +99,22 @@ export default function ElevarAdminModal({ open, onClose, onSesion, onVolverEntr
     if (!codigoCompleto(codigo)) { setError(t('profile.twoFACodeInvalid')); return }
     setCargando(true); setError('')
     try {
-      const { data } = await authService.elevarTotpActivar(codigo)
+      const { data } = await authService.elevarTotpActivar(codigo, codigoCorreoRef.current || undefined)
       const r = leerActivacion(data)
       // La app puede quedar activa sin sesión nueva: los códigos se muestran igual y después se vuelve a entrar.
       const codigos = leerCodigosRecuperacion(data)
       if (!r && codigos.length === 0) { setError(t('cuentaElevadaGoogle.elevarErrorGenerico')); return }
       sesionPendiente.current = r?.auth ?? null
       setCodigosRecuperacion(codigos)
+      codigoCorreoRef.current = ''
       setPaso('codigosRecuperacion')
-    } catch (err) { fallo(err) } finally { setCargando(false) }
+    } catch (err) {
+      if (pideVolverAlCodigoCorreo(err)) {
+        // Faltó, venció o era otro: se vuelve a pedir uno nuevo al correo.
+        codigoCorreoRef.current = ''; setCodigo(''); setSecreto(null)
+        fallo(err); setPaso('correo')
+      } else fallo(err)
+    } finally { setCargando(false) }
   }
 
   const alVerificarApp = async (e: FormEvent) => {

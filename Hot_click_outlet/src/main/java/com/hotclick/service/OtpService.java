@@ -67,7 +67,7 @@ public class OtpService {
      * Anti-brute force: máx 5 intentos antes de invalidar el OTP.
      * Retorna el CodigoOtp validado para que el llamador lo marque como usado.
      */
-    @Transactional
+    @Transactional(noRollbackFor = {IllegalStateException.class, IllegalArgumentException.class})
     public CodigoOtp verificarOtp(Usuario usuario, String tipoNombre, String codigoPlano) {
         CodigoOtp otp = codigoOtpRepository
                 .findTopByUsuarioAndTipoOtpNombreAndActiveFlagTrueOrderByIdOtpCodeDesc(usuario, tipoNombre)

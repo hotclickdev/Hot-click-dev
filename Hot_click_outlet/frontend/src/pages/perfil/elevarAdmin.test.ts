@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { vi } from 'vitest'
 import {
   cierreBloqueado, claveAgrupada, codigoCompleto, destinoTrasElevar, leerActivacion, leerSecretoTotp, leerSesionAdmin,
-  pasoTrasIniciar, pideCodigoCorreo, soloCodigo,
+  pasoTrasIniciar, pideCodigoCorreo, pideVolverAlCodigoCorreo, soloCodigo,
 } from './elevarAdmin'
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }))
@@ -53,6 +53,12 @@ describe('Entrar como administrador desde comprador (helpers)', () => {
     expect(pideCodigoCorreo({ secret: 'ABCD', qrUri: 'otpauth://x', requiereCodigoCorreo: true })).toBe(true)
     expect(pideCodigoCorreo({ secret: 'ABCD', qrUri: 'otpauth://x' })).toBe(false)
     expect(pideCodigoCorreo(null)).toBe(false)
+  })
+
+  it('pideVolverAlCodigoCorreo solo con la marca explícita del servidor en el error', () => {
+    expect(pideVolverAlCodigoCorreo({ response: { data: { requiereCodigoCorreo: true } } })).toBe(true)
+    expect(pideVolverAlCodigoCorreo({ response: { data: {} } })).toBe(false)
+    expect(pideVolverAlCodigoCorreo(null)).toBe(false)
   })
 
   it('cierreBloqueado: solo con los códigos de recuperación en pantalla', () => {

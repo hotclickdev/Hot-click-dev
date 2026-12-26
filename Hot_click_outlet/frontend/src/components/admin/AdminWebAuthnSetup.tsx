@@ -11,6 +11,10 @@ export default function AdminWebAuthnSetup() {
   const [working, setWorking]   = useState(false)
   const [msg, setMsg]           = useState<WebAuthnMsg | null>(null)   // { text, type: 'success'|'error' }
   const [deviceName, setDeviceName] = useState('Llave de seguridad')
+  // Solo si el servidor lo pide (2FA obligatorio de ADMIN encendido): contraseña y luego el código del correo.
+  const [pide, setPide]         = useState<'nada' | 'contrasena' | 'codigo'>('nada')
+  const [contrasena, setContrasena] = useState('')
+  const [codigoCorreo, setCodigoCorreo] = useState('')
 
   useEffect(() => {
     webAuthnService.hasCredentials()
@@ -23,10 +27,19 @@ export default function AdminWebAuthnSetup() {
     setWorking(true)
     setMsg(null)
     try {
-      await webAuthnService.registerKey(deviceName)
+      const r = await webAuthnService.registerKey(deviceName, contrasena, codigoCorreo)
+      if (r === 'requiereCodigoCorreo') {
+        setPide('codigo')
+        setMsg({ text: 'Te enviamos un código al correo. Escribilo para registrar la llave.', type: 'success' })
+        return
+      }
       setHasKey(true)
+      setPide('nada'); setContrasena(''); setCodigoCorreo('')
       setMsg({ text: 'Llave registrada correctamente.', type: 'success' })
     } catch (err: unknown) {
+      const d = (err as { response?: { data?: { requiereContrasena?: boolean; requiereCodigoCorreo?: boolean } } } | null)?.response?.data
+      if (d?.requiereContrasena) setPide('contrasena')
+      else if (d?.requiereCodigoCorreo) { setPide('codigo'); setCodigoCorreo('') }
       if (esCancelacionWebAuthn(err)) {
         setMsg({ text: 'Registro cancelado.', type: 'error' })
       } else {
@@ -73,6 +86,27 @@ export default function AdminWebAuthnSetup() {
               className="w-full border border-neutral-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
+
+          {pide !== 'nada' && (
+            <div>
+              <label htmlFor="webauthn-contrasena" className="text-sm font-medium text-neutral-700 block mb-1">
+                Contraseña actual
+              </label>
+              <input id="webauthn-contrasena" type="password" autoComplete="current-password" value={contrasena}
+                onChange={e => setContrasena(e.target.value)}
+                className="w-full border border-neutral-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          )}
+          {pide === 'codigo' && (
+            <div>
+              <label htmlFor="webauthn-codigo-correo" className="text-sm font-medium text-neutral-700 block mb-1">
+                Código que te enviamos al correo
+              </label>
+              <input id="webauthn-codigo-correo" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
+                value={codigoCorreo} onChange={e => setCodigoCorreo(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                className="w-full border border-neutral-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          )}
 
           <button type="button"
             onClick={handleRegister}

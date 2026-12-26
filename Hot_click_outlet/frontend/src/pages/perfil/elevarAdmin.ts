@@ -62,6 +62,12 @@ export function tieneAppActiva(data: unknown): boolean {
   return d?.totpEnabled === true || (d?.enabled === true && d.emailOtpEnabled !== true)
 }
 
+/** Error de activar: el servidor pide volver a pedir y escribir el código del correo (faltó, venció o era otro). */
+export function pideVolverAlCodigoCorreo(err: unknown): boolean {
+  const e = err as { response?: { data?: { requiereCodigoCorreo?: boolean } } } | null
+  return e?.response?.data?.requiereCodigoCorreo === true
+}
+
 /** Respuesta de /2fa/setup: true si activar la app pide además el código que se envió al correo. */
 export function pideCodigoCorreo(data: unknown): boolean {
   return objeto(data)?.requiereCodigoCorreo === true

@@ -88,8 +88,9 @@ export const authService = {
   elevarTotpSetup: (codigoCorreo: string) =>
     api.post('/auth/elevar/totp/setup', { codigoCorreo }),
 
-  elevarTotpActivar: (code: string) =>
-    api.post('/auth/elevar/totp/activar', { code }),
+  /** `codigoCorreo`: con el 2FA obligatorio de ADMIN encendido, el activar también canjea el código del correo. */
+  elevarTotpActivar: (code: string, codigoCorreo?: string) =>
+    api.post('/auth/elevar/totp/activar', codigoCorreo ? { code, codigoCorreo } : { code }),
 
   registroEmpresa: (data: JsonBody) =>
     api.post('/auth/registro-empresa', data),

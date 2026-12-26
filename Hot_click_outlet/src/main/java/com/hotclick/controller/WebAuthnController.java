@@ -7,6 +7,9 @@ import com.hotclick.security.JwtUtil;
 import com.hotclick.service.RefreshTokenService;
 import com.hotclick.service.WebAuthnService;
 import com.hotclick.service.auth.AuthSupport;
+import com.hotclick.service.auth.PasskeyRegistroPolitica;
+import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -25,6 +28,8 @@ public class WebAuthnController {
     private final RefreshTokenService refreshTokenService;
     private final PermisoRepository   permisoRepository;
     private final AuthSupport         authSupport;
+    /** M1: con el 2FA obligatorio de ADMIN encendido, registrar una llave pide contraseña y código del correo. */
+    @Autowired private PasskeyRegistroPolitica passkeyPolitica;
 
     public WebAuthnController(WebAuthnService webAuthnService,
                               UsuarioRepository usuarioRepo,
@@ -46,9 +51,12 @@ public class WebAuthnController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> registerStart(
             @RequestBody Map<String, String> body,
-            Authentication authentication) {
+            Authentication authentication,
+            HttpServletRequest request) {
         String email = authentication.getName();
         try {
+            var exigencia = passkeyPolitica.exigirAlIniciar(body, request);
+            if (exigencia != null) return exigencia;
             String deviceName = body.getOrDefault("deviceName", "Llave de seguridad");
             String options = webAuthnService.startRegistration(email, deviceName);
             return ResponseEntity.ok(Map.of("options", options));
@@ -61,12 +69,14 @@ public class WebAuthnController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> registerFinish(
             @RequestBody Map<String, String> body,
-            Authentication authentication) {
+            Authentication authentication,
+            HttpServletRequest request) {
         String email = authentication.getName();
         try {
             String response   = body.get("response");
             String deviceName = body.getOrDefault("deviceName", "Llave de seguridad");
             webAuthnService.finishRegistration(email, response, deviceName);
+            passkeyPolitica.avisarRegistro(request);
             return ResponseEntity.ok(Map.of("success", true));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));

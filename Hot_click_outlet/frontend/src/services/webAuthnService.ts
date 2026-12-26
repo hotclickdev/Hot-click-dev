@@ -9,10 +9,18 @@ import api from './api'
 export const webAuthnService = {
   // ── Registro (desde panel admin) ─────────────────────────────────────────
 
-  async registerKey(deviceName = 'Llave de seguridad') {
+  /**
+   * Con el 2FA obligatorio de ADMIN encendido el servidor pide además la contraseña y un código del correo:
+   * la primera llamada con la contraseña envía el código y devuelve `requiereCodigoCorreo`; la segunda lo canjea.
+   */
+  async registerKey(deviceName = 'Llave de seguridad', contrasena?: string, codigoCorreo?: string): Promise<'ok' | 'requiereCodigoCorreo'> {
     // 1. Obtener opciones del servidor
-    const { data } = await api.post<{ options: string }>('/auth/webauthn/register/start', { deviceName })
-    const options = JSON.parse(data.options) as PublicKeyCredentialCreationOptionsJSON
+    const cuerpo: Record<string, string> = { deviceName }
+    if (contrasena) cuerpo.contrasena = contrasena
+    if (codigoCorreo) cuerpo.codigoCorreo = codigoCorreo
+    const { data } = await api.post<{ options?: string; requiereCodigoCorreo?: boolean }>('/auth/webauthn/register/start', cuerpo)
+    if (data.requiereCodigoCorreo === true) return 'requiereCodigoCorreo'
+    const options = JSON.parse(data.options ?? '{}') as PublicKeyCredentialCreationOptionsJSON
 
     // 2. Activar el autenticador (browser API)
     const credential = await startRegistration({ optionsJSON: options })
@@ -22,6 +30,7 @@ export const webAuthnService = {
       response: JSON.stringify(credential),
       deviceName,
     })
+    return 'ok'
   },
 
   // ── Autenticación (paso 2 del login ADMIN) ─────────────────────────────

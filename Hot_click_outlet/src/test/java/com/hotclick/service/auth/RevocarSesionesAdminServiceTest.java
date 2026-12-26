@@ -68,8 +68,8 @@ class RevocarSesionesAdminServiceTest {
 
         assertThat(r.getStatusCode().value()).isEqualTo(200);
         assertThat(r.getBody().getData()).isEqualTo(Map.of("cuentas", 2));
-        verify(sesiones).cortarSesiones(a);
-        verify(sesiones).cortarSesiones(b);
+        verify(sesiones).cortarSesionesSoloMarca(a);
+        verify(sesiones).cortarSesionesSoloMarca(b);
         verify(refresh).clearCookie(response);
         verify(auditoria).registrarAccionAdmin(eq(AuditoriaAdminRegistroService.SESIONES_ADMIN_REVOCADAS), eq("USUARIO"),
             isNull(), isNull(), eq("cuentas revocadas 2, fallidas 0"));
@@ -82,13 +82,13 @@ class RevocarSesionesAdminServiceTest {
         Usuario a = cuenta(1L);
         Usuario b = cuenta(2L);
         when(usuarios.findConAlgunRol(any())).thenReturn(List.of(a, b));
-        doThrow(new IllegalStateException("bd")).when(sesiones).cortarSesiones(a);
+        doThrow(new IllegalStateException("bd")).when(sesiones).cortarSesionesSoloMarca(a);
 
         ResponseEntity<ResponseDTO> r = service.revocar(response);
 
         assertThat(r.getStatusCode().value()).isEqualTo(500);
         assertThat(r.getBody().getMessage()).contains("1 cuentas").doesNotContain("bd");
-        verify(sesiones).cortarSesiones(b);
+        verify(sesiones).cortarSesionesSoloMarca(b);
         verify(refresh, never()).clearCookie(any());
         verify(auditoria).registrarAccionAdmin(any(), any(), isNull(), isNull(), contains("fallidas 1"));
     }

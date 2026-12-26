@@ -3,6 +3,7 @@ package com.hotclick.integration;
 import com.hotclick.model.RefreshToken;
 import com.hotclick.model.Usuario;
 import com.hotclick.service.RefreshTokenService;
+import com.hotclick.service.SesionesUsuarioService;
 import com.hotclick.service.auth.AdminDosPasosPolicy;
 import com.hotclick.utils.Constants;
 import org.junit.jupiter.api.AfterEach;
@@ -27,6 +28,7 @@ class RevocarSesionesAdminTest extends BaseIntegrationTest {
     private static final String URL = "/api/admin/sesiones-admin/revocar";
 
     @Autowired private AdminDosPasosPolicy politica;
+    @Autowired private SesionesUsuarioService sesionesUsuarioService;
 
     @AfterEach
     void apagarPolitica() {
@@ -86,5 +88,21 @@ class RevocarSesionesAdminTest extends BaseIntegrationTest {
         mockMvc.perform(post(URL).header("Authorization", userToken)).andExpect(status().isForbidden());
         mockMvc.perform(post(URL)).andExpect(r -> assertThat(r.getResponse().getStatus()).isIn(401, 403));
         assertThat(de(adminUser)).allSatisfy(r -> assertThat(r.getRevokedAt()).isNull());
+    }
+
+    @Test
+    @DisplayName("B3: el corte masivo solo marca sesionesInvalidadasEn y no pisa un cambio hecho después de leer la cuenta")
+    void corteSoloMarcaNoPisaCambios() {
+        Usuario leida = usuarioRepository.findByIdWithRoles(testUser.getId()).orElseThrow();
+        // Cambio simultáneo de otra petición, después de que el cierre masivo ya leyó la cuenta.
+        Usuario otra = usuarioRepository.findByIdWithRoles(testUser.getId()).orElseThrow();
+        otra.setNombre("Nombre cambiado en el medio");
+        usuarioRepository.saveAndFlush(otra);
+
+        sesionesUsuarioService.cortarSesionesSoloMarca(leida);
+
+        Usuario final_ = usuarioRepository.findByIdWithRoles(testUser.getId()).orElseThrow();
+        assertThat(final_.getNombre()).isEqualTo("Nombre cambiado en el medio");
+        assertThat(final_.getSesionesInvalidadasEn()).isNotNull();
     }
 }
