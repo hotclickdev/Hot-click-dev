@@ -1,5 +1,7 @@
 package com.hotclick.dto;
 
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import com.hotclick.dto.json.EnteroProductoDeserializer;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -17,13 +19,16 @@ public class ProductoRequestDTO {
 
     @NotNull(message = "El precio de compra es obligatorio")
     @Min(value = 0, message = "El precio de compra no puede ser negativo")
+    @JsonDeserialize(using = EnteroProductoDeserializer.class)
     private Integer precioCompra;
 
     @NotNull(message = "El precio de venta es obligatorio")
     @Min(value = 1, message = "El precio de venta debe ser mayor a 0")
+    @JsonDeserialize(using = EnteroProductoDeserializer.class)
     private Integer precioVenta;
 
     @Min(value = 0, message = "El stock actual no puede ser negativo")
+    @JsonDeserialize(using = EnteroProductoDeserializer.class)
     private Integer stockActual;
 
     /**
@@ -118,9 +123,11 @@ public class ProductoRequestDTO {
     private String modoPrecioPersonalizado;
 
     @Min(value = 0, message = "El precio mínimo no puede ser negativo")
+    @JsonDeserialize(using = EnteroProductoDeserializer.class)
     private Integer precioPersonalizadoMin;
 
     @Min(value = 0, message = "El precio máximo no puede ser negativo")
+    @JsonDeserialize(using = EnteroProductoDeserializer.class)
     private Integer precioPersonalizadoMax;
 
     @Size(max = 3000, message = "Las instrucciones no pueden superar 3000 caracteres")
@@ -137,6 +144,12 @@ public class ProductoRequestDTO {
 
     @Min(value = 0, message = "Los días de garantía no pueden ser negativos")
     private Integer garantiaDias;
+
+    /** N-031: algún precio o stock llegó con decimales (lo marca el deserializador; no es parte del JSON). */
+    private transient boolean valorConDecimales;
+
+    public void marcarValorConDecimales() { this.valorConDecimales = true; }
+    public boolean tieneValorConDecimales() { return valorConDecimales; }
 
     public String getNombreProducto() { return nombreProducto; }
     public void setNombreProducto(String v) { this.nombreProducto = v; }

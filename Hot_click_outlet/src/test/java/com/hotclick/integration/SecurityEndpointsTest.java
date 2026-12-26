@@ -112,6 +112,65 @@ class SecurityEndpointsTest extends BaseIntegrationTest {
             .andExpect(status().isNotFound());
     }
 
+    @Test
+    @DisplayName("Ocasiones: lectura pública sin token, slug inexistente 404 y fijar ocasiones exige sesión")
+    void ocasiones_publicas_y_escritura_protegida() throws Exception {
+        mockMvc.perform(get("/api/public/ocasiones")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/public/ocasiones/no-existe-zz/productos")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/public/ocasiones/no-existe-zz/negocios")).andExpect(status().isNotFound());
+        // Sin sesión: no entra a la edición de ocasiones.
+        mockMvc.perform(put("/api/admin/productos/1/ocasiones").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"slugs\":[\"regalar\"]}"))
+            .andExpect(result -> org.assertj.core.api.Assertions.assertThat(result.getResponse().getStatus())
+                .isIn(401, 403));
+    }
+
+    @Test
+    @DisplayName("Ocasiones: un negocio (EMPRENDEDOR) o comprador NO puede editarlas (403); el ADMIN sí lista")
+    void ocasiones_edicionSoloAdmin() throws Exception {
+        var rol = obtenerOCrearRol(com.hotclick.utils.Constants.ROL_EMPRENDEDOR, 5);
+        var negocio = crearUsuario("negocio-ocasiones@hotclick.cr", "Negocio", rol);
+        String tokenNegocio = tokenPara(negocio, com.hotclick.utils.Constants.ROL_EMPRENDEDOR);
+        String cuerpo = "{\"slugs\":[\"regalar\"]}";
+        String cuerpoOcasion = "{\"slug\":\"nueva\",\"nombreEs\":\"a\",\"nombreEn\":\"b\",\"nombrePt\":\"c\"}";
+        for (String token : new String[] {tokenNegocio, userToken}) {
+            mockMvc.perform(put("/api/admin/productos/1/ocasiones").header("Authorization", token)
+                    .contentType(MediaType.APPLICATION_JSON).content(cuerpo)).andExpect(status().isForbidden());
+            mockMvc.perform(get("/api/admin/productos/1/ocasiones").header("Authorization", token))
+                .andExpect(status().isForbidden());
+            mockMvc.perform(post("/api/admin/ocasiones").header("Authorization", token)
+                    .contentType(MediaType.APPLICATION_JSON).content(cuerpoOcasion)).andExpect(status().isForbidden());
+            mockMvc.perform(put("/api/admin/ocasiones/1").header("Authorization", token)
+                    .contentType(MediaType.APPLICATION_JSON).content(cuerpoOcasion)).andExpect(status().isForbidden());
+            mockMvc.perform(get("/api/admin/ocasiones").header("Authorization", token))
+                .andExpect(status().isForbidden());
+        }
+        // La ruta vieja del negocio ya no existe como escritura de ocasiones.
+        mockMvc.perform(put("/api/productos/1/ocasiones").header("Authorization", tokenNegocio)
+                .contentType(MediaType.APPLICATION_JSON).content(cuerpo))
+            .andExpect(result -> org.assertj.core.api.Assertions.assertThat(result.getResponse().getStatus())
+                .isNotEqualTo(200));
+        mockMvc.perform(get("/api/admin/ocasiones").header("Authorization", adminToken)).andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("Ocasiones: nombres con <, > o control e ícono fuera de [a-z0-9-] dan 400 al ADMIN")
+    void ocasiones_textosPeligrososDan400() throws Exception {
+        String[] malos = {
+            "{\"slug\":\"x-ok\",\"nombreEs\":\"<b>a</b>\",\"nombreEn\":\"b\",\"nombrePt\":\"c\"}",
+            "{\"slug\":\"x-ok\",\"nombreEs\":\"a\",\"nombreEn\":\"b>\",\"nombrePt\":\"c\"}",
+            "{\"slug\":\"x-ok\",\"nombreEs\":\"a\",\"nombreEn\":\"b\",\"nombrePt\":\"c\\u0007\"}",
+            "{\"slug\":\"x-ok\",\"nombreEs\":\"a\",\"nombreEn\":\"b\",\"nombrePt\":\"c\",\"icono\":\"Gift\"}",
+            "{\"slug\":\"x-ok\",\"nombreEs\":\"a\",\"nombreEn\":\"b\",\"nombrePt\":\"c\",\"icono\":\"a<b\"}",
+        };
+        for (String cuerpo : malos) {
+            mockMvc.perform(post("/api/admin/ocasiones").header("Authorization", adminToken)
+                    .contentType(MediaType.APPLICATION_JSON).content(cuerpo)).andExpect(status().isBadRequest());
+            mockMvc.perform(put("/api/admin/ocasiones/1").header("Authorization", adminToken)
+                    .contentType(MediaType.APPLICATION_JSON).content(cuerpo)).andExpect(status().isBadRequest());
+        }
+    }
+
     // ── Endpoints autenticados — requieren JWT válido ─────────────────────────
 
     @Test

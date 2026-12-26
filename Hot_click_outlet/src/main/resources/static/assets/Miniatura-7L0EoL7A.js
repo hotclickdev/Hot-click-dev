@@ -1,0 +1,5 @@
+<<<<<<<< HEAD:Hot_click_outlet/src/main/resources/static/assets/Miniatura-r_tXWFah.js
+import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{Lr as t}from"./arranque-C5qH_-rb.js";var n=e(t(),1),r={sm:`size-12`,md:`size-14`,lg:`h-[100px] w-full`};function i({src:e,alt:t,size:i=`md`}){let a=`shrink-0 overflow-hidden rounded-xl bg-[var(--hc-surface-2)] ${r[i]}`;return e?(0,n.jsx)(`div`,{className:a,children:(0,n.jsx)(`img`,{src:e,alt:t,className:`size-full object-cover`,width:56,height:56})}):(0,n.jsx)(`div`,{className:a,"aria-hidden":!0})}export{i as t};
+========
+import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{Lr as t}from"./arranque-D_Xg9mr_.js";var n=e(t(),1),r={sm:`size-12`,md:`size-14`,lg:`h-[100px] w-full`};function i({src:e,alt:t,size:i=`md`}){let a=`shrink-0 overflow-hidden rounded-xl bg-[var(--hc-surface-2)] ${r[i]}`;return e?(0,n.jsx)(`div`,{className:a,children:(0,n.jsx)(`img`,{src:e,alt:t,className:`size-full object-cover`,width:56,height:56})}):(0,n.jsx)(`div`,{className:a,"aria-hidden":!0})}export{i as t};
+>>>>>>>> origin/master:Hot_click_outlet/src/main/resources/static/assets/Miniatura-7L0EoL7A.js

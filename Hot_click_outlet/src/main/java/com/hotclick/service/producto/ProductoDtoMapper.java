@@ -6,6 +6,7 @@ import com.hotclick.model.Producto;
 import com.hotclick.repository.MarcaRepository;
 import com.hotclick.utils.BarcodeNormalizer;
 import com.hotclick.utils.InputSanitizer;
+import com.hotclick.utils.LimitesProducto;
 import org.springframework.stereotype.Component;
 
 import java.util.Locale;
@@ -35,6 +36,7 @@ public class ProductoDtoMapper {
     }
 
     public void mapDtoToProducto(ProductoRequestDTO dto, Producto p) {
+        validarTopes(dto, p);
         if (Boolean.TRUE.equals(dto.getEsPersonalizado())) {
             validarModoPersonalizado(dto, p);
         }
@@ -106,6 +108,23 @@ public class ProductoDtoMapper {
         if (mid != null) {
             p.setMarca(marcaRepository.findById(mid)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Marca", mid)));
+        }
+    }
+
+    /**
+     * N-031: aquí y no solo en el DTO porque Telegram, el import y los paquetes crean sin pasar por {@code @Valid}.
+     * El stock de una edición es un ajuste relativo y lo acota {@code StockAjusteOperations.ajustarPorDelta}.
+     */
+    private static void validarTopes(ProductoRequestDTO dto, Producto p) {
+        if (dto.tieneValorConDecimales()) {
+            throw new IllegalArgumentException(LimitesProducto.MSG_SIN_DECIMALES);
+        }
+        LimitesProducto.exigirPrecio("precio de compra", dto.getPrecioCompra(), p.getPrecioCompra());
+        LimitesProducto.exigirPrecio("precio de venta", dto.getPrecioVenta(), p.getPrecioVenta());
+        LimitesProducto.exigirPrecio("precio mínimo", dto.getPrecioPersonalizadoMin(), p.getPrecioPersonalizadoMin());
+        LimitesProducto.exigirPrecio("precio máximo", dto.getPrecioPersonalizadoMax(), p.getPrecioPersonalizadoMax());
+        if (p.getId() == null && dto.getStockActual() != null) {
+            LimitesProducto.exigirStock(dto.getStockActual());
         }
     }
 

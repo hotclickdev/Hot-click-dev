@@ -1,0 +1,5 @@
+<<<<<<<< HEAD:Hot_click_outlet/src/main/resources/static/assets/servicioService-BF1tAgso.js
+import{X as e}from"./arranque-C5qH_-rb.js";var t={subirFoto:t=>e.post(`/servicios/fotos`,t,{headers:{"Content-Type":void 0}}),crear:t=>{let{turnstileToken:n,...r}=t;return e.post(`/servicios`,{...r,...n?{turnstileToken:n}:{}})},misSolicitudes:()=>e.get(`/servicios/mis-solicitudes`),listarTodas:()=>e.get(`/servicios`),cambiarEstado:(t,n,r)=>e.put(`/servicios/${t}/estado`,{estado:n,notasAdmin:r}),eliminar:t=>e.delete(`/servicios/${t}`)};export{t};
+========
+import{X as e}from"./arranque-D_Xg9mr_.js";var t={subirFoto:t=>e.post(`/servicios/fotos`,t,{headers:{"Content-Type":void 0}}),crear:t=>{let{turnstileToken:n,...r}=t;return e.post(`/servicios`,{...r,...n?{turnstileToken:n}:{}})},misSolicitudes:()=>e.get(`/servicios/mis-solicitudes`),listarTodas:()=>e.get(`/servicios`),cambiarEstado:(t,n,r)=>e.put(`/servicios/${t}/estado`,{estado:n,notasAdmin:r}),eliminar:t=>e.delete(`/servicios/${t}`)};export{t};
+>>>>>>>> origin/master:Hot_click_outlet/src/main/resources/static/assets/servicioService-D4Sof6-V.js

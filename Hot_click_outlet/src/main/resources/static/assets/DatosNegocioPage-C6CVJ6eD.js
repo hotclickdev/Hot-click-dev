@@ -1,1 +1,5 @@
+<<<<<<<< HEAD:Hot_click_outlet/src/main/resources/static/assets/DatosNegocioPage-C6CVJ6eD.js
 import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{Lr as t,hn as n}from"./arranque-C5qH_-rb.js";import"./constants-DT1g-URa.js";import{DatosNegocioPage as r}from"./DatosNegocioPage-D6ExvyNM.js";import{n as i}from"./EmprendedorPageFrame-BqEKDDAA.js";var a=e(t(),1),o=`${n}/opciones`;function s(){return(0,a.jsx)(i,{titulo:`Datos de tu Negocio`,volverA:o,children:(0,a.jsx)(r,{volverA:o,rutaExito:o,soloFormulario:!0})})}export{s as default};
+========
+import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{Lr as t,hn as n}from"./arranque-D_Xg9mr_.js";import"./constants-DXr_l7yk.js";import{DatosNegocioPage as r}from"./DatosNegocioPage-DxxU2h_J.js";import{n as i}from"./EmprendedorPageFrame-CqYNHYd_.js";var a=e(t(),1),o=`${n}/opciones`;function s(){return(0,a.jsx)(i,{titulo:`Datos de tu Negocio`,volverA:o,children:(0,a.jsx)(r,{volverA:o,rutaExito:o,soloFormulario:!0})})}export{s as default};
+>>>>>>>> origin/master:Hot_click_outlet/src/main/resources/static/assets/DatosNegocioPage-C0uEeDtD.js

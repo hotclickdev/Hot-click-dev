@@ -25,6 +25,9 @@ import static com.hotclick.controller.producto.ProductoControllerSupport.current
 @Component
 public class ProductoCreateHandler {
 
+    static final String MENSAJE_ALTA_REPETIDA =
+        "Este producto ya se publicó o se está guardando. Revisá tu lista de productos antes de crearlo de nuevo.";
+
     @Autowired private ProductoAltaService productoAltaService;
     @Autowired private TenantService      tenantService;
     @Autowired private ProductoRequestSanitizer productoRequestSanitizer;
@@ -34,10 +37,6 @@ public class ProductoCreateHandler {
 
     public ResponseEntity<ResponseDTO> crearProducto(
             @Valid ProductoRequestDTO dto, String idempotencyKey, Long empresaId) {
-        if (productoIdempotencyService.isDuplicate(idempotencyKey)) {
-            return ResponseEntity.status(409)
-                .body(ResponseDTO.error("Este producto ya fue publicado. Actualizá la página."));
-        }
         Empresa empresa;
         try {
             empresa = empresaDestinoAlta.resolver(empresaId);
@@ -46,16 +45,25 @@ public class ProductoCreateHandler {
         } catch (IllegalArgumentException | RecursoNoEncontradoException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
-        tenantService.verificarLimiteProductos(empresa.getId());
-        return persistirAlta(dto, idempotencyKey, empresa);
+        // Antes del límite del plan: si el primer envío ocupó el último cupo, el repetido es un 409 y no un 402.
+        if (!productoIdempotencyService.reservar(empresa.getId(), idempotencyKey)) {
+            return ResponseEntity.status(409).body(ResponseDTO.error(MENSAJE_ALTA_REPETIDA));
+        }
+        boolean creado = false;
+        try {
+            tenantService.verificarLimiteProductos(empresa.getId());
+            ResponseEntity<ResponseDTO> respuesta = persistirAlta(dto, empresa);
+            creado = respuesta.getStatusCode().is2xxSuccessful();
+            return respuesta;
+        } finally {
+            if (!creado) productoIdempotencyService.liberar(empresa.getId(), idempotencyKey);
+        }
     }
 
-    private ResponseEntity<ResponseDTO> persistirAlta(
-            ProductoRequestDTO dto, String idempotencyKey, Empresa empresa) {
+    private ResponseEntity<ResponseDTO> persistirAlta(ProductoRequestDTO dto, Empresa empresa) {
         try {
             var creationResult = productoAltaService.crearYPublicar(dto, currentUserName(), empresa);
             var producto = creationResult.producto();
-            productoIdempotencyService.remember(idempotencyKey);
             String mensaje = creationResult.mensaje();
             // El producto ya está confirmado: si solo falla la auditoría la respuesta sigue siendo de éxito
             // (un 400 haría que el cliente reintente y duplique el producto), con un aviso en el mensaje.

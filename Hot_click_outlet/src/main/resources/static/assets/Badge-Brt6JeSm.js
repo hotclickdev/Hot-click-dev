@@ -1,4 +1,8 @@
+<<<<<<<< HEAD:Hot_click_outlet/src/main/resources/static/assets/Badge-Brt6JeSm.js
 import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{Lr as t}from"./arranque-C5qH_-rb.js";var n=e(t(),1),r={default:`bg-white/8 text-[#e8e8ed] border border-white/10`,accent:`bg-[#4f7cff]/15 text-[#4f7cff] border border-[#4f7cff]/20`,success:`bg-emerald-500/15 text-emerald-400 border border-emerald-500/20`,warning:`bg-amber-500/15 text-amber-400 border border-amber-500/20`,danger:`bg-red-500/15 text-red-400 border border-red-500/20`,purple:`bg-[var(--hc-blue-500)]/15 text-[var(--hc-blue-400)] border border-[var(--hc-blue-500)]/20`};function i({variant:e=`default`,className:t=``,children:i}){return(0,n.jsx)(`span`,{className:`
+========
+import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{Lr as t}from"./arranque-D_Xg9mr_.js";var n=e(t(),1),r={default:`bg-white/8 text-[#e8e8ed] border border-white/10`,accent:`bg-[#4f7cff]/15 text-[#4f7cff] border border-[#4f7cff]/20`,success:`bg-emerald-500/15 text-emerald-400 border border-emerald-500/20`,warning:`bg-amber-500/15 text-amber-400 border border-amber-500/20`,danger:`bg-red-500/15 text-red-400 border border-red-500/20`,purple:`bg-[var(--hc-blue-500)]/15 text-[var(--hc-blue-400)] border border-[var(--hc-blue-500)]/20`};function i({variant:e=`default`,className:t=``,children:i}){return(0,n.jsx)(`span`,{className:`
+>>>>>>>> origin/master:Hot_click_outlet/src/main/resources/static/assets/Badge-CRoXlugF.js
       inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium
       ${r[e]} ${t}
     `,children:i})}export{i as t};

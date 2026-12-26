@@ -1,1 +1,5 @@
+<<<<<<<< HEAD:Hot_click_outlet/src/main/resources/static/assets/useAgregarConHoja-CIk8RFMB.js
 import{Hn as e,Kr as t,Pt as n,Vn as r,sn as i}from"./arranque-C5qH_-rb.js";import{t as a}from"./avisarTopeCarrito-lv5ISamf.js";import{r as o}from"./paquetesCompra-D6_QMuwC.js";function s(){let s=t(),c=r(e=>e.addItem),l=n(e=>e.mostrar),u=i();return(t,n=1)=>{if(e(t)){s(`/productos/${t.id}`,{state:{product:t}});return}let i=o(r.getState().items,t);a(c(t,n),e=>u({message:e,type:`error`}))&&l({producto:t,cantidad:n,mismoPaquete:i})}}export{s as t};
+========
+import{Hn as e,Kr as t,Pt as n,Vn as r,sn as i}from"./arranque-D_Xg9mr_.js";import{t as a}from"./avisarTopeCarrito-BLe13apL.js";import{r as o}from"./paquetesCompra-FQH4SdtM.js";function s(){let s=t(),c=r(e=>e.addItem),l=n(e=>e.mostrar),u=i();return(t,n=1)=>{if(e(t)){s(`/productos/${t.id}`,{state:{product:t}});return}let i=o(r.getState().items,t);a(c(t,n),e=>u({message:e,type:`error`}))&&l({producto:t,cantidad:n,mismoPaquete:i})}}export{s as t};
+>>>>>>>> origin/master:Hot_click_outlet/src/main/resources/static/assets/useAgregarConHoja-Cc4HOwDJ.js

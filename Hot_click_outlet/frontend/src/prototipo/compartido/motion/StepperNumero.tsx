@@ -10,6 +10,7 @@ type Props = Readonly<{
   placeholder?: string
   paso?: number
   minimo?: number
+  maximo?: number
   id?: string
 }>
 
@@ -24,13 +25,14 @@ export default function StepperNumero({
   placeholder,
   paso = PASO_COLONES,
   minimo = 0,
+  maximo,
   id,
 }: Props) {
   const reduced = useReducedMotion() ?? false
   const inputId = id ?? `stepper-${etiqueta.replaceAll(/\s+/g, '-').toLowerCase()}`
 
   function aplicarDelta(delta: number) {
-    onChange(ajustarEnteroString(value, delta, minimo))
+    onChange(ajustarEnteroString(value, delta, minimo, maximo))
   }
 
   return (
@@ -49,6 +51,7 @@ export default function StepperNumero({
           id={inputId}
           type="number"
           inputMode="numeric"
+          max={maximo}
           value={value}
           placeholder={placeholder}
           onChange={(e) => onChange(e.target.value)}

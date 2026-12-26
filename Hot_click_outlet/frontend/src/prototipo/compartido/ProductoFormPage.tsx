@@ -9,6 +9,7 @@ import {
   publicarProductoVendedor,
   type ResultadoPublicacion,
 } from './catalogoVendedorApi'
+import { crearClaveAlta } from '@/utils/claveAlta'
 import { textoExitoPublicacion } from './exitoPublicacionProducto'
 import FormularioPorPasos from './FormularioPorPasos'
 import PasosProductoVendedor from './PasosProductoVendedor'
@@ -42,6 +43,7 @@ export default function ProductoFormPage({ personalizado = false }: Props) {
   const [iniciado, setIniciado] = useState(false)
   /** Stock con que se abrió el formulario (base del ajuste relativo): no cambia si la lista se refresca. */
   const stockCargado = useRef<number | null>(null)
+  const [claveAlta] = useState(crearClaveAlta)
   const [exito, setExito] = useState(false)
   const [resultado, setResultado] = useState<ResultadoPublicacion | null>(null)
   const pasos = useMemo(() => pasosProducto(esPersonalizado, editar), [esPersonalizado, editar])
@@ -103,7 +105,7 @@ export default function ProductoFormPage({ personalizado = false }: Props) {
     try {
       const datos = form.payloadPublicacion()
       if (id) await guardarProductoVendedor(id, datos, stockCargado.current)
-      else setResultado(await publicarProductoVendedor(datos))
+      else setResultado(await publicarProductoVendedor(datos, claveAlta))
       setExito(true)
     } catch (err: unknown) {
       form.setErrorSubmit(mensajeErrorProducto(err, 'No se pudo guardar el producto.'))

@@ -1,0 +1,5 @@
+<<<<<<<< HEAD:Hot_click_outlet/src/main/resources/static/assets/PerfilPage-Ct1BFeee.js
+import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{Lr as t,hn as n}from"./arranque-C5qH_-rb.js";import"./constants-DT1g-URa.js";import{PerfilPage as r}from"./PerfilPage-B8H_gK7p.js";import{n as i}from"./EmprendedorPageFrame-BqEKDDAA.js";var a=e(t(),1),o=`${n}/opciones`;function s(){return(0,a.jsx)(i,{titulo:`Editar Perfil`,volverA:o,children:(0,a.jsx)(r,{volverA:o,rutaExito:o,soloFormulario:!0})})}export{s as default};
+========
+import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{Lr as t,hn as n}from"./arranque-D_Xg9mr_.js";import"./constants-DXr_l7yk.js";import{PerfilPage as r}from"./PerfilPage-CLbu-2Yw.js";import{n as i}from"./EmprendedorPageFrame-CqYNHYd_.js";var a=e(t(),1),o=`${n}/opciones`;function s(){return(0,a.jsx)(i,{titulo:`Editar Perfil`,volverA:o,children:(0,a.jsx)(r,{volverA:o,rutaExito:o,soloFormulario:!0})})}export{s as default};
+>>>>>>>> origin/master:Hot_click_outlet/src/main/resources/static/assets/PerfilPage-D-_F688e.js
