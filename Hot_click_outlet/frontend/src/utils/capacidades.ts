@@ -23,6 +23,8 @@ export const CAPACIDAD_POR_SEGMENTO: Readonly<Record<string, Capacidad>> = {
   etiquetas: 'productos',
   bodegas: 'stock',
   tienda: 'visibilidad',
+  // El servidor exige ser dueño (el ADMIN de equipo recibiría 403): capacidad solo del dueño.
+  apariencia: 'panel',
   reportes: 'reportes.costos',
   cobro: 'dinero',
   negocio: 'fiscal',

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { compraRapidaActiva, contenidoActivo, encendidoSalvoFalse, encontrarV3Activa, etiquetasActivo, fichaV2Activa, importarProductosActivo, navegacionV2Activa, paquetesInventarioActivo } from './featureFlags'
+import { compraRapidaActiva, contenidoActivo, encendidoSalvoFalse, encontrarV3Activa, etiquetasActivo, fichaV2Activa, importarProductosActivo, navegacionV2Activa, paquetesInventarioActivo, temasTiendaActivo } from './featureFlags'
 
 /** Desde 2026-12-18 el diseño nuevo está encendido por defecto: solo el valor exacto 'false' lo apaga. */
 describe('encendidoSalvoFalse', () => {
@@ -126,5 +126,19 @@ describe('VITE_FF_IMPORTAR_PRODUCTOS', () => {
     }
     vi.stubEnv('VITE_FF_IMPORTAR_PRODUCTOS', 'true')
     expect(importarProductosActivo()).toBe(true)
+  })
+})
+
+/** Temas de tienda nacen APAGADOS: solo el valor exacto true los enciende. */
+describe('VITE_FF_TEMAS_TIENDA', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('solo «true» exacto la enciende', () => {
+    for (const v of ['', '1', 'TRUE', 'false', 'si']) {
+      vi.stubEnv('VITE_FF_TEMAS_TIENDA', v)
+      expect(temasTiendaActivo()).toBe(false)
+    }
+    vi.stubEnv('VITE_FF_TEMAS_TIENDA', 'true')
+    expect(temasTiendaActivo()).toBe(true)
   })
 })

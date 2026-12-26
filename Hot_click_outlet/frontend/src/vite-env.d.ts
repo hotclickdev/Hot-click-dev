@@ -31,6 +31,10 @@ interface ImportMetaEnv {
   readonly VITE_FF_PAQUETES_INVENTARIO?: string
   /** Importar productos desde CSV/Excel en el panel del vendedor: solo el valor exacto 'true' lo enciende. */
   readonly VITE_FF_IMPORTAR_PRODUCTOS?: string
+  /** Temas de la tienda pública y pantalla «Apariencia de tu tienda»: solo el valor exacto 'true' los enciende. */
+  readonly VITE_FF_TEMAS_TIENDA?: string
+  /** Solo en desarrollo: apariencia guardada en este navegador, sin backend. */
+  readonly VITE_APARIENCIA_SIMULADA?: string
 }
 
 interface Window {

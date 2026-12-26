@@ -2303,7 +2303,8 @@
           "equipo": "Minha equipe",
           "sucursales": "Minhas filiais",
           "cerrarSesion": "Sair da conta",
-          "etiquetas": "Etiquetas e códigos de barras"
+          "etiquetas": "Etiquetas e códigos de barras",
+          "apariencia": "Aparência da sua loja"
         }
       },
       "pedido": {
@@ -5710,6 +5711,166 @@
     "redesProducto": "Vídeo do produto",
     "redesTienda": "Vídeo da loja",
     "redesArchivo": "Vídeo: {{titulo}}"
+  },
+  "aparienciaTienda": {
+    "titulo": "Aparência da sua loja",
+    "subtitulo": "Escolha como os compradores veem sua loja. Nada muda até você salvar.",
+    "cargando": "Carregando a aparência…",
+    "errorCargar": "Não foi possível carregar a aparência da sua loja.",
+    "reintentar": "Tentar de novo",
+    "elegiTema": "Escolha um tema",
+    "cantidadTemas": "{{total}} temas, com seu logo, seu nome e seus produtos.",
+    "sinTema": "Sem tema",
+    "sinTemaDetalle": "A aparência de sempre",
+    "sinTemaVista": "Sua loja aparece como até agora.",
+    "elegido": "Escolhido",
+    "guardar": "Salvar",
+    "guardando": "Salvando…",
+    "guardado": "Aparência salva",
+    "errorGuardar": "Não foi possível salvar a aparência",
+    "sinGuardar": "Você tem alterações não salvas.",
+    "alDia": "Sua loja já usa esta aparência.",
+    "productoEjemplo": "Produto de exemplo {{numero}}",
+    "negocioEjemplo": "Seu negócio",
+    "favorito": "Favorito: {{nombre}}",
+    "personalizar": "Personalizar {{nombre}}",
+    "agregar": "Adicionar ao pedido: {{nombre}}",
+    "agregado": "Adicionado ao pedido: {{nombre}}",
+    "fondo": {
+      "titulo": "Imagem de fundo",
+      "ayuda": "Envie uma foto para aparecer atrás do seu catálogo. Nós a suavizamos para que os textos sempre fiquem legíveis. JPG, PNG ou WebP, até 5 MB.",
+      "necesitaTema": "Escolha um tema para usar sua própria imagem de fundo.",
+      "subir": "Enviar imagem",
+      "cambiar": "Trocar imagem",
+      "subiendo": "Enviando…",
+      "quitar": "Remover imagem",
+      "enRevision": "Estamos analisando sua imagem. Ela aparece na sua loja quando for aprovada.",
+      "rechazada": "Rejeitamos sua imagem porque ela não cumpre as regras. Envie outra para o seu fundo.",
+      "modo": "Como a imagem aparece",
+      "modos": {
+        "cubrir": "Cobrir",
+        "mosaico": "Mosaico"
+      },
+      "error": {
+        "tipo": "Use uma imagem JPG, PNG ou WebP.",
+        "peso": "A imagem tem mais de 5 MB. Escolha uma mais leve.",
+        "subir": "Não foi possível enviar a imagem"
+      }
+    },
+    "temas": {
+      "cafeteria": {
+        "nombre": "Torrado",
+        "para": "Cafeterias e torrefações"
+      },
+      "panaderia": {
+        "nombre": "Forno do bairro",
+        "para": "Padarias e confeitarias"
+      },
+      "pasarela": {
+        "nombre": "Passarela",
+        "para": "Roupas e design autoral"
+      },
+      "calle": {
+        "nombre": "Rua",
+        "para": "Moda urbana e tênis"
+      },
+      "circuito": {
+        "nombre": "Circuito",
+        "para": "Tecnologia e eletrônicos"
+      },
+      "cancha": {
+        "nombre": "Quadra",
+        "para": "Esportes e academias"
+      },
+      "telar": {
+        "nombre": "Tear",
+        "para": "Artesanato e têxteis"
+      },
+      "tocador": {
+        "nombre": "Penteadeira",
+        "para": "Beleza e maquiagem"
+      },
+      "patitas": {
+        "nombre": "Patinhas",
+        "para": "Pets e veterinárias"
+      },
+      "joyero": {
+        "nombre": "Porta-joias",
+        "para": "Joias e relógios"
+      },
+      "combo": {
+        "nombre": "Combo",
+        "para": "Lanches e fast-food"
+      },
+      "estante": {
+        "nombre": "Estante",
+        "para": "Livrarias e quadrinhos"
+      },
+      "taller": {
+        "nombre": "Oficina",
+        "para": "Ferragens e ferramentas"
+      },
+      "invernadero": {
+        "nombre": "Estufa de flores",
+        "para": "Floriculturas e viveiros"
+      },
+      "juguetes": {
+        "nombre": "Caixa de brinquedos",
+        "para": "Lojas de brinquedos"
+      },
+      "soda": {
+        "nombre": "Menu da casa",
+        "para": "Lanchonetes e restaurantes"
+      },
+      "heladeria": {
+        "nombre": "Picolé",
+        "para": "Sorveterias e doces"
+      },
+      "cava": {
+        "nombre": "Adega",
+        "para": "Vinhos, cervejas e destilados"
+      },
+      "feria": {
+        "nombre": "Feira",
+        "para": "Hortifrúti e produtos do campo"
+      },
+      "sala": {
+        "nombre": "Sala de estar",
+        "para": "Móveis e decoração"
+      },
+      "nube": {
+        "nombre": "Nuvem",
+        "para": "Bebês e maternidade"
+      },
+      "vinilo": {
+        "nombre": "Vinil",
+        "para": "Música e instrumentos"
+      },
+      "galeria": {
+        "nombre": "Galeria",
+        "para": "Arte e fotografia"
+      },
+      "motor": {
+        "nombre": "Motor",
+        "para": "Peças, carros e motos"
+      },
+      "cuaderno": {
+        "nombre": "Caderno",
+        "para": "Papelarias e material escolar"
+      },
+      "sendero": {
+        "nombre": "Trilha",
+        "para": "Turismo e aventura"
+      },
+      "fiesta": {
+        "nombre": "Festa",
+        "para": "Presentes e eventos"
+      },
+      "calma": {
+        "nombre": "Calma",
+        "para": "Saúde, farmácia e bem-estar"
+      }
+    }
   },
   "tiendaEstilo": {
     "titulo": "Estilo da sua loja",

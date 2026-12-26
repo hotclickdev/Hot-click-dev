@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, type FormEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useState, useEffect, useCallback, type FormEvent, type ReactNode } from 'react'
 import TextoConCifra from '@/components/ui/CifraAnimada'
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router-dom'
@@ -10,7 +10,9 @@ import TiendaPortada from './TiendaPortada'
 import TiendaHistorias from './TiendaHistorias'
 import { esColorClaro } from '@/utils/contraste'
 import { TEMAS_TIENDA, estiloPerfilTienda, resolverEstiloTienda } from './tiendaTheme'
-import { fichaV2Activa } from '@/config/featureFlags'
+import { fichaV2Activa, temasTiendaActivo } from '@/config/featureFlags'
+import { aparienciaPublica } from '@/services/aparienciaTienda'
+import { temaPorId } from '@/features/temasTienda/temas'
 import TiendaEncabezadoNegocio from './TiendaEncabezadoNegocio'
 import TiendaComoComprarle from './TiendaComoComprarle'
 import TiendaProductoCard from './TiendaProductoCard'
@@ -22,6 +24,8 @@ import TiendaCatalogoBusquedaVacia from './TiendaCatalogoBusquedaVacia'
 import { descripcionVisible } from '@/pages/admin/mi-empresa/miEmpresaHelpers'
 import type { Producto } from '@/types/producto'
 import type { Id } from '@/types/api'
+
+const PerfilConTema = lazy(() => import('@/features/temasTienda/PerfilConTema'))
 
 type CategoriaTienda = { id: Id; nombreCategoria?: string }
 
@@ -109,6 +113,42 @@ export default function TiendaHomePage() {
 
   const v2 = fichaV2Activa()
   const tema = TEMAS_TIENDA[resolverEstiloTienda(empresa?.estiloTienda, empresa?.categoriaNegocio)]
+
+  // Tema elegido por el negocio (VITE_FF_TEMAS_TIENDA). Apagado o sin tema, la tienda sigue por el camino de siempre.
+  const apariencia = temasTiendaActivo() ? aparienciaPublica(empresa) : null
+  const temaPerfil = temaPorId(apariencia?.temaId)
+  if (apariencia && temaPerfil) {
+    const conCatalogo = !catalogoNuevo && !loadError
+    return (
+      <Suspense fallback={<div className="min-h-[60vh]" />}>
+        <PerfilConTema
+          tema={temaPerfil}
+          apariencia={apariencia}
+          empresa={empresa}
+          slug={slug as string}
+          nombre={nombre}
+          sobreNosotros={sobreNosotros}
+          tituloCatalogo={catalogoNuevo ? t('tienda.productos') : t('tienda.productosTotal', { total: totalProductos })}
+          productos={loading || loadError ? [] : productos}
+          agregados={agregados}
+          onAgregar={handleAgregar}
+          historias={v2 ? <TiendaHistorias slug={slug as string} /> : null}
+          verPedido={<VerPedidoEscritorio slug={slug as string} cantidad={totalItems()} total={totalImporte()} />}
+          buscador={conCatalogo ? <BuscadorTienda nombre={nombre} busqueda={busqueda} onBusqueda={setBusqueda} onBuscar={buscar} /> : null}
+          filtros={conCatalogo ? <FiltrosCategoria categorias={categorias} catActiva={catActiva} onFiltrar={filtrarCategoria} /> : null}
+          estado={(
+            <>
+              {loading && <EsqueletoCatalogo />}
+              {!loading && loadError && <TiendaCatalogoError onRetry={() => cargarProductos(page, query, catActiva)} />}
+              {catalogoNuevo && <TiendaCatalogoNuevo nombre={nombre} />}
+              {busquedaVacia && <TiendaCatalogoBusquedaVacia onLimpiar={limpiarFiltros} />}
+            </>
+          )}
+          paginacion={conCatalogo ? <PaginacionTienda page={page} totalPages={totalPages} onCargar={cargarProductos} /> : null}
+        />
+      </Suspense>
+    )
+  }
 
   return (
     <div className={v2 ? `hc-estilo-tienda${esColorClaro(tema.bg) ? ' hc-papel-blanco' : ''}` : undefined} style={v2 ? estiloPerfilTienda(tema) : undefined} data-estilo-tienda={v2 ? tema.clave : undefined}>

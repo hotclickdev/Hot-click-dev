@@ -2303,7 +2303,8 @@
           "equipo": "My team",
           "sucursales": "My branches",
           "cerrarSesion": "Log out",
-          "etiquetas": "Labels and barcodes"
+          "etiquetas": "Labels and barcodes",
+          "apariencia": "Your store’s look"
         }
       },
       "pedido": {
@@ -5710,6 +5711,166 @@
     "redesProducto": "Product video",
     "redesTienda": "Store video",
     "redesArchivo": "Video: {{titulo}}"
+  },
+  "aparienciaTienda": {
+    "titulo": "Your store’s look",
+    "subtitulo": "Choose how buyers see your store. Nothing changes until you save.",
+    "cargando": "Loading your store’s look…",
+    "errorCargar": "We couldn’t load your store’s look.",
+    "reintentar": "Try again",
+    "elegiTema": "Choose a theme",
+    "cantidadTemas": "{{total}} themes, shown with your logo, name and products.",
+    "sinTema": "No theme",
+    "sinTemaDetalle": "The original look",
+    "sinTemaVista": "Your store looks the way it does now.",
+    "elegido": "Selected",
+    "guardar": "Save",
+    "guardando": "Saving…",
+    "guardado": "Look saved",
+    "errorGuardar": "We couldn’t save your store’s look",
+    "sinGuardar": "You have unsaved changes.",
+    "alDia": "Your store already uses this look.",
+    "productoEjemplo": "Sample product {{numero}}",
+    "negocioEjemplo": "Your business",
+    "favorito": "Favorite: {{nombre}}",
+    "personalizar": "Customize {{nombre}}",
+    "agregar": "Add to order: {{nombre}}",
+    "agregado": "Added to order: {{nombre}}",
+    "fondo": {
+      "titulo": "Background image",
+      "ayuda": "Upload a photo to show behind your catalog. We soften it so your text is always readable. JPG, PNG or WebP, up to 5 MB.",
+      "necesitaTema": "Choose a theme to use your own background image.",
+      "subir": "Upload image",
+      "cambiar": "Change image",
+      "subiendo": "Uploading…",
+      "quitar": "Remove image",
+      "enRevision": "We’re reviewing your image. It will show in your store once we approve it.",
+      "rechazada": "We rejected your image because it doesn’t meet our guidelines. Upload another one for your background.",
+      "modo": "How the image is shown",
+      "modos": {
+        "cubrir": "Fill",
+        "mosaico": "Tile"
+      },
+      "error": {
+        "tipo": "Use a JPG, PNG or WebP image.",
+        "peso": "The image is larger than 5 MB. Choose a smaller one.",
+        "subir": "We couldn’t upload the image"
+      }
+    },
+    "temas": {
+      "cafeteria": {
+        "nombre": "Roast",
+        "para": "Coffee shops and roasters"
+      },
+      "panaderia": {
+        "nombre": "Corner bakery",
+        "para": "Bakeries and pastry shops"
+      },
+      "pasarela": {
+        "nombre": "Runway",
+        "para": "Clothing and designer brands"
+      },
+      "calle": {
+        "nombre": "Street",
+        "para": "Streetwear and sneakers"
+      },
+      "circuito": {
+        "nombre": "Circuit",
+        "para": "Technology and electronics"
+      },
+      "cancha": {
+        "nombre": "Playing field",
+        "para": "Sports and gyms"
+      },
+      "telar": {
+        "nombre": "Loom",
+        "para": "Crafts and textiles"
+      },
+      "tocador": {
+        "nombre": "Vanity",
+        "para": "Beauty and makeup"
+      },
+      "patitas": {
+        "nombre": "Paws",
+        "para": "Pets and vets"
+      },
+      "joyero": {
+        "nombre": "Jewel box",
+        "para": "Jewelry and watches"
+      },
+      "combo": {
+        "nombre": "Combo",
+        "para": "Fast food"
+      },
+      "estante": {
+        "nombre": "Bookshelf",
+        "para": "Bookstores and comics"
+      },
+      "taller": {
+        "nombre": "Workshop",
+        "para": "Hardware and tools"
+      },
+      "invernadero": {
+        "nombre": "Greenhouse",
+        "para": "Florists and nurseries"
+      },
+      "juguetes": {
+        "nombre": "Toy box",
+        "para": "Toy stores"
+      },
+      "soda": {
+        "nombre": "House menu",
+        "para": "Diners and restaurants"
+      },
+      "heladeria": {
+        "nombre": "Popsicle",
+        "para": "Ice cream and sweets"
+      },
+      "cava": {
+        "nombre": "Cellar",
+        "para": "Wine, beer and spirits"
+      },
+      "feria": {
+        "nombre": "Farmers market",
+        "para": "Produce and farm goods"
+      },
+      "sala": {
+        "nombre": "Living room",
+        "para": "Furniture and decor"
+      },
+      "nube": {
+        "nombre": "Cloud",
+        "para": "Babies and maternity"
+      },
+      "vinilo": {
+        "nombre": "Vinyl",
+        "para": "Music and instruments"
+      },
+      "galeria": {
+        "nombre": "Gallery",
+        "para": "Art and photography"
+      },
+      "motor": {
+        "nombre": "Engine",
+        "para": "Parts, cars and motorcycles"
+      },
+      "cuaderno": {
+        "nombre": "Notebook",
+        "para": "Stationery and school supplies"
+      },
+      "sendero": {
+        "nombre": "Trail",
+        "para": "Travel and outdoors"
+      },
+      "fiesta": {
+        "nombre": "Party",
+        "para": "Gifts and events"
+      },
+      "calma": {
+        "nombre": "Calm",
+        "para": "Health, pharmacy and wellness"
+      }
+    }
   },
   "tiendaEstilo": {
     "titulo": "Your store style",

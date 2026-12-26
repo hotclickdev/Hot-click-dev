@@ -71,3 +71,10 @@ export const paquetesInventarioActivo = (): boolean => import.meta.env.VITE_FF_P
  * solo el valor exacto 'true' lo enciende. Apagado, no hay ruta ni botón. Usa `POST /api/productos/bulk`.
  */
 export const importarProductosActivo = (): boolean => import.meta.env.VITE_FF_IMPORTAR_PRODUCTOS === 'true'
+
+/**
+ * Temas de la tienda pública y pantalla «Apariencia de tu tienda» (`VITE_FF_TEMAS_TIENDA`). APAGADO por defecto: solo
+ * el valor exacto 'true' lo enciende. Apagado, no hay ruta, fila en Opciones ni petición de apariencia, y
+ * `/tienda/:slug` se ve igual que siempre.
+ */
+export const temasTiendaActivo = (): boolean => import.meta.env.VITE_FF_TEMAS_TIENDA === 'true'

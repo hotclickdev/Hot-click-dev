@@ -3,7 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import SellerShell from './SellerShell'
 import { useSellerRuta } from './SellerPlanContext'
 import { rutasCajaRelativas } from '@/app/CajaShell'
-import { contenidoActivo, etiquetasActivo, importarProductosActivo } from '@/config/featureFlags'
+import { contenidoActivo, etiquetasActivo, importarProductosActivo, temasTiendaActivo } from '@/config/featureFlags'
 
 const MenuPage = lazy(() => import('./MenuPage'))
 const ProductosPage = lazy(() => import('./ProductosPage'))
@@ -34,6 +34,7 @@ const PedidoDetallePage = lazy(() => import('./PedidoDetallePage'))
 const RecoleccionSellerPage = lazy(() => import('./RecoleccionSellerPage'))
 const EncargosSellerPage = lazy(() => import('./EncargosSellerPage'))
 const EtiquetasPage = lazy(() => import('@/features/etiquetas/EtiquetasPage'))
+const AparienciaTiendaPage = lazy(() => import('@/features/temasTienda/AparienciaTiendaPage'))
 const ContenidoListaPage = lazy(() => import('@/features/contenido/ContenidoListaPage'))
 const ContenidoFormPage = lazy(() => import('@/features/contenido/ContenidoFormPage'))
 const ImportarProductosPage = lazy(() => import('@/features/importarProductos/ImportarProductosPage'))
@@ -82,6 +83,7 @@ export default function SellerRoutes({ extra }: { extra?: ReactNode }) {
         <Route path="encargos" element={page(EncargosSellerPage)} />
         {contenidoActivo() && <Route path="contenido" element={page(ContenidoListaPage)} />}
         {etiquetasActivo() && <Route path="etiquetas" element={page(EtiquetasPage)} />}
+        {temasTiendaActivo() && <Route path="apariencia" element={page(AparienciaTiendaPage)} />}
         {importarProductosActivo() && <Route path="productos/importar" element={page(ImportarProductosPage)} />}
         <Route path="*" element={<LazyPage><RutaNoEncontradaPage inicio={ruta()} ayuda={ruta('ayuda')} /></LazyPage>} />
       </Route>

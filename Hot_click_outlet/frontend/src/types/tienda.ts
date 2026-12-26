@@ -22,6 +22,8 @@ export type EmpresaTiendaPublica = {
   categoriaNegocio?: string | null
   /** Estilo visual elegido por el negocio (lista cerrada); vacío = se deduce de la categoría. */
   estiloTienda?: string | null
+  /** Tema y fondo elegidos por el negocio (contrato en `services/aparienciaTienda.ts`). Se valida antes de usarlo. */
+  apariencia?: unknown
   instagram?: string | null
   zonaEnvio?: string | null
   ogImagenUrl?: string | null
