@@ -144,6 +144,7 @@ class CuentaNoActivaNoRecibeTokensTest {
         ReflectionTestUtils.setField(h, "otpService", mock(OtpService.class));
         ReflectionTestUtils.setField(h, "securityAuditService", mock(SecurityAuditService.class));
         ReflectionTestUtils.setField(h, "authSupport", authSupport);
+        ReflectionTestUtils.setField(h, "adminDosPasosPolicy", new AdminDosPasosPolicy()); // apagada
         return h;
     }
 

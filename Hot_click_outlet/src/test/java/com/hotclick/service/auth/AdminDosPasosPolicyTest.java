@@ -163,6 +163,65 @@ class AdminDosPasosPolicyTest {
         assertThat(apagada.describirEstado()).isEqualTo("2FA obligatorio ADMIN: APAGADO; gracia: SIN_GRACIA; excepciones: 0");
     }
 
+    @Test
+    @DisplayName("fase 2: solo el código por correo no cumple y puede enrolar la app; 2FA antiguo sin métodos cuenta como app")
+    void soloCorreoNoCumple() {
+        policy.activo = true;
+        Usuario correo = conRol(Constants.ROL_ADMIN);
+        correo.addMethod(Constants.METODO_2FA_EMAIL_OTP);
+        assertThat(policy.exigeSegundoFactor(correo)).isTrue();
+        assertThat(policy.puedeEnrolarAppSobreCorreo(correo)).isTrue();
+
+        Usuario ambos = conRol(Constants.ROL_ADMIN);
+        ambos.addMethod(Constants.METODO_2FA_EMAIL_OTP);
+        ambos.addMethod(Constants.METODO_2FA_TOTP);
+        assertThat(policy.exigeSegundoFactor(ambos)).isFalse();
+        assertThat(policy.puedeEnrolarAppSobreCorreo(ambos)).isFalse();
+
+        Usuario antiguo = conRol(Constants.ROL_ADMIN);
+        antiguo.setTwoFactorEnabled(true);
+        assertThat(policy.exigeSegundoFactor(antiguo)).isFalse();
+
+        policy.activo = false;
+        assertThat(policy.puedeEnrolarAppSobreCorreo(correo)).isFalse();
+    }
+
+    @Test
+    @DisplayName("aviso de gracia: solo encendida, vigente y para un ADMIN que no cumple ni está exceptuado")
+    void avisoDeGracia() {
+        LocalDate hoy = LocalDate.now(Constants.ZONA_CR);
+        Usuario admin = conRol(Constants.ROL_ADMIN);
+        policy.graciaHasta = hoy.plusDays(7).toString();
+        assertThat(policy.avisoDeGracia(admin)).isEmpty(); // apagada
+
+        policy.activo = true;
+        assertThat(policy.avisoDeGracia(admin)).contains(hoy.plusDays(7));
+        assertThat(policy.avisoDeGracia(conRol(Constants.ROL_EMPRENDEDOR))).isEmpty();
+        Usuario conApp = conRol(Constants.ROL_ADMIN);
+        conApp.addMethod(Constants.METODO_2FA_TOTP);
+        assertThat(policy.avisoDeGracia(conApp)).isEmpty();
+
+        policy.excepciones = "5";
+        assertThat(policy.avisoDeGracia(admin)).isEmpty();
+        policy.excepciones = "";
+        policy.graciaHasta = hoy.minusDays(1).toString();
+        assertThat(policy.avisoDeGracia(admin)).isEmpty();
+        policy.graciaHasta = "";
+        assertThat(policy.avisoDeGracia(admin)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("quitar la app: impedido a un ADMIN sin passkey; permitido con passkey, a otros roles o apagada")
+    void quitarApp() {
+        Usuario admin = conRol(Constants.ROL_ADMIN);
+        assertThat(policy.impideQuitarApp(admin)).isFalse();
+        policy.activo = true;
+        assertThat(policy.impideQuitarApp(admin)).isTrue();
+        assertThat(policy.impideQuitarApp(conRol(Constants.ROL_EMPRENDEDOR))).isFalse();
+        when(webAuthnService.tieneCredenciales("admin@example.com")).thenReturn(true);
+        assertThat(policy.impideQuitarApp(admin)).isFalse();
+    }
+
     private static Usuario conRol(String nombreRol) {
         Usuario u = new Usuario();
         u.setId(5L);

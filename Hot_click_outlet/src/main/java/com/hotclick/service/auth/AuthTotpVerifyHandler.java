@@ -1,6 +1,7 @@
 package com.hotclick.service.auth;
 
 import com.hotclick.service.telegram.TelegramTexto;
+import com.hotclick.dto.AuthResponse;
 import com.hotclick.dto.ResponseDTO;
 import com.hotclick.model.CodigoOtp;
 import com.hotclick.model.Usuario;
@@ -36,6 +37,18 @@ public class AuthTotpVerifyHandler {
     @Autowired private OtpService                  otpService;
     @Autowired private SecurityAuditService        securityAuditService;
     @Autowired private AuthSupport                 authSupport;
+    @Autowired private AdminDosPasosPolicy         adminDosPasosPolicy;
+
+    /**
+     * Sesión tras un segundo factor correcto. Un ADMIN que solo tiene el código por correo no cumple la política
+     * (apagada por defecto): recibe la sesión de comprador para enrolar la app, auditada como degradada.
+     */
+    private AuthResponse sesionTrasVerificar(Usuario usuario, HttpServletRequest httpRequest) {
+        if (!adminDosPasosPolicy.exigeSegundoFactor(usuario)) return authSupport.buildAuthResponse(usuario);
+        log.info("[admin-2fa] ADMIN sin app ni llave recibe sesión de comprador userId={}", usuario.getId());
+        AuthAuditSupport.run(log, () -> securityAuditService.logLoginDegradadoAdminSin2fa(usuario.getId(), usuario.getCorreo(), httpRequest));
+        return authSupport.buildAuthResponseAdminSin2fa(usuario);
+    }
 
     public ResponseEntity<?> verify2FA(Map<String, String> body, HttpServletRequest httpRequest) {
         String tempToken    = body.get("tempToken");
@@ -96,7 +109,7 @@ public class AuthTotpVerifyHandler {
                 usuarioService.resetearIntentosFallidos(usuario.getId(), authSupport.ipCliente(httpRequest));
                 log.info("[2FA] Login por recovery code userId={}. Restantes: {}", usuario.getId(), stored.size());
                 AuthAuditSupport.run(log, () -> securityAuditService.log2FASuccess(usuario.getId(), usuario.getCorreo(), httpRequest, "RECOVERY_CODE"));
-                return ResponseEntity.ok(authSupport.buildAuthResponse(usuario));
+                return ResponseEntity.ok(sesionTrasVerificar(usuario, httpRequest));
             }
 
             // ── Verificación según método seleccionado ────────────────────────
@@ -113,7 +126,7 @@ public class AuthTotpVerifyHandler {
                     usuarioService.resetearIntentosFallidos(usuario.getId(), authSupport.ipCliente(httpRequest));
                     log.info("[2FA] Login por EMAIL_OTP exitoso userId={}", usuario.getId());
                     AuthAuditSupport.run(log, () -> securityAuditService.log2FASuccess(usuario.getId(), usuario.getCorreo(), httpRequest, "EMAIL_OTP"));
-                    return ResponseEntity.ok(authSupport.buildAuthResponse(usuario));
+                    return ResponseEntity.ok(sesionTrasVerificar(usuario, httpRequest));
                 } catch (RuntimeException e) {
                     authSupport.registrarFalloCredencial(usuario.getId(), httpRequest);
                     AuthAuditSupport.run(log, () -> securityAuditService.log2FAFailed(usuario.getId(), usuario.getCorreo(), httpRequest, "EMAIL_OTP"));
@@ -132,7 +145,7 @@ public class AuthTotpVerifyHandler {
             usuarioService.resetearIntentosFallidos(usuario.getId(), authSupport.ipCliente(httpRequest));
             log.info("[2FA] TOTP login exitoso userId={}", usuario.getId());
             AuthAuditSupport.run(log, () -> securityAuditService.log2FASuccess(usuario.getId(), usuario.getCorreo(), httpRequest, "TOTP"));
-            return ResponseEntity.ok(authSupport.buildAuthResponse(usuario));
+            return ResponseEntity.ok(sesionTrasVerificar(usuario, httpRequest));
 
         } catch (Exception e) {
             log.error("[2FA] verify error: {}", e.getClass().getSimpleName(), TelegramTexto.paraLog(e));

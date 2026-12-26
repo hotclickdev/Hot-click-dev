@@ -167,7 +167,7 @@ public class JwtRequestFilter extends OncePerRequestFilter {
             + "|^/api/impersonacion(/.*)?$|^/api/cuenta/cierre$");
     static final String CODIGO_SESION_COMPRADOR = "SESION_COMPRADOR";
     static final String MSG_SESION_COMPRADOR =
-        "Entraste con Google como comprador. Para administrar o cambiar la seguridad de tu cuenta, entrá con tu contraseña.";
+        "Estás como comprador. Para administrar o cambiar la seguridad de tu cuenta, entrá a administrar desde Mi cuenta.";
 
     static boolean esRutaVedadaSesionComprador(HttpServletRequest request) {
         String ruta = request.getRequestURI().substring(request.getContextPath().length());

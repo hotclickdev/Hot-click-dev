@@ -216,6 +216,13 @@ public class AuthSupport {
         return resp;
     }
 
+    /** Sesión de comprador para un ADMIN que todavía no tiene segundo factor fuerte: el front lo lleva a activarlo. */
+    public AuthResponse buildAuthResponseAdminSin2fa(Usuario usuario) {
+        AuthResponse resp = buildAuthResponseComprador(usuario, ClerkSyncService.ELEVADA_ADMIN);
+        resp.setRequiere2faAdmin(true);
+        return resp;
+    }
+
     /**
      * Campos aditivos {@code rolEquipo}/{@code permisosEquipo} según la membresía activa en el negocio de la sesión
      * (la misma que miran los interceptores del cajero). No toca {@code rol}, {@code permisos} ni el JWT.

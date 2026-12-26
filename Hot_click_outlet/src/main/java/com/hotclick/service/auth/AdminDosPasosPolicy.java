@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -32,8 +33,9 @@ import java.util.regex.Pattern;
  * tokens con sesión previa (refresh, cambiar o seleccionar negocio, alta de negocio, upgrade a emprendedor) corta la
  * sesión con {@link #cortarSiExige}: revoca la familia de refresh, limpia la cookie y responde 401.
  *
- * <p>Cumple quien ya tiene un segundo factor activo (app TOTP o correo) o una llave de seguridad/passkey registrada:
- * el login ya se lo pide. Escapes documentados: periodo de gracia ({@code gracia-hasta}, fecha ISO, inclusive; al
+ * <p>Cumple quien ya tiene la app (TOTP) activa o una llave de seguridad/passkey registrada: el login ya se lo pide.
+ * El código por correo solo no alcanza (fase 2): esa cuenta confirma su código y recibe la sesión de comprador para
+ * enrolar la app. Durante la gracia el panel avisa la fecha límite ({@link #avisoDeGracia}). Escapes documentados: periodo de gracia ({@code gracia-hasta}, fecha ISO, inclusive; al
  * encender, la fecha de encendido + 7 días) y lista de excepción de emergencia por id de usuario
  * ({@code excepciones}); cada uso queda en el log solo con el id.
  */
@@ -106,12 +108,60 @@ public class AdminDosPasosPolicy {
         return ResponseEntity.status(401).body(ResponseDTO.error(MSG_SESION));
     }
 
+    /** Interruptor encendido (con gracia o sin ella). Evita recargar la cuenta cuando está apagado. */
+    public boolean encendida() {
+        return activo;
+    }
+
+    /**
+     * Último día de gracia si a esta cuenta hay que avisarle en la app que active el segundo factor; vacío si el
+     * interruptor está apagado, la cuenta cumple o está exceptuada, o la gracia no está vigente.
+     */
+    public Optional<LocalDate> avisoDeGracia(Usuario usuario) {
+        if (!esAdminAlcanzado(usuario) || estadoGracia() != Gracia.VIGENTE || cumple(usuario)) return Optional.empty();
+        if (usuario.getId() != null && parsearExcepciones().ids().contains(usuario.getId())) return Optional.empty();
+        return Optional.of(LocalDate.parse(graciaHasta.trim()));
+    }
+
+    /** true si quitar la app (TOTP) dejaría a esta cuenta ADMIN sin segundo factor fuerte. */
+    public boolean impideQuitarApp(Usuario usuario) {
+        return esAdminAlcanzado(usuario) && !tienePasskey(usuario);
+    }
+
+    /**
+     * Una cuenta ADMIN que solo tiene el código por correo no cumple: puede enrolar la app encima, sin quitar el
+     * correo. Con el interruptor apagado, ese enrolamiento sigue rechazado (409).
+     */
+    public boolean puedeEnrolarAppSobreCorreo(Usuario usuario) {
+        return esAdminAlcanzado(usuario) && soloCorreo(usuario);
+    }
+
+    /** Al enrolar la primera app de una cuenta ADMIN se cortan las sesiones abiertas antes, nacidas sin ese factor. */
+    public boolean cortaSesionesAlEnrolar(Usuario usuario) {
+        return esAdminAlcanzado(usuario);
+    }
+
+    private boolean esAdminAlcanzado(Usuario usuario) {
+        return activo && usuario != null
+            && ClerkSyncService.ELEVADA_ADMIN.equals(ClerkSyncService.cuentaElevada(usuario));
+    }
+
+    /** Factor fuerte: app TOTP o passkey. El código por correo no cuenta: la contraseña se recupera por ese correo. */
+    private boolean cumple(Usuario usuario) {
+        if (Boolean.TRUE.equals(usuario.getTwoFactorEnabled()) && !soloCorreo(usuario)) return true;
+        return tienePasskey(usuario);
+    }
+
+    /** Las cuentas antiguas con 2FA activo y sin métodos guardados usan TOTP: no entran acá. */
+    private static boolean soloCorreo(Usuario usuario) {
+        return usuario.hasEmailOtpEnabled() && !usuario.hasTotpEnabled();
+    }
+
     /**
      * La passkey solo cuenta para el rol ADMIN: es el único al que el login con contraseña se la pide
      * ({@code AuthCredentialLoginHandler}). Un staff con passkey y sin 2FA no la usa al entrar, así que no cumple.
      */
-    private boolean cumple(Usuario usuario) {
-        if (Boolean.TRUE.equals(usuario.getTwoFactorEnabled())) return true;
+    private boolean tienePasskey(Usuario usuario) {
         boolean rolAdmin = usuario.getRoles().stream().anyMatch(r -> Constants.ROL_ADMIN.equals(r.getNombreRol()));
         return rolAdmin && usuario.getCorreo() != null && webAuthnService.tieneCredenciales(usuario.getCorreo());
     }
