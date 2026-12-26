@@ -1,23 +1,19 @@
 /**
  * Apariencia de la tienda pública (`VITE_FF_TEMAS_TIENDA`).
  *
- * CONTRATO CON EL BACKEND (a 2026-12-26 los endpoints no existen; los hacen la cuenta 1 y la cola B)
+ * CONTRATO CON EL BACKEND (cotejado el 2026-12-26 con la rama feat/apariencia-tienda-back, todavía sin integrar)
  * ─────────────────────────────────────────────────────────────────────────────────────────────────
  * Apariencia = { temaId: string | null, fondoUrl: string | null, fondoModo: 'cubrir' | 'mosaico' }
  *
- * Acordado:
- * - GET  /api/empresa/apariencia → Apariencia del negocio de la sesión. Sin nada guardado:
- *   { temaId: null, fondoUrl: null, fondoModo: 'cubrir' }.
- * - PUT  /api/empresa/apariencia, body Apariencia completa → Apariencia guardada. `null` borra el valor.
+ * - GET  /api/empresa/apariencia → Apariencia del negocio de la sesión. Con el interruptor del backend apagado, vacía.
+ * - PUT  /api/empresa/apariencia, body Apariencia → Apariencia guardada. `null` borra el valor. Los `temaId` válidos
+ *   están en TemaTienda.java: un tema nuevo se agrega en los dos lados.
+ * - POST /api/empresa/apariencia/fondo, multipart con el campo `file` (JPG, PNG o WebP, hasta 5 MB) → { fondoUrl }.
+ *   Solo sube: se aplica con el PUT.
+ * - GET  /api/tienda/{slug} suma `apariencia`. Sin ese campo la tienda se ve como siempre.
  *
- * Propuesto por el frontend (falta que el backend lo confirme):
- * - POST /api/empresa/apariencia/fondo, multipart con el campo `file` (JPG, PNG o WebP, hasta 5 MB) → la URL pública,
- *   como texto en `data` (igual que `/empresa/perfil/portada`) o como `{ fondoUrl }`. Solo sube: se aplica con el PUT.
- *   Tiene que pasar por la misma moderación de imágenes que la portada.
- * - GET  /api/tienda/{slug} suma `apariencia: Apariencia | null`. Sin eso la página pública no puede aplicar el tema.
- *
- * El servidor debe validar: `temaId` corto (a-z), `fondoUrl` solo del bucket propio y de la empresa de la sesión,
- * `fondoModo` de la lista. Todas las respuestas pueden venir envueltas en ResponseDTO.
+ * Si la moderación deja la imagen en revisión, `fondoUrl` es /api/public/imagenes/{uuid}: se guarda igual, pero no se
+ * pinta hasta que un administrador la apruebe. Todas las respuestas pueden venir envueltas en ResponseDTO.
  *
  * Aquí se vuelve a validar todo lo que llega: un tema desconocido o una URL ajena se tratan como `null`.
  *
@@ -53,9 +49,14 @@ function esFondoSimulado(url: string): boolean {
   return aparienciaSimulada() && /^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(url)
 }
 
-/** `true` solo si la URL es una imagen del almacenamiento propio. */
+/** Imagen subida que espera a un administrador. */
+export function fondoEnRevision(url: unknown): boolean {
+  return typeof url === 'string' && /^\/api\/public\/imagenes\/[0-9a-f-]{36}$/i.test(url)
+}
+
+/** `true` solo si la URL es una imagen del almacenamiento propio, aprobada o en revisión. */
 export function esFondoPermitido(url: unknown): url is string {
-  return typeof url === 'string' && (extractBucketPath(url) !== null || esFondoSimulado(url))
+  return typeof url === 'string' && (extractBucketPath(url) !== null || fondoEnRevision(url) || esFondoSimulado(url))
 }
 
 /**
@@ -63,7 +64,7 @@ export function esFondoPermitido(url: unknown): url is string {
  * así que una URL de otro bucket, aunque tenga la misma forma, nunca se carga.
  */
 export function srcFondo(url: string | null, ancho: number): string | null {
-  if (!esFondoPermitido(url)) return null
+  if (!esFondoPermitido(url) || fondoEnRevision(url)) return null
   if (esFondoSimulado(url)) return url
   return getOptimizedUrl(url, { width: ancho, quality: 75 })
 }

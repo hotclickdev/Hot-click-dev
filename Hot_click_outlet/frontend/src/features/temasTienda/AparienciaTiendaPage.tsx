@@ -6,7 +6,7 @@ import { mensajeErrorEmpresa, unwrapEmpresa } from '@/pages/admin/mi-empresa/miE
 import { empresaService } from '@/services/empresaService'
 import { productService } from '@/services/productService'
 import {
-  APARIENCIA_VACIA, TIPOS_FONDO, aparienciaTiendaService, errorArchivoFondo, type AparienciaTienda, type FondoModo,
+  APARIENCIA_VACIA, TIPOS_FONDO, aparienciaTiendaService, errorArchivoFondo, fondoEnRevision, type AparienciaTienda, type FondoModo,
 } from '@/services/aparienciaTienda'
 import useAuthStore from '@/store/authStore'
 import { confirmarAntesDeSubir } from '@/utils/avisoDesnudez/confirmarFoto'
@@ -206,6 +206,7 @@ function FondoTienda({ apariencia, onCambiar }: { apariencia: AparienciaTienda; 
           </>
         )}
       </div>
+      {fondoEnRevision(apariencia.fondoUrl) && <p role="status" className="mt-3 text-sm text-hc-text">{t('aparienciaTienda.fondo.enRevision')}</p>}
     </section>
   )
 }

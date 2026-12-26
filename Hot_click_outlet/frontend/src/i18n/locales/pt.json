@@ -5743,6 +5743,7 @@
       "cambiar": "Trocar imagem",
       "subiendo": "Enviando…",
       "quitar": "Remover imagem",
+      "enRevision": "Estamos analisando sua imagem. Ela aparece na sua loja quando for aprovada.",
       "modo": "Como a imagem aparece",
       "modos": {
         "cubrir": "Cobrir",

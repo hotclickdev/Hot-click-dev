@@ -5743,6 +5743,7 @@
       "cambiar": "Change image",
       "subiendo": "Uploading…",
       "quitar": "Remove image",
+      "enRevision": "We’re reviewing your image. It will show in your store once we approve it.",
       "modo": "How the image is shown",
       "modos": {
         "cubrir": "Fill",

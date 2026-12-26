@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import api from './api'
 import {
-  APARIENCIA_VACIA, MAX_BYTES_FONDO, aparienciaPublica, aparienciaTiendaService, errorArchivoFondo, normalizarApariencia, srcFondo,
+  APARIENCIA_VACIA, MAX_BYTES_FONDO, aparienciaPublica, aparienciaTiendaService, errorArchivoFondo, normalizarApariencia, srcFondo, fondoEnRevision,
 } from './aparienciaTienda'
 
 vi.mock('./api', () => ({ default: { get: vi.fn(), put: vi.fn(), post: vi.fn() } }))
@@ -47,6 +47,22 @@ describe('imagen de fondo: solo del almacenamiento propio', () => {
     expect(srcFondo(PROPIA, 1200)).toBe('/api/img?p=tiendas%2Ffondo.webp&q=75&w=1200')
     const conComillas = srcFondo('https://otro.s3.us-east-2.amazonaws.com/a")url(x).png', 1200)
     expect(conComillas).toMatch(/^\/api\/img\?[^"'()\s]+$/)
+  })
+})
+
+describe('imagen en revisión', () => {
+  const PENDIENTE = '/api/public/imagenes/0f8fad5b-d9cb-469f-a165-70867728950e'
+
+  it('se conserva al guardar, pero no se pinta', async () => {
+    expect(fondoEnRevision(PENDIENTE)).toBe(true)
+    expect(normalizarApariencia({ temaId: 'taller', fondoUrl: PENDIENTE }).fondoUrl).toBe(PENDIENTE)
+    expect(srcFondo(PENDIENTE, 1200)).toBeNull()
+    vi.mocked(api.post).mockResolvedValueOnce({ data: { fondoUrl: PENDIENTE, fondoEnRevision: true } })
+    expect(await aparienciaTiendaService.subirFondo(new File(['x'], 'f.png', { type: 'image/png' }))).toBe(PENDIENTE)
+  })
+
+  it.each(['/api/public/imagenes/../../admin', '/api/public/imagenes/', 'https://malo.example' + PENDIENTE, PENDIENTE + '?x=1'])('no acepta %s', (url) => {
+    expect(normalizarApariencia({ temaId: 'taller', fondoUrl: url }).fondoUrl).toBeNull()
   })
 })
 
