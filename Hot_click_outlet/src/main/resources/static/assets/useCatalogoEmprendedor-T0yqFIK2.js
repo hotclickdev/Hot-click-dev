@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-CDBRTb9y.js";function t(){return e()}export{t};

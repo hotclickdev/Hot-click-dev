@@ -135,8 +135,65 @@ export function resolverEstiloTienda(
   return estiloDesdeCategoria(categoriaNegocio) ?? ESTILO_TIENDA_POR_DEFECTO
 }
 
-/** Variables CSS del estilo; solo las lee `.hc-estilo-tienda` (perfil de la tienda). */
-export function estiloPerfilTienda(tema: TemaTienda): CSSProperties {
+const HEX_SEIS = /^#[0-9a-f]{6}$/i
+
+/** Colores que trae toda empresa nueva (los de `Empresa.java`): quien no los toca ve la tienda de siempre. */
+export const COLORES_POR_DEFECTO = { colorPrimario: '#E73B33', colorSecundario: '#152B5E', colorAcento: '#1747A8' } as const
+
+type ColoresEmpresa = { colorPrimario?: string | null; colorSecundario?: string | null; colorAcento?: string | null } | null
+
+export type ColoresPersonalizados = { primario: boolean; secundario: boolean; acento: boolean; alguno: boolean }
+
+function esPropio(valor: string | null | undefined, porDefecto: string): boolean {
+  const color = valor?.trim() ?? ''
+  return HEX_SEIS.test(color) && color.toUpperCase() !== porDefecto
+}
+
+/** Qué colores eligió el negocio: un hex válido distinto del predeterminado. Nulos o iguales al predeterminado no cuentan. */
+export function coloresPersonalizados(empresa: ColoresEmpresa): ColoresPersonalizados {
+  const primario = esPropio(empresa?.colorPrimario, COLORES_POR_DEFECTO.colorPrimario)
+  const secundario = esPropio(empresa?.colorSecundario, COLORES_POR_DEFECTO.colorSecundario)
+  const acento = esPropio(empresa?.colorAcento, COLORES_POR_DEFECTO.colorAcento)
+  return { primario, secundario, acento, alguno: primario || secundario || acento }
+}
+
+export type MarcaTienda = {
+  /** El banner usa el color principal (si no, el secundario, como siempre). */
+  bannerPrincipal: boolean
+  /** Fondos suaves y bordes de categorías con el color secundario propio. */
+  suave: boolean
+  /** Acento propio (botón «+», categoría elegida, íconos), o `null` para dejar el del estilo. */
+  acento: string | null
+}
+
+/**
+ * Mapeo de los tres colores del negocio. Solo aplica con `activo` (VITE_FF_TEMAS_TIENDA, o la vista previa) y si el negocio
+ * personalizó algún color; si no, todo queda como siempre. Un color sin personalizar conserva su valor de siempre
+ * (el secundario para el banner, el acento del estilo); el patrón solo aporta la trama y la forma.
+ */
+export function marcaTienda(empresa: ColoresEmpresa, activo: boolean): MarcaTienda {
+  const propios = coloresPersonalizados(empresa)
+  if (!activo || !propios.alguno) return { bannerPrincipal: false, suave: false, acento: null }
+  return { bannerPrincipal: propios.primario, suave: propios.secundario, acento: propios.acento ? acentoPropio(empresa) : null }
+}
+
+/** Solo el acento propio, para la tienda sin fichas v2 (donde no hay variables de estilo). */
+export function estiloAcentoMarca(acento: string): CSSProperties {
+  return { '--t-accent': acento, '--t-accent-texto': textoLegibleSobre(acento) } as CSSProperties
+}
+
+/**
+ * Acento de marca del negocio (`colorAcento`, un hex `#RRGGBB`), o `null` si falta o no es válido.
+ * Úsalo vía `marcaTienda`: solo manda con colores personalizados y el interruptor encendido.
+ */
+export function acentoPropio(empresa: { colorAcento?: string | null } | null): string | null {
+  const color = empresa?.colorAcento?.trim() ?? ''
+  return HEX_SEIS.test(color) ? color : null
+}
+
+/** Variables CSS del estilo; solo las lee `.hc-estilo-tienda` (perfil de la tienda). `acentoMarca` pisa el acento del estilo. */
+export function estiloPerfilTienda(tema: TemaTienda, acentoMarca: string | null = null): CSSProperties {
+  const acento = acentoMarca ?? tema.acento
   return {
     '--e-radio': tema.radio,
     '--e-borde-estilo': tema.bordeEstilo,
@@ -146,8 +203,8 @@ export function estiloPerfilTienda(tema: TemaTienda): CSSProperties {
     '--t-border': tema.borde,
     '--t-hover': tema.bg,
     '--t-muted': tema.sub,
-    '--t-accent': tema.acento,
-    '--t-accent-texto': textoLegibleSobre(tema.acento, tema.acentoTexto),
+    '--t-accent': acento,
+    '--t-accent-texto': textoLegibleSobre(acento, acentoMarca ? undefined : tema.acentoTexto),
     '--hc-n-900': tema.fg,
     '--hc-n-600': tema.sub,
     '--hc-n-500': tema.sub,
