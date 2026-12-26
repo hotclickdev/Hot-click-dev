@@ -178,8 +178,8 @@ public class EmpresaPerfilService {
     public Map<String, Object> update(Long empresaId, Map<String, String> body) {
         Empresa e = empresaBloqueada(empresaId);
         String nombreAntes = e.getNombreComercial();
-        for (String clave : new String[] {"colorPrimario", "colorSecundario", "colorAcento"}) {
-            if (body.containsKey(clave)) com.hotclick.utils.ColorMarca.validar(body.get(clave));
+        for (String clave : com.hotclick.utils.ColorMarca.CLAVES) {
+            if (body.containsKey(clave)) com.hotclick.utils.ColorMarca.verificar(body.get(clave));
         }
         if (body.containsKey("nombreComercial")) e.setNombreComercial(body.get("nombreComercial"));
         if (body.containsKey("descripcion")) e.setDescripcion(body.get("descripcion"));
@@ -198,9 +198,9 @@ public class EmpresaPerfilService {
         if (body.containsKey("estiloTienda")) e.setEstiloTienda(EstiloTienda.normalizar(body.get("estiloTienda")));
         if (body.containsKey("instagram")) e.setInstagram(body.get("instagram"));
         if (body.containsKey("zonaEnvio")) e.setZonaEnvio(body.get("zonaEnvio"));
-        if (body.containsKey("colorPrimario")) e.setColorPrimario(com.hotclick.utils.ColorMarca.validar(body.get("colorPrimario")));
-        if (body.containsKey("colorSecundario")) e.setColorSecundario(com.hotclick.utils.ColorMarca.validar(body.get("colorSecundario")));
-        if (body.containsKey("colorAcento")) e.setColorAcento(com.hotclick.utils.ColorMarca.validar(body.get("colorAcento")));
+        if (body.containsKey(com.hotclick.utils.ColorMarca.PRIMARIO)) e.setColorPrimario(body.get(com.hotclick.utils.ColorMarca.PRIMARIO));
+        if (body.containsKey(com.hotclick.utils.ColorMarca.SECUNDARIO)) e.setColorSecundario(body.get(com.hotclick.utils.ColorMarca.SECUNDARIO));
+        if (body.containsKey(com.hotclick.utils.ColorMarca.ACENTO)) e.setColorAcento(body.get(com.hotclick.utils.ColorMarca.ACENTO));
         if (body.containsKey("logoUrl")) e.setLogoUrl(imagenValida(body.get("logoUrl"), e.getLogoUrl()));
         if (body.containsKey("ogImagenUrl")) e.setOgImagenUrl(imagenValida(portada(body.get("ogImagenUrl")), e.getOgImagenUrl()));
         if (body.containsKey("tagline")) e.setTagline(body.get("tagline"));

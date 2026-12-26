@@ -12,12 +12,16 @@ public final class ColorMarca {
 
     private static final Pattern HEX = Pattern.compile("^#[0-9A-Fa-f]{6}$");
 
+    public static final String PRIMARIO = "colorPrimario";
+    public static final String SECUNDARIO = "colorSecundario";
+    public static final String ACENTO = "colorAcento";
+    public static final String[] CLAVES = {PRIMARIO, SECUNDARIO, ACENTO};
+
     private ColorMarca() {}
 
-    /** Devuelve el mismo valor si es válido (o vacío/null); si no, lanza IllegalArgumentException sin repetirlo. */
-    public static String validar(String valor) {
-        if (valor == null || valor.isEmpty()) return valor;
+    /** Acepta vacío/null o #RRGGBB; si no, lanza IllegalArgumentException sin repetir el valor. */
+    public static void verificar(String valor) {
+        if (valor == null || valor.isEmpty()) return;
         if (!HEX.matcher(valor).matches()) throw new IllegalArgumentException(MENSAJE);
-        return valor;
     }
 }
