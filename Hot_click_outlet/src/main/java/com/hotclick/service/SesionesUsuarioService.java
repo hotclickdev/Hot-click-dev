@@ -29,6 +29,20 @@ public class SesionesUsuarioService {
     }
 
     /**
+     * Como {@link #cortarSesiones(Usuario)} pero sin guardar la entidad: un UPDATE solo de {@code sesionesInvalidadasEn}.
+     * Para cortes masivos sobre cuentas leídas antes, que no deben pisar un cambio hecho en el medio.
+     */
+    @Transactional
+    public void cortarSesionesSoloMarca(Usuario usuario) {
+        if (usuario == null) return;
+        usuarioRepository.marcarSesionesInvalidadas(usuario.getId(), LocalDateTime.now(Constants.ZONA_CR));
+        refreshTokenService.revocarTodosDeUsuario(usuario);
+        if (usuario.getCorreo() != null) {
+            userDetailsCache.invalidate(usuario.getCorreo());
+        }
+    }
+
+    /**
      * Igual, pero además saca de la caché el UserDetails guardado bajo {@code correoPrevio}: sirve cuando el correo
      * del usuario cambió antes de cortar las sesiones (cierre de cuenta), porque la caché se indexa por el correo
      * con el que se emitió el JWT.

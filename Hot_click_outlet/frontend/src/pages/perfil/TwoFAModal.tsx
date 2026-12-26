@@ -6,7 +6,7 @@ import { useToast } from '@/components/ui/Toast'
 import { authService } from '@/services/authService'
 import { mensajeErrorApi, textoCampoApi } from './perfilHelpers'
 import QrLocal from './QrLocal'
-import { leerActivacion, leerCodigosRecuperacion } from './elevarAdmin'
+import { cierreBloqueado, codigoCompleto, leerActivacion, leerCodigosRecuperacion, pideCodigoCorreo, soloCodigo } from './elevarAdmin'
 import useAuthStore from '@/store/authStore'
 
 type Paso2FA = 'info' | 'qr' | 'codigos' | 'disable'
@@ -26,6 +26,9 @@ export default function TwoFAModal({
   const [qrUri, setQrUri] = useState('')
   const [code, setCode] = useState('')
   const [contrasena, setCont] = useState('')
+  // Primera app de un ADMIN con el 2FA obligatorio: activar pide además el código que llegó al correo.
+  const [conCorreo, setConCorreo] = useState(false)
+  const [codigoCorreo, setCodigoCorreo] = useState('')
   const [codigos, setCodigos] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -36,13 +39,14 @@ export default function TwoFAModal({
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect -- reset al abrir, igual que el modal original */
     if (open) setStep(enabled ? 'disable' : 'info')
-    setCode(''); setCont(''); setError(''); setQrUri(''); setCodigos([])
+    setCode(''); setCont(''); setError(''); setQrUri(''); setCodigos([]); setConCorreo(false); setCodigoCorreo('')
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [open, enabled])
 
-  // `onToggle` cambia `enabled` y reinicia el modal: con los códigos en pantalla se avisa recién al cerrar.
+  // `onToggle` cambia `enabled` y reinicia el modal: con los códigos en pantalla se avisa recién al confirmarlos.
+  const confirmarCodigos = () => { onToggle(true); onClose() }
   const cerrar = () => {
-    if (step === 'codigos') onToggle(true)
+    if (cierreBloqueado(step)) { setError(t('profile.twoFACodesKeep')); return }
     onClose()
   }
 
@@ -52,6 +56,7 @@ export default function TwoFAModal({
       if (!contrasena) { setError(t('profile.twoFASetupPwdRequired')); setLoading(false); return }
       const { data } = await authService.setup2FA(contrasena)
       setQrUri(textoCampoApi(data, 'qrUri') ?? '')
+      setConCorreo(pideCodigoCorreo(data))
       setStep('qr')
     } catch (err: unknown) {
       const msg = mensajeErrorApi(err)
@@ -61,10 +66,10 @@ export default function TwoFAModal({
 
   const handleActivate = async (e: FormEvent) => {
     e.preventDefault()
-    if (code.length !== 6) { setError(t('profile.twoFACodeInvalid')); return }
+    if (!codigoCompleto(code) || (conCorreo && !codigoCompleto(codigoCorreo))) { setError(t('profile.twoFACodeInvalid')); return }
     setLoading(true); setError('')
     try {
-      const { data } = await authService.activate2FA(code, contrasena)
+      const { data } = await authService.activate2FA(code, contrasena, conCorreo ? codigoCorreo : undefined)
       // Cuenta ADMIN con la política encendida: el servidor cortó las sesiones anteriores y manda la nueva.
       const sesion = leerActivacion(data)?.auth
       if (sesion) login(sesion)
@@ -120,7 +125,16 @@ export default function TwoFAModal({
                   <QrLocal valor={qrUri} alt="QR 2FA" size={180} />
                 </div>
               )}
-              <CampoModalCuenta figma={figma} etiqueta={t('profile.twoFACodeLabel')} value={code}
+              {conCorreo && (
+                <>
+                  <TextoModalCuenta figma={figma}>{t('cuentaElevadaGoogle.elevarCorreoEnviado')}</TextoModalCuenta>
+                  <CampoModalCuenta figma={figma} etiqueta={t('cuentaElevadaGoogle.elevarCodigoCorreo')} value={codigoCorreo}
+                    onChange={(e) => setCodigoCorreo(soloCodigo(e.target.value))}
+                    maxLength={6} inputMode="numeric" autoComplete="off" placeholder="000000" required />
+                </>
+              )}
+              <CampoModalCuenta figma={figma} value={code}
+                etiqueta={conCorreo ? t('cuentaElevadaGoogle.elevarCodigoApp') : t('profile.twoFACodeLabel')}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 maxLength={6} inputMode="numeric" autoComplete="one-time-code" placeholder="000000" required />
               {errorPaso}
@@ -136,7 +150,8 @@ export default function TwoFAModal({
               {codigos.map((c) => <li key={c} className="select-all text-center">{c}</li>)}
             </ul>
             <TextoModalCuenta figma={figma}>{t('cuentaElevadaGoogle.elevarRecuperacionAviso')}</TextoModalCuenta>
-            <BotonModalCuenta figma={figma} type="button" onClick={cerrar}>{t('profile.twoFACodesSaved')}</BotonModalCuenta>
+            {errorPaso}
+            <BotonModalCuenta figma={figma} type="button" onClick={confirmarCodigos}>{t('profile.twoFACodesSaved')}</BotonModalCuenta>
           </motion.div>
         )}
         {step === 'disable' && (

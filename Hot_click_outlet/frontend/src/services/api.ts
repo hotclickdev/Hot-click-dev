@@ -11,12 +11,12 @@ import { esErrorSuscripcionImpaga, useSuspensionStore } from '@/features/suspens
 type RetryConfig = InternalAxiosRequestConfig & { _retry?: boolean }
 
 /**
- * Un 401 de /auth/2fa/* es de credenciales (contraseña o código incorrecto), no de un access token vencido:
+ * Un 401 de /auth/2fa/*, /auth/elevar/* y /auth/webauthn/register/* es de credenciales (contraseña o código incorrecto), no de un access token vencido:
  * reintentar con refresh cuenta el intento dos veces contra el tope del backend y, si el refresh falla,
  * cierra la sesión por un simple error de tipeo.
  */
 export function esRutaDosFactores(url?: string): boolean {
-  return /\/auth\/(2fa|elevar)(\/|$|\?)/.test(url ?? '')
+  return /\/auth\/(2fa|elevar|webauthn\/register)(\/|$|\?)/.test(url ?? '')
 }
 
 const api = axios.create({

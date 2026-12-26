@@ -57,7 +57,8 @@ public class PasswordResetService {
      * Paso 2: verifica el código. Lanza excepción con mensaje si falla.
      * El OTP queda marcado como usado; el paso 3 lo canjea presentando el mismo código.
      */
-    @Transactional
+    // Igual que OtpService.verificarOtp: el intento fallido se guarda aunque la excepción cruce esta transacción.
+    @Transactional(noRollbackFor = {IllegalStateException.class, IllegalArgumentException.class})
     public void verificarCodigo(String correo, String codigoPlano) {
         Usuario usuario = usuarioRepository.findByCorreo(normalizar(correo))
                 .orElseThrow(() -> new IllegalStateException(MSG_SIN_CODIGO_ACTIVO));

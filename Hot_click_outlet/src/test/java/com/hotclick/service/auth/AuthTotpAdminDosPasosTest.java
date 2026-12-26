@@ -7,11 +7,13 @@ import com.hotclick.model.Rol;
 import com.hotclick.model.Usuario;
 import com.hotclick.security.JwtUtil;
 import com.hotclick.service.OtpService;
+import com.hotclick.service.ResendEmailService;
 import com.hotclick.service.SecurityAuditService;
 import com.hotclick.service.SesionesUsuarioService;
 import com.hotclick.service.TwoFactorService;
 import com.hotclick.service.UsuarioService;
 import com.hotclick.service.WebAuthnService;
+import com.hotclick.service.email.EmailLayoutHelper;
 import com.hotclick.utils.Constants;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -30,6 +32,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -43,6 +47,7 @@ class AuthTotpAdminDosPasosTest {
 
     private static final String CLAVE = "clave-ficticia";
     private static final String CODIGO = "123456";
+    private static final String CODIGO_CORREO = "222222";
 
     private UsuarioService usuarioService;
     private TwoFactorService twoFactor;
@@ -51,6 +56,8 @@ class AuthTotpAdminDosPasosTest {
     private SesionesUsuarioService sesiones;
     private WebAuthnService webAuthn;
     private SecurityAuditService audit;
+    private OtpService otpService;
+    private ResendEmailService correo;
     private AdminDosPasosPolicy politica;
     private AuthTotpSetupHandler setup;
     private AuthTotpVerifyHandler verificador;
@@ -74,7 +81,12 @@ class AuthTotpAdminDosPasosTest {
         setup = new AuthTotpSetupHandler();
         ReflectionTestUtils.setField(setup, "sesionesUsuarioService", sesiones);
         JwtUtil jwtUtil = mock(JwtUtil.class);
-        OtpService otpService = mock(OtpService.class);
+        otpService = mock(OtpService.class);
+        correo = mock(ResendEmailService.class);
+        ReflectionTestUtils.setField(setup, "otpService", otpService);
+        ReflectionTestUtils.setField(setup, "securityAuditService", audit);
+        ReflectionTestUtils.setField(setup, "resendEmailService", correo);
+        ReflectionTestUtils.setField(setup, "layout", mock(EmailLayoutHelper.class));
         verificador = new AuthTotpVerifyHandler();
         ReflectionTestUtils.setField(verificador, "jwtUtil", jwtUtil);
         ReflectionTestUtils.setField(verificador, "otpService", otpService);
@@ -90,6 +102,7 @@ class AuthTotpAdminDosPasosTest {
         when(jwtUtil.isTempToken("temp")).thenReturn(true);
         when(jwtUtil.extractUsername("temp")).thenReturn("admin@ejemplo.test");
         when(otpService.verificarOtp(any(), anyString(), eq(CODIGO))).thenReturn(new CodigoOtp());
+        when(otpService.verificarOtp(any(), anyString(), eq(CODIGO_CORREO))).thenReturn(new CodigoOtp());
         when(encoder.matches(CLAVE, "hash-fict")).thenReturn(true);
         when(twoFactor.verifyCode(anyString(), eq(CODIGO))).thenReturn(true);
         when(twoFactor.verifyCodeWithReplayProtection(any(), eq(CODIGO))).thenReturn(true);
@@ -186,18 +199,154 @@ class AuthTotpAdminDosPasosTest {
         return setup.activate2FA(Map.of("code", CODIGO, "contrasena", CLAVE), req);
     }
 
+    private ResponseEntity<ResponseDTO> activarConCorreo(Usuario u, String codigoCorreo) {
+        u.setTwoFactorPendingSecret("pendiente-fict");
+        return setup.activate2FA(Map.of("code", CODIGO, "contrasena", CLAVE, "codigoCorreo", codigoCorreo), req);
+    }
+
     @Test
-    @DisplayName("primera app de un ADMIN: guarda, corta las sesiones viejas y devuelve la nueva con los códigos")
+    @DisplayName("primera app de un ADMIN: guarda y corta en un solo paso, y devuelve la sesión nueva con los códigos")
     void activarPrimeraApp() throws Exception {
         Usuario u = cuenta(Constants.ROL_ADMIN);
-        ResponseEntity<ResponseDTO> r = activar(u);
+        // La app y los códigos ya están en la cuenta que cortarSesiones persiste.
+        doAnswer(i -> {
+            Usuario guardada = i.getArgument(0);
+            assertThat(guardada.hasTotpEnabled()).isTrue();
+            assertThat(guardada.getRecoveryCodes()).isEqualTo("[\"hash\"]");
+            return null;
+        }).when(sesiones).cortarSesiones(any(Usuario.class));
+        ResponseEntity<ResponseDTO> r = activarConCorreo(u, CODIGO_CORREO);
         assertThat(r.getStatusCode().value()).isEqualTo(200);
         assertThat(datos(r).get("auth")).isSameAs(sesionAdmin);
         assertThat(datos(r).get("recoveryCodes")).isEqualTo(List.of("AAAA-1111"));
-        var orden = inOrder(usuarioService, sesiones, authSupport);
-        orden.verify(usuarioService).guardar(u);
+        var orden = inOrder(otpService, sesiones, authSupport);
+        orden.verify(otpService).marcarUsado(any(CodigoOtp.class));
         orden.verify(sesiones).cortarSesiones(u);
         orden.verify(authSupport).buildAuthResponse(u);
+    }
+
+    @Test
+    @DisplayName("H3: la primera app de un ADMIN audita la activación y avisa al correo")
+    void activarAuditaYAvisa() throws Exception {
+        activarConCorreo(cuenta(Constants.ROL_ADMIN), CODIGO_CORREO);
+        verify(audit).log2FAEnabled(7L, "admin@ejemplo.test", req, AuthTotpSetupHandler.METODO_AUDITORIA_APP);
+        verify(correo).send(eq("admin@ejemplo.test"), anyString(), any());
+    }
+
+    @Test
+    @DisplayName("H3: sin código del correo → 400; con uno malo → 401, cuenta el fallo y audita. La app no se activa")
+    void activarSinCodigoCorreoValido() throws Exception {
+        Usuario u = cuenta(Constants.ROL_ADMIN);
+        ResponseEntity<ResponseDTO> sinCodigo = activar(u);
+        assertThat(sinCodigo.getStatusCode().value()).isEqualTo(400);
+        assertThat(sinCodigo.getBody().getMessage()).isEqualTo(AuthTotpSetupHandler.MSG_CODIGO_CORREO_REQUERIDO);
+
+        when(otpService.verificarOtp(any(), anyString(), eq("999999")))
+            .thenThrow(new IllegalArgumentException("Código incorrecto. 4 intento(s) restante(s)."));
+        ResponseEntity<ResponseDTO> malo = activarConCorreo(u, "999999");
+        assertThat(malo.getStatusCode().value()).isEqualTo(401);
+        assertThat(malo.getBody().getMessage()).isEqualTo(AuthTotpSetupHandler.MSG_CODIGO_CORREO_INVALIDO);
+        verify(authSupport).registrarFalloCredencial(eq(7L), any());
+        verify(audit).log2FAFailed(7L, "admin@ejemplo.test", req, AuthTotpSetupHandler.METODO_AUDITORIA_CORREO);
+
+        assertThat(u.hasTotpEnabled()).isFalse();
+        verify(usuarioService, never()).guardar(any(Usuario.class));
+        verifyNoInteractions(sesiones, correo);
+    }
+
+    @Test
+    @DisplayName("H3: un error en el código de la app no gasta el código del correo")
+    void codigoDeAppMaloNoGastaElDelCorreo() throws Exception {
+        Usuario u = cuenta(Constants.ROL_ADMIN);
+        when(twoFactor.verifyCode(anyString(), eq(CODIGO))).thenReturn(false);
+        assertThat(activarConCorreo(u, CODIGO_CORREO).getStatusCode().value()).isEqualTo(400);
+        verify(otpService, never()).verificarOtp(any(), anyString(), anyString());
+    }
+
+    @Test
+    @DisplayName("H3: el código del correo rige también durante la gracia y para una cuenta exceptuada")
+    void codigoCorreoEnGraciaYExcepcion() throws Exception {
+        politica.graciaHasta = LocalDate.now(Constants.ZONA_CR).plusDays(3).toString();
+        assertThat(activar(cuenta(Constants.ROL_ADMIN)).getStatusCode().value()).isEqualTo(400);
+        politica.graciaHasta = "";
+        politica.excepciones = "7";
+        assertThat(activar(cuenta(Constants.ROL_ADMIN)).getStatusCode().value()).isEqualTo(400);
+    }
+
+    private ResponseEntity<ResponseDTO> configurar() {
+        when(twoFactor.generateSecret()).thenReturn("SECRETOFICTICIO");
+        when(twoFactor.encryptForStorage("SECRETOFICTICIO")).thenReturn("cifrado-fict");
+        when(twoFactor.buildQrUri(anyString(), anyString())).thenReturn("otpauth://totp/x");
+        return setup.setup2FA(Map.of("contrasena", CLAVE), req);
+    }
+
+    @Test
+    @DisplayName("H3: setup de la primera app envía el código y lo dice; si el envío falla no deja secreto pendiente")
+    void setupEnviaCodigo() throws Exception {
+        Usuario u = cuenta(Constants.ROL_ADMIN);
+        assertThat(datos(configurar()).get("requiereCodigoCorreo")).isEqualTo(true);
+        verify(otpService).enviarOtp(u, Constants.OTP_TIPO_2FA_LOGIN);
+
+        Usuario otra = cuenta(Constants.ROL_ADMIN);
+        doThrow(new IllegalStateException("smtp: detalle interno")).when(otpService).enviarOtp(any(), anyString());
+        ResponseEntity<ResponseDTO> r = configurar();
+        assertThat(r.getStatusCode().value()).isEqualTo(400);
+        assertThat(r.getBody().getMessage()).doesNotContain("smtp");
+        assertThat(otra.getTwoFactorPendingSecret()).isNull();
+    }
+
+    @Test
+    @DisplayName("H3: con la contraseña mala el setup no envía ningún código")
+    void setupConClaveMalaNoEnvia() throws Exception {
+        cuenta(Constants.ROL_ADMIN);
+        assertThat(setup.setup2FA(Map.of("contrasena", "otra"), req).getStatusCode().value()).isEqualTo(401);
+        verify(otpService, never()).enviarOtp(any(), anyString());
+    }
+
+    @Test
+    @DisplayName("apagada: setup y activar siguen igual, sin código del correo, aviso, auditoría ni recarga de la cuenta")
+    void apagadaSigueIgual() throws Exception {
+        politica.activo = false;
+        Usuario u = cuenta(Constants.ROL_ADMIN);
+        assertThat(datos(configurar()).containsKey("requiereCodigoCorreo")).isFalse();
+        ResponseEntity<ResponseDTO> r = activar(u);
+        assertThat(r.getStatusCode().value()).isEqualTo(200);
+        assertThat(datos(r)).hasSize(2);
+        assertThat(datos(r).containsKey("methods")).isTrue();
+        assertThat(datos(r).get("recoveryCodes")).isEqualTo(List.of("AAAA-1111"));
+        verify(usuarioService, never()).buscarPorIdConRoles(any());
+        verify(otpService, never()).enviarOtp(any(), anyString());
+        verify(otpService, never()).verificarOtp(any(), anyString(), anyString());
+        verifyNoInteractions(audit, correo, sesiones);
+    }
+
+    @Test
+    @DisplayName("H6: la primera app de un ADMIN regenera los códigos aunque conservara unos; apagada los conserva")
+    void codigosSiempreAlEnrolar() throws Exception {
+        Usuario u = cuenta(Constants.ROL_ADMIN);
+        u.setRecoveryCodes("[\"viejo\"]");
+        assertThat(datos(activarConCorreo(u, CODIGO_CORREO)).get("recoveryCodes")).isEqualTo(List.of("AAAA-1111"));
+        assertThat(u.getRecoveryCodes()).isEqualTo("[\"hash\"]");
+
+        politica.activo = false;
+        Usuario apagada = cuenta(Constants.ROL_ADMIN);
+        apagada.setRecoveryCodes("[\"viejo\"]");
+        assertThat(datos(activar(apagada)).containsKey("recoveryCodes")).isFalse();
+        assertThat(apagada.getRecoveryCodes()).isEqualTo("[\"viejo\"]");
+    }
+
+    @Test
+    @DisplayName("H6: si falla la sesión nueva, los códigos llegan igual; si falla el corte, no se activa nada (500)")
+    void fallosNoPierdenCodigos() throws Exception {
+        when(authSupport.buildAuthResponse(any(Usuario.class))).thenThrow(new IllegalStateException("bd"));
+        ResponseEntity<ResponseDTO> r = activarConCorreo(cuenta(Constants.ROL_ADMIN), CODIGO_CORREO);
+        assertThat(r.getStatusCode().value()).isEqualTo(200);
+        assertThat(datos(r).get("recoveryCodes")).isEqualTo(List.of("AAAA-1111"));
+        assertThat(datos(r).containsKey("auth")).isFalse();
+
+        doThrow(new IllegalStateException("bd")).when(sesiones).cortarSesiones(any(Usuario.class));
+        assertThat(activarConCorreo(cuenta(Constants.ROL_ADMIN), CODIGO_CORREO).getStatusCode().value()).isEqualTo(500);
+        verify(usuarioService, never()).guardar(any(Usuario.class));
     }
 
     @Test

@@ -238,6 +238,23 @@ class AdminDosPasosPolicyTest {
         assertThat(policy.impideQuitarApp(admin)).isFalse();
     }
 
+    @Test
+    @DisplayName("H3 y R1: código al enrolar y bloqueo por passkey solo encendida y para ADMIN; apagada no consulta nada")
+    void enrolarAppAdmin() {
+        Usuario admin = conRol(Constants.ROL_ADMIN);
+        assertThat(policy.exigeCodigoCorreoAlEnrolar(admin)).isFalse();
+        assertThat(policy.passkeyImpideEnrolarApp(admin)).isFalse();
+        verifyNoInteractions(webAuthnService);
+
+        policy.activo = true;
+        assertThat(policy.exigeCodigoCorreoAlEnrolar(admin)).isTrue();
+        assertThat(policy.exigeCodigoCorreoAlEnrolar(conRol(Constants.ROL_EMPRENDEDOR))).isFalse();
+        assertThat(policy.passkeyImpideEnrolarApp(admin)).isFalse();
+        when(webAuthnService.tieneCredenciales("admin@example.com")).thenReturn(true);
+        assertThat(policy.passkeyImpideEnrolarApp(admin)).isTrue();
+        assertThat(policy.passkeyImpideEnrolarApp(conRol(Constants.ROL_EMPRENDEDOR))).isFalse();
+    }
+
     private static Usuario conRol(String nombreRol) {
         Usuario u = new Usuario();
         u.setId(5L);

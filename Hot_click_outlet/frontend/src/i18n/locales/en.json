@@ -1222,6 +1222,7 @@
     "twoFAActivateBtn": "Activate 2FA",
     "twoFAActivated": "Two-factor authentication enabled",
     "twoFACodesSaved": "I saved them",
+    "twoFACodesKeep": "Save these codes before you leave: they won't be shown again. Then tap the button below.",
     "twoFADeactivated": "Two-factor authentication disabled",
     "twoFACodeInvalid": "Enter the 6-digit code",
     "twoFADisableInfo": "To disable 2FA you need your password and the current code from your app.",
