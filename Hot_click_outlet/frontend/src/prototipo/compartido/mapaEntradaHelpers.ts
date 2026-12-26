@@ -15,12 +15,15 @@ export type ClaveErrorEntrada =
 export type ResultadoEntrada = { punto: PuntoBodega } | { error: ClaveErrorEntrada }
 
 const NUMERO = '(-?\\d{1,3}(?:\\.\\d+)?)'
-const COORDENADAS = new RegExp(`^\\(?\\s*${NUMERO}\\s*[,;\\s]\\s*${NUMERO}\\s*\\)?$`)
+// Separador sin cuantificadores solapados (evita retroceso cuadrático): coma/punto y coma con espacios, o solo espacios.
+const COORDENADAS = new RegExp(`^\\(?\\s*${NUMERO}(?:\\s*[,;]\\s*|\\s+)${NUMERO}\\s*\\)?$`)
+/** Largo máximo del texto pegado (enlace o coordenadas). */
+export const MAX_TEXTO_PEGADO = 500
 const ENLACE_CORTO = /^(?:https?:\/\/)?(?:maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs)\b/i
 
 /** «9.9341, -84.0877» (coma, punto y coma o espacio) → punto, o null si no son dos números válidos. */
 export function puntoDesdeCoordenadas(texto: string): PuntoBodega | null {
-  const m = texto.trim().match(COORDENADAS)
+  const m = texto.slice(0, MAX_TEXTO_PEGADO * 4).trim().match(COORDENADAS)
   if (!m) return null
   const latitud = Number(m[1])
   const longitud = Number(m[2])
@@ -31,7 +34,7 @@ export function puntoDesdeCoordenadas(texto: string): PuntoBodega | null {
 
 /** Coordenadas pegadas o enlace largo de Google Maps → punto validado dentro de Costa Rica. */
 export function puntoDesdeTexto(texto: string): ResultadoEntrada {
-  const limpio = texto.trim()
+  const limpio = texto.slice(0, MAX_TEXTO_PEGADO * 4).trim()
   if (!limpio) return { error: 'entradaVacia' }
   if (ENLACE_CORTO.test(limpio)) return { error: 'entradaEnlaceCorto' }
   const p = puntoDesdeCoordenadas(limpio) ?? puntoDesdeEnlaceGoogle(limpio)

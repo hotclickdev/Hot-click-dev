@@ -105,3 +105,14 @@ describe('buscarLugar (con respuesta simulada)', () => {
     expect(await buscarLugar('xyzxyz', caida as unknown as typeof fetch)).toEqual({ error: 'buscarError' })
   })
 })
+
+describe('rendimiento del parser de coordenadas (sin ReDoS)', () => {
+  it('entrada de 40.000 caracteres se resuelve en menos de 50 ms', () => {
+    for (const entrada of ['1' + ' '.repeat(40000) + 'x', '1.1' + ' '.repeat(40000) + 'x', '('.repeat(40000)]) {
+      const t0 = performance.now()
+      expect(puntoDesdeCoordenadas(entrada)).toBeNull()
+      puntoDesdeTexto(entrada)
+      expect(performance.now() - t0).toBeLessThan(50)
+    }
+  })
+})

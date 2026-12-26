@@ -11,6 +11,7 @@ import {
   type ClaveErrorUbicacion,
 } from './mapaBodegaHelpers'
 import {
+  MAX_TEXTO_PEGADO,
   buscarLugar,
   puntoDesdeTexto,
   urlBuscarEnGoogleMaps,
@@ -24,7 +25,12 @@ type Props = Readonly<{
   onCambio: (latitud: number, longitud: number) => void
   /** `true` solo cuando el punto ya quedó guardado en el servidor; si no, se muestra «falta guardar». */
   guardado?: boolean
+  /** `bodega` (por defecto): buscador de dirección y «falta guardar». `entrega`: sin buscador (datos del cliente final) ni aviso de guardado. */
+  modo?: 'bodega' | 'entrega'
 }>
+
+/** Espera mínima entre búsquedas en Nominatim (1 consulta por segundo). */
+const ESPERA_BUSQUEDA_MS = 1000
 
 const CLASE_INPUT =
   'min-h-12 w-full rounded-xl border border-hc-border bg-hc-surface px-3 text-sm text-hc-text'
@@ -44,7 +50,8 @@ const ICONO_PIN = L.divIcon({
  * y «Usar mi ubicación». Las coordenadas nunca se muestran como números editables: el negocio solo ve
  * «Ubicación guardada». Atribución visible de OSM (política de uso de teselas).
  */
-export default function MapaBodega({ latitud, longitud, onCambio, guardado = false }: Props) {
+export default function MapaBodega({ latitud, longitud, onCambio, guardado = false, modo = 'bodega' }: Props) {
+  const conBuscador = modo === 'bodega'
   const { t } = useTranslation()
   const contenedor = useRef<HTMLDivElement>(null)
   const mapa = useRef<L.Map | null>(null)
@@ -63,6 +70,9 @@ export default function MapaBodega({ latitud, longitud, onCambio, guardado = fal
   const idPegar = `${idBase}-pegar`
   const idBuscar = `${idBase}-buscar`
   const abortar = useRef<AbortController | null>(null)
+  const ultimaBusqueda = useRef(0)
+  const temporizador = useRef<number | undefined>(undefined)
+  const [enfriando, setEnfriando] = useState(false)
   const hayPin = latitud != null && longitud != null
 
   useEffect(() => { onCambioRef.current = onCambio }, [onCambio])
@@ -133,7 +143,7 @@ export default function MapaBodega({ latitud, longitud, onCambio, guardado = fal
     m.setView([latitud, longitud], Math.max(m.getZoom(), ZOOM_PUNTO))
   }, [latitud, longitud, fijar, t])
 
-  useEffect(() => () => abortar.current?.abort(), [])
+  useEffect(() => () => { abortar.current?.abort(); window.clearTimeout(temporizador.current) }, [])
 
   function fijarDesdeTexto() {
     const r = puntoDesdeTexto(textoPegado)
@@ -147,6 +157,12 @@ export default function MapaBodega({ latitud, longitud, onCambio, guardado = fal
   }
 
   async function buscarDireccion() {
+    // Política de Nominatim: máximo 1 consulta por segundo.
+    if (Date.now() - ultimaBusqueda.current < ESPERA_BUSQUEDA_MS) return
+    ultimaBusqueda.current = Date.now()
+    setEnfriando(true)
+    window.clearTimeout(temporizador.current)
+    temporizador.current = window.setTimeout(() => setEnfriando(false), ESPERA_BUSQUEDA_MS)
     abortar.current?.abort()
     const ctl = new AbortController()
     abortar.current = ctl
@@ -188,7 +204,7 @@ export default function MapaBodega({ latitud, longitud, onCambio, guardado = fal
         {buscando
           ? t('admin.vendedor.bodega.geoBuscando')
           : hayPin
-            ? t(guardado ? 'admin.vendedor.bodega.mapaPuntoFijado' : 'admin.vendedor.bodega.mapaPuntoPendiente')
+            ? t(guardado || !conBuscador ? 'admin.vendedor.bodega.mapaPuntoFijado' : 'admin.vendedor.bodega.mapaPuntoPendiente')
             : t('admin.vendedor.bodega.mapaSinPin')}
       </p>
       {teselasFallan ? <p className="text-sm text-hc-danger" role="alert">{t('admin.vendedor.bodega.mapaTeselasError')}</p> : null}
@@ -198,6 +214,7 @@ export default function MapaBodega({ latitud, longitud, onCambio, guardado = fal
       {errorGeo ? <p className="text-sm text-hc-danger" role="alert">{t(`admin.vendedor.bodega.${errorGeo}`)}</p> : null}
 
       <div className="flex flex-col gap-2 border-t border-hc-border pt-3">
+        {conBuscador ? (<>
         <h4 className="text-sm font-semibold text-hc-text">{t('admin.vendedor.bodega.buscarTitulo')}</h4>
         <form
           className="flex flex-col gap-2 sm:flex-row sm:items-end"
@@ -216,7 +233,7 @@ export default function MapaBodega({ latitud, longitud, onCambio, guardado = fal
               onChange={(e) => setConsulta(e.target.value)}
             />
           </div>
-          <button type="submit" className={CLASE_BOTON} disabled={buscandoLugar}>
+          <button type="submit" className={CLASE_BOTON} disabled={buscandoLugar || enfriando}>
             {buscandoLugar ? t('admin.vendedor.bodega.buscandoLugar') : t('admin.vendedor.bodega.buscarBoton')}
           </button>
         </form>
@@ -237,6 +254,7 @@ export default function MapaBodega({ latitud, longitud, onCambio, guardado = fal
           </ul>
         ) : null}
         <p className="text-xs text-hc-muted">{t('admin.vendedor.bodega.buscarAtribucion')}</p>
+        </>) : null}
 
         <a
           href={urlBuscarEnGoogleMaps(consulta)}
@@ -255,6 +273,7 @@ export default function MapaBodega({ latitud, longitud, onCambio, guardado = fal
               type="text"
               className={CLASE_INPUT}
               value={textoPegado}
+              maxLength={MAX_TEXTO_PEGADO}
               autoComplete="off"
               inputMode="url"
               aria-describedby={`${idPegar}-ayuda`}
