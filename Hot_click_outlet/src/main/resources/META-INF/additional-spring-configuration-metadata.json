@@ -86,6 +86,17 @@
       "description": "AbuseIPDB API key para verificar reputación de IPs en cada login. Gratis: 1,000 req/día. Registro en https://abuseipdb.com. Vacío = verificación deshabilitada."
     },
     {
+      "name": "hotclick.geoip.enabled",
+      "type": "java.lang.Boolean",
+      "defaultValue": false,
+      "description": "Consulta de ubicación/ISP de la IP en cada login. Apagada por defecto: la IP no se envía al proveedor de geolocalización."
+    },
+    {
+      "name": "hotclick.geoip.url",
+      "type": "java.lang.String",
+      "description": "Plantilla https del proveedor de geolocalización, con {ip}. Si no es https o está vacía, la consulta queda apagada."
+    },
+    {
       "name": "turnstile.secret.key",
       "type": "java.lang.String",
       "description": "Cloudflare Turnstile secret key para validar tokens anti-bot en login y registro. Obtener en dash.cloudflare.com → Turnstile. Vacío = validación deshabilitada (dev)."

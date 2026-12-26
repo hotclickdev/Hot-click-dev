@@ -48,4 +48,10 @@ class IpEnmascaradaTest {
         assertThat(IpEnmascarada.redactarEnTexto("a las 10:30:45 en std::vector")).isEqualTo("a las 10:30:45 en std::vector");
         assertThat(IpEnmascarada.redactarEnTexto("separador ::: suelto")).isEqualTo("separador ::: suelto");
     }
+
+    @Test
+    void ipv6DeDocumentacionConGruposFinalesVaciosNoFalla() {
+        assertThat(IpEnmascarada.enmascarar("2001::")).isEqualTo("2001::…");
+        assertThat(IpEnmascarada.enmascararEnTexto("desde 2001:: ahora")).doesNotContain("desde 2001:: ");
+    }
 }

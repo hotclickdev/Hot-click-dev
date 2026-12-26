@@ -37,4 +37,33 @@ class SecurityAuditServiceCorreoLogTest {
         assertThat(sec).doesNotContain("persona.secreta@example.com").doesNotContain("persona.secreta");
         assertThat(sec).contains("@example.com");
     }
+
+    @Test
+    void lineaSecEnmascaraLaIpDelMetaPeroLaTablaLaConserva() {
+        SecurityAuditLogRepository repo = Mockito.mock(SecurityAuditLogRepository.class);
+        SecurityAuditService svc = new SecurityAuditService(repo, new ObjectMapper());
+        String ip = "203.0.113.7"; // documentación (RFC 5737)
+
+        svc.logDetection(SecurityEventType.values()[0], SecurityEventSeverity.values()[0], ip, null,
+                "5 failed logins in 10min from " + ip);
+
+        String sec = appender.list.stream().map(ILoggingEvent::getFormattedMessage)
+                .filter(m -> m.startsWith("[SEC] type=")).findFirst().orElseThrow();
+        assertThat(sec).doesNotContain(ip).contains("203.0.113.xxx");
+        org.mockito.ArgumentCaptor<com.hotclick.model.SecurityAuditLog> cap =
+                org.mockito.ArgumentCaptor.forClass(com.hotclick.model.SecurityAuditLog.class);
+        Mockito.verify(repo).save(cap.capture());
+        assertThat(cap.getValue().getMetadata()).contains(ip);
+    }
+
+    @Test
+    void ipv6ComoDosMilUnoDosPuntosNoPierdeElRegistro() {
+        SecurityAuditLogRepository repo = Mockito.mock(SecurityAuditLogRepository.class);
+        SecurityAuditService svc = new SecurityAuditService(repo, new ObjectMapper());
+
+        svc.log(SecurityEventType.values()[0], SecurityEventSeverity.values()[0],
+                null, null, "2001::", "ua", "/api/auth/login", null);
+
+        Mockito.verify(repo).save(Mockito.any());
+    }
 }
