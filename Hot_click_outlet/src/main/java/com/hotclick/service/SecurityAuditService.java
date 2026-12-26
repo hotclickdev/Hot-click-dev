@@ -138,6 +138,12 @@ public class SecurityAuditService {
             userId, email, getIp(request), getUa(request), "/api/auth/2fa/verify", meta);
     }
 
+    /** Una cuenta activó un método de segundo factor. Nunca lleva el secreto ni los códigos. */
+    public void log2FAEnabled(Long userId, String email, HttpServletRequest request, String method) {
+        log(SecurityEventType.TWO_FA_ENABLED, SecurityEventSeverity.MEDIUM,
+            userId, email, getIp(request), getUa(request), "/api/auth/2fa/activate", Map.of("method", method));
+    }
+
     public void logOtpSent(Long userId, String email, String endpoint) {
         log(SecurityEventType.OTP_SENT, SecurityEventSeverity.LOW,
             userId, email, null, null, endpoint, null);

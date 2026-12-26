@@ -396,12 +396,13 @@ class AuthElevarAdminHandlerTest {
         assertThat(h.enviarCodigoCorreo(req).getStatusCode().value()).isEqualTo(200);
         codigoDeAppValido(u);
 
-        assertThat(h.activarTotp(Map.of("code", "654321"), req).getStatusCode().value()).isEqualTo(200);
+        assertThat(h.activarTotp(Map.of("code", "654321", "codigoCorreo", "111111"), req).getStatusCode().value()).isEqualTo(200);
 
         assertThat(u.hasTotpEnabled()).isTrue();
         assertThat(u.hasEmailOtpEnabled()).isTrue();
-        var orden = org.mockito.Mockito.inOrder(usuarioService, sesiones, authSupport);
-        orden.verify(usuarioService).guardar(u);
+        // cortarSesiones guarda la cuenta con la app y revoca en la misma transacción.
+        verify(usuarioService, never()).guardar(any(Usuario.class));
+        var orden = org.mockito.Mockito.inOrder(sesiones, authSupport);
         orden.verify(sesiones).cortarSesiones(u);
         orden.verify(authSupport).buildAuthResponse(u);
     }
@@ -417,6 +418,66 @@ class AuthElevarAdminHandlerTest {
         when(webAuthn.tieneCredenciales(u.getCorreo())).thenReturn(true);
         assertThat(h.setupTotp(Map.of("codigoCorreo", "222222"), req).getStatusCode().value()).isEqualTo(409);
         assertThat(h.activarTotp(Map.of("code", "654321"), req).getStatusCode().value()).isEqualTo(409);
+    }
+
+    private com.hotclick.service.WebAuthnService conWebAuthn() {
+        var webAuthn = mock(com.hotclick.service.WebAuthnService.class);
+        ReflectionTestUtils.setField(politica, "webAuthnService", webAuthn);
+        return webAuthn;
+    }
+
+    @Test
+    @DisplayName("R1: ADMIN con solo passkey y la política encendida: ningún paso de /elevar enrola una app (409)")
+    void soloPasskeyNoEnrolaApp() {
+        politica.activo = true;
+        var webAuthn = conWebAuthn();
+        Usuario u = cuenta(false, Constants.ROL_ADMIN);
+        codigoDeAppValido(u);
+        when(webAuthn.tieneCredenciales(u.getCorreo())).thenReturn(true);
+
+        ResponseEntity<ResponseDTO> inicio = h.iniciar(req);
+        assertThat(inicio.getStatusCode().value()).isEqualTo(409);
+        assertThat(inicio.getBody().getMessage()).isEqualTo(AuthElevarAdminHandler.MSG_PASSKEY);
+        assertThat(h.enviarCodigoCorreo(req).getStatusCode().value()).isEqualTo(409);
+        assertThat(h.setupTotp(Map.of("codigoCorreo", "222222"), req).getStatusCode().value()).isEqualTo(409);
+        assertThat(h.activarTotp(Map.of("code", "654321"), req).getStatusCode().value()).isEqualTo(409);
+        assertThat(u.hasTotpEnabled()).isFalse();
+        verify(otpService, never()).enviarOtp(any(Usuario.class), anyString());
+        verify(authSupport, never()).buildAuthResponse(any(Usuario.class));
+    }
+
+    @Test
+    @DisplayName("R1: con passkey y app, «Entrar como administrador» sigue pidiendo el código de la app")
+    void passkeyYAppPideCodigo() {
+        politica.activo = true;
+        var webAuthn = conWebAuthn();
+        Usuario u = cuenta(true, Constants.ROL_ADMIN);
+        when(webAuthn.tieneCredenciales(u.getCorreo())).thenReturn(true);
+        assertThat(h.iniciar(req).getStatusCode().value()).isEqualTo(200);
+    }
+
+    @Test
+    @DisplayName("R1 apagada: la cuenta con solo passkey sigue igual que hoy y no se consulta la passkey")
+    void soloPasskeyApagadaSigueIgual() {
+        var webAuthn = conWebAuthn();
+        cuenta(false, Constants.ROL_ADMIN);
+        assertThat(h.iniciar(req).getBody().getData()).isEqualTo(Map.of("requiereConfigurar", true));
+        org.mockito.Mockito.verifyNoInteractions(webAuthn);
+    }
+
+    @Test
+    @DisplayName("H6: si falla la sesión nueva tras activar, encendida devuelve igual los códigos; apagada sigue el 500")
+    void falloDeSesionNoPierdeCodigos() {
+        when(authSupport.buildAuthResponse(any(Usuario.class))).thenThrow(new IllegalStateException("bd"));
+        codigoDeAppValido(cuenta(false, Constants.ROL_ADMIN));
+        assertThat(h.activarTotp(Map.of("code", "654321"), req).getStatusCode().value()).isEqualTo(500);
+
+        politica.activo = true;
+        conWebAuthn();
+        codigoDeAppValido(cuenta(false, Constants.ROL_ADMIN));
+        ResponseEntity<ResponseDTO> r = h.activarTotp(Map.of("code", "654321", "codigoCorreo", "111111"), req);
+        assertThat(r.getStatusCode().value()).isEqualTo(200);
+        assertThat(r.getBody().getData()).isEqualTo(Map.of("recoveryCodes", List.of("AAAA-1111")));
     }
 
     @Test
@@ -442,5 +503,88 @@ class AuthElevarAdminHandlerTest {
 
         assertThat(u.getTotpLastUsedOtp()).isEqualTo("654321");
         assertThat(u.getTotpLastUsedAt()).isNotNull();
+    }
+
+    // ── A1: con la política encendida, ningún secreto pendiente se activa sin el código del correo ──
+
+    private Usuario conSecretoPendiente() {
+        politica.activo = true;
+        conWebAuthn();
+        Usuario u = cuenta(false, Constants.ROL_ADMIN);
+        u.setTwoFactorPendingSecret("cifrado-fict");
+        codigoDeAppValido(u);
+        return u;
+    }
+
+    @Test
+    @DisplayName("A1: encendida, activar sin código del correo se rechaza (secreto de /2fa/setup o creado con la política apagada)")
+    void a1ActivarSinCodigoCorreoSeRechaza() {
+        Usuario u = conSecretoPendiente();
+
+        ResponseEntity<ResponseDTO> r = h.activarTotp(Map.of("code", "654321"), req);
+
+        assertThat(r.getStatusCode().value()).isEqualTo(400);
+        assertThat(r.getBody().getData()).isEqualTo(Map.of("requiereCodigoCorreo", true));
+        assertThat(u.hasTotpEnabled()).isFalse();
+        assertThat(u.getTwoFactorPendingSecret()).isEqualTo("cifrado-fict");
+        verify(sesiones, never()).cortarSesiones(any(Usuario.class));
+        verify(authSupport, never()).buildAuthResponse(any(Usuario.class));
+    }
+
+    @Test
+    @DisplayName("A1: encendida, activar con un código de correo incorrecto: 401, app sin activar y se pide uno nuevo")
+    void a1ActivarConCodigoCorreoMalo() {
+        Usuario u = conSecretoPendiente();
+        when(otpService.verificarOtp(u, Constants.OTP_TIPO_2FA_LOGIN, "000000")).thenThrow(new IllegalArgumentException("Código incorrecto"));
+
+        ResponseEntity<ResponseDTO> r = h.activarTotp(Map.of("code", "654321", "codigoCorreo", "000000"), req);
+
+        assertThat(r.getStatusCode().value()).isEqualTo(401);
+        assertThat(r.getBody().getData()).isEqualTo(Map.of("requiereCodigoCorreo", true));
+        assertThat(u.hasTotpEnabled()).isFalse();
+        verify(authSupport).registrarFalloCredencial(eq(7L), any());
+        verify(authSupport, never()).buildAuthResponse(any(Usuario.class));
+    }
+
+    @Test
+    @DisplayName("A1: encendida, con el código del correo válido activa la app y lo gasta una sola vez, después del código de la app")
+    void a1ActivarCanjeaElCodigoCorreo() {
+        Usuario u = conSecretoPendiente();
+        CodigoOtp otp = new CodigoOtp();
+        when(otpService.verificarOtp(u, Constants.OTP_TIPO_2FA_LOGIN, "111111")).thenReturn(otp);
+
+        assertThat(h.activarTotp(Map.of("code", "654321", "codigoCorreo", "111111"), req).getStatusCode().value()).isEqualTo(200);
+
+        assertThat(u.hasTotpEnabled()).isTrue();
+        verify(otpService).marcarUsado(otp);
+    }
+
+    @Test
+    @DisplayName("A1: un código de app errado no gasta el código del correo")
+    void a1CodigoAppMaloNoGastaElCorreo() {
+        Usuario u = conSecretoPendiente();
+        when(twoFactor.verifyCode("cifrado-fict", "000000")).thenReturn(false);
+
+        assertThat(h.activarTotp(Map.of("code", "000000", "codigoCorreo", "111111"), req).getStatusCode().value()).isEqualTo(401);
+
+        verify(otpService, never()).verificarOtp(any(Usuario.class), anyString(), anyString());
+        assertThat(u.hasTotpEnabled()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A1: encendida, /elevar/totp/setup verifica el código del correo sin gastarlo; apagada lo gasta como hoy")
+    void a1SetupNoGastaElCodigoConPoliticaEncendida() {
+        politica.activo = true;
+        conWebAuthn();
+        Usuario u = cuenta(false, Constants.ROL_ADMIN);
+        CodigoOtp otp = new CodigoOtp();
+        when(otpService.verificarOtp(u, Constants.OTP_TIPO_2FA_LOGIN, "222222")).thenReturn(otp);
+        when(twoFactor.generateSecret()).thenReturn("SECRETOFICTICIO");
+        when(twoFactor.encryptForStorage("SECRETOFICTICIO")).thenReturn("cifrado-fict");
+        when(twoFactor.buildQrUri(anyString(), eq("SECRETOFICTICIO"))).thenReturn("otpauth://totp/x");
+
+        assertThat(h.setupTotp(Map.of("codigoCorreo", "222222"), req).getStatusCode().value()).isEqualTo(200);
+
+        verify(otpService, never()).marcarUsado(any(CodigoOtp.class));
     }
 }

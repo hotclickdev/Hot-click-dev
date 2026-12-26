@@ -1222,6 +1222,7 @@
     "twoFAActivateBtn": "Ativar 2FA",
     "twoFAActivated": "Autenticação de dois fatores ativada",
     "twoFACodesSaved": "Já guardei",
+    "twoFACodesKeep": "Guarde estes códigos antes de sair: eles não serão mostrados de novo. Depois toque no botão abaixo.",
     "twoFADeactivated": "Autenticação de dois fatores desativada",
     "twoFACodeInvalid": "Insira o código de 6 dígitos",
     "twoFADisableInfo": "Para desativar o 2FA você precisa da sua senha e do código atual do seu app.",

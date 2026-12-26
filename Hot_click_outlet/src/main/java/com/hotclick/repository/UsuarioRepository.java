@@ -92,6 +92,16 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     @Query("SELECT DISTINCT u FROM Usuario u JOIN FETCH u.roles r WHERE r.nombreRol = 'ADMIN' ORDER BY u.id DESC")
     List<Usuario> findOperadores();
 
+    /** Cuentas con alguno de esos roles, en cualquier estado. Sin FETCH: filtrar un FETCH traería los roles incompletos. */
+    @Query("SELECT DISTINCT u FROM Usuario u JOIN u.roles r WHERE r.nombreRol IN :roles")
+    List<Usuario> findConAlgunRol(@Param("roles") java.util.Collection<String> roles);
+
+    /** Solo marca el corte de sesiones, sin guardar la entidad completa: no pisa cambios simultáneos de la cuenta. */
+    @Modifying
+    @Transactional
+    @Query("UPDATE Usuario u SET u.sesionesInvalidadasEn = :fecha WHERE u.id = :id")
+    void marcarSesionesInvalidadas(@Param("id") Long id, @Param("fecha") java.time.LocalDateTime fecha);
+
     /** F3a-004: cuántos ADMIN activos hay (guarda de último admin). */
     @Query("SELECT COUNT(DISTINCT u.id) FROM Usuario u JOIN u.roles r WHERE r.nombreRol = 'ADMIN' AND u.estado = 1")
     long countAdminsActivos();
