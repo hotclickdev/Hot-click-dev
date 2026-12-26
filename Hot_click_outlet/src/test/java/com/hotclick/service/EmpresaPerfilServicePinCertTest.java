@@ -57,6 +57,7 @@ class EmpresaPerfilServicePinCertTest {
         empresa.setId(7L);
         empresa.setNombreEmpresa("Negocio de prueba");
         org.mockito.Mockito.lenient().when(empresaRepository.findById(7L)).thenReturn(Optional.of(empresa));
+        org.mockito.Mockito.lenient().when(empresaRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(empresa));
         org.mockito.Mockito.lenient().when(empresaRepository.save(any(Empresa.class))).thenAnswer(i -> i.getArgument(0));
     }
 

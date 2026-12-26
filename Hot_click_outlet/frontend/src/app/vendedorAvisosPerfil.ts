@@ -3,6 +3,8 @@ import { SOPORTE_WA } from '@/config/soporteTelefono'
 export interface PerfilAviso {
   estadoEmpresa?: string
   visibilidadPublica: boolean
+  /** S-984-1: la ocultó un administrador de HotClick. */
+  ocultaPorPlataforma: boolean
   /** H-103: solo llega para el dueño de un negocio RECHAZADO; null si el admin no escribió motivo. */
   motivoRechazo: string | null
 }
@@ -20,6 +22,7 @@ export function leerPerfilAviso(data: unknown): PerfilAviso | null {
   return {
     estadoEmpresa: typeof e.estadoEmpresa === 'string' ? e.estadoEmpresa : undefined,
     visibilidadPublica: e.visibilidadPublica === true,
+    ocultaPorPlataforma: e.ocultaPorPlataforma === true,
     motivoRechazo: motivo || null,
   }
 }

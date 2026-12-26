@@ -8,6 +8,7 @@ import { esUsuarioSistema } from '@/utils/sistemaUser'
 import { RUTA_SISTEMA_VISIBILIDAD } from '@/utils/rutaTienda'
 import { leerPerfilAviso } from './vendedorAvisosPerfil'
 import AvisoRechazo from './AvisoRechazo'
+import EnlaceSoporte from './EnlaceSoporte'
 
 /**
  * Banners de aprobación / visibilidad en el shell Figma del vendedor.
@@ -18,6 +19,7 @@ export default function VendedorAvisos() {
   const empresaId = useAuthStore((s) => s.empresaId)
   const estadoEmpresa = useTenantStore((s) => s.estadoEmpresa)
   const visibilidadPublica = useTenantStore((s) => s.visibilidadPublica)
+  const ocultaPorPlataforma = useTenantStore((s) => s.ocultaPorPlataforma)
   const [motivoRechazo, setMotivoRechazo] = useState<string | null>(null)
 
   useEffect(() => {
@@ -30,6 +32,7 @@ export default function VendedorAvisos() {
           useTenantStore.getState().setEmpresaStatus({
             estadoEmpresa: perfil.estadoEmpresa,
             visibilidadPublica: perfil.visibilidadPublica,
+            ocultaPorPlataforma: perfil.ocultaPorPlataforma,
           })
           setMotivoRechazo(perfil.motivoRechazo)
         })
@@ -61,6 +64,19 @@ export default function VendedorAvisos() {
         <p className="mt-1 text-xs opacity-90">
           {t('admin.avisos.apagadaTexto')}
         </p>
+      </div>
+    )
+  }
+  if (estadoEmpresa === 'ACTIVO' && visibilidadPublica === false && ocultaPorPlataforma) {
+    return (
+      <div
+        data-testid="aviso-oculta-plataforma"
+        className="mx-5 mb-4 rounded-xl px-4 py-3 text-sm"
+        style={{ background: 'var(--hc-danger-bg)', color: 'var(--hc-danger)', border: '1px solid var(--hc-border)' }}
+      >
+        <p className="font-semibold">{t('admin.avisos.ocultaPlataformaTitulo')}</p>
+        <p className="mt-1 text-xs opacity-90">{t('admin.avisos.ocultaPlataformaTexto')}</p>
+        <EnlaceSoporte />
       </div>
     )
   }

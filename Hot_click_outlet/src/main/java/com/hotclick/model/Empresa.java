@@ -91,6 +91,10 @@ public class Empresa {
     @Column(name = "visibilidad_publica", nullable = false)
     private Boolean visibilidadPublica = true;
 
+    /** V307: un administrador ocultó la tienda; el dueño no la puede republicar hasta que la plataforma la muestre. */
+    @Column(name = "oculta_por_plataforma", nullable = false, columnDefinition = "boolean default false")
+    private boolean ocultaPorPlataforma = false;
+
     /** Tienda interna de prueba (V241): no sale en sitemap, directorio ni vitrinas públicas. */
     @Column(name = "es_prueba", nullable = false)
     private boolean esPrueba = false;
@@ -433,6 +437,9 @@ public class Empresa {
 
     public Boolean getVisibilidadPublica() { return visibilidadPublica; }
     public void setVisibilidadPublica(Boolean visibilidadPublica) { this.visibilidadPublica = visibilidadPublica; }
+
+    public boolean isOcultaPorPlataforma() { return ocultaPorPlataforma; }
+    public void setOcultaPorPlataforma(boolean ocultaPorPlataforma) { this.ocultaPorPlataforma = ocultaPorPlataforma; }
 
     public boolean isEsPrueba() { return esPrueba; }
     public void setEsPrueba(boolean esPrueba) { this.esPrueba = esPrueba; }
