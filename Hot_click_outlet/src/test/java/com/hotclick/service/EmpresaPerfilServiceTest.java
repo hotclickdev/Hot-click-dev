@@ -38,6 +38,32 @@ class EmpresaPerfilServiceTest {
 
     @InjectMocks EmpresaPerfilService service;
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"red", "#12", "#GGGGGG", "#1747A8;x", "javascript:", " #1747A8"})
+    @DisplayName("update rechaza un color con formato inválido y no cambia ningún dato")
+    void updateColorInvalido_noPersiste(String malo) {
+        Empresa e = new Empresa();
+        e.setId(1L);
+        e.setNombreComercial("Viejo");
+        e.setColorPrimario("#E73B33");
+        e.setColorAcento("#1747A8");
+        org.mockito.Mockito.lenient().when(empresaRepository.findById(1L)).thenReturn(Optional.of(e));
+        org.mockito.Mockito.lenient().when(empresaRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(e));
+
+        Map<String, String> body = new LinkedHashMap<>();
+        body.put("nombreComercial", "Nuevo");
+        body.put("colorPrimario", "#0EA5E9");
+        body.put("colorAcento", malo);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.update(1L, body))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage(com.hotclick.utils.ColorMarca.MENSAJE);
+        assertThat(e.getNombreComercial()).isEqualTo("Viejo");
+        assertThat(e.getColorPrimario()).isEqualTo("#E73B33");
+        assertThat(e.getColorAcento()).isEqualTo("#1747A8");
+        org.mockito.Mockito.verify(empresaRepository, org.mockito.Mockito.never()).save(any(Empresa.class));
+    }
+
     @Test
     @DisplayName("update persiste tagline, acento, WhatsApp y pie sin tocar la descripción")
     void updatePersisteMarcaPublica() {
