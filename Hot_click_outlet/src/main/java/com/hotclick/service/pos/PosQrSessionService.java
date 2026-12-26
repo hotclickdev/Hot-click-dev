@@ -91,6 +91,17 @@ public class PosQrSessionService {
     public PosQrSesion crearSesion(Long usuarioId, Long empresaId, Long turnoId,
                             String metodoPago, Object metodosPago, List<Map<String, Object>> items,
                             String notas, Long clienteId, Long bodegaId, boolean facturaElectronica) {
+        return crearSesion(usuarioId, empresaId, turnoId, metodoPago, metodosPago, items, notas, clienteId, bodegaId,
+            facturaElectronica, null);
+    }
+
+    /** @param receptor receptor de la factura (ya validado); solo se guarda si {@code facturaElectronica}. */
+    @Transactional
+    @SuppressWarnings("java:S107")
+    public PosQrSesion crearSesion(Long usuarioId, Long empresaId, Long turnoId,
+                            String metodoPago, Object metodosPago, List<Map<String, Object>> items,
+                            String notas, Long clienteId, Long bodegaId, boolean facturaElectronica,
+                            ReceptorFactura receptor) {
         if (items == null || items.isEmpty()) {
             throw new IllegalArgumentException("El carrito no puede estar vacío");
         }
@@ -144,6 +155,9 @@ public class PosQrSessionService {
         sesion.setBodegaId(bodegaId);
         sesion.setTotal(total);
         sesion.setFacturaElectronica(facturaElectronica);
+        if (facturaElectronica && receptor != null) {
+            sesion.setReceptorFactura(receptor.tipo(), receptor.identificacion(), receptor.nombre(), receptor.correo());
+        }
         sesion.setMontoImpuesto(impuesto);
         sesion.setMetodoPago(metodoPago);
         sesion.setMetodosHabilitados(PosQrMetodos.aCsv(habilitados));
@@ -376,6 +390,7 @@ public class PosQrSessionService {
             throw new IllegalStateException("No se pudo cancelar el pago con tarjeta en ONVO; reintentá en unos segundos.");
         }
         sesion.setEstado(PosQrSesion.ESTADO_CANCELADO);
+        sesion.limpiarReceptorFactura();
         posQrRepo.save(sesion);
         // N-041: cancelar devuelve el stock reservado ya, una sola vez (la marca atómica evita doble liberación con el barrido).
         if (sesion.isStockReservado() && stockReserva != null) {
@@ -403,6 +418,7 @@ public class PosQrSessionService {
                 throw new NoSuchElementException("El QR ha expirado");
             }
             sesion.setEstado(PosQrSesion.ESTADO_EXPIRADO);
+            sesion.limpiarReceptorFactura();
             posQrRepo.save(sesion);
             throw new NoSuchElementException("El QR ha expirado");
         }

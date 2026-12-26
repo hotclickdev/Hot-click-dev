@@ -199,6 +199,7 @@ public class PosQrVentaService {
 
         if (!estaVigente(sesion, LocalDateTime.now(clock))) {
             sesion.setEstado("EXPIRADO");
+            sesion.limpiarReceptorFactura();
             posQrRepo.save(sesion);
             return "EXPIRADO";
         }
@@ -226,6 +227,7 @@ public class PosQrVentaService {
         if (!estaVigente(sesion, LocalDateTime.now(clock))
                 && (e == PosSinpeOnvoService.EstadoIntent.CANCELADO || sinpeOnvo.cancelarIntent(sesion))) {
             sesion.setEstado("EXPIRADO");
+            sesion.limpiarReceptorFactura();
             posQrRepo.save(sesion);
             log.info("[POS-SINPE-ONVO] Sesión {} vencida; intent cancelado en ONVO", mascararToken(sesion.getToken()));
             return "EXPIRADO";
@@ -252,6 +254,7 @@ public class PosQrVentaService {
         boolean vencida = !estaVigente(sesion, LocalDateTime.now(clock));
         if (vencida && t.cerrar(sesion)) {
             sesion.setEstado("EXPIRADO");
+            sesion.limpiarReceptorFactura();
             posQrRepo.save(sesion);
             log.info("[POS-TARJETA-ONVO] Sesión {} vencida; checkout expirado en ONVO", mascararToken(sesion.getToken()));
             return "EXPIRADO";

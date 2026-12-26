@@ -50,8 +50,19 @@ public class PosQrService {
     public Map<String, Object> crearSesion(Long usuarioId, Long empresaId, Long turnoId,
                                    String metodoPago, Object metodosPago, List<Map<String, Object>> items,
                                    String notas, Long clienteId, Long bodegaId, boolean facturaElectronica) {
+        return crearSesion(usuarioId, empresaId, turnoId, metodoPago, metodosPago, items, notas, clienteId, bodegaId,
+            facturaElectronica, null);
+    }
+
+    /** Con el receptor de la factura (ya validado) que capturó el cajero. */
+    @Transactional
+    @SuppressWarnings("java:S107")
+    public Map<String, Object> crearSesion(Long usuarioId, Long empresaId, Long turnoId,
+                                   String metodoPago, Object metodosPago, List<Map<String, Object>> items,
+                                   String notas, Long clienteId, Long bodegaId, boolean facturaElectronica,
+                                   com.hotclick.service.pos.ReceptorFactura receptor) {
         PosQrSesion sesion = sessionService.crearSesion(
-            usuarioId, empresaId, turnoId, metodoPago, metodosPago, items, notas, clienteId, bodegaId, facturaElectronica);
+            usuarioId, empresaId, turnoId, metodoPago, metodosPago, items, notas, clienteId, bodegaId, facturaElectronica, receptor);
         return sessionService.respuestaCajero(sesion);
     }
 
