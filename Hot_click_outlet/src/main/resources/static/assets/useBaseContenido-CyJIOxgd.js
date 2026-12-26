@@ -1,1 +1,0 @@
-import{qr as e}from"./arranque-Cs7gqH5I.js";function t(e){let t=e.indexOf(`/contenido`);return t>=0?e.slice(0,t):``}function n(){return t(e().pathname)}export{n as t};
