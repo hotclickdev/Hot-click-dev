@@ -1,1 +1,0 @@
-function e(){return typeof crypto<`u`&&typeof crypto.randomUUID==`function`?crypto.randomUUID():`${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`}function t(){let t=null;return{configPara(n){let r=JSON.stringify(n);return t?.huella!==r&&(t={huella:r,clave:e()}),{headers:{"X-Idempotency-Key":t.clave}}},reiniciar(){t=null}}}export{t};

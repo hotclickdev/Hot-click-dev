@@ -1,1 +1,0 @@
-import{X as e}from"./arranque-BW5eN2ip.js";var t={get:()=>e.get(`/public/emprende/cupos`)},n=`PENDIENTE_CUPO`;function r(e){return e===n}export{r as n,t};
