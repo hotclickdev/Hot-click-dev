@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
 import { MAX_OCASIONES_PRODUCTO, ocasionService } from '@/services/ocasionService'
@@ -22,28 +22,37 @@ export default function OcasionesProductoPlataforma() {
   const [fase, setFase] = useState<Fase>({ tipo: 'quieto' })
   const [guardando, setGuardando] = useState(false)
   const [mensaje, setMensaje] = useState<{ ok: boolean; texto: string } | null>(null)
+  // Id del producto que se está mostrando: toda respuesta de otro id (tardía) se descarta.
+  const idActual = useRef<number | null>(null)
   const lista = useQuery({ queryKey: ['ocasiones-admin'], queryFn: ocasionService.adminListar, staleTime: 60_000 })
 
   const buscar = async (e: FormEvent) => {
     e.preventDefault()
     setMensaje(null)
+    if (guardando) return
     const id = idProductoValido(entrada)
     if (id === null) {
+      idActual.current = null
       setProductoId(null)
       setFase({ tipo: 'error', clave: 'ocasionesAdmin.idInvalido' })
       return
     }
+    idActual.current = id
     setFase({ tipo: 'cargando' })
     setNombre(null)
     try {
       const slugs = await ocasionService.adminDeProducto(id)
+      if (idActual.current !== id) return
       setProductoId(id)
       setOriginal(slugs)
       setElegidas(slugs)
       setFase({ tipo: 'listo' })
       // El nombre es solo de ayuda: si el producto no está visible en el catálogo, se edita igual por su número.
-      productService.getById(id).then((r) => setNombre(r.data?.nombre ?? null)).catch(() => setNombre(null))
+      productService.getById(id)
+        .then((r) => { if (idActual.current === id) setNombre(r.data?.nombre ?? null) })
+        .catch(() => { if (idActual.current === id) setNombre(null) })
     } catch (err) {
+      if (idActual.current !== id) return
       setProductoId(null)
       const estado = (err as { response?: { status?: number } }).response?.status
       setFase({ tipo: 'error', clave: estado === 404 ? 'ocasionesAdmin.noEncontrado' : 'ocasionesAdmin.errorCarga' })
@@ -51,15 +60,18 @@ export default function OcasionesProductoPlataforma() {
   }
 
   const guardar = async () => {
-    if (productoId === null) return
+    if (productoId === null || guardando) return
+    const id = productoId
     setGuardando(true)
     setMensaje(null)
     try {
-      const guardadas = await ocasionService.adminFijar(productoId, elegidas)
+      const guardadas = await ocasionService.adminFijar(id, elegidas)
+      if (idActual.current !== id) return
       setOriginal(guardadas)
       setElegidas(guardadas)
       setMensaje({ ok: true, texto: t('ocasionesAdmin.guardado') })
     } catch (err) {
+      if (idActual.current !== id) return
       const estado = (err as { response?: { status?: number } }).response?.status
       setMensaje({ ok: false, texto: t(estado === 400 ? 'ocasionesAdmin.rechazado' : 'ocasionesAdmin.errorGuardar') })
     } finally {
@@ -88,7 +100,7 @@ export default function OcasionesProductoPlataforma() {
             aria-describedby="ayuda-producto-id"
           />
         </label>
-        <button type="submit" className={BOTON_SECUNDARIO} disabled={fase.tipo === 'cargando'}>{t('ocasionesAdmin.buscar')}</button>
+        <button type="submit" className={BOTON_SECUNDARIO} disabled={fase.tipo === 'cargando' || guardando}>{t('ocasionesAdmin.buscar')}</button>
         <p id="ayuda-producto-id" className="w-full text-xs text-hc-n-600">{t('ocasionesAdmin.productoIdAyuda')}</p>
       </form>
 
@@ -107,7 +119,7 @@ export default function OcasionesProductoPlataforma() {
               {(lista.data ?? []).map((o) => {
                 const marcada = elegidas.includes(o.slug)
                 // Una ocasión apagada que el producto ya tiene se puede quitar, pero no sumar.
-                const bloqueada = !marcada && (alTope || !o.activo)
+                const bloqueada = guardando || (!marcada && (alTope || !o.activo))
                 return (
                   <label key={o.slug} className={`flex min-h-11 items-center gap-3 rounded-[12px] border px-3 text-sm ${marcada ? 'border-hc-blue-600 bg-hc-blue-50' : 'border-hc-n-200'} ${bloqueada ? 'opacity-60' : ''}`}>
                     <input

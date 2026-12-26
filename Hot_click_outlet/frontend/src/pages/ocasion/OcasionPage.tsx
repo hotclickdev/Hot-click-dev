@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import EstadoVacio from '@/components/comprador/estados/EstadoVacio'
@@ -6,6 +7,7 @@ import { usePublicarMigas } from '@/components/comprador/header/migasContexto'
 import Seo from '@/components/seo/Seo'
 import { RetryBanner } from '@/components/ui/RetryBanner'
 import MainLayout from '@/layouts/MainLayout'
+import { paginaEnRango, parsePageFromSearchParams } from '@/pages/catalogo/catalogoFiltros'
 import type { Ocasion } from '@/services/ocasionService'
 import CabeceraOcasion from './CabeceraOcasion'
 import NegociosDeOcasion from './NegociosDeOcasion'
@@ -67,11 +69,21 @@ function Esqueleto() {
 function Contenido({ ocasion, ocasiones, slug }: { ocasion: Ocasion; ocasiones: Ocasion[]; slug: string }) {
   const { t, i18n } = useTranslation()
   const [params, setParams] = useSearchParams()
-  const pagina = Math.max(0, (Number.parseInt(params.get('page') ?? '1', 10) || 1) - 1)
+  // Se pide como mucho la página 200 (tope del servidor) y, al llegar los datos, se acota al total real.
+  const solicitada = Math.min(parsePageFromSearchParams(params), 199)
   const nombre = nombreOcasion(ocasion, i18n.resolvedLanguage ?? 'es')
-  const productos = useProductosOcasion(slug, pagina)
+  const productos = useProductosOcasion(slug, solicitada)
+  const pagina = paginaEnRango(solicitada, productos.data?.paginas ?? solicitada + 1)
   const negocios = useNegociosOcasion(slug)
   usePublicarMigas({ actual: nombre })
+  // Una página fuera de rango se corrige en la URL (sin dejar historial).
+  useEffect(() => {
+    if (productos.data && pagina !== solicitada) {
+      const siguiente = new URLSearchParams(params)
+      if (pagina > 0) siguiente.set('page', String(pagina + 1)); else siguiente.delete('page')
+      setParams(siguiente, { replace: true })
+    }
+  }, [productos.data, pagina, solicitada, params, setParams])
 
   if (productos.error && esNoEncontrada(productos.error)) return <NoExiste ocasiones={ocasiones} />
 

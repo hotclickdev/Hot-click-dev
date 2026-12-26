@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { paginaEnRango, parsePageFromSearchParams } from '@/pages/catalogo/catalogoFiltros'
 import { leerNegociosOcasion, leerOcasiones, leerProductosOcasion, leerSlugs } from '@/services/ocasionService'
 import { alternarOcasion, idProductoValido, mismasOcasiones, nombreOcasion, productoParaTarjeta, rutaOcasion } from './ocasionHelpers'
 
@@ -71,5 +72,17 @@ describe('lectores de la API', () => {
   it('rutaOcasion codifica el slug', () => {
     expect(rutaOcasion('para-mama')).toBe('/ocasion/para-mama')
     expect(rutaOcasion('a/b')).toBe('/ocasion/a%2Fb')
+  })
+  it('mismasOcasiones ignora el orden y distingue listas distintas', () => {
+    expect(mismasOcasiones(['b', 'a'], ['a', 'b'])).toBe(true)
+    expect(mismasOcasiones(['a'], ['a', 'b'])).toBe(false)
+    expect(mismasOcasiones([], [])).toBe(true)
+  })
+  it('la página de la URL se acota al total real (996-3)', () => {
+    const url = (q: string) => parsePageFromSearchParams(new URLSearchParams(q))
+    expect(paginaEnRango(url('page=999'), 2)).toBe(1)
+    expect(paginaEnRango(url('page=abc'), 2)).toBe(0)
+    expect(paginaEnRango(url('page=-3'), 2)).toBe(0)
+    expect(paginaEnRango(url('page=2'), 5)).toBe(1)
   })
 })

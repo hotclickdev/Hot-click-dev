@@ -36,7 +36,7 @@ export function alternarOcasion(actuales: readonly string[], slug: string): stri
 }
 
 export const mismasOcasiones = (a: readonly string[], b: readonly string[]): boolean =>
-  a.length === b.length && [...a].sort().join('|') === [...b].sort().join('|')
+  a.length === b.length && [...a].sort((x, y) => x.localeCompare(y)).join('|') === [...b].sort((x, y) => x.localeCompare(y)).join('|')
 
 /** Id de producto válido (entero positivo) escrito por el administrador; `null` si no lo es. */
 export function idProductoValido(entrada: string): number | null {
