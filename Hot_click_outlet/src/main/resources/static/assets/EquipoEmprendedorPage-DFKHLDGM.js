@@ -1,0 +1,1 @@
+import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{Br as t}from"./arranque-gzIELNJg.js";import{t as n}from"./plan-D7pMROtD.js";import{t as r}from"./SellerPlanContext-COZsRmFZ.js";import i from"./EquipoPage-Dr6JQncL.js";var a=e(t(),1);function o(){return(0,a.jsx)(r,{plan:n,children:(0,a.jsx)(i,{})})}export{o as default};
