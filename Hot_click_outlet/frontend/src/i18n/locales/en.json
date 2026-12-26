@@ -2305,6 +2305,13 @@
           "apariencia": "Your store’s look"
         }
       },
+      "notificaciones": {
+        "telegram": {
+          "titulo": "Telegram alerts",
+          "desc": "Get sales and order alerts for this business in your chat.",
+          "boton": "Link Telegram"
+        }
+      },
       "pedido": {
         "confirmarEnvio": "Can you confirm you have already shipped this order?"
       },

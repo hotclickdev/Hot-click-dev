@@ -2305,6 +2305,13 @@
           "apariencia": "Apariencia de tu tienda"
         }
       },
+      "notificaciones": {
+        "telegram": {
+          "titulo": "Avisos por Telegram",
+          "desc": "Recibí en tu chat los avisos de ventas y pedidos de este negocio.",
+          "boton": "Vincular Telegram"
+        }
+      },
       "pedido": {
         "confirmarEnvio": "¿Confirmás que ya enviaste este pedido?"
       },

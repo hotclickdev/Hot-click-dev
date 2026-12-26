@@ -8,22 +8,7 @@ import { ListaStagger, ItemListaStagger } from '@/prototipo/compartido/motion/Li
 import { useCerrarSesion } from '@/hooks/useCerrarSesion'
 import { usePuedeRutaEmprendedor } from '../capacidadEmprendedor'
 import { etiquetasActivo, temasTiendaActivo } from '@/config/featureFlags'
-
-const OPCIONES = [
-  { to: '/opciones/perfil', etiqueta: 'Editar perfil' },
-  { to: '/opciones/notificaciones', etiqueta: 'Notificaciones' },
-  { to: '/opciones/cobro', etiqueta: 'Mi dinero' },
-  { to: '/opciones/telegram', etiqueta: 'Telegram' },
-  { to: '/opciones/ayuda', etiqueta: 'Ayuda y soporte' },
-  { to: '/opciones/consultas', etiqueta: 'Consultas con Hot' },
-  { to: '/opciones/equipo', etiqueta: 'Mi equipo', clave: 'admin.vendedor.opciones.filas.equipo' },
-  { to: '/opciones/bodegas', etiqueta: 'Mis bodegas' },
-  { to: '/etiquetas', etiqueta: 'Etiquetas y códigos de barras', clave: 'admin.vendedor.opciones.filas.etiquetas' },
-  { to: '/apariencia', etiqueta: 'Apariencia de tu tienda', clave: 'admin.vendedor.opciones.filas.apariencia' },
-  { to: '/recoleccion', etiqueta: 'Recolección y entrega' },
-  { to: '/opciones/negocio', etiqueta: 'Datos de tu negocio', dataMm: 'seller-opciones-negocio' },
-  { to: '/opciones/plan', etiqueta: 'Tu plan' },
-] as const
+import { filasOpcionesEmprendedor } from '../opcionesFilasEmprendedor'
 
 /**
  * Paso 7 Opciones (Figma 20:2).
@@ -56,12 +41,13 @@ export default function OpcionesPage() {
         </div>
         <MmGuiaToggle />
         <ListaStagger className="mt-2">
-          {OPCIONES.filter((item) => (item.to !== '/etiquetas' || etiquetasActivo()) && (item.to !== '/apariencia' || temasTiendaActivo()) && puedeRuta(item.to)).map((item) => (
-            <ItemListaStagger key={item.to}>
+          {filasOpcionesEmprendedor({ etiquetas: etiquetasActivo(), apariencia: temasTiendaActivo() })
+            .filter((item) => puedeRuta(item.to)).map((item) => (
+            <ItemListaStagger key={item.to} className={item.soloMovil ? 'md:hidden' : undefined}>
               <FilaOpcion
                 to={`${RUTA_EMPRENDEDOR}${item.to}`}
-                etiqueta={'clave' in item ? t(item.clave) : item.etiqueta}
-                dataMm={'dataMm' in item ? item.dataMm : undefined}
+                etiqueta={item.clave ? t(item.clave) : item.etiqueta}
+                dataMm={item.dataMm}
               />
             </ItemListaStagger>
           ))}
