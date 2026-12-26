@@ -1,0 +1,1 @@
+import{Un as e}from"./arranque-CLrJj5LM.js";function t(t,n){return t?!0:(n(e),!1)}export{t};
