@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import StepperNumero from './motion/StepperNumero'
 import AvisoVentaBajoCosto from './AvisoVentaBajoCosto'
+import { PRECIO_MAX } from '@/utils/limitesProducto'
 import type { ModoPrecioPersonalizado } from './personalizadoProductoHelpers'
 import { MODOS_PRECIO_PERSONALIZADO } from './personalizadoProductoHelpers'
 
@@ -59,15 +60,15 @@ export default function CamposPersonalizadoProducto({
       </div>
       {modoPrecio === 'FIJO' && onCompraChange && onVentaChange ? (
         <div className="grid grid-cols-2 gap-2">
-          <StepperNumero etiqueta="Precio compra" value={compra} onChange={onCompraChange} placeholder="₡ 0" />
-          <StepperNumero etiqueta="Precio venta" value={venta} onChange={onVentaChange} placeholder="₡ 0" />
+          <StepperNumero etiqueta="Precio compra" value={compra} onChange={onCompraChange} maximo={PRECIO_MAX} placeholder="₡ 0" />
+          <StepperNumero etiqueta="Precio venta" value={venta} onChange={onVentaChange} maximo={PRECIO_MAX} placeholder="₡ 0" />
           <AvisoVentaBajoCosto compra={compra} venta={venta} className="col-span-2" />
         </div>
       ) : null}
       {modoPrecio === 'RANGO' && onPrecioMinChange && onPrecioMaxChange ? (
         <div className="grid grid-cols-2 gap-2">
-          <StepperNumero etiqueta="Precio mínimo" value={precioMin} onChange={onPrecioMinChange} placeholder="₡ 5.000" />
-          <StepperNumero etiqueta="Precio máximo" value={precioMax} onChange={onPrecioMaxChange} placeholder="₡ 25.000" />
+          <StepperNumero etiqueta="Precio mínimo" value={precioMin} onChange={onPrecioMinChange} maximo={PRECIO_MAX} placeholder="₡ 5.000" />
+          <StepperNumero etiqueta="Precio máximo" value={precioMax} onChange={onPrecioMaxChange} maximo={PRECIO_MAX} placeholder="₡ 25.000" />
         </div>
       ) : null}
       {modoPrecio === 'COTIZACION' ? (

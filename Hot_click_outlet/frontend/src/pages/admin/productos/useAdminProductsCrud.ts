@@ -2,6 +2,7 @@ import { useCallback, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { crearClaveAlta } from '@/utils/claveAlta'
 import { productService, denormalizeProduct } from '@/services/productService'
+import { errorTopesProducto } from '@/utils/limitesProducto'
 import { ofertaService } from '@/services/ofertaService'
 import {
   PCT_OFERTA_RAPIDA,
@@ -58,12 +59,9 @@ export function useAdminProductsCrud(deps: Pick<AdminProductsActionsDeps,
     }
     const compra = Number(form.precioCompra)
     const venta = Number(form.precioVenta)
-    if (compra < 0) {
-      toast({ message: 'El precio de compra no puede ser negativo', type: 'error' })
-      return
-    }
-    if (venta < 0) {
-      toast({ message: 'El precio de venta no puede ser negativo', type: 'error' })
+    const errorTopes = errorTopesProducto(form)
+    if (errorTopes) {
+      toast({ message: errorTopes, type: 'error' })
       return
     }
     if (venta < compra) {

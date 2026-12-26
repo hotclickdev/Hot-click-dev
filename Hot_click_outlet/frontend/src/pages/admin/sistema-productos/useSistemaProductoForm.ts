@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { productService, denormalizeProduct } from '@/services/productService'
 import { crearClaveAlta } from '@/utils/claveAlta'
 import { comprimirParaSubir } from '@/utils/comprimirImagen'
+import { errorTopesProducto } from '@/utils/limitesProducto'
 import { warehouseService } from '@/services/orderService'
 import { empresaService } from '@/services/empresaService'
 import { confirmarAntesDeSubir } from '@/utils/avisoDesnudez/confirmarFoto'
@@ -188,7 +189,7 @@ function formDesdeApi(p: Producto, bodegaFallback: Id | ''): FormSistemaProducto
 function errorFormulario(form: FormSistemaProducto) {
   if (!form.nombre.trim()) return 'Poné el nombre del producto.'
   if (!form.precioVenta || Number(form.precioVenta) < 0) return 'Poné un precio de venta.'
-  return null
+  return errorTopesProducto(form)
 }
 
 function dtoDesdeForm(form: FormSistemaProducto, bodegaId: Id | '') {
