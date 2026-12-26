@@ -1,0 +1,1 @@
+import{Mt as e}from"./arranque-Ax6GnyoP.js";var t=e;export{t};
