@@ -2116,20 +2116,18 @@
         "mapaTitulo": "Warehouse location on the map",
         "usarUbicacion": "Use my location",
         "mapaPuntoTitulo": "Pickup point on the map",
-        "mapaAyuda": "Tap the map or drag the pin to the warehouse door. You can also use your location or type the coordinates.",
+        "mapaAyuda": "Tap “Use my location” if you are at the warehouse, or tap the map and drag the pin to the door.",
         "mapaPinAlt": "Warehouse pickup point",
         "mapaSinPin": "You have not set the point yet.",
-        "mapaPuntoFijado": "Point set. You can drag the pin to fine-tune it.",
+        "mapaPuntoFijado": "Location saved ✓ You can drag the pin to fine-tune it.",
         "geoBuscando": "Finding your location…",
-        "geoNoSoportado": "This browser cannot share your location. Tap the map or type the coordinates.",
-        "geoInseguro": "Location only works on a secure (https) connection. Tap the map or type the coordinates.",
-        "geoDenegado": "Location permission was denied. Enable it in your browser site settings, or tap the map.",
+        "geoNoSoportado": "This browser cannot share your location. Tap the map to set the point.",
+        "geoInseguro": "Location only works on a secure connection (https). Tap the map to set the point.",
+        "geoDenegado": "You did not allow location access. Tap the lock next to the site address, allow “Location” and try again; or tap the map.",
         "geoNoDisponible": "Your location could not be determined. Check that GPS is on or tap the map.",
         "geoTiempo": "Finding your location took too long. Try again or tap the map.",
         "geoDesconocido": "No valid location in Costa Rica was obtained. Tap the map to set the point.",
-        "latitud": "Latitude",
-        "longitud": "Longitude",
-        "coordenadaInvalida": "Enter valid Costa Rica coordinates, for example 9.9341 and -84.0795.",
+        "geoFueraCR": "Your location seems to be outside Costa Rica. Tap the map to set the warehouse point.",
         "encargadoPlaceholder": "E.g.: Sofía Vargas"
       },
       "planes": {
@@ -5986,6 +5984,52 @@
       "enviado": "Shipped",
       "entregado": "Delivered",
       "cancelado": "Cancelled"
+    },
+    "fecha": {
+      "grupo": "Filter by date",
+      "hoy": "Today",
+      "ayer": "Yesterday",
+      "ultimos7": "Last 7 days",
+      "mes": "This month",
+      "mesPasado": "Last month",
+      "rango": "Custom range",
+      "desde": "From",
+      "hasta": "To",
+      "desdeSolo": "From {{desde}}",
+      "hastaSolo": "Until {{hasta}}",
+      "rangoDias": "{{desde}} – {{hasta}}"
+    },
+    "filtros": {
+      "grupoEstado": "Filter by status",
+      "activos": "Active filters",
+      "quitarDe": "Clear filter: {{filtro}}"
+    },
+    "resumen": {
+      "linea_one": "{{count}} order · total {{total}}",
+      "linea_other": "{{count}} orders · total {{total}}",
+      "porCobrar_one": "+{{count}} awaiting payment ({{total}})",
+      "porCobrar_other": "+{{count}} awaiting payment ({{total}})",
+      "ayuda": "The total only adds orders with confirmed payment; it leaves out cancelled orders and those awaiting payment.",
+      "limite": "Showing the 1000 most recent orders. Older ones do not appear here."
+    },
+    "dia": {
+      "hoy": "Today",
+      "ayer": "Yesterday",
+      "sinFecha": "No date",
+      "pedidos_one": "{{count}} order",
+      "pedidos_other": "{{count}} orders"
+    },
+    "tarjeta": {
+      "pedido": "Order #{{id}}",
+      "llegoPor": "Came in through {{origen}}"
+    },
+    "vacio": {
+      "titulo": "No orders in this range",
+      "mensaje": "Try other dates or another status, or clear the filter to see them all.",
+      "quitarFecha": "Clear date filter",
+      "verTodos": "See all orders",
+      "tituloEstado": "Nothing in this filter",
+      "mensajeEstado": "Try another status or go back to All."
     }
   },
   "equipoPanel": {
