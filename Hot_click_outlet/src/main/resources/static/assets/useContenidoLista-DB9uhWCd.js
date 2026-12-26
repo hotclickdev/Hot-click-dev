@@ -1,0 +1,1 @@
+import{jt as e}from"./marco-D2fJ5bOY.js";import{f as t}from"./TarjetaContenido-DPf95h2c.js";var n=6e4;function r(r,i=!0){let a=e({queryKey:[`contenido-publico`,`lista`,r.tipo??``,r.grupo??``,r.page??0,r.size??12],queryFn:()=>t.listar(r),enabled:i,staleTime:n,retry:!1});return{items:a.data?.items??[],cargando:a.isPending&&i,apagado:a.data===null}}export{r as t};
