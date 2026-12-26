@@ -2,12 +2,16 @@ import { useEffect, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { encontrarV3Activa } from '@/config/featureFlags'
 import { negocioService } from '@/services/negocioService'
 import AvatarTienda from '@/pages/home/navegacionV2/AvatarTienda'
 
 const ESPERA_MS = 300
 const MAX_RESULTADOS = 8
 export const MIN_LETRAS = 2
+const CAMPO = 'min-w-0 flex-1 bg-transparent text-[14px] text-hc-n-900 outline-none placeholder:text-hc-n-600'
+/** Con «Encontrar»: sin el recuadro de la regla global de `index.css` y con el texto de ayuda legible en oscuro. */
+const CAMPO_ENCONTRAR = `hc-input-libre ${CAMPO} dark:placeholder:text-[#A7B0BC]`
 
 /** Buscador de tiendas por nombre (`GET /api/public/negocios?q=`). Los resultados son enlaces a cada tienda. */
 export default function BuscadorTiendas({ className = '' }: Readonly<{ className?: string }>) {
@@ -47,7 +51,7 @@ export default function BuscadorTiendas({ className = '' }: Readonly<{ className
           placeholder={t('marcasV2.buscarTienda')}
           autoComplete="off"
           aria-controls={activa ? idResultados : undefined}
-          className="min-w-0 flex-1 bg-transparent text-[14px] text-hc-n-900 outline-none placeholder:text-hc-n-600"
+          className={encontrarV3Activa() ? CAMPO_ENCONTRAR : CAMPO}
         />
       </span>
       {activa && (

@@ -33,7 +33,6 @@ export default function MarcaPage() {
   const marca = idValido ? marcaPorId(marcas, idValido) : null
   const nombre = marca?.nombreMarca?.trim() || productos.find((p) => p.marcaNombre)?.marcaNombre || ''
   const grilla = useRef<HTMLDivElement>(null)
-  usePublicarMigas({ actual: nombre || t('encontrarV3.marca.noExisteTitulo') })
 
   const orden = ORDENES_LISTADO.some((o) => o.value === params.get('sort')) ? params.get('sort') as string : 'default'
   const visibles = useMemo(() => aplicarFiltrosListado(productos, { ...FILTROS_LISTADO_VACIOS, orden }), [productos, orden])
@@ -55,6 +54,8 @@ export default function MarcaPage() {
 
   const cargando = cargandoMarcas || (Boolean(idValido) && cargandoProductos && !marca)
   const noExiste = !cargando && !errorMarcas && !marca && (!idValido || (!cargandoProductos && !errorProductos && productos.length === 0))
+  // Mientras carga (o si falla) no se afirma que la marca no existe.
+  usePublicarMigas({ actual: nombre || (noExiste ? t('encontrarV3.marca.noExisteTitulo') : undefined) })
 
   let cuerpo
   if (cargando) {
@@ -91,7 +92,7 @@ export default function MarcaPage() {
         {tiendas.length > 0 && (
           <section aria-labelledby="marca-tiendas" className="flex flex-col gap-2">
             <h2 id="marca-tiendas" className="font-display text-[15px] font-bold leading-[normal] text-hc-n-900">{t('encontrarV3.marca.seVendeEn')}</h2>
-            <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:px-0">
+            <ul className="-mx-4 -my-1 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
               {tiendas.map((x) => (
                 <li key={x.slug} className="shrink-0">
                   <Link to={`/tienda/${encodeURIComponent(x.slug)}`} className={CHIP_TIENDA}>{x.nombre}</Link>
