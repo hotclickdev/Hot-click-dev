@@ -1,0 +1,103 @@
+name: Security — SBOM (CycloneDX)
+
+# Inventario de componentes (SBOM) en formato CycloneDX JSON, como artefacto:
+# - Backend: plugin oficial cyclonedx-maven-plugin (resuelve el árbol completo,
+#   transitivas incluidas, sin tocar el pom.xml; scope de ejecución, sin test).
+# - Frontend: Syft sobre pnpm-lock.yaml (binario verificado por sha256).
+# Corre en cada release publicado, cada semana y a mano. No compila ni ejecuta
+# código de la app, no usa secretos y no publica nada fuera de los artefactos.
+
+on:
+  release:
+    types: [ published ]
+  schedule:
+    - cron: '17 8 * * 1' # lunes 08:17 UTC
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sbom-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CYCLONEDX_MAVEN_VERSION: '2.9.3'
+  SYFT_VERSION: '1.57.2'
+  SYFT_SHA256: 'ad92bd3ec1b94a3df01d4d0aec199afa9c42b72e86da436ff5f837914d32706b'
+
+jobs:
+  sbom:
+    name: SBOM Maven + pnpm
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Java 21
+        uses: actions/setup-java@ad2b38190b15e4d6bdf0c97fb4fca8412226d287 # v5.3.0
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          # Sin caché de Maven a propósito: el SBOM de un release no debe depender
+          # de una caché que otro workflow pudo haber escrito (cache poisoning).
+
+      - name: SBOM backend (Maven)
+        run: |
+          set -euo pipefail
+          mvn -B --no-transfer-progress -f Hot_click_outlet/pom.xml \
+            "org.cyclonedx:cyclonedx-maven-plugin:${CYCLONEDX_MAVEN_VERSION}:makeBom" \
+            -DoutputFormat=json -DoutputName=sbom-backend \
+            -DincludeTestScope=false -DincludeSystemScope=false
+          mkdir -p sbom
+          cp Hot_click_outlet/target/sbom-backend.json sbom/sbom-backend.cdx.json
+
+      - name: Descargar Syft (verificado por sha256)
+        run: |
+          set -euo pipefail
+          archivo="syft_${SYFT_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL --retry 3 --retry-delay 5 -o "$archivo" \
+            "https://github.com/anchore/syft/releases/download/v${SYFT_VERSION}/${archivo}"
+          echo "${SYFT_SHA256}  ${archivo}" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/syft"
+          tar -xzf "$archivo" -C "$RUNNER_TEMP/syft" syft
+          echo "$RUNNER_TEMP/syft" >> "$GITHUB_PATH"
+          rm -f "$archivo"
+
+      - name: SBOM frontend (pnpm-lock.yaml)
+        env:
+          SYFT_CHECK_FOR_APP_UPDATE: 'false'
+        run: |
+          set -euo pipefail
+          syft scan "file:Hot_click_outlet/frontend/pnpm-lock.yaml" \
+            --source-name hotclick-frontend \
+            -o "cyclonedx-json=sbom/sbom-frontend.cdx.json"
+
+      - name: Resumen
+        run: |
+          set -euo pipefail
+          be=$(jq '.components | length' sbom/sbom-backend.cdx.json)
+          fe=$(jq '.components | length' sbom/sbom-frontend.cdx.json)
+          {
+            echo "## SBOM CycloneDX"
+            echo ""
+            echo "| Parte | Componentes |"
+            echo "|---|---|"
+            echo "| Backend (Maven, runtime) | ${be} |"
+            echo "| Frontend (pnpm) | ${fe} |"
+            echo ""
+            echo "Artefacto: sbom-cyclonedx-${GITHUB_RUN_NUMBER}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Subir SBOM
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sbom-cyclonedx-${{ github.run_number }}
+          path: sbom/
+          if-no-files-found: error
+          retention-days: 90
