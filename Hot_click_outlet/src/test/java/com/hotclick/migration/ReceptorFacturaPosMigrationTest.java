@@ -23,7 +23,7 @@ class ReceptorFacturaPosMigrationTest {
     @DisplayName("Solo agrega columnas NULL con IF NOT EXISTS; nada se borra ni se vuelve obligatorio")
     void aditivaEIdempotente() throws Exception {
         String sql = codigo(MIGRACION);
-        assertThat(sql).contains("SET LOCAL lock_timeout = '5s';");
+        assertThat(sql).doesNotContainIgnoringCase("SET ");
         for (String tabla : new String[] {"hot_click_pedido_tb", "hot_click_pos_qr_sesion_tb"}) {
             // Un único ALTER por tabla con las cuatro columnas.
             assertThat(sql.split("ALTER TABLE " + tabla + " ", -1)).hasSize(2);
