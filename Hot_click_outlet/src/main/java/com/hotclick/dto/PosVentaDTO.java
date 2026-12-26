@@ -21,6 +21,11 @@ public class PosVentaDTO {
     public Boolean getFacturaElectronica() { return facturaElectronica; }
     public void setFacturaElectronica(Boolean v) { this.facturaElectronica = v; }
 
+    /** Receptor de la factura electrónica (opcional). Solo se usa si {@code facturaElectronica} es true. */
+    private ReceptorFacturaDTO receptorFactura;
+    public ReceptorFacturaDTO getReceptorFactura() { return receptorFactura; }
+    public void setReceptorFactura(ReceptorFacturaDTO v) { this.receptorFactura = v; }
+
     public Long getClienteId() { return clienteId; }
     public void setClienteId(Long clienteId) { this.clienteId = clienteId; }
 

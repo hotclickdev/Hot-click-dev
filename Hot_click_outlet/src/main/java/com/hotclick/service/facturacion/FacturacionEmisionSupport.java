@@ -102,6 +102,8 @@ public class FacturacionEmisionSupport {
         cf.setAmbiente(empresa.getAmbienteHacienda());
         // M4: el total sale de la misma regla que arma el XML (CalculadoraIva), no de totalPedido.
         aplicarTotales(cf, List.of(pedido), empresa, ComprobanteFiscal.TIPO_FACTURA.equals(tipoFinal));
+        // Receptor que el cajero capturó en la caja (si lo hay); sin él, el comprobante queda como antes.
+        copiarReceptorDePedido(cf, pedido);
         cf = comprobanteRepo.save(cf);
 
         log.info("[facturacion] Comprobante creado id={} clave={} tipo={} empresa={} ambiente={}",
@@ -215,6 +217,21 @@ public class FacturacionEmisionSupport {
         cf.setTotalNeto(Math.toIntExact(r.ventaNeta()));
         cf.setTotalImpuesto(Math.toIntExact(r.impuesto()));
         cf.setTotalFactura(Math.toIntExact(r.totalComprobante()));
+    }
+
+    /** El receptor capturado en la caja manda sobre el del usuario del pedido. Devuelve true si lo copió. */
+    static boolean copiarReceptorDePedido(ComprobanteFiscal cf, Pedido pedido) {
+        if (pedido == null || !pedido.tieneReceptorFactura()) return false;
+        cf.setReceptorTipo(pedido.getReceptorFacturaTipo());
+        cf.setReceptorCedula(pedido.getReceptorFacturaIdentificacion());
+        cf.setReceptorNombre(pedido.getReceptorFacturaNombre());
+        cf.setReceptorCorreo(pedido.getReceptorFacturaCorreo());
+        return true;
+    }
+
+    /** Receptor del pedido si lo tiene; si no, el del usuario (comportamiento de siempre). */
+    static void copiarReceptor(ComprobanteFiscal cf, Pedido pedido, Usuario usuario) {
+        if (!copiarReceptorDePedido(cf, pedido)) copiarReceptor(cf, usuario);
     }
 
     static void copiarReceptor(ComprobanteFiscal cf, Usuario usuario) {

@@ -144,6 +144,10 @@ public class PosQrPedidoFactory {
         pedido.setMontoImpuesto(0);
         pedido.setEstado(Constants.ESTADO_ACTIVO);
         pedido.setNotas(notaConCajero(sesion.getNotas(), cajero));
+        if (sesion.isFacturaElectronica() && sesion.getReceptorFacturaIdentificacion() != null) {
+            pedido.setReceptorFactura(sesion.getReceptorFacturaTipo(), sesion.getReceptorFacturaIdentificacion(),
+                sesion.getReceptorFacturaNombre(), sesion.getReceptorFacturaCorreo());
+        }
         // P-04: SINPE POS cobrado por ONVO con llave de prueba queda fuera de facturación, métricas y wallet.
         if (sinpeOnvo != null && sinpeOnvo.esCobroDePrueba(sesion)) pedido.setEsPrueba(true);
         return pedido;
