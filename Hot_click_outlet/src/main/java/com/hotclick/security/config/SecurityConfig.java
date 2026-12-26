@@ -113,6 +113,7 @@ public class SecurityConfig {
         config.setAllowedHeaders(List.of(
             "Authorization", "Content-Type", "Accept", "Origin",
             "X-Requested-With", "X-Internal-Secret", "X-Turnstile-Token", "X-Pedido-Token",
+            "X-Idempotency-Key",
             "Access-Control-Request-Method", "Access-Control-Request-Headers"
         ));
         config.setAllowCredentials(false);

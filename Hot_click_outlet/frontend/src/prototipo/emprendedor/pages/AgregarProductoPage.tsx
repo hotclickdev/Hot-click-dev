@@ -9,6 +9,7 @@ import {
   publicarProductoVendedor,
   type ResultadoPublicacion,
 } from '@/prototipo/compartido/catalogoVendedorApi'
+import { crearClaveAlta } from '@/utils/claveAlta'
 import { textoExitoPublicacion } from '@/prototipo/compartido/exitoPublicacionProducto'
 import FormularioPorPasos from '@/prototipo/compartido/FormularioPorPasos'
 import PasosProductoVendedor from '@/prototipo/compartido/PasosProductoVendedor'
@@ -35,6 +36,7 @@ export default function AgregarProductoPage({ personalizado = false }: Props) {
   const form = useFormProductoVendedor(personalizado)
   const pasos = useMemo(() => pasosProducto(personalizado, false), [personalizado])
   const idPaso = pasos[form.paso]?.id
+  const [claveAlta] = useState(crearClaveAlta)
   const [exito, setExito] = useState(false)
   const [resultado, setResultado] = useState<ResultadoPublicacion | null>(null)
 
@@ -52,7 +54,7 @@ export default function AgregarProductoPage({ personalizado = false }: Props) {
     form.setGuardando(true)
     form.setErrorSubmit(null)
     try {
-      setResultado(await publicarProductoVendedor(form.payloadPublicacion()))
+      setResultado(await publicarProductoVendedor(form.payloadPublicacion(), claveAlta))
       setExito(true)
     } catch (err: unknown) {
       form.setErrorSubmit(mensajeErrorProducto(err, 'No se pudo publicar el producto.'))
