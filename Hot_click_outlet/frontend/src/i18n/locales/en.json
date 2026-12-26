@@ -3925,17 +3925,12 @@
       }
     },
     "apertura": {
-      "paso": "Step 1 of 3",
-      "title": "Open the shift",
-      "subtitle": "Count the starting cash in the drawer before you start selling",
-      "conteoLabel": "Cash in drawer at open",
-      "abriendo": "Opening shift…",
+      "title": "We couldn't open the register",
+      "subtitle": "The register opens by itself when you come in, and this time it didn't. Try again.",
+      "abriendo": "Opening register…",
       "errorAbrir": "The register could not be opened. Try again.",
       "reintentar": "Try again",
-      "abrirTurno": "Open shift",
-      "abrirTurnoMonto": "Open shift — ₡{{amount}}",
-      "nota": "The starting amount is recorded in the cash drawer report",
-      "montosRapidos": "Quick opening cash amounts"
+      "reabierta": "The register reopened by itself. Charge the sale again."
     },
     "venta": {
       "title": "Register (POS)",
@@ -3986,7 +3981,8 @@
       "razon": {
         "totalCero": "The total is ₡0, there is nothing to charge. Lower the discount to charge.",
         "ingresaRecibido": "Enter the cash received to confirm the payment.",
-        "recibidoInsuficiente": "The amount received does not cover the total."
+        "recibidoInsuficiente": "The amount received does not cover the total.",
+        "comprobante": "Complete the invoice details to charge."
       }
     },
     "qr": {
@@ -4229,6 +4225,73 @@
       "registrarUsar": "Register and use",
       "toastRegistrado": "Customer registered",
       "toastError": "Error registering customer"
+    },
+    "comprobante": {
+      "legend": "Customer details",
+      "modos": {
+        "sin": "Walk-in customer",
+        "sinAyuda": "Quick sale, no details asked.",
+        "datos": "With customer details",
+        "datosAyuda": "Name, phone or email. All optional.",
+        "factura": "Electronic invoice",
+        "facturaAyuda": "Asks for the customer's ID and email."
+      },
+      "opcional": "optional",
+      "datos": {
+        "nombre": "Name",
+        "telefono": "Phone",
+        "correo": "Email",
+        "guardaCliente": "If you enter a name, the customer is saved in your business."
+      },
+      "factura": {
+        "tipoId": "ID type",
+        "numeroId": "ID number",
+        "razonSocial": "Name or company name",
+        "correo": "Email to send the invoice",
+        "iva": "If the business is on the simplified regime, VAT (13 %) is added to the total.",
+        "privacidad": "The ID is used only for this invoice. Ask for it only if the customer wants one."
+      },
+      "tipos": {
+        "fisica": "Individual ID (cédula física)",
+        "juridica": "Company ID (cédula jurídica)",
+        "dimex": "DIMEX",
+        "nite": "NITE",
+        "extranjero": "Foreigner (passport)"
+      },
+      "formato": {
+        "fisica": "9 digits, no dashes",
+        "juridica": "10 digits, no dashes",
+        "dimex": "11 or 12 digits, no dashes",
+        "nite": "10 digits, no dashes",
+        "extranjero": "Letters and numbers, 4 to 20"
+      },
+      "consulta": {
+        "consultando": "Looking up…",
+        "encontrado": "Found: {{nombre}} · {{persona}}",
+        "noEncontrado": "Not found at Hacienda. Type it in by hand.",
+        "noDisponible": "The Hacienda service is unavailable. Continue by hand.",
+        "reintentar": "Look up again",
+        "personaFisica": "Individual",
+        "personaJuridica": "Legal entity"
+      },
+      "errores": {
+        "idRequerido": "Enter the ID number.",
+        "idFormato": "The number does not match the format of that ID type.",
+        "nombreRequerido": "Enter the name or company name.",
+        "correoRequerido": "Enter the email where the invoice is sent.",
+        "correoFormato": "The email is not valid.",
+        "telefonoFormato": "The phone number is not valid.",
+        "nombreConContacto": "Enter the name to save the phone or email.",
+        "confirmarResumen": "Confirm that the details are correct."
+      },
+      "resumen": {
+        "titulo": "Check the details before issuing",
+        "identificacion": "ID",
+        "nombre": "Name or company name",
+        "correo": "Email",
+        "confirmar": "The details are correct",
+        "pendiente": "Complete the invoice details to charge."
+      }
     },
     "negocio": {
       "seguro": "Secure order with HotClick"

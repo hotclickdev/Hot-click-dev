@@ -3925,17 +3925,12 @@
       }
     },
     "apertura": {
-      "paso": "Passo 1 de 3",
-      "title": "Abra o turno",
-      "subtitle": "Conte o dinheiro inicial do caixa antes de começar a vender",
-      "conteoLabel": "Dinheiro no caixa no início",
-      "abriendo": "Abrindo turno…",
+      "title": "Não foi possível abrir o caixa",
+      "subtitle": "O caixa abre sozinho ao entrar e desta vez não abriu. Tente de novo.",
+      "abriendo": "Abrindo o caixa…",
       "errorAbrir": "Não foi possível abrir o caixa. Tente de novo.",
       "reintentar": "Tentar de novo",
-      "abrirTurno": "Abrir turno",
-      "abrirTurnoMonto": "Abrir turno — ₡{{amount}}",
-      "nota": "O valor inicial fica registrado no fechamento de caixa",
-      "montosRapidos": "Valores rápidos de dinheiro inicial"
+      "reabierta": "O caixa reabriu sozinho. Cobre a venda de novo."
     },
     "venta": {
       "title": "Caixa (POS)",
@@ -3986,7 +3981,8 @@
       "razon": {
         "totalCero": "O total é ₡0, não há nada a cobrar. Diminua o desconto para poder cobrar.",
         "ingresaRecibido": "Informe quanto recebeu em dinheiro para confirmar a cobrança.",
-        "recibidoInsuficiente": "O valor recebido não cobre o total."
+        "recibidoInsuficiente": "O valor recebido não cobre o total.",
+        "comprobante": "Complete os dados da fatura para cobrar."
       }
     },
     "qr": {
@@ -4229,6 +4225,73 @@
       "registrarUsar": "Registrar e usar",
       "toastRegistrado": "Cliente cadastrado",
       "toastError": "Erro ao registrar cliente"
+    },
+    "comprobante": {
+      "legend": "Dados do cliente",
+      "modos": {
+        "sin": "Consumidor final",
+        "sinAyuda": "Venda rápida, sem pedir dados.",
+        "datos": "Com dados do cliente",
+        "datosAyuda": "Nome, telefone ou e-mail. Tudo é opcional.",
+        "factura": "Fatura eletrônica",
+        "facturaAyuda": "Pede a identificação e o e-mail do cliente."
+      },
+      "opcional": "opcional",
+      "datos": {
+        "nombre": "Nome",
+        "telefono": "Telefone",
+        "correo": "E-mail",
+        "guardaCliente": "Se você escrever o nome, o cliente é salvo no seu negócio."
+      },
+      "factura": {
+        "tipoId": "Tipo de identificação",
+        "numeroId": "Número de identificação",
+        "razonSocial": "Nome ou razão social",
+        "correo": "E-mail para enviar a fatura",
+        "iva": "Se o negócio estiver no regime simplificado, o IVA (13 %) é somado ao total.",
+        "privacidad": "A identificação é usada só nesta fatura. Peça apenas se o cliente quiser a fatura."
+      },
+      "tipos": {
+        "fisica": "Cédula física",
+        "juridica": "Cédula jurídica",
+        "dimex": "DIMEX",
+        "nite": "NITE",
+        "extranjero": "Estrangeiro (passaporte)"
+      },
+      "formato": {
+        "fisica": "9 dígitos, sem hífens",
+        "juridica": "10 dígitos, sem hífens",
+        "dimex": "11 ou 12 dígitos, sem hífens",
+        "nite": "10 dígitos, sem hífens",
+        "extranjero": "Letras e números, de 4 a 20"
+      },
+      "consulta": {
+        "consultando": "Consultando…",
+        "encontrado": "Encontrado: {{nombre}} · {{persona}}",
+        "noEncontrado": "Não encontrado na Hacienda. Digite à mão.",
+        "noDisponible": "O serviço da Hacienda não está disponível. Continue à mão.",
+        "reintentar": "Consultar de novo",
+        "personaFisica": "Pessoa física",
+        "personaJuridica": "Pessoa jurídica"
+      },
+      "errores": {
+        "idRequerido": "Digite o número de identificação.",
+        "idFormato": "O número não tem o formato desse tipo de identificação.",
+        "nombreRequerido": "Digite o nome ou a razão social.",
+        "correoRequerido": "Digite o e-mail para onde a fatura será enviada.",
+        "correoFormato": "O e-mail não é válido.",
+        "telefonoFormato": "O telefone não é válido.",
+        "nombreConContacto": "Digite o nome para salvar o telefone ou o e-mail.",
+        "confirmarResumen": "Confirme que os dados estão corretos."
+      },
+      "resumen": {
+        "titulo": "Revise os dados antes de emitir",
+        "identificacion": "Identificação",
+        "nombre": "Nome ou razão social",
+        "correo": "E-mail",
+        "confirmar": "Os dados estão corretos",
+        "pendiente": "Complete os dados da fatura para cobrar."
+      }
     },
     "negocio": {
       "seguro": "Pedido seguro com HotClick"
