@@ -14,7 +14,7 @@ export default function TelegramVincularPage() {
         <EncabezadoPagina
           titulo="Telegram"
           subtitulo="Avisos de este negocio en tu chat"
-          volverA={ruta('opciones')}
+          volverA={ruta('notificaciones')}
         />
         <TelegramVinculoPanel />
       </EntradaPagina>
