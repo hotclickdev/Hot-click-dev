@@ -8,6 +8,7 @@ import { rutaLoginConRetorno } from '@/utils/authRedirect'
 import { ROLES_POS, esUsuarioSistema, esStaffPlataforma } from '@/utils/sistemaUser'
 import { adminAVendedor, vendedorSeQuedaEnAdmin } from '@/app/rolPaths'
 import { useTenantPlanListo } from '@/app/useTenantPlanListo'
+import { rutaSinAccesoAlPanel } from '@/utils/adminDosPasos'
 import { destinoPlataformaDesdeAdmin } from '@/pages/plataforma/normalizar'
 
 // QA 30-nov, M4: el layout del panel no va en el JS inicial del marketplace.
@@ -30,7 +31,7 @@ function SpinnerRuta() {
  * ADMIN no opera rutas de tienda.
  */
 export default function AdminRoleSwitch() {
-  const { token, userRole } = useAuthStore()
+  const { token, userRole, cuentaElevada } = useAuthStore()
   const { pathname, search } = useLocation()
   const { planNombre, esperando } = useTenantPlanListo()
 
@@ -39,7 +40,7 @@ export default function AdminRoleSwitch() {
   }
   const rol = userRole ?? ''
   const isAdmin = ADMIN_ROLES.has(rol)
-  if (!isAdmin && !ROLES_POS.has(rol)) return <Navigate to="/" replace />
+  if (!isAdmin && !ROLES_POS.has(rol)) return <Navigate to={rutaSinAccesoAlPanel(cuentaElevada)} replace />
 
   if (ROLES_POS.has(rol) && !esUsuarioSistema(rol) && pathname.startsWith('/admin')) {
     const sub = pathname.startsWith('/admin/pos') ? pathname.slice('/admin/pos'.length) : ''

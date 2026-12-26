@@ -8,14 +8,17 @@ import { tituloAdministrar } from './administrarCuenta'
  * google-cuenta-elevada: la cuenta elevada que entró con Google es comprador. Esta tarjeta de Mi cuenta ofrece entrar a
  * administrar, que exige la contraseña (y 2FA). Mismo estilo que AbrirNegocioCard.
  */
-export default function AdministrarCuentaCard({ cuenta, onAdministrar, onElevar }: {
+export default function AdministrarCuentaCard({ cuenta, onAdministrar, onElevar, exigeDosPasos = false }: {
   cuenta: CuentaElevada
   onAdministrar: () => void
   /** Solo cuenta ADMIN: abre «Entrar como administrador» (código de app, sin contraseña). Sin esto, entra con contraseña. */
   onElevar?: () => void
+  /** Llegó acá porque el panel le pide la verificación en dos pasos: lo explica en lugar del texto habitual. */
+  exigeDosPasos?: boolean
 }) {
   const { t } = useTranslation()
   const conApp = cuenta === 'ADMIN' && !!onElevar
+  const textoConApp = exigeDosPasos ? 'cuentaElevadaGoogle.exigeDosPasos' : 'cuentaElevadaGoogle.elevarTexto'
   return (
     <motion.div
       initial={{ opacity: 0, y: 16 }}
@@ -31,7 +34,7 @@ export default function AdministrarCuentaCard({ cuenta, onAdministrar, onElevar 
         </div>
         <div>
           <p className="text-sm font-semibold" style={{ color: 'var(--hc-text)' }}>{t(tituloAdministrar(cuenta))}</p>
-          <p className="text-xs mt-0.5" style={{ color: 'var(--hc-muted)' }}>{t(conApp ? 'cuentaElevadaGoogle.elevarTexto' : 'cuentaElevadaGoogle.texto')}</p>
+          <p className="text-xs mt-0.5" style={{ color: 'var(--hc-muted)' }}>{t(conApp ? textoConApp :'cuentaElevadaGoogle.texto')}</p>
         </div>
       </div>
       <button

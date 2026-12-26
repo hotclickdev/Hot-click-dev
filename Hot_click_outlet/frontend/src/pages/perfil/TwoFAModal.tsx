@@ -6,8 +6,10 @@ import { useToast } from '@/components/ui/Toast'
 import { authService } from '@/services/authService'
 import { mensajeErrorApi, textoCampoApi } from './perfilHelpers'
 import QrLocal from './QrLocal'
+import { leerActivacion, leerCodigosRecuperacion } from './elevarAdmin'
+import useAuthStore from '@/store/authStore'
 
-type Paso2FA = 'info' | 'qr' | 'disable'
+type Paso2FA = 'info' | 'qr' | 'codigos' | 'disable'
 
 export default function TwoFAModal({
   open, onClose, enabled, onToggle, figma = false,
@@ -16,6 +18,7 @@ export default function TwoFAModal({
   /** Solo comprador: hoja inferior y campos de Figma. ⚠️ COMPARTIDO, sin `figma` queda igual. */
   figma?: boolean
   onClose: () => void
+  /** La app (TOTP) está activa. El código por correo no cuenta: con solo correo se puede agregar la app. */
   enabled: boolean
   onToggle: (val: boolean) => void
 }) {
@@ -23,17 +26,25 @@ export default function TwoFAModal({
   const [qrUri, setQrUri] = useState('')
   const [code, setCode] = useState('')
   const [contrasena, setCont] = useState('')
+  const [codigos, setCodigos] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const toast = useToast()
   const { t } = useTranslation()
+  const login = useAuthStore((s) => s.login)
 
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect -- reset al abrir, igual que el modal original */
     if (open) setStep(enabled ? 'disable' : 'info')
-    setCode(''); setCont(''); setError(''); setQrUri('')
+    setCode(''); setCont(''); setError(''); setQrUri(''); setCodigos([])
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [open, enabled])
+
+  // `onToggle` cambia `enabled` y reinicia el modal: con los códigos en pantalla se avisa recién al cerrar.
+  const cerrar = () => {
+    if (step === 'codigos') onToggle(true)
+    onClose()
+  }
 
   const handleSetup = async () => {
     setLoading(true); setError('')
@@ -53,8 +64,13 @@ export default function TwoFAModal({
     if (code.length !== 6) { setError(t('profile.twoFACodeInvalid')); return }
     setLoading(true); setError('')
     try {
-      await authService.activate2FA(code, contrasena)
+      const { data } = await authService.activate2FA(code, contrasena)
+      // Cuenta ADMIN con la política encendida: el servidor cortó las sesiones anteriores y manda la nueva.
+      const sesion = leerActivacion(data)?.auth
+      if (sesion) login(sesion)
       toast({ message: t('profile.twoFAActivated'), type: 'success' })
+      const nuevos = leerCodigosRecuperacion(data)
+      if (nuevos.length > 0) { setCodigos(nuevos); setStep('codigos'); return }
       onToggle(true); onClose()
     } catch (err: unknown) {
       const msg = mensajeErrorApi(err)
@@ -82,7 +98,7 @@ export default function TwoFAModal({
     : (error ? <p className="text-sm" style={{ color: 'var(--hc-danger)' }}>{error}</p> : null)
 
   return (
-    <ContenedorModalCuenta figma={figma} open={open} onClose={onClose} titulo={t('profile.twoFactor')}>
+    <ContenedorModalCuenta figma={figma} open={open} onClose={cerrar} titulo={t('profile.twoFactor')}>
       <AnimatePresence mode="wait">
         {step === 'info' && (
           <motion.div key="info" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className={pila}>
@@ -110,6 +126,17 @@ export default function TwoFAModal({
               {errorPaso}
               <BotonModalCuenta figma={figma} type="submit" loading={loading}>{t('profile.twoFAActivateBtn')}</BotonModalCuenta>
             </form>
+          </motion.div>
+        )}
+        {step === 'codigos' && (
+          <motion.div key="codigos" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className={pila}>
+            <TextoModalCuenta figma={figma}>{t('cuentaElevadaGoogle.elevarRecuperacionTitulo')}</TextoModalCuenta>
+            <ul className="grid grid-cols-2 gap-2 rounded-xl border p-3 font-mono text-sm"
+              style={{ borderColor: 'var(--hc-border)', backgroundColor: 'var(--hc-surface)', color: 'var(--hc-text)' }}>
+              {codigos.map((c) => <li key={c} className="select-all text-center">{c}</li>)}
+            </ul>
+            <TextoModalCuenta figma={figma}>{t('cuentaElevadaGoogle.elevarRecuperacionAviso')}</TextoModalCuenta>
+            <BotonModalCuenta figma={figma} type="button" onClick={cerrar}>{t('profile.twoFACodesSaved')}</BotonModalCuenta>
           </motion.div>
         )}
         {step === 'disable' && (

@@ -7,6 +7,7 @@ import com.hotclick.service.OtpService;
 import com.hotclick.service.ResendEmailService;
 import com.hotclick.service.email.EmailLayoutHelper;
 import com.hotclick.service.SecurityAuditService;
+import com.hotclick.service.SesionesUsuarioService;
 import com.hotclick.service.TwoFactorService;
 import com.hotclick.service.UsuarioService;
 import com.hotclick.utils.Constants;
@@ -58,6 +59,17 @@ public class AuthElevarAdminHandler {
     @Autowired private AuthSupport          authSupport;
     @Autowired private ResendEmailService   resendEmailService;
     @Autowired private EmailLayoutHelper    layout;
+    @Autowired private AdminDosPasosPolicy  adminDosPasosPolicy;
+    @Autowired private SesionesUsuarioService sesionesUsuarioService;
+
+    /**
+     * true si la cuenta ya tiene un 2FA que impide enrolar una app desde acá. Con la política ADMIN encendida, el
+     * código por correo no lo impide: no cuenta como factor fuerte y la app se agrega encima (el correo se conserva).
+     */
+    private boolean yaTieneDosPasos(Usuario usuario) {
+        return Boolean.TRUE.equals(usuario.getTwoFactorEnabled())
+            && !adminDosPasosPolicy.puedeEnrolarAppSobreCorreo(usuario);
+    }
 
     /** Resultado de validar la sesión: o el usuario elegible, o la respuesta de rechazo ya armada. */
     private record Contexto(Usuario usuario, ResponseEntity<ResponseDTO> rechazo) {}
@@ -113,7 +125,7 @@ public class AuthElevarAdminHandler {
         if (ctx.usuario().hasTotpEnabled()) {
             return ResponseEntity.ok(ResponseDTO.success("OK", Map.of("requires2fa", true, "method", Constants.METODO_2FA_TOTP)));
         }
-        if (Boolean.TRUE.equals(ctx.usuario().getTwoFactorEnabled())) {
+        if (yaTieneDosPasos(ctx.usuario())) {
             // 2FA por otro método (p. ej. correo): esta ruta no enrola una app encima de otro factor.
             return ResponseEntity.status(409).body(ResponseDTO.error(MSG_TOTP_YA));
         }
@@ -162,7 +174,7 @@ public class AuthElevarAdminHandler {
         Contexto ctx = validar(request);
         if (ctx.rechazo() != null) return ctx.rechazo();
         Usuario usuario = ctx.usuario();
-        if (Boolean.TRUE.equals(usuario.getTwoFactorEnabled())) {
+        if (yaTieneDosPasos(usuario)) {
             return ResponseEntity.status(409).body(ResponseDTO.error(MSG_TOTP_YA));
         }
         try {
@@ -181,7 +193,7 @@ public class AuthElevarAdminHandler {
         Contexto ctx = validar(request);
         if (ctx.rechazo() != null) return ctx.rechazo();
         Usuario usuario = ctx.usuario();
-        if (Boolean.TRUE.equals(usuario.getTwoFactorEnabled())) {
+        if (yaTieneDosPasos(usuario)) {
             return ResponseEntity.status(409).body(ResponseDTO.error(MSG_TOTP_YA));
         }
         String codigoCorreo = valor(body, "codigoCorreo");
@@ -215,7 +227,7 @@ public class AuthElevarAdminHandler {
         Contexto ctx = validar(request);
         if (ctx.rechazo() != null) return ctx.rechazo();
         Usuario usuario = ctx.usuario();
-        if (Boolean.TRUE.equals(usuario.getTwoFactorEnabled())) {
+        if (yaTieneDosPasos(usuario)) {
             return ResponseEntity.status(409).body(ResponseDTO.error(MSG_TOTP_YA));
         }
         String code = valor(body, "code");
@@ -245,6 +257,8 @@ public class AuthElevarAdminHandler {
                 .collect(Collectors.toList());
             usuario.setRecoveryCodes(twoFactorService.codesToJson(hashes));
             usuarioService.guardar(usuario);
+            // Antes de emitir la sesión nueva: las abiertas antes de enrolar nacieron sin este factor y no deben seguir.
+            if (adminDosPasosPolicy.cortaSesionesAlEnrolar(usuario)) sesionesUsuarioService.cortarSesiones(usuario);
             avisarPorCorreo(usuario, "Activaste una app de autenticación",
                 "Se activó una app de autenticación (TOTP) en tu cuenta de administración.");
             var sesion = exito(usuario, request, METODO_AUDITORIA_TOTP);
@@ -283,7 +297,7 @@ public class AuthElevarAdminHandler {
                 + layout.headerConIcono(EmailLayoutHelper.FONDO_INFO, "candado", layout.esc(titulo), "Aviso de seguridad de HotClick.")
                 + layout.abrirCuerpo()
                 + layout.notaPequena(layout.esc(detalle) + " Fecha y hora (Costa Rica): " + cuando + ".")
-                + layout.notaPequena("Si no fuiste vos, actuá ya: entrá a HotClick, desactivá la app de autenticación desde la seguridad de tu cuenta y avisale a soporte.")
+                + layout.notaPequena("Si no fuiste vos, actuá ya: entrá a HotClick, cambiá tu contraseña ya y avisale a soporte.")
                 + layout.footer(EmailLayoutHelper.PREGUNTA_DUDAS);
             resendEmailService.send(usuario.getCorreo(), titulo + " — HotClick", html);
         } catch (RuntimeException e) {

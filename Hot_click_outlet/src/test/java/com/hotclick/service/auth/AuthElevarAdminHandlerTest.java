@@ -10,6 +10,7 @@ import com.hotclick.service.OtpService;
 import com.hotclick.service.ResendEmailService;
 import com.hotclick.service.email.EmailLayoutHelper;
 import com.hotclick.service.SecurityAuditService;
+import com.hotclick.service.SesionesUsuarioService;
 import com.hotclick.service.TwoFactorService;
 import com.hotclick.service.UsuarioService;
 import com.hotclick.utils.Constants;
@@ -53,6 +54,8 @@ class AuthElevarAdminHandlerTest {
     private PasswordEncoder encoder;
     private ResendEmailService correo;
     private MockHttpServletRequest req;
+    private AdminDosPasosPolicy politica;
+    private SesionesUsuarioService sesiones;
 
     @BeforeEach
     void preparar() {
@@ -74,6 +77,10 @@ class AuthElevarAdminHandlerTest {
         correo = mock(ResendEmailService.class);
         ReflectionTestUtils.setField(h, "resendEmailService", correo);
         ReflectionTestUtils.setField(h, "layout", mock(EmailLayoutHelper.class));
+        politica = new AdminDosPasosPolicy(); // apagada, como en producción
+        sesiones = mock(SesionesUsuarioService.class);
+        ReflectionTestUtils.setField(h, "adminDosPasosPolicy", politica);
+        ReflectionTestUtils.setField(h, "sesionesUsuarioService", sesiones);
         req = new MockHttpServletRequest();
         req.addHeader("Authorization", "Bearer " + JWT);
         when(jwtUtil.isSesionCompradorToken(JWT)).thenReturn(true);
@@ -367,6 +374,57 @@ class AuthElevarAdminHandlerTest {
         assertThat(h.activarTotp(Map.of("code", "123456"), req).getStatusCode().value()).isEqualTo(409);
         verify(otpService, never()).enviarOtp(any(Usuario.class), anyString());
         verify(twoFactor, never()).generateSecret();
+    }
+
+    private void codigoDeAppValido(Usuario u) {
+        u.setTwoFactorPendingSecret("cifrado-fict");
+        when(twoFactor.verifyCode("cifrado-fict", "654321")).thenReturn(true);
+        when(twoFactor.generateRecoveryCodes()).thenReturn(List.of("AAAA-1111"));
+        when(twoFactor.normalizeRecoveryCode(anyString())).thenAnswer(i -> i.getArgument(0));
+        when(encoder.encode(anyString())).thenReturn("hash");
+        when(twoFactor.codesToJson(any())).thenReturn("[]");
+    }
+
+    @Test
+    @DisplayName("Política encendida y solo correo: enrola la app encima, conserva el correo y corta antes de dar la sesión nueva")
+    void encendidaEnrolaSobreCorreo() {
+        politica.activo = true;
+        ReflectionTestUtils.setField(politica, "webAuthnService", mock(com.hotclick.service.WebAuthnService.class));
+        Usuario u = cuenta(false, Constants.ROL_ADMIN);
+        u.addMethod(Constants.METODO_2FA_EMAIL_OTP);
+        assertThat(h.iniciar(req).getBody().getData()).isEqualTo(Map.of("requiereConfigurar", true));
+        assertThat(h.enviarCodigoCorreo(req).getStatusCode().value()).isEqualTo(200);
+        codigoDeAppValido(u);
+
+        assertThat(h.activarTotp(Map.of("code", "654321"), req).getStatusCode().value()).isEqualTo(200);
+
+        assertThat(u.hasTotpEnabled()).isTrue();
+        assertThat(u.hasEmailOtpEnabled()).isTrue();
+        var orden = org.mockito.Mockito.inOrder(usuarioService, sesiones, authSupport);
+        orden.verify(usuarioService).guardar(u);
+        orden.verify(sesiones).cortarSesiones(u);
+        orden.verify(authSupport).buildAuthResponse(u);
+    }
+
+    @Test
+    @DisplayName("H2: passkey + correo con la política encendida no puede enrolar una app desde /elevar: 409")
+    void passkeyMasCorreoNoEnrolaApp() {
+        politica.activo = true;
+        var webAuthn = mock(com.hotclick.service.WebAuthnService.class);
+        ReflectionTestUtils.setField(politica, "webAuthnService", webAuthn);
+        Usuario u = cuenta(false, Constants.ROL_ADMIN);
+        u.addMethod(Constants.METODO_2FA_EMAIL_OTP);
+        when(webAuthn.tieneCredenciales(u.getCorreo())).thenReturn(true);
+        assertThat(h.setupTotp(Map.of("codigoCorreo", "222222"), req).getStatusCode().value()).isEqualTo(409);
+        assertThat(h.activarTotp(Map.of("code", "654321"), req).getStatusCode().value()).isEqualTo(409);
+    }
+
+    @Test
+    @DisplayName("Política apagada: activar la app no corta otras sesiones")
+    void apagadaNoCortaSesiones() {
+        codigoDeAppValido(cuenta(false, Constants.ROL_ADMIN));
+        assertThat(h.activarTotp(Map.of("code", "654321"), req).getStatusCode().value()).isEqualTo(200);
+        org.mockito.Mockito.verifyNoInteractions(sesiones);
     }
 
     @Test
