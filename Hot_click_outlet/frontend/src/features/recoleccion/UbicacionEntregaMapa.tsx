@@ -2,7 +2,7 @@ import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { PuntoMapa } from '@/utils/mapaGoogle'
 import EnlacesEntrega from './EnlacesEntrega'
-import { puntoDesdeTexto, urlGoogleEntrega } from './ubicacionEntrega'
+import { MAX_TEXTO_PEGADO, puntoDesdeTexto, urlGoogleEntrega } from './ubicacionEntrega'
 
 const MapaBodega = lazy(() => import('@/prototipo/compartido/MapaBodega'))
 
@@ -51,6 +51,7 @@ export default function UbicacionEntregaMapa({ punto, onPunto }: Props) {
         <input
           type="text"
           value={texto}
+          maxLength={MAX_TEXTO_PEGADO}
           onChange={(e) => aplicarTexto(e.target.value)}
           placeholder={t('admin.recoleccion.pegarEnlacePlaceholder')}
           autoComplete="off"
@@ -66,6 +67,7 @@ export default function UbicacionEntregaMapa({ punto, onPunto }: Props) {
       {mapaAbierto ? (
         <Suspense fallback={<p className="text-sm text-hc-muted">{t('admin.recoleccion.cargandoMapa')}</p>}>
           <MapaBodega
+            modo="entrega"
             latitud={punto?.latitud ?? null}
             longitud={punto?.longitud ?? null}
             onCambio={(latitud, longitud) => onPunto({ latitud, longitud })}

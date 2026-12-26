@@ -16,6 +16,7 @@ export default function PinBodegaLista({ bodega }: { bodega: BodegaPin }) {
   const [lat, setLat] = useState<number | null>(bodega.latitud ?? null)
   const [lng, setLng] = useState<number | null>(bodega.longitud ?? null)
   const [abierto, setAbierto] = useState(false)
+  const [guardado, setGuardado] = useState(true)
   const [error, setError] = useState('')
   const hayPin = lat != null && lng != null
 
@@ -23,8 +24,10 @@ export default function PinBodegaLista({ bodega }: { bodega: BodegaPin }) {
     setLat(latitud)
     setLng(longitud)
     setError('')
+    setGuardado(false)
     try {
       await guardarPinBodega(bodega.id, latitud, longitud)
+      setGuardado(true)
     } catch (err: unknown) {
       console.error('[pin bodega]', err)
       setError('No se pudo guardar el pin. Probá de nuevo.')
@@ -42,7 +45,7 @@ export default function PinBodegaLista({ bodega }: { bodega: BodegaPin }) {
       >
         {hayPin ? 'Cambiar pin' : 'Marcar en el mapa'}
       </button>
-      {abierto ? <Suspense fallback={null}><MapaBodega latitud={lat} longitud={lng} onCambio={guardar} /></Suspense> : null}
+      {abierto ? <Suspense fallback={null}><MapaBodega latitud={lat} longitud={lng} onCambio={guardar} guardado={guardado} /></Suspense> : null}
       {error ? <p className="text-sm text-hc-danger">{error}</p> : null}
     </div>
   )

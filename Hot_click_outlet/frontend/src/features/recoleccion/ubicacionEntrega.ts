@@ -1,11 +1,15 @@
 import { puntoDesdeEnlaceGoogle, urlGoogleMaps, type PuntoMapa } from '@/utils/mapaGoogle'
+import { dentroDeCostaRica, redondearCoordenada } from '@/prototipo/compartido/mapaBodegaHelpers'
 
 /** Prefijo del texto derivado que cumple la validación del backend (dirección no vacía). */
 export const PREFIJO_UBICACION_MAPA = 'Ubicación en mapa: '
 const SEPARADOR_REFERENCIAS = ' | Referencias: '
 const MAX_DIRECCION = 500
+/** Largo máximo del texto pegado (enlace o coordenadas). */
+export const MAX_TEXTO_PEGADO = 500
 
-const COORDENADAS_SUELTAS = /^(-?\d{1,3}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)$/
+// Separador sin cuantificadores solapados (evita retroceso cuadrático).
+const COORDENADAS_SUELTAS = /^(-?\d{1,3}\.\d+)(?:\s*[,;]\s*|\s+)(-?\d{1,3}\.\d+)$/
 
 /** Coordenadas finitas dentro de rango geográfico. */
 export function coordenadasValidas(latitud: number, longitud: number): boolean {
@@ -17,6 +21,15 @@ export function coordenadasValidas(latitud: number, longitud: number): boolean {
 export function urlWaze(latitud: number, longitud: number): string | null {
   if (!coordenadasValidas(latitud, longitud)) return null
   return `https://waze.com/ul?ll=${latitud},${longitud}&navigate=yes`
+}
+
+/**
+ * Enlace que se guarda en `direccionEntrega`: sin «&», porque el backend limpia el texto con Jsoup y
+ * convertiría «&» en «&amp;». Se lee de vuelta con `interpretarDireccionEntrega`.
+ */
+export function urlGoogleGuardado(latitud: number, longitud: number): string | null {
+  if (!coordenadasValidas(latitud, longitud)) return null
+  return `https://www.google.com/maps?q=${latitud},${longitud}`
 }
 
 /** Enlace de Google Maps validado. Null si las coordenadas no son válidas. */
@@ -34,16 +47,17 @@ function decodificar(texto: string): string {
   }
 }
 
-/** Lee un punto de: enlace de Google Maps, enlace de Waze (ll=lat,lng) o coordenadas «lat, lng». */
+/** Lee un punto de: enlace de Google Maps, enlace de Waze (ll=lat,lng) o coordenadas «lat, lng». Solo Costa Rica, a 6 decimales. */
 export function puntoDesdeTexto(texto: string): PuntoMapa | null {
-  const limpio = decodificar(texto.trim())
+  const limpio = decodificar(texto.slice(0, MAX_TEXTO_PEGADO * 4).trim())
   if (!limpio) return null
   const suelto = limpio.match(COORDENADAS_SUELTAS)
   const punto = suelto
     ? { latitud: Number(suelto[1]), longitud: Number(suelto[2]) }
     : puntoDesdeEnlaceGoogle(limpio)
   if (!punto || !coordenadasValidas(punto.latitud, punto.longitud)) return null
-  return punto
+  if (!dentroDeCostaRica(punto.latitud, punto.longitud)) return null
+  return { latitud: redondearCoordenada(punto.latitud), longitud: redondearCoordenada(punto.longitud) }
 }
 
 /** Con punto en el mapa la dirección escrita pasa a ser opcional («Referencias para llegar»). */
@@ -58,7 +72,7 @@ export function direccionEntregaObligatoria(punto: PuntoMapa | null): boolean {
 export function direccionEntregaParaEnviar(punto: PuntoMapa | null, referencias: string): string {
   const refs = referencias.trim()
   if (!punto) return refs.slice(0, MAX_DIRECCION)
-  const enlace = urlGoogleEntrega(punto.latitud, punto.longitud)
+  const enlace = urlGoogleGuardado(punto.latitud, punto.longitud)
   if (!enlace) return refs.slice(0, MAX_DIRECCION)
   const base = `${PREFIJO_UBICACION_MAPA}${enlace}`
   if (!refs) return base
@@ -69,7 +83,8 @@ export type EntregaInterpretada = { punto: PuntoMapa | null; referencias: string
 
 /** Inverso de `direccionEntregaParaEnviar`, para mostrar la entrega en la lista. */
 export function interpretarDireccionEntrega(direccion: string): EntregaInterpretada {
-  const texto = (direccion ?? '').trim()
+  // El backend escapa «&» como «&amp;» al limpiar el texto: se normaliza antes de interpretar.
+  const texto = (direccion ?? '').replaceAll('&amp;', '&').trim()
   if (!texto.startsWith(PREFIJO_UBICACION_MAPA)) return { punto: null, referencias: texto }
   const resto = texto.slice(PREFIJO_UBICACION_MAPA.length)
   const corte = resto.indexOf(SEPARADOR_REFERENCIAS)

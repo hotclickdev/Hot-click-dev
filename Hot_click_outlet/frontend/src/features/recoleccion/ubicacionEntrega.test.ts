@@ -43,6 +43,17 @@ describe('puntoDesdeTexto', () => {
     expect(puntoDesdeTexto('https://maps.app.goo.gl/abc')).toBeNull()
     expect(puntoDesdeTexto('99.5, -84.0877')).toBeNull()
   })
+  it('limita a Costa Rica y redondea a 6 decimales', () => {
+    expect(puntoDesdeTexto('40.4168, -3.7038')).toBeNull()
+    expect(puntoDesdeTexto('9.93412345678, -84.08771234567')).toEqual({ latitud: 9.934123, longitud: -84.087712 })
+  })
+  it('entrada de 40.000 caracteres se resuelve en menos de 50 ms', () => {
+    for (const entrada of ['1.1' + ' '.repeat(40000) + 'x', '('.repeat(40000)]) {
+      const t0 = performance.now()
+      expect(puntoDesdeTexto(entrada)).toBeNull()
+      expect(performance.now() - t0).toBeLessThan(50)
+    }
+  })
 })
 
 describe('dirección derivada', () => {
@@ -52,7 +63,8 @@ describe('dirección derivada', () => {
   })
   it('con mapa es opcional y se deriva el enlace (con referencias si hay)', () => {
     expect(direccionEntregaObligatoria(PUNTO)).toBe(false)
-    expect(direccionEntregaParaEnviar(PUNTO, '')).toBe('Ubicación en mapa: https://www.google.com/maps/search/?api=1&query=9.9341,-84.0877')
+    expect(direccionEntregaParaEnviar(PUNTO, '')).toBe('Ubicación en mapa: https://www.google.com/maps?q=9.9341,-84.0877')
+    expect(direccionEntregaParaEnviar(PUNTO, '')).not.toContain('&')
     expect(direccionEntregaParaEnviar(PUNTO, 'Portón negro')).toMatch(/ \| Referencias: Portón negro$/)
   })
   it('no pasa de 500 caracteres', () => {
@@ -62,6 +74,11 @@ describe('dirección derivada', () => {
     const texto = direccionEntregaParaEnviar(PUNTO, 'Portón negro')
     expect(interpretarDireccionEntrega(texto)).toEqual({ punto: PUNTO, referencias: 'Portón negro' })
     expect(interpretarDireccionEntrega('Ubicación en mapa: https://www.google.com/maps/search/?api=1&query=9.9341,-84.0877').referencias).toBe('')
+    // Formato viejo y cadena tal como la devuelve el backend (Jsoup escapa «&»).
+    expect(interpretarDireccionEntrega('Ubicación en mapa: https://www.google.com/maps/search/?api=1&amp;query=9.93,-84.08'))
+      .toEqual({ punto: { latitud: 9.93, longitud: -84.08 }, referencias: '' })
+    expect(interpretarDireccionEntrega('Ubicación en mapa: https://www.google.com/maps?q=9.93,-84.08 | Referencias: A &amp; B').punto)
+      .toEqual({ punto: { latitud: 9.93, longitud: -84.08 } }.punto)
     expect(interpretarDireccionEntrega('San José, casa 5')).toEqual({ punto: null, referencias: 'San José, casa 5' })
     expect(interpretarDireccionEntrega('Ubicación en mapa: https://evil.example').punto).toBeNull()
   })
