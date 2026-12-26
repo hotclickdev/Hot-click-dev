@@ -15,6 +15,7 @@ export type ClaveErrorUbicacion =
   | 'geoNoDisponible'
   | 'geoTiempo'
   | 'geoDesconocido'
+  | 'geoFueraCR'
 
 /** Redondea a 6 decimales (≈ 0,1 m): suficiente y cabe en la columna DECIMAL(10,8)/(11,8) de la bodega. */
 export function redondearCoordenada(valor: number): number {
@@ -26,26 +27,43 @@ export function dentroDeCostaRica(latitud: number, longitud: number): boolean {
     && longitud >= LIMITES_CR.lngMin && longitud <= LIMITES_CR.lngMax
 }
 
-/** Acepta coma o punto decimal. Devuelve null si no es un número finito. */
-export function leerCoordenada(texto: string): number | null {
-  const limpio = texto.trim().replace(',', '.')
-  if (!limpio || !/^-?\d+(\.\d+)?$/.test(limpio)) return null
-  const n = Number(limpio)
-  return Number.isFinite(n) ? n : null
-}
-
-/** Punto válido dentro de Costa Rica, o null. */
-export function puntoDesdeTexto(latitud: string, longitud: string): PuntoBodega | null {
-  const lat = leerCoordenada(latitud)
-  const lng = leerCoordenada(longitud)
-  if (lat == null || lng == null || !dentroDeCostaRica(lat, lng)) return null
-  return { latitud: redondearCoordenada(lat), longitud: redondearCoordenada(lng) }
-}
-
 /** Código de `GeolocationPositionError` → clave i18n del mensaje. */
 export function claveErrorGeolocalizacion(codigo: number | undefined): ClaveErrorUbicacion {
   if (codigo === 1) return 'geoDenegado'
   if (codigo === 2) return 'geoNoDisponible'
   if (codigo === 3) return 'geoTiempo'
   return 'geoDesconocido'
+}
+
+export type ResultadoPosicion = { punto: PuntoBodega } | { error: ClaveErrorUbicacion }
+
+function pedirPosicion(geo: Geolocation, opciones: PositionOptions): Promise<GeolocationPosition> {
+  return new Promise((resolve, reject) => { geo.getCurrentPosition(resolve, reject, opciones) })
+}
+
+/**
+ * Pide la ubicación actual. Primero con precisión alta (GPS) y, si el navegador no la puede dar
+ * (típico en computadoras sin GPS: error 2 o tiempo agotado), reintenta con precisión normal.
+ */
+export async function obtenerUbicacionActual(
+  geo: Geolocation | undefined = typeof navigator === 'undefined' ? undefined : navigator.geolocation,
+  seguro: boolean = typeof window === 'undefined' ? true : window.isSecureContext,
+): Promise<ResultadoPosicion> {
+  if (!seguro) return { error: 'geoInseguro' }
+  if (!geo) return { error: 'geoNoSoportado' }
+  let pos: GeolocationPosition
+  try {
+    pos = await pedirPosicion(geo, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 })
+  } catch (primero) {
+    const codigo = (primero as { code?: number }).code
+    if (codigo === 1 || codigo === undefined) return { error: claveErrorGeolocalizacion(codigo) }
+    try {
+      pos = await pedirPosicion(geo, { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 })
+    } catch (segundo) {
+      return { error: claveErrorGeolocalizacion((segundo as { code?: number }).code) }
+    }
+  }
+  const { latitude, longitude } = pos.coords
+  if (!dentroDeCostaRica(latitude, longitude)) return { error: 'geoFueraCR' }
+  return { punto: { latitud: redondearCoordenada(latitude), longitud: redondearCoordenada(longitude) } }
 }
