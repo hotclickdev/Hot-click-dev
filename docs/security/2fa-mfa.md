@@ -230,6 +230,25 @@ POST /api/auth/2fa/verify
 
 ---
 
+## 2FA obligatorio para ADMIN (apagado por defecto)
+
+Alcanza a ADMIN y staff de plataforma. Lo decide `AdminDosPasosPolicy`; apagado, no consulta ni exige nada.
+
+| Variable | Uso |
+|---|---|
+| `HOTCLICK_ADMIN_2FA_OBLIGATORIO` | Interruptor. `false` por defecto; se enciende solo con el OK del dueño |
+| `HOTCLICK_ADMIN_2FA_GRACIA_HASTA` | Último día de gracia, `AAAA-MM-DD` inclusive. **Ponelo en la fecha de encendido + 7 días**: vacío o mal escrito exige desde ya |
+| `HOTCLICK_ADMIN_2FA_EXCEPCIONES` | Ids de usuario separados por coma, solo para emergencias |
+
+- **Qué cumple:** la app (TOTP), o una passkey si la cuenta tiene rol ADMIN. El código por correo solo no alcanza, porque la contraseña se recupera por ese mismo correo.
+- **Durante la gracia:** entra normal y el panel muestra la fecha límite (`adminObligatorioHasta` y `adminObligatorioDias` en `GET /api/auth/2fa/status`).
+- **Después:** el login entrega sesión de comprador con `requiere2faAdmin=true` y lleva a Mi cuenta, donde «Entrar como administrador» configura la app. Con solo correo, primero confirma ese código.
+- **Al activar la primera app** se cortan las sesiones anteriores y se entrega una nueva.
+- **Quitar la app** responde 409 si no hay passkey.
+- **Volver atrás:** `HOTCLICK_ADMIN_2FA_OBLIGATORIO=false` y reiniciar. No hay migración que revertir.
+
+---
+
 ## Adopción de 2FA
 
 El Security Center muestra el porcentaje de usuarios activos con 2FA habilitado:

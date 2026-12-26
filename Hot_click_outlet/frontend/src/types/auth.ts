@@ -30,6 +30,8 @@ export type AuthResponse = {
    * Informativo: Mi cuenta ofrece entrar a administrar con contraseña. No da ningún permiso.
    */
   cuentaElevada?: CuentaElevada | null
+  /** La cuenta ADMIN entró sin app ni llave y la política lo exige: recibió sesión de comprador para enrolarse. */
+  requiere2faAdmin?: boolean | null
   /** Solo en «Ver como el negocio»: modo de la sesión de soporte. */
   modo?: 'LECTURA' | 'ESCRITURA'
 }

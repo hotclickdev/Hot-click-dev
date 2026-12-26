@@ -17,6 +17,7 @@ import type { CarritoRecuperable } from './CartModal'
 import { carritoDeSesion } from './carritoDeSesion'
 import type { TurnstileInstance } from '@marsidev/react-turnstile'
 import { aplicarSwTrasLogin, DEMORA_TRAS_LOGIN_MS } from '@/app/swUpdate'
+import { RUTA_ADMIN_DOS_PASOS } from '@/utils/adminDosPasos'
 
 type LoginApiData = AuthResponse & {
   requiresWebauthn?: boolean
@@ -245,6 +246,11 @@ export function useLoginFlow() {
     const irTrasLogin = (destino: string) => {
       navigate(destino, { replace: true })
       setTimeout(() => { aplicarSwTrasLogin() }, DEMORA_TRAS_LOGIN_MS)
+    }
+    // ADMIN sin segundo factor con la política encendida: directo a Mi cuenta, que explica cómo configurarlo.
+    if (data.requiere2faAdmin) {
+      irTrasLogin(RUTA_ADMIN_DOS_PASOS)
+      return
     }
     if (data.empresaId) {
       await useTenantStore.getState().loadTenantInfo()

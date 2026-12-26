@@ -7,6 +7,7 @@ import useAuthStore from '@/store/authStore'
 import { moderacionService } from '@/services/moderacionService'
 import { consolaService } from './consola'
 import { IconoDominio } from './iconos'
+import AvisoDosPasosAdmin from './AvisoDosPasosAdmin'
 import { useCerrarSesion } from '@/hooks/useCerrarSesion'
 
 import { paquetesInventarioActivo } from '@/config/featureFlags'
@@ -123,6 +124,7 @@ export default function PlataformaShell({ children }: { children: ReactNode }) {
           <main className="flex-1 px-4 py-4 md:px-6 md:py-5">
             {/* Cada pantalla es lazy: el Suspense va aquí para que el menú y la cabecera no parpadeen al navegar. */}
             <div className="mx-auto w-full max-w-[1280px]">
+              <AvisoDosPasosAdmin />
               <Suspense fallback={<CargandoPantalla />}>{children}</Suspense>
             </div>
           </main>

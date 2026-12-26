@@ -2,6 +2,7 @@ package com.hotclick.service.auth;
 
 import com.hotclick.dto.ResponseDTO;
 import com.hotclick.model.Usuario;
+import com.hotclick.service.SesionesUsuarioService;
 import com.hotclick.service.TwoFactorService;
 import com.hotclick.service.UsuarioService;
 import com.hotclick.utils.Constants;
@@ -11,8 +12,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -22,6 +27,31 @@ public class AuthTotpSetupHandler {
     @Autowired private TwoFactorService            twoFactorService;
     @Autowired private PasswordEncoder             passwordEncoder;
     @Autowired private AuthSupport                 authSupport;
+    @Autowired private AdminDosPasosPolicy         adminDosPasosPolicy;
+    @Autowired private SesionesUsuarioService      sesionesUsuarioService;
+
+    static final String MSG_APP_OBLIGATORIA =
+        "La verificación en dos pasos es obligatoria para administradores. Registrá una llave de seguridad antes de desactivar la app.";
+
+    /**
+     * La cuenta con roles, solo con la política ADMIN encendida (apagada no consulta nada). Se recarga porque
+     * {@code usuarioFromRequest} no trae los roles y leerlos fuera de la transacción falla.
+     */
+    private Optional<Usuario> cuentaParaPolitica(Usuario usuario) {
+        return adminDosPasosPolicy.encendida() ? usuarioService.buscarPorIdConRoles(usuario.getId()) : Optional.empty();
+    }
+
+    /**
+     * Primera app de una cuenta ADMIN: corta las sesiones abiertas antes (nacieron sin este factor) y agrega a la
+     * respuesta la sesión nueva de este navegador en {@code auth}, para que quien enroló siga adentro.
+     */
+    private void renovarSesionAdmin(Usuario usuario, boolean yaTeniaApp, Map<String, Object> datos) {
+        if (yaTeniaApp) return;
+        cuentaParaPolitica(usuario).filter(adminDosPasosPolicy::cortaSesionesAlEnrolar).ifPresent(cuenta -> {
+            sesionesUsuarioService.cortarSesiones(cuenta);
+            datos.put("auth", authSupport.buildAuthResponse(cuenta));
+        });
+    }
 
     private static final String MSG_CONTRASENA_REQUERIDA =
         "Ingresá tu contraseña actual para configurar el 2FA";
@@ -119,7 +149,10 @@ public class AuthTotpSetupHandler {
             usuario.setTotpLastUsedOtp(null);
             usuario.setTotpLastUsedAt(null);
             // Register TOTP as an active method
+            boolean yaTeniaApp = usuario.hasTotpEnabled();
             usuario.addMethod(Constants.METODO_2FA_TOTP);
+            Map<String, Object> datos = new HashMap<>();
+            datos.put("methods", usuario.getActiveMethods());
 
             // Generate recovery codes only when activating for the first time
             if (usuario.getRecoveryCodes() == null || usuario.getRecoveryCodes().isBlank()) {
@@ -129,16 +162,14 @@ public class AuthTotpSetupHandler {
                         .collect(Collectors.toList());
                 usuario.setRecoveryCodes(twoFactorService.codesToJson(hashedCodes));
                 usuarioService.guardar(usuario);
+                datos.put("recoveryCodes", plainCodes);
+                renovarSesionAdmin(usuario, yaTeniaApp, datos);
                 return ResponseEntity.ok(ResponseDTO.success(
-                    "Autenticación de dos factores (App) activada correctamente",
-                    Map.of("recoveryCodes", plainCodes, "methods", usuario.getActiveMethods())
-                ));
+                    "Autenticación de dos factores (App) activada correctamente", datos));
             }
             usuarioService.guardar(usuario);
-            return ResponseEntity.ok(ResponseDTO.success(
-                "App de autenticación añadida correctamente",
-                Map.of("methods", usuario.getActiveMethods())
-            ));
+            renovarSesionAdmin(usuario, yaTeniaApp, datos);
+            return ResponseEntity.ok(ResponseDTO.success("App de autenticación añadida correctamente", datos));
         } catch (SecurityException e) {
             return ResponseEntity.status(401).body(ResponseDTO.error(e.getMessage()));
         } catch (Exception e) {
@@ -170,6 +201,11 @@ public class AuthTotpSetupHandler {
                 authSupport.registrarFalloCredencial(usuario.getId(), request);
                 return ResponseEntity.status(401).body(ResponseDTO.error(MSG_DISABLE_CREDENCIALES));
             }
+            // Con la política ADMIN encendida no se puede quitar el único factor fuerte. Va después de validar las
+            // credenciales: sin ellas no se revela nada de la cuenta.
+            if (cuentaParaPolitica(usuario).filter(adminDosPasosPolicy::impideQuitarApp).isPresent()) {
+                return ResponseEntity.status(409).body(ResponseDTO.error(MSG_APP_OBLIGATORIA));
+            }
             // Remove TOTP from methods; leave EMAIL_OTP if it exists
             usuario.removeMethod(Constants.METODO_2FA_TOTP);
             usuario.setTwoFactorSecret(null);
@@ -195,12 +231,17 @@ public class AuthTotpSetupHandler {
         try {
             Usuario usuario = authSupport.usuarioFromRequest(request);
             boolean enabled = Boolean.TRUE.equals(usuario.getTwoFactorEnabled());
-            return ResponseEntity.ok(ResponseDTO.success("OK", Map.of(
-                "enabled",          enabled,
-                "methods",          usuario.getActiveMethods(),
-                "totpEnabled",      usuario.hasTotpEnabled(),
-                "emailOtpEnabled",  usuario.hasEmailOtpEnabled()
-            )));
+            Map<String, Object> datos = new HashMap<>();
+            datos.put("enabled",         enabled);
+            datos.put("methods",         usuario.getActiveMethods());
+            datos.put("totpEnabled",     usuario.hasTotpEnabled());
+            datos.put("emailOtpEnabled", usuario.hasEmailOtpEnabled());
+            // Solo durante la gracia y para un ADMIN sin factor fuerte: último día (AAAA-MM-DD) y días que faltan.
+            cuentaParaPolitica(usuario).flatMap(adminDosPasosPolicy::avisoDeGracia).ifPresent(hasta -> {
+                datos.put("adminObligatorioHasta", hasta.toString());
+                datos.put("adminObligatorioDias", ChronoUnit.DAYS.between(LocalDate.now(Constants.ZONA_CR), hasta));
+            });
+            return ResponseEntity.ok(ResponseDTO.success("OK", datos));
         } catch (SecurityException e) {
             return ResponseEntity.status(401).body(ResponseDTO.error(e.getMessage()));
         } catch (Exception e) {

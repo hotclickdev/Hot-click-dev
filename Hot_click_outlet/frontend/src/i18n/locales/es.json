@@ -1221,6 +1221,7 @@
     "twoFACodeLabel": "Código de verificación",
     "twoFAActivateBtn": "Activar 2FA",
     "twoFAActivated": "Autenticación de dos factores activada",
+    "twoFACodesSaved": "Ya los guardé",
     "twoFADeactivated": "Autenticación de dos factores desactivada",
     "twoFACodeInvalid": "Ingresá el código de 6 dígitos",
     "twoFADisableInfo": "Para desactivar el 2FA necesitás tu contraseña y el código actual de tu app.",
@@ -6133,15 +6134,23 @@
       "aviso": "Vos sos el administrador, no un vendedor.",
       "ver": "Ver la cuenta",
       "salir": "Salir"
+    },
+    "dosPasos": {
+      "titulo": "Activá la verificación en dos pasos",
+      "texto": "Después del {{fecha}} vas a necesitar una app de autenticación o una llave de seguridad para administrar.",
+      "hoy": "Hoy es el último día.",
+      "dias": "Días que quedan: {{dias}}.",
+      "boton": "Activar ahora"
     }
   },
   "cuentaElevadaGoogle": {
+    "exigeDosPasos": "Para administrar HotClick necesitás la verificación en dos pasos con una app de autenticación. Tocá el botón para configurarla o escribir tu código.",
     "tituloAdmin": "Administrar HotClick",
     "tituloNegocio": "Administrar mi negocio",
     "texto": "Entraste con Google como comprador. Por seguridad, para administrar se pide tu contraseña.",
     "boton": "Entrar con contraseña",
     "aviso": "Escribí tu contraseña para entrar a administrar.",
-    "elevarTexto": "Entraste con Google como comprador. Para administrar, confirmá con el código de tu app de autenticación.",
+    "elevarTexto": "Estás como comprador. Para administrar, confirmá con el código de tu app de autenticación.",
     "elevarBoton": "Entrar como administrador",
     "elevarTitulo": "Entrar como administrador",
     "elevarCargando": "Preparando…",
@@ -6164,7 +6173,7 @@
     "elevarRecuperacionAviso": "Se muestran una sola vez. Si perdés el celular, cada código te deja entrar una vez. Guardalos en un lugar seguro.",
     "elevarGuardados": "Ya los guardé, entrar",
     "elevarErrorGenerico": "No pudimos verificar el código. Revisalo e intentá de nuevo.",
-    "elevarSesionVencida": "Tu sesión con Google venció (dura pocos minutos). Cerrá sesión, volvé a entrar con Google y apenas entres tocá «Entrar como administrador».",
+    "elevarSesionVencida": "Tu sesión venció (dura pocos minutos). Cerrá sesión, volvé a entrar y apenas entres tocá «Entrar como administrador».",
     "elevarVolverEntrar": "Cerrar sesión y entrar de nuevo"
   },
   "repartidorCobroQr": {
