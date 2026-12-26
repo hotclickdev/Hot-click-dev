@@ -57,6 +57,7 @@ public class EmpresaAprobacionService {
         LocalDateTime ahora = LocalDateTime.now(Constants.ZONA_CR);
         e.setEstadoEmpresa("ACTIVO");
         e.setVisibilidadPublica(visibleAlAprobar(qaCobro, cupo));
+        e.setOcultaPorPlataforma(false); // V307: aprobar o reactivar es decisión de la plataforma y levanta el bloqueo.
         if (Constants.ESTADO_PLAN_PRUEBA_CERRADA.equals(e.getEstadoPlan())) {
             e.setEstadoPlan("ACTIVO");
             e.setFechaVencPlan(null);

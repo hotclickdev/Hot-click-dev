@@ -2033,6 +2033,8 @@
       "suspendida": "Tu cuenta está suspendida",
       "desactivada": "Tu cuenta está desactivada",
       "apagadaTexto": "HotClick apagó la cuenta de este negocio. No podés publicar la tienda desde acá.",
+      "ocultaPlataformaTitulo": "HotClick ocultó tu tienda del catálogo",
+      "ocultaPlataformaTexto": "Los compradores no la ven y no podés volver a publicarla desde acá. Escribinos para revisarlo.",
       "pausadaTitulo": "Tu tienda está pausada en el catálogo",
       "pausadaTexto": "— los compradores no la ven. Publicala desde"
     },

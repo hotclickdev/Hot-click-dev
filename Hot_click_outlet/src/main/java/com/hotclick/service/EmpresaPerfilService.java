@@ -193,6 +193,9 @@ public class EmpresaPerfilService {
         return toSafeMap(e);
     }
 
+    static final String MSG_OCULTA_PLATAFORMA =
+        "HotClick ocultó esta tienda del catálogo. Escribinos a soporte para volver a publicarla.";
+
     @CacheEvict(value = {"marcas-publicas", "categorias", "categorias-publicas"}, allEntries = true)
     @org.springframework.transaction.annotation.Transactional
     public Map<String, Object> toggleVisibilidad(Long empresaId, Object val) {
@@ -206,6 +209,8 @@ public class EmpresaPerfilService {
         if (visible && sancionRepo.existsByEmpresaIdAndActivaTrue(empresaId)) {
             throw new IllegalArgumentException("Hay una sanción vigente. El catálogo sigue oculto.");
         }
+        // S-984-1: si la ocultó un administrador, solo la plataforma la vuelve a mostrar.
+        if (visible && e.isOcultaPorPlataforma()) throw new IllegalArgumentException(MSG_OCULTA_PLATAFORMA);
         e.setVisibilidadPublica(visible);
         empresaRepository.save(e);
         Map<String, Object> data = new LinkedHashMap<>();
@@ -338,6 +343,7 @@ public class EmpresaPerfilService {
         m.put("tagline", e.getTagline());
         m.put("footerTexto", e.getFooterTexto());
         m.put("visibilidadPublica", Boolean.TRUE.equals(e.getVisibilidadPublica()));
+        m.put("ocultaPorPlataforma", e.isOcultaPorPlataforma());
         m.put("estadoEmpresa", e.getEstadoEmpresa());
         m.put("cedulaJuridica", e.getCedulaJuridica());
         m.put("tipoCedula", e.getTipoCedula());
