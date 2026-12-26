@@ -2,11 +2,17 @@ package com.hotclick.service.auth;
 
 import com.hotclick.dto.ResponseDTO;
 import com.hotclick.model.Usuario;
+import com.hotclick.service.OtpService;
+import com.hotclick.service.ResendEmailService;
+import com.hotclick.service.SecurityAuditService;
 import com.hotclick.service.SesionesUsuarioService;
 import com.hotclick.service.TwoFactorService;
 import com.hotclick.service.UsuarioService;
+import com.hotclick.service.email.EmailLayoutHelper;
 import com.hotclick.utils.Constants;
 import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -29,6 +35,18 @@ public class AuthTotpSetupHandler {
     @Autowired private AuthSupport                 authSupport;
     @Autowired private AdminDosPasosPolicy         adminDosPasosPolicy;
     @Autowired private SesionesUsuarioService      sesionesUsuarioService;
+    @Autowired private OtpService                  otpService;
+    @Autowired private SecurityAuditService        securityAuditService;
+    @Autowired private ResendEmailService          resendEmailService;
+    @Autowired private EmailLayoutHelper           layout;
+
+    private static final Logger log = LoggerFactory.getLogger(AuthTotpSetupHandler.class);
+
+    static final String METODO_AUDITORIA_APP = "ACTIVAR_TOTP";
+    static final String METODO_AUDITORIA_CORREO = "ACTIVAR_TOTP_CORREO";
+    static final String MSG_CODIGO_CORREO_REQUERIDO = "Escribí también el código que te enviamos al correo.";
+    static final String MSG_CODIGO_CORREO_INVALIDO =
+        "El código del correo es incorrecto o venció. Si venció, cerrá esta ventana y empezá de nuevo para recibir otro.";
 
     static final String MSG_APP_OBLIGATORIA =
         "La verificación en dos pasos es obligatoria para administradores. Registrá una llave de seguridad antes de desactivar la app.";
@@ -42,15 +60,65 @@ public class AuthTotpSetupHandler {
     }
 
     /**
-     * Primera app de una cuenta ADMIN: corta las sesiones abiertas antes (nacieron sin este factor) y agrega a la
-     * respuesta la sesión nueva de este navegador en {@code auth}, para que quien enroló siga adentro.
+     * Primera app de una cuenta ADMIN con la política encendida (H3): además de la contraseña pide un código al correo,
+     * avisa, audita y corta las sesiones abiertas antes. En cualquier otro caso el enrolamiento sigue igual.
      */
-    private void renovarSesionAdmin(Usuario usuario, boolean yaTeniaApp, Map<String, Object> datos) {
-        if (yaTeniaApp) return;
-        cuentaParaPolitica(usuario).filter(adminDosPasosPolicy::cortaSesionesAlEnrolar).ifPresent(cuenta -> {
-            sesionesUsuarioService.cortarSesiones(cuenta);
-            datos.put("auth", authSupport.buildAuthResponse(cuenta));
-        });
+    private boolean esPrimeraAppAdmin(Usuario usuario) {
+        return !usuario.hasTotpEnabled()
+            && cuentaParaPolitica(usuario).filter(adminDosPasosPolicy::exigeCodigoCorreoAlEnrolar).isPresent();
+    }
+
+    /** Se reutiliza el tipo 2FA_LOGIN (5 min), igual que «Entrar como administrador». false si no se pudo enviar. */
+    private boolean enviarCodigoCorreo(Usuario usuario) {
+        try {
+            otpService.enviarOtp(usuario, Constants.OTP_TIPO_2FA_LOGIN);
+        } catch (RuntimeException e) {
+            log.warn("[2FA/setup] envío de código falló: {}", e.getClass().getSimpleName());
+            return false;
+        }
+        AuthAuditSupport.run(log, () -> securityAuditService.logOtpSent(usuario.getId(), usuario.getCorreo(), "/api/auth/2fa/setup"));
+        return true;
+    }
+
+    /** Canjea el código del correo. null si es válido; si no, cuenta el fallo, lo audita y devuelve el 401. */
+    private ResponseEntity<ResponseDTO> rechazoCodigoCorreo(Usuario usuario, String codigo, HttpServletRequest request) {
+        try {
+            otpService.marcarUsado(otpService.verificarOtp(usuario, Constants.OTP_TIPO_2FA_LOGIN, codigo.trim()));
+            return null;
+        } catch (RuntimeException e) {
+            authSupport.registrarFalloCredencial(usuario.getId(), request);
+            AuthAuditSupport.run(log, () -> securityAuditService.log2FAFailed(
+                usuario.getId(), usuario.getCorreo(), request, METODO_AUDITORIA_CORREO));
+            return ResponseEntity.status(401).body(ResponseDTO.error(MSG_CODIGO_CORREO_INVALIDO));
+        }
+    }
+
+    /**
+     * Tras guardar la primera app de un ADMIN: auditoría, aviso y la sesión nueva de este navegador en {@code auth}.
+     * H6: si la sesión nueva falla no se pierde la respuesta con los códigos de recuperación, que no se pueden volver a
+     * mostrar; sin {@code auth}, la persona vuelve a entrar.
+     */
+    private void cerrarEnrolamientoAdmin(Usuario usuario, HttpServletRequest request, Map<String, Object> datos) {
+        AuthAuditSupport.run(log, () -> securityAuditService.log2FAEnabled(
+            usuario.getId(), usuario.getCorreo(), request, METODO_AUDITORIA_APP));
+        AvisoSeguridadCorreo.enviar(resendEmailService, layout, log, usuario, "Activaste una app de autenticación",
+            "Se activó una app de autenticación (TOTP) en tu cuenta de administración y se cerraron las demás sesiones.");
+        try {
+            usuarioService.buscarPorIdConRoles(usuario.getId())
+                .ifPresent(cuenta -> datos.put("auth", authSupport.buildAuthResponse(cuenta)));
+        } catch (RuntimeException e) {
+            log.error("[2FA/activate] app activada sin sesión nueva userId={}: {}", usuario.getId(), e.getClass().getSimpleName());
+        }
+    }
+
+    /** Genera los códigos de recuperación, guarda sus hashes en la cuenta (sin persistirla) y devuelve los planos. */
+    private List<String> nuevosCodigosRecuperacion(Usuario usuario) {
+        List<String> planos = twoFactorService.generateRecoveryCodes();
+        List<String> hashes = planos.stream()
+            .map(c -> passwordEncoder.encode(twoFactorService.normalizeRecoveryCode(c)))
+            .collect(Collectors.toList());
+        usuario.setRecoveryCodes(twoFactorService.codesToJson(hashes));
+        return planos;
     }
 
     private static final String MSG_CONTRASENA_REQUERIDA =
@@ -85,15 +153,21 @@ public class AuthTotpSetupHandler {
                 authSupport.registrarFalloCredencial(usuario.getId(), request);
                 return ResponseEntity.status(401).body(ResponseDTO.error(MSG_CONTRASENA_REQUERIDA));
             }
+            boolean pideCodigoCorreo = esPrimeraAppAdmin(usuario);
+            if (pideCodigoCorreo && !enviarCodigoCorreo(usuario)) {
+                return ResponseEntity.badRequest().body(ResponseDTO.error(AuthEmailOtpHandler.MENSAJE_ENVIO_FALLIDO));
+            }
             String plainSecret  = twoFactorService.generateSecret();
             String encSecret    = twoFactorService.encryptForStorage(plainSecret);  // AES-256-GCM
             usuario.setTwoFactorPendingSecret(encSecret);   // pendiente: no reemplaza al vigente hasta activar
             usuarioService.guardar(usuario);
             String qrUri = twoFactorService.buildQrUri(usuario.getCorreo(), plainSecret);  // QR uses plaintext
+            Map<String, Object> datos = new HashMap<>();
+            datos.put("secret", plainSecret);  // return plaintext for manual entry
+            datos.put("qrUri", qrUri);
+            if (pideCodigoCorreo) datos.put("requiereCodigoCorreo", true);
             return ResponseEntity.ok(ResponseDTO.success(
-                "Escanea el código QR con Google Authenticator y luego ingresá el código para activar",
-                Map.of("secret", plainSecret, "qrUri", qrUri)  // return plaintext for manual entry
-            ));
+                "Escanea el código QR con Google Authenticator y luego ingresá el código para activar", datos));
         } catch (SecurityException e) {
             return ResponseEntity.status(401).body(ResponseDTO.error(e.getMessage()));
         } catch (Exception e) {
@@ -140,8 +214,18 @@ public class AuthTotpSetupHandler {
             if (porActivar == null) {
                 return ResponseEntity.badRequest().body(ResponseDTO.error("Primero iniciá la configuración 2FA"));
             }
+            boolean primeraAppAdmin = esPrimeraAppAdmin(usuario);
+            String codigoCorreo = body.get("codigoCorreo");
+            if (primeraAppAdmin && (codigoCorreo == null || codigoCorreo.isBlank())) {
+                return ResponseEntity.badRequest().body(ResponseDTO.error(MSG_CODIGO_CORREO_REQUERIDO));
+            }
             if (!twoFactorService.verifyCode(porActivar, code)) {
                 return ResponseEntity.status(400).body(ResponseDTO.error("Código incorrecto o expirado"));
+            }
+            // Después del código de la app: el del correo es de un solo uso y no se gasta por un error de tipeo en el otro.
+            if (primeraAppAdmin) {
+                var rechazo = rechazoCodigoCorreo(usuario, codigoCorreo, request);
+                if (rechazo != null) return rechazo;
             }
             // El código validó: recién ahora el secreto pendiente pasa a ser el vigente.
             usuario.setTwoFactorSecret(porActivar);
@@ -149,27 +233,26 @@ public class AuthTotpSetupHandler {
             usuario.setTotpLastUsedOtp(null);
             usuario.setTotpLastUsedAt(null);
             // Register TOTP as an active method
-            boolean yaTeniaApp = usuario.hasTotpEnabled();
             usuario.addMethod(Constants.METODO_2FA_TOTP);
             Map<String, Object> datos = new HashMap<>();
             datos.put("methods", usuario.getActiveMethods());
 
-            // Generate recovery codes only when activating for the first time
-            if (usuario.getRecoveryCodes() == null || usuario.getRecoveryCodes().isBlank()) {
-                List<String> plainCodes  = twoFactorService.generateRecoveryCodes();
-                List<String> hashedCodes = plainCodes.stream()
-                        .map(c -> passwordEncoder.encode(twoFactorService.normalizeRecoveryCode(c)))
-                        .collect(Collectors.toList());
-                usuario.setRecoveryCodes(twoFactorService.codesToJson(hashedCodes));
+            // Códigos de recuperación: al activar por primera vez y, en la primera app de un ADMIN, siempre (H6): si
+            // conservaba unos viejos, quien enrola tiene que ver códigos que sirvan y los anteriores dejan de valer.
+            boolean generaCodigos = primeraAppAdmin
+                || usuario.getRecoveryCodes() == null || usuario.getRecoveryCodes().isBlank();
+            if (generaCodigos) datos.put("recoveryCodes", nuevosCodigosRecuperacion(usuario));
+            if (primeraAppAdmin) {
+                // Guarda la cuenta (con la app ya puesta) y revoca las sesiones viejas en una sola transacción: si
+                // falla, no queda ni la app ni códigos sin mostrar, y se puede reintentar.
+                sesionesUsuarioService.cortarSesiones(usuario);
+                cerrarEnrolamientoAdmin(usuario, request, datos);
+            } else {
                 usuarioService.guardar(usuario);
-                datos.put("recoveryCodes", plainCodes);
-                renovarSesionAdmin(usuario, yaTeniaApp, datos);
-                return ResponseEntity.ok(ResponseDTO.success(
-                    "Autenticación de dos factores (App) activada correctamente", datos));
             }
-            usuarioService.guardar(usuario);
-            renovarSesionAdmin(usuario, yaTeniaApp, datos);
-            return ResponseEntity.ok(ResponseDTO.success("App de autenticación añadida correctamente", datos));
+            return ResponseEntity.ok(ResponseDTO.success(generaCodigos
+                ? "Autenticación de dos factores (App) activada correctamente"
+                : "App de autenticación añadida correctamente", datos));
         } catch (SecurityException e) {
             return ResponseEntity.status(401).body(ResponseDTO.error(e.getMessage()));
         } catch (Exception e) {

@@ -39,7 +39,8 @@ public class AuditoriaAdminRegistroService {
     public static final String USUARIO_DESBLOQUEADO = "USUARIO_DESBLOQUEADO";
     public static final String USUARIO_ROL = "USUARIO_ROL";
     public static final String USUARIO_ESTADO = "USUARIO_ESTADO";
-    public static final String REEMBOLSO_ONVO = "REEMBOLSO_ONVO";
+    public static final String SESIONES_ADMIN_REVOCADAS = "SESIONES_ADMIN_REVOCADAS";
+    public static final String REEMBOLSO_ONVO ="REEMBOLSO_ONVO";
     public static final String REEMBOLSO_ONVO_RESOLUCION = "REEMBOLSO_ONVO_RESOLUCION";
     public static final String NEGOCIO_APROBADO = "NEGOCIO_APROBADO";
     public static final String NEGOCIO_RECHAZADO = "NEGOCIO_RECHAZADO";

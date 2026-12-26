@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -46,6 +47,11 @@ public class AuthElevarAdminHandler {
     static final String MSG_NO_DISPONIBLE = "Esta opción no está disponible para tu sesión.";
     static final String MSG_CODIGO = "Código incorrecto o expirado";
     static final String MSG_TOTP_YA = "Esta cuenta ya tiene verificación en dos pasos.";
+    static final String MSG_PASSKEY =
+        "Tu cuenta ya tiene una llave de seguridad. Para administrar, cerrá sesión y entrá con tu contraseña y esa llave.";
+    static final String MSG_CODIGO_CORREO_REQUERIDO = "Escribí también el código que te enviamos al correo.";
+    /** Marca para la pantalla: hay que volver a pedir y escribir el código del correo. */
+    static final Map<String, Object> DATOS_PIDE_CORREO = Map.of("requiereCodigoCorreo", true);
     static final String METODO_AUDITORIA_TOTP = "ELEVAR_TOTP";
     static final String METODO_AUDITORIA_CORREO = "ELEVAR_CORREO";
     static final String METODO_AUDITORIA_RECUPERACION = "ELEVAR_RECUPERACION";
@@ -64,11 +70,19 @@ public class AuthElevarAdminHandler {
 
     /**
      * true si la cuenta ya tiene un 2FA que impide enrolar una app desde acá. Con la política ADMIN encendida, el
-     * código por correo no lo impide: no cuenta como factor fuerte y la app se agrega encima (el correo se conserva).
+     * código por correo no lo impide (no cuenta como factor fuerte y la app se agrega encima, el correo se conserva) y
+     * una passkey sí, aunque la cuenta no tenga {@code twoFactorEnabled} (R1).
      */
     private boolean yaTieneDosPasos(Usuario usuario) {
+        if (adminDosPasosPolicy.passkeyImpideEnrolarApp(usuario)) return true;
         return Boolean.TRUE.equals(usuario.getTwoFactorEnabled())
             && !adminDosPasosPolicy.puedeEnrolarAppSobreCorreo(usuario);
+    }
+
+    /** 409 de quien ya tiene segundo factor. Con passkey dice cómo entrar: esta pantalla no la pide. */
+    private ResponseEntity<ResponseDTO> rechazoYaTieneDosPasos(Usuario usuario) {
+        String mensaje = adminDosPasosPolicy.passkeyImpideEnrolarApp(usuario) ? MSG_PASSKEY : MSG_TOTP_YA;
+        return ResponseEntity.status(409).body(ResponseDTO.error(mensaje));
     }
 
     /** Resultado de validar la sesión: o el usuario elegible, o la respuesta de rechazo ya armada. */
@@ -127,7 +141,7 @@ public class AuthElevarAdminHandler {
         }
         if (yaTieneDosPasos(ctx.usuario())) {
             // 2FA por otro método (p. ej. correo): esta ruta no enrola una app encima de otro factor.
-            return ResponseEntity.status(409).body(ResponseDTO.error(MSG_TOTP_YA));
+            return rechazoYaTieneDosPasos(ctx.usuario());
         }
         return ResponseEntity.ok(ResponseDTO.success("OK", Map.of("requiereConfigurar", true)));
     }
@@ -175,7 +189,7 @@ public class AuthElevarAdminHandler {
         if (ctx.rechazo() != null) return ctx.rechazo();
         Usuario usuario = ctx.usuario();
         if (yaTieneDosPasos(usuario)) {
-            return ResponseEntity.status(409).body(ResponseDTO.error(MSG_TOTP_YA));
+            return rechazoYaTieneDosPasos(usuario);
         }
         try {
             // Se reutiliza el tipo 2FA_LOGIN (5 min): evita una migración solo por un tipo de OTP nuevo.
@@ -194,7 +208,7 @@ public class AuthElevarAdminHandler {
         if (ctx.rechazo() != null) return ctx.rechazo();
         Usuario usuario = ctx.usuario();
         if (yaTieneDosPasos(usuario)) {
-            return ResponseEntity.status(409).body(ResponseDTO.error(MSG_TOTP_YA));
+            return rechazoYaTieneDosPasos(usuario);
         }
         String codigoCorreo = valor(body, "codigoCorreo");
         if (codigoCorreo == null) {
@@ -202,7 +216,8 @@ public class AuthElevarAdminHandler {
         }
         try {
             var otp = otpService.verificarOtp(usuario, Constants.OTP_TIPO_2FA_LOGIN, codigoCorreo);
-            otpService.marcarUsado(otp);
+            // Con la política ADMIN encendida el código se gasta recién al activar la app (A1): aquí solo se verifica.
+            if (!adminDosPasosPolicy.exigeCodigoCorreoAlEnrolar(usuario)) otpService.marcarUsado(otp);
         } catch (RuntimeException e) {
             authSupport.registrarFalloCredencial(usuario.getId(), request);
             AuthAuditSupport.run(log, () -> securityAuditService.log2FAFailed(usuario.getId(), usuario.getCorreo(), request, METODO_AUDITORIA_CORREO));
@@ -228,7 +243,7 @@ public class AuthElevarAdminHandler {
         if (ctx.rechazo() != null) return ctx.rechazo();
         Usuario usuario = ctx.usuario();
         if (yaTieneDosPasos(usuario)) {
-            return ResponseEntity.status(409).body(ResponseDTO.error(MSG_TOTP_YA));
+            return rechazoYaTieneDosPasos(usuario);
         }
         String code = valor(body, "code");
         if (code == null) {
@@ -238,11 +253,27 @@ public class AuthElevarAdminHandler {
         if (pendiente == null) {
             return ResponseEntity.badRequest().body(ResponseDTO.error("Primero iniciá la configuración."));
         }
+        // A1: con la política encendida ningún secreto pendiente se activa sin el código del correo, venga de donde venga.
+        boolean exigeCorreo = adminDosPasosPolicy.exigeCodigoCorreoAlEnrolar(usuario);
+        String codigoCorreo = valor(body, "codigoCorreo");
+        if (exigeCorreo && codigoCorreo == null) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error(MSG_CODIGO_CORREO_REQUERIDO, DATOS_PIDE_CORREO));
+        }
         try {
             if (!twoFactorService.verifyCode(pendiente, code)) {
                 authSupport.registrarFalloCredencial(usuario.getId(), request);
                 AuthAuditSupport.run(log, () -> securityAuditService.log2FAFailed(usuario.getId(), usuario.getCorreo(), request, METODO_AUDITORIA_TOTP));
                 return ResponseEntity.status(401).body(ResponseDTO.error(MSG_CODIGO));
+            }
+            // Después del código de la app: el del correo es de un solo uso y no se gasta por un error de tipeo en el otro.
+            if (exigeCorreo) {
+                try {
+                    otpService.marcarUsado(otpService.verificarOtp(usuario, Constants.OTP_TIPO_2FA_LOGIN, codigoCorreo));
+                } catch (RuntimeException e) {
+                    authSupport.registrarFalloCredencial(usuario.getId(), request);
+                    AuthAuditSupport.run(log, () -> securityAuditService.log2FAFailed(usuario.getId(), usuario.getCorreo(), request, METODO_AUDITORIA_CORREO));
+                    return ResponseEntity.status(401).body(ResponseDTO.error(MSG_CODIGO, DATOS_PIDE_CORREO));
+                }
             }
             usuario.setTwoFactorSecret(pendiente);
             usuario.setTwoFactorPendingSecret(null);
@@ -256,17 +287,33 @@ public class AuthElevarAdminHandler {
                 .map(c -> passwordEncoder.encode(twoFactorService.normalizeRecoveryCode(c)))
                 .collect(Collectors.toList());
             usuario.setRecoveryCodes(twoFactorService.codesToJson(hashes));
-            usuarioService.guardar(usuario);
             // Antes de emitir la sesión nueva: las abiertas antes de enrolar nacieron sin este factor y no deben seguir.
+            // cortarSesiones guarda la cuenta (con la app ya puesta) y revoca en una sola transacción: o queda la app
+            // con las sesiones viejas cortadas, o no queda nada y se puede reintentar.
             if (adminDosPasosPolicy.cortaSesionesAlEnrolar(usuario)) sesionesUsuarioService.cortarSesiones(usuario);
+            else usuarioService.guardar(usuario);
             avisarPorCorreo(usuario, "Activaste una app de autenticación",
                 "Se activó una app de autenticación (TOTP) en tu cuenta de administración.");
-            var sesion = exito(usuario, request, METODO_AUDITORIA_TOTP);
-            return ResponseEntity.ok(ResponseDTO.success("App de autenticación activada",
-                Map.of("auth", sesion.getBody(), "recoveryCodes", planos)));
+            Map<String, Object> datos = new HashMap<>();
+            datos.put("recoveryCodes", planos);
+            agregarSesionNueva(usuario, request, datos);
+            return ResponseEntity.ok(ResponseDTO.success("App de autenticación activada", datos));
         } catch (RuntimeException e) {
             log.error("[ElevarAdmin] activar error: {}", e.getClass().getSimpleName());
             return ResponseEntity.status(500).body(ResponseDTO.error("Error al activar 2FA"));
+        }
+    }
+
+    /**
+     * H6: la app ya quedó activa. Si falla la emisión de la sesión, se responde igual con los códigos de recuperación,
+     * que no se pueden volver a mostrar, y sin {@code auth}: la persona vuelve a entrar. Apagada, el fallo sigue su curso.
+     */
+    private void agregarSesionNueva(Usuario usuario, HttpServletRequest request, Map<String, Object> datos) {
+        try {
+            datos.put("auth", exito(usuario, request, METODO_AUDITORIA_TOTP).getBody());
+        } catch (RuntimeException e) {
+            if (!adminDosPasosPolicy.encendida()) throw e;
+            log.error("[ElevarAdmin] app activada sin sesión nueva userId={}: {}", usuario.getId(), e.getClass().getSimpleName());
         }
     }
 
@@ -289,20 +336,8 @@ public class AuthElevarAdminHandler {
         return respuesta;
     }
 
-    /** Aviso al correo de la cuenta. Un fallo de envío no rompe el flujo: solo se registra la clase de la excepción. */
     private void avisarPorCorreo(Usuario usuario, String titulo, String detalle) {
-        try {
-            String cuando = LocalDateTime.now(Constants.ZONA_CR).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
-            String html = layout.abrirHtml()
-                + layout.headerConIcono(EmailLayoutHelper.FONDO_INFO, "candado", layout.esc(titulo), "Aviso de seguridad de HotClick.")
-                + layout.abrirCuerpo()
-                + layout.notaPequena(layout.esc(detalle) + " Fecha y hora (Costa Rica): " + cuando + ".")
-                + layout.notaPequena("Si no fuiste vos, actuá ya: entrá a HotClick, cambiá tu contraseña ya y avisale a soporte.")
-                + layout.footer(EmailLayoutHelper.PREGUNTA_DUDAS);
-            resendEmailService.send(usuario.getCorreo(), titulo + " — HotClick", html);
-        } catch (RuntimeException e) {
-            log.warn("[ElevarAdmin] aviso por correo falló: {}", e.getClass().getSimpleName());
-        }
+        AvisoSeguridadCorreo.enviar(resendEmailService, layout, log, usuario, titulo, detalle);
     }
 
     private static String valor(Map<String, String> body, String clave) {

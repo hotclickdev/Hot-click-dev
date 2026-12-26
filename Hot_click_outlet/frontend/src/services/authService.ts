@@ -62,8 +62,9 @@ export const authService = {
   setup2FA: (contrasena: string, code?: string) =>
     api.post('/auth/2fa/setup', code ? { contrasena, code } : { contrasena }),
 
-  activate2FA: (code: string, contrasena: string) =>
-    api.post('/auth/2fa/activate', { code, contrasena }),
+  /** `codigoCorreo` solo cuando el setup respondió `requiereCodigoCorreo` (primera app de un ADMIN con el 2FA obligatorio). */
+  activate2FA: (code: string, contrasena: string, codigoCorreo?: string) =>
+    api.post('/auth/2fa/activate', codigoCorreo ? { code, contrasena, codigoCorreo } : { code, contrasena }),
 
   disable2FA: (contrasena: string, code: string) =>
     api.post('/auth/2fa/disable', { contrasena, code }),
@@ -87,8 +88,9 @@ export const authService = {
   elevarTotpSetup: (codigoCorreo: string) =>
     api.post('/auth/elevar/totp/setup', { codigoCorreo }),
 
-  elevarTotpActivar: (code: string) =>
-    api.post('/auth/elevar/totp/activar', { code }),
+  /** `codigoCorreo`: con el 2FA obligatorio de ADMIN encendido, el activar también canjea el código del correo. */
+  elevarTotpActivar: (code: string, codigoCorreo?: string) =>
+    api.post('/auth/elevar/totp/activar', codigoCorreo ? { code, codigoCorreo } : { code }),
 
   registroEmpresa: (data: JsonBody) =>
     api.post('/auth/registro-empresa', data),
