@@ -3,7 +3,7 @@
  * `?resto` hace que el JSON sea otro módulo: así cada archivo compilado lleva solo sus grupos.
  */
 export {
-  abrirNegocioCuenta, admin, adminBilletera, adminClientes, adminConfig, adminFinanzas, adminOfertas, adminOrders,
+  abrirNegocioCuenta, aparienciaTienda, admin, adminBilletera, adminClientes, adminConfig, adminFinanzas, adminOfertas, adminOrders,
   ayudaPage, bnav, cerrarTodasSesiones, checkoutStepper, comisionEfectivo, completaNegocio, contacto, contenido,
   cuenta, cuentaElevadaGoogle, descubri, despacho, emprende, encargoFoto, encargoPublico, encargosVendedor,
   entregaNegocio, equipoPanel, equipoRoles, facturaElectronica, facturaPedidosPanel, favoritos, footer, forgot,

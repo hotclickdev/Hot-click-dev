@@ -1,7 +1,7 @@
 import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { rutasCajaRelativas } from '@/app/CajaShell'
-import { contenidoActivo, etiquetasActivo, importarProductosActivo } from '@/config/featureFlags'
+import { contenidoActivo, etiquetasActivo, importarProductosActivo, temasTiendaActivo } from '@/config/featureFlags'
 import EmprendedorShell from './EmprendedorShell'
 import { RUTA_EMPRENDEDOR } from './constants'
 import { ALIAS_EMPRENDEDOR } from './aliasEmprendedor'
@@ -39,6 +39,7 @@ const PlanesPage = lazy(() => import('./pages/PlanesPage'))
 const PlanActualizadoPage = lazy(() => import('./pages/PlanActualizadoPage'))
 const NegocioRapidoOnboardingPage = lazy(() => import('./pages/NegocioRapidoOnboardingPage'))
 const EtiquetasPage = lazy(() => import('@/features/etiquetas/EtiquetasPage'))
+const AparienciaTiendaPage = lazy(() => import('@/features/temasTienda/AparienciaTiendaPage'))
 const ContenidoListaPage = lazy(() => import('@/features/contenido/ContenidoListaPage'))
 const ContenidoFormPage = lazy(() => import('@/features/contenido/ContenidoFormPage'))
 const ImportarProductosPage = lazy(() => import('@/features/importarProductos/ImportarProductosPage'))
@@ -94,6 +95,7 @@ export default function EmprendedorRoutes() {
         <Route path="opciones" element={page(OpcionesPage)} />
         {contenidoActivo() && <Route path="contenido" element={page(ContenidoListaPage)} />}
         {etiquetasActivo() && <Route path="etiquetas" element={page(EtiquetasPage)} />}
+        {temasTiendaActivo() && <Route path="apariencia" element={page(AparienciaTiendaPage)} />}
         {importarProductosActivo() && <Route path="productos/importar" element={page(ImportarProductosPage)} />}
         <Route
           path="*"
