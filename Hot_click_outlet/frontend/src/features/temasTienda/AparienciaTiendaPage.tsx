@@ -86,11 +86,15 @@ function Editor({ inicial, muestra, claveCache }: { inicial: AparienciaTienda; m
     onError: (err: unknown) => toast({ message: mensajeErrorEmpresa(err, t('aparienciaTienda.errorGuardar')), type: 'error' }),
   })
 
+  // Cambiar o quitar la imagen deja atrás el aviso de «rechazada», que era de la anterior.
+  const cambiarElegida = (parte: Partial<AparienciaTienda>) =>
+    setElegida((prev) => ({ ...prev, ...parte, ...(parte.fondoUrl === undefined ? {} : { fondoRechazado: undefined }) }))
+
   const elegirTema = (temaId: string | null) => setElegida((prev) => ({ ...prev, temaId }))
 
   return (
     <>
-      <FondoTienda apariencia={elegida} onCambiar={(parte) => setElegida((prev) => ({ ...prev, ...parte }))} />
+      <FondoTienda apariencia={elegida} onCambiar={cambiarElegida} />
 
       <h2 className="mt-8 font-display text-[17px] font-bold text-hc-text">{t('aparienciaTienda.elegiTema')}</h2>
       <p className="mt-0.5 text-sm text-hc-muted">{t('aparienciaTienda.cantidadTemas', { total: TEMAS_PERFIL.length })}</p>
@@ -206,7 +210,11 @@ function FondoTienda({ apariencia, onCambiar }: { apariencia: AparienciaTienda; 
           </>
         )}
       </div>
-      {fondoEnRevision(apariencia.fondoUrl) && <p role="status" className="mt-3 text-sm text-hc-text">{t('aparienciaTienda.fondo.enRevision')}</p>}
+      {apariencia.fondoRechazado ? (
+        <p role="alert" className="mt-3 text-sm text-hc-text">{t('aparienciaTienda.fondo.rechazada')}</p>
+      ) : (
+        fondoEnRevision(apariencia.fondoUrl) && <p role="status" className="mt-3 text-sm text-hc-text">{t('aparienciaTienda.fondo.enRevision')}</p>
+      )}
     </section>
   )
 }

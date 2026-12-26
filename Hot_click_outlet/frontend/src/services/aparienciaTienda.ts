@@ -5,7 +5,8 @@
  * ─────────────────────────────────────────────────────────────────────────────────────────────────
  * Apariencia = { temaId: string | null, fondoUrl: string | null, fondoModo: 'cubrir' | 'mosaico' }
  *
- * - GET  /api/empresa/apariencia → Apariencia del negocio de la sesión. Con el interruptor del backend apagado, vacía.
+ * - GET  /api/empresa/apariencia → Apariencia del negocio de la sesión, más `fondoRechazado: boolean` (solo lectura;
+ *   `fondoEnRevision` es true solo si está pendiente). Con el interruptor del backend apagado, vacía.
  * - PUT  /api/empresa/apariencia, body Apariencia → Apariencia guardada. `null` borra el valor. Los `temaId` válidos
  *   están en TemaTienda.java: un tema nuevo se agrega en los dos lados.
  * - POST /api/empresa/apariencia/fondo, multipart con el campo `file` (JPG, PNG o WebP, hasta 5 MB) → { fondoUrl }.
@@ -30,6 +31,8 @@ export type AparienciaTienda = {
   temaId: string | null
   fondoUrl: string | null
   fondoModo: FondoModo
+  /** Solo lectura: el servidor rechazó la imagen guardada. No se envía al guardar; solo la usa el panel del dueño. */
+  fondoRechazado?: boolean
 }
 
 export const APARIENCIA_VACIA: AparienciaTienda = { temaId: null, fondoUrl: null, fondoModo: 'cubrir' }
@@ -86,6 +89,7 @@ export function normalizarApariencia(valor: unknown): AparienciaTienda {
     temaId: temaPorId(o.temaId)?.id ?? null,
     fondoUrl: esFondoPermitido(o.fondoUrl) ? o.fondoUrl : null,
     fondoModo: o.fondoModo === 'mosaico' ? 'mosaico' : 'cubrir',
+    ...(o.fondoRechazado === true && esFondoPermitido(o.fondoUrl) ? { fondoRechazado: true } : {}),
   }
 }
 
@@ -127,7 +131,8 @@ export const aparienciaTiendaService = {
   },
 
   async guardar(apariencia: AparienciaTienda): Promise<AparienciaTienda> {
-    const limpia = normalizarApariencia(apariencia)
+    const { temaId, fondoUrl, fondoModo } = normalizarApariencia(apariencia)
+    const limpia: AparienciaTienda = { temaId, fondoUrl, fondoModo }
     if (aparienciaSimulada()) {
       localStorage.setItem(CLAVE_SIMULADA, JSON.stringify(limpia))
       return limpia

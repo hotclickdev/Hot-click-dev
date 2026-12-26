@@ -66,6 +66,23 @@ describe('imagen en revisión', () => {
   })
 })
 
+describe('imagen rechazada', () => {
+  const PROPIA_R = 'https://hotclick-media.s3.us-east-2.amazonaws.com/tiendas/fondo.webp'
+
+  it('se lee fondoRechazado solo si es true y hay imagen válida', () => {
+    expect(normalizarApariencia({ temaId: 'taller', fondoUrl: PROPIA_R, fondoRechazado: true }).fondoRechazado).toBe(true)
+    expect(normalizarApariencia({ temaId: 'taller', fondoUrl: PROPIA_R, fondoRechazado: false })).not.toHaveProperty('fondoRechazado')
+    expect(normalizarApariencia({ temaId: 'taller', fondoUrl: PROPIA_R, fondoRechazado: 'true' })).not.toHaveProperty('fondoRechazado')
+    expect(normalizarApariencia({ temaId: 'taller', fondoUrl: null, fondoRechazado: true })).not.toHaveProperty('fondoRechazado')
+  })
+
+  it('no se envía al guardar', async () => {
+    vi.mocked(api.put).mockResolvedValueOnce({ data: {} })
+    await aparienciaTiendaService.guardar({ temaId: 'taller', fondoUrl: PROPIA_R, fondoModo: 'cubrir', fondoRechazado: true })
+    expect(vi.mocked(api.put).mock.calls.at(-1)?.[1]).toEqual({ temaId: 'taller', fondoUrl: PROPIA_R, fondoModo: 'cubrir' })
+  })
+})
+
 describe('servicio', () => {
   it('usa las rutas del contrato', async () => {
     vi.mocked(api.get).mockResolvedValue({ data: { temaId: 'cava', fondoUrl: null, fondoModo: 'cubrir' } })

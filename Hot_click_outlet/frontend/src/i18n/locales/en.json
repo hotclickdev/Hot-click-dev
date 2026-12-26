@@ -5745,6 +5745,7 @@
       "subiendo": "Uploading…",
       "quitar": "Remove image",
       "enRevision": "We’re reviewing your image. It will show in your store once we approve it.",
+      "rechazada": "We rejected your image because it doesn’t meet our guidelines. Upload another one for your background.",
       "modo": "How the image is shown",
       "modos": {
         "cubrir": "Fill",

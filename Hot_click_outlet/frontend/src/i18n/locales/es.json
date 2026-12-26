@@ -5745,6 +5745,7 @@
       "subiendo": "Subiendo…",
       "quitar": "Quitar imagen",
       "enRevision": "Estamos revisando tu imagen. Aparece en tu tienda cuando la aprobemos.",
+      "rechazada": "Rechazamos tu imagen porque no cumple las normas. Subí otra para tu fondo.",
       "modo": "Cómo se muestra la imagen",
       "modos": {
         "cubrir": "Cubrir",
