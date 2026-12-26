@@ -5,6 +5,8 @@ on:
     branches: [ master ]
     paths:
       - 'scripts/eng-gates/**'
+      - '.zap/**'
+      - '.github/workflows/seguridad-al-merge.yml'
       - '.github/workflows/gate-*.yml'
       - '.github/workflows/dependabot-triage.yml'
       - '.github/workflows/docs-stack.yml'
@@ -23,6 +25,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
 
       - name: Setup Node 22
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
