@@ -84,7 +84,7 @@ public final class IpEnmascarada {
     }
 
     private static String mascaraV6(String ip) {
-        String[] g = ip.split(":");
+        String[] g = ip.split(":", -1);
         return g[0] + ":" + g[1] + ":…";
     }
 }

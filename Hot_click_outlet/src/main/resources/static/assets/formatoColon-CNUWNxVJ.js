@@ -1,0 +1,1 @@
+import{rr as e}from"./arranque-COvB-XUe.js";function t(t){return e(Math.round(t??0))}export{t};

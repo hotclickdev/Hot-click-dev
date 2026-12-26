@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import ProductCard from '@/components/comprador/ProductCard'
 import { fotoProducto } from '@/components/comprador/productCardHelpers'
@@ -12,6 +13,7 @@ import { PAGE_SIZE } from '@/pages/catalogo/catalogoFiltros'
 import { tiendasDelCatalogo, leerRangoPrecio, type ChipEntendi } from '@/pages/catalogo/buscarExplorar'
 import { topeDeRango } from '@/pages/catalogo/rangoPrecioHelpers'
 import { useCatalogoPage } from '@/pages/catalogo/useCatalogoPage'
+import { encontrarV3Activa } from '@/config/featureFlags'
 import { formatPrice } from '@/utils/format'
 import { tieneOfertaActiva } from '@/utils/precioProducto'
 import { BannerTienda, CategoriaParaDescubrir, FilaProductos, ListaCompacta, ProductoGrande } from './BloquesProductos'
@@ -290,6 +292,15 @@ export default function VistaProductos() {
       </div>
 
       {cuerpo}
+
+      {/* Con «Encontrar», entrada desde el inicio al listado único. */}
+      {encontrarV3Activa() && (
+        <div className={MARGEN}>
+          <Link to="/productos" className="hc-press flex min-h-11 items-center justify-center rounded-[12px] border border-hc-n-200 bg-hc-n-0 px-4 py-[13px] text-[14px] font-semibold leading-[normal] text-hc-n-900 lg:mx-auto lg:w-fit lg:px-8">
+            {t('home.compra.verCatalogo')}
+          </Link>
+        </div>
+      )}
 
       <HojaFiltros abierta={filtrosAbiertos} onCerrar={() => setFiltrosAbiertos(false)} onLimpiar={limpiar} cantidad={conOfertas.length}>
         <FiltrosPanel {...propsFiltros} variante="hoja" />

@@ -6112,6 +6112,7 @@
       "ajustes": "Ajustes"
     },
     "menu": {
+      "ocasiones": "Ocasiões",
       "inicio": "Início",
       "revisar": "Revisar",
       "pedidos": "Pedidos",
@@ -6540,5 +6541,52 @@
         "verificacion": "Não foi possível conferir seu catálogo, então não enviamos mais produtos para não repetir. Tente de novo em instantes."
       }
     }
+  },
+  "ocasionPagina": {
+    "todas": "Todas as ocasiões",
+    "frase": "Escolha como você se sente ou o que vai fazer e veja o que os negócios da Costa Rica oferecem.",
+    "negocios_one": "{{count}} negócio",
+    "negocios_other": "{{count}} negócios",
+    "productos_one": "{{count}} produto",
+    "productos_other": "{{count}} produtos",
+    "negociosTitulo": "Negócios para esta ocasião",
+    "negociosParcial": "Mostrando {{visibles}} de {{total}}",
+    "productosTitulo": "Produtos para esta ocasião",
+    "otras": "Outras ocasiões",
+    "vaciaTitulo": "Ainda não há produtos para esta ocasião",
+    "vaciaTexto": "Tente outra ocasião: em breve haverá mais negócios aqui.",
+    "noExisteTitulo": "Essa ocasião não existe",
+    "noExisteTexto": "Talvez não esteja mais disponível. Veja as outras ocasiões ou volte ao início.",
+    "irInicio": "Ir para o início",
+    "error": "Não foi possível carregar as ocasiões. Verifique sua conexão e tente de novo.",
+    "errorNegocios": "Não foi possível carregar os negócios. Verifique sua conexão e tente de novo.",
+    "errorProductos": "Não foi possível carregar os produtos. Verifique sua conexão e tente de novo.",
+    "paginacion": "Páginas de produtos",
+    "anterior": "Anterior",
+    "siguiente": "Próxima",
+    "paginaDe": "Página {{pagina}} de {{total}}",
+    "seoTitulo": "{{name}}: produtos de negócios da Costa Rica | HotClick",
+    "seoDescripcion": "Produtos e negócios da Costa Rica para a ocasião \"{{name}}\", com pagamento por cartão, SINPE Móvil ou WhatsApp."
+  },
+  "ocasionesAdmin": {
+    "titulo": "Ocasiões de um produto",
+    "detalle": "Só o administrador altera as ocasiões. No máximo {{max}} por produto; sem nenhuma, o produto não aparece nas páginas de ocasião.",
+    "productoId": "Número do produto",
+    "productoIdAyuda": "É o número (id) do produto, por exemplo o de /productos/123.",
+    "buscar": "Buscar",
+    "idInvalido": "Digite só o número do produto (maior que 0).",
+    "noEncontrado": "Não existe um produto com esse número.",
+    "errorCarga": "Não foi possível carregar o produto. Tente de novo.",
+    "errorLista": "Não foi possível carregar a lista de ocasiões.",
+    "deProducto": "Produto {{id}}",
+    "deProductoNombre": "Produto {{id}}: {{nombre}}",
+    "contador": "Escolhidas {{count}} de {{max}}",
+    "inactiva": "(desligada)",
+    "guardar": "Salvar ocasiões",
+    "guardando": "Salvando…",
+    "descartar": "Descartar alterações",
+    "guardado": "Ocasiões salvas.",
+    "rechazado": "O servidor rejeitou a lista (máximo 3, só ocasiões que existem).",
+    "errorGuardar": "Não foi possível salvar. Tente de novo."
   }
 }

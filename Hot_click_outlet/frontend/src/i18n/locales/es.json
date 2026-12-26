@@ -6112,6 +6112,7 @@
       "ajustes": "Ajustes"
     },
     "menu": {
+      "ocasiones": "Ocasiones",
       "inicio": "Inicio",
       "revisar": "Revisar",
       "pedidos": "Pedidos",
@@ -6540,5 +6541,52 @@
         "verificacion": "No pudimos revisar tu catálogo, así que no enviamos más productos para no repetirlos. Intentá de nuevo en un momento."
       }
     }
+  },
+  "ocasionPagina": {
+    "todas": "Todas las ocasiones",
+    "frase": "Elegí cómo te sentís o qué vas a hacer y mirá lo que ofrecen los negocios ticos.",
+    "negocios_one": "{{count}} negocio",
+    "negocios_other": "{{count}} negocios",
+    "productos_one": "{{count}} producto",
+    "productos_other": "{{count}} productos",
+    "negociosTitulo": "Negocios con esta ocasión",
+    "negociosParcial": "Mostrando {{visibles}} de {{total}}",
+    "productosTitulo": "Productos para esta ocasión",
+    "otras": "Otras ocasiones",
+    "vaciaTitulo": "Aún no hay productos para esta ocasión",
+    "vaciaTexto": "Probá con otra ocasión: pronto vas a encontrar más negocios acá.",
+    "noExisteTitulo": "Esa ocasión no existe",
+    "noExisteTexto": "Puede que ya no esté disponible. Mirá las demás ocasiones o volvé al inicio.",
+    "irInicio": "Ir al inicio",
+    "error": "No pudimos cargar las ocasiones. Revisá tu conexión e intentá de nuevo.",
+    "errorNegocios": "No pudimos cargar los negocios. Revisá tu conexión e intentá de nuevo.",
+    "errorProductos": "No pudimos cargar los productos. Revisá tu conexión e intentá de nuevo.",
+    "paginacion": "Páginas de productos",
+    "anterior": "Anterior",
+    "siguiente": "Siguiente",
+    "paginaDe": "Página {{pagina}} de {{total}}",
+    "seoTitulo": "{{name}}: productos de negocios ticos | HotClick",
+    "seoDescripcion": "Productos y negocios de Costa Rica para la ocasión «{{name}}», con pago por tarjeta, SINPE Móvil o WhatsApp."
+  },
+  "ocasionesAdmin": {
+    "titulo": "Ocasiones de un producto",
+    "detalle": "Solo el administrador cambia las ocasiones. Máximo {{max}} por producto; sin ninguna, el producto no sale en las páginas de ocasión.",
+    "productoId": "Número del producto",
+    "productoIdAyuda": "Es el número (id) del producto, por ejemplo el de /productos/123.",
+    "buscar": "Buscar",
+    "idInvalido": "Escribí solo el número del producto (mayor que 0).",
+    "noEncontrado": "No existe un producto con ese número.",
+    "errorCarga": "No pudimos cargar el producto. Intentá de nuevo.",
+    "errorLista": "No pudimos cargar la lista de ocasiones.",
+    "deProducto": "Producto {{id}}",
+    "deProductoNombre": "Producto {{id}}: {{nombre}}",
+    "contador": "Elegidas {{count}} de {{max}}",
+    "inactiva": "(apagada)",
+    "guardar": "Guardar ocasiones",
+    "guardando": "Guardando…",
+    "descartar": "Descartar cambios",
+    "guardado": "Ocasiones guardadas.",
+    "rechazado": "El servidor rechazó la lista (máximo 3, solo ocasiones que existen).",
+    "errorGuardar": "No pudimos guardar. Intentá de nuevo."
   }
 }
