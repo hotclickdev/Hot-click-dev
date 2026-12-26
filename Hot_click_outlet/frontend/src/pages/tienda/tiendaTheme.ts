@@ -137,9 +137,54 @@ export function resolverEstiloTienda(
 
 const HEX_SEIS = /^#[0-9a-f]{6}$/i
 
+/** Colores que trae toda empresa nueva (los de `Empresa.java`): quien no los toca ve la tienda de siempre. */
+export const COLORES_POR_DEFECTO = { colorPrimario: '#E73B33', colorSecundario: '#152B5E', colorAcento: '#1747A8' } as const
+
+type ColoresEmpresa = { colorPrimario?: string | null; colorSecundario?: string | null; colorAcento?: string | null } | null
+
+export type ColoresPersonalizados = { primario: boolean; secundario: boolean; acento: boolean; alguno: boolean }
+
+function esPropio(valor: string | null | undefined, porDefecto: string): boolean {
+  const color = valor?.trim() ?? ''
+  return HEX_SEIS.test(color) && color.toUpperCase() !== porDefecto
+}
+
+/** Qué colores eligió el negocio: un hex válido distinto del predeterminado. Nulos o iguales al predeterminado no cuentan. */
+export function coloresPersonalizados(empresa: ColoresEmpresa): ColoresPersonalizados {
+  const primario = esPropio(empresa?.colorPrimario, COLORES_POR_DEFECTO.colorPrimario)
+  const secundario = esPropio(empresa?.colorSecundario, COLORES_POR_DEFECTO.colorSecundario)
+  const acento = esPropio(empresa?.colorAcento, COLORES_POR_DEFECTO.colorAcento)
+  return { primario, secundario, acento, alguno: primario || secundario || acento }
+}
+
+export type MarcaTienda = {
+  /** El banner usa el color principal (si no, el secundario, como siempre). */
+  bannerPrincipal: boolean
+  /** Fondos suaves y bordes de categorías con el color secundario propio. */
+  suave: boolean
+  /** Acento propio (botón «+», categoría elegida, íconos), o `null` para dejar el del estilo. */
+  acento: string | null
+}
+
+/**
+ * Mapeo de los tres colores del negocio. Solo aplica con `activo` (VITE_FF_TEMAS_TIENDA, o la vista previa) y si el negocio
+ * personalizó algún color; si no, todo queda como siempre. Un color sin personalizar conserva su valor de siempre
+ * (el secundario para el banner, el acento del estilo); el patrón solo aporta la trama y la forma.
+ */
+export function marcaTienda(empresa: ColoresEmpresa, activo: boolean): MarcaTienda {
+  const propios = coloresPersonalizados(empresa)
+  if (!activo || !propios.alguno) return { bannerPrincipal: false, suave: false, acento: null }
+  return { bannerPrincipal: propios.primario, suave: propios.secundario, acento: propios.acento ? acentoPropio(empresa) : null }
+}
+
+/** Solo el acento propio, para la tienda sin fichas v2 (donde no hay variables de estilo). */
+export function estiloAcentoMarca(acento: string): CSSProperties {
+  return { '--t-accent': acento, '--t-accent-texto': textoLegibleSobre(acento) } as CSSProperties
+}
+
 /**
  * Acento de marca del negocio (`colorAcento`, un hex `#RRGGBB`), o `null` si falta o no es válido.
- * El patrón de la tienda no lo reemplaza: con un acento válido, siempre gana el del negocio; solo sin él se usa el del estilo.
+ * Úsalo vía `marcaTienda`: solo manda con colores personalizados y el interruptor encendido.
  */
 export function acentoPropio(empresa: { colorAcento?: string | null } | null): string | null {
   const color = empresa?.colorAcento?.trim() ?? ''

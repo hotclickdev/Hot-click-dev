@@ -68,9 +68,10 @@ describe('VistaPreviaTienda', () => {
     expect(variable(base, '--t-accent')).toBe('#3F7D5E')
   })
 
-  it('los tres colores llegan a TiendaHomeVista aunque el acento sea el predeterminado', () => {
+  it('los colores propios llegan a TiendaHomeVista; un acento sin personalizar deja el del estilo', () => {
     const html = pintar(APARIENCIA_VACIA, { ...EMPRESA, ...COLORES, colorAcento: '#1747A8', estiloTienda: 'cafe' })
-    expect(variable(html, '--t-accent')).toBe('#1747A8')
+    // El de más adentro (el del estilo) es el que se ve; el primero es el de marca de la envoltura.
+    expect(Array.from(html.matchAll(/--t-accent:(#[0-9A-Fa-f]{6})/g)).pop()?.[1]).not.toBe('#1747A8')
     expect(variable(html, '--t-primary')).toBe('#7A2E3A')
     expect(variable(html, '--t-secondary')).toBe('#1D3B2C')
   })

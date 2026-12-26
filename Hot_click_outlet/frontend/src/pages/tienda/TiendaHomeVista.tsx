@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import TextoConCifra from '@/components/ui/CifraAnimada'
 import IconoFigma from '@/components/comprador/IconoFigma'
 import { esColorClaro } from '@/utils/contraste'
-import { acentoPropio, TEMAS_TIENDA, estiloPerfilTienda, resolverEstiloTienda } from './tiendaTheme'
+import { estiloAcentoMarca, estiloPerfilTienda, marcaTienda, resolverEstiloTienda, TEMAS_TIENDA } from './tiendaTheme'
 import FondoTienda from './FondoTienda'
 import { useFondoActivo } from './useFondoActivo'
 import { ICONOS_TIENDA } from './iconosTienda'
@@ -31,6 +31,8 @@ export type TiendaHomeVistaProps = {
   sobreNosotros: string
   /** Estilo de las fichas de la tienda (`VITE_FF_FICHA_V2`). */
   v2: boolean
+  /** Aplica el mapeo de los tres colores del negocio (principal/secundario/acento). Solo con VITE_FF_TEMAS_TIENDA o en la vista previa. */
+  coloresMarca?: boolean
   /** Fondo con imagen (solo se pinta con el interruptor de apariencia encendido); `null` = la tienda de siempre. */
   apariencia: AparienciaTienda | null
   productos: readonly Producto[]
@@ -68,14 +70,15 @@ export default function TiendaHomeVista(p: TiendaHomeVistaProps) {
   const { slug, empresa, nombre, sobreNosotros, v2, productos, loading, loadError, catalogoNuevo } = p
   const tema = TEMAS_TIENDA[resolverEstiloTienda(empresa?.estiloTienda, empresa?.categoriaNegocio)]
   const fondo = useFondoActivo(p.apariencia)
-  const estilo = v2 ? { ...estiloPerfilTienda(tema, acentoPropio(empresa)), '--hc-velo-color': tema.bg } : undefined
+  const marca = marcaTienda(empresa, p.coloresMarca ?? false)
+  const estilo = v2 ? { ...estiloPerfilTienda(tema, marca.acento), '--hc-velo-color': tema.bg } : marca.acento ? estiloAcentoMarca(marca.acento) : undefined
   const clases = [v2 ? `hc-estilo-tienda${esColorClaro(tema.bg) ? ' hc-papel-blanco' : ''}` : '', fondo.src ? 'relative isolate' : ''].filter(Boolean).join(' ')
 
   return (
     <div className={clases || undefined} style={estilo} data-estilo-tienda={v2 ? tema.clave : undefined} data-fondo={fondo.src ? '' : undefined}>
       {fondo.src && <FondoTienda src={fondo.src} modo={p.apariencia?.fondoModo ?? 'cubrir'} onError={fondo.alFallar} />}
-      <TiendaPortada nombre={nombre} portadaUrl={empresa?.ogImagenUrl} />
-      <TiendaEncabezadoNegocio empresa={empresa} nombre={nombre} />
+      <TiendaPortada nombre={nombre} portadaUrl={empresa?.ogImagenUrl} bannerPrincipal={marca.bannerPrincipal} />
+      <TiendaEncabezadoNegocio empresa={empresa} nombre={nombre} suave={marca.suave} />
       {p.historias}
 
       <div className="mx-auto grid max-w-[1232px] grid-cols-1 px-4 lg:grid-cols-[320px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-10 lg:pb-14 lg:pt-8">
@@ -98,7 +101,7 @@ export default function TiendaHomeVista(p: TiendaHomeVistaProps) {
           </div>
 
           {!catalogoNuevo && !loadError && (
-            <FiltrosCategoria categorias={p.categorias} catActiva={p.catActiva} onFiltrar={p.onFiltrar} />
+            <FiltrosCategoria categorias={p.categorias} catActiva={p.catActiva} onFiltrar={p.onFiltrar} suave={marca.suave} />
           )}
 
           {loading && <EsqueletoCatalogo />}
@@ -164,19 +167,20 @@ export function BuscadorTienda({
 }
 
 export function FiltrosCategoria({
-  categorias, catActiva, onFiltrar,
+  categorias, catActiva, onFiltrar, suave = false,
 }: {
   categorias: readonly CategoriaTienda[]
   catActiva: Id | null
   onFiltrar: (id: Id | null) => void
+  suave?: boolean
 }) {
   const { t } = useTranslation()
   if (categorias.length === 0) return null
   return (
     <div className="-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none lg:mx-0 lg:px-0">
-      <ChipCategoria activa={catActiva === null} onClick={() => onFiltrar(null)}>{t('tienda.todo')}</ChipCategoria>
+      <ChipCategoria suave={suave} activa={catActiva === null} onClick={() => onFiltrar(null)}>{t('tienda.todo')}</ChipCategoria>
       {categorias.map((c) => (
-        <ChipCategoria key={c.id} activa={catActiva === c.id} onClick={() => onFiltrar(c.id)}>
+        <ChipCategoria key={c.id} suave={suave} activa={catActiva === c.id} onClick={() => onFiltrar(c.id)}>
           {c.nombreCategoria}
         </ChipCategoria>
       ))}
@@ -184,14 +188,14 @@ export function FiltrosCategoria({
   )
 }
 
-function ChipCategoria({ activa, onClick, children }: { activa: boolean; onClick: () => void; children: ReactNode }) {
+function ChipCategoria({ activa, suave, onClick, children }: { activa: boolean; suave: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={activa}
       className={`min-h-11 shrink-0 whitespace-nowrap rounded-full border px-[14px] py-2 text-[13px] font-medium leading-[normal] lg:min-h-0 ${
-        activa ? '' : 'border-[color-mix(in_srgb,var(--t-secondary)_35%,var(--t-border))] bg-[var(--t-surface)] text-hc-n-900'
+        activa ? '' : `${suave ? 'border-[color-mix(in_srgb,var(--t-secondary)_35%,var(--t-border))]' : 'border-[var(--t-border)]'} bg-[var(--t-surface)] text-hc-n-900`
       }`}
       style={activa ? { backgroundColor: 'var(--t-accent)', borderColor: 'var(--t-accent)', color: 'var(--t-accent-texto)' } : undefined}
     >

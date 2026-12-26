@@ -89,6 +89,7 @@ export function ContenidoVistaPrevia({ apariencia, empresa, productos }: Props) 
         nombre={empresa.nombreComercial ?? ''}
         sobreNosotros={empresa.descripcion ?? ''}
         v2={fichaV2Activa()}
+        coloresMarca
         apariencia={apariencia}
         productos={productos}
         categorias={[]}

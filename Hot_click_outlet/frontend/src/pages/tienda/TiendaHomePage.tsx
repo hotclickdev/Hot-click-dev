@@ -97,6 +97,7 @@ export default function TiendaHomePage() {
       nombre={nombre}
       sobreNosotros={sobreNosotros}
       v2={v2}
+      coloresMarca={temasTiendaActivo()}
       apariencia={apariencia}
       productos={productos}
       categorias={categorias}

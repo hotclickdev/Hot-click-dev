@@ -1,3 +1,4 @@
+import { COLORES_POR_DEFECTO as COLORES_TIENDA_POR_DEFECTO } from '@/pages/tienda/tiendaTheme'
 import { razonContraste, textoLegibleSobre } from '@/utils/contraste'
 
 /** Los tres colores de marca que ya guarda la empresa (`colorPrimario`, `colorSecundario`, `colorAcento`). */
@@ -6,7 +7,7 @@ export type ClaveColor = keyof ColoresMarca
 export const CLAVES_COLOR: readonly ClaveColor[] = ['colorPrimario', 'colorSecundario', 'colorAcento']
 
 /** Predeterminados de la tienda (los de `Empresa.java`): quien no toca nada ve lo mismo que hasta ahora. */
-export const COLORES_POR_DEFECTO: ColoresMarca = { colorPrimario: '#E73B33', colorSecundario: '#152B5E', colorAcento: '#1747A8' }
+export const COLORES_POR_DEFECTO: ColoresMarca = { ...COLORES_TIENDA_POR_DEFECTO }
 
 const HEX_COMPLETO = /^#[0-9A-F]{6}$/
 
