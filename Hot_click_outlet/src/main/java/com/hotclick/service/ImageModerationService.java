@@ -387,12 +387,21 @@ public class ImageModerationService {
     /**
      * True si {@code url} es, tal cual, la de una imagen que ESTE negocio subió con ese {@code origen} y que no fue
      * rechazada. Una URL externa, de otro negocio, de otro origen o con texto agregado (p. ej. {@code ?x=1}) da false.
+     * En modo {@code off} no hay registro: vale solo si está en {@code carpetaPropia}, que lleva el id del negocio y
+     * donde el nombre del archivo siempre lo pone el servidor.
      */
-    public boolean esImagenPropia(String url, Long empresaId, String origen) {
+    public boolean esImagenPropia(String url, Long empresaId, String origen, String carpetaPropia) {
         if (url == null || empresaId == null || origen == null) return false;
-        return filaDeUrl(url)
-            .filter(f -> usablePor(f, empresaId, origen) && (esUrlEnRevision(url) || url.equals(f.getUrlPublica())))
-            .isPresent();
+        Optional<ImagenModerada> fila = filaDeUrl(url);
+        if (fila.isEmpty()) return MODO_OFF.equals(modoEfectivo(origen)) && estaEnCarpeta(url, carpetaPropia);
+        return usablePor(fila.get(), empresaId, origen)
+            && (esUrlEnRevision(url) || url.equals(fila.get().getUrlPublica()));
+    }
+
+    private boolean estaEnCarpeta(String url, String carpeta) {
+        String clave = storage.claveDeUrlPublica(url);
+        return clave != null && carpeta != null && clave.startsWith(carpeta + "/") && !clave.contains("..")
+            && url.equals(storage.prefijoUrlPublica() + "/" + clave);
     }
 
     /** URL que se puede mostrar al público; null si la imagen todavía espera a un administrador o fue rechazada en revisión. */

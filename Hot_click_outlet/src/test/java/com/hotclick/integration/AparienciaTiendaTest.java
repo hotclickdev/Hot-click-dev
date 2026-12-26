@@ -27,6 +27,7 @@ import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -143,9 +144,9 @@ class AparienciaTiendaTest extends BaseIntegrationTest {
     @DisplayName("El dueño guarda tema, modo y fondo; los demás campos y el otro negocio no cambian")
     void duenoGuarda() throws Exception {
         String url = imagen(emp, AparienciaTiendaService.ORIGEN_FONDO, ImagenModerada.APROBADA);
-        guardar(tDueno, "{\"temaId\":\"oceano\",\"fondoModo\":\"mosaico\",\"fondoUrl\":\"" + url + "\",\"tagline\":\"x\",\"empresaId\":\""
+        guardar(tDueno, "{\"temaId\":\"cafeteria\",\"fondoModo\":\"mosaico\",\"fondoUrl\":\"" + url + "\",\"tagline\":\"x\",\"empresaId\":\""
             + otra.getId() + "\"}")
-            .andExpect(status().isOk()).andExpect(jsonPath("$.data.temaId").value("oceano"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.temaId").value("cafeteria"))
             .andExpect(jsonPath("$.data.fondoUrl").value(url)).andExpect(jsonPath("$.data.fondoModo").value("mosaico"))
             .andExpect(jsonPath("$.data.fondoEnRevision").value(false));
         assertThat(recargar(emp).getTagline()).isEqualTo("PRUEBA QA lema");
@@ -157,10 +158,10 @@ class AparienciaTiendaTest extends BaseIntegrationTest {
     @Test
     @DisplayName("Solo cambian los campos enviados; vacío quita el tema")
     void cambioParcial() throws Exception {
-        guardar(tDueno, "{\"temaId\":\"oceano\",\"fondoModo\":\"ajustar\"}").andExpect(status().isOk());
+        guardar(tDueno, "{\"temaId\":\"cafeteria\",\"fondoModo\":\"mosaico\"}").andExpect(status().isOk());
         guardar(tDueno, "{\"temaId\":\"\"}").andExpect(status().isOk());
         assertThat(recargar(emp).getTemaTienda()).isNull();
-        assertThat(recargar(emp).getFondoTiendaModo()).isEqualTo("ajustar");
+        assertThat(recargar(emp).getFondoTiendaModo()).isEqualTo("mosaico");
     }
 
     @Test
@@ -171,11 +172,11 @@ class AparienciaTiendaTest extends BaseIntegrationTest {
         List<String> tokens = List.of(token("apa-admin@test.cr", "ADMIN", emp), token("apa-editor@test.cr", "EDITOR", emp),
             token("apa-lector@test.cr", "LECTOR", emp), token("apa-cajero@test.cr", "CAJERO", emp), userToken, soporte);
         for (String t : tokens) {
-            guardar(t, "{\"temaId\":\"oceano\"}").andExpect(status().isForbidden());
+            guardar(t, "{\"temaId\":\"cafeteria\"}").andExpect(status().isForbidden());
             subir(t, "a.png", png()).andExpect(status().isForbidden());
             enviar(delete(RUTA + "/fondo"), t).andExpect(status().isForbidden());
         }
-        assertThat(guardar(null, "{\"temaId\":\"oceano\"}").andReturn().getResponse().getStatus()).isIn(401, 403);
+        assertThat(guardar(null, "{\"temaId\":\"cafeteria\"}").andReturn().getResponse().getStatus()).isIn(401, 403);
         assertThat(recargar(emp).getTemaTienda()).isNull();
         verify(supabaseStorageService, never()).subirImagen(any(), anyString());
     }
@@ -190,7 +191,7 @@ class AparienciaTiendaTest extends BaseIntegrationTest {
     @DisplayName("Tema o modo fuera de la lista: 400 y no se guarda nada")
     void listaBlanca() throws Exception {
         guardar(tDueno, "{\"temaId\":\"inventado\"}").andExpect(status().isBadRequest());
-        guardar(tDueno, "{\"temaId\":\"oceano\",\"fondoModo\":\"cover\"}").andExpect(status().isBadRequest());
+        guardar(tDueno, "{\"temaId\":\"cafeteria\",\"fondoModo\":\"cover\"}").andExpect(status().isBadRequest());
         assertThat(recargar(emp).getTemaTienda()).isNull();
     }
 
@@ -209,7 +210,7 @@ class AparienciaTiendaTest extends BaseIntegrationTest {
     }
 
     @Test
-    @DisplayName("Subir guarda la imagen en la carpeta del negocio y registra el filtro; DELETE la quita")
+    @DisplayName("Subir deja la imagen en la carpeta del negocio y en el filtro; se aplica con el PUT y DELETE la quita")
     void subeYQuita() throws Exception {
         String carpeta = "fondos-tienda/" + emp.getId();
         String url = CDN + carpeta + "/nueva.png";
@@ -220,6 +221,9 @@ class AparienciaTiendaTest extends BaseIntegrationTest {
                 assertThat(f.getOrigen()).isEqualTo(AparienciaTiendaService.ORIGEN_FONDO);
                 assertThat(f.getEmpresaId()).isEqualTo(emp.getId());
             });
+        assertThat(recargar(emp).getFondoTiendaUrl()).as("subir no cambia la tienda").isNull();
+        guardar(tDueno, "{\"temaId\":null,\"fondoUrl\":\"" + url + "\",\"fondoModo\":\"cubrir\"}").andExpect(status().isOk());
+        assertThat(recargar(emp).getFondoTiendaUrl()).isEqualTo(url);
         enviar(delete(RUTA + "/fondo"), tDueno).andExpect(status().isOk()).andExpect(jsonPath("$.data.fondoUrl").isEmpty());
         assertThat(recargar(emp).getFondoTiendaUrl()).isNull();
     }
@@ -244,15 +248,20 @@ class AparienciaTiendaTest extends BaseIntegrationTest {
     @DisplayName("Público: solo tres campos nuevos; un fondo en revisión no se muestra hasta que lo aprueban")
     void publico() throws Exception {
         String enRevision = imagen(emp, AparienciaTiendaService.ORIGEN_FONDO, ImagenModerada.PENDIENTE_REVISION);
-        guardar(tDueno, "{\"temaId\":\"oceano\",\"fondoUrl\":\"" + enRevision + "\"}").andExpect(status().isOk())
+        guardar(tDueno, "{\"temaId\":\"cafeteria\",\"fondoUrl\":\"" + enRevision + "\"}").andExpect(status().isOk())
             .andExpect(jsonPath("$.data.fondoEnRevision").value(true));
-        assertThat(infoMapper.info(recargar(emp))).containsEntry("temaId", "oceano").containsEntry("fondoUrl", null)
-            .containsEntry("fondoModo", "cubrir").doesNotContainKey("fondoEnRevision");
+        assertThat(publicaDe(emp)).containsOnlyKeys("temaId", "fondoUrl", "fondoModo")
+            .containsEntry("temaId", "cafeteria").containsEntry("fondoUrl", null).containsEntry("fondoModo", "cubrir");
 
         ImagenModerada f = imagenRepository.findByUuid(enRevision.substring("/api/public/imagenes/".length())).orElseThrow();
         f.setEstado(ImagenModerada.APROBADA);
         f.setUrlPublica(CDN + "fondos-tienda/aprobada.png");
         imagenRepository.saveAndFlush(f);
-        assertThat(infoMapper.info(recargar(emp))).containsEntry("fondoUrl", CDN + "fondos-tienda/aprobada.png");
+        assertThat(publicaDe(emp)).containsEntry("fondoUrl", CDN + "fondos-tienda/aprobada.png");
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> publicaDe(Empresa e) {
+        return (Map<String, Object>) infoMapper.info(recargar(e)).get("apariencia");
     }
 }

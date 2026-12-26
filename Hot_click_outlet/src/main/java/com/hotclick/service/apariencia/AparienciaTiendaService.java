@@ -37,6 +37,7 @@ public class AparienciaTiendaService {
     private static final String TEMA_ID = "temaId";
     private static final String FONDO_URL = "fondoUrl";
     private static final String FONDO_MODO = "fondoModo";
+    private static final String EN_REVISION = "fondoEnRevision";
 
     private final EmpresaRepository empresaRepository;
     private final ImageModerationService moderacion;
@@ -73,14 +74,20 @@ public class AparienciaTiendaService {
         });
     }
 
-    /** Valida, modera y guarda la imagen. La subida va fuera de la transacción: no retiene una conexión del pool. */
+    /**
+     * Valida, modera y sube la imagen; devuelve su URL. NO cambia la tienda: se aplica al guardar con {@link #actualizar}.
+     */
     public Map<String, Object> subirFondo(Long empresaId, MultipartFile file) throws IOException {
         FondoTiendaValidador.validar(file);
         if (!rateLimiter.tryAcquireEstricto("apariencia:fondo:" + empresaId, SUBIDAS_MAX, SUBIDAS_VENTANA_SEGUNDOS)) {
             throw new FrecuenciaExcedidaException(MSG_CUOTA, SUBIDAS_VENTANA_SEGUNDOS);
         }
-        String url = moderacion.subirPublica(file, CARPETA_FONDO + "/" + empresaId, ORIGEN_FONDO);
-        return guardar(empresaId, e -> e.setFondoTiendaUrl(url));
+        String url = moderacion.subirPublica(file, carpetaDe(empresaId), ORIGEN_FONDO);
+        return Map.of(FONDO_URL, url, EN_REVISION, ImageModerationService.esUrlEnRevision(url));
+    }
+
+    private static String carpetaDe(Long empresaId) {
+        return CARPETA_FONDO + "/" + empresaId;
     }
 
     /**
@@ -100,7 +107,7 @@ public class AparienciaTiendaService {
         String url = e.getFondoTiendaUrl();
         String mostrable = moderacion.urlMostrable(url);
         Map<String, Object> m = campos(e, mostrable == null ? url : mostrable);
-        m.put("fondoEnRevision", url != null && mostrable == null);
+        m.put(EN_REVISION, url != null && mostrable == null);
         return m;
     }
 
@@ -116,7 +123,9 @@ public class AparienciaTiendaService {
         if (valor == null || valor.isBlank()) return null;
         String url = valor.trim();
         if (Objects.equals(url, e.getFondoTiendaUrl())) return url;
-        if (!moderacion.esImagenPropia(url, e.getId(), ORIGEN_FONDO)) throw new IllegalArgumentException(MSG_FONDO_AJENO);
+        if (!moderacion.esImagenPropia(url, e.getId(), ORIGEN_FONDO, carpetaDe(e.getId()))) {
+            throw new IllegalArgumentException(MSG_FONDO_AJENO);
+        }
         return url;
     }
 

@@ -61,7 +61,7 @@ public class StorefrontInfoMapper {
         m.put("facturaElectronica", Boolean.TRUE.equals(empresa.getInscritoHacienda()));
         m.put("contactoDirecto", contacto);
         m.put("retiro", retiroEnTienda(empresa));
-        if (apariencia != null) m.putAll(apariencia.publica(empresa)); // temaId, fondoUrl y fondoModo
+        if (apariencia != null && apariencia.habilitada()) m.put("apariencia", apariencia.publica(empresa));
         return m;
     }
 

@@ -24,20 +24,20 @@ class TemaTiendaTest {
     void normaliza() {
         assertThat(TemaTienda.normalizar(null)).isNull();
         assertThat(TemaTienda.normalizar("  ")).isNull();
-        assertThat(TemaTienda.normalizar(" Oceano ")).isEqualTo("oceano");
+        assertThat(TemaTienda.normalizar(" Cafeteria ")).isEqualTo("cafeteria");
         assertThat(TemaTienda.normalizarModo("")).isEqualTo("cubrir");
         assertThat(TemaTienda.normalizarModo("MOSAICO")).isEqualTo("mosaico");
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"no-existe", "oceano;", "<script>", "url(x)", "cubrir"})
+    @ValueSource(strings = {"no-existe", "cafeteria;", "<script>", "url(x)", "cubrir"})
     @DisplayName("Un tema fuera de la lista se rechaza")
     void temaFueraDeLista(String valor) {
         assertThatIllegalArgumentException().isThrownBy(() -> TemaTienda.normalizar(valor));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"cover", "oceano", "cubrir;x"})
+    @ValueSource(strings = {"cover", "cafeteria","cubrir;x"})
     @DisplayName("Un modo fuera de la lista se rechaza")
     void modoFueraDeLista(String valor) {
         assertThatIllegalArgumentException().isThrownBy(() -> TemaTienda.normalizarModo(valor));

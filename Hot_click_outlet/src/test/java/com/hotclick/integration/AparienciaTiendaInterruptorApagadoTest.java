@@ -35,7 +35,7 @@ class AparienciaTiendaInterruptorApagadoTest extends BaseIntegrationTest {
     void escrituras404() throws Exception {
         MockMultipartFile file = new MockMultipartFile("file", "a.png", "image/png", new byte[] {1});
         mockMvc.perform(put(RUTA).header("Authorization", adminToken)
-            .contentType(MediaType.APPLICATION_JSON).content("{\"temaId\":\"oceano\"}")).andExpect(status().isNotFound());
+            .contentType(MediaType.APPLICATION_JSON).content("{\"temaId\":\"cafeteria\"}")).andExpect(status().isNotFound());
         mockMvc.perform(put(RUTA).contentType(MediaType.APPLICATION_JSON).content("{roto")).andExpect(status().isNotFound());
         mockMvc.perform(multipart(RUTA + "/fondo").file(file).header("Authorization", adminToken)).andExpect(status().isNotFound());
         mockMvc.perform(delete(RUTA + "/fondo").header("Authorization", adminToken)).andExpect(status().isNotFound());
@@ -43,11 +43,11 @@ class AparienciaTiendaInterruptorApagadoTest extends BaseIntegrationTest {
     }
 
     @Test
-    @DisplayName("Los datos públicos de la tienda no traen ninguno de los tres campos, aunque estén guardados")
+    @DisplayName("Los datos públicos de la tienda no traen la apariencia, aunque esté guardada")
     void publicoSinCampos() {
         Empresa e = new Empresa();
         e.setId(-1L);
-        e.setTemaTienda("oceano");
-        assertThat(infoMapper.info(e)).doesNotContainKeys("temaId", "fondoUrl", "fondoModo");
+        e.setTemaTienda("cafeteria");
+        assertThat(infoMapper.info(e)).doesNotContainKeys("apariencia", "temaId", "fondoUrl", "fondoModo");
     }
 }

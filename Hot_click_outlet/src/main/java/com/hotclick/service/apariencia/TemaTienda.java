@@ -6,22 +6,19 @@ import java.util.Locale;
 /**
  * Lista blanca de la apariencia de la tienda pública. Es el ÚNICO lugar del backend que hay que tocar para agregar un
  * tema: sumá su id a {@link #IDS} (minúsculas, números y guiones, hasta 40 caracteres) con el mismo id que dibuja el
- * frontend. No borres un id ya publicado: los negocios que lo eligieron lo tienen guardado.
+ * frontend ({@code features/temasTienda/temas.ts}). No borres un id ya publicado: los negocios que lo eligieron lo tienen guardado.
  */
 public final class TemaTienda {
 
     public static final List<String> IDS = List.of(
-        // Los 8 estilos que la tienda ya dibujaba (EstiloTienda)
-        "panaderia", "cafe", "casero", "moda", "casa", "mano", "tecnologia", "natural",
-        // Temas nuevos
-        "clasico", "minimalista", "elegante", "nocturno", "oceano", "playa",
-        "bosque", "montana", "atardecer", "tropical", "floral", "pastel",
-        "vibrante", "retro", "urbano", "industrial", "infantil", "mascotas",
-        "deportivo", "belleza", "gourmet", "festivo");
+        "cafeteria", "panaderia", "pasarela", "calle", "circuito", "cancha", "telar",
+        "tocador", "patitas", "joyero", "combo", "estante", "taller", "invernadero",
+        "juguetes", "soda", "heladeria", "cava", "feria", "sala", "nube",
+        "vinilo", "galeria", "motor", "cuaderno", "sendero", "fiesta", "calma");
 
     public static final String MODO_POR_DEFECTO = "cubrir";
-    /** Cómo se acomoda la imagen: llena el espacio, se ve entera, o se repite. */
-    public static final List<String> MODOS_FONDO = List.of(MODO_POR_DEFECTO, "ajustar", "mosaico");
+    /** Cómo se acomoda la imagen: llena el espacio o se repite. */
+    public static final List<String> MODOS_FONDO = List.of(MODO_POR_DEFECTO, "mosaico");
 
     static final String MSG_TEMA = "El tema de la tienda no es válido. Elegí uno de la lista o dejalo vacío.";
     static final String MSG_MODO = "La forma de mostrar el fondo no es válida. Elegí una de la lista.";

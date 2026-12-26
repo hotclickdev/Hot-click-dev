@@ -60,12 +60,13 @@ public class EmpresaAparienciaController {
         return ResponseEntity.ok(ResponseDTO.success("Apariencia guardada", service.actualizar(empresaId, body)));
     }
 
+    /** Solo sube la imagen y devuelve {@code fondoUrl}; la tienda cambia cuando el dueño la guarda con el PUT. */
     @PostMapping("/fondo")
     public ResponseEntity<ResponseDTO> subirFondo(@RequestParam("file") MultipartFile file) throws IOException {
         Long empresaId = companyScope.getCurrentEmpresaIdOrOwn();
         if (empresaId == null) return sinEmpresa();
         if (!propietarioGuard.puedeGestionarEmpresa(empresaId)) return soloPropietario();
-        return ResponseEntity.ok(ResponseDTO.success("Fondo guardado", service.subirFondo(empresaId, file)));
+        return ResponseEntity.ok(ResponseDTO.success("Fondo subido", service.subirFondo(empresaId, file)));
     }
 
     @DeleteMapping("/fondo")
