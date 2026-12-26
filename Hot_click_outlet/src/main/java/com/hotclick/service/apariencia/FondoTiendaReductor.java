@@ -60,7 +60,17 @@ final class FondoTiendaReductor {
         return new Reducido(out.toByteArray(), "fondo." + formato, "png".equals(formato) ? "image/png" : "image/jpeg");
     }
 
-    private record Reducido(byte[] bytes, String nombre, String tipo) implements MultipartFile {
+    private static final class Reducido implements MultipartFile {
+        private final byte[] bytes;
+        private final String nombre;
+        private final String tipo;
+
+        Reducido(byte[] bytes, String nombre, String tipo) {
+            this.bytes = bytes;
+            this.nombre = nombre;
+            this.tipo = tipo;
+        }
+
         @Override public String getName() { return "file"; }
         @Override public String getOriginalFilename() { return nombre; }
         @Override public String getContentType() { return tipo; }
