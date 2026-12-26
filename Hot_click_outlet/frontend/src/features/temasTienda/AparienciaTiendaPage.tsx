@@ -12,17 +12,30 @@ import useAuthStore from '@/store/authStore'
 import { confirmarAntesDeSubir } from '@/utils/avisoDesnudez/confirmarFoto'
 import { formatPrice } from '@/utils/format'
 import { textoPrecioProducto } from '@/utils/precioProducto'
+import type { Producto } from '@/types/producto'
+import type { EmpresaTiendaPublica } from '@/types/tienda'
 import MiniaturaTema, { type NegocioMuestra, type ProductoMuestra } from './MiniaturaTema'
+import PlantillasTienda from './PlantillasTienda'
 import { TEMAS_PERFIL } from './temas'
+import VistaPreviaTienda from './VistaPreviaTienda'
 
 const PRODUCTOS_MUESTRA = 3
+/** Productos reales que se piden para la vista previa; si hay menos de `PRODUCTOS_VISTA_MIN` se completa con ejemplos. */
+const PRODUCTOS_VISTA = 6
+const PRODUCTOS_VISTA_MIN = 4
 const BOTON_SECUNDARIO = 'min-h-11 rounded-[12px] border border-hc-border bg-hc-surface px-4 text-sm font-semibold text-hc-text disabled:opacity-40'
 
-type DatosMuestra = Omit<NegocioMuestra, 'productos'> & { productos: ProductoMuestra[] }
+type DatosMuestra = Omit<NegocioMuestra, 'productos'> & {
+  productos: ProductoMuestra[]
+  /** Los mismos productos, completos, para la vista previa de la tienda. */
+  catalogo: Producto[]
+  descripcion?: string
+  zonaEnvio?: string | null
+}
 
 /** Datos reales del negocio para las miniaturas. Si el catálogo falla, quedan los productos de ejemplo. */
 async function cargarMuestra(): Promise<DatosMuestra> {
-  const [perfil, catalogo] = await Promise.allSettled([empresaService.getPerfil(), productService.adminGetAll(0, PRODUCTOS_MUESTRA)])
+  const [perfil, catalogo] = await Promise.allSettled([empresaService.getPerfil(), productService.adminGetAll(0, PRODUCTOS_VISTA)])
   const empresa = perfil.status === 'fulfilled' ? unwrapEmpresa(perfil.value.data) : null
   const data = catalogo.status === 'fulfilled' ? catalogo.value.data : []
   const lista = Array.isArray(data) ? data : data.content
@@ -32,6 +45,9 @@ async function cargarMuestra(): Promise<DatosMuestra> {
     logoUrl: empresa?.logoUrl,
     portadaUrl: empresa?.ogImagenUrl,
     categoria: empresa?.categoriaNegocio,
+    descripcion: empresa?.descripcion,
+    zonaEnvio: empresa?.zonaEnvio,
+    catalogo: lista.slice(0, PRODUCTOS_VISTA),
     productos: lista.slice(0, PRODUCTOS_MUESTRA).map((p) => ({
       id: String(p.id), nombre: p.nombre ?? '', precio: textoPrecioProducto(p), imagenUrl: p.imagenUrl,
     })),
@@ -48,7 +64,7 @@ export default function AparienciaTiendaPage() {
 
   return (
     <main className="px-5 pb-32 pt-8 md:px-12 md:pt-12">
-      <div className="md:max-w-[1120px]">
+      <div className="md:max-w-[1120px] xl:max-w-[1360px]">
         <h1 className="font-display text-[22px] font-bold text-hc-text md:text-[28px]">{t('aparienciaTienda.titulo')}</h1>
         <p className="mt-0.5 text-sm text-hc-muted">{t('aparienciaTienda.subtitulo')}</p>
         {(guardada.isLoading || muestra.isLoading) && <p role="status" className="mt-6 text-sm text-hc-muted">{t('aparienciaTienda.cargando')}</p>}
@@ -73,6 +89,7 @@ function Editor({ inicial, muestra, claveCache }: { inicial: AparienciaTienda; m
   const [guardada, setGuardada] = useState(inicial)
   const [elegida, setElegida] = useState(inicial)
   const negocio = useNegocioMuestra(muestra)
+  const { empresaVista, productosVista } = useDatosVista(muestra, negocio.nombre)
   const hayCambios = JSON.stringify(guardada) !== JSON.stringify(elegida)
 
   const guardar = useMutation({
@@ -92,28 +109,41 @@ function Editor({ inicial, muestra, claveCache }: { inicial: AparienciaTienda; m
 
   const elegirTema = (temaId: string | null) => setElegida((prev) => ({ ...prev, temaId }))
 
+  const alAplicarPlantilla = (siguiente: AparienciaTienda) => setElegida((prev) => ({ ...siguiente, fondoRechazado: prev.fondoRechazado }))
+
   return (
     <>
-      <FondoTienda apariencia={elegida} onCambiar={cambiarElegida} />
+      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_520px] xl:items-start">
+        <div className="flex min-w-0 flex-col gap-6 xl:col-start-1 xl:row-start-1">
+          <PlantillasTienda apariencia={elegida} categoria={muestra?.categoria} onAplicar={alAplicarPlantilla} />
+          <FondoTienda apariencia={elegida} onCambiar={cambiarElegida} />
+        </div>
 
-      <h2 className="mt-8 font-display text-[17px] font-bold text-hc-text">{t('aparienciaTienda.elegiTema')}</h2>
-      <p className="mt-0.5 text-sm text-hc-muted">{t('aparienciaTienda.cantidadTemas', { total: TEMAS_PERFIL.length })}</p>
-      <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 xl:grid-cols-4" data-testid="galeria-temas">
-        <Opcion nombre={t('aparienciaTienda.sinTema')} detalle={t('aparienciaTienda.sinTemaDetalle')} activa={elegida.temaId === null} onElegir={() => elegirTema(null)}>
-          <div className="flex aspect-[390/640] items-center justify-center bg-hc-surface-2 p-4 text-center text-sm text-hc-muted">{t('aparienciaTienda.sinTemaVista')}</div>
-        </Opcion>
-        {TEMAS_PERFIL.map((tema) => (
-          <Opcion
-            key={tema.id}
-            nombre={t(`aparienciaTienda.temas.${tema.id}.nombre`)}
-            detalle={t(`aparienciaTienda.temas.${tema.id}.para`)}
-            activa={elegida.temaId === tema.id}
-            onElegir={() => elegirTema(tema.id)}
-          >
-            <MiniaturaTema tema={tema} apariencia={elegida} negocio={negocio} />
-          </Opcion>
-        ))}
-      </ul>
+        <div className="min-w-0 xl:sticky xl:top-4 xl:col-start-2 xl:row-span-2 xl:row-start-1">
+          <VistaPreviaTienda apariencia={elegida} empresa={empresaVista} nombre={negocio.nombre} productos={productosVista} />
+        </div>
+
+        <div className="min-w-0 xl:col-start-1 xl:row-start-2">
+          <h2 className="font-display text-[17px] font-bold text-hc-text">{t('aparienciaTienda.elegiTema')}</h2>
+          <p className="mt-0.5 text-sm text-hc-muted">{t('aparienciaTienda.cantidadTemas', { total: TEMAS_PERFIL.length })}</p>
+          <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5" data-testid="galeria-temas">
+            <Opcion nombre={t('aparienciaTienda.sinTema')} detalle={t('aparienciaTienda.sinTemaDetalle')} activa={elegida.temaId === null} onElegir={() => elegirTema(null)}>
+              <div className="flex aspect-[390/640] items-center justify-center bg-hc-surface-2 p-4 text-center text-sm text-hc-muted">{t('aparienciaTienda.sinTemaVista')}</div>
+            </Opcion>
+            {TEMAS_PERFIL.map((tema) => (
+              <Opcion
+                key={tema.id}
+                nombre={t(`aparienciaTienda.temas.${tema.id}.nombre`)}
+                detalle={t(`aparienciaTienda.temas.${tema.id}.para`)}
+                activa={elegida.temaId === tema.id}
+                onElegir={() => elegirTema(tema.id)}
+              >
+                <MiniaturaTema tema={tema} apariencia={elegida} negocio={negocio} />
+              </Opcion>
+            ))}
+          </ul>
+        </div>
+      </div>
 
       <div className="sticky bottom-20 z-20 mt-6 flex items-center justify-end gap-3 rounded-[14px] border border-hc-border bg-hc-surface p-3 md:bottom-4">
         <p role="status" className="min-w-0 flex-1 text-sm text-hc-muted">{t(hayCambios ? 'aparienciaTienda.sinGuardar' : 'aparienciaTienda.alDia')}</p>
@@ -139,6 +169,28 @@ function useNegocioMuestra(muestra: DatosMuestra | null): NegocioMuestra {
     }
     return { ...muestra, nombre: muestra?.nombre || t('aparienciaTienda.negocioEjemplo'), productos }
   }, [muestra, t])
+}
+
+/** Datos del negocio con la forma de la tienda pública, para la vista previa. Faltan productos: se completan con ejemplos. */
+function useDatosVista(muestra: DatosMuestra | null, nombre: string): { empresaVista: EmpresaTiendaPublica; productosVista: Producto[] } {
+  const { t } = useTranslation()
+  return useMemo(() => {
+    const productosVista = [...(muestra?.catalogo ?? [])]
+    for (let n = productosVista.length; n < PRODUCTOS_VISTA_MIN; n++) {
+      const precio = 5000 * (n + 1)
+      productosVista.push({ id: -(n + 1), nombre: t('aparienciaTienda.productoEjemplo', { numero: n + 1 }), precio, precioVenta: precio, stock: 10 } as Producto)
+    }
+    const empresaVista: EmpresaTiendaPublica = {
+      nombreComercial: nombre,
+      tagline: muestra?.tagline,
+      logoUrl: muestra?.logoUrl,
+      ogImagenUrl: muestra?.portadaUrl,
+      categoriaNegocio: muestra?.categoria,
+      descripcion: muestra?.descripcion,
+      zonaEnvio: muestra?.zonaEnvio,
+    }
+    return { empresaVista, productosVista }
+  }, [muestra, nombre, t])
 }
 
 function Opcion({ nombre, detalle, activa, onElegir, children }: { nombre: string; detalle: string; activa: boolean; onElegir: () => void; children: ReactNode }) {
@@ -183,7 +235,7 @@ function FondoTienda({ apariencia, onCambiar }: { apariencia: AparienciaTienda; 
   }
 
   return (
-    <section aria-labelledby={idTitulo} className="mt-6 rounded-[14px] border border-hc-border bg-hc-surface p-4">
+    <section aria-labelledby={idTitulo} className="rounded-[14px] border border-hc-border bg-hc-surface p-4">
       <h2 id={idTitulo} className="font-display text-[17px] font-bold text-hc-text">{t('aparienciaTienda.fondo.titulo')}</h2>
       <p className="mt-0.5 text-sm text-hc-muted">{t(sinTema ? 'aparienciaTienda.fondo.necesitaTema' : 'aparienciaTienda.fondo.ayuda')}</p>
       <input
