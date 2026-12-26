@@ -5714,6 +5714,8 @@
   },
   "aparienciaTienda": {
     "titulo": "Your store’s look",
+    "editarDatosTienda": "Edit store details",
+    "verTiendaPublica": "View my public store",
     "subtitulo": "Choose how buyers see your store. Nothing changes until you save.",
     "cargando": "Loading your store’s look…",
     "errorCargar": "We couldn’t load your store’s look.",

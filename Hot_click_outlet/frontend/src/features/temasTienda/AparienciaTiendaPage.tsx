@@ -1,6 +1,7 @@
 import { useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { Link, useLocation } from 'react-router-dom'
 import { useToast } from '@/components/ui/Toast'
 import { mensajeErrorEmpresa, unwrapEmpresa } from '@/pages/admin/mi-empresa/miEmpresaHelpers'
 import { empresaService } from '@/services/empresaService'
@@ -42,6 +43,10 @@ async function cargarMuestra(): Promise<DatosMuestra> {
 export default function AparienciaTiendaPage() {
   const { t } = useTranslation()
   const empresaId = useAuthStore((s) => s.empresaId)
+  const empresaSlug = useAuthStore((s) => s.empresaSlug)
+  const { pathname } = useLocation()
+  // Panel donde vive esta pantalla (/pyme, /emprendedor, /negocio-plus): de ahí sale el acceso a la pantalla «Tienda».
+  const rutaTiendaPanel = `${pathname.replace(/\/apariencia\/?$/, '')}/tienda`
   const claveApariencia = ['apariencia-tienda', empresaId]
   const guardada = useQuery({ queryKey: claveApariencia, queryFn: aparienciaTiendaService.obtener, refetchOnWindowFocus: false })
   const muestra = useQuery({ queryKey: ['apariencia-tienda', 'muestra', empresaId], queryFn: cargarMuestra, refetchOnWindowFocus: false })
@@ -51,6 +56,14 @@ export default function AparienciaTiendaPage() {
       <div className="md:max-w-[1120px]">
         <h1 className="font-display text-[22px] font-bold text-hc-text md:text-[28px]">{t('aparienciaTienda.titulo')}</h1>
         <p className="mt-0.5 text-sm text-hc-muted">{t('aparienciaTienda.subtitulo')}</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Link to={rutaTiendaPanel} className={`${BOTON_SECUNDARIO} inline-flex items-center`}>{t('aparienciaTienda.editarDatosTienda')}</Link>
+          {empresaSlug && (
+            <a href={`/tienda/${encodeURIComponent(empresaSlug)}`} target="_blank" rel="noopener noreferrer" className={`${BOTON_SECUNDARIO} inline-flex items-center`}>
+              {t('aparienciaTienda.verTiendaPublica')}
+            </a>
+          )}
+        </div>
         {(guardada.isLoading || muestra.isLoading) && <p role="status" className="mt-6 text-sm text-hc-muted">{t('aparienciaTienda.cargando')}</p>}
         {guardada.isError && (
           <div role="alert" className="mt-6 flex flex-wrap items-center gap-3 text-sm text-hc-text">

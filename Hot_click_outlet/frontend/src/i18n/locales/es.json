@@ -5714,6 +5714,8 @@
   },
   "aparienciaTienda": {
     "titulo": "Apariencia de tu tienda",
+    "editarDatosTienda": "Editar datos de la tienda",
+    "verTiendaPublica": "Ver mi tienda pública",
     "subtitulo": "Elegí cómo ven tu tienda los compradores. Nada cambia hasta que guardés.",
     "cargando": "Cargando la apariencia…",
     "errorCargar": "No se pudo cargar la apariencia de tu tienda.",

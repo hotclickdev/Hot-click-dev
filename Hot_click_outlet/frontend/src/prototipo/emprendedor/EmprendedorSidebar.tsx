@@ -30,12 +30,13 @@ function gruposNav(
   pendientesEncargos: number,
   etiquetaContenido: string,
   etiquetaEquipo: string,
+  etiquetaInicio = 'Inicio',
 ): readonly GrupoNav[] {
   return [
   {
     titulo: 'Operar',
     items: [
-      { to: RUTA_EMPRENDEDOR, etiqueta: 'Inicio', Icono: HomeIcon, end: true },
+      { to: RUTA_EMPRENDEDOR, etiqueta: etiquetaInicio, Icono: HomeIcon, end: true },
         { to: `${RUTA_EMPRENDEDOR}/pos`, etiqueta: 'Caja (POS)', Icono: ComputerDesktopIcon, end: true },
       { to: `${RUTA_EMPRENDEDOR}/pedidos`, etiqueta: 'Pedidos', Icono: ClipboardDocumentListIcon },
       {
@@ -87,8 +88,8 @@ export default function EmprendedorSidebar() {
   const etiquetaContenido = t('contenido.menu')
   const etiquetaEquipo = t('admin.vendedor.opciones.filas.equipo')
   const todos = useMemo(
-    () => gruposNav(pendientesEncargos, etiquetaContenido, etiquetaEquipo),
-    [pendientesEncargos, etiquetaContenido, etiquetaEquipo],
+    () => gruposNav(pendientesEncargos, etiquetaContenido, etiquetaEquipo, t('nav.inicio')),
+    [pendientesEncargos, etiquetaContenido, etiquetaEquipo, t],
   )
   const puedeRuta = usePuedeRutaEmprendedor()
   const grupos = todos
