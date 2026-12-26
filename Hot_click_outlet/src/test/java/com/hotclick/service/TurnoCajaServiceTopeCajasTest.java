@@ -130,6 +130,34 @@ class TurnoCajaServiceTopeCajasTest {
     }
 
     @Test
+    @DisplayName("orden de bloqueo: la empresa se bloquea ANTES de comprobar el turno del usuario")
+    void bloqueaEmpresaAntesDeComprobarTurno() {
+        planConCajas(2);
+        cajasAbiertas(0);
+
+        service.abrirTurno(USUARIO_ID, EMPRESA_ID, 0);
+
+        org.mockito.InOrder orden = org.mockito.Mockito.inOrder(empresaRepository, turnoCajaRepository);
+        orden.verify(empresaRepository).findByIdForUpdate(EMPRESA_ID);
+        orden.verify(turnoCajaRepository).findByUsuario_IdAndEstado(USUARIO_ID, "ABIERTO");
+        orden.verify(turnoCajaRepository).save(any());
+    }
+
+    @Test
+    @DisplayName("si el usuario ya tiene turno abierto se devuelve ese (idempotente) y no se crea otro")
+    void turnoExistente_devuelveElMismo() {
+        planConCajas(2);
+        TurnoCaja abierto = new TurnoCaja();
+        abierto.setEstado("ABIERTO");
+        when(turnoCajaRepository.findByUsuario_IdAndEstado(USUARIO_ID, "ABIERTO")).thenReturn(Optional.of(abierto));
+
+        TurnoCaja t = service.abrirTurno(USUARIO_ID, EMPRESA_ID, 0);
+
+        assertThat(t).isSameAs(abierto);
+        verify(turnoCajaRepository, never()).save(any());
+    }
+
+    @Test
     @DisplayName("la apertura bloquea la fila del negocio (dos aperturas a la vez no pasan el tope)")
     void bloqueaEmpresa() {
         planConCajas(1);
