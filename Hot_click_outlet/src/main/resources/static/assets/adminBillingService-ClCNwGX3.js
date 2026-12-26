@@ -1,1 +1,0 @@
-import{et as e}from"./arranque-Db5Au0Ki.js";var t={listar:(t=0,n=100)=>e.get(`/admin/billing/empresas`,{params:{page:t,size:n}}),detalle:t=>e.get(`/admin/billing/empresas/${t}`)};export{t};

@@ -1,1 +1,0 @@
-import{et as e}from"./arranque-BAr8ioMY.js";var t={getContribuyente:t=>e.get(`/hacienda/contribuyente/${t}`)};export{t};
