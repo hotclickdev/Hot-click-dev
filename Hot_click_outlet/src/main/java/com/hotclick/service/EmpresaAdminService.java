@@ -132,7 +132,11 @@ public class EmpresaAdminService {
             throw new IllegalArgumentException("Hay una sanción vigente. El catálogo sigue oculto.");
         }
         empresa.setVisibilidadPublica(visible);
+        // S-984-1: ocultar desde la plataforma bloquea al dueño; mostrar quita el bloqueo.
+        empresa.setOcultaPorPlataforma(!visible);
         empresaRepository.save(empresa);
+        auditoriaAdminRegistroService.registrarSiAdmin("EMPRESA_VISIBILIDAD", "EMPRESA", id, id,
+            visible ? "Visible en el catálogo" : "Oculta por la plataforma");
         return visible;
     }
 
@@ -263,6 +267,7 @@ public class EmpresaAdminService {
         m.put("planSaas", e.getPlanSaas());
         m.put("estadoEmpresa", e.getEstadoEmpresa());
         m.put("visibilidadPublica", Boolean.TRUE.equals(e.getVisibilidadPublica()));
+        m.put("ocultaPorPlataforma", e.isOcultaPorPlataforma());
         m.put("destacado", Boolean.TRUE.equals(e.getDestacado()));
         m.put("destacadoOrden", e.getDestacadoOrden());
         m.put("fechaRegistro", e.getFechaRegistro());

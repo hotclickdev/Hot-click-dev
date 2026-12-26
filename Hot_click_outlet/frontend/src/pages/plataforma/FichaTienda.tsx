@@ -17,7 +17,7 @@ import { ETIQUETA_DESTACADO, ETIQUETA_SIN_DESTACAR, PRECIO_DESTACADO, confirmaci
 import { aprobacionService } from '@/services/aprobacionService'
 import { cuentaAprobadaDe, esPendienteAprobacion, mensajeConfirmarAprobacion, puedeActivar } from './fichaAprobacion'
 import { Aviso, BOTON_AZUL, BOTON_PRIMARIO, BOTON_SECUNDARIO, CAMPO, Carga, Chip, FilaSalud, ListaSalud, Metrica, Resumen, Segmento, TARJETA, TITULO } from './piezas'
-import { estadoNegocio, textoPlan } from './textos'
+import { estadoCatalogo, estadoNegocio, textoPlan } from './textos'
 import { formatPrice } from '@/utils/format'
 
 function colones(valor: unknown): string {
@@ -103,6 +103,7 @@ function Cuenta({ id, fila, onCambio }: { id: string; fila: Fila; onCambio: () =
   const [ocupado, setOcupado] = useState(false)
   const plan = texto(fila.plan, texto(fila.planSaas, 'EMPRENDEDOR'))
   const visible = fila.visibilidadPublica === true
+  const catalogo = estadoCatalogo(fila)
   const destacado = fila.destacado === true
   const puedeDestacar = visible && texto(fila.estadoEmpresa).toUpperCase() === 'ACTIVO'
   const [confirmarDestacado, setConfirmarDestacado] = useState(false)
@@ -165,12 +166,22 @@ function Cuenta({ id, fila, onCambio }: { id: string; fila: Fila; onCambio: () =
       <div className={TARJETA}>
         <div className="flex items-start justify-between gap-2">
           <h2 className={TITULO}>Catálogo</h2>
-          <Chip tono={visible ? 'ok' : 'neutro'}>{visible ? 'Visible' : 'Oculto'}</Chip>
+          <Chip tono={catalogo.tono}>{catalogo.texto}</Chip>
         </div>
+        <p className="mt-1 text-sm text-hc-n-600">{catalogo.ayuda}</p>
         <button type="button" className={`${BOTON_SECUNDARIO} mt-3`} disabled={ocupado} onClick={() => void correr(
           () => adminService.setEmpresaVisibilidad(id, !visible),
           onCambio, setError, setOcupado, 'No se pudo cambiar la visibilidad.',
         )}>{visible ? 'Ocultar catálogo' : 'Mostrar catálogo'}</button>
+        {!visible && fila.ocultaPorPlataforma !== true && (
+          <>
+            <p className="mt-2 text-xs text-hc-n-600">Hoy el dueño puede volver a publicarla. Si querés mantenerla oculta, bloqueá la publicación.</p>
+            <button type="button" className={`${BOTON_SECUNDARIO} mt-2`} disabled={ocupado} onClick={() => void correr(
+              () => adminService.setEmpresaVisibilidad(id, false),
+              onCambio, setError, setOcupado, 'No se pudo bloquear la publicación.',
+            )}>Bloquear publicación</button>
+          </>
+        )}
       </div>
       <div className={TARJETA}>
         <div className="flex items-start justify-between gap-2">

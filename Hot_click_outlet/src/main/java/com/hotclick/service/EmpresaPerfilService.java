@@ -67,8 +67,9 @@ public class EmpresaPerfilService {
         perfil.put("fechaRechazo", e.getFechaRechazo());
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public Map<String, Object> updateFiscal(Long empresaId, Map<String, String> body, boolean puedeActivarProd) {
-        Empresa e = empresa(empresaId);
+        Empresa e = empresaBloqueada(empresaId);
         aplicarCamposFiscales(e, body, puedeActivarProd);
         String claveRaw = body.get("claveHacienda");
         if (claveRaw != null && !claveRaw.isBlank()) {
@@ -80,16 +81,20 @@ public class EmpresaPerfilService {
     }
 
     public void subirCertP12(Long empresaId, MultipartFile file) throws java.io.IOException {
+        // La subida a almacenamiento va FUERA de la transacción: no retiene una conexión del pool mientras dura la red.
         String path = supabaseStorageService.subirCertificado(file, empresaId);
         byte[] nuevo = file.getBytes();
-        empresaRepository.findById(empresaId).ifPresent(e -> {
-            e.setCertP12Path(path);
-            // Un PIN guardado solo sirve si abre el archivo nuevo; si no, se limpia y la UI lo pide otra vez.
-            if (e.getPinCertEnc() != null && !e.getPinCertEnc().isBlank() && !pinGuardadoAbre(e, path, nuevo)) {
-                e.setPinCertEnc(null);
-                log.info("[empresa/cert-p12] PIN anterior no corresponde al .p12 nuevo; se limpió empresa={}", empresaId);
-            }
-            empresaRepository.save(e);
+        enTransaccion(() -> {
+            empresaRepository.findByIdForUpdate(empresaId).ifPresent(e -> {
+                e.setCertP12Path(path);
+                // Un PIN guardado solo sirve si abre el archivo nuevo; si no, se limpia y la UI lo pide otra vez.
+                if (e.getPinCertEnc() != null && !e.getPinCertEnc().isBlank() && !pinGuardadoAbre(e, path, nuevo)) {
+                    e.setPinCertEnc(null);
+                    log.info("[empresa/cert-p12] PIN anterior no corresponde al .p12 nuevo; se limpió empresa={}", empresaId);
+                }
+                empresaRepository.save(e);
+            });
+            return null;
         });
         firmaDigitalService.invalidarCache(empresaId);
         log.info("[empresa/cert-p12] Cert subido empresa={}", empresaId);
@@ -112,22 +117,33 @@ public class EmpresaPerfilService {
     /** Guarda cifrado el PIN del .p12. La prueba decisiva es que abra el archivo de la empresa. Nunca se loguea ni se devuelve. */
     public Map<String, Object> guardarPinCert(Long empresaId, String pin) {
         validarFormatoPin(pin);
-        Empresa e = empresa(empresaId);
-        if (e.getCertP12Path() == null || e.getCertP12Path().isBlank()) {
+        // Primero el IO lento (leer el .p12) sin bloqueo; el bloqueo de fila solo cubre el guardado.
+        Empresa previa = empresa(empresaId);
+        String ruta = previa.getCertP12Path();
+        if (ruta == null || ruta.isBlank()) {
             throw new IllegalArgumentException(MSG_SIN_P12);
         }
-        byte[] p12 = supabaseStorageService.leerPrivado(e.getCertP12Path());
+        byte[] p12 = supabaseStorageService.leerPrivado(ruta);
         if (p12 == null || p12.length == 0) {
             throw new com.hotclick.service.hacienda.HaciendaConfiguracionException(
                 "No pudimos leer el certificado de firma. Volvé a subir el .p12.");
         }
         // cargar() borra el char[] y no repite el PIN en su mensaje.
-        FirmaDigitalService.cargar(e.getCertP12Path(), p12, pin.toCharArray());
+        FirmaDigitalService.cargar(ruta, p12, pin.toCharArray());
         String cifrado = encryptionService.encryptPin(pin);
         // Fail-closed: sin clave, encrypt devuelve el texto plano. Nunca se persiste eso.
         if (cifrado == null || !cifrado.startsWith("ENC:")) {
             throw new com.hotclick.service.hacienda.HaciendaConfiguracionException(
                 "No pudimos guardar el PIN de forma segura. Contacte a soporte.");
+        }
+        return enTransaccion(() -> guardarPinCifrado(empresaId, ruta, cifrado));
+    }
+
+    /** Guardado corto con la fila bloqueada. Si el .p12 cambió mientras tanto, el PIN ya no aplica. */
+    private Map<String, Object> guardarPinCifrado(Long empresaId, String ruta, String cifrado) {
+        Empresa e = empresaBloqueada(empresaId);
+        if (!java.util.Objects.equals(ruta, e.getCertP12Path())) {
+            throw new IllegalArgumentException("El certificado cambió mientras guardábamos el PIN. Intentá de nuevo.");
         }
         e.setPinCertEnc(cifrado);
         empresaRepository.save(e);
@@ -158,8 +174,9 @@ public class EmpresaPerfilService {
         throw new IllegalArgumentException(MSG_WHATSAPP);
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public Map<String, Object> update(Long empresaId, Map<String, String> body) {
-        Empresa e = empresa(empresaId);
+        Empresa e = empresaBloqueada(empresaId);
         String nombreAntes = e.getNombreComercial();
         if (body.containsKey("nombreComercial")) e.setNombreComercial(body.get("nombreComercial"));
         if (body.containsKey("descripcion")) e.setDescripcion(body.get("descripcion"));
@@ -193,6 +210,9 @@ public class EmpresaPerfilService {
         return toSafeMap(e);
     }
 
+    static final String MSG_OCULTA_PLATAFORMA =
+        "HotClick ocultó esta tienda del catálogo. Escribinos a soporte para volver a publicarla.";
+
     @CacheEvict(value = {"marcas-publicas", "categorias", "categorias-publicas"}, allEntries = true)
     @org.springframework.transaction.annotation.Transactional
     public Map<String, Object> toggleVisibilidad(Long empresaId, Object val) {
@@ -206,6 +226,8 @@ public class EmpresaPerfilService {
         if (visible && sancionRepo.existsByEmpresaIdAndActivaTrue(empresaId)) {
             throw new IllegalArgumentException("Hay una sanción vigente. El catálogo sigue oculto.");
         }
+        // S-984-1: si la ocultó un administrador, solo la plataforma la vuelve a mostrar.
+        if (visible && e.isOcultaPorPlataforma()) throw new IllegalArgumentException(MSG_OCULTA_PLATAFORMA);
         e.setVisibilidadPublica(visible);
         empresaRepository.save(e);
         Map<String, Object> data = new LinkedHashMap<>();
@@ -241,10 +263,13 @@ public class EmpresaPerfilService {
 
     private String guardarImagen(Long empresaId, MultipartFile file, boolean logo) throws java.io.IOException {
         String url = imageModerationService.subirPublica(file, "Empredimientos", logo ? "LOGO_EMPRESA" : "PORTADA");
-        empresaRepository.findById(empresaId).ifPresent(emp -> {
-            if (logo) emp.setLogoUrl(url);
-            else emp.setOgImagenUrl(url);
-            empresaRepository.save(emp);
+        enTransaccion(() -> {
+            empresaRepository.findByIdForUpdate(empresaId).ifPresent(emp -> {
+                if (logo) emp.setLogoUrl(url);
+                else emp.setOgImagenUrl(url);
+                empresaRepository.save(emp);
+            });
+            return null;
         });
         log.info("[empresa/imagen] {} subida para empresa {}: {}", logo ? "Logo" : "Portada", empresaId, url);
         return url;
@@ -299,6 +324,20 @@ public class EmpresaPerfilService {
         setter.accept(v);
     }
 
+    @Autowired(required = false) private org.springframework.transaction.PlatformTransactionManager txManager;
+
+    /** Transacción corta alrededor del guardado con bloqueo (el IO lento queda fuera). Sin gestor (tests unitarios) corre directo. */
+    private <T> T enTransaccion(java.util.function.Supplier<T> accion) {
+        if (txManager == null) return accion.get();
+        return new org.springframework.transaction.support.TransactionTemplate(txManager).execute(st -> accion.get());
+    }
+
+    /** H-1 (S-984): lectura con bloqueo de fila para que un guardado no pise visibilidad ni la marca de la plataforma. */
+    private Empresa empresaBloqueada(Long empresaId) {
+        return empresaRepository.findByIdForUpdate(empresaId)
+            .orElseThrow(() -> new RecursoNoEncontradoException("Empresa no encontrada"));
+    }
+
     private Empresa empresa(Long empresaId) {
         return empresaRepository.findById(empresaId)
             .orElseThrow(() -> new RecursoNoEncontradoException("Empresa no encontrada"));
@@ -338,6 +377,7 @@ public class EmpresaPerfilService {
         m.put("tagline", e.getTagline());
         m.put("footerTexto", e.getFooterTexto());
         m.put("visibilidadPublica", Boolean.TRUE.equals(e.getVisibilidadPublica()));
+        m.put("ocultaPorPlataforma", e.isOcultaPorPlataforma());
         m.put("estadoEmpresa", e.getEstadoEmpresa());
         m.put("cedulaJuridica", e.getCedulaJuridica());
         m.put("tipoCedula", e.getTipoCedula());

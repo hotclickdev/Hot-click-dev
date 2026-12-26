@@ -2034,6 +2034,8 @@
       "suspendida": "Your account is suspended",
       "desactivada": "Your account is deactivated",
       "apagadaTexto": "HotClick turned off this business account. You cannot publish the store from here.",
+      "ocultaPlataformaTitulo": "HotClick hid your store from the catalog",
+      "ocultaPlataformaTexto": "Shoppers cannot see it and you cannot publish it again from here. Write to us so we can review it.",
       "pausadaTitulo": "Your store is paused in the catalog",
       "pausadaTexto": "— buyers cannot see it. Publish it from"
     },

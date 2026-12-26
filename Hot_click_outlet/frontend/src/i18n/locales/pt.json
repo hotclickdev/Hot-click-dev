@@ -2034,6 +2034,8 @@
       "suspendida": "Sua conta está suspensa",
       "desactivada": "Sua conta está desativada",
       "apagadaTexto": "A HotClick desativou a conta deste negócio. Você não pode publicar a loja por aqui.",
+      "ocultaPlataformaTitulo": "A HotClick ocultou sua loja do catálogo",
+      "ocultaPlataformaTexto": "Os compradores não a veem e você não pode publicá-la de novo por aqui. Escreva para nós para revisarmos.",
       "pausadaTitulo": "Sua loja está pausada no catálogo",
       "pausadaTexto": "— os compradores não a veem. Publique-a em"
     },
