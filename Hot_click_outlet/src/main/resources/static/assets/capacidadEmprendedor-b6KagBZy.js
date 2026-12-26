@@ -1,1 +1,0 @@
-import{Mn as e,vn as t}from"./arranque-haPcchdb.js";import{r as n,t as r}from"./capacidades-DmfSVR1P.js";function i(e){return r((e.startsWith(`/emprendedor`)?e.slice(t.length):e).replace(/^\/opciones\//,`/`))}function a(){let t=e(e=>e.capacidades);return e=>n(t,i(e))}export{a as t};
