@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-dAV-fm93.js";function t(){return e()}export{t};

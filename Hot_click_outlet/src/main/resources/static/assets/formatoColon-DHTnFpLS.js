@@ -1,0 +1,1 @@
+import{ar as e}from"./arranque-D2uCNPMR.js";function t(t){return e(Math.round(t??0))}export{t};

@@ -1,0 +1,1 @@
+import{Kn as e}from"./arranque-D2uCNPMR.js";function t(t,n){return t?!0:(n(e),!1)}export{t};
