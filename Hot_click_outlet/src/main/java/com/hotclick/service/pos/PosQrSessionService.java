@@ -390,6 +390,7 @@ public class PosQrSessionService {
             throw new IllegalStateException("No se pudo cancelar el pago con tarjeta en ONVO; reintentá en unos segundos.");
         }
         sesion.setEstado(PosQrSesion.ESTADO_CANCELADO);
+        sesion.limpiarReceptorFactura();
         posQrRepo.save(sesion);
         // N-041: cancelar devuelve el stock reservado ya, una sola vez (la marca atómica evita doble liberación con el barrido).
         if (sesion.isStockReservado() && stockReserva != null) {
@@ -417,6 +418,7 @@ public class PosQrSessionService {
                 throw new NoSuchElementException("El QR ha expirado");
             }
             sesion.setEstado(PosQrSesion.ESTADO_EXPIRADO);
+            sesion.limpiarReceptorFactura();
             posQrRepo.save(sesion);
             throw new NoSuchElementException("El QR ha expirado");
         }

@@ -264,6 +264,7 @@ public class PosQrPedidoFactory {
 
     private void marcarPagado(PosQrSesion sesion, Pedido saved) {
         sesion.setEstado("PAGADO");
+        sesion.limpiarReceptorFactura(); // ya quedó copiado al pedido
         sesion.setFechaPago(LocalDateTime.now(Constants.ZONA_CR));
         sesion.setPedidoId(saved.getId());
         posQrRepo.save(sesion);

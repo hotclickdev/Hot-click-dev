@@ -26,7 +26,7 @@ class FacturacionReceptorPosTest {
         Pedido p = new Pedido();
         p.setReceptorFactura("04", "2100123456", "Taller de Prueba", "taller@example.test");
         ComprobanteFiscal cf = new ComprobanteFiscal();
-        FacturacionEmisionSupport.copiarReceptor(cf, p, usuario());
+        assertThat(FacturacionEmisionSupport.copiarReceptorDePedido(cf, p)).isTrue();
         assertThat(cf.getReceptorTipo()).isEqualTo("04"); // por largo (10) habría salido «02»
         assertThat(cf.getReceptorCedula()).isEqualTo("2100123456");
         assertThat(cf.getReceptorNombre()).isEqualTo("Taller de Prueba");
@@ -46,12 +46,10 @@ class FacturacionReceptorPosTest {
     @Test
     @DisplayName("Cliente CRM con identificación interna: la factura sale con el receptor capturado")
     void identificacionInternaDelClienteNoImporta() {
-        Usuario crm = usuario();
-        crm.setIdentificacion("CL2abc123456789012");
         Pedido p = new Pedido();
         p.setReceptorFactura("01", "111111111", "Cliente de Prueba", "prueba@example.com");
         ComprobanteFiscal cf = new ComprobanteFiscal();
-        FacturacionEmisionSupport.copiarReceptor(cf, p, crm);
+        assertThat(FacturacionEmisionSupport.copiarReceptorDePedido(cf, p)).isTrue();
         assertThat(cf.getReceptorCedula()).isEqualTo("111111111");
         assertThat(cf.getReceptorTipo()).isEqualTo("01");
     }
@@ -64,12 +62,9 @@ class FacturacionReceptorPosTest {
         assertThat(FacturacionEmisionSupport.copiarReceptorDePedido(cf, null)).isFalse();
         assertThat(cf.getReceptorCedula()).isNull();
 
-        FacturacionEmisionSupport.copiarReceptor(cf, new Pedido(), usuario());
+        FacturacionEmisionSupport.copiarReceptor(cf, usuario());
         assertThat(cf.getReceptorCedula()).isEqualTo("112340567");
         assertThat(cf.getReceptorTipo()).isEqualTo("01");
 
-        ComprobanteFiscal sinNada = new ComprobanteFiscal();
-        FacturacionEmisionSupport.copiarReceptor(sinNada, new Pedido(), null);
-        assertThat(sinNada.getReceptorCedula()).isNull();
     }
 }

@@ -65,6 +65,16 @@ class ReceptorFacturaTest {
         assertThat(ReceptorFactura.validar("fisica", "111111111", "  Ana   Mora  ", CORREO).nombre()).isEqualTo("Ana Mora");
     }
 
+    @Test
+    void nombreRechazaCaracteresNoAdmitidosPorXml() {
+        for (String malo : new String[] {"Ana\uD800Mora", "Ana\uDC00", "Ana\uFFFEMora", "Ana\uFFFF", "Ana\u0008Mora", "Ana\u0085Mora"}) {
+            assertThatThrownBy(() -> ReceptorFactura.validar("fisica", "111111111", malo, CORREO))
+                .hasMessage(ReceptorFactura.MSG_NOMBRE);
+        }
+        // Pareja de sustitutos válida (emoji) y tildes siguen admitidos.
+        assertThat(ReceptorFactura.validar("fisica", "111111111", "Caf\u00e9 \uD83D\uDE00 Mora", CORREO).nombre()).contains("Caf");
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"", "sin-arroba", "a@b", "a b@example.com", "a@@example.com", "<x>@example.com"})
     void correoInvalido(String correo) {

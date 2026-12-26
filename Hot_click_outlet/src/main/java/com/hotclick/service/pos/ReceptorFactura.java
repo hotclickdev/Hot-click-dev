@@ -45,7 +45,7 @@ public record ReceptorFactura(String tipo, String identificacion, String nombre,
         if (!identificacionValida(tipo, id)) throw new IllegalArgumentException(MSG_IDENTIFICACION);
 
         String nom = nombre == null ? "" : nombre.trim().replaceAll("\\s+", " ");
-        if (nom.isEmpty() || nom.length() > MAX_NOMBRE || CONTROL.matcher(nom).find()) {
+        if (nom.isEmpty() || nom.length() > MAX_NOMBRE || CONTROL.matcher(nom).find() || tieneCaracterInvalidoXml(nom)) {
             throw new IllegalArgumentException(MSG_NOMBRE);
         }
 
@@ -71,6 +71,14 @@ public record ReceptorFactura(String tipo, String identificacion, String nombre,
 
     private static String texto(Object o) {
         return o instanceof String s ? s : null;
+    }
+
+    /** Caracteres que XML 1.0 no admite: sustitutos sueltos, U+FFFE/U+FFFF y controles (rompen la firma del comprobante). */
+    static boolean tieneCaracterInvalidoXml(String texto) {
+        return texto.codePoints().anyMatch(cp ->
+            !(cp == 0x9 || cp == 0xA || cp == 0xD
+                || (cp >= 0x20 && cp <= 0x7E) || (cp >= 0xA0 && cp <= 0xD7FF) || (cp >= 0xE000 && cp <= 0xFFFD)
+                || (cp >= 0x10000 && cp <= 0x10FFFF)));
     }
 
     static String normalizarIdentificacion(String tipo, String valor) {

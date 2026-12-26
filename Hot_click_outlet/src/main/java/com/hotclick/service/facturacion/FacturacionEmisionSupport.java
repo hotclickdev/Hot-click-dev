@@ -229,11 +229,6 @@ public class FacturacionEmisionSupport {
         return true;
     }
 
-    /** Receptor del pedido si lo tiene; si no, el del usuario (comportamiento de siempre). */
-    static void copiarReceptor(ComprobanteFiscal cf, Pedido pedido, Usuario usuario) {
-        if (!copiarReceptorDePedido(cf, pedido)) copiarReceptor(cf, usuario);
-    }
-
     static void copiarReceptor(ComprobanteFiscal cf, Usuario usuario) {
         if (usuario == null) return;
         String cedula = com.hotclick.utils.CedulaCr.realONulo(usuario.getIdentificacion());

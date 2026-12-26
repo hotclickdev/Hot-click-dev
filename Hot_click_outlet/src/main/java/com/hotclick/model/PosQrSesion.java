@@ -165,6 +165,11 @@ public class PosQrSesion {
         this.receptorFacturaCorreo = correo;
     }
 
+    /** Minimización (Ley 8968): los datos del receptor se borran al pagar (ya están en el pedido), expirar o cancelar. */
+    public void limpiarReceptorFactura() {
+        setReceptorFactura(null, null, null, null);
+    }
+
     public boolean isFacturaElectronica() { return facturaElectronica; }
     public void setFacturaElectronica(boolean v) { this.facturaElectronica = v; }
     public Integer getMontoImpuesto() { return montoImpuesto != null ? montoImpuesto : 0; }
