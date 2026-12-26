@@ -381,15 +381,60 @@ public class ImageModerationService {
      */
     public boolean esImagenDeContenidoDe(String url, Long empresaId) {
         if (url == null || empresaId == null) return false;
-        ImagenModerada fila = null;
-        if (url.startsWith(RUTA_PUBLICA)) {
-            fila = repo.findByUuid(url.substring(RUTA_PUBLICA.length()).toLowerCase(Locale.ROOT)).orElse(null);
-        } else {
-            String clave = storage.claveDeUrlPublica(url);
-            if (clave != null) fila = repo.findFirstByClavePublicaOrderByIdDesc(clave).orElse(null);
-        }
-        return fila != null && ORIGEN_CONTENIDO.equals(fila.getOrigen()) && empresaId.equals(fila.getEmpresaId())
-            && !ImagenModerada.RECHAZADA.equals(fila.getEstado());
+        return filaDeUrl(url).filter(f -> usablePor(f, empresaId, ORIGEN_CONTENIDO)).isPresent();
+    }
+
+    /**
+     * True si {@code url} es, tal cual, la de una imagen que ESTE negocio subió con ese {@code origen} y que no fue
+     * rechazada. Una URL externa, de otro negocio, de otro origen o con texto agregado (p. ej. {@code ?x=1}) da false.
+     * En modo {@code off} no hay registro: vale solo si está en {@code carpetaPropia}, que lleva el id del negocio y
+     * donde el nombre del archivo siempre lo pone el servidor.
+     */
+    public boolean esImagenPropia(String url, Long empresaId, String origen, String carpetaPropia) {
+        if (url == null || empresaId == null || origen == null) return false;
+        Optional<ImagenModerada> fila = filaDeUrl(url);
+        if (fila.isEmpty()) return MODO_OFF.equals(modoEfectivo(origen)) && estaEnCarpeta(url, carpetaPropia);
+        return usablePor(fila.get(), empresaId, origen)
+            && (esUrlEnRevision(url) || url.equals(fila.get().getUrlPublica()));
+    }
+
+    private boolean estaEnCarpeta(String url, String carpeta) {
+        String clave = storage.claveDeUrlPublica(url);
+        return clave != null && carpeta != null && clave.startsWith(carpeta + "/") && !clave.contains("..")
+            && url.equals(storage.prefijoUrlPublica() + "/" + clave);
+    }
+
+    /** URL que se puede mostrar al público; null si la imagen todavía espera a un administrador o fue rechazada en revisión. */
+    public String urlMostrable(String url) {
+        if (!esUrlEnRevision(url)) return url;
+        return filaDeUrl(url).filter(f -> ImagenModerada.APROBADA.equals(f.getEstado()))
+            .map(ImagenModerada::getUrlPublica).orElse(null);
+    }
+
+    /**
+     * Como {@link #urlMostrable}, y además null si la fila de la imagen (por URL de revisión o por URL directa del
+     * bucket) fue RECHAZADA: rechazar en la cola de imágenes retira la imagen de donde se use como fondo público.
+     */
+    public String urlMostrableSinRechazadas(String url) {
+        if (url == null) return null;
+        if (esUrlEnRevision(url)) return urlMostrable(url);
+        return filaDeUrl(url).filter(f -> ImagenModerada.RECHAZADA.equals(f.getEstado())).isPresent() ? null : url;
+    }
+
+    /** Estado de la fila del filtro para esa URL (de revisión o directa del bucket); vacío si no hay fila. */
+    public Optional<String> estadoDeUrl(String url) {
+        return url == null ? Optional.empty() : filaDeUrl(url).map(ImagenModerada::getEstado);
+    }
+
+    private static boolean usablePor(ImagenModerada f, Long empresaId, String origen) {
+        return origen.equals(f.getOrigen()) && empresaId.equals(f.getEmpresaId())
+            && !ImagenModerada.RECHAZADA.equals(f.getEstado());
+    }
+
+    private Optional<ImagenModerada> filaDeUrl(String url) {
+        if (esUrlEnRevision(url)) return repo.findByUuid(url.substring(RUTA_PUBLICA.length()).toLowerCase(Locale.ROOT));
+        String clave = storage.claveDeUrlPublica(url);
+        return clave == null ? Optional.empty() : repo.findFirstByClavePublicaOrderByIdDesc(clave);
     }
 
     private boolean filaUsable(ImagenModerada f) {

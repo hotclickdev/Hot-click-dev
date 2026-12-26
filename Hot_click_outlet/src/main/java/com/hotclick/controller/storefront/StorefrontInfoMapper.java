@@ -3,9 +3,11 @@ package com.hotclick.controller.storefront;
 import com.hotclick.model.Bodega;
 import com.hotclick.model.Empresa;
 import com.hotclick.repository.BodegaRepository;
+import com.hotclick.service.apariencia.AparienciaTiendaService;
 import com.hotclick.service.contacto.ContactoPublicoService;
 import com.hotclick.service.contacto.ContactoTextoFiltro;
 import com.hotclick.utils.Constants;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
@@ -17,10 +19,17 @@ public class StorefrontInfoMapper {
 
     private final BodegaRepository bodegaRepository;
     private final ContactoPublicoService contactoPublico;
+    private AparienciaTiendaService apariencia;
 
     public StorefrontInfoMapper(BodegaRepository bodegaRepository, ContactoPublicoService contactoPublico) {
         this.bodegaRepository = bodegaRepository;
         this.contactoPublico = contactoPublico;
+    }
+
+    /** Opcional (setter): sin el servicio, o con su interruptor apagado, la respuesta no cambia. */
+    @Autowired(required = false)
+    public void setApariencia(AparienciaTiendaService apariencia) {
+        this.apariencia = apariencia;
     }
 
     /**
@@ -52,6 +61,7 @@ public class StorefrontInfoMapper {
         m.put("facturaElectronica", Boolean.TRUE.equals(empresa.getInscritoHacienda()));
         m.put("contactoDirecto", contacto);
         m.put("retiro", retiroEnTienda(empresa));
+        if (apariencia != null && apariencia.habilitada()) m.put("apariencia", apariencia.publica(empresa));
         return m;
     }
 
