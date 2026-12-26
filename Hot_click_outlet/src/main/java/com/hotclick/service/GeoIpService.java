@@ -24,11 +24,12 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Verifica dos fuentes de riesgo en cada login exitoso:
  *
- *  1. ip-api.com  — geolocalización: detecta ISP/org de centros penitenciarios.
- *  2. AbuseIPDB   — reputación: score 0-100 basado en reportes de la comunidad.
+ *  1. Geolocalización — detecta ISP/org de centros penitenciarios. Apagada por defecto:
+ *     exige hotclick.geoip.enabled=true y una URL https en hotclick.geoip.url.
+ *  2. AbuseIPDB       — reputación: score 0-100. Solo con abuseipdb.api.key.
  *
- * Ambas llamadas corren en paralelo dentro de un Virtual Thread para no
- * bloquear el hilo del login. Resultados se cachean en memoria por IP.
+ * La IP nunca sale sin cifrar ni se escribe en los logs de esta clase. Las llamadas corren
+ * en un Virtual Thread para no bloquear el login. Resultados se cachean en memoria por IP.
  */
 @Service
 public class GeoIpService {
@@ -41,6 +42,13 @@ public class GeoIpService {
 
     @Value("${abuseipdb.api.key:}")
     private String abuseIpDbKey;
+
+    @Value("${hotclick.geoip.enabled:false}")
+    private boolean geoIpEnabled;
+
+    /** Plantilla https con {ip}; la respuesta debe traer status, country, regionName, city, isp y org. */
+    @Value("${hotclick.geoip.url:}")
+    private String geoIpUrl;
 
     public GeoIpService(SecurityDetectionService detectionService,
                         SecurityAuditService auditService,
@@ -55,8 +63,13 @@ public class GeoIpService {
     private final ConcurrentHashMap<String, Integer> abuseCache  = new ConcurrentHashMap<>();
 
     private final HttpClient http = HttpClient.newBuilder()
-        .connectTimeout(Duration.ofSeconds(5))
+        .connectTimeout(Duration.ofSeconds(2))
+        .followRedirects(HttpClient.Redirect.NEVER) // una redirección no puede llevar la IP a http
         .build();
+
+    private static final Duration TIMEOUT_CONSULTA = Duration.ofSeconds(3);
+    private static final String   MARCADOR_IP      = "{ip}";
+    private static final String   ESQUEMA_CIFRADO  = "https://";
 
     // Keywords en ISP/org que indican centros de privación de libertad
     private static final List<String> PRISON_KEYWORDS = List.of(
@@ -84,9 +97,10 @@ public class GeoIpService {
         "172.26.", "172.27.", "172.28.", "172.29.", "172.30.", "172.31."
     );
 
-    /** Lanza ambas verificaciones en paralelo. No bloquea el hilo del login. */
+    /** Lanza las verificaciones activas en paralelo. No bloquea el hilo del login. */
     public void checkAsync(String ip, Long userId, String email) {
         if (ip == null || isPrivate(ip)) return;
+        if (!geoIpActivo() && !abuseIpDbActivo()) return;
         Thread.ofVirtual().start(() -> {
             CompletableFuture<Void> geo   = CompletableFuture.runAsync(() -> checkGeoIp(ip, userId, email));
             CompletableFuture<Void> abuse = CompletableFuture.runAsync(() -> checkAbuseIpDb(ip, userId, email));
@@ -94,18 +108,29 @@ public class GeoIpService {
         });
     }
 
-    // ── Check 1: ip-api.com — geolocalización / prisión ──────────────────────
+    /** Encendida y con URL https: cualquier otro esquema equivale a apagada. */
+    private boolean geoIpActivo() {
+        return geoIpEnabled && geoIpUrl != null
+            && geoIpUrl.regionMatches(true, 0, ESQUEMA_CIFRADO, 0, ESQUEMA_CIFRADO.length())
+            && geoIpUrl.contains(MARCADOR_IP);
+    }
+
+    private boolean abuseIpDbActivo() {
+        return abuseIpDbKey != null && !abuseIpDbKey.isBlank();
+    }
+
+    // ── Check 1: geolocalización / prisión ───────────────────────────────────
 
     private void checkGeoIp(String ip, Long userId, String email) {
+        if (!geoIpActivo()) return;
         if (Boolean.FALSE.equals(prisonCache.get(ip))) return;
 
         try {
-            String url = "http://ip-api.com/json/" + ip
-                + "?fields=status,country,regionName,city,isp,org";
+            String url = geoIpUrl.replace(MARCADOR_IP, ip);
 
             HttpResponse<String> resp = http.send(
                 HttpRequest.newBuilder().uri(URI.create(url))
-                    .timeout(Duration.ofSeconds(7)).GET().build(),
+                    .timeout(TIMEOUT_CONSULTA).GET().build(),
                 HttpResponse.BodyHandlers.ofString()
             );
             if (resp.statusCode() != 200) return;
@@ -137,20 +162,21 @@ public class GeoIpService {
             auditService.logDetection(SecurityEventType.PRISON_IP_DETECTED,
                 SecurityEventSeverity.CRITICAL, ip, userId, details);
 
-            log.warn("[GEOIP] Prison IP ip={} isp={} org={} location={} userId={} email={}",
-                ip, isp, org, location, userId, CorreoEnmascarado.enmascarar(email));
+            log.warn("[GEOIP] Posible centro penitenciario isp={} org={} userId={} email={}",
+                isp, org, userId, CorreoEnmascarado.enmascarar(email));
 
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (Exception e) {
-            log.debug("[GEOIP] ip-api check failed for {}: {}", ip, e.getMessage());
+            // Solo la clase: el mensaje puede traer la URL con la IP
+            log.debug("[GEOIP] Consulta fallida: {}", e.getClass().getSimpleName());
         }
     }
 
     // ── Check 2: AbuseIPDB — reputación de la IP ─────────────────────────────
 
     private void checkAbuseIpDb(String ip, Long userId, String email) {
-        if (abuseIpDbKey == null || abuseIpDbKey.isBlank()) return;
+        if (!abuseIpDbActivo()) return;
 
         // Si el score ya está cacheado y es bajo, no repetir
         Integer cached = abuseCache.get(ip);
@@ -164,11 +190,11 @@ public class GeoIpService {
                 HttpRequest.newBuilder().uri(URI.create(url))
                     .header("Key", abuseIpDbKey)
                     .header("Accept", "application/json")
-                    .timeout(Duration.ofSeconds(7)).GET().build(),
+                    .timeout(TIMEOUT_CONSULTA).GET().build(),
                 HttpResponse.BodyHandlers.ofString()
             );
             if (resp.statusCode() != 200) {
-                log.debug("[ABUSEIPDB] HTTP {} for {}", resp.statusCode(), ip);
+                log.debug("[ABUSEIPDB] HTTP {}", resp.statusCode());
                 return;
             }
 
@@ -200,13 +226,13 @@ public class GeoIpService {
             auditService.logDetection(SecurityEventType.ABUSIVE_IP_DETECTED,
                 sev, ip, userId, details);
 
-            log.warn("[ABUSEIPDB] Abusive IP ip={} score={} isp={} userId={} email={}",
-                ip, score, isp, userId, CorreoEnmascarado.enmascarar(email));
+            log.warn("[ABUSEIPDB] Abusive IP score={} isp={} userId={} email={}",
+                score, isp, userId, CorreoEnmascarado.enmascarar(email));
 
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (Exception e) {
-            log.debug("[ABUSEIPDB] Check failed for {}: {}", ip, e.getMessage());
+            log.debug("[ABUSEIPDB] Consulta fallida: {}", e.getClass().getSimpleName());
         }
     }
 

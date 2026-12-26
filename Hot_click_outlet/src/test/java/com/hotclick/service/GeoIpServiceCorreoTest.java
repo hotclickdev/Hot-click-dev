@@ -36,6 +36,8 @@ class GeoIpServiceCorreoTest {
         when(resp.body()).thenReturn("{\"status\":\"success\",\"country\":\"CR\",\"regionName\":\"SJ\",\"city\":\"SJ\",\"isp\":\"Centro Penitenciario\",\"org\":\"Sistema Penitenciario\"}");
         when(http.send(any(), any(HttpResponse.BodyHandler.class))).thenReturn(resp);
         ReflectionTestUtils.setField(geo, "http", http);
+        ReflectionTestUtils.setField(geo, "geoIpEnabled", true);
+        ReflectionTestUtils.setField(geo, "geoIpUrl", "https://geo.example/{ip}");
 
         ListAppender<ILoggingEvent> app = new ListAppender<>();
         app.start();
