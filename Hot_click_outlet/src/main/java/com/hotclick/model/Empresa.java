@@ -79,6 +79,17 @@ public class Empresa {
     @Column(name = "estilo_tienda", length = 30)
     private String estiloTienda;
 
+    /** V308: tema visual de la tienda pública (lista cerrada en {@code TemaTienda}). NULL = sin tema propio. */
+    @Column(name = "tema_tienda", length = 40)
+    private String temaTienda;
+
+    /** V308: imagen de fondo de la tienda; siempre un archivo que subió este negocio. NULL = sin fondo. */
+    @Column(name = "fondo_tienda_url", length = 500)
+    private String fondoTiendaUrl;
+
+    @Column(name = "fondo_tienda_modo", nullable = false, length = 12, columnDefinition = "varchar(12) default 'cubrir'")
+    private String fondoTiendaModo = "cubrir";
+
     @Column(name = "instagram", length = 100)
     private String instagram;
 
@@ -425,6 +436,17 @@ public class Empresa {
 
     public String getEstiloTienda() { return estiloTienda; }
     public void setEstiloTienda(String estiloTienda) { this.estiloTienda = estiloTienda; }
+
+    // @JsonIgnore: la apariencia solo sale por /api/empresa/apariencia y por los datos públicos de la tienda.
+    @JsonIgnore
+    public String getTemaTienda() { return temaTienda; }
+    public void setTemaTienda(String temaTienda) { this.temaTienda = temaTienda; }
+    @JsonIgnore
+    public String getFondoTiendaUrl() { return fondoTiendaUrl; }
+    public void setFondoTiendaUrl(String fondoTiendaUrl) { this.fondoTiendaUrl = fondoTiendaUrl; }
+    @JsonIgnore
+    public String getFondoTiendaModo() { return fondoTiendaModo; }
+    public void setFondoTiendaModo(String fondoTiendaModo) { this.fondoTiendaModo = fondoTiendaModo; }
 
     public String getInstagram() { return instagram; }
     public void setInstagram(String instagram) { this.instagram = instagram; }

@@ -381,15 +381,36 @@ public class ImageModerationService {
      */
     public boolean esImagenDeContenidoDe(String url, Long empresaId) {
         if (url == null || empresaId == null) return false;
-        ImagenModerada fila = null;
-        if (url.startsWith(RUTA_PUBLICA)) {
-            fila = repo.findByUuid(url.substring(RUTA_PUBLICA.length()).toLowerCase(Locale.ROOT)).orElse(null);
-        } else {
-            String clave = storage.claveDeUrlPublica(url);
-            if (clave != null) fila = repo.findFirstByClavePublicaOrderByIdDesc(clave).orElse(null);
-        }
-        return fila != null && ORIGEN_CONTENIDO.equals(fila.getOrigen()) && empresaId.equals(fila.getEmpresaId())
-            && !ImagenModerada.RECHAZADA.equals(fila.getEstado());
+        return filaDeUrl(url).filter(f -> usablePor(f, empresaId, ORIGEN_CONTENIDO)).isPresent();
+    }
+
+    /**
+     * True si {@code url} es, tal cual, la de una imagen que ESTE negocio subió con ese {@code origen} y que no fue
+     * rechazada. Una URL externa, de otro negocio, de otro origen o con texto agregado (p. ej. {@code ?x=1}) da false.
+     */
+    public boolean esImagenPropia(String url, Long empresaId, String origen) {
+        if (url == null || empresaId == null || origen == null) return false;
+        return filaDeUrl(url)
+            .filter(f -> usablePor(f, empresaId, origen) && (esUrlEnRevision(url) || url.equals(f.getUrlPublica())))
+            .isPresent();
+    }
+
+    /** URL que se puede mostrar al público; null si la imagen todavía espera a un administrador o fue rechazada en revisión. */
+    public String urlMostrable(String url) {
+        if (!esUrlEnRevision(url)) return url;
+        return filaDeUrl(url).filter(f -> ImagenModerada.APROBADA.equals(f.getEstado()))
+            .map(ImagenModerada::getUrlPublica).orElse(null);
+    }
+
+    private static boolean usablePor(ImagenModerada f, Long empresaId, String origen) {
+        return origen.equals(f.getOrigen()) && empresaId.equals(f.getEmpresaId())
+            && !ImagenModerada.RECHAZADA.equals(f.getEstado());
+    }
+
+    private Optional<ImagenModerada> filaDeUrl(String url) {
+        if (esUrlEnRevision(url)) return repo.findByUuid(url.substring(RUTA_PUBLICA.length()).toLowerCase(Locale.ROOT));
+        String clave = storage.claveDeUrlPublica(url);
+        return clave == null ? Optional.empty() : repo.findFirstByClavePublicaOrderByIdDesc(clave);
     }
 
     private boolean filaUsable(ImagenModerada f) {
