@@ -5870,6 +5870,155 @@
         "nombre": "Calma",
         "para": "Salud, farmacia y bienestar"
       }
+    },
+    "plantillas": {
+      "titulo": "Plantillas por tipo de negocio",
+      "ayuda": "Una plantilla elige por vos el tema y el fondo que mejor le van a tu rubro. Solo llena el borrador: nada cambia hasta que guardés.",
+      "filtro": "Filtrar plantillas",
+      "todas": "Todas",
+      "recomendadas": "Recomendadas para tu negocio",
+      "fondoRecomendado": "Fondo recomendado: {{modo}}",
+      "aplicada": "Aplicada",
+      "aplicar": "Aplicar la plantilla {{nombre}}. {{descripcion}}",
+      "tipos": {
+        "comida": "Comida y bebida",
+        "moda": "Ropa y moda",
+        "belleza": "Belleza y salud",
+        "tecnologia": "Tecnología",
+        "hogar": "Hogar y jardín",
+        "mascotas": "Mascotas",
+        "deportes": "Deportes y aventura",
+        "regalos": "Regalos y fiestas",
+        "servicios": "Servicios",
+        "minimalista": "Minimalista"
+      },
+      "modos": {
+        "cubrir": "cubrir",
+        "mosaico": "mosaico"
+      },
+      "items": {
+        "cafeteria": {
+          "nombre": "Cafetería y café de especialidad",
+          "descripcion": "Tonos de grano tostado para cafés y tostadores."
+        },
+        "panaderia": {
+          "nombre": "Panadería y repostería",
+          "descripcion": "Calidez de horno de barrio para pan y pasteles."
+        },
+        "restaurante": {
+          "nombre": "Restaurante y soda",
+          "descripcion": "Un menú de la casa claro y apetitoso."
+        },
+        "comidaRapida": {
+          "nombre": "Comida rápida",
+          "descripcion": "Colores vivos y energía para combos y antojos."
+        },
+        "dulces": {
+          "nombre": "Heladería y dulces",
+          "descripcion": "Pasteles suaves para helados, paletas y golosinas."
+        },
+        "ropa": {
+          "nombre": "Ropa y moda",
+          "descripcion": "Un escaparate de pasarela para ropa y diseño de autor."
+        },
+        "urbana": {
+          "nombre": "Ropa urbana y tenis",
+          "descripcion": "Estilo de calle, directo y con carácter."
+        },
+        "joyeria": {
+          "nombre": "Joyería y relojes",
+          "descripcion": "Elegancia sobria para piezas que brillan solas."
+        },
+        "belleza": {
+          "nombre": "Belleza y maquillaje",
+          "descripcion": "Un tocador cuidado para cosméticos y cuidado personal."
+        },
+        "bienestar": {
+          "nombre": "Salud y bienestar",
+          "descripcion": "Tonos serenos para farmacia, spa y vida sana."
+        },
+        "tecnologia": {
+          "nombre": "Tecnología y electrónica",
+          "descripcion": "Look de circuito para gadgets, equipos y accesorios."
+        },
+        "repuestos": {
+          "nombre": "Repuestos, autos y motos",
+          "descripcion": "Aire de taller mecánico, claro y técnico."
+        },
+        "muebles": {
+          "nombre": "Muebles y decoración",
+          "descripcion": "Ambientes cálidos para sala, comedor y decoración."
+        },
+        "jardin": {
+          "nombre": "Floristería y jardín",
+          "descripcion": "Verde fresco para flores, plantas y viveros."
+        },
+        "ferreteria": {
+          "nombre": "Ferretería y herramientas",
+          "descripcion": "Estética de taller, práctica y resistente."
+        },
+        "artesania": {
+          "nombre": "Artesanía y textiles",
+          "descripcion": "Tramas y colores hechos a mano."
+        },
+        "mascotas": {
+          "nombre": "Mascotas y veterinaria",
+          "descripcion": "Alegre y amigable para perros, gatos y más."
+        },
+        "deportes": {
+          "nombre": "Deportes y gimnasio",
+          "descripcion": "Energía de cancha para equipo y entrenamiento."
+        },
+        "aventura": {
+          "nombre": "Turismo y aventura",
+          "descripcion": "Tonos de sendero para tours, camping y outdoor."
+        },
+        "fiestas": {
+          "nombre": "Regalos y fiestas",
+          "descripcion": "Confeti y color para sorprender."
+        },
+        "juguetes": {
+          "nombre": "Juguetería",
+          "descripcion": "Divertida y colorida para los más chicos."
+        },
+        "papeleria": {
+          "nombre": "Papelería y librería",
+          "descripcion": "Páginas de cuaderno para útiles, libros y oficina."
+        },
+        "servicios": {
+          "nombre": "Servicios y talleres",
+          "descripcion": "Directa y confiable para ofrecer lo que hacés."
+        },
+        "consultoria": {
+          "nombre": "Asesorías y cursos",
+          "descripcion": "Ordenada y seria para conocimiento y formación."
+        },
+        "minimalista": {
+          "nombre": "Minimalista",
+          "descripcion": "Mucho aire y poco ruido: tus productos al frente."
+        },
+        "sereno": {
+          "nombre": "Minimalista suave",
+          "descripcion": "Colores tranquilos y formas limpias."
+        }
+      }
+    },
+    "vista": {
+      "titulo": "Vista previa de tu tienda",
+      "ayuda": "Así se vería tu tienda con lo que elegiste, aunque todavía no lo hayas guardado. Podés desplazarte dentro de la vista.",
+      "dispositivo": "Dispositivo",
+      "dispositivos": {
+        "celular": "Celular",
+        "computador": "Computador"
+      },
+      "modo": "Modo de color",
+      "modos": {
+        "claro": "Claro",
+        "oscuro": "Oscuro"
+      },
+      "region": "Vista previa de tu tienda en {{dispositivo}}",
+      "sinTema": "Sin tema tu tienda se ve como hasta ahora. Elegí un tema o una plantilla para ver la vista previa.",
+      "fondoEnRevision": "Tu imagen de fondo está en revisión: se verá en la tienda cuando la aprueben, y aquí todavía no aparece."
     }
   },
   "tiendaEstilo": {

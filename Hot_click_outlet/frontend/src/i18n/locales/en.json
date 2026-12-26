@@ -5870,6 +5870,155 @@
         "nombre": "Calm",
         "para": "Health, pharmacy and wellness"
       }
+    },
+    "plantillas": {
+      "titulo": "Templates by business type",
+      "ayuda": "A template picks the theme and background that suit your business best. It only fills the draft: nothing changes until you save.",
+      "filtro": "Filter templates",
+      "todas": "All",
+      "recomendadas": "Recommended for your business",
+      "fondoRecomendado": "Recommended background: {{modo}}",
+      "aplicada": "Applied",
+      "aplicar": "Apply the {{nombre}} template. {{descripcion}}",
+      "tipos": {
+        "comida": "Food and drink",
+        "moda": "Fashion",
+        "belleza": "Beauty and health",
+        "tecnologia": "Technology",
+        "hogar": "Home and garden",
+        "mascotas": "Pets",
+        "deportes": "Sports and adventure",
+        "regalos": "Gifts and parties",
+        "servicios": "Services",
+        "minimalista": "Minimalist"
+      },
+      "modos": {
+        "cubrir": "cover",
+        "mosaico": "tile"
+      },
+      "items": {
+        "cafeteria": {
+          "nombre": "Coffee shop",
+          "descripcion": "Roasted-bean tones for cafés and roasters."
+        },
+        "panaderia": {
+          "nombre": "Bakery and pastries",
+          "descripcion": "Neighborhood-oven warmth for bread and cakes."
+        },
+        "restaurante": {
+          "nombre": "Restaurant and diner",
+          "descripcion": "A clear, appetizing house menu."
+        },
+        "comidaRapida": {
+          "nombre": "Fast food",
+          "descripcion": "Bold colors and energy for combos and cravings."
+        },
+        "dulces": {
+          "nombre": "Ice cream and sweets",
+          "descripcion": "Soft pastels for ice cream, popsicles and candy."
+        },
+        "ropa": {
+          "nombre": "Clothing and fashion",
+          "descripcion": "A runway-style showcase for clothing and designer pieces."
+        },
+        "urbana": {
+          "nombre": "Streetwear and sneakers",
+          "descripcion": "Street style, bold and direct."
+        },
+        "joyeria": {
+          "nombre": "Jewelry and watches",
+          "descripcion": "Understated elegance for pieces that shine on their own."
+        },
+        "belleza": {
+          "nombre": "Beauty and makeup",
+          "descripcion": "A polished vanity for cosmetics and personal care."
+        },
+        "bienestar": {
+          "nombre": "Health and wellness",
+          "descripcion": "Calm tones for pharmacy, spa and healthy living."
+        },
+        "tecnologia": {
+          "nombre": "Technology and electronics",
+          "descripcion": "A circuit-board look for gadgets, devices and accessories."
+        },
+        "repuestos": {
+          "nombre": "Parts, cars and motorbikes",
+          "descripcion": "A clear, technical workshop feel."
+        },
+        "muebles": {
+          "nombre": "Furniture and decor",
+          "descripcion": "Warm settings for living room, dining and decor."
+        },
+        "jardin": {
+          "nombre": "Florist and garden",
+          "descripcion": "Fresh green for flowers, plants and nurseries."
+        },
+        "ferreteria": {
+          "nombre": "Hardware and tools",
+          "descripcion": "A practical, sturdy workshop aesthetic."
+        },
+        "artesania": {
+          "nombre": "Crafts and textiles",
+          "descripcion": "Handmade weaves and colors."
+        },
+        "mascotas": {
+          "nombre": "Pets and veterinary",
+          "descripcion": "Cheerful and friendly for dogs, cats and more."
+        },
+        "deportes": {
+          "nombre": "Sports and gym",
+          "descripcion": "Court-side energy for gear and training."
+        },
+        "aventura": {
+          "nombre": "Tourism and adventure",
+          "descripcion": "Trail tones for tours, camping and outdoor gear."
+        },
+        "fiestas": {
+          "nombre": "Gifts and parties",
+          "descripcion": "Confetti and color to surprise."
+        },
+        "juguetes": {
+          "nombre": "Toy store",
+          "descripcion": "Fun and colorful for the little ones."
+        },
+        "papeleria": {
+          "nombre": "Stationery and books",
+          "descripcion": "Notebook pages for supplies, books and office."
+        },
+        "servicios": {
+          "nombre": "Services and workshops",
+          "descripcion": "Direct and trustworthy to showcase what you do."
+        },
+        "consultoria": {
+          "nombre": "Consulting and courses",
+          "descripcion": "Orderly and serious for knowledge and training."
+        },
+        "minimalista": {
+          "nombre": "Minimalist",
+          "descripcion": "Plenty of space and little noise: your products up front."
+        },
+        "sereno": {
+          "nombre": "Soft minimalist",
+          "descripcion": "Quiet colors and clean shapes."
+        }
+      }
+    },
+    "vista": {
+      "titulo": "Preview of your store",
+      "ayuda": "This is how your store would look with your choices, even if you haven't saved yet. You can scroll inside the preview.",
+      "dispositivo": "Device",
+      "dispositivos": {
+        "celular": "Phone",
+        "computador": "Computer"
+      },
+      "modo": "Color mode",
+      "modos": {
+        "claro": "Light",
+        "oscuro": "Dark"
+      },
+      "region": "Preview of your store on {{dispositivo}}",
+      "sinTema": "With no theme your store looks as it does today. Pick a theme or a template to see the preview.",
+      "fondoEnRevision": "Your background image is under review: it will show in the store once approved, and it doesn't appear here yet."
     }
   },
   "tiendaEstilo": {

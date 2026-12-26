@@ -38,6 +38,37 @@ html.dark .tt {
   --tt-patron-portada: var(--tt-o-patron-portada);
   --tt-velo: var(--tt-o-velo);
 }
+/* Vista previa del panel: fuerza claro u oscuro sin depender del modo de la aplicación. */
+[data-vista-tt='oscuro'] .tt {
+  --tt-bg: var(--tt-o-bg);
+  --tt-sup: var(--tt-o-sup);
+  --tt-borde: var(--tt-o-borde);
+  --tt-texto: var(--tt-o-texto);
+  --tt-sub: var(--tt-o-sub);
+  --tt-acento: var(--tt-o-acento);
+  --tt-acento-texto: var(--tt-o-acento-texto);
+  --tt-portada: var(--tt-o-portada);
+  --tt-portada-texto: var(--tt-o-portada-texto);
+  --tt-portada-trama: var(--tt-o-portada-trama);
+  --tt-patron-pagina: var(--tt-o-patron-pagina);
+  --tt-patron-portada: var(--tt-o-patron-portada);
+  --tt-velo: var(--tt-o-velo);
+}
+html [data-vista-tt='claro'] .tt {
+  --tt-bg: var(--tt-c-bg);
+  --tt-sup: var(--tt-c-sup);
+  --tt-borde: var(--tt-c-borde);
+  --tt-texto: var(--tt-c-texto);
+  --tt-sub: var(--tt-c-sub);
+  --tt-acento: var(--tt-c-acento);
+  --tt-acento-texto: var(--tt-c-acento-texto);
+  --tt-portada: var(--tt-c-portada);
+  --tt-portada-texto: var(--tt-c-portada-texto);
+  --tt-portada-trama: var(--tt-c-portada-trama);
+  --tt-patron-pagina: var(--tt-c-patron-pagina);
+  --tt-patron-portada: var(--tt-c-patron-portada);
+  --tt-velo: var(--tt-c-velo);
+}
 /* Con foto de fondo el velo se calcula para el texto principal: el secundario usa ese mismo color. */
 .tt[data-fondo] { --tt-sub: var(--tt-texto); background-image: none; }
 
