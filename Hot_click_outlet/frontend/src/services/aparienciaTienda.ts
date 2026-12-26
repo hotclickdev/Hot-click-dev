@@ -1,14 +1,17 @@
 /**
- * Apariencia de la tienda pública (`VITE_FF_TEMAS_TIENDA`).
+ * Apariencia de la tienda pública (`VITE_FF_TEMAS_TIENDA`): imagen de fondo y cómo se acomoda. Ya no hay temas: la
+ * tienda tiene UN solo diseño. Colores, logo, nombre y patrón van por `PUT /empresa/perfil`, no por aquí.
  *
- * CONTRATO CON EL BACKEND (cotejado el 2026-12-26 con la rama feat/apariencia-tienda-back, todavía sin integrar)
+ * CONTRATO CON EL BACKEND (en master desde #999)
  * ─────────────────────────────────────────────────────────────────────────────────────────────────
  * Apariencia = { temaId: string | null, fondoUrl: string | null, fondoModo: 'cubrir' | 'mosaico' }
  *
+ * El panel ya no elige tema: `guardar` envía siempre `temaId: null` (el backend lo acepta, `TemaTienda.normalizar`),
+ * así un tema viejo guardado antes de este cambio deja de aplicarse. Lo que llegue en `temaId` se ignora.
+ *
  * - GET  /api/empresa/apariencia → Apariencia del negocio de la sesión, más `fondoRechazado: boolean` (solo lectura;
  *   `fondoEnRevision` es true solo si está pendiente). Con el interruptor del backend apagado, vacía.
- * - PUT  /api/empresa/apariencia, body Apariencia → Apariencia guardada. `null` borra el valor. Los `temaId` válidos
- *   están en TemaTienda.java: un tema nuevo se agrega en los dos lados.
+ * - PUT  /api/empresa/apariencia, body Apariencia → Apariencia guardada. `null` borra el valor.
  * - POST /api/empresa/apariencia/fondo, multipart con el campo `file` (JPG, PNG o WebP, hasta 5 MB) → { fondoUrl }.
  *   Solo sube: se aplica con el PUT.
  * - GET  /api/tienda/{slug} suma `apariencia`. Sin ese campo la tienda se ve como siempre.
@@ -16,26 +19,24 @@
  * Si la moderación deja la imagen en revisión, `fondoUrl` es /api/public/imagenes/{uuid}: se guarda igual, pero no se
  * pinta hasta que un administrador la apruebe. Todas las respuestas pueden venir envueltas en ResponseDTO.
  *
- * Aquí se vuelve a validar todo lo que llega: un tema desconocido o una URL ajena se tratan como `null`.
+ * Aquí se vuelve a validar todo lo que llega: una URL ajena se trata como `null`.
  *
  * DATOS SIMULADOS: solo en el servidor de desarrollo y con `VITE_APARIENCIA_SIMULADA=true`; se guardan en este
  * navegador. En una compilación de producción no existen: si el backend falla, se ve el error, nunca un guardado falso.
  */
 import api from './api'
 import { extractBucketPath, getOptimizedUrl } from '@/utils/imageUtils'
-import { temaPorId } from '@/features/temasTienda/temas'
 
 export type FondoModo = 'cubrir' | 'mosaico'
 
 export type AparienciaTienda = {
-  temaId: string | null
   fondoUrl: string | null
   fondoModo: FondoModo
   /** Solo lectura: el servidor rechazó la imagen guardada. No se envía al guardar; solo la usa el panel del dueño. */
   fondoRechazado?: boolean
 }
 
-export const APARIENCIA_VACIA: AparienciaTienda = { temaId: null, fondoUrl: null, fondoModo: 'cubrir' }
+export const APARIENCIA_VACIA: AparienciaTienda = { fondoUrl: null, fondoModo: 'cubrir' }
 
 export const TIPOS_FONDO = ['image/jpeg', 'image/png', 'image/webp'] as const
 export const MAX_BYTES_FONDO = 5 * 1024 * 1024
@@ -86,7 +87,6 @@ export function normalizarApariencia(valor: unknown): AparienciaTienda {
   const o = objeto(sinEnvoltorio(valor))
   if (!o) return { ...APARIENCIA_VACIA }
   return {
-    temaId: temaPorId(o.temaId)?.id ?? null,
     fondoUrl: esFondoPermitido(o.fondoUrl) ? o.fondoUrl : null,
     fondoModo: o.fondoModo === 'mosaico' ? 'mosaico' : 'cubrir',
     ...(o.fondoRechazado === true && esFondoPermitido(o.fondoUrl) ? { fondoRechazado: true } : {}),
@@ -131,13 +131,13 @@ export const aparienciaTiendaService = {
   },
 
   async guardar(apariencia: AparienciaTienda): Promise<AparienciaTienda> {
-    const { temaId, fondoUrl, fondoModo } = normalizarApariencia(apariencia)
-    const limpia: AparienciaTienda = { temaId, fondoUrl, fondoModo }
+    const { fondoUrl, fondoModo } = normalizarApariencia(apariencia)
+    const limpia: AparienciaTienda = { fondoUrl, fondoModo }
     if (aparienciaSimulada()) {
       localStorage.setItem(CLAVE_SIMULADA, JSON.stringify(limpia))
       return limpia
     }
-    const { data } = await api.put<unknown>(RUTA, limpia)
+    const { data } = await api.put<unknown>(RUTA, { temaId: null, ...limpia })
     return normalizarApariencia(data)
   },
 
