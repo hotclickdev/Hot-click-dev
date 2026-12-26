@@ -20,6 +20,11 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Flow;
+import java.util.concurrent.TimeUnit;
+import java.nio.ByteBuffer;
+import java.io.IOException;
+import jakarta.annotation.PostConstruct;
 
 /**
  * Verifica dos fuentes de riesgo en cada login exitoso:
@@ -68,6 +73,8 @@ public class GeoIpService {
         .build();
 
     private static final Duration TIMEOUT_CONSULTA = Duration.ofSeconds(3);
+    /** Tope de la respuesta de un proveedor: una ficha de geolocalización pesa menos de 2 KB. */
+    static final int MAX_BYTES_RESPUESTA = 64 * 1024;
     private static final String   MARCADOR_IP      = "{ip}";
     private static final String   ESQUEMA_CIFRADO  = "https://";
 
@@ -108,11 +115,87 @@ public class GeoIpService {
         });
     }
 
-    /** Encendida y con URL https: cualquier otro esquema equivale a apagada. */
+    /** Encendida y con una URL válida: cualquier otra cosa equivale a apagada. */
     private boolean geoIpActivo() {
-        return geoIpEnabled && geoIpUrl != null
-            && geoIpUrl.regionMatches(true, 0, ESQUEMA_CIFRADO, 0, ESQUEMA_CIFRADO.length())
-            && geoIpUrl.contains(MARCADOR_IP);
+        return geoIpEnabled && urlGeoValida(geoIpUrl);
+    }
+
+    /**
+     * https, host fijo (sin {ip}, sin usuario:contraseña) y {ip} solo en la ruta o los parámetros.
+     * Así la IP de quien inicia sesión nunca decide a qué servidor nos conectamos.
+     */
+    static boolean urlGeoValida(String url) {
+        if (url == null || !url.regionMatches(true, 0, ESQUEMA_CIFRADO, 0, ESQUEMA_CIFRADO.length())) return false;
+        String resto = url.substring(ESQUEMA_CIFRADO.length());
+        int fin = resto.length();
+        for (char c : new char[] {'/', '?', '#'}) {
+            int i = resto.indexOf(c);
+            if (i >= 0 && i < fin) fin = i;
+        }
+        String autoridad = resto.substring(0, fin);
+        if (autoridad.isBlank() || autoridad.contains(MARCADOR_IP) || autoridad.contains("@")
+            || autoridad.contains("{") || autoridad.contains("}")) return false;
+        return resto.substring(fin).contains(MARCADOR_IP);
+    }
+
+    /** Un aviso al arrancar si está encendida pero la URL no sirve (sin escribir la URL: puede llevar una clave). */
+    @PostConstruct
+    void avisarSiLaUrlEsInvalida() {
+        if (geoIpEnabled && !urlGeoValida(geoIpUrl)) {
+            log.warn("[GEOIP] hotclick.geoip.enabled=true pero hotclick.geoip.url no es válida "
+                + "(debe ser https, con host fijo y {ip} en la ruta o los parámetros): la geolocalización queda apagada");
+        }
+    }
+
+    /**
+     * Envía la petición con un límite TOTAL de tiempo (encabezados y cuerpo) y de tamaño.
+     * Al vencer se cancela la consulta. Devuelve null si el estado no es 200.
+     */
+    private String consultar(HttpRequest req) throws Exception {
+        CompletableFuture<HttpResponse<String>> futuro =
+            http.sendAsync(req, info -> suscriptorLimitado(MAX_BYTES_RESPUESTA));
+        try {
+            HttpResponse<String> resp = futuro.get(TIMEOUT_CONSULTA.toSeconds(), TimeUnit.SECONDS);
+            return resp.statusCode() == 200 ? resp.body() : null;
+        } catch (java.util.concurrent.TimeoutException e) {
+            futuro.cancel(true);
+            throw e;
+        } catch (InterruptedException e) {
+            futuro.cancel(true);
+            throw e;
+        }
+    }
+
+    /** Lee el cuerpo como texto y corta la conexión si supera el tope. */
+    static HttpResponse.BodySubscriber<String> suscriptorLimitado(int max) {
+        HttpResponse.BodySubscriber<String> base = HttpResponse.BodySubscribers.ofString(java.nio.charset.StandardCharsets.UTF_8);
+        return new HttpResponse.BodySubscriber<>() {
+            private Flow.Subscription suscripcion;
+            private int total;
+            private boolean cortado;
+
+            @Override public java.util.concurrent.CompletionStage<String> getBody() { return base.getBody(); }
+
+            @Override public void onSubscribe(Flow.Subscription s) {
+                suscripcion = s;
+                base.onSubscribe(s);
+            }
+
+            @Override public void onNext(List<ByteBuffer> items) {
+                if (cortado) return;
+                for (ByteBuffer b : items) total += b.remaining();
+                if (total > max) {
+                    cortado = true;
+                    suscripcion.cancel();
+                    base.onError(new IOException("respuesta demasiado grande"));
+                    return;
+                }
+                base.onNext(items);
+            }
+
+            @Override public void onError(Throwable t) { if (!cortado) base.onError(t); }
+            @Override public void onComplete() { if (!cortado) base.onComplete(); }
+        };
     }
 
     private boolean abuseIpDbActivo() {
@@ -128,14 +211,11 @@ public class GeoIpService {
         try {
             String url = geoIpUrl.replace(MARCADOR_IP, ip);
 
-            HttpResponse<String> resp = http.send(
-                HttpRequest.newBuilder().uri(URI.create(url))
-                    .timeout(TIMEOUT_CONSULTA).GET().build(),
-                HttpResponse.BodyHandlers.ofString()
-            );
-            if (resp.statusCode() != 200) return;
+            String cuerpo = consultar(HttpRequest.newBuilder().uri(URI.create(url))
+                .timeout(TIMEOUT_CONSULTA).GET().build());
+            if (cuerpo == null) return;
 
-            JsonNode node = objectMapper.readTree(resp.body());
+            JsonNode node = objectMapper.readTree(cuerpo);
             if (!"success".equalsIgnoreCase(node.path("status").asText())) return;
 
             String isp    = node.path("isp").asText("").toLowerCase(Locale.ROOT);
@@ -186,19 +266,13 @@ public class GeoIpService {
             String url = "https://api.abuseipdb.com/api/v2/check"
                 + "?ipAddress=" + ip + "&maxAgeInDays=90";
 
-            HttpResponse<String> resp = http.send(
-                HttpRequest.newBuilder().uri(URI.create(url))
-                    .header("Key", abuseIpDbKey)
-                    .header("Accept", "application/json")
-                    .timeout(TIMEOUT_CONSULTA).GET().build(),
-                HttpResponse.BodyHandlers.ofString()
-            );
-            if (resp.statusCode() != 200) {
-                log.debug("[ABUSEIPDB] HTTP {}", resp.statusCode());
-                return;
-            }
+            String cuerpo = consultar(HttpRequest.newBuilder().uri(URI.create(url))
+                .header("Key", abuseIpDbKey)
+                .header("Accept", "application/json")
+                .timeout(TIMEOUT_CONSULTA).GET().build());
+            if (cuerpo == null) return;
 
-            JsonNode data   = objectMapper.readTree(resp.body()).path("data");
+            JsonNode data   = objectMapper.readTree(cuerpo).path("data");
             int score       = data.path("abuseConfidenceScore").asInt(0);
             int totalReports= data.path("totalReports").asInt(0);
             String isp      = data.path("isp").asText("—");

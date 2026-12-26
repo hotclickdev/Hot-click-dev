@@ -34,7 +34,8 @@ class GeoIpServiceCorreoTest {
         HttpResponse<String> resp = mock(HttpResponse.class);
         when(resp.statusCode()).thenReturn(200);
         when(resp.body()).thenReturn("{\"status\":\"success\",\"country\":\"CR\",\"regionName\":\"SJ\",\"city\":\"SJ\",\"isp\":\"Centro Penitenciario\",\"org\":\"Sistema Penitenciario\"}");
-        when(http.send(any(), any(HttpResponse.BodyHandler.class))).thenReturn(resp);
+        when(http.sendAsync(any(), any(HttpResponse.BodyHandler.class)))
+            .thenReturn(java.util.concurrent.CompletableFuture.completedFuture(resp));
         ReflectionTestUtils.setField(geo, "http", http);
         ReflectionTestUtils.setField(geo, "geoIpEnabled", true);
         ReflectionTestUtils.setField(geo, "geoIpUrl", "https://geo.example/{ip}");

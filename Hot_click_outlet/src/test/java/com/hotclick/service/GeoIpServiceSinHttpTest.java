@@ -23,6 +23,11 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Flow;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -95,7 +100,9 @@ class GeoIpServiceSinHttpTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"", "http://geo.example/{ip}", "HTTP://geo.example/{ip}",
-        "geo.example/{ip}", "ftp://geo.example/{ip}", "https://geo.example/sin-marcador"})
+        "geo.example/{ip}", "ftp://geo.example/{ip}", "https://geo.example/sin-marcador",
+        "https://{ip}/json", "https://{ip}.geo.example/json", "https://geo.example@{ip}/json",
+        "https://usuario:clave@geo.example/{ip}", "https://geo.example:{ip}/json", "https:///{ip}"})
     @DisplayName("encendido con una URL que no es https (o sin {ip}) equivale a apagado")
     void urlNoCifradaSeIgnora(String url) throws Exception {
         configurar(true, url);
@@ -139,7 +146,8 @@ class GeoIpServiceSinHttpTest {
     void falloSilencioso(String metodo) throws Exception {
         configurar(true, URL_HTTPS);
         ReflectionTestUtils.setField(geo, "abuseIpDbKey", "clave-de-prueba");
-        when(http.send(any(), any())).thenThrow(new IOException("fallo hacia https://geo.example/" + IP_QA));
+        when(http.sendAsync(any(), any(HttpResponse.BodyHandler.class))).thenReturn(
+            CompletableFuture.failedFuture(new IOException("fallo hacia https://geo.example/" + IP_QA)));
 
         assertThatCode(() -> ReflectionTestUtils.invokeMethod(geo, metodo, IP_QA, 7L, CORREO_QA))
             .doesNotThrowAnyException();
@@ -183,6 +191,72 @@ class GeoIpServiceSinHttpTest {
             .run(c -> assertThat(activo(c.getBean(GeoIpService.class))).isTrue());
     }
 
+    @Test
+    @DisplayName("H2: {ip} solo en la ruta o los parámetros, con host fijo")
+    void urlValidaSoloConHostFijo() {
+        assertThat(GeoIpService.urlGeoValida("https://geo.example/{ip}")).isTrue();
+        assertThat(GeoIpService.urlGeoValida("https://geo.example:8443/json/{ip}?fields=isp")).isTrue();
+        assertThat(GeoIpService.urlGeoValida("https://geo.example?ip={ip}")).isTrue();
+        assertThat(GeoIpService.urlGeoValida("https://{ip}/json")).isFalse();
+        assertThat(GeoIpService.urlGeoValida(null)).isFalse();
+    }
+
+    @Test
+    @DisplayName("H3: un proveedor que no termina de responder se corta y no genera alerta")
+    void consultaColgadaSeCancela() throws Exception {
+        configurar(true, URL_HTTPS);
+        CompletableFuture<HttpResponse<String>> colgada = new CompletableFuture<>();
+        when(http.sendAsync(any(), any(HttpResponse.BodyHandler.class))).thenReturn((CompletableFuture) colgada);
+
+        long t0 = System.nanoTime();
+        assertThatCode(() -> ReflectionTestUtils.invokeMethod(geo, "checkGeoIp", IP_QA, 7L, CORREO_QA))
+            .doesNotThrowAnyException();
+
+        assertThat(Duration.ofNanos(System.nanoTime() - t0)).isLessThan(Duration.ofSeconds(6));
+        assertThat(colgada.isCancelled()).isTrue();
+        verify(deteccion, never()).generateAlert(any(), any(), any(), any(), any(), any());
+        verificarLogsSinIp();
+    }
+
+    @Test
+    @DisplayName("H3: una respuesta que supera el tope de tamaño se corta")
+    void respuestaGrandeSeCorta() throws Exception {
+        HttpResponse.BodySubscriber<String> sub = GeoIpService.suscriptorLimitado(10);
+        boolean[] cancelada = {false};
+        sub.onSubscribe(new Flow.Subscription() {
+            @Override public void request(long n) { }
+            @Override public void cancel() { cancelada[0] = true; }
+        });
+        sub.onNext(List.of(ByteBuffer.wrap("0123456789ABC".getBytes(StandardCharsets.UTF_8))));
+        assertThat(cancelada[0]).isTrue();
+        assertThat(sub.getBody().toCompletableFuture()).isCompletedExceptionally();
+
+        HttpResponse.BodySubscriber<String> ok = GeoIpService.suscriptorLimitado(10);
+        ok.onSubscribe(new Flow.Subscription() {
+            @Override public void request(long n) { }
+            @Override public void cancel() { }
+        });
+        ok.onNext(List.of(ByteBuffer.wrap("{\"a\":1}".getBytes(StandardCharsets.UTF_8))));
+        ok.onComplete();
+        assertThat(ok.getBody().toCompletableFuture().get()).isEqualTo("{\"a\":1}");
+    }
+
+    @Test
+    @DisplayName("H7: encendida con URL inválida avisa una vez al arrancar, sin escribir la URL")
+    void avisoAlArrancarConUrlInvalida() {
+        configurar(true, "http://secreto.example/{ip}?key=CLAVE-QA");
+        ReflectionTestUtils.invokeMethod(geo, "avisarSiLaUrlEsInvalida");
+        assertThat(logs.list).filteredOn(e -> e.getLevel() == Level.WARN).hasSize(1)
+            .allSatisfy(e -> assertThat(e.getFormattedMessage()).doesNotContain("secreto.example", "CLAVE-QA"));
+
+        logs.list.clear();
+        configurar(true, URL_HTTPS);
+        ReflectionTestUtils.invokeMethod(geo, "avisarSiLaUrlEsInvalida");
+        configurar(false, "http://x");
+        ReflectionTestUtils.invokeMethod(geo, "avisarSiLaUrlEsInvalida");
+        assertThat(logs.list).isEmpty();
+    }
+
     private static Boolean activo(GeoIpService servicio) {
         return ReflectionTestUtils.invokeMethod(servicio, "geoIpActivo");
     }
@@ -197,17 +271,18 @@ class GeoIpServiceSinHttpTest {
         HttpResponse<Object> resp = mock(HttpResponse.class);
         when(resp.statusCode()).thenReturn(estado);
         when(resp.body()).thenReturn(cuerpo);
-        when(http.send(any(), any())).thenReturn(resp);
+        when(http.sendAsync(any(), any(HttpResponse.BodyHandler.class)))
+            .thenReturn(CompletableFuture.completedFuture(resp));
     }
 
     private HttpRequest capturarPeticion() throws Exception {
         ArgumentCaptor<HttpRequest> cap = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(http).send(cap.capture(), any());
+        verify(http).sendAsync(cap.capture(), any(HttpResponse.BodyHandler.class));
         return cap.getValue();
     }
 
     private void verificarSinPeticiones() throws Exception {
-        verify(http, after(300).never()).send(any(), any());
+        verify(http, after(300).never()).sendAsync(any(), any(HttpResponse.BodyHandler.class));
     }
 
     private void verificarLogsSinIp() {

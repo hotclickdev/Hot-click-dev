@@ -67,10 +67,11 @@ public class SecurityAuditService {
         endpoint = com.hotclick.security.RutaLogSegura.enmascarar(endpoint); // QA-122-2: sin token de enlace en log ni tabla
 
         // Structured log — always committed even if DB save fails
-        // Correo e IP enmascarados en el log [SEC]; la tabla de auditoría los conserva completos para el panel admin.
+        // Correo e IP enmascarados en el log [SEC]; la tabla de auditoría los conserva completos (meta incluido) para el panel admin.
         log.info("[SEC] type={} severity={} userId={} email={} ip={} endpoint={} meta={}",
             evt, sev, userId, com.hotclick.utils.CorreoEnmascarado.enmascarar(email),
-            com.hotclick.utils.IpEnmascarada.enmascarar(ip), endpoint, meta);
+            com.hotclick.utils.IpEnmascarada.enmascarar(ip), endpoint,
+            com.hotclick.utils.IpEnmascarada.enmascararEnTexto(meta)); // la tabla conserva meta completo
 
         try {
             SecurityAuditLog record = new SecurityAuditLog();
