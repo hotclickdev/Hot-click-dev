@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-DPpa4wan.js";function t(){return e()}export{t};

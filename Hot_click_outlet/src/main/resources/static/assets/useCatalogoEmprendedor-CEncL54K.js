@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-Bipm432_.js";function t(){return e()}export{t};
