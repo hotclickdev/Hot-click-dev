@@ -400,8 +400,9 @@ class AuthElevarAdminHandlerTest {
 
         assertThat(u.hasTotpEnabled()).isTrue();
         assertThat(u.hasEmailOtpEnabled()).isTrue();
-        var orden = org.mockito.Mockito.inOrder(usuarioService, sesiones, authSupport);
-        orden.verify(usuarioService).guardar(u);
+        // cortarSesiones guarda la cuenta con la app y revoca en la misma transacción.
+        verify(usuarioService, never()).guardar(any(Usuario.class));
+        var orden = org.mockito.Mockito.inOrder(sesiones, authSupport);
         orden.verify(sesiones).cortarSesiones(u);
         orden.verify(authSupport).buildAuthResponse(u);
     }
@@ -417,6 +418,66 @@ class AuthElevarAdminHandlerTest {
         when(webAuthn.tieneCredenciales(u.getCorreo())).thenReturn(true);
         assertThat(h.setupTotp(Map.of("codigoCorreo", "222222"), req).getStatusCode().value()).isEqualTo(409);
         assertThat(h.activarTotp(Map.of("code", "654321"), req).getStatusCode().value()).isEqualTo(409);
+    }
+
+    private com.hotclick.service.WebAuthnService conWebAuthn() {
+        var webAuthn = mock(com.hotclick.service.WebAuthnService.class);
+        ReflectionTestUtils.setField(politica, "webAuthnService", webAuthn);
+        return webAuthn;
+    }
+
+    @Test
+    @DisplayName("R1: ADMIN con solo passkey y la política encendida: ningún paso de /elevar enrola una app (409)")
+    void soloPasskeyNoEnrolaApp() {
+        politica.activo = true;
+        var webAuthn = conWebAuthn();
+        Usuario u = cuenta(false, Constants.ROL_ADMIN);
+        codigoDeAppValido(u);
+        when(webAuthn.tieneCredenciales(u.getCorreo())).thenReturn(true);
+
+        ResponseEntity<ResponseDTO> inicio = h.iniciar(req);
+        assertThat(inicio.getStatusCode().value()).isEqualTo(409);
+        assertThat(inicio.getBody().getMessage()).isEqualTo(AuthElevarAdminHandler.MSG_PASSKEY);
+        assertThat(h.enviarCodigoCorreo(req).getStatusCode().value()).isEqualTo(409);
+        assertThat(h.setupTotp(Map.of("codigoCorreo", "222222"), req).getStatusCode().value()).isEqualTo(409);
+        assertThat(h.activarTotp(Map.of("code", "654321"), req).getStatusCode().value()).isEqualTo(409);
+        assertThat(u.hasTotpEnabled()).isFalse();
+        verify(otpService, never()).enviarOtp(any(Usuario.class), anyString());
+        verify(authSupport, never()).buildAuthResponse(any(Usuario.class));
+    }
+
+    @Test
+    @DisplayName("R1: con passkey y app, «Entrar como administrador» sigue pidiendo el código de la app")
+    void passkeyYAppPideCodigo() {
+        politica.activo = true;
+        var webAuthn = conWebAuthn();
+        Usuario u = cuenta(true, Constants.ROL_ADMIN);
+        when(webAuthn.tieneCredenciales(u.getCorreo())).thenReturn(true);
+        assertThat(h.iniciar(req).getStatusCode().value()).isEqualTo(200);
+    }
+
+    @Test
+    @DisplayName("R1 apagada: la cuenta con solo passkey sigue igual que hoy y no se consulta la passkey")
+    void soloPasskeyApagadaSigueIgual() {
+        var webAuthn = conWebAuthn();
+        cuenta(false, Constants.ROL_ADMIN);
+        assertThat(h.iniciar(req).getBody().getData()).isEqualTo(Map.of("requiereConfigurar", true));
+        org.mockito.Mockito.verifyNoInteractions(webAuthn);
+    }
+
+    @Test
+    @DisplayName("H6: si falla la sesión nueva tras activar, encendida devuelve igual los códigos; apagada sigue el 500")
+    void falloDeSesionNoPierdeCodigos() {
+        when(authSupport.buildAuthResponse(any(Usuario.class))).thenThrow(new IllegalStateException("bd"));
+        codigoDeAppValido(cuenta(false, Constants.ROL_ADMIN));
+        assertThat(h.activarTotp(Map.of("code", "654321"), req).getStatusCode().value()).isEqualTo(500);
+
+        politica.activo = true;
+        conWebAuthn();
+        codigoDeAppValido(cuenta(false, Constants.ROL_ADMIN));
+        ResponseEntity<ResponseDTO> r = h.activarTotp(Map.of("code", "654321"), req);
+        assertThat(r.getStatusCode().value()).isEqualTo(200);
+        assertThat(r.getBody().getData()).isEqualTo(Map.of("recoveryCodes", List.of("AAAA-1111")));
     }
 
     @Test

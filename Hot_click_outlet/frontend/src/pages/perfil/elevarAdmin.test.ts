@@ -3,8 +3,8 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { vi } from 'vitest'
 import {
-  claveAgrupada, codigoCompleto, destinoTrasElevar, leerActivacion, leerSecretoTotp, leerSesionAdmin,
-  pasoTrasIniciar, soloCodigo,
+  cierreBloqueado, claveAgrupada, codigoCompleto, destinoTrasElevar, leerActivacion, leerSecretoTotp, leerSesionAdmin,
+  pasoTrasIniciar, pideCodigoCorreo, soloCodigo,
 } from './elevarAdmin'
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }))
@@ -47,6 +47,18 @@ describe('Entrar como administrador desde comprador (helpers)', () => {
     expect(r?.recoveryCodes).toEqual(['A-1', 'B-2'])
     expect(leerActivacion({ recoveryCodes: ['A-1'] })).toBeNull()
     expect(leerActivacion({ auth: {} })).toBeNull()
+  })
+
+  it('pideCodigoCorreo solo con la marca explícita del servidor (apagado no la manda)', () => {
+    expect(pideCodigoCorreo({ secret: 'ABCD', qrUri: 'otpauth://x', requiereCodigoCorreo: true })).toBe(true)
+    expect(pideCodigoCorreo({ secret: 'ABCD', qrUri: 'otpauth://x' })).toBe(false)
+    expect(pideCodigoCorreo(null)).toBe(false)
+  })
+
+  it('cierreBloqueado: solo con los códigos de recuperación en pantalla', () => {
+    expect(cierreBloqueado('codigos')).toBe(true)
+    expect(cierreBloqueado('codigosRecuperacion')).toBe(true)
+    for (const paso of ['info', 'qr', 'disable', 'codigo', 'correo', 'recuperacion']) expect(cierreBloqueado(paso)).toBe(false)
   })
 
   it('leerSesionAdmin exige accessToken', () => {

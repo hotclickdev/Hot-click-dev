@@ -243,9 +243,12 @@ Alcanza a ADMIN y staff de plataforma. Lo decide `AdminDosPasosPolicy`; apagado,
 - **Qué cumple:** la app (TOTP), o una passkey si la cuenta tiene rol ADMIN. El código por correo solo no alcanza, porque la contraseña se recupera por ese mismo correo.
 - **Durante la gracia:** entra normal y el panel muestra la fecha límite (`adminObligatorioHasta` y `adminObligatorioDias` en `GET /api/auth/2fa/status`).
 - **Después:** el login entrega sesión de comprador con `requiere2faAdmin=true` y lleva a Mi cuenta, donde «Entrar como administrador» configura la app. Con solo correo, primero confirma ese código.
-- **Al activar la primera app** se cortan las sesiones anteriores y se entrega una nueva.
+- **Primera app desde Mi cuenta** (`/2fa/setup` y `/2fa/activate`): además de la contraseña pide un código enviado al correo (`requiereCodigoCorreo` en la respuesta del setup, `codigoCorreo` en la activación). Rige también durante la gracia y para las cuentas exceptuadas. Queda auditada (`TWO_FA_ENABLED`) y se avisa por correo.
+- **Al activar la primera app** se cortan las sesiones anteriores, se entrega una nueva y se muestran siempre códigos de recuperación nuevos (los anteriores dejan de valer). La pantalla no se cierra hasta confirmar que se guardaron.
+- **Cuenta ADMIN con passkey:** no puede configurar la app desde «Entrar como administrador» (409); entra con contraseña y passkey. Si pierde la passkey y no tiene app, hay que apagar la política mientras configura la app: la lista de excepciones no abre ese camino.
 - **Quitar la app** responde 409 si no hay passkey.
-- **Volver atrás:** `HOTCLICK_ADMIN_2FA_OBLIGATORIO=false` y reiniciar. No hay migración que revertir.
+- **Al encender, cerrar las sesiones viejas (paso manual):** los refresh ADMIN duran 30 días y pudieron abrirse solo con el código por correo. Después de recrear el contenedor con la política encendida, un ADMIN llama a `POST /api/admin/sesiones-admin/revocar` (sin cuerpo, con su sesión). Cierra las sesiones de todas las cuentas ADMIN y staff, incluida la suya, y queda en la auditoría de administración como `SESIONES_ADMIN_REVOCADAS`. Con la política apagada responde 409 y no toca nada. Si responde 500, alguna cuenta quedó sin cerrar: volver a entrar y repetir. Conviene cerrar antes las otras pestañas y dispositivos: un navegador que reintenta con su sesión ya revocada se toma como reuso y cierra también la sesión nueva de esa cuenta.
+- **Volver atrás:** poner `HOTCLICK_ADMIN_2FA_OBLIGATORIO=false` en el `.env` y **recrear** el contenedor, desde `Hot_click_outlet/`: `docker compose -f docker-compose.lightsail.yml up -d --no-deps --force-recreate app`. `restart` no sirve: no vuelve a leer el `.env` y la política seguiría encendida. Confirmarlo en el log de arranque: `[admin-2fa] 2FA obligatorio ADMIN: APAGADO`. No hay migración que revertir.
 
 ---
 

@@ -154,6 +154,22 @@ public class AdminDosPasosPolicy {
         return esAdminAlcanzado(usuario);
     }
 
+    /**
+     * H3: la primera app de una cuenta ADMIN pide un código fresco al correo, además de la contraseña. Rige también en
+     * la gracia y para las cuentas exceptuadas: justo ahí una contraseña robada alcanzaba para enrolar una app ajena.
+     */
+    public boolean exigeCodigoCorreoAlEnrolar(Usuario usuario) {
+        return esAdminAlcanzado(usuario);
+    }
+
+    /**
+     * R1: una cuenta ADMIN con passkey ya tiene segundo factor aunque {@code twoFactorEnabled} sea false; no enrola una
+     * app desde la sesión de comprador, que se obtiene sin usar esa llave. Apagada devuelve false sin consultar nada.
+     */
+    public boolean passkeyImpideEnrolarApp(Usuario usuario) {
+        return esAdminAlcanzado(usuario) && tienePasskey(usuario);
+    }
+
     private boolean esAdminAlcanzado(Usuario usuario) {
         return activo && usuario != null
             && ClerkSyncService.ELEVADA_ADMIN.equals(ClerkSyncService.cuentaElevada(usuario));

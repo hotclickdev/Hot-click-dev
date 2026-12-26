@@ -62,6 +62,19 @@ export function tieneAppActiva(data: unknown): boolean {
   return d?.totpEnabled === true || (d?.enabled === true && d.emailOtpEnabled !== true)
 }
 
+/** Respuesta de /2fa/setup: true si activar la app pide además el código que se envió al correo. */
+export function pideCodigoCorreo(data: unknown): boolean {
+  return objeto(data)?.requiereCodigoCorreo === true
+}
+
+/**
+ * Los códigos de recuperación se ven una sola vez: con ellos en pantalla, la X, Escape o tocar afuera no cierran el
+ * modal. Solo se sale con el botón que confirma que se guardaron.
+ */
+export function cierreBloqueado(paso: string): boolean {
+  return paso === 'codigos' || paso === 'codigosRecuperacion'
+}
+
 /** Códigos de recuperación de una activación (se muestran una sola vez). Vacío si la cuenta ya los tenía. */
 export function leerCodigosRecuperacion(data: unknown): string[] {
   const codigos = objeto(data)?.recoveryCodes
