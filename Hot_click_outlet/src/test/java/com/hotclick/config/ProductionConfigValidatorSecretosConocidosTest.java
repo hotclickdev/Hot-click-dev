@@ -19,8 +19,14 @@ class ProductionConfigValidatorSecretosConocidosTest {
     private static final String CONOCIDO = "your-256-bit-secret";
     private static final String URL_PROD = "https://hotclick.lat";
 
+    /**
+     * ApplicationContextRunner lee las variables de entorno del sistema (JWT_SECRET, TOTP_ENCRYPTION_KEY, APP_URL,
+     * SPRING_PROFILES_ACTIVE...): CI exporta JWT_SECRET con un valor que está en la lista a propósito. Cada prueba
+     * parte de valores vacíos puestos aquí y solo declara lo que necesita, así no depende del entorno de cada máquina.
+     */
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
-        .withUserConfiguration(ProductionConfigValidator.class);
+        .withUserConfiguration(ProductionConfigValidator.class)
+        .withPropertyValues("app.url=http://localhost:3000", "jwt.secret=", "totp.encryption.key=", "spring.profiles.active=");
 
     private static String fuerteBase64(long semilla) {
         byte[] b = new byte[48];
@@ -90,14 +96,14 @@ class ProductionConfigValidatorSecretosConocidosTest {
     @Test
     @DisplayName("Fuera de producción (localhost, sin perfil prod) el secreto de dev conocido no corta el arranque")
     void fueraDeProduccionNoCambia() {
-        runner.withPropertyValues("app.url=http://localhost:3000", "jwt.secret=" + CONOCIDO)
+        runner.withPropertyValues("app.url=http://localhost:3000", "jwt.secret=" + CONOCIDO, "totp.encryption.key=")
             .run(ctx -> assertThat(ctx).hasNotFailed());
     }
 
     @Test
     @DisplayName("Sin JWT_SECRET definido no lo trata este check (queda el criterio previo del validador)")
     void sinSecretoNoLoTrataEsteCheck() {
-        runner.withPropertyValues("app.url=" + URL_PROD)
+        runner.withPropertyValues("app.url=" + URL_PROD, "jwt.secret=", "totp.encryption.key=")
             .run(ctx -> assertThat(ctx).hasNotFailed());
     }
 
