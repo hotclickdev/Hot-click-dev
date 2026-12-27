@@ -7,6 +7,8 @@ const MAX_GUIA = 100
 type CampoGuiaCorreosProps = Readonly<{
   guia: string
   onGuia: (valor: string) => void
+  /** Id del campo: debe ser único cuando hay varios en la misma pantalla (listado de pedidos). */
+  id?: string
 }>
 
 /**
@@ -14,14 +16,14 @@ type CampoGuiaCorreosProps = Readonly<{
  * backend guarda el seguimiento y le escribe al cliente; sin guía solo cambia el estado a ENVIADO.
  * Lo usan el detalle del plan Emprendedor y el compartido de PyME y Negocio Plus.
  */
-export default function CampoGuiaCorreos({ guia, onGuia }: CampoGuiaCorreosProps) {
+export default function CampoGuiaCorreos({ guia, onGuia, id = 'guia-correos' }: CampoGuiaCorreosProps) {
   const { t } = useTranslation()
   return (
     <>
-      <label htmlFor="guia-correos" className="text-[14px] font-semibold text-hc-n-900">{t('despacho.guiaTitulo')}</label>
+      <label htmlFor={id} className="text-[14px] font-semibold text-hc-n-900">{t('despacho.guiaTitulo')}</label>
       <div className="flex items-center gap-2 rounded-[10px] border-[1.5px] border-hc-blue-600 bg-hc-n-0 py-[10px] pl-3 pr-2">
         <input
-          id="guia-correos"
+          id={id}
           value={guia}
           onChange={(e) => onGuia(e.target.value.toUpperCase().replace(/\s/g, ''))}
           maxLength={MAX_GUIA}
@@ -33,7 +35,7 @@ export default function CampoGuiaCorreos({ guia, onGuia }: CampoGuiaCorreosProps
       </div>
       <p className="text-[12px] leading-4 text-hc-n-500">{t('despacho.guiaAyuda')}</p>
       {guia.trim() === '' ? (
-        <p role="note" className="text-[12px] leading-4 text-hc-warning">{t('despacho.guiaSinGuia')}</p>
+        <p role="note" className="text-[12px] leading-4 text-hc-n-500">{t('despacho.guiaSinGuia')}</p>
       ) : null}
     </>
   )

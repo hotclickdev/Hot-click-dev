@@ -2338,7 +2338,7 @@
           "ayuda": "Ayuda y soporte",
           "consultas": "Consultas con Hot",
           "bodegas": "Mis bodegas",
-          "recoleccion": "Recolección y entrega",
+          "recoleccion": "HotClick lo lleva",
           "negocio": "Datos de tu negocio",
           "plan": "Tu plan",
           "equipo": "Mi equipo",
@@ -4218,7 +4218,8 @@
       "contaPrimero": "Contá el efectivo primero",
       "sinEfectivo": "No hay efectivo en caja (cerrar con ₡0)",
       "cerrarTurno": "Cerrar turno",
-      "cerrando": "Cerrando…",
+      "cerrando": "Cerrando…"
+,
       "efectivoEsperado": "Efectivo esperado",
       "confirmarCierre": "Confirmar cierre",
       "listo": "Listo"
@@ -5107,9 +5108,55 @@
     "contactoTitle": "Hablar con HotClick",
     "contactoDetalle": "WhatsApp, correo o formulario de contacto"
   },
+  "entregas": {
+    "hotclick": {
+      "titulo": "HotClick lo lleva",
+      "subtitulo": "HotClick pasa por tu paquete y lo lleva a tu cliente. Te respondemos con el precio. Por ahora solo en la GAM.",
+      "nuevaAyuda": "Pedí que HotClick pase por tu paquete y lo lleve a tu cliente. Primero te decimos el precio.",
+      "soloGam": "Por ahora HotClick solo lleva dentro de la GAM.",
+      "pedirPrecio": "Pedir precio a HotClick",
+      "enviada": "Solicitud enviada. HotClick te responde con el precio por correo y también lo ves abajo, en «Tus solicitudes».",
+      "pendienteAyuda": "Esperando el precio de HotClick. Te avisamos por correo.",
+      "vacioTitulo": "Todavía no pediste que HotClick lleve un paquete",
+      "vacioMensaje": "Cuando necesites ayuda para llevar un pedido a tu cliente, armá una solicitud arriba.",
+      "cargandoPedido": "Cargando el pedido…",
+      "desdePedido": "Pedido #{{id}} · {{cliente}}. Ya llenamos los datos del cliente; revisalos y elegí desde dónde pasamos."
+    },
+    "etapa": {
+      "porPreparar": "Por preparar",
+      "listo": "Listo",
+      "enCamino": "En camino",
+      "entregado": "Entregado"
+    },
+    "modo": {
+      "retiro": "Retiro",
+      "propia": "Entrego yo",
+      "correos": "Correos"
+    },
+    "accion": {
+      "preparar": "Ya lo preparé",
+      "retirado": "El cliente lo retiró",
+      "salir": "Salí a entregarlo",
+      "entregado": "Ya lo entregué",
+      "correos": "Ya lo llevé a Correos",
+      "saltar": "Saltar pasos: {{accion}}",
+      "hotclick": "Pedir que HotClick lo lleve"
+    },
+    "estado": {
+      "deshacer": "Deshacer",
+      "porGuardar": "Se guarda en unos segundos…",
+      "guardando": "Guardando…",
+      "error": "No se guardó. Reintentar.",
+      "reintentar": "Reintentar",
+      "esperandoPago": "Esperando pago",
+      "correosAuto": "Va por Correos: el pedido avanza solo con el rastreo.",
+      "guiaOpcional": "Número de guía (opcional)"
+    },
+    "ayudaTablero": "Cada pedido muestra un solo botón: el siguiente paso."
+  },
   "despacho": {
     "pedido": "Pedido #{{id}}",
-    "porDespachar": "Por despachar",
+    "porDespachar": "Por preparar",
     "esperandoPago": "Esperando pago",
     "esperandoPagoAyuda": "Podés despacharlo cuando se confirme el pago.",
     "tusProductos": "Tus productos",
@@ -5119,11 +5166,11 @@
     "enviarA": "Enviar a",
     "guiaTitulo": "Número de guía de Correos CR",
     "guiaAyuda": "Llevá el paquete a cualquier sucursal de Correos y copiá la guía del comprobante. El cliente recibe un correo con el seguimiento.",
-    "guiaSinGuia": "Sin guía, el cliente no recibe el seguimiento por correo y el pedido solo pasa a «Enviado».",
-    "marcar": "Marcar como despachado",
+    "guiaSinGuia": "Con la guía, tu cliente puede seguir el paquete (opcional).",
+    "marcar": "Ya lo envié",
     "guardando": "Guardando…",
     "error": "No se pudo marcar el pedido como enviado.",
-    "titulo": "Despachar paquete",
+    "titulo": "Enviar pedido",
     "tituloPedido": "Pedido",
     "cargando": "Cargando pedido…"
   },
