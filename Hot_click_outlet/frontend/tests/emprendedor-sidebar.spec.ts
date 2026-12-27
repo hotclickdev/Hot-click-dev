@@ -68,8 +68,10 @@ test.describe('Sidebar emprendedor', () => {
     await expect(nav.getByRole('link', { name: 'Mis Bodegas' })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Mis Productos' })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Tienda' })).toBeVisible()
-    await expect(nav.getByRole('link', { name: 'Métodos de Cobro' })).toBeVisible()
-    await expect(nav.getByRole('link', { name: 'Tu Plan' })).toBeVisible()
+    // «Mi dinero» y «Tu plan» son una sola pantalla: una sola entrada.
+    await expect(nav.getByRole('link', { name: 'Mi dinero y plan' })).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'Métodos de Cobro' })).toHaveCount(0)
+    await expect(nav.getByRole('link', { name: 'Tu Plan' })).toHaveCount(0)
     await expect(nav.getByRole('link', { name: 'Opciones' })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Notificaciones' })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Ayuda y Soporte' })).toBeVisible()

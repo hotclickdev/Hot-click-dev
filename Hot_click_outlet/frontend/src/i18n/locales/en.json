@@ -2341,6 +2341,7 @@
           "recoleccion": "HotClick delivers it",
           "negocio": "Your business details",
           "plan": "Your plan",
+          "dinero-y-plan": "My money and plan",
           "equipo": "My team",
           "sucursales": "My branches",
           "cerrarSesion": "Log out",
@@ -5866,6 +5867,18 @@
     "redesProducto": "Product video",
     "redesTienda": "Store video",
     "redesArchivo": "Video: {{titulo}}"
+  },
+  "cuentaPlan": {
+    "titulo": "My money and plan",
+    "subtitulo": "Where your money arrives, your invoices and your plan, in one place",
+    "volver": "Back",
+    "pestanas": {
+      "etiqueta": "My money and plan sections",
+      "cobro": "Payout methods",
+      "factura": "Invoice to HotClick",
+      "pedidos": "Order invoices",
+      "plan": "Plan"
+    }
   },
   "aparienciaTienda": {
     "panel": {
