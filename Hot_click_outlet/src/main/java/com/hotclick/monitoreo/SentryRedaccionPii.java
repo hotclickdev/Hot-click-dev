@@ -25,6 +25,8 @@ import java.util.regex.Pattern;
 public class SentryRedaccionPii implements SentryOptions.BeforeSendCallback {
 
     static final int MAX_TEXTO = 8_192;
+    /** Deja la clave ({@code $1}) y oculta el valor. */
+    private static final String OCULTAR_VALOR = "$1[redactado]";
     private static final String SEPARADORES = " \t\r\n,;&}])\"'";
 
     /** Credenciales en texto libre: Bearer, Basic, sk_/pk_, ghp_, AKIA, token de bot (Telegram), Slack xox*, JWT. Van primero. */
@@ -54,12 +56,12 @@ public class SentryRedaccionPii implements SentryOptions.BeforeSendCallback {
     /** Hash de contraseña (BCrypt o Argon2). */
     private static final Pattern HASH = Pattern.compile("\\$(?:2[abxy]?|argon2(?:id|i|d))\\$[A-Za-z0-9$./,=+-]+");
     /** Valor entre comillas (o sin cerrar, hasta el final), sin recursión por carácter. */
-    private static final String ENTRE_COMILLAS = "\"[^\"\\\\]*+(?:\\\\.[^\"\\\\]*+)*+(?:\"|\\\\?$)";
+    private static final String ENTRE_COMILLAS = "\"[^\"\\\\]*+(?:\\\\.[^\"\\\\]*+)*+(?:\"|(?:\\\\?$))";
     /** {@code clave=valor} y {@code "clave":"valor"} de campos secretos o de contacto (JSON de terceros, toString). */
     private static final Pattern CAMPO = Pattern.compile(
-            "(?iu)((?<![a-z])(?:password|contrase(?:n|ñ)a|clave|token|secret|api[_-]?key|otp|email|correo|telefono|phone|cedula|identificacion)"
+            "(?iu)((?<![a-z])(?:password|contrase[nñ]a|clave|token|secret|api[_-]?key|otp|email|correo|telefono|phone|cedula|identificacion)"
                     + "\"?\\s*[:=]\\s*)(" + ENTRE_COMILLAS + "|[^\\s,;&)}\\[{\"][^\\s,;&)}]*)");
-    private static final String PALABRAS_NOMBRE = "(?:nombre|apellido|direccion|dirección|se(?:n|ñ)as|razon_?social|address)";
+    private static final String PALABRAS_NOMBRE = "(?:nombre|apellido|direccion|dirección|se[nñ]as|razon_?social|address)";
     /** Nombres y direcciones, también compuestos (nombre_cliente, direccion_entrega, firstName). */
     private static final String CLAVE_NOMBRE = "(?:(?<![a-z0-9_])[a-z0-9_]{0,40}?" + PALABRAS_NOMBRE + "[a-z0-9_]{0,40}+"
             + "|(?<![a-z])(?:(?:first|last|full|customer|client|holder)_?)?name)";
@@ -102,9 +104,9 @@ public class SentryRedaccionPii implements SentryOptions.BeforeSendCallback {
         r = TARJETA.matcher(r).replaceAll("[tarjeta]");
         r = CEDULA.matcher(r).replaceAll("[cedula]");
         r = TELEFONO.matcher(r).replaceAll("[telefono]");
-        r = CAMPO.matcher(r).replaceAll("$1[redactado]");
-        r = CAMPO_NOMBRE.matcher(r).replaceAll("$1[redactado]");
-        return ETIQUETA_NOMBRE.matcher(r).replaceAll("$1[redactado]");
+        r = CAMPO.matcher(r).replaceAll(OCULTAR_VALOR);
+        r = CAMPO_NOMBRE.matcher(r).replaceAll(OCULTAR_VALOR);
+        return ETIQUETA_NOMBRE.matcher(r).replaceAll(OCULTAR_VALOR);
     }
 
     /** Recorta antes de aplicar las expresiones, hasta un separador: un dato partido por la mitad no se reconocería. */

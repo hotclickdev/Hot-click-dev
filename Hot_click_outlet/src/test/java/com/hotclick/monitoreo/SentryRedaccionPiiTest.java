@@ -272,14 +272,14 @@ class SentryRedaccionPiiTest {
 
     @Test
     void cadaTextoDeCienKilobytesSeRedactaEnMilisegundos() {
-        List<String> textos = java.util.stream.Stream.of("a", "a.", "@", "a@", "a@a.", "a@" + "a-", "1 ", "1-", "CR1", "eyJ-",
+        List<String> repetidos = java.util.stream.Stream.of("a", "a.", "@", "a@", "a@a.", "a@" + "a-", "1 ", "1-", "CR1", "eyJ-",
                         "Key (", "Detail ", "\\\"", "clave=\"\\\\", "nombre_", "nombre", "<nombre", "<", "address={", "Bearer ",
                         "1:", "::", "/repartidor/", "x ")
                 .map(t -> t.repeat(100_000 / t.length() + 1))
                 .toList();
-        List<String> grandes = new java.util.ArrayList<>(textos);
-        grandes.add("a@" + "b.".repeat(50_000));
-        grandes.add("{\"clave\":\"" + "x\\n".repeat(40_000));
+        List<String> grandes = java.util.stream.Stream.concat(repetidos.stream(),
+                java.util.stream.Stream.of("a@" + "b.".repeat(50_000), "{\"clave\":\"" + "x\\n".repeat(40_000)))
+                .toList();
         SentryRedaccionPii.redactar("calentar ana@x.com nombre=a");
 
         org.junit.jupiter.api.Assertions.assertTimeoutPreemptively(java.time.Duration.ofSeconds(3), () -> {
