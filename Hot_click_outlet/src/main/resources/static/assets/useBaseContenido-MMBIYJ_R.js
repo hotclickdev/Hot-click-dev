@@ -1,0 +1,1 @@
+import{$r as e}from"./arranque-erdd7jDp.js";function t(e){let t=e.indexOf(`/contenido`);return t>=0?e.slice(0,t):``}function n(){return t(e().pathname)}export{n as t};

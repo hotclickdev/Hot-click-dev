@@ -139,16 +139,16 @@ async function pedidoPyme(page: Page, estado: string) {
 }
 
 test.describe('Pedido sin pago confirmado PYME (BUG-02)', () => {
-  test('SINPE sin comprobante: esperando pago y sin Confirmar envío', async ({ page }) => {
+  test('SINPE sin comprobante: esperando pago y sin «Ya lo envié»', async ({ page }) => {
     await pedidoPyme(page, 'PENDIENTE_COMPROBANTE')
     await expect(page.getByText('Esperando pago', { exact: true })).toBeVisible({ timeout: 15_000 })
     await expect(page.getByText('Podés despacharlo cuando se confirme el pago.')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Confirmar envío' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Ya lo envié' })).toHaveCount(0)
   })
 
-  test('pago confirmado: Pendiente de envío con Confirmar envío', async ({ page }) => {
+  test('pago confirmado: Por preparar con «Ya lo envié»', async ({ page }) => {
     await pedidoPyme(page, 'PAGADO')
-    await expect(page.getByText('Pendiente de envío', { exact: true })).toBeVisible({ timeout: 15_000 })
-    await expect(page.getByRole('button', { name: 'Confirmar envío' })).toBeVisible()
+    await expect(page.getByText('Por preparar', { exact: true })).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('button', { name: 'Ya lo envié' })).toBeVisible()
   })
 })

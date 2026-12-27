@@ -8,7 +8,7 @@ import { usePedidosEmprendedor } from '../hooks/usePedidosEmprendedor'
  * Ventas / pedidos — misma cabecera que Encargos.
  */
 export default function PedidosPage() {
-  const { seller, cargando, error } = usePedidosEmprendedor()
+  const { seller, cargando, error, recargar } = usePedidosEmprendedor()
 
   return (
     <PedidosListaVista
@@ -16,6 +16,8 @@ export default function PedidosPage() {
       cargando={cargando}
       error={error}
       hrefPedido={(id) => `${RUTA_EMPRENDEDOR}/pedidos/${id}`}
+      onRecargar={recargar}
+      hrefHotclick={(id) => `${RUTA_EMPRENDEDOR}/recoleccion?pedido=${encodeURIComponent(id)}`}
       variante="emp"
       mostrarSucursal="nunca"
       encabezado={(

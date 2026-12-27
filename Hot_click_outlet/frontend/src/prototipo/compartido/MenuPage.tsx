@@ -19,7 +19,7 @@ import { EASE_PREMIUM } from './motion/formularioMotionTokens'
 const ACCIONES = [
   { segmento: 'productos', titulo: 'PRODUCTOS SUBIDOS', detalle: 'Gestioná tu catálogo' },
   { segmento: 'encargos', titulo: 'ENCARGOS', detalle: 'Cotizá pedidos a medida', conBadge: true },
-  { segmento: 'recoleccion', titulo: 'RECOLECCIÓN Y ENTREGA', detalle: 'HotClick recolecta y entrega' },
+  { segmento: 'recoleccion', titulo: 'HOTCLICK LO LLEVA', detalle: 'HotClick pasa por tu paquete y lo entrega' },
   { segmento: 'reportes', titulo: 'VER REPORTES', detalle: 'Ventas y rendimiento' },
   { segmento: 'opciones', titulo: 'OPCIONES', detalle: 'Ajustes de tu negocio' },
 ] as const

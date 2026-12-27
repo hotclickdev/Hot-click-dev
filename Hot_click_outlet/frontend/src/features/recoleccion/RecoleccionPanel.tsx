@@ -1,14 +1,22 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { useToast } from '@/components/ui/Toast'
 import useAuthStore from '@/store/authStore'
 import { recoleccionService } from '@/services/recoleccionService'
 import RecoleccionFormulario from './RecoleccionFormulario'
 import RecoleccionLista from './RecoleccionLista'
+import FormularioDePedido from './FormularioDePedido'
 import { useRecolecciones } from './useRecolecciones'
 import type { RecoleccionCreatePayload } from './recoleccionTipos'
 
-export default function RecoleccionPanel() {
+type Props = Readonly<{
+  /** Número del pedido desde el que se pide («HotClick lo lleva»): trae cliente, teléfono y dirección ya llenos. */
+  idPedido?: string | null
+}>
+
+export default function RecoleccionPanel({ idPedido }: Props) {
+  const { t } = useTranslation()
   const toast = useToast()
   const qc = useQueryClient()
   const { data: solicitudes = [], isLoading } = useRecolecciones()
@@ -21,7 +29,7 @@ export default function RecoleccionPanel() {
     setEnviando(true)
     try {
       await recoleccionService.crear(payload)
-      toast({ message: 'Solicitud enviada. HOTCLICK te indica la tarifa.', type: 'success' })
+      toast({ message: t('entregas.hotclick.enviada'), type: 'success' })
       await qc.invalidateQueries({ queryKey: ['recolecciones'] })
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
@@ -50,10 +58,12 @@ export default function RecoleccionPanel() {
       {soloLectura ? null : (
       <section>
         <h2 className="mb-1 text-base font-bold">Nueva solicitud</h2>
-        <p className="mb-4 text-xs text-hc-muted">
-          Pedí que pasemos a recolectar y entreguemos a tu cliente. Por ahora solo en la GAM.
-        </p>
-        <RecoleccionFormulario enviando={enviando} onEnviar={enviar} />
+        <p className="mb-4 text-xs text-hc-muted">{t('entregas.hotclick.nuevaAyuda')}</p>
+        {idPedido ? (
+          <FormularioDePedido idPedido={idPedido} enviando={enviando} onEnviar={enviar} />
+        ) : (
+          <RecoleccionFormulario enviando={enviando} onEnviar={enviar} />
+        )}
       </section>
       )}
       <section>

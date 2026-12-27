@@ -44,10 +44,19 @@ describe('Detalle compartido (PyME / Plus): paso de confirmar envío con guía d
     expect(html).toContain('Cancelar')
   })
 
-  it('R-003: con la guía vacía avisa que el cliente no recibe seguimiento; con guía el aviso desaparece', () => {
-    expect(pintar('')).toContain('Sin guía, el cliente no recibe el seguimiento por correo')
-    expect(pintar('   ')).toContain('Sin guía, el cliente no recibe el seguimiento por correo')
-    expect(pintar('RR123456789CR')).not.toContain('Sin guía, el cliente no recibe')
+  it('con la guía vacía explica el beneficio sin tono de advertencia; con guía la nota desaparece', () => {
+    expect(pintar('')).toContain('Con la guía, tu cliente puede seguir el paquete (opcional).')
+    expect(pintar('   ')).toContain('Con la guía, tu cliente puede seguir el paquete (opcional).')
+    expect(pintar('RR123456789CR')).not.toContain('Con la guía, tu cliente puede seguir')
+    expect(pintar('')).not.toContain('Sin guía')
+  })
+
+  it('si el negocio entrega con su propia gente no se pide guía de Correos', () => {
+    const html = renderToStaticMarkup(createElement(ConfirmacionEnvio, {
+      pedido: { ...PEDIDO, entregaPropia: true }, guia: '', onGuia: () => {}, errorMarca: null, marcando: false, onConfirmar: () => {}, onCancelar: () => {},
+    }))
+    expect(html).not.toContain('id="guia-correos"')
+    expect(html).toContain('Sí, confirmar envío')
   })
 
   it('muestra la guía escrita', () => {

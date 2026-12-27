@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { ZONA_FUERA_GAM, ZONA_GAM } from './zonaLogistica'
-import { validarPasoRecoleccion } from './recoleccionPasos'
+import { ZONA_GAM } from './zonaLogistica'
+import { PASOS_RECOLECCION, validarPasoRecoleccion } from './recoleccionPasos'
 import type { RecoleccionCreatePayload } from './recoleccionTipos'
 
 const form: RecoleccionCreatePayload = {
@@ -15,21 +15,24 @@ const form: RecoleccionCreatePayload = {
 }
 
 describe('validarPasoRecoleccion', () => {
-  it('exige GAM en zona', () => {
-    expect(validarPasoRecoleccion(0, { ...form, zona: ZONA_FUERA_GAM })).toMatch(/GAM/)
-    expect(validarPasoRecoleccion(0, form)).toBeNull()
+  it('son tres pasos: sin «Zona» (solo hay GAM, se avisa en el paso de entrega)', () => {
+    expect(PASOS_RECOLECCION.map((p) => p.id)).toEqual(['pickup', 'entrega', 'notas'])
   })
 
   it('exige datos de pickup y entrega', () => {
-    expect(validarPasoRecoleccion(1, form)).toMatch(/recolección/)
+    expect(validarPasoRecoleccion(0, form)).toMatch(/recolección/)
     expect(
-      validarPasoRecoleccion(1, {
+      validarPasoRecoleccion(0, {
         ...form,
         direccionRecoleccion: 'A',
         contactoRecoleccion: 'B',
         telefonoRecoleccion: '8',
       }),
     ).toBeNull()
-    expect(validarPasoRecoleccion(2, form)).toMatch(/cliente/)
+    expect(validarPasoRecoleccion(1, form)).toMatch(/cliente/)
+  })
+
+  it('las notas son opcionales', () => {
+    expect(validarPasoRecoleccion(2, form)).toBeNull()
   })
 })
