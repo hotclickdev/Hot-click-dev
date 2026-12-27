@@ -1,7 +1,8 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ChevronLeftIcon } from '@heroicons/react/24/outline'
+import BarraPestanas from '@/components/ui/BarraPestanas'
 import CompararPlanesVista, { type CompararPlanesVariante } from '@/prototipo/compartido/CompararPlanesVista'
 import FacturaHotclickPanel from '@/prototipo/compartido/FacturaHotclickPanel'
 import FacturaPedidosPanel from '@/prototipo/compartido/FacturaPedidosPanel'
@@ -33,7 +34,6 @@ export default function CuentaPlanPage({ volverA, agregarCobroTo, rutaExitoPlan,
   const [params, setParams] = useSearchParams()
   const puedeDinero = usePuede('dinero')
   const puedePlan = usePuede('plan')
-  const refs = useRef<Partial<Record<PestanaCuenta, HTMLButtonElement | null>>>({})
   const disponibles = pestanasDisponibles({ dinero: puedeDinero, plan: puedePlan })
   const activa = pestanaInicial(params.get('tab'), disponibles)
   const [planAbierto, setPlanAbierto] = useState(activa === 'plan')
@@ -41,17 +41,6 @@ export default function CuentaPlanPage({ volverA, agregarCobroTo, rutaExitoPlan,
   function elegir(p: PestanaCuenta) {
     if (p === 'plan') setPlanAbierto(true)
     setParams({ tab: p }, { replace: true })
-    refs.current[p]?.focus()
-  }
-
-  function alTeclear(e: KeyboardEvent<HTMLButtonElement>, i: number) {
-    const paso = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
-    const destino = e.key === 'Home' ? 0 : e.key === 'End' ? disponibles.length - 1 : i + paso
-    if (destino === i && e.key !== 'Home' && e.key !== 'End') return
-    const siguiente = disponibles[(destino + disponibles.length) % disponibles.length]
-    if (!siguiente) return
-    e.preventDefault()
-    elegir(siguiente)
   }
 
   const verPlan = disponibles.includes('plan') && (planAbierto || activa === 'plan')
@@ -70,25 +59,14 @@ export default function CuentaPlanPage({ volverA, agregarCobroTo, rutaExitoPlan,
           <p className="mt-0.5 text-sm text-hc-muted">{t('cuentaPlan.subtitulo')}</p>
 
           {disponibles.length > 1 && (
-            <div role="tablist" aria-label={t('cuentaPlan.pestanas.etiqueta')} className="mt-5 flex gap-1 overflow-x-auto border-b border-hc-border">
-              {disponibles.map((p, i) => (
-                <button
-                  key={p}
-                  ref={(el) => { refs.current[p] = el }}
-                  type="button"
-                  role="tab"
-                  id={`cuenta-tab-${p}`}
-                  aria-selected={p === activa}
-                  aria-controls={`cuenta-panel-${p}`}
-                  tabIndex={p === activa ? 0 : -1}
-                  onClick={() => elegir(p)}
-                  onKeyDown={(e) => alTeclear(e, i)}
-                  className={`min-h-11 shrink-0 border-b-2 px-4 text-sm font-semibold ${p === activa ? 'border-hc-accent text-hc-text' : 'border-transparent text-hc-muted hover:text-hc-text'}`}
-                >
-                  {t(`cuentaPlan.pestanas.${p}`)}
-                </button>
-              ))}
-            </div>
+            <BarraPestanas
+              pestanas={disponibles}
+              activa={activa}
+              onElegir={elegir}
+              idPrefijo="cuenta"
+              etiqueta={t('cuentaPlan.pestanas.etiqueta')}
+              textoDe={(p) => t(`cuentaPlan.pestanas.${p}`)}
+            />
           )}
 
           {disponibles.includes('cobro') && (

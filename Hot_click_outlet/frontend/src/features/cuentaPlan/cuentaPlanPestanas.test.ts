@@ -86,8 +86,10 @@ describe('sin entradas ni campos repetidos', () => {
       expect(src.match(new RegExp(`<${panel}\\b`, 'g')), panel).toHaveLength(1)
     }
     expect(src.match(/cuentaPlan\.titulo/g)).toHaveLength(1)
-    expect(src).toContain('role="tablist"')
-    expect(src).toContain("e.key === 'ArrowRight'")
+    expect(src).toContain('<BarraPestanas')
+    const barra = leer('../../components/ui/BarraPestanas.tsx')
+    expect(barra).toContain('role="tablist"')
+    expect(barra).toContain("e.key === 'ArrowRight'")
   })
   it('los textos de la pantalla existen en es, en y pt', () => {
     for (const l of ['es', 'en', 'pt']) {
