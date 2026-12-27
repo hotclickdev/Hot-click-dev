@@ -18,6 +18,8 @@ type Props = Readonly<{
   clearable?: boolean
   loading?: boolean
   help?: ReactNode
+  autoComplete?: string
+  inputMode?: 'text' | 'numeric' | 'tel' | 'email' | 'decimal' | 'search' | 'url' | 'none'
 }>
 
 /**
@@ -37,6 +39,8 @@ export default function CampoAnimado({
   clearable = false,
   loading = false,
   help,
+  autoComplete,
+  inputMode,
 }: Props) {
   const controlado = Boolean(onChange) || readOnly
   const texto = controlado ? (value ?? '') : undefined
@@ -70,6 +74,8 @@ export default function CampoAnimado({
             placeholder={placeholder}
             readOnly={readOnly}
             maxLength={maxLength}
+            autoComplete={autoComplete}
+            inputMode={inputMode}
             className="peer min-h-9 w-full bg-transparent text-sm text-hc-text outline-none placeholder:text-hc-muted read-only:opacity-80"
           />
           {loading ? (

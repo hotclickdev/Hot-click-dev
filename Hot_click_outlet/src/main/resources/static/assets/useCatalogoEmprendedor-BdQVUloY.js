@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-CFI-7Epe.js";function t(){return e()}export{t};

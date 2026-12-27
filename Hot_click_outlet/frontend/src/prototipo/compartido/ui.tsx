@@ -113,6 +113,8 @@ type CampoProps = {
   maxLength?: number
   clearable?: boolean
   loading?: boolean
+  autoComplete?: string
+  inputMode?: 'text' | 'numeric' | 'tel' | 'email' | 'decimal' | 'search' | 'url' | 'none'
 }
 
 export function Campo(props: CampoProps) {
