@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-DUnuXMUa.js";function t(){return e()}export{t};
