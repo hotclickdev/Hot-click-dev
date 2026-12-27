@@ -26,7 +26,7 @@ import java.math.BigDecimal;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
+import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Map;
 
@@ -161,7 +161,7 @@ public class BodegaController {
         // Verifica que el lote completo quepa dentro del plan antes de procesar (HTTP 403 si no)
         tenantService.verificarLimiteBodegasBulk(eid2, items.size());
         var empresa = empresaRepository.findById(eid2).orElse(null);
-        List<Bodega> nuevas = new ArrayList<>();
+        var nuevas = new ArrayDeque<Bodega>(); // acotada por el tope del plan, que se verifica arriba
         int errors = 0;
         for (Map<String, String> item : items) {
             String nombre = item.get("nombreBodega");

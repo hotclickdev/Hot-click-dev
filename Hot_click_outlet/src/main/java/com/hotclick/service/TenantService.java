@@ -16,8 +16,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 @Service
@@ -167,7 +167,7 @@ public class TenantService {
 
     /** Lote: {@code solicitadas} es el tamaño pedido, que puede incluir filas que se omitieron. */
     @Transactional
-    public void guardarBodegasDentroDelTope(Long empresaId, List<Bodega> bodegas, int solicitadas) {
+    public void guardarBodegasDentroDelTope(Long empresaId, Collection<Bodega> bodegas, int solicitadas) {
         empresaRepo.findByIdForUpdate(empresaId);
         verificarLimiteBodegasBulk(empresaId, solicitadas);
         bodegaRepo.saveAll(bodegas);
