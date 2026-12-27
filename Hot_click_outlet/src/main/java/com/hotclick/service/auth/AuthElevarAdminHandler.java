@@ -245,10 +245,12 @@ public class AuthElevarAdminHandler {
         if (yaTieneDosPasos(usuario)) {
             return rechazoYaTieneDosPasos(usuario);
         }
-        String code = valor(body, "code");
-        if (code == null) {
+        String codeCrudo = valor(body, "code");
+        if (codeCrudo == null) {
             return ResponseEntity.badRequest().body(ResponseDTO.error("Código requerido"));
         }
+        // Sin espacios: es lo que se guarda como «usado» y lo que /elevar/verificar compara contra él.
+        String code = codeCrudo.replaceAll("\\s+", "");
         String pendiente = usuario.getTwoFactorPendingSecret();
         if (pendiente == null) {
             return ResponseEntity.badRequest().body(ResponseDTO.error("Primero iniciá la configuración."));

@@ -505,6 +505,19 @@ class AuthElevarAdminHandlerTest {
         assertThat(u.getTotpLastUsedAt()).isNotNull();
     }
 
+    @Test
+    @DisplayName("El código de activación escrito con espacios se guarda sin ellos, para que /verificar lo rechace como replay")
+    void codigoDeActivacionConEspaciosSeGuardaNormalizado() {
+        Usuario u = cuenta(false, Constants.ROL_ADMIN);
+        codigoDeAppValido(u);
+
+        ResponseEntity<ResponseDTO> r = h.activarTotp(Map.of("code", " 654 321 "), req);
+
+        assertThat(r.getStatusCode().value()).isEqualTo(200);
+        verify(twoFactor).verifyCode("cifrado-fict", "654321");
+        assertThat(u.getTotpLastUsedOtp()).isEqualTo("654321");
+    }
+
     // ── A1: con la política encendida, ningún secreto pendiente se activa sin el código del correo ──
 
     private Usuario conSecretoPendiente() {

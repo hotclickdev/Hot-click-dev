@@ -209,11 +209,18 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     List<Usuario> buscarClientesByEmpresa(@Param("q") String q, @Param("empresaId") Long empresaId,
                                           org.springframework.data.domain.Pageable pageable);
 
-    /** Updates TOTP replay-protection fields atomically after a successful TOTP verify. */
+    /**
+     * Gasta un código TOTP ya validado: 1 si quedó registrado, 0 si ese mismo código ya se usó después de {@code limite}.
+     * La condición va en el UPDATE para que dos peticiones simultáneas se ordenen por el bloqueo de la fila: la segunda
+     * la reevalúa con lo que guardó la primera.
+     */
     @Modifying
     @Transactional
-    @Query("UPDATE Usuario u SET u.totpLastUsedOtp = :code, u.totpLastUsedAt = :usedAt WHERE u.id = :id")
-    void updateTotpReplayProtection(@Param("id")    Long          id,
-                                    @Param("code")  String        code,
-                                    @Param("usedAt") java.time.LocalDateTime usedAt);
+    @Query("""
+        UPDATE Usuario u SET u.totpLastUsedOtp = :code, u.totpLastUsedAt = :usedAt
+        WHERE u.id = :id AND (u.totpLastUsedOtp IS NULL OR u.totpLastUsedOtp <> :code
+          OR u.totpLastUsedAt IS NULL OR u.totpLastUsedAt <= :limite)
+        """)
+    int consumirCodigoTotp(@Param("id") Long id, @Param("code") String code,
+                           @Param("usedAt") LocalDateTime usedAt, @Param("limite") LocalDateTime limite);
 }

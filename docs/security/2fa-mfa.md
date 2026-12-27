@@ -52,11 +52,13 @@ TOTP con tolerancia ±1 período tiene una ventana de 90 segundos donde el mismo
 // TwoFactorService.verifyCodeWithReplayProtection(Usuario usuario, String code)
 
 // 1. Verifica el código contra el período actual y adyacentes (DefaultCodeVerifier)
-// 2. Si es válido, compara con usuario.totpLastUsedOtp:
-//    - Si es el mismo código Y totpLastUsedAt está dentro de los últimos 90 segundos → REPLAY → rechazar
-// 3. Si pasa, persiste código y timestamp usados:
-//    usuarioRepository.updateTotpReplayProtection(userId, code, now)
+// 2. Si es válido, lo gasta con un solo UPDATE condicional:
+//    usuarioRepository.consumirCodigoTotp(userId, code, now, now - 90 s)
+//    - 1 fila cambiada → aceptar
+//    - 0 filas (mismo código usado en los últimos 90 segundos) → REPLAY → rechazar
 ```
+
+La comparación ocurre en la base, no contra el usuario ya cargado: si llegan dos peticiones a la vez con el mismo código, el bloqueo de la fila las ordena y solo se acepta una. El código que se guarda como usado va siempre sin espacios, también el de activación por «Entrar como administrador», para que la comparación coincida aunque la persona lo escriba como «123 456».
 
 Constante: `Constants.TOTP_REPLAY_WINDOW_SECONDS = 90L`
 
