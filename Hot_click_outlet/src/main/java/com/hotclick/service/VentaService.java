@@ -80,6 +80,9 @@ public class VentaService {
         int subtotal = 0;
         int costo    = 0;
 
+        com.hotclick.service.pos.PosProductoDeEmpresa.bloquearEnOrdenDeId(productoRepository,
+            dto.getItems().stream().map(VentaRequestDTO.ItemVentaDTO::getProductoId).toList(), empresaId);
+
         for (VentaRequestDTO.ItemVentaDTO itemDto : dto.getItems()) {
             // SELECT FOR UPDATE: bloquea la fila en PostgreSQL hasta el COMMIT.
             // Si otra transacción concurrente intenta modificar el mismo producto, espera aquí.

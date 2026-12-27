@@ -227,6 +227,8 @@ public class PosVentaService {
         int costoTotal = 0;
         List<PedidoItem> items = new ArrayList<>();
         List<com.hotclick.service.hacienda.CalculadoraIva.Linea> lineasIva = new ArrayList<>();
+        PosProductoDeEmpresa.bloquearEnOrdenDeId(productoRepository,
+            dto.getItems().stream().map(PosVentaDTO.Item::getProductoId).toList(), pedido.getEmpresa().getId());
         for (PosVentaDTO.Item itemDto : dto.getItems()) {
             // BAJO-1 (#428): dueño validado sin lock; recién después SELECT … FOR UPDATE.
             Producto producto = PosProductoDeEmpresa.bloqueandoSoloSiEsDelNegocio(

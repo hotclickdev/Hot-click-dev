@@ -2,6 +2,7 @@ package com.hotclick.controller.producto;
 
 import com.hotclick.dto.ProductoRequestDTO;
 import com.hotclick.dto.ResponseDTO;
+import com.hotclick.exception.PlanLimitException;
 import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.exception.TenantAccessDeniedException;
 import com.hotclick.model.Empresa;
@@ -77,6 +78,8 @@ public class ProductoCreateHandler {
                 mensaje += " (no se pudo registrar la auditoría; el producto sí quedó creado, no lo vuelvas a crear)";
             }
             return ResponseEntity.ok(ResponseDTO.success(mensaje, creationResult.producto()));
+        } catch (PlanLimitException e) {
+            throw e; // otra alta ocupó el último cupo: mismo 403 que la verificación previa
         } catch (ProductoAltaService.ContenidoNoPermitidoException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         } catch (Exception e) {

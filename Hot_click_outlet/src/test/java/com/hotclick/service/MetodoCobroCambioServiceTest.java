@@ -141,7 +141,7 @@ class MetodoCobroCambioServiceTest {
         snap.setDestinoNuevo("00000003");
         snap.setMascaraNueva("••••-0003");
         sol.setDatosSnapshot(objectMapper.writeValueAsString(snap));
-        when(solicitudRepo.findById(11L)).thenReturn(Optional.of(sol));
+        when(solicitudRepo.findByIdForUpdate(11L)).thenReturn(Optional.of(sol));
         when(metodoRepo.findActivoById(2L)).thenReturn(Optional.of(metodo));
         when(metodoRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -161,7 +161,7 @@ class MetodoCobroCambioServiceTest {
     @DisplayName("rechazar no cambia el destino vigente")
     void rechazar_no_muta_destino() {
         SolicitudAprobacion sol = solicitudPendiente();
-        when(solicitudRepo.findById(11L)).thenReturn(Optional.of(sol));
+        when(solicitudRepo.findByIdForUpdate(11L)).thenReturn(Optional.of(sol));
         when(metodoRepo.findActivoById(2L)).thenReturn(Optional.of(metodo));
         when(metodoRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
