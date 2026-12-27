@@ -160,6 +160,8 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         Map.entry("/api/auth/change-password",    new Limit(5,   300)),
         // Invitar al equipo (envía un correo con enlace): frena el bombardeo de una dirección, como forgot-password
         Map.entry("/api/empresa/equipo",          new Limit(5,    60)),
+        // D216: invitar como soporte (también manda correos y prueba códigos 2FA): tope más bajo
+        Map.entry("/api/empresa/equipo/soporte",  new Limit(3,    60)),
         // General
         Map.entry("/api/contacto",                new Limit(5,    60)),
         Map.entry("/api/telegram/vincular",       new Limit(5,    60)),
