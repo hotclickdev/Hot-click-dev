@@ -51,6 +51,8 @@ public class WebAuthnService {
     private final RetosPendientes<PublicKeyCredentialCreationOptions> pendingRegistrations   = new RetosPendientes<>(TTL_RETO, MAX_RETOS);
     private final RetosPendientes<AssertionRequest>                   pendingAuthentications = new RetosPendientes<>(TTL_RETO, MAX_RETOS);
 
+    private static final SecureRandom ALEATORIO = new SecureRandom();
+
     /** Etiqueta fija de la subclave de relleno derivada de jwt.secret (no cambiar: cambiaría el relleno de todas las cuentas). */
     static final String ETIQUETA_RELLENO = "hotclick/webauthn/llave-de-relleno/v1";
 
@@ -189,7 +191,7 @@ public class WebAuthnService {
         if (jwtSecret == null || jwtSecret.isBlank()) {
             log.warn("[webauthn] jwt.secret vacío: el relleno de login/start cambiará con cada reinicio");
             byte[] aleatoria = new byte[32];
-            new SecureRandom().nextBytes(aleatoria);
+            ALEATORIO.nextBytes(aleatoria);
             return aleatoria;
         }
         return hmac(jwtSecret.getBytes(StandardCharsets.UTF_8), ETIQUETA_RELLENO.getBytes(StandardCharsets.UTF_8));
