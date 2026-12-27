@@ -1,0 +1,1 @@
+import{Qr as e}from"./arranque-BIz5W0j4.js";function t(e){let t=e.indexOf(`/contenido`);return t>=0?e.slice(0,t):``}function n(){return t(e().pathname)}export{n as t};
