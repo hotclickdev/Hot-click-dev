@@ -73,14 +73,15 @@ class PinCertReservaConcurrentePostgresTest {
             .execute("DROP SCHEMA IF EXISTS " + SCHEMA + " CASCADE");
     }
 
-    private EmpresaPerfilController controller(AtomicInteger pinesProbados) {
+    private EmpresaPerfilController controller(AtomicInteger pinesProbados, long empresaId, long usuarioId,
+                                               String direccion) {
         CompanyScope scope = mock(CompanyScope.class);
-        when(scope.getCurrentEmpresaIdOrOwn()).thenReturn(7L);
-        when(scope.getCurrentUserId()).thenReturn(11L);
+        when(scope.getCurrentEmpresaIdOrOwn()).thenReturn(empresaId);
+        when(scope.getCurrentUserId()).thenReturn(usuarioId);
         PropietarioGuard guard = mock(PropietarioGuard.class);
         when(guard.puedeGestionarEmpresa(anyLong())).thenReturn(true);
         ClientIpResolver ip = mock(ClientIpResolver.class);
-        when(ip.resolve(any())).thenReturn("203.0.113.5");
+        when(ip.resolve(any())).thenReturn(direccion);
         EmpresaPerfilService servicio = mock(EmpresaPerfilService.class);
         when(servicio.guardarPinCert(anyLong(), any())).thenAnswer(inv -> {
             pinesProbados.incrementAndGet();      // aquí se abriría el .p12 (FirmaDigitalService.cargar)
@@ -97,10 +98,18 @@ class PinCertReservaConcurrentePostgresTest {
     }
 
     @Test
-    @DisplayName("20 hilos (misma empresa, usuario e IP, misma barrera): se prueban como máximo 5 PIN; los otros 15 reciben 429 sin abrir el .p12")
+    @DisplayName("20 hilos (misma empresa, usuario e IP, misma barrera): se prueban como máximo 5 PIN; los demás reciben 429 sin abrir el .p12")
     void veintePedidosSimultaneos_maximoCincoPinesProbados() throws Exception {
+        // Con el limitador limpio, una petición sola llega a probar el PIN: el tope no le niega a todo el mundo.
+        // Otra empresa, usuario e IP: no gasta cupo de la ráfaga.
+        AtomicInteger probadosSolo = new AtomicInteger();
+        ResponseEntity<ResponseDTO> unica = controller(probadosSolo, 8L, 12L, "198.51.100.7")
+            .guardarPinCert(Map.of("pin", "0000"), new MockHttpServletRequest());
+        assertThat(unica.getStatusCode().value()).as("petición única y secuencial").isEqualTo(400);
+        assertThat(probadosSolo.get()).isEqualTo(1);
+
         AtomicInteger probados = new AtomicInteger();
-        EmpresaPerfilController c = controller(probados);
+        EmpresaPerfilController c = controller(probados, 7L, 11L, "203.0.113.5");
         ExecutorService pool = Executors.newFixedThreadPool(HILOS);
         CountDownLatch listos = new CountDownLatch(HILOS);
         CountDownLatch salida = new CountDownLatch(1);
@@ -124,8 +133,8 @@ class PinCertReservaConcurrentePostgresTest {
 
         assertThat(probados.get()).as("PIN probados (invocaciones del seam que abre el .p12)").isLessThanOrEqualTo(5);
         // Cada eje numera por su cuenta: con contención un hilo puede ser el 3.º en empresa y el 7.º en IP y
-        // consumir cupo sin pasar, así que pueden pasar MENOS de 5 (seguro). Nunca más.
-        assertThat(c400).as("pedidos que llegaron a probar el PIN (400)").isBetween(1, 5).isEqualTo(probados.get());
+        // consumir cupo sin pasar, así que pueden pasar MENOS de 5, incluso ninguno (seguro). Nunca más.
+        assertThat(c400).as("pedidos que llegaron a probar el PIN (400)").isBetween(0, 5).isEqualTo(probados.get());
         assertThat(c429).as("pedidos negados sin probar el PIN (429)").isEqualTo(HILOS - c400);
         assertThat(otros).isZero();
         // El 6.º (y solo el 6.º) escribió el bloqueo: una reincidencia, no 15
