@@ -121,25 +121,24 @@ public class TwoFactorService {
      *  - code is cryptographically invalid
      *  - code was already used within the replay window (90s)
      *
-     * On success, persists the used code to block replays.
-     * Must be called inside a transaction.
+     * The used code is checked and stored by a single conditional UPDATE, never against the loaded entity:
+     * of several simultaneous requests with the same code, only the one that changes the row is accepted.
      */
     @Transactional
     public boolean verifyCodeWithReplayProtection(Usuario usuario, String code) {
         if (!verifyCode(usuario.getTwoFactorSecret(), code)) return false;
 
-        // Replay check: same code + within tolerance window?
         String trimmed = code.replaceAll("\\s+", "");
-        if (trimmed.equals(usuario.getTotpLastUsedOtp())
-                && usuario.getTotpLastUsedAt() != null
-                && usuario.getTotpLastUsedAt().isAfter(
-                    LocalDateTime.now(Constants.ZONA_CR).minusSeconds(Constants.TOTP_REPLAY_WINDOW_SECONDS))) {
+        LocalDateTime ahora = LocalDateTime.now(Constants.ZONA_CR);
+        int filas = usuarioRepository.consumirCodigoTotp(usuario.getId(), trimmed, ahora,
+            ahora.minusSeconds(Constants.TOTP_REPLAY_WINDOW_SECONDS));
+        if (filas != 1) {
             log.warn("[2FA] TOTP replay attack detected for userId={}", usuario.getId());
             return false;
         }
-
-        // Persist used code to block replay
-        usuarioRepository.updateTotpReplayProtection(usuario.getId(), trimmed, LocalDateTime.now(Constants.ZONA_CR));
+        // Keeps the caller's copy in step: saving it later must not restore the previous code.
+        usuario.setTotpLastUsedOtp(trimmed);
+        usuario.setTotpLastUsedAt(ahora);
         return true;
     }
 
