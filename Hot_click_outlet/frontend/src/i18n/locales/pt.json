@@ -2340,6 +2340,7 @@
           "recoleccion": "Coleta e entrega",
           "negocio": "Dados do seu negócio",
           "plan": "Seu plano",
+          "dinero-y-plan": "Meu dinheiro e plano",
           "equipo": "Minha equipe",
           "sucursales": "Minhas filiais",
           "cerrarSesion": "Sair da conta",
@@ -5818,6 +5819,18 @@
     "redesProducto": "Vídeo do produto",
     "redesTienda": "Vídeo da loja",
     "redesArchivo": "Vídeo: {{titulo}}"
+  },
+  "cuentaPlan": {
+    "titulo": "Meu dinheiro e plano",
+    "subtitulo": "Onde seu dinheiro chega, as faturas e seu plano, em um só lugar",
+    "volver": "Voltar",
+    "pestanas": {
+      "etiqueta": "Seções de Meu dinheiro e plano",
+      "cobro": "Métodos de recebimento",
+      "factura": "Fatura para a HotClick",
+      "pedidos": "Faturas de pedidos",
+      "plan": "Plano"
+    }
   },
   "aparienciaTienda": {
     "panel": {

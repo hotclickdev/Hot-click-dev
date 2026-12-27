@@ -18,13 +18,12 @@ export type FilaOpcionEmp = {
 export function filasOpcionesEmprendedor(banderas: Pick<BanderasOpciones, 'etiquetas'>): FilaOpcionEmp[] {
   return [
     { to: '/opciones/notificaciones', etiqueta: 'Notificaciones', soloMovil: true },
-    { to: '/opciones/cobro', etiqueta: 'Mi dinero', soloMovil: true },
     { to: '/opciones/ayuda', etiqueta: 'Ayuda y soporte', soloMovil: true },
     { to: '/opciones/equipo', etiqueta: 'Mi equipo', clave: 'admin.vendedor.opciones.filas.equipo', soloMovil: true },
     { to: '/opciones/bodegas', etiqueta: 'Mis bodegas', soloMovil: true },
     ...(banderas.etiquetas
       ? [{ to: '/etiquetas', etiqueta: 'Etiquetas y códigos de barras', clave: 'admin.vendedor.opciones.filas.etiquetas' }]
       : []),
-    { to: '/opciones/plan', etiqueta: 'Tu plan', soloMovil: true },
+    { to: '/dinero-y-plan', etiqueta: 'Mi dinero y plan', clave: 'admin.vendedor.opciones.filas.dinero-y-plan', soloMovil: true },
   ]
 }

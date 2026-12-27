@@ -13,6 +13,7 @@ import AvisoFacturaHotclick from './AvisoFacturaHotclick'
 import AvisoFacturaPedidos from './AvisoFacturaPedidos'
 import GuiaTiendaLista from '@/features/guiaTienda/GuiaTiendaLista'
 import EntradaPagina from './motion/EntradaPagina'
+import { SEGMENTO_DINERO_Y_PLAN } from '@/utils/capacidades'
 import { ListaStagger, ItemListaStagger } from './motion/ListaStagger'
 import { EASE_PREMIUM } from './motion/formularioMotionTokens'
 
@@ -54,8 +55,8 @@ export default function MenuPage() {
   return (
     <EntradaPagina>
       <div className="px-6 pt-6 empty:hidden md:px-12">
-        <AvisoFacturaHotclick to={`${ruta('cobro')}?tab=factura`} />
-        <AvisoFacturaPedidos to={`${ruta('cobro')}?tab=pedidos`} />
+        <AvisoFacturaHotclick to={`${ruta(SEGMENTO_DINERO_Y_PLAN)}?tab=factura`} />
+        <AvisoFacturaPedidos to={`${ruta(SEGMENTO_DINERO_Y_PLAN)}?tab=pedidos`} />
         <GuiaTiendaLista planPanel={plan.id} basePath={plan.basePath} />
       </div>
       <div className="flex min-h-[calc(100dvh-4rem)] flex-col items-center px-6 pb-8 pt-[90px] md:hidden">

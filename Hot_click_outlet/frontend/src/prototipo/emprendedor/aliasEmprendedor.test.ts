@@ -7,12 +7,13 @@ const ESPERADO: Record<string, string> = {
   'bodegas/nueva': '/emprendedor/opciones/bodegas/nueva',
   // negocio y perfil son pestañas de «Tienda» (con ?tab=); el resto sigue bajo /opciones.
   negocio: '/emprendedor/apariencia?tab=negocio',
-  plan: '/emprendedor/opciones/plan',
+  // cobro y plan son pestañas de «Mi dinero y plan» (con ?tab=).
+  plan: '/emprendedor/dinero-y-plan?tab=plan',
   'plan/actualizado': '/emprendedor/opciones/plan/actualizado',
   ayuda: '/emprendedor/opciones/ayuda',
   consultas: '/emprendedor/opciones/consultas',
   perfil: '/emprendedor/apariencia?tab=perfil',
-  cobro: '/emprendedor/opciones/cobro',
+  cobro: '/emprendedor/dinero-y-plan?tab=cobro',
   'cobro/nuevo': '/emprendedor/opciones/cobro/nuevo',
   telegram: '/emprendedor/opciones/telegram',
   equipo: '/emprendedor/opciones/equipo',

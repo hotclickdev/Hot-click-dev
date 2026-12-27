@@ -59,6 +59,6 @@ describe('rutas viejas hacia «Tienda»', () => {
     const destino = (p: string) => ALIAS_EMPRENDEDOR.find((a) => a.path === p)?.destino
     expect(destino('negocio')).toBe('/emprendedor/apariencia?tab=negocio')
     expect(destino('perfil')).toBe('/emprendedor/apariencia?tab=perfil')
-    expect(destino('plan')).toBe('/emprendedor/opciones/plan')
+    expect(destino('plan')).toBe('/emprendedor/dinero-y-plan?tab=plan')
   })
 })
