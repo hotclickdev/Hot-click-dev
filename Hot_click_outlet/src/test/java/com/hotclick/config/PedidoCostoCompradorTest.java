@@ -37,6 +37,15 @@ class PedidoCostoCompradorTest {
     private static final Set<String> PEDIDO_INTERNOS = Set.of(
         "costoTotalProductos", "utilidadBruta", "margenGananciaPedido", "resolucionNota");
     private static final Set<String> ITEM_INTERNOS = Set.of("costoUnitarioMomento", "utilidadItem");
+    /** Marcas operativas: cuándo se movió el stock, canal, pedido de prueba, estado de la factura y tarifa de zona del negocio. */
+    private static final Set<String> PEDIDO_OPERATIVOS = Set.of(
+        "stockDescontadoEn", "stockReservadoEn", "stockRepuestoEn", "origen", "esPrueba",
+        "facturaGenerada", "facturaEnviadaWhatsapp", "envioZona", "envioMontoZona");
+    /** Lo que las pantallas del comprador sí leen del pedido: no se puede ocultar sin romperlas. */
+    private static final Set<String> PEDIDO_QUE_EL_COMPRADOR_USA = Set.of(
+        "id", "numeroPedido", "grupoPago", "notificaciones", "estadoPedido", "totalPedido", "subtotal", "costoEnvio",
+        "numeroGuia", "urlTracking", "metodoPago", "metodoEnvio", "resolucionOperador", "items");
+    private static final java.time.LocalDateTime MOMENTO = java.time.LocalDateTime.of(2026, 12, 1, 10, 30);
     private static final Set<String> PRODUCTO_INTERNOS = Set.of(
         "precioCompra", "margenGanancia", "roiPorcentaje", "costoAlmacenaje", "linkAmazon", "proveedorPrincipal",
         "clasificacionAbc", "demandaDiariaAvg", "tiempoReordenDias", "stockMinimo", "stockMaximo",
@@ -55,6 +64,20 @@ class PedidoCostoCompradorTest {
         p.setMargenGananciaPedido(new BigDecimal(MARGEN));
         p.setResolucionOperador("REEMBOLSO");
         p.setResolucionNota(NOTA_INTERNA);
+        p.setStockReservadoEn(MOMENTO);
+        p.setStockDescontadoEn(MOMENTO);
+        p.setStockRepuestoEn(MOMENTO);
+        p.setOrigen("POS");
+        p.setEsPrueba(true);
+        p.setFacturaGenerada(true);
+        p.setFacturaEnviadaWhatsapp(true);
+        p.setEnvioZona("GAM");
+        p.setEnvioMontoZona(5_500);
+        p.setGrupoPago("GRP-701");
+        p.setNumeroGuia("GUIA-701");
+        p.setUrlTracking("https://correos.example/seguimiento/701");
+        p.setEstadoPedido("ENVIADO");
+        p.setCostoEnvio(2_500);
         Producto prod = new Producto();
         prod.setNombreProducto("Lámpara");
         prod.setPrecioVenta(10_000);
@@ -118,6 +141,29 @@ class PedidoCostoCompradorTest {
         assertThat(json.get("totalPedido").asInt()).isEqualTo(10_000);
         assertThat(json.get("resolucionOperador").asText()).isEqualTo("REEMBOLSO");
         assertThat(producto.get("precioVenta").asInt()).isEqualTo(10_000);
+    }
+
+    @Test
+    @DisplayName("Comprador: sin marcas operativas (stock, canal, prueba, factura, zona), pero con lo que sus pantallas usan")
+    void compradorNoVeMarcasOperativasPeroSiLoQueUsa() throws Exception {
+        JsonNode json = serializar(false);
+
+        assertThat(campos(json)).doesNotContainAnyElementsOf(PEDIDO_OPERATIVOS);
+        assertThat(campos(json)).containsAll(PEDIDO_QUE_EL_COMPRADOR_USA);
+        assertThat(json.get("grupoPago").asText()).isEqualTo("GRP-701");
+        assertThat(json.get("numeroGuia").asText()).isEqualTo("GUIA-701");
+    }
+
+    @Test
+    @DisplayName("Dueño o ADMIN: ven todas las marcas operativas del pedido")
+    void duenoVeMarcasOperativas() throws Exception {
+        JsonNode json = serializar(true);
+
+        assertThat(campos(json)).containsAll(PEDIDO_OPERATIVOS);
+        assertThat(json.get("origen").asText()).isEqualTo("POS");
+        assertThat(json.get("esPrueba").asBoolean()).isTrue();
+        assertThat(json.get("envioMontoZona").asInt()).isEqualTo(5_500);
+        assertThat(json.get("stockDescontadoEn").isNull()).isFalse();
     }
 
     @Test
