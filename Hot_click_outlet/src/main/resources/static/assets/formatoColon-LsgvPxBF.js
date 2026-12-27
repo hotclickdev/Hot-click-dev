@@ -1,1 +1,0 @@
-import{or as e}from"./arranque-Bf_ubs_s.js";function t(t){return e(Math.round(t??0))}export{t};

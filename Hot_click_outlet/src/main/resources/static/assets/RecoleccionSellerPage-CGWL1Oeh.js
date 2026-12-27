@@ -1,1 +1,0 @@
-import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{Wr as t}from"./arranque-Bf_ubs_s.js";import{r as n}from"./SellerPlanContext-B9VL3mYO.js";import{t as r}from"./RecoleccionPage-Cvo8djSM.js";var i=e(t(),1);function a(){return(0,i.jsx)(r,{volverA:n()()})}export{a as default};
