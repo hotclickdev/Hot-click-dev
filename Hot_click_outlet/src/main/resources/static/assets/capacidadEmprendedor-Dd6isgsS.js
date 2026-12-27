@@ -1,0 +1,1 @@
+import{In as e,Sn as t}from"./arranque-Ih2d_ZL1.js";import{i as n,n as r}from"./capacidades-b2ADfYL6.js";function i(e){return r((e.startsWith(`/emprendedor`)?e.slice(t.length):e).replace(/^\/opciones\//,`/`))}function a(){let t=e(e=>e.capacidades);return e=>n(t,i(e))}export{a as t};

@@ -1,0 +1,1 @@
+import{or as e}from"./arranque-Ih2d_ZL1.js";function t(t){return e(Math.round(t??0))}export{t};

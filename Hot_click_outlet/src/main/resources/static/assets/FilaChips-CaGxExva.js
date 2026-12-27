@@ -1,0 +1,1 @@
+import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{Wr as t}from"./arranque-Ih2d_ZL1.js";import{r as n}from"./ui-B3Dz2xNZ.js";var r=e(t(),1);function i({valor:e,opciones:t,onChange:i}){return(0,r.jsx)(`div`,{className:`flex gap-2 overflow-x-auto`,children:t.map(t=>(0,r.jsx)(n,{activo:e===t,onClick:()=>i(t),children:t},t))})}export{i as t};
