@@ -126,24 +126,82 @@ class OnvoWebhookIntentSinRegistroTest {
         assertThat(contador()).isEqualTo(1.0);
     }
 
-    @Test
-    @DisplayName("Intent cobrado sin metadata y sin Pago: también alerta y responde 200 ok")
-    void intentSinMetadataAlerta() {
-        onvoDevuelveIntent("succeeded", Map.of());
+    private List<ILoggingEvent> advertenciasSinMarca() {
+        return logs.list.stream()
+            .filter(e -> e.getLevel() == Level.WARN
+                && e.getFormattedMessage().contains("Intent sin marca propia y sin Pago"))
+            .toList();
+    }
 
-        assertThat(webhook().getStatusCode().value()).isEqualTo(200);
-        assertThat(alertas()).hasSize(1);
-        assertThat(contador()).isEqualTo(1.0);
+    private double contadorSinMarca() {
+        return registry.get(CobroHuerfanoAlerta.METRICA_SIN_MARCA).counter().count();
     }
 
     @Test
-    @DisplayName("El log de la alerta no contiene el id completo del intent")
+    @DisplayName("Intent cobrado sin metadata y sin Pago: sin alerta fuerte, solo WARN y contador aparte; sigue 200 ok")
+    void intentSinMetadataSoloAdvierte() {
+        onvoDevuelveIntent("succeeded", Map.of());
+
+        ResponseEntity<Map<String, String>> r = webhook();
+
+        assertThat(r.getStatusCode().value()).isEqualTo(200);
+        assertThat(r.getBody()).containsEntry("status", "ok").containsEntry("type", "payment-intent.succeeded");
+        assertThat(alertas()).isEmpty();
+        assertThat(advertenciasSinMarca()).hasSize(1);
+        assertThat(contadorSinMarca()).isEqualTo(1.0);
+        assertThat(contador()).isZero();
+    }
+
+    @Test
+    @DisplayName("Intent de una suscripción o renovación (metadata empresa_id/plan_id, sin marca de checkout): solo WARN, 200 ok")
+    void intentDeSuscripcionSoloAdvierte() {
+        onvoDevuelveIntent("succeeded", Map.of("empresa_id", "4", "plan_id", "2"));
+
+        assertThat(webhook().getStatusCode().value()).isEqualTo(200);
+        assertThat(alertas()).isEmpty();
+        assertThat(advertenciasSinMarca()).hasSize(1);
+        assertThat(contadorSinMarca()).isEqualTo(1.0);
+        assertThat(contador()).isZero();
+    }
+
+    @Test
+    @DisplayName("Sin marca propia, el reintento de ONVO no repite el WARN ni suma al contador aparte (y sigue 200 ok)")
+    void sinMarcaReintentoUnSoloWarn() {
+        onvoDevuelveIntent("succeeded", Map.of());
+
+        assertThat(webhook().getStatusCode().value()).isEqualTo(200);
+        assertThat(webhook().getStatusCode().value()).isEqualTo(200);
+
+        assertThat(advertenciasSinMarca()).hasSize(1);
+        assertThat(contadorSinMarca()).isEqualTo(1.0);
+    }
+
+    @Test
+    @DisplayName("SINPE del marketplace sin Pago (checkout revertido: origen y pagoId): alerta fuerte y 200 ok")
+    void sinpeMarketplaceSinPagoAlerta() {
+        onvoDevuelveIntent("succeeded", Map.of("origen", "marketplace-sinpe", "pagoId", "77"));
+
+        assertThat(webhook().getStatusCode().value()).isEqualTo(200);
+        assertThat(alertas()).hasSize(1);
+        assertThat(alertas().get(0).getFormattedMessage()).contains("origen=marketplace-sinpe").contains("pagoId=77");
+        assertThat(contador()).isEqualTo(1.0);
+        assertThat(contadorSinMarca()).isZero();
+    }
+
+    @Test
+    @DisplayName("El log (alerta fuerte y WARN sin marca) no contiene el id completo del intent")
     void logSinIdCompleto() {
         onvoDevuelveIntent("succeeded", Map.of("pedidoId", "4821"));
-
         webhook();
-
         assertThat(logs.list).isNotEmpty();
+        for (ILoggingEvent e : logs.list) {
+            assertThat(e.getFormattedMessage()).doesNotContain(INTENT);
+        }
+
+        logs.list.clear();
+        onvoDevuelveIntent("succeeded", Map.of());
+        webhook();
+        assertThat(advertenciasSinMarca()).hasSize(1);
         for (ILoggingEvent e : logs.list) {
             assertThat(e.getFormattedMessage()).doesNotContain(INTENT);
         }
@@ -214,6 +272,7 @@ class OnvoWebhookIntentSinRegistroTest {
         assertThat(webhook().getStatusCode().value()).isEqualTo(200);
 
         assertThat(alertas()).isEmpty();
+        assertThat(advertenciasSinMarca()).isEmpty();
     }
 
     @Test

@@ -25,13 +25,19 @@ import java.util.regex.Pattern;
  * nuestro (por ejemplo, la transacción del checkout se revirtió después de crear el intent en ONVO). Antes el webhook
  * respondía 200 y solo dejaba un log informativo: nadie se enteraba.
  *
- * <p>Qué hace: una alerta {@code [ALERTA-PAGO]} por intent (log ERROR + {@code Sentry.captureMessage}, el mismo par que usa
- * INF-03 en {@link OnvoPedidosPendientesJob}) y el contador {@value #METRICA}. El id del intent va enmascarado; el
- * mensaje solo lleva monto, moneda, modo, marcas de origen y fecha; nunca datos del comprador ni secretos.
+ * <p>Criterio de la marca propia. Solo se alerta fuerte si la metadata del intent trae una marca que ponemos nosotros al
+ * crear el cobro y que se puede verificar por su forma: {@code pedidoId} (checkout con tarjeta) o {@code pagoId} (SINPE del
+ * marketplace) como números positivos, o {@code origen=marketplace-sinpe}. Un intent {@code succeeded} sin ninguna marca
+ * nuestra puede ser una suscripción o renovación de plan, o un checkout alojado cuya metadata ONVO no copia al intent: no
+ * se puede decir que sea un cobro nuestro sin registro, así que solo se anota (WARN y contador aparte, sin Sentry).
  *
- * <p>Dedupe: se recuerdan en memoria los últimos {@value #MAX_RECORDADOS} intents durante {@link #VIGENCIA}; un
- * reintento de ONVO del mismo intent no repite la alerta ni suma al contador (el contador cuenta intents huérfanos, no
- * entregas). Es por instancia: un reinicio, o una segunda instancia, puede repetir la alerta UNA vez.
+ * <p>Alerta fuerte: {@code [ALERTA-PAGO]} con log ERROR y {@code Sentry.captureMessage} (el mismo par que usa INF-03 en
+ * {@link OnvoPedidosPendientesJob}) y el contador {@value #METRICA}. El id del intent va enmascarado; el mensaje solo lleva
+ * monto, moneda, modo, marcas de origen y fecha; nunca datos del comprador ni secretos.
+ *
+ * <p>Dedupe: por separado para cada camino, se recuerdan en memoria los últimos {@value #MAX_RECORDADOS} intents durante
+ * {@link #VIGENCIA}; un reintento de ONVO del mismo intent no repite el aviso ni suma al contador (los contadores cuentan
+ * intents distintos, no entregas). Es por instancia: un reinicio, o una segunda instancia, puede repetir el aviso UNA vez.
  *
  * <p>Nunca lanza: el aviso es de mejor esfuerzo y no puede cambiar la respuesta del webhook.
  */
@@ -40,8 +46,10 @@ public class CobroHuerfanoAlerta {
 
     private static final Logger log = LoggerFactory.getLogger(CobroHuerfanoAlerta.class);
 
-    /** Intents huérfanos distintos detectados (una alerta por cada uno). */
+    /** Intents huérfanos con marca propia (una alerta fuerte por cada uno). */
     public static final String METRICA = "hotclick.onvo.webhook.intent_huerfano";
+    /** Intents succeeded sin Pago y sin marca propia (solo se anotan, sin alerta fuerte). */
+    public static final String METRICA_SIN_MARCA = "hotclick.onvo.webhook.intent_sin_marca";
 
     static final int MAX_RECORDADOS = 500;
     static final Duration VIGENCIA = Duration.ofHours(24);
@@ -53,6 +61,8 @@ public class CobroHuerfanoAlerta {
      */
     static final Set<String> TIPOS_OTRO_FLUJO = Set.of("ENLACE_FACTURA_TARDIA", "COBRO_QR_REPARTIDOR");
     static final String ORIGEN_POS_QR = "pos-qr";
+    /** Espejo del literal que pone {@code SinpeOnvoMarketplaceService#iniciar} en metadata.origen del intent SINPE. */
+    static final String ORIGEN_SINPE_MARKETPLACE = "marketplace-sinpe";
 
     private static final Pattern TOKEN = Pattern.compile("[A-Za-z0-9_.\\-]{1,40}");
     private static final Pattern MONEDA = Pattern.compile("[A-Za-z]{3}");
@@ -60,15 +70,13 @@ public class CobroHuerfanoAlerta {
     private static final Pattern FECHA = Pattern.compile("[0-9T:.+\\-Z ]{1,40}");
 
     private final Counter huerfanos;
+    private final Counter sinMarca;
     private final Clock clock;
+    /** Destino del aviso a Sentry; se inyecta en pruebas (el mock estático de Sentry no está disponible en este proyecto). */
+    private final java.util.function.Consumer<String> sentry;
 
-    /** Intent (completo, solo en memoria) → instante de la primera alerta. Orden de inserción = más viejo primero. */
-    private final Map<String, Long> recordados = new LinkedHashMap<>(64, 0.75f, false) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<String, Long> eldest) {
-            return size() > MAX_RECORDADOS;
-        }
-    };
+    private final Vistos conMarca = new Vistos();
+    private final Vistos sinMarcaVistos = new Vistos();
 
     @Autowired
     public CobroHuerfanoAlerta(MeterRegistry registry) {
@@ -76,15 +84,24 @@ public class CobroHuerfanoAlerta {
     }
 
     CobroHuerfanoAlerta(MeterRegistry registry, Clock clock) {
+        this(registry, clock, texto -> Sentry.captureMessage(texto, SentryLevel.ERROR));
+    }
+
+    CobroHuerfanoAlerta(MeterRegistry registry, Clock clock, java.util.function.Consumer<String> sentry) {
+        this.sentry = sentry;
         this.huerfanos = Counter.builder(METRICA)
-            .description("payment-intent.succeeded de ONVO sin Pago nuestro (cobro sin registro), por intent distinto")
+            .description("payment-intent.succeeded de ONVO sin Pago nuestro y con marca propia (cobro sin registro), por intent distinto")
+            .register(registry);
+        this.sinMarca = Counter.builder(METRICA_SIN_MARCA)
+            .description("payment-intent.succeeded de ONVO sin Pago y sin marca propia (suscripción o checkout alojado sin metadata), por intent distinto")
             .register(registry);
         this.clock = clock;
     }
 
     /**
      * Registra un intent cobrado (confirmado por GET a ONVO) que no tiene {@code Pago}. Devuelve true solo si en esta
-     * llamada se emitió la alerta (primera vez del intent en la ventana y no es de otro flujo propio).
+     * llamada se emitió la alerta fuerte (intent con marca propia, primera vez en la ventana y no es de otro flujo propio).
+     * Sin marca propia solo se anota con WARN y el contador {@value #METRICA_SIN_MARCA} y devuelve false.
      */
     public synchronized boolean registrar(String intentId, Map<?, ?> intent) {
         try {
@@ -95,16 +112,24 @@ public class CobroHuerfanoAlerta {
                 return false;
             }
             long ahora = clock.millis();
-            purgarVencidos(ahora);
-            if (recordados.containsKey(intentId)) {
-                log.debug("[onvo] Cobro sin registro ya alertado: {}", OnvoService.enmascarar(intentId));
+            boolean marcaPropia = tieneMarcaPropia(metadata);
+            if (!(marcaPropia ? conMarca : sinMarcaVistos).nuevo(intentId, ahora)) {
+                log.debug("[onvo] Cobro sin registro ya avisado: {}", OnvoService.enmascarar(intentId));
                 return false;
             }
-            recordados.put(intentId, ahora);
+            if (!marcaPropia) {
+                sinMarca.increment();
+                log.warn("[onvo] Intent sin marca propia y sin Pago: no se puede atribuir a un cobro nuestro (puede ser una "
+                    + "suscripción o un checkout alojado sin metadata). {}", detalle(intentId, intent, metadata));
+                return false;
+            }
             huerfanos.increment();
-            String detalle = detalle(intentId, intent, metadata);
-            log.error("[ALERTA-PAGO] {}", detalle);
-            avisarSentry("[ALERTA-PAGO] " + detalle);
+            String texto = "Cobro ONVO sin registro: llegó payment-intent.succeeded de un intent con marca propia que no "
+                + "corresponde a ningún pago nuestro. " + detalle(intentId, intent, metadata)
+                + ". Qué hacer: si el cobro es de hace pocos minutos, esperar y revisar si el pedido aparece; si no aparece,"
+                + " ubicar el cobro en el panel de ONVO y decidir con el dueño si se reembolsa o se registra a mano.";
+            log.error("[ALERTA-PAGO] {}", texto);
+            avisarSentry("[ALERTA-PAGO] " + texto);
             return true;
         } catch (RuntimeException e) {
             log.warn("[onvo] No se pudo registrar el cobro sin registro ({})", e.getClass().getSimpleName());
@@ -112,22 +137,44 @@ public class CobroHuerfanoAlerta {
         }
     }
 
-    /** Intents recordados ahora (para pruebas del tope de memoria). */
+    /** Intents con marca propia recordados ahora (para pruebas del tope de memoria). */
     synchronized int recordadosAhora() {
-        return recordados.size();
+        return conMarca.size();
     }
 
-    private void purgarVencidos(long ahora) {
-        long corte = ahora - VIGENCIA.toMillis();
-        for (Iterator<Long> it = recordados.values().iterator(); it.hasNext(); ) {
-            if (it.next() > corte) break;
-            it.remove();
+    /** Intents sin marca propia recordados ahora (para pruebas del tope de memoria). */
+    synchronized int recordadosSinMarcaAhora() {
+        return sinMarcaVistos.size();
+    }
+
+    /** Intent (completo, solo en memoria) → instante del primer aviso. Orden de inserción = más viejo primero. */
+    private static final class Vistos {
+        private final Map<String, Long> mapa = new LinkedHashMap<>(64, 0.75f, false) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<String, Long> eldest) {
+                return size() > MAX_RECORDADOS;
+            }
+        };
+
+        /** true si es la primera vez en la ventana (y lo recuerda). */
+        boolean nuevo(String intentId, long ahora) {
+            long corte = ahora - VIGENCIA.toMillis();
+            for (Iterator<Long> it = mapa.values().iterator(); it.hasNext(); ) {
+                if (it.next() > corte) break;
+                it.remove();
+            }
+            if (mapa.containsKey(intentId)) return false;
+            mapa.put(intentId, ahora);
+            return true;
+        }
+
+        int size() {
+            return mapa.size();
         }
     }
 
     private String detalle(String intentId, Map<?, ?> intent, Map<?, ?> metadata) {
-        return "Cobro ONVO sin registro: llegó payment-intent.succeeded de un intent que no corresponde a ningún pago nuestro."
-            + " intent=" + OnvoService.enmascarar(intentId)
+        return "intent=" + OnvoService.enmascarar(intentId)
             + " montoCentimos=" + monto(valor(intent, "amount"))
             + " moneda=" + moneda(valor(intent, "currency"))
             + " modo=" + token(valor(intent, "mode"))
@@ -136,15 +183,13 @@ public class CobroHuerfanoAlerta {
             + " pedidoId=" + idInterno(valor(metadata, "pedidoId"))
             + " pagoId=" + idInterno(valor(metadata, "pagoId"))
             + " recibido=" + Instant.now(clock)
-            + " creadoEnOnvo=" + fecha(valor(intent, "createdAt"))
-            + ". Qué hacer: si el cobro es de hace pocos minutos, esperar y revisar si el pedido aparece; si no aparece,"
-            + " ubicar el cobro en el panel de ONVO y decidir con el dueño si se reembolsa o se registra a mano.";
+            + " creadoEnOnvo=" + fecha(valor(intent, "createdAt"));
     }
 
-    private static void avisarSentry(String texto) {
+    private void avisarSentry(String texto) {
         try {
-            // No-op si Sentry no está inicializado (sin SENTRY_DSN).
-            Sentry.captureMessage(texto, SentryLevel.ERROR);
+            // Por defecto Sentry.captureMessage: no-op si Sentry no está inicializado (sin SENTRY_DSN).
+            sentry.accept(texto);
         } catch (RuntimeException e) {
             log.warn("[onvo] Sentry no recibió el aviso de cobro sin registro ({})", e.getClass().getSimpleName());
         }
@@ -154,6 +199,13 @@ public class CobroHuerfanoAlerta {
         String origen = valor(metadata, "origen");
         String tipo = valor(metadata, "tipo");
         return ORIGEN_POS_QR.equals(origen) || (tipo != null && TIPOS_OTRO_FLUJO.contains(tipo));
+    }
+
+    /** Marca nuestra verificable por su forma: pedidoId o pagoId positivos, u origen del SINPE del marketplace. */
+    private static boolean tieneMarcaPropia(Map<?, ?> metadata) {
+        return !"?".equals(idInterno(valor(metadata, "pedidoId")))
+            || !"?".equals(idInterno(valor(metadata, "pagoId")))
+            || ORIGEN_SINPE_MARKETPLACE.equals(valor(metadata, "origen"));
     }
 
     private static Map<?, ?> metadataDe(Map<?, ?> intent) {
