@@ -1,1 +1,0 @@
-import{Cn as e,Ln as t}from"./arranque-Cb4Q45q3.js";import{i as n,n as r}from"./capacidades-CDn9GRC9.js";function i(t){return r((t.startsWith(`/emprendedor`)?t.slice(e.length):t).replace(/^\/opciones\//,`/`))}function a(){let e=t(e=>e.capacidades);return t=>n(e,i(t))}export{a as t};

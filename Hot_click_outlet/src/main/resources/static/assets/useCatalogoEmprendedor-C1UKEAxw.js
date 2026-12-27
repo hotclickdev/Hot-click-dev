@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-CK8XVB69.js";function t(){return e()}export{t};
