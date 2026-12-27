@@ -21,6 +21,7 @@ export function Chip({ activo = false, children, onClick }: ChipProps) {
     <motion.button
       type="button"
       onClick={onClick}
+      aria-pressed={activo}
       className={`${base} ${estilo}`}
       whileHover={reduced ? undefined : { y: -2 }}
       whileTap={reduced ? undefined : { scale: 0.96 }}

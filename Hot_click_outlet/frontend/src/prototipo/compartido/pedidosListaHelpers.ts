@@ -66,3 +66,27 @@ export function estiloEstadoPedido(estado: EstadoPedido): { background: string; 
   if (estado === 'Cancelado') return { background: 'var(--hc-danger-bg)', color: 'var(--hc-danger)' }
   return { background: 'var(--hc-warning-bg)', color: 'var(--hc-warning)' }
 }
+
+/**
+ * Colores sobrios de la lista (fondo suave + texto oscuro; el estado siempre va escrito):
+ * esperando pago = ámbar, por despachar = azul, enviado = gris, entregado = verde, cancelado = gris apagado.
+ */
+export function estiloEstadoPedidoLista(
+  pedido: Pick<PedidoMock, 'estado'>,
+): { background: string; color: string } {
+  switch (pedido.estado) {
+    case 'Esperando pago':
+      return { background: 'var(--hc-warning-bg)', color: 'var(--hc-warning)' }
+    case 'Pendiente':
+      return { background: 'var(--hc-info-bg)', color: 'var(--hc-info)' }
+    case 'Entregado':
+      return { background: 'var(--hc-success-bg)', color: 'var(--hc-success-text)' }
+    default:
+      return { background: 'var(--hc-surface-2)', color: 'var(--hc-text)' }
+  }
+}
+
+/** Pide acción del negocio: cobrar (esperando pago) o despachar/entregar (pago confirmado sin enviar). */
+export function necesitaAccionPedido(pedido: Pick<PedidoMock, 'estado'>): boolean {
+  return pedido.estado === 'Esperando pago' || pedido.estado === 'Pendiente'
+}
