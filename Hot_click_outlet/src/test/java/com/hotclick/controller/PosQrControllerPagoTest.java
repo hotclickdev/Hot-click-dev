@@ -66,6 +66,62 @@ class PosQrControllerPagoTest {
         verify(posQrService).crearSesion(eq(7L), eq(9L), eq(55L), any(), any(), any(), any(), any(), any(), eq(false));
     }
 
+    private void conTurno() {
+        when(request.getHeader("Authorization")).thenReturn("Bearer jwt-de-prueba");
+        when(jwtUtil.extractUserId("jwt-de-prueba")).thenReturn(7L);
+        when(jwtUtil.extractEmpresaId("jwt-de-prueba")).thenReturn(9L);
+        TurnoCaja t = new TurnoCaja();
+        t.setId(55L);
+        when(turnoCajaService.getTurnoActivo(7L)).thenReturn(Optional.of(t));
+    }
+
+    @Test
+    @DisplayName("Factura con receptor válido: viaja validado a la sesión QR")
+    void receptorValidoViaja() {
+        conTurno();
+        Map<String, Object> body = new java.util.HashMap<>();
+        body.put("metodoPago", "SINPE");
+        body.put("items", List.of());
+        body.put("facturaElectronica", true);
+        body.put("receptorFactura", Map.of("tipoIdentificacion", "juridica", "identificacion", "3-101-123456",
+            "nombre", "Empresa de Prueba SA", "correo", "empresa@example.test"));
+        controller.crearSesion(body, request);
+        org.mockito.ArgumentCaptor<com.hotclick.service.pos.ReceptorFactura> c =
+            org.mockito.ArgumentCaptor.forClass(com.hotclick.service.pos.ReceptorFactura.class);
+        verify(posQrService).crearSesion(eq(7L), eq(9L), eq(55L), any(), any(), any(), any(), any(), any(), eq(true), c.capture());
+        assertThat(c.getValue().tipo()).isEqualTo("02");
+        assertThat(c.getValue().identificacion()).isEqualTo("3101123456");
+    }
+
+    @Test
+    @DisplayName("Receptor inválido: 400 con el mensaje que dice qué corregir y no se crea la sesión")
+    void receptorInvalidoRechaza() {
+        conTurno();
+        Map<String, Object> body = new java.util.HashMap<>();
+        body.put("metodoPago", "SINPE");
+        body.put("items", List.of());
+        body.put("facturaElectronica", true);
+        body.put("receptorFactura", Map.of("tipoIdentificacion", "fisica", "identificacion", "123",
+            "nombre", "Cliente de Prueba", "correo", "prueba@example.com"));
+        ResponseEntity<?> r = controller.crearSesion(body, request);
+        assertThat(r.getStatusCode().value()).isEqualTo(400);
+        assertThat(((com.hotclick.dto.ResponseDTO) r.getBody()).getMessage())
+            .isEqualTo(com.hotclick.service.pos.ReceptorFactura.MSG_IDENTIFICACION);
+        verifyNoInteractions(posQrService);
+    }
+
+    @Test
+    @DisplayName("Receptor sin factura electrónica se ignora: llamada de siempre")
+    void receptorSinFacturaSeIgnora() {
+        conTurno();
+        Map<String, Object> body = new java.util.HashMap<>();
+        body.put("metodoPago", "SINPE");
+        body.put("items", List.of());
+        body.put("receptorFactura", Map.of("tipoIdentificacion", "fisica", "identificacion", "123"));
+        controller.crearSesion(body, request);
+        verify(posQrService).crearSesion(eq(7L), eq(9L), eq(55L), any(), any(), any(), any(), any(), any(), eq(false));
+    }
+
     @Test
     @DisplayName("E2E-POS-03: confirmar-sinpe manual → 410 y nunca confirma (solo webhook ONVO)")
     void sinpeManualRetirado() {
