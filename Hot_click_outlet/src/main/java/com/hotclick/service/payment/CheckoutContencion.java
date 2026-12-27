@@ -113,17 +113,24 @@ public class CheckoutContencion {
             Thread.currentThread().interrupt();
             obtenido = false;
         }
-        espera.record(System.nanoTime() - inicio, TimeUnit.NANOSECONDS);
-        if (!obtenido) {
-            permisoRechazado.increment();
-            if (toca()) {
-                log.warn("[checkout] sin cupo con la pasarela tras {} ms (en uso {}/{}): se responde 503"
-                    + " (aviso como máximo cada 10 s; la métrica lleva la cuenta)",
-                    esperaMaxMs, maxConcurrentes - permisos.availablePermits(), maxConcurrentes);
+        // Todo lo que sigue al tryAcquire (métricas, log) va protegido: si algo lanza con el cupo ya tomado, se devuelve
+        // aquí mismo porque quien llama aún no entró a su try/finally y el cupo se perdería para siempre.
+        try {
+            espera.record(System.nanoTime() - inicio, TimeUnit.NANOSECONDS);
+            if (!obtenido) {
+                permisoRechazado.increment();
+                if (toca()) {
+                    log.warn("[checkout] sin cupo con la pasarela tras {} ms (en uso {}/{}): se responde 503"
+                        + " (aviso como máximo cada 10 s; la métrica lleva la cuenta)",
+                        esperaMaxMs, maxConcurrentes - permisos.availablePermits(), maxConcurrentes);
+                }
+                throw new CheckoutOcupadoException(CheckoutOcupadoException.Causa.PROVEEDOR_OCUPADO, null);
             }
-            throw new CheckoutOcupadoException(CheckoutOcupadoException.Causa.PROVEEDOR_OCUPADO, null);
+            permisoUsado.increment();
+        } catch (RuntimeException | Error e) {
+            if (obtenido) permisos.release();
+            throw e;
         }
-        permisoUsado.increment();
     }
 
     private <T> T enTransaccion(Supplier<T> compra) {

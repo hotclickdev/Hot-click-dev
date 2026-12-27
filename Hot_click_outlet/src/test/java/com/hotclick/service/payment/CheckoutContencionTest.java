@@ -292,4 +292,77 @@ class CheckoutContencionTest {
         a.initCause(b);
         assertThat(CheckoutContencion.esBloqueoVencido(a)).isFalse();
     }
+
+    // ---- Cierre de la revisión de dinero del PR #1029 ----
+
+    /** Registro cuyo contador "usado" lanza: simula un fallo de métricas justo después de tomar el cupo. */
+    private static final class RegistroConContadorRoto extends SimpleMeterRegistry {
+        @Override
+        protected io.micrometer.core.instrument.Counter newCounter(io.micrometer.core.instrument.Meter.Id id) {
+            if ("usado".equals(id.getTag("resultado"))) {
+                return new io.micrometer.core.instrument.cumulative.CumulativeCounter(id) {
+                    @Override public void increment(double amount) { throw new IllegalStateException("métrica rota"); }
+                };
+            }
+            return super.newCounter(id);
+        }
+    }
+
+    @Test
+    @DisplayName("si algo lanza justo después de tomar el cupo (métrica), el cupo se devuelve y la compra no corre")
+    void cupoSeDevuelveSiFallaLaMetricaTrasTomarlo() {
+        CheckoutContencion c = new CheckoutContencion(tm, lockTimeout, new RegistroConContadorRoto(), 2, 100, 0);
+        AtomicInteger corrio = new AtomicInteger();
+        for (int i = 0; i < 5; i++) {
+            assertThatThrownBy(() -> c.ejecutar(true, () -> { corrio.incrementAndGet(); return "x"; }))
+                .isInstanceOf(IllegalStateException.class).hasMessage("métrica rota");
+        }
+        assertThat(c.cuposLibres()).as("ningún cupo se perdió en 5 fallos").isEqualTo(2);
+        assertThat(corrio.get()).isZero();
+    }
+
+    @Test
+    @DisplayName("con el cupo ocupado, el rechazo no gasta ni devuelve un cupo ajeno")
+    void rechazoNoTocaElCupoDeOtro() throws Exception {
+        CheckoutContencion c = con(1, 50, 0);
+        CountDownLatch dentro = new CountDownLatch(1);
+        CountDownLatch soltar = new CountDownLatch(1);
+        ExecutorService hilo = Executors.newSingleThreadExecutor();
+        try {
+            Future<String> primera = hilo.submit(() -> c.ejecutar(true, () -> {
+                dentro.countDown();
+                try { soltar.await(10, TimeUnit.SECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+                return "ok";
+            }));
+            assertThat(dentro.await(10, TimeUnit.SECONDS)).isTrue();
+            assertThatThrownBy(() -> c.ejecutar(true, () -> "x")).isInstanceOf(CheckoutOcupadoException.class);
+            assertThat(c.cuposLibres()).as("el cupo de la primera sigue tomado").isZero();
+            soltar.countDown();
+            assertThat(primera.get(10, TimeUnit.SECONDS)).isEqualTo("ok");
+            assertThat(c.cuposLibres()).isEqualTo(1);
+        } finally {
+            soltar.countDown();
+            hilo.shutdownNow();
+        }
+    }
+
+    static Stream<Class<?>> serviciosDeCheckout() {
+        return Stream.of(com.hotclick.service.PaymentService.class, com.hotclick.service.sinpe.SinpeCheckoutService.class);
+    }
+
+    @ParameterizedTest
+    @MethodSource("serviciosDeCheckout")
+    @DisplayName("la contención es OBLIGATORIA en Spring (sin el bean no arranca) y es quien abre la transacción: checkout no lleva @Transactional")
+    void contencionObligatoriaYUnicaTransaccion(Class<?> servicio) throws Exception {
+        var campo = servicio.getDeclaredField("contencion");
+        var autowired = campo.getAnnotation(org.springframework.beans.factory.annotation.Autowired.class);
+        assertThat(autowired).as("@Autowired en %s.contencion", servicio.getSimpleName()).isNotNull();
+        assertThat(autowired.required()).as("required=true: sin el bean no se compra sin transacción").isTrue();
+        // Con @Transactional además de la plantilla, isNewTransaction() sería false y el SET LOCAL lock_timeout nunca correría.
+        var checkout = servicio.getDeclaredMethod("checkout", com.hotclick.dto.PaymentCheckoutRequest.class, String.class);
+        assertThat(checkout.isAnnotationPresent(org.springframework.transaction.annotation.Transactional.class))
+            .as("%s.checkout sin @Transactional", servicio.getSimpleName()).isFalse();
+        assertThat(servicio.isAnnotationPresent(org.springframework.transaction.annotation.Transactional.class))
+            .as("%s sin @Transactional a nivel de clase", servicio.getSimpleName()).isFalse();
+    }
 }

@@ -79,12 +79,18 @@ public class SinpeCheckoutService {
         return proveedor != null && Constants.PROVEEDOR_SINPE.equalsIgnoreCase(proveedor.trim());
     }
 
-    /** CONC-01: tope de compras simultáneas con la pasarela y de espera de locks (ver {@link CheckoutContencion}). */
-    @Autowired(required = false) private CheckoutContencion contencion;
+    /**
+     * CONC-01: tope de compras simultáneas con la pasarela y de espera de locks (ver {@link CheckoutContencion}).
+     * OBLIGATORIO en Spring: es quien abre la transacción del checkout (este método ya no lleva {@code @Transactional}),
+     * así que sin el bean la aplicación no arranca en vez de comprar sin transacción.
+     */
+    @Autowired private CheckoutContencion contencion;
 
     /**
      * Checkout SINPE / efectivo. Una sola transacción, como siempre; la abre {@link CheckoutContencion}. Solo SINPE
-     * habla con ONVO (3 llamadas en serie) y toma cupo; el efectivo no. Sin ese bean (pruebas unitarias) corre directo.
+     * habla con ONVO (3 llamadas en serie) y toma cupo; el efectivo no. La rama {@code contencion == null} solo la
+     * recorren las pruebas unitarias que arman el servicio a mano con repositorios simulados (sin base de datos): en
+     * Spring el campo es obligatorio y nunca es null.
      */
     public PaymentCheckoutResponse checkout(PaymentCheckoutRequest req, String correoUsuario) {
         if (contencion == null) return iniciarCheckout(req, correoUsuario);
