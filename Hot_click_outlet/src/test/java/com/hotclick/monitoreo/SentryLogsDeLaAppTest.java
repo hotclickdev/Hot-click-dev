@@ -78,7 +78,9 @@ class SentryLogsDeLaAppTest {
             }
 
             @Override
-            public void flush(long timeoutMillis) { }
+            public void flush(long timeoutMillis) {
+                // Nada que vaciar: no hay red.
+            }
 
             @Override
             public RateLimiter getRateLimiter() {
@@ -86,10 +88,14 @@ class SentryLogsDeLaAppTest {
             }
 
             @Override
-            public void close(boolean isRestarting) { }
+            public void close(boolean isRestarting) {
+                // Sin recursos que liberar.
+            }
 
             @Override
-            public void close() { }
+            public void close() {
+                // Sin recursos que liberar.
+            }
         };
     }
 

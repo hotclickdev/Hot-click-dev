@@ -53,7 +53,7 @@ class SentryTopeEventosTest {
 
     @Test
     void unMismoPuntoDelCodigoTieneTopePorHoraAunqueCambienLosIds() {
-        for (int i = 0; i < SentryTopeEventos.POR_PLANTILLA_HORA; i++) {
+        for (int i = 0; i < SentryTopeEventos.POR_PUNTO_HORA; i++) {
             assertThat(enviar("a", "pago {}", "pago " + i)).isTrue();
         }
         assertThat(enviar("a", "pago {}", "pago 99")).isFalse();
@@ -63,14 +63,77 @@ class SentryTopeEventosTest {
     }
 
     @Test
-    void elTotalDelDiaTieneTopeSalvoParaAlertasDePago() {
+    void unMismoPuntoDelCodigoTieneTopePorDia() {
+        int enviados = 0;
+        for (int hora = 0; hora < 5; hora++) {
+            for (int i = 0; i < SentryTopeEventos.POR_PUNTO_HORA; i++) {
+                if (enviar("a", "[ALERTA-PAGO] pago {}", "[ALERTA-PAGO] pago " + hora + "-" + i)) enviados++;
+            }
+            ahora = ahora.plus(Duration.ofHours(1));
+        }
+        assertThat(enviados).isEqualTo(SentryTopeEventos.POR_PUNTO_DIA);
+        ahora = ahora.plus(Duration.ofDays(1));
+        assertThat(enviar("a", "[ALERTA-PAGO] pago {}", "[ALERTA-PAGO] pago nuevo")).isTrue();
+    }
+
+    private void agotarElTotalDelDia() {
         for (int i = 0; i < SentryTopeEventos.TOTAL_DIA; i++) {
             assertThat(enviar("l" + i, "t", "texto " + i)).isTrue();
         }
-        assertThat(enviar("nuevo", "t", "uno mas")).isFalse();
-        assertThat(enviar("pagos", "[ALERTA-PAGO] {}", "[ALERTA-PAGO] cobro")).isTrue();
+    }
+
+    @Test
+    void conElTotalAgotadoUnPuntoNuevoPasaUnaSolaVez() {
+        agotarElTotalDelDia();
+
+        assertThat(enviar("nuevo", "fallo {}", "fallo 1")).isTrue();
+        assertThat(enviar("nuevo", "fallo {}", "fallo 2")).isFalse();
+        assertThat(enviar("l0", "t", "otra vez l0")).isFalse();
         ahora = ahora.plus(Duration.ofDays(1));
-        assertThat(enviar("nuevo", "t", "uno mas")).isTrue();
+        assertThat(enviar("nuevo", "fallo {}", "fallo 3")).isTrue();
+    }
+
+    @Test
+    void conElTotalAgotadoSoloPasanLasPlantillasQueEmpiezanPorAlerta() {
+        assertThat(enviar("pagos", "[ALERTA-PAGO] {}", "[ALERTA-PAGO] uno")).isTrue();
+        assertThat(enviar("ret", "[ALERTA-RETENCION] {}", "[ALERTA-RETENCION] uno")).isTrue();
+        assertThat(enviar("eco", "eco {}", "eco uno")).isTrue();
+        agotarElTotalDelDia();
+
+        assertThat(enviar("pagos", "[ALERTA-PAGO] {}", "[ALERTA-PAGO] dos")).isTrue();
+        assertThat(enviar("ret", "[ALERTA-RETENCION] {}", "[ALERTA-RETENCION] dos")).isTrue();
+        assertThat(enviar("eco", "eco {}", "eco [ALERTA-PAGO] en un parametro")).isFalse();
+    }
+
+    @Test
+    void avisoSinPlantillaQueSoloCambiaLaCantidadEsElMismoPunto() {
+        agotarElTotalDelDia();
+
+        assertThat(enviar(null, null, "3 pedidos pendientes")).isTrue();
+        assertThat(enviar(null, null, "4 pedidos pendientes")).isFalse();
+    }
+
+    @Test
+    void conElMapaDePuntosLlenoLosNuevosCompartenTope() {
+        for (int i = 0; i < SentryTopeEventos.MAX_CLAVES; i++) {
+            enviar("l" + i, "[ALERTA-PAGO] t", "[ALERTA-PAGO] texto " + i);
+        }
+        int enviados = 0;
+        for (int i = 0; i < 100; i++) {
+            if (enviar("extra" + i, "[ALERTA-PAGO] t", "[ALERTA-PAGO] extra " + i)) enviados++;
+        }
+        assertThat(enviados).isEqualTo(SentryTopeEventos.POR_PUNTO_HORA);
+        assertThat(tope.textosRecordados()).isLessThanOrEqualTo(SentryTopeEventos.MAX_CLAVES);
+    }
+
+    @Test
+    void olvidaLosTextosVencidos() {
+        enviar("a", "x", "uno");
+        enviar("b", "x", "dos");
+        ahora = ahora.plus(SentryTopeEventos.VENTANA_REPETIDO);
+        enviar("c", "x", "tres");
+
+        assertThat(tope.textosRecordados()).isEqualTo(1);
     }
 
     @Test

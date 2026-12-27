@@ -16,8 +16,9 @@ en el servidor (nunca en el repo ni en chats). Sin ellas, la app arranca igual y
 | `ONVO_PENDIENTE_MINUTOS` | Minutos para avisar pedidos ONVO pendientes (opcional) | `30` | — |
 
 Para no agotar el cupo gratuito, `SentryTopeEventos` descarta repetidos (por instancia, se reinicia con la app):
-el mismo texto sale una vez por hora, un mismo punto del código hasta 10 veces por hora y hasta 150 eventos al
-día; los `[ALERTA-PAGO]` no cuentan para el total diario. Lo descartado sigue en los logs del servidor.
+el mismo texto sale una vez por hora; un mismo punto del código hasta 10 veces por hora y 30 por día; y hay un
+total de 150 al día que no frena el primer evento de un punto nuevo ni las plantillas que empiezan por `[ALERTA-`.
+Lo descartado sigue en los logs del servidor. De cada texto se revisan y envían los primeros 8 KB.
 
 Referencias: `application.properties` (bloques SENTRY y TELEGRAM — Alertas operacionales, y `onvo.alertas.*`),
 `TelegramService.enviar` (falla en silencio), `monitoreo/OnvoWebhookSecretInvalidoAlerta`, `monitoreo/OnvoPedidosPendientesJob`.
