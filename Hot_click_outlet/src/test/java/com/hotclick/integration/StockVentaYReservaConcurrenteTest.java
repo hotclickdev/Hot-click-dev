@@ -1,6 +1,8 @@
 package com.hotclick.integration;
 
+import com.hotclick.controller.storefront.StorefrontGuestOrderService;
 import com.hotclick.dto.PaymentCheckoutRequest;
+import com.hotclick.dto.StorefrontPedidoDTO;
 import com.hotclick.dto.VentaRequestDTO;
 import com.hotclick.exception.StockInsuficienteException;
 import com.hotclick.model.Bodega;
@@ -17,7 +19,6 @@ import com.hotclick.service.payment.StockReservationService;
 import com.hotclick.utils.Constants;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,6 +49,7 @@ class StockVentaYReservaConcurrenteTest extends BaseIntegrationTest {
     @MockitoSpyBean private ProductoRepository productoRepository;
     @Autowired private VentaService ventaService;
     @Autowired private StockReservationService reservas;
+    @Autowired private StorefrontGuestOrderService pedidosInvitado;
     @Autowired private PedidoRepository pedidoRepository;
     @Autowired private EmpresaRepository empresaRepository;
     @Autowired private CategoriaRepository categoriaRepository;
@@ -201,13 +203,8 @@ class StockVentaYReservaConcurrenteTest extends BaseIntegrationTest {
         assertThat(List.of(leer(a).getStockActual(), leer(b).getStockActual())).containsExactly(3, 3);
     }
 
-    @Test
-    @Disabled("CONC-08 (demostrada 2026-12-27, interbloqueo detectado por H2): service/VentaService.java:83-89 bloquea los productos de "
-        + "uno en uno en el orden del carrito. Quitar al bloquearlos ordenados por id.")
-    @DisplayName("dos ventas con los mismos productos en orden cruzado: las dos terminan bien")
-    void ventas_ordenCruzado_sinInterbloqueo() throws Exception {
-        Long a = producto("A", 5);
-        Long b = producto("B", 5);
+    /** Cada hilo se detiene tras su primer candado por línea, para que los dos tengan algo tomado a la vez. */
+    private void juntarTrasElPrimerBloqueo() {
         HilosEnParalelo.Cita cita = new HilosEnParalelo.Cita(2);
         Set<Thread> conPrimerBloqueo = ConcurrentHashMap.newKeySet();
         doAnswer(inv -> {
@@ -215,6 +212,43 @@ class StockVentaYReservaConcurrenteTest extends BaseIntegrationTest {
             if (conPrimerBloqueo.add(Thread.currentThread())) cita.esperar();
             return bloqueado;
         }).when(productoRepository).findByIdForUpdate(anyLong());
+    }
+
+    private Callable<?> pedidoInvitado(String correo, Long... productos) {
+        StorefrontPedidoDTO dto = new StorefrontPedidoDTO();
+        dto.setNombreCliente("Persona");
+        dto.setCorreoCliente(correo);
+        dto.setTelefonoCliente("00000000");
+        dto.setMetodoPago("SINPE_MOVIL");
+        dto.setMetodoEnvio("RETIRO");
+        List<StorefrontPedidoDTO.ItemDTO> items = new ArrayList<>();
+        for (Long id : productos) items.add(new StorefrontPedidoDTO.ItemDTO(id, 1));
+        dto.setItems(items);
+        return () -> pedidosInvitado.crearPedido(empresa, dto).getId();
+    }
+
+    @Test
+    @DisplayName("dos pedidos de invitado con los mismos productos en orden cruzado: los dos terminan bien")
+    void pedidosInvitado_ordenCruzado_sinInterbloqueo() throws Exception {
+        bodega.setPermiteRetiroCliente(true);
+        bodega = bodegaRepository.saveAndFlush(bodega);
+        Long a = producto("A", 5);
+        Long b = producto("B", 5);
+        juntarTrasElPrimerBloqueo();
+
+        List<Object> r = HilosEnParalelo.correr(List.<Callable<?>>of(
+            pedidoInvitado("uno@test.cr", a, b), pedidoInvitado("dos@test.cr", b, a)));
+
+        assertThat(HilosEnParalelo.exitos(r)).as("resultados %s", r).isEqualTo(2);
+        assertThat(List.of(leer(a).getStockReservado(), leer(b).getStockReservado())).containsExactly(2, 2);
+    }
+
+    @Test
+    @DisplayName("dos ventas con los mismos productos en orden cruzado: las dos terminan bien")
+    void ventas_ordenCruzado_sinInterbloqueo() throws Exception {
+        Long a = producto("A", 5);
+        Long b = producto("B", 5);
+        juntarTrasElPrimerBloqueo();
 
         List<Object> r = HilosEnParalelo.correr(List.<Callable<?>>of(venta(a, b), venta(b, a)));
 
