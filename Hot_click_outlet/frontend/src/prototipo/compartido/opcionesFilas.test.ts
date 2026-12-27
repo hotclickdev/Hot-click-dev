@@ -94,6 +94,32 @@ describe('Opciones Emprendedor', () => {
     expect(filasOpcionesEmprendedor(ENCENDIDAS).map((f) => f.to)).toEqual(expect.arrayContaining(['/etiquetas']))
   })
 
+  it('el lateral da entrada a Tienda y a Opciones, con «Inicio» primero', () => {
+    expect(lateralEmp.has('/apariencia')).toBe(true)
+    expect(lateralEmp.has('/opciones')).toBe(true)
+    expect(src('../emprendedor/EmprendedorSidebar.tsx')).toMatch(/etiqueta: etiquetaInicio[\s\S]*etiqueta: 'Caja \(POS\)'/)
+    expect(src('../emprendedor/EmprendedorSidebar.tsx')).toContain("t('nav.opciones')")
+  })
+
+  it('en escritorio cada función de Opciones tiene exactamente un camino (lateral u Opciones, no ambos)', () => {
+    const funciones = new Set(['/opciones/notificaciones', '/opciones/cobro', '/opciones/ayuda', '/opciones/equipo', '/opciones/bodegas', '/opciones/plan', '/etiquetas'])
+    const filas = filasOpcionesEmprendedor(ENCENDIDAS)
+    for (const to of funciones) {
+      const fila = filas.find((f) => f.to === to)
+      expect(fila, to).toBeDefined()
+      const enOpcionesEscritorio = fila!.soloMovil !== true
+      const caminos = Number(lateralEmp.has(to)) + Number(enOpcionesEscritorio)
+      expect(caminos, to).toBe(1)
+    }
+  })
+
+  it('la etiqueta «Opciones» del lateral existe en es, en y pt', () => {
+    for (const l of ['es', 'en', 'pt']) {
+      const json = JSON.parse(src(`../../i18n/locales/${l}.json`)) as { nav: Record<string, string> }
+      expect(json.nav.opciones, l).toBeTruthy()
+    }
+  })
+
   it('cada fila resuelve a una ruta registrada', () => {
     for (const f of filasOpcionesEmprendedor(ENCENDIDAS)) {
       const rel = f.to.replace(/^\//, '')
