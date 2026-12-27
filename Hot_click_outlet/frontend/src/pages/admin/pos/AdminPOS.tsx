@@ -3,6 +3,7 @@ import POSHeader from './POSHeader'
 import POSLoadingScreen from './POSLoadingScreen'
 import AdminPOSSteps from './AdminPOSSteps'
 import PosReporteModal from './PosReporteModal'
+import CierreTurnoModal from './CierreTurnoModal'
 import PosReportePendienteBanner from './PosReportePendienteBanner'
 import { useAdminPOS } from './useAdminPOS'
 import { posUi } from './posApariencia'
@@ -13,6 +14,7 @@ import { membresiaSinPagar } from '@/features/billing/membresiaVenta'
 export default function AdminPOS() {
   const pos = useAdminPOS()
   const [reporteModalAbierto, setReporteModalAbierto] = useState(false)
+  const [cierreAbierto, setCierreAbierto] = useState(false)
   // H-37: aprobado sin pagar la membresía → la caja no abre (el servidor también lo rechaza).
   const sinMembresia = membresiaSinPagar(useTenantStore((s) => s.estadoPlan))
 
@@ -29,7 +31,8 @@ export default function AdminPOS() {
     <div className="flex flex-col h-screen overflow-hidden"
       style={{ backgroundColor: posUi.fondo }}>
       <POSHeader userName={pos.userName} turno={pos.turno} step={pos.step}
-        mostrarVolverSistema={pos.userRole !== 'CAJERO'} />
+        mostrarVolverSistema={pos.userRole !== 'CAJERO'}
+        onCerrarTurno={() => setCierreAbierto(true)} />
 
       {pos.reportePendiente ? (
         <PosReportePendienteBanner
@@ -45,6 +48,13 @@ export default function AdminPOS() {
       ) : (
         <AdminPOSSteps pos={pos} />
       )}
+
+      <CierreTurnoModal
+        open={cierreAbierto}
+        onClose={() => setCierreAbierto(false)}
+        turno={pos.turno}
+        onCerrado={pos.turnoCerrado}
+      />
 
       <PosReporteModal
         open={reporteModalAbierto}

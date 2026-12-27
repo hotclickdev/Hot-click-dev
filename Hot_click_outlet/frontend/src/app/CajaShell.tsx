@@ -4,6 +4,7 @@ import { lazyConTextos } from '@/app/lazyConTextos'
 import AdminErrorBoundary from '@/app/AdminErrorBoundary'
 import useAuthStore from '@/store/authStore'
 import { rutaLoginConRetorno } from '@/utils/authRedirect'
+import { useBaseCaja } from '@/pages/admin/pos/baseCaja'
 import { isTokenAlive } from '@/utils/authToken'
 import { ROLES_POS, esStaffPlataforma, esUsuarioSistema } from '@/utils/sistemaUser'
 
@@ -11,7 +12,6 @@ import { ROLES_POS, esStaffPlataforma, esUsuarioSistema } from '@/utils/sistemaU
 const POSShell = lazyConTextos(() => import('@/layouts/POSShell'))
 
 const AdminPOS = lazyConTextos(() => import('@/pages/admin/pos/AdminPOS'))
-const AdminPOSCaja = lazyConTextos(() => import('@/pages/admin/pos/AdminPOSCaja'))
 const AdminPOSHistorial = lazyConTextos(() => import('@/pages/admin/pos/AdminPOSHistorial'))
 
 function SpinnerCaja() {
@@ -23,6 +23,11 @@ function SpinnerCaja() {
       />
     </div>
   )
+}
+
+/** El cuadre ya no es una pantalla: el cierre de turno vive en el POS. Los enlaces viejos van al POS. */
+function IrAlPos() {
+  return <Navigate to={useBaseCaja()} replace />
 }
 
 function Pagina({ children }: { children: ReactNode }) {
@@ -57,12 +62,12 @@ export function CajaAcceso() {
 export function hijosCaja() {
   return [
     <Route key="venta" index element={<Pagina><AdminPOS /></Pagina>} />,
-    <Route key="cuadre" path="caja" element={<Pagina><AdminPOSCaja /></Pagina>} />,
+    <Route key="cuadre" path="caja" element={<IrAlPos />} />,
     <Route key="historial" path="historial" element={<Pagina><AdminPOSHistorial /></Pagina>} />,
   ]
 }
 
-/** `pos`, `pos/caja` y `pos/historial` bajo el prefijo del plan. */
+/** `pos` y `pos/historial` bajo el prefijo del plan; `pos/caja` redirige al POS. */
 export function rutasCajaRelativas() {
   return (
     <Route path="pos" element={<CajaAcceso />}>

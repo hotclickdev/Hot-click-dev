@@ -104,8 +104,8 @@ test.describe('POS: la caja se abre sola, sin preguntar el monto', () => {
     await page.getByRole('button', { name: /Exacto/ }).click()
     await page.getByRole('button', { name: 'Confirmar cobro' }).click()
 
+    await expect.poll(() => estado.turnoAbierto).toBe(true)
     await expect(page.getByText('Turno activo')).toBeVisible()
-    expect(estado.turnoAbierto).toBe(true)
     expect(estado.montoAbrir).toBe(0)
   })
 })

@@ -1816,7 +1816,6 @@
       "compras": "Compras",
       "proveedores": "Fornecedores",
       "cajaRegistradora": "Caixa registradora",
-      "cuadreCaja": "Fechamento de caixa",
       "historialVentas": "Histórico de vendas",
       "ofertas": "Ofertas",
       "promociones": "Promoções",
@@ -3916,7 +3915,6 @@
       "stepQr": "Aguardando pagamento",
       "stepRecibo": "Venda pronta",
       "panel": "Painel",
-      "cuadre": "Caixa",
       "historial": "Histórico",
       "reportar": "Reportar"
     },
@@ -4201,11 +4199,6 @@
       "faltante": "(falta)",
       "exacto": "(exato)",
       "noHayTurno": "Não há turno ativo",
-      "abriDesdePos": "Abra o turno pelo POS antes de fazer o fechamento",
-      "irAlPos": "Ir ao POS",
-      "abrirTurnoHint": "abrir turno",
-      "title": "Fechamento de caixa",
-      "pasoCierre": "Passo 3 de 3 — Feche o turno e conte o dinheiro final",
       "efectivoCobrado": "Dinheiro cobrado",
       "sinpe": "SINPE",
       "tarjeta": "Cartão",
@@ -4224,7 +4217,10 @@
       "contaPrimero": "Conte o dinheiro primeiro",
       "sinEfectivo": "Não há dinheiro no caixa (fechar com ₡0)",
       "cerrarTurno": "Fechar turno",
-      "cerrando": "Fechando…"
+      "cerrando": "Fechando…",
+      "efectivoEsperado": "Dinheiro esperado",
+      "confirmarCierre": "Confirmar fechamento",
+      "listo": "Pronto"
     },
     "historial": {
       "title": "Histórico POS",

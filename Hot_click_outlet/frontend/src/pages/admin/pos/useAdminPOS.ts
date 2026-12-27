@@ -235,6 +235,12 @@ export function useAdminPOS() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  /**
+   * El turno se cerró desde el cierre de turno: queda «sin turno». La siguiente venta abre uno nuevo
+   * sola con monto 0 (mismo camino que cuando el servidor dice que falta turno).
+   */
+  const turnoCerrado = () => setTurno(null)
+
   /** La venta o el QR dijeron "no hay turno": se vuelve a abrir solo; si no se puede, pantalla de reintento. */
   const volverAApertura = async () => {
     setTurno(null)
@@ -402,6 +408,7 @@ export function useAdminPOS() {
     quitarItem,
     nuevaVenta,
     handleAbrir,
+    turnoCerrado,
     handleQrCliente,
     handleConfirmarPago,
     handleQrConfirmSinpe,

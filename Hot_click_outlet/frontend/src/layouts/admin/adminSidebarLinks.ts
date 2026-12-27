@@ -35,7 +35,6 @@ export function buildSistemaLinks(t: TFunction): SidebarLink[] {
 function linksPos(t: TFunction): SidebarLink[] {
   return [
     { to: '/caja', label: t('admin.sidebar.cajaRegistradora'), icon: 'pos' },
-    { to: '/caja/caja', label: t('admin.sidebar.cuadreCaja'), icon: 'chart' },
     { to: '/caja/historial', label: t('admin.sidebar.historialVentas'), icon: 'clipboard' },
   ]
 }

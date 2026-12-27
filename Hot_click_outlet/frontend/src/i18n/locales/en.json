@@ -1816,7 +1816,6 @@
       "compras": "Purchases",
       "proveedores": "Suppliers",
       "cajaRegistradora": "Cash register",
-      "cuadreCaja": "Cash reconciliation",
       "historialVentas": "Sales history",
       "ofertas": "Offers",
       "promociones": "Promotions",
@@ -3916,7 +3915,6 @@
       "stepQr": "Awaiting payment",
       "stepRecibo": "Sale complete",
       "panel": "Panel",
-      "cuadre": "Cash drawer",
       "historial": "History",
       "reportar": "Report"
     },
@@ -4201,11 +4199,6 @@
       "faltante": "(short)",
       "exacto": "(exact)",
       "noHayTurno": "No open shift",
-      "abriDesdePos": "Open the shift from the POS before balancing the drawer",
-      "irAlPos": "Go to POS",
-      "abrirTurnoHint": "open shift",
-      "title": "Cash drawer",
-      "pasoCierre": "Step 3 of 3 — Close the shift and count the ending cash",
       "efectivoCobrado": "Cash collected",
       "sinpe": "SINPE",
       "tarjeta": "Card",
@@ -4224,7 +4217,10 @@
       "contaPrimero": "Count the cash first",
       "sinEfectivo": "There is no cash in the drawer (close with ₡0)",
       "cerrarTurno": "Close shift",
-      "cerrando": "Closing…"
+      "cerrando": "Closing…",
+      "efectivoEsperado": "Expected cash",
+      "confirmarCierre": "Confirm close",
+      "listo": "Done"
     },
     "historial": {
       "title": "POS History",
