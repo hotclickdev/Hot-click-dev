@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import CampoGuiaCorreos from './CampoGuiaCorreos'
-import { avanzaSolo, pasoPrincipal, pasoSaltar, type Paso, type PedidoParaPasos } from './entregasPasos'
+import { crearAccionConDeshacer } from './accionConDeshacer'
+import { avanzaSolo, pasoPrincipal, pasoSaltar, registraCobro, type Paso, type PedidoParaPasos } from './entregasPasos'
 import { mensajeErrorDespacho } from './estadoPedidoVendedor'
 import { ejecutarPaso } from './pedidosVendedorApi'
 
@@ -19,50 +20,41 @@ type Props = Readonly<{
   hrefHotclick?: string
 }>
 
-type Pendiente = Readonly<{ paso: Paso; pedido: PedidoPaso; guia: string }>
-
 /**
- * Un solo botón por pedido (el siguiente paso), sin pantalla intermedia de confirmar: al tocarlo aparece «Deshacer»
- * unos segundos y recién después se guarda. Si el negocio se va de la pantalla en ese rato, se guarda al salir.
+ * Un solo botón por pedido (el siguiente paso): al tocarlo aparece «Deshacer» unos segundos y recién después se
+ * guarda. Si el negocio se va de la pantalla en ese rato, el paso se cancela: nada se guarda con otra sesión.
+ * El paso que registra un cobro en efectivo no usa «Deshacer»: pide confirmar que ya se cobró.
+ *
+ * Usalo con `key={pedido.id}`: así, al pasar a otro pedido, lo pendiente del anterior también se cancela.
  */
 export default function PasoSiguientePedido({ pedido, onHecho, hrefHotclick }: Props) {
   const { t } = useTranslation()
   const [elegido, setElegido] = useState<Paso | null>(null)
   const [guia, setGuia] = useState('')
   const [programado, setProgramado] = useState(false)
+  const [confirmandoCobro, setConfirmandoCobro] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const pendiente = useRef<Pendiente | null>(null)
+  const [accion] = useState(crearAccionConDeshacer)
   const onHechoRef = useRef(onHecho)
   useEffect(() => {
     onHechoRef.current = onHecho
   }, [onHecho])
 
-  // Si el negocio sale de la pantalla antes de los 5 s, el paso no se pierde: se guarda al salir.
-  useEffect(() => () => {
-    if (temporizador.current) clearTimeout(temporizador.current)
-    const p = pendiente.current
-    pendiente.current = null
-    if (p) {
-      ejecutarPaso(p.paso.accion, p.pedido, p.guia.trim() || null).catch((err: unknown) => {
-        console.error('[PasoSiguientePedido] no se pudo guardar al salir', err)
-      })
-    }
-  }, [])
+  useEffect(() => () => accion.cancelar(), [accion])
 
   const principal = pasoPrincipal(pedido)
   const saltar = pasoSaltar(pedido)
   const activo = elegido ?? principal
   const solo = avanzaSolo(pedido)
 
-  async function guardar(p: Pendiente) {
-    pendiente.current = null
+  async function guardar(paso: Paso) {
     setProgramado(false)
+    setConfirmandoCobro(false)
     setGuardando(true)
     setError(null)
     try {
-      await ejecutarPaso(p.paso.accion, p.pedido, p.guia.trim() || null)
+      await ejecutarPaso(paso.accion, pedido, guia.trim() || null)
       onHechoRef.current()
     } catch (err: unknown) {
       console.error('[PasoSiguientePedido]', err)
@@ -72,21 +64,19 @@ export default function PasoSiguientePedido({ pedido, onHecho, hrefHotclick }: P
     }
   }
 
-  function programar(paso: Paso) {
-    const p: Pendiente = { paso, pedido, guia }
-    pendiente.current = p
+  function tocar(paso: Paso) {
+    if (registraCobro(pedido, paso)) {
+      setError(null)
+      setConfirmandoCobro(true)
+      return
+    }
+    if (!accion.programar(() => guardar(paso), MS_PARA_DESHACER)) return
     setError(null)
     setProgramado(true)
-    temporizador.current = setTimeout(() => {
-      temporizador.current = null
-      void guardar(p)
-    }, MS_PARA_DESHACER)
   }
 
   function deshacer() {
-    if (temporizador.current) clearTimeout(temporizador.current)
-    temporizador.current = null
-    pendiente.current = null
+    accion.cancelar()
     setProgramado(false)
   }
 
@@ -112,11 +102,30 @@ export default function PasoSiguientePedido({ pedido, onHecho, hrefHotclick }: P
             {t('entregas.estado.deshacer')}
           </button>
         </div>
+      ) : activo && confirmandoCobro ? (
+        <fieldset className="flex flex-col gap-2 rounded-[14px] border border-hc-border bg-hc-surface-2 px-4 py-3">
+          <legend className="sr-only">{t('entregas.estado.confirmarCobro')}</legend>
+          <p role="status" className="text-sm font-semibold text-hc-text">{t('entregas.estado.confirmarCobro')}</p>
+          <button
+            type="button"
+            onClick={() => accion.ejecutar(() => guardar(activo))}
+            className="flex min-h-11 w-full items-center justify-center rounded-[14px] bg-hc-primary-boton px-4 py-3 text-sm font-bold text-white hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press"
+          >
+            {t('entregas.estado.confirmarCobroSi')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setConfirmandoCobro(false)}
+            className="min-h-11 text-sm font-medium text-hc-muted underline"
+          >
+            {t('entregas.estado.confirmarCobroNo')}
+          </button>
+        </fieldset>
       ) : activo ? (
         <button
           type="button"
           disabled={guardando}
-          onClick={() => programar(activo)}
+          onClick={() => tocar(activo)}
           className="flex min-h-11 w-full items-center justify-center rounded-[14px] bg-hc-primary-boton px-4 py-3 text-sm font-bold text-white hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press disabled:pointer-events-none disabled:bg-hc-primary-boton-inactivo"
         >
           {guardando ? t('entregas.estado.guardando') : error ? t('entregas.estado.reintentar') : t(activo.texto)}
@@ -127,7 +136,7 @@ export default function PasoSiguientePedido({ pedido, onHecho, hrefHotclick }: P
           {saltar && !elegido ? (
             <button
               type="button"
-              onClick={() => (saltar.guia ? setElegido(saltar) : programar(saltar))}
+              onClick={() => (saltar.guia ? setElegido(saltar) : tocar(saltar))}
               className="min-h-11 text-xs font-medium text-hc-muted underline"
             >
               {t('entregas.accion.saltar', { accion: t(saltar.texto) })}

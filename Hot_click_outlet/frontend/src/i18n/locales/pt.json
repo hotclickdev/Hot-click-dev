@@ -5146,6 +5146,9 @@
     "estado": {
       "deshacer": "Desfazer",
       "porGuardar": "Salvando em alguns segundos…",
+      "confirmarCobro": "Você confirma que já recebeu o pagamento e que o cliente retirou?",
+      "confirmarCobroSi": "Sim, já recebi",
+      "confirmarCobroNo": "Ainda não",
       "guardando": "Salvando…",
       "error": "Não foi salvo. Tente de novo.",
       "reintentar": "Tentar de novo",

@@ -5146,6 +5146,9 @@
     "estado": {
       "deshacer": "Undo",
       "porGuardar": "Saving in a few seconds…",
+      "confirmarCobro": "Did you already collect the payment and did the customer pick it up?",
+      "confirmarCobroSi": "Yes, I got paid",
+      "confirmarCobroNo": "Not yet",
       "guardando": "Saving…",
       "error": "Not saved. Try again.",
       "reintentar": "Try again",

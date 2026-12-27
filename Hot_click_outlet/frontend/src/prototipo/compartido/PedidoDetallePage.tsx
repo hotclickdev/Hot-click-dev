@@ -263,6 +263,7 @@ function DetallePedidoContenido({
         {pasos ? (
           <div className="mt-6">
             <PasoSiguientePedido
+              key={pedido.id}
               pedido={pedido}
               onHecho={onEntregado}
               hrefHotclick={puedePedirHotclick(pedido) ? ruta(`recoleccion?pedido=${encodeURIComponent(pedido.id)}`) : undefined}
