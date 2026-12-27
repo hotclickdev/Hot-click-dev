@@ -1,5 +1,6 @@
 package com.hotclick.controller;
 
+import com.hotclick.exception.PlanLimitException;
 import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.dto.ResponseDTO;
 import com.hotclick.model.Producto;
@@ -11,6 +12,7 @@ import com.hotclick.service.ExtraccionService.ResultadoExtraccion;
 import com.hotclick.service.GoogleVisionService;
 import com.hotclick.service.PrecioSugeridoService;
 import com.hotclick.service.PublicacionFacebookService;
+import com.hotclick.service.ai.CupoIaHerramientas;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import org.slf4j.Logger;
@@ -32,7 +34,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * Hallazgo 4 (auditoría 2026-12-01): solo ADMIN o EMPRENDEDOR (un comprador ya no puede gastar IA ni
  * escribir precios). El producto se busca SIEMPRE con la empresa de la sesión ({@code requireEmpresaId});
- * un id de otra tienda responde 404 y nunca llega a la IA ni a la base.
+ * un id de otra tienda responde 404 y nunca llega a la IA ni a la base. Las rutas que usan IA gastan cupo
+ * ({@link CupoIaHerramientas}) antes de llamarla.
  */
 @RestController
 @RequestMapping("/api/extraccion")
@@ -48,6 +51,7 @@ public class ExtraccionController {
     @Autowired private ProductoRepository productoRepo;
     @Autowired private BccrService bccrService;
     @Autowired private CompanyScope companyScope;
+    @Autowired private CupoIaHerramientas cupoIa;
 
     // Rate limit: max 10 llamadas IA por empresa por minuto (evita costos descontrolados #25)
     private static final int AI_MAX_PER_MINUTE = 10;
@@ -81,6 +85,8 @@ public class ExtraccionController {
             @RequestParam(required = false) Long productoId) {
         // IDOR: el producto se valida antes de gastar IA; si no es de la empresa de la sesión → 404.
         Producto producto = productoId != null ? productoDeMiEmpresa(productoId) : null;
+        // Sin negocio solo pasa el administrador de plataforma: nadie más gasta IA.
+        Long empresaId = companyScope.requireEmpresaIdOrAdmin();
         var rateLimitResponse = checkAiRateLimit();
         if (rateLimitResponse != null) return rateLimitResponse;
         try {
@@ -94,6 +100,7 @@ public class ExtraccionController {
 
             String base64 = Base64.getEncoder().encodeToString(
                 com.hotclick.service.moderacion.ImagenSinMetadatos.limpiar(imagen.getBytes(), 1568, 0.85));
+            cupoIa.reservar(empresaId, CupoIaHerramientas.Herramienta.EXTRACCION);
             ResultadoExtraccion resultado = extraccionService.extraer(base64, visionService);
 
             if (producto != null) {
@@ -102,6 +109,8 @@ public class ExtraccionController {
             }
 
             return ResponseEntity.ok(ResponseDTO.success("Análisis completado", resultado));
+        } catch (PlanLimitException e) {
+            throw e;
         } catch (com.hotclick.exception.ImagenOcupadaException e) {
             return ocupada(e);
         } catch (Exception e) {
@@ -162,6 +171,7 @@ public class ExtraccionController {
     @PostMapping("/detalles-producto")
     public ResponseEntity<ResponseDTO> detallesProducto(
             @RequestParam("imagenes") List<MultipartFile> imagenes) {
+        Long empresaId = companyScope.requireEmpresaIdOrAdmin();
         var rateLimitResponse = checkAiRateLimit();
         if (rateLimitResponse != null) return rateLimitResponse;
         try {
@@ -191,8 +201,11 @@ public class ExtraccionController {
             if (base64List.isEmpty())
                 return ResponseEntity.badRequest().body(ResponseDTO.error("Ninguna imagen válida recibida"));
 
-            var detalles = extraccionService.extraerDetallesProducto(base64List, visionService);
+            cupoIa.reservar(empresaId, CupoIaHerramientas.Herramienta.EXTRACCION);
+            var detalles = extraccionService.extraerDetallesProducto(base64List, visionService, empresaId);
             return ResponseEntity.ok(ResponseDTO.success("Detalles extraídos", detalles));
+        } catch (PlanLimitException e) {
+            throw e;
         } catch (com.hotclick.exception.ImagenOcupadaException e) {
             return ocupada(e);
         } catch (Exception e) {

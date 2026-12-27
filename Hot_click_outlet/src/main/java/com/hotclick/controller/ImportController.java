@@ -3,9 +3,11 @@ package com.hotclick.controller;
 import com.hotclick.dto.ProductoExtraidoDto;
 import com.hotclick.dto.ProductoRequestDTO;
 import com.hotclick.dto.ResponseDTO;
+import com.hotclick.exception.PlanLimitException;
 import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.exception.TenantAccessDeniedException;
 import com.hotclick.model.Empresa;
+import com.hotclick.security.CompanyScope;
 import com.hotclick.service.CatalogoImportService;
 import com.hotclick.model.Producto;
 import com.hotclick.service.AuditoriaAdminRegistroService;
@@ -39,16 +41,21 @@ public class ImportController {
     @Autowired private AuditoriaAdminRegistroService auditoriaAdminRegistroService;
     @Autowired private EmpresaDestinoAlta    empresaDestinoAlta;
     @Autowired private TenantService         tenantService;
+    @Autowired private CompanyScope          companyScope;
 
     // ── Paso 1: Extraer productos ─────────────────────────────────────────────
+    // Cada llamada a la IA gasta cupo del negocio de la sesión; sin negocio solo pasa el ADMIN de plataforma.
 
     @PostMapping("/url")
     @PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")
     public ResponseEntity<ResponseDTO> extraerDeUrl(@RequestBody Map<String, String> body) {
+        Long empresaId = companyScope.requireEmpresaIdOrAdmin();
         try {
             String url = body.getOrDefault("url", "").trim();
-            List<ProductoExtraidoDto> productos = importService.extraerDeUrl(url);
+            List<ProductoExtraidoDto> productos = importService.extraerDeUrl(url, empresaId);
             return ResponseEntity.ok(ResponseDTO.success("Extraídos " + productos.size() + " productos", productos));
+        } catch (PlanLimitException e) {
+            throw e;
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         } catch (Exception e) {
@@ -61,9 +68,12 @@ public class ImportController {
     @PostMapping("/pdf")
     @PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")
     public ResponseEntity<ResponseDTO> extraerDePdf(@RequestParam("archivo") MultipartFile archivo) {
+        Long empresaId = companyScope.requireEmpresaIdOrAdmin();
         try {
-            List<ProductoExtraidoDto> productos = importService.extraerDePdf(archivo);
+            List<ProductoExtraidoDto> productos = importService.extraerDePdf(archivo, empresaId);
             return ResponseEntity.ok(ResponseDTO.success("Extraídos " + productos.size() + " productos", productos));
+        } catch (PlanLimitException e) {
+            throw e;
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         } catch (Exception e) {
@@ -76,9 +86,12 @@ public class ImportController {
     @PostMapping("/csv")
     @PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")
     public ResponseEntity<ResponseDTO> extraerDeCsv(@RequestParam("archivo") MultipartFile archivo) {
+        Long empresaId = companyScope.requireEmpresaIdOrAdmin();
         try {
-            List<ProductoExtraidoDto> productos = importService.extraerDeCsv(archivo);
+            List<ProductoExtraidoDto> productos = importService.extraerDeCsv(archivo, empresaId);
             return ResponseEntity.ok(ResponseDTO.success("Extraídos " + productos.size() + " productos", productos));
+        } catch (PlanLimitException e) {
+            throw e;
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         } catch (Exception e) {

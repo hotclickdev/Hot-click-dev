@@ -99,6 +99,7 @@ public class PublicChatProductSearch {
         return rows.isEmpty() ? null : rows.get(0);
     }
 
+    /** Los ids los manda el navegador: solo vuelve lo que también saldría en el catálogo (visible y sin vender). */
     public List<Map<String, Object>> buscarPorIds(Long empresaId, boolean marketplace, List<Long> ids) {
         if (ids == null || ids.isEmpty()) return List.of();
         String placeholders = ids.stream().map(id -> "?").collect(Collectors.joining(","));
@@ -108,8 +109,7 @@ public class PublicChatProductSearch {
         String sql = SELECT_FICHA
             + " FROM hot_click_producto_tb p"
             + CatalogoChatSql.joins(marketplace)
-            + " WHERE " + CatalogoChatSql.filtroEmpresa(marketplace)
-            + " AND p.fk_id_estado = 1"
+            + " WHERE " + CatalogoChatSql.whereVisible(marketplace, false)
             + " AND p.id_producto IN (" + placeholders + ")";
         return consultar(sql, params.toArray());
     }
