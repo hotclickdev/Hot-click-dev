@@ -1,0 +1,1 @@
+import{Xn as e}from"./arranque-0eTwlhdT.js";function t(t,n){return t?!0:(n(e),!1)}export{t};

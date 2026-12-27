@@ -1,0 +1,1 @@
+import{yt as e,zn as t}from"./arranque-0eTwlhdT.js";import{n}from"./capacidades-BTk6gxF5.js";function r({userRole:e,rolEquipo:t,capacidades:r}){return e===`LECTOR`||t===`LECTOR`||t===`CAJERO`?!1:n(r,`editar`)}function i(){let n=t(e=>e.userRole),i=t(e=>e.rolEquipo),a=t(e=>e.capacidades);return e()&&r({userRole:n,rolEquipo:i,capacidades:a})}export{i as t};

@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-CC0SGNao.js";function t(){return e()}export{t};
