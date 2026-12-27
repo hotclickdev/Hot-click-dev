@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '@/components/ui/Toast'
 import { empresaService } from '@/services/empresaService'
+import { adminService } from '@/services/orderService'
+import useAuthStore from '@/store/authStore'
+import type { Id } from '@/types/api'
 import { digitosTelefonoCR } from '@/utils/telefono'
 import { unwrapEmpresa } from '@/pages/admin/mi-empresa/miEmpresaHelpers'
 import { guardarExtrasLocal, limpiarExtrasLocal } from '@/prototipo/emprendedor/data/negocioExtras'
@@ -32,6 +35,8 @@ const PASOS: readonly PasoFormulario[] = [
   { id: 'contacto', titulo: 'Contacto' },
   { id: 'publico', titulo: 'Cómo te ven los compradores' },
 ]
+/** Dentro de «Tienda» el nombre de la persona (antes pestaña «Perfil») es una sección más de este formulario. */
+const PASO_RESPONSABLE: PasoFormulario = { id: 'responsable', titulo: 'Tú (responsable)' }
 
 type Props = Readonly<{
   volverA: string
@@ -42,6 +47,8 @@ type Props = Readonly<{
   onGuardado?: () => void
   /** El estilo y el logo se editan en la pestaña Apariencia: no se repiten aquí. */
   sinApariencia?: boolean
+  /** Añade la sección «Tú (responsable)» con el nombre completo de la persona; se guarda junto con el resto. */
+  conPersona?: boolean
 }>
 
 /**
@@ -53,6 +60,7 @@ export function DatosNegocioPage({
   soloFormulario = false,
   onGuardado,
   sinApariencia = false,
+  conPersona = false,
 }: Props) {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -61,10 +69,15 @@ export function DatosNegocioPage({
   const [form, setForm] = useState<FormNegocio>(FORM_NEGOCIO_INICIAL)
   const [descRaw, setDescRaw] = useState('')
   const [estilo, setEstilo] = useState('')
+  const userId = useAuthStore((s) => s.userId)
+  const userName = useAuthStore((s) => s.userName)
+  const setUserName = useAuthStore((s) => s.setUserName)
+  const [nombrePersona, setNombrePersona] = useState(userName ?? '')
+  const pasos = conPersona ? [...PASOS, PASO_RESPONSABLE] : PASOS
   const v2 = fichaV2Activa()
   const [cargando, setCargando] = useState(true)
   const [guardando, setGuardando] = useState(false)
-  const idPaso = PASOS[paso]?.id
+  const idPaso = pasos[paso]?.id
   const destino = rutaExito ?? volverA
 
   useEffect(() => {
@@ -76,7 +89,8 @@ export function DatosNegocioPage({
   }
 
   function validar(i: number): string | null {
-    const id = PASOS[i]?.id
+    const id = pasos[i]?.id
+    if (id === 'responsable' && !nombrePersona.trim()) return 'El nombre es requerido'
     if (id === 'identidad' && !form.nombre.trim()) return 'El nombre del negocio es requerido'
     if (id === 'contacto') return errorWhatsappNegocio(form.whatsapp)
     return null
@@ -86,7 +100,11 @@ export function DatosNegocioPage({
     setGuardando(true)
     try {
       const body = bodyPerfilDesdeForm(form, descRaw)
-      await empresaService.updatePerfil(v2 ? { ...body, estiloTienda: estilo } : body)
+      await empresaService.updatePerfil(v2 && !sinApariencia ? { ...body, estiloTienda: estilo } : body)
+      if (conPersona && userId && nombrePersona.trim() !== (userName ?? '')) {
+        await adminService.updateUsuario(userId as Id, { nombre: nombrePersona.trim() })
+        setUserName(nombrePersona.trim())
+      }
       limpiarExtrasLocal()
       toast({ message: 'Datos del negocio guardados', type: 'success' })
       if (onGuardado) onGuardado()
@@ -110,7 +128,7 @@ export function DatosNegocioPage({
       {cargando ? <p className="text-sm text-hc-muted">Cargando datos…</p> : null}
       {!cargando ? (
         <FormularioPorPasos
-          pasos={PASOS}
+          pasos={pasos}
           pasoActual={paso}
           onPasoChange={setPaso}
           validarPaso={validar}
@@ -137,7 +155,7 @@ export function DatosNegocioPage({
                 <SelectorEstiloTienda valor={estilo} onCambiar={setEstilo} nombreNegocio={form.nombre} categoria={form.categoria} />
               ) : null}
               {!sinApariencia ? <Archivo etiqueta="Logo del negocio" nombre={PLACEHOLDER_LOGO} /> : null}
-              <Archivo etiqueta="Banner de portada" nombre={PLACEHOLDER_BANNER} />
+              {!sinApariencia ? <Archivo etiqueta="Banner de portada" nombre={PLACEHOLDER_BANNER} /> : null}
             </>
           ) : null}
           {idPaso === 'contacto' ? (
@@ -163,6 +181,12 @@ export function DatosNegocioPage({
                 onChange={setCampo('descripcion')}
               />
               <Campo etiqueta="Zona de envío" value={form.zona} onChange={setCampo('zona')} />
+            </>
+          ) : null}
+          {idPaso === 'responsable' ? (
+            <>
+              <p className="mb-3 text-sm text-hc-muted">Es el nombre que ven tu equipo y tus compradores.</p>
+              <Campo etiqueta="Nombre completo" value={nombrePersona} onChange={setNombrePersona} />
             </>
           ) : null}
         </FormularioPorPasos>

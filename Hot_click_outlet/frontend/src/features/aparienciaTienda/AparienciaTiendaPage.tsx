@@ -87,16 +87,16 @@ export default function AparienciaTiendaPage({ incrustada = false }: Readonly<{ 
             <p className="mt-0.5 text-sm text-hc-muted">{t('aparienciaTienda.subtitulo')}</p>
           </>
         )}
-        <div className="mt-3 flex flex-wrap gap-2">
-          {!incrustada && (
+        {!incrustada && (
+          <div className="mt-3 flex flex-wrap gap-2">
             <Link to={rutaTiendaPanel} className="min-h-11 rounded-[12px] border border-hc-border bg-hc-surface px-4 text-sm font-semibold text-hc-text inline-flex items-center">{t('aparienciaTienda.editarDatosTienda')}</Link>
-          )}
-          {empresaSlug && (
-            <a href={`/tienda/${encodeURIComponent(empresaSlug)}`} target="_blank" rel="noopener noreferrer" className="min-h-11 rounded-[12px] border border-hc-border bg-hc-surface px-4 text-sm font-semibold text-hc-text inline-flex items-center">
-              {t('aparienciaTienda.verTiendaPublica')}
-            </a>
-          )}
-        </div>
+            {empresaSlug && (
+              <a href={`/tienda/${encodeURIComponent(empresaSlug)}`} target="_blank" rel="noopener noreferrer" className="min-h-11 rounded-[12px] border border-hc-border bg-hc-surface px-4 text-sm font-semibold text-hc-text inline-flex items-center">
+                {t('aparienciaTienda.verTiendaPublica')}
+              </a>
+            )}
+          </div>
+        )}
         {(guardada.isLoading || negocio.isLoading) && <p role="status" className="mt-6 text-sm text-hc-muted">{t('aparienciaTienda.cargando')}</p>}
         {(guardada.isError || negocio.isError) && (
           <div role="alert" className="mt-6 flex flex-wrap items-center gap-3 text-sm text-hc-text">
@@ -195,6 +195,13 @@ function Editor({ fondoInicial, negocio, claveCache, sinNombre }: { fondoInicial
 
   const empresaVista = useEmpresaVista(negocio, perfil, perfilGuardado, logoElegido?.vista ?? logoGuardado)
   const productosVista = useProductosVista(negocio.catalogo)
+  // Si el nombre se guardó en «Datos del negocio» (esta pantalla no lo edita), se pone al día sin tocar lo demás.
+  const nombreNegocio = negocio.perfil.nombre
+  useEffect(() => {
+    if (!sinNombre) return
+    setPerfil((p) => (p.nombre === nombreNegocio ? p : { ...p, nombre: nombreNegocio }))
+    setPerfilGuardado((p) => (p.nombre === nombreNegocio ? p : { ...p, nombre: nombreNegocio }))
+  }, [sinNombre, nombreNegocio])
   const estado = !nombreOk ? 'nombreRequerido' : !coloresOk ? 'coloresInvalidos' : hayCambios ? 'sinGuardar' : 'alDia'
 
   return (

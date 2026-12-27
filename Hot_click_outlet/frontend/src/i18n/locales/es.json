@@ -5826,8 +5826,8 @@
   "aparienciaTienda": {
     "panel": {
       "titulo": "Tienda",
-      "subtitulo": "Todo lo de tu tienda en un solo lugar: datos del negocio, apariencia y tu nombre.",
-      "verEnPanel": "Ver mi tienda en el panel",
+      "subtitulo": "Datos del negocio (con tu nombre) y apariencia de tu tienda, en un solo lugar.",
+      "guardaPorSeccion": "Cada sección se guarda con su propio botón. Lo que escribas se conserva al cambiar de pestaña, pero hay que guardarlo.",
       "perfilAyuda": "Tu nombre es el que ven tu equipo y tus compradores. El nombre del negocio y el WhatsApp están en «Datos del negocio».",
       "pestanas": {
         "etiqueta": "Secciones de tu tienda",

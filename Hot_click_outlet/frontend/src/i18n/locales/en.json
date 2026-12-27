@@ -5826,8 +5826,8 @@
   "aparienciaTienda": {
     "panel": {
       "titulo": "Store",
-      "subtitulo": "Everything about your store in one place: business details, appearance and your name.",
-      "verEnPanel": "View my store in the panel",
+      "subtitulo": "Business details (with your name) and your store's appearance, in one place.",
+      "guardaPorSeccion": "Each section saves with its own button. What you type is kept when you switch tabs, but you still need to save it.",
       "perfilAyuda": "Your name is what your team and buyers see. The business name and WhatsApp are in \"Business details\".",
       "pestanas": {
         "etiqueta": "Store sections",

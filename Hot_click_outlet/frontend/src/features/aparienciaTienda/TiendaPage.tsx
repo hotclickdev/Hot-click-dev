@@ -1,6 +1,6 @@
 import { useRef, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { temasTiendaActivo } from '@/config/featureFlags'
 import { DatosNegocioPage } from '@/prototipo/compartido/DatosNegocioPage'
@@ -11,9 +11,11 @@ import AparienciaTiendaPage from './AparienciaTiendaPage'
 import { pestanaInicial, pestanasDisponibles, type PestanaTienda } from './tiendaPestanas'
 
 /**
- * Pantalla «Tienda»: junta lo que antes eran tres pantallas (Datos del negocio, Apariencia y Perfil) en pestañas,
- * sin repetir campos. Vive en `/apariencia` de cada panel; `?tab=` elige la pestaña. Sin el interruptor de temas
- * no hay pestaña «Apariencia».
+ * Pantalla «Tienda»: junta lo que antes eran tres pantallas. Cada dato vive en un solo lugar:
+ * «Datos del negocio» (nombre, contacto, descripción, zona, fiscal y la sección «Tú (responsable)» que antes era «Perfil»)
+ * y «Apariencia» (logo, colores, patrón, fondo). Vive en `/apariencia` de cada panel; `?tab=` elige la pestaña
+ * (`perfil` es alias de `negocio`). Sin el interruptor de temas no hay pestaña «Apariencia»; con una sola no se muestran pestañas.
+ * Las secciones quedan montadas al cambiar de pestaña para no perder lo escrito; cada una guarda con su propio botón.
  */
 export default function TiendaPage() {
   const { t } = useTranslation()
@@ -26,8 +28,6 @@ export default function TiendaPage() {
 
   const disponibles = pestanasDisponibles({ negocio: puedeSeg('negocio'), apariencia: temasTiendaActivo() })
   const activa = pestanaInicial(params.get('tab'), disponibles)
-  // Panel donde vive esta pantalla (/pyme, /emprendedor, /negocio-plus): de ahí sale la vista de la tienda dentro del panel.
-  const rutaTiendaPanel = `${pathname.replace(/\/apariencia\/?$/, '')}/tienda`
 
   function elegir(p: PestanaTienda) {
     setParams({ tab: p }, { replace: true })
@@ -44,9 +44,9 @@ export default function TiendaPage() {
     elegir(siguiente)
   }
 
-  /** Tras guardar en otra pestaña, la Apariencia vuelve a pedir el negocio para no mostrar datos viejos. */
+  /** Tras guardar «Datos del negocio», la Apariencia vuelve a pedir el negocio (sin tocar lo que se edita allí). */
   function guardado() {
-    cache.removeQueries({ queryKey: ['apariencia-tienda'] })
+    void cache.invalidateQueries({ queryKey: ['apariencia-tienda', 'negocio'] })
   }
 
   return (
@@ -54,17 +54,16 @@ export default function TiendaPage() {
       <div className="md:max-w-[1120px] xl:max-w-[1360px]">
         <h1 className="font-display text-[22px] font-bold text-hc-text md:text-[28px]">{t('aparienciaTienda.panel.titulo')}</h1>
         <p className="mt-0.5 text-sm text-hc-muted">{t('aparienciaTienda.panel.subtitulo')}</p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Link to={rutaTiendaPanel} className="inline-flex min-h-11 items-center rounded-[12px] border border-hc-border bg-hc-surface px-4 text-sm font-semibold text-hc-text">
-            {t('aparienciaTienda.panel.verEnPanel')}
-          </Link>
-          {empresaSlug && (
+        {empresaSlug && (
+          <div className="mt-3">
             <a href={`/tienda/${encodeURIComponent(empresaSlug)}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-[12px] border border-hc-border bg-hc-surface px-4 text-sm font-semibold text-hc-text">
               {t('aparienciaTienda.verTiendaPublica')}
             </a>
-          )}
-        </div>
+          </div>
+        )}
 
+        {disponibles.length > 1 && (
+        <>
         <div role="tablist" aria-label={t('aparienciaTienda.panel.pestanas.etiqueta')} className="mt-5 flex gap-1 overflow-x-auto border-b border-hc-border">
           {disponibles.map((p, i) => (
             <button
@@ -84,21 +83,26 @@ export default function TiendaPage() {
             </button>
           ))}
         </div>
+        <p className="mt-2 text-xs text-hc-muted">{t('aparienciaTienda.panel.guardaPorSeccion')}</p>
+        </>
+        )}
 
-        <div role="tabpanel" id={`tienda-panel-${activa}`} aria-labelledby={`tienda-tab-${activa}`} className="mt-6">
-          {activa === 'negocio' && (
-            <div className="md:max-w-[760px]">
-              <DatosNegocioPage volverA={pathname} soloFormulario sinApariencia={temasTiendaActivo()} onGuardado={guardado} />
-            </div>
-          )}
-          {activa === 'apariencia' && <AparienciaTiendaPage incrustada />}
-          {activa === 'perfil' && (
-            <div className="md:max-w-[760px]">
-              <p className="mb-4 text-sm text-hc-muted">{t('aparienciaTienda.panel.perfilAyuda')}</p>
-              <PerfilPage volverA={pathname} soloFormulario soloPersona onGuardado={guardado} />
-            </div>
-          )}
-        </div>
+        {disponibles.includes('negocio') && (
+          <div role="tabpanel" id="tienda-panel-negocio" aria-labelledby="tienda-tab-negocio" hidden={activa !== 'negocio'} className="mt-6 md:max-w-[760px]">
+            <DatosNegocioPage volverA={pathname} soloFormulario sinApariencia={temasTiendaActivo()} conPersona onGuardado={guardado} />
+          </div>
+        )}
+        {disponibles.includes('apariencia') && (
+          <div role="tabpanel" id="tienda-panel-apariencia" aria-labelledby="tienda-tab-apariencia" hidden={activa !== 'apariencia'} className="mt-6">
+            <AparienciaTiendaPage incrustada />
+          </div>
+        )}
+        {disponibles.includes('perfil') && (
+          <div role="tabpanel" id="tienda-panel-perfil" aria-labelledby="tienda-tab-perfil" hidden={activa !== 'perfil'} className="mt-6 md:max-w-[760px]">
+            <p className="mb-4 text-sm text-hc-muted">{t('aparienciaTienda.panel.perfilAyuda')}</p>
+            <PerfilPage volverA={pathname} soloFormulario soloPersona onGuardado={guardado} />
+          </div>
+        )}
       </div>
     </main>
   )
