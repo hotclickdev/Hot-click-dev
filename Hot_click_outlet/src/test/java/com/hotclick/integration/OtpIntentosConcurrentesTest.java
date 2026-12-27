@@ -8,7 +8,6 @@ import com.hotclick.service.OtpService;
 import com.hotclick.utils.Constants;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +19,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doAnswer;
 
@@ -70,7 +70,7 @@ class OtpIntentosConcurrentesTest extends BaseIntegrationTest {
         doAnswer(inv -> {
             cita.esperar();
             return HilosEnParalelo.real(inv);
-        }).when(codigos).incrementarAttempts(anyLong());
+        }).when(codigos).reservarIntento(anyLong(), anyInt());
     }
 
     private Object verificarYGastar(String codigo) {
@@ -91,20 +91,18 @@ class OtpIntentosConcurrentesTest extends BaseIntegrationTest {
     }
 
     @Test
-    @Disabled("CONC-09 (demostrada 2026-12-27): service/OtpService.java:72-87 decide el tope con el contador leido antes de sumar "
-        + "(linea 82), asi que los intentos simultaneos no invalidan el codigo. Quitar al corregir.")
     @DisplayName("agotado el tope con peticiones simultáneas, el código correcto ya no sirve")
     void agotadoElTope_elCorrectoNoSirve() throws Exception {
         juntarAntesDeSumarIntento(HILOS);
-        HilosEnParalelo.repetir(HILOS, () -> verificarYGastar(INCORRECTO));
+        List<Object> r = HilosEnParalelo.repetir(HILOS, () -> verificarYGastar(INCORRECTO));
 
-        assertThatThrownBy(() -> verificarYGastar(CORRECTO))
-            .isInstanceOfAny(IllegalStateException.class, IllegalArgumentException.class);
+        assertThat(HilosEnParalelo.de(r, IllegalArgumentException.class)).as("códigos comparados %s", r)
+            .isEqualTo(Constants.OTP_MAX_INTENTOS);
+        assertThat(codigos.findById(otpId).orElseThrow().getAttempts()).isEqualTo(Constants.OTP_MAX_INTENTOS);
+        assertThatThrownBy(() -> verificarYGastar(CORRECTO)).isInstanceOf(IllegalStateException.class);
     }
 
     @Test
-    @Disabled("CONC-09 (demostrada 2026-12-27): service/OtpService.java:72-93 y 138-141, verificar y marcar como usado no son un paso "
-        + "atomico; dos peticiones con el codigo correcto pasan las dos. Quitar al corregir.")
     @DisplayName("el código correcto enviado varias veces a la vez se acepta una sola vez")
     void codigoCorrectoEnParalelo_unSoloUso() throws Exception {
         int hilos = 4;
@@ -136,14 +134,35 @@ class OtpIntentosConcurrentesTest extends BaseIntegrationTest {
     @Test
     @DisplayName("protege: el código ya verificado se canjea una sola vez (cambio de contraseña)")
     void canjeEnParalelo_unoSolo() throws Exception {
-        CodigoOtp otp = codigos.findById(otpId).orElseThrow();
-        otp.setUsedAt(LocalDateTime.now(Constants.ZONA_CR));
-        otp.setActiveFlag(false);
-        codigos.saveAndFlush(otp);
+        dejarVerificado();
 
         List<Object> r = HilosEnParalelo.repetir(HILOS, () -> otpService.canjearOtpVerificado(testUser, TIPO, CORRECTO));
 
         assertThat(r).as("resultados %s", r).containsOnlyOnce(true);
         assertThat(r).filteredOn(Boolean.FALSE::equals).hasSize(HILOS - 1);
+    }
+
+    @Test
+    @DisplayName("canje: agotado el tope con peticiones simultáneas, el código correcto ya no sirve")
+    void canjeAgotadoElTope_elCorrectoNoSirve() throws Exception {
+        dejarVerificado();
+        HilosEnParalelo.Cita cita = new HilosEnParalelo.Cita(HILOS);
+        doAnswer(inv -> {
+            cita.esperar();
+            return HilosEnParalelo.real(inv);
+        }).when(codigos).reservarIntentoCanje(anyLong(), anyInt(), anyInt());
+
+        List<Object> r = HilosEnParalelo.repetir(HILOS, () -> otpService.canjearOtpVerificado(testUser, TIPO, INCORRECTO));
+
+        assertThat(r).as("resultados %s", r).containsOnly(false);
+        assertThat(codigos.findById(otpId).orElseThrow().getAttempts()).isEqualTo(Constants.OTP_MAX_INTENTOS);
+        assertThat(otpService.canjearOtpVerificado(testUser, TIPO, CORRECTO)).isFalse();
+    }
+
+    private void dejarVerificado() {
+        CodigoOtp otp = codigos.findById(otpId).orElseThrow();
+        otp.setUsedAt(LocalDateTime.now(Constants.ZONA_CR));
+        otp.setActiveFlag(false);
+        codigos.saveAndFlush(otp);
     }
 }

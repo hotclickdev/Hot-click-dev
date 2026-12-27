@@ -61,6 +61,10 @@ class OtpServiceCanjeTest {
         when(repo.findVerificadosSinCanjear(eq(usuario), eq(TIPO), eq(Constants.ESTADO_ACTIVO), any())).thenReturn(lista);
     }
 
+    private void conCupo() {
+        when(repo.reservarIntentoCanje(7L, Constants.ESTADO_ACTIVO, Constants.OTP_MAX_INTENTOS)).thenReturn(1);
+    }
+
     @Test
     @DisplayName("Sin código verificado previo no se puede cambiar la contraseña")
     void sinVerificacionPrevia() {
@@ -72,6 +76,7 @@ class OtpServiceCanjeTest {
     @DisplayName("Con el código correcto canjea una vez y da de baja los demás")
     void codigoCorrecto() {
         conVerificados(List.of(otpVerificado("123456", 0)));
+        conCupo();
         when(repo.canjear(7L, Constants.ESTADO_ACTIVO, Constants.ESTADO_INACTIVO)).thenReturn(1);
 
         assertThat(service.canjearOtpVerificado(usuario, TIPO, "123456")).isTrue();
@@ -82,9 +87,10 @@ class OtpServiceCanjeTest {
     @DisplayName("Solo saber el correo no alcanza: con otro código falla y suma un intento")
     void codigoIncorrecto() {
         conVerificados(List.of(otpVerificado("123456", 0)));
+        conCupo();
 
         assertThat(service.canjearOtpVerificado(usuario, TIPO, "654321")).isFalse();
-        verify(repo).incrementarAttempts(7L);
+        verify(repo).reservarIntentoCanje(7L, Constants.ESTADO_ACTIVO, Constants.OTP_MAX_INTENTOS);
         verify(repo, never()).canjear(anyLong(), anyInt(), anyInt());
     }
 
@@ -92,6 +98,7 @@ class OtpServiceCanjeTest {
     @DisplayName("Sin código (cliente viejo) falla")
     void sinCodigo() {
         conVerificados(List.of(otpVerificado("123456", 0)));
+        conCupo();
         assertThat(service.canjearOtpVerificado(usuario, TIPO, null)).isFalse();
     }
 
@@ -99,6 +106,7 @@ class OtpServiceCanjeTest {
     @DisplayName("Con los intentos agotados falla aunque el código sea correcto")
     void intentosAgotados() {
         conVerificados(List.of(otpVerificado("123456", Constants.OTP_MAX_INTENTOS)));
+        when(repo.reservarIntentoCanje(7L, Constants.ESTADO_ACTIVO, Constants.OTP_MAX_INTENTOS)).thenReturn(0);
         assertThat(service.canjearOtpVerificado(usuario, TIPO, "123456")).isFalse();
         verify(repo, never()).canjear(anyLong(), anyInt(), anyInt());
     }
@@ -107,6 +115,7 @@ class OtpServiceCanjeTest {
     @DisplayName("Si otra petición ya lo canjeó (carrera), el segundo canje falla")
     void canjeConcurrente() {
         conVerificados(List.of(otpVerificado("123456", 0)));
+        conCupo();
         when(repo.canjear(7L, Constants.ESTADO_ACTIVO, Constants.ESTADO_INACTIVO)).thenReturn(0);
 
         assertThat(service.canjearOtpVerificado(usuario, TIPO, "123456")).isFalse();
