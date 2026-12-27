@@ -10,11 +10,9 @@ import com.hotclick.repository.CategoriaRepository;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.PlanRepository;
 import com.hotclick.repository.ProductoRepository;
-import com.hotclick.service.TenantService;
 import com.hotclick.utils.Constants;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,24 +24,25 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doAnswer;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
-/** CONC-12: el tope del plan se cuenta en una transacción y el alta ocurre en otra. */
+/** CONC-12: el tope del plan se respeta aunque las altas lleguen a la vez. */
 @DisplayName("[CONC-12] Altas simultáneas y tope del plan")
 class LimitePlanConcurrenteTest extends BaseIntegrationTest {
 
     private static final int HILOS = 4;
     private static final int TOPE = 2;
 
-    @MockitoSpyBean private TenantService tenantService;
+    @MockitoSpyBean private ProductoRepository productoRepository;
+    @MockitoSpyBean private BodegaRepository bodegaRepository;
     @Autowired private EmpresaRepository empresaRepository;
     @Autowired private PlanRepository planRepository;
-    @Autowired private ProductoRepository productoRepository;
-    @Autowired private BodegaRepository bodegaRepository;
     @Autowired private CategoriaRepository categoriaRepository;
 
     private Plan plan;
@@ -125,12 +124,17 @@ class LimitePlanConcurrenteTest extends BaseIntegrationTest {
             .contentType(MediaType.APPLICATION_JSON).content(cuerpo)).andReturn().getResponse().getStatus();
     }
 
-    /** Todos cuentan lo que hay antes de que alguno guarde. */
+    /**
+     * Todos cuentan lo que hay antes de que alguno guarde, dos veces: en la verificación previa y en el conteo
+     * que acompaña al alta. Si ese segundo conteo no queda serializado, los cuatro ven el mismo lugar libre.
+     */
     private org.mockito.stubbing.Answer<Object> juntarDespuesDeContar() {
-        HilosEnParalelo.Cita cita = new HilosEnParalelo.Cita(HILOS);
+        HilosEnParalelo.Cita previa = new HilosEnParalelo.Cita(HILOS);
+        HilosEnParalelo.Cita alta = new HilosEnParalelo.Cita(HILOS);
+        AtomicInteger conteos = new AtomicInteger();
         return inv -> {
             Object r = HilosEnParalelo.real(inv);
-            cita.esperar();
+            (conteos.incrementAndGet() <= HILOS ? previa : alta).esperar();
             return r;
         };
     }
@@ -161,13 +165,10 @@ class LimitePlanConcurrenteTest extends BaseIntegrationTest {
     }
 
     @Test
-    @Disabled("CONC-12 (demostrada 2026-12-27): controller/producto/ProductoCreateHandler.java:54-55 y service/TenantService.java:115-119 "
-        + "cuentan fuera de la transaccion del alta; las altas simultaneas superan el tope. "
-        + "Quitar al contar bajo el bloqueo del negocio.")
     @DisplayName("queda un lugar para productos y llegan varias altas a la vez: entra una sola")
     void productosALaVez_respetanElTope() throws Exception {
         assertThat(crearProducto(0)).isEqualTo(200);
-        doAnswer(juntarDespuesDeContar()).when(tenantService).verificarLimiteProductos(anyLong());
+        doAnswer(juntarDespuesDeContar()).when(productoRepository).countProductosActivosByEmpresaId(anyLong());
         List<Callable<?>> altas = new ArrayList<>();
         for (int i = 1; i <= HILOS; i++) {
             int n = i;
@@ -181,11 +182,26 @@ class LimitePlanConcurrenteTest extends BaseIntegrationTest {
     }
 
     @Test
-    @Disabled("CONC-12 (demostrada 2026-12-27): controller/BodegaController.java:107-139 cuenta en una transaccion y guarda en otra, "
-        + "sin bloqueo del negocio; las altas simultaneas superan el tope. Quitar al corregirlo.")
+    @DisplayName("queda un lugar y llegan varios lotes de bodegas a la vez: entra uno solo")
+    void lotesDeBodegasALaVez_respetanElTope() throws Exception {
+        doAnswer(juntarDespuesDeContar()).when(bodegaRepository).countByEmpresaIdAndEstado(anyLong(), anyInt());
+        List<Callable<?>> altas = new ArrayList<>();
+        for (int i = 1; i <= HILOS; i++) {
+            int n = i;
+            altas.add(() -> enviar("/api/bodegas/bulk",
+                "[{\"nombreBodega\":\"Lote " + n + "\",\"direccionExacta\":\"Calle 3\",\"telefono\":\"00000003\"}]"));
+        }
+
+        List<Object> estados = HilosEnParalelo.correr(altas);
+
+        assertThat(estados).as("respuestas").containsOnlyOnce(200);
+        assertThat(bodegas()).as("respuestas %s", estados).isEqualTo(TOPE);
+    }
+
+    @Test
     @DisplayName("queda un lugar para bodegas y llegan varias altas a la vez: entra una sola")
     void bodegasALaVez_respetanElTope() throws Exception {
-        doAnswer(juntarDespuesDeContar()).when(tenantService).verificarLimiteBodegas(anyLong());
+        doAnswer(juntarDespuesDeContar()).when(bodegaRepository).countByEmpresaIdAndEstado(anyLong(), anyInt());
         List<Callable<?>> altas = new ArrayList<>();
         for (int i = 1; i <= HILOS; i++) {
             int n = i;

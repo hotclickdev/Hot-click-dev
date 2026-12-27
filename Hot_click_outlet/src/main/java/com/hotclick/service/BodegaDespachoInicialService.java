@@ -78,7 +78,7 @@ public class BodegaDespachoInicialService {
      */
     @Transactional
     public Bodega crear(Empresa empresa, Usuario admin, UbicacionDespachoAlta ubicacion) {
-        tenantService.verificarLimiteBodegas(empresa.getId());
+        tenantService.verificarLimiteBodegasConCandado(empresa.getId());
         Bodega bodega = new Bodega();
         bodega.setNombreBodega(recortar(PREFIJO_NOMBRE_BODEGA + nombreVisible(empresa), MAX_NOMBRE_BODEGA));
         bodega.setTelefono(recortar(telefonoDe(empresa, admin), MAX_TELEFONO));

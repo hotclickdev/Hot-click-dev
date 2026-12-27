@@ -95,7 +95,7 @@ class BodegaDespachoInicialServiceTest {
         Bodega b = service.crear(empresa, admin,
             new UbicacionDespachoAlta("HEREDIA", "BELEN", "Centro", true, null));
 
-        verify(tenantService).verificarLimiteBodegas(7L);
+        verify(tenantService).verificarLimiteBodegasConCandado(7L);
         assertThat(b.getNombreBodega()).isEqualTo("Despacho Tienda Tica");
         assertThat(b.getTelefono()).isEqualTo("00000009");
         assertThat(b.getPermiteRetiroCliente()).isTrue();
@@ -122,7 +122,7 @@ class BodegaDespachoInicialServiceTest {
     @DisplayName("Si el plan no admite más bodegas no guarda nada")
     void crear_limitePlan_noGuarda() {
         doThrow(new PlanLimitException("límite", "bodegas", "upgrade"))
-            .when(tenantService).verificarLimiteBodegas(7L);
+            .when(tenantService).verificarLimiteBodegasConCandado(7L);
         var ubicacion = new UbicacionDespachoAlta("HEREDIA", "BELEN", "Centro", false, null);
         Empresa empresa = empresa("Tienda", "00000009");
 
