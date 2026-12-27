@@ -1,5 +1,6 @@
 package com.hotclick.integration;
 
+import com.hotclick.dto.GastoDTO;
 import com.hotclick.exception.EmpresaRequeridaException;
 import com.hotclick.model.Empresa;
 import com.hotclick.model.Gasto;
@@ -19,6 +20,7 @@ import java.time.LocalDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -84,33 +86,33 @@ class GastoAislamientoNegocioTest extends BaseIntegrationTest {
     // ── Cuenta sin negocio ────────────────────────────────────────────────────
 
     @Test
-    @DisplayName("Sin negocio: PUT del gasto de otro negocio → 403 y el gasto no cambia")
+    @DisplayName("Sin negocio: PUT del gasto de otro negocio → 404 y el gasto no cambia")
     void sinNegocio_editarGastoAjeno_403() throws Exception {
         mockMvc.perform(put("/api/gastos/" + gastoA.getId())
                 .header("Authorization", tokenSinNegocio).contentType(MediaType.APPLICATION_JSON).content(CUERPO))
-            .andExpect(status().isForbidden());
+            .andExpect(status().isNotFound());
 
         assertThat(gastoRepository.findById(gastoA.getId())).get()
             .extracting(Gasto::getConcepto, Gasto::getMonto).containsExactly("Gasto de A", 10000);
     }
 
     @Test
-    @DisplayName("Sin negocio: DELETE del gasto de otro negocio → 403 y el gasto sigue ahí")
+    @DisplayName("Sin negocio: DELETE del gasto de otro negocio → 404 y el gasto sigue ahí")
     void sinNegocio_borrarGastoAjeno_403() throws Exception {
         mockMvc.perform(delete("/api/gastos/" + gastoA.getId()).header("Authorization", tokenSinNegocio))
-            .andExpect(status().isForbidden());
+            .andExpect(status().isNotFound());
 
         assertThat(gastoRepository.existsById(gastoA.getId())).isTrue();
     }
 
     @Test
-    @DisplayName("Sin negocio: un gasto huérfano (sin negocio) tampoco se edita ni se borra")
+    @DisplayName("Sin negocio: un gasto huérfano (sin negocio) tampoco se edita ni se borra (404)")
     void sinNegocio_gastoHuerfano_403() throws Exception {
         mockMvc.perform(put("/api/gastos/" + gastoHuerfano.getId())
                 .header("Authorization", tokenSinNegocio).contentType(MediaType.APPLICATION_JSON).content(CUERPO))
-            .andExpect(status().isForbidden());
+            .andExpect(status().isNotFound());
         mockMvc.perform(delete("/api/gastos/" + gastoHuerfano.getId()).header("Authorization", tokenSinNegocio))
-            .andExpect(status().isForbidden());
+            .andExpect(status().isNotFound());
 
         assertThat(gastoRepository.findById(gastoHuerfano.getId())).get()
             .extracting(Gasto::getConcepto).isEqualTo("Gasto sin negocio");
@@ -133,16 +135,68 @@ class GastoAislamientoNegocioTest extends BaseIntegrationTest {
     // ── Otro negocio ──────────────────────────────────────────────────────────
 
     @Test
-    @DisplayName("Otro negocio: PUT y DELETE del gasto de A con la sesión de B → 403 y nada cambia")
-    void otroNegocio_403() throws Exception {
+    @DisplayName("Otro negocio: PUT y DELETE del gasto de A con la sesión de B → 404 y nada cambia")
+    void otroNegocio_404() throws Exception {
         mockMvc.perform(put("/api/gastos/" + gastoA.getId())
                 .header("Authorization", tokenDuenoB).contentType(MediaType.APPLICATION_JSON).content(CUERPO))
-            .andExpect(status().isForbidden());
+            .andExpect(status().isNotFound());
         mockMvc.perform(delete("/api/gastos/" + gastoA.getId()).header("Authorization", tokenDuenoB))
-            .andExpect(status().isForbidden());
+            .andExpect(status().isNotFound());
 
         assertThat(gastoRepository.findById(gastoA.getId())).get()
             .extracting(Gasto::getConcepto, Gasto::getMonto).containsExactly("Gasto de A", 10000);
+    }
+
+    @Test
+    @DisplayName("Respuesta uniforme: el gasto de otro negocio y un id que no existe dan el mismo 404, con el mismo cuerpo")
+    void otroNegocioYInexistente_mismaRespuesta() throws Exception {
+        long idInexistente = gastoA.getId() + 100_000L;
+
+        for (String token : new String[] {tokenDuenoB, tokenSinNegocio}) {
+            String putAjeno = cuerpoDe(put("/api/gastos/" + gastoA.getId())
+                .header("Authorization", token).contentType(MediaType.APPLICATION_JSON).content(CUERPO));
+            String putInexistente = cuerpoDe(put("/api/gastos/" + idInexistente)
+                .header("Authorization", token).contentType(MediaType.APPLICATION_JSON).content(CUERPO));
+            String deleteAjeno = cuerpoDe(delete("/api/gastos/" + gastoA.getId()).header("Authorization", token));
+            String deleteInexistente = cuerpoDe(delete("/api/gastos/" + idInexistente).header("Authorization", token));
+
+            assertThat(putAjeno).isEqualTo(putInexistente);
+            assertThat(deleteAjeno).isEqualTo(deleteInexistente);
+            assertThat(putAjeno).isEqualTo(deleteAjeno).contains("Gasto no encontrado");
+        }
+    }
+
+    /** Ejecuta la petición, exige 404 y devuelve el cuerpo sin los campos que cambian en cada respuesta. */
+    private String cuerpoDe(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder peticion) throws Exception {
+        String cuerpo = mockMvc.perform(peticion).andExpect(status().isNotFound())
+            .andReturn().getResponse().getContentAsString();
+        return cuerpo.replaceAll("\"timestamp\"\\s*:\\s*\"[^\"]*\"", "\"timestamp\":\"-\"");
+    }
+
+    // ── Gastos sin negocio que ya existen en los datos ────────────────────────
+
+    @Test
+    @DisplayName("Con un gasto sin negocio en la base, el listado del negocio responde 200 sin él y nada falla")
+    void gastoHuerfano_noRompeElListado() throws Exception {
+        mockMvc.perform(get("/api/gastos").header("Authorization", tokenDuenoA))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.length()").value(1))
+            .andExpect(jsonPath("$.data[0].concepto").value("Gasto de A"));
+        mockMvc.perform(get("/api/gastos").header("Authorization", tokenDuenoB))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.length()").value(0));
+
+        // El DTO tampoco falla con un gasto sin negocio ni usuario.
+        GastoDTO dto = GastoDTO.desde(gastoRepository.findConUsuarioById(gastoHuerfano.getId()).orElseThrow());
+        assertThat(dto.concepto()).isEqualTo("Gasto sin negocio");
+        assertThat(dto.registradoPor()).isNull();
+
+        // Un dueño de negocio no lo toca (404) y sigue intacto; solo el ADMIN de plataforma.
+        mockMvc.perform(put("/api/gastos/" + gastoHuerfano.getId())
+                .header("Authorization", tokenDuenoA).contentType(MediaType.APPLICATION_JSON).content(CUERPO))
+            .andExpect(status().isNotFound());
+        assertThat(gastoRepository.findById(gastoHuerfano.getId())).get()
+            .extracting(Gasto::getConcepto).isEqualTo("Gasto sin negocio");
     }
 
     // ── Controles positivos ───────────────────────────────────────────────────

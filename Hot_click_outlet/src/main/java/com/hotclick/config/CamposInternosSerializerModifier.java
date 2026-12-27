@@ -68,6 +68,19 @@ public class CamposInternosSerializerModifier extends BeanSerializerModifier {
     static final Set<String> PEDIDO_INTERNOS = Set.of("costoTotalProductos", "utilidadBruta", "margenGananciaPedido", "resolucionNota");
     static final Set<String> PEDIDO_ITEM_INTERNOS = Set.of("costoUnitarioMomento", "utilidadItem");
 
+    /**
+     * Marcas operativas del pedido: cuándo se descontó, reservó o repuso el stock, por qué canal entró, si fue una
+     * cobranza de prueba, si ya se generó o se envió la factura y la tarifa de zona que se le aplicó al negocio.
+     * Al comprador no le sirven (ninguna pantalla suya las lee) y describen cómo opera el negocio por dentro.
+     * Lo que el comprador SÍ usa queda visible: {@code grupoPago} agrupa sus paquetes de un mismo checkout y
+     * {@code notificaciones} alimenta el historial de su pedido.
+     */
+    static final Set<String> PEDIDO_OPERATIVOS = Set.of(
+        "stockDescontadoEn", "stockReservadoEn", "stockRepuestoEn", "origen", "esPrueba",
+        "facturaGenerada", "facturaEnviadaWhatsapp", "envioZona", "envioMontoZona");
+
+    private static final Set<String> PEDIDO_OCULTOS_AL_COMPRADOR = unir(PEDIDO_INTERNOS, PEDIDO_OPERATIVOS);
+
     private final transient LongNullablePredicate puedeVerInternos;
     private final transient LongNullablePredicate permiteContactoPublico;
 
@@ -117,7 +130,8 @@ public class CamposInternosSerializerModifier extends BeanSerializerModifier {
             return filtrarBodega(props);
         }
         if (Pedido.class.isAssignableFrom(tipo)) {
-            return envolver(props, PEDIDO_INTERNOS, bean -> puedeVerInternos.test(((Pedido) bean).getEmpresaId()));
+            return envolver(props, PEDIDO_OCULTOS_AL_COMPRADOR,
+                bean -> puedeVerInternos.test(((Pedido) bean).getEmpresaId()));
         }
         if (PedidoItem.class.isAssignableFrom(tipo)) {
             return envolver(props, PEDIDO_ITEM_INTERNOS, bean -> {
@@ -168,6 +182,12 @@ public class CamposInternosSerializerModifier extends BeanSerializerModifier {
                 ? new CampoTextoFiltrado(p, filtrar, ContactoTextoFiltro::ocultar) : p);
         }
         return resultado;
+    }
+
+    private static Set<String> unir(Set<String> a, Set<String> b) {
+        Set<String> union = new java.util.HashSet<>(a);
+        union.addAll(b);
+        return Set.copyOf(union);
     }
 
     /** Lista mutable: Jackson quita propiedades después (p. ej. por @JsonIgnoreProperties en la referencia). */
