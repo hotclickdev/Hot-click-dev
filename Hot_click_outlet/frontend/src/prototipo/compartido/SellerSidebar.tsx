@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { temasTiendaActivo } from '@/config/featureFlags'
 import BrandLogo from '@/components/ui/BrandLogo'
 import ThemeToggle from '@/components/ui/ThemeToggle'
 import useAuthStore from '@/store/authStore'
@@ -27,7 +26,7 @@ export default function SellerSidebar() {
   const etiquetaInicio = t('nav.inicio')
   const capacidades = useAuthStore((s) => s.capacidades)
   const grupos = useMemo(
-    () => gruposSeller(ruta, plan, pendientesEncargos, etiquetaContenido, (seg) => puedeSegmento(capacidades, seg), etiquetaInicio, temasTiendaActivo()),
+    () => gruposSeller(ruta, plan, pendientesEncargos, etiquetaContenido, (seg) => puedeSegmento(capacidades, seg), etiquetaInicio),
     [ruta, plan, pendientesEncargos, etiquetaContenido, capacidades, etiquetaInicio],
   )
 

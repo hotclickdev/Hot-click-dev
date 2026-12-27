@@ -5713,6 +5713,18 @@
     "redesArchivo": "Video: {{titulo}}"
   },
   "aparienciaTienda": {
+    "panel": {
+      "titulo": "Store",
+      "subtitulo": "Everything about your store in one place: business details, appearance and your name.",
+      "verEnPanel": "View my store in the panel",
+      "perfilAyuda": "Your name is what your team and buyers see. The business name and WhatsApp are in \"Business details\".",
+      "pestanas": {
+        "etiqueta": "Store sections",
+        "negocio": "Business details",
+        "apariencia": "Appearance",
+        "perfil": "Profile"
+      }
+    },
     "titulo": "Your store’s look",
     "editarDatosTienda": "Edit store details",
     "verTiendaPublica": "View my public store",

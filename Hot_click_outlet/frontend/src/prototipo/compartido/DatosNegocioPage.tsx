@@ -10,7 +10,6 @@ import { RegistroFiscalNegocioSeccion } from './RegistroFiscalNegocioSeccion'
 import FormularioPorPasos from './FormularioPorPasos'
 import type { PasoFormulario } from './formularioPorPasosHelpers'
 import { Campo, Chip, EncabezadoPagina } from './ui'
-import { useSellerRuta } from './SellerPlanContext'
 import SelectorEstiloTienda from '@/pages/tienda/SelectorEstiloTienda'
 import { esEstiloTienda } from '@/pages/tienda/tiendaTheme'
 import { fichaV2Activa } from '@/config/featureFlags'
@@ -39,6 +38,10 @@ type Props = Readonly<{
   rutaExito?: string
   /** Solo wizard (sin main/encabezado); para shell Emprendedor. */
   soloFormulario?: boolean
+  /** Dentro de la pantalla «Tienda»: al guardar se avisa en vez de navegar. */
+  onGuardado?: () => void
+  /** El estilo y el logo se editan en la pestaña Apariencia: no se repiten aquí. */
+  sinApariencia?: boolean
 }>
 
 /**
@@ -48,6 +51,8 @@ export function DatosNegocioPage({
   volverA,
   rutaExito,
   soloFormulario = false,
+  onGuardado,
+  sinApariencia = false,
 }: Props) {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -84,7 +89,8 @@ export function DatosNegocioPage({
       await empresaService.updatePerfil(v2 ? { ...body, estiloTienda: estilo } : body)
       limpiarExtrasLocal()
       toast({ message: 'Datos del negocio guardados', type: 'success' })
-      navigate(destino)
+      if (onGuardado) onGuardado()
+      else navigate(destino)
     } catch {
       guardarExtrasLocal(extrasDesdeForm(form))
       toast({
@@ -127,10 +133,10 @@ export function DatosNegocioPage({
                   </Chip>
                 ))}
               </div>
-              {v2 ? (
+              {v2 && !sinApariencia ? (
                 <SelectorEstiloTienda valor={estilo} onCambiar={setEstilo} nombreNegocio={form.nombre} categoria={form.categoria} />
               ) : null}
-              <Archivo etiqueta="Logo del negocio" nombre={PLACEHOLDER_LOGO} />
+              {!sinApariencia ? <Archivo etiqueta="Logo del negocio" nombre={PLACEHOLDER_LOGO} /> : null}
               <Archivo etiqueta="Banner de portada" nombre={PLACEHOLDER_BANNER} />
             </>
           ) : null}
@@ -174,13 +180,6 @@ export function DatosNegocioPage({
     </main>
   )
 }
-
-/** Default para SellerRoutes: resuelve rutas con useSellerRuta. */
-export default function DatosNegocioSellerPage() {
-  const ruta = useSellerRuta()
-  return <DatosNegocioPage volverA={ruta('opciones')} rutaExito={ruta('opciones')} />
-}
-
 function Archivo({ etiqueta, nombre }: { etiqueta: string; nombre: string }) {
   return (
     <div className="mb-4">

@@ -236,11 +236,6 @@ export const MM_GUIAS: readonly MmGuia[] = [
       titulo: 'Guías al entrar',
       texto: 'Podés apagar o volver a encender estas explicaciones cuando quieras.',
     },
-    {
-      ancla: 'seller-opciones-negocio',
-      titulo: 'Datos del negocio',
-      texto: 'Completá nombre, contacto y datos de tu tienda para que se vean bien.',
-    },
   ]),
   ...guiasVendedor('sucursales', [
     {

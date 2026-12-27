@@ -62,8 +62,11 @@ async function cargarNegocio(): Promise<Negocio> {
   }
 }
 
-/** Panel del negocio: «Apariencia de tu tienda» (VITE_FF_TEMAS_TIENDA). Nada cambia en la tienda hasta tocar Guardar. */
-export default function AparienciaTiendaPage() {
+/**
+ * «Apariencia de tu tienda» (VITE_FF_TEMAS_TIENDA). Nada cambia en la tienda hasta tocar Guardar.
+ * `incrustada`: vive como pestaña de la pantalla «Tienda»; sin título propio ni nombre (el nombre está en «Datos del negocio»).
+ */
+export default function AparienciaTiendaPage({ incrustada = false }: Readonly<{ incrustada?: boolean }>) {
   const { t } = useTranslation()
   const empresaId = useAuthStore((s) => s.empresaId)
   const empresaSlug = useAuthStore((s) => s.empresaSlug)
@@ -74,13 +77,20 @@ export default function AparienciaTiendaPage() {
   const guardada = useQuery({ queryKey: claveApariencia, queryFn: aparienciaTiendaService.obtener, refetchOnWindowFocus: false })
   const negocio = useQuery({ queryKey: ['apariencia-tienda', 'negocio', empresaId], queryFn: cargarNegocio, refetchOnWindowFocus: false })
 
+  const Envoltorio = incrustada ? 'div' : 'main'
   return (
-    <main className="px-5 pb-32 pt-8 md:px-12 md:pt-12">
-      <div className="md:max-w-[1120px] xl:max-w-[1360px]">
-        <h1 className="font-display text-[22px] font-bold text-hc-text md:text-[28px]">{t('aparienciaTienda.titulo')}</h1>
-        <p className="mt-0.5 text-sm text-hc-muted">{t('aparienciaTienda.subtitulo')}</p>
+    <Envoltorio className={incrustada ? 'pb-24' : 'px-5 pb-32 pt-8 md:px-12 md:pt-12'}>
+      <div className={incrustada ? undefined : 'md:max-w-[1120px] xl:max-w-[1360px]'}>
+        {!incrustada && (
+          <>
+            <h1 className="font-display text-[22px] font-bold text-hc-text md:text-[28px]">{t('aparienciaTienda.titulo')}</h1>
+            <p className="mt-0.5 text-sm text-hc-muted">{t('aparienciaTienda.subtitulo')}</p>
+          </>
+        )}
         <div className="mt-3 flex flex-wrap gap-2">
-          <Link to={rutaTiendaPanel} className="min-h-11 rounded-[12px] border border-hc-border bg-hc-surface px-4 text-sm font-semibold text-hc-text inline-flex items-center">{t('aparienciaTienda.editarDatosTienda')}</Link>
+          {!incrustada && (
+            <Link to={rutaTiendaPanel} className="min-h-11 rounded-[12px] border border-hc-border bg-hc-surface px-4 text-sm font-semibold text-hc-text inline-flex items-center">{t('aparienciaTienda.editarDatosTienda')}</Link>
+          )}
           {empresaSlug && (
             <a href={`/tienda/${encodeURIComponent(empresaSlug)}`} target="_blank" rel="noopener noreferrer" className="min-h-11 rounded-[12px] border border-hc-border bg-hc-surface px-4 text-sm font-semibold text-hc-text inline-flex items-center">
               {t('aparienciaTienda.verTiendaPublica')}
@@ -101,14 +111,14 @@ export default function AparienciaTiendaPage() {
           </div>
         )}
         {guardada.data && negocio.data && (
-          <Editor key={String(empresaId)} fondoInicial={guardada.data} negocio={negocio.data} claveCache={claveApariencia} />
+          <Editor key={String(empresaId)} fondoInicial={guardada.data} negocio={negocio.data} claveCache={claveApariencia} sinNombre={incrustada} />
         )}
       </div>
-    </main>
+    </Envoltorio>
   )
 }
 
-function Editor({ fondoInicial, negocio, claveCache }: { fondoInicial: AparienciaTienda; negocio: Negocio; claveCache: unknown[] }) {
+function Editor({ fondoInicial, negocio, claveCache, sinNombre }: { fondoInicial: AparienciaTienda; negocio: Negocio; claveCache: unknown[]; sinNombre: boolean }) {
   const { t } = useTranslation()
   const toast = useToast()
   const cache = useQueryClient()
@@ -123,7 +133,7 @@ function Editor({ fondoInicial, negocio, claveCache }: { fondoInicial: Aparienci
   useLiberarLogo(logoElegido?.vista ?? null)
 
   const coloresOk = CLAVES_COLOR.every((k) => esHexValido(perfil.colores[k]))
-  const nombreOk = perfil.nombre.trim() !== ''
+  const nombreOk = sinNombre || perfil.nombre.trim() !== ''
   const hayCambios = JSON.stringify(perfil) !== JSON.stringify(perfilGuardado)
     || fondo.fondoUrl !== fondoGuardado.fondoUrl || fondo.fondoModo !== fondoGuardado.fondoModo || logoElegido !== null
   const puedeGuardar = hayCambios && coloresOk && nombreOk
@@ -141,7 +151,7 @@ function Editor({ fondoInicial, negocio, claveCache }: { fondoInicial: Aparienci
       const colores = coloresValidos(perfil.colores, perfilGuardado.colores)
       if (cambioPerfil) {
         await empresaService.updatePerfil({
-          nombreComercial: perfil.nombre.trim(),
+          ...(sinNombre ? {} : { nombreComercial: perfil.nombre.trim() }),
           ...colores,
           ...(conPatron ? { estiloTienda: perfil.estilo } : {}),
         })
@@ -192,6 +202,7 @@ function Editor({ fondoInicial, negocio, claveCache }: { fondoInicial: Aparienci
       <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_520px] xl:items-start">
         <div className="flex min-w-0 flex-col gap-6">
           <SeccionIdentidad
+            sinNombre={sinNombre}
             nombre={perfil.nombre}
             onNombre={(nombre) => setPerfil((p) => ({ ...p, nombre }))}
             logoUrl={logoElegido?.vista ?? logoGuardado}

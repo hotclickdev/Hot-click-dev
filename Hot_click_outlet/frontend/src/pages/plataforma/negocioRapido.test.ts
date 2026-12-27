@@ -47,7 +47,7 @@ describe('negocio rápido: pasos del onboarding', () => {
   it('cada paso reutiliza el flujo existente del panel', () => {
     expect(destinoPaso('BODEGA')).toBe('/emprendedor/opciones/bodegas/nueva?volver=negocio-rapido')
     expect(destinoPaso('PRODUCTO')).toBe('/emprendedor/productos/nuevo?volver=negocio-rapido')
-    expect(destinoPaso('NEGOCIO')).toBe('/emprendedor/opciones/negocio')
+    expect(destinoPaso('NEGOCIO')).toBe('/emprendedor/apariencia?tab=negocio')
     expect(destinoPaso('COBRO')).toBe('/emprendedor/opciones/cobro')
     expect(destinoPaso('X')).toBe('/emprendedor')
   })

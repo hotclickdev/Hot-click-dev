@@ -31,7 +31,6 @@ export function gruposSeller(
   etiquetaContenido: string,
   puedeSeg: (segmento: string) => boolean = () => true,
   etiquetaInicio = 'Inicio',
-  aparienciaActiva = false,
 ): GrupoNav[] {
   const extra = itemsPlanExtra(plan)
   const grupos: { titulo: string; items: ItemSeg[] }[] = [
@@ -67,8 +66,8 @@ export function gruposSeller(
     .map((g) => ({
       titulo: g.titulo,
       items: g.items.filter((i) => puedeSeg(i.seg)).map(({ seg, ...resto }) => (
-        // Con los temas encendidos «Tienda» abre Apariencia (solo si puede, es del dueño) y sigue activo en /tienda.
-        seg === 'tienda' && aparienciaActiva && puedeSeg('apariencia')
+        // «Tienda» abre la pantalla unificada (datos, apariencia y perfil; solo si puede, es del dueño) y sigue activo en /tienda.
+        seg === 'tienda' && puedeSeg('apariencia')
           ? { ...resto, to: ruta('apariencia'), activoEn: [ruta('tienda')] }
           : { ...resto, to: ruta(seg) }
       )),

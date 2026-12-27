@@ -5713,6 +5713,18 @@
     "redesArchivo": "Vídeo: {{titulo}}"
   },
   "aparienciaTienda": {
+    "panel": {
+      "titulo": "Loja",
+      "subtitulo": "Tudo da sua loja num só lugar: dados do negócio, aparência e o seu nome.",
+      "verEnPanel": "Ver a minha loja no painel",
+      "perfilAyuda": "O seu nome é o que a sua equipa e os compradores veem. O nome do negócio e o WhatsApp estão em «Dados do negócio».",
+      "pestanas": {
+        "etiqueta": "Secções da sua loja",
+        "negocio": "Dados do negócio",
+        "apariencia": "Aparência",
+        "perfil": "Perfil"
+      }
+    },
     "titulo": "Aparência da sua loja",
     "editarDatosTienda": "Editar dados da loja",
     "verTiendaPublica": "Ver minha loja pública",

@@ -11,14 +11,15 @@ import { ListaStagger, ItemListaStagger } from './motion/ListaStagger'
 import { EASE_PREMIUM } from './motion/formularioMotionTokens'
 import { useCerrarSesion } from '@/hooks/useCerrarSesion'
 import { usePuedeSegmento } from '@/utils/capacidades'
-import { etiquetasActivo, temasTiendaActivo } from '@/config/featureFlags'
+import { etiquetasActivo } from '@/config/featureFlags'
 
-type FilaDef = { seg: string; label: string; dataMm?: string }
+type FilaDef = { seg: string; label: string }
 
-/** Orden de Figma 61:467. Cada fila se muestra solo si el miembro tiene la capacidad de su segmento. */
+/**
+ * Orden de Figma 61:467. «Editar perfil», «Datos de tu negocio» y «Apariencia» ya no están aquí: viven en la pantalla
+ * «Tienda» del menú lateral. Cada fila se muestra solo si el miembro tiene la capacidad de su segmento. */
 function FILAS(extras: readonly { label: string; to: string }[]): FilaDef[] {
   return [
-    { seg: 'perfil', label: 'Editar perfil' },
     { seg: 'notificaciones', label: 'Notificaciones' },
     { seg: 'cobro', label: 'Mi dinero' },
     { seg: 'telegram', label: 'Telegram' },
@@ -27,9 +28,7 @@ function FILAS(extras: readonly { label: string; to: string }[]): FilaDef[] {
     ...extras.map((e) => ({ seg: e.to, label: e.label })),
     { seg: 'bodegas', label: 'Mis bodegas' },
     ...(etiquetasActivo() ? [{ seg: 'etiquetas', label: 'Etiquetas y códigos de barras' }] : []),
-    ...(temasTiendaActivo() ? [{ seg: 'apariencia', label: 'Apariencia de tu tienda' }] : []),
     { seg: 'recoleccion', label: 'Recolección y entrega' },
-    { seg: 'negocio', label: 'Datos de tu negocio', dataMm: 'seller-opciones-negocio' },
     { seg: 'plan', label: 'Tu plan' },
   ]
 }
@@ -73,7 +72,6 @@ export default function OpcionesPage() {
               <FilaOpcion
                 to={ruta(f.seg)}
                 label={t(`admin.vendedor.opciones.filas.${f.seg}`, { defaultValue: f.label })}
-                dataMm={f.dataMm}
               />
             </ItemFila>
           ))}

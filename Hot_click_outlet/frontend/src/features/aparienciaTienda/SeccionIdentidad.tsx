@@ -5,6 +5,8 @@ import { TIPOS_FONDO } from '@/services/aparienciaTienda'
 export const NOMBRE_MAX = 80
 
 type Props = {
+  /** El nombre se edita en otra pestaña («Datos del negocio»): no se repite el campo. */
+  sinNombre?: boolean
   nombre: string
   onNombre: (nombre: string) => void
   /** Logo que se ve ahora: el elegido sin guardar o el de la tienda. */
@@ -15,7 +17,7 @@ type Props = {
 }
 
 /** Nombre comercial y logo. El logo se sube al tocar Guardar, igual que el resto. */
-export default function SeccionIdentidad({ nombre, onNombre, logoUrl, logoNuevo, onLogo }: Props) {
+export default function SeccionIdentidad({ sinNombre = false, nombre, onNombre, logoUrl, logoNuevo, onLogo }: Props) {
   const { t } = useTranslation()
   const idTitulo = useId()
   const idNombre = useId()
@@ -27,18 +29,22 @@ export default function SeccionIdentidad({ nombre, onNombre, logoUrl, logoNuevo,
       <h2 id={idTitulo} className="font-display text-[17px] font-bold text-hc-text">{t('aparienciaTienda.identidad.titulo')}</h2>
       <p className="mt-0.5 text-sm text-hc-muted">{t('aparienciaTienda.identidad.ayuda')}</p>
 
-      <label htmlFor={idNombre} className="mt-4 block text-sm font-medium text-hc-text">{t('aparienciaTienda.identidad.nombre')}</label>
-      <input
-        id={idNombre}
-        type="text"
-        value={nombre}
-        maxLength={NOMBRE_MAX}
-        onChange={(e) => onNombre(e.target.value)}
-        aria-invalid={vacio ? true : undefined}
-        aria-describedby={vacio ? idAyuda : undefined}
-        className="mt-1 min-h-11 w-full rounded-[12px] border border-hc-border bg-hc-surface px-3 text-sm text-hc-text"
-      />
-      {vacio && <p id={idAyuda} role="alert" className="mt-1 text-xs text-hc-text">{t('aparienciaTienda.identidad.nombreRequerido')}</p>}
+      {!sinNombre && (
+        <>
+          <label htmlFor={idNombre} className="mt-4 block text-sm font-medium text-hc-text">{t('aparienciaTienda.identidad.nombre')}</label>
+          <input
+            id={idNombre}
+            type="text"
+            value={nombre}
+            maxLength={NOMBRE_MAX}
+            onChange={(e) => onNombre(e.target.value)}
+            aria-invalid={vacio ? true : undefined}
+            aria-describedby={vacio ? idAyuda : undefined}
+            className="mt-1 min-h-11 w-full rounded-[12px] border border-hc-border bg-hc-surface px-3 text-sm text-hc-text"
+          />
+          {vacio && <p id={idAyuda} role="alert" className="mt-1 text-xs text-hc-text">{t('aparienciaTienda.identidad.nombreRequerido')}</p>}
+        </>
+      )}
 
       <p className="mt-4 text-sm font-medium text-hc-text">{t('aparienciaTienda.identidad.logo')}</p>
       <div className="mt-1 flex flex-wrap items-center gap-3">

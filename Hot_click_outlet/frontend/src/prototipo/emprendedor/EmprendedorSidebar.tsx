@@ -1,6 +1,5 @@
 import {
   BellIcon,
-  BuildingOffice2Icon,
   BuildingStorefrontIcon,
   ClipboardDocumentListIcon,
   ComputerDesktopIcon,
@@ -39,6 +38,7 @@ function gruposNav(
       { to: RUTA_EMPRENDEDOR, etiqueta: etiquetaInicio, Icono: HomeIcon, end: true },
         { to: `${RUTA_EMPRENDEDOR}/pos`, etiqueta: 'Caja (POS)', Icono: ComputerDesktopIcon, end: true },
       { to: `${RUTA_EMPRENDEDOR}/pedidos`, etiqueta: 'Pedidos', Icono: ClipboardDocumentListIcon },
+      { to: `${RUTA_EMPRENDEDOR}/apariencia`, etiqueta: 'Tienda', Icono: BuildingStorefrontIcon, activoEn: [`${RUTA_EMPRENDEDOR}/tienda`] },
       {
         to: `${RUTA_EMPRENDEDOR}/recoleccion`,
         etiqueta: 'Recolección',
@@ -63,7 +63,6 @@ function gruposNav(
   {
     titulo: 'Negocio',
     items: [
-      { to: `${RUTA_EMPRENDEDOR}/opciones/negocio`, etiqueta: 'Datos de tu Negocio', Icono: BuildingOffice2Icon, end: true },
       { to: `${RUTA_EMPRENDEDOR}/opciones/cobro`, etiqueta: 'Métodos de Cobro', Icono: CreditCardIcon, end: true },
       { to: `${RUTA_EMPRENDEDOR}/opciones/equipo`, etiqueta: etiquetaEquipo, Icono: UserGroupIcon, end: true },
       { to: `${RUTA_EMPRENDEDOR}/opciones/plan`, etiqueta: 'Tu Plan', Icono: SparklesIcon },
