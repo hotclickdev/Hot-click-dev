@@ -216,7 +216,7 @@ regexes = [
   '''hotclick-dev-secret-key-2026-local-only-32chars''',          # secreto JWT solo de desarrollo local
   '''hotclick-unit-test-secret-key-at-least-32-chars-for-hs256''', # secreto JWT de pruebas unitarias
   '''hotclick-test-secret-minimum-32-chars-hs256''',              # secreto JWT de pruebas unitarias
-  '''sk_test_placeholder''',                                     # marcador de CI, sin valor
+  '''sk[_]test_placeholder''',                                     # marcador de CI, sin valor ([_] para que el gate de commits no lo tome por clave)
   '''hck_live_TESTKEY''',                                        # API key ficticia de una prueba
   '''emprende\.paso\d(?:hint)?''',                               # clave i18n
   '''emprende\.foto\w+Alt''',                                    # clave i18n
