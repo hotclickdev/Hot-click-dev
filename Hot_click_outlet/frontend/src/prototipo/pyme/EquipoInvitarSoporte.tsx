@@ -102,6 +102,8 @@ function FormularioSoporte({ onCerrar }: Readonly<{ onCerrar: () => void }>) {
           value={codigo}
           onChange={(v) => setCodigo(v.replace(/\D/g, '').slice(0, 6))}
           maxLength={6}
+          autoComplete="one-time-code"
+          inputMode="numeric"
         />
         <p className="-mt-1 text-xs text-hc-muted">{t('equipoPanel.soporteCodigoAyuda')}</p>
         {error ? <p role="alert" className="text-sm font-medium text-hc-danger">{error}</p> : null}

@@ -6,6 +6,7 @@ import com.hotclick.model.Rol;
 import com.hotclick.model.Usuario;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.MiembroEmpresaRepository;
+import com.hotclick.repository.UsuarioRepository;
 import com.hotclick.security.CompanyScope;
 import com.hotclick.security.PropietarioGuard;
 import com.hotclick.service.AuditoriaAdminRegistroService;
@@ -51,6 +52,7 @@ class EquipoSoporteControllerTest {
     private final MiembroEmpresaRepository miembros = mock(MiembroEmpresaRepository.class);
     private final EmpresaRepository empresas = mock(EmpresaRepository.class);
     private final NotificacionEmailService correo = mock(NotificacionEmailService.class);
+    private final UsuarioRepository usuarios = mock(UsuarioRepository.class);
     private final Usuario admin = mock(Usuario.class);
     private final EquipoSoporteController controller = new EquipoSoporteController();
 
@@ -64,6 +66,10 @@ class EquipoSoporteControllerTest {
         ReflectionTestUtils.setField(controller, "miembroEmpresaRepository", miembros);
         ReflectionTestUtils.setField(controller, "empresaRepository", empresas);
         ReflectionTestUtils.setField(controller, "notificacionEmailService", correo);
+        ReflectionTestUtils.setField(controller, "usuarioRepository", usuarios);
+        when(usuarios.findByCorreo(anyString())).thenReturn(Optional.empty());
+        when(admin.getCorreo()).thenReturn("Admin@Hotclick.lat ");
+        when(equipo.invitar(anyLong(), anyString(), anyString(), anyString(), anyString(), any())).thenReturn(true);
 
         Rol rolAdmin = mock(Rol.class);
         when(rolAdmin.getNombreRol()).thenReturn("ADMIN");
@@ -96,6 +102,10 @@ class EquipoSoporteControllerTest {
         b.put("correo", "Luis@Ejemplo.cr");
         b.put("codigo2fa", "123456");
         return b;
+    }
+
+    private static String msg(ResponseEntity<?> r) {
+        return ((com.hotclick.dto.ResponseDTO) r.getBody()).getMessage();
     }
 
     private void sinEfectos(ResponseEntity<?> r, int status) {
@@ -171,6 +181,9 @@ class EquipoSoporteControllerTest {
         verify(auditoria).registrar(eq("SOPORTE_INVITA_MIEMBRO"), eq("EMPRESA"), eq(EMPRESA), eq(EMPRESA), detalle.capture());
         assertThat(detalle.getValue()).contains(MOTIVO).contains("solo lectura")
             .doesNotContain("luis@ejemplo.cr").doesNotContain("123456");
+        ArgumentCaptor<String> res = ArgumentCaptor.forClass(String.class);
+        verify(auditoria).registrarAccionAdmin(eq("SOPORTE_INVITA_RESULTADO"), eq("EMPRESA"), eq(EMPRESA), eq(EMPRESA), res.capture());
+        assertThat(res.getValue()).contains("EMITIDA").doesNotContain("NO_EMITIDA").doesNotContain("luis@ejemplo.cr");
         verify(correo).enviarAvisoSoporteInvitoMiembro(eq("dueno@ejemplo.cr"), eq("Dora"), eq("Tienda Ana"),
             eq("Luis Mora"), anyString());
     }
@@ -199,6 +212,86 @@ class EquipoSoporteControllerTest {
             // el manejador global lo traduce a la respuesta de error
         }
         verify(correo, never()).enviarAvisoSoporteInvitoMiembro(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("si no se emitió invitación: no se avisa al dueño, la auditoría dice NO_EMITIDA y la respuesta es idéntica")
+    void noEmitida() {
+        ResponseEntity<?> emitida = controller.invitar(cuerpo());
+        when(equipo.invitar(anyLong(), anyString(), anyString(), anyString(), anyString(), any())).thenReturn(false);
+        org.mockito.Mockito.clearInvocations(correo, auditoria);
+
+        ResponseEntity<?> noEmitida = controller.invitar(cuerpo());
+
+        assertThat(noEmitida.getStatusCode()).isEqualTo(emitida.getStatusCode());
+        assertThat(msg(noEmitida)).isEqualTo(msg(emitida));
+        assertThat(((com.hotclick.dto.ResponseDTO) noEmitida.getBody()).isSuccess()).isEqualTo(((com.hotclick.dto.ResponseDTO) emitida.getBody()).isSuccess());
+        verify(correo, never()).enviarAvisoSoporteInvitoMiembro(any(), any(), any(), any(), any());
+        ArgumentCaptor<String> res = ArgumentCaptor.forClass(String.class);
+        verify(auditoria).registrar(eq("SOPORTE_INVITA_MIEMBRO"), any(), any(), any(), anyString());
+        verify(auditoria).registrarAccionAdmin(eq("SOPORTE_INVITA_RESULTADO"), any(), any(), any(), res.capture());
+        assertThat(res.getValue()).contains("NO_EMITIDA");
+    }
+
+    @Test
+    @DisplayName("si la auditoría de intento falla, no se invita")
+    void auditoriaFallaNoInvita() {
+        doThrow(new IllegalStateException("db")).when(auditoria).registrar(anyString(), any(), any(), any(), anyString());
+        try {
+            controller.invitar(cuerpo());
+        } catch (IllegalStateException esperado) {
+            // sin fila de auditoría no hay invitación
+        }
+        verify(equipo, never()).invitar(anyLong(), anyString(), anyString(), anyString(), anyString(), any());
+    }
+
+    @Test
+    @DisplayName("rechaza invitar el correo del propio admin (sin mayúsculas ni espacios) y no deja efectos")
+    void rechazaCorreoPropio() {
+        Map<String, String> b = cuerpo();
+        b.put("correo", "  ADMIN@hotclick.LAT ");
+        sinEfectos(controller.invitar(b), 403);
+        verify(auditoria, never()).registrar(anyString(), any(), any(), any(), anyString());
+    }
+
+    @Test
+    @DisplayName("rechaza invitar una cuenta con rol ADMIN o de personal de plataforma, con el mismo mensaje")
+    void rechazaCuentasDePlataforma() {
+        for (String rolNombre : List.of("ADMIN", "SUPPORT", "FINANCE", "TRUST")) {
+            Rol rol = mock(Rol.class);
+            when(rol.getNombreRol()).thenReturn(rolNombre);
+            Usuario otro = mock(Usuario.class);
+            when(otro.getRoles()).thenReturn(List.of(rol));
+            when(usuarios.findByCorreo("luis@ejemplo.cr")).thenReturn(Optional.of(otro));
+            ResponseEntity<?> r = controller.invitar(cuerpo());
+            assertThat(r.getStatusCode().value()).isEqualTo(403);
+            assertThat(msg(r)).contains(EquipoSoporteController.MSG_NO_INVITABLE);
+        }
+        verify(equipo, never()).invitar(anyLong(), anyString(), anyString(), anyString(), anyString(), any());
+    }
+
+    @Test
+    @DisplayName("una cuenta normal existente (EMPRENDEDOR) sí se puede invitar")
+    void cuentaNormalSiSePuede() {
+        Rol rol = mock(Rol.class);
+        when(rol.getNombreRol()).thenReturn("EMPRENDEDOR");
+        Usuario otro = mock(Usuario.class);
+        when(otro.getRoles()).thenReturn(List.of(rol));
+        when(usuarios.findByCorreo("luis@ejemplo.cr")).thenReturn(Optional.of(otro));
+        assertThat(controller.invitar(cuerpo()).getStatusCode().value()).isEqualTo(200);
+    }
+
+    @Test
+    @DisplayName("nombre con enlace o dominio se rechaza con mensaje claro")
+    void nombreConEnlace() {
+        for (String n : List.of("Visita http://malo.cr", "Luis www.malo", "Luis malo.com", "x://y")) {
+            Map<String, String> b = cuerpo();
+            b.put("nombre", n);
+            ResponseEntity<?> r = controller.invitar(b);
+            assertThat(r.getStatusCode().value()).isEqualTo(400);
+            assertThat(msg(r)).contains("enlaces");
+        }
+        verify(equipo, never()).invitar(anyLong(), anyString(), anyString(), anyString(), anyString(), any());
     }
 
     @Test
