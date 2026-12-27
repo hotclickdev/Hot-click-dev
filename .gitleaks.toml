@@ -4,32 +4,174 @@ minVersion = "8.25.0"
 [extend]
 useDefault = true
 
-# En v8.25 [allowlist] se reemplazÃ³ por [[allowlists]].
-# Cada bloque se evalÃºa por separado (OR): si uno matchea, el hallazgo se ignora.
+# ─── Reglas propias (hc-*) ────────────────────────────────────────────────────
+# Cubren lo que las reglas por defecto no vieron en la auditoría 360 (puntos 2 y 34).
+# Admiten el valor suelto, entre comillas o como defecto de ${VAR:valor}.
+# Go usa RE2: no hay lookahead ni lookbehind.
 
+[[rules]]
+id = "hc-gmail-app-password"
+description = "Contraseña de aplicación de Gmail (16 minúsculas, juntas o en grupos de 4)"
+regex = '''(?i:mail|smtp|password)[^\n=:]{0,40}[=:(][ \t]*["'\x60]?(?:\$\{[\w.]+:-?)?["'\x60]?([a-z]{16}|[a-z]{4} [a-z]{4} [a-z]{4} [a-z]{4})(?:["'\x60}\s,;)]|$)'''
+secretGroup = 1
+entropy = 2.8
+keywords = ["mail", "smtp", "password"]
+
+[[rules]]
+id = "hc-db-url-credenciales"
+description = "URL de base de datos con usuario y clave"
+regex = '''(?i)\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?)://[^\s:@/"'<>${}]{0,64}:([^\s@/"'${}<\[][^\s@/"'${}]{2,127})@[\w.-]+'''
+secretGroup = 1
+keywords = ["postgres", "mysql", "mariadb", "mongodb", "redis"]
+
+[[rules]]
+id = "hc-jdbc-password"
+description = "URL JDBC con password= en los parámetros"
+regex = '''(?i)jdbc:(?:postgresql|mysql|mariadb)://[^\s"']{1,300}?[?&;]password=([^\s&"'${}<\[][^\s&"'${}]{2,127})'''
+secretGroup = 1
+keywords = ["jdbc:"]
+
+[[rules]]
+id = "hc-db-password"
+description = "Contraseña de base de datos escrita como literal"
+regex = '''(?i)(?:datasource[._-]password|\b(?:DB|DATABASE|POSTGRES|PG|MYSQL)_?PASS(?:WORD)?)["']?(?:=|:|[ \t]+[=:][ \t]+|:[ \t]+)["']?(?:\$\{[\w.]+:-?)?["']?([^\s"'\x60${}<\[(),;][^\s"'\x60${}(),;]{5,127})'''
+secretGroup = 1
+keywords = ["datasource", "db_pass", "dbpass", "database_pass", "databasepass", "postgres_pass", "postgrespass", "pg_pass", "pgpass", "mysql_pass", "mysqlpass"]
+
+[[rules]]
+id = "hc-google-api-key"
+description = "Clave de API de Google, también dentro de ${VAR:valor}"
+regex = '''\b(AIza[\w-]{35})(?:[^\w-]|$)'''
+secretGroup = 1
+entropy = 3.0
+keywords = ["aiza"]
+
+[[rules]]
+id = "hc-jwt-service-role"
+description = "JWT con role service_role (salta la seguridad por filas de Supabase)"
+# Las tres alternativas son «service_role» en base64 según su posición en el payload.
+regex = '''\b(eyJ[\w-]{10,}\.[\w-]*(?:c2VydmljZV9yb2xl|NlcnZpY2Vfcm9sZ|zZXJ2aWNlX3JvbG)[\w-]*\.[\w-]{20,})'''
+secretGroup = 1
+keywords = ["eyj"]
+
+[[rules]]
+id = "hc-aiven"
+description = "Contraseña o token de Aiven"
+regex = '''\b(AVNS_[\w-]{12,})'''
+secretGroup = 1
+keywords = ["avns_"]
+
+[[rules]]
+id = "hc-paypal-secret"
+description = "Secreto de cliente de PayPal"
+regex = '''(?i)paypal[\w.-]{0,30}secret[\w.-]{0,20}["'\x60*]{0,3}[ \t]*[=:|][ \t]*["'\x60]?(?:\$\{[\w.]+:-?)?([\w-]{20,100})'''
+secretGroup = 1
+entropy = 3.5
+keywords = ["paypal"]
+
+[[rules]]
+id = "hc-stripe"
+description = "Clave secreta, restringida o de webhook de Stripe"
+regex = '''\b((?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}|whsec_[A-Za-z0-9+/=]{24,})'''
+secretGroup = 1
+entropy = 3.0
+keywords = ["sk_live_", "sk_test_", "rk_live_", "rk_test_", "whsec_"]
+
+[[rules]]
+id = "hc-sendgrid"
+description = "Clave de API de SendGrid"
+regex = '''\b(SG\.[\w-]{16,32}\.[\w-]{32,64})'''
+secretGroup = 1
+entropy = 3.0
+keywords = ["sg."]
+
+[[rules]]
+id = "hc-resend"
+description = "Clave de API de Resend"
+regex = '''\b(re_[A-Za-z0-9]{6,12}_[A-Za-z0-9]{20,32})\b'''
+secretGroup = 1
+entropy = 3.0
+keywords = ["re_"]
+
+[[rules]]
+id = "hc-anthropic"
+description = "Clave de API de Anthropic"
+regex = '''\b(sk-ant-[a-z]+\d{2}-[\w-]{20,})'''
+secretGroup = 1
+entropy = 3.0
+keywords = ["sk-ant-"]
+
+[[rules]]
+id = "hc-voyage"
+description = "Clave de API de Voyage AI"
+regex = '''\b(pa-[A-Za-z0-9_-]{40,64})(?:[^\w-]|$)'''
+secretGroup = 1
+entropy = 4.0
+keywords = ["pa-"]
+
+[[rules]]
+id = "hc-sentry-dsn"
+description = "DSN de Sentry"
+regex = '''(https://[0-9a-f]{32}(?::[0-9a-f]{32})?@[\w.-]+/\d+)'''
+secretGroup = 1
+keywords = ["https://"]
+  # El DSN del frontend es público: viaja al navegador en VITE_SENTRY_DSN.
+  [[rules.allowlists]]
+  description = "DSN público dentro del frontend compilado"
+  paths = ['''Hot_click_outlet/src/main/resources/static/assets/.*\.js$''']
+
+[[rules]]
+id = "hc-hex64-secret"
+description = "Cadena hexadecimal de 64 caracteres asignada a JWT_SECRET o *_KEY"
+regex = '''(?i)(?:jwt[._-]?secret|[\w.-]*[_.-]key)["']?[ \t]*[=:][ \t]*["']?(?:\$\{[\w.]+:-?)?["']?([0-9a-f]{64})(?:[^0-9a-f]|$)'''
+secretGroup = 1
+entropy = 2.5
+keywords = ["secret", "_key", ".key", "-key"]
+
+# ─── Exclusiones ──────────────────────────────────────────────────────────────
+# Cada bloque se evalúa por separado (OR): si uno coincide, el hallazgo se ignora.
+# Con `targetRules` el bloque solo calla las reglas nombradas; las demás siguen activas.
+
+# El frontend compilado repite miles de claves i18n y hashes de archivo que
+# generic-api-key toma por secretos. Antes se excluía la carpeta entera y así pasó un
+# JWT service_role. Ahora solo se calla esa regla: jwt, Stripe, Google y las hc-* sí miran.
 [[allowlists]]
-description = "Build frontend, target Maven y templates sin valores reales"
+description = "Frontend compilado: claves i18n y hashes, solo para generic-api-key"
+targetRules = ["generic-api-key"]
 paths = [
   '''Hot_click_outlet/src/main/resources/static/assets/.*''',
-  '''Hot_click_outlet/src/main/resources/static/sw\.js''',
-  '''Hot_click_outlet/src/main/resources/static/workbox-.*\.js''',
-  '''.*/target/.*''',
+  '''Hot_click_outlet/src/main/resources/static/sw\.js$''',         # hashes de precache
+  '''Hot_click_outlet/src/main/resources/static/workbox-.*\.js$''', # librería minificada
+]
+
+# Plantillas sin valores reales y nombres de preferencias de accesibilidad: el nombre
+# parece clave, el valor es texto. Un secreto con formato conocido se detecta igual.
+[[allowlists]]
+description = "Plantillas .env.example y constantes de accesibilidad, solo para generic-api-key"
+targetRules = ["generic-api-key"]
+paths = [
   '''.*\.env\.example$''',
-  '''security-tools/.*/\.env\.example$''',
   '''Hot_click_outlet/frontend/src/components/ui/accessibility/a11yConstants\.ts$''',
 ]
 
+# Archivos borrados que siguen en el historial. Si alguien los vuelve a crear, las
+# reglas hc-* (base de datos, Aiven, JWT) los revisan igual.
 [[allowlists]]
-description = "Archivos borrados que solo existen en el historial de git"
+description = "Archivos borrados que solo existen en el historial, solo para generic-api-key"
+targetRules = ["generic-api-key"]
 paths = [
   '''Hot_click_outlet/docker-compose\.yml$''',
   '''Hot_click_outlet/src/main/resources/static/admin/.*''',
 ]
 
+# Salida de Maven: no se versiona y copia los recursos que ya se escanean en src/.
+[[allowlists]]
+description = "Carpeta target de Maven"
+paths = ['''(?:^|/)target/.*''']
+
 # Gitleaks 8.30.1 NO suprime hallazgos con `commits = [...]` en [[allowlists]]
-# globales (bug https://github.com/gitleaks/gitleaks/issues/2165: el continue
-# no salta el commit). Esta lista documenta SHAs historicos; el gate real es
-# `.gitleaksignore` (fingerprints). Paths/regexes de abajo SI funcionan.
+# globales (https://github.com/gitleaks/gitleaks/issues/2165). La lista documenta SHAs
+# históricos, que no pueden cambiar; el gate real es `.gitleaksignore` (huellas).
 [[allowlists]]
 description = "Commits historicos que introdujeron secretos ya sacados de HEAD (rotar en el proveedor)"
 commits = [
@@ -56,24 +198,30 @@ commits = [
   '''35eb364360bb026fbe89b96ad705f16dfab96d7e''',
 ]
 
+# Claves de Postgres desechables: contenedores de CI, compose de desarrollo y el
+# simulacro de restauración. Solo sirven en localhost. Coincidencia exacta.
 [[allowlists]]
-description = "Placeholders de test y claves de UI que no son secretos"
+description = "Claves de Postgres locales y de CI, coincidencia exacta"
+targetRules = ["hc-db-password", "hc-jdbc-password", "hc-db-url-credenciales"]
+regexes = ['''^(?:hotclick_qa|hotclick_dev|postgres|drill)$''']
+
+[[allowlists]]
+description = "Marcadores de prueba y claves de UI que no son secretos"
 regexes = [
-  '''hc-admin-tour-v4-done''',
-  '''nosotros\.val\d(?:Title|Desc)''',
-  '''home\.servicesStep\d''',
-  '''hotclick-dev-secret-key-2026-local-only-32chars''',
-  '''hotclick-unit-test-secret-key-at-least-32-chars-for-hs256''',
-  '''hotclick-test-secret-minimum-32-chars-hs256''',
-  '''sk_test_placeholder''',
-  '''hck_live_TESTKEY''',
-  '''emprende\.paso\d(?:hint)?''',
-  '''emprende\.foto\w+Alt''',
-  '''emprende\.pasoOwner\d(?:hint)?''',
-  '''a11y\.filtro\w+''',
-  '''a11y\.filtro\w+Desc''',
-  '''token-prueba-qr-pos-\d+''',
-  '''NIPdnghS5wMAbYoH0hIEyp''', # Figma file key (id publico en la URL del diseno, no es secreto)
+  '''hc-admin-tour-v4-done''',                                    # bandera de localStorage del tour
+  '''nosotros\.val\d(?:Title|Desc)''',                           # clave i18n
+  '''home\.servicesStep\d''',                                    # clave i18n
+  '''hotclick-dev-secret-key-2026-local-only-32chars''',          # secreto JWT solo de desarrollo local
+  '''hotclick-unit-test-secret-key-at-least-32-chars-for-hs256''', # secreto JWT de pruebas unitarias
+  '''hotclick-test-secret-minimum-32-chars-hs256''',              # secreto JWT de pruebas unitarias
+  '''sk_test_placeholder''',                                     # marcador de CI, sin valor
+  '''hck_live_TESTKEY''',                                        # API key ficticia de una prueba
+  '''emprende\.paso\d(?:hint)?''',                               # clave i18n
+  '''emprende\.foto\w+Alt''',                                    # clave i18n
+  '''emprende\.pasoOwner\d(?:hint)?''',                          # clave i18n
+  '''a11y\.filtro\w+''',                                         # clave i18n (incluye las *Desc)
+  '''token-prueba-qr-pos-\d+''',                                 # token ficticio de una prueba
+  '''NIPdnghS5wMAbYoH0hIEyp''',                                  # ID público de un archivo de Figma
 ]
 
 [[allowlists]]
