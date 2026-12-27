@@ -3,7 +3,7 @@ package com.hotclick.controller;
 import com.hotclick.dto.OrdenCompraDTO;
 import com.hotclick.dto.OrdenCompraRespuestaDTO;
 import com.hotclick.dto.ResponseDTO;
-import com.hotclick.exception.TenantAccessDeniedException;
+import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.security.CompanyScope;
 import com.hotclick.security.JwtUtil;
 import com.hotclick.service.OrdenCompraService;
@@ -55,10 +55,7 @@ public class OrdenCompraController {
     public ResponseEntity<?> getById(@PathVariable Long id) {
         try {
             var orden = ordenCompraService.buscarConDetalles(id);
-            companyScope.assertCanAccessNullable(orden.getEmpresa() != null ? orden.getEmpresa().getId() : null);
             return ResponseEntity.ok(ResponseDTO.success("OK", OrdenCompraRespuestaDTO.from(orden)));
-        } catch (TenantAccessDeniedException e) {
-            return ResponseEntity.status(403).body(ResponseDTO.error(e.getMessage()));
         } catch (RuntimeException e) {
             return ResponseEntity.notFound().build();
         }
@@ -80,6 +77,8 @@ public class OrdenCompraController {
             Long userId = jwtUtil.extractUserId(request.getHeader("Authorization").substring(7));
             return ResponseEntity.ok(ResponseDTO.success("Orden de compra creada",
                 ordenCompraService.crearRespuesta(dto, empresaId, userId)));
+        } catch (RecursoNoEncontradoException e) {
+            throw e; // 404 del GlobalExceptionHandler
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
         } catch (Exception e) {
@@ -101,8 +100,8 @@ public class OrdenCompraController {
             String correo = jwtUtil.extractUsername(request.getHeader("Authorization").substring(7));
             return ResponseEntity.ok(ResponseDTO.success("Recepción registrada",
                 ordenCompraService.recibirRespuesta(id, itemsBody, correo)));
-        } catch (TenantAccessDeniedException e) {
-            return ResponseEntity.status(403).body(ResponseDTO.error(e.getMessage()));
+        } catch (RecursoNoEncontradoException e) {
+            throw e;
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
         } catch (Exception e) {
@@ -116,8 +115,8 @@ public class OrdenCompraController {
     public ResponseEntity<?> cancelar(@PathVariable Long id) {
         try {
             return ResponseEntity.ok(ResponseDTO.success("Orden cancelada", ordenCompraService.cancelarRespuesta(id)));
-        } catch (TenantAccessDeniedException e) {
-            return ResponseEntity.status(403).body(ResponseDTO.error(e.getMessage()));
+        } catch (RecursoNoEncontradoException e) {
+            throw e;
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
         }
