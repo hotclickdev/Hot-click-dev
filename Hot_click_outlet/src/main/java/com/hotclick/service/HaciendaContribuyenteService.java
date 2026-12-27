@@ -43,6 +43,15 @@ public class HaciendaContribuyenteService {
         }
     }
 
+    /** Hacienda pide guardar el resultado (el estado del contribuyente no cambia en tiempo real) y bloquea la IP si se abusa. */
+    static final java.time.Duration TTL_CACHE = java.time.Duration.ofMinutes(10);
+    /** Tras un 429 no se vuelve a llamar a Hacienda durante este tiempo: la IP del servidor es compartida por todos los negocios. */
+    static final java.time.Duration ENFRIAMIENTO_429 = java.time.Duration.ofSeconds(90);
+
+    private final com.github.benmanes.caffeine.cache.Cache<String, ContribuyenteDTO> cache =
+        com.github.benmanes.caffeine.cache.Caffeine.newBuilder().maximumSize(5000).expireAfterWrite(TTL_CACHE).build();
+    private volatile long sinLlamarHastaMs = 0L;
+
     private final RestTemplate restTemplate;
     private final EmpresaRepository empresaRepository;
 
@@ -55,16 +64,25 @@ public class HaciendaContribuyenteService {
     @Retry(name = "hacienda-contribuyente")
     public ContribuyenteDTO consultar(String cedula) {
         String identificacion = CedulaCr.requireValida(cedula);
+        ContribuyenteDTO guardado = cache.getIfPresent(identificacion);
+        if (guardado != null) return guardado;
+        if (System.currentTimeMillis() < sinLlamarHastaMs) return noDisponible(identificacion);
         log.info("Consultando contribuyente Hacienda");
         try {
             @SuppressWarnings("unchecked")
             Map<String, Object> resp = restTemplate.getForObject(API_URL, Map.class, identificacion);
-            if (resp == null) {
-                return noEncontrado(identificacion);
-            }
-            return parsear(identificacion, resp);
+            ContribuyenteDTO dto = resp == null ? noEncontrado(identificacion) : parsear(identificacion, resp);
+            cache.put(identificacion, dto);
+            return dto;
         } catch (HttpClientErrorException.NotFound e) {
-            return noEncontrado(identificacion);
+            ContribuyenteDTO dto = noEncontrado(identificacion);
+            cache.put(identificacion, dto);
+            return dto;
+        } catch (HttpClientErrorException.TooManyRequests e) {
+            // Sin reintento: el aviso es de Hacienda y reintentar prolonga el bloqueo de la IP. La Caja sigue sin esta consulta.
+            sinLlamarHastaMs = System.currentTimeMillis() + ENFRIAMIENTO_429.toMillis();
+            log.warn("Hacienda contribuyente: límite de consultas (429); se pausan las consultas {} s", ENFRIAMIENTO_429.toSeconds());
+            return noDisponible(identificacion);
         }
     }
 
@@ -125,6 +143,10 @@ public class HaciendaContribuyenteService {
 
         boolean inscrito = "INSCRITO".equalsIgnoreCase(estado);
         return new ContribuyenteDTO(cedula, nombre, tipo, estado, regimen, inscrito, actividades);
+    }
+
+    private ContribuyenteDTO noDisponible(String cedula) {
+        return new ContribuyenteDTO(cedula, null, null, "SERVICIO_NO_DISPONIBLE", null, false);
     }
 
     private ContribuyenteDTO noEncontrado(String cedula) {

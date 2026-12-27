@@ -1,1 +1,0 @@
-import{jt as e}from"./marco-kZ5Zosa_.js";import{f as t}from"./TarjetaContenido-C9tm714F.js";var n=6e4;function r(r,i=!0){let a=e({queryKey:[`contenido-publico`,`lista`,r.tipo??``,r.grupo??``,r.page??0,r.size??12],queryFn:()=>t.listar(r),enabled:i,staleTime:n,retry:!1});return{items:a.data?.items??[],cargando:a.isPending&&i,apagado:a.data===null}}export{r as t};

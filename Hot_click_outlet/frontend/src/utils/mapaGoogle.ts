@@ -12,10 +12,10 @@ function punto(latitud: string, longitud: string): PuntoMapa | null {
   return { latitud: lat, longitud: lng }
 }
 
-/** Lee el pin de un enlace de Google Maps (Compartir). Sin coordenadas, null. */
+/** Lee el pin de un enlace de Google Maps (Compartir). Prefiere el pin exacto (!3d!4d) al centro de la vista (@). Sin coordenadas, null. */
 export function puntoDesdeEnlaceGoogle(texto: string): PuntoMapa | null {
   const limpio = texto.trim()
-  const match = limpio.match(EN_ARROBA) ?? limpio.match(EN_QUERY) ?? limpio.match(EN_EMBED)
+  const match = limpio.match(EN_EMBED) ?? limpio.match(EN_ARROBA) ?? limpio.match(EN_QUERY)
   if (!match) return null
   return punto(match[1], match[2])
 }

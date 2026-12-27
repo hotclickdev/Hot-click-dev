@@ -2078,7 +2078,28 @@
       "cancelarPregunta": "¿Cancelar esta solicitud de recolección?",
       "cancelarConfirmar": "Sí, cancelar solicitud",
       "cancelando": "Cancelando…",
-      "volver": "No, volver"
+      "volver": "No, volver",
+      "referenciasLlegar": "Referencias para llegar (opcional)",
+      "referenciasPlaceholder": "Color de la casa, portón, punto de referencia",
+      "ubicacionTitulo": "Ubicación en el mapa (opcional)",
+      "ubicacionAyuda": "Si marcás la ubicación, no hace falta escribir la dirección: quien reparte usa el enlace de Google Maps o Waze.",
+      "pegarEnlace": "Pegá un enlace de Google Maps o Waze, o las coordenadas",
+      "pegarEnlacePlaceholder": "https://maps.google.com/... o 9.9341, -84.0877",
+      "enlaceInvalido": "No pudimos leer ese enlace. Usá un enlace largo de Google Maps o Waze, coordenadas o marcá el punto en el mapa.",
+      "marcarEnMapa": "Marcar en el mapa",
+      "ocultarMapa": "Ocultar mapa",
+      "cargandoMapa": "Cargando mapa…",
+      "ubicacionLista": "Ubicación de entrega lista",
+      "quitarUbicacion": "Quitar ubicación y escribir dirección",
+      "enlaceEntrega": "Enlace de entrega",
+      "abrirGoogle": "Abrir en Google Maps",
+      "abrirWaze": "Abrir en Waze",
+      "copiarEnlace": "Copiar enlace",
+      "copiado": "Copiado",
+      "enlaceCopiado": "Enlace de entrega copiado",
+      "enlaceNoCopiado": "No se pudo copiar el enlace",
+      "entregaPorMapa": "Entrega: ubicación en el mapa",
+      "referenciasLista": "Referencias: {{texto}}"
     },
     "vendedor": {
       "metodoCobro": {
@@ -2116,20 +2137,40 @@
         "mapaTitulo": "Ubicación de la bodega en el mapa",
         "usarUbicacion": "Usar mi ubicación",
         "mapaPuntoTitulo": "Punto de recolección en el mapa",
-        "mapaAyuda": "Tocá el mapa o arrastrá el pin hasta la puerta de la bodega. Si preferís, usá tu ubicación o escribí las coordenadas.",
+        "mapaAyuda": "Tocá «Usar mi ubicación» si estás en la bodega, o tocá el mapa y arrastrá el pin hasta la puerta.",
         "mapaPinAlt": "Punto de recolección de la bodega",
         "mapaSinPin": "Todavía no marcaste el punto.",
-        "mapaPuntoFijado": "Punto marcado. Podés arrastrar el pin para afinarlo.",
+        "mapaPuntoFijado": "Ubicación guardada ✓ Podés arrastrar el pin para afinarla.",
         "geoBuscando": "Buscando tu ubicación…",
-        "geoNoSoportado": "Este navegador no puede compartir la ubicación. Tocá el mapa o escribí las coordenadas.",
-        "geoInseguro": "La ubicación solo funciona en una conexión segura (https). Tocá el mapa o escribí las coordenadas.",
-        "geoDenegado": "No diste permiso para usar tu ubicación. Activalo en los permisos del sitio en tu navegador, o tocá el mapa.",
+        "geoNoSoportado": "Este navegador no puede compartir la ubicación. Tocá el mapa para marcar el punto.",
+        "geoInseguro": "La ubicación solo funciona en una conexión segura (https). Tocá el mapa para marcar el punto.",
+        "geoDenegado": "No diste permiso para usar tu ubicación. Tocá el candado junto a la dirección del sitio, permití «Ubicación» y probá de nuevo; o tocá el mapa.",
         "geoNoDisponible": "No se pudo determinar tu ubicación. Revisá que el GPS esté encendido o tocá el mapa.",
         "geoTiempo": "Tardó demasiado en encontrar tu ubicación. Probá de nuevo o tocá el mapa.",
         "geoDesconocido": "No se obtuvo una ubicación válida en Costa Rica. Tocá el mapa para marcar el punto.",
-        "latitud": "Latitud",
-        "longitud": "Longitud",
-        "coordenadaInvalida": "Escribí coordenadas válidas de Costa Rica, por ejemplo 9.9341 y -84.0795.",
+        "geoFueraCR": "Tu ubicación parece estar fuera de Costa Rica. Tocá el mapa para marcar el punto de la bodega.",
+        "mapaPuntoPendiente": "Ubicación fijada, falta guardar. Podés arrastrar el pin para afinarla.",
+        "mapaTeselasError": "No se pudo cargar el mapa. Revisá tu conexión, o fijá el punto con el buscador de abajo o pegando un enlace de Google Maps.",
+        "buscarTitulo": "Otras formas de marcar el punto",
+        "buscarEtiqueta": "Buscar dirección o lugar en Costa Rica",
+        "buscarPlaceholder": "Ej: Mall Paseo de las Flores, Heredia",
+        "buscarBoton": "Buscar",
+        "buscandoLugar": "Buscando…",
+        "buscarResultados": "Resultados de la búsqueda",
+        "buscarAtribucion": "Búsqueda con datos de OpenStreetMap. Elegí un resultado para poner el pin.",
+        "buscarVacio": "Escribí al menos 3 letras de la dirección o del lugar.",
+        "buscarSinResultados": "No encontramos ese lugar en Costa Rica. Probá con otra dirección o pegá el enlace de Google Maps.",
+        "buscarError": "No se pudo hacer la búsqueda. Probá de nuevo en un momento o pegá el enlace de Google Maps.",
+        "buscarLimite": "Hicimos muchas búsquedas seguidas. Esperá unos segundos y probá de nuevo.",
+        "googleBuscar": "Buscar en Google Maps",
+        "googleNuevaPestana": "(se abre en otra pestaña)",
+        "pegarEtiqueta": "Pegá el enlace de Google Maps o las coordenadas",
+        "pegarPlaceholder": "https://www.google.com/maps/... o 9.9281, -84.0907",
+        "pegarBoton": "Fijar punto",
+        "pegarAyuda": "En Google Maps abrí el lugar, tocá Compartir y copiá el enlace largo; o mantené presionado el punto para copiar las coordenadas. Los enlaces cortos (maps.app.goo.gl) no traen el punto.",
+        "entradaVacia": "Pegá un enlace de Google Maps o las coordenadas, por ejemplo 9.9281, -84.0907.",
+        "entradaEnlaceCorto": "Ese enlace corto no trae el punto. Abrilo en el navegador, tocá Compartir y copiá el enlace largo, o copiá las coordenadas.",
+        "entradaNoReconocida": "No encontramos un punto en ese texto. Pegá el enlace largo de Google Maps o las coordenadas, por ejemplo 9.9281, -84.0907.",
         "encargadoPlaceholder": "Ej: Sofía Vargas"
       },
       "planes": {
@@ -2305,6 +2346,13 @@
           "cerrarSesion": "Cerrar sesión",
           "etiquetas": "Etiquetas y códigos de barras",
           "apariencia": "Apariencia de tu tienda"
+        }
+      },
+      "notificaciones": {
+        "telegram": {
+          "titulo": "Avisos por Telegram",
+          "desc": "Recibí en tu chat los avisos de ventas y pedidos de este negocio.",
+          "boton": "Vincular Telegram"
         }
       },
       "pedido": {
@@ -3927,17 +3975,12 @@
       }
     },
     "apertura": {
-      "paso": "Paso 1 de 3",
-      "title": "Abrí el turno",
-      "subtitle": "Contá el efectivo inicial de la caja antes de empezar a vender",
-      "conteoLabel": "Efectivo en caja al inicio",
-      "abriendo": "Abriendo turno…",
+      "title": "No pudimos abrir la caja",
+      "subtitle": "La caja se abre sola al entrar y esta vez no se pudo. Probá de nuevo.",
+      "abriendo": "Abriendo caja…",
       "errorAbrir": "No se pudo abrir la caja. Intentá de nuevo.",
       "reintentar": "Intentar de nuevo",
-      "abrirTurno": "Abrir turno",
-      "abrirTurnoMonto": "Abrir turno — ₡{{amount}}",
-      "nota": "El monto inicial queda registrado en el cuadre de caja",
-      "montosRapidos": "Montos rápidos de efectivo inicial"
+      "reabierta": "La caja se reabrió sola. Volvé a cobrar."
     },
     "venta": {
       "title": "Caja (POS)",
@@ -3988,7 +4031,8 @@
       "razon": {
         "totalCero": "El total es ₡0, no hay nada que cobrar. Bajá el descuento para poder cobrar.",
         "ingresaRecibido": "Anotá cuánto recibiste en efectivo para confirmar el cobro.",
-        "recibidoInsuficiente": "Lo recibido no alcanza para cubrir el total."
+        "recibidoInsuficiente": "Lo recibido no alcanza para cubrir el total.",
+        "comprobante": "Completá los datos de la factura para cobrar."
       }
     },
     "qr": {
@@ -4231,6 +4275,73 @@
       "registrarUsar": "Registrar y usar",
       "toastRegistrado": "Cliente registrado",
       "toastError": "Error al registrar cliente"
+    },
+    "comprobante": {
+      "legend": "Datos del cliente",
+      "modos": {
+        "sin": "Consumidor final",
+        "sinAyuda": "Venta rápida, sin pedir datos.",
+        "datos": "Con datos del cliente",
+        "datosAyuda": "Nombre, teléfono o correo. Todo es opcional.",
+        "factura": "Factura electrónica",
+        "facturaAyuda": "Pide la identificación y el correo del cliente."
+      },
+      "opcional": "opcional",
+      "datos": {
+        "nombre": "Nombre",
+        "telefono": "Teléfono",
+        "correo": "Correo",
+        "guardaCliente": "Si escribís el nombre, el cliente se guarda en tu negocio."
+      },
+      "factura": {
+        "tipoId": "Tipo de identificación",
+        "numeroId": "Número de identificación",
+        "razonSocial": "Nombre o razón social",
+        "correo": "Correo para enviar la factura",
+        "iva": "Si el negocio está en régimen simplificado, se le suma el IVA (13 %) al total.",
+        "privacidad": "La identificación se usa solo para esta factura. Pedila únicamente si el cliente la quiere."
+      },
+      "tipos": {
+        "fisica": "Cédula física",
+        "juridica": "Cédula jurídica",
+        "dimex": "DIMEX",
+        "nite": "NITE",
+        "extranjero": "Extranjero (pasaporte)"
+      },
+      "formato": {
+        "fisica": "9 dígitos, sin guiones",
+        "juridica": "10 dígitos, sin guiones",
+        "dimex": "11 o 12 dígitos, sin guiones",
+        "nite": "10 dígitos, sin guiones",
+        "extranjero": "Letras y números, de 4 a 20"
+      },
+      "consulta": {
+        "consultando": "Consultando…",
+        "encontrado": "Encontrado: {{nombre}} · {{persona}}",
+        "noEncontrado": "No encontrado en Hacienda. Escribilo a mano.",
+        "noDisponible": "El servicio de Hacienda no está disponible. Continuá a mano.",
+        "reintentar": "Consultar de nuevo",
+        "personaFisica": "Persona física",
+        "personaJuridica": "Persona jurídica"
+      },
+      "errores": {
+        "idRequerido": "Escribí el número de identificación.",
+        "idFormato": "El número no tiene el formato de ese tipo de identificación.",
+        "nombreRequerido": "Escribí el nombre o la razón social.",
+        "correoRequerido": "Escribí el correo donde se envía la factura.",
+        "correoFormato": "El correo no es válido.",
+        "telefonoFormato": "El teléfono no es válido.",
+        "nombreConContacto": "Escribí el nombre para guardar el teléfono o el correo.",
+        "confirmarResumen": "Confirmá que los datos son correctos."
+      },
+      "resumen": {
+        "titulo": "Revisá los datos antes de emitir",
+        "identificacion": "Identificación",
+        "nombre": "Nombre o razón social",
+        "correo": "Correo",
+        "confirmar": "Los datos son correctos",
+        "pendiente": "Completá los datos de la factura para cobrar."
+      }
     },
     "negocio": {
       "seguro": "Pedido seguro con HotClick"
@@ -5892,6 +6003,52 @@
       "enviado": "Enviado",
       "entregado": "Entregado",
       "cancelado": "Cancelado"
+    },
+    "fecha": {
+      "grupo": "Filtrar por fecha",
+      "hoy": "Hoy",
+      "ayer": "Ayer",
+      "ultimos7": "Últimos 7 días",
+      "mes": "Este mes",
+      "mesPasado": "Mes pasado",
+      "rango": "Rango personalizado",
+      "desde": "Desde",
+      "hasta": "Hasta",
+      "desdeSolo": "Desde {{desde}}",
+      "hastaSolo": "Hasta {{hasta}}",
+      "rangoDias": "{{desde}} – {{hasta}}"
+    },
+    "filtros": {
+      "grupoEstado": "Filtrar por estado",
+      "activos": "Filtros activos",
+      "quitarDe": "Quitar filtro: {{filtro}}"
+    },
+    "resumen": {
+      "linea_one": "{{count}} pedido · total {{total}}",
+      "linea_other": "{{count}} pedidos · total {{total}}",
+      "porCobrar_one": "+{{count}} esperando pago ({{total}})",
+      "porCobrar_other": "+{{count}} esperando pago ({{total}})",
+      "ayuda": "El total suma solo pedidos con pago confirmado; no incluye cancelados ni los que esperan pago.",
+      "limite": "Mostrando los 1000 pedidos más recientes. Los más viejos no aparecen acá."
+    },
+    "dia": {
+      "hoy": "Hoy",
+      "ayer": "Ayer",
+      "sinFecha": "Sin fecha",
+      "pedidos_one": "{{count}} pedido",
+      "pedidos_other": "{{count}} pedidos"
+    },
+    "tarjeta": {
+      "pedido": "Pedido #{{id}}",
+      "llegoPor": "Llegó por {{origen}}"
+    },
+    "vacio": {
+      "titulo": "No hay pedidos en este rango",
+      "mensaje": "Probá con otras fechas u otro estado, o quitá el filtro para ver todos.",
+      "quitarFecha": "Quitar filtro de fechas",
+      "verTodos": "Ver todos los pedidos",
+      "tituloEstado": "Nada en este filtro",
+      "mensajeEstado": "Probá con otro estado o volvé a Todos."
     }
   },
   "equipoPanel": {

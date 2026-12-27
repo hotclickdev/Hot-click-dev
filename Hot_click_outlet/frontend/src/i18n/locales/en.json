@@ -2078,7 +2078,28 @@
       "cancelarPregunta": "Cancel this pickup request?",
       "cancelarConfirmar": "Yes, cancel request",
       "cancelando": "Cancelling…",
-      "volver": "No, go back"
+      "volver": "No, go back",
+      "referenciasLlegar": "Directions to get there (optional)",
+      "referenciasPlaceholder": "House color, gate, landmark",
+      "ubicacionTitulo": "Map location (optional)",
+      "ubicacionAyuda": "If you mark the location, you do not need to type the address: the courier uses the Google Maps or Waze link.",
+      "pegarEnlace": "Paste a Google Maps or Waze link, or coordinates",
+      "pegarEnlacePlaceholder": "https://maps.google.com/... or 9.9341, -84.0877",
+      "enlaceInvalido": "We could not read that link. Use a full Google Maps or Waze link, coordinates, or mark the point on the map.",
+      "marcarEnMapa": "Mark on the map",
+      "ocultarMapa": "Hide map",
+      "cargandoMapa": "Loading map…",
+      "ubicacionLista": "Delivery location ready",
+      "quitarUbicacion": "Remove location and type an address",
+      "enlaceEntrega": "Delivery link",
+      "abrirGoogle": "Open in Google Maps",
+      "abrirWaze": "Open in Waze",
+      "copiarEnlace": "Copy link",
+      "copiado": "Copied",
+      "enlaceCopiado": "Delivery link copied",
+      "enlaceNoCopiado": "Could not copy the link",
+      "entregaPorMapa": "Delivery: map location",
+      "referenciasLista": "Directions: {{texto}}"
     },
     "vendedor": {
       "metodoCobro": {
@@ -2116,20 +2137,40 @@
         "mapaTitulo": "Warehouse location on the map",
         "usarUbicacion": "Use my location",
         "mapaPuntoTitulo": "Pickup point on the map",
-        "mapaAyuda": "Tap the map or drag the pin to the warehouse door. You can also use your location or type the coordinates.",
+        "mapaAyuda": "Tap “Use my location” if you are at the warehouse, or tap the map and drag the pin to the door.",
         "mapaPinAlt": "Warehouse pickup point",
         "mapaSinPin": "You have not set the point yet.",
-        "mapaPuntoFijado": "Point set. You can drag the pin to fine-tune it.",
+        "mapaPuntoFijado": "Location saved ✓ You can drag the pin to fine-tune it.",
         "geoBuscando": "Finding your location…",
-        "geoNoSoportado": "This browser cannot share your location. Tap the map or type the coordinates.",
-        "geoInseguro": "Location only works on a secure (https) connection. Tap the map or type the coordinates.",
-        "geoDenegado": "Location permission was denied. Enable it in your browser site settings, or tap the map.",
+        "geoNoSoportado": "This browser cannot share your location. Tap the map to set the point.",
+        "geoInseguro": "Location only works on a secure connection (https). Tap the map to set the point.",
+        "geoDenegado": "You did not allow location access. Tap the lock next to the site address, allow “Location” and try again; or tap the map.",
         "geoNoDisponible": "Your location could not be determined. Check that GPS is on or tap the map.",
         "geoTiempo": "Finding your location took too long. Try again or tap the map.",
         "geoDesconocido": "No valid location in Costa Rica was obtained. Tap the map to set the point.",
-        "latitud": "Latitude",
-        "longitud": "Longitude",
-        "coordenadaInvalida": "Enter valid Costa Rica coordinates, for example 9.9341 and -84.0795.",
+        "geoFueraCR": "Your location seems to be outside Costa Rica. Tap the map to set the warehouse point.",
+        "mapaPuntoPendiente": "Location set, not saved yet. You can drag the pin to fine-tune it.",
+        "mapaTeselasError": "The map could not be loaded. Check your connection, or set the point with the search below or by pasting a Google Maps link.",
+        "buscarTitulo": "Other ways to set the point",
+        "buscarEtiqueta": "Search an address or place in Costa Rica",
+        "buscarPlaceholder": "E.g. Mall Paseo de las Flores, Heredia",
+        "buscarBoton": "Search",
+        "buscandoLugar": "Searching…",
+        "buscarResultados": "Search results",
+        "buscarAtribucion": "Search powered by OpenStreetMap data. Pick a result to place the pin.",
+        "buscarVacio": "Type at least 3 letters of the address or place.",
+        "buscarSinResultados": "We could not find that place in Costa Rica. Try another address or paste the Google Maps link.",
+        "buscarError": "The search failed. Try again in a moment or paste the Google Maps link.",
+        "buscarLimite": "Too many searches in a row. Wait a few seconds and try again.",
+        "googleBuscar": "Search on Google Maps",
+        "googleNuevaPestana": "(opens in a new tab)",
+        "pegarEtiqueta": "Paste the Google Maps link or the coordinates",
+        "pegarPlaceholder": "https://www.google.com/maps/... or 9.9281, -84.0907",
+        "pegarBoton": "Set point",
+        "pegarAyuda": "In Google Maps open the place, tap Share and copy the long link; or press and hold the spot to copy the coordinates. Short links (maps.app.goo.gl) do not include the point.",
+        "entradaVacia": "Paste a Google Maps link or the coordinates, for example 9.9281, -84.0907.",
+        "entradaEnlaceCorto": "That short link does not include the point. Open it in the browser, tap Share and copy the long link, or copy the coordinates.",
+        "entradaNoReconocida": "We could not find a point in that text. Paste the long Google Maps link or the coordinates, for example 9.9281, -84.0907.",
         "encargadoPlaceholder": "E.g.: Sofía Vargas"
       },
       "planes": {
@@ -2305,6 +2346,13 @@
           "cerrarSesion": "Log out",
           "etiquetas": "Labels and barcodes",
           "apariencia": "Your store’s look"
+        }
+      },
+      "notificaciones": {
+        "telegram": {
+          "titulo": "Telegram alerts",
+          "desc": "Get sales and order alerts for this business in your chat.",
+          "boton": "Link Telegram"
         }
       },
       "pedido": {
@@ -3927,17 +3975,12 @@
       }
     },
     "apertura": {
-      "paso": "Step 1 of 3",
-      "title": "Open the shift",
-      "subtitle": "Count the starting cash in the drawer before you start selling",
-      "conteoLabel": "Cash in drawer at open",
-      "abriendo": "Opening shift…",
+      "title": "We couldn't open the register",
+      "subtitle": "The register opens by itself when you come in, and this time it didn't. Try again.",
+      "abriendo": "Opening register…",
       "errorAbrir": "The register could not be opened. Try again.",
       "reintentar": "Try again",
-      "abrirTurno": "Open shift",
-      "abrirTurnoMonto": "Open shift — ₡{{amount}}",
-      "nota": "The starting amount is recorded in the cash drawer report",
-      "montosRapidos": "Quick opening cash amounts"
+      "reabierta": "The register reopened by itself. Charge the sale again."
     },
     "venta": {
       "title": "Register (POS)",
@@ -3988,7 +4031,8 @@
       "razon": {
         "totalCero": "The total is ₡0, there is nothing to charge. Lower the discount to charge.",
         "ingresaRecibido": "Enter the cash received to confirm the payment.",
-        "recibidoInsuficiente": "The amount received does not cover the total."
+        "recibidoInsuficiente": "The amount received does not cover the total.",
+        "comprobante": "Complete the invoice details to charge."
       }
     },
     "qr": {
@@ -4231,6 +4275,73 @@
       "registrarUsar": "Register and use",
       "toastRegistrado": "Customer registered",
       "toastError": "Error registering customer"
+    },
+    "comprobante": {
+      "legend": "Customer details",
+      "modos": {
+        "sin": "Walk-in customer",
+        "sinAyuda": "Quick sale, no details asked.",
+        "datos": "With customer details",
+        "datosAyuda": "Name, phone or email. All optional.",
+        "factura": "Electronic invoice",
+        "facturaAyuda": "Asks for the customer's ID and email."
+      },
+      "opcional": "optional",
+      "datos": {
+        "nombre": "Name",
+        "telefono": "Phone",
+        "correo": "Email",
+        "guardaCliente": "If you enter a name, the customer is saved in your business."
+      },
+      "factura": {
+        "tipoId": "ID type",
+        "numeroId": "ID number",
+        "razonSocial": "Name or company name",
+        "correo": "Email to send the invoice",
+        "iva": "If the business is on the simplified regime, VAT (13 %) is added to the total.",
+        "privacidad": "The ID is used only for this invoice. Ask for it only if the customer wants one."
+      },
+      "tipos": {
+        "fisica": "Individual ID (cédula física)",
+        "juridica": "Company ID (cédula jurídica)",
+        "dimex": "DIMEX",
+        "nite": "NITE",
+        "extranjero": "Foreigner (passport)"
+      },
+      "formato": {
+        "fisica": "9 digits, no dashes",
+        "juridica": "10 digits, no dashes",
+        "dimex": "11 or 12 digits, no dashes",
+        "nite": "10 digits, no dashes",
+        "extranjero": "Letters and numbers, 4 to 20"
+      },
+      "consulta": {
+        "consultando": "Looking up…",
+        "encontrado": "Found: {{nombre}} · {{persona}}",
+        "noEncontrado": "Not found at Hacienda. Type it in by hand.",
+        "noDisponible": "The Hacienda service is unavailable. Continue by hand.",
+        "reintentar": "Look up again",
+        "personaFisica": "Individual",
+        "personaJuridica": "Legal entity"
+      },
+      "errores": {
+        "idRequerido": "Enter the ID number.",
+        "idFormato": "The number does not match the format of that ID type.",
+        "nombreRequerido": "Enter the name or company name.",
+        "correoRequerido": "Enter the email where the invoice is sent.",
+        "correoFormato": "The email is not valid.",
+        "telefonoFormato": "The phone number is not valid.",
+        "nombreConContacto": "Enter the name to save the phone or email.",
+        "confirmarResumen": "Confirm that the details are correct."
+      },
+      "resumen": {
+        "titulo": "Check the details before issuing",
+        "identificacion": "ID",
+        "nombre": "Name or company name",
+        "correo": "Email",
+        "confirmar": "The details are correct",
+        "pendiente": "Complete the invoice details to charge."
+      }
     },
     "negocio": {
       "seguro": "Secure order with HotClick"
@@ -5892,6 +6003,52 @@
       "enviado": "Shipped",
       "entregado": "Delivered",
       "cancelado": "Cancelled"
+    },
+    "fecha": {
+      "grupo": "Filter by date",
+      "hoy": "Today",
+      "ayer": "Yesterday",
+      "ultimos7": "Last 7 days",
+      "mes": "This month",
+      "mesPasado": "Last month",
+      "rango": "Custom range",
+      "desde": "From",
+      "hasta": "To",
+      "desdeSolo": "From {{desde}}",
+      "hastaSolo": "Until {{hasta}}",
+      "rangoDias": "{{desde}} – {{hasta}}"
+    },
+    "filtros": {
+      "grupoEstado": "Filter by status",
+      "activos": "Active filters",
+      "quitarDe": "Clear filter: {{filtro}}"
+    },
+    "resumen": {
+      "linea_one": "{{count}} order · total {{total}}",
+      "linea_other": "{{count}} orders · total {{total}}",
+      "porCobrar_one": "+{{count}} awaiting payment ({{total}})",
+      "porCobrar_other": "+{{count}} awaiting payment ({{total}})",
+      "ayuda": "The total only adds orders with confirmed payment; it leaves out cancelled orders and those awaiting payment.",
+      "limite": "Showing the 1000 most recent orders. Older ones do not appear here."
+    },
+    "dia": {
+      "hoy": "Today",
+      "ayer": "Yesterday",
+      "sinFecha": "No date",
+      "pedidos_one": "{{count}} order",
+      "pedidos_other": "{{count}} orders"
+    },
+    "tarjeta": {
+      "pedido": "Order #{{id}}",
+      "llegoPor": "Came in through {{origen}}"
+    },
+    "vacio": {
+      "titulo": "No orders in this range",
+      "mensaje": "Try other dates or another status, or clear the filter to see them all.",
+      "quitarFecha": "Clear date filter",
+      "verTodos": "See all orders",
+      "tituloEstado": "Nothing in this filter",
+      "mensajeEstado": "Try another status or go back to All."
     }
   },
   "equipoPanel": {

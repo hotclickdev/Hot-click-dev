@@ -214,6 +214,11 @@ public class PosVentaService {
         pedido.setMontoImpuesto(0);
         pedido.setEstado(Constants.ESTADO_ACTIVO);
         if (dto.getNotas() != null) pedido.setNotas(dto.getNotas());
+        // Datos del receptor solo con factura electrónica: sin factura no se guarda nada de más.
+        if (dto.isFacturaElectronica() && dto.getReceptorFactura() != null) {
+            ReceptorFactura r = ReceptorFactura.validar(dto.getReceptorFactura());
+            pedido.setReceptorFactura(r.tipo(), r.identificacion(), r.nombre(), r.correo());
+        }
         return pedido;
     }
 
