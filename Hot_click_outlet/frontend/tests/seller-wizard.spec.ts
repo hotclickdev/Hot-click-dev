@@ -38,15 +38,15 @@ test.describe('Wizard conversacional PYME', () => {
     await expect(page.getByRole('button', { name: 'Continuar' })).toBeVisible()
   })
 
-  test('negocio: ve Paso 1 de 3', async ({ page }) => {
+  test('negocio (Tienda): ve Paso 1 de 4', async ({ page }) => {
     await entrarSeller(page, 'PYME')
-    await expectPaso(page, '/pyme/negocio', 'Paso 1 de 3', 'Identidad del negocio', 20_000)
+    await expectPaso(page, '/pyme/apariencia?tab=negocio', 'Paso 1 de 4', 'Identidad del negocio', 20_000)
     await expect(page.getByRole('button', { name: 'Continuar' })).toBeVisible()
   })
 
-  test('perfil: ve Paso 1 de 3', async ({ page }) => {
+  test('perfil (ruta vieja → Tienda): ve Paso 1 de 4', async ({ page }) => {
     await entrarSeller(page, 'PYME')
-    await expectPaso(page, '/pyme/perfil', 'Paso 1 de 3', 'Tu nombre', 20_000)
+    await expectPaso(page, '/pyme/perfil', 'Paso 1 de 4', 'Identidad del negocio', 20_000)
     await expect(page.getByRole('button', { name: 'Continuar' })).toBeVisible()
   })
 
@@ -94,16 +94,16 @@ test.describe('Wizard conversacional Negocio Plus', () => {
     await expect(page.getByRole('button', { name: 'Continuar' })).toBeVisible()
   })
 
-  test('negocio: ve Paso 1 de 3', async ({ page }) => {
+  test('negocio (Tienda): ve Paso 1 de 4', async ({ page }) => {
     const base = prefijoPorPlan('NEGOCIO_PLUS')
     await entrarSeller(page, 'NEGOCIO_PLUS')
-    await expectPaso(page, `${base}/negocio`, 'Paso 1 de 3', 'Identidad del negocio', 20_000)
+    await expectPaso(page, `${base}/apariencia?tab=negocio`, 'Paso 1 de 4', 'Identidad del negocio', 20_000)
   })
 
-  test('perfil: ve Paso 1 de 3', async ({ page }) => {
+  test('perfil (ruta vieja → Tienda): ve Paso 1 de 4', async ({ page }) => {
     const base = prefijoPorPlan('NEGOCIO_PLUS')
     await entrarSeller(page, 'NEGOCIO_PLUS')
-    await expectPaso(page, `${base}/perfil`, 'Paso 1 de 3', 'Tu nombre', 20_000)
+    await expectPaso(page, `${base}/perfil`, 'Paso 1 de 4', 'Identidad del negocio', 20_000)
   })
 
   test('sucursales: create wizard Paso 1 de 3', async ({ page }) => {

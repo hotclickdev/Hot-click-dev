@@ -67,7 +67,7 @@ test.describe('Sidebar emprendedor', () => {
     await expect(nav.getByRole('link', { name: 'Pedidos' })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Mis Bodegas' })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Mis Productos' })).toBeVisible()
-    await expect(nav.getByRole('link', { name: 'Datos de tu Negocio' })).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'Tienda' })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Métodos de Cobro' })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Tu Plan' })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Notificaciones' })).toBeVisible()

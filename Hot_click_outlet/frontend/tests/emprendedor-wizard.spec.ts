@@ -188,8 +188,9 @@ test.describe('Wizard conversacional Emprendedor', () => {
 
   test('datos del negocio: wizard de 3 pasos', async ({ page }) => {
     await entrarEmprendedor(page)
-    await page.goto('/emprendedor/opciones/negocio', { waitUntil: 'domcontentloaded' })
-    await expect(page.getByText('Paso 1 de 3')).toBeVisible({ timeout: 20_000 })
+    await page.goto('/emprendedor/apariencia?tab=negocio', { waitUntil: 'domcontentloaded' })
+    // Dentro de «Tienda» el formulario suma la sección «Tú (responsable)»: 4 pasos.
+    await expect(page.getByText('Paso 1 de 4')).toBeVisible({ timeout: 20_000 })
     await expect(page.getByRole('heading', { name: 'Identidad del negocio' })).toBeVisible()
   })
 
@@ -259,13 +260,13 @@ test.describe('Wizard conversacional Emprendedor', () => {
     await expect(page.getByLabel('Nombre del producto')).toHaveValue('Camiseta Demo')
   })
 
-  test('perfil: wizard de 3 pasos', async ({ page }) => {
+  test('perfil: la ruta vieja lleva a «Tienda» (Datos del negocio, 4 pasos)', async ({ page }) => {
     await entrarEmprendedor(page)
     await page.goto('/emprendedor/opciones/perfil', { waitUntil: 'domcontentloaded' })
-    await expect(page.getByText('Paso 1 de 3')).toBeVisible({ timeout: 20_000 })
-    await expect(page.getByRole('heading', { name: 'Tu nombre' })).toBeVisible()
-    await page.getByRole('button', { name: 'Continuar' }).click()
-    await expect(page.getByRole('heading', { name: 'Tu tienda' })).toBeVisible()
+    await expect(page).toHaveURL(/\/emprendedor\/apariencia\?tab=perfil/)
+    await expect(page.getByRole('heading', { name: 'Tienda', level: 1 })).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByText('Paso 1 de 4')).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByRole('heading', { name: 'Identidad del negocio' })).toBeVisible()
   })
 
   test('detalle pedido: despachar (Figma 37:1780) marca enviado y vuelve al listado', async ({ page }) => {
