@@ -15,9 +15,9 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Aprobación / rechazo de solicitudes de promoción (oferta).
@@ -74,7 +74,7 @@ public class SolicitudOfertaHandler {
         ResponseEntity<ResponseDTO> denied = solicitudAdminGuard.denyIfNotAdmin();
         if (denied != null) return denied;
         // El aviso al vendedor sale después del commit, sin la fila bloqueada.
-        List<Runnable> avisos = new ArrayList<>(1);
+        AtomicReference<Runnable> aviso = new AtomicReference<>(() -> { });
         ResponseEntity<ResponseDTO> respuesta = transaccion.execute(tx -> {
             SolicitudAprobacion sol = solicitudLookupHelper.bloquearPorTipo(id, "OFERTA");
             if (sol == null) return ResponseEntity.status(404).body(ResponseDTO.error("Solicitud no encontrada"));
@@ -102,18 +102,18 @@ public class SolicitudOfertaHandler {
             if (sol.getEmpresa() != null && producto != null) {
                 Long empresaId = sol.getEmpresa().getId();
                 String nombre = producto.getNombreProducto();
-                avisos.add(() -> moderacionAvisoService.avisarAprobado(empresaId, "Tu promoción", nombre));
+                aviso.set(() -> moderacionAvisoService.avisarAprobado(empresaId, "Tu promoción", nombre));
             }
             return ResponseEntity.ok(ResponseDTO.success("Promoción aprobada y aplicada", null));
         });
-        avisos.forEach(Runnable::run);
+        aviso.get().run();
         return respuesta;
     }
 
     public ResponseEntity<ResponseDTO> rechazarOferta(Long id, Map<String, String> body) {
         ResponseEntity<ResponseDTO> denied = solicitudAdminGuard.denyIfNotAdmin();
         if (denied != null) return denied;
-        List<Runnable> avisos = new ArrayList<>(1);
+        AtomicReference<Runnable> aviso = new AtomicReference<>(() -> { });
         ResponseEntity<ResponseDTO> respuesta = transaccion.execute(tx -> {
             SolicitudAprobacion sol = solicitudLookupHelper.bloquearPorTipo(id, "OFERTA");
             if (sol == null) return ResponseEntity.status(404).body(ResponseDTO.error("Solicitud no encontrada"));
@@ -130,11 +130,11 @@ public class SolicitudOfertaHandler {
                 Long empresaId = sol.getEmpresa().getId();
                 String nombre = producto.getNombreProducto();
                 String comentario = sol.getComentarioRevisor();
-                avisos.add(() -> moderacionAvisoService.avisarRechazado(empresaId, "Tu promoción", nombre, comentario));
+                aviso.set(() -> moderacionAvisoService.avisarRechazado(empresaId, "Tu promoción", nombre, comentario));
             }
             return ResponseEntity.ok(ResponseDTO.success("Solicitud rechazada", null));
         });
-        avisos.forEach(Runnable::run);
+        aviso.get().run();
         return respuesta;
     }
 }
