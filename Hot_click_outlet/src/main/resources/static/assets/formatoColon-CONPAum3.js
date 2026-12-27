@@ -1,0 +1,1 @@
+import{or as e}from"./arranque-D3r3EUTo.js";function t(t){return e(Math.round(t??0))}export{t};
