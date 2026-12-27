@@ -193,15 +193,12 @@ function Editor({ fondoInicial, negocio, claveCache, sinNombre }: { fondoInicial
   const cambiarFondo = (parte: Partial<AparienciaTienda>) =>
     setFondo((prev) => ({ ...prev, ...parte, ...(parte.fondoUrl === undefined ? {} : { fondoRechazado: undefined }) }))
 
-  const empresaVista = useEmpresaVista(negocio, perfil, perfilGuardado, logoElegido?.vista ?? logoGuardado)
+  // El nombre se edita en «Datos del negocio»: aquí siempre se muestra el que trae el negocio (se actualiza tras guardar allá).
+  const nombreVista = sinNombre ? negocio.perfil.nombre : perfil.nombre
+  const perfilVista = useMemo(() => ({ ...perfil, nombre: nombreVista }), [perfil, nombreVista])
+  const guardadoVista = useMemo(() => ({ ...perfilGuardado, nombre: sinNombre ? negocio.perfil.nombre : perfilGuardado.nombre }), [perfilGuardado, sinNombre, negocio.perfil.nombre])
+  const empresaVista = useEmpresaVista(negocio, perfilVista, guardadoVista, logoElegido?.vista ?? logoGuardado)
   const productosVista = useProductosVista(negocio.catalogo)
-  // Si el nombre se guardó en «Datos del negocio» (esta pantalla no lo edita), se pone al día sin tocar lo demás.
-  const nombreNegocio = negocio.perfil.nombre
-  useEffect(() => {
-    if (!sinNombre) return
-    setPerfil((p) => (p.nombre === nombreNegocio ? p : { ...p, nombre: nombreNegocio }))
-    setPerfilGuardado((p) => (p.nombre === nombreNegocio ? p : { ...p, nombre: nombreNegocio }))
-  }, [sinNombre, nombreNegocio])
   const estado = !nombreOk ? 'nombreRequerido' : !coloresOk ? 'coloresInvalidos' : hayCambios ? 'sinGuardar' : 'alDia'
 
   return (
@@ -222,7 +219,7 @@ function Editor({ fondoInicial, negocio, claveCache, sinNombre }: { fondoInicial
               <SelectorEstiloTienda
                 valor={perfil.estilo}
                 onCambiar={(estilo) => setPerfil((p) => ({ ...p, estilo }))}
-                nombreNegocio={perfil.nombre}
+                nombreNegocio={nombreVista}
                 categoria={negocio.resto.categoriaNegocio ?? ''}
                 titulo={t('aparienciaTienda.patron.titulo')}
                 ayuda={t('aparienciaTienda.patron.ayuda')}
