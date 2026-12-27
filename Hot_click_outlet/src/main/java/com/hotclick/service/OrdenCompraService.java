@@ -3,9 +3,11 @@ package com.hotclick.service;
 import com.hotclick.dto.OrdenCompraDTO;
 import com.hotclick.dto.OrdenCompraRespuestaDTO;
 import com.hotclick.exception.RecursoNoEncontradoException;
+import com.hotclick.exception.TenantAccessDeniedException;
 import com.hotclick.model.OrdenCompra;
 import com.hotclick.model.OrdenCompraItem;
 import com.hotclick.model.Producto;
+import com.hotclick.model.Proveedor;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.OrdenCompraRepository;
 import com.hotclick.repository.ProductoRepository;
@@ -28,6 +30,11 @@ import java.util.stream.Collectors;
 @Service
 public class OrdenCompraService {
 
+    // Mismo texto para lo ajeno y lo inexistente: la respuesta no confirma que el id exista.
+    private static final String ORDEN_NO_ENCONTRADA = "Orden no encontrada";
+    private static final String PROVEEDOR_NO_ENCONTRADO = "Proveedor no encontrado";
+    private static final String PRODUCTO_NO_ENCONTRADO = "Producto no encontrado";
+
     @Autowired private OrdenCompraRepository ordenCompraRepository;
     @Autowired private ProveedorRepository proveedorRepository;
     @Autowired private ProductoRepository productoRepository;
@@ -40,9 +47,10 @@ public class OrdenCompraService {
         return ordenCompraRepository.findByEmpresaIdConDetalles(empresaId);
     }
 
+    /** La orden, solo si la sesión puede verla; la de otro negocio responde como inexistente. */
     public OrdenCompra buscarConDetalles(Long id) {
-        return ordenCompraRepository.findByIdConDetalles(id)
-            .orElseThrow(() -> new RecursoNoEncontradoException("Orden no encontrada"));
+        return exigirAcceso(ordenCompraRepository.findByIdConDetalles(id)
+            .orElseThrow(() -> new RecursoNoEncontradoException(ORDEN_NO_ENCONTRADA)));
     }
 
     /** Lista ya armada como DTO (la consulta trae items, producto, proveedor y usuario con JOIN FETCH). */
@@ -78,10 +86,11 @@ public class OrdenCompraService {
         empresaRepository.findById(empresaId).ifPresent(orden::setEmpresa);
         usuarioRepository.findById(userId).ifPresent(orden::setUsuario);
         if (dto.getProveedorId() != null) {
-            proveedorRepository.findById(dto.getProveedorId()).ifPresent(orden::setProveedor);
+            orden.setProveedor(proveedorRepository.findByIdAndEmpresa_Id(dto.getProveedorId(), empresaId)
+                .orElseThrow(() -> new RecursoNoEncontradoException(PROVEEDOR_NO_ENCONTRADO)));
         }
         if (dto.getNotas() != null) orden.setNotas(dto.getNotas());
-        orden.setTotal(agregarItems(orden, dto.getItems()));
+        orden.setTotal(agregarItems(orden, dto.getItems(), empresaId));
         OrdenCompra saved = ordenCompraRepository.save(orden);
         Hibernate.initialize(saved.getItems());
         return saved;
@@ -90,10 +99,10 @@ public class OrdenCompraService {
     @Transactional
     public OrdenCompra recibir(Long id, List<Map<String, Object>> itemsBody, String correo) {
         OrdenCompra orden = buscarConDetalles(id);
-        companyScope.assertCanAccessNullable(orden.getEmpresa() != null ? orden.getEmpresa().getId() : null);
         if ("RECIBIDA".equals(orden.getEstado()) || "CANCELADA".equals(orden.getEstado())) {
             throw new IllegalStateException("La orden ya está " + orden.getEstado().toLowerCase(Locale.ROOT));
         }
+        exigirMismoNegocio(orden);
         aplicarRecepcion(orden, itemsBody, correo);
         boolean todoRecibido = orden.getItems().stream()
             .allMatch(i -> i.getCantidadRecibida() >= i.getCantidad());
@@ -104,9 +113,8 @@ public class OrdenCompraService {
 
     @Transactional
     public OrdenCompra cancelar(Long id) {
-        OrdenCompra orden = ordenCompraRepository.findById(id)
-            .orElseThrow(() -> new RecursoNoEncontradoException("Orden no encontrada"));
-        companyScope.assertCanAccessNullable(orden.getEmpresa() != null ? orden.getEmpresa().getId() : null);
+        OrdenCompra orden = exigirAcceso(ordenCompraRepository.findById(id)
+            .orElseThrow(() -> new RecursoNoEncontradoException(ORDEN_NO_ENCONTRADA)));
         if ("RECIBIDA".equals(orden.getEstado())) {
             throw new IllegalStateException("No se puede cancelar una orden ya recibida");
         }
@@ -114,11 +122,37 @@ public class OrdenCompraService {
         return ordenCompraRepository.save(orden);
     }
 
-    private int agregarItems(OrdenCompra orden, List<OrdenCompraDTO.Item> items) {
+    private OrdenCompra exigirAcceso(OrdenCompra orden) {
+        try {
+            companyScope.assertCanAccessNullable(orden.getEmpresa() != null ? orden.getEmpresa().getId() : null);
+        } catch (TenantAccessDeniedException e) {
+            throw new RecursoNoEncontradoException(ORDEN_NO_ENCONTRADA);
+        }
+        return orden;
+    }
+
+    /**
+     * Antes de mover stock: proveedor y productos deben ser del negocio de la orden, también si la recibe el
+     * ADMIN. Una orden sin negocio solo la alcanza el ADMIN y sigue como antes.
+     */
+    private void exigirMismoNegocio(OrdenCompra orden) {
+        if (orden.getEmpresa() == null) return;
+        Long empresaId = orden.getEmpresa().getId();
+        Proveedor proveedor = orden.getProveedor();
+        if (proveedor != null
+                && (proveedor.getEmpresa() == null || !empresaId.equals(proveedor.getEmpresa().getId()))) {
+            throw new RecursoNoEncontradoException(PROVEEDOR_NO_ENCONTRADO);
+        }
+        if (orden.getItems().stream().anyMatch(i -> !empresaId.equals(i.getProducto().getEmpresaId()))) {
+            throw new RecursoNoEncontradoException(PRODUCTO_NO_ENCONTRADO);
+        }
+    }
+
+    private int agregarItems(OrdenCompra orden, List<OrdenCompraDTO.Item> items, Long empresaId) {
         int total = 0;
         for (OrdenCompraDTO.Item itemDto : items) {
-            Producto producto = productoRepository.findById(itemDto.getProductoId())
-                .orElseThrow(() -> new RecursoNoEncontradoException("Producto", itemDto.getProductoId()));
+            Producto producto = productoRepository.findByIdAndEmpresaId(itemDto.getProductoId(), empresaId)
+                .orElseThrow(() -> new RecursoNoEncontradoException(PRODUCTO_NO_ENCONTRADO));
             int cant = itemDto.getCantidad() != null ? itemDto.getCantidad() : 1;
             int precio = itemDto.getPrecioUnitario() != null ? itemDto.getPrecioUnitario() : 0;
             OrdenCompraItem item = new OrdenCompraItem();
