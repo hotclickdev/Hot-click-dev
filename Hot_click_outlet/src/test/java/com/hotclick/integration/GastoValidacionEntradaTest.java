@@ -174,6 +174,24 @@ class GastoValidacionEntradaTest extends BaseIntegrationTest {
             });
     }
 
+    @Test
+    @DisplayName("Espacios Unicode en los extremos del comprobante: se guarda lo mismo que valida el validador")
+    void comprobanteConEspaciosUnicode_seGuardaRecortado() throws Exception {
+        mockMvc.perform(put("/api/gastos/" + existente.getId()).header("Authorization", token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"comprobanteUrl\":\"\\u2003https://archivos.example/u.pdf\\u3000\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.comprobanteUrl").value("https://archivos.example/u.pdf"));
+        assertThat(gastoRepository.findById(existente.getId())).get()
+            .extracting(Gasto::getComprobanteUrl).isEqualTo("https://archivos.example/u.pdf");
+
+        // Solo espacios Unicode es lo mismo que vacío: quita el comprobante.
+        mockMvc.perform(put("/api/gastos/" + existente.getId()).header("Authorization", token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"comprobanteUrl\":\"\\u2003\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.comprobanteUrl").doesNotExist());
+    }
+
     // ── Tamaños y concepto ────────────────────────────────────────────────────
 
     @Test

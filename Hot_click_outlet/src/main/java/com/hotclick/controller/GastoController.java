@@ -12,6 +12,7 @@ import com.hotclick.repository.GastoRepository;
 import com.hotclick.repository.UsuarioRepository;
 import com.hotclick.security.CompanyScope;
 import com.hotclick.security.JwtUtil;
+import com.hotclick.security.TenantContext;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
@@ -110,19 +111,21 @@ public class GastoController {
      */
     private Gasto delNegocio(Optional<Gasto> encontrado) {
         Gasto g = encontrado.orElseThrow(() -> new RecursoNoEncontradoException(GASTO_NO_ENCONTRADO));
+        Long duenoId = g.getEmpresa() != null ? g.getEmpresa().getId() : null;
         try {
-            companyScope.assertCanAccessNullable(g.getEmpresa() != null ? g.getEmpresa().getId() : null);
+            companyScope.assertCanAccessNullable(duenoId);
         } catch (TenantAccessDeniedException e) {
-            log.warn("Gasto de otro negocio: acceso rechazado");
+            log.warn("Gasto de otro negocio: acceso rechazado (gasto={}, negocioDueno={}, negocioSesion={})",
+                g.getId(), duenoId, TenantContext.get());
             throw new RecursoNoEncontradoException(GASTO_NO_ENCONTRADO);
         }
         return g;
     }
 
-    /** Texto recortado; vacío se guarda como null. */
+    /** Texto recortado; vacío se guarda como null. strip() y no trim(): recorta lo mismo que {@code HttpsUrlValidator}. */
     private static String textoOpcional(String texto) {
         if (texto == null) return null;
-        String limpio = texto.trim();
+        String limpio = texto.strip();
         return limpio.isEmpty() ? null : limpio;
     }
 }
