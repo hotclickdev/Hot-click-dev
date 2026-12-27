@@ -1816,7 +1816,6 @@
       "compras": "Compras",
       "proveedores": "Proveedores",
       "cajaRegistradora": "Caja registradora",
-      "cuadreCaja": "Cuadre de caja",
       "historialVentas": "Historial ventas",
       "ofertas": "Ofertas",
       "promociones": "Promociones",
@@ -3916,7 +3915,6 @@
       "stepQr": "Esperando pago",
       "stepRecibo": "Venta lista",
       "panel": "Panel",
-      "cuadre": "Cuadre",
       "historial": "Historial",
       "reportar": "Reportar"
     },
@@ -4201,11 +4199,6 @@
       "faltante": "(faltante)",
       "exacto": "(exacto)",
       "noHayTurno": "No hay turno activo",
-      "abriDesdePos": "Abrí el turno desde el POS antes de hacer el cuadre",
-      "irAlPos": "Ir al POS",
-      "abrirTurnoHint": "abrir turno",
-      "title": "Cuadre de caja",
-      "pasoCierre": "Paso 3 de 3 — Cerrá el turno y contá el efectivo final",
       "efectivoCobrado": "Efectivo cobrado",
       "sinpe": "SINPE",
       "tarjeta": "Tarjeta",
@@ -4224,7 +4217,10 @@
       "contaPrimero": "Contá el efectivo primero",
       "sinEfectivo": "No hay efectivo en caja (cerrar con ₡0)",
       "cerrarTurno": "Cerrar turno",
-      "cerrando": "Cerrando…"
+      "cerrando": "Cerrando…",
+      "efectivoEsperado": "Efectivo esperado",
+      "confirmarCierre": "Confirmar cierre",
+      "listo": "Listo"
     },
     "historial": {
       "title": "Historial POS",
