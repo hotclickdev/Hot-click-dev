@@ -21,6 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.nio.ByteBuffer;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Optional;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.time.Duration;
@@ -49,8 +51,11 @@ public class WebAuthnService {
     private final RetosPendientes<PublicKeyCredentialCreationOptions> pendingRegistrations   = new RetosPendientes<>(TTL_RETO, MAX_RETOS);
     private final RetosPendientes<AssertionRequest>                   pendingAuthentications = new RetosPendientes<>(TTL_RETO, MAX_RETOS);
 
-    /** Llave solo de este proceso para derivar el id de llave de relleno (ver {@link #opcionesDeRelleno}). */
-    private final byte[] llaveDeRelleno = new byte[32];
+    /** Etiqueta fija de la subclave de relleno derivada de jwt.secret (no cambiar: cambiaría el relleno de todas las cuentas). */
+    static final String ETIQUETA_RELLENO = "hotclick/webauthn/llave-de-relleno/v1";
+
+    /** Subclave HMAC para derivar las llaves de relleno (ver {@link #opcionesDeRelleno}); nunca el secreto JWT en crudo. */
+    private final byte[] llaveDeRelleno;
 
     public WebAuthnService(
             HotClickCredentialRepository credentialRepo,
@@ -58,12 +63,13 @@ public class WebAuthnService {
             UsuarioRepository usuarioRepo,
             ObjectMapper mapper,
             @Value("${webauthn.rp-id:hotclick.lat}") String rpId,
-            @Value("${webauthn.rp-name:HotClick}") String rpName) {
+            @Value("${webauthn.rp-name:HotClick}") String rpName,
+            @Value("${jwt.secret:}") String jwtSecret) {
 
         this.credRepo    = credRepo;
         this.usuarioRepo = usuarioRepo;
         this.mapper      = mapper;
-        new SecureRandom().nextBytes(llaveDeRelleno);
+        this.llaveDeRelleno = subclaveDeRelleno(jwtSecret);
 
         this.rp = RelyingParty.builder()
             .identity(RelyingPartyIdentity.builder().id(rpId).name(rpName).build())
@@ -149,26 +155,70 @@ public class WebAuthnService {
     }
 
     /**
-     * Opciones con una llave inventada, para la cuenta que no existe o no tiene llaves: mismo formato que las
-     * reales y un reto nuevo. El id sale de una llave secreta de este proceso y del correo, así que es estable entre
-     * llamadas (uno real tampoco cambia) y no se puede calcular de afuera. No se guarda nada: el finish da 401.
+     * Opciones con llaves inventadas, para la cuenta que no existe o no tiene llaves: mismo formato que las reales
+     * y un reto nuevo. Cuántas son (1 o 2) y el largo de cada id (16 a 64 bytes) salen del correo y de una subclave
+     * de jwt.secret, así que son estables entre llamadas, entre instancias y entre reinicios (una cuenta real tampoco
+     * cambia) y no se pueden calcular de afuera. No se guarda nada: el finish da 401.
+     *
+     * Límite conocido: no es indistinguible del todo. Los ids reales se concentran en pocos largos y una cuenta con
+     * 3 o más llaves reales no tiene equivalente; el relleno solo quita las señales fáciles (error distinto, lista
+     * vacía, cantidad o largo fijos).
      */
     private AssertionRequest opcionesDeRelleno(String clave) {
         var plantilla = rp.startAssertion(StartAssertionOptions.builder()
             .userVerification(UserVerificationRequirement.PREFERRED)
             .build());
-        var llaveFalsa = PublicKeyCredentialDescriptor.builder().id(idDeRelleno(clave)).build();
+        int cantidad = 1 + (derivar(clave, "cantidad", 1)[0] & 1);
+        List<PublicKeyCredentialDescriptor> llavesFalsas = new ArrayList<>(cantidad);
+        for (int i = 0; i < cantidad; i++) {
+            int largo = LARGO_MIN_ID + (derivar(clave, "largo" + i, 1)[0] & 0xFF) % (LARGO_MAX_ID - LARGO_MIN_ID + 1);
+            llavesFalsas.add(PublicKeyCredentialDescriptor.builder()
+                .id(new ByteArray(derivar(clave, "id" + i, largo))).build());
+        }
         var opciones = plantilla.getPublicKeyCredentialRequestOptions().toBuilder()
-            .allowCredentials(List.of(llaveFalsa))
+            .allowCredentials(llavesFalsas)
             .build();
         return plantilla.toBuilder().publicKeyCredentialRequestOptions(opciones).build();
     }
 
-    private ByteArray idDeRelleno(String clave) {
+    static final int LARGO_MIN_ID = 16;
+    static final int LARGO_MAX_ID = 64;
+
+    /** Subclave = HMAC-SHA256(jwt.secret, etiqueta fija). Sin jwt.secret (no debería pasar) cae a una llave al azar de este proceso. */
+    private static byte[] subclaveDeRelleno(String jwtSecret) {
+        if (jwtSecret == null || jwtSecret.isBlank()) {
+            log.warn("[webauthn] jwt.secret vacío: el relleno de login/start cambiará con cada reinicio");
+            byte[] aleatoria = new byte[32];
+            new SecureRandom().nextBytes(aleatoria);
+            return aleatoria;
+        }
+        return hmac(jwtSecret.getBytes(StandardCharsets.UTF_8), ETIQUETA_RELLENO.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** {@code largo} bytes estables para (correo, propósito): HMAC con contador, al estilo HKDF-expand. */
+    private byte[] derivar(String clave, String proposito, int largo) {
+        byte[] base = (clave + '\0' + proposito + '\0').getBytes(StandardCharsets.UTF_8);
+        byte[] salida = new byte[largo];
+        byte[] bloque = new byte[0];
+        int pos = 0;
+        for (byte contador = 1; pos < largo; contador++) {
+            byte[] entrada = new byte[bloque.length + base.length + 1];
+            System.arraycopy(bloque, 0, entrada, 0, bloque.length);
+            System.arraycopy(base, 0, entrada, bloque.length, base.length);
+            entrada[entrada.length - 1] = contador;
+            bloque = hmac(llaveDeRelleno, entrada);
+            int n = Math.min(bloque.length, largo - pos);
+            System.arraycopy(bloque, 0, salida, pos, n);
+            pos += n;
+        }
+        return salida;
+    }
+
+    private static byte[] hmac(byte[] llave, byte[] datos) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
-            mac.init(new SecretKeySpec(llaveDeRelleno, "HmacSHA256"));
-            return new ByteArray(mac.doFinal(clave.getBytes(StandardCharsets.UTF_8)));
+            mac.init(new SecretKeySpec(llave, "HmacSHA256"));
+            return mac.doFinal(datos);
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException(e);
         }
@@ -186,12 +236,16 @@ public class WebAuthnService {
         return correo == null ? null : correo.trim().toLowerCase(Locale.ROOT);
     }
 
+    /**
+     * Verifica la aserción contra el reto pendiente. Devuelve el correo de la cuenta dueña de la llave que firmó
+     * (el que sale de la verificación, no el que mandó el cliente) o vacío si no hay reto o la verificación falla.
+     */
     @Transactional
-    public boolean finishAuthentication(String email, String responseJson)
+    public Optional<String> finishAuthentication(String email, String responseJson)
             throws IOException, AssertionFailedException {
 
         var pending = pendingAuthentications.sacar(claveCorreo(email));
-        if (pending == null) return false;
+        if (pending == null) return Optional.empty();
 
         var response = PublicKeyCredential.parseAssertionResponseJson(responseJson);
         var result   = rp.finishAssertion(FinishAssertionOptions.builder()
@@ -199,7 +253,7 @@ public class WebAuthnService {
             .response(response)
             .build());
 
-        if (!result.isSuccess()) return false;
+        if (!result.isSuccess()) return Optional.empty();
 
         // Actualizar sign_count anti-replay
         credRepo.findByCredentialId(result.getCredential().getCredentialId().getBase64Url())
@@ -209,7 +263,7 @@ public class WebAuthnService {
                 credRepo.save(c);
             });
 
-        return true;
+        return Optional.ofNullable(result.getUsername());
     }
 
     public boolean tieneCredenciales(String email) {

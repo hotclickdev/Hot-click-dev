@@ -34,10 +34,16 @@ class WebAuthnLoginStartIntegrationTest extends BaseIntegrationTest {
     }
 
     private MockHttpServletResponse start(Object email) throws Exception {
+        return startDesde(null, email);
+    }
+
+    /** {@code ip} null: la de la prueba (loopback). Otra: llega como X-Forwarded-For, que el resolvedor acepta del proxy local. */
+    private MockHttpServletResponse startDesde(String ip, Object email) throws Exception {
         Map<String, Object> cuerpo = new java.util.HashMap<>();
         cuerpo.put("email", email);
-        return mockMvc.perform(post(RUTA).contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(cuerpo)))
-            .andReturn().getResponse();
+        var req = post(RUTA).contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(cuerpo));
+        if (ip != null) req.header("X-Forwarded-For", ip);
+        return mockMvc.perform(req).andReturn().getResponse();
     }
 
     private void darleUnaLlave(com.hotclick.model.Usuario u) {
@@ -73,7 +79,7 @@ class WebAuthnLoginStartIntegrationTest extends BaseIntegrationTest {
             assertThat(campos(cuerpo)).containsExactly("options");
             JsonNode opciones = mapper.readTree(cuerpo.get("options").asText()).get("publicKey");
             assertThat(campos(opciones)).isEqualTo(campos(real));
-            assertThat(opciones.get("allowCredentials")).hasSize(1);
+            assertThat(opciones.get("allowCredentials").size()).isBetween(1, 2);
         }
     }
 
@@ -108,6 +114,28 @@ class WebAuthnLoginStartIntegrationTest extends BaseIntegrationTest {
         assertThat(r.getStatus()).isEqualTo(429);
         assertThat(r.getContentAsString(java.nio.charset.StandardCharsets.UTF_8)).isEqualTo(
             "{\"error\":\"Demasiados intentos. Esperá un momento antes de volver a intentar.\"}");
+    }
+
+    @Test
+    @DisplayName("el 429 de un tercero con el correo de la dueña no lo hereda la dueña desde otra IP")
+    void otraIpNoHeredaElBloqueo() throws Exception {
+        for (int i = 0; i < 5; i++) assertThat(startDesde("203.0.113.9", "admin@hotclick.cr").getStatus()).isEqualTo(200);
+        assertThat(startDesde("203.0.113.9", "admin@hotclick.cr").getStatus()).isEqualTo(429);
+
+        assertThat(startDesde("198.51.100.7", "admin@hotclick.cr").getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    @DisplayName("tope global por correo: repartido en 10 IPs (5 cada una) el pedido 51 recibe 429 desde una IP nueva; otro correo pasa")
+    void topeGlobalPorCorreo() throws Exception {
+        for (int n = 0; n < 10; n++) {
+            for (int i = 0; i < 5; i++) {
+                assertThat(startDesde("203.0.113." + n, "admin@hotclick.cr").getStatus()).isEqualTo(200);
+            }
+        }
+
+        assertThat(startDesde("192.0.2.1", "admin@hotclick.cr").getStatus()).isEqualTo(429);
+        assertThat(startDesde("192.0.2.1", "otro@hotclick.cr").getStatus()).isEqualTo(200);
     }
 
     @Test
