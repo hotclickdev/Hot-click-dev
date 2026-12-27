@@ -223,4 +223,14 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
         """)
     int consumirCodigoTotp(@Param("id") Long id, @Param("code") String code,
                            @Param("usedAt") LocalDateTime usedAt, @Param("limite") LocalDateTime limite);
+
+    /**
+     * Gasta un código de recuperación ya reconocido: guarda la lista sin él solo si la fila sigue con la lista que se
+     * leyó. 1 si esta petición la cambió; 0 si otra se adelantó (el mismo código ya se gastó). La condición va en el
+     * UPDATE para que dos peticiones simultáneas se ordenen por el bloqueo de la fila.
+     */
+    @Modifying
+    @Transactional
+    @Query("UPDATE Usuario u SET u.recoveryCodes = :nuevo WHERE u.id = :id AND u.recoveryCodes = :previo")
+    int consumirCodigoRecuperacion(@Param("id") Long id, @Param("previo") String previo, @Param("nuevo") String nuevo);
 }

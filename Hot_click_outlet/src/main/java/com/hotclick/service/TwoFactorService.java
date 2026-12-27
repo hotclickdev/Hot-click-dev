@@ -157,6 +157,25 @@ public class TwoFactorService {
         return codes;
     }
 
+    /**
+     * Spends a recovery code the caller already matched: stores {@code restantes} (the list without it) with a single
+     * conditional UPDATE that only applies while the row still holds the list the caller read, never by saving the
+     * loaded entity. Of several simultaneous requests with the same code, only the one that changes the row gets true.
+     */
+    @Transactional
+    public boolean consumeRecoveryCode(Usuario usuario, List<String> restantes) {
+        String previo = usuario.getRecoveryCodes();
+        if (previo == null) return false;
+        String nuevo = codesToJson(restantes);
+        if (usuarioRepository.consumirCodigoRecuperacion(usuario.getId(), previo, nuevo) != 1) {
+            log.warn("[2FA] recovery code already spent or list changed for userId={}", usuario.getId());
+            return false;
+        }
+        // Keeps the caller's copy in step: saving it later must not bring the spent code back.
+        usuario.setRecoveryCodes(nuevo);
+        return true;
+    }
+
     /** Serializes a list of hashed codes to a JSON array string for DB storage. */
     public String codesToJson(List<String> hashedCodes) {
         return "[" + hashedCodes.stream()
