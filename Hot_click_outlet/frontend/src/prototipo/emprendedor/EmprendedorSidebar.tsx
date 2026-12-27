@@ -41,7 +41,7 @@ function gruposNav(
       { to: `${RUTA_EMPRENDEDOR}/apariencia`, etiqueta: 'Tienda', Icono: BuildingStorefrontIcon, activoEn: [`${RUTA_EMPRENDEDOR}/tienda`] },
       {
         to: `${RUTA_EMPRENDEDOR}/recoleccion`,
-        etiqueta: 'Recolección',
+        etiqueta: 'HotClick lo lleva',
         Icono: TruckIcon,
       },
       {
