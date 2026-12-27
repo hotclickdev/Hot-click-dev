@@ -4,7 +4,7 @@ import useAsesorStore from './asesorStore'
 import { RUTAS_ASESOR, cuotaAgotada } from './asesorApi'
 
 vi.mock('@/services/api', () => ({ default: { get: vi.fn() } }))
-vi.mock('@/store/authStore', () => ({ default: { getState: () => ({ token: 'token-de-prueba' }) } }))
+vi.mock('@/store/authStore', () => ({ default: { getState: () => ({ token: 'demo' }) } }))
 
 const get = vi.mocked(api.get)
 const pedir = vi.fn()
@@ -51,7 +51,7 @@ describe('asesorStore', () => {
     const [url, opciones] = pedir.mock.calls[0] as [string, RequestInit]
     expect(url).toBe(`/api${RUTAS_ASESOR.chat}`)
     expect(opciones.body).toBe('{"message":"¿Qué se agota?"}')
-    expect((opciones.headers as Record<string, string>).Authorization).toBe('Bearer token-de-prueba')
+    expect((opciones.headers as Record<string, string>).Authorization).toBe('Bearer demo')
   })
 
   it('un rechazo por tema queda marcado y no cuenta como fallo', async () => {
