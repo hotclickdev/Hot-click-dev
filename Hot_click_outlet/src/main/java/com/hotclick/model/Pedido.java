@@ -106,6 +106,16 @@ public class Pedido extends BaseEntity {
     @Column(name = "notas")
     private String notas;
 
+    /** Receptor de la factura electrónica capturado en la caja (null si no se pidió). Dato personal: nunca se serializa ni se registra. */
+    @JsonIgnore @Column(name = "receptor_factura_tipo", length = 2)
+    private String receptorFacturaTipo;
+    @JsonIgnore @Column(name = "receptor_factura_identificacion", length = 20)
+    private String receptorFacturaIdentificacion;
+    @JsonIgnore @Column(name = "receptor_factura_nombre", length = 100)
+    private String receptorFacturaNombre;
+    @JsonIgnore @Column(name = "receptor_factura_correo", length = 160)
+    private String receptorFacturaCorreo;
+
     @Column(name = "factura_generada")
     private Boolean facturaGenerada = false;
 
@@ -303,6 +313,18 @@ public class Pedido extends BaseEntity {
 
     public String getMetodoEnvio() { return metodoEnvio; }
     public void setMetodoEnvio(String metodoEnvio) { this.metodoEnvio = metodoEnvio; }
+
+    public String getReceptorFacturaTipo() { return receptorFacturaTipo; }
+    public String getReceptorFacturaIdentificacion() { return receptorFacturaIdentificacion; }
+    public String getReceptorFacturaNombre() { return receptorFacturaNombre; }
+    public String getReceptorFacturaCorreo() { return receptorFacturaCorreo; }
+    public void setReceptorFactura(String tipo, String identificacion, String nombre, String correo) {
+        this.receptorFacturaTipo = tipo;
+        this.receptorFacturaIdentificacion = identificacion;
+        this.receptorFacturaNombre = nombre;
+        this.receptorFacturaCorreo = correo;
+    }
+    public boolean tieneReceptorFactura() { return receptorFacturaIdentificacion != null && receptorFacturaTipo != null; }
 
     public String getNotas() { return notas; }
     public void setNotas(String notas) { this.notas = notas; }

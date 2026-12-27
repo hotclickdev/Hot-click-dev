@@ -49,17 +49,19 @@ public class TurnoCajaService {
     public TurnoCaja abrirTurno(Long usuarioId, Long empresaId, Integer montoInicial) {
         // F2-03: defensa en el servicio (no solo en el controlador): fondo entre 0 y el tope.
         montoInicial = com.hotclick.service.pos.PosEntradas.montoInicial(montoInicial);
+        // Orden de bloqueo: primero la fila del negocio y DESPUÉS la comprobación del turno del usuario, para que
+        // dos aperturas simultáneas del mismo usuario se serialicen y la segunda vea el turno de la primera.
+        Empresa empresa = empresaRepository.findByIdForUpdate(empresaId)
+            .orElseThrow(() -> new RecursoNoEncontradoException("Empresa", empresaId));
         Optional<TurnoCaja> turnoExistente = turnoCajaRepository.findByUsuario_IdAndEstado(usuarioId, "ABIERTO");
         if (turnoExistente.isPresent()) {
-            throw new IllegalStateException("Ya tienes un turno abierto. Cerralo antes de abrir uno nuevo.");
+            // Idempotente: si ya tiene turno abierto se devuelve ese mismo (no se crea otro ni se cuenta contra el tope).
+            return turnoExistente.get();
         }
 
         Usuario usuario = usuarioRepository.findById(usuarioId)
             .orElseThrow(() -> new RecursoNoEncontradoException("Usuario", usuarioId));
         // H-36: una «caja» del plan es un turno ABIERTO a la vez en el negocio (1 / 2 / sin tope según max_cajas).
-        // La fila del negocio se bloquea para que dos aperturas simultáneas no pasen el tope a la vez.
-        Empresa empresa = empresaRepository.findByIdForUpdate(empresaId)
-            .orElseThrow(() -> new RecursoNoEncontradoException("Empresa", empresaId));
         long cajasAbiertas = turnoCajaRepository.countByEmpresa_IdAndEstado(empresaId, "ABIERTO");
         limitChecker.verificarLimite(empresaId, "cajas", cajasAbiertas);
 

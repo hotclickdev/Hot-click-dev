@@ -6,9 +6,10 @@ import TextoFlecha from '@/components/ui/TextoFlecha'
 import { METODOS, formatMontoPos, sugerirMontos, descomponer, type ItemCarritoPos, type PayloadCobroPos } from './posHelpers'
 import { razonCobroBloqueado } from './cobroPos'
 import { MetodoPagoIcon } from './posIcons'
-import FacturaElectronicaCheck from '@/components/facturacion/FacturaElectronicaCheck'
+import ComprobantePos from './ComprobantePos'
+import type { DatosComprobantePos } from './datosClientePos'
 
-export default function StepCobro({ total, impuesto = 0, cotizacionPendiente = false, cartItems, descuento, facturaElectronica = false, onFacturaElectronica, onBack, onConfirmar, loading }: {
+export default function StepCobro({ total, impuesto = 0, cotizacionPendiente = false, cartItems, descuento, comprobante, onComprobante, comprobanteListo = true, onBack, onConfirmar, loading }: {
   total: number
   /** IVA que suma el backend (factura en régimen simplificado). */
   impuesto?: number
@@ -16,8 +17,11 @@ export default function StepCobro({ total, impuesto = 0, cotizacionPendiente = f
   cotizacionPendiente?: boolean
   cartItems: ItemCarritoPos[]
   descuento: number
-  facturaElectronica?: boolean
-  onFacturaElectronica?: (valor: boolean) => void
+  /** Datos del cliente (consumidor final, con datos o factura electrónica). */
+  comprobante?: DatosComprobantePos
+  onComprobante?: (valor: DatosComprobantePos) => void
+  /** Faltan datos obligatorios de la factura: no se puede cobrar todavía. */
+  comprobanteListo?: boolean
   onBack: () => void
   onConfirmar: (payload: PayloadCobroPos) => void
   loading: boolean
@@ -32,9 +36,11 @@ export default function StepCobro({ total, impuesto = 0, cotizacionPendiente = f
   const recibidoNum = Number.parseInt(String(recibido).replace(/\D/g, '') || '0')
   const vuelto = metodo === 'EFECTIVO' && recibidoNum > total ? recibidoNum - total : 0
   const faltante = metodo === 'EFECTIVO' && recibidoNum > 0 && recibidoNum < total
-  const puedeConfirmar = !cotizacionPendiente && (metodo !== 'EFECTIVO' || (recibidoNum >= total && recibidoNum > 0))
+  const puedeConfirmar = !cotizacionPendiente && comprobanteListo && (metodo !== 'EFECTIVO' || (recibidoNum >= total && recibidoNum > 0))
   // H-47: el botón apagado dice por qué (antes quedaba gris sin explicación).
-  const razonBloqueo = razonCobroBloqueado({ metodo, total, recibidoNum, cotizacionPendiente })
+  const razonBloqueo = comprobanteListo
+    ? razonCobroBloqueado({ metodo, total, recibidoNum, cotizacionPendiente })
+    : 'comprobante'
 
   return (
     <div className="flex-1 overflow-y-auto">
@@ -42,9 +48,7 @@ export default function StepCobro({ total, impuesto = 0, cotizacionPendiente = f
         <CabeceraCobro onBack={onBack} />
         <LineasTicket items={cartItems} descuento={descuento} impuesto={impuesto} total={total} />
         {cotizacionPendiente && <p role="status" className="text-xs text-hc-muted">{t('pos.cobro.calculandoIva')}</p>}
-        {onFacturaElectronica && (
-          <FacturaElectronicaCheck marcado={facturaElectronica} onCambiar={onFacturaElectronica} contexto="pos" />
-        )}
+        {comprobante && onComprobante && <ComprobantePos valor={comprobante} onChange={onComprobante} />}
         <p className="text-xs font-medium text-hc-muted">{t('pos.cobro.metodoPago')}</p>
         <ChipsMetodo metodo={metodo} onChange={setMetodo} />
         {metodo === 'EFECTIVO' && (

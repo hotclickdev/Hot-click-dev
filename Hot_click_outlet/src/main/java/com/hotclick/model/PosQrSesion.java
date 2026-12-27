@@ -73,6 +73,16 @@ public class PosQrSesion {
     @Column(name = "fk_id_cliente")
     private Long clienteId;
 
+    /** Receptor de la factura electrónica capturado en la caja; pasa al pedido cuando el cliente paga. Dato personal. */
+    @Column(name = "receptor_factura_tipo", length = 2)
+    private String receptorFacturaTipo;
+    @Column(name = "receptor_factura_identificacion", length = 20)
+    private String receptorFacturaIdentificacion;
+    @Column(name = "receptor_factura_nombre", length = 100)
+    private String receptorFacturaNombre;
+    @Column(name = "receptor_factura_correo", length = 160)
+    private String receptorFacturaCorreo;
+
     @Column(name = "fk_id_bodega")
     private Long bodegaId;
 
@@ -143,6 +153,22 @@ public class PosQrSesion {
     public void setFechaPago(LocalDateTime fechaPago) { this.fechaPago = fechaPago; }
     public String getOnvoEventoId() { return onvoEventoId; }
     public void setOnvoEventoId(String onvoEventoId) { this.onvoEventoId = onvoEventoId; }
+
+    public String getReceptorFacturaTipo() { return receptorFacturaTipo; }
+    public String getReceptorFacturaIdentificacion() { return receptorFacturaIdentificacion; }
+    public String getReceptorFacturaNombre() { return receptorFacturaNombre; }
+    public String getReceptorFacturaCorreo() { return receptorFacturaCorreo; }
+    public void setReceptorFactura(String tipo, String identificacion, String nombre, String correo) {
+        this.receptorFacturaTipo = tipo;
+        this.receptorFacturaIdentificacion = identificacion;
+        this.receptorFacturaNombre = nombre;
+        this.receptorFacturaCorreo = correo;
+    }
+
+    /** Minimización (Ley 8968): los datos del receptor se borran al pagar (ya están en el pedido), expirar o cancelar. */
+    public void limpiarReceptorFactura() {
+        setReceptorFactura(null, null, null, null);
+    }
 
     public boolean isFacturaElectronica() { return facturaElectronica; }
     public void setFacturaElectronica(boolean v) { this.facturaElectronica = v; }

@@ -39,6 +39,13 @@ public class PosQrController {
     static final String MSG_SINPE_SOLO_WEBHOOK =
         "SINPE Móvil se confirma solo cuando ONVO acredita el pago; la confirmación manual está retirada.";
 
+    /** Mensajes fijos de la validación del receptor de la factura: el cajero necesita saber qué corregir. */
+    private static final java.util.Set<String> MSG_RECEPTOR = java.util.Set.of(
+        com.hotclick.service.pos.ReceptorFactura.MSG_TIPO,
+        com.hotclick.service.pos.ReceptorFactura.MSG_IDENTIFICACION,
+        com.hotclick.service.pos.ReceptorFactura.MSG_NOMBRE,
+        com.hotclick.service.pos.ReceptorFactura.MSG_CORREO);
+
     private static final java.util.Set<String> MSG_CREAR_PUBLICOS = java.util.Set.of(
         com.hotclick.service.pos.PosQrStockReserva.MSG_TOPE_PENDIENTES,
         com.hotclick.service.pos.PosQrSessionService.MSG_NO_APROBADO,
@@ -72,9 +79,12 @@ public class PosQrController {
                 return ResponseEntity.badRequest().body(ResponseDTO.error(MSG_SIN_TURNO_QR, com.hotclick.exception.TurnoCajaRequeridoException.datos()));
             }
 
-            return ResponseEntity.ok(ResponseDTO.success("QR generado",
-                posQrService.crearSesion(usuarioId, empresaId, turnoId, metodo, metodos, items, notas, clienteId, bodegaId,
-                    Boolean.TRUE.equals(body.get("facturaElectronica")))));
+            boolean factura = Boolean.TRUE.equals(body.get("facturaElectronica"));
+            var receptor = factura ? com.hotclick.service.pos.ReceptorFactura.desdeCuerpo(body.get("receptorFactura")) : null;
+            var sesion = receptor == null
+                ? posQrService.crearSesion(usuarioId, empresaId, turnoId, metodo, metodos, items, notas, clienteId, bodegaId, factura)
+                : posQrService.crearSesion(usuarioId, empresaId, turnoId, metodo, metodos, items, notas, clienteId, bodegaId, factura, receptor);
+            return ResponseEntity.ok(ResponseDTO.success("QR generado", sesion));
         } catch (Exception e) {
             log.error("[POS-QR] Error creando sesión: {}", e.getMessage(), e);
             return ResponseEntity.badRequest().body(ResponseDTO.error(mensajeCrear(e)));
@@ -248,6 +258,7 @@ public class PosQrController {
     /** Mensaje constante para el error al generar el QR (nunca el texto crudo de la excepción). */
     static String mensajeCrear(Exception e) {
         if (e instanceof com.hotclick.exception.StockInsuficienteException) return MSG_SIN_STOCK_QR;
+        if (e instanceof IllegalArgumentException && MSG_RECEPTOR.contains(e.getMessage())) return e.getMessage();
         if (e instanceof IllegalArgumentException) return MSG_DATOS_QR_INVALIDOS;
         String detalle = e.getMessage();
         for (String publico : MSG_CREAR_PUBLICOS) {
