@@ -118,9 +118,12 @@ public class BrandingController {
     }
 
     private void apply(Empresa e, Map<String, Object> b) {
-        if (b.containsKey("colorPrimario"))   e.setColorPrimario(str(b, "colorPrimario"));
-        if (b.containsKey("colorSecundario")) e.setColorSecundario(str(b, "colorSecundario"));
-        if (b.containsKey("colorAcento"))     e.setColorAcento(str(b, "colorAcento"));
+        for (String clave : com.hotclick.utils.ColorMarca.CLAVES) {
+            if (b.containsKey(clave)) com.hotclick.utils.ColorMarca.verificar(str(b, clave));
+        }
+        if (b.containsKey(com.hotclick.utils.ColorMarca.PRIMARIO))   e.setColorPrimario(str(b, com.hotclick.utils.ColorMarca.PRIMARIO));
+        if (b.containsKey(com.hotclick.utils.ColorMarca.SECUNDARIO)) e.setColorSecundario(str(b, com.hotclick.utils.ColorMarca.SECUNDARIO));
+        if (b.containsKey(com.hotclick.utils.ColorMarca.ACENTO))     e.setColorAcento(str(b, com.hotclick.utils.ColorMarca.ACENTO));
         if (b.containsKey("tagline"))         e.setTagline(str(b, "tagline"));
         if (b.containsKey("footerTexto"))     e.setFooterTexto(str(b, "footerTexto"));
         if (b.containsKey("fontFamilia"))     e.setFontFamilia(str(b, "fontFamilia"));
