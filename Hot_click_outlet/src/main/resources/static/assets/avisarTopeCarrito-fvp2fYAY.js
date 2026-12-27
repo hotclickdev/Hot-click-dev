@@ -1,1 +1,0 @@
-import{Kn as e}from"./arranque-CMfs0Yt4.js";function t(t,n){return t?!0:(n(e),!1)}export{t};
