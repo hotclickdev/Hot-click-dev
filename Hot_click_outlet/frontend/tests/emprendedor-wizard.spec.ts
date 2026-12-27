@@ -328,7 +328,7 @@ test.describe('Wizard conversacional Emprendedor', () => {
       localStorage.setItem('hc-mm-v1-welcome-done', '1')
     }, payloadAuth())
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/emprendedor/opciones/plan', { waitUntil: 'domcontentloaded' })
+    await page.goto('/emprendedor/dinero-y-plan?tab=plan', { waitUntil: 'domcontentloaded' })
     await expect(page.getByText('Paso 1 de 3')).toBeVisible({ timeout: 20_000 })
     await expect(page.getByRole('heading', { name: 'Elegí tu plan' })).toBeVisible()
   }

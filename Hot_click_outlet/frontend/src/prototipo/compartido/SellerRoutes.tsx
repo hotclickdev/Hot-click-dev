@@ -5,6 +5,7 @@ import { useSellerRuta } from './SellerPlanContext'
 import { rutasCajaRelativas } from '@/app/CajaShell'
 import { contenidoActivo, etiquetasActivo, importarProductosActivo } from '@/config/featureFlags'
 import { rutaTiendaConPestana } from '@/features/aparienciaTienda/tiendaPestanas'
+import RedirigirCuentaPlan from '@/features/cuentaPlan/RedirigirCuentaPlan'
 
 const MenuPage = lazy(() => import('./MenuPage'))
 const ProductosPage = lazy(() => import('./ProductosPage'))
@@ -17,7 +18,6 @@ const TiendaPublicaPage = lazy(() => import('./TiendaPublicaPage'))
 const OpcionesPage = lazy(() => import('./OpcionesPage'))
 const NotificacionesPage = lazy(() => import('./NotificacionesPage'))
 const TelegramVincularPage = lazy(() => import('./TelegramVincularPage'))
-const CobroPage = lazy(() => import('./CobroPage'))
 const AgregarMetodoCobroPage = lazy(() => import('./AgregarMetodoCobroPage'))
 const AyudaPage = lazy(() => import('./AyudaPage'))
 const ConsultasPage = lazy(() => import('./ConsultasPage'))
@@ -26,7 +26,7 @@ const CarritoPage = lazy(() => import('./CarritoPage'))
 const CompraOkPage = lazy(() => import('./CompraOkPage'))
 const BodegasPage = lazy(() => import('./BodegasPage'))
 const NuevaBodegaPage = lazy(() => import('./NuevaBodegaPage'))
-const CompararPlanesPage = lazy(() => import('./CompararPlanesPage'))
+const CuentaPlanSeller = lazy(() => import('./CuentaPlanSeller'))
 const PlanActualizadoPage = lazy(() => import('./PlanActualizadoPage'))
 const PedidosPage = lazy(() => import('./PedidosPage'))
 const PedidoDetallePage = lazy(() => import('./PedidoDetallePage'))
@@ -86,6 +86,9 @@ export default function SellerRoutes({ extra }: { extra?: ReactNode }) {
         {importarProductosActivo() && <Route path="productos/importar" element={page(ImportarProductosPage)} />}
         <Route path="*" element={<LazyPage><RutaNoEncontradaPage inicio={ruta()} ayuda={ruta('ayuda')} /></LazyPage>} />
       </Route>
+      {/* Rutas viejas «Mi dinero» y «Tu plan»: ahora son pestañas de «Mi dinero y plan» (correos y avisos siguen sirviendo). */}
+      <Route path="cobro" element={<RedirigirCuentaPlan base={ruta()} origen="cobro" />} />
+      <Route path="plan" element={<RedirigirCuentaPlan base={ruta()} origen="plan" />} />
       <Route path="login" element={<Navigate to="/login" replace />} />
       <Route path="registro" element={<Navigate to="/registro" replace />} />
       {rutasCajaRelativas()}
@@ -98,7 +101,7 @@ export default function SellerRoutes({ extra }: { extra?: ReactNode }) {
         <Route path="perfil" element={<Navigate to={rutaTiendaConPestana(ruta(), 'perfil')} replace />} />
         <Route path="notificaciones" element={page(NotificacionesPage)} />
         <Route path="telegram" element={page(TelegramVincularPage)} />
-        <Route path="cobro" element={page(CobroPage)} />
+        <Route path="dinero-y-plan" element={page(CuentaPlanSeller)} />
         <Route path="cobro/nuevo" element={page(AgregarMetodoCobroPage)} />
         <Route path="ayuda" element={page(AyudaPage)} />
         <Route path="consultas" element={page(ConsultasPage)} />
@@ -106,7 +109,6 @@ export default function SellerRoutes({ extra }: { extra?: ReactNode }) {
         <Route path="bodegas" element={page(BodegasPage)} />
         <Route path="bodegas/nueva" element={page(NuevaBodegaPage)} />
         <Route path="negocio" element={<Navigate to={rutaTiendaConPestana(ruta(), 'negocio')} replace />} />
-        <Route path="plan" element={page(CompararPlanesPage)} />
         <Route path="plan/actualizado" element={page(PlanActualizadoPage)} />
         <Route path="pedidos" element={page(PedidosPage)} />
         <Route path="pedidos/:id" element={page(PedidoDetallePage)} />

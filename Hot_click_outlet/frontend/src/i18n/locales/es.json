@@ -2341,6 +2341,7 @@
           "recoleccion": "HotClick lo lleva",
           "negocio": "Datos de tu negocio",
           "plan": "Tu plan",
+          "dinero-y-plan": "Mi dinero y plan",
           "equipo": "Mi equipo",
           "sucursales": "Mis sucursales",
           "cerrarSesion": "Cerrar sesión",
@@ -5869,6 +5870,18 @@
     "redesProducto": "Video del producto",
     "redesTienda": "Video de la tienda",
     "redesArchivo": "Video: {{titulo}}"
+  },
+  "cuentaPlan": {
+    "titulo": "Mi dinero y plan",
+    "subtitulo": "Dónde te llega el dinero, las facturas y tu plan, en un solo lugar",
+    "volver": "Volver",
+    "pestanas": {
+      "etiqueta": "Secciones de Mi dinero y plan",
+      "cobro": "Métodos de cobro",
+      "factura": "Factura a HotClick",
+      "pedidos": "Facturas de pedidos",
+      "plan": "Plan"
+    }
   },
   "aparienciaTienda": {
     "panel": {

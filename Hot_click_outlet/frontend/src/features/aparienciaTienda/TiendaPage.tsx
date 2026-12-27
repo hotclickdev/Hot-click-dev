@@ -1,7 +1,7 @@
-import { useRef, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
+import BarraPestanas from '@/components/ui/BarraPestanas'
 import { temasTiendaActivo } from '@/config/featureFlags'
 import { DatosNegocioPage } from '@/prototipo/compartido/DatosNegocioPage'
 import { PerfilPage } from '@/prototipo/compartido/PerfilPage'
@@ -24,24 +24,12 @@ export default function TiendaPage() {
   const cache = useQueryClient()
   const puedeSeg = usePuedeSegmento()
   const empresaSlug = useAuthStore((s) => s.empresaSlug)
-  const refs = useRef<Partial<Record<PestanaTienda, HTMLButtonElement | null>>>({})
 
   const disponibles = pestanasDisponibles({ negocio: puedeSeg('negocio'), apariencia: temasTiendaActivo() })
   const activa = pestanaInicial(params.get('tab'), disponibles)
 
   function elegir(p: PestanaTienda) {
     setParams({ tab: p }, { replace: true })
-    refs.current[p]?.focus()
-  }
-
-  function alTeclear(e: KeyboardEvent<HTMLButtonElement>, i: number) {
-    const paso = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
-    const destino = e.key === 'Home' ? 0 : e.key === 'End' ? disponibles.length - 1 : i + paso
-    if (destino === i && e.key !== 'Home' && e.key !== 'End') return
-    const siguiente = disponibles[(destino + disponibles.length) % disponibles.length]
-    if (!siguiente) return
-    e.preventDefault()
-    elegir(siguiente)
   }
 
   /** Tras guardar «Datos del negocio», la Apariencia vuelve a pedir el negocio (sin tocar lo que se edita allí). */
@@ -64,25 +52,14 @@ export default function TiendaPage() {
 
         {disponibles.length > 1 && (
         <>
-        <div role="tablist" aria-label={t('aparienciaTienda.panel.pestanas.etiqueta')} className="mt-5 flex gap-1 overflow-x-auto border-b border-hc-border">
-          {disponibles.map((p, i) => (
-            <button
-              key={p}
-              ref={(el) => { refs.current[p] = el }}
-              type="button"
-              role="tab"
-              id={`tienda-tab-${p}`}
-              aria-selected={p === activa}
-              aria-controls={`tienda-panel-${p}`}
-              tabIndex={p === activa ? 0 : -1}
-              onClick={() => elegir(p)}
-              onKeyDown={(e) => alTeclear(e, i)}
-              className={`min-h-11 shrink-0 border-b-2 px-4 text-sm font-semibold ${p === activa ? 'border-hc-accent text-hc-text' : 'border-transparent text-hc-muted hover:text-hc-text'}`}
-            >
-              {t(`aparienciaTienda.panel.pestanas.${p}`)}
-            </button>
-          ))}
-        </div>
+        <BarraPestanas
+          pestanas={disponibles}
+          activa={activa}
+          onElegir={elegir}
+          idPrefijo="tienda"
+          etiqueta={t('aparienciaTienda.panel.pestanas.etiqueta')}
+          textoDe={(p) => t(`aparienciaTienda.panel.pestanas.${p}`)}
+        />
         <p className="mt-2 text-xs text-hc-muted">{t('aparienciaTienda.panel.guardaPorSeccion')}</p>
         </>
         )}

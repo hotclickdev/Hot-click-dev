@@ -98,7 +98,7 @@ test.describe('Factura electrónica por pedido', () => {
       }
       return []
     })
-    await page.goto('/emprendedor/opciones/cobro?tab=pedidos', { waitUntil: 'domcontentloaded' })
+    await page.goto('/emprendedor/dinero-y-plan?tab=pedidos', { waitUntil: 'domcontentloaded' })
     await expect(page.getByText(/Tu tienda y tu caja están en pausa/).first()).toBeVisible()
     await expect(page.getByRole('link', { name: /Pagar/ })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Subir XML de la factura' })).toBeVisible()
