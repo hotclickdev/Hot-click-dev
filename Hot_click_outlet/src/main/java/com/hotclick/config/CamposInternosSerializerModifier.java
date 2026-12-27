@@ -61,8 +61,11 @@ public class CamposInternosSerializerModifier extends BeanSerializerModifier {
     static final Set<String> COTIZACION_TEXTO_VENDEDOR = Set.of("observaciones", "terminos", "mensajeEnviado");
     static final Set<String> COTIZACION_ITEM_TEXTO = Set.of("nombre", "descripcion");
 
-    /** P7-01: costo y margen del vendedor; el comprador ve su pedido sin ellos. */
-    static final Set<String> PEDIDO_INTERNOS = Set.of("costoTotalProductos", "utilidadBruta");
+    /**
+     * P7-01: costo, margen y nota interna del operador; el comprador ve su pedido sin ellos.
+     * Con el margen y el subtotal se calcula el costo del vendedor, por eso también se oculta.
+     */
+    static final Set<String> PEDIDO_INTERNOS = Set.of("costoTotalProductos", "utilidadBruta", "margenGananciaPedido", "resolucionNota");
     static final Set<String> PEDIDO_ITEM_INTERNOS = Set.of("costoUnitarioMomento", "utilidadItem");
 
     private final transient LongNullablePredicate puedeVerInternos;
