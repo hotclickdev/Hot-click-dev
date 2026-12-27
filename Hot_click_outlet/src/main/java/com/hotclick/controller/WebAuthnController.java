@@ -7,6 +7,7 @@ import com.hotclick.security.JwtUtil;
 import com.hotclick.service.RefreshTokenService;
 import com.hotclick.service.WebAuthnService;
 import com.hotclick.service.auth.AuthSupport;
+import com.hotclick.service.auth.PasskeyLoginLimite;
 import com.hotclick.service.auth.PasskeyRegistroPolitica;
 import org.springframework.beans.factory.annotation.Autowired;
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,6 +31,7 @@ public class WebAuthnController {
     private final AuthSupport         authSupport;
     /** M1: con el 2FA obligatorio de ADMIN encendido, registrar una llave pide contraseña y código del correo. */
     @Autowired private PasskeyRegistroPolitica passkeyPolitica;
+    @Autowired private PasskeyLoginLimite loginLimite;
 
     public WebAuthnController(WebAuthnService webAuthnService,
                               UsuarioRepository usuarioRepo,
@@ -85,14 +87,25 @@ public class WebAuthnController {
 
     // ── Autenticación (público — paso 2 del login para ADMIN) ───────────
 
+    static final String MSG_SOLICITUD_INVALIDA = "No se pudo iniciar el acceso con la llave de seguridad.";
+    static final String MSG_LIMITE = "Demasiados intentos. Esperá un momento antes de volver a intentar.";
+
+    /**
+     * Pública: con tope por IP (RateLimitingFilter) y por correo + IP, más un tope global por correo. La respuesta
+     * es la misma exista o no la cuenta y tenga o no llaves: ni el mensaje de error ni las opciones permiten
+     * averiguarlo.
+     */
     @PostMapping("/login/start")
-    public ResponseEntity<?> loginStart(@RequestBody Map<String, String> body) {
+    public ResponseEntity<?> loginStart(@RequestBody Map<String, String> body,
+                                        jakarta.servlet.http.HttpServletRequest httpRequest) {
+        String email = PasskeyLoginLimite.normalizar(body == null ? null : body.get("email"));
+        if (email == null) return ResponseEntity.badRequest().body(Map.of("error", MSG_SOLICITUD_INVALIDA));
+        if (!loginLimite.permitido(email, authSupport.ipCliente(httpRequest))) return ResponseEntity.status(429).body(Map.of("error", MSG_LIMITE));
         try {
-            String email   = body.get("email");
-            String options = webAuthnService.startAuthentication(email);
+            String options = webAuthnService.startAuthentication(body.get("email").trim());
             return ResponseEntity.ok(Map.of("options", options));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+            return ResponseEntity.badRequest().body(Map.of("error", MSG_SOLICITUD_INVALIDA));
         }
     }
 
@@ -102,10 +115,11 @@ public class WebAuthnController {
         try {
             String email    = body.get("email");
             String response = body.get("response");
-            boolean ok      = webAuthnService.finishAuthentication(email, response);
-            if (!ok) return ResponseEntity.status(401).body(Map.of("error", "Autenticación WebAuthn fallida"));
+            // La cuenta es la dueña de la llave que firmó (sale de la verificación), no la que diga el cuerpo.
+            var verificado  = webAuthnService.finishAuthentication(email, response);
+            if (verificado.isEmpty()) return ResponseEntity.status(401).body(Map.of("error", "Autenticación WebAuthn fallida"));
 
-            var usuario = usuarioRepo.findByCorreo(email)
+            var usuario = usuarioRepo.findByCorreo(verificado.get())
                 .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
             // Solo cuentas activas reciben token; el catch devuelve el mismo 401 genérico de una huella inválida.
             authSupport.exigirCuentaActiva(usuario);
@@ -126,8 +140,8 @@ public class WebAuthnController {
                 usuario.getCorreo(), usuario.getId(), rol, activa.id(), empresaSlug, perms);
             refreshTokenService.crear(usuario);
 
-            String nombre = usuario.getNombre() != null ? usuario.getNombre() : email.split("@")[0];
-            AuthResponse auth = new AuthResponse(accessToken, null, usuario.getId(), email, rol, nombre);
+            String nombre = usuario.getNombre() != null ? usuario.getNombre() : usuario.getCorreo().split("@")[0];
+            AuthResponse auth = new AuthResponse(accessToken, null, usuario.getId(), usuario.getCorreo(), rol, nombre);
             auth.setEmpresaId(activa.id());
             auth.setEmpresaSlug(empresaSlug);
             auth.setEmpresaNombre(empresaNom);
