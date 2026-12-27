@@ -1,1 +1,0 @@
-import{or as e}from"./arranque-4-xER5Dd.js";function t(t){return e(Math.round(t??0))}export{t};
