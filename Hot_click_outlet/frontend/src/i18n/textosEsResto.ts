@@ -6,7 +6,7 @@ export {
   abrirNegocioCuenta, aparienciaTienda, admin, adminBilletera, adminClientes, adminConfig, adminFinanzas, adminOfertas, adminOrders,
   asesor, ayudaPage, bnav, cerrarTodasSesiones, checkoutStepper, comisionEfectivo, completaNegocio, contacto, contenido,
   cuenta, cuentaElevadaGoogle, descubri, despacho, emprende, encargoFoto, encargoPublico, encargosVendedor,
-  entregaNegocio, equipoPanel, equipoRoles, facturaElectronica, facturaPedidosPanel, favoritos, footer, forgot,
+  entregaNegocio, entregas, equipoPanel, equipoRoles, facturaElectronica, facturaPedidosPanel, favoritos, footer, forgot,
   garantiaSolicitudes, hero, impagoAdmin, impersonacion, importExport, importarProductos, informacion, login,
   membresiaVenta, mensualidadEmprendedor, metodosCobro, misPedidos, multiImagePicker, negocioRapido, nosotros,
   ocasionPagina, ocasionesAdmin, orders, panelPlataforma, paquetesInventario, payment, pedidoDetalle, pedidosVendedor, pos, productoVendedor,

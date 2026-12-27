@@ -7,6 +7,10 @@ import despachoUbicacion from '@/assets/figma/pago/despacho-ubicacion.svg'
 import { entregaEnTienda, puedeDespachar, puedeMarcarEntregado } from '@/prototipo/compartido/estadoPedidoVendedor'
 import MarcarEntregadoNegocio from '@/prototipo/compartido/MarcarEntregadoNegocio'
 import CampoGuiaCorreos from '@/prototipo/compartido/CampoGuiaCorreos'
+import PasoSiguientePedido from '@/prototipo/compartido/PasoSiguientePedido'
+import { etapaEntrega, puedePedirHotclick } from '@/prototipo/compartido/entregasPasos'
+import { entregasPasosActivo } from '@/config/featureFlags'
+import { RUTA_EMPRENDEDOR } from '../constants'
 import type { PedidoEmprendedor } from '../types'
 
 type DespacharPedidoVistaProps = {
@@ -38,13 +42,17 @@ export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, e
   const entregar = entregaEnTienda(pedido.estado, pedido)
   const pendiente = puedeDespachar(pedido.estado) && !entregar
   const esperandoPago = pedido.estado === 'Esperando pago'
+  const pasos = entregasPasosActivo()
+  const textoEstado = pasos && !esperandoPago && pedido.estado !== 'Cancelado'
+    ? t(`entregas.etapa.${etapaEntrega(pedido)}`)
+    : entregar ? t('adminOrders.statusPENDIENTE') : etiquetaEstado(pedido.estado, t)
   return (
     <div className="flex flex-col gap-[14px] leading-[normal]">
       <section className="flex flex-col gap-[10px] rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px]">
         <div className="flex items-center justify-between gap-2">
           <p className="font-mono text-[11px] font-medium text-hc-n-500">{t('despacho.pedido', { id: pedido.id })}</p>
           <span className={`rounded-full px-2 py-[3px] text-[11px] font-semibold ${claseEstado(pedido.estado)}`}>
-            {entregar ? t('adminOrders.statusPENDIENTE') : etiquetaEstado(pedido.estado, t)}
+            {textoEstado}
           </span>
         </div>
         <h2 className="font-sans text-[15px] font-semibold tracking-normal text-hc-n-900">{t('despacho.tusProductos')}</h2>
@@ -90,14 +98,24 @@ export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, e
             </button>
           )}
           {onCancelar && (
-            <button type="button" disabled={marcando} onClick={onCancelar} className="flex min-h-11 items-center justify-center rounded-[12px] border border-hc-n-200 bg-hc-n-0 px-4 text-[14px] font-semibold text-hc-n-900 disabled:opacity-40">
+            <button type="button" disabled={marcando} onClick={onCancelar} className="flex min-h-11 items-center justify-center px-4 text-[13px] font-medium text-hc-n-600 underline disabled:opacity-40">
               Cancelar pedido
             </button>
           )}
         </section>
       )}
 
-      {entregar && (
+      {pasos && (
+        <section className="flex flex-col gap-[10px] rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px]">
+          <PasoSiguientePedido
+            pedido={pedido}
+            onHecho={() => onEntregado?.()}
+            hrefHotclick={puedePedirHotclick(pedido) ? `${RUTA_EMPRENDEDOR}/recoleccion?pedido=${encodeURIComponent(pedido.id)}` : undefined}
+          />
+        </section>
+      )}
+
+      {!pasos && entregar && (
         <section className="flex flex-col gap-[10px] rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px]">
           {error && <p role="alert" className="text-[12px] leading-4 text-hc-danger">{error}</p>}
           <button
@@ -112,15 +130,15 @@ export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, e
         </section>
       )}
 
-      {!entregar && onEntregado && puedeMarcarEntregado(pedido) && (
+      {!pasos && !entregar && onEntregado && puedeMarcarEntregado(pedido) && (
         <section className="flex flex-col gap-[10px] rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px]">
           <MarcarEntregadoNegocio pedidoId={pedido.id} onListo={onEntregado} />
         </section>
       )}
 
-      {pendiente && (
+      {!pasos && pendiente && (
         <section className="flex flex-col gap-[10px] rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px]">
-          <CampoGuiaCorreos guia={guia} onGuia={onGuia} />
+          {pedido.entregaPropia ? null : <CampoGuiaCorreos guia={guia} onGuia={onGuia} />}
           {error && <p role="alert" className="text-[12px] leading-4 text-hc-danger">{error}</p>}
           <button
             type="button"

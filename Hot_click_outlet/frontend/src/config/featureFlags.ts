@@ -85,3 +85,12 @@ export const importarProductosActivo = (): boolean => import.meta.env.VITE_FF_IM
  * `/tienda/:slug` se ve igual que siempre.
  */
 export const temasTiendaActivo = (): boolean => import.meta.env.VITE_FF_TEMAS_TIENDA === 'true'
+
+/**
+ * «Entregas» del negocio (`VITE_FF_ENTREGAS_PASOS`): pedidos por etapa (Por preparar, Listo, En camino, Entregado) con un
+ * solo botón por pedido («Ya lo preparé», «Salí a entregarlo»…), «Deshacer» en vez de pantalla de confirmar y
+ * «Pedir que HotClick lo lleve» desde el pedido. APAGADO por defecto: solo el valor exacto 'true' lo enciende. Apagado,
+ * el listado y el detalle del pedido funcionan como antes. Al encenderlo el comprador recibe el correo «Tu pedido está
+ * listo para retirar» cuando el negocio toca «Ya lo preparé» en un retiro (correo que ya existe).
+ */
+export const entregasPasosActivo = (): boolean => import.meta.env.VITE_FF_ENTREGAS_PASOS === 'true'

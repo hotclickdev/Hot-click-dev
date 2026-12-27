@@ -2405,7 +2405,7 @@
           "ayuda": "Help and support",
           "consultas": "Ask Hot",
           "bodegas": "My warehouses",
-          "recoleccion": "Pickup and delivery",
+          "recoleccion": "HotClick delivers it",
           "negocio": "Your business details",
           "plan": "Your plan",
           "equipo": "My team",
@@ -4285,7 +4285,8 @@
       "contaPrimero": "Count the cash first",
       "sinEfectivo": "There is no cash in the drawer (close with ₡0)",
       "cerrarTurno": "Close shift",
-      "cerrando": "Closing…",
+      "cerrando": "Closing…"
+,
       "efectivoEsperado": "Expected cash",
       "confirmarCierre": "Confirm close",
       "listo": "Done"
@@ -5174,9 +5175,55 @@
     "contactoTitle": "Talk to HotClick",
     "contactoDetalle": "WhatsApp, email or contact form"
   },
+  "entregas": {
+    "hotclick": {
+      "titulo": "HotClick delivers it",
+      "subtitulo": "HotClick picks up your package and takes it to your customer. We reply with the price. Greater Metropolitan Area only for now.",
+      "nuevaAyuda": "Ask HotClick to pick up your package and take it to your customer. We tell you the price first.",
+      "soloGam": "For now HotClick only delivers inside the Greater Metropolitan Area (GAM).",
+      "pedirPrecio": "Ask HotClick for a price",
+      "enviada": "Request sent. HotClick replies with the price by email and you also see it below, in “Your requests”.",
+      "pendienteAyuda": "Waiting for HotClick's price. We will email you.",
+      "vacioTitulo": "You have not asked HotClick to deliver a package yet",
+      "vacioMensaje": "When you need help getting an order to your customer, create a request above.",
+      "cargandoPedido": "Loading the order…",
+      "desdePedido": "Order #{{id}} · {{cliente}}. We filled in the customer's details; check them and choose where we pick up."
+    },
+    "etapa": {
+      "porPreparar": "To prepare",
+      "listo": "Ready",
+      "enCamino": "On the way",
+      "entregado": "Delivered"
+    },
+    "modo": {
+      "retiro": "Pickup",
+      "propia": "I deliver",
+      "correos": "Correos"
+    },
+    "accion": {
+      "preparar": "I prepared it",
+      "retirado": "The customer picked it up",
+      "salir": "I'm out delivering it",
+      "entregado": "I delivered it",
+      "correos": "I took it to Correos",
+      "saltar": "Skip steps: {{accion}}",
+      "hotclick": "Ask HotClick to deliver it"
+    },
+    "estado": {
+      "deshacer": "Undo",
+      "porGuardar": "Saving in a few seconds…",
+      "guardando": "Saving…",
+      "error": "Not saved. Try again.",
+      "reintentar": "Try again",
+      "esperandoPago": "Waiting for payment",
+      "correosAuto": "This one goes by Correos: the order moves on by itself with the tracking.",
+      "guiaOpcional": "Tracking number (optional)"
+    },
+    "ayudaTablero": "Each order shows a single button: the next step."
+  },
   "despacho": {
     "pedido": "Order #{{id}}",
-    "porDespachar": "To dispatch",
+    "porDespachar": "To prepare",
     "esperandoPago": "Awaiting payment",
     "esperandoPagoAyuda": "You can dispatch it once the payment is confirmed.",
     "tusProductos": "Your products",
@@ -5186,11 +5233,11 @@
     "enviarA": "Ship to",
     "guiaTitulo": "Correos CR tracking number",
     "guiaAyuda": "Take the package to any Correos branch and copy the tracking number from the receipt. The customer receives an email with the tracking.",
-    "guiaSinGuia": "Without a tracking number the customer gets no tracking email and the order is only marked as Shipped.",
-    "marcar": "Mark as dispatched",
+    "guiaSinGuia": "With the tracking number, your customer can follow the package (optional).",
+    "marcar": "I sent it",
     "guardando": "Saving…",
     "error": "The order could not be marked as shipped.",
-    "titulo": "Dispatch package",
+    "titulo": "Send order",
     "tituloPedido": "Order",
     "cargando": "Loading order…"
   },

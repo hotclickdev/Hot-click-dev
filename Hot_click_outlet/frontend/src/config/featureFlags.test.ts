@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { asesorActivo, compraRapidaActiva, contenidoActivo, encendidoSalvoFalse, encontrarV3Activa, etiquetasActivo, fichaV2Activa, importarProductosActivo, navegacionV2Activa, paquetesInventarioActivo, temasTiendaActivo } from './featureFlags'
+import { asesorActivo, compraRapidaActiva, contenidoActivo, entregasPasosActivo, encendidoSalvoFalse, encontrarV3Activa, etiquetasActivo, fichaV2Activa, importarProductosActivo, navegacionV2Activa, paquetesInventarioActivo, temasTiendaActivo } from './featureFlags'
 
 /** Desde 2026-12-18 el diseño nuevo está encendido por defecto: solo el valor exacto 'false' lo apaga. */
 describe('encendidoSalvoFalse', () => {
@@ -79,6 +79,7 @@ describe.each([
   ['VITE_FF_ASESOR', asesorActivo],
   ['VITE_FF_ENCONTRAR_V3', encontrarV3Activa],
   ['VITE_FF_PAQUETES_INVENTARIO', paquetesInventarioActivo],
+  ['VITE_FF_ENTREGAS_PASOS', entregasPasosActivo],
 ])('%s', (nombre, activa) => {
   afterEach(() => vi.unstubAllEnvs())
 

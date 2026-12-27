@@ -55,6 +55,8 @@ export default defineConfig({
           // Asesor: apagado por defecto; `E2E_FF_ASESOR=true` para tests/asesor.spec.ts.
           VITE_FF_ASESOR: process.env.E2E_FF_ASESOR ?? 'false',
           VITE_FF_ENCONTRAR_V3: process.env.E2E_FF_ENCONTRAR_V3 ?? 'false',
+          // «Entregas» (pedidos por etapa, un botón por pedido): apagado por defecto; `E2E_FF_ENTREGAS_PASOS=true` para tests/entregas-pasos.spec.ts.
+          VITE_FF_ENTREGAS_PASOS: process.env.E2E_FF_ENTREGAS_PASOS ?? 'false',
           VITE_FF_PAQUETES_INVENTARIO: process.env.E2E_FF_PAQUETES_INVENTARIO ?? 'true',
           VITE_FF_IMPORTAR_PRODUCTOS: process.env.E2E_FF_IMPORTAR_PRODUCTOS ?? 'true',
         },

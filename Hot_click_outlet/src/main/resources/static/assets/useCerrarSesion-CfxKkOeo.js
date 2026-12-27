@@ -1,1 +1,0 @@
-import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{mi as t,ri as n,zn as r}from"./arranque-0eTwlhdT.js";import{t as i}from"./cerrarSesion-DHOq7qQP.js";var a=e(t(),1);function o(e=`/`){let t=r(e=>e.logout),o=n();return(0,a.useCallback)(()=>{i({token:r.getState().token,cerrarLocal:t,navegar:e=>o(e,{replace:!0}),destino:e})},[t,o,e])}export{o as t};

@@ -35,6 +35,9 @@ import {
 import PedidosFiltroFecha from './PedidosFiltroFecha'
 import { textoFiltroFecha } from './textoFiltroFecha'
 import { etiquetaOrigenPedido } from './ventaLlegada'
+import PasoSiguientePedido from './PasoSiguientePedido'
+import { FILTROS_ETAPA, contarPorEtapa, filtrarPorEtapa, modoEntrega, puedePedirHotclick, type EtapaEntrega, type FiltroEtapa } from './entregasPasos'
+import { entregasPasosActivo } from '@/config/featureFlags'
 
 export type PedidosListaVariante = 'emp' | 'seller'
 
@@ -46,6 +49,10 @@ type Props = Readonly<{
   encabezado: ReactNode
   variante?: PedidosListaVariante
   mostrarSucursal?: 'negocioPlus' | 'siExiste' | 'nunca'
+  /** Vuelve a pedir los pedidos al servidor (tras tocar el botón de un pedido en «Entregas»). */
+  onRecargar?: () => void
+  /** Ruta de «HotClick lo lleva»; con ella cada pedido ofrece pedirlo con sus datos ya llenos. */
+  hrefHotclick?: (id: string) => string
 }>
 
 /** El backend baja a lo sumo 1000 pedidos (los más recientes); si llegan 1000 puede haber más. */
@@ -63,10 +70,13 @@ export default function PedidosListaVista({
   encabezado,
   variante = 'seller',
   mostrarSucursal = 'nunca',
+  onRecargar,
+  hrefHotclick,
 }: Props) {
   const { t, i18n } = useTranslation()
+  const pasos = entregasPasosActivo()
   const idioma = i18n.language
-  const [filtro, setFiltro] = useState<(typeof FILTROS_PEDIDOS)[number]>('Todos')
+  const [filtro, setFiltro] = useState<string>('Todos')
   // null = el negocio aún no tocó la fecha: rige el valor inicial según cuántos pedidos hay.
   const [fechaElegida, setFechaElegida] = useState<FiltroFecha | null>(null)
   const fecha = fechaElegida ?? filtroFechaInicial(pedidos.length)
@@ -75,9 +85,16 @@ export default function PedidosListaVista({
   const conFiltroFecha = hayFiltroFecha(fecha)
   const { desde, hasta } = rango
   const visibles = useMemo(
-    () => filtrarPorFecha(filtrarPedidos(pedidos, filtro), { desde, hasta }),
-    [pedidos, filtro, desde, hasta],
+    () => filtrarPorFecha(pasos ? filtrarPorEtapa(pedidos, filtro as FiltroEtapa) : filtrarPedidos(pedidos, filtro), { desde, hasta }),
+    [pedidos, filtro, desde, hasta, pasos],
   )
+  const porEtapa = useMemo(() => contarPorEtapa(filtrarPorFecha(pedidos, { desde, hasta })), [pedidos, desde, hasta])
+  const etiquetaFiltro = (item: string): string => {
+    if (!pasos) return etiquetaFiltroPedidos(item as (typeof FILTROS_PEDIDOS)[number], t)
+    if (item === 'Todos') return t('pedidosVendedor.filtro.todos')
+    if (item === 'cancelado') return t('pedidosVendedor.filtro.cancelados')
+    return `${t(`entregas.etapa.${item}`)} (${porEtapa[item as EtapaEntrega]})`
+  }
   const grupos = useMemo(() => agruparPorDia(visibles), [visibles])
   const resumen = useMemo(() => resumirPedidos(visibles), [visibles])
   const emp = variante === 'emp'
@@ -92,7 +109,7 @@ export default function PedidosListaVista({
   }
   const etiquetas: { clave: string; texto: string; quitar: () => void }[] = []
   if (filtro !== 'Todos') {
-    etiquetas.push({ clave: 'estado', texto: etiquetaFiltroPedidos(filtro, t), quitar: () => setFiltro('Todos') })
+    etiquetas.push({ clave: 'estado', texto: etiquetaFiltro(filtro), quitar: () => setFiltro('Todos') })
   }
   if (conFiltroFecha) {
     etiquetas.push({ clave: 'fecha', texto: textoFiltroFecha(fecha, idioma, t), quitar: quitarFecha })
@@ -108,9 +125,9 @@ export default function PedidosListaVista({
             role="group"
             aria-label={t('pedidosVendedor.filtros.grupoEstado')}
           >
-            {FILTROS_PEDIDOS.map((item) => (
+            {(pasos ? FILTROS_ETAPA : FILTROS_PEDIDOS).map((item) => (
               <Chip key={item} activo={filtro === item} onClick={() => setFiltro(item)}>
-                {etiquetaFiltroPedidos(item, t)}
+                {etiquetaFiltro(item)}
               </Chip>
             ))}
           </div>
@@ -190,6 +207,9 @@ export default function PedidosListaVista({
                             to={hrefPedido(pedido.id)}
                             emp={emp}
                             mostrarSucursal={mostrarSucursal}
+                            pasos={pasos}
+                            onRecargar={onRecargar}
+                            hrefHotclick={hrefHotclick}
                           />
                         </ItemListaStagger>
                       ))}
@@ -261,11 +281,17 @@ function TarjetaPedido({
   to,
   emp,
   mostrarSucursal,
+  pasos,
+  onRecargar,
+  hrefHotclick,
 }: {
   pedido: PedidoMock
   to: string
   emp: boolean
   mostrarSucursal: Props['mostrarSucursal']
+  pasos: boolean
+  onRecargar?: () => void
+  hrefHotclick?: (id: string) => string
 }) {
   const { t, i18n } = useTranslation()
   const sucursalLinea = lineaSucursal(pedido.sucursal, mostrarSucursal)
@@ -275,17 +301,13 @@ function TarjetaPedido({
     ? [fechaCortaDia(partes.dia, i18n.language, false), hora].filter(Boolean).join(' · ')
     : null
   const accion = necesitaAccionPedido(pedido)
-  return (
-    <Link
-      to={to}
-      className={
-        (emp
-          ? 'flex flex-col gap-1.5 rounded-[14px] border border-hc-border bg-hc-surface p-3.5'
-          : 'flex flex-col gap-1.5 rounded-xl border border-hc-border bg-hc-surface p-3.5')
-        + ' md:flex-row md:items-center md:gap-5'
-      }
-      style={accion ? { borderLeftWidth: 4, borderLeftColor: 'var(--hc-warning)' } : undefined}
-    >
+  const caja = emp
+    ? 'flex flex-col gap-1.5 rounded-[14px] border border-hc-border bg-hc-surface p-3.5'
+    : 'flex flex-col gap-1.5 rounded-xl border border-hc-border bg-hc-surface p-3.5'
+  const estiloBorde = accion ? { borderLeftWidth: 4, borderLeftColor: 'var(--hc-warning)' } : undefined
+  // Con «Entregas» el botón del paso va dentro de la tarjeta: no puede ir dentro del enlace, así que la caja es el envoltorio.
+  const contenido = (
+    <>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-baseline gap-x-2">
           <p className={emp ? 'text-[13px] font-bold' : 'text-sm font-medium'}>
@@ -301,6 +323,9 @@ function TarjetaPedido({
         <p className="text-[11px] text-hc-blue-600">
           {t('pedidosVendedor.tarjeta.llegoPor', { origen: etiquetaOrigenPedido(pedido.origen) })}
         </p>
+        {pasos && pedido.estado !== 'Cancelado' ? (
+          <p className="text-[11px] font-medium text-hc-muted">{t(`entregas.modo.${modoEntrega(pedido)}`)}</p>
+        ) : null}
         {sucursalLinea ? <p className="text-xs text-hc-muted">{sucursalLinea}</p> : null}
       </div>
       <div className="flex items-center justify-between gap-3 md:flex-col md:items-end">
@@ -319,7 +344,26 @@ function TarjetaPedido({
           {formatoColon(pedido.total)}
         </p>
       </div>
-    </Link>
+    </>
+  )
+  if (!pasos) {
+    return (
+      <Link to={to} className={`${caja} md:flex-row md:items-center md:gap-5`} style={estiloBorde}>
+        {contenido}
+      </Link>
+    )
+  }
+  return (
+    <div className={caja} style={estiloBorde}>
+      <Link to={to} className="flex flex-col gap-1.5 md:flex-row md:items-center md:gap-5">
+        {contenido}
+      </Link>
+      <PasoSiguientePedido
+        pedido={pedido}
+        onHecho={() => onRecargar?.()}
+        hrefHotclick={hrefHotclick && puedePedirHotclick(pedido) ? hrefHotclick(pedido.id) : undefined}
+      />
+    </div>
   )
 }
 
