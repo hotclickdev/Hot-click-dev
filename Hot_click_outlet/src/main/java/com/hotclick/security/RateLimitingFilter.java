@@ -52,7 +52,8 @@ import java.util.Map;
  *   ────────────────────────────────────────────
  *   /api/contacto                →  5 / 60s
  *   /api/pedidos                 → 15 / 60s
- *   /api/payment/checkout        →  3 / 60s
+ *   /api/payments/checkout       →  3 / 60s   (y /api/payments/guest-checkout)
+ *   /api/sinpe/checkout          →  3 / 60s   (y /api/sinpe/guest-checkout)
  *
  *   AI (IP-level; per-empresa burst in AiCopilotController)
  *   ────────────────────────────────────────────
@@ -172,7 +173,8 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         Map.entry("/api/pedidos",                 new Limit(15,   60)),
         Map.entry("/api/payments/checkout",       new Limit(3,    60)),
         Map.entry("/api/payments/guest-checkout", new Limit(3,    60)),
-        // P-03: checkout SINPE invitado, mismo tope que el de tarjeta
+        // Checkout SINPE con sesión e invitado: mismo tope que el de tarjeta (cada uno con su cupo)
+        Map.entry("/api/sinpe/checkout",          new Limit(3,    60)),
         Map.entry("/api/sinpe/guest-checkout",    new Limit(3,    60)),
         Map.entry("/api/public/embudo",           new Limit(60,   60)),
         Map.entry("/api/cart/abandoned",          new Limit(10,   60)),
