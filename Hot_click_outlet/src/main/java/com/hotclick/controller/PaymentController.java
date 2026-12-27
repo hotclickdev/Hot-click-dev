@@ -49,6 +49,10 @@ public class PaymentController {
             return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
         } catch (com.hotclick.exception.EnvioNoDisponibleException e) {
             throw e; // BAJO #448: GlobalExceptionHandler responde 503 genérico, no 500.
+        } catch (com.hotclick.exception.CheckoutOcupadoException e) {
+            // CONC-01: sin cupo con la pasarela (503 + Retry-After) o lock vencido (409). Se devuelve, no se relanza:
+            // el guard de invitados libera su clave de idempotencia con cualquier respuesta no 2xx.
+            return com.hotclick.config.GlobalExceptionHandler.respuestaCheckoutOcupado(e);
         } catch (Exception e) {
             org.slf4j.LoggerFactory.getLogger(getClass()).error("[checkout] {}", e.getMessage(), e);
             return ResponseEntity.internalServerError().body(ResponseDTO.error("No se pudo procesar el pedido. Intentá de nuevo."));
@@ -131,6 +135,10 @@ public class PaymentController {
             return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
         } catch (com.hotclick.exception.EnvioNoDisponibleException e) {
             throw e; // BAJO #448: GlobalExceptionHandler responde 503 genérico, no 500.
+        } catch (com.hotclick.exception.CheckoutOcupadoException e) {
+            // CONC-01: sin cupo con la pasarela (503 + Retry-After) o lock vencido (409). Se devuelve, no se relanza:
+            // el guard de invitados libera su clave de idempotencia con cualquier respuesta no 2xx.
+            return com.hotclick.config.GlobalExceptionHandler.respuestaCheckoutOcupado(e);
         } catch (Exception e) {
             org.slf4j.LoggerFactory.getLogger(getClass()).error("[checkout] {}", e.getMessage(), e);
             return ResponseEntity.internalServerError().body(ResponseDTO.error("No se pudo procesar el pedido. Intentá de nuevo."));

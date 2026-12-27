@@ -55,8 +55,19 @@ public class PaymentService {
     @Autowired private com.hotclick.service.payment.ReservaAntiBotService reservaAntiBot;
     @Autowired private com.hotclick.service.analytics.AtribucionPedidoService atribucionPedidoService;
 
-    @Transactional
+    /** CONC-01: tope de compras simultáneas con la pasarela y de espera de locks (ver {@link CheckoutContencion}). */
+    @Autowired(required = false) private CheckoutContencion contencion;
+
+    /**
+     * Compra con tarjeta (ONVO). Una sola transacción, como siempre; la abre {@link CheckoutContencion} para tomar
+     * antes el cupo con la pasarela y fijar el tope de espera de locks. Sin ese bean (pruebas unitarias) corre directo.
+     */
     public PaymentCheckoutResponse checkout(PaymentCheckoutRequest req, String correoUsuario) {
+        if (contencion == null) return iniciarCheckout(req, correoUsuario);
+        return contencion.ejecutar(true, () -> iniciarCheckout(req, correoUsuario));
+    }
+
+    private PaymentCheckoutResponse iniciarCheckout(PaymentCheckoutRequest req, String correoUsuario) {
         checkoutValidator.validateCartNotEmpty(req);
         CheckoutValidator.exigirDireccionSiHayEnvio(req);
 

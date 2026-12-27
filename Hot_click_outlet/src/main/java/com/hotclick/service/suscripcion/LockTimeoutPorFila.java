@@ -26,8 +26,17 @@ public class LockTimeoutPorFila {
 
     /** Debe llamarse dentro de la transacción por fila, antes de tomar el lock. */
     public void aplicar() {
-        if (lockTimeoutMs <= 0 || !esPostgres()) return;
-        em.createNativeQuery("SET LOCAL lock_timeout = " + lockTimeoutMs).executeUpdate();
+        aplicar(lockTimeoutMs);
+    }
+
+    /**
+     * Igual que {@link #aplicar()} pero con un tope propio del llamador (p. ej. el checkout). {@code SET LOCAL} vale
+     * solo para la transacción en curso (compatible con PgBouncer en modo transacción). El valor es un entero ya
+     * validado, nunca texto del usuario. {@code <= 0} = sin tope.
+     */
+    public void aplicar(int milisegundos) {
+        if (milisegundos <= 0 || !esPostgres()) return;
+        em.createNativeQuery("SET LOCAL lock_timeout = " + milisegundos).executeUpdate();
     }
 
     private boolean esPostgres() {
