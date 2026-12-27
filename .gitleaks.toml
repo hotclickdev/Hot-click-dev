@@ -169,9 +169,11 @@ paths = [
 description = "Carpeta target de Maven"
 paths = ['''(?:^|/)target/.*''']
 
-# Gitleaks 8.30.1 NO suprime hallazgos con `commits = [...]` en [[allowlists]]
-# globales (https://github.com/gitleaks/gitleaks/issues/2165). La lista documenta SHAs
-# históricos, que no pueden cambiar; el gate real es `.gitleaksignore` (huellas).
+# Probado el 2026-12-27 con gitleaks 8.30.1 (`gitleaks git`): este bloque SÍ calla
+# todos los hallazgos de estos commits, con cualquier regla (también las hc-*).
+# Las huellas de `.gitleaksignore` quedan como segunda capa, por si una versión
+# futura cambia el comportamiento (ver https://github.com/gitleaks/gitleaks/issues/2165).
+# Que CI calle no significa que el secreto esté rotado.
 [[allowlists]]
 description = "Commits historicos que introdujeron secretos ya sacados de HEAD (rotar en el proveedor)"
 commits = [
