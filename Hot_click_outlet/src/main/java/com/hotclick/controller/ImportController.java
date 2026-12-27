@@ -35,6 +35,8 @@ import java.util.Map;
 public class ImportController {
 
     private static final Logger log = LoggerFactory.getLogger(ImportController.class);
+    /** Tope de filas de la vista previa; es el mismo máximo que ya tiene el CSV de plantilla. */
+    private static final int MAX_IMPORT_VISTA_PREVIA = 2000;
 
     @Autowired private CatalogoImportService importService;
     @Autowired private ProductoAltaService   productoAltaService;
@@ -52,7 +54,8 @@ public class ImportController {
         Long empresaId = companyScope.requireEmpresaIdOrAdmin();
         try {
             String url = body.getOrDefault("url", "").trim();
-            List<ProductoExtraidoDto> productos = importService.extraerDeUrl(url, empresaId);
+            List<ProductoExtraidoDto> productos = importService.extraerDeUrl(url, empresaId)
+                .stream().limit(MAX_IMPORT_VISTA_PREVIA).toList();
             return ResponseEntity.ok(ResponseDTO.success("Extraídos " + productos.size() + " productos", productos));
         } catch (PlanLimitException e) {
             throw e;
@@ -70,7 +73,8 @@ public class ImportController {
     public ResponseEntity<ResponseDTO> extraerDePdf(@RequestParam("archivo") MultipartFile archivo) {
         Long empresaId = companyScope.requireEmpresaIdOrAdmin();
         try {
-            List<ProductoExtraidoDto> productos = importService.extraerDePdf(archivo, empresaId);
+            List<ProductoExtraidoDto> productos = importService.extraerDePdf(archivo, empresaId)
+                .stream().limit(MAX_IMPORT_VISTA_PREVIA).toList();
             return ResponseEntity.ok(ResponseDTO.success("Extraídos " + productos.size() + " productos", productos));
         } catch (PlanLimitException e) {
             throw e;
@@ -88,7 +92,8 @@ public class ImportController {
     public ResponseEntity<ResponseDTO> extraerDeCsv(@RequestParam("archivo") MultipartFile archivo) {
         Long empresaId = companyScope.requireEmpresaIdOrAdmin();
         try {
-            List<ProductoExtraidoDto> productos = importService.extraerDeCsv(archivo, empresaId);
+            List<ProductoExtraidoDto> productos = importService.extraerDeCsv(archivo, empresaId)
+                .stream().limit(MAX_IMPORT_VISTA_PREVIA).toList();
             return ResponseEntity.ok(ResponseDTO.success("Extraídos " + productos.size() + " productos", productos));
         } catch (PlanLimitException e) {
             throw e;
