@@ -5145,6 +5145,9 @@
     "estado": {
       "deshacer": "Deshacer",
       "porGuardar": "Se guarda en unos segundos…",
+      "confirmarCobro": "¿Confirmas que ya cobraste y lo retiró?",
+      "confirmarCobroSi": "Sí, ya cobré",
+      "confirmarCobroNo": "Todavía no",
       "guardando": "Guardando…",
       "error": "No se guardó. Reintentar.",
       "reintentar": "Reintentar",
