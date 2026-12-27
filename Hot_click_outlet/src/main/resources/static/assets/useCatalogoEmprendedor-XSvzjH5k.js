@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-CYh600Ta.js";function t(){return e()}export{t};
