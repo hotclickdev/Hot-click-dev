@@ -242,8 +242,9 @@ public class MetodoCobroCambioService {
         solicitudRepo.save(sol);
     }
 
+    /** Bloquea la solicitud: la segunda resolución espera al commit de la primera y la ve ya resuelta. */
     private SolicitudAprobacion cargarPendiente(Long id) {
-        SolicitudAprobacion sol = solicitudRepo.findById(id)
+        SolicitudAprobacion sol = solicitudRepo.findByIdForUpdate(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Solicitud", id));
         if (!MetodoCobro.TIPO_SOLICITUD.equals(sol.getTipoEntidad())) {
             throw new RecursoNoEncontradoException("Solicitud", id);

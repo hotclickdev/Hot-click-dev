@@ -11,14 +11,17 @@ import com.hotclick.service.ProductoService;
 import com.hotclick.utils.Constants;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 /**
  * Aprobación / rechazo de solicitudes de promoción (oferta).
- * Extraído bit-idéntico de SolicitudAprobacionController — no cambia comportamiento.
+ * Resolver bloquea la solicitud: estado y promoción cambian en la misma transacción y una sola vez.
  */
 @Component
 public class SolicitudOfertaHandler {
@@ -32,6 +35,7 @@ public class SolicitudOfertaHandler {
     private final SolicitudOfertaSnapshotReader    solicitudOfertaSnapshotReader;
     private final ProductoService                    productoService;
     private final ModeracionAvisoService             moderacionAvisoService;
+    private final TransactionTemplate                transaccion;
 
     SolicitudOfertaHandler(SolicitudAprobacionRepository solicitudAprobacionRepository,
                            ProductoRepository productoRepository,
@@ -41,7 +45,9 @@ public class SolicitudOfertaHandler {
                            SolicitudLookupHelper solicitudLookupHelper,
                            SolicitudOfertaSnapshotReader solicitudOfertaSnapshotReader,
                            ProductoService productoService,
-                           ModeracionAvisoService moderacionAvisoService) {
+                           ModeracionAvisoService moderacionAvisoService,
+                           PlatformTransactionManager txManager) {
+        this.transaccion                      = new TransactionTemplate(txManager);
         this.solicitudAprobacionRepository    = solicitudAprobacionRepository;
         this.productoRepository               = productoRepository;
         this.companyScope                     = companyScope;
@@ -67,54 +73,68 @@ public class SolicitudOfertaHandler {
     public ResponseEntity<ResponseDTO> aprobarOferta(Long id) {
         ResponseEntity<ResponseDTO> denied = solicitudAdminGuard.denyIfNotAdmin();
         if (denied != null) return denied;
-        SolicitudAprobacion sol = solicitudLookupHelper.findByTipo(id, "OFERTA");
-        if (sol == null) return ResponseEntity.status(404).body(ResponseDTO.error("Solicitud no encontrada"));
-        if (!"PENDIENTE".equals(sol.getEstadoSolicitud()))
-            return ResponseEntity.badRequest().body(ResponseDTO.error("Esta solicitud ya fue resuelta"));
+        // El aviso al vendedor sale después del commit, sin la fila bloqueada.
+        List<Runnable> avisos = new ArrayList<>(1);
+        ResponseEntity<ResponseDTO> respuesta = transaccion.execute(tx -> {
+            SolicitudAprobacion sol = solicitudLookupHelper.bloquearPorTipo(id, "OFERTA");
+            if (sol == null) return ResponseEntity.status(404).body(ResponseDTO.error("Solicitud no encontrada"));
+            if (!"PENDIENTE".equals(sol.getEstadoSolicitud()))
+                return ResponseEntity.badRequest().body(ResponseDTO.error("Esta solicitud ya fue resuelta"));
 
-        Producto producto = productoRepository.findById(sol.getIdEntidad()).orElse(null);
-        try {
-            Map<String, Object> snapshot = solicitudOfertaSnapshotReader.read(sol);
-            boolean enOferta = Boolean.TRUE.equals(snapshot.get("enOferta"));
-            Integer pct = snapshot.get("porcentajeDescuento") != null
-                ? ((Number) snapshot.get("porcentajeDescuento")).intValue() : null;
-            Integer precio = snapshot.get("precioOferta") != null
-                ? ((Number) snapshot.get("precioOferta")).intValue() : null;
-            if (producto != null) productoService.aplicarOferta(producto.getId(), enOferta, pct, precio);
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error("No se pudo aplicar la promoción"));
-        }
+            Producto producto = productoRepository.findById(sol.getIdEntidad()).orElse(null);
+            try {
+                Map<String, Object> snapshot = solicitudOfertaSnapshotReader.read(sol);
+                boolean enOferta = Boolean.TRUE.equals(snapshot.get("enOferta"));
+                Integer pct = snapshot.get("porcentajeDescuento") != null
+                    ? ((Number) snapshot.get("porcentajeDescuento")).intValue() : null;
+                Integer precio = snapshot.get("precioOferta") != null
+                    ? ((Number) snapshot.get("precioOferta")).intValue() : null;
+                if (producto != null) productoService.aplicarOferta(producto.getId(), enOferta, pct, precio);
+            } catch (Exception e) {
+                tx.setRollbackOnly();
+                return ResponseEntity.badRequest().body(ResponseDTO.error("No se pudo aplicar la promoción"));
+            }
 
-        sol.setEstadoSolicitud("APROBADO");
-        sol.setFechaResolucion(LocalDateTime.now(Constants.ZONA_CR));
-        sol.setUsuarioResuelve(companyScope.getCurrentUser());
-        solicitudAprobacionRepository.save(sol);
-        if (sol.getEmpresa() != null && producto != null) {
-            moderacionAvisoService.avisarAprobado(
-                sol.getEmpresa().getId(), "Tu promoción", producto.getNombreProducto());
-        }
-        return ResponseEntity.ok(ResponseDTO.success("Promoción aprobada y aplicada", null));
+            sol.setEstadoSolicitud("APROBADO");
+            sol.setFechaResolucion(LocalDateTime.now(Constants.ZONA_CR));
+            sol.setUsuarioResuelve(companyScope.getCurrentUser());
+            solicitudAprobacionRepository.save(sol);
+            if (sol.getEmpresa() != null && producto != null) {
+                Long empresaId = sol.getEmpresa().getId();
+                String nombre = producto.getNombreProducto();
+                avisos.add(() -> moderacionAvisoService.avisarAprobado(empresaId, "Tu promoción", nombre));
+            }
+            return ResponseEntity.ok(ResponseDTO.success("Promoción aprobada y aplicada", null));
+        });
+        avisos.forEach(Runnable::run);
+        return respuesta;
     }
 
     public ResponseEntity<ResponseDTO> rechazarOferta(Long id, Map<String, String> body) {
         ResponseEntity<ResponseDTO> denied = solicitudAdminGuard.denyIfNotAdmin();
         if (denied != null) return denied;
-        SolicitudAprobacion sol = solicitudLookupHelper.findByTipo(id, "OFERTA");
-        if (sol == null) return ResponseEntity.status(404).body(ResponseDTO.error("Solicitud no encontrada"));
-        if (!"PENDIENTE".equals(sol.getEstadoSolicitud()))
-            return ResponseEntity.badRequest().body(ResponseDTO.error("Esta solicitud ya fue resuelta"));
+        List<Runnable> avisos = new ArrayList<>(1);
+        ResponseEntity<ResponseDTO> respuesta = transaccion.execute(tx -> {
+            SolicitudAprobacion sol = solicitudLookupHelper.bloquearPorTipo(id, "OFERTA");
+            if (sol == null) return ResponseEntity.status(404).body(ResponseDTO.error("Solicitud no encontrada"));
+            if (!"PENDIENTE".equals(sol.getEstadoSolicitud()))
+                return ResponseEntity.badRequest().body(ResponseDTO.error("Esta solicitud ya fue resuelta"));
 
-        sol.setEstadoSolicitud("RECHAZADO");
-        sol.setComentarioRevisor(body != null ? body.get("comentario") : null);
-        sol.setFechaResolucion(LocalDateTime.now(Constants.ZONA_CR));
-        sol.setUsuarioResuelve(companyScope.getCurrentUser());
-        solicitudAprobacionRepository.save(sol);
-        Producto producto = productoRepository.findById(sol.getIdEntidad()).orElse(null);
-        if (sol.getEmpresa() != null && producto != null) {
-            moderacionAvisoService.avisarRechazado(
-                sol.getEmpresa().getId(), "Tu promoción", producto.getNombreProducto(),
-                sol.getComentarioRevisor());
-        }
-        return ResponseEntity.ok(ResponseDTO.success("Solicitud rechazada", null));
+            sol.setEstadoSolicitud("RECHAZADO");
+            sol.setComentarioRevisor(body != null ? body.get("comentario") : null);
+            sol.setFechaResolucion(LocalDateTime.now(Constants.ZONA_CR));
+            sol.setUsuarioResuelve(companyScope.getCurrentUser());
+            solicitudAprobacionRepository.save(sol);
+            Producto producto = productoRepository.findById(sol.getIdEntidad()).orElse(null);
+            if (sol.getEmpresa() != null && producto != null) {
+                Long empresaId = sol.getEmpresa().getId();
+                String nombre = producto.getNombreProducto();
+                String comentario = sol.getComentarioRevisor();
+                avisos.add(() -> moderacionAvisoService.avisarRechazado(empresaId, "Tu promoción", nombre, comentario));
+            }
+            return ResponseEntity.ok(ResponseDTO.success("Solicitud rechazada", null));
+        });
+        avisos.forEach(Runnable::run);
+        return respuesta;
     }
 }

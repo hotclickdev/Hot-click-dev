@@ -21,7 +21,6 @@ import com.hotclick.service.ModeracionAvisoService;
 import com.hotclick.utils.Constants;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,6 +39,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -154,8 +155,6 @@ class AprobacionConcurrenteTest extends BaseIntegrationTest {
     }
 
     @Test
-    @Disabled("CONC-07 (demostrada 2026-12-27): service/MetodoCobroCambioService.java:245-254 lee la solicitud sin bloquearla "
-        + "(rechazar, lineas 121-134); queda RECHAZADA con el destino nuevo vigente. Quitar al corregir.")
     @DisplayName("cuenta de cobro: si la solicitud termina rechazada, el destino del dinero no cambió")
     void cobro_rechazada_noCambiaDestino() throws Exception {
         Long id = solicitudDeCobro();
@@ -176,8 +175,6 @@ class AprobacionConcurrenteTest extends BaseIntegrationTest {
     }
 
     @Test
-    @Disabled("CONC-07 (demostrada 2026-12-27): service/MetodoCobroCambioService.java:108 y 245-254, dos aprobaciones simultaneas "
-        + "pasan las dos el chequeo de PENDIENTE. Quitar al corregir.")
     @DisplayName("cuenta de cobro: dos aprobaciones a la vez resuelven una sola vez")
     void cobro_dobleAprobacion_unaSola() throws Exception {
         Long id = solicitudDeCobro();
@@ -283,8 +280,39 @@ class AprobacionConcurrenteTest extends BaseIntegrationTest {
     }
 
     @Test
-    @Disabled("CONC-07 (demostrada 2026-12-27): controller/aprobacion/SolicitudOfertaHandler.java:72-91 y 104-111 leen y guardan el "
-        + "estado sin bloquear la solicitud; queda RECHAZADA con la promocion activa. Quitar al corregir.")
+    @DisplayName("promoción: dos aprobaciones a la vez resuelven una sola vez y avisan una sola vez")
+    void oferta_dobleAprobacion_unaSola() throws Exception {
+        Producto p = producto();
+        Long id = solicitudDeOferta(p);
+        HilosEnParalelo.Cita cita = new HilosEnParalelo.Cita(2);
+        when(companyScope.getCurrentUser()).thenAnswer(inv -> {
+            cita.esperar();
+            return adminUser;
+        });
+
+        List<Object> r = HilosEnParalelo.repetir(2, () -> exigirOk(ofertaHandler.aprobarOferta(id)));
+
+        assertThat(HilosEnParalelo.exitos(r)).as("resultados %s", r).isEqualTo(1);
+        assertThat(estadoDe(id)).isEqualTo(APROBADO);
+        assertThat(productoRepository.findById(p.getId()).orElseThrow().getEnOferta()).isTrue();
+        verify(moderacionAvisoService, times(1)).avisarAprobado(empresa.getId(), "Tu promoción", "Taza");
+    }
+
+    @Test
+    @DisplayName("protege: si la promoción no se puede aplicar, la solicitud sigue pendiente")
+    void oferta_queNoSePuedeAplicar_siguePendiente() {
+        Producto p = producto();
+        Long id = solicitudDeOferta(p);
+        SolicitudAprobacion s = solicitudes.findById(id).orElseThrow();
+        s.setDatosSnapshot("{\"enOferta\":true,\"precioOferta\":20000}");
+        solicitudes.saveAndFlush(s);
+
+        assertThat(ofertaHandler.aprobarOferta(id).getStatusCode().value()).isEqualTo(400);
+        assertThat(estadoDe(id)).isEqualTo("PENDIENTE");
+        assertThat(productoRepository.findById(p.getId()).orElseThrow().getEnOferta()).isNotEqualTo(Boolean.TRUE);
+    }
+
+    @Test
     @DisplayName("promoción: si la solicitud termina rechazada, el producto no queda en oferta")
     void oferta_rechazada_noQuedaAplicada() throws Exception {
         Producto p = producto();
