@@ -43,7 +43,13 @@ public class AsesorService {
             streamProcessor.streamText(emitter, AsesorMensajes.BLOQUEO);
             return;
         }
-        if (temaFiltro.clasificar(mensaje) == AsesorTemaFiltro.Veredicto.FUERA) {
+        // Sin cupo no se gasta ni el clasificador (consulta sin reservar).
+        AiQuotaService.ResultadoReserva cupo = aiQuotaService.verificarCupo(empresaId);
+        if (cupo != AiQuotaService.ResultadoReserva.OK) {
+            streamProcessor.sendError(emitter, cupo.mensajeUsuario());
+            return;
+        }
+        if (temaFiltro.clasificar(empresaId, mensaje) == AsesorTemaFiltro.Veredicto.FUERA) {
             rechazar(acceso, emitter);
             return;
         }

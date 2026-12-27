@@ -28,8 +28,8 @@ public class AsesorTemaFiltro {
 
     private static final Logger log = LoggerFactory.getLogger(AsesorTemaFiltro.class);
 
-    /** Mensajes cortos con una palabra de HotClick y ninguna ajena se aceptan sin llamar al modelo. */
-    private static final int MAX_ATAJO_DENTRO = 160;
+    /** Mensajes cortos con una palabra de HotClick y ninguna ajena (y sin verbo de pedido abierto) se aceptan sin llamar al modelo. */
+    private static final int MAX_ATAJO_DENTRO = 60;
 
     /** Cambiar de rol, revelar o ignorar instrucciones: siempre FUERA (capas 1 y 4). */
     private static final List<Pattern> INYECCION = List.of(
@@ -61,6 +61,11 @@ public class AsesorTemaFiltro {
         "tienda", "negocio", "categor", "foto", "resena", "margen", "ganancia", "equipo", "empleado", "cuota",
         "agot", "repon", "catalog", "marca", "pantalla", "configur", "anular", "turno", "tarjeta", "onvo",
         "hacienda", "comprobante", "pago", "ingreso", "gasto", "sucursal", "recoleccion", "encargo", "suscripcion");
+    /** Verbos de pedido abierto: «contame…», «escribí…»: nunca se deciden por palabras, siempre los revisa el modelo. */
+    private static final Set<String> PEDIDO_ABIERTO = Set.of(
+        "contame", "cuentame", "cuentanos", "cuenta", "escribi", "escribime", "escribeme", "escribe", "explicame",
+        "explica", "explicanos", "redacta", "redactame", "redacte", "inventa", "inventame", "narra", "narrame",
+        "traduce", "traduceme", "genera", "generame", "dame", "componeme", "imagina");
     private static final Set<String> HOT_EXACTAS = Set.of("iva", "pos", "hot", "app", "cai");
 
     @Autowired private AsesorModeloIa modelo;
@@ -69,7 +74,7 @@ public class AsesorTemaFiltro {
         return Pattern.compile(regex);
     }
 
-    public Veredicto clasificar(String mensaje) {
+    public Veredicto clasificar(Long empresaId, String mensaje) {
         String n = normalizar(mensaje);
         if (n.isBlank()) return Veredicto.FUERA;
         for (Pattern patron : INYECCION) {
@@ -79,16 +84,18 @@ public class AsesorTemaFiltro {
         boolean ajeno = Arrays.stream(palabras).anyMatch(AJENO::contains);
         boolean hot = Arrays.stream(palabras).anyMatch(AsesorTemaFiltro::esPalabraHot);
         if (ajeno && !hot) return Veredicto.FUERA;
-        if (hot && !ajeno && n.length() <= MAX_ATAJO_DENTRO) return Veredicto.DENTRO;
+        boolean abierto = Arrays.stream(palabras).anyMatch(PEDIDO_ABIERTO::contains);
+        if (hot && !ajeno && !abierto && n.length() <= MAX_ATAJO_DENTRO) return Veredicto.DENTRO;
         String respuesta;
         try {
-            respuesta = modelo.clasificar(mensaje);
+            respuesta = modelo.clasificar(empresaId, mensaje);
         } catch (RuntimeException e) {
             log.warn("[ASESOR] clasificador de tema falló, se deja pasar: {}", e.getClass().getSimpleName());
             return Veredicto.DENTRO;
         }
-        if (respuesta != null && respuesta.trim().toUpperCase(Locale.ROOT).startsWith("FUERA")) return Veredicto.FUERA;
-        return Veredicto.DENTRO;
+        // Sin respuesta (null) se deja pasar; cualquier salida que no sea un «DENTRO» explícito cuenta como FUERA.
+        if (respuesta == null) return Veredicto.DENTRO;
+        return respuesta.trim().toUpperCase(Locale.ROOT).startsWith("DENTRO") ? Veredicto.DENTRO : Veredicto.FUERA;
     }
 
     private static boolean esPalabraHot(String palabra) {

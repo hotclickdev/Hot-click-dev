@@ -94,6 +94,17 @@ public class AiQuotaService {
         return reservar(empresaId) == ResultadoReserva.OK;
     }
 
+    /** ¿Hay cupo para una consulta? Solo mira, no reserva (para decidir antes de gastar un clasificador). */
+    @Transactional(readOnly = true)
+    public ResultadoReserva verificarCupo(Long empresaId) {
+        Empresa empresa = empresaRepository.findById(empresaId).orElse(null);
+        if (empresa == null) return ResultadoReserva.SIN_PLAN;
+        int limite = resolverLimite(empresa);
+        if (limite == 0) return ResultadoReserva.SIN_PLAN;
+        if (limite < 0) return ResultadoReserva.OK; // el tope diario se aplica al reservar
+        return puedeUsarAi(empresaId) ? ResultadoReserva.OK : ResultadoReserva.CUOTA_MENSUAL_AGOTADA;
+    }
+
     /** Igual que {@link #verificarYReservar} pero dice POR QUÉ se negó, para dar un mensaje claro. */
     @Transactional
     public ResultadoReserva reservar(Long empresaId) {

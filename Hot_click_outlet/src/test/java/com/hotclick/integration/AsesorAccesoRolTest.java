@@ -72,6 +72,8 @@ class AsesorAccesoRolTest extends BaseIntegrationTest {
     void sinSesionYCompradorNoEntran() throws Exception {
         assertThat(mockMvc.perform(get("/api/negocio/asesor/acceso")).andReturn().getResponse().getStatus()).isIn(401, 403);
         mockMvc.perform(get("/api/negocio/asesor/acceso").header("Authorization", userToken)).andExpect(status().isForbidden());
+        // El ADMIN de plataforma tampoco usa el Asesor de un negocio.
+        mockMvc.perform(get("/api/negocio/asesor/acceso").header("Authorization", adminToken)).andExpect(status().isForbidden());
     }
 
     @Test

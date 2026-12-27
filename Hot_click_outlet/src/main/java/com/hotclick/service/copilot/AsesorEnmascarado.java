@@ -27,15 +27,15 @@ public final class AsesorEnmascarado {
         "cliente|comprador|direcci[oó]n|domicilio|c[eé]dula|tel[eé]fono|celular|correo|email|tarjeta|cuenta|iban";
 
     private static final List<Regla> REGLAS = List.of(
-        new Regla(Pattern.compile("(?i)\\bbearer\\s+[A-Za-z0-9._~+/=-]{8,}"), 0, s -> true),
+        new Regla(Pattern.compile("(?iu)\\bbearer\\s+[A-Za-z0-9._~+/=-]{8,}"), 0, s -> true),
         new Regla(Pattern.compile("\\beyJ[A-Za-z0-9_-]{5,}\\.[A-Za-z0-9_-]{5,}\\.[A-Za-z0-9_-]*"), 0, s -> true),
         new Regla(Pattern.compile("\\bsk-[A-Za-z0-9_-]{16,}"), 0, s -> true),
-        new Regla(Pattern.compile("(?i)\\b(?:" + ETIQUETAS_SECRETO + ")\\b\\s*(?:es|:|=)\\s*\\S{1,200}"), 0, s -> true),
+        new Regla(Pattern.compile("(?iu)\\b(?:" + ETIQUETAS_SECRETO + ")\\b\\s*(?:es|:|=)\\s*\\S{1,200}"), 0, s -> true),
         new Regla(Pattern.compile("[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,255}\\.[A-Za-z]{2,}"), 0, s -> true),
         // Secuencias con 7+ dígitos (teléfono, cédula, tarjeta): sin tocar «ORD-2026-00123», precios con ₡ ni fechas.
         new Regla(Pattern.compile("(?<![\\dA-Za-z\\-₡¢$])\\+?\\d[\\d ().-]{5,}\\d(?![\\dA-Za-z])"), 0, AsesorEnmascarado::esNumeroSensible),
         new Regla(Pattern.compile("\\b[A-Za-z0-9_-]{32,}\\b"), 0, AsesorEnmascarado::parecePasswordLarga),
-        new Regla(Pattern.compile("(?i)\\b(?:" + ETIQUETAS_DATO + ")\\b\\s*:\\s*([^\\n,;]{1,80})"), 1,
+        new Regla(Pattern.compile("(?iu)\\b(?:" + ETIQUETAS_DATO + ")\\b\\s*:\\s*([^\\n,;]{1,80})"), 1,
             s -> !s.contains(OCULTO)));
 
     private static final Pattern FECHA = Pattern.compile("\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4}");

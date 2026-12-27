@@ -42,6 +42,7 @@ class AsesorServiceTest {
         modelo = new AsesorModeloFalso();
         cuota = mock(AiQuotaService.class);
         when(cuota.reservar(anyLong())).thenReturn(AiQuotaService.ResultadoReserva.OK);
+        when(cuota.verificarCupo(anyLong())).thenReturn(AiQuotaService.ResultadoReserva.OK);
         stream = mock(AiCopilotStreamProcessor.class);
         doAnswer(i -> { textos.add(i.getArgument(1)); return null; }).when(stream).streamText(any(), anyString());
         doAnswer(i -> { textos.add("ERROR:" + i.getArgument(1)); return null; }).when(stream).sendError(any(), anyString());
@@ -185,6 +186,15 @@ class AsesorServiceTest {
         } catch (Exception e) {
             throw new AssertionError(e);
         }
+    }
+
+    @Test
+    void b3_sinCupoNoGastaNiElClasificador() {
+        when(cuota.verificarCupo(anyLong())).thenReturn(AiQuotaService.ResultadoReserva.CUOTA_MENSUAL_AGOTADA);
+        servicio.chat(DUENO, "dame un resumen largo de algo ajeno a todo", emitter);
+        assertThat(modelo.clasificaciones).isZero();
+        assertThat(textos.get(0)).startsWith("ERROR:");
+        verify(cuota, never()).reservar(anyLong());
     }
 
     @Test

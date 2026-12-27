@@ -21,7 +21,7 @@ public interface AsesorModeloIa {
     boolean disponible();
 
     /** «DENTRO» o «FUERA» (una palabra); null si el modelo no respondió. */
-    String clasificar(String mensaje);
+    String clasificar(Long empresaId, String mensaje);
 
     /** Conversación con herramientas. null si el proveedor falló (el caller devuelve la consulta). */
     AiCopilotClaudeClient.ResultadoLoopClaude conversar(Long empresaId, String systemPrompt,

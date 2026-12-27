@@ -44,6 +44,7 @@ public class AsesorModeloClaude implements AsesorModeloIa {
     @Autowired private AiCopilotClaudeLoopHelper loopHelper;
     @Autowired private AiCopilotClaudeRequestSender requestSender;
     @Autowired private ObjectMapper objectMapper;
+    @Autowired private com.hotclick.service.ai.ClaudeUsoRegistrador usoRegistrador;
 
     @Value("${anthropic.api-key:}")
     private String apiKey;
@@ -54,7 +55,7 @@ public class AsesorModeloClaude implements AsesorModeloIa {
     }
 
     @Override
-    public String clasificar(String mensaje) {
+    public String clasificar(Long empresaId, String mensaje) {
         if (!disponible()) return null;
         try {
             Map<String, Object> body = new LinkedHashMap<>();
@@ -65,7 +66,9 @@ public class AsesorModeloClaude implements AsesorModeloIa {
                 DatosNoConfiables.bloque("mensaje", "usuario", DatosNoConfiables.recortar(mensaje, MAX_CHARS_CLASIFICADOR)))));
             HttpResponse<String> resp = requestSender.enviar(objectMapper.writeValueAsString(body));
             if (resp == null || resp.statusCode() < 200 || resp.statusCode() >= 300) return null;
-            return loopHelper.extraerTexto(objectMapper.readTree(resp.body()).path("content"));
+            JsonNode nodo = objectMapper.readTree(resp.body());
+            usoRegistrador.registrar(empresaId, nodo.path("usage"));
+            return loopHelper.extraerTexto(nodo.path("content"));
         } catch (IOException e) {
             log.warn("[ASESOR] clasificador sin respuesta: {}", e.getClass().getSimpleName());
             return null;

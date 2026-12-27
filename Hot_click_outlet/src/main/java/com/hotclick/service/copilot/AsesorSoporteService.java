@@ -26,6 +26,7 @@ public class AsesorSoporteService {
 
     static final String ETIQUETA = "[ASESOR] ";
     static final int TOPE_DIA = 3;
+    private static final int DIA_SEG = 24 * 3600;
     private static final Pattern PANTALLA = Pattern.compile("[A-Za-z0-9/_ >-]{0,80}");
     private static final Pattern VERSION = Pattern.compile("[A-Za-z0-9.-]{0,30}");
 
@@ -49,13 +50,31 @@ public class AsesorSoporteService {
         if (v.titulo().isBlank() || v.resumen().isBlank()) {
             return new Envio(400, "Escribí un título y el resumen de tu consulta.", null);
         }
-        if (!rateLimiter.tryAcquireEstricto("asesor:soporte:min:u" + acceso.usuarioId(), 1, 60)) {
-            return new Envio(429, AsesorMensajes.MINUTO_SOPORTE, null);
+        String claveMin = "asesor:soporte:min:u" + acceso.usuarioId();
+        String claveDia = "asesor:soporte:dia:e" + acceso.empresaId();
+        Map<String, Object> ticket;
+        try {
+            // El tope del día solo se mira aquí y se cuenta DESPUÉS de crear: un fallo no gasta casos del negocio.
+            if (rateLimiter.alcanzoLimiteEstricto(claveDia, TOPE_DIA, DIA_SEG)) {
+                return new Envio(429, AsesorMensajes.TOPE_SOPORTE, null);
+            }
+            if (!rateLimiter.tryAcquireEstricto(claveMin, 1, 60)) {
+                return new Envio(429, AsesorMensajes.MINUTO_SOPORTE, null);
+            }
+        } catch (RuntimeException e) {
+            return new Envio(503, "No pudimos enviar tu consulta. Tu texto sigue aquí; intentá de nuevo.", null);
         }
-        if (!rateLimiter.tryAcquireEstricto("asesor:soporte:dia:e" + acceso.empresaId(), TOPE_DIA, 24 * 3600)) {
-            return new Envio(429, AsesorMensajes.TOPE_SOPORTE, null);
+        try {
+            ticket = ticketService.crear(ETIQUETA + v.titulo(), v.contexto() + "\n\n" + v.resumen(), null);
+        } catch (RuntimeException e) {
+            rateLimiter.liberar(claveMin); // no se creó nada: el usuario puede reintentar ya
+            throw e;
         }
-        Map<String, Object> ticket = ticketService.crear(ETIQUETA + v.titulo(), v.contexto() + "\n\n" + v.resumen(), null);
+        try {
+            rateLimiter.registrarEstricto(claveDia, DIA_SEG);
+        } catch (RuntimeException e) {
+            log.warn("[ASESOR] no se pudo contar el caso del día empresaId={}", acceso.empresaId());
+        }
         log.info("[ASESOR] caso a soporte empresaId={} usuarioId={} ticketId={} ocultos={}",
             acceso.empresaId(), acceso.usuarioId(), ticket.get("id"), v.ocultos());
         return new Envio(200, "Listo. Tu caso es el #" + ticket.get("id") + ". Te respondemos por correo.",

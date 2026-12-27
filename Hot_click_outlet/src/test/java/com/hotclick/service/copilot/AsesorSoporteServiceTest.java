@@ -75,6 +75,27 @@ class AsesorSoporteServiceTest {
     }
 
     @Test
+    void b5_unFalloEnCrearNoGastaMinutoNiDia() {
+        when(tickets.crear(anyString(), anyString(), any())).thenThrow(new IllegalArgumentException("fallo"));
+        for (int i = 0; i < 4; i++) {
+            try { servicio.enviar(usuario(1), "t", "r", null, null); } catch (IllegalArgumentException esperado) { /* se reintenta */ }
+        }
+        // Cuatro intentos fallidos del mismo usuario: ningún tope se consumió.
+        doReturn(Map.of("id", 5L, "estado", "ABIERTO")).when(tickets).crear(anyString(), anyString(), any());
+        assertThat(servicio.enviar(usuario(1), "t", "r", null, null).http()).isEqualTo(200);
+        for (long u = 2; u <= 3; u++) assertThat(servicio.enviar(usuario(u), "t", "r", null, null).http()).isEqualTo(200);
+        assertThat(servicio.enviar(usuario(4), "t", "r", null, null).http()).isEqualTo(429);
+    }
+
+    @Test
+    void b5_elTopeDelDiaNoGastaElMinutoDelUsuario() {
+        for (long u = 1; u <= 3; u++) servicio.enviar(usuario(u), "t", "r", null, null);
+        assertThat(servicio.enviar(usuario(9), "t", "r", null, null).http()).isEqualTo(429);
+        var limiter = (RateLimiterEnMemoria) ReflectionTestUtils.getField(servicio, "rateLimiter");
+        assertThat(limiter.cuentas).doesNotContainKey("asesor:soporte:min:u9");
+    }
+
+    @Test
     void unCasoPorMinutoPorUsuario() {
         assertThat(servicio.enviar(usuario(1), "t", "r", null, null).http()).isEqualTo(200);
         assertThat(servicio.enviar(usuario(1), "t", "r", null, null).http()).isEqualTo(429);

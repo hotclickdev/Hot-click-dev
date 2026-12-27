@@ -16,7 +16,7 @@ import java.util.Set;
 /**
  * Rol de equipo y capacidades del usuario autenticado en el negocio de la sesión. Falla cerrado: sin usuario,
  * sin membresía activa, con rol desconocido o en una sesión de soporte («ver como el negocio», que no debe gastar
- * el cupo del cliente) no hay acceso. El ADMIN de plataforma entra con las capacidades del dueño.
+ * el cupo del cliente) no hay acceso. El ADMIN de plataforma tampoco entra (no es miembro del negocio).
  */
 @Component
 public class AsesorAccesoResolver {
@@ -34,10 +34,12 @@ public class AsesorAccesoResolver {
 
     public Optional<AsesorAcceso> resolver(Long empresaId) {
         if (empresaId == null || companyScope.isImpersonating()) return Optional.empty();
+        // El ADMIN de plataforma no entra: no es miembro del negocio y no debe gastar su cupo ni escribir en su historial.
+        if (companyScope.isAdminIT()) return Optional.empty();
         Usuario usuario = companyScope.getCurrentUser();
         if (usuario == null) return Optional.empty();
         String rol;
-        if (companyScope.isAdminIT() || propietarioGuard.esPropietario(usuario, empresaId)) {
+        if (propietarioGuard.esPropietario(usuario, empresaId)) {
             rol = CapacidadesEquipo.PROPIETARIO;
         } else {
             rol = miembros.findByUsuarioIdAndEmpresaId(usuario.getId(), empresaId)

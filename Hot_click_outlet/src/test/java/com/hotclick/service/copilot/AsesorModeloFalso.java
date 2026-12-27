@@ -24,7 +24,7 @@ class AsesorModeloFalso implements AsesorModeloIa {
 
     @Override public boolean disponible() { return true; }
 
-    @Override public String clasificar(String mensaje) {
+    @Override public String clasificar(Long empresaId, String mensaje) {
         clasificaciones++;
         return clasificador.apply(mensaje);
     }
