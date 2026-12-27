@@ -102,7 +102,7 @@ describe('Opciones Emprendedor', () => {
   })
 
   it('en escritorio cada función de Opciones tiene exactamente un camino (lateral u Opciones, no ambos)', () => {
-    const funciones = new Set(['/opciones/notificaciones', '/opciones/cobro', '/opciones/ayuda', '/opciones/equipo', '/opciones/bodegas', '/opciones/plan', '/etiquetas'])
+    const funciones = new Set(['/opciones/notificaciones', '/opciones/ayuda', '/opciones/equipo', '/opciones/bodegas', '/dinero-y-plan', '/etiquetas'])
     const filas = filasOpcionesEmprendedor(ENCENDIDAS)
     for (const to of funciones) {
       const fila = filas.find((f) => f.to === to)
