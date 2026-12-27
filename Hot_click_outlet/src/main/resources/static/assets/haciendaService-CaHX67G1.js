@@ -1,1 +1,0 @@
-import{et as e}from"./arranque-BK-GUdjj.js";var t={getContribuyente:t=>e.get(`/hacienda/contribuyente/${t}`)};export{t};

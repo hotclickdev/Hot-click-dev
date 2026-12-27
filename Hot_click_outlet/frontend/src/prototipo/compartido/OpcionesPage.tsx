@@ -11,32 +11,12 @@ import { ListaStagger, ItemListaStagger } from './motion/ListaStagger'
 import { EASE_PREMIUM } from './motion/formularioMotionTokens'
 import { useCerrarSesion } from '@/hooks/useCerrarSesion'
 import { usePuedeSegmento } from '@/utils/capacidades'
-import { etiquetasActivo, temasTiendaActivo } from '@/config/featureFlags'
-
-type FilaDef = { seg: string; label: string; dataMm?: string }
-
-/** Orden de Figma 61:467. Cada fila se muestra solo si el miembro tiene la capacidad de su segmento. */
-function FILAS(extras: readonly { label: string; to: string }[]): FilaDef[] {
-  return [
-    { seg: 'perfil', label: 'Editar perfil' },
-    { seg: 'notificaciones', label: 'Notificaciones' },
-    { seg: 'cobro', label: 'Mi dinero' },
-    { seg: 'telegram', label: 'Telegram' },
-    { seg: 'ayuda', label: 'Ayuda y soporte' },
-    { seg: 'consultas', label: 'Consultas con Hot' },
-    ...extras.map((e) => ({ seg: e.to, label: e.label })),
-    { seg: 'bodegas', label: 'Mis bodegas' },
-    ...(etiquetasActivo() ? [{ seg: 'etiquetas', label: 'Etiquetas y códigos de barras' }] : []),
-    ...(temasTiendaActivo() ? [{ seg: 'apariencia', label: 'Apariencia de tu tienda' }] : []),
-    { seg: 'recoleccion', label: 'Recolección y entrega' },
-    { seg: 'negocio', label: 'Datos de tu negocio', dataMm: 'seller-opciones-negocio' },
-    { seg: 'plan', label: 'Tu plan' },
-  ]
-}
+import { copilotoNegocioActivo, etiquetasActivo, temasTiendaActivo } from '@/config/featureFlags'
+import { filasOpciones } from './opcionesFilas'
 
 /**
- * Opciones de cuenta (Figma 61:467). Extra: Equipo vs Sucursales. Empleado: sin Mi dinero, Telegram, Equipo,
- * Datos del negocio ni Tu plan (capacidades del servidor).
+ * Opciones de cuenta (Figma 61:467). Sin repetir lo del menú lateral (ver opcionesFilas.ts). Empleado: sin Mi dinero,
+ * Equipo, Datos del negocio ni Tu plan (capacidades del servidor).
  */
 export default function OpcionesPage() {
   const { t } = useTranslation()
@@ -68,8 +48,12 @@ export default function OpcionesPage() {
           <MmGuiaToggle />
         </div>
         <ListaStagger className="mt-4 md:max-w-[760px]">
-          {FILAS(extrasPlan(plan)).filter((f) => puedeSeg(f.seg)).map((f) => (
-            <ItemFila key={f.seg}>
+          {filasOpciones(extrasPlan(plan), {
+            etiquetas: etiquetasActivo(),
+            apariencia: temasTiendaActivo(),
+            copiloto: copilotoNegocioActivo(),
+          }).filter((f) => puedeSeg(f.seg)).map((f) => (
+            <ItemFila key={f.seg} className={f.soloMovil ? 'md:hidden' : undefined}>
               <FilaOpcion
                 to={ruta(f.seg)}
                 label={t(`admin.vendedor.opciones.filas.${f.seg}`, { defaultValue: f.label })}
@@ -86,10 +70,10 @@ export default function OpcionesPage() {
   )
 }
 
-function ItemFila({ children }: { children: ReactNode }) {
+function ItemFila({ children, className }: { children: ReactNode; className?: string }) {
   const reduced = useReducedMotion() ?? false
   return (
-    <ItemListaStagger>
+    <ItemListaStagger className={className}>
       <motion.div
         whileHover={reduced ? undefined : { x: 3 }}
         whileTap={reduced ? undefined : { scale: 0.99 }}
