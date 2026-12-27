@@ -47,6 +47,8 @@ public class CupoIaHerramientas {
      */
     public void reservar(Long empresaId, Herramienta herramienta) {
         int tope = herramienta == Herramienta.EXTRACCION ? topeDiarioExtraccion : topeDiarioImportacion;
+        // tenant-global-ok: solo nombra el contador del tope diario; null llega únicamente del ADMIN de plataforma
+        // (CompanyScope.requireEmpresaIdOrAdmin) y no se lee ni se muestra nada de ningún negocio
         String llave = "empresa:" + (empresaId == null ? "plataforma" : empresaId)
             + ":ia:" + herramienta.name().toLowerCase(Locale.ROOT) + ":diario";
         if (tope > 0 && !rateLimiter.tryAcquireEstricto(llave, tope, VENTANA_DIA_SEG)) {
