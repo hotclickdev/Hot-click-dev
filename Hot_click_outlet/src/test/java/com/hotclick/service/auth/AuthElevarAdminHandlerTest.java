@@ -600,4 +600,58 @@ class AuthElevarAdminHandlerTest {
 
         verify(otpService, never()).marcarUsado(any(CodigoOtp.class));
     }
+
+    // ── Código de recuperación: se gasta con un solo UPDATE condicional (CONC-03) ──
+
+    private Usuario cuentaConCodigosDeRecuperacion() {
+        Usuario u = cuenta(true, Constants.ROL_ADMIN);
+        u.setRecoveryCodes("[\"h1\",\"h2\"]");
+        when(twoFactor.normalizeRecoveryCode("AAAAA-11111")).thenReturn("AAAAA11111");
+        when(twoFactor.jsonToCodes("[\"h1\",\"h2\"]")).thenReturn(List.of("h1", "h2"));
+        when(encoder.matches("AAAAA11111", "h1")).thenReturn(false);
+        when(encoder.matches("AAAAA11111", "h2")).thenReturn(true);
+        return u;
+    }
+
+    @Test
+    @DisplayName("verificar con código de recuperación: lo gasta con consumeRecoveryCode (sin guardar la cuenta entera) y da la sesión")
+    void recuperacionCorrecta() {
+        Usuario u = cuentaConCodigosDeRecuperacion();
+        when(twoFactor.consumeRecoveryCode(u, List.of("h1"))).thenReturn(true);
+
+        ResponseEntity<?> r = h.verificar(Map.of("recoveryCode", "AAAAA-11111"), req);
+
+        assertThat(r.getStatusCode().value()).isEqualTo(200);
+        verify(twoFactor).consumeRecoveryCode(u, List.of("h1"));
+        verify(usuarioService, never()).guardar(any(Usuario.class));
+        verify(audit).log2FASuccess(eq(7L), anyString(), any(), eq("ELEVAR_RECUPERACION"));
+    }
+
+    @Test
+    @DisplayName("verificar con código de recuperación que otra petición ya gastó: el mismo 401 de un código inválido, sin sesión")
+    void recuperacionYaGastada() {
+        Usuario u = cuentaConCodigosDeRecuperacion();
+        when(twoFactor.consumeRecoveryCode(u, List.of("h1"))).thenReturn(false);
+
+        ResponseEntity<?> r = h.verificar(Map.of("recoveryCode", "AAAAA-11111"), req);
+
+        assertThat(r.getStatusCode().value()).isEqualTo(401);
+        assertThat(((ResponseDTO) r.getBody()).getMessage()).isEqualTo(AuthElevarAdminHandler.MSG_CODIGO);
+        verify(authSupport).registrarFalloCredencial(eq(7L), any());
+        verify(audit).log2FAFailed(eq(7L), anyString(), any(), eq("ELEVAR_RECUPERACION"));
+        verify(authSupport, never()).buildAuthResponse(any(Usuario.class));
+    }
+
+    @Test
+    @DisplayName("verificar con código de recuperación que no coincide con ninguno: 401 y no intenta gastar nada")
+    void recuperacionInexistente() {
+        Usuario u = cuentaConCodigosDeRecuperacion();
+        when(twoFactor.normalizeRecoveryCode("ZZZZZ-00000")).thenReturn("ZZZZZ00000");
+
+        ResponseEntity<?> r = h.verificar(Map.of("recoveryCode", "ZZZZZ-00000"), req);
+
+        assertThat(r.getStatusCode().value()).isEqualTo(401);
+        verify(twoFactor, never()).consumeRecoveryCode(any(), any());
+        verify(authSupport).registrarFalloCredencial(eq(7L), any());
+    }
 }

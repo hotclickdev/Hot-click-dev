@@ -167,10 +167,12 @@ public class AuthElevarAdminHandler {
                 for (int i = 0; i < guardados.size(); i++) {
                     if (passwordEncoder.matches(normalizado, guardados.get(i))) { idx = i; break; }
                 }
-                if (idx < 0) return fallo(usuario, request, METODO_AUDITORIA_RECUPERACION);
-                guardados.remove(idx);
-                usuario.setRecoveryCodes(twoFactorService.codesToJson(guardados));
-                usuarioService.guardar(usuario);
+                // Se gasta con un solo UPDATE condicional: con dos peticiones simultáneas con el mismo código, la que
+                // no cambia la fila recibe el mismo rechazo que un código inválido.
+                if (idx >= 0) guardados.remove(idx);
+                if (idx < 0 || !twoFactorService.consumeRecoveryCode(usuario, guardados)) {
+                    return fallo(usuario, request, METODO_AUDITORIA_RECUPERACION);
+                }
                 return exito(usuario, request, METODO_AUDITORIA_RECUPERACION);
             }
             if (!twoFactorService.verifyCodeWithReplayProtection(usuario, code)) {

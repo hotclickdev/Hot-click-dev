@@ -98,15 +98,15 @@ public class AuthTotpVerifyHandler {
                 for (int i = 0; i < stored.size(); i++) {
                     if (passwordEncoder.matches(normalized, stored.get(i))) { matchIdx = i; break; }
                 }
-                if (matchIdx < 0) {
+                // El código se gasta con un solo UPDATE condicional: si dos peticiones llegan a la vez con el mismo
+                // código, solo la que cambia la fila entra; la otra recibe el mismo rechazo que un código inválido.
+                if (matchIdx >= 0) stored.remove(matchIdx);
+                if (matchIdx < 0 || !twoFactorService.consumeRecoveryCode(usuario, stored)) {
                     authSupport.registrarFalloCredencial(usuario.getId(), httpRequest);
                     log.warn("[2FA] Código de recuperación inválido para userId={}", usuario.getId());
                     AuthAuditSupport.run(log, () -> securityAuditService.log2FAFailed(usuario.getId(), usuario.getCorreo(), httpRequest, "RECOVERY_CODE"));
                     return ResponseEntity.status(401).body(ResponseDTO.error("Código de recuperación inválido"));
                 }
-                stored.remove(matchIdx);
-                usuario.setRecoveryCodes(twoFactorService.codesToJson(stored));
-                usuarioService.guardar(usuario);
                 usuarioService.resetearIntentosFallidos(usuario.getId(), authSupport.ipCliente(httpRequest));
                 log.info("[2FA] Login por recovery code userId={}. Restantes: {}", usuario.getId(), stored.size());
                 AuthAuditSupport.run(log, () -> securityAuditService.log2FASuccess(usuario.getId(), usuario.getCorreo(), httpRequest, "RECOVERY_CODE"));

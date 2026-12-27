@@ -36,7 +36,8 @@ public class AuthTotpRecoveryHandler {
             if (!Boolean.TRUE.equals(usuario.getTwoFactorEnabled())) {
                 return ResponseEntity.badRequest().body(ResponseDTO.error("El 2FA no está activado"));
             }
-            if (!twoFactorService.verifyCode(usuario.getTwoFactorSecret(), code)) {
+            // Con protección de reuso: un código de la app capturado no sirve dos veces para pedir códigos nuevos.
+            if (!twoFactorService.verifyCodeWithReplayProtection(usuario, code)) {
                 authSupport.registrarFalloCredencial(usuario.getId(), request);
                 return ResponseEntity.status(401).body(ResponseDTO.error("Código incorrecto o expirado"));
             }
