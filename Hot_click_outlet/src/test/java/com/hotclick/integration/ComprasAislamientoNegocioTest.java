@@ -225,6 +225,37 @@ class ComprasAislamientoNegocioTest extends BaseIntegrationTest {
         assertThat(stock(a)).isEqualTo(STOCK_INICIAL + 2);
     }
 
+    // ── Historial de costos ───────────────────────────────────────────────────
+
+    @Test
+    @DisplayName("Historial de costos: solo las órdenes del negocio dueño del proveedor")
+    void historialSoloDelNegocioDelProveedor() throws Exception {
+        ordenGuardada(a, a.proveedor(), a.producto());
+        ordenGuardada(b, a.proveedor(), b.producto()); // dato cruzado guardado antes de validar el alta
+
+        for (String token : List.of(a.token(), adminToken)) {
+            MvcResult r = enviar(get("/api/proveedores/" + a.proveedor().getId() + "/historial-costos"), token);
+            assertThat(cuerpo(r))
+                .contains(a.producto().getNombreProducto())
+                .doesNotContain(b.producto().getNombreProducto());
+        }
+    }
+
+    @Test
+    @DisplayName("Historial de costos de un proveedor sin negocio: el ADMIN sigue viendo sus órdenes")
+    void historialDeProveedorSinNegocio() throws Exception {
+        Proveedor p = new Proveedor();
+        p.setNombre("Proveedor de plataforma");
+        p = proveedorRepository.saveAndFlush(p);
+        ordenGuardada(a, p, a.producto());
+
+        MvcResult r = enviar(get("/api/proveedores/" + p.getId() + "/historial-costos"), adminToken);
+
+        assertThat(cuerpo(r)).contains(a.producto().getNombreProducto());
+        ordenCompraRepository.deleteAll();
+        proveedorRepository.deleteById(p.getId());
+    }
+
     // ── Apoyo ─────────────────────────────────────────────────────────────────
 
     private MvcResult enviar(MockHttpServletRequestBuilder req, String token) throws Exception {

@@ -36,7 +36,10 @@ public class AsistenteRespuestaFiltro {
 
     private static final Pattern COSTO_O_MARGEN = Pattern.compile(
         "(?iu)\\b(?:costo\\s{1,3}(?:interno|real|de\\s{1,3}(?:compra|adquisici[oó]n|proveedor)|(?:al|del)\\s{1,3}proveedor)"
-            + "|precio\\s{1,3}(?:de\\s{1,3})?(?:compra|costo|proveedor)"
+            // «precio de compra» a secas es lo que paga el comprador: solo se quita si dice que es interno.
+            + "|precio\\s{1,3}(?:de\\s{1,3})?(?:costo|proveedor)"
+            + "|precio\\s{1,3}(?:interno\\s{1,3}de\\s{1,3}compra"
+            + "|de\\s{1,3}compra\\s{1,3}(?:interno|(?:al|del)\\s{1,3}proveedor))"
             + "|margen\\s{1,3}(?:de\\s{1,3}(?:ganancia|utilidad|contribuci[oó]n)|bruto|neto)"
             + "|ganancia\\s{1,3}(?:bruta|neta|por\\s{1,3}unidad|del\\s{1,3}(?:negocio|vendedor|due[ñn]o))"
             + "|cost\\s{1,3}price|purchase\\s{1,3}price|supplier\\s{1,3}cost|(?:profit|gross)\\s{1,3}margin)\\b" + CIFRA);

@@ -3,6 +3,7 @@ package com.hotclick.service.ai;
 import com.hotclick.exception.PlanLimitException;
 import com.hotclick.security.RateLimiter;
 import com.hotclick.service.AiQuotaService;
+import com.hotclick.service.ReservaConsultaIa;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -57,6 +58,14 @@ public class CupoIaHerramientas {
         if (empresaId == null) return;
         AiQuotaService.ResultadoReserva reserva = aiQuotaService.reservar(empresaId);
         if (reserva != AiQuotaService.ResultadoReserva.OK) throw sinCupo(reserva);
+    }
+
+    /**
+     * El proveedor no respondió: devuelve la consulta del cupo mensual. El tope diario no se devuelve.
+     * Llamar a lo sumo una vez por cada {@link #reservar}.
+     */
+    public void devolver(Long empresaId) {
+        if (empresaId != null) new ReservaConsultaIa(aiQuotaService, empresaId).devolver();
     }
 
     private static PlanLimitException sinCupo(AiQuotaService.ResultadoReserva motivo) {

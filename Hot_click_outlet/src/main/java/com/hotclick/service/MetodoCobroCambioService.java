@@ -75,19 +75,8 @@ public class MetodoCobroCambioService {
         var usuarioActual = companyScope.getCurrentUser();
         var nombreTipo = MetodoCobroFormato.nombre(metodo.getTipo());
         var mascaraNueva = MetodoCobroFormato.mascara(metodo.getTipo(), destinoNuevo);
-        Runnable notificar = () ->
-            notificacionService.avisarCambioPendiente(empresa, usuarioActual, nombreTipo, mascaraNueva);
-        if (TransactionSynchronizationManager.isSynchronizationActive()) {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCommit() {
-                    notificar.run();
-                }
-            });
-        } else {
-            // Sin transaccion activa (ej. tests unitarios sin contexto Spring) — llamar directo.
-            notificar.run();
-        }
+        trasElCommit(() ->
+            notificacionService.avisarCambioPendiente(empresa, usuarioActual, nombreTipo, mascaraNueva));
         return MetodoCobroDto.from(metodo);
     }
 
@@ -113,8 +102,9 @@ public class MetodoCobroCambioService {
         metodo.setEnRevision(false);
         metodoRepo.save(metodo);
         resolver(sol, APROBADO, null);
-        moderacionAvisoService.avisarAprobado(
-                sol.getEmpresa().getId(), "Tu cuenta de cobro", MetodoCobroFormato.nombre(metodo.getTipo()));
+        Long empresaId = sol.getEmpresa().getId();
+        String nombre = MetodoCobroFormato.nombre(metodo.getTipo());
+        trasElCommit(() -> moderacionAvisoService.avisarAprobado(empresaId, "Tu cuenta de cobro", nombre));
     }
 
     @Transactional
@@ -133,9 +123,25 @@ public class MetodoCobroCambioService {
         }
         resolver(sol, RECHAZADO, comentario);
         if (sol.getEmpresa() != null) {
+            Long empresaId = sol.getEmpresa().getId();
             String nombre = metodo != null ? MetodoCobroFormato.nombre(metodo.getTipo()) : "cuenta de cobro";
-            moderacionAvisoService.avisarRechazado(sol.getEmpresa().getId(), "Tu cuenta de cobro", nombre, comentario);
+            trasElCommit(() ->
+                moderacionAvisoService.avisarRechazado(empresaId, "Tu cuenta de cobro", nombre, comentario));
         }
+    }
+
+    /** El aviso sale con el cambio ya guardado, sin la fila bloqueada; sin transacción (pruebas), de una vez. */
+    private static void trasElCommit(Runnable aviso) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            aviso.run();
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                aviso.run();
+            }
+        });
     }
 
     private void validarCambioPermitido(MetodoCobro metodo, MetodoCobroCreateRequest req) {
