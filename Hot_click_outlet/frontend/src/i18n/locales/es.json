@@ -42,6 +42,73 @@
     "servicios": "Servicios",
     "principal": "Productos, servicios y emprender"
   },
+  "asesor": {
+    "nombre": "Asesor",
+    "abrir": "Abrir el Asesor",
+    "cerrar": "Cerrar el Asesor",
+    "subtitulo": "Hot te ayuda con tu negocio",
+    "conversacion": "Conversación con Hot",
+    "vos": "Vos:",
+    "hot": "Hot:",
+    "cargando": "Abriendo tu conversación…",
+    "pensando": "Hot está revisando…",
+    "vacio": {
+      "saludo": "Hola, soy Hot, tu asesor de HotClick",
+      "saludoNombre": "Hola, {{nombre}}. Soy Hot, tu asesor de HotClick",
+      "texto": "Preguntame por tus ventas, tu inventario o tus pedidos, o pedime ayuda para usar la app."
+    },
+    "chips": {
+      "agota": {
+        "titulo": "Qué se agota",
+        "pregunta": "¿Qué productos se me están agotando?"
+      },
+      "ventas": {
+        "titulo": "Cómo van mis ventas",
+        "pregunta": "¿Cómo van mis ventas de esta semana?"
+      },
+      "promocion": {
+        "titulo": "Idea de promoción",
+        "pregunta": "Dame una idea de promoción para los productos que menos se venden"
+      }
+    },
+    "campo": "Escribí tu pregunta",
+    "enviar": "Enviar pregunta",
+    "parar": "Parar respuesta",
+    "soloTemas": "Solo temas de HotClick. Hot puede equivocarse: revisá los datos importantes.",
+    "verMas": "Ver más",
+    "verMenos": "Ver menos",
+    "noAyudo": "No me ayudó",
+    "noAyudoDetalle": "Contame un poco más y lo intento de nuevo.",
+    "detenida": "Paraste la respuesta.",
+    "reintentar": "Reintentar",
+    "sinConexion": "Sin conexión. Tu pregunta sigue aquí cuando vuelva.",
+    "error": {
+      "general": "Uy, no pude con eso. Intentá de nuevo.",
+      "conexion": "Se cortó la conexión con Hot. Intentá de nuevo.",
+      "rafaga": "Esperá un momento antes de preguntar de nuevo.",
+      "permiso": "No pude abrir el Asesor con tu cuenta. Volvé a entrar e intentá de nuevo."
+    },
+    "cuota": {
+      "agotada": "Ya usaste las consultas de este mes. Se renuevan el día 1, o podés mejorar tu plan.",
+      "sinPlan": "Tu plan todavía no incluye consultas al Asesor.",
+      "mejorar": "Ver planes"
+    },
+    "soporte": {
+      "titulo": "No pude resolverlo. ¿Querés que le envíe tu consulta a soporte?",
+      "previa": "Esto es lo que se enviará:",
+      "contanos": "Contanos qué necesitás",
+      "ocultamos": "Ocultamos datos sensibles antes de enviarla.",
+      "privacidad": "No escribás contraseñas, tarjetas ni datos de tus clientes.",
+      "cancelar": "Cancelar",
+      "editar": "Editar",
+      "verPrevia": "Ver vista previa",
+      "enviar": "Enviar a soporte",
+      "enviando": "Enviando…",
+      "error": "No pudimos enviar tu consulta. Tu texto sigue aquí; intentá de nuevo.",
+      "enviado": "Listo. Tu caso es el #{{numero}}. Te respondemos por correo.",
+      "enviadoSinNumero": "Listo. Soporte recibió tu consulta. Te respondemos por correo."
+    }
+  },
   "footer": {
     "tagline": "Marketplace costarricense: comprá y vendé en un solo lugar.",
     "tagline2": "Servicio HOT — tecnología y electrónica en Costa Rica.",

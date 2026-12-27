@@ -31,6 +31,7 @@ export function gruposSeller(
   etiquetaContenido: string,
   puedeSeg: (segmento: string) => boolean = () => true,
   etiquetaInicio = 'Inicio',
+  asesor: ItemNav | null = null,
 ): GrupoNav[] {
   const extra = itemsPlanExtra(plan)
   const grupos: { titulo: string; items: ItemSeg[] }[] = [
@@ -65,12 +66,13 @@ export function gruposSeller(
   return grupos
     .map((g) => ({
       titulo: g.titulo,
-      items: g.items.filter((i) => puedeSeg(i.seg)).map(({ seg, ...resto }) => (
+      // «Asesor» va primero en Negocio, encima de Reportes; `null` con el interruptor apagado o si no es el dueño.
+      items: [...(asesor && g.titulo === 'Negocio' ? [asesor] : []), ...g.items.filter((i) => puedeSeg(i.seg)).map(({ seg, ...resto }) => (
         // «Tienda» abre la pantalla unificada (datos, apariencia y perfil; solo si puede, es del dueño) y sigue activo en /tienda.
         seg === 'tienda' && puedeSeg('apariencia')
           ? { ...resto, to: ruta('apariencia'), activoEn: [ruta('tienda')] }
           : { ...resto, to: ruta(seg) }
-      )),
+      ))],
     }))
     .filter((g) => g.items.length > 0)
 }

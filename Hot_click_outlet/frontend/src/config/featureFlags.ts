@@ -40,6 +40,13 @@ export const fichaV2Activa = (): boolean => encendidoSalvoFalse(import.meta.env.
 export const copilotoNegocioActivo = (): boolean => import.meta.env.VITE_FF_COPILOTO_NEGOCIO === 'true'
 
 /**
+ * «Asesor» del negocio (`VITE_FF_ASESOR`): entrada en el menú lateral, botón flotante en móvil y cajón de conversación.
+ * APAGADO por defecto: solo el valor exacto 'true' lo enciende. Apagado, no se dibuja nada ni se hace ninguna llamada.
+ * Encendido, reemplaza a la fila «Consultas con Hot» de Opciones.
+ */
+export const asesorActivo = (): boolean => import.meta.env.VITE_FF_ASESOR === 'true'
+
+/**
  * Compra rápida del comprador (`VITE_FF_COMPRA_RAPIDA`): «Comprar ahora» en la ficha, checkout en una sola pantalla en
  * móvil y «Volver a comprar» en el detalle del pedido. APAGADO por defecto: solo el valor exacto 'true' lo enciende.
  * Apagado, la ficha, el checkout y el pedido se comportan como antes.

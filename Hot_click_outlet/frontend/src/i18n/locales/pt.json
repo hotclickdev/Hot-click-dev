@@ -42,6 +42,73 @@
     "servicios": "Serviços",
     "principal": "Produtos, serviços e empreender"
   },
+  "asesor": {
+    "nombre": "Assessor",
+    "abrir": "Abrir o Assessor",
+    "cerrar": "Fechar o Assessor",
+    "subtitulo": "O Hot ajuda você com o seu negócio",
+    "conversacion": "Conversa com o Hot",
+    "vos": "Você:",
+    "hot": "Hot:",
+    "cargando": "Abrindo sua conversa…",
+    "pensando": "O Hot está verificando…",
+    "vacio": {
+      "saludo": "Olá, sou o Hot, seu assessor da HotClick",
+      "saludoNombre": "Olá, {{nombre}}. Sou o Hot, seu assessor da HotClick",
+      "texto": "Pergunte sobre suas vendas, seu estoque ou seus pedidos, ou peça ajuda para usar o app."
+    },
+    "chips": {
+      "agota": {
+        "titulo": "O que está acabando",
+        "pregunta": "Quais dos meus produtos estão acabando?"
+      },
+      "ventas": {
+        "titulo": "Como vão minhas vendas",
+        "pregunta": "Como vão minhas vendas desta semana?"
+      },
+      "promocion": {
+        "titulo": "Ideia de promoção",
+        "pregunta": "Me dê uma ideia de promoção para os produtos que menos vendem"
+      }
+    },
+    "campo": "Escreva sua pergunta",
+    "enviar": "Enviar pergunta",
+    "parar": "Parar resposta",
+    "soloTemas": "Somente assuntos da HotClick. O Hot pode errar: confira os dados importantes.",
+    "verMas": "Ver mais",
+    "verMenos": "Ver menos",
+    "noAyudo": "Não me ajudou",
+    "noAyudoDetalle": "Conte um pouco mais e eu tento de novo.",
+    "detenida": "Você parou a resposta.",
+    "reintentar": "Tentar de novo",
+    "sinConexion": "Sem conexão. Sua pergunta continua aqui quando a internet voltar.",
+    "error": {
+      "general": "Ops, não consegui fazer isso. Tente de novo.",
+      "conexion": "A conexão com o Hot caiu. Tente de novo.",
+      "rafaga": "Espere um momento antes de perguntar de novo.",
+      "permiso": "Não consegui abrir o Assessor com a sua conta. Entre novamente e tente de novo."
+    },
+    "cuota": {
+      "agotada": "Você já usou as consultas deste mês. Elas são renovadas no dia 1º, ou você pode melhorar seu plano.",
+      "sinPlan": "Seu plano ainda não inclui consultas ao Assessor.",
+      "mejorar": "Ver planos"
+    },
+    "soporte": {
+      "titulo": "Não consegui resolver. Quer que eu envie sua consulta ao suporte?",
+      "previa": "Isto é o que será enviado:",
+      "contanos": "Conte o que você precisa",
+      "ocultamos": "Ocultamos dados sensíveis antes de enviar.",
+      "privacidad": "Não escreva senhas, cartões nem dados dos seus clientes.",
+      "cancelar": "Cancelar",
+      "editar": "Editar",
+      "verPrevia": "Ver prévia",
+      "enviar": "Enviar ao suporte",
+      "enviando": "Enviando…",
+      "error": "Não conseguimos enviar sua consulta. Seu texto continua aqui; tente de novo.",
+      "enviado": "Pronto. Seu caso é o #{{numero}}. Respondemos por e-mail.",
+      "enviadoSinNumero": "Pronto. O suporte recebeu sua consulta. Respondemos por e-mail."
+    }
+  },
   "footer": {
     "tagline": "Marketplace costa-riquenho: compre e venda num só lugar.",
     "tagline2": "Serviço HOT — eletrônicos e tecnologia na Costa Rica.",

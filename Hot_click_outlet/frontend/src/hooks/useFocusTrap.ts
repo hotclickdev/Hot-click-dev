@@ -20,8 +20,9 @@ function focoables(nodo: HTMLElement): HTMLElement[] {
  * Atrapa el foco de teclado dentro de `ref` mientras `active` es true: Tab y Mayús+Tab dan la vuelta
  * dentro del diálogo. Al cerrar devuelve el foco al control que lo tenía, si sigue en la página.
  * El contenedor se lee en cada tecla porque algunas hojas se vuelven a montar al cambiar de ancho.
+ * Con `soloDentro` (paneles que conviven con la página) Tab no trae el foco de vuelta si está fuera del panel.
  */
-export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean, focoInicial: FocoInicial = 'primero') {
+export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean, focoInicial: FocoInicial = 'primero', soloDentro = false) {
   useEffect(() => {
     if (!active) return undefined
     const previoActivo = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -36,6 +37,7 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean
       if (e.key !== 'Tab' || !actual) return
       const lista = focoables(actual)
       const activo = document.activeElement
+      if (soloDentro && !actual.contains(activo)) return
       let indice = -1
       if (activo instanceof HTMLElement && activo !== actual && actual.contains(activo)) {
         indice = lista.indexOf(activo)
@@ -52,5 +54,5 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean
       document.removeEventListener('keydown', onKeyDown)
       if (previoActivo?.isConnected) previoActivo.focus({ preventScroll: true })
     }
-  }, [active, ref, focoInicial])
+  }, [active, ref, focoInicial, soloDentro])
 }
