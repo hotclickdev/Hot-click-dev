@@ -5,6 +5,8 @@ import com.hotclick.service.AiQuotaService.ResultadoReserva;
 import com.hotclick.service.ReservaConsultaIa;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -23,7 +25,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-/** Venta cruzada: gasta cupo como el resto del copilot y no manda el nombre del comprador. Claude simulado. */
+/** Venta cruzada: gasta cupo cuando el plan tiene consultas y nunca manda el nombre del comprador. Claude simulado. */
 class AiCopilotCrossSellCupoTest {
 
     private final AiCopilotCrossSellContextLoader loader = mock(AiCopilotCrossSellContextLoader.class);
@@ -42,11 +44,28 @@ class AiCopilotCrossSellCupoTest {
         when(loader.armarDatosPrompt(any())).thenReturn("datos");
     }
 
-    @Test
-    void sinCupoNoLlamaAlModelo() {
-        when(cuota.reservar(7L)).thenReturn(ResultadoReserva.CUOTA_MENSUAL_AGOTADA);
+    @ParameterizedTest
+    @EnumSource(value = ResultadoReserva.class, names = {"CUOTA_MENSUAL_AGOTADA", "TOPE_DIARIO"})
+    void conElCupoAgotadoNoLlamaAlModelo(ResultadoReserva agotado) {
+        when(cuota.reservar(7L)).thenReturn(agotado);
         assertThat(servicio.crossSellCliente(7L, 3L)).isNull();
         verifyNoInteractions(claude);
+        verify(cuota, never()).devolverConsulta(anyLong());
+    }
+
+    @Test
+    void planConCeroConsultasSigueConSugerenciaYSinGastarCupo() {
+        when(cuota.reservar(7L)).thenReturn(ResultadoReserva.SIN_PLAN);
+        when(claude.solicitarSugerencia(eq(7L), eq(3L), anyString(), any())).thenReturn("¡Hola!");
+        assertThat(servicio.crossSellCliente(7L, 3L)).isEqualTo("¡Hola!");
+        verify(cuota, never()).devolverConsulta(anyLong());
+    }
+
+    @Test
+    void planConCeroConsultasSiElProveedorFallaNoDevuelveLoQueNoReservo() {
+        when(cuota.reservar(7L)).thenReturn(ResultadoReserva.SIN_PLAN);
+        assertThat(servicio.crossSellCliente(7L, 3L)).isNull();
+        verify(claude).solicitarSugerencia(eq(7L), eq(3L), anyString(), any());
         verify(cuota, never()).devolverConsulta(anyLong());
     }
 
