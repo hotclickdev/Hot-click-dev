@@ -1,0 +1,1 @@
+import{tt as e}from"./arranque-Bf_ubs_s.js";var t={getContribuyente:t=>e.get(`/hacienda/contribuyente/${t}`)};export{t};
