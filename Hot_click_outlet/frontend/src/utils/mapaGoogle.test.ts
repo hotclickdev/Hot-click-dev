@@ -29,3 +29,14 @@ describe('urlMapaIncrustado (MAN-3)', () => {
     expect(url).toContain('marker=10.3238,-84.4271')
   })
 })
+
+describe('puntoDesdeEnlaceGoogle: pin exacto antes que centro de vista', () => {
+  it('prefiere !3d!4d (el lugar) sobre @ (la vista)', () => {
+    expect(puntoDesdeEnlaceGoogle('https://www.google.com/maps/place/X/@9.9,-84.0,15z/data=!3d9.934!4d-84.087'))
+      .toEqual({ latitud: 9.934, longitud: -84.087 })
+  })
+
+  it('«Abrir en Google Maps» de una bodega usa lat,lng', () => {
+    expect(urlGoogleMaps(9.9341, -84.0877)).toBe('https://www.google.com/maps/search/?api=1&query=9.9341,-84.0877')
+  })
+})
