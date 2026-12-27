@@ -40,6 +40,24 @@ public class ProveedorController {
     @Autowired private OrdenCompraRepository ordenCompraRepository;
     @Autowired private CompanyScope          companyScope;
 
+    /**
+     * El proveedor debe ser del negocio de la sesión (mismo criterio que los gastos): si no existe o es de otro
+     * negocio se responde igual (404, mismo texto), para que nadie pueda averiguar qué ids existen en otros negocios.
+     */
+    private Proveedor delNegocio(Long id) {
+        Proveedor p = proveedorRepository.findById(id)
+            .orElseThrow(() -> new RecursoNoEncontradoException(PROVEEDOR_NO_ENCONTRADO));
+        Long duenoId = p.getEmpresa() != null ? p.getEmpresa().getId() : null;
+        try {
+            companyScope.assertCanAccessNullable(duenoId);
+        } catch (TenantAccessDeniedException e) {
+            log.warn("Proveedor de otro negocio: acceso rechazado (proveedor={}, negocioDueno={}, negocioSesion={})",
+                p.getId(), duenoId, TenantContext.get());
+            throw new RecursoNoEncontradoException(PROVEEDOR_NO_ENCONTRADO);
+        }
+        return p;
+    }
+
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")
     public ResponseEntity<?> listar() {
@@ -128,26 +146,12 @@ public class ProveedorController {
     @PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")
     public ResponseEntity<?> eliminar(@PathVariable Long id) {
         Proveedor p = delNegocio(id);
-        p.setEstado(Constants.ESTADO_INACTIVO);
-        proveedorRepository.save(p);
-        return ResponseEntity.ok(ResponseDTO.success("Proveedor eliminado", null));
-    }
-
-    /**
-     * El proveedor debe ser del negocio de la sesión (mismo criterio que los gastos): si no existe o es de otro
-     * negocio se responde igual (404, mismo texto), para que nadie pueda averiguar qué ids existen en otros negocios.
-     */
-    private Proveedor delNegocio(Long id) {
-        Proveedor p = proveedorRepository.findById(id)
-            .orElseThrow(() -> new RecursoNoEncontradoException(PROVEEDOR_NO_ENCONTRADO));
-        Long duenoId = p.getEmpresa() != null ? p.getEmpresa().getId() : null;
         try {
-            companyScope.assertCanAccessNullable(duenoId);
-        } catch (TenantAccessDeniedException e) {
-            log.warn("Proveedor de otro negocio: acceso rechazado (proveedor={}, negocioDueno={}, negocioSesion={})",
-                p.getId(), duenoId, TenantContext.get());
-            throw new RecursoNoEncontradoException(PROVEEDOR_NO_ENCONTRADO);
+            p.setEstado(Constants.ESTADO_INACTIVO);
+            proveedorRepository.save(p);
+            return ResponseEntity.ok(ResponseDTO.success("Proveedor eliminado", null));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
         }
-        return p;
     }
 }
