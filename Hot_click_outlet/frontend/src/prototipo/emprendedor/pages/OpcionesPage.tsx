@@ -7,7 +7,7 @@ import EntradaPagina from '@/prototipo/compartido/motion/EntradaPagina'
 import { ListaStagger, ItemListaStagger } from '@/prototipo/compartido/motion/ListaStagger'
 import { useCerrarSesion } from '@/hooks/useCerrarSesion'
 import { usePuedeRutaEmprendedor } from '../capacidadEmprendedor'
-import { etiquetasActivo, temasTiendaActivo } from '@/config/featureFlags'
+import { etiquetasActivo } from '@/config/featureFlags'
 import { filasOpcionesEmprendedor } from '../opcionesFilasEmprendedor'
 
 /**
@@ -41,7 +41,7 @@ export default function OpcionesPage() {
         </div>
         <MmGuiaToggle />
         <ListaStagger className="mt-2">
-          {filasOpcionesEmprendedor({ etiquetas: etiquetasActivo(), apariencia: temasTiendaActivo() })
+          {filasOpcionesEmprendedor({ etiquetas: etiquetasActivo() })
             .filter((item) => puedeRuta(item.to)).map((item) => (
             <ItemListaStagger key={item.to} className={item.soloMovil ? 'md:hidden' : undefined}>
               <FilaOpcion

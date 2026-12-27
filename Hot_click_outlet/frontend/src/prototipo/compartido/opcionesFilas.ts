@@ -15,7 +15,6 @@ export type FilaOpcionDef = {
 
 export type BanderasOpciones = {
   etiquetas: boolean
-  apariencia: boolean
   /** `VITE_FF_COPILOTO_NEGOCIO`: apagada, «Consultas con Hot» solo muestra «muy pronto» y no se ofrece. */
   copiloto: boolean
 }
@@ -24,6 +23,7 @@ export type BanderasOpciones = {
  * Orden de Figma 61:467.
  * - «Recolección y entrega» se quitó: está en el menú lateral y en el Menú principal (móvil).
  * - «Telegram» se movió dentro de Notificaciones (misma función: dónde recibir avisos).
+ * - «Editar perfil», «Datos de tu negocio» y «Apariencia» viven en la pantalla única «Tienda» del menú lateral.
  * - «Consultas con Hot» solo aparece con el copiloto encendido (apagado no funciona).
  */
 export function filasOpciones(
@@ -31,7 +31,6 @@ export function filasOpciones(
   banderas: BanderasOpciones,
 ): FilaOpcionDef[] {
   return [
-    { seg: 'perfil', label: 'Editar perfil' },
     { seg: 'notificaciones', label: 'Notificaciones' },
     { seg: 'cobro', label: 'Mi dinero' },
     { seg: 'ayuda', label: 'Ayuda y soporte' },
@@ -39,8 +38,6 @@ export function filasOpciones(
     ...extras.map((e) => ({ seg: e.to, label: e.label, soloMovil: true })),
     { seg: 'bodegas', label: 'Mis bodegas', soloMovil: true },
     ...(banderas.etiquetas ? [{ seg: 'etiquetas', label: 'Etiquetas y códigos de barras' }] : []),
-    ...(banderas.apariencia ? [{ seg: 'apariencia', label: 'Apariencia de tu tienda' }] : []),
-    { seg: 'negocio', label: 'Datos de tu negocio', dataMm: 'seller-opciones-negocio' },
     { seg: 'plan', label: 'Tu plan' },
   ]
 }

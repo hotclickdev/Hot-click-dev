@@ -23,7 +23,8 @@ export default function EmprendedorBottomNav() {
     },
     {
       key: 'tienda',
-      to: `${RUTA_EMPRENDEDOR}/tienda`,
+      // Dueño: pantalla «Tienda» (datos, apariencia, perfil). Quien solo ve la tienda (visibilidad) va a la vista de la tienda.
+      to: puedeRuta(`${RUTA_EMPRENDEDOR}/apariencia`) ? `${RUTA_EMPRENDEDOR}/apariencia` : `${RUTA_EMPRENDEDOR}/tienda`,
       label: 'Tienda',
       renderIcon: ({ active }) => <IconoSvgTab svg={iconTienda} active={active} />,
     },

@@ -1,1 +1,0 @@
-import{ar as e}from"./arranque-CN109P2i.js";function t(t){return e(Math.round(t??0))}export{t};

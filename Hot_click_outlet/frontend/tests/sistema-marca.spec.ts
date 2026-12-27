@@ -80,7 +80,7 @@ test.describe('Sistema — marca de la tienda', () => {
 
     // df3127371 / b9459e37e: el formulario de marca de Sistema se retiró; la ruta vieja lleva
     // al asistente «Datos de tu Negocio» del vendedor, que guarda en PUT /empresa/perfil.
-    await expect(page).toHaveURL(/\/emprendedor\/opciones\/negocio/)
+    await expect(page).toHaveURL(/\/emprendedor\/apariencia\?tab=negocio/)
     const nombre = page.getByLabel('Nombre del negocio')
     await expect(nombre).toHaveValue('Café de Ana')
     await expect(nombre).not.toHaveValue('HotClick')
@@ -92,6 +92,8 @@ test.describe('Sistema — marca de la tienda', () => {
     await expect(whatsapp).toHaveValue('50600000004')
     // El campo guarda solo los 8 dígitos de CR (quita el prefijo 506).
     await whatsapp.fill(VENDEDOR_WA_FAKE)
+    await page.getByRole('button', { name: 'Continuar' }).click()
+    // En «Tienda» hay un cuarto paso: «Tú (responsable)».
     await page.getByRole('button', { name: 'Continuar' }).click()
     await page.getByRole('button', { name: 'Guardar datos' }).click()
 

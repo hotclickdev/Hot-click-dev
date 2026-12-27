@@ -7,15 +7,15 @@ import { PLAN_NEGOCIO_PLUS, PLAN_PYME, extrasPlan } from './plan'
 import { puedeSegmento } from '@/utils/capacidades'
 import { RUTA_PYME, RUTA_NEGOCIO_PLUS } from '@/utils/planPaths'
 
-const APAGADAS: BanderasOpciones = { etiquetas: false, apariencia: false, copiloto: false }
-const ENCENDIDAS: BanderasOpciones = { etiquetas: true, apariencia: true, copiloto: true }
+const APAGADAS: BanderasOpciones = { etiquetas: false, copiloto: false }
+const ENCENDIDAS: BanderasOpciones = { etiquetas: true, copiloto: true }
 const src = (rel: string) => readFileSync(path.resolve(__dirname, rel), 'utf8')
 const ruteoSeller = src('./SellerRoutes.tsx') + src('../pyme/PymeRoutes.tsx') + src('../negocio-plus/NegocioPlusRoutes.tsx')
 const ruteoEmp = src('../emprendedor/EmprendedorRoutes.tsx')
 
 /** Segmentos del menú lateral PyME / Plus (`seg: 'x'` en SellerSidebar) más los extras de plan. */
 const lateralSeller = (plan: typeof PLAN_PYME) => new Set([
-  ...[...src('./SellerSidebar.tsx').matchAll(/seg: '([a-z-]+)'/g)].map((m) => m[1]),
+  ...[...src('./sellerGrupos.ts').matchAll(/seg: '([a-z-]+)'/g)].map((m) => m[1]),
   ...extrasPlan(plan).map((e) => e.to),
 ])
 /** Rutas relativas del menú lateral Emprendedor (`${RUTA_EMPRENDEDOR}/x` en EmprendedorSidebar). */
@@ -47,13 +47,12 @@ describe('Opciones PyME / Negocio Plus', () => {
     expect(segs).not.toContain('telegram')
   })
 
-  it('Consultas con Hot solo con el copiloto encendido; Etiquetas y Apariencia solo con su bandera', () => {
+  it('Consultas con Hot solo con el copiloto encendido; Etiquetas solo con su bandera', () => {
     const apagadas = filasOpciones([], APAGADAS).map((f) => f.seg)
     expect(apagadas).not.toContain('consultas')
     expect(apagadas).not.toContain('etiquetas')
-    expect(apagadas).not.toContain('apariencia')
     const encendidas = filasOpciones([], ENCENDIDAS).map((f) => f.seg)
-    expect(encendidas).toEqual(expect.arrayContaining(['consultas', 'etiquetas', 'apariencia']))
+    expect(encendidas).toEqual(expect.arrayContaining(['consultas', 'etiquetas']))
   })
 
   it.each(planes)('cada fila resuelve a una ruta registrada ($base)', ({ plan }) => {
@@ -67,7 +66,6 @@ describe('Opciones PyME / Negocio Plus', () => {
     const vacias = filas.filter((f) => puedeSegmento([], f.seg)).map((f) => f.seg)
     expect(vacias).not.toContain('cobro')
     expect(vacias).not.toContain('plan')
-    expect(vacias).not.toContain('negocio')
     expect(vacias).not.toContain('equipo')
     expect(filas.filter((f) => puedeSegmento(null, f.seg))).toHaveLength(filas.length)
   })
@@ -90,11 +88,10 @@ describe('Opciones Emprendedor', () => {
     expect(tos).not.toContain('/opciones/consultas')
   })
 
-  it('banderas apagadas ocultan Etiquetas y Apariencia', () => {
+  it('banderas apagadas ocultan Etiquetas', () => {
     const tos = filasOpcionesEmprendedor(APAGADAS).map((f) => f.to)
     expect(tos).not.toContain('/etiquetas')
-    expect(tos).not.toContain('/apariencia')
-    expect(filasOpcionesEmprendedor(ENCENDIDAS).map((f) => f.to)).toEqual(expect.arrayContaining(['/etiquetas', '/apariencia']))
+    expect(filasOpcionesEmprendedor(ENCENDIDAS).map((f) => f.to)).toEqual(expect.arrayContaining(['/etiquetas']))
   })
 
   it('cada fila resuelve a una ruta registrada', () => {
@@ -102,6 +99,15 @@ describe('Opciones Emprendedor', () => {
       const rel = f.to.replace(/^\//, '')
       expect(ruteoEmp, f.to).toContain(`path="${rel}"`)
     }
+  })
+})
+
+describe('Tienda unificada: perfil, negocio y apariencia fuera de Opciones', () => {
+  it('ninguna fila de Opciones repite Editar perfil, Datos de tu negocio ni Apariencia', () => {
+    const segs = filasOpciones(extrasPlan(PLAN_PYME), ENCENDIDAS).map((f) => f.seg)
+    for (const s of ['perfil', 'negocio', 'apariencia']) expect(segs).not.toContain(s)
+    const tos = filasOpcionesEmprendedor(ENCENDIDAS).map((f) => f.to)
+    for (const s of ['/opciones/perfil', '/opciones/negocio', '/apariencia']) expect(tos).not.toContain(s)
   })
 })
 

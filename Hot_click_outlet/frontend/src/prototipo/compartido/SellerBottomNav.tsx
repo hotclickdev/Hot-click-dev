@@ -24,7 +24,8 @@ export default function SellerBottomNav() {
     },
     {
       key: 'tienda',
-      to: ruta('tienda'),
+      // Dueño: pantalla «Tienda» (datos, apariencia, perfil). Quien solo ve la tienda (visibilidad) va a la vista de la tienda.
+      to: puedeSeg('apariencia') ? ruta('apariencia') : ruta('tienda'),
       label: 'Tienda',
       renderIcon: ({ active }) => <IconoSvgTab svg={iconTienda} active={active} />,
     },

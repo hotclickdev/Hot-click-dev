@@ -11,7 +11,7 @@ import { ListaStagger, ItemListaStagger } from './motion/ListaStagger'
 import { EASE_PREMIUM } from './motion/formularioMotionTokens'
 import { useCerrarSesion } from '@/hooks/useCerrarSesion'
 import { usePuedeSegmento } from '@/utils/capacidades'
-import { copilotoNegocioActivo, etiquetasActivo, temasTiendaActivo } from '@/config/featureFlags'
+import { copilotoNegocioActivo, etiquetasActivo } from '@/config/featureFlags'
 import { filasOpciones } from './opcionesFilas'
 
 /**
@@ -50,7 +50,6 @@ export default function OpcionesPage() {
         <ListaStagger className="mt-4 md:max-w-[760px]">
           {filasOpciones(extrasPlan(plan), {
             etiquetas: etiquetasActivo(),
-            apariencia: temasTiendaActivo(),
             copiloto: copilotoNegocioActivo(),
           }).filter((f) => puedeSeg(f.seg)).map((f) => (
             <ItemFila key={f.seg} className={f.soloMovil ? 'md:hidden' : undefined}>

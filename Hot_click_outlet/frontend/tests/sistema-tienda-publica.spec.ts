@@ -81,8 +81,8 @@ test.describe('Sistema — publicar la tienda', () => {
     // El vendedor ya no se queda en `/admin`: el enlace del aviso termina en su propio panel.
     await expect(page.getByRole('link', { name: 'Configuración' })).toHaveAttribute('href', RUTA_SISTEMA_VISIBILIDAD)
     await page.goto(RUTA_SISTEMA_VISIBILIDAD, { waitUntil: 'domcontentloaded' })
-    await expect(page).toHaveURL(/\/emprendedor\/opciones\/negocio$/)
-    await expect(page.getByRole('heading', { level: 1, name: 'Datos de tu Negocio' })).toBeVisible()
+    await expect(page).toHaveURL(/\/emprendedor\/apariencia\?tab=negocio$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Tienda' })).toBeVisible()
   })
 
   // Bug real E2E-VIS-01: desde #688 ninguna pantalla del vendedor llama a PUT /empresa/perfil/visibilidad.
@@ -113,7 +113,7 @@ test.describe('Sistema — publicar la tienda', () => {
     })
 
     await page.goto('/admin/configuracion?seccion=marca', { waitUntil: 'domcontentloaded' })
-    await expect(page.getByRole('heading', { level: 1, name: 'Datos de tu Negocio' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Tienda' })).toBeVisible()
     await expect(page.getByText('Tu cuenta está suspendida')).toBeVisible()
     await expect(page.getByText(/HotClick apagó la cuenta de este negocio\. No podés publicar la tienda/)).toBeVisible()
     await expect(page.getByText('Tu tienda está pausada en el catálogo')).toHaveCount(0)

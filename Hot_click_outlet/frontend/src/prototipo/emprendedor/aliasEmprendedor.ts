@@ -1,3 +1,4 @@
+import { rutaTiendaConPestana } from '@/features/aparienciaTienda/tiendaPestanas'
 import { RUTA_EMPRENDEDOR } from '@/utils/planPaths'
 
 /**
@@ -9,7 +10,13 @@ const ALIAS = [
   'consultas', 'perfil', 'cobro', 'cobro/nuevo', 'telegram', 'equipo',
 ] as const
 
+/** `negocio` y `perfil` ya no son pantallas: viven como pestañas de «Tienda» (`/apariencia?tab=`). */
+const A_TIENDA: Readonly<Record<string, string>> = {
+  negocio: rutaTiendaConPestana(RUTA_EMPRENDEDOR, 'negocio'),
+  perfil: rutaTiendaConPestana(RUTA_EMPRENDEDOR, 'perfil'),
+}
+
 export const ALIAS_EMPRENDEDOR: ReadonlyArray<{ path: string; destino: string }> = ALIAS.map((path) => ({
   path,
-  destino: `${RUTA_EMPRENDEDOR}/opciones/${path}`,
+  destino: A_TIENDA[path] ?? `${RUTA_EMPRENDEDOR}/opciones/${path}`,
 }))

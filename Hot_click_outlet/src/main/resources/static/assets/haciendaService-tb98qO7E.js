@@ -1,1 +1,0 @@
-import{et as e}from"./arranque-CN109P2i.js";var t={getContribuyente:t=>e.get(`/hacienda/contribuyente/${t}`)};export{t};

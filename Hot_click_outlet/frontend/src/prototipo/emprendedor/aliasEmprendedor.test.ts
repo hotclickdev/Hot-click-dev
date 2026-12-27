@@ -5,12 +5,13 @@ import { ALIAS_EMPRENDEDOR } from './aliasEmprendedor'
 const ESPERADO: Record<string, string> = {
   bodegas: '/emprendedor/opciones/bodegas',
   'bodegas/nueva': '/emprendedor/opciones/bodegas/nueva',
-  negocio: '/emprendedor/opciones/negocio',
+  // negocio y perfil son pestañas de «Tienda» (con ?tab=); el resto sigue bajo /opciones.
+  negocio: '/emprendedor/apariencia?tab=negocio',
   plan: '/emprendedor/opciones/plan',
   'plan/actualizado': '/emprendedor/opciones/plan/actualizado',
   ayuda: '/emprendedor/opciones/ayuda',
   consultas: '/emprendedor/opciones/consultas',
-  perfil: '/emprendedor/opciones/perfil',
+  perfil: '/emprendedor/apariencia?tab=perfil',
   cobro: '/emprendedor/opciones/cobro',
   'cobro/nuevo': '/emprendedor/opciones/cobro/nuevo',
   telegram: '/emprendedor/opciones/telegram',
@@ -26,7 +27,7 @@ describe('ALTO-02 alias Emprendedor', () => {
     '/emprendedor/%s redirige a %s sin anidarse',
     (path, destino) => {
       // Desde la URL del alias (p. ej. /emprendedor/plan) el destino resuelve igual: es absoluto.
-      expect(resolvePath(destino, `/emprendedor/${path}`).pathname).toBe(ESPERADO[path])
+      expect(resolvePath(destino, `/emprendedor/${path}`).pathname).toBe(ESPERADO[path].split('?')[0])
       expect(resolvePath(destino, `/emprendedor/${path}`).pathname).not.toContain(`/${path}/opciones/`)
     },
   )

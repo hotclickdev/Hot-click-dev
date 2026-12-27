@@ -45,7 +45,7 @@ export function rutaVolver(search: string): string | null {
 const DESTINO_PASO: Record<string, string> = {
   BODEGA: `/emprendedor/opciones/bodegas/nueva${SUFIJO_VOLVER_ONBOARDING}`,
   PRODUCTO: `/emprendedor/productos/nuevo${SUFIJO_VOLVER_ONBOARDING}`,
-  NEGOCIO: '/emprendedor/opciones/negocio',
+  NEGOCIO: '/emprendedor/apariencia?tab=negocio',
   COBRO: '/emprendedor/opciones/cobro',
 }
 

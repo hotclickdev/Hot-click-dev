@@ -66,7 +66,7 @@ test.describe.serial('Equipo — Empleado sin 403 y sin pantallas del dueño', (
       await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => undefined)
     }
     await page.goto('/pyme/opciones')
-    await expect(page.getByText(/^editar perfil$/i)).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByText(/^ayuda y soporte$/i).first()).toBeVisible({ timeout: 15_000 })
     for (const nombre of [/^tu plan$/i, /^mi dinero$/i, /^datos de tu negocio$/i]) {
       await expect(page.getByText(nombre)).toHaveCount(0)
     }
