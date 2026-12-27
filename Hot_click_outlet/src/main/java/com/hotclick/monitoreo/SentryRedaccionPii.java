@@ -9,13 +9,16 @@ import io.sentry.protocol.Request;
 import io.sentry.protocol.SentryException;
 import org.springframework.stereotype.Component;
 
+import java.time.Clock;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * INF-03: redacta datos personales antes de enviar eventos a Sentry.
+ * INF-03: redacta datos personales antes de enviar eventos a Sentry y frena los repetidos ({@link SentryTopeEventos}).
  * Falla cerrado: si algo falla al redactar, el evento se descarta (null).
+ * Los nombres y direcciones en texto libre no se pueden reconocer: solo salen ocultos si van como {@code nombre=…}
+ * o dentro del detalle de un error de base de datos. No los pongás en mensajes de log.
  */
 @Component
 public class SentryRedaccionPii implements SentryOptions.BeforeSendCallback {
@@ -37,10 +40,38 @@ public class SentryRedaccionPii implements SentryOptions.BeforeSendCallback {
     /** Teléfono: +506 0000-0001, 0000 0001, 00000001 y similares. */
     private static final Pattern TELEFONO = Pattern.compile("(?:\\+\\d{1,3}[\\s-]?)?\\b\\d{4}[\\s-]?\\d{4}\\b");
 
+    /** QA4-004: detalle de Postgres/H2 con la fila entera. Se corta hasta el final: los valores pueden traer saltos de línea. */
+    private static final Pattern DETALLE_SQL = Pattern.compile(
+            "(?s)(\\bDetail:|\\bDetalle:|Failing row contains|La fila que falla contiene|\\b(?:Key|llave) \\([^)\\r\\n]*\\)=).*");
+    /** Hash de contraseña (BCrypt o Argon2). */
+    private static final Pattern HASH = Pattern.compile("\\$(?:2[abxy]?|argon2(?:id|i|d))\\$[A-Za-z0-9$./,=+-]+");
+    /** Valor entre comillas, sin recursión por carácter (un cuerpo grande no desborda la pila). */
+    private static final String ENTRE_COMILLAS = "\"[^\"\\\\]*+(?:\\\\.[^\"\\\\]*+)*+\"";
+    /** {@code clave=valor} y {@code "clave":"valor"} de campos secretos o de contacto (JSON de terceros, toString). */
+    private static final Pattern CAMPO = Pattern.compile(
+            "(?i)((?<![A-Za-z])(?:password|contrasena|contraseña|clave|token|secret|api[_-]?key|otp|email|correo|telefono|phone|cedula|identificacion)"
+                    + "\"?\\s*[:=]\\s*)(" + ENTRE_COMILLAS + "|[^\\s,;&)}\\[{\"][^\\s,;&)}]*)");
+    /** Igual, para nombres y direcciones: el valor sin comillas puede tener varias palabras. */
+    private static final Pattern CAMPO_NOMBRE = Pattern.compile(
+            "(?i)((?<![A-Za-z])(?:nombre|apellidos?|direccion|dirección|address|name)\"?\\s*[:=]\\s*)("
+                    + ENTRE_COMILLAS + "|[^\\s,;&)}\\[{\"][^,;&)}\\r\\n]*)");
+
+    private final SentryTopeEventos tope;
+
+    public SentryRedaccionPii() {
+        this(new SentryTopeEventos(Clock.systemUTC()));
+    }
+
+    SentryRedaccionPii(SentryTopeEventos tope) {
+        this.tope = tope;
+    }
+
     public static String redactar(String s) {
         if (s == null) return null;
         // Rutas con token de enlace (tienda rápida, invitación de equipo): 4 caracteres + «…», igual que los logs.
         String r = com.hotclick.security.RutaLogSegura.enmascarar(s);
+        r = DETALLE_SQL.matcher(r).replaceAll("$1 [redactado]");
+        r = HASH.matcher(r).replaceAll("[hash]");
         r = com.hotclick.utils.IpEnmascarada.redactarEnTexto(r);
         r = BEARER.matcher(r).replaceAll("Bearer [token]");
         r = BASIC.matcher(r).replaceAll("Basic [token]");
@@ -53,7 +84,9 @@ public class SentryRedaccionPii implements SentryOptions.BeforeSendCallback {
         r = CORREO.matcher(r).replaceAll("[correo]");
         r = IBAN_CR.matcher(r).replaceAll("[iban]");
         r = CEDULA.matcher(r).replaceAll("[cedula]");
-        return TELEFONO.matcher(r).replaceAll("[telefono]");
+        r = TELEFONO.matcher(r).replaceAll("[telefono]");
+        r = CAMPO.matcher(r).replaceAll("$1[redactado]");
+        return CAMPO_NOMBRE.matcher(r).replaceAll("$1[redactado]");
     }
 
     private static Object redactarValor(Object v) {
@@ -63,7 +96,8 @@ public class SentryRedaccionPii implements SentryOptions.BeforeSendCallback {
     @Override
     public SentryEvent execute(SentryEvent event, Hint hint) {
         try {
-            return redactarEvento(event);
+            SentryEvent redactado = redactarEvento(event);
+            return tope.permitir(redactado) ? redactado : null;
         } catch (RuntimeException e) {
             return null;
         }
@@ -74,7 +108,8 @@ public class SentryRedaccionPii implements SentryOptions.BeforeSendCallback {
         if (m != null) {
             m.setMessage(redactar(m.getMessage()));
             m.setFormatted(redactar(m.getFormatted()));
-            if (m.getParams() != null) m.setParams(m.getParams().stream().map(SentryRedaccionPii::redactar).toList());
+            // Los parámetros sueltos pierden el contexto que permite redactarlos; el texto formateado ya los trae.
+            m.setParams(null);
         }
         if (event.getExceptions() != null) {
             for (SentryException e : event.getExceptions()) e.setValue(redactar(e.getValue()));
@@ -88,6 +123,11 @@ public class SentryRedaccionPii implements SentryOptions.BeforeSendCallback {
                 b.setMessage(redactar(b.getMessage()));
                 new HashMap<>(b.getData()).forEach((k, v) -> b.setData(k, redactarValor(v)));
             }
+        }
+        if (event.getContexts().get("MDC") instanceof Map<?, ?> mdc) {
+            Map<String, Object> limpio = new HashMap<>();
+            mdc.forEach((k, v) -> limpio.put(String.valueOf(k), redactarValor(v)));
+            event.getContexts().put("MDC", limpio);
         }
         if (event.getTransaction() != null) event.setTransaction(redactar(event.getTransaction()));
         event.setUser(null);

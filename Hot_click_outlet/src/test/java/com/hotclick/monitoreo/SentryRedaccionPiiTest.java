@@ -177,4 +177,49 @@ class SentryRedaccionPiiTest {
         assertThat(out.getTransaction()).doesNotContain(resto);
         assertThat(out.getMessage().getMessage()).doesNotContain(resto);
     }
+
+    @Test
+    void cortaElDetalleDeBaseDeDatosConLaFilaEntera() {
+        assertThat(SentryRedaccionPii.redactar("could not execute\n  Detail: Failing row contains (1, Ana Prueba,\nSan Jose)."))
+                .isEqualTo("could not execute\n  Detail: [redactado]");
+        assertThat(SentryRedaccionPii.redactar("duplicate key. Key (nombre_comercial)=(Ana Prueba) already exists."))
+                .isEqualTo("duplicate key. Key (nombre_comercial)= [redactado]");
+    }
+
+    @Test
+    void redactaHashDeContrasena() {
+        String bcrypt = "$2a" + "$10$" + "b".repeat(53);
+        String argon = "$argon2id" + "$v=19$m=4096,t=3,p=1$c2Fs$aGFzaA";
+        assertThat(SentryRedaccionPii.redactar("fallo " + bcrypt + " y " + argon)).isEqualTo("fallo [hash] y [hash]");
+    }
+
+    @Test
+    void redactaCamposSecretosYNombres() {
+        assertThat(SentryRedaccionPii.redactar("{\"nombre\":\"Ana \\\"La\\\" Prueba\",\"clave\": \"abc 123\",\"id\":7}"))
+                .isEqualTo("{\"nombre\":[redactado],\"clave\": [redactado],\"id\":7}");
+        assertThat(SentryRedaccionPii.redactar("Usuario(id=7, nombre=Ana Prueba Uno, contrasena=abc123, rol=ADMIN)"))
+                .isEqualTo("Usuario(id=7, nombre=[redactado], contrasena=[redactado], rol=ADMIN)");
+        assertThat(SentryRedaccionPii.redactar("GET /x?token=abcDEF123&otp=000111"))
+                .isEqualTo("GET /x?token=[redactado]&otp=[redactado]");
+        assertThat(SentryRedaccionPii.redactar("correo={} className=Foo")).isEqualTo("correo={} className=Foo");
+    }
+
+    @Test
+    void unCuerpoGrandeEntreComillasNoRevientaLaPila() {
+        String grande = "{\"clave\":\"" + "x\\n".repeat(20_000) + "\"}";
+
+        assertThat(SentryRedaccionPii.redactar(grande)).isEqualTo("{\"clave\":[redactado]}");
+    }
+
+    @Test
+    void quitaLosParametrosSueltos() {
+        SentryEvent ev = new SentryEvent();
+        Message m = new Message();
+        m.setMessage("hola {}");
+        m.setParams(List.of("Ana Prueba"));
+        ev.setMessage(m);
+
+        assertThat(cb.execute(ev, new Hint()).getMessage().getParams()).isNull();
+    }
 }
+
