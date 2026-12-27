@@ -55,9 +55,8 @@ test.describe('Caja: validaciones del servidor con mensaje claro', () => {
     })
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/admin/pos', { waitUntil: 'domcontentloaded' })
-    await page.getByRole('button', { name: '₡10.000' }).click()
-    await page.getByRole('button', { name: /Abrir turno — ₡10\.000/ }).click()
-    await expect(page.getByRole('alert').getByText(/El fondo inicial tiene que ser un monto entre ₡0 y ₡10\.000\.000/)).toBeVisible()
+    // La caja intenta abrir sola (monto 0) al entrar; el servidor la rechaza y se muestra el mensaje traducido.
+    await expect(page.getByText(/El fondo inicial tiene que ser un monto entre ₡0 y ₡10\.000\.000/).first()).toBeVisible()
   })
 
   test('cerrar caja: con ₡0 hay que marcar «No hay efectivo en caja» y el cierre manda montoDeclarado 0', async ({ page }) => {
