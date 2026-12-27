@@ -7,6 +7,8 @@ import { EASE_PREMIUM } from '@/prototipo/compartido/motion/formularioMotionToke
 import { ETIQUETA_ESTADO, type SolicitudRecoleccion } from './recoleccionTipos'
 import { formatoTarifa } from './recoleccionHelpers'
 import { urlGoogleMaps } from '@/utils/mapaGoogle'
+import EnlacesEntrega from './EnlacesEntrega'
+import { interpretarDireccionEntrega } from './ubicacionEntrega'
 
 type Props = Readonly<{
   solicitudes: SolicitudRecoleccion[]
@@ -33,6 +35,19 @@ function EnlaceMapa({ latitud, longitud }: { latitud?: number | null; longitud?:
     >
       Ver bodega en Google Maps
     </a>
+  )
+}
+
+function EntregaSolicitud({ direccion }: { direccion: string }) {
+  const { t } = useTranslation()
+  const { punto, referencias } = interpretarDireccionEntrega(direccion)
+  if (!punto) return <p className="text-xs text-hc-muted">Entrega: {direccion}</p>
+  return (
+    <div className="mt-1 flex flex-col gap-2">
+      <p className="text-xs text-hc-muted">{t('admin.recoleccion.entregaPorMapa')}</p>
+      {referencias ? <p className="text-xs text-hc-muted">{t('admin.recoleccion.referenciasLista', { texto: referencias })}</p> : null}
+      <EnlacesEntrega punto={punto} />
+    </div>
   )
 }
 
@@ -141,7 +156,7 @@ export default function RecoleccionLista({ solicitudes, onCancelar, cancelandoId
           <p className="mt-2 text-xs text-hc-muted">Recolección: {s.direccionRecoleccion}</p>
           {s.bodegaNombre ? <p className="text-xs text-hc-muted">Bodega: {s.bodegaNombre}</p> : null}
           <EnlaceMapa latitud={s.latitud} longitud={s.longitud} />
-          <p className="text-xs text-hc-muted">Entrega: {s.direccionEntrega}</p>
+          <EntregaSolicitud direccion={s.direccionEntrega} />
           {s.notasAdmin ? <p className="mt-2 text-xs">Nota HOTCLICK: {s.notasAdmin}</p> : null}
           {s.estado === 'PENDIENTE' && onCancelar ? (
             <AccionesCancelar
