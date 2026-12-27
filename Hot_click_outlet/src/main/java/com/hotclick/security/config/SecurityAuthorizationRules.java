@@ -146,6 +146,9 @@ final class SecurityAuthorizationRules {
             .requestMatchers("/api/admin/executive/**").authenticated()
             .requestMatchers("/api/admin/inventario/**").authenticated()
             .requestMatchers("/api/admin/ai/**").authenticated()
+            // Asesor del negocio (hotclick.asesor.habilitado; apagado = 404 en AsesorFlagFilter). El rol de equipo
+            // (dueño, editor, lector, cajero) lo resuelve el servidor en AsesorAccesoResolver; el comprador no entra.
+            .requestMatchers("/api/negocio/asesor", "/api/negocio/asesor/**").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
             .requestMatchers("/api/tenant/**").authenticated()
             .requestMatchers(POST, "/api/contacto").permitAll()
             // Servicios HOT — fotos y solicitudes son públicas; gestión requiere ADMIN
