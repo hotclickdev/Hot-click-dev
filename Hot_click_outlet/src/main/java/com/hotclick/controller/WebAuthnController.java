@@ -7,6 +7,7 @@ import com.hotclick.security.JwtUtil;
 import com.hotclick.service.RefreshTokenService;
 import com.hotclick.service.WebAuthnService;
 import com.hotclick.service.auth.AuthSupport;
+import com.hotclick.service.auth.PasskeyLoginLimite;
 import com.hotclick.service.auth.PasskeyRegistroPolitica;
 import org.springframework.beans.factory.annotation.Autowired;
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,6 +31,7 @@ public class WebAuthnController {
     private final AuthSupport         authSupport;
     /** M1: con el 2FA obligatorio de ADMIN encendido, registrar una llave pide contraseña y código del correo. */
     @Autowired private PasskeyRegistroPolitica passkeyPolitica;
+    @Autowired private PasskeyLoginLimite loginLimite;
 
     public WebAuthnController(WebAuthnService webAuthnService,
                               UsuarioRepository usuarioRepo,
@@ -85,14 +87,23 @@ public class WebAuthnController {
 
     // ── Autenticación (público — paso 2 del login para ADMIN) ───────────
 
+    static final String MSG_SOLICITUD_INVALIDA = "No se pudo iniciar el acceso con la llave de seguridad.";
+    static final String MSG_LIMITE = "Demasiados intentos. Esperá un momento antes de volver a intentar.";
+
+    /**
+     * Pública: con tope por IP (RateLimitingFilter) y por correo. La respuesta es la misma exista o no la cuenta y
+     * tenga o no llaves: ni el mensaje de error ni las opciones permiten averiguarlo.
+     */
     @PostMapping("/login/start")
     public ResponseEntity<?> loginStart(@RequestBody Map<String, String> body) {
+        String email = PasskeyLoginLimite.normalizar(body == null ? null : body.get("email"));
+        if (email == null) return ResponseEntity.badRequest().body(Map.of("error", MSG_SOLICITUD_INVALIDA));
+        if (!loginLimite.permitido(email)) return ResponseEntity.status(429).body(Map.of("error", MSG_LIMITE));
         try {
-            String email   = body.get("email");
-            String options = webAuthnService.startAuthentication(email);
+            String options = webAuthnService.startAuthentication(body.get("email").trim());
             return ResponseEntity.ok(Map.of("options", options));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+            return ResponseEntity.badRequest().body(Map.of("error", MSG_SOLICITUD_INVALIDA));
         }
     }
 

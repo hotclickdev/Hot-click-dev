@@ -146,6 +146,10 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         Map.entry("/api/auth/elevar/codigo-correo", new Limit(3,   300)),
         Map.entry("/api/auth/elevar/totp/setup",    new Limit(5,   300)),
         Map.entry("/api/auth/elevar/totp/activar",  new Limit(10,  300)),
+        // Llave de seguridad (passkey) en el login: públicas; start guarda un reto y consulta credenciales en BD
+        // (además hay tope por correo en el controlador). Mismo tope que el login.
+        Map.entry("/api/auth/webauthn/login/start",  new Limit(10,  60)),
+        Map.entry("/api/auth/webauthn/login/finish", new Limit(10,  60)),
         Map.entry("/api/auth/verify-code",        new Limit(5,    60)),
         Map.entry("/api/auth/reset-password",     new Limit(5,    60)),
         Map.entry("/api/auth/registro-empresa",   new Limit(5,    60)),
