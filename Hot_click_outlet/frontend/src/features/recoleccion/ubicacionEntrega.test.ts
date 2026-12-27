@@ -86,10 +86,10 @@ describe('dirección derivada', () => {
 
 describe('validación del paso de entrega', () => {
   it('sin mapa exige dirección; con mapa no', () => {
-    expect(validarPasoRecoleccion(2, form)).toMatch(/cliente/)
-    expect(validarPasoRecoleccion(2, form, PUNTO)).toBeNull()
+    expect(validarPasoRecoleccion(1, form)).toMatch(/cliente/)
+    expect(validarPasoRecoleccion(1, form, PUNTO)).toBeNull()
   })
   it('con mapa igual exige nombre y teléfono del cliente', () => {
-    expect(validarPasoRecoleccion(2, { ...form, contactoEntrega: '' }, PUNTO)).toMatch(/cliente/)
+    expect(validarPasoRecoleccion(1, { ...form, contactoEntrega: '' }, PUNTO)).toMatch(/cliente/)
   })
 })
