@@ -1,5 +1,6 @@
 package com.hotclick.service.copilot;
 
+import com.hotclick.service.ReservaConsultaIa;
 import com.hotclick.service.ai.ClaudeUsoRegistrador;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -40,14 +41,15 @@ class AiCopilotCrossSellClaudeCaller {
     @Autowired private ObjectMapper objectMapper;
     @Autowired private ClaudeUsoRegistrador usoRegistrador;
 
-    String solicitarSugerencia(Long empresaId, Long clienteId, String datosPrompt) {
+    /** Marca la consulta como gastada apenas el proveedor contesta (los tokens ya se pagaron). */
+    String solicitarSugerencia(Long empresaId, Long clienteId, String datosPrompt, ReservaConsultaIa consulta) {
         String systemPrompt = """
             Sos el Copilot de HOTCLICK. Vas a redactar una sugerencia breve de cross-sell
             para que el dueño del negocio se la envíe a un cliente puntual por WhatsApp.
             Tono costarricense, cercano, natural — nunca corporativo. Elegí 2 o 3 productos
             como máximo de la lista de candidatos, explicá brevemente por qué le podrían
             interesar según lo que ya compró. Máximo 80 palabras. No inventés productos
-            fuera de la lista.
+            fuera de la lista. No uses nombres de persona: saludá de forma genérica.
 
             %s
             """.formatted(datosPrompt);
@@ -73,6 +75,7 @@ class AiCopilotCrossSellClaudeCaller {
                 log.error("[AI-crosssell] empresaId={} clienteId={} Claude respondió {}", empresaId, clienteId, response.statusCode());
                 return null;
             }
+            consulta.marcarEntregada();
             JsonNode node = objectMapper.readTree(response.body());
             usoRegistrador.registrar(empresaId, node.path("usage"));
             StringBuilder textoSb = new StringBuilder();
