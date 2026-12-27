@@ -1,3 +1,5 @@
+import { esRutaPanel } from '@/utils/rutaPanel'
+
 export type AiChatSurface = 'home' | 'catalogo' | 'producto' | 'carrito' | 'otra'
 
 /**
@@ -35,8 +37,8 @@ export function productoIdFromPath(pathname?: string): number | null {
   return ficha ? Number(ficha[1]) : null
 }
 
-/** Asistente del marketplace: no encima de tienda vendedor, prototipo ni pago POS. La ficha sí lo monta (chips "Preguntale"). */
+/** Asistente del marketplace: no encima de tienda vendedor, prototipo, paneles (caja incluida) ni pago POS. La ficha sí lo monta (chips "Preguntale"). */
 export function chatModalVisible(pathname: string, esTienda: boolean, esClaudeclick: boolean): boolean {
   if (esTienda || esClaudeclick) return false
-  return !pathname.startsWith('/pos') && !pathname.startsWith('/plataforma') && !pathname.startsWith('/repartidor/')
+  return !esRutaPanel(pathname) && !pathname.startsWith('/repartidor/')
 }

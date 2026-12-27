@@ -6,6 +6,8 @@
  * Móvil sin barra: el mismo margen de 16 px del borde (nota `52:2422`); no hay frame propio.
  * Desktop (>= lg): abajo a la derecha, margen 16 px, sin barra inferior.
  */
+import { esRutaPanel } from '@/utils/rutaPanel'
+
 export const ALTO_BARRA_INFERIOR = 67
 export const SEPARACION_FLOTANTE = 16
 export const TAMANO_WHATSAPP = 56
@@ -99,7 +101,8 @@ function esRutaSinCambio(pathname: string): boolean {
  */
 export function esRutaVisitante(pathname: string, esPrototipo = false): boolean {
   if (esPrototipo) return false
-  if (pathname.startsWith('/admin') || pathname.startsWith('/pos')) return false
+  // `/plataforma` conserva hoy la variante del visitante: unificarla con el resto de paneles es una decisión de diseño.
+  if (esRutaPanel(pathname) && !pathname.startsWith('/plataforma')) return false
   return !esRutaSinCambio(pathname)
 }
 

@@ -162,17 +162,19 @@ export default defineConfig({
             purpose: 'maskable',
           },
         ],
+        // Cada url debe ser una ruta viva (la prueba `pwaAtajos.test.ts` lo comprueba). Los atajos viejos de inventario
+        // (`/admin/inventario/*`) cayeron con el panel `/admin` antiguo. `/admin/*` se reparte por rol; sin sesión pide login.
         shortcuts: [
           {
-            name: 'Captura inventario',
-            short_name: 'Captura',
-            url: '/admin/inventario/captura?modo=captura',
+            name: 'Abrir caja',
+            short_name: 'Caja',
+            url: '/caja',
             icons: [{ src: '/favicon-192.png', sizes: '192x192', type: 'image/png' }],
           },
           {
-            name: 'Paquetes inventario',
-            short_name: 'Paquetes',
-            url: '/admin/inventario/paquetes',
+            name: 'Pedidos',
+            short_name: 'Pedidos',
+            url: '/admin/pedidos',
             icons: [{ src: '/favicon-192.png', sizes: '192x192', type: 'image/png' }],
           },
         ],

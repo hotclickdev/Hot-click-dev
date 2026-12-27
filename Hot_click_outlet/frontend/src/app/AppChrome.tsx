@@ -23,6 +23,7 @@ import { sincronizarRastreoConConsentimiento } from '@/utils/rastreoAnalitica'
 import { trackAiPage } from '@/components/ai/aiChat/aiChatBehavior'
 import { chatModalVisible, surfaceFromPath } from '@/components/ai/aiChat/chatSurface'
 import { esRutaTienda } from '@/utils/rutaTienda'
+import { esRutaPanel } from '@/utils/rutaPanel'
 import { esRutaClaudeclick, esRutaPrototipo, esRutaVendedorFigma, esRutaVisitanteFigma } from '@/utils/rutaPrototipo'
 import { cambiaDePagina, destinoScroll, guardarPosicion, irAPosicion, posicionGuardada } from '@/app/restauracionScroll'
 
@@ -75,8 +76,9 @@ export function ScrollToTop() {
     if (pathname.startsWith('/r/') || pathname.startsWith('/repartidor/')) return
     captureAttributionFromLocation(search, pathname)
     trackPageView(pathname)
-    if (!pathname.startsWith('/admin') && !pathname.startsWith('/plataforma') && !pathname.startsWith('/pos')) analytics.visita()
-    if (pathname.startsWith('/admin') || pathname.startsWith('/plataforma') || pathname.startsWith('/pos') || esRutaClaudeclick(pathname)) return
+    // Paneles (la caja incluida) no son visitas al marketplace ni páginas para el asistente.
+    if (esRutaPanel(pathname)) return
+    analytics.visita()
     const ficha = pathname.match(/^\/productos\/([^/]+)/)
     trackAiPage(surfaceFromPath(pathname), ficha?.[1])
   }, [pathname, search])

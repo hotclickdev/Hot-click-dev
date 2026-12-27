@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useParams } from 'react-router-dom'
 import SellerShell from './SellerShell'
 import { useSellerRuta } from './SellerPlanContext'
 import { rutasCajaRelativas } from '@/app/CajaShell'
@@ -11,7 +11,6 @@ const MenuPage = lazy(() => import('./MenuPage'))
 const ProductosPage = lazy(() => import('./ProductosPage'))
 const ProductoFormPage = lazy(() => import('./ProductoFormPage'))
 const ElegirTipoProductoPage = lazy(() => import('./ElegirTipoProductoPage'))
-const ProductoDetallePage = lazy(() => import('./ProductoDetallePage'))
 const EliminarProductoPage = lazy(() => import('./EliminarProductoPage'))
 const ReportesPage = lazy(() => import('./ReportesPage'))
 const TiendaPublicaPage = lazy(() => import('./TiendaPublicaPage'))
@@ -63,12 +62,23 @@ function page(Comp: ComponentType) {
 }
 
 /**
- * Rutas compartidas PYME / Negocio Plus. `extra` cuelga Equipo o Sucursales.
+ * `productos/:id` era un detalle de maqueta («No encontramos ese producto», datos de «Tienda QA2»). La pantalla real de un
+ * producto del negocio es `productos/:id/editar`, la misma a la que llega la lista de Productos.
  */
-export default function SellerRoutes({ extra }: { extra?: ReactNode }) {
+function RedirigirAProductoReal() {
   const ruta = useSellerRuta()
+  const { id = '' } = useParams()
+  return <Navigate to={ruta(`productos/${encodeURIComponent(id)}/editar`)} replace />
+}
+
+/**
+ * Árbol de rutas PYME / Negocio Plus. Va en función (como `rutasCajaRelativas`) para poder comprobar en pruebas qué
+ * pantalla recibe cada ruta, sin montar el panel. `extra` cuelga Equipo o Sucursales.
+ */
+// eslint-disable-next-line react-refresh/only-export-components -- función de rutas (no es un componente): la prueba la usa sin montar el panel
+export function rutasVendedor(ruta: (segmento?: string) => string, extra?: ReactNode) {
   return (
-    <Routes>
+    <>
       <Route element={<SellerShell />}>
         <Route index element={page(MenuPage)} />
         <Route path="productos" element={page(ProductosPage)} />
@@ -86,6 +96,8 @@ export default function SellerRoutes({ extra }: { extra?: ReactNode }) {
         {importarProductosActivo() && <Route path="productos/importar" element={page(ImportarProductosPage)} />}
         <Route path="*" element={<LazyPage><RutaNoEncontradaPage inicio={ruta()} ayuda={ruta('ayuda')} /></LazyPage>} />
       </Route>
+      {/* Sin el interruptor, `productos/importar` no es una pantalla: vuelve a la lista (y no cae en `productos/:id`). */}
+      {!importarProductosActivo() && <Route path="productos/importar" element={<Navigate to={ruta('productos')} replace />} />}
       {/* Rutas viejas «Mi dinero» y «Tu plan»: ahora son pestañas de «Mi dinero y plan» (correos y avisos siguen sirviendo). */}
       <Route path="cobro" element={<RedirigirCuentaPlan base={ruta()} origen="cobro" />} />
       <Route path="plan" element={<RedirigirCuentaPlan base={ruta()} origen="plan" />} />
@@ -93,7 +105,7 @@ export default function SellerRoutes({ extra }: { extra?: ReactNode }) {
       <Route path="registro" element={<Navigate to="/registro" replace />} />
       {rutasCajaRelativas()}
       <Route element={<SellerShell sinNav />}>
-        <Route path="productos/:id" element={page(ProductoDetallePage)} />
+        <Route path="productos/:id" element={<RedirigirAProductoReal />} />
         <Route path="productos/:id/editar" element={page(ProductoFormPage)} />
         <Route path="productos/:id/eliminar" element={page(EliminarProductoPage)} />
         <Route path="carrito" element={page(CarritoPage)} />
@@ -116,6 +128,14 @@ export default function SellerRoutes({ extra }: { extra?: ReactNode }) {
         {contenidoActivo() && <Route path="contenido/:id/editar" element={page(ContenidoFormPage)} />}
         {extra}
       </Route>
-    </Routes>
+    </>
   )
+}
+
+/**
+ * Rutas compartidas PYME / Negocio Plus. `extra` cuelga Equipo o Sucursales.
+ */
+export default function SellerRoutes({ extra }: { extra?: ReactNode }) {
+  const ruta = useSellerRuta()
+  return <Routes>{rutasVendedor(ruta, extra)}</Routes>
 }
