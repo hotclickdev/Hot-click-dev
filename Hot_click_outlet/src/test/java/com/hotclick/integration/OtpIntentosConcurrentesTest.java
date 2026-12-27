@@ -91,8 +91,8 @@ class OtpIntentosConcurrentesTest extends BaseIntegrationTest {
     }
 
     @Test
-    @Disabled("CONC-09: verificarOtp decide el tope con el valor leído antes de sumar, así que los intentos simultáneos "
-        + "no invalidan el código. Quitar al corregir OtpService.")
+    @Disabled("CONC-09 (demostrada 2026-12-27): service/OtpService.java:72-87 decide el tope con el contador leido antes de sumar "
+        + "(linea 82), asi que los intentos simultaneos no invalidan el codigo. Quitar al corregir.")
     @DisplayName("agotado el tope con peticiones simultáneas, el código correcto ya no sirve")
     void agotadoElTope_elCorrectoNoSirve() throws Exception {
         juntarAntesDeSumarIntento(HILOS);
@@ -103,8 +103,8 @@ class OtpIntentosConcurrentesTest extends BaseIntegrationTest {
     }
 
     @Test
-    @Disabled("CONC-09: verificarOtp y marcarUsado no son un paso atómico; dos peticiones con el código correcto pasan "
-        + "las dos. Quitar al corregir OtpService.")
+    @Disabled("CONC-09 (demostrada 2026-12-27): service/OtpService.java:72-93 y 138-141, verificar y marcar como usado no son un paso "
+        + "atomico; dos peticiones con el codigo correcto pasan las dos. Quitar al corregir.")
     @DisplayName("el código correcto enviado varias veces a la vez se acepta una sola vez")
     void codigoCorrectoEnParalelo_unSoloUso() throws Exception {
         int hilos = 4;
@@ -113,6 +113,24 @@ class OtpIntentosConcurrentesTest extends BaseIntegrationTest {
         List<Object> r = HilosEnParalelo.repetir(hilos, () -> verificarYGastar(CORRECTO));
 
         assertThat(HilosEnParalelo.exitos(r)).as("resultados %s", r).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("protege: en serie, agotado el tope el código correcto ya no sirve")
+    void enSerie_agotadoElTope_elCorrectoNoSirve() {
+        for (int i = 0; i < Constants.OTP_MAX_INTENTOS; i++) {
+            assertThatThrownBy(() -> verificarYGastar(INCORRECTO)).isInstanceOf(IllegalArgumentException.class);
+        }
+
+        assertThatThrownBy(() -> verificarYGastar(CORRECTO)).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("protege: en serie, el código correcto se acepta una sola vez")
+    void enSerie_unSoloUso() {
+        verificarYGastar(CORRECTO);
+
+        assertThatThrownBy(() -> verificarYGastar(CORRECTO)).isInstanceOf(IllegalStateException.class);
     }
 
     @Test

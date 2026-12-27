@@ -153,8 +153,17 @@ class LimitePlanConcurrenteTest extends BaseIntegrationTest {
     }
 
     @Test
-    @Disabled("CONC-12: verificarLimiteProductos cuenta antes y fuera de la transacción del alta; las altas simultáneas "
-        + "superan el tope. Quitar al contar bajo el bloqueo del negocio.")
+    @DisplayName("protege: en serie, la bodega que pasa del tope se rechaza")
+    void bodegasEnSerie_respetanElTope() throws Exception {
+        assertThat(crearBodega(1)).isEqualTo(200);
+        assertThat(crearBodega(2)).isEqualTo(403);
+        assertThat(bodegas()).isEqualTo(TOPE);
+    }
+
+    @Test
+    @Disabled("CONC-12 (demostrada 2026-12-27): controller/producto/ProductoCreateHandler.java:54-55 y service/TenantService.java:115-119 "
+        + "cuentan fuera de la transaccion del alta; las altas simultaneas superan el tope. "
+        + "Quitar al contar bajo el bloqueo del negocio.")
     @DisplayName("queda un lugar para productos y llegan varias altas a la vez: entra una sola")
     void productosALaVez_respetanElTope() throws Exception {
         assertThat(crearProducto(0)).isEqualTo(200);
@@ -172,8 +181,8 @@ class LimitePlanConcurrenteTest extends BaseIntegrationTest {
     }
 
     @Test
-    @Disabled("CONC-12: BodegaController cuenta en una transacción y guarda en otra, sin bloqueo del negocio; las altas "
-        + "simultáneas superan el tope. Quitar al corregirlo.")
+    @Disabled("CONC-12 (demostrada 2026-12-27): controller/BodegaController.java:107-139 cuenta en una transaccion y guarda en otra, "
+        + "sin bloqueo del negocio; las altas simultaneas superan el tope. Quitar al corregirlo.")
     @DisplayName("queda un lugar para bodegas y llegan varias altas a la vez: entra una sola")
     void bodegasALaVez_respetanElTope() throws Exception {
         doAnswer(juntarDespuesDeContar()).when(tenantService).verificarLimiteBodegas(anyLong());

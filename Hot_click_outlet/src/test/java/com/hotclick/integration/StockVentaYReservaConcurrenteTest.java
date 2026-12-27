@@ -190,8 +190,20 @@ class StockVentaYReservaConcurrenteTest extends BaseIntegrationTest {
     }
 
     @Test
-    @Disabled("CONC-08: VentaService bloquea los productos de uno en uno en el orden del carrito; dos ventas cruzadas se "
-        + "bloquean entre sí y la base aborta una. Quitar al bloquear los productos ordenados por id.")
+    @DisplayName("protege: dos ventas a la vez con los productos en el mismo orden terminan bien")
+    void ventas_mismoOrden_terminanLasDos() throws Exception {
+        Long a = producto("A", 5);
+        Long b = producto("B", 5);
+
+        List<Object> r = HilosEnParalelo.correr(List.<Callable<?>>of(venta(a, b), venta(a, b)));
+
+        assertThat(HilosEnParalelo.exitos(r)).as("resultados %s", r).isEqualTo(2);
+        assertThat(List.of(leer(a).getStockActual(), leer(b).getStockActual())).containsExactly(3, 3);
+    }
+
+    @Test
+    @Disabled("CONC-08 (demostrada 2026-12-27, interbloqueo detectado por H2): service/VentaService.java:83-89 bloquea los productos de "
+        + "uno en uno en el orden del carrito. Quitar al bloquearlos ordenados por id.")
     @DisplayName("dos ventas con los mismos productos en orden cruzado: las dos terminan bien")
     void ventas_ordenCruzado_sinInterbloqueo() throws Exception {
         Long a = producto("A", 5);

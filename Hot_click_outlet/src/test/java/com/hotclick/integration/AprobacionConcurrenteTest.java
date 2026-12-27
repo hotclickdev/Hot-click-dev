@@ -37,6 +37,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.when;
@@ -153,8 +154,8 @@ class AprobacionConcurrenteTest extends BaseIntegrationTest {
     }
 
     @Test
-    @Disabled("CONC-07: cargarPendiente lee la solicitud sin bloquearla; el destino nuevo queda vigente con la solicitud "
-        + "RECHAZADA. Quitar al corregir MetodoCobroCambioService.")
+    @Disabled("CONC-07 (demostrada 2026-12-27): service/MetodoCobroCambioService.java:245-254 lee la solicitud sin bloquearla "
+        + "(rechazar, lineas 121-134); queda RECHAZADA con el destino nuevo vigente. Quitar al corregir.")
     @DisplayName("cuenta de cobro: si la solicitud termina rechazada, el destino del dinero no cambió")
     void cobro_rechazada_noCambiaDestino() throws Exception {
         Long id = solicitudDeCobro();
@@ -175,8 +176,8 @@ class AprobacionConcurrenteTest extends BaseIntegrationTest {
     }
 
     @Test
-    @Disabled("CONC-07: dos aprobaciones simultáneas pasan las dos el chequeo de PENDIENTE. Quitar al corregir "
-        + "MetodoCobroCambioService.")
+    @Disabled("CONC-07 (demostrada 2026-12-27): service/MetodoCobroCambioService.java:108 y 245-254, dos aprobaciones simultaneas "
+        + "pasan las dos el chequeo de PENDIENTE. Quitar al corregir.")
     @DisplayName("cuenta de cobro: dos aprobaciones a la vez resuelven una sola vez")
     void cobro_dobleAprobacion_unaSola() throws Exception {
         Long id = solicitudDeCobro();
@@ -198,12 +199,24 @@ class AprobacionConcurrenteTest extends BaseIntegrationTest {
     void cobro_enSerie_laSegundaSeRechaza() throws Exception {
         Long id = solicitudDeCobro();
         cambioService.aprobar(id);
+        assertThatThrownBy(() -> cambioService.aprobar(id)).isInstanceOf(IllegalStateException.class);
 
         List<Object> r = HilosEnParalelo.repetir(4, () -> { cambioService.rechazar(id, "tarde"); return RECHAZADO; });
 
         assertThat(HilosEnParalelo.de(r, IllegalStateException.class)).as("resultados %s", r).isEqualTo(4);
         assertThat(estadoDe(id)).isEqualTo(APROBADO);
         assertThat(destinoGuardado()).isEqualTo(DESTINO_NUEVO);
+    }
+
+    @Test
+    @DisplayName("protege: en serie, una solicitud rechazada no se puede aprobar y el destino no cambia")
+    void cobro_enSerie_rechazadaNoSeAprueba() {
+        Long id = solicitudDeCobro();
+        cambioService.rechazar(id, "no coincide");
+
+        assertThatThrownBy(() -> cambioService.aprobar(id)).isInstanceOf(IllegalStateException.class);
+        assertThat(estadoDe(id)).isEqualTo(RECHAZADO);
+        assertThat(destinoGuardado()).isEqualTo(DESTINO_VIEJO);
     }
 
     // ── Promoción ────────────────────────────────────────────────────────────
@@ -246,12 +259,7 @@ class AprobacionConcurrenteTest extends BaseIntegrationTest {
         return "OK";
     }
 
-    @Test
-    @Disabled("CONC-07: SolicitudOfertaHandler aplica la promoción y después guarda el estado, sin bloquear la solicitud; "
-        + "queda RECHAZADA con la promoción activa. Quitar al corregir el handler.")
-    @DisplayName("promoción: si la solicitud termina rechazada, el producto no queda en oferta")
-    void oferta_rechazada_noQuedaAplicada() throws Exception {
-        Producto p = producto();
+    private Long solicitudDeOferta(Producto p) {
         SolicitudAprobacion s = new SolicitudAprobacion();
         s.setTipoEntidad("OFERTA");
         s.setAccionSolicitada("UPDATE_SENSIBLE");
@@ -259,7 +267,28 @@ class AprobacionConcurrenteTest extends BaseIntegrationTest {
         s.setDatosSnapshot("{\"enOferta\":true,\"porcentajeDescuento\":10}");
         s.setEmpresa(empresa);
         s.setUsuarioPide(adminUser);
-        Long id = solicitudes.saveAndFlush(s).getId();
+        return solicitudes.saveAndFlush(s).getId();
+    }
+
+    @Test
+    @DisplayName("protege: en serie, una promoción rechazada no se puede aprobar y el producto no queda en oferta")
+    void oferta_enSerie_rechazadaNoSeAprueba() {
+        Producto p = producto();
+        Long id = solicitudDeOferta(p);
+        exigirOk(ofertaHandler.rechazarOferta(id, Map.of("comentario", "no")));
+
+        assertThat(ofertaHandler.aprobarOferta(id).getStatusCode().value()).isEqualTo(400);
+        assertThat(estadoDe(id)).isEqualTo(RECHAZADO);
+        assertThat(productoRepository.findById(p.getId()).orElseThrow().getEnOferta()).isNotEqualTo(Boolean.TRUE);
+    }
+
+    @Test
+    @Disabled("CONC-07 (demostrada 2026-12-27): controller/aprobacion/SolicitudOfertaHandler.java:72-91 y 104-111 leen y guardan el "
+        + "estado sin bloquear la solicitud; queda RECHAZADA con la promocion activa. Quitar al corregir.")
+    @DisplayName("promoción: si la solicitud termina rechazada, el producto no queda en oferta")
+    void oferta_rechazada_noQuedaAplicada() throws Exception {
+        Producto p = producto();
+        Long id = solicitudDeOferta(p);
         // El rechazo pide el usuario actual entre leer «pendiente» y guardar el estado.
         when(companyScope.getCurrentUser()).thenAnswer(inv -> {
             if (pausa.get() != null) pausa.get().detener();
