@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useTextoRolEquipo, type MiembroEquipo } from '@/pages/admin/equipo/equipoHelpers'
 import { useSellerRuta } from '../compartido/SellerPlanContext'
 import { nombreVisibleMiembro } from './equipoConfirmacionHelpers'
+import EquipoInvitarSoporte from './EquipoInvitarSoporte'
 
 type Props = Readonly<{ companeros: readonly Pick<MiembroEquipo, 'nombre' | 'rolEnEmpresa'>[] }>
 
@@ -21,6 +22,7 @@ export default function EquipoCompaneros({ companeros }: Props) {
       </Link>
       <h1 className="font-display text-[22px] font-bold md:text-[28px]">{t('equipoPanel.titulo')}</h1>
       <p className="mt-1 text-xs text-hc-muted md:text-sm">{t('equipoPanel.subtitulo')}</p>
+      <EquipoInvitarSoporte />
       <ul className="mt-6 flex flex-col gap-3">
         {companeros.map((c, i) => (
           // El servidor no manda un id a quien no gestiona el equipo; la lista no se reordena.

@@ -227,6 +227,14 @@ public class NotificacionEmailService {
 
     }
 
+    /** Aviso al dueño: soporte de HotClick invitó a alguien a su equipo. */
+    @Async
+    public void enviarAvisoSoporteInvitoMiembro(String correoDueno, String nombreDueno, String nombreEmpresa,
+                                                String nombreInvitado, String correoEnmascarado) {
+        negocioEmailSender.enviarAvisoSoporteInvitoMiembro(correoDueno, nombreDueno, nombreEmpresa,
+            nombreInvitado, correoEnmascarado);
+    }
+
 
 
     @Async

@@ -117,6 +117,24 @@ public class CompanyScope {
         return jwt != null && jwtUtil.isImpersonationToken(jwt);
     }
 
+    /** True solo si el JWT actual es una sesión de soporte en MODO ESCRITURA (token de 10 min con motivo). */
+    public boolean isImpersonationWriteMode() {
+        String jwt = extractRawJwt();
+        return jwt != null && jwtUtil.isImpersonationToken(jwt) && jwtUtil.isImpersonationWriteMode(jwt);
+    }
+
+    /** Motivo con el que se habilitó la escritura en esta sesión de soporte; null si no hay. */
+    public String motivoEscrituraSoporte() {
+        String jwt = extractRawJwt();
+        return jwt == null ? null : jwtUtil.extractMotivoEscritura(jwt);
+    }
+
+    /** Id de la sesión de soporte (une inicio, escrituras y fin en la auditoría); null si no hay. */
+    public String sesionSoporteActual() {
+        String jwt = extractRawJwt();
+        return jwt != null && jwtUtil.isImpersonationToken(jwt) ? jwtUtil.extractSesionSoporte(jwt) : null;
+    }
+
     /**
      * Verifica que el usuario autenticado puede acceder al recurso de la empresa indicada.
      * Solo ADMIN pasa siempre (bypass), salvo en impersonación: ahí solo esa empresa.
