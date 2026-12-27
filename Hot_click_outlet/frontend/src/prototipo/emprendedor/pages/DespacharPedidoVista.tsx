@@ -108,6 +108,7 @@ export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, e
       {pasos && (
         <section className="flex flex-col gap-[10px] rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px]">
           <PasoSiguientePedido
+            key={pedido.id}
             pedido={pedido}
             onHecho={() => onEntregado?.()}
             hrefHotclick={puedePedirHotclick(pedido) ? `${RUTA_EMPRENDEDOR}/recoleccion?pedido=${encodeURIComponent(pedido.id)}` : undefined}

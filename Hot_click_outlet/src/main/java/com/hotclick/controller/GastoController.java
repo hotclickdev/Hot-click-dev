@@ -1,6 +1,7 @@
 package com.hotclick.controller;
 
 import com.hotclick.exception.RecursoNoEncontradoException;
+import com.hotclick.exception.TenantAccessDeniedException;
 import com.hotclick.dto.GastoDTO;
 import com.hotclick.dto.ResponseDTO;
 import com.hotclick.model.Gasto;
@@ -44,8 +45,9 @@ public class GastoController {
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")
     public ResponseEntity<?> crear(@RequestBody Map<String, Object> body, HttpServletRequest request) {
+        // Sin negocio no se registran gastos (quedarían huérfanos): 403 EMPRESA_REQUERIDA, fuera del try para que no pase a 500.
+        Long empresaId = companyScope.requireEmpresaId();
         try {
-            Long empresaId = companyScope.getCurrentEmpresaId();
             String concepto = (String) body.get("concepto");
             if (concepto == null || concepto.isBlank())
                 return ResponseEntity.badRequest().body(ResponseDTO.error("El concepto es requerido"));
@@ -59,7 +61,7 @@ public class GastoController {
             if (body.containsKey("fecha") && body.get("fecha") != null)
                 g.setFecha(LocalDate.parse(body.get("fecha").toString()));
 
-            if (empresaId != null) empresaRepository.findById(empresaId).ifPresent(g::setEmpresa);
+            empresaRepository.findById(empresaId).ifPresent(g::setEmpresa);
             String correo = jwtUtil.extractUsername(request.getHeader("Authorization").substring(7));
             usuarioRepository.findByCorreo(correo).ifPresent(g::setUsuario);
 
@@ -75,9 +77,8 @@ public class GastoController {
         try {
             Gasto g = gastoRepository.findConUsuarioById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Gasto no encontrado"));
-            Long empresaId = companyScope.getCurrentEmpresaId();
-            if (empresaId != null && (g.getEmpresa() == null || !empresaId.equals(g.getEmpresa().getId())))
-                return ResponseEntity.status(403).body(ResponseDTO.error("Gasto no pertenece a esta empresa"));
+            ResponseEntity<?> denegado = denegarSiNoEsDelNegocio(g);
+            if (denegado != null) return denegado;
             if (body.containsKey("concepto"))      g.setConcepto(body.get("concepto").toString().trim());
             if (body.containsKey("monto"))         g.setMonto(Integer.parseInt(body.get("monto").toString()));
             if (body.containsKey("categoria"))     g.setCategoria((String) body.get("categoria"));
@@ -100,13 +101,26 @@ public class GastoController {
             Gasto g = gastoRepository.findById(id).orElse(null);
             if (g == null)
                 return ResponseEntity.badRequest().body(ResponseDTO.error("Gasto no encontrado"));
-            Long empresaId = companyScope.getCurrentEmpresaId();
-            if (empresaId != null && (g.getEmpresa() == null || !empresaId.equals(g.getEmpresa().getId())))
-                return ResponseEntity.status(403).body(ResponseDTO.error("Gasto no pertenece a esta empresa"));
+            ResponseEntity<?> denegado = denegarSiNoEsDelNegocio(g);
+            if (denegado != null) return denegado;
             gastoRepository.deleteById(id);
             return ResponseEntity.ok(ResponseDTO.success("Gasto eliminado", null));
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(ResponseDTO.error("Error al eliminar"));
+        }
+    }
+
+    /**
+     * El gasto debe ser del negocio de la sesión. Una cuenta sin negocio no pasa (antes la comprobación se saltaba
+     * si no tenía empresa); un gasto sin negocio solo lo toca ADMIN; en soporte, solo el negocio visitado.
+     * Devuelve null si se permite.
+     */
+    private ResponseEntity<?> denegarSiNoEsDelNegocio(Gasto g) {
+        try {
+            companyScope.assertCanAccessNullable(g.getEmpresa() != null ? g.getEmpresa().getId() : null);
+            return null;
+        } catch (TenantAccessDeniedException e) {
+            return ResponseEntity.status(403).body(ResponseDTO.error("Gasto no pertenece a esta empresa"));
         }
     }
 }
