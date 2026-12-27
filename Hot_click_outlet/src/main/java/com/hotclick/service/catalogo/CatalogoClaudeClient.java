@@ -112,13 +112,25 @@ public class CatalogoClaudeClient {
         headers.set("anthropic-version", ANTHROPIC_VERSION);
 
         String json = mapper.writeValueAsString(body);
-        ResponseEntity<String> response = rest.postForEntity(
-            ANTHROPIC_URL, new HttpEntity<>(json, headers), String.class);
+        ResponseEntity<String> response = enviar(new HttpEntity<>(json, headers), empresaId);
 
         JsonNode root = mapper.readTree(response.getBody());
         usoRegistrador.registrar(empresaId, root.path("usage"));
         String rawText = root.path("content").get(0).path("text").asText("");
         return responseParser.parsearRespuesta(rawText);
+    }
+
+    /** Sin un 2xx del proveedor no hubo consulta: se devuelve la del cupo mensual. */
+    private ResponseEntity<String> enviar(HttpEntity<String> peticion, Long empresaId) {
+        boolean respondio = false;
+        try {
+            ResponseEntity<String> response = rest.postForEntity(ANTHROPIC_URL, peticion, String.class);
+            respondio = response.getStatusCode().is2xxSuccessful();
+            if (!respondio) throw new IllegalStateException("El servicio de IA no respondió. Intentá de nuevo.");
+            return response;
+        } finally {
+            if (!respondio) cupoIa.devolver(empresaId);
+        }
     }
 
     private void validarApiKey() {

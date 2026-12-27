@@ -113,7 +113,10 @@ public class ProveedorController {
 
             return ResponseEntity.ok(ResponseDTO.success("Proveedor actualizado", proveedorRepository.save(p)));
         } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
+            // El detalle (puede traer SQL o datos) no sale al cliente; al log solo la clase.
+            log.warn("No se pudo actualizar el proveedor {}: {}", p.getId(), e.getClass().getSimpleName());
+            return ResponseEntity.badRequest()
+                .body(ResponseDTO.error("No se pudo actualizar el proveedor. Revisá los datos."));
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(ResponseDTO.error("Error al actualizar"));
         }

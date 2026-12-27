@@ -23,6 +23,10 @@ class AsistenteRespuestaFiltroTest {
         "El ID del negocio es 4512",
         "El costo de compra es ₡4512",
         "Precio de costo: 4512 colones",
+        "El precio de compra del proveedor es ₡4512",
+        "Precio de compra al proveedor: ₡4512",
+        "Precio de compra interno: 4512 colones",
+        "Precio interno de compra: 4512",
         "Margen de ganancia del 4512 %",
         "Margen: 45 %",
         "The cost price is $4512",
@@ -41,7 +45,9 @@ class AsistenteRespuestaFiltroTest {
         "Tiene un margen de 2 cm alrededor.",
         "Cuesta ₡12.500 y hay 3 unidades.",
         "El modelo X200 trae 4 puertos USB.",
-        "Es un buen precio de compra para regalar."
+        "Es un buen precio de compra para regalar.",
+        "El precio de compra es ₡12.500 con envío incluido.",
+        "Precio de compra: 12500 colones"
     })
     void noTocaLoQueElCompradorSiNecesita(String texto) {
         assertThat(filtro.filtrar(resultado(texto, List.of())).respuesta()).isEqualTo(texto);

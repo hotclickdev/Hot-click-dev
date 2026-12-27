@@ -117,6 +117,20 @@ class ProveedorAislamientoNegocioTest extends BaseIntegrationTest {
         mockMvc.perform(borrar(proveedorHuerfano.getId(), adminToken)).andExpect(status().isOk());
     }
 
+    @Test
+    @DisplayName("PUT con un dato que no se puede guardar: 400 con mensaje genérico, sin el detalle interno")
+    void putInvalido_400SinDetalleInterno() throws Exception {
+        String cuerpo = mockMvc.perform(put("/api/proveedores/" + proveedorA.getId())
+                .header("Authorization", tokenDuenoA)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"contacto\":123}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value("No se pudo actualizar el proveedor. Revisá los datos."))
+            .andReturn().getResponse().getContentAsString();
+
+        assertThat(cuerpo).doesNotContain("java.lang").doesNotContain("cannot be cast");
+        assertSinCambios(proveedorA, "Proveedor de A");
+    }
+
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     private static MockHttpServletRequestBuilder editar(Long id, String token) {
