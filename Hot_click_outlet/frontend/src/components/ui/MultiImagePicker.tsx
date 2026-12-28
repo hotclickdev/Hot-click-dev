@@ -59,7 +59,11 @@ export default function MultiImagePicker({ imagenes = [], onChange }: MultiImage
     listaRef.current = imagenes
   }, [imagenes])
 
-  useEffect(() => () => { vivoRef.current = false }, [])
+  // StrictMode desmonta y vuelve a montar: al remontar, el componente vuelve a estar vivo.
+  useEffect(() => {
+    vivoRef.current = true
+    return () => { vivoRef.current = false }
+  }, [])
 
   useEffect(() => {
     let vivo = true
@@ -123,7 +127,8 @@ export default function MultiImagePicker({ imagenes = [], onChange }: MultiImage
   }
 
   const remove = (idx: number) => {
-    const siguientes = imagenes.filter((_, i) => i !== idx)
+    // Sobre la lista más reciente: dos quites seguidos antes del re-render del padre no usan una lista vieja.
+    const siguientes = listaRef.current.filter((_, i) => i !== idx)
     listaRef.current = siguientes
     onChange(siguientes)
   }
