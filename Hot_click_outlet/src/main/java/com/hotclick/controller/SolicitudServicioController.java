@@ -64,7 +64,7 @@ public class SolicitudServicioController {
                 .body(ResponseDTO.error(e.getMessage()));
         } catch (Exception e) {
             log.error("[servicios/fotos] Error al subir: {}", e.getMessage(), e);
-            return ResponseEntity.internalServerError().body(ResponseDTO.error("Error al subir foto: " + e.getMessage()));
+            return ResponseEntity.internalServerError().body(ResponseDTO.error("Error al subir foto: " + com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
     }
 
@@ -118,7 +118,7 @@ public class SolicitudServicioController {
             List<SolicitudServicio> lista = solicitudRepo.findByUsuarioIdOrderByFechaCreacionDesc(usuario.getId());
             return ResponseEntity.ok(ResponseDTO.success("Solicitudes obtenidas", conFotosFirmadas(lista, false)));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error("Error: " + e.getMessage()));
+            return ResponseEntity.badRequest().body(ResponseDTO.error("Error: " + com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
     }
 
@@ -181,7 +181,7 @@ public class SolicitudServicioController {
         try {
             return ResponseEntity.ok(ResponseDTO.success("Estado actualizado", solicitudAdmin.cambiarEstado(id, body)));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error("Error: " + e.getMessage()));
+            return ResponseEntity.badRequest().body(ResponseDTO.error("Error: " + com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
     }
 
@@ -196,7 +196,7 @@ public class SolicitudServicioController {
             }
             return ResponseEntity.ok(ResponseDTO.success("Solicitud eliminada", null));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error("Error: " + e.getMessage()));
+            return ResponseEntity.badRequest().body(ResponseDTO.error("Error: " + com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
     }
 }
