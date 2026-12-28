@@ -44,7 +44,7 @@ export default function GarantiasNegocio({ hrefPedido }: Props) {
           <p className="mt-0.5 text-xs text-hc-muted">{t('garantiaSolicitudes.negocio.subtitulo')}</p>
         </div>
         {abiertas > 0 && (
-          <span className="shrink-0 rounded-full bg-hc-warning-bg px-2.5 py-1 text-[11px] font-semibold text-hc-warning">
+          <span className="shrink-0 rounded-full bg-hc-warning-bg px-2.5 py-1 text-xs font-semibold text-hc-warning">
             {t('garantiaSolicitudes.negocio.abiertas', { count: abiertas })}
           </span>
         )}
@@ -78,7 +78,7 @@ function TarjetaGarantiaNegocio({ garantia, hrefPedido }: { garantia: SolicitudG
     <article className="flex flex-col gap-2 rounded-xl border border-hc-border bg-hc-surface p-3.5" data-testid="garantia-negocio">
       <div className="flex items-start justify-between gap-2">
         <p className="min-w-0 text-sm font-semibold text-hc-n-900 [overflow-wrap:anywhere]">{garantia.productoNombre || t('garantiaSolicitudes.productoSinNombre')}</p>
-        <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold ${CLASE_CHIP_GARANTIA[actual]}`}>
+        <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${CLASE_CHIP_GARANTIA[actual]}`}>
           {t(`garantiaSolicitudes.estado.${actual}`)}
         </span>
       </div>
@@ -87,7 +87,7 @@ function TarjetaGarantiaNegocio({ garantia, hrefPedido }: { garantia: SolicitudG
         {t('garantiaSolicitudes.enviadaEl', { fecha: fechaCorta(garantia.fechaCreacion, i18n.language) })}
       </p>
       {pedido && garantia.pedidoId != null && (
-        <Link to={hrefPedido(String(garantia.pedidoId))} className="self-start text-xs font-semibold text-hc-blue-600">
+        <Link to={hrefPedido(String(garantia.pedidoId))} className="self-start -my-3.5 inline-flex items-center py-3.5 text-xs font-semibold text-hc-blue-600">
           {t('garantiaSolicitudes.pedido', { numero: pedido })}
         </Link>
       )}
@@ -99,7 +99,7 @@ function TarjetaGarantiaNegocio({ garantia, hrefPedido }: { garantia: SolicitudG
             id={`${idCampo}-estado`}
             value={estado}
             onChange={(e) => setEstado(estadoGarantia(e.target.value))}
-            className="h-11 rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-sm font-normal text-hc-n-900 focus:border-hc-blue-600"
+            className="h-11 rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-base font-normal text-hc-n-900 focus:border-hc-blue-600 md:text-sm"
           >
             {ESTADOS_GARANTIA.map((e) => <option key={e} value={e}>{t(`garantiaSolicitudes.estado.${e}`)}</option>)}
           </select>
@@ -111,7 +111,7 @@ function TarjetaGarantiaNegocio({ garantia, hrefPedido }: { garantia: SolicitudG
             value={nota}
             maxLength={500}
             onChange={(e) => setNota(e.target.value)}
-            className="h-11 rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-sm font-normal text-hc-n-900 focus:border-hc-blue-600"
+            className="h-11 rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-base font-normal text-hc-n-900 focus:border-hc-blue-600 md:text-sm"
           />
         </label>
         <button
