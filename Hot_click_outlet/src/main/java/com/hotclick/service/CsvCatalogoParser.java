@@ -132,7 +132,7 @@ public final class CsvCatalogoParser {
             long escala = 1;
             for (int i = 0; i < decimales; i++) escala *= 10;
             long redondeado = (d + escala / 2) / escala;
-            if (redondeado > Integer.MAX_VALUE) throw new NumberFormatException();
+            if (redondeado < 0 || redondeado > Integer.MAX_VALUE) throw new NumberFormatException();
             return (int) redondeado;
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException("Fila " + fila + ": «" + v + "» no es un número válido en " + clave + ".");

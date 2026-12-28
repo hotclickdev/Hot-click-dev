@@ -56,6 +56,14 @@ class CsvCatalogoPreciosTest {
     }
 
     @Test
+    void montoCercanoAlLimiteDeLongConDecimalesNoSeVuelveNegativo() {
+        assertThatThrownBy(() -> CsvCatalogoParser.parsear("nombre,precioVenta\nA,92233720368547758.07\n"))
+            .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Fila 2");
+        assertThatThrownBy(() -> CsvCatalogoParser.parsear("nombre,precioVenta\nA,92233720368547758.05\n"))
+            .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Fila 2");
+    }
+
+    @Test
     void saltoDeLineaDentroDeComillasNoRompeLaFila() {
         String csv = "nombre,precioVenta,descripcion\n"
             + "\"Camisa\nazul\",1.500,\"desc\nlarga\"\n"
