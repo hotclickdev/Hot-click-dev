@@ -54,7 +54,7 @@ public class CompraD105Controller {
                 archivo.getBytes(), foto, companyScope.getCurrentUserId());
             return ResponseEntity.ok(ResponseDTO.success("Compra registrada", guardada));
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
+            return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         } catch (IOException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error("No se pudo leer el archivo"));
         }
@@ -87,7 +87,7 @@ public class CompraD105Controller {
             ReporteD105 reporte = service.reporte(anio, trimestre);
             return ResponseEntity.ok(ResponseDTO.success("Compras netas del trimestre", reporte));
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
+            return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
     }
 }
