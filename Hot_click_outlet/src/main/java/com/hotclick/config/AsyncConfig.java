@@ -46,11 +46,15 @@ public class AsyncConfig {
      */
     @Bean(name = "correoExecutor")
     public Executor correoExecutor() {
+        return nuevoThreadPoolTaskExecutor(4, 4, 200, "correo-");
+    }
+
+    private static Executor nuevoThreadPoolTaskExecutor(int core, int max, int cola, String prefijo) {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
-        executor.setCorePoolSize(4);
-        executor.setMaxPoolSize(4);
-        executor.setQueueCapacity(200);
-        executor.setThreadNamePrefix("correo-");
+        executor.setCorePoolSize(core);
+        executor.setMaxPoolSize(max);
+        executor.setQueueCapacity(cola);
+        executor.setThreadNamePrefix(prefijo);
         executor.setTaskDecorator(new TenantAwareTaskDecorator());
         executor.setRejectedExecutionHandler(new java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy());
         executor.initialize();
