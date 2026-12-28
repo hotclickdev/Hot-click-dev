@@ -289,11 +289,20 @@ class ReembolsoPorPedidoTest {
         long[] ids = {321L, 322L, 323L};
         AtomicInteger ok = new AtomicInteger();
         correrEnParalelo(3, i -> {
-            try {
-                service.reembolsar(ids[i]);
-                ok.incrementAndGet();
-            } catch (ReembolsoException e) {
-                throw new AssertionError("no debía fallar: " + e.getMessage(), e);
+            for (int intento = 0; ; intento++) {
+                try {
+                    service.reembolsar(ids[i]);
+                    ok.incrementAndGet();
+                    return;
+                } catch (ReembolsoException e) {
+                    // Ventana entre reservar y leer el cobro en ONVO: el reembolso de otro pedido del grupo
+                    // puede completarse en medio (fail-closed 409, no se devolvió nada y la fila queda
+                    // RECHAZADO). Se reintenta: la reserva nueva ya ve lo devuelto por los demás.
+                    if (intento >= 2 || e.getStatus() != 409
+                            || !ReembolsoPorPedidoService.MSG_ONVO_DISTINTO.equals(e.getMessage())) {
+                        throw new AssertionError("no debía fallar: " + e.getMessage(), e);
+                    }
+                }
             }
         });
         assertThat(ok.get()).isEqualTo(3);
