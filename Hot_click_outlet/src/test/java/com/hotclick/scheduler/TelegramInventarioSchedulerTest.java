@@ -6,6 +6,7 @@ import com.hotclick.model.Usuario;
 import com.hotclick.repository.MiembroEmpresaRepository;
 import com.hotclick.repository.TelegramVinculacionRepository;
 import com.hotclick.service.TelegramClienteBotService;
+import com.hotclick.utils.Constants;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -60,6 +61,7 @@ class TelegramInventarioSchedulerTest {
         v.setEmpresaActivaId(empresaId);
         Usuario u = new Usuario();
         u.setId(USUARIO);
+        u.setEstado(Constants.ESTADO_ACTIVO);
         v.setUsuario(u);
         return v;
     }
@@ -190,6 +192,19 @@ class TelegramInventarioSchedulerTest {
     }
 
     @Test
+    @DisplayName("usuario inactivo: no recibe nada aunque la vinculación siga activa")
+    void usuarioInactivoNoRecibe() {
+        miembroDeRol("PROPIETARIO");
+        hayProductos();
+        TelegramVinculacion v = vinculacion();
+        v.getUsuario().setEstado(Constants.ESTADO_INACTIVO);
+
+        assertThat(scheduler().enviarChequeoA(v)).isFalse();
+
+        verifyNoInteractions(bot);
+    }
+
+    @Test
     @DisplayName("negocio con solo productos personalizados: no se envía el chequeo")
     void soloPersonalizadosNoEnvia() {
         miembroDeRol("PROPIETARIO");
@@ -197,6 +212,9 @@ class TelegramInventarioSchedulerTest {
 
         assertThat(scheduler().enviarChequeoA(vinculacion())).isFalse();
 
+        ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
+        verify(jdbc).queryForList(sql.capture(), any(Object[].class));
+        assertThat(sql.getValue()).contains("es_personalizado");
         verifyNoInteractions(bot);
     }
 
