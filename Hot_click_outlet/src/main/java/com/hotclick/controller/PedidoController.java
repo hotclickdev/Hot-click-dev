@@ -2,21 +2,27 @@ package com.hotclick.controller;
 
 import com.hotclick.controller.pedido.PedidoAccessGuard;
 import com.hotclick.controller.pedido.PedidoTenantResponder;
+import com.hotclick.dto.CrearPedidoRequest;
 import com.hotclick.dto.ManualPedidoDTO;
 import com.hotclick.dto.PaymentCheckoutRequest;
 import com.hotclick.dto.ResponseDTO;
 import com.hotclick.exception.RecursoNoEncontradoException;
+import com.hotclick.model.Bodega;
 import com.hotclick.model.Empresa;
 import com.hotclick.model.Pedido;
 import com.hotclick.model.PedidoItem;
 import com.hotclick.model.Producto;
+import com.hotclick.model.Usuario;
+import com.hotclick.repository.BodegaRepository;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.ProductoRepository;
+import com.hotclick.repository.UsuarioRepository;
 import com.hotclick.security.CompanyScope;
 import com.hotclick.service.AuditoriaAdminRegistroService;
 import com.hotclick.service.DespachoPaqueteService;
 import com.hotclick.service.NotificacionEmailService;
 import com.hotclick.service.PedidoService;
+import com.hotclick.service.pedido.PedidoManualFactory;
 import com.hotclick.service.pedido.PedidoPagoManualService;
 import com.hotclick.utils.Constants;
 import com.hotclick.utils.InputSanitizer;
@@ -50,6 +56,8 @@ public class PedidoController {
     @Autowired private CompanyScope companyScope;
     @Autowired private EmpresaRepository empresaRepository;
     @Autowired private ProductoRepository productoRepository;
+    @Autowired private UsuarioRepository usuarioRepository;
+    @Autowired private BodegaRepository bodegaRepository;
     @Autowired private InputSanitizer sanitizer;
     @Autowired private PedidoAccessGuard pedidoAccessGuard;
     @Autowired private com.hotclick.security.PropietarioGuard propietarioGuard;
@@ -89,35 +97,76 @@ public class PedidoController {
     // arbitrarios del cliente — ver recalcularDesdeCatalogo().
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")
-    public ResponseEntity<ResponseDTO> crearPedido(@RequestBody Pedido pedido) {
-        if (pedido.getItems() != null && pedido.getItems().size() > PaymentCheckoutRequest.MAX_ITEMS) {
+    public ResponseEntity<ResponseDTO> crearPedido(@Valid @RequestBody CrearPedidoRequest solicitud) {
+        if (solicitud.items() != null && solicitud.items().size() > PaymentCheckoutRequest.MAX_ITEMS) {
             // Antes de cualquier lectura a BD (empresaDelScope / catálogo): acota el trabajo por request.
             return ResponseEntity.badRequest()
                 .body(ResponseDTO.error("El pedido no puede tener más de " + PaymentCheckoutRequest.MAX_ITEMS + " productos distintos"));
         }
         // Las gift cards se retiraron: este endpoint ya no admite ese método de pago.
-        if ("GIFT_CARD".equalsIgnoreCase(pedido.getMetodoPago())) {
+        if ("GIFT_CARD".equalsIgnoreCase(solicitud.metodoPago())) {
             return ResponseEntity.badRequest().body(ResponseDTO.error("Las gift cards ya no están disponibles."));
         }
         // Fail-closed, fuera del try: sin negocio → 403 (EmpresaRequeridaException); no caer al catálogo global.
         Empresa empresa = empresaDelScope();
         try {
-            pedido.setGiftCardCodigo(null);
-            pedido.setGiftCardMonto(0);
-            // Cupones retirados: ni código ni descuento vienen del cliente.
-            pedido.setCuponCodigo(null);
-            pedido.setDescuentoTotal(0);
-            pedido.setId(null); // el body es la entidad: nunca actualizar un pedido existente por id del cliente
-            pedido.setEmpresa(empresa);
-            pedido.setEstadoPedido(Constants.PEDIDO_PENDIENTE);
-            // El origen lo decide el servidor (igual que /manual): un panel no puede declarar POS/ONLINE.
-            pedido.setOrigen(com.hotclick.model.OrigenPedido.MANUAL.codigo());
+            Pedido pedido = pedidoDesde(solicitud, empresa);
             recalcularDesdeCatalogo(pedido);
             Pedido nuevo = pedidoService.crearPedido(pedido);
             return ResponseEntity.ok(ResponseDTO.success(com.hotclick.service.pedido.PedidoManualEntregaStockService.mensajeConAvisos("Pedido creado", nuevo), nuevo));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
+    }
+
+    /** Arma un pedido nuevo solo con lo que la persona captura; el cliente y la bodega deben ser del negocio. */
+    private Pedido pedidoDesde(CrearPedidoRequest solicitud, Empresa empresa) {
+        Long empresaId = empresa != null ? empresa.getId() : null; // null solo ADMIN de plataforma
+        Pedido pedido = new Pedido();
+        pedido.setEmpresa(empresa);
+        pedido.setEstadoPedido(Constants.PEDIDO_PENDIENTE);
+        // El origen lo decide el servidor (igual que /manual): un panel no puede declarar POS/ONLINE.
+        pedido.setOrigen(com.hotclick.model.OrigenPedido.MANUAL.codigo());
+        pedido.setMetodoPago(solicitud.metodoPago());
+        pedido.setMetodoEnvio(solicitud.metodoEnvio());
+        pedido.setCostoEnvio(solicitud.costoEnvio() != null ? solicitud.costoEnvio() : 0);
+        pedido.setNotas(solicitud.notas());
+        pedido.setClienteNombre(solicitud.clienteNombre());
+        pedido.setClienteTel(solicitud.clienteTel());
+        pedido.setDireccionEntrega(solicitud.direccionEntrega());
+        pedido.setFechaEntregaEstimada(solicitud.fechaEntregaEstimada());
+        pedido.setUsuarioFinal(clienteDelNegocio(solicitud.usuarioFinal(), empresaId));
+        pedido.setBodega(bodegaDelNegocio(solicitud.bodega(), empresaId));
+        if (solicitud.items() != null) {
+            for (CrearPedidoRequest.Item linea : solicitud.items()) {
+                PedidoItem item = new PedidoItem();
+                if (linea.producto() != null) {
+                    Producto referencia = new Producto();
+                    referencia.setId(linea.producto().id());
+                    item.setProducto(referencia);
+                }
+                item.setCantidad(linea.cantidad());
+                pedido.getItems().add(item);
+            }
+        }
+        return pedido;
+    }
+
+    /** Sin id se deja nulo (la base lo exige); con id, mismo criterio y mensaje que /manual. */
+    private Usuario clienteDelNegocio(CrearPedidoRequest.Referencia ref, Long empresaId) {
+        if (ref == null || ref.id() == null) return null;
+        // tenant-global-ok: empresaId null solo ADMIN de plataforma
+        Optional<Usuario> cliente = usuarioRepository.findById(ref.id())
+            .filter(u -> empresaId == null || usuarioRepository.esClienteDeEmpresa(u.getId(), empresaId));
+        return cliente.orElseThrow(() -> new RecursoNoEncontradoException(PedidoManualFactory.MSG_CLIENTE));
+    }
+
+    private Bodega bodegaDelNegocio(CrearPedidoRequest.Referencia ref, Long empresaId) {
+        if (ref == null || ref.id() == null) return null;
+        // tenant-global-ok: empresaId null solo ADMIN de plataforma
+        Optional<Bodega> bodega = bodegaRepository.findById(ref.id())
+            .filter(b -> empresaId == null || empresaId.equals(b.getEmpresaId()));
+        return bodega.orElseThrow(() -> new RecursoNoEncontradoException("Bodega no encontrada"));
     }
 
     /**

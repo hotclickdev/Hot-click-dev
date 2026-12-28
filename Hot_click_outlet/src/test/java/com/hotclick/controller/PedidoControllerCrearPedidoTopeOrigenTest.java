@@ -1,10 +1,10 @@
 package com.hotclick.controller;
 
+import com.hotclick.dto.CrearPedidoRequest;
 import com.hotclick.dto.PaymentCheckoutRequest;
 import com.hotclick.dto.ResponseDTO;
 import com.hotclick.model.OrigenPedido;
 import com.hotclick.model.Pedido;
-import com.hotclick.model.PedidoItem;
 import com.hotclick.model.Producto;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.ProductoRepository;
@@ -16,9 +16,9 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.LongStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -50,19 +50,11 @@ class PedidoControllerCrearPedidoTopeOrigenTest {
         ReflectionTestUtils.setField(controller, "productoRepository", productoRepository);
     }
 
-    private static Pedido pedidoConItems(int n) {
-        Pedido p = new Pedido();
-        List<PedidoItem> items = new ArrayList<>();
-        for (int i = 1; i <= n; i++) {
-            PedidoItem it = new PedidoItem();
-            Producto prod = new Producto();
-            prod.setId((long) i);
-            it.setProducto(prod);
-            it.setCantidad(1);
-            items.add(it);
-        }
-        p.setItems(items);
-        return p;
+    private static CrearPedidoRequest pedidoConItems(int n) {
+        List<CrearPedidoRequest.Item> items = LongStream.rangeClosed(1, n)
+            .mapToObj(i -> new CrearPedidoRequest.Item(new CrearPedidoRequest.Referencia(i), 1))
+            .toList();
+        return new CrearPedidoRequest(null, null, null, null, items, null, null, null, null, null, null);
     }
 
     private void stubProductos() {
@@ -100,14 +92,10 @@ class PedidoControllerCrearPedidoTopeOrigenTest {
     }
 
     @Test
-    void origenPosDelClienteSeIgnoraYSeFuerzaManual() {
+    void elPedidoNaceManualYSinIdsDelCliente() {
         stubProductos();
-        Pedido body = pedidoConItems(1);
-        body.setOrigen(OrigenPedido.POS.codigo());
-        body.setId(999L);
-        body.getItems().get(0).setId(777L); // un PedidoItem existente del cliente no se reutiliza
 
-        controller.crearPedido(body);
+        controller.crearPedido(pedidoConItems(1));
 
         ArgumentCaptor<Pedido> cap = ArgumentCaptor.forClass(Pedido.class);
         verify(pedidoService).crearPedido(cap.capture());
