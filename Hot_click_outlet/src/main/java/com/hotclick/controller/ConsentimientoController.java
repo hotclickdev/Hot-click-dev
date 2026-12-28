@@ -28,6 +28,7 @@ public class ConsentimientoController {
         this.jwt  = jwt;
     }
 
+    @com.hotclick.security.PermiteLector // acción personal / de comprador
     @PostMapping
     public ResponseEntity<Map<String, Object>> registrar(
             @RequestBody Map<String, String> body,
