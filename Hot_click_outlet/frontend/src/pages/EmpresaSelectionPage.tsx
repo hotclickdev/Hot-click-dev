@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useNavigate, useLocation, Navigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { authService } from '@/services/authService'
 import useAuthStore from '@/store/authStore'
 import useTenantStore from '@/store/tenantStore'
 import TrustGlyph from '@/components/ui/TrustGlyph'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 import { mensajeErrorAuth } from './auth/authHelpers'
 import { rutaPanelPorRol } from '@/utils/planPaths'
 import type { AuthResponse } from '@/types/auth'
@@ -25,6 +27,7 @@ type EmpresaSelectionState = {
 export default function EmpresaSelectionPage() {
   const navigate  = useNavigate()
   const location  = useLocation()
+  const { t } = useTranslation()
   const loginStore = useAuthStore((s) => s.login)
 
   // Data passed from LoginPage via router state
@@ -34,6 +37,7 @@ export default function EmpresaSelectionPage() {
   const [error, setError]     = useState<string | null>(null)
 
   async function seleccionar(empresa: EmpresaOpcion) {
+    if (loading !== null) return
     setLoading(empresa.id)
     setError(null)
     try {
@@ -83,19 +87,17 @@ export default function EmpresaSelectionPage() {
               key={emp.id}
               onClick={() => seleccionar(emp)}
               disabled={loading !== null}
-              className="w-full flex items-center gap-4 p-4 rounded-2xl text-left transition-all disabled:opacity-60"
+              aria-busy={loading === emp.id}
+              className="w-full flex items-center gap-4 p-4 rounded-2xl text-left transition-all border border-hc-border hover:border-hc-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hc-accent disabled:opacity-60"
               style={{
                 backgroundColor: 'var(--hc-surface)',
-                border: '1px solid var(--hc-border)',
               }}
-              onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--hc-accent)' }}
-              onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--hc-border)' }}
             >
               {/* Logo */}
               <div className="shrink-0 w-12 h-12 rounded-xl overflow-hidden flex items-center justify-center"
                 style={{ backgroundColor: 'var(--hc-surface-2)' }}>
                 {emp.logoUrl
-                  ? <img src={emp.logoUrl} alt={emp.nombre} className="w-full h-full object-cover" />
+                  ? <ImagenLiviana src={emp.logoUrl} anchos={[80, 160]} sizes="48px" alt="" className="w-full h-full object-cover" />
                   : <span className="text-xl font-bold" style={{ color: 'var(--hc-accent)' }}>
                       {emp.nombre?.charAt(0)?.toUpperCase()}
                     </span>
@@ -108,11 +110,13 @@ export default function EmpresaSelectionPage() {
                   {emp.nombre}
                 </div>
                 <div className="flex items-center gap-2 mt-0.5">
-                  <span className="text-xs font-mono" style={{ color: 'var(--hc-muted)' }}>
-                    @{emp.slug}
-                  </span>
+                  {emp.slug && (
+                    <span className="text-xs font-mono" style={{ color: 'var(--hc-muted)' }}>
+                      @{emp.slug}
+                    </span>
+                  )}
                   {emp.estadoEmpresa === 'PENDIENTE_APROBACION' && (
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-yellow-500/15 text-yellow-400 font-medium">
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-hc-warning-bg text-hc-warning font-medium">
                       Pendiente aprobación
                     </span>
                   )}
@@ -122,8 +126,13 @@ export default function EmpresaSelectionPage() {
               {/* Arrow / spinner */}
               <div className="shrink-0" style={{ color: 'var(--hc-muted)' }}>
                 {loading === emp.id
-                  ? <div className="w-5 h-5 border-2 rounded-full animate-spin"
-                      style={{ borderColor: 'var(--hc-border)', borderTopColor: 'var(--hc-accent)' }} />
+                  ? (
+                    <span role="status">
+                      <span className="sr-only">{t('common.loading')}</span>
+                      <span aria-hidden="true" className="block w-5 h-5 border-2 rounded-full animate-spin"
+                        style={{ borderColor: 'var(--hc-border)', borderTopColor: 'var(--hc-accent)' }} />
+                    </span>
+                  )
                   : <TrustGlyph tipo="adelante" className="w-5 h-5" />
                 }
               </div>
@@ -132,7 +141,7 @@ export default function EmpresaSelectionPage() {
         </div>
 
         {error && (
-          <p className="mt-4 text-sm text-center text-red-400">{error}</p>
+          <p role="alert" className="mt-4 text-sm text-center text-hc-danger">{error}</p>
         )}
 
         <p className="mt-6 text-center text-xs" style={{ color: 'var(--hc-muted)' }}>
