@@ -124,7 +124,7 @@ public class PublicChatIntentHelper {
     public boolean isGiftIntent(String msg) {
         if (msg == null || msg.isBlank()) return false;
         String n = normalize(msg.trim());
-        if (n.matches(".*\\b(presents?|gifts?|bodas?)\\b.*")) return true;
+        if (n.matches("(?s).*\\b(presents?|gifts?|bodas?)\\b.*")) return true;
         return n.contains("regalar") || n.contains("regalo") || n.contains("obsequio")
             || n.contains("cumpleanos") || n.contains("aniversario")
             || n.contains("navidad") || n.contains("dia de la madre")
@@ -139,7 +139,7 @@ public class PublicChatIntentHelper {
         Set<String> negated = new LinkedHashSet<>();
         if (msg == null || msg.isBlank()) return negated;
         Pattern p = Pattern.compile(
-            "(?:\\bsin que sea|\\bno quiero|\\bsin que|\\bno sea|\\bque no|\\bsin)\\s+" +
+            "(?:\\bsin que sea|\\bno quiero que|\\bno quiero|\\bsin que|\\bno sea|\\bque no|\\bsin)\\s+" +
             "(?:(?:sea|tenga|lleve|traiga)\\s+)?(?:de\\s+)?([a-záéíóúüñ]+)"
         );
         Matcher m = p.matcher(msg.toLowerCase(Locale.ROOT));

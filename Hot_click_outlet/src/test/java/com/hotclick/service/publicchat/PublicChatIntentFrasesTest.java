@@ -27,6 +27,7 @@ class PublicChatIntentFrasesTest {
         assertThat(helper.isEnglish("busco algo para la cocina")).isFalse();
         assertThat(helper.isEnglish("lo compro a mi hermano")).isFalse();
         assertThat(helper.isEnglish("un regalo para mi papá")).isFalse();
+        assertThat(helper.isEnglish("quiero ver price")).isFalse();
     }
 
     @Test
