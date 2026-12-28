@@ -50,6 +50,9 @@ describe('las notas del CRM van al negocio correcto', () => {
 describe('avisos cuando algo falla', () => {
   const nota = leer('src/pages/plataforma/NotaNegocio.tsx')
   const crm = leer('src/pages/plataforma/CrmPlataforma.tsx')
+  const crmTiene = (...frases: string[]) => {
+    for (const frase of frases) expect(crm).toContain(frase)
+  }
 
   it('la nota del negocio avisa si no se pudo guardar y si no se pudieron leer', () => {
     expect(nota).toContain('No se pudo guardar la nota.')
@@ -69,28 +72,19 @@ describe('avisos cuando algo falla', () => {
   })
 
   it('WhatsApp avisa cuando abrió pero la nota no se guardó, y el segundo toque no repite', () => {
-    expect(crm).toContain('Se abrió WhatsApp, pero no se guardó la nota.')
-    expect(crm).toContain('if (guardando) return')
-    expect(crm).toContain('setGuardando(true)')
-    expect(crm).toContain('sigueElNegocio(empresaId ?? \'\', empresaRef.current)')
+    crmTiene('Se abrió WhatsApp, pero no se guardó la nota.', 'if (guardando) return', 'setGuardando(true)', "sigueElNegocio(empresaId ?? '', empresaRef.current)")
   })
 
   it('el teléfono corregido limpia el aviso, y el aviso de error es role="alert"', () => {
-    expect(crm).toContain("setNumero(e.target.value); setAviso('')")
-    expect(crm).toContain("setTelefono(valor); setAviso('')")
-    expect(crm).toContain('role="alert"')
+    crmTiene("setNumero(e.target.value); setAviso('')", "setTelefono(valor); setAviso('')", 'role="alert"')
   })
 
   it('la primera carga fallida deja solo el error con Reintentar; la recarga conserva los datos', () => {
-    expect(crm).toContain('No se pudo cargar el CRM.')
-    expect(crm).toContain('Reintentar')
-    expect(crm).toContain("estado === 'error' && !hayDatos")
+    crmTiene('No se pudo cargar el CRM.', 'Reintentar', "estado === 'error' && !hayDatos")
   })
 
   it('la fila elegida se marca con aria-pressed y foco visible; los campos usan 16 px en celular', () => {
-    expect(crm).toContain('aria-pressed=')
-    expect(crm).toContain('focus-visible:outline-2')
-    expect(crm).toContain('text-base sm:text-sm')
+    crmTiene('aria-pressed=', 'focus-visible:outline-2', 'text-base sm:text-sm')
   })
 })
 
