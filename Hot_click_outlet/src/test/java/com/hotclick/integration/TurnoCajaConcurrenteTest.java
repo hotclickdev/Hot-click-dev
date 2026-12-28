@@ -128,4 +128,25 @@ class TurnoCajaConcurrenteTest extends BaseIntegrationTest {
         assertThat(t.getEstado()).isEqualTo("CERRADO");
         assertThat(t.getDiferencia()).isZero();
     }
+
+    @Test
+    @DisplayName("cierre entre la lectura y la suma: el turno CERRADO no recibe la venta tardía")
+    void ventaTardia_sobreTurnoCerrado_noSuma() throws Exception {
+        Long turnoId = turnoCajaService.abrirTurno(adminUser.getId(), empresa.getId(), 500).getId();
+
+        // «Lectura»: el cajero ve su turno ABIERTO (igual que crearVenta con getTurnoActivo).
+        assertThat(turnoCajaService.getTurnoActivo(adminUser.getId())).isPresent();
+
+        // El cierre gana la carrera: queda CERRADO antes de la «suma» de la venta ya leída.
+        turnoCajaService.cerrarTurno(turnoId, 500, null);
+
+        // La venta tardía corre sobre el turno CERRADO: no muta totales ni transacciones.
+        turnoCajaService.actualizarTotales(turnoId, "EFECTIVO", 1000);
+
+        TurnoCaja t = turnos.findById(turnoId).orElseThrow();
+        assertThat(t.getEstado()).isEqualTo("CERRADO");
+        assertThat(t.getTotalEfectivo()).isZero();
+        assertThat(t.getNumTransacciones()).isZero();
+        assertThat(t.getDiferencia()).isZero();
+    }
 }

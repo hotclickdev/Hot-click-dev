@@ -388,6 +388,13 @@ public class PosVentaService {
         if (empresaTurno == null || !empresaTurno.equals(empresaId)) {
             throw new com.hotclick.exception.TurnoCajaRequeridoException(com.hotclick.exception.TurnoCajaRequeridoException.MSG_TURNO_OTRO_NEGOCIO);
         }
+        // A3: releer con FOR UPDATE antes de bloquear productos: si el turno se cerró entre la lectura y
+        // ahora, la venta falla entera (transacción revertida) y el lock del turno se toma antes que el de
+        // productos, mismo orden que la anulación (sin ciclo de locks).
+        turno = turnoCajaService.bloquearTurno(turno.getId());
+        if (!"ABIERTO".equals(turno.getEstado())) {
+            throw new IllegalStateException("El turno ya está cerrado");
+        }
         return turno;
     }
 

@@ -114,6 +114,7 @@ class PosVentaValidacionCajaTest {
         turno.setId(77L);
         turno.setEmpresa(empresa);
         when(turnoCajaService.getTurnoActivo(5L)).thenReturn(Optional.of(turno));
+        when(turnoCajaService.bloquearTurno(77L)).thenReturn(turno);
         when(cacheManager.getCache(anyString())).thenReturn(null);
         when(companyScope.hasAuthority("pos.descuento")).thenReturn(true);
     }
