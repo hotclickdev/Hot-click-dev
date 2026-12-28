@@ -20,8 +20,12 @@ describe('fotos del formulario de búsqueda en celular', () => {
     expect(fuente).toContain('aria-hidden="true"')
   })
 
+  it('el círculo de subida no colapsa dentro de «status»', () => {
+    expect(fuente).toContain('aria-hidden="true" className="block size-5 animate-spin rounded-full')
+  })
+
   it('no queda texto menor a 12 px', () => {
-    expect(fuente).not.toMatch(/text-\[11px\]/)
+    expect(fuente).not.toMatch(/text-\[(?:9|10|11)px\]/)
     expect(fuente).toContain('text-[12px] font-semibold leading-[normal]')
     expect(fuente).toContain('text-[12px] font-semibold text-hc-blue-600')
   })

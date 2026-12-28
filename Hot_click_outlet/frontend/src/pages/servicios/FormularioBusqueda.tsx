@@ -130,7 +130,7 @@ export default function FormularioBusqueda({
                 {uploading ? (
                   <span role="status">
                     <span className="sr-only">{t('cuenta.opiniones.subiendoFoto')}</span>
-                    <span aria-hidden="true" className="size-5 animate-spin rounded-full border-2 border-hc-n-200 border-t-hc-blue-600" />
+                    <span aria-hidden="true" className="block size-5 animate-spin rounded-full border-2 border-hc-n-200 border-t-hc-blue-600" />
                   </span>
                 ) : (
                   <>
