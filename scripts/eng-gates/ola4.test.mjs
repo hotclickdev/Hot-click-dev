@@ -356,7 +356,7 @@ describe('E5 playwright-area', () => {
   });
 
   it('workflow E5: «Comentar fallo specs mock» usa failure() && steps.run.outcome == failure', () => {
-    const wf = readFileSync(join(REPO_ROOT, '.github/workflows/playwright-area.yml'), 'utf8');
+    const wf = readFileSync(join(REPO_ROOT, '.github/workflows/playwright-area.yml'), 'utf8').replace(/\r\n/g, '\n');
     const m = wf.match(/- name: Comentar fallo specs mock[\s\S]*?(?=\n      - name:|\n*$)/);
     assert.ok(m, 'falta el paso Comentar fallo specs mock');
     assert.match(m[0], /\n        if: \$\{\{ failure\(\) && steps\.run\.outcome == 'failure' \}\}\n/);
