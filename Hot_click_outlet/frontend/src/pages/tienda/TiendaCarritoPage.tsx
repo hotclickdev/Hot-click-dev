@@ -5,6 +5,7 @@ import EstadoVacio from '@/components/comprador/estados/EstadoVacio'
 import { ICONOS_CHECKOUT } from '@/pages/checkout/iconosCheckout'
 import useTiendaStore from '@/store/tiendaStore'
 import { formatPrice } from '@/utils/format'
+import { precioUnitarioEfectivo } from '@/utils/precioProducto'
 import { BotonTienda, CabeceraTarjeta, CantidadTienda, CLASE_TARJETA, FotoTienda, TituloTienda } from './PiezasTienda'
 import type { Producto } from '@/types/producto'
 import type { Id } from '@/types/api'
@@ -84,7 +85,7 @@ function LineaPedido({
       <FotoTienda src={producto.imagenUrl} tamano="size-[60px] lg:size-[72px]" />
       <div className="flex min-w-0 flex-1 flex-col items-start gap-[6px] leading-[normal]">
         <p className="w-full text-[14px] font-medium leading-[18px] text-hc-n-900 wrap-anywhere lg:text-[15px]">{producto.nombre}</p>
-        <p className="text-[12px] text-hc-n-600">{t('tienda.carrito.cadaUno', { precio: formatPrice(producto.precio) })}</p>
+        <p className="text-[12px] text-hc-n-600">{t('tienda.carrito.cadaUno', { precio: formatPrice(precioUnitarioEfectivo(producto)) })}</p>
         <div className="flex items-center gap-3">
           <CantidadTienda
             cantidad={cantidad}
@@ -102,7 +103,7 @@ function LineaPedido({
           </button>
         </div>
       </div>
-      <p className="shrink-0 font-display text-[15px] font-bold leading-[normal] text-hc-n-900 lg:text-[17px]">{formatPrice(producto.precio * cantidad)}</p>
+      <p className="shrink-0 font-display text-[15px] font-bold leading-[normal] text-hc-n-900 lg:text-[17px]">{formatPrice(precioUnitarioEfectivo(producto) * cantidad)}</p>
     </li>
   )
 }
