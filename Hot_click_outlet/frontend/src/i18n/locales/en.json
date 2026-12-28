@@ -6955,5 +6955,36 @@
     "guardado": "Occasions saved.",
     "rechazado": "The server rejected the list (maximum 3, existing occasions only).",
     "errorGuardar": "We could not save. Try again."
+  },
+  "fijos": {
+    "sso": {
+      "verificando": "Verifying your identity…",
+      "conectando": "Connecting your account…"
+    },
+    "registro": {
+      "titulo": "REGISTER YOUR BUSINESS",
+      "nombreCompleto": "Your full name",
+      "nombreCompletoReq": "Your full name *",
+      "contrasenaReq": "Password *",
+      "telefonoPersonal": "Personal phone",
+      "telefonoPersonalOpcional": "Personal phone (optional)",
+      "telefonoNegocio": "Business phone",
+      "telefonoNegocioOpcional": "Business phone (optional)"
+    },
+    "admin": {
+      "buscarGlobal": "Search products, orders, customers…",
+      "observacionesEquipo": "Notes for the team…",
+      "buscarSistemaProductos": "Search by name or code…",
+      "clienteId": "Customer, ID…",
+      "ventasPeriodo": "Sales in period",
+      "productosUnicos": "Unique products"
+    },
+    "confirm": {
+      "eliminarEntrada": "Delete this entry?",
+      "apagarChat": "Turn off the public chat for this business?"
+    },
+    "alert": {
+      "descuentoFallido": "Couldn't apply the discount. Try again from Ofertas."
+    }
   }
 }
