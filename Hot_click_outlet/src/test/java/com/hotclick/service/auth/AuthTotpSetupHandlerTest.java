@@ -5,8 +5,10 @@ import com.hotclick.dto.ResponseDTO;
 import com.hotclick.model.CodigoOtp;
 import com.hotclick.model.Rol;
 import com.hotclick.model.Usuario;
+import com.hotclick.repository.UsuarioRepository;
 import com.hotclick.security.JwtUtil;
 import com.hotclick.service.OtpService;
+import com.hotclick.service.TotpSecretEncryptionService;
 import com.hotclick.service.ResendEmailService;
 import com.hotclick.service.SecurityAuditService;
 import com.hotclick.service.SesionesUsuarioService;
@@ -14,9 +16,11 @@ import com.hotclick.service.TwoFactorService;
 import com.hotclick.service.UsuarioService;
 import com.hotclick.service.email.EmailLayoutHelper;
 import com.hotclick.utils.Constants;
+import dev.samstevens.totp.code.DefaultCodeGenerator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.env.Environment;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -46,6 +50,8 @@ class AuthTotpSetupHandlerTest {
     private static final String CODIGO = "123456";
     private static final String CODIGO_CON_ESPACIOS = " 123 456 ";
     private static final String CODIGO_CORREO = "222222";
+    /** Secreto Base32 real: con el TwoFactorService real el código de prueba sale de acá. */
+    private static final String SECRETO_APP = "JBSWY3DPEHPK3PXP";
 
     private UsuarioService usuarioService;
     private TwoFactorService twoFactor;
@@ -130,13 +136,37 @@ class AuthTotpSetupHandlerTest {
     void codigoUsadoRechazaReutilizacionEnDisable() throws Exception {
         politica.activo = false;
         Usuario u = cuenta(Constants.ROL_EMPRENDEDOR, Constants.METODO_2FA_TOTP);
-        activar(u, CODIGO);
+        u.setRecoveryCodes("[\"hash-viejo\"]");
+        // TwoFactorService real: el rechazo nace de los totpLastUsed* que activar guardó, no de un stub del mock.
+        TwoFactorService real = new TwoFactorService();
+        ReflectionTestUtils.setField(real, "encryptionService",
+            new TotpSecretEncryptionService(mock(Environment.class)));
+        // Emula el UPDATE condicional de UsuarioRepository.consumirCodigoTotp sobre la fila de esta cuenta.
+        UsuarioRepository repo = mock(UsuarioRepository.class);
+        when(repo.consumirCodigoTotp(any(), anyString(), any(), any())).thenAnswer(inv -> {
+            String code = inv.getArgument(1);
+            LocalDateTime limite = inv.getArgument(3);
+            boolean nuevo = u.getTotpLastUsedOtp() == null || !u.getTotpLastUsedOtp().equals(code)
+                || u.getTotpLastUsedAt() == null || !u.getTotpLastUsedAt().isAfter(limite);
+            if (nuevo) {
+                u.setTotpLastUsedOtp(code);
+                u.setTotpLastUsedAt(inv.getArgument(2));
+            }
+            return nuevo ? 1 : 0;
+        });
+        ReflectionTestUtils.setField(real, "usuarioRepository", repo);
+        ReflectionTestUtils.setField(setup, "twoFactorService", real);
+
+        u.setTwoFactorPendingSecret(SECRETO_APP);
+        String codigo = new DefaultCodeGenerator().generate(SECRETO_APP,
+            Math.floorDiv(System.currentTimeMillis() / 1000, 30));
+        assertThat(setup.activate2FA(Map.of("code", codigo, "contrasena", CLAVE), req)
+            .getStatusCode().value()).isEqualTo(200);
+        assertThat(u.getTotpLastUsedOtp()).isEqualTo(codigo);
         assertThat(u.hasTotpEnabled()).isTrue();
-        // El mismo código dentro de la ventana de reuso ya no pasa la protección de reuso.
-        when(twoFactor.verifyCodeWithReplayProtection(u, CODIGO)).thenReturn(false);
         clearInvocations(usuarioService);
 
-        ResponseEntity<ResponseDTO> r = setup.disable2FA(Map.of("contrasena", CLAVE, "code", CODIGO), req);
+        ResponseEntity<ResponseDTO> r = setup.disable2FA(Map.of("contrasena", CLAVE, "code", codigo), req);
 
         assertThat(r.getStatusCode().value()).isEqualTo(401);
         assertThat(r.getBody().getMessage()).isEqualTo(AuthTotpSetupHandler.MSG_DISABLE_CREDENCIALES);
