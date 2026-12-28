@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { aprobacionService } from '@/services/aprobacionService'
@@ -52,18 +52,26 @@ const CARGAS: Carga[] = [
 function Cola() {
   const [grupos, setGrupos] = useState<GrupoCola[]>([])
   const [listo, setListo] = useState(false)
+  // Versión por grupo: descarta respuestas de recargas viejas si hay decisiones simultáneas.
+  const versiones = useRef<number[]>([])
 
   function aplicarGrupo(indice: number, filas: Fila[], fallo: boolean) {
     setGrupos((prev) => prev.map((grupo, i) => (i === indice ? { ...grupo, filas, fallo } : grupo)))
   }
 
-  /** Recarga solo este grupo; si falla, marca el grupo (la fila ya decidida no vuelve a la cola). */
+  /** Recarga solo este grupo; si falla, marca el grupo y conserva las filas restantes (la fila ya decidida no vuelve a la cola). */
   function recargarGrupo(indice: number): Promise<void> {
     const carga = CARGAS[indice]
     if (!carga) return Promise.resolve()
+    versiones.current[indice] = (versiones.current[indice] ?? 0) + 1
+    const version = versiones.current[indice]
+    const vigente = () => versiones.current[indice] === version
     return carga.pedir()
-      .then((r) => aplicarGrupo(indice, carga.armar(r.data), false))
-      .catch((err: unknown) => { console.error(err); aplicarGrupo(indice, [], true) })
+      .then((r) => { if (vigente()) aplicarGrupo(indice, carga.armar(r.data), false) })
+      .catch((err: unknown) => {
+        console.error(err)
+        setGrupos((prev) => prev.map((grupo, i) => (i === indice && vigente() ? { ...grupo, fallo: true } : grupo)))
+      })
   }
 
   useEffect(() => {
@@ -103,7 +111,9 @@ function Cola() {
                     grupo={grupo.titulo}
                     fila={fila}
                     onListo={() => {
-                      aplicarGrupo(i, grupo.filas.filter((otra) => idSeguro(otra) !== id), false)
+                      setGrupos((prev) => prev.map((grupo, gi) => (
+                        gi === i ? { ...grupo, filas: grupo.filas.filter((otra) => idSeguro(otra) !== id) } : grupo
+                      )))
                       void recargarGrupo(i)
                     }}
                   />
@@ -211,8 +221,8 @@ function Reportes() {
   if (filas.length === 0) return <Aviso>Nadie reportó un producto. Cuando un comprador marca uno, el motivo y el producto aparecen acá para resolverlo.</Aviso>
   return (
     <ul className="flex flex-col gap-3">
-      {filas.map((fila) => (
-        <FilaReporte key={idSeguro(fila)} fila={fila} recargar={recargar} />
+      {filas.filter((fila) => idSeguro(fila) !== null).map((fila) => (
+        <FilaReporte key={idSeguro(fila) ?? ''} fila={fila} recargar={recargar} />
       ))}
     </ul>
   )
@@ -245,7 +255,7 @@ function FilaReporte({ fila, recargar }: { fila: Fila; recargar: () => void }) {
             texto="Se cierra el reporte del comprador. Esta acción no oculta el producto."
             cta="Resolver"
             ocupado={ocupado}
-            onConfirmar={() => { setConfirmar(false); void resolver(id, recargar, setOcupado, setError) }}
+            onConfirmar={() => { void resolver(id, recargar, setOcupado, setError, () => setConfirmar(false)) }}
             onCancelar={() => { if (!ocupado) setConfirmar(false) }}
           />
         )}
@@ -272,11 +282,12 @@ function useReportes() {
   return { filas, listo, fallo, recargar }
 }
 
-async function resolver(id: string, recargar: () => void, ocupar: (v: boolean) => void, fallar: (mensaje: string) => void) {
+async function resolver(id: string, recargar: () => void, ocupar: (v: boolean) => void, fallar: (mensaje: string) => void, cerrar: () => void) {
   ocupar(true)
   fallar('')
   try {
     await reporteProductoService.resolver(id, 'RESUELTO', 'Resuelto desde la consola', false)
+    cerrar()
     recargar()
   } catch (err) {
     console.error(err)

@@ -15,6 +15,8 @@ describe('soloPendientes', () => {
   })
   it('tolera listas malformadas', () => {
     expect(soloPendientes([])).toEqual([])
+    // estado con tipos inesperados: número, booleano, objeto y array no son PENDIENTE.
+    expect(soloPendientes([fila(123), fila(true), fila({ estado: 'PENDIENTE' }), fila(['PENDIENTE'])])).toEqual([])
   })
 })
 
