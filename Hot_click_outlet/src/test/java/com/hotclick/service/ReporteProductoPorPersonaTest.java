@@ -61,7 +61,7 @@ class ReporteProductoPorPersonaTest {
         producto.setEmpresa(empresa);
 
         when(companyScope.getCurrentUser()).thenAnswer(inv -> actual);
-        when(productoRepository.findById(10L)).thenReturn(Optional.of(producto));
+        when(productoRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(producto));
         when(repo.save(any())).thenAnswer(inv -> {
             ReporteProducto r = inv.getArgument(0);
             if (!filas.contains(r)) {
@@ -124,14 +124,27 @@ class ReporteProductoPorPersonaTest {
         crearComo(usuario(1L));
         crearComo(usuario(2L));
         assertThat(producto.getVisibleCatalogo()).isTrue();
+        when(productoRepository.pausarCatalogoSiVisible(10L)).thenReturn(1);
 
         crearComo(usuario(3L));
 
-        assertThat(producto.getVisibleCatalogo()).isFalse();
-        verify(productoRepository).save(producto);
+        verify(productoRepository).pausarCatalogoSiVisible(10L);
         verify(moderacionAvisoService).avisarProductoModerado(
             eq(44L), eq("Audífonos QA"), eq(true),
             contains("3 personas con reporte pendiente"));
+    }
+
+    @Test
+    void tresPersonas_otraPeticionYaPauso_actualizaCeroFilas_noAvisaDeNuevo() {
+        crearComo(usuario(1L));
+        crearComo(usuario(2L));
+        // Otra petición concurrente ya pausó el producto en BD: el UPDATE condicional no mueve filas.
+        when(productoRepository.pausarCatalogoSiVisible(10L)).thenReturn(0);
+
+        crearComo(usuario(3L));
+
+        assertThat(filas).hasSize(3);
+        verify(moderacionAvisoService, never()).avisarProductoModerado(any(), any(), anyBoolean(), any());
     }
 
     @Test
@@ -159,7 +172,7 @@ class ReporteProductoPorPersonaTest {
         crearComo(usuario(3L));
 
         assertThat(filas).hasSize(3);
-        verify(productoRepository, never()).save(any());
+        verify(productoRepository, never()).pausarCatalogoSiVisible(any());
         verify(moderacionAvisoService, never()).avisarProductoModerado(any(), any(), anyBoolean(), any());
     }
 

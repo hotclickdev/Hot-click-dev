@@ -274,6 +274,11 @@ public interface ProductoRepository extends JpaRepository<Producto, Long>, JpaSp
            "WHERE p.empresa.id = :empresaId AND p.estado = 1 AND p.visibleCatalogo = false")
     int publicarProductosDeEmpresa(@Param("empresaId") Long empresaId);
 
+    /** Auto-pausa por reportes: UPDATE condicional para no chocar con @Version si dos personas reportan a la vez. */
+    @Modifying
+    @Query("UPDATE Producto p SET p.visibleCatalogo = false WHERE p.id = :id AND p.visibleCatalogo = true")
+    int pausarCatalogoSiVisible(@Param("id") Long id);
+
     /** Productos activos con stock > 0 y visibles — feed Google Shopping (solo empresa aprobada). */
     @Query("SELECT p FROM Producto p LEFT JOIN FETCH p.marca JOIN p.empresa e "
         + "WHERE p.estado = 1 AND p.stockActual > 0 AND p.visibleCatalogo = true AND p.vendido = false "
