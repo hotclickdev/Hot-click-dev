@@ -1,49 +1,129 @@
-import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { clasificarErrorContenido } from './contenidoErrores'
+import { faltanPorCargar, unirPaginas } from './revisionPaginas'
 import { contenidoAdminService, type ContenidoEnRevision } from '@/services/contenidoService'
 import { BTN_CONTORNO, BTN_PRIMARIO, CAMPO, TARJETA, TEXTO_ERROR } from './estilos'
+
+const TAMANO_PAGINA = 50
 
 /** Pestaña «Contenido en revisión» de la cola de moderación de imágenes: fotos, video y textos, con aprobar y rechazar con motivo. */
 export default function ContenidoRevisionAdmin() {
   const { t } = useTranslation()
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ['contenido', 'admin', 'EN_REVISION'],
-    queryFn: () => contenidoAdminService.listar('EN_REVISION', 0, 50),
+  const [paginas, setPaginas] = useState(1)
+  const titulos = useRef(new Map<number, HTMLHeadingElement>())
+  const textoVacio = useRef<HTMLParagraphElement | null>(null)
+  // `undefined` = nada pendiente; `null` = enfocar el texto de lista vacía; número = el título de esa tarjeta.
+  const [focoPendiente, setFocoPendiente] = useState<number | null | undefined>(undefined)
+  const { data, isLoading, isFetching, isError, refetch } = useQuery({
+    queryKey: ['contenido', 'admin', 'EN_REVISION', paginas],
+    placeholderData: keepPreviousData,
+    queryFn: async () =>
+      Promise.all(Array.from({ length: paginas }, (_, p) => contenidoAdminService.listar('EN_REVISION', p, TAMANO_PAGINA))),
   })
-  if (isLoading) return <p className="text-sm text-hc-muted">…</p>
-  if (isError) return <p role="alert" className={TEXTO_ERROR}>{t('contenido.admin.errorCarga')}</p>
-  const items = data?.items ?? []
-  if (items.length === 0) return <p className="text-sm text-hc-muted">{t('contenido.admin.vacio')}</p>
+  const paginasData = data ?? []
+  const items = unirPaginas(paginasData.map((p) => p.items))
+  const total = paginasData[0]?.total ?? null
+
+  useEffect(() => {
+    if (focoPendiente === undefined) return
+    if (focoPendiente === null) textoVacio.current?.focus()
+    else titulos.current.get(focoPendiente)?.focus()
+    setFocoPendiente(undefined)
+  }, [focoPendiente])
+
+  if (isLoading) return <p role="status" className="text-sm text-hc-muted">{t('contenido.cargando')}</p>
+
+  const reintento = (
+    <button type="button" className={BTN_CONTORNO} onClick={() => void refetch()}>
+      {t('contenido.reintentar')}
+    </button>
+  )
+  if (isError && items.length === 0) {
+    return (
+      <div className="flex flex-col items-start gap-2">
+        <p role="alert" className={TEXTO_ERROR}>{t('contenido.admin.errorCarga')}</p>
+        {reintento}
+      </div>
+    )
+  }
+
   return (
-    <ul className="grid gap-3 md:grid-cols-2">
-      {items.map((it) => <FilaContenido key={it.contenido.id} item={it} />)}
-    </ul>
+    <div className="flex flex-col gap-3">
+      {isError && (
+        <div className="flex items-center gap-3">
+          <p role="alert" className={TEXTO_ERROR}>{t('contenido.admin.errorCarga')}</p>
+          {reintento}
+        </div>
+      )}
+      {items.length === 0 ? (
+        <p tabIndex={-1} ref={textoVacio} className="text-sm text-hc-muted focus:outline-none">{t('contenido.admin.vacio')}</p>
+      ) : (
+        <>
+          {total !== null && <p className="text-sm font-semibold text-hc-muted">{items.length} / {total}</p>}
+          <ul className="grid gap-3 md:grid-cols-2">
+            {items.map((it, i) => (
+              <FilaContenido
+                key={it.contenido.id}
+                item={it}
+                registrarTitulo={(el) => {
+                  if (el) titulos.current.set(it.contenido.id, el)
+                  else titulos.current.delete(it.contenido.id)
+                }}
+                siguienteId={i + 1 < items.length ? items[i + 1].contenido.id : null}
+                alTerminar={setFocoPendiente}
+              />
+            ))}
+          </ul>
+          {faltanPorCargar(items.length, total) && (
+            <button type="button" className={BTN_CONTORNO} disabled={isFetching} onClick={() => setPaginas((p) => p + 1)}>
+              {t('products.verMas')}
+            </button>
+          )}
+        </>
+      )}
+    </div>
   )
 }
 
-function FilaContenido({ item }: Readonly<{ item: ContenidoEnRevision }>) {
+function FilaContenido({
+  item,
+  registrarTitulo,
+  siguienteId,
+  alTerminar,
+}: Readonly<{
+  item: ContenidoEnRevision
+  registrarTitulo: (el: HTMLHeadingElement | null) => void
+  siguienteId: number | null
+  alTerminar: (foco: number | null) => void
+}>) {
   const { t } = useTranslation()
   const cliente = useQueryClient()
   const c = item.contenido
   const [motivo, setMotivo] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState<'cambio' | 'general' | null>(null)
+  // Referencia por tarjeta: dos toques rápidos no mandan dos decisiones.
+  const enVuelo = useRef(false)
 
   async function decidir(accion: () => Promise<unknown>) {
+    if (enVuelo.current) return
+    enVuelo.current = true
     setOcupado(true)
     setError(null)
     try {
       await accion()
       await cliente.invalidateQueries({ queryKey: ['contenido', 'admin'] })
+      alTerminar(siguienteId)
     } catch (err) {
       console.error(err)
       const cambio = clasificarErrorContenido(err).categoria === 'CONTENIDO_CAMBIO'
       setError(cambio ? 'cambio' : 'general')
-      // Recarga el detalle para que el admin vea lo que cambió el vendedor.
+      // Recarga el detalle para que el admin vea lo que cambió el vendedor; el motivo y el aviso se conservan.
       if (cambio) await cliente.invalidateQueries({ queryKey: ['contenido', 'admin'] })
     } finally {
+      enVuelo.current = false
       setOcupado(false)
     }
   }
@@ -52,7 +132,7 @@ function FilaContenido({ item }: Readonly<{ item: ContenidoEnRevision }>) {
   return (
     <li className={`${TARJETA} flex flex-col gap-3`}>
       <div>
-        <h3 className="font-display text-base font-bold text-hc-text">{c.titulo}</h3>
+        <h3 tabIndex={-1} ref={registrarTitulo} className="font-display text-base font-bold text-hc-text focus:outline-none">{c.titulo}</h3>
         <p className="text-xs text-hc-muted">
           {t(`contenido.tipos.${c.tipo}.titulo`)} · {t('contenido.admin.negocio', { id: c.empresaId })}
         </p>
