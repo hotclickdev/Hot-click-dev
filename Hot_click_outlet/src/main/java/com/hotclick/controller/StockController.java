@@ -18,7 +18,6 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -56,7 +55,7 @@ public class StockController {
             @RequestParam(defaultValue = "50") int size) {
         ResponseEntity<ResponseDTO> denegado = verificarProducto(productoId);
         if (denegado != null) return denegado;
-        List<Map<String, Object>> resultado = stockService.historialPorProducto(productoId, page, size)
+        var resultado = stockService.historialPorProducto(productoId, page, size)
             .getContent()
             .stream()
             .map(this::toMap)
