@@ -11,6 +11,7 @@ import org.springframework.web.client.RestTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.startsWith;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
@@ -60,6 +61,24 @@ class GoogleVisionServiceFalloTest {
         var r = responde("{\"responses\":[{\"labelAnnotations\":[{\"description\":\"Chair\",\"score\":0.9}]}]}");
         assertThat(r.fallo).isFalse();
         assertThat(r.labelsFisicos).containsExactly("Chair");
+    }
+
+    @Test
+    @DisplayName("La llave va en el encabezado y la dirección no lleva parámetros")
+    void encabezadoSinQuery() {
+        servidor.expect(requestTo("https://vision.googleapis.com/v1/images:annotate"))
+            .andExpect(header("x-goog-api-key", "clave-de-prueba"))
+            .andExpect(request -> assertThat(request.getURI().getQuery()).isNull())
+            .andRespond(withSuccess("{\"responses\":[{}]}", MediaType.APPLICATION_JSON));
+        vision.analizar("AAAA");
+        servidor.verify();
+        servidor.reset();
+        servidor.expect(requestTo("https://vision.googleapis.com/v1/images:annotate"))
+            .andExpect(header("x-goog-api-key", "clave-de-prueba"))
+            .andExpect(request -> assertThat(request.getURI().getQuery()).isNull())
+            .andRespond(withSuccess("{\"responses\":[{}]}", MediaType.APPLICATION_JSON));
+        assertThat(vision.extraerTextoOcr("AAAA")).isEmpty();
+        servidor.verify();
     }
 
     @Test
