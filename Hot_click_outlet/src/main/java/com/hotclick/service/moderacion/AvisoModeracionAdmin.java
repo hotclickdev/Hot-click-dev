@@ -90,19 +90,21 @@ public class AvisoModeracionAdmin {
         if (fila == null || !ImagenModerada.RECHAZADA.equals(fila.getEstado()) || !esGrave(fila.getMotivo())) return;
         try {
             String mensaje;
+            String resumen;
             synchronized (this) {
                 Instant ahora = clock.instant();
-                String resumen = cerrarVentanaSiVencio(ahora);
-                if (resumen != null) telegram.enviar(resumen);
+                resumen = cerrarVentanaSiVencio(ahora);
                 if (inicioVentana == null) inicioVentana = ahora;
                 if (enviadosEnVentana >= maxPorVentana) {
                     agrupar(fila);
-                    return;
+                    mensaje = null;
+                } else {
+                    enviadosEnVentana++;
+                    mensaje = mensaje(fila);
                 }
-                enviadosEnVentana++;
-                mensaje = mensaje(fila);
             }
-            telegram.enviar(mensaje);
+            if (resumen != null) telegram.enviar(resumen);
+            if (mensaje != null) telegram.enviar(mensaje);
         } catch (Exception e) {
             log.warn("[moderacion-imagen] no se pudo avisar al admin (id={}): {}", fila.getId(), e.getClass().getSimpleName());
         }
