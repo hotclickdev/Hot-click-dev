@@ -1,4 +1,8 @@
-import { createElement } from 'react'
+// @vitest-environment happy-dom
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+import { act, createElement } from 'react'
+import { createRoot } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
@@ -84,8 +88,30 @@ describe('ComprasLista', () => {
     expect(html(compra({ lineas: [linea({ imagenUrl: null })] }))).toContain('bg-hc-n-100')
   })
 
+  it('la foto que falla al cargar pasa a «—» y una url nueva vuelve a pintar la imagen', () => {
+    const contenedor = document.createElement('div')
+    document.body.appendChild(contenedor)
+    const raiz = createRoot(contenedor)
+    const pintar = (url: string | null) => {
+      act(() => {
+        raiz.render(createElement(MemoryRouter, null, createElement(ComprasLista, { compras: [compra({ lineas: [linea({ imagenUrl: url })] })] })))
+      })
+    }
+    pintar('https://cdn.hotclick.cr/foto.jpg')
+    expect(contenedor.querySelector('img')?.getAttribute('src')).toBe('https://cdn.hotclick.cr/foto.jpg')
+    act(() => {
+      for (const img of Array.from(contenedor.querySelectorAll('img'))) img.dispatchEvent(new Event('error'))
+    })
+    expect(contenedor.querySelector('img')).toBeNull()
+    expect(contenedor.querySelector('span.bg-hc-n-100')?.textContent).toBe('—')
+    pintar('https://cdn.hotclick.cr/foto-nueva.jpg')
+    expect(contenedor.querySelector('img')?.getAttribute('src')).toBe('https://cdn.hotclick.cr/foto-nueva.jpg')
+    raiz.unmount()
+    contenedor.remove()
+  })
+
   it('los enlaces de negocio y comprador tienen área amplia en las tarjetas', () => {
     const salida = html(compra())
-    expect(salida.split('-my-3').length - 1).toBe(2)
+    expect(salida.split('py-3 -mx-3').length - 1).toBe(2)
   })
 })

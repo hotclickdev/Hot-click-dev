@@ -21,7 +21,7 @@ function Productos({ compra }: { compra: Compra }) {
     <ul className="flex flex-col gap-2">
       {lineas.map((l, i) => (
         <li key={`${compra.id}-${i}`} className="flex min-w-0 items-center gap-3">
-          <Miniatura url={l.imagenUrl} alt="" />
+          <Miniatura key={l.imagenUrl ?? i} url={l.imagenUrl} alt="" />
           <span className="min-w-0">
             <span className="block truncate font-semibold text-hc-n-900">{textoOGuion(l.nombre)}</span>
             {l.descripcion && <span className="block max-w-[38ch] truncate text-xs text-hc-n-600">{l.descripcion}</span>}
@@ -35,7 +35,7 @@ function Productos({ compra }: { compra: Compra }) {
   )
 }
 
-const ENLACE_AMPLIO = 'inline-block px-3 py-3 -mx-3 -my-3'
+const ENLACE_AMPLIO = 'inline-block px-3 py-3 -mx-3'
 
 function Negocio({ compra, amplia = false }: { compra: Compra; amplia?: boolean }) {
   if (!compra.negocio) return <>—</>
