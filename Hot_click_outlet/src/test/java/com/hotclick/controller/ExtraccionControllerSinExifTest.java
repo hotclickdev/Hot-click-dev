@@ -1,5 +1,6 @@
 package com.hotclick.controller;
 
+import com.hotclick.dto.ResponseDTO;
 import com.hotclick.security.CompanyScope;
 import com.hotclick.service.ExtraccionService;
 import com.hotclick.service.GoogleVisionService;
@@ -80,6 +81,29 @@ class ExtraccionControllerSinExifTest {
         controller.detallesProducto(List.of(
             new MockMultipartFile("imagenes", "mala.jpg", "image/jpeg", "no es imagen".getBytes()),
             new MockMultipartFile("imagenes", "buena.jpg", "image/jpeg", jpeg)));
+        ArgumentCaptor<List<String>> lista = ArgumentCaptor.forClass(List.class);
+        verify(servicio).extraerDetallesProducto(lista.capture(), any(), any());
+        assertThat(lista.getValue()).hasSize(1);
+        assertThat(JpegConExifParaPruebas.limpioDeExifYGps(lista.getValue().get(0))).isTrue();
+    }
+
+    @Test
+    void analizarRechazaImagenMayorA10Mb() throws Exception {
+        var r = controller.analizar(new MockMultipartFile("imagen", "grande.jpg", "image/jpeg", new byte[15 * 1024 * 1024]), null);
+        assertThat(r.getStatusCode().value()).isEqualTo(400);
+        assertThat(r.getBody().getMessage()).isEqualTo("La imagen no puede superar 10 MB");
+        verify(servicio, never()).extraer(anyString(), any());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void detallesProductoOmiteImagenMayorA10Mb() throws Exception {
+        byte[] jpeg = JpegConExifParaPruebas.jpeg(300, 200);
+        var cincoMb = new MockMultipartFile("imagenes", "ok.jpg", "image/jpeg", jpeg) {
+            @Override public long getSize() { return 5L * 1024 * 1024; }
+        };
+        var quinceMb = new MockMultipartFile("imagenes", "grande.jpg", "image/jpeg", new byte[15 * 1024 * 1024]);
+        controller.detallesProducto(List.of(cincoMb, quinceMb));
         ArgumentCaptor<List<String>> lista = ArgumentCaptor.forClass(List.class);
         verify(servicio).extraerDetallesProducto(lista.capture(), any(), any());
         assertThat(lista.getValue()).hasSize(1);

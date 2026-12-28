@@ -97,6 +97,10 @@ public class ExtraccionController {
             if (ct == null || !ct.startsWith("image/")) {
                 return ResponseEntity.badRequest().body(ResponseDTO.error("El archivo debe ser una imagen"));
             }
+            // Mismo tope de StorageImageValidator: se descarta antes de leer el archivo a memoria.
+            if (imagen.getSize() > 10 * 1024 * 1024) {
+                return ResponseEntity.badRequest().body(ResponseDTO.error("La imagen no puede superar 10 MB"));
+            }
 
             String base64 = Base64.getEncoder().encodeToString(
                 com.hotclick.service.moderacion.ImagenSinMetadatos.limpiar(imagen.getBytes(), 1568, 0.85));
@@ -187,6 +191,8 @@ public class ExtraccionController {
                 if (img.isEmpty()) continue;
                 String ct = img.getContentType();
                 if (ct == null || !ct.startsWith("image/")) continue;
+                // Mismo tope de StorageImageValidator: se omite antes de leer el archivo a memoria.
+                if (img.getSize() > 10 * 1024 * 1024) continue;
                 try {
                     // Sin EXIF/GPS; una imagen ilegible se omite (nunca se envía el original) y el resto sigue.
                     base64List.add(Base64.getEncoder().encodeToString(
