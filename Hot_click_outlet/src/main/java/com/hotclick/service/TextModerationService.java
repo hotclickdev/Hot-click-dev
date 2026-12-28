@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.text.Normalizer;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -60,7 +61,7 @@ public class TextModerationService {
         // -- Drogas (venta) --
         "cocaina", "cocaine",
         "heroina", "heroin",
-        "metanfetamina", "methamphetamine", "crystal meth",
+        "metanfetamina", "methamphetamine",
         "crack",            // droga
         "fentanilo", "fentanyl",
         "lsd", "mdma", "extasis",
@@ -68,7 +69,7 @@ public class TextModerationService {
         "nazi", "nazismo"
     );
 
-    /** Frases de dos o más palabras (se buscan como subcadena en el texto normalizado). */
+    /** Frases de dos o más palabras (se buscan como trozo de texto que inicia al comienzo de una palabra). */
     private static final List<String> BLOCKED_PHRASES = List.of(
         "contenido adulto",
         "adult content",
@@ -76,6 +77,7 @@ public class TextModerationService {
         "video porno",
         "foto porno",
         "venta de drogas",
+        "crystal meth",
         "comprar cocaina",
         "comprar heroina",
         "comprar droga",
@@ -92,8 +94,23 @@ public class TextModerationService {
         "sexo anal"
     );
 
+    /** Misma lista precompilada: trozo de texto que inicia al comienzo de una
+     *  palabra; el final queda libre para no perder plurales. */
+    private static final List<Pattern> BLOCKED_PHRASES_PATRON = BLOCKED_PHRASES.stream()
+            .map(frase -> Pattern.compile("(?<![a-z0-9])" + Pattern.quote(frase)))
+            .toList();
+
     // Patrón para extraer tokens (letras y dígitos)
     private static final Pattern TOKEN_SPLITTER = Pattern.compile("[^a-z0-9]+");
+
+    // Signos que pueden leerse como letra o como separador
+    private static final Pattern SIGNOS_AMBIGUOS = Pattern.compile("[+!|]");
+
+    // Dos espacios, saltos de línea o guiones en medio de una frase
+    private static final Pattern SEPARADORES_FRASE = Pattern.compile("[\\s-]+");
+
+    // Colapsar caracteres repetidos 3+ veces → 2: "seeeex" → "seex", "poooorno" → "poorno"
+    private static final Pattern LETRAS_REPETIDAS = Pattern.compile("(.)\\1{2,}");
 
     // -----------------------------------------------------------------------
 
@@ -104,32 +121,45 @@ public class TextModerationService {
     public ModerationResult moderar(String... campos) {
         for (String campo : campos) {
             if (campo == null || campo.isBlank()) continue;
-            String norm = normalizar(campo);
 
-            // Revisión de frases primero (más específicas)
-            for (String frase : BLOCKED_PHRASES) {
-                if (norm.contains(frase)) {
-                    log.info("[TextMod] Frase bloqueada detectada: '{}'", frase);
-                    return new ModerationResult(false, "Contenido inapropiado detectado");
+            for (String norm : normalizar(campo)) {
+                String plano = SEPARADORES_FRASE.matcher(norm).replaceAll(" ");
+                String colapsado = LETRAS_REPETIDAS.matcher(plano).replaceAll("$1$1");
+
+                // Revisión de frases primero (más específicas)
+                for (int i = 0; i < BLOCKED_PHRASES_PATRON.size(); i++) {
+                    if (BLOCKED_PHRASES_PATRON.get(i).matcher(colapsado).find()) {
+                        log.info("[TextMod] Frase bloqueada detectada: '{}'", BLOCKED_PHRASES.get(i));
+                        return new ModerationResult(false, "Contenido inapropiado detectado");
+                    }
                 }
-            }
 
-            // Revisión token a token
-            String[] tokens = TOKEN_SPLITTER.split(norm);
-            for (String token : tokens) {
-                if (token.length() < 3) continue; // ignorar tokens muy cortos
-                if (BLOCKED_WORDS.contains(token)) {
-                    log.info("[TextMod] Palabra bloqueada detectada: '{}'", token);
-                    return new ModerationResult(false, "Contenido inapropiado detectado");
+                // Revisión token a token, antes y después de acortar letras repetidas
+                for (String fuente : new String[] { plano, colapsado }) {
+                    String[] tokens = TOKEN_SPLITTER.split(fuente);
+                    for (int i = 0; i < tokens.length; i++) {
+                        String token = tokens[i];
+                        if (token.length() < 3) continue; // ignorar tokens muy cortos
+                        if (BLOCKED_WORDS.contains(token) && !esTalla(tokens, i)) {
+                            log.info("[TextMod] Palabra bloqueada detectada: '{}'", token);
+                            return new ModerationResult(false, "Contenido inapropiado detectado");
+                        }
+                    }
                 }
             }
         }
         return new ModerationResult(true, null);
     }
 
+    /** «XXX-L» y «XXX Large» son tallas: no bloquear "xxx" cuando le sigue la talla. */
+    private boolean esTalla(String[] tokens, int i) {
+        return tokens[i].equals("xxx") && i + 1 < tokens.length
+                && (tokens[i + 1].equals("l") || tokens[i + 1].equals("large"));
+    }
+
     // -----------------------------------------------------------------------
 
-    private String normalizar(String texto) {
+    private List<String> normalizar(String texto) {
         // 1. Minúsculas
         String s = texto.toLowerCase(Locale.ROOT);
 
@@ -137,23 +167,27 @@ public class TextModerationService {
         s = Normalizer.normalize(s, Normalizer.Form.NFD)
                 .replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
 
-        // 3. Leet speak básico
-        s = s.replace("0", "o")
-             .replace("3", "e")
-             .replace("@", "a")
-             .replace("1", "i")
-             .replace("$", "s")
-             .replace("4", "a")
-             .replace("5", "s")
-             .replace("7", "t")
-             .replace("+", "t")
-             .replace("!", "i")
-             .replace("|", "i");
-
-        // 4. Colapsar caracteres repetidos 3+ veces → 2
-        //    "seeeex" → "seex", "poooorno" → "poorno"
-        s = s.replaceAll("(.)\\1{2,}", "$1$1");
-
-        return s;
+        // 3. Leet speak básico. Los signos +, ! y | se revisan en dos lecturas:
+        //    como letra ("sex!" → "sexi") y como separador ("sex!" → "sex ")
+        List<String> lecturas = new ArrayList<>(2);
+        for (boolean comoLetra : new boolean[] { true, false }) {
+            String v = s.replace("0", "o")
+                 .replace("3", "e")
+                 .replace("@", "a")
+                 .replace("1", "i")
+                 .replace("$", "s")
+                 .replace("4", "a")
+                 .replace("5", "s")
+                 .replace("7", "t");
+            if (comoLetra) {
+                v = v.replace("+", "t")
+                     .replace("!", "i")
+                     .replace("|", "i");
+            } else {
+                v = SIGNOS_AMBIGUOS.matcher(v).replaceAll(" ");
+            }
+            lecturas.add(v);
+        }
+        return lecturas;
     }
 }
