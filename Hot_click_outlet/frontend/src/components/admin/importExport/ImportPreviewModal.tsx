@@ -96,7 +96,7 @@ export function ImportPreviewModal({
         </div>
 
         <div className="p-4 flex items-center justify-between gap-3" style={{ borderTop: '1px solid var(--hc-border)' }}>
-          <p className="text-xs flex-1" role={importErr ? 'alert' : importOk ? 'status' : undefined} style={{ color: colorNotaImport(importErr, importOk) }}>
+          <p className="text-xs flex-1" role={importErr ? 'alert' : importOk ? 'status' : undefined} aria-live={importErr ? 'assertive' : 'polite'} style={{ color: colorNotaImport(importErr, importOk) }}>
             {textoNotaImport(importErr, importOk, t)}
           </p>
           <div className="flex gap-2">
