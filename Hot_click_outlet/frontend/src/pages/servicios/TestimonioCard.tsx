@@ -78,13 +78,28 @@ function urlImagenSubida(data: unknown): string {
   return ''
 }
 
-export const enviarResena = (p: ProductoParaResena, comentario: string, calificacion: number, imagenUrl: string) =>
-  testimonioService.crearResena({ productoId: Number(p.productoId), comentario: comentario.trim(), calificacion, imagenUrl: imagenUrl || null })
+export const enviarResena = (p: ProductoParaResena, comentario: string, calificacion: number, imagenUrl: string) => {
+  if (p.productoId == null) return Promise.reject(new Error('productoId requerido'))
+  return testimonioService.crearResena({ productoId: Number(p.productoId), comentario: comentario.trim(), calificacion, imagenUrl: imagenUrl || null })
+}
+
+export function FotoSubida({ url, onQuitar }: { url: string; onQuitar: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <div className="relative size-16 shrink-0 overflow-hidden rounded-[10px] border border-hc-n-200">
+      <img src={url} alt="" className="size-full object-cover" />
+      <button type="button" onClick={onQuitar} aria-label={t('serviciosPage.resena.quitarFoto')}
+        className="absolute right-3 top-3 flex size-5 items-center justify-center rounded-full bg-hc-n-900 text-hc-n-0 after:absolute after:-inset-3 after:content-['']">
+        <CloseIcon className="size-3" />
+      </button>
+    </div>
+  )
+}
 
 /** Reseña de un producto comprado (derivado de Figma: tarjetas y campos del manual de marca, acordeón en tarjeta clara). */
-export default function TestimonioCard({ p, onEnviado }: { p: ProductoParaResena; onEnviado?: () => void }) {
+export default function TestimonioCard({ p, onEnviado, abiertoInicial = false }: { p: ProductoParaResena; onEnviado?: () => void; abiertoInicial?: boolean }) {
   const { t } = useTranslation()
-  const [abierto, setAbierto] = useState(false)
+  const [abierto, setAbierto] = useState(abiertoInicial)
   const [calificacion, setCalificacion] = useState(0)
   const [comentario, setComentario] = useState('')
   const [imagenUrl, setImagenUrl] = useState('')
@@ -173,13 +188,7 @@ export default function TestimonioCard({ p, onEnviado }: { p: ProductoParaResena
 
           <div className="flex items-center gap-3">
             {imagenUrl ? (
-              <div className="relative size-16 shrink-0 overflow-hidden rounded-[10px] border border-hc-n-200">
-                <img src={imagenUrl} alt="" className="size-full object-cover" />
-                <button type="button" onClick={() => setImagenUrl('')} aria-label={t('serviciosPage.resena.quitarFoto')}
-                  className="absolute right-3 top-3 flex size-5 items-center justify-center rounded-full bg-hc-n-900 text-hc-n-0 after:absolute after:-inset-3 after:content-['']">
-                  <CloseIcon className="size-3" />
-                </button>
-              </div>
+              <FotoSubida url={imagenUrl} onQuitar={() => setImagenUrl('')} />
             ) : (
               <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading}
                 className="flex size-16 shrink-0 flex-col items-center justify-center gap-1 rounded-[10px] border border-dashed border-hc-n-400 text-[12px] font-semibold text-hc-n-600 disabled:opacity-50">

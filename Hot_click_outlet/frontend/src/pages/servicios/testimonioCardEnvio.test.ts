@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { testimonioService } from '@/services/testimonioService'
 import StarPicker from './StarPicker'
-import { enviarResena } from './TestimonioCard'
+import TestimonioCard, { enviarResena, FotoSubida } from './TestimonioCard'
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (k: string, o?: { count?: number }) => (o && typeof o.count === 'number' ? `${k} ${o.count}` : k) }),
@@ -48,6 +48,11 @@ describe('envío de reseña desde Servicios', () => {
     )
   })
 
+  it('sin productoId no envía NaN al servicio', async () => {
+    await expect(enviarResena({ nombre: 'Arreglo floral' }, 'ok', 4, '')).rejects.toThrow()
+    expect(testimonioService.crearResena).not.toHaveBeenCalled()
+  })
+
   it('no usa crearTestimonio ni un método crear inexistente', async () => {
     await enviarResena(producto, 'ok', 3, '')
     expect(testimonioService.crearTestimonio).not.toHaveBeenCalled()
@@ -75,20 +80,33 @@ describe('StarPicker accesible', () => {
     for (let s = 1; s <= 5; s++) expect(html).toContain(`aria-label="cuenta.opiniones.calificacionDe ${s}"`)
   })
 
-  it('el área de toque de cada estrella es de 44 px', () => {
-    expect(render(0)).toContain('size-11')
-    expect(fuente('./StarPicker.tsx')).toContain('size-11')
+  it('cada estrella renderizada ocupa 44 px', () => {
+    const radios = render(0).split('role="radio"').slice(1)
+    expect(radios.length).toBe(5)
+    for (const radio of radios) expect(radio).toContain('size-11')
   })
 })
 
 describe('áreas de toque y tamaños en la tarjeta', () => {
-  it('quitar foto tiene área de 44 px sin tapar la imagen', () => {
-    const src = fuente('./TestimonioCard.tsx')
-    expect(src).toContain('right-3 top-3')
-    expect(src).toContain('after:-inset-3')
+  const tarjeta = renderToStaticMarkup(createElement(TestimonioCard, { p: producto, abiertoInicial: true }))
+
+  it('la tarjeta abierta renderiza las 5 estrellas con área de 44 px', () => {
+    const radios = tarjeta.split('role="radio"').slice(1)
+    expect(radios.length).toBe(5)
+    for (const radio of radios) expect(radio).toContain('size-11')
   })
 
-  it('el texto «Foto» mide 12 px', () => {
-    expect(fuente('./TestimonioCard.tsx')).toContain('text-[12px]')
+  it('el botón «Foto» de la tarjeta mide 12 px', () => {
+    const trozo = tarjeta.split('<button').find(t => t.includes('serviciosPage.resena.foto'))
+    expect(trozo).toContain('text-[12px]')
+  })
+
+  it('quitar foto se nombra por aria-label y su área de toque cubre la esquina', () => {
+    const html = renderToStaticMarkup(createElement(FotoSubida, { url: 'https://cdn.example.com/foto.jpg', onQuitar: () => undefined }))
+    const boton = html.split('<button').find(t => t.includes('serviciosPage.resena.quitarFoto'))
+    expect(boton).toContain('aria-label="serviciosPage.resena.quitarFoto"')
+    expect(boton).toContain('right-3 top-3')
+    expect(boton).toContain('after:-inset-3')
+    expect(fuente('./TestimonioCard.tsx')).toContain('<FotoSubida')
   })
 })
