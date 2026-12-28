@@ -12,6 +12,7 @@ import {
   type RegistroEmpresaForm,
   telefonoOpcional,
   errorRegistroLegible,
+  faltantesPasoAdmin,
 } from './registro-empresa/registroEmpresaHelpers'
 import RegistroEmpresaAside from './registro-empresa/RegistroEmpresaAside'
 import StepDatosEmpresa from './registro-empresa/StepDatosEmpresa'
@@ -21,7 +22,7 @@ import { rutaLoginConRetorno } from '@/utils/authRedirect'
 import { destinoVender, RUTA_PANEL_VENDEDOR, RUTA_REGISTRO_EMPRESA, RUTA_REGISTRAR_NEGOCIO } from '@/utils/destinoVender'
 import { mensajeErrorAuth } from './auth/authHelpers'
 import { exigeDeclaracion } from '@/utils/fiscal'
-import { cumplePoliticaContrasena, MENSAJE_POLITICA_CONTRASENA } from '@/utils/politicaContrasena'
+import { MENSAJE_POLITICA_CONTRASENA } from '@/utils/politicaContrasena'
 import type { TurnstileInstance } from '@marsidev/react-turnstile'
 import EmprendeCupoBanner from './emprende/EmprendeCupoBanner'
 import { leerPlanQuery, esPlanPago, planIdToNombreBackend } from './registro-empresa/planQueryParam'
@@ -31,6 +32,8 @@ import {
   payloadUbicacionRegistro,
   ubicacionIniciada,
 } from '@/prototipo/compartido/ubicacionDespachoHelpers'
+
+const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined
 
 const STEP_TITLES = ['Tu empresa', 'Tu cuenta de acceso']
 const STEP_DESCS = [
@@ -86,6 +89,7 @@ export default function RegistroEmpresaPage() {
   const [aceptaTerminos, setAceptaTerminos] = useState(false)
   const [declaraMayoriaEdad, setDeclaraMayoriaEdad] = useState(false)
   const [turnstileToken, setTurnstileToken] = useState('')
+  const [turnstileError, setTurnstileError] = useState(false)
   const turnstileRef = useRef<TurnstileInstance | null>(null)
   const [form, setForm] = useState<RegistroEmpresaForm>({
     nombreEmpresa: '', correoEmpresa: '', telefonoEmpresa: '',
@@ -133,17 +137,42 @@ export default function RegistroEmpresaPage() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setError('')
-    if (!aceptaTerminos || !declaraMayoriaEdad) {
-      setError('Debés aceptar los términos y declarar que sos mayor de 18 años')
-      return
-    }
-    if (!form.correoAdmin.trim()) {
-      setError('El correo es requerido')
-      return
-    }
-    if (!cumplePoliticaContrasena(form.passwordAdmin)) {
-      setError(MENSAJE_POLITICA_CONTRASENA)
-      return
+    setTurnstileError(false)
+    const faltan = faltantesPasoAdmin({
+      form,
+      aceptaTerminos,
+      declaraMayoriaEdad,
+      turnstileObligatorio: Boolean(TURNSTILE_SITE_KEY),
+      turnstileToken,
+    })
+    if (faltan.length > 0) {
+      if (faltan.includes('terminos') || faltan.includes('mayoriaEdad')) {
+        if (faltan.includes('terminos') && faltan.includes('mayoriaEdad')) {
+          setError('Debés aceptar los términos y declarar que sos mayor de 18 años')
+        } else if (faltan.includes('terminos')) {
+          setError('Debés aceptar los términos y condiciones')
+        } else {
+          setError('Debés declarar que sos mayor de 18 años')
+        }
+        return
+      }
+      if (faltan.includes('nombre')) {
+        setError('Tu nombre es requerido')
+        return
+      }
+      if (faltan.includes('correo')) {
+        setError('El correo es requerido')
+        return
+      }
+      if (faltan.includes('contrasena')) {
+        setError(MENSAJE_POLITICA_CONTRASENA)
+        return
+      }
+      if (faltan.includes('turnstile')) {
+        setTurnstileError(true)
+        setError(t('register.negocio.turnstileFallo', 'No pudimos comprobar que sos una persona'))
+        return
+      }
     }
     setLoading(true)
     authService.registrarConsentimiento('REGISTRO')
@@ -293,11 +322,21 @@ export default function RegistroEmpresaPage() {
                       declaraMayoriaEdad={declaraMayoriaEdad}
                       turnstileToken={turnstileToken}
                       turnstileRef={turnstileRef}
+                      turnstileError={turnstileError}
+                      resetTurnstile={resetTurnstile}
                       onCampo={actualizarCampo}
                       onTelefono={(val) => setForm((p) => ({ ...p, telefonoAdmin: val }))}
                       onAceptaChange={setAceptaTerminos}
                       onDeclaraMayoriaEdad={setDeclaraMayoriaEdad}
-                      onTurnstileToken={setTurnstileToken}
+                      onTurnstileToken={(token) => {
+                        setTurnstileToken(token)
+                        if (token) {
+                          setTurnstileError(false)
+                          setError((prev) => (
+                            prev === t('register.negocio.turnstileFallo', 'No pudimos comprobar que sos una persona') ? '' : prev
+                          ))
+                        }
+                      }}
                       onSubmit={handleSubmit}
                       onAtras={() => { setStep(0); setError('') }}
                     />

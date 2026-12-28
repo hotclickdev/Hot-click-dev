@@ -1171,7 +1171,11 @@
       "activarPlanTitulo": "Ative seu plano {{plan}}",
       "confirmarPago": "Confirme o pagamento para ativar sua assinatura.",
       "inscritoHacienda": "Você está inscrito na Hacienda? *",
-      "consentSufijoPlazo": "A HotClick resolverá minha solicitação em no máximo cinco (5) dias úteis."
+      "consentSufijoPlazo": "A HotClick resolverá minha solicitação em no máximo cinco (5) dias úteis.",
+      "mostrarContrasena": "Mostrar senha",
+      "ocultarContrasena": "Ocultar senha",
+      "reintentar": "Tentar novamente",
+      "turnstileFallo": "Não conseguimos confirmar que você é uma pessoa"
     },
     "invitacion": {
       "titulo": "Convite para a equipe",
