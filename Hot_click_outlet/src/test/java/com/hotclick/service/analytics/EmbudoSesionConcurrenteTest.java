@@ -28,6 +28,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.orm.jpa.JpaTransactionManager;
 import org.springframework.orm.jpa.SharedEntityManagerCreator;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.AnnotationTransactionAttributeSource;
 import org.springframework.transaction.interceptor.TransactionInterceptor;
 import org.testcontainers.DockerClientFactory;
@@ -59,7 +60,8 @@ import static org.mockito.Mockito.when;
  * Dos avisos simultáneos de la misma visita: el segundo INSERT choca con la clave única
  * (V150) y se reintenta leyendo la fila ganadora en una transacción nueva (registrar no
  * es transaccional: Postgres ya dio por fallida la transacción del INSERT que chocó).
- * El paso nunca retrocede y ninguna llamada lanza error.
+ * Sobre una fila existente la actualización va con SELECT ... FOR UPDATE dentro de una
+ * transacción: el paso nunca retrocede y ninguna llamada lanza error.
  */
 @DisplayName("Embudo: dos avisos simultáneos de la misma visita — una fila, el paso más avanzado, sin error")
 class EmbudoSesionConcurrenteTest {
@@ -79,7 +81,8 @@ class EmbudoSesionConcurrenteTest {
 
         @BeforeEach
         void setUp() {
-            service = new EmbudoSesionService(embudoRepo, pedidoRepo, carritoRepo);
+            service = new EmbudoSesionService(embudoRepo, pedidoRepo, carritoRepo,
+                mock(PlatformTransactionManager.class));
         }
 
         @Test
@@ -87,8 +90,9 @@ class EmbudoSesionConcurrenteTest {
         void elQueChocaAvanza() {
             EmbudoSesion ganadora = fila(1L, EmbudoPasos.VISITA, null);
             when(embudoRepo.findBySessionKey(CLAVE))
-                .thenReturn(Optional.empty())                       // el aviso perdedor no la vio aún
-                .thenReturn(Optional.of(ganadora));                 // el reintento sí la lee
+                .thenReturn(Optional.empty());                      // el aviso perdedor no la vio aún
+            when(embudoRepo.bloquearPorSessionKey(CLAVE))
+                .thenReturn(Optional.of(ganadora));                 // el reintento sí la lee bloqueada
             when(embudoRepo.save(any(EmbudoSesion.class)))
                 .thenThrow(new DataIntegrityViolationExceptionChoque())
                 .thenAnswer(inv -> inv.getArgument(0));
@@ -107,9 +111,8 @@ class EmbudoSesionConcurrenteTest {
         @DisplayName("el aviso que choca no retrocede el paso ni vuelve a fallar")
         void elQueChocaNoRetrocede() {
             EmbudoSesion ganadora = fila(1L, EmbudoPasos.CARRITO, null);
-            when(embudoRepo.findBySessionKey(CLAVE))
-                .thenReturn(Optional.empty())
-                .thenReturn(Optional.of(ganadora));
+            when(embudoRepo.findBySessionKey(CLAVE)).thenReturn(Optional.empty());
+            when(embudoRepo.bloquearPorSessionKey(CLAVE)).thenReturn(Optional.of(ganadora));
             when(embudoRepo.save(any(EmbudoSesion.class)))
                 .thenThrow(new DataIntegrityViolationExceptionChoque());
 
@@ -183,7 +186,8 @@ class EmbudoSesionConcurrenteTest {
                 new TransactionInterceptor(new JpaTransactionManager(emf), new AnnotationTransactionAttributeSource())));
             realRepo = factory.getRepository(EmbudoSesionRepository.class);
             service = new EmbudoSesionService(realRepo,
-                mock(PedidoRepository.class), mock(CarritoAbandonadoRepository.class));
+                mock(PedidoRepository.class), mock(CarritoAbandonadoRepository.class),
+                new JpaTransactionManager(emf));
         }
 
         @AfterAll
@@ -232,34 +236,52 @@ class EmbudoSesionConcurrenteTest {
         }
 
         @Test
-        @DisplayName("8 avisos a la vez con la misma clave: una sola fila y ninguno lanza error")
+        @DisplayName("8 avisos a la vez con pasos mezclados: una fila, el paso más avanzado y ninguno lanza error")
         void carrera() throws Exception {
             ExecutorService ex = Executors.newFixedThreadPool(8);
             try {
+                String[] pasos = { EmbudoPasos.VISITA, EmbudoPasos.PRODUCTO, EmbudoPasos.CARRITO,
+                    EmbudoPasos.CHECKOUT, EmbudoPasos.PAGO_INTENTO, EmbudoPasos.VISITA,
+                    EmbudoPasos.CHECKOUT, EmbudoPasos.CARRITO };
                 for (int ronda = 0; ronda < 3; ronda++) {
                     String clave = UUID.randomUUID().toString();
-                    CountDownLatch salida = new CountDownLatch(1);
-                    var tareas = new java.util.ArrayList<Callable<Boolean>>();
-                    for (int i = 0; i < 8; i++) {
-                        tareas.add(() -> {
-                            salida.await();
-                            service.registrar(new EmbudoRegistroRequest(clave, EmbudoPasos.PAGO_INTENTO, null, null));
-                            return true;
-                        });
-                    }
-                    var futures = tareas.stream().map(ex::submit).toList();
-                    salida.countDown();
-                    for (Future<Boolean> f : futures) f.get(); // si alguno tira, la prueba falla
+                    // Primera tanda: los 8 crean/actualizan la misma fila en carrera.
+                    disparar(ex, clave, pasos);
+                    // Segunda tanda sobre la fila ya existente: mezcla pasos de nuevo.
+                    disparar(ex, clave, invertir(pasos));
                     Long filas = jdbc.queryForObject(
                         "SELECT COUNT(*) FROM hot_click_embudo_sesion_tb WHERE session_key = ?", Long.class, clave);
                     assertThat(filas).as("clave " + clave + " en la ronda " + ronda).isEqualTo(1);
                     String paso = jdbc.queryForObject(
                         "SELECT paso FROM hot_click_embudo_sesion_tb WHERE session_key = ?", String.class, clave);
-                    assertThat(paso).isEqualTo(EmbudoPasos.PAGO_INTENTO);
+                    assertThat(paso).as("clave " + clave + " en la ronda " + ronda)
+                        .isEqualTo(EmbudoPasos.PAGO_INTENTO);
                 }
             } finally {
                 ex.shutdownNow();
             }
+        }
+
+        /** Lanza los avisos en paralelo, uno por paso, todos a la vez sobre la misma clave. */
+        private void disparar(ExecutorService ex, String clave, String[] pasos) throws Exception {
+            CountDownLatch salida = new CountDownLatch(1);
+            var tareas = new java.util.ArrayList<Callable<Boolean>>();
+            for (String paso : pasos) {
+                tareas.add(() -> {
+                    salida.await();
+                    service.registrar(new EmbudoRegistroRequest(clave, paso, null, null));
+                    return true;
+                });
+            }
+            var futures = tareas.stream().map(ex::submit).toList();
+            salida.countDown();
+            for (Future<Boolean> f : futures) f.get(); // si alguno tira, la prueba falla
+        }
+
+        private static String[] invertir(String[] pasos) {
+            var invertido = new String[pasos.length];
+            for (int i = 0; i < pasos.length; i++) invertido[i] = pasos[pasos.length - 1 - i];
+            return invertido;
         }
 
         private EmbudoSesion creada(String paso, String motivo, Integer monto) {
@@ -276,7 +298,8 @@ class EmbudoSesionConcurrenteTest {
         private static EmbudoSesionService conRepo(EmbudoSesionRepository repo) {
             return new EmbudoSesionService(repo,
                 mock(com.hotclick.repository.PedidoRepository.class),
-                mock(com.hotclick.repository.CarritoAbandonadoRepository.class));
+                mock(com.hotclick.repository.CarritoAbandonadoRepository.class),
+                new JpaTransactionManager(emf));
         }
 
         private long cuentaFilas() {

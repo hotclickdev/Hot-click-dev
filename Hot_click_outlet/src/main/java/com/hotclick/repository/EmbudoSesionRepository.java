@@ -1,7 +1,9 @@
 package com.hotclick.repository;
 
 import com.hotclick.model.EmbudoSesion;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -14,6 +16,11 @@ import java.util.Optional;
 public interface EmbudoSesionRepository extends JpaRepository<EmbudoSesion, Long> {
 
     Optional<EmbudoSesion> findBySessionKey(String sessionKey);
+
+    /** SELECT ... FOR UPDATE: la lectura y el guardar del aviso corren en la misma transacción. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT e FROM EmbudoSesion e WHERE e.sessionKey = :key")
+    Optional<EmbudoSesion> bloquearPorSessionKey(@Param("key") String key);
 
     @Query("""
         SELECT e.paso, COUNT(e) FROM EmbudoSesion e
