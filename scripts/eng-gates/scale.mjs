@@ -6,7 +6,9 @@
 const LIST_LIMIT = /Pageable|Page<|PageRequest|PageImpl|\.limit\s*\(|LIMIT\s+\d+|setMaxResults|slice\s*\(|MAX_\w*LINEAS|MAX_\w*IMPORT|MAX_LIST_/;
 const FIND_ALL = /(?<![A-Za-z])findAll\s*\(/;
 const LOOP = /\bfor\s*\(|\.forEach\s*\(|\.map\s*\(/;
-const DB_CALL = /\.(findAll|findBy|findOne|getBy|save|saveAll|delete|deleteBy)\s*\(/;
+const DB_CALL = /\.(findAll|findById|findBy|findOne|getBy|save|saveAll|delete|deleteBy)\s*\(/;
+/** El N+1 es la llamada pegada al loop; un save en otra parte del hunk no lo es. */
+const LOOP_VENTANA = 15;
 /** Seeders y backfills: save en loop no es N+1 de request path. */
 const SKIP_NPLUS1_PATH = /\/(?:config\/DataSeeder|service\/inventario\/InventarioPaqueteService)\.java$/;
 const BLOCKING = /Thread\.sleep\s*\(|RestTemplate|\.block\s*\(|HttpURLConnection|openStream\s*\(|CompletableFuture\.[a-zA-Z]*\s*\([^)]*\)\s*\.\s*(get|join)\s*\(/;
@@ -57,10 +59,11 @@ export function scanScaleDiff(diffFiles) {
     for (const hunk of file.hunks) {
       const hunkText = collectHunkText(hunk);
       const hasLimit = LIST_LIMIT.test(hunkText) || PAGEABLE_PARAM.test(hunkText);
-      const hasLoop = LOOP.test(hunkText);
-      const addedDb = hunk.lines.some((line) => line.type === 'add' && DB_CALL.test(line.text));
 
+      let lineasDesdeLoop = Infinity;
       for (const line of hunk.lines) {
+        if (LOOP.test(line.text)) lineasDesdeLoop = 0;
+        else if (lineasDesdeLoop !== Infinity) lineasDesdeLoop += 1;
         if (line.type !== 'add' || hunkLooksLikeComment(line.text)) continue;
 
         if (java && layer === 'controller' && FIND_ALL.test(line.text) && !hasLimit) {
@@ -80,7 +83,7 @@ export function scanScaleDiff(diffFiles) {
             'Usá Pageable o un maxResults. Ver ProductoController (catálogo ya pagina).'));
         }
 
-        if (java && hasLoop && addedDb && DB_CALL.test(line.text)
+        if (java && DB_CALL.test(line.text) && lineasDesdeLoop <= LOOP_VENTANA
             && !SKIP_NPLUS1_PATH.test(file.path.replaceAll('\\', '/'))) {
           findings.push(item('fail', 'p1-nplus1', file.path, line, line.text,
             'Posible N+1: llamada DB dentro de un hunk con for/forEach (P1)',

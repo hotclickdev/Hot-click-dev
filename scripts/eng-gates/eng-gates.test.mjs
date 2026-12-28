@@ -353,6 +353,36 @@ test('SCALE1 fails unbounded findAll and N+1 in controllers', () => {
   assert.equal(evaluateScale({ findings, skip: false }).ok, false);
 });
 
+test('SCALE1 marca el save dentro del loop pero no el de otro método del hunk', () => {
+  const diff = [
+    '--- a/Hot_click_outlet/src/main/java/com/hotclick/controller/FooController.java',
+    '+++ b/Hot_click_outlet/src/main/java/com/hotclick/controller/FooController.java',
+    '@@ -1,4 +1,26 @@',
+    '     @PostMapping',
+    '+    public ResponseEntity<?> crear() {',
+    '+        return ResponseEntity.ok(repo.save(dato));',
+    '+    }',
+    ...Array.from({ length: 20 }, () => '     '),
+    '+    private String slugLibre(String base) {',
+    '+        for (int n = 2; ; n++) {',
+    '+            if (!repo.existsBySlug(base + "-" + n)) return base + "-" + n;',
+    '+        }',
+    '+    }',
+    '+    private String enLoop() {',
+    '+        for (Item i : items) {',
+    '+            repo.save(i);',
+    '+            return "ok";',
+    '+        }',
+    '+    }',
+    '',
+  ].join('\n');
+  const rules = scanScaleDiff(parseUnifiedDiff(diff))
+    .filter((item) => item.rule === 'p1-nplus1')
+    .map((item) => item.snippet);
+  assert.equal(rules.length, 1);
+  assert.match(rules[0], /repo\.save\(i\)/);
+});
+
 test('SCALE1 weekly ranks findAll-heavy files', () => {
   const rows = scanScaleHotspots([
     { path: 'Small.java', text: 'class Small {}\n' },
