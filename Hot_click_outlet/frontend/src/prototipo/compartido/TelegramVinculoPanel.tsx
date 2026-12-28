@@ -83,6 +83,7 @@ export default function TelegramVinculoPanel() {
       vinculado: estado?.vinculado ?? false,
       visible,
       ahora: Date.now(),
+      minEsperaMs: POLL_MS,
     })
     const alVencer = () => {
       setEnlaceVencido(true)
@@ -184,6 +185,9 @@ export default function TelegramVinculoPanel() {
       <p className="rounded-xl bg-[var(--hc-info-bg)] px-4 py-3 text-[13px] leading-5 text-[var(--hc-info)]">
         Vinculá Telegram de este negocio para avisos de ventas, stock y cambios de cuenta de cobro.
       </p>
+      {errorCarga && estado ? (
+        <p role="status" className="text-[12px] text-hc-warning">No se pudo actualizar el estado de Telegram.</p>
+      ) : null}
       <CuerpoEstado
         estado={estado}
         espera={espera}

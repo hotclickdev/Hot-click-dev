@@ -61,4 +61,26 @@ describe('decidirConsultaEspera', () => {
     expect(decidirConsultaEspera({ espera: corta, vinculado: false, visible: true, ahora: Date.now() }))
       .toBe('vencido')
   })
+
+  it('marca vencido si expiraEnMin no es finito o no es positivo', () => {
+    vi.setSystemTime(MIN)
+    expect(decidirConsultaEspera({ espera: espera(0, Number.NaN), vinculado: false, visible: true, ahora: Date.now() }))
+      .toBe('vencido')
+    expect(decidirConsultaEspera({ espera: espera(0, 0), vinculado: false, visible: true, ahora: Date.now() }))
+      .toBe('vencido')
+    expect(decidirConsultaEspera({ espera: espera(0, -1), vinculado: false, visible: true, ahora: Date.now() }))
+      .toBe('vencido')
+  })
+
+  it('no consulta recién generado el enlace hasta pasar el primer POLL_MS', () => {
+    vi.setSystemTime(0)
+    expect(decidirConsultaEspera({ espera: espera(0), vinculado: false, visible: true, ahora: Date.now(), minEsperaMs: 4000 }))
+      .toBe('detener')
+    vi.setSystemTime(3999)
+    expect(decidirConsultaEspera({ espera: espera(0), vinculado: false, visible: true, ahora: Date.now(), minEsperaMs: 4000 }))
+      .toBe('detener')
+    vi.setSystemTime(4000)
+    expect(decidirConsultaEspera({ espera: espera(0), vinculado: false, visible: true, ahora: Date.now(), minEsperaMs: 4000 }))
+      .toBe('consultar')
+  })
 })
