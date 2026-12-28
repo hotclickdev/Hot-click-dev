@@ -36,6 +36,8 @@ public class PedidoManualEntregaStockService {
 
     @Autowired private ProductoRepository productoRepository;
     @Autowired private StockMovimientoSupport movimientoSupport;
+    // Null-safe en pruebas unitarias sin Spring (igual que StockReservationService).
+    @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager entityManager;
 
     /** @return true si descontó en esta llamada. */
     @Transactional
@@ -53,9 +55,20 @@ public class PedidoManualEntregaStockService {
             return true;
         }
         // Un solo SELECT FOR UPDATE ordenado por id (P-05) en vez de un lock por ítem (SCALE1, sin N+1).
+        // QA-CONC-1: los productos pre-cargados con los ítems quedan en L1 con datos viejos; si quedaran
+        // gestionados, la consulta devolvería esa misma instancia y el flush chocaría con @Version. Se
+        // desvinculan de la sesión antes de bloquear, y la instancia recién llegada se refresca si aplica.
+        if (entityManager != null) {
+            items.stream().map(PedidoItem::getProducto).distinct()
+                .filter(p -> entityManager.contains(p))
+                .forEach(entityManager::detach);
+        }
         Map<Long, Producto> porId = new HashMap<>();
         productoRepository.findAllByIdsForUpdate(items.stream().map(i -> i.getProducto().getId()).distinct().toList())
-            .forEach(p -> porId.put(p.getId(), p));
+            .forEach(p -> {
+                if (entityManager != null && entityManager.contains(p)) entityManager.refresh(p);
+                porId.put(p.getId(), p);
+            });
         Map<Long, Producto> tocados = new LinkedHashMap<>();
         List<MovimientoStock> movimientos = new ArrayList<>();
         for (PedidoItem item : items) {
