@@ -2,7 +2,6 @@ package com.hotclick.service.analytics;
 
 import com.hotclick.model.Pago;
 import com.hotclick.model.Pedido;
-import com.hotclick.model.Usuario;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -15,10 +14,14 @@ import org.springframework.web.client.RestTemplate;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Captura server-side de eventos de dinero. El navegador pierde pedido_pagado
  * por adblockers y cierres de pestaña; el webhook no.
+ *
+ * <p>El servidor no conoce el consentimiento de analítica (vive en el navegador), así que el evento va anónimo:
+ * identificador aleatorio por envío, sin usuario, correo ni número de pedido.
  */
 @Service
 public class PostHogCaptureService {
@@ -53,15 +56,15 @@ public class PostHogCaptureService {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("api_key", token);
         body.put("event", EVENTO_PEDIDO_PAGADO);
-        body.put("distinct_id", distinctIdDe(pedido));
+        body.put("distinct_id", UUID.randomUUID().toString());
         body.put("properties", propiedades(pedido, pago));
         return body;
     }
 
     private static Map<String, Object> propiedades(Pedido pedido, Pago pago) {
         Map<String, Object> properties = new LinkedHashMap<>();
+        properties.put("$process_person_profile", false); // evento anónimo: PostHog no crea un perfil de persona
         properties.put("monto", pedido.getTotalPedido());
-        properties.put("pedido_id", pedido.getNumeroPedido());
         properties.put("origen", pedido.getOrigen());
         if (pedido.getEmpresaId() != null) {
             properties.put("empresa_id", pedido.getEmpresaId());
@@ -80,12 +83,5 @@ public class PostHogCaptureService {
 
     private String urlCapture() {
         return host.replaceAll("/$", "") + "/capture/";
-    }
-
-    private static String distinctIdDe(Pedido pedido) {
-        Usuario u = pedido.getUsuarioFinal();
-        if (u != null && u.getId() != null) return String.valueOf(u.getId());
-        String numero = pedido.getNumeroPedido();
-        return numero != null ? "pedido:" + numero : "anonimo";
     }
 }

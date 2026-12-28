@@ -18,6 +18,9 @@ import java.util.UUID;
 
 /**
  * GA4 Measurement Protocol — purchase server-side (adblock-resistant).
+ *
+ * <p>El servidor no conoce el consentimiento de analítica, así que el evento va anónimo: {@code client_id} y
+ * {@code transaction_id} aleatorios, sin usuario ni número de pedido.
  */
 @Service
 public class Ga4MeasurementProtocolService {
@@ -53,14 +56,10 @@ public class Ga4MeasurementProtocolService {
     }
 
     private Map<String, Object> cuerpo(Pedido pedido) {
-        String clientId = pedido.getUsuarioFinal() != null && pedido.getUsuarioFinal().getId() != null
-            ? "uid." + pedido.getUsuarioFinal().getId()
-            : UUID.randomUUID().toString();
-
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("currency", "CRC");
         params.put("value", pedido.getTotalPedido() != null ? pedido.getTotalPedido() : 0);
-        params.put("transaction_id", pedido.getNumeroPedido());
+        params.put("transaction_id", UUID.randomUUID().toString()); // GA4 lo pide en purchase
         if (pedido.getEmpresaId() != null) {
             params.put("empresa_id", pedido.getEmpresaId());
         }
@@ -70,7 +69,7 @@ public class Ga4MeasurementProtocolService {
         event.put("params", params);
 
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("client_id", clientId);
+        body.put("client_id", UUID.randomUUID().toString());
         body.put("events", List.of(event));
         return body;
     }

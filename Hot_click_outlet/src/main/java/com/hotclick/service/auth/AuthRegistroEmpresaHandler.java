@@ -9,7 +9,9 @@ import com.hotclick.service.EmprendedorRegistroService;
 import com.hotclick.service.OtpService;
 import com.hotclick.service.SecurityAuditService;
 import com.hotclick.service.TurnstileService;
+import com.hotclick.service.telegram.TelegramTexto;
 import com.hotclick.utils.Constants;
+import com.hotclick.utils.CorreoEnmascarado;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,7 +46,8 @@ public class AuthRegistroEmpresaHandler {
                 otpService.enviarOtp(emprendedor, Constants.OTP_TIPO_REGISTRO);
                 otpEnviado = true;
             } catch (Exception e) {
-                log.error("[registro-empresa] Error al enviar OTP a {}: {}", emprendedor.getCorreo(), e.getMessage(), e);
+                log.error("[registro-empresa] Error al enviar OTP a {}: {}", CorreoEnmascarado.enmascarar(emprendedor.getCorreo()),
+                    e.getClass().getSimpleName(), TelegramTexto.paraLog(e));
                 otpError = e.getMessage();
             }
             AuthResponse authResponse = authSupport.buildAuthResponse(emprendedor);
@@ -57,7 +60,7 @@ public class AuthRegistroEmpresaHandler {
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
         } catch (Exception e) {
-            log.error("[registro-empresa] {}", e.getMessage(), e);
+            log.error("[registro-empresa] {}", e.getClass().getSimpleName(), TelegramTexto.paraLog(e));
             return ResponseEntity.internalServerError().body(ResponseDTO.error("Error al registrar la empresa"));
         }
     }
