@@ -50,6 +50,12 @@ public class StockSseRegistry {
         return emitter;
     }
 
+    /** Suscriptores activos de una clave "empresaId:productoId" (vacío si no hay). */
+    public Set<SseEmitter> suscriptores(Long empresaId, Long productoId) {
+        Set<SseEmitter> set = registry.get(key(empresaId, productoId));
+        return set != null ? set : Set.of();
+    }
+
     public void broadcast(Long empresaId, Long productoId, Integer stockActual) {
         String key = key(empresaId, productoId);
         Set<SseEmitter> emitters = registry.get(key);

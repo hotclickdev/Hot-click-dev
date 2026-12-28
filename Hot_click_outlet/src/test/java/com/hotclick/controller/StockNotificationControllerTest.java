@@ -9,14 +9,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter.DataWithMediaType;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.CopyOnWriteArraySet;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -30,8 +28,9 @@ import static org.mockito.Mockito.when;
 
 /**
  * Pruebas unitarias de stockStream(): sin MockMvc, mockea ProductoRepository y
- * usa una instancia real de StockSseRegistry; el mapa interno se inspecciona
- * vía ReflectionTestUtils porque register() solo entrega instancias reales.
+ * usa una instancia real de StockSseRegistry; el registro se consulta con
+ * suscriptores(empresaId, productoId) porque register() solo entrega
+ * instancias reales.
  */
 @DisplayName("StockNotificationController — stream SSE público de stock por producto")
 class StockNotificationControllerTest {
@@ -60,7 +59,7 @@ class StockNotificationControllerTest {
             () -> controller.stockStream(99L));
 
         assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
-        assertTrue(mapaInterno().isEmpty());
+        assertTrue(suscriptores(99L).isEmpty());
     }
 
     @Test
@@ -72,7 +71,7 @@ class StockNotificationControllerTest {
             () -> controller.stockStream(5L));
 
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, ex.getStatusCode());
-        assertTrue(mapaInterno().isEmpty());
+        assertTrue(suscriptores(5L).isEmpty());
     }
 
     @Test
@@ -84,8 +83,7 @@ class StockNotificationControllerTest {
         SseEmitter emitter = controller.stockStream(PRODUCTO_ID);
 
         assertNotNull(emitter);
-        CopyOnWriteArraySet<SseEmitter> suscriptores =
-            mapaInterno().get(EMPRESA_ID + ":" + PRODUCTO_ID);
+        Set<SseEmitter> suscriptores = suscriptores(PRODUCTO_ID);
         assertNotNull(suscriptores);
         assertSame(emitter, suscriptores.iterator().next());
     }
@@ -116,9 +114,8 @@ class StockNotificationControllerTest {
         assertTrue(snapshot.contains("\"stock_actual\":" + STOCK));
     }
 
-    @SuppressWarnings("unchecked")
-    private Map<String, CopyOnWriteArraySet<SseEmitter>> mapaInterno() {
-        return (Map<String, CopyOnWriteArraySet<SseEmitter>>) ReflectionTestUtils.getField(registry, "registry");
+    private Set<SseEmitter> suscriptores(Long productoId) {
+        return registry.suscriptores(EMPRESA_ID, productoId);
     }
 
     private Producto producto(Long id, Long empresaId, Integer stockActual) {
