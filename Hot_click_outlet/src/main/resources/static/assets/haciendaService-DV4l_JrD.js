@@ -1,1 +1,0 @@
-import{ft as e}from"./arranque-Cfxsusfs.js";var t={getContribuyente:t=>e.get(`/hacienda/contribuyente/${t}`)};export{t};
