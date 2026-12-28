@@ -44,7 +44,9 @@ public class EmbudoSesionService {
         this.carritoRepo = carritoRepo;
     }
 
-    @Transactional
+    // Sin @Transactional: si dos avisos crean la misma sesión, el INSERT que choca con la clave única
+    // dejaría su transacción marcada como fallida en Postgres y el reintento de guardar() fallaría igual.
+    // Cada llamada al repositorio abre la suya (open-in-view=false), así el reintento corre en transacción nueva.
     public void registrar(EmbudoRegistroRequest req) {
         String key = req.sessionKey().trim();
         String paso = req.paso().trim();
@@ -58,9 +60,8 @@ public class EmbudoSesionService {
     @Transactional(readOnly = true)
     public EmbudoResumen resumen(int diasPedidos) {
         int dias = diasPedidos == 30 ? 30 : 7;
-        LocalDateTime desde = LocalDateTime.now(Constants.ZONA_CR).minusDays(dias);
-        LocalDateTime hasta = LocalDateTime.now(Constants.ZONA_CR).plusDays(1);
-        return armar(dias, desde, hasta);
+        LocalDateTime ahora = LocalDateTime.now(Constants.ZONA_CR);
+        return armar(dias, ahora.minusDays(dias), ahora);
     }
 
     private EmbudoResumen armar(int dias, LocalDateTime desde, LocalDateTime hasta) {
