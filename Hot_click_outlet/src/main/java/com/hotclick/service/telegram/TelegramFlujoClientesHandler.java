@@ -151,6 +151,6 @@ public class TelegramFlujoClientesHandler {
         Number oferta = f.get("precio_oferta") instanceof Number n ? n : null;
         boolean hayOferta = Boolean.TRUE.equals(f.get("en_oferta")) && oferta != null && oferta.longValue() > 0
             && venta instanceof Number v && oferta.longValue() < v.longValue();
-        return hayOferta ? colones(venta) + " (antes " + colones(oferta) + ")" : colones(venta);
+        return hayOferta ? colones(oferta) + " (antes " + colones(venta) + ")" : colones(venta);
     }
 }

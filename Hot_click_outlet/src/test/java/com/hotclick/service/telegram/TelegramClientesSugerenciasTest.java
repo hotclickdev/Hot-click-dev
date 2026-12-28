@@ -126,8 +126,8 @@ class TelegramClientesSugerenciasTest {
         h.ejecutarCrossSell(CHAT, EMPRESA, 5L);
 
         String mensaje = mensajeFallback();
-        assertThat(mensaje).contains("Producto Fict").contains(colones(7000)).contains(colones(5000))
-            .contains("antes").contains("podrías ofrecerle");
+        assertThat(mensaje).contains("Producto Fict").contains(colones(5000) + " (antes " + colones(7000) + ")")
+            .contains("podrías ofrecerle");
     }
 
     // ═══ oferta apagada ═══════════════════════════════════════════════════════════════
