@@ -29,6 +29,10 @@ public final class CatalogoPublicoGate {
     public static final String JPQL_E =
         "(e.estadoPlan IS NULL OR e.estadoPlan <> 'REQUIERE_MEMBRESIA')";
 
+    /** Producto publicado (alias {@code p}): activo, visible en catálogo y sin vender. El stock lo pone cada consulta. */
+    public static final String SQL_PRODUCTO =
+        "p.fk_id_estado = 1 AND p.visible_catalogo = TRUE AND p.vendido = FALSE";
+
     /** WHERE de listado (alias e): activa, visible y con membresía confirmada o sin ese estado. */
     public static final String SQL_LISTADO =
         "e.estado_empresa = 'ACTIVO' AND e.visibilidad_publica = TRUE AND e.es_prueba = FALSE AND " + NATIVA_E;

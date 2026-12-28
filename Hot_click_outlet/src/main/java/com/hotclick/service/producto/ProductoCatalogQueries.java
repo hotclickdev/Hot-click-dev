@@ -32,9 +32,9 @@ public class ProductoCatalogQueries {
         this.productoRepository = productoRepository;
     }
 
-    /** VIS-3c: mismo filtro que el catálogo público: visible en catálogo y negocio ACTIVO + visible. */
+    /** VIS-3c: mismo filtro que el catálogo público: visible en catálogo, sin vender y negocio ACTIVO + visible. */
     static boolean esPublico(Producto p) {
-        if (p == null || !Boolean.TRUE.equals(p.getVisibleCatalogo())) return false;
+        if (p == null || !Boolean.TRUE.equals(p.getVisibleCatalogo()) || Boolean.TRUE.equals(p.getVendido())) return false;
         var e = p.getEmpresa() != null ? p.getEmpresa() : (p.getBodega() != null ? p.getBodega().getEmpresa() : null);
         return e != null && "ACTIVO".equals(String.valueOf(e.getEstadoEmpresa()))
             && !Boolean.FALSE.equals(e.getVisibilidadPublica())
