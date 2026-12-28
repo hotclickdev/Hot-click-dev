@@ -38,7 +38,7 @@ class SecurityEventsHandler {
     ResponseEntity<Map<String, Object>> getEvents(int page, int size, String type,
                                                    String severity, String period) {
         page = Math.max(page, 0);
-        size = Math.max(Math.min(size, 100), 1);
+        size = Math.clamp(size, 1, 100);
         LocalDateTime from = SecurityControllerHelpers.periodToDateTime(period);
         PageRequest pr = PageRequest.of(page, size, Sort.by("timestamp").descending());
 
@@ -86,22 +86,25 @@ class SecurityEventsHandler {
             Page<SecurityAuditLog> actual = auditRepo.findByTimestampAfterOrderByTimestampDesc(from,
                 PageRequest.of(pagina, EXPORT_TAMANO_PAGINA, ORDEN_EXPORT));
             List<SecurityAuditLog> eventos = actual.getContent();
-            if (eventos.isEmpty()) break;
 
             Set<Long> idsEscritos = new HashSet<>();
             for (SecurityAuditLog e : eventos) {
-                if (idsAnteriores.contains(e.getId())) continue;
-                if (escritas >= EXPORT_TOPE_FILAS) { topeAlcanzado = true; break; }
-                w.printf("%s,%s,%s,%s,%s,%s,%s%n",
-                    e.getTimestamp(),
-                    SecurityControllerHelpers.csv(e.getEventType()),
-                    SecurityControllerHelpers.csv(e.getSeverity()),
-                    SecurityControllerHelpers.csv(e.getIpAddress()),
-                    SecurityControllerHelpers.csv(e.getEmail()),
-                    SecurityControllerHelpers.csv(e.getEndpoint()),
-                    SecurityControllerHelpers.csv(e.getUserAgent()));
-                escritas++;
-                idsEscritos.add(e.getId());
+                if (idsAnteriores.contains(e.getId())) {
+                    // id ya escrito en la pagina anterior: omitir
+                } else if (escritas >= EXPORT_TOPE_FILAS) {
+                    topeAlcanzado = true;
+                } else {
+                    w.printf("%s,%s,%s,%s,%s,%s,%s%n",
+                        e.getTimestamp(),
+                        SecurityControllerHelpers.csv(e.getEventType()),
+                        SecurityControllerHelpers.csv(e.getSeverity()),
+                        SecurityControllerHelpers.csv(e.getIpAddress()),
+                        SecurityControllerHelpers.csv(e.getEmail()),
+                        SecurityControllerHelpers.csv(e.getEndpoint()),
+                        SecurityControllerHelpers.csv(e.getUserAgent()));
+                    escritas++;
+                    idsEscritos.add(e.getId());
+                }
             }
             idsAnteriores = idsEscritos;
             if (topeAlcanzado || eventos.size() < EXPORT_TAMANO_PAGINA) break;
