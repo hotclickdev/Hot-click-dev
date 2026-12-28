@@ -22,7 +22,7 @@ FROM eclipse-temurin:21-jre-alpine
 # fallback headless cuando el scraping simple (Jsoup) no alcanza (sitios JS/SPA).
 # Chromium y chromium-chromedriver vienen versionados juntos por Alpine, evita
 # el problema de incompatibilidad que tendría el binario que descarga Selenium/Playwright.
-RUN apk add --no-cache chromium chromium-chromedriver ffmpeg
+RUN apk add --no-cache chromium=158.0.8127.107-r0 chromium-chromedriver=158.0.8127.107-r0 ffmpeg=8.1.4-r0
 ENV CHROME_BIN=/usr/bin/chromium-browser \
     CHROMEDRIVER_PATH=/usr/bin/chromedriver
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
