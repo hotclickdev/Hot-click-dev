@@ -30,9 +30,14 @@ describe('unirPaginas', () => {
 
   it('una página llena sin repetidos se conserva completa', () => {
     const pagina = Array.from({ length: 50 }, (_, i) => item(i + 1))
-    const unidas = unirPaginas([pagina, pagina])
+    const unidas = unirPaginas([pagina])
     expect(unidas).toHaveLength(50)
     expect(unidas.map((it) => it.contenido.id)).toEqual(Array.from({ length: 50 }, (_, i) => i + 1))
+  })
+
+  it('la misma página dos veces no duplica items', () => {
+    const pagina = Array.from({ length: 50 }, (_, i) => item(i + 1))
+    expect(unirPaginas([pagina, pagina])).toHaveLength(50)
   })
 })
 

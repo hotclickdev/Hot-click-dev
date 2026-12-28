@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { clasificarErrorContenido } from './contenidoErrores'
 import { faltanPorCargar, unirPaginas } from './revisionPaginas'
@@ -11,18 +11,20 @@ const TAMANO_PAGINA = 50
 /** Pestaña «Contenido en revisión» de la cola de moderación de imágenes: fotos, video y textos, con aprobar y rechazar con motivo. */
 export default function ContenidoRevisionAdmin() {
   const { t } = useTranslation()
-  const [paginas, setPaginas] = useState(1)
   const titulos = useRef(new Map<number, HTMLHeadingElement>())
   const textoVacio = useRef<HTMLParagraphElement | null>(null)
   // `undefined` = nada pendiente; `null` = enfocar el texto de lista vacía; número = el título de esa tarjeta.
   const [focoPendiente, setFocoPendiente] = useState<number | null | undefined>(undefined)
-  const { data, isLoading, isFetching, isError, refetch } = useQuery({
-    queryKey: ['contenido', 'admin', 'EN_REVISION', paginas],
+  const { data, isLoading, isFetching, isError, refetch, fetchNextPage } = useInfiniteQuery({
+    queryKey: ['contenido', 'admin', 'EN_REVISION'],
+    initialPageParam: 0,
     placeholderData: keepPreviousData,
-    queryFn: async () =>
-      Promise.all(Array.from({ length: paginas }, (_, p) => contenidoAdminService.listar('EN_REVISION', p, TAMANO_PAGINA))),
+    queryFn: ({ pageParam }) => contenidoAdminService.listar('EN_REVISION', pageParam, TAMANO_PAGINA),
+    // «Ver más» pide solo la página siguiente; con el total cubierto no hay siguiente.
+    getNextPageParam: (_ultima, paginas) =>
+      faltanPorCargar(unirPaginas(paginas.map((p) => p.items)).length, paginas[0]?.total) ? paginas.length : undefined,
   })
-  const paginasData = data ?? []
+  const paginasData = data?.pages ?? []
   const items = unirPaginas(paginasData.map((p) => p.items))
   const total = paginasData[0]?.total ?? null
 
@@ -71,13 +73,14 @@ export default function ContenidoRevisionAdmin() {
                   if (el) titulos.current.set(it.contenido.id, el)
                   else titulos.current.delete(it.contenido.id)
                 }}
-                siguienteId={i + 1 < items.length ? items[i + 1].contenido.id : null}
+                // Si la decisión era el último ítem cargado, el foco vuelve a la tarjeta anterior (la lista no se vacía).
+                siguienteId={i + 1 < items.length ? items[i + 1].contenido.id : (i > 0 ? items[i - 1].contenido.id : null)}
                 alTerminar={setFocoPendiente}
               />
             ))}
           </ul>
           {faltanPorCargar(items.length, total) && (
-            <button type="button" className={BTN_CONTORNO} disabled={isFetching} onClick={() => setPaginas((p) => p + 1)}>
+            <button type="button" className={BTN_CONTORNO} disabled={isFetching} onClick={() => void fetchNextPage()}>
               {t('products.verMas')}
             </button>
           )}
