@@ -84,6 +84,13 @@ class AiCopilotChatSseCierreTest {
     /** Marca el despacho ASYNC que llegó (y si el contexto de seguridad venía vacío) para probar la causa real. */
     static final List<String> DESPACHOS = new java.util.concurrent.CopyOnWriteArrayList<>();
 
+    /**
+     * MockHttpServletResponse no es thread-safe: si el hilo SSE muta la respuesta mientras MockMvc
+     * (HeaderWriterFilter, impresión de resultados) la recorre, sale ConcurrentModificationException.
+     * Este monitor ordena al hilo SSE con el hilo de MockMvc.
+     */
+    private static final Object RESPUESTA_MOCK = new Object();
+
     @Configuration
     @EnableWebMvc
     @EnableWebSecurity
@@ -115,7 +122,11 @@ class AiCopilotChatSseCierreTest {
         ExecutorService sseExecutorServicio() { return Executors.newCachedThreadPool(); }
 
         @Bean("sseExecutor")
-        Executor sseExecutor(ExecutorService servicio) { return servicio; }
+        Executor sseExecutor(ExecutorService servicio) {
+            return tarea -> servicio.execute(() -> {
+                synchronized (RESPUESTA_MOCK) { tarea.run(); }
+            });
+        }
 
         @Bean AiCopilotController aiCopilotController() { return new AiCopilotController(); }
     }
@@ -151,15 +162,22 @@ class AiCopilotChatSseCierreTest {
 
     /** Hace el POST, espera a que el hilo SSE cierre el emitter y ejecuta el despacho ASYNC por la cadena real. */
     private MvcResult chatHastaElFinal(String mensaje) throws Exception {
-        MvcResult inicial = mockMvc.perform(post("/api/admin/ai/chat")
-                .contentType("application/json").accept("text/event-stream").content(cuerpo(mensaje)))
-            .andExpect(request().asyncStarted())
-            .andReturn();
+        MvcResult inicial;
+        synchronized (RESPUESTA_MOCK) {
+            inicial = mockMvc.perform(post("/api/admin/ai/chat")
+                    .contentType("application/json").accept("text/event-stream").content(cuerpo(mensaje)))
+                .andExpect(request().asyncStarted())
+                .andReturn();
+        }
         // El contenido ya se escribió en la respuesta mock; esperar a que el hilo SSE termine y completar.
         long limite = System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(10);
         while (!inicial.getRequest().isAsyncStarted() && System.currentTimeMillis() < limite) Thread.sleep(20);
         inicial.getAsyncResult(10_000);
-        return mockMvc.perform(asyncDispatch(inicial)).andReturn();
+        MvcResult fin;
+        synchronized (RESPUESTA_MOCK) {
+            fin = mockMvc.perform(asyncDispatch(inicial)).andReturn();
+        }
+        return fin;
     }
 
     @Test
