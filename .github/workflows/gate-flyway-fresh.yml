@@ -34,6 +34,8 @@ jobs:
   flyway-fresh:
     name: E1b Boot perfil dev (Postgres 18 vacío)
     runs-on: ubuntu-latest
+    # Más que los 10 min que espera el bucle de arranque, para que alcance a mostrar su log.
+    timeout-minutes: 15
     services:
       postgres:
         # pgvector: V267 recrea la tabla de embeddings y exige la extensión vector.
