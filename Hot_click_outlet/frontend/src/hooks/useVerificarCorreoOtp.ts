@@ -22,6 +22,7 @@ export function useVerificarCorreoOtp(correo: string) {
   const intervaloRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const verificandoRef = useRef(false)
   const reenviandoRef = useRef(false)
+  const montadoRef = useRef(true)
 
   const detenerTemporizador = () => {
     if (intervaloRef.current) { clearInterval(intervaloRef.current); intervaloRef.current = null }
@@ -29,6 +30,7 @@ export function useVerificarCorreoOtp(correo: string) {
 
   const arrancarTemporizador = () => {
     detenerTemporizador()
+    if (!montadoRef.current) return
     setSegundosReenvio(enfriamiento.current.faltan())
     intervaloRef.current = setInterval(() => {
       const faltan = enfriamiento.current.faltan()
@@ -37,16 +39,25 @@ export function useVerificarCorreoOtp(correo: string) {
     }, 1000)
   }
 
-  useEffect(() => () => detenerTemporizador(), [])
+  useEffect(() => () => { montadoRef.current = false; detenerTemporizador() }, [])
+
+  // Al cambiar el correo, lo verificado y la espera son de la cuenta anterior.
+  useEffect(() => {
+    enfriamiento.current = crearEnfriamientoReenvio()
+    detenerTemporizador()
+    setSegundosReenvio(0) // eslint-disable-line react-hooks/set-state-in-effect -- reset al cambiar el correo
+    setVerificado(false)
+  }, [correo])
 
   // Al volver a escribir el código, el error previo deja de estar pegado al campo.
   useEffect(() => {
-    if (codigoVerif) setError('')
+    if (codigoVerif) setError('') // eslint-disable-line react-hooks/set-state-in-effect -- limpiar el error al teclear
   }, [codigoVerif])
 
   const verificar = async (e: FormEvent) => {
-    e.preventDefault(); setError('')
+    e.preventDefault()
     if (verificandoRef.current) return
+    setError('')
     if (!codigoVerif.trim()) { setError('Ingresá el código de verificación'); return }
     verificandoRef.current = true
     setLoading(true)

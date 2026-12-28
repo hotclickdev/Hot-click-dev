@@ -67,7 +67,7 @@ export default function VerificacionCorreoBanner() {
             {otp.reenvioLoad
               ? t('comprador.app.enviando')
               : otp.segundosReenvio > 0
-                ? t('login.reenviarEn', { s: otp.segundosReenvio })
+                ? t('comprador.app.reenviarEn', { s: otp.segundosReenvio })
                 : t('comprador.app.reenviarCodigo')}
           </button>
           {otp.error ? <span id={errorId} role="alert" className="w-full text-xs">{otp.error}</span> : null}

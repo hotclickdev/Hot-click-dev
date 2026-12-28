@@ -33,7 +33,7 @@ describe('espera entre reenvíos del código de verificación', () => {
     expect(enfriamiento.faltan()).toBe(0)
   })
 
-  it('si el envío falla no arranca la espera y se puede reintentar enseguida', () => {
+  it('una marca nueva tras vencer la espera arranca la espera de nuevo completa', () => {
     vi.setSystemTime(0)
     const enfriamiento = crearEnfriamientoReenvio()
     enfriamiento.iniciar()

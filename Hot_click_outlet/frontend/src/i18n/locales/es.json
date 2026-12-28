@@ -4679,6 +4679,7 @@
       "confirmar": "Confirmar",
       "enviando": "Enviando…",
       "reenviarCodigo": "Reenviar código",
+      "reenviarEn": "Reenviar en {{s}} s",
       "vuelta": {
         "hoy": "¡Bienvenido de vuelta!",
         "ayer": "¡Volviste! Te extrañamos.",
