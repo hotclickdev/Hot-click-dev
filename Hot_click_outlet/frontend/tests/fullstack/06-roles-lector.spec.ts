@@ -35,10 +35,14 @@ test.describe.serial('Roles — LECTOR en recolección', () => {
       page.on('response', (x) => { if (x.url().includes('/api/recolecciones') && x.request().method() === 'POST') r = x })
       for (let paso = 0; paso < 8 && !r; paso++) {
         for (const campo of await page.locator('main input:visible, main textarea:visible').all()) {
-          const tipo = await campo.getAttribute('type')
-          if (['checkbox', 'radio', 'hidden', 'search', 'file'].includes(tipo ?? '') || (await campo.inputValue())) continue
-          // Las bodegas cargan async y montan radios encima de los campos: si el índice cambia a mitad, se ignora ese campo.
-          await campo.fill(tipo === 'tel' ? '00000004' : tipo === 'number' ? '1' : tipo === 'date' ? '2030-01-15' : 'Dato E2E 1').catch(() => {})
+          try {
+            const tipo = await campo.getAttribute('type')
+            if (['checkbox', 'radio', 'hidden', 'search', 'file'].includes(tipo ?? '') || (await campo.inputValue())) continue
+            // Las bodegas cargan async y montan radios encima de los campos: si el índice cambia a mitad, se ignora ese campo.
+            await campo.fill(tipo === 'tel' ? '00000004' : tipo === 'number' ? '1' : tipo === 'date' ? '2030-01-15' : 'Dato E2E 1')
+          } catch {
+            // El campo se desmontó o el locator se re-resolvió a un control no editable: se prueba el siguiente.
+          }
         }
         for (const sel of await page.locator('main select:visible').all()) await sel.selectOption({ index: 1 }).catch(() => {})
         const boton = page.getByRole('button', { name: /continuar|enviar|solicitar|confirmar/i }).first()
