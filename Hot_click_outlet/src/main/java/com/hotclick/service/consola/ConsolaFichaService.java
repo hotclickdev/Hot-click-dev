@@ -87,7 +87,7 @@ public class ConsolaFichaService {
     private boolean stockCero(Long empresaId) {
         Number n = (Number) em.createNativeQuery("""
             SELECT COUNT(*) FROM hot_click_producto_tb
-            WHERE fk_id_empresa = :id AND fk_id_estado = 1 AND COALESCE(stock_actual, 0) <= 0
+            WHERE fk_id_empresa = :id AND fk_id_estado = 1 AND COALESCE(es_personalizado, false) = false AND COALESCE(stock_actual, 0) <= 0
             """).setParameter("id", empresaId).getSingleResult();
         return n.longValue() > 0;
     }
@@ -103,6 +103,7 @@ public class ConsolaFichaService {
     private boolean sinTocar(Long empresaId) {
         LocalDateTime limite = DiaHabil.haceUno(LocalDateTime.now(Constants.ZONA_CR));
         for (Pedido pedido : pedidoRepo.findPagadosSinMovimiento(limite)) {
+            if (pedido.isEsPrueba()) continue;
             if (empresaId.equals(pedido.getEmpresaId())) return true;
         }
         return false;
@@ -117,7 +118,7 @@ public class ConsolaFichaService {
             JOIN hot_click_pedido_tb p ON p.id_pedido = i.fk_id_pedido
             WHERE p.fk_id_empresa = :id
               AND p.fecha_pedido >= :desde
-              AND p.estado_pedido IN ('PAGADO','ENVIADO','ENTREGADO','LISTO') AND p.es_prueba = false
+              AND p.estado_pedido IN ('PAGADO','CONFIRMADO','PREPARANDO','EN_PREPARACION','ENVIADO','LISTO_RETIRO','ENTREGADO','COMPLETADO') AND p.es_prueba = false
             GROUP BY i.fk_id_producto
             """).setParameter("id", empresaId).setParameter("desde", desde).getResultList();
         Map<Long, Long> vendidos = new HashMap<>();
