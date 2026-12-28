@@ -106,7 +106,7 @@ public class InventarioPaqueteController {
             String url = service.subirImagen(file);
             return ResponseEntity.ok(ResponseDTO.success("Imagen subida", java.util.Map.of("url", url)));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error("No se pudo subir la imagen: " + e.getMessage()));
+            return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
     }
 
