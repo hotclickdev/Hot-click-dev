@@ -20,9 +20,12 @@ class AiCopilotMercadoQueries {
         "CASE WHEN p.en_oferta = TRUE AND p.precio_oferta > 0 AND p.precio_oferta < p.precio_venta "
             + "THEN p.precio_oferta ELSE p.precio_venta END";
 
-    /** Los «a cotizar» guardan ₡1 como precio de relleno: no participan en la comparación de precios. */
+    /**
+     * Los «a cotizar» guardan ₡1 como precio de relleno: no participan en la comparación de precios.
+     * COALESCE porque ambas columnas son nullable: sin él, NOT (NULL) excluye productos válidos.
+     */
     private static final String NO_COTIZACION =
-        "NOT (p.es_personalizado = TRUE AND UPPER(p.modo_precio_personalizado) = 'COTIZACION')";
+        "NOT (COALESCE(p.es_personalizado, FALSE) = TRUE AND UPPER(COALESCE(p.modo_precio_personalizado, '')) = 'COTIZACION')";
 
     @Autowired private JdbcTemplate jdbc;
 
@@ -106,7 +109,10 @@ class AiCopilotMercadoQueries {
             String limpio = p.replace("%", "").replace("_", "");
             if (limpio.length() >= 4) return limpio;
         }
-        String limpio = parts[0].replace("%", "").replace("_", "");
-        return limpio.isBlank() ? "producto" : limpio;
+        for (String p : parts) {
+            String limpio = p.replace("%", "").replace("_", "");
+            if (!limpio.isBlank()) return limpio;
+        }
+        return "producto";
     }
 }

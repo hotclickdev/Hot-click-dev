@@ -74,7 +74,7 @@ class AiCopilotMercadoPreciosTest {
         sqls.forEach(sql -> {
             assertThat(sql).contains("en_oferta = TRUE", "p.precio_oferta > 0", "p.precio_oferta < p.precio_venta");
             assertThat(sql).doesNotContain("NULLIF(p.precio_oferta");
-            assertThat(sql).contains("es_personalizado = TRUE", "'COTIZACION'");
+            assertThat(sql).contains("COALESCE(p.es_personalizado, FALSE) = TRUE", "COALESCE(p.modo_precio_personalizado, '')");
         });
         assertThat(sqls.get(0)).contains("ORDER BY p.stock_actual DESC, p.id_producto");
         assertThat(sqls.get(1)).contains("ORDER BY p.id_producto LIMIT 80");
@@ -93,10 +93,11 @@ class AiCopilotMercadoPreciosTest {
     }
 
     @Test
-    @DisplayName("Nombre «__» busca por el token de reemplazo, no por el comodín")
+    @DisplayName("Nombre «__» busca por el token de reemplazo, no por el comodín; «__ abc» busca «abc»")
     void nombreConGuionesBajos() {
         assertThat(AiCopilotMercadoQueries.tokenBusqueda("__")).isEqualTo("producto");
         assertThat(AiCopilotMercadoQueries.tokenBusqueda("%__%")).isEqualTo("producto");
+        assertThat(AiCopilotMercadoQueries.tokenBusqueda("__ abc")).isEqualTo("abc");
 
         stubs(propios("__", 5000, "Herramientas"), publicos(5, 5000), List.of());
         when(jdbc.queryForList(contains("ILIKE"), any(Object.class), eq("%producto%")))
@@ -105,5 +106,17 @@ class AiCopilotMercadoPreciosTest {
         String salida = queries.compararCatalogoPublico(1L);
 
         assertThat(salida).contains("Mesa infantil");
+    }
+
+    @Test
+    @DisplayName("Con ningún token limpio de 4+ letras, el fallback toma el primer token no vacío")
+    void tokenCortoTrasComodines() {
+        stubs(propios("__ abc", 5000, "Herramientas"), publicos(5, 5000), List.of());
+        when(jdbc.queryForList(contains("ILIKE"), any(Object.class), eq("%abc%")))
+            .thenReturn(List.of(Map.of("nombre_producto", "Banco abc", "precio", 5000)));
+
+        String salida = queries.compararCatalogoPublico(1L);
+
+        assertThat(salida).contains("Banco abc");
     }
 }
