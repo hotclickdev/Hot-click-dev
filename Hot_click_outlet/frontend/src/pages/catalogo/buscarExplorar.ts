@@ -27,8 +27,9 @@ export function hayFiltrosExtra(f: FiltrosExtra): boolean {
 /** Filtros del Figma que no cubre filtrarCatalogo: tienda, hecho a pedido y retiro en tienda. */
 export function filtrarExtras(productos: Producto[], f: FiltrosExtra): Producto[] {
   if (!hayFiltrosExtra(f)) return productos
+  const tiendas = new Set([...f.tiendas].map((tienda) => tienda.trim()))
   return productos
-    .filter((p) => f.tiendas.size === 0 || (p.empresaNombre != null && f.tiendas.has(p.empresaNombre)))
+    .filter((p) => f.tiendas.size === 0 || (p.empresaNombre?.trim() != null && tiendas.has(p.empresaNombre.trim())))
     .filter((p) => !f.hechoAPedido || p.esPersonalizado === true)
     .filter((p) => !f.retiroEnTienda || p.bodegaPermiteRetiro === true)
 }
@@ -74,7 +75,12 @@ export type RangoPrecio = { desde: number | null; hasta: number | null }
 
 export function leerRangoPrecio(valor: string): RangoPrecio {
   const [min = '', max = ''] = valor.split('|')
-  return { desde: min ? Number(min) : null, hasta: max ? Number(max) : null }
+  const numero = (trozo: string): number | null => {
+    if (!trozo) return null
+    const n = Number(trozo)
+    return Number.isFinite(n) && n >= 0 ? n : null
+  }
+  return { desde: numero(min), hasta: numero(max) }
 }
 
 function normalizar(texto: string): string {
@@ -82,7 +88,7 @@ function normalizar(texto: string): string {
 }
 
 function coincide(texto: string | null | undefined, consulta: string): boolean {
-  return Boolean(texto) && normalizar(texto as string).includes(consulta)
+  return Boolean(texto) && fraseAlInicioDePalabra(normalizar(texto as string), consulta)
 }
 
 /** Quita caracteres de control y recorta. El texto se muestra como texto, nunca como HTML. */
@@ -160,8 +166,8 @@ export function productoCoincideConsulta(producto: Producto, consulta: string): 
 function puntajeConsulta(producto: Producto, consulta: string): number {
   const junto = normalizar([producto.nombre, producto.categoriaNombre, producto.marcaNombre, producto.descripcion, producto.empresaNombre].filter(Boolean).join(' '))
   const q = normalizar(consulta)
-  const frase = q.length >= 2 && junto.includes(q) ? 10 : 0
-  const palabras = palabrasSignificativas(consulta).filter((palabra) => junto.includes(palabra)).length
+  const frase = q.length >= 2 && fraseAlInicioDePalabra(junto, q) ? 10 : 0
+  const palabras = palabrasSignificativas(consulta).filter((palabra) => fraseAlInicioDePalabra(junto, palabra)).length
   return frase + palabras
 }
 
@@ -183,8 +189,17 @@ function agregarSugerencia(texto: string, consulta: string, maximo: number, sali
 function sugerenciasPorFragmento(fragmento: string, productos: Producto[], consulta: string, maximo: number, salida: string[], vistas: Set<string>) {
   const q = normalizar(fragmento)
   if (q.length < 2) return
+  let categoriasCortasConResultados: boolean | null = null
   for (const producto of productos) {
-    if (coincide(producto.categoriaNombre, q)) agregarSugerencia(producto.categoriaNombre as string, consulta, maximo, salida, vistas)
+    const categoria = producto.categoriaNombre
+    if (!coincide(categoria, q)) continue
+    if (normalizar(categoria as string).length < LARGO_MINIMO_SECUNDARIO) {
+      if (categoriasCortasConResultados === null) {
+        categoriasCortasConResultados = filtrarProductosConsulta(productos, fragmento).length > 0
+      }
+      if (!categoriasCortasConResultados) continue
+    }
+    agregarSugerencia(categoria as string, consulta, maximo, salida, vistas)
   }
   for (const producto of productos) {
     if (!coincide(producto.nombre, q)) continue
@@ -208,12 +223,24 @@ export function sugerenciasBusqueda(consulta: string, productos: Producto[], max
   return salida
 }
 
-/** Parte un texto alrededor de la primera coincidencia (sin distinguir acentos) para resaltarla. */
+/** Parte un texto alrededor de la primera coincidencia al inicio de una palabra (sin distinguir acentos) para resaltarla. */
 export function partirCoincidencia(texto: string, consulta: string): { antes: string; coincidencia: string; despues: string } {
   const q = normalizar(consulta)
-  const idx = q ? normalizar(texto).indexOf(q) : -1
-  if (idx < 0) return { antes: texto, coincidencia: '', despues: '' }
-  return { antes: texto.slice(0, idx), coincidencia: texto.slice(idx, idx + q.length), despues: texto.slice(idx + q.length) }
+  if (!q) return { antes: texto, coincidencia: '', despues: '' }
+  let norm = ''
+  const origenes: number[] = []
+  for (let i = 0; i < texto.length; i++) {
+    for (const ch of texto[i].normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()) {
+      norm += ch
+      origenes.push(i)
+    }
+  }
+  let desde = norm.indexOf(q)
+  while (desde !== -1 && !(desde === 0 || !/[\p{L}\p{N}]/u.test(norm[desde - 1]))) desde = norm.indexOf(q, desde + 1)
+  if (desde < 0) return { antes: texto, coincidencia: '', despues: '' }
+  const inicio = origenes[desde]
+  const fin = origenes[desde + q.length - 1] + 1
+  return { antes: texto.slice(0, inicio), coincidencia: texto.slice(inicio, fin), despues: texto.slice(fin) }
 }
 
 /** Búsquedas relacionadas: categorías y palabras de los productos encontrados, sin repetir la consulta. */
