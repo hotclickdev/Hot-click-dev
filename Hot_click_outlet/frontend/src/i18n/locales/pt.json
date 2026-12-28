@@ -1175,7 +1175,12 @@
       "mostrarContrasena": "Mostrar senha",
       "ocultarContrasena": "Ocultar senha",
       "reintentar": "Tentar novamente",
-      "turnstileFallo": "Não conseguimos confirmar que você é uma pessoa"
+      "turnstileFallo": "Não conseguimos confirmar que você é uma pessoa",
+      "errTerminosYMayoriaEdad": "Você precisa aceitar os termos e declarar que tem 18 anos ou mais",
+      "errTerminos": "Você precisa aceitar os termos e condições",
+      "errMayoriaEdad": "Você precisa declarar que tem 18 anos ou mais",
+      "errNombreRequerido": "Seu nome é obrigatório",
+      "errCorreoRequerido": "O e-mail é obrigatório"
     },
     "invitacion": {
       "titulo": "Convite para a equipe",

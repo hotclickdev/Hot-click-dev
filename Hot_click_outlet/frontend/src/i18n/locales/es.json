@@ -1175,7 +1175,12 @@
       "mostrarContrasena": "Mostrar contraseña",
       "ocultarContrasena": "Ocultar contraseña",
       "reintentar": "Reintentar",
-      "turnstileFallo": "No pudimos comprobar que sos una persona"
+      "turnstileFallo": "No pudimos comprobar que sos una persona",
+      "errTerminosYMayoriaEdad": "Debés aceptar los términos y declarar que sos mayor de 18 años",
+      "errTerminos": "Debés aceptar los términos y condiciones",
+      "errMayoriaEdad": "Debés declarar que sos mayor de 18 años",
+      "errNombreRequerido": "Tu nombre es requerido",
+      "errCorreoRequerido": "El correo es requerido"
     },
     "invitacion": {
       "titulo": "Invitación al equipo",

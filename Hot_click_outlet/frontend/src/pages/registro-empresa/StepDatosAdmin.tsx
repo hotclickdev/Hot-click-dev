@@ -26,7 +26,6 @@ export default function StepDatosAdmin({
   loading: boolean
   aceptaTerminos: boolean
   declaraMayoriaEdad: boolean
-  turnstileToken: string
   turnstileRef: RefObject<TurnstileInstance | null>
   turnstileError: boolean
   resetTurnstile: () => void

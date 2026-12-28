@@ -34,6 +34,7 @@ import {
 } from '@/prototipo/compartido/ubicacionDespachoHelpers'
 
 const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined
+const FALLBACK_TURNSTILE = 'No pudimos comprobar que sos una persona'
 
 const STEP_TITLES = ['Tu empresa', 'Tu cuenta de acceso']
 const STEP_DESCS = [
@@ -148,20 +149,20 @@ export default function RegistroEmpresaPage() {
     if (faltan.length > 0) {
       if (faltan.includes('terminos') || faltan.includes('mayoriaEdad')) {
         if (faltan.includes('terminos') && faltan.includes('mayoriaEdad')) {
-          setError('Debés aceptar los términos y declarar que sos mayor de 18 años')
+          setError(t('register.negocio.errTerminosYMayoriaEdad'))
         } else if (faltan.includes('terminos')) {
-          setError('Debés aceptar los términos y condiciones')
+          setError(t('register.negocio.errTerminos'))
         } else {
-          setError('Debés declarar que sos mayor de 18 años')
+          setError(t('register.negocio.errMayoriaEdad'))
         }
         return
       }
       if (faltan.includes('nombre')) {
-        setError('Tu nombre es requerido')
+        setError(t('register.negocio.errNombreRequerido'))
         return
       }
       if (faltan.includes('correo')) {
-        setError('El correo es requerido')
+        setError(t('register.negocio.errCorreoRequerido'))
         return
       }
       if (faltan.includes('contrasena')) {
@@ -170,7 +171,7 @@ export default function RegistroEmpresaPage() {
       }
       if (faltan.includes('turnstile')) {
         setTurnstileError(true)
-        setError(t('register.negocio.turnstileFallo', 'No pudimos comprobar que sos una persona'))
+        setError(t('register.negocio.turnstileFallo', FALLBACK_TURNSTILE))
         return
       }
     }
@@ -320,7 +321,6 @@ export default function RegistroEmpresaPage() {
                       loading={loading}
                       aceptaTerminos={aceptaTerminos}
                       declaraMayoriaEdad={declaraMayoriaEdad}
-                      turnstileToken={turnstileToken}
                       turnstileRef={turnstileRef}
                       turnstileError={turnstileError}
                       resetTurnstile={resetTurnstile}
@@ -333,7 +333,7 @@ export default function RegistroEmpresaPage() {
                         if (token) {
                           setTurnstileError(false)
                           setError((prev) => (
-                            prev === t('register.negocio.turnstileFallo', 'No pudimos comprobar que sos una persona') ? '' : prev
+                            prev === t('register.negocio.turnstileFallo', FALLBACK_TURNSTILE) ? '' : prev
                           ))
                         }
                       }}
