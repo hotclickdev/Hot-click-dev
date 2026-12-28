@@ -46,10 +46,12 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -84,6 +86,12 @@ class AiCopilotChatSseCierreTest {
     /** Marca el despacho ASYNC que llegó (y si el contexto de seguridad venía vacío) para probar la causa real. */
     static final List<String> DESPACHOS = new java.util.concurrent.CopyOnWriteArrayList<>();
 
+    /**
+     * Puerta por petición: la respuesta mock no es thread-safe y el hilo SSE no puede escribir cabeceras
+     * mientras el despacho inicial las escribe (ConcurrentModificationException en CI).
+     */
+    static final AtomicReference<CountDownLatch> PUERTA_SSE = new AtomicReference<>(new CountDownLatch(1));
+
     @Configuration
     @EnableWebMvc
     @EnableWebSecurity
@@ -115,7 +123,21 @@ class AiCopilotChatSseCierreTest {
         ExecutorService sseExecutorServicio() { return Executors.newCachedThreadPool(); }
 
         @Bean("sseExecutor")
-        Executor sseExecutor(ExecutorService servicio) { return servicio; }
+        Executor sseExecutor(ExecutorService servicio) {
+            // La puerta se captura al entregar la tarea (hilo del request, antes del primer despacho).
+            return tarea -> {
+                CountDownLatch puerta = PUERTA_SSE.get();
+                servicio.execute(() -> {
+                    try {
+                        puerta.await();
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        return;
+                    }
+                    tarea.run();
+                });
+            };
+        }
 
         @Bean AiCopilotController aiCopilotController() { return new AiCopilotController(); }
     }
@@ -151,15 +173,22 @@ class AiCopilotChatSseCierreTest {
 
     /** Hace el POST, espera a que el hilo SSE cierre el emitter y ejecuta el despacho ASYNC por la cadena real. */
     private MvcResult chatHastaElFinal(String mensaje) throws Exception {
-        MvcResult inicial = mockMvc.perform(post("/api/admin/ai/chat")
-                .contentType("application/json").accept("text/event-stream").content(cuerpo(mensaje)))
-            .andExpect(request().asyncStarted())
-            .andReturn();
-        // El contenido ya se escribió en la respuesta mock; esperar a que el hilo SSE termine y completar.
-        long limite = System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(10);
-        while (!inicial.getRequest().isAsyncStarted() && System.currentTimeMillis() < limite) Thread.sleep(20);
-        inicial.getAsyncResult(10_000);
-        return mockMvc.perform(asyncDispatch(inicial)).andReturn();
+        PUERTA_SSE.set(new CountDownLatch(1));
+        try {
+            MvcResult inicial = mockMvc.perform(post("/api/admin/ai/chat")
+                    .contentType("application/json").accept("text/event-stream").content(cuerpo(mensaje)))
+                .andExpect(request().asyncStarted())
+                .andReturn();
+            // El despacho inicial ya terminó de escribir cabeceras; recién ahora escribe el hilo SSE.
+            PUERTA_SSE.get().countDown();
+            // El contenido ya se escribió en la respuesta mock; esperar a que el hilo SSE termine y completar.
+            long limite = System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(10);
+            while (!inicial.getRequest().isAsyncStarted() && System.currentTimeMillis() < limite) Thread.sleep(20);
+            inicial.getAsyncResult(10_000);
+            return mockMvc.perform(asyncDispatch(inicial)).andReturn();
+        } finally {
+            PUERTA_SSE.get().countDown();
+        }
     }
 
     @Test
