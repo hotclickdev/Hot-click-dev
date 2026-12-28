@@ -291,7 +291,7 @@ async function resolver(id: string, recargar: () => void, ocupar: (v: boolean) =
     recargar()
   } catch (err) {
     console.error(err)
-    fallar('No se pudo resolver el reporte. Intenta de nuevo.')
+    fallar('No se pudo resolver el reporte. Intentá de nuevo.')
   } finally {
     ocupar(false)
   }
