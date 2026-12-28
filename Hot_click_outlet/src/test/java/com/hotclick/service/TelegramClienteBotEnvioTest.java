@@ -155,6 +155,31 @@ class TelegramClienteBotEnvioTest {
     }
 
     @Test
+    @DisplayName("Reintento sin Markdown rechazado con otro 400: publica mensaje nuevo")
+    void reintentoRechazadoPublicaNuevo() {
+        TelegramClienteBotService bot = bot();
+        server = servidor(bot);
+        TelegramVinculacion v = vinculacion(55L);
+        TelegramTurno.abrir(v, 55L, 66L);
+        server.expect(requestTo(containsString("/editMessageText")))
+                .andRespond(withBadRequest().body(FORMATO_RECHAZADO));
+        server.expect(requestTo(containsString("/editMessageText")))
+                .andRespond(withBadRequest().body(
+                        "{\"ok\":false,\"error_code\":400,\"description\":\"Bad Request: message to edit not found\"}"));
+        server.expect(requestTo(containsString("/sendMessage")))
+                .andExpect(content().string(containsString("\"text\":\"Texto actualizado\"")))
+                .andRespond(withSuccess(OK_78, MediaType.APPLICATION_JSON));
+        server.expect(requestTo(containsString("/deleteMessage")))
+                .andExpect(content().string(containsString("\"message_id\":66")))
+                .andRespond(withSuccess("{\"ok\":true}", MediaType.APPLICATION_JSON));
+
+        bot.enviarMensaje(CHAT, "Texto actualizado", null);
+
+        server.verify();
+        assertThat(v.getPanelMessageId()).isEqualTo(78L);
+    }
+
+    @Test
     @DisplayName("Formato rechazado al publicar: reintenta el sendMessage sin parse_mode")
     void formatoRechazadoAlPublicar() {
         TelegramClienteBotService bot = bot();
@@ -234,6 +259,30 @@ class TelegramClienteBotEnvioTest {
         // y la parte 2 no empieza con la mitad de un emoji.
         assertThat(Character.isHighSurrogate(parte1.charAt(parte1.length() - 1))).isFalse();
         assertThat(Character.isLowSurrogate(parte2.charAt(0))).isFalse();
+    }
+
+    @Test
+    @DisplayName("Texto largo con emoji ZWJ: el corte no deja el ZWJ en la parte siguiente")
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void textoLargoNoParteEmojiZwj() {
+        TelegramClienteBotService bot = bot();
+        RestTemplate rt = mock(RestTemplate.class);
+        when(rt.postForObject(anyString(), any(), eq(String.class)))
+                .thenReturn(OK_77)
+                .thenReturn(OK_78);
+        ReflectionTestUtils.setField(bot, "restTemplate", rt);
+        // El corte cae justo después de 👨 y antes del ZWJ de 👨‍👩: no debe partir la secuencia.
+        String texto = "a".repeat(4094) + "\uD83D\uDC68\u200D\uD83D\uDC69" + "b".repeat(500);
+
+        bot.enviarMensaje(CHAT, texto, null);
+
+        ArgumentCaptor<HttpEntity> captor = ArgumentCaptor.forClass(HttpEntity.class);
+        verify(rt, times(2)).postForObject(anyString(), captor.capture(), eq(String.class));
+        String parte1 = (String) ((Map<String, Object>) captor.getAllValues().get(0).getBody()).get("text");
+        String parte2 = (String) ((Map<String, Object>) captor.getAllValues().get(1).getBody()).get("text");
+        assertThat(parte1 + parte2).isEqualTo(texto);
+        assertThat(Character.isLowSurrogate(parte1.charAt(parte1.length() - 1))).isFalse();
+        assertThat(parte2.charAt(0)).isNotEqualTo('\u200D');
     }
 
     @Test

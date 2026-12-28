@@ -175,11 +175,10 @@ public class TelegramClienteBotService {
                         return ResultadoEdicion.EDITADA;
                     }
                 } catch (HttpClientErrorException reintento) {
-                    if (reintento.getStatusCode() == HttpStatus.BAD_REQUEST
-                            && esSinCambios(reintento.getResponseBodyAsString())) {
-                        return ResultadoEdicion.SIN_CAMBIOS;
-                    }
-                    throw reintento;
+                    if (reintento.getStatusCode() != HttpStatus.BAD_REQUEST) throw reintento;
+                    if (esSinCambios(reintento.getResponseBodyAsString())) return ResultadoEdicion.SIN_CAMBIOS;
+                    // Otro 400: el panel viejo no cambió, el mensaje sale como texto nuevo.
+                    return ResultadoEdicion.RECHAZADA;
                 }
             }
             return ResultadoEdicion.RECHAZADA;
@@ -240,7 +239,7 @@ public class TelegramClienteBotService {
         char antes = texto.charAt(hasta - 1);
         char despues = texto.charAt(hasta);
         return Character.isHighSurrogate(antes) || Character.isLowSurrogate(despues)
-                || antes == '\u200D' || antes == '\uFE0F' || despues == '\uFE0F';
+                || antes == '\u200D' || despues == '\u200D' || antes == '\uFE0F' || despues == '\uFE0F';
     }
 
     /** Último salto de línea o espacio antes de {@code hasta}, para no cortar una palabra a la mitad. */
