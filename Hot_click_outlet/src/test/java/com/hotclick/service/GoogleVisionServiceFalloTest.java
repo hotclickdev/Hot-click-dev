@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.client.ExpectedCount;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestTemplate;
 
@@ -66,17 +67,11 @@ class GoogleVisionServiceFalloTest {
     @Test
     @DisplayName("La llave va en el encabezado y la dirección no lleva parámetros")
     void encabezadoSinQuery() {
-        servidor.expect(requestTo("https://vision.googleapis.com/v1/images:annotate"))
+        servidor.expect(ExpectedCount.twice(), requestTo("https://vision.googleapis.com/v1/images:annotate"))
             .andExpect(header("x-goog-api-key", "clave-de-prueba"))
             .andExpect(request -> assertThat(request.getURI().getQuery()).isNull())
             .andRespond(withSuccess("{\"responses\":[{}]}", MediaType.APPLICATION_JSON));
         vision.analizar("AAAA");
-        servidor.verify();
-        servidor.reset();
-        servidor.expect(requestTo("https://vision.googleapis.com/v1/images:annotate"))
-            .andExpect(header("x-goog-api-key", "clave-de-prueba"))
-            .andExpect(request -> assertThat(request.getURI().getQuery()).isNull())
-            .andRespond(withSuccess("{\"responses\":[{}]}", MediaType.APPLICATION_JSON));
         assertThat(vision.extraerTextoOcr("AAAA")).isEmpty();
         servidor.verify();
     }
