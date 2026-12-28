@@ -30,7 +30,7 @@ public class FacturacionContingenciaScheduler {
         this.contingenciaService = contingenciaService;
     }
 
-    @Scheduled(cron = "0 */5 * * * *")
+    @Scheduled(cron = "0 */5 * * * *", zone = "America/Costa_Rica")
     @SchedulerLock(name = "procesarColaFacturacionOffline", lockAtMostFor = "4m", lockAtLeastFor = "1m")
     public void procesarColaFacturacionOffline() {
         try {

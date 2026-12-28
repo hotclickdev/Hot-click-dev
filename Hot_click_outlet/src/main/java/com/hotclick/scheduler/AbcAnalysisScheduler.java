@@ -25,7 +25,7 @@ public class AbcAnalysisScheduler {
     @Autowired private EmpresaRepository        empresaRepository;
     @Autowired private InventoryForecastService forecastService;
 
-    @Scheduled(cron = "0 0 4 * * *")
+    @Scheduled(cron = "0 0 4 * * *", zone = "America/Costa_Rica")
     @SchedulerLock(name = "abc_analysis", lockAtMostFor = "PT2H", lockAtLeastFor = "PT5M")
     public void ejecutar() {
         log.info("[ABC] Iniciando análisis ABC diario...");

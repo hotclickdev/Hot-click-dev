@@ -88,7 +88,7 @@ public class FacturacionService {
         return cf;
     }
 
-    @Scheduled(cron = "0 */5 * * * *")
+    @Scheduled(cron = "0 */5 * * * *", zone = "America/Costa_Rica")
     @SchedulerLock(name = "facturacion_polling", lockAtMostFor = "PT4M", lockAtLeastFor = "PT1M")
     public void consultarPendientesHacienda() {
         pollingService.consultarPendientesHacienda();

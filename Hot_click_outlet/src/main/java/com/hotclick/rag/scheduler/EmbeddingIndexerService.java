@@ -58,16 +58,17 @@ public class EmbeddingIndexerService {
 
     // Cron escalonado respecto a los schedulers existentes:
     //   2:30 → data_retention
-    //   3:00 → billing_renewal / abc_analysis
-    //   3:30 → productos_inactivos
-    //   4:00 → embedding_indexer_job  (aquí)
+    //   4:00 → abc_analysis / embedding_indexer_job  (aquí)
+    //   4:15 → billing_renewal
+    //   4:30 → refresh_token_cleanup
+    //   4:45 → productos_inactivos
     //
     // lockAtMostFor="PT15M": si el pod muere, el lock se libera y otro pod puede
     //   tomar el trabajo tras 15 minutos — evita que quede bloqueado para siempre.
     // lockAtLeastFor="PT5M": evita que un segundo pod comience inmediatamente si
     //   el job termina en segundos (ej. cuando no hay nada que indexar).
 
-    @Scheduled(cron = "${rag.indexer.cron:0 0 4 * * *}")
+    @Scheduled(cron = "${rag.indexer.cron:0 0 4 * * *}", zone = "America/Costa_Rica")
     @SchedulerLock(name = "embedding_indexer_job",
                    lockAtMostFor = "PT15M",
                    lockAtLeastFor = "PT5M")
