@@ -1,5 +1,6 @@
 package com.hotclick.service.consola;
 
+import com.hotclick.service.crm.CrmAdminService;
 import com.hotclick.utils.Constants;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -32,9 +33,10 @@ public class ConsolaMovimientoService {
                    COALESCE(SUM(subtotal), 0)
             FROM hot_click_pedido_tb
             WHERE fecha_pedido >= :desde
-              AND estado_pedido IN ('PAGADO','CONFIRMADO','PREPARANDO','EN_PREPARACION','ENVIADO','LISTO_RETIRO','ENTREGADO','COMPLETADO') AND es_prueba = false
+              AND estado_pedido IN (:estados) AND es_prueba = false
             GROUP BY 1, 2
-            """).setParameter("desde", desde).getResultList();
+            """).setParameter("desde", desde)
+                .setParameter("estados", CrmAdminService.ESTADOS_PAGADOS).getResultList();
         Map<String, Object> salida = new LinkedHashMap<>();
         salida.put("dias", porDia(horas));
         salida.put("horas", porHora(horas));
@@ -44,7 +46,7 @@ public class ConsolaMovimientoService {
             JOIN hot_click_pedido_tb p ON p.id_pedido = i.fk_id_pedido
             JOIN hot_click_producto_tb pr ON pr.id_producto = i.fk_id_producto
             WHERE p.fecha_pedido >= :desde
-              AND p.estado_pedido IN ('PAGADO','CONFIRMADO','PREPARANDO','EN_PREPARACION','ENVIADO','LISTO_RETIRO','ENTREGADO','COMPLETADO') AND p.es_prueba = false
+              AND p.estado_pedido IN (:estados) AND p.es_prueba = false
             GROUP BY pr.id_producto, pr.nombre_producto
             ORDER BY SUM(i.cantidad) DESC, pr.nombre_producto, pr.id_producto
             LIMIT 8
@@ -56,7 +58,7 @@ public class ConsolaMovimientoService {
             JOIN hot_click_producto_tb pr ON pr.id_producto = i.fk_id_producto
             LEFT JOIN hot_click_categoria_tb c ON c.id_categoria = pr.fk_id_categoria
             WHERE p.fecha_pedido >= :desde
-              AND p.estado_pedido IN ('PAGADO','CONFIRMADO','PREPARANDO','EN_PREPARACION','ENVIADO','LISTO_RETIRO','ENTREGADO','COMPLETADO') AND p.es_prueba = false
+              AND p.estado_pedido IN (:estados) AND p.es_prueba = false
             GROUP BY c.id_categoria, c.nombre_categoria
             ORDER BY SUM(i.subtotal_item) DESC, c.nombre_categoria, c.id_categoria
             LIMIT 8
@@ -97,7 +99,10 @@ public class ConsolaMovimientoService {
 
     @SuppressWarnings("unchecked")
     private List<Map<String, Object>> ranking(String sql, LocalDateTime desde) {
-        List<Object[]> filas = em.createNativeQuery(sql).setParameter("desde", desde).getResultList();
+        List<Object[]> filas = em.createNativeQuery(sql)
+            .setParameter("desde", desde)
+            .setParameter("estados", CrmAdminService.ESTADOS_PAGADOS)
+            .getResultList();
         List<Map<String, Object>> salida = new ArrayList<>();
         for (Object[] fila : filas) {
             long unidades = ((Number) fila[1]).longValue();

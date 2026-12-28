@@ -2,12 +2,12 @@ package com.hotclick.service.consola;
 
 import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.model.Empresa;
-import com.hotclick.model.Pedido;
 import com.hotclick.model.SancionPlataforma;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.MetodoCobroRepository;
 import com.hotclick.repository.PedidoRepository;
 import com.hotclick.repository.SancionPlataformaRepository;
+import com.hotclick.service.crm.CrmAdminService;
 import com.hotclick.utils.Constants;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -102,11 +102,7 @@ public class ConsolaFichaService {
 
     private boolean sinTocar(Long empresaId) {
         LocalDateTime limite = DiaHabil.haceUno(LocalDateTime.now(Constants.ZONA_CR));
-        for (Pedido pedido : pedidoRepo.findPagadosSinMovimiento(limite)) {
-            if (pedido.isEsPrueba()) continue;
-            if (empresaId.equals(pedido.getEmpresaId())) return true;
-        }
-        return false;
+        return !pedidoRepo.findPagadosSinMovimientoPorEmpresa(empresaId, limite).isEmpty();
     }
 
     @SuppressWarnings("unchecked")
@@ -118,9 +114,12 @@ public class ConsolaFichaService {
             JOIN hot_click_pedido_tb p ON p.id_pedido = i.fk_id_pedido
             WHERE p.fk_id_empresa = :id
               AND p.fecha_pedido >= :desde
-              AND p.estado_pedido IN ('PAGADO','CONFIRMADO','PREPARANDO','EN_PREPARACION','ENVIADO','LISTO_RETIRO','ENTREGADO','COMPLETADO') AND p.es_prueba = false
+              AND p.estado_pedido IN (:estados) AND p.es_prueba = false
             GROUP BY i.fk_id_producto
-            """).setParameter("id", empresaId).setParameter("desde", desde).getResultList();
+            """).setParameter("id", empresaId)
+                .setParameter("desde", desde)
+                .setParameter("estados", CrmAdminService.ESTADOS_PAGADOS)
+                .getResultList();
         Map<Long, Long> vendidos = new HashMap<>();
         for (Object[] fila : filas) {
             vendidos.put(((Number) fila[0]).longValue(), ((Number) fila[1]).longValue());

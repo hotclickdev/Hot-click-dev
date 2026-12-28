@@ -355,8 +355,19 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
         SELECT p FROM Pedido p
         JOIN FETCH p.empresa
         WHERE p.estadoPedido = 'PAGADO' AND p.fechaEnvio IS NULL AND p.fechaPedido < :limite
+          AND p.esPrueba = false
         """)
     List<Pedido> findPagadosSinMovimiento(@Param("limite") java.time.LocalDateTime limite);
+
+    /** Ficha de empresa: pedidos sin movimiento de una sola empresa, ya sin pedidos de prueba. */
+    @Query("""
+        SELECT p FROM Pedido p
+        WHERE p.empresa.id = :empresaId
+          AND p.estadoPedido = 'PAGADO' AND p.fechaEnvio IS NULL AND p.fechaPedido < :limite
+          AND p.esPrueba = false
+        """)
+    List<Pedido> findPagadosSinMovimientoPorEmpresa(
+        @Param("empresaId") Long empresaId, @Param("limite") java.time.LocalDateTime limite);
 
     @Query("""
         SELECT DISTINCT p FROM Pedido p
