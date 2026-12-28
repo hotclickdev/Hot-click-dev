@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+﻿import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { consolaService } from '@/pages/plataforma/consola'
@@ -24,16 +24,21 @@ export default function NegocioRapidoOnboardingPage() {
   const vivo = useRef(true)
   const tocando = useRef(false)
 
-  useEffect(() => () => { vivo.current = false }, [])
+  // Se revive al montar: en StrictMode el efecto corre dos veces y el cleanup del
+  // primer montaje apagaría `vivo` para siempre si no se reenciende acá.
+  useEffect(() => {
+    vivo.current = true
+    return () => { vivo.current = false }
+  }, [])
 
   const aplicar = useCallback((data: unknown) => {
+    if (!vivo.current) return
     const lista = pasosDe(data)
     if (!lista.length) {
       // Respuesta sin pasos: se trata como un fallo de carga, no como guía completa.
       setEstado('error')
       return
     }
-    if (!vivo.current) return
     setPasos(lista)
     const sig = data && typeof data === 'object' ? (data as { siguiente?: unknown }).siguiente : null
     setSiguiente(typeof sig === 'string' ? sig : null)
