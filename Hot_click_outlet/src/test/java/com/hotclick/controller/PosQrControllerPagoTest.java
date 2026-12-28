@@ -66,6 +66,28 @@ class PosQrControllerPagoTest {
         verify(posQrService).crearSesion(eq(7L), eq(9L), eq(55L), any(), any(), any(), any(), any(), any(), eq(false));
     }
 
+    @Test
+    @DisplayName("US-02: con descuento, POST /api/pos/qr → 409 claro y no crea sesión")
+    void conDescuentoNoCreaQr() {
+        for (Object descuento : new Object[] { 1000, 0.5, -1, "1000" }) {
+            ResponseEntity<?> r = controller.crearSesion(
+                Map.of("metodoPago", "SINPE", "items", List.of(), "descuentoGlobal", descuento), request);
+            assertThat(r.getStatusCode().value()).as("descuento %s", descuento).isEqualTo(409);
+            var cuerpo = (com.hotclick.dto.ResponseDTO) r.getBody();
+            assertThat(cuerpo.getMessage()).isEqualTo("Con descuento, cobrá en efectivo.");
+            assertThat(cuerpo.getData()).isEqualTo(Map.of("codigo", "POS_QR_CON_DESCUENTO"));
+        }
+        verifyNoInteractions(posQrService);
+    }
+
+    @Test
+    @DisplayName("US-02: descuento 0 no estorba el cobro QR")
+    void descuentoCeroCrea() {
+        conTurno();
+        controller.crearSesion(Map.of("metodoPago", "SINPE", "items", List.of(), "descuentoGlobal", 0), request);
+        verify(posQrService).crearSesion(eq(7L), eq(9L), eq(55L), any(), any(), any(), any(), any(), any(), eq(false));
+    }
+
     private void conTurno() {
         when(request.getHeader("Authorization")).thenReturn("Bearer jwt-de-prueba");
         when(jwtUtil.extractUserId("jwt-de-prueba")).thenReturn(7L);

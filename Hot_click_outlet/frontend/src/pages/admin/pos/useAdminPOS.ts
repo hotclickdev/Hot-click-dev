@@ -136,11 +136,6 @@ export function useAdminPOS() {
     setCartItems(prev => prev.map(i => i.id === id ? { ...i, cantidad: n } : i))
   }
 
-  const setPrecio = (id: Id | undefined, val: string) => {
-    const n = Number.parseInt(String(val).replace(/\D/g, ''))
-    if (!Number.isNaN(n)) setCartItems(prev => prev.map(i => i.id === id ? { ...i, precio: n } : i))
-  }
-
   const quitarItem = (id: Id | undefined) => setCartItems(prev => prev.filter(i => i.id !== id))
 
   const nuevaVenta = () => {
@@ -307,11 +302,14 @@ export function useAdminPOS() {
   }
 
   const crearSesionQr = async (metodoPago: string, metodosPago: string[] = [metodoPago]) => {
+    // US-02: el cobro por QR no aplica el descuento (se le cobraría completo al cliente): ni se pide.
+    if (descuento > 0) { showToast(t('pos.validacion.POS_QR_CON_DESCUENTO'), 'warning'); return }
     setLoadingVenta(true)
     try {
       const data = await posService.crearQrSesion({
         metodoPago,
         metodosPago,
+        descuentoGlobal: descuento, // siempre 0 acá; el servidor responde 409 si llegara otra cosa
         ...campoFactura(facturaElectronica),
         ...campoReceptor(),
         bodegaId,
@@ -404,7 +402,6 @@ export function useAdminPOS() {
     cotizacionPendiente: cobro.pendiente,
     agregarProducto,
     setCantidad,
-    setPrecio,
     quitarItem,
     nuevaVenta,
     handleAbrir,
