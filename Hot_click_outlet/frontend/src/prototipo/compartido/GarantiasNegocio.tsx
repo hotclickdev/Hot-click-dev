@@ -87,7 +87,7 @@ function TarjetaGarantiaNegocio({ garantia, hrefPedido }: { garantia: SolicitudG
         {t('garantiaSolicitudes.enviadaEl', { fecha: fechaCorta(garantia.fechaCreacion, i18n.language) })}
       </p>
       {pedido && garantia.pedidoId != null && (
-        <Link to={hrefPedido(String(garantia.pedidoId))} className="self-start -my-3.5 inline-flex items-center py-3.5 text-xs font-semibold text-hc-blue-600">
+        <Link to={hrefPedido(String(garantia.pedidoId))} className="self-start -my-2 inline-flex min-h-11 items-center py-2 text-xs font-semibold text-hc-blue-600">
           {t('garantiaSolicitudes.pedido', { numero: pedido })}
         </Link>
       )}
