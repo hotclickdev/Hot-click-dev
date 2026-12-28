@@ -2,6 +2,7 @@ package com.hotclick.service.email;
 
 import com.hotclick.model.Pedido;
 import com.hotclick.model.Usuario;
+import com.hotclick.utils.Constants;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -17,9 +18,11 @@ class SeguimientoEstadoEmailBuilder {
 
     @Autowired private EmailLayoutHelper layout;
 
-    /** Asunto del correo: «Tu pedido #1048 está en preparación». */
+    /** Asunto del correo: «Tu pedido #1048 está en preparación» (sin número: «Tu pedido»). */
     String asunto(Pedido pedido) {
-        return "Tu pedido #" + pedido.getNumeroPedido() + " " + frase(pedido.getEstadoPedido());
+        String numero = pedido.getNumeroPedido();
+        if (numero == null || numero.isBlank()) return "Tu pedido";
+        return "Tu pedido #" + numero + " " + frase(pedido.getEstadoPedido());
     }
 
     String buildSeguimientoEstado(Pedido pedido, Usuario cliente, String nota) {
@@ -39,14 +42,16 @@ class SeguimientoEstadoEmailBuilder {
         };
         String sub = "EN_PREPARACION".equals(estado) && !tienda.isEmpty()
             ? layout.esc(tienda) + " ya lo está alistando."
-            : "Esta es la información actualizada de tu pedido #" + layout.esc(pedido.getNumeroPedido()) + ".";
+            : (pedido.getNumeroPedido() == null || pedido.getNumeroPedido().isBlank()
+                ? "Esta es la información actualizada de tu pedido."
+                : "Esta es la información actualizada de tu pedido #" + layout.esc(pedido.getNumeroPedido()) + ".");
 
         String fondo;
         String icono;
         switch (estado) {
             case "EN_PREPARACION" -> { fondo = EmailLayoutHelper.FONDO_AVISO;  icono = "caja"; }
             case "ENVIADO"        -> { fondo = EmailLayoutHelper.FONDO_INFO;   icono = "camion"; }
-            case "PAGADO", "ENTREGADO" -> { fondo = EmailLayoutHelper.FONDO_EXITO; icono = "check"; }
+            case "PAGADO", "ENTREGADO", "LISTO_RETIRO" -> { fondo = EmailLayoutHelper.FONDO_EXITO; icono = "check"; }
             case "CANCELADO"      -> { fondo = EmailLayoutHelper.FONDO_ALERTA; icono = "alerta"; }
             default               -> { fondo = EmailLayoutHelper.FONDO_INFO;   icono = "caja"; }
         }
@@ -77,9 +82,17 @@ class SeguimientoEstadoEmailBuilder {
         }
 
         if (esRetiro && ("LISTO_RETIRO".equals(estado) || "EN_PREPARACION".equals(estado))) {
-            cuerpo.append(layout.notaAzul("caja-azul",
-                "Retiro en tienda: HotClick · Centro Comercial · Costa Rica. "
-                + "<a href=\"https://waze.com/ul?ll=9.9342,-84.0877&amp;navigate=yes\" style=\"color:#1747A8;font-weight:700\">Cómo llegar (Waze)</a>"));
+            boolean esPlataforma = pedido.getEmpresa() != null && pedido.getEmpresa().getId() != null
+                && Constants.esEmpresaPlataforma(pedido.getEmpresa().getId());
+            if (esPlataforma) {
+                cuerpo.append(layout.notaAzul("caja-azul",
+                    "Retiro en tienda: HotClick · Centro Comercial · Costa Rica. "
+                    + "<a href=\"https://waze.com/ul?ll=9.9342,-84.0877&amp;navigate=yes\" style=\"color:#1747A8;font-weight:700\">Cómo llegar (Waze)</a>"));
+            } else {
+                cuerpo.append(layout.notaAzul("caja-azul", tienda.isEmpty()
+                    ? "Retiro en tienda. Coordiná el lugar y la hora con la tienda antes de ir."
+                    : "Retiro en tienda: " + layout.esc(tienda) + ". Coordiná el lugar y la hora con la tienda antes de ir."));
+            }
         }
 
         return layout.abrirHtml()
