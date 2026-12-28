@@ -24,7 +24,11 @@ export default function ChangePasswordModal({
   const [error, setError] = useState('')
   const enviando = useRef(false)
   const montado = useRef(true)
-  useEffect(() => () => { montado.current = false }, [])
+  // En React 18 <StrictMode> el cleanup inicial corre y el re-montaje no repone la referencia.
+  useEffect(() => {
+    montado.current = true
+    return () => { montado.current = false }
+  }, [])
   const toast = useToast()
   const logout = useAuthStore((s) => s.logout)
   const navigate = useNavigate()
@@ -65,7 +69,7 @@ export default function ChangePasswordModal({
         <CampoModalCuenta figma={figma} etiqueta={t('profile.currentPassword')} type="password" value={actual}
           onChange={(e) => { setActual(e.target.value); setError('') }} required autoFocus autoComplete="current-password" />
         <CampoModalCuenta figma={figma} etiqueta={t('profile.newPassword')} type="password" value={nueva}
-          onChange={(e) => { setNueva(e.target.value); setError('') }} required minLength={8} autoComplete="new-password" />
+          onChange={(e) => { setNueva(e.target.value); setError('') }} required autoComplete="new-password" />
         <CampoModalCuenta figma={figma} etiqueta={t('profile.confirmPassword')} type="password" value={confirm}
           onChange={(e) => { setConfirm(e.target.value); setError('') }} required autoComplete="new-password" />
         <ErrorModalCuenta figma={figma} texto={error} />
