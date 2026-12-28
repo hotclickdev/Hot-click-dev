@@ -13,7 +13,8 @@ export default function RegisterPage() {
     modo, setModo, step, setStep, loading, error, setError,
     showCartRecovery, setShowCartRecovery, recoveryCart, addItem,
     correoRegistro, codigo, setCodigo, form, setForm,
-    turnstileToken, setTurnstileToken, turnstileRef,
+    turnstileToken, setTurnstileToken, turnstileRef, turnstileSiteKey,
+    cooldownReenvio,
     actualizarCampo, handleSubmit, handleVerify, handleReenviar,
   } = useRegisterFlow()
 
@@ -38,6 +39,11 @@ export default function RegisterPage() {
         onVerify={handleVerify}
         onReenviar={handleReenviar}
         onBack={() => { setStep('form'); setError('') }}
+        cooldownReenvio={cooldownReenvio}
+        turnstileSiteKey={turnstileSiteKey}
+        turnstileToken={turnstileToken}
+        setTurnstileToken={setTurnstileToken}
+        turnstileRef={turnstileRef}
         {...cartProps}
       />
     )
