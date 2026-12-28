@@ -9,15 +9,17 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.hotclick.service.telegram.TelegramPublicacion;
 import com.hotclick.service.telegram.TelegramTurno;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -120,32 +122,134 @@ public class TelegramClienteBotService {
     }
 
     /** Cómo se publica el texto: Markdown y vista previa de enlaces. */
-    private record Formato(boolean markdown, boolean sinVistaPrevia) {}
+    private record Formato(boolean markdown, boolean sinVistaPrevia) {
+        private Formato sinMarkdown() { return new Formato(false, sinVistaPrevia); }
+    }
+
+    private static final int MAX_TEXTO = 4096;
+
+    /** Qué pasó con el intento de reescribir el panel. */
+    private enum ResultadoEdicion {
+        /** Telegram aceptó la edición. */
+        EDITADA,
+        /** «message is not modified»: el panel ya muestra ese texto, no hace falta publicar otro. */
+        SIN_CAMBIOS,
+        /** Telegram rechazó la edición con 400: el mensaje viejo no cambió, se publica uno nuevo. */
+        RECHAZADA,
+        /** No hay panel que editar (sin turno o chat distinto). */
+        NO_APLICA
+    }
 
     private void enviar(Long chatId, String texto, List<List<Map<String, Object>>> inlineKeyboard, Formato formato) {
         if (!isConfigured() || chatId == null) return;
         try {
-            if (editarPanelSiCorresponde(chatId, texto, inlineKeyboard, formato)) return;
-            Long nuevo = publicarNuevo(chatId, texto, inlineKeyboard, formato);
-            recordarPanel(chatId, nuevo);
-            borrarEntradaDelTurno(chatId);
+            ResultadoEdicion edicion = editarPanelSiCorresponde(chatId, texto, inlineKeyboard, formato);
+            if (edicion == ResultadoEdicion.EDITADA || edicion == ResultadoEdicion.SIN_CAMBIOS) {
+                borrarEntradaDelTurno(chatId);
+                return;
+            }
+            // Panel rechazado o inexistente: el mensaje sale como texto nuevo (en partes si excede 4096).
+            publicarEnPartes(chatId, texto, inlineKeyboard, formato);
         } catch (Exception e) {
             log.error("[telegram-cliente] error enviando a chat {} — {}", TelegramTexto.chatEnmascarado(chatId), e.getClass().getSimpleName());
         }
     }
 
-    private boolean editarPanelSiCorresponde(Long chatId, String texto,
+    private ResultadoEdicion editarPanelSiCorresponde(Long chatId, String texto,
             List<List<Map<String, Object>>> teclado, Formato formato) {
         TelegramTurno turno = TelegramTurno.actual();
-        if (turno == null || !chatId.equals(turno.chatId())) return false;
-        boolean edito = TelegramPublicacion.editar(turno.panelId(), editar(chatId, turno.panelId(), texto, teclado, formato));
-        if (!edito) return false;
+        if (turno == null || !chatId.equals(turno.chatId())) return ResultadoEdicion.NO_APLICA;
+        if (texto == null || texto.length() > MAX_TEXTO) return ResultadoEdicion.RECHAZADA;
+        try {
+            if (editar(chatId, turno.panelId(), texto, teclado, formato)) return ResultadoEdicion.EDITADA;
+            return ResultadoEdicion.RECHAZADA;
+        } catch (HttpClientErrorException e) {
+            // 403, 429 u otro 4xx: no se repite el envío, el mensaje podría llegar dos veces.
+            if (e.getStatusCode() != HttpStatus.BAD_REQUEST) throw e;
+            String cuerpo = e.getResponseBodyAsString();
+            if (esSinCambios(cuerpo)) return ResultadoEdicion.SIN_CAMBIOS;
+            if (TelegramTexto.esErrorDeFormato(cuerpo) && formato.markdown()) {
+                log.warn("[telegram-cliente] Markdown rechazado al editar, se reintenta como texto plano");
+                try {
+                    if (editar(chatId, turno.panelId(), texto, teclado, formato.sinMarkdown())) {
+                        return ResultadoEdicion.EDITADA;
+                    }
+                } catch (HttpClientErrorException reintento) {
+                    if (reintento.getStatusCode() == HttpStatus.BAD_REQUEST
+                            && esSinCambios(reintento.getResponseBodyAsString())) {
+                        return ResultadoEdicion.SIN_CAMBIOS;
+                    }
+                    throw reintento;
+                }
+            }
+            return ResultadoEdicion.RECHAZADA;
+        }
+    }
+
+    private void publicarEnPartes(Long chatId, String texto, List<List<Map<String, Object>>> teclado, Formato formato) {
+        List<String> partes = partir(texto);
+        Long panel = null;
+        for (int i = 0; i < partes.size(); i++) {
+            // El teclado va solo en la última parte, que es la que queda como panel.
+            boolean ultima = i == partes.size() - 1;
+            panel = publicarNuevo(chatId, partes.get(i), ultima ? teclado : null, formato);
+        }
+        recordarPanel(chatId, panel);
         borrarEntradaDelTurno(chatId);
-        return true;
     }
 
     private Long publicarNuevo(Long chatId, String texto, List<List<Map<String, Object>>> teclado, Formato formato) {
-        return idDeRespuesta(post("sendMessage", cuerpo(chatId, texto, teclado, formato)));
+        try {
+            return idDeRespuesta(post("sendMessage", cuerpo(chatId, texto, teclado, formato)));
+        } catch (HttpClientErrorException e) {
+            if (e.getStatusCode() == HttpStatus.BAD_REQUEST
+                    && formato.markdown() && TelegramTexto.esErrorDeFormato(e.getResponseBodyAsString())) {
+                log.warn("[telegram-cliente] Markdown rechazado al publicar, se reenvía como texto plano");
+                return idDeRespuesta(post("sendMessage", cuerpo(chatId, texto, teclado, formato.sinMarkdown())));
+            }
+            throw e;
+        }
+    }
+
+    /** Telegram responde 400 «message is not modified» cuando el panel ya muestra ese texto. */
+    private static boolean esSinCambios(String cuerpoRespuesta) {
+        return cuerpoRespuesta != null && cuerpoRespuesta.contains("message is not modified");
+    }
+
+    /** Parte un texto largo en bloques de hasta 4096 caracteres, cortando en salto de línea o espacio y sin partir un emoji. */
+    private static List<String> partir(String texto) {
+        if (texto == null) return List.of("");
+        if (texto.length() <= MAX_TEXTO) return List.of(texto);
+        List<String> partes = new ArrayList<>();
+        int desde = 0;
+        while (desde < texto.length()) {
+            int hasta = Math.min(desde + MAX_TEXTO, texto.length());
+            if (hasta < texto.length()) {
+                while (hasta > desde + 1 && cortaEmoji(texto, hasta)) hasta--;
+                int corte = ultimoCorte(texto, desde, hasta);
+                if (corte > desde) hasta = corte;
+            }
+            partes.add(texto.substring(desde, hasta));
+            desde = hasta;
+        }
+        return partes;
+    }
+
+    /** ¿Cortar en {@code hasta} partiría un emoji (par suplente, ZWJ o selector de variación)? */
+    private static boolean cortaEmoji(String texto, int hasta) {
+        char antes = texto.charAt(hasta - 1);
+        char despues = texto.charAt(hasta);
+        return Character.isHighSurrogate(antes) || Character.isLowSurrogate(despues)
+                || antes == '\u200D' || antes == '\uFE0F' || despues == '\uFE0F';
+    }
+
+    /** Último salto de línea o espacio antes de {@code hasta}, para no cortar una palabra a la mitad. */
+    private static int ultimoCorte(String texto, int desde, int hasta) {
+        for (int i = hasta - 1; i > desde; i--) {
+            char c = texto.charAt(i);
+            if (c == '\n' || c == ' ') return i + 1;
+        }
+        return -1;
     }
 
     private boolean editar(Long chatId, Long messageId, String texto,
