@@ -10,12 +10,14 @@ import com.hotclick.exception.TenantAccessDeniedException;
 import com.hotclick.exception.TenantNotFoundException;
 import com.hotclick.controller.spa.SpaIndexHtml;
 import com.hotclick.security.config.SpaVisitanteFallback;
+import com.hotclick.service.telegram.TelegramTexto;
 import io.sentry.Sentry;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -31,6 +33,7 @@ import org.springframework.web.method.annotation.HandlerMethodValidationExceptio
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
+import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -280,7 +283,7 @@ public class GlobalExceptionHandler {
         if (ex.getCause() == null) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(ex)));
         }
-        log.error("Unhandled state [{}]: {}", ex.getClass().getSimpleName(), ex.getMessage(), ex);
+        registrarNoManejada("Unhandled state", ex);
         Sentry.captureException(ex);
         return ResponseEntity.internalServerError()
                 .body(ResponseDTO.error("Error interno del servidor"));
@@ -356,10 +359,29 @@ public class GlobalExceptionHandler {
     /** Captura cualquier excepción no manejada explícitamente arriba */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ResponseDTO> handleGeneral(Exception ex) {
-        log.error("Unhandled exception [{}]: {}", ex.getClass().getSimpleName(), ex.getMessage(), ex);
+        registrarNoManejada("Unhandled exception", ex);
         Sentry.captureException(ex);
         return ResponseEntity.internalServerError()
                 .body(ResponseDTO.error("Error interno del servidor"));
+    }
+
+    /** Los errores de base traen datos de la fila en el mensaje: de esos solo se registran las clases y el stack. */
+    private static void registrarNoManejada(String titulo, Exception ex) {
+        String clase = ex.getClass().getSimpleName();
+        if (vieneDeLaBase(ex)) {
+            log.error("{} [{}]", titulo, clase, TelegramTexto.paraLog(ex));
+        } else {
+            log.error("{} [{}]: {}", titulo, clase, ex.getMessage(), ex);
+        }
+    }
+
+    private static boolean vieneDeLaBase(Throwable ex) {
+        Throwable t = ex;
+        for (int i = 0; i < 50 && t != null; i++) {
+            if (t instanceof DataAccessException || t instanceof SQLException) return true;
+            t = t.getCause();
+        }
+        return false;
     }
 
     /** «No value present» de Optional y textos técnicos no se muestran tal cual. */
