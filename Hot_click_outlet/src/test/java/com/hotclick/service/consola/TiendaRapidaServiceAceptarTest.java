@@ -35,7 +35,7 @@ import static org.mockito.Mockito.when;
 @DisplayName("TiendaRapidaService.aceptar: validaciones del enlace de asignación")
 class TiendaRapidaServiceAceptarTest {
 
-    private static final String TOKEN = "tiendaRapidaTokenDePrueba1234567890";
+    private static final String TOKEN = "t".repeat(32);
 
     @Mock private TiendaRapidaRepository rapidas;
     @Mock private EmpresaRepository empresas;
