@@ -54,7 +54,7 @@ describe('avisos cuando algo falla', () => {
   it('la nota del negocio avisa si no se pudo guardar y si no se pudieron leer', () => {
     expect(nota).toContain('No se pudo guardar la nota.')
     expect(nota).toContain('No se pudieron leer las notas.')
-    expect(nota).toContain('role="status"')
+    expect(nota).toContain('<output')
     expect(nota).toContain('role="alert"')
   })
 

@@ -212,11 +212,11 @@ function Borrador({ titulo, detalle, persona, negocio, telefono, enProceso, empr
       <p className="mt-1 text-sm text-hc-n-600">{detalle}</p>
       {negocio && <p className="mt-3 text-sm font-semibold">{persona} · {negocio}</p>}
       <label className="mt-3 block text-xs font-semibold text-hc-n-600">
-        Teléfono
+        Teléfono{' '}
         <input value={numero} onChange={(e) => { setNumero(e.target.value); setAviso('') }} inputMode="tel" className="mt-1 h-12 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-hc-n-900 focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)] text-base sm:text-sm" />
       </label>
       <label className="mt-2 block text-xs font-semibold text-hc-n-600">
-        Mensaje
+        Mensaje{' '}
         <textarea value={mensaje} onChange={(e) => setMensaje(e.target.value)} className="mt-1 min-h-24 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-hc-n-900 focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)] py-2 text-base sm:text-sm" />
       </label>
       {aviso && <p role="alert" className="mt-2 text-sm text-hc-primary-text">{aviso}</p>}
@@ -262,7 +262,7 @@ function AlguienNuevo() {
       <Campo etiqueta="Negocio" valor={negocio} onChange={(valor) => cambiar('negocio', valor)} />
       <Campo etiqueta="Teléfono" valor={telefono} onChange={(valor) => { setTelefono(valor); setAviso('') }} />
       <label className="mt-2 block text-xs font-semibold text-hc-n-600">
-        Mensaje
+        Mensaje{' '}
         <textarea value={mensaje} onChange={(e) => setMensaje(e.target.value)} className="mt-1 min-h-20 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-hc-n-900 focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)] py-2 text-base sm:text-sm" />
       </label>
       {aviso && <p role="alert" className="mt-2 text-sm text-hc-primary-text">{aviso}</p>}

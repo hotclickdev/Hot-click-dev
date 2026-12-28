@@ -122,7 +122,7 @@ export function NotaNegocio({ empresaId, negocio, filas, onGuardada }: {
           Agregar un detalle
         </button>
       )}
-      {aviso && <p role="status" className="mt-2 text-sm font-semibold">{aviso}</p>}
+      {aviso && <output className="mt-2 block text-sm font-semibold">{aviso}</output>}
       {error && <p role="alert" className="mt-2 text-sm font-semibold text-hc-primary-text">{error}</p>}
       {errorLectura && <p role="alert" className="mt-2 text-sm font-semibold text-hc-primary-text">No se pudieron leer las notas.</p>}
       <ListaNotas filas={lista} />
