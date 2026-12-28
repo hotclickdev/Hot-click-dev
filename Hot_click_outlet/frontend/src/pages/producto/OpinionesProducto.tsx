@@ -93,14 +93,14 @@ export default function OpinionesProducto({ productoId, conBarras = false }: { p
         </div>
       )}
       {vista === 'cargando' && (
-        <div role="status" aria-busy="true" className="flex items-center gap-3 rounded-[12px] bg-hc-n-50 px-[14px] py-3 lg:rounded-[14px] lg:border lg:border-hc-n-200 lg:bg-hc-n-0 lg:px-[18px] lg:py-4">
+        <output aria-busy="true" className="flex items-center gap-3 rounded-[12px] bg-hc-n-50 px-[14px] py-3 lg:rounded-[14px] lg:border lg:border-hc-n-200 lg:bg-hc-n-0 lg:px-[18px] lg:py-4">
           <IconoFigma src={ICONOS_PRODUCTO.opiniones} size={22} className="text-[color:var(--hc-n-400)]" />
           <span className="sr-only">{t('product.opinionesTitulo')}</span>
           <div aria-hidden="true" className="flex min-w-0 flex-1 flex-col gap-px">
             <div className="h-[18px] w-2/3 animate-pulse rounded-full bg-hc-n-100 lg:h-[20px]" />
             <div className="h-4 w-1/2 animate-pulse rounded-full bg-hc-n-100 lg:h-[17px]" />
           </div>
-        </div>
+        </output>
       )}
       {vista === 'error' && (
         <div className="flex items-center gap-3 rounded-[12px] bg-hc-n-50 px-[14px] py-3 lg:rounded-[14px] lg:border lg:border-hc-n-200 lg:bg-hc-n-0 lg:px-[18px] lg:py-4">

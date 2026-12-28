@@ -85,10 +85,10 @@ describe('opiniones de la ficha · qué se muestra (QA C-26 de «Mis pedidos»)'
 })
 
 describe('opiniones de la ficha · componente', () => {
-  it('mientras carga muestra un espacio con role="status" y no dice que no hay opiniones', () => {
+  it('mientras carga muestra un espacio con <output> y no dice que no hay opiniones', () => {
     getResenas.mockReturnValue(new Promise(() => {}))
     const html = renderToStaticMarkup(createElement(OpinionesProducto, { productoId: 7 }))
-    expect(html).toContain('role="status"')
+    expect(html).toContain('<output')
     expect(html).toContain('aria-busy="true"')
     expect(html).not.toContain(i18n.t('product.opinionesVacioTitulo'))
   })
@@ -96,7 +96,7 @@ describe('opiniones de la ficha · componente', () => {
   it('sin productoId no se muestra el error de conexión', () => {
     const html = renderToStaticMarkup(createElement(OpinionesProducto, { productoId: undefined }))
     expect(html).not.toContain(i18n.t('comprador.seguimiento.errorTexto'))
-    expect(html).not.toContain('role="status"')
+    expect(html).not.toContain('<output')
   })
 
   it('el fallo de red muestra el aviso con «Reintentar» de 44 px y al tocarlo vuelve a pedir', async () => {
