@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 import java.security.SecureRandom;
 import java.util.HexFormat;
+import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * ESC-2 / MAN-4: la venta POS sin cliente se asigna al «Cliente Mostrador» (id 999 sembrado por V25).
@@ -24,6 +25,8 @@ public class ClienteMostradorResolver {
 
     private final UsuarioRepository usuarioRepository;
     private final org.springframework.transaction.support.TransactionTemplate nuevaTx;
+    /** Candado explícito: esperar la BD no retiene el hilo portador (hilos virtuales). */
+    private final ReentrantLock creacionLock = new ReentrantLock();
 
     public ClienteMostradorResolver(UsuarioRepository usuarioRepository,
                                     org.springframework.transaction.PlatformTransactionManager txManager) {
@@ -44,16 +47,22 @@ public class ClienteMostradorResolver {
     /**
      * Idempotente: el correo es único. La creación va en su propia transacción (no ensucia la de la venta);
      * si otra caja la creó a la vez, el insert choca con la unicidad y se relee la fila existente.
+     * Segunda comprobación dentro del candado para no crear dos veces el Cliente Mostrador.
      */
-    private synchronized Usuario crearIdempotente() {
-        java.util.Optional<Usuario> ya = buscar();
-        if (ya.isPresent()) return ya.get();
+    private Usuario crearIdempotente() {
+        creacionLock.lock();
         try {
-            Long id = nuevaTx.execute(st -> crear().getId());
-            return usuarioRepository.findById(id).orElseThrow();
-        } catch (org.springframework.dao.DataIntegrityViolationException e) {
-            log.info("[POS] Cliente Mostrador creado en paralelo; se reutiliza");
-            return usuarioRepository.findByCorreo(CORREO_MOSTRADOR).orElseThrow(() -> e);
+            java.util.Optional<Usuario> ya = buscar();
+            if (ya.isPresent()) return ya.get();
+            try {
+                Long id = nuevaTx.execute(st -> crear().getId());
+                return usuarioRepository.findById(id).orElseThrow();
+            } catch (org.springframework.dao.DataIntegrityViolationException e) {
+                log.info("[POS] Cliente Mostrador creado en paralelo; se reutiliza");
+                return usuarioRepository.findByCorreo(CORREO_MOSTRADOR).orElseThrow(() -> e);
+            }
+        } finally {
+            creacionLock.unlock();
         }
     }
 
