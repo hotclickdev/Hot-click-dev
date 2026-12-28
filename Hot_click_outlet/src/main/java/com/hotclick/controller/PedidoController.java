@@ -26,6 +26,8 @@ import com.hotclick.service.pedido.PedidoManualFactory;
 import com.hotclick.service.pedido.PedidoPagoManualService;
 import com.hotclick.utils.Constants;
 import com.hotclick.utils.InputSanitizer;
+
+import static com.hotclick.service.pedido.PedidoManualFactory.MSG_CLIENTE;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -162,7 +164,7 @@ public class PedidoController {
         // tenant-global-ok: empresaId null solo ADMIN de plataforma
         Optional<Usuario> cliente = usuarioRepository.findById(ref.id())
             .filter(u -> empresaId == null || usuarioRepository.esClienteDeEmpresa(u.getId(), empresaId));
-        return cliente.orElseThrow(() -> new RecursoNoEncontradoException(PedidoManualFactory.MSG_CLIENTE));
+        return cliente.orElseThrow(() -> new RecursoNoEncontradoException(MSG_CLIENTE));
     }
 
     private Bodega bodegaDelNegocio(CrearPedidoRequest.Referencia ref, Long empresaId) {
