@@ -1,4 +1,5 @@
 import { useId, useRef, useState, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { productService } from '@/services/productService'
 import { useFocusTrap } from '@/hooks/useFocusTrap'
 import CloseIcon from '@/components/ui/CloseIcon'
@@ -49,6 +50,7 @@ export default function KardexDrawer({ producto, onClose }: {
   const [loading, setLoading]         = useState(true)
   const [error, setError]             = useState(false)
   const [intento, setIntento]         = useState(0)
+  const { t } = useTranslation()
   const tituloId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
 
@@ -127,18 +129,18 @@ export default function KardexDrawer({ producto, onClose }: {
                 <div className="flex justify-center py-16" role="status">
                   <div className="w-8 h-8 border-2 rounded-full animate-spin"
                     style={{ borderColor: 'var(--hc-accent)', borderTopColor: 'transparent' }}/>
-                  <span className="sr-only">Cargando…</span>
+                  <span className="sr-only">{t('pos.kardex.cargando')}</span>
                 </div>
               )
             }
             if (error) {
               return (
                 <div className="text-center py-16" role="alert">
-                  <p className="text-sm" style={{ color: 'var(--hc-text)' }}>No se pudo cargar el historial</p>
+                  <p className="text-sm" style={{ color: 'var(--hc-text)' }}>{t('pos.kardex.errorCargar')}</p>
                   <button type="button" onClick={() => setIntento(n => n + 1)}
                     className="mt-4 min-h-[44px] px-5 rounded-lg text-sm font-semibold hover:opacity-80"
                     style={{ backgroundColor: 'var(--hc-surface-2)', color: 'var(--hc-text)', border: '1px solid var(--hc-border)' }}>
-                    Reintentar
+                    {t('pos.kardex.reintentar')}
                   </button>
                 </div>
               )

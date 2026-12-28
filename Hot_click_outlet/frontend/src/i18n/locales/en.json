@@ -4376,6 +4376,11 @@
       "pagoTitulo": "How do you pay?",
       "pagoDesc": "When you are done, ask for the bill: you pay at the register with SINPE Móvil, card, or cash where the business accepts it.",
       "agregarMas": "Add something else"
+    },
+    "kardex": {
+      "cargando": "Loading…",
+      "errorCargar": "Could not load the history",
+      "reintentar": "Try again"
     }
   },
   "hero": {

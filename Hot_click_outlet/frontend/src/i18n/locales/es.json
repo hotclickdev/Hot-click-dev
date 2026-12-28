@@ -4376,6 +4376,11 @@
       "pagoTitulo": "¿Cómo pagás?",
       "pagoDesc": "Cuando termines, pedí la cuenta: te cobran en caja con SINPE Móvil, tarjeta o efectivo donde el negocio lo acepte.",
       "agregarMas": "Agregar algo más"
+    },
+    "kardex": {
+      "cargando": "Cargando…",
+      "errorCargar": "No se pudo cargar el historial",
+      "reintentar": "Reintentar"
     }
   },
   "hero": {
