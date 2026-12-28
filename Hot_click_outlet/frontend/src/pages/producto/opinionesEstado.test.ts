@@ -11,32 +11,34 @@ import { vistaOpiniones, type CargaOpiniones } from './opinionesEstado'
  * `pasoSiguientePedido.test.ts`).
  */
 const hooks = vi.hoisted(() => {
-  const celdas: unknown[] = []
-  const limpiezas = new Map<number, () => void>()
-  let i = 0
+  type Slot = { listo: boolean; valor?: unknown; deps?: readonly unknown[]; limpiar?: () => void }
+  let slots: Slot[] = []
+  let cursor = 0
+  const actual = (): Slot => (slots[cursor] ??= { listo: false })
   return {
-    reiniciar() { celdas.length = 0; limpiezas.clear(); i = 0 },
-    nuevoPintado() { i = 0 },
-    desmontar() { for (const limpiar of limpiezas.values()) limpiar(); limpiezas.clear() },
-    useState(inicial: unknown) {
-      const n = i++
-      if (!(n in celdas)) celdas[n] = typeof inicial === 'function' ? (inicial as () => unknown)() : inicial
-      return [celdas[n], (valor: unknown) => { celdas[n] = typeof valor === 'function' ? (valor as (anterior: unknown) => unknown)(celdas[n]) : valor }]
-    },
-    useRef(inicial: unknown) {
-      const n = i++
-      if (!(n in celdas)) celdas[n] = { current: inicial }
-      return celdas[n]
+    reiniciar() { slots = []; cursor = 0 },
+    nuevoPintado() { cursor = 0 },
+    desmontar() { for (const s of slots) s.limpiar?.(); slots = [] },
+    useState<T>(inicial: T | (() => T)) {
+      const slot = actual()
+      cursor++
+      if (!slot.listo) {
+        slot.listo = true
+        slot.valor = typeof inicial === 'function' ? (inicial as () => T)() : inicial
+      }
+      const escribir = (v: T | ((prev: T) => T)) => {
+        slot.valor = typeof v === 'function' ? (v as (prev: T) => T)(slot.valor as T) : v
+      }
+      return [slot.valor as T, escribir] as const
     },
     useEffect(efecto: () => (() => void) | void, deps: readonly unknown[]) {
-      const n = i++
-      const previas = celdas[n] as readonly unknown[] | undefined
-      if (previas?.every((d, k) => Object.is(d, deps[k]))) return
-      limpiezas.get(n)?.()
-      limpiezas.delete(n)
-      celdas[n] = deps
-      const limpiar = efecto()
-      if (limpiar) limpiezas.set(n, limpiar)
+      const slot = actual()
+      cursor++
+      const iguales = slot.deps?.length === deps.length && slot.deps.every((v, k) => Object.is(v, deps[k]))
+      if (iguales) return
+      slot.limpiar?.()
+      slot.deps = [...deps]
+      slot.limpiar = efecto() ?? undefined
     },
   }
 })
@@ -48,7 +50,6 @@ const i18nReal = vi.hoisted(() => ({ t: ((clave: string) => clave) as PuenteT['t
 vi.mock('react', async (original) => ({
   ...(await original<typeof import('react')>()),
   useState: hooks.useState,
-  useRef: hooks.useRef,
   useEffect: hooks.useEffect,
 }))
 vi.mock('react-i18next', () => ({
