@@ -46,7 +46,7 @@ class AiCopilotReporteQueries {
                 vacioTop = "Sin ventas en 30 días.\n";
             }
         }
-        String filtroFecha = "hoy".equals(etiqueta) ? "DATE(fecha_pedido) = ?" : "fecha_pedido >= ?";
+        String filtroFecha = "fecha_pedido >= ?";
         Map<String, Object> kpis = jdbc.queryForMap(
             "SELECT COUNT(*) as pedidos, COALESCE(SUM(total_pedido),0) as ingresos "
                 + "FROM hot_click_pedido_tb WHERE fk_id_empresa = ? AND " + filtroFecha

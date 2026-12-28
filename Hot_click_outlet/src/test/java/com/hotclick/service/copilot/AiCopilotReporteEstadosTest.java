@@ -110,16 +110,18 @@ class AiCopilotReporteEstadosTest {
     }
 
     @Test
-    @DisplayName("«hoy» va desde el inicio del día en Costa Rica: una venta EN_PREPARACION de las 19:00 cuenta")
+    @DisplayName("«hoy» va desde el inicio del día en Costa Rica, con el mismo rango por fecha en ambas consultas")
     void hoyUsaInicioDelDiaDeCostaRica() throws Exception {
         ReporteConEspia r = generar(7L, "hoy", List.of());
         LocalDateTime inicioEsperado = LocalDate.now(Constants.ZONA_CR).atStartOfDay();
         assertThat(r.jdbc().argsKpis[1]).isEqualTo(inicioEsperado);
         assertThat(r.jdbc().argsTop[1]).isEqualTo(inicioEsperado);
-        assertThat(r.jdbc().sqlKpis).contains("DATE(fecha_pedido) = ?").doesNotContain("CURRENT_DATE");
-        assertThat(r.jdbc().sqlTop).contains("ped.fecha_pedido >= ?").doesNotContain("NOW()");
-        LocalDateTime ventaNocturna = LocalDateTime.now(Constants.ZONA_CR).toLocalDate().atTime(19, 0);
-        assertThat(ventaNocturna).isAfter(inicioEsperado);
+        // Ambas consultas usan el mismo predicado por rango (aprovecha el índice de fecha_pedido),
+        // sin DATE() ni NOW()/CURRENT_DATE.
+        assertThat(r.jdbc().sqlKpis).contains("fecha_pedido >= ?")
+            .doesNotContain("DATE(").doesNotContain("CURRENT_DATE");
+        assertThat(r.jdbc().sqlTop).contains("ped.fecha_pedido >= ?")
+            .doesNotContain("NOW()").doesNotContain("DATE(");
         assertThat(r.reporte()).contains("Reporte hoy").contains("Sin ventas hoy.");
     }
 
