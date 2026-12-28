@@ -5,8 +5,8 @@ import QrPagina from '@/features/qr-negocio/QrPagina'
 import { formatPrice } from '@/utils/format'
 import CobroQrParada from '@/features/repartidor/CobroQrParada'
 import {
-  MOTIVO_MAX, estadoCobroQr, fechaRuta, leerColones, ordenarParadas, repartidorService, urlMapaDireccion, urlWhatsapp,
-  type Parada, type RutaPublica,
+  MOTIVO_MAX, estadoCobroQr, estadoHttp, fechaRuta, leerColones, ordenarParadas, repartidorService, urlMapaDireccion, urlWhatsapp,
+  type Parada, type ResultadoParada, type RutaPublica,
 } from '@/features/repartidor/rutasReparto'
 
 const BOTON = 'inline-flex min-h-11 flex-1 items-center justify-center rounded-[12px] px-3 text-sm font-semibold'
@@ -22,29 +22,52 @@ export default function RepartidorPage() {
   const { token = '' } = useParams()
   const { t, i18n } = useTranslation()
   const [ruta, setRuta] = useState<RutaPublica | null>(null)
-  const [estado, setEstado] = useState<'carga' | 'listo' | 'invalido'>('carga')
+  const [invalido, setInvalido] = useState(false)
+  const [sinSenal, setSinSenal] = useState(false)
+  const [reintentando, setReintentando] = useState(false)
 
-  const cargar = useCallback(() => {
-    repartidorService.ver(token)
-      .then((r) => { setRuta(r); setEstado('listo') })
-      .catch(() => setEstado('invalido'))
-  }, [token])
+  // US-05: solo el 404 del servidor dice que el enlace no sirve. Con mala señal la ruta se queda en pantalla.
+  const cargar = useCallback(() => repartidorService.ver(token)
+    .then((r) => { setRuta(r); setInvalido(false); setSinSenal(false) })
+    .catch((e: unknown) => {
+      if (estadoHttp(e) === 404) setInvalido(true)
+      else setSinSenal(true)
+    }), [token])
 
-  useEffect(() => { cargar() }, [cargar])
+  useEffect(() => { void cargar() }, [cargar])
+
+  function reintentar() {
+    setReintentando(true)
+    void cargar().finally(() => setReintentando(false))
+  }
+
+  // Lo que el servidor ya guardó se ve de una vez, aunque después no haya señal para releer la ruta.
+  function guardada(pedidoId: number, resultado: ResultadoParada) {
+    setRuta((r) => r && { ...r, paradas: r.paradas.map((p) => (p.pedidoId === pedidoId ? { ...p, resultado } : p)) })
+    void cargar()
+  }
 
   return (
     <QrPagina>
       <div className="flex flex-col gap-3 p-4">
         <h1 className="font-display text-[20px] font-bold text-hc-n-900">{t('repartidorRuta.titulo')}</h1>
-        {estado === 'carga' && <p className="text-sm text-hc-n-600">{t('repartidorRuta.cargando')}</p>}
-        {estado === 'invalido' && <p className="rounded-[14px] bg-hc-n-0 p-4 text-sm text-hc-n-900">{t('repartidorRuta.invalido')}</p>}
-        {estado === 'listo' && ruta && (
+        {!ruta && !invalido && !sinSenal && <p className="text-sm text-hc-n-600">{t('repartidorRuta.cargando')}</p>}
+        {invalido && <p className="rounded-[14px] bg-hc-n-0 p-4 text-sm text-hc-n-900">{t('repartidorRuta.invalido')}</p>}
+        {sinSenal && !invalido && (
+          <div role="status" className="flex flex-col gap-2 rounded-[14px] bg-hc-warning-bg p-4 text-sm text-hc-n-900">
+            <p className="font-semibold">{t(ruta ? 'repartidorRuta.sinSenal' : 'repartidorRuta.sinSenalSinRuta')}</p>
+            <button type="button" className={BOTON_SECUNDARIO} disabled={reintentando} onClick={reintentar}>
+              {reintentando ? t('repartidorRuta.cargando') : t('repartidorRuta.reintentar')}
+            </button>
+          </div>
+        )}
+        {ruta && !invalido && (
           <>
             <p className="text-sm text-hc-n-600">{t('repartidorRuta.resumen', { nombre: ruta.repartidor, fecha: fechaRuta(ruta.fecha, i18n.language), count: ruta.paradas.length })}</p>
             {ruta.paradas.length === 0 && <p className="text-sm">{t('repartidorRuta.sinParadas')}</p>}
             <ol className="flex flex-col gap-3">
               {ordenarParadas(ruta.paradas).map((p) => (
-                <ParadaTarjeta key={p.pedidoId} token={token} parada={p} alCambiar={cargar} />
+                <ParadaTarjeta key={p.pedidoId} token={token} parada={p} alCambiar={cargar} alGuardar={(r) => guardada(p.pedidoId, r)} />
               ))}
             </ol>
           </>
@@ -54,7 +77,12 @@ export default function RepartidorPage() {
   )
 }
 
-function ParadaTarjeta({ token, parada, alCambiar }: Readonly<{ token: string; parada: Parada; alCambiar: () => void }>) {
+function ParadaTarjeta({ token, parada, alCambiar, alGuardar }: Readonly<{
+  token: string
+  parada: Parada
+  alCambiar: () => void
+  alGuardar: (resultado: ResultadoParada) => void
+}>) {
   const { t } = useTranslation()
   const [modo, setModo] = useState<'nada' | 'entregar' | 'fallo'>('nada')
   const [valor, setValor] = useState('')
@@ -89,7 +117,7 @@ function ParadaTarjeta({ token, parada, alCambiar }: Readonly<{ token: string; p
       await peticion
       setModo('nada')
       setValor('')
-      alCambiar()
+      alGuardar(modo === 'entregar' ? 'ENTREGADO' : 'NO_ENTREGADO')
     } catch {
       setError(t('repartidorRuta.errorGuardar'))
     } finally {

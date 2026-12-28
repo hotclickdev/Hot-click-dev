@@ -9,6 +9,7 @@ import { usePedidosEmprendedor } from '@/prototipo/emprendedor/hooks/usePedidosE
 import { cancelarPedidoVendedorApi, confirmarPagoVendedorApi, despacharPaqueteApi, marcarPedidoEntregadoApi } from './pedidosVendedorApi'
 import { entregaEnTienda, mensajeErrorDespacho, puedeCancelar, puedeDespachar, puedeMarcarEntregado } from './estadoPedidoVendedor'
 import MarcarEntregadoNegocio from './MarcarEntregadoNegocio'
+import ConfirmarAccionPedido from './ConfirmarAccionPedido'
 import { estiloEstadoPedido } from './pedidosListaHelpers'
 import { fechaHoraPedido } from './fechaPedidoVendedor'
 import CampoGuiaCorreos from './CampoGuiaCorreos'
@@ -132,6 +133,7 @@ export default function PedidoDetallePage() {
           />
         ) : (
           <DetallePedidoContenido
+            key={pedido.id}
             pedido={pedido}
             plan={plan}
             ruta={ruta}
@@ -213,6 +215,8 @@ export function DetallePedidoContenido({
   const { t } = useTranslation()
   const entregar = entregaEnTienda(pedido.estado, pedido)
   const pasos = entregasPasosActivo()
+  const [porConfirmar, setPorConfirmar] = useState<'pago' | 'cancelar' | 'entrega' | null>(null)
+  const volver = () => setPorConfirmar(null)
   return (
     <>
       {plan.id === 'negocioPlus' ? (
@@ -252,14 +256,28 @@ export function DetallePedidoContenido({
         {puedeCancelar(pedido.estado) ? (
           <div className="mt-6 flex flex-col gap-2">
             {errorMarca ? <p role="alert" className="text-sm text-hc-danger">{errorMarca}</p> : null}
-            {pedido.confirmaPago ? (
-              <CtaEnvio variante="primario" disabled={marcando} onClick={onConfirmarPago}>
-                {marcando ? 'Guardando…' : 'Confirmar pago recibido'}
-              </CtaEnvio>
-            ) : null}
-            <CtaEnvio variante="texto" disabled={marcando} onClick={onCancelar}>
-              Cancelar pedido
-            </CtaEnvio>
+            {porConfirmar === 'pago' || porConfirmar === 'cancelar' ? (
+              <ConfirmarAccionPedido
+                accion={porConfirmar}
+                monto={pedido.total}
+                ocupado={marcando}
+                onConfirmar={porConfirmar === 'pago' ? onConfirmarPago : onCancelar}
+                onVolver={volver}
+              />
+            ) : (
+              <>
+                {pedido.confirmaPago ? (
+                  <CtaEnvio variante="primario" onClick={() => setPorConfirmar('pago')}>
+                    Confirmar pago recibido
+                  </CtaEnvio>
+                ) : null}
+                <div className="mt-3 border-t border-hc-border pt-3">
+                  <CtaEnvio variante="texto" onClick={() => setPorConfirmar('cancelar')}>
+                    Cancelar pedido
+                  </CtaEnvio>
+                </div>
+              </>
+            )}
           </div>
         ) : null}
         {pasos ? (
@@ -275,9 +293,19 @@ export function DetallePedidoContenido({
         {pasos ? null : entregar ? (
           <div className="mt-6">
             {errorMarca ? <p role="alert" className="mb-3 text-sm text-hc-danger">{errorMarca}</p> : null}
-            <CtaEnvio variante="primario" disabled={marcando} onClick={onEntregar}>
-              {marcando ? 'Guardando…' : t('retiroTienda.recibidoPorCliente')}
-            </CtaEnvio>
+            {porConfirmar === 'entrega' ? (
+              <ConfirmarAccionPedido
+                accion={pedido.pagaAlRetirar ? 'cobro' : 'entrega'}
+                monto={pedido.total}
+                ocupado={marcando}
+                onConfirmar={onEntregar}
+                onVolver={volver}
+              />
+            ) : (
+              <CtaEnvio variante="primario" onClick={() => setPorConfirmar('entrega')}>
+                {t('retiroTienda.recibidoPorCliente')}
+              </CtaEnvio>
+            )}
           </div>
         ) : null}
         {!pasos && puedeDespachar(pedido.estado) && !entregar ? (

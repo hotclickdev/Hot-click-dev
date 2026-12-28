@@ -3990,6 +3990,7 @@
       "limpiar": "Limpar",
       "limpiarFactura": "Limpar fatura",
       "facturaAria": "Fatura",
+      "quitarProducto": "Remover {{nombre}}",
       "vacio": "Toque em um produto para adicioná-lo à fatura",
       "descuentoColon": "Desconto ₡",
       "descuentoTope": "O desconto não pode passar do subtotal (₡{{max}}). Deixamos nesse máximo.",
@@ -5178,7 +5179,16 @@
     "error": "Não foi possível marcar o pedido como enviado.",
     "titulo": "Enviar pedido",
     "tituloPedido": "Pedido",
-    "cargando": "Carregando pedido…"
+    "cargando": "Carregando pedido…",
+    "confirmar": {
+      "pago": "Você já recebeu {{monto}} deste pedido? Confira sua conta antes de confirmar: não dá para desfazer.",
+      "pagoSi": "Sim, o pagamento chegou",
+      "cancelar": "Cancelar este pedido de {{monto}}? Se o cliente já pagou, não cancele. Não dá para desfazer.",
+      "cancelarSi": "Sim, cancelar o pedido",
+      "cobro": "Você já cobrou {{monto}} em dinheiro e entregou o pedido? Não dá para desfazer.",
+      "cobroSi": "Sim, cobrei e entreguei",
+      "volver": "Não, voltar"
+    }
   },
   "cuenta": {
     "hola": "Olá, {{nombre}}",
@@ -6370,7 +6380,10 @@
     "cancelar": "Cancelar",
     "errorEfectivo": "Digite o dinheiro recebido em colones, sem decimais.",
     "errorMotivo": "Digite o motivo.",
-    "errorGuardar": "Não foi possível salvar. Verifique a conexão e tente de novo."
+    "errorGuardar": "Não foi possível salvar. Verifique a conexão e tente de novo.",
+    "sinSenal": "Sem conexão. Mostramos o que carregou por último.",
+    "sinSenalSinRuta": "Sem conexão. Não conseguimos carregar sua rota.",
+    "reintentar": "Tentar novamente"
   },
   "rutasRepartoAdmin": {
     "titulo": "Rotas de entrega",

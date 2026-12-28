@@ -3990,6 +3990,7 @@
       "limpiar": "Clear",
       "limpiarFactura": "Clear ticket",
       "facturaAria": "Ticket",
+      "quitarProducto": "Remove {{nombre}}",
       "vacio": "Tap a product to add it to the ticket",
       "descuentoColon": "Discount ₡",
       "descuentoTope": "The discount can't exceed the subtotal (₡{{max}}). We capped it at that amount.",
@@ -5178,7 +5179,16 @@
     "error": "The order could not be marked as shipped.",
     "titulo": "Send order",
     "tituloPedido": "Order",
-    "cargando": "Loading order…"
+    "cargando": "Loading order…",
+    "confirmar": {
+      "pago": "Did you already receive {{monto}} for this order? Check your account before confirming: this can't be undone.",
+      "pagoSi": "Yes, the payment arrived",
+      "cancelar": "Cancel this {{monto}} order? If the customer already paid you, don't cancel it. This can't be undone.",
+      "cancelarSi": "Yes, cancel the order",
+      "cobro": "Did you collect {{monto}} in cash and hand over the order? This can't be undone.",
+      "cobroSi": "Yes, collected and delivered",
+      "volver": "No, go back"
+    }
   },
   "cuenta": {
     "hola": "Hi, {{nombre}}",
@@ -6370,7 +6380,10 @@
     "cancelar": "Cancel",
     "errorEfectivo": "Enter the cash received in colones, without decimals.",
     "errorMotivo": "Enter the reason.",
-    "errorGuardar": "It could not be saved. Check your connection and try again."
+    "errorGuardar": "It could not be saved. Check your connection and try again.",
+    "sinSenal": "No connection. Showing what loaded last.",
+    "sinSenalSinRuta": "No connection. We couldn't load your route.",
+    "reintentar": "Retry"
   },
   "rutasRepartoAdmin": {
     "titulo": "Delivery routes",

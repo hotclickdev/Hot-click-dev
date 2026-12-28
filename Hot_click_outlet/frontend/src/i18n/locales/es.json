@@ -3990,6 +3990,7 @@
       "limpiar": "Limpiar",
       "limpiarFactura": "Limpiar factura",
       "facturaAria": "Factura",
+      "quitarProducto": "Quitar {{nombre}}",
       "vacio": "Tocá un producto para agregarlo a la factura",
       "descuentoColon": "Descuento ₡",
       "descuentoTope": "El descuento no puede pasar del subtotal (₡{{max}}). Lo dejamos en ese máximo.",
@@ -5178,7 +5179,16 @@
     "error": "No se pudo marcar el pedido como enviado.",
     "titulo": "Enviar pedido",
     "tituloPedido": "Pedido",
-    "cargando": "Cargando pedido…"
+    "cargando": "Cargando pedido…",
+    "confirmar": {
+      "pago": "¿Ya te llegaron {{monto}} de este pedido? Revisá tu cuenta antes de confirmar: no se puede deshacer.",
+      "pagoSi": "Sí, ya llegó el pago",
+      "cancelar": "¿Cancelar este pedido de {{monto}}? Si el cliente ya te pagó, no lo cancelés. No se puede deshacer.",
+      "cancelarSi": "Sí, cancelar el pedido",
+      "cobro": "¿Ya cobraste {{monto}} en efectivo y entregaste el pedido? No se puede deshacer.",
+      "cobroSi": "Sí, cobré y entregué",
+      "volver": "No, volver"
+    }
   },
   "cuenta": {
     "hola": "Hola, {{nombre}}",
@@ -6370,7 +6380,10 @@
     "cancelar": "Cancelar",
     "errorEfectivo": "Escribí el efectivo recibido en colones, sin decimales.",
     "errorMotivo": "Escribí el motivo.",
-    "errorGuardar": "No se pudo guardar. Revisá la conexión e intentá de nuevo."
+    "errorGuardar": "No se pudo guardar. Revisá la conexión e intentá de nuevo.",
+    "sinSenal": "Sin conexión. Mostramos lo último que cargó.",
+    "sinSenalSinRuta": "Sin conexión. No pudimos cargar tu ruta.",
+    "reintentar": "Reintentar"
   },
   "rutasRepartoAdmin": {
     "titulo": "Rutas de reparto",
