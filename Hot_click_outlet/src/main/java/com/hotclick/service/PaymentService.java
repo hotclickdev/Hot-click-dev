@@ -80,6 +80,7 @@ public class PaymentService {
         String provider = checkoutValidator.resolveProvider(req, providerFactory);
         String emailEfectivo = checkoutValidator.resolveEffectiveEmail(correoUsuario, req);
         Usuario usuario = guestUserResolver.resolve(emailEfectivo, req.getGuestPhone());
+        if (!esInvitado(correoUsuario)) req.setGuestName(null);
 
         Bodega bodegaDefault = checkoutValidator.resolverBodegaDefault(req.getBodegaId());
 

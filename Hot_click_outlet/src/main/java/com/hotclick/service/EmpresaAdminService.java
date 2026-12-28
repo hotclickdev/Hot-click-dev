@@ -306,6 +306,7 @@ public class EmpresaAdminService {
     }
 
     private static String nombreClientePedido(Pedido p) {
+        if (p.getClienteNombre() != null && !p.getClienteNombre().isBlank()) return p.nombreComprador();
         if (p.getUsuarioFinal() == null) return "—";
         String apellido = p.getUsuarioFinal().getApellidoPaterno() != null
             ? p.getUsuarioFinal().getApellidoPaterno() : "";

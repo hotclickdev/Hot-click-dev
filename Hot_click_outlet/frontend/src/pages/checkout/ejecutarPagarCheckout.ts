@@ -261,6 +261,7 @@ export function ejecutarPagarCheckout(deps: PagarCheckoutDeps) {
         : {
             guestEmail: guestEmail.trim() || sinpeEmail.trim(),
             guestPhone: guestPhone || sinpeTelefono || null,
+            guestName: sinpeNombre.trim() || undefined,
           }),
     },
     !token,

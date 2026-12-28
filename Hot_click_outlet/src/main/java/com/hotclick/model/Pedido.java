@@ -430,6 +430,15 @@ public class Pedido extends BaseEntity {
     public void setMesaNombre(String v) { this.mesaNombre = v; }
     public String getClienteNombre() { return clienteNombre; }
     public void setClienteNombre(String v) { this.clienteNombre = v; }
+
+    /**
+     * Nombre del comprador para mostrar: el escrito en el pedido (invitado, autoservicio, Telegram) y, si no hay,
+     * el de la cuenta. Null si no hay ninguno. Sin prefijo «get» para que no salga en el JSON de la entidad.
+     */
+    public String nombreComprador() {
+        if (clienteNombre != null && !clienteNombre.isBlank()) return clienteNombre.trim();
+        return usuarioFinal != null ? usuarioFinal.getNombre() : null;
+    }
     public String getClienteTel() { return clienteTel; }
     public void setClienteTel(String v) { this.clienteTel = v; }
     public String getDireccionEntrega() { return direccionEntrega; }

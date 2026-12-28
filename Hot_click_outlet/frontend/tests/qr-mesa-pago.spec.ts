@@ -144,7 +144,7 @@ test.describe('QR de pago', () => {
     await expect(page.getByRole('heading', { name: 'Pagá con SINPE Móvil' })).toBeVisible()
     // b7b616320: el tipo usa el enum de ONVO (0 = cédula física) y además pide el teléfono SINPE.
     await page.getByLabel('Tipo de identificación').selectOption('0')
-    await page.getByLabel('Identificación (con guiones)').fill('01-1111-1111')
+    await page.getByLabel('Identificación', { exact: true }).fill('01-1111-1111')
     await page.getByLabel('Tu número SINPE Móvil').fill('0000 0000')
     await page.getByRole('button', { name: 'Ver datos para el SINPE' }).click()
     await expect(page.getByText('Enviá ₡10.500 a este número')).toBeVisible()

@@ -89,7 +89,7 @@ public class DashboardService {
         up.setEstadoPedido(p.getEstadoPedido());
         up.setTotalPedido(p.getTotalPedido());
         if (p.getUsuarioFinal() != null) {
-            up.setClienteNombre(p.getUsuarioFinal().getNombre());
+            up.setClienteNombre(p.nombreComprador());
             up.setClienteCorreo(p.getUsuarioFinal().getCorreo());
         }
         List<ItemDTO> items = p.getItems().stream()

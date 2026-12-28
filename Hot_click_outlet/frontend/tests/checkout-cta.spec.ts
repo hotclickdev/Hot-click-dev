@@ -205,7 +205,7 @@ test.describe('Checkout en tres pasos (Figma 28:1083, 29:1248, 29:1344)', () => 
 
     await expect(page.locator('input[type=file]')).toHaveCount(0)
     // Flujo SINPE manual: identificación (tipo 0, física nacional) y número SINPE del comprador (datos ficticios).
-    await page.getByLabel('Identificación (con guiones)').fill('01-0000-0000')
+    await page.getByLabel('Identificación', { exact: true }).fill('01-0000-0000')
     await page.getByLabel('Tu número SINPE Móvil').fill('00000003')
     await consentimiento(page).check()
     await page.getByRole('button', { name: /^Pagar ₡/ }).click()
