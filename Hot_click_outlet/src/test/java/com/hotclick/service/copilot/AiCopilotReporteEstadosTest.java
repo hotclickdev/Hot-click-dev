@@ -95,7 +95,8 @@ class AiCopilotReporteEstadosTest {
     }
 
     private static void cercaDe(LocalDateTime real, LocalDateTime esperado) {
-        assertThat(Math.abs(ChronoUnit.SECONDS.between(real, esperado))).isLessThanOrEqualTo(10);
+        assertThat(Math.abs(ChronoUnit.SECONDS.between(
+            real.atZone(Constants.ZONA_CR), esperado.atZone(Constants.ZONA_CR)))).isLessThanOrEqualTo(10);
     }
 
     @Test
