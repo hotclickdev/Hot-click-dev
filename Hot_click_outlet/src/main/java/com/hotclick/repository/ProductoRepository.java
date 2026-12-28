@@ -110,11 +110,22 @@ public interface ProductoRepository extends JpaRepository<Producto, Long>, JpaSp
 
     /** Otras filas de producto (mismo modelo, distinto color) para mostrar como swatches: del negocio de la
      *  ficha y solo lo que el catálogo público mostraría (CatalogoPublicoGate: activo, visible, sin vender). */
-    @Query("SELECT p FROM Producto p JOIN p.empresa e WHERE p.grupoVarianteId = :grupo AND p.empresa.id = :empresaId "
-         + "AND p.estado = 1 AND p.visibleCatalogo = TRUE AND p.vendido = FALSE "
-         + "AND e.estadoEmpresa = 'ACTIVO' AND e.visibilidadPublica = TRUE AND e.esPrueba = FALSE AND "
-         + com.hotclick.catalogo.CatalogoPublicoGate.JPQL_E)
+    @Query("SELECT p FROM Producto p LEFT JOIN p.empresa e "
+         + "WHERE p.grupoVarianteId = :grupo "
+         + "AND ((:empresaId IS NULL AND e IS NULL) OR e.id = :empresaId) "
+         + "AND " + com.hotclick.catalogo.CatalogoPublicoGate.JPQL_PRODUCTO + " "
+         + "AND (e IS NULL OR (" + com.hotclick.catalogo.CatalogoPublicoGate.JPQL_LISTADO + ")) "
+         + "ORDER BY p.id")
     List<Producto> findVariantesPublicasDelGrupo(
+        @Param("grupo") String grupoVarianteId, @Param("empresaId") Long empresaId);
+
+    /** Variantes del grupo en el negocio de la ficha, sin el gate público de empresa (dueño o ADMIN). */
+    @Query("SELECT p FROM Producto p LEFT JOIN p.empresa e "
+         + "WHERE p.grupoVarianteId = :grupo "
+         + "AND ((:empresaId IS NULL AND e IS NULL) OR e.id = :empresaId) "
+         + "AND " + com.hotclick.catalogo.CatalogoPublicoGate.JPQL_PRODUCTO + " "
+         + "ORDER BY p.id")
+    List<Producto> findVariantesDelGrupo(
         @Param("grupo") String grupoVarianteId, @Param("empresaId") Long empresaId);
 
     @Query("SELECT p FROM Producto p WHERE p.estado = 1 AND p.empresa.id = :empresaId " +
