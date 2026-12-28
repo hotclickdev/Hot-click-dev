@@ -18,10 +18,10 @@ class SeguimientoEstadoEmailBuilder {
 
     @Autowired private EmailLayoutHelper layout;
 
-    /** Asunto del correo: «Tu pedido #1048 está en preparación» (sin número: «Tu pedido»). */
+    /** Asunto del correo: «Tu pedido #1048 está en preparación» (sin número: «Tu pedido está en preparación»). */
     String asunto(Pedido pedido) {
         String numero = pedido.getNumeroPedido();
-        if (numero == null || numero.isBlank()) return "Tu pedido";
+        if (numero == null || numero.isBlank()) return "Tu pedido " + frase(pedido.getEstadoPedido());
         return "Tu pedido #" + numero + " " + frase(pedido.getEstadoPedido());
     }
 
@@ -29,7 +29,7 @@ class SeguimientoEstadoEmailBuilder {
         String estado = pedido.getEstadoPedido() != null ? pedido.getEstadoPedido() : "";
         boolean esRetiro = MetodoEnvioTexto.esRetiro(pedido.getMetodoEnvio());
         String tienda = pedido.getEmpresa() != null && pedido.getEmpresa().getNombreComercial() != null
-            ? pedido.getEmpresa().getNombreComercial() : "";
+            ? pedido.getEmpresa().getNombreComercial().trim() : "";
 
         String titulo = switch (estado) {
             case "PAGADO"         -> "Tu pedido está pagado";

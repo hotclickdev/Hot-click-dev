@@ -98,13 +98,44 @@ class SeguimientoRetiroTiendaTest {
     }
 
     @Test
-    @DisplayName("Pedido sin número: asunto «Tu pedido» y sub sin #null")
+    @DisplayName("Pedido sin número: asunto con estado y sub sin #null")
     void sinNumero() {
         Pedido pedido = pedido("LISTO_RETIRO", 50L, "Casa Luna 506");
         pedido.setNumeroPedido(null);
-        assertThat(builder.asunto(pedido)).isEqualTo("Tu pedido");
+        assertThat(builder.asunto(pedido)).isEqualTo("Tu pedido está listo para retirar");
         assertThat(builder.buildSeguimientoEstado(pedido, pedido.getUsuarioFinal(), null))
             .doesNotContain("#null")
             .contains("Esta es la información actualizada de tu pedido.");
+    }
+
+    @Test
+    @DisplayName("En preparación con retiro: pasos y nota de retiro de la tienda")
+    void enPreparacionRetiro() {
+        Pedido pedido = pedido("EN_PREPARACION", 50L, "Casa Luna 506");
+        assertThat(builder.buildSeguimientoEstado(pedido, pedido.getUsuarioFinal(), null))
+            .contains("ya lo está alistando.")
+            .contains("Retiro en tienda: Casa Luna 506. Coordiná el lugar y la hora con la tienda antes de ir.")
+            .doesNotContain("Centro Comercial")
+            .doesNotContain("waze.com");
+    }
+
+    @Test
+    @DisplayName("Empresa sin id: no se trata como plataforma")
+    void empresaSinId() {
+        Pedido pedido = pedido("LISTO_RETIRO", 50L, "Casa Luna 506");
+        pedido.getEmpresa().setId(null);
+        assertThat(builder.buildSeguimientoEstado(pedido, pedido.getUsuarioFinal(), null))
+            .contains("Retiro en tienda: Casa Luna 506. Coordiná el lugar y la hora con la tienda antes de ir.")
+            .doesNotContain("Centro Comercial")
+            .doesNotContain("waze.com");
+    }
+
+    @Test
+    @DisplayName("Nombre con solo espacios: se trata como tienda sin nombre")
+    void nombreSoloEspacios() {
+        Pedido pedido = pedido("LISTO_RETIRO", 50L, "   ");
+        assertThat(builder.buildSeguimientoEstado(pedido, pedido.getUsuarioFinal(), null))
+            .contains("Retiro en tienda. Coordiná el lugar y la hora con la tienda antes de ir.")
+            .doesNotContain("Retiro en tienda:    .");
     }
 }
