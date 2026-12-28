@@ -122,9 +122,17 @@ class TelegramResumenVentasTest {
     @Test
     @DisplayName("colones usa el formato es-CR, no el locale del servidor")
     void colonesConFormatoEsCr() {
-        String esperado = "₡" + java.text.NumberFormat.getNumberInstance(Locale.forLanguageTag("es-CR")).format(1234567);
-        assertThat(datos.colones(1234567L)).isEqualTo(esperado);
-        assertThat(datos.colones(null)).isEqualTo("₡0");
+        Locale original = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.US);
+            String esperado = "₡" + java.text.NumberFormat.getNumberInstance(Locale.forLanguageTag("es-CR")).format(1234567);
+            assertThat(datos.colones(1234567L))
+                .isEqualTo(esperado)
+                .isNotEqualTo("₡1,234,567");
+            assertThat(datos.colones(null)).isEqualTo("₡0");
+        } finally {
+            Locale.setDefault(original);
+        }
     }
 
     private String datosColones(int valor) {
