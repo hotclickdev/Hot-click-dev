@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import QrPagina from '@/features/qr-negocio/QrPagina'
@@ -25,14 +25,23 @@ export default function RepartidorPage() {
   const [invalido, setInvalido] = useState(false)
   const [sinSenal, setSinSenal] = useState(false)
   const [reintentando, setReintentando] = useState(false)
+  const ultimaPeticion = useRef(0)
 
   // US-05: solo el 404 del servidor dice que el enlace no sirve. Con mala señal la ruta se queda en pantalla.
-  const cargar = useCallback(() => repartidorService.ver(token)
-    .then((r) => { setRuta(r); setInvalido(false); setSinSenal(false) })
-    .catch((e: unknown) => {
-      if (estadoHttp(e) === 404) setInvalido(true)
-      else setSinSenal(true)
-    }), [token])
+  // Las lecturas viejas que llegan tarde se ignoran para no pisar lo recién guardado.
+  const cargar = useCallback((silencioso = false) => {
+    const peticion = ++ultimaPeticion.current
+    return repartidorService.ver(token)
+      .then((r) => {
+        if (peticion !== ultimaPeticion.current) return
+        setRuta(r); setInvalido(false); setSinSenal(false)
+      })
+      .catch((e: unknown) => {
+        if (peticion !== ultimaPeticion.current) return
+        if (estadoHttp(e) === 404) setInvalido(true)
+        else if (!silencioso) setSinSenal(true)
+      })
+  }, [token])
 
   useEffect(() => { void cargar() }, [cargar])
 
@@ -44,7 +53,8 @@ export default function RepartidorPage() {
   // Lo que el servidor ya guardó se ve de una vez, aunque después no haya señal para releer la ruta.
   function guardada(pedidoId: number, resultado: ResultadoParada) {
     setRuta((r) => r && { ...r, paradas: r.paradas.map((p) => (p.pedidoId === pedidoId ? { ...p, resultado } : p)) })
-    void cargar()
+    setSinSenal(false)
+    void cargar(true)
   }
 
   return (
@@ -67,7 +77,7 @@ export default function RepartidorPage() {
             {ruta.paradas.length === 0 && <p className="text-sm">{t('repartidorRuta.sinParadas')}</p>}
             <ol className="flex flex-col gap-3">
               {ordenarParadas(ruta.paradas).map((p) => (
-                <ParadaTarjeta key={p.pedidoId} token={token} parada={p} alCambiar={cargar} alGuardar={(r) => guardada(p.pedidoId, r)} />
+                <ParadaTarjeta key={p.pedidoId} token={token} parada={p} alCambiar={() => { void cargar() }} alGuardar={(r) => guardada(p.pedidoId, r)} />
               ))}
             </ol>
           </>

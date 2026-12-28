@@ -133,7 +133,7 @@ export default function PedidoDetallePage() {
           />
         ) : (
           <DetallePedidoContenido
-            key={pedido.id}
+            key={`${pedido.id}-${pedido.estado}`}
             pedido={pedido}
             plan={plan}
             ruta={ruta}
@@ -217,6 +217,7 @@ export function DetallePedidoContenido({
   const pasos = entregasPasosActivo()
   const [porConfirmar, setPorConfirmar] = useState<'pago' | 'cancelar' | 'entrega' | null>(null)
   const volver = () => setPorConfirmar(null)
+  const confirmar = (accion: () => void) => { setPorConfirmar(null); accion() }
   return (
     <>
       {plan.id === 'negocioPlus' ? (
@@ -261,19 +262,19 @@ export function DetallePedidoContenido({
                 accion={porConfirmar}
                 monto={pedido.total}
                 ocupado={marcando}
-                onConfirmar={porConfirmar === 'pago' ? onConfirmarPago : onCancelar}
+                onConfirmar={() => confirmar(porConfirmar === 'pago' ? onConfirmarPago : onCancelar)}
                 onVolver={volver}
               />
             ) : (
               <>
                 {pedido.confirmaPago ? (
-                  <CtaEnvio variante="primario" onClick={() => setPorConfirmar('pago')}>
-                    Confirmar pago recibido
+                  <CtaEnvio variante="primario" disabled={marcando} onClick={() => setPorConfirmar('pago')}>
+                    {t('despacho.confirmarPago')}
                   </CtaEnvio>
                 ) : null}
                 <div className="mt-3 border-t border-hc-border pt-3">
-                  <CtaEnvio variante="texto" onClick={() => setPorConfirmar('cancelar')}>
-                    Cancelar pedido
+                  <CtaEnvio variante="texto" disabled={marcando} onClick={() => setPorConfirmar('cancelar')}>
+                    {t('despacho.cancelarPedido')}
                   </CtaEnvio>
                 </div>
               </>
@@ -298,11 +299,11 @@ export function DetallePedidoContenido({
                 accion={pedido.pagaAlRetirar ? 'cobro' : 'entrega'}
                 monto={pedido.total}
                 ocupado={marcando}
-                onConfirmar={onEntregar}
+                onConfirmar={() => confirmar(onEntregar)}
                 onVolver={volver}
               />
             ) : (
-              <CtaEnvio variante="primario" onClick={() => setPorConfirmar('entrega')}>
+              <CtaEnvio variante="primario" disabled={marcando} onClick={() => setPorConfirmar('entrega')}>
                 {t('retiroTienda.recibidoPorCliente')}
               </CtaEnvio>
             )}

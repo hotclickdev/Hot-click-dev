@@ -5181,6 +5181,8 @@
     "titulo": "Enviar pedido",
     "tituloPedido": "Pedido",
     "cargando": "Cargando pedido…",
+    "confirmarPago": "Confirmar pago recibido",
+    "cancelarPedido": "Cancelar pedido",
     "confirmar": {
       "pago": "¿Ya te llegaron {{monto}} de este pedido? Revisá tu cuenta antes de confirmar: no se puede deshacer.",
       "pagoSi": "Sí, ya llegó el pago",

@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createElement, type ReactElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import i18n from '@/i18n'
+import { formatoColon } from '@/theme/formatoColon'
 
 // Piloto: US-03 (quitar en la caja desde el celular), US-04 (confirmar antes de mover plata) y US-05 (mala señal).
 
@@ -18,6 +20,11 @@ const hooks = vi.hoisted(() => {
         celdas[n] = typeof valor === 'function' ? (valor as (v: unknown) => unknown)(celdas[n]) : valor
       }]
     },
+    useRef(inicial: unknown) {
+      const n = i++
+      if (!(n in celdas)) celdas[n] = { current: inicial }
+      return celdas[n]
+    },
     useCallback(fn: unknown) {
       const n = i++
       if (!(n in celdas)) celdas[n] = fn
@@ -33,16 +40,21 @@ const hooks = vi.hoisted(() => {
   }
 })
 const ver = vi.hoisted(() => vi.fn())
+const traduccion = vi.hoisted(() => ({
+  t: (clave: string) => clave,
+  language: 'es',
+}))
 
 vi.mock('react', async (original) => ({
   ...(await original<typeof import('react')>()),
   useState: hooks.useState,
+  useRef: hooks.useRef,
   useCallback: hooks.useCallback,
   useEffect: hooks.useEffect,
 }))
 vi.mock('react-i18next', () => ({
   initReactI18next: { type: '3rdParty', init() {} },
-  useTranslation: () => ({ t: (clave: string) => clave, i18n: { language: 'es' } }),
+  useTranslation: () => ({ t: traduccion.t, i18n: traduccion }),
 }))
 vi.mock('react-router-dom', () => ({ useParams: () => ({ token: 'enlace' }), useNavigate: () => () => {}, Link: () => null }))
 vi.mock('@/services/api', () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }))
@@ -58,6 +70,12 @@ import { DetallePedidoContenido } from '@/prototipo/compartido/PedidoDetallePage
 import DespacharPedidoVista from '@/prototipo/emprendedor/pages/DespacharPedidoVista'
 import { PLAN_PYME } from '@/prototipo/compartido/plan'
 import type { PedidoEmprendedor } from '@/prototipo/emprendedor/types'
+
+traduccion.t = (clave: string, opciones?: Record<string, unknown>) => String(i18n.t(clave, opciones))
+traduccion.language = i18n.language || 'es'
+
+const T = (clave: string, opciones?: Record<string, unknown>, lng = 'es') =>
+  String(i18n.t(clave, { ...opciones, lng }))
 
 type Props = { children?: ReactNode; onClick?: () => void; [clave: string]: unknown }
 type Nodo = ReactElement<Props>
@@ -76,6 +94,12 @@ function aplanar(nodo: ReactNode): Nodo[] {
 const textos = (nodo: ReactNode): string[] => (Array.isArray(nodo) ? nodo.flatMap(textos) : typeof nodo === 'string' ? [nodo] : [])
 const boton = (nodos: Nodo[], texto: string) => nodos.find((n) => n.props.onClick && textos(n.props.children).includes(texto))
 const hayTexto = (nodos: Nodo[], texto: string) => nodos.some((n) => textos(n.props.children).includes(texto))
+function pulsar(nodos: Nodo[], texto: string) {
+  const encontrado = boton(nodos, texto)
+  expect(encontrado, `No se encontró el botón «${texto}»`).toBeDefined()
+  expect(typeof encontrado?.props.onClick).toBe('function')
+  ;(encontrado?.props.onClick as () => void)()
+}
 
 beforeEach(() => {
   hooks.reiniciar()
@@ -88,7 +112,10 @@ describe('US-03: quitar un producto en la caja desde el celular', () => {
       item: { id: 1, nombre: 'Café', precio: 1000, precioOriginal: 1000, cantidad: 1, stockActual: 5 },
       onSetCantidad: () => {}, onSetPrecio: () => {}, onRemove: () => {},
     } as unknown as Parameters<typeof CartItem>[0]))
-    const quitar = html.match(/<button[^>]*aria-label="pos\.venta\.quitarProducto"[^>]*>/)?.[0] ?? ''
+    const marca = `aria-label="${T('pos.venta.quitarProducto', { nombre: 'Café' })}"`
+    const pos = html.indexOf(marca)
+    expect(pos, 'el botón debe tener su aria-label traducido con el nombre').toBeGreaterThan(-1)
+    const quitar = html.slice(html.lastIndexOf('<button', pos), html.indexOf('>', pos) + 1)
     expect(quitar).toContain('size-11')
     expect(quitar).not.toContain('opacity-0')
   })
@@ -119,9 +146,9 @@ const VISTAS = {
 }
 
 const ACCIONES = [
-  { caso: 'confirmar pago', pedido: base, abre: 'Confirmar pago recibido', clave: 'pago', efecto: alPagar },
-  { caso: 'cancelar pedido', pedido: base, abre: 'Cancelar pedido', clave: 'cancelar', efecto: alCancelar },
-  { caso: 'cobrar en efectivo al entregar', pedido: efectivoAlRetirar, abre: 'retiroTienda.recibidoPorCliente', clave: 'cobro', efecto: alEntregar },
+  { caso: 'confirmar pago', pedido: base, abre: T('despacho.confirmarPago'), clave: 'pago', efecto: alPagar },
+  { caso: 'cancelar pedido', pedido: base, abre: T('despacho.cancelarPedido'), clave: 'cancelar', efecto: alCancelar },
+  { caso: 'cobrar en efectivo al entregar', pedido: efectivoAlRetirar, abre: T('retiroTienda.recibidoPorCliente'), clave: 'cobro', efecto: alEntregar },
 ]
 
 describe.each(Object.entries(VISTAS))('US-04: un toque no alcanza (%s)', (_nombre, vista) => {
@@ -133,26 +160,67 @@ describe.each(Object.entries(VISTAS))('US-04: un toque no alcanza (%s)', (_nombr
   }
 
   it.each(ACCIONES)('$caso: pregunta primero, se puede volver y recién el «Sí» lo ejecuta', ({ pedido, abre, clave, efecto }) => {
-    boton(pintar(pedido), abre)?.props.onClick?.()
+    pulsar(pintar(pedido), abre)
     expect(efecto).not.toHaveBeenCalled()
 
     let nodos = pintar(pedido)
-    expect(hayTexto(nodos, `despacho.confirmar.${clave}`)).toBe(true)
-    boton(nodos, 'despacho.confirmar.volver')?.props.onClick?.()
+    const pregunta = T(`despacho.confirmar.${clave}`, { monto: formatoColon(pedido.total) })
+    expect(hayTexto(nodos, pregunta)).toBe(true)
+    pulsar(nodos, T('despacho.confirmar.volver'))
     expect(boton(pintar(pedido), abre)).toBeDefined()
 
-    boton(pintar(pedido), abre)?.props.onClick?.()
+    pulsar(pintar(pedido), abre)
     nodos = pintar(pedido)
-    boton(nodos, `despacho.confirmar.${clave}Si`)?.props.onClick?.()
+    pulsar(nodos, T(`despacho.confirmar.${clave}Si`))
     expect(efecto).toHaveBeenCalledTimes(1)
+    const despues = pintar(pedido)
+    expect(hayTexto(despues, pregunta)).toBe(false)
+    expect(boton(despues, abre)).toBeDefined()
   })
 
   it('un retiro ya pagado no habla de cobrar', () => {
-    boton(pintar(pagadoConRetiro), 'retiroTienda.recibidoPorCliente')?.props.onClick?.()
+    pulsar(pintar(pagadoConRetiro), T('retiroTienda.recibidoPorCliente'))
     const nodos = pintar(pagadoConRetiro)
-    expect(hayTexto(nodos, 'entregaNegocio.pregunta')).toBe(true)
-    expect(hayTexto(nodos, 'despacho.confirmar.cobro')).toBe(false)
+    expect(hayTexto(nodos, T('entregaNegocio.pregunta'))).toBe(true)
+    expect(hayTexto(nodos, T('despacho.confirmar.cobro', { monto: formatoColon(pagadoConRetiro.total) }))).toBe(false)
+    expect(hayTexto(nodos, T('despacho.confirmar.cobroSi'))).toBe(false)
     expect(alEntregar).not.toHaveBeenCalled()
+  })
+})
+
+const CLAVES_PILOTO = [
+  'despacho.confirmarPago',
+  'despacho.cancelarPedido',
+  'despacho.confirmar.pago',
+  'despacho.confirmar.pagoSi',
+  'despacho.confirmar.cancelar',
+  'despacho.confirmar.cancelarSi',
+  'despacho.confirmar.cobro',
+  'despacho.confirmar.cobroSi',
+  'despacho.confirmar.volver',
+  'entregaNegocio.pregunta',
+  'entregaNegocio.confirmar',
+  'pos.venta.quitarProducto',
+  'repartidorRuta.sinSenal',
+  'repartidorRuta.sinSenalSinRuta',
+  'repartidorRuta.reintentar',
+]
+
+describe('textos del piloto en es, en y pt', () => {
+  it.each(['es', 'en', 'pt'])('%s tiene todas las claves traducidas', (lng) => {
+    for (const clave of CLAVES_PILOTO) {
+      const texto = T(clave, { nombre: 'Café', monto: '₡12.500' }, lng)
+      expect(texto, `${lng}: ${clave}`).not.toBe(clave)
+      expect(texto.trim(), `${lng}: ${clave}`).not.toBe('')
+    }
+  })
+
+  it('las preguntas interpolan el monto en los tres idiomas', () => {
+    for (const lng of ['es', 'en', 'pt']) {
+      for (const clave of ['despacho.confirmar.pago', 'despacho.confirmar.cancelar', 'despacho.confirmar.cobro']) {
+        expect(T(clave, { monto: '₡12.500' }, lng)).toContain('₡12.500')
+      }
+    }
   })
 })
 
@@ -168,6 +236,14 @@ describe('US-05: con mala señal el repartidor no pierde la ruta', () => {
   }
   const esperar = () => new Promise((listo) => setTimeout(listo, 0))
   const tarjeta = (nodos: Nodo[]) => nodos.find((n) => n.props.parada)
+  const resultadoDe = (nodos: Nodo[]) => (tarjeta(nodos)?.props.parada as typeof parada | undefined)?.resultado
+
+  function diferido<T>() {
+    let resolver!: (valor: T) => void
+    let rechazar!: (error: unknown) => void
+    const promesa = new Promise<T>((res, rej) => { resolver = res; rechazar = rej })
+    return { promesa, resolver, rechazar }
+  }
 
   async function abrir() {
     ver.mockResolvedValueOnce(ruta)
@@ -184,18 +260,37 @@ describe('US-05: con mala señal el repartidor no pierde la ruta', () => {
 
     const despues = pintar()
     expect(tarjeta(despues)).toBeDefined()
-    expect(hayTexto(despues, 'repartidorRuta.sinSenal')).toBe(true)
-    expect(hayTexto(despues, 'repartidorRuta.invalido')).toBe(false)
-    expect(boton(despues, 'repartidorRuta.reintentar')).toBeDefined()
+    expect(hayTexto(despues, T('repartidorRuta.sinSenal'))).toBe(true)
+    expect(hayTexto(despues, T('repartidorRuta.invalido'))).toBe(false)
+    expect(boton(despues, T('repartidorRuta.reintentar'))).toBeDefined()
   })
 
-  it('lo recién guardado se ve aunque no haya señal para releer', async () => {
+  it('lo recién guardado se ve aunque no haya señal para releer, sin aviso de conexión', async () => {
     const antes = await abrir()
     ver.mockRejectedValueOnce(sinRed)
     ;(tarjeta(antes)?.props.alGuardar as (r: string) => void)('ENTREGADO')
     await esperar()
 
-    expect((tarjeta(pintar())?.props.parada as typeof parada).resultado).toBe('ENTREGADO')
+    const despues = pintar()
+    expect(resultadoDe(despues)).toBe('ENTREGADO')
+    expect(hayTexto(despues, T('repartidorRuta.sinSenal'))).toBe(false)
+    expect(hayTexto(despues, T('repartidorRuta.sinSenalSinRuta'))).toBe(false)
+  })
+
+  it('una lectura vieja que llega tarde no pisa lo recién guardado', async () => {
+    const antes = await abrir()
+    const vieja = diferido<typeof ruta>()
+    const nueva = diferido<typeof ruta>()
+    ver.mockReturnValueOnce(vieja.promesa).mockReturnValueOnce(nueva.promesa)
+
+    ;(tarjeta(antes)?.props.alCambiar as () => void)()
+    ;(tarjeta(antes)?.props.alGuardar as (r: string) => void)('ENTREGADO')
+    nueva.resolver({ ...ruta, paradas: [{ ...parada, resultado: 'ENTREGADO' }] })
+    await esperar()
+    vieja.resolver(ruta)
+    await esperar()
+
+    expect(resultadoDe(pintar())).toBe('ENTREGADO')
   })
 
   it('sin señal al abrir no dice que el enlace no sirve, y reintentar carga la ruta', async () => {
@@ -203,11 +298,11 @@ describe('US-05: con mala señal el repartidor no pierde la ruta', () => {
     pintar()
     await esperar()
     const nodos = pintar()
-    expect(hayTexto(nodos, 'repartidorRuta.sinSenalSinRuta')).toBe(true)
-    expect(hayTexto(nodos, 'repartidorRuta.invalido')).toBe(false)
+    expect(hayTexto(nodos, T('repartidorRuta.sinSenalSinRuta'))).toBe(true)
+    expect(hayTexto(nodos, T('repartidorRuta.invalido'))).toBe(false)
 
     ver.mockResolvedValueOnce(ruta)
-    boton(nodos, 'repartidorRuta.reintentar')?.props.onClick?.()
+    pulsar(nodos, T('repartidorRuta.reintentar'))
     await esperar()
     expect(tarjeta(pintar())).toBeDefined()
   })
@@ -219,7 +314,7 @@ describe('US-05: con mala señal el repartidor no pierde la ruta', () => {
     await esperar()
 
     const despues = pintar()
-    expect(hayTexto(despues, 'repartidorRuta.invalido')).toBe(true)
+    expect(hayTexto(despues, T('repartidorRuta.invalido'))).toBe(true)
     expect(tarjeta(despues)).toBeUndefined()
   })
 })

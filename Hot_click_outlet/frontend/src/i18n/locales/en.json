@@ -5181,6 +5181,8 @@
     "titulo": "Send order",
     "tituloPedido": "Order",
     "cargando": "Loading order…",
+    "confirmarPago": "Confirm payment received",
+    "cancelarPedido": "Cancel order",
     "confirmar": {
       "pago": "Did you already receive {{monto}} for this order? Check your account before confirming: this can't be undone.",
       "pagoSi": "Yes, the payment arrived",
