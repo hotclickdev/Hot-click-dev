@@ -23,11 +23,13 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.dao.support.PersistenceExceptionTranslationInterceptor;
 import org.springframework.data.jpa.repository.support.JpaRepositoryFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.orm.jpa.JpaTransactionManager;
 import org.springframework.orm.jpa.SharedEntityManagerCreator;
+import org.springframework.orm.jpa.vendor.HibernateJpaDialect;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.AnnotationTransactionAttributeSource;
 import org.springframework.transaction.interceptor.TransactionInterceptor;
@@ -181,9 +183,13 @@ class EmbudoSesionConcurrenteTest {
             }
             EntityManager em = SharedEntityManagerCreator.createSharedEntityManager(emf);
             JpaRepositoryFactory factory = new JpaRepositoryFactory(em);
-            // Igual que en producción: cada método del repositorio abre su propia transacción (@Transactional).
-            factory.addRepositoryProxyPostProcessor((proxy, info) -> proxy.addAdvice(
-                new TransactionInterceptor(new JpaTransactionManager(emf), new AnnotationTransactionAttributeSource())));
+            // Igual que en producción: cada método del repositorio abre su propia transacción (@Transactional)
+            // y traduce las violaciones de la BD a DataAccessException (DataIntegrityViolationException).
+            factory.addRepositoryProxyPostProcessor((proxy, info) -> {
+                proxy.addAdvice(new PersistenceExceptionTranslationInterceptor(new HibernateJpaDialect()));
+                proxy.addAdvice(new TransactionInterceptor(
+                    new JpaTransactionManager(emf), new AnnotationTransactionAttributeSource()));
+            });
             realRepo = factory.getRepository(EmbudoSesionRepository.class);
             service = new EmbudoSesionService(realRepo,
                 mock(PedidoRepository.class), mock(CarritoAbandonadoRepository.class),
