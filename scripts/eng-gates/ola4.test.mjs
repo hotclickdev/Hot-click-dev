@@ -195,6 +195,27 @@ describe('D8 secrets-in-docs', () => {
     assert.ok(!body.includes(['AKIA', 'IOSFODNN7EXAMPLE'].join('')));
     assert.ok(body.includes('NO se reimprimen'));
   });
+
+  it('manual.html: hallazgo detectado y el marcador reemplazar no genera hallazgo', () => {
+    assert.equal(isDoc('docs/manual.html'), true);
+    assert.equal(isDoc('manual.html'), true);
+    const marcador = ['PAYPAL_CLIENT_SECRET', 'REEMPLAZA_CON_TU_CLIENT_SECRET_SANDBOX'].join(' = ');
+    const result = runSecretsDocs({
+      files: ['manual.html'],
+      readFile: () => `aws key ${['AKIA', 'IOSFODNN7EXAMPLE'].join('')} y ${marcador} en el manual`,
+    });
+    assert.equal(result.findings.length, 1);
+    assert.equal(result.findings[0].path, 'manual.html');
+    assert.ok(!result.findings[0].redacted.includes(['AKIA', 'IOSFODNN7EXAMPLE'].join('')));
+  });
+
+  it('html limpio en docs/ sin hallazgos', () => {
+    const result = runSecretsDocs({
+      files: ['docs/guia.html'],
+      readFile: () => '<html><body><h1>Manual de marca</h1><p>Colores, tipografias y logotipo.</p></body></html>',
+    });
+    assert.equal(result.findings.length, 0);
+  });
 });
 
 describe('D11 api-contract', () => {
