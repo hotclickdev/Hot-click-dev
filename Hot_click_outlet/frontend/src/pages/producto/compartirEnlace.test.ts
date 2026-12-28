@@ -92,28 +92,28 @@ describe('compartirProducto', () => {
 })
 
 describe('useCompartirTienda', () => {
-  it('con menú que funciona no avisa nada', async () => {
+  /**
+   * Casos en los que el enlace no se copia ni se avisa nada: no debe llamarse
+   * ni el portapapeles ni el toast.
+   */
+  async function correrTiendaSinAvisar(opciones: { share?: (data: ShareData) => Promise<void> }) {
     const escribir = vi.fn()
-    montar({ share: vi.fn().mockResolvedValue(undefined), escribir })
+    montar({ share: opciones.share, escribir })
     await useCompartirTienda('Mi tienda')()
     expect(escribir).not.toHaveBeenCalled()
     expect(toast).not.toHaveBeenCalled()
+  }
+
+  it('con menú que funciona no avisa nada', async () => {
+    await correrTiendaSinAvisar({ share: vi.fn().mockResolvedValue(undefined) })
   })
 
   it('con menú cancelado (AbortError) no avisa nada', async () => {
-    const escribir = vi.fn()
-    montar({ share: () => fallo('AbortError'), escribir })
-    await useCompartirTienda('Mi tienda')()
-    expect(escribir).not.toHaveBeenCalled()
-    expect(toast).not.toHaveBeenCalled()
+    await correrTiendaSinAvisar({ share: () => fallo('AbortError') })
   })
 
   it('con menú ya abierto (InvalidStateError) no avisa nada', async () => {
-    const escribir = vi.fn()
-    montar({ share: () => fallo('InvalidStateError'), escribir })
-    await useCompartirTienda('Mi tienda')()
-    expect(escribir).not.toHaveBeenCalled()
-    expect(toast).not.toHaveBeenCalled()
+    await correrTiendaSinAvisar({ share: () => fallo('InvalidStateError') })
   })
 
   it('si el menú falla (NotAllowedError) copia el enlace y avisa el éxito', async () => {
