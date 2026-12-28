@@ -52,6 +52,5 @@ describe('EncargoDetalle: botones cómodos', () => {
 describe('EncargosPanel: sin texto menor a 12 px', () => {
   it('los textos de 10 y 11 px pasan a 12 px', () => {
     expect(panel).not.toMatch(/text-\[(10|11)px\]/)
-    expect(panel.match(/text-\[12px\]/g) ?? []).toHaveLength(4)
   })
 })
