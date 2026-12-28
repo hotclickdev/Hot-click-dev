@@ -63,13 +63,24 @@ describe('tiendaStore — precio de oferta y tope de unidades', () => {
 
   it('al agregar de nuevo un producto que ya estaba guarda sus datos nuevos', () => {
     m.tienda.getState().agregarAlCarrito(prod({ stock: 5 }), 1)
-    m.tienda.getState().agregarAlCarrito(prod({ precio: 12000, enOferta: true, precioOferta: 9000, stock: 4, imagenUrl: '/nueva.png' }), 1)
+    m.tienda.getState().agregarAlCarrito(prod({ precio: 12000, precioVenta: 12000, enOferta: true, precioOferta: 9000, precioEfectivo: 7500, stock: 4, imagenUrl: '/nueva.png' }), 1)
     const guardado = m.tienda.getState().carrito[0].producto
     expect(guardado.precio).toBe(12000)
+    expect(guardado.precioVenta).toBe(12000)
     expect(guardado.enOferta).toBe(true)
     expect(guardado.precioOferta).toBe(9000)
+    expect(guardado.precioEfectivo).toBe(7500)
     expect(guardado.stock).toBe(4)
     expect(guardado.imagenUrl).toBe('/nueva.png')
+    expect(m.tienda.getState().carrito[0].cantidad).toBe(2)
+    expect(m.tienda.getState().totalImporte()).toBe(7500 * 2)
+  })
+
+  it('cantidad 0 o negativa no agrega líneas ni resta de la existente', () => {
+    m.tienda.getState().agregarAlCarrito(prod({ stock: 5 }), 0)
+    expect(m.tienda.getState().carrito).toEqual([])
+    m.tienda.getState().agregarAlCarrito(prod({ stock: 5 }), 2)
+    m.tienda.getState().agregarAlCarrito(prod({ stock: 5 }), -1)
     expect(m.tienda.getState().carrito[0].cantidad).toBe(2)
   })
 

@@ -10,6 +10,7 @@ import { ICONOS_CHECKOUT } from '@/pages/checkout/iconosCheckout'
 import tiendaService from '@/services/tiendaService'
 import useTiendaStore from '@/store/tiendaStore'
 import { formatPrice } from '@/utils/format'
+import { precioUnitarioEfectivo } from '@/utils/precioProducto'
 import { efectivoDisponible, tarjetaOnvoDesdeConfig } from '@/pages/checkout/pagoPrincipal'
 import { paymentService } from '@/services/paymentService'
 import { usePayment } from '@/hooks/usePayment'
@@ -215,7 +216,7 @@ export default function TiendaCheckoutPage() {
                     <span className="truncate">{producto.nombre} × {cantidad}</span>
                     <span className="truncate text-[11px] text-hc-n-600">{empresa?.nombreComercial ?? slug}</span>
                   </span>
-                  <span className="shrink-0 font-medium text-hc-n-900">{formatPrice(producto.precio * cantidad)}</span>
+                  <span className="shrink-0 font-medium text-hc-n-900">{formatPrice(precioUnitarioEfectivo(producto) * cantidad)}</span>
                 </div>
               ))}
               <div className="flex justify-between gap-4 text-[13px] text-hc-n-600">

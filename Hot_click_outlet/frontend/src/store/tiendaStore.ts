@@ -36,12 +36,14 @@ type TiendaState = {
 /** Encargo por personalizar: se pide sin tope de stock (conserva lo que hoy se permite). */
 const esEncargo = (producto: Producto) => producto.esPersonalizado === true
 
-/** Datos que se refrescan al volver a agregar un producto que ya estaba: precio, oferta, stock y foto. */
+/** Datos que se refrescan al volver a agregar un producto que ya estaba: precio, oferta, encargo, stock y foto. */
 const datosFrescos = (producto: Producto): Partial<Producto> => ({
   precio: producto.precio,
   precioVenta: producto.precioVenta,
   enOferta: producto.enOferta,
   precioOferta: producto.precioOferta,
+  precioEfectivo: producto.precioEfectivo,
+  esPersonalizado: producto.esPersonalizado,
   stock: producto.stock,
   imagenUrl: producto.imagenUrl,
   imagenPrincipalUrl: producto.imagenPrincipalUrl,
@@ -78,6 +80,7 @@ const useTiendaStore = create<TiendaState>()(
       carrito: [],  // [{ producto, cantidad }]
 
       agregarAlCarrito: (producto, cantidad = 1) => {
+        if (cantidad <= 0) return
         const carrito = get().carrito
         const existente = carrito.find(i => i.producto.id === producto.id)
         if (existente) {
