@@ -321,9 +321,10 @@ public class PosQrVentaService {
         return PosTarjetaOnvoService.ResultadoWebhook.FUERA_DE_PLAZO;
     }
 
-    /** M1: marca la bandera de reembolso (sin cambiar el estado), deja alerta en el log y registro en auditoría. */
+    /** M1: marca la bandera de reembolso (sin cambiar el estado); alerta y auditoría solo si la marca cambió (idempotente). */
     private void registrarReembolsoPendiente(Long sesionId, Long empresaId, String detalle) {
-        if (sesionId != null) posQrRepo.marcarSoloReembolsoPendiente(sesionId);
+        int marcadas = sesionId != null ? posQrRepo.marcarSoloReembolsoPendiente(sesionId) : 0;
+        if (sesionId != null && marcadas != 1) return;
         log.error("[ALERTA-PAGO] POS QR {}: {}", sesionId, detalle);
         if (auditoria != null) {
             auditoria.registrar(AUDIT_REEMBOLSO_PENDIENTE, "POS_QR_SESION", sesionId, empresaId, detalle);

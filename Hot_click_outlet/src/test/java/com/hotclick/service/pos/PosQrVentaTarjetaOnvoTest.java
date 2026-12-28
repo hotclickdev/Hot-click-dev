@@ -75,6 +75,7 @@ class PosQrVentaTarjetaOnvoTest {
     @DisplayName("M1: cobro sobre una sesión cancelada o vencida: no hay venta; reembolso pendiente + auditoría, sin cambiar el estado")
     void fueraDePlazoMarcaReembolso() {
         sesion.setEstado("CANCELADO");
+        when(repo.marcarSoloReembolsoPendiente(7L)).thenReturn(1);
         when(tarjeta.leer(sesion)).thenReturn(PosTarjetaOnvoService.Lectura.PAGADO);
 
         assertThat(venta.confirmarTarjetaOnvoPorWebhook("cs_1")).isEqualTo(PosTarjetaOnvoService.ResultadoWebhook.FUERA_DE_PLAZO);
@@ -104,6 +105,7 @@ class PosQrVentaTarjetaOnvoTest {
         when(repo.findByStripeSessionId("ONVOCS:cs_pisado")).thenReturn(Optional.empty());
         when(repo.findById(7L)).thenReturn(Optional.of(pisada));
         when(tarjeta.sesionPosDeCheckoutHuerfano("cs_pisado")).thenReturn(7L);
+        when(repo.marcarSoloReembolsoPendiente(7L)).thenReturn(1);
 
         assertThat(venta.confirmarTarjetaOnvoPorWebhook("cs_pisado", true))
             .isEqualTo(PosTarjetaOnvoService.ResultadoWebhook.FUERA_DE_PLAZO);
