@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  actualizarPedidosConocidos, debePedirPedidos, debeRefrescarAlVolver, mezclarRemotos, remotosVisibles,
+  actualizarPedidosConocidos, debePedirPedidos, debeRefrescarAlVolver, mezclarRemotos, remotosVisibles, SIN_REMOTOS,
   type DatosRemotos, type PedidosConocidos,
 } from './guiaTiendaCarga'
 
@@ -85,5 +85,12 @@ describe('remotosVisibles', () => {
   it('sin negocio no muestra nada', () => {
     expect(remotosVisibles(null, { empresaId: 7, datos })).toEqual({})
     expect(remotosVisibles(7, null)).toEqual({})
+  })
+
+  it('sin datos devuelve siempre la misma referencia (no invalida el useMemo)', () => {
+    expect(remotosVisibles(9, { empresaId: 7, datos })).toBe(SIN_REMOTOS)
+    expect(remotosVisibles(null, { empresaId: 7, datos })).toBe(SIN_REMOTOS)
+    expect(remotosVisibles(9, null)).toBe(SIN_REMOTOS)
+    expect(remotosVisibles(9, { empresaId: 7, datos })).toBe(remotosVisibles(null, null))
   })
 })

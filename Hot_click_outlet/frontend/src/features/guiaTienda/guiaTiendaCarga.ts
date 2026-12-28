@@ -43,8 +43,11 @@ export function mezclarRemotos(prev: DatosRemotos | null, nuevo: DatosRemotos): 
 }
 
 /** Datos visibles en la guía: los guardados solo si son de este negocio (nada del anterior). */
+/** Referencia compartida para «sin datos»: estable entre renders para no invalidar el useMemo de la guía. */
+export const SIN_REMOTOS: DatosRemotos = {}
+
 export function remotosVisibles(
   empresaId: number | null, guardados: { empresaId: number | null; datos: DatosRemotos } | null,
 ): DatosRemotos {
-  return guardados && guardados.empresaId !== null && guardados.empresaId === empresaId ? guardados.datos : {}
+  return guardados && guardados.empresaId !== null && guardados.empresaId === empresaId ? guardados.datos : SIN_REMOTOS
 }

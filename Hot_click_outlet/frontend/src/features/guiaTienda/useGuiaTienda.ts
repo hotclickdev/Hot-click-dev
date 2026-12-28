@@ -95,7 +95,9 @@ export function useGuiaTienda(planPanel: CtxGuiaTienda['planPanel'], activo: boo
         setRemotos((prev) => ({ empresaId, datos: mezclarRemotos(prev.empresaId === empresaId ? prev.datos : null, datos) }))
         setCargando(false)
       })
-    return () => { vivo = false }
+      // El desmonte o un error no pueden dejar la bandera pegada: bloquearía los refrescos al volver.
+      .finally(() => { if (vivo) cargaEnCurso.current = false })
+    return () => { vivo = false; cargaEnCurso.current = false }
   }, [activo, empresaId, publicada, refresco])
 
   // Estados que cambian rápido (aprobación, pago): refrescar al volver a la pestaña,
