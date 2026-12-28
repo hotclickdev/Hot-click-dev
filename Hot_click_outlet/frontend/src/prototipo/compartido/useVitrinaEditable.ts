@@ -86,6 +86,7 @@ export function useVitrinaEditable() {
 
   async function subirImagen(tipo: Imagen, file?: File) {
     if (!file) return
+    if (subiendo) return
     if (tipo === 'portada' && guardando) return
     setSubiendo(tipo)
     try {

@@ -38,7 +38,7 @@ describe('vitrinaTrasGuardar', () => {
 
   it('recorta el nombre y recalcula la inicial al aplicar', () => {
     const envio: EnvioTextos = { nombre: '  Nueva tienda ', descripcion: 'texto crudo' }
-    const res = vitrinaTrasGuardar({ ...base, nombre: '  Nueva tienda ', inicial: 'N' }, envio)
+    const res = vitrinaTrasGuardar({ ...base, nombre: '  Nueva tienda ', inicial: 'X' }, envio)
     expect(res.nombre).toBe('Nueva tienda')
     expect(res.inicial).toBe('N')
   })
