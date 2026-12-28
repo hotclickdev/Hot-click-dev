@@ -83,7 +83,9 @@ export default function CompletaTuNegocio() {
     }
   }
 
-  const buscar = crearBusquedaNegocios({
+  // La guarda enCurso vive en el cierre de buscar: creado una sola vez, la guarda persiste entre renders.
+  const buscarRef = useRef<(() => void) | null>(null)
+  const buscar = (buscarRef.current ??= crearBusquedaNegocios({
     consultar: () => authService.misNegocios(),
     vivo: () => vivo.current,
     alFase: setEstado,
@@ -92,7 +94,7 @@ export default function CompletaTuNegocio() {
       autoIntentado.current = true
       void activar(id)
     },
-  })
+  }))
 
   useEffect(() => {
     vivo.current = true

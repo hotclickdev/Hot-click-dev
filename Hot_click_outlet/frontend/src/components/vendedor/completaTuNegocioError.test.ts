@@ -1,11 +1,17 @@
+// @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest'
-import { createElement } from 'react'
+import { act, createElement, Fragment, useState, type ReactElement } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
 import i18n from '@/i18n'
+import esJson from '@/i18n/locales/es.json'
+import enJson from '@/i18n/locales/en.json'
+import ptJson from '@/i18n/locales/pt.json'
+import { authService } from '@/services/authService'
 import CompletaTuNegocio, { crearBusquedaNegocios, decidirFaseMembresias, FaseError } from './CompletaTuNegocio'
 
-// En SSR zustand lee el estado inicial; se simulan los stores como en avisoRechazo.test.ts.
+// Zustand simulado como en avisoRechazo.test.ts (sin estado real).
 vi.mock('@/store/authStore', () => {
   const estado = { login: () => undefined }
   const hook = (sel: (s: typeof estado) => unknown) => sel(estado)
@@ -18,6 +24,11 @@ vi.mock('@/store/tenantStore', () => {
   hook.getState = () => estado
   return { default: hook }
 })
+vi.mock('@/services/authService', () => ({
+  authService: { misNegocios: vi.fn(), cambiarNegocio: vi.fn() },
+}))
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const html = (el: ReturnType<typeof createElement>) => renderToStaticMarkup(createElement(MemoryRouter, null, el))
 
@@ -26,6 +37,37 @@ function diferida<T>() {
   let rechazar!: (e: unknown) => void
   const promesa = new Promise<T>((res, rej) => { resolver = res; rechazar = rej })
   return { promesa, resolver, rechazar }
+}
+
+/** Monta el panel en jsdom: asistentes para leer el HTML, hacer clic y desmontar. */
+async function montar(el: ReactElement) {
+  const contenedor = document.createElement('div')
+  document.body.appendChild(contenedor)
+  let raiz!: Root
+  await act(async () => { raiz = createRoot(contenedor); raiz.render(createElement(MemoryRouter, null, el)) })
+  return {
+    contenedor,
+    html: () => contenedor.innerHTML,
+    click: async (selector: string) => {
+      const objetivo = contenedor.querySelector(selector)
+      if (!(objetivo instanceof HTMLButtonElement)) throw new Error(`sin botón: ${selector}`)
+      await act(async () => { objetivo.click() })
+    },
+    desmontar: async () => {
+      await act(async () => { raiz.unmount() })
+      contenedor.remove()
+    },
+  }
+}
+
+/** Re-render forzado del panel: la guarda de la consulta debe sobrevivir a los dibujos nuevos. */
+function EnvoltorioConRerender() {
+  const [, setN] = useState(0)
+  return createElement(
+    Fragment, null,
+    createElement('button', { type: 'button', id: 'fuerza-render', onClick: () => setN((n) => n + 1) }),
+    createElement(CompletaTuNegocio),
+  )
 }
 
 describe('fase de error cuando falla /auth/mis-negocios', () => {
@@ -111,17 +153,51 @@ describe('fase de error cuando falla /auth/mis-negocios', () => {
     expect(out).not.toContain('/registrar-negocio')
   })
 
-  it('con la red caída el panel no ofrece registrar negocio en ninguna fase', async () => {
+  it('montado con la red caída el panel entra en fase de error y nunca ofrece registrar negocio', async () => {
     await i18n.changeLanguage('es')
-    expect(html(createElement(CompletaTuNegocio))).not.toContain('/registrar-negocio')
+    vi.mocked(authService.misNegocios).mockRejectedValueOnce(new Error('red caída'))
+    const panel = await montar(createElement(CompletaTuNegocio))
+    expect(authService.misNegocios).toHaveBeenCalledTimes(1)
+    expect(panel.html()).toContain('role="alert"')
+    expect(panel.html()).toContain('Reintentar')
+    expect(panel.html()).not.toContain('/registrar-negocio')
+
+    vi.mocked(authService.misNegocios).mockResolvedValueOnce({ data: [{ id: 7 }] } as never)
+    vi.mocked(authService.cambiarNegocio).mockResolvedValueOnce({ data: { empresaId: 7 } } as never)
+    await panel.click('button')
+    await act(async () => {})
+    expect(authService.misNegocios).toHaveBeenCalledTimes(2)
+    expect(panel.html()).not.toContain('role="alert"')
+    expect(panel.html()).not.toContain('/registrar-negocio')
+    expect(authService.cambiarNegocio).toHaveBeenCalledWith(7)
+    await panel.desmontar()
+  })
+
+  it('re-dibujar el panel durante la consulta no lanza otra petición', async () => {
+    vi.mocked(authService.misNegocios).mockReset()
+    vi.mocked(authService.cambiarNegocio).mockReset()
+    const pendiente = diferida<{ data: unknown }>()
+    vi.mocked(authService.misNegocios).mockReturnValue(pendiente.promesa as never)
+    vi.mocked(authService.cambiarNegocio).mockResolvedValue({ data: { empresaId: 7 } } as never)
+    const panel = await montar(createElement(EnvoltorioConRerender))
+    expect(authService.misNegocios).toHaveBeenCalledTimes(1)
+    await panel.click('#fuerza-render')
+    await panel.click('#fuerza-render')
+    pendiente.resolver({ data: [{ id: 7 }] })
+    await act(async () => {})
+    expect(authService.misNegocios).toHaveBeenCalledTimes(1)
+    expect(panel.html()).not.toContain('/registrar-negocio')
+    await panel.desmontar()
   })
 
   it('los textos common.error y common.retry existen en es, en y pt', () => {
+    // El fallback manda a español aunque la clave falte en en/pt; se validan los JSON de cada idioma.
+    const jsonPorIdioma: Record<string, unknown> = { es: esJson, en: enJson, pt: ptJson }
     for (const lng of ['es', 'en', 'pt'] as const) {
-      for (const k of ['common.error', 'common.retry']) {
-        const v = i18n.t(k, { lng })
-        expect(v).not.toBe(k)
-        expect(v.length).toBeGreaterThan(3)
+      const raiz = jsonPorIdioma[lng] as Record<string, Record<string, unknown> | undefined> | undefined
+      for (const k of ['error', 'retry']) {
+        expect(raiz?.common?.[k], `${lng}: falta common.${k}`).toBeTypeOf('string')
+        expect(String(raiz?.common?.[k]).length).toBeGreaterThan(3)
       }
     }
   })
