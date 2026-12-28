@@ -33,8 +33,13 @@ class AvisoModeracionSinCandadoTest {
         telegram = mock(TelegramService.class);
         reloj = new RelojMovil(Instant.parse("2026-12-01T12:00:00Z"));
         aviso = new AvisoModeracionAdmin(telegram, "https://hotclick.lat", 3, Duration.ofMinutes(15), reloj);
+        registrarEnvios(aviso);
+    }
+
+    /** Registra cada envío indicando si el candado de la instancia probada estaba tomado. */
+    private void registrarEnvios(AvisoModeracionAdmin objetivo) {
         doAnswer(inv -> {
-            registros.add(new Registro((String) inv.getArgument(0), Thread.holdsLock(aviso)));
+            registros.add(new Registro((String) inv.getArgument(0), Thread.holdsLock(objetivo)));
             return null;
         }).when(telegram).enviar(anyString());
     }
@@ -67,10 +72,11 @@ class AvisoModeracionSinCandadoTest {
     }
 
     @Test
-    @DisplayName("si el caso nuevo se agrupa, su resumen pendiente se envía igual y sin candado")
-    void resumenPendienteConCasoAgrupado() {
+    @DisplayName("al vencer la ventana el resumen pendiente sale primero y el caso nuevo sale suelto, ambos sin candado")
+    void resumenPendienteYNuevoCasoSuelto() {
         AvisoModeracionAdmin maximoUno = new AvisoModeracionAdmin(
             telegram, "https://hotclick.lat", 1, Duration.ofMinutes(15), reloj);
+        registrarEnvios(maximoUno);
         registros.clear();
         maximoUno.avisar(fila(1L, PoliticaModeracionImagen.MOTIVO_SEXUAL));
         maximoUno.avisar(fila(2L, PoliticaModeracionImagen.MOTIVO_DROGAS)); // se agrupa
