@@ -4376,7 +4376,8 @@
       "pagoTitulo": "¿Cómo pagás?",
       "pagoDesc": "Cuando termines, pedí la cuenta: te cobran en caja con SINPE Móvil, tarjeta o efectivo donde el negocio lo acepte.",
       "agregarMas": "Agregar algo más"
-    }
+    },
+    "avisoSinConexion": "Sin internet. No cobrés hasta que vuelva la conexión"
   },
   "hero": {
     "phaseChat": "Asistente",
