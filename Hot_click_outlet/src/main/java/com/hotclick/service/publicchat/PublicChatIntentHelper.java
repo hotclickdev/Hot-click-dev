@@ -91,14 +91,24 @@ public class PublicChatIntentHelper {
         return PublicChatIntentLexicon.FAQ_FOLLOWUP_PHRASES.stream().anyMatch(n::contains);
     }
 
+    /** Marcadores de inglés; «a» se excluye porque también es palabra en español. */
+    private static final Set<String> ENGLISH_MARKERS = Set.of(
+        "the", "an", "is", "are", "what", "how", "where", "i", "need",
+        "looking", "want", "show", "find", "buy", "price", "cheap",
+        "good", "best", "any", "more"
+    );
+
     public boolean isEnglish(String msg) {
-        String lower = msg.toLowerCase(Locale.ROOT);
-        long count = Arrays.stream(new String[]{
-            " the "," a "," an "," is "," are "," what "," how "," where ",
-            " i "," i'm "," i need "," looking "," want "," show "," find ",
-            " buy "," price "," cheap "," good "," best "," any "," more "
-        }).filter(lower::contains).count();
-        return count >= 2;
+        if (msg == null || msg.isBlank()) return false;
+        String[] words = msg.toLowerCase(Locale.ROOT)
+            .replaceAll("[^a-záéíóúüñ]+", " ")
+            .trim()
+            .split("\\s+");
+        Set<String> found = new HashSet<>();
+        for (String w : words) {
+            if (ENGLISH_MARKERS.contains(w) && found.add(w) && found.size() >= 2) return true;
+        }
+        return false;
     }
 
     public Long extractMaxBudget(String msg) {
@@ -112,23 +122,25 @@ public class PublicChatIntentHelper {
     }
 
     public boolean isGiftIntent(String msg) {
-        String lower = msg.toLowerCase(Locale.ROOT);
-        return lower.contains("regalar") || lower.contains("regalo") || lower.contains("obsequio")
-            || lower.contains("gift") || lower.contains("present")
-            || lower.contains("cumpleaños") || lower.contains("aniversario")
-            || lower.contains("navidad") || lower.contains("día de la madre")
-            || lower.contains("día del padre") || lower.contains("san valentín")
-            || lower.contains("quinceaños") || lower.contains("boda")
-            || lower.contains("día del niño") || lower.contains("para mi mamá")
-            || lower.contains("para mi papá") || lower.contains("para mi esposa")
-            || lower.contains("para mi esposo") || lower.contains("para mi novio")
-            || lower.contains("para mi novia");
+        if (msg == null || msg.isBlank()) return false;
+        String n = normalize(msg.trim());
+        if (n.matches(".*\\b(presents?|gifts?|bodas?)\\b.*")) return true;
+        return n.contains("regalar") || n.contains("regalo") || n.contains("obsequio")
+            || n.contains("cumpleanos") || n.contains("aniversario")
+            || n.contains("navidad") || n.contains("dia de la madre")
+            || n.contains("dia del padre") || n.contains("san valentin")
+            || n.contains("quinceanos") || n.contains("dia del nino")
+            || n.contains("para mi mama") || n.contains("para mi papa")
+            || n.contains("para mi esposa") || n.contains("para mi esposo")
+            || n.contains("para mi novio") || n.contains("para mi novia");
     }
 
     public Set<String> extractNegations(String msg) {
         Set<String> negated = new LinkedHashSet<>();
+        if (msg == null || msg.isBlank()) return negated;
         Pattern p = Pattern.compile(
-            "(?:sin|no sea|no quiero|que no|sin que sea)\\s+(?:de\\s+)?([a-záéíóúüñ]+)"
+            "(?:\\bsin que sea|\\bno quiero|\\bsin que|\\bno sea|\\bque no|\\bsin)\\s+" +
+            "(?:(?:sea|tenga|lleve|traiga)\\s+)?(?:de\\s+)?([a-záéíóúüñ]+)"
         );
         Matcher m = p.matcher(msg.toLowerCase(Locale.ROOT));
         while (m.find()) negated.add(m.group(1));
