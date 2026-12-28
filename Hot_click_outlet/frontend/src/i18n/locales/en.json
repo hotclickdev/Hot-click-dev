@@ -4090,7 +4090,7 @@
       "sinpeInstruccion": "Send the exact amount to the number shown. The payment confirms itself when ONVO receives it.",
       "sinpeAvisoCajero": "No need to tell the cashier — payment confirms automatically.",
       "sinpeNombre": "Full name",
-      "sinpeCedula": "ID number (with dashes)",
+      "sinpeCedula": "ID number",
       "sinpeTelefono": "Your SINPE Móvil number",
       "sinpeRegistrar": "Get SINPE details",
       "sinpeEsperando": "Waiting for ONVO to receive the SINPE…",
@@ -4151,7 +4151,9 @@
       "sinpeTipoDiplomatico": "Diplomat",
       "sinpeTipoExtranjero": "Foreigner",
       "sinpeDatosInvalidos": "Check the ID (format for its type) and your 8-digit SINPE Móvil number.",
-      "sinpeCedulaAyuda": "National: 0#-####-####. Corporate: 3-###-######. Resident, diplomat or foreigner: 12 digits, no dashes.",
+      "sinpeCedulaAyuda": "National: 1-0111-0111 (with or without dashes). Corporate: 3-###-######. Resident, diplomat or foreigner: 12 digits, no dashes.",
+      "sinpeCedulaFisicaInvalida": "Check the ID number: it has 9 digits, for example 1-0111-0111.",
+      "sinpeCedulaInvalida": "The ID number does not match the format of the selected type.",
       "sinpeNoDisponible": "SINPE Móvil is not available right now. Ask the cashier for another payment method."
     },
     "recibo": {
@@ -6332,6 +6334,9 @@
     "error": "The order could not be marked as delivered."
   },
   "retiroTienda": {
+    "titulo": "Store pickup",
+    "clienteRetira": "The customer picks it up at your store.",
+    "entrega": "Delivery",
     "recibidoPorCliente": "Order picked up by the customer"
   },
   "repartidorRuta": {

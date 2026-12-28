@@ -32,7 +32,7 @@ class PedidoAdminEmailBuilder {
         }
 
         String cliente = pedido.getUsuarioFinal() != null
-            ? layout.esc(pedido.getUsuarioFinal().getNombre() + " — " + pedido.getUsuarioFinal().getCorreo())
+            ? layout.esc(pedido.nombreComprador() + " — " + pedido.getUsuarioFinal().getCorreo())
             : "Invitado";
 
         String notasStr = pedido.getNotas() != null && !pedido.getNotas().isBlank()
@@ -149,7 +149,7 @@ class PedidoAdminEmailBuilder {
         if (pedido.getUsuarioFinal() == null) return "Invitado";
         String tel = pedido.getUsuarioFinal().getTelefono() != null
             ? " · " + pedido.getUsuarioFinal().getTelefono() : "";
-        return layout.esc(pedido.getUsuarioFinal().getNombre()
+        return layout.esc(pedido.nombreComprador()
             + " &lt;" + pedido.getUsuarioFinal().getCorreo() + "&gt;" + tel);
     }
 }

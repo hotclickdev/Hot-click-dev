@@ -4090,7 +4090,7 @@
       "sinpeInstruccion": "Enviá el monto exacto al número que te mostramos. El pago se confirma solo cuando ONVO lo recibe.",
       "sinpeAvisoCajero": "No hace falta avisarle al cajero: el pago se confirma solo.",
       "sinpeNombre": "Nombre completo",
-      "sinpeCedula": "Identificación (con guiones)",
+      "sinpeCedula": "Identificación",
       "sinpeTelefono": "Tu número SINPE Móvil",
       "sinpeRegistrar": "Ver datos para el SINPE",
       "sinpeEsperando": "Esperando que ONVO reciba el SINPE…",
@@ -4151,7 +4151,9 @@
       "sinpeTipoDiplomatico": "Diplomático",
       "sinpeTipoExtranjero": "Extranjero",
       "sinpeDatosInvalidos": "Revisá la identificación (formato de su tipo) y tu número SINPE Móvil de 8 dígitos.",
-      "sinpeCedulaAyuda": "Física: 0#-####-####. Jurídica: 3-###-######. Residente, diplomático o extranjero: 12 dígitos sin guiones.",
+      "sinpeCedulaAyuda": "Física: 1-0111-0111 (con o sin guiones). Jurídica: 3-###-######. Residente, diplomático o extranjero: 12 dígitos sin guiones.",
+      "sinpeCedulaFisicaInvalida": "Revisá la cédula: son 9 dígitos, por ejemplo 1-0111-0111.",
+      "sinpeCedulaInvalida": "La identificación no coincide con el formato del tipo elegido.",
       "sinpeNoDisponible": "SINPE Móvil no está disponible en este momento. Pedile al cajero otro método de pago."
     },
     "recibo": {
@@ -6332,6 +6334,9 @@
     "error": "No se pudo marcar el pedido como entregado."
   },
   "retiroTienda": {
+    "titulo": "Retiro en tienda",
+    "clienteRetira": "El cliente lo retira en tu tienda.",
+    "entrega": "Entrega",
     "recibidoPorCliente": "Pedido recibido por el cliente"
   },
   "repartidorRuta": {

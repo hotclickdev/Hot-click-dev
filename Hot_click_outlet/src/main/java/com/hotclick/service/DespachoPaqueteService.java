@@ -81,7 +81,7 @@ public class DespachoPaqueteService {
     private static ClienteEnvio cliente(Pedido pedido) {
         Map<String, String> notas = leerNotas(pedido.getNotas());
         Usuario usuario = pedido.getUsuarioFinal();
-        String nombre = notas.getOrDefault("Nombre", usuario != null ? usuario.getNombre() : null);
+        String nombre = notas.getOrDefault("Nombre", pedido.nombreComprador());
         String telefono = notas.getOrDefault("Teléfono", usuario != null ? usuario.getTelefono() : null);
         return new ClienteEnvio(nombre, telefono, notas.get("Dirección"));
     }

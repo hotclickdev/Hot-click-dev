@@ -323,7 +323,9 @@ function TarjetaPedido({
         <p className="text-[11px] text-hc-blue-600">
           {t('pedidosVendedor.tarjeta.llegoPor', { origen: etiquetaOrigenPedido(pedido.origen) })}
         </p>
-        {pasos && pedido.estado !== 'Cancelado' ? (
+        {modoEntrega(pedido) === 'retiro' ? (
+          <p className="text-[11px] font-medium text-hc-muted">{t('retiroTienda.titulo')}</p>
+        ) : pasos && pedido.estado !== 'Cancelado' ? (
           <p className="text-[11px] font-medium text-hc-muted">{t(`entregas.modo.${modoEntrega(pedido)}`)}</p>
         ) : null}
         {sucursalLinea ? <p className="text-xs text-hc-muted">{sucursalLinea}</p> : null}

@@ -298,7 +298,7 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     @Query(value =
         "SELECT CAST(p.fecha_pedido AS date), " +
         "p.numero_pedido, " +
-        "COALESCE(u.nombre, p.cliente_nombre, 'Consumidor Final'), " +
+        "COALESCE(NULLIF(p.cliente_nombre, ''), u.nombre, 'Consumidor Final'), " +
         "p.subtotal, " +
         "CASE WHEN p.aplica_impuesto = true THEN p.monto_impuesto ELSE ROUND(p.subtotal * 13.0 / 113.0) END, " +
         "p.total_pedido, " +

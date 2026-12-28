@@ -44,7 +44,7 @@ public class PedidoDetailMapper {
                 m.put("metodoEnvio",   p.getMetodoEnvio());
                 m.put("origen",        p.getOrigen());
                 m.put("costoEnvio",    p.getCostoEnvio());
-                m.put("nombreCliente", p.getUsuarioFinal() != null ? p.getUsuarioFinal().getNombre() : "—");
+                m.put("nombreCliente", nombreCliente(p));
                 m.put("clienteCorreo", p.getUsuarioFinal() != null ? p.getUsuarioFinal().getCorreo() : "—");
                 m.put("items", List.of());
                 return m;
@@ -87,8 +87,8 @@ public class PedidoDetailMapper {
     }
 
     static String nombreCliente(Pedido p) {
-        if (p.getClienteNombre() != null && !p.getClienteNombre().isBlank()) return p.getClienteNombre();
-        return p.getUsuarioFinal() != null ? p.getUsuarioFinal().getNombre() : "—";
+        String nombre = p.nombreComprador();
+        return nombre != null ? nombre : "—";
     }
 
     static String telefonoCliente(Pedido p) {

@@ -21,6 +21,23 @@ class PedidoDetailMapperClienteTest {
     }
 
     @Test
+    void listaResumidaMuestraElNombreEscrito() {
+        Usuario cuenta = new Usuario();
+        cuenta.setNombre("Invitado");
+        Pedido p = new Pedido();
+        p.setUsuarioFinal(cuenta);
+        p.setClienteNombre("Ana Mora");
+        var repo = org.mockito.Mockito.mock(com.hotclick.repository.PedidoRepository.class);
+        org.mockito.Mockito.when(repo.findByEmpresaIdOrderByFechaPedidoDesc(org.mockito.ArgumentMatchers.eq(7L),
+            org.mockito.ArgumentMatchers.any())).thenReturn(new org.springframework.data.domain.PageImpl<>(java.util.List.of(p)));
+        PedidoDetailMapper mapper = new PedidoDetailMapper();
+        org.springframework.test.util.ReflectionTestUtils.setField(mapper, "pedidoRepository", repo);
+
+        assertThat(mapper.listarResumenPaginadoPorEmpresa(0, 10, 7L))
+            .singleElement().extracting(m -> m.get("nombreCliente")).isEqualTo("Ana Mora");
+    }
+
+    @Test
     void sinDatosDeInvitadoUsaLaCuenta() {
         Usuario u = new Usuario();
         u.setNombre("Luis");

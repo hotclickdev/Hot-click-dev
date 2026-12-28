@@ -106,6 +106,8 @@ public class SinpeCheckoutService {
         CheckoutValidator.exigirDireccionSiHayEnvio(req);
         String emailEfectivo = checkoutValidator.resolveEffectiveEmail(correoUsuario, req);
         Usuario usuario = guestUserResolver.resolve(emailEfectivo, req.getGuestPhone());
+        boolean invitado = correoUsuario == null || "anonymousUser".equals(correoUsuario);
+        if (!invitado) req.setGuestName(null);
 
         Bodega bodegaDefault = checkoutValidator.resolverBodegaDefault(req.getBodegaId());
 
@@ -135,7 +137,6 @@ public class SinpeCheckoutService {
         pago.setUsuario(usuario);
         pago.setEstado(Constants.ESTADO_ACTIVO);
         pago = pagoRepository.save(pago);
-        boolean invitado = correoUsuario == null || "anonymousUser".equals(correoUsuario);
         reservaAntiBot.registrar(usuario, invitado, req, grupo.pedidos(), pago);
         // Un intent ONVO por grupo; al final para no dejar intents abiertos si falla algo antes.
         LocalDateTime plazo = sinpe
