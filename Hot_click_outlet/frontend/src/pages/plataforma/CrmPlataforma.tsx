@@ -37,15 +37,29 @@ export default function CrmPlataforma() {
 
   const contactos = filtrarContactos(contactosDe(campoLista(crm, 'contactos')), filtro)
   const activo = contactos.find((fila) => fila.empresaId === elegido) ?? contactos[0] ?? null
+  const hayDatos = Object.keys(crm).length > 0
+
+  function reintentar() {
+    setEstado('carga')
+    setMarca((n) => n + 1)
+  }
+
+  /* La primera carga fallida deja solo el error; si ya había datos, una recarga fallida los conserva y avisa. */
+  if (estado === 'error' && !hayDatos) {
+    return (
+      <div className="flex flex-col gap-4">
+        <EncabezadoCrm />
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-hc-n-200 bg-hc-surface px-4 py-3 text-sm">
+          <span>No se pudo cargar el CRM.</span>
+          <button type="button" className={`${BOTON_SECUNDARIO} min-h-10 px-3`} onClick={reintentar}>Reintentar</button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="font-display text-[28px] font-extrabold leading-8">CRM</h1>
-        <p className="mt-1 max-w-2xl text-sm text-hc-n-600">
-          Quién está detrás de cada negocio, cuánto tiene pagado y pendiente de cobro, y quién sigue en proceso de inscripción. El mensaje previo se abre en WhatsApp: HotClick no lo envía solo.
-        </p>
-      </div>
+      <EncabezadoCrm />
       <div className="grid gap-3 sm:grid-cols-4">
         {BANDEJAS.map((bandeja) => (
           <section key={bandeja.id} className={TARJETA}>
@@ -56,7 +70,12 @@ export default function CrmPlataforma() {
       </div>
       <Segmento opciones={FILTROS} valor={filtro} onChange={setFiltro} />
       {estado === 'carga' && <Carga />}
-      {estado === 'error' && <Aviso>No se pudo cargar el CRM.</Aviso>}
+      {estado === 'error' && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-hc-n-200 bg-hc-surface px-4 py-3 text-sm">
+          <span>No se pudo actualizar el CRM; quedan los datos que ya estaban.</span>
+          <button type="button" className={`${BOTON_SECUNDARIO} min-h-10 px-3`} onClick={reintentar}>Reintentar</button>
+        </div>
+      )}
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(300px,0.8fr)]">
         <Lista contactos={contactos} activo={activo?.empresaId ?? null} onElegir={setElegido} />
         <div className="flex flex-col gap-3">
@@ -70,6 +89,17 @@ export default function CrmPlataforma() {
         </div>
       </div>
       <Notas filas={campoLista(crm, 'notas')} contactos={contactosDe(campoLista(crm, 'contactos'))} />
+    </div>
+  )
+}
+
+function EncabezadoCrm() {
+  return (
+    <div>
+      <h1 className="font-display text-[28px] font-extrabold leading-8">CRM</h1>
+      <p className="mt-1 max-w-2xl text-sm text-hc-n-600">
+        Quién está detrás de cada negocio, cuánto tiene pagado y pendiente de cobro, y quién sigue en proceso de inscripción. El mensaje previo se abre en WhatsApp: HotClick no lo envía solo.
+      </p>
     </div>
   )
 }
@@ -90,8 +120,9 @@ function Lista({ contactos, activo, onElegir }: {
           <li key={fila.empresaId}>
             <button
               type="button"
+              aria-pressed={fila.empresaId === activo}
               onClick={() => onElegir(fila.empresaId)}
-              className={`grid w-full grid-cols-[1.1fr_1fr_6.5rem] items-center gap-2 border-t border-hc-n-200 px-4 py-3 text-left ${fila.empresaId === activo ? 'bg-hc-blue-50' : 'bg-hc-surface'}`}
+              className={`grid w-full grid-cols-[1.1fr_1fr_6.5rem] items-center gap-2 border-t border-hc-n-200 px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hc-blue-600 ${fila.empresaId === activo ? 'bg-hc-blue-50' : 'bg-hc-surface'}`}
             >
               <span className="min-w-0">
                 <span className="block truncate font-semibold">{fila.persona}</span>
@@ -142,6 +173,7 @@ function Borrador({ titulo, detalle, persona, negocio, telefono, enProceso, empr
   const [mensaje, setMensaje] = useState('')
   const [numero, setNumero] = useState(telefono)
   const [aviso, setAviso] = useState('')
+  const [guardando, setGuardando] = useState(false)
   useEffect(() => {
     setMensaje(negocio ? mensajePrevio(persona, negocio, enProceso) : '')
     setNumero(telefono)
@@ -151,17 +183,23 @@ function Borrador({ titulo, detalle, persona, negocio, telefono, enProceso, empr
   const enlace = enlaceWhatsapp(numero, mensaje)
 
   async function abrir() {
+    if (guardando) return
     if (!enlace) {
       setAviso('Falta un teléfono de Costa Rica, de 8 dígitos.')
       return
     }
+    setAviso('')
     window.open(enlace, '_blank', 'noopener,noreferrer')
     if (!empresaId) return
+    setGuardando(true)
     try {
       await consolaService.nota(empresaId, `Mensaje previo: ${mensaje}`, 'Esperar respuesta en WhatsApp', 'porContactar')
       onNota?.()
     } catch (err) {
       console.error(err)
+      setAviso('Se abrió WhatsApp, pero no se guardó la nota.')
+    } finally {
+      setGuardando(false)
     }
   }
 
@@ -172,14 +210,14 @@ function Borrador({ titulo, detalle, persona, negocio, telefono, enProceso, empr
       {negocio && <p className="mt-3 text-sm font-semibold">{persona} · {negocio}</p>}
       <label className="mt-3 block text-xs font-semibold text-hc-n-600">
         Teléfono
-        <input value={numero} onChange={(e) => setNumero(e.target.value)} inputMode="tel" className="mt-1 h-12 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-hc-n-900 focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)] text-sm" />
+        <input value={numero} onChange={(e) => { setNumero(e.target.value); setAviso('') }} inputMode="tel" className="mt-1 h-12 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-hc-n-900 focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)] text-base sm:text-sm" />
       </label>
       <label className="mt-2 block text-xs font-semibold text-hc-n-600">
         Mensaje
-        <textarea value={mensaje} onChange={(e) => setMensaje(e.target.value)} className="mt-1 min-h-24 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-hc-n-900 focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)] py-2 text-sm" />
+        <textarea value={mensaje} onChange={(e) => setMensaje(e.target.value)} className="mt-1 min-h-24 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-hc-n-900 focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)] py-2 text-base sm:text-sm" />
       </label>
-      {aviso && <p className="mt-2 text-sm text-hc-primary-text">{aviso}</p>}
-      <button type="button" className={`${BOTON_PRIMARIO} mt-3`} onClick={() => void abrir()}>Abrir WhatsApp</button>
+      {aviso && <p role="alert" className="mt-2 text-sm text-hc-primary-text">{aviso}</p>}
+      <button type="button" disabled={guardando} className={`${BOTON_PRIMARIO} mt-3`} onClick={() => void abrir()}>Abrir WhatsApp</button>
       {empresaId && (
         <Link className="mt-3 block text-sm font-semibold text-hc-blue-600" to={`/plataforma/negocios/${empresaId}`}>Ver la ficha</Link>
       )}
@@ -222,9 +260,9 @@ function AlguienNuevo() {
       <Campo etiqueta="Teléfono" valor={telefono} onChange={setTelefono} />
       <label className="mt-2 block text-xs font-semibold text-hc-n-600">
         Mensaje
-        <textarea value={mensaje} onChange={(e) => setMensaje(e.target.value)} className="mt-1 min-h-20 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-hc-n-900 focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)] py-2 text-sm" />
+        <textarea value={mensaje} onChange={(e) => setMensaje(e.target.value)} className="mt-1 min-h-20 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-hc-n-900 focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)] py-2 text-base sm:text-sm" />
       </label>
-      {aviso && <p className="mt-2 text-sm text-hc-primary-text">{aviso}</p>}
+      {aviso && <p role="alert" className="mt-2 text-sm text-hc-primary-text">{aviso}</p>}
       <button type="button" className={`${BOTON_SECUNDARIO} mt-3`} onClick={abrir}>Abrir WhatsApp</button>
     </section>
   )
@@ -234,7 +272,7 @@ function Campo({ etiqueta, valor, onChange }: { etiqueta: string; valor: string;
   return (
     <label className="mt-2 block text-xs font-semibold text-hc-n-600">
       {etiqueta}
-      <input value={valor} onChange={(e) => onChange(e.target.value)} className="mt-1 h-12 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-hc-n-900 focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)] text-sm" />
+      <input value={valor} onChange={(e) => onChange(e.target.value)} className="mt-1 h-12 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-hc-n-900 focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)] text-base sm:text-sm" />
     </label>
   )
 }
@@ -262,7 +300,8 @@ function Notas({ filas, contactos }: { filas: Fila[]; contactos: Contacto[] }) {
   )
 }
 
-function notasDe(filas: Fila[], empresaId: string): Fila[] {
+/** Las notas que le tocan a un negocio: ninguna de otro negocio se cuela en su lista. */
+export function notasDe(filas: Fila[], empresaId: string): Fila[] {
   if (!empresaId) return []
   return filas.filter((fila) => texto(fila.empresaId) === empresaId)
 }

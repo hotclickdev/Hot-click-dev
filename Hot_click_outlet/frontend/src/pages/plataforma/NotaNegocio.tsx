@@ -1,8 +1,23 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { consolaService, objetoDe } from './consola'
 import { accionNota, ACCIONES_NOTA, notaDe } from './notaAccion'
 import { campoLista, texto, type Fila } from './normalizar'
 import { TARJETA } from './piezas'
+
+/** Las notas que trae la ficha del negocio (`/admin/consola/tiendas/{id}`). */
+export function notasDeFicha(data: unknown): Fila[] {
+  return campoLista(objetoDe(data), 'notas')
+}
+
+/** Lo guardado solo se aplica en pantalla si el negocio elegido no cambió mientras se enviaba. */
+export function sigueElNegocio(alEnviar: string, ahora: string): boolean {
+  return alEnviar !== '' && alEnviar === ahora
+}
+
+/** El «Quedó en…» solo sale si sigue el mismo negocio; si cambió, no se muestra. */
+export function avisoAlGuardar(nombre: string, alEnviar: string, ahora: string): string {
+  return sigueElNegocio(alEnviar, ahora) ? `Quedó en ${nombre}.` : ''
+}
 
 export function NotaNegocio({ empresaId, negocio, filas, onGuardada }: {
   empresaId: string
@@ -13,40 +28,63 @@ export function NotaNegocio({ empresaId, negocio, filas, onGuardada }: {
   const [detalle, setDetalle] = useState('')
   const [abierta, setAbierta] = useState(false)
   const [aviso, setAviso] = useState('')
+  const [error, setError] = useState('')
+  const [errorLectura, setErrorLectura] = useState(false)
   const [ocupado, setOcupado] = useState(false)
   const [propias, setPropias] = useState<Fila[]>([])
   const [marca, setMarca] = useState(0)
+  const empresaRef = useRef(empresaId)
   const lista = filas ?? propias
+
+  useEffect(() => { empresaRef.current = empresaId }, [empresaId])
 
   useEffect(() => {
     setDetalle('')
     setAbierta(false)
     setAviso('')
+    setError('')
+    setPropias([])
+    setErrorLectura(false)
   }, [empresaId])
 
   useEffect(() => {
     if (filas || !empresaId) return
+    let vigente = true
     consolaService.ficha(empresaId)
-      .then((respuesta) => setPropias(campoLista(objetoDe(respuesta.data), 'notas')))
-      .catch((err: unknown) => { console.error(err) })
+      .then((respuesta) => {
+        if (!vigente) return
+        setPropias(notasDeFicha(respuesta.data))
+        setErrorLectura(false)
+      })
+      .catch((err: unknown) => {
+        if (!vigente) return
+        console.error(err)
+        setErrorLectura(true)
+      })
+    return () => { vigente = false }
   }, [empresaId, filas, marca])
 
   async function elegir(id: string) {
     const arma = notaDe(id, detalle)
     const nombre = accionNota(id)?.label
     if (!arma || !empresaId || !nombre) return
+    const alEnviar = empresaId
     setOcupado(true)
     setAviso('')
+    setError('')
     try {
       await consolaService.nota(empresaId, arma.nota, arma.proximaAccion, arma.bandeja)
+      const avisoNuevo = avisoAlGuardar(nombre, alEnviar, empresaRef.current)
+      if (!avisoNuevo) return
       setDetalle('')
       setAbierta(false)
-      setAviso(`Quedó en ${nombre}.`)
+      setAviso(avisoNuevo)
       setMarca((valor) => valor + 1)
       onGuardada?.()
     } catch (err) {
       console.error(err)
-      setAviso('No se pudo guardar la nota.')
+      if (!sigueElNegocio(alEnviar, empresaRef.current)) return
+      setError('No se pudo guardar la nota.')
     } finally {
       setOcupado(false)
     }
@@ -76,7 +114,7 @@ export function NotaNegocio({ empresaId, negocio, filas, onGuardada }: {
           <textarea
             value={detalle}
             onChange={(e) => setDetalle(e.target.value)}
-            className="mt-1 min-h-20 w-full rounded-[12px] border border-hc-n-200 px-3 py-2 text-sm font-normal"
+            className="mt-1 min-h-20 w-full rounded-[12px] border border-hc-n-200 px-3 py-2 text-base font-normal sm:text-sm"
           />
         </label>
       ) : (
@@ -84,7 +122,9 @@ export function NotaNegocio({ empresaId, negocio, filas, onGuardada }: {
           Agregar un detalle
         </button>
       )}
-      {aviso && <p className="mt-2 text-sm font-semibold">{aviso}</p>}
+      {aviso && <p role="status" className="mt-2 text-sm font-semibold">{aviso}</p>}
+      {error && <p role="alert" className="mt-2 text-sm font-semibold text-hc-primary-text">{error}</p>}
+      {errorLectura && <p role="alert" className="mt-2 text-sm font-semibold text-hc-primary-text">No se pudieron leer las notas.</p>}
       <ListaNotas filas={lista} />
     </section>
   )
