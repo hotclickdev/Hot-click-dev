@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { orderService } from '@/services/orderService'
 import { GraficaBarras, GraficaFilas } from './graficas'
@@ -14,15 +14,20 @@ export default function PedidosPlataforma() {
   const [filas, setFilas] = useState<Fila[]>([])
   const [visibles, setVisibles] = useState(12)
   const [estado, setEstado] = useState<'carga' | 'listo' | 'error'>('carga')
+  const vivo = useRef(true)
 
   const cargar = useCallback(() => {
     setEstado('carga')
     orderService.getPending()
-      .then((respuesta) => { setFilas(filasDe(respuesta.data)); setEstado('listo') })
-      .catch((err: unknown) => { console.error(err); setEstado('error') })
+      .then((respuesta) => { if (vivo.current) { setFilas(filasDe(respuesta.data)); setEstado('listo') } })
+      .catch((err: unknown) => { if (vivo.current) { console.error(err); setEstado('error') } })
   }, [])
 
-  useEffect(() => { cargar() }, [cargar])
+  useEffect(() => {
+    vivo.current = true
+    cargar()
+    return () => { vivo.current = false }
+  }, [cargar])
 
   const porEstado = useMemo(() => contarPor(filas, 'estadoPedido', 'estado'), [filas])
   const semanaSerie = serieConDato([
@@ -39,7 +44,7 @@ export default function PedidosPlataforma() {
         <p className="mt-1 text-sm text-hc-n-600">Lo que está por moverse, y cómo viene la semana.</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
-        <Resumen etiqueta="En cola" valor={cifraResumen(filas.length, estado !== 'listo')} />
+        <Resumen etiqueta="En cola" valor={cifraResumen(estado === 'carga' ? null : filas.length, estado === 'carga')} />
         <Resumen etiqueta="Pagados en 7 días" valor={cifra(pulso?.pago)} />
         <Resumen etiqueta="Llegaron al carrito" valor={cifra(pulso?.carrito)} />
       </div>

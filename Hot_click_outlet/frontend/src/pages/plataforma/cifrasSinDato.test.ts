@@ -12,6 +12,8 @@ describe('cifras sin dato', () => {
     expect(cifraResumen(0, false)).toBe('0')
     expect(cifraResumen(12500, false)).toBe('12.500')
     expect(cifraResumen(null, false)).toBe('—')
+    expect(cifraResumen(NaN, false)).toBe('—')
+    expect(cifraResumen(Infinity, false)).toBe('—')
   })
 
   it('la serie carga, avisa o se dibuja; un 0 real sigue en la serie', () => {

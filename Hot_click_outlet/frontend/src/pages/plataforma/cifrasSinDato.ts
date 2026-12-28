@@ -11,7 +11,7 @@ export type EstadoDato = 'carga' | 'sinDato' | 'conDato'
 /** Cifra de un resumen: «—» mientras carga o si el dato no llegó; con respuesta, la cifra real. */
 export function cifraResumen(valor: number | null | undefined, cargando: boolean): string {
   if (cargando) return '—'
-  return cifra(valor ?? null)
+  return typeof valor === 'number' && Number.isFinite(valor) ? cifra(valor) : '—'
 }
 
 export type Punto = { etiqueta: string; valor: number; tono?: 'azul' | 'rojo' | 'verde' }

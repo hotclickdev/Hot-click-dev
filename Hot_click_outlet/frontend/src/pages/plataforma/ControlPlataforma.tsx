@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { consolaService, objetoDe } from './consola'
 import { campoLista, texto, type Fila } from './normalizar'
 import { GraficaBarras, GraficaFilas } from './graficas'
@@ -12,15 +12,20 @@ export default function ControlPlataforma() {
   const mes = usePulso(30)
   const [movimiento, setMovimiento] = useState<Fila | null>(null)
   const [estado, setEstado] = useState<'carga' | 'listo' | 'error'>('carga')
+  const vivo = useRef(true)
 
   const cargar = useCallback(() => {
     setEstado('carga')
     consolaService.movimiento(30)
-      .then((respuesta) => { setMovimiento(objetoDe(respuesta.data)); setEstado('listo') })
-      .catch((err: unknown) => { console.error(err); setEstado('error') })
+      .then((respuesta) => { if (vivo.current) { setMovimiento(objetoDe(respuesta.data)); setEstado('listo') } })
+      .catch((err: unknown) => { if (vivo.current) { console.error(err); setEstado('error') } })
   }, [])
 
-  useEffect(() => { cargar() }, [cargar])
+  useEffect(() => {
+    vivo.current = true
+    cargar()
+    return () => { vivo.current = false }
+  }, [cargar])
 
   const dias = campoLista(movimiento, 'dias')
   const horas = campoLista(movimiento, 'horas')
