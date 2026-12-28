@@ -6955,5 +6955,14 @@
     "guardado": "Ocasiões salvas.",
     "rechazado": "O servidor rejeitou a lista (máximo 3, só ocasiões que existem).",
     "errorGuardar": "Não foi possível salvar. Tente de novo."
+  },
+  "fijos": {
+    "confirm": {
+      "eliminarEntrada": "Excluir esta entrada?",
+      "apagarChat": "Desligar o chat público deste negócio?"
+    },
+    "alert": {
+      "descuentoFallido": "Não foi possível aplicar o desconto. Tente de novo em Ofertas."
+    }
   }
 }

@@ -6955,5 +6955,14 @@
     "guardado": "Occasions saved.",
     "rechazado": "The server rejected the list (maximum 3, existing occasions only).",
     "errorGuardar": "We could not save. Try again."
+  },
+  "fijos": {
+    "confirm": {
+      "eliminarEntrada": "Delete this post?",
+      "apagarChat": "Turn off the public chat for this business?"
+    },
+    "alert": {
+      "descuentoFallido": "Could not apply the discount. Try again from Offers."
+    }
   }
 }

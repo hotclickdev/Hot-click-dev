@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { securityService } from '@/services/securityService'
 import { flagService } from '@/services/flagService'
+import i18n from '@/i18n'
 import { campoLista, idSeguro, texto, type Fila } from './normalizar'
 import { formatUSD } from '@/utils/format'
 import { Aviso, Carga, Chip, Encabezado, TARJETA, TITULO } from './piezas'
@@ -102,7 +103,7 @@ function numero(valor: unknown): number {
 }
 
 async function alternar(id: string, activo: boolean, listo: () => void, fallar: (mensaje: string) => void) {
-  if (activo && !globalThis.confirm('¿Apagar el chat público de este negocio?')) return
+  if (activo && !globalThis.confirm(i18n.t('fijos.confirm.apagarChat'))) return
   try {
     await flagService.set(id, 'chat_publico', !activo)
     fallar('')
