@@ -46,7 +46,7 @@ class AiCopilotVentasEstadosTest {
         String datos = ventas.getVentasData(7L);
 
         assertThat(datos).contains("Hoy: 1 pedidos");
-        assertThat(datos).contains("₡7");
+        assertThat(datos).contains("₡7\u00A0000");
         assertThat(sqls.get(0)).contains("estado_pedido IN (" + ESTADOS + ")");
         assertThat(sqls.get(0)).contains("es_prueba = false");
         assertThat(sqls.get(0)).doesNotContain("CURRENT_DATE").doesNotContain("NOW()");
@@ -84,8 +84,10 @@ class AiCopilotVentasEstadosTest {
     void proyeccionUsaOfertaSoloSiEstaPrendidaYMasBarata() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         List<String> sqls = new ArrayList<>();
-        when(jdbc.queryForObject(anyString(), eq(Number.class), any())).thenAnswer(inv -> {
+        List<Object[]> args = new ArrayList<>();
+        when(jdbc.queryForObject(anyString(), eq(Number.class), any(Object[].class))).thenAnswer(inv -> {
             sqls.add(inv.getArgument(0));
+            args.add(inv.getArguments());
             return 0;
         });
         InventoryForecastService forecast = mock(InventoryForecastService.class);
@@ -97,10 +99,19 @@ class AiCopilotVentasEstadosTest {
 
         String datos = proyeccion.getProyeccion(7L);
 
-        String sql = sqls.get(0);
-        assertThat(sql).contains("CASE WHEN en_oferta = TRUE AND precio_oferta > 0 AND precio_oferta < precio_venta");
-        assertThat(sql).contains("THEN precio_oferta ELSE precio_venta END");
-        assertThat(sql).doesNotContain("NULLIF");
+        String sqlPrecio = sqls.get(0);
+        assertThat(sqlPrecio).contains("CASE WHEN en_oferta = TRUE AND precio_oferta > 0 AND precio_oferta < precio_venta");
+        assertThat(sqlPrecio).contains("THEN precio_oferta ELSE precio_venta END");
+        assertThat(sqlPrecio).doesNotContain("NULLIF");
+
+        // Fallback de ventas de los últimos 30 días: mismos estados cobrados y fecha de Costa Rica
+        LocalDateTime hace30d = LocalDate.now(Constants.ZONA_CR).minusDays(30).atStartOfDay();
+        String sqlVentas = sqls.get(1);
+        assertThat(sqlVentas).contains("estado_pedido IN (" + ESTADOS + ")");
+        assertThat(sqlVentas).contains("es_prueba = false");
+        assertThat(sqlVentas).doesNotContain("CURRENT_DATE").doesNotContain("NOW()");
+        assertThat(args.get(1)).contains(7L, hace30d);
+        assertThat(datos).isNotNull();
     }
 
     @Test

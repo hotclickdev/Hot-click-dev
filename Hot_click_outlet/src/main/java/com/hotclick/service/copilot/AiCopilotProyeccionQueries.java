@@ -84,9 +84,9 @@ class AiCopilotProyeccionQueries {
             FROM hot_click_pedido_item_tb pi
             JOIN hot_click_pedido_tb pe ON pe.id_pedido = pi.fk_id_pedido
             WHERE pe.fk_id_empresa = ?
-              AND pe.estado_pedido IN ('PAGADO','CONFIRMADO','PREPARANDO','EN_PREPARACION','ENVIADO','LISTO_RETIRO','ENTREGADO','COMPLETADO') AND pe.es_prueba = false
+              AND pe.estado_pedido IN (%s) AND pe.es_prueba = false
               AND pe.fecha_pedido >= ?
-            """, Number.class, empresaId, hace30d);
+            """.formatted(AiCopilotEstados.COBRADOS), Number.class, empresaId, hace30d);
         return n != null ? n.longValue() : 0;
     }
 

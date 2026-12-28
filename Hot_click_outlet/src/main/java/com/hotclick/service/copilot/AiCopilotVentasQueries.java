@@ -34,23 +34,23 @@ class AiCopilotVentasQueries {
             SELECT COUNT(*) as pedidos, COALESCE(SUM(total_pedido),0) as ingresos
             FROM hot_click_pedido_tb
             WHERE fk_id_empresa = ? AND fecha_pedido >= ?
-              AND estado_pedido IN ('PAGADO','CONFIRMADO','PREPARANDO','EN_PREPARACION','ENVIADO','LISTO_RETIRO','ENTREGADO','COMPLETADO') AND es_prueba = false
-            """;
+              AND estado_pedido IN (%s) AND es_prueba = false
+            """.formatted(AiCopilotEstados.COBRADOS);
         String sql30d = """
             SELECT COUNT(*) as pedidos, COALESCE(SUM(total_pedido),0) as ingresos
             FROM hot_click_pedido_tb
             WHERE fk_id_empresa = ? AND fecha_pedido >= ?
-              AND estado_pedido IN ('PAGADO','CONFIRMADO','PREPARANDO','EN_PREPARACION','ENVIADO','LISTO_RETIRO','ENTREGADO','COMPLETADO') AND es_prueba = false
-            """;
+              AND estado_pedido IN (%s) AND es_prueba = false
+            """.formatted(AiCopilotEstados.COBRADOS);
         String sqlTopProds = """
             SELECT p.nombre_producto, SUM(pi.cantidad) as veces, SUM(pi.subtotal_item) as total
             FROM hot_click_pedido_item_tb pi
             JOIN hot_click_pedido_tb ped ON pi.fk_id_pedido = ped.id_pedido
             JOIN hot_click_producto_tb p ON pi.fk_id_producto = p.id_producto
             WHERE ped.fk_id_empresa = ? AND ped.fecha_pedido >= ?
-              AND ped.estado_pedido IN ('PAGADO','CONFIRMADO','PREPARANDO','EN_PREPARACION','ENVIADO','LISTO_RETIRO','ENTREGADO','COMPLETADO') AND ped.es_prueba = false
+              AND ped.estado_pedido IN (%s) AND ped.es_prueba = false
             GROUP BY p.nombre_producto ORDER BY veces DESC LIMIT 5
-            """;
+            """.formatted(AiCopilotEstados.COBRADOS);
         var hoy  = jdbc.queryForMap(sqlHoy,  empresaId, inicioDia);
         var m30  = jdbc.queryForMap(sql30d, empresaId, hace30d);
         var top  = jdbc.queryForList(sqlTopProds, empresaId, hace30d);
@@ -78,8 +78,8 @@ class AiCopilotVentasQueries {
                        COALESCE(SUM(total_pedido),0) as ingresos_7d
                 FROM hot_click_pedido_tb
                 WHERE fk_id_empresa = ? AND fecha_pedido >= ?
-                  AND estado_pedido IN ('PAGADO','CONFIRMADO','PREPARANDO','EN_PREPARACION','ENVIADO','LISTO_RETIRO','ENTREGADO','COMPLETADO') AND es_prueba = false
-                """;
+                  AND estado_pedido IN (%s) AND es_prueba = false
+                """.formatted(AiCopilotEstados.COBRADOS);
             Map<String, Object> kpis = jdbc.queryForMap(sqlKpis, empresaId, hace7d);
             java.text.NumberFormat fmt = java.text.NumberFormat.getInstance(Locale.forLanguageTag("es-CR"));
             return String.format("Pedidos últimos 7 días: %s | Ingresos: ₡%s",
