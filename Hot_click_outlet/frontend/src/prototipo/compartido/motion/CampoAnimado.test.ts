@@ -27,7 +27,8 @@ describe('CampoAnimado accesible', () => {
     expect(html).toContain('aria-invalid="true"')
     const id = idDescripto(html)
     expect(id, 'el campo describe hacia el error').not.toBeNull()
-    expect(html).toMatch(new RegExp(`<p[^>]*id="${id}"[^>]*role="alert"`))
+    const tagError = new RegExp(`<p[^>]*id="${id}"[^>]*>`).exec(html)?.[0] ?? ''
+    expect(tagError, 'el error se anuncia').toContain('role="alert"')
   })
 
   it('con error: etiqueta y contador en 12 px, botón «✕» de 44 px con nombre accesible', () => {
