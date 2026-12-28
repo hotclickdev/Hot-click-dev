@@ -43,9 +43,11 @@ class AiCopilotMutationTools {
             SELECT id_pedido, numero_pedido, estado_pedido
             FROM hot_click_pedido_tb
             WHERE fk_id_empresa = ? AND (numero_pedido ILIKE ? OR CAST(id_pedido AS TEXT) = ?)
-            ORDER BY fecha_pedido DESC
+            ORDER BY CASE WHEN LOWER(TRIM(numero_pedido)) = LOWER(?) OR CAST(id_pedido AS TEXT) = ? THEN 0 ELSE 1 END,
+                     fecha_pedido DESC
+            LIMIT ?
             """;
-        List<PedidoCandidato> encontrados = jdbc.queryForList(sql, empresaId, "%" + q + "%", q).stream()
+        List<PedidoCandidato> encontrados = jdbc.queryForList(sql, empresaId, "%" + q + "%", q, q, q, TOPE_CANDIDATOS).stream()
             .map(f -> new PedidoCandidato(
                 ((Number) f.get("id_pedido")).longValue(),
                 (String) f.get("numero_pedido"),
@@ -61,9 +63,11 @@ class AiCopilotMutationTools {
             SELECT id_producto, nombre_producto
             FROM hot_click_producto_tb
             WHERE fk_id_empresa = ? AND fk_id_estado = 1 AND (nombre_producto ILIKE ? OR CAST(id_producto AS TEXT) = ?)
-            ORDER BY nombre_producto
+            ORDER BY CASE WHEN LOWER(TRIM(nombre_producto)) = LOWER(?) OR CAST(id_producto AS TEXT) = ? THEN 0 ELSE 1 END,
+                     nombre_producto
+            LIMIT ?
             """;
-        List<ProductoCandidato> encontrados = jdbc.queryForList(sql, empresaId, "%" + q + "%", q).stream()
+        List<ProductoCandidato> encontrados = jdbc.queryForList(sql, empresaId, "%" + q + "%", q, q, q, TOPE_CANDIDATOS).stream()
             .map(f -> new ProductoCandidato(
                 ((Number) f.get("id_producto")).longValue(),
                 (String) f.get("nombre_producto")))
@@ -195,10 +199,10 @@ class AiCopilotMutationTools {
         if (!quitar && pct != null && precio != null) {
             return "Llegaron el porcentaje y el precio juntos — pedile al usuario que elija uno de los dos.";
         }
-        if (!quitar && args.hasNonNull("porcentajeDescuento") && (pct == null || pct < 1 || pct > 99)) {
+        if (!quitar && tieneValor(args, "porcentajeDescuento") && (pct == null || pct < 1 || pct > 99)) {
             return "El porcentaje de descuento debe estar entre 1 y 99 — pedile al usuario un valor válido.";
         }
-        if (!quitar && args.hasNonNull("precioOferta") && (precio == null || precio <= 0)) {
+        if (!quitar && tieneValor(args, "precioOferta") && (precio == null || precio <= 0)) {
             return "El precio de oferta debe ser mayor que 0 — pedile al usuario un valor válido.";
         }
         if (!quitar && pct == null && precio == null) {
@@ -232,6 +236,11 @@ class AiCopilotMutationTools {
         if (quitar) return String.format("Quitar la oferta de %s", nombre);
         String detalle = pct != null ? pct + "% de descuento" : "precio de oferta " + FormatoColones.colones(precio);
         return String.format("Aplicar oferta a %s (%s)", nombre, detalle);
+    }
+
+    private static boolean tieneValor(JsonNode args, String campo) {
+        JsonNode nodo = args.get(campo);
+        return nodo != null && !nodo.isNull() && !(nodo.isTextual() && nodo.asText().isBlank());
     }
 
     private static Integer enteroDe(JsonNode nodo) {

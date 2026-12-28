@@ -7,6 +7,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -14,10 +15,11 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -36,7 +38,8 @@ class AiCopilotMutationToolsTest {
 
     @SafeVarargs
     private final void filas(Map<String, Object>... filas) {
-        when(jdbc.queryForList(anyString(), anyLong(), anyString(), anyString())).thenReturn(List.of(filas));
+        when(jdbc.queryForList(anyString(), anyLong(), anyString(), anyString(), anyString(), anyString(), anyInt()))
+            .thenReturn(List.of(filas));
     }
 
     private static Map<String, Object> producto(long id, String nombre) {
@@ -205,6 +208,47 @@ class AiCopilotMutationToolsTest {
         assertThat(r).isEqualTo("Llegaron el porcentaje y el precio juntos — pedile al usuario que elija uno de los dos.");
         assertThat(holder[0]).isNull();
         verifyNoInteractions(jdbc);
+    }
+
+    @Test
+    @DisplayName("Porcentaje en blanco con precio válido: genera propuesta con el precio")
+    void porcentajeEnBlancoConPrecioValido() throws Exception {
+        filas(producto(9L, "Camisa"));
+        String r = tools.proponerAplicarOferta(EMPRESA,
+            args("{\"producto\":\"Camisa\",\"porcentajeDescuento\":\"\",\"precioOferta\":6200}"), holder);
+        assertThat(r).contains("Propuesta generada");
+        assertThat(holder[0]).isNotNull();
+        assertThat(holder[0].params().get("precioOferta")).isEqualTo(6200);
+        assertThat(holder[0].params()).doesNotContainKey("porcentajeDescuento");
+    }
+
+    @Test
+    @DisplayName("Precio en blanco con porcentaje válido: genera propuesta con el porcentaje")
+    void precioEnBlancoConPorcentajeValido() throws Exception {
+        filas(producto(9L, "Camisa"));
+        String r = tools.proponerAplicarOferta(EMPRESA,
+            args("{\"producto\":\"Camisa\",\"porcentajeDescuento\":10,\"precioOferta\":\"\"}"), holder);
+        assertThat(r).contains("Propuesta generada");
+        assertThat(holder[0]).isNotNull();
+        assertThat(holder[0].params().get("porcentajeDescuento")).isEqualTo(10);
+        assertThat(holder[0].params()).doesNotContainKey("precioOferta");
+    }
+
+    @Test
+    @DisplayName("Las consultas acotan en SQL y ordenan los exactos primero")
+    void sqlAcotaYOrdenaExactosPrimero() {
+        filas();
+        ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
+
+        tools.buscarProductos(EMPRESA, "Camisa");
+        tools.buscarPedidos(EMPRESA, "123");
+
+        verify(jdbc, org.mockito.Mockito.times(2))
+            .queryForList(sql.capture(), anyLong(), anyString(), anyString(), anyString(), anyString(), anyInt());
+        assertThat(sql.getAllValues()).allSatisfy(s -> assertThat(s)
+            .contains("CASE WHEN LOWER(TRIM(")
+            .contains("THEN 0 ELSE 1 END")
+            .contains("LIMIT ?"));
     }
 
     @Test
