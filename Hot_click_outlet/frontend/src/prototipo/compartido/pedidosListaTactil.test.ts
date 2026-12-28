@@ -9,25 +9,24 @@ import { hoyCR, sumarDias } from './pedidosFechas'
 
 const leer = (ruta: string) => readFileSync(new URL(ruta, import.meta.url), 'utf8')
 
-function pedido(i: number, dia: string, estado: PedidoMock['estado'] = 'Entregado', total = 1000): PedidoMock {
-  return { id: String(i), cliente: `Cliente ${i}`, total, estado, fecha: `${dia}T10:00:00`, direccion: '', items: [] }
-}
+const pedido = (i: number, dia: string, estado: PedidoMock['estado'] = 'Entregado', total = 1000): PedidoMock => ({
+  fecha: `${dia}T10:00:00`,
+  cliente: `Cliente ${i}`,
+  id: String(i),
+  total,
+  estado,
+  direccion: '',
+  items: [],
+})
 
-function pintar(pedidos: PedidoMock[]): string {
-  return renderToStaticMarkup(
+const pintar = (pedidos: PedidoMock[]): string =>
+  renderToStaticMarkup(
     createElement(
       StaticRouter,
       { location: '/pedidos' },
-      createElement(PedidosListaVista, {
-        pedidos,
-        cargando: false,
-        error: null,
-        hrefPedido: (id: string) => `/pedidos/${id}`,
-        encabezado: null,
-      }),
+      createElement(PedidosListaVista, { pedidos, cargando: false, error: null, hrefPedido: (id: string) => `/pedidos/${id}`, encabezado: null }),
     ),
   )
-}
 
 describe('la lista de pedidos del vendedor es fácil de tocar y de leer en el celular', () => {
   const hoy = hoyCR()
