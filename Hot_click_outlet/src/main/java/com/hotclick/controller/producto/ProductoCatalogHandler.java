@@ -143,8 +143,13 @@ public class ProductoCatalogHandler {
             productoAccessGuard.assertCanAccessProducto(id);
             var movimientos = stockService.historialPorProducto(id);
             return ResponseEntity.ok(ResponseDTO.success("OK", movimientos));
+        } catch (com.hotclick.exception.RecursoNoEncontradoException e) {
+            // QA g0418362: «no existe» y «de otra empresa» dan el mismo 404 (no revela si el id existe).
+            return ResponseEntity.status(404).body(ResponseDTO.error("Producto no encontrado"));
+        } catch (com.hotclick.exception.TenantAccessDeniedException e) {
+            return ResponseEntity.status(404).body(ResponseDTO.error("Producto no encontrado"));
         } catch (Exception e) {
-            return ResponseEntity.status(403).body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
+            return ResponseEntity.status(500).body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.GENERICO));
         }
     }
 
