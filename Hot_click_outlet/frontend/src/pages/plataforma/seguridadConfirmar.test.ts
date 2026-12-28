@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
  * ningún bloqueo ocurre sin confirmar y un fallo de carga nunca dice que no hay nada.
  */
 const src = readFileSync(new URL('./SeguridadPlataforma.tsx', import.meta.url), 'utf8')
+const ver = (texto: string) => expect(src).toContain(texto)
 
 describe('Acceso: ningún bloqueo ocurre sin confirmar', () => {
   it('bloquear, quitar y alternar cuenta pasan por HojaConfirmacion, no al primer toque', () => {
@@ -24,36 +25,36 @@ describe('Acceso: ningún bloqueo ocurre sin confirmar', () => {
   })
 
   it('la hoja nombra la IP o la cuenta afectada', () => {
-    expect(src).toContain('¿Bloquear ${ip.trim()}?')
-    expect(src).toContain('¿Quitar el bloqueo de ${hoja.ip}?')
-    expect(src).toContain("${hoja.bloqueada ? 'Desbloquear' : 'Bloquear'} ${hoja.nombre}?")
+    ver('¿Bloquear ${ip.trim()}?')
+    ver('¿Quitar el bloqueo de ${hoja.ip}?')
+    ver("${hoja.bloqueada ? 'Desbloquear' : 'Bloquear'} ${hoja.nombre}?")
   })
 
   it('mientras se envía el botón queda apagado (un toque doble no manda dos veces)', () => {
-    expect(src).toContain('disabled={ocupado}')
-    expect(src).toContain("disabled={idResolviendo !== ''}")
-    expect(src).toContain('ocupado={ocupado}')
+    ver('disabled={ocupado}')
+    ver("disabled={idResolviendo !== ''}")
+    ver('ocupado={ocupado}')
   })
 })
 
 describe('Acceso: los campos y errores se leen bien', () => {
   it('IP y Motivo tienen etiqueta visible, no solo el texto de ejemplo', () => {
-    expect(src).toContain('htmlFor="ip-bloqueo"')
-    expect(src).toContain('id="ip-bloqueo"')
-    expect(src).toContain('htmlFor="motivo-bloqueo"')
-    expect(src).toContain('id="motivo-bloqueo"')
+    ver('htmlFor="ip-bloqueo"')
+    ver('id="ip-bloqueo"')
+    ver('htmlFor="motivo-bloqueo"')
+    ver('id="motivo-bloqueo"')
   })
 
   it('16 px en celular y el error se anuncia con role="alert"', () => {
-    expect(src).toContain('text-base sm:text-sm')
-    expect(src).toContain('role="alert"')
+    ver('text-base sm:text-sm')
+    ver('role="alert"')
   })
 })
 
 describe('Acceso: un fallo de carga nunca dice que no hay nada', () => {
   it('sesiones e IPs sospechosas muestran que no se pudo cargar, con Reintentar', () => {
-    expect(src).toContain('No se pudieron cargar las sesiones activas.')
-    expect(src).toContain('No se pudieron cargar las IPs sospechosas.')
+    ver('No se pudieron cargar las sesiones activas.')
+    ver('No se pudieron cargar las IPs sospechosas.')
     expect((src.match(/Reintentar/g) ?? []).length).toBeGreaterThanOrEqual(3)
   })
 
