@@ -53,6 +53,7 @@ export function useRegisterFlow() {
   const [codigo,            setCodigo]            = useState('')
   const [turnstileToken,    setTurnstileToken]    = useState('')
   const turnstileRef        = useRef<TurnstileInstance | null>(null)
+  const reenviandoRef       = useRef(false)
   const [form, setForm] = useState<RegistroCompradorForm>({
     nombre: '', apellidoPaterno: '', apellidoMaterno: '',
     correo: '', telefono: '', identificacion: '', contrasenaHash: '',
@@ -129,8 +130,11 @@ export function useRegisterFlow() {
 
   const handleReenviar = async () => {
     // Dos toques rápidos no mandan dos códigos: sin comprobante nuevo no hay reenvío.
-    if (loading || cooldownReenvio > 0) return
+    // `reenviandoRef` es síncrono: `loading` solo cambia al re-renderizar y dos toques
+    // en el mismo frame se escaparían de esa comprobación.
+    if (reenviandoRef.current || loading || cooldownReenvio > 0) return
     if (TURNSTILE_SITE_KEY && !turnstileToken) return
+    reenviandoRef.current = true
     setError(''); setLoading(true)
     try {
       await authService.sendVerification({
@@ -147,6 +151,7 @@ export function useRegisterFlow() {
       turnstileRef.current?.reset()
       setTurnstileToken('')
       setLoading(false)
+      reenviandoRef.current = false
     }
   }
 

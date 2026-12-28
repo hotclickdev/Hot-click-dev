@@ -38,7 +38,8 @@ export default function RegisterPage() {
         error={error} loading={loading}
         onVerify={handleVerify}
         onReenviar={handleReenviar}
-        onBack={() => { setStep('form'); setError('') }}
+        // Al volver, el token de verificación queda obsoleto: el formulario pide uno nuevo.
+        onBack={() => { setStep('form'); setError(''); setTurnstileToken('') }}
         cooldownReenvio={cooldownReenvio}
         turnstileSiteKey={turnstileSiteKey}
         turnstileToken={turnstileToken}
