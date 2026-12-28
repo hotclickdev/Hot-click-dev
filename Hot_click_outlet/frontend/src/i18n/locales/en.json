@@ -5,7 +5,8 @@
       "observacionesEquipo": "Notes for the team…",
       "buscarSistemaProductos": "Search by name or code…",
       "clienteId": "Customer, ID…",
-      "ventasPeriodo": "Sales in period"
+      "ventasPeriodo": "Sales in period",
+      "productosUnicos": "Unique products"
     }
   },
   "nav": {

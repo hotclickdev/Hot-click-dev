@@ -5,7 +5,8 @@
       "observacionesEquipo": "Observações para a equipe…",
       "buscarSistemaProductos": "Busque por nome ou código…",
       "clienteId": "Cliente, ID…",
-      "ventasPeriodo": "Vendas no período"
+      "ventasPeriodo": "Vendas no período",
+      "productosUnicos": "Produtos únicos"
     }
   },
   "nav": {
