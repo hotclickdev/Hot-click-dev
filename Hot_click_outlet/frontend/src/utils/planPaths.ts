@@ -102,6 +102,15 @@ function mapearSegmentoAdmin(
     return rutaCuentaSeller(planNombre, 'equipo')
   }
   if (limpio === 'marcas') return rutaCuentaSeller(planNombre, '')
+  if (limpio === 'ventas' || limpio.startsWith('ventas/')) return 'pedidos'
+  if (limpio === 'finanzas' || limpio.startsWith('finanzas/')) return 'reportes'
+  if (limpio === 'categorias' || limpio.startsWith('categorias/') || limpio === 'ofertas') return 'productos'
+  if (
+    limpio === 'clientes' || limpio.startsWith('clientes/') ||
+    limpio === 'compras' || limpio.startsWith('compras/') ||
+    limpio === 'proveedores' || limpio.startsWith('proveedores/') ||
+    limpio === 'blog' || limpio.startsWith('blog/')
+  ) return ''
   return limpio
 }
 
