@@ -46,6 +46,7 @@ public class TelegramFlujoClientesHandler {
             mostrarClientes(v, empresaId, pg != null ? pg : 0);
         } else if (sub.startsWith("v:")) {
             Long clienteId = parseLong(sub.substring(2));
+            if (clienteId == null) return;
             detalleBuilder.mostrarDetalle(v, empresaId, clienteId);
         } else if (sub.startsWith("ia:")) {
             Long clienteId = parseLong(sub.substring(3));
@@ -62,15 +63,18 @@ public class TelegramFlujoClientesHandler {
             bot.enviarMensaje(v.getChatId(), "Todavía no tenés clientes registrados. Se crean al registrar una venta con cliente o desde el CRM del panel.");
             return;
         }
-        int desde = Math.min(pagina * PAGINA, Math.max(0, todos.size() - 1));
+        // Una página fuera de rango cae a la última que existe (con 9 clientes, la 50 es la 2).
+        int ultimaPagina = Math.max(0, (todos.size() - 1) / PAGINA);
+        int pag = Math.min(Math.max(pagina, 0), ultimaPagina);
+        int desde = pag * PAGINA;
         List<Usuario> visibles = todos.subList(desde, Math.min(desde + PAGINA, todos.size()));
 
         List<List<Map<String, Object>>> teclado = new ArrayList<>();
         visibles.forEach(c -> teclado.add(List.of(
             TelegramClienteBotService.boton(recortar(support.nombreCompleto(c), 40), "cli:v:" + c.getId()))));
         List<Map<String, Object>> nav = new ArrayList<>();
-        if (pagina > 0)                       nav.add(TelegramClienteBotService.boton("⬅️ Anterior", "cli:pg:" + (pagina - 1)));
-        if (desde + PAGINA < todos.size())    nav.add(TelegramClienteBotService.boton("Siguiente ➡️", "cli:pg:" + (pagina + 1)));
+        if (pag > 0)                          nav.add(TelegramClienteBotService.boton("⬅️ Anterior", "cli:pg:" + (pag - 1)));
+        if (desde + PAGINA < todos.size())    nav.add(TelegramClienteBotService.boton("Siguiente ➡️", "cli:pg:" + (pag + 1)));
         if (!nav.isEmpty()) teclado.add(nav);
         teclado.add(List.of(TelegramClienteBotService.boton("📋 Menú", "menu")));
 
@@ -101,30 +105,52 @@ public class TelegramFlujoClientesHandler {
         }
     }
 
+    /** Mismo criterio de «pedido cobrado» que CrmAdminService.ESTADOS_PAGADOS. */
+    private static final String ESTADOS_PAGADOS_SQL =
+        "'PAGADO','CONFIRMADO','PREPARANDO','EN_PREPARACION','ENVIADO','LISTO_RETIRO','ENTREGADO','COMPLETADO'";
+
     private String crossSellFallback(Long empresaId, Long clienteId) {
         List<Map<String, Object>> filas = jdbc.queryForList("""
-            SELECT pr.nombre_producto, pr.precio_venta
+            SELECT pr.nombre_producto, pr.precio_venta, pr.precio_oferta, pr.en_oferta,
+                   pr.es_personalizado, pr.modo_precio_personalizado
             FROM hot_click_producto_tb pr
             WHERE pr.fk_id_empresa = ? AND pr.fk_id_estado = 1 AND pr.visible_catalogo = TRUE
+              AND pr.vendido = FALSE
               AND (pr.stock_actual - COALESCE(pr.stock_reservado, 0)) > 0
               AND pr.fk_id_categoria IN (
                   SELECT DISTINCT pr2.fk_id_categoria
                   FROM hot_click_pedido_item_tb pi
                   JOIN hot_click_pedido_tb p    ON pi.fk_id_pedido = p.id_pedido
                   JOIN hot_click_producto_tb pr2 ON pi.fk_id_producto = pr2.id_producto
-                  WHERE p.fk_id_usuario_final = ? AND p.fk_id_empresa = ?)
-              AND pr.id_producto NOT IN (
-                  SELECT pi.fk_id_producto
+                  WHERE p.fk_id_usuario_final = ? AND p.fk_id_empresa = ?
+                    AND p.estado_pedido IN (%s) AND p.es_prueba = false)
+              AND NOT EXISTS (
+                  SELECT 1
                   FROM hot_click_pedido_item_tb pi
                   JOIN hot_click_pedido_tb p ON pi.fk_id_pedido = p.id_pedido
-                  WHERE p.fk_id_usuario_final = ? AND p.fk_id_empresa = ?)
+                  WHERE pi.fk_id_producto = pr.id_producto
+                    AND p.fk_id_usuario_final = ? AND p.fk_id_empresa = ?
+                    AND p.estado_pedido IN (%s) AND p.es_prueba = false)
             ORDER BY pr.id_producto DESC
             LIMIT 5
-            """, empresaId, clienteId, empresaId, clienteId, empresaId);
+            """.formatted(ESTADOS_PAGADOS_SQL, ESTADOS_PAGADOS_SQL),
+            empresaId, clienteId, empresaId, clienteId, empresaId);
         if (filas.isEmpty()) return null;
         StringBuilder sb = new StringBuilder();
         filas.forEach(f -> sb.append("• ").append(esc((String) f.get("nombre_producto")))
-            .append(" — ").append(colones(f.get("precio_venta"))).append("\n"));
+            .append(" — ").append(precioTexto(f)).append("\n"));
         return sb.toString();
+    }
+
+    /** precio_venta siempre; con oferta vigente también el precio_oferta; «a cotizar» en vez del relleno ₡1. */
+    private static String precioTexto(Map<String, Object> f) {
+        Object modo = f.get("modo_precio_personalizado");
+        if (Boolean.TRUE.equals(f.get("es_personalizado")) && modo != null
+            && "COTIZACION".equalsIgnoreCase(String.valueOf(modo).trim())) return "a cotizar";
+        Object venta = f.get("precio_venta");
+        Number oferta = f.get("precio_oferta") instanceof Number n ? n : null;
+        boolean hayOferta = Boolean.TRUE.equals(f.get("en_oferta")) && oferta != null && oferta.longValue() > 0
+            && venta instanceof Number v && oferta.longValue() < v.longValue();
+        return hayOferta ? colones(venta) + " (antes " + colones(oferta) + ")" : colones(venta);
     }
 }
