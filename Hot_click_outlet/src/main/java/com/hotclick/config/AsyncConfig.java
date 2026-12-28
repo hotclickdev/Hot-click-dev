@@ -39,6 +39,25 @@ public class AsyncConfig {
     }
 
     /**
+     * Executor dedicado al envío de correos (NotificacionEmailService y afines).
+     * Un proveedor lento (SendGrid, SMTP) no debe frenar el resto de tareas @Async
+     * que comparten taskExecutor. CallerRunsPolicy: si la cola (200) se llena, el
+     * hilo llamador ejecuta el envío — los correos no se pierden.
+     */
+    @Bean(name = "correoExecutor")
+    public Executor correoExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(4);
+        executor.setMaxPoolSize(4);
+        executor.setQueueCapacity(200);
+        executor.setThreadNamePrefix("correo-");
+        executor.setTaskDecorator(new TenantAwareTaskDecorator());
+        executor.setRejectedExecutionHandler(new java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy());
+        executor.initialize();
+        return executor;
+    }
+
+    /**
      * Executor dedicado para streams SSE (AI copilot, executive, public chat).
      * CallerRunsPolicy aplica backpressure cuando el pool está lleno en lugar de
      * lanzar RejectedExecutionException.
