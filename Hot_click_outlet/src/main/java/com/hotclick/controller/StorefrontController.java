@@ -38,6 +38,7 @@ import java.util.Map;
 public class StorefrontController {
 
     private static final int MAX_PAGE_SIZE = 50;
+    private static final int MAX_PAGE = 10_000;
 
     private final ProductoRepository  productoRepository;
     private final CategoriaRepository categoriaRepository;
@@ -84,7 +85,9 @@ public class StorefrontController {
             @RequestParam(required = false)    Long categoriaId) {
 
         Long empresaId = empresaId(request);
-        Pageable pageable = PageRequest.of(Math.max(0, page), Math.min(size, MAX_PAGE_SIZE));
+        Pageable pageable = PageRequest.of(
+                Math.max(0, Math.min(page, MAX_PAGE)),
+                Math.max(1, Math.min(size, MAX_PAGE_SIZE)));
 
         Page<Producto> resultado;
         if (categoriaId != null) {

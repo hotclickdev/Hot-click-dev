@@ -36,7 +36,7 @@ public class MarketplaceController {
             @RequestParam(defaultValue = "20") int size) {
 
         size = Math.max(1, Math.min(size, 100)); // cap por seguridad (es público: sin size 0 ni negativo)
-        page = Math.max(0, page);
+        page = Math.max(0, Math.min(page, 10_000)); // cap por seguridad (evita offsets gigantes)
         return ResponseEntity.ok(marketplaceService.buscar(q, provincia, canton, page, size));
     }
 
