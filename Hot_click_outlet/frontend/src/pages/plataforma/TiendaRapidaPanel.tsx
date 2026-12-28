@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { consolaService } from './consola'
@@ -6,6 +6,7 @@ import { filasDe, texto, type Fila } from './normalizar'
 import { BOTON_PRIMARIO, BOTON_SECUNDARIO, Chip, TARJETA } from './piezas'
 import { enlaceWhatsapp } from './whatsapp'
 import { PLAZOS, enlaceTiendaRapida, etiquetaRapida, mensajeTiendaRapida } from './tiendaRapida'
+import { useToast } from '@/components/ui/Toast'
 
 type Creada = { token: string; empresaId: string; negocio: string; persona: string; telefono: string; dias: number }
 
@@ -19,14 +20,31 @@ export default function TiendaRapidaPanel({ onCerrar }: { onCerrar: () => void }
   const [aviso, setAviso] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [abiertas, setAbiertas] = useState<Fila[]>([])
+  const [falloAbiertas, setFalloAbiertas] = useState(false)
+  const [recarga, setRecarga] = useState(0)
+  const creando = useRef(false)
 
   useEffect(() => {
     consolaService.rapidas()
-      .then((respuesta) => setAbiertas(filasDe(respuesta.data)))
-      .catch((err: unknown) => console.error(err))
-  }, [creada])
+      .then((respuesta) => {
+        setFalloAbiertas(false)
+        setAbiertas(filasDe(respuesta.data))
+      })
+      .catch((err: unknown) => {
+        console.error(err)
+        setAbiertas([])
+        setFalloAbiertas(true)
+      })
+  }, [creada, recarga])
+
+  function irA(destino: number) {
+    const { paso: pasoNuevoN, aviso: avisoLimpio } = pasoNuevo(destino, aviso)
+    setAviso(avisoLimpio)
+    setPaso(pasoNuevoN)
+  }
 
   async function crear() {
+    if (!iniciaCreacion(creando)) return
     setOcupado(true)
     setAviso('')
     try {
@@ -47,6 +65,7 @@ export default function TiendaRapidaPanel({ onCerrar }: { onCerrar: () => void }
       console.error(err)
       setAviso(mensajeDe(err, 'No se pudo crear la tienda.'))
     } finally {
+      creando.current = false
       setOcupado(false)
     }
   }
@@ -62,22 +81,22 @@ export default function TiendaRapidaPanel({ onCerrar }: { onCerrar: () => void }
       </div>
       <Barra paso={Math.min(paso, 3)} />
       <div key={paso} className="hc-escalon-palabra" style={{ animationDuration: '380ms' }}>
-        {paso === 1 && <PasoNombre negocio={negocio} setNegocio={setNegocio} onSigue={() => setPaso(2)} aviso={aviso} setAviso={setAviso} />}
+        {paso === 1 && <PasoNombre negocio={negocio} setNegocio={setNegocio} onSigue={() => irA(2)} aviso={aviso} setAviso={setAviso} />}
         {paso === 2 && (
           <PasoPersona
             persona={persona} setPersona={setPersona} telefono={telefono} setTelefono={setTelefono}
-            onAtras={() => setPaso(1)} onSigue={() => setPaso(3)} aviso={aviso} setAviso={setAviso}
+            onAtras={() => irA(1)} onSigue={() => irA(3)} aviso={aviso} setAviso={setAviso}
           />
         )}
         {paso === 3 && (
           <PasoPlazo
             dias={dias} setDias={setDias} negocio={negocio} persona={persona}
-            onAtras={() => setPaso(2)} onCrear={() => void crear()} ocupado={ocupado} aviso={aviso}
+            onAtras={() => irA(2)} onCrear={() => void crear()} ocupado={ocupado} aviso={aviso}
           />
         )}
         {paso === 4 && creada && <PasoListo creada={creada} />}
       </div>
-      {paso < 4 && <Abiertas filas={abiertas} />}
+      {paso < 4 && <Abiertas filas={abiertas} fallo={falloAbiertas} onReintentar={() => setRecarga((n) => n + 1)} />}
     </div>
   )
 }
@@ -116,7 +135,7 @@ function PasoNombre({ negocio, setNegocio, onSigue, aviso, setAviso }: {
       <h2 className="font-display text-base font-bold">¿Cómo se llama la tienda?</h2>
       <p className="mt-1 text-sm text-hc-n-600">Vos cargás los productos. La persona solo completa sus datos.</p>
       <Campo etiqueta="Nombre del negocio" valor={negocio} onChange={setNegocio} />
-      {aviso && <p className="mt-2 text-sm text-hc-primary-text">{aviso}</p>}
+      {aviso && <p role="alert" className="mt-2 text-sm text-hc-primary-text">{aviso}</p>}
       <button type="button" className={`${BOTON_PRIMARIO} mt-4`} onClick={sigue}>Siguiente</button>
     </section>
   )
@@ -149,8 +168,8 @@ function PasoPersona({ persona, setPersona, telefono, setTelefono, onAtras, onSi
       <h2 className="font-display text-base font-bold">¿A quién se la asigna?</h2>
       <p className="mt-1 text-sm text-hc-n-600">A ese número se abre WhatsApp con el enlace.</p>
       <Campo etiqueta="Nombre" valor={persona} onChange={setPersona} />
-      <Campo etiqueta="Teléfono" valor={telefono} onChange={setTelefono} />
-      {aviso && <p className="mt-2 text-sm text-hc-primary-text">{aviso}</p>}
+      <Campo etiqueta="Teléfono" valor={telefono} onChange={setTelefono} tel />
+      {aviso && <p role="alert" className="mt-2 text-sm text-hc-primary-text">{aviso}</p>}
       <div className="mt-4 flex gap-2">
         <button type="button" className={BOTON_SECUNDARIO} onClick={onAtras}>Atrás</button>
         <button type="button" className={BOTON_PRIMARIO} onClick={sigue}>Siguiente</button>
@@ -178,19 +197,16 @@ function PasoPlazo({ dias, setDias, negocio, persona, onAtras, onCrear, ocupado,
           <button
             key={opcion}
             type="button"
+            aria-pressed={presionadoPlazo(dias, opcion)}
             onClick={() => setDias(opcion)}
-            className={`rounded-[14px] border bg-hc-surface px-3 py-4 text-left transition-all duration-300 motion-reduce:transition-none ${
-              dias === opcion
-                ? 'scale-[1.03] border-hc-blue-600 shadow-[0_1px_3px_rgba(20,23,28,.12)]'
-                : 'border-hc-n-200'
-            }`}
+            className={`rounded-[14px] border bg-hc-surface px-3 py-4 text-left transition-all duration-300 motion-reduce:transition-none ${CLASE_FOCO} ${clasePlazo(dias, opcion)}`}
           >
             <span className="block font-display text-[40px] font-extrabold leading-none text-hc-n-900">{opcion}</span>
             <span className="mt-1 block text-sm text-hc-n-600">días</span>
           </button>
         ))}
       </div>
-      {aviso && <p className="mt-2 text-sm text-hc-primary-text">{aviso}</p>}
+      {aviso && <p role="alert" className="mt-2 text-sm text-hc-primary-text">{aviso}</p>}
       <div className="mt-4 flex gap-2">
         <button type="button" className={BOTON_SECUNDARIO} onClick={onAtras} disabled={ocupado}>Atrás</button>
         <button type="button" className={BOTON_PRIMARIO} onClick={onCrear} disabled={ocupado}>
@@ -221,8 +237,19 @@ function PasoListo({ creada }: { creada: Creada }) {
   )
 }
 
-function Abiertas({ filas }: { filas: Fila[] }) {
-  if (filas.length === 0) return null
+export function Abiertas({ filas, fallo, onReintentar }: { filas: Fila[]; fallo: boolean; onReintentar: () => void }) {
+  const { t } = useTranslation()
+  const estado = estadoAbiertas(fallo, filas)
+  if (estado === 'vacio') return null
+  if (estado === 'error') {
+    return (
+      <section className="flex flex-col gap-2">
+        <h2 className="text-sm font-semibold text-hc-n-600">Ya abiertas</h2>
+        <p role="alert" className="text-sm text-hc-primary-text">{t('common.error')}</p>
+        <button type="button" className={`${BOTON_SECUNDARIO} self-start`} onClick={onReintentar}>{t('common.retry')}</button>
+      </section>
+    )
+  }
   return (
     <section className="flex flex-col gap-2">
       <h2 className="text-sm font-semibold text-hc-n-600">Ya abiertas</h2>
@@ -237,6 +264,7 @@ const TONO_ENLACE: Record<string, 'azul' | 'ok' | 'alerta'> = { VIGENTE: 'azul',
 
 function FilaAbierta({ fila }: { fila: Fila }) {
   const { t } = useTranslation()
+  const toast = useToast()
   const id = texto(fila.id)
   const [estadoEnlace, setEstadoEnlace] = useState(texto(fila.estadoEnlace, 'VIGENTE'))
   const [tokenNuevo, setTokenNuevo] = useState('')
@@ -250,6 +278,16 @@ function FilaAbierta({ fila }: { fila: Fila }) {
     : ''
   const estado = texto(fila.estado)
   const asignable = estadoEnlace !== 'USADO' && estado !== 'VENCIDA'
+
+  async function copiar() {
+    try {
+      if (!navigator.clipboard) throw new Error('sin portapapeles')
+      await navigator.clipboard.writeText(url)
+      toast(avisoDeCopia(true, t))
+    } catch {
+      toast(avisoDeCopia(false, t))
+    }
+  }
 
   async function accion(tipo: 'regenerar' | 'revocar') {
     if (tipo === 'regenerar' && motivo.trim().length < 5) {
@@ -290,20 +328,20 @@ function FilaAbierta({ fila }: { fila: Fila }) {
         </span>
       </div>
       {asignable && (
-        <div className="flex flex-wrap items-center gap-3 text-sm">
-          <button type="button" className="font-semibold text-hc-blue-600 disabled:opacity-60" disabled={ocupado || pidiendo} onClick={() => { setPidiendo(true); setAviso('') }}>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <button type="button" className={`${CLASE_ACCION_FILA} text-hc-blue-600 disabled:opacity-60`} disabled={ocupado || pidiendo} onClick={() => { setPidiendo(true); setAviso('') }}>
             {t('negocioRapido.admin.regenerar')}
           </button>
           {estadoEnlace === 'VIGENTE' && (
-            <button type="button" className="font-semibold text-hc-n-600 disabled:opacity-60" disabled={ocupado} onClick={() => void accion('revocar')}>
+            <button type="button" className={`${CLASE_ACCION_FILA} text-hc-n-600 disabled:opacity-60`} disabled={ocupado} onClick={() => void accion('revocar')}>
               {t('negocioRapido.admin.revocar')}
             </button>
           )}
           {enlace && (
-            <a className="font-semibold text-hc-blue-600" href={enlace} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+            <a className={`${CLASE_ACCION_FILA} text-hc-blue-600`} href={enlace} target="_blank" rel="noopener noreferrer">WhatsApp</a>
           )}
           {url && (
-            <button type="button" className="font-semibold text-hc-blue-600" onClick={() => void navigator.clipboard?.writeText(url)}>
+            <button type="button" className={`${CLASE_ACCION_FILA} text-hc-blue-600`} onClick={() => void copiar()}>
               {t('negocioRapido.admin.copiar')}
             </button>
           )}
@@ -318,7 +356,7 @@ function FilaAbierta({ fila }: { fila: Fila }) {
               value={motivo}
               maxLength={200}
               onChange={(e) => setMotivo(e.target.value)}
-              className="mt-1 h-10 w-full rounded-[12px] border border-hc-n-200 px-3 text-sm outline-none focus:border-hc-blue-600"
+              className={`mt-1 h-10 w-full rounded-[12px] border border-hc-n-200 px-3 ${CLASE_TEXTO_CAMPO} outline-none focus:border-hc-blue-600`}
             />
           </label>
           <div className="flex gap-2">
@@ -333,19 +371,21 @@ function FilaAbierta({ fila }: { fila: Fila }) {
       )}
       {!asignable && estadoEnlace === 'USADO' && <p className="text-xs text-hc-n-600">{t('negocioRapido.admin.yaAsignada')}</p>}
       {url && <p className="text-xs text-hc-n-600">{t('negocioRapido.admin.unSoloUso')}</p>}
-      {aviso && <p className="text-sm text-hc-primary-text">{aviso}</p>}
+      {aviso && <p role="alert" className="text-sm text-hc-primary-text">{aviso}</p>}
     </li>
   )
 }
 
-function Campo({ etiqueta, valor, onChange }: { etiqueta: string; valor: string; onChange: (valor: string) => void }) {
+function Campo({ etiqueta, valor, onChange, tel = false }: { etiqueta: string; valor: string; onChange: (valor: string) => void; tel?: boolean }) {
   return (
     <label className="mt-3 block text-xs font-semibold text-hc-n-600">
       {etiqueta}
       <input
         value={valor}
+        type={tel ? CAMPO_TEL.type : undefined}
+        inputMode={tel ? CAMPO_TEL.inputMode : undefined}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 h-12 w-full rounded-[12px] border border-hc-n-200 px-3 text-sm outline-none transition-shadow focus:border-hc-blue-600 focus:ring-2 focus:ring-hc-blue-100"
+        className={`mt-1 h-12 w-full rounded-[12px] border border-hc-n-200 px-3 ${CLASE_TEXTO_CAMPO} outline-none transition-shadow focus:border-hc-blue-600 focus:ring-2 focus:ring-hc-blue-100`}
       />
     </label>
   )
@@ -356,3 +396,37 @@ function mensajeDe(err: unknown, fallo: string): string {
   const data = (err as { response?: { data?: { message?: unknown } } }).response?.data
   return typeof data?.message === 'string' && data.message.trim() ? data.message : fallo
 }
+
+export const CLAVE_ERROR = 'common.error'
+export const CLAVE_REINTENTO = 'common.retry'
+export const CLAVES_COPIA = { ok: 'tienda.enlaceCopiado', fallo: 'tienda.enlaceError' } as const
+export type AvisoCopia = { message: string; type: 'success' | 'error' }
+export function avisoDeCopia(ok: boolean, t: (clave: string) => string): AvisoCopia {
+  return ok
+    ? { message: t(CLAVES_COPIA.ok), type: 'success' }
+    : { message: t(CLAVES_COPIA.fallo), type: 'error' }
+}
+export type EstadoAbiertas = 'error' | 'vacio' | 'lista'
+export function estadoAbiertas(fallo: boolean, filas: Fila[]): EstadoAbiertas {
+  if (fallo) return 'error'
+  if (filas.length === 0) return 'vacio'
+  return 'lista'
+}
+export function iniciaCreacion(creando: { current: boolean }): boolean {
+  if (creando.current) return false
+  creando.current = true
+  return true
+}
+export function pasoNuevo(destino: number, _aviso: string): { paso: number; aviso: string } {
+  return { paso: destino, aviso: '' }
+}
+export const CLASE_FOCO = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hc-blue-600'
+export const presionadoPlazo = (dias: number, opcion: number): boolean => dias === opcion
+export function clasePlazo(dias: number, opcion: number): string {
+  return dias === opcion
+    ? 'scale-[1.03] border-hc-blue-600 shadow-[0_1px_3px_rgba(20,23,28,.12)]'
+    : 'border-hc-n-200'
+}
+export const CLASE_ACCION_FILA = `inline-flex min-h-11 min-w-[8.5rem] items-center justify-center rounded-[12px] px-3 font-semibold ${CLASE_FOCO}`
+export const CLASE_TEXTO_CAMPO = 'text-base sm:text-sm'
+export const CAMPO_TEL = { type: 'tel', inputMode: 'tel' as const }
