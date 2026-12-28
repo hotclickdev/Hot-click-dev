@@ -179,9 +179,15 @@ public class EnlacePagoOnvoService {
         if (!EnlacePagoOnvo.CREADO.equals(e.getEstado())) {
             log.warn("[onvo-enlace] Pago recibido en un enlace {}: id={}", e.getEstado(), e.getId());
         }
+        LocalDateTime ahora = LocalDateTime.now();
+        // Claim atómico: dos entregas a la vez cierran el enlace una sola vez; el perdedor no publica ni guarda.
+        if (repo.reclamarPago(e.getOnvoSessionId(), ahora) == 0) {
+            log.info("[onvo-enlace] Pago ya reclamado por otra entrega id={}", e.getId());
+            return ResultadoWebhook.DUPLICADO;
+        }
         e.setEstado(EnlacePagoOnvo.PAGADO);
-        e.setPagadoEn(LocalDateTime.now());
-        e.setCerradoEn(e.getPagadoEn());
+        e.setPagadoEn(ahora);
+        e.setCerradoEn(ahora);
         repo.save(e);
         log.info("[onvo-enlace] Enlace pagado id={} empresa={}", e.getId(), e.getEmpresaId());
         if (publicador != null) {
