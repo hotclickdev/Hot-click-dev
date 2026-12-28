@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { usePuede } from '@/utils/capacidades'
 import { Campo, EncabezadoPagina } from './ui'
 import { useSellerRuta } from './SellerPlanContext'
 import { crearBodegaVendedor } from './bodegasVendedorApi'
@@ -49,6 +50,9 @@ export function NuevaBodegaPage({
   const [guardando, setGuardando] = useState(false)
   const idPaso = PASOS[paso]?.id
   const destino = rutaExito ?? volverA
+  const puedeEditar = usePuede('editar')
+
+  if (!puedeEditar) return <Navigate to={volverA} replace />
 
   function setCampo(campo: 'nombre' | 'telefono' | 'encargado') {
     return (valor: string) => setForm((prev) => ({ ...prev, [campo]: valor }))

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { usePuede } from '@/utils/capacidades'
 import { rutaVolver } from '@/pages/plataforma/tiendaRapida'
 import CabeceraAtras from '../ui/CabeceraAtras'
 import { Boton } from '@/prototipo/compartido/ui'
@@ -39,6 +40,9 @@ export default function AgregarProductoPage({ personalizado = false }: Props) {
   const [claveAlta] = useState(crearClaveAlta)
   const [exito, setExito] = useState(false)
   const [resultado, setResultado] = useState<ResultadoPublicacion | null>(null)
+  const puedeEditar = usePuede('editar')
+
+  if (!puedeEditar) return <Navigate to={`${RUTA_EMPRENDEDOR}/productos`} replace />
 
   function irAProductos() {
     navegarConTransicion(() => navigate(volver ?? `${RUTA_EMPRENDEDOR}/productos`))

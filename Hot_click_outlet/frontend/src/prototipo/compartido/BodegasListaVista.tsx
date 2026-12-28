@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { usePuede } from '@/utils/capacidades'
 import PinBodegaLista from './PinBodegaLista'
 import EnvioPropioBodegaLista from './EnvioPropioBodegaLista'
 import { Boton } from './ui'
@@ -41,7 +42,8 @@ export default function BodegasListaVista({
   variante = 'seller',
   ctaNueva,
 }: Props) {
-  const cta = ctaNueva ?? <Boton to={rutaNueva}>+ Nueva bodega</Boton>
+  const puedeEditar = usePuede('editar')
+  const cta = puedeEditar ? (ctaNueva ?? <Boton to={rutaNueva}>+ Nueva bodega</Boton>) : null
   const emp = variante === 'emp'
 
   return (
