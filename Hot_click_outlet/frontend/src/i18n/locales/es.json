@@ -4187,6 +4187,7 @@
       "POS_MONTO_RECIBIDO_INVALIDO": "El monto recibido no es válido. Revisá lo que entregó el cliente.",
       "POS_MONTO_RECIBIDO_INSUFICIENTE": "El monto recibido (₡{{recibido}}) no alcanza para el total (₡{{total}}).",
       "POS_DESCUENTO_INVALIDO": "El descuento no es válido: tiene que estar entre ₡0 y el total de la venta.",
+      "POS_QR_CON_DESCUENTO": "Con descuento, cobrá en efectivo o datáfono.",
       "POS_NOTAS_INVALIDAS": "Las notas no son válidas: solo texto, hasta 500 caracteres.",
       "POS_CLIENTE_INVALIDO": "El nombre del cliente no es válido: hasta 100 caracteres y sin símbolos especiales.",
       "POS_CLIENTE_TELEFONO_INVALIDO": "El teléfono no es válido: usá solo números, entre 7 y 20 caracteres.",
