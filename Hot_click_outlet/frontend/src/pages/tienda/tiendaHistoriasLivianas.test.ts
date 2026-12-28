@@ -2,36 +2,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { ReactElement, ReactNode } from 'react'
+import { hooks } from '@/prototipo/compartido/montajeHooks'
 
 /**
  * El proyecto prueba en Node, sin DOM. Mini-montaje igual que `pasoSiguientePedido.test.ts`: hooks simples
  * que guardan las celdas entre pintados para poder abrir, reproducir y cerrar de verdad.
  */
-const hooks = vi.hoisted(() => {
-  const celdas: unknown[] = []
-  let i = 0
-  return {
-    reiniciar() { celdas.length = 0; i = 0 },
-    nuevoPintado() { i = 0 },
-    useState(inicial: unknown) {
-      const n = i++
-      if (!(n in celdas)) celdas[n] = typeof inicial === 'function' ? (inicial as () => unknown)() : inicial
-      return [celdas[n], (valor: unknown) => { celdas[n] = valor }]
-    },
-    useRef(inicial: unknown) {
-      const n = i++
-      if (!(n in celdas)) celdas[n] = { current: inicial }
-      return celdas[n]
-    },
-  }
-})
 const useContenidoTienda = vi.hoisted(() => vi.fn())
 
-vi.mock('react', async (original) => ({
-  ...(await original<typeof import('react')>()),
-  useState: hooks.useState,
-  useRef: hooks.useRef,
-}))
+vi.mock('react', async (original) => {
+  const { hooks } = await import('@/prototipo/compartido/montajeHooks')
+  return { ...(await original<typeof import('react')>()), useState: hooks.useState, useRef: hooks.useRef }
+})
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (clave: string) => clave }) }))
 vi.mock('./contenidoTienda', () => ({ useContenidoTienda }))
 
