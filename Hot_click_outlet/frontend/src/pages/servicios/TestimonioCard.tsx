@@ -6,7 +6,6 @@ import CloseIcon from '@/components/ui/CloseIcon'
 import IconoFigma from '@/components/comprador/IconoFigma'
 import { ICONOS_COMPRADOR } from '@/components/comprador/iconosComprador'
 import StarPicker from './StarPicker'
-import type { JsonBody } from '@/types/api'
 
 function PackageIcon({ className = 'w-5 h-5' }: { className?: string }) {
   return (
@@ -79,6 +78,9 @@ function urlImagenSubida(data: unknown): string {
   return ''
 }
 
+export const enviarResena = (p: ProductoParaResena, comentario: string, calificacion: number, imagenUrl: string) =>
+  testimonioService.crearResena({ productoId: Number(p.productoId), comentario: comentario.trim(), calificacion, imagenUrl: imagenUrl || null })
+
 /** Reseña de un producto comprado (derivado de Figma: tarjetas y campos del manual de marca, acordeón en tarjeta clara). */
 export default function TestimonioCard({ p, onEnviado }: { p: ProductoParaResena; onEnviado?: () => void }) {
   const { t } = useTranslation()
@@ -110,8 +112,7 @@ export default function TestimonioCard({ p, onEnviado }: { p: ProductoParaResena
     if (!comentario.trim()) { setErr(t('serviciosPage.resena.errorComentario')); return }
     setEnviando(true); setErr('')
     try {
-      const crear = (testimonioService as unknown as { crear: (data: JsonBody) => Promise<unknown> }).crear
-      await crear({ productoId: p.productoId, comentario: comentario.trim(), imagenUrl: imagenUrl || undefined, calificacion })
+      await enviarResena(p, comentario, calificacion, imagenUrl)
       setEnviado(true)
       onEnviado?.()
     } catch (e: unknown) {
@@ -153,7 +154,7 @@ export default function TestimonioCard({ p, onEnviado }: { p: ProductoParaResena
         <div className="flex flex-col gap-[14px] border-t border-hc-n-200 px-[14px] pb-4 pt-3">
           <div className="flex flex-col gap-[6px]">
             <p className="text-[13px] font-semibold text-hc-n-900">{t('serviciosPage.resena.calificacion')}</p>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <StarPicker value={calificacion} onChange={setCalificacion} />
               {calificacion > 0 && (
                 <span className="text-[13px] font-semibold text-hc-blue-600">{t(`serviciosPage.resena.rating.${calificacion}`)}</span>
@@ -175,13 +176,13 @@ export default function TestimonioCard({ p, onEnviado }: { p: ProductoParaResena
               <div className="relative size-16 shrink-0 overflow-hidden rounded-[10px] border border-hc-n-200">
                 <img src={imagenUrl} alt="" className="size-full object-cover" />
                 <button type="button" onClick={() => setImagenUrl('')} aria-label={t('serviciosPage.resena.quitarFoto')}
-                  className="absolute right-0.5 top-0.5 flex size-5 items-center justify-center rounded-full bg-hc-n-900 text-hc-n-0">
+                  className="absolute right-3 top-3 flex size-5 items-center justify-center rounded-full bg-hc-n-900 text-hc-n-0 after:absolute after:-inset-3 after:content-['']">
                   <CloseIcon className="size-3" />
                 </button>
               </div>
             ) : (
               <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading}
-                className="flex size-16 shrink-0 flex-col items-center justify-center gap-1 rounded-[10px] border border-dashed border-hc-n-400 text-[11px] font-semibold text-hc-n-600 disabled:opacity-50">
+                className="flex size-16 shrink-0 flex-col items-center justify-center gap-1 rounded-[10px] border border-dashed border-hc-n-400 text-[12px] font-semibold text-hc-n-600 disabled:opacity-50">
                 {uploading
                   ? <span className="size-4 animate-spin rounded-full border-2 border-hc-blue-100 border-t-hc-blue-600" />
                   : <><CameraIcon className="size-5" /><span>{t('serviciosPage.resena.foto')}</span></>
