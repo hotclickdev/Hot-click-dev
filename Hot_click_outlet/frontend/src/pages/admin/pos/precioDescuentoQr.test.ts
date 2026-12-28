@@ -26,7 +26,7 @@ const { default: StepVenta } = await import('./StepVenta')
 const { default: StepCobro } = await import('./StepCobro')
 const { useAdminPOS } = await import('./useAdminPOS')
 
-const AVISO = 'Con descuento, cobrá en efectivo o datáfono.'
+const AVISO = 'Con descuento, cobrá en efectivo.'
 const ITEM = { id: 1, nombre: 'Camisa', imagen: null, precio: 10000, stockActual: 5, cantidad: 1 }
 const nada = () => {}
 
@@ -87,8 +87,8 @@ describe('US-02: con descuento no se cobra por QR', () => {
   })
 
   it('el aviso existe en inglés y portugués', () => {
-    expect(html(cobro(1000), 'en')).toContain('With a discount, charge in cash or on your card terminal.')
-    expect(html(cobro(1000), 'pt')).toContain('Com desconto, cobre em dinheiro ou na maquininha.')
+    expect(html(cobro(1000), 'en')).toContain('With a discount, charge in cash.')
+    expect(html(cobro(1000), 'pt')).toContain('Com desconto, cobre em dinheiro.')
   })
 })
 
