@@ -1,4 +1,13 @@
 {
+  "fijos": {
+    "admin": {
+      "buscarGlobal": "Search products, orders, customers…",
+      "observacionesEquipo": "Notes for the team…",
+      "buscarSistemaProductos": "Search by name or code…",
+      "clienteId": "Customer, ID…",
+      "ventasPeriodo": "Sales in period"
+    }
+  },
   "nav": {
     "inicio": "Home",
     "opciones": "Options",

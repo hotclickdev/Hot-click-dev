@@ -1,4 +1,13 @@
 {
+  "fijos": {
+    "admin": {
+      "buscarGlobal": "Buscar productos, pedidos, clientes…",
+      "observacionesEquipo": "Observaciones para el equipo…",
+      "buscarSistemaProductos": "Buscá por nombre o código…",
+      "clienteId": "Cliente, ID…",
+      "ventasPeriodo": "Ventas en período"
+    }
+  },
   "nav": {
     "inicio": "Inicio",
     "opciones": "Opciones",
