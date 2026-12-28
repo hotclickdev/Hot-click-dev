@@ -23,7 +23,7 @@ function BotonCantidad({ icono, etiqueta, deshabilitado, onClick }: { icono: str
       onClick={onClick}
       disabled={deshabilitado}
       aria-label={etiqueta}
-      className="relative flex size-[14px] items-center justify-center text-hc-n-600 after:absolute after:-inset-2 disabled:opacity-30"
+      className="relative flex size-[14px] items-center justify-center text-hc-n-600 after:absolute after:-inset-[15px] disabled:opacity-30"
     >
       <IconoFigma src={icono} size={14} />
     </button>
@@ -99,7 +99,7 @@ export default function FilaProductoCarrito({ item, escritorio, onCantidad, onQu
         <p className="font-display text-[15px] font-bold leading-[normal] text-hc-n-900">{formatPrice(subtotalItem(item))}</p>
         <div className="flex items-center gap-3">
           <Cantidad item={item} escritorio={false} onCantidad={onCantidad} />
-          <button type="button" onClick={() => onQuitar(item)} aria-label={t('cart.quitar', { nombre: item.nombre })} className="relative flex size-4 items-center justify-center text-hc-n-600 after:absolute after:-inset-3">
+          <button type="button" onClick={() => onQuitar(item)} aria-label={t('cart.quitar', { nombre: item.nombre })} className="relative flex size-4 items-center justify-center text-hc-n-600 after:absolute after:-inset-[14px]">
             <IconoFigma src={ICONOS_CHECKOUT.eliminar} size={16} />
           </button>
         </div>
