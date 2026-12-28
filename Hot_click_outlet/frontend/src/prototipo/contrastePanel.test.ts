@@ -41,15 +41,21 @@ describe('panel del vendedor: rojo y verde de texto pasan AA (4.5:1)', () => {
   })
 })
 
+const PARES: Array<[string, string]> = [
+  ['#D02A23', '#FFFFFF'],
+  ['#D02A23', '#FEF2F1'],
+  ['#F0524A', '#0C0E12'],
+  ['#F0524A', '#3A1513'],
+  ['#107142', '#FFFFFF'],
+  ['#107142', '#E9F7F0'],
+  ['#3DCB82', '#0C0E12'],
+  ['#3DCB82', '#10301F'],
+]
+
 describe('pares texto y fondo del panel (tema claro y oscuro)', () => {
   it('cada texto llega a 4.5:1 sobre su fondo', () => {
-    expect(razonContraste('#D02A23', '#FFFFFF')).toBeGreaterThanOrEqual(4.5)
-    expect(razonContraste('#D02A23', '#FEF2F1')).toBeGreaterThanOrEqual(4.5)
-    expect(razonContraste('#F0524A', '#0C0E12')).toBeGreaterThanOrEqual(4.5)
-    expect(razonContraste('#F0524A', '#3A1513')).toBeGreaterThanOrEqual(4.5)
-    expect(razonContraste('#107142', '#FFFFFF')).toBeGreaterThanOrEqual(4.5)
-    expect(razonContraste('#107142', '#E9F7F0')).toBeGreaterThanOrEqual(4.5)
-    expect(razonContraste('#3DCB82', '#0C0E12')).toBeGreaterThanOrEqual(4.5)
-    expect(razonContraste('#3DCB82', '#10301F')).toBeGreaterThanOrEqual(4.5)
+    for (const [texto, fondo] of PARES) {
+      expect(razonContraste(texto, fondo)).toBeGreaterThanOrEqual(4.5)
+    }
   })
 })
