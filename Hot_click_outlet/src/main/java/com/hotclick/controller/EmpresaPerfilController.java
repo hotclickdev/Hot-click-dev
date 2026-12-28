@@ -64,7 +64,7 @@ public class EmpresaPerfilController {
             empresaPerfilService.subirCertP12(empresaId, file);
             return ResponseEntity.ok(ResponseDTO.success("Certificado subido", Map.of("certSubido", true)));
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
+            return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         } catch (Exception e) {
             log.error("[empresa/cert-p12] Error: {}", e.getMessage(), e);
             return ResponseEntity.internalServerError().body(ResponseDTO.error("Error al subir el certificado"));
@@ -150,7 +150,7 @@ public class EmpresaPerfilController {
             String url = empresaPerfilService.subirLogo(empresaId, file);
             return ResponseEntity.ok(ResponseDTO.success("Logo subido", url));
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
+            return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         } catch (Exception e) {
             log.error("[empresa/logo] Error al subir logo: {}", e.getMessage(), e);
             return ResponseEntity.internalServerError().body(ResponseDTO.error("Error al subir el logo"));
@@ -166,7 +166,7 @@ public class EmpresaPerfilController {
             String url = empresaPerfilService.subirPortada(empresaId, file);
             return ResponseEntity.ok(ResponseDTO.success("Portada subida", url));
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
+            return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         } catch (Exception e) {
             log.error("[empresa/portada] Error al subir portada: {}", e.getMessage(), e);
             return ResponseEntity.internalServerError().body(ResponseDTO.error("Error al subir la portada"));
