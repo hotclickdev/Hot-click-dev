@@ -241,6 +241,8 @@ class TelegramLogsSinDatosPersonalesTest {
         u.setId(1L);
         v.setUsuario(u);
         when(repo.findByEstadoAndChatIdIsNotNull(TelegramVinculacion.ACTIVA)).thenReturn(List.of(v));
+        when(jdbc.queryForObject(contains("hot_click_usuario_tb"), eq(Integer.class), any(Object[].class)))
+            .thenReturn(Constants.ESTADO_ACTIVO);
         when(jdbc.queryForList(anyString(), any(Object[].class))).thenThrow(new IllegalStateException(MENSAJE_LARGO));
         when(jdbc.queryForList(anyString())).thenThrow(new IllegalStateException(MENSAJE_LARGO));
 
