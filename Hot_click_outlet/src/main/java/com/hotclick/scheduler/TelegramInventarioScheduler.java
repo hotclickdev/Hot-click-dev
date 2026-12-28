@@ -92,7 +92,10 @@ public class TelegramInventarioScheduler {
     /** Visible para tests. Retorna true si se envió (la empresa tenía productos). */
     public boolean enviarChequeoA(TelegramVinculacion v) {
         if (v.getUsuario() == null || v.getEmpresaActivaId() == null) return false;
-        if (!Integer.valueOf(Constants.ESTADO_ACTIVO).equals(v.getUsuario().getEstado())) return false;
+        Integer estado = jdbc.queryForObject(
+            "SELECT fk_id_estado FROM hot_click_usuario_tb WHERE id_usuario = ?",
+            Integer.class, v.getUsuario().getId());
+        if (!Integer.valueOf(Constants.ESTADO_ACTIVO).equals(estado)) return false;
         if (bloqueadoEnEmpresaActiva(v)) return false;
         if (enPausa(v)) return false;
         Optional<MiembroEmpresa> miembro = miembroEmpresaRepository

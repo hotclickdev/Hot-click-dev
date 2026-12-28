@@ -51,6 +51,13 @@ class TelegramInventarioSchedulerTest {
         return new TelegramInventarioScheduler(vinculacionRepository, miembros, bot, jdbc);
     }
 
+    @org.junit.jupiter.api.BeforeEach
+    void estadoActivoPorDefecto() {
+        when(jdbc.queryForObject(org.mockito.ArgumentMatchers.contains("hot_click_usuario_tb"),
+                eq(Integer.class), eq(USUARIO)))
+            .thenReturn(Constants.ESTADO_ACTIVO);
+    }
+
     private TelegramVinculacion vinculacion() {
         return vinculacion(EMPRESA);
     }
@@ -196,8 +203,10 @@ class TelegramInventarioSchedulerTest {
     void usuarioInactivoNoRecibe() {
         miembroDeRol("PROPIETARIO");
         hayProductos();
+        when(jdbc.queryForObject(org.mockito.ArgumentMatchers.contains("hot_click_usuario_tb"),
+                eq(Integer.class), eq(USUARIO)))
+            .thenReturn(Constants.ESTADO_INACTIVO);
         TelegramVinculacion v = vinculacion();
-        v.getUsuario().setEstado(Constants.ESTADO_INACTIVO);
 
         assertThat(scheduler().enviarChequeoA(v)).isFalse();
 
