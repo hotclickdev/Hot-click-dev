@@ -1,6 +1,7 @@
 package com.hotclick.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.hotclick.utils.Constants;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -15,6 +16,11 @@ public class Producto extends BaseEntity {
     @Transient
     @JsonIgnore
     private Integer stockDisponibleAlCargar;
+
+    /** true si el producto ya estaba visible en catálogo con stock al cargarse de la BD; lo usa {@code ProductoStockListener} para detectar que dejó de estar oculto/inactivo con suscripciones pendientes. */
+    @Transient
+    @JsonIgnore
+    private boolean visibleConStockAlCargar;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -343,6 +349,22 @@ public class Producto extends BaseEntity {
 
     /** Guarda el stock disponible tal como vino de la BD (lo llama el entity listener en @PostLoad). */
     public void recordarStockDisponibleCargado() { this.stockDisponibleAlCargar = getStockDisponibleSeguro(); }
+
+    /** Guarda si el producto ya estaba visible con stock al cargar de la BD (lo llama el entity listener en @PostLoad). */
+    public void recordarVisibleConStockCargado() { this.visibleConStockAlCargar = estaVisibleConStock(); }
+
+    /** true si el producto no estaba visible con stock al cargarse y ahora sí lo está: la suscripción quedó pendiente y ya se puede avisar. */
+    public boolean seHizoVisibleConStock() {
+        return !visibleConStockAlCargar && estaVisibleConStock();
+    }
+
+    /** Misma regla de CatalogoPublicoGate.SQL_PRODUCTO: activo (estado 1), visible en catálogo, sin vender y con stock disponible. */
+    private boolean estaVisibleConStock() {
+        return getEstado() != null && getEstado() == Constants.ESTADO_ACTIVO
+            && Boolean.TRUE.equals(visibleCatalogo)
+            && !Boolean.TRUE.equals(vendido)
+            && getStockDisponibleSeguro() > 0;
+    }
 
     /** true si el producto estaba agotado al cargarse y ahora tiene stock disponible. */
     public boolean volvioAHaberStock() {

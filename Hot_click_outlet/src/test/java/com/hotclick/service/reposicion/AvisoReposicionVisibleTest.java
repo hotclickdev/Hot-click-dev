@@ -7,10 +7,14 @@ import com.hotclick.repository.SuscripcionReposicionRepository;
 import com.hotclick.service.ResendEmailService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -125,5 +129,94 @@ class AvisoReposicionVisibleTest {
         when(suscripciones.reclamarParaAviso(eq(2L), any())).thenReturn(1);
         service.avisarSuscriptores(7L);
         verify(email, times(1)).send("beto@test.cr", "asunto", "<html/>");
+    }
+
+    @Test
+    void reclamoFalla_noSeLiberaLaSuscripcion() {
+        // Si el reclamo mismo falló, liberar sin condición podría revertir un aviso ya enviado por otra reposición concurrente.
+        when(productos.findById(7L)).thenReturn(Optional.of(productoVisible()));
+        pendientes(suscripcion(1L, "ana@test.cr"));
+        when(suscripciones.reclamarParaAviso(eq(1L), any())).thenThrow(new RuntimeException("bd caída"));
+        service.avisarSuscriptores(7L);
+        verify(suscripciones, never()).liberarAviso(any());
+    }
+
+    @Test
+    void envioFalla_laSuscripcionSiSeLibera() {
+        when(productos.findById(7L)).thenReturn(Optional.of(productoVisible()));
+        pendientes(suscripcion(1L, "ana@test.cr"));
+        when(suscripciones.reclamarParaAviso(eq(1L), any())).thenReturn(1);
+        doThrow(new RuntimeException("resend caído")).when(email).send(eq("ana@test.cr"), any(), any());
+        service.avisarSuscriptores(7L);
+        verify(suscripciones, times(1)).liberarAviso(1L);
+    }
+
+    @Test
+    void productoOcultoAlCargar_luegoVisible_enviaElAviso() {
+        when(productos.findById(7L)).thenReturn(Optional.of(productoVisible()));
+        pendientes(suscripcion(1L, "ana@test.cr"));
+        when(suscripciones.reclamarParaAviso(eq(1L), any())).thenReturn(1);
+
+        ProductoStockListener listener = listenerQueAgenda(service);
+        Producto p = productoVisible();
+        p.setVisibleCatalogo(false);
+        listener.alCargar(p); // quedó oculto al cargar: la suscripción sigue pendiente
+        p.setVisibleCatalogo(true);
+        listener.alActualizar(p); // se hace visible con stock: ahora sí se puede avisar
+
+        verify(email, times(1)).send("ana@test.cr", "asunto", "<html/>");
+    }
+
+    @Test
+    void productoSigueOculto_actualizacionNoDisparaAviso() {
+        when(productos.findById(7L)).thenReturn(Optional.of(productoVisible()));
+        pendientes(suscripcion(1L, "ana@test.cr"));
+
+        ProductoStockListener listener = listenerQueAgenda(service);
+        Producto p = productoVisible();
+        p.setVisibleCatalogo(false);
+        listener.alCargar(p);
+        p.setStockActual(5);
+        listener.alActualizar(p); // sigue oculto: sin aviso
+
+        verifyNoInteractions(email);
+        verify(suscripciones, never()).reclamarParaAviso(any(), any());
+    }
+
+    @Test
+    void productoYaVisibleAlCargar_actualizacionNoReenviaAviso() {
+        when(productos.findById(7L)).thenReturn(Optional.of(productoVisible()));
+        pendientes(suscripcion(1L, "ana@test.cr"));
+
+        ProductoStockListener listener = listenerQueAgenda(service);
+        Producto p = productoVisible();
+        listener.alCargar(p); // ya estaba visible con stock al cargar: sin transición
+        p.setNombreProducto("nuevo nombre");
+        listener.alActualizar(p);
+
+        verifyNoInteractions(email);
+        verify(suscripciones, never()).reclamarParaAviso(any(), any());
+    }
+
+    @Test
+    void transicionVisibleConStock_modeloLaDetecta() {
+        Producto p = productoVisible();
+        p.setVisibleCatalogo(false);
+        p.recordarStockDisponibleCargado();
+        p.recordarVisibleConStockCargado();
+        assertFalse(p.seHizoVisibleConStock());
+        p.setVisibleCatalogo(true);
+        assertTrue(p.seHizoVisibleConStock());
+        p.recordarVisibleConStockCargado();
+        assertFalse(p.seHizoVisibleConStock());
+    }
+
+    private ProductoStockListener listenerQueAgenda(AvisoReposicionService servicio) {
+        ProductoStockListener listener = new ProductoStockListener();
+        @SuppressWarnings("unchecked")
+        ObjectProvider<AvisoReposicionService> provider = mock(ObjectProvider.class);
+        when(provider.getIfAvailable()).thenReturn(servicio);
+        ReflectionTestUtils.setField(listener, "avisoReposicion", provider);
+        return listener;
     }
 }

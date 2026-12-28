@@ -57,21 +57,27 @@ public class AvisoReposicionService {
         int fallidos = 0;
         for (SuscripcionReposicion s : pendientes) {
             if (s.getCorreo() == null || s.getCorreo().isBlank()) continue;
+            boolean reclamado = false;
             try {
                 if (suscripciones.reclamarParaAviso(s.getId(), LocalDateTime.now(Constants.ZONA_CR)) == 0) {
                     continue; // otra reposición concurrente ya la tomó
                 }
+                reclamado = true;
                 email.send(s.getCorreo(), asunto, html);
                 enviados++;
             } catch (RuntimeException e) {
                 fallidos++;
                 log.warn("[avisar-reposicion] producto {} — falló la suscripción {}: {}",
                     productoId, s.getId(), e.getClass().getSimpleName());
-                try {
-                    suscripciones.liberarAviso(s.getId());
-                } catch (RuntimeException ex) {
-                    log.warn("[avisar-reposicion] producto {} — falló la liberación de la suscripción {}: {}",
-                        productoId, s.getId(), ex.getClass().getSimpleName());
+                // Solo se libera si este hilo logró reclamarla: si el reclamo falló, liberar sin
+                // condición podría revertir un aviso ya enviado por otra reposición concurrente.
+                if (reclamado) {
+                    try {
+                        suscripciones.liberarAviso(s.getId());
+                    } catch (RuntimeException ex) {
+                        log.warn("[avisar-reposicion] producto {} — falló la liberación de la suscripción {}: {}",
+                            productoId, s.getId(), ex.getClass().getSimpleName());
+                    }
                 }
             }
         }
