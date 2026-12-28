@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { VideoSubido } from '@/services/contenidoService'
 import { CAMPO, chipOpcion, TEXTO_ERROR } from './estilos'
@@ -43,6 +43,7 @@ type Props = Readonly<{
 export default function PasoMedios(p: Props) {
   const { t } = useTranslation()
   const [pestana, setPestana] = useState<Pestana>('fotos')
+  const botonesPestana = useRef<Partial<Record<Pestana, HTMLButtonElement | null>>>({})
   const [aceptadas, setAceptadas] = useState(reglasAceptadas)
   const [subiendo, setSubiendo] = useState(false)
   const enlace = p.form.videoUrl
@@ -61,7 +62,10 @@ export default function PasoMedios(p: Props) {
         className="flex flex-wrap gap-2"
         onKeyDown={(e) => {
           const nueva = pestanaConTeclado(pestana, e.key)
-          if (nueva) { e.preventDefault(); setPestana(nueva) }
+          if (!nueva) return
+          e.preventDefault()
+          setPestana(nueva)
+          botonesPestana.current[nueva]?.focus()
         }}
       >
         {PESTANAS.map((k) => (
@@ -70,6 +74,7 @@ export default function PasoMedios(p: Props) {
             type="button"
             role="tab"
             id={`tab-medios-${k}`}
+            ref={(el) => { botonesPestana.current[k] = el }}
             aria-selected={pestana === k}
             aria-controls={`panel-medios-${k}`}
             tabIndex={pestana === k ? 0 : -1}
