@@ -52,12 +52,12 @@ describe('esperarFondoBlanco', () => {
 
   it('tolera cinco fallos seguidos; una respuesta buena vuelve la cuenta a cero', async () => {
     const consultar = consultarSerie([
-      falloDeRed(), falloDeRed(), PROCESANDO, falloDeRed(), falloDeRed(),
-      PROCESANDO, falloDeRed(), falloDeRed(), falloDeRed(), LISTO,
+      falloDeRed(), falloDeRed(), falloDeRed(), falloDeRed(), falloDeRed(),
+      PROCESANDO, falloDeRed(), LISTO,
     ])
     const r = await esperarFondoBlanco(consultar, pausaFalsa, { fallos: 5 })
     expect(r).toEqual({ tipo: 'listo', imagen: LISTO.imagen })
-    expect(consultar).toHaveBeenCalledTimes(10)
+    expect(consultar).toHaveBeenCalledTimes(8)
   })
 
   it('con seis fallos seguidos termina en error sin más consultas', async () => {
@@ -89,6 +89,17 @@ describe('esperarFondoBlanco', () => {
     const r = await esperarFondoBlanco(consultar, pausa, { cancelado: () => cancelada })
     expect(r).toEqual({ tipo: 'cancelado' })
     expect(consultar).not.toHaveBeenCalled()
+  })
+
+  it('se cancela mientras consultar está en vuelo y no consulta de nuevo', async () => {
+    let cancelada = false
+    const consultar = vi.fn(async (): Promise<Estado> => {
+      cancelada = true
+      return PROCESANDO
+    })
+    const r = await esperarFondoBlanco(consultar, pausaFalsa, { cancelado: () => cancelada })
+    expect(r).toEqual({ tipo: 'cancelado' })
+    expect(consultar).toHaveBeenCalledTimes(1)
   })
 
   it('al agotar el tope de intentos termina con fondoBlancoNoDisponible', async () => {

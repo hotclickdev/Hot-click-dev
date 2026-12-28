@@ -43,7 +43,7 @@ export default function FondoBlancoDialog({ url, cupo, onUsar, onCerrar }: Reado
           () => dormir(ESPERA_MS),
           { cancelado: () => cancelada, intentos: MAX_INTENTOS },
         )
-        if (r.tipo !== 'cancelado') setFase(r)
+        if (!cancelada && r.tipo !== 'cancelado') setFase(r)
       } catch (err: unknown) {
         if (!cancelada) setFase({ tipo: 'error', clave: claveErrorFondoBlanco(codigoDeError(err)) })
       }

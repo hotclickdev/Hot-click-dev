@@ -33,7 +33,9 @@ export async function esperarFondoBlanco(
     let s: EstadoFondoBlanco
     try {
       s = await consultar()
+      if (opciones.cancelado?.()) return { tipo: 'cancelado' }
     } catch (err: unknown) {
+      if (opciones.cancelado?.()) return { tipo: 'cancelado' }
       if (!esFalloReintentable(err)) {
         return { tipo: 'error', clave: claveErrorFondoBlanco(codigoDeError(err)) }
       }
