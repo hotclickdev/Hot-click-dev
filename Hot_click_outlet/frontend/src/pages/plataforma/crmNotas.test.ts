@@ -1,7 +1,19 @@
 import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
-import { avisoAlGuardar, notasDeFicha, sigueElNegocio } from './NotaNegocio'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { MemoryRouter } from 'react-router-dom'
+import { describe, expect, it, vi } from 'vitest'
+import { avisoAlGuardar, NotaNegocio, notasDeFicha, sigueElNegocio } from './NotaNegocio'
 import { notasDe } from './CrmPlataforma'
+
+vi.mock('./consola', () => ({
+  consolaService: {
+    crm: vi.fn(() => new Promise(() => {})),
+    ficha: vi.fn(() => new Promise(() => {})),
+    nota: vi.fn(),
+  },
+  objetoDe: (data: unknown) => (data && typeof data === 'object' && !Array.isArray(data) ? data as Record<string, unknown> : {}),
+}))
 
 const notas = [
   { id: 1, empresaId: '7', bandeja: 'porContactar', nota: 'Primer mensaje' },
@@ -52,14 +64,20 @@ describe('avisos cuando algo falla', () => {
     expect(nota).toContain('vigente = false')
   })
 
+  it('la nota guardada refresca la lista general aunque el negocio haya cambiado', () => {
+    expect(nota.indexOf('onGuardada?.()')).toBeLessThan(nota.indexOf('if (!avisoNuevo) return'))
+  })
+
   it('WhatsApp avisa cuando abrió pero la nota no se guardó, y el segundo toque no repite', () => {
     expect(crm).toContain('Se abrió WhatsApp, pero no se guardó la nota.')
     expect(crm).toContain('if (guardando) return')
     expect(crm).toContain('setGuardando(true)')
+    expect(crm).toContain('sigueElNegocio(empresaId ?? \'\', empresaRef.current)')
   })
 
   it('el teléfono corregido limpia el aviso, y el aviso de error es role="alert"', () => {
     expect(crm).toContain("setNumero(e.target.value); setAviso('')")
+    expect(crm).toContain("setTelefono(valor); setAviso('')")
     expect(crm).toContain('role="alert"')
   })
 
@@ -73,6 +91,29 @@ describe('avisos cuando algo falla', () => {
     expect(crm).toContain('aria-pressed=')
     expect(crm).toContain('focus-visible:outline-2')
     expect(crm).toContain('text-base sm:text-sm')
+  })
+})
+
+describe('render real con consolaService simulado', () => {
+  it('sin negocio los botones quedan deshabilitados; con negocio habilitados y sin notas ajenas', () => {
+    const sinNegocio = renderToStaticMarkup(createElement(NotaNegocio, { empresaId: '', negocio: '' }))
+    expect(sinNegocio).toContain(' disabled=""')
+    expect(sinNegocio).toContain('Elegí la tienda en la lista.')
+    const conNegocio = renderToStaticMarkup(createElement(NotaNegocio, { empresaId: '7', negocio: 'Panadería Lupita', filas: notasDe(notas, '7') }))
+    expect(conNegocio).not.toContain(' disabled=""')
+    expect(conNegocio).toContain('Panadería Lupita')
+    expect(conNegocio).toContain('Primer mensaje')
+    expect(conNegocio).not.toContain('Ya despachó')
+  })
+
+  it('el CRM renderiza filtros, carga y campos de 16 px con el servicio simulado', async () => {
+    const Crm = (await import('./CrmPlataforma')).default
+    const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(Crm)))
+    expect(html).toContain('role="tablist"')
+    expect(html).toContain('Por lo pagado')
+    expect(html).toContain('role="status"')
+    expect(html).toContain('Nadie en este filtro.')
+    expect(html).toContain('text-base sm:text-sm')
   })
 })
 

@@ -74,13 +74,13 @@ export function NotaNegocio({ empresaId, negocio, filas, onGuardada }: {
     setError('')
     try {
       await consolaService.nota(empresaId, arma.nota, arma.proximaAccion, arma.bandeja)
+      onGuardada?.()
       const avisoNuevo = avisoAlGuardar(nombre, alEnviar, empresaRef.current)
       if (!avisoNuevo) return
       setDetalle('')
       setAbierta(false)
       setAviso(avisoNuevo)
       setMarca((valor) => valor + 1)
-      onGuardada?.()
     } catch (err) {
       console.error(err)
       if (!sigueElNegocio(alEnviar, empresaRef.current)) return

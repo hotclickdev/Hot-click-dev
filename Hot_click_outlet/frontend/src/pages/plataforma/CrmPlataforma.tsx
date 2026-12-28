@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { consolaService, objetoDe } from './consola'
 import { contactosDe, filtrarContactos, mensajePrevio, type Contacto } from './crmVista'
 import { campoLista, texto, type Fila } from './normalizar'
 import { Aviso, BOTON_PRIMARIO, BOTON_SECUNDARIO, Carga, Chip, Segmento, TARJETA } from './piezas'
-import { NotaNegocio } from './NotaNegocio'
+import { NotaNegocio, sigueElNegocio } from './NotaNegocio'
 import { accionNota } from './notaAccion'
 import { enlaceWhatsapp } from './whatsapp'
 import { formatPrice } from '@/utils/format'
@@ -174,6 +174,8 @@ function Borrador({ titulo, detalle, persona, negocio, telefono, enProceso, empr
   const [numero, setNumero] = useState(telefono)
   const [aviso, setAviso] = useState('')
   const [guardando, setGuardando] = useState(false)
+  const empresaRef = useRef(empresaId ?? '')
+  useEffect(() => { empresaRef.current = empresaId ?? '' }, [empresaId])
   useEffect(() => {
     setMensaje(negocio ? mensajePrevio(persona, negocio, enProceso) : '')
     setNumero(telefono)
@@ -197,6 +199,7 @@ function Borrador({ titulo, detalle, persona, negocio, telefono, enProceso, empr
       onNota?.()
     } catch (err) {
       console.error(err)
+      if (!sigueElNegocio(empresaId ?? '', empresaRef.current)) return
       setAviso('Se abrió WhatsApp, pero no se guardó la nota.')
     } finally {
       setGuardando(false)
@@ -257,7 +260,7 @@ function AlguienNuevo() {
       <p className="mt-1 text-sm text-hc-n-600">Para alguien que aún no tiene ficha. El mensaje sale por WhatsApp, no queda como usuario.</p>
       <Campo etiqueta="Nombre" valor={persona} onChange={(valor) => cambiar('persona', valor)} />
       <Campo etiqueta="Negocio" valor={negocio} onChange={(valor) => cambiar('negocio', valor)} />
-      <Campo etiqueta="Teléfono" valor={telefono} onChange={setTelefono} />
+      <Campo etiqueta="Teléfono" valor={telefono} onChange={(valor) => { setTelefono(valor); setAviso('') }} />
       <label className="mt-2 block text-xs font-semibold text-hc-n-600">
         Mensaje
         <textarea value={mensaje} onChange={(e) => setMensaje(e.target.value)} className="mt-1 min-h-20 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-hc-n-900 focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)] py-2 text-base sm:text-sm" />
