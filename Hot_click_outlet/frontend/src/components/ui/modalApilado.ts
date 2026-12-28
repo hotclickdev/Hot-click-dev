@@ -16,10 +16,29 @@ export function modalArriba(pila: PilaModales): string | null {
   return pila.length ? pila[pila.length - 1]! : null
 }
 
+/** Ventanas y hojas bloqueando el body a la vez: la primera guarda el valor previo y la última lo restaura. */
+let piezasEnBody = 0
+let overflowGuardado = ''
+
 /**
- * Bloqueo del desplazamiento al abrir la primera ventana: «hidden» en body, guardando el valor que tenía
- * (aunque lo haya puesto otro componente) para devolverlo al cerrar la última.
+ * Bloqueo del desplazamiento al abrirse una pieza (ModalClasico o HojaInferior): «hidden» en body.
+ * Si otra pieza ya lo bloqueó, solo suma su referencia y conserva el valor guardado por la primera
+ * (si era «hidden» por otro componente, al liberar se devuelve «» para no dejar el scroll pegado).
  */
-export function bloqueoBody(valorActual: string | null): { overflow: string; guardado: string } {
-  return { overflow: 'hidden', guardado: valorActual ?? '' }
+export function bloquearBody(): void {
+  if (piezasEnBody === 0) {
+    const valor = document.body.style.overflow
+    overflowGuardado = valor === 'hidden' ? '' : valor
+  }
+  piezasEnBody++
+  document.body.style.overflow = 'hidden'
+}
+
+/** Libera una referencia; al quedar sin piezas, devuelve el valor previo del body. */
+export function liberarBody(): void {
+  piezasEnBody = Math.max(0, piezasEnBody - 1)
+  if (piezasEnBody === 0) {
+    document.body.style.overflow = overflowGuardado
+    overflowGuardado = ''
+  }
 }

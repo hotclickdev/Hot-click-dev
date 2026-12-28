@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { abrirModal, bloqueoBody, cerrarModal, modalArriba } from './modalApilado'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { abrirModal, bloquearBody, cerrarModal, liberarBody, modalArriba } from './modalApilado'
 
 describe('pila de ventanas apiladas', () => {
   it('una ventana: queda arriba y al cerrarse la pila queda vacía', () => {
@@ -9,7 +9,7 @@ describe('pila de ventanas apiladas', () => {
     expect(modalArriba(cerrarModal(pila, 'a'))).toBeNull()
   })
 
-  it('dos ventanas: la de arriba es la última abierta, la otra no responde a Escape', () => {
+  it('dos ventanas: la de arriba es la última abierta', () => {
     const pila = abrirModal(abrirModal([], 'a'), 'b')
     expect(pila).toEqual(['a', 'b'])
     expect(modalArriba(pila)).toBe('b')
@@ -21,26 +21,53 @@ describe('pila de ventanas apiladas', () => {
     expect(modalArriba(pila)).toBe('b')
   })
 
-  it('reapertura con onClose nuevo en cada dibujo: conserva su lugar y no se duplica', () => {
+  it('reapertura con la misma id: conserva su lugar y no se duplica', () => {
     const pila = abrirModal(abrirModal([], 'a'), 'b')
     expect(abrirModal(pila, 'a')).toBe(pila)
     expect(abrirModal(pila, 'a')).toEqual(['a', 'b'])
   })
 
-  it('desmontaje abierta: sale de la pila aunque esté en medio y la de arriba pasa a ser la otra', () => {
+  it('cierre o desmontaje en medio: sale de la pila y la de arriba pasa a ser la otra', () => {
     const pila = cerrarModal(abrirModal(abrirModal(abrirModal([], 'a'), 'b'), 'c'), 'b')
     expect(pila).toEqual(['a', 'c'])
     expect(modalArriba(pila)).toBe('c')
   })
 })
 
+function cuerpoEnMemoria(overflowInicial = '') {
+  const cuerpo = { style: { overflow: overflowInicial } }
+  vi.stubGlobal('document', { body: cuerpo })
+  return cuerpo
+}
+
 describe('bloqueo del desplazamiento del body', () => {
-  it('guarda el valor que tenía el body (aunque lo haya puesto otro componente) para devolverlo al liberar', () => {
-    expect(bloqueoBody('scroll')).toEqual({ overflow: 'hidden', guardado: 'scroll' })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('la primera pieza guarda el valor previo del body y pone «hidden»; la última lo restaura', () => {
+    const cuerpo = cuerpoEnMemoria('scroll')
+    bloquearBody()
+    expect(cuerpo.style.overflow).toBe('hidden')
+    liberarBody()
+    expect(cuerpo.style.overflow).toBe('scroll')
   })
 
-  it('sin valor previo devuelve cadena vacía', () => {
-    expect(bloqueoBody('')).toEqual({ overflow: 'hidden', guardado: '' })
-    expect(bloqueoBody(null)).toEqual({ overflow: 'hidden', guardado: '' })
+  it('dos piezas: la primera que cierra no libera el body, solo la última', () => {
+    const cuerpo = cuerpoEnMemoria('')
+    bloquearBody()
+    bloquearBody()
+    liberarBody()
+    expect(cuerpo.style.overflow).toBe('hidden')
+    liberarBody()
+    expect(cuerpo.style.overflow).toBe('')
+  })
+
+  it('si el valor previo era «hidden» puesto por otra pieza, al liberar se devuelve «» y no queda pegado', () => {
+    const cuerpo = cuerpoEnMemoria('hidden')
+    bloquearBody()
+    bloquearBody()
+    liberarBody()
+    expect(cuerpo.style.overflow).toBe('hidden')
+    liberarBody()
+    expect(cuerpo.style.overflow).toBe('')
   })
 })

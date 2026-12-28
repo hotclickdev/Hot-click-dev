@@ -5,7 +5,7 @@ import { useFocusTrap } from '@/hooks/useFocusTrap'
 import HojaInferior from '@/components/comprador/HojaInferior'
 import { TITULO_HOJA } from '@/components/ui/sistema/estilosHoja'
 import { useVariantePieza, type VariantePieza } from '@/components/ui/varianteVisitante'
-import { abrirModal, bloqueoBody, cerrarModal, modalArriba } from '@/components/ui/modalApilado'
+import { abrirModal, bloquearBody, cerrarModal, liberarBody, modalArriba } from '@/components/ui/modalApilado'
 
 const SIZES = {
   sm: 'max-w-sm',
@@ -27,9 +27,8 @@ export type ModalProps = {
 
 const sinAccion = () => undefined
 
-/** Ventanas clásicas abiertas, en orden de apertura: Escape cierra solo la de arriba y el body se libera con la última. */
+/** Ventanas clásicas abiertas, en orden de apertura: Escape cierra solo la de arriba. */
 let pilaModales: readonly string[] = []
-let overflowGuardado: string | null = null
 
 export default function Modal({ variante, ...props }: ModalProps) {
   return useVariantePieza(variante) === 'figma' ? <ModalFigma {...props} /> : <ModalClasico {...props} />
@@ -71,21 +70,14 @@ function ModalClasico({ open, onClose, title, children, size = 'md' }: Omit<Moda
   const onCloseRef = useRef(onClose)
   useEffect(() => { onCloseRef.current = onClose }, [onClose])
 
-  // Bloquea el desplazamiento al abrir la primera ventana y lo libera al cerrar la última, devolviendo el valor previo.
+  // Bloquea el desplazamiento al abrirse y lo libera al cerrarse; el body queda pegado hasta la última ventana o hoja.
   useEffect(() => {
     if (!open) return
     pilaModales = abrirModal(pilaModales, idVentana)
-    if (pilaModales.length === 1) {
-      const { overflow, guardado } = bloqueoBody(document.body.style.overflow)
-      overflowGuardado = guardado
-      document.body.style.overflow = overflow
-    }
+    bloquearBody()
     return () => {
       pilaModales = cerrarModal(pilaModales, idVentana)
-      if (pilaModales.length === 0) {
-        document.body.style.overflow = overflowGuardado ?? ''
-        overflowGuardado = null
-      }
+      liberarBody()
     }
   }, [open, idVentana])
 
