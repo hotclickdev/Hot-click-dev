@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ChangeEvent } from 'react'
 import { crearSubidaVigente } from './subidaVigente'
+import { hooksMontaje as hooks } from '@/test-utils/hooksMontaje'
 
 describe('subidaVigente (foto de opinión)', () => {
   it('quitar la foto a mitad de la subida deja la respuesta sin efecto', () => {
@@ -43,37 +44,6 @@ describe('subidaVigente (foto de opinión)', () => {
   })
 })
 
-const hooks = vi.hoisted(() => {
-  const celdas: unknown[] = []
-  const limpiezas = new Map<number, () => void>()
-  let i = 0
-  return {
-    reiniciar() { celdas.length = 0; limpiezas.clear(); i = 0 },
-    nuevoPintado() { i = 0 },
-    desmontar() { for (const limpiar of limpiezas.values()) limpiar(); limpiezas.clear() },
-    valor(n: number) { return celdas[n] },
-    useState(inicial: unknown) {
-      const n = i++
-      if (!(n in celdas)) celdas[n] = typeof inicial === 'function' ? (inicial as () => unknown)() : inicial
-      return [celdas[n], (nuevoValor: unknown) => { celdas[n] = nuevoValor }]
-    },
-    useRef(inicial: unknown) {
-      const n = i++
-      if (!(n in celdas)) celdas[n] = { current: inicial }
-      return celdas[n]
-    },
-    useEffect(efecto: () => (() => void) | void, deps: readonly unknown[]) {
-      const n = i++
-      const previas = celdas[n] as readonly unknown[] | undefined
-      if (previas?.every((d, k) => Object.is(d, deps[k]))) return
-      limpiezas.get(n)?.()
-      limpiezas.delete(n)
-      celdas[n] = deps
-      const limpiar = efecto()
-      if (limpiar) limpiezas.set(n, limpiar)
-    },
-  }
-})
 const subirImagen = vi.hoisted(() => vi.fn())
 const urlDeObjeto = vi.hoisted(() => {
   let n = 0
