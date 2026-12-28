@@ -6955,5 +6955,16 @@
     "guardado": "Ocasiões salvas.",
     "rechazado": "O servidor rejeitou a lista (máximo 3, só ocasiões que existem).",
     "errorGuardar": "Não foi possível salvar. Tente de novo."
+  },
+  "fijos": {
+    "registro": {
+      "nombreCompletoReq": "Seu nome completo *",
+      "nombreCompleto": "Seu nome completo",
+      "contrasenaReq": "Senha *",
+      "telefonoPersonal": "Telefone pessoal",
+      "telefonoPersonalOpcional": "Telefone pessoal (opcional)",
+      "telefonoNegocio": "Telefone do negócio",
+      "telefonoNegocioOpcional": "Telefone do negócio (opcional)"
+    }
   }
 }

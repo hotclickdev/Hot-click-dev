@@ -45,13 +45,13 @@ export default function StepDatosAdmin({
           Negocio: <strong style={{ color: 'var(--hc-text)' }}>{form.nombreEmpresa}</strong>
         </span>
       </div>
-      <Input label="Tu nombre completo *" placeholder="Ana García"
+      <Input label={t('fijos.registro.nombreCompletoReq')} placeholder="Ana García"
         value={form.nombreAdmin} onChange={onCampo('nombreAdmin')} required maxLength={100} />
       <Input label="Tu correo *" type="email" placeholder="ana@miempresa.com"
         value={form.correoAdmin} onChange={onCampo('correoAdmin')} required maxLength={150} />
-      <Input label="Contraseña *" type="password" placeholder={`Mínimo ${MIN_PASSWORD} caracteres`}
+      <Input label={t('fijos.registro.contrasenaReq')} type="password" placeholder={`Mínimo ${MIN_PASSWORD} caracteres`}
         value={form.passwordAdmin} onChange={onCampo('passwordAdmin')} required minLength={MIN_PASSWORD} maxLength={128} />
-      <PhoneField label="Teléfono personal (opcional)"
+      <PhoneField label={t('fijos.registro.telefonoPersonalOpcional')}
         value={form.telefonoAdmin} onChange={onTelefono} />
       {error && <ErrMsg>{error}</ErrMsg>}
 
