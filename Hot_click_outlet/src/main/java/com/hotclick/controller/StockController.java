@@ -7,6 +7,7 @@ import com.hotclick.model.MovimientoStock;
 import com.hotclick.repository.ProductoRepository;
 import com.hotclick.security.CompanyScope;
 import com.hotclick.service.StockService;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import jakarta.validation.Valid;
@@ -18,6 +19,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -55,8 +57,8 @@ public class StockController {
             @RequestParam(defaultValue = "50") int size) {
         ResponseEntity<ResponseDTO> denegado = verificarProducto(productoId);
         if (denegado != null) return denegado;
-        var resultado = stockService.historialPorProducto(productoId, page, size)
-            .getContent()
+        Page<MovimientoStock> pagina = stockService.historialPorProducto(productoId, page, size);
+        List<Map<String, Object>> resultado = pagina.getContent()
             .stream()
             .map(this::toMap)
             .toList();
