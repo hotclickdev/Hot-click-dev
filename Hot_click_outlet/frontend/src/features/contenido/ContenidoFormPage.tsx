@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   contenidoService, TIPOS_CONTENIDO, type ContenidoVista, type EstadoContenido, type VideoSubido,
@@ -16,6 +16,7 @@ import PasoProductos from './PasoProductos'
 import PasoTexto from './PasoTexto'
 import type { VideoActual } from './VideoUploader'
 import { useBaseContenido } from './useBaseContenido'
+import { usePuede } from '@/utils/capacidades'
 
 const PASOS = ['tipo', 'medios', 'texto', 'productos'] as const
 
@@ -37,6 +38,7 @@ export default function ContenidoFormPage() {
   const { id } = useParams()
   const { t } = useTranslation()
   const base = useBaseContenido()
+  const puedeEditar = usePuede('editar')
   const idNumero = id ? Number(id) : null
   const { data, isLoading, isError } = useQuery({
     queryKey: ['contenido', 'detalle', idNumero],
@@ -44,6 +46,7 @@ export default function ContenidoFormPage() {
     enabled: idNumero !== null,
   })
 
+  if (!puedeEditar) return <Navigate to={`${base}/contenido`} replace />
   if (idNumero !== null && isLoading) return <p className="p-4 text-sm text-hc-muted">{t('contenido.cargando')}</p>
   if (idNumero !== null && (isError || !data)) {
     return (

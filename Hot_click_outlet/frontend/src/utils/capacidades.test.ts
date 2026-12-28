@@ -1,5 +1,9 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { CAPACIDAD_POR_SEGMENTO, primerSegmento, puede, puedeSegmento, segmentoBajoBase } from './capacidades'
+import {
+  CAPACIDAD_POR_SEGMENTO, SEGMENTO_DINERO_Y_PLAN, SEGMENTOS_PARA_TODOS, primerSegmento, puede, puedeSegmento,
+  segmentoBajoBase,
+} from './capacidades'
 
 // Lo que manda el servidor (CapacidadesEquipo) para cada rol.
 const EMPLEADO = ['pos', 'pedidos', 'productos', 'stock', 'clientes', 'editar']
@@ -59,5 +63,28 @@ describe('menú por capacidad (Dueño + Empleado)', () => {
     expect(segmentoBajoBase('/pyme', '/pyme')).toBe('')
     expect(segmentoBajoBase('/otra/plan', '/pyme')).toBe('')
     expect(puedeSegmento(EMPLEADO, segmentoBajoBase('/pyme/plan', '/pyme'))).toBe(false)
+  })
+})
+
+describe('cada ruta del panel declara su permiso', () => {
+  // El Emprendedor anida la cuenta en `opciones/`: igual que `segmentoEmprendedor`, se quita antes de medir.
+  const ARCHIVOS: ReadonlyArray<{ archivo: string; anidaEnOpciones?: boolean }> = [
+    { archivo: '../prototipo/compartido/SellerRoutes.tsx' },
+    { archivo: '../prototipo/emprendedor/EmprendedorRoutes.tsx', anidaEnOpciones: true },
+    { archivo: '../prototipo/pyme/PymeRoutes.tsx' },
+    { archivo: '../prototipo/negocio-plus/NegocioPlusRoutes.tsx' },
+  ]
+
+  it('cada path está en CAPACIDAD_POR_SEGMENTO, en SEGMENTOS_PARA_TODOS o es dinero-y-plan', () => {
+    for (const { archivo, anidaEnOpciones } of ARCHIVOS) {
+      const fuente = readFileSync(new URL(archivo, import.meta.url), 'utf8')
+      for (const path of [...fuente.matchAll(/path="([^"]+)"/g)].map((m) => m[1])) {
+        if (path === '*' || path === 'login' || path === 'registro') continue
+        const sinOpciones = anidaEnOpciones ? path.replace(/^opciones\//, '') : path
+        const seg = primerSegmento(sinOpciones)
+        const clasificada = seg in CAPACIDAD_POR_SEGMENTO || SEGMENTOS_PARA_TODOS.includes(seg) || seg === SEGMENTO_DINERO_Y_PLAN
+        expect(clasificada, `${archivo}: la ruta "${path}" no declara permiso (segmento "${seg}")`).toBe(true)
+      }
+    }
   })
 })
