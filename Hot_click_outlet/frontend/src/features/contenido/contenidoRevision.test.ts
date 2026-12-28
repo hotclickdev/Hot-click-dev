@@ -2,17 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ContenidoEnRevision } from '@/services/contenidoService'
 import { faltanPorCargar, unirPaginas } from './revisionPaginas'
 
-function item(id: number): ContenidoEnRevision {
-  return {
-    contenido: {
-      id, empresaId: 1, tipo: 'DETRAS', titulo: `T${id}`, intro: 'I', pasos: [], imagenes: [], videoUrl: null,
-      videoClave: null, videoArchivoUrl: null, videoEnRevision: false, posterUrl: null, productoIds: [],
-      estado: 'EN_REVISION', motivo: null, vistas: 0, publicadoEn: null, creadoEn: '', actualizadoEn: '',
-    },
-    videoRevisionUrl: null,
-    posterRevisionUrl: null,
-  } as unknown as ContenidoEnRevision
-}
+const item = (id: number) => ({ contenido: { id } }) as unknown as ContenidoEnRevision
 
 describe('unirPaginas', () => {
   it('sin páginas no une nada', () => {

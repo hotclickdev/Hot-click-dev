@@ -11,15 +11,7 @@ import ContenidoRevisionAdmin from './ContenidoRevisionAdmin'
 const CLAVE_COLA = ['contenido', 'admin', 'EN_REVISION']
 
 function item(id: number): ContenidoEnRevision {
-  return {
-    contenido: {
-      id, empresaId: 1, tipo: 'DETRAS', titulo: `T${id}`, intro: 'I', pasos: [], imagenes: [], videoUrl: null,
-      videoClave: null, videoArchivoUrl: null, videoEnRevision: false, posterUrl: null, productoIds: [],
-      estado: 'EN_REVISION', motivo: null, vistas: 0, publicadoEn: null, creadoEn: '', actualizadoEn: '',
-    },
-    videoRevisionUrl: null,
-    posterRevisionUrl: null,
-  } as unknown as ContenidoEnRevision
+  return { contenido: { titulo: `T${id}`, tipo: 'DETRAS', empresaId: 1, intro: 'I', id, pasos: [], imagenes: [], videoUrl: null }, videoRevisionUrl: null, posterRevisionUrl: null } as unknown as ContenidoEnRevision
 }
 
 function pagina(de: number, hasta: number, total: number): ColaContenido {
