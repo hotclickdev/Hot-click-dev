@@ -2,6 +2,9 @@ package com.hotclick.repository;
 
 import com.hotclick.model.CarritoAbandonado;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
@@ -15,11 +18,16 @@ public interface CarritoAbandonadoRepository extends JpaRepository<CarritoAbando
 
     Optional<CarritoAbandonado> findByTokenRecuperacion(String tokenRecuperacion);
 
-    List<CarritoAbandonado> findByStatusAndCreatedAtBefore(String status, LocalDateTime fecha);
+    @Query("SELECT c FROM CarritoAbandonado c WHERE c.status = :status AND COALESCE(c.updatedAt, c.createdAt) < :fecha")
+    List<CarritoAbandonado> findByStatusAndUltimoMovimientoAntesDe(@Param("status") String status, @Param("fecha") LocalDateTime fecha);
 
     void deleteBySessionId(String sessionId);
 
-    long countByEmailAndCreatedAtAfter(String email, LocalDateTime fecha);
+    long countByEmailIgnoreCaseAndCreatedAtAfter(String email, LocalDateTime fecha);
 
     long countByStatusAndCreatedAtGreaterThanEqual(String status, LocalDateTime desde);
+
+    @Modifying
+    @Query("UPDATE CarritoAbandonado c SET c.status = :status, c.updatedAt = :ahora WHERE c.id = :id AND c.status = 'PENDIENTE'")
+    int marcarEstadoSoloSiPendiente(@Param("id") Long id, @Param("status") String status, @Param("ahora") LocalDateTime ahora);
 }

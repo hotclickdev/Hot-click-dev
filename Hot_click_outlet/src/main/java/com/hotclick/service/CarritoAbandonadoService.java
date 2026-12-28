@@ -58,8 +58,12 @@ public class CarritoAbandonadoService {
         if (carrito.getTokenRecuperacion() == null || carrito.getTokenRecuperacion().isBlank()) {
             carrito.setTokenRecuperacion(UUID.randomUUID().toString());
         }
-        if (dto.getEmail() != null && !dto.getEmail().isBlank() && puedeAsociarEmail(dto.getEmail())) {
-            carrito.setEmail(dto.getEmail());
+        if (dto.getEmail() != null && !dto.getEmail().isBlank()) {
+            String correo = dto.getEmail().trim().toLowerCase();
+            boolean yaLoTenia = correo.equalsIgnoreCase(carrito.getEmail());
+            if (yaLoTenia || puedeAsociarEmail(correo)) {
+                carrito.setEmail(correo);
+            }
         }
         carrito.setStatus("PENDIENTE");
         return repo.save(carrito);
@@ -67,7 +71,7 @@ public class CarritoAbandonadoService {
 
     /** True si esta dirección no superó el tope de carritos/emails en las últimas 24h. */
     private boolean puedeAsociarEmail(String email) {
-        long recientes = repo.countByEmailAndCreatedAtAfter(
+        long recientes = repo.countByEmailIgnoreCaseAndCreatedAtAfter(
             email, LocalDateTime.now(Constants.ZONA_CR).minusHours(24));
         if (recientes >= MAX_CARRITOS_CON_EMAIL_POR_DIA) {
             log.warn("Tope de carritos abandonados/día alcanzado para email={} — no se asocia, no se enviará recordatorio", CorreoEnmascarado.enmascarar(email));
@@ -104,7 +108,7 @@ public class CarritoAbandonadoService {
 
     /** Called by scheduler. Returns carts ready to process. */
     public List<CarritoAbandonado> findPendientesAntiguos(int hoursToWait) {
-        return repo.findByStatusAndCreatedAtBefore(
+        return repo.findByStatusAndUltimoMovimientoAntesDe(
             "PENDIENTE",
             LocalDateTime.now(Constants.ZONA_CR).minusHours(hoursToWait)
         );
@@ -112,18 +116,12 @@ public class CarritoAbandonadoService {
 
     @Transactional
     public void marcarEmailEnviado(Long id) {
-        repo.findById(id).ifPresent(c -> {
-            c.setStatus("EMAIL_ENVIADO");
-            repo.save(c);
-        });
+        repo.marcarEstadoSoloSiPendiente(id, "EMAIL_ENVIADO", LocalDateTime.now(Constants.ZONA_CR));
     }
 
     @Transactional
     public void marcarVencido(Long id) {
-        repo.findById(id).ifPresent(c -> {
-            c.setStatus("VENCIDO");
-            repo.save(c);
-        });
+        repo.marcarEstadoSoloSiPendiente(id, "VENCIDO", LocalDateTime.now(Constants.ZONA_CR));
     }
 
     /**
@@ -171,12 +169,14 @@ public class CarritoAbandonadoService {
 
     /** Deserializes the JSON items string back into a list. */
     public List<CarritoAbandonadoRequestDTO.CartItemDTO> deserializarItems(String json) {
+        if (json == null || json.isBlank()) return List.of();
         try {
-            return objectMapper.readValue(json,
+            List<CarritoAbandonadoRequestDTO.CartItemDTO> items = objectMapper.readValue(json,
                 objectMapper.getTypeFactory().constructCollectionType(
                     List.class, CarritoAbandonadoRequestDTO.CartItemDTO.class));
+            return items == null ? List.of() : items;
         } catch (JsonProcessingException e) {
-            log.error("Error deserializing cart items: {}", e.getMessage());
+            log.error("Error deserializing cart items: {}", e.getClass().getSimpleName());
             return List.of();
         }
     }
