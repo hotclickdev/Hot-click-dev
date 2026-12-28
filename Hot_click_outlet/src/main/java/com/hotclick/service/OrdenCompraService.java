@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -149,10 +150,16 @@ public class OrdenCompraService {
     }
 
     private int agregarItems(OrdenCompra orden, List<OrdenCompraDTO.Item> items, Long empresaId) {
+        if (items == null || items.isEmpty()) return 0;
+        Set<Long> idsProducto = items.stream()
+            .map(OrdenCompraDTO.Item::getProductoId)
+            .collect(Collectors.toSet());
+        Map<Long, Producto> productosPorId = productoRepository.findByIdInAndEmpresaId(idsProducto, empresaId).stream()
+            .collect(Collectors.toMap(Producto::getId, p -> p, (a, b) -> a));
         int total = 0;
         for (OrdenCompraDTO.Item itemDto : items) {
-            Producto producto = productoRepository.findByIdAndEmpresaId(itemDto.getProductoId(), empresaId)
-                .orElseThrow(() -> new RecursoNoEncontradoException(PRODUCTO_NO_ENCONTRADO));
+            Producto producto = productosPorId.get(itemDto.getProductoId());
+            if (producto == null) throw new RecursoNoEncontradoException(PRODUCTO_NO_ENCONTRADO);
             int cant = itemDto.getCantidad() != null ? itemDto.getCantidad() : 1;
             int precio = itemDto.getPrecioUnitario() != null ? itemDto.getPrecioUnitario() : 0;
             OrdenCompraItem item = new OrdenCompraItem();

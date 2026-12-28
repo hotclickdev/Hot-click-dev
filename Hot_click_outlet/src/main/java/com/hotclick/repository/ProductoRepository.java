@@ -62,6 +62,10 @@ public interface ProductoRepository extends JpaRepository<Producto, Long>, JpaSp
     @Query("SELECT p FROM Producto p WHERE p.id = :id AND p.empresa.id = :empresaId")
     Optional<Producto> findByIdAndEmpresaId(@Param("id") Long id, @Param("empresaId") Long empresaId);
 
+    /** Los productos del negocio entre los ids pedidos, en una sola consulta (para armar órdenes por lote). */
+    @Query("SELECT p FROM Producto p WHERE p.id IN :ids AND p.empresa.id = :empresaId")
+    List<Producto> findByIdInAndEmpresaId(@Param("ids") java.util.Collection<Long> ids, @Param("empresaId") Long empresaId);
+
     /** Cuántos de los ids son productos del negocio (para rechazar ids ajenos o inexistentes). */
     @Query("SELECT COUNT(p) FROM Producto p WHERE p.id IN :ids AND p.empresa.id = :empresaId")
     long contarPorIdsYEmpresa(@Param("ids") java.util.Collection<Long> ids, @Param("empresaId") Long empresaId);
