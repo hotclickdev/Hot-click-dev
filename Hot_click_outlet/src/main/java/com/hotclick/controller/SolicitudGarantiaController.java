@@ -40,6 +40,9 @@ public class SolicitudGarantiaController {
 
     static final String MSG_PEDIDO_NO_ENCONTRADO = "Pedido no encontrado";
 
+    /** Tope de los textos que el cliente manda (descripción) y el negocio (nota). */
+    static final int MAX_CARACTERES_TEXTO = 2000;
+
     /** Estados que el negocio puede poner; el frontend usa la misma lista. */
     static final Set<String> ESTADOS_VALIDOS = Set.of("PENDIENTE", "EN_REVISION", "APROBADA", "RECHAZADA", "RESUELTA");
 
@@ -61,14 +64,19 @@ public class SolicitudGarantiaController {
         if (usuarioOpt.isEmpty())
             return ResponseEntity.status(404).body(ResponseDTO.error("Usuario no encontrado"));
 
-        String descripcion = (String) body.get("descripcion");
-        if (descripcion == null || descripcion.isBlank())
+        if (!(body.get("descripcion") instanceof String descripcionRaw) || descripcionRaw.isBlank())
             return ResponseEntity.badRequest().body(ResponseDTO.error("La descripción es requerida"));
+        String descripcion = descripcionRaw.trim();
+        if (descripcion.length() > MAX_CARACTERES_TEXTO)
+            return ResponseEntity.badRequest().body(ResponseDTO.error(
+                "La descripción no puede pasar de " + MAX_CARACTERES_TEXTO + " caracteres"));
 
-        Long productoId = body.get("productoId") != null
-            ? ((Number) body.get("productoId")).longValue() : null;
-        if (productoId == null)
+        Object productoIdRaw = body.get("productoId");
+        if (productoIdRaw == null)
             return ResponseEntity.badRequest().body(ResponseDTO.error("productoId requerido"));
+        if (!(productoIdRaw instanceof Number productoNum))
+            return ResponseEntity.badRequest().body(ResponseDTO.error("productoId inválido"));
+        Long productoId = productoNum.longValue();
 
         var productoOpt = productoRepo.findById(productoId);
         if (productoOpt.isEmpty())
@@ -79,6 +87,7 @@ public class SolicitudGarantiaController {
         solicitud.setProducto(productoOpt.get());
         solicitud.setDescripcion(descripcion.trim());
 
+        Long pedidoResueltoId = null;
         Object pedidoIdRaw = body.get("pedidoId");
         if (pedidoIdRaw != null) {
             if (!(pedidoIdRaw instanceof Number num))
@@ -94,7 +103,13 @@ public class SolicitudGarantiaController {
                 return ResponseEntity.badRequest().body(ResponseDTO.error(
                     "El plazo de garantía de " + plazo + " días desde la entrega ya venció"));
             solicitud.setPedido(pedido);
+            pedidoResueltoId = pedido.getId();
         }
+
+        // Doble toque: si ya hay una abierta (PENDIENTE o EN_REVISION) del mismo producto y pedido, no se guarda ni se avisa.
+        if (solicitudRepo.existeAbierta(usuarioOpt.get().getId(), productoId, pedidoResueltoId))
+            return ResponseEntity.badRequest().body(ResponseDTO.error(
+                "Ya tenés una solicitud abierta para este producto"));
 
         solicitudRepo.save(solicitud);
         avisarNegocio(solicitud);
@@ -167,7 +182,13 @@ public class SolicitudGarantiaController {
                 return ResponseEntity.badRequest().body(ResponseDTO.error("Estado de garantía inválido"));
             s.setEstado(estado);
         }
-        if (notas  != null) s.setNotasAdmin(notas.isBlank() ? null : notas.trim());
+        if (notas  != null) {
+            String notasTrim = notas.trim();
+            if (notasTrim.length() > MAX_CARACTERES_TEXTO)
+                return ResponseEntity.badRequest().body(ResponseDTO.error(
+                    "La nota no puede pasar de " + MAX_CARACTERES_TEXTO + " caracteres"));
+            s.setNotasAdmin(notasTrim.isEmpty() ? null : notasTrim);
+        }
         solicitudRepo.save(s);
         return ResponseEntity.ok(ResponseDTO.success("Solicitud actualizada", s));
     }
