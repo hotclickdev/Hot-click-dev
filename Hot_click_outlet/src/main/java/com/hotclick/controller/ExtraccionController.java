@@ -101,14 +101,20 @@ public class ExtraccionController {
             String base64 = Base64.getEncoder().encodeToString(
                 com.hotclick.service.moderacion.ImagenSinMetadatos.limpiar(imagen.getBytes(), 1568, 0.85));
             cupoIa.reservar(empresaId, CupoIaHerramientas.Herramienta.EXTRACCION);
-            ResultadoExtraccion resultado = extraccionService.extraer(base64, visionService);
+            boolean iaRespondio = false;
+            try {
+                ResultadoExtraccion resultado = extraccionService.extraer(base64, visionService);
+                iaRespondio = true;
 
-            if (producto != null) {
-                precioService.guardarPrecios(producto, resultado);
-                publicacionService.crearOActualizar(producto.getId(), null);
+                if (producto != null) {
+                    precioService.guardarPrecios(producto, resultado);
+                    publicacionService.crearOActualizar(producto.getId(), null);
+                }
+
+                return ResponseEntity.ok(ResponseDTO.success("Análisis completado", resultado));
+            } finally {
+                if (!iaRespondio) cupoIa.devolver(empresaId);
             }
-
-            return ResponseEntity.ok(ResponseDTO.success("Análisis completado", resultado));
         } catch (PlanLimitException e) {
             throw e;
         } catch (com.hotclick.exception.ImagenOcupadaException e) {
@@ -202,8 +208,14 @@ public class ExtraccionController {
                 return ResponseEntity.badRequest().body(ResponseDTO.error("Ninguna imagen válida recibida"));
 
             cupoIa.reservar(empresaId, CupoIaHerramientas.Herramienta.EXTRACCION);
-            var detalles = extraccionService.extraerDetallesProducto(base64List, visionService, empresaId);
-            return ResponseEntity.ok(ResponseDTO.success("Detalles extraídos", detalles));
+            boolean iaRespondio = false;
+            try {
+                var detalles = extraccionService.extraerDetallesProducto(base64List, visionService, empresaId);
+                iaRespondio = true;
+                return ResponseEntity.ok(ResponseDTO.success("Detalles extraídos", detalles));
+            } finally {
+                if (!iaRespondio) cupoIa.devolver(empresaId);
+            }
         } catch (PlanLimitException e) {
             throw e;
         } catch (com.hotclick.exception.ImagenOcupadaException e) {

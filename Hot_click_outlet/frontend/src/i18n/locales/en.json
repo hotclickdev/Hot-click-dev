@@ -863,15 +863,15 @@
     "detalleEnvio": "Shipping details",
     "totalEstimado": "Estimated total",
     "envioSeCalcula": "Shipping is added when you choose how it gets to you, before paying.",
-    "notaResumen": "You pay everything together to HotClick. Each store ships its package. VAT included in each product price.",
+    "notaResumen": "You pay for everything together to HotClick. Each store ships its package. VAT included in each product price.",
     "notaResumenEscritorio": "You pay everything together to HotClick. Each store ships its package.",
     "ivaIncluido": "VAT included",
     "pagoProtegido": "Protected payment · SINPE Móvil or card",
     "continuar": "Continue to checkout",
     "continuarPrecio": "Continue to checkout · {{precio}}",
     "whatsapp": "Order via WhatsApp",
-    "guardarTitulo": "Finishing later?",
-    "guardarTexto": "We email you this order so you can pick it up whenever you want.",
+    "guardarTitulo": "Want to finish later?",
+    "guardarTexto": "We email you this order so you can resume it whenever you want.",
     "correoPh": "you@email.com",
     "guardarBoton": "Save",
     "guardado": "Done. We will let you know if your order is still here.",
@@ -1439,7 +1439,7 @@
       "configPagoReintentar": "Try again",
       "configPagoCargando": "Loading payment methods…",
       "contraEntrega": "Cash on delivery",
-      "contraEntregaSub": "Pay in cash when it arrives (Normal shipping).",
+      "contraEntregaSub": "Pay in cash when it arrives (Standard shipping).",
       "sinpeTarjeta": "SINPE / Card",
       "sinpeTarjetaSub": "SINPE Móvil to {{numero}} or card. Card payments coming soon.",
       "correoCuenta": "Your account email"
@@ -1469,7 +1469,7 @@
     "retrying": "Retrying…",
     "retryUnavailable": "Could not retry payment. Return to checkout.",
     "changeMethod": "Change method",
-    "home": "Go to home",
+    "home": "Back to home",
     "exito": {
       "titulo": "All set, {{nombre}}! We received your order",
       "tituloSinNombre": "All set! We received your order",
@@ -1543,10 +1543,10 @@
       "efectivoTitulo": "Order registered!",
       "efectivoSub": "You pay in cash when you receive your order, with the exact amount.",
       "efectivoMetodo": "Cash on delivery",
-      "efectivoAviso": "Our courier will bring your order and collect the exact amount in cash. We notify you on WhatsApp before leaving.",
+      "efectivoAviso": "Our courier will bring your order and collect the exact amount in cash. We notify you on WhatsApp before the courier heads out.",
       "noDisponible": "SINPE Móvil is not available right now. Message us to arrange payment.",
       "numeroOnvoNota": "This number belongs to ONVO, our payment processor; it is not the store's number.",
-      "desdeTuCuenta": "Transfer from the account registered to the ID you entered. If it comes from another account, ONVO rejects the payment.",
+      "desdeTuCuenta": "Transfer from the account held by the ID you provided. If it comes from another account, ONVO rejects the payment.",
       "plazo": "You have until {{hora}} to transfer ({{minutos}} min left). After that the order is cancelled automatically.",
       "plazoVencido": "The time to transfer has run out. We are closing the order.",
       "refrescoAuto": "This page updates on its own.",
@@ -1577,7 +1577,7 @@
     },
     "asistente": {
       "boton": "Questions about your order? Ask the assistant",
-      "mensaje": "I just bought. What's next with my order?"
+      "mensaje": "I just placed an order. What happens next with my order?"
     }
   },
   "nosotros": {

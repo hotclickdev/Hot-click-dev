@@ -863,7 +863,7 @@
     "detalleEnvio": "Detalhe do envio",
     "totalEstimado": "Total estimado",
     "envioSeCalcula": "O frete é somado quando você escolhe como recebe, antes de pagar.",
-    "notaResumen": "Você paga tudo junto à HotClick. Cada loja envia o seu pacote. IVA incluído no preço de cada produto.",
+    "notaResumen": "Você paga tudo de uma vez à HotClick. Cada loja envia o seu pacote. IVA incluído no preço de cada produto.",
     "notaResumenEscritorio": "Você paga tudo junto à HotClick. Cada loja envia o seu pacote.",
     "ivaIncluido": "IVA incluído",
     "pagoProtegido": "Pagamento protegido · SINPE Móvil ou cartão",
@@ -1305,7 +1305,7 @@
     "phoneContact": "Telefone de contato *",
     "phoneHelp": "Para coordenar a entrega com Correos CR",
     "addressLabel": "Endereço completo *",
-    "addressPlaceholder": "Província, cantão, bairro, instruções adicionais…",
+    "addressPlaceholder": "Província, cantão, distrito, indicações adicionais…",
     "paymentMethod": "Método de pagamento",
     "cardLabel": "Cartão de crédito / débito",
     "cardDesc": "Visa, Mastercard · Pagamento imediato",
@@ -1334,7 +1334,7 @@
     "guestEmailInvalid": "Digite um e-mail válido (ex: nome@email.com)",
     "guestPhone": "Telefone (opcional)",
     "guestPhoneRequired": "Telefone *",
-    "guestPhoneHelp": "Obrigatório para entrega a domicílio (8 dígitos)",
+    "guestPhoneHelp": "Obrigatório para entrega em domicílio (8 dígitos)",
     "guestLoginLink": "Já tem conta? Entrar",
     "shippingVaries": "Varia",
     "encomiendaNote": "A HotClick não cobra o frete — você paga diretamente à transportadora na entrega.",
@@ -1363,7 +1363,7 @@
       "provinciaRequerida": "Escolha a província",
       "cantonRequerido": "Escolha o cantão",
       "elegir": "Escolha",
-      "senas": "Endereço exato",
+      "senas": "Indicações exatas",
       "comoLlega_one": "Como chega o seu pacote?",
       "comoLlega_other": "Como chega cada pacote?",
       "tiendasTexto": "Seu pedido sai de {{count}} lojas. Escolha a entrega de cada pacote.",
@@ -1374,7 +1374,7 @@
       "envioRapidoSub": "{{envioRapidoDesde}} min a {{envioRapidoHasta}} horas · dentro da GAM",
       "envioPropio": "Entrega do negócio",
       "envioPropioSub": "O negócio entrega e entra em contato com você para combinar",
-      "encomienda": "Encomenda",
+      "encomienda": "Encomenda rodoviária",
       "encomiendaSub": "Conforme transportadora e destino",
       "retiro": "Retirada na loja",
       "retiroEtiqueta": "Só se a loja permitir",
@@ -1428,7 +1428,7 @@
       "waInternacional": "Olá HotClick, tenho uma dúvida sobre envio internacional.",
       "sinEntregaLocal": "Este negócio não faz entrega local.",
       "encomiendaNombre": "Qual transportadora?",
-      "encomiendaAyuda": "Ex.: Correos de Costa Rica. A loja despacha lá.",
+      "encomiendaAyuda": "Ex.: Correos de Costa Rica, Transportes Mena… A loja despacha lá.",
       "pagoSinpe": "SINPE Móvil",
       "pagoSinpeSub": "Pague por SINPE Móvil e confirmamos o pagamento automaticamente.",
       "pagoTarjeta": "Cartão",
@@ -1454,7 +1454,7 @@
     },
     "errores": {
       "nombreRequerido": "O nome completo é obrigatório",
-      "cedulaRequerida": "O número do documento é obrigatório"
+      "cedulaRequerida": "O número de identidade é obrigatório"
     }
   },
   "payment": {
@@ -1543,7 +1543,7 @@
       "efectivoTitulo": "Pedido registrado!",
       "efectivoSub": "Você paga em dinheiro ao receber o pedido, com o valor exato.",
       "efectivoMetodo": "Dinheiro na entrega",
-      "efectivoAviso": "Nosso entregador levará o pedido e cobrará o valor exato em dinheiro. Avisamos pelo WhatsApp antes de sair.",
+      "efectivoAviso": "Nosso entregador levará o pedido e cobrará o valor exato em dinheiro. Avisamos pelo WhatsApp antes de o entregador sair.",
       "noDisponible": "SINPE Móvil não está disponível no momento. Fale conosco para combinar o pagamento.",
       "numeroOnvoNota": "Este número é da ONVO, o processador de pagamentos que usamos; não é o número da loja.",
       "desdeTuCuenta": "Transfira da conta em nome da identificação que você informou. Se sair de outra conta, a ONVO recusa o pagamento.",
@@ -1571,13 +1571,13 @@
     },
     "pendiente": {
       "tituloAprobado": "Pagamento aprovado!",
-      "tituloRevision": "Seu pagamento está sendo analisado",
+      "tituloRevision": "Seu pagamento está sendo revisado",
       "textoAprobado": "Seu banco já confirmou o pagamento. Estamos registrando seu pedido — você receberá um e-mail em alguns minutos.",
       "textoRevision": "A confirmação pode levar mais alguns minutos. Enviaremos um e-mail quando for processada."
     },
     "asistente": {
       "boton": "Dúvidas sobre sua compra? Pergunte ao assistente",
-      "mensaje": "Acabei de comprar. Qual o próximo passo?"
+      "mensaje": "Acabei de comprar. Qual é o próximo passo com o meu pedido?"
     }
   },
   "nosotros": {
