@@ -1,5 +1,6 @@
 package com.hotclick.controller;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.hotclick.dto.ResponseDTO;
 import com.hotclick.model.Producto;
 import com.hotclick.model.SolicitudAprobacion;
@@ -39,24 +40,37 @@ public class MisSolicitudesController {
             .findByEmpresa_IdOrderByFechaSolicitudDesc(empresaId).stream()
             .filter(s -> "OFERTA".equals(s.getTipoEntidad()))
             .toList();
-        List<Map<String, Object>> result = solicitudes.stream().map(this::toMap).toList();
+        List<Long> idsProducto = solicitudes.stream()
+            .map(SolicitudAprobacion::getIdEntidad)
+            .filter(id -> id != null)
+            .distinct()
+            .toList();
+        Map<Long, Producto> productos = new HashMap<>();
+        if (!idsProducto.isEmpty()) {
+            for (Producto p : productoRepository.findAllById(idsProducto)) productos.put(p.getId(), p);
+        }
+        List<Map<String, Object>> result = solicitudes.stream()
+            .map(s -> toMap(s, productos.get(s.getIdEntidad())))
+            .toList();
         return ResponseEntity.ok(ResponseDTO.success("Mis solicitudes de promoción", result));
     }
 
-    private Map<String, Object> toMap(SolicitudAprobacion sol) {
+    private Map<String, Object> toMap(SolicitudAprobacion sol, Producto p) {
         Map<String, Object> m = new HashMap<>();
         m.put("id",               sol.getId());
         m.put("estadoSolicitud",  sol.getEstadoSolicitud());
         m.put("comentarioRevisor", sol.getComentarioRevisor());
         m.put("fechaSolicitud",   sol.getFechaSolicitud());
         m.put("fechaResolucion",  sol.getFechaResolucion());
-        try {
-            @SuppressWarnings("unchecked")
-            Map<String, Object> snapshot = objectMapper.readValue(sol.getDatosSnapshot(), Map.class);
-            m.put("porcentajeDescuento", snapshot.get("porcentajeDescuento"));
-            m.put("precioOferta",        snapshot.get("precioOferta"));
-        } catch (Exception ignored) { /* datosSnapshot corrupto o ausente */ }
-        Producto p = productoRepository.findById(sol.getIdEntidad()).orElse(null);
+        String snapshotJson = sol.getDatosSnapshot();
+        if (snapshotJson != null && !snapshotJson.isBlank()) {
+            try {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> snapshot = objectMapper.readValue(snapshotJson, Map.class);
+                m.put("porcentajeDescuento", snapshot.get("porcentajeDescuento"));
+                m.put("precioOferta",        snapshot.get("precioOferta"));
+            } catch (JsonProcessingException ignored) { /* datosSnapshot corrupto */ }
+        }
         if (p != null) {
             m.put("productoId",     p.getId());
             m.put("nombreProducto", p.getNombreProducto());
