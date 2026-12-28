@@ -27,7 +27,7 @@ public interface CarritoAbandonadoRepository extends JpaRepository<CarritoAbando
 
     long countByStatusAndCreatedAtGreaterThanEqual(String status, LocalDateTime desde);
 
-    @Modifying
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE CarritoAbandonado c SET c.status = :status, c.updatedAt = :ahora WHERE c.id = :id AND c.status = 'PENDIENTE'")
     int marcarEstadoSoloSiPendiente(@Param("id") Long id, @Param("status") String status, @Param("ahora") LocalDateTime ahora);
 }

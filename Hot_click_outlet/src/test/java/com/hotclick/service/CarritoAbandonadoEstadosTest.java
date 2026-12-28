@@ -123,6 +123,20 @@ class CarritoAbandonadoEstadosTest {
     }
 
     @Test
+    @DisplayName("Si la entidad ya está cargada en memoria, el cambio de estado se ve sin limpiar a mano")
+    void entidadCargadaVeElEstadoNuevoTrasElUpdate() {
+        Long pendiente = crearCarrito("s-memoria");
+        mover(pendiente, hace(30), hace(30));
+        CarritoAbandonado cargado = repo.findById(pendiente).orElseThrow();
+        assertThat(cargado.getStatus()).isEqualTo("PENDIENTE");
+
+        service.marcarEmailEnviado(pendiente);
+
+        assertThat(repo.findById(pendiente).orElseThrow().getStatus()).isEqualTo("EMAIL_ENVIADO");
+        assertThat(repo.findById(pendiente).orElseThrow().getUpdatedAt()).isAfter(hace(2));
+    }
+
+    @Test
     @DisplayName("El tope de 24h cuenta el correo sin distinguir mayúsculas")
     void topeDeCorreoIgnoraMayusculas() {
         crearCarrito("t1", "tope@x.com");

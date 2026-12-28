@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -59,7 +60,7 @@ public class CarritoAbandonadoService {
             carrito.setTokenRecuperacion(UUID.randomUUID().toString());
         }
         if (dto.getEmail() != null && !dto.getEmail().isBlank()) {
-            String correo = dto.getEmail().trim().toLowerCase();
+            String correo = dto.getEmail().trim().toLowerCase(Locale.ROOT);
             boolean yaLoTenia = correo.equalsIgnoreCase(carrito.getEmail());
             if (yaLoTenia || puedeAsociarEmail(correo)) {
                 carrito.setEmail(correo);
