@@ -6,25 +6,28 @@ import com.hotclick.security.CompanyScope;
 import com.hotclick.service.ExtraccionService;
 import com.hotclick.service.GoogleVisionService;
 import com.hotclick.service.PrecioSugeridoService;
+import com.hotclick.service.PublicacionFacebookService;
 import com.hotclick.service.ai.CupoIaHerramientas;
 import com.hotclick.service.ai.CupoIaHerramientas.Herramienta;
 import com.hotclick.service.moderacion.JpegConExifParaPruebas;
+import com.hotclick.service.storage.StorageImageValidator;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.Semaphore;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -40,6 +43,7 @@ class ExtraccionControllerCupoTest {
     private final CompanyScope companyScope = mock(CompanyScope.class);
     private final ProductoRepository productoRepo = mock(ProductoRepository.class);
     private final PrecioSugeridoService precioService = mock(PrecioSugeridoService.class);
+    private final PublicacionFacebookService publicacionService = mock(PublicacionFacebookService.class);
     private final ExtraccionController controller = new ExtraccionController();
 
     ExtraccionControllerCupoTest() {
@@ -49,6 +53,7 @@ class ExtraccionControllerCupoTest {
         ReflectionTestUtils.setField(controller, "cupoIa", cupo);
         ReflectionTestUtils.setField(controller, "productoRepo", productoRepo);
         ReflectionTestUtils.setField(controller, "precioService", precioService);
+        ReflectionTestUtils.setField(controller, "publicacionService", publicacionService);
         when(companyScope.requireEmpresaIdOrAdmin()).thenReturn(7L);
     }
 
@@ -69,11 +74,9 @@ class ExtraccionControllerCupoTest {
             List.of(new MockMultipartFile("imagenes", "f.jpg", "image/jpeg", jpeg)))
             .getStatusCode().is2xxSuccessful()).isTrue();
 
-        var orden = inOrder(cupo);
-        orden.verify(cupo).reservar(7L, Herramienta.EXTRACCION);
-        orden.verify(cupo).devolver(7L);
-        orden.verify(cupo).reservar(7L, Herramienta.EXTRACCION);
-        orden.verify(cupo).devolver(7L);
+        verify(cupo, times(2)).reservar(7L, Herramienta.EXTRACCION);
+        verify(cupo, times(2)).devolver(7L);
+        verifyNoMoreInteractions(cupo);
     }
 
     @Test
@@ -104,9 +107,66 @@ class ExtraccionControllerCupoTest {
             .thenThrow(new RuntimeException("falló al guardar"));
 
         var r = controller.analizar(new MockMultipartFile("imagen", "f.jpg", "image/jpeg", jpeg), 5L);
-        assertThat(r.getStatusCode().is4xxClientError()).isTrue();
+        assertThat(r.getStatusCode().value()).isEqualTo(400);
 
         verify(cupo).reservar(7L, Herramienta.EXTRACCION);
+        verify(cupo, never()).devolver(any());
+    }
+
+    @Test
+    void siGeminiFallaPeroVisionDaDatosLaConsultaQuedaGastada() throws Exception {
+        byte[] jpeg = JpegConExifParaPruebas.jpeg(1200, 900);
+        var parcial = new ExtraccionService.DetallesProducto();
+        parcial.proveedorFallo = true;
+        parcial.nombre = "Taladro";
+        when(servicio.extraerDetallesProducto(anyList(), any(), any())).thenReturn(parcial);
+
+        assertThat(controller.detallesProducto(
+            List.of(new MockMultipartFile("imagenes", "f.jpg", "image/jpeg", jpeg)))
+            .getStatusCode().is2xxSuccessful()).isTrue();
+
+        verify(cupo).reservar(7L, Herramienta.EXTRACCION);
+        verify(cupo, never()).devolver(any());
+    }
+
+    @Test
+    void siLaIaRespondeYHayProductoGuardaYPublica() throws Exception {
+        byte[] jpeg = JpegConExifParaPruebas.jpeg(1200, 900);
+        Producto producto = new Producto();
+        producto.setId(5L);
+        when(companyScope.requireEmpresaId()).thenReturn(7L);
+        when(productoRepo.findByIdAndEmpresaId(5L, 7L)).thenReturn(Optional.of(producto));
+        var resultado = new ExtraccionService.ResultadoExtraccion();
+        when(servicio.extraer(anyString(), any())).thenReturn(resultado);
+
+        assertThat(controller.analizar(
+            new MockMultipartFile("imagen", "f.jpg", "image/jpeg", jpeg), 5L)
+            .getStatusCode().is2xxSuccessful()).isTrue();
+
+        verify(precioService).guardarPrecios(producto, resultado);
+        verify(publicacionService).crearOActualizar(5L, null);
+        verify(cupo).reservar(7L, Herramienta.EXTRACCION);
+        verify(cupo, never()).devolver(any());
+    }
+
+    @Test
+    void siElSemáforoDeImagenEstaOcupadoNoReservaNiDevuelveCupo() throws Exception {
+        byte[] jpeg = JpegConExifParaPruebas.jpeg(1200, 900);
+        Semaphore semaforo = (Semaphore) ReflectionTestUtils.getField(
+            StorageImageValidator.class, "DECODIFICACIONES");
+        semaforo.acquire(StorageImageValidator.PERMISOS_DECODIFICACION);
+        try {
+            assertThat(controller.analizar(
+                new MockMultipartFile("imagen", "f.jpg", "image/jpeg", jpeg), null)
+                .getStatusCode().value()).isEqualTo(503);
+            assertThat(controller.detallesProducto(
+                List.of(new MockMultipartFile("imagenes", "f.jpg", "image/jpeg", jpeg)))
+                .getStatusCode().value()).isEqualTo(503);
+        } finally {
+            semaforo.release(StorageImageValidator.PERMISOS_DECODIFICACION);
+        }
+
+        verify(cupo, never()).reservar(any(), any());
         verify(cupo, never()).devolver(any());
     }
 }

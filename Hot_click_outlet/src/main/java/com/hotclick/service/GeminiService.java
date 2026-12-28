@@ -46,19 +46,23 @@ public class GeminiService {
         public java.util.List<String> ambientes = java.util.List.of();
     }
 
+    public boolean estaConfigurada() {
+        return apiKey != null && !apiKey.isBlank();
+    }
+
     /**
      * Analiza una o varias imágenes en base64 y devuelve datos del producto.
-     * Devuelve null si Claude no puede identificar el producto o falla la llamada.
+     * Devuelve null si falta la clave o si Claude responde pero no se puede interpretar (sin resultado).
+     * Propaga la excepción si la llamada al proveedor falla (caída).
      * El consumo se registra a {@code empresaId} (null = plataforma).
      */
     public ProductoIA analizarProducto(List<String> imagenesBase64, Long empresaId) {
         if (imagenesBase64 == null || imagenesBase64.isEmpty()) return null;
-        if (apiKey == null || apiKey.isBlank()) {
+        if (!estaConfigurada()) {
             log.warn("[GeminiService] anthropic.api-key no configurada — análisis de imágenes deshabilitado");
             return null;
         }
-        try {
-            String prompt = """
+        String prompt = """
                 You are a product catalog assistant for HOTCLICK, an e-commerce store in Costa Rica.
 
                 Look carefully at the product in these images. Identify EXACTLY what physical product is shown.
@@ -85,44 +89,40 @@ public class GeminiService {
                 - Return ONLY the JSON object
                 """;
 
-            // Construir content de Claude: texto + imágenes
-            var contentParts = new java.util.ArrayList<>();
-            for (String b64 : imagenesBase64) {
-                contentParts.add(Map.of(
-                    "type", "image",
-                    "source", Map.of(
-                        "type",       "base64",
-                        "media_type", "image/jpeg",
-                        "data",       b64
-                    )
-                ));
-            }
-            contentParts.add(Map.of("type", "text", "text", prompt));
-
-            Map<String, Object> body = Map.of(
-                "model",      CLAUDE_MODEL,
-                "max_tokens", 700,
-                "messages",   List.of(Map.of("role", "user", "content", contentParts))
-            );
-
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
-            headers.set("x-api-key",         apiKey);
-            headers.set("anthropic-version",  "2023-06-01");
-
-            ResponseEntity<Map> resp = restTemplate.exchange(
-                java.net.URI.create(CLAUDE_URL),
-                HttpMethod.POST,
-                new HttpEntity<>(body, headers),
-                Map.class);
-
-            Map<?, ?> respuesta = resp.getBody();
-            if (respuesta != null) usoRegistrador.registrar(empresaId, JSON.valueToTree(respuesta.get("usage")));
-            return parsearRespuesta(respuesta);
-        } catch (Exception e) {
-            log.warn("[GeminiService] Claude no disponible para análisis de imagen: {}", e.getMessage());
-            return null;
+        // Construir content de Claude: texto + imágenes
+        var contentParts = new java.util.ArrayList<>();
+        for (String b64 : imagenesBase64) {
+            contentParts.add(Map.of(
+                "type", "image",
+                "source", Map.of(
+                    "type",       "base64",
+                    "media_type", "image/jpeg",
+                    "data",       b64
+                )
+            ));
         }
+        contentParts.add(Map.of("type", "text", "text", prompt));
+
+        Map<String, Object> body = Map.of(
+            "model",      CLAUDE_MODEL,
+            "max_tokens", 700,
+            "messages",   List.of(Map.of("role", "user", "content", contentParts))
+        );
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.set("x-api-key",         apiKey);
+        headers.set("anthropic-version",  "2023-06-01");
+
+        ResponseEntity<Map> resp = restTemplate.exchange(
+            java.net.URI.create(CLAUDE_URL),
+            HttpMethod.POST,
+            new HttpEntity<>(body, headers),
+            Map.class);
+
+        Map<?, ?> respuesta = resp.getBody();
+        if (respuesta != null) usoRegistrador.registrar(empresaId, JSON.valueToTree(respuesta.get("usage")));
+        return parsearRespuesta(respuesta);
     }
 
     @SuppressWarnings("unchecked")

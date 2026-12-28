@@ -863,7 +863,7 @@
     "detalleEnvio": "Detalhe do envio",
     "totalEstimado": "Total estimado",
     "envioSeCalcula": "O frete é somado quando você escolhe como recebe, antes de pagar.",
-    "notaResumen": "Você paga tudo de uma vez à HotClick. Cada loja envia o seu pacote. IVA incluído no preço de cada produto.",
+    "notaResumen": "Você paga tudo junto à HotClick. Cada loja envia o seu pacote. IVA incluído no preço de cada produto.",
     "notaResumenEscritorio": "Você paga tudo junto à HotClick. Cada loja envia o seu pacote.",
     "ivaIncluido": "IVA incluído",
     "pagoProtegido": "Pagamento protegido · SINPE Móvil ou cartão",
@@ -1374,7 +1374,7 @@
       "envioRapidoSub": "{{envioRapidoDesde}} min a {{envioRapidoHasta}} horas · dentro da GAM",
       "envioPropio": "Entrega do negócio",
       "envioPropioSub": "O negócio entrega e entra em contato com você para combinar",
-      "encomienda": "Encomenda rodoviária",
+      "encomienda": "Encomenda",
       "encomiendaSub": "Conforme transportadora e destino",
       "retiro": "Retirada na loja",
       "retiroEtiqueta": "Só se a loja permitir",
@@ -1454,7 +1454,7 @@
     },
     "errores": {
       "nombreRequerido": "O nome completo é obrigatório",
-      "cedulaRequerida": "O número de identidade é obrigatório"
+      "cedulaRequerida": "O número do documento é obrigatório"
     }
   },
   "payment": {

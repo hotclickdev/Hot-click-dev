@@ -213,8 +213,9 @@ public class ExtraccionController {
             boolean iaRespondio = false;
             try {
                 var detalles = extraccionService.extraerDetallesProducto(base64List, visionService, empresaId);
-                // Igual que en analizar(): Gemini caído no lanza, llega el resultado marcado.
-                iaRespondio = !detalles.proveedorFallo;
+                // Gemini caído no lanza, llega el resultado marcado. Con datos parciales de Vision la
+                // consulta queda gastada; solo se devuelve si el proveedor falló y no se obtuvo nada.
+                iaRespondio = !detalles.proveedorFallo || !sinDatos(detalles);
                 return ResponseEntity.ok(ResponseDTO.success("Detalles extraídos", detalles));
             } finally {
                 if (!iaRespondio) cupoIa.devolver(empresaId);
@@ -227,6 +228,18 @@ public class ExtraccionController {
             log.error("Error en detalles-producto: {}", e.getMessage());
             return ResponseEntity.ok(ResponseDTO.success("Análisis completado", new ExtraccionService.DetallesProducto()));
         }
+    }
+
+    /** Sin datos reales del proveedor (las plantillas de relleno no cuentan como resultado). */
+    private static boolean sinDatos(ExtraccionService.DetallesProducto d) {
+        return esVacio(d.nombre) && esVacio(d.marca) && esVacio(d.descripcionLarga)
+            && esVacio(d.fuenteDetalles)
+            && (d.todasEtiquetas == null || d.todasEtiquetas.isEmpty())
+            && (d.precios == null || d.precios.isEmpty());
+    }
+
+    private static boolean esVacio(String s) {
+        return s == null || s.isBlank();
     }
 
     /** Semáforo de decodificación ocupado: 503 para que el cliente reintente (no es un error de la imagen). */
