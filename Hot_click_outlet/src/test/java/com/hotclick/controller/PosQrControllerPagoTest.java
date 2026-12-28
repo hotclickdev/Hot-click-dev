@@ -74,7 +74,7 @@ class PosQrControllerPagoTest {
                 Map.of("metodoPago", "SINPE", "items", List.of(), "descuentoGlobal", descuento), request);
             assertThat(r.getStatusCode().value()).as("descuento %s", descuento).isEqualTo(409);
             var cuerpo = (com.hotclick.dto.ResponseDTO) r.getBody();
-            assertThat(cuerpo.getMessage()).isEqualTo("Con descuento, cobrá en efectivo o datáfono.");
+            assertThat(cuerpo.getMessage()).isEqualTo("Con descuento, cobrá en efectivo.");
             assertThat(cuerpo.getData()).isEqualTo(Map.of("codigo", "POS_QR_CON_DESCUENTO"));
         }
         verifyNoInteractions(posQrService);
