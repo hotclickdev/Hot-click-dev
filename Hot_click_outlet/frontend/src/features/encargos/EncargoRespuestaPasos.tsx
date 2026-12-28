@@ -2,12 +2,10 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import FormularioPorPasos from '@/prototipo/compartido/FormularioPorPasos'
 import type { PasoFormulario } from '@/prototipo/compartido/formularioPorPasosHelpers'
-import type { Encargo } from '@/services/encargoService'
 import { validarMotivoRechazo, validarPrecioEncargo } from './encargoRespuesta'
 import { formatPrice } from '@/utils/format'
 
 type Props = Readonly<{
-  encargo: Encargo
   precio: string
   onPrecioChange: (v: string) => void
   mensaje: string
@@ -91,7 +89,10 @@ export default function EncargoRespuestaPasos({
           pasoActual={paso}
           onPasoChange={setPaso}
           validarPaso={(i) => {
-            if (PASOS_RECHAZAR[i]?.id === 'motivo') return validarMotivoRechazo(motivo)
+            if (PASOS_RECHAZAR[i]?.id === 'motivo') {
+              const error = validarMotivoRechazo(motivo)
+              return error ? t(error) : null
+            }
             return null
           }}
           onFinalizar={onRechazar}
@@ -101,7 +102,7 @@ export default function EncargoRespuestaPasos({
         >
           {idPaso === 'motivo' ? (
             <div>
-              <label htmlFor="encargo-motivo-rechazo" className="text-xs">Motivo del rechazo</label>
+              <label htmlFor="encargo-motivo-rechazo" className="text-xs">{t('admin.encargos.motivoRechazoLabel')}</label>
               <textarea
                 id="encargo-motivo-rechazo"
                 className="mt-1 w-full rounded-xl border px-3 py-2 text-base sm:text-sm"
@@ -137,7 +138,10 @@ export default function EncargoRespuestaPasos({
         pasoActual={paso}
         onPasoChange={setPaso}
         validarPaso={(i) => {
-          if (PASOS_COTIZAR[i]?.id === 'precio') return validarPrecioEncargo(precio)
+          if (PASOS_COTIZAR[i]?.id === 'precio') {
+            const error = validarPrecioEncargo(precio)
+            return error ? t(error) : null
+          }
           return null
         }}
         onFinalizar={onAprobar}
@@ -180,7 +184,7 @@ export default function EncargoRespuestaPasos({
               Precio: <strong>{formatPrice(precio)}</strong>
             </p>
             {mensaje.trim() ? <p className="text-sm text-hc-muted">{mensaje}</p> : null}
-            <p className="text-sm text-hc-muted">Al aprobar, el cliente recibe el link de pago por correo.</p>
+            <p className="text-sm text-hc-muted">{t('admin.encargos.linkPagoCorreo')}</p>
           </div>
         ) : null}
       </FormularioPorPasos>
