@@ -100,7 +100,8 @@
   border-color: var(--hc-success);
 }
 
-.hc-wizard-campo--error input {
+.hc-wizard-campo--error input,
+.hc-wizard-campo--error select {
   border-color: var(--hc-danger);
 }
 

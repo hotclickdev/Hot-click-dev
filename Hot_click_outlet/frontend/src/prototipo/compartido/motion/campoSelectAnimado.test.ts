@@ -1,6 +1,7 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import CampoAnimado from './CampoAnimado'
 import CampoSelectAnimado from './CampoSelectAnimado'
 
 function render(errorMensaje?: string | null) {
@@ -65,5 +66,19 @@ describe('CampoSelectAnimado: lectura cómoda', () => {
     expect(selectTag).not.toContain('min-h-9')
     expect(selectTag).toContain('text-base')
     expect(selectTag).toContain('md:text-sm')
+  })
+})
+
+describe('consistencia de caja con CampoAnimado', () => {
+  it('el input comparte pt y tamaño de etiqueta con el select', () => {
+    const html = renderToStaticMarkup(
+      createElement(CampoAnimado, { etiqueta: 'Nombre', onChange: () => {} }),
+    )
+    const labelTag = tag(html, /<label[^>]*hc-wizard-campo[^>]*>/)
+    const etiquetaTag = tag(html, /<span[^>]*hc-wizard-campo-label[^>]*>/)
+    expect(labelTag).toContain('pt-6')
+    expect(labelTag).not.toContain('pt-5')
+    expect(etiquetaTag).toContain('text-[12px]')
+    expect(etiquetaTag).not.toContain('text-[10px]')
   })
 })
