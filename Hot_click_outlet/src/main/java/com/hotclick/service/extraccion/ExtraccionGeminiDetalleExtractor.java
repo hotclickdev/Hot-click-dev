@@ -22,9 +22,11 @@ class ExtraccionGeminiDetalleExtractor {
     boolean aplicarGemini(ExtraccionService.DetallesProducto d, VisionResult visionResult, List<String> imagenesBase64,
                           Long empresaId) {
         boolean geminiCompleto = false;
+        boolean geminiRespondio = false;
         try {
             GeminiService.ProductoIA ia = geminiService.analizarProducto(imagenesBase64, empresaId);
             if (ia != null) {
+                geminiRespondio = true;
                 // Validar nombre de Gemini: si Vision identificó etiquetas, el nombre
                 // de Gemini debe ser coherente con ellas. Si no lo es, preferir la etiqueta de Vision.
                 if (ia.nombre != null) {
@@ -59,6 +61,7 @@ class ExtraccionGeminiDetalleExtractor {
         } catch (Exception e) {
             log.warn("Gemini falló, usando fallbacks: {}", e.getMessage());
         }
+        d.proveedorFallo = !geminiRespondio;
         return geminiCompleto;
     }
 }

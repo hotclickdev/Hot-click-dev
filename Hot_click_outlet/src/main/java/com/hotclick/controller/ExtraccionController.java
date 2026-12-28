@@ -104,7 +104,9 @@ public class ExtraccionController {
             boolean iaRespondio = false;
             try {
                 ResultadoExtraccion resultado = extraccionService.extraer(base64, visionService);
-                iaRespondio = true;
+                // El proveedor caído no lanza: Vision devuelve VisionResult.conFallo(). Con respuesta
+                // del proveedor la consulta queda gastada, aunque falle algo después (guardar/publicar).
+                iaRespondio = !resultado.proveedorFallo;
 
                 if (producto != null) {
                     precioService.guardarPrecios(producto, resultado);
@@ -211,7 +213,8 @@ public class ExtraccionController {
             boolean iaRespondio = false;
             try {
                 var detalles = extraccionService.extraerDetallesProducto(base64List, visionService, empresaId);
-                iaRespondio = true;
+                // Igual que en analizar(): Gemini caído no lanza, llega el resultado marcado.
+                iaRespondio = !detalles.proveedorFallo;
                 return ResponseEntity.ok(ResponseDTO.success("Detalles extraídos", detalles));
             } finally {
                 if (!iaRespondio) cupoIa.devolver(empresaId);

@@ -46,6 +46,8 @@ public class ExtraccionService {
         public int promedioCrc;
         public int tcUsado;
         public String error;
+        /** Vision falló (HTTP, red o error en la respuesta): la consulta del cupo mensual se devuelve. */
+        public boolean proveedorFallo;
 
         public boolean tienePrecios() { return !precios.isEmpty(); }
     }
@@ -65,5 +67,7 @@ public class ExtraccionService {
         public int precioSugerido;
         public int tcUsado;
         public String error;
+        /** Gemini no respondió (falló la llamada o sin clave): la consulta del cupo mensual se devuelve. */
+        public boolean proveedorFallo;
     }
 }
