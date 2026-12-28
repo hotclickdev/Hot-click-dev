@@ -76,12 +76,12 @@ class GlobalExceptionHandlerLogPiiTest {
     @Test
     @DisplayName("un error ajeno con token, saltos de línea o texto largo se recorta en el log")
     void otroErrorSeRecortaYSeLimpia() {
-        String token = "bot123456789:AA" + "x".repeat(30);
-        String largo = "inicio\n" + "a".repeat(200) + " " + token;
+        String falsoToken = "bot123456789:AA" + "x".repeat(30);
+        String largo = "inicio\n" + "a".repeat(200) + " " + falsoToken;
         handler.handleGeneral(new RuntimeException(largo));
 
         String log = registrado();
-        assertThat(log).contains("inicio").doesNotContain(token).doesNotContain("\n")
+        assertThat(log).contains("inicio").doesNotContain(falsoToken).doesNotContain("\n")
             .doesNotContain("a".repeat(150));
         assertThat(appender.list.get(0).getFormattedMessage().length())
             .isLessThanOrEqualTo(com.hotclick.service.telegram.TelegramTexto.MAX_MENSAJE_LOG + 80);
