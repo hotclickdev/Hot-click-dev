@@ -31,7 +31,11 @@ describe('repartirFotos', () => {
   })
 
   it('las claves del aviso y del avance existen en los tres idiomas', () => {
+    // fallbackLng: false: si faltara la clave en en/pt, caería a es y el test no lo vería.
     for (const lng of ['es', 'en', 'pt']) {
+      for (const clave of ['contenido.medios.limiteFotos', 'contenido.medios.subiendoFoto', 'contenido.medios.fotosContador']) {
+        expect(i18n.exists(clave, { lng, fallbackLng: false }), `${clave} en ${lng}`).toBe(true)
+      }
       expect(i18n.t('contenido.medios.limiteFotos', { lng, max: MAX })).not.toContain('limiteFotos')
       expect(i18n.t('contenido.medios.subiendoFoto', { lng })).not.toContain('subiendoFoto')
       expect(i18n.t('contenido.medios.fotosContador', { lng, cantidad: 1, max: MAX })).not.toContain('fotosContador')
