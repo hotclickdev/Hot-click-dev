@@ -1,12 +1,15 @@
 package com.hotclick.service.copilot;
 
 import com.hotclick.service.InventoryForecastService;
+import com.hotclick.utils.Constants;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
-import java.text.DecimalFormat;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -37,10 +40,14 @@ class AiCopilotProyeccionQueries {
 
     static String formatear(long ingresos30d, int claseA, int claseC, int enRiesgo,
                             int lentos, List<String> reponer) {
-        DecimalFormat fmt = new DecimalFormat("#,###");
+        java.text.NumberFormat fmt = java.text.NumberFormat.getInstance(Locale.forLanguageTag("es-CR"));
         StringBuilder sb = new StringBuilder();
-        sb.append("Si seguís así 30 días: unas ₡").append(fmt.format(ingresos30d))
-            .append(" en ventas, según lo que se está moviendo.\n");
+        if (ingresos30d <= 0) {
+            sb.append("Todavía no hay ventas suficientes para calcular los próximos 30 días.\n");
+        } else {
+            sb.append("Si seguís así 30 días: unas ₡").append(fmt.format(ingresos30d))
+                .append(" en ventas, según lo que se está moviendo.\n");
+        }
         sb.append("Los que más venden (A): ").append(claseA)
             .append(". Los de poco movimiento (C): ").append(claseC).append(".\n");
         if (enRiesgo > 0) {
@@ -60,7 +67,8 @@ class AiCopilotProyeccionQueries {
         Number n = jdbc.queryForObject("""
             SELECT COALESCE(SUM(ROUND(
                 COALESCE(demanda_diaria_avg, 0) * 30
-                * COALESCE(NULLIF(precio_oferta, 0), precio_venta)
+                * CASE WHEN en_oferta = TRUE AND precio_oferta > 0 AND precio_oferta < precio_venta
+                       THEN precio_oferta ELSE precio_venta END
             )), 0)
             FROM hot_click_producto_tb
             WHERE fk_id_empresa = ? AND fk_id_estado = 1
@@ -70,14 +78,15 @@ class AiCopilotProyeccionQueries {
     }
 
     private long ventasUltimos30d(Long empresaId) {
+        LocalDateTime hace30d = LocalDate.now(Constants.ZONA_CR).minusDays(30).atStartOfDay();
         Number n = jdbc.queryForObject("""
             SELECT COALESCE(SUM(pi.precio_unitario_momento * pi.cantidad), 0)
             FROM hot_click_pedido_item_tb pi
             JOIN hot_click_pedido_tb pe ON pe.id_pedido = pi.fk_id_pedido
             WHERE pe.fk_id_empresa = ?
-              AND pe.estado_pedido IN ('PAGADO','ENTREGADO') AND pe.es_prueba = false
-              AND pe.fecha_pedido >= NOW() - INTERVAL '30 days'
-            """, Number.class, empresaId);
+              AND pe.estado_pedido IN ('PAGADO','CONFIRMADO','PREPARANDO','EN_PREPARACION','ENVIADO','LISTO_RETIRO','ENTREGADO','COMPLETADO') AND pe.es_prueba = false
+              AND pe.fecha_pedido >= ?
+            """, Number.class, empresaId, hace30d);
         return n != null ? n.longValue() : 0;
     }
 
