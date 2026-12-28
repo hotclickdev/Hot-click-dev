@@ -48,12 +48,16 @@ public class StockController {
         this.companyScope = companyScope;
     }
 
-    /** Historial completo de movimientos de un producto. */
+    /** Historial paginado de movimientos de un producto (page default 0, size default 50, tope 100). */
     @GetMapping("/movimientos/{productoId}")
-    public ResponseEntity<ResponseDTO> historial(@PathVariable Long productoId) {
+    public ResponseEntity<ResponseDTO> historial(
+            @PathVariable Long productoId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "50") int size) {
         ResponseEntity<ResponseDTO> denegado = verificarProducto(productoId);
         if (denegado != null) return denegado;
-        List<Map<String, Object>> resultado = stockService.historialPorProducto(productoId)
+        List<Map<String, Object>> resultado = stockService.historialPorProducto(productoId, page, size)
+            .getContent()
             .stream()
             .map(this::toMap)
             .toList();
