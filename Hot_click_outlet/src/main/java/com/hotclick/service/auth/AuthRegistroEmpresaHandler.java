@@ -26,6 +26,7 @@ import java.util.Map;
 public class AuthRegistroEmpresaHandler {
 
     private static final Logger log = LoggerFactory.getLogger(AuthRegistroEmpresaHandler.class);
+    static final String MSG_OTP_NO_ENVIADO = "No se pudo enviar el código de verificación. Intentá reenviarlo.";
 
     @Autowired private EmprendedorRegistroService emprendedorRegistroService;
     @Autowired private OtpService                  otpService;
@@ -48,7 +49,7 @@ public class AuthRegistroEmpresaHandler {
             } catch (Exception e) {
                 log.error("[registro-empresa] Error al enviar OTP a {}: {}", CorreoEnmascarado.enmascarar(emprendedor.getCorreo()),
                     e.getClass().getSimpleName(), TelegramTexto.paraLog(e));
-                otpError = e.getMessage();
+                otpError = MSG_OTP_NO_ENVIADO;
             }
             AuthResponse authResponse = authSupport.buildAuthResponse(emprendedor);
             Map<String, Object> resultado = buildRegistroResultado(authResponse, otpEnviado, otpError);

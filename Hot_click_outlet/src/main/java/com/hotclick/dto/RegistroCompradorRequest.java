@@ -2,6 +2,7 @@ package com.hotclick.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.hotclick.model.Usuario;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 /**
@@ -15,10 +16,10 @@ public record RegistroCompradorRequest(
         @Size(max = 50) String nombre,
         @Size(max = 50) String apellidoPaterno,
         @Size(max = 50) String apellidoMaterno,
-        @Size(max = 100) String correo,
+        @NotBlank(message = "El correo es requerido") @Size(max = 100) String correo,
         @Size(max = 20) String telefono,
         @Size(max = 20) String telefonoAlterno,
-        String contrasenaHash,
+        @NotBlank(message = "La contraseña es requerida") String contrasenaHash,
         Boolean declaraMayoriaEdad) {
 
     public Usuario aUsuario() {

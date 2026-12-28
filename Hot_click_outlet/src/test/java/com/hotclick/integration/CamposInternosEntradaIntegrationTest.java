@@ -2,7 +2,9 @@ package com.hotclick.integration;
 
 import com.hotclick.model.*;
 import com.hotclick.repository.*;
+import com.hotclick.service.pedido.PedidoManualFactory;
 import com.hotclick.utils.Constants;
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -18,6 +20,7 @@ class CamposInternosEntradaIntegrationTest extends BaseIntegrationTest {
 
     @Autowired private EmpresaRepository empresaRepository;
     @Autowired private PedidoRepository pedidoRepository;
+    @Autowired private PedidoItemRepository pedidoItemRepository;
     @Autowired private BodegaRepository bodegaRepository;
     @Autowired private ProductoRepository productoRepository;
     @Autowired private CategoriaRepository categoriaRepository;
@@ -79,11 +82,15 @@ class CamposInternosEntradaIntegrationTest extends BaseIntegrationTest {
             + "\"twoFactorEnabled\":true,\"twoFactorMethods\":\"TOTP\",\"motivoEliminacion\":\"ADMIN\","
             + "\"fotoPerfilUrl\":\"https://example.test/x.png\",\"estado\":1}";
 
+        long usuariosAntes = usuarioRepository.count();
         var res = mockMvc.perform(post("/api/auth/send-verification").contentType(MediaType.APPLICATION_JSON).content(json))
             .andReturn().getResponse();
 
         assertThat(res.getStatus()).isEqualTo(200);
         Usuario u = usuarioRepository.findByCorreo("entradas-alta@example.test").orElseThrow();
+        assertThat(usuarioRepository.count()).isEqualTo(usuariosAntes + 1);
+        assertThat(u.getId()).isNotEqualTo(testUser.getId()).isNotEqualTo(adminUser.getId()).isNotEqualTo(cliA.getId());
+        assertThat(codigoOtpRepository.count()).isEqualTo(1);
         assertThat(u.getIdentificacion()).isEqualTo("109990888");
         assertThat(u.getApellidoMaterno()).isEqualTo("Solis");
         assertThat(u.getTelefono()).isEqualTo("88880000");
@@ -152,15 +159,90 @@ class CamposInternosEntradaIntegrationTest extends BaseIntegrationTest {
         var res = mockMvc.perform(post("/api/pedidos").header("Authorization", tokenA)
             .contentType(MediaType.APPLICATION_JSON).content(cuerpo(testUser.getId(), bodA.getId(), ""))).andReturn().getResponse();
 
-        assertThat(res.getStatus()).isIn(400, 404);
+        assertThat(res.getStatus()).isEqualTo(404);
+        assertThat((String) JsonPath.read(res.getContentAsString(), "$.message")).isEqualTo(PedidoManualFactory.MSG_CLIENTE);
         assertThat(res.getContentAsString()).doesNotContain(testUser.getCorreo());
         assertThat(pedidoRepository.count()).isZero();
     }
 
     @Test
-    @DisplayName("POST /api/pedidos: la bodega de otro negocio se rechaza")
+    @DisplayName("POST /api/pedidos: la bodega de otro negocio se rechaza con 404")
     void pedidoConBodegaAjena() throws Exception {
-        assertThat(crear(cliA.getId(), bodB.getId(), "")).isIn(400, 404);
+        var res = mockMvc.perform(post("/api/pedidos").header("Authorization", tokenA)
+            .contentType(MediaType.APPLICATION_JSON).content(cuerpo(cliA.getId(), bodB.getId(), ""))).andReturn().getResponse();
+        assertThat(res.getStatus()).isEqualTo(404);
+        assertThat((String) JsonPath.read(res.getContentAsString(), "$.message")).isEqualTo("Bodega no encontrada");
+        assertThat(pedidoRepository.count()).isZero();
+    }
+
+    @Test
+    @DisplayName("POST /api/pedidos: producto de otra bodega del mismo negocio se rechaza")
+    void pedidoConProductoDeOtraBodega() throws Exception {
+        Bodega otraBodega = bodega(empA, "Bodega A2");
+        var res = mockMvc.perform(post("/api/pedidos").header("Authorization", tokenA)
+            .contentType(MediaType.APPLICATION_JSON).content(cuerpo(cliA.getId(), otraBodega.getId(), ""))).andReturn().getResponse();
+        assertThat(res.getStatus()).isEqualTo(400);
+        assertThat((String) JsonPath.read(res.getContentAsString(), "$.message"))
+            .isEqualTo("El producto no pertenece a la bodega del pedido");
+        assertThat(pedidoRepository.count()).isZero();
+    }
+
+    @Test
+    @DisplayName("POST /api/pedidos: sin bodega se deriva la del producto")
+    void pedidoSinBodegaDerivaLaDelProducto() throws Exception {
+        String json = "{\"metodoPago\":\"EFECTIVO\",\"metodoEnvio\":\"RETIRO\","
+            + "\"usuarioFinal\":{\"id\":" + cliA.getId() + "},"
+            + "\"items\":[{\"producto\":{\"id\":" + prodA.getId() + "},\"cantidad\":1}]}";
+        var res = mockMvc.perform(post("/api/pedidos").header("Authorization", tokenA)
+            .contentType(MediaType.APPLICATION_JSON).content(json)).andReturn().getResponse();
+        assertThat(res.getStatus()).isEqualTo(200);
+        Pedido p = pedidoRepository.findAll().get(0);
+        assertThat(p.getBodega().getId()).isEqualTo(bodA.getId());
+    }
+
+    @Test
+    @DisplayName("POST /api/pedidos: id, origen y campos internos de item del cliente se ignoran")
+    void pedidoDescartaIdOrigenYItemsInternos() throws Exception {
+        String json = "{\"id\":999,\"origen\":\"ONLINE\",\"metodoPago\":\"EFECTIVO\",\"metodoEnvio\":\"RETIRO\","
+            + "\"usuarioFinal\":{\"id\":" + cliA.getId() + "},\"bodega\":{\"id\":" + bodA.getId() + "},"
+            + "\"items\":[{\"id\":888,\"producto\":{\"id\":" + prodA.getId() + "},\"cantidad\":1,"
+            + "\"precioUnitarioMomento\":1,\"costoUnitarioMomento\":1,\"subtotalItem\":1,\"utilidadItem\":999,"
+            + "\"descuentoAplicado\":99,\"estado\":2}]}";
+        var res = mockMvc.perform(post("/api/pedidos").header("Authorization", tokenA)
+            .contentType(MediaType.APPLICATION_JSON).content(json)).andReturn().getResponse();
+        assertThat(res.getStatus()).isEqualTo(200);
+        Pedido p = pedidoRepository.findAll().get(0);
+        assertThat(p.getId()).isNotEqualTo(999L);
+        assertThat(p.getOrigen()).isEqualTo(OrigenPedido.MANUAL.codigo());
+        assertThat(p.getTotalPedido()).isEqualTo(2000);
+        PedidoItem item = pedidoItemRepository.findConProductoByPedidoId(p.getId()).get(0);
+        assertThat(item.getId()).isNotEqualTo(888L);
+        assertThat(item.getPrecioUnitarioMomento()).isEqualTo(2000);
+        assertThat(item.getCostoUnitarioMomento()).isEqualTo(1000);
+        assertThat(item.getSubtotalItem()).isEqualTo(2000);
+        assertThat(item.getUtilidadItem()).isEqualTo(1000);
+        assertThat(item.getDescuentoAplicado()).isZero();
+        assertThat(item.getEstado()).isEqualTo(Constants.ESTADO_ACTIVO);
+    }
+
+    @Test
+    @DisplayName("POST /api/pedidos: costo de envio excesivo -> 400")
+    void pedidoConEnvioExcesivo() throws Exception {
+        assertThat(crear(cliA.getId(), bodA.getId(), ",\"costoEnvio\":100000001")).isEqualTo(400);
+        assertThat(pedidoRepository.count()).isZero();
+    }
+
+    @Test
+    @DisplayName("POST /api/pedidos: cantidad cero o excesiva -> 400")
+    void pedidoConCantidadFueraDeRango() throws Exception {
+        String base = "{\"metodoPago\":\"EFECTIVO\",\"metodoEnvio\":\"RETIRO\","
+            + "\"usuarioFinal\":{\"id\":" + cliA.getId() + "},\"bodega\":{\"id\":" + bodA.getId() + "},"
+            + "\"items\":[{\"producto\":{\"id\":" + prodA.getId() + "},\"cantidad\":%d}]}";
+        for (int cantidad : new int[] {0, 1_000_001}) {
+            var res = mockMvc.perform(post("/api/pedidos").header("Authorization", tokenA)
+                .contentType(MediaType.APPLICATION_JSON).content(String.format(base, cantidad))).andReturn().getResponse();
+            assertThat(res.getStatus()).as("cantidad " + cantidad).isEqualTo(400);
+        }
         assertThat(pedidoRepository.count()).isZero();
     }
 
@@ -193,8 +275,12 @@ class CamposInternosEntradaIntegrationTest extends BaseIntegrationTest {
     }
 
     private Bodega bodega(Empresa e) {
+        return bodega(e, "Bodega " + e.getSlug());
+    }
+
+    private Bodega bodega(Empresa e, String nombre) {
         Bodega b = new Bodega();
-        b.setNombreBodega("Bodega " + e.getSlug());
+        b.setNombreBodega(nombre);
         b.setDireccionExacta("San José");
         b.setTelefono("00000000");
         b.setAdminCliente(adminUser);

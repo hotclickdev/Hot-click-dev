@@ -13,7 +13,6 @@ import org.springframework.http.HttpEntity;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.Map;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.eq;
@@ -36,7 +35,7 @@ class PostHogCaptureServiceTest {
     }
 
     @Test
-    @DisplayName("envía monto e identificador aleatorio; ni usuario, ni número de pedido, ni correo")
+    @DisplayName("envía monto y huella anónima del pedido; ni usuario, ni número de pedido, ni correo")
     @SuppressWarnings("unchecked")
     void enviaSinPii() {
         PostHogCaptureService svc = new PostHogCaptureService(restTemplate, "phc_test", "https://us.i.posthog.com/");
@@ -54,7 +53,7 @@ class PostHogCaptureServiceTest {
         assertThat(body).isNotNull();
         assertThat(body.get("event")).isEqualTo("pedido_pagado");
         String distinctId = String.valueOf(body.get("distinct_id"));
-        assertThat(UUID.fromString(distinctId)).isNotNull(); // aleatorio: no es el id del usuario ni el pedido
+        assertThat(distinctId).matches("[0-9a-f]{32}"); // huella: no es el id del usuario ni el pedido
         assertThat(body.toString()).doesNotContain("no-enviar@example.com").doesNotContain("HC-99");
         Map<String, Object> props = (Map<String, Object>) body.get("properties");
         assertThat(props.get("monto")).isEqualTo(8500);
@@ -64,20 +63,26 @@ class PostHogCaptureServiceTest {
     }
 
     @Test
-    @DisplayName("cada envío lleva un identificador distinto: dos compras del mismo usuario no se relacionan")
+    @DisplayName("el mismo pedido conserva su distinct_id; pedidos distintos no se relacionan")
     @SuppressWarnings("unchecked")
-    void identificadorNoSeRepite() {
+    void identificadorEstablePorPedido() {
         PostHogCaptureService svc = new PostHogCaptureService(restTemplate, "phc_test", "https://us.i.posthog.com");
         Usuario user = new Usuario();
         user.setId(42L);
+        Pedido p1 = pedido(user);
+        Pedido p2 = pedido(user);
+        p2.setNumeroPedido("HC-100");
 
-        svc.capturarPedidoPagado(pedido(user), null);
-        svc.capturarPedidoPagado(pedido(user), null);
+        svc.capturarPedidoPagado(p1, null);
+        svc.capturarPedidoPagado(p1, null);
+        svc.capturarPedidoPagado(p2, null);
 
         ArgumentCaptor<HttpEntity<Map<String, Object>>> captor = ArgumentCaptor.forClass(HttpEntity.class);
-        verify(restTemplate, times(2)).postForObject(eq("https://us.i.posthog.com/capture/"), captor.capture(), eq(String.class));
-        assertThat(captor.getAllValues().get(0).getBody().get("distinct_id"))
-            .isNotEqualTo(captor.getAllValues().get(1).getBody().get("distinct_id"));
+        verify(restTemplate, times(3)).postForObject(eq("https://us.i.posthog.com/capture/"), captor.capture(), eq(String.class));
+        Object id0 = captor.getAllValues().get(0).getBody().get("distinct_id");
+        Object id1 = captor.getAllValues().get(1).getBody().get("distinct_id");
+        Object id2 = captor.getAllValues().get(2).getBody().get("distinct_id");
+        assertThat(id0).isEqualTo(id1).isNotEqualTo(id2);
     }
 
     private static Pedido pedido(Usuario user) {

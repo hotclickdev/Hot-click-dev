@@ -371,7 +371,7 @@ public class GlobalExceptionHandler {
         if (vieneDeLaBase(ex)) {
             log.error("{} [{}]", titulo, clase, TelegramTexto.paraLog(ex));
         } else {
-            log.error("{} [{}]: {}", titulo, clase, ex.getMessage(), ex);
+            log.error("{} [{}]: {}", titulo, clase, TelegramTexto.paraLog(ex.getMessage()), TelegramTexto.paraLog(ex));
         }
     }
 

@@ -35,7 +35,7 @@ class Ga4MeasurementProtocolServiceTest {
     }
 
     @Test
-    @DisplayName("envía el monto con identificadores aleatorios; ni usuario ni número de pedido")
+    @DisplayName("envía el monto con client_id aleatorio y huella del pedido; ni usuario ni número de pedido")
     @SuppressWarnings("unchecked")
     void enviaSinIdentificadores() {
         new Ga4MeasurementProtocolService(restTemplate, "G-TEST", "secreto-de-prueba").enviarPurchase(pedido());
@@ -49,7 +49,37 @@ class Ga4MeasurementProtocolServiceTest {
         assertThat(body.toString()).doesNotContain("uid.42").doesNotContain("HC-99").doesNotContain("no-enviar@example.com");
         Map<String, Object> params = (Map<String, Object>) ((List<Map<String, Object>>) body.get("events")).get(0).get("params");
         assertThat(params.get("value")).isEqualTo(8500);
-        assertThat(UUID.fromString(String.valueOf(params.get("transaction_id")))).isNotNull();
+        assertThat(String.valueOf(params.get("transaction_id"))).matches("[0-9a-f]{32}");
+        assertThat(String.valueOf(params.get("transaction_id"))).doesNotContain("HC-99");
+    }
+
+    @Test
+    @DisplayName("el mismo pedido da el mismo transaction_id (reintentos no duplican) y pedidos distintos cambian")
+    void transactionIdEstablePorPedido() {
+        Ga4MeasurementProtocolService svc = new Ga4MeasurementProtocolService(restTemplate, "G-TEST", "secreto-de-prueba");
+        Pedido p1 = pedido();
+        Pedido p2 = pedido();
+        p2.setNumeroPedido("HC-100");
+
+        svc.enviarPurchase(p1);
+        svc.enviarPurchase(p1);
+        svc.enviarPurchase(p2);
+
+        ArgumentCaptor<HttpEntity<Map<String, Object>>> captor = ArgumentCaptor.forClass(HttpEntity.class);
+        verify(restTemplate, org.mockito.Mockito.times(3)).postForObject(anyString(), captor.capture(), eq(String.class));
+        String id0 = transactionId(captor.getAllValues().get(0));
+        String id1 = transactionId(captor.getAllValues().get(1));
+        String id2 = transactionId(captor.getAllValues().get(2));
+        assertThat(id0).isEqualTo(id1).isNotEqualTo(id2);
+        assertThat(String.valueOf(captor.getAllValues().get(0).getBody().get("client_id")))
+            .isNotEqualTo(String.valueOf(captor.getAllValues().get(1).getBody().get("client_id")));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static String transactionId(HttpEntity<Map<String, Object>> entity) {
+        Map<String, Object> body = entity.getBody();
+        Map<String, Object> params = (Map<String, Object>) ((List<Map<String, Object>>) body.get("events")).get(0).get("params");
+        return String.valueOf(params.get("transaction_id"));
     }
 
     private static Pedido pedido() {

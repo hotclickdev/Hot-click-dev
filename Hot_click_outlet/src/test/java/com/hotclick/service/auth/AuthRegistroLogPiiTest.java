@@ -95,8 +95,19 @@ class AuthRegistroLogPiiTest {
         OtpService otp = mock(OtpService.class);
         doThrow(new IllegalStateException("el proveedor rechazó " + CORREO)).when(otp).enviarOtp(any(), any());
 
+        var res = handlerDeAlta(registro, otp).registroEmpresa(dtoDeAlta(), new MockHttpServletRequest());
+        @SuppressWarnings("unchecked")
+        Map<String, Object> data = (Map<String, Object>) res.getBody().getData();
+        assertThat(data).containsEntry("otpEnviado", false);
+        assertThat(data).containsEntry("otpError", AuthRegistroEmpresaHandler.MSG_OTP_NO_ENVIADO);
+        assertThat(String.valueOf(data.get("otpError"))).doesNotContain(CORREO);
+
+        EmprendedorRegistroService registroLog = mock(EmprendedorRegistroService.class);
+        when(registroLog.registrar(any())).thenReturn(usuario());
+        OtpService otpLog = mock(OtpService.class);
+        doThrow(new IllegalStateException("el proveedor rechazó " + CORREO)).when(otpLog).enviarOtp(any(), any());
         sinDatosPersonales(AuthRegistroEmpresaHandler.class,
-            () -> handlerDeAlta(registro, otp).registroEmpresa(dtoDeAlta(), new MockHttpServletRequest()));
+            () -> handlerDeAlta(registroLog, otpLog).registroEmpresa(dtoDeAlta(), new MockHttpServletRequest()));
     }
 
     @Test

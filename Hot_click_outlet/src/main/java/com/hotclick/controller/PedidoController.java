@@ -114,6 +114,10 @@ public class PedidoController {
             recalcularDesdeCatalogo(pedido);
             Pedido nuevo = pedidoService.crearPedido(pedido);
             return ResponseEntity.ok(ResponseDTO.success(com.hotclick.service.pedido.PedidoManualEntregaStockService.mensajeConAvisos("Pedido creado", nuevo), nuevo));
+        } catch (RecursoNoEncontradoException e) {
+            return ResponseEntity.status(404).body(ResponseDTO.error(e.getMessage()));
+        } catch (ArithmeticException e) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error("Total del pedido fuera de rango"));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
@@ -193,7 +197,23 @@ public class PedidoController {
                 ? productoRepository.findByIdAndEmpresaId(productoId, empresaId)
                 : productoRepository.findById(productoId);
             Producto producto = encontrado.orElseThrow(() -> RecursoNoEncontradoException.conDetalle("Producto no encontrado", "productoId=" + item.getProducto().getId()));
-            int cantidad = item.getCantidad() != null && item.getCantidad() > 0 ? item.getCantidad() : 1;
+            Bodega bodegaProducto = producto.getBodega();
+            if (bodegaProducto != null) {
+                Bodega bodegaPedido = pedido.getBodega();
+                if (bodegaPedido == null || bodegaPedido.getId() == null) {
+                    pedido.setBodega(bodegaProducto);
+                } else if (bodegaProducto.getId() != null && !bodegaPedido.getId().equals(bodegaProducto.getId())) {
+                    throw new IllegalArgumentException("El producto no pertenece a la bodega del pedido");
+                }
+            }
+            Integer cantidadRaw = item.getCantidad();
+            if (cantidadRaw == null || cantidadRaw < 1) {
+                throw new IllegalArgumentException("La cantidad debe ser al menos 1");
+            }
+            if (cantidadRaw > CrearPedidoRequest.MAX_CANTIDAD) {
+                throw new IllegalArgumentException("La cantidad es demasiado alta");
+            }
+            int cantidad = cantidadRaw;
             int precio = producto.getPrecioVenta()  != null ? producto.getPrecioVenta()  : 0;
             int costo  = producto.getPrecioCompra() != null ? producto.getPrecioCompra() : 0;
 
@@ -204,18 +224,24 @@ public class PedidoController {
             item.setPrecioUnitarioMomento(precio);
             item.setCostoUnitarioMomento(costo);
             item.setDescuentoAplicado(0);
-            item.setSubtotalItem(precio * cantidad);
-            item.setUtilidadItem((precio - costo) * cantidad);
+            item.setSubtotalItem(Math.multiplyExact(precio, cantidad));
+            item.setUtilidadItem(Math.multiplyExact(Math.subtractExact(precio, costo), cantidad));
             item.setEstado(Constants.ESTADO_ACTIVO);
 
-            subtotal             += precio * cantidad;
-            costoTotalProductos  += costo * cantidad;
+            subtotal             = Math.addExact(subtotal, Math.multiplyExact(precio, cantidad));
+            costoTotalProductos  = Math.addExact(costoTotalProductos, Math.multiplyExact(costo, cantidad));
         }
         int envio = pedido.getCostoEnvio() != null ? pedido.getCostoEnvio() : 0;
+        if (envio < 0) {
+            throw new IllegalArgumentException("El costo de envío no puede ser negativo");
+        }
+        if (envio > CrearPedidoRequest.MAX_COSTO_ENVIO) {
+            throw new IllegalArgumentException("El costo de envío es demasiado alto");
+        }
         pedido.setSubtotal(subtotal);
         pedido.setCostoTotalProductos(costoTotalProductos);
-        pedido.setUtilidadBruta(subtotal - costoTotalProductos);
-        pedido.setTotalPedido(subtotal + envio);
+        pedido.setUtilidadBruta(Math.subtractExact(subtotal, costoTotalProductos));
+        pedido.setTotalPedido(Math.addExact(subtotal, envio));
     }
 
     // noRollbackFor: si el pedido no existe, buscarPorId lanza RecursoNoEncontradoException.
