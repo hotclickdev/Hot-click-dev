@@ -45,14 +45,14 @@ export default function HojaFiltros({
         aria-modal="true"
         aria-labelledby={idTitulo}
         tabIndex={-1}
-        className="relative flex max-h-[92vh] w-full max-w-[480px] flex-col overflow-hidden rounded-t-[22px] bg-hc-n-0 outline-none"
+        className="relative flex max-h-[92dvh] w-full max-w-[480px] flex-col overflow-hidden rounded-t-[22px] bg-hc-n-0 outline-none"
       >
         <div className="flex items-center justify-between px-4 pb-3 pt-[18px] leading-[normal]">
           <h2 id={idTitulo} className="font-display text-[18px] font-bold text-hc-n-900">{t('products.filters')}</h2>
-          <button type="button" onClick={onLimpiar} className="text-[13px] font-semibold text-hc-blue-600">{t('products.clearAll')}</button>
+          <button type="button" onClick={onLimpiar} className="flex min-h-[44px] items-center text-[13px] font-semibold text-hc-blue-600">{t('products.clearAll')}</button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
-        <div className="border-t border-hc-n-200 px-4 pb-6 pt-3">
+        <div className="border-t border-hc-n-200 px-4 pb-[max(24px,env(safe-area-inset-bottom,0px))] pt-3">
           <button
             type="button"
             onClick={onCerrar}
