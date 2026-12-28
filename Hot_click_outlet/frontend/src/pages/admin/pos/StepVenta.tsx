@@ -17,7 +17,6 @@ export default function StepVenta({
   cartItems,
   onAdd,
   onSetCantidad,
-  onSetPrecio,
   onRemove,
   descuento,
   onSetDescuento,
@@ -33,7 +32,6 @@ export default function StepVenta({
   cartItems: ItemCarritoPos[]
   onAdd: (producto: ProductoEntradaCarrito) => void
   onSetCantidad: (id: Id | undefined, val: string | number) => void
-  onSetPrecio: (id: Id | undefined, val: string) => void
   onRemove: (id: Id | undefined) => void
   descuento: number
   onSetDescuento: (n: number) => void
@@ -82,7 +80,6 @@ export default function StepVenta({
             cliente={cliente}
             loadingQr={loadingQr}
             onSetCantidad={onSetCantidad}
-            onSetPrecio={onSetPrecio}
             onRemove={onRemove}
             onSetDescuento={onSetDescuento}
             onSetCliente={onSetCliente}
@@ -114,7 +111,6 @@ export default function StepVenta({
           loadingQr={loadingQr}
           onClose={() => setTicketAbierto(false)}
           onSetCantidad={onSetCantidad}
-          onSetPrecio={onSetPrecio}
           onRemove={onRemove}
           onSetDescuento={onSetDescuento}
           onSetCliente={onSetCliente}
@@ -190,7 +186,6 @@ type TicketProps = {
   cliente: ClienteSeleccionadoPos
   loadingQr: boolean
   onSetCantidad: (id: Id | undefined, val: string | number) => void
-  onSetPrecio: (id: Id | undefined, val: string) => void
   onRemove: (id: Id | undefined) => void
   onSetDescuento: (n: number) => void
   onSetCliente: (c: ClienteSeleccionadoPos) => void
@@ -315,7 +310,6 @@ function TicketLineas(props: TicketProps) {
           <CartItem
             item={item}
             onSetCantidad={props.onSetCantidad}
-            onSetPrecio={props.onSetPrecio}
             onRemove={props.onRemove}
           />
         </li>
@@ -383,11 +377,17 @@ function TotalesTicket(props: TicketProps & { bloqueado?: boolean }) {
         <button
           type="button"
           onClick={props.onQrCliente}
-          disabled={props.loadingQr}
+          disabled={props.loadingQr || props.descuento > 0}
+          aria-describedby={props.descuento > 0 ? 'pos-qr-descuento' : undefined}
           className="w-full rounded-xl border border-hc-border py-2.5 text-sm font-semibold text-hc-text disabled:opacity-40"
         >
           {props.loadingQr ? t('pos.venta.generandoQr') : t('pos.venta.qrTarjetaCliente')}
         </button>
+      ) : null}
+      {props.cartItems.length > 0 && props.descuento > 0 ? (
+        <p id="pos-qr-descuento" role="status" className="text-center text-xs text-hc-muted">
+          {t('pos.validacion.POS_QR_CON_DESCUENTO')}
+        </p>
       ) : null}
     </div>
   )

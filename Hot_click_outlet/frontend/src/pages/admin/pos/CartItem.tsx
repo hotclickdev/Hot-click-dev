@@ -3,10 +3,9 @@ import type { Id } from '@/types/api'
 import { formatMontoPos, type ItemCarritoPos } from './posHelpers'
 import { CloseIcon, PackageIcon } from './posIcons'
 
-export default function CartItem({ item, onSetCantidad, onSetPrecio, onRemove }: {
+export default function CartItem({ item, onSetCantidad, onRemove }: {
   item: ItemCarritoPos
   onSetCantidad: (id: Id | undefined, val: string | number) => void
-  onSetPrecio: (id: Id | undefined, val: string) => void
   onRemove: (id: Id | undefined) => void
 }) {
   const { t } = useTranslation()
@@ -50,18 +49,10 @@ export default function CartItem({ item, onSetCantidad, onSetPrecio, onRemove }:
               style={{ backgroundColor: 'var(--hc-surface-2)', color: 'var(--hc-text)' }}>+</button>
           </div>
 
-          <div className="flex-1 relative">
-            <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[10px]" style={{ color: 'rgba(23,71,168,0.7)' }}>₡</span>
-            <input type="text" value={formatMontoPos(item.precio)}
-              onChange={e => onSetPrecio(item.id, e.target.value)}
-              className="w-full pl-5 pr-2 text-xs font-bold text-right rounded-md outline-none"
-              style={{
-                backgroundColor: item.precio !== item.precioOriginal ? 'rgba(251,191,36,0.08)' : 'rgba(23,71,168,0.06)',
-                border: `1px solid ${item.precio !== item.precioOriginal ? 'rgba(251,191,36,0.3)' : 'rgba(23,71,168,0.2)'}`,
-                color: item.precio !== item.precioOriginal ? '#b45309' : 'var(--hc-link)',
-                padding: '4px 8px 4px 18px',
-              }}/>
-          </div>
+          {/* US-01: precio de catálogo, el único que registra el servidor. Para cobrar menos se usa el descuento. */}
+          <span className="flex-1 text-right text-xs font-bold tabular-nums" style={{ color: 'var(--hc-text)' }}>
+            ₡{formatMontoPos(item.precio)}
+          </span>
         </div>
 
         <div className="text-right">
