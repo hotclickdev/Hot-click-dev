@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import type { AxiosAdapter } from 'axios'
+import { razonContraste as contraste } from '@/utils/contraste'
 import api from '@/services/api'
 import { posService } from '@/services/posService'
 import { listaVentasPos } from '@/pages/admin/sistema-ventas/ventasPedidosHelpers'
 import { filtrarPos, kpisPos } from '@/pages/admin/reportes/reportesHelpers'
+import { token } from './contrastePos'
 import { filasHistorialPos } from './historialPos'
 
 /**
@@ -82,27 +84,6 @@ describe('filasHistorialPos tolera otras formas', () => {
 })
 
 const HISTORIAL_SRC = readFileSync(new URL('./AdminPOSHistorial.tsx', import.meta.url), 'utf8')
-const TOKENS = readFileSync(new URL('../../../styles/hotclick-tokens.css', import.meta.url), 'utf8')
-
-function token(nombre: string, ocurrencia: 'primera' | 'ultima'): string {
-  const todas = [...TOKENS.matchAll(new RegExp(`--${nombre}:\\s*(#[0-9A-Fa-f]{6})`, 'g'))]
-  const m = ocurrencia === 'primera' ? todas[0] : todas[todas.length - 1]
-  if (!m) throw new Error(`Falta el token --${nombre}`)
-  return m[1]
-}
-
-function luminancia(hex: string): number {
-  const canal = (i: number) => {
-    const c = Number.parseInt(hex.slice(i, i + 2), 16) / 255
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-  }
-  return 0.2126 * canal(1) + 0.7152 * canal(3) + 0.0722 * canal(5)
-}
-
-function contraste(a: string, b: string): number {
-  const [claro, oscuro] = [luminancia(a), luminancia(b)].sort((x, y) => y - x)
-  return (claro + 0.05) / (oscuro + 0.05)
-}
 
 describe('Contraste del historial de caja en ambos temas', () => {
   it('no usa verde ni rojo fijos de texto y los filtros declaran aria-pressed', () => {

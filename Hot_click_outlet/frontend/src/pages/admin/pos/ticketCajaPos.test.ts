@@ -4,7 +4,9 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { I18nextProvider } from 'react-i18next'
 import i18n from '@/i18n'
+import { razonContraste as contraste } from '@/utils/contraste'
 import StepRecibo from './StepRecibo'
+import { token } from './contrastePos'
 import { formatMontoPos, type PosVenta } from './posHelpers'
 import { limitarDescuentoPos, razonCobroBloqueado } from './cobroPos'
 import { reciboConMontoRecibido, resumenReciboPos, textoWhatsappRecibo } from './reciboPos'
@@ -118,27 +120,6 @@ describe('Ticket de la venta en caja (H-46)', () => {
 })
 
 const RECIBO_SRC = readFileSync(new URL('./StepRecibo.tsx', import.meta.url), 'utf8')
-const TOKENS = readFileSync(new URL('../../../styles/hotclick-tokens.css', import.meta.url), 'utf8')
-
-function token(nombre: string, ocurrencia: 'primera' | 'ultima'): string {
-  const todas = [...TOKENS.matchAll(new RegExp(`--${nombre}:\\s*(#[0-9A-Fa-f]{6})`, 'g'))]
-  const m = ocurrencia === 'primera' ? todas[0] : todas[todas.length - 1]
-  if (!m) throw new Error(`Falta el token --${nombre}`)
-  return m[1]
-}
-
-function luminancia(hex: string): number {
-  const canal = (i: number) => {
-    const c = Number.parseInt(hex.slice(i, i + 2), 16) / 255
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-  }
-  return 0.2126 * canal(1) + 0.7152 * canal(3) + 0.0722 * canal(5)
-}
-
-function contraste(a: string, b: string): number {
-  const [claro, oscuro] = [luminancia(a), luminancia(b)].sort((x, y) => y - x)
-  return (claro + 0.05) / (oscuro + 0.05)
-}
 
 /** Mezcla un color fijo con opacidad sobre el fondo (los tintes rgba de la tarjeta y del botón). */
 function tinte(hex: string, fondo: string, alfa: number): string {
