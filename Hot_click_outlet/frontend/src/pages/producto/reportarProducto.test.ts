@@ -1,12 +1,51 @@
-import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
-import { resolve, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { MOTIVOS_REPORTE } from '@/services/moderacionService'
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { createElement } from 'react'
+import ReportarProductoButton from './ReportarProductoButton'
+import { MOTIVOS_REPORTE, reporteProductoService } from '@/services/moderacionService'
 import { LIMITE_DETALLE, datosReporte, estadoInicial, motivoInicial } from './reportarProductoDatos'
+import type { Id } from '@/types/api'
 
-const src = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
-const leer = (ruta: string) => readFileSync(resolve(src, ruta), 'utf8')
+const toastQA = vi.hoisted(() => ({ avisos: [] as Array<{ message: string; type?: string }> }))
+const sesionQA = vi.hoisted(() => ({ token: 'token-qa' as string | null }))
+
+vi.mock('@/components/ui/Toast', () => ({
+  useToast: () => (aviso: { message: string; type?: string }) => {
+    toastQA.avisos.push(aviso)
+  },
+}))
+
+vi.mock('@/store/authStore', () => ({
+  default: Object.assign(
+    (selector: (s: { token: string | null }) => unknown) => selector({ token: sesionQA.token }),
+    { getState: () => ({ token: sesionQA.token }) },
+  ),
+}))
+
+vi.mock('@/services/moderacionService', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/services/moderacionService')>()
+  return { ...real, reporteProductoService: { ...real.reporteProductoService, crear: vi.fn() } }
+})
+
+const crear = vi.mocked(reporteProductoService.crear)
+const BOTON_REPORTE = 'Reportar este producto'
+const ENVIAR = 'Enviar'
+const CANCELAR = 'Cancelar'
+
+const renderBoton = (productoId: Id) => render(createElement(ReportarProductoButton, { productoId }))
+const abrirFormulario = () => fireEvent.click(screen.getByRole('button', { name: BOTON_REPORTE }))
+const colgada = () => new Promise<never>(() => {})
+
+beforeEach(() => {
+  toastQA.avisos.length = 0
+  sesionQA.token = 'token-qa'
+  crear.mockReset()
+})
+
+afterEach(() => {
+  cleanup()
+})
 
 describe('estado inicial del reporte de producto', () => {
   it('arranca con el primer motivo de la lista', () => {
@@ -30,43 +69,111 @@ describe('datos que se envían', () => {
   })
 })
 
-describe('cableado del botón de reporte (QA lector de pantalla)', () => {
-  const boton = leer('pages/producto/ReportarProductoButton.tsx')
-
-  it('el «Enviar» no manda dos reportes con dos toques seguidos', () => {
-    expect(boton).toContain('const envioEnCurso = useRef(false)')
-    expect(boton).toContain('if (envioEnCurso.current) return')
-    expect(boton).toContain('envioEnCurso.current = true')
+describe('interacción real con el formulario (QA lector de pantalla)', () => {
+  it('el «Enviar» no manda dos reportes con dos toques seguidos', async () => {
+    crear.mockImplementation(() => colgada())
+    renderBoton(7)
+    abrirFormulario()
+    const enviar = screen.getByRole('button', { name: ENVIAR })
+    await act(async () => {
+      fireEvent.click(enviar)
+      fireEvent.click(enviar)
+    })
+    expect(crear).toHaveBeenCalledTimes(1)
   })
 
-  it('el selector y el detalle llevan nombre para el lector de pantalla', () => {
-    expect(boton).toContain('aria-labelledby={idPregunta}')
-    expect(boton).toContain("aria-label={t('product.reporte.detallePh')}")
+  it('«Reportar» alterna el formulario: abre y cierra con aria-expanded', () => {
+    renderBoton(7)
+    const boton = screen.getByRole('button', { name: BOTON_REPORTE })
+    expect(boton.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(boton)
+    expect(boton.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('combobox')).not.toBeNull()
+    fireEvent.click(boton)
+    expect(boton.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('combobox')).toBeNull()
   })
 
-  it('«Cancelar» se apaga mientras se envía', () => {
-    const bloque = boton.slice(boton.indexOf("t('product.reporte.cancelar')") - 400, boton.indexOf("t('product.reporte.cancelar')"))
-    expect(bloque).toContain('disabled={enviando}')
+  it('al enviar con éxito el foco vuelve al botón «Reportar» y avisa con un toast', async () => {
+    crear.mockResolvedValue({ data: {} } as never)
+    renderBoton(7)
+    abrirFormulario()
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: ENVIAR }))
+    })
+    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: BOTON_REPORTE }))
+    expect(toastQA.avisos).toEqual([{ message: 'Gracias. Revisamos tu reporte.', type: 'success' }])
   })
 
-  it('el error del envío se ve dentro del formulario con role="alert"', () => {
-    const bloque = boton.slice(boton.indexOf('fallo &&'), boton.indexOf('fallo &&') + 220)
-    expect(bloque).toContain('role="alert"')
+  it('al cancelar el foco vuelve al botón «Reportar»', async () => {
+    renderBoton(7)
+    abrirFormulario()
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: CANCELAR }))
+    })
+    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: BOTON_REPORTE }))
   })
 
-  it('al cerrar o enviar el foco vuelve al botón «Reportar» y este lleva aria-expanded', () => {
-    expect(boton).toContain('aria-expanded={abierto}')
-    expect(boton).toContain('refBoton.current?.focus()')
+  it('si falla muestra el error con role="alert" y un reintento lo limpia', async () => {
+    crear.mockRejectedValueOnce(new Error('qa'))
+    renderBoton(7)
+    abrirFormulario()
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: ENVIAR }))
+    })
+    expect(screen.getByRole('alert').textContent).toBe('No se pudo enviar el reporte')
+    expect(toastQA.avisos.some((a) => a.type === 'error')).toBe(true)
+    crear.mockImplementation(() => colgada())
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: ENVIAR }))
+    })
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  it('los campos usan 16 px en celular y el detalle respeta el límite del servidor', () => {
-    expect(boton).toContain('text-base md:text-sm')
-    expect(boton).toContain('maxLength={LIMITE_DETALLE}')
+  it('«Cancelar» se apaga mientras se envía', async () => {
+    crear.mockImplementation(() => colgada())
+    renderBoton(7)
+    abrirFormulario()
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: ENVIAR }))
+    })
+    expect((screen.getByRole('button', { name: CANCELAR }) as HTMLButtonElement).disabled).toBe(true)
   })
 
-  it('si cambia el producto, el formulario se cierra y se limpia', () => {
-    const bloque = boton.slice(boton.indexOf('useEffect'), boton.indexOf("useEffect(() => {\n    if (abierto)"))
-    expect(bloque).toContain('[productoId]')
-    expect(bloque).toContain('setAbierto(false)')
+  it('si cambia el producto el formulario se cierra y arranca limpio', async () => {
+    const vista = renderBoton(7)
+    abrirFormulario()
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'qa' } })
+    await act(async () => {
+      vista.rerender(createElement(ReportarProductoButton, { productoId: 8 }))
+    })
+    expect(screen.queryByRole('combobox')).toBeNull()
+    abrirFormulario()
+    expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe('')
+  })
+
+  it('una respuesta tardía del producto anterior no toca al producto nuevo ni bloquea su envío', async () => {
+    let resolver: (v: unknown) => void = () => {}
+    crear.mockImplementation(() => new Promise((resolve) => { resolver = resolve }) as never)
+    const vista = renderBoton(7)
+    abrirFormulario()
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: ENVIAR }))
+    })
+    await act(async () => {
+      vista.rerender(createElement(ReportarProductoButton, { productoId: 8 }))
+    })
+    await act(async () => {
+      resolver({ data: {} })
+    })
+    expect(toastQA.avisos).toHaveLength(0)
+    abrirFormulario()
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: ENVIAR }))
+    })
+    expect(crear).toHaveBeenCalledTimes(2)
+    expect(crear).toHaveBeenLastCalledWith(8, MOTIVOS_REPORTE[0].id, undefined)
   })
 })

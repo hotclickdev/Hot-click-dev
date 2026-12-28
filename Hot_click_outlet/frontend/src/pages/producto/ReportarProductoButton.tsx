@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+﻿import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '@/components/ui/Toast'
 import useAuthStore from '@/store/authStore'
@@ -13,19 +13,27 @@ export default function ReportarProductoButton({ productoId }: { productoId: Id 
   const [abierto, setAbierto] = useState(false)
   const [motivo, setMotivo] = useState<string>(MOTIVOS_REPORTE[0].id)
   const [detalle, setDetalle] = useState('')
-  const [enviando, setEnviando] = useState(false)
+  const [enviandoDe, setEnviandoDe] = useState<Id | null>(null)
   const [fallo, setFallo] = useState(false)
-  const envioEnCurso = useRef(false)
+  const enviando = enviandoDe !== null && enviandoDe === productoId
+  const envioEnCurso = useRef<Id | null>(null)
+  const productoActivo = useRef(productoId)
   const refBoton = useRef<HTMLButtonElement>(null)
   const refSelector = useRef<HTMLSelectElement>(null)
   const idPregunta = 'reportar-producto-pregunta'
 
-  useEffect(() => {
+  const [productoPrevio, setProductoPrevio] = useState(productoId)
+  if (productoPrevio !== productoId) {
+    setProductoPrevio(productoId)
     setAbierto(false)
     const inicial = estadoInicial()
     setMotivo(inicial.motivo)
     setDetalle(inicial.detalle)
     setFallo(false)
+  }
+
+  useEffect(() => {
+    productoActivo.current = productoId
   }, [productoId])
 
   useEffect(() => {
@@ -44,12 +52,15 @@ export default function ReportarProductoButton({ productoId }: { productoId: Id 
   }
 
   async function enviar() {
-    if (envioEnCurso.current) return
-    envioEnCurso.current = true
-    setEnviando(true)
+    if (envioEnCurso.current === productoId) return
+    const miProducto = productoId
+    envioEnCurso.current = miProducto
+    setEnviandoDe(miProducto)
+    setFallo(false)
     try {
-      const datos = datosReporte(productoId, motivo, detalle)
+      const datos = datosReporte(miProducto, motivo, detalle)
       await reporteProductoService.crear(datos.productoId, datos.motivo, datos.detalle)
+      if (productoActivo.current !== miProducto) return
       toast({ message: t('product.reporte.gracias'), type: 'success' })
       setAbierto(false)
       const inicial = estadoInicial()
@@ -58,11 +69,12 @@ export default function ReportarProductoButton({ productoId }: { productoId: Id 
       setFallo(false)
       refBoton.current?.focus()
     } catch {
+      if (productoActivo.current !== miProducto) return
       setFallo(true)
       toast({ message: t('product.reporte.error'), type: 'error' })
     } finally {
-      envioEnCurso.current = false
-      setEnviando(false)
+      if (envioEnCurso.current === miProducto) envioEnCurso.current = null
+      setEnviandoDe((actual) => (actual === miProducto ? null : actual))
     }
   }
 
@@ -72,7 +84,7 @@ export default function ReportarProductoButton({ productoId }: { productoId: Id 
         type="button"
         ref={refBoton}
         aria-expanded={abierto}
-        onClick={() => setAbierto(true)}
+        onClick={() => (abierto ? cerrar() : setAbierto(true))}
         className="text-xs font-semibold text-hc-muted underline underline-offset-2 min-h-11"
       >
         {t('product.reporte.boton')}
