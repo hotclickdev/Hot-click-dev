@@ -304,7 +304,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
             // funcionando si la BD está caída (con tryAcquire fail-open cada request lograba "turno" y logueaba).
             if (logRutaInvalida.asMap().putIfAbsent(ipInvalida, Boolean.TRUE) == null) {
                 log.warn("[RATE-LIMIT] ruta no canónica rechazada ip={} (se muestrea: un log por IP cada {}s)",
-                    ipInvalida, RUTA_INVALIDA_VENTANA);
+                    com.hotclick.utils.IpEnmascarada.enmascarar(ipInvalida), RUTA_INVALIDA_VENTANA);
             }
             response.setStatus(dentroDelCupo ? 400 : 429);
             response.setCharacterEncoding("UTF-8");
@@ -339,7 +339,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
             if (limit != null) {
                 String key = "ip:" + IpParaLlave.clave(ip) + ":" + bucket; // llave por /64 (B2)
                 if (!rateLimiter.tryAcquire(key, limit.maxRequests(), limit.windowSeconds())) {
-                    log.warn("[RATE-LIMIT] ip={} path={}", ip, RutaLogSegura.enmascarar(path));
+                    log.warn("[RATE-LIMIT] ip={} path={}", com.hotclick.utils.IpEnmascarada.enmascarar(ip), RutaLogSegura.enmascarar(path));
                     try { auditService.logRateLimitTriggered(ip, RutaLogSegura.enmascarar(path)); } catch (Exception e) { log.warn("audit error: {}", e.getMessage()); }
                     response.setStatus(429);
                     response.setCharacterEncoding("UTF-8"); // ESC-8: sin mojibake en «Esperá»
@@ -360,7 +360,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
                 if (config || path.startsWith(gl.prefix())) {
                     String key = "ip:" + IpParaLlave.clave(ip) + ":GET:" + gl.prefix(); // llave por /64 (B2)
                     if (!rateLimiter.tryAcquire(key, gl.maxRequests(), gl.windowSeconds())) {
-                        log.warn("[RATE-LIMIT] GET ip={} path={}", ip, RutaLogSegura.enmascarar(path));
+                        log.warn("[RATE-LIMIT] GET ip={} path={}", com.hotclick.utils.IpEnmascarada.enmascarar(ip), RutaLogSegura.enmascarar(path));
                         try { auditService.logRateLimitTriggered(ip, RutaLogSegura.enmascarar(path)); } catch (Exception e) { log.warn("audit error: {}", e.getMessage()); }
                         response.setStatus(429);
                         response.setCharacterEncoding("UTF-8"); // ESC-8: sin mojibake en «Esperá»
