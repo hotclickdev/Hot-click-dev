@@ -32,8 +32,16 @@ jobs:
         continue-on-error: true
         run: |
           set -euo pipefail
-          curl -fsSL https://github.com/grafana/k6/releases/download/v0.54.0/k6-v0.54.0-linux-amd64.tar.gz \
-            | tar -xz
+          trap 'echo "::warning::k6 no se instaló (descarga o checksum); se usa node-smoke"' ERR
+          base=https://github.com/grafana/k6/releases/download/v0.54.0
+          tgz=k6-v0.54.0-linux-amd64.tar.gz
+          curl -fsSL --retry 3 -o "$tgz" "$base/$tgz"
+          curl -fsSL --retry 3 -o k6-checksums.txt "$base/k6-v0.54.0-checksums.txt"
+          # Exige una sola línea para este archivo: sin línea o con varias, no se instala nada.
+          awk -v f="$tgz" '$2 == f || $2 == "*" f' k6-checksums.txt > k6.sha256
+          test "$(wc -l < k6.sha256)" -eq 1
+          sha256sum -c k6.sha256
+          tar -xzf "$tgz"
           sudo mv k6-v0.54.0-linux-amd64/k6 /usr/local/bin/k6
           k6 version
 

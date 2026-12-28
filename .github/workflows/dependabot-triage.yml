@@ -18,6 +18,7 @@ jobs:
   triage:
     name: E6 Labels y bloqueo de majors críticos
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: No aplica (no es Dependabot)
         if: github.event.pull_request.user.login != 'dependabot[bot]'
