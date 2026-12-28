@@ -3,7 +3,7 @@ import type { SeguimientoPedido } from '@/services/seguimientoPedidoService'
 /** Estado de la pantalla de seguimiento; `actualizacion` solo aplica en `listo`. */
 export type Carga =
   | { tipo: 'cargando' }
-  | { tipo: 'listo'; pedido: SeguimientoPedido; actualizacion: EstadoActualizacion }
+  | { tipo: 'listo'; pedido: SeguimientoPedido; actualizacion: EstadoActualizacion; token: string }
   | { tipo: 'noEncontrado' }
   | { tipo: 'error' }
 
@@ -14,10 +14,10 @@ export type Carga =
 export type EstadoActualizacion = 'ninguna' | 'enVuelo' | 'fallo'
 
 export type EventoCarga =
-  | { tipo: 'consultaOk'; pedido: SeguimientoPedido }
+  | { tipo: 'consultaOk'; pedido: SeguimientoPedido; token: string }
   | { tipo: 'consulta404' }
   | { tipo: 'consultaError' }
-  | { tipo: 'confirmacionOk' }
+  | { tipo: 'confirmacionOk'; token: string }
   | { tipo: 'enlaceNuevo' }
   | { tipo: 'reintento' }
   | { tipo: 'reconsulta' }
@@ -33,7 +33,7 @@ export function reducirCarga(estado: Carga, evento: EventoCarga): Carga {
       return estado.tipo === 'listo' ? { ...estado, actualizacion: 'enVuelo' } : estado
     case 'consultaOk':
       if (estado.tipo === 'cargando' || estado.tipo === 'listo') {
-        return { tipo: 'listo', pedido: evento.pedido, actualizacion: 'ninguna' }
+        return { tipo: 'listo', pedido: evento.pedido, actualizacion: 'ninguna', token: evento.token }
       }
       return estado
     case 'consulta404':
@@ -43,9 +43,10 @@ export function reducirCarga(estado: Carga, evento: EventoCarga): Carga {
     case 'consultaError':
       return estado.tipo === 'cargando' ? { tipo: 'error' } : conFallo(estado)
     case 'confirmacionOk':
-      // Solo si el pedido está a la vista: la confirmación no resucita pantallas de error.
-      if (estado.tipo !== 'listo') return estado
-      return { tipo: 'listo', pedido: sinPendientesDeConfirmar(estado.pedido), actualizacion: 'enVuelo' }
+      // Solo si el pedido a la vista es el del enlace confirmado: la confirmación de un
+      // enlace anterior no oculta el botón del pedido que se muestra ahora.
+      if (estado.tipo !== 'listo' || estado.token !== evento.token) return estado
+      return { ...estado, pedido: sinPendientesDeConfirmar(estado.pedido), actualizacion: 'enVuelo' }
   }
 }
 

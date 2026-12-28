@@ -46,7 +46,7 @@ export default function SeguimientoPedidoPage() {
     seguimientoPedidoService.porToken(token)
       .then(({ data }) => {
         const pedido = seguimientoDesdeRespuesta(data)
-        if (vigente) dispatch(pedido ? { tipo: 'consultaOk', pedido } : { tipo: 'consulta404' })
+        if (vigente) dispatch(pedido ? { tipo: 'consultaOk', pedido, token } : { tipo: 'consulta404' })
       })
       .catch((err: unknown) => {
         if (vigente) dispatch(statusDeError(err) === 404 ? { tipo: 'consulta404' } : { tipo: 'consultaError' })
@@ -65,12 +65,17 @@ export default function SeguimientoPedidoPage() {
     setIntento((n) => n + 1)
   }, [])
 
-  const alConfirmar = useCallback(() => {
-    dispatch({ tipo: 'confirmacionOk' })
+  const alConfirmar = useCallback((tokenConfirmado: string) => {
+    dispatch({ tipo: 'confirmacionOk', token: tokenConfirmado })
     setIntento((n) => n + 1)
   }, [])
 
-  const carga: Carga = tokenValido ? respuesta : { tipo: 'noEncontrado' }
+  // Si la URL ya apunta a otro enlace, el pedido cargado no se muestra mientras llega el nuevo.
+  const carga: Carga = !tokenValido
+    ? { tipo: 'noEncontrado' }
+    : respuesta.tipo === 'listo' && respuesta.token !== token
+      ? { tipo: 'cargando' }
+      : respuesta
 
   return (
     <MainLayout variante="marca" barraInferior={false}>
@@ -124,7 +129,7 @@ function Seguimiento({ pedido, idioma, token, actualizacion, onConfirmado, onRec
   idioma: string
   token: string
   actualizacion: EstadoActualizacion
-  onConfirmado: () => void
+  onConfirmado: (tokenConfirmado: string) => void
   onReconsultar: () => void
 }) {
   const { t } = useTranslation()
@@ -137,10 +142,11 @@ function Seguimiento({ pedido, idioma, token, actualizacion, onConfirmado, onRec
   const confirmar = () => {
     if (confirmandoRef.current) return
     confirmandoRef.current = true
+    const tokenConfirmado = token
     setConfirmando(true)
     setFalloConfirmar(false)
-    seguimientoPedidoService.confirmarRecibido(token)
-      .then(() => onConfirmado())
+    seguimientoPedidoService.confirmarRecibido(tokenConfirmado)
+      .then(() => onConfirmado(tokenConfirmado))
       .catch(() => {
         confirmandoRef.current = false
         setFalloConfirmar(true)
