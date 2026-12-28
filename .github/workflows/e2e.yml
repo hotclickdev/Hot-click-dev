@@ -36,9 +36,6 @@ jobs:
       BACKEND_PORT: '8080'
       PLAYWRIGHT_BASE_URL: http://127.0.0.1:3000
       VITE_API_PROXY: http://127.0.0.1:8080
-      # Solo se usan si existen como secretos del repo (instancia dev / modo prueba).
-      CLERK_SECRET_KEY: ${{ secrets.E2E_CLERK_SECRET_KEY }}
-      E2E_CLERK_USER_EMAIL: ${{ secrets.E2E_CLERK_USER_EMAIL }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
 
@@ -108,6 +105,10 @@ jobs:
           CI: 'true'
           # BD efímera del service (credenciales de juguete): la usa 07-pos para vencer un QR.
           E2E_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/hotclick_dev
+          # Solo se usan si existen como secretos del repo (instancia dev / modo prueba). A nivel de este paso y
+          # no del job: Maven, pnpm install y el backend no las necesitan.
+          CLERK_SECRET_KEY: ${{ secrets.E2E_CLERK_SECRET_KEY }}
+          E2E_CLERK_USER_EMAIL: ${{ secrets.E2E_CLERK_USER_EMAIL }}
         run: pnpm test:e2e:fullstack
 
       - name: Subir reporte

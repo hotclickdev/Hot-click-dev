@@ -21,6 +21,7 @@ jobs:
   sonarcloud:
     name: Escaneo SonarCloud
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       # 1. Checkout del código
