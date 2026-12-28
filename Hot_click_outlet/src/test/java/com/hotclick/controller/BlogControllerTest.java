@@ -82,16 +82,14 @@ class BlogControllerTest {
 
     @Test
     void eliminadaNoSeVeNiApareceEnListas() {
-        BlogEntrada eliminada = entrada(3L, "vieja", true, 0);
         when(repo.findBySlugAndEstado("vieja", 1)).thenReturn(Optional.empty());
         when(repo.findTop100ByEstadoOrderByFechaCreacionDesc(1))
             .thenReturn(List.of(entrada(1L, "publicada", true, 1)));
 
         assertThat(controller.porSlug("vieja").getStatusCode().value()).isEqualTo(404);
+        assertThat(controller.listarTodas().getStatusCode().value()).isEqualTo(200);
 
-        ResponseEntity<ResponseDTO> lista = controller.listarTodas();
-        List<?> contenido = (List<?>) lista.getBody().getData();
-        assertThat(contenido).noneMatch(e -> ((BlogEntrada) e).getEstado() == 0);
+        verify(repo).findBySlugAndEstado("vieja", 1);
         verify(repo).findTop100ByEstadoOrderByFechaCreacionDesc(1);
     }
 
@@ -191,15 +189,41 @@ class BlogControllerTest {
     }
 
     @Test
-    void slugGeneradoEnElLimiteNoPasaDe220() {
-        String base = "a".repeat(200);
-        when(repo.existsBySlug(base)).thenReturn(true);
-        when(repo.existsBySlug(base + "-2")).thenReturn(false);
+    void slugGeneradoLargoSeTruncaA220() {
+        String largo = "a".repeat(300);
+        String truncado = "a".repeat(218) + "-2";
+        when(repo.existsBySlug(largo)).thenReturn(true);
+        when(repo.existsBySlug(truncado)).thenReturn(false);
 
-        ResponseEntity<ResponseDTO> r = controller.crear(datos("A".repeat(200), null, true));
+        ResponseEntity<ResponseDTO> r = controller.crear(datos("A".repeat(300), null, true));
         BlogEntrada creada = (BlogEntrada) r.getBody().getData();
 
-        assertThat(creada.getSlug()).isEqualTo(base + "-2");
-        assertThat(creada.getSlug().length()).isLessThanOrEqualTo(220);
+        assertThat(creada.getSlug()).isEqualTo(truncado);
+        assertThat(creada.getSlug().length()).isEqualTo(220);
+    }
+
+    @Test
+    void slugInvalidoSeRechazaAlCrearYEditar() {
+        when(sanitizer.cleanSlug("!!!")).thenReturn("");
+        when(repo.findById(5L)).thenReturn(Optional.of(entrada(5L, "propia", true, 1)));
+
+        ResponseEntity<ResponseDTO> creacion = controller.crear(datos("Mi Título", "!!!", true));
+        ResponseEntity<ResponseDTO> edicion = controller.actualizar(5L, datos("Nuevo", "!!!", null));
+
+        assertThat(creacion.getStatusCode().value()).isEqualTo(400);
+        assertThat(creacion.getBody().getMessage()).contains("slug");
+        assertThat(edicion.getStatusCode().value()).isEqualTo(400);
+        assertThat(edicion.getBody().getMessage()).contains("slug");
+    }
+
+    @Test
+    void slugDuplicadoAlGuardarDevuelve400() {
+        when(repo.save(any(BlogEntrada.class)))
+            .thenThrow(new org.springframework.dao.DataIntegrityViolationException("dup"));
+
+        ResponseEntity<ResponseDTO> r = controller.crear(datos("Mi Título", null, true));
+
+        assertThat(r.getStatusCode().value()).isEqualTo(400);
+        assertThat(r.getBody().getMessage()).contains("slug");
     }
 }

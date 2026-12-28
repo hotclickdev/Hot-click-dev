@@ -8,6 +8,7 @@ import com.hotclick.model.BlogEntrada;
 import com.hotclick.repository.BlogEntradaRepository;
 import com.hotclick.utils.InputSanitizer;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -62,8 +63,10 @@ public class BlogController {
         if (tituloInvalido(datos)) return tituloVacio();
         if (!textoPermitido(datos))
             return ResponseEntity.badRequest().body(ResponseDTO.error("El contenido de la publicación no está permitido en la plataforma"));
+        String slugPedido = slugSolicitado(datos);
+        if (slugPedido != null && slugPedido.isEmpty()) return slugInvalido();
         BlogEntrada entrada = new BlogEntrada();
-        copiarTexto(entrada, datos);
+        copiarTexto(entrada, datos, slugPedido);
         if (entrada.getTitulo() == null || entrada.getTitulo().isBlank()) return tituloVacio();
         entrada.setPublicado(datos.publicado() == null ? Boolean.FALSE : datos.publicado());
         entrada.setFechaCreacion(LocalDateTime.now(Constants.ZONA_CR));
@@ -76,7 +79,11 @@ public class BlogController {
         if (Boolean.TRUE.equals(entrada.getPublicado())) {
             entrada.setFechaPublicacion(LocalDateTime.now(Constants.ZONA_CR));
         }
-        return ResponseEntity.ok(ResponseDTO.success("Creado", repo.save(entrada)));
+        try {
+            return ResponseEntity.ok(ResponseDTO.success("Creado", repo.save(entrada)));
+        } catch (DataIntegrityViolationException dup) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error("El slug ya está en uso por otra entrada"));
+        }
     }
 
     @PutMapping("/{id}")
@@ -85,18 +92,23 @@ public class BlogController {
         if (tituloInvalido(datos)) return tituloVacio();
         if (!textoPermitido(datos))
             return ResponseEntity.badRequest().body(ResponseDTO.error("El contenido de la publicación no está permitido en la plataforma"));
+        String slugPedido = slugSolicitado(datos);
+        if (slugPedido != null && slugPedido.isEmpty()) return slugInvalido();
         BlogEntrada e = repo.findById(id).orElseThrow(() -> new RecursoNoEncontradoException("No encontrado"));
-        boolean slugEscrito = datos.slug() != null && !datos.slug().isBlank();
         boolean wasDraft = !Boolean.TRUE.equals(e.getPublicado());
-        copiarTexto(e, datos);
+        copiarTexto(e, datos, slugPedido);
         if (e.getTitulo() == null || e.getTitulo().isBlank()) return tituloVacio();
-        if (slugEscrito && repo.existsBySlugAndIdNot(e.getSlug(), id))
+        if (slugPedido != null && repo.existsBySlugAndIdNot(e.getSlug(), id))
             return ResponseEntity.badRequest().body(ResponseDTO.error("El slug ya está en uso por otra entrada"));
         if (datos.publicado() != null) e.setPublicado(datos.publicado());
         if (Boolean.TRUE.equals(datos.publicado()) && wasDraft) {
             e.setFechaPublicacion(LocalDateTime.now(Constants.ZONA_CR));
         }
-        return ResponseEntity.ok(ResponseDTO.success("Actualizado", repo.save(e)));
+        try {
+            return ResponseEntity.ok(ResponseDTO.success("Actualizado", repo.save(e)));
+        } catch (DataIntegrityViolationException dup) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error("El slug ya está en uso por otra entrada"));
+        }
     }
 
     private boolean tituloInvalido(BlogEntradaDatos datos) {
@@ -111,14 +123,25 @@ public class BlogController {
         return textModerationService.moderar(datos.titulo(), datos.resumen(), datos.contenido()).safe();
     }
 
-    private void copiarTexto(BlogEntrada e, BlogEntradaDatos datos) {
+    /** Slug pedido ya sanitizado y limitado; null si no se pidió, "" si lo pedido no dejó nada válido. */
+    private String slugSolicitado(BlogEntradaDatos datos) {
+        if (datos.slug() == null || datos.slug().isBlank()) return null;
+        String limpio = limitar(sanitizer.cleanSlug(datos.slug()));
+        return limpio.isBlank() ? "" : limpio;
+    }
+
+    private ResponseEntity<ResponseDTO> slugInvalido() {
+        return ResponseEntity.badRequest().body(ResponseDTO.error("El slug no es válido"));
+    }
+
+    private void copiarTexto(BlogEntrada e, BlogEntradaDatos datos, String slugPedido) {
         e.setTitulo(datos.titulo() == null ? null : sanitizer.cleanWithLimit(datos.titulo(), 200));
         e.setResumen(datos.resumen() == null ? null : sanitizer.cleanWithLimit(datos.resumen(), 400));
         e.setContenido(datos.contenido() == null ? null : sanitizer.cleanRichText(datos.contenido()));
         String img = datos.imagenUrl() == null || urlPermitida == null ? datos.imagenUrl()
             : urlPermitida.validar(datos.imagenUrl(), e.getImagenUrl());
         e.setImagenUrl(img == null ? null : sanitizer.cleanWithLimit(img, 500));
-        if (datos.slug() != null && !datos.slug().isBlank()) e.setSlug(limitar(sanitizer.cleanSlug(datos.slug())));
+        if (slugPedido != null) e.setSlug(slugPedido);
     }
 
     private String slugLibre(String base) {
