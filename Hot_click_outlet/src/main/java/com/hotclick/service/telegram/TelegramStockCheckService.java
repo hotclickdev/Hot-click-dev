@@ -42,13 +42,14 @@ public class TelegramStockCheckService {
             return;
         }
 
+        long offset = (long) pagina * PAGINA;
         List<Map<String, Object>> filas = jdbc.queryForList("""
             SELECT id_producto, nombre_producto, stock_actual, sku
             FROM hot_click_producto_tb
             WHERE fk_id_empresa = ? AND fk_id_estado = 1
             ORDER BY nombre_producto ASC, id_producto ASC
             LIMIT ? OFFSET ?
-            """, empresaId, PAGINA + 1, pagina * PAGINA);
+            """, empresaId, PAGINA + 1, offset);
 
         if (filas.isEmpty() && pagina > 0) {
             mostrarListaModificar(v, 0);
@@ -117,6 +118,22 @@ public class TelegramStockCheckService {
     }
 
     public void procesarAjusteCantidad(TelegramVinculacion v, String texto) {
+        Long productoId = productoDelContexto(v.getContexto());
+        if (productoId == null) {
+            v.setContexto(null);
+            vinculacionRepository.save(v);
+            bot.enviarMensaje(v.getChatId(), "No se pudo aplicar el ajuste.", TelegramTeclado.soloMenu());
+            return;
+        }
+        Long empresaId = empresaContext.empresaValidada(v);
+        if (empresaId == null) return;
+        if (!puedeAjustarStock(v, empresaId)) {
+            v.setContexto(null);
+            vinculacionRepository.save(v);
+            bot.enviarMensaje(v.getChatId(), "No se pudo aplicar el ajuste.", TelegramTeclado.soloMenu());
+            return;
+        }
+
         String limpio = texto == null ? "" : texto.trim();
         long valor;
         try {
@@ -138,20 +155,10 @@ public class TelegramStockCheckService {
         }
         int cantidad = (int) valor;
 
-        Long productoId = productoDelContexto(v.getContexto());
-        if (productoId == null) {
-            v.setContexto(null);
-            vinculacionRepository.save(v);
-            bot.enviarMensaje(v.getChatId(), "No se pudo aplicar el ajuste.", TelegramTeclado.soloMenu());
-            return;
-        }
-        Long empresaId = empresaContext.empresaValidada(v);
-        if (empresaId == null) return;
-
         List<Map<String, Object>> filas = jdbc.queryForList(
             "SELECT nombre_producto, fk_id_estado FROM hot_click_producto_tb WHERE id_producto = ? AND fk_id_empresa = ?",
             productoId, empresaId);
-        if (filas.isEmpty() || !puedeAjustarStock(v, empresaId)) {
+        if (filas.isEmpty()) {
             v.setContexto(null);
             vinculacionRepository.save(v);
             bot.enviarMensaje(v.getChatId(), "No se pudo aplicar el ajuste.", TelegramTeclado.soloMenu());

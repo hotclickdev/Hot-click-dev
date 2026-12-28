@@ -9,6 +9,8 @@ import com.hotclick.service.StockService;
 import com.hotclick.service.TelegramClienteBotService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -19,6 +21,7 @@ import org.mockito.quality.Strictness;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -131,7 +134,7 @@ class TelegramStockCheckServiceTest {
 
         service.mostrarListaModificar(vinculo(null), -1);
 
-        verify(jdbc, times(1)).queryForList(anyString(), eq(EMPRESA), eq(9), eq(0));
+        verify(jdbc, times(1)).queryForList(anyString(), eq(EMPRESA), eq(9), eq(0L));
         mensajeContiene("✏️ *Modificar unidades*");
     }
 
@@ -142,23 +145,37 @@ class TelegramStockCheckServiceTest {
 
         service.mostrarListaModificar(vinculo(null), 3);
 
-        verify(jdbc, times(1)).queryForList(anyString(), eq(EMPRESA), eq(9), eq(24));
-        verify(jdbc, times(1)).queryForList(anyString(), eq(EMPRESA), eq(9), eq(0));
+        verify(jdbc, times(1)).queryForList(anyString(), eq(EMPRESA), eq(9), eq(24L));
+        verify(jdbc, times(1)).queryForList(anyString(), eq(EMPRESA), eq(9), eq(0L));
         mensajeContiene("No tenés productos activos para modificar.");
     }
 
-    @Test
-    void contextoDanadoNoLanzaError() {
-        for (String danado : new String[]{"AJUSTE:abc", "AJUSTE:", null}) {
-            TelegramVinculacion v = vinculo(danado);
-            service.procesarAjusteCantidad(v, "5");
+    @ParameterizedTest
+    @MethodSource("contextosDanados")
+    void contextoDanadoNoLanzaError(String danado) {
+        TelegramVinculacion v = vinculo(danado);
+        service.procesarAjusteCantidad(v, "5");
 
-            assertThat(v.getContexto()).isNull();
-            verify(vinculacionRepository, atLeastOnce()).save(v);
-            verifyNoInteractions(stockService);
-            mensajeContiene("No se pudo aplicar el ajuste.");
-        }
-        verifyNoInteractions(jdbc);
+        assertThat(v.getContexto()).isNull();
+        verify(vinculacionRepository, times(1)).save(v);
+        verifyNoInteractions(stockService, jdbc);
+        mensajeContiene("No se pudo aplicar el ajuste.");
+    }
+
+    static Stream<String> contextosDanados() {
+        return Stream.of("AJUSTE:abc", "AJUSTE:", null);
+    }
+
+    @Test
+    void paginaGrandeNoDesbordaElOffset() {
+        permitir("PROPIETARIO");
+        when(jdbc.queryForList(anyString(), any(Object[].class))).thenReturn(List.of());
+
+        service.mostrarListaModificar(vinculo(null), 300_000_000);
+
+        verify(jdbc, times(1)).queryForList(anyString(), eq(EMPRESA), eq(9), eq(2_400_000_000L));
+        verify(jdbc, times(1)).queryForList(anyString(), eq(EMPRESA), eq(9), eq(0L));
+        mensajeContiene("No tenés productos activos para modificar.");
     }
 
     @Test
@@ -188,6 +205,7 @@ class TelegramStockCheckServiceTest {
 
     @Test
     void decimalesSiguePidiendoNumero() {
+        permitir("PROPIETARIO");
         TelegramVinculacion v = vinculo(TelegramStockCheckService.CTX_AJUSTE + "5");
         service.procesarAjusteCantidad(v, "1.5");
 
@@ -198,6 +216,7 @@ class TelegramStockCheckServiceTest {
 
     @Test
     void negativoSigueFueraDeRango() {
+        permitir("PROPIETARIO");
         TelegramVinculacion v = vinculo(TelegramStockCheckService.CTX_AJUSTE + "5");
         service.procesarAjusteCantidad(v, "-5");
 
@@ -209,10 +228,21 @@ class TelegramStockCheckServiceTest {
     void sinPermisoNoMuestraLaLista() {
         permitir("CAJERO");
 
+        service.mostrarListaModificar(vinculo(null), 0);
+
+        verifyNoInteractions(jdbc, stockService);
+        mensajeContiene("Solo el propietario o un administrador del negocio");
+    }
+
+    @Test
+    void sinPermisoNoIniciaElAjuste() {
+        permitir("CAJERO");
+
         TelegramVinculacion v = vinculo(null);
         service.iniciarAjuste(v, "5");
 
         verifyNoInteractions(jdbc, stockService);
+        assertThat(v.getContexto()).isNull();
         mensajeContiene("Solo el propietario o un administrador del negocio");
     }
 
