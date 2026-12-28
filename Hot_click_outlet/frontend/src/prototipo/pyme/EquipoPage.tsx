@@ -282,7 +282,7 @@ function FilaMiembro({ miembro, onPedirQuitar, onRolCambiado }: FilaMiembroProps
         <p className="text-xs text-hc-muted md:text-[13px]">{textoRol(miembro.rolEnEmpresa).label}</p>
       </div>
       <span
-        className="shrink-0 rounded-md px-2.5 py-1 text-[10px] font-semibold md:text-xs"
+        className="shrink-0 rounded-md px-2.5 py-1 text-xs font-semibold"
         style={{
           background: activo ? 'var(--hc-success-bg)' : 'var(--hc-surface-2)',
           color: activo ? 'var(--hc-success-text)' : 'var(--hc-muted)',
