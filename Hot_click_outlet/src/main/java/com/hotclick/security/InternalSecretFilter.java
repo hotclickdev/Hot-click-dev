@@ -1,5 +1,7 @@
 package com.hotclick.security;
 
+import com.hotclick.utils.IpEnmascarada;
+
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -62,7 +64,7 @@ public class InternalSecretFilter extends OncePerRequestFilter {
             if (provided == null || !internalSecret.equals(provided)) {
                 String ip = request.getHeader("X-Forwarded-For");
                 if (ip == null) ip = request.getRemoteAddr();
-                log.warn("[INTERNAL] Acceso denegado a {} desde ip={}", key, ip);
+                log.warn("[INTERNAL] Acceso denegado a {} desde ip={}", key, IpEnmascarada.enmascararEnTexto(ip));
                 reject(response, "Acceso no autorizado");
                 return;
             }
