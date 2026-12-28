@@ -187,7 +187,10 @@ class StockVentaYReservaConcurrenteTest extends BaseIntegrationTest {
         List<Object> r = HilosEnParalelo.correr(List.<Callable<?>>of(venta(id), reserva(id)));
 
         assertThat(HilosEnParalelo.exitos(r)).as("resultados %s", r).isEqualTo(1);
-        assertThat(HilosEnParalelo.de(r, StockInsuficienteException.class)).as("resultados %s", r).isEqualTo(1);
+        // El que pierde ve «sin stock» o, si la venta ganó antes, el producto ya marcado como no disponible.
+        assertThat(r.stream().filter(x -> x instanceof StockInsuficienteException
+                || (x instanceof IllegalStateException e && e.getMessage().startsWith("Producto no disponible"))).count())
+            .as("resultados %s", r).isEqualTo(1);
         assertThat(leer(id).getStockDisponible()).isZero();
     }
 
