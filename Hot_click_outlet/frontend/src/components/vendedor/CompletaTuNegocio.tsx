@@ -7,13 +7,56 @@ import useTenantStore from '@/store/tenantStore'
 import type { Id } from '@/types/api'
 import { activarNegocio, decidirPanelSinNegocio, negociosDe, type NegocioMembresia } from './negociosMembresia'
 
-type Estado = { fase: 'cargando' } | { fase: 'sin-negocio' } | { fase: 'elegir'; negocios: NegocioMembresia[] }
+export type Estado =
+  | { fase: 'cargando' }
+  | { fase: 'error' }
+  | { fase: 'sin-negocio' }
+  | { fase: 'elegir'; negocios: NegocioMembresia[] }
+
+/**
+ * Solo una respuesta exitosa del servidor decide la fase: un fallo de red nunca dice «sin negocio»
+ * (eso empujaría a quien ya tiene uno a registrar otro repetido).
+ */
+export async function decidirFaseMembresias(consultar: () => Promise<{ data: unknown }>): Promise<Estado> {
+  try {
+    const { data } = await consultar()
+    const negocios = negociosDe(data)
+    return decidirPanelSinNegocio(negocios) === 'sin-negocio' ? { fase: 'sin-negocio' } : { fase: 'elegir', negocios }
+  } catch {
+    return { fase: 'error' }
+  }
+}
+
+type DepsBusqueda = {
+  consultar: () => Promise<{ data: unknown }>
+  vivo: () => boolean
+  alFase: (estado: Estado) => void
+  alAuto: (id: Id) => void
+}
+
+/** Guarda de la consulta: un toque doble no lanza dos peticiones y una respuesta tardía (pantalla cerrada) se descarta. */
+export function crearBusquedaNegocios(deps: DepsBusqueda) {
+  let enCurso = false
+  return function buscar() {
+    if (enCurso) return
+    enCurso = true
+    deps.alFase({ fase: 'cargando' })
+    void decidirFaseMembresias(deps.consultar).then((siguiente) => {
+      enCurso = false
+      if (!deps.vivo()) return
+      deps.alFase(siguiente)
+      if (siguiente.fase === 'elegir' && siguiente.negocios.length === 1) deps.alAuto(siguiente.negocios[0].id)
+    })
+  }
+}
 
 /**
  * Panel de vendedor cuando el token no trae negocio activo.
  * - Con membresías (QA5 área 2 fila 27): selector que activa el negocio con /auth/cambiar-negocio; nunca empuja a
  *   crear un negocio duplicado. Con una sola membresía la activa sola (sesiones viejas emitidas sin empresa).
  * - Sin membresías (registro a medias): único CTA a /registrar-negocio.
+ * - Si /auth/mis-negocios falla (red caída): aviso con reintento; «sin negocio» solo si el servidor respondió
+ *   bien con una lista vacía.
  * Diseño derivado de este mismo frame «Completá tu negocio» (Figma TmxYFj2nauu10WZnZ0t6yt, página 4:2): título Sora,
  * texto Public Sans, tarjetas n200 radio 14, CTA rojo radio 12.
  */
@@ -24,6 +67,7 @@ export default function CompletaTuNegocio() {
   const [activando, setActivando] = useState<Id | null>(null)
   const [error, setError] = useState('')
   const autoIntentado = useRef(false)
+  const vivo = useRef(true)
 
   async function activar(id: Id) {
     setActivando(id); setError('')
@@ -39,21 +83,21 @@ export default function CompletaTuNegocio() {
     }
   }
 
+  const buscar = crearBusquedaNegocios({
+    consultar: () => authService.misNegocios(),
+    vivo: () => vivo.current,
+    alFase: setEstado,
+    alAuto: (id) => {
+      if (autoIntentado.current) return
+      autoIntentado.current = true
+      void activar(id)
+    },
+  })
+
   useEffect(() => {
-    let vivo = true
-    authService.misNegocios()
-      .then(({ data }) => {
-        if (!vivo) return
-        const negocios = negociosDe(data)
-        const decision = decidirPanelSinNegocio(negocios)
-        setEstado(decision === 'sin-negocio' ? { fase: 'sin-negocio' } : { fase: 'elegir', negocios })
-        if (decision === 'auto' && !autoIntentado.current) {
-          autoIntentado.current = true
-          void activar(negocios[0].id)
-        }
-      })
-      .catch(() => { if (vivo) setEstado({ fase: 'sin-negocio' }) })
-    return () => { vivo = false }
+    vivo.current = true
+    buscar()
+    return () => { vivo.current = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -63,6 +107,10 @@ export default function CompletaTuNegocio() {
         <p role="status" className="text-[14px] leading-5 text-hc-n-600">{t('completaNegocio.cargando')}</p>
       </main>
     )
+  }
+
+  if (estado.fase === 'error') {
+    return <FaseError alReintentar={buscar} />
   }
 
   if (estado.fase === 'elegir') {
@@ -119,7 +167,36 @@ export default function CompletaTuNegocio() {
         >
           {t('completaNegocio.cta')}
         </Link>
-        <Link to="/" className="py-2 text-[14px] font-medium text-hc-n-600 underline underline-offset-2">
+        <Link
+          to="/"
+          className="flex min-h-[44px] items-center justify-center py-2 text-[14px] font-medium text-hc-n-600 underline underline-offset-2"
+        >
+          {t('completaNegocio.volver')}
+        </Link>
+      </section>
+    </main>
+  )
+}
+
+/** Fallo al consultar: aviso con reintento; sin botón de registrar negocio. */
+export function FaseError({ alReintentar }: { alReintentar: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <main className="flex min-h-dvh items-center justify-center bg-hc-n-0 px-5">
+      <section aria-labelledby="error-negocio-titulo" className="mx-auto flex w-full max-w-[430px] flex-col items-center gap-[10px] text-center">
+        <h1 id="error-negocio-titulo" className="sr-only">{t('completaNegocio.titulo')}</h1>
+        <p role="alert" className="text-[14px] leading-5 text-hc-red-600">{t('common.error')}</p>
+        <button
+          type="button"
+          onClick={alReintentar}
+          className="mt-4 flex w-full items-center justify-center gap-2 rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-3 py-[12px] text-[14px] font-semibold leading-5 text-hc-n-0"
+        >
+          {t('common.retry')}
+        </button>
+        <Link
+          to="/"
+          className="flex min-h-[44px] items-center justify-center py-2 text-[14px] font-medium text-hc-n-600 underline underline-offset-2"
+        >
           {t('completaNegocio.volver')}
         </Link>
       </section>
