@@ -7,8 +7,11 @@ const fuente = readFileSync(join(SRC, 'components/ui/SearchPanel.tsx'), 'utf8')
 // El foco al abrir y el Escape viven en useSearchPanel (otra rama los edita): solo se verifica que se conserven.
 const panelHook = readFileSync(join(SRC, 'components/ui/searchPanel/useSearchPanel.ts'), 'utf8')
 
-const linea = (marca: string) => fuente.split('\n').find((l) => l.includes(marca)) ?? ''
-const clasesEn = (marca: string) => linea(marca).match(/className="([^"]+)"/)?.[1] ?? ''
+// Bloques completos de elemento (soporta JSX multilínea), como en buscadorAria.wiring.test.ts.
+const bloquesBoton = fuente.match(/<button\b[\s\S]*?<\/button>/g) ?? []
+const bloquesInput = fuente.match(/<input\b[\s\S]*?\/>/g) ?? []
+const clasesEn = (marca: string) =>
+  [...bloquesBoton, ...bloquesInput].find((b) => b.includes(marca))?.match(/className="([^"]+)"/)?.[1] ?? ''
 
 describe('buscador táctil: botones de 44 px y campo sin acercar la pantalla en iPhone', () => {
   it('el botón de volver mide 44x44 px (icono 22 px + padding 11 px) con margen negativo que no agranda la barra', () => {
