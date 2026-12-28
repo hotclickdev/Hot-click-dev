@@ -15,9 +15,11 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Log de eventos y export CSV del Security Center.
@@ -28,9 +30,15 @@ class SecurityEventsHandler {
 
     @Autowired private SecurityAuditLogRepository auditRepo;
 
+    private static final int EXPORT_TAMANO_PAGINA = 1_000;
+    private static final int EXPORT_TOPE_FILAS = 50_000;
+    private static final Sort ORDEN_EXPORT =
+        Sort.by("timestamp").descending().and(Sort.by("id").descending());
+
     ResponseEntity<Map<String, Object>> getEvents(int page, int size, String type,
                                                    String severity, String period) {
-        size = Math.min(size, 100);
+        page = Math.max(page, 0);
+        size = Math.max(Math.min(size, 100), 1);
         LocalDateTime from = SecurityControllerHelpers.periodToDateTime(period);
         PageRequest pr = PageRequest.of(page, size, Sort.by("timestamp").descending());
 
@@ -57,7 +65,6 @@ class SecurityEventsHandler {
 
     void exportEventosCsv(String period, HttpServletResponse response) throws IOException {
         LocalDateTime from = SecurityControllerHelpers.periodToDateTime(period);
-        List<SecurityAuditLog> eventos = auditRepo.findByTimestampAfterOrderByTimestampDesc(from);
 
         response.setContentType("text/csv; charset=UTF-8");
         response.setHeader("Content-Disposition",
@@ -66,15 +73,43 @@ class SecurityEventsHandler {
 
         PrintWriter w = response.getWriter();
         w.println("timestamp,tipo,severidad,ip,email,endpoint,userAgent");
-        for (SecurityAuditLog e : eventos) {
-            w.printf("%s,%s,%s,%s,%s,%s,%s%n",
-                e.getTimestamp(),
-                SecurityControllerHelpers.csv(e.getEventType()),
-                SecurityControllerHelpers.csv(e.getSeverity()),
-                SecurityControllerHelpers.csv(e.getIpAddress()),
-                SecurityControllerHelpers.csv(e.getEmail()),
-                SecurityControllerHelpers.csv(e.getEndpoint()),
-                SecurityControllerHelpers.csv(e.getUserAgent()));
+
+        // Lectura por páginas: escribe cada página antes de pedir la siguiente.
+        // Si entran eventos nuevos durante la descarga se corren al frente y
+        // desplazan filas ya leídas a la página siguiente; se omiten los id ya
+        // escritos en la página anterior para no repetir filas.
+        int escritas = 0;
+        boolean topeAlcanzado = false;
+        Set<Long> idsAnteriores = new HashSet<>();
+
+        for (int pagina = 0; ; pagina++) {
+            Page<SecurityAuditLog> actual = auditRepo.findByTimestampAfterOrderByTimestampDesc(from,
+                PageRequest.of(pagina, EXPORT_TAMANO_PAGINA, ORDEN_EXPORT));
+            List<SecurityAuditLog> eventos = actual.getContent();
+            if (eventos.isEmpty()) break;
+
+            Set<Long> idsEscritos = new HashSet<>();
+            for (SecurityAuditLog e : eventos) {
+                if (idsAnteriores.contains(e.getId())) continue;
+                if (escritas >= EXPORT_TOPE_FILAS) { topeAlcanzado = true; break; }
+                w.printf("%s,%s,%s,%s,%s,%s,%s%n",
+                    e.getTimestamp(),
+                    SecurityControllerHelpers.csv(e.getEventType()),
+                    SecurityControllerHelpers.csv(e.getSeverity()),
+                    SecurityControllerHelpers.csv(e.getIpAddress()),
+                    SecurityControllerHelpers.csv(e.getEmail()),
+                    SecurityControllerHelpers.csv(e.getEndpoint()),
+                    SecurityControllerHelpers.csv(e.getUserAgent()));
+                escritas++;
+                idsEscritos.add(e.getId());
+            }
+            idsAnteriores = idsEscritos;
+            if (topeAlcanzado || eventos.size() < EXPORT_TAMANO_PAGINA) break;
+        }
+
+        if (topeAlcanzado) {
+            w.println("AVISO: se alcanzo el tope de " + EXPORT_TOPE_FILAS
+                + " filas por descarga; exporta un periodo mas corto para ver el resto.");
         }
         w.flush();
     }
