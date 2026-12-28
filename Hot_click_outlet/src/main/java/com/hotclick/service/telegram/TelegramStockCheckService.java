@@ -119,55 +119,46 @@ public class TelegramStockCheckService {
 
     public void procesarAjusteCantidad(TelegramVinculacion v, String texto) {
         Long productoId = productoDelContexto(v.getContexto());
-        if (productoId == null) {
-            v.setContexto(null);
-            vinculacionRepository.save(v);
-            bot.enviarMensaje(v.getChatId(), "No se pudo aplicar el ajuste.", TelegramTeclado.soloMenu());
-            return;
-        }
-        Long empresaId = empresaContext.empresaValidada(v);
-        if (empresaId == null) return;
-        if (!puedeAjustarStock(v, empresaId)) {
-            v.setContexto(null);
-            vinculacionRepository.save(v);
-            bot.enviarMensaje(v.getChatId(), "No se pudo aplicar el ajuste.", TelegramTeclado.soloMenu());
-            return;
-        }
+        Long empresaId = productoId == null ? null : empresaContext.empresaValidada(v);
+        if (productoId != null && empresaId == null) return;
+        boolean permitido = productoId != null && puedeAjustarStock(v, empresaId);
 
-        String limpio = texto == null ? "" : texto.trim();
-        long valor;
-        try {
-            valor = Integer.parseInt(limpio);
-        } catch (NumberFormatException e) {
-            Long conMiles = cantidadConMiles(limpio);
-            if (conMiles == null) {
-                bot.enviarMensaje(v.getChatId(),
-                    "Esperaba un número (ej: 4). Escribilo de nuevo o /cancelar para salir.",
+        int cantidad = 0;
+        if (permitido) {
+            String limpio = texto == null ? "" : texto.trim();
+            long valor;
+            try {
+                valor = Integer.parseInt(limpio);
+            } catch (NumberFormatException e) {
+                Long conMiles = cantidadConMiles(limpio);
+                if (conMiles == null) {
+                    bot.enviarMensaje(v.getChatId(),
+                        "Esperaba un número (ej: 4). Escribilo de nuevo o /cancelar para salir.",
+                        TelegramTeclado.cancelarYMenu("chk:x"));
+                    return;
+                }
+                valor = conMiles;
+            }
+            if (valor < 0 || valor > 1_000_000) {
+                bot.enviarMensaje(v.getChatId(), "La cantidad debe estar entre 0 y 1 000 000.",
                     TelegramTeclado.cancelarYMenu("chk:x"));
                 return;
             }
-            valor = conMiles;
+            cantidad = (int) valor;
         }
-        if (valor < 0 || valor > 1_000_000) {
-            bot.enviarMensaje(v.getChatId(), "La cantidad debe estar entre 0 y 1 000 000.",
-                TelegramTeclado.cancelarYMenu("chk:x"));
-            return;
-        }
-        int cantidad = (int) valor;
 
-        List<Map<String, Object>> filas = jdbc.queryForList(
-            "SELECT nombre_producto, fk_id_estado FROM hot_click_producto_tb WHERE id_producto = ? AND fk_id_empresa = ?",
-            productoId, empresaId);
-        if (filas.isEmpty()) {
+        List<Map<String, Object>> filas = permitido
+            ? jdbc.queryForList(
+                "SELECT nombre_producto, fk_id_estado FROM hot_click_producto_tb WHERE id_producto = ? AND fk_id_empresa = ?",
+                productoId, empresaId)
+            : List.of();
+        boolean activo = !filas.isEmpty() && estadoActivo(filas.get(0));
+        if (!permitido || !activo) {
             v.setContexto(null);
             vinculacionRepository.save(v);
-            bot.enviarMensaje(v.getChatId(), "No se pudo aplicar el ajuste.", TelegramTeclado.soloMenu());
-            return;
-        }
-        if (!estadoActivo(filas.get(0))) {
-            v.setContexto(null);
-            vinculacionRepository.save(v);
-            bot.enviarMensaje(v.getChatId(), "Ese producto ya no está activo.", TelegramTeclado.soloMenu());
+            bot.enviarMensaje(v.getChatId(),
+                !permitido || filas.isEmpty() ? "No se pudo aplicar el ajuste." : "Ese producto ya no está activo.",
+                TelegramTeclado.soloMenu());
             return;
         }
 
