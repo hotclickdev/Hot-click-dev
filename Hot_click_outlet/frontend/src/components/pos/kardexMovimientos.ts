@@ -13,7 +13,7 @@ const NOMBRES_TIPO: Record<string, string> = {
 /** Nombre legible del tipo de movimiento; un tipo desconocido se muestra como hoy (guiones por espacios). */
 export function nombreTipo(tipo?: string): string {
   if (!tipo) return '—'
-  return NOMBRES_TIPO[tipo] ?? tipo.replace(/_/g, ' ')
+  return NOMBRES_TIPO[tipo] ?? tipo.replaceAll('_', ' ')
 }
 
 /** Diferencia de unidades con signo; si falta un número de stock muestra «—» en lugar de NaN. */
