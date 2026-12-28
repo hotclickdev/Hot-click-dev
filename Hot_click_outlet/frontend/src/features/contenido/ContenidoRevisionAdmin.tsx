@@ -35,7 +35,7 @@ export default function ContenidoRevisionAdmin() {
     setFocoPendiente(undefined)
   }, [focoPendiente])
 
-  if (isLoading) return <p role="status" className="text-sm text-hc-muted">{t('contenido.cargando')}</p>
+  if (isLoading) return <output className="text-sm text-hc-muted">{t('contenido.cargando')}</output>
 
   const reintento = (
     <button type="button" className={BTN_CONTORNO} onClick={() => void refetch()}>
@@ -74,7 +74,7 @@ export default function ContenidoRevisionAdmin() {
                   else titulos.current.delete(it.contenido.id)
                 }}
                 // Si la decisión era el último ítem cargado, el foco vuelve a la tarjeta anterior (la lista no se vacía).
-                siguienteId={i + 1 < items.length ? items[i + 1].contenido.id : (i > 0 ? items[i - 1].contenido.id : null)}
+                siguienteId={items[i + 1]?.contenido.id ?? items[i - 1]?.contenido.id ?? null}
                 alTerminar={setFocoPendiente}
               />
             ))}
