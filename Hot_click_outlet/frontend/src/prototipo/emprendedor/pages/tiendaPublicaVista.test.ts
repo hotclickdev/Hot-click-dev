@@ -27,7 +27,7 @@ describe('categoriasPublicadas', () => {
   it('armado con las categorías reales, sin vacías ni repetidas', () => {
     expect(categoriasPublicadas(publicados)).toEqual(['Tecnología', 'Ropa', 'Café'])
   })
-  it('una sola categoría o ninguna: la fila de filtros no se muestra', () => {
+  it('devuelve la categoría única tal cual, o vacía si no hay publicados', () => {
     expect(categoriasPublicadas([producto('Café', 'Café')])).toEqual(['Café'])
     expect(categoriasPublicadas([])).toEqual([])
     expect(categoriasPublicadas([producto('Café', '')])).toEqual([])
@@ -56,6 +56,10 @@ describe('filtrarProductos', () => {
     expect(filtrarProductos(publicados, { categoria: TODOS, busqueda: 'CAFE' }).map((p) => p.nombre)).toEqual(['Café molido'])
     expect(filtrarProductos(publicados, { categoria: 'Tecnología', busqueda: 'teclado' }).map((p) => p.nombre)).toEqual(['Teclado mecánico'])
     expect(filtrarProductos(publicados, { categoria: 'Tecnología', busqueda: 'cafe' })).toEqual([])
+  })
+  it('coincide con la categoría aunque el producto tenga espacios de más', () => {
+    const conEspacios = [producto('Camiseta de algodón', ' Ropa '), producto('Teclado mecánico', 'Tecnología')]
+    expect(filtrarProductos(conEspacios, { categoria: 'Ropa', busqueda: '' }).map((p) => p.nombre)).toEqual(['Camiseta de algodón'])
   })
   it('sin coincidencias devuelve vacío', () => {
     expect(filtrarProductos(publicados, { categoria: TODOS, busqueda: 'zzz' })).toEqual([])

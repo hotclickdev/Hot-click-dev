@@ -23,7 +23,7 @@ export type FiltroTienda = { categoria: string; busqueda: string }
 export function filtrarProductos(publicados: ProductoEmprendedor[], filtro: FiltroTienda): ProductoEmprendedor[] {
   const consulta = normalizarTexto(filtro.busqueda.trim())
   return publicados.filter((producto) => {
-    const enCategoria = filtro.categoria === TODOS || producto.categoria === filtro.categoria
+    const enCategoria = filtro.categoria === TODOS || producto.categoria.trim() === filtro.categoria
     const enBusqueda = !consulta || normalizarTexto(producto.nombre).includes(consulta)
     return enCategoria && enBusqueda
   })
