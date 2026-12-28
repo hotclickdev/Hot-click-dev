@@ -50,4 +50,39 @@ class FinanzasReporteCsvTest {
         assertThat(csv).contains("\"a;b\rc\"");
         assertThat(csv).contains("\"Ana, \"\"Pepe\"\"\"");
     }
+
+    @Test
+    void filenameConFechasInvalidasQuedaSanizado() throws Exception {
+        CompanyScope scope = mock(CompanyScope.class);
+        when(scope.getCurrentEmpresaIdOrOwn()).thenReturn(7L);
+        when(scope.isAdminIT()).thenReturn(true);
+        PedidoRepository repo = mock(PedidoRepository.class);
+        when(repo.reporteIvaDetalle(eq(7L), any(), any())).thenReturn(Collections.emptyList());
+
+        FinanzasReporteController c = new FinanzasReporteController();
+        ReflectionTestUtils.setField(c, "companyScope", scope);
+        ReflectionTestUtils.setField(c, "tenantService", mock(TenantService.class));
+        ReflectionTestUtils.setField(c, "pedidoRepository", repo);
+        ReflectionTestUtils.setField(c, "finanzasReporteService", mock(FinanzasReporteService.class));
+
+        // fechaInicio inyectada + fechaFin válida: conserva la fecha válida
+        MockHttpServletResponse resp1 = new MockHttpServletResponse();
+        c.reporteIva("x\"y", "2026-01-01", true, resp1);
+        String cd1 = resp1.getHeader("Content-Disposition");
+        assertThat(cd1).contains("reporte_contador_inicio_a_2026-01-01.csv");
+        assertThat(cd1.substring(cd1.indexOf("filename=") + 10, cd1.length() - 1))
+            .matches("[A-Za-z0-9._-]+");
+
+        // fechaFin vacía: usa el literal por defecto
+        MockHttpServletResponse resp2 = new MockHttpServletResponse();
+        c.reporteIva("x\"y", "", true, resp2);
+        assertThat(resp2.getHeader("Content-Disposition"))
+            .contains("reporte_contador_inicio_a_hoy.csv");
+
+        // ambas válidas: filename sin cambios
+        MockHttpServletResponse resp3 = new MockHttpServletResponse();
+        c.reporteIva("2025-12-01", "2026-01-01", true, resp3);
+        assertThat(resp3.getHeader("Content-Disposition"))
+            .contains("reporte_contador_2025-12-01_a_2026-01-01.csv");
+    }
 }

@@ -81,8 +81,12 @@ public class FinanzasReporteController {
     private void exportarCsv(Long empresaId, String desde, String hasta,
                              HttpServletResponse response) throws IOException {
 
-        String filename = "reporte_contador_" + (desde != null ? desde : "inicio") +
-                          "_a_" + (hasta != null ? hasta : "hoy") + ".csv";
+        // Solo fechas con formato AAAA-MM-DD van al filename (evita inyección en header)
+        String desdeSeguro = (desde != null && desde.matches("\\d{4}-\\d{2}-\\d{2}")) ? desde : null;
+        String hastaSeguro = (hasta != null && hasta.matches("\\d{4}-\\d{2}-\\d{2}")) ? hasta : null;
+
+        String filename = "reporte_contador_" + (desdeSeguro != null ? desdeSeguro : "inicio") +
+                          "_a_" + (hastaSeguro != null ? hastaSeguro : "hoy") + ".csv";
 
         response.setContentType("text/csv; charset=UTF-8");
         response.setCharacterEncoding("UTF-8");
