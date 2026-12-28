@@ -25,16 +25,20 @@ export default function TiendaRapidaPanel({ onCerrar }: { onCerrar: () => void }
   const creando = useRef(false)
 
   useEffect(() => {
+    let activo = true
     consolaService.rapidas()
       .then((respuesta) => {
+        if (!activo) return
         setFalloAbiertas(false)
         setAbiertas(filasDe(respuesta.data))
       })
       .catch((err: unknown) => {
-        console.error(err)
+        console.error(mensajeLog(err))
+        if (!activo) return
         setAbiertas([])
         setFalloAbiertas(true)
       })
+    return () => { activo = false }
   }, [creada, recarga])
 
   function irA(destino: number) {
@@ -62,7 +66,7 @@ export default function TiendaRapidaPanel({ onCerrar }: { onCerrar: () => void }
       })
       setPaso(4)
     } catch (err) {
-      console.error(err)
+      console.error(mensajeLog(err))
       setAviso(mensajeDe(err, 'No se pudo crear la tienda.'))
     } finally {
       creando.current = false
@@ -306,7 +310,7 @@ function FilaAbierta({ fila }: { fila: Fila }) {
       setPidiendo(false)
       setMotivo('')
     } catch (err) {
-      console.error(err)
+      console.error(mensajeLog(err))
       setAviso(mensajeDe(err, 'No se pudo cambiar el enlace.'))
     } finally {
       setOcupado(false)
@@ -395,6 +399,11 @@ function mensajeDe(err: unknown, fallo: string): string {
   if (!err || typeof err !== 'object' || !('response' in err)) return fallo
   const data = (err as { response?: { data?: { message?: unknown } } }).response?.data
   return typeof data?.message === 'string' && data.message.trim() ? data.message : fallo
+}
+
+/** La consola nunca ve el objeto de error: solo su mensaje (puede traer persona, teléfono o token). */
+export function mensajeLog(err: unknown): string {
+  return err instanceof Error ? err.message : 'error'
 }
 
 export const CLAVE_ERROR = 'common.error'

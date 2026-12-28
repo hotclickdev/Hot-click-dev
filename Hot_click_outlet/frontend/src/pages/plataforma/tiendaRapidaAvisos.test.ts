@@ -1,30 +1,36 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import '@/i18n'
 import i18n from '@/i18n'
-
-const store = new Map<string, string>()
-vi.stubGlobal('localStorage', {
-  getItem: (k: string) => store.get(k) ?? null,
-  setItem: (k: string, v: string) => { store.set(k, v) },
-  removeItem: (k: string) => { store.delete(k) },
-  clear: () => { store.clear() },
-  key: () => null,
-  length: 0,
-})
+import esJson from '@/i18n/locales/es.json'
+import enJson from '@/i18n/locales/en.json'
+import ptJson from '@/i18n/locales/pt.json'
 
 const panel = await import('./TiendaRapidaPanel')
 const { Abiertas, avisoDeCopia, CAMPO_TEL, CLASE_ACCION_FILA, CLASE_FOCO, CLASE_TEXTO_CAMPO, clasePlazo, estadoAbiertas, iniciaCreacion, pasoNuevo, presionadoPlazo } = panel
 
 const claves = [panel.CLAVE_ERROR, panel.CLAVE_REINTENTO, panel.CLAVES_COPIA.ok, panel.CLAVES_COPIA.fallo]
 
+/** Lee la clave por su ruta ('tienda.enlaceCopiado') directo del JSON: sin fallback es que oculte claves faltantes. */
+function textoDe(locale: unknown, clave: string): string | undefined {
+  let nodo: unknown = locale
+  for (const parte of clave.split('.')) {
+    if (!nodo || typeof nodo !== 'object') return undefined
+    nodo = (nodo as Record<string, unknown>)[parte]
+  }
+  return typeof nodo === 'string' && nodo.trim() ? nodo : undefined
+}
+
 describe('avisos de tiendas rápidas', () => {
   it('las claves del aviso de carga y de copiar existen en es, en y pt', () => {
-    for (const lng of ['es', 'en', 'pt'] as const) {
+    for (const locale of [esJson, enJson, ptJson] as const) {
       for (const clave of claves) {
-        expect(i18n.t(clave, { lng })).not.toBe(clave)
+        expect(textoDe(locale, clave)).toBeTruthy()
       }
+    }
+    for (const clave of claves) {
+      expect(i18n.t(clave)).not.toBe(clave)
     }
   })
 
@@ -83,8 +89,16 @@ describe('avisos de tiendas rápidas', () => {
     expect(iniciaCreacion(creando)).toBe(true)
   })
 
-  it('ni el enlace ni el token van a la consola', () => {
-    expect(typeof panel.default).toBe('function')
-    expect(panel.CLAVES_COPIA.ok).not.toContain('token')
+  it('ni el enlace ni el token ni los datos del cliente van a la consola', () => {
+    const err = Object.assign(new Error('fallo de red'), {
+      config: { data: { persona: 'Ana Pérez', telefono: '88887777', token: 'tok-secreto' } },
+      response: { data: { token: 'tok-abc' } },
+    })
+    const visto = panel.mensajeLog(err)
+    expect(visto).toBe('fallo de red')
+    expect(visto).not.toContain('Ana')
+    expect(visto).not.toContain('88887777')
+    expect(visto).not.toContain('tok')
+    expect(panel.mensajeLog('texto raro')).toBe('error')
   })
 })
