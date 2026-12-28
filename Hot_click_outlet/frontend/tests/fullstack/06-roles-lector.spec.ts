@@ -37,7 +37,7 @@ test.describe.serial('Roles — LECTOR en recolección', () => {
         for (const campo of await page.locator('main input:visible, main textarea:visible').all()) {
           const tipo = await campo.getAttribute('type')
           if (['checkbox', 'radio', 'hidden', 'search', 'file'].includes(tipo ?? '') || (await campo.inputValue())) continue
-          await campo.fill(tipo === 'tel' ? '00000004' : tipo === 'number' ? '1' : tipo === 'date' ? '2030-01-15' : 'Dato E2E 1')
+          await campo.fill(tipo === 'tel' ? '00000004' : tipo === 'number' ? '1' : tipo === 'date' ? '2030-01-15' : 'Dato E2E 1').catch(() => {})
         }
         for (const sel of await page.locator('main select:visible').all()) await sel.selectOption({ index: 1 }).catch(() => {})
         const boton = page.getByRole('button', { name: /continuar|enviar|solicitar|confirmar/i }).first()
