@@ -272,15 +272,16 @@ export default function MisSolicitudesVista() {
   const garantias = qGarantias.data ?? []
   const detalle = solicitudPorId(solicitudes, idSolicitud)
   // QA: un fallo de red nunca termina en «Sin solicitudes» ni en «No encontramos esa solicitud».
+  // v5: al reintentar tras un error, isLoading queda en false; sin datos guardados y refetch en curso, también es carga.
   const decision = vistaMisSolicitudes({
     tab,
     idSolicitud,
     hayDetalle: detalle != null,
-    cargandoBusquedas: qBusquedas.isLoading,
+    cargandoBusquedas: qBusquedas.isLoading || (qBusquedas.isError && qBusquedas.isFetching && qBusquedas.data === undefined),
     errorBusquedas: qBusquedas.isError,
     datosBusquedas: qBusquedas.data !== undefined,
     sinBusquedas: solicitudes.length === 0,
-    cargandoGarantias: qGarantias.isLoading,
+    cargandoGarantias: qGarantias.isLoading || (qGarantias.isError && qGarantias.isFetching && qGarantias.data === undefined),
     errorGarantias: qGarantias.isError,
     datosGarantias: qGarantias.data !== undefined,
     sinGarantias: garantias.length === 0,
@@ -311,7 +312,8 @@ export default function MisSolicitudesVista() {
     }
   })()
 
-  const enDetalle = Boolean(idSolicitud && detalle)
+  // Con la pestaña de garantías activa el cuerpo nunca es el detalle, aunque la URL traiga ?solicitud=.
+  const enDetalle = tab !== 'garantias' && Boolean(idSolicitud && detalle)
   return (
     <MainLayout
       variante="interna"

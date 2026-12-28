@@ -35,7 +35,8 @@ const CARGANDO: DecisionMisSolicitudes = { vista: 'cargando', fallos: [] }
  * La pestaña de garantías depende solo de garantías; la de búsquedas y el detalle, de búsquedas. Un fallo
  * de red nunca termina en «Sin solicitudes» ni en «No encontramos esa solicitud»: con datos guardados se
  * siguen mostrando y sin datos, un aviso para reintentar solo lo que falló. El estado vacío general exige
- * que las dos consultas hayan respondido bien y sin datos.
+ * que las dos consultas hayan respondido bien y sin datos; si búsquedas respondió vacía pero garantías
+ * falló sin datos, tampoco se pinta una lista que parecería vacía.
  */
 export function vistaMisSolicitudes(e: EstadoCargaMisSolicitudes): DecisionMisSolicitudes {
   if (e.tab === 'garantias') {
@@ -55,5 +56,6 @@ export function vistaMisSolicitudes(e: EstadoCargaMisSolicitudes): DecisionMisSo
     return { vista: 'error', fallos }
   }
   if (!e.errorBusquedas && !e.errorGarantias && e.sinBusquedas && e.sinGarantias) return { vista: 'vacio', fallos: [] }
+  if (!e.errorBusquedas && e.sinBusquedas && e.errorGarantias && !e.datosGarantias) return { vista: 'error', fallos: ['garantias'] }
   return { vista: 'lista', fallos: [] }
 }
