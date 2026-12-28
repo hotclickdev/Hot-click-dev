@@ -87,7 +87,12 @@ describe('Reproductor: volver a la portada al cambiar de historia (wiring)', () 
 
   it('portada rota: miniatura → producto → fondo gris, y arranca de nuevo al cambiar de video', () => {
     expect(s).toContain('portadaAMostrar(video, portada, fallos)')
-    expect(s).toContain('onError={() => setFallos(fallos + 1)}')
+    expect(s).toContain('onError={() => setFallos((f) => f + 1)}')
+  })
+
+  it('la portada nueva (mismo video) no queda tapada por fallas previas', () => {
+    expect(s).toMatch(/setFallos\(0\)/)
+    expect(s).toMatch(/portada !== portadaAnterior/)
   })
 
   it('«Ver en …» con área táctil de 44 px sin mover la fila', () => {

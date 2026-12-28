@@ -61,6 +61,12 @@ function TarjetaReproductor({ video, titulo, portada }: { video: VideoDetectado;
   const [activo, setActivo] = useState(false)
   // Portadas fallidas: la miniatura, luego la foto del producto y, si ambas fallan, fondo gris con el botón.
   const [fallos, setFallos] = useState(0)
+  // Si cambia la foto del producto (mismo video) las fallas previas no deben taparla: arranca de nuevo.
+  const [portadaAnterior, setPortadaAnterior] = useState(portada)
+  if (portada !== portadaAnterior) {
+    setPortadaAnterior(portada)
+    setFallos(0)
+  }
   // La miniatura de YouTube es 4:3 con franjas negras: centrada, el recorte 16:9 las elimina.
   const { imagen, esMiniatura } = portadaAMostrar(video, portada, fallos)
   const contenedorRef = useRef<HTMLDivElement>(null)
@@ -77,7 +83,7 @@ function TarjetaReproductor({ video, titulo, portada }: { video: VideoDetectado;
           alt=""
           loading="lazy"
           decoding="async"
-          onError={() => setFallos(fallos + 1)}
+          onError={() => setFallos((f) => f + 1)}
           className={`absolute inset-0 size-full object-cover ${esMiniatura ? 'object-center' : '[object-position:50%_58%]'}`}
         />
       )}
