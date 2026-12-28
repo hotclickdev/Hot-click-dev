@@ -37,7 +37,7 @@ export default function ParentCategoryRow({
         </div>
         <button type="button"
           id={verMasId}
-          aria-labelledby={`${tituloId} ${verMasId}`}
+          aria-labelledby={`${verMasId} ${tituloId}`}
           onClick={() => onVerMas(catId)}
           className="inline-flex min-h-11 shrink-0 items-center gap-1 text-[13px] font-semibold leading-[normal] text-hc-blue-600"
         >
