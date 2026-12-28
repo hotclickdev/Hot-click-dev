@@ -21,6 +21,11 @@ public class SecurityAlertNotifier {
 
     private static final Logger log = LoggerFactory.getLogger(SecurityAlertNotifier.class);
     private static final long ALERT_COOLDOWN_MS = 300_000L;
+    private static final String SITIO = "https://hotclick.lat";
+
+    /** Base de los enlaces al panel. Inicializada para que las pruebas que crean la clase con {@code new} también funcionen. */
+    @Value("${app.url:" + SITIO + "}")
+    private String appUrl = SITIO;
 
     private final SecurityAlertRepository alertRepo;
     private final ResendEmailService emailService;
@@ -77,6 +82,7 @@ public class SecurityAlertNotifier {
 
     private void notificarPorEmail(String alertType, SecurityEventSeverity severity,
                                    String ip, String message, String details) {
+        String enlaceSeguridad = enlaceSeguridad();
         Thread.ofVirtual().start(() -> {
             try {
                 String asunto = "[HOTCLICK SEGURIDAD] " + severity + " — " + alertType;
@@ -94,12 +100,18 @@ public class SecurityAlertNotifier {
                     "<td style='padding:6px 12px'>" + IpEnmascarada.enmascararEnTexto(details) + "</td></tr>" +
                     "</table>" +
                     "<p style='margin-top:16px;color:#6b7280;font-size:12px'>Ver todas las alertas en " +
-                    "<a href='https://hotclick.lat/admin/security'>Security Center</a></p>" +
+                    "<a href='" + enlaceSeguridad + "'>Security Center</a></p>" +
                     "</div>";
                 emailService.send(securityAlertEmail, asunto, html);
             } catch (Exception e) {
                 log.warn("[SEC-ALERT] No se pudo enviar email de alerta type={}: {}", alertType, e.getMessage());
             }
         });
+    }
+
+    /** Enlace al Security Center del panel sobre {@code app.url} (sin barra final). */
+    private String enlaceSeguridad() {
+        String base = appUrl == null || appUrl.isBlank() ? SITIO : appUrl.replaceAll("/+$", "");
+        return base + "/plataforma/seguridad";
     }
 }
