@@ -137,6 +137,15 @@
     "venderHint": "Publicar tu negocio",
     "emprenderHint": "Crecer con HotClick"
   },
+  "fijos": {
+    "sso": {
+      "verificando": "Verificando identidad…",
+      "conectando": "Conectando tu cuenta…"
+    },
+    "registro": {
+      "titulo": "REGISTRÁ TU NEGOCIO"
+    }
+  },
   "emprende": {
     "planesTitle": "Tres planes, un mismo alta",
     "planesSub": "Empezás con Emprendedor. PYME y Negocio Plus se eligen después en Sistema.",

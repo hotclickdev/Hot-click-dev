@@ -137,6 +137,15 @@
     "venderHint": "List your business",
     "emprenderHint": "Grow with HotClick"
   },
+  "fijos": {
+    "sso": {
+      "verificando": "Verifying identity…",
+      "conectando": "Connecting your account…"
+    },
+    "registro": {
+      "titulo": "REGISTER YOUR BUSINESS"
+    }
+  },
   "emprende": {
     "planesTitle": "Three plans, one signup",
     "planesSub": "You start on Emprendedor. PYME and Negocio Plus are chosen later in Sistema.",
