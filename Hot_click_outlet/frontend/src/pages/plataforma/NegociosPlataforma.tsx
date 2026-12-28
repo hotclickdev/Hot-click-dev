@@ -58,7 +58,10 @@ function ListaNegocios({ activo, marca, onRapida, alVolverATienda }: { activo?: 
   const [fiscalPend, setFiscalPend] = useState<Map<string, FiscalInfo>>(new Map())
   const [fiscalEstado, setFiscalEstado] = useState<EstadoFiscal>('carga')
   const viva = useRef(true)
-  useEffect(() => () => { viva.current = false }, [])
+  useEffect(() => {
+    viva.current = true
+    return () => { viva.current = false }
+  }, [])
   const peticion = useRef(0)
   const recargarFiscal = useCallback(() => {
     if (!esAdmin) return
@@ -125,6 +128,7 @@ function ListaNegocios({ activo, marca, onRapida, alVolverATienda }: { activo?: 
         </div>
       )}
       {aviso === 'carga' && <Carga />}
+      {aviso === 'fiscal' && fiscalEstado === 'carga' && <Carga />}
       {aviso === 'error' && (
         <Aviso>
           {mensaje}{' '}

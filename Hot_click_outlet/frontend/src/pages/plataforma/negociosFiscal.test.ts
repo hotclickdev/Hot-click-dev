@@ -11,6 +11,13 @@ describe('fiscal en la lista de tiendas (admin)', () => {
     expect(leerFiscal('no').size).toBe(0)
   })
 
+  it('ignora elementos nulos o sin empresaId', () => {
+    const mapa = leerFiscal([null, undefined, { verifAuto: 'COINCIDE' }, { empresaId: 12, verifAuto: 'NO_COINCIDE' }])
+    expect(mapa.size).toBe(1)
+    expect(mapa.get('12')).toEqual({ verif: 'NO_COINCIDE', duplicada: false })
+    expect(mapa.has('undefined')).toBe(false)
+  })
+
   it('el botón nunca dice 0 por fallo: carga …, listo cuenta, error —', () => {
     expect(textoFiscal('carga', 0)).toBe('…')
     expect(textoFiscal('listo', 0)).toBe('0')

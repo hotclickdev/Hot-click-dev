@@ -6,7 +6,10 @@ export type FiscalInfo = { verif: string | null; duplicada: boolean }
 export function leerFiscal(data: unknown): Map<string, FiscalInfo> {
   const lista = Array.isArray(data) ? data : Array.isArray((data as { data?: unknown })?.data) ? (data as { data: unknown[] }).data : []
   const mapa = new Map<string, FiscalInfo>()
-  for (const f of lista as Array<Record<string, unknown>>) mapa.set(String(f.empresaId), { verif: typeof f.verifAuto === 'string' ? f.verifAuto : null, duplicada: f.cedulaDuplicada === true })
+  for (const f of lista as Array<Record<string, unknown>>) {
+    if (!f || typeof f !== 'object' || f.empresaId == null) continue
+    mapa.set(String(f.empresaId), { verif: typeof f.verifAuto === 'string' ? f.verifAuto : null, duplicada: f.cedulaDuplicada === true })
+  }
   return mapa
 }
 
