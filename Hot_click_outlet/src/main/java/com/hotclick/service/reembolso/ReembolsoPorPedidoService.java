@@ -395,7 +395,7 @@ public class ReembolsoPorPedidoService {
         }
         // Relectura DESPUÉS de consultar ONVO: entre preparar y aquí otro reembolso del grupo pudo completarse y la
         // instantánea ya se quedó corta (el receivedAmount de ONVO bajó sin que la instantánea lo sepa).
-        long devueltoAhora = devueltoActual(p.pagoId(), p.pedidoId());
+        long devueltoAhora = tx.execute(s -> devueltoActual(p.pedidoId()));
         String problema = problemaDeCobro(p, intent, devueltoAhora);
         if (problema != null) {
             descartarSiSigue(pedidoId, PedidoReembolso.RESERVADO, p.key(), problema);
@@ -451,12 +451,10 @@ public class ReembolsoPorPedidoService {
         }
     }
 
-    /** Ya devuelto del pago + montos de sobreventa + reservas de los demás pedidos del cobro, en este momento. */
-    private long devueltoActual(Long pagoId, Long pedidoId) {
-        Pago pago = pagoId == null ? null : pagoRepository.findById(pagoId).orElse(null);
-        if (pago == null) return 0;
-        return (long) nz(pago.getMontoReembolsado()) + nz(pago.getMontoReembolsoPendiente())
-            + otrosActivos(pago, pedidoId);
+    /** Ya devuelto del pago + montos de sobreventa + reservas de los demás pedidos del cobro, con el pago bloqueado. */
+    private long devueltoActual(Long pedidoId) {
+        Ctx c = bloquear(pedidoId);
+        return c.pago() == null ? 0 : otrosYDevuelto(c.pago(), pedidoId);
     }
 
     private static String estadoIntent(Map<?, ?> intent) {
