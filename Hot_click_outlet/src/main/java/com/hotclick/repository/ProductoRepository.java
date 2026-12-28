@@ -108,9 +108,14 @@ public interface ProductoRepository extends JpaRepository<Producto, Long>, JpaSp
     @Query("SELECT p FROM Producto p WHERE p.empresa.id = :empresaId AND p.barcode = :barcode")
     Optional<Producto> findAnyByEmpresaIdAndBarcode(@Param("empresaId") Long empresaId, @Param("barcode") String barcode);
 
-    /** Otras filas de producto (mismo modelo, distinto color) para mostrar como swatches. */
-    List<Producto> findByGrupoVarianteIdAndEstadoAndVisibleCatalogo(
-        String grupoVarianteId, Integer estado, Boolean visibleCatalogo);
+    /** Otras filas de producto (mismo modelo, distinto color) para mostrar como swatches: del negocio de la
+     *  ficha y solo lo que el catálogo público mostraría (CatalogoPublicoGate: activo, visible, sin vender). */
+    @Query("SELECT p FROM Producto p JOIN p.empresa e WHERE p.grupoVarianteId = :grupo AND p.empresa.id = :empresaId "
+         + "AND p.estado = 1 AND p.visibleCatalogo = TRUE AND p.vendido = FALSE "
+         + "AND e.estadoEmpresa = 'ACTIVO' AND e.visibilidadPublica = TRUE AND e.esPrueba = FALSE AND "
+         + com.hotclick.catalogo.CatalogoPublicoGate.JPQL_E)
+    List<Producto> findVariantesPublicasDelGrupo(
+        @Param("grupo") String grupoVarianteId, @Param("empresaId") Long empresaId);
 
     @Query("SELECT p FROM Producto p WHERE p.estado = 1 AND p.empresa.id = :empresaId " +
            "AND (LOWER(p.nombreProducto) LIKE LOWER(CONCAT('%',:q,'%')) OR p.sku = :q OR p.barcode = :q)")
