@@ -1,5 +1,6 @@
 package com.hotclick.repository;
 
+import com.hotclick.catalogo.CatalogoPublicoGate;
 import com.hotclick.model.CatalogoMaestro;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -26,6 +27,8 @@ public interface CatalogoMaestroRepository extends JpaRepository<CatalogoMaestro
     //  2. JOIN al catálogo maestro filtrando rn=1 para obtener el vendedor
     //     principal (Buy Box winner) por entrada de catálogo.
     //  3. CASE short-circuit: evita llamar plainto_tsquery con cadena vacía.
+    //
+    // Las tres consultas usan la visibilidad del catálogo público (CatalogoPublicoGate, alias p y e).
     //
     @Query(value = """
         WITH ranked AS (
@@ -62,8 +65,9 @@ public interface CatalogoMaestroRepository extends JpaRepository<CatalogoMaestro
           JOIN hot_click_empresa_tb    e ON e.id_empresa = p.fk_id_empresa
           JOIN hot_click_bodega_tb     b ON b.id_bodega  = p.fk_id_bodega
           WHERE p.fk_id_catalogo_maestro IS NOT NULL
-            AND p.visible_catalogo = true
             AND (p.stock_actual - p.stock_reservado) > 0
+        """ + " AND " + CatalogoPublicoGate.SQL_PRODUCTO + " AND " + CatalogoPublicoGate.SQL_LISTADO + """
+
         )
         SELECT
           cm.id_catalogo_maestro,
@@ -113,9 +117,11 @@ public interface CatalogoMaestroRepository extends JpaRepository<CatalogoMaestro
         SELECT COUNT(DISTINCT cm.id_catalogo_maestro)
         FROM hot_click_catalogo_maestro_tb cm
         JOIN hot_click_producto_tb p ON p.fk_id_catalogo_maestro = cm.id_catalogo_maestro
+        JOIN hot_click_empresa_tb  e ON e.id_empresa = p.fk_id_empresa
         WHERE cm.activo = true
-          AND p.visible_catalogo = true
           AND (p.stock_actual - p.stock_reservado) > 0
+        """ + " AND " + CatalogoPublicoGate.SQL_PRODUCTO + " AND " + CatalogoPublicoGate.SQL_LISTADO + """
+
           AND (
             CASE WHEN COALESCE(:q, '') = '' THEN true
                  ELSE cm.busqueda_ts @@ plainto_tsquery('spanish', :q) END
@@ -154,8 +160,9 @@ public interface CatalogoMaestroRepository extends JpaRepository<CatalogoMaestro
         JOIN hot_click_empresa_tb   e ON e.id_empresa = p.fk_id_empresa
         JOIN hot_click_bodega_tb    b ON b.id_bodega  = p.fk_id_bodega
         WHERE p.fk_id_catalogo_maestro = :catalogoId
-          AND p.visible_catalogo = true
           AND (p.stock_actual - p.stock_reservado) > 0
+        """ + " AND " + CatalogoPublicoGate.SQL_PRODUCTO + " AND " + CatalogoPublicoGate.SQL_LISTADO + """
+
         ORDER BY
           CASE WHEN UPPER(immutable_unaccent(b.canton))    = :canton    THEN 2
                WHEN UPPER(immutable_unaccent(b.provincia)) = :provincia THEN 1
