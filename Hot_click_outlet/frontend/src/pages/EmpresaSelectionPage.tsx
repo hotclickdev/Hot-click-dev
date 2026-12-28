@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate, useLocation, Navigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { authService } from '@/services/authService'
@@ -6,18 +6,8 @@ import useAuthStore from '@/store/authStore'
 import useTenantStore from '@/store/tenantStore'
 import TrustGlyph from '@/components/ui/TrustGlyph'
 import ImagenLiviana from '@/components/ui/ImagenLiviana'
-import { mensajeErrorAuth } from './auth/authHelpers'
-import { rutaPanelPorRol } from '@/utils/planPaths'
-import type { AuthResponse } from '@/types/auth'
+import { crearIngreso, type EmpresaOpcion } from './empresaIngreso'
 import type { Id } from '@/types/api'
-
-type EmpresaOpcion = {
-  id: Id
-  nombre?: string
-  slug?: string
-  logoUrl?: string | null
-  estadoEmpresa?: string
-}
 
 type EmpresaSelectionState = {
   empresas?: EmpresaOpcion[]
@@ -36,24 +26,20 @@ export default function EmpresaSelectionPage() {
   const [loading, setLoading] = useState<Id | null>(null) // empresaId being loaded
   const [error, setError]     = useState<string | null>(null)
 
-  async function seleccionar(empresa: EmpresaOpcion) {
-    if (loading !== null) return
-    setLoading(empresa.id)
-    setError(null)
-    try {
-      const { data } = await authService.seleccionarEmpresa(tempToken, empresa.id)
-      // Response is AuthResponse (no ResponseDTO wrapper for this endpoint)
-      const authData = (data as AuthResponse & { data?: AuthResponse })?.data ?? (data as AuthResponse)
-      loginStore(authData)
-      if (authData.empresaId) {
-        await useTenantStore.getState().loadTenantInfo()
-      }
-      navigate(rutaPanelPorRol(authData.rol, useTenantStore.getState().planNombre), { replace: true })
-    } catch (err: unknown) {
-      setError(mensajeErrorAuth(err, 'Error al seleccionar el negocio'))
-      setLoading(null)
-    }
-  }
+  // El bloqueo contra doble toque vive en crearIngreso (closure síncrono), no en el estado de React.
+  const seleccionar = useMemo(() => crearIngreso({
+    tempToken,
+    servicio: authService,
+    login: loginStore,
+    cargarTenant: async () => {
+      await useTenantStore.getState().loadTenantInfo()
+      return useTenantStore.getState().planNombre
+    },
+    planActual: () => useTenantStore.getState().planNombre,
+    navegar: (ruta) => { navigate(ruta, { replace: true }) },
+    alIniciar: (empresaId) => { setLoading(empresaId); setError(null) },
+    alFallar: (mensaje) => { setError(mensaje); setLoading(null) },
+  }), [tempToken, navigate, loginStore])
 
   if (!tempToken || empresas.length === 0) {
     return <Navigate to="/login" replace />
