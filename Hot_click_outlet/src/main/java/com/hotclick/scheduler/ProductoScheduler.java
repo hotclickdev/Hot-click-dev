@@ -21,7 +21,7 @@ public class ProductoScheduler {
     private ProductoRepository productoRepository;
 
     // Corre a las 4:45 AM — escalonado para no competir con BillingRenewal (4:15) y RefreshToken (4:30)
-    @Scheduled(cron = "0 45 4 * * *", zone = "America/Costa_Rica")
+    @Scheduled(cron = "0 45 4 * * *", zone = Constants.ZONA_CR_ID)
     @SchedulerLock(name = "productos_inactivos", lockAtMostFor = "PT30M", lockAtLeastFor = "PT5M")
     @Transactional
     public void ocultarProductosAgotadosViejos() {

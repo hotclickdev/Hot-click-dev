@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
  * - Expira PAST_DUE con fecha_fin pasada → degrada empresa a FREE
  *
  * ShedLock garantiza ejecución única en multi-pod (Render).
- * Corre a las 4:15 AM — después de DataRetentionScheduler (2:30 AM) y fuera de la ventana de respaldo (3:00–3:30).
+ * Corre a las 4:15 AM (hora de Costa Rica) — después de DataRetentionScheduler (2:30 AM) y AbcAnalysisScheduler (4:00 AM).
  */
 @Component
 public class BillingRenewalScheduler {
@@ -30,7 +30,7 @@ public class BillingRenewalScheduler {
         this.renovaciones = renovaciones;
     }
 
-    @Scheduled(cron = "0 15 4 * * *", zone = "America/Costa_Rica")
+    @Scheduled(cron = "0 15 4 * * *", zone = com.hotclick.utils.Constants.ZONA_CR_ID)
     @SchedulerLock(name = "billing_renewal", lockAtMostFor = "PT30M", lockAtLeastFor = "PT5M")
     public void procesarRenovaciones() {
         long inicio = System.currentTimeMillis();

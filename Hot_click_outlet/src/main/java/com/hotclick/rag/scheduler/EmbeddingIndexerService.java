@@ -56,19 +56,24 @@ public class EmbeddingIndexerService {
 
     // ── Batch nocturno ────────────────────────────────────────────────────────
 
-    // Cron escalonado respecto a los schedulers existentes:
+    // Cron escalonado respecto a los schedulers existentes (hora de Costa Rica):
     //   2:30 → data_retention
-    //   4:00 → abc_analysis / embedding_indexer_job  (aquí)
+    //   3:15 → wa_mensaje_log_retencion
+    //   3:20 → suscripcion_emprendedor
+    //   3:30 → trial_emprendedor
+    //   3:40 → telegram_update_dedup
+    //   4:00 → abc_analysis
     //   4:15 → billing_renewal
     //   4:30 → refresh_token_cleanup
     //   4:45 → productos_inactivos
+    //   5:00 → embedding_indexer_job  (aquí)
     //
     // lockAtMostFor="PT15M": si el pod muere, el lock se libera y otro pod puede
     //   tomar el trabajo tras 15 minutos — evita que quede bloqueado para siempre.
     // lockAtLeastFor="PT5M": evita que un segundo pod comience inmediatamente si
     //   el job termina en segundos (ej. cuando no hay nada que indexar).
 
-    @Scheduled(cron = "${rag.indexer.cron:0 0 4 * * *}", zone = "America/Costa_Rica")
+    @Scheduled(cron = "${rag.indexer.cron:0 0 5 * * *}", zone = com.hotclick.utils.Constants.ZONA_CR_ID)
     @SchedulerLock(name = "embedding_indexer_job",
                    lockAtMostFor = "PT15M",
                    lockAtLeastFor = "PT5M")
