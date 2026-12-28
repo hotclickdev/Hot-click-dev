@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -149,13 +150,20 @@ public class EnlacePagoOnvoService {
             }
             throw new EnlaceConflictoException("ONVO no confirmó la cancelación; el enlace sigue abierto.");
         }
+        LocalDateTime ahora = LocalDateTime.now();
+        if (repo.marcarCancelado(enlaceId, ahora) == 0) {
+            // Carrera: otro hilo lo cerró mientras expirábamos la sesión (p. ej. se pagó). No se pisa a CANCELADO.
+            String estado = repo.findById(enlaceId).map(EnlacePagoOnvo::getEstado).orElse(e.getEstado());
+            throw new EnlaceConflictoException("El enlace ya está " + estado);
+        }
         e.setEstado(EnlacePagoOnvo.CANCELADO);
-        e.setCerradoEn(LocalDateTime.now());
+        e.setCerradoEn(ahora);
         log.info("[onvo-enlace] Enlace cancelado id={}", enlaceId);
-        return repo.save(e);
+        return e;
     }
 
     /** Webhook checkout-session.succeeded: idempotente; solo marca PAGADO si ONVO confirma paid por GET. */
+    @Transactional
     public ResultadoWebhook confirmarPorWebhook(String sessionId) {
         EnlacePagoOnvo e = repo.findByOnvoSessionId(sessionId).orElse(null);
         if (e == null) return ResultadoWebhook.NO_ES_ENLACE;
@@ -179,10 +187,14 @@ public class EnlacePagoOnvoService {
         if (!EnlacePagoOnvo.CREADO.equals(e.getEstado())) {
             log.warn("[onvo-enlace] Pago recibido en un enlace {}: id={}", e.getEstado(), e.getId());
         }
+        // Update atómico: con dos entregas a la vez, una sola gana y publica el aviso.
+        LocalDateTime ahora = LocalDateTime.now();
+        if (repo.marcarPagado(e.getId(), ahora) == 0) {
+            return ResultadoWebhook.DUPLICADO;
+        }
         e.setEstado(EnlacePagoOnvo.PAGADO);
-        e.setPagadoEn(LocalDateTime.now());
-        e.setCerradoEn(e.getPagadoEn());
-        repo.save(e);
+        e.setPagadoEn(ahora);
+        e.setCerradoEn(ahora);
         log.info("[onvo-enlace] Enlace pagado id={} empresa={}", e.getId(), e.getEmpresaId());
         if (publicador != null) {
             try {
