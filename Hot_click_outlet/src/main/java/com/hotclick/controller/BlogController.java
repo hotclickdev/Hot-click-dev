@@ -35,7 +35,7 @@ public class BlogController {
 
     @GetMapping("/publico/{slug}")
     public ResponseEntity<ResponseDTO> porSlug(@PathVariable String slug) {
-        return repo.findBySlug(slug)
+        return repo.findBySlugAndEstado(slug, 1)
             .filter(e -> Boolean.TRUE.equals(e.getPublicado()))
             .map(e -> ResponseEntity.ok(ResponseDTO.success("Entrada", e)))
             .orElse(ResponseEntity.status(404).body(ResponseDTO.error("No encontrado")));
@@ -45,7 +45,7 @@ public class BlogController {
     @GetMapping
     @PreAuthorize(SOLO_ADMIN)
     public ResponseEntity<ResponseDTO> listarTodas() {
-        return ResponseEntity.ok(ResponseDTO.success("Blog", repo.findTop100ByOrderByFechaCreacionDesc()));
+        return ResponseEntity.ok(ResponseDTO.success("Blog", repo.findTop100ByEstadoOrderByFechaCreacionDesc(1)));
     }
 
     @GetMapping("/{id}")
@@ -59,15 +59,19 @@ public class BlogController {
     @PostMapping
     @PreAuthorize(SOLO_ADMIN)
     public ResponseEntity<ResponseDTO> crear(@RequestBody BlogEntradaDatos datos) {
+        if (tituloInvalido(datos)) return tituloVacio();
         if (!textoPermitido(datos))
             return ResponseEntity.badRequest().body(ResponseDTO.error("El contenido de la publicación no está permitido en la plataforma"));
         BlogEntrada entrada = new BlogEntrada();
         copiarTexto(entrada, datos);
-        entrada.setPublicado(datos.publicado());
+        if (entrada.getTitulo() == null || entrada.getTitulo().isBlank()) return tituloVacio();
+        entrada.setPublicado(datos.publicado() == null ? Boolean.FALSE : datos.publicado());
         entrada.setFechaCreacion(LocalDateTime.now(Constants.ZONA_CR));
         entrada.setEstado(1);
         if (entrada.getSlug() == null || entrada.getSlug().isBlank()) {
-            entrada.setSlug(slugify(entrada.getTitulo()));
+            entrada.setSlug(slugLibre(slugify(entrada.getTitulo())));
+        } else if (repo.existsBySlug(entrada.getSlug())) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error("El slug ya está en uso por otra entrada"));
         }
         if (Boolean.TRUE.equals(entrada.getPublicado())) {
             entrada.setFechaPublicacion(LocalDateTime.now(Constants.ZONA_CR));
@@ -78,16 +82,29 @@ public class BlogController {
     @PutMapping("/{id}")
     @PreAuthorize(SOLO_ADMIN)
     public ResponseEntity<ResponseDTO> actualizar(@PathVariable Long id, @RequestBody BlogEntradaDatos datos) {
+        if (tituloInvalido(datos)) return tituloVacio();
         if (!textoPermitido(datos))
             return ResponseEntity.badRequest().body(ResponseDTO.error("El contenido de la publicación no está permitido en la plataforma"));
         BlogEntrada e = repo.findById(id).orElseThrow(() -> new RecursoNoEncontradoException("No encontrado"));
+        boolean slugEscrito = datos.slug() != null && !datos.slug().isBlank();
         boolean wasDraft = !Boolean.TRUE.equals(e.getPublicado());
         copiarTexto(e, datos);
-        e.setPublicado(datos.publicado());
+        if (e.getTitulo() == null || e.getTitulo().isBlank()) return tituloVacio();
+        if (slugEscrito && repo.existsBySlugAndIdNot(e.getSlug(), id))
+            return ResponseEntity.badRequest().body(ResponseDTO.error("El slug ya está en uso por otra entrada"));
+        if (datos.publicado() != null) e.setPublicado(datos.publicado());
         if (Boolean.TRUE.equals(datos.publicado()) && wasDraft) {
             e.setFechaPublicacion(LocalDateTime.now(Constants.ZONA_CR));
         }
         return ResponseEntity.ok(ResponseDTO.success("Actualizado", repo.save(e)));
+    }
+
+    private boolean tituloInvalido(BlogEntradaDatos datos) {
+        return datos.titulo() == null || datos.titulo().isBlank();
+    }
+
+    private ResponseEntity<ResponseDTO> tituloVacio() {
+        return ResponseEntity.badRequest().body(ResponseDTO.error("El título es obligatorio"));
     }
 
     private boolean textoPermitido(BlogEntradaDatos datos) {
@@ -101,7 +118,23 @@ public class BlogController {
         String img = datos.imagenUrl() == null || urlPermitida == null ? datos.imagenUrl()
             : urlPermitida.validar(datos.imagenUrl(), e.getImagenUrl());
         e.setImagenUrl(img == null ? null : sanitizer.cleanWithLimit(img, 500));
-        if (datos.slug() != null && !datos.slug().isBlank()) e.setSlug(sanitizer.cleanSlug(datos.slug()));
+        if (datos.slug() != null && !datos.slug().isBlank()) e.setSlug(limitar(sanitizer.cleanSlug(datos.slug())));
+    }
+
+    private String slugLibre(String base) {
+        String limpio = base == null || base.isBlank() ? "entrada" : base;
+        if (!repo.existsBySlug(limpio)) return limitar(limpio);
+        for (int n = 2; ; n++) {
+            String sufijo = "-" + n;
+            String candidato = limpio.length() > 220 - sufijo.length()
+                ? limpio.substring(0, 220 - sufijo.length()) + sufijo
+                : limpio + sufijo;
+            if (!repo.existsBySlug(candidato)) return candidato;
+        }
+    }
+
+    private String limitar(String slug) {
+        return slug.length() > 220 ? slug.substring(0, 220) : slug;
     }
 
     @DeleteMapping("/{id}")
