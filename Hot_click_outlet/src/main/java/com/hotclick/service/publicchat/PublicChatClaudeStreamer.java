@@ -175,6 +175,10 @@ class PublicChatClaudeStreamer {
     void enviarDeltas(Logger log, SseEmitter emitter, Long empresaId,
                       Stream<String> lineas,
                       List<String> smartOpts, String fallback, FiltroSalidaStream filtro) {
+        if (lineas == null) {
+            enviarFallback(log, emitter, fallback, smartOpts);
+            return;
+        }
         long[] uso = new long[4];
         boolean desconectado = false;
         try {
@@ -188,12 +192,12 @@ class PublicChatClaudeStreamer {
                 }
             }
             registrarUsoStream(log, empresaId, uso);
+            if (!desconectado) desconectado = !enviarTexto(log, emitter, filtro.cerrar());
             if (desconectado) {
                 log.info("[Chat] Visitante desconectado; se corta la lectura del stream");
+                try { emitter.complete(); } catch (Exception ae) { log.debug("SSE complete error: {}", ae.getMessage()); }
             } else {
-                boolean huboTexto = filtro.huboTexto();
-                enviarTexto(log, emitter, filtro.cerrar());
-                if (!huboTexto && fallback != null && !fallback.isBlank()) {
+                if (!filtro.huboTexto() && fallback != null && !fallback.isBlank()) {
                     emitter.send(SseEmitter.event().name("delta")
                         .data(objectMapper.writeValueAsString(Map.of("text", fallback))));
                 }

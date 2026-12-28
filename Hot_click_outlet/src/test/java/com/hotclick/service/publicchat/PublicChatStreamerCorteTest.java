@@ -68,6 +68,7 @@ class PublicChatStreamerCorteTest {
         assertThat(cerrado).isTrue();
         assertThat(textoEnviado(emitter)).contains("Hola, bienvenido a Tienda").doesNotContain("promociones");
         assertThat(eventos(emitter)).noneMatch(e -> e.contains("event:done"));
+        verify(emitter).complete();
     }
 
     @Test
@@ -126,6 +127,36 @@ class PublicChatStreamerCorteTest {
             .doesNotContain("respaldo");
         assertThat(eventos(emitter)).anyMatch(e -> e.contains("event:done"));
         verify(usoRegistrador, times(1)).registrar(eq(1L), any(UsoTokens.class));
+    }
+
+    @Test
+    @DisplayName("Si el visitante se desconecta justo al cerrar el filtro, no llega done ni respaldo")
+    void desconectadoAlCerrarNoMandaDoneNiRespaldo() throws Exception {
+        AtomicInteger envios = new AtomicInteger();
+        SseEmitter emitter = emitterQueFallaDespuesDe(0, envios);
+        AtomicBoolean cerrado = new AtomicBoolean(false);
+        Stream<String> lineas = Stream.of(MESSAGE_START, delta("El precio es ₡25.000"))
+            .onClose(() -> cerrado.set(true));
+
+        streamer.enviarDeltas(LoggerFactory.getLogger(getClass()), emitter, 1L, lineas,
+            List.of(), "respaldo", false);
+
+        assertThat(cerrado).isTrue();
+        assertThat(textoEnviado(emitter)).doesNotContain("respaldo");
+        assertThat(eventos(emitter)).noneMatch(e -> e.contains("event:done"));
+        verify(emitter).complete();
+    }
+
+    @Test
+    @DisplayName("Si el stream no tiene líneas, responde con el respaldo y no explota")
+    void lineasNulasUsaRespaldo() throws Exception {
+        SseEmitter emitter = mock(SseEmitter.class);
+
+        streamer.enviarDeltas(LoggerFactory.getLogger(getClass()), emitter, 1L, null,
+            List.of(), "Respuesta de respaldo", false);
+
+        assertThat(textoEnviado(emitter)).contains("Respuesta de respaldo");
+        assertThat(eventos(emitter)).anyMatch(e -> e.contains("event:done"));
     }
 
     /** Emisor cuyo send falla a partir del envío n-ésimo: el visitante ya no está conectado. */
