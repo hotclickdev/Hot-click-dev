@@ -102,7 +102,7 @@ public class TelegramDatosQueryService {
         sb.append("Personalizados: *").append(personalizados).append("*\n");
         sb.append("Agotados: *").append(agotados).append("*\n");
         if (bajos.isEmpty()) {
-            if (agotados == 0) {
+            if (agotados != null && agotados == 0) {
                 sb.append("\nNingún producto con stock bajo. Todo en orden ✅");
             }
         } else {
