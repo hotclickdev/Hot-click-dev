@@ -442,7 +442,7 @@ public class ReembolsoPorPedidoService {
         try {
             long queda = new java.math.BigDecimal(String.valueOf(recibido)).longValueExact();
             long maximo = (total - p.yaDevuelto()) * CENTIMOS_POR_COLON;
-            long conocido = Math.max(p.yaDevuelto() + p.otrosActivos(), devueltoAhora);
+            long conocido = Math.max((long) p.yaDevuelto() + p.otrosActivos(), devueltoAhora);
             long minimo = (total - conocido) * CENTIMOS_POR_COLON;
             if (queda > maximo || queda < minimo || queda < p.monto() * CENTIMOS_POR_COLON) return MSG_ONVO_DISTINTO;
             return null;
