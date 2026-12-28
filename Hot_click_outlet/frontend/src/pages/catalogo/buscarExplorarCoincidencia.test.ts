@@ -35,9 +35,13 @@ describe('sugerencias que dan resultados', () => {
   it('no sugiere una palabra a mitad de otra («cas» y «Guanacaste»)', () => {
     expect(sugerenciasBusqueda('cas', catalogo)).toEqual(['casita de madera'])
   })
-  it('no sugiere una categoría corta sin resultados («TV» sola)', () => {
-    const sinTv = [p(9, 'Silla de madera', { categoriaNombre: 'TV' })]
-    expect(sugerenciasBusqueda('tv', sinTv)).toEqual([])
+  it('no sugiere una categoría corta sin resultados («sp» contra «SPA»)', () => {
+    const sinSpa = [p(9, 'Silla de madera', { categoriaNombre: 'SPA' })]
+    expect(sugerenciasBusqueda('sp', sinSpa)).toEqual([])
+  })
+  it('no sugiere una categoría corta que por sí sola no encuentra nada («sp» contra «SPO»)', () => {
+    const conSpaghetti = [p(11, 'Spaghetti a la boloñesa', { categoriaNombre: 'SPO' })]
+    expect(sugerenciasBusqueda('sp', conSpaghetti)).toEqual(['spaghetti a la boloñesa'])
   })
   it('sugiere la categoría corta si la búsqueda sí encuentra productos', () => {
     const conSpa = [p(10, 'Spa en casa', { categoriaNombre: 'SPA' })]
@@ -59,6 +63,9 @@ describe('partirCoincidencia', () => {
   it('resalta bien con la tilde separada en el texto', () => {
     expect(partirCoincidencia('ca\u0301fe con leche', 'cafe')).toEqual({ antes: '', coincidencia: 'ca\u0301fe', despues: ' con leche' })
   })
+  it('resalta bien con la tilde separada al final de la coincidencia', () => {
+    expect(partirCoincidencia('cafe\u0301 con leche', 'cafe')).toEqual({ antes: '', coincidencia: 'cafe\u0301', despues: ' con leche' })
+  })
   it('no resalta si la coincidencia no está al inicio de una palabra', () => {
     expect(partirCoincidencia('Guanacaste', 'cas')).toEqual({ antes: 'Guanacaste', coincidencia: '', despues: '' })
   })
@@ -70,6 +77,10 @@ describe('partirCoincidencia', () => {
 describe('leerRangoPrecio', () => {
   it('texto que no es número o negativo no da monto', () => {
     expect(leerRangoPrecio('abc|-5')).toEqual({ desde: null, hasta: null })
+  })
+  it('un trozo de solo espacios no cuenta como 0', () => {
+    expect(leerRangoPrecio(' | ')).toEqual({ desde: null, hasta: null })
+    expect(leerRangoPrecio(' |1000')).toEqual({ desde: null, hasta: 1000 })
   })
   it('un rango válido sigue funcionando', () => {
     expect(leerRangoPrecio('1000|35000')).toEqual({ desde: 1000, hasta: 35000 })

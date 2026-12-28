@@ -76,8 +76,9 @@ export type RangoPrecio = { desde: number | null; hasta: number | null }
 export function leerRangoPrecio(valor: string): RangoPrecio {
   const [min = '', max = ''] = valor.split('|')
   const numero = (trozo: string): number | null => {
-    if (!trozo) return null
-    const n = Number(trozo)
+    const limpio = trozo.trim()
+    if (!limpio) return null
+    const n = Number(limpio)
     return Number.isFinite(n) && n >= 0 ? n : null
   }
   return { desde: numero(min), hasta: numero(max) }
@@ -189,15 +190,16 @@ function agregarSugerencia(texto: string, consulta: string, maximo: number, sali
 function sugerenciasPorFragmento(fragmento: string, productos: Producto[], consulta: string, maximo: number, salida: string[], vistas: Set<string>) {
   const q = normalizar(fragmento)
   if (q.length < 2) return
-  let categoriasCortasConResultados: boolean | null = null
+  const cortasConResultados = new Map<string, boolean>()
   for (const producto of productos) {
     const categoria = producto.categoriaNombre
     if (!coincide(categoria, q)) continue
-    if (normalizar(categoria as string).length < LARGO_MINIMO_SECUNDARIO) {
-      if (categoriasCortasConResultados === null) {
-        categoriasCortasConResultados = filtrarProductosConsulta(productos, fragmento).length > 0
+    const clave = normalizar(categoria as string)
+    if (clave.length < LARGO_MINIMO_SECUNDARIO) {
+      if (!cortasConResultados.has(clave)) {
+        cortasConResultados.set(clave, filtrarProductosConsulta(productos, categoria as string).length > 0)
       }
-      if (!categoriasCortasConResultados) continue
+      if (!cortasConResultados.get(clave)) continue
     }
     agregarSugerencia(categoria as string, consulta, maximo, salida, vistas)
   }
@@ -239,7 +241,7 @@ export function partirCoincidencia(texto: string, consulta: string): { antes: st
   while (desde !== -1 && !(desde === 0 || !/[\p{L}\p{N}]/u.test(norm[desde - 1]))) desde = norm.indexOf(q, desde + 1)
   if (desde < 0) return { antes: texto, coincidencia: '', despues: '' }
   const inicio = origenes[desde]
-  const fin = origenes[desde + q.length - 1] + 1
+  const fin = desde + q.length < origenes.length ? origenes[desde + q.length] : texto.length
   return { antes: texto.slice(0, inicio), coincidencia: texto.slice(inicio, fin), despues: texto.slice(fin) }
 }
 
