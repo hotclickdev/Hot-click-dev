@@ -20,9 +20,13 @@ async function correr(respuesta: Response, envoltura?: (mensajes: AiChatMensaje[
   const fetchMock = vi.fn().mockResolvedValue(respuesta)
   vi.stubGlobal('fetch', fetchMock)
   let mensajes: AiChatMensaje[] = [{ rol: 'user', texto: 'hola' }, { rol: 'assistant', typing: true, texto: '' }]
+  let limpiado = false
   const setMensajes = (fn: AiChatMensaje[] | ((p: AiChatMensaje[]) => AiChatMensaje[])) => {
     mensajes = typeof fn === 'function' ? fn(mensajes) : fn
-    if (envoltura) mensajes = envoltura(mensajes)
+    if (envoltura && !limpiado) {
+      limpiado = true
+      mensajes = envoltura(mensajes)
+    }
   }
   await streamChat({ empresaSlug: 'casa-luna', msg: 'hola', history: [], context: '', setMensajes })
   return { fetchMock, mensajes }
