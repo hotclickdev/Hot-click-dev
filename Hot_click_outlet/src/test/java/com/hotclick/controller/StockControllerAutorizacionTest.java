@@ -62,23 +62,31 @@ class StockControllerAutorizacionTest {
     }
 
     @Test
-    @DisplayName("Otra empresa: 403 y no toca el stock ni lee el historial")
-    void otraEmpresa_403() {
-        doThrow(new TenantAccessDeniedException("Acceso denegado")).when(companyScope).assertCanAccessNullable(1L);
-        ResponseEntity<ResponseDTO> h = controller.historial(10L);
-        ResponseEntity<ResponseDTO> a = controller.ajustarEntrada(10L, new AjusteEntradaRequest(3, null), yo);
-        assertThat(h.getStatusCode().value()).isEqualTo(403);
-        assertThat(a.getStatusCode().value()).isEqualTo(403);
+    @DisplayName("Otra empresa: 404 identico a inexistente y no toca el stock ni lee el historial")
+    void otraEmpresa_404Uniforme() {
+        doThrow(new TenantAccessDeniedException("Acceso denegado: el recurso pertenece a otra empresa"))
+            .when(companyScope).assertCanAccessNullable(1L);
+        ResponseEntity<ResponseDTO> hAjena = controller.historial(10L);
+        ResponseEntity<ResponseDTO> aAjena = controller.ajustarEntrada(10L, new AjusteEntradaRequest(3, null), yo);
+        assertThat(hAjena.getStatusCode().value()).isEqualTo(404);
+        assertThat(aAjena.getStatusCode().value()).isEqualTo(404);
         verify(stockService, never()).historialPorProducto(anyLong());
         verify(stockService, never()).ajustarEntrada(anyLong(), anyInt(), anyString(), anyString());
     }
 
     @Test
-    @DisplayName("Producto inexistente: 404")
+    @DisplayName("Producto inexistente: 404 con el mismo estado y mensaje que otra empresa")
     void inexistente_404() {
         when(productoRepository.findEmpresaIdByProductoId(99L)).thenReturn(Optional.empty());
         when(productoRepository.existsById(99L)).thenReturn(false);
-        assertThat(controller.historial(99L).getStatusCode().value()).isEqualTo(404);
+        ResponseEntity<ResponseDTO> hInex = controller.historial(99L);
+        ResponseEntity<ResponseDTO> aInex = controller.ajustarEntrada(99L, new AjusteEntradaRequest(3, null), yo);
+        assertThat(hInex.getStatusCode().value()).isEqualTo(404);
+        assertThat(hInex.getBody().getMessage()).isEqualTo(StockController.PRODUCTO_NO_ENCONTRADO).doesNotContain("otra empresa");
+        assertThat(hInex.getBody().getData()).isNull();
+        assertThat(aInex.getStatusCode().value()).isEqualTo(404);
+        assertThat(aInex.getBody().getMessage()).isEqualTo(StockController.PRODUCTO_NO_ENCONTRADO);
+        assertThat(aInex.getBody().getData()).isNull();
         verify(companyScope, never()).assertCanAccessNullable(any());
     }
 }
