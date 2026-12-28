@@ -1,0 +1,1 @@
+import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{Dn as t,Gr as n}from"./arranque-Cfxsusfs.js";import"./constants-7M7Rzv3U.js";import{t as r}from"./RecoleccionPage-C_KQtltl.js";var i=e(n(),1);function a(){return(0,i.jsx)(r,{volverA:t})}export{a as default};

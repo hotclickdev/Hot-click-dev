@@ -1,1 +1,0 @@
-import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{fi as t}from"./arranque-BW5E1JMX.js";import{a as n,i as r,r as i}from"./proxy-Blrr6cOq.js";var a=e(t(),1);function o(){!r.current&&i();let[e]=(0,a.useState)(n.current);return e}export{o as t};
