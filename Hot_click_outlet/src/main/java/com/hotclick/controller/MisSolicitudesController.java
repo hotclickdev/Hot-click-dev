@@ -26,6 +26,9 @@ import java.util.Map;
 @RequestMapping("/api/mis-solicitudes")
 public class MisSolicitudesController {
 
+    /** Tope de solicitudes de promoción en la respuesta (protege el endpoint ante empresas con muchas solicitudes). */
+    private static final int MAX_LIST_SOLICITUDES = 200;
+
     @Autowired private SolicitudAprobacionRepository solicitudAprobacionRepository;
     @Autowired private ProductoRepository productoRepository;
     @Autowired private CompanyScope companyScope;
@@ -39,6 +42,7 @@ public class MisSolicitudesController {
         List<SolicitudAprobacion> solicitudes = solicitudAprobacionRepository
             .findByEmpresa_IdOrderByFechaSolicitudDesc(empresaId).stream()
             .filter(s -> "OFERTA".equals(s.getTipoEntidad()))
+            .limit(MAX_LIST_SOLICITUDES)
             .toList();
         List<Long> idsProducto = solicitudes.stream()
             .map(SolicitudAprobacion::getIdEntidad)
