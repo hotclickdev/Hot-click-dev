@@ -111,7 +111,8 @@ public class SecurityAlertNotifier {
 
     /** Enlace al Security Center del panel sobre {@code app.url} (sin barra final). */
     private String enlaceSeguridad() {
-        String base = appUrl == null || appUrl.isBlank() ? SITIO : appUrl.replaceAll("/+$", "");
+        String base = appUrl == null || appUrl.isBlank() ? SITIO : appUrl;
+        while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
         return base + "/plataforma/seguridad";
     }
 }

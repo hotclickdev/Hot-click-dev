@@ -66,7 +66,8 @@ public class ModeracionAdminAvisoService {
 
     /** Enlace a una ruta del panel sobre {@code app.url} (sin barra final); {@code ruta} empieza con "/". */
     private String enlace(String ruta) {
-        String base = appUrl == null || appUrl.isBlank() ? SITIO : appUrl.replaceAll("/+$", "");
+        String base = appUrl == null || appUrl.isBlank() ? SITIO : appUrl;
+        while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
         return base + ruta;
     }
 
