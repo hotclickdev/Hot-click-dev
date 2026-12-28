@@ -23,10 +23,12 @@ export default function SeguridadPlataforma() {
   const [falloResolviendo, setFalloResolviendo] = useState<{ id: string; mensaje: string } | null>(null)
 
   useEffect(() => {
+    let activo = true
     void Promise.allSettled([
       securityService.getAlerts(false),
       securityService.getIpsBloqueadas(),
     ]).then(([a, b]) => {
+      if (!activo) return
       const errores: string[] = []
       if (a.status === 'fulfilled') setAlertas(filasDe(a.value.data))
       else errores.push('alertas')
@@ -35,6 +37,7 @@ export default function SeguridadPlataforma() {
       setFallos(errores)
       setListo(true)
     })
+    return () => { activo = false }
   }, [marca])
 
   async function bloquear() {
@@ -71,6 +74,7 @@ export default function SeguridadPlataforma() {
       setMarca((n) => n + 1)
     } catch (err) {
       console.error(err)
+      setHoja(null)
       setError(hoja.tipo === 'bloquear' ? 'No se pudo bloquear la IP.' : 'No se pudo quitar el bloqueo.')
     } finally {
       setOcupado(false)
@@ -178,12 +182,18 @@ function Movimiento() {
   const [falloSesiones, setFalloSesiones] = useState(false)
   const [marcaSesiones, setMarcaSesiones] = useState(0)
   useEffect(() => {
+    let activo = true
     void Promise.allSettled([
       securityService.getEvents({ page: 0, size: 12, period: '7d' }),
       securityService.getSesionesActivas(),
     ]).then(([ev, ses]) => {
-      if (ev.status === 'fulfilled') setEventos(filasDe(ev.value.data))
-      else setFallo('No se pudieron cargar los eventos.')
+      if (!activo) return
+      if (ev.status === 'fulfilled') {
+        setEventos(filasDe(ev.value.data))
+        setFallo('')
+      } else {
+        setFallo('No se pudieron cargar los eventos.')
+      }
       if (ses.status === 'fulfilled') {
         setSesiones(filasDe(ses.value.data))
         setFalloSesiones(false)
@@ -191,11 +201,17 @@ function Movimiento() {
         setFalloSesiones(true)
       }
     })
+    return () => { activo = false }
   }, [marcaSesiones])
   return (
     <div className="flex flex-col gap-3">
-      {fallo && <Aviso>{fallo}</Aviso>}
-      <TablaEventos eventos={eventos} />
+      {fallo && (
+        <div className="flex items-center justify-between gap-3">
+          <Aviso>{fallo}</Aviso>
+          <button type="button" className={BOTON_SECUNDARIO} onClick={() => setMarcaSesiones((n) => n + 1)}>Reintentar</button>
+        </div>
+      )}
+      <TablaEventos eventos={eventos} fallo={fallo !== ''} />
       <h2 className="font-display text-[17px] font-bold">Sesiones activas</h2>
       {falloSesiones ? (
         <div className="flex items-center justify-between gap-3">
@@ -217,14 +233,14 @@ function Movimiento() {
   )
 }
 
-function TablaEventos({ eventos }: { eventos: Fila[] }) {
+function TablaEventos({ eventos, fallo }: { eventos: Fila[]; fallo: boolean }) {
   return (
     <div className="overflow-hidden rounded-[14px] border border-hc-n-200 bg-hc-surface">
       <div className="flex items-center justify-between border-b border-hc-n-200 bg-hc-n-50 px-4 py-3">
         <h2 className="font-display text-[17px] font-bold">Movimiento</h2>
         <Chip tono="azul">{`${eventos.length} eventos`}</Chip>
       </div>
-      {eventos.length === 0 && <p className="px-4 py-3 text-sm text-hc-n-600">Sin eventos recientes.</p>}
+      {eventos.length === 0 && !fallo && <p className="px-4 py-3 text-sm text-hc-n-600">Sin eventos recientes.</p>}
       {eventos.map((fila) => {
         const tipo = texto(fila.eventType, texto(fila.tipo, 'Evento'))
         return (
@@ -245,9 +261,11 @@ function Cuentas() {
   const [ocupado, setOcupado] = useState(false)
   const [hoja, setHoja] = useState<{ id: string; nombre: string; bloqueada: boolean } | null>(null)
   useEffect(() => {
+    let activo = true
     securityService.getUsuarios({ page: 0, size: 20 })
-      .then((r) => { setFilas(filasDe(r.data)); setError('') })
-      .catch((err: unknown) => { console.error(err); setError('No se pudieron cargar las cuentas.') })
+      .then((r) => { if (activo) { setFilas(filasDe(r.data)); setError('') } })
+      .catch((err: unknown) => { console.error(err); if (activo) setError('No se pudieron cargar las cuentas.') })
+    return () => { activo = false }
   }, [marca])
   async function alternarAhora() {
     if (!hoja) return
@@ -260,6 +278,7 @@ function Cuentas() {
       setMarca((n) => n + 1)
     } catch (err) {
       console.error(err)
+      setHoja(null)
       setError(hoja.bloqueada ? 'No se pudo desbloquear la cuenta.' : 'No se pudo bloquear la cuenta.')
     } finally {
       setOcupado(false)
@@ -309,9 +328,11 @@ function Sospechosas() {
   const [fallo, setFallo] = useState(false)
   const [marca, setMarca] = useState(0)
   useEffect(() => {
+    let activo = true
     securityService.getIpsSospechosas()
-      .then((r) => { setFilas(filasDe(r.data)); setFallo(false) })
-      .catch((err: unknown) => { console.error(err); setFallo(true) })
+      .then((r) => { if (activo) { setFilas(filasDe(r.data)); setFallo(false) } })
+      .catch((err: unknown) => { console.error(err); if (activo) setFallo(true) })
+    return () => { activo = false }
   }, [marca])
   return (
     <section className="flex flex-col gap-2">
