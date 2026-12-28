@@ -7,7 +7,7 @@ import { formatPrice } from '@/utils/format'
 import type { ItemWishlist } from '@/types/carrito'
 import type { Id } from '@/types/api'
 import type { ProductoBackend } from '@/types/producto'
-import { partirEnTandas, debeAnotarRevision, productosRespondidos } from './wishlistAlertTandas'
+import { debeAnotarRevision, productosRespondidos, clasificarErrorWishlist, revisarPorTandas } from './wishlistAlertTandas'
 import type { ResultadoPeticion } from './wishlistAlertTandas'
 
 const findById = (list: ItemWishlist[], id: Id | undefined) => list.find((i) => i.id === id)
@@ -31,10 +31,9 @@ const pedirUno = async (item: ItemWishlist): Promise<ResultadoPeticion> => {
     const crudo: unknown = r.data ?? r
     return { id: item.id, respondido: true, producto: normalizeProduct(crudo as ProductoBackend) ?? undefined }
   } catch (err: unknown) {
-    // Un 404 cuenta como respuesta: el producto ya no existe. Sin `response` no hubo conexión.
-    const conRespuesta = typeof err === 'object' && err !== null
-      && Boolean((err as { response?: unknown }).response)
-    return { id: item.id, respondido: conRespuesta }
+    // Un 4xx (salvo 429) cuenta como respuesta: el servidor contestó de forma definitiva.
+    // Sin `response` no hubo conexión; un 5xx o 429 son fallos transitorios y se vuelven a revisar.
+    return { id: item.id, respondido: clasificarErrorWishlist(err) }
   }
 }
 
@@ -53,11 +52,7 @@ export function useWishlistAlert() {
     const guardadosAhora = () => useWishlistStore.getState().items
 
     const revisar = async (): Promise<void> => {
-      let resultados: ResultadoPeticion[] = []
-      for (const tanda of partirEnTandas(items)) {
-        if (cancelado) return
-        resultados = resultados.concat(await Promise.all(tanda.map(pedirUno)))
-      }
+      const resultados = await revisarPorTandas(items, pedirUno, () => !cancelado)
       if (cancelado) return
       if (!debeAnotarRevision(resultados)) return
       anotarRevision()
