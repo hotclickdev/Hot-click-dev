@@ -56,8 +56,8 @@ class AiCopilotStockQueriesTest {
     }
 
     @Test
-    @DisplayName("Producto sin stock_minimo muestra el mínimo que usa la consulta: 3")
-    void sinMinimoMuestraElValorDeLaConsulta() {
+    @DisplayName("Muestra el stock_minimo tal como lo devuelve la consulta (el COALESCE ocurre en SQL)")
+    void minimoSeMuestraTalComoLoDevuelveLaConsulta() {
         when(jdbc.queryForList(anyString(), anyLong()))
             .thenReturn(List.of(producto("Llave", 2, 3, 5000, null)));
         when(jdbc.queryForMap(anyString(), anyLong()))
