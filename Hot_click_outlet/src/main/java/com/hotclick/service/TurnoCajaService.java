@@ -10,6 +10,8 @@ import com.hotclick.repository.TurnoCajaRepository;
 import com.hotclick.repository.UsuarioRepository;
 import com.hotclick.security.CompanyScope;
 import com.hotclick.service.tenant.TenantLimitChecker;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +23,8 @@ import java.util.Optional;
 
 @Service
 public class TurnoCajaService {
+
+    private static final Logger log = LoggerFactory.getLogger(TurnoCajaService.class);
 
     @Autowired private TurnoCajaRepository turnoCajaRepository;
     @Autowired private UsuarioRepository   usuarioRepository;
@@ -111,6 +115,10 @@ public class TurnoCajaService {
     public void actualizarTotales(Long turnoId, String metodoPago, Integer monto) {
         if (metodoPago == null || metodoPago.isBlank() || monto == null || monto <= 0) return;
         TurnoCaja turno = bloquearTurno(turnoId);
+        if (!"ABIERTO".equals(turno.getEstado())) {
+            log.warn("actualizarTotales ignorado: turno {} en estado {}", turnoId, turno.getEstado());
+            return;
+        }
 
         switch (metodoPago.toUpperCase(Locale.ROOT)) {
             case "EFECTIVO"      -> turno.setTotalEfectivo(turno.getTotalEfectivo() + monto);
