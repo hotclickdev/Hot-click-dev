@@ -18,6 +18,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -50,7 +51,12 @@ public class SolicitudGarantiaController {
     @Value("${hotclick.garantia.dias:" + GarantiaPlazo.DIAS_GARANTIA_DEFAULT + "}")
     private int diasGarantia = GarantiaPlazo.DIAS_GARANTIA_DEFAULT;
 
-    /** Cliente: crea una solicitud de garantía sobre un producto que compró */
+    /**
+     * Cliente: crea una solicitud de garantía sobre un producto que compró.
+     * Transaccional con bloqueo de la fila del producto: cierra el doble toque (dos peticiones
+     * simultáneas que pasan la validación y crean duplicados), mismo patrón que OcasionService.
+     */
+    @Transactional
     @com.hotclick.security.PermiteLector // acción personal / de comprador
     @PostMapping
     public ResponseEntity<ResponseDTO> crear(
@@ -78,7 +84,9 @@ public class SolicitudGarantiaController {
             return ResponseEntity.badRequest().body(ResponseDTO.error("productoId inválido"));
         Long productoId = productoNum.longValue();
 
-        var productoOpt = productoRepo.findById(productoId);
+        // Bloqueo pesimista de la fila del producto: serializa el check-then-save de abajo
+        // (sin unique en BD ni advisory locks — ambos fuera de alcance en este repo).
+        var productoOpt = productoRepo.findByIdForUpdate(productoId);
         if (productoOpt.isEmpty())
             return ResponseEntity.badRequest().body(ResponseDTO.error("Producto no encontrado"));
 
@@ -107,9 +115,11 @@ public class SolicitudGarantiaController {
         }
 
         // Doble toque: si ya hay una abierta (PENDIENTE o EN_REVISION) del mismo producto y pedido, no se guarda ni se avisa.
+        // Con la fila del producto bloqueada, la segunda petición concurrente espera el commit de la
+        // primera y aquí ya ve la solicitud recién creada.
         if (solicitudRepo.existeAbierta(usuarioOpt.get().getId(), productoId, pedidoResueltoId))
             return ResponseEntity.badRequest().body(ResponseDTO.error(
-                "Ya tenés una solicitud abierta para este producto"));
+                "Ya tienes una solicitud abierta para este producto"));
 
         solicitudRepo.save(solicitud);
         avisarNegocio(solicitud);

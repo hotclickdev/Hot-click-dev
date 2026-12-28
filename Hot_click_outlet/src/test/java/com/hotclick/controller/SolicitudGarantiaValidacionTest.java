@@ -66,7 +66,7 @@ class SolicitudGarantiaValidacionTest {
         ReflectionTestUtils.setField(controller, "telegramNotificacion", telegram);
         ReflectionTestUtils.setField(controller, "companyScope", companyScope);
         when(usuarioRepo.findByCorreo(CORREO)).thenReturn(Optional.of(usuario(USUARIO_ID)));
-        when(productoRepo.findById(PRODUCTO_ID)).thenReturn(Optional.of(producto(PRODUCTO_ID)));
+        when(productoRepo.findByIdForUpdate(PRODUCTO_ID)).thenReturn(Optional.of(producto(PRODUCTO_ID)));
     }
 
     @Test
@@ -127,7 +127,7 @@ class SolicitudGarantiaValidacionTest {
         ResponseEntity<ResponseDTO> r = controller.crear(body(PEDIDO_ID), principal);
 
         assertThat(r.getStatusCode().value()).isEqualTo(400);
-        assertThat(r.getBody().getMessage()).isEqualTo("Ya tenés una solicitud abierta para este producto");
+        assertThat(r.getBody().getMessage()).isEqualTo("Ya tienes una solicitud abierta para este producto");
         verify(solicitudRepo, never()).save(any());
         verifyNoInteractions(telegram);
     }
@@ -140,7 +140,7 @@ class SolicitudGarantiaValidacionTest {
         ResponseEntity<ResponseDTO> r = controller.crear(body(null), principal);
 
         assertThat(r.getStatusCode().value()).isEqualTo(400);
-        assertThat(r.getBody().getMessage()).isEqualTo("Ya tenés una solicitud abierta para este producto");
+        assertThat(r.getBody().getMessage()).isEqualTo("Ya tienes una solicitud abierta para este producto");
         verify(solicitudRepo, never()).save(any());
         verifyNoInteractions(telegram);
     }
