@@ -57,20 +57,17 @@ describe('sugerencias que dan resultados', () => {
 })
 
 describe('partirCoincidencia', () => {
-  it('resalta bien con un espacio al inicio del texto', () => {
-    expect(partirCoincidencia('  Café con leche', 'cafe')).toEqual({ antes: '  ', coincidencia: 'Café', despues: ' con leche' })
-  })
-  it('resalta bien con la tilde separada en el texto', () => {
-    expect(partirCoincidencia('ca\u0301fe con leche', 'cafe')).toEqual({ antes: '', coincidencia: 'ca\u0301fe', despues: ' con leche' })
-  })
-  it('resalta bien con la tilde separada al final de la coincidencia', () => {
-    expect(partirCoincidencia('cafe\u0301 con leche', 'cafe')).toEqual({ antes: '', coincidencia: 'cafe\u0301', despues: ' con leche' })
-  })
-  it('no resalta si la coincidencia no está al inicio de una palabra', () => {
-    expect(partirCoincidencia('Guanacaste', 'cas')).toEqual({ antes: 'Guanacaste', coincidencia: '', despues: '' })
-  })
-  it('sigue resaltando sin acentos en la consulta', () => {
-    expect(partirCoincidencia('Sillón verde', 'sillon')).toEqual({ antes: '', coincidencia: 'Sillón', despues: ' verde' })
+  const casos: Array<[string, string, [string, string, string]]> = [
+    ['  Café con leche', 'cafe', ['  ', 'Café', ' con leche']],
+    ['ca\u0301fe con leche', 'cafe', ['', 'ca\u0301fe', ' con leche']],
+    ['cafe\u0301 con leche', 'cafe', ['', 'cafe\u0301', ' con leche']],
+    ['Guanacaste', 'cas', ['Guanacaste', '', '']],
+    ['Sillón verde', 'sillon', ['', 'Sillón', ' verde']],
+  ]
+  it('resalta la coincidencia solo al inicio de palabra, con o sin acentos', () => {
+    for (const [texto, consulta, [antes, coincidencia, despues]] of casos) {
+      expect(partirCoincidencia(texto, consulta)).toEqual({ antes, coincidencia, despues })
+    }
   })
 })
 
