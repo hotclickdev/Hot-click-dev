@@ -139,7 +139,7 @@ class AiCopilotStreamProcessorTest {
         AiCopilotStreamProcessor.enviar(cerradoPorError, SseEmitter.event().name("ping").data("{}"));
         processor.sendError(cerradoPorError, "Error tardío");
 
-        assertThat(cerradoPorError.enviosExitosos()).isZero();
+        assertThat(cerradoPorError.envios()).isZero();
         assertThat(processor.candadosActivos()).isEqualTo(base);
     }
 
@@ -250,7 +250,7 @@ class AiCopilotStreamProcessorTest {
 
             assertThat(solapamiento.get()).isFalse();
             // Tras el IOException de hilo1, el envío en espera de hilo2 se ignora y el mapa queda limpio
-            assertThat(emitter.enviosExitosos()).isZero();
+            assertThat(emitter.envios()).isZero();
             assertThat(processor.candadosActivos()).isEqualTo(base);
         } finally {
             pool.shutdownNow();
@@ -285,10 +285,6 @@ class AiCopilotStreamProcessorTest {
         }
 
         int envios() {
-            return enviosExitosos.get();
-        }
-
-        int enviosExitosos() {
             return enviosExitosos.get();
         }
 

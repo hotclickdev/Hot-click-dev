@@ -32,7 +32,7 @@ public class AiCopilotStreamProcessor {
 
     @Autowired
     public AiCopilotStreamProcessor(ObjectMapper objectMapper) {
-        this.objectMapper = objectMapper != null ? objectMapper : new ObjectMapper();
+        this.objectMapper = objectMapper;
     }
 
     /**
