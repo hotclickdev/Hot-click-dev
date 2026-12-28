@@ -47,6 +47,7 @@ describe('rutaSellerDesdeAdmin', () => {
     expect(rutaSellerDesdeAdmin('/admin/categorias', '', 'EMPRENDEDOR')).toBe('/emprendedor/productos')
     expect(rutaSellerDesdeAdmin('/admin/categorias/7', '', 'PYME')).toBe('/pyme/productos')
     expect(rutaSellerDesdeAdmin('/admin/ofertas', '', 'NEGOCIO_PLUS')).toBe('/negocio-plus/productos')
+    expect(rutaSellerDesdeAdmin('/admin/ofertas/5', '', 'PYME')).toBe('/pyme/productos')
   })
 
   it('clientes, compras, proveedores y blog llegan al inicio del panel', () => {
