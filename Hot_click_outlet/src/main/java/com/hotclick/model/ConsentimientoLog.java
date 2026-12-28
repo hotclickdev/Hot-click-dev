@@ -18,7 +18,7 @@ public class ConsentimientoLog {
     private String tipo; // REGISTRO | CHECKOUT | VENDEDOR
 
     @Column(name = "version_doc", nullable = false, length = 20)
-    private String versionDoc = "2025-06-05";
+    private String versionDoc = "2026-12-28"; // misma fecha que POLITICAS_ACTUALIZADAS_ISO del frontend
 
     @Column(name = "ip_address", length = 50)
     private String ipAddress;

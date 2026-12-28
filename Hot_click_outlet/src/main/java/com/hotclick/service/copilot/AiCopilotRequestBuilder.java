@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -15,6 +16,13 @@ import java.util.Map;
 public class AiCopilotRequestBuilder {
 
     private static final int HISTORY_TURNS = 8; // last N messages sent as context — bounds input tokens
+
+    /**
+     * Corte de privacidad (hora de Costa Rica). Los mensajes guardados antes de esta fecha nacieron cuando las
+     * respuestas del Copiloto llevaban nombre, correo y teléfono del comprador: no se reenvían al proveedor de IA.
+     * La fecha va con margen sobre el despliegue de los alias «Cliente N»; si el despliegue se pasa, subirla antes de salir.
+     */
+    static final LocalDateTime HISTORIAL_ENVIABLE_DESDE = LocalDateTime.of(2027, 1, 5, 0, 0);
 
     @Autowired private AiMensajeRepository aiMensajeRepository;
 
@@ -31,7 +39,8 @@ public class AiCopilotRequestBuilder {
 
     /**
      * @param recientes mensajes del más nuevo al más viejo (se modifica la lista)
-     * @return historial cronológico (sin el mensaje recién guardado, que se agrega al final una sola vez)
+     * @return historial cronológico (sin el mensaje recién guardado, que se agrega al final una sola vez);
+     *         solo con mensajes de {@link #HISTORIAL_ENVIABLE_DESDE} en adelante
      */
     static List<Map<String, Object>> construir(List<AiMensaje> recientes, String userMessage) {
         // El caller guarda el mensaje del usuario ANTES de pedir el historial: sin esto iría duplicado.
@@ -41,6 +50,11 @@ public class AiCopilotRequestBuilder {
                 recientes.remove(0);
             }
         }
+        // Privacidad: lo guardado antes del corte puede traer nombre, correo o teléfono de un comprador
+        // (las respuestas de antes de los alias «Cliente N» los incluían) y no sale del negocio hacia el proveedor.
+        recientes = new ArrayList<>(recientes.stream()
+            .filter(m -> m.getFechaCreacion() != null && !m.getFechaCreacion().isBefore(HISTORIAL_ENVIABLE_DESDE))
+            .toList());
         if (recientes.size() > HISTORY_TURNS) recientes = new ArrayList<>(recientes.subList(0, HISTORY_TURNS));
         Collections.reverse(recientes);
         // La API de Claude espera que la conversación abra con el usuario.

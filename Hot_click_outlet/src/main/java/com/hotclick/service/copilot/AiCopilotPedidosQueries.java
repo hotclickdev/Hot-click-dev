@@ -12,15 +12,14 @@ import org.springframework.stereotype.Component;
 class AiCopilotPedidosQueries {
 
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private AiCopilotAliasClientes aliasClientes;
 
     String getPedidosPendientesData(Long empresaId) {
-        // Solo el nombre — el email es PII innecesaria para que el LLM
-        // aconseje sobre despachos y no debe salir hacia el modelo.
+        // Este texto va al modelo: el comprador sale como «Cliente N», sin nombre ni contacto.
         String sql = """
             SELECT p.id_pedido, p.estado_pedido, p.total_pedido, p.fecha_pedido,
-                   u.nombre AS nombre_usuario
+                   p.fk_id_usuario_final AS id_cliente
             FROM hot_click_pedido_tb p
-            LEFT JOIN hot_click_usuario_tb u ON p.fk_id_usuario_final = u.id_usuario
             WHERE p.fk_id_empresa = ?
               AND p.estado_pedido IN ('PAGADO','PROCESANDO','PREPARANDO')
               AND p.es_prueba = false
@@ -28,13 +27,14 @@ class AiCopilotPedidosQueries {
             """;
         var pedidos = jdbc.queryForList(sql, empresaId);
         if (pedidos.isEmpty()) return "No hay pedidos pendientes en este momento.\n";
+        var alias = aliasClientes.porUsuario(empresaId);
         java.text.DecimalFormat fmt = new java.text.DecimalFormat("#,###");
         StringBuilder sb = new StringBuilder();
         sb.append(String.format("%d pedidos pendientes de despachar:%n", pedidos.size()));
         pedidos.forEach(p -> sb.append(String.format("  #%s [%s] ₡%s — %s%n",
             p.get("id_pedido"), p.get("estado_pedido"),
             fmt.format(p.get("total_pedido")),
-            p.get("nombre_usuario"))));
+            AiCopilotAliasClientes.de(alias, p.get("id_cliente")))));
         return sb.toString();
     }
 
