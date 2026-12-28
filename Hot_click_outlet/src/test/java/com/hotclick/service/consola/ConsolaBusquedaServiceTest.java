@@ -26,6 +26,7 @@ import java.util.Random;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -145,12 +146,12 @@ class ConsolaBusquedaServiceTest {
     @Test
     void buscarCedulaLargaOChicaNoReintentaConDigitos() {
         when(pedidoRepo.findByNumeroPedido(anyString())).thenReturn(Optional.empty());
-        when(usuarioRepo.findByIdentificacion("12")).thenReturn(Optional.empty());
+        when(usuarioRepo.findByIdentificacion(anyString())).thenReturn(Optional.empty());
 
-        Map<String, Object> destino = service.buscar("12");
+        assertThat(service.buscar("1-2").get("tipo")).isEqualTo("vacio");
+        assertThat(service.buscar("1-2345-6789-0123").get("tipo")).isEqualTo("vacio");
 
-        assertThat(destino.get("tipo")).isEqualTo("vacio");
-        verify(usuarioRepo).findByIdentificacion("12");
+        verify(usuarioRepo, times(2)).findByIdentificacion(anyString());
     }
 
     @Test
