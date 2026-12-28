@@ -59,7 +59,7 @@ export default function useImageUpload(toast: ToastFn) {
     setUploading(false)
   }
 
-  useEffect(() => () => soltarPreview(), [])
+  useEffect(() => () => { subida.current.invalidar(); soltarPreview() }, [])
 
   return { imagenUrl, preview, uploading, handleFile, reset }
 }
