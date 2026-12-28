@@ -151,10 +151,12 @@ public class TextModerationService {
         return new ModerationResult(true, null);
     }
 
-    /** «XXX-L» y «XXX Large» son tallas: no bloquear "xxx" cuando le sigue la talla. */
+    /** «XXX-L» y «XXX Large» son tallas: no bloquear "xxx" cuando le sigue la talla.
+     *  Se tolera un signo pegado leído como letra («XXX-L!», «XXX Large+»). */
     private boolean esTalla(String[] tokens, int i) {
         return tokens[i].equals("xxx") && i + 1 < tokens.length
-                && (tokens[i + 1].equals("l") || tokens[i + 1].equals("large"));
+                && (tokens[i + 1].equals("l") || tokens[i + 1].equals("large")
+                    || tokens[i + 1].matches("(l|large)[it]+"));
     }
 
     // -----------------------------------------------------------------------

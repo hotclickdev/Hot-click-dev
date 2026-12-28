@@ -48,6 +48,12 @@ class TextModerationServiceTest {
         assertThat(servicio.moderar("XXX-L").safe()).isTrue();
         assertThat(servicio.moderar("XXX Large").safe()).isTrue();
         assertThat(servicio.moderar("talla XXXL").safe()).isTrue();
+        assertThat(servicio.moderar("XXX-L!").safe()).isTrue();
+        assertThat(servicio.moderar("XXX-L+").safe()).isTrue();
+        assertThat(servicio.moderar("XXX-L|").safe()).isTrue();
+        assertThat(servicio.moderar("¡Camiseta XXX Large!").safe()).isTrue();
+        assertThat(servicio.moderar("Camiseta XXX Large+").safe()).isTrue();
+        assertThat(servicio.moderar("Camiseta XXX Large|").safe()).isTrue();
     }
 
     @Test
