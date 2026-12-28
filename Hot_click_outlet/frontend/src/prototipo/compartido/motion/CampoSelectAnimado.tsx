@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import './formularioMotion.css'
 
@@ -24,14 +25,15 @@ export default function CampoSelectAnimado({
   errorMensaje,
 }: Props) {
   const reduced = useReducedMotion() ?? false
+  const idError = useId()
   return (
     <div className="mb-4">
       <label
-        className={`hc-wizard-campo group relative block rounded-xl border border-transparent bg-hc-surface-2 px-3.5 pt-5 pb-2 transition-[box-shadow] duration-200 focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--hc-primary)_20%,transparent)] ${
+        className={`hc-wizard-campo group relative block rounded-xl border border-transparent bg-hc-surface-2 px-3.5 pt-6 pb-2 transition-[box-shadow] duration-200 focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--hc-primary)_20%,transparent)] ${
           errorMensaje ? 'hc-wizard-campo--error' : ''
         }`}
       >
-        <span className="hc-wizard-campo-label pointer-events-none absolute left-3.5 top-2 text-[10px] font-medium text-hc-muted transition-colors duration-200 group-focus-within:text-hc-primary">
+        <span className="hc-wizard-campo-label pointer-events-none absolute left-3.5 top-2 text-[12px] font-medium text-hc-muted transition-colors duration-200 group-focus-within:text-hc-primary">
           {etiqueta}
         </span>
         <select
@@ -39,7 +41,8 @@ export default function CampoSelectAnimado({
           onChange={(e) => onChange(e.target.value)}
           disabled={deshabilitado}
           aria-invalid={errorMensaje ? true : undefined}
-          className="peer min-h-9 w-full bg-transparent text-sm text-hc-text outline-none disabled:opacity-60"
+          aria-describedby={errorMensaje ? idError : undefined}
+          className="peer min-h-11 w-full bg-transparent text-base text-hc-text outline-none md:text-sm disabled:opacity-60"
         >
           <option value="">{placeholder}</option>
           {opciones.map((opcion) => (
@@ -58,6 +61,8 @@ export default function CampoSelectAnimado({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               className="text-xs text-hc-danger"
+              role="alert"
+              id={idError}
             >
               {errorMensaje}
             </motion.p>
