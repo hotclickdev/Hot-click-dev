@@ -21,6 +21,7 @@ public class BlogController {
 
     /** El blog es contenido global de la plataforma (sin negocio): solo el ADMIN lo gestiona. */
     private static final String SOLO_ADMIN = "hasRole('ADMIN')";
+    private static final String SLUG_EN_USO = "El slug ya está en uso por otra entrada";
 
     @Autowired private BlogEntradaRepository repo;
     @Autowired private InputSanitizer sanitizer;
@@ -74,7 +75,7 @@ public class BlogController {
         if (entrada.getSlug() == null || entrada.getSlug().isBlank()) {
             entrada.setSlug(slugLibre(slugify(entrada.getTitulo())));
         } else if (repo.existsBySlug(entrada.getSlug())) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error("El slug ya está en uso por otra entrada"));
+            return ResponseEntity.badRequest().body(ResponseDTO.error(SLUG_EN_USO));
         }
         if (Boolean.TRUE.equals(entrada.getPublicado())) {
             entrada.setFechaPublicacion(LocalDateTime.now(Constants.ZONA_CR));
@@ -82,7 +83,7 @@ public class BlogController {
         try {
             return ResponseEntity.ok(ResponseDTO.success("Creado", repo.save(entrada)));
         } catch (DataIntegrityViolationException dup) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error("El slug ya está en uso por otra entrada"));
+            return ResponseEntity.badRequest().body(ResponseDTO.error(SLUG_EN_USO));
         }
     }
 
@@ -99,7 +100,7 @@ public class BlogController {
         copiarTexto(e, datos, slugPedido);
         if (e.getTitulo() == null || e.getTitulo().isBlank()) return tituloVacio();
         if (slugPedido != null && repo.existsBySlugAndIdNot(e.getSlug(), id))
-            return ResponseEntity.badRequest().body(ResponseDTO.error("El slug ya está en uso por otra entrada"));
+            return ResponseEntity.badRequest().body(ResponseDTO.error(SLUG_EN_USO));
         if (datos.publicado() != null) e.setPublicado(datos.publicado());
         if (Boolean.TRUE.equals(datos.publicado()) && wasDraft) {
             e.setFechaPublicacion(LocalDateTime.now(Constants.ZONA_CR));
@@ -107,7 +108,7 @@ public class BlogController {
         try {
             return ResponseEntity.ok(ResponseDTO.success("Actualizado", repo.save(e)));
         } catch (DataIntegrityViolationException dup) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error("El slug ya está en uso por otra entrada"));
+            return ResponseEntity.badRequest().body(ResponseDTO.error(SLUG_EN_USO));
         }
     }
 
@@ -157,6 +158,7 @@ public class BlogController {
     }
 
     private String limitar(String slug) {
+        if (slug == null) return "";
         return slug.length() > 220 ? slug.substring(0, 220) : slug;
     }
 
