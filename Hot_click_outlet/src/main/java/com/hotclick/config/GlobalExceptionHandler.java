@@ -162,6 +162,29 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).header("Retry-After", "60").body(body);
     }
 
+    /**
+     * CONC-01: checkout con contención. Sin cupo con la pasarela → 503 con Retry-After; lock de productos vencido o
+     * deadlock → 409. Mismo cuerpo que el resto de errores del checkout ({@code ResponseDTO}); texto fijo, sin PII.
+     */
+    @ExceptionHandler(com.hotclick.exception.CheckoutOcupadoException.class)
+    public ResponseEntity<ResponseDTO> handleCheckoutOcupado(com.hotclick.exception.CheckoutOcupadoException ex) {
+        return respuestaCheckoutOcupado(ex);
+    }
+
+    /**
+     * Misma respuesta para el handler global y para los controladores de checkout, que la devuelven (no la relanzan):
+     * así la clave de idempotencia del invitado se libera y los reintentos duplicados reciben el mismo 503/409.
+     */
+    public static ResponseEntity<ResponseDTO> respuestaCheckoutOcupado(com.hotclick.exception.CheckoutOcupadoException ex) {
+        var cuerpo = ResponseDTO.error(ex.getMessage(), Map.of("codigo", ex.getCodigo()));
+        if (ex.getCausa() == com.hotclick.exception.CheckoutOcupadoException.Causa.PROVEEDOR_OCUPADO) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .header("Retry-After", String.valueOf(com.hotclick.exception.CheckoutOcupadoException.RETRY_AFTER_SEGUNDOS))
+                    .body(cuerpo);
+        }
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(cuerpo);
+    }
+
     /** FULL-01 / R1: tope global de decodificaciones de imagen ocupado → 503 con Retry-After. */
     @ExceptionHandler(ImagenOcupadaException.class)
     public ResponseEntity<Object> handleImagenOcupada(ImagenOcupadaException ex) {

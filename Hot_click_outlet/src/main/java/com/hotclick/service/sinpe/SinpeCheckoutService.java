@@ -7,6 +7,7 @@ import com.hotclick.model.Pago;
 import com.hotclick.model.Pedido;
 import com.hotclick.model.Usuario;
 import com.hotclick.repository.PagoRepository;
+import com.hotclick.service.payment.CheckoutContencion;
 import com.hotclick.service.payment.CheckoutGrupoFactory;
 import com.hotclick.service.payment.CheckoutValidator;
 import com.hotclick.service.payment.GuestCancelTokenService;
@@ -18,7 +19,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -79,8 +79,25 @@ public class SinpeCheckoutService {
         return proveedor != null && Constants.PROVEEDOR_SINPE.equalsIgnoreCase(proveedor.trim());
     }
 
-    @Transactional
+    /**
+     * CONC-01: tope de compras simultáneas con la pasarela y de espera de locks (ver {@link CheckoutContencion}).
+     * OBLIGATORIO en Spring: es quien abre la transacción del checkout (este método ya no lleva {@code @Transactional}),
+     * así que sin el bean la aplicación no arranca en vez de comprar sin transacción.
+     */
+    @Autowired private CheckoutContencion contencion;
+
+    /**
+     * Checkout SINPE / efectivo. Una sola transacción, como siempre; la abre {@link CheckoutContencion}. Solo SINPE
+     * habla con ONVO (3 llamadas en serie) y toma cupo; el efectivo no. La rama {@code contencion == null} solo la
+     * recorren las pruebas unitarias que arman el servicio a mano con repositorios simulados (sin base de datos): en
+     * Spring el campo es obligatorio y nunca es null.
+     */
     public PaymentCheckoutResponse checkout(PaymentCheckoutRequest req, String correoUsuario) {
+        if (contencion == null) return iniciarCheckout(req, correoUsuario);
+        return contencion.ejecutar(esSinpe(req.getProvider()), () -> iniciarCheckout(req, correoUsuario));
+    }
+
+    private PaymentCheckoutResponse iniciarCheckout(PaymentCheckoutRequest req, String correoUsuario) {
         exigirProveedorPermitido(req.getProvider(), efectivoWebHabilitado);
         boolean sinpe = esSinpe(req.getProvider());
         if (sinpe) SinpeOnvoMarketplaceService.exigirIdentificacion(req.getSinpeIdentificacion(), req.getSinpeTipoIdentificacion(), req.getSinpeTelefono());
