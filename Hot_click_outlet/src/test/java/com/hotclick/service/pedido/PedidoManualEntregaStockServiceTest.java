@@ -144,11 +144,15 @@ class PedidoManualEntregaStockServiceTest {
     }
 
     @Test
-    @DisplayName("QA-CONC-1: con EntityManager, detach del producto pre-cargado antes del FOR UPDATE y refresh de la instancia bloqueada")
+    @DisplayName("QA-CONC-1: con EntityManager, detach del pre-cargado antes del FOR UPDATE y el item usa la instancia fresca sin refresh")
     void desvinculaPrecargadosAntesDelForUpdate() {
         jakarta.persistence.EntityManager em = mock(jakarta.persistence.EntityManager.class);
         ReflectionTestUtils.setField(svc, "entityManager", em);
         when(em.contains(any())).thenReturn(true);
+        Producto fresco = new Producto();
+        fresco.setId(4L);
+        fresco.setStockActual(7);
+        when(productoRepo.findAllByIdsForUpdate(List.of(4L))).thenReturn(List.of(fresco));
         Pedido p = pedido(OrigenPedido.MANUAL.codigo(), Constants.PEDIDO_ENTREGADO);
 
         assertThat(svc.descontarSiCorresponde(this, p, "admin@test.cr")).isTrue();
@@ -156,8 +160,9 @@ class PedidoManualEntregaStockServiceTest {
         InOrder orden = inOrder(em, productoRepo);
         orden.verify(em).detach(producto);
         orden.verify(productoRepo).findAllByIdsForUpdate(List.of(4L));
-        orden.verify(em).refresh(producto);
-        assertThat(producto.getStockActual()).isEqualTo(3);
+        verify(em, never()).refresh(any());
+        assertThat(p.getItems().get(0).getProducto()).isSameAs(fresco);
+        assertThat(fresco.getStockActual()).isEqualTo(5);
         assertThat(p.getStockDescontadoEn()).isNotNull();
     }
 
