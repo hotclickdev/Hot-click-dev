@@ -1171,7 +1171,16 @@
       "activarPlanTitulo": "Ative seu plano {{plan}}",
       "confirmarPago": "Confirme o pagamento para ativar sua assinatura.",
       "inscritoHacienda": "Você está inscrito na Hacienda? *",
-      "consentSufijoPlazo": "A HotClick resolverá minha solicitação em no máximo cinco (5) dias úteis."
+      "consentSufijoPlazo": "A HotClick resolverá minha solicitação em no máximo cinco (5) dias úteis.",
+      "mostrarContrasena": "Mostrar senha",
+      "ocultarContrasena": "Ocultar senha",
+      "reintentar": "Tentar novamente",
+      "turnstileFallo": "Não conseguimos confirmar que você é uma pessoa",
+      "errTerminosYMayoriaEdad": "Você precisa aceitar os termos e declarar que tem 18 anos ou mais",
+      "errTerminos": "Você precisa aceitar os termos e condições",
+      "errMayoriaEdad": "Você precisa declarar que tem 18 anos ou mais",
+      "errNombreRequerido": "Seu nome é obrigatório",
+      "errCorreoRequerido": "O e-mail é obrigatório"
     },
     "invitacion": {
       "titulo": "Convite para a equipe",

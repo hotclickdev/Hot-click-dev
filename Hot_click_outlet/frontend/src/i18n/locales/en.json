@@ -1171,7 +1171,16 @@
       "activarPlanTitulo": "Activate your {{plan}} plan",
       "confirmarPago": "Confirm the payment to activate your subscription.",
       "inscritoHacienda": "Are you registered with Hacienda? *",
-      "consentSufijoPlazo": "HotClick will resolve my request within a maximum of five (5) business days."
+      "consentSufijoPlazo": "HotClick will resolve my request within a maximum of five (5) business days.",
+      "mostrarContrasena": "Show password",
+      "ocultarContrasena": "Hide password",
+      "reintentar": "Retry",
+      "turnstileFallo": "We couldn't verify that you're a person",
+      "errTerminosYMayoriaEdad": "You must accept the terms and confirm that you're 18 or older",
+      "errTerminos": "You must accept the terms and conditions",
+      "errMayoriaEdad": "You must confirm that you're 18 or older",
+      "errNombreRequerido": "Your name is required",
+      "errCorreoRequerido": "Email is required"
     },
     "invitacion": {
       "titulo": "Team invitation",
