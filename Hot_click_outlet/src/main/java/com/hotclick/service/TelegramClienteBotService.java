@@ -261,14 +261,33 @@ public class TelegramClienteBotService {
                 log.warn("[telegram-cliente] archivo {} excede el límite ({} > {} bytes)", fileId, fileSize, maxBytes);
                 return null;
             }
-            if (filePath.isBlank() || filePath.contains("..") || filePath.startsWith("/")) {
+            if (filePath.isBlank() || filePath.contains("..") || filePath.startsWith("/")
+                    || filePath.contains("?") || filePath.contains("#")
+                    || filePath.contains("\\") || filePath.contains("%")) {
                 log.warn("[telegram-cliente] file_path sospechoso para el archivo {} (no se registra la ruta)", fileId);
                 return null;
             }
 
-            byte[] bytes = descargaTemplate.getForObject(
-                    "https://api.telegram.org/file/bot" + botToken + "/" + filePath, byte[].class);
-            if (bytes != null && bytes.length > maxBytes) return null;
+            // Stream a memoria con tope estricto: algunas respuestas no traen file_size confiable,
+            // así que no se puede confiar solo en la validación previa.
+            byte[] bytes = descargaTemplate.execute(
+                    "https://api.telegram.org/file/bot" + botToken + "/" + filePath,
+                    org.springframework.http.HttpMethod.GET,
+                    null,
+                    descarga -> {
+                        try (java.io.InputStream in = descarga.getBody()) {
+                            java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
+                            byte[] chunk = new byte[8192];
+                            long leidos = 0;
+                            int n;
+                            while ((n = in.read(chunk)) != -1) {
+                                leidos += n;
+                                if (leidos > maxBytes) return null;
+                                buf.write(chunk, 0, n);
+                            }
+                            return buf.toByteArray();
+                        }
+                    });
             return bytes;
         } catch (Exception e) {
             log.error("[telegram-cliente] error descargando archivo {} — {}", fileId, e.getClass().getSimpleName());
