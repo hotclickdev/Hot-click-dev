@@ -92,7 +92,7 @@ public class PublicChatController {
         }
 
         String visitanteKey = "public_chat:ip:" + com.hotclick.security.IpParaLlave.clave(clientIpResolver.resolve(request)) + ":day";
-        if (!rateLimiter.tryAcquire(visitanteKey, maxDiarioVisitante, DAILY_WINDOW)) {
+        if (!rateLimiter.tryAcquireEstricto(visitanteKey, maxDiarioVisitante, DAILY_WINDOW)) {
             return errorEmitter(emitter, "Llegaste al límite de mensajes de hoy. Podés seguir buscando en el catálogo.");
         }
 
@@ -103,9 +103,9 @@ public class PublicChatController {
         }
 
         String empresaKey = "empresa:" + empresaId + ":public_chat:day";
-        boolean conModelo = rateLimiter.tryAcquire(empresaKey, maxDiarioEmpresa, DAILY_WINDOW);
+        boolean conModelo = rateLimiter.tryAcquireEstricto(empresaKey, maxDiarioEmpresa, DAILY_WINDOW);
         if (!conModelo) {
-            log.warn("[Chat] Tope diario del modelo alcanzado empresa={}: respondiendo sin IA", empresaId);
+            log.warn("[Chat] Tope diario del modelo alcanzado empresa={} o contador caído: respondiendo sin IA", empresaId);
         } else if (!rateLimiter.tryAcquireEstricto(GLOBAL_KEY, maxDiarioGlobal, DAILY_WINDOW)) {
             conModelo = false;
             log.warn("[Chat] Tope GLOBAL diario del modelo alcanzado ({}) o contador caído: respondiendo sin IA", maxDiarioGlobal);

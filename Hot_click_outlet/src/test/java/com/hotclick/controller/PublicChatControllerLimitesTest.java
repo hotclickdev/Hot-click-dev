@@ -71,8 +71,6 @@ class PublicChatControllerLimitesTest {
     @Test
     @DisplayName("Dentro de ambos límites: responde con el modelo")
     void dentroDeLimites_usaModelo() {
-        when(rateLimiter.tryAcquire(anyString(), anyInt(), anyInt())).thenReturn(true);
-
         controller.chat("tienda", mensaje("una lampara"), request);
 
         verify(chatService).chat(eq(EMPRESA_ID), anyBoolean(), eq("una lampara"), anyInt(), any(), any(), any(), any(),
@@ -82,8 +80,8 @@ class PublicChatControllerLimitesTest {
     @Test
     @DisplayName("Tope de empresa superado: sigue respondiendo, pero sin modelo")
     void topeEmpresa_degradaSinCortar() {
-        when(rateLimiter.tryAcquire(startsWith("public_chat:ip:"), anyInt(), anyInt())).thenReturn(true);
-        when(rateLimiter.tryAcquire(startsWith("empresa:"), anyInt(), anyInt())).thenReturn(false);
+        when(rateLimiter.tryAcquireEstricto(startsWith("public_chat:ip:"), anyInt(), anyInt())).thenReturn(true);
+        when(rateLimiter.tryAcquireEstricto(startsWith("empresa:"), anyInt(), anyInt())).thenReturn(false);
 
         controller.chat("tienda", mensaje("una lampara"), request);
 
@@ -94,18 +92,17 @@ class PublicChatControllerLimitesTest {
     @Test
     @DisplayName("Visitante sobre su límite diario: se corta solo para él y no consume el tope de empresa")
     void limiteVisitante_corta() {
-        when(rateLimiter.tryAcquire(startsWith("public_chat:ip:203.0.113.9"), anyInt(), anyInt())).thenReturn(false);
+        when(rateLimiter.tryAcquireEstricto(startsWith("public_chat:ip:203.0.113.9"), anyInt(), anyInt())).thenReturn(false);
 
         controller.chat("tienda", mensaje("una lampara"), request);
 
         verifyNoInteractions(chatService);
-        verify(rateLimiter, never()).tryAcquire(startsWith("empresa:"), anyInt(), anyInt());
+        verify(rateLimiter, never()).tryAcquireEstricto(startsWith("empresa:"), anyInt(), anyInt());
     }
 
     @Test
     @DisplayName("Tope GLOBAL superado: responde sin modelo (no llama a Claude)")
     void topeGlobal_degradaSinModelo() {
-        when(rateLimiter.tryAcquire(anyString(), anyInt(), anyInt())).thenReturn(true);
         when(rateLimiter.tryAcquireEstricto(eq(PublicChatController.GLOBAL_KEY), eq(5000), anyInt())).thenReturn(false);
 
         controller.chat("tienda", mensaje("una lampara"), request);
@@ -117,18 +114,17 @@ class PublicChatControllerLimitesTest {
     @Test
     @DisplayName("Tope de empresa superado: no consume el cupo global")
     void topeEmpresa_noConsumeGlobal() {
-        when(rateLimiter.tryAcquire(startsWith("public_chat:ip:"), anyInt(), anyInt())).thenReturn(true);
-        when(rateLimiter.tryAcquire(startsWith("empresa:"), anyInt(), anyInt())).thenReturn(false);
+        when(rateLimiter.tryAcquireEstricto(startsWith("public_chat:ip:"), anyInt(), anyInt())).thenReturn(true);
+        when(rateLimiter.tryAcquireEstricto(startsWith("empresa:"), anyInt(), anyInt())).thenReturn(false);
 
         controller.chat("tienda", mensaje("una lampara"), request);
 
-        verify(rateLimiter, never()).tryAcquireEstricto(anyString(), anyInt(), anyInt());
+        verify(rateLimiter, never()).tryAcquireEstricto(eq(PublicChatController.GLOBAL_KEY), anyInt(), anyInt());
     }
 
     @Test
     @DisplayName("Cupo diario del asistente agotado: no se llama al modelo y se usa el visitorId")
     void cupoAsistenteAgotado_noLlamaAlModelo() {
-        when(rateLimiter.tryAcquire(anyString(), anyInt(), anyInt())).thenReturn(true);
         when(asistenteCuota.reservar(any(), anyBoolean(), any())).thenReturn(new AsistenteCuotaDiaria.Reserva(
             false, AsistenteCuotaDiaria.Motivo.CLIENTE, "Llegaste al límite", java.util.List.of()));
         PublicChatRequest body = mensaje("una lampara");
