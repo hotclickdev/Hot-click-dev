@@ -6939,6 +6939,35 @@
     "seoTitulo": "{{name}}: products from Costa Rican businesses | HotClick",
     "seoDescripcion": "Products and businesses from Costa Rica for the occasion \"{{name}}\", paying by card, SINPE Móvil or WhatsApp."
   },
+  "equipoConsola": {
+    "titulo": "Owner and team",
+    "detalle": "Every change needs a reason and is kept in the business history.",
+    "sinDueno": "This business has no owner registered in its team. Choose who it is.",
+    "errorCarga": "We could not load the team.",
+    "rolDe": "Role of {{nombre}}",
+    "hacerDueno": "Make owner",
+    "quitar": "Remove",
+    "invitarTitulo": "Add a person",
+    "invitarDetalle": "They get an email and join the business when they accept. If you choose Owner, the current owner stays until then.",
+    "nombre": "Name",
+    "correo": "Email",
+    "rol": "Role",
+    "invitar": "Invite",
+    "confirmarTitulo": "Confirm change",
+    "confirmar": {
+      "dueno": "{{nombre}} will be the owner of the business. The current owner becomes a team administrator.",
+      "rol": "{{nombre}} will have the role \"{{rol}}\".",
+      "quitar": "{{nombre}} leaves the team and loses access right away.",
+      "invitar": "We will invite {{nombre}} with the role \"{{rol}}\".",
+      "invitarDueno": "We will invite {{nombre}} as owner. When they accept, the current owner becomes a team administrator. If they are already in the team, the change happens now."
+    },
+    "motivo": "Reason (at least {{min}} characters)",
+    "confirmarBoton": "Confirm",
+    "cancelar": "Cancel",
+    "guardado": "Change saved.",
+    "invitado": "Done. If the person was not in the team, the change applies when they accept the invitation.",
+    "errorGuardar": "We could not save the change. Try again."
+  },
   "ocasionesAdmin": {
     "titulo": "Occasions of a product",
     "detalle": "Only the administrator changes occasions. Up to {{max}} per product; with none, the product does not appear on occasion pages.",
