@@ -31,9 +31,14 @@ final class PublicChatBudgetExtractor {
         "([₡$])?\\s*([\\d][\\d.,]*)\\s*(millones|millon|mil|k)\\b",
         Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
     );
-    /** Dólares sin duda: la palabra, «US$» o «$» con centavos (sin «mil»/«k» después). */
+    /** Dólares sin duda: la palabra o «US$». */
     private static final Pattern P_DOLARES = Pattern.compile(
-        "\\bd[oó]lares?\\b|\\busd\\b|us\\$|\\$\\s*\\d[\\d.,]*[.,]\\d{2}(?!\\d|[.,]\\d|\\s*(?:mil|k\\b))",
+        "\\bd[oó]lares?\\b|\\busd\\b|us\\$",
+        Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
+    );
+    /** «$» con centavos (sin «mil»/«k» después): también dólares. */
+    private static final Pattern P_SIGNO_CON_CENTAVOS = Pattern.compile(
+        "\\$\\s*\\d[\\d.,]*[.,]\\d{2}(?!\\d|[.,]\\d|\\s*(?:mil|k\\b))",
         Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
     );
     private static final Pattern P_PALABRA_COLONES = Pattern.compile(
@@ -43,7 +48,7 @@ final class PublicChatBudgetExtractor {
 
     static Long extractMaxBudget(String msg) {
         String lower = msg.toLowerCase(Locale.ROOT);
-        if (P_DOLARES.matcher(lower).find()) return null;
+        if (P_DOLARES.matcher(lower).find() || P_SIGNO_CON_CENTAVOS.matcher(lower).find()) return null;
         Long monto = buscarMonto(lower);
         if (monto != null && signoAmbiguo(lower) && monto < MINIMO_SIGNO_COMO_COLONES) return null;
         return monto;
