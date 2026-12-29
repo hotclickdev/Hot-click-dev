@@ -48,6 +48,13 @@ public class InventarioPaqueteService {
 
     private com.hotclick.service.moderacion.ImagenUrlPermitida urlPermitida;
 
+    private com.hotclick.service.TenantService tenantService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setTenantService(com.hotclick.service.TenantService tenantService) {
+        this.tenantService = tenantService;
+    }
+
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     void setUrlPermitida(com.hotclick.service.moderacion.ImagenUrlPermitida urlPermitida) {
         this.urlPermitida = urlPermitida;
@@ -368,6 +375,9 @@ public class InventarioPaqueteService {
                     empresa.getId(), linea.getBarcode());
             if (inactivo.isPresent()) {
                 Producto producto = inactivo.get();
+                if (tenantService != null) {
+                    tenantService.verificarLimiteProductosConCandado(empresa.getId());
+                }
                 producto.setEstado(Constants.ESTADO_ACTIVO);
                 productoRepo.save(producto);
                 reusarProducto(linea, producto, correoAdmin, codigoPkg);
