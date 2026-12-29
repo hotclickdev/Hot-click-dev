@@ -6,38 +6,114 @@ import java.util.regex.Pattern;
 
 /**
  * Extracción de presupuesto máximo del mensaje del chat público.
- * Extraído bit-idéntico de PublicChatIntentHelper — no cambia comportamiento.
+ * Interpreta sufijos (mil/k, millón/millones) y separadores decimales/miles,
+ * ignora montos que no son dinero colones y no inventa tipos de cambio.
  */
 final class PublicChatBudgetExtractor {
 
     private PublicChatBudgetExtractor() {}
 
+    private static final int LIMITE_INFERIOR_SIN_DIVISA = 500;
+    private static final long MIL = 1_000L;
+    private static final long MILLON = 1_000_000L;
+
+    private static final Pattern P_FRASE = Pattern.compile(
+        "(?:menos de|hasta|máximo|maximo|presupuesto de|no más de|no mas de|no pase de|bajo de)\\s*([₡$])?\\s*([\\d][\\d.,]*)\\s*(millones|millon|mil|k)?\\b",
+        Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
+    );
+    private static final Pattern P_COLONES = Pattern.compile(
+        "([₡$])?\\s*([\\d][\\d.,]*)\\s*(mil)?\\b\\s*colones?\\b",
+        Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
+    );
+    private static final Pattern P_SUFAJO = Pattern.compile(
+        "([₡$])?\\s*([\\d][\\d.,]*)\\s*(millones|millon|mil|k)\\b",
+        Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
+    );
+    private static final Pattern P_DOLARES = Pattern.compile(
+        "\\$|\\bd[oó]lares?\\b|\\busd\\b",
+        Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
+    );
+    private static final Pattern P_PALABRA_COLONES = Pattern.compile(
+        "\\bcolones?\\b", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
+    );
+    private static final Pattern P_SEPARADOR = Pattern.compile("[.,]");
+
     static Long extractMaxBudget(String msg) {
         String lower = msg.toLowerCase(Locale.ROOT);
-        Pattern p = Pattern.compile(
-            "(?:menos de|hasta|máximo|presupuesto de|no más de|no pase de|bajo de)[\\s₡$]*([\\d][\\d.,]*)\\s*(mil|k)?",
-            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
-        );
-        Matcher m = p.matcher(lower);
-        if (m.find()) {
-            try {
-                String numStr = m.group(1).replaceAll("[.,]", "");
-                long num = Long.parseLong(numStr);
-                String suffix = m.group(2);
-                if (suffix != null && (suffix.equals("mil") || suffix.equals("k"))) num *= 1000;
-                return num;
-            } catch (Exception e) { return null; }
+        if (P_DOLARES.matcher(lower).find()) return null;
+        Matcher m = P_FRASE.matcher(lower);
+        while (m.find()) {
+            Long v = calcular(m.group(2), m.group(3));
+            if (v == null) return null;
+            if (m.group(3) == null && !"₡".equals(m.group(1))
+                    && !P_PALABRA_COLONES.matcher(lower).find()
+                    && v <= LIMITE_INFERIOR_SIN_DIVISA) {
+                continue;
+            }
+            return v;
         }
-        Pattern p2 = Pattern.compile("[₡$]?\\s*([\\d][\\d.,]*)\\s*(mil)?\\s*colones?");
-        Matcher m2 = p2.matcher(lower);
+        Matcher m2 = P_COLONES.matcher(lower);
         if (m2.find()) {
-            try {
-                String numStr = m2.group(1).replaceAll("[.,]", "");
-                long num = Long.parseLong(numStr);
-                if ("mil".equals(m2.group(2))) num *= 1000;
-                if (num > 500 && num < 5_000_000) return num;
-            } catch (Exception e) { return null; }
+            Long v = calcular(m2.group(2), m2.group(3));
+            if (v == null) return null;
+            if (v > LIMITE_INFERIOR_SIN_DIVISA && v < 5_000_000L) return v;
+        }
+        Matcher m3 = P_SUFAJO.matcher(lower);
+        if (m3.find()) {
+            Long v = calcular(m3.group(2), m3.group(3));
+            if (v == null) return null;
+            if (v > LIMITE_INFERIOR_SIN_DIVISA && v < 5_000_000L) return v;
         }
         return null;
+    }
+
+    private static Long calcular(String numStr, String suffix) {
+        long mult;
+        if (suffix == null) {
+            mult = 1L;
+        } else {
+            String s = suffix.toLowerCase(Locale.ROOT);
+            if (s.equals("mil") || s.equals("k")) mult = MIL;
+            else mult = MILLON;
+        }
+        if (mult == 1L) {
+            return parseLongSeguro(numStr.replaceAll("[.,]", ""));
+        }
+        Matcher sm = P_SEPARADOR.matcher(numStr);
+        if (sm.find()) {
+            int idx = sm.start();
+            String despues = numStr.substring(idx + 1);
+            if (!P_SEPARADOR.matcher(despues).find() && (despues.length() == 1 || despues.length() == 2)) {
+                return conDecimal(numStr.substring(0, idx), despues, mult);
+            }
+        }
+        return multiplicar(parseLongSeguro(numStr.replaceAll("[.,]", "")), mult);
+    }
+
+    private static Long conDecimal(String parteEntera, String decimales, long mult) {
+        Long base = parseLongSeguro(parteEntera.replaceAll("[.,]", ""));
+        if (base == null) return null;
+        long frac = Long.parseLong(decimales);
+        long den = decimales.length() == 1 ? 10L : 100L;
+        Long ent = multiplicar(base, mult);
+        if (ent == null) return null;
+        Long fr = multiplicar(frac, mult / den);
+        if (fr == null) return null;
+        if (ent > Long.MAX_VALUE - fr) return null;
+        return ent + fr;
+    }
+
+    private static Long multiplicar(Long a, long b) {
+        if (a == null || a == 0L) return a;
+        if (b > Long.MAX_VALUE / a || b < Long.MIN_VALUE / a) return null;
+        return a * b;
+    }
+
+    private static Long parseLongSeguro(String s) {
+        try {
+            return Long.parseLong(s);
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 }
