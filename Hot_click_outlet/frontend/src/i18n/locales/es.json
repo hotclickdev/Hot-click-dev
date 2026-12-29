@@ -3996,6 +3996,7 @@
       "generandoQr": "Generando QR…",
       "qrTarjetaCliente": "QR pago con tarjeta (cliente)",
       "carritoVacioAviso": "Agregá al menos un producto para cobrar",
+      "primerProducto": "Agregar mi primer producto",
       "buscarPlaceholder": "Buscar producto o escanear código",
       "sinProductosCategoria": "Sin productos en esta categoría",
       "lectura": {
