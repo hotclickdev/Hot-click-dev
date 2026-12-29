@@ -26,7 +26,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -158,28 +158,30 @@ class ReembolsoStockServiceTest {
     }
 
     @Test
-    @DisplayName("Producto ya cargado en L1 con @Version vieja: se suelta la copia y el FOR UPDATE trae la fila fresca")
-    void copiaObsoletaSeSueltaYSeRefresca() {
+    @DisplayName("Producto ya cargado en L1 con @Version vieja: se suelta la copia antes del FOR UPDATE")
+    void copiaObsoletaSeSueltaAntesDelForUpdate() {
         EntityManager em = mock(EntityManager.class);
         setField(servicio, "entityManager", em);
         Producto copiaVieja = producto(5L, EMPRESA, 0);
         Producto fresco = producto(5L, EMPRESA, 0);
         when(em.contains(copiaVieja)).thenReturn(true);
-        when(em.contains(fresco)).thenReturn(true);
         when(productos.findAllByIdsAndEmpresaForUpdate(List.of(5L), EMPRESA)).thenReturn(List.of(fresco));
         ventas(venta(5L, 2));
+        try {
+            assertThat(servicio.reponerPorCancelacion(this, pedido(item(copiaVieja, 2)), "op")).isTrue();
 
-        assertThat(servicio.reponerPorCancelacion(this, pedido(item(copiaVieja, 2)), "op")).isTrue();
-
-        verify(em).detach(copiaVieja);
-        verify(em).refresh(fresco);
-        assertThat(fresco.getStockActual()).isEqualTo(2);
-        assertThat(copiaVieja.getStockActual()).isZero();
-        setField(servicio, "entityManager", null);
+            inOrder(em, productos).verify(em).detach(copiaVieja);
+            inOrder(em, productos).verify(productos).findAllByIdsAndEmpresaForUpdate(List.of(5L), EMPRESA);
+            verify(em, never()).refresh(any());
+            assertThat(fresco.getStockActual()).isEqualTo(2);
+            assertThat(copiaVieja.getStockActual()).isZero();
+        } finally {
+            setField(servicio, "entityManager", null);
+        }
     }
 
     @Test
-    @DisplayName("Sin EntityManager (tests viejos): no suelta copias ni refresca, y sigue reponiendo")
+    @DisplayName("Sin EntityManager (tests viejos): no suelta copias, y sigue reponiendo")
     void sinEntityManagerSigueReponiendo() {
         ventas(venta(5L, 1));
 

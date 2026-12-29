@@ -87,11 +87,7 @@ public class ReembolsoStockService {
         if (!porDevolver.isEmpty()) soltarCopiasDeSesion(pedido);
         List<Producto> productos = porDevolver.isEmpty() ? List.of()
             : productoRepository.findAllByIdsAndEmpresaForUpdate(List.copyOf(porDevolver.keySet()), empresaId);
-        if (entityManager != null && !productos.isEmpty()) {
-            productos.forEach(p -> {
-                if (entityManager.contains(p)) entityManager.refresh(p);
-            });
-        }
+        // Tras soltar las copias de sesión, el FOR UPDATE devuelve copias gestionadas frescas: no hace falta refresh.
         List<MovimientoStock> movimientos = new ArrayList<>();
         for (Producto producto : productos) {
             int cantidad = porDevolver.get(producto.getId());
