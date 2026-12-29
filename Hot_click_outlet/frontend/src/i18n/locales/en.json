@@ -4376,7 +4376,8 @@
       "pagoTitulo": "How do you pay?",
       "pagoDesc": "When you are done, ask for the bill: you pay at the register with SINPE Móvil, card, or cash where the business accepts it.",
       "agregarMas": "Add something else"
-    }
+    },
+    "avisoSinConexion": "No internet. Don't charge until the connection is back"
   },
   "hero": {
     "phaseChat": "Assistant",
