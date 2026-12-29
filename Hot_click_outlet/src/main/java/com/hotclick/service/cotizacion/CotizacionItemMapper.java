@@ -16,6 +16,8 @@ import java.util.Map;
 @Component
 public class CotizacionItemMapper {
 
+    static final String PRODUCTO_NO_DISPONIBLE = "Uno de los productos de la cotización no está disponible";
+
     @Autowired private ProductoRepository productoRepository;
 
     public void mapearItems(Cotizacion cotizacion, List<CotizacionB2BRequestDTO.ItemDTO> dtos) {
@@ -43,16 +45,14 @@ public class CotizacionItemMapper {
 
             if (CotizacionItem.TIPO_CATALOGO.equals(item.getTipo()) && dto.getProductoId() != null) {
                 Producto p = productoMap.get(dto.getProductoId());
-                if (p != null) {
-                    item.setProducto(p);
-                    item.setCodigo(dto.getCodigo() != null ? dto.getCodigo() : p.getSku());
-                    item.setNombre(dto.getNombre() != null ? dto.getNombre() : p.getNombreProducto());
-                    item.setDescripcion(dto.getDescripcion() != null ? dto.getDescripcion() : p.getDescripcionCorta());
-                    item.setImagenUrl(dto.getImagenUrl() != null ? dto.getImagenUrl() : p.getImagenPrincipalUrl());
-                    item.setPrecioUnitario(dto.getPrecioUnitario() != null ? dto.getPrecioUnitario() : p.getPrecioVenta());
-                } else {
-                    poblarItemTemporal(item, dto);
-                }
+                // Mismo mensaje para ajeno e inexistente: no revela qué ids existen en otros negocios.
+                if (p == null) throw new IllegalArgumentException(PRODUCTO_NO_DISPONIBLE);
+                item.setProducto(p);
+                item.setCodigo(dto.getCodigo() != null ? dto.getCodigo() : p.getSku());
+                item.setNombre(dto.getNombre() != null ? dto.getNombre() : p.getNombreProducto());
+                item.setDescripcion(dto.getDescripcion() != null ? dto.getDescripcion() : p.getDescripcionCorta());
+                item.setImagenUrl(dto.getImagenUrl() != null ? dto.getImagenUrl() : p.getImagenPrincipalUrl());
+                item.setPrecioUnitario(dto.getPrecioUnitario() != null ? dto.getPrecioUnitario() : p.getPrecioVenta());
             } else {
                 poblarItemTemporal(item, dto);
             }
