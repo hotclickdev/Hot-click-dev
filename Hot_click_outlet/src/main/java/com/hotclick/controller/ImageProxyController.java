@@ -26,8 +26,10 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Iterator;
 import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @RestController
 @RequestMapping("/api/img")
@@ -39,13 +41,19 @@ public class ImageProxyController {
     static final int MAX_BYTES_ORIGEN = 15 * 1024 * 1024;
     /** Las keys llevan UUID: el contenido de una URL no cambia nunca. */
     static final String CACHE_INMUTABLE = "public, max-age=31536000, immutable";
-    /** Tope de descargas simultáneas al bucket para acotar la memoria en vuelo. */
+    /**
+     * Tope de descargas simultáneas al bucket. Acota cuántos cuerpos se leen a la vez, no la memoria total:
+     * el cupo se suelta al terminar la descarga y los bytes siguen vivos mientras se redimensionan y envían.
+     */
     static final int DESCARGAS_SIMULTANEAS = 16;
     static final long ESPERA_DESCARGA_MS = 2_000;
+    /** Plazo total para leer el cuerpo: el timeout del request solo cubre hasta que llegan las cabeceras. */
+    static final long PLAZO_CUERPO_MS = 20_000;
 
     /** Semáforo propio de descargas: no se anida con el de decodificación. */
     Semaphore descargas = new Semaphore(DESCARGAS_SIMULTANEAS, true);
     long esperaDescargaMs = ESPERA_DESCARGA_MS;
+    long plazoCuerpoMs = PLAZO_CUERPO_MS;
 
     @Value("${aws.s3.public-url}")
     private String s3PublicUrl;
@@ -181,11 +189,36 @@ public class ImageProxyController {
             if (declarado > MAX_BYTES_ORIGEN) {
                 throw new IllegalArgumentException("Imagen de origen demasiado grande");
             }
-            byte[] bytes = body.readNBytes(MAX_BYTES_ORIGEN + 1);
+            byte[] bytes = leerConPlazo(body);
             if (bytes.length > MAX_BYTES_ORIGEN) {
                 throw new IllegalArgumentException("Imagen de origen demasiado grande");
             }
             return new Origen(200, response.headers().firstValue("content-type").orElse(null), bytes);
+        }
+    }
+
+    /**
+     * Lee hasta {@link #MAX_BYTES_ORIGEN} + 1. Si vence {@link #plazoCuerpoMs} cierra el cuerpo, lo que destraba
+     * la lectura, y falla: un cuerpo cortado nunca se sirve.
+     */
+    private byte[] leerConPlazo(InputStream body) throws IOException {
+        AtomicBoolean vencido = new AtomicBoolean();
+        CompletableFuture<Void> plazo = new CompletableFuture<Void>().orTimeout(plazoCuerpoMs, TimeUnit.MILLISECONDS);
+        plazo.exceptionally(e -> {
+            vencido.set(true);
+            try {
+                body.close();
+            } catch (IOException cierre) {
+                log.warn("[img-proxy] No se pudo cerrar el cuerpo vencido: {}", cierre.getMessage());
+            }
+            return null;
+        });
+        try {
+            byte[] bytes = body.readNBytes(MAX_BYTES_ORIGEN + 1);
+            if (vencido.get()) throw new IOException("Plazo de descarga agotado");
+            return bytes;
+        } finally {
+            plazo.complete(null);
         }
     }
 

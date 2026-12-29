@@ -1,8 +1,10 @@
 package com.hotclick.controller;
 
+import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -11,10 +13,12 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Semaphore;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -97,6 +101,43 @@ class ImageProxyControllerTest {
         ResponseEntity<byte[]> r = proxy.proxy("productos/a.jpg", null, null, 82);
         assertThat(r.getStatusCode().value()).isEqualTo(200);
         assertThat(proxy.descargas.availablePermits()).isEqualTo(1);
+    }
+
+    @Test
+    @Timeout(10)
+    @DisplayName("Un cuerpo que se queda a medias se corta al vencer el plazo y devuelve el cupo")
+    void cuerpoColgadoVenceElPlazo() throws IOException {
+        CountDownLatch soltar = new CountDownLatch(1);
+        HttpServer bucket = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        bucket.createContext("/", intercambio -> {
+            intercambio.getResponseHeaders().add("Content-Type", "image/jpeg");
+            intercambio.sendResponseHeaders(200, 1000);
+            intercambio.getResponseBody().write(new byte[10]);
+            intercambio.getResponseBody().flush();
+            try {
+                soltar.await();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            intercambio.close();
+        });
+        bucket.start();
+        try {
+            ImageProxyController real = new ImageProxyController();
+            real.plazoCuerpoMs = 300;
+            real.descargas = new Semaphore(1);
+            ReflectionTestUtils.setField(real, "s3PublicUrl",
+                "http://127.0.0.1:" + bucket.getAddress().getPort() + "/b");
+
+            ResponseEntity<byte[]> r = real.proxy("productos/a.jpg", null, null, 82);
+
+            assertThat(r.getStatusCode().value()).isEqualTo(502);
+            assertThat(r.getHeaders().getCacheControl()).isNull();
+            assertThat(real.descargas.availablePermits()).isEqualTo(1);
+        } finally {
+            soltar.countDown();
+            bucket.stop(0);
+        }
     }
 
     @Test
