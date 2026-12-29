@@ -301,8 +301,8 @@ public class FondoBlancoService {
     private void terminarConError(Trabajo t, Codigo codigo) {
         t.codigo = codigo;
         t.terminado = clock.instant();
-        t.estado = ERROR;
         devolverCupo(t);
+        t.estado = ERROR;
     }
 
     private void devolverCupo(Trabajo t) {
