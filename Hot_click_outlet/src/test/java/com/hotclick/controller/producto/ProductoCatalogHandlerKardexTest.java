@@ -11,7 +11,7 @@ import org.mockito.Mockito;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.util.List;
+import org.springframework.data.domain.Page;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
@@ -34,8 +34,8 @@ class ProductoCatalogHandlerKardexTest {
     void dueno200() {
         ProductoAccessGuard guard = mock(ProductoAccessGuard.class);
         StockService stock = mock(StockService.class);
-        when(stock.historialPorProducto(1L)).thenReturn(List.of());
-        var res = handler(guard, stock).kardex(1L);
+        when(stock.historialPorProducto(1L, 0, 50)).thenReturn(Page.empty());
+        var res = handler(guard, stock).kardex(1L, 0, 50);
         assertThat(res.getStatusCode().value()).isEqualTo(200);
     }
 
@@ -44,7 +44,7 @@ class ProductoCatalogHandlerKardexTest {
     void otroNegocio404() {
         ProductoAccessGuard guard = mock(ProductoAccessGuard.class);
         doThrow(new TenantAccessDeniedException("Es de otra empresa")).when(guard).assertCanAccessProducto(2L);
-        var res = handler(guard, Mockito.mock(StockService.class)).kardex(2L);
+        var res = handler(guard, Mockito.mock(StockService.class)).kardex(2L, 0, 50);
         assertThat(res.getStatusCode().value()).isEqualTo(404);
         assertThat(res.getBody().getMessage()).isEqualTo("Producto no encontrado");
     }
@@ -54,7 +54,7 @@ class ProductoCatalogHandlerKardexTest {
     void inexistente404() {
         ProductoAccessGuard guard = mock(ProductoAccessGuard.class);
         doThrow(new RecursoNoEncontradoException("Producto no encontrado")).when(guard).assertCanAccessProducto(3L);
-        var res = handler(guard, Mockito.mock(StockService.class)).kardex(3L);
+        var res = handler(guard, Mockito.mock(StockService.class)).kardex(3L, 0, 50);
         assertThat(res.getStatusCode().value()).isEqualTo(404);
         assertThat(res.getBody().getMessage()).isEqualTo("Producto no encontrado");
     }
@@ -64,7 +64,7 @@ class ProductoCatalogHandlerKardexTest {
     void otroErrorGenerico() {
         ProductoAccessGuard guard = mock(ProductoAccessGuard.class);
         doThrow(new IllegalStateException("fallo de BD")).when(guard).assertCanAccessProducto(4L);
-        var res = handler(guard, Mockito.mock(StockService.class)).kardex(4L);
+        var res = handler(guard, Mockito.mock(StockService.class)).kardex(4L, 0, 50);
         assertThat(res.getStatusCode().value()).isEqualTo(500);
         assertThat(res.getBody().getMessage()).doesNotContain("fallo de BD");
     }
