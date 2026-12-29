@@ -81,7 +81,13 @@ class ExtraccionControllerSinExifTest {
         var r = controller.detallesProducto(List.of(
             new MockMultipartFile("imagenes", "f.jpg", "image/jpeg", jpeg)));
         assertThat(r.getStatusCode().is5xxServerError()).isTrue();
-        assertThat(String.valueOf(r.getBody())).doesNotContain("jdbc").doesNotContain("Exception");
+        var body = r.getBody();
+        assertThat(body).isNotNull();
+        assertThat(body.isSuccess()).isFalse();
+        assertThat(body.getMessage())
+            .isEqualTo(com.hotclick.utils.ErrorPublico.GENERICO)
+            .doesNotContain("jdbc")
+            .doesNotContain("Exception");
     }
 
     @Test
