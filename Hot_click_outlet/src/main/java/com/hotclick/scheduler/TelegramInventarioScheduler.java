@@ -41,9 +41,13 @@ public class TelegramInventarioScheduler {
     private final TelegramClienteBotService     bot;
     private final JdbcTemplate                  jdbc;
 
+    private final TelegramFlujoSupport          flujoSupport;
+
     public TelegramInventarioScheduler(TelegramVinculacionRepository vinculacionRepository,
                                        TelegramClienteBotService bot,
-                                       JdbcTemplate jdbc) {
+                                       JdbcTemplate jdbc,
+                                       TelegramFlujoSupport flujoSupport) {
+        this.flujoSupport          = flujoSupport;
         this.vinculacionRepository = vinculacionRepository;
         this.bot                   = bot;
         this.jdbc                  = jdbc;
@@ -81,6 +85,8 @@ public class TelegramInventarioScheduler {
     /** Visible para tests. Retorna true si se envió (la empresa tenía productos). */
     public boolean enviarChequeoA(TelegramVinculacion v) {
         if (bloqueadoEnEmpresaActiva(v)) return false;
+        if (flujoSupport.oculta(v.getUsuario(), v.getEmpresaActivaId(),
+                com.hotclick.security.VisibilidadEmpleado.Dato.EXISTENCIAS)) return false;
         List<Map<String, Object>> productos = productosAConfirmar(v.getEmpresaActivaId());
         if (productos.isEmpty()) return false;
 

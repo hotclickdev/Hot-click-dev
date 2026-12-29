@@ -23,6 +23,10 @@ class AiCopilotVentasQueries {
     @Autowired private AiCopilotClientesQueries clientesQueries;
 
     String getVentasData(Long empresaId) {
+        return getVentasData(empresaId, true);
+    }
+
+    String getVentasData(Long empresaId, boolean conExistencias) {
         String sqlHoy = """
             SELECT COUNT(*) as pedidos, COALESCE(SUM(total_pedido),0) as ingresos
             FROM hot_click_pedido_tb
@@ -58,7 +62,7 @@ class AiCopilotVentasQueries {
             top.forEach(p -> sb.append(String.format("  - %s: %s ventas / ₡%s%n",
                 p.get("nombre_producto"), p.get("veces"), fmt.format(p.get("total")))));
         }
-        sb.append(stockQueries.getProductosSinVentaData(empresaId));
+        if (conExistencias) sb.append(stockQueries.getProductosSinVentaData(empresaId));
         sb.append(clientesQueries.getClientesPorProductoData(empresaId));
         return sb.toString();
     }

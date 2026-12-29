@@ -56,6 +56,11 @@ public class VisibilidadEmpleado {
         return dato == Dato.COSTOS || !Boolean.TRUE.equals(producto.getVisibleCatalogo()) || !esCatalogoPublico();
     }
 
+    /** Canales sin sesión web (Telegram): quien llama ya validó la membresía y sabe si es el dueño. */
+    public Set<Dato> ocultosPara(Long empresaId, boolean esDueno) {
+        return empresaId == null || esDueno ? Set.of() : segunNegocio(empresaId);
+    }
+
     @SuppressWarnings("unchecked")
     public Set<Dato> ocultos(Long empresaId) {
         if (empresaId == null) return Set.of();
@@ -76,6 +81,10 @@ public class VisibilidadEmpleado {
         } catch (TenantAccessDeniedException e) {
             return Set.of(); // Ajeno al negocio: lo interno ya lo corta VisibilidadCamposInternos.
         }
+        return segunNegocio(empresaId);
+    }
+
+    private Set<Dato> segunNegocio(Long empresaId) {
         Empresa empresa = empresas.findByIdWithPlan(empresaId).orElse(null);
         if (empresa == null || !planConFuncion(empresa)) return Set.of();
         EnumSet<Dato> ocultos = EnumSet.noneOf(Dato.class);

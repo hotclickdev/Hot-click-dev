@@ -1,6 +1,7 @@
 package com.hotclick.service.telegram;
 
 import com.hotclick.model.TelegramVinculacion;
+import com.hotclick.security.VisibilidadEmpleado.Dato;
 import com.hotclick.service.TelegramClienteBotService;
 import com.hotclick.utils.Constants;
 import org.slf4j.Logger;
@@ -58,7 +59,9 @@ public class TelegramDatosQueryService {
         Long empresaId = empresaContext.empresaValidada(v);
         if (empresaId == null) return;
         try {
-            bot.enviarMensaje(v.getChatId(), mensajeInventario(empresaId), tecladoInventario(v, empresaId));
+            boolean verExistencias = !flujoSupport.oculta(v.getUsuario(), empresaId, Dato.EXISTENCIAS);
+            bot.enviarMensaje(v.getChatId(), mensajeInventario(empresaId, verExistencias),
+                verExistencias ? tecladoInventario(v, empresaId) : TelegramTeclado.soloMenu());
         } catch (Exception e) {
             log.error("[telegram-bot] error consultando inventario empresa {} — {}", empresaId, e.getClass().getSimpleName());
             bot.enviarMensaje(v.getChatId(),
@@ -76,13 +79,19 @@ public class TelegramDatosQueryService {
         return TelegramTeclado.conMenu(teclado);
     }
 
-    public String mensajeInventario(Long empresaId) {
+    public String mensajeInventario(Long empresaId, boolean verExistencias) {
         Integer total = jdbc.queryForObject(
             "SELECT COUNT(*) FROM hot_click_producto_tb WHERE fk_id_empresa = ? AND fk_id_estado = 1",
             Integer.class, empresaId);
         Integer personalizados = jdbc.queryForObject(
             "SELECT COUNT(*) FROM hot_click_producto_tb WHERE fk_id_empresa = ? AND fk_id_estado = 1 AND es_personalizado = true",
             Integer.class, empresaId);
+        StringBuilder sb = new StringBuilder("📦 *Inventario*\n\n");
+        sb.append("Productos activos: *").append(total).append("*\n");
+        sb.append("Personalizados: *").append(personalizados).append("*\n");
+        if (!verExistencias) {
+            return sb.append('\n').append(TelegramFlujoSupport.SIN_PERMISO_EXISTENCIAS).toString();
+        }
         Integer agotados = jdbc.queryForObject(
             "SELECT COUNT(*) FROM hot_click_producto_tb WHERE fk_id_empresa = ? AND fk_id_estado = 1 AND stock_actual <= 0 AND COALESCE(es_personalizado, false) = false",
             Integer.class, empresaId);
@@ -94,9 +103,6 @@ public class TelegramDatosQueryService {
             ORDER BY stock_actual ASC LIMIT 8
             """, empresaId);
 
-        StringBuilder sb = new StringBuilder("📦 *Inventario*\n\n");
-        sb.append("Productos activos: *").append(total).append("*\n");
-        sb.append("Personalizados: *").append(personalizados).append("*\n");
         sb.append("Agotados: *").append(agotados).append("*\n");
         if (bajos.isEmpty()) {
             sb.append("\nNingún producto con stock bajo. Todo en orden ✅");
