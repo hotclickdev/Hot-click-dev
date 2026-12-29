@@ -1,0 +1,1 @@
+import{cr as e}from"./arranque-amF-57Z0.js";function t(t){return e(Math.round(t??0))}export{t};
