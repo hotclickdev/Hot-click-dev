@@ -1,1 +1,0 @@
-import{I as e}from"./arranque-CIVs0s0v.js";var t=e;export{t};
