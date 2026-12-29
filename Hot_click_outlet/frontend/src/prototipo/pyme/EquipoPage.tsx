@@ -334,7 +334,7 @@ type EditorRolProps = Readonly<{
   onRolCambiado: (rol: string) => void
 }>
 
-function EditorRol({ miembro, nombre, onCerrar, onRolCambiado }: EditorRolProps) {
+export function EditorRol({ miembro, nombre, onCerrar, onRolCambiado }: EditorRolProps) {
   const { t } = useTranslation()
   const toast = useToast()
   const textoRol = useTextoRolEquipo()
@@ -360,17 +360,20 @@ function EditorRol({ miembro, nombre, onCerrar, onRolCambiado }: EditorRolProps)
 
   return (
     <div className="flex w-full flex-wrap items-center gap-2 border-t border-hc-border pt-3">
-      <select
-        value={rol}
-        onChange={(e) => setRol(e.target.value)}
-        disabled={guardando}
-        aria-label={t('equipoPanel.rolDe', { nombre })}
-        className="min-h-11 min-w-0 flex-1 rounded-[10px] border border-hc-border bg-hc-surface px-3 text-sm text-hc-text"
-      >
-        {rolesParaCambiar(miembro.rolEnEmpresa).map((r) => (
-          <option key={r} value={r}>{textoRol(r).label}</option>
-        ))}
-      </select>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <select
+          value={rol}
+          onChange={(e) => setRol(e.target.value)}
+          disabled={guardando}
+          aria-label={t('equipoPanel.rolDe', { nombre })}
+          className="min-h-11 w-full min-w-0 rounded-[10px] border border-hc-border bg-hc-surface px-3 text-sm text-hc-text"
+        >
+          {rolesParaCambiar(miembro.rolEnEmpresa).map((r) => (
+            <option key={r} value={r}>{textoRol(r).label}</option>
+          ))}
+        </select>
+        <p className="text-xs text-hc-muted">{textoRol(rol).desc}</p>
+      </div>
       <button
         type="button"
         onClick={() => void guardar()}
