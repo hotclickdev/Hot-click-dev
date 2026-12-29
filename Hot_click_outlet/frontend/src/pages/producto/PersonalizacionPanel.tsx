@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import IconoFigma from '@/components/comprador/IconoFigma'
 import type { Producto } from '@/types/producto'
@@ -11,7 +11,7 @@ import { ICONOS_PRODUCTO } from './iconosProducto'
 const MAX_IMAGENES = 3
 
 /** Campo de Figma (manual de marca): radio 12, borde n200; foco b600 con halo b100. */
-const CAMPO = 'w-full rounded-[12px] border border-hc-n-200 bg-hc-n-0 px-[14px] py-[11px] text-[16px] lg:text-[14px] leading-[18px] text-hc-n-900 outline-none placeholder:text-hc-n-500 focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--hc-blue-100)]'
+const CAMPO = 'w-full rounded-[12px] border border-hc-n-200 bg-hc-n-0 px-[14px] py-[11px] text-[14px] leading-[18px] text-hc-n-900 outline-none placeholder:text-hc-n-500 focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--hc-blue-100)]'
 const ETIQUETA = 'text-[13px] font-semibold leading-[normal] text-hc-n-900'
 
 type Props = {
@@ -37,10 +37,6 @@ export default function PersonalizacionPanel({
   const { t } = useTranslation()
   const toast = useToast()
   const [subiendo, setSubiendo] = useState<number | null>(null)
-  const personalizacionRef = useRef(personalizacion)
-  personalizacionRef.current = personalizacion
-  const tallaSeleccionadaRef = useRef(tallaSeleccionada)
-  tallaSeleccionadaRef.current = tallaSeleccionada
   const modo = product.modoPrecioPersonalizado
   const slots = slotsDesdeImagenes(personalizacion.imagenes)
 
@@ -51,7 +47,13 @@ export default function PersonalizacionPanel({
       const { data } = await encargoService.subirImagen(file)
       const url = urlDesdeUploadEncargo(data)
       if (!url) throw new Error('Sin URL')
-      onChange(conImagenSubida(personalizacionRef.current, tallaSeleccionadaRef.current, slot, url))
+      const next = [...slots]
+      next[slot] = url
+      onChange({
+        ...personalizacion,
+        imagenes: next.filter(Boolean),
+        tallaSeleccionada: tallaSeleccionada || undefined,
+      })
     } catch {
       toast({ message: t('product.personalizaErrorSubida'), type: 'error' })
     } finally {
@@ -89,16 +91,13 @@ export default function PersonalizacionPanel({
               >
                 {url ? (
                   <>
-                    <img src={url} alt={t('product.referenciaN', { n: slot + 1 })} id={`referencia-${slot}`} className="size-full object-cover" />
+                    <img src={url} alt={t('product.referenciaN', { n: slot + 1 })} className="size-full object-cover" />
                     <button
                       type="button"
                       onClick={() => quitar(slot)}
-                      aria-labelledby={`referencia-${slot} quitar-imagen-${slot}`}
-                      className="absolute right-0 top-0 flex size-[44px] items-center justify-center"
+                      className="absolute right-[6px] top-[6px] rounded-full bg-hc-n-900/70 px-2 py-[3px] text-[11px] font-semibold text-hc-n-0"
                     >
-                      <span id={`quitar-imagen-${slot}`} className="rounded-full bg-hc-n-900/70 px-2 py-[3px] text-[12px] font-semibold text-hc-n-0">
-                        {t('product.quitar')}
-                      </span>
+                      {t('product.quitar')}
                     </button>
                   </>
                 ) : (
@@ -107,17 +106,13 @@ export default function PersonalizacionPanel({
                     aria-label={t('product.subirReferenciaN', { n: slot + 1 })}
                   >
                     <IconoFigma src={ICONOS_PRODUCTO.subirImagen} size={18} className="text-hc-n-500" />
-                    <span role="status">{subiendo === slot ? t('product.subiendo') : t('product.imagenN', { n: slot + 1 })}</span>
+                    <span>{subiendo === slot ? t('product.subiendo') : t('product.imagenN', { n: slot + 1 })}</span>
                     <input
                       type="file"
                       accept="image/*"
-                      className="sr-only"
+                      className="hidden"
                       disabled={subiendo !== null}
-                      onChange={(e) => {
-                        const file = e.target.files?.[0]
-                        e.target.value = ''
-                        void subir(slot, file)
-                      }}
+                      onChange={(e) => void subir(slot, e.target.files?.[0])}
                     />
                   </label>
                 )}
@@ -265,22 +260,6 @@ function slotsDesdeImagenes(imagenes: string[] | undefined): string[] {
   const slots = ['', '', '']
   ;(imagenes || []).slice(0, MAX_IMAGENES).forEach((u, i) => { slots[i] = u })
   return slots
-}
-
-/** Resultado de una subida sobre lo más reciente: conserva notas/talla escritas mientras subía y no revive fotos quitadas. */
-export function conImagenSubida(
-  ultima: PersonalizacionCarrito,
-  tallaSeleccionada: string | null,
-  slot: number,
-  url: string,
-): PersonalizacionCarrito {
-  const next = slotsDesdeImagenes(ultima.imagenes)
-  next[slot] = url
-  return {
-    ...ultima,
-    imagenes: next.filter(Boolean),
-    tallaSeleccionada: tallaSeleccionada || undefined,
-  }
 }
 
 function ComoFunciona({ modo, product }: { modo: string | null | undefined; product: Producto }) {
