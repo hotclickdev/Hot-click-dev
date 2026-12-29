@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;
+import java.util.Objects;
 import java.util.List;
 import java.util.Map;
 
@@ -23,9 +24,11 @@ public class CotizacionItemMapper {
             .map(CotizacionB2BRequestDTO.ItemDTO::getProductoId)
             .toList();
 
+        Long empresaCotizacionId = cotizacion.getEmpresa() != null ? cotizacion.getEmpresa().getId() : null;
         Map<Long, Producto> productoMap = productoIds.isEmpty()
             ? Collections.emptyMap()
             : productoRepository.findAllById(productoIds).stream()
+                .filter(p -> p.getEmpresa() != null && Objects.equals(p.getEmpresa().getId(), empresaCotizacionId))
                 .collect(java.util.stream.Collectors.toMap(Producto::getId, p -> p));
 
         int orden = 0;
