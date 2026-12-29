@@ -5914,6 +5914,7 @@
     "guardando": "Saving…",
     "guardado": "Look saved",
     "errorGuardar": "We couldn’t save your store’s look",
+    "soloPropietario": "Only the owner can save the store's appearance.",
     "productoEjemplo": "Sample product {{numero}}",
     "negocioEjemplo": "Your business",
     "fondo": {

@@ -13,11 +13,13 @@ type Props = {
   logoUrl: string | null
   /** `true` si hay un logo elegido que se sube al guardar. */
   logoNuevo: boolean
+  /** Solo lectura (soporte): no se puede elegir otro logo. */
+  soloLectura?: boolean
   onLogo: (file: File | undefined) => void
 }
 
 /** Nombre comercial y logo. El logo se sube al tocar Guardar, igual que el resto. */
-export default function SeccionIdentidad({ sinNombre = false, nombre, onNombre, logoUrl, logoNuevo, onLogo }: Props) {
+export default function SeccionIdentidad({ sinNombre = false, nombre, onNombre, logoUrl, logoNuevo, soloLectura = false, onLogo }: Props) {
   const { t } = useTranslation()
   const idTitulo = useId()
   const idNombre = useId()
@@ -56,13 +58,14 @@ export default function SeccionIdentidad({ sinNombre = false, nombre, onNombre, 
           type="file"
           accept={TIPOS_FONDO.join(',')}
           className="hidden"
+          disabled={soloLectura}
           aria-label={t('aparienciaTienda.identidad.subirLogo')}
           onChange={(e) => {
-            onLogo(e.target.files?.[0])
+            if (!soloLectura) onLogo(e.target.files?.[0])
             e.target.value = ''
           }}
         />
-        <button type="button" onClick={() => entrada.current?.click()} className="min-h-11 rounded-[12px] border border-hc-border bg-hc-surface px-4 text-sm font-semibold text-hc-text">
+        <button type="button" disabled={soloLectura} onClick={() => entrada.current?.click()} className="min-h-11 rounded-[12px] border border-hc-border bg-hc-surface px-4 text-sm font-semibold text-hc-text disabled:opacity-40">
           {t(logoUrl ? 'aparienciaTienda.identidad.cambiarLogo' : 'aparienciaTienda.identidad.subirLogo')}
         </button>
       </div>

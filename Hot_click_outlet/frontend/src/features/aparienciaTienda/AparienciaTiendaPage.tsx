@@ -123,6 +123,7 @@ function Editor({ fondoInicial, negocio, claveCache, sinNombre }: { fondoInicial
   const toast = useToast()
   const cache = useQueryClient()
   const conPatron = fichaV2Activa()
+  const impersonando = useAuthStore((s) => s.impersonando)
 
   const [perfilGuardado, setPerfilGuardado] = useState(negocio.perfil)
   const [perfil, setPerfil] = useState(negocio.perfil)
@@ -136,7 +137,7 @@ function Editor({ fondoInicial, negocio, claveCache, sinNombre }: { fondoInicial
   const nombreOk = sinNombre || perfil.nombre.trim() !== ''
   const hayCambios = JSON.stringify(perfil) !== JSON.stringify(perfilGuardado)
     || fondo.fondoUrl !== fondoGuardado.fondoUrl || fondo.fondoModo !== fondoGuardado.fondoModo || logoElegido !== null
-  const puedeGuardar = hayCambios && coloresOk && nombreOk
+  const puedeGuardar = hayCambios && coloresOk && nombreOk && !impersonando
 
   const guardar = useMutation({
     mutationFn: async () => {
@@ -176,7 +177,7 @@ function Editor({ fondoInicial, negocio, claveCache, sinNombre }: { fondoInicial
   })
 
   async function elegirLogo(file: File | undefined) {
-    if (!file) return
+    if (!file || impersonando) return
     const error = errorArchivoFondo(file)
     if (error) {
       toast({ message: t(`aparienciaTienda.identidad.error.${error}`), type: 'error' })
@@ -211,6 +212,7 @@ function Editor({ fondoInicial, negocio, claveCache, sinNombre }: { fondoInicial
             onNombre={(nombre) => setPerfil((p) => ({ ...p, nombre }))}
             logoUrl={logoElegido?.vista ?? logoGuardado}
             logoNuevo={logoElegido !== null}
+            soloLectura={impersonando}
             onLogo={(file) => void elegirLogo(file)}
           />
           <SeccionColores colores={perfil.colores} onCambiar={(colores) => setPerfil((p) => ({ ...p, colores }))} />
@@ -227,7 +229,7 @@ function Editor({ fondoInicial, negocio, claveCache, sinNombre }: { fondoInicial
               />
             </section>
           )}
-          <SeccionFondo apariencia={fondo} onCambiar={cambiarFondo} />
+          <SeccionFondo apariencia={fondo} soloLectura={impersonando} onCambiar={cambiarFondo} />
         </div>
 
         <div className="min-w-0 xl:sticky xl:top-4">
@@ -236,7 +238,9 @@ function Editor({ fondoInicial, negocio, claveCache, sinNombre }: { fondoInicial
       </div>
 
       <div className="sticky bottom-20 z-20 mt-6 flex items-center justify-end gap-3 rounded-[14px] border border-hc-border bg-hc-surface p-3 md:bottom-4">
-        <p role="status" className="min-w-0 flex-1 text-sm text-hc-muted">{t(`aparienciaTienda.estado.${estado}`)}</p>
+        <p role="status" className="min-w-0 flex-1 text-sm text-hc-muted">
+          {t(impersonando ? 'aparienciaTienda.soloPropietario' : `aparienciaTienda.estado.${estado}`)}
+        </p>
         <button
           type="button"
           disabled={!puedeGuardar || guardar.isPending}

@@ -5914,6 +5914,7 @@
     "guardando": "Salvando…",
     "guardado": "Aparência salva",
     "errorGuardar": "Não foi possível salvar a aparência",
+    "soloPropietario": "Apenas o proprietário pode guardar a aparência da loja.",
     "productoEjemplo": "Produto de exemplo {{numero}}",
     "negocioEjemplo": "Seu negócio",
     "fondo": {
