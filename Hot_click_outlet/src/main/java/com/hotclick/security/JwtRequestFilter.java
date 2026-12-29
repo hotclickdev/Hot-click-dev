@@ -60,7 +60,7 @@ public class JwtRequestFilter extends OncePerRequestFilter {
      * cerrarían) su propia cuenta, o le darían una sesión de otro negocio sin auditoría de soporte. 403 siempre.
      */
     private static final Pattern RUTAS_CUENTA_PROPIA_SOPORTE = Pattern.compile(
-        "^/api/auth/(cambiar-negocio|seleccionar-empresa|nuevo-negocio|upgrade-emprendedor|registro-empresa|change-password)$"
+        "^/api/auth/(cambiar-negocio|seleccionar-empresa|nuevo-negocio|upgrade-emprendedor|registro-empresa|change-password|cerrar-todas-sesiones)$"
             + "|^/api/auth/2fa(/.*)?$|^/api/auth/webauthn/(register(/.*)?|credentials(/.*)?)$"
             + "|^/api/cuenta/cierre$|^/api/usuarios/\\d+$|^/api/telegram/vincular$|^/api/equipo-invitaciones/aceptar$");
     static final String CODIGO_CUENTA_PROPIA = "IMPERSONACION_CUENTA_PROPIA";
@@ -229,7 +229,11 @@ public class JwtRequestFilter extends OncePerRequestFilter {
     private void filtrarEscrituraImpersonacion(String jwt, HttpServletRequest request,
                                                HttpServletResponse response, FilterChain chain)
             throws IOException, ServletException {
-        String ruta = request.getRequestURI().substring(request.getContextPath().length());
+        String ruta = RutaCanonica.de(request.getRequestURI(), request.getContextPath());
+        if (ruta == null) {
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            return;
+        }
         if (RUTAS_PERMITIDAS_SOLO_LECTURA.matcher(ruta).matches()) {
             chain.doFilter(request, response);
             return;

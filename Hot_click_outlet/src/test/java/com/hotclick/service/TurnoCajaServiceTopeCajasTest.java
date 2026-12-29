@@ -64,7 +64,7 @@ class TurnoCajaServiceTopeCajasTest {
         empresa.setId(EMPRESA_ID);
         Usuario usuario = new Usuario();
         usuario.setId(USUARIO_ID);
-        lenient().when(turnoCajaRepository.findByUsuario_IdAndEstado(USUARIO_ID, "ABIERTO")).thenReturn(Optional.empty());
+        lenient().when(turnoCajaRepository.findByUsuario_IdAndEmpresa_IdAndEstado(USUARIO_ID, EMPRESA_ID, "ABIERTO")).thenReturn(Optional.empty());
         lenient().when(usuarioRepository.findById(USUARIO_ID)).thenReturn(Optional.of(usuario));
         lenient().when(empresaRepository.findByIdForUpdate(EMPRESA_ID)).thenReturn(Optional.of(empresa));
         lenient().when(empresaRepository.findById(EMPRESA_ID)).thenReturn(Optional.of(empresa));
@@ -139,7 +139,7 @@ class TurnoCajaServiceTopeCajasTest {
 
         org.mockito.InOrder orden = org.mockito.Mockito.inOrder(empresaRepository, turnoCajaRepository);
         orden.verify(empresaRepository).findByIdForUpdate(EMPRESA_ID);
-        orden.verify(turnoCajaRepository).findByUsuario_IdAndEstado(USUARIO_ID, "ABIERTO");
+        orden.verify(turnoCajaRepository).findByUsuario_IdAndEmpresa_IdAndEstado(USUARIO_ID, EMPRESA_ID, "ABIERTO");
         orden.verify(turnoCajaRepository).save(any());
     }
 
@@ -149,12 +149,24 @@ class TurnoCajaServiceTopeCajasTest {
         planConCajas(2);
         TurnoCaja abierto = new TurnoCaja();
         abierto.setEstado("ABIERTO");
-        when(turnoCajaRepository.findByUsuario_IdAndEstado(USUARIO_ID, "ABIERTO")).thenReturn(Optional.of(abierto));
+        when(turnoCajaRepository.findByUsuario_IdAndEmpresa_IdAndEstado(USUARIO_ID, EMPRESA_ID, "ABIERTO")).thenReturn(Optional.of(abierto));
 
         TurnoCaja t = service.abrirTurno(USUARIO_ID, EMPRESA_ID, 0);
 
         assertThat(t).isSameAs(abierto);
         verify(turnoCajaRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("getTurnoActivo busca el turno en la empresa del contexto, no en otro negocio")
+    void getTurnoActivo_filtraPorEmpresaDelContexto() {
+        TurnoCaja abierto = new TurnoCaja();
+        when(companyScope.getCurrentEmpresaIdOrOwn()).thenReturn(EMPRESA_ID);
+        when(turnoCajaRepository.findByUsuario_IdAndEmpresa_IdAndEstado(USUARIO_ID, EMPRESA_ID, "ABIERTO"))
+            .thenReturn(Optional.of(abierto));
+
+        assertThat(service.getTurnoActivo(USUARIO_ID)).containsSame(abierto);
+        verify(turnoCajaRepository).findByUsuario_IdAndEmpresa_IdAndEstado(USUARIO_ID, EMPRESA_ID, "ABIERTO");
     }
 
     @Test

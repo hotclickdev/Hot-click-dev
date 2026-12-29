@@ -184,6 +184,7 @@ class SoporteEscrituraNegocioVistoTest extends BaseIntegrationTest {
     @ParameterizedTest(name = "{0} {1} no toca la cuenta del ADMIN")
     @CsvSource({
         "POST,/api/auth/cambiar-negocio", "POST,/api/auth/change-password", "POST,/api/auth/nuevo-negocio",
+        "POST,/api/auth/cerrar-todas-sesiones",
         "POST,/api/auth/2fa/disable", "POST,/api/auth/webauthn/register/start", "POST,/api/cuenta/cierre",
         "PUT,/api/usuarios/1", "POST,/api/telegram/vincular", "DELETE,/api/telegram/vincular",
         "POST,/api/equipo-invitaciones/aceptar"})
@@ -194,6 +195,19 @@ class SoporteEscrituraNegocioVistoTest extends BaseIntegrationTest {
         assertThat(JsonPath.<String>read(r.getContentAsString(), "$.code")).isEqualTo("IMPERSONACION_CUENTA_PROPIA");
         assertThat(auditoria.findAll()).anyMatch(a -> "IMPERSONACION_ESCRITURA_RECHAZADA".equals(a.getAccion())
             && a.getDetalle().startsWith(metodo + " " + ruta));
+    }
+
+    @Test
+    @DisplayName("Cuenta propia: variantes de la ruta (barra final, punto, %xx, ;params, //) no esquivan el 403")
+    void cuentaPropiaVariantesDeRuta() throws Exception {
+        for (String ruta : List.of("/api/cuenta/cierre/", "/api/cuenta/./cierre", "/api/cuenta/%63ierre",
+                "/api/cuenta/cierre;jsessionid=x", "//api/cuenta/cierre",
+                "/api/auth/cerrar-todas-sesiones/", "/api/auth/%63errar-todas-sesiones")) {
+            var req = request(POST, java.net.URI.create("http://localhost" + ruta)).header("Authorization", soporte);
+            req.contentType(MediaType.APPLICATION_JSON).content("{}");
+            int estado = mockMvc.perform(req).andReturn().getResponse().getStatus();
+            assertThat(estado).as("POST " + ruta).isIn(400, 403);
+        }
     }
 
     private String rutaEntrar() {
