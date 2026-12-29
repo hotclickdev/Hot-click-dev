@@ -40,7 +40,10 @@ public class WebhookDispatcherService {
 
     private static final Logger log = LoggerFactory.getLogger(WebhookDispatcherService.class);
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
-    private static final HttpClient HTTP   = HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
+    private static final HttpClient HTTP   = HttpClient.newBuilder()
+        .connectTimeout(TIMEOUT)
+        .followRedirects(HttpClient.Redirect.NEVER)
+        .build();
 
     @Autowired private PluginRepository       pluginRepository;
     @Autowired private PluginEventoRepository pluginEventoRepository;
@@ -99,23 +102,71 @@ public class WebhookDispatcherService {
         if (port > 0 && Set.of(22, 3306, 5432, 6379, 8500, 9200, 27017).contains(port)) {
             throw new IllegalArgumentException("Puerto interno restringido: " + port);
         }
-        // Reject private/loopback IPs by resolving the hostname
+        if (uri.getRawUserInfo() != null) {
+            throw new IllegalArgumentException("URL con credenciales no permitida: " + host);
+        }
+        // Reject private/loopback IPs by resolving the hostname (all addresses: DNS rebinding/mixed records)
         try {
-            InetAddress addr = InetAddress.getByName(host);
-            if (addr.isLoopbackAddress() || addr.isSiteLocalAddress()
-                    || addr.isLinkLocalAddress() || addr.isAnyLocalAddress()) {
-                throw new IllegalArgumentException("URL apunta a red privada: " + host);
-            }
-            // Block cloud metadata endpoint (169.254.x.x)
-            byte[] bytes = addr.getAddress();
-            if (bytes.length == 4 && (bytes[0] & 0xFF) == 169 && (bytes[1] & 0xFF) == 254) {
-                throw new IllegalArgumentException("URL apunta a dirección de metadata de cloud");
+            for (InetAddress addr : InetAddress.getAllByName(host)) {
+                if (isInternalAddress(addr)) {
+                    throw new IllegalArgumentException("URL apunta a red privada: " + host);
+                }
             }
         } catch (IllegalArgumentException rethrow) {
             throw rethrow;
         } catch (Exception e) {
             throw new IllegalArgumentException("No se pudo resolver el host: " + host);
         }
+    }
+
+    private static InetAddress embedV4(byte[] v4) {
+        try {
+            return InetAddress.getByAddress(v4);
+        } catch (Exception e) {
+            throw new IllegalArgumentException("IP inválida", e);
+        }
+    }
+
+    private static boolean isInternalAddress(InetAddress addr) {
+        if (addr.isLoopbackAddress() || addr.isSiteLocalAddress()
+                || addr.isLinkLocalAddress() || addr.isAnyLocalAddress()
+                || addr.isMulticastAddress()) {
+            return true;
+        }
+        byte[] b = addr.getAddress();
+        if (b.length == 4) {
+            int o0 = b[0] & 0xFF, o1 = b[1] & 0xFF;
+            if (o0 == 0                                    // 0.0.0.0/8
+                    || o0 == 100 && (o1 & 0xC0) == 64      // 100.64.0.0/10 (CGNAT)
+                    || o0 == 192 && o1 == 0                // 192.0.0.0/24
+                    || o0 == 198 && (o1 & 0xFE) == 18      // 198.18.0.0/15
+                    || o0 >= 224                           // multicast/reservado
+                    || o0 == 169 && o1 == 254) {           // metadata cloud
+                return true;
+            }
+            return false;
+        }
+        // IPv6
+        if (b.length == 16) {
+            boolean zeroPrefix = true;
+            for (int i = 0; i < 10; i++) if (b[i] != 0) { zeroPrefix = false; break; }
+            // IPv4-mapped ::ffff:a.b.c.d
+            if (zeroPrefix && (b[10] & 0xFF) == 0xFF && (b[11] & 0xFF) == 0xFF) {
+                return isInternalAddress(embedV4(new byte[] { b[12], b[13], b[14], b[15] }));
+            }
+            // NAT64 64:ff9b::/96
+            if (zeroPrefix && (b[10] & 0xFF) == 0 && (b[11] & 0xFF) == 0
+                    && (b[1] & 0xFF) == 0x64 && (b[2] & 0xFF) == 0xFF && (b[3] & 0xFF) == 0x9B) {
+                return isInternalAddress(embedV4(new byte[] { b[12], b[13], b[14], b[15] }));
+            }
+            // 6to4 2002::/16 (embedded IPv4)
+            if ((b[0] & 0xFF) == 0x20 && (b[1] & 0xFF) == 0x02) {
+                return isInternalAddress(embedV4(new byte[] { b[2], b[3], b[4], b[5] }));
+            }
+            // ULA fc00::/7
+            if ((b[0] & 0xFE) == 0xFC) return true;
+        }
+        return false;
     }
 
     private void send(Plugin plugin, String evento, Map<String, Object> data) {
