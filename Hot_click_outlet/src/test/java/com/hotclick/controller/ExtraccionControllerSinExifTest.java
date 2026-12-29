@@ -74,6 +74,17 @@ class ExtraccionControllerSinExifTest {
     }
 
     @Test
+    void falloDelServicioResponde5xxSinTextoInterno() throws Exception {
+        byte[] jpeg = JpegConExifParaPruebas.jpeg(300, 200);
+        org.mockito.Mockito.when(servicio.extraerDetallesProducto(anyList(), any(), any()))
+            .thenThrow(new RuntimeException("java.lang.NumberFormatException: jdbc host interno"));
+        var r = controller.detallesProducto(List.of(
+            new MockMultipartFile("imagenes", "f.jpg", "image/jpeg", jpeg)));
+        assertThat(r.getStatusCode().is5xxServerError()).isTrue();
+        assertThat(String.valueOf(r.getBody())).doesNotContain("jdbc").doesNotContain("Exception");
+    }
+
+    @Test
     @SuppressWarnings("unchecked")
     void unaImagenIlegibleNoTumbaElLote() throws Exception {
         byte[] jpeg = JpegConExifParaPruebas.jpeg(300, 200);
