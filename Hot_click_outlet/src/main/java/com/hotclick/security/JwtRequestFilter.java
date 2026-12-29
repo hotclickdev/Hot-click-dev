@@ -256,6 +256,20 @@ public class JwtRequestFilter extends OncePerRequestFilter {
                 + (soloLectura ? MSG_SOLO_LECTURA : MSG_CUENTA_PROPIA) + "\"}");
             return;
         }
+        // Sin registro no hay cambio: el intento se anota antes y, si no se puede, la escritura no se ejecuta.
+        try {
+            auditoriaAdminRegistroService.registrarEscrituraImpersonacion(
+                jwtUtil.extractAdminOriginalId(jwt), jwtUtil.extractAdminOriginalCorreo(jwt),
+                jwtUtil.extractEmpresaId(jwt), request.getMethod(), ruta, HttpServletResponse.SC_ACCEPTED,
+                "IMPERSONACION_INTENTO", jwtUtil.extractSesionSoporte(jwt), jwtUtil.extractMotivoEscritura(jwt));
+        } catch (Exception ae) {
+            log.error("[impersonacion] sin auditoría no se escribe {} {}: {}", request.getMethod(), ruta, ae.toString());
+            response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+            response.setCharacterEncoding("UTF-8");
+            response.setContentType("application/json");
+            response.getWriter().write("{\"success\":false,\"message\":\"No se pudo registrar el cambio de soporte. Intentá de nuevo.\"}");
+            return;
+        }
         try {
             chain.doFilter(request, response);
         } finally {
