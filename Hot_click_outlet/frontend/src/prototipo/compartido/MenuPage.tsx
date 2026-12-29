@@ -13,7 +13,8 @@ import AvisoFacturaHotclick from './AvisoFacturaHotclick'
 import AvisoFacturaPedidos from './AvisoFacturaPedidos'
 import GuiaTiendaLista from '@/features/guiaTienda/GuiaTiendaLista'
 import EntradaPagina from './motion/EntradaPagina'
-import { SEGMENTO_DINERO_Y_PLAN } from '@/utils/capacidades'
+import { SEGMENTO_DINERO_Y_PLAN, usePuedeSegmento } from '@/utils/capacidades'
+import AvisoFaltaUbicacion from '@/prototipo/emprendedor/ui/AvisoFaltaUbicacion'
 import { ListaStagger, ItemListaStagger } from './motion/ListaStagger'
 import { EASE_PREMIUM } from './motion/formularioMotionTokens'
 
@@ -40,6 +41,7 @@ export default function MenuPage() {
   const { t } = useTranslation()
   const plan = useSellerPlan()
   const ruta = useSellerRuta()
+  const puedeSeg = usePuedeSegmento()
   const userName = useAuthStore((s) => s.userName) ?? plan.usuario
   const { data: pendientesEncargos = 0 } = useEncargosPendientesCount()
   const userRole = useAuthStore((s) => s.userRole)
@@ -55,6 +57,7 @@ export default function MenuPage() {
   return (
     <EntradaPagina>
       <div className="px-6 pt-6 empty:hidden md:px-12">
+        {puedeSeg('bodegas') && <AvisoFaltaUbicacion to={ruta('bodegas/nueva')} className="mb-3" />}
         <AvisoFacturaHotclick to={`${ruta(SEGMENTO_DINERO_Y_PLAN)}?tab=factura`} />
         <AvisoFacturaPedidos to={`${ruta(SEGMENTO_DINERO_Y_PLAN)}?tab=pedidos`} />
         <GuiaTiendaLista planPanel={plan.id} basePath={plan.basePath} />
