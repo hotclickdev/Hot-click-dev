@@ -26,8 +26,12 @@ class SecurityHeadersWriterTest {
         SecurityHeadersWriter.create("https://bucket.example.com").writeHeaders(
             new MockHttpServletRequest(), res);
         String csp = res.getHeader("Content-Security-Policy");
-        assertTrue(csp.contains("script-src "));
-        assertTrue(csp.contains("https://us-assets.i.posthog.com"));
+        String directivaScriptSrc = java.util.Arrays.stream(csp.split(";"))
+            .map(String::trim)
+            .filter(d -> d.startsWith("script-src "))
+            .findFirst()
+            .orElse("");
+        assertTrue(directivaScriptSrc.contains("https://us-assets.i.posthog.com"));
         assertTrue(csp.contains("script-src-elem"));
     }
 }
