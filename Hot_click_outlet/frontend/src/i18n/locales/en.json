@@ -5906,6 +5906,14 @@
     "titulo": "Your store’s look",
     "editarDatosTienda": "Edit store details",
     "verTiendaPublica": "View my public store",
+    "visibilidadPublica": {
+      "aviso": "Your store is hidden from the public catalog. Publish it so buyers can find you.",
+      "publicar": "Publish store in the catalog",
+      "pausar": "Pause store in the catalog",
+      "publicada": "Your store is now shown in the catalog",
+      "pausada": "Your store was paused in the catalog",
+      "error": "We couldn’t change your store’s visibility"
+    },
     "subtitulo": "Customize your store: logo, name, colors, pattern and background image. Nothing changes until you save.",
     "cargando": "Loading your store’s look…",
     "errorCargar": "We couldn’t load your store’s look.",
