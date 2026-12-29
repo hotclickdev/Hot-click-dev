@@ -47,13 +47,34 @@ describe('api: refresh no mezcla la cookie del ADMIN en una sesión de soporte',
     expect(location.href).toBe('/plataforma')
   })
 
-  it('updateAccessToken con JWT de ADMIN en modo soporte restaura la sesión original y no deja impersonando con claim ausente', () => {
+  it('updateAccessToken con JWT de ADMIN en modo soporte restaura la sesión original aplicando el token y permisos renovados', () => {
     useAuthStore.getState().updateAccessToken(ADMIN_RENOVADO)
     const s = useAuthStore.getState()
     expect(s.impersonando).toBe(false)
     expect(s.adminOriginal).toBeNull()
-    expect(s.token).toBe(ADMIN)
+    expect(s.token).toBe(ADMIN_RENOVADO)
+    expect(s.permissions).toEqual(['X'])
     expect(s.userRole).toBe('ADMIN')
     expect(s.empresaId).toBeNull()
+  })
+
+  it('un 401 de 2FA mientras impersona no expulsa de la sesión de soporte', async () => {
+    await expect(api.post('/auth/2fa/verificar', { codigo: '123456' })).rejects.toMatchObject({ response: { status: 401 } })
+    const s = useAuthStore.getState()
+    expect(s.impersonando).toBe(true)
+    expect(s.adminOriginal).not.toBeNull()
+    expect(s.token).toBe(SOPORTE)
+    expect(location.href).toBe('')
+  })
+
+  it('un 401 con Authorization del ADMIN (petición en vuelo) mientras impersona no expulsa de la sesión de soporte', async () => {
+    guardado = JSON.stringify({ state: { token: ADMIN, impersonando: true, adminOriginal: { token: ADMIN } } })
+    const refresh = vi.spyOn(axios, 'post').mockResolvedValue({ data: {} })
+    await expect(api.post('/bodegas', { nombre: 'X' })).rejects.toMatchObject({ response: { status: 401 } })
+    expect(refresh).not.toHaveBeenCalled()
+    const s = useAuthStore.getState()
+    expect(s.impersonando).toBe(true)
+    expect(s.token).toBe(SOPORTE)
+    expect(location.href).toBe('')
   })
 })
