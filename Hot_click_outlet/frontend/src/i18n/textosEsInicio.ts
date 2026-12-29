@@ -5,6 +5,6 @@
  */
 export {
   a11y, avisoVuelta, cart, categoriaPagina, categoriasPlataforma, chat, checkout, common, compra, comprador,
-  cookies, encabezadoV2, encontrarV3, estadosComprador, exitIntent, home, lang, marcasV2, nav, navegacionV2,
+  cookies, encabezadoV2, encontrarV3, estadosComprador, exitIntent, home, impersonacion, lang, marcasV2, nav, navegacionV2,
   negocios, notFound, product, productoV2, products, search, serviciosPage, theme,
 } from './locales/es.json'

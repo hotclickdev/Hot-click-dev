@@ -5557,8 +5557,12 @@
     "enResultados": "Negócios que correspondem"
   },
   "impersonacion": {
-    "soloLectura": "Somente leitura: as alterações não são salvas.",
+    "soloLectura": "Somente leitura: não é possível salvar alterações.",
     "habilitarEscritura": "Habilitar alterações",
+    "eresAdmin": "Você é o administrador, não o usuário. Você está em",
+    "avisoSoloLecturaAyuda": "Para habilitar a escrita, use o botão «{{boton}}» acima.",
+    "volviendo": "Voltando…",
+    "salirConsola": "Sair para o console",
     "modoEscritura": "Modo de edição ativo.",
     "escrituraAuditada": "Cada alteração em {{negocio}} fica na auditoria com seu usuário.",
     "estaTienda": "esta loja",
