@@ -95,7 +95,7 @@ function CampoColor({ clave, valor, onCambiar }: { clave: ClaveColor; valor: str
           </span>
         )}
       </div>
-      <p id={idAyuda} role={hex ? undefined : 'alert'} className={`mt-1 text-xs ${hex ? 'text-hc-muted' : 'text-hc-text'}`}>
+      <p id={idAyuda} role={hex ? undefined : 'alert'} className={`mt-1 text-xs ${hex ? 'text-hc-muted' : 'text-hc-danger'}`}>
         {hex && aviso
           ? t(aviso.ajustado ? 'aparienciaTienda.colores.textoAjustado' : 'aparienciaTienda.colores.textoCumple', { razon: aviso.razon.toFixed(1) })
           : t('aparienciaTienda.colores.formato')}

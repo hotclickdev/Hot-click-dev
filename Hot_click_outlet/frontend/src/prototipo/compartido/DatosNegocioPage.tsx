@@ -6,7 +6,7 @@ import { empresaService } from '@/services/empresaService'
 import { adminService } from '@/services/orderService'
 import useAuthStore from '@/store/authStore'
 import type { Id } from '@/types/api'
-import { digitosTelefonoCR } from '@/utils/telefono'
+import { digitosTelefonoCR, formatTelefonoCR } from '@/utils/telefono'
 import { unwrapEmpresa } from '@/pages/admin/mi-empresa/miEmpresaHelpers'
 import { guardarExtrasLocal, limpiarExtrasLocal } from '@/prototipo/emprendedor/data/negocioExtras'
 import { RegistroFiscalNegocioSeccion } from './RegistroFiscalNegocioSeccion'
@@ -138,7 +138,7 @@ export function DatosNegocioPage({
         >
           {idPaso === 'identidad' ? (
             <>
-              <Campo etiqueta="Nombre del negocio" value={form.nombre} onChange={setCampo('nombre')} />
+              <Campo etiqueta="Nombre del negocio" value={form.nombre} onChange={setCampo('nombre')} placeholder="Ej: Panadería La Esquina" />
               <p className="mb-2 text-xs font-medium text-hc-muted">{t('admin.vendedor.negocio.categoriaPrincipal')}</p>
               <div className="mb-4 flex flex-wrap gap-2">
                 {CATEGORIAS_NEGOCIO.map((item) => (
@@ -162,14 +162,18 @@ export function DatosNegocioPage({
             <>
               <Campo
                 etiqueta="WhatsApp de contacto"
-                value={form.whatsapp}
+                value={formatTelefonoCR(form.whatsapp)}
                 onChange={(v) => setCampo('whatsapp')(digitosTelefonoCR(v))}
                 type="tel"
+                inputMode="tel"
+                placeholder="Ej: 8888-8888"
+                errorMensaje={errorWhatsappNegocio(form.whatsapp)}
               />
               <Campo
                 etiqueta="Instagram (opcional)"
                 value={form.instagram}
                 onChange={setCampo('instagram')}
+                placeholder="Ej: @tunegocio"
               />
             </>
           ) : null}
@@ -179,8 +183,9 @@ export function DatosNegocioPage({
                 etiqueta="Descripción corta"
                 value={form.descripcion}
                 onChange={setCampo('descripcion')}
+                placeholder="Ej: Panadería artesanal con productos frescos"
               />
-              <Campo etiqueta="Zona de envío" value={form.zona} onChange={setCampo('zona')} />
+              <Campo etiqueta="Zona de envío" value={form.zona} onChange={setCampo('zona')} placeholder="Ej: GAM y envíos a todo el país" />
             </>
           ) : null}
           {idPaso === 'responsable' ? (
