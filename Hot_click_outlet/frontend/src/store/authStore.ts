@@ -214,7 +214,7 @@ const useAuthStore = create<AuthState>()(
           permissions:   Array.isArray(permissions) ? permissions : [],
           roles:         rol ? [rol] : [],
           // El soporte ve el panel igual que el dueño; el servidor sigue decidiendo qué se puede hacer.
-          rolEquipo:     'PROPIETARIO',
+          rolEquipo:     data.rolEquipo ?? 'PROPIETARIO',
           capacidades:   null,
         })
       },
