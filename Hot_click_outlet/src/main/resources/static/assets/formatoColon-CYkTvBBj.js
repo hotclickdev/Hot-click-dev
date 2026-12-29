@@ -1,1 +1,0 @@
-import{cr as e}from"./arranque-rnqt_al4.js";function t(t){return e(Math.round(t??0))}export{t};

@@ -211,5 +211,9 @@ class PosVentaServicePreciosTest {
         assertThatThrownBy(() -> service.crearVenta(ventaConDescuento(1000), 5L, 1L, "soporte@test.cr"))
             .isInstanceOf(SecurityException.class);
         verify(pedidoRepository, never()).save(any());
+
+        // Con escritura habilitada en ese negocio, sí.
+        when(propietarioGuard.esSoporteConEscritura(1L)).thenReturn(true);
+        assertThat(service.crearVenta(ventaConDescuento(1000), 5L, 1L, "soporte@test.cr").getDescuentoTotal()).isEqualTo(1000);
     }
 }

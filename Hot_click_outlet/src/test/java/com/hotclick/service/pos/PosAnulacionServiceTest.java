@@ -233,6 +233,14 @@ class PosAnulacionServiceTest {
         assertThatThrownBy(() -> service.devolver(PEDIDO, EMP, "x")).isInstanceOf(SecurityException.class);
     }
 
+    @Test
+    @DisplayName("Soporte con escritura en ese negocio devuelve → permitido y registrado como ADMIN de plataforma")
+    void soporteConEscritura_permitido() {
+        when(companyScope.isImpersonating()).thenReturn(true);
+        when(propietarioGuard.esSoporteConEscritura(EMP)).thenReturn(true);
+        assertThat(service.devolver(PEDIDO, EMP, "reclamo").getRolActor()).isEqualTo("ADMIN_PLATAFORMA");
+    }
+
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"   "})

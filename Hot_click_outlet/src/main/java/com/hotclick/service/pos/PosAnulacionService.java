@@ -201,12 +201,13 @@ public class PosAnulacionService {
     }
 
     private boolean esPrivilegiado(Usuario actor, Long empresaId) {
-        if (companyScope.isAdminIT()) return true;
+        if (companyScope.isAdminIT() || propietarioGuard.esSoporteConEscritura(empresaId)) return true;
         return !companyScope.isImpersonating() && propietarioGuard.esPropietario(actor, empresaId);
     }
 
     private String rolPrivilegiado(Usuario actor) {
-        return companyScope.isAdminIT() ? "ADMIN_PLATAFORMA" : "PROPIETARIO";
+        // En soporte el actor es el administrador, nunca el dueño del negocio.
+        return companyScope.isAdminIT() || companyScope.isImpersonating() ? "ADMIN_PLATAFORMA" : "PROPIETARIO";
     }
 
     /** Rol de equipo activo; sin fila activa → DESCONOCIDO (se niega). */

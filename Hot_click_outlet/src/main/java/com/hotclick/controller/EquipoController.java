@@ -38,14 +38,14 @@ public class EquipoController {
     @Autowired private EquipoService equipoService;
     @Autowired private com.hotclick.security.PropietarioGuard propietarioGuard;
 
-    /** El Dueño recibe el equipo completo; cualquier otro miembro (o una sesión de soporte), solo nombre y rol. */
+    /** El Dueño y soporte con escritura reciben el equipo completo; los demás (y soporte en solo lectura), nombre y rol. */
     @GetMapping
     public ResponseEntity<ResponseDTO> listar() {
         Long empresaId = companyScope.getCurrentEmpresaIdOrOwn();
         if (empresaId == null) {
             return ResponseEntity.status(403).body(ResponseDTO.error("Solo disponible para empresas"));
         }
-        boolean gestiona = !companyScope.isImpersonating() && propietarioGuard.puedeGestionarEmpresa(empresaId);
+        boolean gestiona = propietarioGuard.puedeEditarNegocio(empresaId);
         return ResponseEntity.ok(ResponseDTO.success("Equipo",
             gestiona ? equipoService.listar(empresaId) : equipoService.listarParaCompaneros(empresaId)));
     }
@@ -152,7 +152,7 @@ public class EquipoController {
         if (!companyScope.isEmprendedor() || empresaId == null || !propietarioGuard.puedeAsignarCajero(empresaId, id)) {
             return ResponseEntity.status(403).body(ResponseDTO.error("Solo el propietario puede pasar a cajero a un miembro existente"));
         }
-        if (equipoService.esAdminOPropietario(id, empresaId) && !propietarioGuard.puedeGestionarEmpresa(empresaId)) {
+        if (equipoService.esAdminOPropietario(id, empresaId) && !propietarioGuard.puedeEditarNegocio(empresaId)) {
             return ResponseEntity.status(403).body(ResponseDTO.error("Un admin del equipo no puede cambiar el rol de otro admin"));
         }
         return ResponseEntity.ok(ResponseDTO.success("Rol actualizado a " + CAJERO,
@@ -161,9 +161,10 @@ public class EquipoController {
 
     private ResponseEntity<ResponseDTO> denegarSiNoEmprendedor(String mensaje) {
         // QA3-012: los miembros de equipo (EDITOR, LECTOR, ADMIN) también llevan rol Spring
-        // EMPRENDEDOR; hace falta ser PROPIETARIO de la empresa (y no sesión de soporte).
-        if (!companyScope.isEmprendedor() || companyScope.isImpersonating()
-                || !propietarioGuard.puedeGestionarEmpresa(companyScope.getCurrentEmpresaIdOrOwn())) {
+        // EMPRENDEDOR; hace falta ser PROPIETARIO de la empresa o soporte con escritura.
+        // Invitar exige además puedeGestionarEmpresa: soporte invita solo por EquipoSoporteController (código 2FA).
+        if (!companyScope.isEmprendedor()
+                || !propietarioGuard.puedeEditarNegocio(companyScope.getCurrentEmpresaIdOrOwn())) {
             return ResponseEntity.status(403).body(ResponseDTO.error(mensaje));
         }
         return null;
