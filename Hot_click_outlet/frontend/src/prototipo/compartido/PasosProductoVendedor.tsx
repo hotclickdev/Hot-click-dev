@@ -7,7 +7,7 @@ import ChipsCategoriaVendedor from './ChipsCategoriaVendedor'
 import StepperNumero from './motion/StepperNumero'
 import ZonaFotoProducto from './ZonaFotoProducto'
 import AvisoVentaBajoCosto from './AvisoVentaBajoCosto'
-import { PRECIO_MAX } from '@/utils/limitesProducto'
+import { PRECIO_MAX, errorPrecioProducto, errorStockProducto } from '@/utils/limitesProducto'
 import type { ModoPrecioPersonalizado } from './personalizadoProductoHelpers'
 
 const ESTADOS = ['Publicado', 'Pausado'] as const
@@ -113,6 +113,7 @@ export default function PasosProductoVendedor({
             onChange={onCompraChange}
             maximo={PRECIO_MAX}
             placeholder={editar ? undefined : '₡ 0'}
+            errorMensaje={errorPrecioProducto('precio de compra', compra)}
           />
           <StepperNumero
             etiqueta="Precio de venta"
@@ -120,6 +121,7 @@ export default function PasosProductoVendedor({
             onChange={onVentaChange}
             maximo={PRECIO_MAX}
             placeholder={editar ? undefined : '₡ 0'}
+            errorMensaje={errorPrecioProducto('precio de venta', venta)}
           />
           <AvisoVentaBajoCosto compra={compra} venta={venta} />
         </div>
@@ -156,8 +158,10 @@ export default function PasosProductoVendedor({
               value={stock}
               onChange={onStockChange}
               type="number"
+              inputMode="numeric"
               placeholder={editar ? undefined : 'Ej: 10'}
               estado={stock.trim() ? 'ok' : 'idle'}
+              errorMensaje={errorStockProducto(stock)}
             />
           ) : (
             !editar ? (
@@ -177,7 +181,7 @@ export default function PasosProductoVendedor({
           <FilaChips valor={estado} opciones={ESTADOS} onChange={onEstadoChange} />
         </div>
       ) : null}
-      {errorSubmit ? <p className="text-sm text-hc-danger">{errorSubmit}</p> : null}
+      {errorSubmit ? <p role="alert" className="text-sm text-hc-danger">{errorSubmit}</p> : null}
     </>
   )
 }
