@@ -137,11 +137,11 @@ public class ProductoCatalogHandler {
         return ResponseEntity.ok(ResponseDTO.success("OK", resultados));
     }
 
-    /** Kardex: historial de movimientos de stock de un producto. */
-    public ResponseEntity<ResponseDTO> kardex(Long id) {
+    /** Kardex: historial paginado de movimientos de stock de un producto (tope de size en el servicio). */
+    public ResponseEntity<ResponseDTO> kardex(Long id, int page, int size) {
         try {
             productoAccessGuard.assertCanAccessProducto(id);
-            var movimientos = stockService.historialPorProducto(id);
+            var movimientos = stockService.historialPorProducto(id, page, size).getContent();
             return ResponseEntity.ok(ResponseDTO.success("OK", movimientos));
         } catch (Exception e) {
             return ResponseEntity.status(403).body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
