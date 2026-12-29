@@ -19,6 +19,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
@@ -237,8 +238,9 @@ public class AuthTotpSetupHandler {
             // El código validó: recién ahora el secreto pendiente pasa a ser el vigente.
             usuario.setTwoFactorSecret(porActivar);
             usuario.setTwoFactorPendingSecret(null);
-            usuario.setTotpLastUsedOtp(null);
-            usuario.setTotpLastUsedAt(null);
+            // El código de activación queda como usado: no se puede reutilizar en la ventana de reuso.
+            usuario.setTotpLastUsedOtp(code.replaceAll("\\s+", ""));
+            usuario.setTotpLastUsedAt(LocalDateTime.now(Constants.ZONA_CR));
             // Register TOTP as an active method
             usuario.addMethod(Constants.METODO_2FA_TOTP);
             Map<String, Object> datos = new HashMap<>();
