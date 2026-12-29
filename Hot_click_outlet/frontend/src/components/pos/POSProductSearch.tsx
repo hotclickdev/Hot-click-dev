@@ -1,4 +1,7 @@
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
+import useRutaPanel from '@/app/useRutaPanel'
+import { usePuede } from '@/utils/capacidades'
 import { AdminFilterChip } from '@/prototipo/admin/AdminUi'
 import { ProductGrid } from './productSearch/ProductGrid'
 import { usePOSProductSearch } from './productSearch/usePOSProductSearch'
@@ -12,6 +15,8 @@ export default function POSProductSearch({
   cantidades?: Record<string, number>
 }) {
   const { t } = useTranslation()
+  const rutaPanel = useRutaPanel()
+  const puedeProductos = usePuede('productos')
   const {
     categorias,
     catSel,
@@ -99,9 +104,19 @@ export default function POSProductSearch({
             />
           </div>
         ) : categorias.length === 0 && !query ? (
-          <p className="py-10 text-center text-sm text-hc-muted">
-            Este negocio aún no tiene productos para vender en caja
-          </p>
+          <div className="flex flex-col items-center gap-3 py-10 text-center">
+            <p className="text-sm text-hc-muted">
+              Este negocio aún no tiene productos para vender en caja
+            </p>
+            {puedeProductos && (
+              <Link
+                to={`${rutaPanel}/productos/nuevo`}
+                className="inline-flex min-h-11 w-full max-w-xs items-center justify-center rounded-[14px] bg-hc-primary-boton px-5 py-3 text-sm font-bold text-white hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press"
+              >
+                Agregar mi primer producto
+              </Link>
+            )}
+          </div>
         ) : (
           <ProductGrid items={items} cantidades={cantidades} onAdd={handleAdd} />
         )}
