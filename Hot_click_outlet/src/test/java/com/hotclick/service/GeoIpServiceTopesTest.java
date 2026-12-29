@@ -101,6 +101,9 @@ class GeoIpServiceTopesTest {
         assertThat(fin.await(20, TimeUnit.SECONDS)).isTrue();
         verify(http, times(2 * ips)).sendAsync(any(), any(HttpResponse.BodyHandler.class));
         assertThat(maximo.get()).isGreaterThan(0).isLessThanOrEqualTo(4);
+        // El permiso se devuelve en el finally, después del latch: se espera a que vuelvan los 4.
+        assertThat(permisos.tryAcquire(4, 5, TimeUnit.SECONDS)).isTrue();
+        permisos.release(4);
         assertThat(permisos.availablePermits()).isEqualTo(4);
     }
 
@@ -132,6 +135,21 @@ class GeoIpServiceTopesTest {
         assertThat(logs.list).filteredOn(e -> e.getLevel() == Level.WARN)
             .anySatisfy(e -> assertThat(e.getFormattedMessage())
                 .contains("Tope de 4 consultas simultáneas").doesNotContain(IP_QA));
+    }
+
+    @Test
+    @DisplayName("con el tope saturado el aviso sale una sola vez por minuto")
+    void avisoDeTopeNoInundaElLog() throws Exception {
+        Semaphore agotado = mock(Semaphore.class);
+        when(agotado.tryAcquire(anyLong(), any())).thenReturn(false);
+        ReflectionTestUtils.setField(geo, "consultasExternas", agotado);
+
+        for (int i = 0; i < 20; i++) {
+            ReflectionTestUtils.invokeMethod(geo, "checkGeoIp", "203.0.113." + (40 + i), 7L, "prueba.qa@example.com");
+        }
+
+        verify(agotado, times(20)).tryAcquire(anyLong(), any());
+        assertThat(logs.list).filteredOn(e -> e.getLevel() == Level.WARN).hasSize(1);
     }
 
     @Test

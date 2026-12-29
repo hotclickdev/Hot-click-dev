@@ -7,6 +7,7 @@ import com.hotclick.repository.TelegramVinculacionRepository;
 import com.hotclick.repository.UsuarioRepository;
 import com.hotclick.service.pos.ClienteMostradorResolver;
 import com.hotclick.service.telegram.TelegramMessageHandler;
+import com.hotclick.service.telegram.TelegramUpdateDedup;
 import com.hotclick.service.telegram.TelegramUpdateRouter;
 import com.hotclick.utils.Constants;
 import org.junit.jupiter.api.Test;
@@ -107,14 +108,18 @@ class CandadosVirtualesTest {
         when(repo.findByCorreo(anyString())).thenAnswer(inv -> filaExiste.get() ? Optional.of(mostrador) : Optional.empty());
 
         CountDownLatch liberar = new CountDownLatch(1);
+        CountDownLatch primeroCreando = new CountDownLatch(1);
+        CountDownLatch dosCreando = new CountDownLatch(2);
         AtomicInteger creados = new AtomicInteger();
         AtomicInteger enCurso = new AtomicInteger();
         AtomicInteger maxSimultaneos = new AtomicInteger();
         when(repo.saveAndFlush(any())).thenAnswer(inv -> {
-            enCurso.incrementAndGet();
-            maxSimultaneos.accumulateAndGet(enCurso.get(), Math::max);
-            filaExiste.set(true);
+            maxSimultaneos.accumulateAndGet(enCurso.incrementAndGet(), Math::max);
+            primeroCreando.countDown();
+            dosCreando.countDown();
             liberar.await(5, TimeUnit.SECONDS);
+            // La fila aparece solo al terminar: sin candado, el segundo hilo también llegaría hasta aquí.
+            filaExiste.set(true);
             enCurso.decrementAndGet();
             creados.incrementAndGet();
             return mostrador;
@@ -123,7 +128,9 @@ class CandadosVirtualesTest {
         ExecutorService ex = Executors.newVirtualThreadPerTaskExecutor();
         try {
             Future<Usuario> primero = ex.submit(resolver::mostrador);
+            assertThat(primeroCreando.await(5, TimeUnit.SECONDS)).isTrue();
             Future<Usuario> segundo = ex.submit(resolver::mostrador);
+            assertThat(dosCreando.await(300, TimeUnit.MILLISECONDS)).isFalse();
             liberar.countDown();
             assertThat(primero.get(5, TimeUnit.SECONDS)).isSameAs(mostrador);
             assertThat(segundo.get(5, TimeUnit.SECONDS)).isSameAs(mostrador);
@@ -169,6 +176,7 @@ class CandadosVirtualesTest {
         ReflectionTestUtils.setField(r, "messageHandler", handler);
         ReflectionTestUtils.setField(r, "callbackHandler", callbackHandler);
         ReflectionTestUtils.setField(r, "vinculacionRepository", mock(TelegramVinculacionRepository.class));
+        ReflectionTestUtils.setField(r, "dedup", mock(TelegramUpdateDedup.class));
         return r;
     }
 

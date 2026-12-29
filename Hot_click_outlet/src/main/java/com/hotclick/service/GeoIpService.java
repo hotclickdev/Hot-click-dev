@@ -24,6 +24,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Flow;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import java.nio.ByteBuffer;
 import java.io.IOException;
 import jakarta.annotation.PostConstruct;
@@ -81,6 +82,8 @@ public class GeoIpService {
     /** Espera máxima por un permiso; sin permiso la consulta se descarta. */
     private static final Duration ESPERA_PERMISO = Duration.ofSeconds(10);
     private final Semaphore consultasExternas = new Semaphore(MAX_CONSULTAS_SIMULTANEAS, true);
+    private static final Duration INTERVALO_AVISO_TOPE = Duration.ofMinutes(1);
+    private final AtomicLong ultimoAvisoTope = new AtomicLong();
 
     private final HttpClient http = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(2))
@@ -280,11 +283,18 @@ public class GeoIpService {
     /** Espera hasta 10 s un permiso; sin permiso descarta la consulta y avisa (sin la IP). */
     private boolean pedirPermiso(String etiqueta) throws InterruptedException {
         boolean ok = consultasExternas.tryAcquire(ESPERA_PERMISO.toSeconds(), TimeUnit.SECONDS);
-        if (!ok) {
+        if (!ok && tocaAvisarTope()) {
             log.warn("{} Tope de {} consultas simultáneas alcanzado: la consulta se descarta",
                 etiqueta, MAX_CONSULTAS_SIMULTANEAS);
         }
         return ok;
+    }
+
+    /** Un aviso por minuto como máximo: con el tope saturado, un aviso por consulta inundaría el log. */
+    private boolean tocaAvisarTope() {
+        long ahora = System.currentTimeMillis();
+        long anterior = ultimoAvisoTope.get();
+        return ahora - anterior >= INTERVALO_AVISO_TOPE.toMillis() && ultimoAvisoTope.compareAndSet(anterior, ahora);
     }
 
     // ── Check 2: AbuseIPDB — reputación de la IP ─────────────────────────────
