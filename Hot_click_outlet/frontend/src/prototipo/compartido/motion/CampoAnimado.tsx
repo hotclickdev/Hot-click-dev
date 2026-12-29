@@ -73,6 +73,7 @@ export default function CampoAnimado({
             onChange={onChange && !readOnly ? (e) => onChange(e.target.value) : undefined}
             placeholder={placeholder}
             readOnly={readOnly}
+            aria-invalid={errorMensaje ? true : undefined}
             maxLength={maxLength}
             autoComplete={autoComplete}
             inputMode={inputMode}

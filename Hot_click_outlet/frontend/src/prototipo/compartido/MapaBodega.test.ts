@@ -43,6 +43,14 @@ describe('MapaBodega (formulario de ubicación de la bodega)', () => {
     expect(html).toContain('maps.app.goo.gl')
   })
 
+  it('en el alta «Usar mi ubicación» va antes del mapa y las otras formas quedan plegadas', () => {
+    const html = renderToStaticMarkup(createElement(MapaBodega, { latitud: null, longitud: null, onCambio: vi.fn(), modo: 'alta' }))
+    expect(html.indexOf('Usar mi ubicación</button>')).toBeGreaterThan(-1)
+    expect(html.indexOf('Usar mi ubicación</button>')).toBeLessThan(html.indexOf('data-testid="mapa-bodega"'))
+    expect(html).toMatch(/<details(?! open)[^>]*><summary[^>]*>Otras formas de marcar el punto/)
+    expect(html).toContain('Buscar dirección o lugar en Costa Rica')
+  })
+
   it('los tres idiomas tienen las mismas claves de ubicación y sin claves de latitud/longitud', () => {
     const claves = (o: unknown) => Object.keys((o as { admin: { vendedor: { bodega: object } } }).admin.vendedor.bodega).filter((k) => /^geo|^mapa|usarUbicacion/.test(k)).sort()
     expect(claves(en)).toEqual(claves(es))

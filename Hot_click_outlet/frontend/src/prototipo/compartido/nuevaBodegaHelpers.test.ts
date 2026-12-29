@@ -1,21 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import es from '@/i18n/locales/es.json'
+import en from '@/i18n/locales/en.json'
+import pt from '@/i18n/locales/pt.json'
 import { crearBodegaVendedor } from './bodegasVendedorApi'
 import {
   ERROR_DATOS_BODEGA,
   ERROR_GUARDAR_BODEGA,
   ERROR_LIMITE_BODEGAS,
   FORM_BODEGA_INICIAL,
-  MENSAJE_NOMBRE_OBLIGATORIO,
   TELEFONO_INVALIDO,
   TELEFONO_OBLIGATORIO,
+  claveErrorGuardarBodega,
+  conSugerencias,
+  erroresAltaBodega,
   mensajeErrorGuardarBodega,
   normalizarTelefonoBodega,
   payloadCrearBodega,
-  validarPasoBodega,
+  telefonoSugeridoBodega,
   validarTelefonoBodega,
   type FormBodega,
 } from './nuevaBodegaHelpers'
-import { MENSAJE_UBICACION_INCOMPLETA } from './ubicacionDespachoHelpers'
 
 const FORM_COMPLETO: FormBodega = {
   nombre: ' Bodega Central ',
@@ -76,26 +80,63 @@ describe('normalizarTelefonoBodega', () => {
   })
 })
 
-describe('validarPasoBodega', () => {
-  it('en el paso nombre pide el nombre', () => {
-    expect(validarPasoBodega('nombre', FORM_BODEGA_INICIAL)).toBe(MENSAJE_NOMBRE_OBLIGATORIO)
-    expect(validarPasoBodega('nombre', { ...FORM_BODEGA_INICIAL, nombre: 'B1' })).toBeNull()
+describe('erroresAltaBodega', () => {
+  it('formulario vacío: marca todos los campos obligatorios a la vez', () => {
+    expect(erroresAltaBodega(FORM_BODEGA_INICIAL)).toEqual({
+      nombre: 'nombreObligatorio',
+      telefono: 'telefonoObligatorio',
+      provincia: 'provinciaObligatoria',
+      canton: 'cantonObligatorio',
+      direccionExacta: 'direccionObligatoria',
+    })
   })
 
-  it('bloquea el paso ubicación si falta provincia, cantón o dirección', () => {
-    expect(validarPasoBodega('ubicacion', FORM_BODEGA_INICIAL)).toBe(MENSAJE_UBICACION_INCOMPLETA)
-    const sinDireccion = { ...FORM_COMPLETO, ubicacion: { ...FORM_COMPLETO.ubicacion, direccionExacta: '' } }
-    expect(validarPasoBodega('ubicacion', sinDireccion)).toBe(MENSAJE_UBICACION_INCOMPLETA)
+  it('completo: sin errores; distrito, pin y encargado son opcionales', () => {
+    expect(erroresAltaBodega(FORM_COMPLETO)).toEqual({})
   })
 
-  it('en el paso teléfono usa la validación de PhoneField', () => {
-    expect(validarPasoBodega('telefono', FORM_BODEGA_INICIAL)).toBe(TELEFONO_OBLIGATORIO)
-    expect(validarPasoBodega('telefono', FORM_COMPLETO)).toBeNull()
+  it('distingue teléfono inválido, dirección larga y tarifa inválida', () => {
+    expect(erroresAltaBodega({
+      ...FORM_COMPLETO,
+      telefono: '+5060000',
+      ubicacion: { ...FORM_COMPLETO.ubicacion, direccionExacta: 'd'.repeat(256) },
+      envioPropio: { activo: true, tarifa: '10,5' },
+    })).toEqual({ telefono: 'telefonoInvalido', direccionExacta: 'direccionLarga', envioPropio: 'tarifaInvalida' })
   })
 
-  it('deja avanzar con los datos completos y el encargado es opcional', () => {
-    expect(validarPasoBodega('ubicacion', FORM_COMPLETO)).toBeNull()
-    expect(validarPasoBodega('encargado', FORM_COMPLETO)).toBeNull()
+  it('cada clave de error tiene texto en es, en y pt', () => {
+    const claves = [
+      'nombreObligatorio', 'telefonoObligatorio', 'telefonoInvalido', 'provinciaObligatoria', 'cantonObligatorio',
+      'direccionObligatoria', 'direccionLarga', 'errorGuardar', 'errorLimite', 'errorDatos', 'direccionBuscando',
+      'direccionLista', 'direccionParcial', 'direccionError', 'direccionLimite', 'direccionSinResultados',
+    ]
+    for (const idioma of [es, en, pt]) {
+      const textos = idioma.admin.vendedor.bodega as Record<string, string>
+      expect(claves.filter((clave) => !textos[clave])).toEqual([])
+    }
+  })
+})
+
+describe('sugerencias del alta', () => {
+  it('telefonoSugeridoBodega: agrega el +506 al número local y descarta lo inválido', () => {
+    expect(telefonoSugeridoBodega('0000-0002')).toBe('+50600000002')
+    expect(telefonoSugeridoBodega('+506 0000 0002')).toBe('+50600000002')
+    expect(telefonoSugeridoBodega('123')).toBe('')
+    expect(telefonoSugeridoBodega(null)).toBe('')
+  })
+
+  it('primera bodega: completa nombre y teléfono, aunque PhoneField ya haya puesto el prefijo', () => {
+    const form = conSugerencias({ ...FORM_BODEGA_INICIAL, telefono: '+506' }, { telefono: '+50600000002', esPrimera: true }, 'Bodega principal')
+    expect(form).toMatchObject({ nombre: 'Bodega principal', telefono: '+50600000002' })
+  })
+
+  it('no pisa lo que el usuario ya escribió', () => {
+    const escrito = { ...FORM_BODEGA_INICIAL, nombre: 'Mi bodega', telefono: '+5060000' }
+    expect(conSugerencias(escrito, { telefono: '+50600000002', esPrimera: true }, 'Bodega principal')).toEqual(escrito)
+  })
+
+  it('con otra bodega no repite el nombre sugerido', () => {
+    expect(conSugerencias(FORM_BODEGA_INICIAL, { telefono: '', esPrimera: false }, 'Bodega principal').nombre).toBe('')
   })
 })
 
@@ -140,6 +181,13 @@ describe('crearBodegaVendedor', () => {
 })
 
 describe('mensajeErrorGuardarBodega', () => {
+  it('los textos propios tienen clave de idioma; los del servidor no', () => {
+    expect(claveErrorGuardarBodega(ERROR_GUARDAR_BODEGA)).toBe('errorGuardar')
+    expect(claveErrorGuardarBodega(ERROR_LIMITE_BODEGAS)).toBe('errorLimite')
+    expect(claveErrorGuardarBodega(ERROR_DATOS_BODEGA)).toBe('errorDatos')
+    expect(claveErrorGuardarBodega('Has alcanzado el límite de bodegas de tu plan (1/1).')).toBeUndefined()
+  })
+
   it('403 por límite de plan: muestra el motivo del backend', () => {
     const err = errorHttp(403, {
       error: 'LIMIT_REACHED',

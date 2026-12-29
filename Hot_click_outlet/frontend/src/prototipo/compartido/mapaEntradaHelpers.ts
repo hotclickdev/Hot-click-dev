@@ -53,6 +53,18 @@ export type ResultadoBusqueda = { nombre: string; latitud: number; longitud: num
 
 const MAX_RESULTADOS = 5
 
+/** Política de Nominatim: máximo 1 consulta por segundo, entre búsquedas y direcciones de un punto. */
+export const ESPERA_NOMINATIM_MS = 1000
+let proximoTurno = 0
+
+/** Espera hasta que se pueda hacer otra consulta y reserva ese turno. */
+export async function esperarTurnoNominatim(): Promise<void> {
+  const ahora = Date.now()
+  const turno = Math.max(ahora, proximoTurno)
+  proximoTurno = turno + ESPERA_NOMINATIM_MS
+  if (turno > ahora) await new Promise((resolver) => { setTimeout(resolver, turno - ahora) })
+}
+
 /** Geocodificación de OpenStreetMap (Nominatim): una consulta por clic, solo Costa Rica. */
 export function urlNominatim(consulta: string): string {
   const p = new URLSearchParams({

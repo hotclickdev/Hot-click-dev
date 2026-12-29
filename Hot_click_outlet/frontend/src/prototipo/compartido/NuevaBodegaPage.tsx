@@ -1,39 +1,40 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Campo, EncabezadoPagina } from './ui'
+import { Boton, Campo, EncabezadoPagina } from './ui'
 import { useSellerRuta } from './SellerPlanContext'
 import { crearBodegaVendedor } from './bodegasVendedorApi'
-import FormularioPorPasos from './FormularioPorPasos'
-import CamposUbicacion from './CamposUbicacion'
+import CamposUbicacion, { InterruptorRetiro } from './CamposUbicacion'
 import EnvioPropioCampos from './EnvioPropioCampos'
 import { ENVIO_PROPIO_INICIAL } from './envioPropioHelpers'
 import PhoneField from '@/components/ui/PhoneField'
-import type { PasoFormulario } from './formularioPorPasosHelpers'
+import type { OrigenPunto } from './MapaBodega'
 import {
-  FORM_BODEGA_INICIAL, mensajeErrorGuardarBodega, validarPasoBodega,
-  type FormBodega, type PasoBodega,
+  FORM_BODEGA_INICIAL, claveErrorGuardarBodega, conSugerencias, erroresAltaBodega, mensajeErrorGuardarBodega,
+  type ErroresAltaBodega, type FormBodega,
 } from './nuevaBodegaHelpers'
-import { erroresUbicacion, type UbicacionDespacho } from './ubicacionDespachoHelpers'
+import { cargarSugerenciasBodega } from './sugerenciasBodega'
+import type { UbicacionDespacho } from './ubicacionDespachoHelpers'
+import { useDireccionDePunto } from './useDireccionDePunto'
 
 const MapaBodega = lazy(() => import('./MapaBodega'))
 
-const PASOS: readonly (PasoFormulario & { id: PasoBodega })[] = [
-  { id: 'nombre', titulo: 'Nombre de la bodega' },
-  { id: 'ubicacion', titulo: 'Ubicación de despacho' },
-  { id: 'telefono', titulo: 'Teléfono' },
-  { id: 'encargado', titulo: 'Encargado', opcional: true },
-]
+const SIN_ERRORES: ErroresAltaBodega = {}
 
 type Props = Readonly<{
   volverA: string
   rutaExito?: string
-  /** Solo wizard (sin main/encabezado); para shell Emprendedor. */
+  /** Solo el formulario (sin main/encabezado); para shell Emprendedor. */
   soloFormulario?: boolean
 }>
 
+function mismaDivision(a: UbicacionDespacho, b: UbicacionDespacho): boolean {
+  return a.provincia === b.provincia && a.canton === b.canton && (a.distrito ?? '') === (b.distrito ?? '')
+}
+
 /**
- * Alta de bodega (Figma 78:325) — wizard conversacional.
+ * Alta de bodega en una sola pantalla (campos de Figma 78:325). «Usar mi ubicación» marca el pin y completa
+ * provincia, cantón y distrito; lo opcional queda en «Más opciones».
  */
 export function NuevaBodegaPage({
   volverA,
@@ -42,106 +43,169 @@ export function NuevaBodegaPage({
 }: Props) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const [paso, setPaso] = useState(0)
   const [form, setForm] = useState<FormBodega>(FORM_BODEGA_INICIAL)
-  const [intentoUbicacion, setIntentoUbicacion] = useState(false)
+  const [intentos, setIntentos] = useState(0)
+  const [masOpciones, setMasOpciones] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
-  const idPaso = PASOS[paso]?.id
-  const destino = rutaExito ?? volverA
+  const formulario = useRef<HTMLDivElement>(null)
+  /** El usuario eligió provincia, cantón o distrito a mano: mover el pin ya no los cambia. */
+  const divisionManual = useRef(false)
+  const idTitulo = useId()
+  const idOpciones = useId()
+  const direccion = useDireccionDePunto((encontrada) => {
+    setForm((prev) => ({ ...prev, ubicacion: { ...prev.ubicacion, ...encontrada } }))
+  })
+  const errores = intentos > 0 ? erroresAltaBodega(form) : SIN_ERRORES
+
+  useEffect(() => {
+    let vivo = true
+    void cargarSugerenciasBodega().then((sugerencias) => {
+      if (vivo) setForm((prev) => conSugerencias(prev, sugerencias, t('admin.vendedor.bodega.nombreSugerido')))
+    })
+    return () => { vivo = false }
+  }, [t])
+
+  // Tras un intento fallido, lleva al primer campo con error.
+  useEffect(() => {
+    if (intentos > 0) formulario.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+  }, [intentos])
+
+  function textoError(clave: string | undefined): string | undefined {
+    return clave ? t(`admin.vendedor.bodega.${clave}`) : undefined
+  }
 
   function setCampo(campo: 'nombre' | 'telefono' | 'encargado') {
     return (valor: string) => setForm((prev) => ({ ...prev, [campo]: valor }))
   }
 
   function setUbicacion(ubicacion: UbicacionDespacho) {
+    if (!mismaDivision(ubicacion, form.ubicacion)) {
+      divisionManual.current = true
+      direccion.cancelar()
+    }
     setForm((prev) => ({ ...prev, ubicacion }))
   }
 
-  function validar(i: number): string | null {
-    const id = PASOS[i]?.id
-    if (id === 'ubicacion') setIntentoUbicacion(true)
-    return validarPasoBodega(id, form)
+  function fijarPunto(latitud: number, longitud: number, origen: OrigenPunto) {
+    setForm((prev) => ({ ...prev, ubicacion: { ...prev.ubicacion, latitud, longitud } }))
+    if (origen === 'ubicacion') divisionManual.current = false
+    if (!divisionManual.current) void direccion.buscar({ latitud, longitud })
   }
 
   async function guardar() {
-    setGuardando(true)
     setError(null)
+    const pendientes = erroresAltaBodega(form)
+    if (Object.keys(pendientes).length > 0) {
+      if (pendientes.envioPropio) setMasOpciones(true)
+      setIntentos((n) => n + 1)
+      return
+    }
+    setGuardando(true)
     try {
       await crearBodegaVendedor(form)
-      navigate(destino)
+      navigate(rutaExito ?? volverA)
     } catch (err: unknown) {
       console.error('[NuevaBodega]', err)
-      setError(mensajeErrorGuardarBodega(err))
+      const mensaje = mensajeErrorGuardarBodega(err)
+      setError(textoError(claveErrorGuardarBodega(mensaje)) ?? mensaje)
     } finally {
       setGuardando(false)
     }
   }
 
-  const wizard = (
-    <div className="w-full max-w-[640px]">
-      <FormularioPorPasos
-        pasos={PASOS}
-        pasoActual={paso}
-        onPasoChange={setPaso}
-        validarPaso={validar}
-        onFinalizar={guardar}
-        etiquetaFinal="Guardar bodega"
-        enviando={guardando}
-      >
-        {idPaso === 'nombre' ? (
-          <Campo
-            etiqueta="Nombre de la bodega"
-            value={form.nombre}
-            onChange={setCampo('nombre')}
-            placeholder="Ej: Bodega Central"
+  const contenido = (
+    <div ref={formulario} className="w-full max-w-[640px]">
+      <Campo
+        etiqueta={t('admin.vendedor.bodega.nombre')}
+        value={form.nombre}
+        onChange={setCampo('nombre')}
+        placeholder={t('admin.vendedor.bodega.nombrePlaceholder')}
+        errorMensaje={textoError(errores.nombre)}
+      />
+      <PhoneField
+        label={t('admin.vendedor.bodega.telefono')}
+        value={form.telefono}
+        onChange={setCampo('telefono')}
+        required
+        forceDialCode
+        error={textoError(errores.telefono)}
+      />
+
+      <section className="mt-6" aria-labelledby={idTitulo}>
+        <h2 id={idTitulo} className="font-display text-[17px] font-bold text-hc-text">
+          {t('admin.vendedor.bodega.ubicacionTitulo')}
+        </h2>
+        <Suspense fallback={<p className="py-4 text-sm text-hc-muted">{t('admin.recoleccion.cargandoMapa')}</p>}>
+          <MapaBodega
+            modo="alta"
+            latitud={form.ubicacion.latitud ?? null}
+            longitud={form.ubicacion.longitud ?? null}
+            onCambio={fijarPunto}
           />
-        ) : null}
-        {idPaso === 'ubicacion' ? (
-          <>
-            <CamposUbicacion
-              ubicacion={form.ubicacion}
-              onChange={setUbicacion}
-              errores={intentoUbicacion ? erroresUbicacion(form.ubicacion) : undefined}
-            />
-            <EnvioPropioCampos
-              valor={form.envioPropio ?? ENVIO_PROPIO_INICIAL}
-              onChange={(envioPropio) => setForm((prev) => ({ ...prev, envioPropio }))}
-            />
-            <Suspense fallback={null}>
-            <MapaBodega
-              latitud={form.ubicacion.latitud ?? null}
-              longitud={form.ubicacion.longitud ?? null}
-              onCambio={(latitud, longitud) => setForm((prev) => ({
-                ...prev,
-                ubicacion: { ...prev.ubicacion, latitud, longitud },
-              }))}
-            />
-            </Suspense>
-          </>
-        ) : null}
-        {idPaso === 'telefono' ? (
-          <PhoneField label="Teléfono de la bodega" value={form.telefono} onChange={setCampo('telefono')} required forceDialCode />
-        ) : null}
-        {idPaso === 'encargado' ? (
+        </Suspense>
+        <p className="my-3 text-sm text-hc-text" role="status" aria-live="polite">
+          {direccion.estado ? t(`admin.vendedor.bodega.${direccion.estado}`) : null}
+        </p>
+        <CamposUbicacion
+          ubicacion={form.ubicacion}
+          onChange={setUbicacion}
+          conRetiro={false}
+          errores={{
+            provincia: textoError(errores.provincia),
+            canton: textoError(errores.canton),
+            direccionExacta: textoError(errores.direccionExacta),
+          }}
+        />
+      </section>
+
+      <button
+        type="button"
+        aria-expanded={masOpciones}
+        aria-controls={idOpciones}
+        onClick={() => setMasOpciones((abierto) => !abierto)}
+        className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-hc-border bg-hc-surface px-4 py-3 text-left"
+      >
+        <span>
+          <span className="block text-sm font-semibold text-hc-text">{t('admin.vendedor.bodega.masOpciones')}</span>
+          <span className="block text-xs text-hc-muted">{t('admin.vendedor.bodega.masOpcionesAyuda')}</span>
+        </span>
+        <span aria-hidden className="text-hc-muted">{masOpciones ? '−' : '+'}</span>
+      </button>
+      <div id={idOpciones} hidden={!masOpciones} className="mt-3">
+        <InterruptorRetiro
+          activo={form.ubicacion.permiteRetiroCliente}
+          onCambiar={(permiteRetiroCliente) => setUbicacion({ ...form.ubicacion, permiteRetiroCliente })}
+        />
+        <EnvioPropioCampos
+          valor={form.envioPropio ?? ENVIO_PROPIO_INICIAL}
+          onChange={(envioPropio) => setForm((prev) => ({ ...prev, envioPropio }))}
+        />
+        <div className="mt-3">
           <Campo
-            etiqueta="Encargado (opcional)"
+            etiqueta={t('admin.vendedor.bodega.encargado')}
             value={form.encargado}
             onChange={setCampo('encargado')}
             placeholder={t('admin.vendedor.bodega.encargadoPlaceholder')}
           />
-        ) : null}
-        {error ? <p className="text-sm text-hc-danger">{error}</p> : null}
-      </FormularioPorPasos>
+        </div>
+      </div>
+
+      <div className="mt-5 flex flex-col gap-3">
+        {error ? <p className="text-sm text-hc-danger" role="alert">{error}</p> : null}
+        <Boton onClick={() => { void guardar() }} disabled={guardando}>
+          {t(guardando ? 'admin.vendedor.bodega.guardando' : 'admin.vendedor.bodega.guardar')}
+        </Boton>
+      </div>
     </div>
   )
 
-  if (soloFormulario) return wizard
+  if (soloFormulario) return contenido
 
   return (
     <main className="px-5 pb-8 pt-[60px]">
-      <EncabezadoPagina titulo="Nueva Bodega" volverA={volverA} />
-      {wizard}
+      <EncabezadoPagina titulo={t('admin.vendedor.bodega.nuevaTitulo')} volverA={volverA} />
+      {contenido}
     </main>
   )
 }
