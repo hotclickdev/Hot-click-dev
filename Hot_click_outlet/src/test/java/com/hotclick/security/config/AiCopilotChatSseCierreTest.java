@@ -114,10 +114,36 @@ class AiCopilotChatSseCierreTest {
         @Bean(destroyMethod = "shutdownNow")
         ExecutorService sseExecutorServicio() { return Executors.newCachedThreadPool(); }
 
-        @Bean("sseExecutor")
-        Executor sseExecutor(ExecutorService servicio) { return servicio; }
-
         @Bean AiCopilotController aiCopilotController() { return new AiCopilotController(); }
+
+        /**
+         * Ejecuta las tareas SSE recién cuando la petición inicial terminó: MockHttpServletResponse
+         * no es thread-safe y el HeaderWriterFilter toca cabeceras mientras el hilo SSE manda
+         * eventos (ConcurrentModificationException intermitente en CI).
+         */
+        @Bean("sseExecutor")
+        Executor sseExecutor(ExecutorService servicio) { return new EjecutorSseTrasPetInicial(servicio); }
+    }
+
+    /** Executor que retiene las tareas hasta {@link #liberar()} y luego vuelve a retener para la próxima petición. */
+    static final class EjecutorSseTrasPetInicial implements Executor {
+        private final ExecutorService servicio;
+        private final java.util.Queue<Runnable> pendientes = new java.util.concurrent.ConcurrentLinkedQueue<>();
+        private volatile boolean liberado;
+
+        EjecutorSseTrasPetInicial(ExecutorService servicio) { this.servicio = servicio; }
+
+        @Override
+        public void execute(Runnable tarea) {
+            if (liberado) servicio.execute(tarea); else pendientes.add(tarea);
+        }
+
+        void liberar() {
+            liberado = true;
+            Runnable tarea;
+            while ((tarea = pendientes.poll()) != null) servicio.execute(tarea);
+            liberado = false;
+        }
     }
 
     @Autowired private WebApplicationContext contexto;
@@ -155,6 +181,8 @@ class AiCopilotChatSseCierreTest {
                 .contentType("application/json").accept("text/event-stream").content(cuerpo(mensaje)))
             .andExpect(request().asyncStarted())
             .andReturn();
+        // La petición inicial ya escribió sus cabeceras; recién ahora puede arrancar el hilo SSE.
+        contexto.getBean("sseExecutor", EjecutorSseTrasPetInicial.class).liberar();
         // El contenido ya se escribió en la respuesta mock; esperar a que el hilo SSE termine y completar.
         long limite = System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(10);
         while (!inicial.getRequest().isAsyncStarted() && System.currentTimeMillis() < limite) Thread.sleep(20);
