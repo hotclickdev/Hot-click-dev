@@ -93,15 +93,22 @@ describe('PasosProductoVendedor errores inline', () => {
     expect(decimal).toContain('inputMode="numeric"')
     expect(decimal).toContain('aria-invalid="true"')
     expect(decimal).toContain('role="alert"')
+    expect(decimal).toContain('hc-wizard-campo--error')
+    expect(decimal).not.toContain('hc-wizard-campo--ok')
     expect(decimal).toContain('El stock va en unidades enteras, sin decimales.')
 
     const negativo = html({ idPaso: 'detalle', stock: '-3' })
+    expect(negativo).toContain('hc-wizard-campo--error')
+    expect(negativo).not.toContain('hc-wizard-campo--ok')
     expect(negativo).toContain('El stock no puede ser negativo.')
 
     const tope = html({ idPaso: 'detalle', stock: String(STOCK_MAX + 1) })
+    expect(tope).toContain('hc-wizard-campo--error')
+    expect(tope).not.toContain('hc-wizard-campo--ok')
     expect(tope).toContain('El stock no puede superar 1.000.000 de unidades.')
 
     const valido = html({ idPaso: 'detalle', stock: '10' })
+    expect(valido).toContain('hc-wizard-campo--ok')
     expect(valido).not.toContain('role="alert"')
   })
 
@@ -124,6 +131,31 @@ describe('PasosProductoVendedor errores inline', () => {
       precioMax: '25000',
     })
     expect(valido).not.toContain('aria-invalid')
+  })
+
+  it('no marca error de rango cuando un precio solo tiene espacios', () => {
+    const salida = html({
+      idPaso: 'cobro',
+      personalizado: true,
+      modoPrecio: 'RANGO',
+      precioMin: ' ',
+      precioMax: '5000',
+    })
+    expect(salida).not.toContain('aria-invalid')
+    expect(salida).not.toContain('El precio máximo no puede ser menor que el precio mínimo.')
+  })
+
+  it('muestra los precios de compra y venta en modo FIJO', () => {
+    const salida = html({
+      idPaso: 'cobro',
+      personalizado: true,
+      modoPrecio: 'FIJO',
+      compra: '1500.75',
+      venta: '2000',
+    })
+    expect(salida.match(/aria-invalid="true"/g)).toHaveLength(1)
+    expect(salida).toContain('El precio de compra va en colones enteros, sin decimales.')
+    expect(salida).not.toContain('El precio de venta')
   })
 
   it('el error de envío usa role alert', () => {

@@ -42,7 +42,7 @@ export default function CamposPersonalizadoProducto({
   const { t } = useTranslation()
   const instruccionesId = `${idPrefijo}-instrucciones`
   const labelId = `${idPrefijo}-forma-cobro`
-  const errorRango = precioMin && precioMax && Number(precioMin) > Number(precioMax)
+  const errorRango = precioMin.trim() !== '' && precioMax.trim() !== '' && Number(precioMin) > Number(precioMax)
     ? 'El precio máximo no puede ser menor que el precio mínimo.'
     : null
 

@@ -84,6 +84,7 @@ export default function PasosProductoVendedor({
   errorSubmit,
 }: Props) {
   const { t } = useTranslation()
+  const errorStock = errorStockProducto(stock)
   return (
     <>
       {idPaso === 'foto' ? (
@@ -160,8 +161,8 @@ export default function PasosProductoVendedor({
               type="number"
               inputMode="numeric"
               placeholder={editar ? undefined : 'Ej: 10'}
-              estado={stock.trim() ? 'ok' : 'idle'}
-              errorMensaje={errorStockProducto(stock)}
+              estado={errorStock ? 'error' : stock.trim() ? 'ok' : 'idle'}
+              errorMensaje={errorStock}
             />
           ) : (
             !editar ? (
