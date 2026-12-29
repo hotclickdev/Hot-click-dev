@@ -4386,7 +4386,12 @@
       "pagoDesc": "When you are done, ask for the bill: you pay at the register with SINPE Móvil, card, or cash where the business accepts it.",
       "agregarMas": "Add something else"
     },
-    "avisoSinConexion": "No internet. Don't charge until the connection is back"
+    "avisoSinConexion": "No internet. Don't charge until the connection is back",
+    "kardex": {
+      "cargando": "Loading…",
+      "errorCargar": "Could not load the history",
+      "reintentar": "Try again"
+    }
   },
   "hero": {
     "phaseChat": "Assistant",

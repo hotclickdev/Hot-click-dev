@@ -4386,7 +4386,12 @@
       "pagoDesc": "Cuando termines, pedí la cuenta: te cobran en caja con SINPE Móvil, tarjeta o efectivo donde el negocio lo acepte.",
       "agregarMas": "Agregar algo más"
     },
-    "avisoSinConexion": "Sin internet. No cobrés hasta que vuelva la conexión"
+    "avisoSinConexion": "Sin internet. No cobrés hasta que vuelva la conexión",
+    "kardex": {
+      "cargando": "Cargando…",
+      "errorCargar": "No se pudo cargar el historial",
+      "reintentar": "Reintentar"
+    }
   },
   "hero": {
     "phaseChat": "Asistente",
