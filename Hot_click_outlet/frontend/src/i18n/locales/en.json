@@ -2195,6 +2195,7 @@
         "nombre": "Warehouse name",
         "nombrePlaceholder": "E.g. Central Warehouse",
         "nombreSugerido": "Main warehouse",
+        "nombreRepetido": "You already have a warehouse with this name. You can still save it, but they will be hard to tell apart.",
         "telefono": "Warehouse phone",
         "ubicacionTitulo": "Shipping location",
         "encargado": "Person in charge (optional)",

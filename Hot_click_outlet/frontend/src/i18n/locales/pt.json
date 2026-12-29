@@ -2195,6 +2195,7 @@
         "nombre": "Nome do depósito",
         "nombrePlaceholder": "Ex.: Depósito Central",
         "nombreSugerido": "Depósito principal",
+        "nombreRepetido": "Você já tem um depósito com este nome. Pode salvar mesmo assim, mas será difícil diferenciá-los.",
         "telefono": "Telefone do depósito",
         "ubicacionTitulo": "Local de envio",
         "encargado": "Responsável (opcional)",

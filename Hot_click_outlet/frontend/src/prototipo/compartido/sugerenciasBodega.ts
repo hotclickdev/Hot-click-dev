@@ -15,5 +15,6 @@ export async function cargarSugerenciasBodega(): Promise<SugerenciasBodega> {
   return {
     telefono: telefono.status === 'fulfilled' ? telefono.value : '',
     esPrimera: bodegas.status === 'fulfilled' && bodegas.value.length === 0,
+    nombres: bodegas.status === 'fulfilled' ? bodegas.value.map((b) => b.nombre) : [],
   }
 }

@@ -10,7 +10,9 @@ import {
   FORM_BODEGA_INICIAL,
   TELEFONO_INVALIDO,
   TELEFONO_OBLIGATORIO,
+  avisoTopeBodegas,
   camposFaltantesAltaBodega,
+  nombreBodegaRepetido,
   claveErrorGuardarBodega,
   conSugerencias,
   soloCompletaDivision, erroresAltaBodega,
@@ -153,6 +155,34 @@ describe('sugerencias del alta', () => {
 
   it('con otra bodega no repite el nombre sugerido', () => {
     expect(conSugerencias(FORM_BODEGA_INICIAL, { telefono: '', esPrimera: false }, 'Bodega principal').nombre).toBe('')
+  })
+})
+
+describe('tope de bodegas del plan', () => {
+  const plan = { loaded: true, loadError: false, planNombre: 'EMPRENDEDOR', maxBodegas: 1 }
+
+  it('avisa al llegar al tope o pasarlo', () => {
+    expect(avisoTopeBodegas(plan, 1)).toContain('1 bodega.')
+    expect(avisoTopeBodegas({ ...plan, maxBodegas: 2 }, 3)).toContain('2 bodegas.')
+  })
+
+  it('no bloquea con cupo, sin tope o sin dato seguro del plan', () => {
+    expect(avisoTopeBodegas(plan, 0)).toBeNull()
+    expect(avisoTopeBodegas({ ...plan, maxBodegas: -1 }, 9)).toBeNull()
+    expect(avisoTopeBodegas({ ...plan, loaded: false }, 1)).toBeNull()
+    expect(avisoTopeBodegas({ ...plan, loadError: true }, 1)).toBeNull()
+    expect(avisoTopeBodegas({ ...plan, planNombre: 'Sin plan' }, 1)).toBeNull()
+  })
+})
+
+describe('nombreBodegaRepetido', () => {
+  it('ignora mayúsculas, tildes y espacios de más', () => {
+    expect(nombreBodegaRepetido('  bodega   san jose ', ['Bodega San José'])).toBe(true)
+  })
+
+  it('no avisa con un nombre distinto o vacío', () => {
+    expect(nombreBodegaRepetido('Bodega Norte', ['Bodega Sur'])).toBe(false)
+    expect(nombreBodegaRepetido('  ', [''])).toBe(false)
   })
 })
 

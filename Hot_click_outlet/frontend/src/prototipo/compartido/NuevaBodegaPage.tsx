@@ -13,7 +13,7 @@ import { centroProvincia } from './mapaBodegaHelpers'
 import { buscarLugar, consultaCentroDivision, esperarTurnoNominatim } from './mapaEntradaHelpers'
 import {
   FORM_BODEGA_INICIAL, camposFaltantesAltaBodega, claveErrorGuardarBodega, conSugerencias, erroresAltaBodega,
-  mensajeErrorGuardarBodega, soloCompletaDivision,
+  mensajeErrorGuardarBodega, nombreBodegaRepetido, soloCompletaDivision,
   type CampoFaltanteAltaBodega, type ErroresAltaBodega, type FormBodega,
 } from './nuevaBodegaHelpers'
 import { cargarSugerenciasBodega } from './sugerenciasBodega'
@@ -53,6 +53,7 @@ export function NuevaBodegaPage({
   const [guardando, setGuardando] = useState(false)
   const [centroMapa, setCentroMapa] = useState<readonly [number, number] | null>(null)
   const [avisoPinDivision, setAvisoPinDivision] = useState(false)
+  const [nombresExistentes, setNombresExistentes] = useState<string[]>([])
   const formulario = useRef<HTMLDivElement>(null)
   /** El usuario eligió provincia, cantón o distrito a mano: mover el pin ya no los cambia. */
   const divisionManual = useRef(false)
@@ -77,7 +78,9 @@ export function NuevaBodegaPage({
   useEffect(() => {
     let vivo = true
     void cargarSugerenciasBodega().then((sugerencias) => {
-      if (vivo) setForm((prev) => conSugerencias(prev, sugerencias, t('admin.vendedor.bodega.nombreSugerido')))
+      if (!vivo) return
+      setNombresExistentes(sugerencias.nombres ?? [])
+      setForm((prev) => conSugerencias(prev, sugerencias, t('admin.vendedor.bodega.nombreSugerido')))
     })
     return () => { vivo = false }
   }, [t])
@@ -191,6 +194,11 @@ export function NuevaBodegaPage({
         placeholder={t('admin.vendedor.bodega.nombrePlaceholder')}
         errorMensaje={textoError(errores.nombre)}
       />
+      {nombreBodegaRepetido(form.nombre, nombresExistentes) ? (
+        <p className="-mt-3 mb-4 text-xs font-semibold text-hc-text" role="status">
+          {t('admin.vendedor.bodega.nombreRepetido')}
+        </p>
+      ) : null}
       <PhoneField
         label={t('admin.vendedor.bodega.telefono')}
         value={form.telefono}

@@ -2195,6 +2195,7 @@
         "nombre": "Nombre de la bodega",
         "nombrePlaceholder": "Ej: Bodega Central",
         "nombreSugerido": "Bodega principal",
+        "nombreRepetido": "Ya tenés una bodega con este nombre. Podés guardarla igual, pero cuesta distinguirlas.",
         "telefono": "Teléfono de la bodega",
         "ubicacionTitulo": "Ubicación de despacho",
         "encargado": "Encargado (opcional)",

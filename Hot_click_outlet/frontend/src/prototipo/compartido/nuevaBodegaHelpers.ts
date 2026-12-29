@@ -129,6 +129,31 @@ export type SugerenciasBodega = {
   telefono: string
   /** El negocio todavía no tiene bodegas. */
   esPrimera: boolean
+  /** Nombres de las bodegas que ya existen, para avisar si se repite. */
+  nombres?: string[]
+}
+
+function nombreComparable(nombre: string): string {
+  return nombre.normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().replace(/\s+/g, ' ').toLowerCase()
+}
+
+/** Otra bodega ya usa este nombre, sin distinguir mayúsculas, tildes ni espacios de más. Solo se avisa. */
+export function nombreBodegaRepetido(nombre: string, existentes: readonly string[]): boolean {
+  const buscado = nombreComparable(nombre)
+  return buscado !== '' && existentes.some((otro) => nombreComparable(otro) === buscado)
+}
+
+type PlanBodegas = Readonly<{ loaded: boolean; loadError: boolean; planNombre: string; maxBodegas: number }>
+
+/**
+ * Texto del aviso cuando el plan ya no admite otra bodega; `null` si se puede crear.
+ * Sin dato seguro del plan (cargando, error o negocio sin plan) no bloquea: el servidor decide.
+ */
+export function avisoTopeBodegas(plan: PlanBodegas, cantidad: number): string | null {
+  const { loaded, loadError, planNombre, maxBodegas } = plan
+  if (!loaded || loadError || planNombre === 'Sin plan' || maxBodegas < 0 || cantidad < maxBodegas) return null
+  const tope = maxBodegas === 1 ? '1 bodega' : `${maxBodegas} bodegas`
+  return `Llegaste al tope de tu plan: ${tope}. Para agregar otra, cambiá de plan.`
 }
 
 /** Completa solo lo que el usuario todavía no escribió. El nombre se sugiere en la primera bodega, para no repetirlo. */
