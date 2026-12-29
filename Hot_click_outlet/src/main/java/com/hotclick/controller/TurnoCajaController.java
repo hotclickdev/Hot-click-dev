@@ -79,7 +79,8 @@ public class TurnoCajaController {
     public ResponseEntity<?> getActivo(HttpServletRequest request) {
         try {
             Long usuarioId = extractUserId(request);
-            return turnoCajaService.getTurnoActivo(usuarioId)
+            Long empresaId = extractEmpresaId(request);
+            return turnoCajaService.getTurnoActivo(usuarioId, empresaId)
                 .map(t -> ResponseEntity.ok(ResponseDTO.success("OK", t)))
                 .orElseGet(() -> ResponseEntity.ok(ResponseDTO.success("Sin turno activo", null)));
         } catch (Exception e) {

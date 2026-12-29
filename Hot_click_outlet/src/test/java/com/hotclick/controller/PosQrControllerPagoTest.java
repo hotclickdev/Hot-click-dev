@@ -46,7 +46,7 @@ class PosQrControllerPagoTest {
         when(request.getHeader("Authorization")).thenReturn("Bearer jwt-de-prueba");
         when(jwtUtil.extractUserId("jwt-de-prueba")).thenReturn(7L);
         when(jwtUtil.extractEmpresaId("jwt-de-prueba")).thenReturn(9L);
-        when(turnoCajaService.getTurnoActivo(7L)).thenReturn(Optional.empty());
+        when(turnoCajaService.getTurnoActivo(7L, 9L)).thenReturn(Optional.empty());
         ResponseEntity<?> r = controller.crearSesion(Map.of("metodoPago", "SINPE", "items", List.of()), request);
         assertThat(r.getStatusCode().value()).isEqualTo(400);
         assertThat(((com.hotclick.dto.ResponseDTO) r.getBody()).getMessage()).contains("turno abierto");
@@ -61,9 +61,27 @@ class PosQrControllerPagoTest {
         when(jwtUtil.extractEmpresaId("jwt-de-prueba")).thenReturn(9L);
         TurnoCaja t = new TurnoCaja();
         t.setId(55L);
-        when(turnoCajaService.getTurnoActivo(7L)).thenReturn(Optional.of(t));
+        when(turnoCajaService.getTurnoActivo(7L, 9L)).thenReturn(Optional.of(t));
         controller.crearSesion(Map.of("metodoPago", "SINPE", "items", List.of()), request);
         verify(posQrService).crearSesion(eq(7L), eq(9L), eq(55L), any(), any(), any(), any(), any(), any(), eq(false));
+    }
+
+    @Test
+    @DisplayName("el turno activo se busca por la empresa del token, no el de otro negocio")
+    void turnoDeOtraEmpresa_noSeUsa() {
+        when(request.getHeader("Authorization")).thenReturn("Bearer jwt-de-prueba");
+        when(jwtUtil.extractUserId("jwt-de-prueba")).thenReturn(7L);
+        when(jwtUtil.extractEmpresaId("jwt-de-prueba")).thenReturn(9L);
+        // Turno ABIERTO del usuario en la empresa 1: nunca debe llegar por la empresa 9 del token.
+        TurnoCaja turnoAjeno = new TurnoCaja();
+        turnoAjeno.setId(1L);
+        when(turnoCajaService.getTurnoActivo(7L, 9L)).thenReturn(Optional.empty());
+
+        ResponseEntity<?> r = controller.crearSesion(Map.of("metodoPago", "SINPE", "items", List.of()), request);
+
+        assertThat(r.getStatusCode().value()).isEqualTo(400);
+        verify(turnoCajaService).getTurnoActivo(7L, 9L);
+        verifyNoInteractions(posQrService);
     }
 
     @Test
@@ -94,7 +112,7 @@ class PosQrControllerPagoTest {
         when(jwtUtil.extractEmpresaId("jwt-de-prueba")).thenReturn(9L);
         TurnoCaja t = new TurnoCaja();
         t.setId(55L);
-        when(turnoCajaService.getTurnoActivo(7L)).thenReturn(Optional.of(t));
+        when(turnoCajaService.getTurnoActivo(7L, 9L)).thenReturn(Optional.of(t));
     }
 
     @Test
