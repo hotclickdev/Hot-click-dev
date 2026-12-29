@@ -56,6 +56,25 @@ public class ExtraccionController {
     // Rate limit: max 10 llamadas IA por empresa por minuto (evita costos descontrolados #25)
     private static final int AI_MAX_PER_MINUTE = 10;
     private static final int MAX_IMAGENES_DETALLES = 5;
+    /** Tope por imagen antes de leerla a memoria o enviarla a base64. */
+    private static final long MAX_BYTES_IMAGEN = 10L * 1024 * 1024;
+    private static final String MSG_IMAGEN_MUY_PESADA = "La imagen no puede superar 10 MB";
+    private static final com.hotclick.service.storage.StorageImageValidator VALIDADOR_IMAGEN =
+        new com.hotclick.service.storage.StorageImageValidator();
+
+    /** Vacío, >10 MB o cuyo contenido no sea imagen: 400 sin leer el archivo ni gastar cupo IA. */
+    private static ResponseEntity<ResponseDTO> validarImagen(MultipartFile img) throws java.io.IOException {
+        if (img.isEmpty())
+            return ResponseEntity.badRequest().body(ResponseDTO.error("La imagen es requerida"));
+        if (img.getSize() > MAX_BYTES_IMAGEN)
+            return ResponseEntity.badRequest().body(ResponseDTO.error(MSG_IMAGEN_MUY_PESADA));
+        String ct = img.getContentType();
+        if (ct == null || !ct.startsWith("image/"))
+            return ResponseEntity.badRequest().body(ResponseDTO.error("El archivo debe ser una imagen"));
+        if (!VALIDADOR_IMAGEN.esImagenPorContenido(img.getBytes()))
+            return ResponseEntity.badRequest().body(ResponseDTO.error("El archivo debe ser una imagen"));
+        return null;
+    }
     private final Cache<Long, AtomicInteger> aiCallsPerMinute = Caffeine.newBuilder()
         .maximumSize(5_000)
         .expireAfterWrite(60, TimeUnit.SECONDS)
@@ -90,13 +109,8 @@ public class ExtraccionController {
         var rateLimitResponse = checkAiRateLimit();
         if (rateLimitResponse != null) return rateLimitResponse;
         try {
-            if (imagen.isEmpty()) {
-                return ResponseEntity.badRequest().body(ResponseDTO.error("La imagen es requerida"));
-            }
-            String ct = imagen.getContentType();
-            if (ct == null || !ct.startsWith("image/")) {
-                return ResponseEntity.badRequest().body(ResponseDTO.error("El archivo debe ser una imagen"));
-            }
+            var valida = validarImagen(imagen);
+            if (valida != null) return valida;
 
             String base64 = Base64.getEncoder().encodeToString(
                 com.hotclick.service.moderacion.ImagenSinMetadatos.limpiar(imagen.getBytes(), 1568, 0.85));
@@ -184,11 +198,10 @@ public class ExtraccionController {
 
             List<String> base64List = new ArrayList<>();
             for (MultipartFile img : imagenes) {
-                if (img.isEmpty()) continue;
-                String ct = img.getContentType();
-                if (ct == null || !ct.startsWith("image/")) continue;
+                var valida = validarImagen(img);
+                if (valida != null) return valida;
                 try {
-                    // Sin EXIF/GPS; una imagen ilegible se omite (nunca se envía el original) y el resto sigue.
+                    // Sin EXIF/GPS; nunca se envía el original.
                     base64List.add(Base64.getEncoder().encodeToString(
                         com.hotclick.service.moderacion.ImagenSinMetadatos.limpiar(img.getBytes(), 1568, 0.85)));
                 } catch (com.hotclick.exception.ImagenOcupadaException e) {
