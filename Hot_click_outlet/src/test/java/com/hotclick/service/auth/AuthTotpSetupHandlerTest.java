@@ -89,6 +89,7 @@ class AuthTotpSetupHandlerTest {
 
         when(encoder.matches(CLAVE, "hash-fict")).thenReturn(true);
         when(twoFactor.verifyCode(anyString(), anyString())).thenReturn(true);
+        when(twoFactor.reclamarTotpPendiente(any(Usuario.class), anyString(), any())).thenReturn(true);
         when(twoFactor.generateRecoveryCodes()).thenReturn(List.of("AAAA-1111"));
         when(twoFactor.codesToJson(any())).thenReturn("[\"hash\"]");
         when(otpService.verificarOtp(any(), anyString(), eq(CODIGO_CORREO))).thenReturn(new CodigoOtp());
@@ -153,6 +154,17 @@ class AuthTotpSetupHandlerTest {
                 u.setTotpLastUsedAt(inv.getArgument(2));
             }
             return nuevo ? 1 : 0;
+        });
+        // Emula el UPDATE condicional de UsuarioRepository.activarTotpPendiente: el reclamo atómico del pendiente.
+        when(repo.activarTotpPendiente(any(), any(), any(), any(), any(), any())).thenAnswer(inv -> {
+            u.setTwoFactorSecret(inv.getArgument(1));
+            u.setTwoFactorPendingSecret(null);
+            u.setTwoFactorEnabled(true);
+            u.setTwoFactorMethods(inv.getArgument(2));
+            u.setRecoveryCodes(inv.getArgument(3));
+            u.setTotpLastUsedOtp(inv.getArgument(4));
+            u.setTotpLastUsedAt(inv.getArgument(5));
+            return 1;
         });
         ReflectionTestUtils.setField(real, "usuarioRepository", repo);
         ReflectionTestUtils.setField(setup, "twoFactorService", real);

@@ -235,7 +235,19 @@ public class AuthTotpSetupHandler {
                 var rechazo = rechazoCodigoCorreo(usuario, codigoCorreo, request);
                 if (rechazo != null) return rechazo;
             }
-            // El código validó: recién ahora el secreto pendiente pasa a ser el vigente.
+            // Códigos de recuperación: al activar por primera vez y, en la primera app de un ADMIN, siempre (H6): si
+            // conservaba unos viejos, quien enrola tiene que ver códigos que sirvan y los anteriores dejan de valer.
+            boolean generaCodigos = primeraAppAdmin
+                || usuario.getRecoveryCodes() == null || usuario.getRecoveryCodes().isBlank();
+            // El código validó: el secreto pendiente se reclama de forma atómica (guarda secreto, limpia pendiente,
+            // activa el método, fija códigos y último código usado en una sola sentencia). De varias activaciones
+            // simultáneas del mismo pendiente, solo la que cambia la fila sigue; las demás quedan sin el 2FA activo.
+            if (usuario.getTwoFactorPendingSecret() != null
+                    && !twoFactorService.reclamarTotpPendiente(usuario, code, usuario.getRecoveryCodes())) {
+                return ResponseEntity.status(409).body(ResponseDTO.error("Código incorrecto o expirado"));
+            }
+            // Camino legado (setup anterior a existir el secreto pendiente): la activación va en memoria y se guarda.
+            // Con pendiente, el reclamo ya dejó la copia en memoria igual a la fila: repetirlo es inocuo.
             usuario.setTwoFactorSecret(porActivar);
             usuario.setTwoFactorPendingSecret(null);
             // El código de activación queda como usado: no se puede reutilizar en la ventana de reuso.
@@ -245,11 +257,6 @@ public class AuthTotpSetupHandler {
             usuario.addMethod(Constants.METODO_2FA_TOTP);
             Map<String, Object> datos = new HashMap<>();
             datos.put("methods", usuario.getActiveMethods());
-
-            // Códigos de recuperación: al activar por primera vez y, en la primera app de un ADMIN, siempre (H6): si
-            // conservaba unos viejos, quien enrola tiene que ver códigos que sirvan y los anteriores dejan de valer.
-            boolean generaCodigos = primeraAppAdmin
-                || usuario.getRecoveryCodes() == null || usuario.getRecoveryCodes().isBlank();
             if (generaCodigos) datos.put("recoveryCodes", nuevosCodigosRecuperacion(usuario));
             if (primeraAppAdmin) {
                 // Guarda la cuenta (con la app ya puesta) y revoca las sesiones viejas en una sola transacción: si

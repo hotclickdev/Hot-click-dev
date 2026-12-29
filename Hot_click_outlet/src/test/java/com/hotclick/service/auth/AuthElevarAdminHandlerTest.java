@@ -88,6 +88,22 @@ class AuthElevarAdminHandlerTest {
         when(authSupport.limite2faLoginUsuario(anyLong(), any())).thenReturn(null);
         when(authSupport.bloqueoPorFallos(anyLong(), any())).thenReturn(null);
         when(authSupport.buildAuthResponse(any(Usuario.class))).thenReturn(mock(AuthResponse.class));
+        // Emula el reclamo atómico del pendiente: actualiza la copia en memoria como el TwoFactorService real.
+        when(twoFactor.reclamarTotpPendiente(any(Usuario.class), anyString(), any())).thenAnswer(inv -> {
+            Usuario u = inv.getArgument(0);
+            String code = ((String) inv.getArgument(1)).replaceAll("\\s+", "");
+            String metodos = u.getTwoFactorMethods();
+            if (metodos == null || metodos.isBlank()) metodos = Constants.METODO_2FA_TOTP;
+            else if (!metodos.contains(Constants.METODO_2FA_TOTP)) metodos = metodos + "," + Constants.METODO_2FA_TOTP;
+            u.setTwoFactorSecret(u.getTwoFactorPendingSecret());
+            u.setTwoFactorPendingSecret(null);
+            u.setTwoFactorEnabled(true);
+            u.setTwoFactorMethods(metodos);
+            u.setRecoveryCodes(inv.getArgument(2));
+            u.setTotpLastUsedOtp(code);
+            u.setTotpLastUsedAt(java.time.LocalDateTime.now());
+            return true;
+        });
     }
 
     private Usuario cuenta(boolean conTotp, String... roles) {
