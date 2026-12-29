@@ -35,8 +35,8 @@ public class EmpresaPerfilController {
         Long empresaId = empresaIdO403();
         if (empresaId == null) return ResponseEntity.status(403).body(ResponseDTO.error("Sin empresa asociada", java.util.Map.of("codigo", com.hotclick.exception.EmpresaRequeridaException.CODIGO)));
         Map<String, Object> perfil = empresaPerfilService.obtener(empresaId);
-        // H-103: el motivo del rechazo solo lo ve el dueño de ESTE negocio (empresaId sale de la sesión, no del request).
-        if (propietarioGuard.puedeGestionarEmpresa(empresaId)) {
+        // H-103: el motivo del rechazo solo lo ve el dueño de ESTE negocio o soporte (empresaId sale de la sesión, no del request).
+        if (propietarioGuard.puedeLeerDatosDueno(empresaId)) {
             empresaPerfilService.agregarRechazo(empresaId, perfil);
         }
         // N-029 / H-1: cédula, actividad, régimen y datos de Hacienda solo para dueño, ADMIN y soporte.

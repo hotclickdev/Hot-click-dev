@@ -53,6 +53,20 @@ function guiasVisitante(segmento: string, pasos: readonly MmPaso[]): MmGuia[] {
   }]
 }
 
+/** La caja vive en `/caja` y en el prefijo del plan (`pos`); `/admin/pos` solo redirige a `/caja`. */
+function guiasCaja(pasos: readonly MmPaso[]): MmGuia[] {
+  const roles = ['ADMIN', 'EMPRENDEDOR', 'CAJERO', 'GERENTE', 'SUPERVISOR'] as const
+  return [
+    { path: '/caja', roles: [...roles], pasos, soloExacta: true },
+    ...BASES_VENDEDOR.map((base) => ({
+      path: `${base}/pos`,
+      roles: [...roles],
+      pasos,
+      soloExacta: true,
+    })),
+  ]
+}
+
 /**
  * Máximo 3 focos por pantalla. Copy corto: qué podés hacer + dónde clic.
  */
@@ -143,22 +157,18 @@ export const MM_GUIAS: readonly MmGuia[] = [
       },
     ],
   },
-  {
-    path: '/admin/pos',
-    roles: ['ADMIN', 'EMPRENDEDOR', 'CAJERO', 'GERENTE', 'SUPERVISOR'],
-    pasos: [
-      {
-        ancla: 'pos-buscar',
-        titulo: 'Buscar producto',
-        texto: 'Escribí el nombre o escaneá el código para agregarlo a la factura.',
-      },
-      {
-        ancla: 'pos-cobrar',
-        titulo: 'Cobrar',
-        texto: 'Cuando la factura tenga ítems, cobrá acá (efectivo, SINPE o tarjeta).',
-      },
-    ],
-  },
+  ...guiasCaja([
+    {
+      ancla: 'pos-buscar',
+      titulo: 'Buscar producto',
+      texto: 'Escribí el nombre o escaneá el código para agregarlo a la factura.',
+    },
+    {
+      ancla: 'pos-cobrar',
+      titulo: 'Cobrar',
+      texto: 'Cuando la factura tenga ítems, cobrá acá (efectivo, SINPE o tarjeta).',
+    },
+  ]),
   {
     path: '/admin/productos',
     roles: ['EMPRENDEDOR', 'GERENTE', 'SUPERVISOR'],
@@ -327,6 +337,8 @@ export function coachPermitido(pathname: string, impersonando: boolean): boolean
 export function esRutaConCoach(pathname: string): boolean {
   const sinQuery = pathname.split('?')[0].replace(/\/$/, '')
   if (RUTAS_SIN_COACH.includes(sinQuery)) return false
+  // La caja: solo la ruta del POS; /caja/historial no abre coach.
+  if (sinQuery === '/caja') return true
   if (pathname.startsWith('/admin') || esRutaVendedor(pathname)) return true
   if (!esRutaVisitante(pathname)) return false
   const limpio = pathname.split('?')[0].replace(/\/$/, '') || '/visitante'

@@ -1,1 +1,0 @@
-import{gr as e}from"./arranque-CYleIGjJ.js";function t(t){return e(Math.round(t??0))}export{t};

@@ -1,0 +1,1 @@
+import{yt as e}from"./arranque-CO_C8-As.js";var t={getContribuyente:t=>e.get(`/hacienda/contribuyente/${t}`)};export{t};
