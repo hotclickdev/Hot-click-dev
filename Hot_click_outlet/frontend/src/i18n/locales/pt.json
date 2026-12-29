@@ -4005,6 +4005,7 @@
       "generandoQr": "Gerando QR…",
       "qrTarjetaCliente": "QR pagamento com cartão (cliente)",
       "carritoVacioAviso": "Adicione pelo menos um produto para cobrar",
+      "primerProducto": "Adicionar meu primeiro produto",
       "buscarPlaceholder": "Buscar produto ou escanear código",
       "sinProductosCategoria": "Nenhum produto nesta categoria",
       "lectura": {
@@ -5929,6 +5930,7 @@
     "guardando": "Salvando…",
     "guardado": "Aparência salva",
     "errorGuardar": "Não foi possível salvar a aparência",
+    "soloPropietario": "Apenas o proprietário pode salvar a aparência da loja.",
     "productoEjemplo": "Produto de exemplo {{numero}}",
     "negocioEjemplo": "Seu negócio",
     "fondo": {

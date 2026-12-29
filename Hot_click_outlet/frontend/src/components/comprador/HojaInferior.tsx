@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { useFocusTrap } from '@/hooks/useFocusTrap'
+import { bloquearBody, liberarBody } from '@/components/ui/modalApilado'
 import { prefiereMenosMovimiento } from '@/utils/movimiento'
 import { VELO_HOJA } from '@/components/ui/sistema/estilosHoja'
 
@@ -30,11 +31,11 @@ export default function HojaInferior({ abierta, onCerrar, titulo, children, clas
   useEffect(() => {
     if (!abierta) return undefined
     const alTeclear = (e: KeyboardEvent) => { if (e.key === 'Escape') onCerrar() }
-    const overflowPrevio = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    // Bloqueo compartido con ModalClasico: el body se libera solo con la última pieza abierta.
+    bloquearBody()
     globalThis.addEventListener('keydown', alTeclear)
     return () => {
-      document.body.style.overflow = overflowPrevio
+      liberarBody()
       globalThis.removeEventListener('keydown', alTeclear)
     }
   }, [abierta, onCerrar])
