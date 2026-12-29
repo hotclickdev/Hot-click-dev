@@ -55,6 +55,17 @@ public class JwtRequestFilter extends OncePerRequestFilter {
     private static final String RUTA_CLERK_SYNC = "/api/auth/clerk-sync";
     static final String MSG_SOLO_LECTURA =
         "Modo solo lectura: estás viendo este negocio como soporte. Para hacer cambios, habilitá el modo escritura con un motivo.";
+    /**
+     * Rutas de la cuenta de la persona, no del negocio: en soporte la persona es el ADMIN, así que cambiarían (o
+     * cerrarían) su propia cuenta, o le darían una sesión de otro negocio sin auditoría de soporte. 403 siempre.
+     */
+    private static final Pattern RUTAS_CUENTA_PROPIA_SOPORTE = Pattern.compile(
+        "^/api/auth/(cambiar-negocio|seleccionar-empresa|nuevo-negocio|upgrade-emprendedor|registro-empresa|change-password)$"
+            + "|^/api/auth/2fa(/.*)?$|^/api/auth/webauthn/(register(/.*)?|credentials(/.*)?)$"
+            + "|^/api/cuenta/cierre$|^/api/usuarios/\\d+$|^/api/telegram/vincular$|^/api/equipo-invitaciones/aceptar$");
+    static final String CODIGO_CUENTA_PROPIA = "IMPERSONACION_CUENTA_PROPIA";
+    static final String MSG_CUENTA_PROPIA =
+        "Esto cambia tu propia cuenta, no la del negocio. Salí de «Ver como el negocio» para hacerlo.";
 
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response,
@@ -213,7 +224,7 @@ public class JwtRequestFilter extends OncePerRequestFilter {
 
     /**
      * Soporte en modo lectura: 403 salvo finalizar/escritura/logout. En modo escritura deja
-     * pasar y audita cada request con el admin original, la empresa, método, ruta y status.
+     * pasar (salvo las rutas de la cuenta propia) y audita cada request con el admin original, la empresa, método, ruta y status.
      */
     private void filtrarEscrituraImpersonacion(String jwt, HttpServletRequest request,
                                                HttpServletResponse response, FilterChain chain)
@@ -223,7 +234,8 @@ public class JwtRequestFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             return;
         }
-        if (!jwtUtil.isImpersonationWriteMode(jwt)) {
+        boolean soloLectura = !jwtUtil.isImpersonationWriteMode(jwt);
+        if (soloLectura || RUTAS_CUENTA_PROPIA_SOPORTE.matcher(ruta).matches()) {
             try {
                 auditoriaAdminRegistroService.registrarEscrituraImpersonacion(
                     jwtUtil.extractAdminOriginalId(jwt), jwtUtil.extractAdminOriginalCorreo(jwt),
@@ -235,8 +247,9 @@ public class JwtRequestFilter extends OncePerRequestFilter {
             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
             response.setCharacterEncoding("UTF-8");
             response.setContentType("application/json");
-            response.getWriter().write("{\"success\":false,\"code\":\"IMPERSONACION_SOLO_LECTURA\",\"message\":\""
-                + MSG_SOLO_LECTURA + "\"}");
+            response.getWriter().write("{\"success\":false,\"code\":\""
+                + (soloLectura ? "IMPERSONACION_SOLO_LECTURA" : CODIGO_CUENTA_PROPIA) + "\",\"message\":\""
+                + (soloLectura ? MSG_SOLO_LECTURA : MSG_CUENTA_PROPIA) + "\"}");
             return;
         }
         try {

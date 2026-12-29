@@ -53,7 +53,7 @@ public class TurnoCajaService {
         // dos aperturas simultáneas del mismo usuario se serialicen y la segunda vea el turno de la primera.
         Empresa empresa = empresaRepository.findByIdForUpdate(empresaId)
             .orElseThrow(() -> new RecursoNoEncontradoException("Empresa", empresaId));
-        Optional<TurnoCaja> turnoExistente = turnoCajaRepository.findByUsuario_IdAndEstado(usuarioId, "ABIERTO");
+        Optional<TurnoCaja> turnoExistente = buscarTurnoAbierto(usuarioId);
         if (turnoExistente.isPresent()) {
             // Idempotente: si ya tiene turno abierto se devuelve ese mismo (no se crea otro ni se cuenta contra el tope).
             return turnoExistente.get();
@@ -99,6 +99,18 @@ public class TurnoCajaService {
 
     @Transactional(readOnly = true)
     public Optional<TurnoCaja> getTurnoActivo(Long usuarioId) {
+        return buscarTurnoAbierto(usuarioId);
+    }
+
+    /**
+     * En «Ver como el negocio» la persona es el administrador, que puede tener turnos abiertos en varios negocios:
+     * solo cuenta el del negocio visto, nunca el de otro.
+     */
+    private Optional<TurnoCaja> buscarTurnoAbierto(Long usuarioId) {
+        if (companyScope.isImpersonating()) {
+            return turnoCajaRepository.findByUsuario_IdAndEmpresa_IdAndEstado(
+                usuarioId, companyScope.requireEmpresaId(), "ABIERTO");
+        }
         return turnoCajaRepository.findByUsuario_IdAndEstado(usuarioId, "ABIERTO");
     }
 

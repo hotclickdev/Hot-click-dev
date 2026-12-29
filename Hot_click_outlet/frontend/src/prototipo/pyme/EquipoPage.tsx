@@ -8,6 +8,7 @@ import EstadoVacioConversacional from '../compartido/motion/EstadoVacioConversac
 import { ListaStagger, ItemListaStagger } from '../compartido/motion/ListaStagger'
 import ListadoFeedback from '../compartido/ListadoFeedback'
 import { equipoService } from '@/services/equipoService'
+import useAuthStore from '@/store/authStore'
 import useTenantStore from '@/store/tenantStore'
 import { useToast } from '@/components/ui/Toast'
 import {
@@ -20,6 +21,7 @@ import ConfirmacionEquipo from './ConfirmacionEquipo'
 import EquipoCompaneros from './EquipoCompaneros'
 import EquipoInvitaciones from './EquipoInvitaciones'
 import EquipoInvitar from './EquipoInvitar'
+import EquipoInvitarSoporte from './EquipoInvitarSoporte'
 import {
   cupoEquipo,
   equipoSinEmpleados,
@@ -48,6 +50,7 @@ export default function EquipoPage() {
   const toast = useToast()
   const tituloRef = useRef<HTMLHeadingElement | null>(null)
   const maxUsuarios = useMaxUsuariosPlan()
+  const impersonando = useAuthStore((s) => s.impersonando)
   const [miembros, setMiembros] = useState<MiembroEquipo[]>([])
   const [invitaciones, setInvitaciones] = useState<InvitacionPendiente[]>([])
   const [cargando, setCargando] = useState(true)
@@ -121,7 +124,7 @@ export default function EquipoPage() {
             </h1>
             <p className="mt-1 text-xs text-hc-muted md:text-sm">{t('equipoPanel.subtitulo')}</p>
           </div>
-          {!porQuitar && !mostrarForm ? (
+          {!porQuitar && !mostrarForm && !impersonando ? (
             <div>
               <Boton disabled={cupo?.lleno} onClick={() => setMostrarForm(true)}>{t('equipoPanel.invitar')}</Boton>
             </div>
@@ -140,6 +143,8 @@ export default function EquipoPage() {
         ) : (
           <>
             {cupo ? <AvisoCupo cupo={cupo} rutaPlan={ruta('plan')} /> : null}
+            {/* Soporte invita solo por su propia vía (código 2FA y aviso al dueño); fuera de soporte no pinta nada. */}
+            <EquipoInvitarSoporte />
             {mostrarForm ? (
               <EquipoInvitar
                 onCerrar={() => {

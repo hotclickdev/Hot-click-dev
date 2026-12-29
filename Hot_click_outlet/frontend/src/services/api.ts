@@ -4,6 +4,7 @@ import { rutaLoginConRetorno } from '@/utils/authRedirect'
 import type { AuthPersistido } from '@/types/auth'
 import type { ResponseDTO } from '@/types/api'
 import { limpiarDatosCompra } from '@/utils/limpiarDatosCompra'
+import { esTokenSoporte } from '@/utils/sesionSoporte'
 import { quitarContentTypeSiFormData } from './apiMultipart'
 import { esCierrePorOtroDispositivo, guardarAvisoOtroDispositivo } from '@/utils/avisoSesionCerrada'
 import { esErrorSuscripcionImpaga, useSuspensionStore } from '@/features/suspension/suspensionImpaga'
@@ -62,6 +63,16 @@ api.interceptors.response.use(
   async (error: AxiosError<{ accessToken?: string }>) => {
     const status   = error.response?.status
     const original = error.config as RetryConfig | undefined
+
+    // Soporte vencido: la cookie es del ADMIN, así que renovar repetiría la petición fuera del negocio visto y sin su auditoría.
+    if (status === 401 && esTokenSoporte(original?.headers?.Authorization)) {
+      const sesion = useAuthStore.getState()
+      if (sesion.impersonando && original?.headers.Authorization === `Bearer ${sesion.token}`) {
+        sesion.salirImpersonacion()
+        globalThis.location.href = '/plataforma'
+      }
+      return Promise.reject(error)
+    }
 
     // Renueva el access token con la cookie HttpOnly (no localStorage)
     if (status === 401 && original && !original._retry && !esRutaDosFactores(original.url)) {

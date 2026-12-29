@@ -319,10 +319,11 @@ public class PosVentaService {
     /**
      * Permiso {@code pos.descuento}, ADMIN de plataforma o el PROPIETARIO del negocio de la venta (H-45): el JWT lleva rol
      * EMPRENDEDOR para todo el equipo, así que el rol no distingue al dueño y se mira la membresía. ADMIN de equipo,
-     * EDITOR y CAJERO siguen necesitando el permiso; en una sesión de soporte (impersonación) tampoco cuenta como dueño.
+     * EDITOR y CAJERO siguen necesitando el permiso; soporte cuenta como dueño solo en modo escritura.
      */
     private boolean puedeAplicarDescuento(Long empresaId) {
-        if (companyScope.hasAuthority("pos.descuento") || companyScope.isAdminIT()) {
+        if (companyScope.hasAuthority("pos.descuento") || companyScope.isAdminIT()
+                || propietarioGuard.esSoporteConEscritura(empresaId)) {
             return true;
         }
         return empresaId != null && !companyScope.isImpersonating()
