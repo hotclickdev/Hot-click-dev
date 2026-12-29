@@ -149,6 +149,10 @@ const useAuthStore = create<AuthState>()(
 
       updateAccessToken: (accessToken) => {
         const claims = parseJwtClaims(accessToken)
+        if (get().impersonando && claims.impersonando !== true) {
+          get().salirImpersonacion()
+          return
+        }
         set({
           token:        accessToken,
           empresaId:    claims.empresaId   ? Number(claims.empresaId)   : get().empresaId,

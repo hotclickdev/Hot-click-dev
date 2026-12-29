@@ -67,12 +67,12 @@ api.interceptors.response.use(
     const original = error.config as RetryConfig | undefined
 
     // Soporte vencido: la cookie es del ADMIN, así que renovar repetiría la petición fuera del negocio visto y sin su auditoría.
+    if (status === 401 && useAuthStore.getState().impersonando) {
+      useAuthStore.getState().salirImpersonacion()
+      globalThis.location.href = '/plataforma'
+      return Promise.reject(error)
+    }
     if (status === 401 && esTokenSoporte(original?.headers?.Authorization)) {
-      const sesion = useAuthStore.getState()
-      if (sesion.impersonando && original?.headers.Authorization === `Bearer ${sesion.token}`) {
-        sesion.salirImpersonacion()
-        globalThis.location.href = '/plataforma'
-      }
       return Promise.reject(error)
     }
 
