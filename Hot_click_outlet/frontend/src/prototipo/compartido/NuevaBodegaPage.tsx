@@ -112,6 +112,7 @@ export function NuevaBodegaPage({
             <MapaBodega
               latitud={form.ubicacion.latitud ?? null}
               longitud={form.ubicacion.longitud ?? null}
+              sugerenciaBusqueda={[form.ubicacion.distrito, form.ubicacion.canton, form.ubicacion.provincia].filter(Boolean).join(', ')}
               onCambio={(latitud, longitud) => setForm((prev) => ({
                 ...prev,
                 ubicacion: { ...prev.ubicacion, latitud, longitud },
@@ -131,7 +132,7 @@ export function NuevaBodegaPage({
             placeholder={t('admin.vendedor.bodega.encargadoPlaceholder')}
           />
         ) : null}
-        {error ? <p className="text-sm text-hc-danger">{error}</p> : null}
+        {error ? <p className="text-sm text-hc-danger" role="alert">{error}</p> : null}
       </FormularioPorPasos>
     </div>
   )

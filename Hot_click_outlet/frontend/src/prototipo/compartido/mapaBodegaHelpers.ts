@@ -35,6 +35,11 @@ export function claveErrorGeolocalizacion(codigo: number | undefined): ClaveErro
   return 'geoDesconocido'
 }
 
+/** Texto del buscador del mapa: conserva lo editado por el usuario; si no, usa la sugerencia. */
+export function consultaBuscador(consulta: string, editada: boolean, sugerencia?: string): string {
+  return editada ? consulta : (sugerencia ?? '')
+}
+
 export type ResultadoPosicion = { punto: PuntoBodega } | { error: ClaveErrorUbicacion }
 
 function pedirPosicion(geo: Geolocation, opciones: PositionOptions): Promise<GeolocationPosition> {

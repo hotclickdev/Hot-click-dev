@@ -6,6 +6,7 @@ import {
   CENTRO_COSTA_RICA,
   ZOOM_PAIS,
   ZOOM_PUNTO,
+  consultaBuscador,
   obtenerUbicacionActual,
   redondearCoordenada,
   type ClaveErrorUbicacion,
@@ -27,6 +28,8 @@ type Props = Readonly<{
   guardado?: boolean
   /** `bodega` (por defecto): buscador de dirección y «falta guardar». `entrega`: sin buscador (datos del cliente final) ni aviso de guardado. */
   modo?: 'bodega' | 'entrega'
+  /** Zona ya elegida que prellena el buscador mientras el usuario no escriba otro texto. */
+  sugerenciaBusqueda?: string
 }>
 
 /** Espera mínima entre búsquedas en Nominatim (1 consulta por segundo). */
@@ -50,7 +53,7 @@ const ICONO_PIN = L.divIcon({
  * y «Usar mi ubicación». Las coordenadas nunca se muestran como números editables: el negocio solo ve
  * «Ubicación guardada». Atribución visible de OSM (política de uso de teselas).
  */
-export default function MapaBodega({ latitud, longitud, onCambio, guardado = false, modo = 'bodega' }: Props) {
+export default function MapaBodega({ latitud, longitud, onCambio, guardado = false, modo = 'bodega', sugerenciaBusqueda }: Props) {
   const conBuscador = modo === 'bodega'
   const { t } = useTranslation()
   const contenedor = useRef<HTMLDivElement>(null)
@@ -63,6 +66,8 @@ export default function MapaBodega({ latitud, longitud, onCambio, guardado = fal
   const [textoPegado, setTextoPegado] = useState('')
   const [errorEntrada, setErrorEntrada] = useState<ClaveErrorEntrada | null>(null)
   const [consulta, setConsulta] = useState('')
+  const [consultaEditada, setConsultaEditada] = useState(false)
+  const consultaVisible = conBuscador ? consultaBuscador(consulta, consultaEditada, sugerenciaBusqueda) : consulta
   const [buscandoLugar, setBuscandoLugar] = useState(false)
   const [resultados, setResultados] = useState<ResultadoBusqueda[]>([])
   const [errorBusqueda, setErrorBusqueda] = useState<ClaveErrorEntrada | null>(null)
@@ -169,7 +174,7 @@ export default function MapaBodega({ latitud, longitud, onCambio, guardado = fal
     setErrorBusqueda(null)
     setResultados([])
     setBuscandoLugar(true)
-    const r = await buscarLugar(consulta, undefined, ctl.signal)
+    const r = await buscarLugar(consultaVisible, undefined, ctl.signal)
     if (ctl.signal.aborted) return
     setBuscandoLugar(false)
     if ('error' in r) setErrorBusqueda(r.error)
@@ -226,11 +231,11 @@ export default function MapaBodega({ latitud, longitud, onCambio, guardado = fal
               id={idBuscar}
               type="search"
               className={CLASE_INPUT}
-              value={consulta}
+              value={consultaVisible}
               maxLength={160}
               autoComplete="off"
               placeholder={t('admin.vendedor.bodega.buscarPlaceholder')}
-              onChange={(e) => setConsulta(e.target.value)}
+              onChange={(e) => { setConsulta(e.target.value); setConsultaEditada(true) }}
             />
           </div>
           <button type="submit" className={CLASE_BOTON} disabled={buscandoLugar || enfriando}>
@@ -257,7 +262,7 @@ export default function MapaBodega({ latitud, longitud, onCambio, guardado = fal
         </>) : null}
 
         <a
-          href={urlBuscarEnGoogleMaps(consulta)}
+          href={urlBuscarEnGoogleMaps(consultaVisible)}
           target="_blank"
           rel="noopener noreferrer"
           className={CLASE_BOTON}
