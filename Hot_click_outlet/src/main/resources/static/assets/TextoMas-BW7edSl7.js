@@ -1,0 +1,1 @@
+import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{On as t,ei as n}from"./arranque-B1xzsEEl.js";var r=e(n(),1);function i({children:e,className:n=`inline-flex items-center gap-1.5`,iconClassName:i=`w-3.5 h-3.5`}){return(0,r.jsxs)(`span`,{className:n,children:[(0,r.jsx)(t,{tipo:`mas`,className:i}),e]})}export{i as t};
