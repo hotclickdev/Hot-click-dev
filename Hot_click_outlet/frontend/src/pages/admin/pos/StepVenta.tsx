@@ -116,7 +116,7 @@ export default function StepVenta({
           onSetDescuento={onSetDescuento}
           onSetCliente={onSetCliente}
           onNueva={onNueva}
-          onCobrar={() => { setTicketAbierto(false); onCobrar() }}
+          onCobrar={onCobrar}
           onQrCliente={onQrCliente}
         />
       ) : null}
@@ -264,6 +264,7 @@ export function TicketDrawer(props: TicketProps & { onClose: () => void }) {
           </button>
         </div>
         <TicketLineas {...props} />
+        <TotalesTicket {...props} />
         {props.cartItems.length > 0 ? (
           <button
             type="button"
@@ -273,6 +274,13 @@ export function TicketDrawer(props: TicketProps & { onClose: () => void }) {
             {t('pos.venta.limpiarFactura')}
           </button>
         ) : null}
+        <BotonCobrarFactura
+          disabled={props.cartItems.length === 0}
+          onCobrar={() => {
+            props.onClose()
+            props.onCobrar()
+          }}
+        />
       </div>
     </div>
   )
