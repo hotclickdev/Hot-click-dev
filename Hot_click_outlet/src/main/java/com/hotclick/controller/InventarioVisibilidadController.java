@@ -44,7 +44,8 @@ public class InventarioVisibilidadController {
     @GetMapping
     public ResponseEntity<ResponseDTO> ver() {
         Long empresaId = companyScope.getCurrentEmpresaIdOrOwn();
-        Empresa empresa = empresaId == null ? null : empresas.findByIdWithPlan(empresaId).orElse(null);
+        if (empresaId == null) return ResponseEntity.badRequest().body(ResponseDTO.error("Empresa requerida"));
+        Empresa empresa = empresas.findByIdWithPlan(empresaId).orElse(null);
         if (empresa == null) return ResponseEntity.badRequest().body(ResponseDTO.error("Empresa requerida"));
         return ResponseEntity.ok(ResponseDTO.success("OK", respuesta(empresa)));
     }
