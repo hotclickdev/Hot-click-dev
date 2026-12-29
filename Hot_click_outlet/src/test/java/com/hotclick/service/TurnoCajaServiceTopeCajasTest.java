@@ -175,6 +175,11 @@ class TurnoCajaServiceTopeCajasTest {
         planConCajas(1);
         cajasAbiertas(0);
         Long EMPRESA_A = 11L;
+        // Turno ABIERTO del mismo usuario en el otro negocio: no debe afectar esta apertura.
+        TurnoCaja turnoAjeno = new TurnoCaja();
+        turnoAjeno.setEstado("ABIERTO");
+        lenient().when(turnoCajaRepository.findByUsuario_IdAndEmpresa_IdAndEstado(USUARIO_ID, EMPRESA_A, "ABIERTO"))
+            .thenReturn(Optional.of(turnoAjeno));
 
         TurnoCaja t = service.abrirTurno(USUARIO_ID, EMPRESA_ID, 0);
 

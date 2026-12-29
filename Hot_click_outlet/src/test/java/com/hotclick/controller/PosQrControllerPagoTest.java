@@ -19,6 +19,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.*;
 
 /** Regresión E2E-POS-01/02/03 (spec 07-pos-qr-sinpe). */
@@ -72,15 +73,13 @@ class PosQrControllerPagoTest {
         when(request.getHeader("Authorization")).thenReturn("Bearer jwt-de-prueba");
         when(jwtUtil.extractUserId("jwt-de-prueba")).thenReturn(7L);
         when(jwtUtil.extractEmpresaId("jwt-de-prueba")).thenReturn(9L);
-        // Turno ABIERTO del usuario en la empresa 1: nunca debe llegar por la empresa 9 del token.
-        TurnoCaja turnoAjeno = new TurnoCaja();
-        turnoAjeno.setId(1L);
         when(turnoCajaService.getTurnoActivo(7L, 9L)).thenReturn(Optional.empty());
 
         ResponseEntity<?> r = controller.crearSesion(Map.of("metodoPago", "SINPE", "items", List.of()), request);
 
         assertThat(r.getStatusCode().value()).isEqualTo(400);
         verify(turnoCajaService).getTurnoActivo(7L, 9L);
+        verify(turnoCajaService, never()).getTurnoActivo(anyLong());
         verifyNoInteractions(posQrService);
     }
 
