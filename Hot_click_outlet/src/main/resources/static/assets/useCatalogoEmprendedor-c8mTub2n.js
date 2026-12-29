@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-5GG8p_TP.js";function t(){return e()}export{t};
