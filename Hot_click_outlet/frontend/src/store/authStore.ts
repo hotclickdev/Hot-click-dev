@@ -149,6 +149,11 @@ const useAuthStore = create<AuthState>()(
 
       updateAccessToken: (accessToken) => {
         const claims = parseJwtClaims(accessToken)
+        if (get().impersonando && claims.impersonando !== true) {
+          // El token renovado ya no es de soporte: restaurar el ADMIN con el access token renovado,
+          // no con el viejo de adminOriginal (que pudo vencer).
+          get().salirImpersonacion()
+        }
         set({
           token:        accessToken,
           empresaId:    claims.empresaId   ? Number(claims.empresaId)   : get().empresaId,
