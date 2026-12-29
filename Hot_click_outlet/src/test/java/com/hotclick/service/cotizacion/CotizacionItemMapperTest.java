@@ -12,10 +12,10 @@ import org.mockito.Mockito;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyIterable;
 import static org.mockito.Mockito.when;
 
@@ -85,83 +85,50 @@ class CotizacionItemMapperTest {
     }
 
     @Test
-    void productoAjenoQuedaTemporalSinDatosDelAjeno() {
-        Producto ajeno = producto(20L, empresaAjena);
-        when(productoRepository.findAllById(anyIterable())).thenReturn(List.of(ajeno));
-        Cotizacion c = cotizacionConEmpresa(empresaPropia);
+    void productoAjenoSeRechaza() {
+        when(productoRepository.findAllById(anyIterable())).thenReturn(List.of(producto(20L, empresaAjena)));
 
-        mapper.mapearItems(c, new ArrayList<>(List.of(dtoCatalogo(20L))));
-
-        CotizacionItem item = c.getItems().get(0);
-        assertEquals(CotizacionItem.TIPO_TEMPORAL, item.getTipo());
-        assertNull(item.getProducto());
-        assertEquals("Ítem sin nombre", item.getNombre());
-        assertNull(item.getDescripcion());
-        assertNull(item.getImagenUrl());
-        assertEquals(0, item.getPrecioUnitario());
-        assertEquals(0, item.getSubtotalLinea());
+        assertNoDisponible(cotizacionConEmpresa(empresaPropia), dtoCatalogo(20L));
     }
 
     @Test
-    void productoInexistenteQuedaTemporal() {
+    void productoInexistenteSeRechazaConElMismoMensaje() {
         when(productoRepository.findAllById(anyIterable())).thenReturn(List.of());
-        Cotizacion c = cotizacionConEmpresa(empresaPropia);
 
-        mapper.mapearItems(c, new ArrayList<>(List.of(dtoCatalogo(99L))));
-
-        CotizacionItem item = c.getItems().get(0);
-        assertEquals(CotizacionItem.TIPO_TEMPORAL, item.getTipo());
-        assertNull(item.getProducto());
+        assertNoDisponible(cotizacionConEmpresa(empresaPropia), dtoCatalogo(99L));
     }
 
     @Test
     void cotizacionSinEmpresaNoEnlaza() {
-        Producto propio = producto(10L, empresaPropia);
-        when(productoRepository.findAllById(anyIterable())).thenReturn(List.of(propio));
-        Cotizacion c = cotizacionConEmpresa(null);
+        when(productoRepository.findAllById(anyIterable())).thenReturn(List.of(producto(10L, empresaPropia)));
 
-        mapper.mapearItems(c, new ArrayList<>(List.of(dtoCatalogo(10L))));
-
-        CotizacionItem item = c.getItems().get(0);
-        assertEquals(CotizacionItem.TIPO_TEMPORAL, item.getTipo());
-        assertNull(item.getProducto());
+        assertNoDisponible(cotizacionConEmpresa(null), dtoCatalogo(10L));
     }
 
     @Test
     void productoSinEmpresaNoEnlaza() {
-        Producto sinEmpresa = producto(30L, null);
-        when(productoRepository.findAllById(anyIterable())).thenReturn(List.of(sinEmpresa));
-        Cotizacion c = cotizacionConEmpresa(empresaPropia);
+        when(productoRepository.findAllById(anyIterable())).thenReturn(List.of(producto(30L, null)));
 
-        mapper.mapearItems(c, new ArrayList<>(List.of(dtoCatalogo(30L))));
-
-        CotizacionItem item = c.getItems().get(0);
-        assertEquals(CotizacionItem.TIPO_TEMPORAL, item.getTipo());
-        assertNull(item.getProducto());
+        assertNoDisponible(cotizacionConEmpresa(empresaPropia), dtoCatalogo(30L));
     }
 
     @Test
-    void mezclaPropioAjenoMantieneOrden() {
-        when(productoRepository.findAllById(anyIterable()))
-            .thenReturn(List.of(producto(10L, empresaPropia), producto(20L, empresaAjena)));
+    void mezclaPropioTemporalMantieneOrden() {
+        when(productoRepository.findAllById(anyIterable())).thenReturn(List.of(producto(10L, empresaPropia)));
         Cotizacion c = cotizacionConEmpresa(empresaPropia);
 
         mapper.mapearItems(c, new ArrayList<>(List.of(
-            dtoCatalogo(10L), dtoTemporal("Manual"), dtoCatalogo(20L), dtoCatalogo(10L))));
+            dtoCatalogo(10L), dtoTemporal("Manual"), dtoCatalogo(10L))));
 
-        assertEquals(4, c.getItems().size());
+        assertEquals(3, c.getItems().size());
         assertEquals(CotizacionItem.TIPO_CATALOGO, c.getItems().get(0).getTipo());
         assertEquals("Producto 10", c.getItems().get(0).getNombre());
         assertEquals(0, c.getItems().get(0).getOrden());
         assertEquals(CotizacionItem.TIPO_TEMPORAL, c.getItems().get(1).getTipo());
         assertEquals("Manual", c.getItems().get(1).getNombre());
         assertEquals(1, c.getItems().get(1).getOrden());
-        assertEquals(CotizacionItem.TIPO_TEMPORAL, c.getItems().get(2).getTipo());
-        assertNull(c.getItems().get(2).getProducto());
+        assertEquals(CotizacionItem.TIPO_CATALOGO, c.getItems().get(2).getTipo());
         assertEquals(2, c.getItems().get(2).getOrden());
-        assertEquals(CotizacionItem.TIPO_CATALOGO, c.getItems().get(3).getTipo());
-        assertEquals("Producto 10", c.getItems().get(3).getNombre());
-        assertEquals(3, c.getItems().get(3).getOrden());
     }
 
     @Test
@@ -174,5 +141,12 @@ class CotizacionItemMapperTest {
         assertEquals(CotizacionItem.TIPO_TEMPORAL, item.getTipo());
         assertEquals("Servicio manual", item.getNombre());
         assertEquals(0, item.getSubtotalLinea());
+    }
+
+    private void assertNoDisponible(Cotizacion c, CotizacionB2BRequestDTO.ItemDTO dto) {
+        List<CotizacionB2BRequestDTO.ItemDTO> dtos = List.of(dto);
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> mapper.mapearItems(c, dtos));
+        assertEquals(CotizacionItemMapper.PRODUCTO_NO_DISPONIBLE, e.getMessage());
+        assertTrue(c.getItems().isEmpty());
     }
 }

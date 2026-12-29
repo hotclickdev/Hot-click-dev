@@ -42,6 +42,27 @@ class PublicChatBudgetExtractorTest {
     }
 
     @Test
+    void signoPesoConMontoGrandeSonColones() {
+        assertThat(PublicChatBudgetExtractor.extractMaxBudget("menos de $20.000")).isEqualTo(20_000L);
+        assertThat(PublicChatBudgetExtractor.extractMaxBudget("algo de $15 mil")).isEqualTo(15_000L);
+        assertThat(PublicChatBudgetExtractor.extractMaxBudget("hasta $5,000")).isEqualTo(5_000L);
+    }
+
+    @Test
+    void signoPesoJuntoAColonesSonColones() {
+        assertThat(PublicChatBudgetExtractor.extractMaxBudget("hasta $3000 colones")).isEqualTo(3_000L);
+    }
+
+    @Test
+    void dolaresNoSeTomanComoPresupuesto() {
+        assertThat(PublicChatBudgetExtractor.extractMaxBudget("menos de $800")).isNull();
+        assertThat(PublicChatBudgetExtractor.extractMaxBudget("hasta $1,500")).isNull();
+        assertThat(PublicChatBudgetExtractor.extractMaxBudget("hasta $1,500.00")).isNull();
+        assertThat(PublicChatBudgetExtractor.extractMaxBudget("menos de US$10.000")).isNull();
+        assertThat(PublicChatBudgetExtractor.extractMaxBudget("presupuesto de 20000 dólares")).isNull();
+    }
+
+    @Test
     void numeroGiganteDevuelveNull() {
         assertThat(PublicChatBudgetExtractor.extractMaxBudget("menos de 123456789012345678901234567890")).isNull();
     }

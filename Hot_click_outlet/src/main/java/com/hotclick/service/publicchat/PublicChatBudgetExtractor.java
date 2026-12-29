@@ -14,6 +14,8 @@ final class PublicChatBudgetExtractor {
     private PublicChatBudgetExtractor() {}
 
     private static final int LIMITE_INFERIOR_SIN_DIVISA = 500;
+    /** Desde este monto, «$» se lee como colones (así se escribe a menudo en Costa Rica). */
+    private static final long MINIMO_SIGNO_COMO_COLONES = 5_000L;
     private static final long MIL = 1_000L;
     private static final long MILLON = 1_000_000L;
 
@@ -29,8 +31,9 @@ final class PublicChatBudgetExtractor {
         "([₡$])?\\s*([\\d][\\d.,]*)\\s*(millones|millon|mil|k)\\b",
         Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
     );
+    /** Dólares sin duda: la palabra, «US$» o «$» con centavos (sin «mil»/«k» después). */
     private static final Pattern P_DOLARES = Pattern.compile(
-        "\\$|\\bd[oó]lares?\\b|\\busd\\b",
+        "\\bd[oó]lares?\\b|\\busd\\b|us\\$|\\$\\s*\\d[\\d.,]*[.,]\\d{2}(?!\\d|[.,]\\d|\\s*(?:mil|k\\b))",
         Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
     );
     private static final Pattern P_PALABRA_COLONES = Pattern.compile(
@@ -41,6 +44,17 @@ final class PublicChatBudgetExtractor {
     static Long extractMaxBudget(String msg) {
         String lower = msg.toLowerCase(Locale.ROOT);
         if (P_DOLARES.matcher(lower).find()) return null;
+        Long monto = buscarMonto(lower);
+        if (monto != null && signoAmbiguo(lower) && monto < MINIMO_SIGNO_COMO_COLONES) return null;
+        return monto;
+    }
+
+    /** «$» sin «colones» ni «₡»: un monto chico puede ser en dólares. */
+    private static boolean signoAmbiguo(String lower) {
+        return lower.indexOf('$') >= 0 && lower.indexOf('₡') < 0 && !P_PALABRA_COLONES.matcher(lower).find();
+    }
+
+    private static Long buscarMonto(String lower) {
         Matcher m = P_FRASE.matcher(lower);
         while (m.find()) {
             Long v = calcular(m.group(2), m.group(3));
