@@ -5,6 +5,7 @@ import com.hotclick.model.Plugin;
 import com.hotclick.model.PluginEvento;
 import com.hotclick.repository.PluginEventoRepository;
 import com.hotclick.repository.PluginRepository;
+import com.hotclick.service.catalogo.UrlExternaSegura;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,7 +41,8 @@ public class WebhookDispatcherService {
 
     private static final Logger log = LoggerFactory.getLogger(WebhookDispatcherService.class);
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
-    private static final HttpClient HTTP   = HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
+    private static final HttpClient HTTP   = HttpClient.newBuilder()
+        .connectTimeout(TIMEOUT).followRedirects(HttpClient.Redirect.NEVER).build();
 
     @Autowired private PluginRepository       pluginRepository;
     @Autowired private PluginEventoRepository pluginEventoRepository;
@@ -99,22 +101,23 @@ public class WebhookDispatcherService {
         if (port > 0 && Set.of(22, 3306, 5432, 6379, 8500, 9200, 27017).contains(port)) {
             throw new IllegalArgumentException("Puerto interno restringido: " + port);
         }
-        // Reject private/loopback IPs by resolving the hostname
+        // Reject private/loopback IPs by resolving all addresses of the hostname (DNS rebinding-safe)
         try {
-            InetAddress addr = InetAddress.getByName(host);
-            if (addr.isLoopbackAddress() || addr.isSiteLocalAddress()
-                    || addr.isLinkLocalAddress() || addr.isAnyLocalAddress()) {
-                throw new IllegalArgumentException("URL apunta a red privada: " + host);
-            }
-            // Block cloud metadata endpoint (169.254.x.x)
-            byte[] bytes = addr.getAddress();
-            if (bytes.length == 4 && (bytes[0] & 0xFF) == 169 && (bytes[1] & 0xFF) == 254) {
-                throw new IllegalArgumentException("URL apunta a dirección de metadata de cloud");
-            }
+            validateWebhookUrl(url, InetAddress.getAllByName(host));
         } catch (IllegalArgumentException rethrow) {
             throw rethrow;
         } catch (Exception e) {
             throw new IllegalArgumentException("No se pudo resolver el host: " + host);
+        }
+    }
+
+    /** Variante con resolución pre-hecha (para tests); rechaza si cualquier IP es interna. */
+    public static void validateWebhookUrl(String url, InetAddress[] ips) {
+        if (ips == null || ips.length == 0) throw new IllegalArgumentException("No se pudo resolver el host");
+        for (InetAddress addr : ips) {
+            if (UrlExternaSegura.esInterna(addr)) {
+                throw new IllegalArgumentException("URL apunta a red privada");
+            }
         }
     }
 
