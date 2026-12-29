@@ -108,9 +108,25 @@ public interface ProductoRepository extends JpaRepository<Producto, Long>, JpaSp
     @Query("SELECT p FROM Producto p WHERE p.empresa.id = :empresaId AND p.barcode = :barcode")
     Optional<Producto> findAnyByEmpresaIdAndBarcode(@Param("empresaId") Long empresaId, @Param("barcode") String barcode);
 
-    /** Otras filas de producto (mismo modelo, distinto color) para mostrar como swatches. */
-    List<Producto> findByGrupoVarianteIdAndEstadoAndVisibleCatalogo(
-        String grupoVarianteId, Integer estado, Boolean visibleCatalogo);
+    /** Otras filas de producto (mismo modelo, distinto color) para mostrar como swatches: del negocio de la
+     *  ficha y solo lo que el catálogo público mostraría (CatalogoPublicoGate: activo, visible, sin vender). */
+    @Query("SELECT p FROM Producto p LEFT JOIN p.empresa e "
+         + "WHERE p.grupoVarianteId = :grupo "
+         + "AND ((:empresaId IS NULL AND e IS NULL) OR e.id = :empresaId) "
+         + "AND " + com.hotclick.catalogo.CatalogoPublicoGate.JPQL_PRODUCTO + " "
+         + "AND (e IS NULL OR (" + com.hotclick.catalogo.CatalogoPublicoGate.JPQL_LISTADO + ")) "
+         + "ORDER BY p.id")
+    List<Producto> findVariantesPublicasDelGrupo(
+        @Param("grupo") String grupoVarianteId, @Param("empresaId") Long empresaId);
+
+    /** Variantes del grupo en el negocio de la ficha, sin el gate público de empresa (dueño o ADMIN). */
+    @Query("SELECT p FROM Producto p LEFT JOIN p.empresa e "
+         + "WHERE p.grupoVarianteId = :grupo "
+         + "AND ((:empresaId IS NULL AND e IS NULL) OR e.id = :empresaId) "
+         + "AND " + com.hotclick.catalogo.CatalogoPublicoGate.JPQL_PRODUCTO + " "
+         + "ORDER BY p.id")
+    List<Producto> findVariantesDelGrupo(
+        @Param("grupo") String grupoVarianteId, @Param("empresaId") Long empresaId);
 
     @Query("SELECT p FROM Producto p WHERE p.estado = 1 AND p.empresa.id = :empresaId " +
            "AND (LOWER(p.nombreProducto) LIKE LOWER(CONCAT('%',:q,'%')) OR p.sku = :q OR p.barcode = :q)")

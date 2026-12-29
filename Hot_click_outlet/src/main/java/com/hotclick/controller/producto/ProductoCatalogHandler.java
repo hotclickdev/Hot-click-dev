@@ -209,8 +209,12 @@ public class ProductoCatalogHandler {
         if (base.getGrupoVarianteId() == null) {
             return ResponseEntity.ok(ResponseDTO.success("Sin variantes", java.util.List.of()));
         }
-        var hermanos = productoRepository.findByGrupoVarianteIdAndEstadoAndVisibleCatalogo(
-                base.getGrupoVarianteId(), Constants.ESTADO_ACTIVO, true)
+        // VIS-3b: los hermanos del swatch siguen el mismo gate que el catálogo público y el negocio de la ficha;
+        // dueño o ADMIN conservan el selector aunque su negocio aún no sea público (el guard ya los dejó ver la ficha).
+        var variantes = productoAccessGuard.esGestorDelProducto(base)
+            ? productoRepository.findVariantesDelGrupo(base.getGrupoVarianteId(), base.getEmpresaId())
+            : productoRepository.findVariantesPublicasDelGrupo(base.getGrupoVarianteId(), base.getEmpresaId());
+        var hermanos = variantes
             .stream()
             .map(p -> java.util.Map.of(
                 "id", p.getId(),
