@@ -1,5 +1,6 @@
 package com.hotclick.controller;
 
+import com.hotclick.dto.AsignarPropietarioRequest;
 import com.hotclick.dto.ResponseDTO;
 import com.hotclick.security.CompanyScope;
 import com.hotclick.service.EmpresaAdminService;
@@ -24,7 +25,10 @@ import java.util.Map;
 @RequestMapping("/api/admin/empresas")
 public class EmpresaController {
 
+    private static final String MOTIVO = "motivo";
+
     @Autowired private CompanyScope companyScope;
+    @Autowired private com.hotclick.service.consola.PropietarioNegocioService propietarioNegocioService;
     @Autowired private EmpresaAdminService empresaAdminService;
     @Autowired private com.hotclick.service.negocio.EmpresaDestacadoService empresaDestacadoService;
     @Autowired private ImpersonacionService impersonacionService;
@@ -128,14 +132,13 @@ public class EmpresaController {
      * Edición directa de equipo sin impersonar. Todo /api/admin/empresas/**
      * ya exige rol ADMIN (ver SecurityAuthorizationRules), así que
      * assertCanAccess acá solo repite el patrón del resto del controller,
-     * pero siempre bypasea. La contraseña del invitado se genera server-side
-     * y viaja por correo — ver EmpresaAdminService.invitarMiembro().
+     * pero siempre bypasea. Todos piden motivo y se auditan antes del cambio.
      */
     @PostMapping("/{id}/equipo")
     public ResponseEntity<ResponseDTO> invitarMiembro(@PathVariable Long id, @RequestBody Map<String, String> body) {
         companyScope.assertCanAccess(id);
         empresaAdminService.invitarMiembro(id, body.get("nombre"), body.get("correo"),
-            body.get("telefono"), body.getOrDefault("rolEnEmpresa", "EDITOR"));
+            body.get("telefono"), body.getOrDefault("rolEnEmpresa", "EDITOR"), body.get(MOTIVO));
         return ResponseEntity.ok(ResponseDTO.success("Invitación enviada por correo", null));
     }
 
@@ -143,15 +146,27 @@ public class EmpresaController {
     public ResponseEntity<ResponseDTO> cambiarRolMiembro(@PathVariable Long id, @PathVariable Long miembroId,
                                                           @RequestBody Map<String, String> body) {
         companyScope.assertCanAccess(id);
-        Map<String, Object> resultado = empresaAdminService.cambiarRolMiembro(id, miembroId, body.get("rolEnEmpresa"));
+        Map<String, Object> resultado = empresaAdminService.cambiarRolMiembro(id, miembroId,
+            body.get("rolEnEmpresa"), body.get(MOTIVO));
         return ResponseEntity.ok(ResponseDTO.success("Rol actualizado", resultado));
     }
 
     @DeleteMapping("/{id}/equipo/{miembroId}")
-    public ResponseEntity<ResponseDTO> eliminarMiembro(@PathVariable Long id, @PathVariable Long miembroId) {
+    public ResponseEntity<ResponseDTO> eliminarMiembro(@PathVariable Long id, @PathVariable Long miembroId,
+                                                       @RequestBody(required = false) Map<String, String> body) {
         companyScope.assertCanAccess(id);
-        empresaAdminService.eliminarMiembro(id, miembroId, companyScope.getCurrentUserId());
+        empresaAdminService.eliminarMiembro(id, miembroId, companyScope.getCurrentUserId(),
+            body == null ? null : body.get(MOTIVO));
         return ResponseEntity.ok(ResponseDTO.success("Miembro eliminado del equipo", null));
+    }
+
+    /** Indica quién es el dueño: un miembro queda en el acto; un correo de afuera recibe la invitación. Solo ADMIN. */
+    @PutMapping("/{id}/propietario")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ResponseDTO> asignarPropietario(@PathVariable Long id,
+                                                          @RequestBody AsignarPropietarioRequest body) {
+        companyScope.assertCanAccess(id);
+        return ResponseEntity.ok(ResponseDTO.success("Dueño actualizado", propietarioNegocioService.asignar(id, body)));
     }
 
     /**
