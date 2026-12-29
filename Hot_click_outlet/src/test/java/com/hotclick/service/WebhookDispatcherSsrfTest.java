@@ -157,6 +157,14 @@ class WebhookDispatcherSsrfTest {
     }
 
     @Test
+    @DisplayName("NAT64 64:ff9b::127.0.0.1 → bloqueado")
+    void nat64Loopback_blocked() {
+        assertThatThrownBy(() -> WebhookDispatcherService.validateWebhookUrl("http://[64:ff9b::127.0.0.1]/hook"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("privada");
+    }
+
+    @Test
     @DisplayName("6to4 con IPv4 embebida privada → bloqueado")
     void sixToFour_blocked() {
         assertThatThrownBy(() -> WebhookDispatcherService.validateWebhookUrl("http://[2002:7f00:0001::]/hook"))

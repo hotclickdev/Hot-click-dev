@@ -105,7 +105,9 @@ public class WebhookDispatcherService {
         if (uri.getRawUserInfo() != null) {
             throw new IllegalArgumentException("URL con credenciales no permitida: " + host);
         }
-        // Reject private/loopback IPs by resolving the hostname (all addresses: DNS rebinding/mixed records)
+        // Reject private/loopback IPs by resolving all A/AAAA records of the hostname
+        // (mitiga registros mixtos; ojo: HTTP.send re-resuelve el DNS, por lo que un
+        // DNS rebinding entre esta validación y el envío no queda cubierto aquí)
         try {
             for (InetAddress addr : InetAddress.getAllByName(host)) {
                 if (isInternalAddress(addr)) {
@@ -155,9 +157,12 @@ public class WebhookDispatcherService {
                 return isInternalAddress(embedV4(new byte[] { b[12], b[13], b[14], b[15] }));
             }
             // NAT64 64:ff9b::/96
-            if (zeroPrefix && (b[10] & 0xFF) == 0 && (b[11] & 0xFF) == 0
-                    && (b[1] & 0xFF) == 0x64 && (b[2] & 0xFF) == 0xFF && (b[3] & 0xFF) == 0x9B) {
-                return isInternalAddress(embedV4(new byte[] { b[12], b[13], b[14], b[15] }));
+            if ((b[0] & 0xFF) == 0 && (b[1] & 0xFF) == 0x64 && (b[2] & 0xFF) == 0xFF && (b[3] & 0xFF) == 0x9B) {
+                boolean zeroMiddle = true;
+                for (int i = 4; i <= 11; i++) if (b[i] != 0) { zeroMiddle = false; break; }
+                if (zeroMiddle) {
+                    return isInternalAddress(embedV4(new byte[] { b[12], b[13], b[14], b[15] }));
+                }
             }
             // 6to4 2002::/16 (embedded IPv4)
             if ((b[0] & 0xFF) == 0x20 && (b[1] & 0xFF) == 0x02) {
