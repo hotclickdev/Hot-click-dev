@@ -8,10 +8,11 @@ import java.util.regex.Pattern;
 @Service
 class ExtraccionPrecioRegexExtractor {
 
-    // Regex para detectar precios en USD: $12.99 / USD 12.99 / 12,99 USD
+    // Regex para detectar precios en USD: $12.99 / USD 1,299.99 / 1.299 USD (grupos de miles + decimales opcionales)
+    private static final String MONTO = "\\d{1,3}(?:[.,]\\d{3})*(?:[.,]\\d{1,2})?";
     private static final Pattern PRECIO_USD = Pattern.compile(
-        "(?:USD|US\\$|\\$)\\s*(\\d{1,6}(?:[.,]\\d{1,2})?)|" +
-        "(\\d{1,6}(?:[.,]\\d{1,2})?)\\s*(?:USD|US\\$)"
+        "(?:USD|US\\$|\\$)\\s*(" + MONTO + ")|" +
+        "(" + MONTO + ")\\s*(?:USD|US\\$)"
     );
 
     String extraerTextoPrecio(String texto) {
