@@ -170,7 +170,7 @@ export default function EditarProductoPage() {
           imagenUrl={form.imagenUrl}
           onImagenChange={form.setImagenUrl}
           bodegaId={form.bodegaId}
-          onBodegaChange={original.bodegaId ? form.setBodegaId : undefined}
+          onBodegaChange={original.ocultaBodega ? undefined : form.setBodegaId}
           ocultaCostos={original.ocultaCostos}
           ocultaExistencias={original.ocultaExistencias}
           errorSubmit={form.errorSubmit}

@@ -27,6 +27,7 @@ export type ProductoEmprendedor = {
   /** El servidor no envió el dato: el dueño no se lo muestra a este miembro del equipo. */
   ocultaCostos?: boolean
   ocultaExistencias?: boolean
+  ocultaBodega?: boolean
 }
 
 export type PedidoEmprendedor = {

@@ -39,7 +39,7 @@ export function mapCategoria(nombre: string | undefined | null): ProductoEmprend
   return n || SIN_CATEGORIA
 }
 
-type DatosOcultos = { ocultaCostos?: boolean; ocultaExistencias?: boolean }
+type DatosOcultos = { ocultaCostos?: boolean; ocultaExistencias?: boolean; ocultaBodega?: boolean }
 
 /**
  * Anota lo que el servidor no envió (el dueño no se lo muestra a este miembro del equipo). Acepta el producto ya
@@ -48,7 +48,10 @@ type DatosOcultos = { ocultaCostos?: boolean; ocultaExistencias?: boolean }
 export function normalizarProductoVendedor(crudo: Producto): Producto | null | undefined {
   const normal = normalizeProduct(crudo)
   if (!normal) return normal
-  const marcas: DatosOcultos = { ocultaExistencias: !('stockActual' in crudo) }
+  const marcas: DatosOcultos = {
+    ocultaExistencias: !('stockActual' in crudo),
+    ocultaBodega: !('bodega' in crudo),
+  }
   return { ...normal, ...marcas }
 }
 
@@ -75,6 +78,7 @@ export function aProductoEmprendedor(p: Producto): ProductoEmprendedor {
     bodegaNombre: p.bodegaNombre || undefined,
     ocultaCostos: (p as DatosOcultos).ocultaCostos === true,
     ocultaExistencias: (p as DatosOcultos).ocultaExistencias === true,
+    ocultaBodega: (p as DatosOcultos).ocultaBodega === true,
   }
 }
 

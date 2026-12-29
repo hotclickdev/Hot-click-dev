@@ -93,7 +93,10 @@ public class CamposInternosSerializerModifier extends BeanSerializerModifier {
     /** Lo que el dueño puede ocultarle a su equipo, por dato. */
     static final Set<String> EMPLEADO_COSTOS = Set.of("precioCompra", "margenGanancia", "roiPorcentaje", "costoAlmacenaje",
         "costoTotalProductos", "utilidadBruta", "margenGananciaPedido", "costoUnitarioMomento", "utilidadItem");
-    static final Set<String> EMPLEADO_EXISTENCIAS = Set.of("stock", "stockActual", "stockDisponible", "stockMinimo", "stockMaximo");
+    static final Set<String> EMPLEADO_EXISTENCIAS = Set.of("stock", "stockActual", "stockDisponible", "stockMinimo",
+        "stockMaximo", "advertenciasStock");
+    /** El catálogo público no los publica: se recortan también cuando el equipo consulta esas rutas. */
+    static final Set<String> EMPLEADO_UMBRALES = Set.of("stockMinimo", "stockMaximo");
     static final Set<String> EMPLEADO_BODEGA = Set.of("bodega");
 
     /** Activa el recorte por configuración del dueño; sin llamarlo nada cambia. */
@@ -130,9 +133,11 @@ public class CamposInternosSerializerModifier extends BeanSerializerModifier {
                     resultado.add(p);
                 }
             }
-            return ocultarAlEmpleado(resultado, Map.of(
+            List<BeanPropertyWriter> segunEquipo = ocultarAlEmpleado(resultado, Map.of(
                 Dato.COSTOS, EMPLEADO_COSTOS, Dato.EXISTENCIAS, EMPLEADO_EXISTENCIAS, Dato.BODEGA, EMPLEADO_BODEGA),
                 (bean, dato) -> empleado.get().oculta((Producto) bean, dato));
+            return ocultarAlEmpleado(segunEquipo, Map.of(Dato.EXISTENCIAS, EMPLEADO_UMBRALES),
+                (bean, dato) -> empleado.get().oculta(((Producto) bean).getEmpresaId(), dato));
         }
         if (EncargoPersonalizado.class.isAssignableFrom(tipo)) {
             return filtrarTexto(props, ENCARGO_TEXTO_VENDEDOR,
@@ -152,7 +157,7 @@ public class CamposInternosSerializerModifier extends BeanSerializerModifier {
         if (Pedido.class.isAssignableFrom(tipo)) {
             return ocultarAlEmpleado(envolver(props, PEDIDO_OCULTOS_AL_COMPRADOR,
                     bean -> puedeVerInternos.test(((Pedido) bean).getEmpresaId())),
-                Map.of(Dato.COSTOS, EMPLEADO_COSTOS),
+                Map.of(Dato.COSTOS, EMPLEADO_COSTOS, Dato.EXISTENCIAS, EMPLEADO_EXISTENCIAS),
                 (bean, dato) -> empleado.get().oculta(((Pedido) bean).getEmpresaId(), dato));
         }
         if (PedidoItem.class.isAssignableFrom(tipo)) {

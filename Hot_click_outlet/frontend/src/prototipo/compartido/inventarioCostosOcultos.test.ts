@@ -29,3 +29,15 @@ describe('costos ocultos al equipo, pasando por adminGetAll', () => {
     expect(producto.precioCompra).toBe(600)
   })
 })
+
+describe('bodega oculta al equipo frente a producto sin bodega', () => {
+  beforeEach(() => get.mockReset())
+
+  it('si el servidor no envía la bodega, se marca como oculta', async () => {
+    expect((await cargar(crudo)).ocultaBodega).toBe(true)
+  })
+
+  it('un producto sin bodega asignada no está oculto: se le puede asignar', async () => {
+    expect((await cargar({ ...crudo, bodega: null })).ocultaBodega).toBe(false)
+  })
+})

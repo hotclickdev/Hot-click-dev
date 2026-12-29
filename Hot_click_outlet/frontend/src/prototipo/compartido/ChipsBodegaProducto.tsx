@@ -38,7 +38,8 @@ export default function ChipsBodegaProducto({ bodegaId, onChange, conservar = fa
   }, [])
 
   if (bodegas.length === 0) return null
-  if (bodegas.length === 1) {
+  // Al editar un producto sin bodega, la única disponible se elige con su chip.
+  if (bodegas.length === 1 && (!conservar || bodegaId)) {
     return (
       <p className="text-sm text-hc-muted" data-testid="bodega-unica">
         Este stock queda en tu bodega {bodegas[0].nombre}.

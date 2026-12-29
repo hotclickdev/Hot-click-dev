@@ -25,6 +25,7 @@ function aSeller(p: ProductoEmprendedor): ProductoMock {
     bodegaNombre: p.bodegaNombre,
     ocultaCostos: p.ocultaCostos,
     ocultaExistencias: p.ocultaExistencias,
+    ocultaBodega: p.ocultaBodega,
   }
 }
 

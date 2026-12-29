@@ -154,6 +154,27 @@ class InventarioVisibilidadEmpleadoTest extends BaseIntegrationTest {
             .isEqualTo(otraBodegaA.getId());
     }
 
+    @Test
+    void enElCatalogoPublicoElEquipoNoRecibeLosUmbralesDeStock() throws Exception {
+        producto.setVisibleCatalogo(true);
+        productoRepository.saveAndFlush(producto);
+        estado(config(OCULTAR_TODO), dueno);
+        assertThat(cuerpo(get("/api/productos/" + producto.getId()), editor))
+            .contains("Taza").doesNotContain("\"stockMinimo\"", "\"stockMaximo\"", "\"precioCompra\"");
+        assertThat(cuerpo(get("/api/productos/" + producto.getId()), dueno)).contains("\"stockMinimo\"");
+    }
+
+    @Test
+    void sinVerExistenciasNoSeArchivaSegunEllas() throws Exception {
+        producto.setStockActual(0);
+        productoRepository.saveAndFlush(producto);
+        estado(config(OCULTAR_TODO), dueno);
+        assertThat(estado(post("/api/productos/archivar-sin-stock"), editor)).isEqualTo(403);
+        assertThat(productoRepository.findById(producto.getId()).orElseThrow().getEstado())
+            .isEqualTo(Constants.ESTADO_ACTIVO);
+        assertThat(estado(post("/api/productos/archivar-sin-stock"), dueno)).isEqualTo(200);
+    }
+
     private static MockHttpServletRequestBuilder config(String body) {
         return put(CONFIG).contentType(MediaType.APPLICATION_JSON).content(body);
     }

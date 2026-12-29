@@ -25,6 +25,7 @@ export type ProductoMock = {
   /** El servidor no envió el dato: el dueño no se lo muestra a este miembro del equipo. */
   ocultaCostos?: boolean
   ocultaExistencias?: boolean
+  ocultaBodega?: boolean
 }
 
 export type EstadoPedido = 'Esperando pago' | 'Pendiente' | 'Enviado' | 'Entregado' | 'Cancelado'
