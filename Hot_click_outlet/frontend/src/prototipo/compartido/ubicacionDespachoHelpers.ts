@@ -71,11 +71,11 @@ export function ubicacionCompleta(ubicacion: UbicacionDespacho): boolean {
   return Object.keys(erroresUbicacion(ubicacion)).length === 0
 }
 
-/** Cambia la provincia y limpia el cantón si no pertenece a la nueva. El distrito se limpia con el cantón. */
+/** Cambia la provincia: limpia el cantón si no pertenece a la nueva y siempre limpia el distrito. */
 export function conProvincia(ubicacion: UbicacionDespacho, provincia: string): UbicacionDespacho {
+  if (provincia === ubicacion.provincia) return ubicacion
   const canton = pertenece(provincia, ubicacion.canton) ? ubicacion.canton : ''
-  const distrito = canton === ubicacion.canton ? ubicacion.distrito : ''
-  return { ...ubicacion, provincia, canton, distrito }
+  return { ...ubicacion, provincia, canton, distrito: '' }
 }
 
 /** Cambia el cantón y limpia el distrito, que depende del cantón. */
