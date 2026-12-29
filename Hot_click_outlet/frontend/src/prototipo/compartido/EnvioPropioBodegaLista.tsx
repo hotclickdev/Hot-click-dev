@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import EnvioPropioCampos from './EnvioPropioCampos'
 import { errorTarifaEnvioPropio, type EnvioPropioForm } from './envioPropioHelpers'
@@ -36,19 +36,25 @@ export default function EnvioPropioBodegaLista({ bodegaId, envioPropio = false, 
   const [mensaje, setMensaje] = useState<string | null>(null)
   const cambio = hayCambioEnvioPropio(base, valor)
   const error = errorTarifaEnvioPropio(valor)
+  const bodegaIdActivo = useRef(bodegaId)
+
+  useEffect(() => {
+    bodegaIdActivo.current = bodegaId
+  })
 
   useEffect(() => {
     const confirmado = formEnvioPropioDesdeProps(envioPropio, tarifa)
     setBase(confirmado)
     setValor(confirmado)
     setMensaje(null)
-  }, [envioPropio, tarifa])
+  }, [bodegaId, envioPropio, tarifa])
 
   async function guardar() {
     setGuardando(true)
     setMensaje(null)
     try {
       await guardarEnvioPropioBodega(bodegaId, valor)
+      if (bodegaIdActivo.current !== bodegaId) return
       setBase(valor)
       setMensaje(t('admin.vendedor.ubicacion.envioPropioGuardado'))
     } catch (err) {
