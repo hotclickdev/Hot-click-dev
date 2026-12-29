@@ -143,7 +143,9 @@ public class ProveedorController {
                 fila.put("estadoOrden",  o.getEstado());
                 fila.put("producto",     item.getProducto().getNombreProducto());
                 fila.put("cantidad",     item.getCantidad());
-                if (!sinCostos) fila.put("precioUnitario", item.getPrecioUnitario());
+                // La columna no admite vacío: una compra sin precio queda en 0 y aquí es «sin dato», no un costo.
+                Integer precio = item.getPrecioUnitario();
+                if (!sinCostos) fila.put("precioUnitario", precio != null && precio > 0 ? precio : null);
                 return fila;
             }))
             .collect(Collectors.toList());

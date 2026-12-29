@@ -17,7 +17,8 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Qué datos de inventario NO se le envían a un miembro del equipo, según lo que marcó el dueño (PyME y Negocio Plus).
+ * Qué datos de inventario NO se le envían a un miembro del equipo, según lo que marcó el dueño. Marcarlo es de PyME
+ * y Negocio Plus; lo ya oculto sigue oculto si el negocio baja de plan.
  * El dueño, el ADMIN de plataforma y la sesión «Ver como el negocio» ven todo.
  */
 @Component
@@ -86,7 +87,7 @@ public class VisibilidadEmpleado {
 
     private Set<Dato> segunNegocio(Long empresaId) {
         Empresa empresa = empresas.findByIdWithPlan(empresaId).orElse(null);
-        if (empresa == null || !planConFuncion(empresa)) return Set.of();
+        if (empresa == null) return Set.of();
         EnumSet<Dato> ocultos = EnumSet.noneOf(Dato.class);
         if (!empresa.isEmpleadoVeBodega()) ocultos.add(Dato.BODEGA);
         if (!empresa.isEmpleadoVeExistencias()) ocultos.add(Dato.EXISTENCIAS);

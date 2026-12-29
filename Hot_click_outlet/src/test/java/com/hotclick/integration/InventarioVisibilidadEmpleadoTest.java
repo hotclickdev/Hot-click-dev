@@ -28,6 +28,9 @@ class InventarioVisibilidadEmpleadoTest extends BaseIntegrationTest {
     @Autowired private ProductoRepository productoRepository;
     @Autowired private CategoriaRepository categoriaRepository;
     @Autowired private BodegaRepository bodegaRepository;
+    @Autowired private ProveedorRepository proveedorRepository;
+    @Autowired private OrdenCompraRepository ordenCompraRepository;
+    @Autowired private TurnoCajaRepository turnoCajaRepository;
 
     private Empresa empA, empB;
     private Producto producto;
@@ -54,6 +57,9 @@ class InventarioVisibilidadEmpleadoTest extends BaseIntegrationTest {
 
     @AfterEach
     void tearDown() {
+        ordenCompraRepository.deleteAll();
+        proveedorRepository.deleteAll();
+        turnoCajaRepository.deleteAll();
         productoRepository.deleteAll();
         categoriaRepository.deleteAll();
         bodegaRepository.deleteAll();
@@ -121,13 +127,69 @@ class InventarioVisibilidadEmpleadoTest extends BaseIntegrationTest {
     }
 
     @Test
-    void enPlanEmprendedorNoExisteLaFuncion() throws Exception {
-        empA.setPlanSaas("EMPRENDEDOR");
-        empA.setEmpleadoVeCostos(false);
-        empresaRepository.saveAndFlush(empA);
+    void alBajarAEmprendedorLoOcultoSigueOculto() throws Exception {
+        assertThat(estado(config("{\"bodega\":true,\"existencias\":true,\"costos\":false}"), dueno)).isEqualTo(200);
+        Empresa bajada = empresaRepository.findById(empA.getId()).orElseThrow();
+        bajada.setPlanSaas("EMPRENDEDOR");
+        empresaRepository.saveAndFlush(bajada);
+
+        JsonNode p = primerProducto(editor);
+        assertThat(p.has("precioCompra")).isFalse();
+        assertThat(p.has("bodega") && p.has("stockActual")).isTrue();
+        assertThat(primerProducto(dueno).has("precioCompra")).isTrue();
         assertThat(estado(config(OCULTAR_TODO), dueno)).isEqualTo(403);
-        assertThat(primerProducto(editor).has("precioCompra")).isTrue();
         assertThat(cuerpo(get(CONFIG), dueno)).contains("\"disponible\":false");
+    }
+
+    @Test
+    void elHistorialDeCostosRespetaElOcultoYNoMuestraCeroSiNoHuboPrecio() throws Exception {
+        Proveedor proveedor = new Proveedor();
+        proveedor.setNombre("Proveedor Vis");
+        proveedor.setEstado(Constants.ESTADO_ACTIVO);
+        proveedor.setEmpresa(empA);
+        proveedor = proveedorRepository.saveAndFlush(proveedor);
+        OrdenCompra orden = new OrdenCompra();
+        orden.setNumeroOrden("OC-VIS-1");
+        orden.setProveedor(proveedor);
+        orden.setEmpresa(empA);
+        for (int precio : new int[] {450, 0}) {
+            OrdenCompraItem item = new OrdenCompraItem();
+            item.setOrden(orden);
+            item.setProducto(producto);
+            item.setCantidad(1);
+            item.setPrecioUnitario(precio);
+            orden.getItems().add(item);
+        }
+        ordenCompraRepository.saveAndFlush(orden);
+        String ruta = "/api/proveedores/" + proveedor.getId() + "/historial-costos";
+
+        JsonNode filas = JSON.readTree(cuerpo(get(ruta), dueno)).path("data");
+        assertThat(filas).hasSize(2);
+        assertThat(filas.findValues("precioUnitario").stream().filter(JsonNode::isNumber).map(JsonNode::asInt))
+            .containsExactly(450);
+
+        estado(config(OCULTAR_TODO), dueno);
+        assertThat(cuerpo(get(ruta), editor)).contains("OC-VIS-1").doesNotContain("precioUnitario");
+    }
+
+    @Test
+    void sinVerExistenciasElErrorDeCajaNoDiceCuantoHay() throws Exception {
+        for (String correo : List.of("inv-dueno@test.cr", "inv-cajero@test.cr")) {
+            TurnoCaja turno = new TurnoCaja();
+            turno.setUsuario(usuarioRepository.findAll().stream()
+                .filter(u -> correo.equals(u.getCorreo())).findFirst().orElseThrow());
+            turno.setEmpresa(empA);
+            turnoCajaRepository.saveAndFlush(turno);
+        }
+        estado(config(OCULTAR_TODO), dueno);
+        String venta = "{\"metodoPago\":\"EFECTIVO\",\"montoRecibido\":100000,\"descuentoGlobal\":0,\"bodegaId\":"
+            + bodegaA.getId() + ",\"items\":[{\"productoId\":" + producto.getId()
+            + ",\"cantidad\":50,\"precioUnitario\":1000}]}";
+
+        assertThat(cuerpo(post("/api/pos/venta").contentType(MediaType.APPLICATION_JSON).content(venta), cajero))
+            .contains("Stock insuficiente").doesNotContain("Disponible");
+        assertThat(cuerpo(post("/api/pos/venta").contentType(MediaType.APPLICATION_JSON).content(venta), dueno))
+            .contains("Stock insuficiente", "Disponible: 7");
     }
 
     @Test
