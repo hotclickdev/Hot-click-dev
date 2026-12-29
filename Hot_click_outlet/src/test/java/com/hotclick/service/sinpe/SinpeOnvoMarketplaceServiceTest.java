@@ -196,6 +196,18 @@ class SinpeOnvoMarketplaceServiceTest {
     }
 
     @Test
+    @DisplayName("Aviso succeeded tardío sobre pago ya REEMBOLSADO: DUPLICADO sin cambiar estado ni registrar evento")
+    void reembolsadoNoSeToca() {
+        pago.setEstadoPago(Constants.PAGO_REEMBOLSADO);
+        get("succeeded", 1_250_000L);
+        assertThat(s.confirmarPorWebhook(TIPO, "pi_1")).isEqualTo(DUPLICADO);
+        assertThat(pago.getEstadoPago()).isEqualTo(Constants.PAGO_REEMBOLSADO);
+        verify(eventos, never()).save(any());
+        verify(paymentService, never()).confirmarPedido(any());
+        verify(aviso, never()).registrarPendiente(any());
+    }
+
+    @Test
     @DisplayName("Plazo interno vencido: cancel + GET canceled libera; GET no canceled no libera; succeeded no cancela")
     void barrido() {
         get("processing", 1_250_000L);
