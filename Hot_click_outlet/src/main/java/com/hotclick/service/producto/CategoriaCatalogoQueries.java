@@ -25,7 +25,7 @@ public class CategoriaCatalogoQueries {
         this.empresaRepository = empresaRepository;
     }
 
-    @Cacheable(value = "productos-publicos", key = "'categorias-con-productos'")
+    @Cacheable(value = "productos-publicos", key = "'categorias-con-productos'", sync = true)
     @Transactional(readOnly = true)
     public List<CategoriaConProductosDTO> categoriasConProductos() {
         return productoRepository.contarCatalogoPublicoPorCategoria().stream()
@@ -33,7 +33,7 @@ public class CategoriaCatalogoQueries {
             .toList();
     }
 
-    @Cacheable(value = "productos-publicos", key = "'categoria-negocios-' + #categoriaId")
+    @Cacheable(value = "productos-publicos", key = "'categoria-negocios-' + #categoriaId", sync = true)
     @Transactional(readOnly = true)
     public List<NegocioCategoriaDTO> negociosDeCategoria(Long categoriaId) {
         return empresaRepository.findNegociosDeCategoria(categoriaId, PageRequest.of(0, MAX_NEGOCIOS_CATEGORIA)).stream()

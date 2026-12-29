@@ -26,7 +26,7 @@ public class DashboardService {
     @Autowired private PedidoRepository pedidoRepository;
 
     // tenant-global-ok: clave de caché; DashboardController pasa requireEmpresaIdOrAdmin (null solo ADMIN)
-    @Cacheable(value = "dashboard-metricas", key = "#empresaId != null ? #empresaId.toString() : 'global'")
+    @Cacheable(value = "dashboard-metricas", key = "#empresaId != null ? #empresaId.toString() : 'global'", sync = true)
     @Transactional(readOnly = true)
     public DashboardDTO obtenerMetricas(Long empresaId) {
         DashboardDTO dto = new DashboardDTO();
