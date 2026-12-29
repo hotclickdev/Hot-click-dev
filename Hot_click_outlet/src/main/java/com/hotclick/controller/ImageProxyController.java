@@ -26,8 +26,6 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Iterator;
 import java.util.Locale;
-import java.util.concurrent.Semaphore;
-import java.util.concurrent.TimeUnit;
 
 @RestController
 @RequestMapping("/api/img")
@@ -39,13 +37,6 @@ public class ImageProxyController {
     static final int MAX_BYTES_ORIGEN = 15 * 1024 * 1024;
     /** Las keys llevan UUID: el contenido de una URL no cambia nunca. */
     static final String CACHE_INMUTABLE = "public, max-age=31536000, immutable";
-    /** Tope de descargas simultáneas al bucket para acotar la memoria en vuelo. */
-    static final int DESCARGAS_SIMULTANEAS = 16;
-    static final long ESPERA_DESCARGA_MS = 2_000;
-
-    /** Semáforo propio de descargas: no se anida con el de decodificación. */
-    Semaphore descargas = new Semaphore(DESCARGAS_SIMULTANEAS, true);
-    long esperaDescargaMs = ESPERA_DESCARGA_MS;
 
     @Value("${aws.s3.public-url}")
     private String s3PublicUrl;
@@ -108,23 +99,7 @@ public class ImageProxyController {
         }
 
         try {
-            boolean permiso;
-            try {
-                permiso = descargas.tryAcquire(esperaDescargaMs, TimeUnit.MILLISECONDS);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                throw new ImagenOcupadaException();
-            }
-            if (!permiso) {
-                log.warn("[img-proxy] sin cupo de descarga ({} en uso) — 503", DESCARGAS_SIMULTANEAS);
-                throw new ImagenOcupadaException();
-            }
-            Origen origen;
-            try {
-                origen = descargar(URI.create(imageUrl));
-            } finally {
-                descargas.release();
-            }
+            Origen origen = descargar(URI.create(imageUrl));
             if (origen.status() != 200) {
                 // 404 del bucket se propaga; cualquier otra cosa (403, 5xx, redirect) es 502.
                 return ResponseEntity.status(origen.status() == 404 ? 404 : 502).build();

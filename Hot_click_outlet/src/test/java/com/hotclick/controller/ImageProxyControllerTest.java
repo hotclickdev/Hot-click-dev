@@ -15,7 +15,6 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.Semaphore;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -29,12 +28,10 @@ class ImageProxyControllerTest {
     static class ProxyFalso extends ImageProxyController {
         final List<URI> pedidas = new ArrayList<>();
         Origen respuesta;
-        boolean fallar;
 
         @Override
-        Origen descargar(URI uri) throws IOException {
+        Origen descargar(URI uri) {
             pedidas.add(uri);
-            if (fallar) throw new IOException("fallo de red");
             return respuesta;
         }
     }
@@ -65,38 +62,6 @@ class ImageProxyControllerTest {
         assertThat(proxy.pedidas).containsExactly(URI.create(BUCKET_OCI + "/productos/abc.jpg"));
         assertThat(r.getHeaders().getCacheControl()).isEqualTo("public, max-age=31536000, immutable");
         assertThat(r.getHeaders().getFirst("X-Content-Type-Options")).isEqualTo("nosniff");
-    }
-
-    @Test
-    @DisplayName("Sin cupo de descarga: 503 con Retry-After y sin hacer el fetch")
-    void sinCupoDeDescarga() {
-        proxy.descargas = new Semaphore(1);
-        proxy.esperaDescargaMs = 10;
-        proxy.descargas.acquireUninterruptibly();
-        proxy.respuesta = new ImageProxyController.Origen(200, "image/jpeg", new byte[0]);
-
-        ResponseEntity<byte[]> r = proxy.proxy("productos/a.jpg", null, null, 82);
-
-        assertThat(r.getStatusCode().value()).isEqualTo(503);
-        assertThat(r.getHeaders().getFirst("Retry-After")).isNotBlank();
-        assertThat(r.getHeaders().getCacheControl()).isNull();
-        assertThat(proxy.pedidas).isEmpty();
-        proxy.descargas.release();
-    }
-
-    @Test
-    @DisplayName("Si la descarga falla, el cupo se devuelve para la siguiente petición")
-    void cupoSeDevuelveTrasFallo() throws IOException {
-        proxy.descargas = new Semaphore(1);
-        proxy.esperaDescargaMs = 10;
-        proxy.fallar = true;
-        assertThat(proxy.proxy("productos/a.jpg", null, null, 82).getStatusCode().value()).isEqualTo(502);
-
-        proxy.fallar = false;
-        proxy.respuesta = new ImageProxyController.Origen(200, "image/jpeg", jpeg(20, 20));
-        ResponseEntity<byte[]> r = proxy.proxy("productos/a.jpg", null, null, 82);
-        assertThat(r.getStatusCode().value()).isEqualTo(200);
-        assertThat(proxy.descargas.availablePermits()).isEqualTo(1);
     }
 
     @Test
