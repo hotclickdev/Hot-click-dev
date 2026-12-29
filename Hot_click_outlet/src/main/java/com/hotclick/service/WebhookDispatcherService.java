@@ -17,6 +17,8 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.net.InetAddress;
 import java.net.URI;
+import java.net.UnknownHostException;
+import java.util.concurrent.atomic.AtomicReference;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -74,11 +76,30 @@ public class WebhookDispatcherService {
         "localhost", "127.0.0.1", "0.0.0.0", "::1"
     );
 
+    /** Resolución DNS reemplazable en tests. */
+    public interface Resolver { InetAddress[] resolver(String host) throws UnknownHostException; }
+    public static final AtomicReference<Resolver> RESOLVER = new AtomicReference<>(InetAddress::getAllByName);
+
     /**
      * Validates that the URL is safe to call as an outbound webhook.
      * Throws IllegalArgumentException if the URL targets internal infrastructure.
+     * Nota: la conexión HTTP final re-resuelve el DNS (java.net.http no permite fijar la IP),
+     * por lo que queda una ventana TOCTOU residual entre esta validación y el envío.
      */
     public static void validateWebhookUrl(String url) {
+        URI uri = validateUrlSyntax(url);
+        // Reject private/loopback IPs by resolving all addresses of the hostname
+        try {
+            validateWebhookUrl(url, RESOLVER.get().resolver(uri.getHost()));
+        } catch (IllegalArgumentException rethrow) {
+            throw rethrow;
+        } catch (Exception e) {
+            throw new IllegalArgumentException("No se pudo resolver el host: " + uri.getHost());
+        }
+    }
+
+    /** Valida esquema, host bloqueado y puerto; devuelve la URI parseada. */
+    private static URI validateUrlSyntax(String url) {
         if (url == null || url.isBlank()) throw new IllegalArgumentException("URL requerida");
         URI uri;
         try {
@@ -101,18 +122,12 @@ public class WebhookDispatcherService {
         if (port > 0 && Set.of(22, 3306, 5432, 6379, 8500, 9200, 27017).contains(port)) {
             throw new IllegalArgumentException("Puerto interno restringido: " + port);
         }
-        // Reject private/loopback IPs by resolving all addresses of the hostname (DNS rebinding-safe)
-        try {
-            validateWebhookUrl(url, InetAddress.getAllByName(host));
-        } catch (IllegalArgumentException rethrow) {
-            throw rethrow;
-        } catch (Exception e) {
-            throw new IllegalArgumentException("No se pudo resolver el host: " + host);
-        }
+        return uri;
     }
 
-    /** Variante con resolución pre-hecha (para tests); rechaza si cualquier IP es interna. */
-    public static void validateWebhookUrl(String url, InetAddress[] ips) {
+    /** Variante con resolución pre-hecha (para tests); valida sintaxis y rechaza cualquier IP interna. */
+    static void validateWebhookUrl(String url, InetAddress[] ips) {
+        validateUrlSyntax(url);
         if (ips == null || ips.length == 0) throw new IllegalArgumentException("No se pudo resolver el host");
         for (InetAddress addr : ips) {
             if (UrlExternaSegura.esInterna(addr)) {
