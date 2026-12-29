@@ -42,16 +42,13 @@ export function mapCategoria(nombre: string | undefined | null): ProductoEmprend
 type DatosOcultos = { ocultaCostos?: boolean; ocultaExistencias?: boolean }
 
 /**
- * Producto crudo de la API → normalizado. `normalizeProduct` rellena con 0 lo que falta, así que antes anotamos lo
- * que el servidor no envió (el dueño no se lo muestra a este miembro del equipo).
+ * Anota lo que el servidor no envió (el dueño no se lo muestra a este miembro del equipo). Acepta el producto ya
+ * normalizado: la ausencia de costo la marca `normalizeProduct` antes de rellenar con 0.
  */
 export function normalizarProductoVendedor(crudo: Producto): Producto | null | undefined {
   const normal = normalizeProduct(crudo)
   if (!normal) return normal
-  const marcas: DatosOcultos = {
-    ocultaCostos: !('precioCompra' in crudo),
-    ocultaExistencias: !('stockActual' in crudo),
-  }
+  const marcas: DatosOcultos = { ocultaExistencias: !('stockActual' in crudo) }
   return { ...normal, ...marcas }
 }
 

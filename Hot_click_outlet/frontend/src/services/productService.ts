@@ -13,6 +13,8 @@ export function normalizeProduct(p: ProductoBackend | null | undefined): Product
   if (!p) return p
   return {
     ...p,
+    // El servidor omite el costo cuando el dueño no lo muestra al equipo; hay que anotarlo antes de rellenar con 0.
+    ...('precioCompra' in p ? {} : { ocultaCostos: true }),
     nombre: p.nombreProducto ?? p.nombre ?? '',
     barcode: p.barcode ?? null,
     sku: p.sku ?? null,
