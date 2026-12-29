@@ -691,17 +691,17 @@ public class OnvoPaymentProvider implements PaymentProvider {
         }
         Map<?, ?> intent = onvoService.obtenerPaymentIntent(intentId);
         if (!"failed".equalsIgnoreCase(String.valueOf(intent.get("status")))) {
-            log.warn("[onvo] payment-intent.failed no confirmado por ONVO: intent={}", intentId);
+            log.warn("[onvo] payment-intent.failed no confirmado por ONVO: intent={}", OnvoService.enmascarar(intentId));
             return false;
         }
         try {
             onvoCapturaService.registrar(intentId, EVENTO_INTENT_FALLIDO, "{\"verificado\":\"GET ONVO\"}", origen);
         } catch (org.springframework.dao.DataIntegrityViolationException e) {
             // C6: dos entregas paralelas del mismo intent chocan en el UNIQUE: el otro ya lo registró, no 500.
-            log.info("[onvo] Intento de cobro rechazado ya registrado por otra entrega: intent={}", intentId);
+            log.info("[onvo] Intento de cobro rechazado ya registrado por otra entrega: intent={}", OnvoService.enmascarar(intentId));
             return false;
         }
-        log.warn("[onvo] Intento de cobro rechazado por ONVO: intent={}", intentId);
+        log.warn("[onvo] Intento de cobro rechazado por ONVO: intent={}", OnvoService.enmascarar(intentId));
         return true;
     }
 }
