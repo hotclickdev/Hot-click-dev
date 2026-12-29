@@ -2,6 +2,8 @@ package com.hotclick.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import com.hotclick.security.SecurityEventSeverity;
 import com.hotclick.security.SecurityEventType;
 import org.slf4j.Logger;
@@ -19,8 +21,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Flow;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.nio.ByteBuffer;
 import java.io.IOException;
@@ -63,9 +65,22 @@ public class GeoIpService {
         this.objectMapper     = objectMapper;
     }
 
-    // Cache: IP → es de riesgo (true = ya generó alerta, false = limpia)
-    private final ConcurrentHashMap<String, Boolean> prisonCache = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<String, Integer> abuseCache  = new ConcurrentHashMap<>();
+    // Cache: IP → es de riesgo (true = ya generó alerta, false = limpia).
+    // Caffeine con tope de entradas y vencimiento por escritura (24 h).
+    private final Cache<String, Boolean> prisonCache = Caffeine.newBuilder()
+        .maximumSize(TOPE_CACHE_ENTRADAS)
+        .expireAfterWrite(TTL_CACHE)
+        .build();
+    private final Cache<String, Integer> abuseCache = Caffeine.newBuilder()
+        .maximumSize(TOPE_CACHE_ENTRADAS)
+        .expireAfterWrite(TTL_CACHE)
+        .build();
+
+    /** Nunca más de esta cantidad de consultas externas en vuelo. */
+    private static final int MAX_CONSULTAS_SIMULTANEAS = 4;
+    /** Espera máxima por un permiso; sin permiso la consulta se descarta. */
+    private static final Duration ESPERA_PERMISO = Duration.ofSeconds(10);
+    private final Semaphore consultasExternas = new Semaphore(MAX_CONSULTAS_SIMULTANEAS, true);
 
     private final HttpClient http = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(2))
@@ -73,6 +88,9 @@ public class GeoIpService {
         .build();
 
     private static final Duration TIMEOUT_CONSULTA = Duration.ofSeconds(3);
+    /** Tope de entradas y vencimiento de las cachés en memoria. */
+    static final long TOPE_CACHE_ENTRADAS = 10_000;
+    private static final Duration TTL_CACHE = Duration.ofHours(24);
     /** Tope de la respuesta de un proveedor: una ficha de geolocalización pesa menos de 2 KB. */
     static final int MAX_BYTES_RESPUESTA = 64 * 1024;
     private static final String   MARCADOR_IP      = "{ip}";
@@ -206,9 +224,13 @@ public class GeoIpService {
 
     private void checkGeoIp(String ip, Long userId, String email) {
         if (!geoIpActivo()) return;
-        if (Boolean.FALSE.equals(prisonCache.get(ip))) return;
+        if (Boolean.FALSE.equals(prisonCache.getIfPresent(ip))) return;
 
+        boolean permiso = false;
         try {
+            permiso = pedirPermiso("[GEOIP]");
+            if (!permiso) return;
+
             String url = geoIpUrl.replace(MARCADOR_IP, ip);
 
             String cuerpo = consultar(HttpRequest.newBuilder().uri(URI.create(url))
@@ -250,7 +272,19 @@ public class GeoIpService {
         } catch (Exception e) {
             // Solo la clase: el mensaje puede traer la URL con la IP
             log.debug("[GEOIP] Consulta fallida: {}", e.getClass().getSimpleName());
+        } finally {
+            if (permiso) consultasExternas.release();
         }
+    }
+
+    /** Espera hasta 10 s un permiso; sin permiso descarta la consulta y avisa (sin la IP). */
+    private boolean pedirPermiso(String etiqueta) throws InterruptedException {
+        boolean ok = consultasExternas.tryAcquire(ESPERA_PERMISO.toSeconds(), TimeUnit.SECONDS);
+        if (!ok) {
+            log.warn("{} Tope de {} consultas simultáneas alcanzado: la consulta se descarta",
+                etiqueta, MAX_CONSULTAS_SIMULTANEAS);
+        }
+        return ok;
     }
 
     // ── Check 2: AbuseIPDB — reputación de la IP ─────────────────────────────
@@ -259,10 +293,14 @@ public class GeoIpService {
         if (!abuseIpDbActivo()) return;
 
         // Si el score ya está cacheado y es bajo, no repetir
-        Integer cached = abuseCache.get(ip);
+        Integer cached = abuseCache.getIfPresent(ip);
         if (cached != null && cached < ABUSE_SCORE_HIGH) return;
 
+        boolean permiso = false;
         try {
+            permiso = pedirPermiso("[ABUSEIPDB]");
+            if (!permiso) return;
+
             String url = "https://api.abuseipdb.com/api/v2/check"
                 + "?ipAddress=" + ip + "&maxAgeInDays=90";
 
@@ -307,6 +345,8 @@ public class GeoIpService {
             Thread.currentThread().interrupt();
         } catch (Exception e) {
             log.debug("[ABUSEIPDB] Consulta fallida: {}", e.getClass().getSimpleName());
+        } finally {
+            if (permiso) consultasExternas.release();
         }
     }
 
