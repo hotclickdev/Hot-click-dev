@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-DnwbHzHD.js";function t(){return e()}export{t};
