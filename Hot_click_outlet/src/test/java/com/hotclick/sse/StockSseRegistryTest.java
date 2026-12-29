@@ -5,6 +5,7 @@ import com.hotclick.model.Producto;
 import com.hotclick.repository.ProductoRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -22,6 +23,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -102,8 +104,10 @@ class StockSseRegistryTest {
         when(repo.findById(99L)).thenReturn(Optional.of(p));
         when(repo.esPublicable(99L)).thenReturn(false);
 
-        mvc.perform(get("/api/marketplace/productos/99/stock-stream"))
-            .andExpect(status().isNotFound());
+        mvc.perform(get("/api/marketplace/productos/99/stock-stream")
+                .accept(MediaType.TEXT_EVENT_STREAM))
+            .andExpect(status().isNotFound())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON));
         verify(registryMock, never()).register(any(), any());
     }
 
@@ -122,9 +126,11 @@ class StockSseRegistryTest {
         when(registryMock.register(1L, 5L))
             .thenThrow(new StockSseRegistry.LimiteConexionesException("tope"));
 
-        mvc.perform(get("/api/marketplace/productos/5/stock-stream"))
+        mvc.perform(get("/api/marketplace/productos/5/stock-stream")
+                .accept(MediaType.TEXT_EVENT_STREAM))
             .andExpect(status().isServiceUnavailable())
-            .andExpect(header().string("Retry-After", "60"));
+            .andExpect(header().string("Retry-After", "60"))
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON));
     }
 
     private int activas() {
