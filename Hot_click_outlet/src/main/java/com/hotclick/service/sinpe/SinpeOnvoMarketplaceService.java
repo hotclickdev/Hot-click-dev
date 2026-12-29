@@ -177,7 +177,8 @@ public class SinpeOnvoMarketplaceService {
     private boolean yaCerrado(String token, String tipo, Pago pago) {
         return webhookEventRepository.existsByMerchantTokenAndEventoTipo(token, tipo)
             || Constants.PAGO_CAPTURADO.equals(pago.getEstadoPago())
-            || Constants.PAGO_REEMBOLSO_PENDIENTE.equals(pago.getEstadoPago());
+            || Constants.PAGO_REEMBOLSO_PENDIENTE.equals(pago.getEstadoPago())
+            || Constants.PAGO_REEMBOLSADO.equals(pago.getEstadoPago());
     }
 
     /**
@@ -202,6 +203,7 @@ public class SinpeOnvoMarketplaceService {
         // SCALE1: el Pago viene gestionado (SELECT FOR UPDATE): sus cambios salen por dirty checking, sin save().
         LocalDateTime ahora = LocalDateTime.now(clock);
         // Una sola consulta del grupo (delGrupo); cancelados y marca de prueba se resuelven en memoria.
+        if (Constants.PAGO_REEMBOLSADO.equals(pago.getEstadoPago())) return Resultado.DUPLICADO;
         List<Pedido> pedidosGrupo = pago.getPedido() == null ? List.of() : pedidoGrupoService.delGrupo(pago.getPedido());
         if (!Constants.PAGO_PENDIENTE.equals(pago.getEstadoPago()) || algunoCancelado(pedidosGrupo)) {
             pago.setEstadoPago(Constants.PAGO_REEMBOLSO_PENDIENTE);
