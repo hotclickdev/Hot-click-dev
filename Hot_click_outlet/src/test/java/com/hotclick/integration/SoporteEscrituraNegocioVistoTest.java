@@ -24,7 +24,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 /**
  * «Ver como el negocio» con motivo al entrar: el ADMIN hace los cambios del dueño sobre el negocio visto, nunca sobre
- * otro; lo que toca dinero y la cuenta propia del ADMIN siguen negados.
+ * otro. El plan y las cuentas de cobro solo se leen; cambiar dinero y la cuenta propia del ADMIN siguen negados.
  */
 @DisplayName("[SOPORTE] Escritura sobre el negocio visto")
 class SoporteEscrituraNegocioVistoTest extends BaseIntegrationTest {
@@ -38,6 +38,9 @@ class SoporteEscrituraNegocioVistoTest extends BaseIntegrationTest {
     @Autowired private TurnoCajaRepository turnos;
     @Autowired private AuditoriaAdminRepository auditoria;
     @Autowired private TokenRevocadoRepository revocados;
+    @Autowired private MetodoCobroRepository cobros;
+    @Autowired private CobroSuscripcionRepository cobrosPlan;
+    @Autowired private PlanRepository planes;
 
     private Empresa visto;
     private Empresa otro;
@@ -71,6 +74,9 @@ class SoporteEscrituraNegocioVistoTest extends BaseIntegrationTest {
     @AfterEach
     void tearDown() {
         jdbcTemplate.update("DELETE FROM hot_click_movimiento_stock_tb");
+        cobros.deleteAll();
+        cobrosPlan.deleteAll();
+        planes.findByNombre("PLAN-SOPORTE").ifPresent(planes::delete);
         turnos.deleteAll();
         productos.deleteAll();
         categorias.deleteAll();
@@ -170,11 +176,42 @@ class SoporteEscrituraNegocioVistoTest extends BaseIntegrationTest {
         });
     }
 
+    @Test
+    @DisplayName("Plan y cobros: soporte lee lo del negocio visto (en lectura y en escritura), con las cuentas enmascaradas")
+    void leePlanYCobros() throws Exception {
+        cuenta(visto, MetodoCobro.TIPO_SINPE, "00001234");
+        cuenta(visto, MetodoCobro.TIPO_IBAN, "CR00000000000000005678");
+        cuenta(otro, MetodoCobro.TIPO_SINPE, "00009999");
+        Plan plan = new Plan();
+        plan.setNombre("PLAN-SOPORTE");
+        plan = planes.saveAndFlush(plan);
+        CobroSuscripcion pendiente = new CobroSuscripcion();
+        pendiente.setEmpresaId(visto.getId());
+        pendiente.setPlanId(plan.getId());
+        pendiente.setOrderNumber("SOPORTE-1");
+        pendiente.setMontoCrc(1000L);
+        cobrosPlan.saveAndFlush(pendiente);
+
+        String lectura = "Bearer " + JsonPath.read(
+            llamar(POST, rutaEntrar(), null, adminToken).getContentAsString(), "$.data.accessToken");
+        for (String token : List.of(soporte, lectura)) {
+            String cobros = leer("/api/metodos-cobro?empresaId=" + otro.getId(), token);
+            assertThat(JsonPath.<List<String>>read(cobros, "$.data[*].mascara"))
+                .containsExactlyInAnyOrder("••••-1234", "CR00 **** 5678");
+            assertThat(cobros).doesNotContain("00001234", "CR00000000000000005678", "9999", "destino");
+            assertThat(JsonPath.<String>read(leer("/api/billing/suscripcion", token), "$.estado")).isEqualTo("SIN_SUSCRIPCION");
+            assertThat(JsonPath.<String>read(leer("/api/billing/plan-pendiente", token), "$.plan")).isEqualTo("PLAN-SOPORTE");
+        }
+    }
+
     @ParameterizedTest(name = "{0} {1} sigue en 403")
     @CsvSource({
         "POST,/api/wallet/payout", "GET,/api/wallet/saldo", "GET,/api/wallet/payouts",
-        "GET,/api/metodos-cobro", "POST,/api/metodos-cobro", "POST,/api/metodos-cobro/onvo/enlace",
-        "GET,/api/billing/suscripcion", "POST,/api/billing/cancelar", "POST,/api/billing/trial/tarjeta",
+        "POST,/api/metodos-cobro", "PUT,/api/metodos-cobro/1", "PUT,/api/metodos-cobro/1/predeterminado",
+        "POST,/api/metodos-cobro/onvo/enlace",
+        "POST,/api/billing/cancelar", "POST,/api/billing/trial", "POST,/api/billing/trial/tarjeta",
+        "POST,/api/billing/checkout/1", "POST,/api/billing/cambiar-plan/1", "POST,/api/billing/completar-pago",
+        "POST,/api/billing/reconciliar-pago", "PUT,/api/billing/preferencias",
         "PUT,/api/empresa/perfil/fiscal", "PUT,/api/empresa/perfil/pin-cert"})
     @DisplayName("Dinero, plan y datos fiscales: negados también con escritura")
     void dineroSigueNegado(String metodo, String ruta) throws Exception {
@@ -228,6 +265,21 @@ class SoporteEscrituraNegocioVistoTest extends BaseIntegrationTest {
         MockHttpServletResponse r = llamar(metodo, ruta, json, soporte);
         assertThat(r.getStatus()).as(metodo + " " + ruta + " " + r.getContentAsString()).isBetween(200, 299);
         return r.getContentAsString();
+    }
+
+    private String leer(String ruta, String token) throws Exception {
+        MockHttpServletResponse r = llamar(GET, ruta, null, token);
+        assertThat(r.getStatus()).as("GET " + ruta).isEqualTo(200);
+        return r.getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    private void cuenta(Empresa e, String tipo, String destino) {
+        MetodoCobro m = new MetodoCobro();
+        m.setEmpresa(e);
+        m.setTipo(tipo);
+        m.setDestino(destino);
+        m.setMascara("-");
+        cobros.saveAndFlush(m);
     }
 
     private void negado(HttpMethod metodo, String ruta, String json) throws Exception {
