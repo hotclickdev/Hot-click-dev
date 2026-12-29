@@ -1,25 +1,18 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import BarraPestanas from '@/components/ui/BarraPestanas'
 import { useToast } from '@/components/ui/Toast'
 import { temasTiendaActivo } from '@/config/featureFlags'
-import { mensajeErrorEmpresa } from '@/pages/admin/mi-empresa/miEmpresaHelpers'
 import { DatosNegocioPage } from '@/prototipo/compartido/DatosNegocioPage'
 import { PerfilPage } from '@/prototipo/compartido/PerfilPage'
-import { empresaService } from '@/services/empresaService'
 import useAuthStore from '@/store/authStore'
 import useTenantStore from '@/store/tenantStore'
-import { usePuedeSegmento } from '@/utils/capacidades'
+import { usePuede, usePuedeSegmento } from '@/utils/capacidades'
 import AparienciaTiendaPage from './AparienciaTiendaPage'
 import { pestanaInicial, pestanasDisponibles, type PestanaTienda } from './tiendaPestanas'
-
-/** Publica o pausa la tienda en el catálogo y deja el store al día. */
-export async function fijarVisibilidadPublica(visibilidadPublica: boolean): Promise<void> {
-  await empresaService.setVisibilidad(visibilidadPublica)
-  useTenantStore.getState().setEmpresaStatus({ estadoEmpresa: 'ACTIVO', visibilidadPublica })
-}
+import { cambiarVisibilidadPublica } from './visibilidadPublica'
 
 /**
  * Pantalla «Tienda»: junta lo que antes eran tres pantallas. Cada dato vive en un solo lugar:
@@ -35,11 +28,13 @@ export default function TiendaPage() {
   const cache = useQueryClient()
   const toast = useToast()
   const puedeSeg = usePuedeSegmento()
+  const puedeVisibilidad = usePuede('visibilidad')
   const empresaSlug = useAuthStore((s) => s.empresaSlug)
   const estadoEmpresa = useTenantStore((s) => s.estadoEmpresa)
   const visibilidadPublica = useTenantStore((s) => s.visibilidadPublica)
   const ocultaPorPlataforma = useTenantStore((s) => s.ocultaPorPlataforma)
   const [cambiandoVisibilidad, setCambiandoVisibilidad] = useState(false)
+  const enCursoVisibilidad = useRef(false)
 
   const disponibles = pestanasDisponibles({ negocio: puedeSeg('negocio'), apariencia: temasTiendaActivo() })
   const activa = pestanaInicial(params.get('tab'), disponibles)
@@ -53,23 +48,16 @@ export default function TiendaPage() {
     void cache.invalidateQueries({ queryKey: ['apariencia-tienda', 'negocio'] })
   }
 
-  async function cambiarVisibilidad(visible: boolean) {
-    if (cambiandoVisibilidad) return
-    setCambiandoVisibilidad(true)
-    try {
-      await fijarVisibilidadPublica(visible)
-      toast({
-        message: t(visible ? 'aparienciaTienda.visibilidadPublica.publicada' : 'aparienciaTienda.visibilidadPublica.pausada'),
-        type: 'success',
-      })
-    } catch (err) {
-      toast({ message: mensajeErrorEmpresa(err, t('aparienciaTienda.visibilidadPublica.error')), type: 'error' })
-    } finally {
-      setCambiandoVisibilidad(false)
-    }
+  function cambiarVisibilidad(visible: boolean) {
+    return cambiarVisibilidadPublica(visible, {
+      enCurso: enCursoVisibilidad,
+      setCambiando: setCambiandoVisibilidad,
+      toast,
+      t: (clave) => t(clave),
+    })
   }
 
-  const muestraVisibilidad = estadoEmpresa === 'ACTIVO' && !ocultaPorPlataforma
+  const muestraVisibilidad = puedeVisibilidad && estadoEmpresa === 'ACTIVO' && !ocultaPorPlataforma
 
   return (
     <main className="px-5 pb-8 pt-8 md:px-12 md:pt-12">

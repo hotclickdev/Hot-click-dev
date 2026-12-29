@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => {
     setVisibilidad: vi.fn(),
     toast: vi.fn(),
     invalidateQueries: vi.fn(),
+    puedeVisibilidad: true,
   }
 })
 
@@ -45,13 +46,17 @@ vi.mock('@tanstack/react-query', () => ({
 }))
 
 vi.mock('@/config/featureFlags', () => ({ temasTiendaActivo: () => false }))
-vi.mock('@/utils/capacidades', () => ({ usePuedeSegmento: () => () => true }))
+vi.mock('@/utils/capacidades', () => ({
+  usePuedeSegmento: () => () => true,
+  usePuede: () => mocks.puedeVisibilidad,
+}))
 vi.mock('@/prototipo/compartido/DatosNegocioPage', () => ({ DatosNegocioPage: () => null }))
 vi.mock('@/prototipo/compartido/PerfilPage', () => ({ PerfilPage: () => null }))
 vi.mock('./AparienciaTiendaPage', () => ({ default: () => null }))
 vi.mock('@/components/ui/BarraPestanas', () => ({ default: () => null }))
 
-import TiendaPage, { fijarVisibilidadPublica } from './TiendaPage'
+import TiendaPage from './TiendaPage'
+import { cambiarVisibilidadPublica, fijarVisibilidadPublica } from './visibilidadPublica'
 
 function html(): string {
   return renderToStaticMarkup(createElement(I18nextProvider, { i18n }, createElement(TiendaPage)))
@@ -67,6 +72,7 @@ beforeEach(async () => {
   mocks.tenant.setEmpresaStatus.mockReset()
   mocks.setVisibilidad.mockReset()
   mocks.toast.mockReset()
+  mocks.puedeVisibilidad = true
   await i18n.changeLanguage('es')
 })
 
@@ -103,6 +109,14 @@ describe('TiendaPage: visibilidad pública del negocio', () => {
     expect(out).not.toContain('Publicar tienda en el catálogo')
   })
 
+  it('no muestra el control sin la capacidad visibilidad', () => {
+    mocks.puedeVisibilidad = false
+    const out = html()
+    expect(out).not.toContain('visibilidad-publica')
+    expect(out).not.toContain('Publicar tienda en el catálogo')
+    expect(out).not.toContain('Pausar tienda en el catálogo')
+  })
+
   it('al publicar llama al endpoint con true y actualiza el store', async () => {
     mocks.setVisibilidad.mockResolvedValueOnce({ data: {} })
     await fijarVisibilidadPublica(true)
@@ -115,6 +129,55 @@ describe('TiendaPage: visibilidad pública del negocio', () => {
     await fijarVisibilidadPublica(false)
     expect(mocks.setVisibilidad).toHaveBeenCalledWith(false)
     expect(mocks.tenant.setEmpresaStatus).toHaveBeenCalledWith({ estadoEmpresa: 'ACTIVO', visibilidadPublica: false })
+  })
+
+  it('conserva el estado de la empresa que ya tenía el store', async () => {
+    mocks.tenant.estadoEmpresa = 'PENDIENTE_APROBACION'
+    mocks.setVisibilidad.mockResolvedValueOnce({ data: {} })
+    await fijarVisibilidadPublica(true)
+    expect(mocks.tenant.setEmpresaStatus).toHaveBeenCalledWith({ estadoEmpresa: 'PENDIENTE_APROBACION', visibilidadPublica: true })
+  })
+
+  it('el handler avisa éxito y apaga el indicador al terminar', async () => {
+    mocks.setVisibilidad.mockResolvedValueOnce({ data: {} })
+    const toast = vi.fn()
+    const setCambiando = vi.fn()
+    const enCurso = { current: false }
+    await cambiarVisibilidadPublica(true, { enCurso, setCambiando, toast, t: (clave) => clave })
+    expect(toast).toHaveBeenCalledWith({ message: 'aparienciaTienda.visibilidadPublica.publicada', type: 'success' })
+    expect(setCambiando.mock.calls).toEqual([[true], [false]])
+    expect(enCurso.current).toBe(false)
+  })
+
+  it('el handler avisa error y apaga el indicador si el endpoint falla', async () => {
+    mocks.setVisibilidad.mockRejectedValueOnce({ response: { data: { message: 'No permitido' } } })
+    const toast = vi.fn()
+    const setCambiando = vi.fn()
+    const enCurso = { current: false }
+    await cambiarVisibilidadPublica(true, { enCurso, setCambiando, toast, t: (clave) => clave })
+    expect(toast).toHaveBeenCalledWith({ message: 'No permitido', type: 'error' })
+    expect(setCambiando.mock.calls).toEqual([[true], [false]])
+    expect(enCurso.current).toBe(false)
+  })
+
+  it('el handler bloquea un segundo cambio mientras el primero sigue en curso', async () => {
+    let resolver: (valor: unknown) => void = () => {}
+    mocks.setVisibilidad.mockReturnValueOnce(new Promise((r) => { resolver = r }))
+    const toast = vi.fn()
+    const setCambiando = vi.fn()
+    const enCurso = { current: false }
+    const deps = { enCurso, setCambiando, toast, t: (clave: string) => clave }
+    const primero = cambiarVisibilidadPublica(true, deps)
+    expect(setCambiando.mock.calls).toEqual([[true]])
+    const segundo = cambiarVisibilidadPublica(true, deps)
+    expect(mocks.setVisibilidad).toHaveBeenCalledTimes(1)
+    expect(setCambiando.mock.calls).toEqual([[true]])
+    resolver({ data: {} })
+    await Promise.all([primero, segundo])
+    expect(mocks.setVisibilidad).toHaveBeenCalledTimes(1)
+    expect(toast).toHaveBeenCalledTimes(1)
+    expect(setCambiando.mock.calls).toEqual([[true], [false]])
+    expect(enCurso.current).toBe(false)
   })
 
   it('si el endpoint falla no actualiza el store y propaga el error', async () => {
