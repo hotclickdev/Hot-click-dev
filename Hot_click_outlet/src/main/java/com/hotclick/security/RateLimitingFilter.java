@@ -163,6 +163,11 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         Map.entry("/api/auth/reenviar-verificacion", new Limit(3, 300)),
         Map.entry("/api/auth/refresh",            new Limit(30,   60)),
         Map.entry("/api/auth/change-password",    new Limit(5,   300)),
+        // G0115000: rutas públicas de /api/auth sin tope hoy (verificación de correo, sync de Clerk)
+        Map.entry("/api/auth/verificar-correo-negocio", new Limit(5,  60)),
+        Map.entry("/api/auth/verify-registration",      new Limit(5,  60)),
+        Map.entry("/api/auth/seleccionar-empresa",      new Limit(10, 60)),
+        Map.entry("/api/auth/clerk-sync",               new Limit(10, 60)),
         // Invitar al equipo (envía un correo con enlace): frena el bombardeo de una dirección, como forgot-password
         Map.entry("/api/empresa/equipo",          new Limit(5,    60)),
         // D216: invitar como soporte (también manda correos y prueba códigos 2FA): tope más bajo
@@ -263,9 +268,25 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         // BAJO: búsqueda pública del marketplace (full-text + Buy Box por request): scraping barato sin tope.
         new GetLimit("/api/marketplace/buscar",          60,  60),
         new GetLimit("/api/marketplace/productos",      120,  60),
+        // G0115000: rutas públicas GET de solo lectura sin tope hoy
+        new GetLimit("/api/servicios/fotos",             60,  60),
+        new GetLimit("/api/testimonios",                 60,  60),
+        new GetLimit("/api/cart/abandoned",              30,  60),
+        new GetLimit("/api/cotizaciones/publica",         30,  60),
+        new GetLimit("/api/homepage/publico",            60,  60),
+        new GetLimit("/api/billing/planes",              60,  60),
+        new GetLimit("/api/planes",                      60,  60),
         new GetLimit("/api/public",                      60,  60),
         new GetLimit("/api/tienda",                     120,  60),
         new GetLimit("/api/productos",                  120,  60)
+    );
+
+    // DELETE (G0115000): borrado público por IP + prefijo (sin el token/id en el bucket).
+    private static final List<PrefixLimit> DELETE_PREFIX_LIMITS = List.of(
+        // Sesión del asistente de compras: borrar por token; un bucket por IP
+        new PrefixLimit("/api/public/shopping-assistant/session/", null, 20, 60),
+        // Carritos abandonados: borrar por id; un bucket por IP
+        new PrefixLimit("/api/cart/abandoned/", null, 20, 60)
     );
 
     // Configuración pública de solo lectura (igual para todos, sin datos de usuario): el checkout y cada página
@@ -367,6 +388,25 @@ public class RateLimitingFilter extends OncePerRequestFilter {
                         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
                         response.getWriter().write(
                             "{\"success\":false,\"message\":\"Demasiadas solicitudes. Esperá un momento antes de volver a intentar.\"}");
+                        return;
+                    }
+                    break; // first prefix wins
+                }
+            }
+        } else if ("DELETE".equalsIgnoreCase(method)) {
+            // G0115000: borrado público por IP + prefijo fijo (el token/id no entra en el bucket)
+            String ip = clientIpResolver.resolve(request);
+            for (PrefixLimit pl : DELETE_PREFIX_LIMITS) {
+                if (pl.aplica(path)) {
+                    String key = "ip:" + IpParaLlave.clave(ip) + ":DELETE:" + pl.bucket(path);
+                    if (!rateLimiter.tryAcquire(key, pl.maxRequests(), pl.windowSeconds())) {
+                        log.warn("[RATE-LIMIT] DELETE ip={} path={}", ip, RutaLogSegura.enmascarar(path));
+                        try { auditService.logRateLimitTriggered(ip, RutaLogSegura.enmascarar(path)); } catch (Exception e) { log.warn("audit error: {}", e.getMessage()); }
+                        response.setStatus(429);
+                        response.setCharacterEncoding("UTF-8");
+                        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                        response.getWriter().write(
+                            "{\"success\":false,\"message\":\"Demasiados intentos. Esperá un momento antes de volver a intentar.\"}");
                         return;
                     }
                     break; // first prefix wins
