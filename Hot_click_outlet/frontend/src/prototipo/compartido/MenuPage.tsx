@@ -59,10 +59,10 @@ export default function MenuPage() {
         <AvisoFacturaPedidos to={`${ruta(SEGMENTO_DINERO_Y_PLAN)}?tab=pedidos`} />
         <GuiaTiendaLista planPanel={plan.id} basePath={plan.basePath} />
       </div>
-      <div className="flex min-h-[calc(100dvh-4rem)] flex-col items-center px-6 pb-8 pt-[90px] md:hidden">
+      <div className="flex min-h-[calc(100dvh-4rem)] flex-col items-center px-6 pb-8 pt-4 md:hidden">
         <HeroMenu badge={plan.badge} />
         <OnboardingPrimeraVez rol={plan.id} />
-        <ListaStagger className="mt-12 flex w-full flex-col gap-3">
+        <ListaStagger className="mt-6 flex w-full flex-col gap-3">
           {acciones.map((accion) => (
             <ItemMenu key={accion.segmento}>
               {accion.conBadge ? (
