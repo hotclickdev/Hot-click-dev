@@ -192,6 +192,25 @@ test.describe('Vender — Sistema, no un admin genérico', () => {
     await expect(page).toHaveURL(/\/emprendedor\/pos/)
     await expect(page.getByRole('heading', { name: /abrí el turno/i })).toBeVisible()
   })
+
+  test('selector de modo sin scroll horizontal en 360 px y confirma al olvidar preferencia', async ({ page }) => {
+    await sesionEmprendedor(page)
+    await page.setViewportSize({ width: 360, height: 667 })
+    await page.addInitScript(() => localStorage.setItem('hotclick-mode-pref', 'admin'))
+    await page.goto('/mode-select', { waitUntil: 'domcontentloaded' })
+    await expect(page.getByRole('heading', { name: /qué vas a hacer hoy/i })).toBeVisible()
+
+    const anchos = await page.evaluate(() => ({
+      scroll: document.documentElement.scrollWidth,
+      client: document.documentElement.clientWidth,
+    }))
+    expect(anchos.scroll).toBeLessThanOrEqual(anchos.client)
+    expect(anchos.scroll).toBeLessThanOrEqual(360)
+
+    await page.getByRole('button', { name: /no recordar mi elección/i }).click()
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('hotclick-mode-pref'))).toBeNull()
+    await expect(page.getByText('Se borró tu preferencia de modo.')).toBeVisible()
+  })
 })
 
 test('el dueño usa caja sin el permiso granular pos.usar', () => {
