@@ -115,7 +115,7 @@ export default function StepVenta({
           onSetDescuento={onSetDescuento}
           onSetCliente={onSetCliente}
           onNueva={onNueva}
-          onCobrar={() => { setTicketAbierto(false); onCobrar() }}
+          onCobrar={onCobrar}
           onQrCliente={onQrCliente}
         />
       ) : null}

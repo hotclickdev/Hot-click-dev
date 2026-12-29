@@ -35,6 +35,13 @@ const PRODUCTO = {
   stockActual: 4,
 }
 
+const CLIENTE = {
+  id: 7,
+  nombre: 'Ana',
+  apellidoPaterno: 'Mora',
+  telefono: '88888888',
+}
+
 async function mockCaja(page: Page) {
   await page.route('**/api/**', async (route) => {
     const path = new URL(route.request().url()).pathname
@@ -44,7 +51,15 @@ async function mockCaja(page: Page) {
       return
     }
     if (path.includes('/pos/qr') && method !== 'GET') {
-      await route.fulfill({ status: 500, contentType: 'application/json', body: '{}' })
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, data: { token: 'tok-qr', metodoPago: 'SINPE', metodosHabilitados: ['SINPE'], total: 5000 } }),
+      })
+      return
+    }
+    if (path.includes('/crm/clientes/buscar')) {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: [CLIENTE] }) })
       return
     }
     if (path.includes('/pos/caja/activo')) {
@@ -88,6 +103,26 @@ test.describe('POS móvil: drawer del ticket completo', () => {
     await expect(drawer.locator('input[placeholder="0"]')).toBeVisible()
     await expect(drawer.getByRole('button', { name: 'QR pago con tarjeta (cliente)' })).toBeVisible()
     await expect(drawer.getByRole('button', { name: 'Cobrar' })).toBeEnabled()
+
+    // Elegir cliente real desde el selector dentro del drawer.
+    await drawer.getByRole('button', { name: /Cliente: Mostrador/ }).click()
+    await drawer.getByPlaceholder('Nombre, correo o teléfono…').fill('Ana')
+    await drawer.getByRole('button', { name: /Ana Mora/ }).click()
+    await expect(drawer.getByRole('button', { name: /Ana/ }).first()).toBeVisible()
+
+    // Descuento en colones: actualiza el total y deshabilita el QR.
+    const inputDescuento = drawer.locator('input[placeholder="0"]')
+    await inputDescuento.fill('1000')
+    await expect(drawer.getByText('-₡1.000')).toBeVisible()
+    await expect(drawer.getByText('₡4.000')).toBeVisible()
+    await expect(drawer.getByRole('button', { name: 'QR pago con tarjeta (cliente)' })).toBeDisabled()
+    await inputDescuento.fill('0')
+
+    // QR sin descuento: genera la sesión y pasa a la pantalla de QR.
+    await drawer.getByRole('button', { name: 'QR pago con tarjeta (cliente)' }).click()
+    await expect(drawer).toHaveCount(0)
+    await expect(page.getByText('Esperando confirmación del pago del cliente…')).toBeVisible()
+    await expect(page.getByText('Monto exacto:')).toBeVisible()
   })
 
   test('Cobrar en el drawer lo cierra y pasa al cobro', async ({ page }) => {
