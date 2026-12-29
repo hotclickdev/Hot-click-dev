@@ -35,6 +35,7 @@ export type PhoneFieldProps = {
   variante?: 'clasica' | 'figma'
   /** No deja borrar el código de país (se cambia con el selector). */
   forceDialCode?: boolean
+  autoComplete?: string
 }
 
 export default function PhoneField({
@@ -49,6 +50,7 @@ export default function PhoneField({
   disabled = false,
   variante = 'clasica',
   forceDialCode = false,
+  autoComplete,
 }: PhoneFieldProps) {
   const idGenerado = useId()
   const idCampo = id ?? idGenerado
@@ -86,6 +88,7 @@ export default function PhoneField({
         forceDialCode={forceDialCode}
         inputProps={{
           id: idCampo,
+          autoComplete,
           'aria-required': required || undefined,
           'aria-invalid': error ? true : undefined,
           // Con el prefijo fijo, «seleccionar todo» y escribir perdía el primer dígito: la selección deja el prefijo afuera.
