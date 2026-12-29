@@ -43,7 +43,9 @@ public class AdminUsuarioController {
             String rol = adminUsuarioService.aprobar(id, body.getOrDefault("rol", null));
             return ResponseEntity.ok(ResponseDTO.success("Usuario aprobado con rol " + rol, null));
         } catch (IllegalStateException e) {
-            return ResponseEntity.status(500).body(ResponseDTO.error(e.getMessage()));
+            org.slf4j.LoggerFactory.getLogger(AdminUsuarioController.class)
+                .error("[admin/usuarios] Error al aprobar usuario {}: {}", id, e.getMessage(), e);
+            return ResponseEntity.status(500).body(ResponseDTO.error("No se pudo aprobar el usuario"));
         }
     }
 
