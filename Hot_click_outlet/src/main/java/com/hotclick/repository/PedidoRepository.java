@@ -355,6 +355,7 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
         SELECT p FROM Pedido p
         JOIN FETCH p.empresa
         WHERE p.estadoPedido = 'PAGADO' AND p.fechaEnvio IS NULL AND p.fechaPedido < :limite
+          AND p.esPrueba = false
         """)
     List<Pedido> findPagadosSinMovimiento(@Param("limite") java.time.LocalDateTime limite);
 

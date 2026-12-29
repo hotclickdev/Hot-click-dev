@@ -65,6 +65,7 @@ public class InventoryForecastService {
               AND p.fk_id_estado = 1
               AND p.visible_catalogo = TRUE
               AND p.vendido = FALSE
+              AND COALESCE(p.es_personalizado, false) = false
               AND p.stock_actual <= p.stock_minimo
             ORDER BY p.stock_actual ASC
             LIMIT 50
