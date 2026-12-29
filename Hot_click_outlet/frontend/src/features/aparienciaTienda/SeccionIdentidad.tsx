@@ -39,6 +39,7 @@ export default function SeccionIdentidad({ sinNombre = false, nombre, onNombre, 
             type="text"
             value={nombre}
             maxLength={NOMBRE_MAX}
+            disabled={soloLectura}
             onChange={(e) => onNombre(e.target.value)}
             aria-invalid={vacio ? true : undefined}
             aria-describedby={vacio ? idAyuda : undefined}

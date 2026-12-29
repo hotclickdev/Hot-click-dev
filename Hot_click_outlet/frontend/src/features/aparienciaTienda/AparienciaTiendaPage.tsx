@@ -141,6 +141,7 @@ function Editor({ fondoInicial, negocio, claveCache, sinNombre }: { fondoInicial
 
   const guardar = useMutation({
     mutationFn: async () => {
+      if (impersonando) return { perfil, logoUrl: logoGuardado, fondo: fondoGuardado }
       const cambioPerfil = JSON.stringify(perfil) !== JSON.stringify(perfilGuardado)
       let logoUrl = logoGuardado
       if (logoElegido) {
@@ -215,7 +216,7 @@ function Editor({ fondoInicial, negocio, claveCache, sinNombre }: { fondoInicial
             soloLectura={impersonando}
             onLogo={(file) => void elegirLogo(file)}
           />
-          <SeccionColores colores={perfil.colores} onCambiar={(colores) => setPerfil((p) => ({ ...p, colores }))} />
+          <SeccionColores colores={perfil.colores} soloLectura={impersonando} onCambiar={(colores) => setPerfil((p) => ({ ...p, colores }))} />
           {conPatron && (
             <section className="rounded-[14px] border border-hc-border bg-hc-surface p-4">
               <SelectorEstiloTienda
@@ -226,6 +227,7 @@ function Editor({ fondoInicial, negocio, claveCache, sinNombre }: { fondoInicial
                 titulo={t('aparienciaTienda.patron.titulo')}
                 ayuda={t('aparienciaTienda.patron.ayuda')}
                 conVistaPrevia={false}
+                soloLectura={impersonando}
               />
             </section>
           )}

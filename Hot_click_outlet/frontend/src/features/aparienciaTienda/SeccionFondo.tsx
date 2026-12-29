@@ -57,10 +57,10 @@ export default function SeccionFondo({ apariencia, soloLectura = false, onCambia
         </button>
         {apariencia.fondoUrl && (
           <>
-            <button type="button" disabled={subiendo} onClick={() => onCambiar({ fondoUrl: APARIENCIA_VACIA.fondoUrl, fondoModo: APARIENCIA_VACIA.fondoModo })} className={BOTON_SECUNDARIO}>
+            <button type="button" disabled={subiendo || soloLectura} onClick={() => onCambiar({ fondoUrl: APARIENCIA_VACIA.fondoUrl, fondoModo: APARIENCIA_VACIA.fondoModo })} className={BOTON_SECUNDARIO}>
               {t('aparienciaTienda.fondo.quitar')}
             </button>
-            <ModoFondo modo={apariencia.fondoModo} onCambiar={(fondoModo) => onCambiar({ fondoModo })} />
+            <ModoFondo modo={apariencia.fondoModo} soloLectura={soloLectura} onCambiar={(fondoModo) => onCambiar({ fondoModo })} />
           </>
         )}
       </div>
@@ -78,7 +78,7 @@ function etiquetaSubir(subiendo: boolean, fondoUrl: string | null): string {
   return fondoUrl ? 'aparienciaTienda.fondo.cambiar' : 'aparienciaTienda.fondo.subir'
 }
 
-function ModoFondo({ modo, onCambiar }: { modo: FondoModo; onCambiar: (modo: FondoModo) => void }) {
+function ModoFondo({ modo, soloLectura = false, onCambiar }: { modo: FondoModo; soloLectura?: boolean; onCambiar: (modo: FondoModo) => void }) {
   const { t } = useTranslation()
   return (
     <div role="group" aria-label={t('aparienciaTienda.fondo.modo')} className="flex rounded-[12px] bg-hc-surface-2 p-1">
@@ -87,8 +87,9 @@ function ModoFondo({ modo, onCambiar }: { modo: FondoModo; onCambiar: (modo: Fon
           key={m}
           type="button"
           aria-pressed={modo === m}
+          disabled={soloLectura}
           onClick={() => onCambiar(m)}
-          className={`min-h-11 rounded-[10px] px-4 text-sm font-semibold ${modo === m ? 'bg-hc-surface text-hc-accent' : 'text-hc-muted'}`}
+          className={`min-h-11 rounded-[10px] px-4 text-sm font-semibold disabled:opacity-40 ${modo === m ? 'bg-hc-surface text-hc-accent' : 'text-hc-muted'}`}
         >
           {t(`aparienciaTienda.fondo.modos.${m}`)}
         </button>
