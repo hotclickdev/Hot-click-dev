@@ -92,7 +92,7 @@ class MensajesAdminSegurosTest {
         CompanyScope scope = mock(CompanyScope.class);
         when(scope.getCurrentEmpresaIdOrOwn()).thenReturn(1L);
         com.hotclick.security.PropietarioGuard guard = mock(com.hotclick.security.PropietarioGuard.class);
-        when(guard.puedeGestionarEmpresa(1L)).thenReturn(true);
+        when(guard.puedeEditarNegocio(1L)).thenReturn(true);
         EmpresaPerfilService servicio = mock(EmpresaPerfilService.class);
         doThrow(new IllegalArgumentException("La imagen está vacía")).when(servicio).subirLogo(any(), any());
         ReflectionTestUtils.setField(c, "companyScope", scope);
@@ -112,7 +112,7 @@ class MensajesAdminSegurosTest {
         CompanyScope scope = mock(CompanyScope.class);
         when(scope.getCurrentEmpresaIdOrOwn()).thenReturn(1L);
         com.hotclick.security.PropietarioGuard guard = mock(com.hotclick.security.PropietarioGuard.class);
-        when(guard.puedeGestionarEmpresa(1L)).thenReturn(true);
+        when(guard.puedeEditarNegocio(1L)).thenReturn(true);
         EmpresaPerfilService servicio = mock(EmpresaPerfilService.class);
         doThrow(new IllegalArgumentException("Error al procesar la imagen", numberFormatExceptionLibreria()))
             .when(servicio).subirLogo(any(), any());
