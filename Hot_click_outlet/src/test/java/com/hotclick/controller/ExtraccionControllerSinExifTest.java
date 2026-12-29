@@ -19,6 +19,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /** Extracción (Vision + Claude): la foto sale sin EXIF/GPS; si no se puede leer, no sale nada. Sin IA real. */
 class ExtraccionControllerSinExifTest {
@@ -86,6 +87,18 @@ class ExtraccionControllerSinExifTest {
             new MockMultipartFile("imagenes", "f.jpg", "image/jpeg", grande)));
         assertThat(r2.getStatusCode().value()).isEqualTo(400);
         verify(servicio, never()).extraerDetallesProducto(anyList(), any(), any());
+    }
+
+    @Test
+    void archivoMayorADiezMbNoSeLeeCompleto() throws Exception {
+        var file = mock(org.springframework.web.multipart.MultipartFile.class);
+        when(file.isEmpty()).thenReturn(false);
+        when(file.getSize()).thenReturn(10L * 1024 * 1024 + 1);
+        when(file.getContentType()).thenReturn("image/jpeg");
+        controller.analizar(file, null);
+        controller.detallesProducto(List.of(file));
+        verify(file, never()).getBytes();
+        verify(file, never()).getInputStream();
     }
 
     @Test

@@ -71,8 +71,11 @@ public class ExtraccionController {
         String ct = img.getContentType();
         if (ct == null || !ct.startsWith("image/"))
             return ResponseEntity.badRequest().body(ResponseDTO.error("El archivo debe ser una imagen"));
-        if (!VALIDADOR_IMAGEN.esImagenPorContenido(img.getBytes()))
-            return ResponseEntity.badRequest().body(ResponseDTO.error("El archivo debe ser una imagen"));
+        // Magic bytes con solo los primeros 12 bytes del stream: no se carga la imagen completa a memoria aquí.
+        try (var in = img.getInputStream()) {
+            if (!VALIDADOR_IMAGEN.esImagenPorContenido(in.readNBytes(12)))
+                return ResponseEntity.badRequest().body(ResponseDTO.error("El archivo debe ser una imagen"));
+        }
         return null;
     }
     private final Cache<Long, AtomicInteger> aiCallsPerMinute = Caffeine.newBuilder()
@@ -106,11 +109,12 @@ public class ExtraccionController {
         Producto producto = productoId != null ? productoDeMiEmpresa(productoId) : null;
         // Sin negocio solo pasa el administrador de plataforma: nadie más gasta IA.
         Long empresaId = companyScope.requireEmpresaIdOrAdmin();
-        var rateLimitResponse = checkAiRateLimit();
-        if (rateLimitResponse != null) return rateLimitResponse;
         try {
+            // Validar antes del rate limit: una petición inválida no debe consumir el cupo.
             var valida = validarImagen(imagen);
             if (valida != null) return valida;
+            var rateLimitResponse = checkAiRateLimit();
+            if (rateLimitResponse != null) return rateLimitResponse;
 
             String base64 = Base64.getEncoder().encodeToString(
                 com.hotclick.service.moderacion.ImagenSinMetadatos.limpiar(imagen.getBytes(), 1568, 0.85));
@@ -186,8 +190,6 @@ public class ExtraccionController {
     public ResponseEntity<ResponseDTO> detallesProducto(
             @RequestParam("imagenes") List<MultipartFile> imagenes) {
         Long empresaId = companyScope.requireEmpresaIdOrAdmin();
-        var rateLimitResponse = checkAiRateLimit();
-        if (rateLimitResponse != null) return rateLimitResponse;
         try {
             if (imagenes == null || imagenes.isEmpty())
                 return ResponseEntity.badRequest().body(ResponseDTO.error("Se requiere al menos una imagen"));
@@ -196,10 +198,16 @@ public class ExtraccionController {
                 return ResponseEntity.badRequest().body(ResponseDTO.error(
                     "Podés analizar hasta " + MAX_IMAGENES_DETALLES + " imágenes a la vez."));
 
+            // Validar todas antes del rate limit: una petición inválida no debe consumir el cupo.
             List<String> base64List = new ArrayList<>();
             for (MultipartFile img : imagenes) {
                 var valida = validarImagen(img);
                 if (valida != null) return valida;
+            }
+            var rateLimitResponse = checkAiRateLimit();
+            if (rateLimitResponse != null) return rateLimitResponse;
+
+            for (MultipartFile img : imagenes) {
                 try {
                     // Sin EXIF/GPS; nunca se envía el original.
                     base64List.add(Base64.getEncoder().encodeToString(
