@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   ESPERA_NOMINATIM_MS,
   buscarLugar,
+  consultaCentroDivision,
   esperarTurnoNominatim,
   parsearResultadosNominatim,
   puntoDesdeCoordenadas,
@@ -48,6 +49,16 @@ describe('puntoDesdeTexto', () => {
     expect(puntoDesdeTexto('https://www.google.com/maps/place/Escazu')).toEqual({ error: 'entradaNoReconocida' })
     expect(puntoDesdeTexto('40.4168, -3.7038')).toEqual({ error: 'geoFueraCR' })
     expect(puntoDesdeTexto('https://www.google.com/maps/@25.76,-80.19,12z')).toEqual({ error: 'geoFueraCR' })
+  })
+})
+
+describe('consultaCentroDivision', () => {
+  it('usa el nivel más específico elegido con Costa Rica al final', () => {
+    expect(consultaCentroDivision({ provincia: 'Heredia', canton: 'Belén', distrito: 'San Antonio' }))
+      .toBe('San Antonio, Belén, Heredia, Costa Rica')
+    expect(consultaCentroDivision({ provincia: 'Heredia', canton: 'Belén', distrito: '' }))
+      .toBe('Belén, Heredia, Costa Rica')
+    expect(consultaCentroDivision({ provincia: '', canton: '', distrito: '' })).toBeNull()
   })
 })
 

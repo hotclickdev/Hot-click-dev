@@ -6,6 +6,7 @@ import {
   CENTRO_COSTA_RICA,
   ZOOM_PAIS,
   ZOOM_PUNTO,
+  ZOOM_REGION,
   obtenerUbicacionActual,
   redondearCoordenada,
   type ClaveErrorUbicacion,
@@ -30,8 +31,10 @@ type Props = Readonly<{
   onCambio: (latitud: number, longitud: number, origen: OrigenPunto) => void
   /** `true` solo cuando el punto ya quedó guardado en el servidor; si no, se muestra «falta guardar». */
   guardado?: boolean
-  /** `bodega` (por defecto): buscador de dirección y «falta guardar». `entrega`: sin buscador (datos del cliente final) ni aviso de guardado. `alta`: como `bodega`, con «Usar mi ubicación» como acción principal arriba del mapa y las otras formas plegadas. */
+  /** `bodega` (por defecto): buscador de dirección y «falta guardar». `entrega`: sin buscador (datos del cliente final) ni aviso de guardado. `alta`: como `bodega`, con «Usar mi ubicación» y el buscador a la vista, y las otras formas plegadas. */
   modo?: 'bodega' | 'entrega' | 'alta'
+  /** Centro solicitado al elegir provincia, cantón o distrito: mueve el mapa sin mover el pin. */
+  centro?: readonly [number, number] | null
 }>
 
 const CLASE_INPUT =
@@ -55,7 +58,7 @@ const ICONO_PIN = L.divIcon({
  * y «Usar mi ubicación». Las coordenadas nunca se muestran como números editables: el negocio solo ve
  * «Ubicación guardada». Atribución visible de OSM (política de uso de teselas).
  */
-export default function MapaBodega({ latitud, longitud, onCambio, guardado = false, modo = 'bodega' }: Props) {
+export default function MapaBodega({ latitud, longitud, onCambio, guardado = false, modo = 'bodega', centro = null }: Props) {
   const conBuscador = modo !== 'entrega'
   const esAlta = modo === 'alta'
   const { t } = useTranslation()
@@ -96,8 +99,13 @@ export default function MapaBodega({ latitud, longitud, onCambio, guardado = fal
   useEffect(() => {
     const el = contenedor.current
     if (!el || mapa.current) return
-    const inicio: [number, number] = latitud != null && longitud != null ? [latitud, longitud] : [...CENTRO_COSTA_RICA]
-    const m = L.map(el, { center: inicio, zoom: latitud != null ? ZOOM_PUNTO : ZOOM_PAIS, scrollWheelZoom: false })
+    const inicio: [number, number] = latitud != null && longitud != null
+      ? [latitud, longitud]
+      : centro
+        ? [centro[0], centro[1]]
+        : [...CENTRO_COSTA_RICA]
+    const zoomInicial = latitud != null ? ZOOM_PUNTO : centro ? ZOOM_REGION : ZOOM_PAIS
+    const m = L.map(el, { center: inicio, zoom: zoomInicial, scrollWheelZoom: false })
     let cargadas = 0
     let falladas = 0
     const teselas = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -127,6 +135,13 @@ export default function MapaBodega({ latitud, longitud, onCambio, guardado = fal
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- el mapa se crea una vez; el pin se sincroniza abajo
   }, [fijar])
+
+  // Al elegir provincia, cantón o distrito, centra el mapa en esa zona (sin tocar el pin).
+  useEffect(() => {
+    const m = mapa.current
+    if (!m || !centro) return
+    m.setView([centro[0], centro[1]], ZOOM_REGION)
+  }, [centro])
 
   // Sincroniza el pin con las coordenadas del formulario.
   useEffect(() => {
@@ -207,6 +222,48 @@ export default function MapaBodega({ latitud, longitud, onCambio, guardado = fal
     </>
   )
 
+  const buscador = conBuscador ? (<>
+    {esAlta ? null : <h4 className="text-sm font-semibold text-hc-text">{t('admin.vendedor.bodega.buscarTitulo')}</h4>}
+    <form
+      className="flex flex-col gap-2 sm:flex-row sm:items-end"
+      onSubmit={(e) => { e.preventDefault(); void buscarDireccion() }}
+    >
+      <div className="flex-1">
+        <label htmlFor={idBuscar} className="mb-1 block text-xs font-medium text-hc-muted">{t('admin.vendedor.bodega.buscarEtiqueta')}</label>
+        <input
+          id={idBuscar}
+          type="search"
+          className={CLASE_INPUT}
+          value={consulta}
+          maxLength={160}
+          autoComplete="off"
+          placeholder={t('admin.vendedor.bodega.buscarPlaceholder')}
+          onChange={(e) => setConsulta(e.target.value)}
+        />
+      </div>
+      <button type="submit" className={CLASE_BOTON} disabled={buscandoLugar || enfriando}>
+        {buscandoLugar ? t('admin.vendedor.bodega.buscandoLugar') : t('admin.vendedor.bodega.buscarBoton')}
+      </button>
+    </form>
+    {errorBusqueda ? <p className="text-sm text-hc-danger" role="alert">{t(`admin.vendedor.bodega.${errorBusqueda}`)}</p> : null}
+    {resultados.length ? (
+      <ul className="flex flex-col gap-1" aria-label={t('admin.vendedor.bodega.buscarResultados')}>
+        {resultados.map((r) => (
+          <li key={`${r.latitud},${r.longitud},${r.nombre}`}>
+            <button
+              type="button"
+              className="min-h-12 w-full rounded-xl border border-hc-border bg-hc-surface px-3 py-2 text-left text-sm text-hc-text"
+              onClick={() => { setResultados([]); fijar(r.latitud, r.longitud, 'texto') }}
+            >
+              {r.nombre}
+            </button>
+          </li>
+        ))}
+      </ul>
+    ) : null}
+    <p className="text-xs text-hc-muted">{t('admin.vendedor.bodega.buscarAtribucion')}</p>
+  </>) : null
+
   return (
     <section className="mt-4 flex flex-col gap-3" aria-labelledby="mapa-bodega-titulo">
       <h3 id="mapa-bodega-titulo" className="text-sm font-semibold text-hc-text">{t('admin.vendedor.bodega.mapaPuntoTitulo')}</h3>
@@ -229,49 +286,10 @@ export default function MapaBodega({ latitud, longitud, onCambio, guardado = fal
       </p>
       {teselasFallan ? <p className="text-sm text-hc-danger" role="alert">{t('admin.vendedor.bodega.mapaTeselasError')}</p> : null}
       {esAlta ? null : botonUbicacion}
+      {esAlta ? <div className="flex flex-col gap-2">{buscador}</div> : null}
 
       <OtrasFormas plegadas={esAlta}>
-        {conBuscador ? (<>
-        {esAlta ? null : <h4 className="text-sm font-semibold text-hc-text">{t('admin.vendedor.bodega.buscarTitulo')}</h4>}
-        <form
-          className="flex flex-col gap-2 sm:flex-row sm:items-end"
-          onSubmit={(e) => { e.preventDefault(); void buscarDireccion() }}
-        >
-          <div className="flex-1">
-            <label htmlFor={idBuscar} className="mb-1 block text-xs font-medium text-hc-muted">{t('admin.vendedor.bodega.buscarEtiqueta')}</label>
-            <input
-              id={idBuscar}
-              type="search"
-              className={CLASE_INPUT}
-              value={consulta}
-              maxLength={160}
-              autoComplete="off"
-              placeholder={t('admin.vendedor.bodega.buscarPlaceholder')}
-              onChange={(e) => setConsulta(e.target.value)}
-            />
-          </div>
-          <button type="submit" className={CLASE_BOTON} disabled={buscandoLugar || enfriando}>
-            {buscandoLugar ? t('admin.vendedor.bodega.buscandoLugar') : t('admin.vendedor.bodega.buscarBoton')}
-          </button>
-        </form>
-        {errorBusqueda ? <p className="text-sm text-hc-danger" role="alert">{t(`admin.vendedor.bodega.${errorBusqueda}`)}</p> : null}
-        {resultados.length ? (
-          <ul className="flex flex-col gap-1" aria-label={t('admin.vendedor.bodega.buscarResultados')}>
-            {resultados.map((r) => (
-              <li key={`${r.latitud},${r.longitud},${r.nombre}`}>
-                <button
-                  type="button"
-                  className="min-h-12 w-full rounded-xl border border-hc-border bg-hc-surface px-3 py-2 text-left text-sm text-hc-text"
-                  onClick={() => { setResultados([]); fijar(r.latitud, r.longitud, 'texto') }}
-                >
-                  {r.nombre}
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <p className="text-xs text-hc-muted">{t('admin.vendedor.bodega.buscarAtribucion')}</p>
-        </>) : null}
+        {esAlta ? null : buscador}
 
         <a
           href={urlBuscarEnGoogleMaps(consulta)}

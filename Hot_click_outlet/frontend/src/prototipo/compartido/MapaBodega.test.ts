@@ -49,6 +49,7 @@ describe('MapaBodega (formulario de ubicación de la bodega)', () => {
     expect(html.indexOf('Usar mi ubicación</button>')).toBeLessThan(html.indexOf('data-testid="mapa-bodega"'))
     expect(html).toMatch(/<details(?! open)[^>]*><summary[^>]*>Otras formas de marcar el punto/)
     expect(html).toContain('Buscar dirección o lugar en Costa Rica')
+    expect(html.indexOf('Buscar dirección o lugar en Costa Rica')).toBeLessThan(html.indexOf('<details'))
   })
 
   it('los tres idiomas tienen las mismas claves de ubicación y sin claves de latitud/longitud', () => {

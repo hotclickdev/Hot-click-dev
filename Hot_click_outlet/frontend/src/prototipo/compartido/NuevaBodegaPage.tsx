@@ -9,9 +9,12 @@ import EnvioPropioCampos from './EnvioPropioCampos'
 import { ENVIO_PROPIO_INICIAL } from './envioPropioHelpers'
 import PhoneField from '@/components/ui/PhoneField'
 import type { OrigenPunto } from './MapaBodega'
+import { centroProvincia } from './mapaBodegaHelpers'
+import { buscarLugar, consultaCentroDivision, esperarTurnoNominatim } from './mapaEntradaHelpers'
 import {
-  FORM_BODEGA_INICIAL, claveErrorGuardarBodega, conSugerencias, erroresAltaBodega, mensajeErrorGuardarBodega,
-  type ErroresAltaBodega, type FormBodega,
+  FORM_BODEGA_INICIAL, camposFaltantesAltaBodega, claveErrorGuardarBodega, conSugerencias, erroresAltaBodega,
+  mensajeErrorGuardarBodega,
+  type CampoFaltanteAltaBodega, type ErroresAltaBodega, type FormBodega,
 } from './nuevaBodegaHelpers'
 import { cargarSugerenciasBodega } from './sugerenciasBodega'
 import type { UbicacionDespacho } from './ubicacionDespachoHelpers'
@@ -48,15 +51,28 @@ export function NuevaBodegaPage({
   const [masOpciones, setMasOpciones] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
+  const [centroMapa, setCentroMapa] = useState<readonly [number, number] | null>(null)
+  const [avisoPinDivision, setAvisoPinDivision] = useState(false)
   const formulario = useRef<HTMLDivElement>(null)
   /** El usuario eligió provincia, cantón o distrito a mano: mover el pin ya no los cambia. */
   const divisionManual = useRef(false)
+  const operacionCentro = useRef(0)
+  const abortarCentro = useRef<AbortController | null>(null)
   const idTitulo = useId()
   const idOpciones = useId()
   const direccion = useDireccionDePunto((encontrada) => {
     setForm((prev) => ({ ...prev, ubicacion: { ...prev.ubicacion, ...encontrada } }))
   })
   const errores = intentos > 0 ? erroresAltaBodega(form) : SIN_ERRORES
+  const faltantes = camposFaltantesAltaBodega(form)
+  const etiquetaFaltante: Record<CampoFaltanteAltaBodega, string> = {
+    nombre: t('admin.vendedor.bodega.nombre'),
+    telefono: t('admin.vendedor.bodega.telefono'),
+    provincia: t('admin.vendedor.ubicacion.provincia'),
+    canton: t('admin.vendedor.ubicacion.canton'),
+    direccionExacta: t('admin.vendedor.ubicacion.direccionExacta'),
+    envioPropio: t('admin.vendedor.ubicacion.envioPropioTarifa'),
+  }
 
   useEffect(() => {
     let vivo = true
@@ -66,9 +82,18 @@ export function NuevaBodegaPage({
     return () => { vivo = false }
   }, [t])
 
-  // Tras un intento fallido, lleva al primer campo con error.
+  useEffect(() => () => {
+    operacionCentro.current += 1
+    abortarCentro.current?.abort()
+  }, [])
+
+  // Tras un intento fallido, lleva al primer campo con error y lo deja a la vista.
   useEffect(() => {
-    if (intentos > 0) formulario.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+    if (intentos === 0) return
+    const el = formulario.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
+    if (!el) return
+    el.focus()
+    el.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
   }, [intentos])
 
   function textoError(clave: string | undefined): string | undefined {
@@ -79,18 +104,50 @@ export function NuevaBodegaPage({
     return (valor: string) => setForm((prev) => ({ ...prev, [campo]: valor }))
   }
 
+  async function centrarEnDivision(ubicacion: UbicacionDespacho) {
+    abortarCentro.current?.abort()
+    abortarCentro.current = null
+    const token = ++operacionCentro.current
+    const provincial = centroProvincia(ubicacion.provincia)
+    if (provincial) setCentroMapa([provincial[0], provincial[1]])
+    if (!ubicacion.canton.trim()) return
+    const consulta = consultaCentroDivision(ubicacion)
+    if (!consulta) return
+    const ctl = new AbortController()
+    abortarCentro.current = ctl
+    await esperarTurnoNominatim()
+    if (ctl.signal.aborted || token !== operacionCentro.current) return
+    const r = await buscarLugar(consulta, undefined, ctl.signal)
+    if (ctl.signal.aborted || token !== operacionCentro.current) return
+    if ('resultados' in r && r.resultados.length) {
+      const p = r.resultados[0]
+      if (p) setCentroMapa([p.latitud, p.longitud])
+    }
+  }
+
   function setUbicacion(ubicacion: UbicacionDespacho) {
     if (!mismaDivision(ubicacion, form.ubicacion)) {
       divisionManual.current = true
       direccion.cancelar()
+      setAvisoPinDivision(ubicacion.latitud != null && ubicacion.longitud != null)
+      void centrarEnDivision(ubicacion)
     }
     setForm((prev) => ({ ...prev, ubicacion }))
   }
 
   function fijarPunto(latitud: number, longitud: number, origen: OrigenPunto) {
     setForm((prev) => ({ ...prev, ubicacion: { ...prev.ubicacion, latitud, longitud } }))
-    if (origen === 'ubicacion') divisionManual.current = false
-    if (!divisionManual.current) void direccion.buscar({ latitud, longitud })
+    if (origen === 'ubicacion') {
+      divisionManual.current = false
+      setAvisoPinDivision(false)
+    }
+    if (!divisionManual.current) {
+      setAvisoPinDivision(false)
+      void direccion.buscar({ latitud, longitud })
+    } else {
+      direccion.cancelar()
+      setAvisoPinDivision(true)
+    }
   }
 
   async function guardar() {
@@ -142,11 +199,15 @@ export function NuevaBodegaPage({
             latitud={form.ubicacion.latitud ?? null}
             longitud={form.ubicacion.longitud ?? null}
             onCambio={fijarPunto}
+            centro={centroMapa}
           />
         </Suspense>
         <p className="my-3 text-sm text-hc-text" role="status" aria-live="polite">
           {direccion.estado ? t(`admin.vendedor.bodega.${direccion.estado}`) : null}
         </p>
+        {avisoPinDivision ? (
+          <p className="mb-3 text-sm text-hc-danger" role="alert">{t('admin.vendedor.bodega.pinDivisionAviso')}</p>
+        ) : null}
         <CamposUbicacion
           ubicacion={form.ubicacion}
           onChange={setUbicacion}
@@ -192,6 +253,13 @@ export function NuevaBodegaPage({
       </div>
 
       <div className="mt-5 flex flex-col gap-3">
+        {intentos > 0 && faltantes.length > 0 ? (
+          <p className="text-sm text-hc-danger" role="alert">
+            {t('admin.vendedor.bodega.faltanCampos', {
+              campos: faltantes.map((campo) => etiquetaFaltante[campo]).join(', '),
+            })}
+          </p>
+        ) : null}
         {error ? <p className="text-sm text-hc-danger" role="alert">{error}</p> : null}
         <Boton onClick={() => { void guardar() }} disabled={guardando}>
           {t(guardando ? 'admin.vendedor.bodega.guardando' : 'admin.vendedor.bodega.guardar')}

@@ -10,6 +10,7 @@ import {
   FORM_BODEGA_INICIAL,
   TELEFONO_INVALIDO,
   TELEFONO_OBLIGATORIO,
+  camposFaltantesAltaBodega,
   claveErrorGuardarBodega,
   conSugerencias,
   erroresAltaBodega,
@@ -114,6 +115,21 @@ describe('erroresAltaBodega', () => {
       const textos = idioma.admin.vendedor.bodega as Record<string, string>
       expect(claves.filter((clave) => !textos[clave])).toEqual([])
     }
+  })
+})
+
+describe('camposFaltantesAltaBodega', () => {
+  it('nombra solo la dirección exacta cuando el resto está completo', () => {
+    const sinDireccion = { ...FORM_COMPLETO, ubicacion: { ...FORM_COMPLETO.ubicacion, direccionExacta: '' } }
+    expect(camposFaltantesAltaBodega(sinDireccion)).toEqual(['direccionExacta'])
+  })
+
+  it('enumera en orden de pantalla lo que falta, incluida la tarifa de envío propio', () => {
+    expect(camposFaltantesAltaBodega(FORM_BODEGA_INICIAL)).toEqual([
+      'nombre', 'telefono', 'provincia', 'canton', 'direccionExacta',
+    ])
+    const conEnvio = { ...FORM_COMPLETO, envioPropio: { activo: true, tarifa: '10,5' } }
+    expect(camposFaltantesAltaBodega(conEnvio)).toEqual(['envioPropio'])
   })
 })
 

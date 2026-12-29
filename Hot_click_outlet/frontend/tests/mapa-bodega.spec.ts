@@ -127,7 +127,8 @@ test.describe('Alta de bodega con mapa', () => {
     await page.getByRole('combobox', { name: /^Distrito/ }).selectOption('La Ribera')
     await tocarMapa(page, -40)
     await page.waitForTimeout(1500)
-    expect(consultas()).toBe(2)
+    // Dos direcciones inversas del pin y una búsqueda para centrar el distrito elegido.
+    expect(consultas()).toBe(3)
     await esperarDivision(page, 'Heredia', 'Belén', 'La Ribera')
   })
 

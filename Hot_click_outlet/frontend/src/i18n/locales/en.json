@@ -2208,7 +2208,9 @@
         "direccionParcial": "We filled in what we found from the point. Choose what is missing.",
         "direccionError": "The point is set, but we could not look up its address. Choose province, canton and district.",
         "direccionLimite": "The point is set, but there were too many lookups in a row. Choose province, canton and district.",
-        "direccionSinResultados": "The point is set, but we did not find its address. Choose province, canton and district."
+        "direccionSinResultados": "The point is set, but we did not find its address. Choose province, canton and district.",
+        "pinDivisionAviso": "The pin and the province, canton or district may not match. Tap the map or “Use my location” to update it.",
+        "faltanCampos": "Please complete: {{campos}}."
       },
       "planes": {
         "titulo": "Your Plan",

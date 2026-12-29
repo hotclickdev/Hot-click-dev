@@ -168,6 +168,23 @@ export function erroresAltaBodega(form: FormBodega): ErroresAltaBodega {
   return errores
 }
 
+export type CampoFaltanteAltaBodega =
+  | 'nombre'
+  | 'telefono'
+  | 'provincia'
+  | 'canton'
+  | 'direccionExacta'
+  | 'envioPropio'
+
+/** Campos que faltan para guardar, en el mismo orden en que aparecen en pantalla. */
+export function camposFaltantesAltaBodega(form: FormBodega): CampoFaltanteAltaBodega[] {
+  const errores = erroresAltaBodega(form)
+  const orden: readonly CampoFaltanteAltaBodega[] = [
+    'nombre', 'telefono', 'provincia', 'canton', 'direccionExacta', 'envioPropio',
+  ]
+  return orden.filter((campo) => Boolean(errores[campo]))
+}
+
 /** Cuerpo de `POST /api/bodegas`: nombre, ubicación de despacho y teléfono normalizado. */
 export function payloadCrearBodega(form: FormBodega): Record<string, string> {
   const encargado = form.encargado.trim()

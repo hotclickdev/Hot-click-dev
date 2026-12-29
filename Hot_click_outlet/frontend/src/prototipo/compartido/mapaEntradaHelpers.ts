@@ -49,6 +49,19 @@ export function urlBuscarEnGoogleMaps(consulta: string): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`
 }
 
+/** Consulta para centrar el mapa en el distrito, cantón o provincia elegidos. */
+export function consultaCentroDivision(direccion: {
+  provincia: string
+  canton: string
+  distrito?: string
+}): string | null {
+  const partes = [direccion.distrito, direccion.canton, direccion.provincia]
+    .map((parte) => (parte ?? '').trim())
+    .filter(Boolean)
+  if (!partes.length) return null
+  return `${partes.join(', ')}, Costa Rica`
+}
+
 export type ResultadoBusqueda = { nombre: string; latitud: number; longitud: number }
 
 const MAX_RESULTADOS = 5
