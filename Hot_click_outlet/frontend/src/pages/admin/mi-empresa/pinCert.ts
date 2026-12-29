@@ -19,7 +19,7 @@ export function validarFormatoPin(pin: string): string | null {
 export function puedeGestionarCertificado(
   userRole: string | null,
   rolEquipo: string | null,
-  impersonando = false,
+  impersonando: boolean,
 ): boolean {
   if (impersonando) return false
   if (userRole === 'ADMIN') return true

@@ -55,27 +55,28 @@ describe('CertificadoFirmaCard', () => {
 
 describe('quién ve la tarjeta del PIN', () => {
   it('PROPIETARIO, ADMIN de plataforma y dueño antiguo sin rolEquipo sí', () => {
-    expect(puedeGestionarCertificado('EMPRENDEDOR', 'PROPIETARIO')).toBe(true)
-    expect(puedeGestionarCertificado('ADMIN', null)).toBe(true)
-    expect(puedeGestionarCertificado('EMPRENDEDOR', null)).toBe(true)
+    expect(puedeGestionarCertificado('EMPRENDEDOR', 'PROPIETARIO', false)).toBe(true)
+    expect(puedeGestionarCertificado('ADMIN', null, false)).toBe(true)
+    expect(puedeGestionarCertificado('EMPRENDEDOR', null, false)).toBe(true)
   })
 
   it('EDITOR, LECTOR, ADMIN de equipo y CAJERO no (aunque userRole sea EMPRENDEDOR)', () => {
     for (const r of ['EDITOR', 'LECTOR', 'ADMIN', 'CAJERO']) {
-      expect(puedeGestionarCertificado('EMPRENDEDOR', r)).toBe(false)
+      expect(puedeGestionarCertificado('EMPRENDEDOR', r, false)).toBe(false)
     }
-    expect(puedeGestionarCertificado('CAJERO', null)).toBe(false)
+    expect(puedeGestionarCertificado('CAJERO', null, false)).toBe(false)
   })
 
   it('propietario sí; soporte impersonando y empleado no', () => {
     expect(puedeGestionarCertificado('EMPRENDEDOR', 'PROPIETARIO', false)).toBe(true)
     expect(puedeGestionarCertificado('ADMIN', null, true)).toBe(false)
     expect(puedeGestionarCertificado('EMPRENDEDOR', 'PROPIETARIO', true)).toBe(false)
+    expect(puedeGestionarCertificado('EMPRENDEDOR', null, true)).toBe(false)
     expect(puedeGestionarCertificado('EMPRENDEDOR', 'EMPLEADO', false)).toBe(false)
   })
 
   it('con rol EDITOR la tarjeta no muestra inputs', () => {
-    const canEdit = puedeGestionarCertificado('EMPRENDEDOR', 'EDITOR')
+    const canEdit = puedeGestionarCertificado('EMPRENDEDOR', 'EDITOR', false)
     const html = renderToStaticMarkup(createElement(CertificadoFirmaCard, { ...props, canEdit }))
     expect(html).not.toContain('<input')
     expect(html).not.toContain('type="password"')

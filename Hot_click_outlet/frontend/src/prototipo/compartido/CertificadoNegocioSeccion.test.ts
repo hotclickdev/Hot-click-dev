@@ -55,4 +55,11 @@ describe('Datos de tu negocio: certificado de firma', () => {
     expect(html).not.toContain('<button')
     expect(html).toContain('Solo el propietario del negocio puede cambiar el certificado y su PIN.')
   })
+
+  it('impersonando llega como EMPRENDEDOR con rolEquipo null y también queda solo lectura', () => {
+    const html = render('EMPRENDEDOR', null, true)
+    expect(html).toContain('Certificado de firma')
+    expect(html).not.toContain('<input')
+    expect(html).not.toContain('<button')
+  })
 })
