@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-DZtvSV2S.js";function t(){return e()}export{t};
