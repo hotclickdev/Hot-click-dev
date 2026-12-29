@@ -1,0 +1,1 @@
+import{ft as e}from"./arranque-Cpy1dqsk.js";var t={getContribuyente:t=>e.get(`/hacienda/contribuyente/${t}`)};export{t};

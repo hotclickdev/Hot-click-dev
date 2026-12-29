@@ -1,0 +1,1 @@
+import{cr as e}from"./arranque-Cpy1dqsk.js";function t(t){return e(Math.round(t??0))}export{t};
