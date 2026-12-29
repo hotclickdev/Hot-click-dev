@@ -10,6 +10,8 @@ import com.hotclick.service.stock.StockMovimientoSupport;
 import com.hotclick.utils.Constants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -39,6 +41,9 @@ public class ReembolsoStockService {
     private final ProductoRepository productoRepository;
     private final StockMovimientoSupport movimientoSupport;
     private final MovimientoStockRepository movimientoRepository;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     public ReembolsoStockService(ProductoRepository productoRepository, StockMovimientoSupport movimientoSupport) {
         this(productoRepository, movimientoSupport, null);
@@ -79,8 +84,14 @@ public class ReembolsoStockService {
             return false;
         }
         Map<Long, Integer> porDevolver = unidadesDescontadas(pedido);
+        if (!porDevolver.isEmpty()) soltarCopiasDeSesion(pedido);
         List<Producto> productos = porDevolver.isEmpty() ? List.of()
             : productoRepository.findAllByIdsAndEmpresaForUpdate(List.copyOf(porDevolver.keySet()), empresaId);
+        if (entityManager != null && !productos.isEmpty()) {
+            productos.forEach(p -> {
+                if (entityManager.contains(p)) entityManager.refresh(p);
+            });
+        }
         List<MovimientoStock> movimientos = new ArrayList<>();
         for (Producto producto : productos) {
             int cantidad = porDevolver.get(producto.getId());
@@ -102,6 +113,22 @@ public class ReembolsoStockService {
         }
         pedido.setStockRepuestoEn(LocalDateTime.now(Constants.ZONA_CR));
         return !movimientos.isEmpty();
+    }
+
+    /**
+     * Los ítems del pedido pueden traer un Producto ya cargado en la sesión con una {@code @Version} vieja (L1); el
+     * {@code FOR UPDATE} devolvería esa copia obsoleta y el flush fallaría con optimistic lock. Se sueltan esas copias
+     * (sin escribir: ningún producto está sucio aquí) para que el {@code FOR UPDATE} cargue la fila actual, siguiendo
+     * el patrón de {@code StockReservationService.soltarCopiasDeSesion}. Los ítems conservan una referencia desvinculada
+     * (solo se lee su id).
+     */
+    private void soltarCopiasDeSesion(Pedido pedido) {
+        if (entityManager == null) return;
+        if (pedido.getItems() == null) return;
+        for (PedidoItem item : pedido.getItems()) {
+            Producto ref = item.getProducto();
+            if (ref != null && entityManager.contains(ref)) entityManager.detach(ref);
+        }
     }
 
     /** Unidades que el pedido descontó de verdad, por producto y en orden de id (orden fijo de locks, P-05). */
