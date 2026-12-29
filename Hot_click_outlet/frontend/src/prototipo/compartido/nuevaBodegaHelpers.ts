@@ -5,8 +5,10 @@ import { PREFIJO_CR } from '@/utils/telefono'
 import {
   MENSAJE_UBICACION_INCOMPLETA,
   UBICACION_INICIAL,
+  erroresUbicacion,
   payloadUbicacion,
   ubicacionCompleta,
+  type ErroresUbicacion,
   type UbicacionDespacho,
 } from './ubicacionDespachoHelpers'
 import { ENVIO_PROPIO_INICIAL, errorTarifaEnvioPropio, payloadEnvioPropio, type EnvioPropioForm } from './envioPropioHelpers'
@@ -19,6 +21,8 @@ export const TELEFONO_OBLIGATORIO = 'El teléfono es obligatorio.'
 /** Mismo texto que `checkout.phoneInvalid` (es.json). */
 export const TELEFONO_INVALIDO = 'Ingresá un número válido (8 dígitos)'
 export const MENSAJE_NOMBRE_OBLIGATORIO = 'El nombre es obligatorio.'
+
+export const NOMBRE_BODEGA_SUGERIDO = 'Bodega principal'
 
 const CODIGO_CR = PREFIJO_CR.slice(1)
 const DIGITOS_CR = 8
@@ -67,6 +71,24 @@ export function validarTelefonoBodega(valor: string | null | undefined): string 
   return null
 }
 
+/** Teléfono del negocio (perfil) → valor que acepta PhoneField; vacío si no es un número válido. */
+export function telefonoSugeridoBodega(valor: string | null | undefined): string {
+  const original = (valor ?? '').trim()
+  const digitos = original.replace(/\D/g, '')
+  if (!digitos) return ''
+  let candidato: string
+  if (digitos.startsWith(CODIGO_CR) && digitos.length >= DIGITOS_CR + CODIGO_CR.length) {
+    candidato = `+${digitos}`
+  } else if (digitos.length === DIGITOS_CR) {
+    candidato = `${PREFIJO_CR}${digitos}`
+  } else if (original.startsWith('+') || digitos.length > DIGITOS_CR) {
+    candidato = `+${digitos}`
+  } else {
+    return ''
+  }
+  return validarTelefonoBodega(candidato) === null ? candidato : ''
+}
+
 function respuesta(err: unknown): { status?: number; data?: { error?: unknown } } | undefined {
   if (!err || typeof err !== 'object') return undefined
   return (err as { response?: { status?: number; data?: { error?: unknown } } }).response
@@ -108,6 +130,44 @@ export const FORM_BODEGA_INICIAL: FormBodega = {
   encargado: '',
   ubicacion: UBICACION_INICIAL,
   envioPropio: ENVIO_PROPIO_INICIAL,
+}
+
+/** Formulario del alta en una sola pantalla: nombre sugerido y teléfono del negocio si ya se conoce. */
+export function formBodegaInicial(
+  telefonoNegocio?: string | null,
+  nombreSugerido: string = NOMBRE_BODEGA_SUGERIDO,
+): FormBodega {
+  return {
+    nombre: nombreSugerido,
+    telefono: telefonoSugeridoBodega(telefonoNegocio),
+    encargado: '',
+    ubicacion: { ...UBICACION_INICIAL },
+    envioPropio: { ...ENVIO_PROPIO_INICIAL },
+  }
+}
+
+export type ErroresFormBodega = {
+  nombre?: string
+  telefono?: string
+  ubicacion: ErroresUbicacion
+  envioPropio?: string
+}
+
+/** Errores por campo del alta en una sola pantalla. */
+export function erroresFormularioBodega(form: FormBodega): ErroresFormBodega {
+  const errores: ErroresFormBodega = { ubicacion: erroresUbicacion(form.ubicacion) }
+  if (!form.nombre.trim()) errores.nombre = MENSAJE_NOMBRE_OBLIGATORIO
+  const telefono = validarTelefonoBodega(form.telefono)
+  if (telefono) errores.telefono = telefono
+  const envioPropio = errorTarifaEnvioPropio(form.envioPropio)
+  if (envioPropio) errores.envioPropio = envioPropio
+  return errores
+}
+
+export function formularioBodegaValido(form: FormBodega): boolean {
+  const errores = erroresFormularioBodega(form)
+  return !errores.nombre && !errores.telefono && !errores.envioPropio
+    && Object.keys(errores.ubicacion).length === 0
 }
 
 /** Primer error que bloquea el paso; null si se puede avanzar. */

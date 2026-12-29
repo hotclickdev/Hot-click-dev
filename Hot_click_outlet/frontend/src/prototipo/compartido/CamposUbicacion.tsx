@@ -4,66 +4,93 @@ import { Campo } from './ui'
 import CampoSelectAnimado from './motion/CampoSelectAnimado'
 import { conCanton, conProvincia, type ErroresUbicacion, type UbicacionDespacho } from './ubicacionDespachoHelpers'
 
+type Territorio = ReturnType<typeof useDivisionTerritorial>
+
 type Props = Readonly<{
   ubicacion: UbicacionDespacho
   onChange: (ubicacion: UbicacionDespacho) => void
   /** Errores por campo; se pasan solo después de un intento de avanzar. */
   errores?: ErroresUbicacion
+  /** División ya cargada por la página; si no viene, el componente pide la suya. */
+  territorio?: Territorio
+  /** `false` deja el retiro para la sección «Más opciones» del alta de bodega. */
+  mostrarRetiro?: boolean
 }>
 
 /**
  * Ubicación de despacho de una bodega: provincia, cantón y distrito del IGN, dirección exacta y retiro en sitio.
  */
-export default function CamposUbicacion({ ubicacion, onChange, errores = {} }: Props) {
+export default function CamposUbicacion(props: Props) {
+  if (props.territorio) return <CamposUbicacionVista {...props} territorio={props.territorio} />
+  return <CamposUbicacionConHook {...props} />
+}
+
+function CamposUbicacionConHook(props: Props) {
   const territorio = useDivisionTerritorial()
+  return <CamposUbicacionVista {...props} territorio={territorio} />
+}
+
+function CamposUbicacionVista({
+  ubicacion,
+  onChange,
+  errores = {},
+  territorio,
+  mostrarRetiro = true,
+}: Props & { territorio: Territorio }) {
+  const { t } = useTranslation()
   const distritos = territorio.distritosDe(ubicacion.provincia, ubicacion.canton)
+  const opcionesDistrito = ubicacion.distrito && !distritos.includes(ubicacion.distrito)
+    ? [ubicacion.distrito, ...distritos]
+    : distritos
   return (
     <>
       {territorio.error && (
         <p className="mb-3 text-xs text-hc-muted" role="status">
-          No se pudo cargar la división del IGN. Los distritos no están disponibles.
+          {t('admin.vendedor.bodega.divisionNoDisponible')}
         </p>
       )}
       <CampoSelectAnimado
-        etiqueta="Provincia"
+        etiqueta={t('admin.vendedor.bodega.campoProvincia')}
         valor={ubicacion.provincia}
         opciones={territorio.provincias}
         onChange={(provincia) => onChange(conProvincia(ubicacion, provincia))}
         errorMensaje={errores.provincia}
       />
       <CampoSelectAnimado
-        etiqueta="Cantón"
+        etiqueta={t('admin.vendedor.bodega.campoCanton')}
         valor={ubicacion.canton}
         opciones={territorio.cantonesDe(ubicacion.provincia)}
         onChange={(canton) => onChange(conCanton(ubicacion, canton))}
-        placeholder={ubicacion.provincia ? 'Elegí una opción' : 'Primero elegí la provincia'}
+        placeholder={ubicacion.provincia ? t('admin.vendedor.bodega.elegirOpcion') : t('admin.vendedor.bodega.primeroProvincia')}
         deshabilitado={!ubicacion.provincia}
         errorMensaje={errores.canton}
       />
       <CampoSelectAnimado
-        etiqueta="Distrito"
+        etiqueta={t('admin.vendedor.bodega.campoDistrito')}
         valor={ubicacion.distrito ?? ''}
-        opciones={distritos}
+        opciones={opcionesDistrito}
         onChange={(distrito) => onChange({ ...ubicacion, distrito })}
-        placeholder={ubicacion.canton ? 'Elegí una opción' : 'Primero elegí el cantón'}
-        deshabilitado={!ubicacion.canton || distritos.length === 0}
+        placeholder={ubicacion.canton ? t('admin.vendedor.bodega.elegirOpcion') : t('admin.vendedor.bodega.primeroCanton')}
+        deshabilitado={!ubicacion.canton || opcionesDistrito.length === 0}
       />
       <Campo
-        etiqueta="Dirección exacta"
+        etiqueta={t('admin.vendedor.bodega.campoDireccionExacta')}
         value={ubicacion.direccionExacta}
         onChange={(direccionExacta) => onChange({ ...ubicacion, direccionExacta })}
-        placeholder="Ej: 200 m norte de la iglesia, casa esquinera"
+        placeholder={t('admin.vendedor.bodega.direccionPlaceholder')}
         errorMensaje={errores.direccionExacta}
       />
-      <InterruptorRetiro
-        activo={ubicacion.permiteRetiroCliente}
-        onCambiar={(permiteRetiroCliente) => onChange({ ...ubicacion, permiteRetiroCliente })}
-      />
+      {mostrarRetiro ? (
+        <InterruptorRetiro
+          activo={ubicacion.permiteRetiroCliente}
+          onCambiar={(permiteRetiroCliente) => onChange({ ...ubicacion, permiteRetiroCliente })}
+        />
+      ) : null}
     </>
   )
 }
 
-function InterruptorRetiro({ activo, onCambiar }: { activo: boolean; onCambiar: (activo: boolean) => void }) {
+export function InterruptorRetiro({ activo, onCambiar }: { activo: boolean; onCambiar: (activo: boolean) => void }) {
   const { t } = useTranslation()
   return (
     <div className="rounded-xl border border-hc-border bg-hc-surface p-4">

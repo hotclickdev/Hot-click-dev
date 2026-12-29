@@ -31,6 +31,7 @@ export function useDivisionTerritorial() {
   return {
     listo,
     error,
+    catalogo,
     provincias: listo ? catalogo.map((provincia) => provincia.nombre) : [...PROVINCIAS_CR],
     cantonesDe(provincia: string): string[] {
       if (!listo) return [...cantonesDe(provincia)]

@@ -24,10 +24,15 @@ export const UBICACION_INICIAL: UbicacionDespacho = {
   permiteRetiroCliente: false,
 }
 
-const MENSAJES_UBICACION: Record<CampoUbicacionObligatorio, string> = {
+export type TextosErroresUbicacion = Record<CampoUbicacionObligatorio, string> & {
+  direccionLarga: (maximo: number) => string
+}
+
+const MENSAJES_UBICACION: TextosErroresUbicacion = {
   provincia: 'Elegí la provincia.',
   canton: 'Elegí el cantón.',
   direccionExacta: 'Escribí la dirección exacta.',
+  direccionLarga: (maximo) => `La dirección no puede superar ${maximo} caracteres.`,
 }
 
 export const MENSAJE_UBICACION_INCOMPLETA =
@@ -35,8 +40,6 @@ export const MENSAJE_UBICACION_INCOMPLETA =
 
 /** Mismo tope que el backend (`BodegaDespachoInicialService.MAX_DIRECCION_EXACTA`). */
 export const MAX_DIRECCION_EXACTA = 255
-
-const MENSAJE_DIRECCION_LARGA = `La dirección no puede superar ${MAX_DIRECCION_EXACTA} caracteres.`
 
 function pertenece(provincia: string, canton: string): boolean {
   const clave = sinTildes(canton)
@@ -51,18 +54,21 @@ function cantonValido(ubicacion: UbicacionDespacho): boolean {
   return !PROVINCIAS_CR.some((provincia) => pertenece(provincia, canton))
 }
 
-function errorDireccion(direccionExacta: string): string | undefined {
+function errorDireccion(direccionExacta: string, textos: TextosErroresUbicacion): string | undefined {
   const direccion = direccionExacta.trim()
-  if (!direccion) return MENSAJES_UBICACION.direccionExacta
-  if (direccion.length > MAX_DIRECCION_EXACTA) return MENSAJE_DIRECCION_LARGA
+  if (!direccion) return textos.direccionExacta
+  if (direccion.length > MAX_DIRECCION_EXACTA) return textos.direccionLarga(MAX_DIRECCION_EXACTA)
   return undefined
 }
 
-export function erroresUbicacion(ubicacion: UbicacionDespacho): ErroresUbicacion {
+export function erroresUbicacion(
+  ubicacion: UbicacionDespacho,
+  textos: TextosErroresUbicacion = MENSAJES_UBICACION,
+): ErroresUbicacion {
   const errores: ErroresUbicacion = {}
-  if (!ubicacion.provincia.trim()) errores.provincia = MENSAJES_UBICACION.provincia
-  if (!cantonValido(ubicacion)) errores.canton = MENSAJES_UBICACION.canton
-  const direccion = errorDireccion(ubicacion.direccionExacta)
+  if (!ubicacion.provincia.trim()) errores.provincia = textos.provincia
+  if (!cantonValido(ubicacion)) errores.canton = textos.canton
+  const direccion = errorDireccion(ubicacion.direccionExacta, textos)
   if (direccion) errores.direccionExacta = direccion
   return errores
 }
@@ -71,15 +77,16 @@ export function ubicacionCompleta(ubicacion: UbicacionDespacho): boolean {
   return Object.keys(erroresUbicacion(ubicacion)).length === 0
 }
 
-/** Cambia la provincia y limpia el cantón si no pertenece a la nueva. El distrito se limpia con el cantón. */
+/** Cambia la provincia: limpia el cantón si no pertenece a la nueva y siempre limpia el distrito. */
 export function conProvincia(ubicacion: UbicacionDespacho, provincia: string): UbicacionDespacho {
+  if (provincia === ubicacion.provincia) return ubicacion
   const canton = pertenece(provincia, ubicacion.canton) ? ubicacion.canton : ''
-  const distrito = canton === ubicacion.canton ? ubicacion.distrito : ''
-  return { ...ubicacion, provincia, canton, distrito }
+  return { ...ubicacion, provincia, canton, distrito: '' }
 }
 
-/** Cambia el cantón y limpia el distrito, que depende del cantón. */
+/** Cambia el cantón: limpia el distrito, que depende del cantón. */
 export function conCanton(ubicacion: UbicacionDespacho, canton: string): UbicacionDespacho {
+  if (canton === ubicacion.canton) return ubicacion
   return { ...ubicacion, canton, distrito: '' }
 }
 

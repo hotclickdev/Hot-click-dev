@@ -1,11 +1,17 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  ESPERA_NOMINATIM_MS,
   buscarLugar,
+  invertirUbicacion,
+  parsearDireccionNominatim,
   parsearResultadosNominatim,
   puntoDesdeCoordenadas,
   puntoDesdeTexto,
+  reiniciarPoliticaNominatim,
+  reservarConsultaNominatim,
   urlBuscarEnGoogleMaps,
   urlNominatim,
+  urlNominatimInverso,
 } from './mapaEntradaHelpers'
 
 describe('puntoDesdeCoordenadas', () => {
@@ -103,6 +109,129 @@ describe('buscarLugar (con respuesta simulada)', () => {
     expect(await buscarLugar('xyzxyz', roto as unknown as typeof fetch)).toEqual({ error: 'buscarError' })
     const caida = vi.fn().mockRejectedValue(new TypeError('net'))
     expect(await buscarLugar('xyzxyz', caida as unknown as typeof fetch)).toEqual({ error: 'buscarError' })
+  })
+})
+
+const CATALOGO = [
+  {
+    nombre: 'Heredia',
+    cantones: [{ nombre: 'Belén', distritos: ['San Antonio', 'La Ribera'] }],
+  },
+  {
+    nombre: 'San José',
+    cantones: [{ nombre: 'Escazú', distritos: ['San Rafael'] }],
+  },
+]
+
+describe('dirección inversa de Nominatim', () => {
+  beforeEach(() => { reiniciarPoliticaNominatim() })
+
+  it('arma la URL de reverse con latitud, longitud y dirección detallada en español', () => {
+    const u = new URL(urlNominatimInverso(9.9341, -84.0795))
+    expect(u.origin).toBe('https://nominatim.openstreetmap.org')
+    expect(u.pathname).toBe('/reverse')
+    expect(u.searchParams.get('lat')).toBe('9.9341')
+    expect(u.searchParams.get('lon')).toBe('-84.0795')
+    expect(u.searchParams.get('format')).toBe('jsonv2')
+    expect(u.searchParams.get('addressdetails')).toBe('1')
+    expect(u.searchParams.get('accept-language')).toBe('es')
+  })
+
+  it('traduce provincia, cantón y distrito del IGN aunque vengan con prefijo', () => {
+    const json = {
+      display_name: 'San Antonio, Cantón de Belén, Provincia de Heredia, Costa Rica',
+      address: {
+        country_code: 'cr',
+        state: 'Provincia de Heredia',
+        county: 'Cantón de Belén',
+        city_district: 'Distrito San Antonio',
+      },
+    }
+    expect(parsearDireccionNominatim(json, CATALOGO)).toEqual({
+      provincia: 'Heredia',
+      canton: 'Belén',
+      distrito: 'San Antonio',
+    })
+  })
+
+  it('sin catálogo del IGN conserva provincia y cantón locales y no bloquea por el distrito', () => {
+    const json = {
+      address: { country_code: 'cr', state: 'Heredia', county: 'Belén', suburb: 'San Antonio' },
+    }
+    expect(parsearDireccionNominatim(json)).toEqual({
+      provincia: 'Heredia',
+      canton: 'Belén',
+      distrito: 'San Antonio',
+    })
+    expect(parsearDireccionNominatim({
+      address: { country_code: 'cr', state: 'Heredia', county: 'Belén' },
+    })).toEqual({ provincia: 'Heredia', canton: 'Belén', distrito: '' })
+  })
+
+
+  it('descarta respuestas fuera de Costa Rica o sin dirección reconocible', () => {
+    expect(parsearDireccionNominatim({
+      address: { country_code: 'es', state: 'Madrid' },
+    }, CATALOGO)).toBeNull()
+    expect(parsearDireccionNominatim({ address: { country_code: 'cr', state: 'Atlantis' } }, CATALOGO)).toBeNull()
+    expect(parsearDireccionNominatim(null, CATALOGO)).toBeNull()
+  })
+
+  it('sin catálogo usa el nombre visible para provincia, cantón y distrito', () => {
+    const json = {
+      display_name: 'Calle 1, San Antonio, Cantón de Belén, Provincia de Heredia, Costa Rica',
+      address: { country_code: 'cr', state: 'Heredia', county: 'Belén' },
+    }
+    expect(parsearDireccionNominatim(json)).toEqual({
+      provincia: 'Heredia',
+      canton: 'Belén',
+      distrito: 'San Antonio',
+    })
+    expect(parsearDireccionNominatim({
+      display_name: 'San Rafael, Escazú, San José, Costa Rica',
+      address: { country_code: 'cr', state: 'San José', county: 'Escazú' },
+    })).toEqual({
+      provincia: 'San José',
+      canton: 'Escazú',
+      distrito: 'San Rafael',
+    })
+  })
+
+  it('no inventa un distrito si no reconoce el cantón', () => {
+    expect(parsearDireccionNominatim({
+      address: { country_code: 'cr', state: 'Heredia', county: 'Cantón Desconocido', suburb: 'San Antonio' },
+    })).toEqual({ provincia: 'Heredia', canton: '', distrito: '' })
+  })
+
+  it('invertirUbicacion devuelve la dirección o un error claro', async () => {
+    const ok = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        address: { country_code: 'cr', state: 'Heredia', county: 'Belén', city_district: 'San Antonio' },
+      }),
+    })
+    expect(await invertirUbicacion(9.93, -84.08, ok as unknown as typeof fetch, undefined, CATALOGO))
+      .toEqual({ direccion: { provincia: 'Heredia', canton: 'Belén', distrito: 'San Antonio' } })
+    expect(ok).toHaveBeenCalledWith(urlNominatimInverso(9.93, -84.08), expect.objectContaining({
+      headers: { Accept: 'application/json' },
+    }))
+
+    expect(await invertirUbicacion(40.4, -3.7, ok as unknown as typeof fetch)).toEqual({ error: 'geoFueraCR' })
+    const limite = vi.fn().mockResolvedValue({ ok: false, status: 429 })
+    expect(await invertirUbicacion(9.93, -84.08, limite as unknown as typeof fetch)).toEqual({ error: 'reversoLimite' })
+    const caida = vi.fn().mockRejectedValue(new TypeError('net'))
+    expect(await invertirUbicacion(9.93, -84.08, caida as unknown as typeof fetch)).toEqual({ error: 'reversoError' })
+    const vacio = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({}) })
+    expect(await invertirUbicacion(9.93, -84.08, vacio as unknown as typeof fetch))
+      .toEqual({ error: 'reversoSinResultados' })
+  })
+
+  it('la política de Nominatim comparte el turno entre búsqueda y dirección inversa (1 por segundo)', () => {
+    expect(reservarConsultaNominatim(10_000)).toBe(true)
+    expect(reservarConsultaNominatim(10_500)).toBe(false)
+    expect(reservarConsultaNominatim(10_000 + ESPERA_NOMINATIM_MS)).toBe(true)
+    expect(reservarConsultaNominatim(10_000 + ESPERA_NOMINATIM_MS + 1)).toBe(false)
   })
 })
 

@@ -43,6 +43,19 @@ describe('MapaBodega (formulario de ubicación de la bodega)', () => {
     expect(html).toContain('maps.app.goo.gl')
   })
 
+  it('con mostrarControles=false deja solo el mapa (el alta pone sus propios controles)', () => {
+    const html = renderToStaticMarkup(createElement(MapaBodega, {
+      latitud: null,
+      longitud: null,
+      onCambio: vi.fn(),
+      mostrarControles: false,
+    }))
+    expect(html).toContain('data-testid="mapa-bodega"')
+    expect(html).not.toContain('Usar mi ubicación')
+    expect(html).not.toContain('Buscar dirección o lugar en Costa Rica')
+    expect(html).not.toContain('Pegá el enlace de Google Maps')
+  })
+
   it('los tres idiomas tienen las mismas claves de ubicación y sin claves de latitud/longitud', () => {
     const claves = (o: unknown) => Object.keys((o as { admin: { vendedor: { bodega: object } } }).admin.vendedor.bodega).filter((k) => /^geo|^mapa|usarUbicacion/.test(k)).sort()
     expect(claves(en)).toEqual(claves(es))
@@ -51,5 +64,15 @@ describe('MapaBodega (formulario de ubicación de la bodega)', () => {
     const bodega = (es as unknown as { admin: { vendedor: { bodega: Record<string, string> } } }).admin.vendedor.bodega
     expect(bodega.latitud).toBeUndefined()
     expect(bodega.longitud).toBeUndefined()
+  })
+
+  it('la pantalla única de bodega tiene las mismas claves en es, en y pt', () => {
+    const claves = (o: unknown) => Object.keys((o as { admin: { vendedor: { bodega: object } } }).admin.vendedor.bodega).sort()
+    expect(claves(en)).toEqual(claves(es))
+    expect(claves(pt)).toEqual(claves(es))
+    const bodega = (es as unknown as { admin: { vendedor: { bodega: Record<string, string> } } }).admin.vendedor.bodega
+    expect(bodega.nombreSugerido).toBe('Bodega principal')
+    expect(bodega.masOpciones).toBe('Más opciones')
+    expect(bodega.guardarBodega).toBe('Guardar bodega')
   })
 })

@@ -6,11 +6,16 @@ import {
   ERROR_LIMITE_BODEGAS,
   FORM_BODEGA_INICIAL,
   MENSAJE_NOMBRE_OBLIGATORIO,
+  NOMBRE_BODEGA_SUGERIDO,
   TELEFONO_INVALIDO,
   TELEFONO_OBLIGATORIO,
+  erroresFormularioBodega,
+  formBodegaInicial,
+  formularioBodegaValido,
   mensajeErrorGuardarBodega,
   normalizarTelefonoBodega,
   payloadCrearBodega,
+  telefonoSugeridoBodega,
   validarPasoBodega,
   validarTelefonoBodega,
   type FormBodega,
@@ -96,6 +101,49 @@ describe('validarPasoBodega', () => {
   it('deja avanzar con los datos completos y el encargado es opcional', () => {
     expect(validarPasoBodega('ubicacion', FORM_COMPLETO)).toBeNull()
     expect(validarPasoBodega('encargado', FORM_COMPLETO)).toBeNull()
+  })
+})
+
+describe('alta en una pantalla: valores sugeridos y errores por campo', () => {
+  it('sugiere «Bodega principal» y normaliza el teléfono del negocio', () => {
+    const form = formBodegaInicial('8888-8888')
+    expect(form.nombre).toBe(NOMBRE_BODEGA_SUGERIDO)
+    expect(form.nombre).toBe('Bodega principal')
+    expect(form.telefono).toBe('+50688888888')
+    expect(formBodegaInicial('+506 8888-8888').telefono).toBe('+50688888888')
+    expect(formBodegaInicial('').telefono).toBe('')
+    expect(formBodegaInicial(undefined, 'Main warehouse').nombre).toBe('Main warehouse')
+  })
+
+  it('telefonoSugeridoBodega acepta formatos locales e internacionales y descarta lo inválido', () => {
+    expect(telefonoSugeridoBodega('8888-8888')).toBe('+50688888888')
+    expect(telefonoSugeridoBodega('50688888888')).toBe('+50688888888')
+    expect(telefonoSugeridoBodega('+1 202 555 0123')).toBe('+12025550123')
+    expect(telefonoSugeridoBodega('123')).toBe('')
+    expect(telefonoSugeridoBodega('no es un teléfono')).toBe('')
+    expect(telefonoSugeridoBodega(null)).toBe('')
+  })
+
+  it('marca cada campo con su error y no deja guardar con datos incompletos', () => {
+    const errores = erroresFormularioBodega(FORM_BODEGA_INICIAL)
+    expect(errores.nombre).toBe(MENSAJE_NOMBRE_OBLIGATORIO)
+    expect(errores.telefono).toBe(TELEFONO_OBLIGATORIO)
+    expect(errores.ubicacion).toMatchObject({
+      provincia: 'Elegí la provincia.',
+      canton: 'Elegí el cantón.',
+      direccionExacta: 'Escribí la dirección exacta.',
+    })
+    expect(formularioBodegaValido(FORM_BODEGA_INICIAL)).toBe(false)
+    expect(formularioBodegaValido(FORM_COMPLETO)).toBe(true)
+  })
+
+  it('incluye el error de la tarifa de envío propio en la sección plegable', () => {
+    const conEnvio: FormBodega = {
+      ...FORM_COMPLETO,
+      envioPropio: { activo: true, tarifa: '10.5' },
+    }
+    expect(erroresFormularioBodega(conEnvio).envioPropio).toContain('monto entero')
+    expect(formularioBodegaValido(conEnvio)).toBe(false)
   })
 })
 
