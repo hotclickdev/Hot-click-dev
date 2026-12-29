@@ -1,4 +1,4 @@
-import { createElement } from 'react'
+import { createElement, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -56,14 +56,28 @@ import EquipoInvitar from './EquipoInvitar'
 import { EditorRol } from './EquipoPage'
 import { equipoService } from '@/services/equipoService'
 
-describe('EquipoInvitar', () => {
-  beforeEach(() => {
-    control.estados.length = 0
-    control.cursor = 0
-    control.finalizar = null
-    vi.mocked(equipoService.invitar).mockReset()
-  })
+function encontrarSelect(nodo: unknown): ReactElement | null {
+  if (!nodo || typeof nodo !== 'object') return null
+  if (Array.isArray(nodo)) {
+    for (const hijo of nodo) {
+      const encontrado = encontrarSelect(hijo)
+      if (encontrado) return encontrado
+    }
+    return null
+  }
+  const elemento = nodo as { type?: unknown; props?: { children?: unknown } }
+  if (elemento.type === 'select') return nodo as ReactElement
+  return encontrarSelect(elemento.props?.children)
+}
 
+beforeEach(() => {
+  control.estados.length = 0
+  control.cursor = 0
+  control.finalizar = null
+  vi.mocked(equipoService.invitar).mockReset()
+})
+
+describe('EquipoInvitar', () => {
   it('muestra el error inline con role="alert" cuando falla la invitación', async () => {
     const props = { onCerrar: () => {}, onInvitado: () => {} }
     const inicial = renderToStaticMarkup(createElement(EquipoInvitar, props))
@@ -91,5 +105,23 @@ describe('EditorRol', () => {
       onRolCambiado: () => {},
     }))
     expect(html).toContain('Vende en la caja, atiende pedidos y maneja productos y stock')
+  })
+
+  it('actualiza la descripción al cambiar el rol en el selector', () => {
+    const props = {
+      miembro: { id: 2, nombre: 'Eva', rolEnEmpresa: 'EDITOR' },
+      nombre: 'Eva',
+      onCerrar: () => {},
+      onRolCambiado: () => {},
+    }
+    const select = encontrarSelect(EditorRol(props))
+    expect(select).not.toBeNull()
+    ;(select!.props as { onChange: (e: { target: { value: string } }) => void }).onChange({
+      target: { value: 'CAJERO' },
+    })
+    control.cursor = 0
+    const html = renderToStaticMarkup(createElement(EditorRol, props))
+    expect(html).toContain('Solo cobra en la caja (POS)')
+    expect(html).not.toContain('Vende en la caja, atiende pedidos y maneja productos y stock')
   })
 })
