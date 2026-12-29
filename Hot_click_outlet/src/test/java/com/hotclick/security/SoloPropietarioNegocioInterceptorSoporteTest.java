@@ -63,6 +63,33 @@ class SoloPropietarioNegocioInterceptorSoporteTest {
     }
 
     @Test
+    @DisplayName("HEAD /api/sucursales impersonado pasa; PUT y DELETE → 403")
+    void headPasaYEscriturasDenegadas() throws Exception {
+        soporte(false);
+        boolean[] pasa = new boolean[1];
+        MockHttpServletResponse res = llamar("HEAD", "/api/sucursales", pasa);
+        assertThat(pasa[0]).isTrue();
+        assertThat(res.getStatus()).isEqualTo(200);
+        for (String metodo : new String[] {"PUT", "DELETE"}) {
+            res = llamar(metodo, "/api/sucursales", pasa);
+            assertThat(pasa[0]).isFalse();
+            assertThat(res.getStatus()).isEqualTo(403);
+        }
+    }
+
+    @Test
+    @DisplayName("Subruta /api/sucursales/1 y traversal no cuentan como lectura → 403")
+    void subrutaYTraversalDenegados() throws Exception {
+        soporte(false);
+        for (String ruta : new String[] {"/api/sucursales/1", "/api/sucursales/../admin/dashboard"}) {
+            boolean[] pasa = new boolean[1];
+            MockHttpServletResponse res = llamar("GET", ruta, pasa);
+            assertThat(pasa[0]).isFalse();
+            assertThat(res.getStatus()).isEqualTo(403);
+        }
+    }
+
+    @Test
     @DisplayName("GET /api/sucursales como EDITOR/LECTOR → 403")
     void getSucursalesNoPropietarioDenegado() throws Exception {
         when(scope.isAdminIT()).thenReturn(false);
