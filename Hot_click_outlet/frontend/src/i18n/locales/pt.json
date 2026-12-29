@@ -4386,7 +4386,12 @@
       "pagoDesc": "Quando terminar, peça a conta: você paga no caixa com SINPE Móvil, cartão ou dinheiro onde o negócio aceitar.",
       "agregarMas": "Adicionar algo mais"
     },
-    "avisoSinConexion": "Sem internet. Não cobre até a conexão voltar"
+    "avisoSinConexion": "Sem internet. Não cobre até a conexão voltar",
+    "kardex": {
+      "cargando": "Carregando…",
+      "errorCargar": "Não foi possível carregar o histórico",
+      "reintentar": "Tentar de novo"
+    }
   },
   "hero": {
     "phaseChat": "Assistente",
