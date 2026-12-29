@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -46,6 +47,7 @@ class StockNotificationControllerTest {
     @BeforeEach
     void setUp() {
         productoRepository = mock(ProductoRepository.class);
+        when(productoRepository.esPublicable(anyLong())).thenReturn(true);
         registry = new StockSseRegistry();
         controller = new StockNotificationController(productoRepository, registry);
     }
