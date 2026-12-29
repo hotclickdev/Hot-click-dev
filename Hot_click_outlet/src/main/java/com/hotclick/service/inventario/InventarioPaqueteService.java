@@ -358,13 +358,13 @@ public class InventarioPaqueteService {
 
     private void materializarLinea(PaqueteLinea linea, Empresa empresa, String correoAdmin, String codigoPkg) {
         if (StringUtils.hasText(linea.getBarcode())) {
-            Optional<Producto> activo = productoRepo.findByEmpresaIdAndBarcode(
+            Optional<Producto> activo = productoRepo.findByEmpresaIdAndBarcodeForUpdate(
                     empresa.getId(), linea.getBarcode());
             if (activo.isPresent()) {
                 reusarProducto(linea, activo.get(), correoAdmin, codigoPkg);
                 return;
             }
-            Optional<Producto> inactivo = productoRepo.findAnyByEmpresaIdAndBarcode(
+            Optional<Producto> inactivo = productoRepo.findAnyByEmpresaIdAndBarcodeForUpdate(
                     empresa.getId(), linea.getBarcode());
             if (inactivo.isPresent()) {
                 Producto producto = inactivo.get();
