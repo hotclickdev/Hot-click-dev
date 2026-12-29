@@ -140,7 +140,8 @@ export default function MapaBodega({ latitud, longitud, onCambio, guardado = fal
   useEffect(() => {
     const m = mapa.current
     if (!m || !centro) return
-    m.setView([centro[0], centro[1]], ZOOM_REGION)
+    // Sin animación: Leaflet descarta un `setView` que llega durante otro zoom animado (el del pin se perdería).
+    m.setView([centro[0], centro[1]], ZOOM_REGION, { animate: false })
   }, [centro])
 
   // Sincroniza el pin con las coordenadas del formulario.

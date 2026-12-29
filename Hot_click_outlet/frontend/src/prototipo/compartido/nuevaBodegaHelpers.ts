@@ -168,6 +168,17 @@ export function erroresAltaBodega(form: FormBodega): ErroresAltaBodega {
   return errores
 }
 
+/** `true` si el cambio solo llena niveles vacíos: completa lo que faltaba, no reemplaza la zona del pin. */
+export function soloCompletaDivision(
+  anterior: { provincia: string; canton: string; distrito?: string },
+  nueva: { provincia: string; canton: string; distrito?: string },
+): boolean {
+  return (['provincia', 'canton', 'distrito'] as const).every((nivel) => {
+    const antes = anterior[nivel] ?? ''
+    return antes === '' || antes === (nueva[nivel] ?? '')
+  })
+}
+
 export type CampoFaltanteAltaBodega =
   | 'nombre'
   | 'telefono'

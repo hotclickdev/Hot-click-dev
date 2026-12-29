@@ -2209,7 +2209,7 @@
         "direccionError": "O ponto ficou marcado, mas não conseguimos descobrir o endereço. Escolha província, cantão e distrito.",
         "direccionLimite": "O ponto ficou marcado, mas houve muitas consultas seguidas. Escolha província, cantão e distrito.",
         "direccionSinResultados": "O ponto ficou marcado, mas não encontramos o endereço. Escolha província, cantão e distrito.",
-        "pinDivisionAviso": "O pino e a província, cantão ou distrito podem não coincidir. Toque no mapa ou em “Usar minha localização” para atualizá-lo.",
+        "pinDivisionAviso": "Confira se o pino e a província, cantão e distrito são da mesma região.",
         "faltanCampos": "Falta preencher: {{campos}}."
       },
       "planes": {

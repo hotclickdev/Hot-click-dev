@@ -124,12 +124,51 @@ test.describe('Alta de bodega con mapa', () => {
     await tocarMapa(page, 40)
     await esperarDivision(page, 'Heredia', 'Belén', 'San Antonio')
 
+    const centrado = page.waitForRequest((r) => r.url().includes('/search'))
     await page.getByRole('combobox', { name: /^Distrito/ }).selectOption('La Ribera')
+    await centrado
     await tocarMapa(page, -40)
     await page.waitForTimeout(1500)
     // Dos direcciones inversas del pin y una búsqueda para centrar el distrito elegido.
     expect(consultas()).toBe(3)
     await esperarDivision(page, 'Heredia', 'Belén', 'La Ribera')
+  })
+
+  test('completar lo que faltó no aleja el mapa ni avisa; cambiar la zona sí avisa', async ({ page }) => {
+    await permitirUbicacion(page)
+    const { consultas } = await abrirAlta(page, { direcciones: [{ state: 'Provincia San José', county: 'Cantón Escazú' }] })
+    await usarUbicacion(page).click()
+    await expect(page.getByRole('combobox', { name: /^Cantón/ })).toHaveValue('Escazú')
+    await page.getByRole('combobox', { name: /^Distrito/ }).selectOption('San Rafael')
+    await page.waitForTimeout(1500)
+    expect(consultas()).toBe(1)
+    await expect(page.getByText(/sean de la misma zona/)).toHaveCount(0)
+
+    await page.getByRole('combobox', { name: /^Distrito/ }).selectOption('San Antonio')
+    await expect(page.getByRole('alert').filter({ hasText: 'sean de la misma zona' })).toBeVisible()
+  })
+
+  test('una búsqueda de zona que responde tarde no saca el mapa de encima del pin', async ({ page }) => {
+    await permitirUbicacion(page)
+    await abrirAlta(page)
+    let respondidas = 0
+    await page.route('https://nominatim.openstreetmap.org/search**', async (route) => {
+      await new Promise((resolver) => setTimeout(resolver, 3000))
+      respondidas += 1
+      // El pedido ya puede estar cancelado por la pantalla.
+      await json(route, [{ display_name: 'Lejos', lat: '10.6', lon: '-85.4' }]).catch(() => {})
+    })
+    const pedida = page.waitForRequest((r) => r.url().includes('/search'))
+    await page.getByRole('combobox', { name: /^Provincia/ }).selectOption('Heredia')
+    await page.getByRole('combobox', { name: /^Cantón/ }).selectOption('Belén')
+    await pedida
+    await usarUbicacion(page).click()
+    await expect(page.locator('.leaflet-marker-icon')).toBeVisible()
+    await expect.poll(() => respondidas).toBeGreaterThan(0)
+    await page.waitForTimeout(800)
+    const mapa = (await page.getByTestId('mapa-bodega').boundingBox())!
+    const pin = (await page.locator('.leaflet-marker-icon').boundingBox())!
+    expect(Math.abs(pin.x + pin.width / 2 - (mapa.x + mapa.width / 2))).toBeLessThan(mapa.width / 4)
   })
 
   test('muestra la atribución de OSM y no se desborda en el celular', async ({ page }) => {

@@ -13,7 +13,7 @@ import { centroProvincia } from './mapaBodegaHelpers'
 import { buscarLugar, consultaCentroDivision, esperarTurnoNominatim } from './mapaEntradaHelpers'
 import {
   FORM_BODEGA_INICIAL, camposFaltantesAltaBodega, claveErrorGuardarBodega, conSugerencias, erroresAltaBodega,
-  mensajeErrorGuardarBodega,
+  mensajeErrorGuardarBodega, soloCompletaDivision,
   type CampoFaltanteAltaBodega, type ErroresAltaBodega, type FormBodega,
 } from './nuevaBodegaHelpers'
 import { cargarSugerenciasBodega } from './sugerenciasBodega'
@@ -104,10 +104,16 @@ export function NuevaBodegaPage({
     return (valor: string) => setForm((prev) => ({ ...prev, [campo]: valor }))
   }
 
-  async function centrarEnDivision(ubicacion: UbicacionDespacho) {
+  /** Descarta la búsqueda de zona pendiente: una respuesta tardía no debe sacar el mapa de encima del pin. */
+  function cancelarCentrado() {
     abortarCentro.current?.abort()
     abortarCentro.current = null
-    const token = ++operacionCentro.current
+    operacionCentro.current += 1
+  }
+
+  async function centrarEnDivision(ubicacion: UbicacionDespacho) {
+    cancelarCentrado()
+    const token = operacionCentro.current
     const provincial = centroProvincia(ubicacion.provincia)
     if (provincial) setCentroMapa([provincial[0], provincial[1]])
     if (!ubicacion.canton.trim()) return
@@ -129,13 +135,18 @@ export function NuevaBodegaPage({
     if (!mismaDivision(ubicacion, form.ubicacion)) {
       divisionManual.current = true
       direccion.cancelar()
-      setAvisoPinDivision(ubicacion.latitud != null && ubicacion.longitud != null)
-      void centrarEnDivision(ubicacion)
+      const hayPin = ubicacion.latitud != null && ubicacion.longitud != null
+      // Completar lo que la dirección del punto no trajo no es cambiar de zona: el mapa se queda en el pin.
+      if (!hayPin || !soloCompletaDivision(form.ubicacion, ubicacion)) {
+        setAvisoPinDivision(hayPin)
+        void centrarEnDivision(ubicacion)
+      }
     }
     setForm((prev) => ({ ...prev, ubicacion }))
   }
 
   function fijarPunto(latitud: number, longitud: number, origen: OrigenPunto) {
+    cancelarCentrado()
     setForm((prev) => ({ ...prev, ubicacion: { ...prev.ubicacion, latitud, longitud } }))
     if (origen === 'ubicacion') {
       divisionManual.current = false

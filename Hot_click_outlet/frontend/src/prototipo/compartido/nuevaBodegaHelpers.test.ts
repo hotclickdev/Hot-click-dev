@@ -13,7 +13,7 @@ import {
   camposFaltantesAltaBodega,
   claveErrorGuardarBodega,
   conSugerencias,
-  erroresAltaBodega,
+  soloCompletaDivision, erroresAltaBodega,
   mensajeErrorGuardarBodega,
   normalizarTelefonoBodega,
   payloadCrearBodega,
@@ -236,5 +236,18 @@ describe('mensajeErrorGuardarBodega', () => {
     expect(mensajeErrorGuardarBodega(errorHttp(500, { message: 'NullPointerException' }))).toBe(ERROR_GUARDAR_BODEGA)
     expect(mensajeErrorGuardarBodega(new Error('Network Error'))).toBe(ERROR_GUARDAR_BODEGA)
     expect(mensajeErrorGuardarBodega(null)).toBe(ERROR_GUARDAR_BODEGA)
+  })
+})
+
+describe('soloCompletaDivision', () => {
+  const base = { provincia: 'San José', canton: 'Escazú', distrito: '' }
+
+  it('es true al llenar un nivel vacío', () => {
+    expect(soloCompletaDivision(base, { ...base, distrito: 'San Rafael' })).toBe(true)
+  })
+
+  it('es false al reemplazar un nivel ya puesto', () => {
+    expect(soloCompletaDivision(base, { ...base, canton: 'Belén' })).toBe(false)
+    expect(soloCompletaDivision(base, { provincia: 'Heredia', canton: '', distrito: '' })).toBe(false)
   })
 })

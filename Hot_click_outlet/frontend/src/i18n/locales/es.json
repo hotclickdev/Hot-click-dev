@@ -2209,7 +2209,7 @@
         "direccionError": "El punto quedó marcado, pero no pudimos averiguar la dirección. Elegí provincia, cantón y distrito.",
         "direccionLimite": "El punto quedó marcado, pero hubo muchas consultas seguidas. Elegí provincia, cantón y distrito.",
         "direccionSinResultados": "El punto quedó marcado, pero no encontramos su dirección. Elegí provincia, cantón y distrito.",
-        "pinDivisionAviso": "El pin y la provincia, cantón o distrito pueden no coincidir. Tocá el mapa o «Usar mi ubicación» para actualizarlo.",
+        "pinDivisionAviso": "Revisá que el pin y la provincia, cantón y distrito sean de la misma zona.",
         "faltanCampos": "Falta completar: {{campos}}."
       },
       "planes": {
