@@ -8,6 +8,8 @@ import { esTokenSoporte } from '@/utils/sesionSoporte'
 import { quitarContentTypeSiFormData } from './apiMultipart'
 import { esCierrePorOtroDispositivo, guardarAvisoOtroDispositivo } from '@/utils/avisoSesionCerrada'
 import { esErrorSuscripcionImpaga, useSuspensionStore } from '@/features/suspension/suspensionImpaga'
+import { emitirAviso } from '@/utils/avisosGlobales'
+import { esErrorSoloLecturaImpersonacion, mensajeAvisoSoloLecturaImpersonacion } from '@/utils/avisoSoloLecturaImpersonacion'
 
 type RetryConfig = InternalAxiosRequestConfig & { _retry?: boolean }
 
@@ -109,6 +111,11 @@ api.interceptors.response.use(
 
     // Suscripción impaga (día 9+): el panel solo muestra la pantalla de pago.
     if (esErrorSuscripcionImpaga(error)) useSuspensionStore.getState().marcar(true)
+
+    // «Ver como el negocio» en solo lectura: un aviso único con el mensaje del servidor y cómo habilitar la escritura.
+    if (esErrorSoloLecturaImpersonacion(error)) {
+      emitirAviso({ message: mensajeAvisoSoloLecturaImpersonacion(error), type: 'warning' })
+    }
 
     return Promise.reject(error)
   }

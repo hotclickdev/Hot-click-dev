@@ -5557,8 +5557,12 @@
     "enResultados": "Matching businesses"
   },
   "impersonacion": {
-    "soloLectura": "Read only: changes are not saved.",
+    "soloLectura": "Read only: changes cannot be saved.",
     "habilitarEscritura": "Enable changes",
+    "eresAdmin": "You are the administrator, not the user. You are in",
+    "avisoSoloLecturaAyuda": "To enable writing, use the “{{boton}}” button above.",
+    "volviendo": "Going back…",
+    "salirConsola": "Exit to console",
     "modoEscritura": "Write mode on.",
     "escrituraAuditada": "Every change in {{negocio}} is logged in the audit trail under your user.",
     "estaTienda": "this store",

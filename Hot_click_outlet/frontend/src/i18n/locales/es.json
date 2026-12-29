@@ -5557,8 +5557,12 @@
     "enResultados": "Negocios que coinciden"
   },
   "impersonacion": {
-    "soloLectura": "Solo lectura: no se guardan cambios.",
+    "soloLectura": "Solo lectura: no se pueden guardar cambios.",
     "habilitarEscritura": "Habilitar cambios",
+    "eresAdmin": "Vos sos el administrador, no el usuario. Estás en",
+    "avisoSoloLecturaAyuda": "Para habilitar la escritura, usá el botón «{{boton}}» de arriba.",
+    "volviendo": "Volviendo…",
+    "salirConsola": "Salir a la consola",
     "modoEscritura": "Modo escritura activo.",
     "escrituraAuditada": "Cada cambio en {{negocio}} queda en la auditoría con su usuario.",
     "estaTienda": "esta tienda",
