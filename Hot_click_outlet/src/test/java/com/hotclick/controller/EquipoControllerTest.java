@@ -57,7 +57,7 @@ class EquipoControllerTest {
     }
 
     @Test
-    @DisplayName("telefono en blanco se guarda como 00000000 y se recorta el espacio")
+    @DisplayName("telefono en blanco se guarda como 00000000")
     void telefonoBlanco() {
         ResponseEntity<?> r = controller.invitar(Map.of(
             "nombre", "Ana", "correo", "ana@test.cr", "telefono", "   "));
@@ -67,8 +67,18 @@ class EquipoControllerTest {
     }
 
     @Test
-    @DisplayName("telefono valido se recorta a 20 caracteres")
+    @DisplayName("telefono con espacios se recorta")
     void telefonoSeRecorta() {
+        ResponseEntity<?> r = controller.invitar(Map.of(
+            "nombre", "Ana", "correo", "ana@test.cr", "telefono", " 88887777 "));
+
+        assertThat(r.getStatusCode().value()).isEqualTo(200);
+        verify(servicio).invitar(eq(EMPRESA), eq("Ana"), eq("ana@test.cr"), eq("88887777"), eq("EDITOR"), eq(USUARIO));
+    }
+
+    @Test
+    @DisplayName("telefono mayor a 20 caracteres se rechaza con 400")
+    void telefonoMayorA20SeRechaza() {
         ResponseEntity<?> r = controller.invitar(Map.of(
             "nombre", "Ana", "correo", "ana@test.cr", "telefono", "8888-8888-8888-88889999"));
 
