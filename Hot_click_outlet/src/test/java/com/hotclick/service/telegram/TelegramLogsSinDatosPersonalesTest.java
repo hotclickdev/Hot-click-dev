@@ -231,13 +231,22 @@ class TelegramLogsSinDatosPersonalesTest {
         TelegramClienteBotService bot = mock(TelegramClienteBotService.class);
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         when(bot.isConfigured()).thenReturn(true);
+        com.hotclick.repository.MiembroEmpresaRepository miembros =
+            mock(com.hotclick.repository.MiembroEmpresaRepository.class);
+        when(miembros.findByUsuarioIdAndEmpresaIdAndEstado(any(), any(), eq(1)))
+            .thenReturn(Optional.of(new com.hotclick.model.MiembroEmpresa()));
         TelegramVinculacion v = vinculacion();
         v.setEmpresaActivaId(9L);
+        com.hotclick.model.Usuario u = new com.hotclick.model.Usuario();
+        u.setId(1L);
+        v.setUsuario(u);
         when(repo.findByEstadoAndChatIdIsNotNull(TelegramVinculacion.ACTIVA)).thenReturn(List.of(v));
+        when(jdbc.queryForObject(contains("hot_click_usuario_tb"), eq(Integer.class), any(Object[].class)))
+            .thenReturn(Constants.ESTADO_ACTIVO);
         when(jdbc.queryForList(anyString(), any(Object[].class))).thenThrow(new IllegalStateException(MENSAJE_LARGO));
         when(jdbc.queryForList(anyString())).thenThrow(new IllegalStateException(MENSAJE_LARGO));
 
-        new TelegramInventarioScheduler(repo, bot, jdbc).enviarChequeoSemanal();
+        new TelegramInventarioScheduler(repo, miembros, bot, jdbc).enviarChequeoSemanal();
 
         assertThat(todoElLog()).doesNotContain(String.valueOf(CHAT)).doesNotContain(COLA);
         assertThat(soloMensajes()).contains(CHAT_ENMASCARADO);
