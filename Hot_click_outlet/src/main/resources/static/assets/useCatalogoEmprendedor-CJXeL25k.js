@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-D38FXWs9.js";function t(){return e()}export{t};
