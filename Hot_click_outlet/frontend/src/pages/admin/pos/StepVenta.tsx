@@ -246,11 +246,16 @@ function TicketDrawer(props: TicketProps & { onClose: () => void }) {
           <p className="font-display text-base font-bold">
             {t('pos.venta.productosEnFactura', { count: props.numItems })}
           </p>
-          <button type="button" onClick={props.onClose} className="text-sm font-medium text-hc-muted">
+          <button
+            type="button"
+            onClick={props.onClose}
+            className="min-h-11 text-sm font-medium text-hc-muted"
+          >
             {t('pos.common.cerrar')}
           </button>
         </div>
         <TicketLineas {...props} />
+        <TotalesTicket {...props} />
         {props.cartItems.length > 0 ? (
           <button
             type="button"
@@ -260,6 +265,13 @@ function TicketDrawer(props: TicketProps & { onClose: () => void }) {
             {t('pos.venta.limpiarFactura')}
           </button>
         ) : null}
+        <BotonCobrarFactura
+          disabled={props.cartItems.length === 0}
+          onCobrar={() => {
+            props.onClose()
+            props.onCobrar()
+          }}
+        />
       </div>
     </div>
   )
