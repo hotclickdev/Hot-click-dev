@@ -183,7 +183,11 @@ class TelegramVisibilidadEmpleadoTest {
     @DisplayName("chequeo semanal: no le llega a quien no puede ver existencias")
     void chequeoSemanal() {
         empresa.setEmpleadoVeExistencias(false);
-        TelegramInventarioScheduler scheduler = new TelegramInventarioScheduler(vinculaciones, bot, jdbc, soporte);
+        when(jdbc.queryForObject(org.mockito.ArgumentMatchers.contains("hot_click_usuario_tb"),
+                org.mockito.ArgumentMatchers.eq(Integer.class), any(Object[].class)))
+            .thenReturn(com.hotclick.utils.Constants.ESTADO_ACTIVO);
+        TelegramInventarioScheduler scheduler =
+            new TelegramInventarioScheduler(vinculaciones, miembros, bot, jdbc, soporte);
 
         assertThat(scheduler.enviarChequeoA(chat(ADMIN, CHAT_ADMIN))).isFalse();
         assertThat(scheduler.enviarChequeoA(chat(DUENO, CHAT_DUENO))).isTrue();

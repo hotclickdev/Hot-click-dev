@@ -1171,7 +1171,16 @@
       "activarPlanTitulo": "Activá tu plan {{plan}}",
       "confirmarPago": "Confirmá el pago para activar tu suscripción.",
       "inscritoHacienda": "¿Estás inscrito en Hacienda? *",
-      "consentSufijoPlazo": "HotClick resolverá mi solicitud en un máximo de cinco (5) días hábiles."
+      "consentSufijoPlazo": "HotClick resolverá mi solicitud en un máximo de cinco (5) días hábiles.",
+      "mostrarContrasena": "Mostrar contraseña",
+      "ocultarContrasena": "Ocultar contraseña",
+      "reintentar": "Reintentar",
+      "turnstileFallo": "No pudimos comprobar que sos una persona",
+      "errTerminosYMayoriaEdad": "Debés aceptar los términos y declarar que sos mayor de 18 años",
+      "errTerminos": "Debés aceptar los términos y condiciones",
+      "errMayoriaEdad": "Debés declarar que sos mayor de 18 años",
+      "errNombreRequerido": "Tu nombre es requerido",
+      "errCorreoRequerido": "El correo es requerido"
     },
     "invitacion": {
       "titulo": "Invitación al equipo",
@@ -4376,6 +4385,12 @@
       "pagoTitulo": "¿Cómo pagás?",
       "pagoDesc": "Cuando termines, pedí la cuenta: te cobran en caja con SINPE Móvil, tarjeta o efectivo donde el negocio lo acepte.",
       "agregarMas": "Agregar algo más"
+    },
+    "avisoSinConexion": "Sin internet. No cobrés hasta que vuelva la conexión",
+    "kardex": {
+      "cargando": "Cargando…",
+      "errorCargar": "No se pudo cargar el historial",
+      "reintentar": "Reintentar"
     }
   },
   "hero": {
@@ -6357,6 +6372,10 @@
     "titulo": "Tu ruta de entregas",
     "cargando": "Cargando la ruta…",
     "invalido": "Este enlace no está disponible. Pedile uno nuevo a HotClick.",
+    "sinSenal": "Sin señal. Mostramos lo último que cargó.",
+    "reintentar": "Reintentar",
+    "falloCarga": "No pudimos cargar la ruta. Revisá la conexión.",
+    "avance": "Llevás {{hechas}} de {{total}}",
     "resumen_one": "{{nombre}} · {{fecha}} · {{count}} parada",
     "resumen_other": "{{nombre}} · {{fecha}} · {{count}} paradas",
     "sinParadas": "Esta ruta no tiene paradas.",

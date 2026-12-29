@@ -1,0 +1,1 @@
+import{gr as e}from"./arranque-CIVs0s0v.js";function t(t){return e(Math.round(t??0))}export{t};

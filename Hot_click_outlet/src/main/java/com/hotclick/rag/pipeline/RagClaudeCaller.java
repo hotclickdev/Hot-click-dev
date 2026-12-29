@@ -61,13 +61,19 @@ final class RagClaudeCaller {
             HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
 
             if (response.statusCode() != 200) {
+                // Sin el cuerpo: puede contener datos del proveedor y llega al cliente del chat.
                 throw new IntegracionExternaException("claude", IntegracionExternaException.Tipo.IO_ERROR,
-                    "Claude API HTTP " + response.statusCode() + ": " + response.body());
+                    "Claude API HTTP " + response.statusCode());
             }
 
-            JsonNode json    = objectMapper.readTree(response.body());
-            String   texto   = json.path("content").path(0).path("text").asText("").trim();
-            UsoTokens uso    = UsoTokens.desdeUsage(json.path("usage"));
+            JsonNode json = objectMapper.readTree(response.body());
+            // Unir todos los bloques de texto (mismo criterio que AiCopilotClaudeLoopHelper.extraerTexto)
+            StringBuilder textoSb = new StringBuilder();
+            for (JsonNode block : json.path("content")) {
+                if ("text".equals(block.path("type").asText())) textoSb.append(block.path("text").asText(""));
+            }
+            String    texto = textoSb.toString().trim();
+            UsoTokens uso   = UsoTokens.desdeUsage(json.path("usage"));
 
             if (texto.isBlank()) {
                 log.warn("[rag] Claude devolvió respuesta vacía");
