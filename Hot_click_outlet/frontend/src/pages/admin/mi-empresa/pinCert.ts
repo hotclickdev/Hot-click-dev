@@ -16,7 +16,12 @@ export function validarFormatoPin(pin: string): string | null {
  * Un EDITOR/ADMIN de equipo conserva userRole EMPRENDEDOR, por eso se mira rolEquipo. Dueños viejos sin rolEquipo
  * (null) y con userRole EMPRENDEDOR siguen viéndola por compatibilidad.
  */
-export function puedeGestionarCertificado(userRole: string | null, rolEquipo: string | null): boolean {
+export function puedeGestionarCertificado(
+  userRole: string | null,
+  rolEquipo: string | null,
+  impersonando = false,
+): boolean {
+  if (impersonando) return false
   if (userRole === 'ADMIN') return true
   if (userRole !== 'EMPRENDEDOR') return false
   return rolEquipo == null || rolEquipo === 'PROPIETARIO'

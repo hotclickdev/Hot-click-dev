@@ -67,6 +67,13 @@ describe('quién ve la tarjeta del PIN', () => {
     expect(puedeGestionarCertificado('CAJERO', null)).toBe(false)
   })
 
+  it('propietario sí; soporte impersonando y empleado no', () => {
+    expect(puedeGestionarCertificado('EMPRENDEDOR', 'PROPIETARIO', false)).toBe(true)
+    expect(puedeGestionarCertificado('ADMIN', null, true)).toBe(false)
+    expect(puedeGestionarCertificado('EMPRENDEDOR', 'PROPIETARIO', true)).toBe(false)
+    expect(puedeGestionarCertificado('EMPRENDEDOR', 'EMPLEADO', false)).toBe(false)
+  })
+
   it('con rol EDITOR la tarjeta no muestra inputs', () => {
     const canEdit = puedeGestionarCertificado('EMPRENDEDOR', 'EDITOR')
     const html = renderToStaticMarkup(createElement(CertificadoFirmaCard, { ...props, canEdit }))
