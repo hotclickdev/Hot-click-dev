@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { fmt, idProductoPos, type ProductoPos } from './posProductSearchHelpers'
+import { fmt, idProductoPos, stockPos, type ProductoPos } from './posProductSearchHelpers'
 import TrustGlyph from '@/components/ui/TrustGlyph'
 
 export function ProductGrid({
@@ -29,8 +29,7 @@ export function ProductGrid({
 }
 
 function TarjetaPos({ producto, qty, onAdd }: { producto: ProductoPos; qty: number; onAdd: (p: ProductoPos) => void }) {
-  const stock = producto.stockActual ?? producto.stock ?? 0
-  const agotado = stock <= 0
+  const agotado = stockPos(producto) <= 0
   const seleccionado = qty > 0
   const nombre = producto.nombreProducto ?? producto.nombre ?? 'Producto'
   return (

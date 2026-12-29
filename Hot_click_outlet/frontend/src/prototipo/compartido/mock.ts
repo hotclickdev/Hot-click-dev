@@ -20,6 +20,11 @@ export type ProductoMock = {
   precioPersonalizadoMin?: number
   precioPersonalizadoMax?: number
   instruccionesPersonalizacion?: string
+  bodegaId?: string
+  bodegaNombre?: string
+  /** El servidor no envió el dato: el dueño no se lo muestra a este miembro del equipo. */
+  ocultaCostos?: boolean
+  ocultaExistencias?: boolean
 }
 
 export type EstadoPedido = 'Esperando pago' | 'Pendiente' | 'Enviado' | 'Entregado' | 'Cancelado'

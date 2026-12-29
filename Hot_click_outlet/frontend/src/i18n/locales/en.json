@@ -6119,6 +6119,15 @@
     }
   },
   "equipoPanel": {
+    "inventario": {
+      "titulo": "What your team sees of the inventory",
+      "ayuda": "Anything you uncheck is not sent to anyone but the owner. In your public store, the dispatch warehouse and stock remain visible to everyone.",
+      "bodega": "The warehouse of each product",
+      "existencias": "Stock quantities",
+      "costos": "Costs",
+      "guardado": "Saved.",
+      "error": "Could not save."
+    },
     "soporteInvitar": "Invite member (support)",
     "soporteTitulo": "Invite a member as support",
     "soporteAviso": "The person joins as a read-only Employee. The business owner is notified by email and everything is logged under your name. They get a link by email and set their own password.",

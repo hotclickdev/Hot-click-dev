@@ -39,6 +39,7 @@ public class ProductoCatalogHandler {
     @Autowired private CompanyScope        companyScope;
     @Autowired private StockService        stockService;
     @Autowired private ProductoAccessGuard productoAccessGuard;
+    @Autowired private com.hotclick.security.VisibilidadEmpleado visibilidadEmpleado;
     @Autowired private ContactoTextoPublico contactoTexto;
     @Autowired private com.hotclick.service.producto.CategoriaPublicaService categoriaPublica;
     @Autowired(required = false) private com.hotclick.service.producto.ProductoCatalogQueries catalogQueries;
@@ -141,6 +142,10 @@ public class ProductoCatalogHandler {
     public ResponseEntity<ResponseDTO> kardex(Long id) {
         try {
             productoAccessGuard.assertCanAccessProducto(id);
+            if (visibilidadEmpleado.oculta(productoRepository.findEmpresaIdById(id).orElse(null),
+                    com.hotclick.security.VisibilidadEmpleado.Dato.EXISTENCIAS)) {
+                return ResponseEntity.status(403).body(ResponseDTO.error("No tenés acceso a este recurso."));
+            }
             var movimientos = stockService.historialPorProducto(id);
             return ResponseEntity.ok(ResponseDTO.success("OK", movimientos));
         } catch (Exception e) {
@@ -216,16 +221,20 @@ public class ProductoCatalogHandler {
             : productoRepository.findVariantesPublicasDelGrupo(base.getGrupoVarianteId(), base.getEmpresaId());
         var hermanos = variantes
             .stream()
-            .map(p -> java.util.Map.of(
-                "id", p.getId(),
-                // Plan sin contacto directo: sin teléfonos, correos ni enlaces externos (ContactoTextoPublico).
-                "nombreProducto", contactoTexto.texto(p.getEmpresaId(), p.getNombreProducto()),
-                "colorVariante", p.getColorVariante() != null ? contactoTexto.texto(p.getEmpresaId(), p.getColorVariante()) : "",
-                "talla", p.getTalla() != null ? contactoTexto.texto(p.getEmpresaId(), p.getTalla()) : "",
-                "imagenPrincipalUrl", p.getImagenPrincipalUrl() != null ? p.getImagenPrincipalUrl() : "",
-                "precioVenta", p.getPrecioVenta(),
-                "stock", p.getStock()
-            ))
+            .map(p -> {
+                java.util.Map<String, Object> fila = new java.util.HashMap<>(java.util.Map.of(
+                    "id", p.getId(),
+                    // Plan sin contacto directo: sin teléfonos, correos ni enlaces externos (ContactoTextoPublico).
+                    "nombreProducto", contactoTexto.texto(p.getEmpresaId(), p.getNombreProducto()),
+                    "colorVariante", p.getColorVariante() != null ? contactoTexto.texto(p.getEmpresaId(), p.getColorVariante()) : "",
+                    "talla", p.getTalla() != null ? contactoTexto.texto(p.getEmpresaId(), p.getTalla()) : "",
+                    "imagenPrincipalUrl", p.getImagenPrincipalUrl() != null ? p.getImagenPrincipalUrl() : "",
+                    "precioVenta", p.getPrecioVenta()));
+                if (!visibilidadEmpleado.oculta(p, com.hotclick.security.VisibilidadEmpleado.Dato.EXISTENCIAS)) {
+                    fila.put("stock", p.getStock());
+                }
+                return fila;
+            })
             .toList();
         return ResponseEntity.ok(ResponseDTO.success("Variantes", hermanos));
     }

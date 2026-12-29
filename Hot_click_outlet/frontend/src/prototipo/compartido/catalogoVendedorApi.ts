@@ -39,6 +39,22 @@ export function mapCategoria(nombre: string | undefined | null): ProductoEmprend
   return n || SIN_CATEGORIA
 }
 
+type DatosOcultos = { ocultaCostos?: boolean; ocultaExistencias?: boolean }
+
+/**
+ * Producto crudo de la API → normalizado. `normalizeProduct` rellena con 0 lo que falta, así que antes anotamos lo
+ * que el servidor no envió (el dueño no se lo muestra a este miembro del equipo).
+ */
+export function normalizarProductoVendedor(crudo: Producto): Producto | null | undefined {
+  const normal = normalizeProduct(crudo)
+  if (!normal) return normal
+  const marcas: DatosOcultos = {
+    ocultaCostos: !('precioCompra' in crudo),
+    ocultaExistencias: !('stockActual' in crudo),
+  }
+  return { ...normal, ...marcas }
+}
+
 /** Producto de API → fila Figma Emprendedor. */
 export function aProductoEmprendedor(p: Producto): ProductoEmprendedor {
   return {
@@ -58,6 +74,10 @@ export function aProductoEmprendedor(p: Producto): ProductoEmprendedor {
     precioPersonalizadoMin: p.precioPersonalizadoMin ?? undefined,
     precioPersonalizadoMax: p.precioPersonalizadoMax ?? undefined,
     instruccionesPersonalizacion: p.instruccionesPersonalizacion ?? undefined,
+    bodegaId: p.bodegaId ? String(p.bodegaId) : undefined,
+    bodegaNombre: p.bodegaNombre || undefined,
+    ocultaCostos: (p as DatosOcultos).ocultaCostos === true,
+    ocultaExistencias: (p as DatosOcultos).ocultaExistencias === true,
   }
 }
 
@@ -88,7 +108,7 @@ export async function cargarProductosVendedor(): Promise<Producto[]> {
   const res = await productService.adminGetAll(0, 100)
   const crudos = listaDesdeRespuesta(res.data as Producto[] | { content: Producto[] })
   return crudos
-    .map((item) => normalizeProduct(item))
+    .map((item) => normalizarProductoVendedor(item))
     .filter((item): item is Producto => Boolean(item))
 }
 

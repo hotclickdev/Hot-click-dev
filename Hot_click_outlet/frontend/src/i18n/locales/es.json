@@ -6119,6 +6119,15 @@
     }
   },
   "equipoPanel": {
+    "inventario": {
+      "titulo": "Qué ve tu equipo del inventario",
+      "ayuda": "Lo que desmarqués no se le envía a quien no sea el dueño. En tu tienda pública, la bodega de despacho y el stock siguen visibles para cualquiera.",
+      "bodega": "La bodega de cada producto",
+      "existencias": "Las existencias",
+      "costos": "Los costos",
+      "guardado": "Listo, quedó guardado.",
+      "error": "No se pudo guardar."
+    },
     "soporteInvitar": "Invitar miembro (soporte)",
     "soporteTitulo": "Invitar miembro como soporte",
     "soporteAviso": "La persona entra como Empleado de solo lectura. Se avisa por correo al dueño del negocio y todo queda registrado a tu nombre. Ella recibe un enlace por correo y crea su propia contraseña.",

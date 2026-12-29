@@ -52,7 +52,8 @@ export default function EditarProductoPage() {
       compra: String(original.precioCompra),
       venta: String(original.precio),
       descripcion: original.descripcion,
-      stock: String(original.stock),
+      stock: original.ocultaExistencias ? '1' : String(original.stock),
+      bodegaId: original.bodegaId,
       categoria: original.categoria,
       categoriaId: original.categoriaId ?? '',
       estado: original.estado,
@@ -62,7 +63,7 @@ export default function EditarProductoPage() {
       precioMax: original.precioPersonalizadoMax != null ? String(original.precioPersonalizadoMax) : '',
       imagenUrl: original.imagenUrl ?? '',
     })
-    stockCargado.current = original.stock
+    stockCargado.current = original.ocultaExistencias ? null : original.stock
     setIniciado(true)
   }, [original, iniciado, cargarDesde])
 
@@ -100,7 +101,10 @@ export default function EditarProductoPage() {
     form.setGuardando(true)
     form.setErrorSubmit(null)
     try {
-      await guardarProductoVendedor(id, form.payloadPublicacion(), stockCargado.current)
+      const datos = form.payloadPublicacion()
+      // La bodega solo viaja si la cambiaron: guardar otra cosa no la toca.
+      if (datos.bodegaId === original?.bodegaId) delete datos.bodegaId
+      await guardarProductoVendedor(id, datos, stockCargado.current)
       setExito(true)
     } catch (err: unknown) {
       form.setErrorSubmit(mensajeErrorProducto(err, 'No se pudo guardar el producto.'))
@@ -165,6 +169,10 @@ export default function EditarProductoPage() {
           onPrecioMaxChange={form.setPrecioMax}
           imagenUrl={form.imagenUrl}
           onImagenChange={form.setImagenUrl}
+          bodegaId={form.bodegaId}
+          onBodegaChange={original.bodegaId ? form.setBodegaId : undefined}
+          ocultaCostos={original.ocultaCostos}
+          ocultaExistencias={original.ocultaExistencias}
           errorSubmit={form.errorSubmit}
         />
       </FormularioPorPasos>
