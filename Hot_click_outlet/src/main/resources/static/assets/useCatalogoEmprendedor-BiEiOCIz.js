@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-D-ZFY_M-.js";function t(){return e()}export{t};
