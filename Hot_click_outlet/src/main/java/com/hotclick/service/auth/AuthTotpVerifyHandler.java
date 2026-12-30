@@ -90,6 +90,12 @@ public class AuthTotpVerifyHandler {
                 return ResponseEntity.status(401).body(ResponseDTO.error(CuentaNoActivaException.MENSAJE));
             }
 
+            // Solo cuentas con 2FA clásico activo usan este endpoint: bloquea el uso de un tempToken emitido
+            // para WebAuthn contra /2fa/verify (mensaje genérico, sin revelar el estado de la cuenta).
+            if (!Boolean.TRUE.equals(usuario.getTwoFactorEnabled())) {
+                return ResponseEntity.status(401).body(ResponseDTO.error("Token inválido o expirado"));
+            }
+
             // ── Códigos de recuperación (method-agnostic) ─────────────────────
             if (recoveryCode != null && !recoveryCode.isBlank()) {
                 String normalized = twoFactorService.normalizeRecoveryCode(recoveryCode);
@@ -98,15 +104,15 @@ public class AuthTotpVerifyHandler {
                 for (int i = 0; i < stored.size(); i++) {
                     if (passwordEncoder.matches(normalized, stored.get(i))) { matchIdx = i; break; }
                 }
-                if (matchIdx < 0) {
+                // El código se gasta con un solo UPDATE condicional: si dos peticiones llegan a la vez con el mismo
+                // código, solo la que cambia la fila entra; la otra recibe el mismo rechazo que un código inválido.
+                if (matchIdx >= 0) stored.remove(matchIdx);
+                if (matchIdx < 0 || !twoFactorService.consumeRecoveryCode(usuario, stored)) {
                     authSupport.registrarFalloCredencial(usuario.getId(), httpRequest);
                     log.warn("[2FA] Código de recuperación inválido para userId={}", usuario.getId());
                     AuthAuditSupport.run(log, () -> securityAuditService.log2FAFailed(usuario.getId(), usuario.getCorreo(), httpRequest, "RECOVERY_CODE"));
                     return ResponseEntity.status(401).body(ResponseDTO.error("Código de recuperación inválido"));
                 }
-                stored.remove(matchIdx);
-                usuario.setRecoveryCodes(twoFactorService.codesToJson(stored));
-                usuarioService.guardar(usuario);
                 usuarioService.resetearIntentosFallidos(usuario.getId(), authSupport.ipCliente(httpRequest));
                 log.info("[2FA] Login por recovery code userId={}. Restantes: {}", usuario.getId(), stored.size());
                 AuthAuditSupport.run(log, () -> securityAuditService.log2FASuccess(usuario.getId(), usuario.getCorreo(), httpRequest, "RECOVERY_CODE"));
@@ -116,8 +122,7 @@ public class AuthTotpVerifyHandler {
             // ── Verificación según método seleccionado ────────────────────────
             if (Constants.METODO_2FA_EMAIL_OTP.equals(method)) {
                 // Validate that the user actually has EMAIL_OTP enabled to prevent method injection
-                if (!usuario.hasEmailOtpEnabled() && Boolean.TRUE.equals(usuario.getTwoFactorEnabled())) {
-                    // Backward compat: if methods field is null, don't allow EMAIL_OTP
+                if (!usuario.hasEmailOtpEnabled()) {
                     return ResponseEntity.status(400).body(ResponseDTO.error("Método EMAIL_OTP no habilitado para esta cuenta"));
                 }
                 try {

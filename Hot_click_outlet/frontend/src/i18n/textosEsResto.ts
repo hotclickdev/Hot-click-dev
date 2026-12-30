@@ -5,9 +5,9 @@
 export {
   abrirNegocioCuenta, aparienciaTienda, admin, adminBilletera, adminClientes, adminConfig, adminFinanzas, adminOfertas, adminOrders,
   ayudaPage, bnav, cerrarTodasSesiones, checkoutStepper, comisionEfectivo, completaNegocio, contacto, contenido,
-  cuenta, cuentaElevadaGoogle, descubri, despacho, emprende, encargoFoto, encargoPublico, encargosVendedor,
-  entregaNegocio, equipoPanel, equipoRoles, facturaElectronica, facturaPedidosPanel, favoritos, footer, forgot,
-  garantiaSolicitudes, hero, impagoAdmin, impersonacion, importExport, importarProductos, informacion, login,
+  cuenta, cuentaElevadaGoogle, cuentaPlan, descubri, despacho, emprende, encargoFoto, encargoPublico, encargosVendedor,
+  entregaNegocio, entregas, equipoPanel, equipoRoles, facturaElectronica, facturaPedidosPanel, favoritos, footer, forgot,
+  garantiaSolicitudes, hero, impagoAdmin, importExport, importarProductos, informacion, login,
   membresiaVenta, mensualidadEmprendedor, metodosCobro, misPedidos, multiImagePicker, negocioRapido, nosotros,
   ocasionPagina, ocasionesAdmin, orders, panelPlataforma, paquetesInventario, payment, pedidoDetalle, pedidosVendedor, pos, productoVendedor,
   profile, recuperarCarrito, reembolsoAdmin, reembolsoAdminUi, register, repartidorCobroQr, repartidorRuta,

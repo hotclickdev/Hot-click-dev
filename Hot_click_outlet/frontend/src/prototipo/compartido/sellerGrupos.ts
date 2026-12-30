@@ -1,4 +1,5 @@
 import {
+  BanknotesIcon,
   BuildingOffice2Icon,
   BuildingStorefrontIcon,
   ChartBarIcon,
@@ -41,7 +42,7 @@ export function gruposSeller(
         { seg: 'pos', etiqueta: 'Caja (POS)', Icono: ComputerDesktopIcon, end: true },
         { seg: 'pedidos', etiqueta: 'Pedidos', Icono: ClipboardDocumentListIcon },
         { seg: 'tienda', etiqueta: 'Tienda', Icono: BuildingStorefrontIcon },
-        { seg: 'recoleccion', etiqueta: 'Recolección', Icono: TruckIcon },
+        { seg: 'recoleccion', etiqueta: 'HotClick lo lleva', Icono: TruckIcon },
         { seg: 'encargos', etiqueta: 'Encargos', Icono: ClipboardDocumentListIcon, badge: pendientesEncargos },
         ...extra,
       ],
@@ -58,6 +59,7 @@ export function gruposSeller(
       titulo: 'Negocio',
       items: [
         { seg: 'reportes', etiqueta: 'Reportes', Icono: ChartBarIcon },
+        { seg: 'dinero-y-plan', etiqueta: 'Mi dinero y plan', Icono: BanknotesIcon },
         { seg: 'opciones', etiqueta: 'Opciones', Icono: Cog6ToothIcon },
       ],
     },

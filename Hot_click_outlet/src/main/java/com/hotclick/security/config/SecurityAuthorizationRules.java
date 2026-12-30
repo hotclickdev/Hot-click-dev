@@ -275,6 +275,8 @@ final class SecurityAuthorizationRules {
             .requestMatchers(GET,    "/api/empresa/equipo").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
             .requestMatchers(GET,    "/api/empresa/equipo/invitaciones").hasRole(Constants.ROL_EMPRENDEDOR)
             .requestMatchers(POST,   "/api/empresa/equipo").hasRole(Constants.ROL_EMPRENDEDOR)
+            // D216: invitar como soporte (token de soporte en escritura = rol EMPRENDEDOR); el controlador exige admin real, 2FA y motivo
+            .requestMatchers(POST,   "/api/empresa/equipo/soporte").hasRole(Constants.ROL_EMPRENDEDOR)
             .requestMatchers(PUT,    "/api/empresa/equipo/*/rol").hasRole(Constants.ROL_EMPRENDEDOR)
             .requestMatchers(DELETE, "/api/empresa/equipo/*").hasRole(Constants.ROL_EMPRENDEDOR)
             .requestMatchers(POST,   "/api/empresa/equipo/invitaciones/*/reenviar").hasRole(Constants.ROL_EMPRENDEDOR)

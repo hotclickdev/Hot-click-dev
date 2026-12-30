@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { authService } from '@/services/authService'
 import { useToast } from '@/components/ui/Toast'
-import { statusErrorAuth } from '../authHelpers'
 import {
   CODIGO_LARGO,
   REENVIO_SEGUNDOS,
@@ -11,8 +10,7 @@ import {
   correoDesdeEstado,
   type Paso,
 } from './recuperarHelpers'
-
-const HTTP_DEMASIADAS = 429
+import { errorRecuperar } from './errorRecuperar'
 
 /**
  * Estado y acciones de "Recuperar contraseña" en 3 pasos contra
@@ -42,9 +40,6 @@ export function useRecuperarContrasena() {
     return () => window.clearTimeout(id)
   }, [reenvioEn])
 
-  const mensajeError = (err: unknown, porDefecto: string) =>
-    statusErrorAuth(err) === HTTP_DEMASIADAS ? t('forgot.tooMany') : porDefecto
-
   const pedirCodigo = async () => {
     await authService.forgotPassword(correo.trim())
     setCodigo('')
@@ -59,7 +54,7 @@ export function useRecuperarContrasena() {
       await pedirCodigo()
       setPaso('codigo')
     } catch (err: unknown) {
-      setError(mensajeError(err, t('forgot.errorGeneric')))
+      setError(t(errorRecuperar(err, 'correo').clave))
     } finally { setCargando(false) }
   }
 
@@ -70,7 +65,7 @@ export function useRecuperarContrasena() {
       await pedirCodigo()
       toast({ message: t('forgot.codeResent'), type: 'success' })
     } catch (err: unknown) {
-      setError(mensajeError(err, t('forgot.errorGeneric')))
+      setError(t(errorRecuperar(err, 'correo').clave))
     } finally { setCargando(false) }
   }
 
@@ -82,8 +77,9 @@ export function useRecuperarContrasena() {
       await authService.verifyCode(correo.trim(), codigo)
       setPaso('nueva')
     } catch (err: unknown) {
-      setError(mensajeError(err, t('forgot.badCode')))
-      setCodigo('')
+      const fallo = errorRecuperar(err, 'codigo')
+      setError(t(fallo.clave))
+      if (fallo.borrarCodigo) setCodigo('')
     } finally { setCargando(false) }
   }
 
@@ -97,7 +93,7 @@ export function useRecuperarContrasena() {
       toast({ message: t('forgot.passwordChanged'), type: 'success' })
       navigate('/login', { replace: true, state: { correo: correo.trim() } })
     } catch (err: unknown) {
-      setError(mensajeError(err, t('forgot.errorChange')))
+      setError(t(errorRecuperar(err, 'nueva').clave))
     } finally { setCargando(false) }
   }
 

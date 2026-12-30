@@ -55,6 +55,7 @@ export default function PasoDatos({ form, token, escritorio, unaPantalla = false
           escritorio={escritorio}
           icono={ICONOS_CHECKOUT.campoUsuario}
           autoComplete="name"
+          maxLength={100}
           enterKeyHint={unaPantalla ? 'next' : undefined}
           valor={form.sinpeNombre}
           error={Boolean(form.sinpeNombreErr)}

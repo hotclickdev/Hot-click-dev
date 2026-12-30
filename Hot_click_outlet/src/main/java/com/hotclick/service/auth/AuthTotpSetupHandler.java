@@ -19,6 +19,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
@@ -145,7 +146,9 @@ public class AuthTotpSetupHandler {
                 // con la contraseña) no alcanza para sustituir el segundo factor. Se evalúan SIEMPRE los dos y se
                 // responde el mismo 401 que disable, sin revelar cuál de los dos falló.
                 boolean codigoOk = codigoVigente(usuario, body);
-                if (!contrasenaOk || !codigoOk) {
+                // El código se gasta solo con la contraseña correcta (una contraseña mala no lo quema): uno capturado
+                // no sirve dos veces para rotar el secreto. Mismo 401 que cualquier otro rechazo.
+                if (!contrasenaOk || !codigoOk || !gastarCodigo(usuario, body)) {
                     authSupport.registrarFalloCredencial(usuario.getId(), request);
                     return ResponseEntity.status(401).body(ResponseDTO.error(MSG_DISABLE_CREDENCIALES));
                 }
@@ -179,6 +182,11 @@ public class AuthTotpSetupHandler {
         String code = body == null ? null : body.get("code");
         return code != null && !code.isBlank() && usuario.getTwoFactorSecret() != null
                 && twoFactorService.verifyCode(usuario.getTwoFactorSecret(), code);
+    }
+
+    /** Gasta el código de la app ya validado: false si ese mismo código se usó en la ventana de reuso. */
+    private boolean gastarCodigo(Usuario usuario, Map<String, String> body) {
+        return twoFactorService.verifyCodeWithReplayProtection(usuario, body.get("code"));
     }
 
     private boolean contrasenaVigente(Usuario usuario, Map<String, String> body) {
@@ -220,6 +228,7 @@ public class AuthTotpSetupHandler {
                 return ResponseEntity.badRequest().body(ResponseDTO.error(MSG_CODIGO_CORREO_REQUERIDO));
             }
             if (!twoFactorService.verifyCode(porActivar, code)) {
+                authSupport.registrarFalloCredencial(usuario.getId(), request);
                 return ResponseEntity.status(400).body(ResponseDTO.error("Código incorrecto o expirado"));
             }
             // Después del código de la app: el del correo es de un solo uso y no se gasta por un error de tipeo en el otro.
@@ -230,8 +239,9 @@ public class AuthTotpSetupHandler {
             // El código validó: recién ahora el secreto pendiente pasa a ser el vigente.
             usuario.setTwoFactorSecret(porActivar);
             usuario.setTwoFactorPendingSecret(null);
-            usuario.setTotpLastUsedOtp(null);
-            usuario.setTotpLastUsedAt(null);
+            // El código de activación queda como usado: no se puede reutilizar en la ventana de reuso.
+            usuario.setTotpLastUsedOtp(code.replaceAll("\\s+", ""));
+            usuario.setTotpLastUsedAt(LocalDateTime.now(Constants.ZONA_CR));
             // Register TOTP as an active method
             usuario.addMethod(Constants.METODO_2FA_TOTP);
             Map<String, Object> datos = new HashMap<>();
@@ -288,6 +298,12 @@ public class AuthTotpSetupHandler {
             // credenciales: sin ellas no se revela nada de la cuenta.
             if (cuentaParaPolitica(usuario).filter(adminDosPasosPolicy::impideQuitarApp).isPresent()) {
                 return ResponseEntity.status(409).body(ResponseDTO.error(MSG_APP_OBLIGATORIA));
+            }
+            // El código se gasta recién aquí, con las dos credenciales ya válidas: uno capturado no sirve dos veces
+            // para desactivar. Mismo 401 que cualquier otro rechazo.
+            if (!gastarCodigo(usuario, body)) {
+                authSupport.registrarFalloCredencial(usuario.getId(), request);
+                return ResponseEntity.status(401).body(ResponseDTO.error(MSG_DISABLE_CREDENCIALES));
             }
             // Remove TOTP from methods; leave EMAIL_OTP if it exists
             usuario.removeMethod(Constants.METODO_2FA_TOTP);

@@ -64,9 +64,10 @@ public class PasswordResetService {
                 .orElseThrow(() -> new IllegalStateException(MSG_SIN_CODIGO_ACTIVO));
 
         CodigoOtp otp = otpService.verificarOtp(usuario, Constants.OTP_TIPO_RESET_PASSWORD, codigoPlano);
-        // El paso 3 arranca con su propio presupuesto de intentos.
-        otp.setAttempts(0);
         otpService.marcarUsado(otp);
+        // El paso 3 arranca con su propio presupuesto de intentos. Va después del consumo: si otra petición lo
+        // ganó, marcarUsado lanza y esta no reescribe la fila.
+        otp.setAttempts(0);
     }
 
     /**

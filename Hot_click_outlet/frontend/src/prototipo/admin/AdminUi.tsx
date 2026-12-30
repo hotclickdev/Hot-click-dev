@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import type { TonoBadge } from './adminData'
 
 const BADGE: Record<TonoBadge, string> = {
-  ok: 'bg-[var(--hc-success-bg)] text-hc-success',
+  ok: 'bg-[var(--hc-success-bg)] text-hc-success-text',
   warn: 'bg-[var(--hc-warning-bg)] text-hc-warning',
   danger: 'bg-[var(--hc-danger-bg)] text-hc-danger',
   muted: 'bg-hc-surface-2 text-hc-muted',
@@ -105,7 +105,7 @@ export function AdminStatCard({
   destacado?: boolean
 }) {
   const fondo = destacado ? 'bg-[var(--hc-danger-bg)]' : 'bg-hc-surface-2'
-  const cifra = destacado ? 'text-hc-primary' : 'text-hc-text'
+  const cifra = destacado ? 'text-hc-primary-text' : 'text-hc-text'
   return (
     <div className={`rounded-[14px] px-3.5 py-4 ${fondo}`}>
       <p className="text-[11px] font-medium text-hc-muted">{label}</p>
@@ -226,12 +226,12 @@ export function AdminMenuRow({
   peligro?: boolean
 }) {
   const className = `flex min-h-14 w-full items-center justify-between gap-3 text-left ${
-    peligro ? 'text-hc-primary' : ''
+    peligro ? 'text-hc-primary-text' : ''
   }`
   const inner = (
     <>
       <span className="text-sm font-medium">{label}</span>
-      <span className={peligro ? 'text-hc-primary' : 'text-hc-muted'}>{extra ?? '›'}</span>
+      <span className={peligro ? 'text-hc-primary-text' : 'text-hc-muted'}>{extra ?? '›'}</span>
     </>
   )
   if (to) {

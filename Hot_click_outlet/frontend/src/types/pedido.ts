@@ -45,6 +45,8 @@ export type CheckoutPayload = {
   sinpeTipoIdentificacion?: number
   sinpeTelefono?: string
   guestEmail?: string
+  /** Nombre que escribió el comprador sin cuenta; va en el pedido. Máximo 100. */
+  guestName?: string
   /** Token del QR del POS — al pagar, marca la sesión del cajero como PAGADO. */
   posQrToken?: string
   /** M4: el comprador pidió factura electrónica (sin la bandera es tiquete). */

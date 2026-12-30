@@ -52,6 +52,18 @@ public class PaymentCheckoutRequest {
     /** Teléfono del comprador invitado (opcional). */
     private String guestPhone;
 
+    /** Nombre del comprador invitado. Opcional: los clientes viejos no lo mandan. */
+    @jakarta.validation.constraints.Size(max = 100, message = "El nombre es demasiado largo")
+    private String guestName;
+
+    /** Sin saltos de línea ni espacios repetidos; null si no vino o quedó vacío. */
+    public String getGuestName() {
+        if (guestName == null) return null;
+        String limpio = guestName.replaceAll("[\\p{Cntrl}\\s]+", " ").trim();
+        return limpio.isEmpty() ? null : limpio;
+    }
+    public void setGuestName(String guestName) { this.guestName = guestName; }
+
     /** Dirección de entrega (señas, cantón, provincia). Solo se guarda en paquetes con envío. */
     @jakarta.validation.constraints.Size(max = 500, message = "La dirección es demasiado larga")
     private String direccionEntrega;

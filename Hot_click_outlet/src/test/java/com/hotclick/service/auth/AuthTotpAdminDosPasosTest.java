@@ -403,4 +403,79 @@ class AuthTotpAdminDosPasosTest {
         assertThat(datos(setup.status2FA(req)).containsKey("adminObligatorioHasta")).isFalse();
         verifyNoInteractions(usuarioService);
     }
+
+    @Test
+    @DisplayName("quitar la app: un código ya gastado da el mismo 401 y la app sigue activa")
+    void quitarConCodigoRepetido() throws Exception {
+        politica.activo = false;
+        Usuario u = conApp(Constants.ROL_ADMIN);
+        when(twoFactor.verifyCodeWithReplayProtection(any(), eq(CODIGO))).thenReturn(false);
+
+        ResponseEntity<ResponseDTO> r = quitar(CLAVE);
+
+        assertThat(r.getStatusCode().value()).isEqualTo(401);
+        assertThat(r.getBody().getMessage()).isEqualTo(AuthTotpSetupHandler.MSG_DISABLE_CREDENCIALES);
+        verify(authSupport).registrarFalloCredencial(eq(7L), any());
+        assertThat(u.hasTotpEnabled()).isTrue();
+        verify(usuarioService, never()).guardar(any(Usuario.class));
+    }
+
+    @Test
+    @DisplayName("quitar la app: con la contraseña mala el código no se gasta")
+    void quitarConContrasenaMalaNoGastaElCodigo() throws Exception {
+        politica.activo = false;
+        conApp(Constants.ROL_ADMIN);
+
+        assertThat(quitar("otra").getStatusCode().value()).isEqualTo(401);
+
+        verify(twoFactor, never()).verifyCodeWithReplayProtection(any(), anyString());
+    }
+
+    @Test
+    @DisplayName("quitar la app: con las dos credenciales válidas el código se gasta una vez")
+    void quitarGastaElCodigoUnaVez() throws Exception {
+        politica.activo = false;
+        conApp(Constants.ROL_ADMIN);
+
+        assertThat(quitar(CLAVE).getStatusCode().value()).isEqualTo(200);
+
+        verify(twoFactor).verifyCodeWithReplayProtection(any(), eq(CODIGO));
+    }
+
+    @Test
+    @DisplayName("login con código de recuperación que otra petición ya gastó: 401 de código inválido y sin sesión")
+    void loginRecuperacionYaGastada() throws Exception {
+        Usuario u = conApp(Constants.ROL_ADMIN);
+        u.setRecoveryCodes("[\"h1\"]");
+        when(twoFactor.normalizeRecoveryCode("AAAAA-11111")).thenReturn("AAAAA11111");
+        when(twoFactor.jsonToCodes("[\"h1\"]")).thenReturn(List.of("h1"));
+        when(encoder.matches("AAAAA11111", "h1")).thenReturn(true);
+        when(twoFactor.consumeRecoveryCode(u, List.of())).thenReturn(false);
+
+        ResponseEntity<?> r = verificador.verify2FA(Map.of("tempToken", "temp", "recoveryCode", "AAAAA-11111"), req);
+
+        assertThat(r.getStatusCode().value()).isEqualTo(401);
+        assertThat(((ResponseDTO) r.getBody()).getMessage()).isEqualTo("Código de recuperación inválido");
+        verify(authSupport).registrarFalloCredencial(eq(7L), any());
+        verify(authSupport, never()).buildAuthResponse(any(Usuario.class));
+        verify(usuarioService, never()).guardar(any(Usuario.class));
+    }
+
+    @Test
+    @DisplayName("login con código de recuperación vigente: lo gasta con consumeRecoveryCode y da la sesión")
+    void loginRecuperacionVigente() throws Exception {
+        politica.activo = false;
+        Usuario u = conApp(Constants.ROL_ADMIN);
+        u.setRecoveryCodes("[\"h1\"]");
+        when(twoFactor.normalizeRecoveryCode("AAAAA-11111")).thenReturn("AAAAA11111");
+        when(twoFactor.jsonToCodes("[\"h1\"]")).thenReturn(List.of("h1"));
+        when(encoder.matches("AAAAA11111", "h1")).thenReturn(true);
+        when(twoFactor.consumeRecoveryCode(u, List.of())).thenReturn(true);
+
+        ResponseEntity<?> r = verificador.verify2FA(Map.of("tempToken", "temp", "recoveryCode", "AAAAA-11111"), req);
+
+        assertThat(r.getStatusCode().value()).isEqualTo(200);
+        assertThat(r.getBody()).isSameAs(sesionAdmin);
+        verify(usuarioService, never()).guardar(any(Usuario.class));
+    }
 }

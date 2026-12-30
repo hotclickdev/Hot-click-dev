@@ -9,7 +9,6 @@ import {
   HomeIcon,
   PhotoIcon,
   QuestionMarkCircleIcon,
-  SparklesIcon,
   TruckIcon,
   UserGroupIcon,
 } from '@heroicons/react/24/outline'
@@ -43,7 +42,7 @@ function gruposNav(
       { to: `${RUTA_EMPRENDEDOR}/apariencia`, etiqueta: 'Tienda', Icono: BuildingStorefrontIcon, activoEn: [`${RUTA_EMPRENDEDOR}/tienda`] },
       {
         to: `${RUTA_EMPRENDEDOR}/recoleccion`,
-        etiqueta: 'Recolección',
+        etiqueta: 'HotClick lo lleva',
         Icono: TruckIcon,
       },
       {
@@ -65,9 +64,8 @@ function gruposNav(
   {
     titulo: 'Negocio',
     items: [
-      { to: `${RUTA_EMPRENDEDOR}/opciones/cobro`, etiqueta: 'Métodos de Cobro', Icono: CreditCardIcon, end: true },
+      { to: `${RUTA_EMPRENDEDOR}/dinero-y-plan`, etiqueta: 'Mi dinero y plan', Icono: CreditCardIcon, end: true },
       { to: `${RUTA_EMPRENDEDOR}/opciones/equipo`, etiqueta: etiquetaEquipo, Icono: UserGroupIcon, end: true },
-      { to: `${RUTA_EMPRENDEDOR}/opciones/plan`, etiqueta: 'Tu Plan', Icono: SparklesIcon },
       // Entrada a la pantalla Opciones (Etiquetas, guía y cerrar sesión); las filas repetidas del lateral no se vuelven a listar allí en escritorio.
       { to: `${RUTA_EMPRENDEDOR}/opciones`, etiqueta: etiquetaOpciones, Icono: Cog6ToothIcon, end: true },
     ],

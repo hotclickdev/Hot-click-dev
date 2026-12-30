@@ -166,7 +166,7 @@ export default function TiendaCheckoutPage() {
           <fieldset className={`${CLASE_TARJETA} flex flex-col gap-[14px] p-4`}>
             <legend className="float-left mb-1 w-full font-display text-[16px] font-bold tracking-normal text-hc-n-900">{t('tienda.checkout.tusDatos')}</legend>
             <Campo etiqueta={t('tienda.checkout.nombre')}>
-              {({ id }) => <Entrada id={id} icono={ICONOS_CHECKOUT.campoUsuario} required autoComplete="name" value={form.nombreCliente} onChange={(v) => set('nombreCliente', v)} placeholder="Juan Pérez" />}
+              {({ id }) => <Entrada id={id} icono={ICONOS_CHECKOUT.campoUsuario} required autoComplete="name" maxLength={100} value={form.nombreCliente} onChange={(v) => set('nombreCliente', v)} placeholder="Juan Pérez" />}
             </Campo>
             <div className="flex flex-col gap-[14px] sm:flex-row">
               <Campo etiqueta={t('tienda.checkout.correo')}>
@@ -257,7 +257,7 @@ const CLASE_AREA = 'hc-input-libre w-full resize-none rounded-[12px] border bord
 
 /** Caja de texto del checkout del Figma (`28:1112`), con `required` nativo como antes. */
 function Entrada({
-  id, icono, value, onChange, type = 'text', required = false, placeholder, autoComplete,
+  id, icono, value, onChange, type = 'text', required = false, placeholder, autoComplete, maxLength,
 }: {
   id: string
   icono: string
@@ -267,6 +267,7 @@ function Entrada({
   required?: boolean
   placeholder?: string
   autoComplete?: string
+  maxLength?: number
 }) {
   return (
     <div className={CLASE_CAJA}>
@@ -277,6 +278,7 @@ function Entrada({
         type={type}
         value={value}
         autoComplete={autoComplete}
+        maxLength={maxLength}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         className="hc-input-libre min-w-0 flex-1 bg-transparent text-[15px] leading-[18px] text-hc-n-900 outline-none placeholder:text-hc-n-500"

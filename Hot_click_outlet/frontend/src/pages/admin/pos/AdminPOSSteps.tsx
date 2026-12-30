@@ -19,7 +19,6 @@ export default function AdminPOSSteps({ pos }: { pos: AdminPOSController }) {
           cartItems={pos.cartItems}
           onAdd={pos.agregarProducto}
           onSetCantidad={pos.setCantidad}
-          onSetPrecio={pos.setPrecio}
           onRemove={pos.quitarItem}
           descuento={pos.descuento}
           onSetDescuento={pos.setDescuento}

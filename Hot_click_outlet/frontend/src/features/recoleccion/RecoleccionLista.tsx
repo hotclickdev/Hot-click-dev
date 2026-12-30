@@ -128,6 +128,7 @@ function AccionesCancelar({
 }
 
 export default function RecoleccionLista({ solicitudes, onCancelar, cancelandoId }: Props) {
+  const { t } = useTranslation()
   const [confirmandoId, setConfirmandoId] = useState<number | null>(null)
 
   useEffect(() => {
@@ -139,8 +140,8 @@ export default function RecoleccionLista({ solicitudes, onCancelar, cancelandoId
   if (solicitudes.length === 0) {
     return (
       <EstadoVacioConversacional
-        titulo="Todavía no pediste recolección"
-        mensaje="Cuando necesites que HOTCLICK pase a buscar y entregue a tu cliente, armá una solicitud arriba."
+        titulo={t('entregas.hotclick.vacioTitulo')}
+        mensaje={t('entregas.hotclick.vacioMensaje')}
       />
     )
   }
@@ -153,6 +154,9 @@ export default function RecoleccionLista({ solicitudes, onCancelar, cancelandoId
             <p className="text-sm font-semibold">{ETIQUETA_ESTADO[s.estado] ?? s.estado}</p>
             <p className="text-sm font-bold text-hc-primary-text">{formatoTarifa(s.tarifaColones)}</p>
           </div>
+          {s.estado === 'PENDIENTE' ? (
+            <p className="mt-1 text-xs text-hc-muted">{t('entregas.hotclick.pendienteAyuda')}</p>
+          ) : null}
           <p className="mt-2 text-xs text-hc-muted">Recolección: {s.direccionRecoleccion}</p>
           {s.bodegaNombre ? <p className="text-xs text-hc-muted">Bodega: {s.bodegaNombre}</p> : null}
           <EnlaceMapa latitud={s.latitud} longitud={s.longitud} />

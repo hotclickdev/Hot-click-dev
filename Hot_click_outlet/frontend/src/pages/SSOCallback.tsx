@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { AuthenticateWithRedirectCallback } from '@clerk/react'
 import SsoTardanza from './sso/SsoTardanza'
 import { SSO_TIEMPO_MAXIMO_MS } from './sso/tiempoSso'
@@ -13,6 +14,7 @@ import { SSO_TIEMPO_MAXIMO_MS } from './sso/tiempoSso'
  */
 export default function SSOCallback() {
   const [tarda, setTarda] = useState(false)
+  const { t } = useTranslation()
   useEffect(() => {
     const id = window.setTimeout(() => setTarda(true), SSO_TIEMPO_MAXIMO_MS)
     return () => window.clearTimeout(id)
@@ -33,7 +35,7 @@ export default function SSOCallback() {
           <span className="flex size-[72px] items-center justify-center rounded-full bg-hc-blue-50">
             <span aria-hidden="true" className="size-9 animate-spin rounded-full border-[3px] border-hc-blue-100 border-t-hc-blue-600" />
           </span>
-          <p className="font-display text-[19px] font-bold text-hc-n-900">Verificando identidad…</p>
+          <p className="font-display text-[19px] font-bold text-hc-n-900">{t('fijos.sso.verificando')}</p>
         </>
       )}
     </div>

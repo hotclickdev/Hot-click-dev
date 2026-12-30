@@ -65,7 +65,8 @@ class ShoppingAssistantChatContingenciaTest {
         when(pipeline.ejecutar(anyString(), anyLong(), any(), any(), any(), any(), anyBoolean(), any())).thenReturn(ok);
         service = new ShoppingAssistantService(pipeline, mock(AiQuotaService.class), sanitizer, memoria,
             classifier, mock(AssistantMetricsService.class), sesiones, persistencia,
-            mock(ShoppingAssistantFeedbackHandler.class), ShoppingAssistantCuotaTest.cuotaLibre(), firma);
+            mock(ShoppingAssistantFeedbackHandler.class), ShoppingAssistantCuotaTest.cuotaLibre(), firma,
+            new AsistenteRespuestaFiltro(com.hotclick.service.ai.FiltroSalidaIa.porDefecto()));
     }
 
     private ChatResponse chat() {

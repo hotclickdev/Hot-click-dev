@@ -11,6 +11,11 @@ import com.hotclick.service.ProductoService;
 import com.hotclick.utils.Constants;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -18,7 +23,7 @@ import java.util.Map;
 
 /**
  * Aprobación / rechazo de solicitudes de promoción (oferta).
- * Extraído bit-idéntico de SolicitudAprobacionController — no cambia comportamiento.
+ * Resolver bloquea la solicitud: estado y promoción cambian en la misma transacción y una sola vez.
  */
 @Component
 public class SolicitudOfertaHandler {
@@ -32,6 +37,7 @@ public class SolicitudOfertaHandler {
     private final SolicitudOfertaSnapshotReader    solicitudOfertaSnapshotReader;
     private final ProductoService                    productoService;
     private final ModeracionAvisoService             moderacionAvisoService;
+    private final TransactionTemplate                transaccion;
 
     SolicitudOfertaHandler(SolicitudAprobacionRepository solicitudAprobacionRepository,
                            ProductoRepository productoRepository,
@@ -41,7 +47,9 @@ public class SolicitudOfertaHandler {
                            SolicitudLookupHelper solicitudLookupHelper,
                            SolicitudOfertaSnapshotReader solicitudOfertaSnapshotReader,
                            ProductoService productoService,
-                           ModeracionAvisoService moderacionAvisoService) {
+                           ModeracionAvisoService moderacionAvisoService,
+                           PlatformTransactionManager txManager) {
+        this.transaccion                      = new TransactionTemplate(txManager);
         this.solicitudAprobacionRepository    = solicitudAprobacionRepository;
         this.productoRepository               = productoRepository;
         this.companyScope                     = companyScope;
@@ -67,7 +75,11 @@ public class SolicitudOfertaHandler {
     public ResponseEntity<ResponseDTO> aprobarOferta(Long id) {
         ResponseEntity<ResponseDTO> denied = solicitudAdminGuard.denyIfNotAdmin();
         if (denied != null) return denied;
-        SolicitudAprobacion sol = solicitudLookupHelper.findByTipo(id, "OFERTA");
+        return transaccion.execute(tx -> aprobarBloqueada(id, tx));
+    }
+
+    private ResponseEntity<ResponseDTO> aprobarBloqueada(Long id, TransactionStatus tx) {
+        SolicitudAprobacion sol = solicitudLookupHelper.bloquearPorTipo(id, "OFERTA");
         if (sol == null) return ResponseEntity.status(404).body(ResponseDTO.error("Solicitud no encontrada"));
         if (!"PENDIENTE".equals(sol.getEstadoSolicitud()))
             return ResponseEntity.badRequest().body(ResponseDTO.error("Esta solicitud ya fue resuelta"));
@@ -82,6 +94,7 @@ public class SolicitudOfertaHandler {
                 ? ((Number) snapshot.get("precioOferta")).intValue() : null;
             if (producto != null) productoService.aplicarOferta(producto.getId(), enOferta, pct, precio);
         } catch (Exception e) {
+            tx.setRollbackOnly();
             return ResponseEntity.badRequest().body(ResponseDTO.error("No se pudo aplicar la promoción"));
         }
 
@@ -90,8 +103,9 @@ public class SolicitudOfertaHandler {
         sol.setUsuarioResuelve(companyScope.getCurrentUser());
         solicitudAprobacionRepository.save(sol);
         if (sol.getEmpresa() != null && producto != null) {
-            moderacionAvisoService.avisarAprobado(
-                sol.getEmpresa().getId(), "Tu promoción", producto.getNombreProducto());
+            Long empresaId = sol.getEmpresa().getId();
+            String nombre = producto.getNombreProducto();
+            trasElCommit(() -> moderacionAvisoService.avisarAprobado(empresaId, "Tu promoción", nombre));
         }
         return ResponseEntity.ok(ResponseDTO.success("Promoción aprobada y aplicada", null));
     }
@@ -99,7 +113,11 @@ public class SolicitudOfertaHandler {
     public ResponseEntity<ResponseDTO> rechazarOferta(Long id, Map<String, String> body) {
         ResponseEntity<ResponseDTO> denied = solicitudAdminGuard.denyIfNotAdmin();
         if (denied != null) return denied;
-        SolicitudAprobacion sol = solicitudLookupHelper.findByTipo(id, "OFERTA");
+        return transaccion.execute(tx -> rechazarBloqueada(id, body));
+    }
+
+    private ResponseEntity<ResponseDTO> rechazarBloqueada(Long id, Map<String, String> body) {
+        SolicitudAprobacion sol = solicitudLookupHelper.bloquearPorTipo(id, "OFERTA");
         if (sol == null) return ResponseEntity.status(404).body(ResponseDTO.error("Solicitud no encontrada"));
         if (!"PENDIENTE".equals(sol.getEstadoSolicitud()))
             return ResponseEntity.badRequest().body(ResponseDTO.error("Esta solicitud ya fue resuelta"));
@@ -111,10 +129,22 @@ public class SolicitudOfertaHandler {
         solicitudAprobacionRepository.save(sol);
         Producto producto = productoRepository.findById(sol.getIdEntidad()).orElse(null);
         if (sol.getEmpresa() != null && producto != null) {
-            moderacionAvisoService.avisarRechazado(
-                sol.getEmpresa().getId(), "Tu promoción", producto.getNombreProducto(),
-                sol.getComentarioRevisor());
+            Long empresaId = sol.getEmpresa().getId();
+            String nombre = producto.getNombreProducto();
+            String comentario = sol.getComentarioRevisor();
+            trasElCommit(() ->
+                moderacionAvisoService.avisarRechazado(empresaId, "Tu promoción", nombre, comentario));
         }
         return ResponseEntity.ok(ResponseDTO.success("Solicitud rechazada", null));
+    }
+
+    /** El aviso al vendedor sale ya resuelta la solicitud, sin la fila bloqueada. */
+    private static void trasElCommit(Runnable aviso) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                aviso.run();
+            }
+        });
     }
 }

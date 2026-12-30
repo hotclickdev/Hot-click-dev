@@ -12,11 +12,11 @@ Scripts: `scripts/eng-gates/` (`flyway-jpa-drift`, `spa-stale`, `sentry-digest`,
 | --- | --- | --- | --- | --- |
 | **D1** | `flyway-jpa-drift.yml` | Cron diario **02:00 America/Costa_Rica** (08:00 UTC) + `workflow_dispatch` | Diff `@Entity`/`@Table`/`@Column`/`@JoinColumn` en `com.hotclick.model` vs `db/migration/V*__.sql` (+ `Actualizado.sql`). Abre/actualiza Issue `schema-drift` con `V{N+1}__…sql` sugerido y columnas/tablas faltantes. **No ejecuta SQL.** | `skip-flyway-drift` |
 | **D3** | `spa-stale.yml` | Diario 02:15 CR (08:15 UTC) + dispatch | Compara SHA/mtime de commit y tree hash de `frontend/src` vs `static/`. Issue `spa-stale` si React cambió sin evidencia de rebuild. Complementa E3 (PR + `pnpm build`). | `skip-spa-stale` |
-| **D4 + E8** | `sentry-digest.yml` | Diario 03:00 CR (09:00 UTC) + dispatch | Si hay `SENTRY_TOKEN`: tira unresolved de Sentry y abre Issues dedup (`sentry` / `prod-errors`) con endpoint + release/SHA. Documenta `SentryWebhookService` (`POST /api/webhooks/sentry`). Si **no** hay token: el job corre, declara el skip y, si keep-alive falló ≥2 veces, Issue liviano. **No inventa tokens.** | `skip-sentry-digest` |
+| **D4 + E8** | `sentry-digest.yml` | Diario 03:00 CR (09:00 UTC) + dispatch | Si hay `SENTRY_TOKEN`: tira unresolved de Sentry y abre Issues dedup (`sentry` / `prod-errors`) con endpoint + release/SHA. Documenta `SentryWebhookService` (`POST /api/webhooks/sentry`). Si **no** hay token: el job corre, declara el skip y, si E9 (`health-pager.yml`) falló ≥2 veces, Issue liviano. **No inventa tokens.** | `skip-sentry-digest` |
 | **S2** | `dependabot-weekly.yml` | Lunes 09:00 CR (15:00 UTC) + dispatch | Clasifica PRs Dependabot abiertos (reusa `evaluateDependabot` de E6). Patch/minor con CI verde → comentario + `automerge-candidate`. Majors `spring-boot*`, `jjwt-*`, `stripe-java` → Issue `needs-human`. **No mergea majors** ni quita labels de E6. | `skip-deps-weekly` |
 | **E4** | `commit-gate.yml` | `pull_request` a `master` + dispatch | Espíritu de `.cursor/skills/commit-gate`: bloquea debug/secretos/`.env`; evalúa E1/E2/E3/E11 en el diff; `pnpm test` si tocó `frontend/src`; `mvn -Dtest=` de clases `*Test` tocadas (máx 8). Comenta `VEREDICTO: LISTO\|BLOQUEADO`. Timeouts 8/10 min. Sin E2E. | `skip-commit-gate` |
 | **E7** | `ci-red-diagnose.yml` | `workflow_run` de `CI — Tests y Build` en failure (+ dispatch) | Comenta el PR (sticky `hotclick-e7-ci-red`) con job fallido + últimas ~30 líneas + hint flake vs regresión vs master. Dedup. | `skip-ci-red` |
-| **E9** | `health-pager.yml` (+ `keep-alive.yml`) | Cada 10 min + dispatch | Ping a `/api/health` (o `HEALTH_URL`). Dos ≠200 seguidos → Issue `outage` + Telegram si `TELEGRAM_*` existen. `keep-alive.yml` sigue pineando Render. **No git push.** | `skip-health-pager` |
+| **E9** | `health-pager.yml` | Cada 10 min + dispatch | Ping a `/api/health` (o `HEALTH_URL`). Dos ≠200 seguidos → Issue `outage` + Telegram si `TELEGRAM_*` existen. `keep-alive.yml` fue eliminado — sigue solo como script local/selftest; el ping vivo es E9 (`scripts/eng-gates/health-pager.mjs`) y el health real D12 (`scripts/eng-gates/real-health.mjs`). **No git push.** | `skip-health-pager` |
 | — | `ola3-selftest.yml` | PR que toca estos scripts/workflows | `bash scripts/eng-gates/ola3-selftest.sh` | — |
 
 ## Relación con olas 1 y 2 (no duplicar)
@@ -28,7 +28,7 @@ Scripts: `scripts/eng-gates/` (`flyway-jpa-drift`, `spa-stale`, `sentry-digest`,
 | **E6** triage al abrir un PR Dependabot | **S2** barrido **semanal** de PRs abiertos; mismas labels |
 | `SentryWebhookService` inbound → Telegram | **D4/E8** pull API → Issues; skip claro sin token |
 | `ci.yml` notify-failure Telegram | **E7** comentario en el PR con log recortado |
-| `keep-alive.yml` ping cada 10 min | **E9** racha de 2 fallos → Issue outage |
+| Ping cada 10 min a `/api/health` (`health-pager.yml` y, en ola 7, `real-health.yml`) | **E9** racha de 2 fallos → Issue outage |
 | **D2** hunter IDOR diario | sin cambio (no se reimplementa) |
 
 Ola 4 (D6/D7/D8/D11/S4/E5): [AGENTES_OLA4.md](AGENTES_OLA4.md). No reimplementa D1–D4/E4/E7/E9.
@@ -48,7 +48,7 @@ Ningún secreto va en git. `GITHUB_TOKEN` automático alcanza para Issues/coment
 | `SENTRY_ORG` / `SENTRY_PROJECT` | Opcional (Actions **variables**) | Default `hotclick` / `hot-click-dev`. Ajustar si el slug real es otro. |
 | `SENTRY_DSN` / `VITE_SENTRY_DSN` / `SENTRY_WEBHOOK_SECRET` | No | Siguen en la app / `ci.yml`. El webhook inbound no se reemplaza. |
 | `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | Opcional E9 | Ya los usa `ci.yml`. Si faltan, E9 solo abre Issue. |
-| `HEALTH_URL` | Opcional E9 / keep-alive | Override del ping. Default `https://hot-click-dev.onrender.com/api/health`. |
+| `HEALTH_URL` | Opcional E9 | Override del ping. Default `https://hot-click-dev.onrender.com/api/health`. |
 | `SONAR_TOKEN`, `SUPABASE_*` | No | Siguen en ola 1/2 |
 
 ## Labels
