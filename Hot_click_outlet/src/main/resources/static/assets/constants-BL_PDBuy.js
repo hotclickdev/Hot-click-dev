@@ -1,0 +1,1 @@
+import{I as e}from"./arranque-MJKjfp-4.js";var t=e;export{t};

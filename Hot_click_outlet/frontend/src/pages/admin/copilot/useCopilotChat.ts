@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback, type FormEvent, type KeyboardEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { copilotService } from '@/services/copilotService'
 import { ofertaService } from '@/services/ofertaService'
 import {
@@ -25,6 +26,7 @@ export function useCopilotChat() {
   const [limpiarOpen, setLimpiarOpen] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const { t } = useTranslation()
 
   const scrollBottom = useCallback(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -66,11 +68,11 @@ export function useCopilotChat() {
       }))
       setConfirmandoId(null)
     } catch {
-      alert('No se pudo aplicar el descuento. Intentá de nuevo desde Ofertas.')
+      alert(t('fijos.alert.descuentoFallido'))
     } finally {
       setAplicandoId(null)
     }
-  }, [])
+  }, [t])
 
   useEffect(() => { cargarHistorial() }, [cargarHistorial])
   useEffect(() => { scrollBottom() }, [mensajes, streamText, scrollBottom])
