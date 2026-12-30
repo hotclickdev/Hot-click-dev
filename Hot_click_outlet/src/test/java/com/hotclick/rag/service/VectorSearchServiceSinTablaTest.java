@@ -55,13 +55,14 @@ class VectorSearchServiceSinTablaTest {
     }
 
     @Test
-    @DisplayName("Con tabla sí se genera el embedding de la consulta")
+    @DisplayName("Con tabla sí se genera el embedding de la consulta (como query, no document)")
     void conTabla_llamaAVoyage() {
         when(repo.tablaDisponible()).thenReturn(true);
-        when(voyage.generarEmbedding(anyString())).thenReturn(new float[] {0.1f, 0.2f});
+        when(voyage.generarEmbeddingConsulta(anyString())).thenReturn(new float[] {0.1f, 0.2f});
 
         service.buscarSimilares(1L, "taza de barro", 5, false);
 
-        verify(voyage, times(1)).generarEmbedding("taza de barro");
+        verify(voyage, times(1)).generarEmbeddingConsulta("taza de barro");
+        verify(voyage, never()).generarEmbedding(anyString());
     }
 }

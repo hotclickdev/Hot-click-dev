@@ -110,7 +110,7 @@ public class PosVentaIvaRegimenTest {
         com.hotclick.model.TurnoCaja turno = new com.hotclick.model.TurnoCaja();
         turno.setId(77L);
         turno.setEmpresa(empresa);
-        when(turnoCajaService.getTurnoActivo(5L)).thenReturn(Optional.of(turno));
+        when(turnoCajaService.getTurnoActivo(5L, 1L)).thenReturn(Optional.of(turno));
         when(turnoCajaService.bloquearTurno(77L)).thenReturn(turno);
         when(cacheManager.getCache(anyString())).thenReturn(null);
     }

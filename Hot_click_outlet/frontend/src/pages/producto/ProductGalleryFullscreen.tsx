@@ -152,24 +152,28 @@ export default function ProductGalleryFullscreen({
             type="button"
             onClick={onClose}
             aria-label={t('product.galeriaCerrar')}
-            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/[0.16] text-hc-n-0"
+            className="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-white/[0.16] text-hc-n-0 after:absolute after:-inset-0.5"
           >
             <IconoFigma src={ICONOS_PRODUCTO.cerrar} size={20} />
           </button>
-          <span className="font-mono text-[13px] font-medium text-hc-n-0">{contador}</span>
-          <button
-            type="button"
-            onClick={() => void handleShare()}
-            aria-label={t('product.share')}
-            className="relative flex size-5 shrink-0 items-center justify-center text-hc-n-0 after:absolute after:-inset-3"
-          >
-            <IconoFigma src={ICONOS_PRODUCTO.compartirClaro} size={20} />
-            {compartido && (
-              <span className="absolute right-0 top-full mt-1 whitespace-nowrap rounded-md bg-hc-n-0 px-2 py-1 text-[11px] text-hc-n-900">
-                {t('product.enlaceCopiado')}
-              </span>
-            )}
-          </button>
+          <span aria-live="polite" aria-atomic="true" className="font-mono text-[13px] font-medium text-hc-n-0">{contador}</span>
+          <div className="relative flex shrink-0">
+            <button
+              type="button"
+              onClick={() => void handleShare()}
+              aria-label={t('product.share')}
+              className="relative flex size-5 shrink-0 items-center justify-center text-hc-n-0 after:absolute after:-inset-3"
+            >
+              <IconoFigma src={ICONOS_PRODUCTO.compartirClaro} size={20} />
+            </button>
+            <div role="status">
+              {compartido && (
+                <span className="absolute right-0 top-full mt-1 whitespace-nowrap rounded-md bg-hc-n-0 px-2 py-1 text-[12px] text-hc-n-900">
+                  {t('product.enlaceCopiado')}
+                </span>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* Visor (Figma 55:2178): 520 px de alto, a 32 px de la barra */}
