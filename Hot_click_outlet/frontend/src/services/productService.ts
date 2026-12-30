@@ -128,6 +128,9 @@ const normalizeList = (data: unknown) => {
   return normalized
 }
 
+/** Movimientos por página del kardex (el servidor no manda el total: una página llena significa que puede haber más). */
+export const KARDEX_POR_PAGINA = 50
+
 export const productService = {
   getAll: (page = 0, size = 12, params: Record<string, unknown> = {}) =>
     api.get('/productos', { params: { page, size, ...params } })
@@ -220,8 +223,8 @@ export const productService = {
       return items.map((item) => normalizeProduct(item) as Producto)
     }),
 
-  kardex: (id: Id) =>
-    api.get(`/productos/${id}/kardex`).then((r) => {
+  kardex: (id: Id, page = 0) =>
+    api.get(`/productos/${id}/kardex`, { params: { page, size: KARDEX_POR_PAGINA } }).then((r) => {
       const lista = r.data as { data?: unknown[] } | unknown[] | undefined
       return Array.isArray(lista) ? lista : lista?.data ?? []
     }),

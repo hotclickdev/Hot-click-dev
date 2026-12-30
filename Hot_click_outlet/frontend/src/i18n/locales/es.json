@@ -4391,7 +4391,8 @@
     "kardex": {
       "cargando": "Cargando…",
       "errorCargar": "No se pudo cargar el historial",
-      "reintentar": "Reintentar"
+      "reintentar": "Reintentar",
+      "verMas": "Ver más"
     }
   },
   "hero": {
