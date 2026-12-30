@@ -7,6 +7,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 import java.text.NumberFormat;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
@@ -17,7 +18,7 @@ import java.util.Map;
 
 /**
  * Consultas de stock e inventario del Copilot admin.
- * Extraído bit-idéntico de AiCopilotDataQueries — no cambia comportamiento.
+ * Extraído de AiCopilotDataQueries; los pedidos cobrados usan AiCopilotEstados.COBRADOS y zona CR.
  */
 @Component
 class AiCopilotStockQueries {
@@ -156,21 +157,22 @@ class AiCopilotStockQueries {
     }
 
     List<Map<String, Object>> getReponerMasAccionable(Long empresaId) {
+        LocalDateTime hace30d = LocalDate.now(Constants.ZONA_CR).minusDays(30).atStartOfDay();
         return jdbc.queryForList("""
             SELECT p.id_producto, p.nombre_producto, p.stock_actual, p.stock_minimo,
                    SUM(pi.cantidad) AS uds
             FROM hot_click_pedido_item_tb pi
             JOIN hot_click_pedido_tb ped ON pi.fk_id_pedido = ped.id_pedido
             JOIN hot_click_producto_tb p ON pi.fk_id_producto = p.id_producto
-            WHERE ped.fk_id_empresa = ? AND ped.fecha_pedido >= NOW() - INTERVAL '30 days'
-              AND ped.estado_pedido IN ('PAGADO','ENTREGADO') AND ped.es_prueba = false
+            WHERE ped.fk_id_empresa = ? AND ped.fecha_pedido >= ?
+              AND ped.estado_pedido IN (%s) AND ped.es_prueba = false
               AND p.fk_id_estado = 1 AND p.visible_catalogo = TRUE AND p.vendido = FALSE
               AND COALESCE(p.es_personalizado, false) = false
               AND p.stock_actual <= COALESCE(p.stock_minimo, 5)
             GROUP BY p.id_producto, p.nombre_producto, p.stock_actual, p.stock_minimo
             ORDER BY uds DESC
             LIMIT 4
-            """, empresaId).stream()
+            """.formatted(AiCopilotEstados.COBRADOS), empresaId, hace30d).stream()
             .map(p -> {
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("id", p.get("id_producto"));

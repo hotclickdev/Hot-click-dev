@@ -1,5 +1,6 @@
 package com.hotclick.service.copilot;
 
+import com.hotclick.utils.Constants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -7,11 +8,15 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Locale;
 import java.util.Map;
 
 /**
  * Consultas de ventas del Copilot admin.
- * Extraído bit-idéntico de AiCopilotDataQueries — no cambia comportamiento.
+ * Cuenta como cobrados los mismos estados que CrmAdminService.ESTADOS_PAGADOS:
+ * una venta pagada no desaparece mientras se prepara, se envía o espera retiro.
  */
 @Component
 class AiCopilotVentasQueries {
@@ -23,31 +28,33 @@ class AiCopilotVentasQueries {
     @Autowired private AiCopilotClientesQueries clientesQueries;
 
     String getVentasData(Long empresaId) {
+        LocalDateTime inicioDia = LocalDate.now(Constants.ZONA_CR).atStartOfDay();
+        LocalDateTime hace30d = LocalDate.now(Constants.ZONA_CR).minusDays(30).atStartOfDay();
         String sqlHoy = """
             SELECT COUNT(*) as pedidos, COALESCE(SUM(total_pedido),0) as ingresos
             FROM hot_click_pedido_tb
-            WHERE fk_id_empresa = ? AND DATE(fecha_pedido) = CURRENT_DATE
-              AND estado_pedido IN ('PAGADO','ENTREGADO') AND es_prueba = false
-            """;
+            WHERE fk_id_empresa = ? AND fecha_pedido >= ?
+              AND estado_pedido IN (%s) AND es_prueba = false
+            """.formatted(AiCopilotEstados.COBRADOS);
         String sql30d = """
             SELECT COUNT(*) as pedidos, COALESCE(SUM(total_pedido),0) as ingresos
             FROM hot_click_pedido_tb
-            WHERE fk_id_empresa = ? AND fecha_pedido >= NOW() - INTERVAL '30 days'
-              AND estado_pedido IN ('PAGADO','ENTREGADO') AND es_prueba = false
-            """;
+            WHERE fk_id_empresa = ? AND fecha_pedido >= ?
+              AND estado_pedido IN (%s) AND es_prueba = false
+            """.formatted(AiCopilotEstados.COBRADOS);
         String sqlTopProds = """
             SELECT p.nombre_producto, SUM(pi.cantidad) as veces, SUM(pi.subtotal_item) as total
             FROM hot_click_pedido_item_tb pi
             JOIN hot_click_pedido_tb ped ON pi.fk_id_pedido = ped.id_pedido
             JOIN hot_click_producto_tb p ON pi.fk_id_producto = p.id_producto
-            WHERE ped.fk_id_empresa = ? AND ped.fecha_pedido >= NOW() - INTERVAL '30 days'
-              AND ped.estado_pedido IN ('PAGADO','ENTREGADO') AND ped.es_prueba = false
+            WHERE ped.fk_id_empresa = ? AND ped.fecha_pedido >= ?
+              AND ped.estado_pedido IN (%s) AND ped.es_prueba = false
             GROUP BY p.nombre_producto ORDER BY veces DESC LIMIT 5
-            """;
-        var hoy  = jdbc.queryForMap(sqlHoy,  empresaId);
-        var m30  = jdbc.queryForMap(sql30d, empresaId);
-        var top  = jdbc.queryForList(sqlTopProds, empresaId);
-        java.text.DecimalFormat fmt = new java.text.DecimalFormat("#,###");
+            """.formatted(AiCopilotEstados.COBRADOS);
+        var hoy  = jdbc.queryForMap(sqlHoy,  empresaId, inicioDia);
+        var m30  = jdbc.queryForMap(sql30d, empresaId, hace30d);
+        var top  = jdbc.queryForList(sqlTopProds, empresaId, hace30d);
+        java.text.NumberFormat fmt = java.text.NumberFormat.getInstance(Locale.forLanguageTag("es-CR"));
         StringBuilder sb = new StringBuilder();
         sb.append(String.format("Hoy: %s pedidos / ₡%s ingresos%n",
             hoy.get("pedidos"), fmt.format(hoy.get("ingresos"))));
@@ -65,15 +72,16 @@ class AiCopilotVentasQueries {
 
     String getKpiContext(Long empresaId) {
         try {
+            LocalDateTime hace7d = LocalDate.now(Constants.ZONA_CR).minusDays(7).atStartOfDay();
             String sqlKpis = """
                 SELECT COUNT(*) as pedidos_7d,
                        COALESCE(SUM(total_pedido),0) as ingresos_7d
                 FROM hot_click_pedido_tb
-                WHERE fk_id_empresa = ? AND fecha_pedido >= NOW() - INTERVAL '7 days'
-                  AND estado_pedido IN ('PAGADO','ENTREGADO') AND es_prueba = false
-                """;
-            Map<String, Object> kpis = jdbc.queryForMap(sqlKpis, empresaId);
-            java.text.DecimalFormat fmt = new java.text.DecimalFormat("#,###");
+                WHERE fk_id_empresa = ? AND fecha_pedido >= ?
+                  AND estado_pedido IN (%s) AND es_prueba = false
+                """.formatted(AiCopilotEstados.COBRADOS);
+            Map<String, Object> kpis = jdbc.queryForMap(sqlKpis, empresaId, hace7d);
+            java.text.NumberFormat fmt = java.text.NumberFormat.getInstance(Locale.forLanguageTag("es-CR"));
             return String.format("Pedidos últimos 7 días: %s | Ingresos: ₡%s",
                 kpis.get("pedidos_7d"), fmt.format(kpis.get("ingresos_7d")));
         } catch (DataAccessException e) {
