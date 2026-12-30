@@ -1,0 +1,1 @@
+import{I as e}from"./arranque-BCbGrir8.js";var t=e;export{t};
