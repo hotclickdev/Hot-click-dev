@@ -13,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -140,5 +141,41 @@ class PedidoManualEntregaStockServiceTest {
         svc.descontarSiCorresponde(this, p, "admin@test.cr");
         assertThat(p.getAdvertenciasStock()).isEmpty();
         assertThat(PedidoManualEntregaStockService.mensajeConAvisos("Pedido creado", p)).isEqualTo("Pedido creado");
+    }
+
+    @Test
+    @DisplayName("QA-CONC-1: con EntityManager, detach del pre-cargado antes del FOR UPDATE y el item usa la instancia fresca sin refresh")
+    void desvinculaPrecargadosAntesDelForUpdate() {
+        jakarta.persistence.EntityManager em = mock(jakarta.persistence.EntityManager.class);
+        ReflectionTestUtils.setField(svc, "entityManager", em);
+        when(em.contains(any())).thenReturn(true);
+        Producto fresco = new Producto();
+        fresco.setId(4L);
+        fresco.setStockActual(7);
+        when(productoRepo.findAllByIdsForUpdate(List.of(4L))).thenReturn(List.of(fresco));
+        Pedido p = pedido(OrigenPedido.MANUAL.codigo(), Constants.PEDIDO_ENTREGADO);
+
+        assertThat(svc.descontarSiCorresponde(this, p, "admin@test.cr")).isTrue();
+
+        InOrder orden = inOrder(em, productoRepo);
+        orden.verify(em).detach(producto);
+        orden.verify(productoRepo).findAllByIdsForUpdate(List.of(4L));
+        verify(em, never()).refresh(any());
+        assertThat(p.getItems().get(0).getProducto()).isSameAs(fresco);
+        assertThat(fresco.getStockActual()).isEqualTo(5);
+        assertThat(p.getStockDescontadoEn()).isNotNull();
+    }
+
+    @Test
+    @DisplayName("QA-CONC-1: sin EntityManager (pruebas sin Spring) el descuento idempotente sigue igual")
+    void sinEntityManagerOperaIgual() {
+        assertThat(ReflectionTestUtils.getField(svc, "entityManager")).isNull();
+        Pedido p = pedido(OrigenPedido.MANUAL.codigo(), Constants.PEDIDO_ENTREGADO);
+
+        assertThat(svc.descontarSiCorresponde(this, p, "admin@test.cr")).isTrue();
+        assertThat(svc.descontarSiCorresponde(this, p, "admin@test.cr")).isFalse();
+        assertThat(producto.getStockActual()).isEqualTo(3);
+        assertThat(p.getStockDescontadoEn()).isNotNull();
+        verify(movRepo, times(1)).saveAll(any());
     }
 }

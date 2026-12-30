@@ -1,7 +1,26 @@
+import { sinTildes } from '@/utils/divisionTerritorialOficial'
+
 /** Centro de Costa Rica para abrir el mapa cuando la bodega todavía no tiene punto. */
 export const CENTRO_COSTA_RICA: readonly [number, number] = [9.7489, -83.7534]
 export const ZOOM_PAIS = 8
+export const ZOOM_REGION = 11
 export const ZOOM_PUNTO = 17
+
+const CENTROS_PROVINCIA: Record<string, readonly [number, number]> = {
+  'san jose': [9.6, -83.75],
+  alajuela: [10.4, -84.5],
+  cartago: [9.8, -83.9],
+  heredia: [10.35, -84.05],
+  guanacaste: [10.5, -85.4],
+  puntarenas: [9.6, -84.5],
+  limon: [9.9, -83.3],
+}
+
+/** Centro aproximado de una provincia para mover el mapa al elegirla (sin red). */
+export function centroProvincia(provincia: string): readonly [number, number] | null {
+  const clave = sinTildes(provincia.trim()).replace(/\s+/g, ' ')
+  return CENTROS_PROVINCIA[clave] ?? null
+}
 
 /** Caja que contiene a Costa Rica (con margen en el mar): fuera de ella el punto casi seguro es un error. */
 const LIMITES_CR = { latMin: 5.3, latMax: 11.4, lngMin: -87.3, lngMax: -82.4 }

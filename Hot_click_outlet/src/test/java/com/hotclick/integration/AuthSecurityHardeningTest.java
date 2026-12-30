@@ -308,6 +308,14 @@ class AuthSecurityHardeningTest extends BaseIntegrationTest {
             .andExpect(header().string("Content-Security-Policy", containsString("object-src 'none'")));
     }
 
+    @Test
+    @DisplayName("Response sin Cache-Control propio → default de Spring Security: no-store + Pragma: no-cache (no cacheo de respuestas privadas)")
+    void response_hasNoStoreCacheHeaders() throws Exception {
+        mockMvc.perform(get("/api/health"))
+            .andExpect(header().string("Cache-Control", containsString("no-store")))
+            .andExpect(header().string("Pragma", "no-cache"));
+    }
+
     // ── Injection / input safety (A03) ───────────────────────────────────────
 
     @Test

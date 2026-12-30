@@ -3,6 +3,7 @@ package com.hotclick.service.telegram;
 import com.hotclick.model.TelegramVinculacion;
 import com.hotclick.repository.MiembroEmpresaRepository;
 import com.hotclick.repository.TelegramVinculacionRepository;
+import com.hotclick.security.VisibilidadEmpleado.Dato;
 import com.hotclick.service.StockService;
 import com.hotclick.service.TelegramClienteBotService;
 import org.slf4j.Logger;
@@ -30,17 +31,13 @@ public class TelegramStockCheckService {
     @Autowired private StockService                  stockService;
     @Autowired private TelegramEmpresaContextService empresaContext;
     @Autowired private TelegramDatosQueryService     datosQuery;
+    @Autowired private TelegramFlujoSupport          flujoSupport;
 
     public void mostrarListaModificar(TelegramVinculacion v, int pagina) {
         Long empresaId = empresaContext.empresaValidada(v);
         if (empresaId == null) return;
         if (pagina < 0) pagina = 0;
-        if (!puedeAjustarStock(v, empresaId)) {
-            bot.enviarMensaje(v.getChatId(),
-                "Solo el propietario o un administrador del negocio puede ajustar el inventario.",
-                TelegramTeclado.soloMenu());
-            return;
-        }
+        if (denegarAjuste(v, empresaId)) return;
 
         long offset = (long) pagina * PAGINA;
         List<Map<String, Object>> filas = jdbc.queryForList("""
@@ -86,12 +83,7 @@ public class TelegramStockCheckService {
         } catch (NumberFormatException e) {
             return;
         }
-        if (!puedeAjustarStock(v, empresaId)) {
-            bot.enviarMensaje(v.getChatId(),
-                "Solo el propietario o un administrador del negocio puede ajustar el inventario.",
-                TelegramTeclado.soloMenu());
-            return;
-        }
+        if (denegarAjuste(v, empresaId)) return;
         List<Map<String, Object>> filas = jdbc.queryForList(
             "SELECT nombre_producto, stock_actual, sku, fk_id_estado FROM hot_click_producto_tb WHERE id_producto = ? AND fk_id_empresa = ?",
             productoId, empresaId);
@@ -177,7 +169,19 @@ public class TelegramStockCheckService {
         }
     }
 
+    /** true si no puede ajustar (y ya se le avisó). */
+    private boolean denegarAjuste(TelegramVinculacion v, Long empresaId) {
+        if (puedeAjustarStock(v, empresaId)) return false;
+        bot.enviarMensaje(v.getChatId(),
+            flujoSupport.oculta(v.getUsuario(), empresaId, Dato.EXISTENCIAS)
+                ? TelegramFlujoSupport.SIN_PERMISO_EXISTENCIAS
+                : "Solo el propietario o un administrador del negocio puede ajustar el inventario.",
+            TelegramTeclado.soloMenu());
+        return true;
+    }
+
     public boolean puedeAjustarStock(TelegramVinculacion v, Long empresaId) {
+        if (flujoSupport.oculta(v.getUsuario(), empresaId, Dato.EXISTENCIAS)) return false;
         return miembroEmpresaRepository
             .findByUsuarioIdAndEmpresaIdAndEstado(v.getUsuario().getId(), empresaId, 1)
             .map(m -> "PROPIETARIO".equals(m.getRolEnEmpresa()) || "ADMIN".equals(m.getRolEnEmpresa()))
