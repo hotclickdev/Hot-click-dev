@@ -177,7 +177,9 @@ public class SinpeOnvoMarketplaceService {
     private boolean yaCerrado(String token, String tipo, Pago pago) {
         return webhookEventRepository.existsByMerchantTokenAndEventoTipo(token, tipo)
             || Constants.PAGO_CAPTURADO.equals(pago.getEstadoPago())
-            || Constants.PAGO_REEMBOLSO_PENDIENTE.equals(pago.getEstadoPago());
+            || Constants.PAGO_REEMBOLSO_PENDIENTE.equals(pago.getEstadoPago())
+            // El registro del evento se purga con el tiempo: un aviso tardío no reabre un pago ya devuelto.
+            || Constants.PAGO_REEMBOLSADO.equals(pago.getEstadoPago());
     }
 
     /**
