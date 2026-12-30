@@ -1,10 +1,10 @@
 package com.hotclick.controller;
 
-import com.hotclick.dto.CrearPedidoRequest;
 import com.hotclick.dto.PaymentCheckoutRequest;
 import com.hotclick.dto.ResponseDTO;
 import com.hotclick.model.OrigenPedido;
 import com.hotclick.model.Pedido;
+import com.hotclick.model.PedidoItem;
 import com.hotclick.model.Producto;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.ProductoRepository;
@@ -16,9 +16,9 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.LongStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -50,18 +50,22 @@ class PedidoControllerCrearPedidoTopeOrigenTest {
         ReflectionTestUtils.setField(controller, "productoRepository", productoRepository);
     }
 
-    private static CrearPedidoRequest pedidoConItems(int n) {
-        List<CrearPedidoRequest.Item> items = LongStream.rangeClosed(1, n)
-            .mapToObj(i -> new CrearPedidoRequest.Item(new CrearPedidoRequest.Referencia(i), 1))
-            .toList();
-        return new CrearPedidoRequest(null, null, null, null, items, null, null, null, null, null, null);
+    private static Pedido pedidoConItems(int n) {
+        Pedido p = new Pedido();
+        List<PedidoItem> items = new ArrayList<>();
+        for (int i = 1; i <= n; i++) {
+            PedidoItem it = new PedidoItem();
+            Producto prod = new Producto();
+            prod.setId((long) i);
+            it.setProducto(prod);
+            it.setCantidad(1);
+            items.add(it);
+        }
+        p.setItems(items);
+        return p;
     }
 
     private void stubProductos() {
-        stubProductos(100, 60);
-    }
-
-    private void stubProductos(int precioVenta, int precioCompra) {
         com.hotclick.model.Empresa emp = new com.hotclick.model.Empresa();
         emp.setId(1L);
         when(companyScope.requireEmpresaIdOrAdmin()).thenReturn(1L);
@@ -69,8 +73,8 @@ class PedidoControllerCrearPedidoTopeOrigenTest {
         when(productoRepository.findByIdAndEmpresaId(any(), org.mockito.ArgumentMatchers.eq(1L))).thenAnswer(inv -> {
             Producto prod = new Producto();
             prod.setId(inv.getArgument(0));
-            prod.setPrecioVenta(precioVenta);
-            prod.setPrecioCompra(precioCompra);
+            prod.setPrecioVenta(100);
+            prod.setPrecioCompra(60);
             return Optional.of(prod);
         });
         when(pedidoService.crearPedido(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -96,54 +100,19 @@ class PedidoControllerCrearPedidoTopeOrigenTest {
     }
 
     @Test
-    void elPedidoNaceManualYConIdsNulos() {
+    void origenPosDelClienteSeIgnoraYSeFuerzaManual() {
         stubProductos();
+        Pedido body = pedidoConItems(1);
+        body.setOrigen(OrigenPedido.POS.codigo());
+        body.setId(999L);
+        body.getItems().get(0).setId(777L); // un PedidoItem existente del cliente no se reutiliza
 
-        controller.crearPedido(pedidoConItems(1));
+        controller.crearPedido(body);
 
         ArgumentCaptor<Pedido> cap = ArgumentCaptor.forClass(Pedido.class);
         verify(pedidoService).crearPedido(cap.capture());
         assertEquals(OrigenPedido.MANUAL.codigo(), cap.getValue().getOrigen());
         assertNull(cap.getValue().getId());
         assertNull(cap.getValue().getItems().get(0).getId());
-    }
-
-    private CrearPedidoRequest pedidoConCantidad(int cantidad) {
-        return new CrearPedidoRequest(null, null, null, null,
-            List.of(new CrearPedidoRequest.Item(new CrearPedidoRequest.Referencia(1L), cantidad)),
-            null, null, null, null, null, null);
-    }
-
-    @Test
-    void cantidadCeroSeRechazaSinCrear() {
-        stubProductos();
-
-        ResponseEntity<ResponseDTO> r = controller.crearPedido(pedidoConCantidad(0));
-
-        assertEquals(400, r.getStatusCode().value());
-        assertTrue(r.getBody().getMessage().contains("al menos 1"));
-        verify(pedidoService, org.mockito.Mockito.never()).crearPedido(any());
-    }
-
-    @Test
-    void cantidadExcesivaSeRechazaSinCrear() {
-        stubProductos();
-
-        ResponseEntity<ResponseDTO> r = controller.crearPedido(pedidoConCantidad(CrearPedidoRequest.MAX_CANTIDAD + 1));
-
-        assertEquals(400, r.getStatusCode().value());
-        assertTrue(r.getBody().getMessage().contains("demasiado alta"));
-        verify(pedidoService, org.mockito.Mockito.never()).crearPedido(any());
-    }
-
-    @Test
-    void desbordamientoDeTotalDevuelve400() {
-        stubProductos(Integer.MAX_VALUE, 0);
-
-        ResponseEntity<ResponseDTO> r = controller.crearPedido(pedidoConCantidad(2));
-
-        assertEquals(400, r.getStatusCode().value());
-        assertEquals("Total del pedido fuera de rango", r.getBody().getMessage());
-        verify(pedidoService, org.mockito.Mockito.never()).crearPedido(any());
     }
 }

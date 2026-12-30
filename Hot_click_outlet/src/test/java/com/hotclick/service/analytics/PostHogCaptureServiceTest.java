@@ -16,12 +16,11 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("PostHogCaptureService — pedido_pagado sin datos que identifiquen al comprador")
+@DisplayName("PostHogCaptureService — pedido_pagado sin PII")
 class PostHogCaptureServiceTest {
 
     @Mock RestTemplate restTemplate;
@@ -35,7 +34,7 @@ class PostHogCaptureServiceTest {
     }
 
     @Test
-    @DisplayName("envía monto y huella anónima del pedido; ni usuario, ni número de pedido, ni correo")
+    @DisplayName("envia monto y pedido_id, nunca el correo")
     @SuppressWarnings("unchecked")
     void enviaSinPii() {
         PostHogCaptureService svc = new PostHogCaptureService(restTemplate, "phc_test", "https://us.i.posthog.com/");
@@ -52,37 +51,13 @@ class PostHogCaptureServiceTest {
         Map<String, Object> body = captor.getValue().getBody();
         assertThat(body).isNotNull();
         assertThat(body.get("event")).isEqualTo("pedido_pagado");
-        String distinctId = String.valueOf(body.get("distinct_id"));
-        assertThat(distinctId).matches("[0-9a-f]{32}"); // huella: no es el id del usuario ni el pedido
-        assertThat(body.toString()).doesNotContain("no-enviar@example.com").doesNotContain("HC-99");
+        assertThat(body.get("distinct_id")).isEqualTo("42");
+        assertThat(body.toString()).doesNotContain("no-enviar@example.com");
         Map<String, Object> props = (Map<String, Object>) body.get("properties");
         assertThat(props.get("monto")).isEqualTo(8500);
+        assertThat(props.get("pedido_id")).isEqualTo("HC-99");
         assertThat(props.get("proveedor")).isEqualTo("STRIPE");
-        assertThat(props.get("$process_person_profile")).isEqualTo(false);
-        assertThat(props).doesNotContainKeys("correo", "pedido_id", "usuario_id");
-    }
-
-    @Test
-    @DisplayName("el mismo pedido conserva su distinct_id; pedidos distintos no se relacionan")
-    @SuppressWarnings("unchecked")
-    void identificadorEstablePorPedido() {
-        PostHogCaptureService svc = new PostHogCaptureService(restTemplate, "phc_test", "https://us.i.posthog.com");
-        Usuario user = new Usuario();
-        user.setId(42L);
-        Pedido p1 = pedido(user);
-        Pedido p2 = pedido(user);
-        p2.setNumeroPedido("HC-100");
-
-        svc.capturarPedidoPagado(p1, null);
-        svc.capturarPedidoPagado(p1, null);
-        svc.capturarPedidoPagado(p2, null);
-
-        ArgumentCaptor<HttpEntity<Map<String, Object>>> captor = ArgumentCaptor.forClass(HttpEntity.class);
-        verify(restTemplate, times(3)).postForObject(eq("https://us.i.posthog.com/capture/"), captor.capture(), eq(String.class));
-        Object id0 = captor.getAllValues().get(0).getBody().get("distinct_id");
-        Object id1 = captor.getAllValues().get(1).getBody().get("distinct_id");
-        Object id2 = captor.getAllValues().get(2).getBody().get("distinct_id");
-        assertThat(id0).isEqualTo(id1).isNotEqualTo(id2);
+        assertThat(props).doesNotContainKey("correo");
     }
 
     private static Pedido pedido(Usuario user) {

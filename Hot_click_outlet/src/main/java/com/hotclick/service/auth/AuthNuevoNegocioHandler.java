@@ -21,7 +21,6 @@ import com.hotclick.service.ModeracionAdminAvisoService;
 import com.hotclick.service.NotificacionEmailService;
 import com.hotclick.service.RefreshTokenService;
 import com.hotclick.service.UsuarioService;
-import com.hotclick.service.telegram.TelegramTexto;
 import com.hotclick.utils.Constants;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
@@ -92,7 +91,7 @@ public class AuthNuevoNegocioHandler {
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
         } catch (Exception e) {
-            log.error("[nuevo-negocio] {}", e.getClass().getSimpleName(), TelegramTexto.paraLog(e));
+            log.error("[nuevo-negocio] {}", e.getMessage(), e);
             return ResponseEntity.internalServerError().body(ResponseDTO.error("Error al crear el negocio"));
         }
     }

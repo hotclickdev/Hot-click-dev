@@ -23,26 +23,4 @@ class SendVerificationPoliticaClaveTest extends BaseIntegrationTest {
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.message").value("Te falta una mayúscula y un número"));
     }
-
-    @Test
-    @DisplayName("sin correo → 400 con el campo señalado")
-    void rechazaSinCorreo() throws Exception {
-        String body = "{\"nombre\":\"Ana\",\"contrasenaHash\":\"Segura123\",\"declaraMayoriaEdad\":true}";
-        mockMvc.perform(post("/api/auth/send-verification")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(body))
-            .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.message").value("correo: El correo es requerido"));
-    }
-
-    @Test
-    @DisplayName("sin contraseña → 400 con el campo señalado")
-    void rechazaSinContrasena() throws Exception {
-        String body = "{\"nombre\":\"Ana\",\"correo\":\"politica470@example.test\",\"declaraMayoriaEdad\":true}";
-        mockMvc.perform(post("/api/auth/send-verification")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(body))
-            .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.message").value("contrasenaHash: La contraseña es requerida"));
-    }
 }

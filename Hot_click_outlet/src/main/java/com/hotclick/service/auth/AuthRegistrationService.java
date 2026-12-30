@@ -16,7 +16,6 @@ import com.hotclick.service.SecurityAuditService;
 import com.hotclick.service.TelegramService;
 import com.hotclick.service.TurnstileService;
 import com.hotclick.service.UsuarioService;
-import com.hotclick.service.telegram.TelegramTexto;
 import com.hotclick.utils.Constants;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
@@ -122,7 +121,7 @@ public class AuthRegistrationService {
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
         } catch (Exception e) {
-            log.error("[upgrade-emprendedor] {}", e.getClass().getSimpleName(), TelegramTexto.paraLog(e));
+            log.error("[upgrade-emprendedor] {}", e.getMessage(), e);
             return ResponseEntity.internalServerError().body(ResponseDTO.error("Error al registrar el negocio"));
         }
     }
@@ -139,7 +138,7 @@ public class AuthRegistrationService {
         } catch (SecurityException e) {
             return ResponseEntity.status(401).body(ResponseDTO.error(e.getMessage()));
         } catch (Exception e) {
-            log.error("[reenviar-codigo-negocio] {}", e.getClass().getSimpleName(), TelegramTexto.paraLog(e));
+            log.error("[reenviar-codigo-negocio] {}", e.getMessage(), e);
             return ResponseEntity.badRequest().body(ResponseDTO.error(mensajeSeguro(e, "Error al reenviar el código")));
         }
     }
@@ -177,7 +176,7 @@ public class AuthRegistrationService {
             || e.getClass().getName().startsWith("com.hotclick.");
         String msg = e.getMessage();
         if (!deNegocio || msg == null || msg.isBlank()) {
-            if (!deNegocio) log.warn("[auth-registro] error técnico ocultado al cliente: {}", e.getClass().getName());
+            if (!deNegocio) log.warn("[auth-registro] error técnico ocultado al cliente: {}", e.toString());
             return generico;
         }
         return msg;
