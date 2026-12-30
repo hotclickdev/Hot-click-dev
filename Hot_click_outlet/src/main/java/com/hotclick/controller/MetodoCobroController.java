@@ -37,7 +37,8 @@ public class MetodoCobroController {
 
     @GetMapping
     public ResponseEntity<ResponseDTO> listar() {
-        if (!puedeGestionar()) return soloPropietario(); // QA2-área2: datos bancarios
+        // QA2-área2: datos bancarios. Soporte también lee: MetodoCobroDto solo lleva la máscara, nunca el destino.
+        if (!propietarioGuard.puedeLeerDatosDueno(companyScope.getCurrentEmpresaIdOrOwn())) return soloPropietario();
         return ResponseEntity.ok(ResponseDTO.success("Métodos de cobro", metodoCobroService.listar()));
     }
 

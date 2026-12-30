@@ -10,7 +10,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import java.lang.reflect.Field;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -94,11 +93,6 @@ class AiCopilotReporteEstadosTest {
         return estados;
     }
 
-    private static void cercaDe(LocalDateTime real, LocalDateTime esperado) {
-        assertThat(Math.abs(ChronoUnit.SECONDS.between(
-            real.atZone(Constants.ZONA_CR), esperado.atZone(Constants.ZONA_CR)))).isLessThanOrEqualTo(10);
-    }
-
     @Test
     @DisplayName("Las dos consultas usan exactamente los estados cobrados de CrmAdminService")
     void estadosCobrados() throws Exception {
@@ -127,21 +121,23 @@ class AiCopilotReporteEstadosTest {
     }
 
     @Test
-    @DisplayName("«7d» parte de ahora menos 7 días en zona CR, sin NOW()")
+    @DisplayName("«7d» parte del inicio del día de hace 7 días en zona CR, sin NOW()")
     void sieteDias() throws Exception {
         ReporteConEspia r = generar(7L, "7d", List.of());
-        cercaDe((LocalDateTime) r.jdbc().argsKpis[1], LocalDateTime.now(Constants.ZONA_CR).minusDays(7));
-        cercaDe((LocalDateTime) r.jdbc().argsTop[1], LocalDateTime.now(Constants.ZONA_CR).minusDays(7));
+        LocalDateTime esperado = LocalDate.now(Constants.ZONA_CR).minusDays(7).atStartOfDay();
+        assertThat(r.jdbc().argsKpis[1]).isEqualTo(esperado);
+        assertThat(r.jdbc().argsTop[1]).isEqualTo(esperado);
         assertThat(r.jdbc().sqlKpis).contains("fecha_pedido >= ?").doesNotContain("NOW()");
         assertThat(r.reporte()).contains("Reporte 7d").contains("Sin ventas en 7 días.");
     }
 
     @Test
-    @DisplayName("«30d» parte de ahora menos 30 días y el top deja de forzar 30 días propios")
+    @DisplayName("«30d» parte del inicio del día de hace 30 días y el top usa el mismo rango")
     void treintaDias() throws Exception {
         ReporteConEspia r = generar(7L, "30d", List.of());
-        cercaDe((LocalDateTime) r.jdbc().argsKpis[1], LocalDateTime.now(Constants.ZONA_CR).minusDays(30));
-        cercaDe((LocalDateTime) r.jdbc().argsTop[1], LocalDateTime.now(Constants.ZONA_CR).minusDays(30));
+        LocalDateTime esperado = LocalDate.now(Constants.ZONA_CR).minusDays(30).atStartOfDay();
+        assertThat(r.jdbc().argsKpis[1]).isEqualTo(esperado);
+        assertThat(r.jdbc().argsTop[1]).isEqualTo(esperado);
         assertThat(r.reporte()).contains("Reporte 30d").contains("Sin ventas en 30 días.");
     }
 
@@ -149,7 +145,7 @@ class AiCopilotReporteEstadosTest {
     @DisplayName("Periodo desconocido: calcula 30 días y el título dice 30d, no lo que llegó")
     void periodoDesconocido() throws Exception {
         ReporteConEspia r = generar(7L, "15d", List.of());
-        cercaDe((LocalDateTime) r.jdbc().argsKpis[1], LocalDateTime.now(Constants.ZONA_CR).minusDays(30));
+        assertThat(r.jdbc().argsKpis[1]).isEqualTo(LocalDate.now(Constants.ZONA_CR).minusDays(30).atStartOfDay());
         assertThat(r.reporte()).contains("Reporte 30d").doesNotContain("15d").contains("Sin ventas en 30 días.");
     }
 
@@ -157,7 +153,7 @@ class AiCopilotReporteEstadosTest {
     @DisplayName("Sin argumentos usa 30 días")
     void sinArgumentos() throws Exception {
         ReporteConEspia r = generar(7L, null, List.of());
-        cercaDe((LocalDateTime) r.jdbc().argsKpis[1], LocalDateTime.now(Constants.ZONA_CR).minusDays(30));
+        assertThat(r.jdbc().argsKpis[1]).isEqualTo(LocalDate.now(Constants.ZONA_CR).minusDays(30).atStartOfDay());
         assertThat(r.reporte()).contains("Reporte 30d").contains("Sin ventas en 30 días.");
     }
 

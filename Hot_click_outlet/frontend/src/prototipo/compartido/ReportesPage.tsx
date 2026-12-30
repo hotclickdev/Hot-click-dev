@@ -93,7 +93,7 @@ function Kpi({ titulo, valor, destacado = false }: { titulo: string; valor: stri
   return (
     <div className={`rounded-xl p-3.5 ${destacado ? 'bg-[var(--hc-danger-bg)]' : 'bg-hc-surface-2'}`}>
       <p className="text-xs text-hc-muted">{titulo}</p>
-      <p className={`mt-1 text-xl font-bold ${destacado ? 'text-hc-primary' : ''}`}>{valor}</p>
+      <p className={`mt-1 text-xl font-bold ${destacado ? 'text-hc-primary-text' : ''}`}>{valor}</p>
     </div>
   )
 }

@@ -183,7 +183,7 @@ export default function AccionesCompra({
     return (
       // QA C-25: publica su alto en `--hc-dock-alto` (useDockInferior) para que el banner de cookies se apile encima
       // y no tape «Agregar · ₡…» en el celular.
-      <div ref={dock} className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-[10px] border-t border-hc-n-200 bg-hc-n-0 px-4 pb-6 pt-3 lg:hidden">
+      <div ref={dock} className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-[10px] border-t border-hc-n-200 bg-hc-n-0 px-4 pb-[calc(24px+env(safe-area-inset-bottom,0px))] pt-3 lg:hidden">
         {principal}
       </div>
     )

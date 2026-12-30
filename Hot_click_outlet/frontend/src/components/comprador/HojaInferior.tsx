@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { useFocusTrap } from '@/hooks/useFocusTrap'
+import { bloquearBody, liberarBody } from '@/components/ui/modalApilado'
 import { prefiereMenosMovimiento } from '@/utils/movimiento'
 import { VELO_HOJA } from '@/components/ui/sistema/estilosHoja'
 
@@ -30,11 +31,11 @@ export default function HojaInferior({ abierta, onCerrar, titulo, children, clas
   useEffect(() => {
     if (!abierta) return undefined
     const alTeclear = (e: KeyboardEvent) => { if (e.key === 'Escape') onCerrar() }
-    const overflowPrevio = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    // Bloqueo compartido con ModalClasico: el body se libera solo con la última pieza abierta.
+    bloquearBody()
     globalThis.addEventListener('keydown', alTeclear)
     return () => {
-      document.body.style.overflow = overflowPrevio
+      liberarBody()
       globalThis.removeEventListener('keydown', alTeclear)
     }
   }, [abierta, onCerrar])
@@ -69,7 +70,7 @@ export default function HojaInferior({ abierta, onCerrar, titulo, children, clas
         aria-modal="true"
         aria-labelledby={idTitulo}
         tabIndex={-1}
-        className={`${saliendo ? 'hc-hoja-sale' : 'hc-hoja-panel'} relative flex max-h-[92vh] w-full max-w-[480px] flex-col gap-[14px] overflow-y-auto rounded-t-[22px] bg-hc-n-0 px-4 pb-7 pt-[10px] outline-none ${className}`}
+        className={`${saliendo ? 'hc-hoja-sale' : 'hc-hoja-panel'} relative flex max-h-[92vh] supports-[height:1dvh]:max-h-[92dvh] w-full max-w-[480px] flex-col gap-[14px] overflow-y-auto rounded-t-[22px] bg-hc-n-0 px-4 pb-[calc(28px+env(safe-area-inset-bottom,0px))] pt-[10px] outline-none ${className}`}
       >
         <span aria-hidden="true" className="mx-auto h-1 w-10 shrink-0 rounded-[2px] bg-hc-n-200" />
         <div id={idTitulo}>{titulo}</div>
