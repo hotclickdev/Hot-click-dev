@@ -29,7 +29,7 @@ public class EquipoController {
     /** Largos de las columnas de la invitación. */
     private static final int MAX_NOMBRE = 150;
     private static final int MAX_CORREO = 150;
-    private static final int MAX_TELEFONO = 30;
+    private static final int MAX_TELEFONO = 20;
     /** Un solo @, sin espacios y con punto en el dominio; que la dirección exista lo prueba el propio enlace. */
     private static final Pattern FORMATO_CORREO = Pattern.compile("[^\\s@]++@[^\\s@.]++(?:\\.[^\\s@.]++)++");
     private static final String MSG_ROL_INVALIDO = "Rol inválido. Valores aceptados: EDITOR, LECTOR, ADMIN, CAJERO";
@@ -98,7 +98,7 @@ public class EquipoController {
             empresaId,
             body.get("nombre"),
             body.get("correo").trim().toLowerCase(java.util.Locale.ROOT),
-            body.getOrDefault("telefono", "00000000"),
+            normalizarTelefono(body.get("telefono")),
             rolEnEmpresa, companyScope.getCurrentUserId());
         return ResponseEntity.ok(ResponseDTO.success(MSG_INVITACION_ENVIADA, null));
     }
@@ -142,7 +142,7 @@ public class EquipoController {
         if (invalido != null) return invalido;
         equipoService.invitar(empresaId, body.get("nombre"),
             body.get("correo").trim().toLowerCase(java.util.Locale.ROOT),
-            body.getOrDefault("telefono", "00000000"), CAJERO, companyScope.getCurrentUserId());
+            normalizarTelefono(body.get("telefono")), CAJERO, companyScope.getCurrentUserId());
         return ResponseEntity.ok(ResponseDTO.success(MSG_INVITACION_ENVIADA, null));
     }
 
@@ -157,6 +157,11 @@ public class EquipoController {
         }
         return ResponseEntity.ok(ResponseDTO.success("Rol actualizado a " + CAJERO,
             equipoService.cambiarRol(id, empresaId, CAJERO)));
+    }
+
+    /** Igual que la columna usuario.telefono: null o blanco ⇒ "00000000"; nunca se pasa vacío al service. */
+    private static String normalizarTelefono(String telefono) {
+        return (telefono == null || telefono.isBlank()) ? "00000000" : telefono.trim();
     }
 
     private ResponseEntity<ResponseDTO> denegarSiNoEmprendedor(String mensaje) {
@@ -184,8 +189,8 @@ public class EquipoController {
         if (body.get("nombre").trim().length() > MAX_NOMBRE) {
             return ResponseEntity.badRequest().body(ResponseDTO.error("El nombre no puede superar 150 caracteres"));
         }
-        if (body.get("telefono") != null && body.get("telefono").length() > MAX_TELEFONO) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error("El teléfono no puede superar 30 caracteres"));
+        if (body.get("telefono") != null && body.get("telefono").trim().length() > MAX_TELEFONO) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error("El teléfono no puede superar 20 caracteres"));
         }
         // La contraseña ya no es parte de la API: si llega "password" se ignora (nunca se usa).
         String rolEnEmpresa = body.getOrDefault("rolEnEmpresa", "EDITOR");

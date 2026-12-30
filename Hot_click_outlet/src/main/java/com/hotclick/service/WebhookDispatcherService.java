@@ -5,6 +5,7 @@ import com.hotclick.model.Plugin;
 import com.hotclick.model.PluginEvento;
 import com.hotclick.repository.PluginEventoRepository;
 import com.hotclick.repository.PluginRepository;
+import com.hotclick.service.catalogo.UrlExternaSegura;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +17,8 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.net.InetAddress;
 import java.net.URI;
+import java.net.UnknownHostException;
+import java.util.concurrent.atomic.AtomicReference;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -40,7 +43,8 @@ public class WebhookDispatcherService {
 
     private static final Logger log = LoggerFactory.getLogger(WebhookDispatcherService.class);
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
-    private static final HttpClient HTTP   = HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
+    private static final HttpClient HTTP   = HttpClient.newBuilder()
+        .connectTimeout(TIMEOUT).followRedirects(HttpClient.Redirect.NEVER).build();
 
     @Autowired private PluginRepository       pluginRepository;
     @Autowired private PluginEventoRepository pluginEventoRepository;
@@ -72,11 +76,30 @@ public class WebhookDispatcherService {
         "localhost", "127.0.0.1", "0.0.0.0", "::1"
     );
 
+    /** Resolución DNS reemplazable en tests. */
+    public interface Resolver { InetAddress[] resolver(String host) throws UnknownHostException; }
+    public static final AtomicReference<Resolver> RESOLVER = new AtomicReference<>(InetAddress::getAllByName);
+
     /**
      * Validates that the URL is safe to call as an outbound webhook.
      * Throws IllegalArgumentException if the URL targets internal infrastructure.
+     * Nota: la conexión HTTP final re-resuelve el DNS (java.net.http no permite fijar la IP),
+     * por lo que queda una ventana TOCTOU residual entre esta validación y el envío.
      */
     public static void validateWebhookUrl(String url) {
+        URI uri = validateUrlSyntax(url);
+        // Reject private/loopback IPs by resolving all addresses of the hostname
+        try {
+            validateWebhookUrl(url, RESOLVER.get().resolver(uri.getHost()));
+        } catch (IllegalArgumentException rethrow) {
+            throw rethrow;
+        } catch (Exception e) {
+            throw new IllegalArgumentException("No se pudo resolver el host: " + uri.getHost());
+        }
+    }
+
+    /** Valida esquema, host bloqueado y puerto; devuelve la URI parseada. */
+    private static URI validateUrlSyntax(String url) {
         if (url == null || url.isBlank()) throw new IllegalArgumentException("URL requerida");
         URI uri;
         try {
@@ -99,22 +122,17 @@ public class WebhookDispatcherService {
         if (port > 0 && Set.of(22, 3306, 5432, 6379, 8500, 9200, 27017).contains(port)) {
             throw new IllegalArgumentException("Puerto interno restringido: " + port);
         }
-        // Reject private/loopback IPs by resolving the hostname
-        try {
-            InetAddress addr = InetAddress.getByName(host);
-            if (addr.isLoopbackAddress() || addr.isSiteLocalAddress()
-                    || addr.isLinkLocalAddress() || addr.isAnyLocalAddress()) {
-                throw new IllegalArgumentException("URL apunta a red privada: " + host);
+        return uri;
+    }
+
+    /** Variante con resolución pre-hecha (para tests); valida sintaxis y rechaza cualquier IP interna. */
+    static void validateWebhookUrl(String url, InetAddress[] ips) {
+        validateUrlSyntax(url);
+        if (ips == null || ips.length == 0) throw new IllegalArgumentException("No se pudo resolver el host");
+        for (InetAddress addr : ips) {
+            if (UrlExternaSegura.esInterna(addr)) {
+                throw new IllegalArgumentException("URL apunta a red privada");
             }
-            // Block cloud metadata endpoint (169.254.x.x)
-            byte[] bytes = addr.getAddress();
-            if (bytes.length == 4 && (bytes[0] & 0xFF) == 169 && (bytes[1] & 0xFF) == 254) {
-                throw new IllegalArgumentException("URL apunta a dirección de metadata de cloud");
-            }
-        } catch (IllegalArgumentException rethrow) {
-            throw rethrow;
-        } catch (Exception e) {
-            throw new IllegalArgumentException("No se pudo resolver el host: " + host);
         }
     }
 
