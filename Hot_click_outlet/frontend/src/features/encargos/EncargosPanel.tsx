@@ -204,14 +204,14 @@ function FilaEncargoVenta({ encargo }: { encargo: Encargo }) {
       <div className="flex items-center justify-between gap-2">
         <p className="text-[13px] font-bold">{encargo.productoNombre || `Producto #${encargo.productoId}`}</p>
         <span
-          className="shrink-0 rounded-full px-2.5 py-1 text-[10px] font-medium"
+          className="shrink-0 rounded-full px-2.5 py-1 text-[12px] font-medium"
           style={estiloEstadoEncargo(encargo.estado)}
         >
           {etiquetaEstadoEncargo(encargo.estado, t)}
         </span>
       </div>
-      <p className="text-[11px] text-hc-muted">{encargo.nombreCliente}</p>
-      <p className="text-[11px] text-hc-blue-600">Llegó por {llegadaEncargo(encargo.pedidoId)}</p>
+      <p className="text-[12px] text-hc-muted">{encargo.nombreCliente}</p>
+      <p className="text-[12px] text-hc-blue-600">Llegó por {llegadaEncargo(encargo.pedidoId)}</p>
       {encargo.precioCotizado ? (
         <p className="text-[13px] font-bold text-hc-primary">{formatPrice(encargo.precioCotizado)}</p>
       ) : null}
@@ -250,7 +250,7 @@ function FilaEncargoClasica({ encargo }: { encargo: Encargo }) {
 function KpiCard({ label, valor, destacado }: { label: string; valor: number | string; destacado?: boolean }) {
   return (
     <div className="rounded-xl border p-3" style={{ borderColor: 'var(--hc-border)', background: destacado ? 'rgba(231,59,51,0.06)' : undefined }}>
-      <p className="text-[11px]" style={{ color: 'var(--hc-muted)' }}>{label}</p>
+      <p className="text-[12px]" style={{ color: 'var(--hc-muted)' }}>{label}</p>
       <p className="text-lg font-bold" style={{ color: 'var(--hc-text)' }}>{valor}</p>
     </div>
   )

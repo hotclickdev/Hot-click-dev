@@ -49,9 +49,34 @@ export function urlBuscarEnGoogleMaps(consulta: string): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`
 }
 
+/** Consulta para centrar el mapa en el distrito, cantón o provincia elegidos. */
+export function consultaCentroDivision(direccion: {
+  provincia: string
+  canton: string
+  distrito?: string
+}): string | null {
+  const partes = [direccion.distrito, direccion.canton, direccion.provincia]
+    .map((parte) => (parte ?? '').trim())
+    .filter(Boolean)
+  if (!partes.length) return null
+  return `${partes.join(', ')}, Costa Rica`
+}
+
 export type ResultadoBusqueda = { nombre: string; latitud: number; longitud: number }
 
 const MAX_RESULTADOS = 5
+
+/** Política de Nominatim: máximo 1 consulta por segundo, entre búsquedas y direcciones de un punto. */
+export const ESPERA_NOMINATIM_MS = 1000
+let proximoTurno = 0
+
+/** Espera hasta que se pueda hacer otra consulta y reserva ese turno. */
+export async function esperarTurnoNominatim(): Promise<void> {
+  const ahora = Date.now()
+  const turno = Math.max(ahora, proximoTurno)
+  proximoTurno = turno + ESPERA_NOMINATIM_MS
+  if (turno > ahora) await new Promise((resolver) => { setTimeout(resolver, turno - ahora) })
+}
 
 /** Geocodificación de OpenStreetMap (Nominatim): una consulta por clic, solo Costa Rica. */
 export function urlNominatim(consulta: string): string {

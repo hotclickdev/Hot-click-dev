@@ -38,7 +38,9 @@ test.describe.serial('Roles — LECTOR en recolección', () => {
         for (const campo of await page.locator(rellenable).all()) {
           const tipo = await campo.getAttribute('type')
           if (['checkbox', 'radio', 'hidden', 'search', 'file'].includes(tipo ?? '') || (await campo.inputValue())) continue
-          await campo.fill(tipo === 'tel' ? '00000004' : tipo === 'number' ? '1' : tipo === 'date' ? '2030-01-15' : 'Dato E2E 1')
+          // El set de inputs visibles cambia entre pasos (p. ej. el radio bodega-recoleccion muestra/oculta campos):
+          // el locator puede re-resolver a otro campo entre el chequeo y el fill, y un radio no se puede rellenar.
+          await campo.fill(tipo === 'tel' ? '00000004' : tipo === 'number' ? '1' : tipo === 'date' ? '2030-01-15' : 'Dato E2E 1').catch(() => {})
         }
         for (const sel of await page.locator('main select:visible').all()) await sel.selectOption({ index: 1 }).catch(() => {})
         const boton = page.getByRole('button', { name: /continuar|enviar|solicitar|confirmar/i }).first()

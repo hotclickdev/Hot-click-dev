@@ -59,6 +59,7 @@ public class PosVentaService {
     @Autowired private com.hotclick.controller.crm.CrmAccessGuard crmAccessGuard;
     @Autowired private ClienteMostradorResolver clienteMostradorResolver;
     @Autowired private com.hotclick.repository.PosVentaTurnoRepository ventaTurnoRepository;
+    @Autowired private com.hotclick.security.VisibilidadEmpleado visibilidadEmpleado;
 
     /**
      * Tope de líneas por venta POS: alias de la constante compartida
@@ -245,8 +246,8 @@ public class PosVentaService {
             int disponible = producto.getStockDisponible();
             if (disponible < cantidad) {
                 throw new IllegalArgumentException(
-                    "Stock insuficiente para '" + producto.getNombreProducto()
-                    + "'. Disponible: " + disponible);
+                    "Stock insuficiente para '" + producto.getNombreProducto() + "'."
+                    + detalleDisponible(pedido.getEmpresa().getId(), disponible));
             }
             stockService.descontarPorVentaPOS(producto, cantidad, pedido.getNumeroPedido(), correo);
             items.add(itemDeVenta(pedido, producto, cantidad, precio, costo));
@@ -266,6 +267,14 @@ public class PosVentaService {
         pedido.setMontoImpuesto(impuesto);
         pedido.setAplicaImpuesto(impuesto > 0);
         return new TotalesPos(subtotal, costoTotal, descuento, impuesto);
+    }
+
+    /** La cantidad no se le dice a quien el dueño le ocultó las existencias. */
+    private String detalleDisponible(Long empresaId, int disponible) {
+        // Null solo en las pruebas unitarias que arman el servicio a mano.
+        boolean oculto = visibilidadEmpleado != null
+            && visibilidadEmpleado.oculta(empresaId, com.hotclick.security.VisibilidadEmpleado.Dato.EXISTENCIAS);
+        return oculto ? "" : " Disponible: " + disponible;
     }
 
     /** Descuento manual solo con permiso pos.descuento (o ADMIN_IT). */
@@ -381,7 +390,8 @@ public class PosVentaService {
 
     /** C-05 (fail-closed): sin turno ABIERTO del cajero en este negocio no se vende en caja. */
     private TurnoCaja exigirTurnoAbierto(Long usuarioId, Long empresaId) {
-        TurnoCaja turno = usuarioId == null ? null : turnoCajaService.getTurnoActivo(usuarioId).orElse(null);
+        TurnoCaja turno = usuarioId == null ? null
+            : turnoCajaService.getTurnoActivo(usuarioId, empresaId).orElse(null);
         if (turno == null || turno.getId() == null) {
             throw new com.hotclick.exception.TurnoCajaRequeridoException(com.hotclick.exception.TurnoCajaRequeridoException.MSG_SIN_TURNO);
         }

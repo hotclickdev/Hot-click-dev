@@ -144,6 +144,11 @@ public class TelegramFlujoAccionHandler {
     }
 
     private void confirmarAjustarStock(TelegramVinculacion v, Long empresaId, TelegramFlujoEstado e) {
+        if (support.oculta(v.getUsuario(), empresaId, com.hotclick.security.VisibilidadEmpleado.Dato.EXISTENCIAS)) {
+            support.limpiar(v);
+            bot.enviarMensaje(v.getChatId(), TelegramFlujoSupport.SIN_PERMISO_EXISTENCIAS);
+            return;
+        }
         List<Map<String, Object>> filas = jdbc.queryForList(
             "SELECT nombre_producto FROM hot_click_producto_tb WHERE id_producto = ? AND fk_id_empresa = ?",
             e.getEid(), empresaId);
