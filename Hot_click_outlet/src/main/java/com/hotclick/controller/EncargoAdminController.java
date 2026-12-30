@@ -57,7 +57,7 @@ public class EncargoAdminController {
             EncargoPersonalizado encargo = encargoService.aprobar(id, req);
             return ResponseEntity.ok(ResponseDTO.success("Encargo aprobado", encargo));
         } catch (IllegalArgumentException | IllegalStateException e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
+            return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
     }
 
@@ -69,7 +69,7 @@ public class EncargoAdminController {
             EncargoPersonalizado encargo = encargoService.rechazar(id, req);
             return ResponseEntity.ok(ResponseDTO.success("Encargo rechazado", encargo));
         } catch (IllegalArgumentException | IllegalStateException e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
+            return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
     }
 
@@ -81,7 +81,7 @@ public class EncargoAdminController {
             EncargoPersonalizado encargo = encargoService.actualizarFulfillment(id, req);
             return ResponseEntity.ok(ResponseDTO.success("Fulfillment actualizado", encargo));
         } catch (IllegalArgumentException | IllegalStateException e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
+            return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
     }
 }

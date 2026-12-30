@@ -40,7 +40,7 @@ public class MarcaController {
             return ResponseEntity.ok(ResponseDTO.success("Marcas obtenidas", marcaService.listarPublicas()));
         } catch (Exception e) {
             log.error("[marcas/publicas] {}", e.getMessage(), e);
-            return ResponseEntity.internalServerError().body(ResponseDTO.error("Error al obtener marcas: " + e.getMessage()));
+            return ResponseEntity.internalServerError().body(ResponseDTO.error("Error al obtener marcas: " + com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
     }
 
@@ -51,7 +51,7 @@ public class MarcaController {
                 marcaService.listar(companyScope.getCurrentEmpresaId())));
         } catch (Exception e) {
             log.error("[marcas] {}", e.getMessage(), e);
-            return ResponseEntity.internalServerError().body(ResponseDTO.error("Error al obtener marcas: " + e.getMessage()));
+            return ResponseEntity.internalServerError().body(ResponseDTO.error("Error al obtener marcas: " + com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
     }
 
@@ -110,7 +110,7 @@ public class MarcaController {
             String url = marcaService.subirLogo(file);
             return ResponseEntity.ok(ResponseDTO.success("Logo subido", Map.of("url", url)));
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
+            return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         } catch (Exception e) {
             log.error("[marcas/logo] Error al subir: {}", e.getMessage(), e);
             return ResponseEntity.internalServerError().body(ResponseDTO.error("Error al subir logo"));

@@ -97,7 +97,7 @@ function Kpi({ etiqueta, valor, destacado = false }: { etiqueta: string; valor: 
   return (
     <div className={`rounded-[14px] px-3.5 py-4 ${destacado ? 'bg-[var(--hc-danger-bg)]' : 'bg-hc-surface-2'}`}>
       <p className="text-[11px] font-medium text-hc-muted">{etiqueta}</p>
-      <p className={`mt-1.5 text-[19px] font-bold ${destacado ? 'text-hc-primary' : ''}`}>{valor}</p>
+      <p className={`mt-1.5 text-[19px] font-bold ${destacado ? 'text-hc-primary-text' : ''}`}>{valor}</p>
     </div>
   )
 }

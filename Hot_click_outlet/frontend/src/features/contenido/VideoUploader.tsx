@@ -13,19 +13,24 @@ type Props = Readonly<{
   onQuitar: () => void
   /** 503 VIDEO_NO_DISPONIBLE: la pantalla ofrece pasar a «Pegar enlace». */
   onIrAEnlace: () => void
+  /** La pantalla apaga el campo del enlace mientras este video sube. */
+  onSubiendoCambio: (subiendo: boolean) => void
 }>
 
 /** Un video por contenido: barra de progreso mientras sube y mensaje del servidor si lo rechaza. */
-export default function VideoUploader({ habilitado, actual, onSubido, onQuitar, onIrAEnlace }: Props) {
+export default function VideoUploader({ habilitado, actual, onSubido, onQuitar, onIrAEnlace, onSubiendoCambio }: Props) {
   const { t } = useTranslation()
   const entrada = useRef<HTMLInputElement | null>(null)
+  const subiendoRef = useRef(false)
   const [progreso, setProgreso] = useState<number | null>(null)
   const [error, setError] = useState<{ mensaje: string; sugerirEnlace: boolean } | null>(null)
 
   async function alElegir(lista: FileList | null) {
     const file = lista?.[0]
     if (entrada.current) entrada.current.value = ''
-    if (!file) return
+    if (!file || subiendoRef.current) return
+    subiendoRef.current = true
+    onSubiendoCambio(true)
     setError(null)
     setProgreso(0)
     try {
@@ -37,6 +42,8 @@ export default function VideoUploader({ habilitado, actual, onSubido, onQuitar, 
         sugerirEnlace: e.categoria === 'VIDEO_NO_DISPONIBLE',
       })
     } finally {
+      subiendoRef.current = false
+      onSubiendoCambio(false)
       setProgreso(null)
     }
   }
@@ -49,7 +56,7 @@ export default function VideoUploader({ habilitado, actual, onSubido, onQuitar, 
       {actual ? (
         <div className="flex flex-col gap-2 rounded-[14px] border border-hc-border bg-hc-surface p-3">
           {actual.poster && <img src={actual.poster} alt={t('contenido.medios.videoPosterAlt')} className="aspect-video w-full rounded-[10px] object-cover" />}
-          <p className="text-sm font-semibold text-hc-success-text">
+          <p role="status" className="text-sm font-semibold text-hc-success-text">
             {actual.enRevision ? t('contenido.medios.videoListoRevision') : t('contenido.medios.videoListo')}
           </p>
           {actual.enRevision && (
@@ -69,7 +76,7 @@ export default function VideoUploader({ habilitado, actual, onSubido, onQuitar, 
             tabIndex={-1}
             aria-hidden="true"
             data-testid="contenido-input-video"
-            disabled={!habilitado}
+            disabled={!habilitado || subiendo}
             onChange={(e) => void alElegir(e.target.files)}
           />
           <button

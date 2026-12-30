@@ -45,7 +45,7 @@ public class AdminOcasionesController {
         } catch (OcasionService.OcasionDuplicadaException e) {
             return ResponseEntity.status(409).body(Map.of("error", e.getMessage()));
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+            return ResponseEntity.badRequest().body(Map.of("error", com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
     }
 
@@ -81,7 +81,7 @@ public class AdminOcasionesController {
         } catch (RecursoNoEncontradoException e) {
             return ResponseEntity.status(404).body(Map.of("error", "Producto no encontrado"));
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+            return ResponseEntity.badRequest().body(Map.of("error", com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
     }
 }

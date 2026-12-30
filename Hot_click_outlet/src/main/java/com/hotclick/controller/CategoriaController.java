@@ -56,7 +56,7 @@ public class CategoriaController {
         return ResponseEntity.ok(ResponseDTO.success("Categorías", cats));
     }
 
-    @Cacheable(value = "categorias-publicas", key = "'public'")
+    @Cacheable(value = "categorias-publicas", key = "'public'", sync = true)
     @GetMapping("/publicas")
     public ResponseEntity<ResponseDTO> listarPublicas() {
         var cats = categoriaRepository.findPublicasByEstado(Constants.ESTADO_ACTIVO);

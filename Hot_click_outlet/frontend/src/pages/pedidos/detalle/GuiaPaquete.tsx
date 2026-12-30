@@ -26,9 +26,9 @@ export default function GuiaPaquete({ paquete }: { paquete: PedidoCliente }) {
           <span className="text-[11px] leading-[13px] text-hc-n-600">
             {t(esGuiaDeCorreos(paquete) ? 'misPedidos.paquete.guiaCorreos' : 'misPedidos.paquete.guiaExpress')}
           </span>
-          <span className="truncate font-mono text-[14px] font-medium leading-[18px] text-hc-n-900">{paquete.numeroGuia}</span>
+          <span className="select-all break-all font-mono text-[14px] font-medium leading-[18px] text-hc-n-900">{paquete.numeroGuia}</span>
         </div>
-        <a href={url} target="_blank" rel="noopener noreferrer" className="flex shrink-0 items-center gap-[4px] text-[13px] font-semibold leading-[15px] text-hc-blue-600">
+        <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`${t('misPedidos.paquete.seguir')} ${paquete.numeroGuia}`} className="flex shrink-0 items-center gap-[4px] min-h-11 px-[8px] text-[13px] font-semibold leading-[15px] text-hc-blue-600">
           {t('misPedidos.paquete.seguir')}
           <IconoFigma src={ICONOS_PEDIDOS.externo} size={14} />
         </a>
