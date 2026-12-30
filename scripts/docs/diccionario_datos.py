@@ -24,12 +24,30 @@ def _atributo(anotaciones, anotacion, nombre):
     return valor.group(2) if valor.group(2) is not None else valor.group(1)
 
 
-def leer_entidad(fuente):
-    """Devuelve (tabla, clase, columnas) o None si el archivo no es una entidad."""
+def leer_entidad(fuente, bases=None):
+    """Devuelve (tabla, clase, columnas) o None si el archivo no es una entidad.
+
+    `bases` son las columnas de cada @MappedSuperclass, por nombre de clase.
+    """
     if not re.search(r"^@Entity\b", fuente, re.M):
         return None
     clase = re.search(r"\bclass\s+(\w+)", fuente).group(1)
     tabla = re.search(r'@Table\s*\(\s*name\s*=\s*"([^"]+)"', fuente)
+    columnas = _columnas(fuente)
+    padre = re.search(r"\bclass\s+\w+\s+extends\s+(\w+)", fuente)
+    if padre:
+        propias = {c[0] for c in columnas}
+        columnas += [c for c in (bases or {}).get(padre.group(1), []) if c[0] not in propias]
+    return (tabla.group(1) if tabla else clase, clase, columnas)
+
+
+def leer_bases(fuentes):
+    """Columnas de cada @MappedSuperclass: {clase: columnas}."""
+    return {re.search(r"\bclass\s+(\w+)", f).group(1): _columnas(f)
+            for f in fuentes if re.search(r"^@MappedSuperclass\b", f, re.M)}
+
+
+def _columnas(fuente):
     columnas, anotaciones, nota, parentesis, nivel = [], [], [], 0, 0
     for linea in fuente.split("\n"):
         texto = linea.strip()
@@ -66,7 +84,7 @@ def leer_entidad(fuente):
         nivel += sin_cadenas.count("{") - sin_cadenas.count("}")
         if texto:
             anotaciones, nota = [], []
-    return (tabla.group(1) if tabla else clase, clase, columnas)
+    return columnas
 
 
 def _columna(tipo, campo, marcas, nota):
@@ -104,7 +122,9 @@ def main():
     opciones = argparse.ArgumentParser()
     opciones.add_argument("--salida")
     args = opciones.parse_args()
-    entidades = [e for f in MODELOS.rglob("*.java") if (e := leer_entidad(f.read_text(encoding="utf-8")))]
+    fuentes = [f.read_text(encoding="utf-8") for f in MODELOS.rglob("*.java")]
+    bases = leer_bases(fuentes)
+    entidades = [e for f in fuentes if (e := leer_entidad(f, bases))]
     texto = generar(entidades)
     if args.salida:
         pathlib.Path(args.salida).write_text(texto, encoding="utf-8")
