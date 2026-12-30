@@ -58,6 +58,15 @@ class ExtraccionPrecioTextoTest {
     }
 
     @Test
+    void montoSinSeparadorDeMilesNoSeCorta() {
+        ExtraccionPrecioRegexExtractor extractor = new ExtraccionPrecioRegexExtractor();
+        assertEquals("1500", extractor.extraerTextoPrecio("Precio $1500"));
+        assertEquals("1500", extractor.extraerTextoPrecio("1500 USD"));
+        assertEquals("1,299.99", extractor.extraerTextoPrecio("USD 1,299.99"));
+        assertEquals("12.99", extractor.extraerTextoPrecio("$12.99"));
+    }
+
+    @Test
     void numeroEnorme() {
         assertNull(p("99999999999999999999999"));
     }

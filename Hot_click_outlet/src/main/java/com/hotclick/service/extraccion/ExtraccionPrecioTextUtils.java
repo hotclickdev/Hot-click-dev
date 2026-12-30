@@ -15,7 +15,7 @@ final class ExtraccionPrecioTextUtils {
     private ExtraccionPrecioTextUtils() {}
 
     private static final java.util.regex.Pattern GRUPO_NUMERICO =
-        java.util.regex.Pattern.compile("\\d+(?:[.,]\\d+)*");
+        java.util.regex.Pattern.compile("\\d++(?:[.,]\\d++)*+");
 
     static Integer parsearPrecio(String texto) {
         if (texto == null) return null;
