@@ -43,7 +43,7 @@ export default function ContenidoFormPage() {
   const { data, isLoading, isError } = useQuery({
     queryKey: ['contenido', 'detalle', idNumero],
     queryFn: () => contenidoService.obtener(idNumero as number),
-    enabled: idNumero !== null,
+    enabled: puedeEditar && idNumero !== null,
   })
 
   if (!puedeEditar) return <Navigate to={`${base}/contenido`} replace />

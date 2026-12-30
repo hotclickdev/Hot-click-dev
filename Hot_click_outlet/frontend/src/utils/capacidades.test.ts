@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { ALIAS_EMPRENDEDOR } from '@/prototipo/emprendedor/aliasEmprendedor'
 import {
   CAPACIDAD_POR_SEGMENTO, SEGMENTO_DINERO_Y_PLAN, SEGMENTOS_PARA_TODOS, primerSegmento, puede, puedeSegmento,
   segmentoBajoBase,
@@ -86,5 +87,30 @@ describe('cada ruta del panel declara su permiso', () => {
         expect(clasificada, `${archivo}: la ruta "${path}" no declara permiso (segmento "${seg}")`).toBe(true)
       }
     }
+  })
+
+  // Estas rutas no salen como `path="…"` en los archivos de arriba: vienen importadas.
+  it('las rutas de caja y los alias del Emprendedor también declaran permiso', () => {
+    const caja = readFileSync(new URL('../app/CajaShell.tsx', import.meta.url), 'utf8')
+    const raizCaja = /function rutasCajaRelativas\(\)[\s\S]*?path="([^"]+)"/.exec(caja)?.[1]
+    expect(raizCaja).toBeDefined()
+
+    for (const path of [raizCaja as string, ...ALIAS_EMPRENDEDOR.map((a) => a.path)]) {
+      const seg = primerSegmento(path)
+      const clasificada = seg in CAPACIDAD_POR_SEGMENTO || SEGMENTOS_PARA_TODOS.includes(seg) || seg === SEGMENTO_DINERO_Y_PLAN
+      expect(clasificada, `la ruta "${path}" no declara permiso (segmento "${seg}")`).toBe(true)
+    }
+  })
+
+  it('armar la tienda es solo del dueño', () => {
+    expect(puedeSegmento(EMPLEADO, 'negocio-rapido')).toBe(false)
+    expect(puedeSegmento(null, 'negocio-rapido')).toBe(true)
+  })
+})
+
+describe('contenido sin permiso de editar', () => {
+  it('el formulario no pide el detalle antes de redirigir', () => {
+    const fuente = readFileSync(new URL('../features/contenido/ContenidoFormPage.tsx', import.meta.url), 'utf8')
+    expect(fuente).toContain('enabled: puedeEditar && idNumero !== null')
   })
 })
