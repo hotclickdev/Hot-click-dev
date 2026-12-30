@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { I18nextProvider } from 'react-i18next'
 import i18n from '@/i18n'
+import { razonContraste as contraste } from '@/utils/contraste'
 import StepRecibo from './StepRecibo'
+import { token } from './contrastePos'
 import { formatMontoPos, type PosVenta } from './posHelpers'
 import { limitarDescuentoPos, razonCobroBloqueado } from './cobroPos'
 import { reciboConMontoRecibido, resumenReciboPos, textoWhatsappRecibo } from './reciboPos'
@@ -113,6 +116,49 @@ describe('Ticket de la venta en caja (H-46)', () => {
   it('pago exacto: muestra Recibido y Vuelto en ₡0', () => {
     const exacto = reciboConMontoRecibido(PEDIDO_DEL_SERVIDOR, { metodoPago: 'EFECTIVO', montoRecibido: 24000 })
     expect(resumenReciboPos(exacto)).toMatchObject({ recibido: 24000, vuelto: 0 })
+  })
+})
+
+const RECIBO_SRC = readFileSync(new URL('./StepRecibo.tsx', import.meta.url), 'utf8')
+
+/** Mezcla un color fijo con opacidad sobre el fondo (los tintes rgba de la tarjeta y del botón). */
+function tinte(hex: string, fondo: string, alfa: number): string {
+  const c = (h: string, i: number) => Number.parseInt(h.slice(1 + i * 2, 3 + i * 2), 16)
+  const mezcla = [0, 1, 2].map(i => Math.round(c(hex, i) * alfa + c(fondo, i) * (1 - alfa)))
+  return `#${mezcla.map(v => v.toString(16).padStart(2, '0')).join('')}`
+}
+
+const BLANCO = '#FFFFFF'
+const SUPERFICIE_OSCURA = '#0C0E12'
+const TARJETA_OSCURA = '#14171C'
+
+describe('Contraste del recibo en ambos temas', () => {
+  it('no usa verde ni rojo fijos de texto: todo va por var(--hc-success-text) / var(--hc-primary-text)', () => {
+    expect(RECIBO_SRC).not.toMatch(/'#34d399'|'#f87171'|'#25d366'/i)
+    const html = ticket(VENTA)
+    expect(html).not.toContain('#34d399')
+    expect(html).not.toContain('#f87171')
+    expect(html).not.toContain('#25d366')
+    expect(html).toContain('color:var(--hc-success-text)')
+    expect(html).toContain('color:var(--hc-primary-text)')
+  })
+
+  it('el verde y el rojo del token pasan AA (4,5:1) sobre los fondos reales del recibo, en claro y en oscuro', () => {
+    const verdeClaro = token('hc-success-text', 'primera') // #107142
+    const rojoClaro = token('hc-red-600', 'primera') // #D02A23
+    const blanco = BLANCO
+    expect(contraste(verdeClaro, blanco)).toBeGreaterThanOrEqual(4.5)
+    expect(contraste(verdeClaro, tinte('#34D399', blanco, 0.15))).toBeGreaterThanOrEqual(4.5)
+    expect(contraste(verdeClaro, tinte('#25D366', blanco, 0.12))).toBeGreaterThanOrEqual(4.5)
+    expect(contraste(rojoClaro, blanco)).toBeGreaterThanOrEqual(4.5)
+    const verdeOscuro = token('hc-success-text', 'ultima') // #3DCB82
+    const rojoOscuro = token('hc-primary-text', 'ultima') // #F0524A
+    for (const fondo of [SUPERFICIE_OSCURA, TARJETA_OSCURA]) {
+      expect(contraste(verdeOscuro, fondo)).toBeGreaterThanOrEqual(4.5)
+      expect(contraste(verdeOscuro, tinte('#34D399', fondo, 0.15))).toBeGreaterThanOrEqual(4.5)
+      expect(contraste(verdeOscuro, tinte('#25D366', fondo, 0.12))).toBeGreaterThanOrEqual(4.5)
+      expect(contraste(rojoOscuro, fondo)).toBeGreaterThanOrEqual(4.5)
+    }
   })
 })
 

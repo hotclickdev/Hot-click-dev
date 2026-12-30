@@ -45,9 +45,13 @@ class AiCopilotClaudeLoopHelper {
             }
             log.warn("[AI-sync] empresaId={} timeout en ronda {} — reintentando una vez", empresaId, ronda);
             response = requestSender.enviar(requestBody);
+            if (response == null) {
+                log.warn("[AI-sync] empresaId={} segundo timeout en ronda {} — se aborta la consulta", empresaId, ronda);
+                return null;
+            }
         }
         if (response.statusCode() < 200 || response.statusCode() >= 300) {
-            log.error("[AI-sync] empresaId={} Claude respondió {} — {}", empresaId, response.statusCode(), response.body());
+            log.error("[AI-sync] empresaId={} Claude respondió {} con error", empresaId, response.statusCode());
             return null;
         }
         return response;

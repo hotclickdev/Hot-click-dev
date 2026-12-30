@@ -54,7 +54,7 @@ function ContenidoClasico({ t, onCerrar }: ContenidoProps) {
       <button type="button"
         onClick={() => onCerrar(t.id)}
         aria-label={traducir('comprador.app.toastCerrar')}
-        className="shrink-0 flex items-center justify-center rounded opacity-60 hover:opacity-100 transition-opacity"
+        className="relative shrink-0 flex items-center justify-center rounded opacity-60 hover:opacity-100 transition-opacity after:absolute after:-inset-y-[13px] after:-left-[10px] after:-right-4"
         style={{ width: 18, height: 18, marginTop: 1 }}
       >
         <CloseIcon className="w-3 h-3" />
@@ -84,7 +84,7 @@ function ContenidoFigma({ t, onCerrar }: ContenidoProps) {
         type="button"
         onClick={() => onCerrar(t.id)}
         aria-label={traducir('comprador.app.toastCerrar')}
-        className="flex size-7 shrink-0 items-center justify-center rounded-full text-hc-n-600 hover:bg-hc-n-100 hover:text-hc-n-900"
+        className="relative flex size-7 shrink-0 items-center justify-center rounded-full text-hc-n-600 hover:bg-hc-n-100 hover:text-hc-n-900 after:absolute after:left-1/2 after:top-1/2 after:size-11 after:-translate-x-1/2 after:-translate-y-1/2"
       >
         <CloseIcon className="size-4" />
       </button>

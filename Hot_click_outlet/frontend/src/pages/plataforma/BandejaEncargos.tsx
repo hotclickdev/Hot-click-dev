@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { encargoFotoService, type FiltroEncargos } from '@/services/encargoFotoService'
 import { fotosDeSolicitud } from '@/pages/solicitudes/solicitudesHelpers'
 import { mensajeErrorApi } from '@/utils/mensajeErrorApi'
 import { filasDe, idSeguro, texto, type Fila } from './normalizar'
 import { Aviso, BOTON_PRIMARIO, BOTON_SECUNDARIO, CAMPO, Carga, Chip, Segmento, TARJETA, TITULO, type TonoChip } from './piezas'
+import { HojaConfirmacion } from './HojaConfirmacion'
+import { crearCandado, paginaSegura, pideConfirmacion } from './reglasBandeja'
 
 const FILTROS: FiltroEncargos[] = ['nuevo', 'gestion', 'resuelto', 'todos']
 /** Los mismos estados que ya entiende «Mis solicitudes» del comprador. */
@@ -24,20 +26,28 @@ export default function BandejaEncargos() {
   const [filtro, setFiltro] = useState<FiltroEncargos>('nuevo')
   const [pagina, setPagina] = useState(0)
   const [carga, setCarga] = useState<Resultado | null>(null)
+  const [reintento, setReintento] = useState(0)
   const clave = `${filtro}:${pagina}`
 
   useEffect(() => {
     let vigente = true
     encargoFotoService.listar(filtro, pagina)
       .then((r) => {
-        if (vigente) setCarga({ clave, estado: 'listo', filas: filasDe(r.data), paginas: paginasDe(r.data) })
+        if (!vigente) return
+        const paginas = paginasDe(r.data)
+        const segura = paginaSegura(pagina, paginas)
+        if (segura !== pagina) {
+          setPagina(segura)
+          return
+        }
+        setCarga({ clave, estado: 'listo', filas: filasDe(r.data), paginas })
       })
       // Sin console: el error de axios lleva la petición completa y esta bandeja maneja datos personales.
       .catch((err: unknown) => {
         if (vigente) setCarga({ clave, estado: codigoHttp(err) === 404 ? 'apagado' : 'error', filas: [], paginas: 0 })
       })
     return () => { vigente = false }
-  }, [filtro, pagina, clave])
+  }, [filtro, pagina, clave, reintento])
 
   const lista = carga?.clave === clave ? carga : null
   if (lista?.estado === 'apagado') return <Aviso>{t('encargoFoto.bandeja.apagado')}</Aviso>
@@ -54,7 +64,14 @@ export default function BandejaEncargos() {
         onChange={(id) => { setFiltro(id as FiltroEncargos); setPagina(0) }}
       />
       {!lista && <Carga />}
-      {lista?.estado === 'error' && <Aviso>{t('encargoFoto.bandeja.errorCarga')}</Aviso>}
+      {lista?.estado === 'error' && (
+        <Aviso>
+          {t('encargoFoto.bandeja.errorCarga')}
+          <button type="button" className={`mt-2 ${BOTON_SECUNDARIO}`} onClick={() => { setCarga(null); setReintento((n) => n + 1) }}>
+            {t('common.retry')}
+          </button>
+        </Aviso>
+      )}
       {lista?.estado === 'listo' && lista.filas.length === 0 && <Aviso>{t('encargoFoto.bandeja.vacio')}</Aviso>}
       {lista && lista.filas.length > 0 && (
         <ul className="grid gap-3 lg:grid-cols-2" data-testid="bandeja-encargos">
@@ -88,6 +105,8 @@ function TarjetaEncargo({ id, fila, onCambio }: { id: string; fila: Fila; onCamb
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
+  const [porConfirmar, setPorConfirmar] = useState<string | null>(null)
+  const candado = useRef(crearCandado())
 
   const estado = texto(fila.estado)
   const negocios = Array.isArray(fila.negocios) ? (fila.negocios as Fila[]) : []
@@ -96,6 +115,7 @@ function TarjetaEncargo({ id, fila, onCambio }: { id: string; fila: Fila; onCamb
   const foto = fotosDeSolicitud(texto(fila.foto))[0]
 
   async function correr(accion: () => Promise<string>) {
+    if (!candado.current.tomar()) return
     setOcupado(true)
     setError('')
     setAviso('')
@@ -104,6 +124,7 @@ function TarjetaEncargo({ id, fila, onCambio }: { id: string; fila: Fila; onCamb
     } catch (err) {
       setError(mensajeErrorApi(err, t('encargoFoto.bandeja.errorAccion')))
     } finally {
+      candado.current.liberar()
       setOcupado(false)
     }
   }
@@ -113,6 +134,22 @@ function TarjetaEncargo({ id, fila, onCambio }: { id: string; fila: Fila; onCamb
     onCambio(r.data as Fila)
     return t('encargoFoto.bandeja.guardado')
   })
+
+  const elegirEstado = (nuevo: string) => {
+    if (nuevo === estado) return
+    if (pideConfirmacion(nuevo)) {
+      setPorConfirmar(nuevo)
+      return
+    }
+    void actualizar({ estado: nuevo })
+  }
+
+  const confirmarEstado = () => {
+    if (!porConfirmar) return
+    const nuevo = porConfirmar
+    setPorConfirmar(null)
+    void actualizar({ estado: nuevo })
+  }
 
   const responder = () => correr(async () => {
     const r = await encargoFotoService.responder(id, respuesta.trim())
@@ -156,7 +193,7 @@ function TarjetaEncargo({ id, fila, onCambio }: { id: string; fila: Fila; onCamb
 
       <label className={ETIQUETA}>
         {t('encargoFoto.bandeja.estado')}
-        <select className={`mt-1 ${CAMPO}`} value={estado} disabled={ocupado} onChange={(e) => void actualizar({ estado: e.target.value })}>
+        <select className={`mt-1 ${CAMPO}`} value={estado} disabled={ocupado} onChange={(e) => elegirEstado(e.target.value)}>
           {ESTADOS.map((e) => <option key={e} value={e}>{t(`encargoFoto.bandeja.estados.${e}`)}</option>)}
         </select>
       </label>
@@ -201,6 +238,17 @@ function TarjetaEncargo({ id, fila, onCambio }: { id: string; fila: Fila; onCamb
         {error && <p className="text-sm text-hc-primary-text">{error}</p>}
         {aviso && <p className="text-sm text-hc-success-text">{aviso}</p>}
       </div>
+
+      {porConfirmar && (
+        <HojaConfirmacion
+          titulo={t('encargoFoto.bandeja.estado')}
+          texto={`${t('encargoFoto.bandeja.encargo', { id })} · ${t(`encargoFoto.bandeja.estados.${porConfirmar}`)}`}
+          cta={t('common.confirm')}
+          ocupado={ocupado}
+          onConfirmar={confirmarEstado}
+          onCancelar={() => setPorConfirmar(null)}
+        />
+      )}
     </li>
   )
 }

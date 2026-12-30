@@ -169,6 +169,21 @@ class AvisoModeracionAdminTest {
         verify(telegram).enviar(anyString());
     }
 
+    @Test
+    @DisplayName("si el envío del resumen falla, el aviso nuevo igual sale")
+    void fallaResumenNoBloqueaAvisoNuevo() {
+        doThrow(new RuntimeException("x")).doNothing().when(telegram).enviar(anyString());
+        for (long i = 1; i <= 4; i++) aviso.avisar(fila(i, PoliticaModeracionImagen.MOTIVO_SEXUAL, "activo"));
+        reloj.avanzar(Duration.ofMinutes(16));
+        aviso.avisar(fila(5L, PoliticaModeracionImagen.MOTIVO_GORE, "activo"));
+
+        ArgumentCaptor<String> cap = ArgumentCaptor.forClass(String.class);
+        verify(telegram, times(5)).enviar(cap.capture()); // 3 sueltos + resumen (falló) + aviso suelto
+        List<String> m = cap.getAllValues();
+        assertThat(m.get(3)).contains("agrupados").contains("#4");
+        assertThat(m.get(4)).contains("Violencia o gore");
+    }
+
     /** Reloj de prueba que se puede adelantar. */
     private static final class RelojMovil extends Clock {
         private Instant ahora;

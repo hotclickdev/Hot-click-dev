@@ -438,8 +438,8 @@ public class PedidoController {
     @DeleteMapping("/{id}")
     public ResponseEntity<ResponseDTO> eliminarPedido(@PathVariable Long id) {
         return pedidoTenantResponder.conAcceso(id, "Pedido eliminado", existente -> {
-            // QA R-001: borrar un pedido es irreversible; solo el propietario (o el ADMIN de plataforma), no el equipo.
-            if (!propietarioGuard.puedeGestionarEmpresa(existente.getEmpresaId())) {
+            // QA R-001: borrar un pedido es irreversible; solo el propietario (o el ADMIN de plataforma, también en soporte), no el equipo.
+            if (!propietarioGuard.puedeEditarNegocio(existente.getEmpresaId())) {
                 throw new com.hotclick.exception.TenantAccessDeniedException(com.hotclick.security.PropietarioGuard.MSG);
             }
             pedidoService.eliminarPedido(existente.getId());

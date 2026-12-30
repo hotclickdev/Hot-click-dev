@@ -114,6 +114,23 @@ class SolicitudServicioFotosTest {
         verify(storage).eliminarPublico("Servicios/Solicitudes/a.jpg");
     }
 
+    @Test
+    @DisplayName("subida WebP: misma ruta privada con UUID, referencia válida y URL firmada que sirve la imagen")
+    void subirWebp() throws Exception {
+        String webp = NOMBRE.replace(".jpg", ".webp");
+        var file = new MockMultipartFile("file", "a.webp", "image/webp", new byte[] {1});
+        when(moderacion.subirPrivadaModerada(any(), eq(SolicitudServicioFotos.CARPETA), eq(ImageModerationService.ORIGEN_SOLICITUD)))
+            .thenReturn(SolicitudServicioFotos.CARPETA + "/" + webp);
+        when(storage.leerPrivado(SolicitudServicioFotos.CARPETA + "/" + webp)).thenReturn(new byte[] {9});
+
+        String ref = fotos.subir(file);
+
+        assertThat(ref).isEqualTo("/api/servicios/fotos/" + webp);
+        assertThat(SolicitudServicioFotos.esReferencia(ref)).isTrue();
+        Map<String, String> q = query(fotos.urlFirmada(webp));
+        assertThat(fotos.leerFirmada(webp, q.get("e"), q.get("s"))).containsExactly(9);
+    }
+
     private static Map<String, String> query(String url) {
         Map<String, String> m = new HashMap<>();
         for (String par : URI.create(url).getRawQuery().split("&")) {
