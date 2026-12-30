@@ -83,7 +83,7 @@ class TelegramResumenVentasTest {
         }
         when(jdbc.queryForList(anyString(), any(Object[].class))).thenReturn(bajos);
 
-        String mensaje = datos.mensajeInventario(7L);
+        String mensaje = datos.mensajeInventario(7L, true);
 
         ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
         org.mockito.Mockito.verify(jdbc).queryForList(sql.capture(), any(Object[].class));
@@ -104,7 +104,7 @@ class TelegramResumenVentasTest {
         }
         when(jdbc.queryForList(anyString(), any(Object[].class))).thenReturn(bajos);
 
-        assertThat(datos.mensajeInventario(7L)).doesNotContain("y hay más");
+        assertThat(datos.mensajeInventario(7L, true)).doesNotContain("y hay más");
     }
 
     @Test
@@ -112,11 +112,11 @@ class TelegramResumenVentasTest {
     void todoEnOrdenSoloSinAgotados() {
         when(jdbc.queryForObject(anyString(), eq(Integer.class), any(Object[].class))).thenReturn(6, 0, 0);
         when(jdbc.queryForList(anyString(), any(Object[].class))).thenReturn(List.of());
-        assertThat(datos.mensajeInventario(7L)).contains("Todo en orden ✅");
+        assertThat(datos.mensajeInventario(7L, true)).contains("Todo en orden ✅");
 
         when(jdbc.queryForObject(anyString(), eq(Integer.class), any(Object[].class))).thenReturn(6, 0, 3);
         when(jdbc.queryForList(anyString(), any(Object[].class))).thenReturn(List.of());
-        assertThat(datos.mensajeInventario(7L)).doesNotContain("Todo en orden ✅");
+        assertThat(datos.mensajeInventario(7L, true)).doesNotContain("Todo en orden ✅");
     }
 
     @Test
