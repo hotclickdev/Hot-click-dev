@@ -162,6 +162,7 @@ class AiCopilotChatSseCierreTest {
             .build();
         TenantContext.set(11L);
         when(rateLimiter.tryAcquire(anyString(), anyInt(), anyInt())).thenReturn(true);
+        when(rateLimiter.tryAcquireEstricto(anyString(), anyInt(), anyInt())).thenReturn(true);
         when(moderacion.moderar(any(String[].class))).thenReturn(new TextModerationService.ModerationResult(true, null));
     }
 
