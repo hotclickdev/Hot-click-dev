@@ -50,6 +50,9 @@ const Input = forwardRef<HTMLInputElement, InputProps>(({
       </div>
     )
   }
+  const idAyuda = `${inputId}-ayuda`
+  const { 'aria-describedby': ariaDescribedBy, ...rest } = props
+  const descritoPor = [ariaDescribedBy, error || hint ? idAyuda : undefined].filter(Boolean).join(' ') || undefined
   return (
     <div className={`flex flex-col gap-1.5 ${containerClassName}`}>
       {label && (
@@ -67,6 +70,8 @@ const Input = forwardRef<HTMLInputElement, InputProps>(({
           ref={ref}
           id={inputId}
           type={type}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={descritoPor}
           className={`
             hc-input
             ${icon ? 'pl-10 pr-4' : 'px-4'}
@@ -74,11 +79,11 @@ const Input = forwardRef<HTMLInputElement, InputProps>(({
             disabled:opacity-40 disabled:cursor-not-allowed
             ${className}
           `}
-          {...props}
+          {...rest}
         />
       </div>
-      {error && <p className="hc-input-error">{error}</p>}
-      {hint && !error && <p className="hc-input-hint">{hint}</p>}
+      {error && <p id={idAyuda} className="hc-input-error">{error}</p>}
+      {hint && !error && <p id={idAyuda} className="hc-input-hint">{hint}</p>}
     </div>
   )
 })

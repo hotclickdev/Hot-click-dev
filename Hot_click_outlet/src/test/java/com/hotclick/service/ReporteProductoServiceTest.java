@@ -73,7 +73,7 @@ class ReporteProductoServiceTest {
         ReporteProductoCreateRequest req = new ReporteProductoCreateRequest();
         req.setProductoId(10L);
         req.setMotivo("SPAM");
-        when(productoRepository.findById(10L)).thenReturn(Optional.of(producto));
+        when(productoRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(producto));
         when(repo.save(any())).thenAnswer(inv -> {
             ReporteProducto r = inv.getArgument(0);
             r.setId(99L);
@@ -158,7 +158,7 @@ class ReporteProductoServiceTest {
         ReporteProductoCreateRequest req = new ReporteProductoCreateRequest();
         req.setProductoId(404L);
         req.setMotivo("OTRO");
-        when(productoRepository.findById(404L)).thenReturn(Optional.empty());
+        when(productoRepository.findByIdForUpdate(404L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.crear(req))
             .isInstanceOf(RecursoNoEncontradoException.class);

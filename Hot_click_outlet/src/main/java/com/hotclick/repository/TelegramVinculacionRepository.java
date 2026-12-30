@@ -38,6 +38,7 @@ public interface TelegramVinculacionRepository extends JpaRepository<TelegramVin
     List<TelegramVinculacion> findByChatIdAndEstadoAndUsuarioIdNot(Long chatId, String estado, Long usuarioId);
 
     /** Vinculaciones activas de todos los miembros activos de una empresa (para notificar ventas/stock). */
+    @EntityGraph(attributePaths = {"usuario"})
     @Query("""
         SELECT v FROM TelegramVinculacion v
         WHERE v.estado = 'ACTIVA' AND v.chatId IS NOT NULL AND EXISTS (

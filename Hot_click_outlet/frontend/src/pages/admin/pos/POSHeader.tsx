@@ -59,7 +59,7 @@ export default function POSHeader({ userName, turno, step, mostrarVolverSistema,
       {mostrarVolverSistema ? (
         <Link
           to={rutaPanel}
-          className="rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all hover:bg-[var(--hc-surface-2)]"
+          className="inline-flex min-h-11 items-center rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all hover:bg-[var(--hc-surface-2)]"
           style={chipSec}
         >
           <TextoFlecha dir="atras">{t('pos.header.panel')}</TextoFlecha>
@@ -84,7 +84,7 @@ export default function POSHeader({ userName, turno, step, mostrarVolverSistema,
         <button
           type="button"
           onClick={onCerrarTurno}
-          className="rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all hover:bg-[var(--hc-surface-2)]"
+          className="inline-flex min-h-11 items-center rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all hover:bg-[var(--hc-surface-2)]"
           style={chipSec}
         >
           {t('pos.caja.cerrarTurno')}
@@ -93,7 +93,7 @@ export default function POSHeader({ userName, turno, step, mostrarVolverSistema,
 
       <Link
         to={`${baseCaja}/historial`}
-        className="hidden rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all hover:bg-[var(--hc-surface-2)] sm:block"
+        className="inline-flex min-h-11 items-center rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all hover:bg-[var(--hc-surface-2)]"
         style={chipSec}
       >
         {t('pos.header.historial')}
@@ -102,7 +102,7 @@ export default function POSHeader({ userName, turno, step, mostrarVolverSistema,
       <button
         type="button"
         onClick={() => setRetiroAbierto(true)}
-        className="rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all hover:bg-[var(--hc-surface-2)]"
+        className="inline-flex min-h-11 items-center rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all hover:bg-[var(--hc-surface-2)]"
         style={chipSec}
       >
         {t('pos.retiroTg.boton')}
@@ -111,7 +111,7 @@ export default function POSHeader({ userName, turno, step, mostrarVolverSistema,
       <button
         type="button"
         onClick={() => setReporteAbierto(true)}
-        className="rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all hover:bg-[var(--hc-surface-2)]"
+        className="inline-flex min-h-11 items-center rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all hover:bg-[var(--hc-surface-2)]"
         style={chipSec}
         aria-label={t('pos.reporte.botonAria')}
       >

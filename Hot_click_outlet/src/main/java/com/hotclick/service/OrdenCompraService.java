@@ -148,11 +148,23 @@ public class OrdenCompraService {
         }
     }
 
+    /** Los productos de todas las líneas en una sola consulta; nulo, inexistente o ajeno dan el mismo 404. */
     private int agregarItems(OrdenCompra orden, List<OrdenCompraDTO.Item> items, Long empresaId) {
+        List<Long> productoIds = items.stream()
+            .map(OrdenCompraDTO.Item::getProductoId)
+            .filter(Objects::nonNull)
+            .distinct()
+            .collect(Collectors.toList());
+        Map<Long, Producto> productos = productoIds.isEmpty() ? Map.of()
+            : productoRepository.findAllById(productoIds).stream()
+                .filter(p -> empresaId.equals(p.getEmpresaId()))
+                .collect(Collectors.toMap(Producto::getId, p -> p));
         int total = 0;
         for (OrdenCompraDTO.Item itemDto : items) {
-            Producto producto = productoRepository.findByIdAndEmpresaId(itemDto.getProductoId(), empresaId)
-                .orElseThrow(() -> new RecursoNoEncontradoException(PRODUCTO_NO_ENCONTRADO));
+            Producto producto = itemDto.getProductoId() == null ? null : productos.get(itemDto.getProductoId());
+            if (producto == null) {
+                throw new RecursoNoEncontradoException(PRODUCTO_NO_ENCONTRADO);
+            }
             int cant = itemDto.getCantidad() != null ? itemDto.getCantidad() : 1;
             int precio = itemDto.getPrecioUnitario() != null ? itemDto.getPrecioUnitario() : 0;
             OrdenCompraItem item = new OrdenCompraItem();
