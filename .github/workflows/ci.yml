@@ -479,6 +479,16 @@ jobs:
         if: always() && hashFiles('Hot_click_outlet/src/test/java/com/hotclick/service/ocasion/OcasionesConcurrenciaPostgresTest.java') != ''
         run: python3 scripts/ci/ocasiones-concurrencia-pg-surefire.py Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.service.ocasion.OcasionesConcurrenciaPostgresTest.xml "$RUNNER_TEMP/ocasiones-pg-inicio"
 
+      # Punto 72: contención real del checkout (lock_timeout y webhook SINPE concurrente). Sin HC_PG_TEST_URL se
+      # omite, así que se exige skipped="0" para que no quede en verde sin haber corrido.
+      - name: CheckoutContencionPostgresTest (contención del checkout con locks reales)
+        if: always()
+        run: |
+          mvn -f Hot_click_outlet/pom.xml -Dtest=CheckoutContencionPostgresTest test --no-transfer-progress
+          grep -q 'skipped="0"' Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.integration.CheckoutContencionPostgresTest.xml
+        env:
+          HC_PG_TEST_URL: jdbc:postgresql://127.0.0.1:5432/hotclick_qa_alta?user=hotclick_qa&password=hotclick_qa
+
   frontend:
     name: Build React
     runs-on: ubuntu-latest
