@@ -102,6 +102,14 @@ async function mockApi(page: Page, {
       })
       return
     }
+    if (path.includes('/pos/caja/abrir')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, data: { id: 1, estado: 'ABIERTA', montoInicial: 0 } }),
+      })
+      return
+    }
     if (path.includes('/admin/dashboard') && !path.includes('/kpis')) {
       await route.fulfill({
         status: 200,
@@ -187,10 +195,14 @@ test.describe('Vender — Sistema, no un admin genérico', () => {
   test('el dueño abre la caja desde los modos, sin permiso pos.usar', async ({ page }) => {
     await sesionEmprendedor(page)
     await page.goto('/mode-select', { waitUntil: 'domcontentloaded' })
+    const apertura = page.waitForResponse('**/pos/caja/abrir')
     await page.getByRole('button', { name: /caja registradora/i }).click()
     // df3127371: la caja del dueño vive en el prefijo de su plan.
     await expect(page).toHaveURL(/\/emprendedor\/pos/)
-    await expect(page.getByRole('heading', { name: /abrí el turno/i })).toBeVisible()
+    // La caja se abre sola al entrar (#1007).
+    await apertura
+    await expect(page.getByRole('link', { name: 'Historial' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /no pudimos abrir la caja/i })).toHaveCount(0)
   })
 
   test('selector de modo sin scroll horizontal en 360 px y confirma al olvidar preferencia', async ({ page }) => {
