@@ -61,6 +61,7 @@ class PublicChatControllerLimitesTest {
         ReflectionTestUtils.setField(controller, "maxDiarioVisitante", 60);
         ReflectionTestUtils.setField(controller, "maxDiarioEmpresa", 3000);
         ReflectionTestUtils.setField(controller, "maxDiarioGlobal", 5000);
+        when(rateLimiter.tryAcquire(anyString(), anyInt(), anyInt())).thenReturn(true);
         when(rateLimiter.tryAcquireEstricto(anyString(), anyInt(), anyInt())).thenReturn(true);
         asistenteCuota = mock(AsistenteCuotaDiaria.class);
         when(asistenteCuota.reservar(any(), anyBoolean(), any())).thenReturn(AsistenteCuotaDiaria.Reserva.OK);
@@ -92,7 +93,7 @@ class PublicChatControllerLimitesTest {
     @Test
     @DisplayName("Visitante sobre su límite diario: se corta solo para él y no consume el tope de empresa")
     void limiteVisitante_corta() {
-        when(rateLimiter.tryAcquireEstricto(startsWith("public_chat:ip:203.0.113.9"), anyInt(), anyInt())).thenReturn(false);
+        when(rateLimiter.tryAcquire(startsWith("public_chat:ip:203.0.113.9"), anyInt(), anyInt())).thenReturn(false);
 
         controller.chat("tienda", mensaje("una lampara"), request);
 

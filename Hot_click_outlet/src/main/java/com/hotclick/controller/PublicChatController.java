@@ -92,7 +92,8 @@ public class PublicChatController {
         }
 
         String visitanteKey = "public_chat:ip:" + com.hotclick.security.IpParaLlave.clave(clientIpResolver.resolve(request)) + ":day";
-        if (!rateLimiter.tryAcquireEstricto(visitanteKey, maxDiarioVisitante, DAILY_WINDOW)) {
+        // Fail-open a propósito: con la BD caída el chat sigue y el tope estricto de empresa lo deja sin IA.
+        if (!rateLimiter.tryAcquire(visitanteKey, maxDiarioVisitante, DAILY_WINDOW)) {
             return errorEmitter(emitter, "Llegaste al límite de mensajes de hoy. Podés seguir buscando en el catálogo.");
         }
 
