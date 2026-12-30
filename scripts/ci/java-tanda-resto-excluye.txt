@@ -1,0 +1,4 @@
+# Tanda "resto": todo lo que Surefire corre por defecto MENOS integration/. Una clase o paquete nuevo cae acá solo.
+**/com/hotclick/integration/**
+# Exclusión por defecto de Surefire (clases internas): al declarar excludes propios se pierde, hay que repetirla.
+**/*$*
