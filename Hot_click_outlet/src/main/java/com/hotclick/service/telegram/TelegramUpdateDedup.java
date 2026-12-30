@@ -2,6 +2,7 @@ package com.hotclick.service.telegram;
 
 import com.hotclick.repository.TelegramUpdateProcesadoRepository;
 import com.hotclick.utils.Constants;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -58,6 +59,7 @@ public class TelegramUpdateDedup {
     static final int DIAS_RETENCION = 7;
 
     @Scheduled(cron = "0 40 3 * * *", zone = "America/Costa_Rica")
+    @SchedulerLock(name = "telegram_update_dedup_purga", lockAtMostFor = "PT10M", lockAtLeastFor = "PT1M")
     public void purgarPersistidos() {
         LocalDateTime limite = LocalDateTime.now(Constants.ZONA_CR).minusDays(DIAS_RETENCION);
         try {
