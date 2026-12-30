@@ -42,7 +42,7 @@ export default function CampoSelectAnimado({
           disabled={deshabilitado}
           aria-invalid={errorMensaje ? true : undefined}
           aria-describedby={errorMensaje ? idError : undefined}
-          className="peer min-h-9 w-full bg-transparent text-sm text-hc-text outline-none disabled:opacity-60"
+          className="peer min-h-11 w-full bg-transparent text-base text-hc-text outline-none md:text-sm disabled:opacity-60"
         >
           <option value="">{placeholder}</option>
           {opciones.map((opcion) => (

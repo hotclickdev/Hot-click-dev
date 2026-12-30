@@ -89,17 +89,34 @@ export function resumen({ total, cubiertas, archivos }, titulo) {
   return `### Cobertura del código nuevo (${titulo})\n\n**${porcentaje.toFixed(1)} %** (${cubiertas} de ${total} líneas).${nota}\n${tabla}`;
 }
 
+/** Suma varios reportes (uno por tanda): la línea queda cubierta si la cubre cualquiera. */
+export function unirReportes(reportes) {
+  const unido = new Map();
+  for (const reporte of reportes) {
+    for (const [archivo, lineas] of reporte) {
+      if (!unido.has(archivo)) unido.set(archivo, new Map());
+      const destino = unido.get(archivo);
+      for (const [nr, cubierta] of lineas) destino.set(nr, cubierta || destino.get(nr) === true);
+    }
+  }
+  return unido;
+}
+
+function argumentos(nombre) {
+  return process.argv.flatMap((valor, i) => (valor === nombre && process.argv[i + 1] ? [process.argv[i + 1]] : []));
+}
+
 function argumento(nombre) {
-  const i = process.argv.indexOf(nombre);
-  return i > 0 ? process.argv[i + 1] : undefined;
+  return argumentos(nombre)[0];
 }
 
 function principal() {
-  const jacoco = argumento('--jacoco');
-  const lcov = argumento('--lcov');
-  const ruta = jacoco ?? lcov;
-  if (!ruta || !existsSync(ruta)) {
-    console.log(`::warning::No hay reporte de cobertura (${ruta ?? 'sin ruta'}).`);
+  const jacoco = argumentos('--jacoco');
+  const lcov = argumentos('--lcov');
+  const rutas = jacoco.length ? jacoco : lcov;
+  const faltantes = rutas.filter((r) => !existsSync(r));
+  if (rutas.length === 0 || faltantes.length > 0) {
+    console.log(`::warning::No hay reporte de cobertura (${faltantes.join(', ') || 'sin ruta'}).`);
     return;
   }
   const base = argumento('--base') ?? 'HEAD^1';
@@ -107,8 +124,9 @@ function principal() {
     encoding: 'utf8',
     maxBuffer: 256 * 1024 * 1024,
   });
-  const reporte = jacoco ? leerJacoco(readFileSync(ruta, 'utf8')) : leerLcov(readFileSync(ruta, 'utf8'));
-  const texto = resumen(medir(lineasNuevas(diff), reporte), jacoco ? 'Java' : 'sitio');
+  const leer = jacoco.length ? leerJacoco : leerLcov;
+  const reporte = unirReportes(rutas.map((r) => leer(readFileSync(r, 'utf8'))));
+  const texto = resumen(medir(lineasNuevas(diff), reporte), jacoco.length ? 'Java' : 'sitio');
   console.log(texto);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, texto);
 }

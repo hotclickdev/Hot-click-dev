@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { leerJacoco, leerLcov, lineasNuevas, medir, resumen } from './cobertura-nuevo.mjs';
+import { leerJacoco, leerLcov, lineasNuevas, medir, resumen, unirReportes } from './cobertura-nuevo.mjs';
+
+test('suma las tandas: cubierta en cualquiera cuenta', () => {
+  const a = new Map([['A.java', new Map([[1, true], [2, false]])]]);
+  const b = new Map([['A.java', new Map([[1, false], [2, false], [3, true]])], ['B.java', new Map([[1, true]])]]);
+  const unido = unirReportes([a, b]);
+  assert.deepEqual(unido.get('A.java'), new Map([[1, true], [2, false], [3, true]]));
+  assert.deepEqual(unido.get('B.java'), new Map([[1, true]]));
+});
 
 const DIFF = [
   '--- a/Hot_click_outlet/src/main/java/com/hotclick/A.java',
