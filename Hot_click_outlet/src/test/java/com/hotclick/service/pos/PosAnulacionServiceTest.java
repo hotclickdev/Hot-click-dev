@@ -14,6 +14,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -361,6 +362,31 @@ class PosAnulacionServiceTest {
     void mensajesEnListaBlanca() {
         assertThat(PosAnulacionService.MENSAJES_PUBLICOS).contains(PosAnulacionService.MSG_YA_ANULADA,
             PosAnulacionService.MSG_CAJA_CERRADA, PosAnulacionService.MSG_PAGO_ELECTRONICO, PosAnulacionService.MSG_STOCK);
+    }
+
+    @Test
+    @DisplayName("La reposición procesa los productos en orden ascendente de producto.id (locks sin deadlock)")
+    void reponerStock_ordenAscendente() {
+        comoPropietario();
+        venta.setItems(List.of(item(30L, 1), item(10L, 2), item(20L, 3)));
+        service.anular(PEDIDO, EMP, "x");
+        InOrder enOrden = inOrder(stockService);
+        enOrden.verify(stockService).ajustarEntradaConReferencia(eq(10L), eq(2), any(), any(), any(), any(), any());
+        enOrden.verify(stockService).ajustarEntradaConReferencia(eq(20L), eq(3), any(), any(), any(), any(), any());
+        enOrden.verify(stockService).ajustarEntradaConReferencia(eq(30L), eq(1), any(), any(), any(), any(), any());
+        verify(stockService, times(3)).ajustarEntradaConReferencia(any(), anyInt(), any(), any(), any(), any(), any());
+    }
+
+    private static PedidoItem item(long productoId, int cant) {
+        Empresa dueno = new Empresa();
+        dueno.setId(EMP);
+        Producto p = new Producto();
+        p.setId(productoId);
+        p.setEmpresa(dueno);
+        PedidoItem i = new PedidoItem();
+        i.setProducto(p);
+        i.setCantidad(cant);
+        return i;
     }
 
     private void verifySinEfectos() {

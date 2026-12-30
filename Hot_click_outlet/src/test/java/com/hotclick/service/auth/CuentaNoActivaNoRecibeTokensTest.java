@@ -179,6 +179,7 @@ class CuentaNoActivaNoRecibeTokensTest {
     @DisplayName("control: TOTP válido de una cuenta activa → 200 con tokens")
     void totpCuentaActivaRecibeTokens() {
         Usuario u = usuario(1);
+        u.setTwoFactorEnabled(true); // /2fa/verify exige 2FA clásico activo
         TwoFactorService dosFactores = mock(TwoFactorService.class);
         when(dosFactores.verifyCodeWithReplayProtection(any(Usuario.class), anyString())).thenReturn(true);
         ResponseEntity<?> r = totp(u, dosFactores).verify2FA(

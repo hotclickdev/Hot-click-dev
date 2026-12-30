@@ -70,7 +70,7 @@ class SolicitudGarantiaControllerTest {
         ReflectionTestUtils.setField(controller, "telegramNotificacion", telegram);
         ReflectionTestUtils.setField(controller, "companyScope", companyScope);
         when(usuarioRepo.findByCorreo(CORREO)).thenReturn(Optional.of(usuario(USUARIO_ID)));
-        when(productoRepo.findById(PRODUCTO_ID)).thenReturn(Optional.of(producto(PRODUCTO_ID)));
+        when(productoRepo.findByIdForUpdate(PRODUCTO_ID)).thenReturn(Optional.of(producto(PRODUCTO_ID)));
     }
 
     @Test
@@ -226,7 +226,7 @@ class SolicitudGarantiaControllerTest {
         Producto conNegocio = producto(PRODUCTO_ID);
         conNegocio.setNombreProducto("Audífonos");
         conNegocio.setEmpresa(empresa(3L));
-        when(productoRepo.findById(PRODUCTO_ID)).thenReturn(Optional.of(conNegocio));
+        when(productoRepo.findByIdForUpdate(PRODUCTO_ID)).thenReturn(Optional.of(conNegocio));
         Pedido propio = pedido(USUARIO_ID, Constants.PEDIDO_ENTREGADO, PRODUCTO_ID);
         propio.setNumeroPedido("HC-77");
         propio.setFechaEntregaReal(hoy().minusDays(2));
@@ -249,7 +249,7 @@ class SolicitudGarantiaControllerTest {
     void avisoFallaNoRompe() {
         Producto conNegocio = producto(PRODUCTO_ID);
         conNegocio.setEmpresa(empresa(3L));
-        when(productoRepo.findById(PRODUCTO_ID)).thenReturn(Optional.of(conNegocio));
+        when(productoRepo.findByIdForUpdate(PRODUCTO_ID)).thenReturn(Optional.of(conNegocio));
         doThrow(new IllegalStateException("bot caído")).when(telegram)
             .notificarGarantiaSolicitada(any(), any(), any());
 

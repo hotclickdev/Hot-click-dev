@@ -5,17 +5,19 @@ import com.hotclick.model.Plugin;
 import com.hotclick.model.PluginEvento;
 import com.hotclick.repository.PluginEventoRepository;
 import com.hotclick.repository.PluginRepository;
+import com.hotclick.service.catalogo.UrlExternaSegura;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.net.InetAddress;
 import java.net.URI;
+import java.net.UnknownHostException;
+import java.util.concurrent.atomic.AtomicReference;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -41,9 +43,7 @@ public class WebhookDispatcherService {
     private static final Logger log = LoggerFactory.getLogger(WebhookDispatcherService.class);
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
     private static final HttpClient HTTP   = HttpClient.newBuilder()
-        .connectTimeout(TIMEOUT)
-        .followRedirects(HttpClient.Redirect.NEVER)
-        .build();
+        .connectTimeout(TIMEOUT).followRedirects(HttpClient.Redirect.NEVER).build();
 
     @Autowired private PluginRepository       pluginRepository;
     @Autowired private PluginEventoRepository pluginEventoRepository;
@@ -54,7 +54,6 @@ public class WebhookDispatcherService {
      * Each call is async and non-blocking from the caller's perspective.
      */
     @Async
-    @Transactional
     public void dispatch(Long empresaId, String evento, Map<String, Object> data) {
         if (empresaId == null) return;
 
@@ -75,11 +74,30 @@ public class WebhookDispatcherService {
         "localhost", "127.0.0.1", "0.0.0.0", "::1"
     );
 
+    /** Resolución DNS reemplazable en tests. */
+    public interface Resolver { InetAddress[] resolver(String host) throws UnknownHostException; }
+    public static final AtomicReference<Resolver> RESOLVER = new AtomicReference<>(InetAddress::getAllByName);
+
     /**
      * Validates that the URL is safe to call as an outbound webhook.
      * Throws IllegalArgumentException if the URL targets internal infrastructure.
+     * Nota: la conexión HTTP final re-resuelve el DNS (java.net.http no permite fijar la IP),
+     * por lo que queda una ventana TOCTOU residual entre esta validación y el envío.
      */
     public static void validateWebhookUrl(String url) {
+        URI uri = validateUrlSyntax(url);
+        // Reject private/loopback IPs by resolving all addresses of the hostname
+        try {
+            validateWebhookUrl(url, RESOLVER.get().resolver(uri.getHost()));
+        } catch (IllegalArgumentException rethrow) {
+            throw rethrow;
+        } catch (Exception e) {
+            throw new IllegalArgumentException("No se pudo resolver el host: " + uri.getHost());
+        }
+    }
+
+    /** Valida esquema, host bloqueado y puerto; devuelve la URI parseada. */
+    private static URI validateUrlSyntax(String url) {
         if (url == null || url.isBlank()) throw new IllegalArgumentException("URL requerida");
         URI uri;
         try {
@@ -105,73 +123,18 @@ public class WebhookDispatcherService {
         if (uri.getRawUserInfo() != null) {
             throw new IllegalArgumentException("URL con credenciales no permitida: " + host);
         }
-        // Reject private/loopback IPs by resolving all A/AAAA records of the hostname
-        // (mitiga registros mixtos; ojo: HTTP.send re-resuelve el DNS, por lo que un
-        // DNS rebinding entre esta validación y el envío no queda cubierto aquí)
-        try {
-            for (InetAddress addr : InetAddress.getAllByName(host)) {
-                if (isInternalAddress(addr)) {
-                    throw new IllegalArgumentException("URL apunta a red privada: " + host);
-                }
-            }
-        } catch (IllegalArgumentException rethrow) {
-            throw rethrow;
-        } catch (Exception e) {
-            throw new IllegalArgumentException("No se pudo resolver el host: " + host);
-        }
+        return uri;
     }
 
-    private static InetAddress embedV4(byte[] v4) {
-        try {
-            return InetAddress.getByAddress(v4);
-        } catch (Exception e) {
-            throw new IllegalArgumentException("IP inválida", e);
-        }
-    }
-
-    private static boolean isInternalAddress(InetAddress addr) {
-        if (addr.isLoopbackAddress() || addr.isSiteLocalAddress()
-                || addr.isLinkLocalAddress() || addr.isAnyLocalAddress()
-                || addr.isMulticastAddress()) {
-            return true;
-        }
-        byte[] b = addr.getAddress();
-        if (b.length == 4) {
-            int o0 = b[0] & 0xFF, o1 = b[1] & 0xFF;
-            if (o0 == 0                                    // 0.0.0.0/8
-                    || o0 == 100 && (o1 & 0xC0) == 64      // 100.64.0.0/10 (CGNAT)
-                    || o0 == 192 && o1 == 0                // 192.0.0.0/24
-                    || o0 == 198 && (o1 & 0xFE) == 18      // 198.18.0.0/15
-                    || o0 >= 224                           // multicast/reservado
-                    || o0 == 169 && o1 == 254) {           // metadata cloud
-                return true;
+    /** Variante con resolución pre-hecha (para tests); valida sintaxis y rechaza cualquier IP interna. */
+    static void validateWebhookUrl(String url, InetAddress[] ips) {
+        validateUrlSyntax(url);
+        if (ips == null || ips.length == 0) throw new IllegalArgumentException("No se pudo resolver el host");
+        for (InetAddress addr : ips) {
+            if (UrlExternaSegura.esInterna(addr)) {
+                throw new IllegalArgumentException("URL apunta a red privada");
             }
-            return false;
         }
-        // IPv6
-        if (b.length == 16) {
-            boolean zeroPrefix = true;
-            for (int i = 0; i < 10; i++) if (b[i] != 0) { zeroPrefix = false; break; }
-            // IPv4-mapped ::ffff:a.b.c.d
-            if (zeroPrefix && (b[10] & 0xFF) == 0xFF && (b[11] & 0xFF) == 0xFF) {
-                return isInternalAddress(embedV4(new byte[] { b[12], b[13], b[14], b[15] }));
-            }
-            // NAT64 64:ff9b::/96
-            if ((b[0] & 0xFF) == 0 && (b[1] & 0xFF) == 0x64 && (b[2] & 0xFF) == 0xFF && (b[3] & 0xFF) == 0x9B) {
-                boolean zeroMiddle = true;
-                for (int i = 4; i <= 11; i++) if (b[i] != 0) { zeroMiddle = false; break; }
-                if (zeroMiddle) {
-                    return isInternalAddress(embedV4(new byte[] { b[12], b[13], b[14], b[15] }));
-                }
-            }
-            // 6to4 2002::/16 (embedded IPv4)
-            if ((b[0] & 0xFF) == 0x20 && (b[1] & 0xFF) == 0x02) {
-                return isInternalAddress(embedV4(new byte[] { b[2], b[3], b[4], b[5] }));
-            }
-            // ULA fc00::/7
-            if ((b[0] & 0xFE) == 0xFC) return true;
-        }
-        return false;
     }
 
     private void send(Plugin plugin, String evento, Map<String, Object> data) {
