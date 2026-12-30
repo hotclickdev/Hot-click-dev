@@ -29,7 +29,7 @@ public class EquipoController {
     /** Largos de las columnas de la invitación. */
     private static final int MAX_NOMBRE = 150;
     private static final int MAX_CORREO = 150;
-    private static final int MAX_TELEFONO = 30;
+    private static final int MAX_TELEFONO = 20;
     /** Un solo @, sin espacios y con punto en el dominio; que la dirección exista lo prueba el propio enlace. */
     private static final Pattern FORMATO_CORREO = Pattern.compile("[^\\s@]++@[^\\s@.]++(?:\\.[^\\s@.]++)++");
     private static final String MSG_ROL_INVALIDO = "Rol inválido. Valores aceptados: EDITOR, LECTOR, ADMIN, CAJERO";
@@ -38,14 +38,14 @@ public class EquipoController {
     @Autowired private EquipoService equipoService;
     @Autowired private com.hotclick.security.PropietarioGuard propietarioGuard;
 
-    /** El Dueño recibe el equipo completo; cualquier otro miembro (o una sesión de soporte), solo nombre y rol. */
+    /** El Dueño y soporte con escritura reciben el equipo completo; los demás (y soporte en solo lectura), nombre y rol. */
     @GetMapping
     public ResponseEntity<ResponseDTO> listar() {
         Long empresaId = companyScope.getCurrentEmpresaIdOrOwn();
         if (empresaId == null) {
             return ResponseEntity.status(403).body(ResponseDTO.error("Solo disponible para empresas"));
         }
-        boolean gestiona = !companyScope.isImpersonating() && propietarioGuard.puedeGestionarEmpresa(empresaId);
+        boolean gestiona = propietarioGuard.puedeEditarNegocio(empresaId);
         return ResponseEntity.ok(ResponseDTO.success("Equipo",
             gestiona ? equipoService.listar(empresaId) : equipoService.listarParaCompaneros(empresaId)));
     }
@@ -98,7 +98,7 @@ public class EquipoController {
             empresaId,
             body.get("nombre"),
             body.get("correo").trim().toLowerCase(java.util.Locale.ROOT),
-            body.getOrDefault("telefono", "00000000"),
+            normalizarTelefono(body.get("telefono")),
             rolEnEmpresa, companyScope.getCurrentUserId());
         return ResponseEntity.ok(ResponseDTO.success(MSG_INVITACION_ENVIADA, null));
     }
@@ -142,7 +142,7 @@ public class EquipoController {
         if (invalido != null) return invalido;
         equipoService.invitar(empresaId, body.get("nombre"),
             body.get("correo").trim().toLowerCase(java.util.Locale.ROOT),
-            body.getOrDefault("telefono", "00000000"), CAJERO, companyScope.getCurrentUserId());
+            normalizarTelefono(body.get("telefono")), CAJERO, companyScope.getCurrentUserId());
         return ResponseEntity.ok(ResponseDTO.success(MSG_INVITACION_ENVIADA, null));
     }
 
@@ -152,18 +152,24 @@ public class EquipoController {
         if (!companyScope.isEmprendedor() || empresaId == null || !propietarioGuard.puedeAsignarCajero(empresaId, id)) {
             return ResponseEntity.status(403).body(ResponseDTO.error("Solo el propietario puede pasar a cajero a un miembro existente"));
         }
-        if (equipoService.esAdminOPropietario(id, empresaId) && !propietarioGuard.puedeGestionarEmpresa(empresaId)) {
+        if (equipoService.esAdminOPropietario(id, empresaId) && !propietarioGuard.puedeEditarNegocio(empresaId)) {
             return ResponseEntity.status(403).body(ResponseDTO.error("Un admin del equipo no puede cambiar el rol de otro admin"));
         }
         return ResponseEntity.ok(ResponseDTO.success("Rol actualizado a " + CAJERO,
             equipoService.cambiarRol(id, empresaId, CAJERO)));
     }
 
+    /** Igual que la columna usuario.telefono: null o blanco ⇒ "00000000"; nunca se pasa vacío al service. */
+    private static String normalizarTelefono(String telefono) {
+        return (telefono == null || telefono.isBlank()) ? "00000000" : telefono.trim();
+    }
+
     private ResponseEntity<ResponseDTO> denegarSiNoEmprendedor(String mensaje) {
         // QA3-012: los miembros de equipo (EDITOR, LECTOR, ADMIN) también llevan rol Spring
-        // EMPRENDEDOR; hace falta ser PROPIETARIO de la empresa (y no sesión de soporte).
-        if (!companyScope.isEmprendedor() || companyScope.isImpersonating()
-                || !propietarioGuard.puedeGestionarEmpresa(companyScope.getCurrentEmpresaIdOrOwn())) {
+        // EMPRENDEDOR; hace falta ser PROPIETARIO de la empresa o soporte con escritura.
+        // Invitar exige además puedeGestionarEmpresa: soporte invita solo por EquipoSoporteController (código 2FA).
+        if (!companyScope.isEmprendedor()
+                || !propietarioGuard.puedeEditarNegocio(companyScope.getCurrentEmpresaIdOrOwn())) {
             return ResponseEntity.status(403).body(ResponseDTO.error(mensaje));
         }
         return null;
@@ -183,8 +189,8 @@ public class EquipoController {
         if (body.get("nombre").trim().length() > MAX_NOMBRE) {
             return ResponseEntity.badRequest().body(ResponseDTO.error("El nombre no puede superar 150 caracteres"));
         }
-        if (body.get("telefono") != null && body.get("telefono").length() > MAX_TELEFONO) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error("El teléfono no puede superar 30 caracteres"));
+        if (body.get("telefono") != null && body.get("telefono").trim().length() > MAX_TELEFONO) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error("El teléfono no puede superar 20 caracteres"));
         }
         // La contraseña ya no es parte de la API: si llega "password" se ignora (nunca se usa).
         String rolEnEmpresa = body.getOrDefault("rolEnEmpresa", "EDITOR");

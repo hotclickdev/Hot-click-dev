@@ -86,7 +86,7 @@ export default function StepDatosEmpresa({
   const { t } = useTranslation()
   return (
     <motion.form key="s0" {...STEP_MOTION} onSubmit={onSubmit} className="space-y-4">
-      <Input label="Nombre del negocio *" placeholder="Ej: Mi Tienda Tica"
+      <Input label="Nombre del negocio *" placeholder="Ej: Mi Tienda Tica" autoComplete="organization"
         value={form.nombreEmpresa} onChange={onCampo('nombreEmpresa')} required />
       <PreguntaHacienda valor={form.situacionFiscal} onChange={onSituacionFiscalChange}
         acepta={form.aceptaDeclaracionFiscal} onAcepta={onAceptaDeclaracionChange} />
@@ -98,11 +98,11 @@ export default function StepDatosEmpresa({
           Agregar más datos ahora (opcional)
         </summary>
         <div className="space-y-4 pt-3">
-          <Input label="Correo del negocio" type="email" placeholder="contacto@minegocio.com"
+          <Input label="Correo del negocio" type="email" placeholder="contacto@minegocio.com" autoComplete="email"
             value={form.correoEmpresa} onChange={onCampo('correoEmpresa')} hint="Opcional" />
-          <PhoneField label={t('fijos.registro.telefonoNegocio')}
+          <PhoneField label={t('fijos.registro.telefonoNegocio')} autoComplete="tel"
             value={form.telefonoEmpresa} onChange={onTelefono} />
-          <UbicacionDespachoFieldset form={ubicacion} />
+          <UbicacionDespachoFieldset form={ubicacion} opcional />
         </div>
       </details>
       {error && <ErrMsg>{error}</ErrMsg>}
