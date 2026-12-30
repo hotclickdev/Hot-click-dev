@@ -9,6 +9,7 @@ import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Clock;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
@@ -27,7 +28,7 @@ public class SaludBaseDatos {
     private final Clock reloj;
     private final ReentrantLock consultando = new ReentrantLock();
 
-    private volatile Lectura ultima;
+    private final AtomicReference<Lectura> ultima = new AtomicReference<>();
 
     private record Lectura(boolean responde, long momento) {}
 
@@ -42,16 +43,16 @@ public class SaludBaseDatos {
     }
 
     public boolean responde() {
-        Lectura previa = ultima;
+        Lectura previa = ultima.get();
         if (previa != null && reloj.millis() - previa.momento() < VIGENCIA_MS) return previa.responde();
         // Con una lectura anterior no se espera al hilo que está consultando; sin ninguna, sí.
         if (previa == null) consultando.lock();
         else if (!consultando.tryLock()) return previa.responde();
         try {
-            Lectura reciente = ultima;
+            Lectura reciente = ultima.get();
             if (reciente != null && reloj.millis() - reciente.momento() < VIGENCIA_MS) return reciente.responde();
             boolean responde = consultar();
-            ultima = new Lectura(responde, reloj.millis());
+            ultima.set(new Lectura(responde, reloj.millis()));
             return responde;
         } finally {
             consultando.unlock();
