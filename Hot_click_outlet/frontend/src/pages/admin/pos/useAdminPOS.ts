@@ -89,6 +89,9 @@ export function useAdminPOS() {
   const rutaTuPlan = rutaTuPlanPos(useRutaPanel())
   const userName = useAuthStore(s => s.userName)
   const userRole = useAuthStore(s => s.userRole)
+  const impersonando = useAuthStore(s => s.impersonando)
+  const impersonacionModo = useAuthStore(s => s.impersonacionModo)
+  const soloLecturaSoporte = impersonando && impersonacionModo !== 'ESCRITURA'
   const { bodegaId } = usePosStore()
 
   const [step, setStep]   = useState<PosStep>('loading')
@@ -178,6 +181,10 @@ export function useAdminPOS() {
 
   /** Abre el turno sin diálogo (monto 0). Devuelve true si quedó abierto. */
   const handleAbrir = async (): Promise<boolean> => {
+    if (soloLecturaSoporte) {
+      showToast('Modo solo lectura: habilitá el modo escritura para abrir la caja.', 'info')
+      return false
+    }
     setSaving(true)
     try {
       const turnoData = await abrirTurnoAutomaticoPos(posService)
@@ -222,6 +229,7 @@ export function useAdminPOS() {
         setStep('apertura')
         return
       }
+      if (soloLecturaSoporte) { setStep('apertura'); return }
       const abierto = await handleAbrir()
       if (vivo && !abierto) setStep('apertura')
     }

@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArraySet;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -23,31 +24,65 @@ public class StockSseRegistry {
 
     private static final Logger log = LoggerFactory.getLogger(StockSseRegistry.class);
 
+    public static final long SSE_TIMEOUT_MS = 10 * 60 * 1000L;
+    public static final int MAX_TOTAL_CONNECTIONS = 500;
+    public static final int MAX_CONNECTIONS_PER_PRODUCT = 50;
+
     private final ConcurrentHashMap<String, CopyOnWriteArraySet<SseEmitter>> registry =
         new ConcurrentHashMap<>();
 
     private final AtomicInteger activeConnections = new AtomicInteger(0);
 
+    private final Object registerLock = new Object();
+
+    public static class LimiteConexionesException extends RuntimeException {
+        public static final int RETRY_AFTER_SEGUNDOS = 60;
+
+        public LimiteConexionesException(String message) {
+            super(message);
+        }
+    }
+
     public SseEmitter register(Long empresaId, Long productoId) {
-        SseEmitter emitter = new SseEmitter(0L); // sin timeout — el heartbeat mantiene viva la conexión
         String key = key(empresaId, productoId);
-        registry.computeIfAbsent(key, k -> new CopyOnWriteArraySet<>()).add(emitter);
-        activeConnections.incrementAndGet();
+        SseEmitter emitter = new SseEmitter(SSE_TIMEOUT_MS);
+        AtomicBoolean closed = new AtomicBoolean(false);
 
         Runnable cleanup = () -> {
-            CopyOnWriteArraySet<SseEmitter> set = registry.get(key);
-            if (set != null) {
-                set.remove(emitter);
-                if (set.isEmpty()) registry.remove(key, set);
+            if (!closed.compareAndSet(false, true)) return;
+            synchronized (registerLock) {
+                CopyOnWriteArraySet<SseEmitter> set = registry.get(key);
+                if (set != null && set.remove(emitter)) {
+                    activeConnections.decrementAndGet();
+                    if (set.isEmpty()) registry.remove(key, set);
+                }
             }
-            activeConnections.decrementAndGet();
         };
+
+        synchronized (registerLock) {
+            if (activeConnections.get() >= MAX_TOTAL_CONNECTIONS) {
+                throw new LimiteConexionesException("Demasiadas conexiones de aviso de stock");
+            }
+            CopyOnWriteArraySet<SseEmitter> set = registry.computeIfAbsent(key, k -> new CopyOnWriteArraySet<>());
+            if (set.size() >= MAX_CONNECTIONS_PER_PRODUCT) {
+                throw new LimiteConexionesException("Demasiadas conexiones para este producto");
+            }
+            set.add(emitter);
+            activeConnections.incrementAndGet();
+        }
+
         emitter.onCompletion(cleanup);
         emitter.onTimeout(cleanup);
         emitter.onError(ex -> cleanup.run());
 
         log.debug("SSE suscrito — key={} conexionesActivas={}", key, activeConnections.get());
         return emitter;
+    }
+
+    /** Suscriptores activos de una clave "empresaId:productoId" (vacío si no hay). */
+    public Set<SseEmitter> suscriptores(Long empresaId, Long productoId) {
+        Set<SseEmitter> set = registry.get(key(empresaId, productoId));
+        return set != null ? set : Set.of();
     }
 
     public void broadcast(Long empresaId, Long productoId, Integer stockActual) {

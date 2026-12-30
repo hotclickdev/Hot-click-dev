@@ -3,14 +3,17 @@ package com.hotclick.service.copilot;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.hotclick.dto.AccionPropuestaTelegram;
 import com.hotclick.service.catalogo.ChatSearchTerms;
+import com.hotclick.utils.FormatoColones;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Predicate;
 
 import static com.hotclick.service.copilot.AiCopilotToolDefinitions.ESTADOS_PEDIDO_VALIDOS;
 
@@ -31,36 +34,67 @@ class AiCopilotMutationTools {
         + "no repitas el resumen en texto ni digas que ya se aplicó.";
     private static final String MSG_YA_HAY_PROPUESTA =
         "Ya se generó una propuesta en este turno — no se generó una segunda. Seguí solo con la primera.";
+    private static final int TOPE_CANDIDATOS = 6;
 
     List<PedidoCandidato> buscarPedidos(Long empresaId, String query) {
         String q = ChatSearchTerms.quitarComodinesLike(query.trim());
+        if (q.isBlank()) return List.of();
         String sql = """
             SELECT id_pedido, numero_pedido, estado_pedido
             FROM hot_click_pedido_tb
             WHERE fk_id_empresa = ? AND (numero_pedido ILIKE ? OR CAST(id_pedido AS TEXT) = ?)
-            ORDER BY fecha_pedido DESC LIMIT 6
+            ORDER BY CASE WHEN LOWER(TRIM(numero_pedido)) = LOWER(?) OR CAST(id_pedido AS TEXT) = ? THEN 0 ELSE 1 END,
+                     fecha_pedido DESC
+            LIMIT ?
             """;
-        return jdbc.queryForList(sql, empresaId, "%" + q + "%", q).stream()
+        List<PedidoCandidato> encontrados = jdbc.queryForList(sql, empresaId, "%" + q + "%", q, q, q, TOPE_CANDIDATOS).stream()
             .map(f -> new PedidoCandidato(
                 ((Number) f.get("id_pedido")).longValue(),
                 (String) f.get("numero_pedido"),
                 (String) f.get("estado_pedido")))
             .toList();
+        return priorizarExactos(encontrados, p -> esPedidoExacto(p, q));
     }
 
     List<ProductoCandidato> buscarProductos(Long empresaId, String query) {
         String q = ChatSearchTerms.quitarComodinesLike(query.trim());
+        if (q.isBlank()) return List.of();
         String sql = """
             SELECT id_producto, nombre_producto
             FROM hot_click_producto_tb
             WHERE fk_id_empresa = ? AND fk_id_estado = 1 AND (nombre_producto ILIKE ? OR CAST(id_producto AS TEXT) = ?)
-            ORDER BY nombre_producto LIMIT 6
+            ORDER BY CASE WHEN LOWER(TRIM(nombre_producto)) = LOWER(?) OR CAST(id_producto AS TEXT) = ? THEN 0 ELSE 1 END,
+                     nombre_producto
+            LIMIT ?
             """;
-        return jdbc.queryForList(sql, empresaId, "%" + q + "%", q).stream()
+        List<ProductoCandidato> encontrados = jdbc.queryForList(sql, empresaId, "%" + q + "%", q, q, q, TOPE_CANDIDATOS).stream()
             .map(f -> new ProductoCandidato(
                 ((Number) f.get("id_producto")).longValue(),
                 (String) f.get("nombre_producto")))
             .toList();
+        return priorizarExactos(encontrados, p -> esProductoExacto(p, q));
+    }
+
+    private static <T> List<T> priorizarExactos(List<T> encontrados, Predicate<T> esExacto) {
+        List<T> exactos = new ArrayList<>();
+        List<T> resto = new ArrayList<>();
+        for (T candidato : encontrados) {
+            if (esExacto.test(candidato)) exactos.add(candidato);
+            else resto.add(candidato);
+        }
+        if (exactos.size() == 1) return List.of(exactos.get(0));
+        exactos.addAll(resto);
+        return exactos.stream().limit(TOPE_CANDIDATOS).toList();
+    }
+
+    private static boolean esPedidoExacto(PedidoCandidato p, String q) {
+        String numero = p.numeroPedido() == null ? "" : p.numeroPedido().trim();
+        return q.equalsIgnoreCase(numero) || q.equals(String.valueOf(p.id()));
+    }
+
+    private static boolean esProductoExacto(ProductoCandidato p, String q) {
+        String nombre = p.nombre() == null ? "" : p.nombre().trim();
+        return q.equalsIgnoreCase(nombre) || q.equals(String.valueOf(p.id()));
     }
 
     String proponerCambiarEstadoPedido(Long empresaId, JsonNode args, AccionPropuestaTelegram[] holder) {
@@ -131,8 +165,8 @@ class AiCopilotMutationTools {
     String proponerAjustarStock(Long empresaId, JsonNode args, AccionPropuestaTelegram[] holder) {
         String producto = args.path("producto").asText("").trim();
         if (!args.hasNonNull("cantidadReal")) return "Falta la cantidad real de stock — pedile al usuario el número.";
-        int cantidadReal = args.path("cantidadReal").asInt(-1);
-        if (producto.isBlank() || cantidadReal < 0) {
+        Integer cantidadReal = enteroDe(args.get("cantidadReal"));
+        if (producto.isBlank() || cantidadReal == null || cantidadReal < 0) {
             return "Faltan datos válidos — pedile al usuario el producto y la cantidad exacta (no puede ser negativa).";
         }
 
@@ -140,7 +174,7 @@ class AiCopilotMutationTools {
         if (candidatos.isEmpty()) return "No encontré ningún producto activo que coincida con \"" + producto + "\". Pedile al usuario el nombre exacto.";
         if (candidatos.size() > 1) {
             return "Encontré varios productos que coinciden: "
-                + candidatos.stream().map(ProductoCandidato::nombre).collect(java.util.stream.Collectors.joining(", "))
+                + nombresProductos(candidatos)
                 + ". Pedile al usuario que precise cuál.";
         }
         if (holder[0] != null) return MSG_YA_HAY_PROPUESTA;
@@ -158,10 +192,19 @@ class AiCopilotMutationTools {
     String proponerAplicarOferta(Long empresaId, JsonNode args, AccionPropuestaTelegram[] holder) {
         String producto = args.path("producto").asText("").trim();
         boolean quitar = args.path("quitarOferta").asBoolean(false);
-        Integer pct    = args.hasNonNull("porcentajeDescuento") ? args.get("porcentajeDescuento").asInt() : null;
-        Integer precio = args.hasNonNull("precioOferta") ? args.get("precioOferta").asInt() : null;
+        Integer pct    = enteroDe(args.get("porcentajeDescuento"));
+        Integer precio = enteroDe(args.get("precioOferta"));
 
         if (producto.isBlank()) return "Falta el nombre del producto — pedile al usuario que lo indique.";
+        if (!quitar && pct != null && precio != null) {
+            return "Llegaron el porcentaje y el precio juntos — pedile al usuario que elija uno de los dos.";
+        }
+        if (!quitar && tieneValor(args, "porcentajeDescuento") && (pct == null || pct < 1 || pct > 99)) {
+            return "El porcentaje de descuento debe estar entre 1 y 99 — pedile al usuario un valor válido.";
+        }
+        if (!quitar && tieneValor(args, "precioOferta") && (precio == null || precio <= 0)) {
+            return "El precio de oferta debe ser mayor que 0 — pedile al usuario un valor válido.";
+        }
         if (!quitar && pct == null && precio == null) {
             return "Falta el porcentaje de descuento o el precio de oferta — pedile al usuario uno de los dos.";
         }
@@ -170,7 +213,7 @@ class AiCopilotMutationTools {
         if (candidatos.isEmpty()) return "No encontré ningún producto activo que coincida con \"" + producto + "\". Pedile al usuario el nombre exacto.";
         if (candidatos.size() > 1) {
             return "Encontré varios productos que coinciden: "
-                + candidatos.stream().map(ProductoCandidato::nombre).collect(java.util.stream.Collectors.joining(", "))
+                + nombresProductos(candidatos)
                 + ". Pedile al usuario que precise cuál.";
         }
         if (holder[0] != null) return MSG_YA_HAY_PROPUESTA;
@@ -191,7 +234,36 @@ class AiCopilotMutationTools {
 
     private static String resumenOferta(boolean quitar, String nombre, Integer pct, Integer precio) {
         if (quitar) return String.format("Quitar la oferta de %s", nombre);
-        String detalle = pct != null ? pct + "% de descuento" : "precio de oferta ₡" + precio;
+        String detalle = pct != null ? pct + "% de descuento" : "precio de oferta " + FormatoColones.colones(precio);
         return String.format("Aplicar oferta a %s (%s)", nombre, detalle);
+    }
+
+    private static boolean tieneValor(JsonNode args, String campo) {
+        JsonNode nodo = args.get(campo);
+        return nodo != null && !nodo.isNull() && !(nodo.isTextual() && nodo.asText().isBlank());
+    }
+
+    private static Integer enteroDe(JsonNode nodo) {
+        if (nodo == null || nodo.isNull()) return null;
+        if (nodo.isInt()) return nodo.asInt();
+        if (nodo.isTextual()) {
+            String t = nodo.asText().trim();
+            if (t.matches("\\d+")) {
+                try {
+                    return Integer.valueOf(t);
+                } catch (NumberFormatException e) {
+                    return null;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static String nombresProductos(List<ProductoCandidato> candidatos) {
+        Map<String, Integer> veces = new LinkedHashMap<>();
+        for (ProductoCandidato p : candidatos) veces.merge(p.nombre(), 1, Integer::sum);
+        return candidatos.stream()
+            .map(p -> veces.get(p.nombre()) > 1 ? p.nombre() + " (" + p.id() + ")" : p.nombre())
+            .collect(java.util.stream.Collectors.joining(", "));
     }
 }

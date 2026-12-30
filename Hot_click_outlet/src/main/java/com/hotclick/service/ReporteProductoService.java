@@ -19,6 +19,7 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 @Service
@@ -62,11 +63,22 @@ public class ReporteProductoService {
         if (!MOTIVOS.contains(req.getMotivo())) {
             throw new IllegalArgumentException("Motivo de reporte inválido");
         }
-        Producto producto = productoRepository.findById(req.getProductoId())
+        // Lock de fila: dos reportes concurrentes se serializan, así la dedup
+        // "buscar pendiente y luego insertar" no crea filas PENDIENTE duplicadas
+        // ni dispara el aviso a admin dos veces.
+        Producto producto = productoRepository.findByIdForUpdate(req.getProductoId())
             .orElseThrow(() -> new RecursoNoEncontradoException("Producto", req.getProductoId()));
+        Usuario usuario = companyScope.getCurrentUser();
+        if (usuario != null) {
+            Optional<ReporteProducto> previo = repo.findFirstByProducto_IdAndUsuario_IdAndEstadoOrderByIdDesc(
+                producto.getId(), usuario.getId(), ReporteProducto.PENDIENTE);
+            if (previo.isPresent()) {
+                return toMap(previo.get());
+            }
+        }
         ReporteProducto r = new ReporteProducto();
         r.setProducto(producto);
-        r.setUsuario(companyScope.getCurrentUser());
+        r.setUsuario(usuario);
         r.setMotivo(req.getMotivo());
         if (req.getDetalle() != null && !req.getDetalle().isBlank()) {
             r.setDetalle(sanitizer.cleanWithLimit(req.getDetalle(), 2000));
@@ -79,18 +91,23 @@ public class ReporteProductoService {
     }
 
     private void autoPausarSiCorresponde(Producto producto) {
-        long pendientes = repo.countByProducto_IdAndEstado(producto.getId(), ReporteProducto.PENDIENTE);
+        long personas = repo.countDistinctPersonasPendientes(producto.getId(), ReporteProducto.PENDIENTE);
         boolean visible = !Boolean.FALSE.equals(producto.getVisibleCatalogo());
-        if (pendientes < UMBRAL_AUTO_PAUSA || !visible) {
+        if (personas < UMBRAL_AUTO_PAUSA || !visible) {
             return;
         }
-        producto.setVisibleCatalogo(false);
-        productoRepository.save(producto);
-        log.info("[moderacion] Producto {} pausado automáticamente — {} reportes pendientes",
-            producto.getId(), pendientes);
+        // UPDATE condicional en vez de save(): Producto tiene @Version y dos peticiones
+        // concurrentes al llegar al umbral chocarían con OptimisticLockException (500).
+        // Si otra petición ya pausó, actualiza 0 filas y no se avisa de nuevo.
+        int pausadas = productoRepository.pausarCatalogoSiVisible(producto.getId());
+        if (pausadas == 0) {
+            return;
+        }
+        log.info("[moderacion] Producto {} pausado automáticamente — {} personas con reporte pendiente",
+            producto.getId(), personas);
         moderacionAvisoService.avisarProductoModerado(
             producto.getEmpresaId(), producto.getNombreProducto(), true,
-            "Pausado automáticamente: " + pendientes + " reportes pendientes");
+            "Pausado automáticamente: " + personas + " personas con reporte pendiente");
     }
 
     @Transactional(readOnly = true)

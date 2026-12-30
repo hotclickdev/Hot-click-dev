@@ -23,9 +23,25 @@ describe('SW · auto-actualización solo para visitantes sin sesión', () => {
   })
 
   it('visitante con formulario o pago en curso: queda en prompt', () => {
-    for (const ruta of ['/checkout', '/pago/exito', '/carrito', '/contacto', '/encargo/tok', '/cotizacion/tok', '/login', '/registro', '/tienda/casa-luna/checkout', '/tienda/casa-luna/carrito']) {
+    for (const ruta of [
+      '/checkout', '/pago/exito', '/carrito', '/contacto', '/encargo/tok', '/cotizacion/tok', '/login', '/registro',
+      '/recuperar-contrasena', '/recuperar-carrito', '/recuperar-carrito/tok-cart', '/sso-callback', '/sso-complete',
+      '/equipo/invitacion', '/equipo/invitacion/tok-eq', '/repartidor', '/repartidor/tok-ruta',
+      '/seguimiento', '/seguimiento/tok-ped', '/tienda-rapida', '/tienda-rapida/tok-inv',
+      '/tienda/casa-luna/checkout', '/tienda/casa-luna/carrito',
+    ]) {
       expect(debeAutoActualizar(ruta, false)).toBe(false)
     }
+  })
+
+  it('no interrumpe subrutas con parámetro de formularios públicos pero sí recarga inicio, catálogo y ficha', () => {
+    expect(debeAutoActualizar('/tienda-rapida/token_demo_1234567890', false)).toBe(false)
+    expect(debeAutoActualizar('/repartidor/token-reparto-99', false)).toBe(false)
+    expect(debeAutoActualizar('/seguimiento/token-pedido-42', false)).toBe(false)
+    expect(debeAutoActualizar('/', false)).toBe(true)
+    expect(debeAutoActualizar('/productos', false)).toBe(true)
+    expect(debeAutoActualizar('/categoria/tecnologia', false)).toBe(true)
+    expect(debeAutoActualizar('/tienda/casa-luna-506/producto/284', false)).toBe(true)
   })
 
   it('no confunde prefijos parecidos ni se rompe con query o barra final', () => {

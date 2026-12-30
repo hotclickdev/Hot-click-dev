@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import IconoFigma from '@/components/comprador/IconoFigma'
 import { ICONOS_DESCUBRI } from './iconosDescubri'
 import DescubriCarta from './DescubriCarta'
+import { decidirTeclaMazo } from './mazoTeclado'
 import type { Producto } from '@/types/producto'
 
 type DescubriMazoProps = {
@@ -42,13 +43,21 @@ export default function DescubriMazo({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowRight') {
-        e.preventDefault()
-        handleLike()
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault()
-        handleSkip()
-      }
+      const accion = decidirTeclaMazo({
+        key: e.key,
+        altKey: e.altKey,
+        ctrlKey: e.ctrlKey,
+        metaKey: e.metaKey,
+        shiftKey: e.shiftKey,
+        repeat: e.repeat,
+        defaultPrevented: e.defaultPrevented,
+        foco: document.activeElement,
+        hayVentana: Boolean(document.querySelector('[aria-modal="true"]')),
+      })
+      if (!accion) return
+      e.preventDefault()
+      if (accion === 'meGusta') handleLike()
+      else handleSkip()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -111,13 +120,13 @@ export default function DescubriMazo({
           type="button"
           onClick={onDeshacer}
           disabled={!puedeDeshacer}
-          className="flex items-center justify-center gap-[6px] text-[13px] font-semibold text-hc-blue-600 disabled:opacity-40"
+          className="flex h-11 items-center justify-center gap-[6px] text-[13px] font-semibold text-hc-blue-600 disabled:opacity-40"
         >
           <IconoFigma src={ICONOS_DESCUBRI.deshacer14} size={14} />
           {t('descubri.undo')}
         </button>
       </div>
-      <p className="sr-only">{t('descubri.remaining', { count: restantes })}</p>
+      <p role="status" className="sr-only">{t('descubri.remaining', { count: restantes })}</p>
     </div>
   )
 }

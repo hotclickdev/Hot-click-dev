@@ -14,6 +14,7 @@ import AvisoFacturaPedidos from './AvisoFacturaPedidos'
 import GuiaTiendaLista from '@/features/guiaTienda/GuiaTiendaLista'
 import EntradaPagina from './motion/EntradaPagina'
 import { SEGMENTO_DINERO_Y_PLAN, usePuedeSegmento } from '@/utils/capacidades'
+import AvisoFaltaUbicacion from '@/prototipo/emprendedor/ui/AvisoFaltaUbicacion'
 import { ListaStagger, ItemListaStagger } from './motion/ListaStagger'
 import { EASE_PREMIUM } from './motion/formularioMotionTokens'
 
@@ -25,9 +26,9 @@ export default function MenuPage() {
   const { t } = useTranslation()
   const plan = useSellerPlan()
   const ruta = useSellerRuta()
+  const puedeSeg = usePuedeSegmento()
   const userName = useAuthStore((s) => s.userName) ?? plan.usuario
   const { data: pendientesEncargos = 0 } = useEncargosPendientesCount()
-  const puedeSeg = usePuedeSegmento()
   const esPlus = plan.id === 'negocioPlus'
   const acciones = accionesVisibles(esPlus, puedeSeg)
   const verPos = puedeSeg('pos')
@@ -36,14 +37,15 @@ export default function MenuPage() {
   return (
     <EntradaPagina>
       <div className="px-6 pt-6 empty:hidden md:px-12">
+        {puedeSeg('bodegas') && <AvisoFaltaUbicacion to={ruta('bodegas/nueva')} className="mb-3" />}
         <AvisoFacturaHotclick to={`${ruta(SEGMENTO_DINERO_Y_PLAN)}?tab=factura`} />
         <AvisoFacturaPedidos to={`${ruta(SEGMENTO_DINERO_Y_PLAN)}?tab=pedidos`} />
         <GuiaTiendaLista planPanel={plan.id} basePath={plan.basePath} />
       </div>
-      <div className="flex min-h-[calc(100dvh-4rem)] flex-col items-center px-6 pb-8 pt-[90px] md:hidden">
+      <div className="flex min-h-[calc(100dvh-4rem)] flex-col items-center px-6 pb-8 pt-4 md:hidden">
         <HeroMenu badge={plan.badge} />
         <OnboardingPrimeraVez rol={plan.id} />
-        <ListaStagger className="mt-12 flex w-full flex-col gap-3">
+        <ListaStagger className="mt-6 flex w-full flex-col gap-3">
           {acciones.map((accion) => (
             <ItemMenu key={accion.segmento}>
               {accion.conBadge ? (
