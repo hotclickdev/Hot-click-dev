@@ -28,6 +28,14 @@ jobs:
       - name: Probar las reglas contra sus casos
         run: semgrep --test --metrics=off semgrep/
 
-      # Modo aviso: sin --error, los hallazgos no bloquean el PR.
-      - name: Revisar el código
-        run: semgrep scan --metrics=off --config semgrep/hotclick.yaml Hot_click_outlet/src/main/java
+      # Modo aviso: los hallazgos no bloquean el PR.
+      # El repositorio es público: el registro muestra solo el conteo por regla, nunca archivo ni línea.
+      # Para ver el detalle, correr en local:
+      #   semgrep scan --config semgrep/hotclick.yaml Hot_click_outlet/src/main/java
+      - name: Revisar el código (solo conteo)
+        run: |
+          semgrep scan --metrics=off --quiet --json --output /tmp/hallazgos.json \
+            --config semgrep/hotclick.yaml Hot_click_outlet/src/main/java
+          python3 -c "import collections, json; r = json.load(open('/tmp/hallazgos.json'))['results']; \
+          c = collections.Counter(x['check_id'].split('.')[-1] for x in r); \
+          print('Total:', len(r)); [print(n, k) for k, n in c.most_common()]"
