@@ -13,40 +13,43 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="preconnect" href="https://nkevwfcjhjaawtdqquns.supabase.co" crossorigin />
-    <link rel="dns-prefetch" href="https://nkevwfcjhjaawtdqquns.supabase.co" />
     <!-- Clerk CDN preconnect — saves ~300 ms on LCP per PageSpeed -->
 
     <!-- Fuentes de marca (Brand Book cap. 4): Sora display · Public Sans texto · IBM Plex Mono datos -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" />
+    <link rel="preload" as="style" data-hc-fuentes href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" />
+    <script async src="/js/fuentes.js"></script>
+    <!-- Precarga de la página de entrada: el build pone la lista justo antes (vite.config.ts). -->
+    <script type="application/json" id="hc-precarga">{"a":["/assets/HomePage-CPfm-15H.js","/assets/marco-ClIPdi3O.js","/assets/pwaDisplay-CY0aFtxP.js","/assets/Seo-D6rWcTbG.js","/assets/ProductCard-Cqvc2hYn.js","/assets/Chispas-Bxs_-5O3.js","/assets/useAgregarConHoja-CE0_RZIf.js","/assets/avisarTopeCarrito-B_fkqh41.js","/assets/paquetesCompra-C77CNkVV.js","/assets/destacados-CJde74dJ.js","/assets/CategoryTile-DHvD7m9y.js","/assets/recentlyViewedStore-CWDBhxXJ.js","/assets/PantallaSinConexion-CwsGJjEa.js","/assets/navV2Helpers-Bg0Fuhid.js","/assets/TarjetaAsistente-DDq4_lFH.js","/assets/jsonLd-JZb06zlt.js","/assets/EncabezadoSeccion-qSZPigUA.js","/assets/VistaMarcas-BK3yL4Xi.js","/assets/CifraAnimada-DgwD6nU7.js","/assets/AvatarTienda-DumHGShB.js","/assets/ProductDetailPage-w4hWctVI.js","/assets/proxy-Ddi5DQFk.js","/assets/AnimatePresence-FuNxx4cx.js","/assets/encargoService-ByGX15mP.js","/assets/checkoutHelpers-DDrl_VtY.js","/assets/validators-DnF6YerV.js","/assets/useTurnstileForm-CbEhe73i.js","/assets/TurnstileCampo-Bx9urdVJ.js","/assets/productoHelpers-C4YLCUZV.js","/assets/catalogoFiltros-BRMJj80t.js","/assets/gustos-zGSbxw7A.js","/assets/marcaHelpers-CKV5_gFH.js","/assets/useDockInferior-DpjnSYvW.js","/assets/VistoEnRedes-BVofND1A.js","/assets/aiChatStream-Dpg_Nzac.js","/assets/aiChatHelpers-DJHstdcs.js","/assets/visitorId-CT3pLQ62.js","/assets/contenidoTienda-NtUar_qG.js","/assets/tiendaService-BRycCrOC.js","/assets/testimonioService-CpU0XoBE.js","/assets/moderacionService-uruJST09.js","/assets/TiendaLayout-BgPBLcka.js","/assets/tiendaTheme-DbUe0EbP.js","/assets/EstadoVacio-BHv0zXS9.js","/assets/iconosEstado-Bt4pV8us.js","/assets/TiendaBarraPedido-Bz2RtnzF.js","/assets/TiendaHomePage-C9eTs-PC.js","/assets/miEmpresaHelpers-Btq127Pj.js","/assets/TiendaHomeVista-DRfKppWy.js","/assets/TiendaPlaceholder-p66YdVHI.js","/assets/TiendaProductoPage-Ds7PaGq9.js","/assets/PiezasTienda-BnxeHv2s.js","/assets/iconosCheckout-nRTI8CGe.js"],"r":{"inicio":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19],"producto":[20,1,21,22,23,7,3,24,25,4,5,6,8,26,27,28,29,15,30,11,31,32,33,34,35,36,37,38,39,40],"tienda":[41,1,42,43,44,3,15,38,45,32,46,47,48,18,5,49,28,29,37],"tiendaProducto":[41,1,42,43,44,3,15,38,45,32,50,49,33,34,35,36,4,5,6,7,8,28,29,37,39,51,52]}}</script>
+    <script async src="/js/arranque.js"></script>
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" /></noscript>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <!-- HC_SEO_BLOCK_START -->
-    <title>HOTCLICK — Tienda en línea para comprar en Costa Rica</title>
+    <title>HotClick — Tienda en línea para comprar en Costa Rica</title>
     <meta name="description" content="Comprá en línea en Costa Rica a emprendedores, pymes y negocios. Envío a todo el país, pago con SINPE Móvil o tarjeta y soporte local por WhatsApp." />
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
     <link rel="canonical" href="https://hotclick.lat/" />
     <!-- hreflang: solo locales reales (la UI en/pt no tiene URLs propias). Dentro del bloque para que el servidor ponga la ruta. -->
     <link rel="alternate" hreflang="es-CR" href="https://hotclick.lat/" />
     <link rel="alternate" hreflang="x-default" href="https://hotclick.lat/" />
-    <meta property="og:title" content="HOTCLICK — Tienda en línea para comprar en Costa Rica" />
+    <meta property="og:title" content="HotClick — Tienda en línea para comprar en Costa Rica" />
     <meta property="og:description" content="Productos de emprendedores, pymes y negocios de Costa Rica en un solo lugar. Envío a todo el país, SINPE Móvil o tarjeta." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://hotclick.lat/" />
     <meta property="og:image" content="https://hotclick.lat/og-image.png" />
-    <meta property="og:image:alt" content="HOTCLICK — Tienda en línea para comprar en Costa Rica" />
+    <meta property="og:image:alt" content="HotClick — Tienda en línea para comprar en Costa Rica" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:locale" content="es_CR" />
-    <meta property="og:site_name" content="HOTCLICK" />
+    <meta property="og:site_name" content="HotClick" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@hotclickcr" />
-    <meta name="twitter:title" content="HOTCLICK — Tienda en línea para comprar en Costa Rica" />
+    <meta name="twitter:title" content="HotClick — Tienda en línea para comprar en Costa Rica" />
     <meta name="twitter:description" content="Productos de emprendedores, pymes y negocios de Costa Rica. Envío a todo el país." />
     <meta name="twitter:image" content="https://hotclick.lat/og-image.png" />
-    <meta name="twitter:image:alt" content="HOTCLICK — Tienda en línea en Costa Rica" />
+    <meta name="twitter:image:alt" content="HotClick — Tienda en línea en Costa Rica" />
     <link rel="alternate" type="application/rss+xml" title="Google Merchant Center" href="https://hotclick.lat/api/public/feed/shopping.xml" />
     <!-- HC_SEO_BLOCK_END -->
     <meta name="keywords" content="tienda en línea Costa Rica, comprar en línea Costa Rica, marketplace Costa Rica, compras online CR, emprendedores costarricenses, pymes Costa Rica, envío Costa Rica, inventario digital" />
@@ -200,11 +203,11 @@
       ]
     }
     </script>
-    <script type="module" crossorigin src="/assets/index-BFPh3i3a.js"></script>
+    <script type="module" crossorigin src="/assets/index-BnVxTHQx.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/rolldown-runtime-DAXXjFlN.js">
-    <link rel="modulepreload" crossorigin href="/assets/arranque-a9JdgnTE.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-react-CqXV-6Lq.js">
-    <link rel="stylesheet" crossorigin href="/assets/arranque-pY48jFva.css">
+    <link rel="modulepreload" crossorigin href="/assets/arranque-Br3gYyvT.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-react-Dy_UC-__.js">
+    <link rel="stylesheet" crossorigin href="/assets/arranque-K6TkE0Tf.css">
   <link rel="manifest" href="/manifest.webmanifest"></head>
   <body>
     <noscript>
