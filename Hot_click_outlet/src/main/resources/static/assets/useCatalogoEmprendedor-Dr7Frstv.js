@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-Bt3S_cFx.js";function t(){return e()}export{t};
