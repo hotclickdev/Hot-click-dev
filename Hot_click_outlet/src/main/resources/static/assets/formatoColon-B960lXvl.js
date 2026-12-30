@@ -1,0 +1,1 @@
+import{Sr as e}from"./arranque-CCwMQbT7.js";function t(t){return e(Math.round(t??0))}export{t};
