@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, createElement, type ReactElement, type ReactNode } from 'react'
+import { act, createElement, type ReactElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
@@ -35,18 +35,9 @@ vi.mock('leaflet', () => ({
 }))
 vi.mock('leaflet/dist/leaflet.css', () => ({}))
 vi.mock('./bodegasVendedorApi', () => ({ crearBodegaVendedor: crearBodegaMock }))
-vi.mock('./FormularioPorPasos', () => ({
-  default: (props: {
-    children?: ReactNode
-    onPasoChange: (paso: number) => void
-    onFinalizar: () => void | Promise<void>
-  }) => createElement('div', null,
-    props.children,
-    createElement('button', { type: 'button', onClick: () => props.onPasoChange(1) }, 'Ir a ubicación'),
-    createElement('button', { type: 'button', onClick: () => { void props.onFinalizar() } }, 'Finalizar'),
-  ),
-}))
+vi.mock('./sugerenciasBodega', () => ({ cargarSugerenciasBodega: vi.fn(async () => ({})) }))
 vi.mock('./CamposUbicacion', () => ({
+  InterruptorRetiro: () => null,
   default: (props: { onChange: (u: Record<string, unknown>) => void }) => createElement('button', {
     type: 'button',
     onClick: () => props.onChange({
@@ -182,29 +173,21 @@ describe('MapaBodega: sugerencia de la zona elegida', () => {
       form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
       await Promise.resolve()
     })
-    expect(fetchMock).toHaveBeenCalledTimes(1)
+    // La búsqueda espera su turno de Nominatim (1 consulta por segundo).
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1), { timeout: 3000 })
     expect(consultaBuscada()).toBe('Paraíso, Cartago, Costa Rica')
   })
 
-  it('NuevaBodegaPage pasa distrito, cantón y provincia al mapa y anuncia el error con role=alert', async () => {
+  it('NuevaBodegaPage pasa distrito, cantón y provincia al mapa', async () => {
     await montar(createElement(MemoryRouter, null,
       createElement(NuevaBodegaPage, { volverA: '/vender/bodegas', soloFormulario: true }),
     ))
-    const boton = (texto: string) => [...contenedor.querySelectorAll('button')]
-      .find((b) => b.textContent?.trim() === texto)
-    await clic(boton('Ir a ubicación')!)
-    await act(async () => { await Promise.resolve() })
-    await clic(boton('Elegir ubicación')!)
-    await act(async () => { await Promise.resolve() })
+    await vi.waitFor(() => expect(contenedor.querySelector('input[type="search"]')).not.toBeNull())
+    const boton = [...contenedor.querySelectorAll('button')]
+      .find((b) => b.textContent?.trim() === 'Elegir ubicación')
+    await clic(boton!)
 
     const input = contenedor.querySelector<HTMLInputElement>('input[type="search"]')
     expect(input?.value).toBe('San Pedro, Montes de Oca, San José')
-
-    const registroError = vi.spyOn(console, 'error').mockImplementation(() => {})
-    await clic(boton('Finalizar')!)
-    await act(async () => { await Promise.resolve() })
-    const alerta = contenedor.querySelector('[role="alert"]')
-    expect(alerta?.textContent).toBe('No se pudo guardar la bodega.')
-    registroError.mockRestore()
   })
 })

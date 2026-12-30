@@ -7,6 +7,7 @@ import {
   ZOOM_PAIS,
   ZOOM_PUNTO,
   ZOOM_REGION,
+  consultaBuscador,
   obtenerUbicacionActual,
   redondearCoordenada,
   type ClaveErrorUbicacion,
@@ -35,6 +36,8 @@ type Props = Readonly<{
   modo?: 'bodega' | 'entrega' | 'alta'
   /** Centro solicitado al elegir provincia, cantón o distrito: mueve el mapa sin mover el pin. */
   centro?: readonly [number, number] | null
+  /** Zona ya elegida que prellena el buscador mientras el usuario no escriba otro texto. */
+  sugerenciaBusqueda?: string
 }>
 
 const CLASE_INPUT =
@@ -58,7 +61,7 @@ const ICONO_PIN = L.divIcon({
  * y «Usar mi ubicación». Las coordenadas nunca se muestran como números editables: el negocio solo ve
  * «Ubicación guardada». Atribución visible de OSM (política de uso de teselas).
  */
-export default function MapaBodega({ latitud, longitud, onCambio, guardado = false, modo = 'bodega', centro = null }: Props) {
+export default function MapaBodega({ latitud, longitud, onCambio, guardado = false, modo = 'bodega', centro = null, sugerenciaBusqueda }: Props) {
   const conBuscador = modo !== 'entrega'
   const esAlta = modo === 'alta'
   const { t } = useTranslation()
@@ -195,7 +198,7 @@ export default function MapaBodega({ latitud, longitud, onCambio, guardado = fal
     setBuscandoLugar(true)
     await esperarTurnoNominatim()
     if (ctl.signal.aborted) return
-    const r = await buscarLugar(consulta, undefined, ctl.signal)
+    const r = await buscarLugar(consultaVisible, undefined, ctl.signal)
     if (ctl.signal.aborted) return
     setBuscandoLugar(false)
     if ('error' in r) setErrorBusqueda(r.error)
@@ -237,11 +240,11 @@ export default function MapaBodega({ latitud, longitud, onCambio, guardado = fal
           id={idBuscar}
           type="search"
           className={CLASE_INPUT}
-          value={consulta}
+          value={consultaVisible}
           maxLength={160}
           autoComplete="off"
           placeholder={t('admin.vendedor.bodega.buscarPlaceholder')}
-          onChange={(e) => setConsulta(e.target.value)}
+          onChange={(e) => { setConsulta(e.target.value); setConsultaEditada(true) }}
         />
       </div>
       <button type="submit" className={CLASE_BOTON} disabled={buscandoLugar || enfriando}>
