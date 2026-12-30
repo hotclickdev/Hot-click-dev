@@ -30,9 +30,9 @@ services:
     container_name: hotclick-guardrails
     # Variables mínimas del sidecar (defaults de security-tools/guardrails/app.py).
     environment:
-      NVIDIA_BASE_URL: ${NVIDIA_BASE_URL:-}
+      NVIDIA_BASE_URL: ${NVIDIA_BASE_URL:-https://integrate.api.nvidia.com/v1}
       NVIDIA_MODEL: ${NVIDIA_MODEL:-meta/llama-3.1-70b-instruct}
-      NVIDIA_API_KEY: ${NVIDIA_API_KEY:?falta NVIDIA_API_KEY}
+      NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
     # Sin "ports": — solo accesible en la red interna de compose (app → guardrails),
     # nunca expuesto al host/internet.
     restart: unless-stopped
