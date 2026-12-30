@@ -28,9 +28,11 @@ jobs:
       matrix:
         include:
           - tanda: integracion
-            filtro: -Dsurefire.includesFile=${{ github.workspace }}/scripts/ci/java-tanda-integracion-incluye.txt
+            propiedad: surefire.includesFile
+            lista: scripts/ci/java-tanda-integracion-incluye.txt
           - tanda: resto
-            filtro: -Dsurefire.excludesFile=${{ github.workspace }}/scripts/ci/java-tanda-resto-excluye.txt
+            propiedad: surefire.excludesFile
+            lista: scripts/ci/java-tanda-resto-excluye.txt
     # Cada pierna de la matriz llena solo sus propias claves.
     outputs:
       pruebas_integracion: ${{ steps.conteo.outputs.pruebas_integracion }}
@@ -70,7 +72,7 @@ jobs:
       # Medido local 2026-12-25: 7600 pruebas, 0 fallos, 93 omitidas igual que en serie; 29:14 -> 21:44 min.
       # Para volver a serie: quitar -DforkCount/-DreuseForks.
       - name: Run tests
-        run: mvn test --no-transfer-progress -f Hot_click_outlet/pom.xml -DforkCount=2 -DreuseForks=true "${{ matrix.filtro }}"
+        run: mvn test --no-transfer-progress -f Hot_click_outlet/pom.xml -DforkCount=2 -DreuseForks=true "-D${{ matrix.propiedad }}=$GITHUB_WORKSPACE/${{ matrix.lista }}"
         env:
           DB_URL: jdbc:h2:mem:testdb
           DB_USERNAME: sa
