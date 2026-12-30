@@ -65,7 +65,10 @@ class TelegramFlujoVentaTextoHelper {
         }
         int disp = ((Number) prod.get("disp")).intValue();
         if (cant > disp) {
-            bot.enviarMensaje(v.getChatId(), "Solo hay *" + disp + "* disponibles de *"
+            String motivo = support.oculta(v.getUsuario(), empresaId, com.hotclick.security.VisibilidadEmpleado.Dato.EXISTENCIAS)
+                ? "No hay suficientes unidades de *"
+                : "Solo hay *" + disp + "* disponibles de *";
+            bot.enviarMensaje(v.getChatId(), motivo
                 + esc((String) prod.get("nombre_producto")) + "*. Escribí una cantidad menor o /cancelar.");
             return;
         }

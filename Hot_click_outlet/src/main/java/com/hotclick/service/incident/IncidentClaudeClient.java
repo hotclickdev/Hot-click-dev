@@ -131,7 +131,8 @@ public class IncidentClaudeClient {
 
             HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() != 200) {
-                log.error("Claude API error: status={} body={}", response.statusCode(), response.body());
+                log.error("Claude API error: status={} errorType={}",
+                    response.statusCode(), tipoErrorProveedor(response.body()));
                 return null;
             }
 
@@ -146,6 +147,23 @@ public class IncidentClaudeClient {
         } catch (Exception e) {
             log.error("Error llamando a Claude: {}", e.getMessage(), e);
             return null;
+        }
+    }
+
+    /**
+     * Saca {@code error.type} del cuerpo de error del proveedor para el registro; nunca el
+     * cuerpo ni {@code error.message}. Devuelve «desconocido» si el cuerpo no es JSON legible
+     * o falta el tipo; el tipo se recorta a 60 caracteres y solo letras, números, guion y guion bajo.
+     */
+    String tipoErrorProveedor(String cuerpo) {
+        try {
+            String valor = objectMapper.readTree(cuerpo == null ? "" : cuerpo)
+                .path("error").path("type").asText("");
+            if (valor.isBlank()) return "desconocido";
+            String limpio = valor.replaceAll("[^A-Za-z0-9_-]", "");
+            return limpio.isBlank() ? "desconocido" : limpio.substring(0, Math.min(limpio.length(), 60));
+        } catch (Exception e) {
+            return "desconocido";
         }
     }
 

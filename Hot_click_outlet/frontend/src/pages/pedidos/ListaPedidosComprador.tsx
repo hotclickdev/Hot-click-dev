@@ -69,7 +69,7 @@ export default function ListaPedidosComprador({ pedidos, filtro, onFiltro }: Lis
     <div className="flex flex-col lg:mx-auto lg:w-full lg:max-w-[560px]">
       {/* En escritorio no hay barra interna: el título de la pantalla es este h1 (Figma no dibuja la versión de escritorio). */}
       <h1 className="hidden font-display text-[28px] font-bold leading-[normal] text-hc-n-900 lg:block lg:pt-8">{t('cuenta.menu.pedidos')}</h1>
-      <div role="tablist" aria-label={t('misPedidos.filtros.etiqueta')} className="flex gap-2 overflow-x-auto pb-1 pl-4 pt-[14px] [scrollbar-width:none] lg:pl-0">
+      <div role="tablist" aria-label={t('misPedidos.filtros.etiqueta')} className="flex gap-2 overflow-x-auto pt-[7px] pl-4 [scrollbar-width:none] lg:pl-0">
         {FILTROS_PEDIDOS.map((id) => {
           const activo = id === filtro
           return (
@@ -79,9 +79,11 @@ export default function ListaPedidosComprador({ pedidos, filtro, onFiltro }: Lis
               role="tab"
               aria-selected={activo}
               onClick={() => onFiltro(id)}
-              className={`shrink-0 rounded-full border px-[14px] py-2 text-[13px] font-medium leading-[normal] ${activo ? 'border-hc-blue-600 bg-hc-blue-600 text-hc-n-0' : 'border-hc-n-200 bg-hc-n-0 text-hc-n-900'}`}
+              className="group flex min-h-11 shrink-0 items-center text-[13px] font-medium leading-[normal] focus-visible:outline-none"
             >
-              {t(`misPedidos.filtros.${id}`)}
+              <span className={`rounded-full border px-[14px] py-2 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-hc-focus-ring ${activo ? 'border-hc-blue-600 bg-hc-blue-600 text-hc-n-0' : 'border-hc-n-200 bg-hc-n-0 text-hc-n-900'}`}>
+                {t(`misPedidos.filtros.${id}`)}
+              </span>
             </button>
           )
         })}
