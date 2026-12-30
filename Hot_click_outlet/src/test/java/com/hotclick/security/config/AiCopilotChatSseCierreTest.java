@@ -34,6 +34,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.mock.web.MockAsyncContext;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.web.SpringJUnitWebConfig;
 import org.springframework.test.web.servlet.MockMvc;
@@ -187,7 +188,17 @@ class AiCopilotChatSseCierreTest {
         // El contenido ya se escribió en la respuesta mock; esperar a que el hilo SSE termine y completar.
         long limite = System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(10);
         while (!inicial.getRequest().isAsyncStarted() && System.currentTimeMillis() < limite) Thread.sleep(20);
-        inicial.getAsyncResult(10_000);
+        try {
+            inicial.getAsyncResult(10_000);
+        } catch (IllegalStateException e) {
+            // Carrera de MockMvc: si el emitter completó y despachó antes de que TestDispatcherServlet registrara
+            // el latch del despacho, getAsyncResult se agota aunque el resultado ya esté. Con el despacho hecho,
+            // el asyncDispatch sigue siendo válido; si no despachó, es un fallo real.
+            MockAsyncContext async = (MockAsyncContext) inicial.getRequest().getAsyncContext();
+            if (async == null || async.getDispatchedPath() == null) {
+                throw e;
+            }
+        }
         return mockMvc.perform(asyncDispatch(inicial)).andReturn();
     }
 
