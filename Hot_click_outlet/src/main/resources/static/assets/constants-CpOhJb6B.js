@@ -1,0 +1,1 @@
+import{I as e}from"./arranque-BXO_g1t9.js";var t=e;export{t};
