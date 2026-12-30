@@ -137,11 +137,11 @@ public class ProductoCatalogHandler {
         return ResponseEntity.ok(ResponseDTO.success("OK", resultados));
     }
 
-    /** Kardex: historial de movimientos de stock de un producto. */
-    public ResponseEntity<ResponseDTO> kardex(Long id) {
+    /** Kardex: historial paginado de movimientos de stock de un producto (tope de size en el servicio). */
+    public ResponseEntity<ResponseDTO> kardex(Long id, int page, int size) {
         try {
             productoAccessGuard.assertCanAccessProducto(id);
-            var movimientos = stockService.historialPorProducto(id);
+            var movimientos = stockService.historialPorProducto(id, page, size).getContent();
             return ResponseEntity.ok(ResponseDTO.success("OK", movimientos));
         } catch (Exception e) {
             return ResponseEntity.status(403).body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
@@ -209,8 +209,12 @@ public class ProductoCatalogHandler {
         if (base.getGrupoVarianteId() == null) {
             return ResponseEntity.ok(ResponseDTO.success("Sin variantes", java.util.List.of()));
         }
-        var hermanos = productoRepository.findByGrupoVarianteIdAndEstadoAndVisibleCatalogo(
-                base.getGrupoVarianteId(), Constants.ESTADO_ACTIVO, true)
+        // VIS-3b: los hermanos del swatch siguen el mismo gate que el catálogo público y el negocio de la ficha;
+        // dueño o ADMIN conservan el selector aunque su negocio aún no sea público (el guard ya los dejó ver la ficha).
+        var variantes = productoAccessGuard.esGestorDelProducto(base)
+            ? productoRepository.findVariantesDelGrupo(base.getGrupoVarianteId(), base.getEmpresaId())
+            : productoRepository.findVariantesPublicasDelGrupo(base.getGrupoVarianteId(), base.getEmpresaId());
+        var hermanos = variantes
             .stream()
             .map(p -> java.util.Map.of(
                 "id", p.getId(),

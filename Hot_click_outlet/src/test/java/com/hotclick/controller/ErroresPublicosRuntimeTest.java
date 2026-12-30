@@ -146,7 +146,7 @@ class ErroresPublicosRuntimeTest {
 
         ResponseEntity<ResponseDTO> r = c.aprobar(1L, Map.of());
         assertThat(r.getStatusCode().value()).isEqualTo(500);
-        assertThat(r.getBody().getMessage()).isEqualTo("No se pudo aprobar el usuario");
+        assertThat(r.getBody().getMessage()).isEqualTo(ErrorPublico.GENERICO);
         assertThat(String.valueOf(r.getBody())).doesNotContain("jdbc").doesNotContain("hot_click_");
     }
 }

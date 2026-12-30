@@ -339,10 +339,13 @@ public class AdsMetricasService {
 
     private int calcularLtv90(Set<Long> clienteIds, Long empresaId) {
         if (clienteIds.isEmpty()) return 0;
+        Map<Long, List<Pedido>> pedidosPorCliente = new HashMap<>();
+        for (Pedido p : pedidoRepository.findByUsuarioFinalIdInWithItems(clienteIds)) {
+            pedidosPorCliente.computeIfAbsent(p.getUsuarioFinal().getId(), k -> new ArrayList<>()).add(p);
+        }
         int total = 0;
         LocalDateTime ahora = LocalDateTime.now(Constants.ZONA_CR);
-        for (Long uid : clienteIds) {
-            List<Pedido> pedidos = pedidoRepository.findByUsuarioFinalIdWithItems(uid);
+        for (List<Pedido> pedidos : pedidosPorCliente.values()) {
             LocalDateTime primera = null;
             for (Pedido p : pedidos) {
                 if (!ESTADOS_PAGADOS.contains(p.getEstadoPedido())) continue;
