@@ -1,7 +1,9 @@
 package com.hotclick.repository;
 
 import com.hotclick.model.SolicitudAprobacion;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -9,9 +11,15 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface SolicitudAprobacionRepository extends JpaRepository<SolicitudAprobacion, Long> {
+
+    /** Para resolverla: bloquea la fila hasta el commit, así dos revisores no la resuelven a la vez. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT s FROM SolicitudAprobacion s WHERE s.id = :id")
+    Optional<SolicitudAprobacion> findByIdForUpdate(@Param("id") Long id);
 
     List<SolicitudAprobacion> findByEstadoSolicitudOrderByFechaSolicitudDesc(String estadoSolicitud);
 

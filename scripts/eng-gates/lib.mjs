@@ -20,6 +20,7 @@ export const ALLOWED_ASYNC_EXECUTORS = new Set([
   'taskExecutor',
   'sseExecutor',
   'stockEventExecutor',
+  'correoExecutor',
 ]);
 
 export const CRITICAL_DEPENDABOT = [
@@ -351,7 +352,7 @@ export function scanTenantDiff(diffFiles) {
             line: line.newLine,
             snippet: line.text.trim(),
             title: `@Async("${asyncNamed[1]}") no es un executor de AsyncConfig (sin TenantAwareTaskDecorator)`,
-            hint: 'Usá taskExecutor, sseExecutor o stockEventExecutor. Un executor ad-hoc pierde TenantContext.',
+            hint: 'Usá taskExecutor, sseExecutor, stockEventExecutor o correoExecutor. Un executor ad-hoc pierde TenantContext.',
           });
         } else if (/@Async\b/.test(line.text) && !asyncNamed) {
           findings.push({

@@ -1,4 +1,5 @@
 package com.hotclick.model;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.hotclick.utils.Constants;
 
 import jakarta.persistence.*;
@@ -12,6 +13,8 @@ public class CotizacionCliente extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** LAZY y fuera de la respuesta: con open-in-view=false el proxy daba 500 al serializar la cotización. */
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "empresa_id")
     private Empresa empresa;

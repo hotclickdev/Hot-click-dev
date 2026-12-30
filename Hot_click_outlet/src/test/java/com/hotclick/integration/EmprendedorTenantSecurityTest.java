@@ -411,7 +411,7 @@ class EmprendedorTenantSecurityTest extends BaseIntegrationTest {
         p.setCostoTotalProductos(7000);
         p.setUtilidadBruta(3000);
         p.setMetodoPago("SINPE");
-        p.setMetodoEnvio(Constants.ENVIO_RETIRO);
+        p.setMetodoEnvio("DOMICILIO"); // fixture de envío: la guía no aplica a retiro en tienda (N-030)
         p.setCostoEnvio(0);
         p.setDescuentoTotal(0);
         p.setMontoImpuesto(0);

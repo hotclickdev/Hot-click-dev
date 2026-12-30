@@ -1,5 +1,6 @@
 package com.hotclick.controller;
 
+import com.hotclick.exception.PlanLimitException;
 import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.dto.ResponseDTO;
 import com.hotclick.model.Bodega;
@@ -25,6 +26,7 @@ import java.math.BigDecimal;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Map;
 
@@ -41,6 +43,7 @@ public class BodegaController {
     static final String MENSAJE_SIN_EMPRESA = "Acceso denegado: recurso sin empresa asignada";
 
     @Autowired private BodegaRepository  bodegaRepository;
+    @Autowired private com.hotclick.repository.ProductoRepository productoRepository;
     @Autowired private UsuarioRepository usuarioRepository;
     @Autowired private CompanyScope      companyScope;
     @Autowired private com.hotclick.repository.EmpresaRepository empresaRepository;
@@ -51,9 +54,12 @@ public class BodegaController {
     @Transactional(readOnly = true)
     @GetMapping
     public ResponseEntity<ResponseDTO> listar(@RequestParam(required = false) Long empresaId) {
-        var dtos = bodegasVisibles(empresaId).stream().map(b -> {
+        var visibles = bodegasVisibles(empresaId);
+        var productosPorBodega = contarProductosPorBodega(visibles);
+        var dtos = visibles.stream().map(b -> {
             var m = new java.util.LinkedHashMap<String, Object>();
             m.put("id", b.getId());
+            m.put("productosActivos", productosPorBodega.getOrDefault(b.getId(), 0L));
             m.put("nombreBodega", b.getNombreBodega());
             m.put("direccionExacta", b.getDireccionExacta());
             m.put("telefono", b.getTelefono());
@@ -64,6 +70,8 @@ public class BodegaController {
             m.put("distrito", b.getDistrito());
             m.put("permiteRetiroCliente", b.getPermiteRetiroCliente());
             m.put("aceptaEfectivo", b.getAceptaEfectivo());
+            m.put("envioPropio", b.getEnvioPropio());
+            m.put("envioPropioTarifaCrc", b.getEnvioPropioTarifaCrc());
             m.put("latitud", b.getLatitud());
             m.put("longitud", b.getLongitud());
             m.put("horarioApertura", horaTexto(b.getHorarioApertura()));
@@ -87,7 +95,8 @@ public class BodegaController {
 
     /**
      * SEC-11: solo ADMIN o EMPRENDEDOR. La empresa sale de la sesión (cualquier empresa del body se
-     * ignora); sin empresa en la sesión solo un IT Admin puede crear (bodega legacy sin empresa).
+     * ignora); sin empresa en la sesión (incluido un IT Admin sin «Ver como el negocio») → 403
+     * {@code EmpresaRequerida} y no se crea nada (S-055).
      */
     @PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")
     @PostMapping
@@ -95,9 +104,9 @@ public class BodegaController {
             @RequestBody Map<String, String> body,
             @AuthenticationPrincipal UserDetails ud) {
         Long eid = empresaDeLaSesion();
-        if (eid == null && !esAdminSinImpersonar()) return sinEmpresa();
+        if (eid == null) return sinEmpresa(); // S-055: ni un IT Admin sin «Ver como» crea bodegas sin empresa
         // Verificación de límite de plan — propaga PlanLimitException → GlobalExceptionHandler (HTTP 403)
-        if (eid != null) tenantService.verificarLimiteBodegas(eid);
+        tenantService.verificarLimiteBodegas(eid);
 
         try {
             if (body.get("nombreBodega") == null || body.get("nombreBodega").isBlank())
@@ -107,8 +116,7 @@ public class BodegaController {
             if (body.get("telefono") == null || body.get("telefono").isBlank())
                 return ResponseEntity.badRequest().body(ResponseDTO.error("El teléfono es obligatorio"));
             String telefono = TelefonoBodega.normalizar(body.get("telefono"));
-            // tenant-global-ok: eid null solo si esAdminSinImpersonar (SEC-11); resuelve la entidad, no lista
-            var empresa = eid != null ? empresaRepository.findById(eid).orElse(null) : null;
+            var empresa = empresaRepository.findById(eid).orElse(null);
             Bodega b = new Bodega();
             b.setNombreBodega(body.get("nombreBodega").trim());
             b.setDireccionExacta(body.get("direccionExacta").trim());
@@ -120,6 +128,7 @@ public class BodegaController {
             b.setDistrito(sanitizer.normalizeGeo(body.get("distrito")));
             b.setPermiteRetiroCliente(Boolean.parseBoolean(body.get("permiteRetiroCliente")));
             b.setAceptaEfectivo(Boolean.parseBoolean(body.get("aceptaEfectivo")));
+            aplicarEnvioPropio(b, body);
             aplicarCoordenadas(b, body);
             b.setHorarioApertura(parseHora(body.get("horarioApertura"), "de apertura"));
             b.setHorarioCierre(parseHora(body.get("horarioCierre"), "de cierre"));
@@ -129,7 +138,9 @@ public class BodegaController {
                 usuarioRepository.findByCorreo(ud.getUsername())
                     .orElseThrow(() -> new RecursoNoEncontradoException("Admin no encontrado"))
             );
-            return ResponseEntity.ok(ResponseDTO.success("Bodega creada", bodegaRepository.save(b)));
+            return ResponseEntity.ok(ResponseDTO.success("Bodega creada", tenantService.guardarBodegaDentroDelTope(eid, b)));
+        } catch (PlanLimitException e) {
+            throw e; // mismo 403 que la verificación de arriba
         } catch (IllegalArgumentException | RecursoNoEncontradoException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
         } catch (Exception e) {
@@ -144,14 +155,14 @@ public class BodegaController {
             @RequestBody List<Map<String, String>> items,
             @AuthenticationPrincipal UserDetails ud) {
         Long eid2 = empresaDeLaSesion();
-        if (eid2 == null && !esAdminSinImpersonar()) return sinEmpresa();
+        if (eid2 == null) return sinEmpresa(); // S-055
         var admin = usuarioRepository.findByCorreo(ud.getUsername())
             .orElseThrow(() -> new RecursoNoEncontradoException("Admin no encontrado"));
         // Verifica que el lote completo quepa dentro del plan antes de procesar (HTTP 403 si no)
-        if (eid2 != null) tenantService.verificarLimiteBodegasBulk(eid2, items.size());
-        // tenant-global-ok: eid2 null solo si esAdminSinImpersonar (SEC-11); resuelve la entidad, no lista
-        var empresa = eid2 != null ? empresaRepository.findById(eid2).orElse(null) : null;
-        int ok = 0; int errors = 0;
+        tenantService.verificarLimiteBodegasBulk(eid2, items.size());
+        var empresa = empresaRepository.findById(eid2).orElse(null);
+        var nuevas = new ArrayDeque<Bodega>(); // acotada por el tope del plan, que se verifica arriba
+        int errors = 0;
         for (Map<String, String> item : items) {
             String nombre = item.get("nombreBodega");
             String dir    = item.get("direccionExacta");
@@ -178,9 +189,10 @@ public class BodegaController {
             b.setEstado(Constants.ESTADO_ACTIVO);
             b.setEmpresa(empresa);
             b.setAdminCliente(admin);
-            bodegaRepository.save(b);
-            ok++;
+            nuevas.add(b);
         }
+        tenantService.guardarBodegasDentroDelTope(eid2, nuevas, items.size());
+        int ok = nuevas.size();
         String msg = "Importadas: " + ok + " bodegas" + (errors > 0 ? ", omitidas por datos incompletos: " + errors : "");
         return ResponseEntity.ok(ResponseDTO.success(msg, Map.of("ok", ok, "errors", errors)));
     }
@@ -215,6 +227,8 @@ public class BodegaController {
                 b.setPermiteRetiroCliente(Boolean.parseBoolean(body.get("permiteRetiroCliente")));
             if (body.containsKey("aceptaEfectivo"))
                 b.setAceptaEfectivo(Boolean.parseBoolean(body.get("aceptaEfectivo")));
+            if (body.containsKey("envioPropio") || body.containsKey("envioPropioTarifaCrc"))
+                aplicarEnvioPropio(b, body);
             if (body.containsKey("latitud") || body.containsKey("longitud"))
                 aplicarCoordenadas(b, body);
             if (body.containsKey("horarioApertura"))
@@ -274,6 +288,26 @@ public class BodegaController {
         }
     }
 
+    /**
+     * Envío propio: el negocio entrega él mismo los pedidos de esta bodega. La tarifa por viaje la fija el negocio
+     * (₡0 = gratis) y se valida acá; el checkout la lee de la bodega, nunca del cliente. Sin envío propio, la tarifa
+     * queda en 0.
+     */
+    static void aplicarEnvioPropio(Bodega bodega, Map<String, String> body) {
+        if (body.containsKey("envioPropio")) bodega.setEnvioPropio(Boolean.parseBoolean(body.get("envioPropio")));
+        boolean activo = Boolean.TRUE.equals(bodega.getEnvioPropio());
+        if (body.containsKey("envioPropioTarifaCrc")) {
+            int tarifa = com.hotclick.service.envio.EnvioPropio.parsearTarifa(body.get("envioPropioTarifaCrc"));
+            // No se descarta en silencio: una tarifa con el envío propio apagado es un error del cliente (400).
+            if (!activo && tarifa > 0) {
+                throw new IllegalArgumentException("Activá el envío propio para fijar una tarifa; con el envío propio apagado la tarifa no aplica.");
+            }
+            bodega.setEnvioPropioTarifaCrc(tarifa);
+        }
+        // Apagar el envío propio deja la tarifa en 0 (intención explícita del dueño, no un descarte silencioso).
+        if (!activo) bodega.setEnvioPropioTarifaCrc(0);
+    }
+
     private static String horaTexto(LocalTime hora) {
         return hora != null ? hora.format(FORMATO_HORA) : null;
     }
@@ -281,10 +315,6 @@ public class BodegaController {
     /** Empresa de la sesión (JWT / impersonación); nunca la del body. */
     private Long empresaDeLaSesion() {
         return companyScope.getCurrentEmpresaIdOrOwn();
-    }
-
-    private boolean esAdminSinImpersonar() {
-        return companyScope.isAdminIT() && !companyScope.isImpersonating();
     }
 
     private static ResponseEntity<ResponseDTO> sinEmpresa() {
@@ -308,6 +338,17 @@ public class BodegaController {
      *   <li>Cualquier otro (comprador o staff sin empresa): lista vacía.</li>
      * </ul>
      */
+    /** Una sola consulta agrupada (sin N+1) sobre las bodegas ya filtradas por empresa. */
+    private java.util.Map<Long, Long> contarProductosPorBodega(List<Bodega> bodegas) {
+        if (bodegas.isEmpty()) return java.util.Map.of();
+        var ids = bodegas.stream().map(Bodega::getId).toList();
+        var conteo = new java.util.HashMap<Long, Long>();
+        for (Object[] fila : productoRepository.contarPorBodega(ids, Constants.ESTADO_ACTIVO)) {
+            conteo.put(((Number) fila[0]).longValue(), ((Number) fila[1]).longValue());
+        }
+        return conteo;
+    }
+
     private List<Bodega> bodegasVisibles(Long empresaIdSolicitada) {
         if (companyScope.isAdminIT()) {
             return empresaIdSolicitada != null

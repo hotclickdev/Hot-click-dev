@@ -6,7 +6,7 @@ import type { Producto } from '@/types/producto'
 import type { Id } from '@/types/api'
 import { formatPrice } from '@/utils/format'
 import { topeStock } from '@/utils/stock'
-import { precioUnitarioEfectivo } from '@/utils/precioProducto'
+import { esACotizarExplicito, precioUnitarioEfectivo } from '@/utils/precioProducto'
 
 /** M-01: la línea del carrito guarda el precio efectivo que cobra el backend. */
 function conPrecioEfectivo<T extends Parameters<typeof precioUnitarioEfectivo>[0]>(item: T): T {
@@ -41,6 +41,16 @@ function mismaLinea(a: ItemCarrito, productId: Id, cartLineId?: string) {
   if (cartLineId) return a.cartLineId === cartLineId
   if (a.personalizacion || a.cartLineId) return false
   return a.id === productId
+}
+
+/**
+ * Carrito guardado en el navegador → estado actual. M-01: recalcula el precio efectivo. QA H-73: un producto
+ * «A cotizar» se agregaba a ₡1 y el pago se rechazaba, así que esas líneas se sueltan al recuperar el carrito.
+ */
+export function recuperarCarritoGuardado<T extends { items: ItemCarrito[] }>(persisted: unknown, current: T): T {
+  const p = (persisted ?? {}) as Partial<T>
+  const items = (p.items ?? current.items).filter((i) => !esACotizarExplicito(i)).map(conPrecioEfectivo)
+  return { ...current, ...p, items }
 }
 
 const useCartStore = create<CartState>()(
@@ -147,10 +157,7 @@ const useCartStore = create<CartState>()(
     {
       name: 'hotclick-cart',
       // M-01: carritos guardados antes del fix tenían el precio de lista en `precio`.
-      merge: (persisted, current) => {
-        const p = (persisted ?? {}) as Partial<CartState>
-        return { ...current, ...p, items: (p.items ?? current.items).map(conPrecioEfectivo) }
-      },
+      merge: (persisted, current) => recuperarCarritoGuardado(persisted, current),
     },
   ),
 )

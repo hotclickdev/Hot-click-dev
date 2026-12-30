@@ -17,10 +17,11 @@ public class AiCopilotMessageStore {
     @Autowired private AiMensajeRepository aiMensajeRepository;
 
     @Transactional
-    public void saveMsg(Empresa empresa, String rol, String contenido, int tokens) {
+    public void saveMsg(Empresa empresa, Long usuarioId, String rol, String contenido, int tokens) {
         if (empresa == null || contenido == null || contenido.isBlank()) return;
         AiMensaje msg = new AiMensaje();
         msg.setEmpresa(empresa);
+        msg.setUsuarioId(usuarioId);
         msg.setRol(rol);
         msg.setContenido(contenido);
         msg.setTokens(tokens);

@@ -51,6 +51,10 @@ class PedidoServiceTest {
     @Mock private com.hotclick.service.payment.PaymentUserCancellationService pagoCancelacion;
     @Mock private com.hotclick.security.CompanyScope companyScope; // Seguridad #343: no admin de plataforma
 
+    @Mock private com.hotclick.service.stock.StockMovimientoSupport movimientoStock;
+    /** Servicio real sobre el repositorio simulado: la prueba mira las unidades del producto, no solo la llamada. */
+    private com.hotclick.service.reembolso.ReembolsoStockService reposicionStock;
+
     @InjectMocks private PedidoManualFactory         pedidoManualFactory;
     @InjectMocks private PedidoNotificacionAppender  pedidoNotificacionAppender;
     @InjectMocks private PedidoDetailMapper          pedidoDetailMapper;
@@ -64,6 +68,7 @@ class PedidoServiceTest {
     @BeforeEach
     void setUp() {
         service = new PedidoService();
+        reposicionStock = new com.hotclick.service.reembolso.ReembolsoStockService(productoRepository, movimientoStock);
         ReflectionTestUtils.setField(service, "pedidoRepository", pedidoRepository);
         ReflectionTestUtils.setField(service, "notificacionEmailService", notificacionEmailService);
         ReflectionTestUtils.setField(service, "pedidoManualFactory", pedidoManualFactory);
@@ -72,6 +77,7 @@ class PedidoServiceTest {
         ReflectionTestUtils.setField(service, "pedidoPagoManualService", pedidoPagoManualService);
         ReflectionTestUtils.setField(service, "stockReservationService", stockReservationService);
         ReflectionTestUtils.setField(service, "manualEntregaStock", manualEntregaStock);
+        ReflectionTestUtils.setField(service, "reposicionStock", reposicionStock);
         ReflectionTestUtils.setField(service, "pagoCancelacion", pagoCancelacion);
         ReflectionTestUtils.setField(service, "despachoVerificador", new PedidoDespachoVerificador(pedidoGrupoService));
         // Por defecto el pedido tiene un Pago CAPTURADO; los tests de "sin pago" lo cambian.
@@ -226,6 +232,66 @@ class PedidoServiceTest {
     }
 
     @Test
+    @DisplayName("S-013: pasar a ENTREGADO llena fecha_entrega_real con la fecha de hoy (CR)")
+    void entregadoLlenaFechaEntregaReal() {
+        Pedido pedido = buildPedido(Constants.PEDIDO_ENVIADO);
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.save(any())).thenReturn(pedido);
+
+        service.cambiarEstado(1L, Constants.PEDIDO_ENTREGADO, null);
+
+        assertThat(pedido.getFechaEntregaReal()).isEqualTo(java.time.LocalDate.now(Constants.ZONA_CR));
+    }
+
+    @Test
+    @DisplayName("S-013: otros estados no tocan fecha_entrega_real; una fecha previa no se pisa")
+    void fechaEntregaRealSoloAlEntregarYSinPisar() {
+        Pedido pedido = buildPedido(Constants.PEDIDO_PAGADO);
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.save(any())).thenReturn(pedido);
+
+        service.cambiarEstado(1L, Constants.PEDIDO_ENVIADO, null);
+        assertThat(pedido.getFechaEntregaReal()).isNull();
+
+        java.time.LocalDate previa = java.time.LocalDate.of(2026, 1, 15);
+        pedido.setFechaEntregaReal(previa);
+        service.cambiarEstado(1L, Constants.PEDIDO_ENTREGADO, null);
+        assertThat(pedido.getFechaEntregaReal()).isEqualTo(previa);
+    }
+
+    @Test
+    @DisplayName("S-050: ENVIADO → COMPLETADO llena fecha_entrega_real y la garantía cuenta desde el cierre, no desde la compra")
+    void enviadoACompletadoLlenaFechaEntregaReal() {
+        // Forma real del pedido 329 de la simulación: pagado con tarjeta días antes, sin fecha de envío ni de entrega.
+        Pedido pedido = buildPedido(Constants.PEDIDO_ENVIADO);
+        pedido.setMetodoPago("TARJETA");
+        pedido.setFechaPedido(java.time.LocalDateTime.now(Constants.ZONA_CR).minusDays(12));
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        Pedido result = service.cambiarEstado(1L, Constants.PEDIDO_COMPLETADO, null);
+
+        java.time.LocalDate hoy = java.time.LocalDate.now(Constants.ZONA_CR);
+        assertThat(result.getEstadoPedido()).isEqualTo(Constants.PEDIDO_COMPLETADO);
+        assertThat(result.getFechaEntregaReal()).isEqualTo(hoy);
+        assertThat(com.hotclick.service.garantia.GarantiaPlazo.fechaBase(result)).isEqualTo(hoy);
+    }
+
+    @Test
+    @DisplayName("S-050: ENTREGADO → COMPLETADO conserva la fecha de entrega ya registrada")
+    void entregadoACompletadoNoPisaFecha() {
+        Pedido pedido = buildPedido(Constants.PEDIDO_ENTREGADO);
+        java.time.LocalDate entrega = java.time.LocalDate.now(Constants.ZONA_CR).minusDays(4);
+        pedido.setFechaEntregaReal(entrega);
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        service.cambiarEstado(1L, Constants.PEDIDO_COMPLETADO, null);
+
+        assertThat(pedido.getFechaEntregaReal()).isEqualTo(entrega);
+    }
+
+    @Test
     @DisplayName("cambiarEstado → con nota envía email de seguimiento")
     @SuppressWarnings("unchecked")
     void cambiarEstado_conNota_enviaEmail() throws Exception {
@@ -270,7 +336,7 @@ class PedidoServiceTest {
     @DisplayName("asignarGuia → establece guía, URL tracking, estado ENVIADO y envía email")
     void asignarGuia_setsTrackingAndSendsEmail() {
         Pedido pedido = buildPedido(Constants.PEDIDO_PAGADO);
-        when(pedidoRepository.findById(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
         when(pedidoRepository.save(any())).thenReturn(pedido);
 
         Pedido result = service.asignarGuia(1L, "CR123456789CR");
@@ -290,7 +356,7 @@ class PedidoServiceTest {
         Pedido pedido = buildPedido(Constants.PEDIDO_PAGADO);
         pedido.setCompra(compra);
         pedido.setNumeroPaquete(2);
-        when(pedidoRepository.findById(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
         when(pedidoRepository.save(any())).thenReturn(pedido);
 
         service.asignarGuia(1L, "RR123456789CR");
@@ -314,13 +380,90 @@ class PedidoServiceTest {
     @DisplayName("asignarGuia → normaliza espacios y minúsculas")
     void asignarGuia_normalizaLaGuia() {
         Pedido pedido = buildPedido(Constants.PEDIDO_PAGADO);
-        when(pedidoRepository.findById(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
         when(pedidoRepository.save(any())).thenReturn(pedido);
 
         service.asignarGuia(1L, "  rr123456789cr ");
 
         assertThat(pedido.getNumeroGuia()).isEqualTo("RR123456789CR");
         assertThat(pedido.getUrlTracking()).endsWith("?codigo=RR123456789CR");
+    }
+
+    @Test
+    @DisplayName("N-021: procesarEnvio rechaza una guía con formato inválido, sin tocar el pedido ni armar el enlace")
+    void procesarEnvio_rechazaGuiaInvalida() {
+        assertThatThrownBy(() -> service.procesarEnvio(1L, "hola que tal", null))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("guía no válido");
+        verify(pedidoRepository, never()).save(any());
+        verify(notificacionEmailService, never()).enviarNotificacionGuia(any());
+    }
+
+    @Test
+    @DisplayName("N-021: procesarEnvio normaliza la guía y arma el enlace de rastreo con ella")
+    void procesarEnvio_guiaValidaArmaEnlace() {
+        Pedido pedido = buildPedido(Constants.PEDIDO_PAGADO);
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.save(any())).thenReturn(pedido);
+
+        service.procesarEnvio(1L, " rr123456789cr ", null);
+
+        assertThat(pedido.getNumeroGuia()).isEqualTo("RR123456789CR");
+        assertThat(pedido.getUrlTracking()).endsWith("?codigo=RR123456789CR");
+    }
+
+    @Test
+    @DisplayName("N-030: asignarGuia a un retiro en tienda se rechaza sin guardar ni notificar")
+    void asignarGuia_retiroEnTiendaSeRechaza() {
+        Pedido pedido = buildPedido(Constants.PEDIDO_PAGADO);
+        pedido.setMetodoEnvio(Constants.ENVIO_RETIRO);
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+
+        assertThatThrownBy(() -> service.asignarGuia(1L, "RR123456789CR"))
+            .isInstanceOf(PedidoNoDespachableException.class)
+            .hasMessage(PedidoService.MENSAJE_RETIRO_SIN_GUIA);
+        assertThat(pedido.getNumeroGuia()).isNull();
+        assertThat(pedido.getEstadoPedido()).isEqualTo(Constants.PEDIDO_PAGADO);
+        verify(pedidoRepository, never()).save(any());
+        verify(notificacionEmailService, never()).enviarNotificacionGuia(any());
+    }
+
+    @Test
+    @DisplayName("N-030: procesarEnvio a un pedido RETIRO se rechaza sin guardar ni notificar")
+    void procesarEnvio_retiroSeRechaza() {
+        Pedido pedido = buildPedido(Constants.PEDIDO_PAGADO);
+        pedido.setMetodoEnvio("retiro");
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+
+        assertThatThrownBy(() -> service.procesarEnvio(1L, "RR123456789CR", null))
+            .isInstanceOf(PedidoNoDespachableException.class);
+        verify(pedidoRepository, never()).save(any());
+        verify(notificacionEmailService, never()).enviarNotificacionGuia(any());
+    }
+
+    @Test
+    @DisplayName("N-030 (H-4): un pedido EN_TIENDA (autoservicio) tampoco recibe guía")
+    void asignarGuia_enTiendaSeRechaza() {
+        Pedido pedido = buildPedido(Constants.PEDIDO_PAGADO);
+        pedido.setMetodoEnvio("EN_TIENDA");
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+
+        assertThatThrownBy(() -> service.asignarGuia(1L, "RR123456789CR"))
+            .isInstanceOf(PedidoNoDespachableException.class);
+        verify(pedidoRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("N-030: un envío a domicilio sí recibe guía")
+    void asignarGuia_domicilioSigueFuncionando() {
+        Pedido pedido = buildPedido(Constants.PEDIDO_PAGADO);
+        pedido.setMetodoEnvio("DOMICILIO");
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.save(any())).thenReturn(pedido);
+
+        service.asignarGuia(1L, "RR123456789CR");
+
+        verify(notificacionEmailService).enviarNotificacionGuia(any(Pedido.class));
     }
 
     // ── listarPorUsuario ──────────────────────────────────────────────────────
@@ -354,11 +497,11 @@ class PedidoServiceTest {
     // ── procesarEnvio ─────────────────────────────────────────────────────────
 
     @Test
-    @DisplayName("procesarEnvio → actualiza costoEnvio y estado ENVIADO")
-    void procesarEnvio_updatesCostoEnvio() {
+    @DisplayName("procesarEnvio → costo igual al cobrado: ok, estado ENVIADO y costo registrado intacto")
+    void procesarEnvio_costoIgualAlCobrado_ok() {
         Pedido pedido = buildPedido(Constants.PEDIDO_PAGADO);
-        pedido.setCostoEnvio(0);
-        when(pedidoRepository.findById(1L)).thenReturn(Optional.of(pedido));
+        pedido.setCostoEnvio(3500);
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
         when(pedidoRepository.save(any())).thenReturn(pedido);
 
         service.procesarEnvio(1L, "GU987654321", 3500);
@@ -366,6 +509,47 @@ class PedidoServiceTest {
         assertThat(pedido.getCostoEnvio()).isEqualTo(3500);
         assertThat(pedido.getNumeroGuia()).isEqualTo("GU987654321");
         assertThat(pedido.getEstadoPedido()).isEqualTo(Constants.PEDIDO_ENVIADO);
+    }
+
+    @Test
+    @DisplayName("procesarEnvio → sin costo informado: ok y costo registrado intacto")
+    void procesarEnvio_sinCosto_ok() {
+        Pedido pedido = buildPedido(Constants.PEDIDO_PAGADO);
+        pedido.setCostoEnvio(2000);
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.save(any())).thenReturn(pedido);
+
+        service.procesarEnvio(1L, "GU1", null);
+
+        assertThat(pedido.getCostoEnvio()).isEqualTo(2000);
+        assertThat(pedido.getEstadoPedido()).isEqualTo(Constants.PEDIDO_ENVIADO);
+    }
+
+    @Test
+    @DisplayName("procesarEnvio → costo menor al cobrado no cambia el costo registrado")
+    void procesarEnvio_costoMenor_noReemplazaElCobrado() {
+        Pedido pedido = buildPedido(Constants.PEDIDO_PAGADO);
+        pedido.setCostoEnvio(3500);
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.save(any())).thenReturn(pedido);
+
+        service.procesarEnvio(1L, "GU1", 1000);
+
+        assertThat(pedido.getCostoEnvio()).isEqualTo(3500);
+    }
+
+    @ParameterizedTest(name = "procesarEnvio con costo {0} y cobrado {1} → rechaza sin guardar")
+    @CsvSource({"-1,3500", "-5000,0", "3501,3500", "1,0", "9999999,3500"})
+    void procesarEnvio_costoInvalido_rechaza(int informado, int cobrado) {
+        Pedido pedido = buildPedido(Constants.PEDIDO_PAGADO);
+        pedido.setCostoEnvio(cobrado);
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+
+        assertThatThrownBy(() -> service.procesarEnvio(1L, "GU1", informado))
+            .isInstanceOf(IllegalArgumentException.class);
+        assertThat(pedido.getCostoEnvio()).isEqualTo(cobrado);
+        assertThat(pedido.getEstadoPedido()).isEqualTo(Constants.PEDIDO_PAGADO);
+        verify(pedidoRepository, never()).save(any());
     }
 
     // ── despacho sin pago confirmado (BUG-02) ─────────────────────────────────
@@ -377,7 +561,7 @@ class PedidoServiceTest {
     void asignarGuia_sinPagoConfirmado_rechaza(String estado) {
         Pedido pedido = buildPedido(estado);
         sinPagoCapturado();
-        when(pedidoRepository.findById(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
 
         assertThatThrownBy(() -> service.asignarGuia(1L, "RR123456789CR"))
             .isInstanceOf(PedidoNoDespachableException.class)
@@ -394,7 +578,7 @@ class PedidoServiceTest {
     @DisplayName("asignarGuia → 409 si el pedido está cancelado")
     void asignarGuia_cancelado_rechaza() {
         Pedido pedido = buildPedido(Constants.PEDIDO_CANCELADO);
-        when(pedidoRepository.findById(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
 
         assertThatThrownBy(() -> service.asignarGuia(1L, "RR123456789CR"))
             .isInstanceOf(PedidoNoDespachableException.class)
@@ -407,7 +591,7 @@ class PedidoServiceTest {
     @DisplayName("asignarGuia → con pago confirmado (o corrigiendo la guía de un ENVIADO) sigue igual")
     void asignarGuia_pagoConfirmado_acepta(String estado) {
         Pedido pedido = buildPedido(estado);
-        when(pedidoRepository.findById(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
         when(pedidoRepository.save(any())).thenReturn(pedido);
 
         Pedido result = service.asignarGuia(1L, "RR123456789CR");
@@ -421,7 +605,7 @@ class PedidoServiceTest {
     void procesarEnvio_sinPagoConfirmado_rechaza() {
         Pedido pedido = buildPedido(Constants.PEDIDO_PENDIENTE_COMPROBANTE);
         sinPagoCapturado();
-        when(pedidoRepository.findById(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
 
         assertThatThrownBy(() -> service.procesarEnvio(1L, "GU987654321", 3500))
             .isInstanceOf(PedidoNoDespachableException.class);
@@ -519,7 +703,6 @@ class PedidoServiceTest {
     @CsvSource({"PAGADO,PENDIENTE", "EN_PREPARACION,PENDIENTE", "LISTO_RETIRO,FALLIDO", "PAGADO,CANCELADO", "PAGADO,"})
     void sec09_estadoForzadoSinPagoCapturado_noDespacha(String estado, String estadoPago) {
         Pedido pedido = buildPedido(estado);
-        when(pedidoRepository.findById(1L)).thenReturn(Optional.of(pedido));
         when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
         when(pedidoGrupoService.pagoDelGrupo(any()))
             .thenReturn(estadoPago == null ? Optional.empty() : Optional.of(pago(estadoPago)));
@@ -551,7 +734,7 @@ class PedidoServiceTest {
     @DisplayName("SEC-09: corregir la guía de un ENVIADO no vuelve a exigir el pago")
     void sec09_corregirGuiaEnviado() {
         Pedido pedido = buildPedido(Constants.PEDIDO_ENVIADO);
-        when(pedidoRepository.findById(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
         when(pedidoRepository.save(any())).thenReturn(pedido);
         sinPagoCapturado();
 
@@ -562,7 +745,7 @@ class PedidoServiceTest {
     @DisplayName("SEC-06: guía sobre un ENTREGADO/COMPLETADO pagado → 400 (no vuelve a ENVIADO)")
     void sec06_guiaDesdeEntregado_400() {
         Pedido pedido = buildPedido(Constants.PEDIDO_ENTREGADO);
-        when(pedidoRepository.findById(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
 
         assertThatThrownBy(() -> service.asignarGuia(1L, "RR1")).isInstanceOf(IllegalArgumentException.class);
         assertThat(pedido.getEstadoPedido()).isEqualTo(Constants.PEDIDO_ENTREGADO);
@@ -646,6 +829,53 @@ class PedidoServiceTest {
         verify(stockReservationService, never()).liberarReservas(any());
     }
 
+    private Pedido pedidoConDosUnidades(String estado, boolean consumioStock) {
+        Pedido pedido = buildPedido(estado);
+        PedidoItem item = new PedidoItem();
+        item.setProducto(testProducto);
+        item.setCantidad(2);
+        pedido.getItems().add(item);
+        com.hotclick.model.Empresa empresa = new com.hotclick.model.Empresa();
+        empresa.setId(3L);
+        pedido.setEmpresa(empresa);
+        if (consumioStock) pedido.setStockDescontadoEn(java.time.LocalDateTime.now());
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+        return pedido;
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"PAGADO", "CONFIRMADO", "PREPARANDO"})
+    @DisplayName("F3b-012 | cancelar un pedido pagado devuelve sus unidades una sola vez, aunque después se reembolse")
+    void cancelarPagadoDevuelveStock(String estado) {
+        Pedido pedido = pedidoConDosUnidades(estado, true);
+        when(productoRepository.findAllByIdsAndEmpresaForUpdate(List.of(10L), 3L)).thenReturn(List.of(testProducto));
+        when(movimientoStock.buildMovimiento(any(), any(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), any(), any()))
+            .thenReturn(new MovimientoStock());
+
+        service.cambiarEstado(1L, Constants.PEDIDO_CANCELADO, null);
+
+        assertThat(testProducto.getStockActual()).isEqualTo(7);
+        assertThat(pedido.getStockRepuestoEn()).isNotNull();
+        verify(movimientoStock).guardarLote(argThat(lote -> lote.size() == 1
+            && lote.get(0).getNotas().equals("Cancelación del pedido ORD-TEST-001")));
+        verify(stockReservationService, never()).liberarReservasDeGrupoBloqueado(any());
+
+        assertThat(reposicionStock.reponerSiCorresponde(this, pedido, "reembolso")).isFalse();
+        assertThat(testProducto.getStockActual()).isEqualTo(7);
+    }
+
+    @Test
+    @DisplayName("F3b-012 | si el pedido nunca descontó stock, o seguía sin pagar, cancelar no suma unidades")
+    void cancelarSinConsumoNoSumaStock() {
+        pedidoConDosUnidades(Constants.PEDIDO_PAGADO, false);
+        service.cambiarEstado(1L, Constants.PEDIDO_CANCELADO, null);
+        pedidoConDosUnidades(Constants.PEDIDO_PENDIENTE, false);
+        service.cambiarEstado(1L, Constants.PEDIDO_CANCELADO, null);
+        assertThat(testProducto.getStockActual()).isEqualTo(5);
+        verify(movimientoStock, never()).guardarLote(any());
+    }
+
     @Test
     @DisplayName("CMP-1 | cancelar un pedido ya cancelado no libera dos veces")
     void cancelarDosVecesNoLibera() {
@@ -691,5 +921,31 @@ class PedidoServiceTest {
         service.cambiarEstado(1L, "PREPARANDO", null);
         verify(pedidoRepository).findByIdForUpdate(1L);
         verify(pedidoRepository, never()).findById(any());
+    }
+
+    @Test
+    @DisplayName("Asignar guía y procesar envío bloquean la fila (FOR UPDATE), igual que la cancelación")
+    void despacharUsaLock() {
+        Pedido pedido = buildPedido(Constants.PEDIDO_PAGADO);
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.save(any())).thenReturn(pedido);
+        service.asignarGuia(1L, "RR123456789CR");
+        service.procesarEnvio(1L, "RR123456789CR", null);
+        verify(pedidoRepository, org.mockito.Mockito.times(2)).findByIdForUpdate(1L);
+        verify(pedidoRepository, never()).findById(any());
+    }
+
+    @Test
+    @DisplayName("Regla del dueño: un pedido ENVIADO ya no se cancela ni devuelve stock")
+    void enviadoNoSeCancela() {
+        Pedido pedido = buildPedido(Constants.PEDIDO_ENVIADO);
+        pedido.setStockDescontadoEn(java.time.LocalDateTime.now());
+        when(pedidoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+        assertThatThrownBy(() -> service.cambiarEstado(1L, Constants.PEDIDO_CANCELADO, null))
+            .isInstanceOf(IllegalArgumentException.class);
+        assertThat(pedido.getEstadoPedido()).isEqualTo(Constants.PEDIDO_ENVIADO);
+        assertThat(pedido.getStockRepuestoEn()).isNull();
+        verify(pedidoRepository, never()).save(any());
+        verify(movimientoStock, never()).guardarLote(any());
     }
 }

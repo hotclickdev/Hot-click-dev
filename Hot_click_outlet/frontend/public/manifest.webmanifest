@@ -36,9 +36,9 @@
   ],
   "shortcuts": [
     {
-      "name": "Captura inventario",
-      "short_name": "Captura",
-      "url": "/admin/inventario/captura?modo=captura",
+      "name": "Abrir caja",
+      "short_name": "Caja",
+      "url": "/caja",
       "icons": [
         {
           "src": "/favicon-192.png",
@@ -48,9 +48,9 @@
       ]
     },
     {
-      "name": "Paquetes inventario",
-      "short_name": "Paquetes",
-      "url": "/admin/inventario/paquetes",
+      "name": "Pedidos",
+      "short_name": "Pedidos",
+      "url": "/admin/pedidos",
       "icons": [
         {
           "src": "/favicon-192.png",

@@ -34,3 +34,11 @@ describe('pegadoTelefonoCR (Pyme +506)', () => {
     expect(pegadoTelefonoCR('+1 305 555 1234')).toBeNull()
   })
 })
+
+describe('prefijo +506 mientras se escribe (QA C-001)', () => {
+  it('no deja el prefijo como dígitos locales con pocos dígitos', () => {
+    expect(digitosTelefonoCR('+5061')).toBe('1')
+    expect(digitosTelefonoCR('+506123')).toBe('123')
+    expect(digitosTelefonoCR('+50688776655')).toBe('88776655')
+  })
+})

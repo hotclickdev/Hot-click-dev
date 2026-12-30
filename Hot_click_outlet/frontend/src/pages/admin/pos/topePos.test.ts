@@ -9,7 +9,7 @@ import {
 } from './posHelpers'
 
 const linea = (id: number): ItemCarritoPos => ({
-  id, nombre: `P${id}`, imagen: null, precio: 100, precioOriginal: 100, stockActual: 5, cantidad: 1,
+  id, nombre: `P${id}`, imagen: null, precio: 100, stockActual: 5, cantidad: 1,
 })
 const carrito = (n: number) => Array.from({ length: n }, (_, i) => linea(i + 1))
 

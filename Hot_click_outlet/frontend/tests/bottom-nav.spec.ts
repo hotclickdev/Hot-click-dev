@@ -52,9 +52,9 @@ test.describe('Barra inferior móvil', () => {
     await expect(barraMovil(page).getByRole('link', { name: 'Inicio' })).toHaveAttribute('aria-current', 'page')
   })
 
-  test('marca Categorías en /productos?cat=', async ({ page }) => {
+  test('marca Categorías en /categoria/:slug', async ({ page }) => {
     await mockApis(page)
-    await page.goto('/productos?cat=1', { waitUntil: 'domcontentloaded' })
+    await page.goto('/categoria/ropa-y-moda', { waitUntil: 'domcontentloaded' })
     await expect(barraMovil(page).getByRole('link', { name: 'Categorías' })).toHaveAttribute('aria-current', 'page')
     await expect(barraMovil(page).getByRole('button', { name: 'Buscar' })).toBeVisible()
   })

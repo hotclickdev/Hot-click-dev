@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom'
 import Button from '@/components/ui/Button'
 import ImportExportBar from '@/components/admin/ImportExportBar'
 import EmpresaProfileCard from '@/components/admin/EmpresaProfileCard'
@@ -48,16 +47,6 @@ export default function ProductosHeader({ t, filteredCount, totalProds, products
               mapImportRow={(row: FilaImportProducto) => mapImportRow(row, bodegas[0]?.id)}
               onImport={onImport}
             />
-            <Link
-              to="/admin/productos/carga-masiva"
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-colors hover:bg-[var(--hc-surface-2)]"
-              style={{ border: '1px solid var(--hc-border)', color: 'var(--hc-text)' }}
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.8}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>
-              </svg>
-              {t('admin.products.bulkUpload')}
-            </Link>
           </>
         )}
         <Button onClick={onNuevo} data-mm="nuevo-producto"><TextoMas>{t('admin.products.new')}</TextoMas></Button>

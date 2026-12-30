@@ -14,7 +14,7 @@ export function CabeceraCompraSegura({ onAtras }: CabeceraProps) {
   return (
     <div className="flex items-center justify-between border-b border-hc-n-200 bg-hc-n-0 px-4 py-[14px] leading-[normal]">
       <div className="flex items-center gap-2">
-        <button type="button" onClick={onAtras} aria-label={t('comprador.header.volver')} className="flex shrink-0 text-hc-n-900">
+        <button type="button" onClick={onAtras} aria-label={t('comprador.header.volver')} className="relative flex shrink-0 text-hc-n-900 after:absolute after:left-1/2 after:top-1/2 after:size-11 after:-translate-x-1/2 after:-translate-y-1/2">
           <IconoFigma src={ICONOS_COMPRADOR.barraAtras} size={22} />
         </button>
         <MarcaComprador tamano="centrada" />
@@ -45,7 +45,7 @@ export function IndicadorPasos({ paso, onIr }: IndicadorPasosProps) {
             <li key={etiqueta} className="flex min-w-px flex-1 flex-col gap-[6px]">
               <span className={`h-1 w-full rounded-[2px] ${numero <= paso ? 'bg-hc-blue-600' : 'bg-hc-n-200'}`} />
               {hecho ? (
-                <button type="button" onClick={() => onIr(numero)} className={`text-left text-[12px] leading-[normal] ${color}`}>{etiqueta}</button>
+                <button type="button" onClick={() => onIr(numero)} className={`relative text-left text-[12px] leading-[normal] after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:min-w-11 after:-translate-y-1/2 ${color}`}>{etiqueta}</button>
               ) : (
                 <span aria-current={actual ? 'step' : undefined} className={`text-[12px] leading-[normal] ${color}`}>{etiqueta}</span>
               )}
@@ -126,6 +126,8 @@ type CampoTextoProps = {
   tipo?: string
   autoComplete?: string
   inputMode?: 'text' | 'tel' | 'email' | 'numeric'
+  /** Tecla de acción del teclado móvil («siguiente» entre campos, «listo» en el último). */
+  enterKeyHint?: 'next' | 'done'
   maxLength?: number
   placeholder?: string
   /** Dato fijo de la cuenta: se ve pero no se edita. */
@@ -133,7 +135,7 @@ type CampoTextoProps = {
 }
 
 /** Campo de texto: con ícono en móvil, sin ícono en escritorio (Figma `28:1112`, `30:2410`). */
-export function CampoTexto({ id, describedBy, valor, onCambiar, onBlur, icono, escritorio, error, tipo = 'text', autoComplete, inputMode, maxLength, placeholder, soloLectura }: CampoTextoProps) {
+export function CampoTexto({ id, describedBy, valor, onCambiar, onBlur, icono, escritorio, error, tipo = 'text', autoComplete, inputMode, enterKeyHint, maxLength, placeholder, soloLectura }: CampoTextoProps) {
   return (
     <div className={`${claseCaja(escritorio, Boolean(error))} ${soloLectura ? '!bg-hc-n-50' : ''}`}>
       {icono && !escritorio && <IconoFigma src={icono} size={18} className="text-hc-n-500" />}
@@ -147,6 +149,7 @@ export function CampoTexto({ id, describedBy, valor, onCambiar, onBlur, icono, e
         aria-describedby={describedBy}
         autoComplete={autoComplete}
         inputMode={inputMode}
+        enterKeyHint={enterKeyHint}
         maxLength={maxLength}
         placeholder={placeholder}
         readOnly={soloLectura}
@@ -167,16 +170,18 @@ type CampoSelectorProps = {
   escritorio: boolean
   error?: boolean
   deshabilitado?: boolean
+  autoComplete?: string
 }
 
 /** Selector nativo con el chevron del Figma (`29:1324`). */
-export function CampoSelector({ id, describedBy, valor, opciones, placeholder, onCambiar, onBlur, escritorio, error, deshabilitado }: CampoSelectorProps) {
+export function CampoSelector({ id, describedBy, valor, opciones, placeholder, onCambiar, onBlur, escritorio, error, deshabilitado, autoComplete }: CampoSelectorProps) {
   return (
     <div className={`relative ${claseCaja(escritorio, Boolean(error))}`}>
       <select
         id={id}
         value={valor}
         disabled={deshabilitado}
+        autoComplete={autoComplete}
         onChange={(e) => onCambiar(e.target.value)}
         onBlur={onBlur}
         aria-invalid={error || undefined}

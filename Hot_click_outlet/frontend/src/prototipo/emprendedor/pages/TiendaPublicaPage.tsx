@@ -13,23 +13,26 @@ import { RUTA_EMPRENDEDOR } from '../constants'
 import { useCatalogoEmprendedor } from '../hooks/useCatalogoEmprendedor'
 import VitrinaEditable from '@/prototipo/compartido/VitrinaEditable'
 import type { ProductoEmprendedor } from '../types'
-
-const FILTROS = ['Todos', 'Tecnología', 'Ropa'] as const
+import { TODOS, categoriasPublicadas, filtrarProductos } from './tiendaPublicaVista'
 
 /**
  * Paso 5 Tienda vista pública (Figma 15:2).
  */
 export default function TiendaPublicaPage() {
   const { productos, cargando, error } = useCatalogoEmprendedor()
-  const [filtro, setFiltro] = useState<string>('Todos')
-  const [seguir, setSeguir] = useState(false)
+  const [filtro, setFiltro] = useState<string>(TODOS)
+  const [busqueda, setBusqueda] = useState('')
   const publicados = useMemo(
     () => productos.filter((p) => p.estado === 'Publicado'),
     [productos],
   )
+  const categorias = useMemo(() => categoriasPublicadas(publicados), [publicados])
+  // Si la categoría elegida desaparece (producto pausado o borrado), volvemos a «Todos».
+  const filtroEfectivo = categorias.includes(filtro) ? filtro : TODOS
+  const opciones = useMemo(() => [TODOS, ...categorias], [categorias])
   const visibles = useMemo(
-    () => (filtro === 'Todos' ? publicados : publicados.filter((p) => p.categoria === filtro)),
-    [publicados, filtro],
+    () => filtrarProductos(publicados, { categoria: filtroEfectivo, busqueda }),
+    [publicados, filtroEfectivo, busqueda],
   )
 
   return (
@@ -38,25 +41,35 @@ export default function TiendaPublicaPage() {
         <span className="h-3.5 w-[18px] overflow-hidden">
           <img src={iconOjo} alt="" width={18} height={14} className="size-full" />
         </span>
-        <p className="text-[10px] font-medium text-white">Así te ven los compradores</p>
+        <p className="text-[12px] font-medium text-white">Así te ven los compradores</p>
       </div>
       <EntradaPagina>
         <VitrinaEditable />
-        <div className="px-5">
-          <BotonSeguir seguir={seguir} onSeguir={() => setSeguir((v) => !v)} />
-        </div>
         <div className="flex flex-col gap-[18px] px-5 pb-10 pt-2">
-          <div className="flex items-center gap-2 rounded-xl bg-hc-surface-2 px-3.5 py-3">
-            <span className="size-3.5 overflow-hidden">
+          <div className="flex items-center gap-2 rounded-xl bg-hc-surface-2 px-3.5">
+            <span className="size-3.5 shrink-0 overflow-hidden">
               <img src={iconBuscar} alt="" width={14} height={14} className="size-full" />
             </span>
-            <span className="text-[13px] text-hc-muted">Buscar en esta tienda</span>
+            <input
+              type="search"
+              aria-label="Buscar en esta tienda"
+              placeholder="Buscar en esta tienda"
+              value={busqueda}
+              onChange={(evento) => setBusqueda(evento.target.value)}
+              className="min-h-11 w-full bg-transparent text-[16px] text-hc-text outline-none placeholder:text-hc-muted"
+            />
           </div>
-          <FilaChips valor={filtro} opciones={FILTROS} onChange={setFiltro} />
+          {categorias.length >= 2 ? (
+            <FilaChips valor={filtroEfectivo} opciones={opciones} onChange={setFiltro} />
+          ) : null}
           <h2 className="text-[15px] font-bold">Productos de esta tienda</h2>
           {cargando ? <p className="text-sm text-hc-muted">Cargando productos…</p> : null}
-          {error ? <p className="text-sm text-hc-danger">{error}</p> : null}
-          {!cargando && publicados.length === 0 ? (
+          {error ? (
+            <p role="alert" className="text-sm text-hc-danger">
+              {error}
+            </p>
+          ) : null}
+          {!cargando && !error && publicados.length === 0 ? (
             <EstadoVacioConversacional
               titulo="Tu vitrina está vacía"
               mensaje="Todavía no tenés productos publicados. Agregá uno desde Mis Productos."
@@ -70,7 +83,7 @@ export default function TiendaPublicaPage() {
               }
             />
           ) : null}
-          {!cargando && publicados.length > 0 && visibles.length === 0 ? (
+          {!cargando && !error && publicados.length > 0 && visibles.length === 0 ? (
             <EstadoVacioConversacional
               titulo="Sin productos en este filtro"
               mensaje="Probá con otra categoría o volvé a Todos."
@@ -91,27 +104,13 @@ export default function TiendaPublicaPage() {
   )
 }
 
-function BotonSeguir({ seguir, onSeguir }: { seguir: boolean; onSeguir: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onSeguir}
-      className={`mt-4 min-h-11 rounded-full px-4 py-2 text-[11px] font-bold ${
-        seguir ? 'border border-hc-border bg-hc-surface text-hc-text' : 'bg-hc-primary-boton text-white'
-      }`}
-    >
-      {seguir ? 'Siguiendo' : '+ Seguir tienda'}
-    </button>
-  )
-}
-
 function TarjetaTienda({ producto }: { producto: ProductoEmprendedor }) {
   return (
     <Link to={`${RUTA_EMPRENDEDOR}/tienda/${producto.id}`} className="flex flex-col gap-2">
       <Miniatura src={producto.imagenUrl} alt="" size="lg" />
       <BadgeEstado>Disponible</BadgeEstado>
       <p className="text-xs font-medium">{producto.nombre}</p>
-      <p className="text-[13px] font-bold text-hc-primary">{formatoColon(producto.precio)}</p>
+      <p className="text-[13px] font-bold text-hc-primary-text">{formatoColon(producto.precio)}</p>
     </Link>
   )
 }

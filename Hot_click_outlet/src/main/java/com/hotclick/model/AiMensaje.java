@@ -18,6 +18,10 @@ public class AiMensaje {
     @JoinColumn(name = "fk_id_empresa", nullable = false)
     private Empresa empresa;
 
+    /** Autor de la conversación. NULL = mensaje anterior a V305: solo lo ve el dueño del negocio. */
+    @Column(name = "fk_id_usuario")
+    private Long usuarioId;
+
     /** user | assistant */
     @Column(name = "rol", nullable = false, length = 20)
     private String rol;
@@ -38,6 +42,9 @@ public class AiMensaje {
 
     public Empresa getEmpresa() { return empresa; }
     public void setEmpresa(Empresa empresa) { this.empresa = empresa; }
+
+    public Long getUsuarioId() { return usuarioId; }
+    public void setUsuarioId(Long usuarioId) { this.usuarioId = usuarioId; }
 
     public String getRol() { return rol; }
     public void setRol(String rol) { this.rol = rol; }

@@ -48,6 +48,12 @@ public class NegocioRapidoOnboardingService {
         this.productos = productos;
     }
 
+    /** true si el negocio nació de un enlace de asignación (tiene fila de tienda rápida). */
+    @Transactional(readOnly = true)
+    public boolean vieneDeEnlace(Long empresaId) {
+        return empresaId != null && rapidas.findFirstByEmpresaIdOrderByCreadaDesc(empresaId).isPresent();
+    }
+
     @Transactional(readOnly = true)
     public Map<String, Object> estado(Long empresaId) {
         return vista(fila(empresaId), empresaId);

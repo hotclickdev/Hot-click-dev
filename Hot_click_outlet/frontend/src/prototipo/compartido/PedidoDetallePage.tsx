@@ -6,9 +6,16 @@ import { formatoColon } from '@/theme/formatoColon'
 import { EncabezadoPagina, Miniatura } from './ui'
 import { useSellerPlan, useSellerRuta } from './SellerPlanContext'
 import { usePedidosEmprendedor } from '@/prototipo/emprendedor/hooks/usePedidosEmprendedor'
-import { cancelarPedidoVendedorApi, confirmarPagoVendedorApi, marcarPedidoEntregadoApi, marcarPedidoEnviadoApi } from './pedidosVendedorApi'
-import { mensajeErrorDespacho, puedeCancelar, puedeDespachar } from './estadoPedidoVendedor'
+import { cancelarPedidoVendedorApi, confirmarPagoVendedorApi, despacharPaqueteApi, marcarPedidoEntregadoApi } from './pedidosVendedorApi'
+import { entregaEnTienda, mensajeErrorDespacho, puedeCancelar, puedeDespachar, puedeMarcarEntregado } from './estadoPedidoVendedor'
+import MarcarEntregadoNegocio from './MarcarEntregadoNegocio'
+import ConfirmarCancelarPedido from './ConfirmarCancelarPedido'
 import { estiloEstadoPedido } from './pedidosListaHelpers'
+import { fechaHoraPedido } from './fechaPedidoVendedor'
+import CampoGuiaCorreos from './CampoGuiaCorreos'
+import PasoSiguientePedido from './PasoSiguientePedido'
+import { etapaEntrega, modoEntrega, puedePedirHotclick } from './entregasPasos'
+import { entregasPasosActivo } from '@/config/featureFlags'
 import type { PlanConfig } from './plan'
 import type { PedidoMock } from './mock'
 import EntradaPagina from './motion/EntradaPagina'
@@ -27,6 +34,7 @@ export default function PedidoDetallePage() {
   const [marcando, setMarcando] = useState(false)
   const [errorMarca, setErrorMarca] = useState<string | null>(null)
   const [confirmando, setConfirmando] = useState(false)
+  const [guia, setGuia] = useState('')
   const pedido = id ? seller.find((item) => item.id === id) : undefined
 
   async function marcarEnviado() {
@@ -34,7 +42,8 @@ export default function PedidoDetallePage() {
     setMarcando(true)
     setErrorMarca(null)
     try {
-      await marcarPedidoEnviadoApi(id)
+      // Con guía: PUT /pedidos/:id/guia (ENVIADO + seguimiento + correo al cliente); sin guía, solo el cambio de estado.
+      await despacharPaqueteApi(id, guia)
       navigate(ruta('pedidos'))
     } catch (err: unknown) {
       console.error('[PedidoDetalle]', err)
@@ -112,9 +121,11 @@ export default function PedidoDetallePage() {
             <p className="mt-1 text-sm text-hc-muted">{pedido.sucursal ?? 'Sucursal no asignada'}</p>
           ) : null}
         </header>
-        {confirmando && puedeDespachar(pedido.estado) && !pedido.pagaAlRetirar ? (
+        {confirmando && puedeDespachar(pedido.estado) && !entregaEnTienda(pedido.estado, pedido) ? (
           <ConfirmacionEnvio
             pedido={pedido}
+            guia={guia}
+            onGuia={setGuia}
             errorMarca={errorMarca}
             marcando={marcando}
             onConfirmar={() => void marcarEnviado()}
@@ -124,8 +135,10 @@ export default function PedidoDetallePage() {
           <DetallePedidoContenido
             pedido={pedido}
             plan={plan}
+            ruta={ruta}
             onConfirmarEnvio={abrirConfirmacion}
             onEntregar={() => void marcarEntregado()}
+            onEntregado={() => navigate(ruta('pedidos'))}
             onConfirmarPago={() => void confirmarPago()}
             onCancelar={() => void cancelarPedido()}
             marcando={marcando}
@@ -139,20 +152,29 @@ export default function PedidoDetallePage() {
 
 type ConfirmacionProps = {
   pedido: PedidoMock
+  guia: string
+  onGuia: (valor: string) => void
   errorMarca: string | null
   marcando: boolean
   onConfirmar: () => void
   onCancelar: () => void
 }
 
-function ConfirmacionEnvio({ pedido, errorMarca, marcando, onConfirmar, onCancelar }: ConfirmacionProps) {
+/** Paso de confirmación del despacho: número de guía de Correos opcional (H-71) y «Sí, confirmar envío». */
+export function ConfirmacionEnvio({ pedido, guia, onGuia, errorMarca, marcando, onConfirmar, onCancelar }: ConfirmacionProps) {
+  const { t } = useTranslation()
   return (
     <div className="md:max-w-[760px]">
       <div className="rounded-xl border border-hc-border p-4 space-y-3">
         <FilaDato label="Cliente" valor={pedido.cliente} />
         <FilaDato label="Total" valor={formatoColon(pedido.total)} />
       </div>
-      <p className="mt-5 text-[15px] font-semibold text-hc-text">¿Confirmás que ya enviaste este pedido?</p>
+      {pedido.entregaPropia ? null : (
+        <div className="mt-5 flex flex-col gap-2 rounded-xl border border-hc-border p-4">
+          <CampoGuiaCorreos guia={guia} onGuia={onGuia} />
+        </div>
+      )}
+      <p className="mt-5 text-[15px] font-semibold text-hc-text">{t('admin.vendedor.pedido.confirmarEnvio')}</p>
       {errorMarca ? <p className="mt-3 text-sm text-hc-danger">{errorMarca}</p> : null}
       <div className="mt-4 flex flex-col gap-2">
         <CtaEnvio variante="primario" disabled={marcando} onClick={onConfirmar}>
@@ -166,11 +188,13 @@ function ConfirmacionEnvio({ pedido, errorMarca, marcando, onConfirmar, onCancel
   )
 }
 
-function DetallePedidoContenido({
+export function DetallePedidoContenido({
   pedido,
   plan,
+  ruta,
   onConfirmarEnvio,
   onEntregar,
+  onEntregado,
   onConfirmarPago,
   onCancelar,
   marcando,
@@ -178,15 +202,18 @@ function DetallePedidoContenido({
 }: {
   pedido: PedidoMock
   plan: PlanConfig
+  ruta: (segmento?: string) => string
   onConfirmarEnvio: () => void
   onEntregar: () => void
+  onEntregado: () => void
   onConfirmarPago: () => void
   onCancelar: () => void
   marcando: boolean
   errorMarca: string | null
 }) {
   const { t } = useTranslation()
-  const entregar = puedeDespachar(pedido.estado) && pedido.pagaAlRetirar === true
+  const entregar = entregaEnTienda(pedido.estado, pedido)
+  const pasos = entregasPasosActivo()
   return (
     <>
       {plan.id === 'negocioPlus' ? (
@@ -196,7 +223,9 @@ function DetallePedidoContenido({
         className="rounded-full px-3 py-1 text-xs"
         style={estiloEstadoPedido(pedido.estado)}
       >
-        {pedido.estado === 'Pendiente' && !entregar ? 'Pendiente de envío' : pedido.estado}
+        {pasos && pedido.estado !== 'Esperando pago' && pedido.estado !== 'Cancelado'
+          ? t(`entregas.etapa.${etapaEntrega(pedido)}`)
+          : pedido.estado === 'Pendiente' && !entregar ? t('entregas.etapa.porPreparar') : pedido.estado}
       </span>
       <dl className="mt-5 space-y-3 text-sm md:max-w-[760px]">
         <FilaDato label="Cliente" valor={pedido.cliente} />
@@ -205,8 +234,10 @@ function DetallePedidoContenido({
         {plan.id === 'negocioPlus' || pedido.sucursal ? (
           <FilaDato label="Sucursal" valor={pedido.sucursal ?? '—'} />
         ) : null}
-        <FilaDato label="Fecha" valor={pedido.fecha || '—'} />
-        <FilaDato label="Dirección" valor={pedido.direccion || '—'} />
+        <FilaDato label="Fecha" valor={fechaHoraPedido(pedido.fecha)} />
+        {modoEntrega(pedido) === 'retiro'
+          ? <FilaDato label={t('retiroTienda.entrega')} valor={t('retiroTienda.titulo')} />
+          : <FilaDato label="Dirección" valor={pedido.direccion || '—'} />}
       </dl>
       <hr className="my-4 border-hc-border md:max-w-[760px]" />
       <h2 className="mb-3 font-semibold">Productos</h2>
@@ -227,24 +258,37 @@ function DetallePedidoContenido({
                 {marcando ? 'Guardando…' : 'Confirmar pago recibido'}
               </CtaEnvio>
             ) : null}
-            <CtaEnvio variante="contorno" disabled={marcando} onClick={onCancelar}>
-              Cancelar pedido
-            </CtaEnvio>
+            <ConfirmarCancelarPedido onCancelar={onCancelar} guardando={marcando} />
           </div>
         ) : null}
-        {entregar ? (
+        {pasos ? (
+          <div className="mt-6">
+            <PasoSiguientePedido
+              key={pedido.id}
+              pedido={pedido}
+              onHecho={onEntregado}
+              hrefHotclick={puedePedirHotclick(pedido) ? ruta(`recoleccion?pedido=${encodeURIComponent(pedido.id)}`) : undefined}
+            />
+          </div>
+        ) : null}
+        {pasos ? null : entregar ? (
           <div className="mt-6">
             {errorMarca ? <p role="alert" className="mb-3 text-sm text-hc-danger">{errorMarca}</p> : null}
             <CtaEnvio variante="primario" disabled={marcando} onClick={onEntregar}>
-              {marcando ? 'Guardando…' : t('adminOrders.markDelivered')}
+              {marcando ? 'Guardando…' : t('retiroTienda.recibidoPorCliente')}
             </CtaEnvio>
           </div>
         ) : null}
-        {puedeDespachar(pedido.estado) && !entregar ? (
+        {!pasos && puedeDespachar(pedido.estado) && !entregar ? (
           <div className="mt-6">
             <CtaEnvio variante="primario" onClick={onConfirmarEnvio}>
-              Confirmar envío
+              {t('despacho.marcar')}
             </CtaEnvio>
+          </div>
+        ) : null}
+        {!pasos && !entregar && puedeMarcarEntregado(pedido) ? (
+          <div className="mt-3">
+            <MarcarEntregadoNegocio pedidoId={pedido.id} onListo={onEntregado} />
           </div>
         ) : null}
       </div>
@@ -254,7 +298,7 @@ function DetallePedidoContenido({
 
 type CtaEnvioProps = Readonly<{
   children: ReactNode
-  variante: 'primario' | 'contorno'
+  variante: 'primario' | 'contorno' | 'texto'
   disabled?: boolean
   onClick: () => void
 }>
@@ -264,7 +308,9 @@ function CtaEnvio({ children, variante, disabled = false, onClick }: CtaEnvioPro
   const estilos =
     variante === 'primario'
       ? 'bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-white disabled:bg-hc-primary-boton-inactivo'
-      : 'border border-hc-border bg-hc-surface text-hc-text disabled:opacity-40'
+      : variante === 'texto'
+        ? 'text-hc-muted underline disabled:opacity-40'
+        : 'border border-hc-border bg-hc-surface text-hc-text disabled:opacity-40'
   return (
     <motion.button
       type="button"

@@ -21,8 +21,9 @@ describe('seccionActivaBarra', () => {
     expect(seccionActivaBarra('/sin-conexion')).toBe('inicio')
   })
 
-  it('marca Categorías en /productos?cat= y Buscar en el resto del catálogo', () => {
-    expect(seccionActivaBarra('/productos', '?cat=3')).toBe('categorias')
+  it('marca Categorías en la lista y en cada categoría, y Buscar en los resultados', () => {
+    expect(seccionActivaBarra('/categorias')).toBe('categorias')
+    expect(seccionActivaBarra('/categoria/cocina')).toBe('categorias')
     expect(seccionActivaBarra('/productos', '?search=taza')).toBe('buscar')
     expect(seccionActivaBarra('/productos')).toBe('buscar')
   })

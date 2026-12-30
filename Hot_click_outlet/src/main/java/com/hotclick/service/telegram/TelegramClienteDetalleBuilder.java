@@ -30,7 +30,10 @@ class TelegramClienteDetalleBuilder {
             return;
         }
         Usuario c = usuarioRepository.findById(clienteId).orElse(null);
-        if (c == null) return;
+        if (c == null) {
+            bot.enviarMensaje(v.getChatId(), "Ese cliente no pertenece a tu negocio.");
+            return;
+        }
 
         Map<String, Object> stats = consultarStats(clienteId, empresaId);
         List<Map<String, Object>> compras = consultarCompras(clienteId, empresaId);
@@ -47,7 +50,7 @@ class TelegramClienteDetalleBuilder {
             SELECT COUNT(*) AS pedidos, COALESCE(SUM(total_pedido), 0) AS total
             FROM hot_click_pedido_tb
             WHERE fk_id_usuario_final = ? AND fk_id_empresa = ?
-              AND estado_pedido IN ('PAGADO','ENTREGADO','COMPLETADO') AND es_prueba = false
+              AND estado_pedido IN ('PAGADO','CONFIRMADO','PREPARANDO','EN_PREPARACION','ENVIADO','LISTO_RETIRO','ENTREGADO','COMPLETADO') AND es_prueba = false
             """, clienteId, empresaId);
     }
 
@@ -58,10 +61,10 @@ class TelegramClienteDetalleBuilder {
             JOIN hot_click_pedido_tb p   ON pi.fk_id_pedido = p.id_pedido
             JOIN hot_click_producto_tb pr ON pi.fk_id_producto = pr.id_producto
             WHERE p.fk_id_usuario_final = ? AND p.fk_id_empresa = ?
-              AND p.estado_pedido IN ('PAGADO','ENTREGADO','COMPLETADO') AND p.es_prueba = false
-            GROUP BY pr.nombre_producto
-            ORDER BY ultima DESC
-            LIMIT 10
+              AND p.estado_pedido IN ('PAGADO','CONFIRMADO','PREPARANDO','EN_PREPARACION','ENVIADO','LISTO_RETIRO','ENTREGADO','COMPLETADO') AND p.es_prueba = false
+            GROUP BY pr.id_producto, pr.nombre_producto
+            ORDER BY ultima DESC, pr.id_producto
+            LIMIT 11
             """, clienteId, empresaId);
     }
 
@@ -76,8 +79,10 @@ class TelegramClienteDetalleBuilder {
             sb.append("\nTodavía no tiene compras registradas.");
         } else {
             sb.append("\n*Qué te ha comprado:*\n");
-            compras.forEach(f -> sb.append("• ").append(esc((String) f.get("nombre_producto")))
-                .append(" × ").append(f.get("unidades")).append("\n"));
+            compras.stream().limit(10)
+                .forEach(f -> sb.append("• ").append(esc((String) f.get("nombre_producto")))
+                    .append(" × ").append(f.get("unidades")).append("\n"));
+            if (compras.size() > 10) sb.append("… y más productos.\n");
         }
         return sb.toString();
     }

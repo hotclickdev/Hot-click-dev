@@ -59,7 +59,6 @@ test('capturas STORE', async ({ page }) => {
   await simular(page, EMPRESA)
   await ir(page, '/tienda/casa-luna', 'perfil-movil', 390, 844)
   await ir(page, '/tienda/casa-luna', 'perfil-desktop', 1440, 900)
-  await ir(page, '/emprendimientos', 'directorio-movil', 390, 844)
   await simular(page, { ...EMPRESA, colorSecundario: '#134E4A', colorAcento: '#0F766E' })
   await ir(page, '/tienda/casa-luna', 'color-movil', 390, 844)
 })

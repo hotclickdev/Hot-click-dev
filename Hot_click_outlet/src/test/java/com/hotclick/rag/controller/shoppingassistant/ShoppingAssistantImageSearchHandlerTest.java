@@ -4,16 +4,19 @@ import com.hotclick.model.Empresa;
 import com.hotclick.rag.dto.ProductoContexto;
 import com.hotclick.rag.service.VectorSearchService;
 import com.hotclick.service.GoogleVisionService;
+import com.hotclick.service.encargofoto.EncargoFotoSugerencias;
 import com.hotclick.service.producto.ProductoCatalogQueries;
 import com.hotclick.service.shoppingassistant.AsistenteCuotaDiaria;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyCollection;
@@ -24,6 +27,7 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -31,7 +35,60 @@ import static org.mockito.Mockito.when;
 @DisplayName("B\u00fasqueda por foto - tienda y categor\u00eda de cada resultado (Figma 27:882)")
 class ShoppingAssistantImageSearchHandlerTest {
 
-    private static final byte[] PNG = { (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
+    /** PNG real de 4x4: el handler re-codifica la foto (sin EXIF/GPS) antes de mandarla al proveedor. */
+    private static final byte[] PNG = pngReal();
+
+    private static byte[] pngReal() {
+        try {
+            var out = new java.io.ByteArrayOutputStream();
+            javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(4, 4, java.awt.image.BufferedImage.TYPE_INT_RGB), "png", out);
+            return out.toByteArray();
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Interruptor de encargos: apagado salvo que la prueba lo encienda. */
+    private final EncargoFotoSugerencias encargos = mock(EncargoFotoSugerencias.class);
+
+    private static VectorSearchService.ResultadoFoto hallados(VectorSearchService.ProductoPuntuado... productos) {
+        return new VectorSearchService.ResultadoFoto(List.of(productos), List.of());
+    }
+
+    private static VectorSearchService.ProductoPuntuado puntuado(long id, String nombre, Double distancia) {
+        return new VectorSearchService.ProductoPuntuado(
+            new ProductoContexto(id, nombre, "S" + id, 5000, null, null, 3, null, "Muebles", null, null), distancia);
+    }
+
+    @Test
+    @DisplayName("La similitud es la medida: un primer lugar flojo da confianza BAJA y no «muy parecido»")
+    @SuppressWarnings("unchecked")
+    void similitudMedidaYConfianza() {
+        VectorSearchService vector = mock(VectorSearchService.class);
+        GoogleVisionService vision = mock(GoogleVisionService.class);
+        GoogleVisionService.VisionResult resultado = new GoogleVisionService.VisionResult();
+        resultado.labelsFisicos.add("Chair");
+        when(vision.analizar(anyString())).thenReturn(resultado);
+        ShoppingAssistantImageSearchHandler handler = new ShoppingAssistantImageSearchHandler(
+            mock(ShoppingAssistantTenantGuard.class), vector, vision, mock(ProductoCatalogQueries.class), cuotaLibre(), encargos);
+        MockMultipartFile foto = new MockMultipartFile("image", "f.png", "image/png", PNG);
+
+        when(vector.buscarParaFoto(nullable(Long.class), anyString(), anyInt(), anyBoolean()))
+            .thenReturn(hallados(puntuado(1, "Silla", 0.33), puntuado(2, "Banco", null)));
+        Map<String, Object> baja = handler.searchByImage(foto, "hotclick", null).getBody();
+        assertThat(baja).containsEntry("confianza", "BAJA").doesNotContainKey("encargos");
+        List<Map<String, Object>> productos = (List<Map<String, Object>>) baja.get("productos");
+        assertThat(productos.get(0)).containsEntry("similarity", 67);
+        assertThat(productos.get(1)).containsEntry("similarity", null);
+
+        when(vector.buscarParaFoto(nullable(Long.class), anyString(), anyInt(), anyBoolean()))
+            .thenReturn(hallados(puntuado(1, "Silla", 0.10)));
+        assertThat(handler.searchByImage(foto, "hotclick", null).getBody()).containsEntry("confianza", "ALTA");
+
+        when(encargos.habilitadas()).thenReturn(true);
+        when(encargos.para(anyString(), any())).thenReturn(Map.of("negocios", List.of()));
+        assertThat(handler.searchByImage(foto, "hotclick", null).getBody()).containsKey("encargos");
+    }
 
     @Test
     @DisplayName("Cada producto trae la categor\u00eda del cat\u00e1logo y la tienda solo si es visible")
@@ -45,18 +102,36 @@ class ShoppingAssistantImageSearchHandlerTest {
         GoogleVisionService.VisionResult resultado = new GoogleVisionService.VisionResult();
         resultado.labelsFisicos.add("Chair");
         when(vision.analizar(anyString())).thenReturn(resultado);
-        when(vector.buscarSimilares(nullable(Long.class), anyString(), anyInt(), anyBoolean())).thenReturn(List.of(
-            new ProductoContexto(10L, "Silla", "S1", 5000, null, null, 3, null, "Muebles", null, null),
-            new ProductoContexto(11L, "Banco", "B1", 4000, null, null, 2, null, "Muebles", null, null)));
+        when(vector.buscarParaFoto(nullable(Long.class), anyString(), anyInt(), anyBoolean()))
+            .thenReturn(hallados(puntuado(10, "Silla", 0.1), puntuado(11, "Banco", 0.2)));
         when(queries.tiendasVisibles(anyCollection())).thenReturn(Map.of(10L, "Casa Luna"));
 
-        ShoppingAssistantImageSearchHandler handler = new ShoppingAssistantImageSearchHandler(guard, vector, vision, queries, cuotaLibre());
+        ShoppingAssistantImageSearchHandler handler = new ShoppingAssistantImageSearchHandler(guard, vector, vision, queries, cuotaLibre(), encargos);
         Map<String, Object> body = handler.searchByImage(new MockMultipartFile("image", "f.png", "image/png", PNG), "hotclick", null).getBody();
 
         List<Map<String, Object>> productos = (List<Map<String, Object>>) body.get("productos");
         assertThat(productos.get(0)).containsEntry("empresaNombre", "Casa Luna").containsEntry("categoria", "Muebles");
         assertThat(productos.get(1)).containsEntry("empresaNombre", null).containsEntry("categoria", "Muebles");
         verify(guard, never()).requireEmpresaActivaForImageSearch(anyString());
+    }
+
+    @Test
+    @DisplayName("Informa si el an\u00e1lisis de im\u00e1genes est\u00e1 disponible (hay clave de Vision)")
+    void informaDisponibilidadDelAnalisis() throws Exception {
+        for (boolean configurada : new boolean[] { true, false }) {
+            ShoppingAssistantTenantGuard guard = mock(ShoppingAssistantTenantGuard.class);
+            VectorSearchService vector = mock(VectorSearchService.class);
+            GoogleVisionService vision = mock(GoogleVisionService.class);
+            ProductoCatalogQueries queries = mock(ProductoCatalogQueries.class);
+            when(vision.estaConfigurada()).thenReturn(configurada);
+            when(vision.analizar(anyString())).thenReturn(new GoogleVisionService.VisionResult());
+            when(queries.tiendasVisibles(anyCollection())).thenReturn(Map.of());
+
+            ShoppingAssistantImageSearchHandler handler = new ShoppingAssistantImageSearchHandler(guard, vector, vision, queries, cuotaLibre(), encargos);
+            Map<String, Object> body = handler.searchByImage(new MockMultipartFile("image", "f.png", "image/png", PNG), "hotclick", null).getBody();
+
+            assertThat(body).containsEntry("analisisDisponible", configurada).containsEntry("encontrado", false);
+        }
     }
 
     @Test
@@ -70,13 +145,13 @@ class ShoppingAssistantImageSearchHandlerTest {
         GoogleVisionService.VisionResult resultado = new GoogleVisionService.VisionResult();
         resultado.etiquetas.add("Sillón verde");
         when(vision.analizar(anyString())).thenReturn(resultado);
-        when(vector.buscarSimilares(nullable(Long.class), anyString(), anyInt(), anyBoolean())).thenReturn(List.of());
+        when(vector.buscarParaFoto(nullable(Long.class), anyString(), anyInt(), anyBoolean())).thenReturn(hallados());
         when(queries.tiendasVisibles(anyCollection())).thenReturn(Map.of());
 
-        ShoppingAssistantImageSearchHandler handler = new ShoppingAssistantImageSearchHandler(guard, vector, vision, queries, cuotaLibre());
+        ShoppingAssistantImageSearchHandler handler = new ShoppingAssistantImageSearchHandler(guard, vector, vision, queries, cuotaLibre(), encargos);
         handler.searchByImage(new MockMultipartFile("image", "f.png", "image/png", PNG), "hotclick", null);
 
-        verify(vector).buscarSimilares(isNull(), eq("Sillón verde"), eq(5), eq(true));
+        verify(vector).buscarParaFoto(isNull(), eq("Sillón verde"), eq(5), eq(true));
         verify(guard, never()).requireEmpresaActivaForImageSearch(anyString());
     }
 
@@ -94,13 +169,122 @@ class ShoppingAssistantImageSearchHandlerTest {
         GoogleVisionService.VisionResult resultado = new GoogleVisionService.VisionResult();
         resultado.labelsFisicos.add("Chair");
         when(vision.analizar(anyString())).thenReturn(resultado);
-        when(vector.buscarSimilares(eq(7L), anyString(), anyInt(), eq(false))).thenReturn(List.of());
+        when(vector.buscarParaFoto(eq(7L), anyString(), anyInt(), eq(false))).thenReturn(hallados());
         when(queries.tiendasVisibles(anyCollection())).thenReturn(Map.of());
 
-        ShoppingAssistantImageSearchHandler handler = new ShoppingAssistantImageSearchHandler(guard, vector, vision, queries, cuotaLibre());
+        ShoppingAssistantImageSearchHandler handler = new ShoppingAssistantImageSearchHandler(guard, vector, vision, queries, cuotaLibre(), encargos);
         handler.searchByImage(new MockMultipartFile("image", "f.png", "image/png", PNG), "casa-luna", null);
 
-        verify(vector).buscarSimilares(eq(7L), eq("Chair"), eq(5), eq(false));
+        verify(vector).buscarParaFoto(eq(7L), eq("Chair"), eq(5), eq(false));
+    }
+
+    private org.springframework.http.ResponseEntity<Map<String, Object>> buscarCon(
+            GoogleVisionService.VisionResult resultado, VectorSearchService vector) {
+        GoogleVisionService vision = mock(GoogleVisionService.class);
+        when(vision.estaConfigurada()).thenReturn(true);
+        when(vision.analizar(anyString())).thenReturn(resultado);
+        return new ShoppingAssistantImageSearchHandler(mock(ShoppingAssistantTenantGuard.class), vector, vision,
+            mock(ProductoCatalogQueries.class), cuotaLibre(), encargos)
+            .searchByImage(new MockMultipartFile("image", "f.png", "image/png", PNG), "hotclick", null);
+    }
+
+    @Test
+    @DisplayName("F4: si el proveedor falla responde 503 claro y no busca; sin coincidencias sigue en 200")
+    void falloDelProveedorNoEsSinCoincidencias() {
+        VectorSearchService vector = mock(VectorSearchService.class);
+        GoogleVisionService.VisionResult fallido = new GoogleVisionService.VisionResult();
+        fallido.fallo = true;
+
+        var resp = buscarCon(fallido, vector);
+
+        assertThat(resp.getStatusCode().value()).isEqualTo(503);
+        assertThat(resp.getBody()).containsEntry("analisisFallo", true)
+            .containsEntry("message", "No pudimos analizar la foto, probá de nuevo");
+        verifyNoInteractions(vector);
+
+        var vacio = buscarCon(new GoogleVisionService.VisionResult(), vector);
+        assertThat(vacio.getStatusCode().value()).isEqualTo(200);
+        assertThat(vacio.getBody()).containsEntry("encontrado", false).doesNotContainKey("analisisFallo");
+    }
+
+    @Test
+    @DisplayName("F4: un error parcial con etiquetas útiles igual busca")
+    void errorParcialConEtiquetasBusca() {
+        VectorSearchService vector = mock(VectorSearchService.class);
+        GoogleVisionService.VisionResult parcial = new GoogleVisionService.VisionResult();
+        parcial.fallo = true;
+        parcial.labelsFisicos.add("Chair");
+        when(vector.buscarParaFoto(isNull(), anyString(), anyInt(), anyBoolean())).thenReturn(hallados());
+
+        assertThat(buscarCon(parcial, vector).getStatusCode().value()).isEqualTo(200);
+        verify(vector).buscarParaFoto(isNull(), eq("Chair"), eq(5), eq(true));
+    }
+
+    @Test
+    @DisplayName("F7: la coincidencia completa de nombre sube a «muy parecido» y a confianza ALTA aunque no se haya medido")
+    @SuppressWarnings("unchecked")
+    void coincidenciaDeNombreSubeLaSimilitud() {
+        VectorSearchService vector = mock(VectorSearchService.class);
+        GoogleVisionService.VisionResult resultado = new GoogleVisionService.VisionResult();
+        resultado.etiquetas.add("Sillón verde");
+        when(vector.buscarParaFoto(isNull(), anyString(), anyInt(), anyBoolean()))
+            .thenReturn(hallados(puntuado(1, "Mesa", 0.33), puntuado(2, "Sillón de sala verde", null)));
+
+        Map<String, Object> body = buscarCon(resultado, vector).getBody();
+
+        assertThat(body).containsEntry("confianza", "ALTA");
+        List<Map<String, Object>> productos = (List<Map<String, Object>>) body.get("productos");
+        assertThat(productos.get(0)).containsEntry("similarity", 67);
+        assertThat(productos.get(1)).containsEntry("similarity", SimilitudFoto.ALTA);
+    }
+
+    @Test
+    @DisplayName("El análisis que falla devuelve el cupo del día; el que sale bien o encuentra poco lo gasta")
+    void analisisFallidoDevuelveElCupo() {
+        MockMultipartFile foto = new MockMultipartFile("image", "f.png", "image/png", PNG);
+        VectorSearchService vector = mock(VectorSearchService.class);
+        when(vector.buscarParaFoto(isNull(), anyString(), anyInt(), anyBoolean())).thenReturn(hallados());
+        GoogleVisionService.VisionResult fallido = new GoogleVisionService.VisionResult();
+        fallido.fallo = true;
+        GoogleVisionService.VisionResult parcial = new GoogleVisionService.VisionResult();
+        parcial.fallo = true;
+        parcial.labelsFisicos.add("Chair");
+
+        GoogleVisionService vision = mock(GoogleVisionService.class);
+        when(vision.estaConfigurada()).thenReturn(true);
+        AsistenteCuotaDiaria cuota = cuotaLibre();
+        ShoppingAssistantImageSearchHandler handler = new ShoppingAssistantImageSearchHandler(
+            mock(ShoppingAssistantTenantGuard.class), vector, vision, mock(ProductoCatalogQueries.class), cuota, encargos);
+
+        when(vision.analizar(anyString())).thenReturn(parcial, new GoogleVisionService.VisionResult());
+        handler.searchByImage(foto, "hotclick", null);
+        handler.searchByImage(foto, "hotclick", null);
+        verify(cuota, never()).devolver(any());
+
+        when(vision.analizar(anyString())).thenReturn(fallido).thenThrow(new IllegalStateException("caído"));
+        handler.searchByImage(foto, "hotclick", null);
+        verify(cuota, times(1)).devolver(AsistenteCuotaDiaria.Reserva.OK);
+        assertThatThrownBy(() -> handler.searchByImage(foto, "hotclick", null)).isInstanceOf(ResponseStatusException.class);
+        verify(cuota, times(2)).devolver(AsistenteCuotaDiaria.Reserva.OK);
+    }
+
+    @Test
+    @DisplayName("Buscar por foto: la foto sale a Vision sin EXIF/GPS")
+    void laFotoSaleSinExifNiGps() throws Exception {
+        GoogleVisionService vision = mock(GoogleVisionService.class);
+        GoogleVisionService.VisionResult resultado = new GoogleVisionService.VisionResult();
+        resultado.labelsFisicos.add("Chair");
+        when(vision.analizar(anyString())).thenReturn(resultado);
+        VectorSearchService vector = mock(VectorSearchService.class);
+        when(vector.buscarParaFoto(nullable(Long.class), anyString(), anyInt(), anyBoolean()))
+            .thenReturn(hallados(puntuado(1, "Silla", 0.1)));
+        byte[] jpeg = com.hotclick.service.moderacion.JpegConExifParaPruebas.jpeg(1200, 900);
+        new ShoppingAssistantImageSearchHandler(mock(ShoppingAssistantTenantGuard.class), vector, vision,
+            mock(ProductoCatalogQueries.class), cuotaLibre(), encargos)
+            .searchByImage(new MockMultipartFile("image", "f.jpg", "image/jpeg", jpeg), "hotclick", null);
+        org.mockito.ArgumentCaptor<String> b64 = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(vision).analizar(b64.capture());
+        assertThat(com.hotclick.service.moderacion.JpegConExifParaPruebas.limpioDeExifYGps(b64.getValue())).isTrue();
     }
 
     private static AsistenteCuotaDiaria cuotaLibre() {
@@ -120,7 +304,7 @@ class ShoppingAssistantImageSearchHandlerTest {
         when(cuota.reservar(any(), anyBoolean(), any())).thenReturn(new AsistenteCuotaDiaria.Reserva(
             false, AsistenteCuotaDiaria.Motivo.CLIENTE, "Llegaste al límite", acciones));
         ShoppingAssistantImageSearchHandler handler = new ShoppingAssistantImageSearchHandler(
-            guard, vector, vision, mock(ProductoCatalogQueries.class), cuota);
+            guard, vector, vision, mock(ProductoCatalogQueries.class), cuota, encargos);
 
         var resp = handler.searchByImage(new MockMultipartFile("image", "f.png", "image/png", PNG), "hotclick", null);
 

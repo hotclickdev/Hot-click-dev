@@ -1,0 +1,1 @@
+var e=[`negocio`,`apariencia`,`perfil`];function t(t){return e.filter(e=>e===`negocio`?t.negocio:e===`apariencia`?t.apariencia:!t.negocio)}function n(e,t){let n=e===`perfil`&&t.includes(`negocio`)?`negocio`:e;return t.find(e=>e===n)??t[0]??`perfil`}function r(e,t){return`${e.replace(/\/+$/,``)}/apariencia?tab=${t}`}export{t as n,r,n as t};

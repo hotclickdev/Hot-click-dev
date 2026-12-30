@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { motion } from 'framer-motion'
+import { useTranslation } from 'react-i18next'
 import TarjetaOpcion from './motion/TarjetaOpcion'
 import { EASE_PREMIUM } from './motion/formularioMotionTokens'
 
@@ -27,10 +28,11 @@ type Props = Readonly<{
  * Primer paso al agregar: catálogo vs personalizado.
  */
 export default function ElegirTipoProductoMenu({ baseNuevo, cabecera, sufijo = '' }: Props) {
+  const { t } = useTranslation()
   return (
     <div className="flex flex-col gap-4">
       {cabecera}
-      <p className="text-sm text-hc-muted">Elegí una opción para continuar.</p>
+      <p className="text-sm text-hc-muted">{t('admin.vendedor.producto.elegirOpcion')}</p>
       <motion.div
         className="flex flex-col gap-3"
         initial="hidden"

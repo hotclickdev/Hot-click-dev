@@ -8,5 +8,5 @@ import java.util.Optional;
 public interface PublicacionFacebookRepository extends JpaRepository<PublicacionFacebook, Long> {
     List<PublicacionFacebook> findAllByOrderByFechaCreacionDesc();
     List<PublicacionFacebook> findByEstadoPublicacionOrderByFechaCreacionDesc(String estado);
-    Optional<PublicacionFacebook> findFirstByProductoIdOrderByFechaCreacionDesc(Long productoId);
+    Optional<PublicacionFacebook> findFirstByProducto_IdOrderByFechaCreacionDesc(Long productoId);
 }

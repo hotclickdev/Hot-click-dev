@@ -97,7 +97,8 @@ async function abrirCajaConMouse(page: Page) {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/admin/pos', { waitUntil: 'domcontentloaded' })
   await expect(page.getByRole('heading', { name: 'Caja (POS)' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Cerrar turno' })).toHaveCount(0)
+  // El cierre de turno vive en la caja: botón en la cabecera, sin pantalla aparte de «Cuadre».
+  await expect(page.getByRole('button', { name: 'Cerrar turno' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Cuadre' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Accesorios' }).click()
   await page.getByRole('button', { name: /Mouse/ }).click()
@@ -271,12 +272,11 @@ test('StepQR no monta react-qr-code (CJS + React 19 → error #130)', () => {
   expect(imagen).toContain('toDataURL')
 })
 
-test('historial y caja auxiliar incluyen ThemeToggle como el POS principal', () => {
+test('el historial incluye ThemeToggle como el POS principal', () => {
   const raiz = dirname(fileURLToPath(import.meta.url))
   const header = readFileSync(join(raiz, '../src/pages/admin/pos/POSHeader.tsx'), 'utf8')
   const historial = readFileSync(join(raiz, '../src/pages/admin/pos/AdminPOSHistorial.tsx'), 'utf8')
-  const caja = readFileSync(join(raiz, '../src/pages/admin/pos/AdminPOSCaja.tsx'), 'utf8')
-  for (const src of [header, historial, caja]) {
+  for (const src of [header, historial]) {
     expect(src).toContain("from '@/components/ui/ThemeToggle'")
     expect(src).toContain('<ThemeToggle')
   }

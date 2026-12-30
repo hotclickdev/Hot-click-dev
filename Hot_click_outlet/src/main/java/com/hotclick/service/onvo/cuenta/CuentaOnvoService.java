@@ -14,12 +14,15 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.client.HttpClientErrorException;
 
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -144,7 +147,7 @@ public class CuentaOnvoService {
             intentarCrearSeguro(c.getEmpresaId());
         }
         if (!habilitado) return;
-        for (EmpresaCuentaOnvo c : repo.findByEstadoInOrderByActualizadoEnAsc(ESTADOS_POR_CONSULTAR, PageRequest.of(0, lote))) {
+        for (EmpresaCuentaOnvo c : repo.findByEstadoInAndOnvoAccountIdIsNotNullOrderByActualizadoEnAsc(ESTADOS_POR_CONSULTAR, PageRequest.of(0, lote))) {
             try {
                 consultar(c.getId());
             } catch (RuntimeException e) {
@@ -163,6 +166,8 @@ public class CuentaOnvoService {
                 c.setOnvoStatus(st.status());
                 c.setEstado(mapear(st.status()));
                 c.setUltimoError(null);
+            } catch (HttpClientErrorException.NotFound e) {
+                cuentaInexistente(c);
             } catch (RuntimeException e) {
                 // Sin confirmación de ONVO nunca se sube a ACTIVA; una ACTIVA que no se pudo consultar se mantiene.
                 c.setUltimoError("Error consultando estado: " + e.getClass().getSimpleName());
@@ -185,11 +190,34 @@ public class CuentaOnvoService {
             c.setOnboardingUrl(null);
             c.setOnboardingExpiraEn(null);
             c.setEstado(EmpresaCuentaOnvo.EN_APROBACION);
+        } catch (HttpClientErrorException.NotFound e) {
+            cuentaInexistente(c);
         } catch (RuntimeException e) {
             // No se puede regenerar: se descarta el enlace vencido para no mostrarlo; se reintenta el próximo ciclo.
             c.setOnboardingUrl(null);
             c.setUltimoError("Enlace de onboarding vencido, no se pudo regenerar: " + e.getClass().getSimpleName());
         }
+    }
+
+    /**
+     * S-058: ONVO ya no conoce el id (404, p. ej. cuentas de prueba borradas). Una cuenta ACTIVA nunca se toca
+     * (solo queda el aviso en ultimo_error: un 404 suelto no debe apagar cobros). El resto queda INACTIVA, sin id
+     * ni enlace y con el motivo: el poller ya no la consulta (sin loops) y, cuando el propietario pida su
+     * enlace en «Métodos de cobro», {@code intentarCrear} crea una cuenta nueva una sola vez.
+     */
+    private void cuentaInexistente(EmpresaCuentaOnvo c) {
+        if (EmpresaCuentaOnvo.ACTIVA.equals(c.getEstado())) {
+            c.setUltimoError("ONVO respondió 404 al consultar una cuenta ACTIVA; no se modificó, revisar a mano");
+            log.warn("[onvo-cuentas] 404 en cuenta ACTIVA empresa={}: sin cambios", c.getEmpresaId());
+            return;
+        }
+        c.setOnvoAccountId(null);
+        c.setOnvoStatus("not_found");
+        c.setEstado(EmpresaCuentaOnvo.INACTIVA);
+        c.setOnboardingUrl(null);
+        c.setOnboardingExpiraEn(null);
+        c.setUltimoError("La cuenta ya no existe en ONVO (404): INACTIVA; se crea una nueva cuando el propietario pida su enlace");
+        log.warn("[onvo-cuentas] Cuenta inexistente en ONVO empresa={}: marcada INACTIVA", c.getEmpresaId());
     }
 
     boolean onboardingVencido(EmpresaCuentaOnvo c) {
@@ -237,6 +265,58 @@ public class CuentaOnvoService {
             ? e.getNombreComercial() : e.getNombreEmpresa();
         n = n == null || n.isBlank() ? "Negocio HotClick" : n.trim();
         return n.length() > MAX_BUSINESS_NAME ? n.substring(0, MAX_BUSINESS_NAME).trim() : n;
+    }
+
+    /**
+     * Estado de la cuenta ONVO para el propietario (pantalla «Métodos de cobro»). Con {@code pedirEnlace}
+     * deja la cuenta creada y un enlace de registro vigente (lo regenera si venció). Nunca da por activa
+     * una cuenta: el estado sale de lo que ONVO confirmó.
+     */
+    public Map<String, Object> estadoParaPropietario(Long empresaId, boolean pedirEnlace) {
+        // tenant-global-ok: la empresa sale del token en el controlador; sin empresa solo se informa SIN_CUENTA
+        EmpresaCuentaOnvo c = empresaId == null ? null : repo.findByEmpresaId(empresaId).orElse(null);
+        if (pedirEnlace && empresaId != null) {
+            if (c == null) {
+                try {
+                    EmpresaCuentaOnvo nueva = new EmpresaCuentaOnvo();
+                    nueva.setEmpresaId(empresaId);
+                    repo.save(nueva);
+                } catch (RuntimeException e) {
+                    log.warn("[onvo-cuentas] No se pudo dejar pendiente la cuenta de empresa={}: {}", empresaId, e.getClass().getSimpleName());
+                }
+            }
+            intentarCrearSeguro(empresaId);
+            c = repo.findByEmpresaId(empresaId).orElse(null);
+            if (c != null && EmpresaCuentaOnvo.PENDIENTE_ONBOARDING.equals(c.getEstado()) && onboardingVencido(c)) {
+                try {
+                    consultar(c.getId());
+                } catch (RuntimeException e) {
+                    log.warn("[onvo-cuentas] No se pudo renovar el enlace empresa={}: {}", empresaId, e.getClass().getSimpleName());
+                }
+                c = repo.findByEmpresaId(empresaId).orElse(null);
+            }
+        }
+        if (!pedirEnlace && refrescarAlAbrir(c)) {
+            try {
+                consultar(c.getId());
+            } catch (RuntimeException e) {
+                log.warn("[onvo-cuentas] No se pudo refrescar el estado empresa={}: {}", empresaId, e.getClass().getSimpleName());
+            }
+            c = repo.findByEmpresaId(empresaId).orElse(c);
+        }
+        Map<String, Object> r = new LinkedHashMap<>();
+        r.put("estado", c == null ? "SIN_CUENTA" : c.getEstado());
+        boolean enlaceVigente = c != null && EmpresaCuentaOnvo.PENDIENTE_ONBOARDING.equals(c.getEstado()) && !onboardingVencido(c);
+        r.put("enlace", enlaceVigente ? c.getOnboardingUrl() : null);
+        return r;
+    }
+
+    /** ONVO no manda webhook: al abrir la pantalla se consulta si el registro sigue en curso (máx. una vez cada 15 s). */
+    private boolean refrescarAlAbrir(EmpresaCuentaOnvo c) {
+        if (!habilitado || c == null || c.getOnvoAccountId() == null) return false;
+        boolean enCurso = EmpresaCuentaOnvo.PENDIENTE_ONBOARDING.equals(c.getEstado())
+            || EmpresaCuentaOnvo.EN_APROBACION.equals(c.getEstado());
+        return enCurso && (c.getUltimaConsultaEn() == null || c.getUltimaConsultaEn().isBefore(ahora().minusSeconds(15)));
     }
 
     private LocalDateTime ahora() { return LocalDateTime.now(clock); }

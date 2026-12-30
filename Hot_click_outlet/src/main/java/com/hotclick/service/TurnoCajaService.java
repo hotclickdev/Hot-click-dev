@@ -9,6 +9,7 @@ import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.TurnoCajaRepository;
 import com.hotclick.repository.UsuarioRepository;
 import com.hotclick.security.CompanyScope;
+import com.hotclick.service.tenant.TenantLimitChecker;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +26,7 @@ public class TurnoCajaService {
     @Autowired private UsuarioRepository   usuarioRepository;
     @Autowired private EmpresaRepository   empresaRepository;
     @Autowired private CompanyScope        companyScope;
+    @Autowired private TenantLimitChecker  limitChecker;
     @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager entityManager;
 
     /**
@@ -45,15 +47,23 @@ public class TurnoCajaService {
 
     @Transactional
     public TurnoCaja abrirTurno(Long usuarioId, Long empresaId, Integer montoInicial) {
-        Optional<TurnoCaja> turnoExistente = turnoCajaRepository.findByUsuario_IdAndEstado(usuarioId, "ABIERTO");
+        // F2-03: defensa en el servicio (no solo en el controlador): fondo entre 0 y el tope.
+        montoInicial = com.hotclick.service.pos.PosEntradas.montoInicial(montoInicial);
+        // Orden de bloqueo: primero la fila del negocio y DESPUÉS la comprobación del turno del usuario, para que
+        // dos aperturas simultáneas del mismo usuario se serialicen y la segunda vea el turno de la primera.
+        Empresa empresa = empresaRepository.findByIdForUpdate(empresaId)
+            .orElseThrow(() -> new RecursoNoEncontradoException("Empresa", empresaId));
+        Optional<TurnoCaja> turnoExistente = buscarTurnoAbierto(usuarioId, empresaId);
         if (turnoExistente.isPresent()) {
-            throw new IllegalStateException("Ya tienes un turno abierto. Cerralo antes de abrir uno nuevo.");
+            // Idempotente: si ya tiene turno abierto se devuelve ese mismo (no se crea otro ni se cuenta contra el tope).
+            return turnoExistente.get();
         }
 
         Usuario usuario = usuarioRepository.findById(usuarioId)
             .orElseThrow(() -> new RecursoNoEncontradoException("Usuario", usuarioId));
-        Empresa empresa = empresaRepository.findById(empresaId)
-            .orElseThrow(() -> new RecursoNoEncontradoException("Empresa", empresaId));
+        // H-36: una «caja» del plan es un turno ABIERTO a la vez en el negocio (1 / 2 / sin tope según max_cajas).
+        long cajasAbiertas = turnoCajaRepository.countByEmpresa_IdAndEstado(empresaId, "ABIERTO");
+        limitChecker.verificarLimite(empresaId, "cajas", cajasAbiertas);
 
         TurnoCaja turno = new TurnoCaja();
         turno.setUsuario(usuario);
@@ -67,17 +77,16 @@ public class TurnoCajaService {
     @Transactional
     public TurnoCaja cerrarTurno(Long turnoId, Integer montoDeclarado, String notas) {
         // A3: FOR UPDATE — una anulación en curso termina (o espera) antes de que se calcule el cierre.
+        montoDeclarado = com.hotclick.service.pos.PosEntradas.montoDeclarado(montoDeclarado);
         TurnoCaja turno = bloquearTurno(turnoId);
         assertPuedeOperarTurno(turno);
         if (!"ABIERTO".equals(turno.getEstado())) {
             throw new IllegalStateException("El turno ya está cerrado");
         }
 
-        int montoCalculado = turno.getMontoInicial()
-            + turno.getTotalEfectivo()
-            + turno.getTotalSinpe()
-            + turno.getTotalTarjeta()
-            + turno.getTotalTransferencia();
+        // F2-11: el cuadre es de lo que hay físicamente en la caja: fondo inicial + efectivo. SINPE, tarjeta y
+        // transferencia no pasan por la gaveta; quedan guardados aparte (totalSinpe, totalTarjeta, totalTransferencia).
+        int montoCalculado = turno.getMontoInicial() + turno.getTotalEfectivo();
 
         turno.setMontoDeclarado(montoDeclarado != null ? montoDeclarado : 0);
         turno.setMontoCalculado(montoCalculado);
@@ -90,7 +99,21 @@ public class TurnoCajaService {
 
     @Transactional(readOnly = true)
     public Optional<TurnoCaja> getTurnoActivo(Long usuarioId) {
-        return turnoCajaRepository.findByUsuario_IdAndEstado(usuarioId, "ABIERTO");
+        return buscarTurnoAbierto(usuarioId, companyScope.getCurrentEmpresaIdOrOwn());
+    }
+
+    /** Turno ABIERTO del usuario en un negocio concreto (nunca el de otra empresa). */
+    @Transactional(readOnly = true)
+    public Optional<TurnoCaja> getTurnoActivo(Long usuarioId, Long empresaId) {
+        return buscarTurnoAbierto(usuarioId, empresaId);
+    }
+
+    /**
+     * El mismo usuario puede tener turnos abiertos en varios negocios (p. ej. un ADMIN que entra en soporte):
+     * siempre se busca el del negocio del contexto, nunca el de otro.
+     */
+    private Optional<TurnoCaja> buscarTurnoAbierto(Long usuarioId, Long empresaId) {
+        return turnoCajaRepository.findByUsuario_IdAndEmpresa_IdAndEstado(usuarioId, empresaId, "ABIERTO");
     }
 
     /**

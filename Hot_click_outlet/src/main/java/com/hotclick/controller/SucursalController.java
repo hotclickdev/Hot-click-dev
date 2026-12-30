@@ -44,7 +44,7 @@ public class SucursalController {
         } catch (Exception e) {
             log.error("[sucursales] {}", e.getMessage(), e);
             return ResponseEntity.internalServerError()
-                .body(ResponseDTO.error("Error al obtener sucursales: " + e.getMessage()));
+                .body(ResponseDTO.error("Error al obtener sucursales: " + com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
     }
 
@@ -68,7 +68,7 @@ public class SucursalController {
             return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
         } catch (Exception e) {
             log.error("[sucursales POST] {}", e.getMessage(), e);
-            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
+            return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
     }
 
@@ -83,7 +83,7 @@ public class SucursalController {
             return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
         } catch (Exception e) {
             log.error("[sucursales PUT {}] {}", id, e.getMessage(), e);
-            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
+            return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
     }
 
@@ -94,7 +94,7 @@ public class SucursalController {
             return ResponseEntity.ok(ResponseDTO.success("Sucursal desactivada", desactivada));
         } catch (Exception e) {
             log.error("[sucursales DELETE {}] {}", id, e.getMessage(), e);
-            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
+            return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
     }
 }

@@ -8,7 +8,9 @@ import ThemeToggle from '@/components/ui/ThemeToggle'
 import type { Id } from '@/types/api'
 import type { PosVenta } from './posHelpers'
 import PosReporteModal from './PosReporteModal'
+import { filasHistorialPos } from './historialPos'
 import { formatMiles } from '@/utils/format'
+import { exportCSV } from '@/utils/importExport'
 
 const fmt = (n: number | null | undefined) => formatMiles(n ?? 0)
 
@@ -45,7 +47,7 @@ export default function AdminPOSHistorial() {
 
   useEffect(() => {
     posService.historial()
-      .then((res: unknown) => setVentas((res as PosVenta | { data?: PosVenta[] } | null | undefined)?.data as PosVenta[] ?? []))
+      .then((res: unknown) => setVentas(filasHistorialPos<PosVenta>(res)))
       .catch(() => setVentas([]))
       .finally(() => setLoading(false))
   }, [])
@@ -56,30 +58,24 @@ export default function AdminPOSHistorial() {
   const numTx         = ventasFiltradas.length
   const ticketPromedio = numTx > 0 ? Math.round(totalVendido / numTx) : 0
 
-  const exportCSV = () => {
-    const rows = [
-      [
-        t('pos.historial.csvTicket'),
-        t('pos.historial.csvFecha'),
-        t('pos.historial.csvCliente'),
-        t('pos.historial.csvItems'),
-        t('pos.historial.csvMetodo'),
-        t('pos.historial.csvTotal'),
-      ],
-      ...ventasFiltradas.map(v => [
-        v.numeroPedido,
-        fmtDate(v.fechaPedido),
-        v.usuarioFinal?.nombre ?? t('pos.historial.mostrador'),
-        (v.items ?? []).length,
-        v.metodoPago,
-        v.totalPedido,
-      ])
+  const exportarCSV = () => {
+    const cols = [
+      t('pos.historial.csvTicket'),
+      t('pos.historial.csvFecha'),
+      t('pos.historial.csvCliente'),
+      t('pos.historial.csvItems'),
+      t('pos.historial.csvMetodo'),
+      t('pos.historial.csvTotal'),
     ]
-    const csv = rows.map(r => r.join(',')).join('\n')
-    const a = document.createElement('a')
-    a.href = `data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`
-    a.download = `ventas-pos-${filtro}.csv`
-    a.click()
+    const rows = ventasFiltradas.map(v => ({
+      [cols[0]]: v.numeroPedido,
+      [cols[1]]: fmtDate(v.fechaPedido),
+      [cols[2]]: v.usuarioFinal?.nombre ?? t('pos.historial.mostrador'),
+      [cols[3]]: (v.items ?? []).length,
+      [cols[4]]: v.metodoPago,
+      [cols[5]]: v.totalPedido,
+    }))
+    exportCSV(rows, `ventas-pos-${filtro}`, cols)
   }
 
   return (
@@ -92,11 +88,12 @@ export default function AdminPOSHistorial() {
           </Link>
           <h1 className="text-xl font-bold mt-1" style={{ color: 'var(--hc-text)' }}>{t('pos.historial.title')}</h1>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <ThemeToggle className="min-h-11 min-w-11 flex shrink-0 items-center justify-center" />
           <div className="flex rounded-xl overflow-hidden border" style={{ borderColor: 'var(--hc-border)' }}>
             {FILTROS.map(f => (
               <button type="button" key={f.key} onClick={() => setFiltro(f.key)}
+                aria-pressed={filtro === f.key}
                 className="px-3 py-1.5 text-xs font-medium transition-all"
                 style={{
                   backgroundColor: filtro === f.key ? 'var(--hc-accent)' : 'var(--hc-surface)',
@@ -106,7 +103,7 @@ export default function AdminPOSHistorial() {
               </button>
             ))}
           </div>
-          <button type="button" onClick={exportCSV}
+          <button type="button" onClick={exportarCSV}
             className="px-3 py-1.5 rounded-xl text-xs font-medium transition-opacity hover:opacity-70"
             style={{ backgroundColor: 'var(--hc-surface-2)', color: 'var(--hc-muted)' }}>
             {t('pos.historial.csv')}
@@ -134,7 +131,7 @@ export default function AdminPOSHistorial() {
         {[
           { label: t('pos.historial.totalVendido'),   value: `₡${fmt(totalVendido)}`,   color: 'var(--hc-accent)' },
           { label: t('pos.historial.transacciones'),   value: numTx,                      color: 'var(--hc-text)' },
-          { label: t('pos.historial.ticketPromedio'), value: `₡${fmt(ticketPromedio)}`,  color: '#34d399' },
+          { label: t('pos.historial.ticketPromedio'), value: `₡${fmt(ticketPromedio)}`,  color: 'var(--hc-success-text)' },
         ].map(k => (
           <div key={k.label} className="rounded-xl p-4"
             style={{ backgroundColor: 'var(--hc-surface)', border: '1px solid var(--hc-border)' }}>
@@ -219,8 +216,8 @@ export default function AdminPOSHistorial() {
                           ))}
                           {(v.descuentoTotal ?? 0) > 0 && (
                             <div className="flex justify-between text-xs">
-                              <span style={{ color: '#f87171' }}>{t('pos.historial.descuento')}</span>
-                              <span style={{ color: '#f87171' }}>-₡{fmt(v.descuentoTotal)}</span>
+                              <span style={{ color: 'var(--hc-primary-text)' }}>{t('pos.historial.descuento')}</span>
+                              <span style={{ color: 'var(--hc-primary-text)' }}>-₡{fmt(v.descuentoTotal)}</span>
                             </div>
                           )}
                           <div className="flex justify-between text-xs font-bold pt-1 border-t"

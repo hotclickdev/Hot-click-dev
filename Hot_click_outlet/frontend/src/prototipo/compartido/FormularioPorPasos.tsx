@@ -58,6 +58,7 @@ export default function FormularioPorPasos({
   const [successFlash, setSuccessFlash] = useState(false)
   const [saliendo, setSaliendo] = useState(false)
   const errorRef = useRef<HTMLParagraphElement | null>(null)
+  const pasoRef = useRef<HTMLDivElement | null>(null)
   const reduced = useReducedMotion() ?? false
 
   const total = pasos.length
@@ -75,16 +76,29 @@ export default function FormularioPorPasos({
     llegadaPasoRef.current = Date.now()
   }, [indice])
 
-  async function continuar() {
+  /** Tras el error: repite la sacudida sin volver a montar el paso (no borra lo escrito)
+   * y lleva el foco al primer campo inválido; si no hay, al mensaje de error. */
+  useEffect(() => {
+    if (!error || shakeKey === 0) return
+    const caja = pasoRef.current
+    if (caja && !reduced) {
+      caja.classList.remove('hc-wizard-shake')
+      void caja.offsetWidth
+      caja.classList.add('hc-wizard-shake')
+    }
+    const campo = caja?.querySelector<HTMLElement>('[aria-invalid="true"]')
+    if (campo) campo.focus({ preventScroll: true })
+    else errorRef.current?.focus({ preventScroll: true })
+    errorRef.current?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' })
+  }, [shakeKey, error, reduced])
+
+  async function continuar(clicsSeguidos = 1) {
     if (bloqueado || finalizandoRef.current) return
-    if (ultimo && !finalArmado(llegadaPasoRef.current, Date.now())) return
+    if (ultimo && !finalArmado(llegadaPasoRef.current, Date.now(), clicsSeguidos)) return
     const fallo = validarPaso(indice)
     if (fallo) {
       setError(fallo)
       setShakeKey((k) => k + 1)
-      queueMicrotask(() => {
-        errorRef.current?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' })
-      })
       return
     }
     setError(null)
@@ -132,7 +146,7 @@ export default function FormularioPorPasos({
         direccion={direccion}
         onTransicionChange={setTransicionando}
       >
-        <div className={error ? 'hc-wizard-shake' : undefined} key={shakeKey}>
+        <div ref={pasoRef} className={error ? 'hc-wizard-shake' : undefined}>
           {children}
         </div>
       </PasoAnimado>
@@ -147,6 +161,7 @@ export default function FormularioPorPasos({
             exit={{ opacity: 0, y: -4 }}
             className="text-sm text-hc-danger"
             role="alert"
+            tabIndex={-1}
           >
             {error}
           </motion.p>
@@ -163,7 +178,7 @@ export default function FormularioPorPasos({
           enviando={enviando || saliendo}
           ultimo={ultimo}
           etiquetaFinal={etiquetaFinal}
-          onClick={() => void continuar()}
+          onClick={(clics) => void continuar(clics)}
         />
         {!primero || !ocultarAtrasEnPrimero ? (
           <button
@@ -189,7 +204,7 @@ function CtaContinuar({
   enviando: boolean
   ultimo: boolean
   etiquetaFinal: string
-  onClick: () => void
+  onClick: (clicsSeguidos: number) => void
 }) {
   const reduced = useReducedMotion() ?? false
   const label = enviando ? 'Guardando…' : ultimo ? etiquetaFinal : 'Continuar'
@@ -197,7 +212,7 @@ function CtaContinuar({
     <button
       type="button"
       disabled={enviando}
-      onClick={onClick}
+      onClick={(e) => onClick(e.detail)}
       className={`hc-wizard-cta-continuar group relative flex min-h-11 w-full items-center justify-center overflow-hidden rounded-[14px] px-5 py-4 text-[15px] font-bold text-white transition-[background-color,box-shadow] duration-200 disabled:opacity-60 md:flex-1 ${
         ultimo ? 'bg-[var(--hc-success)] hc-wizard-pulse-cta' : 'bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press'
       }`}
@@ -271,7 +286,7 @@ export function ProgresoPasos({
           </motion.span>
         </AnimatePresence>
         {opcional ? (
-          <span className="rounded-full border border-hc-border bg-hc-surface-2 px-2 py-0.5 text-[10px] text-hc-muted">
+          <span className="rounded-full border border-hc-border bg-hc-surface-2 px-2 py-0.5 text-[12px] text-hc-muted">
             Opcional
           </span>
         ) : null}

@@ -98,6 +98,11 @@ export default function CertificadoFirmaCard({ tieneCert, tienePin, canEdit, onS
           </button>
         </div>
       )}
+      {!canEdit && (
+        <p className="text-xs" style={{ color: 'var(--hc-muted)' }}>
+          Solo el propietario del negocio puede cambiar el certificado y su PIN.
+        </p>
+      )}
     </div>
   )
 }

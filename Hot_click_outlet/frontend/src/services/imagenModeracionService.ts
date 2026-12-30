@@ -26,8 +26,9 @@ export interface ColaImagenes {
 
 /** Cola del filtro de imágenes (solo ADMIN). */
 export const imagenModeracionService = {
+  /** `services/api.ts` ya desenvuelve el ResponseDTO: `respuesta.data` es la cola. */
   listar: (estado?: EstadoImagen) =>
-    api.get<{ data: ColaImagenes }>('/admin/imagenes', { params: estado ? { estado } : {} }),
+    api.get<ColaImagenes>('/admin/imagenes', { params: estado ? { estado } : {} }),
   rutaArchivo: (id: Id) => `/api/admin/imagenes/${id}/archivo`,
   aprobar: (id: Id) => api.put(`/admin/imagenes/${id}/aprobar`),
   rechazar: (id: Id, motivo: string) => api.put(`/admin/imagenes/${id}/rechazar`, { motivo }),

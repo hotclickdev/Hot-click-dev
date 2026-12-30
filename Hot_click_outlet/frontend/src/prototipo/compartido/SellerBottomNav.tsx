@@ -5,6 +5,7 @@ import iconTienda from './assets/icon-tienda.svg?raw'
 import iconOpciones from './assets/icon-opciones.svg?raw'
 import BottomNavPrimitivo, { type ItemBottomNavPrimitivo } from '@/components/layout/BottomNavPrimitivo'
 import { IconoSvgTab, IconoMenuTab, IconoReportesTab } from './bottomNavIconos'
+import { usePuedeSegmento } from '@/utils/capacidades'
 
 /**
  * Bottom nav PYME / Negocio Plus — Menú Principal al centro.
@@ -12,8 +13,9 @@ import { IconoSvgTab, IconoMenuTab, IconoReportesTab } from './bottomNavIconos'
 export default function SellerBottomNav() {
   const ruta = useSellerRuta()
   const { pathname } = useLocation()
+  const puedeSeg = usePuedeSegmento()
 
-  const items: ItemBottomNavPrimitivo[] = [
+  const todos: ItemBottomNavPrimitivo[] = [
     {
       key: 'productos',
       to: ruta('productos'),
@@ -22,7 +24,8 @@ export default function SellerBottomNav() {
     },
     {
       key: 'tienda',
-      to: ruta('tienda'),
+      // Dueño: pantalla «Tienda» (datos, apariencia, perfil). Quien solo ve la tienda (visibilidad) va a la vista de la tienda.
+      to: puedeSeg('apariencia') ? ruta('apariencia') : ruta('tienda'),
       label: 'Tienda',
       renderIcon: ({ active }) => <IconoSvgTab svg={iconTienda} active={active} />,
     },
@@ -46,6 +49,8 @@ export default function SellerBottomNav() {
       renderIcon: ({ active }) => <IconoSvgTab svg={iconOpciones} active={active} />,
     },
   ]
+  // Empleado: sin Tienda (visibilidad) ni Reportes con costos; las claves coinciden con el segmento de ruta.
+  const items = todos.filter((i) => i.key === 'menu' || puedeSeg(i.key))
 
   return <BottomNavPrimitivo items={items} pathname={pathname} ariaLabel="Navegación del vendedor" />
 }

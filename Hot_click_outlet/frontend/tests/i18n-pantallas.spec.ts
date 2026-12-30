@@ -34,7 +34,7 @@ test.describe('i18n en pantallas migradas', () => {
     await expect(page.getByText(/Tenés \d+ solicitud/)).toHaveCount(0)
   })
 
-  test('pt: inicio de Servicios HOT y directorio de emprendimientos vacío', async ({ page }) => {
+  test('pt: inicio de Servicios HOT', async ({ page }) => {
     await sembrarIdioma(page, 'pt')
     await sembrarSesion(page)
     await mockApisAcc(page)
@@ -47,13 +47,6 @@ test.describe('i18n en pantallas migradas', () => {
       await expect(page.getByRole('button', { name: new RegExp(titulo) })).toBeVisible()
     }
     await expect(page.getByText('Te lo conseguimos')).toHaveCount(0)
-
-    await page.route('**/convenios/publicos**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: [] }) }))
-    await page.goto('/emprendimientos', { waitUntil: 'domcontentloaded' })
-    await expect(page.getByRole('heading', { level: 1, name: 'Empreendimentos' })).toBeVisible()
-    await expect(page.getByText('Em breve')).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Empreender na HotClick' })).toBeVisible()
-    await expect(page.getByText('Próximamente')).toHaveCount(0)
   })
 })
 

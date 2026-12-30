@@ -1,18 +1,38 @@
 import { useState, useEffect, useCallback } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import useRutaPanel from '@/app/useRutaPanel'
 import { posService } from '@/services/posService'
 import { campoFactura } from '@/components/facturacion/facturaElectronica'
 import { normalizarCotizacion, resolverTotalCobro, type CotizacionPos } from './cotizacionPos'
+import { limitarDescuentoPos } from './cobroPos'
+import { reciboConMontoRecibido } from './reciboPos'
+import { abrirTurnoAutomaticoPos } from './aperturaAutomaticaPos'
+import { crmService } from '@/services/crmService'
+import { puedeCrearClienteCrmPos, resolverClienteVentaPos } from './clienteVentaPos'
+import {
+  COMPROBANTE_POS_VACIO,
+  clienteNuevoDesdeDatos,
+  comprobanteListoPos,
+  receptorFacturaPos,
+  type DatosComprobantePos,
+} from './datosClientePos'
 import { useToast } from '@/components/ui/Toast'
 import useAuthStore from '@/store/authStore'
 import usePosStore from '@/store/posStore'
 import type { Id, JsonBody } from '@/types/api'
 import {
   agregarProductoAlCarrito,
+  esLimitePlanPos,
+  esTurnoRequeridoPos,
   excedeTopeLineasPos,
+  rutaTuPlanPos,
   MENSAJE_MAX_LINEAS_POS,
   mensajeErrorPos,
+  mensajeValidacionPos,
   qrDataDesdeRespuesta,
   statusErrorPos,
+  turnoDeRespuesta,
   type ClienteSeleccionadoPos,
   type ItemCarritoPos,
   type PayloadCobroPos,
@@ -51,7 +71,7 @@ async function turnoYaAbierto(err: unknown): Promise<PosTurno | null> {
   const yaAbierto = msg.includes('turno') || msg.includes('caja') || statusErrorPos(err) === 409
   if (!yaAbierto) return null
   try {
-    return (await posService.getCajaActiva() as PosTurno | null | undefined) ?? null
+    return turnoDeRespuesta(await posService.getCajaActiva())
   } catch (recoverErr: unknown) {
     console.error(recoverErr)
     return null
@@ -62,9 +82,16 @@ async function turnoYaAbierto(err: unknown): Promise<PosTurno | null> {
  * Estado y handlers del POS — bit-idéntico al orquestador original.
  */
 export function useAdminPOS() {
-  const { showToast } = useToast()
+  const toast = useToast()
+  const { showToast } = toast
+  const navigate = useNavigate()
+  const { t } = useTranslation()
+  const rutaTuPlan = rutaTuPlanPos(useRutaPanel())
   const userName = useAuthStore(s => s.userName)
   const userRole = useAuthStore(s => s.userRole)
+  const impersonando = useAuthStore(s => s.impersonando)
+  const impersonacionModo = useAuthStore(s => s.impersonacionModo)
+  const soloLecturaSoporte = impersonando && impersonacionModo !== 'ESCRITURA'
   const { bodegaId } = usePosStore()
 
   const [step, setStep]   = useState<PosStep>('loading')
@@ -72,10 +99,20 @@ export function useAdminPOS() {
   const [saving, setSaving] = useState(false)
 
   const [cartItems, setCartItems]   = useState<ItemCarritoPos[]>([])
-  const [descuento, setDescuento]   = useState(0)
+  const [descuentoPedido, setDescuento] = useState(0)
   // M4: factura electrónica para el cliente (en régimen simplificado suma el IVA al cobro).
   const [facturaElectronica, setFacturaElectronica] = useState(false)
   const [cliente, setCliente]       = useState<ClienteSeleccionadoPos>(null) // { id, nombre } | null = mostrador
+  // Datos del cliente: sin datos (por defecto), con datos opcionales, o factura electrónica con receptor.
+  const [comprobante, setComprobanteEstado] = useState<DatosComprobantePos>(COMPROBANTE_POS_VACIO)
+  const setComprobante = (siguiente: DatosComprobantePos) => {
+    setComprobanteEstado(siguiente)
+    setFacturaElectronica(siguiente.modo === 'factura')
+  }
+  const limpiarComprobante = () => {
+    setComprobanteEstado(COMPROBANTE_POS_VACIO)
+    setFacturaElectronica(false)
+  }
   const [receipt, setReceipt]       = useState<PosVenta | null>(null)
   const [qrData, setQrData]         = useState<PosQrData | null>(null)
   const [loadingVenta, setLoadingVenta]     = useState(false)
@@ -88,35 +125,6 @@ export function useAdminPOS() {
   }
 
   const limpiarReportePendiente = () => setReportePendiente(null)
-
-  useEffect(() => {
-    let vivo = true
-    const init = async () => {
-      try {
-        // posService ya hace .then(r => r.data), así que res ES el turno directamente
-        const t = await posService.getCajaActiva() as PosTurno | null | undefined
-        if (!vivo) return
-        if (t) { setTurno(t); setStep('venta'); return }
-      } catch {
-        // 404 = no hay turno. Se abre solo, sin pedir el conteo de billetes.
-      }
-      if (!vivo) return
-      try {
-        const turnoData = await posService.abrirCaja({ montoInicial: 0 } as JsonBody) as PosTurno
-        if (!vivo) return
-        setTurno(turnoData)
-        setStep('venta')
-      } catch (err: unknown) {
-        const recuperado = await turnoYaAbierto(err)
-        if (!vivo) return
-        if (recuperado) { setTurno(recuperado); setStep('venta'); return }
-        toastErrorConReporte(mensajeErrorPos(err) || 'Error al abrir turno')
-        setStep('apertura')
-      }
-    }
-    void init()
-    return () => { vivo = false }
-  }, [])
 
   const agregarProducto = useCallback((producto: ProductoEntradaCarrito) => {
     if (excedeTopeLineasPos(cartItems, producto)) {
@@ -131,17 +139,12 @@ export function useAdminPOS() {
     setCartItems(prev => prev.map(i => i.id === id ? { ...i, cantidad: n } : i))
   }
 
-  const setPrecio = (id: Id | undefined, val: string) => {
-    const n = Number.parseInt(String(val).replace(/\D/g, ''))
-    if (!Number.isNaN(n)) setCartItems(prev => prev.map(i => i.id === id ? { ...i, precio: n } : i))
-  }
-
   const quitarItem = (id: Id | undefined) => setCartItems(prev => prev.filter(i => i.id !== id))
 
   const nuevaVenta = () => {
     setCartItems([])
     setDescuento(0)
-    setFacturaElectronica(false)
+    limpiarComprobante()
     setCliente(null)
     setReceipt(null)
     setQrData(null)
@@ -149,6 +152,8 @@ export function useAdminPOS() {
   }
 
   const subtotal = cartItems.reduce((s, i) => s + Number(i.precio) * i.cantidad, 0)
+  // H-47: el descuento nunca pasa del subtotal (si se quitan productos, baja solo).
+  const descuento = limitarDescuentoPos(descuentoPedido, subtotal)
   const totalLocal = Math.max(0, subtotal - descuento)
 
   // M4: con factura se cobra lo que cotiza el backend (IVA según régimen). Fail-closed si falla.
@@ -174,30 +179,105 @@ export function useAdminPOS() {
   const cobro = resolverTotalCobro(totalLocal, facturaElectronica, cotizacion)
   const total = cobro.total
 
-  const handleAbrir = async (montoInicial: number) => {
+  /** Abre el turno sin diálogo (monto 0). Devuelve true si quedó abierto. */
+  const handleAbrir = async (): Promise<boolean> => {
+    if (soloLecturaSoporte) {
+      showToast('Modo solo lectura: habilitá el modo escritura para abrir la caja.', 'info')
+      return false
+    }
     setSaving(true)
     try {
-      // posService ya hace .then(r => r.data)
-      const turnoData = await posService.abrirCaja({ montoInicial } as JsonBody) as PosTurno
+      const turnoData = await abrirTurnoAutomaticoPos(posService)
+      if (!turnoData) {
+        toastErrorConReporte('No se pudo abrir la caja. Intentá de nuevo.')
+        return false
+      }
       setTurno(turnoData)
       setStep('venta')
+      return true
     } catch (err: unknown) {
+      if (esLimitePlanPos(err)) {
+        // H-36: todas las cajas del plan ya están abiertas. Aviso con enlace a «Tu plan» (si administra el plan).
+        toast({
+          message: mensajeErrorPos(err, 'Ya usas todas las cajas de tu plan.'),
+          type: 'warning',
+          accion: rutaTuPlan ? { label: 'Ver tu plan', onClick: () => navigate(rutaTuPlan) } : undefined,
+        })
+        return false
+      }
       const recuperado = await turnoYaAbierto(err)
-      if (recuperado) { setTurno(recuperado); setStep('venta'); return }
-      toastErrorConReporte(mensajeErrorPos(err) || 'Error al abrir turno')
+      if (recuperado) { setTurno(recuperado); setStep('venta'); return true }
+      toastErrorConReporte(mensajeValidacionPos(err, t) || 'Error al abrir turno')
+      return false
     } finally {
       setSaving(false)
     }
   }
 
+  // La insignia "Turno activo" solo sale si el backend devolvió un turno real. La caja se abre sola al entrar
+  // (sin preguntar con cuánto): solo si eso falla se muestra la pantalla de reintento.
+  useEffect(() => {
+    let vivo = true
+    const init = async () => {
+      try {
+        const t = turnoDeRespuesta(await posService.getCajaActiva())
+        if (!vivo) return
+        if (t) { setTurno(t); setStep('venta'); return }
+      } catch (err: unknown) {
+        if (!vivo) return
+        toastErrorConReporte(mensajeErrorPos(err) || 'No se pudo consultar el turno de caja')
+        setStep('apertura')
+        return
+      }
+      if (soloLecturaSoporte) { setStep('apertura'); return }
+      const abierto = await handleAbrir()
+      if (vivo && !abierto) setStep('apertura')
+    }
+    void init()
+    return () => { vivo = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  /**
+   * El turno se cerró desde el cierre de turno: queda «sin turno». La siguiente venta abre uno nuevo
+   * sola con monto 0 (mismo camino que cuando el servidor dice que falta turno).
+   */
+  const turnoCerrado = () => setTurno(null)
+
+  /** La venta o el QR dijeron "no hay turno": se vuelve a abrir solo; si no se puede, pantalla de reintento. */
+  const volverAApertura = async () => {
+    setTurno(null)
+    const abierto = await handleAbrir()
+    if (!abierto) setStep('apertura')
+  }
+
+  /** Cliente de la venta: el elegido, o el que se registra con los datos escritos (solo si escribieron algo). */
+  const resolverClienteId = async (): Promise<Id | null> => {
+    const r = await resolverClienteVentaPos({
+      clienteElegidoId: cliente?.id,
+      nuevo: clienteNuevoDesdeDatos(comprobante),
+      puedeCrear: puedeCrearClienteCrmPos(userRole),
+      crear: nuevo => crmService.crearCliente(nuevo as JsonBody) as Promise<{ id?: Id; nombre?: string } | null>,
+    })
+    if (r.creado) setCliente(r.creado)
+    return r.clienteId
+  }
+
+  /** Receptor de la factura (solo con factura y datos completos); lo valida y guarda el backend (#1008). */
+  const campoReceptor = () => {
+    const receptor = receptorFacturaPos(comprobante)
+    return receptor ? { receptorFactura: receptor } : {}
+  }
+
   const handleQrCliente = async () => {
     if (cartItems.length === 0) return
-    // QR para el cliente: el POS solo cobra SINPE por QR (sin tarjeta).
+    // QR para el cliente: SINPE; la tarjeta sale del método «Tarjeta» del cobro.
     await crearSesionQr('SINPE', ['SINPE'])
   }
 
   const handleConfirmarPago = async (payload: PayloadCobroPos) => {
-    if (payload.metodoPago === 'SINPE') {
+    // SINPE y tarjeta se cobran por QR (el cliente paga en ONVO); solo el efectivo se registra directo.
+    if (payload.metodoPago === 'SINPE' || payload.metodoPago === 'TARJETA') {
       await crearSesionQr(payload.metodoPago)
       return
     }
@@ -208,33 +288,40 @@ export function useAdminPOS() {
         ...payload,
         descuentoGlobal: descuento,
         ...campoFactura(facturaElectronica),
+        ...campoReceptor(),
         bodegaId,
-        clienteId: cliente?.id ?? null,
+        clienteId: await resolverClienteId(),
         items: cartItems.map(i => ({ productoId: i.id, cantidad: i.cantidad, precioUnitario: i.precio })),
       } as JsonBody) as PosVenta
-      setReceipt(ventaData)
+      // Se anota lo recibido para que el ticket muestre Recibido y Vuelto (el servidor no lo devuelve).
+      setReceipt(reciboConMontoRecibido(ventaData, payload))
       setCartItems([])
       setDescuento(0)
-      setFacturaElectronica(false)
+      limpiarComprobante()
       setCliente(null)
       setStep('recibo')
       showToast('Venta registrada', 'success')
     } catch (err: unknown) {
-      toastErrorConReporte(mensajeErrorPos(err, 'Error al procesar la venta'))
+      if (esTurnoRequeridoPos(err)) { showToast(t('pos.apertura.reabierta'), 'info'); void volverAApertura(); return }
+      toastErrorConReporte(mensajeValidacionPos(err, t, 'Error al procesar la venta'))
     } finally {
       setLoadingVenta(false)
     }
   }
 
   const crearSesionQr = async (metodoPago: string, metodosPago: string[] = [metodoPago]) => {
+    // US-02: el cobro por QR no aplica el descuento (se le cobraría completo al cliente): ni se pide.
+    if (descuento > 0) { showToast(t('pos.validacion.POS_QR_CON_DESCUENTO'), 'warning'); return }
     setLoadingVenta(true)
     try {
       const data = await posService.crearQrSesion({
         metodoPago,
         metodosPago,
+        descuentoGlobal: descuento, // siempre 0 acá; el servidor responde 409 si llegara otra cosa
         ...campoFactura(facturaElectronica),
+        ...campoReceptor(),
         bodegaId,
-        clienteId: cliente?.id ?? null,
+        clienteId: await resolverClienteId(),
         items: cartItems.map(i => ({
           productoId: i.id,
           cantidad: i.cantidad,
@@ -251,7 +338,8 @@ export function useAdminPOS() {
       setQrData(qr)
       setStep('qr')
     } catch (err: unknown) {
-      toastErrorConReporte(mensajeErrorPos(err, 'Error al generar QR'))
+      if (esTurnoRequeridoPos(err)) { showToast(t('pos.apertura.reabierta'), 'info'); void volverAApertura(); return }
+      toastErrorConReporte(mensajeValidacionPos(err, t, 'Error al generar QR'))
     } finally {
       setLoadingVenta(false)
     }
@@ -270,7 +358,7 @@ export function useAdminPOS() {
       setQrData(null)
       setCartItems([])
       setDescuento(0)
-      setFacturaElectronica(false)
+      limpiarComprobante()
       setStep('recibo')
       const metodo = metodoFinal ?? qrData?.metodoPago
       showToast(
@@ -307,6 +395,9 @@ export function useAdminPOS() {
     setFacturaElectronica,
     cliente,
     setCliente,
+    comprobante,
+    setComprobante,
+    comprobanteListo: comprobanteListoPos(comprobante),
     receipt,
     qrData,
     loadingVenta,
@@ -319,10 +410,10 @@ export function useAdminPOS() {
     cotizacionPendiente: cobro.pendiente,
     agregarProducto,
     setCantidad,
-    setPrecio,
     quitarItem,
     nuevaVenta,
     handleAbrir,
+    turnoCerrado,
     handleQrCliente,
     handleConfirmarPago,
     handleQrConfirmSinpe,

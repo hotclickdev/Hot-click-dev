@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
 import Badge from '@/components/ui/Badge'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 import type { BadgeProps } from '@/components/ui/Badge'
 import { formatPrice, conditionLabel, conditionVariant } from '@/utils/format'
 import SeoStatusIcon from './SeoStatusIcon'
@@ -48,7 +49,7 @@ function varianteStock(stock: number): BadgeProps['variant'] {
 function ProductoThumb({ producto, sizeClass }: { producto: ProductoAdmin; sizeClass: string }) {
   if (producto.imagenUrl) {
     return (
-      <img src={producto.imagenUrl} alt={producto.nombre} className={`${sizeClass} object-cover`} style={{ backgroundColor: 'var(--hc-surface-2)' }} />
+      <ImagenLiviana src={producto.imagenUrl} anchos={[80, 160]} sizes="64px" alt={producto.nombre} className={`${sizeClass} object-cover`} style={{ backgroundColor: 'var(--hc-surface-2)' }} />
     )
   }
   const iconClass = sizeClass.includes('w-12') ? 'w-5 h-5' : 'w-4 h-4'

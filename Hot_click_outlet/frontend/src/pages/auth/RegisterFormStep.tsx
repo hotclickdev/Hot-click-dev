@@ -6,6 +6,7 @@ import MarcaComprador from '@/components/comprador/header/MarcaComprador'
 import PhoneField from '@/components/ui/PhoneField'
 import { IcoCandado, IcoSobre, IcoUsuario } from '../perfil/cuenta/iconosCuenta'
 import CampoCuenta from './CampoCuenta'
+import CasillasRegistro from './CasillasRegistro'
 import EmprendimientoForm from './EmprendimientoForm'
 import RegistroMarco, { type PropsCarritoRecuperable } from './RegistroMarco'
 import type { TFunction } from 'i18next'
@@ -106,31 +107,16 @@ export default function RegisterFormStep({
           <div role="alert" className="rounded-[10px] bg-[color-mix(in_srgb,var(--hc-danger)_7%,transparent)] px-3 py-[10px] text-[13px] leading-[18px] text-hc-danger">{error}</div>
         )}
 
-        <label className="flex cursor-pointer items-start gap-[10px] text-[12px] leading-[17px] text-hc-n-600">
-          <input type="checkbox" required checked={aceptaTerminos} onChange={(e) => setAceptaTerminos(e.target.checked)}
-            className="mt-px size-4 shrink-0 accent-[var(--hc-blue-600)]" />
-          <span>
-            {t('register.terms')}{' '}
-            <Link to="/terminos" target="_blank" rel="noopener noreferrer" className="font-semibold text-hc-blue-600">{t('register.termsLink')}</Link>
-            {' '}{t('register.termsAnd')}{' '}
-            <Link to="/privacidad" target="_blank" rel="noopener noreferrer" className="font-semibold text-hc-blue-600">{t('register.privacyLink')}</Link>.
-          </span>
-        </label>
-
-        <label className="flex cursor-pointer items-start gap-[10px] text-[12px] leading-[17px] text-hc-n-600">
-          <input
-            type="checkbox"
-            required
-            checked={declaraMayoriaEdad}
-            onChange={(e) => {
-              const declara = e.target.checked
-              setDeclaraMayoriaEdad(declara)
-              guardarDeclaraMayoriaEdad(declara)
-            }}
-            className="mt-px size-4 shrink-0 accent-[var(--hc-blue-600)]"
-          />
-          <span>{t('register.ageConfirm')}</span>
-        </label>
+        <CasillasRegistro
+          t={t}
+          aceptaTerminos={aceptaTerminos}
+          onTerminos={setAceptaTerminos}
+          declaraMayoriaEdad={declaraMayoriaEdad}
+          onMayoriaEdad={(declara) => {
+            setDeclaraMayoriaEdad(declara)
+            guardarDeclaraMayoriaEdad(declara)
+          }}
+        />
 
         {TURNSTILE_SITE_KEY && (
           <Turnstile

@@ -5,10 +5,11 @@ import './index.css'
 import './i18n'
 import App from './App'
 import { registerSW } from 'virtual:pwa-register'
-import { initSentry, syncSentryUser } from '@/utils/sentryClient'
+import { iniciarMovimiento } from '@/utils/movimiento'
+import { initSentry, syncSentryUser } from '@/utils/sentryDiferido'
 import useAuthStore from '@/store/authStore'
 import { instalarDepuracionMetaSeo } from '@/components/seo/metaInicialesSeo'
-import { crearLimitadorChequeo, debeAutoActualizar, debeMostrarAvisoSw, marcarActualizacionEnEspera, registrarAplicarSwUpdate } from '@/app/swUpdate'
+import { crearLimitadorChequeo, debeAutoActualizar, debeMostrarAvisoSw, marcarActualizacionEnEspera, registrarAplicarSwUpdate, trasCargaInactiva } from '@/app/swUpdate'
 
 initSentry()
 const sesion = useAuthStore.getState()
@@ -16,7 +17,8 @@ if (sesion.userId) {
   syncSentryUser({ userId: sesion.userId, empresaId: sesion.empresaId, rol: sesion.userRole })
 }
 
-if ('serviceWorker' in navigator) {
+// Se registra después de la primera carga (load + inactividad), así el precache no compite con lo que ve el usuario (F4-006).
+function registrarServiceWorker() {
   const updateSW = registerSW({
     immediate: true,
     onNeedRefresh() {
@@ -50,6 +52,8 @@ if ('serviceWorker' in navigator) {
   registrarAplicarSwUpdate((recargar = true) => updateSW(recargar))
 }
 
+if ('serviceWorker' in navigator) trasCargaInactiva(registrarServiceWorker)
+
 // PostHog se carga aparte, solo con consentimiento de analítica (utils/posthog.ts → cargarPosthog).
 const AppRoot = <App />
 
@@ -60,6 +64,8 @@ if (!raiz) {
 
 // Antes de montar React: las metas SEO del HTML servido quedan como valor por defecto y se quitan cuando la página pinta las suyas.
 instalarDepuracionMetaSeo()
+
+iniciarMovimiento()
 
 createRoot(raiz).render(
   <StrictMode>{AppRoot}</StrictMode>,

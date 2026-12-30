@@ -4,11 +4,14 @@ import { orderService } from '@/services/orderService'
 import { consolaService, objetoDe } from './consola'
 import { campoLista, texto, type Fila } from './normalizar'
 import { enlaceWhatsapp } from './whatsapp'
+import { estadoPedido } from './textos'
 import { Aviso, BOTON_PRIMARIO, BOTON_SECUNDARIO, Carga, Chip, Marco, TARJETA } from './piezas'
 import { formatPrice } from '@/utils/format'
 import useAuthStore from '@/store/authStore'
 import { HojaConfirmacion } from './HojaConfirmacion'
-import { mensajeReembolso, puedeReembolsarOnvo, REEMBOLSO_CONFIRMACION, reembolsoOnvoService } from './reembolsoOnvo'
+import { useTranslation } from 'react-i18next'
+import { confirmacionReembolso, confirmacionResolucion, esReembolsoPendiente, esSinpeManual, fechaPedido, mensajeReembolso, puedeReembolsarOnvo, reembolsoOnvoService, type ResolucionReembolso } from './reembolsoOnvo'
+import { PlantillaSinpeManual } from './PlantillaSinpeManual'
 
 export default function PedidoDetalle() {
   const { id = '' } = useParams()
@@ -43,7 +46,7 @@ function Cuerpo({ id, fila, onCambio }: { id: string; fila: Fila; onCambio: () =
       <p className="text-sm text-hc-n-600">Pedidos / Detalle</p>
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="font-display text-[28px] font-extrabold leading-8">{texto(fila.numero, `Pedido ${id}`)}</h1>
-        <Chip tono="azul">{texto(fila.estado, '—')}</Chip>
+        <Chip tono="azul">{estadoPedido(texto(fila.estado))}</Chip>
       </div>
       <Marco
         principal={
@@ -172,20 +175,43 @@ function Acciones({ id, fila, onCambio }: { id: string; fila: Fila; onCambio: ()
   const esAdmin = puedeReembolsarOnvo(useAuthStore((s) => s.userRole))
   const [confirmarReembolso, setConfirmarReembolso] = useState(false)
   const [avisoReembolso, setAvisoReembolso] = useState('')
+  const [sinpeManual, setSinpeManual] = useState(false)
+  const [resolucion, setResolucion] = useState<ResolucionReembolso | null>(null)
+  const { t } = useTranslation()
 
   async function reembolsarOnvo() {
     setOcupado(true)
     setAvisoReembolso('')
+    setSinpeManual(false)
     try {
       const r = await reembolsoOnvoService.reembolsar(id)
-      setAvisoReembolso(mensajeReembolso(r, 'Listo.'))
+      setAvisoReembolso(mensajeReembolso(r, t('reembolsoAdminUi.listo')))
+      setSinpeManual(esSinpeManual(r))
       onCambio()
     } catch (err) {
       console.error(err)
       setAvisoReembolso(mensajeReembolso(err))
+      setSinpeManual(esSinpeManual(err))
     } finally {
       setOcupado(false)
       setConfirmarReembolso(false)
+    }
+  }
+
+  async function resolverReembolso(r: ResolucionReembolso) {
+    setOcupado(true)
+    setAvisoReembolso('')
+    try {
+      const res = await reembolsoOnvoService.resolver(id, r)
+      setAvisoReembolso(mensajeReembolso(res, t('reembolsoAdminUi.listo')))
+      onCambio()
+    } catch (err) {
+      console.error(err)
+      // 409 (p. ej. ya se resolvió): se muestra el mensaje del servidor.
+      setAvisoReembolso(mensajeReembolso(err))
+    } finally {
+      setOcupado(false)
+      setResolucion(null)
     }
   }
 
@@ -218,16 +244,29 @@ function Acciones({ id, fila, onCambio }: { id: string; fila: Fila; onCambio: ()
           Reembolso o cambio
           <textarea value={nota} onChange={(e) => setNota(e.target.value)} className="mt-1 min-h-20 w-full rounded-xl border border-hc-n-200 bg-hc-surface px-3 text-hc-n-900 focus:border-hc-blue-600 focus:shadow-[0_0_0_3px_var(--color-hc-blue-100)] py-2 text-sm" />
         </label>
-        <button type="button" className={BOTON_SECUNDARIO} disabled={ocupado} onClick={() => void correr(() => consolaService.resolucion(id, 'CAMBIO', nota))}>Registrar cambio</button>
-        <button type="button" className={BOTON_SECUNDARIO} disabled={ocupado} onClick={() => void correr(() => consolaService.resolucion(id, 'REEMBOLSO', nota))}>Registrar reembolso</button>
+        <button type="button" className={BOTON_SECUNDARIO} disabled={ocupado} onClick={() => void correr(() => consolaService.resolucion(id, 'CAMBIO', nota))}>{t('reembolsoAdminUi.registrarCambio')}</button>
+        <button type="button" className={BOTON_SECUNDARIO} disabled={ocupado} onClick={() => void correr(() => consolaService.resolucion(id, 'REEMBOLSO', nota))}>{t('reembolsoAdminUi.registrarReembolso')}</button>
         {error && <p className="text-sm text-hc-primary-text">{error}</p>}
-        <p className="text-xs text-hc-n-600">El registro no devuelve la plata sola.</p>
+        <p className="text-xs text-hc-n-600">{t('reembolsoAdminUi.registroNoDevuelve')}</p>
         {esAdmin && (
-          <button type="button" className={BOTON_SECUNDARIO} disabled={ocupado} onClick={() => setConfirmarReembolso(true)}>Reembolsar por ONVO</button>
+          <button type="button" className={BOTON_SECUNDARIO} disabled={ocupado} onClick={() => setConfirmarReembolso(true)}>{t('reembolsoAdminUi.boton')}</button>
+        )}
+        {esAdmin && esReembolsoPendiente(texto(fila.estado)) && (
+          <>
+            <button type="button" className={BOTON_PRIMARIO} disabled={ocupado} onClick={() => setResolucion('DEVUELTO')}>{t('reembolsoAdminUi.resolucion.devuelto.boton')}</button>
+            <button type="button" className={BOTON_SECUNDARIO} disabled={ocupado} onClick={() => setResolucion('NO_DEVUELTO')}>{t('reembolsoAdminUi.resolucion.noDevuelto.boton')}</button>
+          </>
         )}
         {avisoReembolso && <p className="text-sm text-hc-n-900" role="status">{avisoReembolso}</p>}
+        {esAdmin && sinpeManual && (
+          <PlantillaSinpeManual datos={{ numero: texto(fila.numero, id), monto: colones(fila.total), fecha: fechaPedido(texto(fila.fecha)) }} />
+        )}
+        {esAdmin && resolucion && (
+          <HojaConfirmacion {...confirmacionResolucion(resolucion)} ocupado={ocupado}
+            onConfirmar={() => void resolverReembolso(resolucion)} onCancelar={() => setResolucion(null)} />
+        )}
         {esAdmin && confirmarReembolso && (
-          <HojaConfirmacion {...REEMBOLSO_CONFIRMACION} ocupado={ocupado}
+          <HojaConfirmacion {...confirmacionReembolso()} ocupado={ocupado}
             onConfirmar={() => void reembolsarOnvo()} onCancelar={() => setConfirmarReembolso(false)} />
         )}
       </div>

@@ -29,38 +29,51 @@ public class BrandingController {
     @Autowired private FeatureFlagService flagService;
     @Autowired private ContactoPublicoService contactoPublico;
 
+    /** Branding público por slug: igual para todos, TTL corto; se invalida al guardar el branding. */
+    private final com.github.benmanes.caffeine.cache.Cache<String, Map<String, Object>> brandingCache =
+        com.github.benmanes.caffeine.cache.Caffeine.newBuilder()
+            .expireAfterWrite(RespuestaPublicaCacheable.TTL)
+            .maximumSize(500)
+            .build();
+
     // ── Public — no auth — used by storefront to fetch tenant branding ────────
     /**
-     * Returns branding for the empresa identified by ?slug= or, if omitted,
-     * the first active empresa (used in single-tenant deployments).
+     * Branding del negocio de ?slug=. Sin slug responde el de la plataforma, nunca el de un negocio:
+     * el sitio principal lo aplica a todas sus páginas (acento, fuente y favicon).
      */
     @GetMapping("/public/branding")
-    public ResponseEntity<?> publicBranding(@RequestParam(required = false) String slug) {
-        Optional<Empresa> opt = slug != null && !slug.isBlank()
-            ? empresaRepository.findBySlug(slug)
-            : empresaRepository.findFirstByEstadoEmpresaOrderByIdAsc("ACTIVO");
+    public ResponseEntity<?> publicBranding(@RequestParam(required = false) String slug,
+                                            org.springframework.web.context.request.WebRequest request) {
+        String clave = slug == null || slug.isBlank() ? "" : slug;
+        Map<String, Object> result = brandingCache.getIfPresent(clave);
+        if (result == null) {
+            Optional<Empresa> opt = !clave.isEmpty()
+                ? empresaRepository.findBySlug(slug)
+                : Optional.of(empresaPlataforma());
 
-        if (opt.isEmpty()) return ResponseEntity.notFound().build();
-        Empresa e = opt.get();
-        Map<String, Object> result = new java.util.LinkedHashMap<>(toBrandingMap(e));
-        // Contacto directo del vendedor solo con plan PYME o NEGOCIO_PLUS (ContactoPublicoPolicy).
-        boolean contacto = contactoPublico.permiteContacto(e.getId());
-        if (!contacto) {
-            result.put("whatsapp", null);
-            // Texto libre público sin teléfonos, correos, @usuarios ni enlaces externos.
-            ContactoTextoPublico.ocultarEnMapa(result, java.util.List.of("tagline", "footerTexto", "descripcion"));
+            if (opt.isEmpty()) return ResponseEntity.notFound().build(); // los 404 no se guardan en cache
+            Empresa e = opt.get();
+            result = new java.util.LinkedHashMap<>(toBrandingMap(e));
+            // Contacto directo del vendedor solo con plan PYME o NEGOCIO_PLUS (ContactoPublicoPolicy).
+            boolean contacto = contactoPublico.permiteContacto(e.getId());
+            if (!contacto) {
+                result.put("whatsapp", null);
+                // Texto libre público sin teléfonos, correos, @usuarios ni enlaces externos.
+                ContactoTextoPublico.ocultarEnMapa(result, java.util.List.of("tagline", "footerTexto", "descripcion"));
+            }
+            result.put("contactoDirecto", contacto);
+            result.put("chatActivo",    flagService.isEnabled("chat_publico",       e.getId()));
+            result.put("copilotActivo", flagService.isEnabled("copilot_emprendedor", e.getId()));
+            brandingCache.put(clave, result);
         }
-        result.put("contactoDirecto", contacto);
-        result.put("chatActivo",    flagService.isEnabled("chat_publico",       e.getId()));
-        result.put("copilotActivo", flagService.isEnabled("copilot_emprendedor", e.getId()));
-        return ResponseEntity.ok(result);
+        return RespuestaPublicaCacheable.responder(request, result);
     }
 
     // ── Admin — get current empresa branding ──────────────────────────────────
     @GetMapping("/admin/branding")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> getBranding() {
-        Long empresaId = TenantContext.get();
+        Long empresaId = empresaDelContexto();
         return empresaRepository.findById(empresaId)
             .map(e -> ResponseEntity.ok(toBrandingMap(e)))
             .orElse(ResponseEntity.notFound().build());
@@ -70,22 +83,47 @@ public class BrandingController {
     @PutMapping("/admin/branding")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> updateBranding(@RequestBody Map<String, Object> body) {
-        Long empresaId = TenantContext.get();
+        Long empresaId = empresaDelContexto();
         Empresa empresa = empresaRepository.findById(empresaId)
             .orElse(null);
         if (empresa == null) return ResponseEntity.notFound().build();
 
         apply(empresa, body);
         empresaRepository.save(empresa);
+        brandingCache.invalidateAll();
         return ResponseEntity.ok(toBrandingMap(empresa));
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
+    /** Empresa de la plataforma si está activa; si no, una en memoria con los colores por defecto de HotClick. */
+    private Empresa empresaPlataforma() {
+        return empresaRepository.findById(com.hotclick.utils.Constants.EMPRESA_PLATAFORMA_ID)
+            .filter(e -> "ACTIVO".equals(e.getEstadoEmpresa()))
+            .orElseGet(BrandingController::marcaHotClick);
+    }
+
+    private static Empresa marcaHotClick() {
+        Empresa e = new Empresa();
+        e.setSlug(com.hotclick.service.catalogo.MarketplaceCatalogo.SLUG);
+        e.setNombreComercial("HotClick");
+        return e;
+    }
+
+    /** Negocio de la sesión; el ADMIN de plataforma sin «ver como el negocio» no tiene: 403 EMPRESA_REQUERIDA, no 500. */
+    private static Long empresaDelContexto() {
+        Long empresaId = TenantContext.get();
+        if (empresaId == null) throw new com.hotclick.exception.EmpresaRequeridaException();
+        return empresaId;
+    }
+
     private void apply(Empresa e, Map<String, Object> b) {
-        if (b.containsKey("colorPrimario"))   e.setColorPrimario(str(b, "colorPrimario"));
-        if (b.containsKey("colorSecundario")) e.setColorSecundario(str(b, "colorSecundario"));
-        if (b.containsKey("colorAcento"))     e.setColorAcento(str(b, "colorAcento"));
+        for (String clave : com.hotclick.utils.ColorMarca.CLAVES) {
+            if (b.containsKey(clave)) com.hotclick.utils.ColorMarca.verificar(str(b, clave));
+        }
+        if (b.containsKey(com.hotclick.utils.ColorMarca.PRIMARIO))   e.setColorPrimario(str(b, com.hotclick.utils.ColorMarca.PRIMARIO));
+        if (b.containsKey(com.hotclick.utils.ColorMarca.SECUNDARIO)) e.setColorSecundario(str(b, com.hotclick.utils.ColorMarca.SECUNDARIO));
+        if (b.containsKey(com.hotclick.utils.ColorMarca.ACENTO))     e.setColorAcento(str(b, com.hotclick.utils.ColorMarca.ACENTO));
         if (b.containsKey("tagline"))         e.setTagline(str(b, "tagline"));
         if (b.containsKey("footerTexto"))     e.setFooterTexto(str(b, "footerTexto"));
         if (b.containsKey("fontFamilia"))     e.setFontFamilia(str(b, "fontFamilia"));

@@ -118,7 +118,7 @@ public class ContadorHerramientas {
         var a = ajustes.ajustes();
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("regimen", r.regimen());
-        out.put("recargoNoInscritoPct", r.extraNoInscritoPct());
+        out.put("recargoNoInscritoPct", reglas.facturaRecargoActivo() ? java.math.BigDecimal.ZERO : r.extraNoInscritoPct());
         out.put("diasEnviarFactura", r.diasEnviarFactura());
         out.put("salarioBaseCrc", a.salarioBaseCrc());
         out.put("topeCompraAnualRtsCrc", ContadorCalculos.topeAnualRts(a.salarioBaseCrc()));

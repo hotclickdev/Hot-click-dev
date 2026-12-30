@@ -61,7 +61,8 @@ class ShoppingAssistantCuotaTest {
             .thenReturn(new RagResult("ok", List.of(), List.of(), List.of(), 10, 10));
         service = new ShoppingAssistantService(pipeline, mock(com.hotclick.service.AiQuotaService.class), san, mem, cls,
             mock(AssistantMetricsService.class), sesiones, mock(ShoppingAssistantPersistence.class),
-            mock(ShoppingAssistantFeedbackHandler.class), cuotaMock, firma);
+            mock(ShoppingAssistantFeedbackHandler.class), cuotaMock, firma,
+            new AsistenteRespuestaFiltro(com.hotclick.service.ai.FiltroSalidaIa.porDefecto()));
     }
 
     private ChatResponse chat(String sesionId, boolean marketplace) {

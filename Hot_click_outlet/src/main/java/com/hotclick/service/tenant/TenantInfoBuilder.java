@@ -41,9 +41,12 @@ public class TenantInfoBuilder {
         info.put("planId",       plan != null ? plan.getId()     : null);
         info.put("estadoPlan",   empresa.getEstadoPlan());
         info.put("estadoEmpresa", empresa.getEstadoEmpresa());
+        info.put("planSolicitado", empresa.getPlanSolicitado());
         info.put("trialDias",    empresa.getTrialDiasRestantes());
         info.put("fechaVenc",    empresa.getFechaVencPlan());
         info.put("timezone",     empresa.getTimezone());
+        // V299: el panel y la caja muestran por qué la tienda está en pausa y cómo reactivarla.
+        info.put("suspendidoFactura", empresa.isSuspendidoFactura());
         // A-2: true solo si ESTE negocio recibiría el primer mes gratis en PYME/NEGOCIO_PLUS ahora mismo.
         info.put("primerMesGratisDisponible", trialPlanesPago != null && trialPlanesPago.disponible(empresa));
 

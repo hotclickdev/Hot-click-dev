@@ -28,7 +28,8 @@ import java.util.UUID;
  *   1. Sanitizar y validar la entrada del usuario.
  *   2. Resolver o crear la sesión en {@code hot_click_chat_sesion_tb}.
  *   3. Cargar el historial de conversación (últimos {@value ShoppingAssistantSessionHelper#HISTORY_MESSAGES} mensajes).
- *   4. Delegar al {@link RagPipeline} para obtener la respuesta de Claude.
+ *   4. Delegar al {@link RagPipeline} para obtener la respuesta de Claude y pasarla por
+ *      {@link AsistenteRespuestaFiltro} antes de guardarla o devolverla.
  *   5. Persistir de forma atómica la pregunta del usuario y la respuesta de la IA.
  *   6. Actualizar el token usage en {@link AiQuotaService}.
  *
@@ -56,6 +57,7 @@ public class ShoppingAssistantService {
     private final ShoppingAssistantFeedbackHandler feedbackHandler;
     private final AsistenteCuotaDiaria            cuota;
     private final ShoppingAssistantSesionFirma   firma;
+    private final AsistenteRespuestaFiltro       filtroRespuesta;
 
     public ShoppingAssistantService(RagPipeline ragPipeline,
                                     AiQuotaService aiQuotaService,
@@ -67,7 +69,8 @@ public class ShoppingAssistantService {
                                     ShoppingAssistantPersistence persistence,
                                     ShoppingAssistantFeedbackHandler feedbackHandler,
                                     AsistenteCuotaDiaria cuota,
-                                    ShoppingAssistantSesionFirma firma) {
+                                    ShoppingAssistantSesionFirma firma,
+                                    AsistenteRespuestaFiltro filtroRespuesta) {
         this.ragPipeline           = ragPipeline;
         this.aiQuotaService        = aiQuotaService;
         this.sanitizer             = sanitizer;
@@ -79,6 +82,7 @@ public class ShoppingAssistantService {
         this.feedbackHandler       = feedbackHandler;
         this.cuota                 = cuota;
         this.firma                 = firma;
+        this.filtroRespuesta       = filtroRespuesta;
     }
 
     // ── Punto de entrada público ──────────────────────────────────────────────
@@ -168,8 +172,8 @@ public class ShoppingAssistantService {
 
         // 6. Ejecutar el pipeline RAG con memoria del cliente inyectada en el prompt
         String contextoSeguro = ChatContextoPermitido.normalizar(contexto);
-        RagResult resultado = ragPipeline.ejecutar(
-            mensaje, empresaId, empresaNombre, historial, contextoSeguro, memoria.toXmlBlock(), marketplace, productoId);
+        RagResult resultado = filtroRespuesta.filtrar(ragPipeline.ejecutar(
+            mensaje, empresaId, empresaNombre, historial, contextoSeguro, memoria.toXmlBlock(), marketplace, productoId));
 
         // 7. Persistir pregunta + respuesta (best-effort: no tira la respuesta ya generada)
         try {

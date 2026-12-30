@@ -82,9 +82,26 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(ResponseDTO.error(ex.getMessage()));
     }
 
+    /** F3a-004: auto-acción del admin o último admin activo. */
+    @ExceptionHandler(com.hotclick.exception.AdminProtegidoException.class)
+    public ResponseEntity<ResponseDTO> handleAdminProtegido(com.hotclick.exception.AdminProtegidoException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ResponseDTO.error(ex.getMessage()));
+    }
+
     @ExceptionHandler(StockInsuficienteException.class)
     public ResponseEntity<ResponseDTO> handleStock(StockInsuficienteException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ResponseDTO.error(ex.getMessage()));
+    }
+
+    /** F3b-011: retiro simultáneo o repetido del mismo negocio (antes 400 o 500 según quién ganaba la carrera). */
+    @ExceptionHandler(com.hotclick.exception.RetiroEnCursoException.class)
+    public ResponseEntity<ResponseDTO> handleRetiroEnCurso(com.hotclick.exception.RetiroEnCursoException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ResponseDTO.error(ex.getMessage()));
+    }
+
+    @ExceptionHandler(com.hotclick.exception.LimiteInvitacionesEquipoException.class)
+    public ResponseEntity<ResponseDTO> handleLimiteInvitacionesEquipo(com.hotclick.exception.LimiteInvitacionesEquipoException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(ResponseDTO.error(ex.getMessage()));
     }
 
     /** Despacho de un pedido sin pago confirmado o cancelado (PedidoDespachoPolicy). */
@@ -143,6 +160,53 @@ public class GlobalExceptionHandler {
         body.put("error",   "ENVIO_NO_DISPONIBLE");
         body.put("message", com.hotclick.exception.EnvioNoDisponibleException.MENSAJE);
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).header("Retry-After", "60").body(body);
+    }
+
+    /**
+     * CONC-01: checkout con contención. Sin cupo con la pasarela → 503 con Retry-After; lock de productos vencido o
+     * deadlock → 409. Mismo cuerpo que el resto de errores del checkout ({@code ResponseDTO}); texto fijo, sin PII.
+     */
+    @ExceptionHandler(com.hotclick.exception.CheckoutOcupadoException.class)
+    public ResponseEntity<ResponseDTO> handleCheckoutOcupado(com.hotclick.exception.CheckoutOcupadoException ex) {
+        return respuestaCheckoutOcupado(ex);
+    }
+
+    /**
+     * Misma respuesta para el handler global y para los controladores de checkout, que la devuelven (no la relanzan):
+     * así la clave de idempotencia del invitado se libera y los reintentos duplicados reciben el mismo 503/409.
+     */
+    public static ResponseEntity<ResponseDTO> respuestaCheckoutOcupado(com.hotclick.exception.CheckoutOcupadoException ex) {
+        var cuerpo = ResponseDTO.error(ex.getMessage(), Map.of("codigo", ex.getCodigo()));
+        if (ex.getCausa() == com.hotclick.exception.CheckoutOcupadoException.Causa.PROVEEDOR_OCUPADO) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .header("Retry-After", String.valueOf(com.hotclick.exception.CheckoutOcupadoException.RETRY_AFTER_SEGUNDOS))
+                    .body(cuerpo);
+        }
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(cuerpo);
+    }
+
+    /**
+     * CONC: choque de bloqueo en la base (lock pesimista no obtenido, deadlock o lock_timeout de JPA)
+     * → 409 reintentable, no 500. Incluye {@link org.springframework.dao.CannotAcquireLockException}.
+     */
+    @ExceptionHandler(org.springframework.dao.PessimisticLockingFailureException.class)
+    public ResponseEntity<ResponseDTO> handleBloqueoBase(org.springframework.dao.PessimisticLockingFailureException ex) {
+        return respuestaBloqueoBase();
+    }
+
+    /** lock_timeout de JPA fuera del patrón {@code SET LOCAL}: mismo 409 reintentable. */
+    @ExceptionHandler(jakarta.persistence.LockTimeoutException.class)
+    public ResponseEntity<ResponseDTO> handleBloqueoBaseJpa(jakarta.persistence.LockTimeoutException ex) {
+        return respuestaBloqueoBase();
+    }
+
+    /** Texto fijo, sin detalles de la excepción ni de la petición; aviso en el log. */
+    private static ResponseEntity<ResponseDTO> respuestaBloqueoBase() {
+        log.warn("Choque de bloqueo en la base: se responde 409 reintentable");
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .header("Retry-After", "2")
+                .body(ResponseDTO.error("Otra operación está usando estos datos. Intenta de nuevo en unos segundos.",
+                        Map.of("codigo", "BLOQUEO_EN_CURSO")));
     }
 
     /** FULL-01 / R1: tope global de decodificaciones de imagen ocupado → 503 con Retry-After. */
@@ -275,9 +339,12 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(org.springframework.web.multipart.MultipartException.class)
     public ResponseEntity<ResponseDTO> handleMultipart(org.springframework.web.multipart.MultipartException ex) {
-        String msg = ex.getMessage() != null && ex.getMessage().toLowerCase(Locale.ROOT).contains("size") ?
-                "La imagen no puede superar 10 MB" : "Error procesando el archivo";
-        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(ResponseDTO.error(msg));
+        // QA R-026: solo el exceso de tamaño es 413; una petición sin archivo o sin multipart es un error del cliente (400).
+        boolean tamano = ex.getMessage() != null && ex.getMessage().toLowerCase(Locale.ROOT).contains("size");
+        if (tamano) {
+            return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(ResponseDTO.error("La imagen no puede superar 10 MB"));
+        }
+        return ResponseEntity.badRequest().body(ResponseDTO.error("Falta el archivo o el formato de la solicitud no es válido"));
     }
 
     // ── Recursos estáticos no encontrados ────────────────────────────────────

@@ -81,7 +81,7 @@ class CorreoCuentaAntiguaMayusculasTest {
 
         assertThatThrownBy(() -> ReflectionTestUtils.invokeMethod(svc, "aplicarDatos", fila,
                 "Cliente Antiguo", "1-2345-6789", ENTRADA, "0000-0006"))
-            .hasMessage("Ese correo no está disponible. Usá otro.");
+            .hasMessage("Ya existe una cuenta con ese correo. Iniciá sesión, usá «Olvidé mi contraseña» o probá con otro correo.");
     }
 
     @Test
@@ -104,7 +104,7 @@ class CorreoCuentaAntiguaMayusculasTest {
 
         assertThatThrownBy(() -> ReflectionTestUtils.invokeMethod(svc, "aplicarDatos", fila,
                 "Cliente Antiguo", "1-2345-6789", ENTRADA, "0000-0006"))
-            .hasMessage("Ese correo no está disponible. Usá otro.");
+            .hasMessage("Ya existe una cuenta con ese correo. Iniciá sesión, usá «Olvidé mi contraseña» o probá con otro correo.");
     }
 
     @Test

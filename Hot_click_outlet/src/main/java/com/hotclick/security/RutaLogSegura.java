@@ -5,7 +5,8 @@ import java.util.regex.Pattern;
 
 /**
  * Enmascara secretos que viajan en la ruta antes de loguearla, auditarla o mandarla a Sentry (QA-122-2):
- * el token del enlace de tienda rápida y el de una invitación de equipo quedan como sus primeros 4 caracteres + «…».
+ * el token del enlace de tienda rápida, el de una invitación de equipo, el de la sesión del asistente de compras
+ * y el de recuperación/sesión de un carrito abandonado quedan como sus primeros 4 caracteres + «…».
  *
  * <p>Invitación de equipo: el token ya NO va en el path (va en el body de POST /api/auth/equipo-invitacion/consultar,
  * /aceptar-cuenta-nueva y POST /api/equipo-invitaciones/aceptar; el enlace del correo lo lleva en el fragmento
@@ -16,6 +17,14 @@ public final class RutaLogSegura {
 
     private static final String FIN = "(?:[/?#]|$)";
     private static final Pattern TOKEN_TIENDA_RAPIDA = Pattern.compile("(/tienda-rapida/)([^/?#]+)");
+    /** Enlace del repartidor: /api/repartidor/{token}/… y la página /repartidor/{token}. */
+    private static final Pattern TOKEN_REPARTIDOR = Pattern.compile("(/repartidor/)([^/?#]+)");
+    /** Sesión del asistente de compras: /api/public/shopping-assistant/session/{token}. */
+    private static final Pattern TOKEN_SESION_ASISTENTE =
+        Pattern.compile("(/shopping-assistant/session/)([^/?#]+)");
+    /** Carrito abandonado: /api/cart/abandoned/recover/{token} y /api/cart/abandoned/session/{sessionId}. */
+    private static final Pattern TOKEN_CARRITO_ABANDONADO =
+        Pattern.compile("(/abandoned/(?:recover|session)/)([^/?#]+)");
     /** Path viejo /api/auth/equipo-invitacion/{token}[/aceptar-cuenta-nueva]; los segmentos fijos nuevos no se tocan. */
     private static final Pattern TOKEN_INVITACION_AUTH =
         Pattern.compile("(/equipo-invitacion/)(?!(?:consultar|aceptar-cuenta-nueva)" + FIN + ")([^/?#]+)");
@@ -33,6 +42,9 @@ public final class RutaLogSegura {
     public static String enmascarar(String ruta) {
         if (ruta == null) return null;
         String r = reemplazar(TOKEN_TIENDA_RAPIDA, ruta);
+        r = reemplazar(TOKEN_REPARTIDOR, r);
+        r = reemplazar(TOKEN_SESION_ASISTENTE, r);
+        r = reemplazar(TOKEN_CARRITO_ABANDONADO, r);
         r = reemplazar(TOKEN_INVITACION_AUTH, r);
         r = reemplazar(TOKEN_INVITACION_SESION, r);
         r = reemplazar(TOKEN_INVITACION_SPA, r);

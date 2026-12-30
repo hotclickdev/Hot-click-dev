@@ -15,6 +15,9 @@ import java.util.Optional;
 @Repository
 public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
+    /** Estados de un pedido cobrado, para JPQL. Debe coincidir con CrmAdminService.ESTADOS_PAGADOS. */
+    String ESTADOS_COBRADOS_JPQL = "('PAGADO', 'CONFIRMADO', 'PREPARANDO', 'EN_PREPARACION', 'ENVIADO', 'LISTO_RETIRO', 'ENTREGADO', 'COMPLETADO')";
+
     /** A3: bloquea la venta (SELECT ... FOR UPDATE) antes de anularla/devolverla: evita la doble anulación. */
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Pedido p WHERE p.id = :id")
@@ -22,6 +25,32 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
 
     Optional<Pedido> findByNumeroPedido(String numeroPedido);
+
+    /**
+     * G10: pedidos de envío propio entregados entre {@code desde} y {@code hasta} (fecha de entrega real) que el comprador
+     * todavía no confirmó. Excluye pedidos de prueba y eliminados. Trae comprador y empresa para armar el correo.
+     */
+    @Query("SELECT p FROM Pedido p LEFT JOIN FETCH p.usuarioFinal LEFT JOIN FETCH p.empresa "
+         + "WHERE p.metodoEnvio = 'ENVIO_PROPIO_NEGOCIO' AND p.estadoPedido IN ('ENTREGADO', 'COMPLETADO') "
+         + "AND p.recibidoConfirmadoEn IS NULL AND p.esPrueba = false "
+         + "AND p.fechaEntregaReal BETWEEN :desde AND :hasta "
+         + "AND (p.estado IS NULL OR p.estado <> 3)")
+    List<Pedido> findEnvioPropioSinConfirmar(@Param("desde") java.time.LocalDate desde, @Param("hasta") java.time.LocalDate hasta);
+
+    /**
+     * Cierre automático por rastreo: pedidos por Correos (Envío Normal o DOMICILIO de la tienda pública) en ENVIADO con
+     * guía y rastreo de Correos (sin URL propia o de correos.go.cr), despachados desde {@code desde} o sin fecha de
+     * envío. Excluye eliminados. Solo trae lo necesario para consultar la guía.
+     */
+    @Query("SELECT new com.hotclick.service.envio.correos.CandidatoCierreCorreos(p.id, p.numeroGuia, p.fechaEnvio) "
+         + "FROM Pedido p WHERE p.estadoPedido = 'ENVIADO' "
+         + "AND p.numeroGuia IS NOT NULL AND TRIM(p.numeroGuia) <> '' "
+         + "AND (UPPER(p.metodoEnvio) LIKE 'ENVIO_NORMAL%' OR UPPER(p.metodoEnvio) = 'DOMICILIO') "
+         + "AND (p.urlTracking IS NULL OR p.urlTracking LIKE '%correos.go.cr%') "
+         + "AND (p.fechaEnvio IS NULL OR p.fechaEnvio >= :desde) "
+         + "AND (p.estado IS NULL OR p.estado <> 3) ORDER BY p.id")
+    List<com.hotclick.service.envio.correos.CandidatoCierreCorreos> candidatosCierreAutoCorreos(
+        @Param("desde") java.time.LocalDateTime desde, Pageable pagina);
 
     /**
      * Reclama el paquete para confirmar su pago: devuelve 1 solo a la primera confirmación
@@ -114,6 +143,10 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     @Query("SELECT DISTINCT p FROM Pedido p LEFT JOIN FETCH p.items WHERE p.usuarioFinal.id = :usuarioId ORDER BY p.fechaPedido DESC")
     List<Pedido> findByUsuarioFinalIdWithItems(@Param("usuarioId") Long usuarioId);
 
+    /** Variante batch de findByUsuarioFinalIdWithItems — una sola consulta para N clientes (evita N+1 en métricas LTV). */
+    @Query("SELECT DISTINCT p FROM Pedido p LEFT JOIN FETCH p.items WHERE p.usuarioFinal.id IN :ids ORDER BY p.fechaPedido DESC")
+    List<Pedido> findByUsuarioFinalIdInWithItems(@Param("ids") Collection<Long> ids);
+
     /** Con items + usuarioFinal + bodega precargados — evita N+1 y LazyInitializationException al serializar en listarPendientes por empresa. */
     @Query("SELECT DISTINCT p FROM Pedido p LEFT JOIN FETCH p.items LEFT JOIN FETCH p.usuarioFinal LEFT JOIN FETCH p.bodega WHERE p.empresa.id = :empresaId AND p.estadoPedido = :estadoPedido AND p.estado = :estado")
     List<Pedido> findByEmpresaIdAndEstadoPedidoWithItems(@Param("empresaId") Long empresaId, @Param("estadoPedido") String estadoPedido, @Param("estado") Integer estado);
@@ -129,7 +162,8 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     @Query("SELECT COUNT(p) FROM Pedido p WHERE p.esPrueba = false")
     long countTotalPedidos();
 
-    @Query("SELECT COALESCE(SUM(p.totalPedido), 0) FROM Pedido p WHERE p.esPrueba = false")
+    /** Total de ventas del panel: solo pedidos cobrados (mismos estados que CrmAdminService.ESTADOS_PAGADOS). */
+    @Query("SELECT COALESCE(SUM(p.totalPedido), 0) FROM Pedido p WHERE p.esPrueba = false AND p.estadoPedido IN " + ESTADOS_COBRADOS_JPQL)
     long sumTotalVentas();
 
     @Query("SELECT DISTINCT p FROM Pedido p " +
@@ -156,6 +190,25 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
            "ORDER BY p.fechaPedido DESC")
     List<Pedido> findAllWithDetailsByEmpresaId(@Param("empresaId") Long empresaId);
 
+    /** Paginación en dos pasos (sin fetch de colecciones en la página): ids del negocio, más recientes primero. */
+    @Query(value = "SELECT p.id FROM Pedido p WHERE p.empresa.id = :empresaId ORDER BY p.fechaPedido DESC, p.id DESC",
+           countQuery = "SELECT COUNT(p) FROM Pedido p WHERE p.empresa.id = :empresaId")
+    Page<Long> findIdsByEmpresaIdRecientes(@Param("empresaId") Long empresaId, Pageable pageable);
+
+    /** Ídem, todas las empresas (solo ADMIN de plataforma sin impersonar). */
+    @Query(value = "SELECT p.id FROM Pedido p ORDER BY p.fechaPedido DESC, p.id DESC",
+           countQuery = "SELECT COUNT(p) FROM Pedido p")
+    Page<Long> findIdsRecientes(Pageable pageable);
+
+    /** Segundo paso: pedidos con cliente, items, producto y categoría en una sola consulta (sin N+1). */
+    @Query("SELECT DISTINCT p FROM Pedido p " +
+           "LEFT JOIN FETCH p.usuarioFinal " +
+           "LEFT JOIN FETCH p.items i " +
+           "LEFT JOIN FETCH i.producto pr " +
+           "LEFT JOIN FETCH pr.categoria " +
+           "WHERE p.id IN :ids")
+    List<Pedido> findAllWithDetailsByIdIn(@Param("ids") java.util.Collection<Long> ids);
+
     @Query("SELECT p FROM Pedido p WHERE p.empresa.id = :empresaId AND p.estadoPedido = :estadoPedido AND p.estado = :estado")
     List<Pedido> findByEmpresaIdAndEstadoPedidoAndEstado(@Param("empresaId") Long empresaId, @Param("estadoPedido") String estadoPedido, @Param("estado") Integer estado);
 
@@ -166,7 +219,7 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     @Query("SELECT COUNT(p) FROM Pedido p WHERE p.empresa.id = :empresaId AND p.esPrueba = false")
     long countTotalPedidosByEmpresaId(@Param("empresaId") Long empresaId);
 
-    @Query("SELECT COALESCE(SUM(p.totalPedido), 0) FROM Pedido p WHERE p.empresa.id = :empresaId AND p.esPrueba = false")
+    @Query("SELECT COALESCE(SUM(p.totalPedido), 0) FROM Pedido p WHERE p.empresa.id = :empresaId AND p.esPrueba = false AND p.estadoPedido IN " + ESTADOS_COBRADOS_JPQL)
     long sumTotalVentasByEmpresaId(@Param("empresaId") Long empresaId);
 
     @Query("SELECT DISTINCT p FROM Pedido p " +
@@ -249,7 +302,7 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     @Query(value =
         "SELECT CAST(p.fecha_pedido AS date), " +
         "p.numero_pedido, " +
-        "COALESCE(u.nombre, p.cliente_nombre, 'Consumidor Final'), " +
+        "COALESCE(NULLIF(p.cliente_nombre, ''), u.nombre, 'Consumidor Final'), " +
         "p.subtotal, " +
         "CASE WHEN p.aplica_impuesto = true THEN p.monto_impuesto ELSE ROUND(p.subtotal * 13.0 / 113.0) END, " +
         "p.total_pedido, " +
@@ -306,8 +359,19 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
         SELECT p FROM Pedido p
         JOIN FETCH p.empresa
         WHERE p.estadoPedido = 'PAGADO' AND p.fechaEnvio IS NULL AND p.fechaPedido < :limite
+          AND p.esPrueba = false
         """)
     List<Pedido> findPagadosSinMovimiento(@Param("limite") java.time.LocalDateTime limite);
+
+    /** Ficha de empresa: pedidos sin movimiento de una sola empresa, ya sin pedidos de prueba. */
+    @Query("""
+        SELECT p FROM Pedido p
+        WHERE p.empresa.id = :empresaId
+          AND p.estadoPedido = 'PAGADO' AND p.fechaEnvio IS NULL AND p.fechaPedido < :limite
+          AND p.esPrueba = false
+        """)
+    List<Pedido> findPagadosSinMovimientoPorEmpresa(
+        @Param("empresaId") Long empresaId, @Param("limite") java.time.LocalDateTime limite);
 
     @Query("""
         SELECT DISTINCT p FROM Pedido p

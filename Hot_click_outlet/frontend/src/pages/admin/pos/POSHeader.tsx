@@ -15,11 +15,13 @@ import PosRetiroTelegramModal from './PosRetiroTelegramModal'
 /**
  * Chrome utilitario de la caja. El título “Caja (POS)” vive en StepVenta (Figma 71:128).
  */
-export default function POSHeader({ userName, turno, step, mostrarVolverSistema }: {
+export default function POSHeader({ userName, turno, step, mostrarVolverSistema, onCerrarTurno }: {
   userName?: string | null
   turno: PosTurno | null
   step: PosStep | string
   mostrarVolverSistema?: boolean
+  /** Abre el cierre de turno (conteo de efectivo y cuadre). */
+  onCerrarTurno?: () => void
 }) {
   const { t } = useTranslation()
   const rutaPanel = useRutaPanel()
@@ -38,7 +40,7 @@ export default function POSHeader({ userName, turno, step, mostrarVolverSistema 
 
   return (
     <div
-      className="flex shrink-0 items-center gap-2 px-3 py-2 sm:gap-3 sm:px-4 sm:py-2.5"
+      className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 sm:gap-3 sm:px-4 sm:py-2.5"
       style={{ backgroundColor: posUi.barra, borderBottom: `1.5px solid ${posUi.borde}` }}
     >
       <div className="mr-1 flex items-center gap-2">
@@ -57,7 +59,7 @@ export default function POSHeader({ userName, turno, step, mostrarVolverSistema 
       {mostrarVolverSistema ? (
         <Link
           to={rutaPanel}
-          className="rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all hover:bg-[var(--hc-surface-2)]"
+          className="inline-flex min-h-11 items-center rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all hover:bg-[var(--hc-surface-2)]"
           style={chipSec}
         >
           <TextoFlecha dir="atras">{t('pos.header.panel')}</TextoFlecha>
@@ -78,9 +80,20 @@ export default function POSHeader({ userName, turno, step, mostrarVolverSistema 
 
       <ThemeToggle className="min-h-11 min-w-11 flex shrink-0 items-center justify-center" />
 
+      {turno && onCerrarTurno ? (
+        <button
+          type="button"
+          onClick={onCerrarTurno}
+          className="inline-flex min-h-11 items-center rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all hover:bg-[var(--hc-surface-2)]"
+          style={chipSec}
+        >
+          {t('pos.caja.cerrarTurno')}
+        </button>
+      ) : null}
+
       <Link
         to={`${baseCaja}/historial`}
-        className="hidden rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all hover:bg-[var(--hc-surface-2)] sm:block"
+        className="inline-flex min-h-11 items-center rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all hover:bg-[var(--hc-surface-2)]"
         style={chipSec}
       >
         {t('pos.header.historial')}
@@ -89,7 +102,7 @@ export default function POSHeader({ userName, turno, step, mostrarVolverSistema 
       <button
         type="button"
         onClick={() => setRetiroAbierto(true)}
-        className="rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all hover:bg-[var(--hc-surface-2)]"
+        className="inline-flex min-h-11 items-center rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all hover:bg-[var(--hc-surface-2)]"
         style={chipSec}
       >
         {t('pos.retiroTg.boton')}
@@ -98,7 +111,7 @@ export default function POSHeader({ userName, turno, step, mostrarVolverSistema 
       <button
         type="button"
         onClick={() => setReporteAbierto(true)}
-        className="rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all hover:bg-[var(--hc-surface-2)]"
+        className="inline-flex min-h-11 items-center rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all hover:bg-[var(--hc-surface-2)]"
         style={chipSec}
         aria-label={t('pos.reporte.botonAria')}
       >

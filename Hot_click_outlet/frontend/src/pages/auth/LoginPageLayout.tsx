@@ -37,7 +37,7 @@ export default function LoginPageLayout({ children, flow }: { children: ReactNod
       atras={enVerificacion ? volverDePaso : undefined}
       encabezadoEscritorio="minimo"
     >
-      <div className="mx-auto w-full max-w-[420px] bg-hc-n-0 flex flex-col pb-0 max-lg:min-h-[calc(100dvh-51px)] lg:my-10 lg:rounded-[18px] lg:border lg:border-hc-n-200">
+      <div className="hc-reveal hc-v-resorte mx-auto w-full max-w-[420px] bg-hc-n-0 flex flex-col pb-0 max-lg:min-h-[calc(100dvh-51px)] lg:my-10 lg:rounded-[18px] lg:border lg:border-hc-n-200">
         {children}
       </div>
 

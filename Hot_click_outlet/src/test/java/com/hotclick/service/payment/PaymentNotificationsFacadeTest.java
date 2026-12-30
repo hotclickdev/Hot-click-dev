@@ -64,6 +64,18 @@ class PaymentNotificationsFacadeTest {
     }
 
     @Test
+    @DisplayName("G14: cancelar el propio pedido manda «pedido cancelado» y no el de pago fallido")
+    void canceladoPorCompradorNoEsPagoFallido() {
+        Pedido pedido = pedidoPagado();
+
+        facade.onPedidoCanceladoPorComprador(pedido);
+
+        verify(notificacionEmailService).enviarPedidoCanceladoPorComprador(pedido);
+        verify(notificacionEmailService, never()).enviarPagoFallido(any(), any());
+        verify(postHogCaptureService, never()).capturarPedidoPagado(any(), any());
+    }
+
+    @Test
     @DisplayName("PostHog ausente no lanza al confirmar")
     void postHogNullNoNpe() {
         ReflectionTestUtils.setField(facade, "postHogCaptureService", null);

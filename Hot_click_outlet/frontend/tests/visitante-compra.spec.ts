@@ -16,9 +16,9 @@ test.describe('Visitante deprecado — redirects a marketplace real (P1-08)', ()
     await expect(page).toHaveURL(/\/$/)
   })
 
-  test('/visitante/shop va a /productos', async ({ page }) => {
+  test('/visitante/shop va a /categorias', async ({ page }) => {
     await page.goto('/visitante/shop', { waitUntil: 'domcontentloaded' })
-    await expect(page).toHaveURL(/\/productos$/)
+    await expect(page).toHaveURL(/\/categorias$/)
   })
 
   test('/visitante/discover va a /descubri', async ({ page }) => {
@@ -51,8 +51,8 @@ test.describe('Visitante deprecado — redirects a marketplace real (P1-08)', ()
     await expect(page).toHaveURL(/\/login\?redirect=/)
   })
 
-  test('/prototipo/visitante/shop (alias legacy) también resuelve a /productos', async ({ page }) => {
+  test('/prototipo/visitante/shop (alias legacy) también resuelve a /categorias', async ({ page }) => {
     await page.goto('/prototipo/visitante/shop', { waitUntil: 'domcontentloaded' })
-    await expect(page).toHaveURL(/\/productos$/)
+    await expect(page).toHaveURL(/\/categorias$/)
   })
 })
