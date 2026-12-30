@@ -39,6 +39,22 @@ export function mapCategoria(nombre: string | undefined | null): ProductoEmprend
   return n || SIN_CATEGORIA
 }
 
+type DatosOcultos = { ocultaCostos?: boolean; ocultaExistencias?: boolean; ocultaBodega?: boolean }
+
+/**
+ * Anota lo que el servidor no envió (el dueño no se lo muestra a este miembro del equipo). Acepta el producto ya
+ * normalizado: la ausencia de costo la marca `normalizeProduct` antes de rellenar con 0.
+ */
+export function normalizarProductoVendedor(crudo: Producto): Producto | null | undefined {
+  const normal = normalizeProduct(crudo)
+  if (!normal) return normal
+  const marcas: DatosOcultos = {
+    ocultaExistencias: !('stockActual' in crudo),
+    ocultaBodega: !('bodega' in crudo),
+  }
+  return { ...normal, ...marcas }
+}
+
 /** Producto de API → fila Figma Emprendedor. */
 export function aProductoEmprendedor(p: Producto): ProductoEmprendedor {
   return {
@@ -58,6 +74,11 @@ export function aProductoEmprendedor(p: Producto): ProductoEmprendedor {
     precioPersonalizadoMin: p.precioPersonalizadoMin ?? undefined,
     precioPersonalizadoMax: p.precioPersonalizadoMax ?? undefined,
     instruccionesPersonalizacion: p.instruccionesPersonalizacion ?? undefined,
+    bodegaId: p.bodegaId ? String(p.bodegaId) : undefined,
+    bodegaNombre: p.bodegaNombre || undefined,
+    ocultaCostos: (p as DatosOcultos).ocultaCostos === true,
+    ocultaExistencias: (p as DatosOcultos).ocultaExistencias === true,
+    ocultaBodega: (p as DatosOcultos).ocultaBodega === true,
   }
 }
 
@@ -88,7 +109,7 @@ export async function cargarProductosVendedor(): Promise<Producto[]> {
   const res = await productService.adminGetAll(0, 100)
   const crudos = listaDesdeRespuesta(res.data as Producto[] | { content: Producto[] })
   return crudos
-    .map((item) => normalizeProduct(item))
+    .map((item) => normalizarProductoVendedor(item))
     .filter((item): item is Producto => Boolean(item))
 }
 

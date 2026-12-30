@@ -32,9 +32,9 @@ export default function PedidosFiltroFecha({ filtro, onChange, hoy }: Props) {
         ))}
       </div>
       {filtro.atajo === 'rango' ? (
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="flex flex-col gap-1">
-            <label htmlFor={idDesde} className="text-[11px] font-medium text-hc-muted">
+        <div className="flex min-w-0 flex-wrap items-end gap-3">
+          <div className="flex min-w-0 basis-40 grow flex-col gap-1">
+            <label htmlFor={idDesde} className="text-[12px] font-medium text-hc-muted">
               {t('pedidosVendedor.fecha.desde')}
             </label>
             <input
@@ -43,11 +43,11 @@ export default function PedidosFiltroFecha({ filtro, onChange, hoy }: Props) {
               value={filtro.desde}
               max={filtro.hasta || undefined}
               onChange={(e) => onChange({ ...filtro, desde: e.target.value })}
-              className="min-h-10 rounded-lg border border-hc-border bg-hc-surface px-3 text-sm text-hc-text"
+              className="min-h-11 rounded-lg border border-hc-border bg-hc-surface px-3 text-base text-hc-text md:text-sm"
             />
           </div>
-          <div className="flex flex-col gap-1">
-            <label htmlFor={idHasta} className="text-[11px] font-medium text-hc-muted">
+          <div className="flex min-w-0 basis-40 grow flex-col gap-1">
+            <label htmlFor={idHasta} className="text-[12px] font-medium text-hc-muted">
               {t('pedidosVendedor.fecha.hasta')}
             </label>
             <input
@@ -57,7 +57,7 @@ export default function PedidosFiltroFecha({ filtro, onChange, hoy }: Props) {
               min={filtro.desde || undefined}
               max={hoy}
               onChange={(e) => onChange({ ...filtro, hasta: e.target.value })}
-              className="min-h-10 rounded-lg border border-hc-border bg-hc-surface px-3 text-sm text-hc-text"
+              className="min-h-11 rounded-lg border border-hc-border bg-hc-surface px-3 text-base text-hc-text md:text-sm"
             />
           </div>
         </div>
