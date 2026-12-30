@@ -28,7 +28,7 @@ public record EntregaCorreoDatos(
         return new EntregaCorreoDatos(
             pedido.getId(),
             pedido.getNumeroPedido(),
-            cliente != null ? primerNombre(cliente.getNombre()) : "",
+            primerNombre(pedido.nombreComprador()),
             cliente != null ? cliente.getCorreo() : null,
             pedido.getTokenSeguimiento(),
             empresa != null ? nombreDe(empresa.getNombreComercial(), empresa.getNombreEmpresa()) : "",

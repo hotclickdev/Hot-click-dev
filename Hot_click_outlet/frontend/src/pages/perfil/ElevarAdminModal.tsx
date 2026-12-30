@@ -5,8 +5,8 @@ import { BotonModalCuenta, CampoModalCuenta, ContenedorModalCuenta, ErrorModalCu
 import { authService } from '@/services/authService'
 import { mensajeErrorApi } from './perfilHelpers'
 import {
-  claveAgrupada, codigoCompleto, esSesionVencida, destinoTrasElevar, leerActivacion, leerSecretoTotp, leerSesionAdmin,
-  pasoTrasIniciar, soloCodigo, type PasoElevar, type SecretoTotp,
+  cierreBloqueado, claveAgrupada, codigoCompleto, esSesionVencida, destinoTrasElevar, leerActivacion,
+  leerCodigosRecuperacion, leerSecretoTotp, pideVolverAlCodigoCorreo, leerSesionAdmin, pasoTrasIniciar, soloCodigo, type PasoElevar, type SecretoTotp,
 } from './elevarAdmin'
 import type { AuthResponse } from '@/types/auth'
 
@@ -35,10 +35,13 @@ export default function ElevarAdminModal({ open, onClose, onSesion, onVolverEntr
   const [cargando, setCargando] = useState(false)
   // La sesión ADMIN queda aparte hasta que se confirmen los códigos de recuperación (se ven una sola vez).
   const sesionPendiente = useRef<AuthResponse | null>(null)
+  // El código del correo se verifica al pedir el QR y se canjea al activar la app: se guarda solo en memoria.
+  const codigoCorreoRef = useRef('')
 
   const limpiar = useCallback(() => {
     setCodigo(''); setRecuperacion(''); setError(''); setSecreto(null); setCodigosRecuperacion([])
     sesionPendiente.current = null
+    codigoCorreoRef.current = ''
   }, [])
 
   useEffect(() => {
@@ -86,6 +89,7 @@ export default function ElevarAdminModal({ open, onClose, onSesion, onVolverEntr
       const { data } = await authService.elevarTotpSetup(codigo)
       const s = leerSecretoTotp(data)
       if (!s) { setError(t('cuentaElevadaGoogle.elevarErrorGenerico')); return }
+      codigoCorreoRef.current = codigo
       setSecreto(s); setCodigo(''); setPaso('qr')
     } catch (err) { fallo(err) } finally { setCargando(false) }
   }
@@ -95,13 +99,23 @@ export default function ElevarAdminModal({ open, onClose, onSesion, onVolverEntr
     if (!codigoCompleto(codigo)) { setError(t('profile.twoFACodeInvalid')); return }
     setCargando(true); setError('')
     try {
-      const { data } = await authService.elevarTotpActivar(codigo)
+      const { data } = await authService.elevarTotpActivar(codigo, codigoCorreoRef.current || undefined)
       const r = leerActivacion(data)
-      if (!r) { setError(t('cuentaElevadaGoogle.elevarErrorGenerico')); return }
-      sesionPendiente.current = r.auth
-      setCodigosRecuperacion(r.recoveryCodes)
+      // La app puede quedar activa sin sesión nueva: los códigos se muestran igual y después se vuelve a entrar.
+      const codigos = leerCodigosRecuperacion(data)
+      if (!r && codigos.length === 0) { setError(t('cuentaElevadaGoogle.elevarErrorGenerico')); return }
+      sesionPendiente.current = r?.auth ?? null
+      setCodigosRecuperacion(codigos)
+      codigoCorreoRef.current = ''
       setPaso('codigosRecuperacion')
-    } catch (err) { fallo(err) } finally { setCargando(false) }
+    } catch (err) {
+      if (pideVolverAlCodigoCorreo(err)) {
+        // Faltó, venció o era otro: se vuelve a pedir uno nuevo al correo.
+        // El 401 trae la marca: no es sesión vencida, así que el mensaje se muestra sin pasar por fallo().
+        codigoCorreoRef.current = ''; setCodigo(''); setSecreto(null)
+        setError(mensajeErrorApi(err) || t('cuentaElevadaGoogle.elevarErrorGenerico')); setPaso('correo')
+      } else fallo(err)
+    } finally { setCargando(false) }
   }
 
   const alVerificarApp = async (e: FormEvent) => {
@@ -125,6 +139,16 @@ export default function ElevarAdminModal({ open, onClose, onSesion, onVolverEntr
     } finally { setCargando(false) }
   }
 
+  const cerrar = () => {
+    if (cierreBloqueado(paso)) { setError(t('profile.twoFACodesKeep')); return }
+    onClose()
+  }
+
+  const confirmarCodigos = () => {
+    if (sesionPendiente.current) entrar(sesionPendiente.current)
+    else onVolverEntrar?.()
+  }
+
   const pila = figma ? 'flex flex-col gap-[14px]' : 'space-y-4'
   const campoCodigo = (
     <CampoModalCuenta figma={figma} etiqueta={t('cuentaElevadaGoogle.elevarCodigoApp')} value={codigo}
@@ -133,7 +157,7 @@ export default function ElevarAdminModal({ open, onClose, onSesion, onVolverEntr
   )
 
   return (
-    <ContenedorModalCuenta figma={figma} open={open} onClose={onClose} titulo={t('cuentaElevadaGoogle.elevarTitulo')}>
+    <ContenedorModalCuenta figma={figma} open={open} onClose={cerrar} titulo={t('cuentaElevadaGoogle.elevarTitulo')}>
       {paso === 'cargando' && (
         <TextoModalCuenta figma={figma}>{t('cuentaElevadaGoogle.elevarCargando')}</TextoModalCuenta>
       )}
@@ -213,7 +237,8 @@ export default function ElevarAdminModal({ open, onClose, onSesion, onVolverEntr
             {codigosRecuperacion.map((c) => <li key={c} className="select-all text-center">{c}</li>)}
           </ul>
           <TextoModalCuenta figma={figma}>{t('cuentaElevadaGoogle.elevarRecuperacionAviso')}</TextoModalCuenta>
-          <BotonModalCuenta figma={figma} onClick={() => { if (sesionPendiente.current) entrar(sesionPendiente.current) }}>
+          <ErrorModalCuenta figma={figma} texto={error} />
+          <BotonModalCuenta figma={figma} onClick={confirmarCodigos}>
             {t('cuentaElevadaGoogle.elevarGuardados')}
           </BotonModalCuenta>
         </div>

@@ -13,12 +13,12 @@ describe('negocio rápido: enlace de asignación', () => {
     expect(motivoEnlace(null)).toBe('noVigente')
   })
 
-  it('QA-122-4: el texto legal sale del Acuerdo para Vendedores (legal-final), sin marcador, en es, en y pt', () => {
+  it('QA-122-4: el texto legal sale del Acuerdo para Vendedores (legal-final), sin marcador; pt va traducido (N-055)', () => {
     for (const locale of [es, en, pt]) {
       const nr = (locale as { negocioRapido: { aceptar: { legal: string; legalEnlace: string; casilla: string } } }).negocioRapido
       expect(nr.aceptar.legal).not.toContain('[REVISIÓN LEGAL]')
-      expect(nr.aceptar.legal).toContain('Ley N.° 8454')
-      expect(nr.aceptar.legalEnlace).toBe('Acuerdo para Vendedores de HotClick')
+      expect(nr.aceptar.legal).toContain(locale === pt ? 'Lei n.º 8454' : 'Ley N.° 8454')
+      expect(nr.aceptar.legalEnlace).toBe(locale === pt ? 'Acordo para Vendedores da HotClick' : 'Acuerdo para Vendedores de HotClick')
       expect(nr.aceptar.casilla.length).toBeGreaterThan(20)
     }
   })
@@ -47,7 +47,7 @@ describe('negocio rápido: pasos del onboarding', () => {
   it('cada paso reutiliza el flujo existente del panel', () => {
     expect(destinoPaso('BODEGA')).toBe('/emprendedor/opciones/bodegas/nueva?volver=negocio-rapido')
     expect(destinoPaso('PRODUCTO')).toBe('/emprendedor/productos/nuevo?volver=negocio-rapido')
-    expect(destinoPaso('NEGOCIO')).toBe('/emprendedor/opciones/negocio')
+    expect(destinoPaso('NEGOCIO')).toBe('/emprendedor/apariencia?tab=negocio')
     expect(destinoPaso('COBRO')).toBe('/emprendedor/opciones/cobro')
     expect(destinoPaso('X')).toBe('/emprendedor')
   })

@@ -30,6 +30,11 @@ public class AuthResponse {
      * Informativo para que Mi cuenta ofrezca entrar a administrar con contraseña; no da ningún permiso.
      */
     private String       cuentaElevada;
+    /**
+     * true solo cuando una cuenta ADMIN sin segundo factor fuerte entró con contraseña y la política la dejó como
+     * comprador: el front la lleva a Mi cuenta a activar la app. Informativo; no da ningún permiso.
+     */
+    private Boolean      requiere2faAdmin;
 
     public AuthResponse() {}
 
@@ -75,4 +80,6 @@ public class AuthResponse {
     public void setCapacidades(List<String> c)        { this.capacidades = c; }
     public String getCuentaElevada()                  { return cuentaElevada; }
     public void setCuentaElevada(String c)            { this.cuentaElevada = c; }
+    public Boolean getRequiere2faAdmin()              { return requiere2faAdmin; }
+    public void setRequiere2faAdmin(Boolean r)        { this.requiere2faAdmin = r; }
 }

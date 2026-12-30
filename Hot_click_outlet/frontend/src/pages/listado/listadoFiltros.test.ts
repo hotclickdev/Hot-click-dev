@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Producto } from '@/types/producto'
 import {
-  FILTROS_LISTADO_VACIOS, aplicarFiltrosListado, esBusquedaOAsistente, filtrosDeUrl, hayFiltrosListado, normalizarTienda, opcionesDeListado, paramsConFiltro, TIENDA_MAX,
+  FILTROS_LISTADO_VACIOS, aplicarFiltrosListado, chipTrasQuitar, esBusquedaOAsistente, filtrosDeUrl, hayFiltrosListado, normalizarTienda, opcionesDeListado,
+  paramsConFiltro, textoDeChip, TIENDA_MAX,
 } from './listadoFiltros'
 
 const CATEGORIAS = [
@@ -41,6 +42,20 @@ describe('filtrosDeUrl', () => {
     expect(f).toEqual(FILTROS_LISTADO_VACIOS)
     expect(filtrosDeUrl(new URLSearchParams('max=-5'), CATEGORIAS).max).toBeNull()
     expect(filtrosDeUrl(new URLSearchParams('max=0'), CATEGORIAS).max).toBeNull()
+  })
+})
+
+describe('marca en la URL (M4)', () => {
+  it.each([['marcaId=0003', '3'], ['marcas=0003,8', '3'], ['marcaId=0', ''], ['marcaId=-3', ''], [`marcaId=${'9'.repeat(80)}`, '']])('%s -> «%s»', (qs, esperado) => {
+    expect(filtrosDeUrl(new URLSearchParams(qs), CATEGORIAS).marcaId).toBe(esperado)
+  })
+})
+
+describe('chipTrasQuitar (M1: a dónde va el foco)', () => {
+  it('va al siguiente; si era el último, al anterior; si no queda ninguno, null', () => {
+    expect(chipTrasQuitar(['categoria', 'tienda', 'max'], 'categoria')).toBe('tienda')
+    expect(chipTrasQuitar(['categoria', 'tienda', 'max'], 'max')).toBe('tienda')
+    expect(chipTrasQuitar(['tienda'], 'tienda')).toBeNull()
   })
 })
 
@@ -129,6 +144,18 @@ describe('normalizarTienda', () => {
   it('recorta, junta espacios y quita caracteres de control', () => {
     expect(normalizarTienda('  casa \n\t verde  ')).toBe('casa verde')
     expect(normalizarTienda('x'.repeat(500))).toHaveLength(TIENDA_MAX)
+  })
+  it.each([61, 70, 100])('A1: un slug de %i caracteres se lee entero, filtra y sigue en la URL', (largo) => {
+    const slug = 'a'.repeat(largo)
+    const f = filtrosDeUrl(new URLSearchParams({ tienda: slug }), CATEGORIAS)
+    expect(f.tienda).toBe(slug)
+    expect(aplicarFiltrosListado([...PRODUCTOS, p(9, { empresaSlug: slug })], f).map((x) => x.id)).toEqual([9])
+    expect(paramsConFiltro(new URLSearchParams(), { max: 1000 }, f).get('tienda')).toBe(slug)
+  })
+  it('el chip recorta solo lo que se muestra', () => {
+    expect(textoDeChip('Casa Verde')).toBe('Casa Verde')
+    expect(textoDeChip('a'.repeat(60))).toHaveLength(60)
+    expect(textoDeChip('a'.repeat(100))).toBe(`${'a'.repeat(59)}…`)
   })
   it('filtrosDeUrl aplica el límite a ?tienda=', () => {
     expect(filtrosDeUrl(new URLSearchParams({ tienda: 'a'.repeat(200) }), CATEGORIAS).tienda).toHaveLength(TIENDA_MAX)

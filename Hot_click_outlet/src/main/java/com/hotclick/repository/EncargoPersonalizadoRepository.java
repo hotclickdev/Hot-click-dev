@@ -20,6 +20,8 @@ public interface EncargoPersonalizadoRepository extends JpaRepository<EncargoPer
     @Query("""
         SELECT e FROM EncargoPersonalizado e
         LEFT JOIN FETCH e.producto
+        LEFT JOIN FETCH e.empresa
+        LEFT JOIN FETCH e.pedido
         WHERE e.empresa.id = :empresaId
         ORDER BY e.fechaCreacion DESC
         """)
@@ -28,6 +30,8 @@ public interface EncargoPersonalizadoRepository extends JpaRepository<EncargoPer
     @Query("""
         SELECT e FROM EncargoPersonalizado e
         LEFT JOIN FETCH e.producto
+        LEFT JOIN FETCH e.empresa
+        LEFT JOIN FETCH e.pedido
         WHERE e.empresa.id = :empresaId AND e.estado = :estado
         ORDER BY e.fechaCreacion DESC
         """)

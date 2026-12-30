@@ -1,1 +1,0 @@
-function e(e,t){return`https://www.google.com/maps/search/?api=1&query=${e},${t}`}function t(e,t){let n=.005;return`https://www.openstreetmap.org/export/embed.html?bbox=${[t-n,e-n,t+n,e+n].map(e=>e.toFixed(6)).join(`,`)}&layer=mapnik&marker=${e},${t}`}export{t as n,e as t};

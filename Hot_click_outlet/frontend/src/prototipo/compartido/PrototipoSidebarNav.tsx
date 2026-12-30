@@ -1,5 +1,6 @@
 import type { ComponentType, SVGProps } from 'react'
-import { NavLink } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
+import { itemActivo } from './itemActivo'
 
 type IconoNav = ComponentType<SVGProps<SVGSVGElement>>
 
@@ -9,6 +10,8 @@ export type ItemNav = {
   Icono: IconoNav
   end?: boolean
   badge?: number
+  /** Rutas extra donde el ítem también se marca activo (p. ej. «Tienda» apunta a Apariencia y sigue activo en /tienda). */
+  activoEn?: readonly string[]
 }
 
 export type GrupoNav = {
@@ -33,26 +36,39 @@ function clasesItem(activo: boolean) {
 }
 
 function ItemNavLink({ item }: { item: ItemNav }) {
-  const { Icono } = item
+  const { pathname } = useLocation()
+  if (item.activoEn && item.activoEn.length > 0) {
+    const activo = itemActivo(pathname, item)
+    return (
+      <Link to={item.to} className={clasesItem(activo)} aria-current={activo ? 'page' : undefined}>
+        <ContenidoItem item={item} activo={activo} />
+      </Link>
+    )
+  }
   return (
     <NavLink to={item.to} end={item.end} className={({ isActive }) => clasesItem(isActive)}>
-      {({ isActive }) => (
-        <>
-          <Icono
-            className={`size-4 shrink-0 ${isActive ? '' : 'text-hc-muted'}`}
-            aria-hidden
-          />
-          <span className="min-w-0 flex-1 truncate" title={item.etiqueta}>
-            {item.etiqueta}
-          </span>
-          {item.badge != null && item.badge > 0 ? (
-            <span className="ml-auto flex size-5 shrink-0 items-center justify-center rounded-full bg-hc-primary-boton text-[10px] font-bold text-white">
-              {item.badge > 99 ? '99+' : item.badge}
-            </span>
-          ) : null}
-        </>
-      )}
+      {({ isActive }) => <ContenidoItem item={item} activo={isActive} />}
     </NavLink>
+  )
+}
+
+function ContenidoItem({ item, activo: isActive }: { item: ItemNav; activo: boolean }) {
+  const { Icono } = item
+  return (
+    <>
+      <Icono
+        className={`size-4 shrink-0 ${isActive ? '' : 'text-hc-muted'}`}
+        aria-hidden
+      />
+      <span className="min-w-0 flex-1 truncate" title={item.etiqueta}>
+        {item.etiqueta}
+      </span>
+      {item.badge != null && item.badge > 0 ? (
+        <span className="ml-auto flex size-5 shrink-0 items-center justify-center rounded-full bg-hc-primary-boton text-[10px] font-bold text-white">
+          {item.badge > 99 ? '99+' : item.badge}
+        </span>
+      ) : null}
+    </>
   )
 }
 

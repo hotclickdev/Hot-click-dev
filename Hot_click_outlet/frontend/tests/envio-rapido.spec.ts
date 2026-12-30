@@ -55,7 +55,7 @@ test.describe('Envío rápido — se compra en checkout, no por WhatsApp', () =>
     await expect(page.getByText('Coordinamos tu envío directamente por WhatsApp')).toHaveCount(0)
 
     const banner = page.getByRole('link', { name: 'Pedir envío rápido' })
-    await expect(banner).toHaveAttribute('href', /\/productos/)
+    await expect(banner).toHaveAttribute('href', '/categorias')
 
     const fila = page.getByRole('listitem').filter({ hasText: 'Envío rápido GAM' })
     // 06e5b1af1: /envios no publica montos fijos; el costo se calcula en el carrito.

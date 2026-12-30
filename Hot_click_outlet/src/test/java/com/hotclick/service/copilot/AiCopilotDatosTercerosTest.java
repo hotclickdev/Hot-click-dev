@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hotclick.service.AiQuotaService;
 import com.hotclick.service.AiCopilotService.ChatConAccionesResultado;
+import com.hotclick.service.TextModerationService;
 import com.hotclick.service.ai.DatosNoConfiables;
 import com.hotclick.service.ai.FiltroSalidaIa;
 import com.hotclick.repository.EmpresaRepository;
@@ -82,6 +83,7 @@ class AiCopilotDatosTercerosTest {
         ReflectionTestUtils.setField(svc, "claudeClient", claude);
         ReflectionTestUtils.setField(svc, "messageStore", store);
         ReflectionTestUtils.setField(svc, "filtroSalida", FiltroSalidaIa.porDefecto());
+        ReflectionTestUtils.setField(svc, "textModerationService", new TextModerationService());
 
         when(cuota.reservar(1L)).thenReturn(AiQuotaService.ResultadoReserva.OK);
         when(empresas.findById(1L)).thenReturn(Optional.empty());

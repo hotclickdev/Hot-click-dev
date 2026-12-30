@@ -125,6 +125,7 @@ class EnvioPropioConfirmacionCompradorTest {
         Pedido p = pedido(Constants.ENVIO_PROPIO_NEGOCIO, Constants.PEDIDO_ENTREGADO);
         when(pedidoRepository.findByTokenSeguimiento(TOKEN)).thenReturn(Optional.of(p));
         when(pedidoGrupoService.delGrupo(p)).thenReturn(List.of(p));
+        when(pedidoRepository.findByIdForUpdate(p.getId())).thenReturn(Optional.of(p)); // B1-2: bloqueo por id
 
         assertThat(servicio().confirmarRecibido(TOKEN)).contains(true);
         assertThat(p.getRecibidoConfirmadoEn()).isNotNull();

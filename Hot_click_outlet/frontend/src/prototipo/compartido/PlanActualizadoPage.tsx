@@ -37,7 +37,7 @@ export default function PlanActualizadoPage() {
         window.setTimeout(() => { void poll() }, 1500)
       } catch {
         if (!cancelado) {
-          setError('No pudimos confirmar el plan. Revisá en Opciones → Tu plan.')
+          setError('No pudimos confirmar el plan. Revisá en Mi dinero y plan.')
           setListo(true)
         }
       }

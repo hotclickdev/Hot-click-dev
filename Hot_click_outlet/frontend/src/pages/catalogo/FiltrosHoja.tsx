@@ -86,7 +86,7 @@ export default function FiltrosHoja({
                   type="button"
                   aria-pressed={activo}
                   onClick={() => setCategory(activo ? '' : String(c.id))}
-                  className={`rounded-full border px-[14px] py-2 text-[13px] font-medium leading-[normal] ${activo ? 'border-hc-blue-600 bg-hc-blue-600 text-hc-n-0' : 'border-hc-n-200 bg-hc-n-0 text-hc-n-900'}`}
+                  className={`min-h-11 rounded-full border px-[14px] py-2 lg:min-h-0 text-[13px] font-medium leading-[normal] ${activo ? 'border-hc-blue-600 bg-hc-blue-600 text-hc-n-0' : 'border-hc-n-200 bg-hc-n-0 text-hc-n-900'}`}
                 >
                   {c.nombreCategoria ?? c.nombre}
                 </button>

@@ -83,9 +83,10 @@ test.describe('Sistema — publicar la tienda', () => {
     await expect(page.getByText('Tu tienda está pausada en el catálogo')).toBeVisible()
 
     // El vendedor ya no se queda en `/admin`: el enlace del aviso termina en su propio panel.
-    await page.getByRole('link', { name: 'Configuración' }).click()
-    await expect(page).toHaveURL(/\/emprendedor\/opciones\/negocio$/)
-    await expect(page.getByRole('heading', { level: 1, name: 'Datos de tu Negocio' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Configuración' })).toHaveAttribute('href', RUTA_SISTEMA_VISIBILIDAD)
+    await page.goto(RUTA_SISTEMA_VISIBILIDAD, { waitUntil: 'domcontentloaded' })
+    await expect(page).toHaveURL(/\/emprendedor\/apariencia\?tab=negocio$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Tienda' })).toBeVisible()
   })
 
   test('E2E-VIS-01: el dueño con la tienda pausada puede volver a publicarla', async ({ page }) => {
@@ -133,7 +134,7 @@ test.describe('Sistema — publicar la tienda', () => {
     })
 
     await page.goto('/admin/configuracion?seccion=marca', { waitUntil: 'domcontentloaded' })
-    await expect(page.getByRole('heading', { level: 1, name: 'Datos de tu Negocio' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Tienda' })).toBeVisible()
     await expect(page.getByText('Tu cuenta está suspendida')).toBeVisible()
     await expect(page.getByText(/HotClick apagó la cuenta de este negocio\. No podés publicar la tienda/)).toBeVisible()
     await expect(page.getByText('Tu tienda está pausada en el catálogo')).toHaveCount(0)

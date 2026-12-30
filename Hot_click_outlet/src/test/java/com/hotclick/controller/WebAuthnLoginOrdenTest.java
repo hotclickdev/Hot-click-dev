@@ -46,7 +46,7 @@ class WebAuthnLoginOrdenTest {
         usuario = new Usuario();
         usuario.setId(9L);
         usuario.setCorreo("ana@correo.com");
-        when(svc.finishAuthentication(eq("ana@correo.com"), anyString())).thenReturn(true);
+        when(svc.finishAuthentication(eq("ana@correo.com"), anyString())).thenReturn(Optional.of("ana@correo.com"));
         when(repo.findByCorreo("ana@correo.com")).thenReturn(Optional.of(usuario));
     }
 
@@ -61,6 +61,31 @@ class WebAuthnLoginOrdenTest {
         InOrder orden = inOrder(authSupport, refresh);
         orden.verify(authSupport).autenticacionCompleta(eq(9L), any());
         orden.verify(refresh).crear(usuario);
+    }
+
+    @Test
+    @DisplayName("La sesión es de la cuenta dueña de la llave verificada, no de la que diga el cuerpo")
+    void usaLaCuentaVerificada() throws Exception {
+        when(svc.finishAuthentication(eq("otra@correo.com"), anyString())).thenReturn(Optional.of("ana@correo.com"));
+
+        var r = controller.loginFinish(Map.of("email", "otra@correo.com", "response", "{}"), new MockHttpServletRequest());
+
+        assertThat(r.getStatusCode().value()).isEqualTo(200);
+        verify(repo).findByCorreo("ana@correo.com");
+        verify(repo, never()).findByCorreo("otra@correo.com");
+        verify(refresh).crear(usuario);
+    }
+
+    @Test
+    @DisplayName("Sin aserción verificada (vacío): 401 y no se busca ninguna cuenta")
+    void sinVerificacion401() throws Exception {
+        when(svc.finishAuthentication(eq("ana@correo.com"), anyString())).thenReturn(Optional.empty());
+
+        var r = finish();
+
+        assertThat(r.getStatusCode().value()).isEqualTo(401);
+        verify(repo, never()).findByCorreo(anyString());
+        verify(refresh, never()).crear(any());
     }
 
     @Test

@@ -54,7 +54,8 @@ test.describe('Encontrar V3 encendido', () => {
         const camara = header.getByRole('button', { name: /foto/i }).first()
         await expect(camara).toBeVisible()
         await enPrimeraPantalla(page, camara)
-        const asistenteArriba = header.getByRole('button', { name: 'Abrir el asistente de HotClick' })
+        // En PC el botón lleva texto y ese es su nombre accesible (WCAG 2.5.3); en móvil es solo el ícono.
+        const asistenteArriba = header.getByRole('button', { name: ancho >= 1024 ? 'Preguntale a Hot' : 'Abrir el asistente de HotClick' })
         await expect(asistenteArriba).toBeVisible()
         expect((await medida(page, asistenteArriba)).alto).toBeGreaterThanOrEqual(44)
 
@@ -196,6 +197,114 @@ test.describe('Encontrar V3 encendido', () => {
     const chip = page.getByRole('list', { name: 'Filtros activos' }).getByRole('button').first()
     await expect(chip).toBeVisible()
     expect(((await chip.textContent()) ?? '').length).toBeLessThan(90)
+  })
+
+  test('A1: una tienda con slug de más de 60 caracteres se puede elegir y filtra, sin desborde', async ({ page }) => {
+    await mockEncontrar(page)
+    const slug = `prueba-qa-${'t'.repeat(80)}`
+    const nombre = `PRUEBA QA ${'Tienda larga '.repeat(9)}`.trim()
+    await page.route('**/api/productos?**', (route) => {
+      const content = PRODUCTOS_CON_MARCA.map((p, i) => (i === 0 ? { ...p, empresaSlug: slug, empresaNombre: nombre } : p))
+      return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ success: true, data: { content, totalElements: content.length, totalPages: 1, number: 0, size: 50 } }) })
+    })
+    await page.goto('/productos')
+    const selector = page.getByRole('combobox', { name: 'Tienda' })
+    await selector.selectOption(slug)
+    await expect(page.locator('main article')).toHaveCount(1)
+    await expect(selector).toHaveValue(slug)
+    for (const { ancho, alto } of MEDIDAS) {
+      await page.setViewportSize({ width: ancho, height: alto })
+      await sinDesborde(page)
+      const chip = await page.getByRole('button', { name: /^Quitar filtro: Tienda/ }).boundingBox()
+      expect(chip!.x + chip!.width).toBeLessThanOrEqual(ancho)
+    }
+  })
+
+  test('M1: al quitar filtros con teclado el foco pasa al chip que queda y, sin chips, al título', async ({ page }) => {
+    await mockEncontrar(page)
+    await page.goto('/productos?categoria=tecnologia-y-accesorios&tienda=ticotech&max=20000')
+    const quitar = (n: RegExp) => page.getByRole('button', { name: n })
+    await expect(page.locator('main article').first()).toBeVisible()
+    await quitar(/^Quitar filtro: Tienda/).press('Enter')
+    await expect(page).not.toHaveURL(/tienda=/)
+    await expect(quitar(/^Quitar filtro: Hasta/)).toBeFocused()
+    await quitar(/^Quitar filtro: Hasta/).press('Enter')
+    await expect(page).not.toHaveURL(/max=/)
+    await expect(quitar(/^Quitar filtro: Tecnología/)).toBeFocused()
+    await quitar(/^Quitar filtro: Tecnología/).press('Enter')
+    await expect(page).not.toHaveURL(/categoria=/)
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+
+    await page.goto('/productos?tienda=ticotech&max=20000')
+    await page.getByRole('button', { name: 'Limpiar filtros' }).first().press('Enter')
+    await expect(page).not.toHaveURL(/tienda=/)
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  })
+
+  for (const { nombre, ancho, alto } of MEDIDAS) {
+    test(`M2: el anillo de foco de los chips no sale cortado (${nombre})`, async ({ page }) => {
+      await mockEncontrar(page)
+      await page.setViewportSize({ width: ancho, height: alto })
+      const libre = (el: Element) => {
+        const caja = el.getBoundingClientRect()
+        const fila = el.closest('nav, ul, [role="group"]')!
+        if (getComputedStyle(fila).overflowY === 'visible') return 99
+        const f = fila.getBoundingClientRect()
+        return Math.min(caja.top - f.top, f.bottom - caja.bottom)
+      }
+      await page.goto('/productos')
+      await expect(page.locator('main article').first()).toBeVisible()
+      expect(await page.getByRole('navigation', { name: 'Categorías' }).getByRole('button').first().evaluate(libre)).toBeGreaterThanOrEqual(4)
+      expect(await page.getByRole('group', { name: 'Precio máximo' }).getByRole('button').first().evaluate(libre)).toBeGreaterThanOrEqual(4)
+      await page.goto('/marca/3')
+      expect(await page.getByRole('region', { name: 'Se vende en' }).getByRole('link').first().evaluate(libre)).toBeGreaterThanOrEqual(4)
+    })
+  }
+
+  test('M3: con red lenta la página de marca no dice que la marca no existe', async ({ page }) => {
+    await mockEncontrar(page)
+    let soltar = () => {}
+    const espera = new Promise<void>((r) => { soltar = r })
+    await page.route(/\/api\/(marcas\/publicas|productos\/marca\/)/, async (route) => { await espera; await route.fallback() })
+    await page.goto('/marca/3')
+    await expect(page.locator('main').getByRole('status').first()).toBeVisible()
+    await expect(page.getByText('No encontramos esa marca')).toHaveCount(0)
+    soltar()
+    await expect(page.getByRole('heading', { level: 1, name: 'Acme Tech' })).toBeVisible()
+  })
+
+  test('M4: ?marcaId=0003 filtra por la marca 3', async ({ page }) => {
+    await mockEncontrar(page)
+    await page.goto('/productos?marcaId=0003')
+    await expect(page.locator('main article')).toHaveCount(2)
+    await expect(page.getByRole('button', { name: 'Quitar filtro: Marca: Acme Tech' })).toBeVisible()
+  })
+
+  test('M7: el buscador de tiendas en oscuro no pinta recuadro y su texto de ayuda llega a 4,5:1', async ({ page }) => {
+    await mockEncontrar(page, 'dark')
+    await page.goto('/')
+    const campo = page.locator('main input[type="search"]').first()
+    await expect(campo).toBeVisible()
+    const colores = await campo.evaluate((el) => ({
+      campo: getComputedStyle(el).backgroundColor,
+      ayuda: getComputedStyle(el, '::placeholder').color,
+      fondo: getComputedStyle(el.parentElement!).backgroundColor,
+    }))
+    expect(colores.campo).toBe('rgba(0, 0, 0, 0)')
+    const luz = (rgb: string) => {
+      const [r, g, b] = rgb.match(/[\d.]+/g)!.slice(0, 3).map((n) => { const c = Number(n) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 })
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const [alta, baja] = [luz(colores.ayuda), luz(colores.fondo)].sort((a, b) => b - a)
+    expect((alta + 0.05) / (baja + 0.05)).toBeGreaterThanOrEqual(4.5)
+  })
+
+  test('punto 3: del inicio se llega al listado único por la pestaña Productos', async ({ page }) => {
+    await mockEncontrar(page)
+    await page.goto('/?vista=productos')
+    await page.locator('main').getByRole('link', { name: 'Ver todo el catálogo' }).click()
+    await expect(page).toHaveURL(/\/productos$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Productos' })).toBeVisible()
   })
 
   test('la ficha enlaza a /marca/:id', async ({ page }) => {

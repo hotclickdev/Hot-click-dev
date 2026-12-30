@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -93,6 +94,46 @@ class BrandingControllerContactoTest {
         ResponseEntity<?> resp = c.publicBranding(slug, new org.springframework.web.context.request.ServletWebRequest(new org.springframework.mock.web.MockHttpServletRequest()));
         assertThat(resp.getStatusCode().value()).isEqualTo(200);
         return (Map<String, Object>) resp.getBody();
+    }
+
+    @ParameterizedTest(name = "color «{0}» rechazado")
+    @ValueSource(strings = {"red", "#12", "#GGGGGG", "#1747A8;x", "javascript:"})
+    @DisplayName("PUT admin/branding rechaza un color inválido y no guarda nada")
+    void colorInvalido_noGuarda(String malo) {
+        EmpresaRepository repo = mock(EmpresaRepository.class);
+        Empresa e = empresa();
+        e.setColorPrimario("#E73B33");
+        when(repo.findById(77L)).thenReturn(Optional.of(e));
+        BrandingController c = controller(repo);
+        com.hotclick.security.TenantContext.set(77L);
+        try {
+            assertThatThrownBy(() -> c.updateBranding(Map.of("nombreComercial", "Otro", "colorPrimario", malo)))
+                .isInstanceOf(IllegalArgumentException.class);
+        } finally {
+            com.hotclick.security.TenantContext.clear();
+        }
+        assertThat(e.getColorPrimario()).isEqualTo("#E73B33");
+        assertThat(e.getNombreComercial()).isEqualTo("Casa Luna 506");
+        org.mockito.Mockito.verify(repo, org.mockito.Mockito.never()).save(org.mockito.ArgumentMatchers.any(Empresa.class));
+    }
+
+    @Test
+    @DisplayName("PUT admin/branding acepta #RRGGBB en mayúsculas o minúsculas y vacío")
+    void colorValido_guarda() {
+        EmpresaRepository repo = mock(EmpresaRepository.class);
+        Empresa e = empresa();
+        when(repo.findById(77L)).thenReturn(Optional.of(e));
+        when(repo.save(org.mockito.ArgumentMatchers.any(Empresa.class))).thenAnswer(i -> i.getArgument(0));
+        BrandingController c = controller(repo);
+        com.hotclick.security.TenantContext.set(77L);
+        try {
+            c.updateBranding(Map.of("colorPrimario", "#1747a8", "colorAcento", "#1747A8", "colorSecundario", ""));
+        } finally {
+            com.hotclick.security.TenantContext.clear();
+        }
+        assertThat(e.getColorPrimario()).isEqualTo("#1747a8");
+        assertThat(e.getColorAcento()).isEqualTo("#1747A8");
+        assertThat(e.getColorSecundario()).isEmpty();
     }
 
     private static BrandingController controller(String plan) {

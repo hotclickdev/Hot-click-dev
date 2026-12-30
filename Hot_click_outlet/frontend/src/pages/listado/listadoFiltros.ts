@@ -1,5 +1,6 @@
 import { SORT_OPTIONS, parseSearchFromSearchParams, sortCatalogo, type FiltroOption } from '@/pages/catalogo/catalogoFiltros'
 import { slugDeEnlaceViejo } from '@/pages/catalogo/destinoCatalogo'
+import { idMarcaCanonico } from '@/pages/marca/marcaHelpers'
 import type { Producto } from '@/types/producto'
 
 /**
@@ -36,8 +37,16 @@ export function esBusquedaOAsistente(params: URLSearchParams): boolean {
 /** Parámetros que este listado maneja (y quita al cambiar un filtro: la página vuelve a la 1). */
 const PARAMS_PROPIOS = ['cat', 'categoria', 'marcaId', 'marcas', 'marcaNombre', 'tienda', 'max', 'sort', 'page']
 
-/** Largo máximo del texto de `?tienda=` que se acepta y se muestra. */
-export const TIENDA_MAX = 60
+/** Largo máximo de `?tienda=` que se acepta: el de la columna `empresa.slug`. Más corto, el filtro no encuentra la tienda. */
+export const TIENDA_MAX = 100
+
+/** Largo máximo del nombre de tienda que se muestra en el chip. */
+export const TIENDA_CHIP_MAX = 60
+
+/** Recorta un texto solo para mostrarlo; el filtro usa siempre el valor completo. */
+export function textoDeChip(texto: string): string {
+  return texto.length > TIENDA_CHIP_MAX ? `${texto.slice(0, TIENDA_CHIP_MAX - 1).trimEnd()}…` : texto
+}
 
 /** Quita caracteres de control, junta espacios y corta a `TIENDA_MAX`. */
 export function normalizarTienda(valor: string): string {
@@ -58,7 +67,7 @@ export function filtrosDeUrl(params: URLSearchParams, categorias: readonly Categ
   const marcaCruda = (params.get('marcaId') ?? params.get('marcas') ?? '').split(',')[0].trim()
   return {
     categoria: slugDeEnlaceViejo(crudo, categorias) ?? '',
-    marcaId: /^\d+$/.test(marcaCruda) ? marcaCruda : '',
+    marcaId: idMarcaCanonico(marcaCruda) ?? '',
     tienda: normalizarTienda(params.get('tienda') ?? ''),
     max: enteroPositivo(params.get('max')),
     orden: ORDENES_LISTADO.some((o) => o.value === pedido) ? pedido as string : 'default',
@@ -81,6 +90,12 @@ export function paramsConFiltro(params: URLSearchParams, cambio: Partial<Filtros
 /** Filtros que reducen la lista (el orden no cuenta). */
 export function hayFiltrosListado(f: FiltrosListado): boolean {
   return f.categoria !== '' || f.marcaId !== '' || f.tienda !== '' || f.max !== null
+}
+
+/** Chip que recibe el foco al quitar `quitada`: el siguiente, o el anterior si era el último; `null` si no queda ninguno. */
+export function chipTrasQuitar<T extends string>(claves: readonly T[], quitada: T): T | null {
+  const i = claves.indexOf(quitada)
+  return claves[i + 1] ?? claves[i - 1] ?? null
 }
 
 /** Filtra (marca, tienda, precio máximo) y ordena. La categoría ya la filtra el servidor. */

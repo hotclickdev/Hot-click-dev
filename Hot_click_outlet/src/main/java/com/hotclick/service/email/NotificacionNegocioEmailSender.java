@@ -72,6 +72,19 @@ public class NotificacionNegocioEmailSender {
         }
     }
 
+    /** Aviso al dueño de que soporte invitó a una persona a su equipo (rol Empleado de solo lectura). */
+    public void enviarAvisoSoporteInvitoMiembro(String correoDueno, String nombreDueno, String nombreEmpresa,
+                                                String nombreInvitado, String correoEnmascarado) {
+        try {
+            resendEmailService.send(correoDueno,
+                "Soporte invitó a alguien a tu equipo en " + emailLayoutHelper.esc(nombreEmpresa) + " — HotClick",
+                negocioEmailBuilder.buildAvisoSoporteInvitoMiembro(nombreDueno, nombreEmpresa, nombreInvitado, correoEnmascarado));
+            log.info("Email aviso de invitación por soporte enviado");
+        } catch (Exception e) {
+            log.error("No se pudo enviar el aviso de invitación por soporte: {}", e.getClass().getSimpleName());
+        }
+    }
+
     public void enviarAltaEmprendedorAdmin(String correoAdmin, String nombreEmpresa, String correo,
                                           boolean cupoGratis, CupoEmprendedorEstado estado) {
         try {

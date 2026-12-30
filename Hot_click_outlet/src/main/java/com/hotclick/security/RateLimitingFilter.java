@@ -52,7 +52,11 @@ import java.util.Map;
  *   ────────────────────────────────────────────
  *   /api/contacto                →  5 / 60s
  *   /api/pedidos                 → 15 / 60s
- *   /api/payment/checkout        →  3 / 60s
+ *   /api/payments/checkout       →  3 / 60s   (y /api/payments/guest-checkout)
+ *   /api/sinpe/checkout          →  3 / 60s   (y /api/sinpe/guest-checkout)
+ *   /api/consentimiento          → 10 / 60s
+ *   /api/payments/guest/cancel/** → 10 / 60s (cancelar pago invitado; un bucket por IP + prefijo:
+ *                                             cambiar el numeroPedido no abre otro cupo)
  *
  *   AI (IP-level; per-empresa burst in AiCopilotController)
  *   ────────────────────────────────────────────
@@ -72,6 +76,15 @@ import java.util.Map;
  *   /api/auth/equipo-invitacion/** →  20 / 60s  (no hay GET hoy; por si alguien lo agrega o prueba el path viejo)
  *   /api/equipo-invitaciones/**    →  20 / 60s
  *   config pública de solo lectura (branding, checkout-config, envio/montos|cotizar, seo/**) → 600 / 60s (bucket propio)
+ *   /api/payments/status           →  30 / 60s
+ *   /api/cart/abandoned            →  30 / 60s
+ *   /api/qr                        →  60 / 60s
+ *   /api/testimonios               →  60 / 60s
+ *   /api/homepage                  →  60 / 60s
+ *   /api/planes                    → 300 / 60s
+ *   /api/billing/planes            → 300 / 60s
+ *   /api/cotizaciones/publica      →  30 / 60s
+ *   /api/servicios/fotos           →  30 / 60s
  *   /api/public/**                 →  60 / 60s
  *   /api/tienda/**                 → 120 / 60s
  *   /api/productos/**              → 120 / 60s
@@ -146,6 +159,10 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         Map.entry("/api/auth/elevar/codigo-correo", new Limit(3,   300)),
         Map.entry("/api/auth/elevar/totp/setup",    new Limit(5,   300)),
         Map.entry("/api/auth/elevar/totp/activar",  new Limit(10,  300)),
+        // Llave de seguridad (passkey) en el login: públicas; start guarda un reto y consulta credenciales en BD
+        // (además hay tope por correo en el controlador). Mismo tope que el login.
+        Map.entry("/api/auth/webauthn/login/start",  new Limit(10,  60)),
+        Map.entry("/api/auth/webauthn/login/finish", new Limit(10,  60)),
         Map.entry("/api/auth/verify-code",        new Limit(5,    60)),
         Map.entry("/api/auth/reset-password",     new Limit(5,    60)),
         Map.entry("/api/auth/registro-empresa",   new Limit(5,    60)),
@@ -160,16 +177,20 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         Map.entry("/api/auth/change-password",    new Limit(5,   300)),
         // Invitar al equipo (envía un correo con enlace): frena el bombardeo de una dirección, como forgot-password
         Map.entry("/api/empresa/equipo",          new Limit(5,    60)),
+        // D216: invitar como soporte (también manda correos y prueba códigos 2FA): tope más bajo
+        Map.entry("/api/empresa/equipo/soporte",  new Limit(3,    60)),
         // General
         Map.entry("/api/contacto",                new Limit(5,    60)),
         Map.entry("/api/telegram/vincular",       new Limit(5,    60)),
         Map.entry("/api/pedidos",                 new Limit(15,   60)),
         Map.entry("/api/payments/checkout",       new Limit(3,    60)),
         Map.entry("/api/payments/guest-checkout", new Limit(3,    60)),
-        // P-03: checkout SINPE invitado, mismo tope que el de tarjeta
+        // Checkout SINPE con sesión e invitado: mismo tope que el de tarjeta (cada uno con su cupo)
+        Map.entry("/api/sinpe/checkout",          new Limit(3,    60)),
         Map.entry("/api/sinpe/guest-checkout",    new Limit(3,    60)),
         Map.entry("/api/public/embudo",           new Limit(60,   60)),
         Map.entry("/api/cart/abandoned",          new Limit(10,   60)),
+        Map.entry("/api/consentimiento",          new Limit(10,   60)),
         // Uploads públicos — limitar para evitar abuso de almacenamiento y costos S3
         Map.entry("/api/servicios/fotos",                             new Limit(10,  60)),
         // Crear la solicitud también es público. Sin tope, un clic repetido llena la tabla.
@@ -207,6 +228,8 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         // P-03: comprobante SINPE invitado (sube a S3 y valida pedido): bucket por IP + prefijo,
         // cambiar el número de pedido no abre otro cupo (frena enumeración)
         new PrefixLimit("/api/sinpe/guest/", null, 5, 60),
+        // Cancelar un pago de invitado: un bucket por IP + prefijo, cambiar el numeroPedido no abre otro cupo
+        new PrefixLimit("/api/payments/guest/cancel", null, 10, 60),
         // Autoservicio de mesa público: evita inundar pedidos PENDIENTE
         new PrefixLimit("/api/qr/", null, 10, 60),
         // "Avisame cuando vuelva" es publico y solo pide un email: sin limite se insertan filas sin fin.
@@ -255,6 +278,17 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         // BAJO: búsqueda pública del marketplace (full-text + Buy Box por request): scraping barato sin tope.
         new GetLimit("/api/marketplace/buscar",          60,  60),
         new GetLimit("/api/marketplace/productos",      120,  60),
+        // Rutas públicas fuera de /api/public (estado de pago, carrito abandonado, QR de mesa,
+        // testimonios, homepage, planes y cotización pública, fotos de servicios)
+        new GetLimit("/api/payments/status",            30,  60),
+        new GetLimit("/api/cart/abandoned",             30,  60),
+        new GetLimit("/api/qr",                         60,  60),
+        new GetLimit("/api/testimonios",                60,  60),
+        new GetLimit("/api/homepage",                   60,  60),
+        new GetLimit("/api/planes",                    300,  60),
+        new GetLimit("/api/billing/planes",            300,  60),
+        new GetLimit("/api/cotizaciones/publica",       30,  60),
+        new GetLimit("/api/servicios/fotos",            30,  60),
         new GetLimit("/api/public",                      60,  60),
         new GetLimit("/api/tienda",                     120,  60),
         new GetLimit("/api/productos",                  120,  60)

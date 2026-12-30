@@ -56,7 +56,7 @@ public class BillingPreferenciasController {
         if (!propietarioGuard.puedeGestionarEmpresa(companyScope.requireEmpresaId())) { // A2
             return ResponseEntity.status(403).body(ResponseDTO.error(com.hotclick.security.PropietarioGuard.MSG));
         }
-        Empresa e = empresaPropia();
+        Empresa e = empresaPropiaBloqueada();
         if (body.containsKey("diaCobro")) {
             Integer dia = body.get("diaCobro") instanceof Number n ? n.intValue() : null;
             if (dia == null || !DIAS_COBRO.contains(dia)) {
@@ -73,6 +73,12 @@ public class BillingPreferenciasController {
         }
         empresaRepository.save(e);
         return ResponseEntity.ok(ResponseDTO.success("Preferencias guardadas", mapa(e)));
+    }
+
+    /** H-1 (S-984): fila bloqueada para no pisar la visibilidad que cambie la plataforma en paralelo. */
+    private Empresa empresaPropiaBloqueada() {
+        Long id = companyScope.requireEmpresaId();
+        return empresaRepository.findByIdForUpdate(id).orElseThrow(); // tenant-global-ok: id del scope, nunca del cliente
     }
 
     private Empresa empresaPropia() {

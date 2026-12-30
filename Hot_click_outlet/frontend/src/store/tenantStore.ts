@@ -26,11 +26,14 @@ type TenantState = {
   /** Plan elegido al registrarse; solo informa, no es el plan activo. */
   planSolicitado: string | null
   visibilidadPublica: boolean | null
+  /** La ocultó un administrador de HotClick: el negocio no la puede volver a publicar (S-984-1). */
+  ocultaPorPlataforma: boolean
   /** `GET /tenant/info`: true solo si este negocio recibiría hoy el primer mes gratis. Ausente = false. */
   primerMesGratisDisponible: boolean
   loadTenantInfo: () => Promise<void>
   loadTenantUso: () => Promise<void>
-  setEmpresaStatus: (status: { estadoEmpresa?: string | null; visibilidadPublica?: boolean }) => void
+  /** Sin `ocultaPorPlataforma` se conserva el último valor conocido. */
+  setEmpresaStatus: (status: { estadoEmpresa?: string | null; visibilidadPublica?: boolean; ocultaPorPlataforma?: boolean }) => void
   hasFeature: (feature: string) => boolean
   isAtLimit: (entidad: 'productos' | 'usuarios') => boolean
   usoPorcentaje: (entidad: 'productos' | 'usuarios') => number
@@ -84,6 +87,7 @@ const useTenantStore = create<TenantState>((set, get) => ({
   estadoEmpresa: null,
   planSolicitado: null,
   visibilidadPublica: null,
+  ocultaPorPlataforma: false,
   primerMesGratisDisponible: false,
 
   // ── Acciones ─────────────────────────────────────────────────────────────
@@ -132,9 +136,10 @@ const useTenantStore = create<TenantState>((set, get) => ({
     } catch { /* silencioso */ }
   },
 
-  setEmpresaStatus: ({ estadoEmpresa, visibilidadPublica }) => set({
+  setEmpresaStatus: ({ estadoEmpresa, visibilidadPublica, ocultaPorPlataforma }) => set({
     estadoEmpresa: estadoEmpresa ?? null,
     visibilidadPublica: visibilidadPublica === true,
+    ocultaPorPlataforma: ocultaPorPlataforma ?? get().ocultaPorPlataforma,
   }),
 
   /**
@@ -182,7 +187,7 @@ const useTenantStore = create<TenantState>((set, get) => ({
     trialDias: -1, fechaVenc: null, features: {},
     usoProductos: 0, usoUsuarios: 0,
     loaded: false, loading: false, loadError: false,
-    estadoEmpresa: null, planSolicitado: null, visibilidadPublica: null, primerMesGratisDisponible: false,
+    estadoEmpresa: null, planSolicitado: null, visibilidadPublica: null, ocultaPorPlataforma: false, primerMesGratisDisponible: false,
   }),
 }))
 

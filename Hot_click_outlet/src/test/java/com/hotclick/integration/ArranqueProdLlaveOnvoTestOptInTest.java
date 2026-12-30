@@ -12,7 +12,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+import java.security.SecureRandom;
+import java.util.Base64;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -36,6 +41,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 @ActiveProfiles({"test", "prod"})
 @DisplayName("[ONVO] Arranque con perfil prod + llave onvo_test_ + opt-in")
 class ArranqueProdLlaveOnvoTestOptInTest {
+
+    /**
+     * Con perfil prod el validador rechaza secretos JWT de tutorial o de ejemplo ({@code SecretosConocidos}) y
+     * application-test.properties usa uno a propósito: aquí se inyecta uno aleatorio solo para este contexto.
+     */
+    @DynamicPropertySource
+    static void secretoJwtFuerte(DynamicPropertyRegistry registry) {
+        byte[] bytes = new byte[48];
+        new SecureRandom().nextBytes(bytes);
+        String secreto = Base64.getEncoder().encodeToString(bytes);
+        registry.add("jwt.secret", () -> secreto);
+    }
 
     @MockitoBean ResendEmailService resendEmailService;
     @MockitoBean NotificacionEmailService notificacionEmailService;

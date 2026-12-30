@@ -3,6 +3,7 @@ package com.hotclick.controller;
 import com.hotclick.security.CompanyScope;
 import com.hotclick.service.ExtraccionService;
 import com.hotclick.service.GoogleVisionService;
+import com.hotclick.service.ai.CupoIaHerramientas;
 import com.hotclick.service.moderacion.JpegConExifParaPruebas;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -18,6 +19,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /** Extracción (Vision + Claude): la foto sale sin EXIF/GPS; si no se puede leer, no sale nada. Sin IA real. */
 class ExtraccionControllerSinExifTest {
@@ -29,6 +31,7 @@ class ExtraccionControllerSinExifTest {
         ReflectionTestUtils.setField(controller, "extraccionService", servicio);
         ReflectionTestUtils.setField(controller, "visionService", mock(GoogleVisionService.class));
         ReflectionTestUtils.setField(controller, "companyScope", mock(CompanyScope.class));
+        ReflectionTestUtils.setField(controller, "cupoIa", mock(CupoIaHerramientas.class));
     }
 
     @Test
@@ -47,7 +50,7 @@ class ExtraccionControllerSinExifTest {
         byte[] original = JpegConExifParaPruebas.jpeg(1200, 900);
         controller.detallesProducto(List.of(new MockMultipartFile("imagenes", "f.jpg", "image/jpeg", original)));
         ArgumentCaptor<List<String>> lista = ArgumentCaptor.forClass(List.class);
-        verify(servicio).extraerDetallesProducto(lista.capture(), any());
+        verify(servicio).extraerDetallesProducto(lista.capture(), any(), any());
         assertThat(lista.getValue()).hasSize(1);
         assertThat(JpegConExifParaPruebas.limpioDeExifYGps(lista.getValue().get(0))).isTrue();
     }
@@ -58,7 +61,7 @@ class ExtraccionControllerSinExifTest {
         assertThat(r.getStatusCode().is4xxClientError()).isTrue();
         verify(servicio, never()).extraer(anyString(), any());
         controller.detallesProducto(List.of(new MockMultipartFile("imagenes", "f.jpg", "image/jpeg", "no es imagen".getBytes())));
-        verify(servicio, never()).extraerDetallesProducto(anyList(), any());
+        verify(servicio, never()).extraerDetallesProducto(anyList(), any(), any());
     }
 
     @Test
@@ -68,19 +71,44 @@ class ExtraccionControllerSinExifTest {
             .mapToObj(i -> (org.springframework.web.multipart.MultipartFile) new MockMultipartFile("imagenes", "f" + i + ".jpg", "image/jpeg", jpeg)).toList();
         var r = controller.detallesProducto(seis);
         assertThat(r.getStatusCode().value()).isEqualTo(400);
-        verify(servicio, never()).extraerDetallesProducto(anyList(), any());
+        verify(servicio, never()).extraerDetallesProducto(anyList(), any(), any());
     }
 
     @Test
-    @SuppressWarnings("unchecked")
-    void unaImagenIlegibleNoTumbaElLote() throws Exception {
-        byte[] jpeg = JpegConExifParaPruebas.jpeg(300, 200);
-        controller.detallesProducto(List.of(
-            new MockMultipartFile("imagenes", "mala.jpg", "image/jpeg", "no es imagen".getBytes()),
-            new MockMultipartFile("imagenes", "buena.jpg", "image/jpeg", jpeg)));
-        ArgumentCaptor<List<String>> lista = ArgumentCaptor.forClass(List.class);
-        verify(servicio).extraerDetallesProducto(lista.capture(), any());
-        assertThat(lista.getValue()).hasSize(1);
-        assertThat(JpegConExifParaPruebas.limpioDeExifYGps(lista.getValue().get(0))).isTrue();
+    void archivoMayorADiezMbSeRechazaAntesDeLeerlo() throws Exception {
+        byte[] grande = new byte[10 * 1024 * 1024 + 1];
+        grande[0] = (byte) 0xFF;
+        grande[1] = (byte) 0xD8;
+        grande[2] = (byte) 0xFF;
+        var r = controller.analizar(new MockMultipartFile("imagen", "f.jpg", "image/jpeg", grande), null);
+        assertThat(r.getStatusCode().value()).isEqualTo(400);
+        verify(servicio, never()).extraer(anyString(), any());
+        var r2 = controller.detallesProducto(List.of(
+            new MockMultipartFile("imagenes", "f.jpg", "image/jpeg", grande)));
+        assertThat(r2.getStatusCode().value()).isEqualTo(400);
+        verify(servicio, never()).extraerDetallesProducto(anyList(), any(), any());
+    }
+
+    @Test
+    void archivoMayorADiezMbNoSeLeeCompleto() throws Exception {
+        var file = mock(org.springframework.web.multipart.MultipartFile.class);
+        when(file.isEmpty()).thenReturn(false);
+        when(file.getSize()).thenReturn(10L * 1024 * 1024 + 1);
+        when(file.getContentType()).thenReturn("image/jpeg");
+        controller.analizar(file, null);
+        controller.detallesProducto(List.of(file));
+        verify(file, never()).getBytes();
+        verify(file, never()).getInputStream();
+    }
+
+    @Test
+    void imagenJpegConBytesDeTextoSeRechaza() throws Exception {
+        var r = controller.analizar(new MockMultipartFile("imagen", "f.jpg", "image/jpeg", "no es imagen".getBytes()), null);
+        assertThat(r.getStatusCode().value()).isEqualTo(400);
+        verify(servicio, never()).extraer(anyString(), any());
+        var r2 = controller.detallesProducto(List.of(
+            new MockMultipartFile("imagenes", "f.jpg", "image/jpeg", "no es imagen".getBytes())));
+        assertThat(r2.getStatusCode().value()).isEqualTo(400);
+        verify(servicio, never()).extraerDetallesProducto(anyList(), any(), any());
     }
 }

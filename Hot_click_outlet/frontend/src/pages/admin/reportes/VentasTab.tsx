@@ -56,7 +56,7 @@ export default function VentasTab({
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div className="flex flex-col gap-1 col-span-2">
           <label className="text-xs" style={{ color: 'var(--hc-muted)' }}>Buscar</label>
-          <input type="text" placeholder="Cliente, ID…" value={search}
+          <input type="text" placeholder={t('fijos.admin.clienteId')} value={search}
             onChange={e => onSearch(e.target.value)}
             className={inputCls} style={inputStyle}/>
         </div>
@@ -79,7 +79,7 @@ export default function VentasTab({
       </div>
 
       <ReportesKpis>
-        <StatCard label="Ventas en período" value={filtered.length}/>
+        <StatCard label={t('fijos.admin.ventasPeriodo')} value={filtered.length}/>
         <StatCard label="Ingresos (completadas)" value={formatPrice(totalIngresos)} color={SUCCESS}
           sub={totalEnvios > 0 ? `Productos: ${formatPrice(totalProductos)}` : undefined}/>
         <StatCard label="Completadas" value={completadas.length} color={INFO}/>

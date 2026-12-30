@@ -7,6 +7,7 @@ import es from '@/i18n/locales/es.json'
 import en from '@/i18n/locales/en.json'
 import pt from '@/i18n/locales/pt.json'
 import CasillasRegistro from './CasillasRegistro'
+import ErrMsg from './ErrMsg'
 import { SELECTOR_BOTON_PAIS, etiquetarSelectorPais } from '@/components/ui/etiquetaSelectorPais'
 
 const pintarCasillas = () => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(CasillasRegistro, {
@@ -45,5 +46,11 @@ describe('H-92: accesibilidad del registro', () => {
       expect(idioma.a11y.selectorPais).toBeTruthy()
       expect(idioma.a11y.selectorPais).not.toBe('Country selector')
     }
+  })
+
+  it('ErrMsg se anuncia como alerta', () => {
+    const html = renderToStaticMarkup(createElement(ErrMsg, null, 'Falta el correo'))
+    expect(html).toContain('role="alert"')
+    expect(html).toContain('Falta el correo')
   })
 })

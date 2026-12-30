@@ -1,0 +1,50 @@
+#!/bin/sh
+# SECRET GUARD — pre-push (versionado)
+# 1. Bloquea el push directo a master: todo entra por PR.
+# 2. Pasa gitleaks por los commits que se van a subir.
+# Git manda por stdin una línea por ref: <ref local> <sha local> <ref remota> <sha remoto>
+
+GITLEAKS="${GITLEAKS_BIN:-gitleaks}"
+ERRORS=0
+
+while read -r _local_ref local_sha remote_ref remote_sha; do
+  [ -n "$remote_ref" ] || continue
+
+  if [ "$remote_ref" = "refs/heads/master" ]; then
+    echo "[SECRET GUARD] BLOQUEADO: no se sube directo a master. Subí tu rama y abrí un PR." >&2
+    ERRORS=1
+    continue
+  fi
+
+  # Sha en ceros: se borra una rama remota, no hay commits que revisar.
+  case "$local_sha" in *[!0]*) ;; *) continue ;; esac
+
+  # Rama nueva, o sha remoto que no tenemos: todo lo que aún no está en ningún remoto.
+  range="$local_sha --not --remotes"
+  case "$remote_sha" in
+    *[!0]*)
+      if git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+        range="$remote_sha..$local_sha"
+      fi
+      ;;
+  esac
+
+  # Sin comillas a propósito: $range son varios argumentos de git.
+  # shellcheck disable=SC2086
+  count=$(git rev-list --count $range) || { ERRORS=1; continue; }
+  [ "$count" -gt 0 ] || continue
+
+  if ! command -v "$GITLEAKS" >/dev/null 2>&1; then
+    echo "[SECRET GUARD] BLOQUEADO: falta gitleaks. Instalación en docs/seguridad-dev.md" >&2
+    ERRORS=1
+    continue
+  fi
+
+  echo "[SECRET GUARD] gitleaks: $count commit(s) hacia $remote_ref"
+  if ! "$GITLEAKS" git --config .gitleaks.toml --redact --verbose --no-banner --log-opts="$range" .; then
+    echo "[SECRET GUARD] BLOQUEADO: posible secreto en los commits (ver arriba)." >&2
+    ERRORS=1
+  fi
+done
+
+exit "$ERRORS"

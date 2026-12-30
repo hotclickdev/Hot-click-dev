@@ -8,7 +8,7 @@ import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import i18n from '@/i18n'
 import type { Producto } from '@/types/producto'
-import { FORMAS_PROVINCIA, SLUGS_PROVINCIA, normalizarProvincias, productosDeTienda, topProvincias, type Provincia } from './provinciasHelpers'
+import { FORMAS_PROVINCIA, SLUGS_PROVINCIA, normalizarProvincias, productosDeTienda, provinciasFueraDelTop, topProvincias, type Provincia } from './provinciasHelpers'
 import MapaProvincias from './MapaProvincias'
 
 const aqui = dirname(fileURLToPath(import.meta.url))
@@ -37,6 +37,14 @@ describe('provincias: datos de /api/public/seo/provincias', () => {
     expect(topProvincias(lista).map((p) => p.slug)).toEqual(['alajuela', 'guanacaste', 'san-jose', 'cartago', 'heredia'])
   })
 
+  it('N-056: explica quién queda fuera del Top 5: por empate o por no tener tiendas', () => {
+    const lista = [prov('alajuela', 1), prov('cartago', 1), prov('heredia', 1), prov('guanacaste', 1), prov('puntarenas', 1), prov('limon', 1)]
+    expect(topProvincias(lista).map((p) => p.slug)).not.toContain('limon')
+    expect(provinciasFueraDelTop(lista)).toEqual({ conTiendas: ['limon'], sinTiendas: ['San José'] })
+    // Con una sola tienda San José entra: en un empate va primero.
+    expect(topProvincias([prov('san-jose', 1), ...lista])[0].slug).toBe('san-jose')
+  })
+
   it('productos de una tienda: sin agotados, primero con foto y máximo 4', () => {
     const p = (id: number, extra: Partial<Producto> = {}) => ({ id, nombre: `P${id}`, precio: 1000, stock: 3, imagenUrl: `f${id}.jpg`, empresaSlug: 'x', ...extra }) as Producto
     const catalogo = [p(1, { imagenUrl: '' }), p(2, { stock: 0 }), p(3), p(4), p(5), p(6), p(7, { empresaSlug: 'y' })]
@@ -61,6 +69,14 @@ describe('MapaProvincias', () => {
     expect(marcado).toContain('href="/tiendas/heredia"')
     expect(marcado).toContain('Ver las 2 tiendas de heredia')
     expect(marcado).not.toContain('bg-hc-n-100')
+  })
+
+  it('N-056: la regla del Top 5 y las provincias sin tiendas se dicen en la pantalla', async () => {
+    await i18n.changeLanguage('es')
+    const marcado = html(createElement(MapaProvincias, { provincias: [prov('heredia', 2), prov('limon', 1)], catalogo: [] }))
+    expect(marcado).toContain('Son las provincias con más tiendas.')
+    expect(marcado).toContain('Sin tiendas aún: San José, Alajuela, Cartago, Guanacaste y Puntarenas.')
+    expect(marcado).not.toContain('También con tiendas')
   })
 
   it('sin provincias no dibuja nada', () => {

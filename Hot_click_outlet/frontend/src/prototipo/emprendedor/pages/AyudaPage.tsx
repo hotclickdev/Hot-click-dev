@@ -14,7 +14,7 @@ const PREGUNTAS = [
   },
   {
     q: '¿Cómo cambio mi método de cobro?',
-    a: 'En Métodos de cobro podés ver SINPE, IBAN y tarjeta, y agregar una cuenta nueva paso a paso.',
+    a: 'En Mi dinero y plan → Métodos de cobro podés ver SINPE, IBAN y tarjeta, y agregar una cuenta nueva paso a paso.',
   },
   {
     q: '¿Cómo vinculo Telegram?',

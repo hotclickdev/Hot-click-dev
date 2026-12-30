@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  contenidoFallo, crearReferenciaError, enlaceWhatsappSoporte, esFalloServidor, esRutaPanel, referenciaDelError, WHATSAPP_SOPORTE,
+  contenidoFallo, crearReferenciaError, enlaceWhatsappSoporte, esFalloServidor, referenciaDelError, WHATSAPP_SOPORTE,
 } from './falloServidorHelpers'
 
 describe('contenidoFallo', () => {
@@ -52,20 +52,5 @@ describe('crearReferenciaError', () => {
 describe('enlaceWhatsappSoporte', () => {
   it('arma el enlace con el mensaje codificado', () => {
     expect(enlaceWhatsappSoporte('Ref: a b')).toBe(`https://wa.me/${WHATSAPP_SOPORTE}?text=Ref%3A%20a%20b`)
-  })
-})
-
-describe('esRutaPanel', () => {
-  it('reconoce los paneles', () => {
-    expect(esRutaPanel('/admin')).toBe(true)
-    expect(esRutaPanel('/admin/pedidos')).toBe(true)
-    expect(esRutaPanel('/pos/pago/abc')).toBe(true)
-  })
-
-  it('deja al comprador fuera de los paneles', () => {
-    expect(esRutaPanel('/')).toBe(false)
-    expect(esRutaPanel('/productos/12')).toBe(false)
-    expect(esRutaPanel('/tienda/casa-luna')).toBe(false)
-    expect(esRutaPanel('/administracion-falsa')).toBe(false)
   })
 })

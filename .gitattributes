@@ -1,0 +1,4 @@
+# Los hooks corren con sh: con CRLF (autocrlf en Windows) fallan al arrancar.
+scripts/hooks/pre-commit text eol=lf
+scripts/hooks/pre-push text eol=lf
+scripts/hooks/*.sh text eol=lf

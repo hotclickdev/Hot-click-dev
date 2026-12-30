@@ -23,6 +23,8 @@ export const CAPACIDAD_POR_SEGMENTO: Readonly<Record<string, Capacidad>> = {
   etiquetas: 'productos',
   bodegas: 'stock',
   tienda: 'visibilidad',
+  // El servidor exige ser dueño (el ADMIN de equipo recibiría 403): capacidad solo del dueño.
+  apariencia: 'panel',
   reportes: 'reportes.costos',
   cobro: 'dinero',
   negocio: 'fiscal',
@@ -44,8 +46,16 @@ export function primerSegmento(segmento: string): string {
   return segmento.replace(/^\/+/, '').split(/[/?#]/)[0] ?? ''
 }
 
+/**
+ * Pantalla única «Mi dinero y plan»: junta `cobro` (capacidad `dinero`) y `plan` (capacidad `plan`). No crea permisos
+ * nuevos: entra quien tenga cualquiera de las dos y cada pestaña sigue exigiendo la suya.
+ */
+export const SEGMENTO_DINERO_Y_PLAN = 'dinero-y-plan'
+
 export function puedeSegmento(capacidades: readonly string[] | null | undefined, segmento: string): boolean {
-  const cap = CAPACIDAD_POR_SEGMENTO[primerSegmento(segmento)]
+  const seg = primerSegmento(segmento)
+  if (seg === SEGMENTO_DINERO_Y_PLAN) return puede(capacidades, 'dinero') || puede(capacidades, 'plan')
+  const cap = CAPACIDAD_POR_SEGMENTO[seg]
   return cap === undefined || puede(capacidades, cap)
 }
 
