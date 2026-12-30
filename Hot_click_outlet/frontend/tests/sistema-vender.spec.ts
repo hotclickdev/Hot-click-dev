@@ -186,11 +186,21 @@ test.describe('Vender — Sistema, no un admin genérico', () => {
 
   test('el dueño abre la caja desde los modos, sin permiso pos.usar', async ({ page }) => {
     await sesionEmprendedor(page)
+    // La caja se abre sola al entrar: el turno existe recién después de POST /abrir.
+    await page.route('**/api/pos/caja/abrir', (route) => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ success: true, data: { id: 9, estado: 'ABIERTO', montoInicial: 0 } }),
+    }))
+    await page.addInitScript(() => {
+      localStorage.setItem('hc-mm-v1-off', '1')
+      localStorage.setItem('hc-mm-v1-welcome-done', '1')
+    })
     await page.goto('/mode-select', { waitUntil: 'domcontentloaded' })
     await page.getByRole('button', { name: /caja registradora/i }).click()
     // df3127371: la caja del dueño vive en el prefijo de su plan.
     await expect(page).toHaveURL(/\/emprendedor\/pos/)
-    await expect(page.getByRole('heading', { name: /abrí el turno/i })).toBeVisible()
+    await expect(page.getByText('Turno activo')).toBeVisible()
   })
 
   test('selector de modo sin scroll horizontal en 360 px y confirma al olvidar preferencia', async ({ page }) => {
