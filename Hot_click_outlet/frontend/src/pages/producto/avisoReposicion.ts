@@ -18,8 +18,16 @@ export function validarCorreo(correo: string): ValidacionCorreo {
  * (por ejemplo sin conexión, con texto técnico de axios), usa el fallback.
  */
 export function mensajeFalloEnvio(err: unknown, fallback: string): string {
-  if (typeof err === 'object' && err !== null && !('response' in err)) return fallback
+  if (typeof err === 'object' && err !== null && (err as { response?: unknown }).response == null) return fallback
   return mensajeErrorApi(err, fallback)
+}
+
+/** ¿Hay un envío en curso para este producto? El de otro producto no bloquea el formulario. */
+export function enviandoEnEsteProducto(
+  productoId: number | null | undefined,
+  productoEnviando: number | null,
+): boolean {
+  return productoEnviando != null && productoEnviando === productoId
 }
 
 /** ¿El aviso ya se envió para este producto? Descarta respuestas de otro producto. */

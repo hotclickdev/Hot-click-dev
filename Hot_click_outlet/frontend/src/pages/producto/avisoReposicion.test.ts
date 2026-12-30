@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { avisoYaEnviado, mensajeFalloEnvio, validarCorreo } from './avisoReposicion'
+import { avisoYaEnviado, enviandoEnEsteProducto, mensajeFalloEnvio, validarCorreo } from './avisoReposicion'
 
 describe('validarCorreo (aviso de reposición)', () => {
   it('recorta espacios y acepta un correo válido', () => {
@@ -29,6 +29,20 @@ describe('mensajeFalloEnvio', () => {
   it('sin respuesta del servidor (sin conexión) usa el fallback', () => {
     const err = new Error('Network Error')
     expect(mensajeFalloEnvio(err, FALBACK)).toBe(FALBACK)
+  })
+
+  it('con response en undefined también usa el fallback', () => {
+    const err = { response: undefined, message: 'Network Error' }
+    expect(mensajeFalloEnvio(err, FALBACK)).toBe(FALBACK)
+  })
+})
+
+describe('enviandoEnEsteProducto', () => {
+  it('solo bloquea el producto que se está enviando', () => {
+    expect(enviandoEnEsteProducto(7, 7)).toBe(true)
+    expect(enviandoEnEsteProducto(8, 7)).toBe(false)
+    expect(enviandoEnEsteProducto(7, null)).toBe(false)
+    expect(enviandoEnEsteProducto(undefined, null)).toBe(false)
   })
 })
 

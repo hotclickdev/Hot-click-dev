@@ -5,7 +5,7 @@ import useAuthStore from '@/store/authStore'
 import IconoFigma from '@/components/comprador/IconoFigma'
 import { ICONOS_COMPRADOR } from '@/components/comprador/iconosComprador'
 import type { Producto } from '@/types/producto'
-import { avisoYaEnviado, mensajeFalloEnvio, validarCorreo } from './avisoReposicion'
+import { avisoYaEnviado, enviandoEnEsteProducto, mensajeFalloEnvio, validarCorreo } from './avisoReposicion'
 
 type FormularioAvisoReposicionProps = {
   product: Producto
@@ -21,7 +21,7 @@ type FormularioAvisoReposicionProps = {
 export default function FormularioAvisoReposicion({ product, t }: FormularioAvisoReposicionProps) {
   const userEmail = useAuthStore((s) => s.userEmail)
   const [correo, setCorreo] = useState(userEmail || '')
-  const [enviando, setEnviando] = useState(false)
+  const [enviandoPara, setEnviandoPara] = useState<number | null>(null)
   const [enviadoPara, setEnviadoPara] = useState<number | null>(null)
   const [correoEnviado, setCorreoEnviado] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -31,9 +31,11 @@ export default function FormularioAvisoReposicion({ product, t }: FormularioAvis
 
   useEffect(() => {
     refProductoActual.current = product.id ?? null
+    setError(null)
   }, [product.id])
 
   const enviado = avisoYaEnviado(product.id, enviadoPara)
+  const enviando = enviandoEnEsteProducto(product.id, enviandoPara)
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -46,7 +48,7 @@ export default function FormularioAvisoReposicion({ product, t }: FormularioAvis
       return
     }
     setError(null)
-    setEnviando(true)
+    setEnviandoPara(pid)
     try {
       await productService.avisarReposicion(pid, limpio)
       if (refProductoActual.current === pid) {
@@ -58,7 +60,8 @@ export default function FormularioAvisoReposicion({ product, t }: FormularioAvis
         setError(mensajeFalloEnvio(err, t('product.restockError')))
       }
     } finally {
-      setEnviando(false)
+      // Solo suelta su propio envío: otro producto puede tener el suyo en curso.
+      setEnviandoPara((previo) => (previo === pid ? null : previo))
     }
   }
 
