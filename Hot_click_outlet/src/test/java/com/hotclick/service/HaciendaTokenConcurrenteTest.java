@@ -13,6 +13,7 @@ import org.springframework.web.client.RestTemplate;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -116,13 +117,15 @@ class HaciendaTokenConcurrenteTest {
 
     @Test
     @DisplayName("si la renovación falla, el candado se libera y la siguiente petición reintenta")
-    void falloLiberaCandadoYReintenta() {
+    void falloLiberaCandadoYReintenta() throws Exception {
         when(rest.exchange(anyString(), eq(HttpMethod.POST), any(HttpEntity.class), eq(Map.class)))
             .thenThrow(new ResourceAccessException("IdP no responde"))
             .thenAnswer(inv -> respuestaToken("tok-reintento"));
         Empresa e = empresa(7L, "STAG");
         assertThatThrownBy(() -> svc.getToken(e)).isInstanceOf(HaciendaTransitoriaException.class);
-        assertThat(svc.getToken(e)).isEqualTo("tok-reintento");
+        // Otro hilo: el candado es reentrante y en este mismo hilo pasaría aunque no se hubiera liberado.
+        assertThat(CompletableFuture.supplyAsync(() -> svc.getToken(e)).get(2, TimeUnit.SECONDS))
+            .isEqualTo("tok-reintento");
     }
 
     @FunctionalInterface
