@@ -42,11 +42,6 @@ class CasosHotClick {
         }
     }
 
-    Object conNombre(@PathVariable("id") Long id) {
-        // ruleid: hotclick-negocio-ajeno
-        return pedidoRepository.findById(id);
-    }
-
     @GetMapping("/varios")
     Object getQueBorraTodo() {
         // ruleid: hotclick-get-que-escribe

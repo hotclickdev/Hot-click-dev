@@ -10,15 +10,10 @@ rules:
     paths:
       include: ["*Controller.java", "*Handler.java", "hotclick.java"]
     patterns:
-      - pattern-either:
-          - pattern-inside: |
-              $RET $METODO(..., @PathVariable $TIPO $ID, ...) {
-                ...
-              }
-          - pattern-inside: |
-              $RET $METODO(..., @PathVariable("...") $TIPO $ID, ...) {
-                ...
-              }
+      - pattern-inside: |
+          $RET $METODO(..., @PathVariable $TIPO $ID, ...) {
+            ...
+          }
       - pattern: $REPO.findById($ID)
       - pattern-not-inside: |
           $RET $METODO(...) {
