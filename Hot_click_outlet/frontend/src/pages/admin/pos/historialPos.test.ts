@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
 import type { AxiosAdapter } from 'axios'
+import { razonContraste as contraste } from '@/utils/contraste'
 import api from '@/services/api'
 import { posService } from '@/services/posService'
 import { listaVentasPos } from '@/pages/admin/sistema-ventas/ventasPedidosHelpers'
 import { filtrarPos, kpisPos } from '@/pages/admin/reportes/reportesHelpers'
+import { token } from './contrastePos'
 import { filasHistorialPos } from './historialPos'
 
 /**
@@ -77,5 +80,27 @@ describe('filasHistorialPos tolera otras formas', () => {
     expect(filasHistorialPos(undefined)).toEqual([])
     expect(filasHistorialPos({ success: false, data: null })).toEqual([])
     expect(filasHistorialPos('nada')).toEqual([])
+  })
+})
+
+const HISTORIAL_SRC = readFileSync(new URL('./AdminPOSHistorial.tsx', import.meta.url), 'utf8')
+
+describe('Contraste del historial de caja en ambos temas', () => {
+  it('no usa verde ni rojo fijos de texto y los filtros declaran aria-pressed', () => {
+    expect(HISTORIAL_SRC).not.toMatch(/'#34d399'|'#f87171'/i)
+    expect(HISTORIAL_SRC).toContain("'var(--hc-success-text)'")
+    expect(HISTORIAL_SRC).toContain("'var(--hc-primary-text)'")
+    expect(HISTORIAL_SRC).toContain('aria-pressed={filtro === f.key}')
+  })
+
+  it('el verde y el rojo del token pasan AA (4,5:1) sobre las superficies del panel, en claro y en oscuro', () => {
+    for (const fondoClaro of ['#FFFFFF', '#F8F9FB']) {
+      expect(contraste(token('hc-success-text', 'primera'), fondoClaro)).toBeGreaterThanOrEqual(4.5)
+      expect(contraste(token('hc-red-600', 'primera'), fondoClaro)).toBeGreaterThanOrEqual(4.5)
+    }
+    for (const fondoOscuro of ['#0C0E12', '#14171C']) {
+      expect(contraste(token('hc-success-text', 'ultima'), fondoOscuro)).toBeGreaterThanOrEqual(4.5)
+      expect(contraste(token('hc-primary-text', 'ultima'), fondoOscuro)).toBeGreaterThanOrEqual(4.5)
+    }
   })
 })

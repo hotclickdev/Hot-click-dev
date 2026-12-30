@@ -13,6 +13,7 @@ import { ListaStagger, ItemListaStagger } from '../compartido/motion/ListaStagge
 import ListadoFeedback from '../compartido/ListadoFeedback'
 import { EASE_PREMIUM } from '../compartido/motion/formularioMotionTokens'
 import { formatoColon } from '@/theme/formatoColon'
+import { useFocusTrap } from '@/hooks/useFocusTrap'
 import { useToast } from '@/components/ui/Toast'
 import { sucursalService, type SucursalDto } from '@/services/sucursalService'
 import {
@@ -176,7 +177,7 @@ function CabeceraSucursales({
   return (
     <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
       <div>
-        <Link to={rutaOpciones} className="mb-2 inline-block text-sm font-medium text-hc-primary-text md:hidden">
+        <Link to={rutaOpciones} className="mb-2 inline-flex min-h-11 items-center text-sm font-medium text-hc-primary-text md:hidden">
           ← Volver
         </Link>
         <h1 className="font-display text-[22px] font-bold md:text-[28px]">Mis Sucursales</h1>
@@ -215,7 +216,7 @@ function mensajeErrorApi(err: unknown, fallback: string): string {
 function StatCard({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   return (
     <div className="rounded-xl bg-hc-surface-2 px-3 py-3.5">
-      <p className="text-[10px] text-hc-muted md:text-xs">{etiqueta}</p>
+      <p className="text-[12px] text-hc-muted md:text-xs">{etiqueta}</p>
       <p className="mt-1 font-display text-base font-bold md:text-lg">{valor}</p>
     </div>
   )
@@ -240,12 +241,12 @@ function FilaSucursal({
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13px] font-medium md:text-[15px] md:font-semibold">{sucursal.nombre}</p>
-          <p className="text-[11px] text-hc-muted md:text-[13px]">
+          <p className="text-[12px] text-hc-muted md:text-[13px]">
             {formatoColon(sucursal.ventasMes)} este mes
           </p>
         </div>
         <span
-          className="shrink-0 rounded-full px-2.5 py-1 text-[10px] font-medium md:text-xs"
+          className="shrink-0 rounded-full px-2.5 py-1 text-[12px] font-medium md:text-xs"
           style={{
             background: alDia ? 'var(--hc-warning-bg)' : 'var(--hc-danger-bg)',
             color: alDia ? 'var(--hc-warning)' : 'var(--hc-danger)',
@@ -559,55 +560,23 @@ function ModalSucursal({
   const onCerrarRef = useRef(onCerrar)
   onCerrarRef.current = onCerrar
 
+  useFocusTrap(panelRef, true, 'contenedor')
+
   useEffect(() => {
     document.body.style.overflow = 'hidden'
     return () => { document.body.style.overflow = '' }
   }, [])
 
   useEffect(() => {
-    const panel = panelRef.current
-    if (!panel) return
-    const previo = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    panel.focus()
-
-    function elementosFoco(): HTMLElement[] {
-      if (!panel) return []
-      return Array.from(
-        panel.querySelectorAll<HTMLElement>(
-          'a[href],button:not([disabled]),textarea:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])',
-        ),
-      )
-    }
-
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape' && !enviando) {
         onCerrarRef.current()
-        return
-      }
-      if (e.key !== 'Tab') return
-      const lista = elementosFoco()
-      if (lista.length === 0) {
-        e.preventDefault()
-        panel?.focus()
-        return
-      }
-      const primero = lista[0]
-      const ultimo = lista[lista.length - 1]
-      if (e.shiftKey && document.activeElement === primero) {
-        e.preventDefault()
-        ultimo.focus()
-        return
-      }
-      if (!e.shiftKey && document.activeElement === ultimo) {
-        e.preventDefault()
-        primero.focus()
       }
     }
 
     globalThis.addEventListener('keydown', onKey)
     return () => {
       globalThis.removeEventListener('keydown', onKey)
-      previo?.focus()
     }
   }, [enviando])
 

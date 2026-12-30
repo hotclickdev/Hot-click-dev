@@ -2,7 +2,7 @@
 
 Dashboard I1: **en el admin** [`/admin/agentes`](../Hot_click_outlet/frontend/src/pages/admin/AdminAgentes.tsx) (Spring sirve la SPA). Espejo opcional Next/Vercel: [`agentes-dashboard/README.md`](../agentes-dashboard/README.md). Inspector: `npm run inspect` en `agentes-dashboard/` o workflow [`inspect-agents.yml`](../.github/workflows/inspect-agents.yml) (lunes 08:15 CR); el JSON también se copia a `Hot_click_outlet/src/main/resources/agentes/`.
 
-Checks de GitHub Actions que corren **al lado** de `ci.yml`, `security.yml`, `deps-vuln.yml` (osv-scanner HIGH/CRITICAL), `sonarcloud.yml`, `backup.yml` y `keep-alive.yml`. No tocan schedulers de negocio (DataRetention, Hacienda, wallet, RAG) ni lógica de pago/auth. Detalle del gate de deps: [`docs/security/dependency-scanning.md`](./security/dependency-scanning.md).
+Checks de GitHub Actions que corren **al lado** de `ci.yml`, `security.yml`, `deps-vuln.yml` (osv-scanner HIGH/CRITICAL) y `sonarcloud.yml`. No tocan schedulers de negocio (DataRetention, Hacienda, wallet, RAG) ni lógica de pago/auth. Detalle del gate de deps: [`docs/security/dependency-scanning.md`](./security/dependency-scanning.md).
 
 Los scripts viven en `scripts/eng-gates/` (Node 22, sin dependencias). Tests: `node --test scripts/eng-gates/eng-gates.test.mjs`.
 
@@ -18,7 +18,7 @@ Los scripts viven en `scripts/eng-gates/` (Node 22, sin dependencias). Tests: `n
 | E11 | `gate-sensitive.yml` | PR que toca `Payment*` / `Auth*` / `Pos*` / `Sinpe*` / `Wallet*` en `src/main/java` | Liviano: exige que exista un test nominal (`*Payment*Test*.java`, etc.). No corre Maven. | `skip-sensitive-gate` |
 | DOC1 | `docs-stack.yml` | Semanal (lunes) + `workflow_dispatch` | Regenera `docs/GENERATED_STACK.md` (Java/Flyway/React/módulos), artifact, issue semanal, PR si el fingerprint cambió. Parches seguros de README/ESTADO_ACTUAL solo con `--apply-safe-docs`. | — |
 | SCALE1 | `gate-scale.yml` | PR Java/TS/static + semanal | Diff: `findAll`/listas sin Pageable, N+1, I/O bloqueante en controllers (FAIL P1); `@Transactional` gordo / imports pesados (WARN). Semanal: issue de hotspots por tamaño + `findAll`. | `skip-scale-gate` |
-| D5 | `backup.yml` → job `verify-backup` | Schedule / `workflow_dispatch` (igual que el dump) | Tras el artifact de `pg_dump`, falla si el dump no existe o pesa &lt; 1 KB. Abre/comenta issue `[D5] Backup diario…`. | — |
+| D5 | ~~`backup.yml`~~ **flujo eliminado — sigue solo como script local/selftest**: `scripts/eng-gates/fetch-backup-dump.sh` (respaldo PC local en `scripts/backup/`) | — | Tras el dump de `pg_dump`, falla si el dump no existe o pesa &lt; 1 KB. Abre/comenta issue `[D5] Backup diario…`. | — |
 | — | `eng-gates-selftest.yml` | PR que toca scripts/workflows de gates | `node --test` de los gates | — |
 
 ## Cómo saltear un gate
@@ -47,8 +47,8 @@ Secretos que **ya** usa el repo y siguen igual:
 | Secreto | Workflow | Notas |
 | --- | --- | --- |
 | `GITHUB_TOKEN` | todos | Automático. Comentarios de PR / issues D5 / labels |
-| `SUPABASE_BACKUP_URL` | `backup.yml` | URL de `pg_dump`. D5 no inventa credenciales: si falta, el dump (y D5) fallan |
-| `SUPABASE_DB_PASSWORD` | `backup.yml` | `PGPASSWORD` del dump |
+| `SUPABASE_BACKUP_URL` | flujo eliminado | Era de `backup.yml`; el dump local vive en `scripts/eng-gates/fetch-backup-dump.sh` / `scripts/backup/`. D5 no inventa credenciales: si falta, el dump (y D5) fallan |
+| `SUPABASE_DB_PASSWORD` | flujo eliminado | Era `PGPASSWORD` del dump (`backup.yml`); respaldo local: `scripts/eng-gates/fetch-backup-dump.sh` |
 | `SONAR_TOKEN` | `sonarcloud.yml` | Sin esto Sonar no publica; no lo usan los gates ola 1. El job reintenta 1 vez si sonarcloud.io responde 503 |
 | `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | `ci.yml` | Notificaciones de CI; no los usan los gates |
 | `SENTRY_DSN` / `VITE_SENTRY_DSN` | app / `ci.yml` | El gate E3 pone `VITE_SENTRY_DSN=""` a propósito (bundle determinista). No commitear el DSN |
@@ -141,14 +141,14 @@ Checklist del menú original vs `master`. El tablero UI es I1 (`agentes-dashboar
 | D2 | Hunter IDOR diario | `hunter-idor.yml` | master (ola 2) |
 | D3 | SPA stale diario | `spa-stale.yml` | master (ola 3) |
 | D4 | Sentry digest | `sentry-digest.yml` | master (ola 3) |
-| D5 | Backup dump no vacío | `backup.yml` `verify-backup` | master (ola 1) |
+| D5 | Backup dump no vacío | `scripts/eng-gates/fetch-backup-dump.sh` (flujo eliminado) | master (ola 1) |
 | D6 | Flake hunter CI | `flake-hunter.yml` | master (ola 4) |
 | D7 | i18n ES/EN/PT diario | `i18n-drift.yml` | master (ola 4) |
 | D8 | Secrets en docs | `secrets-in-docs.yml` | master (ola 4) |
-| D9 | AI quota 80% | `ai-quota-alert.yml` | master (ola 5) |
+| D9 | AI quota 80% | `scripts/eng-gates/ai-quota-alert.mjs` (flujo eliminado) | master (ola 5) |
 | D10 | Hygiene issues/PRs | `issues-hygiene.yml` | master (ola 5) |
 | D11 | Contrato API FE↔BE | `api-contract-drift.yml` | master (ola 4) |
-| D12 | Health real (cuerpo, no keep-alive) | `real-health.yml` | master (ola 7, PR #61) |
+| D12 | Health real (cuerpo, no ping cosmético) | `real-health.yml` | master (ola 7, PR #61) |
 | S1 | Sonar batch semanal | `sonar-batch.yml` | master (ola 2) |
 | S2 | Dependabot weekly | `dependabot-weekly.yml` | master (ola 3) |
 | S3 | E2E gap map | `e2e-gap-map.yml` | master (ola 2) |
@@ -156,11 +156,11 @@ Checklist del menú original vs `master`. El tablero UI es I1 (`agentes-dashboar
 | S5 | Design tokens drift | `design-tokens-drift.yml` | master (ola 5) |
 | S6 | k6 / Hikari | `k6-hikari-regression.yml` | master (ola 6) |
 | S7 | Ley 8968 checklist | `ley8968-checklist.yml` | master (ola 5) |
-| S8 | Restore drill | `restore-drill.yml` | master (ola 2) |
+| S8 | Restore drill | `scripts/eng-gates/restore-drill.sh` + `fixtures/restore-drill-sample.sql` (flujo eliminado) | master (ola 2) |
 | S9 | lint:ci vs bundle | `bundle-lint-ci.yml` | master (ola 6) |
 | S10 | God-class extract proposal | `god-class-extract.yml` | master (ola 6) |
 | S11 | Hacienda XML drift | `hacienda-xml-drift.yml` | master (ola 6) |
-| S12 | RAG embeddings lag | `rag-embeddings-lag.yml` | master (ola 6) |
+| S12 | RAG embeddings lag | `scripts/eng-gates/rag-embeddings-lag.mjs` (flujo eliminado) | master (ola 6) |
 | S14 | a11y + POS keyboard | `a11y-pos-keyboard.yml` | master (ola 7, PR #61) |
 | DOC1 | Stack docs | `docs-stack.yml` | master (ola 1) |
 | SCALE1 | Listas / N+1 | `gate-scale.yml` | master (ola 1) |
