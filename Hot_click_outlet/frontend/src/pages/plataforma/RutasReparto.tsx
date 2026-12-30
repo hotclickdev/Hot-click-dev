@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { orderService } from '@/services/orderService'
 import { formatPrice } from '@/utils/format'
@@ -7,6 +7,8 @@ import {
   type ParadaAdmin, type RutaAdmin, type RutaCreada,
 } from '@/features/repartidor/rutasReparto'
 import { AvisosNegocio } from './AvisosNegocio'
+import { HojaConfirmacion } from './HojaConfirmacion'
+import { confirmacionRevocar, intentarCopiar, sePuedeCrear, sonVacios, type Cargas } from './rutasRepartoVista'
 import { filasDe, texto, type Fila } from './normalizar'
 import { Aviso, BOTON_PRIMARIO, BOTON_SECUNDARIO, CAMPO, Carga, Chip, Encabezado, TARJETA, TITULO, type TonoChip } from './piezas'
 
@@ -17,34 +19,56 @@ export default function RutasReparto() {
   const { t } = useTranslation()
   const [pedidos, setPedidos] = useState<Fila[]>([])
   const [rutas, setRutas] = useState<RutaAdmin[]>([])
-  const [estado, setEstado] = useState<'carga' | 'listo' | 'error'>('carga')
+  const [cargado, setCargado] = useState<Cargas>({ pedidos: false, rutas: false })
+  const [iniciado, setIniciado] = useState(false)
+  const [error, setError] = useState(false)
   const [marca, setMarca] = useState(0)
+  const marcaViva = useRef(0)
+  const pantallaViva = useRef(true)
+
+  useEffect(() => () => { pantallaViva.current = false }, [])
 
   useEffect(() => {
+    const miMarca = marca
     void Promise.allSettled([orderService.getAll(), rutasRepartoService.listar()]).then(([ped, rut]) => {
+      // Respuesta vieja (de otra recarga o con la pantalla cerrada): se descarta, no pisa lo que se ve.
+      if (!pantallaViva.current || marcaViva.current !== miMarca) return
+      const pedidosBien = ped.status === 'fulfilled'
+      const rutasBien = rut.status === 'fulfilled'
       if (ped.status === 'fulfilled') setPedidos(filasDe(ped.value.data))
       if (rut.status === 'fulfilled') setRutas(Array.isArray(rut.value) ? rut.value : [])
-      setEstado(ped.status === 'fulfilled' && rut.status === 'fulfilled' ? 'listo' : 'error')
+      setCargado((c) => ({ pedidos: c.pedidos || pedidosBien, rutas: c.rutas || rutasBien }))
+      setError(!pedidosBien || !rutasBien)
+      setIniciado(true)
     })
   }, [marca])
 
-  const recargar = useCallback(() => setMarca((n) => n + 1), [])
+  const recargar = useCallback(() => {
+    marcaViva.current += 1
+    setMarca(marcaViva.current)
+  }, [])
 
   const enRuta = useMemo(() => new Set(rutas.filter((r) => estadoRuta(r) === 'activa')
     .flatMap((r) => r.paradas.filter((p) => p.resultado === 'PENDIENTE').map((p) => p.pedidoId))), [rutas])
   const candidatos = useMemo(() => pedidos.filter((p) =>
     esEnvioNormal(p.metodoEnvio) && esDespachable(p.estado) && !enRuta.has(Number(p.id))), [pedidos, enRuta])
+  const vacios = sonVacios(cargado, pedidos.length > 0, rutas.length > 0)
 
   return (
     <div className="flex flex-col gap-4">
       <Encabezado titulo={t('rutasRepartoAdmin.titulo')} detalle={t('rutasRepartoAdmin.detalle')} />
-      {estado === 'carga' ? <Carga /> : (
+      {!iniciado ? <Carga /> : (
         <>
-      {estado === 'error' && <Aviso>{t('rutasRepartoAdmin.errorCarga')}</Aviso>}
-      <NuevaRuta candidatos={candidatos} alCrear={recargar} />
+      {error && (
+        <Aviso>
+          {t('rutasRepartoAdmin.errorCarga')}{' '}
+          <button type="button" className="font-semibold underline" onClick={recargar}>{t('common.retry')}</button>
+        </Aviso>
+      )}
+      <NuevaRuta candidatos={candidatos} alCrear={recargar} puedeCrear={sePuedeCrear(cargado)} pedidosCargado={cargado.pedidos} />
       <section className="flex flex-col gap-3">
         <h2 className="font-display text-[17px] font-bold">{t('rutasRepartoAdmin.listaTitulo')}</h2>
-        {rutas.length === 0 && <p className="text-sm text-hc-n-600">{t('rutasRepartoAdmin.sinRutas')}</p>}
+        {vacios.sinRutas && <p className="text-sm text-hc-n-600">{t('rutasRepartoAdmin.sinRutas')}</p>}
         {rutas.map((r) => <RutaTarjeta key={r.id} ruta={r} alRevocar={recargar} alConfirmarEfectivo={recargar} />)}
       </section>
         </>
@@ -53,7 +77,9 @@ export default function RutasReparto() {
   )
 }
 
-function NuevaRuta({ candidatos, alCrear }: Readonly<{ candidatos: Fila[]; alCrear: () => void }>) {
+function NuevaRuta({ candidatos, alCrear, puedeCrear, pedidosCargado }: Readonly<{
+  candidatos: Fila[]; alCrear: () => void; puedeCrear: boolean; pedidosCargado: boolean
+}>) {
   const { t } = useTranslation()
   const [nombre, setNombre] = useState('')
   const [telefono, setTelefono] = useState('')
@@ -62,15 +88,19 @@ function NuevaRuta({ candidatos, alCrear }: Readonly<{ candidatos: Fila[]; alCre
   const [enviando, setEnviando] = useState(false)
   const [creada, setCreada] = useState<RutaCreada | null>(null)
   const [copiado, setCopiado] = useState(false)
+  const enviandoRef = useRef(false)
+  const urlRef = useRef<HTMLParagraphElement>(null)
 
   function alternar(id: number) {
     setElegidos((lista) => (lista.includes(id) ? lista.filter((x) => x !== id) : [...lista, id]))
   }
 
   async function crear() {
+    if (enviandoRef.current) return
     setError('')
     if (!nombre.trim() || telefono.replace(/\D/g, '').length < 8) { setError(t('rutasRepartoAdmin.errorDatos')); return }
     if (elegidos.length === 0) { setError(t('rutasRepartoAdmin.errorPedidos')); return }
+    enviandoRef.current = true
     setEnviando(true)
     try {
       const r = await rutasRepartoService.crear(nombre.trim(), telefono.trim(), elegidos)
@@ -83,7 +113,23 @@ function NuevaRuta({ candidatos, alCrear }: Readonly<{ candidatos: Fila[]; alCre
     } catch {
       setError(t('rutasRepartoAdmin.errorCrear'))
     } finally {
+      enviandoRef.current = false
       setEnviando(false)
+    }
+  }
+
+  async function copiar() {
+    if (!creada) return
+    const resultado = await intentarCopiar(creada.url, navigator.clipboard)
+    if (resultado === 'ok') { setCopiado(true); return }
+    // Sin portapapeles o copiado rechazado: se selecciona el texto para copiarlo a mano, sin decir «Copiado».
+    setCopiado(false)
+    const nodo = urlRef.current
+    if (nodo && typeof document.createRange === 'function') {
+      const rango = document.createRange()
+      rango.selectNodeContents(nodo)
+      window.getSelection()?.removeAllRanges()
+      window.getSelection()?.addRange(rango)
     }
   }
 
@@ -102,7 +148,7 @@ function NuevaRuta({ candidatos, alCrear }: Readonly<{ candidatos: Fila[]; alCre
         </label>
       </div>
       <h3 className="mt-4 text-sm font-semibold">{t('rutasRepartoAdmin.pedidos', { count: elegidos.length })}</h3>
-      {candidatos.length === 0 ? (
+      {pedidosCargado && candidatos.length === 0 ? (
         <p className="mt-1 text-sm text-hc-n-600">{t('rutasRepartoAdmin.sinPedidos')}</p>
       ) : (
         <ul className="mt-2 flex flex-col gap-2">
@@ -124,21 +170,17 @@ function NuevaRuta({ candidatos, alCrear }: Readonly<{ candidatos: Fila[]; alCre
         </ul>
       )}
       {error && <p role="alert" className="mt-2 text-sm text-hc-primary-text">{error}</p>}
-      <button type="button" className={`${BOTON_PRIMARIO} mt-3 w-full sm:w-auto`} disabled={enviando} onClick={() => void crear()}>
+      <button type="button" className={`${BOTON_PRIMARIO} mt-3 w-full sm:w-auto`} disabled={enviando || !puedeCrear} onClick={() => void crear()}>
         {t('rutasRepartoAdmin.crear')}
       </button>
       {creada && (
         <div className="mt-4 rounded-[12px] bg-hc-blue-50 p-3">
           <p className="text-sm font-semibold">{t('rutasRepartoAdmin.creada')}</p>
-          <p className="mt-1 break-all text-xs text-hc-n-600">{creada.url}</p>
+          <p ref={urlRef} aria-live="polite" className="mt-1 break-all text-xs text-hc-n-600">{creada.url}</p>
           <p className="mt-1 text-xs text-hc-n-600">{t('rutasRepartoAdmin.unaVez')}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <a className={BOTON_PRIMARIO} href={creada.whatsappUrl} target="_blank" rel="noopener noreferrer">{t('rutasRepartoAdmin.enviarWhatsapp')}</a>
-            <button
-              type="button"
-              className={BOTON_SECUNDARIO}
-              onClick={() => { void navigator.clipboard?.writeText(creada.url).then(() => setCopiado(true)) }}
-            >
+            <button type="button" className={BOTON_SECUNDARIO} onClick={() => void copiar()}>
               {copiado ? t('rutasRepartoAdmin.copiado') : t('rutasRepartoAdmin.copiar')}
             </button>
           </div>
@@ -153,16 +195,28 @@ function RutaTarjeta({ ruta, alRevocar, alConfirmarEfectivo }: Readonly<{
 }>) {
   const { t } = useTranslation()
   const [error, setError] = useState('')
+  const [pedirConfirmacion, setPedirConfirmacion] = useState(false)
+  const [revocando, setRevocando] = useState(false)
+  const revocandoRef = useRef(false)
+  const pantallaViva = useRef(true)
   const estado = estadoRuta(ruta)
   const activa = estado === 'activa'
 
+  useEffect(() => () => { pantallaViva.current = false }, [])
+
   async function revocar() {
+    if (revocandoRef.current) return
     setError('')
+    revocandoRef.current = true
+    setRevocando(true)
     try {
       await rutasRepartoService.revocar(ruta.id)
-      alRevocar()
+      if (pantallaViva.current) { setPedirConfirmacion(false); alRevocar() }
     } catch {
-      setError(t('rutasRepartoAdmin.errorRevocar'))
+      if (pantallaViva.current) setError(t('rutasRepartoAdmin.errorRevocar'))
+    } finally {
+      revocandoRef.current = false
+      setRevocando(false)
     }
   }
 
@@ -191,7 +245,17 @@ function RutaTarjeta({ ruta, alRevocar, alConfirmarEfectivo }: Readonly<{
       {activa && <AvisosNegocio rutaId={ruta.id} />}
       {error && <p role="alert" className="mt-2 text-sm text-hc-primary-text">{error}</p>}
       {activa && (
-        <button type="button" className={`${BOTON_SECUNDARIO} mt-3`} onClick={() => void revocar()}>{t('rutasRepartoAdmin.revocar')}</button>
+        <button type="button" className={`${BOTON_SECUNDARIO} mt-3`} disabled={revocando} onClick={() => setPedirConfirmacion(true)}>
+          {t('rutasRepartoAdmin.revocar')}
+        </button>
+      )}
+      {activa && pedirConfirmacion && (
+        <HojaConfirmacion
+          {...confirmacionRevocar(ruta.nombreRepartidor, t)}
+          ocupado={revocando}
+          onCancelar={() => setPedirConfirmacion(false)}
+          onConfirmar={() => void revocar()}
+        />
       )}
     </article>
   )

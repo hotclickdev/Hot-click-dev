@@ -31,7 +31,9 @@ function SpinnerRuta() {
  * ADMIN no opera rutas de tienda.
  */
 export default function AdminRoleSwitch() {
-  const { token, userRole, cuentaElevada } = useAuthStore()
+  const token = useAuthStore((s) => s.token)
+  const userRole = useAuthStore((s) => s.userRole)
+  const cuentaElevada = useAuthStore((s) => s.cuentaElevada)
   const { pathname, search } = useLocation()
   const { planNombre, esperando } = useTenantPlanListo()
 

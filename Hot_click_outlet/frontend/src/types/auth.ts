@@ -34,6 +34,8 @@ export type AuthResponse = {
   requiere2faAdmin?: boolean | null
   /** Solo en «Ver como el negocio»: modo de la sesión de soporte. */
   modo?: 'LECTURA' | 'ESCRITURA'
+  /** Solo en soporte con escritura: vencimiento en milisegundos. */
+  expiraEn?: number
 }
 
 export type JwtClaims = {
@@ -41,6 +43,7 @@ export type JwtClaims = {
   empresaSlug?: string
   permisos?: string[]
   rol?: RolUsuario | null
+  impersonando?: boolean
 }
 
 /** Solo lo que vive en localStorage (hotclick-auth). Sin refreshToken. */

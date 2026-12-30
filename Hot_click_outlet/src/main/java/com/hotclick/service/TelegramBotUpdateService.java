@@ -42,6 +42,7 @@ public class TelegramBotUpdateService {
     @Autowired private TelegramDatosQueryService   datosQueryService;
     @Autowired private TelegramFlujoService        telegramFlujoService;
     @Autowired private com.hotclick.service.telegram.TelegramAbusoService abuso;
+    @Autowired private com.hotclick.security.VisibilidadEmpleado visibilidadEmpleado;
 
     // ── Entrada única desde el webhook ────────────────────────────────────────
 
@@ -78,7 +79,9 @@ public class TelegramBotUpdateService {
             if (contieneAlguna(lower, "vend", "venta", "ingres", "cobr", "pedido")) {
                 datos = datosQueryService.mensajeVentasHoy(empresaId);
             } else if (contieneAlguna(lower, "stock", "inventari", "producto", "agotad")) {
-                datos = datosQueryService.mensajeInventario(empresaId);
+                boolean verExistencias = !visibilidadEmpleado.ocultosPara(empresaId, esDueno)
+                    .contains(com.hotclick.security.VisibilidadEmpleado.Dato.EXISTENCIAS);
+                datos = datosQueryService.mensajeInventario(empresaId, verExistencias);
             } else if (contieneAlguna(lower, "finanz", "gananc", "utilidad", "ticket")) {
                 if (esDueno) {
                     datos = datosQueryService.mensajeFinanzasMes(empresaId);

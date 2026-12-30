@@ -1,0 +1,1 @@
+import{I as e}from"./arranque-D8lc_Lb0.js";var t=e;export{t};
