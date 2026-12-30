@@ -3,6 +3,7 @@ import { authService } from '@/services/authService'
 import { useToast } from '@/components/ui/Toast'
 import { mensajeErrorAuth } from '@/pages/auth/authHelpers'
 import useAuthStore from '@/store/authStore'
+import i18n from '@/i18n'
 
 /** Verificación de correo por OTP, reutilizable fuera del flujo de EmprendimientoForm. */
 export function useVerificarCorreoOtp(correo: string) {
@@ -37,7 +38,7 @@ export function useVerificarCorreoOtp(correo: string) {
       await authService.reenviarCodigoNegocio()
       setOtpFalló(false)
       setCodigoVerif('')
-      setAviso(`Te enviamos un código nuevo a ${correo}. Vence en 5 minutos.`)
+      setAviso(i18n.t('comprador.app.codigoNuevoEnviado', { correo }))
       toast({ message: `Código reenviado a ${correo}`, type: 'success' })
     } catch (err: unknown) {
       setAviso('')
