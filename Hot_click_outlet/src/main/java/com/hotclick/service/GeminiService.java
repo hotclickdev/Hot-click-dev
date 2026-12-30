@@ -121,8 +121,17 @@ public class GeminiService {
             Map.class);
 
         Map<?, ?> respuesta = resp.getBody();
-        if (respuesta != null) usoRegistrador.registrar(empresaId, JSON.valueToTree(respuesta.get("usage")));
+        if (respuesta != null) registrarUso(empresaId, respuesta);
         return parsearRespuesta(respuesta);
+    }
+
+    /** Claude ya respondió: un fallo al anotar el uso no puede contar como caída del proveedor. */
+    private void registrarUso(Long empresaId, Map<?, ?> respuesta) {
+        try {
+            usoRegistrador.registrar(empresaId, JSON.valueToTree(respuesta.get("usage")));
+        } catch (RuntimeException e) {
+            log.warn("[extraccion] uso de IA sin registrar: {}", e.getClass().getSimpleName());
+        }
     }
 
     @SuppressWarnings("unchecked")

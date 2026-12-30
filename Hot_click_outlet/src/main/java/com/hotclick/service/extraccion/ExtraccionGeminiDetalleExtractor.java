@@ -62,7 +62,8 @@ class ExtraccionGeminiDetalleExtractor {
             geminiFallo = true;
             log.warn("Gemini falló, usando fallbacks: {}", e.getClass().getSimpleName());
         }
-        d.proveedorFallo = geminiFallo;
+        // Con Vision caído y sin respuesta de Gemini no hubo proveedor; si llegaron datos, el controlador cobra igual.
+        d.proveedorFallo = geminiFallo || visionResult.fallo;
         return geminiCompleto;
     }
 }

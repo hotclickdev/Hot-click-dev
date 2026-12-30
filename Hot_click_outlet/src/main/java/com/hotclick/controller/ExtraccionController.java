@@ -126,7 +126,8 @@ public class ExtraccionController {
                 // del proveedor la consulta queda gastada, aunque falle algo después (guardar/publicar).
                 iaRespondio = !resultado.proveedorFallo;
 
-                if (producto != null) {
+                // Con el proveedor caído no se toca lo guardado: guardarPrecios borra los precios anteriores.
+                if (producto != null && !resultado.proveedorFallo) {
                     precioService.guardarPrecios(producto, resultado);
                     publicacionService.crearOActualizar(producto.getId(), null);
                 }

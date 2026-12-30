@@ -150,6 +150,26 @@ class ExtraccionControllerCupoTest {
     }
 
     @Test
+    void siElProveedorCaeNoSeTocanLosPreciosGuardados() throws Exception {
+        byte[] jpeg = JpegConExifParaPruebas.jpeg(1200, 900);
+        Producto producto = new Producto();
+        producto.setId(5L);
+        when(companyScope.requireEmpresaId()).thenReturn(7L);
+        when(productoRepo.findByIdAndEmpresaId(5L, 7L)).thenReturn(Optional.of(producto));
+        var caido = new ExtraccionService.ResultadoExtraccion();
+        caido.proveedorFallo = true;
+        when(servicio.extraer(anyString(), any())).thenReturn(caido);
+
+        assertThat(controller.analizar(
+            new MockMultipartFile("imagen", "f.jpg", "image/jpeg", jpeg), 5L)
+            .getStatusCode().is2xxSuccessful()).isTrue();
+
+        verify(precioService, never()).guardarPrecios(any(Producto.class), any(ExtraccionService.ResultadoExtraccion.class));
+        verify(publicacionService, never()).crearOActualizar(any(), any());
+        verify(cupo).devolver(7L);
+    }
+
+    @Test
     void siElSemáforoDeImagenEstaOcupadoNoReservaNiDevuelveCupo() throws Exception {
         byte[] jpeg = JpegConExifParaPruebas.jpeg(1200, 900);
         Semaphore semaforo = (Semaphore) ReflectionTestUtils.getField(

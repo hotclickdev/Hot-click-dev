@@ -47,6 +47,19 @@ class ExtraccionGeminiDetalleExtractorTest {
     }
 
     @Test
+    void visionCaidoYGeminiSinRespuestaEsFalloDelProveedor() {
+        when(gemini.estaConfigurada()).thenReturn(true);
+        when(gemini.analizarProducto(anyList(), eq(7L))).thenReturn(null);
+        var d = new ExtraccionService.DetallesProducto();
+        var vision = new VisionResult();
+        vision.fallo = true;
+
+        extractor.aplicarGemini(d, vision, List.of("aW1n"), 7L);
+
+        assertThat(d.proveedorFallo).isTrue();
+    }
+
+    @Test
     void sinClaveEsFalloDelProveedor() {
         when(gemini.estaConfigurada()).thenReturn(false);
         when(gemini.analizarProducto(anyList(), eq(7L))).thenReturn(null);
