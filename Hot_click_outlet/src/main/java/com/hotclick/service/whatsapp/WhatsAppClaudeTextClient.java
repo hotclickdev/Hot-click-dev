@@ -39,6 +39,10 @@ class WhatsAppClaudeTextClient {
     @Value("${whatsapp.ia.modelo:claude-haiku-5-5}")
     private String modelo;
 
+    /** Apagada por defecto: sin WHATSAPP_IA_HABILITADA=true no se envían datos de clientes a la IA. */
+    @Value("${whatsapp.ia.habilitada:false}")
+    private boolean habilitada;
+
     @Autowired(required = false)
     private ClaudeUsoRegistrador usoRegistrador;
 
@@ -58,12 +62,11 @@ class WhatsAppClaudeTextClient {
 
     /** Llamada HTTP a la API de Anthropic; null si no hay clave. Visible para pruebas. */
     String llamarClaude(String prompt, Long empresaId) throws Exception {
-        if (apiKey == null || apiKey.isBlank()) return null;
+        if (!habilitada || apiKey == null || apiKey.isBlank()) return null;
 
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("model", modelo);
         body.put("max_tokens", 200);
-        body.put("temperature", 0.85);
         body.put("messages", List.of(Map.of("role", "user", "content", prompt)));
 
         HttpHeaders headers = new HttpHeaders();
