@@ -323,13 +323,14 @@ class EmprendedorProductoTest extends BaseIntegrationTest {
     }
 
     @Test
-    @DisplayName("Emprendedor no puede cambiar visibilidad de producto de otra empresa")
-    void toggleVisibleCatalogo_otraEmpresa_403() throws Exception {
+    @DisplayName("Emprendedor no puede cambiar visibilidad de producto de otra empresa → 404 (igual que inexistente)")
+    void toggleVisibleCatalogo_otraEmpresa_404() throws Exception {
         mockMvc.perform(patch("/api/productos/" + productoOtro.getId() + "/visibilidad-catalogo")
                 .header("Authorization", tokenEmp)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"visibleCatalogo\":false}"))
-            .andExpect(status().isForbidden());
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.message").value("Producto no encontrado"));
     }
 
     @Test

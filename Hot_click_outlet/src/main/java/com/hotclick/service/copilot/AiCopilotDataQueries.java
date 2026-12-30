@@ -57,6 +57,14 @@ class AiCopilotDataQueries {
         return stockQueries.getRecomendacionesData(empresaId);
     }
 
+    String getVentasDataSinExistencias(Long empresaId) {
+        return ventasQueries.getVentasData(empresaId, false);
+    }
+
+    String getReporteNegocioSinExistencias(Long empresaId, JsonNode args) {
+        return reporteQueries.getReporteNegocio(empresaId, args, false);
+    }
+
     String getClientesData(Long empresaId) {
         return clientesQueries.getClientesData(empresaId);
     }

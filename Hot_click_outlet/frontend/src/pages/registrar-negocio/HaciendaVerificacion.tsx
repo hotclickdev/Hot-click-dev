@@ -38,6 +38,7 @@ export default function HaciendaVerificacion({
         <input
           type="text"
           inputMode="numeric"
+          aria-label={t('register.negocio.cedulaPlaceholder')}
           placeholder={t('register.negocio.cedulaPlaceholder')}
           value={cedula}
           onChange={e => { setCedula(e.target.value); setHaciendaResult(null); setHaciendaError(''); setDeclaraInscrito(false) }}
