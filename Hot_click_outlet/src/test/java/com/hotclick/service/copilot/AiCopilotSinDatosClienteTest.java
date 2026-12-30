@@ -9,15 +9,16 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -67,12 +68,11 @@ class AiCopilotSinDatosClienteTest {
     @DisplayName("lista de clientes, ventas por producto y pedidos pendientes usan el mismo alias y ningún dato personal")
     void sinDatosPersonalesYAliasEstable() {
         when(usuarios.findClientesByEmpresa(EMPRESA)).thenReturn(List.of(comprador(30, "Bruno"), comprador(20, "Ana")));
+        // La consulta por producto lleva además la fecha de corte como parámetro.
+        when(jdbc.queryForList(anyString(), eq(EMPRESA), any(LocalDateTime.class))).thenReturn(
+            List.of(fila("nombre_producto", "Taza", "id_cliente", 20L, "veces", 3),
+                fila("nombre_producto", "Taza", "id_cliente", null, "veces", 1)));
         when(jdbc.queryForList(anyString(), eq(EMPRESA))).thenAnswer(inv -> {
-            String sql = inv.getArgument(0);
-            if (sql.contains("top_productos")) {
-                return List.of(fila("nombre_producto", "Taza", "id_cliente", 20L, "veces", 3),
-                    fila("nombre_producto", "Taza", "id_cliente", null, "veces", 1));
-            }
             return List.of(fila("id_pedido", 7L, "estado_pedido", "PAGADO", "total_pedido", 5000, "id_cliente", 20L),
                 fila("id_pedido", 8L, "estado_pedido", "PAGADO", "total_pedido", 900, "id_cliente", null));
         });
@@ -97,7 +97,8 @@ class AiCopilotSinDatosClienteTest {
         pedidos.getPedidosPendientesData(EMPRESA);
 
         ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
-        verify(jdbc, atLeastOnce()).queryForList(sql.capture(), eq(EMPRESA));
+        verify(jdbc).queryForList(sql.capture(), eq(EMPRESA));
+        verify(jdbc).queryForList(sql.capture(), eq(EMPRESA), any(LocalDateTime.class));
         assertThat(sql.getAllValues()).hasSize(2).allSatisfy(s ->
             assertThat(s).doesNotContain("u.nombre", "nombre_usuario", "correo", "telefono", "cliente_nombre", "cliente_tel"));
     }
