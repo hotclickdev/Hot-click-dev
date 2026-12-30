@@ -62,7 +62,8 @@ import java.util.Map;
  *   /api/admin/ai/chat                    → 20 / 60s
  *
  * Limits (GET y HEAD, per IP — endpoints públicos sin auth; HEAD comparte el bucket de GET porque
- * Spring MVC lo enruta al handler de GET. OPTIONS no ejecuta handler y PUT/PATCH/DELETE no están limitados aquí):
+ * Spring MVC lo enruta al handler de GET. OPTIONS no ejecuta handler y PUT/PATCH no están limitados aquí;
+ * DELETE tiene su propio límite por prefijo en DELETE_PREFIX_LIMITS):
  *   /api/hacienda/contribuyente/** →  10 / 60s  (proxy a API externa de CR)
  *   /api/convenios/publicos        →  60 / 60s
  *   /api/marcas/publicas           →  60 / 60s

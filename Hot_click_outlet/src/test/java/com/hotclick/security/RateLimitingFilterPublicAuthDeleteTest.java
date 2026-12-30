@@ -40,6 +40,16 @@ class RateLimitingFilterPublicAuthDeleteTest {
         assertThat(res.getContentAsString()).contains("Demasiados intentos");
     }
 
+    private void verificarGet(String uri, int max) throws Exception {
+        RateLimiter rl = mock(RateLimiter.class);
+        when(rl.tryAcquire(eq("ip:1.2.3.4:GET:" + uri), eq(max), eq(60))).thenReturn(true, false);
+        RateLimitingFilter f = filtro(rl);
+        assertThat(llamar(f, "GET", uri).getStatus()).isEqualTo(200);
+        MockHttpServletResponse res = llamar(f, "GET", uri);
+        assertThat(res.getStatus()).isEqualTo(429);
+        assertThat(res.getContentAsString()).contains("Demasiadas solicitudes");
+    }
+
     @Test
     void verificarCorreoNegocio_429AlAgotarCupo() throws Exception {
         verificarPost("/api/auth/verificar-correo-negocio", 5);
@@ -93,21 +103,12 @@ class RateLimitingFilterPublicAuthDeleteTest {
     }
 
     @Test
-    void getOtrasRutasPublicas_pasosDentroDelLimite() throws Exception {
-        RateLimiter rl = mock(RateLimiter.class);
-        when(rl.tryAcquire(anyString(), anyInt(), anyInt())).thenReturn(true);
-        RateLimitingFilter f = filtro(rl);
-        assertThat(llamar(f, "GET", "/api/testimonios").getStatus()).isEqualTo(200);
-        assertThat(llamar(f, "GET", "/api/cart/abandoned").getStatus()).isEqualTo(200);
-        assertThat(llamar(f, "GET", "/api/cotizaciones/publica").getStatus()).isEqualTo(200);
-        assertThat(llamar(f, "GET", "/api/homepage/publico").getStatus()).isEqualTo(200);
-        assertThat(llamar(f, "GET", "/api/planes").getStatus()).isEqualTo(200);
-        assertThat(llamar(f, "GET", "/api/billing/planes").getStatus()).isEqualTo(200);
-        verify(rl).tryAcquire(eq("ip:1.2.3.4:GET:/api/testimonios"), eq(60), eq(60));
-        verify(rl).tryAcquire(eq("ip:1.2.3.4:GET:/api/cart/abandoned"), eq(30), eq(60));
-        verify(rl).tryAcquire(eq("ip:1.2.3.4:GET:/api/cotizaciones/publica"), eq(30), eq(60));
-        verify(rl).tryAcquire(eq("ip:1.2.3.4:GET:/api/homepage/publico"), eq(60), eq(60));
-        verify(rl).tryAcquire(eq("ip:1.2.3.4:GET:/api/billing/planes"), eq(60), eq(60));
-        verify(rl).tryAcquire(eq("ip:1.2.3.4:GET:/api/planes"), eq(60), eq(60));
+    void getOtrasRutasPublicas_200DentroDelLimiteY429AlAgotar() throws Exception {
+        verificarGet("/api/testimonios", 60);
+        verificarGet("/api/cart/abandoned", 30);
+        verificarGet("/api/cotizaciones/publica", 30);
+        verificarGet("/api/homepage/publico", 60);
+        verificarGet("/api/planes", 60);
+        verificarGet("/api/billing/planes", 60);
     }
 }
