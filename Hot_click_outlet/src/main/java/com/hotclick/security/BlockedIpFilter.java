@@ -34,7 +34,11 @@ public class BlockedIpFilter extends OncePerRequestFilter {
                                     @NonNull FilterChain chain) throws ServletException, IOException {
         String ip = clientIpResolver.resolve(request);
         try {
-            if (ip != null && ipBloqueadaRepo.existsByIpAddressAndActivaTrue(ip)) {
+            String clave = ip == null ? null : IpParaLlave.clave(ip);
+            boolean bloqueada = ip != null && (ipBloqueadaRepo.existsByIpAddressAndActivaTrue(ip)
+                || (clave != null && !clave.equals(ip)
+                    && ipBloqueadaRepo.existsByIpAddressAndActivaTrue(clave)));
+            if (bloqueada) {
                 log.warn("[BLOCKED-IP] Request rechazada de IP bloqueada: {}", ip);
                 response.setStatus(403);
                 response.setContentType(MediaType.APPLICATION_JSON_VALUE);

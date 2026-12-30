@@ -8,7 +8,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -28,9 +30,11 @@ class TelegramAbusoServiceIpTest {
         IpBloqueadaRepository repo = mock(IpBloqueadaRepository.class);
         SecurityAlertNotifier alertas = mock(SecurityAlertNotifier.class);
         List<String> llaves = new ArrayList<>();
+        Map<String, Integer> conteo = new HashMap<>();
         when(rl.tryAcquire(anyString(), anyInt(), anyInt())).thenAnswer(inv -> {
-            llaves.add(inv.getArgument(0));
-            return llaves.size() <= 5;
+            String llave = inv.getArgument(0);
+            llaves.add(llave);
+            return conteo.merge(llave, 1, Integer::sum) <= 5;
         });
         when(repo.findByIpAddressAndActivaTrue(anyString())).thenReturn(Optional.empty());
         ReflectionTestUtils.setField(abuso, "rateLimiter", rl);
@@ -49,7 +53,7 @@ class TelegramAbusoServiceIpTest {
         var captor = org.mockito.ArgumentCaptor.forClass(IpBloqueada.class);
         verify(repo).save(captor.capture());
         assertThat(captor.getValue().getIpAddress())
-            .isEqualTo("2001:db8:1a2b:3c4d:1:2:3:4");
+            .isEqualTo("2001:0db8:1a2b:3c4d::/64");
         verify(alertas).generateAlert(org.mockito.ArgumentMatchers.eq("TELEGRAM_WEBHOOK"),
             org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
             org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString());
@@ -72,5 +76,55 @@ class TelegramAbusoServiceIpTest {
         abuso.secretoInvalido("");
 
         assertThat(llaves).containsOnly("tg:secret:desconocida");
+    }
+
+    @Test
+    void ipConEspaciosSeNormalizaAntesDeLaLlaveYElBloqueo() {
+        TelegramAbusoService abuso = new TelegramAbusoService();
+        RateLimiter rl = mock(RateLimiter.class);
+        IpBloqueadaRepository repo = mock(IpBloqueadaRepository.class);
+        SecurityAlertNotifier alertas = mock(SecurityAlertNotifier.class);
+        List<String> llaves = new ArrayList<>();
+        Map<String, Integer> conteo = new HashMap<>();
+        when(rl.tryAcquire(anyString(), anyInt(), anyInt())).thenAnswer(inv -> {
+            String llave = inv.getArgument(0);
+            llaves.add(llave);
+            return conteo.merge(llave, 1, Integer::sum) <= 5;
+        });
+        when(repo.findByIpAddressAndActivaTrue(anyString())).thenReturn(Optional.empty());
+        ReflectionTestUtils.setField(abuso, "rateLimiter", rl);
+        ReflectionTestUtils.setField(abuso, "ipBloqueadaRepository", repo);
+        ReflectionTestUtils.setField(abuso, "alertNotifier", alertas);
+
+        for (int i = 0; i < 6; i++) {
+            abuso.secretoInvalido("  2001:db8:1a2b:3c4d::" + Integer.toHexString(i + 1) + "  ");
+        }
+
+        assertThat(llaves).containsOnly("tg:secret:2001:0db8:1a2b:3c4d::/64");
+        var captor = org.mockito.ArgumentCaptor.forClass(IpBloqueada.class);
+        verify(repo).save(captor.capture());
+        assertThat(captor.getValue().getIpAddress()).isEqualTo("2001:0db8:1a2b:3c4d::/64");
+    }
+
+    @Test
+    void prefijos64DistintosNoCompartenContador() {
+        TelegramAbusoService abuso = new TelegramAbusoService();
+        RateLimiter rl = mock(RateLimiter.class);
+        IpBloqueadaRepository repo = mock(IpBloqueadaRepository.class);
+        SecurityAlertNotifier alertas = mock(SecurityAlertNotifier.class);
+        Map<String, Integer> conteo = new HashMap<>();
+        when(rl.tryAcquire(anyString(), anyInt(), anyInt())).thenAnswer(inv ->
+            conteo.merge(inv.getArgument(0), 1, Integer::sum) <= 5);
+        ReflectionTestUtils.setField(abuso, "rateLimiter", rl);
+        ReflectionTestUtils.setField(abuso, "ipBloqueadaRepository", repo);
+        ReflectionTestUtils.setField(abuso, "alertNotifier", alertas);
+
+        for (int i = 0; i < 5; i++) abuso.secretoInvalido("2001:db8:1a2b:3c4d::" + Integer.toHexString(i + 1));
+        for (int i = 0; i < 5; i++) abuso.secretoInvalido("2001:db8:aaaa:bbbb::" + Integer.toHexString(i + 1));
+
+        org.mockito.Mockito.verify(repo, org.mockito.Mockito.never()).save(org.mockito.ArgumentMatchers.any());
+        org.mockito.Mockito.verify(alertas, org.mockito.Mockito.never()).generateAlert(
+            anyString(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
+            org.mockito.ArgumentMatchers.any(), anyString(), anyString());
     }
 }

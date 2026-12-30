@@ -86,11 +86,13 @@ public class TelegramAbusoService {
     }
 
     public void secretoInvalido(String ip) {
-        String clave = "tg:secret:" + IpParaLlave.clave(ip);
+        String ipNormalizada = ip == null ? null : ip.trim();
+        String claveIp = IpParaLlave.clave(ipNormalizada);
+        String clave = "tg:secret:" + claveIp;
         if (rateLimiter.tryAcquire(clave, SECRETOS_ANTES_DE_BLOQUEAR_IP, VENTANA_SECRETOS_SEG)) return;
-        bloquearIp(ip);
-        alertNotifier.generateAlert("TELEGRAM_WEBHOOK", SecurityEventSeverity.HIGH, ip, null,
-            "Webhook de Telegram con secreto inválido repetido", "ip=" + ip);
+        bloquearIp(ipNormalizada, claveIp);
+        alertNotifier.generateAlert("TELEGRAM_WEBHOOK", SecurityEventSeverity.HIGH, ipNormalizada, null,
+            "Webhook de Telegram con secreto inválido repetido", "ip=" + ipNormalizada);
     }
 
     private void registrarExceso(long chatId, String motivo) {
@@ -151,10 +153,11 @@ public class TelegramAbusoService {
         return Desbloqueo.DESBLOQUEADA;
     }
 
-    private void bloquearIp(String ip) {
+    private void bloquearIp(String ip, String claveIp) {
         if (ip == null || ip.isBlank()) return;
-        IpBloqueada bloqueo = ipBloqueadaRepository.findByIpAddressAndActivaTrue(ip).orElseGet(IpBloqueada::new);
-        bloqueo.setIpAddress(ip.trim());
+        String destino = IpParaLlave.DESCONOCIDA.equals(claveIp) ? ip : claveIp;
+        IpBloqueada bloqueo = ipBloqueadaRepository.findByIpAddressAndActivaTrue(destino).orElseGet(IpBloqueada::new);
+        bloqueo.setIpAddress(destino);
         bloqueo.setMotivo("Secreto de webhook de Telegram inválido, repetido");
         bloqueo.setBloqueadaPor("telegram-webhook");
         bloqueo.setFechaBloqueo(LocalDateTime.now(Constants.ZONA_CR));
