@@ -43,6 +43,27 @@ public class AsyncConfig {
                 new java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy());
     }
 
+    /**
+     * Envío de comprobantes y llamadas de facturación a proveedores. Separado de taskExecutor para que Hacienda
+     * u ONVO lentos no frenen la acreditación de ventas ni los avisos. Pocos hilos: cada uno puede ocupar una
+     * conexión de la base. CallerRunsPolicy, igual que antes del cambio: no se pierde ningún envío.
+     */
+    @Bean(name = "facturaExecutor")
+    public Executor facturaExecutor() {
+        return nuevoThreadPoolTaskExecutor(2, 2, 100, "factura-",
+                new java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy());
+    }
+
+    /**
+     * Trabajo de IA en segundo plano (indexado de productos y moderación de imágenes en modo sombra). El
+     * proveedor de IA lento no debe frenar el resto. Mismo tope bajo y misma política que facturaExecutor.
+     */
+    @Bean(name = "iaExecutor")
+    public Executor iaExecutor() {
+        return nuevoThreadPoolTaskExecutor(2, 2, 100, "ia-",
+                new java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy());
+    }
+
     private static Executor nuevoThreadPoolTaskExecutor(
             int core, int max, int cola, String prefijo,
             java.util.concurrent.RejectedExecutionHandler rechazo) {

@@ -94,7 +94,7 @@ public class ImageModerationService {
     @Autowired
     public ImageModerationService(AnalizadorImagen analizador, SupabaseStorageService storage,
                                   ImagenModeradaRepository repo, ImagenModeracionEventoRepository eventos,
-                                  CompanyScope companyScope, @Qualifier("taskExecutor") Executor executor,
+                                  CompanyScope companyScope, @Qualifier("iaExecutor") Executor executor,
                                   AvisoModeracionAdmin aviso) {
         this.analizador = analizador;
         this.storage = storage;

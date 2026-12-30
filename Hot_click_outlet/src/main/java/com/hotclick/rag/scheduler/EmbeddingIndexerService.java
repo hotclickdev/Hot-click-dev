@@ -124,7 +124,7 @@ public class EmbeddingIndexerService {
 
     // ── Evento inmediato ──────────────────────────────────────────────────────
 
-    // @Async("taskExecutor") despacha la indexación al pool hotclick-async-*.
+    // @Async("iaExecutor") despacha la indexación al pool ia-*.
     // El pool usa TenantAwareTaskDecorator, por lo que el contexto de empresa
     // se propaga correctamente al hilo async.
     //
@@ -132,14 +132,14 @@ public class EmbeddingIndexerService {
     // — el admin no debe ver un error 500 por un fallo de indexación de embedding.
     // El batch nocturno recoge cualquier producto que quede sin indexar.
     //
-    // Nota sobre CallerRunsPolicy: si la cola del taskExecutor está llena (100 tasks),
+    // Nota sobre CallerRunsPolicy: si la cola del iaExecutor está llena (100 tasks),
     // el hilo del request HTTP ejecutará la indexación sincrónicamente. Esto es
     // aceptable dado el volumen actual de HOTCLICK.
 
     // Solo después del COMMIT: si el guardado hace rollback no se indexa un producto que no existe.
     // fallbackExecution=true cubre publicaciones fuera de transacción (se indexan igual).
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
-    @Async("taskExecutor")
+    @Async("iaExecutor")
     public void onProductoGuardado(ProductoGuardadoEvent event) {
         if (event.getEmpresaId() == null) {
             log.debug("[embedding] Producto id={} sin empresa — omitido del indexador",
