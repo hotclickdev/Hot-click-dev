@@ -157,7 +157,6 @@ export default function EncargoDetalle({
 
       {encargo.estado === 'PENDIENTE' ? (
         <EncargoRespuestaPasos
-          encargo={encargo}
           precio={precio}
           onPrecioChange={onPrecioChange}
           mensaje={mensaje}

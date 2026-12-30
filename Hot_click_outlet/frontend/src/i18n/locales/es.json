@@ -137,6 +137,15 @@
     "venderHint": "Publicar tu negocio",
     "emprenderHint": "Crecer con HotClick"
   },
+  "fijos": {
+    "sso": {
+      "verificando": "Verificando identidad…",
+      "conectando": "Conectando tu cuenta…"
+    },
+    "registro": {
+      "titulo": "REGISTRÁ TU NEGOCIO"
+    }
+  },
   "emprende": {
     "planesTitle": "Tres planes, un mismo alta",
     "planesSub": "Empezás con Emprendedor. PYME y Negocio Plus se eligen después en Sistema.",
@@ -2078,7 +2087,11 @@
       "queHacer": "¿Qué querés hacer?",
       "cotizarAprobar": "Cotizar y aprobar",
       "rechazarEncargo": "Rechazar encargo",
-      "rechazoAviso": "Se notificará el rechazo con el motivo indicado."
+      "rechazoAviso": "Se notificará el rechazo con el motivo indicado.",
+      "motivoRechazoLabel": "Motivo del rechazo",
+      "motivoRequerido": "Indicá el motivo del rechazo.",
+      "precioInvalido": "Indicá un precio válido.",
+      "linkPagoCorreo": "Al aprobar, el cliente recibe el link de pago por correo."
     },
     "recoleccion": {
       "direccionPlaceholder": "Provincia, cantón, señas",
@@ -7021,5 +7034,36 @@
     "guardado": "Ocasiones guardadas.",
     "rechazado": "El servidor rechazó la lista (máximo 3, solo ocasiones que existen).",
     "errorGuardar": "No pudimos guardar. Intentá de nuevo."
+  },
+  "fijos": {
+    "sso": {
+      "verificando": "Verificando identidad…",
+      "conectando": "Conectando tu cuenta…"
+    },
+    "registro": {
+      "titulo": "REGISTRÁ TU NEGOCIO",
+      "nombreCompleto": "Tu nombre completo",
+      "nombreCompletoReq": "Tu nombre completo *",
+      "contrasenaReq": "Contraseña *",
+      "telefonoPersonal": "Teléfono personal",
+      "telefonoPersonalOpcional": "Teléfono personal (opcional)",
+      "telefonoNegocio": "Teléfono del negocio",
+      "telefonoNegocioOpcional": "Teléfono del negocio (opcional)"
+    },
+    "admin": {
+      "buscarGlobal": "Buscar productos, pedidos, clientes…",
+      "observacionesEquipo": "Observaciones para el equipo…",
+      "buscarSistemaProductos": "Buscá por nombre o código…",
+      "clienteId": "Cliente, ID…",
+      "ventasPeriodo": "Ventas en período",
+      "productosUnicos": "Productos únicos"
+    },
+    "confirm": {
+      "eliminarEntrada": "¿Eliminar esta entrada?",
+      "apagarChat": "¿Apagar el chat público de este negocio?"
+    },
+    "alert": {
+      "descuentoFallido": "No se pudo aplicar el descuento. Intentá de nuevo desde Ofertas."
+    }
   }
 }

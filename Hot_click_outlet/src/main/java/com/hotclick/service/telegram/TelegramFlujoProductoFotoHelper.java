@@ -24,6 +24,9 @@ class TelegramFlujoProductoFotoHelper {
 
     private static final Logger log = LoggerFactory.getLogger(TelegramFlujoProductoFotoHelper.class);
 
+    private static final com.hotclick.service.storage.StorageImageValidator VALIDADOR_MAGICOS =
+            new com.hotclick.service.storage.StorageImageValidator();
+
     @Autowired private TelegramFlujoSupport          support;
     @Autowired private TelegramClienteBotService     bot;
     @Autowired private TelegramVinculacionRepository vinculacionRepository;
@@ -56,7 +59,28 @@ class TelegramFlujoProductoFotoHelper {
             return true;
         }
         try {
-            String url = moderacion.subirDescargada(bytes, "telegram.jpg", "image/jpeg", "productos/telegram", "TELEGRAM");
+            String nombre = "telegram.jpg";
+            String mime = "image/jpeg";
+            if (bytes.length >= 4) {
+                if ((bytes[0] & 0xFF) == 0x89 && bytes[1] == 'P' && bytes[2] == 'N' && bytes[3] == 'G') {
+                    nombre = "telegram.png";
+                    mime = "image/png";
+                } else if (bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'F') {
+                    nombre = "telegram.webp";
+                    mime = "image/webp";
+                } else if (bytes[0] == 'G' && bytes[1] == 'I' && bytes[2] == 'F') {
+                    nombre = "telegram.gif";
+                    mime = "image/gif";
+                }
+            }
+            if (!VALIDADOR_MAGICOS.tienesMagicBytesValidos(
+                    nombre.substring(nombre.lastIndexOf('.') + 1), bytes)) {
+                log.warn("[telegram-flujo] foto con contenido que no coincide con su formato detectado (chat {})",
+                    com.hotclick.service.telegram.TelegramTexto.chatEnmascarado(vl.getChatId()));
+                bot.enviarMensaje(vl.getChatId(), "No pude guardar la foto. Probá con otra imagen.");
+                return true;
+            }
+            String url = moderacion.subirDescargada(bytes, nombre, mime, "productos/telegram", "TELEGRAM");
             fotos.add(url);
             support.guardar(vl, e);
             bot.enviarMensaje(vl.getChatId(),
