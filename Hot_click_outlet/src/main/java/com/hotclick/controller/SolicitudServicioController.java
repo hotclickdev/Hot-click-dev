@@ -144,6 +144,7 @@ public class SolicitudServicioController {
                 .cacheControl(org.springframework.http.CacheControl.maxAge(java.time.Duration.ofMinutes(5)).cachePrivate())
                 .header("X-Content-Type-Options", "nosniff")
                 .header("Content-Security-Policy", "default-src 'none'")
+                .header("Cross-Origin-Resource-Policy", "same-origin")
                 .contentType(org.springframework.http.MediaType.parseMediaType(
                     com.hotclick.service.storage.StorageUrlHelper.contentTypeImagen(nombre)))
                 .body(bytes);
