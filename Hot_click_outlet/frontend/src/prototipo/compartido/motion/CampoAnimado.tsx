@@ -80,7 +80,6 @@ export default function CampoAnimado({
             maxLength={maxLength}
             autoComplete={autoComplete}
             inputMode={inputMode}
-            aria-invalid={errorMensaje ? true : undefined}
             aria-describedby={descritoPor}
             className="peer min-h-9 w-full bg-transparent text-sm text-hc-text outline-none placeholder:text-hc-muted read-only:opacity-80"
           />
