@@ -1,0 +1,1 @@
+import{I as e}from"./arranque-DYCXYVDV.js";var t=e;export{t};
