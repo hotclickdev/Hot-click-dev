@@ -2078,7 +2078,11 @@
       "queHacer": "O que você quer fazer?",
       "cotizarAprobar": "Cotar e aprovar",
       "rechazarEncargo": "Recusar encomenda",
-      "rechazoAviso": "O cliente será avisado da recusa com o motivo informado."
+      "rechazoAviso": "O cliente será avisado da recusa com o motivo informado.",
+      "motivoRechazoLabel": "Motivo da recusa",
+      "motivoRequerido": "Indique o motivo da recusa.",
+      "precioInvalido": "Indique um preço válido.",
+      "linkPagoCorreo": "Ao aprovar, o cliente recebe o link de pagamento por e-mail."
     },
     "recoleccion": {
       "direccionPlaceholder": "Província, cantão, pontos de referência",

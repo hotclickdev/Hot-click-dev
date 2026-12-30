@@ -2078,7 +2078,11 @@
       "queHacer": "¿Qué querés hacer?",
       "cotizarAprobar": "Cotizar y aprobar",
       "rechazarEncargo": "Rechazar encargo",
-      "rechazoAviso": "Se notificará el rechazo con el motivo indicado."
+      "rechazoAviso": "Se notificará el rechazo con el motivo indicado.",
+      "motivoRechazoLabel": "Motivo del rechazo",
+      "motivoRequerido": "Indicá el motivo del rechazo.",
+      "precioInvalido": "Indicá un precio válido.",
+      "linkPagoCorreo": "Al aprobar, el cliente recibe el link de pago por correo."
     },
     "recoleccion": {
       "direccionPlaceholder": "Provincia, cantón, señas",

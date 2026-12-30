@@ -2078,7 +2078,11 @@
       "queHacer": "What do you want to do?",
       "cotizarAprobar": "Quote and approve",
       "rechazarEncargo": "Reject order",
-      "rechazoAviso": "The customer will be notified of the rejection with the reason you gave."
+      "rechazoAviso": "The customer will be notified of the rejection with the reason you gave.",
+      "motivoRechazoLabel": "Reason for rejection",
+      "motivoRequerido": "Give the customer a reason for the rejection.",
+      "precioInvalido": "Enter a valid price.",
+      "linkPagoCorreo": "When you approve, the customer receives the payment link by email."
     },
     "recoleccion": {
       "direccionPlaceholder": "Province, canton, directions",
