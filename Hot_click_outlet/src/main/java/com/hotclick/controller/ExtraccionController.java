@@ -119,7 +119,8 @@ public class ExtraccionController {
             String base64 = Base64.getEncoder().encodeToString(
                 com.hotclick.service.moderacion.ImagenSinMetadatos.limpiar(imagen.getBytes(), 1568, 0.85));
             cupoIa.reservar(empresaId, CupoIaHerramientas.Herramienta.EXTRACCION);
-            ResultadoExtraccion resultado = extraccionService.extraer(base64, visionService);
+            ResultadoExtraccion resultado = conDevolucionSiFalla(() ->
+                extraccionService.extraer(base64, visionService), empresaId);
 
             if (producto != null) {
                 precioService.guardarPrecios(producto, resultado);
@@ -223,7 +224,8 @@ public class ExtraccionController {
                 return ResponseEntity.badRequest().body(ResponseDTO.error("Ninguna imagen válida recibida"));
 
             cupoIa.reservar(empresaId, CupoIaHerramientas.Herramienta.EXTRACCION);
-            var detalles = extraccionService.extraerDetallesProducto(base64List, visionService, empresaId);
+            var detalles = conDevolucionSiFalla(() ->
+                extraccionService.extraerDetallesProducto(base64List, visionService, empresaId), empresaId);
             return ResponseEntity.ok(ResponseDTO.success("Detalles extraídos", detalles));
         } catch (PlanLimitException e) {
             throw e;
@@ -240,5 +242,20 @@ public class ExtraccionController {
         return ResponseEntity.status(503)
             .header("Retry-After", String.valueOf(com.hotclick.exception.ImagenOcupadaException.RETRY_AFTER_SEGUNDOS))
             .body(ResponseDTO.error(e.getMessage()));
+    }
+
+    /**
+     * Sin un 2xx del proveedor no hubo consulta: se devuelve la del cupo mensual (una sola vez por cada
+     * {@code reservar}; el tope por minuto no se devuelve), replicando el patrón de CatalogoClaudeClient.
+     */
+    private <T> T conDevolucionSiFalla(java.util.function.Supplier<T> llamada, Long empresaId) {
+        try {
+            return llamada.get();
+        } catch (PlanLimitException e) {
+            throw e;
+        } catch (Exception e) {
+            cupoIa.devolver(empresaId);
+            throw e;
+        }
     }
 }

@@ -18,6 +18,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -25,13 +26,15 @@ import static org.mockito.Mockito.when;
 class ExtraccionControllerSinExifTest {
 
     private final ExtraccionService servicio = mock(ExtraccionService.class);
+    private final CompanyScope companyScope = mock(CompanyScope.class);
+    private final CupoIaHerramientas cupoIa = mock(CupoIaHerramientas.class);
     private final ExtraccionController controller = new ExtraccionController();
 
     ExtraccionControllerSinExifTest() {
         ReflectionTestUtils.setField(controller, "extraccionService", servicio);
         ReflectionTestUtils.setField(controller, "visionService", mock(GoogleVisionService.class));
-        ReflectionTestUtils.setField(controller, "companyScope", mock(CompanyScope.class));
-        ReflectionTestUtils.setField(controller, "cupoIa", mock(CupoIaHerramientas.class));
+        ReflectionTestUtils.setField(controller, "companyScope", companyScope);
+        ReflectionTestUtils.setField(controller, "cupoIa", cupoIa);
     }
 
     @Test
@@ -110,5 +113,37 @@ class ExtraccionControllerSinExifTest {
             new MockMultipartFile("imagenes", "f.jpg", "image/jpeg", "no es imagen".getBytes())));
         assertThat(r2.getStatusCode().value()).isEqualTo(400);
         verify(servicio, never()).extraerDetallesProducto(anyList(), any(), any());
+    }
+
+    @Test
+    void siElProveedorFallaSeDevuelveElCupoMensualUnaVez() throws Exception {
+        when(companyScope.requireEmpresaIdOrAdmin()).thenReturn(7L);
+        when(servicio.extraer(anyString(), any())).thenThrow(new IllegalStateException("proveedor caído"));
+        var r = controller.analizar(new MockMultipartFile("imagen", "f.jpg", "image/jpeg", JpegConExifParaPruebas.jpeg(300, 200)), null);
+        assertThat(r.getStatusCode().is4xxClientError()).isTrue();
+        verify(cupoIa, times(1)).reservar(7L, CupoIaHerramientas.Herramienta.EXTRACCION);
+        verify(cupoIa, times(1)).devolver(7L);
+    }
+
+    @Test
+    void siElProveedorFallaEnDetallesSeDevuelveElCupoMensualUnaVez() throws Exception {
+        when(companyScope.requireEmpresaIdOrAdmin()).thenReturn(7L);
+        when(servicio.extraerDetallesProducto(anyList(), any(), any())).thenThrow(new IllegalStateException("proveedor caído"));
+        var r = controller.detallesProducto(List.of(new MockMultipartFile("imagenes", "f.jpg", "image/jpeg", JpegConExifParaPruebas.jpeg(300, 200))));
+        assertThat(r.getStatusCode().is2xxSuccessful()).isTrue();
+        verify(cupoIa, times(1)).reservar(7L, CupoIaHerramientas.Herramienta.EXTRACCION);
+        verify(cupoIa, times(1)).devolver(7L);
+    }
+
+    @Test
+    void imagenInvalidaNoConsumeElTopePorMinuto() throws Exception {
+        when(companyScope.getCurrentEmpresaId()).thenReturn(7L);
+        when(companyScope.requireEmpresaIdOrAdmin()).thenReturn(7L);
+        var vacia = new MockMultipartFile("imagen", "v.jpg", "image/jpeg", new byte[0]);
+        for (int i = 0; i < 10; i++)
+            assertThat(controller.analizar(vacia, null).getStatusCode().value()).isEqualTo(400);
+        var r = controller.analizar(new MockMultipartFile("imagen", "f.jpg", "image/jpeg", JpegConExifParaPruebas.jpeg(300, 200)), null);
+        assertThat(r.getStatusCode().value()).isNotEqualTo(429);
+        verify(servicio).extraer(anyString(), any());
     }
 }
