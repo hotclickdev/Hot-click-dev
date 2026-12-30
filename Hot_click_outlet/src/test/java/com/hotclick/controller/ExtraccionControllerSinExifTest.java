@@ -1,7 +1,6 @@
 package com.hotclick.controller;
 
 import com.hotclick.security.CompanyScope;
-import com.hotclick.security.RateLimiter;
 import com.hotclick.service.ExtraccionService;
 import com.hotclick.service.GoogleVisionService;
 import com.hotclick.service.ai.CupoIaHerramientas;
@@ -15,7 +14,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -34,9 +32,6 @@ class ExtraccionControllerSinExifTest {
         ReflectionTestUtils.setField(controller, "visionService", mock(GoogleVisionService.class));
         ReflectionTestUtils.setField(controller, "companyScope", mock(CompanyScope.class));
         ReflectionTestUtils.setField(controller, "cupoIa", mock(CupoIaHerramientas.class));
-        RateLimiter limitador = mock(RateLimiter.class);
-        when(limitador.tryAcquire(anyString(), anyInt(), anyInt())).thenReturn(true);
-        ReflectionTestUtils.setField(controller, "rateLimiter", limitador);
     }
 
     @Test
