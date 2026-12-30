@@ -1,0 +1,1 @@
+import{lr as e}from"./arranque-D_fS9hJ2.js";function t(t,n){return t?!0:(n(e),!1)}export{t};
