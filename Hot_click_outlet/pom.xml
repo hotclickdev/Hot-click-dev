@@ -388,6 +388,35 @@
                 </plugins>
             </build>
         </profile>
+
+        <!-- Análisis estático gratuito en modo aviso (no falla el build):
+             mvn -Panalisis compile spotbugs:spotbugs  →  target/spotbugsXml.xml -->
+        <profile>
+            <id>analisis</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>com.github.spotbugs</groupId>
+                        <artifactId>spotbugs-maven-plugin</artifactId>
+                        <version>4.9.3.0</version> <!-- datos-acceso-ok: es la version del plugin, no una IP -->
+                        <configuration>
+                            <effort>Default</effort>
+                            <threshold>Medium</threshold>
+                            <xmlOutput>true</xmlOutput>
+                            <failOnError>false</failOnError>
+                            <maxHeap>2048</maxHeap>
+                            <plugins>
+                                <plugin>
+                                    <groupId>com.h3xstream.findsecbugs</groupId>
+                                    <artifactId>findsecbugs-plugin</artifactId>
+                                    <version>1.13.0</version>
+                                </plugin>
+                            </plugins>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
     </profiles>
 
 </project>
