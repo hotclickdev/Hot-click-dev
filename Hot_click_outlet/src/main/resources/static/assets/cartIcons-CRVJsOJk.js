@@ -1,1 +1,0 @@
-import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{Ln as t,ui as n}from"./arranque-DkKAVnwY.js";var r=e(n(),1);function i({className:e=`w-8 h-8 opacity-30`}){return(0,r.jsx)(t,{tipo:`paquete`,className:e})}export{i as t};
