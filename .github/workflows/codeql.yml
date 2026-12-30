@@ -1,0 +1,69 @@
+name: Security — CodeQL (SAST)
+
+# Análisis estático de seguridad con CodeQL para Java, JavaScript/TypeScript y
+# los propios workflows (lenguaje "actions").
+# - Informativo por ahora: este check NO está marcado como obligatorio.
+#   Los hallazgos aparecen en Security → Code scanning y como anotaciones en el PR.
+# - build-mode "none": no compila Maven ni instala pnpm (más rápido, sin secretos,
+#   no ejecuta código del PR).
+# - La corrida semanal sobre master es la línea base contra la que se comparan los PR.
+# Si algún día se activa el "default setup" de CodeQL en Settings, hay que borrar
+# este archivo: GitHub no permite los dos a la vez.
+
+on:
+  pull_request:
+    branches: [ master ]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+  schedule:
+    - cron: '23 6 * * 1' # lunes 06:23 UTC (00:23 en Costa Rica)
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read          # leer el código
+      security-events: write  # subir resultados SARIF a Code scanning
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: java-kotlin
+            build-mode: none
+          - language: javascript-typescript
+            build-mode: none
+          - language: actions
+            build-mode: none
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Inicializar CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          queries: security-extended
+          config: |
+            paths-ignore:
+              - Hot_click_outlet/src/main/resources/static
+              - Hot_click_outlet/frontend/node_modules
+              - '**/*.min.js'
+
+      - name: Analizar
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:${{ matrix.language }}
