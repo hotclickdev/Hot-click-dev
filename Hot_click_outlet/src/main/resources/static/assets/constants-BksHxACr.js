@@ -1,0 +1,1 @@
+import{I as e}from"./arranque-BpIyrmtv.js";var t=e;export{t};
