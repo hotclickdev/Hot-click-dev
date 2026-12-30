@@ -7,7 +7,6 @@ import com.hotclick.model.CatalogoMaestro;
 import com.hotclick.model.Empresa;
 import com.hotclick.model.PaqueteInventario;
 import com.hotclick.model.PaqueteLinea;
-import com.hotclick.model.Producto;
 import com.hotclick.repository.CatalogoMaestroRepository;
 import com.hotclick.repository.CategoriaRepository;
 import com.hotclick.repository.EmpresaRepository;
@@ -15,10 +14,8 @@ import com.hotclick.repository.PaqueteInventarioRepository;
 import com.hotclick.repository.PaqueteLineaRepository;
 import com.hotclick.repository.ProductoRepository;
 import com.hotclick.repository.UsuarioRepository;
-import com.hotclick.exception.PlanLimitException;
 import com.hotclick.service.StockService;
 import com.hotclick.service.SupabaseStorageService;
-import com.hotclick.service.TenantService;
 import com.hotclick.utils.InputSanitizer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -60,8 +57,6 @@ class InventarioPaqueteServiceTest {
     @Mock StockService stockService;
     @Mock SupabaseStorageService storageService;
     @Mock InputSanitizer sanitizer;
-    @Mock TenantService tenantService;
-    @Mock com.hotclick.service.producto.ProductoAltaService productoAltaService;
 
     @InjectMocks InventarioPaqueteService service;
 
@@ -306,61 +301,5 @@ class InventarioPaqueteServiceTest {
 
         assertThat(dto.getMatch()).isEqualTo(InventarioLookupDTO.EN_PAQUETE);
         assertThat(dto.getLineaId()).isEqualTo(5L);
-    }
-
-    @Test
-    @DisplayName("asignar reactivando producto inactivo en el límite del plan lanza PlanLimitException")
-    void asignar_reactivarInactivo_limitePlan() {
-        paquete.setEstado(PaqueteInventario.ESTADO_CERRADO);
-        PaqueteLinea linea = new PaqueteLinea();
-        linea.setEstado(PaqueteLinea.ESTADO_LISTO);
-        linea.setBarcode("5555");
-        linea.setNombre("Cargador");
-        linea.setStock(1);
-        paquete.setLineas(new ArrayList<>(List.of(linea)));
-        when(paqueteRepo.findByIdWithLineasForUpdate(10L)).thenReturn(Optional.of(paquete));
-        Empresa empresa = new Empresa();
-        empresa.setId(1L);
-        when(empresaRepo.findById(1L)).thenReturn(Optional.of(empresa));
-        when(productoRepo.findByEmpresaIdAndBarcode(1L, "5555")).thenReturn(Optional.empty());
-        Producto inactivo = new Producto();
-        inactivo.setId(77L);
-        inactivo.setEstado(0);
-        when(productoRepo.findAnyByEmpresaIdAndBarcode(1L, "5555")).thenReturn(Optional.of(inactivo));
-        org.mockito.Mockito.doThrow(new PlanLimitException("maxProductos"))
-                .when(tenantService).verificarLimiteProductosConCandado(1L);
-
-        assertThatThrownBy(() -> service.asignar(10L, 1L, "admin@test.com"))
-                .isInstanceOf(PlanLimitException.class);
-
-        verify(tenantService).verificarLimiteProductosConCandado(1L);
-        verify(productoRepo, never()).save(any());
-    }
-
-    @Test
-    @DisplayName("asignar creando producto nuevo en el límite del plan lanza PlanLimitException")
-    void asignar_crearNuevo_limitePlan() {
-        paquete.setEstado(PaqueteInventario.ESTADO_CERRADO);
-        PaqueteLinea linea = new PaqueteLinea();
-        linea.setEstado(PaqueteLinea.ESTADO_LISTO);
-        linea.setBarcode("6666");
-        linea.setNombre("Cargador");
-        linea.setStock(1);
-        paquete.setLineas(new ArrayList<>(List.of(linea)));
-        when(paqueteRepo.findByIdWithLineasForUpdate(10L)).thenReturn(Optional.of(paquete));
-        Empresa empresa = new Empresa();
-        empresa.setId(1L);
-        when(empresaRepo.findById(1L)).thenReturn(Optional.of(empresa));
-        when(productoRepo.findByEmpresaIdAndBarcode(1L, "6666")).thenReturn(Optional.empty());
-        when(productoRepo.findAnyByEmpresaIdAndBarcode(1L, "6666")).thenReturn(Optional.empty());
-        org.mockito.Mockito.doThrow(new PlanLimitException("maxProductos"))
-                .when(tenantService).verificarLimiteProductosConCandado(1L);
-
-        assertThatThrownBy(() -> service.asignar(10L, 1L, "admin@test.com"))
-                .isInstanceOf(PlanLimitException.class);
-
-        verify(tenantService).verificarLimiteProductosConCandado(1L);
-        verify(productoAltaService, never()).crearSaneado(any(), any(), any());
-        verify(productoRepo, never()).save(any());
     }
 }

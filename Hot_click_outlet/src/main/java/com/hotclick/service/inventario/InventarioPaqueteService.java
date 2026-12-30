@@ -73,7 +73,6 @@ public class InventarioPaqueteService {
     private final StockService stockService;
     private final ImageModerationService moderacion;
     private final InputSanitizer sanitizer;
-    private final com.hotclick.service.TenantService tenantService;
 
     public InventarioPaqueteService(
             PaqueteInventarioRepository paqueteRepo,
@@ -86,8 +85,7 @@ public class InventarioPaqueteService {
             ProductoAltaService productoAltaService,
             StockService stockService,
             ImageModerationService moderacion,
-            InputSanitizer sanitizer,
-            com.hotclick.service.TenantService tenantService) {
+            InputSanitizer sanitizer) {
         this.paqueteRepo = paqueteRepo;
         this.lineaRepo = lineaRepo;
         this.empresaRepo = empresaRepo;
@@ -99,7 +97,6 @@ public class InventarioPaqueteService {
         this.stockService = stockService;
         this.moderacion = moderacion;
         this.sanitizer = sanitizer;
-        this.tenantService = tenantService;
     }
 
     @Transactional
@@ -371,14 +368,12 @@ public class InventarioPaqueteService {
                     empresa.getId(), linea.getBarcode());
             if (inactivo.isPresent()) {
                 Producto producto = inactivo.get();
-                tenantService.verificarLimiteProductosConCandado(empresa.getId());
                 producto.setEstado(Constants.ESTADO_ACTIVO);
                 productoRepo.save(producto);
                 reusarProducto(linea, producto, correoAdmin, codigoPkg);
                 return;
             }
         }
-        tenantService.verificarLimiteProductosConCandado(empresa.getId());
         Producto creado = crearProductoDesdeLinea(linea, empresa, correoAdmin, codigoPkg);
         CatalogoMaestro maestro = resolverMaestroSoloBarcode(creado);
         if (maestro != null) {
