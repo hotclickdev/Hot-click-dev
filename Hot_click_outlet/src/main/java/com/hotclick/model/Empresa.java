@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
+@org.hibernate.annotations.BatchSize(size = 50)
 @Table(name = "hot_click_empresa_tb")
 public class Empresa {
 
@@ -60,12 +61,34 @@ public class Empresa {
     @Column(name = "fecha_aprobacion")
     private LocalDateTime fechaAprobacion;
 
+    /** H-103: motivo del último rechazo de la solicitud (V275). Solo lo ve el dueño del negocio. */
+    @Column(name = "motivo_rechazo", length = 500)
+    private String motivoRechazo;
+
+    @Column(name = "fecha_rechazo")
+    private LocalDateTime fechaRechazo;
+
     @Column(name = "numero_whatsapp", length = 30)
     private String numeroWhatsapp;
 
     /** Categoría principal del negocio (perfil público / wizard). */
     @Column(name = "categoria_negocio", length = 100)
     private String categoriaNegocio;
+
+    /** V271: estilo visual de la tienda pública elegido por el negocio. Vacío = se deduce de la categoría. */
+    @Column(name = "estilo_tienda", length = 30)
+    private String estiloTienda;
+
+    /** V308: tema visual de la tienda pública (lista cerrada en {@code TemaTienda}). NULL = sin tema propio. */
+    @Column(name = "tema_tienda", length = 40)
+    private String temaTienda;
+
+    /** V308: imagen de fondo de la tienda; siempre un archivo que subió este negocio. NULL = sin fondo. */
+    @Column(name = "fondo_tienda_url", length = 500)
+    private String fondoTiendaUrl;
+
+    @Column(name = "fondo_tienda_modo", nullable = false, length = 12, columnDefinition = "varchar(12) default 'cubrir'")
+    private String fondoTiendaModo = "cubrir";
 
     @Column(name = "instagram", length = 100)
     private String instagram;
@@ -78,6 +101,10 @@ public class Empresa {
 
     @Column(name = "visibilidad_publica", nullable = false)
     private Boolean visibilidadPublica = true;
+
+    /** V307: un administrador ocultó la tienda; el dueño no la puede republicar hasta que la plataforma la muestre. */
+    @Column(name = "oculta_por_plataforma", nullable = false, columnDefinition = "boolean default false")
+    private boolean ocultaPorPlataforma = false;
 
     /** Tienda interna de prueba (V241): no sale en sitemap, directorio ni vitrinas públicas. */
     @Column(name = "es_prueba", nullable = false)
@@ -100,6 +127,14 @@ public class Empresa {
     /** Tienda pausada por HotClick: /api/tienda/{slug} responde 410 TIENDA_PAUSADA. */
     @Column(name = "tienda_pausada", nullable = false)
     private Boolean tiendaPausada = false;
+
+    /** V299: suspendido por no pagar el recargo de una factura de pedido incumplida. */
+    @Column(name = "suspendido_factura", nullable = false, columnDefinition = "boolean default false")
+    private Boolean suspendidoFactura = false;
+    @Column(name = "suspendido_factura_en")
+    private java.time.LocalDateTime suspendidoFacturaEn;
+    @Column(name = "pausa_previa_suspension", nullable = false, columnDefinition = "boolean default false")
+    private Boolean pausaPreviaSuspension = false;
 
     @Column(name = "fk_id_estado", nullable = false)
     private Integer estado = 1;
@@ -199,6 +234,10 @@ public class Empresa {
     @JoinColumn(name = "fk_id_plan")
     private Plan plan;
 
+    /** Plan elegido al registrarse: EMPRENDEDOR | PYME | NEGOCIO_PLUS (null = no eligio). V273. */
+    @Column(name = "plan_solicitado", length = 20)
+    private String planSolicitado;
+
     /** ACTIVO | TRIAL | VENCIDO */
     @Column(name = "estado_plan", length = 20)
     private String estadoPlan = "ACTIVO";
@@ -221,6 +260,14 @@ public class Empresa {
     /** Último día del trial del plan Emprendedor (V206). NULL si el negocio no recibió ese trial. */
     @Column(name = "trial_emprendedor_hasta")
     private LocalDate trialEmprendedorHasta;
+
+    /** V300: día en que empezó a cobrarse la mensualidad Emprendedor (se escribe una sola vez). NULL = aún no. */
+    @Column(name = "suscripcion_emprendedor_cobro_desde")
+    private LocalDate suscripcionEmprendedorCobroDesde;
+
+    /** V300: último día gratis al empezar el cobro (una sola vez por negocio). NULL = sin días gratis. */
+    @Column(name = "suscripcion_emprendedor_gratis_hasta")
+    private LocalDate suscripcionEmprendedorGratisHasta;
 
     /** Puesto (1..cupo) que ocupó en el trial Emprendedor (V206). UNIQUE: dos negocios nunca comparten puesto. */
     @Column(name = "trial_emprendedor_pos", unique = true)
@@ -375,11 +422,31 @@ public class Empresa {
     public LocalDateTime getFechaAprobacion() { return fechaAprobacion; }
     public void setFechaAprobacion(LocalDateTime fechaAprobacion) { this.fechaAprobacion = fechaAprobacion; }
 
+    public String getMotivoRechazo() { return motivoRechazo; }
+    public void setMotivoRechazo(String motivoRechazo) { this.motivoRechazo = motivoRechazo; }
+
+    public LocalDateTime getFechaRechazo() { return fechaRechazo; }
+    public void setFechaRechazo(LocalDateTime fechaRechazo) { this.fechaRechazo = fechaRechazo; }
+
     public String getNumeroWhatsapp() { return numeroWhatsapp; }
     public void setNumeroWhatsapp(String numeroWhatsapp) { this.numeroWhatsapp = numeroWhatsapp; }
 
     public String getCategoriaNegocio() { return categoriaNegocio; }
     public void setCategoriaNegocio(String categoriaNegocio) { this.categoriaNegocio = categoriaNegocio; }
+
+    public String getEstiloTienda() { return estiloTienda; }
+    public void setEstiloTienda(String estiloTienda) { this.estiloTienda = estiloTienda; }
+
+    // @JsonIgnore: la apariencia solo sale por /api/empresa/apariencia y por los datos públicos de la tienda.
+    @JsonIgnore
+    public String getTemaTienda() { return temaTienda; }
+    public void setTemaTienda(String temaTienda) { this.temaTienda = temaTienda; }
+    @JsonIgnore
+    public String getFondoTiendaUrl() { return fondoTiendaUrl; }
+    public void setFondoTiendaUrl(String fondoTiendaUrl) { this.fondoTiendaUrl = fondoTiendaUrl; }
+    @JsonIgnore
+    public String getFondoTiendaModo() { return fondoTiendaModo; }
+    public void setFondoTiendaModo(String fondoTiendaModo) { this.fondoTiendaModo = fondoTiendaModo; }
 
     public String getInstagram() { return instagram; }
     public void setInstagram(String instagram) { this.instagram = instagram; }
@@ -393,9 +460,18 @@ public class Empresa {
     public Boolean getVisibilidadPublica() { return visibilidadPublica; }
     public void setVisibilidadPublica(Boolean visibilidadPublica) { this.visibilidadPublica = visibilidadPublica; }
 
+    public boolean isOcultaPorPlataforma() { return ocultaPorPlataforma; }
+    public void setOcultaPorPlataforma(boolean ocultaPorPlataforma) { this.ocultaPorPlataforma = ocultaPorPlataforma; }
+
     public boolean isEsPrueba() { return esPrueba; }
     public void setEsPrueba(boolean esPrueba) { this.esPrueba = esPrueba; }
 
+    public boolean isSuspendidoFactura() { return Boolean.TRUE.equals(suspendidoFactura); }
+    public void setSuspendidoFactura(Boolean v) { this.suspendidoFactura = Boolean.TRUE.equals(v); }
+    public java.time.LocalDateTime getSuspendidoFacturaEn() { return suspendidoFacturaEn; }
+    public void setSuspendidoFacturaEn(java.time.LocalDateTime v) { this.suspendidoFacturaEn = v; }
+    public boolean isPausaPreviaSuspension() { return Boolean.TRUE.equals(pausaPreviaSuspension); }
+    public void setPausaPreviaSuspension(Boolean v) { this.pausaPreviaSuspension = Boolean.TRUE.equals(v); }
     public boolean isTiendaPausada() { return Boolean.TRUE.equals(tiendaPausada); }
     public void setTiendaPausada(Boolean tiendaPausada) { this.tiendaPausada = Boolean.TRUE.equals(tiendaPausada); }
 
@@ -481,8 +557,15 @@ public class Empresa {
     public Plan getPlan() { return plan; }
     public void setPlan(Plan plan) { this.plan = plan; }
 
+    public String getPlanSolicitado() { return planSolicitado; }
+    public void setPlanSolicitado(String planSolicitado) { this.planSolicitado = planSolicitado; }
     public String getEstadoPlan() { return estadoPlan; }
     public void setEstadoPlan(String estadoPlan) { this.estadoPlan = estadoPlan; }
+
+    public LocalDate getSuscripcionEmprendedorCobroDesde() { return suscripcionEmprendedorCobroDesde; }
+    public void setSuscripcionEmprendedorCobroDesde(LocalDate v) { this.suscripcionEmprendedorCobroDesde = v; }
+    public LocalDate getSuscripcionEmprendedorGratisHasta() { return suscripcionEmprendedorGratisHasta; }
+    public void setSuscripcionEmprendedorGratisHasta(LocalDate v) { this.suscripcionEmprendedorGratisHasta = v; }
 
     public LocalDate getFechaVencPlan() { return fechaVencPlan; }
     public void setFechaVencPlan(LocalDate fechaVencPlan) { this.fechaVencPlan = fechaVencPlan; }
@@ -591,4 +674,24 @@ public class Empresa {
     public void setDestacadoOrden(Integer destacadoOrden) { this.destacadoOrden = destacadoOrden; }
     public java.time.LocalDateTime getDestacadoDesde() { return destacadoDesde; }
     public void setDestacadoDesde(java.time.LocalDateTime destacadoDesde) { this.destacadoDesde = destacadoDesde; }
+
+    // Qué ve el equipo (no el dueño) de inventario; solo aplica en PyME y Negocio Plus.
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(name = "empleado_ve_bodega", nullable = false, columnDefinition = "BOOLEAN NOT NULL DEFAULT TRUE")
+    private boolean empleadoVeBodega = true;
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(name = "empleado_ve_existencias", nullable = false, columnDefinition = "BOOLEAN NOT NULL DEFAULT TRUE")
+    private boolean empleadoVeExistencias = true;
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(name = "empleado_ve_costos", nullable = false, columnDefinition = "BOOLEAN NOT NULL DEFAULT TRUE")
+    private boolean empleadoVeCostos = true;
+
+    public boolean isEmpleadoVeBodega() { return empleadoVeBodega; }
+    public void setEmpleadoVeBodega(boolean v) { this.empleadoVeBodega = v; }
+    public boolean isEmpleadoVeExistencias() { return empleadoVeExistencias; }
+    public void setEmpleadoVeExistencias(boolean v) { this.empleadoVeExistencias = v; }
+    public boolean isEmpleadoVeCostos() { return empleadoVeCostos; }
+    public void setEmpleadoVeCostos(boolean v) { this.empleadoVeCostos = v; }
 }

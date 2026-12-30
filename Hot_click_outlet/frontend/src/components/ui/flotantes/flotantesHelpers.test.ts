@@ -40,7 +40,7 @@ describe('whatsappOculto', () => {
     }
   })
   it('las pantallas de rol y de captación de vendedores no cambian', () => {
-    for (const ruta of ['/emprendedor/pedidos', '/pyme', '/negocio-plus/panel', '/para-emprendedores', '/para-pymes', '/emprende', '/registro-empresa', '/negocio-plus-plan']) {
+    for (const ruta of ['/emprendedor/pedidos', '/pyme', '/negocio-plus/panel', '/registro-empresa']) {
       expect(whatsappOculto(ruta, false, false)).toBe(false)
     }
   })
@@ -116,8 +116,6 @@ describe('esRutaVisitante', () => {
     expect(esRutaVisitante('/pos')).toBe(false)
     expect(esRutaVisitante('/emprendedor/inicio')).toBe(false)
     expect(esRutaVisitante('/pyme')).toBe(false)
-    expect(esRutaVisitante('/negocio-plus-plan')).toBe(false)
-    expect(esRutaVisitante('/para-emprendedores')).toBe(false)
     expect(esRutaVisitante('/registro-empresa')).toBe(false)
     expect(esRutaVisitante('/', true)).toBe(false)
   })
@@ -129,5 +127,13 @@ describe('BAJO 360 px: botón de accesibilidad en móvil', () => {
     expect(accesibilidadFabOcultaEnMovil('/')).toBe(true)
     expect(accesibilidadFabOcultaEnMovil('/carrito')).toBe(true)
     expect(accesibilidadFabOcultaEnMovil('/productos')).toBe(false)
+  })
+  it('QA C-006: tampoco flota sobre Mis pedidos ni Mi cuenta (pasa a la cabecera)', async () => {
+    const { accesibilidadFabOcultaEnMovil, accesibilidadEnCabecera } = await import('./flotantesHelpers')
+    for (const ruta of ['/mis-pedidos', '/perfil']) {
+      expect(accesibilidadFabOcultaEnMovil(ruta)).toBe(true)
+      expect(accesibilidadEnCabecera(ruta)).toBe(true)
+    }
+    expect(accesibilidadEnCabecera('/productos')).toBe(false)
   })
 })

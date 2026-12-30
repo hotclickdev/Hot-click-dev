@@ -13,7 +13,8 @@ export default function RegisterPage() {
     modo, setModo, step, setStep, loading, error, setError,
     showCartRecovery, setShowCartRecovery, recoveryCart, addItem,
     correoRegistro, codigo, setCodigo, form, setForm,
-    turnstileToken, setTurnstileToken, turnstileRef,
+    turnstileToken, setTurnstileToken, turnstileRef, turnstileSiteKey,
+    cooldownReenvio,
     actualizarCampo, handleSubmit, handleVerify, handleReenviar,
   } = useRegisterFlow()
 
@@ -37,7 +38,13 @@ export default function RegisterPage() {
         error={error} loading={loading}
         onVerify={handleVerify}
         onReenviar={handleReenviar}
-        onBack={() => { setStep('form'); setError('') }}
+        // Al volver, el token de verificación queda obsoleto: el formulario pide uno nuevo.
+        onBack={() => { setStep('form'); setError(''); setTurnstileToken('') }}
+        cooldownReenvio={cooldownReenvio}
+        turnstileSiteKey={turnstileSiteKey}
+        turnstileToken={turnstileToken}
+        setTurnstileToken={setTurnstileToken}
+        turnstileRef={turnstileRef}
         {...cartProps}
       />
     )

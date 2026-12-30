@@ -1,8 +1,6 @@
 package com.hotclick.service.moderacion;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.hotclick.service.storage.StorageImageValidator;
-import net.coobird.thumbnailator.Thumbnails;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,11 +8,6 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -33,7 +26,6 @@ public class AnalizadorImagen {
 
     private static final Logger log = LoggerFactory.getLogger(AnalizadorImagen.class);
     static final int LADO_MAX = 768;
-    private static final StorageImageValidator VALIDADOR = new StorageImageValidator();
 
     /** Resultado del análisis: estado, motivo genérico y los puntajes de cada proveedor en JSON. */
     public record Veredicto(String estado, String motivo, String puntajesJson, long latenciaMs) {}
@@ -58,6 +50,12 @@ public class AnalizadorImagen {
     }
 
     public Veredicto analizar(byte[] bytes, long timeoutMs) {
+        return analizar(bytes, timeoutMs, ContextoModeracion.GENERAL);
+    }
+
+    /** Igual que {@link #analizar(byte[], long)} pero con las reglas del contexto (v3 en el espacio de contenido). */
+    public Veredicto analizar(byte[] bytes, long timeoutMs, ContextoModeracion contexto0) {
+        final ContextoModeracion contexto = contexto0 == null ? ContextoModeracion.GENERAL : contexto0;
         long inicio = System.currentTimeMillis();
         byte[] reducido;
         try {
@@ -74,7 +72,7 @@ public class AnalizadorImagen {
             try {
                 hilos.execute(() -> {
                     try {
-                        futuro.complete(p.analizar(reducido));
+                        futuro.complete(contexto.esContenido() ? p.analizar(reducido, contexto) : p.analizar(reducido));
                     } catch (RuntimeException e) {
                         futuro.complete(ResultadoProveedor.error(p.nombre(), "error inesperado"));
                     }
@@ -86,7 +84,7 @@ public class AnalizadorImagen {
                 ResultadoProveedor.error(p.nombre(), "tiempo agotado"), timeoutMs, TimeUnit.MILLISECONDS));
         }
         List<ResultadoProveedor> resultados = futuros.stream().map(CompletableFuture::join).toList();
-        PoliticaModeracionImagen.Decision d = politica.decidir(resultados);
+        PoliticaModeracionImagen.Decision d = politica.decidir(resultados, contexto);
         return new Veredicto(d.estado(), d.motivo(), aJson(resultados), System.currentTimeMillis() - inicio);
     }
 
@@ -97,17 +95,7 @@ public class AnalizadorImagen {
      * un cuadro estático y nunca se publica la animación.
      */
     static byte[] reducir(byte[] bytes) throws Exception {
-        VALIDADOR.verificarDimensiones(bytes);
-        return StorageImageValidator.conPermisoDeDecodificacion(() -> {
-            BufferedImage img = ImageIO.read(new ByteArrayInputStream(bytes));
-            if (img == null) throw new IOException("formato no analizable");
-            var builder = Thumbnails.of(img);
-            if (img.getWidth() > LADO_MAX || img.getHeight() > LADO_MAX) builder.size(LADO_MAX, LADO_MAX);
-            else builder.scale(1.0);
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            builder.imageType(BufferedImage.TYPE_INT_RGB).outputFormat("jpg").outputQuality(0.8).toOutputStream(out);
-            return out.toByteArray();
-        });
+        return ImagenSinMetadatos.limpiar(bytes, LADO_MAX, 0.8);
     }
 
     private String aJson(List<ResultadoProveedor> resultados) {

@@ -48,7 +48,7 @@ test.describe('Buscar con una foto', () => {
     await page.goto('/buscar/foto', { waitUntil: 'domcontentloaded' })
     await expect(page.getByRole('heading', { level: 1, name: 'Buscá con una foto' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Elegir una foto' })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Explorar el catálogo' })).toHaveAttribute('href', '/productos')
+    await expect(page.getByRole('link', { name: 'Explorar el catálogo' })).toHaveAttribute('href', '/categorias')
     const zona = await page.getByRole('button', { name: /Arrastrá una foto/ }).boundingBox()
     const pasos = await page.getByRole('heading', { name: 'Así funciona' }).boundingBox()
     expect(pasos!.x).toBeGreaterThan(zona!.x + zona!.width)
@@ -67,6 +67,23 @@ test.describe('Buscar con una foto', () => {
     await page.locator('input[type=file]').last().setInputFiles({ name: 'doc.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') })
     await expect(page.getByText(/no es una imagen compatible/)).toBeVisible()
     expect(contador.llamadas).toBe(0)
+  })
+
+  test('si el análisis falla (503) pide reintentar y no ofrece la solicitud', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.route('**/api/**', async (route) => {
+      const esFoto = new URL(route.request().url()).pathname === '/api/public/shopping-assistant/search-by-image'
+      await route.fulfill({
+        status: esFoto ? 503 : 200,
+        contentType: 'application/json',
+        body: JSON.stringify(esFoto ? { encontrado: false, productos: [], analisisFallo: true } : { success: true, data: [] }),
+      })
+    })
+    await page.goto('/buscar/foto', { waitUntil: 'domcontentloaded' })
+    await page.locator('input[type=file]').last().setInputFiles({ name: 'taza.png', mimeType: 'image/png', buffer: PNG })
+    await expect(page.getByText('No pudimos analizar la foto, probá de nuevo.')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Sí, mandar solicitud' })).toHaveCount(0)
+    await expect(page.getByText(/No está en el catálogo/)).toHaveCount(0)
   })
 
   test('sin coincidencias manda la solicitud en la misma página', async ({ page }) => {
@@ -91,7 +108,8 @@ test.describe('Buscar con una foto', () => {
       }
       if (url.pathname === '/api/servicios' && route.request().method() === 'POST') {
         servicios += 1
-        const body = route.request().postDataJSON() as { descripcion?: string; fotosUrls?: string; telefonoContacto?: string }
+        const body = route.request().postDataJSON() as { descripcion?: string; fotosUrls?: string; telefonoContacto?: string; aceptaPrivacidad?: string }
+        expect(body.aceptaPrivacidad).toBe('true')
         expect(body.descripcion).toContain('[Búsqueda por foto]')
         expect(body.descripcion).toContain('Reloj')
         expect(body.fotosUrls).toContain('https://cdn.example/foto.jpg')
@@ -107,6 +125,8 @@ test.describe('Buscar con una foto', () => {
     await expect(page.getByRole('heading', { name: '¿Mandamos una solicitud para buscarlo?' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Sí, mandar solicitud' })).toBeDisabled()
     await page.getByLabel('Teléfono').fill('0000 0000')
+    await expect(page.getByRole('button', { name: 'Sí, mandar solicitud' })).toBeDisabled()
+    await page.getByLabel(/Acepto que HotClick guarde la foto/).check()
     await page.getByRole('button', { name: 'Sí, mandar solicitud' }).click()
     await expect(page.getByText('Listo. Ya mandamos la solicitud.')).toBeVisible()
     await expect(page).toHaveURL(/\/buscar\/foto$/)
@@ -157,6 +177,7 @@ test.describe('Buscar con una foto', () => {
     await page.getByRole('button', { name: 'No es este' }).click()
     await expect(page.getByRole('heading', { name: '¿Mandamos una solicitud para encontrarlo?' })).toBeVisible()
     await page.getByLabel('Teléfono').fill('0000 0000')
+    await page.getByLabel(/Acepto que HotClick guarde la foto/).check()
     await page.getByRole('button', { name: 'Sí, mandar solicitud' }).click()
     await expect(page.getByText('Listo. Ya mandamos la solicitud.')).toBeVisible()
     await expect(page).toHaveURL(/\/buscar\/foto/)

@@ -1,22 +1,17 @@
-import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import useCupoEmprende from './useCupoEmprende'
 import { periodoGratis } from './periodoGratis'
 import type { CupoEmprende } from '@/services/emprendeCupoService'
 
-type Props = {
-  compact?: boolean
-}
-
-/** Aviso de cupos con período gratis (el período sale del backend) o membresía de pago. */
-export default function EmprendeCupoBanner({ compact = false }: Props) {
+/** Aviso de cupos con período gratis (el período sale del backend) o membresía de pago, en el alta del negocio. */
+export default function EmprendeCupoBanner() {
   const { t } = useTranslation()
   const { cupo, error } = useCupoEmprende()
   const lleno = cupo !== null && cupo.cuposGratisDisponibles <= 0
 
   return (
     <aside
-      className={`rounded-2xl border px-4 py-4 ${compact ? 'mb-6' : 'mb-8'}`}
+      className={"rounded-2xl border px-4 py-4 mb-6"}
       style={{
         borderColor: lleno ? 'var(--hc-primary)' : 'var(--hc-border)',
         backgroundColor: 'var(--hc-surface)',
@@ -32,15 +27,6 @@ export default function EmprendeCupoBanner({ compact = false }: Props) {
       <p className="text-xs mt-1 leading-relaxed" style={{ color: 'var(--hc-muted)' }}>
         {lleno ? t('emprende.cupoLlenoHint') : t('emprende.cupoHint', { periodo: periodoGratis(cupo, t) })}
       </p>
-      {lleno && !compact ? (
-        <Link
-          to="#pyme"
-          className="inline-flex mt-3 text-sm font-semibold min-h-[44px] items-center"
-          style={{ color: 'var(--hc-primary-text)' }}
-        >
-          {t('emprende.cupoVerPlanes')}
-        </Link>
-      ) : null}
     </aside>
   )
 }

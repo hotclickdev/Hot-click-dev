@@ -7,7 +7,15 @@ package com.hotclick.service.moderacion;
  */
 public class ImagenRechazadaException extends IllegalArgumentException {
 
+    private final String motivo;
+
     public ImagenRechazadaException(String motivo) {
         super("Imagen rechazada: " + motivo);
+        this.motivo = motivo;
+    }
+
+    /** Solo el motivo, sin el prefijo "Imagen rechazada: ". */
+    public String getMotivo() {
+        return motivo;
     }
 }

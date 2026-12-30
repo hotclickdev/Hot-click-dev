@@ -93,14 +93,31 @@ export default function SeguimientoPedidoPage() {
             accion={{ texto: t('comprador.seguimiento.reintentar'), onClick: reintentar }}
           />
         )}
-        {carga.tipo === 'listo' && <Seguimiento pedido={carga.pedido} idioma={i18n.language || 'es'} />}
+        {carga.tipo === 'listo' && (
+          <Seguimiento pedido={carga.pedido} idioma={i18n.language || 'es'} token={token ?? ''} onConfirmado={reintentar} />
+        )}
       </div>
     </MainLayout>
   )
 }
 
-function Seguimiento({ pedido, idioma }: { pedido: SeguimientoPedido; idioma: string }) {
+function Seguimiento({ pedido, idioma, token, onConfirmado }: {
+  pedido: SeguimientoPedido
+  idioma: string
+  token: string
+  onConfirmado: () => void
+}) {
   const { t } = useTranslation()
+  const [confirmando, setConfirmando] = useState(false)
+  const [falloConfirmar, setFalloConfirmar] = useState(false)
+  const porConfirmar = pedido.paquetes.some((p) => p.puedeConfirmarRecibido)
+  const confirmar = () => {
+    setConfirmando(true)
+    setFalloConfirmar(false)
+    seguimientoPedidoService.confirmarRecibido(token)
+      .then(() => onConfirmado())
+      .catch(() => { setFalloConfirmar(true); setConfirmando(false) })
+  }
   const encabezado = [
     pedido.numeroPedido,
     pedido.fechaPedido ? formatearFecha(pedido.fechaPedido, idioma) : null,
@@ -124,6 +141,24 @@ function Seguimiento({ pedido, idioma }: { pedido: SeguimientoPedido; idioma: st
           <PaqueteSeguimientoCard key={`${paquete.tienda ?? ''}-${i}`} paquete={paquete} numero={i + 1} />
         ))}
       </ul>
+
+      {porConfirmar && (
+        <section className="px-5 py-2">
+          <div className="flex flex-col gap-[10px] rounded-[14px] bg-hc-blue-50 p-4">
+            <h2 className="text-[14px] font-semibold text-hc-blue-600">{t('comprador.seguimiento.confirmarRecibidoTitulo')}</h2>
+            <p className="text-[13px] leading-[18px] text-hc-n-600">{t('comprador.seguimiento.confirmarRecibidoTexto')}</p>
+            {falloConfirmar && <p role="alert" className="text-[13px] text-hc-n-900">{t('comprador.seguimiento.confirmarRecibidoError')}</p>}
+            <button
+              type="button"
+              onClick={confirmar}
+              disabled={confirmando}
+              className="flex w-full items-center justify-center rounded-[12px] bg-hc-primary-boton py-[14px] text-[15px] font-semibold text-hc-n-0 hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press disabled:opacity-60"
+            >
+              {t('comprador.seguimiento.confirmarRecibidoCta')}
+            </button>
+          </div>
+        </section>
+      )}
 
       {pedido.invitarCrearCuenta && (
         <section className="px-5 py-2">

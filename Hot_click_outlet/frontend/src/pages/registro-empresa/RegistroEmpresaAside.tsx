@@ -43,7 +43,7 @@ export default function RegistroEmpresaAside() {
       <div className="relative z-10 flex flex-col h-full p-10">
 
         <motion.div {...stagger(0)} className="flex items-center gap-3 mb-12">
-          <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none', '--hc-wordmark-hot': '#F0524A', '--hc-wordmark-click': '#FFFFFF' } as CSSProperties}>
+          <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none', '--hc-wordmark-hot': '#FF6A62', '--hc-wordmark-click': '#FFFFFF' } as CSSProperties}>
             <HotClickMark size={38} gap="#152B5E" />
             <span className="hc-wordmark" style={{ fontSize: '1.25rem' }}>
               <span className="hot">Hot</span><span className="click">Click</span>

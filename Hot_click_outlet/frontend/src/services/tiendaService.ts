@@ -59,6 +59,19 @@ const tiendaService = {
     tiendaApi.get(`/${slug}/productos/${productoId}`)
       .then(r => normalizeProduct(r.data as ProductoBackend)),
 
+  /**
+   * Contenido (historias y videos) de la tienda. Responde 404 cuando el interruptor del servidor está apagado:
+   * en ese caso devuelve `null` y quien lo pide oculta su sección.
+   */
+  getContenido: (slug: string) =>
+    tiendaApi.get(`/${slug}/contenido`)
+      .then((r) => r.data as unknown)
+      .catch((err: unknown) => {
+        const status = (err as { response?: { status?: number } })?.response?.status
+        if (status === 404) return null
+        throw err
+      }),
+
   /** Categorías de la tienda. */
   getCategorias: (slug: string) =>
     tiendaApi.get(`/${slug}/categorias`).then(r => r.data ?? []),

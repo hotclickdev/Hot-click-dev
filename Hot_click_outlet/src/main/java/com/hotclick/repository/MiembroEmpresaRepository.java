@@ -28,6 +28,16 @@ public interface MiembroEmpresaRepository extends JpaRepository<MiembroEmpresa, 
 
     boolean existsByUsuarioIdAndEmpresaIdAndEstado(Long usuarioId, Long empresaId, Integer estado);
 
+    boolean existsByUsuarioIdAndEmpresaIdAndEstadoNot(Long usuarioId, Long empresaId, Integer estado);
+
+    /**
+     * true si la persona fue miembro de ese negocio y ya no lo es (hay fila y no está activa). Sin fila es false: los
+     * dueños antiguos solo tienen {@code usuario.empresa}. Misma regla que {@code PropietarioGuard.esPropietario}.
+     */
+    default boolean salioDelNegocio(Long usuarioId, Long empresaId) {
+        return existsByUsuarioIdAndEmpresaIdAndEstadoNot(usuarioId, empresaId, 1);
+    }
+
     @Query("SELECT COUNT(m) FROM MiembroEmpresa m WHERE m.usuario.id = :usuarioId AND m.estado = 1")
     long countEmpresasByUsuarioId(@Param("usuarioId") Long usuarioId);
 

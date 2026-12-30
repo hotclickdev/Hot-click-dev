@@ -4,7 +4,10 @@ import com.hotclick.model.Producto;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -15,7 +18,15 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface ProductoRepository extends JpaRepository<Producto, Long> {
+public interface ProductoRepository extends JpaRepository<Producto, Long>, JpaSpecificationExecutor<Producto> {
+
+    /**
+     * Catálogo público filtrado: trae negocio, bodega, categoría y marca en la misma consulta (sin N+1 por fila;
+     * esta ruta no tiene caché). Spring aplica el grafo a la consulta de datos y no al conteo.
+     */
+    @Override
+    @EntityGraph(attributePaths = {"empresa", "bodega", "categoria", "marca"})
+    Page<Producto> findAll(Specification<Producto> spec, Pageable pageable);
 
     /** SEC-02: empresa duenia del producto, sin cargar la entidad. */
     /**
@@ -51,6 +62,10 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
     @Query("SELECT p FROM Producto p WHERE p.id = :id AND p.empresa.id = :empresaId")
     Optional<Producto> findByIdAndEmpresaId(@Param("id") Long id, @Param("empresaId") Long empresaId);
 
+    /** Cuántos de los ids son productos del negocio (para rechazar ids ajenos o inexistentes). */
+    @Query("SELECT COUNT(p) FROM Producto p WHERE p.id IN :ids AND p.empresa.id = :empresaId")
+    long contarPorIdsYEmpresa(@Param("ids") java.util.Collection<Long> ids, @Param("empresaId") Long empresaId);
+
     Optional<Producto> findBySku(String sku);
 
     @Query("SELECT COALESCE(MAX(p.numeroLocal), 0) FROM Producto p WHERE p.empresa.id = :empresaId")
@@ -69,6 +84,22 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
         Long getEmpresaId();
     }
 
+    /** Claves (SKU / código de barras) ya usadas por el negocio, para deduplicar importaciones masivas. Incluye archivados. */
+    @Query("SELECT p.id AS id, p.sku AS sku, p.barcode AS barcode, p.estado AS estado FROM Producto p "
+         + "WHERE p.empresa.id = :empresaId AND p.sku IN :skus")
+    List<ClaveProducto> findClavesPorSkus(@Param("empresaId") Long empresaId, @Param("skus") java.util.Collection<String> skus);
+
+    @Query("SELECT p.id AS id, p.sku AS sku, p.barcode AS barcode, p.estado AS estado FROM Producto p "
+         + "WHERE p.empresa.id = :empresaId AND p.barcode IN :barcodes")
+    List<ClaveProducto> findClavesPorBarcodes(@Param("empresaId") Long empresaId, @Param("barcodes") java.util.Collection<String> barcodes);
+
+    interface ClaveProducto {
+        Long getId();
+        String getSku();
+        String getBarcode();
+        Integer getEstado();
+    }
+
     Optional<Producto> findByBarcode(String barcode);
 
     @Query("SELECT p FROM Producto p WHERE p.empresa.id = :empresaId AND p.barcode = :barcode AND p.estado = 1")
@@ -77,9 +108,25 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
     @Query("SELECT p FROM Producto p WHERE p.empresa.id = :empresaId AND p.barcode = :barcode")
     Optional<Producto> findAnyByEmpresaIdAndBarcode(@Param("empresaId") Long empresaId, @Param("barcode") String barcode);
 
-    /** Otras filas de producto (mismo modelo, distinto color) para mostrar como swatches. */
-    List<Producto> findByGrupoVarianteIdAndEstadoAndVisibleCatalogo(
-        String grupoVarianteId, Integer estado, Boolean visibleCatalogo);
+    /** Otras filas de producto (mismo modelo, distinto color) para mostrar como swatches: del negocio de la
+     *  ficha y solo lo que el catálogo público mostraría (CatalogoPublicoGate: activo, visible, sin vender). */
+    @Query("SELECT p FROM Producto p LEFT JOIN p.empresa e "
+         + "WHERE p.grupoVarianteId = :grupo "
+         + "AND ((:empresaId IS NULL AND e IS NULL) OR e.id = :empresaId) "
+         + "AND " + com.hotclick.catalogo.CatalogoPublicoGate.JPQL_PRODUCTO + " "
+         + "AND (e IS NULL OR (" + com.hotclick.catalogo.CatalogoPublicoGate.JPQL_LISTADO + ")) "
+         + "ORDER BY p.id")
+    List<Producto> findVariantesPublicasDelGrupo(
+        @Param("grupo") String grupoVarianteId, @Param("empresaId") Long empresaId);
+
+    /** Variantes del grupo en el negocio de la ficha, sin el gate público de empresa (dueño o ADMIN). */
+    @Query("SELECT p FROM Producto p LEFT JOIN p.empresa e "
+         + "WHERE p.grupoVarianteId = :grupo "
+         + "AND ((:empresaId IS NULL AND e IS NULL) OR e.id = :empresaId) "
+         + "AND " + com.hotclick.catalogo.CatalogoPublicoGate.JPQL_PRODUCTO + " "
+         + "ORDER BY p.id")
+    List<Producto> findVariantesDelGrupo(
+        @Param("grupo") String grupoVarianteId, @Param("empresaId") Long empresaId);
 
     @Query("SELECT p FROM Producto p WHERE p.estado = 1 AND p.empresa.id = :empresaId " +
            "AND (LOWER(p.nombreProducto) LIKE LOWER(CONCAT('%',:q,'%')) OR p.sku = :q OR p.barcode = :q)")
@@ -115,6 +162,15 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
     Page<Producto> findByMarcaIdAndEstadoAndStockActualGreaterThan(Long marcaId, Integer estado, Integer stock, Pageable pageable);
 
     Page<Producto> findByBodegaIdAndEstado(Long bodegaId, Integer estado, Pageable pageable);
+
+    /**
+     * Productos activos (publicados o pausados) por bodega, en una sola consulta agrupada.
+     * Devuelve filas {idBodega, cantidad}; las bodegas sin productos no aparecen.
+     */
+    @Query("SELECT p.bodega.id, COUNT(p) FROM Producto p WHERE p.bodega.id IN :bodegaIds AND p.estado = :estado "
+         + "GROUP BY p.bodega.id")
+    List<Object[]> contarPorBodega(@Param("bodegaIds") java.util.Collection<Long> bodegaIds,
+                                   @Param("estado") Integer estado);
 
     List<Producto> findByAdminClienteIdAndEstado(Long adminId, Integer estado);
 
@@ -161,23 +217,29 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
         "SELECT p.* FROM hot_click_producto_tb p " +
         "INNER JOIN hot_click_empresa_tb e ON p.fk_id_empresa = e.id_empresa " +
         "WHERE p.fk_id_marca = :marcaId AND p.fk_id_estado = :estado AND p.stock_actual > 0 " +
-        "AND e.estado_empresa = 'ACTIVO' AND e.visibilidad_publica = TRUE AND e.es_prueba = FALSE AND (e.estado_plan IS NULL OR e.estado_plan <> 'REQUIERE_MEMBRESIA')",
+        "AND p.visible_catalogo = TRUE AND p.vendido = FALSE " +
+        "AND e.estado_empresa = 'ACTIVO' AND e.visibilidad_publica = TRUE AND e.es_prueba = FALSE AND (e.estado_plan IS NULL OR e.estado_plan <> 'REQUIERE_MEMBRESIA') AND e.tienda_pausada = FALSE " +
+        "ORDER BY p.fecha_creacion DESC NULLS LAST, p.id_producto DESC",
         countQuery =
         "SELECT COUNT(*) FROM hot_click_producto_tb p " +
         "INNER JOIN hot_click_empresa_tb e ON p.fk_id_empresa = e.id_empresa " +
         "WHERE p.fk_id_marca = :marcaId AND p.fk_id_estado = :estado AND p.stock_actual > 0 " +
-        "AND e.estado_empresa = 'ACTIVO' AND e.visibilidad_publica = TRUE AND e.es_prueba = FALSE AND (e.estado_plan IS NULL OR e.estado_plan <> 'REQUIERE_MEMBRESIA')")
+        "AND p.visible_catalogo = TRUE AND p.vendido = FALSE " +
+        "AND e.estado_empresa = 'ACTIVO' AND e.visibilidad_publica = TRUE AND e.es_prueba = FALSE AND (e.estado_plan IS NULL OR e.estado_plan <> 'REQUIERE_MEMBRESIA') AND e.tienda_pausada = FALSE")
     Page<Producto> findByMarcaPublico(@Param("marcaId") Long marcaId, @Param("estado") Integer estado, Pageable pageable);
 
     @Query(nativeQuery = true, value =
         "SELECT p.* FROM hot_click_producto_tb p " +
         "INNER JOIN hot_click_empresa_tb e ON p.fk_id_empresa = e.id_empresa " +
         "WHERE p.fk_id_categoria = :catId AND p.fk_id_estado = :estado " +
-        "AND e.estado_empresa = 'ACTIVO' AND e.visibilidad_publica = TRUE AND e.es_prueba = FALSE AND (e.estado_plan IS NULL OR e.estado_plan <> 'REQUIERE_MEMBRESIA')",
+        "AND p.visible_catalogo = TRUE AND p.vendido = FALSE " +
+        "AND e.estado_empresa = 'ACTIVO' AND e.visibilidad_publica = TRUE AND e.es_prueba = FALSE AND (e.estado_plan IS NULL OR e.estado_plan <> 'REQUIERE_MEMBRESIA') " +
+        "ORDER BY p.id_producto DESC",
         countQuery =
         "SELECT COUNT(*) FROM hot_click_producto_tb p " +
         "INNER JOIN hot_click_empresa_tb e ON p.fk_id_empresa = e.id_empresa " +
         "WHERE p.fk_id_categoria = :catId AND p.fk_id_estado = :estado " +
+        "AND p.visible_catalogo = TRUE AND p.vendido = FALSE " +
         "AND e.estado_empresa = 'ACTIVO' AND e.visibilidad_publica = TRUE AND e.es_prueba = FALSE AND (e.estado_plan IS NULL OR e.estado_plan <> 'REQUIERE_MEMBRESIA')")
     Page<Producto> findByCategoriaPublico(@Param("catId") Long catId, @Param("estado") Integer estado, Pageable pageable);
 
@@ -206,7 +268,7 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
     /** Categorías con productos en el catálogo público: mismo gate que findByEstadoAndEmpresaAprobada. */
     @Query(nativeQuery = true, value =
         "SELECT c.id_categoria, c.nombre_categoria, COUNT(p.id_producto), " +
-        "COALESCE(MAX(c.imagen_url), MAX(p.imagen_principal_url)) " +
+        "COALESCE(MAX(c.imagen_url), MAX(p.imagen_principal_url)), c.slug, COUNT(DISTINCT p.fk_id_empresa) " +
         "FROM hot_click_producto_tb p " +
         "INNER JOIN hot_click_empresa_tb e ON p.fk_id_empresa = e.id_empresa " +
         "INNER JOIN hot_click_categoria_tb c ON p.fk_id_categoria = c.id_categoria " +
@@ -214,7 +276,7 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
         "AND p.visible_catalogo = TRUE " +
         "AND p.vendido = FALSE " +
         "AND e.estado_empresa = 'ACTIVO' AND e.visibilidad_publica = TRUE AND e.es_prueba = FALSE AND (e.estado_plan IS NULL OR e.estado_plan <> 'REQUIERE_MEMBRESIA') " +
-        "GROUP BY c.id_categoria, c.nombre_categoria " +
+        "GROUP BY c.id_categoria, c.nombre_categoria, c.slug " +
         "ORDER BY COUNT(p.id_producto) DESC, c.nombre_categoria ASC")
     List<Object[]> contarCatalogoPublicoPorCategoria();
 
@@ -228,9 +290,14 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
            "WHERE p.empresa.id = :empresaId AND p.estado = 1 AND p.visibleCatalogo = false")
     int publicarProductosDeEmpresa(@Param("empresaId") Long empresaId);
 
+    /** Auto-pausa por reportes: UPDATE condicional para no chocar con @Version si dos personas reportan a la vez. */
+    @Modifying
+    @Query("UPDATE Producto p SET p.visibleCatalogo = false WHERE p.id = :id AND p.visibleCatalogo = true")
+    int pausarCatalogoSiVisible(@Param("id") Long id);
+
     /** Productos activos con stock > 0 y visibles — feed Google Shopping (solo empresa aprobada). */
     @Query("SELECT p FROM Producto p LEFT JOIN FETCH p.marca JOIN p.empresa e "
-        + "WHERE p.estado = 1 AND p.stockActual > 0 AND p.visibleCatalogo = true "
+        + "WHERE p.estado = 1 AND p.stockActual > 0 AND p.visibleCatalogo = true AND p.vendido = false "
         + "AND e.estadoEmpresa = 'ACTIVO' AND e.visibilidadPublica = true AND e.esPrueba = false AND (e.estadoPlan IS NULL OR e.estadoPlan <> 'REQUIERE_MEMBRESIA') ORDER BY p.id ASC")
     List<Producto> findParaFeed();
 
@@ -330,7 +397,7 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
     @Query("SELECT p FROM Producto p WHERE p.enOferta = true AND p.visibleCatalogo = true AND p.empresa.id = :empId AND p.estado = 1")
     List<Producto> findByEnOfertaTrueAndEmpresaIdAndVisibleCatalogoTrue(@Param("empId") Long empId);
 
-    @Query("SELECT p FROM Producto p JOIN p.empresa e WHERE p.enOferta = true AND p.visibleCatalogo = true AND p.estado = 1 AND e.estadoEmpresa = 'ACTIVO' AND e.visibilidadPublica = true AND e.esPrueba = false AND (e.estadoPlan IS NULL OR e.estadoPlan <> 'REQUIERE_MEMBRESIA')")
+    @Query("SELECT p FROM Producto p JOIN p.empresa e WHERE p.enOferta = true AND p.visibleCatalogo = true AND p.estado = 1 AND p.vendido = false AND e.estadoEmpresa = 'ACTIVO' AND e.visibilidadPublica = true AND e.esPrueba = false AND (e.estadoPlan IS NULL OR e.estadoPlan <> 'REQUIERE_MEMBRESIA')")
     List<Producto> findByEnOfertaTrueAndVisibleCatalogoTrue();
 
     /** IDOR-10: mismo criterio que el catálogo público (activo, visible y negocio ACTIVO y público, o de plataforma). */

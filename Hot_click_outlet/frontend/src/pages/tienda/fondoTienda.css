@@ -1,0 +1,8 @@
+/* Fondo con imagen de la tienda pública. El velo toma el color de la página (`--hc-velo-color`) para que el texto se lea siempre. */
+.hc-fondo-tienda { position: absolute; inset: 0; z-index: -1; overflow: clip; pointer-events: none; }
+.hc-fondo-tienda-marco { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+.hc-fondo-tienda-marco > img,
+.hc-fondo-tienda-marco > svg { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.hc-fondo-tienda[data-modo='cubrir'] img { filter: blur(2px); transform: scale(1.03); }
+.hc-fondo-tienda[data-modo='mosaico'] svg { filter: blur(1px); }
+.hc-fondo-tienda-marco::after { content: ''; position: absolute; inset: 0; background: var(--hc-velo-color, var(--hc-bg, #F8F9FB)); opacity: 0.88; }

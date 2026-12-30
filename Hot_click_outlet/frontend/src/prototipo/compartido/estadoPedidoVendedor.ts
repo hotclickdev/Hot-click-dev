@@ -38,6 +38,58 @@ export function pagaAlRetirar(estado?: string | null, datos?: DatosEntregaPedido
     && normalizar(datos?.metodoEnvio) === 'RETIRO_EN_TIENDA'
 }
 
+/**
+ * Pedido con retiro en tienda: `RETIRO_EN_TIENDA` (`Constants.ENVIO_RETIRO`, checkout y caja) o `RETIRO`
+ * (tienda propia y pedidos manuales). Ninguno viaja por Correos, así que no se pide guía.
+ */
+const METODOS_RETIRO: ReadonlySet<string> = new Set(['RETIRO_EN_TIENDA', 'RETIRO'])
+
+export function esRetiroEnTienda(datos?: DatosEntregaPedido): boolean {
+  return METODOS_RETIRO.has(normalizar(datos?.metodoEnvio))
+}
+
+/** Entrega propia del negocio (`Constants.ENVIO_PROPIO_NEGOCIO`): lo lleva el propio negocio, sin guía de Correos. */
+export function esEntregaPropia(datos?: DatosEntregaPedido): boolean {
+  return normalizar(datos?.metodoEnvio) === 'ENVIO_PROPIO_NEGOCIO'
+}
+
+/**
+ * Estados del backend desde los que el negocio puede marcar «Entregado» (pago ya confirmado, sin cerrar ni cancelar).
+ * Misma lista que `PedidoEntregaNegocioService.ESTADOS_ORIGEN`.
+ */
+const ESTADOS_ORIGEN_ENTREGA: ReadonlySet<string> = new Set([
+  'PAGADO',
+  'CONFIRMADO',
+  'PREPARANDO',
+  'EN_PREPARACION',
+  'LISTO_RETIRO',
+  'ENVIADO',
+])
+
+/**
+ * R-002: el negocio marca «Entregado» solo si es retiro en tienda o entrega propia (en Correos o encomienda la guía
+ * es la prueba) y el pedido está pagado, sin cerrar ni cancelar. El backend lo vuelve a exigir.
+ */
+export function puedeMarcarEntregado(pedido: {
+  estadoBackend?: string | null
+  retiroEnTienda?: boolean
+  entregaPropia?: boolean
+}): boolean {
+  if (pedido.retiroEnTienda !== true && pedido.entregaPropia !== true) return false
+  return ESTADOS_ORIGEN_ENTREGA.has(normalizar(pedido.estadoBackend))
+}
+
+/**
+ * Pedido listo para entregar en mostrador: pendiente (pago confirmado o efectivo al retirar) y con retiro en
+ * tienda. No se despacha: el vendedor marca «Pedido recibido por el cliente» (PUT estado ENTREGADO).
+ */
+export function entregaEnTienda(
+  estado: EstadoPedidoVendedor,
+  pedido: { pagaAlRetirar?: boolean; retiroEnTienda?: boolean },
+): boolean {
+  return puedeDespachar(estado) && (pedido.pagaAlRetirar === true || pedido.retiroEnTienda === true)
+}
+
 export function estadoPedidoVendedor(estado?: string | null, datos?: DatosEntregaPedido): EstadoPedidoVendedor {
   const e = normalizar(estado)
   if (e === 'ENTREGADO' || e === 'COMPLETADO') return 'Entregado'

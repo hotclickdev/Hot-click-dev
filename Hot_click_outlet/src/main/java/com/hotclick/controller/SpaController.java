@@ -7,8 +7,7 @@ import com.hotclick.repository.BlogEntradaRepository;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.ProductoRepository;
 import com.hotclick.seo.SeoPublicoService;
-import com.hotclick.service.suscripcion.PreciosPlanesConfig;
-import com.hotclick.service.suscripcion.TrialEmprendedorConfig;
+import com.hotclick.service.producto.CategoriaPublicaService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,11 +20,13 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.util.UriComponentsBuilder;
+import org.springframework.web.util.UriUtils;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.io.IOException;
-import java.math.BigDecimal;
-import java.util.Optional;
+import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 import java.nio.charset.StandardCharsets;
 
@@ -53,10 +54,7 @@ public class SpaController {
     private SeoPublicoService seoPublicoService;
 
     @Autowired
-    private PreciosPlanesConfig preciosPlanes;
-
-    @Autowired
-    private TrialEmprendedorConfig trialEmprendedor;
+    private CategoriaPublicaService categoriaPublicaService;
 
     @Value("classpath:/static/index.html")
     private Resource indexHtmlResource;
@@ -76,6 +74,8 @@ public class SpaController {
             long productId = Long.parseLong(id);
             return productoRepository.findById(productId)
                 .filter(p -> p.getEstado() != null && p.getEstado() == 1)
+                // Mismo criterio de visibilidad que el catálogo público y ProductoAccessGuard.
+                .filter(p -> productoRepository.esPublicable(p.getId()))
                 .map(p -> ResponseEntity.ok()
                     .contentType(MediaType.parseMediaType("text/html;charset=UTF-8"))
                     .body(spaSeoSupport.injectProductMeta(indexHtmlContent, p)))
@@ -128,6 +128,82 @@ public class SpaController {
                 "Este sector no está publicado en HotClick.", "/comprar/" + slug));
     }
 
+    /** Página propia de una categoría. Si no existe: HTTP 404 + SPA, que muestra el aviso con enlace a /categorias. */
+    @GetMapping(value = "/categoria/{slug}", produces = MediaType.TEXT_HTML_VALUE)
+    @ResponseBody
+    public ResponseEntity<String> categoriaPage(@PathVariable String slug) {
+        return categoriaPublicaService.resumen(slug)
+            .map(categoria -> html(spaSeoSupport.injectCategoria(indexHtmlContent, categoria)))
+            .orElseGet(() -> htmlNoIndex("Categoría no encontrada | HOTCLICK",
+                "Esta categoría no existe en HotClick.", "/categorias"));
+    }
+
+    /**
+     * /marca/{id}: la SPA con noindex y canonical a /categorias. En esta rama React aún no tiene la ruta /marca/:id
+     * (la añade el rediseño de «encontrar»), así que el cliente pinta el 404: no debe indexarse ni declarar canonical propio.
+     * Cuando la ruta React exista, esta respuesta pasará a indexable con canonical propio.
+     */
+    @GetMapping(value = "/marca/{id:\\d{1,18}}", produces = MediaType.TEXT_HTML_VALUE)
+    @ResponseBody
+    public ResponseEntity<String> marcaPage(@PathVariable String id) {
+        return html(spaSeoSupport.injectNoindex(indexHtmlContent, "Marca | HOTCLICK",
+            "Marcas y productos en HotClick, la tienda en línea de Costa Rica.", "/categorias"));
+    }
+
+    /** Parámetros con los que /productos sigue mostrando resultados (misma regla que destinoCatalogo.ts). */
+    private static final Set<String> PARAMS_CONSULTA = Set.of("search", "q", "marcaId", "marcas");
+    /** Parámetros del listado viejo: no viajan al destino. El resto (utm_*, ref) sí. */
+    private static final Set<String> PARAMS_LISTADO = Set.of("cat", "categoria", "page", "sort", "vista",
+        "search", "q", "marcaId", "marcas", "marcaNombre", "ai");
+
+    /**
+     * /productos ya no muestra el catálogo mezclado: sin búsqueda ni marca va a /categorias, y los enlaces viejos
+     * con ?cat= o ?categoria= van directo a /categoria/{slug} (un solo salto).
+     */
+    @GetMapping(value = "/productos", produces = MediaType.TEXT_HTML_VALUE)
+    public ResponseEntity<String> catalogoPage(HttpServletRequest request) {
+        boolean consulta = PARAMS_CONSULTA.stream().anyMatch(p -> tieneValor(request, p))
+            || "1".equals(request.getParameter("ai")) || "para_vos".equals(request.getParameter("sort"));
+        if (consulta) return consultaCatalogoPage(request);
+        String vieja = tieneValor(request, "cat") ? request.getParameter("cat") : request.getParameter("categoria");
+        var slug = categoriaPublicaService.slugDeEnlaceViejo(vieja);
+        // Una categoría sin productos hoy puede volver mañana: ese salto no es permanente.
+        var estado = slug.isEmpty() && vieja != null && !vieja.isBlank()
+            ? org.springframework.http.HttpStatus.FOUND
+            : org.springframework.http.HttpStatus.MOVED_PERMANENTLY;
+        UriComponentsBuilder url = UriComponentsBuilder.fromPath(slug.map(s -> "/categoria/" + s).orElse("/categorias"));
+        for (Map.Entry<String, String[]> p : request.getParameterMap().entrySet()) {
+            if (PARAMS_LISTADO.contains(p.getKey())) continue;
+            url.queryParam(UriUtils.encode(p.getKey(), StandardCharsets.UTF_8), UriUtils.encode(p.getValue()[0], StandardCharsets.UTF_8));
+        }
+        return ResponseEntity.status(estado)
+            .header("Location", url.build(true).toUriString())
+            .build();
+    }
+
+    /**
+     * HTML inicial de /productos con una consulta: solo la página de UNA marca es indexable (canonical con su marcaId);
+     * búsquedas, varias marcas, «para vos» y el asistente salen con noindex y canonical a /categorias. Así un rastreador
+     * sin JS lee lo mismo que deja React (canonicalCatalogo.ts).
+     */
+    private ResponseEntity<String> consultaCatalogoPage(HttpServletRequest request) {
+        String marcaId = request.getParameter("marcaId");
+        boolean soloMarca = marcaId != null && marcaId.matches("[0-9]{1,18}")
+            && !tieneValor(request, "search") && !tieneValor(request, "q") && !tieneValor(request, "marcas")
+            && !"1".equals(request.getParameter("ai")) && !"para_vos".equals(request.getParameter("sort"));
+        if (soloMarca) {
+            return html(spaSeoSupport.injectLandingPlan(indexHtmlContent, "Productos de la marca | HOTCLICK",
+                "Productos de esta marca en HotClick, la tienda en línea de Costa Rica.", "/productos?marcaId=" + marcaId));
+        }
+        return html(spaSeoSupport.injectNoindex(indexHtmlContent, "Resultados | HOTCLICK",
+            "Resultados de búsqueda en HotClick.", "/categorias"));
+    }
+
+    private static boolean tieneValor(HttpServletRequest request, String parametro) {
+        String valor = request.getParameter(parametro);
+        return valor != null && !valor.isBlank();
+    }
+
     @GetMapping(value = "/tiendas/{provincia}", produces = MediaType.TEXT_HTML_VALUE)
     @ResponseBody
     public ResponseEntity<String> provinciaPage(@PathVariable String provincia) {
@@ -149,46 +225,33 @@ public class SpaController {
         return html(spaSeoSupport.injectDigitalizarInventario(indexHtmlContent));
     }
 
-    // ── Landings de planes: title, description y canonical propios en el HTML inicial ─────────────────────────────
-    // Los montos salen de la config del backend (PreciosPlanesConfig, TrialEmprendedorConfig), no del código.
+    // ── Landings viejas de planes y /vender: ahora todo va a la landing de negocios ───────────────────────────────
 
-    @GetMapping(value = "/emprende", produces = MediaType.TEXT_HTML_VALUE)
-    @ResponseBody
-    public ResponseEntity<String> emprendePage() {
-        return landing("Plan Emprendedor: publicá y cobrá en HotClick | HotClick", descEmprende(), "/emprende");
-    }
+    /** Landing única para quien quiere vender (la sirve {@link LandingParaNegociosController}). */
+    static final String LANDING_NEGOCIOS = "/para-negocios";
 
-    /** Alias viejo de /emprende: 301 para que haya una sola URL indexable. */
-    @GetMapping(value = {"/para-emprendedores", "/para-emprendedores/"})
-    public ResponseEntity<Void> paraEmprendedoresAlias(HttpServletRequest request) {
+    /**
+     * Las páginas de planes (/emprende, /para-pymes, /negocio-plus-plan, /planes), /vender y el alias viejo
+     * /para-emprendedores se retiraron: 301 a /para-negocios, conservando el query (campañas y UTM).
+     */
+    @GetMapping(value = {"/emprende", "/emprende/", "/para-emprendedores", "/para-emprendedores/", "/para-pymes", "/para-pymes/",
+        "/negocio-plus-plan", "/negocio-plus-plan/", "/planes", "/planes/", "/vender", "/vender/"})
+    public ResponseEntity<Void> landingsRetiradas(HttpServletRequest request) {
         String query = request.getQueryString();
         return ResponseEntity.status(org.springframework.http.HttpStatus.MOVED_PERMANENTLY)
-            .header("Location", "/emprende" + (query == null || query.isBlank() ? "" : "?" + query))
+            .header("Location", LANDING_NEGOCIOS + (query == null || query.isBlank() ? "" : "?" + query))
             .build();
     }
 
-    @GetMapping(value = "/para-pymes", produces = MediaType.TEXT_HTML_VALUE)
-    @ResponseBody
-    public ResponseEntity<String> pymePage() {
-        return landing("PYME: operá tu negocio en un solo panel | HotClick",
-            "Plan PYME: " + mensualidad("PYME") + " + 7,5% por venta, sin mínimo. Equipo, inventario y caja en un solo panel. "
-                + notaMoneda(), "/para-pymes");
-    }
-
-    @GetMapping(value = "/negocio-plus-plan", produces = MediaType.TEXT_HTML_VALUE)
-    @ResponseBody
-    public ResponseEntity<String> negocioPlusPage() {
-        return landing("Negocio Plus: todas tus sucursales en un panel | HotClick",
-            "Plan Negocio Plus: " + mensualidad("NEGOCIO_PLUS") + " + 6% por venta, sin mínimo. Pedidos por local, equipo sin tope y CRM. "
-                + notaMoneda(), "/negocio-plus-plan");
-    }
-
-    @GetMapping(value = "/planes", produces = MediaType.TEXT_HTML_VALUE)
-    @ResponseBody
-    public ResponseEntity<String> planesPage() {
-        return landing("Planes para vender en HotClick | HotClick",
-            "Compará Emprendedor (" + mensualidad("EMPRENDEDOR") + " + 9%), PYME (" + mensualidad("PYME") + " + 7,5%) y Negocio Plus ("
-                + mensualidad("NEGOCIO_PLUS") + " + 6%) por venta, sin mínimo. " + notaMoneda(), "/planes");
+    /**
+     * El directorio público de negocios (/negocios y el alias viejo /emprendimientos) está desactivado: 301 al inicio.
+     * Las tiendas individuales (/tienda/{slug}) y la API pública siguen igual.
+     */
+    @GetMapping(value = {"/negocios", "/negocios/", "/emprendimientos", "/emprendimientos/"})
+    public ResponseEntity<Void> directorioDesactivado() {
+        return ResponseEntity.status(org.springframework.http.HttpStatus.MOVED_PERMANENTLY)
+            .header("Location", "/")
+            .build();
     }
 
     /**
@@ -197,7 +260,6 @@ public class SpaController {
      * Title, description y robots los pone la página; el bloque fijo se quita al pintarlos (metaInicialesSeo.ts).
      */
     @GetMapping(value = {
-        "/productos",
         "/descubri",
         "/categorias",
         "/ayuda",
@@ -210,10 +272,7 @@ public class SpaController {
         "/envios",
         "/devoluciones",
         "/acuerdo-vendedores",
-        "/servicios",
-        "/vender",
-        "/emprendimientos",
-        "/negocios"
+        "/servicios"
     })
     @ResponseBody
     public ResponseEntity<String> paginaPublica(HttpServletRequest request) {
@@ -251,6 +310,10 @@ public class SpaController {
         "/perfil",
         "/checkout",
         "/mis-pedidos",
+        "/mis-pedidos/{id}", // detalle (ruta protegida en la SPA; aquí solo se sirve el index.html, F4-008)
+        "/cuenta-suspendida",
+        "/tienda-rapida/{token}", // enlace que el negocio comparte con clientes
+        "/contenido/{id}",
         "/wishlist",
         "/pago/exito",
         "/pago/cancelado",
@@ -267,10 +330,13 @@ public class SpaController {
         "/r/{token}", // QR de retiro de pedidos de Telegram (página mínima, sin datos personales)
         "/cotizacion/{token}",
         "/seguimiento/{token}",
+        "/repartidor/{token}", // ruta del repartidor por enlace (los datos van por /api/repartidor/**)
         "/admin",
         "/admin/{*path}",
         "/plataforma",
         "/plataforma/{*path}",
+        "/caja", // caja registradora fuera de /admin (/caja, /caja/caja, /caja/historial): QA B-10
+        "/caja/{*path}",
         "/visitante",
         "/visitante/{*path}",
         "/emprendedor",
@@ -304,46 +370,6 @@ public class SpaController {
         Pattern.CASE_INSENSITIVE);
 
     // ── Helpers ───────────────────────────────────────────────────────────────
-
-    /** Nota de moneda según PLANES_MONEDA; moneda desconocida o sin configurar: texto neutro, sin asumir dólares. */
-    private String notaMoneda() {
-        String m = preciosPlanes == null ? null : preciosPlanes.monedaPublica().orElse(null);
-        if ("CRC".equals(m)) return "Productos y mensualidad en colones.";
-        if ("USD".equals(m)) return "Productos en colones; la mensualidad se cobra en dólares.";
-        return "Productos en colones; la mensualidad se cobra con tarjeta.";
-    }
-
-    private ResponseEntity<String> landing(String title, String desc, String path) {
-        return ResponseEntity.ok()
-            .contentType(MediaType.parseMediaType("text/html;charset=UTF-8"))
-            .header("Content-Language", "es-CR")
-            .body(spaSeoSupport.injectLandingPlan(indexHtmlContent, title, desc, path));
-    }
-
-    /** «US$24/mes» o «₡12.900/mes» según la moneda configurada; sin precio o con otra moneda, texto neutro (sin inventar monto). */
-    private String mensualidad(String plan) {
-        Optional<BigDecimal> monto = preciosPlanes == null ? Optional.empty() : preciosPlanes.precioPublicoUsd(plan);
-        String moneda = preciosPlanes == null ? null : preciosPlanes.monedaPublica().orElse(null);
-        if (monto.isPresent() && "USD".equals(moneda)) {
-            return "US$" + monto.get().stripTrailingZeros().toPlainString() + "/mes";
-        }
-        if (monto.isPresent() && "CRC".equals(moneda)) {
-            String miles = String.format(java.util.Locale.ROOT, "%,d", monto.get().setScale(0, java.math.RoundingMode.HALF_UP).longValue())
-                .replace(',', '.');
-            return "₡" + miles + "/mes";
-        }
-        return "mensualidad del plan";
-    }
-
-    private String descEmprende() {
-        String base = "Plan Emprendedor: ";
-        String despues = mensualidad("EMPRENDEDOR") + " + 9% por venta, sin mínimo. ";
-        if (trialEmprendedor == null || trialEmprendedor.cupo() <= 0) {
-            return base + despues + notaMoneda();
-        }
-        return base + trialEmprendedor.periodoGratis() + " sin mensualidad para los primeros " + trialEmprendedor.cupo()
-            + " negocios; después " + despues + notaMoneda();
-    }
 
     private ResponseEntity<String> serveSpa() {
         return html(indexHtmlContent);

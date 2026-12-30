@@ -65,7 +65,7 @@ function useAccionesBusqueda(consulta: string, cerrar: () => void, alCambiar: (t
   return {
     selectProduct: (producto: Producto) => ir(`/productos/${producto.id}`, texto || producto.nombre),
     selectNegocio: (negocio: NegocioPublico) => ir(rutaTienda(negocio), texto || negocio.nombre),
-    viewAll: () => ir(texto ? `/productos?search=${encodeURIComponent(texto)}` : '/productos', texto),
+    viewAll: () => ir(texto ? `/productos?search=${encodeURIComponent(texto)}` : '/categorias', texto),
     elegirSugerencia: (sugerencia: string) => {
       const segura = recortarConsulta(sugerencia)
       ir(`/productos?search=${encodeURIComponent(segura)}`, segura)

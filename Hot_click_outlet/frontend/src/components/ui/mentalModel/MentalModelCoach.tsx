@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 import useAuthStore from '@/store/authStore'
 import { getAvailableModes, MODE_PREF_KEY } from '@/utils/modes'
 import useTenantStore from '@/store/tenantStore'
 import { estiloHueco, estiloTooltip, rectDeAncla, type MmRect } from './mmOverlay'
+import { claveTextoBienvenida, claveTituloBienvenida, textoBotonPaso } from './coachTextos'
 import {
   autoSpotlightOmitido,
   coachPermitido,
@@ -29,6 +31,7 @@ type Fase = 'idle' | 'welcome' | 'modos' | 'spotlight'
  * En vendedor se dispara al entrar a cada pestaña (si no está apagado en Opciones).
  */
 export default function MentalModelCoach() {
+  const { t } = useTranslation()
   const location = useLocation()
   const navigate = useNavigate()
   const userRole = useAuthStore((s) => s.userRole)
@@ -209,7 +212,7 @@ export default function MentalModelCoach() {
               }}
               className="min-h-10 rounded-xl bg-hc-surface-2 px-3 text-xs font-medium text-hc-muted"
             >
-              Omitir
+              {t('admin.vendedor.guias.paso.omitir')}
             </button>
             <button
               type="button"
@@ -219,7 +222,7 @@ export default function MentalModelCoach() {
               }}
               className="min-h-10 rounded-xl bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-4 text-xs font-bold text-white"
             >
-              {esUltimo ? (forzar ? 'Listo' : 'Entendido') : 'Siguiente'}
+              {t(`admin.vendedor.guias.paso.${textoBotonPaso(esUltimo, forzar)}`)}
             </button>
           </div>
         </div>
@@ -249,17 +252,11 @@ function WelcomeModal({
   onElegirModo: (path: string, id: string) => void
   onVolver: () => void
 }) {
+  const { t } = useTranslation()
   const nombre = userName?.split(' ')[0]
-  const tituloWelcome = variante === 'visitante'
-    ? `Bienvenido${nombre ? `, ${nombre}` : ''} a HotClick`
-    : variante === 'seller'
-      ? `Bienvenido${nombre ? `, ${nombre}` : ''} a tu negocio`
-      : `Bienvenido${nombre ? `, ${nombre}` : ''} al panel`
-  const textoWelcome = variante === 'visitante'
-    ? 'Te mostramos cómo buscar, armar el carrito y pagar. Podés apagarlo desde Mi cuenta.'
-    : variante === 'seller'
-      ? 'En cada pestaña te mostramos paso a paso qué hacer. Podés apagarlo cuando quieras desde Opciones.'
-      : 'Te mostramos qué podés hacer en cada pantalla y dónde hacer clic.'
+  const titulo = claveTituloBienvenida(variante, nombre)
+  const tituloWelcome = titulo.valores ? t(titulo.clave, titulo.valores) : t(titulo.clave)
+  const textoWelcome = t(claveTextoBienvenida(variante))
   return (
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center p-4"
@@ -274,7 +271,7 @@ function WelcomeModal({
             <h2 id="mm-welcome-title" className="font-display text-xl font-bold text-hc-text md:text-2xl">
               {tituloWelcome}
             </h2>
-            <p className="mt-2 text-base font-semibold text-hc-text">Hagamos que sea tuyo</p>
+            <p className="mt-2 text-base font-semibold text-hc-text">{t('admin.vendedor.guias.bienvenida.sub')}</p>
             <p className="mt-2 text-sm text-hc-muted">
               {textoWelcome}
             </p>
@@ -284,7 +281,7 @@ function WelcomeModal({
                 onClick={onTour}
                 className="min-h-12 w-full rounded-[14px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-sm font-bold text-white"
               >
-                Empezar guías
+                {t('admin.vendedor.guias.bienvenida.empezar')}
               </button>
               {variante === 'admin' ? (
                 <button
@@ -292,7 +289,7 @@ function WelcomeModal({
                   onClick={onModos}
                   className="min-h-12 w-full rounded-[14px] border border-hc-primary text-sm font-bold text-hc-primary-text"
                 >
-                  Elegir qué voy a hacer
+                  {t('admin.vendedor.guias.bienvenida.elegirModo')}
                 </button>
               ) : null}
               <button
@@ -300,17 +297,17 @@ function WelcomeModal({
                 onClick={onOmitir}
                 className="min-h-10 text-sm font-medium text-hc-muted hover:text-hc-text"
               >
-                Omitir por ahora
+                {t('admin.vendedor.guias.bienvenida.omitir')}
               </button>
             </div>
           </>
         ) : (
           <>
             <h2 id="mm-welcome-title" className="font-display text-xl font-bold text-hc-text">
-              ¿Qué vas a hacer hoy?
+              {t('admin.vendedor.guias.bienvenida.modosTitulo')}
             </h2>
             <p className="mt-2 text-sm text-hc-muted">
-              Tu rol no cambia: solo elegís por dónde entrar.
+              {t('admin.vendedor.guias.bienvenida.modosSub')}
             </p>
             <ul className="mt-4 flex flex-col gap-2">
               {modes.map((m) => (
@@ -331,7 +328,7 @@ function WelcomeModal({
               onClick={onVolver}
               className="mt-4 min-h-10 w-full text-sm font-medium text-hc-muted"
             >
-              Volver
+              {t('admin.vendedor.guias.bienvenida.volver')}
             </button>
           </>
         )}

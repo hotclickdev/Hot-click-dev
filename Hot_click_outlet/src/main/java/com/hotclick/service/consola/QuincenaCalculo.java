@@ -18,7 +18,7 @@ public final class QuincenaCalculo {
     public static Linea dePedido(long total, long envio, BigDecimal pct, boolean minimo, long minCrc, int pctGateway,
                                  boolean efectivo, Long efectivoAnotado, boolean cuentaAprobada, boolean cuentaNueva) {
         long envioAcotado = Math.max(0L, Math.min(Math.max(0L, envio), Math.max(0L, total)));
-        long productos = Math.max(0L, total) - envioAcotado;
+        long productos = AggregatorCommissionMath.baseProductos(total, envio);
         Resultado resultado = AggregatorCommissionMath.calcular(productos, pct, minimo, minCrc, pctGateway);
         boolean cuadra = !efectivo || (efectivoAnotado != null && efectivoAnotado == total);
         long neto = resultado.neto() + envioAcotado;

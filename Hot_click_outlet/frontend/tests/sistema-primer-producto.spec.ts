@@ -107,7 +107,8 @@ async function sesion(page: Page, opts: {
 async function publicarProducto(page: Page) {
   await page.goto('/admin/productos/nuevo', { waitUntil: 'domcontentloaded' })
   await expect(page).toHaveURL(/\/emprendedor\/productos\/nuevo/)
-  await expect(page.getByText('Nuevo Producto')).toBeVisible()
+  // f678eee8f: el alta empieza con el selector de tipo de producto.
+  await expect(page.getByRole('heading', { name: 'Agregar producto', level: 1 })).toBeVisible()
 }
 
 test.describe('Primer producto — Fase 0 sale de /admin a Figma', () => {

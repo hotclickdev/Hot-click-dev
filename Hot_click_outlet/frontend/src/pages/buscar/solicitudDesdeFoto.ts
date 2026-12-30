@@ -8,17 +8,11 @@ const TELEFONO_DIGITOS_MAX = 15
 export const PREFIJO_SOLICITUD_FOTO = '[Búsqueda por foto]'
 
 /** Texto de la solicitud: la foto ya va adjunta; acá queda por qué se pidió y qué se detectó. */
-export function descripcionSolicitudFoto(etiquetas: string[], habiaParecidos: boolean, falloAnalisis = false): string {
-  const motivo = motivoSolicitud(habiaParecidos, falloAnalisis)
+export function descripcionSolicitudFoto(etiquetas: string[], habiaParecidos: boolean): string {
+  const motivo = habiaParecidos ? 'Las opciones parecidas no eran el producto.' : 'No había un producto parecido en el catálogo.'
   const detectado = etiquetas.map((e) => e.trim()).filter(Boolean).join(', ')
   const detalle = detectado ? ` Detectamos: ${detectado}.` : ''
   return `${PREFIJO_SOLICITUD_FOTO} ${motivo}${detalle}`
-}
-
-function motivoSolicitud(habiaParecidos: boolean, falloAnalisis: boolean): string {
-  if (falloAnalisis) return 'No se pudo comparar la foto con el catálogo.'
-  if (habiaParecidos) return 'Las opciones parecidas no eran el producto.'
-  return 'No había un producto parecido en el catálogo.'
 }
 
 /** Teléfono listo para la solicitud, o null si no alcanza. Sin sesión es obligatorio. */
@@ -48,6 +42,7 @@ export class SolicitudFotoError extends Error {
 /**
  * Manda la solicitud desde la búsqueda por foto, sin pasar por Servicios HOT.
  * La foto de la búsqueda se adjunta para que quien la atienda vea el producto.
+ * Solo se llama con la casilla de permiso marcada: el servidor rechaza la solicitud sin `aceptaPrivacidad`.
  */
 export async function enviarSolicitudDesdeFoto(
   archivo: File,
@@ -67,6 +62,7 @@ export async function enviarSolicitudDesdeFoto(
     nombreContacto: nombre ?? '',
     ...(telefono ? { telefonoContacto: telefono } : {}),
     fotosUrls: JSON.stringify([url]),
+    aceptaPrivacidad: 'true',
     ...(turnstileToken ? { turnstileToken } : {}),
   })
 }

@@ -8,9 +8,6 @@ const etiquetas = new Proxy({} as EtiquetasMigas, {
 describe('esRutaPrincipal', () => {
   it('oculta el cromo en el inicio y en las landings con el encabezado principal', () => {
     expect(esRutaPrincipal('/')).toBe(true)
-    expect(esRutaPrincipal('/emprende')).toBe(true)
-    expect(esRutaPrincipal('/para-pymes')).toBe(true)
-    expect(esRutaPrincipal('/planes')).toBe(true)
     expect(esRutaPrincipal('/comprar/tecnologia')).toBe(true)
     expect(esRutaPrincipal('/tiendas/san-jose')).toBe(true)
   })
@@ -27,19 +24,29 @@ describe('migasDeRuta', () => {
     expect(migasDeRuta('/productos/9', '', etiquetas, {
       actual: 'Taza',
       categoriaNombre: 'Cocina',
-      categoriaId: 4,
+      categoriaSlug: 'cocina',
     })).toEqual([
       { etiqueta: 'inicio', to: '/' },
-      { etiqueta: 'catalogo', to: '/productos' },
-      { etiqueta: 'Cocina', to: '/productos?cat=4' },
+      { etiqueta: 'categorias', to: '/categorias' },
+      { etiqueta: 'Cocina', to: '/categoria/cocina' },
       { etiqueta: 'Taza' },
     ])
+  })
+
+  it('la página de una categoría cuelga de Categorías', () => {
+    const migas = migasDeRuta('/categoria/cocina', '', etiquetas, { actual: 'Cocina' })
+    expect(migas).toEqual([
+      { etiqueta: 'inicio', to: '/' },
+      { etiqueta: 'categorias', to: '/categorias' },
+      { etiqueta: 'Cocina' },
+    ])
+    expect(destinoAlVolver(migas)).toBe('/categorias')
   })
 
   it('arma el perfil del negocio y sus subpantallas', () => {
     expect(migasDeRuta('/tienda/luna', '', etiquetas, { nombreTienda: 'Luna' })).toEqual([
       { etiqueta: 'inicio', to: '/' },
-      { etiqueta: 'tiendas', to: '/negocios' },
+      { etiqueta: 'tiendas', to: '/' },
       { etiqueta: 'Luna' },
     ])
     expect(migasDeRuta('/tienda/luna/carrito', '', etiquetas, { nombreTienda: 'Luna' })).toEqual([
@@ -47,6 +54,11 @@ describe('migasDeRuta', () => {
       { etiqueta: 'Luna', to: '/tienda/luna' },
       { etiqueta: 'carrito' },
     ])
+  })
+
+  it('el 404 muestra el título publicado y no el slug crudo de la URL (QA C-012)', () => {
+    const migas = migasDeRuta('/esta-ruta-no-existe', '', etiquetas, { actual: 'Esta página no existe' })
+    expect(migas.map((m) => m.etiqueta)).toEqual(['inicio', 'Esta página no existe'])
   })
 
   it('agrega la pestaña de la cuenta', () => {
@@ -59,7 +71,7 @@ describe('migasDeRuta', () => {
 
   it('usa la búsqueda como última miga del catálogo', () => {
     expect(migasDeRuta('/productos', '?search=taza', etiquetas).map((m) => m.etiqueta)).toEqual(['inicio', 'catalogo', 'taza'])
-    expect(migasDeRuta('/productos', '?search=taza', etiquetas)[1]).toEqual({ etiqueta: 'catalogo', to: '/productos' })
+    expect(migasDeRuta('/productos', '?search=taza', etiquetas)[1]).toEqual({ etiqueta: 'catalogo', to: '/categorias' })
   })
 
   it('el listado general enlaza Catálogo con la pantalla de categorías', () => {

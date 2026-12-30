@@ -37,8 +37,8 @@ test.describe('Aviso de cookies sin hojas abiertas (390)', () => {
     const aviso = page.getByRole('region', { name: /cookies/i })
     await expect(aviso).toBeVisible({ timeout: 20_000 })
     await page.waitForTimeout(1000) // el aviso entra con un resorte; se mide ya asentado
-    expect(await recibeElClic(page.getByRole('button', { name: 'Aceptar todo' }))).toBe(true)
-    expect(await recibeElClic(page.getByRole('button', { name: 'Solo esenciales' }))).toBe(true)
+    // 79d94714f: el banner compacto solo trae Aceptar todas y Configurar («Solo esenciales» va en la hoja).
+    expect(await recibeElClic(page.getByRole('button', { name: 'Aceptar todas' }))).toBe(true)
     expect(await recibeElClic(page.getByRole('button', { name: 'Configurar' }))).toBe(true)
   })
 })
@@ -62,7 +62,8 @@ test.describe('Hojas contra flotantes y barra inferior (390)', () => {
 
     await page.locator('footer').getByRole('button', { name: 'Idioma y accesibilidad' }).click()
     await expect(page.getByRole('button', { name: 'Listo' })).toBeVisible()
-    expect(await recibeElClic(page.getByRole('button', { name: 'Listo' }))).toBe(true)
+    // La hoja sube con una animación: se consulta hasta que queda en su lugar.
+    await expect.poll(() => recibeElClic(page.getByRole('button', { name: 'Listo' }))).toBe(true)
     expect(await recibeElClic(whatsapp)).toBe(false)
     expect(await recibeElClic(barra)).toBe(false)
   })

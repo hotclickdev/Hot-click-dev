@@ -5,7 +5,7 @@ function lineas(texto: string): string[] {
   return texto.split('\n').filter((l) => l.trim())
 }
 
-function SpecsList({ texto }: { texto: string }) {
+export function SpecsList({ texto }: { texto: string }) {
   return (
     <ul className="flex flex-col gap-3">
       {lineas(texto).map((linea, i) => (
@@ -18,7 +18,7 @@ function SpecsList({ texto }: { texto: string }) {
   )
 }
 
-function HowToList({ texto }: { texto: string }) {
+export function HowToList({ texto }: { texto: string }) {
   return (
     <ol className="flex flex-col gap-4">
       {lineas(texto).map((linea, i) => (
@@ -54,7 +54,7 @@ export default function ProductTabs({ product, tabs, activeTab, onTabChange }: P
             role="tab"
             aria-selected={activeTab === tab.id}
             onClick={() => onTabChange(tab.id)}
-            className={`-mb-px border-b-2 px-4 py-3 text-[14px] font-semibold ${
+            className={`-mb-px min-h-11 border-b-2 px-4 py-3 text-[14px] font-semibold ${
               activeTab === tab.id ? 'border-hc-blue-600 text-hc-n-900' : 'border-transparent text-hc-n-600'
             }`}
           >

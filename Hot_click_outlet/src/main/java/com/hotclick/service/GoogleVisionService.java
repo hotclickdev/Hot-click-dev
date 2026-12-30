@@ -14,7 +14,7 @@ public class GoogleVisionService {
 
     private static final Logger log = LoggerFactory.getLogger(GoogleVisionService.class);
     private static final String VISION_URL =
-        "https://vision.googleapis.com/v1/images:annotate?key=%s";
+        "https://vision.googleapis.com/v1/images:annotate";
 
     @Value("${google.vision.api-key:}")
     private String apiKey;
@@ -25,14 +25,17 @@ public class GoogleVisionService {
         this.restTemplate = restTemplate;
     }
 
+    /** false si no hay GOOGLE_VISION_API_KEY: analizar() devuelve vacío y la búsqueda por foto no puede encontrar nada. */
+    public boolean estaConfigurada() {
+        return apiKey != null && !apiKey.isBlank();
+    }
+
     public VisionResult analizar(String imagenBase64) {
         if (apiKey == null || apiKey.isBlank()) {
             log.debug("[Vision] google.vision.api-key no configurada — devolviendo resultado vacío");
             return new VisionResult();
         }
         try {
-            String url = String.format(VISION_URL, apiKey);
-
             Map<String, Object> imageContent = Map.of("content", imagenBase64);
             List<Map<String, Object>> features = List.of(
                 Map.of("type", "WEB_DETECTION",    "maxResults", 15),
@@ -43,13 +46,14 @@ public class GoogleVisionService {
 
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
+            headers.set("x-goog-api-key", apiKey);
             HttpEntity<Map<String, Object>> entity = new HttpEntity<>(body, headers);
 
-            ResponseEntity<Map> response = restTemplate.exchange(url, HttpMethod.POST, entity, Map.class);
+            ResponseEntity<Map> response = restTemplate.exchange(VISION_URL, HttpMethod.POST, entity, Map.class);
             return parseResponse(response.getBody());
         } catch (Exception e) {
-            log.warn("Vision API no disponible, continuando sin resultados web: {}", e.getMessage());
-            return new VisionResult();
+            log.warn("Vision API no disponible, continuando sin resultados web: {}", resumenError(e));
+            return VisionResult.conFallo();
         }
     }
 
@@ -57,7 +61,6 @@ public class GoogleVisionService {
     public String extraerTextoOcr(String imagenBase64) {
         if (apiKey == null || apiKey.isBlank()) return "";
         try {
-            String url = String.format(VISION_URL, apiKey);
             Map<String, Object> body = Map.of("requests", List.of(
                 Map.of(
                     "image",    Map.of("content", imagenBase64),
@@ -66,8 +69,9 @@ public class GoogleVisionService {
             ));
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
+            headers.set("x-goog-api-key", apiKey);
             ResponseEntity<Map> response = restTemplate.exchange(
-                url, HttpMethod.POST, new HttpEntity<>(body, headers), Map.class);
+                VISION_URL, HttpMethod.POST, new HttpEntity<>(body, headers), Map.class);
             Map<?, ?> respBody = response.getBody();
             if (respBody == null) return "";
             List<?> responses = (List<?>) respBody.get("responses");
@@ -78,20 +82,32 @@ public class GoogleVisionService {
             String text = (String) fullText.get("text");
             return text != null ? text : "";
         } catch (Exception e) {
-            log.debug("OCR no disponible para imagen: {}", e.getMessage());
+            log.debug("OCR no disponible para imagen: {}", resumenError(e));
             return "";
         }
+    }
+
+    private static String resumenError(Exception e) {
+        if (e instanceof org.springframework.web.client.HttpStatusCodeException h) {
+            return e.getClass().getSimpleName() + " status=" + h.getStatusCode().value();
+        }
+        return e.getClass().getSimpleName();
     }
 
     @SuppressWarnings("unchecked")
     private VisionResult parseResponse(Map<?, ?> body) {
         VisionResult result = new VisionResult();
-        if (body == null) return result;
+        if (body == null) return VisionResult.conFallo();
 
         List<?> responses = (List<?>) body.get("responses");
-        if (responses == null || responses.isEmpty()) return result;
+        if (responses == null || responses.isEmpty()) return VisionResult.conFallo();
 
         Map<?, ?> resp = (Map<?, ?>) responses.get(0);
+        // Vision puede contestar 200 y traer el error adentro de la respuesta de esa imagen.
+        if (resp.get("error") instanceof Map<?, ?> error) {
+            log.warn("[Vision] La respuesta trae un error: code={}", error.get("code"));
+            result.fallo = true;
+        }
         Map<?, ?> web  = (Map<?, ?>) resp.get("webDetection");
 
         if (web != null) {
@@ -178,6 +194,14 @@ public class GoogleVisionService {
         public List<WebEntity> webEntities = new ArrayList<>();
         public List<String> labelsFisicos  = new ArrayList<>();
         public String textoOcr = "";
+        /** El proveedor falló (HTTP, red o error en la respuesta). Vacío con {@code false} es «no reconoció nada». */
+        public boolean fallo;
+
+        static VisionResult conFallo() {
+            VisionResult r = new VisionResult();
+            r.fallo = true;
+            return r;
+        }
 
         public boolean tieneResultados() {
             return !etiquetas.isEmpty() || !urlsEcommerce.isEmpty();

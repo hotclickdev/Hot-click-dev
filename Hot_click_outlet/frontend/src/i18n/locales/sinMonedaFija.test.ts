@@ -7,7 +7,7 @@ import pt from './pt.json'
  * La mensualidad de los planes se cobra en la moneda de PLANES_MONEDA (CRC en producción). Los textos de planes que no
  * reciben la moneda del backend tienen que ser neutros: nada de «mensualidad en dólares» fijo.
  */
-const CLAVES = ['emprende.metaDescription', 'emprende.sub', 'pyme.comparativaNota']
+const CLAVES = ['emprende.cupoTitle', 'emprende.cupoHint', 'emprende.cupoLlenoHint']
 const DOLARES = /d[oó]lar|dollar|US\$|USD/i
 
 function valor(arbol: unknown, ruta: string): unknown {

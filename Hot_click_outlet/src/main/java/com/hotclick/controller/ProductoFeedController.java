@@ -1,5 +1,7 @@
 package com.hotclick.controller;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import com.hotclick.service.contacto.ContactoTextoPublico;
 import com.hotclick.model.BlogEntrada;
 import com.hotclick.model.Producto;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
@@ -42,10 +45,32 @@ public class ProductoFeedController {
     @Value("${app.url:https://hotclick.lat}")
     private String appUrl;
 
+    /**
+     * Sitemap y feed se sirven de caché durante 10 minutos: no se recorre el catálogo en cada visita.
+     * La clave incluye el host (appUrl) porque el XML depende de él. La carga es única: varias visitas
+     * juntas comparten una sola consulta. El XML de respaldo por error nunca se guarda en la caché.
+     */
+    private final Cache<String, String> sitemapCache = Caffeine.newBuilder()
+            .expireAfterWrite(Duration.ofMinutes(10))
+            .maximumSize(8)
+            .build();
+
+    private final Cache<String, String> feedCache = Caffeine.newBuilder()
+            .expireAfterWrite(Duration.ofMinutes(10))
+            .maximumSize(8)
+            .build();
+
     // ─── Google Merchant Center Feed ─────────────────────────────────────────
 
     @GetMapping(value = "/api/public/feed/shopping.xml", produces = MediaType.APPLICATION_XML_VALUE)
     public ResponseEntity<String> shoppingFeed() {
+        String xml = feedCache.get(appUrl, k -> construirFeedXml());
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType("application/xml;charset=UTF-8"))
+                .body(xml);
+    }
+
+    private String construirFeedXml() {
         List<Producto> productos = productoRepository.findParaFeed();
 
         StringBuilder xml = new StringBuilder(1024 + productos.size() * 300);
@@ -88,9 +113,7 @@ public class ProductoFeedController {
         xml.append("  </channel>\n");
         xml.append("</rss>");
 
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType("application/xml;charset=UTF-8"))
-                .body(xml.toString());
+        return xml.toString();
     }
 
     // ─── Sitemap ──────────────────────────────────────────────────────────────
@@ -98,9 +121,10 @@ public class ProductoFeedController {
     @GetMapping(value = "/sitemap.xml", produces = MediaType.APPLICATION_XML_VALUE)
     public ResponseEntity<String> sitemap() {
         try {
+            String xml = sitemapCache.get(appUrl, k -> buildSitemapXml());
             return ResponseEntity.ok()
                     .contentType(MediaType.parseMediaType("application/xml;charset=UTF-8"))
-                    .body(buildSitemapXml());
+                    .body(xml);
         } catch (Exception e) {
             log.error("Error generando sitemap.xml", e);
             String hoy = LocalDate.now(Constants.ZONA_CR).toString();
@@ -108,10 +132,8 @@ public class ProductoFeedController {
             fallback.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
             fallback.append("<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
             sitemapUrl(fallback, appUrl + "/", "1.0", "daily", hoy);
-            sitemapUrl(fallback, appUrl + "/productos", "0.9", "daily", hoy);
-            sitemapUrl(fallback, appUrl + "/emprende", "0.8", "weekly", hoy);
-            sitemapUrl(fallback, appUrl + "/para-pymes", "0.7", "weekly", hoy);
-            sitemapUrl(fallback, appUrl + "/negocio-plus-plan", "0.7", "weekly", hoy);
+            sitemapUrl(fallback, appUrl + "/categorias", "0.9", "daily", hoy);
+            sitemapUrl(fallback, appUrl + "/para-negocios", "0.8", "weekly", hoy);
             fallback.append("</urlset>");
             return ResponseEntity.status(HttpStatus.OK)
                     .contentType(MediaType.parseMediaType("application/xml;charset=UTF-8"))
@@ -131,22 +153,19 @@ public class ProductoFeedController {
         xml.append("        xmlns:image=\"http://www.google.com/schemas/sitemap-image/1.1\">\n");
 
         sitemapUrl(xml, appUrl + "/", "1.0", "daily", hoy);
-        sitemapUrl(xml, appUrl + "/productos", "0.9", "daily", hoy);
-        sitemapUrl(xml, appUrl + "/emprende", "0.8", "weekly", hoy);
-        sitemapUrl(xml, appUrl + "/emprendimientos", "0.6", "weekly", hoy);
+        sitemapUrl(xml, appUrl + "/categorias", "0.9", "daily", hoy);
+        sitemapUrl(xml, appUrl + "/para-negocios", "0.8", "weekly", hoy);
         sitemapUrl(xml, appUrl + "/nosotros", "0.5", "monthly", hoy);
         sitemapUrl(xml, appUrl + "/contacto", "0.5", "monthly", hoy);
         for (String legal : PAGINAS_LEGALES) sitemapUrl(xml, appUrl + legal, "0.3", "yearly", hoy);
         sitemapUrl(xml, appUrl + "/servicios", "0.5", "monthly", hoy);
         sitemapUrl(xml, appUrl + "/servicios/buscar-producto", "0.6", "weekly", hoy);
         sitemapUrl(xml, appUrl + "/servicios/digitalizar-inventario", "0.6", "weekly", hoy);
-        sitemapUrl(xml, appUrl + "/para-pymes", "0.7", "weekly", hoy);
-        sitemapUrl(xml, appUrl + "/negocio-plus-plan", "0.7", "weekly", hoy);
         // Blog vacío fuera del sitemap: sale con noindex hasta tener artículos (QA 2026-11-30, M2).
         if (!articulos.isEmpty()) sitemapUrl(xml, appUrl + "/blog", "0.6", "weekly", hoy);
         agregarRutasSeo(xml, hoy);
 
-        // Sin ?cat= — el canonical del catálogo es /productos (evita URLs facetadas duplicadas)
+        // /productos no va: sin búsqueda redirige a /categorias, y sus resultados llevan noindex.
 
         for (Producto p : productos) {
             String lastmod = lastmodProducto(p, hoy);

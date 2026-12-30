@@ -1,17 +1,16 @@
 User-agent: *
 Allow: /
+Allow: /categorias
+Allow: /categoria/
 Allow: /productos
 Allow: /productos/
 Allow: /nosotros
 Allow: /contacto
 Allow: /servicios
 Allow: /blog
-Allow: /emprendimientos
 Allow: /comprar
 Allow: /tiendas
-Allow: /emprende
-Allow: /para-pymes
-Allow: /negocio-plus-plan
+Allow: /para-negocios
 Allow: /llms.txt
 
 Disallow: /tienda/*/carrito

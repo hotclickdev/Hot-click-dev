@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
-type Accion = { texto: string; to?: string; onClick?: () => void }
+/** `href`: enlace con carga completa, para páginas que no sirve la SPA (por ejemplo /para-negocios). */
+type Accion = { texto: string; to?: string; href?: string; onClick?: () => void }
 
 /** Color del círculo del ícono: gris (404, pedidos), azul (solicitudes) o rojo claro (favoritos). */
 type Tono = 'neutro' | 'azul' | 'rojo'
@@ -36,6 +37,7 @@ function BotonAccion({ accion, primaria }: { accion: Accion; primaria: boolean }
   const clase = primaria
     ? `${BOTON} bg-hc-primary-boton text-hc-n-0 hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press`
     : `${BOTON} border border-hc-n-200 bg-hc-n-0 text-hc-n-900 hover:bg-hc-n-50`
+  if (accion.href) return <a href={accion.href} className={clase}>{accion.texto}</a>
   if (accion.to) return <Link to={accion.to} className={clase}>{accion.texto}</Link>
   return <button type="button" onClick={accion.onClick} className={clase}>{accion.texto}</button>
 }

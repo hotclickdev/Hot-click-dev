@@ -32,6 +32,7 @@ function applySseEvent(
   parsed: ChatSsePayload,
   assembled: string,
   productos: AiChatProducto[],
+  failedQuery: string,
   setMensajes: Dispatch<SetStateAction<AiChatMensaje[]>>,
 ): StreamState {
   if (eventName === 'products') {
@@ -56,7 +57,7 @@ function applySseEvent(
     const backendOpts = parsed.opts ?? []
     setMensajes(prev => {
       const last = prev[prev.length - 1]
-      if (!last) return prev
+      if (!last?.typing) return prev
       return [...prev.slice(0, -1), {
         rol: 'assistant', texto: assembled, productos, categorias: [],
         opts: backendOpts,
@@ -66,16 +67,24 @@ function applySseEvent(
   }
   if (eventName === 'error' && parsed.limite) {
     // Cupo diario agotado: aviso amable con botones, no es una falla para reintentar.
-    setMensajes(prev => [...prev.slice(0, -1), {
-      rol: 'assistant', texto: parsed.error || 'Llegaste al límite de consultas de hoy.',
-      productos: [], categorias: [], acciones: parsed.acciones ?? [],
-    }])
+    setMensajes(prev => {
+      const last = prev[prev.length - 1]
+      if (!last?.typing) return prev
+      return [...prev.slice(0, -1), {
+        rol: 'assistant', texto: parsed.error || 'Llegaste al límite de consultas de hoy.',
+        productos: [], categorias: [], acciones: parsed.acciones ?? [],
+      }]
+    })
     return { assembled, productos }
   }
   if (eventName === 'error') {
-    setMensajes(prev => [...prev.slice(0, -1), {
-      rol: 'assistant', failed: true, texto: parsed.error || 'Error al buscar productos',
-    }])
+    setMensajes(prev => {
+      const last = prev[prev.length - 1]
+      if (!last?.typing) return prev
+      return [...prev.slice(0, -1), {
+        rol: 'assistant', failed: true, failedQuery, texto: parsed.error || 'Error al buscar productos',
+      }]
+    })
   }
   return { assembled, productos }
 }
@@ -86,6 +95,18 @@ function applySseEvent(
 export async function streamChat({ empresaSlug, msg, history, context, focusIds = [], productoId = null, setMensajes }: StreamChatArgs) {
   let assembled = ''
   let productos: AiChatProducto[] = []
+  const textoSinConexion = 'No pude conectar. Verificá tu conexión.'
+  // Cierra el último mensaje tras un corte: conserva lo recibido o marca la falla.
+  const finalizarCorte = (textoError: string) => {
+    setMensajes(prev => {
+      const last = prev[prev.length - 1]
+      if (!last?.typing) return prev
+      if (assembled || productos.length) {
+        return [...prev.slice(0, -1), { rol: 'assistant', texto: assembled, productos, categorias: [] }]
+      }
+      return [...prev.slice(0, -1), { rol: 'assistant', failed: true, failedQuery: msg, texto: textoError }]
+    })
+  }
   try {
     const visitorId = getOrCreateVisitorId()
     const response = await fetch(`/api/public/chat?slug=${encodeURIComponent(empresaSlug)}`, {
@@ -102,11 +123,31 @@ export async function streamChat({ empresaSlug, msg, history, context, focusIds 
       }),
     })
     if (!response.ok) throw new Error(response.status === 429 ? '429' : 'err')
+    if (!response.body) throw new Error('err')
 
-    const reader = response.body!.getReader()
+    const reader = response.body.getReader()
     const decoder = new TextDecoder()
     let buffer = ''
     let eventName = ''
+    const procesarLinea = (line: string) => {
+      if (!line.trim()) {
+        eventName = ''
+        return
+      }
+      if (line.startsWith('event:')) {
+        eventName = line.slice(6).trim()
+        return
+      }
+      if (!line.startsWith('data:')) return
+      const data = line.slice(5).trim()
+      if (!data) return
+      try {
+        const parsed = JSON.parse(data) as ChatSsePayload
+        const next = applySseEvent(eventName, parsed, assembled, productos, msg, setMensajes)
+        assembled = next.assembled
+        productos = next.productos
+      } catch (err: unknown) { console.error(err) }
+    }
 
     while (true) {
       const { done, value } = await reader.read()
@@ -116,27 +157,20 @@ export async function streamChat({ empresaSlug, msg, history, context, focusIds 
       buffer = lines.pop() ?? ''
 
       for (const line of lines) {
-        if (line.startsWith('event:')) {
-          eventName = line.slice(6).trim()
-        } else if (line.startsWith('data:')) {
-          const data = line.slice(5).trim()
-          if (!data) continue
-          try {
-            const parsed = JSON.parse(data) as ChatSsePayload
-            const next = applySseEvent(eventName, parsed, assembled, productos, setMensajes)
-            assembled = next.assembled
-            productos = next.productos
-          } catch (err: unknown) { console.error(err) }
-        }
+        procesarLinea(line)
       }
     }
+    buffer += decoder.decode()
+    if (buffer) {
+      for (const line of buffer.split('\n')) {
+        procesarLinea(line)
+      }
+    }
+    finalizarCorte(textoSinConexion)
   } catch (err: unknown) {
     console.error(err)
-    const errorText = err instanceof Error && err.message === '429'
+    finalizarCorte(err instanceof Error && err.message === '429'
       ? 'Muchas consultas seguidas. Esperá un momento.'
-      : 'No pude conectar. Verificá tu conexión.'
-    setMensajes(prev => [...prev.slice(0, -1), {
-      rol: 'assistant', failed: true, failedQuery: msg, texto: errorText,
-    }])
+      : textoSinConexion)
   }
 }

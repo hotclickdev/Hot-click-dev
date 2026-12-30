@@ -5,6 +5,7 @@ import {
   erroresDireccion,
   numeroCompraVisible,
   textoDireccion,
+  validarNombreCompleto,
 } from './validacionCompra'
 
 const t = (clave: string) => clave
@@ -21,6 +22,19 @@ describe('erroresDatos', () => {
 
   it('no devuelve errores con datos válidos', () => {
     expect(erroresDatos({ correo: 'ana@correo.cr', telefono: '0000 0004', nombre: 'Ana Mora' }, t)).toEqual({})
+  })
+})
+
+describe('validarNombreCompleto (QA F1-007)', () => {
+  it('rechaza una sola letra o signos sueltos con el aviso de nombre completo', () => {
+    expect(validarNombreCompleto('A', t, 'req')).toBe('checkout.f.nombreCorto')
+    expect(validarNombreCompleto(' J. ', t, 'req')).toBe('checkout.f.nombreCorto')
+    expect(validarNombreCompleto('   ', t, 'req')).toBe('req')
+  })
+
+  it('acepta nombres cortos reales, con tildes', () => {
+    expect(validarNombreCompleto('Ana', t, 'req')).toBe('')
+    expect(validarNombreCompleto('Íñigo Ruiz', t, 'req')).toBe('')
   })
 })
 

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { Id } from '@/types/api'
 import { mensajeErrorPlan } from './useCambiarPlan'
 import { MOTIVO_MAX, motivoSolicitudValido, solicitudCambioPlanService } from './solicitudCambioPlan'
@@ -12,6 +13,7 @@ type Props = {
 
 /** Bajar de plan sobre una suscripción cobrada: la pyme manda la solicitud y la revisamos (no cambia nada solo). */
 export default function SolicitudCambioPlanForm({ planId, planNombre, planActual, onCerrar }: Props) {
+  const { t } = useTranslation()
   const [motivo, setMotivo] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [enviada, setEnviada] = useState(false)
@@ -34,9 +36,9 @@ export default function SolicitudCambioPlanForm({ planId, planNombre, planActual
   if (enviada) {
     return (
       <div role="status" className="space-y-3 rounded-xl border border-hc-border p-4">
-        <p className="text-sm font-semibold">Recibimos tu solicitud</p>
-        <p className="text-sm text-hc-muted">La revisamos y te avisamos. Mientras tanto tu plan sigue igual y no se te cobró nada.</p>
-        <button type="button" onClick={onCerrar} className="min-h-11 w-full rounded-[14px] border border-hc-border py-3 text-sm">Listo</button>
+        <p className="text-sm font-semibold">{t('admin.cambioPlan.recibidaTitulo')}</p>
+        <p className="text-sm text-hc-muted">{t('admin.cambioPlan.recibidaTexto')}</p>
+        <button type="button" onClick={onCerrar} className="min-h-11 w-full rounded-[14px] border border-hc-border py-3 text-sm">{t('admin.cambioPlan.listo')}</button>
       </div>
     )
   }

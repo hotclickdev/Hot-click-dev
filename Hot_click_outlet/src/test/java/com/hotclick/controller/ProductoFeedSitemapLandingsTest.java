@@ -30,18 +30,16 @@ class ProductoFeedSitemapLandingsTest {
     }
 
     @Test
-    void sitemap_incluyeLandingsDeVendedorSinParaNegocios() {
+    void sitemap_incluyeLaLandingDeNegocios() {
         SeoPublicoService seo = mock(SeoPublicoService.class);
         when(seo.rutasSitemap()).thenReturn(List.of("/tienda/cafe-del-valle"));
 
         String xml = controller(seo).sitemap().getBody();
 
         assertThat(xml)
-            .contains("<loc>https://hotclick.lat/emprende</loc>")
-            .contains("<loc>https://hotclick.lat/para-pymes</loc>")
-            .contains("<loc>https://hotclick.lat/negocio-plus-plan</loc>")
+            .contains("<loc>https://hotclick.lat/para-negocios</loc>")
             .contains("/tienda/cafe-del-valle")
-            .doesNotContain("/para-negocios");
+            .doesNotContain("/emprende").doesNotContain("/para-pymes").doesNotContain("/negocio-plus-plan");
     }
 
     @Test
@@ -54,6 +52,6 @@ class ProductoFeedSitemapLandingsTest {
 
         String xml = c.sitemap().getBody();
 
-        assertThat(xml).contains("/emprende", "/para-pymes", "/negocio-plus-plan").doesNotContain("/para-negocios");
+        assertThat(xml).contains("/para-negocios").doesNotContain("/emprende").doesNotContain("/para-pymes").doesNotContain("/negocio-plus-plan");
     }
 }

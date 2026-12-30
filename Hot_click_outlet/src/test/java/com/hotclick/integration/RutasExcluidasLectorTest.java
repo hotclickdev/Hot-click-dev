@@ -21,13 +21,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 class RutasExcluidasLectorTest extends BaseIntegrationTest {
 
     private static final List<String> PREFIJOS = List.of(
-        "/api/payments/", "/api/sinpe/", "/api/public/", "/api/tienda/", "/api/webhooks/", "/api/auth/", "/api/pos/qr/pago/");
+        "/api/payments/", "/api/sinpe/", "/api/public/", "/api/tienda/", "/api/webhooks/", "/api/auth/", "/api/pos/qr/pago/",
+        "/api/repartidor/");
     private static final Set<RequestMethod> LECTURAS = EnumSet.of(RequestMethod.GET, RequestMethod.HEAD, RequestMethod.OPTIONS);
 
     static final Set<String> PERMITIDAS = Set.of(
         // Revisadas 2026-10-25: auth/cuenta propia, comprador, público, webhooks; /api/sinpe/admin/** exige ADMIN.
         "DELETE /api/public/shopping-assistant/session/{sesionId}",
         "POST /api/auth/2fa/activate",
+        // Elevar a admin desde la sesion de comprador (2026-12-18): cuenta propia; exigen sesionComprador de ADMIN/staff.
+        "POST /api/auth/elevar/codigo-correo",
+        "POST /api/auth/elevar/iniciar",
+        "POST /api/auth/elevar/totp/activar",
+        "POST /api/auth/elevar/totp/setup",
+        "POST /api/auth/elevar/verificar",
         // Público: el token de invitación ES la credencial; no es una escritura de vendedor.
         "POST /api/auth/equipo-invitacion/aceptar-cuenta-nueva",
         "POST /api/auth/equipo-invitacion/consultar",
@@ -40,6 +47,8 @@ class RutasExcluidasLectorTest extends BaseIntegrationTest {
         "POST /api/auth/2fa/setup",
         "POST /api/auth/2fa/verify",
         "POST /api/auth/cambiar-negocio",
+        // H-41/#814: cuenta propia (como logout); revoca solo las sesiones del usuario del token. Un LECTOR puede cerrar las suyas.
+        "POST /api/auth/cerrar-todas-sesiones",
         "POST /api/auth/change-password",
         "POST /api/auth/clerk-sync",
         "POST /api/auth/forgot-password",
@@ -69,8 +78,11 @@ class RutasExcluidasLectorTest extends BaseIntegrationTest {
         "POST /api/public/chat",
         "POST /api/public/embudo",
         "POST /api/public/encargos",
+        // Comprador (con o sin cuenta) deja un encargo desde la foto: no toca datos de ningún negocio; anti-bot y tope diario.
+        "POST /api/public/encargos-foto",
         "POST /api/public/encargos/imagenes",
         "POST /api/public/encargos/{token}/checkout",
+        "POST /api/public/pedidos/seguimiento/{token}/confirmar-recibido",
         "POST /api/public/shopping-assistant/chat",
         "POST /api/public/shopping-assistant/feedback",
         "POST /api/public/shopping-assistant/search-by-image",
@@ -88,6 +100,16 @@ class RutasExcluidasLectorTest extends BaseIntegrationTest {
         "POST /api/webhooks/sentry",
         "POST /api/webhooks/telegram",
         "POST /api/pos/qr/pago/{token}/sinpe-onvo",
+        // Cliente del QR (sin sesión): crea el checkout ONVO por el total del servidor; el token es la credencial.
+        "POST /api/pos/qr/pago/{token}/tarjeta-onvo",
+        // Cliente del QR (sin sesión): pide el recibo de un cobro ya pagado; no cambia pedidos ni dinero.
+        "POST /api/pos/qr/pago/{token}/recibo",
+        // Repartidor por enlace (sin sesión): el token es la credencial y solo toca las paradas de su ruta.
+        "POST /api/repartidor/{token}/pedidos/{pedidoId}/entregado",
+        "POST /api/repartidor/{token}/pedidos/{pedidoId}/no-entregado",
+        // M-QR: mismo token de ruta; crea o cancela el enlace de ONVO de la parada (sin datos personales).
+        "POST /api/repartidor/{token}/pedidos/{pedidoId}/cobro-qr",
+        "POST /api/repartidor/{token}/pedidos/{pedidoId}/cobro-qr/cancelar",
         "POST /api/webhooks/uptime"
     );
 

@@ -1,73 +1,15 @@
-import {
-  BuildingOffice2Icon,
-  BuildingStorefrontIcon,
-  ChartBarIcon,
-  ClipboardDocumentListIcon,
-  Cog6ToothIcon,
-  ComputerDesktopIcon,
-  CubeIcon,
-  TruckIcon,
-  UserGroupIcon,
-} from '@heroicons/react/24/outline'
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import BrandLogo from '@/components/ui/BrandLogo'
 import ThemeToggle from '@/components/ui/ThemeToggle'
 import useAuthStore from '@/store/authStore'
 import { useEncargosPendientesCount } from '@/features/encargos/useEncargos'
 import NegocioPertenenciaChip from './NegocioPertenenciaChip'
-import PrototipoSidebarNav, { type GrupoNav, type ItemNav } from './PrototipoSidebarNav'
+import PrototipoSidebarNav from './PrototipoSidebarNav'
+import { gruposSeller } from './sellerGrupos'
 import { useSellerPlan, useSellerRuta } from './SellerPlanContext'
-import type { PlanConfig } from './plan'
 import { useCerrarSesion } from '@/hooks/useCerrarSesion'
-
-function itemPlanExtra(ruta: (segmento?: string) => string, plan: PlanConfig): ItemNav {
-  const esPlus = plan.id === 'negocioPlus'
-  return {
-    to: ruta(plan.extraOpcion.to),
-    etiqueta: esPlus ? 'Sucursales' : 'Equipo',
-    Icono: esPlus ? BuildingOffice2Icon : UserGroupIcon,
-  }
-}
-
-function gruposSeller(
-  ruta: (segmento?: string) => string,
-  plan: PlanConfig,
-  pendientesEncargos: number,
-): GrupoNav[] {
-  const extra = plan.id === 'emprendedor' ? [] : [itemPlanExtra(ruta, plan)]
-  return [
-    {
-      titulo: 'Operar',
-      items: [
-        { to: ruta('pos'), etiqueta: 'Caja (POS)', Icono: ComputerDesktopIcon, end: true },
-        { to: ruta('pedidos'), etiqueta: 'Pedidos', Icono: ClipboardDocumentListIcon },
-        { to: ruta('tienda'), etiqueta: 'Tienda', Icono: BuildingStorefrontIcon },
-        { to: ruta('recoleccion'), etiqueta: 'Recolección', Icono: TruckIcon },
-        {
-          to: ruta('encargos'),
-          etiqueta: 'Encargos',
-          Icono: ClipboardDocumentListIcon,
-          badge: pendientesEncargos,
-        },
-        ...extra,
-      ],
-    },
-    {
-      titulo: 'Inventario',
-      items: [
-        { to: ruta('bodegas'), etiqueta: 'Mis Bodegas', Icono: BuildingStorefrontIcon },
-        { to: ruta('productos'), etiqueta: 'Mis Productos', Icono: CubeIcon },
-      ],
-    },
-    {
-      titulo: 'Negocio',
-      items: [
-        { to: ruta('reportes'), etiqueta: 'Reportes', Icono: ChartBarIcon },
-        { to: ruta('opciones'), etiqueta: 'Opciones', Icono: Cog6ToothIcon },
-      ],
-    },
-  ]
-}
+import { puedeSegmento } from '@/utils/capacidades'
 
 /**
  * Sidebar desktop PYME / Negocio Plus. Misma descubribilidad base que Emp
@@ -77,11 +19,15 @@ export default function SellerSidebar() {
   const plan = useSellerPlan()
   const ruta = useSellerRuta()
   const userName = useAuthStore((s) => s.userName) ?? plan.usuario
+  const { t } = useTranslation()
   const cerrarSesionCompleta = useCerrarSesion()
   const { data: pendientesEncargos = 0 } = useEncargosPendientesCount()
+  const etiquetaContenido = t('contenido.menu')
+  const etiquetaInicio = t('nav.inicio')
+  const capacidades = useAuthStore((s) => s.capacidades)
   const grupos = useMemo(
-    () => gruposSeller(ruta, plan, pendientesEncargos),
-    [ruta, plan, pendientesEncargos],
+    () => gruposSeller(ruta, plan, pendientesEncargos, etiquetaContenido, (seg) => puedeSegmento(capacidades, seg), etiquetaInicio),
+    [ruta, plan, pendientesEncargos, etiquetaContenido, capacidades, etiquetaInicio],
   )
 
   function cerrarSesion() {
@@ -97,7 +43,7 @@ export default function SellerSidebar() {
         <BrandLogo size={22} wordmarkSize={17} />
         <ThemeToggle className="min-h-11 min-w-11 flex items-center justify-center" />
       </div>
-      <span className="mb-5 ml-2 inline-flex w-fit rounded-[5px] bg-[var(--hc-danger-bg)] px-2.5 py-1 text-[10px] font-bold text-hc-primary">
+      <span className="mb-5 ml-2 inline-flex w-fit rounded-[5px] bg-[var(--hc-danger-bg)] px-2.5 py-1 text-[10px] font-bold text-hc-primary-text">
         {plan.badge}
       </span>
       <NegocioPertenenciaChip variante="card" className="mb-4" />
@@ -115,7 +61,7 @@ export default function SellerSidebar() {
             type="button"
             onClick={cerrarSesion}
             className="shrink-0 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-hc-danger hover:bg-[var(--hc-danger-bg)]"
-            aria-label="Cerrar sesión"
+            aria-label={t('nav.cerrarSesion')}
           >
             Salir
           </button>

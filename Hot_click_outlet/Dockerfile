@@ -17,11 +17,12 @@ COPY src ./src
 RUN mvn clean package -DskipTests -q
 
 FROM eclipse-temurin:21-jre-alpine
+# ffmpeg (incluye ffprobe): valida y revisa los videos que suben las tiendas (espacio de contenido).
 # Chromium empaquetado para Alpine (musl) — usado por CatalogoImportService como
 # fallback headless cuando el scraping simple (Jsoup) no alcanza (sitios JS/SPA).
 # Chromium y chromium-chromedriver vienen versionados juntos por Alpine, evita
 # el problema de incompatibilidad que tendría el binario que descarga Selenium/Playwright.
-RUN apk add --no-cache chromium chromium-chromedriver
+RUN apk add --no-cache chromium chromium-chromedriver ffmpeg
 ENV CHROME_BIN=/usr/bin/chromium-browser \
     CHROMEDRIVER_PATH=/usr/bin/chromedriver
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
@@ -30,4 +31,8 @@ COPY --from=builder /build/target/*.jar app.jar
 RUN chown appuser:appgroup app.jar
 USER appuser
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# Flags JVM: heap por porcentaje del límite del contenedor (60 % = 1,2 GB con mem_limit 2g; deja el resto para
+# metaspace, hilos y Chromium/ffmpeg, que corren en el mismo contenedor). SerialGC: con 2 vCPU y heap vivo ~150 MB
+# usa ~140 MB menos que G1 y no pierde latencia. Reversible por entorno: JAVA_OPTS (ver docker-compose.lightsail.yml).
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=60 -XX:InitialRAMPercentage=20 -XX:MaxMetaspaceSize=384m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError"
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar \"$@\"", "--"]

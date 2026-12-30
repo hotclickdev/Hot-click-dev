@@ -7,17 +7,18 @@ import TiendaPlaceholder from './TiendaPlaceholder'
 /**
  * Piezas visuales de la tienda pública, derivadas de Figma (`28:839`, `28:989`, `28:1083`, `29:1932`) y del
  * manual de marca (docs/figma-migration/MANUAL_MARCA_FIGMA): tarjetas claras de 14, botones de 12, Sora en
- * títulos y precios. El rojo es `--t-primary` (por defecto #E73B33): el color de marca del negocio no cambia.
+ * títulos y precios. El rojo es `--t-primary`: el color de marca del negocio no cambia y su texto se calcula
+ * (`tiendaTheme`); el Rojo Hot por defecto se pinta como `--hc-primary-boton`, igual que los demás botones.
  */
-export const CLASE_TARJETA = 'rounded-[14px] border border-hc-n-200 bg-hc-n-0'
+export const CLASE_TARJETA = 'hc-reveal rounded-[14px] border border-hc-n-200 bg-hc-n-0'
 
 export const CLASE_RADIO_TIENDA = 'size-5 shrink-0 appearance-none rounded-full border-[1.5px] border-hc-n-400 bg-hc-n-0 checked:border-[6px] checked:border-hc-blue-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hc-blue-600'
 
 const BOTON = 'flex w-full items-center justify-center gap-2 rounded-[12px] px-4 py-[14px] text-[15px] font-semibold leading-[18px] disabled:cursor-not-allowed disabled:opacity-50'
 const VARIANTE = {
-  primario: 'bg-[var(--t-primary)] text-hc-n-0 hover:opacity-90',
+  primario: 'bg-[var(--t-primary)] text-[var(--t-primary-texto)] hover:opacity-90',
   secundario: 'border border-hc-n-200 bg-hc-n-0 text-hc-n-900 hover:bg-hc-n-50',
-  exito: 'bg-hc-success text-hc-n-0',
+  exito: 'bg-[var(--hc-success-solid)] text-hc-n-0',
 } as const
 
 type BotonTiendaProps = {

@@ -1,6 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { detectVideo, segmentoVideo, type SegmentoVideo, type VideoDetectado } from './productoHelpers'
+import { identidadVideo, portadaAMostrar } from './reproductorVideo'
+
+/** Contorno de foco del manual de marca (mismo anillo de `features/contenido/estilos.ts`). */
+const FOCO = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hc-blue-600'
 
 /**
  * Íconos de plataforma de la imagen aprobada (`docs/figma-migration/MANUAL_MARCA_FIGMA/fuente/index.html`,
@@ -52,15 +56,37 @@ function InsigniaRed({ video }: { video: VideoDetectado }) {
  * Redes verticales (Shorts, Instagram, TikTok, reels de Facebook) pasan a 9:16 al reproducir para que el embed
  * sea usable (derivado de la imagen aprobada). "Otra red" sin embed abre el enlace en otra pestaña.
  */
-function Reproductor({ video, titulo, portada }: { video: VideoDetectado; titulo: string; portada?: string | null }) {
+function TarjetaReproductor({ video, titulo, portada }: { video: VideoDetectado; titulo: string; portada?: string | null }) {
   const { t } = useTranslation()
   const [activo, setActivo] = useState(false)
+  // Portadas fallidas: la miniatura, luego la foto del producto y, si ambas fallan, fondo gris con el botón.
+  const [fallos, setFallos] = useState(0)
+  // Si cambia la foto del producto (mismo video) las fallas previas no deben taparla: arranca de nuevo.
+  const [portadaAnterior, setPortadaAnterior] = useState(portada)
+  if (portada !== portadaAnterior) {
+    setPortadaAnterior(portada)
+    setFallos(0)
+  }
   // La miniatura de YouTube es 4:3 con franjas negras: centrada, el recorte 16:9 las elimina.
-  const imagen = video.miniatura ?? portada ?? null
+  const { imagen, esMiniatura } = portadaAMostrar(video, portada, fallos)
+  const contenedorRef = useRef<HTMLDivElement>(null)
+  // Al tocar play el botón se desmonta y el foco se perdería: pasa al reproductor. Al cambiar de historia no se mueve.
+  useEffect(() => {
+    if (activo) contenedorRef.current?.focus()
+  }, [activo])
   const caja = 'relative w-full overflow-hidden rounded-[14px] bg-hc-n-100'
   const fondo = (
     <>
-      {imagen && <img src={imagen} alt="" loading="lazy" decoding="async" className={`absolute inset-0 size-full object-cover ${video.miniatura ? 'object-center' : '[object-position:50%_58%]'}`} />}
+      {imagen && (
+        <img
+          src={imagen}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onError={() => setFallos((f) => f + 1)}
+          className={`absolute inset-0 size-full object-cover ${esMiniatura ? 'object-center' : '[object-position:50%_58%]'}`}
+        />
+      )}
       <span aria-hidden="true" className="absolute inset-0 bg-[rgba(20,23,28,0.22)]" />
       <CirculoPlay />
       <InsigniaRed video={video} />
@@ -69,14 +95,14 @@ function Reproductor({ video, titulo, portada }: { video: VideoDetectado; titulo
 
   if (!video.embedUrl) {
     return (
-      <a href={video.url} target="_blank" rel="noopener noreferrer nofollow" aria-label={t('product.verEn', { red: video.etiqueta })} className={`${caja} block aspect-video`}>
+      <a href={video.url} target="_blank" rel="noopener noreferrer nofollow" aria-label={t('product.verEn', { red: video.etiqueta })} className={`${caja} block aspect-video ${FOCO}`}>
         {fondo}
       </a>
     )
   }
   if (activo) {
     return (
-      <div className={`${caja} ${video.vertical ? 'mx-auto aspect-[9/16] max-w-[340px]' : 'aspect-video'}`}>
+      <div ref={contenedorRef} tabIndex={-1} className={`${caja} ${video.vertical ? 'mx-auto aspect-[9/16] max-w-[340px]' : 'aspect-video'}`}>
         <iframe
           src={video.embedUrl}
           title={t('product.videoDe', { titulo })}
@@ -89,10 +115,18 @@ function Reproductor({ video, titulo, portada }: { video: VideoDetectado; titulo
     )
   }
   return (
-    <button type="button" onClick={() => setActivo(true)} aria-label={t('product.reproducirVideo', { titulo })} className={`${caja} block aspect-video`}>
+    <button type="button" onClick={() => setActivo(true)} aria-label={t('product.reproducirVideo', { titulo })} className={`${caja} block aspect-video ${FOCO}`}>
       {fondo}
     </button>
   )
+}
+
+export function Reproductor({ video, titulo, portada }: { video: VideoDetectado; titulo: string; portada?: string | null }) {
+  // Las historias de la tienda reutilizan la misma tarjeta para todos los videos: si cambia el video
+  // (identidad `embedUrl` + `url`, ver `reproductorVideo.ts`), la llave remonta la tarjeta y vuelve a la
+  // portada sin que el embed nuevo se vea activo ni por un instante. El mismo video con otro título (o con
+  // otra portada) conserva la reproducción y el foco.
+  return <TarjetaReproductor key={identidadVideo(video)} video={video} titulo={titulo} portada={portada} />
 }
 
 type ProductVideoProps = {
@@ -124,7 +158,8 @@ export default function ProductVideo({ videoUrl, titulo, tienda, portada }: Prod
       </div>
       <Reproductor video={video} titulo={titulo} portada={portada} />
       <div className="flex items-center justify-between gap-3">
-        <a href={video.url} target="_blank" rel="noopener noreferrer nofollow" className="flex min-w-0 items-center gap-1 text-[13px] font-semibold text-hc-blue-600">
+        {/* Área táctil de 44 px: crece arriba y abajo con márgenes negativos, la fila no se mueve. */}
+        <a href={video.url} target="_blank" rel="noopener noreferrer nofollow" className={`-my-[14px] flex min-h-[44px] min-w-0 items-center gap-1 text-[13px] font-semibold text-hc-blue-600 ${FOCO}`}>
           <span className="truncate">{t('product.verEn', { red: video.etiqueta })}</span>
           <IconoExterno />
         </a>

@@ -78,7 +78,8 @@ public class SeoPublicoService {
     public List<String> rutasSitemap() {
         List<String> rutas = new ArrayList<>();
         for (TiendaSeo tienda : tiendas()) rutas.add("/tienda/" + tienda.slug());
-        for (SectorResumen sector : sectores()) rutas.add("/comprar/" + sector.slug());
+        // /comprar/{slug} sigue abierta, pero su canónica es la página de la categoría: solo esa va al sitemap.
+        for (SectorResumen sector : sectores()) rutas.add("/categoria/" + sector.slug());
         for (ProvinciaSeo provincia : provincias()) rutas.add("/tiendas/" + provincia.slug());
         return rutas;
     }

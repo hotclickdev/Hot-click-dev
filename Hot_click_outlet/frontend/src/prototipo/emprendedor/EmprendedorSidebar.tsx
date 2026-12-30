@@ -1,17 +1,20 @@
 import {
   BellIcon,
-  BuildingOffice2Icon,
   BuildingStorefrontIcon,
   ClipboardDocumentListIcon,
+  Cog6ToothIcon,
   ComputerDesktopIcon,
   CreditCardIcon,
   CubeIcon,
   HomeIcon,
+  PhotoIcon,
   QuestionMarkCircleIcon,
-  SparklesIcon,
   TruckIcon,
+  UserGroupIcon,
 } from '@heroicons/react/24/outline'
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
+import { contenidoActivo } from '@/config/featureFlags'
 import BrandLogo from '@/components/ui/BrandLogo'
 import ThemeToggle from '@/components/ui/ThemeToggle'
 import useAuthStore from '@/store/authStore'
@@ -19,19 +22,27 @@ import PrototipoSidebarNav, { type GrupoNav, type ItemNav } from '@/prototipo/co
 import NegocioPertenenciaChip from '@/prototipo/compartido/NegocioPertenenciaChip'
 import { useEncargosPendientesCount } from '@/features/encargos/useEncargos'
 import { RUTA_EMPRENDEDOR } from './constants'
+import { usePuedeRutaEmprendedor } from './capacidadEmprendedor'
 import { useCerrarSesion } from '@/hooks/useCerrarSesion'
 
-function gruposNav(pendientesEncargos: number): readonly GrupoNav[] {
+function gruposNav(
+  pendientesEncargos: number,
+  etiquetaContenido: string,
+  etiquetaEquipo: string,
+  etiquetaInicio = 'Inicio',
+  etiquetaOpciones = 'Opciones',
+): readonly GrupoNav[] {
   return [
   {
     titulo: 'Operar',
     items: [
-      { to: RUTA_EMPRENDEDOR, etiqueta: 'Inicio', Icono: HomeIcon, end: true },
+      { to: RUTA_EMPRENDEDOR, etiqueta: etiquetaInicio, Icono: HomeIcon, end: true },
         { to: `${RUTA_EMPRENDEDOR}/pos`, etiqueta: 'Caja (POS)', Icono: ComputerDesktopIcon, end: true },
       { to: `${RUTA_EMPRENDEDOR}/pedidos`, etiqueta: 'Pedidos', Icono: ClipboardDocumentListIcon },
+      { to: `${RUTA_EMPRENDEDOR}/apariencia`, etiqueta: 'Tienda', Icono: BuildingStorefrontIcon, activoEn: [`${RUTA_EMPRENDEDOR}/tienda`] },
       {
         to: `${RUTA_EMPRENDEDOR}/recoleccion`,
-        etiqueta: 'Recolección',
+        etiqueta: 'HotClick lo lleva',
         Icono: TruckIcon,
       },
       {
@@ -47,14 +58,16 @@ function gruposNav(pendientesEncargos: number): readonly GrupoNav[] {
     items: [
       { to: `${RUTA_EMPRENDEDOR}/opciones/bodegas`, etiqueta: 'Mis Bodegas', Icono: BuildingStorefrontIcon },
       { to: `${RUTA_EMPRENDEDOR}/productos`, etiqueta: 'Mis Productos', Icono: CubeIcon },
+      ...(contenidoActivo() ? [{ to: `${RUTA_EMPRENDEDOR}/contenido`, etiqueta: etiquetaContenido, Icono: PhotoIcon }] : []),
     ],
   },
   {
     titulo: 'Negocio',
     items: [
-      { to: `${RUTA_EMPRENDEDOR}/opciones/negocio`, etiqueta: 'Datos de tu Negocio', Icono: BuildingOffice2Icon, end: true },
-      { to: `${RUTA_EMPRENDEDOR}/opciones/cobro`, etiqueta: 'Métodos de Cobro', Icono: CreditCardIcon, end: true },
-      { to: `${RUTA_EMPRENDEDOR}/opciones/plan`, etiqueta: 'Tu Plan', Icono: SparklesIcon },
+      { to: `${RUTA_EMPRENDEDOR}/dinero-y-plan`, etiqueta: 'Mi dinero y plan', Icono: CreditCardIcon, end: true },
+      { to: `${RUTA_EMPRENDEDOR}/opciones/equipo`, etiqueta: etiquetaEquipo, Icono: UserGroupIcon, end: true },
+      // Entrada a la pantalla Opciones (Etiquetas, guía y cerrar sesión); las filas repetidas del lateral no se vuelven a listar allí en escritorio.
+      { to: `${RUTA_EMPRENDEDOR}/opciones`, etiqueta: etiquetaOpciones, Icono: Cog6ToothIcon, end: true },
     ],
   },
 ]
@@ -70,9 +83,19 @@ const CUENTA: readonly ItemNav[] = [
  */
 export default function EmprendedorSidebar() {
   const userName = useAuthStore((s) => s.userName) ?? 'Emprendedor'
+  const { t } = useTranslation()
   const cerrarSesionCompleta = useCerrarSesion()
   const { data: pendientesEncargos = 0 } = useEncargosPendientesCount()
-  const grupos = useMemo(() => gruposNav(pendientesEncargos), [pendientesEncargos])
+  const etiquetaContenido = t('contenido.menu')
+  const etiquetaEquipo = t('admin.vendedor.opciones.filas.equipo')
+  const todos = useMemo(
+    () => gruposNav(pendientesEncargos, etiquetaContenido, etiquetaEquipo, t('nav.inicio'), t('nav.opciones')),
+    [pendientesEncargos, etiquetaContenido, etiquetaEquipo, t],
+  )
+  const puedeRuta = usePuedeRutaEmprendedor()
+  const grupos = todos
+    .map((g) => ({ ...g, items: g.items.filter((i) => puedeRuta(i.to)) }))
+    .filter((g) => g.items.length > 0)
 
   function cerrarSesion() {
     cerrarSesionCompleta()
@@ -104,7 +127,7 @@ export default function EmprendedorSidebar() {
             type="button"
             onClick={cerrarSesion}
             className="shrink-0 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-hc-danger hover:bg-[var(--hc-danger-bg)]"
-            aria-label="Cerrar sesión"
+            aria-label={t('nav.cerrarSesion')}
           >
             Salir
           </button>

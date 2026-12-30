@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { usePublicarMigas } from '@/components/comprador/header/migasContexto'
 import useTiendaStore from '@/store/tiendaStore'
 import tiendaService from '@/services/tiendaService'
@@ -7,7 +8,13 @@ import { formatPrice } from '@/utils/format'
 import TiendaPlaceholder from './TiendaPlaceholder'
 import TiendaBuyActions from './TiendaBuyActions'
 import { BotonTienda } from './PiezasTienda'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 import PreguntaProducto from '@/pages/producto/PreguntaProducto'
+import AsesorProductoInline from '@/pages/producto/AsesorProductoInline'
+import LoImportante from '@/pages/producto/LoImportante'
+import ProductoTabsV2 from '@/pages/producto/ProductoTabsV2'
+import VistoEnRedes from '@/pages/producto/VistoEnRedes'
+import { fichaV2Activa } from '@/config/featureFlags'
 import OpinionesProducto from '@/pages/producto/OpinionesProducto'
 import ProductVideo from '@/pages/producto/ProductVideo'
 import CarruselProductos from '@/pages/producto/CarruselProductos'
@@ -86,6 +93,7 @@ export default function TiendaProductoPage() {
 
   const imagenes = [producto.imagenUrl, ...(((producto as Producto & { imagenesAdicionales?: string[] }).imagenesAdicionales) ?? [])].filter(Boolean) as string[]
   const stockDisponible = producto.stock ?? 0
+  const v2 = fichaV2Activa()
   const precioUnitario = producto.enOferta && producto.precioOferta ? producto.precioOferta : producto.precio
   // «A cotizar»: la cotización se pide en la ficha del marketplace (flujo de encargo con referencias).
   const cotizarHref = producto.esPersonalizado && producto.modoPrecioPersonalizado === 'COTIZACION' ? `/productos/${producto.id}` : undefined
@@ -94,7 +102,7 @@ export default function TiendaProductoPage() {
     <div className="mx-auto max-w-[1232px] bg-hc-n-0 pb-32 lg:bg-transparent lg:px-4 lg:py-8 lg:pb-12">
       <div className="grid lg:grid-cols-2 lg:gap-10">
         <GaleriaProducto imagenes={imagenes} imgActiva={imgActiva} onElegir={setImgActiva} nombre={producto.nombre} />
-        <div className="flex flex-col gap-[10px] px-4 pb-4 pt-[18px] leading-[normal] lg:gap-4 lg:p-0 lg:pt-2">
+        <div className="hc-reveal flex flex-col gap-[10px] px-4 pb-4 pt-[18px] leading-[normal] lg:gap-4 lg:p-0 lg:pt-2">
           {producto.marcaNombre && (
             <span className="inline-flex w-fit rounded-full bg-hc-n-100 px-2 py-[3px] text-[11px] font-semibold leading-[13px] text-hc-n-600 wrap-anywhere">
               {producto.marcaNombre}
@@ -103,7 +111,7 @@ export default function TiendaProductoPage() {
           <h1 className="font-display text-[22px] font-bold leading-7 tracking-normal text-hc-n-900 wrap-anywhere lg:text-[32px] lg:leading-[38px]">
             {producto.nombre}
           </h1>
-          <PrecioProducto producto={producto} />
+          <PrecioProducto producto={producto} ivaIncluido={v2} />
           <Stock stock={stockDisponible} />
           {producto.descripcion && (
             <p className="text-[14px] leading-[21px] text-hc-n-600 wrap-anywhere lg:text-[15px] lg:leading-[23px]">{producto.descripcion}</p>
@@ -123,7 +131,14 @@ export default function TiendaProductoPage() {
             />
           </div>
           <div className="-mx-4 lg:mx-0">
-            <PreguntaProducto product={producto} />
+            {v2 ? (
+              <>
+                <LoImportante product={producto} />
+                <AsesorProductoInline product={producto} empresaSlug={slug} />
+              </>
+            ) : (
+              <PreguntaProducto product={producto} />
+            )}
           </div>
           {stockDisponible <= 0 && (
             <div className="mt-2">
@@ -133,9 +148,24 @@ export default function TiendaProductoPage() {
         </div>
       </div>
       {/* Igual que la ficha del marketplace: opiniones, video y más productos (mockup ficha-video). */}
-      <div className="mt-2 lg:mt-10">
-        {stockDisponible > 0 && <OpinionesProducto productoId={producto.id} />}
-        <ProductVideo videoUrl={producto.videoUrl} titulo={producto.titulo || producto.nombre || ''} tienda={producto.empresaNombre} portada={producto.imagenUrl} />
+      <div className="hc-reveal mt-2 lg:mt-10">
+        {v2 ? (
+          <>
+            <ProductoTabsV2 product={producto} conOpiniones={stockDisponible > 0} />
+            <VistoEnRedes
+              videoUrl={producto.videoUrl}
+              slug={slug}
+              titulo={producto.titulo || producto.nombre || ''}
+              tienda={producto.empresaNombre}
+              portada={producto.imagenUrl}
+            />
+          </>
+        ) : (
+          <>
+            {stockDisponible > 0 && <OpinionesProducto productoId={producto.id} />}
+            <ProductVideo videoUrl={producto.videoUrl} titulo={producto.titulo || producto.nombre || ''} tienda={producto.empresaNombre} portada={producto.imagenUrl} />
+          </>
+        )}
         <CarruselProductos
           id="mas-de-la-tienda"
           titulo="Más de esta tienda"
@@ -162,7 +192,7 @@ export default function TiendaProductoPage() {
   )
 }
 
-function GaleriaProducto({
+export function GaleriaProducto({
   imagenes, imgActiva, onElegir, nombre,
 }: {
   imagenes: string[]
@@ -172,9 +202,19 @@ function GaleriaProducto({
 }) {
   return (
     <div className="flex flex-col gap-3">
-      <div className="aspect-square w-full overflow-hidden bg-hc-n-100 lg:rounded-[16px] lg:border lg:border-hc-n-200">
+      <div data-volar-img data-tilt className="hc-reveal hc-v-cortina hc-tilt aspect-square w-full overflow-hidden bg-hc-n-100 lg:rounded-[16px] lg:border lg:border-hc-n-200">
         {imagenes[imgActiva]
-          ? <img src={imagenes[imgActiva]} alt={nombre} className="size-full object-cover" />
+          ? (
+            <ImagenLiviana
+              src={imagenes[imgActiva]}
+              anchos={[480, 800, 1200]}
+              sizes="(min-width: 1024px) 580px, 100vw"
+              alt={nombre}
+              className="size-full object-cover"
+              loading="eager"
+              fetchPriority="high"
+            />
+          )
           : (
             <div className="flex size-full items-center justify-center">
               <TiendaPlaceholder className="size-16" />
@@ -194,7 +234,7 @@ function GaleriaProducto({
                 i === imgActiva ? 'border-2 border-hc-blue-600' : 'border border-hc-n-200'
               }`}
             >
-              <img src={img} alt="" className="size-full object-cover" />
+              <ImagenLiviana src={img} anchos={[80, 160]} sizes="76px" alt="" className="size-full object-cover" />
             </button>
           ))}
         </div>
@@ -214,7 +254,8 @@ function Stock({ stock }: { stock: number }) {
   )
 }
 
-function PrecioProducto({ producto }: { producto: Producto }) {
+function PrecioProducto({ producto, ivaIncluido }: { producto: Producto; ivaIncluido: boolean }) {
+  const { t } = useTranslation()
   const oferta = Boolean(producto.enOferta && producto.precioOferta)
   return (
     <div className="flex flex-wrap items-baseline gap-x-[10px] gap-y-1">
@@ -227,6 +268,7 @@ function PrecioProducto({ producto }: { producto: Producto }) {
           {formatPrice(producto.precio)}
         </s>
       )}
+      {ivaIncluido && <span className="text-[12px] text-hc-n-600 lg:text-[13px]">{t('product.ivaIncluido')}</span>}
       {oferta && producto.porcentajeDescuento ? (
         <span className="rounded-full bg-hc-red-50 px-2 py-[3px] text-[11px] font-semibold leading-[13px] text-hc-red-600">
           -{producto.porcentajeDescuento}%

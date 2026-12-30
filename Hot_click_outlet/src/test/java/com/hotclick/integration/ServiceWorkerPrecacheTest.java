@@ -50,9 +50,9 @@ class ServiceWorkerPrecacheTest extends BaseIntegrationTest {
     }
 
     @Test
-    void lan5_fotosDeEmprendeSonPublicas() throws Exception {
-        mockMvc.perform(get("/emprende/tienda.jpg")).andExpect(status().isOk());
-        mockMvc.perform(get("/emprende/recorrido.mp4")).andExpect(status().isOk());
+    @DisplayName("LAN-5: los archivos de public/servicios son públicos")
+    void lan5_archivosDeServiciosSonPublicos() throws Exception {
+        mockMvc.perform(get("/servicios/README.txt")).andExpect(status().isOk());
     }
 
     @Test

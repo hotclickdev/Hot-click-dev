@@ -74,14 +74,37 @@ class EmprendedorEquipoTest extends BaseIntegrationTest {
             .andExpect(jsonPath("$.success").value(true));
     }
 
-    // ── T-EQ-002: ADMIN_CLIENTE puede listar equipo → 200 ────────────────────
-    @Test
-    @DisplayName("T-EQ-002 | BÁSICO — ADMIN_CLIENTE puede listar equipo de su empresa → 200")
-    void adminCliente_listEquipo_200() throws Exception {
-        mockMvc.perform(get("/api/empresa/equipo")
+    // ── T-EQ-002: un Empleado ve de sus compañeros solo nombre y rol ─────────
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"EDITOR", "ADMIN", "LECTOR"})
+    @DisplayName("T-EQ-002 | Un Empleado recibe de cada compañero solo nombre y rol, sin correo ni teléfono")
+    void empleado_listEquipo_soloNombreYRol(String rolEquipo) throws Exception {
+        MiembroEmpresa fila = miembroEmpresaRepository
+            .findByUsuarioIdAndEmpresaId(adminCliente.getId(), empresa.getId()).orElseThrow();
+        fila.setRolEnEmpresa(rolEquipo);
+        miembroEmpresaRepository.saveAndFlush(fila);
+
+        String cuerpo = mockMvc.perform(get("/api/empresa/equipo")
                 .header("Authorization", tokenAdminCliente))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.success").value(true));
+            .andExpect(jsonPath("$.data.length()").value(2))
+            .andReturn().getResponse().getContentAsString();
+
+        java.util.List<java.util.Map<String, Object>> filas = com.jayway.jsonpath.JsonPath.read(cuerpo, "$.data");
+        org.assertj.core.api.Assertions.assertThat(filas).allSatisfy(f -> org.assertj.core.api.Assertions
+            .assertThat(f).containsOnlyKeys("nombre", "apellidoPaterno", "rolEnEmpresa"));
+        org.assertj.core.api.Assertions.assertThat(cuerpo)
+            .doesNotContain(emprendedor.getCorreo(), adminCliente.getCorreo(), emprendedor.getTelefono());
+    }
+
+    @Test
+    @DisplayName("T-EQ-002b | El Dueño sí ve el correo y el teléfono de su equipo")
+    void dueno_listEquipo_conContacto() throws Exception {
+        mockMvc.perform(get("/api/empresa/equipo")
+                .header("Authorization", tokenEmp))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data[?(@.correo == '" + adminCliente.getCorreo() + "')].telefono")
+                .value(adminCliente.getTelefono()));
     }
 
     // ── T-EQ-003: USUARIO_FINAL no puede listar equipo → 403 ─────────────────
@@ -357,13 +380,13 @@ class EmprendedorEquipoTest extends BaseIntegrationTest {
             .andExpect(status().isBadRequest());
     }
 
-    // ── T-EQ-016: Eliminar miembro inexistente → 403 (no distingue de "no es tu equipo") ──
+    // ── T-EQ-016: Eliminar miembro inexistente → 404 (N-058; no distingue de "no es tu equipo") ──
     @Test
-    @DisplayName("T-EQ-016 | BÁSICO — Eliminar miembro inexistente → 403 (no filtra existencia de IDs)")
-    void eliminar_miembroInexistente_403() throws Exception {
+    @DisplayName("T-EQ-016 | BÁSICO — Eliminar miembro inexistente → 404 (no filtra existencia de IDs)")
+    void eliminar_miembroInexistente_404() throws Exception {
         mockMvc.perform(delete("/api/empresa/equipo/999999")
                 .header("Authorization", tokenEmp))
-            .andExpect(status().isForbidden());
+            .andExpect(status().isNotFound());
     }
 
     // ── T-EQ-017: Invitar body vacío → 400 ───────────────────────────────────

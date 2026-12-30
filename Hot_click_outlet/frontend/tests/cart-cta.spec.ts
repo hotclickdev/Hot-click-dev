@@ -34,7 +34,8 @@ test.describe('Carrito por paquetes (Figma 28:989, 30:2268, 51:1820)', () => {
 
     await expect(page.getByRole('heading', { level: 1, name: 'Tu pedido' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Tu pedido llega en 1 paquete' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Agregar cupón' })).toBeVisible()
+    // #678 (b253ba3eb): los cupones se quitaron de toda la web.
+    await expect(page.getByRole('button', { name: 'Agregar cupón' })).toHaveCount(0)
 
     const continuar = page.getByRole('button', { name: 'Continuar compra' })
     await expect(continuar).toBeVisible()
@@ -52,7 +53,7 @@ test.describe('Carrito por paquetes (Figma 28:989, 30:2268, 51:1820)', () => {
 
     await expect(page.getByText('Tu pedido (1)')).toBeVisible()
     await expect(page.getByLabel('Notas para el pedido (opcional)')).toBeVisible()
-    await expect(page.getByLabel('Código de cupón')).toBeVisible()
+    await expect(page.getByLabel('Código de cupón')).toHaveCount(0) // #678: sin cupones
     await expect(page.getByLabel('Código de tarjeta de regalo')).toHaveCount(0)
 
     const whatsapp = page.getByRole('button', { name: 'Pedir por WhatsApp' })
@@ -82,14 +83,14 @@ test.describe('Carrito por paquetes (Figma 28:989, 30:2268, 51:1820)', () => {
     const ver = page.getByRole('link', { name: 'Ver productos' })
     await expect(ver).toBeVisible()
     await ver.click()
-    await expect(page).toHaveURL(/\/productos/)
+    await expect(page).toHaveURL(/\/categorias$/)
   })
 
   test('en el catálogo, Ver pedido abre /carrito', async ({ page }) => {
     await mockApis(page)
     await seedPedido(page)
     await page.setViewportSize({ width: 1280, height: 800 })
-    await page.goto('/productos', { waitUntil: 'domcontentloaded' })
+    await page.goto('/productos?q=mouse', { waitUntil: 'domcontentloaded' })
 
     await page.getByRole('link', { name: /Ver pedido/ }).or(page.getByRole('button', { name: /Ver pedido/ })).first().click()
     await expect(page).toHaveURL(/\/carrito/)

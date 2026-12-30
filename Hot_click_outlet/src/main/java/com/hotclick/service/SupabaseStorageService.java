@@ -284,6 +284,11 @@ public class SupabaseStorageService {
         return clave.isBlank() || clave.contains("..") ? null : clave;
     }
 
+    /** Guarda una miniatura WebP ya validada en el bucket público. */
+    public void subirMiniaturaPublica(byte[] bytes, String claveMiniatura) {
+        uploadHelper.subirPublicoConClave(bytes, claveMiniatura, "image/webp", bucket);
+    }
+
     /** Prefijo de las URLs públicas del bucket (sin barra final), o vacío si no está configurado. */
     public String prefijoUrlPublica() {
         return publicUrl == null ? "" : com.hotclick.service.storage.StorageUrlHelper.sinBarraFinal(publicUrl);
@@ -292,6 +297,74 @@ public class SupabaseStorageService {
     /** Lee un objeto del bucket público (re-moderación y vista del admin). Máx. 10 MB. */
     public byte[] leerPublico(String clave) {
         return uploadHelper.leerPrivado(clave, bucket);
+    }
+
+    /** Borra un objeto del bucket público. Sin reintentos ni fallback: quien llama decide qué hacer si falla. */
+    public void eliminarPublico(String clave) {
+        uploadHelper.eliminarPrivado(clave, bucket);
+    }
+
+    // ── Videos del espacio de contenido ───────────────────────────────────────
+    // Un video que el filtro aprobó vive en el bucket público; uno en duda, en el privado hasta que un admin lo apruebe.
+
+    /**
+     * True si hay un bucket privado distinto del público. Sin él, un video "en revisión" quedaría público: el
+     * contenido no acepta videos de archivo.
+     */
+    public boolean bucketPrivadoSeparado() {
+        try {
+            return !bucketPrivado().equals(bucket);
+        } catch (IllegalStateException e) {
+            return false;
+        }
+    }
+
+    public void subirVideoPublico(java.nio.file.Path archivo, String clave, String contentType) {
+        uploadHelper.subirArchivo(archivo, clave, contentType, bucket, true);
+    }
+
+    public void subirVideoPrivado(java.nio.file.Path archivo, String clave, String contentType) {
+        uploadHelper.subirArchivo(archivo, clave, contentType, bucketPrivado(), false);
+    }
+
+    public boolean existeVideoPublico(String clave) {
+        return uploadHelper.existe(clave, bucket);
+    }
+
+    public boolean existeVideoPrivado(String clave) {
+        return uploadHelper.existe(clave, bucketPrivado());
+    }
+
+    /**
+     * Pasa un video aprobado del bucket privado al público y borra la copia privada. {@code tmp} es una ruta que todavía
+     * no existe (en una carpeta privada) donde se baja el archivo; se borra siempre al terminar.
+     */
+    public void publicarVideoPrivado(String clave, String contentType, java.nio.file.Path tmp) throws IOException {
+        try {
+            uploadHelper.descargarA(clave, bucketPrivado(), tmp);
+            uploadHelper.subirArchivo(tmp, clave, contentType, bucket, true);
+        } finally {
+            java.nio.file.Files.deleteIfExists(tmp);
+        }
+        try {
+            uploadHelper.eliminar(clave, bucketPrivado());
+        } catch (Exception e) {
+            log.warn("[contenido] no se pudo borrar la copia privada del video tras publicar: {}", e.getClass().getSimpleName());
+        }
+    }
+
+    public void eliminarVideo(String clave) {
+        uploadHelper.eliminar(clave, bucket);
+        try {
+            uploadHelper.eliminar(clave, bucketPrivado());
+        } catch (Exception e) {
+            log.debug("[contenido] sin copia privada del video que borrar: {}", e.getClass().getSimpleName());
+        }
+    }
+
+    /** URL pública de una clave del bucket público. */
+    public String urlPublicaDeClave(String clave) {
+        return com.hotclick.service.storage.StorageUrlHelper.urlPublica(publicUrl, clave);
     }
 
     // ── C1: comprobantes SINPE privados ────────────────────────────────────────

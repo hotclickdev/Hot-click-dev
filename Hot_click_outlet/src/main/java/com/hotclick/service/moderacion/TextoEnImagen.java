@@ -58,7 +58,51 @@ public final class TextoEnImagen {
     private static final Set<String> TLDS = Set.of("com", "net", "org", "lat", "cr", "co", "io", "me", "ly", "shop",
         "store", "online", "site", "xyz", "info", "biz", "app", "link", "club", "top");
 
+    // ── Texto encima de la foto del espacio de contenido (política v3) ────────────
+
+    /** Qué tanto texto hay encima de la foto: ninguno, poco o dudoso (revisión), o claramente superpuesto (rechazo). */
+    public enum Superpuesto { NINGUNO, DUDA, RECHAZO }
+
+    /** Más de esto, texto legible: rechazo. */
+    static final int MAX_CARACTERES_SIN_RECHAZO = 12;
+    /** Menos de esto es ruido del OCR (una letra suelta, un guion): no cuenta. */
+    static final int MIN_CARACTERES_DUDA = 3;
+
+    private static final Pattern MONEDA_Y_NUMERO = Pattern.compile(
+        "[₡¢$]\\s?\\d|\\d\\s?[₡¢]|\\b(crc|usd|us\\$)\\s?\\d|\\d[\\d.,\\s]{0,12}(\\smil)?\\s?(colones|colon|crc|usd|dolares)\\b");
+    /** Monto con separador de miles: 12.500, 1,200,000. */
+    private static final Pattern MONTO_CON_FORMATO = Pattern.compile("(?<![\\d.,])\\d{1,3}([.,]\\d{3})+(?!\\d)");
+    private static final Pattern MARCA_DE_AGUA = Pattern.compile(
+        "©|\\(c\\)\\s?\\d{4}|\\b(copyright|watermark|marca de agua|shutterstock|istock|getty ?images|adobe ?stock|"
+            + "dreamstime|alamy|depositphotos|freepik|pexels|unsplash|pinterest|123rf)\\b");
+    private static final Pattern USUARIO_ARROBA = Pattern.compile("(^|\\s)@[a-z0-9_.]{3,30}");
+
     private TextoEnImagen() {}
+
+    /**
+     * Clasifica el texto que el OCR leyó en una foto del espacio de contenido. Función pura; no guarda el texto.
+     * <ul>
+     *   <li>{@link Superpuesto#RECHAZO}: un precio (₡, $ o monto con formato), una marca de agua, un usuario, correo,
+     *       teléfono o enlace, o más de {@value #MAX_CARACTERES_SIN_RECHAZO} caracteres legibles.</li>
+     *   <li>{@link Superpuesto#DUDA}: poco texto (una etiqueta real del producto, por ejemplo): va a revisión.</li>
+     *   <li>{@link Superpuesto#NINGUNO}: nada que importe.</li>
+     * </ul>
+     */
+    public static Superpuesto clasificarSuperpuesto(String texto) {
+        if (texto == null || texto.isBlank()) return Superpuesto.NINGUNO;
+        String t = normalizar(texto);
+        if (tienePrecio(t) || MARCA_DE_AGUA.matcher(t).find() || USUARIO_ARROBA.matcher(t).find()) return Superpuesto.RECHAZO;
+        Set<Senal> senales = clasificar(texto);
+        if (senales.contains(Senal.CONTACTO) || senales.contains(Senal.URL)) return Superpuesto.RECHAZO;
+        long legibles = t.codePoints().filter(Character::isLetterOrDigit).count();
+        if (legibles > MAX_CARACTERES_SIN_RECHAZO) return Superpuesto.RECHAZO;
+        if (legibles >= MIN_CARACTERES_DUDA) return Superpuesto.DUDA;
+        return Superpuesto.NINGUNO;
+    }
+
+    private static boolean tienePrecio(String t) {
+        return MONEDA_Y_NUMERO.matcher(t).find() || MONTO_CON_FORMATO.matcher(t).find();
+    }
 
     public static Set<Senal> clasificar(String texto) {
         Set<Senal> senales = EnumSet.noneOf(Senal.class);

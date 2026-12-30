@@ -56,7 +56,9 @@ describe('S6 k6 / Hikari', () => {
 
   it('niega producción y mockea si no hay secreto', () => {
     assert.equal(isProductionBaseUrl('https://hotclick.lat'), true);
-    assert.equal(isProductionBaseUrl('http://18.227.68.15:8080'), true);
+    assert.equal(isProductionBaseUrl('http://203.0.113.10:8080'), true);
+    assert.equal(isProductionBaseUrl('http://127.0.0.1:8080'), false);
+    assert.equal(isProductionBaseUrl('http://192.168.1.20:8080'), false);
     assert.equal(isProductionBaseUrl('https://hot-click-dev.onrender.com'), false);
     const mock = resolveK6Target({});
     assert.equal(mock.mode, 'mock');

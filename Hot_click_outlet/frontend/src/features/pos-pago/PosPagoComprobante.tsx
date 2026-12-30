@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { posService } from '@/services/posService'
 import { formatPrice } from '@/utils/format'
 import { fechaComprobante, nombreItem, tituloYCodigo } from './posPagoFormat'
+import PosPagoRecibo from './PosPagoRecibo'
 import type { QrComprobante } from './posPagoTypes'
 
 type Estado = 'cerrado' | 'cargando' | 'listo' | 'error'
@@ -10,7 +11,7 @@ type Estado = 'cerrado' | 'cargando' | 'listo' | 'error'
 /**
  * "Ver comprobante" del cobro pagado (Figma `29:1888`, decisión B16). Lo arma el
  * backend solo con el cobro PAGADO; se puede imprimir o guardar como PDF desde
- * el navegador. No se promete envío por correo: el QR no pide correo.
+ * el navegador. El envío por correo aparece solo si el servidor lo tiene encendido.
  */
 export default function PosPagoComprobante({ token }: Readonly<{ token: string }>) {
   const { t } = useTranslation()
@@ -88,6 +89,7 @@ export default function PosPagoComprobante({ token }: Readonly<{ token: string }
         <span>{t('pos.pago.total')}</span>
         <span>{formatPrice(datos.total ?? 0)}</span>
       </p>
+      {datos.reciboPorCorreo === true ? <PosPagoRecibo token={token} /> : null}
       <button
         type="button"
         onClick={() => window.print()}

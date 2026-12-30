@@ -5,6 +5,9 @@ import CrearPedidoCliente from './CrearPedidoCliente'
 import CrearPedidoProductos from './CrearPedidoProductos'
 import CrearPedidoResumen from './CrearPedidoResumen'
 import { useCrearPedido } from './useCrearPedido'
+import useTenantStore from '@/store/tenantStore'
+import AvisoMembresiaVender from '@/features/billing/AvisoMembresiaVender'
+import { membresiaSinPagar } from '@/features/billing/membresiaVenta'
 
 export default function CrearPedidoModal({ onClose, onCreated }: {
   onClose: () => void
@@ -38,6 +41,8 @@ export default function CrearPedidoModal({ onClose, onCreated }: {
     setShowProdDrop,
     submit,
   } = useCrearPedido({ onClose, onCreated })
+  // H-37: aprobado sin pagar la membresía → no registra pedidos (el servidor también lo rechaza).
+  const sinMembresia = membresiaSinPagar(useTenantStore((s) => s.estadoPlan))
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-end"
@@ -56,7 +61,12 @@ export default function CrearPedidoModal({ onClose, onCreated }: {
           </button>
         </div>
 
-        {loadingData ? (
+        {sinMembresia && (
+          <div className="flex-1 px-5 py-4">
+            <AvisoMembresiaVender />
+          </div>
+        )}
+        {!sinMembresia && (loadingData ? (
           <div className="flex-1 flex items-center justify-center">
             <Spinner size="lg" />
           </div>
@@ -89,7 +99,7 @@ export default function CrearPedidoModal({ onClose, onCreated }: {
               <CrearPedidoResumen subtotal={subtotal} costoEnvioNum={costoEnvioNum} total={total} />
             )}
           </div>
-        )}
+        ))}
 
         <div className="px-5 py-4 border-t shrink-0 flex gap-3" style={{ borderColor: 'var(--hc-border)' }}>
           <button type="button" onClick={onClose} disabled={saving}
@@ -97,7 +107,7 @@ export default function CrearPedidoModal({ onClose, onCreated }: {
             style={{ backgroundColor: 'var(--hc-surface-2)', color: 'var(--hc-muted)' }}>
             {t('importExport.cancel')}
           </button>
-          <button type="button" onClick={submit} disabled={saving || !canSubmit}
+          <button type="button" onClick={submit} disabled={saving || !canSubmit || sinMembresia}
             className="flex-1 py-2.5 rounded-xl text-sm font-semibold transition-all disabled:opacity-40"
             style={{ backgroundColor: 'var(--hc-accent)', color: 'white' }}>
             {saving ? t('adminOrders.creating') : t('adminOrders.createOrder')}

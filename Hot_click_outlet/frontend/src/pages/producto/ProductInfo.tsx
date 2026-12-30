@@ -16,6 +16,9 @@ import { AvisameAgotado } from './ProductAgotado'
 import AccionesCompra from './AccionesCompra'
 import BloqueEntregaPago from './BloqueEntregaPago'
 import PreguntaProducto from './PreguntaProducto'
+import AsesorProductoInline from './AsesorProductoInline'
+import LoImportante from './LoImportante'
+import { compraRapidaActiva, fichaV2Activa } from '@/config/featureFlags'
 import ReportarProductoButton from './ReportarProductoButton'
 
 type ProductInfoProps = {
@@ -27,6 +30,8 @@ type ProductInfoProps = {
   onDecrease: () => void
   onIncrease: () => void
   onAdd: () => void
+  /** «Comprar ahora» (VITE_FF_COMPRA_RAPIDA): agrega y va directo al pago. */
+  onComprarAhora?: () => void
   justAdded: boolean
   inStock: boolean
   atMax: boolean
@@ -58,6 +63,7 @@ export default function ProductInfo({
   onDecrease,
   onIncrease,
   onAdd,
+  onComprarAhora,
   justAdded,
   inStock,
   atMax,
@@ -83,6 +89,7 @@ export default function ProductInfo({
   const acciones = {
     product, quantity, atMax, inStock, agotado, cotizable: esCotizable, justAdded, enviandoEncargo,
     turnstileBloqueaSubmit, tallaSeleccionada, onDecrease, onIncrease, onAdd,
+    onComprarAhora: compraRapidaActiva() ? onComprarAhora : undefined,
   }
 
   return (
@@ -130,7 +137,14 @@ export default function ProductInfo({
       {!agotado && (
         <>
           <BloqueEntregaPago />
-          <PreguntaProducto product={product} />
+          {fichaV2Activa() ? (
+            <>
+              <LoImportante product={product} />
+              <AsesorProductoInline product={product} />
+            </>
+          ) : (
+            <PreguntaProducto product={product} />
+          )}
         </>
       )}
 

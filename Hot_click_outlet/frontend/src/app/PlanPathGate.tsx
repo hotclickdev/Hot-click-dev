@@ -14,6 +14,7 @@ import VerificacionCorreoBanner from '@/components/ui/VerificacionCorreoBanner'
 import PlanPendienteBanner from '@/components/ui/PlanPendienteBanner'
 import CompletaTuNegocio from '@/components/vendedor/CompletaTuNegocio'
 import { debeCompletarNegocio } from '@/app/negocioIncompleto'
+import { esDuenoNegocio } from '@/utils/rolEquipo'
 
 function SpinnerRuta() {
   return (
@@ -39,6 +40,7 @@ export default function PlanPathGate({
   const token = useAuthStore((s) => s.token)
   const userRole = useAuthStore((s) => s.userRole)
   const empresaId = useAuthStore((s) => s.empresaId)
+  const rolEquipo = useAuthStore((s) => s.rolEquipo)
   const { pathname, search } = useLocation()
   const { planNombre, esperando } = useTenantPlanListo()
 
@@ -62,7 +64,7 @@ export default function PlanPathGate({
   return (
     <>
       <VerificacionCorreoBanner />
-      <PlanPendienteBanner rutaPlan={`${prefijo}/plan`} />
+      {esDuenoNegocio(rolEquipo) && <PlanPendienteBanner rutaPlan={`${prefijo}/plan`} />}
       {children}
     </>
   )

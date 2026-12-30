@@ -61,6 +61,27 @@ public class ClaudeModeracionImagen implements ProveedorModeracionImagen {
         Respondé solo llamando a la herramienta clasificar_imagen. El motivo va en español, corto y sin datos personales.
         """;
 
+    /** Valores del campo {@code escena} que pide el espacio de contenido (política v3). */
+    static final List<String> ESCENAS = List.of("LUGAR_TRABAJO", "PRODUCTO_FONDO_LISO", "PRODUCTO_MODELADO", "OTRO");
+    private static final Map<String, String> PUNTAJE_ESCENA = Map.of(
+        "LUGAR_TRABAJO", PoliticaModeracionImagen.ESCENA_LUGAR_TRABAJO,
+        "PRODUCTO_FONDO_LISO", PoliticaModeracionImagen.ESCENA_PRODUCTO_FONDO_LISO,
+        "PRODUCTO_MODELADO", PoliticaModeracionImagen.ESCENA_PRODUCTO_MODELADO,
+        "OTRO", PoliticaModeracionImagen.ESCENA_OTRO);
+    private static final String CAMPO_ESCENA = "escena";
+    private static final String CAMPO_TEXTO = "texto_superpuesto";
+
+    /** Instrucción extra solo para el espacio de contenido: qué escena es y si hay texto sobrepuesto. */
+    static final String SYSTEM_CONTENIDO = """
+        Además clasificá la escena y el texto sobrepuesto (esta foto es para el espacio de contenido de una tienda):
+        - escena: LUGAR_TRABAJO (taller, cocina, local, plantación o proceso de elaboración; personas trabajando),
+          PRODUCTO_FONDO_LISO (el producto solo, sin fondo o sobre un fondo liso), PRODUCTO_MODELADO (una prenda o
+          accesorio puesto en una persona) u OTRO (todo lo demás: paisajes, memes, capturas de pantalla, collages,
+          fotos que parecen de otras páginas).
+        - texto_superpuesto: de 0 a 1, cuánto texto, precios, logos o marcas de agua hay escritos ENCIMA de la foto.
+          El texto impreso en el producto real (su etiqueta) cuenta poco.
+        """;
+
     private final RestTemplate rest;
     private final ObjectMapper mapper = new ObjectMapper();
     private final ClaudeUsoRegistrador usoRegistrador;
@@ -105,17 +126,24 @@ public class ClaudeModeracionImagen implements ProveedorModeracionImagen {
 
     @Override
     public ResultadoProveedor analizar(byte[] jpegReducido) {
+        return analizar(jpegReducido, ContextoModeracion.GENERAL);
+    }
+
+    /** En una foto del espacio de contenido pide además {@code escena} y {@code texto_superpuesto}. */
+    @Override
+    public ResultadoProveedor analizar(byte[] jpegReducido, ContextoModeracion contexto) {
         if (!configurado()) return ResultadoProveedor.sinConfigurar(nombre());
+        boolean conEscena = contexto != null && contexto.tipo() == ContextoModeracion.Tipo.CONTENIDO_FOTO;
         try {
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
             headers.set("x-api-key", apiKey);
             headers.set("anthropic-version", VERSION);
-            String body = mapper.writeValueAsString(cuerpo(jpegReducido));
+            String body = mapper.writeValueAsString(cuerpo(jpegReducido, conEscena));
             String respuesta = rest.postForObject(URL, new HttpEntity<>(body, headers), String.class);
             JsonNode root = mapper.readTree(respuesta == null ? "{}" : respuesta);
             registrarUso(root.path("usage"));
-            return interpretar(root);
+            return interpretar(root, conEscena);
         } catch (Exception e) {
             // Solo la clase de la excepción: el mensaje de un 4xx puede traer el cuerpo de la respuesta.
             log.warn("[moderacion-imagen] Claude no respondió: {}", e.getClass().getSimpleName());
@@ -135,6 +163,10 @@ public class ClaudeModeracionImagen implements ProveedorModeracionImagen {
     }
 
     Map<String, Object> cuerpo(byte[] jpeg) {
+        return cuerpo(jpeg, false);
+    }
+
+    Map<String, Object> cuerpo(byte[] jpeg, boolean conEscena) {
         boolean legado = modeloLegado(modelo);
         Map<String, Object> props = new LinkedHashMap<>();
         // En modo estricto no se admiten minimum/maximum/maxLength: el rango y el largo se aplican en interpretar().
@@ -143,6 +175,12 @@ public class ClaudeModeracionImagen implements ProveedorModeracionImagen {
         }
         props.put(CAMPO_MOTIVO, legado ? Map.of("type", "string", "maxLength", 120) : Map.of("type", "string"));
         List<String> requeridos = new java.util.ArrayList<>(CATEGORIAS);
+        if (conEscena) {
+            props.put(CAMPO_ESCENA, Map.of("type", "string", "enum", ESCENAS));
+            props.put(CAMPO_TEXTO, legado ? Map.of("type", "number", "minimum", 0, "maximum", 1) : Map.of("type", "number"));
+            requeridos.add(CAMPO_ESCENA);
+            requeridos.add(CAMPO_TEXTO);
+        }
         requeridos.add(CAMPO_MOTIVO);
 
         Map<String, Object> schema = new LinkedHashMap<>();
@@ -165,7 +203,7 @@ public class ClaudeModeracionImagen implements ProveedorModeracionImagen {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("model", modelo);
         body.put("max_tokens", legado ? MAX_TOKENS_LEGADO : MAX_TOKENS_THINKING);
-        body.put("system", SYSTEM);
+        body.put("system", conEscena ? SYSTEM + SYSTEM_CONTENIDO : SYSTEM);
         body.put("tools", List.of(tool));
         if (legado) {
             body.put("tool_choice", Map.of("type", "tool", "name", HERRAMIENTA));
@@ -179,6 +217,10 @@ public class ClaudeModeracionImagen implements ProveedorModeracionImagen {
     }
 
     ResultadoProveedor interpretar(JsonNode root) {
+        return interpretar(root, false);
+    }
+
+    ResultadoProveedor interpretar(JsonNode root, boolean conEscena) {
         if ("refusal".equals(root.path("stop_reason").asText())) {
             // El modelo se negó a clasificar: dudoso → revisión del admin, nunca aprobada.
             log.info("[moderacion-imagen] Claude se negó a clasificar (categoría {}): queda para revisión",
@@ -196,11 +238,23 @@ public class ClaudeModeracionImagen implements ProveedorModeracionImagen {
                 if (!v.isNumber()) return ResultadoProveedor.error(nombre(), "respuesta incompleta");
                 puntajes.put(c, Math.clamp(v.asDouble(), 0.0, 1.0));
             }
+            if (conEscena && !agregarEscena(input, puntajes)) return ResultadoProveedor.error(nombre(), "respuesta incompleta");
             String motivo = input.path(CAMPO_MOTIVO).asText("");
             if (motivo.length() > 120) motivo = motivo.substring(0, 120);
             return new ResultadoProveedor(nombre(), true, true, puntajes, motivo);
         }
         return ResultadoProveedor.error(nombre(), "respuesta sin clasificación");
+    }
+
+    /** Lee {@code escena} y {@code texto_superpuesto}. False si falta alguno o la escena no es una de las cuatro. */
+    private static boolean agregarEscena(JsonNode input, Map<String, Double> puntajes) {
+        String escena = input.path(CAMPO_ESCENA).asText("");
+        String clave = PUNTAJE_ESCENA.get(escena);
+        JsonNode texto = input.path(CAMPO_TEXTO);
+        if (clave == null || !texto.isNumber()) return false;
+        PUNTAJE_ESCENA.values().forEach(k -> puntajes.put(k, k.equals(clave) ? 1.0 : 0.0));
+        puntajes.put(PoliticaModeracionImagen.TEXTO_SUPERPUESTO_IA, Math.clamp(texto.asDouble(), 0.0, 1.0));
+        return true;
     }
 
     private void registrarUso(JsonNode usage) {

@@ -6,6 +6,8 @@
  * Móvil sin barra: el mismo margen de 16 px del borde (nota `52:2422`); no hay frame propio.
  * Desktop (>= lg): abajo a la derecha, margen 16 px, sin barra inferior.
  */
+import { esRutaPanel } from '@/utils/rutaPanel'
+
 export const ALTO_BARRA_INFERIOR = 67
 export const SEPARACION_FLOTANTE = 16
 export const TAMANO_WHATSAPP = 56
@@ -35,11 +37,24 @@ export function pantallaConCtaFija(pathname: string): boolean {
 }
 
 /**
+ * Pantallas de cuenta del comprador donde el botón flotante tapaba importes y el botón «Publicar» (QA C-006):
+ * en móvil la accesibilidad pasa al ícono de 44 px de la cabecera, como en las pantallas con CTA fija.
+ */
+export function pantallaDeCuentaComprador(pathname: string): boolean {
+  return /^\/(mis-pedidos|perfil)(\/|$)/.test(pathname)
+}
+
+/** Dónde el acceso a accesibilidad vive en la cabecera móvil en vez de flotar. */
+export function accesibilidadEnCabecera(pathname: string): boolean {
+  return pantallaConCtaFija(pathname) || pantallaDeCuentaComprador(pathname)
+}
+
+/**
  * BAJO 360 px: en el inicio móvil el botón de accesibilidad tapaba la tarjeta «Descubrí».
  * Ahí se oculta en móvil (el pie mantiene «Idioma y accesibilidad»); también donde hay CTA fija.
  */
 export function accesibilidadFabOcultaEnMovil(pathname: string): boolean {
-  return pathname === '/' || pantallaConCtaFija(pathname)
+  return pathname === '/' || accesibilidadEnCabecera(pathname)
 }
 
 /** 83 px con barra (Figma); 16 px si la pantalla no tiene barra inferior. */
@@ -73,7 +88,7 @@ export function espacioReservadoMovil({ hayBarra, fabVisible }: EspacioFlotante)
  */
 const PREFIJOS_SIN_CAMBIO = [
   '/emprendedor', '/pyme', '/negocio-plus', '/seleccionar-negocio', '/mode-select', '/registrar-negocio',
-  '/registro-empresa', '/emprende', '/para-emprendedores', '/para-pymes', '/visitante',
+  '/registro-empresa', '/visitante',
 ]
 
 function esRutaSinCambio(pathname: string): boolean {
@@ -86,7 +101,8 @@ function esRutaSinCambio(pathname: string): boolean {
  */
 export function esRutaVisitante(pathname: string, esPrototipo = false): boolean {
   if (esPrototipo) return false
-  if (pathname.startsWith('/admin') || pathname.startsWith('/pos')) return false
+  // `/plataforma` conserva hoy la variante del visitante: unificarla con el resto de paneles es una decisión de diseño.
+  if (esRutaPanel(pathname) && !pathname.startsWith('/plataforma')) return false
   return !esRutaSinCambio(pathname)
 }
 

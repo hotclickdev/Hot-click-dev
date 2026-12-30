@@ -24,7 +24,6 @@ const CONSOLE_ALLOWLIST = [
   /\[pedidosVendedor\]/i,
   /\[VendedorAvisos\]/i,
   /\[productoVisitante\]/i,
-  /\[EmprendimientosPage\]/i,
   /\[useHeroRotator\]/i,
   /\[ConveniosMarquee\]/i,
 ]
@@ -74,9 +73,13 @@ async function assertSinSkusMock(page: Page) {
 }
 
 async function cerrarOverlays(page: Page) {
-  const esenciales = page.getByRole('button', { name: /solo esenciales/i })
-  if (await esenciales.isVisible({ timeout: 2500 }).catch(() => false)) {
-    await esenciales.click()
+  // La barra solo trae Configurar y Aceptar todas; «Solo esenciales» vive en la hoja de preferencias.
+  const configurar = page.getByRole('region', { name: 'Uso de cookies' }).getByRole('button', { name: 'Configurar' })
+  if (await configurar.isVisible().catch(() => false)) {
+    await configurar.click()
+    const hoja = page.getByRole('dialog', { name: 'Preferencias de cookies' })
+    await hoja.getByRole('button', { name: 'Solo esenciales' }).click()
+    await expect(hoja).toBeHidden()
   }
   await cerrarBienvenida(page, 1_500)
 }
@@ -116,13 +119,13 @@ test.describe('Smoke público', () => {
     guards.assertClean()
   })
 
-  test('Catálogo /productos renderiza UI', async ({ page }) => {
+  test('Catálogo /productos lleva a las categorías', async ({ page }) => {
     const guards = attachGuards(page)
     await page.goto('/productos', { waitUntil: 'domcontentloaded' })
     await cerrarOverlays(page)
     await assertNotBlank(page)
     await expect(
-      page.getByRole('heading', { name: /Todos los productos/i }).or(page.getByText(/Catálogo|Cargando productos|No se encontraron productos|Emprendimientos|Buscar productos|Shop/i)).first(),
+      page.getByRole('heading', { level: 1, name: /Categorías/i }).first(),
     ).toBeVisible({ timeout: 20_000 })
     await assertSinSkusMock(page)
     guards.assertClean()
@@ -130,18 +133,20 @@ test.describe('Smoke público', () => {
 
   test('Catálogo con stock permite agregar al carrito y abrir checkout', async ({ page }) => {
     const guards = attachGuards(page)
-    await page.goto('/productos', { waitUntil: 'domcontentloaded' })
+    await page.goto('/productos?q=caf%C3%A9', { waitUntil: 'domcontentloaded' })
     await cerrarOverlays(page)
-    const vacio = page.getByText('No se encontraron productos')
-    const cafe = page.getByRole('heading', { name: 'Café de especialidad 250g' })
-    await expect(vacio.or(cafe).or(page.getByRole('heading', { level: 3 })).first()).toBeVisible({ timeout: 20_000 })
+    const vacio = page.getByText(/No se encontraron productos|No encontramos/).first()
+    // La tarjeta es un `article` y el nombre es un enlace a la ficha (el de la foto está oculto para lectores de pantalla).
+    const nombres = page.getByRole('main').getByRole('article').getByRole('link')
+    const cafe = nombres.filter({ hasText: 'Café de especialidad 250g' }).first()
+    await expect(vacio.or(nombres.first()).first()).toBeVisible({ timeout: 20_000 })
     if (await vacio.isVisible().catch(() => false)) {
       test.skip(true, 'Catálogo vacío: levantá el API H2 con hotclick.seed.catalogo-local=true')
     }
     await cerrarBienvenida(page, 8_000)
     const nombreEl = (await cafe.isVisible().catch(() => false))
       ? cafe
-      : page.getByRole('heading', { level: 3 }).first()
+      : nombres.first()
     const nombre = (await nombreEl.textContent())?.trim() ?? ''
     expect(nombre.length).toBeGreaterThan(2)
     await assertSinSkusMock(page)
@@ -151,7 +156,7 @@ test.describe('Smoke público', () => {
     await page.goto('/carrito', { waitUntil: 'domcontentloaded' })
     await cerrarOverlays(page)
     await expect(page.getByText(nombre, { exact: false }).first()).toBeVisible({ timeout: 15_000 })
-    await page.getByRole('button', { name: /Continuar a datos y pago|Continue to details|Continuar para dados/i }).click()
+    await page.getByRole('button', { name: 'Continuar compra' }).click()
     await expect(page).toHaveURL(/\/checkout/)
     await expect(page.getByText(nombre, { exact: false }).first()).toBeVisible({ timeout: 15_000 })
     guards.assertClean()
@@ -164,7 +169,7 @@ test.describe('Smoke público', () => {
   test('Prototipo visitante redirige al marketplace real, sin SKUs mock', async ({ page }) => {
     const guards = attachGuards(page)
     await page.goto('/prototipo/visitante/shop', { waitUntil: 'domcontentloaded' })
-    await expect(page).toHaveURL(/\/productos$/)
+    await expect(page).toHaveURL(/\/categorias$/)
     await cerrarOverlays(page)
     await assertNotBlank(page)
     await assertSinSkusMock(page)
@@ -178,7 +183,7 @@ test.describe('Smoke público', () => {
     await assertSinSkusMock(page)
 
     await page.goto('/prototipo/visitante/negocio/qa2', { waitUntil: 'domcontentloaded' })
-    await expect(page).toHaveURL(/\/productos$/)
+    await expect(page).toHaveURL(/\/categorias$/)
     await assertSinSkusMock(page)
 
     await page.goto('/prototipo/visitante/favoritos', { waitUntil: 'domcontentloaded' })
@@ -234,23 +239,14 @@ test.describe('Smoke público', () => {
     guards.assertClean()
   })
 
-  test('Emprender abre hub /emprende, no el directorio', async ({ page }) => {
+  test('«Vendé en HotClick» lleva a /para-negocios y /emprende redirige allí', async ({ page }) => {
     const guards = attachGuards(page)
+    // La landing la sirve Spring, no Vite: se responde con una página mínima para ver que el navegador llegó.
+    await page.route('**/para-negocios**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!DOCTYPE html><html lang="es"><body><h1>Landing de negocios</h1></body></html>' }))
     await page.goto('/', { waitUntil: 'domcontentloaded' })
-    await page.getByRole('link', { name: 'Emprender' }).first().click()
-    await expect(page).toHaveURL(/\/emprende$/)
-    await expect(page.getByRole('heading', { name: /Publicá y cobrá en HotClick|Publish and get paid on HotClick|Publique e receba no HotClick/ })).toBeVisible()
-    await page.getByRole('link', { name: /Crear mi negocio|Create my business|Criar meu negócio/ }).first().click()
-    await expect(page).toHaveURL(/\/registro-empresa/)
-    await page.goto('/emprendimientos', { waitUntil: 'domcontentloaded' })
-    await expect(page.getByRole('heading', { name: 'Aliados' })).toBeVisible()
-    await page.goto('/esta-ruta-no-existe-p0', { waitUntil: 'domcontentloaded' })
-    await page.getByText(/Crecer con HotClick|Grow with HotClick|Crescer com HotClick/).click()
-    await expect(page).toHaveURL(/\/emprende$/)
-    await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/', { waitUntil: 'domcontentloaded' })
-    await page.getByRole('link', { name: 'Emprender' }).first().click()
-    await expect(page).toHaveURL(/\/emprende$/)
+    await expect(page.locator('a[href="/para-negocios"]').first()).toBeAttached()
+    await page.goto('/emprende', { waitUntil: 'domcontentloaded' })
+    await expect(page).toHaveURL(/\/para-negocios$/)
     guards.assertClean()
   })
 

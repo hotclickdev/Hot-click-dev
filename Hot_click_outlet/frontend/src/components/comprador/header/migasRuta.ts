@@ -1,11 +1,12 @@
-import { RUTA_CATEGORIAS } from '@/pages/buscar/rutasBuscar'
+import { RUTA_CATEGORIAS, rutaCategoria } from '@/pages/buscar/rutasBuscar'
 
 export type Miga = { etiqueta: string; to?: string }
 
 export type ExtraMigas = {
   actual?: string
   categoriaNombre?: string
-  categoriaId?: number | string | null
+  /** Slug de la categoría del producto: su miga enlaza a /categoria/:slug. */
+  categoriaSlug?: string
   nombreTienda?: string
 }
 
@@ -56,7 +57,7 @@ export type EtiquetasMigas = {
 
 type Paso = { clave: keyof EtiquetasMigas; to?: string }
 
-const RUTAS_PRINCIPALES = new Set(['/', '/emprende', '/para-pymes', '/negocio-plus-plan', '/planes'])
+const RUTAS_PRINCIPALES = new Set(['/'])
 
 /** Inicio y landings que ya usan el encabezado principal: ahí no hay flechas ni migas. */
 export function esRutaPrincipal(pathname: string): boolean {
@@ -121,7 +122,8 @@ function migasTienda(pathname: string, etiquetas: EtiquetasMigas, extra: ExtraMi
     return pasosTienda(etiquetas, nombre, perfil, { clave: 'carrito', to: `${perfil}/carrito` }, { clave: 'checkout' })
   }
   if (resto === '/checkout/exito') return pasosTienda(etiquetas, nombre, perfil, { clave: 'pagoListo' })
-  return resolver([inicio(), { clave: 'tiendas', to: '/negocios' }, { clave: 'tienda' }], etiquetas)
+  // Las tiendas se listan en el inicio (/negocios redirige a /): la miga enlaza ahí (QA F1-010).
+  return resolver([inicio(), { clave: 'tiendas', to: '/' }, { clave: 'tienda' }], etiquetas)
     .map((miga, i) => (i === 2 ? { etiqueta: nombre } : miga))
 }
 
@@ -132,12 +134,13 @@ function pasosTienda(etiquetas: EtiquetasMigas, nombre: string, perfil: string, 
 
 function migasCatalogo(pathname: string, params: URLSearchParams, etiquetas: EtiquetasMigas, extra: ExtraMigas): Miga[] | null {
   if (pathname === '/productos') return migasListado(params, etiquetas, extra)
+  if (/^\/categoria\/[^/]+$/.test(pathname)) {
+    return resolver([inicio(), { clave: 'categorias', to: RUTA_CATEGORIAS }, { clave: 'categoria' }], etiquetas)
+  }
   if (!/^\/productos\/[^/]+$/.test(pathname)) return null
-  const migas = resolver([inicio(), { clave: 'catalogo', to: '/productos' }], etiquetas)
+  const migas = resolver([inicio(), { clave: 'categorias', to: RUTA_CATEGORIAS }], etiquetas)
   if (extra.categoriaNombre) {
-    const to = extra.categoriaId != null && extra.categoriaId !== ''
-      ? `/productos?cat=${encodeURIComponent(String(extra.categoriaId))}`
-      : undefined
+    const to = extra.categoriaSlug ? rutaCategoria(extra.categoriaSlug) : undefined
     migas.push(to ? { etiqueta: extra.categoriaNombre, to } : { etiqueta: extra.categoriaNombre })
   }
   migas.push({ etiqueta: etiquetas.producto })
@@ -147,10 +150,10 @@ function migasCatalogo(pathname: string, params: URLSearchParams, etiquetas: Eti
 function migasListado(params: URLSearchParams, etiquetas: EtiquetasMigas, extra: ExtraMigas): Miga[] {
   const busqueda = params.get('search')
   if (busqueda) {
-    return resolver([inicio(), { clave: 'catalogo', to: '/productos' }], etiquetas).concat([{ etiqueta: busqueda }])
+    return resolver([inicio(), { clave: 'catalogo', to: RUTA_CATEGORIAS }], etiquetas).concat([{ etiqueta: busqueda }])
   }
   if (params.get('cat') || extra.categoriaNombre) {
-    return resolver([inicio(), { clave: 'catalogo', to: '/productos' }], etiquetas)
+    return resolver([inicio(), { clave: 'catalogo', to: RUTA_CATEGORIAS }], etiquetas)
       .concat([{ etiqueta: extra.categoriaNombre || etiquetas.categoria }])
   }
   return resolver([inicio(), { clave: 'catalogo', to: RUTA_CATEGORIAS }], etiquetas)
@@ -202,8 +205,6 @@ const EXACTAS: Record<string, Paso[]> = {
   '/envios': [inicio(), { clave: 'envios' }],
   '/cookies': [inicio(), { clave: 'cookies' }],
   '/acuerdo-vendedores': [inicio(), { clave: 'acuerdo' }],
-  '/negocios': [inicio(), { clave: 'emprendimientos' }],
-  '/emprendimientos': [inicio(), { clave: 'emprendimientos' }],
   '/pago/exito': [inicio(), { clave: 'pagoListo' }],
   '/pago/cancelado': [inicio(), { clave: 'pago' }],
 }

@@ -17,5 +17,5 @@ export function hrefPedidosCheckout(skinVisitante: boolean): string {
 }
 
 export function hrefCatalogoCheckout(skinVisitante: boolean): string {
-  return skinVisitante ? `${VISITANTE_BASE}/shop` : '/productos'
+  return skinVisitante ? `${VISITANTE_BASE}/shop` : '/categorias'
 }

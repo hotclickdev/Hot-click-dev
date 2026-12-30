@@ -33,6 +33,10 @@ public class PedidoEmailBuilder {
         return clienteEmails.buildPagoFallido(pedido, cliente, motivo);
     }
 
+    public String buildCanceladoPorComprador(Pedido pedido, Usuario cliente) {
+        return clienteEmails.buildCanceladoPorComprador(pedido, cliente);
+    }
+
     public String buildRecuperacionCarrito(
             String tokenRecuperacion,
             List<CarritoAbandonadoRequestDTO.CartItemDTO> items,
@@ -55,6 +59,8 @@ public class PedidoEmailBuilder {
     public String asuntoSeguimiento(Pedido pedido) { return clienteEmails.asuntoSeguimiento(pedido); }
 
     public String asuntoPagoFallido(Pedido pedido) { return clienteEmails.asuntoPagoFallido(pedido); }
+
+    public String asuntoCanceladoPorComprador(Pedido pedido) { return clienteEmails.asuntoCanceladoPorComprador(pedido); }
 
     public String asuntoRecuperacionCarrito() { return clienteEmails.asuntoRecuperacionCarrito(); }
 }

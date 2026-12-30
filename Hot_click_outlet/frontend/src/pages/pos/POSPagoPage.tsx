@@ -8,6 +8,7 @@ import PosPagoEstado from '@/features/pos-pago/PosPagoEstado'
 import PosPagoSinpe from '@/features/pos-pago/PosPagoSinpe'
 import PosPagoReporteModal from '@/features/pos-pago/PosPagoReporteModal'
 import PosPagoCta from '@/features/pos-pago/PosPagoCta'
+import { esUrlPagoSegura, posService } from '@/services/posService'
 import { usePosPagoQr } from '@/features/pos-pago/usePosPagoQr'
 import { useCuentaRegresiva } from '@/features/pos-pago/useCuentaRegresiva'
 import QrPagina from '@/features/qr-negocio/QrPagina'
@@ -38,6 +39,8 @@ export default function POSPagoPage() {
   const [sinpeIniciado, setSinpeIniciado] = useState(false)
   const [reporteAbierto, setReporteAbierto] = useState(false)
   const [metodoElegido, setMetodoElegido] = useState<MetodoQr | null>(null)
+  const [tarjetaCargando, setTarjetaCargando] = useState(false)
+  const [tarjetaError, setTarjetaError] = useState<string | null>(null)
 
   const {
     info,
@@ -97,10 +100,28 @@ export default function POSPagoPage() {
 
   // El cliente elige entre los métodos que habilitó la caja; el backend fija el
   // método de la sesión cuando arranca el pago (intent, checkout o SINPE).
-  // P-01 Seguridad: el cobro con tarjeta dejó de ser público; el QR de caja solo ofrece SINPE por ONVO.
-  const metodos = metodosDisponibles(info).filter((m) => m === 'SINPE')
+  // SINPE por ONVO y tarjeta por la página de pago de ONVO (solo si el servidor la declara disponible).
+  const metodos = metodosDisponibles(info).filter((m) => m === 'SINPE' || (m === 'TARJETA' && info.tarjetaDisponible === true))
   const metodo = metodoActivo(metodos, info.metodoPago, metodoElegido)
   const esSinpe = metodo === 'SINPE'
+  const esTarjeta = metodo === 'TARJETA'
+
+  // El servidor crea la sesión de ONVO y devuelve su URL; el cobro lo confirma el servidor, nunca esta página.
+  const pagarConTarjeta = async () => {
+    if (!token) return
+    setTarjetaCargando(true)
+    setTarjetaError(null)
+    try {
+      const { url } = await posService.iniciarTarjetaOnvoQr(token)
+      // B3 (PR 927): solo https; nunca se navega a otro esquema aunque lo devuelva la API.
+      if (!esUrlPagoSegura(url)) throw new Error('url')
+      window.location.assign(url)
+    } catch (e: unknown) {
+      const msg = (e as { response?: { data?: { error?: string } } })?.response?.data?.error
+      setTarjetaError(msg ?? t('pos.pago.tarjetaNoIniciada'))
+      setTarjetaCargando(false)
+    }
+  }
   const cobro = textoCobro(t, info.numeroCobro, info.caja)
 
   if (esSinpe && sinpeIniciado) {
@@ -120,6 +141,20 @@ export default function POSPagoPage() {
             etiqueta={t('pos.pago.pagarSinpe')}
             icono={ICONOS_QR.botonSinpe}
             onClick={() => setSinpeIniciado(true)}
+          />
+        </div>
+      ) : null}
+
+      {esTarjeta ? (
+        <div className="mt-auto">
+          {tarjetaError ? (
+            <p role="alert" className="px-4 pb-2 text-center text-[13px] leading-[16px] text-hc-red-600">{tarjetaError}</p>
+          ) : null}
+          <PosPagoCta
+            monto={info.total ?? 0}
+            etiqueta={t('pos.pago.pagarTarjeta')}
+            cargando={tarjetaCargando}
+            onClick={() => void pagarConTarjeta()}
           />
         </div>
       ) : null}

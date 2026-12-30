@@ -43,7 +43,7 @@ public class FacturaNegocioService {
     static final int MAX_HISTORIAL = 24;
     static final String REGIMEN_TRADICIONAL = "TRADICIONAL";
     static final Set<String> ESTADOS_SUBIBLES = Set.of(FacturaNegocio.PENDIENTE, FacturaNegocio.RECHAZADA, FacturaNegocio.VENCIDA);
-    public static final String MENSAJE_NO_APLICA = "No te corresponde facturar: ya pagás el recargo del 14 %.";
+    public static final String MENSAJE_NO_APLICA = "No te corresponde facturar: ya pagás el recargo del 13 %.";
     static final String MENSAJE_YA_NO_APLICA = "Tu negocio ya no está inscrito y verificado: no te corresponde facturar ahora.";
     public static final String MENSAJE_EN_REVISION = "Recibida, pendiente de revisión de HotClick.";
     static final String AVISO_SIN_RESPUESTA = "No subiste la respuesta de Hacienda. Revisá en tu sistema de facturación "

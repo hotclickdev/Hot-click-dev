@@ -5,6 +5,7 @@ import com.hotclick.model.Empresa;
 import com.hotclick.model.Producto;
 import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.repository.ProductoRepository;
+import com.hotclick.service.producto.CatalogoFiltros;
 import com.hotclick.service.producto.ProductoCatalogQueries;
 import com.hotclick.service.producto.ProductoCacheEvictor;
 import com.hotclick.service.producto.ProductoUpdater;
@@ -94,6 +95,10 @@ public class ProductoService {
 
     public Page<Producto> listarPorCategoria(Long categoriaId, Pageable pageable) {
         return catalogQueries.listarPorCategoria(categoriaId, pageable);
+    }
+
+    public Page<Producto> listarFiltrados(CatalogoFiltros filtros, Pageable pageable) {
+        return catalogQueries.listarFiltrados(filtros, pageable);
     }
 
     public List<Producto> listarDestacados() {

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import Marquesina from '@/components/ui/Marquesina'
 import { useTranslation } from 'react-i18next'
 import IconoFigma from '@/components/comprador/IconoFigma'
 import { ICONOS_COMPRADOR } from '@/components/comprador/iconosComprador'
@@ -39,6 +40,7 @@ export default function FranjaConfianza() {
           )
         })}
       </ul>
+      <Marquesina className="rounded-[12px] bg-hc-n-100 py-2 text-[12px] font-medium text-hc-n-600" items={PROMESAS.map((p) => <span key={p.clave}><IconoFigma src={p.icono} size={14} />{t(`home.compra.promesa.${p.clave}Titulo`)}</span>)} />
       <p className="flex items-center gap-2 whitespace-nowrap text-[13px] leading-[normal] text-hc-n-600 lg:text-[14px]">
         <IconoFigma src={ICONOS_COMPRADOR.serviciosHot} size={18} className="text-hc-n-600" />
         <span className="lg:hidden">{t('home.compra.noLoEncontras')}</span>

@@ -1,6 +1,9 @@
 import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { rutasCajaRelativas } from '@/app/CajaShell'
+import { contenidoActivo, etiquetasActivo, importarProductosActivo } from '@/config/featureFlags'
+import { rutaTiendaConPestana } from '@/features/aparienciaTienda/tiendaPestanas'
+import RedirigirCuentaPlan from '@/features/cuentaPlan/RedirigirCuentaPlan'
 import EmprendedorShell from './EmprendedorShell'
 import { RUTA_EMPRENDEDOR } from './constants'
 import { ALIAS_EMPRENDEDOR } from './aliasEmprendedor'
@@ -20,10 +23,8 @@ const DetalleProductoPage = lazy(() => import('./pages/DetalleProductoPage'))
 const CarritoPage = lazy(() => import('./pages/CarritoPage'))
 const CompraConfirmadaPage = lazy(() => import('./pages/CompraConfirmadaPage'))
 const OpcionesPage = lazy(() => import('./pages/OpcionesPage'))
-const PerfilPage = lazy(() => import('./pages/PerfilPage'))
 const NotificacionesPage = lazy(() => import('./pages/NotificacionesPage'))
 const TelegramPage = lazy(() => import('./pages/TelegramPage'))
-const CobroPage = lazy(() => import('./pages/CobroPage'))
 const AgregarMetodoCobroPage = lazy(() => import('./pages/AgregarMetodoCobroPage'))
 const AyudaPage = lazy(() => import('./pages/AyudaPage'))
 const ConsultasHotPage = lazy(() => import('./pages/ConsultasHotPage'))
@@ -32,10 +33,16 @@ const BodegasPage = lazy(() => import('./pages/BodegasPage'))
 const NuevaBodegaPage = lazy(() => import('./pages/NuevaBodegaPage'))
 const PedidosPage = lazy(() => import('./pages/PedidosPage'))
 const DetallePedidoPage = lazy(() => import('./pages/DetallePedidoPage'))
-const DatosNegocioPage = lazy(() => import('./pages/DatosNegocioPage'))
-const PlanesPage = lazy(() => import('./pages/PlanesPage'))
+const EquipoEmprendedorPage = lazy(() => import('./pages/EquipoEmprendedorPage'))
+const CuentaPlanEmprendedor = lazy(() => import('./pages/CuentaPlanEmprendedor'))
 const PlanActualizadoPage = lazy(() => import('./pages/PlanActualizadoPage'))
 const NegocioRapidoOnboardingPage = lazy(() => import('./pages/NegocioRapidoOnboardingPage'))
+const EtiquetasPage = lazy(() => import('@/features/etiquetas/EtiquetasPage'))
+const TiendaPage = lazy(() => import('@/features/aparienciaTienda/TiendaPage'))
+const ContenidoListaPage = lazy(() => import('@/features/contenido/ContenidoListaPage'))
+const ContenidoFormPage = lazy(() => import('@/features/contenido/ContenidoFormPage'))
+const ImportarProductosPage = lazy(() => import('@/features/importarProductos/ImportarProductosPage'))
+const RutaNoEncontradaPage = lazy(() => import('../compartido/RutaNoEncontradaPage'))
 
 function SpinnerRuta() {
   return (
@@ -69,8 +76,17 @@ export default function EmprendedorRoutes() {
       <Route path="login" element={<Navigate to="/login" replace />} />
       <Route path="registro" element={<Navigate to="/registro" replace />} />
       {rutasCajaRelativas()}
+      {/* «Mi dinero» y «Tu plan» (con o sin /opciones) ahora son pestañas de «Mi dinero y plan». */}
+      <Route path="opciones/cobro" element={<RedirigirCuentaPlan base={RUTA_EMPRENDEDOR} origen="cobro" />} />
+      <Route path="opciones/plan" element={<RedirigirCuentaPlan base={RUTA_EMPRENDEDOR} origen="plan" />} />
       {ALIAS_EMPRENDEDOR.map(({ path, destino }) => (
-        <Route key={path} path={path} element={<Navigate to={destino} replace />} />
+        <Route
+          key={path}
+          path={path}
+          element={path === 'cobro' || path === 'plan'
+            ? <RedirigirCuentaPlan base={RUTA_EMPRENDEDOR} origen={path} />
+            : <Navigate to={destino} replace />}
+        />
       ))}
       <Route element={<EmprendedorShell conNav />}>
         <Route index element={page(MenuPage)} />
@@ -85,24 +101,34 @@ export default function EmprendedorRoutes() {
         <Route path="tienda" element={page(TiendaPublicaPage)} />
         <Route path="reportes" element={page(ReportesPage)} />
         <Route path="opciones" element={page(OpcionesPage)} />
+        {contenidoActivo() && <Route path="contenido" element={page(ContenidoListaPage)} />}
+        {etiquetasActivo() && <Route path="etiquetas" element={page(EtiquetasPage)} />}
+        <Route path="apariencia" element={page(TiendaPage)} />
+        {importarProductosActivo() && <Route path="productos/importar" element={page(ImportarProductosPage)} />}
+        <Route
+          path="*"
+          element={<LazyPage><RutaNoEncontradaPage inicio={RUTA_EMPRENDEDOR} ayuda={`${RUTA_EMPRENDEDOR}/opciones/ayuda`} /></LazyPage>}
+        />
       </Route>
       <Route element={<EmprendedorShell />}>
+        {contenidoActivo() && <Route path="contenido/nuevo" element={page(ContenidoFormPage)} />}
+        {contenidoActivo() && <Route path="contenido/:id/editar" element={page(ContenidoFormPage)} />}
         <Route path="productos/:id/editar" element={page(EditarProductoPage)} />
         <Route path="productos/:id/eliminar" element={page(ConfirmarEliminacionPage)} />
         <Route path="tienda/carrito" element={page(CarritoPage)} />
         <Route path="tienda/compra-confirmada" element={page(CompraConfirmadaPage)} />
         <Route path="tienda/:id" element={page(DetalleProductoPage)} />
-        <Route path="opciones/perfil" element={page(PerfilPage)} />
+        <Route path="opciones/perfil" element={<Navigate to={rutaTiendaConPestana(RUTA_EMPRENDEDOR, 'perfil')} replace />} />
         <Route path="opciones/notificaciones" element={page(NotificacionesPage)} />
         <Route path="opciones/telegram" element={page(TelegramPage)} />
-        <Route path="opciones/cobro" element={page(CobroPage)} />
         <Route path="opciones/cobro/nuevo" element={page(AgregarMetodoCobroPage)} />
         <Route path="opciones/ayuda" element={page(AyudaPage)} />
         <Route path="opciones/consultas" element={page(ConsultasHotPage)} />
         <Route path="opciones/bodegas" element={page(BodegasPage)} />
         <Route path="opciones/bodegas/nueva" element={page(NuevaBodegaPage)} />
-        <Route path="opciones/negocio" element={page(DatosNegocioPage)} />
-        <Route path="opciones/plan" element={page(PlanesPage)} />
+        <Route path="opciones/negocio" element={<Navigate to={rutaTiendaConPestana(RUTA_EMPRENDEDOR, 'negocio')} replace />} />
+        <Route path="opciones/equipo" element={page(EquipoEmprendedorPage)} />
+        <Route path="dinero-y-plan" element={page(CuentaPlanEmprendedor)} />
         <Route path="opciones/plan/actualizado" element={page(PlanActualizadoPage)} />
         <Route path="proximamente/pedidos" element={<Navigate to={`${RUTA_EMPRENDEDOR}/pedidos`} replace />} />
         <Route path="proximamente/productos" element={<Navigate to={`${RUTA_EMPRENDEDOR}/productos`} replace />} />

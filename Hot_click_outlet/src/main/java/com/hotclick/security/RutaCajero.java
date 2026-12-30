@@ -13,7 +13,7 @@ import java.util.List;
  * que {@code /api/pos/%2e%2e/pedidos} no pase como {@code /api/pos/**}. Si queda algún {@code ..} sin resolver,
  * devuelve null y la guarda deniega.
  */
-final class RutaCajero {
+public final class RutaCajero {
 
     private static final UrlPathHelper HELPER = new UrlPathHelper();
     private static final AntPathMatcher MATCHER = new AntPathMatcher();
@@ -25,7 +25,7 @@ final class RutaCajero {
 
     private RutaCajero() {}
 
-    static String normalizar(HttpServletRequest req) {
+    public static String normalizar(HttpServletRequest req) {
         String ruta = HELPER.getPathWithinApplication(req);
         if (ruta == null || ruta.isEmpty()) return null;
         ruta = ruta.replace('\\', '/').replaceAll("/{2,}", "/");

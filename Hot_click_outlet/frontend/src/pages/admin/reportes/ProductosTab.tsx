@@ -1,4 +1,5 @@
 import Spinner from '@/components/ui/Spinner'
+import { useTranslation } from 'react-i18next'
 import { formatPrice } from '@/utils/format'
 import StatCard from './StatCard'
 import ReportesKpis from './ReportesKpis'
@@ -10,6 +11,7 @@ type ProductosTabProps = {
 }
 
 export default function ProductosTab({ loading, topProductos }: ProductosTabProps) {
+  const { t } = useTranslation()
   if (loading) return <div className="flex justify-center py-16"><Spinner size="lg"/></div>
   if (topProductos.length === 0) {
     return (
@@ -23,7 +25,7 @@ export default function ProductosTab({ loading, topProductos }: ProductosTabProp
   return (
     <>
       <ReportesKpis cols={3}>
-        <StatCard label="Productos únicos" value={topProductos.length}/>
+        <StatCard label={t('fijos.admin.productosUnicos')} value={topProductos.length}/>
         <StatCard label="Unidades vendidas" value={fmt(topProductos.reduce((s,p) => s + p.cantidad, 0))} color={SUCCESS}/>
         <StatCard label="Ingreso total" value={formatPrice(topProductos.reduce((s,p) => s + p.ingreso, 0))} color={INFO}/>
       </ReportesKpis>

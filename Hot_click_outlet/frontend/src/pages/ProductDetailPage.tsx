@@ -6,6 +6,7 @@ import {
   esProductoCotizable, parecidosDisponibles, parseTallas, seoDesdeProducto, tabsDesdeProducto,
 } from './producto/productoHelpers'
 import { usePublicarMigas } from '@/components/comprador/header/migasContexto'
+import { useCategoriasCatalogo } from '@/components/comprador/useCategoriasCatalogo'
 import ProductGallery from './producto/ProductGallery'
 import ProductInfo from './producto/ProductInfo'
 import ProductTabs from './producto/ProductTabs'
@@ -19,6 +20,9 @@ import { useMasDeLaMarca } from './producto/useMasDeLaMarca'
 import { useProductDetail } from './producto/useProductDetail'
 import HojaAgregadoAlPedido from '@/components/comprador/HojaAgregadoAlPedido'
 import { Helmet } from 'react-helmet-async'
+import ProductoTabsV2 from './producto/ProductoTabsV2'
+import VistoEnRedes from './producto/VistoEnRedes'
+import { compraRapidaActiva, fichaV2Activa } from '@/config/featureFlags'
 
 export default function ProductDetailPage() {
   const { id } = useParams()
@@ -26,16 +30,17 @@ export default function ProductDetailPage() {
   const {
     product, loading, quantity, activeTab, setActiveTab, justAdded, hojaAgregadoAbierta, setHojaAgregadoAbierta,
     recommendations, galeria, activeImg, setActiveImg,
-    variantes, tallaSeleccionada, setTallaSeleccionada, mainCTARef,
+    variantes, tallaSeleccionada, seleccionarTalla, handleComprarAhora, mainCTARef,
     recentlyViewed, inStock, atMax, handleDecrease, handleIncrease, handleAdd,
     personalizacion, setPersonalizacion, contactoEncargo, setContactoEncargo, enviandoEncargo,
     turnstileRef, setTurnstileToken, turnstileSiteKey, turnstileBloqueaSubmit,
   } = useProductDetail(id, t)
   const masDeLaMarca = useMasDeLaMarca(product)
+  const { categorias } = useCategoriasCatalogo()
   usePublicarMigas({
     actual: product?.titulo || product?.nombre || undefined,
     categoriaNombre: product?.categoriaNombre || undefined,
-    categoriaId: product?.categoriaId,
+    categoriaSlug: categorias.find((c) => String(c.id) === String(product?.categoriaId))?.slug,
   })
 
   // Figma 28:839: la ficha dibuja su propia barra (atrás, compartir, favorito sobre la foto) y una barra
@@ -43,8 +48,9 @@ export default function ProductDetailPage() {
   const layout = { variante: 'propia', barraInferior: false, encabezadoEscritorio: 'completo' } as const
 
   if (loading) {
+    // Mismo layout que la ficha cargada: si no, el header de la portada aparece y desaparece y todo salta (CLS, F4-003).
     return (
-      <MainLayout>
+      <MainLayout {...layout}>
         <div className="flex justify-center py-32"><Spinner size="xl" variante="figma" /></div>
       </MainLayout>
     )
@@ -66,7 +72,7 @@ export default function ProductDetailPage() {
             {t('notFound.subtitle')}
           </p>
           <Link
-            to="/productos"
+            to="/categorias"
             className="inline-flex items-center justify-center rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-5 py-2.5 text-sm font-semibold text-hc-n-0"
           >
             {t('notFound.comprarHint')}
@@ -82,6 +88,7 @@ export default function ProductDetailPage() {
   const agotado = !inStock && !esProductoCotizable(product)
   const parecidos = agotado ? parecidosDisponibles(recommendations, product.id) : []
   // Frames de estado (44:1775, 44:1849, 44:1917): galería de 360 px y cabecera compacta.
+  const v2 = fichaV2Activa()
   const compacta = agotado
     || product.esPersonalizado === true
     || parseTallas(product.talla).length > 0
@@ -91,7 +98,7 @@ export default function ProductDetailPage() {
   return (
     <MainLayout {...layout}>
       <ProductDetailSeo product={product} seoTitle={seoTitle} seoDescription={seoDescription} />
-      <div className="bg-hc-n-0 pb-[83px] lg:bg-transparent lg:pb-0">
+      <div className={`bg-hc-n-0 lg:bg-transparent lg:pb-0 ${compraRapidaActiva() ? 'pb-[140px]' : 'pb-[83px]'}`}>
         <div className="lg:mx-auto lg:w-[calc(100%-4rem)] lg:max-w-[1200px] lg:pt-5">
           <div className="lg:grid lg:grid-cols-[minmax(0,644px)_minmax(360px,1fr)] lg:items-start lg:gap-12 lg:pb-10">
             <ProductGallery
@@ -106,11 +113,12 @@ export default function ProductDetailPage() {
               product={product}
               variantes={variantes}
               tallaSeleccionada={tallaSeleccionada}
-              onSelectTalla={setTallaSeleccionada}
+              onSelectTalla={seleccionarTalla}
               quantity={quantity}
               onDecrease={handleDecrease}
               onIncrease={handleIncrease}
               onAdd={handleAdd}
+              onComprarAhora={handleComprarAhora}
               justAdded={justAdded}
               inStock={inStock}
               atMax={atMax}
@@ -130,8 +138,23 @@ export default function ProductDetailPage() {
         </div>
 
         <div className="lg:mx-auto lg:w-[calc(100%-4rem)] lg:max-w-[1200px]">
-          {!agotado && <OpinionesProducto productoId={product.id} />}
-          <ProductVideo videoUrl={product.videoUrl} titulo={product.titulo || product.nombre || ''} tienda={product.empresaNombre} portada={product.imagenUrl} />
+          {v2 ? (
+            <>
+              <ProductoTabsV2 product={product} conOpiniones={!agotado} />
+              <VistoEnRedes
+                videoUrl={product.videoUrl}
+                slug={product.empresaSlug}
+                titulo={product.titulo || product.nombre || ''}
+                tienda={product.empresaNombre}
+                portada={product.imagenUrl}
+              />
+            </>
+          ) : (
+            <>
+              {!agotado && <OpinionesProducto productoId={product.id} />}
+              <ProductVideo videoUrl={product.videoUrl} titulo={product.titulo || product.nombre || ''} tienda={product.empresaNombre} portada={product.imagenUrl} />
+            </>
+          )}
 
           {agotado ? (
             <CarruselProductos
@@ -150,9 +173,11 @@ export default function ProductDetailPage() {
           )}
           <MasDeLaMarca fuente={masDeLaMarca.fuente} productos={masDeLaMarca.productos} total={masDeLaMarca.total} />
 
-          <div className="px-4 lg:px-0">
-            <ProductTabs product={product} tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab} />
-          </div>
+          {!v2 && (
+            <div className="px-4 lg:px-0">
+              <ProductTabs product={product} tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab} />
+            </div>
+          )}
           <div className="px-4 lg:px-0">
             <RecentlyViewedGrid items={recentlyViewed} currentProductId={product.id} />
           </div>

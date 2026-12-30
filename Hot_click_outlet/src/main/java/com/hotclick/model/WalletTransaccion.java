@@ -14,6 +14,10 @@ public class WalletTransaccion {
     public static final String LIBERACION_PAYOUT    = "LIBERACION_PAYOUT";
     public static final String DEVOLUCION           = "DEVOLUCION";
     public static final String AJUSTE_MANUAL        = "AJUSTE_MANUAL";
+    /** Compensa la comisión que ONVO retuvo sobre el envío propio del negocio (la asume la plataforma). */
+    public static final String AJUSTE_ENVIO_PROPIO  = "AJUSTE_ENVIO_PROPIO";
+    /** Revierte el ajuste anterior si el pedido se reembolsa. */
+    public static final String REVERSA_ENVIO_PROPIO = "REVERSA_ENVIO_PROPIO";
 
     public static final String REF_PEDIDO  = "PEDIDO";
     public static final String REF_PAYOUT  = "PAYOUT";

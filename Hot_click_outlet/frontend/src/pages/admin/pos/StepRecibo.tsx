@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { formatMontoPos, type PosVenta } from './posHelpers'
+import { resumenReciboPos, textoWhatsappRecibo } from './reciboPos'
 import { CheckIcon, PrintIcon, WhatsAppIcon } from './posIcons'
 import TextoMas from '@/components/ui/TextoMas'
 
@@ -24,24 +25,12 @@ export default function StepRecibo({ venta, userName, onNueva }: {
   }
 
   function whatsapp() {
-    const items = (venta?.items ?? [])
-      .map(i => t('pos.recibo.waItem', {
-        nombre: i.producto?.nombreProducto ?? i.nombre ?? t('pos.recibo.producto'),
-        cantidad: i.cantidad,
-        subtotal: formatMontoPos(i.subtotalItem),
-      }))
-      .join('\n')
-    const texto = [
-      t('pos.recibo.waTitle'),
-      t('pos.recibo.waTicket', { numero: venta?.numeroPedido ?? '—' }),
-      '',
-      items,
-      '',
-      t('pos.recibo.waTotal', { total: formatMontoPos(venta?.totalPedido) }),
-      t('pos.recibo.waThanks'),
-    ].join('\n')
+    const texto = textoWhatsappRecibo(venta, t)
     globalThis.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank')
   }
+
+  const resumen = resumenReciboPos(venta)
+  const hayDetalleCuenta = resumen.descuento > 0 || resumen.iva > 0 || resumen.recibido !== null
 
   return (
     <div className="flex-1 flex items-center justify-center p-4 overflow-y-auto">
@@ -51,10 +40,10 @@ export default function StepRecibo({ venta, userName, onNueva }: {
 
           <div className="text-center mb-5">
             <div className="w-16 h-16 rounded-2xl mx-auto mb-3 flex items-center justify-center"
-              style={{ backgroundColor: 'rgba(52,211,153,0.15)', border: '1px solid rgba(52,211,153,0.3)', color: '#34d399' }}>
+              style={{ backgroundColor: 'rgba(52,211,153,0.15)', border: '1px solid rgba(52,211,153,0.3)', color: 'var(--hc-success-text)' }}>
               <CheckIcon />
             </div>
-            <p className="text-xs font-bold uppercase tracking-widest" style={{ color: '#34d399' }}>{t('pos.recibo.ventaRegistrada')}</p>
+            <p className="text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--hc-success-text)' }}>{t('pos.recibo.ventaRegistrada')}</p>
             <p className="text-3xl font-black mt-1 tabular-nums" style={{ color: 'var(--hc-text)', letterSpacing: '-1px' }}>
               ₡{formatMontoPos(venta?.totalPedido)}
             </p>
@@ -78,6 +67,39 @@ export default function StepRecibo({ venta, userName, onNueva }: {
             ))}
           </div>
 
+          {hayDetalleCuenta && (
+            <div className="border-t pt-3 mb-3 space-y-1 text-xs" style={{ borderColor: 'var(--hc-border)' }}>
+              {resumen.descuento > 0 && (
+                <div className="flex justify-between">
+                  <span style={{ color: 'var(--hc-primary-text)' }}>{t('pos.recibo.descuento')}</span>
+                  <span className="font-semibold tabular-nums" style={{ color: 'var(--hc-primary-text)' }}>-₡{formatMontoPos(resumen.descuento)}</span>
+                </div>
+              )}
+              {resumen.iva > 0 && (
+                <div className="flex justify-between">
+                  <span style={{ color: 'var(--hc-text)' }}>{t('pos.recibo.iva')}</span>
+                  <span className="font-semibold tabular-nums" style={{ color: 'var(--hc-text)' }}>+₡{formatMontoPos(resumen.iva)}</span>
+                </div>
+              )}
+              <div className="flex justify-between font-bold">
+                <span style={{ color: 'var(--hc-text)' }}>{t('pos.common.total')}</span>
+                <span className="tabular-nums" style={{ color: 'var(--hc-text)' }}>₡{formatMontoPos(resumen.total)}</span>
+              </div>
+              {resumen.recibido !== null && (
+                <>
+                  <div className="flex justify-between" style={{ color: 'var(--hc-muted)' }}>
+                    <span>{t('pos.recibo.recibido')}</span>
+                    <span className="tabular-nums">₡{formatMontoPos(resumen.recibido)}</span>
+                  </div>
+                  <div className="flex justify-between" style={{ color: 'var(--hc-muted)' }}>
+                    <span>{t('pos.recibo.vuelto')}</span>
+                    <span className="tabular-nums">₡{formatMontoPos(resumen.vuelto)}</span>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
           <p className="text-center text-xs mt-4" style={{ color: 'var(--hc-muted)' }}>
             {t('pos.recibo.gracias')}
           </p>
@@ -91,7 +113,7 @@ export default function StepRecibo({ venta, userName, onNueva }: {
           </button>
           <button type="button" onClick={whatsapp}
             className="py-3 rounded-2xl text-xs font-semibold transition-all hover:brightness-125 flex items-center justify-center gap-1.5"
-            style={{ backgroundColor: 'rgba(37,211,102,0.12)', color: '#25d366' }}>
+            style={{ backgroundColor: 'rgba(37,211,102,0.12)', color: 'var(--hc-success-text)' }}>
             <WhatsAppIcon /> {t('pos.recibo.whatsapp')}
           </button>
           <button type="button" onClick={onNueva}

@@ -18,7 +18,7 @@ describe('periodoGratis', () => {
   it('los textos de cupo dicen «meses gratis» con voseo y ya no «cupos gratis»', () => {
     expect(es.emprende.cupoTitle).toContain('{{periodo}} gratis')
     expect(es.emprende.cupoHint).toContain('pagás')
-    expect(`${es.emprende.cupoTitle}${es.emprende.cupoHint}${es.emprende.cupoLlenoTitle}${es.emprende.membresiaHint}`)
+    expect(`${es.emprende.cupoTitle}${es.emprende.cupoHint}${es.emprende.cupoLlenoTitle}${es.emprende.cupoLlenoHint}`)
       .not.toContain('cupos gratis')
   })
 })

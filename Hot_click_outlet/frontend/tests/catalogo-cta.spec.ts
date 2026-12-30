@@ -9,6 +9,8 @@ const PRODUCTO = {
   precio: 5000,
   stock: 4,
   marcaNombre: 'Demo',
+  // #699: la tarjeta muestra la tienda desde empresaNombre (el API real lo manda).
+  empresaNombre: 'Demo',
   imagenUrl: null,
 }
 
@@ -55,7 +57,7 @@ test.describe('Catálogo — CTA de compra', () => {
   test('Agregar usa el rojo primario de la tarjeta, no el azul de acento', async ({ page }) => {
     await mockCatalogo(page)
     await page.setViewportSize({ width: 1280, height: 800 })
-    await page.goto('/productos', { waitUntil: 'domcontentloaded' })
+    await page.goto('/productos?q=mouse', { waitUntil: 'domcontentloaded' })
 
     const agregar = page.getByRole('button', { name: /a tu pedido/i }).first()
     await expect(agregar).toBeVisible()
@@ -69,10 +71,12 @@ test.describe('Catálogo — CTA de compra', () => {
   test('la tarjeta del catálogo mide 167x280 como en Figma', async ({ page }) => {
     await mockCatalogo(page)
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/productos', { waitUntil: 'domcontentloaded' })
+    await page.goto('/productos?q=mouse', { waitUntil: 'domcontentloaded' })
 
     const tarjeta = page.locator('article').first()
     await expect(tarjeta).toBeVisible()
+    // La tarjeta entra con `hc-reveal` (escala 0,95 → 1): se mide cuando la animación terminó.
+    await expect.poll(async () => Math.round((await tarjeta.boundingBox())?.width ?? 0)).toBe(167)
     const caja = await tarjeta.boundingBox()
     expect(caja?.width).toBeCloseTo(167, 0)
     expect(caja?.height).toBeCloseTo(280, 0)
@@ -96,7 +100,7 @@ test.describe('P10 Home y catálogo responsive (7:2, 30:1824)', () => {
   test('1440: catálogo sin desborde y casilla sin marcar con borde n/400', async ({ page }) => {
     await mockCatalogo(page)
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto('/productos', { waitUntil: 'domcontentloaded' })
+    await page.goto('/productos?q=mouse', { waitUntil: 'domcontentloaded' })
 
     await expect(page.locator('article').first()).toBeVisible()
     await sinDesborde(page)
