@@ -6,8 +6,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.web.access.WebInvocationPrivilegeEvaluator;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
@@ -32,6 +34,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class ReferenciaApiTest extends BaseIntegrationTest {
 
+    private static final List<String> VERBOS = List.of("GET", "POST", "PUT", "PATCH", "DELETE");
+
     private record Operacion(String ruta, String metodo, String controlador, String sinSesion,
                              String conSesion, String regla) {}
 
@@ -49,12 +53,21 @@ class ReferenciaApiTest extends BaseIntegrationTest {
             .isNotEmpty()
             .allSatisfy(o -> assertThat(o.sinSesion()).as(o.metodo() + " " + o.ruta()).isEqualTo("no"));
 
+        // Control del control: una ruta pública conocida tiene que salir abierta.
+        assertThat(operaciones)
+            .filteredOn(o -> o.ruta().equals("/api/health"))
+            .isNotEmpty()
+            .allSatisfy(o -> assertThat(o.sinSesion()).isEqualTo("sí"));
+
         Path destino = Path.of(System.getProperty("hotclick.api.referencia", "target/api-referencia.md"));
         if (destino.getParent() != null) Files.createDirectories(destino.getParent());
         Files.writeString(destino, comoMarkdown(operaciones), StandardCharsets.UTF_8);
     }
 
     private List<Operacion> operaciones() {
+        // Con null el evaluador responde «no» sin mirar las reglas: el visitante es un anónimo.
+        Authentication anonimo = new AnonymousAuthenticationToken(
+            "referencia", "anonymousUser", AuthorityUtils.createAuthorityList("ROLE_ANONYMOUS"));
         Authentication sinRoles = new UsernamePasswordAuthenticationToken("referencia", "", List.of());
         Map<String, Operacion> porClave = new TreeMap<>();
         for (Map.Entry<RequestMappingInfo, HandlerMethod> entrada : rutas.getHandlerMethods().entrySet()) {
@@ -65,16 +78,21 @@ class ReferenciaApiTest extends BaseIntegrationTest {
             for (String ruta : patrones) {
                 for (String metodo : metodos.isEmpty() ? List.of("*") : metodos.stream().map(Enum::name).toList()) {
                     String ejemplo = ruta.replaceAll("\\{[^/]*}", "1").replace("**", "1");
-                    String verbo = metodo.equals("*") ? "GET" : metodo;
+                    // Sin método declarado la ruta atiende todos: basta que uno pase para contarla abierta.
+                    List<String> verbos = metodo.equals("*") ? VERBOS : List.of(metodo);
                     porClave.put(ruta + " " + metodo, new Operacion(
                         ruta, metodo, manejador.getBeanType().getSimpleName(),
-                        siNo(permisos.isAllowed(null, ejemplo, verbo, null)),
-                        siNo(permisos.isAllowed(null, ejemplo, verbo, sinRoles)),
+                        siNo(permitida(ejemplo, verbos, anonimo)),
+                        siNo(permitida(ejemplo, verbos, sinRoles)),
                         regla(manejador)));
                 }
             }
         }
         return new ArrayList<>(porClave.values());
+    }
+
+    private boolean permitida(String ruta, List<String> verbos, Authentication quien) {
+        return verbos.stream().anyMatch(v -> permisos.isAllowed(null, ruta, v, quien));
     }
 
     private static String regla(HandlerMethod manejador) {
