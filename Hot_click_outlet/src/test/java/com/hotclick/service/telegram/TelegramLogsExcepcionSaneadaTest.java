@@ -168,7 +168,8 @@ class TelegramLogsExcepcionSaneadaTest {
     void subirFoto_conCadenaDeCausas_noFiltraNingunMensajeDeLaCadena() throws Exception {
         TelegramClienteBotService bot = mock(TelegramClienteBotService.class);
         SupabaseStorageService storage = mock(SupabaseStorageService.class);
-        when(bot.descargarArchivo(eq("file-fict"), anyLong())).thenReturn(new byte[] {1, 2, 3});
+        when(bot.descargarArchivo(eq("file-fict"), anyLong()))
+            .thenReturn(new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0});
         when(storage.subirImagenDescargada(any(), anyString(), anyString(), anyString())).thenThrow(excepcionConDatos());
         TelegramFlujoProductoFotoHelper h = new TelegramFlujoProductoFotoHelper();
         set(h, "bot", bot);

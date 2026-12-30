@@ -25,11 +25,15 @@ class PedidoDetailMapperClienteTest {
         Usuario cuenta = new Usuario();
         cuenta.setNombre("Invitado");
         Pedido p = new Pedido();
+        p.setId(1L);
         p.setUsuarioFinal(cuenta);
         p.setClienteNombre("Ana Mora");
+        p.setClienteTel("00000004");
         var repo = org.mockito.Mockito.mock(com.hotclick.repository.PedidoRepository.class);
-        org.mockito.Mockito.when(repo.findByEmpresaIdOrderByFechaPedidoDesc(org.mockito.ArgumentMatchers.eq(7L),
-            org.mockito.ArgumentMatchers.any())).thenReturn(new org.springframework.data.domain.PageImpl<>(java.util.List.of(p)));
+        org.mockito.Mockito.when(repo.findIdsByEmpresaIdRecientes(org.mockito.ArgumentMatchers.eq(7L),
+            org.mockito.ArgumentMatchers.any())).thenReturn(new org.springframework.data.domain.PageImpl<>(java.util.List.of(1L)));
+        org.mockito.Mockito.when(repo.findAllWithDetailsByIdIn(org.mockito.ArgumentMatchers.any()))
+            .thenReturn(java.util.List.of(p));
         PedidoDetailMapper mapper = new PedidoDetailMapper();
         org.springframework.test.util.ReflectionTestUtils.setField(mapper, "pedidoRepository", repo);
 

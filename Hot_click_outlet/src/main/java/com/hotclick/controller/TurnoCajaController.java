@@ -77,9 +77,10 @@ public class TurnoCajaController {
     @GetMapping("/activo")
     @PreAuthorize("hasAuthority('pos.usar') or hasAnyRole('ADMIN','EMPRENDEDOR')")
     public ResponseEntity<?> getActivo(HttpServletRequest request) {
+        Long empresaId = extractEmpresaId(request);
         try {
             Long usuarioId = extractUserId(request);
-            return turnoCajaService.getTurnoActivo(usuarioId)
+            return turnoCajaService.getTurnoActivo(usuarioId, empresaId)
                 .map(t -> ResponseEntity.ok(ResponseDTO.success("OK", t)))
                 .orElseGet(() -> ResponseEntity.ok(ResponseDTO.success("Sin turno activo", null)));
         } catch (Exception e) {

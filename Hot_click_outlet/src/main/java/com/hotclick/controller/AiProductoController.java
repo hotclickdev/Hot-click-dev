@@ -3,6 +3,7 @@ package com.hotclick.controller;
 import com.hotclick.dto.AiProductoGeneradoDTO;
 import com.hotclick.dto.ResponseDTO;
 import com.hotclick.security.CompanyScope;
+import com.hotclick.security.RateLimiter;
 import com.hotclick.service.AiGenerationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -24,6 +25,7 @@ public class AiProductoController {
 
     @Autowired private AiGenerationService aiGenerationService;
     @Autowired private CompanyScope        companyScope;
+    @Autowired private RateLimiter         rateLimiter;
 
     @PostMapping(value = "/generar-ia", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ResponseDTO> generarFichaConIa(
@@ -35,6 +37,11 @@ public class AiProductoController {
         if (empresaId == null) {
             return ResponseEntity.badRequest()
                 .body(ResponseDTO.error("No se pudo determinar el contexto de empresa."));
+        }
+
+        if (!rateLimiter.tryAcquire("empresa:" + empresaId + ":ia:ficha:burst", 10, 300)) {
+            return ResponseEntity.status(429)
+                .body(ResponseDTO.error("Demasiadas generaciones en poco tiempo. Esperá un momento."));
         }
 
         AiProductoGeneradoDTO resultado = aiGenerationService.generarFichaProducto(

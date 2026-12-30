@@ -33,11 +33,13 @@ public class JacksonConfig {
     /** Lazy: CompanyScope depende de beans que a su vez usan el ObjectMapper. */
     @Bean
     public Module camposInternosModule(ObjectProvider<VisibilidadCamposInternos> visibilidad,
-                                       ObjectProvider<ContactoPublicoService> contactoPublico) {
+                                       ObjectProvider<ContactoPublicoService> contactoPublico,
+                                       ObjectProvider<com.hotclick.security.VisibilidadEmpleado> empleado) {
         SimpleModule modulo = new SimpleModule("camposInternos");
         modulo.setSerializerModifier(new CamposInternosSerializerModifier(
             empresaId -> visibilidad.getObject().puedeVer(empresaId),
-            empresaId -> contactoPublico.getObject().permiteContacto(empresaId)));
+            empresaId -> contactoPublico.getObject().permiteContacto(empresaId))
+            .conEmpleado(empleado::getObject));
         return modulo;
     }
 }

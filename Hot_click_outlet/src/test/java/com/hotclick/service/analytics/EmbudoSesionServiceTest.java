@@ -12,11 +12,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.PlatformTransactionManager;
 
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -35,7 +37,8 @@ class EmbudoSesionServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new EmbudoSesionService(embudoRepo, pedidoRepo, carritoRepo);
+        service = new EmbudoSesionService(embudoRepo, pedidoRepo, carritoRepo,
+            mock(PlatformTransactionManager.class));
     }
 
     @Test
@@ -56,6 +59,7 @@ class EmbudoSesionServiceTest {
     void noRetrocede() {
         EmbudoSesion sesion = sesion("CARRITO", null);
         when(embudoRepo.findBySessionKey(CLAVE)).thenReturn(Optional.of(sesion));
+        when(embudoRepo.bloquearPorSessionKey(CLAVE)).thenReturn(Optional.of(sesion));
 
         service.registrar(new EmbudoRegistroRequest(CLAVE, "VISITA", "BUSQUEDA_VACIA", null));
 
@@ -69,6 +73,7 @@ class EmbudoSesionServiceTest {
     void avanzarLimpiaMotivo() {
         EmbudoSesion sesion = sesion("CHECKOUT", "ERROR_DATOS");
         when(embudoRepo.findBySessionKey(CLAVE)).thenReturn(Optional.of(sesion));
+        when(embudoRepo.bloquearPorSessionKey(CLAVE)).thenReturn(Optional.of(sesion));
 
         service.registrar(new EmbudoRegistroRequest(CLAVE, "PAGO_INTENTO", null, 12000));
 
@@ -83,6 +88,7 @@ class EmbudoSesionServiceTest {
     void motivoEnElMismoPaso() {
         EmbudoSesion sesion = sesion("CHECKOUT", "ERROR_DATOS");
         when(embudoRepo.findBySessionKey(CLAVE)).thenReturn(Optional.of(sesion));
+        when(embudoRepo.bloquearPorSessionKey(CLAVE)).thenReturn(Optional.of(sesion));
 
         service.registrar(new EmbudoRegistroRequest(CLAVE, "CHECKOUT", "ERROR_ENTREGA", null));
 
