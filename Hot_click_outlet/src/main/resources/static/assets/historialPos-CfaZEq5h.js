@@ -1,1 +1,0 @@
-function e(e){return Array.isArray(e)?e:e&&typeof e==`object`&&Array.isArray(e.data)?e.data:[]}export{e as t};

@@ -1,1 +1,0 @@
-function e(){let e=globalThis.window;if(!e)return!1;try{if(e.matchMedia(`(display-mode: standalone)`).matches)return!0}catch{}return e.navigator.standalone===!0}export{e as t};
