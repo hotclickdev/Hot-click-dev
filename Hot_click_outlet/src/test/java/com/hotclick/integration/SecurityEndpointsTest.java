@@ -25,14 +25,6 @@ class SecurityEndpointsTest extends BaseIntegrationTest {
     }
 
     @Test
-    @DisplayName("GET /api/health/db → público y responde con la base de pruebas arriba")
-    void healthBaseDeDatos_public_noAuth() throws Exception {
-        mockMvc.perform(get("/api/health/db"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.db").value("UP"));
-    }
-
-    @Test
     @DisplayName("QA5-PC-01: GET /api/marketplace/buscar → público, sin token (y page/size fuera de rango no rompen)")
     void marketplaceBuscar_public_noAuth() throws Exception {
         // La consulta nativa usa funciones de Postgres que H2 no tiene: acá solo importa que no pida sesión.

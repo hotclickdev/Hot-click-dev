@@ -52,8 +52,6 @@ final class SecurityAuthorizationRules {
             .requestMatchers(POST, "/api/equipo-invitaciones/aceptar").authenticated()
             .requestMatchers("/api/auth/**").permitAll()
             .requestMatchers("/api/health").permitAll()
-            // Monitoreo externo: solo dice UP/DOWN de la base, sin datos ni detalles del error
-            .requestMatchers(GET, "/api/health/db").permitAll()
             .requestMatchers("/api/webhooks/**").permitAll()
             // Bitácora de consentimiento — público (también lo usan invitados en checkout)
             .requestMatchers(POST, "/api/consentimiento").permitAll()
