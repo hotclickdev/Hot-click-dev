@@ -1,1 +1,0 @@
-import{Er as e}from"./arranque-CAVK0mz9.js";function t(t){return e(Math.round(t??0))}export{t};
