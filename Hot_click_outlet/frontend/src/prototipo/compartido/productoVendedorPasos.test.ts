@@ -45,6 +45,14 @@ describe('productoVendedorPasos', () => {
     ).toBe('Indicá el stock (mínimo 1 para que se vea en el catálogo).')
   })
 
+  it('permite editar stock 0 y bloquea vacío, negativo y decimales', () => {
+    const datos = { ...base, nombre: 'X', categoriaId: '1', venta: '1000' }
+    expect(validarPasoProducto(3, { ...datos, stock: '0' }, true)).toBeNull()
+    expect(validarPasoProducto(3, { ...datos, stock: '' }, true)).toBe('Indicá el stock (podés usar 0 si está agotado).')
+    expect(validarPasoProducto(3, { ...datos, stock: '-1' }, true)).toBe('El stock no puede ser negativo.')
+    expect(validarPasoProducto(3, { ...datos, stock: '1.5' }, true)).toBe('El stock va en unidades enteras, sin decimales.')
+  })
+
   it('no deja avanzar con precios o stock sobre el tope ni con decimales', () => {
     expect(validarPasoProducto(2, { ...base, venta: '50000000' }, false)).toBeNull()
     expect(validarPasoProducto(2, { ...base, venta: '50000001' }, false)).toContain('precio de venta no puede superar')

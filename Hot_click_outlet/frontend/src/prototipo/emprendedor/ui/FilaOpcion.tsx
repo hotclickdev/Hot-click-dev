@@ -18,7 +18,7 @@ type Props = {
  */
 export default function FilaOpcion({ to, onClick, etiqueta, peligro = false, dataMm }: Props) {
   const reduced = useReducedMotion() ?? false
-  const color = peligro ? 'text-hc-primary' : 'text-hc-text'
+  const color = peligro ? 'text-hc-primary-text' : 'text-hc-text'
   const clases = `flex min-h-11 w-full items-center justify-between border-b border-hc-border py-4 text-left text-sm font-medium ${color}`
   const attrs = dataMm ? { 'data-mm': dataMm } : {}
   const whileHover = reduced ? undefined : { x: 3 }

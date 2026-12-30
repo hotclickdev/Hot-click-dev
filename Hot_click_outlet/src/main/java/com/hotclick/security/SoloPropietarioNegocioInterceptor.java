@@ -38,11 +38,20 @@ public class SoloPropietarioNegocioInterceptor implements HandlerInterceptor {
         if ("OPTIONS".equals(req.getMethod())) return true;
         if (companyScope.isAdminIT()) return true;
         Long empresaId = companyScope.getCurrentEmpresaIdOrOwn();
+        if (empresaId != null && companyScope.isImpersonating() && esLecturaSucursales(req)) return true;
         if (empresaId != null && propietarioGuard.puedeEditarNegocio(empresaId)) return true; // sin negocio: 403
         res.setStatus(HttpServletResponse.SC_FORBIDDEN);
         res.setContentType(MediaType.APPLICATION_JSON_VALUE);
         res.setCharacterEncoding("UTF-8");
         objectMapper.writeValue(res.getWriter(), ResponseDTO.error(PropietarioGuard.MSG));
         return false;
+    }
+
+    /** Soporte en «Ver como el negocio» puede listar sucursales, pero no escribir en ellas. */
+    static boolean esLecturaSucursales(HttpServletRequest req) {
+        String metodo = req.getMethod();
+        if (!"GET".equals(metodo) && !"HEAD".equals(metodo)) return false;
+        String ruta = RutaCanonica.de(req.getRequestURI(), req.getContextPath());
+        return "/api/sucursales".equals(ruta);
     }
 }

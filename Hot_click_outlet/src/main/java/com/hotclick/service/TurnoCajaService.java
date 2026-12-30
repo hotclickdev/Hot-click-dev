@@ -102,6 +102,12 @@ public class TurnoCajaService {
         return buscarTurnoAbierto(usuarioId, companyScope.getCurrentEmpresaIdOrOwn());
     }
 
+    /** Turno ABIERTO del usuario en un negocio concreto (nunca el de otra empresa). */
+    @Transactional(readOnly = true)
+    public Optional<TurnoCaja> getTurnoActivo(Long usuarioId, Long empresaId) {
+        return buscarTurnoAbierto(usuarioId, empresaId);
+    }
+
     /**
      * El mismo usuario puede tener turnos abiertos en varios negocios (p. ej. un ADMIN que entra en soporte):
      * siempre se busca el del negocio del contexto, nunca el de otro.
