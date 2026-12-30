@@ -3116,6 +3116,8 @@
       "pestanaFotos": "Fotos",
       "pestana": "Conteúdo em revisão",
       "pestanas": "Visão de moderação",
+      "cargando": "Carregando conteúdo em revisão…",
+      "verMas": "Ver mais",
       "vacio": "Não há conteúdo em revisão.",
       "errorCarga": "Não foi possível carregar o conteúdo em revisão.",
       "negocio": "Negócio {{id}}",
