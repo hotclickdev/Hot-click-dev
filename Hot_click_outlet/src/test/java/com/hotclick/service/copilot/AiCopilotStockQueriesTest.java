@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
@@ -184,14 +185,14 @@ class AiCopilotStockQueriesTest {
     @Test
     @DisplayName("Reponer más accionable excluye personalizados y mantiene es_prueba = false")
     void reponerMasExcluyePersonalizados() {
-        when(jdbc.queryForList(anyString(), anyLong())).thenReturn(List.of(
+        when(jdbc.queryForList(anyString(), anyLong(), any(java.time.LocalDateTime.class))).thenReturn(List.of(
             Map.of("id_producto", 1L, "nombre_producto", "Tinta", "stock_actual", 2,
                 "stock_minimo", 5, "uds", 12L)));
 
         List<Map<String, Object>> reponer = queries.getReponerMasAccionable(EMPRESA);
 
         ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
-        verify(jdbc).queryForList(sql.capture(), anyLong());
+        verify(jdbc).queryForList(sql.capture(), anyLong(), any(java.time.LocalDateTime.class));
         assertThat(sql.getValue()).contains("COALESCE(p.es_personalizado, false) = false");
         assertThat(sql.getValue()).contains("ped.es_prueba = false");
         assertThat(reponer).hasSize(1);
