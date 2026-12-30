@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Helmet } from 'react-helmet-async'
 import ImpersonacionBanner from '@/components/ImpersonacionBanner'
 import MentalModelCoach from '@/components/ui/mentalModel/MentalModelCoach'
+import AvisoCajaSinConexion from './AvisoCajaSinConexion'
 
 /**
  * Envoltorio de `/admin/pos/*`. Sigue html.dark vía `.hc-seller-theme`
@@ -16,6 +17,7 @@ export default function POSShell({ children }: { children?: ReactNode }) {
       <Helmet>
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>
+      <AvisoCajaSinConexion />
       <ImpersonacionBanner />
       {children}
       <MentalModelCoach />

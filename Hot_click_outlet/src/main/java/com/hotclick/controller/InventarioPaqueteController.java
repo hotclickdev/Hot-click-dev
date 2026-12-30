@@ -7,6 +7,8 @@ import com.hotclick.dto.inventario.PaqueteInventarioCreateRequest;
 import com.hotclick.dto.inventario.PaqueteLineaRequest;
 import com.hotclick.service.inventario.InventarioPaqueteService;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -21,6 +23,8 @@ import java.util.List;
 @RequestMapping("/api/inventario")
 @PreAuthorize("hasRole('ADMIN')")
 public class InventarioPaqueteController {
+
+    private static final Logger log = LoggerFactory.getLogger(InventarioPaqueteController.class);
 
     /** Tope explícito de líneas por import (SCALE1 / LIMIT 500). */
     private static final int MAX_LINEAS_IMPORT = 500;
@@ -106,7 +110,8 @@ public class InventarioPaqueteController {
             String url = service.subirImagen(file);
             return ResponseEntity.ok(ResponseDTO.success("Imagen subida", java.util.Map.of("url", url)));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error("No se pudo subir la imagen: " + e.getMessage()));
+            log.error("[inventario/imagen] Error al subir: {}", e.getMessage(), e);
+            return ResponseEntity.badRequest().body(ResponseDTO.error("No se pudo subir la imagen. Intentá de nuevo."));
         }
     }
 

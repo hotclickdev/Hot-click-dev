@@ -1171,7 +1171,16 @@
       "activarPlanTitulo": "Activate your {{plan}} plan",
       "confirmarPago": "Confirm the payment to activate your subscription.",
       "inscritoHacienda": "Are you registered with Hacienda? *",
-      "consentSufijoPlazo": "HotClick will resolve my request within a maximum of five (5) business days."
+      "consentSufijoPlazo": "HotClick will resolve my request within a maximum of five (5) business days.",
+      "mostrarContrasena": "Show password",
+      "ocultarContrasena": "Hide password",
+      "reintentar": "Retry",
+      "turnstileFallo": "We couldn't verify that you're a person",
+      "errTerminosYMayoriaEdad": "You must accept the terms and confirm that you're 18 or older",
+      "errTerminos": "You must accept the terms and conditions",
+      "errMayoriaEdad": "You must confirm that you're 18 or older",
+      "errNombreRequerido": "Your name is required",
+      "errCorreoRequerido": "Email is required"
     },
     "invitacion": {
       "titulo": "Team invitation",
@@ -3996,6 +4005,7 @@
       "generandoQr": "Generating QR…",
       "qrTarjetaCliente": "Card payment QR (customer)",
       "carritoVacioAviso": "Add at least one product to charge",
+      "primerProducto": "Add my first product",
       "buscarPlaceholder": "Search for a product or scan a code",
       "sinProductosCategoria": "No products in this category",
       "lectura": {
@@ -4376,6 +4386,12 @@
       "pagoTitulo": "How do you pay?",
       "pagoDesc": "When you are done, ask for the bill: you pay at the register with SINPE Móvil, card, or cash where the business accepts it.",
       "agregarMas": "Add something else"
+    },
+    "avisoSinConexion": "No internet. Don't charge until the connection is back",
+    "kardex": {
+      "cargando": "Loading…",
+      "errorCargar": "Could not load the history",
+      "reintentar": "Try again"
     }
   },
   "hero": {
@@ -5557,8 +5573,12 @@
     "enResultados": "Matching businesses"
   },
   "impersonacion": {
-    "soloLectura": "Read only: changes are not saved.",
+    "soloLectura": "Read only: changes cannot be saved.",
     "habilitarEscritura": "Enable changes",
+    "eresAdmin": "You are the administrator, not the user. You are in",
+    "avisoSoloLecturaAyuda": "To enable writing, use the “{{boton}}” button above.",
+    "volviendo": "Going back…",
+    "salirConsola": "Exit to console",
     "modoEscritura": "Write mode on.",
     "escrituraAuditada": "Every change in {{negocio}} is logged in the audit trail under your user.",
     "estaTienda": "this store",
@@ -5910,6 +5930,7 @@
     "guardando": "Saving…",
     "guardado": "Look saved",
     "errorGuardar": "We couldn’t save your store’s look",
+    "soloPropietario": "Only the owner can save the store's appearance.",
     "productoEjemplo": "Sample product {{numero}}",
     "negocioEjemplo": "Your business",
     "fondo": {
@@ -6344,6 +6365,10 @@
     "titulo": "Your delivery route",
     "cargando": "Loading the route…",
     "invalido": "This link is not available. Ask HotClick for a new one.",
+    "sinSenal": "No signal. We are showing the last one you loaded.",
+    "reintentar": "Retry",
+    "falloCarga": "We could not load the route. Check your connection.",
+    "avance": "You have completed {{hechas}} of {{total}}",
     "resumen_one": "{{nombre}} · {{fecha}} · {{count}} stop",
     "resumen_other": "{{nombre}} · {{fecha}} · {{count}} stops",
     "sinParadas": "This route has no stops.",

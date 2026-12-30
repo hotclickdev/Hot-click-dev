@@ -4,9 +4,12 @@ import { rutaLoginConRetorno } from '@/utils/authRedirect'
 import type { AuthPersistido } from '@/types/auth'
 import type { ResponseDTO } from '@/types/api'
 import { limpiarDatosCompra } from '@/utils/limpiarDatosCompra'
+import { esTokenSoporte } from '@/utils/sesionSoporte'
 import { quitarContentTypeSiFormData } from './apiMultipart'
 import { esCierrePorOtroDispositivo, guardarAvisoOtroDispositivo } from '@/utils/avisoSesionCerrada'
 import { esErrorSuscripcionImpaga, useSuspensionStore } from '@/features/suspension/suspensionImpaga'
+import { emitirAviso } from '@/utils/avisosGlobales'
+import { esErrorSoloLecturaImpersonacion, mensajeAvisoSoloLecturaImpersonacion } from '@/utils/avisoSoloLecturaImpersonacion'
 
 type RetryConfig = InternalAxiosRequestConfig & { _retry?: boolean }
 
@@ -63,8 +66,33 @@ api.interceptors.response.use(
     const status   = error.response?.status
     const original = error.config as RetryConfig | undefined
 
-    // Renueva el access token con la cookie HttpOnly (no localStorage)
-    if (status === 401 && original && !original._retry && !esRutaDosFactores(original.url)) {
+    // Soporte vencido: la cookie es del ADMIN, así que renovar repetiría la petición fuera del negocio visto y sin su auditoría.
+    // Solo un 401 con el token de soporte actual cierra la impersonación: un 401 de una
+    // petición del ADMIN en vuelo, o de 2FA/elevar, no debe expulsar de «Ver como el negocio».
+    if (
+      status === 401 &&
+      useAuthStore.getState().impersonando &&
+      !esRutaDosFactores(original?.url) &&
+      esTokenSoporte(original?.headers?.Authorization)
+    ) {
+      useAuthStore.getState().salirImpersonacion()
+      globalThis.location.href = '/plataforma'
+      return Promise.reject(error)
+    }
+    if (status === 401 && esTokenSoporte(original?.headers?.Authorization)) {
+      return Promise.reject(error)
+    }
+
+    // Renueva el access token con la cookie HttpOnly (no localStorage).
+    // Mientras se impersona, la cookie es del ADMIN: solo una petición con el token de soporte
+    // debe renovar (una del ADMIN en vuelo no renueva ni cierra la sesión de soporte).
+    if (
+      status === 401 &&
+      original &&
+      !original._retry &&
+      !esRutaDosFactores(original.url) &&
+      !(useAuthStore.getState().impersonando && !esTokenSoporte(original?.headers?.Authorization))
+    ) {
       original._retry = true
       const stored = getStored()
       const hadSession = !!stored.token
@@ -98,6 +126,11 @@ api.interceptors.response.use(
 
     // Suscripción impaga (día 9+): el panel solo muestra la pantalla de pago.
     if (esErrorSuscripcionImpaga(error)) useSuspensionStore.getState().marcar(true)
+
+    // «Ver como el negocio» en solo lectura: un aviso único con el mensaje del servidor y cómo habilitar la escritura.
+    if (esErrorSoloLecturaImpersonacion(error)) {
+      emitirAviso({ message: mensajeAvisoSoloLecturaImpersonacion(error), type: 'warning' })
+    }
 
     return Promise.reject(error)
   }

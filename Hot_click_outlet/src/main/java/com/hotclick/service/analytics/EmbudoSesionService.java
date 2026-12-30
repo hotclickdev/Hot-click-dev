@@ -9,7 +9,9 @@ import com.hotclick.repository.PedidoRepository;
 import com.hotclick.utils.Constants;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -34,23 +36,34 @@ public class EmbudoSesionService {
     private final EmbudoSesionRepository embudoRepo;
     private final PedidoRepository pedidoRepo;
     private final CarritoAbandonadoRepository carritoRepo;
+    private final TransactionTemplate transaccion;
 
     public EmbudoSesionService(
             EmbudoSesionRepository embudoRepo,
             PedidoRepository pedidoRepo,
-            CarritoAbandonadoRepository carritoRepo) {
+            CarritoAbandonadoRepository carritoRepo,
+            PlatformTransactionManager transacciones) {
         this.embudoRepo = embudoRepo;
         this.pedidoRepo = pedidoRepo;
         this.carritoRepo = carritoRepo;
+        this.transaccion = new TransactionTemplate(transacciones);
     }
 
-    @Transactional
+    // Sin @Transactional: si dos avisos crean la misma sesión, el INSERT que choca con la clave única
+    // dejaría su transacción marcada como fallida en Postgres y el reintento de guardar() fallaría igual.
+    // Cada llamada al repositorio abre la suya (open-in-view=false), así el reintento corre en transacción nueva.
+    // Actualizar una fila existente sí necesita transacción (actualizar): con SELECT ... FOR UPDATE,
+    // dos avisos simultáneos no pueden leer el mismo estado y retroceder el paso con el último save().
     public void registrar(EmbudoRegistroRequest req) {
         String key = req.sessionKey().trim();
         String paso = req.paso().trim();
         String motivo = motivoEnBlanco(req.motivo());
         validar(key, paso, motivo, req.monto());
-        EmbudoSesion sesion = embudoRepo.findBySessionKey(key).orElseGet(() -> nueva(key));
+        if (embudoRepo.findBySessionKey(key).isPresent()) {
+            actualizar(key, paso, motivo, req.monto());
+            return;
+        }
+        EmbudoSesion sesion = nueva(key);
         if (!aplicar(sesion, paso, motivo, req.monto())) return;
         guardar(sesion, key, paso, motivo, req.monto());
     }
@@ -58,9 +71,8 @@ public class EmbudoSesionService {
     @Transactional(readOnly = true)
     public EmbudoResumen resumen(int diasPedidos) {
         int dias = diasPedidos == 30 ? 30 : 7;
-        LocalDateTime desde = LocalDateTime.now(Constants.ZONA_CR).minusDays(dias);
-        LocalDateTime hasta = LocalDateTime.now(Constants.ZONA_CR).plusDays(1);
-        return armar(dias, desde, hasta);
+        LocalDateTime ahora = LocalDateTime.now(Constants.ZONA_CR);
+        return armar(dias, ahora.minusDays(dias), ahora);
     }
 
     private EmbudoResumen armar(int dias, LocalDateTime desde, LocalDateTime hasta) {
@@ -90,13 +102,17 @@ public class EmbudoSesionService {
             embudoRepo.save(sesion);
         } catch (DataIntegrityViolationException e) {
             if (sesion.getId() != null) throw e;
-            reintentar(key, paso, motivo, monto);
+            actualizar(key, paso, motivo, monto);
         }
     }
 
-    private void reintentar(String key, String paso, String motivo, Integer monto) {
-        EmbudoSesion existente = embudoRepo.findBySessionKey(key).orElseThrow();
-        if (aplicar(existente, paso, motivo, monto)) embudoRepo.save(existente);
+    /** Lectura con bloqueo de fila y guardar en la misma transacción: el estado leído no puede estar viejo. */
+    private void actualizar(String key, String paso, String motivo, Integer monto) {
+        transaccion.execute(estado -> {
+            EmbudoSesion sesion = embudoRepo.bloquearPorSessionKey(key).orElseThrow();
+            if (aplicar(sesion, paso, motivo, monto)) embudoRepo.save(sesion);
+            return null;
+        });
     }
 
     static boolean aplicar(EmbudoSesion sesion, String paso, String motivo, Integer monto) {

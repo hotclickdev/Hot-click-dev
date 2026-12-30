@@ -45,7 +45,7 @@ type AuthState = {
   /** Sesión de comprador de una cuenta elevada que entró con Google (ADMIN o NEGOCIO). Solo para la UI. */
   cuentaElevada: CuentaElevada | null
   impersonando: boolean
-  /** Sesión de soporte: LECTURA por defecto; ESCRITURA tras pedirla con motivo (vence sola). */
+  /** Sesión de soporte: ESCRITURA si se entró con motivo (vence sola); si no, LECTURA. */
   impersonacionModo: ModoImpersonacion | null
   impersonacionEscrituraHasta: number | null
   adminOriginal: SesionGuardada | null
@@ -149,6 +149,11 @@ const useAuthStore = create<AuthState>()(
 
       updateAccessToken: (accessToken) => {
         const claims = parseJwtClaims(accessToken)
+        if (get().impersonando && claims.impersonando !== true) {
+          // El token renovado ya no es de soporte: restaurar el ADMIN con el access token renovado,
+          // no con el viejo de adminOriginal (que pudo vencer).
+          get().salirImpersonacion()
+        }
         set({
           token:        accessToken,
           empresaId:    claims.empresaId   ? Number(claims.empresaId)   : get().empresaId,
@@ -202,7 +207,7 @@ const useAuthStore = create<AuthState>()(
           adminOriginal,
           impersonando:  true,
           impersonacionModo: data.modo === 'ESCRITURA' ? 'ESCRITURA' : 'LECTURA',
-          impersonacionEscrituraHasta: null,
+          impersonacionEscrituraHasta: data.modo === 'ESCRITURA' ? data.expiraEn ?? null : null,
           token:         data.accessToken,
           userId:        state.userId,
           userEmail:     state.userEmail,
@@ -213,7 +218,8 @@ const useAuthStore = create<AuthState>()(
           empresaNombre: data.empresaNombre ?? null,
           permissions:   Array.isArray(permissions) ? permissions : [],
           roles:         rol ? [rol] : [],
-          rolEquipo:     null,
+          // El soporte ve el panel igual que el dueño; el servidor sigue decidiendo qué se puede hacer.
+          rolEquipo:     data.rolEquipo ?? 'PROPIETARIO',
           capacidades:   null,
         })
       },
