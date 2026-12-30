@@ -72,6 +72,8 @@ public class CompraD105Controller {
         FotoCompra foto = service.foto(id);
         return ResponseEntity.ok()
             .contentType(MediaType.parseMediaType(foto.contentType()))
+            .header("X-Content-Type-Options", "nosniff")
+            .header("Content-Security-Policy", "default-src 'none'")
             .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
             .body(foto.bytes());
     }
