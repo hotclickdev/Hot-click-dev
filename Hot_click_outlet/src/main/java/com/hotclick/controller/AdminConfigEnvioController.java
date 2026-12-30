@@ -43,8 +43,8 @@ public class AdminConfigEnvioController {
 
     /** Solo lectura y sin sesión: el checkout muestra los montos que va a cobrar el servidor. */
     @GetMapping("/api/public/envio/montos")
-    public ResponseEntity<ResponseDTO> publico() {
-        return ResponseEntity.ok(ResponseDTO.success("Envío", datos(config.montos(), false)));
+    public ResponseEntity<ResponseDTO> publico(org.springframework.web.context.request.WebRequest request) {
+        return RespuestaPublicaCacheable.responder(request, ResponseDTO.success("Envío", datos(config.montos(), false)));
     }
 
     /**

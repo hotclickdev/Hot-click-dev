@@ -5,10 +5,12 @@ import ImportExportBar from '@/components/admin/ImportExportBar'
 import { ventaService } from '@/services/orderService'
 import { productService } from '@/services/productService'
 import { posService } from '@/services/posService'
+import { filasHistorialPos } from './pos/historialPos'
 import useTenantStore from '@/store/tenantStore'
 import ReportesFilters from './reportes/ReportesFilters'
 import VentasTab from './reportes/VentasTab'
 import ProductosTab from './reportes/ProductosTab'
+import { exportCSV } from '@/utils/importExport'
 import PosTab from './reportes/PosTab'
 import InventarioTab from './reportes/InventarioTab'
 import {
@@ -108,7 +110,7 @@ export default function AdminReportes() {
     }
     if (activeTab === 'pos' && posVentas.length === 0) {
       posService.historial()
-        .then(res => setPosVentas((res as { data?: unknown[] })?.data ?? []))
+        .then(res => setPosVentas(filasHistorialPos<unknown>(res)))
         .catch(() => setPosVentas([]))
         .finally(() => setLoadingPOS(false))
     }
@@ -127,12 +129,12 @@ export default function AdminReportes() {
   const { posTotal, posTx, posTicket } = kpisPos(posFiltradas)
 
   const exportTopProductos = () => {
-    const h = 'Producto,Unidades,Ingreso,Costo,Utilidad,Margen%'
-    const rows = topProductos.map(p => [p.nombre, p.cantidad, p.ingreso, p.costo, p.utilidad, p.margen].join(','))
-    const a = document.createElement('a')
-    a.href = `data:text/csv;charset=utf-8,${encodeURIComponent([h, ...rows].join('\n'))}`
-    a.download = `top-productos-${toISO(new Date())}.csv`
-    a.click()
+    const cols = ['Producto', 'Unidades', 'Ingreso', 'Costo', 'Utilidad', 'Margen%']
+    const rows = topProductos.map(p => ({
+      Producto: p.nombre, Unidades: p.cantidad, Ingreso: p.ingreso,
+      Costo: p.costo, Utilidad: p.utilidad, 'Margen%': p.margen,
+    }))
+    exportCSV(rows, `top-productos-${toISO(new Date())}`, cols)
   }
 
   return (

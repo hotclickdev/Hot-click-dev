@@ -203,7 +203,7 @@ class FacturaNegocioServiceTest {
     void estadosNoSubibles() {
         factura.setEstado(FacturaNegocio.NO_APLICA);
         assertThatThrownBy(() -> svc.subirXml(EMPRESA, 7L, FacturaNegocioXmlValidadorTest.valido(), null))
-            .isInstanceOf(IllegalStateException.class).hasMessageContaining("recargo del 14");
+            .isInstanceOf(IllegalStateException.class).hasMessageContaining("recargo del 13");
         factura.setEstado(FacturaNegocio.RECIBIDA);
         assertThatThrownBy(() -> svc.subirXml(EMPRESA, 7L, FacturaNegocioXmlValidadorTest.valido(), null))
             .isInstanceOf(IllegalStateException.class).hasMessageContaining("pendiente de revisión");

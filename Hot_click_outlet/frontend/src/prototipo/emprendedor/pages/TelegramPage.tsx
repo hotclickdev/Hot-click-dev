@@ -10,7 +10,7 @@ export default function TelegramPage() {
     <EmprendedorPageFrame
       titulo="Telegram"
       subtitulo="Avisos de este negocio en tu chat"
-      volverA={`${RUTA_EMPRENDEDOR}/opciones`}
+      volverA={`${RUTA_EMPRENDEDOR}/opciones/notificaciones`}
     >
       <TelegramVinculoPanel />
     </EmprendedorPageFrame>

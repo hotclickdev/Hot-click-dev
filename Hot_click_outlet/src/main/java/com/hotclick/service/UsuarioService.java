@@ -109,6 +109,11 @@ public class UsuarioService {
         return usuarioRepository.findById(id);
     }
 
+    /** Con los roles cargados: con open-in-view=false, leer {@code roles} de un {@code findById} da LazyInitializationException. */
+    public Optional<Usuario> buscarPorIdConRoles(Long id) {
+        return usuarioRepository.findByIdWithRoles(id);
+    }
+
     @Transactional
     public void actualizarUltimoAcceso(Long id) {
         usuarioRepository.updateUltimoAcceso(id, LocalDateTime.now(Constants.ZONA_CR));

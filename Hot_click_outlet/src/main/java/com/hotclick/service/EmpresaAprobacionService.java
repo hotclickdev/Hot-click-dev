@@ -35,6 +35,7 @@ public class EmpresaAprobacionService {
     @Autowired private UbicacionDespachoService      ubicacionDespachoService;
     @Autowired private CupoEmprendedorAprobacionService cupoEmprendedorAprobacionService;
     @Autowired(required = false) private QaAltaPymeTestService qaAltaPymeTest;
+    @Autowired(required = false) private AuditoriaAdminRegistroService auditoriaAdmin;
 
     @Transactional
     @CacheEvict(value = "tenantInfo", key = "#empresaId")
@@ -57,13 +58,21 @@ public class EmpresaAprobacionService {
         LocalDateTime ahora = LocalDateTime.now(Constants.ZONA_CR);
         e.setEstadoEmpresa("ACTIVO");
         e.setVisibilidadPublica(visibleAlAprobar(qaCobro, cupo));
+        boolean teniaMarca = e.isOcultaPorPlataforma();
+        e.setOcultaPorPlataforma(false); // V307: aprobar o reactivar es decisión de la plataforma y levanta el bloqueo.
         if (Constants.ESTADO_PLAN_PRUEBA_CERRADA.equals(e.getEstadoPlan())) {
             e.setEstadoPlan("ACTIVO");
             e.setFechaVencPlan(null);
             e.setTrialHasta(null);
         }
         if (e.getFechaAprobacion() == null) e.setFechaAprobacion(ahora);
+        e.setMotivoRechazo(null); // H-103: un rechazo anterior ya no aplica.
         empresaRepository.save(e);
+        // H-3 (S-984): quitar el bloqueo queda en la misma acción que ocultar, para quien filtre EMPRESA_VISIBILIDAD.
+        if (teniaMarca && auditoriaAdmin != null) {
+            auditoriaAdmin.registrarSiAdmin("EMPRESA_VISIBILIDAD", "EMPRESA", empresaId, empresaId,
+                "Bloqueo de la plataforma levantado al aprobar o reactivar");
+        }
         productoRepository.publicarProductosDeEmpresa(empresaId);
         solicitudAprobacionRepository.aprobarPendientesProductoDeEmpresa(empresaId, ahora);
         // El catálogo público se cachea 60s (Caffeine "productos-publicos"); sin el
@@ -85,10 +94,31 @@ public class EmpresaAprobacionService {
     @Transactional
     @CacheEvict(value = "tenantInfo", key = "#empresaId")
     public Empresa rechazar(Long empresaId) {
+        return rechazar(empresaId, null);
+    }
+
+    /**
+     * H-103: además guarda el motivo (recortado) y la fecha del rechazo para que el dueño los vea en su panel.
+     * Sin motivo queda null y el panel muestra un texto genérico.
+     */
+    @Transactional
+    @CacheEvict(value = "tenantInfo", key = "#empresaId")
+    public Empresa rechazar(Long empresaId, String motivo) {
         Empresa e = empresaRepository.findByIdForUpdate(empresaId).orElse(null);
         if (e == null) return null;
         cupoEmprendedorAprobacionService.liberarAlRechazar(e);
         e.setEstadoEmpresa("RECHAZADO");
+        e.setMotivoRechazo(normalizarMotivo(motivo));
+        e.setFechaRechazo(LocalDateTime.now(Constants.ZONA_CR));
         return empresaRepository.save(e);
+    }
+
+    static final int MAX_MOTIVO = 500;
+
+    static String normalizarMotivo(String motivo) {
+        if (motivo == null) return null;
+        String limpio = motivo.strip();
+        if (limpio.isEmpty()) return null;
+        return limpio.length() > MAX_MOTIVO ? limpio.substring(0, MAX_MOTIVO) : limpio;
     }
 }

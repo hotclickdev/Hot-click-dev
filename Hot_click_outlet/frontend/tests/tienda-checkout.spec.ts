@@ -88,5 +88,8 @@ test('el pedido de tienda exige teléfono en DTO y no inventa 00000000', () => {
   expect(servicio).not.toContain('00000000')
   expect(pagina).toContain("tiendaService.crearPedido(slug as string, { ...form, ...destino, notas, items: itemsParaPedido() })")
   expect(pagina).toContain('vaciarCarrito()')
-  expect(exito).toContain('Pedido de {nombre} en HotClick')
+  // #807 (dd9bd770d): el texto pasó a i18n; la frase vive en es.json.
+  expect(exito).toContain("t('tienda.exito.deTienda', { nombre })")
+  const es = readFileSync(join(raiz, 'frontend/src/i18n/locales/es.json'), 'utf8')
+  expect(es).toContain('"deTienda": "Pedido de {{nombre}} en HotClick"')
 })

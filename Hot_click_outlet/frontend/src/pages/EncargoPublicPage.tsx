@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { clasificarErrorCarga, clasificarRespuesta, type FalloEncargo } from './encargo/cargaEncargo'
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router-dom'
 import MainLayout from '@/layouts/MainLayout'
@@ -7,7 +8,6 @@ import EstadoVacio from '@/components/comprador/estados/EstadoVacio'
 import { formatPrice } from '@/utils/format'
 import {
   encargoService,
-  encargoDesdeRespuesta,
   type Encargo,
 } from '@/services/encargoService'
 import { useToast } from '@/components/ui/Toast'
@@ -15,6 +15,10 @@ import { urlWhatsApp } from './carrito/cartHelpers'
 import { IcoBuscarCaja } from './perfil/cuenta/iconosCuenta'
 import { IcoSrv } from './servicios/IcoSrv'
 import { pasosDelEncargo, referenciasDelEncargo, type PasoEncargo } from './encargo/encargoHelpers'
+import { textoEnvioTotal } from './checkout/checkoutHelpers'
+import { faltaDireccionEncargo, payloadCheckoutEncargo } from './encargo/encargoEnvio'
+import { useEntregaEncargo } from './encargo/useEntregaEncargo'
+import EntregaEncargo from './encargo/EntregaEncargo'
 
 const TARJETA = 'rounded-[16px] border border-hc-n-200 bg-hc-n-0 p-4'
 
@@ -58,24 +62,49 @@ export default function EncargoPublicPage() {
   const { t } = useTranslation()
   const [encargo, setEncargo] = useState<Encargo | null>(null)
   const [loading, setLoading] = useState(true)
+  const [fallo, setFallo] = useState<FalloEncargo | null>(null)
+  const [intento, setIntento] = useState(0)
   const [pagando, setPagando] = useState(false)
 
   useEffect(() => {
-    if (!token) return
+    if (!token) {
+      setLoading(false)
+      setFallo('noEncontrado')
+      return
+    }
+    let vigente = true
+    setLoading(true)
+    setEncargo(null)
+    setFallo(null)
     encargoService.porToken(token)
-      .then(({ data }) => setEncargo(encargoDesdeRespuesta(data)))
-      .catch(() => setEncargo(null))
-      .finally(() => setLoading(false))
-  }, [token])
+      .then(({ data }) => {
+        if (!vigente) return
+        const e = clasificarRespuesta(data)
+        if (e) setEncargo(e)
+        else setFallo('noEncontrado')
+      })
+      .catch((err: unknown) => {
+        if (!vigente) return
+        setFallo(clasificarErrorCarga(err))
+      })
+      .finally(() => {
+        if (vigente) setLoading(false)
+      })
+    return () => { vigente = false }
+  }, [token, intento])
+
+  const porPagar = encargo?.estado === 'APROBADO' && encargo.precioCotizado != null
+  const entrega = useEntregaEncargo(encargo, porPagar)
 
   async function pagar() {
     if (!token || !encargo) return
+    if (faltaDireccionEncargo(entrega.entrega)) {
+      toast({ message: t('checkout.addressRequired'), type: 'error' })
+      return
+    }
     setPagando(true)
     try {
-      const { data } = await encargoService.checkout(token, {
-        metodoEnvio: 'RETIRO_EN_TIENDA',
-        provider: 'ONVO',
-      })
+      const { data } = await encargoService.checkout(token, payloadCheckoutEncargo(entrega.entrega))
       const body = data as { data?: { redirectUrl?: string }; redirectUrl?: string }
       const url = body.data?.redirectUrl || body.redirectUrl
       if (url) {
@@ -99,6 +128,24 @@ export default function EncargoPublicPage() {
     )
   }
 
+  if (!encargo && fallo === 'falloCarga') {
+    return (
+      <MainLayout variante="interna" titulo={t('encargoPublico.titulo')}>
+        <div className="bg-hc-n-0 max-lg:min-h-[calc(100dvh-123px)]">
+          <EstadoVacio
+            nivel="h1"
+            tono="azul"
+            espaciado="cuenta"
+            icono={<IcoBuscarCaja size={28} />}
+            titulo={t('encargoPublico.titulo')}
+            texto={t('comprador.seguimiento.errorTexto')}
+            accion={{ texto: t('common.retry'), onClick: () => setIntento((n) => n + 1) }}
+          />
+        </div>
+      </MainLayout>
+    )
+  }
+
   if (!encargo) {
     return (
       <MainLayout variante="interna" titulo={t('encargoPublico.titulo')}>
@@ -110,7 +157,7 @@ export default function EncargoPublicPage() {
             icono={<IcoBuscarCaja size={28} />}
             titulo={t('encargoPublico.noEncontrado')}
             texto={t('encargoPublico.enlaceInvalido')}
-            accion={{ texto: t('encargoPublico.volverCatalogo'), to: '/productos' }}
+            accion={{ texto: t('encargoPublico.volverCatalogo'), to: '/categorias' }}
           />
         </div>
       </MainLayout>
@@ -119,7 +166,6 @@ export default function EncargoPublicPage() {
 
   const refs = referenciasDelEncargo(encargo)
   const pasos = pasosDelEncargo(encargo, formatPrice, t)
-  const porPagar = encargo.estado === 'APROBADO' && encargo.precioCotizado != null
   const mensaje = encodeURIComponent(t('encargoPublico.waMensaje', { id: encargo.id }))
 
   return (
@@ -163,15 +209,25 @@ export default function EncargoPublicPage() {
             </section>
           )}
 
+          {porPagar && <EntregaEncargo estado={entrega} />}
+
           {encargo.precioCotizado != null && encargo.estado !== 'RECHAZADO' && (
             <section className={`${TARJETA} flex flex-col gap-[6px]`}>
               <div className="flex items-center justify-between text-[14px]">
                 <span className="text-hc-n-600">{t('encargoPublico.producto')}</span>
                 <span className="text-hc-n-900">{formatPrice(encargo.precioCotizado)}</span>
               </div>
+              {porPagar && (
+                <div className="flex items-center justify-between text-[14px]">
+                  <span className="text-hc-n-600">{t('encargoPublico.envio')}</span>
+                  <span className="text-hc-n-900">
+                    {textoEnvioTotal({ necesitaDireccion: entrega.necesitaDireccion, destinoPendiente: entrega.destinoPendiente, envioVaria: entrega.envioVaria, costoEnvio: entrega.costoEnvio }, t)}
+                  </span>
+                </div>
+              )}
               <div className="flex items-center justify-between text-hc-n-900">
                 <span className="text-[15px] font-semibold">{t('encargoPublico.total')}</span>
-                <span className="font-display text-[18px] font-bold">{formatPrice(encargo.precioCotizado)}</span>
+                <span className="font-display text-[18px] font-bold">{formatPrice(porPagar ? entrega.total : encargo.precioCotizado)}</span>
               </div>
             </section>
           )}
@@ -187,7 +243,7 @@ export default function EncargoPublicPage() {
                 className="flex w-full items-center justify-center gap-2 rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-4 py-[13px] text-[14px] font-semibold text-hc-n-0 disabled:bg-hc-primary-boton-inactivo"
               >
                 <IcoSrv nombre="encargoTarjeta" size={18} />
-                {pagando ? t('encargoPublico.redirigiendo') : t('encargoPublico.pagar', { monto: formatPrice(encargo.precioCotizado) })}
+                {pagando ? t('encargoPublico.redirigiendo') : t('encargoPublico.pagar', { monto: formatPrice(entrega.total) })}
               </button>
               <p className="text-center text-[12px] text-hc-n-600">{t('encargoPublico.plazoPago')}</p>
             </>
@@ -196,7 +252,7 @@ export default function EncargoPublicPage() {
             href={urlWhatsApp(mensaje)}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center justify-center gap-[6px] text-[13px] font-semibold text-hc-blue-600"
+            className="flex min-h-[44px] items-center justify-center gap-[6px] text-[13px] font-semibold text-hc-blue-600"
           >
             <IcoSrv nombre="encargoChat" size={14} />
             {t('encargoPublico.escribirTienda')}

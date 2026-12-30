@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { facturaNegocioService, datosDe, type FacturaNegocioAdmin, type PaginaFacturasAdmin } from '@/services/facturaNegocioService'
+import { facturaNegocioService, datosDe, paginaFacturas, type FacturaNegocioAdmin, type PaginaFacturasAdmin } from '@/services/facturaNegocioService'
 import { etiquetaEstado, textoPeriodo, tonoEstado } from '@/utils/facturaNegocio'
 import { formatPrice } from '@/utils/format'
+import FacturasPendientesNegocios from './FacturasPendientesNegocios'
+import FacturaObligacionesPlataforma from './FacturaObligacionesPlataforma'
 import {
   Aviso, BOTON_PRIMARIO, BOTON_SECUNDARIO, CAMPO, Carga, Chip, Encabezado, FilaSalud, ListaSalud, Metrica, PanelLateral, Resumen,
   TABLA, TABLA_CAJA, TD, TH,
@@ -113,7 +115,7 @@ export default function FacturasNegociosPlataforma() {
 
   const cargar = useCallback(() => {
     facturaNegocioService.listar({ estado, desde, page: pagina })
-      .then((r) => { setDatos(datosDe<PaginaFacturasAdmin>(r)); setError(null) })
+      .then((r) => { setDatos(paginaFacturas(r)); setError(null) })
       .catch((err: unknown) => setError(mensajeDe(err, 'No se pudieron cargar las facturas de negocios.')))
   }, [estado, desde, pagina])
 
@@ -159,6 +161,9 @@ export default function FacturasNegociosPlataforma() {
           <Metrica etiqueta="Vencidas o rechazadas" valor={String(datos.contenido.filter((f) => f.estado === 'VENCIDA' || f.estado === 'RECHAZADA').length)} nota="En esta página" tono="neutro" />
         </Resumen>
       )}
+      <FacturasPendientesNegocios />
+      <FacturaObligacionesPlataforma />
+      <h2 className="font-display text-lg font-extrabold text-hc-n-900">Todas las facturas</h2>
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex min-w-40 flex-col gap-1 text-[13px] font-semibold text-hc-n-600">
           <span>Estado</span>
@@ -186,7 +191,7 @@ export default function FacturasNegociosPlataforma() {
             </thead>
             <tbody>
               {datos.contenido.length === 0 && (
-                <tr><td colSpan={6} className="px-3.5 py-6 text-center text-hc-n-600">No hay facturas con estos filtros.</td></tr>
+                <tr><td colSpan={6} className="px-3.5 py-6 text-center text-hc-n-600">{estado || desde ? 'No hay facturas con estos filtros.' : 'Todavía no hay facturas.'}</td></tr>
               )}
               {datos.contenido.map((f) => (
                 <tr key={f.id} className={`cursor-pointer transition-colors last:[&>td]:border-b-0 hover:bg-hc-blue-50 ${elegida?.id === f.id ? 'bg-hc-blue-50' : ''}`} onClick={() => setElegida(f)}>

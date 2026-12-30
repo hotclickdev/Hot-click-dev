@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
+import EnlaceImportar from '@/features/importarProductos/EnlaceImportar'
 import BotonesAgregarProducto from './BotonesAgregarProducto'
 import EntradaPagina from './motion/EntradaPagina'
 import EstadoVacioConversacional from './motion/EstadoVacioConversacional'
@@ -10,6 +11,8 @@ import {
   filtrosProductos,
   filtrarProductos,
   gruposProductosVisibles,
+  bodegasDeProductos,
+  filtrarPorBodega,
   type ProductoListaItem,
 } from './productosListaHelpers'
 
@@ -40,7 +43,12 @@ export default function ProductosListaVista({
   mensajeVacio = 'Usá los botones de arriba para publicar catálogo o personalizado.',
 }: Props) {
   const [filtro, setFiltro] = useState<string>('Todos')
-  const visibles = useMemo(() => filtrarProductos(productos, filtro), [productos, filtro])
+  const [bodega, setBodega] = useState('')
+  const visibles = useMemo(
+    () => filtrarPorBodega(filtrarProductos(productos, filtro), bodega),
+    [productos, filtro, bodega],
+  )
+  const bodegas = useMemo(() => bodegasDeProductos(productos), [productos])
   const filtros = useMemo(() => filtrosProductos(productos), [productos])
   const vacio = !cargando && productos.length === 0
   const emp = variante === 'emp'
@@ -54,6 +62,7 @@ export default function ProductosListaVista({
         {encabezado}
 
         {emp && vacio ? null : <BotonesAgregarProducto baseNuevo={baseNuevo} />}
+        <EnlaceImportar to={baseNuevo.replace(/nuevo$/, 'importar')} />
 
         {emp ? (
           !vacio ? <FilaChipsFiltro filtros={filtros} valor={filtro} onChange={setFiltro} /> : null
@@ -66,6 +75,17 @@ export default function ProductosListaVista({
             ))}
           </div>
         )}
+
+        {bodegas.length > 1 ? (
+          <div className={`flex gap-2 overflow-x-auto pb-1 ${emp ? '' : 'mt-2'}`} role="group" aria-label="Filtrar por bodega">
+            <Chip activo={bodega === ''} onClick={() => setBodega('')}>Todas las bodegas</Chip>
+            {bodegas.map((b) => (
+              <Chip key={b.id} activo={bodega === b.id} onClick={() => setBodega(b.id)}>
+                {b.nombre}
+              </Chip>
+            ))}
+          </div>
+        ) : null}
 
         <div data-mm="seller-lista-productos">
           <ListadoFeedback

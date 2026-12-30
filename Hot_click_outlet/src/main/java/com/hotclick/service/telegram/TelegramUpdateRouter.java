@@ -6,6 +6,8 @@ import com.hotclick.repository.TelegramVinculacionRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.concurrent.locks.ReentrantLock;
+
 
 @Service
 public class TelegramUpdateRouter {
@@ -15,15 +17,16 @@ public class TelegramUpdateRouter {
     @Autowired private TelegramVinculacionRepository vinculacionRepository;
     @Autowired private TelegramUpdateDedup dedup;
 
-    /** TG3: candados por franjas (memoria acotada, sin purga): mismo chat → mismo candado. */
+    /** TG3: candados por franjas (memoria acotada, sin purga): mismo chat → mismo candado.
+     *  Candado explícito: esperar la red/BD no retiene el hilo portador (hilos virtuales). */
     static final int FRANJAS = 256;
-    private final Object[] candados = new Object[FRANJAS];
+    private final ReentrantLock[] candados = new ReentrantLock[FRANJAS];
 
     {
-        for (int i = 0; i < FRANJAS; i++) candados[i] = new Object();
+        for (int i = 0; i < FRANJAS; i++) candados[i] = new ReentrantLock();
     }
 
-    Object candado(long chatId) {
+    ReentrantLock candado(long chatId) {
         return candados[Math.floorMod(Long.hashCode(chatId), FRANJAS)];
     }
 
@@ -35,8 +38,12 @@ public class TelegramUpdateRouter {
             despachar(update);
             return;
         }
-        synchronized (candado(chatId)) {
+        ReentrantLock lock = candado(chatId);
+        lock.lock();
+        try {
             despachar(update);
+        } finally {
+            lock.unlock();
         }
     }
 

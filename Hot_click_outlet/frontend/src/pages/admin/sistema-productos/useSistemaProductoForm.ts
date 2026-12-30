@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { productService, denormalizeProduct } from '@/services/productService'
+import { crearClaveAlta } from '@/utils/claveAlta'
+import { comprimirParaSubir } from '@/utils/comprimirImagen'
+import { errorTopesProducto } from '@/utils/limitesProducto'
 import { warehouseService } from '@/services/orderService'
 import { empresaService } from '@/services/empresaService'
 import { confirmarAntesDeSubir } from '@/utils/avisoDesnudez/confirmarFoto'
@@ -37,6 +40,11 @@ export function useSistemaProductoForm() {
   const [loading, setLoading] = useState(editing)
   const [subiendo, setSubiendo] = useState(false)
   const [creado, setCreado] = useState<ProductoCreadoSistema | null>(null)
+  /** Stock que cargó el formulario al editar: base del ajuste relativo en el backend. */
+  const stockBaseRef = useRef<number | null>(null)
+  const [claveAlta] = useState(crearClaveAlta)
+  /** El botón se deshabilita recién en el siguiente render: esto corta el segundo clic del mismo instante. */
+  const enviandoRef = useRef(false)
 
   useEffect(() => {
     let vivo = true
@@ -50,7 +58,11 @@ export function useSistemaProductoForm() {
       const bods = listaBodegas(bodsRes.data)
       const primera = bods[0]?.id ?? ''
       setBodegaId(primera)
-      if (prodRes?.data) setForm(formDesdeApi(prodRes.data, primera))
+      if (prodRes?.data) {
+        const cargado = formDesdeApi(prodRes.data, primera)
+        stockBaseRef.current = Number(cargado.stock) || 0
+        setForm(cargado)
+      }
     }).catch((err: unknown) => {
       console.error('[SistemaProductoForm] carga', err)
       toast({ message: 'No se pudo cargar el producto.', type: 'error' })
@@ -76,7 +88,7 @@ export function useSistemaProductoForm() {
     try {
       if (!(await confirmarAntesDeSubir(file))) return
       const fd = new FormData()
-      fd.append('file', file)
+      fd.append('file', await comprimirParaSubir(file))
       const r = await productService.uploadImage(fd)
       const url = urlDesdeUpload(r.data)
       if (url) setForm((prev) => ({ ...prev, imagenUrl: url }))
@@ -89,21 +101,26 @@ export function useSistemaProductoForm() {
 
   const guardar = async (e: FormEvent) => {
     e.preventDefault()
+    if (enviandoRef.current) return
     const error = errorFormulario(form)
     if (error) {
       toast({ message: error, type: 'error' })
       return
     }
+    enviandoRef.current = true
     setSaving(true)
     try {
       const dto = dtoDesdeForm(form, bodegaId)
       if (editing) {
+        if (stockBaseRef.current != null) Object.assign(dto, { stockBase: stockBaseRef.current })
         await productService.update(id as Id, dto)
+        stockBaseRef.current = Number(form.stock) || 0
         toast({ message: 'Producto actualizado', type: 'success' })
         navigate('/admin/productos')
         return
       }
-      const res = await productService.create(dto)
+      const res = await productService.create(dto, claveAlta.configPara(dto))
+      claveAlta.reiniciar()
       const data = cuerpoProducto(res.data)
       setCreado({
         id: data?.id,
@@ -120,6 +137,7 @@ export function useSistemaProductoForm() {
         accion: accion && { label: accion.label, onClick: () => navigate(accion.ruta) },
       })
     } finally {
+      enviandoRef.current = false
       setSaving(false)
     }
   }
@@ -171,7 +189,7 @@ function formDesdeApi(p: Producto, bodegaFallback: Id | ''): FormSistemaProducto
 function errorFormulario(form: FormSistemaProducto) {
   if (!form.nombre.trim()) return 'Poné el nombre del producto.'
   if (!form.precioVenta || Number(form.precioVenta) < 0) return 'Poné un precio de venta.'
-  return null
+  return errorTopesProducto(form)
 }
 
 function dtoDesdeForm(form: FormSistemaProducto, bodegaId: Id | '') {

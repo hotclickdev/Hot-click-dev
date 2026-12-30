@@ -10,12 +10,12 @@ import { useCategoriasCatalogo } from '@/components/comprador/useCategoriasCatal
 import useChatStore from '@/store/chatStore'
 import { ICONOS_CATALOGO } from '@/pages/catalogo/iconosCatalogo'
 import { CLASE_GRILLA_TARJETAS } from '@/pages/catalogo/catalogoGrilla'
-import { PLANES_DIRECTORIO, rutaDirectorioPlan } from '@/components/comprador/negocios/negociosPublicos'
 import { filtrarCategorias } from './categoriasFiltro'
+import { rutaCategoria } from './rutasBuscar'
 
 /**
  * Pestaña Categorías (Figma `43:1454`): barra propia con título y buscador, chip "No sé qué busco" que abre
- * el asistente y categorías reales con foto y cantidad; cada una abre el catálogo filtrado.
+ * el asistente y categorías reales con foto y cantidad; cada una abre su propia página.
  * Si lo escrito no coincide con ninguna categoría, Enter lo busca como producto en el catálogo.
  */
 export default function CategoriasPage() {
@@ -57,19 +57,13 @@ export default function CategoriasPage() {
           <div className="flex items-center">
             <Chip variante="asistente" texto={t('products.categoriesAssistant')} onClick={() => useChatStore.getState().open(null)} />
           </div>
-          <nav aria-label={t('negocios.navAria')} className="flex flex-col gap-2">
-            <h2 className="text-[13px] font-semibold leading-[normal] text-hc-n-600">{t('negocios.navAria')}</h2>
-            <div className="flex flex-wrap gap-2">
-              {PLANES_DIRECTORIO.map((p) => <Chip key={p.alias} texto={t(p.nav)} to={rutaDirectorioPlan(p.alias)} />)}
-            </div>
-          </nav>
           {cargando && <p className="text-[14px] text-hc-n-600">{t('products.loading')}</p>}
           {!cargando && visibles.length === 0 && (
             <p className="text-[14px] text-hc-n-600">{t('products.categoriesEmpty')}</p>
           )}
           <div className={`${CLASE_GRILLA_TARJETAS} lg:grid-cols-[repeat(auto-fill,minmax(180px,1fr))]`}>
             {visibles.map((c) => (
-              <CategoryTile key={c.id} nombre={c.nombre} cantidad={c.cantidad} fotoUrl={c.fotoUrl} to={`/productos?cat=${c.id}`} className="w-[167px] lg:w-full" />
+              <CategoryTile key={c.id} nombre={c.nombre} cantidad={c.cantidad} fotoUrl={c.fotoUrl} to={rutaCategoria(c.slug)} className="w-[167px] lg:w-full" />
             ))}
           </div>
         </div>

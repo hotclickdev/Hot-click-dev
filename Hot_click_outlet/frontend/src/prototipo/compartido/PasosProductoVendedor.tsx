@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Campo } from './ui'
 import FilaChips from '@/prototipo/emprendedor/ui/FilaChips'
 import CamposPersonalizadoProducto from './CamposPersonalizadoProducto'
@@ -5,6 +6,8 @@ import ChipsBodegaProducto from './ChipsBodegaProducto'
 import ChipsCategoriaVendedor from './ChipsCategoriaVendedor'
 import StepperNumero from './motion/StepperNumero'
 import ZonaFotoProducto from './ZonaFotoProducto'
+import AvisoVentaBajoCosto from './AvisoVentaBajoCosto'
+import { PRECIO_MAX, errorPrecioProducto, errorStockProducto } from '@/utils/limitesProducto'
 import type { ModoPrecioPersonalizado } from './personalizadoProductoHelpers'
 
 const ESTADOS = ['Publicado', 'Pausado'] as const
@@ -38,9 +41,11 @@ type Props = Readonly<{
   onPrecioMaxChange: (v: string) => void
   imagenUrl: string
   onImagenChange: (v: string) => void
-  /** Solo en alta: bodega del stock (en edición no se mueve). */
+  /** Bodega del stock; sin `onBodegaChange` no se muestra (dato oculto para el equipo). */
   bodegaId?: string
   onBodegaChange?: (id: string) => void
+  ocultaCostos?: boolean
+  ocultaExistencias?: boolean
   errorSubmit: string | null
 }>
 
@@ -78,8 +83,12 @@ export default function PasosProductoVendedor({
   onImagenChange,
   bodegaId = '',
   onBodegaChange,
+  ocultaCostos = false,
+  ocultaExistencias = false,
   errorSubmit,
 }: Props) {
+  const { t } = useTranslation()
+  const errorStock = errorStockProducto(stock)
   return (
     <>
       {idPaso === 'foto' ? (
@@ -96,25 +105,32 @@ export default function PasosProductoVendedor({
             clearable
           />
           <div>
-            <p className="mb-2 text-xs font-medium text-hc-muted">Categoría</p>
+            <p className="mb-2 text-xs font-medium text-hc-muted">{t('admin.vendedor.producto.categoria')}</p>
             <ChipsCategoriaVendedor categoriaId={categoriaId} onChange={onCategoriaChange} />
           </div>
         </>
       ) : null}
       {idPaso === 'precios' ? (
         <div className="flex flex-col gap-3">
-          <StepperNumero
-            etiqueta="Precio de compra"
-            value={compra}
-            onChange={onCompraChange}
-            placeholder={editar ? undefined : '₡ 0'}
-          />
+          {ocultaCostos ? null : (
+            <StepperNumero
+              etiqueta="Precio de compra"
+              value={compra}
+              onChange={onCompraChange}
+              maximo={PRECIO_MAX}
+              placeholder={editar ? undefined : '₡ 0'}
+              errorMensaje={errorPrecioProducto('precio de compra', compra)}
+            />
+          )}
           <StepperNumero
             etiqueta="Precio de venta"
             value={venta}
             onChange={onVentaChange}
+            maximo={PRECIO_MAX}
             placeholder={editar ? undefined : '₡ 0'}
+            errorMensaje={errorPrecioProducto('precio de venta', venta)}
           />
+          {ocultaCostos ? null : <AvisoVentaBajoCosto compra={compra} venta={venta} />}
         </div>
       ) : null}
       {idPaso === 'cobro' ? (
@@ -130,6 +146,7 @@ export default function PasosProductoVendedor({
           onPrecioMaxChange={onPrecioMaxChange}
           compra={compra}
           onCompraChange={onCompraChange}
+          ocultaCostos={ocultaCostos}
           venta={venta}
           onVentaChange={onVentaChange}
         />
@@ -143,14 +160,16 @@ export default function PasosProductoVendedor({
             placeholder={editar ? undefined : 'Ej: Auriculares con estuche de carga…'}
             clearable
           />
-          {!personalizado ? (
+          {!personalizado && ocultaExistencias ? null : !personalizado ? (
             <Campo
               etiqueta="Stock disponible"
               value={stock}
               onChange={onStockChange}
               type="number"
+              inputMode="numeric"
               placeholder={editar ? undefined : 'Ej: 10'}
-              estado={stock.trim() ? 'ok' : 'idle'}
+              estado={errorStock ? 'error' : stock.trim() ? 'ok' : 'idle'}
+              errorMensaje={errorStock}
             />
           ) : (
             !editar ? (
@@ -159,8 +178,8 @@ export default function PasosProductoVendedor({
               </p>
             ) : null
           )}
-          {!personalizado && !editar && onBodegaChange ? (
-            <ChipsBodegaProducto bodegaId={bodegaId} onChange={onBodegaChange} />
+          {!personalizado && onBodegaChange ? (
+            <ChipsBodegaProducto bodegaId={bodegaId} onChange={onBodegaChange} conservar={editar} />
           ) : null}
         </>
       ) : null}
@@ -170,7 +189,7 @@ export default function PasosProductoVendedor({
           <FilaChips valor={estado} opciones={ESTADOS} onChange={onEstadoChange} />
         </div>
       ) : null}
-      {errorSubmit ? <p className="text-sm text-hc-danger">{errorSubmit}</p> : null}
+      {errorSubmit ? <p role="alert" className="text-sm text-hc-danger">{errorSubmit}</p> : null}
     </>
   )
 }

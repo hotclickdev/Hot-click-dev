@@ -3,6 +3,7 @@ package com.hotclick.service;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.retry.annotation.Retry;
 import jakarta.annotation.PostConstruct;
+import com.hotclick.service.onvo.OnvoApiBase;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,7 +30,8 @@ import java.util.regex.Pattern;
 public class OnvoService {
 
     private static final Logger log = LoggerFactory.getLogger(OnvoService.class);
-    private static final String API_BASE = "https://api.onvopay.com/v1";
+    /** API oficial salvo en una simulación local explícita (ver {@link OnvoApiBase}); se fija en {@link #init()}. */
+    private String apiBase = OnvoApiBase.PRODUCCION;
     private static final Pattern ID_ONVO = Pattern.compile("[A-Za-z0-9_-]{1,100}");
     private static final String PREFIJO_LLAVE_PRUEBA = "onvo_test_";
 
@@ -38,6 +40,9 @@ public class OnvoService {
 
     @Value("${onvo.webhook-secret:}")
     private String webhookSecret;
+
+    @Value("${onvo.api-base:}")
+    private String apiBaseConfigurada;
 
     /** Opt-in explícito (PAYMENTS_ONVO_PERMITIR_LLAVE_TEST): acepta llave onvo_test_ fuera de dev/test. Nunca activa el mock. */
     @Value("${payments.onvo.permitir-llave-test:false}")
@@ -66,6 +71,7 @@ public class OnvoService {
 
     @PostConstruct
     public void init() {
+        apiBase = OnvoApiBase.resolver(apiBaseConfigurada, environment);
         boolean credenciales = secretKey != null && !secretKey.isBlank();
         boolean simulacion = perfilDeSimulacion();
         mockMode = !credenciales && simulacion;
@@ -107,6 +113,23 @@ public class OnvoService {
     /** Modo («test» o «live») que tienen que traer la sesión y el intent de ONVO según la llave configurada. */
     public String modoEsperado() {
         return esLlaveDePrueba() ? "test" : "live";
+    }
+
+    @Value("${hotclick.sim.cobros-prueba-liquidables:false}")
+    private boolean simCobrosPruebaLiquidables;
+
+    /**
+     * Solo simulación local: con la propiedad {@code hotclick.sim.cobros-prueba-liquidables=true} los cobros hechos
+     * con llave de prueba NO se marcan es_prueba, para poder ejercer liquidaciones en {@code hotclick_sim}.
+     * Candado: perfil sim con dev/test, nunca prod/production/staging, y solo con llave de prueba (nunca con live).
+     * En cualquier otro caso devuelve false y rige P-04 sin cambios.
+     */
+    public boolean cobrosDePruebaLiquidables() {
+        return simCobrosPruebaLiquidables
+            && environment != null
+            && esLlaveDePrueba()
+            && !perfilProduccionActivo()
+            && environment.acceptsProfiles(Profiles.of("sim & (dev | test) & !prod & !production & !staging"));
     }
 
     private boolean perfilDeSimulacion() {
@@ -603,7 +626,7 @@ public class OnvoService {
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(secretKey);
         ResponseEntity<Map> resp = restTemplate.exchange(
-            API_BASE + path, HttpMethod.GET, new HttpEntity<>(headers), Map.class);
+            apiBase + path, HttpMethod.GET, new HttpEntity<>(headers), Map.class);
         return resp.getBody();
     }
 
@@ -619,7 +642,7 @@ public class OnvoService {
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.setBearerAuth(secretKey);
         ResponseEntity<Map> resp = restTemplate.exchange(
-            API_BASE + path, HttpMethod.POST, new HttpEntity<>(body, headers), Map.class);
+            apiBase + path, HttpMethod.POST, new HttpEntity<>(body, headers), Map.class);
         return resp.getBody();
     }
 

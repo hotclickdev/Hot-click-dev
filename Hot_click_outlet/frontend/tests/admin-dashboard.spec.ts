@@ -86,14 +86,16 @@ test.describe('Admin IT — consola en reconstrucción', () => {
     await entrarDashboard(page)
 
     await expect(page).toHaveURL(/\/plataforma\/?$/)
-    await expect(page.getByRole('heading', { name: 'Estadísticas' })).toBeVisible()
+    // 1a35dd719: el inicio de la consola se titula «Inicio» (antes «Estadísticas»).
+    await expect(page.getByRole('heading', { name: 'Inicio', exact: true, level: 1 })).toBeVisible()
     const nav = page.getByRole('navigation', { name: 'Dominios de HotClick' })
     await expect(nav.getByRole('link', { name: 'Tiendas', exact: true })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Revisar', exact: true })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Panel Admin' })).toHaveCount(0)
     await expect(page.getByText('Tiendas activas')).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Carga masiva de productos' })).toHaveCount(0)
-    await expect(page.locator('.hc-superadmin-theme')).toBeAttached()
+    // 5c288e5b3 (#680): la raíz de la consola es .hc-consola.
+    await expect(page.locator('.hc-consola')).toBeAttached()
   })
 
   test('alterna modo oscuro desde el sidebar', async ({ page }) => {
@@ -101,22 +103,23 @@ test.describe('Admin IT — consola en reconstrucción', () => {
     const toggle = page.getByRole('button', { name: 'Cambiar tema' })
     await expect(toggle).toBeVisible()
 
-    const panel = page.locator('.hc-superadmin-theme')
-    const bgClaro = await panel.evaluate((el) => getComputedStyle(el).getPropertyValue('--hc-bg').trim())
-    expect(bgClaro.toUpperCase()).toBe('#FFFFFF')
+    // 5c288e5b3 (#680): la consola pinta con los tokens n-50 / n-900 sobre .hc-consola.
+    const panel = page.locator('.hc-consola')
+    const bgClaro = await panel.evaluate((el) => getComputedStyle(el).getPropertyValue('--color-hc-n-50').trim())
+    expect(bgClaro.toUpperCase()).toBe('#F8F9FB')
 
     await toggle.click()
     await expect(page.locator('html')).toHaveClass(/dark/)
-    const bgOscuro = await panel.evaluate((el) => getComputedStyle(el).getPropertyValue('--hc-bg').trim())
-    expect(bgOscuro.toUpperCase()).toBe('#050608')
+    const bgOscuro = await panel.evaluate((el) => getComputedStyle(el).getPropertyValue('--color-hc-n-50').trim())
+    expect(bgOscuro.toUpperCase()).toBe('#111317')
 
-    const texto = await panel.evaluate((el) => getComputedStyle(el).getPropertyValue('--hc-text').trim())
-    expect(texto.toUpperCase()).toBe('#F4F6F9')
+    const texto = await panel.evaluate((el) => getComputedStyle(el).getPropertyValue('--color-hc-n-900').trim())
+    expect(texto.toUpperCase()).toBe('#F1F3F6')
   })
 
   test('el inicio no usa las tarjetas del panel viejo', async ({ page }) => {
     await entrarDashboard(page)
-    await expect(page.getByRole('heading', { name: 'Estadísticas' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Inicio', exact: true, level: 1 })).toBeVisible()
     await expect(page.getByText('Tiendas activas')).toHaveCount(0)
   })
 })

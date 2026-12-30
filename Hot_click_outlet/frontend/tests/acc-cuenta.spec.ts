@@ -36,6 +36,17 @@ test.describe('Mi cuenta', () => {
     await expect(page.getByRole('heading', { name: 'Actividad reciente' })).toBeVisible()
   })
 
+  test('comprador sin negocio: tarjeta «¿Tenés un negocio?» lleva a abrir el negocio', async ({ page }) => {
+    await ir(page, '/perfil')
+    const tarjeta = page.getByTestId('tarjeta-abrir-negocio')
+    await expect(tarjeta.getByText('¿Tenés un negocio?')).toBeVisible()
+    await expect(tarjeta.getByText('Vendé tus productos en HotClick')).toBeVisible()
+    const boton = tarjeta.getByRole('link', { name: 'Abrir mi negocio' })
+    await expect(boton).toHaveAttribute('href', '/registrar-negocio')
+    // Reintenta hasta que termine la animación de entrada (boundingBox incluye el transform).
+    await expect.poll(async () => (await boton.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44)
+  })
+
   test('el acceso a Opiniones abre la subpantalla y la flecha vuelve al resumen', async ({ page }) => {
     await ir(page, '/perfil')
     await page.getByRole('link', { name: /Opiniones/ }).click()
@@ -87,14 +98,14 @@ test.describe('Mi cuenta', () => {
     await expect(page.getByText('0000-0002')).toBeVisible()
     const dosPasos = page.getByRole('switch', { name: 'Verificación en dos pasos' })
     await expect(dosPasos).toHaveAttribute('aria-checked', 'true')
-    // Solo el administrador puede cambiarla (regla previa): para un comprador queda de solo lectura.
-    await expect(dosPasos).toBeDisabled()
+    // QA4-010 (criterio C1): cualquier usuario con sesión, el comprador incluido, puede activar o desactivar su 2FA.
+    await expect(dosPasos).toBeEnabled()
     await page.getByRole('button', { name: /Cambiar contraseña/ }).click()
     const hoja = page.getByRole('dialog')
     await expect(hoja).toBeVisible()
     // Comprador: hoja inferior y campo de Figma (28:1110), no el Modal/Input viejos.
     await expect(hoja.getByLabel('Contraseña actual')).toHaveClass(/rounded-\[12px\]/)
-    await expect(hoja.getByRole('button', { name: 'Actualizar contraseña' })).toHaveClass(/bg-hc-red-500/)
+    await expect(hoja.getByRole('button', { name: 'Actualizar contraseña' })).toHaveClass(/bg-hc-primary-boton/)
   })
 
   test('sin sesión, /perfil lleva al login con retorno', async ({ browser }) => {
@@ -129,6 +140,8 @@ test.describe('Mis pedidos', () => {
   })
 
   test('detalle: resumen, paquetes con guía de Correos y acciones según el estado', async ({ page }) => {
+    // La garantía dura 40 días desde la entrega (26 set. 2026): con la fecha real de hoy ya venció y «Garantía» queda apagada.
+    await page.clock.setFixedTime(new Date('2026-10-02T12:00:00'))
     await ir(page, '/mis-pedidos')
     await page.getByRole('link', { name: /Ver el detalle del pedido ORD-10482/ }).click()
     await expect(page).toHaveURL(/pedido=ORD-10482/)
@@ -150,7 +163,7 @@ test.describe('Mis pedidos', () => {
     await expect(paquetes.nth(1).locator('[aria-disabled="true"]')).toHaveCount(2)
     await expect(paquetes.nth(2).locator('[aria-disabled="true"]')).toHaveCount(0)
     await expect(paquetes.nth(2).getByRole('link', { name: 'Garantía' })).toHaveAttribute('href', '/servicios?vista=garantia')
-    await expect(paquetes.nth(2).getByRole('link', { name: 'Opinar' })).toHaveAttribute('href', '/perfil?vista=opiniones')
+    await expect(paquetes.nth(2).getByRole('link', { name: 'Opinar' })).toHaveAttribute('href', /^\/perfil\?vista=opiniones(&pedido=\d+)?$/)
     await expect(paquetes.nth(1).getByRole('link', { name: 'WhatsApp' })).toHaveAttribute('href', /wa\.me\/00000000000/)
   })
 
@@ -166,7 +179,7 @@ test.describe('Mis pedidos', () => {
     await expect(page.getByRole('heading', { name: 'Todavía no tenés pedidos' })).toBeVisible()
     await expect(page.getByText('¿Compraste sin cuenta?')).toBeVisible()
     await page.getByRole('button', { name: 'Empezar a comprar' }).click()
-    await expect(page).toHaveURL(/\/productos/)
+    await expect(page).toHaveURL(/\/categorias$/)
   })
 })
 
@@ -189,7 +202,7 @@ test.describe('Favoritos', () => {
     await expect(page.getByRole('heading', { name: 'Guardá lo que te guste' })).toBeVisible()
     await expect(page.getByText(/Probá Descubrí/)).toBeVisible()
     await page.getByRole('button', { name: 'Explorar productos' }).click()
-    await expect(page).toHaveURL(/\/productos/)
+    await expect(page).toHaveURL(/\/categorias$/)
   })
 })
 
@@ -315,7 +328,7 @@ test.describe('Recuperar contraseña y seguimiento sin cuenta', () => {
     await mockApisAcc(page)
     await page.route('**/api/auth/forgot-password', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: {} }) }))
     await ir(page, '/recuperar-contrasena')
-    await page.getByLabel('Correo').fill('ana.solis@gmail.com')
+    await page.getByLabel('Correo', { exact: true }).fill('ana.solis@gmail.com')
     await page.getByRole('button', { name: 'Enviar código' }).click()
     await page.locator('input[inputmode="numeric"]').first().click()
     await page.keyboard.type('123456')
@@ -361,7 +374,7 @@ test.describe('Login y recuperar: responsive y tokens (P08)', () => {
 
       // 44:1551 y 44:1580: la pantalla no usa MainLayout; sin `hc-figma-ui` la regla de 16 px de SHELL la agrandaba en móvil.
       await ir(page, '/recuperar-contrasena', tam)
-      const correo = page.getByLabel('Correo')
+      const correo = page.getByLabel('Correo', { exact: true })
       await expect(correo).toHaveCSS('font-size', '15px')
       await correo.fill('ana.solis@gmail.com')
       await page.getByRole('button', { name: 'Enviar código' }).click()

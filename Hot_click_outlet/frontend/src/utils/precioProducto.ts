@@ -1,3 +1,4 @@
+import i18n from '@/i18n'
 import { formatPrice } from './format'
 
 export function esProductoCotizable(product: {
@@ -5,6 +6,18 @@ export function esProductoCotizable(product: {
   modoPrecioPersonalizado?: string | null
 }): boolean {
   return product.esPersonalizado === true && product.modoPrecioPersonalizado !== 'FIJO'
+}
+
+/**
+ * A cotizar con el modo escrito (COTIZACION o RANGO), sin contar un modo ausente. Para limpiar carritos ya guardados
+ * solo se usa este: nunca se debe soltar una línea que quizá sí se pueda pagar.
+ */
+export function esACotizarExplicito(product: {
+  esPersonalizado?: boolean
+  modoPrecioPersonalizado?: string | null
+}): boolean {
+  return product.esPersonalizado === true
+    && (product.modoPrecioPersonalizado === 'COTIZACION' || product.modoPrecioPersonalizado === 'RANGO')
 }
 
 /** Oferta activa: precioOferta menor que el precio de lista. */
@@ -28,14 +41,14 @@ export function textoPrecioProducto(product: {
   precioPersonalizadoMin?: number | null
   precioPersonalizadoMax?: number | null
 }): string {
-  if (product.esPersonalizado && product.modoPrecioPersonalizado === 'COTIZACION') return 'A cotizar'
+  if (product.esPersonalizado && product.modoPrecioPersonalizado === 'COTIZACION') return i18n.t('comprador.tarjeta.aCotizar')
   if (
     product.esPersonalizado
     && product.modoPrecioPersonalizado === 'RANGO'
     && product.precioPersonalizadoMin != null
     && product.precioPersonalizadoMax != null
   ) {
-    return `Desde ${formatPrice(product.precioPersonalizadoMin)}`
+    return i18n.t('products.priceFrom', { precio: formatPrice(product.precioPersonalizadoMin) })
   }
   if (tieneOfertaActiva(product) && product.precioOferta != null) {
     return formatPrice(product.precioOferta)

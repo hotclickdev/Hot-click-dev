@@ -1,9 +1,10 @@
-import { useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { HotClickMark } from '@/components/ui/BrandLogo'
 import { getOptimizedUrl } from '@/utils/imageUtils'
 import type { Producto } from '@/types/producto'
-import { etiquetaPrecioChat, requiereFichaEncargo } from './chatProductoPrecio'
+import { etiquetaPrecioChat, ofertaUsable, requiereFichaEncargo } from './chatProductoPrecio'
 import { formatPrice } from '@/utils/format'
 
 type ProductoTarjetaAi = Producto & {
@@ -21,32 +22,38 @@ export default function AIProductCard({
   onAdd?: (producto: Producto) => void
   whatsappNumber?: string
 }) {
+  const { t } = useTranslation()
   const [added, setAdded] = useState(false)
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const encargo = requiereFichaEncargo(producto)
+  const sinStock = !encargo && producto.stock != null && producto.stock <= 0
+
+  useEffect(() => () => {
+    if (timerRef.current) clearTimeout(timerRef.current)
+  }, [])
 
   function handleAdd(e: MouseEvent<HTMLButtonElement>) {
     e.preventDefault()
-    if (added || encargo) return
+    if (added || encargo || sinStock) return
     onAdd?.(producto)
     setAdded(true)
-    setTimeout(() => setAdded(false), 2000)
+    timerRef.current = setTimeout(() => setAdded(false), 2000)
   }
 
   const precioTxt = etiquetaPrecioChat(producto)
-  const enOferta = !encargo
-    && producto.precioOferta != null
-    && producto.precioOferta < producto.precio
+  const conEtiquetaPropia = !!producto.precioEtiqueta?.trim()
+  const enOferta = !encargo && !conEtiquetaPropia && producto.precio != null && producto.precio > 0 && ofertaUsable(producto) != null
   const imgSrc = producto.imagenUrl
     ? getOptimizedUrl(producto.imagenUrl, { width: 320, quality: 80 })
     : null
 
-  const availableBtnStyle = producto.stock === 0 && !encargo
+  const availableBtnStyle = sinStock
     ? { background: '#F3F4F6', color: '#9CA3AF', border: '1px solid #E5E7EB', cursor: 'not-allowed' as const }
     : { background: '#E73B33', color: '#fff', border: 'none' }
   const btnStyle = added
     ? { background: 'rgba(34,197,94,0.10)', color: '#178A50', border: '1px solid rgba(34,197,94,0.25)' }
     : availableBtnStyle
-  const addLabel = added ? 'Agregado' : (producto.stock === 0 ? 'Sin stock' : 'Agregar')
+  const addLabel = added ? t('chat.added') : (sinStock ? t('chat.outOfStock') : t('chat.add'))
 
   return (
     <div
@@ -97,16 +104,17 @@ export default function AIProductCard({
           <Link
             to={`/productos/${producto.id}`}
             className="w-full py-2.5 rounded-xl text-xs font-bold transition-all active:scale-95 inline-flex items-center justify-center"
-            style={{ background: '#E73B33', color: '#fff', border: 'none' }}
+            style={{ background: '#E73B33', color: '#fff', border: 'none', minHeight: 44 }}
           >
-            Pedir cotización
+            {t('chat.quote')}
           </Link>
         ) : (
           <button type="button"
             onClick={handleAdd}
-            disabled={producto.stock === 0}
+            disabled={sinStock}
+            aria-live="polite"
             className="w-full py-2.5 rounded-xl text-xs font-bold transition-all active:scale-95"
-            style={btnStyle}
+            style={{ ...btnStyle, minHeight: 44 }}
           >
             {addLabel}
           </button>

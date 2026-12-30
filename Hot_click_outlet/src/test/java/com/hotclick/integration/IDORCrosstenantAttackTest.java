@@ -21,15 +21,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * rechazan correctamente el acceso a recursos de otros tenants.
  *
  * Superficies de ataque cubiertas:
- *   IDOR-01  EmprendedorA PUT  /api/gastos/{gastoB}              → 403
- *   IDOR-02  EmprendedorA DELETE /api/gastos/{gastoB}            → 403
+ *   IDOR-01  EmprendedorA PUT  /api/gastos/{gastoB}              → 404
+ *   IDOR-02  EmprendedorA DELETE /api/gastos/{gastoB}            → 404
  *   IDOR-03  EmprendedorA PUT  /api/empresa/equipo/{memberB}/rol → 404
  *   IDOR-04  EmprendedorA DELETE /api/empresa/equipo/{memberB}   → 403
  *   IDOR-05  EmprendedorA PUT  /api/gastos/{gastoA}  → 200 (control positivo)
  *   IDOR-06  EmprendedorA DELETE /api/gastos/{gastoA2} → 200 (control positivo)
  *   IDOR-07  EmprendedorA PUT  /api/empresa/equipo/{memberA}/rol → 200 (control positivo)
  *   IDOR-08  ADMIN_IT PUT /api/gastos/{gastoB} → 200 (bypass por empresaId=null en JWT)
- *   IDOR-09  EmprendedorB DELETE /api/gastos/{gastoA}  → 403 (ataque inverso B→A)
+ *   IDOR-09  EmprendedorB DELETE /api/gastos/{gastoA}  → 404 (ataque inverso B→A)
  */
 @DisplayName("[SEGURIDAD] IDOR Cross-Tenant — Emprendedor A ataca recursos de Empresa B")
 class IDORCrosstenantAttackTest extends BaseIntegrationTest {
@@ -83,26 +83,26 @@ class IDORCrosstenantAttackTest extends BaseIntegrationTest {
         empresaRepository.deleteAll();
     }
 
-    // ── IDOR-01: EmprendedorA PUT gasto de EmpresaB → 403 ───────────────────
+    // ── IDOR-01: EmprendedorA PUT gasto de EmpresaB → 404 ───────────────────
 
     @Test
-    @DisplayName("IDOR-01 | CRÍTICO — EmprendedorA PUT gasto de EmpresaB → 403 (tenant isolation)")
-    void emprendedorA_putGasoB_denegado403() throws Exception {
+    @DisplayName("IDOR-01 | CRÍTICO — EmprendedorA PUT gasto de EmpresaB → 404 (tenant isolation, sin distinguir de un id que no existe)")
+    void emprendedorA_putGasoB_noEncontrado404() throws Exception {
         mockMvc.perform(put("/api/gastos/" + gastoB.getId())
                 .header("Authorization", tokenA)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"concepto\":\"Intento de modificación cross-tenant\",\"monto\":99999}"))
-            .andExpect(status().isForbidden());
+            .andExpect(status().isNotFound());
     }
 
-    // ── IDOR-02: EmprendedorA DELETE gasto de EmpresaB → 403 ────────────────
+    // ── IDOR-02: EmprendedorA DELETE gasto de EmpresaB → 404 ────────────────
 
     @Test
-    @DisplayName("IDOR-02 | CRÍTICO — EmprendedorA DELETE gasto de EmpresaB → 403 (tenant isolation)")
-    void emprendedorA_deleteGastoB_denegado403() throws Exception {
+    @DisplayName("IDOR-02 | CRÍTICO — EmprendedorA DELETE gasto de EmpresaB → 404 (tenant isolation, sin distinguir de un id que no existe)")
+    void emprendedorA_deleteGastoB_noEncontrado404() throws Exception {
         mockMvc.perform(delete("/api/gastos/" + gastoB.getId())
                 .header("Authorization", tokenA))
-            .andExpect(status().isForbidden());
+            .andExpect(status().isNotFound());
 
         // El gasto no debe haber sido eliminado
         assertThat(gastoRepository.findById(gastoB.getId())).isPresent();
@@ -120,14 +120,14 @@ class IDORCrosstenantAttackTest extends BaseIntegrationTest {
             .andExpect(status().isNotFound());
     }
 
-    // ── IDOR-04: EmprendedorA elimina miembro de EmpresaB → 403 ─────────────
+    // ── IDOR-04: EmprendedorA elimina miembro de EmpresaB → 404 (N-058) ─────────────
 
     @Test
-    @DisplayName("IDOR-04 | CRÍTICO — EmprendedorA DELETE /equipo/{memberB} → 403 (no pertenece al equipo)")
-    void emprendedorA_eliminarMiembroB_retorna403() throws Exception {
+    @DisplayName("IDOR-04 | CRÍTICO — EmprendedorA DELETE /equipo/{memberB} → 404 (no pertenece al equipo, mismo código que un id inexistente)")
+    void emprendedorA_eliminarMiembroB_retorna404() throws Exception {
         mockMvc.perform(delete("/api/empresa/equipo/" + miembroB.getId())
                 .header("Authorization", tokenA))
-            .andExpect(status().isForbidden());
+            .andExpect(status().isNotFound());
 
         // La membresía de miembroB en empresaB sigue activa
         assertThat(miembroEmpresaRepository
@@ -185,14 +185,14 @@ class IDORCrosstenantAttackTest extends BaseIntegrationTest {
             .andExpect(jsonPath("$.success").value(true));
     }
 
-    // ── IDOR-09: EmprendedorB elimina gasto de EmpresaA → 403 (ataque inverso) ─
+    // ── IDOR-09: EmprendedorB elimina gasto de EmpresaA → 404 (ataque inverso) ─
 
     @Test
-    @DisplayName("IDOR-09 | CRÍTICO — EmprendedorB DELETE gasto de EmpresaA → 403 (protección bidireccional)")
-    void emprendedorB_deleteGastoA_denegado403() throws Exception {
+    @DisplayName("IDOR-09 | CRÍTICO — EmprendedorB DELETE gasto de EmpresaA → 404 (protección bidireccional)")
+    void emprendedorB_deleteGastoA_noEncontrado404() throws Exception {
         mockMvc.perform(delete("/api/gastos/" + gastoA.getId())
                 .header("Authorization", tokenB))
-            .andExpect(status().isForbidden());
+            .andExpect(status().isNotFound());
 
         assertThat(gastoRepository.findById(gastoA.getId())).isPresent();
     }

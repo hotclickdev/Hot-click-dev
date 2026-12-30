@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import MarcaComprador from './MarcaComprador'
 import IconoAccesibilidad from '@/components/ui/accessibility/IconoAccesibilidad'
 import { abrirAccesibilidad } from '@/components/ui/accessibility/abrirAccesibilidadApi'
-import { pantallaConCtaFija } from '@/components/ui/flotantes/flotantesHelpers'
+import { accesibilidadEnCabecera } from '@/components/ui/flotantes/flotantesHelpers'
 import type { DatosBarraInterna } from './tiposHeader'
 import { useEsDesktop } from '@/hooks/useEsDesktop'
 
@@ -27,7 +27,7 @@ export default function BarraInterna({ titulo, acciones, esTituloPrincipal }: Da
         ? <h1 className={CLASE_TITULO_PRINCIPAL}>{titulo}</h1>
         : <p className={CLASE_TITULO}>{titulo}</p>}
       {acciones}
-      {pantallaConCtaFija(pathname) && (
+      {accesibilidadEnCabecera(pathname) && (
         <button
           type="button"
           onClick={abrirAccesibilidad}

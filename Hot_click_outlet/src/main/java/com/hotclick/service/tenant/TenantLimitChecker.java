@@ -156,7 +156,9 @@ public class TenantLimitChecker {
                 default          -> entidad;
             };
 
-            String mensaje = mensajeLimitePlan(cantidad, label, usoActual, limite, disponibles);
+            String mensaje = "cajas".equals(entidad)
+                ? mensajeLimiteCajas(usoActual, limite)
+                : mensajeLimitePlan(cantidad, label, usoActual, limite, disponibles);
 
             String upgrade = "Plan actual: «" + plan.getNombre() + "». "
                 + "Ve a Configuración → Suscripción para ampliar tu capacidad.";
@@ -165,6 +167,13 @@ public class TenantLimitChecker {
                 empresaId, entidad, usoActual, cantidad, limite);
             throw new PlanLimitException(mensaje, entidad, upgrade);
         }
+    }
+
+    /** H-36: una caja del plan es un turno abierto a la vez; el mensaje dice cómo liberar una o ampliar el plan. */
+    private static String mensajeLimiteCajas(long usoActual, long limite) {
+        String cajas = limite == 1 ? "1 caja abierta" : limite + " cajas abiertas";
+        return "Tu plan permite " + cajas + " a la vez y ya están en uso (" + usoActual + "/" + limite + "). "
+            + "Cierra un turno abierto o amplía tu plan en «Tu plan».";
     }
 
     private static String mensajeLimitePlan(int cantidad, String label, long usoActual, long limite, long disponibles) {

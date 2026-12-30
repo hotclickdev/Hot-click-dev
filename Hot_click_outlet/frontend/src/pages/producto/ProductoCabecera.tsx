@@ -8,7 +8,8 @@ import type { Producto } from '@/types/producto'
 import { STOCK_BAJO_MAX, esProductoCotizable, marcaEsLaTienda } from './productoHelpers'
 import { ICONOS_PRODUCTO } from './iconosProducto'
 import { EtiquetaAgotado } from './ProductAgotado'
-import { navegacionV2Activa } from '@/config/featureFlags'
+import { encontrarV3Activa, fichaV2Activa } from '@/config/featureFlags'
+import { rutaMarca } from '@/pages/marca/marcaHelpers'
 
 type ProductoCabeceraProps = {
   product: Producto
@@ -65,7 +66,9 @@ export default function ProductoCabecera({ product, agotado, compacta, avisoStoc
   const hechoAPedido = product.esPersonalizado === true
   // "Nuevo" es la condición por defecto: Figma (`28:839`, `44:1849`) solo marca las que no lo son.
   const condicion = product.condicion && product.condicion !== 'NUEVO' ? conditionLabel(product.condicion) : ''
-  const marcaHref = `/productos?marcaId=${product.marcaId}&marcaNombre=${encodeURIComponent(product.marcaNombre)}`
+  const marcaHref = encontrarV3Activa()
+    ? rutaMarca(product.marcaId as number)
+    : `/productos?marcaId=${product.marcaId}&marcaNombre=${encodeURIComponent(product.marcaNombre)}`
   // La marca propia del negocio ("Luna 506" de "Casa Luna 506") ya se ve en la fila de tienda (Figma `28:839`).
   const mostrarMarca = Boolean(product.marcaNombre && product.marcaId) && !marcaEsLaTienda(product)
   const hayEtiquetas = agotado || hechoAPedido || mostrarMarca || Boolean(condicion)
@@ -117,7 +120,7 @@ export default function ProductoCabecera({ product, agotado, compacta, avisoStoc
           </s>
         )}
         {!cotizable && (
-          <span className={`${compacta && !navegacionV2Activa() ? 'hidden lg:inline' : ''} text-[12px] text-hc-n-600 lg:text-[13px]`}>
+          <span className={`${compacta && !fichaV2Activa() ? 'hidden lg:inline' : ''} text-[12px] text-hc-n-600 lg:text-[13px]`}>
             {t('product.ivaIncluido')}
           </span>
         )}
@@ -137,7 +140,7 @@ export default function ProductoCabecera({ product, agotado, compacta, avisoStoc
       )}
 
       {/* En la ficha nueva la descripción vive en su pestaña. */}
-      {product.descripcion && !navegacionV2Activa() && (
+      {product.descripcion && !fichaV2Activa() && (
         <p className="order-5 text-[14px] leading-[21px] text-hc-n-600 wrap-anywhere lg:text-[15px] lg:leading-[23px]">
           {product.descripcion}
         </p>

@@ -63,6 +63,147 @@ function aliasNsfwjs() {
   }
 }
 
+/**
+ * `es.json?resto` (ver `src/i18n/textosEsResto.ts`) como módulo propio: Vite 8 no convierte un JSON con query,
+ * ni al compilar ni en el servidor de desarrollo. Un export por grupo, así cada archivo compilado lleva solo los textos que nombra.
+ */
+function textosEsResto() {
+  const id = '\0textos-es-resto'
+  const archivo = path.resolve(directorioFrontend, 'src/i18n/locales/es.json')
+  return {
+    name: 'textos-es-resto',
+    enforce: 'pre' as const,
+    resolveId(origen: string) {
+      return origen.endsWith('locales/es.json?resto') ? id : null
+    },
+    load(this: { addWatchFile: (ruta: string) => void }, modulo: string) {
+      if (modulo !== id) return null
+      this.addWatchFile(archivo)
+      const grupos = Object.entries(JSON.parse(fs.readFileSync(archivo, 'utf8')) as Record<string, unknown>)
+      return grupos.map(([grupo, textos]) => `export const ${grupo} = ${JSON.stringify(textos)}`).join('\n')
+    },
+  }
+}
+
+type InfoModulo = (id: string) => { importedIds: readonly string[] } | null
+
+const normalizar = (id: string) => id.replaceAll('\\', '/')
+
+/** Archivos de `src/` que `raiz` importa de forma estática, directa o indirecta (sin contar la propia raíz). */
+function importadosPor(raiz: string, info: InfoModulo): Set<string> {
+  const vistos = new Set<string>()
+  const cola = [...(info(raiz)?.importedIds ?? [])]
+  while (cola.length > 0) {
+    const id = cola.pop()!
+    if (vistos.has(id) || !normalizar(id).includes('/frontend/src/')) continue
+    vistos.add(id)
+    cola.push(...(info(id)?.importedIds ?? []))
+  }
+  return vistos
+}
+
+/**
+ * Junta en un archivo lo que siempre baja junto: `arranque` (lo que importa `main.tsx`) y `marco` (lo que suma `MainLayout`,
+ * el marco de las páginas del comprador). Sin esto el inicio pedía ~70 archivos, la mayoría de 1 KB.
+ */
+function agruparArranque() {
+  const ruta = (r: string) => path.resolve(directorioFrontend, 'src', r)
+  let grupos: { arranque: Set<string>; marco: Set<string> } | null = null
+  return (id: string, info: InfoModulo): string | undefined => {
+    const [main, layout] = [ruta('main.tsx'), ruta('layouts/MainLayout.tsx')].map((x) => (info(x) ? x : normalizar(x)))
+    grupos ??= { arranque: importadosPor(main, info), marco: importadosPor(layout, info).add(layout) }
+    if (grupos.arranque.has(id)) return 'arranque'
+    return grupos.marco.has(id) ? 'marco' : undefined
+  }
+}
+
+const grupoArranque = agruparArranque()
+
+/**
+ * Reglas de runtimeCaching del Service Worker. Se declaran fuera para poder
+ * probarlas (`swRuntimeCaching.test.ts`): las rutas privadas de productos
+ * (admin, POS, fondo blanco, kardex) van en NetworkOnly antes de `api-productos`,
+ * y `api-catalog` solo cachea el catálogo público (`/publicas`).
+ */
+type ReglaCache = {
+  urlPattern: ({ url }: { url: URL }) => boolean
+  handler: 'NetworkOnly' | 'NetworkFirst' | 'StaleWhileRevalidate' | 'CacheFirst'
+  method?: 'POST'
+  options?: {
+    cacheName?: string
+    networkTimeoutSeconds?: number
+    expiration?: { maxAgeSeconds: number; maxEntries: number }
+    cacheableResponse?: { statuses: number[] }
+  }
+}
+
+export const reglasRuntimeCaching: ReglaCache[] = [
+  // /api/inventario → NetworkOnly: lookup de barcode y stock deben ser en vivo.
+  // Cachear aquí mostraría cantidades o matches obsoletos en captura offline.
+  {
+    urlPattern: ({ url }) => url.pathname.startsWith('/api/inventario'),
+    handler: 'NetworkOnly',
+  },
+  // Rutas privadas de productos: siempre en vivo. Van antes de api-productos
+  // para que no queden en el cache obsoleto (admin, POS, fondo blanco, kardex).
+  {
+    urlPattern: ({ url }) =>
+      url.pathname.startsWith('/api/productos/admin') ||
+      url.pathname.startsWith('/api/productos/pos') ||
+      url.pathname.startsWith('/api/productos/fondo-blanco') ||
+      /^\/api\/productos\/\d+\/kardex/.test(url.pathname),
+    handler: 'NetworkOnly',
+  },
+  // Catálogo público: NetworkFirst con cache corto. startsWith('/api/productos')
+  // no matchea /api/inventario (regla NetworkOnly arriba).
+  {
+    urlPattern: ({ url }) => url.pathname.startsWith('/api/productos'),
+    handler: 'NetworkFirst',
+    options: {
+      cacheName: 'api-productos',
+      networkTimeoutSeconds: 5,
+      expiration: { maxAgeSeconds: 30 * 60, maxEntries: 50 },
+      cacheableResponse: { statuses: [0, 200] },
+    },
+  },
+  // Solo el catálogo público (`publicas`) entra en cache; `/api/marcas` y
+  // `/api/categorias` autenticados no matchean ninguna regla (quedan en vivo).
+  {
+    urlPattern: ({ url }) =>
+      url.pathname.startsWith('/api/marcas/publicas') ||
+      url.pathname.startsWith('/api/categorias/publicas'),
+    handler: 'StaleWhileRevalidate',
+    options: {
+      cacheName: 'api-catalog',
+      expiration: { maxAgeSeconds: 60 * 60, maxEntries: 20 },
+      cacheableResponse: { statuses: [0, 200] },
+    },
+  },
+  {
+    urlPattern: ({ url }) => url.hostname.includes('supabase.co'),
+    handler: 'CacheFirst',
+    options: {
+      cacheName: 'supabase-images',
+      expiration: { maxAgeSeconds: 7 * 24 * 60 * 60, maxEntries: 200 },
+      cacheableResponse: { statuses: [0, 200] },
+    },
+  },
+  {
+    urlPattern: ({ url }) => url.pathname.startsWith('/api/img'),
+    handler: 'CacheFirst',
+    options: {
+      cacheName: 'hc-img-proxy',
+      expiration: { maxAgeSeconds: 7 * 24 * 60 * 60, maxEntries: 300 },
+      cacheableResponse: { statuses: [0, 200] },
+    },
+  },
+  {
+    urlPattern: ({ url }) => url.pathname.startsWith('/api/admin/ai'),
+    handler: 'NetworkOnly',
+    method: 'POST',
+  },
+]
+
 export default defineConfig({
   worker: {
     format: 'es',
@@ -77,6 +218,7 @@ export default defineConfig({
   },
   plugins: [
     aliasNsfwjs(),
+    textosEsResto(),
     injectSiteVerification(),
     react(),
     tailwindcss(),
@@ -106,17 +248,19 @@ export default defineConfig({
             purpose: 'maskable',
           },
         ],
+        // Cada url debe ser una ruta viva (la prueba `pwaAtajos.test.ts` lo comprueba). Los atajos viejos de inventario
+        // (`/admin/inventario/*`) cayeron con el panel `/admin` antiguo. `/admin/*` se reparte por rol; sin sesión pide login.
         shortcuts: [
           {
-            name: 'Captura inventario',
-            short_name: 'Captura',
-            url: '/admin/inventario/captura?modo=captura',
+            name: 'Abrir caja',
+            short_name: 'Caja',
+            url: '/caja',
             icons: [{ src: '/favicon-192.png', sizes: '192x192', type: 'image/png' }],
           },
           {
-            name: 'Paquetes inventario',
-            short_name: 'Paquetes',
-            url: '/admin/inventario/paquetes',
+            name: 'Pedidos',
+            short_name: 'Pedidos',
+            url: '/admin/pedidos',
             icons: [{ src: '/favicon-192.png', sizes: '192x192', type: 'image/png' }],
           },
         ],
@@ -132,60 +276,7 @@ export default defineConfig({
         globIgnores: ['**/node_modules/**', 'brand/**', 'admin/**', 'email/**', 'assets/aviso-desnudez-*', 'assets/modelos/**', 'para-negocios/**'],
         // Sin esto, el SW respondería /para-negocios con el index.html de la SPA.
         navigateFallbackDenylist: NAVIGATE_FALLBACK_DENYLIST,
-        runtimeCaching: [
-          // /api/inventario → NetworkOnly: lookup de barcode y stock deben ser en vivo.
-          // Cachear aquí mostraría cantidades o matches obsoletos en captura offline.
-          {
-            urlPattern: ({ url }) => url.pathname.startsWith('/api/inventario'),
-            handler: 'NetworkOnly',
-          },
-          // Catálogo público: NetworkFirst con cache corto. startsWith('/api/productos')
-          // no matchea /api/inventario (regla NetworkOnly arriba).
-          {
-            urlPattern: ({ url }) => url.pathname.startsWith('/api/productos'),
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'api-productos',
-              networkTimeoutSeconds: 5,
-              expiration: { maxAgeSeconds: 30 * 60, maxEntries: 50 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-          {
-            urlPattern: ({ url }) =>
-              url.pathname.startsWith('/api/marcas') ||
-              url.pathname.startsWith('/api/categorias'),
-            handler: 'StaleWhileRevalidate',
-            options: {
-              cacheName: 'api-catalog',
-              expiration: { maxAgeSeconds: 60 * 60, maxEntries: 20 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-          {
-            urlPattern: ({ url }) => url.hostname.includes('supabase.co'),
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'supabase-images',
-              expiration: { maxAgeSeconds: 7 * 24 * 60 * 60, maxEntries: 200 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-          {
-            urlPattern: ({ url }) => url.pathname.startsWith('/api/img'),
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'hc-img-proxy',
-              expiration: { maxAgeSeconds: 7 * 24 * 60 * 60, maxEntries: 300 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-          {
-            urlPattern: ({ url }) => url.pathname.startsWith('/api/admin/ai'),
-            handler: 'NetworkOnly',
-            method: 'POST',
-          },
-        ],
+        runtimeCaching: reglasRuntimeCaching,
       },
       devOptions: {
         enabled: false,
@@ -220,11 +311,12 @@ export default defineConfig({
     reportCompressedSize: false,
     rollupOptions: {
       output: {
-        manualChunks(id) {
-          if (id.includes('node_modules/framer-motion')) return 'vendor-motion'
+        manualChunks(id, { getModuleInfo }) {
+          // framer-motion sin chunk fijo: el arranque solo usa `MotionConfig`; el motor de animación baja con quien lo usa.
           if (id.includes('node_modules/react-dom') || id.includes('node_modules/react/') || id.includes('node_modules/react-router-dom') || id.includes('node_modules/react-router/')) return 'vendor-react'
           if (id.includes('node_modules/@tanstack')) return 'vendor-query'
           if (id.includes('node_modules/zustand') || id.includes('node_modules/react-i18next') || id.includes('node_modules/i18next') || id.includes('node_modules/axios')) return 'vendor-misc'
+          return grupoArranque(id, getModuleInfo)
         },
       },
     },

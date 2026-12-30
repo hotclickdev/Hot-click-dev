@@ -11,11 +11,12 @@ describe('directorio de emprendimientos (Figma 29:1159)', () => {
     prod(3, 'Casa Luna 506', 'casa-luna-506', 'Accesorios'), prod(4, 'Casa Luna 506', 'casa-luna-506', 'Hogar'),
     prod(5, 'Bruma Café', 'bruma-cafe', 'Café', 'HEREDIA'),
   ]
-  it('agrupa por negocio con rubro, ciudad, conteo y 3 imágenes', () => {
+  it('agrupa por negocio con rubro y ciudad (sin fotos ni conteo)', () => {
     const [cl, bc] = negociosDesdeProductos(lista)
-    expect(cl).toMatchObject({ slug: 'casa-luna-506', rubro: 'Hogar y accesorios', ciudad: 'San José', cantidad: 4 })
-    expect(cl.imagenes).toHaveLength(3)
-    expect(bc).toMatchObject({ nombre: 'Bruma Café', rubro: 'Café', ciudad: 'Heredia', cantidad: 1 })
+    expect(cl).toMatchObject({ slug: 'casa-luna-506', rubro: 'Hogar y accesorios', ciudad: 'San José' })
+    expect(cl).not.toHaveProperty('imagenes')
+    expect(cl).not.toHaveProperty('cantidad')
+    expect(bc).toMatchObject({ nombre: 'Bruma Café', rubro: 'Café', ciudad: 'Heredia' })
   })
   it('ignora productos sin negocio y arma los chips sin repetir', () => {
     const negocios = negociosDesdeProductos([...lista, { id: 9 } as unknown as Producto])

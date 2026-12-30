@@ -240,6 +240,19 @@ class TicketSoporteServiceTest {
         assertThat(out.get("estado")).isEqualTo(TicketSoporte.ABIERTO);
     }
 
+    @Test
+    void validarFotoUrl_aceptaWebpPrivado() {
+        service.validarFotoUrl("Soporte/Tickets/empresa-1/0a1b2c3d-1111-2222-3333-444455556666.webp", 1L);
+    }
+
+    @Test
+    void validarFotoUrl_avif_rechaza() {
+        assertThatThrownBy(() -> service.validarFotoUrl(
+                "Soporte/Tickets/empresa-1/0a1b2c3d-1111-2222-3333-444455556666.avif", 1L))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("La foto del ticket no es válida");
+    }
+
     private TicketSoporte ticket(Long id, Empresa empresa, String estado) {
         TicketSoporte t = new TicketSoporte();
         t.setId(id);

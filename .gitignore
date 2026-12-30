@@ -61,6 +61,9 @@ security-tools/**/reports/
 security-tools/**/.env
 !security-tools/**/.env.example
 
+# Informes de auditoría locales
+_salida/
+
 # Lab local (no commit)
 Hot_click_outlet/.local-*
 Hot_click_outlet/.local-migrations/
@@ -71,3 +74,22 @@ Hot_click_outlet/.local-migrations/
 
 # Informes sensibles de los agentes (repo publico)
 reportes-privados/
+
+# Informes de la prueba de restauración (scripts/backup/prueba-restauracion-local.sh)
+prueba-restauracion-*.txt
+**/reportes-privados/
+# Informes nuevos de seguridad, auditoría o hallazgos: van a reportes-privados/.
+# (Los ya versionados siguen; docs/security/amenazas-activas.md y pentest.md se
+# quedan en git porque los exige el gate seguridad-merge.)
+AUDITORIA_SEGURIDAD*.md
+**/HALLAZGOS_*.md
+**/INFORME_SEGURIDAD*.md
+**/PENTEST_*.md
+**/VULNERABILIDADES_*.md
+*.privado.md
+# Datos de acceso y configuración local
+.claude/settings.local.json
+*.pem
+*.ppk
+id_rsa*
+id_ed25519*

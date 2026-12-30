@@ -2,6 +2,7 @@ package com.hotclick.security;
 
 import com.hotclick.exception.TenantAccessDeniedException;
 import com.hotclick.model.Usuario;
+import com.hotclick.repository.MiembroEmpresaRepository;
 import com.hotclick.repository.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
@@ -28,6 +29,9 @@ public class CompanyScope {
     @Autowired
     private JwtUtil jwtUtil;
 
+    @Autowired
+    private MiembroEmpresaRepository miembroEmpresaRepository;
+
     /**
      * Retorna el empresa_id del usuario autenticado.
      * Lee primero del JWT (claim empresaId) para soportar multi-negocio.
@@ -44,9 +48,18 @@ public class CompanyScope {
         if (isImpersonating()) {
             return extractEmpresaIdFromJwt();
         }
+        if (isSesionComprador()) return null;
         if (isAdminIT(user) || isPlatformStaff(user)) return null;
         Long fromJwt = extractEmpresaIdFromJwt();
-        return fromJwt != null ? fromJwt : user.getEmpresaId();
+        // La membresía del negocio del token ya la revisó JwtRequestFilter en esta misma petición.
+        return fromJwt != null ? fromJwt : empresaPrincipalVigente(user);
+    }
+
+    /** {@code usuario.empresa}, salvo que la persona ya haya salido de ese negocio (membresía no activa) → null. */
+    private Long empresaPrincipalVigente(Usuario user) {
+        Long empresaId = user.getEmpresaId();
+        if (empresaId == null || miembroEmpresaRepository == null) return empresaId;
+        return miembroEmpresaRepository.salioDelNegocio(user.getId(), empresaId) ? null : empresaId;
     }
 
     private Long extractEmpresaIdFromJwt() {
@@ -89,10 +102,37 @@ public class CompanyScope {
         return id;
     }
 
+    /**
+     * True si el JWT actual es la sesión de comprador que el login social da a una cuenta elevada. En esa sesión no
+     * cuentan los roles ni el negocio guardados en la base: no es ADMIN, ni staff, ni tiene empresa.
+     */
+    public boolean isSesionComprador() {
+        String jwt = extractRawJwt();
+        return jwt != null && jwtUtil.isSesionCompradorToken(jwt);
+    }
+
     /** True si el JWT actual es una sesión de soporte (ver como negocio). */
     public boolean isImpersonating() {
         String jwt = extractRawJwt();
         return jwt != null && jwtUtil.isImpersonationToken(jwt);
+    }
+
+    /** True solo si el JWT actual es una sesión de soporte en MODO ESCRITURA (token de 10 min con motivo). */
+    public boolean isImpersonationWriteMode() {
+        String jwt = extractRawJwt();
+        return jwt != null && jwtUtil.isImpersonationToken(jwt) && jwtUtil.isImpersonationWriteMode(jwt);
+    }
+
+    /** Motivo con el que se habilitó la escritura en esta sesión de soporte; null si no hay. */
+    public String motivoEscrituraSoporte() {
+        String jwt = extractRawJwt();
+        return jwt == null ? null : jwtUtil.extractMotivoEscritura(jwt);
+    }
+
+    /** Id de la sesión de soporte (une inicio, escrituras y fin en la auditoría); null si no hay. */
+    public String sesionSoporteActual() {
+        String jwt = extractRawJwt();
+        return jwt != null && jwtUtil.isImpersonationToken(jwt) ? jwtUtil.extractSesionSoporte(jwt) : null;
     }
 
     /**
@@ -135,13 +175,14 @@ public class CompanyScope {
     }
 
     public boolean isAdminIT() {
-        if (isImpersonating()) return false;
+        if (isImpersonating() || isSesionComprador()) return false;
         Usuario user = getCurrentUser();
         return user != null && isAdminIT(user);
     }
 
     public boolean isEmprendedor() {
         if (hasAuthority("ROLE_EMPRENDEDOR")) return true;
+        if (isSesionComprador()) return false;
         Usuario user = getCurrentUser();
         if (user == null) return false;
         return user.getRoles().stream()
@@ -150,6 +191,8 @@ public class CompanyScope {
 
     public boolean hasRole(String rolNombre) {
         if (hasAuthority("ROLE_" + rolNombre)) return true;
+        // En soporte valen los roles del token (EMPRENDEDOR), no el ADMIN guardado en la base.
+        if (isImpersonating() || isSesionComprador()) return false;
         Usuario user = getCurrentUser();
         if (user == null) return false;
         return user.getRoles().stream()
@@ -211,11 +254,8 @@ public class CompanyScope {
         if (isImpersonating()) {
             return getCurrentEmpresaId();
         }
-        if (isAdminIT() || isPlatformStaff()) return null;
-        Long id = getCurrentEmpresaId();
-        if (id != null) return id;
-        Usuario user = getCurrentUser();
-        return user != null ? user.getEmpresaId() : null;
+        if (isSesionComprador() || isAdminIT() || isPlatformStaff()) return null;
+        return getCurrentEmpresaId();
     }
 
     private boolean isAdminIT(Usuario user) {
@@ -224,7 +264,7 @@ public class CompanyScope {
     }
 
     public boolean isPlatformStaff() {
-        if (isImpersonating()) return false;
+        if (isImpersonating() || isSesionComprador()) return false;
         Usuario user = getCurrentUser();
         return user != null && isPlatformStaff(user);
     }

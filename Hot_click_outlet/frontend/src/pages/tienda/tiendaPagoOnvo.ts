@@ -17,6 +17,7 @@ export function metodoInicialTienda(): string {
 }
 
 type DatosTienda = {
+  nombreCliente?: string
   correoCliente: string
   telefonoCliente: string
   direccionEntrega: string
@@ -39,6 +40,8 @@ export function payloadCheckoutTienda(d: DatosTienda, provider: string, invitado
     canton: d.canton?.trim() || undefined,
     provider,
     items: d.items.map((i) => ({ productoId: i.productoId, cantidad: i.cantidad })),
-    ...(invitado ? { guestEmail: d.correoCliente.trim(), guestPhone: d.telefonoCliente || null } : {}),
+    ...(invitado
+      ? { guestName: d.nombreCliente?.trim() || undefined, guestEmail: d.correoCliente.trim(), guestPhone: d.telefonoCliente || null }
+      : {}),
   }
 }

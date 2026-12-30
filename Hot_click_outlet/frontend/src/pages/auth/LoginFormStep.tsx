@@ -5,6 +5,8 @@ import { Turnstile } from '@marsidev/react-turnstile'
 import SocialLoginButtons from '@/components/auth/SocialLoginButtons'
 import MarcaComprador from '@/components/comprador/header/MarcaComprador'
 import { isValidEmail } from '@/utils/validators'
+import { tomarAvisoOtroDispositivo, tomarAvisoTodas } from '@/utils/avisoSesionCerrada'
+import { tomarAvisoErrorSso } from '../sso/avisoErrorSso'
 import { IcoBandeja, IcoCamion, IcoCandado, IcoCorazon, IcoSobre } from '../perfil/cuenta/iconosCuenta'
 import CampoCuenta from './CampoCuenta'
 import { CLASE_ENTRADA } from './claseEntradaCuenta'
@@ -55,6 +57,9 @@ export default function LoginFormStep({
   const { t } = useTranslation()
   const [paso, setPaso] = useState<PasoLogin>('correo')
   const [errorCorreo, setErrorCorreo] = useState('')
+  const [sesionCerradaOtroDispositivo] = useState(() => tomarAvisoOtroDispositivo())
+  const [sesionesCerradasTodas] = useState(() => tomarAvisoTodas())
+  const [errorGoogle] = useState(() => tomarAvisoErrorSso())
   const claveRef = useRef<HTMLInputElement>(null)
 
   const continuar = (e: FormEvent) => {
@@ -93,6 +98,21 @@ export default function LoginFormStep({
       </ul>
 
       <form onSubmit={enviar} noValidate className="flex flex-col gap-3 px-4 pb-2 pt-[18px]">
+        {sesionCerradaOtroDispositivo && (
+          <p role="status" className="rounded-[10px] bg-hc-blue-50 px-3 py-[10px] text-[13px] leading-[18px] text-hc-blue-600">
+            {t('login.sesionCerradaOtroDispositivo')}
+          </p>
+        )}
+        {sesionesCerradasTodas && (
+          <p role="status" className="rounded-[10px] bg-hc-blue-50 px-3 py-[10px] text-[13px] leading-[18px] text-hc-blue-600">
+            {t('cerrarTodasSesiones.avisoLogin')}
+          </p>
+        )}
+        {errorGoogle && (
+          <div role="alert" className="rounded-[10px] bg-[color-mix(in_srgb,var(--hc-danger)_7%,transparent)] px-3 py-[10px] text-[13px] leading-[18px] text-hc-danger">
+            {errorGoogle}
+          </div>
+        )}
         {clerkEnabled && (
           <>
             <SocialLoginButtons mode="signIn" variante="figma" />

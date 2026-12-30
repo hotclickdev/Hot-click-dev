@@ -63,6 +63,11 @@ public class OnvoWebhookController {
 
     void setSinpeMarketplaceParaTest(com.hotclick.service.sinpe.SinpeOnvoMarketplaceService s) { this.sinpeMarketplace = s; }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hotclick.service.pedido.CobroQrRepartidorService cobroQrService;
+
+    void setCobroQrParaTest(com.hotclick.service.pedido.CobroQrRepartidorService s) { this.cobroQrService = s; }
+
     /** Tope de cuerpo y de intentos con secret inválido por minuto (un secret válido nunca se limita). */
     static final int MAX_BODY_BYTES = 64 * 1024;
     static final int MAX_SECRET_INVALIDO_POR_MINUTO = 30;
@@ -128,6 +133,22 @@ public class OnvoWebhookController {
                         var enlace = enlacePagoService.confirmarPorWebhook(sessionId);
                         if (enlace != com.hotclick.service.onvo.cuenta.EnlacePagoOnvoService.ResultadoWebhook.NO_ES_ENLACE) {
                             return respuestaEnlace(enlace, type);
+                        }
+                    }
+                    // M-QR: cobro por QR del repartidor (pedido contra entrega que pasa a pago en línea).
+                    if (cobroQrService != null) {
+                        var qr = cobroQrService.confirmarPorWebhook(sessionId);
+                        if (qr != com.hotclick.service.pedido.CobroQrRepartidorService.ResultadoWebhook.NO_ES_COBRO_QR) {
+                            return respuestaCobroQr(qr, type);
+                        }
+                    }
+                    // Tarjeta del QR de caja: se relee por GET (monto, moneda, modo) y cierra la venta de la caja.
+                    if (posQrVentaService != null) {
+                        // A1: con metadata.origen=pos-qr y sin sesión ligada, se relee por GET y queda una alerta guardada.
+                        boolean origenPosQr = "pos-qr".equals(data.path("metadata").path("origen").asText(""));
+                        var pos = posQrVentaService.confirmarTarjetaOnvoPorWebhook(sessionId, origenPosQr);
+                        if (pos != null && pos != com.hotclick.service.pos.PosTarjetaOnvoService.ResultadoWebhook.NO_ES_POS) {
+                            return respuestaTarjetaPos(pos, type);
                         }
                     }
                     ResponseEntity<Map<String, String>> resp = respuestaVerificacion(
@@ -219,6 +240,35 @@ public class OnvoWebhookController {
         };
     }
 
+    /** M-QR: CONFLICTO responde 200 (el cobro quedó registrado para reembolso; reintentar no cambia nada). */
+    static ResponseEntity<Map<String, String>> respuestaCobroQr(
+            com.hotclick.service.pedido.CobroQrRepartidorService.ResultadoWebhook r, String type) {
+        return switch (r) {
+            case PAGADO, CONFLICTO -> ResponseEntity.ok(Map.of("status", "ok", "type", type, "scope", "cobro-qr"));
+            case DUPLICADO -> ResponseEntity.ok(Map.of("status", "duplicate", "type", type));
+            case NO_PAGADO, DATOS_DISTINTOS -> ResponseEntity.status(409).body(Map.of("error", "not verified"));
+            case NO_CONSULTABLE -> ResponseEntity.status(503).body(Map.of("error", "unavailable"));
+            case NO_ES_COBRO_QR -> ResponseEntity.ok(Map.of("status", "ok", "type", type));
+        };
+    }
+
+    static ResponseEntity<Map<String, String>> respuestaTarjetaPos(
+            com.hotclick.service.pos.PosTarjetaOnvoService.ResultadoWebhook r, String type) {
+        return switch (r) {
+            case PAGADO -> ResponseEntity.ok(Map.of("status", "ok", "type", type, "scope", "pos-tarjeta"));
+            case DUPLICADO -> ResponseEntity.ok(Map.of("status", "duplicate", "type", type));
+            case FUERA_DE_PLAZO -> reembolsoPendiente(type);
+            case NO_PAGADO, DATOS_DISTINTOS -> ResponseEntity.status(409).body(Map.of("error", "not verified"));
+            case NO_CONSULTABLE -> ResponseEntity.status(503).body(Map.of("error", "unavailable"));
+            case NO_ES_POS -> ResponseEntity.ok(Map.of("status", "ok", "type", type));
+        };
+    }
+
+    /** Cobro procesado que queda para reembolso del admin: 200 para que ONVO no reintente. */
+    private static ResponseEntity<Map<String, String>> reembolsoPendiente(String type) {
+        return ResponseEntity.ok(Map.of("status", "refund_pending", "type", type));
+    }
+
     /** Clave de dedupe (ONVO no manda id de evento): tipo + data.id. */
     static String claveEvento(String type, String dataId) {
         return type + ":" + dataId;
@@ -231,7 +281,7 @@ public class OnvoWebhookController {
             case NO_ENCONTRADO -> null;
             case CONFIRMADO -> ResponseEntity.ok(Map.of("status", "ok", "type", type, "scope", "sinpe"));
             case DUPLICADO -> ResponseEntity.ok(Map.of("status", "duplicate", "type", type));
-            case COBRADO_SOBRE_CANCELADO, COBRADO_SOBREVENTA -> ResponseEntity.ok(Map.of("status", "refund_pending", "type", type));
+            case COBRADO_SOBRE_CANCELADO, COBRADO_SOBREVENTA -> reembolsoPendiente(type);
             case NO_CONSULTABLE -> ResponseEntity.status(503).body(Map.of("error", "unavailable"));
             case EN_ESPERA, NO_VERIFICADO -> ResponseEntity.status(409).body(Map.of("error", "not verified"));
         };
@@ -244,7 +294,7 @@ public class OnvoWebhookController {
             case OK -> null;
             case DUPLICADO -> ResponseEntity.ok(Map.of("status", "duplicate", "type", type));
             // Procesado: queda para reembolso del admin; reintentar no cambia nada.
-            case COBRADO_SOBRE_CANCELADO, COBRADO_SOBREVENTA -> ResponseEntity.ok(Map.of("status", "refund_pending", "type", type));
+            case COBRADO_SOBRE_CANCELADO, COBRADO_SOBREVENTA -> reembolsoPendiente(type);
             case NO_ENCONTRADO -> ResponseEntity.status(404).body(Map.of("error", "not found"));
             // Sin llave no se pudo verificar: error temporal para que ONVO reintente cuando vuelva la llave.
             case NO_CONSULTABLE -> ResponseEntity.status(503).body(Map.of("error", "unavailable"));

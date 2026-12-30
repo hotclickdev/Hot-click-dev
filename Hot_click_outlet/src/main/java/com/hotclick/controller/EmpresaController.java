@@ -158,11 +158,14 @@ public class EmpresaController {
      * Soporte: ver el negocio como vendedor sin perder la identidad ADMIN.
      * Emite JWT de soporte (rol EMPRENDEDOR + empresaId). El "finalizar" vive en
      * ImpersonacionController bajo /api/impersonacion (no /api/admin/**), porque
-     * el token de soporte no tiene ROLE_ADMIN.
+     * el token de soporte no tiene ROLE_ADMIN. Con {@code motivo} en el cuerpo entra en modo escritura.
      */
     @PostMapping("/{id}/impersonar")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ResponseDTO> impersonar(@PathVariable Long id) {
-        return ResponseEntity.ok(ResponseDTO.success("Sesión de impersonación iniciada", impersonacionService.iniciar(id)));
+    public ResponseEntity<ResponseDTO> impersonar(@PathVariable Long id,
+                                                  @RequestBody(required = false) Map<String, String> body) {
+        String motivo = body == null ? null : body.get("motivo");
+        return ResponseEntity.ok(ResponseDTO.success("Sesión de impersonación iniciada",
+            impersonacionService.iniciar(id, motivo)));
     }
 }

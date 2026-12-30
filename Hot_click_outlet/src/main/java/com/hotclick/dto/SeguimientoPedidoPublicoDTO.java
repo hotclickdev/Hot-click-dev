@@ -29,7 +29,12 @@ public record SeguimientoPedidoPublicoDTO(
         String numeroGuia,
         String courier,
         String urlRastreo,
-        List<Producto> productos
+        List<Producto> productos,
+        /** Entrega el propio negocio: el comprador confirma que recibió para liberar el dinero al negocio. */
+        boolean envioPropio,
+        /** Envío propio ya entregado por el negocio y todavía sin confirmar por el comprador. */
+        boolean puedeConfirmarRecibido,
+        boolean recibidoConfirmado
     ) {}
 
     public record Producto(String nombre, String imagenUrl, Integer cantidad) {}

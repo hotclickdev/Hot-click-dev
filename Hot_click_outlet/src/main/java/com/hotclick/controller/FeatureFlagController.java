@@ -23,6 +23,9 @@ public class FeatureFlagController {
 
     private final FeatureFlagService flagService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hotclick.service.AuditoriaAdminRegistroService auditoria;
+
     public FeatureFlagController(FeatureFlagService flagService) {
         this.flagService = flagService;
     }
@@ -44,6 +47,10 @@ public class FeatureFlagController {
             @PathVariable String flagNombre,
             @RequestParam(required = false) String fechaExp) {
         flagService.activar(empresaId, flagNombre, fechaExp);
+        if (auditoria != null) {
+            auditoria.registrarAccionAdmin(com.hotclick.service.AuditoriaAdminRegistroService.FLAG_ACTIVADO,
+                "FLAG", null, empresaId, flagNombre + (fechaExp != null && !fechaExp.isBlank() ? " hasta " + fechaExp : ""));
+        }
         return ResponseEntity.ok().build();
     }
 
@@ -52,6 +59,10 @@ public class FeatureFlagController {
             @PathVariable Long empresaId,
             @PathVariable String flagNombre) {
         flagService.desactivar(empresaId, flagNombre);
+        if (auditoria != null) {
+            auditoria.registrarAccionAdmin(com.hotclick.service.AuditoriaAdminRegistroService.FLAG_DESACTIVADO,
+                "FLAG", null, empresaId, flagNombre);
+        }
         return ResponseEntity.ok().build();
     }
 }

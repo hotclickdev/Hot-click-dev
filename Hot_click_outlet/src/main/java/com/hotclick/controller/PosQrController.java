@@ -33,15 +33,24 @@ public class PosQrController {
     static final String MSG_SIN_STOCK_QR = "No hay stock suficiente para generar el QR.";
     static final String MSG_PAGO_TARJETA_NO_INICIADO = "No se pudo iniciar el pago con tarjeta";
     static final String MSG_SINPE_NO_INICIADO = "No se pudo iniciar el SINPE Móvil. Generá un QR nuevo o cobrá con otro método.";
+    static final String MSG_QR_CON_DESCUENTO = "Con descuento, cobrá en efectivo.";
 
     /** Mensajes de negocio ya constantes que sí se pueden mostrar tal cual. */
     static final String MSG_SIN_TURNO_QR = com.hotclick.exception.TurnoCajaRequeridoException.MSG_SIN_TURNO;
     static final String MSG_SINPE_SOLO_WEBHOOK =
         "SINPE Móvil se confirma solo cuando ONVO acredita el pago; la confirmación manual está retirada.";
 
+    /** Mensajes fijos de la validación del receptor de la factura: el cajero necesita saber qué corregir. */
+    private static final java.util.Set<String> MSG_RECEPTOR = java.util.Set.of(
+        com.hotclick.service.pos.ReceptorFactura.MSG_TIPO,
+        com.hotclick.service.pos.ReceptorFactura.MSG_IDENTIFICACION,
+        com.hotclick.service.pos.ReceptorFactura.MSG_NOMBRE,
+        com.hotclick.service.pos.ReceptorFactura.MSG_CORREO);
+
     private static final java.util.Set<String> MSG_CREAR_PUBLICOS = java.util.Set.of(
         com.hotclick.service.pos.PosQrStockReserva.MSG_TOPE_PENDIENTES,
-        com.hotclick.service.pos.PosQrSessionService.MSG_NO_APROBADO);
+        com.hotclick.service.pos.PosQrSessionService.MSG_NO_APROBADO,
+        com.hotclick.service.pos.PosQrSessionService.MSG_TARJETA_NO_DISPONIBLE);
 
     @Autowired private PosQrService    posQrService;
     @Autowired private JwtUtil         jwtUtil;
@@ -53,6 +62,12 @@ public class PosQrController {
     @PreAuthorize("hasAuthority('pos.usar') or hasAnyRole('ADMIN','EMPRENDEDOR')")
     public ResponseEntity<?> crearSesion(@RequestBody Map<String, Object> body,
                                           HttpServletRequest request) {
+        // US-02: el cobro por QR no sabe aplicar descuentos (cobraría el total completo), así que no se crea.
+        Object descuento = body.get("descuentoGlobal");
+        if (descuento != null && !(descuento instanceof Number n && n.doubleValue() == 0)) {
+            return ResponseEntity.status(409).body(ResponseDTO.error(MSG_QR_CON_DESCUENTO,
+                Map.of("codigo", "POS_QR_CON_DESCUENTO")));
+        }
         try {
             Long usuarioId  = extractUserId(request);
             Long empresaId  = extractEmpresaId(request);
@@ -65,15 +80,18 @@ public class PosQrController {
             Long bodegaId   = PosQrSessionService.longOpcional(body.get("bodegaId"));
 
             // E2E-POS-01: igual que la venta en efectivo, no hay cobro QR fuera de un turno de caja abierto.
-            Long turnoId = turnoCajaService.getTurnoActivo(usuarioId)
+            Long turnoId = turnoCajaService.getTurnoActivo(usuarioId, empresaId)
                 .map(t -> t.getId()).orElse(null);
             if (turnoId == null) {
                 return ResponseEntity.badRequest().body(ResponseDTO.error(MSG_SIN_TURNO_QR, com.hotclick.exception.TurnoCajaRequeridoException.datos()));
             }
 
-            return ResponseEntity.ok(ResponseDTO.success("QR generado",
-                posQrService.crearSesion(usuarioId, empresaId, turnoId, metodo, metodos, items, notas, clienteId, bodegaId,
-                    Boolean.TRUE.equals(body.get("facturaElectronica")))));
+            boolean factura = Boolean.TRUE.equals(body.get("facturaElectronica"));
+            var receptor = factura ? com.hotclick.service.pos.ReceptorFactura.desdeCuerpo(body.get("receptorFactura")) : null;
+            var sesion = receptor == null
+                ? posQrService.crearSesion(usuarioId, empresaId, turnoId, metodo, metodos, items, notas, clienteId, bodegaId, factura)
+                : posQrService.crearSesion(usuarioId, empresaId, turnoId, metodo, metodos, items, notas, clienteId, bodegaId, factura, receptor);
+            return ResponseEntity.ok(ResponseDTO.success("QR generado", sesion));
         } catch (Exception e) {
             log.error("[POS-QR] Error creando sesión: {}", e.getMessage(), e);
             return ResponseEntity.badRequest().body(ResponseDTO.error(mensajeCrear(e)));
@@ -105,13 +123,18 @@ public class PosQrController {
 
     // ── PÚBLICO: el cliente escanea el QR ──────────────────────
 
+    /** 404 público común: el QR no existe, venció o fue cancelado. */
+    private static ResponseEntity<Map<String, String>> qrNoEncontrado() {
+        return ResponseEntity.status(404).body(Map.of("error", "QR no encontrado o expirado"));
+    }
+
     /** Info de la sesión para mostrar al cliente (productos + total + método). */
     @GetMapping("/pago/{token}")
     public ResponseEntity<?> infoPublica(@PathVariable String token) {
         try {
             return ResponseEntity.ok(posQrService.getInfoPublica(token));
         } catch (java.util.NoSuchElementException e) {
-            return ResponseEntity.status(404).body(Map.of("error", "QR no encontrado o expirado"));
+            return qrNoEncontrado();
         }
     }
 
@@ -122,6 +145,29 @@ public class PosQrController {
             return ResponseEntity.ok(posQrService.getComprobante(token));
         } catch (java.util.NoSuchElementException e) {
             return ResponseEntity.status(404).body(Map.of("error", "QR no encontrado"));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(409).body(Map.of("error", "El cobro todavía no está pagado"));
+        }
+    }
+
+    /** Correo del comprador para mandarle el recibo; no se guarda. */
+    public record ReciboRequest(String correo) {}
+
+    /** Manda el recibo del cobro pagado, una sola vez por cobro. 404 con el interruptor apagado. */
+    @PostMapping("/pago/{token}/recibo")
+    public ResponseEntity<Map<String, String>> enviarRecibo(@PathVariable String token,
+                                                            @RequestBody(required = false) ReciboRequest body) {
+        try {
+            return switch (posQrService.enviarRecibo(token, body == null ? null : body.correo())) {
+                case ENVIADO -> ResponseEntity.ok(Map.of("estado", "ENVIADO"));
+                case YA_ENVIADO -> ResponseEntity.status(409).body(Map.of("estado", "YA_ENVIADO", "error", "El recibo de este cobro ya se envió"));
+                case VENCIDO -> ResponseEntity.status(409).body(Map.of("estado", "VENCIDO", "error", "El recibo se puede pedir hasta 24 horas después del pago"));
+                case FALLO -> ResponseEntity.status(503).body(Map.of("error", "No pudimos enviar el recibo. Probá de nuevo."));
+            };
+        } catch (java.util.NoSuchElementException e) {
+            return qrNoEncontrado();
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Revisá el correo"));
         } catch (IllegalStateException e) {
             return ResponseEntity.status(409).body(Map.of("error", "El cobro todavía no está pagado"));
         }
@@ -140,7 +186,7 @@ public class PosQrController {
             SinpeOnvoRequest b = body == null ? new SinpeOnvoRequest(null, null, null) : body;
             return ResponseEntity.ok(posQrService.iniciarSinpeOnvo(token, b.identificacion(), b.tipoIdentificacion(), b.telefono()));
         } catch (java.util.NoSuchElementException e) {
-            return ResponseEntity.status(404).body(Map.of("error", "QR no encontrado o expirado"));
+            return qrNoEncontrado();
         } catch (IllegalArgumentException e) {
             // Mensaje constante: nunca se devuelve el detalle de la excepción (podría venir de ONVO o de un parser).
             return ResponseEntity.badRequest().body(Map.of("error", com.hotclick.service.pos.PosSinpeOnvoService.MSG_IDENTIFICACION));
@@ -154,6 +200,31 @@ public class PosQrController {
             log.error("[POS-SINPE-ONVO] ONVO falló token={}: {}",
                 com.hotclick.service.pos.PosQrVentaService.mascararToken(token), e.getMessage());
             return ResponseEntity.status(503).body(Map.of("error", "SINPE Móvil no disponible en este momento. Probá de nuevo o pagá con tarjeta."));
+        }
+    }
+
+    /**
+     * Cliente paga con tarjeta (Apple Pay y Google Pay incluidos) en la página hospedada de ONVO: crea la sesión de
+     * checkout por el total exacto del QR y devuelve su URL. La venta se cierra solo cuando ONVO confirma el cobro.
+     */
+    @PostMapping("/pago/{token}/tarjeta-onvo")
+    public ResponseEntity<?> iniciarTarjetaOnvo(@PathVariable String token) {
+        try {
+            return ResponseEntity.ok(posQrService.iniciarTarjetaOnvo(token));
+        } catch (java.util.NoSuchElementException e) {
+            return qrNoEncontrado();
+        } catch (IllegalStateException e) {
+            String detalle = e.getMessage();
+            boolean publico = com.hotclick.service.pos.PosTarjetaOnvoService.MSG_NO_DISPONIBLE.equals(detalle)
+                || com.hotclick.service.pos.PosTarjetaOnvoService.MSG_ABIERTO_SINPE.equals(detalle)
+                || com.hotclick.service.pos.PosTarjetaOnvoService.MSG_NO_CERRADA.equals(detalle)
+                || com.hotclick.service.pos.PosTarjetaOnvoService.MSG_CONCURRENTE.equals(detalle)
+                || com.hotclick.service.pos.PosTarjetaOnvoService.MSG_LIGADA_A_PEDIDO.equals(detalle);
+            return ResponseEntity.status(409).body(Map.of("error", publico ? detalle : MSG_PAGO_TARJETA_NO_INICIADO));
+        } catch (RuntimeException e) {
+            log.error("[POS-TARJETA-ONVO] ONVO falló token={}: {}",
+                com.hotclick.service.pos.PosQrVentaService.mascararToken(token), e.getClass().getSimpleName());
+            return ResponseEntity.status(503).body(Map.of("error", "El pago con tarjeta no está disponible en este momento. Probá de nuevo."));
         }
     }
 
@@ -194,6 +265,7 @@ public class PosQrController {
     /** Mensaje constante para el error al generar el QR (nunca el texto crudo de la excepción). */
     static String mensajeCrear(Exception e) {
         if (e instanceof com.hotclick.exception.StockInsuficienteException) return MSG_SIN_STOCK_QR;
+        if (e instanceof IllegalArgumentException && MSG_RECEPTOR.contains(e.getMessage())) return e.getMessage();
         if (e instanceof IllegalArgumentException) return MSG_DATOS_QR_INVALIDOS;
         String detalle = e.getMessage();
         for (String publico : MSG_CREAR_PUBLICOS) {

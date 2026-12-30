@@ -9,18 +9,21 @@ import {
   publicarProductoVendedor,
   type ResultadoPublicacion,
 } from '@/prototipo/compartido/catalogoVendedorApi'
+import { crearClaveAlta } from '@/utils/claveAlta'
 import { textoExitoPublicacion } from '@/prototipo/compartido/exitoPublicacionProducto'
 import FormularioPorPasos from '@/prototipo/compartido/FormularioPorPasos'
 import PasosProductoVendedor from '@/prototipo/compartido/PasosProductoVendedor'
 import useFormProductoVendedor from '@/prototipo/compartido/useFormProductoVendedor'
 import { tituloFormProducto } from '@/prototipo/compartido/personalizadoProductoHelpers'
 import { pasosProducto, validarPasoProducto } from '@/prototipo/compartido/productoVendedorPasos'
+import { RequiereBodega } from '@/prototipo/compartido/AvisoSinBodega'
 import PantallaExitoWizard, {
   navegarConTransicion,
 } from '@/prototipo/compartido/motion/PantallaExitoWizard'
 
 type Props = Readonly<{ personalizado?: boolean }>
 
+const RUTA_NUEVA_BODEGA = `${RUTA_EMPRENDEDOR}/opciones/bodegas/nueva`
 const TOTAL_FLUJO_NUEVO = 5
 const AUTO_CIERRE_EXITO_MS = 2200
 
@@ -33,6 +36,7 @@ export default function AgregarProductoPage({ personalizado = false }: Props) {
   const form = useFormProductoVendedor(personalizado)
   const pasos = useMemo(() => pasosProducto(personalizado, false), [personalizado])
   const idPaso = pasos[form.paso]?.id
+  const [claveAlta] = useState(crearClaveAlta)
   const [exito, setExito] = useState(false)
   const [resultado, setResultado] = useState<ResultadoPublicacion | null>(null)
 
@@ -50,7 +54,7 @@ export default function AgregarProductoPage({ personalizado = false }: Props) {
     form.setGuardando(true)
     form.setErrorSubmit(null)
     try {
-      setResultado(await publicarProductoVendedor(form.payloadPublicacion()))
+      setResultado(await publicarProductoVendedor(form.payloadPublicacion(), claveAlta))
       setExito(true)
     } catch (err: unknown) {
       form.setErrorSubmit(mensajeErrorProducto(err, 'No se pudo publicar el producto.'))
@@ -78,6 +82,7 @@ export default function AgregarProductoPage({ personalizado = false }: Props) {
         titulo={tituloFormProducto(false, personalizado)}
         to={`${RUTA_EMPRENDEDOR}/productos/nuevo`}
       />
+      <RequiereBodega to={RUTA_NUEVA_BODEGA}>
       <FormularioPorPasos
         pasos={pasos}
         pasoActual={form.paso}
@@ -123,6 +128,7 @@ export default function AgregarProductoPage({ personalizado = false }: Props) {
           errorSubmit={form.errorSubmit}
         />
       </FormularioPorPasos>
+      </RequiereBodega>
     </main>
   )
 }

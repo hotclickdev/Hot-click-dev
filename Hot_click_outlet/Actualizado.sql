@@ -5206,3 +5206,314 @@ CREATE INDEX IF NOT EXISTS idx_contenido_subida_creado ON hot_click_contenido_su
 -- pendiente de aprobacion, el plan elegido se perdia y la cuenta quedaba en Emprendedor.
 --   * hot_click_empresa_tb.plan_solicitado: EMPRENDEDOR | PYME | NEGOCIO_PLUS (NULL = no eligio).
 ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS plan_solicitado VARCHAR(20);
+
+-- V274 (11-dic-2026): H-41, hasta 5 dispositivos con sesion a la vez.
+--
+-- Aditiva e idempotente. Por que se revoco cada refresh token: ROTADO | LOGOUT | LIMITE_DISPOSITIVOS | TODAS.
+-- Un token cerrado por el limite de dispositivos no dispara la alarma de reuso. NULL = filas anteriores.
+ALTER TABLE hot_click_refresh_token_tb ADD COLUMN IF NOT EXISTS motivo_revocacion VARCHAR(30);
+
+-- V275 (12-dic-2026): H-103, el negocio rechazado ve el motivo en su panel.
+--
+-- Aditiva e idempotente. Motivo y fecha del ultimo rechazo de la solicitud del negocio. NULL = nunca rechazado.
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS motivo_rechazo VARCHAR(500);
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS fecha_rechazo TIMESTAMP;
+
+-- V276 (13-dic-2026): rutas de reparto por enlace (contra entrega con repartidor sin cuenta).
+--
+-- Aditiva e idempotente. En la base solo queda el SHA-256 del token del enlace (hex, 64).
+--   * resultado de cada parada: PENDIENTE | ENTREGADO | NO_ENTREGADO; efectivo_reportado no acredita nada.
+CREATE TABLE IF NOT EXISTS hot_click_ruta_entrega (
+    id                      BIGSERIAL PRIMARY KEY,
+    token_hash              VARCHAR(64)  NOT NULL,
+    nombre_repartidor       VARCHAR(100) NOT NULL,
+    telefono_whatsapp       VARCHAR(20)  NOT NULL,
+    creada_por_usuario_id   BIGINT,
+    creada_en               TIMESTAMP    NOT NULL DEFAULT NOW(),
+    expira_en               TIMESTAMP    NOT NULL,
+    revocada                BOOLEAN      NOT NULL DEFAULT FALSE,
+    CONSTRAINT uq_ruta_entrega_token_hash UNIQUE (token_hash)
+);
+
+CREATE INDEX IF NOT EXISTS idx_ruta_entrega_creada ON hot_click_ruta_entrega (creada_en);
+
+CREATE TABLE IF NOT EXISTS hot_click_ruta_entrega_pedido (
+    id                  BIGSERIAL PRIMARY KEY,
+    ruta_id             BIGINT      NOT NULL REFERENCES hot_click_ruta_entrega(id),
+    pedido_id           BIGINT      NOT NULL REFERENCES hot_click_pedido_tb(id_pedido),
+    orden               INT         NOT NULL,
+    resultado           VARCHAR(20) NOT NULL DEFAULT 'PENDIENTE',
+    efectivo_reportado  INT,
+    motivo              VARCHAR(200),
+    actualizado_en      TIMESTAMP,
+    CONSTRAINT uq_ruta_entrega_pedido UNIQUE (ruta_id, pedido_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_ruta_entrega_pedido_pedido ON hot_click_ruta_entrega_pedido (pedido_id);
+
+-- V277: un payout activo por empresa Y por tipo de liquidacion (S-047)
+CREATE UNIQUE INDEX IF NOT EXISTS uq_payout_activo_por_empresa_tipo
+    ON hot_click_payout_request_tb (fk_id_empresa, tipo_liquidacion)
+    WHERE estado IN ('PENDIENTE', 'EN_PROCESO');
+
+DROP INDEX IF EXISTS uq_payout_activo_por_empresa;
+
+-- V278: M-QR, cobro por QR de ONVO en una parada de la ruta del repartidor
+CREATE TABLE IF NOT EXISTS hot_click_cobro_qr_parada (
+    id               BIGSERIAL PRIMARY KEY,
+    pedido_id        BIGINT       NOT NULL REFERENCES hot_click_pedido_tb(id_pedido),
+    ruta_id          BIGINT       NOT NULL REFERENCES hot_click_ruta_entrega(id),
+    monto_crc        INT          NOT NULL,
+    onvo_session_id  VARCHAR(100) NOT NULL,
+    url              VARCHAR(500) NOT NULL,
+    estado           VARCHAR(20)  NOT NULL DEFAULT 'CREADO',
+    creado_en        TIMESTAMP    NOT NULL DEFAULT NOW(),
+    expira_en        TIMESTAMP    NOT NULL,
+    cerrado_en       TIMESTAMP,
+    CONSTRAINT uq_cobro_qr_parada_sesion UNIQUE (onvo_session_id)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_cobro_qr_parada_abierto
+    ON hot_click_cobro_qr_parada (pedido_id) WHERE estado = 'CREADO';
+
+CREATE INDEX IF NOT EXISTS idx_cobro_qr_parada_estado ON hot_click_cobro_qr_parada (estado, creado_en);
+
+CREATE INDEX IF NOT EXISTS idx_cobro_qr_parada_pedido ON hot_click_cobro_qr_parada (pedido_id, creado_en);
+
+-- V279: envío propio del negocio (bodega)
+ALTER TABLE hot_click_bodega_tb
+    ADD COLUMN IF NOT EXISTS envio_propio BOOLEAN NOT NULL DEFAULT FALSE;
+
+ALTER TABLE hot_click_bodega_tb
+    ADD COLUMN IF NOT EXISTS envio_propio_tarifa_crc INT NOT NULL DEFAULT 0;
+
+-- V285: el comprador confirma que recibió un pedido de envío propio
+ALTER TABLE hot_click_pedido_tb
+    ADD COLUMN IF NOT EXISTS recibido_confirmado_en TIMESTAMP;
+
+-- V286: Emprendedor 10 % y extra de no verificados 13 puntos (sin verificar = 23 %, verificado = 10 %)
+UPDATE hot_click_plan_tb
+   SET comision_porcentaje = 10.00
+ WHERE nombre = 'EMPRENDEDOR'
+   AND comision_porcentaje <> 10.00;
+
+UPDATE hot_click_plan_tb
+   SET descripcion = REPLACE(descripcion, '9% por venta', '10% por venta')
+ WHERE nombre = 'EMPRENDEDOR'
+   AND descripcion LIKE '%9% por venta%';
+
+UPDATE hot_click_config_fiscal_tb
+   SET extra_no_inscrito_pct = 13.00
+ WHERE extra_no_inscrito_pct = 14.00;
+-- V287: registro de correos transaccionales ya enviados (idempotencia)
+CREATE TABLE IF NOT EXISTS hot_click_notificacion_correo_log (
+    id              BIGSERIAL    PRIMARY KEY,
+    tipo            VARCHAR(40)  NOT NULL,
+    referencia_tipo VARCHAR(30)  NOT NULL,
+    referencia_id   BIGINT       NOT NULL,
+    destinatario    VARCHAR(20)  NOT NULL,
+    enviado_en      TIMESTAMP    NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_notificacion_correo_log UNIQUE (tipo, referencia_tipo, referencia_id, destinatario)
+);
+
+-- V299 obligacion factura pedido (ver db/migration/V299__obligacion_factura_pedido.sql)
+-- V299 (20-dic-2026): recargo diferido por factura de pedido incumplida. Aditiva e idempotente, sin DROP.
+-- Interruptor general (apagado por defecto): con el valor false nada del dinero actual cambia.
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS factura_recargo_enabled BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- Suspension del negocio por recargo sin pagar (reversible: se guarda si la tienda ya estaba pausada).
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS suspendido_factura BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS suspendido_factura_en TIMESTAMP;
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS pausa_previa_suspension BOOLEAN NOT NULL DEFAULT FALSE;
+
+CREATE TABLE IF NOT EXISTS hot_click_obligacion_factura_tb (
+    id_obligacion          BIGSERIAL    PRIMARY KEY,
+    fk_id_pedido           BIGINT       NOT NULL,
+    fk_id_empresa          BIGINT       NOT NULL,
+    estado                 VARCHAR(40)  NOT NULL,
+    modalidad              VARCHAR(10)  NOT NULL DEFAULT 'NEGOCIO',
+    receptor_cedula        VARCHAR(30),
+    receptor_nombre        VARCHAR(150),
+    receptor_correo        VARCHAR(150),
+    solicitada_en          TIMESTAMP    NOT NULL,
+    fecha_limite           TIMESTAMP    NOT NULL,
+    recordatorio_5_en      TIMESTAMP,
+    recordatorio_10_en     TIMESTAMP,
+    recordatorio_14_en     TIMESTAMP,
+    xml_path               VARCHAR(300),
+    clave_xml              VARCHAR(60),
+    cumplida_en            TIMESTAMP,
+    recargo_pct            NUMERIC(5,2),
+    recargo_crc            BIGINT,
+    vencida_en             TIMESTAMP,
+    fk_enlace_pago         BIGINT,
+    enlaces_previos        VARCHAR(200),
+    enlace_avisado_en      TIMESTAMP,
+    enlace_intentos        INTEGER      NOT NULL DEFAULT 0,
+    enlace_ultimo_intento_en TIMESTAMP,
+    enlace_ultimo_error    VARCHAR(80),
+    alerta_admin_en        TIMESTAMP,
+    recargo_pagado_en      TIMESTAMP,
+    suspendida_en          TIMESTAMP,
+    a_contactar_en         TIMESTAMP,
+    contactado             BOOLEAN      NOT NULL DEFAULT FALSE,
+    contactado_en          TIMESTAMP,
+    contacto_nota          VARCHAR(500),
+    anulada_en             TIMESTAMP,
+    anulada_motivo         VARCHAR(60),
+    version                BIGINT       NOT NULL DEFAULT 0,
+    creado_en              TIMESTAMP    NOT NULL DEFAULT NOW(),
+    actualizado_en         TIMESTAMP    NOT NULL DEFAULT NOW()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_obligacion_factura_pedido ON hot_click_obligacion_factura_tb (fk_id_pedido);
+CREATE INDEX IF NOT EXISTS idx_obligacion_factura_estado_limite ON hot_click_obligacion_factura_tb (estado, fecha_limite);
+CREATE INDEX IF NOT EXISTS idx_obligacion_factura_empresa_estado ON hot_click_obligacion_factura_tb (fk_id_empresa, estado);
+CREATE INDEX IF NOT EXISTS idx_obligacion_factura_enlace ON hot_click_obligacion_factura_tb (fk_enlace_pago);
+
+-- V300: mensualidad opcional del plan EMPRENDEDOR (apagada por defecto)
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS suscripcion_emprendedor_enabled BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS suscripcion_emprendedor_monto_crc INTEGER NOT NULL DEFAULT 5000;
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS suscripcion_emprendedor_dias_gracia INTEGER NOT NULL DEFAULT 30;
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS suscripcion_emprendedor_dias_gratis INTEGER NOT NULL DEFAULT 10;
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS suscripcion_emprendedor_exigir_pago BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS suscripcion_emprendedor_aviso_previo_dias INTEGER NOT NULL DEFAULT 30;
+ALTER TABLE hot_click_config_fiscal_tb ADD COLUMN IF NOT EXISTS suscripcion_emprendedor_encendido_desde DATE;
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS suscripcion_emprendedor_cobro_desde DATE;
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS suscripcion_emprendedor_gratis_hasta DATE;
+
+-- V301: reembolso por pedido (paquete) de una compra con varios negocios (un cobro de ONVO, varios pedidos).
+CREATE TABLE IF NOT EXISTS hot_click_pedido_reembolso_tb (
+    id_pedido_reembolso  BIGSERIAL    PRIMARY KEY,
+    fk_id_pedido         BIGINT       NOT NULL,
+    fk_id_pago           BIGINT       NOT NULL,
+    monto                INTEGER      NOT NULL CHECK (monto > 0),
+    estado               VARCHAR(12)  NOT NULL,
+    onvo_reembolso_id    VARCHAR(64),
+    idempotency_key      VARCHAR(80),
+    error                VARCHAR(300),
+    estado_pedido_previo VARCHAR(30),
+    solicitado_por       VARCHAR(120),
+    resuelto_por         VARCHAR(120),
+    resolucion           VARCHAR(24),
+    creado_en            TIMESTAMP    NOT NULL DEFAULT NOW(),
+    actualizado_en       TIMESTAMP    NOT NULL DEFAULT NOW()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_pedido_reembolso_pedido ON hot_click_pedido_reembolso_tb (fk_id_pedido);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_pedido_reembolso_onvo_id ON hot_click_pedido_reembolso_tb (onvo_reembolso_id) WHERE onvo_reembolso_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS ix_pedido_reembolso_pago ON hot_click_pedido_reembolso_tb (fk_id_pago);
+
+-- V302: deuda visible del negocio con HotClick en la billetera (F3b-001).
+ALTER TABLE hot_click_wallet_tb ADD COLUMN IF NOT EXISTS saldo_adeudado BIGINT NOT NULL DEFAULT 0;
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ck_wallet_saldo_adeudado_no_negativo') THEN
+        ALTER TABLE hot_click_wallet_tb
+            ADD CONSTRAINT ck_wallet_saldo_adeudado_no_negativo CHECK (saldo_adeudado >= 0);
+    END IF;
+END $$;
+
+-- V303: encargos que nacen de la búsqueda por foto y negocios que el comprador autorizó avisar.
+ALTER TABLE hot_click_solicitud_servicio_tb ADD COLUMN IF NOT EXISTS origen VARCHAR(20);
+ALTER TABLE hot_click_solicitud_servicio_tb ADD COLUMN IF NOT EXISTS correo_contacto VARCHAR(150);
+ALTER TABLE hot_click_solicitud_servicio_tb ADD COLUMN IF NOT EXISTS cantidad INTEGER;
+ALTER TABLE hot_click_solicitud_servicio_tb ADD COLUMN IF NOT EXISTS nota_interna TEXT;
+ALTER TABLE hot_click_solicitud_servicio_tb ADD COLUMN IF NOT EXISTS respondido_en TIMESTAMP;
+ALTER TABLE hot_click_solicitud_servicio_tb ADD COLUMN IF NOT EXISTS consentimiento_en TIMESTAMP;
+ALTER TABLE hot_click_solicitud_servicio_tb ADD COLUMN IF NOT EXISTS autoriza_avisar BOOLEAN;
+UPDATE hot_click_solicitud_servicio_tb SET origen = 'FOTO'
+ WHERE origen IS NULL AND descripcion LIKE '[Búsqueda por foto]%';
+CREATE INDEX IF NOT EXISTS ix_solicitud_servicio_origen
+    ON hot_click_solicitud_servicio_tb (origen, fecha_creacion DESC);
+CREATE TABLE IF NOT EXISTS hot_click_encargo_foto_aviso_tb (
+    id_aviso        BIGSERIAL   PRIMARY KEY,
+    fk_id_solicitud BIGINT      NOT NULL REFERENCES hot_click_solicitud_servicio_tb (id_solicitud_servicio) ON DELETE CASCADE,
+    fk_id_empresa   BIGINT      NOT NULL,
+    estado          VARCHAR(12) NOT NULL DEFAULT 'AUTORIZADO',
+    creado_en       TIMESTAMP   NOT NULL DEFAULT NOW(),
+    enviado_en      TIMESTAMP,
+    CONSTRAINT uq_encargo_foto_aviso UNIQUE (fk_id_solicitud, fk_id_empresa)
+);
+
+-- V304: fecha de cierre de la solicitud, para los plazos de conservación de los encargos por foto.
+ALTER TABLE hot_click_solicitud_servicio_tb ADD COLUMN IF NOT EXISTS resuelto_en TIMESTAMP;
+UPDATE hot_click_solicitud_servicio_tb SET resuelto_en = NOW()
+ WHERE resuelto_en IS NULL AND estado IN ('ENCONTRADO', 'NO_ENCONTRADO', 'CANCELADO');
+
+-- V305: el historial del copiloto pasa de ser por negocio a ser por usuario (M1 PR #949).
+-- Aditiva e idempotente. Los mensajes anteriores quedan con fk_id_usuario NULL: solo los ve el dueño.
+ALTER TABLE hot_click_ai_mensaje_tb
+    ADD COLUMN IF NOT EXISTS fk_id_usuario BIGINT REFERENCES hot_click_usuario_tb(id_usuario) ON DELETE SET NULL;
+
+CREATE INDEX IF NOT EXISTS idx_ai_msg_empresa_usuario
+    ON hot_click_ai_mensaje_tb (fk_id_empresa, fk_id_usuario, fecha_creacion DESC);
+
+-- V306: ocasiones y su relación con productos.
+CREATE TABLE IF NOT EXISTS hot_click_ocasion_tb (
+    id_ocasion BIGSERIAL    PRIMARY KEY,
+    slug       VARCHAR(60)  NOT NULL,
+    nombre_es  VARCHAR(80)  NOT NULL,
+    nombre_en  VARCHAR(80)  NOT NULL,
+    nombre_pt  VARCHAR(80)  NOT NULL,
+    icono      VARCHAR(40),
+    orden      INTEGER      NOT NULL DEFAULT 0,
+    activo     BOOLEAN      NOT NULL DEFAULT TRUE,
+    CONSTRAINT uq_ocasion_slug UNIQUE (slug)
+);
+
+CREATE TABLE IF NOT EXISTS hot_click_producto_ocasion_tb (
+    fk_id_producto BIGINT      NOT NULL REFERENCES hot_click_producto_tb (id_producto) ON DELETE CASCADE,
+    fk_id_ocasion  BIGINT      NOT NULL REFERENCES hot_click_ocasion_tb (id_ocasion) ON DELETE CASCADE,
+    origen         VARCHAR(10) NOT NULL DEFAULT 'MANUAL',
+    creado_en      TIMESTAMP   NOT NULL DEFAULT NOW(),
+    CONSTRAINT pk_producto_ocasion PRIMARY KEY (fk_id_producto, fk_id_ocasion),
+    CONSTRAINT ck_producto_ocasion_origen CHECK (origen IN ('MANUAL', 'IA'))
+);
+CREATE INDEX IF NOT EXISTS ix_producto_ocasion_ocasion ON hot_click_producto_ocasion_tb (fk_id_ocasion, fk_id_producto);
+
+INSERT INTO hot_click_ocasion_tb (slug, nombre_es, nombre_en, nombre_pt, icono, orden) VALUES
+    ('regalar',        'Regalar',          'Gift ideas',       'Presentear',        'gift',      1),
+    ('celebrar',       'Celebrar',         'Celebrate',        'Celebrar',          'party',     2),
+    ('antojo',         'Antojo',           'Treat yourself',   'Desejo',            'cookie',    3),
+    ('para-mama',      'Para mamá',        'For mom',          'Para a mãe',        'heart',     4),
+    ('para-papa',      'Para papá',        'For dad',          'Para o pai',        'tie',       5),
+    ('con-amor',       'Con amor',         'With love',        'Com amor',          'rose',      6),
+    ('aventura',       'Aventura',         'Adventure',        'Aventura',          'compass',   7),
+    ('cuidarme',       'Cuidarme',         'Self-care',        'Cuidar de mim',     'sparkles',  8),
+    ('fiesta-en-casa', 'Fiesta en casa',   'Home party',       'Festa em casa',     'music',     9),
+    ('hogar-nuevo',    'Hogar nuevo',      'New home',         'Casa nova',         'home',      10),
+    ('mascotas',       'Mascotas',         'Pets',             'Pets',              'paw',       11),
+    ('para-hoy',       'Para hoy',         'For today',        'Para hoje',         'bolt',      12)
+ON CONFLICT (slug) DO NOTHING;
+
+-- El administrador ya revisó las ocasiones del producto: la IA no vuelve a poner etiquetas.
+ALTER TABLE hot_click_producto_tb ADD COLUMN IF NOT EXISTS ocasiones_revisadas BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- V307: marca «oculta por la plataforma» (S-984-1). Si un administrador oculta la tienda, el dueño no la puede republicar.
+-- Aditiva e idempotente. Las tiendas ya ocultas quedan en FALSE: antes no se guardaba quién las ocultó.
+ALTER TABLE hot_click_empresa_tb
+    ADD COLUMN IF NOT EXISTS oculta_por_plataforma BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- V308: apariencia de la tienda pública (/tienda/:slug): tema elegido por el negocio, imagen de fondo y cómo se acomoda.
+-- Aditiva e idempotente. Las tiendas existentes quedan sin tema ni fondo (NULL): se ven igual que antes.
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS tema_tienda VARCHAR(40) NULL;
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS fondo_tienda_url VARCHAR(500) NULL;
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS fondo_tienda_modo VARCHAR(12) NOT NULL DEFAULT 'cubrir';
+
+-- V309: receptor de la factura electrónica capturado en la caja (POS).
+-- Aditiva e idempotente: columnas NULL; las ventas y sesiones existentes quedan sin receptor y se emiten igual que antes.
+-- Un solo ALTER por tabla (un único lock).
+ALTER TABLE hot_click_pedido_tb
+    ADD COLUMN IF NOT EXISTS receptor_factura_tipo VARCHAR(2) NULL,
+    ADD COLUMN IF NOT EXISTS receptor_factura_identificacion VARCHAR(20) NULL,
+    ADD COLUMN IF NOT EXISTS receptor_factura_nombre VARCHAR(100) NULL,
+    ADD COLUMN IF NOT EXISTS receptor_factura_correo VARCHAR(160) NULL;
+ALTER TABLE hot_click_pos_qr_sesion_tb
+    ADD COLUMN IF NOT EXISTS receptor_factura_tipo VARCHAR(2) NULL,
+    ADD COLUMN IF NOT EXISTS receptor_factura_identificacion VARCHAR(20) NULL,
+    ADD COLUMN IF NOT EXISTS receptor_factura_nombre VARCHAR(100) NULL,
+    ADD COLUMN IF NOT EXISTS receptor_factura_correo VARCHAR(160) NULL;
+
+-- Qué ve el equipo (no el dueño) de inventario, en planes PyME y Negocio Plus. Aditiva: TRUE = igual que antes.
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS empleado_ve_bodega BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS empleado_ve_existencias BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS empleado_ve_costos BOOLEAN NOT NULL DEFAULT TRUE;

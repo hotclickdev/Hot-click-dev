@@ -243,9 +243,12 @@ class SuscripcionOnvoCambioPlanCobradaTest {
     @DisplayName("Pago confirmado al subir de plan: fecha_inicio es el día del pago, no la del plan anterior")
     void pagoConfirmado_fechaInicioEsElDiaDelPago() {
         cobrada(pyme, "active");
-        sub.setFechaInicio(LocalDate.of(2026, 11, 8));
+        // Fechas relativas a hoy: con fechas fijas la prueba se rompe cuando "hoy" pasa el fin (inicioDelPeriodo
+        // retrocede un mes si el inicio no es anterior al fin) y falla el CI de todas las ramas.
+        LocalDate hoy = LocalDate.now(Constants.ZONA_CR);
+        sub.setFechaInicio(hoy.minusDays(30));
         when(suscripcionRepo.findByOnvoSubscriptionIdForUpdate("sub_vieja")).thenReturn(Optional.of(sub));
-        LocalDate fin = LocalDate.of(2026, 12, 9);
+        LocalDate fin = hoy.plusDays(30);
 
         service.procesarPagoOnvoVerificado("sub_vieja", "NEGOCIO_PLUS", fin, "inv_paid_plus", null);
 

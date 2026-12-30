@@ -5,10 +5,13 @@ import com.hotclick.model.Plan;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.PlanRepository;
 import com.hotclick.service.AggregatorService;
+import com.hotclick.config.DataSeeder;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.DefaultApplicationArguments;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -21,6 +24,17 @@ class PlanesMontosTest extends BaseIntegrationTest {
     @Autowired private PlanRepository planRepository;
     @Autowired private EmpresaRepository empresaRepository;
     @Autowired private AggregatorService aggregatorService;
+    @Autowired private DataSeeder dataSeeder;
+
+    /**
+     * Los planes los siembra DataSeeder una sola vez al arrancar el contexto, pero la H2 en memoria es compartida entre
+     * contextos cacheados y otras pruebas de integración borran planes (p. ej. ReporteIvaPortableTest.planRepository.deleteAll()).
+     * Según el orden de ejecución, aquí los planes ya no existían (NoSuchElementException). El seeder es idempotente y
+     * crea los que falten con los montos de configuración, así que se repite antes de cada prueba; los montos se siguen
+     * verificando contra lo que siembra el código de producción, no contra literales de la prueba.
+     */
+    @BeforeEach
+    void sembrarPlanes() { dataSeeder.run(new DefaultApplicationArguments()); }
 
     @AfterEach
     void limpiar() { empresaRepository.findAll().stream().filter(e -> e.getSlug().startsWith("planes-t-")).forEach(empresaRepository::delete); }
@@ -31,7 +45,7 @@ class PlanesMontosTest extends BaseIntegrationTest {
         Plan pyme = planRepository.findByNombre("PYME").orElseThrow();
         Plan plus = planRepository.findByNombre("NEGOCIO_PLUS").orElseThrow();
         assertThat(emp.getPrecioMensual()).isZero();
-        assertThat(emp.getComisionPorcentaje()).isEqualByComparingTo("9");
+        assertThat(emp.getComisionPorcentaje()).isEqualByComparingTo("10");
         assertThat(pyme.getPrecioMensual()).isEqualTo(12900);
         assertThat(pyme.getComisionPorcentaje()).isEqualByComparingTo("7.5");
         assertThat(plus.getPrecioMensual()).isEqualTo(28900);
@@ -52,9 +66,9 @@ class PlanesMontosTest extends BaseIntegrationTest {
         // sin tope: 6% de ₡10.000.000 = ₡600.000
         assertThat(aggregatorService.detalleParaEmpresa(plus.getId(), 10_000_000).resultado().totalComision()).isEqualTo(600_000);
         Empresa emp = empresa("planes-t-emp", "EMPRENDEDOR");
-        assertThat(aggregatorService.detalleParaEmpresa(emp.getId(), 100_000).resultado().totalComision()).isEqualTo(9_000);
-        // venta chica: 9% de ₡1.000 = ₡90, antes subía a ₡700
-        assertThat(aggregatorService.detalleParaEmpresa(emp.getId(), 1_000).resultado().totalComision()).isEqualTo(90);
+        assertThat(aggregatorService.detalleParaEmpresa(emp.getId(), 100_000).resultado().totalComision()).isEqualTo(10_000);
+        // venta chica: 10% de ₡1.000 = ₡100, antes subía a ₡700
+        assertThat(aggregatorService.detalleParaEmpresa(emp.getId(), 1_000).resultado().totalComision()).isEqualTo(100);
     }
 
     @Test
@@ -80,6 +94,8 @@ class PlanesMontosTest extends BaseIntegrationTest {
         e.setCorreoEmpresa(slug + "@test.cr"); e.setEstadoEmpresa("ACTIVO"); e.setFechaRegistro(LocalDateTime.now());
         e.setPlan(planRepository.findByNombre(plan).orElseThrow());
         e.setPlanSaas(plan);
+        // Inscrita y verificada: paga solo el % del plan (sin el extra a no inscritos).
+        e.setSituacionFiscal("INSCRITO"); e.setFiscalVerificado(true);
         return empresaRepository.saveAndFlush(e);
     }
 }

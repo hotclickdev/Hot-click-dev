@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { adminBillingService } from '@/services/adminBillingService'
 import { paymentService } from '@/services/paymentService'
@@ -7,8 +8,10 @@ import { consolaService, objetoDe } from './consola'
 import { campoLista, filasDe, idSeguro, texto, type Fila } from './normalizar'
 import ImpagoPlataforma from './ImpagoPlataforma'
 import CambiosPlanPlataforma from './CambiosPlanPlataforma'
+import ComisionEfectivoPlataforma from './ComisionEfectivoPlataforma'
 import { Aviso, Carga, Chip, Encabezado, FilaDecision, Marco, Metrica, Segmento, TARJETA } from './piezas'
 import { formatPrice } from '@/utils/format'
+import { textoPlan } from './textos'
 
 const VISTAS = [
   { id: 'quincena', label: 'Quincena', to: '/plataforma/dinero' },
@@ -17,17 +20,19 @@ const VISTAS = [
   { id: 'suscripciones', label: 'Suscripciones', to: '/plataforma/dinero/suscripciones' },
   { id: 'impago', label: 'Impago', to: '/plataforma/dinero/impago' },
   { id: 'cambios-plan', label: 'Cambios de plan', to: '/plataforma/dinero/cambios-plan' },
+  { id: 'efectivo', label: null, to: '/plataforma/dinero/efectivo' },
 ]
 
 export default function DineroPlataforma() {
   const path = useLocation().pathname
   const navigate = useNavigate()
+  const { t } = useTranslation()
   const vista = VISTAS.find((v) => v.id !== 'quincena' && path.endsWith(v.id))?.id ?? 'quincena'
   return (
     <div className="flex flex-col gap-4">
       <Encabezado titulo="Quincena" detalle="Cada quince días: lo que vendió cada tienda, la comisión de HotClick y lo que se le gira. El envío se suma entero. El efectivo del mensajero no se gira otra vez." />
       <Segmento
-        opciones={VISTAS.map(({ id, label }) => ({ id, label }))}
+        opciones={VISTAS.map(({ id, label }) => ({ id, label: label ?? t('comisionEfectivo.pestana') }))}
         valor={vista}
         onChange={(id) => {
           const destino = VISTAS.find((item) => item.id === id)
@@ -40,6 +45,7 @@ export default function DineroPlataforma() {
       {vista === 'cobros' && <Cobros />}
       {vista === 'impago' && <ImpagoPlataforma />}
       {vista === 'cambios-plan' && <CambiosPlanPlataforma />}
+      {vista === 'efectivo' && <ComisionEfectivoPlataforma />}
     </div>
   )
 }
@@ -81,7 +87,7 @@ function LineaQuincena({ fila }: { fila: Fila }) {
         <span className="text-xs text-hc-n-600">{texto(fila.dia, '')}</span>
       </div>
       <p className="mt-2 text-sm">
-        Productos {colones(fila.productos)} · comisión {colones(fila.comision)} ({texto(fila.plan, '')} {texto(fila.porcentaje, '')}%) · envío {colones(fila.envio)} · neto {colones(fila.neto)}
+        Productos {colones(fila.productos)} · comisión {colones(fila.comision)} ({textoPlan(texto(fila.plan, ''))} {texto(fila.porcentaje, '')}%) · envío {colones(fila.envio)} · neto {colones(fila.neto)}
       </p>
       <p className="mt-1 text-xs text-hc-n-600">
         Retenido: pasarela {colones(fila.pasarela)} · para operar {colones(fila.operar)} · a girar {colones(fila.aGirar)}

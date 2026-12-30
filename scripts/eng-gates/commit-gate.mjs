@@ -6,7 +6,7 @@
  */
 
 import { basename, join } from 'node:path';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import {
   evaluateFlyway,
@@ -222,6 +222,23 @@ function listJavaTests() {
   }
 }
 
+const COMMENT_MARKER = 'hotclick-e4-commit-gate';
+
+/** Con archivo: deja el comentario en disco, para publicarlo en un paso aparte con token (`--comentar`). */
+export function publishVerdict(body, file, upsert = upsertPrComment) {
+  const comment = ['## E4 Commit-gate', '', body].join('\n');
+  if (file) writeFileSync(file, comment);
+  else upsert(COMMENT_MARKER, comment);
+}
+
+export function commentFromFile(file, upsert = upsertPrComment) {
+  if (!file || !existsSync(file)) {
+    console.log('[E4] sin veredicto que comentar');
+    return false;
+  }
+  return upsert(COMMENT_MARKER, readFileSync(file, 'utf8'));
+}
+
 function main() {
   const skip = hasLabel(process.env.PR_LABELS, SKIP_LABELS.commitGate);
   const base = process.env.BASE_SHA;
@@ -242,7 +259,7 @@ function main() {
   const testResults = skip ? [] : runTouchedTests(analysis.plan);
   const formatted = formatVerdict({ analysis, testResults });
   console.log(formatted.body);
-  upsertPrComment('hotclick-e4-commit-gate', ['## E4 Commit-gate', '', formatted.body].join('\n'));
+  publishVerdict(formatted.body, process.env.COMMIT_GATE_COMMENT_FILE);
   writeGithubOutput({
     verdict: formatted.verdict,
     fe: analysis.plan.runFrontendTests ? 'true' : 'false',
@@ -252,5 +269,6 @@ function main() {
 }
 
 if (basename(process.argv[1] || '') === 'commit-gate.mjs') {
-  main();
+  if (process.argv.includes('--comentar')) commentFromFile(process.env.COMMIT_GATE_COMMENT_FILE);
+  else main();
 }

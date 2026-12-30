@@ -3,7 +3,8 @@ import { listaPedidosDesdeRespuesta } from '@/pages/admin/ordenes/ordenesHelpers
 import type { Pedido, ItemPedido } from '@/types/pedido'
 import type { PedidoEmprendedor } from '@/prototipo/emprendedor/types'
 import type { PedidoMock } from '@/prototipo/compartido/mock'
-import { confirmaPagoManual, estadoPedidoVendedor, pagaAlRetirar } from './estadoPedidoVendedor'
+import { confirmaPagoManual, esEntregaPropia, esRetiroEnTienda, estadoPedidoVendedor, pagaAlRetirar } from './estadoPedidoVendedor'
+import { estadoAlPreparar, type AccionPaso } from './entregasPasos'
 import type { DespachoPaquete } from '@/prototipo/emprendedor/pages/despacho/despachoPaquete'
 
 function lineas(items: ItemPedido[] | undefined): PedidoEmprendedor['productos'] {
@@ -36,8 +37,11 @@ export function aPedidoEmprendedor(p: Pedido): PedidoEmprendedor {
     cliente: p.nombreCliente ?? 'Cliente',
     total: Number(p.total ?? p.totalPedido ?? 0),
     estado,
+    estadoBackend: (estadoCrudo ?? '').trim().toUpperCase() || undefined,
     confirmaPago: confirmaPagoManual(estado, datos),
     pagaAlRetirar: pagaAlRetirar(estadoCrudo, datos),
+    retiroEnTienda: esRetiroEnTienda(datos),
+    entregaPropia: esEntregaPropia(datos),
     fecha: String(p.fechaCreacion ?? p.fechaPedido ?? ''),
     direccion: direccionDePedido(p),
     telefono: contacto((p as Pedido & { clienteTel?: unknown }).clienteTel),
@@ -53,7 +57,10 @@ export function aPedidoSeller(p: PedidoEmprendedor): PedidoMock {
     cliente: p.cliente,
     total: p.total,
     estado: p.estado,
+    estadoBackend: p.estadoBackend,
     pagaAlRetirar: p.pagaAlRetirar,
+    retiroEnTienda: p.retiroEnTienda,
+    entregaPropia: p.entregaPropia,
     fecha: p.fecha,
     direccion: p.direccion,
     telefono: p.telefono,
@@ -92,21 +99,61 @@ export async function cargarDespachoPaquete(id: string): Promise<DespachoPaquete
   return data as DespachoPaquete
 }
 
-/** Con guía de Correos el backend guarda el seguimiento y le escribe al cliente; sin guía solo cambia el estado. */
+/**
+ * Con guía de Correos el backend guarda el seguimiento y le escribe al cliente; sin guía (vacía o solo espacios)
+ * solo cambia el estado.
+ */
 export async function despacharPaqueteApi(id: string, numeroGuia: string | null) {
-  if (numeroGuia) {
-    await orderService.asignarGuia(id, numeroGuia)
+  const guia = numeroGuia?.trim()
+  if (guia) {
+    await orderService.asignarGuia(id, guia)
     return
   }
   await marcarPedidoEnviadoApi(id)
 }
 
-/** Efectivo con retiro: el backend registra el cobro y deja el pedido ENTREGADO. */
+/**
+ * Retiro en tienda: «Pedido recibido por el cliente» deja el pedido ENTREGADO por la máquina de estados.
+ * Si era efectivo sin cobrar, el backend además registra el cobro.
+ */
 export async function marcarPedidoEntregadoApi(id: string) {
   await orderService.updateStatus(id, 'ENTREGADO')
+}
+
+/**
+ * R-002: «Marcar como entregado» del negocio (retiro en tienda o entrega propia). Va por el endpoint propio, que exige
+ * el método de envío y el rol, y deja la auditoría; el cambio de estado es el mismo que usan comprador, admin y repartidor.
+ */
+export async function marcarEntregadoNegocioApi(id: string) {
+  await orderService.marcarEntregadoNegocio(id)
 }
 
 /** Asigna la guía de Correos: el backend deja el pedido en ENVIADO y avisa al cliente con el seguimiento. */
 export async function marcarPedidoConGuiaApi(id: string, numeroGuia: string) {
   await orderService.asignarGuia(id, numeroGuia)
+}
+
+/** «Ya lo preparé»: retiro → LISTO_RETIRO (el cliente recibe «listo para retirar»); el resto → PREPARANDO (sin correo). */
+export async function marcarPedidoPreparadoApi(id: string, retiroEnTienda: boolean) {
+  await orderService.updateStatus(id, estadoAlPreparar({ retiroEnTienda }))
+}
+
+/** Ejecuta un paso de «Entregas». Cada uno usa el mismo endpoint que ya usaban las pantallas de despacho y entrega. */
+export async function ejecutarPaso(
+  accion: AccionPaso,
+  pedido: { id: string; retiroEnTienda?: boolean },
+  guia: string | null,
+) {
+  switch (accion) {
+    case 'preparar':
+      return marcarPedidoPreparadoApi(pedido.id, pedido.retiroEnTienda === true)
+    case 'retirado':
+      return marcarPedidoEntregadoApi(pedido.id)
+    case 'salir':
+      return marcarPedidoEnviadoApi(pedido.id)
+    case 'entregadoNegocio':
+      return marcarEntregadoNegocioApi(pedido.id)
+    case 'correos':
+      return despacharPaqueteApi(pedido.id, guia)
+  }
 }

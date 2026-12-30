@@ -83,7 +83,7 @@ public class DataSeeder implements ApplicationRunner {
      */
     static String descripcionEmprendedor(Integer cupo) {
         String primeros = (cupo != null && cupo > 0) ? "los primeros " + cupo + " negocios" : "los primeros negocios";
-        return "Gratis para " + primeros + "; después, mensualidad + 9% por venta.";
+        return "Gratis para " + primeros + "; después, mensualidad + 10% por venta.";
     }
 
     private void seedPlanesSaas() {
@@ -263,7 +263,7 @@ public class DataSeeder implements ApplicationRunner {
 
     private void crearAdmin(String correo, String clave, boolean produccion) {
         if (clave == null && produccion) {
-            log.error("[seed] Producción: no se crea {} porque falta {} o no es válida. Configurala en el .env y reiniciá.",
+            log.warn("[seed] Producción: no se crea {} (sin contraseña inicial configurada en {}); es lo esperado si el admin ya existe.",
                 correo, ClaveSemilla.ENV_ADMIN);
             return;
         }

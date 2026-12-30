@@ -159,6 +159,77 @@ public class ImageModerationService {
         return subirActivo(bytes, ext, carpeta, origen, () -> storage.subirImagen(file, carpeta), contextoDe(origen, negocioModa));
     }
 
+    /** Tope de la miniatura que viaja junto a la foto grande. */
+    static final int MAX_BYTES_MINIATURA = 150 * 1024;
+    static final int MAX_LADO_MINIATURA = 640;
+
+    /**
+     * Foto grande y, opcionalmente, su miniatura WebP (~480 px) en la MISMA subida: misma sesión, mismo negocio y el
+     * mismo filtro de imágenes para las dos. La miniatura se guarda junto a la grande como {@code <clave>_t.webp}
+     * (convención de nombre, sin columna nueva) solo si la grande quedó publicada como WebP y la miniatura también
+     * quedó aprobada; si la grande queda en revisión o la miniatura no es aprobada, se descarta (las tarjetas usan la
+     * grande por el proxy). Si el filtro rechaza cualquiera de las dos, no se guarda ninguna. La miniatura nunca hace
+     * fallar la subida de la grande por un error de almacenamiento.
+     */
+    public String subirPublicaConMiniatura(MultipartFile file, MultipartFile thumb, String carpeta, String origen)
+            throws IOException {
+        if (thumb == null || thumb.isEmpty()) return subirPublica(file, carpeta, origen);
+        byte[] mini = validarMiniatura(thumb);
+        String modoOrigen = modoEfectivo(origen);
+        boolean miniAprobada = true;
+        if (MODO_ACTIVO.equals(modoOrigen)) miniAprobada = miniaturaAprobada(mini, carpeta, origen);
+        String url = subirPublica(file, carpeta, origen);
+        if (!miniAprobada || esUrlEnRevision(url)) return url;
+        try {
+            String clave = storage.claveDeUrlPublica(url);
+            String claveMini = StorageUrlHelper.claveMiniatura(clave);
+            if (claveMini == null || !clave.startsWith(carpeta + "/")) return url;
+            storage.subirMiniaturaPublica(mini, claveMini);
+            if (MODO_SOMBRA.equals(modoOrigen)) {
+                registrarSombra(mini, "webp", carpeta, origen, storage.prefijoUrlPublica() + "/" + claveMini);
+            }
+        } catch (Exception e) {
+            log.warn("[moderacion-imagen] no se guardó la miniatura: {}", e.getClass().getSimpleName());
+        }
+        return url;
+    }
+
+    /** WebP estático, pequeño, validado y limpio (ver {@link StorageImageValidator#normalizar}). */
+    private byte[] validarMiniatura(MultipartFile thumb) throws IOException {
+        if (thumb.getSize() > MAX_BYTES_MINIATURA) throw new IllegalArgumentException("La miniatura es demasiado pesada");
+        byte[] bytes = VALIDADOR.validarArchivo(thumb);
+        if (!"webp".equals(StorageUrlHelper.obtenerExtension(thumb.getOriginalFilename()))) {
+            throw new IllegalArgumentException("La miniatura debe ser WebP");
+        }
+        var limpia = VALIDADOR.normalizar(bytes, "webp");
+        if (!"webp".equals(limpia.extension())) throw new IllegalArgumentException("La miniatura no puede ser animada");
+        var info = com.hotclick.service.storage.WebpInspector.inspeccionar(limpia.bytes());
+        if (Math.max(info.ancho(), info.alto()) > MAX_LADO_MINIATURA) {
+            throw new IllegalArgumentException("La miniatura es demasiado grande");
+        }
+        return limpia.bytes();
+    }
+
+    /**
+     * Modo activo: la miniatura pasa por el analizador antes de publicar la grande. Rechazada → la evidencia queda en
+     * privado y se corta toda la subida ({@link ImagenRechazadaException}); en duda → solo se descarta la miniatura.
+     */
+    private boolean miniaturaAprobada(byte[] mini, String carpeta, String origen) {
+        ImagenModerada fila = nuevaFila(mini, "webp", carpeta, origen, MODO_ACTIVO);
+        AnalizadorImagen.Veredicto v = veredictoPrevioOAnalizar(fila.getSha256(), mini, timeoutActivoMs);
+        aplicarVeredicto(fila, v);
+        if (ImagenModerada.APROBADA.equals(v.estado())) return true;
+        if (ImagenModerada.RECHAZADA.equals(v.estado())) {
+            String clave = storage.subirCuarentena(mini, "webp");
+            fila.setClaveCuarentena(clave);
+            fila.setExtension(extensionDeClave(clave, fila.getExtension()));
+            guardarConEvento(fila, ACTOR_SISTEMA, fila.getEstado(), v.motivo(), v);
+            alertarRechazoGrave(fila);
+            throw new ImagenRechazadaException(v.motivo());
+        }
+        return false;
+    }
+
     /** Foto del espacio de contenido de una tienda: modo activo y política v3. */
     public String subirContenido(MultipartFile file, boolean negocioModa) throws IOException {
         return subirPublica(file, CARPETA_CONTENIDO, ORIGEN_CONTENIDO, negocioModa);
@@ -276,6 +347,14 @@ public class ImageModerationService {
         return repo.findFirstByClaveCuarentenaOrderByIdDesc(clave);
     }
 
+    /** La foto privada ya no está en el bucket: la fila del filtro se queda, sin clave que abrir. */
+    public void olvidarPrivada(String clave) {
+        porClavePrivada(clave).ifPresent(fila -> {
+            fila.setClaveCuarentena(null);
+            repo.save(fila);
+        });
+    }
+
     /**
      * True si la clave del bucket público es de una imagen que este sistema subió y registró, y el filtro deja
      * usarla: en modo activo solo APROBADA; en sombra basta con estar registrada (sombra nunca bloquea, pero cada
@@ -302,15 +381,60 @@ public class ImageModerationService {
      */
     public boolean esImagenDeContenidoDe(String url, Long empresaId) {
         if (url == null || empresaId == null) return false;
-        ImagenModerada fila = null;
-        if (url.startsWith(RUTA_PUBLICA)) {
-            fila = repo.findByUuid(url.substring(RUTA_PUBLICA.length()).toLowerCase(Locale.ROOT)).orElse(null);
-        } else {
-            String clave = storage.claveDeUrlPublica(url);
-            if (clave != null) fila = repo.findFirstByClavePublicaOrderByIdDesc(clave).orElse(null);
-        }
-        return fila != null && ORIGEN_CONTENIDO.equals(fila.getOrigen()) && empresaId.equals(fila.getEmpresaId())
-            && !ImagenModerada.RECHAZADA.equals(fila.getEstado());
+        return filaDeUrl(url).filter(f -> usablePor(f, empresaId, ORIGEN_CONTENIDO)).isPresent();
+    }
+
+    /**
+     * True si {@code url} es, tal cual, la de una imagen que ESTE negocio subió con ese {@code origen} y que no fue
+     * rechazada. Una URL externa, de otro negocio, de otro origen o con texto agregado (p. ej. {@code ?x=1}) da false.
+     * En modo {@code off} no hay registro: vale solo si está en {@code carpetaPropia}, que lleva el id del negocio y
+     * donde el nombre del archivo siempre lo pone el servidor.
+     */
+    public boolean esImagenPropia(String url, Long empresaId, String origen, String carpetaPropia) {
+        if (url == null || empresaId == null || origen == null) return false;
+        Optional<ImagenModerada> fila = filaDeUrl(url);
+        if (fila.isEmpty()) return MODO_OFF.equals(modoEfectivo(origen)) && estaEnCarpeta(url, carpetaPropia);
+        return usablePor(fila.get(), empresaId, origen)
+            && (esUrlEnRevision(url) || url.equals(fila.get().getUrlPublica()));
+    }
+
+    private boolean estaEnCarpeta(String url, String carpeta) {
+        String clave = storage.claveDeUrlPublica(url);
+        return clave != null && carpeta != null && clave.startsWith(carpeta + "/") && !clave.contains("..")
+            && url.equals(storage.prefijoUrlPublica() + "/" + clave);
+    }
+
+    /** URL que se puede mostrar al público; null si la imagen todavía espera a un administrador o fue rechazada en revisión. */
+    public String urlMostrable(String url) {
+        if (!esUrlEnRevision(url)) return url;
+        return filaDeUrl(url).filter(f -> ImagenModerada.APROBADA.equals(f.getEstado()))
+            .map(ImagenModerada::getUrlPublica).orElse(null);
+    }
+
+    /**
+     * Como {@link #urlMostrable}, y además null si la fila de la imagen (por URL de revisión o por URL directa del
+     * bucket) fue RECHAZADA: rechazar en la cola de imágenes retira la imagen de donde se use como fondo público.
+     */
+    public String urlMostrableSinRechazadas(String url) {
+        if (url == null) return null;
+        if (esUrlEnRevision(url)) return urlMostrable(url);
+        return filaDeUrl(url).filter(f -> ImagenModerada.RECHAZADA.equals(f.getEstado())).isPresent() ? null : url;
+    }
+
+    /** Estado de la fila del filtro para esa URL (de revisión o directa del bucket); vacío si no hay fila. */
+    public Optional<String> estadoDeUrl(String url) {
+        return url == null ? Optional.empty() : filaDeUrl(url).map(ImagenModerada::getEstado);
+    }
+
+    private static boolean usablePor(ImagenModerada f, Long empresaId, String origen) {
+        return origen.equals(f.getOrigen()) && empresaId.equals(f.getEmpresaId())
+            && !ImagenModerada.RECHAZADA.equals(f.getEstado());
+    }
+
+    private Optional<ImagenModerada> filaDeUrl(String url) {
+        if (esUrlEnRevision(url)) return repo.findByUuid(url.substring(RUTA_PUBLICA.length()).toLowerCase(Locale.ROOT));
+        String clave = storage.claveDeUrlPublica(url);
+        return clave == null ? Optional.empty() : repo.findFirstByClavePublicaOrderByIdDesc(clave);
     }
 
     private boolean filaUsable(ImagenModerada f) {

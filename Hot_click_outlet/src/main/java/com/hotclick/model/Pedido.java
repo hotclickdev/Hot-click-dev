@@ -1,7 +1,6 @@
 package com.hotclick.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonRawValue;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.hotclick.utils.TokenSeguimientoPedido;
@@ -45,6 +44,10 @@ public class Pedido extends BaseEntity {
 
     @Column(name = "fecha_entrega_real")
     private LocalDate fechaEntregaReal;
+
+    /** Envío propio: momento en que el comprador confirmó que recibió. Nulo = sin confirmar. */
+    @Column(name = "recibido_confirmado_en")
+    private LocalDateTime recibidoConfirmadoEn;
 
     @Column(name = "subtotal", nullable = false)
     private Integer subtotal;
@@ -102,6 +105,16 @@ public class Pedido extends BaseEntity {
 
     @Column(name = "notas")
     private String notas;
+
+    /** Receptor de la factura electrónica capturado en la caja (null si no se pidió). Dato personal: nunca se serializa ni se registra. */
+    @JsonIgnore @Column(name = "receptor_factura_tipo", length = 2)
+    private String receptorFacturaTipo;
+    @JsonIgnore @Column(name = "receptor_factura_identificacion", length = 20)
+    private String receptorFacturaIdentificacion;
+    @JsonIgnore @Column(name = "receptor_factura_nombre", length = 100)
+    private String receptorFacturaNombre;
+    @JsonIgnore @Column(name = "receptor_factura_correo", length = 160)
+    private String receptorFacturaCorreo;
 
     @Column(name = "factura_generada")
     private Boolean facturaGenerada = false;
@@ -189,9 +202,9 @@ public class Pedido extends BaseEntity {
     @JoinColumn(name = "fk_id_empresa")
     private Empresa empresa;
 
-    // roles ignorado: usuarioFinal se carga via JOIN FETCH (entidad real, no proxy)
-    // pero su colección roles sigue lazy y la sesión ya cerró al serializar.
-    @JsonIgnoreProperties({"roles"})
+    // usuarioFinal se carga via JOIN FETCH (entidad real, no proxy) y la sesión ya cerró al serializar.
+    // S-031: solo sale nombre y contacto (UsuarioContactoSerializer), no la cuenta completa del comprador.
+    @com.fasterxml.jackson.databind.annotation.JsonSerialize(using = com.hotclick.model.json.UsuarioContactoSerializer.class)
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "fk_id_usuario_final", nullable = false)
     private Usuario usuarioFinal;
@@ -223,6 +236,9 @@ public class Pedido extends BaseEntity {
 
     public LocalDate getFechaEntregaEstimada() { return fechaEntregaEstimada; }
     public void setFechaEntregaEstimada(LocalDate fechaEntregaEstimada) { this.fechaEntregaEstimada = fechaEntregaEstimada; }
+
+    public LocalDateTime getRecibidoConfirmadoEn() { return recibidoConfirmadoEn; }
+    public void setRecibidoConfirmadoEn(LocalDateTime recibidoConfirmadoEn) { this.recibidoConfirmadoEn = recibidoConfirmadoEn; }
 
     public LocalDate getFechaEntregaReal() { return fechaEntregaReal; }
     public void setFechaEntregaReal(LocalDate fechaEntregaReal) { this.fechaEntregaReal = fechaEntregaReal; }
@@ -297,6 +313,18 @@ public class Pedido extends BaseEntity {
 
     public String getMetodoEnvio() { return metodoEnvio; }
     public void setMetodoEnvio(String metodoEnvio) { this.metodoEnvio = metodoEnvio; }
+
+    public String getReceptorFacturaTipo() { return receptorFacturaTipo; }
+    public String getReceptorFacturaIdentificacion() { return receptorFacturaIdentificacion; }
+    public String getReceptorFacturaNombre() { return receptorFacturaNombre; }
+    public String getReceptorFacturaCorreo() { return receptorFacturaCorreo; }
+    public void setReceptorFactura(String tipo, String identificacion, String nombre, String correo) {
+        this.receptorFacturaTipo = tipo;
+        this.receptorFacturaIdentificacion = identificacion;
+        this.receptorFacturaNombre = nombre;
+        this.receptorFacturaCorreo = correo;
+    }
+    public boolean tieneReceptorFactura() { return receptorFacturaIdentificacion != null && receptorFacturaTipo != null; }
 
     public String getNotas() { return notas; }
     public void setNotas(String notas) { this.notas = notas; }
@@ -402,6 +430,15 @@ public class Pedido extends BaseEntity {
     public void setMesaNombre(String v) { this.mesaNombre = v; }
     public String getClienteNombre() { return clienteNombre; }
     public void setClienteNombre(String v) { this.clienteNombre = v; }
+
+    /**
+     * Nombre del comprador para mostrar: el escrito en el pedido (invitado, autoservicio, Telegram) y, si no hay,
+     * el de la cuenta. Null si no hay ninguno. Sin prefijo «get» para que no salga en el JSON de la entidad.
+     */
+    public String nombreComprador() {
+        if (clienteNombre != null && !clienteNombre.isBlank()) return clienteNombre.trim();
+        return usuarioFinal != null ? usuarioFinal.getNombre() : null;
+    }
     public String getClienteTel() { return clienteTel; }
     public void setClienteTel(String v) { this.clienteTel = v; }
     public String getDireccionEntrega() { return direccionEntrega; }

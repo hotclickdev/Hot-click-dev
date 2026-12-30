@@ -153,7 +153,7 @@ export function buildS6IssueBody({ target, thresholds, baseline, comparison, hik
     '',
     '### Cómo correr contra staging',
     '',
-    '1. Secretos de repo: `K6_BASE_URL` (staging, p. ej. Render). **No** uses `https://hotclick.lat` ni `18.227.68.15`.',
+    '1. Secretos de repo: `K6_BASE_URL` (staging, p. ej. Render). **No** uses `https://hotclick.lat` ni `<IP_EC2_RESPALDO>`.',
     '2. Opcional: `K6_ALLOW_PRODUCTION=1` solo si un humano quiere pegar prod a propósito.',
     '3. Local: `k6 run -e BASE_URL=http://localhost:8080 loadtest/k6-pos-checkout.js` (eso sí pega tu JVM local; no es CI).',
     '',

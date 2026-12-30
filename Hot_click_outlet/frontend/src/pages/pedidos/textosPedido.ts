@@ -10,6 +10,7 @@ import {
 } from './comprasCliente'
 import { aFecha, fechaCorta, partesFecha, ventanaEntrega } from './fechasPedido'
 import { estadoPaquete, nombreTienda } from './paquetePedido'
+import { nombreProvincia } from '../checkout/ubicacionesCR'
 import type { PedidoCliente } from './pedidoHelpers'
 
 export type Traducir = (clave: string, opciones?: Record<string, unknown>) => string
@@ -82,7 +83,7 @@ export function montoProductos(compra: CompraCliente, total: number): number {
 /** «Sale de San José · envío ₡4.000». */
 export function origenPaquete(t: Traducir, paquete: PedidoCliente): string {
   const costo = formatPrice(paquete.costoEnvio ?? 0)
-  const provincia = paquete.bodega?.provincia?.trim()
+  const provincia = nombreProvincia(paquete.bodega?.provincia)
   return provincia ? t('misPedidos.paquete.saleDe', { provincia, costo }) : t('misPedidos.paquete.envio', { costo })
 }
 
