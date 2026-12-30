@@ -4045,6 +4045,7 @@
       "generandoQr": "Generating QR…",
       "qrTarjetaCliente": "Card payment QR (customer)",
       "carritoVacioAviso": "Add at least one product to charge",
+      "primerProducto": "Add my first product",
       "buscarPlaceholder": "Search for a product or scan a code",
       "sinProductosCategoria": "No products in this category",
       "lectura": {
@@ -4430,7 +4431,8 @@
     "kardex": {
       "cargando": "Loading…",
       "errorCargar": "Could not load the history",
-      "reintentar": "Try again"
+      "reintentar": "Try again",
+      "verMas": "Load more"
     }
   },
   "hero": {
@@ -5969,6 +5971,7 @@
     "guardando": "Saving…",
     "guardado": "Look saved",
     "errorGuardar": "We couldn’t save your store’s look",
+    "soloPropietario": "Only the owner can save the store's appearance.",
     "productoEjemplo": "Sample product {{numero}}",
     "negocioEjemplo": "Your business",
     "fondo": {

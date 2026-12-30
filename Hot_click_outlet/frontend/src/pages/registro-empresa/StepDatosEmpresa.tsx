@@ -101,7 +101,7 @@ export default function StepDatosEmpresa({
             value={form.correoEmpresa} onChange={onCampo('correoEmpresa')} hint="Opcional" />
           <PhoneField label="Teléfono del negocio" autoComplete="tel"
             value={form.telefonoEmpresa} onChange={onTelefono} />
-          <UbicacionDespachoFieldset form={ubicacion} />
+          <UbicacionDespachoFieldset form={ubicacion} opcional />
         </div>
       </details>
       {error && <ErrMsg>{error}</ErrMsg>}
