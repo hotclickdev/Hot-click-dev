@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import IconoFigma from '@/components/comprador/IconoFigma'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 import { fotoProducto } from '@/components/comprador/productCardHelpers'
 import { ICONOS_CHECKOUT } from '@/pages/checkout/iconosCheckout'
 import { precioUnitarioEfectivo } from '@/utils/precioProducto'
@@ -22,7 +23,7 @@ export default function SumaMismaTienda({ producto, negocio, escritorio, onAgreg
   return (
     <div className={`flex items-center bg-hc-blue-50 ${contenedor}`}>
       {foto ? (
-        <img src={foto} alt="" className={`shrink-0 rounded-[8px] object-cover ${tamanoFoto}`} />
+        <ImagenLiviana src={foto} anchos={[96, 144]} sizes={escritorio ? '44px' : '48px'} alt="" className={`shrink-0 rounded-[8px] object-cover ${tamanoFoto}`} />
       ) : (
         <span aria-hidden="true" className={`shrink-0 rounded-[8px] bg-hc-n-200 ${tamanoFoto}`} />
       )}

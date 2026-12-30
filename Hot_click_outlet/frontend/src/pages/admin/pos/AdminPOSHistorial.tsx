@@ -93,6 +93,7 @@ export default function AdminPOSHistorial() {
           <div className="flex rounded-xl overflow-hidden border" style={{ borderColor: 'var(--hc-border)' }}>
             {FILTROS.map(f => (
               <button type="button" key={f.key} onClick={() => setFiltro(f.key)}
+                aria-pressed={filtro === f.key}
                 className="px-3 py-1.5 text-xs font-medium transition-all"
                 style={{
                   backgroundColor: filtro === f.key ? 'var(--hc-accent)' : 'var(--hc-surface)',
@@ -130,7 +131,7 @@ export default function AdminPOSHistorial() {
         {[
           { label: t('pos.historial.totalVendido'),   value: `₡${fmt(totalVendido)}`,   color: 'var(--hc-accent)' },
           { label: t('pos.historial.transacciones'),   value: numTx,                      color: 'var(--hc-text)' },
-          { label: t('pos.historial.ticketPromedio'), value: `₡${fmt(ticketPromedio)}`,  color: '#34d399' },
+          { label: t('pos.historial.ticketPromedio'), value: `₡${fmt(ticketPromedio)}`,  color: 'var(--hc-success-text)' },
         ].map(k => (
           <div key={k.label} className="rounded-xl p-4"
             style={{ backgroundColor: 'var(--hc-surface)', border: '1px solid var(--hc-border)' }}>
@@ -215,8 +216,8 @@ export default function AdminPOSHistorial() {
                           ))}
                           {(v.descuentoTotal ?? 0) > 0 && (
                             <div className="flex justify-between text-xs">
-                              <span style={{ color: '#f87171' }}>{t('pos.historial.descuento')}</span>
-                              <span style={{ color: '#f87171' }}>-₡{fmt(v.descuentoTotal)}</span>
+                              <span style={{ color: 'var(--hc-primary-text)' }}>{t('pos.historial.descuento')}</span>
+                              <span style={{ color: 'var(--hc-primary-text)' }}>-₡{fmt(v.descuentoTotal)}</span>
                             </div>
                           )}
                           <div className="flex justify-between text-xs font-bold pt-1 border-t"

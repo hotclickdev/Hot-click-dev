@@ -19,6 +19,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
@@ -227,6 +228,7 @@ public class AuthTotpSetupHandler {
                 return ResponseEntity.badRequest().body(ResponseDTO.error(MSG_CODIGO_CORREO_REQUERIDO));
             }
             if (!twoFactorService.verifyCode(porActivar, code)) {
+                authSupport.registrarFalloCredencial(usuario.getId(), request);
                 return ResponseEntity.status(400).body(ResponseDTO.error("Código incorrecto o expirado"));
             }
             // Después del código de la app: el del correo es de un solo uso y no se gasta por un error de tipeo en el otro.
@@ -237,8 +239,9 @@ public class AuthTotpSetupHandler {
             // El código validó: recién ahora el secreto pendiente pasa a ser el vigente.
             usuario.setTwoFactorSecret(porActivar);
             usuario.setTwoFactorPendingSecret(null);
-            usuario.setTotpLastUsedOtp(null);
-            usuario.setTotpLastUsedAt(null);
+            // El código de activación queda como usado: no se puede reutilizar en la ventana de reuso.
+            usuario.setTotpLastUsedOtp(code.replaceAll("\\s+", ""));
+            usuario.setTotpLastUsedAt(LocalDateTime.now(Constants.ZONA_CR));
             // Register TOTP as an active method
             usuario.addMethod(Constants.METODO_2FA_TOTP);
             Map<String, Object> datos = new HashMap<>();

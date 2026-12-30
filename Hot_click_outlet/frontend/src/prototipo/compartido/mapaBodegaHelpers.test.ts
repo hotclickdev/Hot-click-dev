@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
+  centroProvincia,
   claveErrorGeolocalizacion,
   dentroDeCostaRica,
   obtenerUbicacionActual,
@@ -14,6 +15,13 @@ describe('mapaBodegaHelpers', () => {
 
   it('redondea a 6 decimales', () => {
     expect(redondearCoordenada(9.93412345678)).toBe(9.934123)
+  })
+
+  it('da un centro de Costa Rica para la provincia elegida, sin importar tildes', () => {
+    expect(centroProvincia('San José')).toEqual([9.6, -83.75])
+    expect(centroProvincia('Limón')).toEqual([9.9, -83.3])
+    expect(centroProvincia('  heredia ')).toEqual([10.35, -84.05])
+    expect(centroProvincia('Desconocida')).toBeNull()
   })
 
   it('traduce los códigos de error del navegador', () => {
