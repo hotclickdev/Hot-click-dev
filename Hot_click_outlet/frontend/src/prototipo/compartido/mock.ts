@@ -20,6 +20,12 @@ export type ProductoMock = {
   precioPersonalizadoMin?: number
   precioPersonalizadoMax?: number
   instruccionesPersonalizacion?: string
+  bodegaId?: string
+  bodegaNombre?: string
+  /** El servidor no envió el dato: el dueño no se lo muestra a este miembro del equipo. */
+  ocultaCostos?: boolean
+  ocultaExistencias?: boolean
+  ocultaBodega?: boolean
 }
 
 export type EstadoPedido = 'Esperando pago' | 'Pendiente' | 'Enviado' | 'Entregado' | 'Cancelado'
@@ -35,8 +41,14 @@ export type PedidoMock = {
   cliente: string
   total: number
   estado: EstadoPedido
+  /** Estado tal como viene del backend (PAGADO, EN_PREPARACION…), en mayúsculas; para mostrar el real (H-83). */
+  estadoBackend?: string
   /** Efectivo con retiro sin cobrar: se entrega en vez de despacharse. */
   pagaAlRetirar?: boolean
+  /** Retiro en tienda: no se despacha; el vendedor marca «Pedido recibido por el cliente». */
+  retiroEnTienda?: boolean
+  /** Entrega propia del negocio (sin guía): permite «Marcar como entregado» (R-002). */
+  entregaPropia?: boolean
   fecha: string
   direccion: string
   telefono?: string

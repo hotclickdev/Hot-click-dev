@@ -115,6 +115,14 @@ export function IconoDominio({ id, className = 'size-5' }: { id: string; classNa
       </svg>
     )
   }
+  if (id === 'paquetes') {
+    return (
+      <svg className={className} {...trazo}>
+        <path d="M12 3 4 7v10l8 4 8-4V7z" />
+        <path d="m4 7 8 4 8-4M12 11v10" />
+      </svg>
+    )
+  }
   if (id === 'campo') {
     return (
       <svg className={className} {...trazo}>

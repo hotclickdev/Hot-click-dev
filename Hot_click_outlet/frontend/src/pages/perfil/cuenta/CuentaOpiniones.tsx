@@ -5,7 +5,7 @@ import EstadoVacio from '@/components/comprador/estados/EstadoVacio'
 import { testimonioService } from '@/services/testimonioService'
 import useImageUpload from '../useImageUpload'
 import { mensajeErrorApi } from '../perfilHelpers'
-import { fechaCorta, productosPendientesDeOpinar, type OpinionEnviada, type ProductoPorOpinar } from './cuentaHelpers'
+import { fechaCorta, productoPendienteEnFoco, productosPendientesDeOpinar, type OpinionEnviada, type ProductoPorOpinar } from './cuentaHelpers'
 import { EstrellaCalificacion, IcoEstrella } from './iconosCuenta'
 import { Miniatura } from './piezasCuenta'
 import type { PedidoCliente } from '../../pedidos/pedidoHelpers'
@@ -15,6 +15,8 @@ type CuentaOpinionesProps = {
   pedidos: PedidoCliente[]
   opiniones: OpinionEnviada[]
   onEnviada: () => void
+  /** Pedido o producto elegido desde «Opinar» en un pedido (query de la URL). */
+  foco?: { pedidoId?: string | null; productoId?: string | null }
 }
 
 /** Tienda y fecha de entrega del producto, sacadas del pedido que ya se cargó (el endpoint solo manda `pedidoId`). */
@@ -28,10 +30,11 @@ function origenDelProducto(p: ProductoPorOpinar, pedidos: PedidoCliente[]) {
 }
 
 function Estrellas({ valor, tam, onElegir, etiqueta }: { valor: number; tam: number; onElegir?: (n: number) => void; etiqueta: string }) {
+  const { t } = useTranslation()
   return (
     <div className="flex items-start gap-1" role={onElegir ? 'radiogroup' : 'img'} aria-label={etiqueta}>
       {[1, 2, 3, 4, 5].map((n) => onElegir ? (
-        <button key={n} type="button" role="radio" aria-checked={valor === n} aria-label={`${n}`} onClick={() => onElegir(n)} className="flex">
+        <button key={n} type="button" role="radio" aria-checked={valor === n} aria-label={t('cuenta.opiniones.calificacionDe', { count: n })} onClick={() => onElegir(n)} className="flex size-11 items-center justify-center">
           <EstrellaCalificacion llena={n <= valor} size={tam} />
         </button>
       ) : <EstrellaCalificacion key={n} llena={n <= valor} size={tam} />)}
@@ -81,17 +84,17 @@ function FormularioOpinion({ conCalificacion, onEnviar, sinFoto = false, placeho
         rows={1}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="hc-input-libre min-h-[41px] w-full resize-none rounded-[10px] border border-hc-n-200 bg-hc-n-50 p-3 text-[13px] leading-[normal] text-hc-n-900 [field-sizing:content] placeholder:text-hc-n-500 focus:border-hc-blue-600 focus:outline-none"
+        className="hc-input-libre min-h-[41px] w-full resize-none rounded-[10px] border border-hc-n-200 bg-hc-n-50 p-3 text-base leading-[normal] text-hc-n-900 [field-sizing:content] placeholder:text-hc-n-500 lg:text-[13px] focus:border-hc-blue-600 focus:outline-none"
       />
       {img.preview && (
         <span className="flex items-center gap-2 text-[12px] text-hc-n-600">
           <img src={img.preview} alt="" className="size-10 rounded-[8px] object-cover" />
-          <button type="button" onClick={img.reset} className="font-semibold text-hc-blue-600">{t('cuenta.opiniones.quitarFoto')}</button>
+          <button type="button" onClick={img.reset} className="flex min-h-11 items-center font-semibold text-hc-blue-600">{t('cuenta.opiniones.quitarFoto')}</button>
         </span>
       )}
       <div className="flex items-center justify-between">
         {sinFoto ? <span /> : (
-          <label className="cursor-pointer text-[13px] font-semibold leading-[normal] text-hc-blue-600">
+          <label className="flex min-h-11 cursor-pointer items-center text-[13px] font-semibold leading-[normal] text-hc-blue-600 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-hc-focus-ring">
             {img.uploading ? t('cuenta.opiniones.subiendoFoto') : t('cuenta.opiniones.agregarFoto')}
             <input type="file" accept="image/*" className="sr-only" onChange={img.handleFile} disabled={img.uploading} />
           </label>
@@ -106,14 +109,14 @@ function FormularioOpinion({ conCalificacion, onEnviar, sinFoto = false, placeho
 }
 
 /** Mis opiniones: Figma `30:1327`. Pendientes (con el formulario del primero abierto) y publicadas. */
-export default function CuentaOpiniones({ porOpinar, pedidos, opiniones, onEnviada }: CuentaOpinionesProps) {
+export default function CuentaOpiniones({ porOpinar, pedidos, opiniones, onEnviada, foco = {} }: CuentaOpinionesProps) {
   const { t, i18n } = useTranslation()
   const toast = useToast()
   const pendientes = productosPendientesDeOpinar(porOpinar)
   const [abiertoManual, setAbiertoManual] = useState<string | null>(null)
   const abierto = abiertoManual && pendientes.some((p) => String(p.productoId) === abiertoManual)
     ? abiertoManual
-    : String(pendientes[0]?.productoId ?? '')
+    : String(productoPendienteEnFoco(pendientes, foco)?.productoId ?? '')
 
   const publicar = async (producto: ProductoPorOpinar, d: { comentario: string; calificacion: number; imagenUrl: string | null }) => {
     try {
@@ -164,7 +167,7 @@ export default function CuentaOpiniones({ porOpinar, pedidos, opiniones, onEnvia
                   {subtitulo && <p className="truncate text-[12px] text-hc-n-600">{subtitulo}</p>}
                 </div>
                 {!esAbierto && (
-                  <button type="button" onClick={() => setAbiertoManual(id)} aria-label={t('cuenta.opiniones.opinarSobre', { producto: p.nombre })} className="flex gap-1">
+                  <button type="button" onClick={() => setAbiertoManual(id)} aria-label={t('cuenta.opiniones.opinarSobre', { producto: p.nombre })} className="flex min-h-11 items-center justify-center gap-1">
                     {[1, 2, 3, 4, 5].map((n) => <EstrellaCalificacion key={n} llena={false} size={18} />)}
                   </button>
                 )}
@@ -199,10 +202,10 @@ export default function CuentaOpiniones({ porOpinar, pedidos, opiniones, onEnvia
                 </div>
                 <p className="text-[13px] leading-[19px] text-hc-n-600">“{o.comentario}”</p>
                 <div className="flex items-center gap-[6px] leading-[normal]">
-                  <span className={`rounded-full px-2 py-[3px] text-[11px] font-semibold ${aprobada ? 'bg-hc-green-50 text-hc-success-text' : rechazada ? 'bg-hc-n-100 text-hc-n-600' : 'bg-hc-warning-bg text-hc-warning'}`}>
+                  <span className={`rounded-full px-2 py-[3px] text-[12px] font-semibold ${aprobada ? 'bg-hc-green-50 text-hc-success-text' : rechazada ? 'bg-hc-n-100 text-hc-n-600' : 'bg-hc-warning-bg text-hc-warning'}`}>
                     {aprobada ? t('cuenta.opiniones.estadoPublicada') : rechazada ? t('cuenta.opiniones.estadoNoPublicada') : t('cuenta.opiniones.estadoRevision')}
                   </span>
-                  <span className="text-[11px] text-hc-n-600">{t('cuenta.opiniones.revisada')}</span>
+                  <span className="text-[12px] text-hc-n-600">{t('cuenta.opiniones.revisada')}</span>
                 </div>
               </article>
             )

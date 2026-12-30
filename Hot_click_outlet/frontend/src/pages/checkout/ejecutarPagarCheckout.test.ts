@@ -131,3 +131,24 @@ describe('ejecutarPagarCheckout: bodegaId solo si hay bodega real', () => {
     expect(JSON.stringify(body)).not.toContain('"bodegaId":1')
   })
 })
+
+describe('ejecutarPagarCheckout: nombre del comprador invitado', () => {
+  const invitado = { token: null, sinpeNombre: '  Ana Mora  ', guestEmail: 'ana@example.com', guestPhone: '00000001' }
+
+  it('tarjeta y SINPE de invitado mandan guestName', () => {
+    const tarjeta = deps(PAGO_TARJETA, false)
+    ejecutarPagarCheckout({ ...tarjeta.d, ...invitado, tarjetaOnvoHabilitada: true })
+    expect(tarjeta.iniciarPago.mock.calls[0][0].guestName).toBe('Ana Mora')
+
+    const sinpe = deps(PAGO_SINPE, true)
+    ejecutarPagarCheckout({ ...sinpe.d, ...invitado, sinpeCedula: '1-0111-0111', sinpeTipoIdentificacion: 0, sinpeTelefono: '00000001' })
+    expect(sinpe.iniciarPago.mock.calls[0][0].guestName).toBe('Ana Mora')
+    expect(sinpe.iniciarPago.mock.calls[0][0].sinpeIdentificacion).toBe('01-0111-0111')
+  })
+
+  it('con sesión no manda guestName: el nombre es el de la cuenta', () => {
+    const { d, iniciarPago } = deps(PAGO_TARJETA, false)
+    ejecutarPagarCheckout({ ...d, tarjetaOnvoHabilitada: true })
+    expect(iniciarPago.mock.calls[0][0]).not.toHaveProperty('guestName')
+  })
+})

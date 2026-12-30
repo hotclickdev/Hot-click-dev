@@ -10,11 +10,11 @@ Scripts: `scripts/eng-gates/` (`ola6-lib`, `k6-hikari-regression`, `bundle-lint-
 
 | ID | Workflow | Trigger | Qué hace | Skip |
 | --- | --- | --- | --- | --- |
-| **S6** | `k6-hikari-regression.yml` | Lunes 09:00 CR (15:00 UTC) + dispatch | Parsea umbrales p95/`http_req_failed` de `loadtest/` y `performance/k6/` (F29). Smoke **mínimo** contra mock local, o contra `K6_BASE_URL` de staging si el secreto existe. Issue si no hay URL (instrucciones + baseline) o si p95/error superan `scripts/eng-gates/baselines/k6-hikari.json`. **No pega `hotclick.lat` / `18.227.68.15`** salvo `K6_ALLOW_PRODUCTION=1`. Hikari: lee pool size + campos F29; no llama `/api/admin/observabilidad` (pide JWT admin). | `skip-k6-hikari` |
+| **S6** | `k6-hikari-regression.yml` | Lunes 09:00 CR (15:00 UTC) + dispatch | Parsea umbrales p95/`http_req_failed` de `loadtest/` y `performance/k6/` (F29). Smoke **mínimo** contra mock local, o contra `K6_BASE_URL` de staging si el secreto existe. Issue si no hay URL (instrucciones + baseline) o si p95/error superan `scripts/eng-gates/baselines/k6-hikari.json`. **No pega `hotclick.lat` / `<IP_EC2_RESPALDO>`** salvo `K6_ALLOW_PRODUCTION=1`. Hikari: lee pool size + campos F29; no llama `/api/admin/observabilidad` (pide JWT admin). | `skip-k6-hikari` |
 | **S9** | `bundle-lint-ci.yml` | Lunes 09:15 CR + dispatch | Corre **`pnpm lint:ci`** (allowlist chico) vs `pnpm lint` (`eslint .`). Mide chunks JS en `static/assets`. Issue con cobertura del allowlist y chunks sobre umbral. **No** mass-enable eslint. | `skip-bundle-lint` |
 | **S10** | `god-class-extract.yml` | Miércoles 09:00 CR + dispatch | Top ~15 archivos por LOC (Java main + `frontend/src`). Propone **un** extract move-only fuera de `Payment*`/`Auth*`/`Pos*`. Issue con paths + LOC. **No** PR de refactor masivo. | `skip-god-class` |
 | **S11** | `hacienda-xml-drift.yml` | Jueves 08:00 CR + dispatch | Diff `factura-muestra.xml` + XSD subset vs `XmlFacturaBuilder` / `FacturacionService`. Issue si faltan campos XSD requeridos. Heurística de tags. No pega Hacienda. | `skip-hacienda-xml` |
-| **S12** | `rag-embeddings-lag.yml` | Viernes 08:00 CR + dispatch | Si no hay URL de DB: **skip honesto**. Si hay: `SELECT COUNT` de productos visibles sin embedding (`hot_click_producto_embedding_tb`, V62/V64, modelo `voyage-3-lite`). Issue si lag > N (default 50). **No escribe. No corre el indexer.** | `skip-rag-lag` |
+| **S12** | ~~`rag-embeddings-lag.yml`~~ **flujo eliminado — sigue solo como script local/selftest**: `scripts/eng-gates/rag-embeddings-lag.mjs` | — (dispatch/selftest; sin cron) | Si no hay URL de DB: **skip honesto**. Si hay: `SELECT COUNT` de productos visibles sin embedding (`hot_click_producto_embedding_tb`, V62/V64, modelo `voyage-3-lite`). Issue si lag > N (default 50). **No escribe. No corre el indexer.** | `skip-rag-lag` |
 | **E13** | `spa-push-reminder.yml` | Push a `master` en `frontend/**` o `static/**` + dispatch | Comenta el **commit/SHA** con tree hashes frontend vs static y recuerda `pnpm build`. Complementa E3 (PR) y D3 (Issue diario). **No force deploy.** | `skip-spa-push` |
 | **E15** | `product-issue-spike.yml` | Issue `opened`/`labeled`/`reopened` (labels `bug`/`pago`/`pos` o keywords en el título) | Comentario spike: `PedidoService`, `CheckoutPage`, `PosController` + test sugerido. Dedup por marker. **No implementa el fix.** | `skip-product-spike` |
 | **E17** | `i18n-pr-gate.yml` | PR que toca `locales/*.json` o JSX | Exige la **misma key nueva** en `es`/`en`/`pt`. Comenta faltantes y FAIL el check. No re-litiga el backlog: eso es **D7** (Issue diario). Strings JSX hardcoded = aviso, no FAIL. | `skip-i18n-pr` |
@@ -40,7 +40,7 @@ Ningún secreto va en git. `GITHUB_TOKEN` automático alcanza para Issues/coment
 | --- | --- | --- |
 | `GITHUB_TOKEN` | Sí (automático) | Issues S6/S9/S10/S11/S12, comentario commit E13, Issue E15, PR E17 |
 | `K6_BASE_URL` / `K6_STAGING_URL` | Opcional S6 | Staging (p. ej. Render). Si **faltan**: mock local + Issue con instrucciones. **Nunca se inventa prod.** |
-| `K6_ALLOW_PRODUCTION` | Opcional S6 | Solo `1` autoriza un `K6_BASE_URL` que parezca `hotclick.lat` / `18.227.68.15`. Default: refuse. |
+| `K6_ALLOW_PRODUCTION` | Opcional S6 | Solo `1` autoriza un `K6_BASE_URL` que parezca `hotclick.lat` / `<IP_EC2_RESPALDO>`. Default: refuse. |
 | `AI_USAGE_DATABASE_URL` / `DATABASE_URL` / `SUPABASE_DB_URL` / `SUPABASE_BACKUP_URL` | Opcional S12 | Igual que D9. Si **todos** faltan: skip honesto. SELECT only. |
 | `SONAR_TOKEN` / `SENTRY_*` / `TELEGRAM_*` | No | Siguen en otras olas |
 

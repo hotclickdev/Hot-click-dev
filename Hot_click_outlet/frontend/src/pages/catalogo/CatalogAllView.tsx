@@ -6,7 +6,9 @@ import Chip from '@/components/comprador/Chip'
 import { usePublicarMigas } from '@/components/comprador/header/migasContexto'
 import { RetryBanner } from '@/components/ui/RetryBanner'
 import { useEsDesktop } from '@/hooks/useEsDesktop'
-import { RUTA_BUSCAR_FOTO } from '@/pages/buscar/rutasBuscar'
+import EstadoVacio from '@/components/comprador/estados/EstadoVacio'
+import { IconoBuscarNada } from '@/components/comprador/estados/iconosEstado'
+import { RUTA_BUSCAR_FOTO, RUTA_CATEGORIAS } from '@/pages/buscar/rutasBuscar'
 import CatalogProductGrid from './CatalogProductGrid'
 import EncabezadoCatalogoMovil from './EncabezadoCatalogoMovil'
 import EntendiChips from './EntendiChips'
@@ -22,15 +24,17 @@ import { busquedasRelacionadas, chipsEntendi, tiendasDelCatalogo, type ChipEnten
 import type { CatalogoPageModel } from './useCatalogoPage'
 
 /**
- * Catálogo con resultados: búsqueda (Figma `26:722`, `30:1824`) o categoría abierta (`43:1530`).
+ * Resultados de una búsqueda (Figma `26:722`, `30:1824`) o de una marca. Las categorías tienen su página: /categoria/:slug.
  * Móvil: encabezado propio, filtros rápidos y barra de resultados. Desktop: título, "Entendí", columna de filtros y grilla.
  */
 export default function CatalogAllView({
-  catalogo, productGridRef, shouldRenderGrid,
+  catalogo, productGridRef, shouldRenderGrid, sinConsulta = false,
 }: {
   catalogo: CatalogoPageModel
   productGridRef: RefObject<Element | null>
   shouldRenderGrid: boolean
+  /** Se borró la búsqueda: en vez del catálogo mezclado se ofrece escribir otra o ir a las categorías. */
+  sinConsulta?: boolean
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -49,8 +53,6 @@ export default function CatalogAllView({
   const consulta = search.trim()
   const modoBusqueda = consulta !== ''
   const sinResultados = modoBusqueda && !loading && !error && filtered.length === 0 && sort !== 'para_vos'
-  const tituloCategoria = activeCatName ?? t('products.allProducts')
-  const titulo = modoBusqueda ? t('products.resultsTitle', { q: consulta }) : tituloCategoria
 
   const tiendas = useMemo(() => tiendasDelCatalogo(products), [products])
   const precioTope = useMemo(() => topeDeRango(products.map((p) => p.precio ?? 0)), [products])
@@ -59,6 +61,9 @@ export default function CatalogAllView({
     () => marcas.filter((m) => marcasFilter.has(String(m.id))).map((m) => ({ id: String(m.id), nombre: m.nombreMarca ?? String(m.id) })),
     [marcas, marcasFilter],
   )
+  const tituloSinMarca = sort === 'para_vos' ? t('products.sortForYou') : t('products.allProducts')
+  const tituloCategoria = activeCatName ?? (marcasActivas.length === 1 ? marcasActivas[0].nombre : tituloSinMarca)
+  const titulo = modoBusqueda ? t('products.resultsTitle', { q: consulta }) : tituloCategoria
   const chips = chipsEntendi({
     search, categoriaNombre: activeCatName ?? null, priceMin, priceMax, extra: extras,
     marcas: marcasActivas, soloConStock: filterStock === 'ok',
@@ -84,7 +89,6 @@ export default function CatalogAllView({
 
   usePublicarMigas({
     categoriaNombre: category ? (activeCatName ?? undefined) : undefined,
-    categoriaId: category || undefined,
   })
 
   const propsFiltros = {
@@ -98,6 +102,22 @@ export default function CatalogAllView({
   const textoCantidad = modoBusqueda
     ? t('products.countForQuery', { count: filtered.length, q: consulta })
     : t('products.countProducts', { count: filtered.length })
+
+  if (sinConsulta) {
+    return (
+      <>
+        <EncabezadoCatalogoMovil modo="busqueda" titulo="" search={search} setSearch={setSearch} onBuscarConFoto={() => navigate(RUTA_BUSCAR_FOTO)} />
+        <EstadoVacio
+          nivel="h1"
+          tono="azul"
+          icono={<IconoBuscarNada />}
+          titulo={t('categoriaPagina.buscarTitulo')}
+          texto={t('categoriaPagina.buscarTexto')}
+          accion={{ texto: t('categoriaPagina.verCategorias'), to: RUTA_CATEGORIAS }}
+        />
+      </>
+    )
+  }
 
   return (
     <>
@@ -118,6 +138,9 @@ export default function CatalogAllView({
           />
         )}
       </EncabezadoCatalogoMovil>
+
+      {/* En móvil la búsqueda no dibuja título (Figma `26:723`): se nombra igual para lectores de pantalla. */}
+      {modoBusqueda && !esDesktop && <h1 className="sr-only">{titulo}</h1>}
 
       {!modoBusqueda && (
         <FiltrosRapidos

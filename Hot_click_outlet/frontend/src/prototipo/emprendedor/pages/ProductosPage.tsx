@@ -10,7 +10,7 @@ import AvisoFaltaUbicacion from '../ui/AvisoFaltaUbicacion'
  */
 export default function ProductosPage() {
   const { productos, cargando, error } = useCatalogoEmprendedor()
-  const { usuario } = useCuentaVendedor()
+  const { tienda } = useCuentaVendedor()
 
   return (
     <ProductosListaVista
@@ -25,7 +25,7 @@ export default function ProductosPage() {
         <>
           <header>
             <h1 className="font-display text-[22px] font-bold md:text-[28px]">Mis Productos</h1>
-            <p className="text-xs text-hc-muted md:hidden">Outlet · {usuario}</p>
+            {tienda && <p className="text-xs text-hc-muted md:hidden">{tienda}</p>}
           </header>
           <AvisoFaltaUbicacion />
         </>

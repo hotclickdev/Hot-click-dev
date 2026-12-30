@@ -1,6 +1,6 @@
-import { esRutaClaudeclick } from '@/utils/rutaPrototipo'
 import { formatTelefonoCR } from '@/utils/telefono'
 import { SOPORTE_WA } from '@/config/soporteTelefono'
+import { ICONOS_ESTADOS } from './iconosEstados'
 
 /** WhatsApp de soporte de HotClick (mismo número que el FAB del sitio). */
 export const WHATSAPP_SOPORTE = SOPORTE_WA
@@ -8,9 +8,6 @@ export const WHATSAPP_SOPORTE_VISIBLE = formatTelefonoCR(WHATSAPP_SOPORTE)
 
 const HTTP_ERROR_SERVIDOR = 500
 const LARGO_REFERENCIA = 8
-
-/** Áreas de panel (admin, POS, planes de negocio): conservan su propio error boundary. */
-const PREFIJOS_PANEL = ['/admin', '/plataforma', '/pos', '/emprendedor', '/pyme', '/negocio-plus', '/prototipo']
 
 type ErrorHttp = { response?: { status?: number; headers?: Record<string, unknown> } }
 
@@ -45,11 +42,16 @@ export function referenciaDelError(error: unknown, generar: () => string = crear
   return typeof id === 'string' && id.trim() ? id.trim() : generar()
 }
 
-export function enlaceWhatsappSoporte(mensaje: string): string {
-  return `https://wa.me/${WHATSAPP_SOPORTE}?text=${encodeURIComponent(mensaje)}`
+/**
+ * Textos e ícono del fallo según la causa. Sin red no se culpa al servidor ni se ofrece WhatsApp
+ * (QA F1-004); con red, WhatsApp solo si hay teléfono de soporte configurado (QA C-007).
+ */
+export function contenidoFallo(sinRed: boolean, hayWhatsapp: boolean) {
+  return sinRed
+    ? { titulo: 'estadosComprador.sinConexionTitulo', texto: 'estadosComprador.sinConexionNota', icono: ICONOS_ESTADOS.offlineGrande, whatsapp: false }
+    : { titulo: 'comprador.falloServidor.titulo', texto: 'comprador.falloServidor.texto', icono: ICONOS_ESTADOS.alertaServidor, whatsapp: hayWhatsapp }
 }
 
-/** True en rutas de panel; el resto (marketplace, tiendas, checkout) es del comprador. */
-export function esRutaPanel(pathname: string): boolean {
-  return PREFIJOS_PANEL.some((p) => pathname === p || pathname.startsWith(`${p}/`)) || esRutaClaudeclick(pathname)
+export function enlaceWhatsappSoporte(mensaje: string): string {
+  return `https://wa.me/${WHATSAPP_SOPORTE}?text=${encodeURIComponent(mensaje)}`
 }

@@ -96,7 +96,7 @@ public final class UrlExternaSegura {
         return uri;
     }
 
-    static boolean esInterna(InetAddress ip) {
+    public static boolean esInterna(InetAddress ip) {
         if (ip.isLoopbackAddress() || ip.isAnyLocalAddress() || ip.isLinkLocalAddress()
                 || ip.isSiteLocalAddress() || ip.isMulticastAddress()) return true;
         byte[] b = ip.getAddress();
@@ -118,6 +118,12 @@ public final class UrlExternaSegura {
                     return esInterna(InetAddress.getByAddress(new byte[]{b[12], b[13], b[14], b[15]}));
                 } catch (UnknownHostException e) { return true; }
             }
+            boolean compatible = b[12] != 0 || b[13] != 0 || b[14] != 0 || b[15] != 0; // ::a.b.c.d
+            if (compatible) {
+                for (int i = 0; i < 12; i++) if (b[i] != 0) { compatible = false; break; }
+            }
+            if (compatible) return true;                          // IPv4-compatible (deprecado, nunca legítimo)
+            if ((b[0] & 0xff) == 0x20 && (b[1] & 0xff) == 0x01 && b[2] == 0 && b[3] == 0) return true; // Teredo
             if ((b[0] & 0xff) == 0x20 && (b[1] & 0xff) == 0x02) return true; // 6to4
             if ((b[0] & 0xff) == 0x00 && (b[1] & 0xff) == 0x64 && (b[2] & 0xff) == 0xff && (b[3] & 0xff) == 0x9b) return true; // NAT64
         }

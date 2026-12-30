@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
+import BandejaEncargos from './BandejaEncargos'
 import { recoleccionService } from '@/services/recoleccionService'
 import { consolaService } from './consola'
 import { servicioService } from '@/services/servicioService'
@@ -10,16 +12,20 @@ import { Aviso, BOTON_PRIMARIO, BOTON_SECUNDARIO, Carga, Chip, Encabezado, Marco
 
 export default function OperacionPlataforma() {
   const navigate = useNavigate()
-  const atencion = useLocation().pathname.endsWith('/atencion')
+  const { t } = useTranslation()
+  const { pathname } = useLocation()
+  const vista = ['atencion', 'encargos'].find((id) => pathname.endsWith(`/${id}`)) ?? 'campo'
   return (
     <div className="flex flex-col gap-4">
       <Encabezado titulo="Campo" detalle="Lo que pasa fuera de la pantalla. Atención son los tickets. Campo es la ruta del mensajero: cada recolección y el efectivo que trae." />
       <Segmento
-        opciones={[{ id: 'atencion', label: 'Atención' }, { id: 'campo', label: 'Campo' }]}
-        valor={atencion ? 'atencion' : 'campo'}
-        onChange={(id) => navigate(id === 'atencion' ? '/plataforma/operacion/atencion' : '/plataforma/operacion/campo')}
+        opciones={[{ id: 'atencion', label: 'Atención' }, { id: 'campo', label: 'Campo' }, { id: 'encargos', label: t('encargoFoto.bandeja.titulo') }]}
+        valor={vista}
+        onChange={(id) => navigate(`/plataforma/operacion/${id}`)}
       />
-      {atencion ? <Atencion /> : <Campo />}
+      {vista === 'atencion' && <Atencion />}
+      {vista === 'campo' && <Campo />}
+      {vista === 'encargos' && <BandejaEncargos />}
     </div>
   )
 }

@@ -122,7 +122,7 @@ public class AdminContadorController {
         ContadorCalculos.Vendedor v = ContadorCalculos.vendedorDe(vendedor);
         if (v == null) return malo("Tipo de vendedor inválido.");
         try {
-            return ok("Calculadora", ContadorCalculos.calculadora(precio, v, margenPct, reglas.reglas().extraNoInscritoPct()));
+            return ok("Calculadora", ContadorCalculos.calculadora(precio, v, margenPct, reglas.facturaRecargoActivo() ? BigDecimal.ZERO : reglas.reglas().extraNoInscritoPct()));
         } catch (IllegalArgumentException e) {
             return malo("Revisá el precio y el margen.");
         }

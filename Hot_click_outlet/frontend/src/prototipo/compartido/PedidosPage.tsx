@@ -1,4 +1,5 @@
 import PedidosListaVista from './PedidosListaVista'
+import GarantiasNegocio from './GarantiasNegocio'
 import { EncabezadoPagina } from './ui'
 import { useSellerPlan, useSellerRuta } from './SellerPlanContext'
 import { usePedidosEmprendedor } from '@/prototipo/emprendedor/hooks/usePedidosEmprendedor'
@@ -9,7 +10,7 @@ import { usePedidosEmprendedor } from '@/prototipo/emprendedor/hooks/usePedidosE
 export default function PedidosPage() {
   const plan = useSellerPlan()
   const ruta = useSellerRuta()
-  const { seller, cargando, error } = usePedidosEmprendedor()
+  const { seller, cargando, error, recargar } = usePedidosEmprendedor()
 
   return (
     <PedidosListaVista
@@ -17,6 +18,8 @@ export default function PedidosPage() {
       cargando={cargando}
       error={error}
       hrefPedido={(id) => ruta(`pedidos/${id}`)}
+      onRecargar={recargar}
+      hrefHotclick={(id) => ruta(`recoleccion?pedido=${encodeURIComponent(id)}`)}
       variante="seller"
       mostrarSucursal={plan.id === 'negocioPlus' ? 'negocioPlus' : 'siExiste'}
       encabezado={(
@@ -28,6 +31,7 @@ export default function PedidosPage() {
             <h1 className="font-display text-[28px] font-bold">Pedidos</h1>
             <p className="mt-1 text-sm text-hc-muted">{plan.pedidosSubtitulo}</p>
           </header>
+          <GarantiasNegocio hrefPedido={(id) => ruta(`pedidos/${id}`)} />
         </>
       )}
     />

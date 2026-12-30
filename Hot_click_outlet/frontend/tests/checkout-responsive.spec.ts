@@ -51,7 +51,7 @@ async function camposDe15px(page: Page, esperados = 1) {
 
 async function llenarDatosYEntrega(page: Page, movil: boolean, conSesion = false, enEntrega?: () => Promise<void>) {
   if (!conSesion) {
-    await page.getByLabel('Correo').fill('ana@example.com')
+    await page.getByLabel('Correo', { exact: true }).fill('ana@example.com')
     await page.getByLabel('Nombre completo').fill('Ana Pérez')
   }
   await page.getByLabel('Teléfono (WhatsApp)').fill('00000002')
@@ -72,7 +72,7 @@ for (const ancho of [390, 1440]) {
     await preparar(page)
     await page.setViewportSize({ width: ancho, height: movil ? 844 : 900 })
     await page.goto('/checkout', { waitUntil: 'domcontentloaded' })
-    await expect(page.getByLabel('Correo')).toBeVisible()
+    await expect(page.getByLabel('Correo', { exact: true })).toBeVisible()
     await sinDesborde(page)
     await camposDe15px(page)
 

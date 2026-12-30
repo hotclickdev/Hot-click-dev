@@ -11,6 +11,8 @@ import com.hotclick.service.stock.StockVentaOperations;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -144,9 +146,16 @@ public class StockService {
         ajusteOperations.ajustarAExistencia(this, productoId, cantidadReal, referencia, operadorCorreo);
     }
 
+    @Transactional
+    public void ajustarPorDelta(Long productoId, int delta, String referencia, String notas, String operadorCorreo) {
+        ajusteOperations.ajustarPorDelta(this, productoId, delta, referencia, notas, operadorCorreo);
+    }
+
     // ── Consulta de auditoría ────────────────────────────────────────────────────
 
-    public java.util.List<MovimientoStock> historialPorProducto(Long productoId) {
-        return movimientoStockRepository.findByProductoIdOrderByFechaMovimientoDesc(productoId);
+    /** Kardex paginado: size con tope de 100 para no devolver la lista completa. */
+    public Page<MovimientoStock> historialPorProducto(Long productoId, int page, int size) {
+        return movimientoStockRepository.findByProductoIdOrderByFechaMovimientoDesc(
+            productoId, PageRequest.of(page, Math.min(size, 100)));
     }
 }

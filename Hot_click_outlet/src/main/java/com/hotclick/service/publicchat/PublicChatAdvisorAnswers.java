@@ -3,8 +3,11 @@ package com.hotclick.service.publicchat;
 import com.hotclick.service.catalogo.ChatPrecioPersonalizado;
 import org.springframework.stereotype.Component;
 
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * Respuestas del chat de ficha usando solo campos del producto.
@@ -97,7 +100,10 @@ class PublicChatAdvisorAnswers {
     }
 
     private String talla(Map<String, Object> ficha, boolean en) {
-        String snippet = snippetCon(textoFicha(ficha), "talla", "medida", "pecho", "altura", "size");
+        String snippet = snippetCon(textoFicha(ficha),
+            "talla", "medida", "pecho", "altura", "size",
+            "\\btamano", "\\bdimension", "\\blargo", "\\bancho", "\\balto",
+            "\\d+(?:[.,]\\d+)?\\s*(?:cm|mm|m)\\b");
         if (!snippet.isBlank()) return recorte(snippet, 280);
         String nombre = nombre(ficha);
         return en
@@ -109,9 +115,10 @@ class PublicChatAdvisorAnswers {
         int dias = diasGarantia(ficha.get("garantia_dias"));
         String nombre = nombre(ficha);
         if (dias > 0) {
+            String unidad = dias == 1 ? "día" : "días";
             return en
                 ? "The sheet lists a " + dias + "-day warranty for " + nombre + "."
-                : "La ficha de " + nombre + " indica garantía de " + dias + " días.";
+                : "La ficha de " + nombre + " indica garantía de " + dias + " " + unidad + ".";
         }
         String snippet = snippetCon(textoFicha(ficha), "garantia", "warranty");
         if (!snippet.isBlank()) return recorte(snippet, 280);
@@ -166,7 +173,8 @@ class PublicChatAdvisorAnswers {
 
     private static boolean esTalla(String n) {
         return n.contains("talla") || n.contains("medida") || n.contains("tamano")
-            || n.contains("size") || n.contains("altura") || n.contains("pecho");
+            || n.contains("size") || n.contains("altura") || n.contains("pecho")
+            || n.contains("cuanto mide") || n.contains("dimension");
     }
 
     private static boolean esQueEs(String n) {
@@ -188,28 +196,27 @@ class PublicChatAdvisorAnswers {
     }
 
     private static String textoFicha(Map<String, Object> ficha) {
-        return String.join(" ",
-            texto(ficha.get("descripcion_corta")),
-            texto(ficha.get("descripcion_larga")),
-            texto(ficha.get("especificaciones")),
-            texto(ficha.get("como_usar")),
-            texto(ficha.get("instrucciones_personalizacion")),
-            texto(ficha.get("tags")));
+        LinkedHashSet<String> lineas = new LinkedHashSet<>();
+        for (String k : List.of("descripcion_corta", "descripcion_larga", "especificaciones",
+            "como_usar", "instrucciones_personalizacion", "tags")) {
+            for (String linea : texto(ficha.get(k)).split("\\R")) {
+                if (!linea.isBlank()) lineas.add(linea.trim());
+            }
+        }
+        return String.join("\n", lineas);
     }
 
     private static String snippetCon(String blob, String... keys) {
         if (blob.isBlank()) return "";
-        String[] partes = blob.split("(?<=[.!?\\n])\\s+");
+        String[] partes = blob.split("(?<=\\n)|(?<=[.!?])\\s+");
+        Pattern patron = Pattern.compile(String.join("|", keys));
         StringBuilder sb = new StringBuilder();
         for (String parte : partes) {
             String n = java.text.Normalizer.normalize(parte.toLowerCase(Locale.ROOT), java.text.Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "");
-            for (String key : keys) {
-                if (n.contains(key)) {
-                    if (!sb.isEmpty()) sb.append(' ');
-                    sb.append(parte.trim());
-                    break;
-                }
+            if (patron.matcher(n).find()) {
+                if (!sb.isEmpty()) sb.append(' ');
+                sb.append(parte.trim());
             }
         }
         return sb.toString().trim();
@@ -222,7 +229,10 @@ class PublicChatAdvisorAnswers {
 
     private static String recorte(String s, int max) {
         if (s.length() <= max) return s;
-        return s.substring(0, max).trim() + "…";
+        String corte = s.substring(0, max);
+        int espacio = corte.lastIndexOf(' ');
+        if (espacio > 0) corte = corte.substring(0, espacio);
+        return corte.trim() + "…";
     }
 
     private static String texto(Object v) {

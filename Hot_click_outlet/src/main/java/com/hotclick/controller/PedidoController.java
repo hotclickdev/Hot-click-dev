@@ -52,6 +52,7 @@ public class PedidoController {
     @Autowired private ProductoRepository productoRepository;
     @Autowired private InputSanitizer sanitizer;
     @Autowired private PedidoAccessGuard pedidoAccessGuard;
+    @Autowired private com.hotclick.security.PropietarioGuard propietarioGuard;
     @Autowired private PedidoTenantResponder pedidoTenantResponder;
     @Autowired private AuditoriaAdminRegistroService auditoriaAdminRegistroService;
     @Autowired private DespachoPaqueteService despachoPaqueteService;
@@ -238,6 +239,11 @@ public class PedidoController {
             return pedidoTenantResponder.conAcceso(id, "Estado actualizado",
                 existente -> {
                     String anterior = existente.getEstadoPedido();
+                    com.hotclick.service.pedido.PedidoEstadoMaquina.verificarCierreManualCorreos(
+                        existente.getMetodoEnvio(),
+                        com.hotclick.service.pedido.PedidoEstadoMaquina.normalizarActual(anterior),
+                        estado.trim().toUpperCase(java.util.Locale.ROOT), existente.getNumeroGuia(),
+                        pedidoAccessGuard.isAdmin());
                     Pedido resultado = pedidoService.cambiarEstado(existente.getId(), estado, nota, referencia);
                     // SEC-05: el cambio de estado queda auditado para cualquier rol, no solo ADMIN.
                     auditoriaAdminRegistroService.registrar("PEDIDO_CAMBIO_ESTADO", "PEDIDO",
@@ -245,6 +251,20 @@ public class PedidoController {
                         "Estado " + anterior + " → " + resultado.getEstadoPedido());
                     return resultado;
                 });
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
+        }
+    }
+
+    /** S-041: el ADMIN confirma que recibió el efectivo de una contra entrega de Envío Normal ya entregada. */
+    @PutMapping("/{id}/efectivo-recibido")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ResponseDTO> efectivoRecibido(@PathVariable Long id) {
+        try {
+            Pedido p = pedidoService.confirmarEfectivoContraEntrega(id);
+            auditoriaAdminRegistroService.registrar("PEDIDO_EFECTIVO_CONTRA_ENTREGA", "PEDIDO", p.getId(),
+                p.getEmpresaId(), "Efectivo contra entrega confirmado");
+            return ResponseEntity.ok(ResponseDTO.success("Efectivo confirmado y acreditado al negocio", p));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
@@ -313,8 +333,15 @@ public class PedidoController {
 
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")
-    public ResponseEntity<ResponseDTO> listarTodos() {
+    public ResponseEntity<ResponseDTO> listarTodos(@RequestParam(required = false) Integer page,
+                                                   @RequestParam(required = false) Integer size) {
         try {
+            if (page != null || size != null) {
+                // Con page/size: página + total (content, totalElements...). Sin ellos: lista de siempre con tope.
+                Long empresaId = companyScope.requireEmpresaIdOrAdmin();
+                var pagina = pedidoService.paginaConDetalles(empresaId, page != null ? page : 0, size != null ? size : 20);
+                return ResponseEntity.ok(ResponseDTO.success("Pedidos", pagina));
+            }
             return ResponseEntity.ok(ResponseDTO.success("Pedidos", listarConDetalles()));
         } catch (com.hotclick.exception.TenantAccessDeniedException e) {
             throw e;
@@ -334,6 +361,10 @@ public class PedidoController {
     @DeleteMapping("/{id}")
     public ResponseEntity<ResponseDTO> eliminarPedido(@PathVariable Long id) {
         return pedidoTenantResponder.conAcceso(id, "Pedido eliminado", existente -> {
+            // QA R-001: borrar un pedido es irreversible; solo el propietario (o el ADMIN de plataforma, también en soporte), no el equipo.
+            if (!propietarioGuard.puedeEditarNegocio(existente.getEmpresaId())) {
+                throw new com.hotclick.exception.TenantAccessDeniedException(com.hotclick.security.PropietarioGuard.MSG);
+            }
             pedidoService.eliminarPedido(existente.getId());
             return null;
         });

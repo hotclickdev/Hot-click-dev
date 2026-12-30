@@ -91,7 +91,10 @@ class ReembolsoOnvoCompletoTest {
         when(onvo.reembolsable(anyString())).thenReturn(true);
         doReturn(Map.of("id", SESION, "paymentIntentId", INTENT)).when(onvo).obtenerCheckoutSession(SESION);
         doReturn(intent("succeeded", 1_500_000)).when(onvo).obtenerPaymentIntent(INTENT);
-        when(productoRepository.findAllByIdsForUpdate(anyList())).thenReturn(List.of(producto));
+        com.hotclick.model.Empresa empresa = new com.hotclick.model.Empresa();
+        empresa.setId(3L);
+        pedido.setEmpresa(empresa);
+        when(productoRepository.findAllByIdsAndEmpresaForUpdate(anyList(), eq(3L))).thenReturn(List.of(producto));
         when(movimientos.buildMovimiento(any(), anyString(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), any(), any()))
             .thenAnswer(inv -> {
                 MovimientoStock m = new MovimientoStock();

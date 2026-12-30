@@ -1,4 +1,5 @@
 package com.hotclick.service;
+import com.hotclick.utils.CorreoEnmascarado;
 import com.hotclick.utils.Constants;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -69,7 +70,7 @@ public class CarritoAbandonadoService {
         long recientes = repo.countByEmailAndCreatedAtAfter(
             email, LocalDateTime.now(Constants.ZONA_CR).minusHours(24));
         if (recientes >= MAX_CARRITOS_CON_EMAIL_POR_DIA) {
-            log.warn("Tope de carritos abandonados/día alcanzado para email={} — no se asocia, no se enviará recordatorio", email);
+            log.warn("Tope de carritos abandonados/día alcanzado para email={} — no se asocia, no se enviará recordatorio", CorreoEnmascarado.enmascarar(email));
             return false;
         }
         return true;
@@ -135,7 +136,13 @@ public class CarritoAbandonadoService {
         return itemsConDisponibilidad(json, CarritoAbandonadoRequestDTO.MAX_LIST_ITEMS);
     }
 
-    /** Como mucho {@code maxItems} líneas: un carrito viejo, guardado antes del tope, no devuelve una lista sin acotar. */
+    /**
+     * Como mucho {@code maxItems} líneas: un carrito viejo, guardado antes del tope, no devuelve una lista sin acotar.
+     * Es la sobrecarga que llama el controlador de recuperación (sin transacción propia): con
+     * {@code open-in-view=false}, leer {@code Producto.empresa} (LAZY) fuera de una transacción daba
+     * {@code LazyInitializationException} y todo enlace de «recuperar carrito» respondía 500.
+     */
+    @Transactional(readOnly = true)
     public List<CarritoAbandonadoRequestDTO.CartItemDTO> itemsConDisponibilidad(String json, int maxItems) {
         List<CarritoAbandonadoRequestDTO.CartItemDTO> items = deserializarItems(json).stream()
             .limit(Math.max(0, maxItems))

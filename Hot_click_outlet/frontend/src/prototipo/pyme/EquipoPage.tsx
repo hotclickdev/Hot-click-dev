@@ -1,123 +1,164 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { motion, useReducedMotion } from 'framer-motion'
-import { Boton, Campo } from '../compartido/ui'
-import FormularioPorPasos from '../compartido/FormularioPorPasos'
+import { Boton } from '../compartido/ui'
 import { useSellerRuta } from '../compartido/SellerPlanContext'
-import TarjetaOpcion from '../compartido/motion/TarjetaOpcion'
-import PantallaExitoWizard from '../compartido/motion/PantallaExitoWizard'
 import EntradaPagina from '../compartido/motion/EntradaPagina'
 import EstadoVacioConversacional from '../compartido/motion/EstadoVacioConversacional'
 import { ListaStagger, ItemListaStagger } from '../compartido/motion/ListaStagger'
 import ListadoFeedback from '../compartido/ListadoFeedback'
-import { EASE_PREMIUM } from '../compartido/motion/formularioMotionTokens'
 import { equipoService } from '@/services/equipoService'
+import useAuthStore from '@/store/authStore'
+import useTenantStore from '@/store/tenantStore'
 import { useToast } from '@/components/ui/Toast'
 import {
-  ESTADO_LABEL,
-  FORMULARIO_EQUIPO_VACIO,
-  ROL_CONFIG,
-  ROLES_ASIGNABLES,
   mensajeErrorEquipo,
-  type FormularioEquipo,
+  useTextoRolEquipo,
+  type InvitacionPendiente,
   type MiembroEquipo,
 } from '@/pages/admin/equipo/equipoHelpers'
-import { PASOS_INVITAR_EQUIPO, validarPasoInvitarEquipo } from './equipoPasos'
+import ConfirmacionEquipo from './ConfirmacionEquipo'
+import EquipoCompaneros from './EquipoCompaneros'
+import EquipoInvitaciones from './EquipoInvitaciones'
+import VisibilidadInventarioEquipo from './VisibilidadInventarioEquipo'
+import EquipoInvitar from './EquipoInvitar'
+import EquipoInvitarSoporte from './EquipoInvitarSoporte'
 import {
+  cupoEquipo,
+  equipoSinEmpleados,
   esMiembroVisibleEnLista,
-  mensajeExitoInvitacion,
+  esVistaDeCompaneros,
+  miembrosQueOcupanCupo,
   nombreVisibleMiembro,
+  puedeCambiarRolMiembro,
   puedeQuitarMiembro,
+  rolesParaCambiar,
+  type CupoEquipo,
 } from './equipoConfirmacionHelpers'
 
+/** Tope de personas del plan; null mientras no se conozca (el valor por defecto del store no es del plan real). */
+function useMaxUsuariosPlan(): number | null {
+  return useTenantStore((s) => (s.loaded && !s.loadError ? s.maxUsuarios : null))
+}
+
 /**
- * Mi Equipo — PLAN PYME (Figma 305:339 / 352:9116) con API `/empresa/equipo`.
+ * Mi Equipo (Figma 305:339 / 352:9116) con API `/empresa/equipo`. La misma pantalla en los tres planes: Emprendedor
+ * (`/emprendedor/opciones/equipo`), PyME y Negocio Plus. Solo la ve el Dueño (capacidad `equipo`).
  */
 export default function EquipoPage() {
+  const { t } = useTranslation()
   const ruta = useSellerRuta()
   const toast = useToast()
+  const tituloRef = useRef<HTMLHeadingElement | null>(null)
+  const maxUsuarios = useMaxUsuariosPlan()
+  const impersonando = useAuthStore((s) => s.impersonando)
   const [miembros, setMiembros] = useState<MiembroEquipo[]>([])
+  const [invitaciones, setInvitaciones] = useState<InvitacionPendiente[]>([])
   const [cargando, setCargando] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState(false)
+  const [errorPendientes, setErrorPendientes] = useState(false)
+  const [recarga, setRecarga] = useState(0)
   const [mostrarForm, setMostrarForm] = useState(false)
-  const [pendiente, setPendiente] = useState<MiembroEquipo | null>(null)
+  const [porQuitar, setPorQuitar] = useState<MiembroEquipo | null>(null)
   const [quitando, setQuitando] = useState(false)
 
   useEffect(() => {
     let vivo = true
-    equipoService.getAll()
-      .then(({ data }) => {
-        if (!vivo) return
-        setMiembros(listaMiembros(data))
-        setError(null)
-      })
-      .catch((err: unknown) => {
-        console.error('[EquipoPage]', err)
-        if (!vivo) return
-        setMiembros([])
-        setError('No se pudo cargar el equipo.')
-      })
-      .finally(() => {
-        if (vivo) setCargando(false)
-      })
+    void cargarDatosEquipo(impersonando).then((datos) => {
+      if (!vivo) return
+      setError(datos.error)
+      if (datos.miembros) setMiembros(datos.miembros)
+      setErrorPendientes(datos.errorPendientes)
+      setInvitaciones(datos.invitaciones)
+      setCargando(false)
+    })
     return () => { vivo = false }
-  }, [])
+  }, [recarga, impersonando])
 
-  async function confirmarQuitar() {
-    if (!pendiente) return
+  const recargar = () => setRecarga((n) => n + 1)
+
+  function reintentar() {
+    setCargando(true)
+    recargar()
+  }
+
+  function cerrarConfirmacion() {
+    setPorQuitar(null)
+    tituloRef.current?.focus()
+  }
+
+  async function confirmarQuitar(miembro: MiembroEquipo) {
     setQuitando(true)
     try {
-      await equipoService.eliminar(pendiente.id)
-      setMiembros((prev) => prev.filter((m) => m.id !== pendiente.id))
-      setPendiente(null)
-      toast({ message: 'Miembro quitado del equipo', type: 'success' })
+      await equipoService.eliminar(miembro.id)
+      setMiembros((prev) => prev.filter((m) => m.id !== miembro.id))
+      cerrarConfirmacion()
+      toast({ message: t('equipoPanel.quitado'), type: 'success' })
     } catch (err: unknown) {
-      toast({ message: mensajeErrorEquipo(err, 'No se pudo quitar al miembro'), type: 'error' })
+      toast({ message: mensajeErrorEquipo(err, t('equipoPanel.quitarError')), type: 'error' })
     } finally {
       setQuitando(false)
     }
   }
 
   const visibles = miembros.filter(esMiembroVisibleEnLista)
+  const listo = !cargando && !error
+  const cupo = listo ? cupoEquipo(miembrosQueOcupanCupo(miembros), invitaciones.length, maxUsuarios) : null
+
+  if (listo && esVistaDeCompaneros(miembros)) return <EquipoCompaneros companeros={miembros} />
 
   return (
     <main className="px-5 pb-10 pt-8 md:px-12 md:py-12" data-mm="seller-equipo">
       <EntradaPagina>
         <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
           <div>
-            <Link to={ruta('opciones')} className="mb-2 inline-block text-sm font-medium text-hc-primary md:hidden">
-              ← Volver
+            <Link
+              to={ruta('opciones')}
+              className="mb-2 inline-flex min-h-11 items-center text-sm font-medium text-hc-primary-text md:hidden"
+            >
+              ← {t('equipoPanel.volver')}
             </Link>
-            <h1 className="font-display text-[22px] font-bold md:text-[28px]">Mi Equipo</h1>
-            <p className="mt-1 text-xs text-hc-muted md:text-sm">Miembros con acceso a esta tienda</p>
+            <h1 ref={tituloRef} tabIndex={-1} className="font-display text-[22px] font-bold md:text-[28px]">
+              {t('equipoPanel.titulo')}
+            </h1>
+            <p className="mt-1 text-xs text-hc-muted md:text-sm">{t('equipoPanel.subtitulo')}</p>
           </div>
-          {!pendiente ? (
-            <Boton onClick={() => setMostrarForm(true)}>+ Invitar miembro</Boton>
+          {!porQuitar && !mostrarForm && !impersonando ? (
+            <div>
+              <Boton disabled={cupo?.lleno} onClick={() => setMostrarForm(true)}>{t('equipoPanel.invitar')}</Boton>
+            </div>
           ) : null}
         </div>
 
-        {pendiente ? (
-          <div className="mt-6 md:max-w-lg">
-            <ConfirmacionQuitarMiembro
-              miembro={pendiente}
+        {porQuitar ? (
+          <div className="mt-6">
+            <ConfirmacionQuitar
+              miembro={porQuitar}
               guardando={quitando}
-              onConfirmar={() => void confirmarQuitar()}
-              onCancelar={() => setPendiente(null)}
+              onConfirmar={() => void confirmarQuitar(porQuitar)}
+              onCancelar={cerrarConfirmacion}
             />
           </div>
         ) : (
           <>
+            {cupo ? <AvisoCupo cupo={cupo} rutaPlan={ruta('plan')} /> : null}
+            {/* Soporte invita solo por su propia vía (código 2FA y aviso al dueño); fuera de soporte no pinta nada. */}
+            <EquipoInvitarSoporte />
+            {mostrarForm ? (
+              <EquipoInvitar
+                onCerrar={() => {
+                  setMostrarForm(false)
+                  tituloRef.current?.focus()
+                }}
+                onInvitado={recargar}
+              />
+            ) : null}
             <ListadoFeedback
               cargando={cargando}
-              error={error}
+              error={error ? t('equipoPanel.errorCarga') : null}
               cantidad={visibles.length}
-              skeletonLabel="Cargando equipo"
-              empty={(
-                <EstadoVacioConversacional
-                  titulo="Todavía no hay miembros"
-                  mensaje="Invitá a tu equipo para que entren a esta tienda."
-                />
-              )}
+              skeletonLabel={t('equipoPanel.cargando')}
+              empty={null}
             >
               <ListaStagger className="mt-6 flex flex-col gap-3">
                 {visibles.map((item) => (
@@ -126,27 +167,24 @@ export default function EquipoPage() {
                       miembro={item}
                       onPedirQuitar={() => {
                         setMostrarForm(false)
-                        setPendiente(item)
+                        setPorQuitar(item)
+                      }}
+                      onRolCambiado={(rol) => {
+                        setMiembros((prev) => prev.map((m) => (m.id === item.id ? { ...m, rolEnEmpresa: rol } : m)))
                       }}
                     />
                   </ItemListaStagger>
                 ))}
               </ListaStagger>
             </ListadoFeedback>
-
-            {mostrarForm ? (
-              <FormularioInvitar
-                onCerrar={() => setMostrarForm(false)}
-                onInvitado={() => {
-                  // La invitación queda pendiente: el listado solo muestra a quien ya aceptó.
-                  setMostrarForm(false)
-                }}
-              />
+            {!cargando && (error || errorPendientes) ? (
+              <FalloCarga soloPendientes={!error} onReintentar={reintentar} />
             ) : null}
-
-            <p className="mt-6 hidden text-xs text-hc-muted md:block">
-              También desde <a className="font-medium text-hc-primary" href={ruta('opciones')}>Opciones</a>.
-            </p>
+            {listo && !errorPendientes && !mostrarForm && equipoSinEmpleados(visibles, invitaciones.length) ? (
+              <EstadoVacioConversacional titulo={t('equipoPanel.vacioTitulo')} mensaje={t('equipoPanel.vacioMensaje')} />
+            ) : null}
+            {listo ? <EquipoInvitaciones invitaciones={invitaciones} onCambio={recargar} /> : null}
+            {listo ? <VisibilidadInventarioEquipo /> : null}
           </>
         )}
       </EntradaPagina>
@@ -154,9 +192,64 @@ export default function EquipoPage() {
   )
 }
 
-function listaMiembros(data: unknown): MiembroEquipo[] {
-  const wrapped = data as { data?: MiembroEquipo[] } | null
-  return wrapped?.data ?? (Array.isArray(data) ? data as MiembroEquipo[] : [])
+/**
+ * Por separado: si fallan las pendientes, los miembros se muestran igual (y se avisa).
+ * En modo soporte no se piden invitaciones pendientes.
+ */
+export async function cargarDatosEquipo(impersonando: boolean) {
+  const consultas: Promise<{ data: unknown }>[] = [equipoService.getAll()]
+  if (!impersonando) consultas.push(equipoService.invitacionesPendientes())
+  const [equipo, pendientes] = await Promise.allSettled(consultas)
+  return {
+    error: equipo.status === 'rejected',
+    miembros: equipo.status === 'fulfilled' ? listaDe<MiembroEquipo>(equipo.value.data) : null,
+    errorPendientes: !impersonando && pendientes?.status === 'rejected',
+    invitaciones: !impersonando && pendientes?.status === 'fulfilled'
+      ? listaDe<InvitacionPendiente>(pendientes.value.data)
+      : [],
+  }
+}
+
+function listaDe<T>(data: unknown): T[] {
+  if (Array.isArray(data)) return data as T[]
+  const interna = (data as { data?: unknown } | null)?.data
+  return Array.isArray(interna) ? interna as T[] : []
+}
+
+function AvisoCupo({ cupo, rutaPlan }: Readonly<{ cupo: CupoEquipo; rutaPlan: string }>) {
+  const { t } = useTranslation()
+  if (!cupo.lleno) {
+    return (
+      <p className="mt-4 text-xs text-hc-muted md:text-[13px]">
+        {t('equipoPanel.cupo', { usados: cupo.usados, max: cupo.max })}
+      </p>
+    )
+  }
+  return (
+    <div
+      role="status"
+      className="mt-4 flex flex-wrap items-center gap-x-3 rounded-xl border border-hc-border bg-hc-surface-2 px-4 py-2 md:max-w-[760px]"
+    >
+      <p className="min-w-0 flex-1 basis-60 py-1 text-[13px] text-hc-text">
+        {t('equipoPanel.cupoLleno', { max: cupo.max })}
+      </p>
+      <Link to={rutaPlan} className="inline-flex min-h-11 items-center text-sm font-semibold text-hc-primary-text">
+        {t('equipoPanel.verPlanes')}
+      </Link>
+    </div>
+  )
+}
+
+function FalloCarga({ soloPendientes, onReintentar }: Readonly<{ soloPendientes: boolean; onReintentar: () => void }>) {
+  const { t } = useTranslation()
+  return (
+    <div className="mt-4 flex flex-col items-start">
+      {soloPendientes ? <p role="alert" className="text-sm text-hc-danger">{t('equipoPanel.errorPendientes')}</p> : null}
+      <button type="button" onClick={onReintentar} className="min-h-11 text-sm font-semibold text-hc-primary-text">
+        {t('equipoPanel.reintentar')}
+      </button>
+    </div>
+  )
 }
 
 type ConfirmacionQuitarProps = Readonly<{
@@ -166,265 +259,155 @@ type ConfirmacionQuitarProps = Readonly<{
   onCancelar: () => void
 }>
 
-function ConfirmacionQuitarMiembro({ miembro, guardando, onConfirmar, onCancelar }: ConfirmacionQuitarProps) {
-  const nombre = nombreVisibleMiembro(miembro)
-  const rol = ROL_CONFIG[miembro.rolEnEmpresa ?? '']?.label ?? miembro.rolEnEmpresa ?? '—'
+function ConfirmacionQuitar({ miembro, guardando, onConfirmar, onCancelar }: ConfirmacionQuitarProps) {
+  const { t } = useTranslation()
+  const textoRol = useTextoRolEquipo()
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-hc-border bg-hc-surface p-4">
-      <p className="text-sm font-semibold text-hc-text">{nombre}</p>
-      <p className="text-[13px] text-hc-muted">{rol}</p>
-      <p className="text-sm text-hc-muted">
-        ¿Quitás a esta persona del equipo? Ya no podrá entrar a esta tienda.
-      </p>
-      <CtaConfirmacion
-        variante="peligro"
-        disabled={guardando}
-        onClick={onConfirmar}
-      >
-        {guardando ? 'Quitando…' : 'Sí, quitar del equipo'}
-      </CtaConfirmacion>
-      <CtaConfirmacion
-        variante="contorno"
-        disabled={guardando}
-        onClick={onCancelar}
-      >
-        Cancelar
-      </CtaConfirmacion>
-    </div>
+    <ConfirmacionEquipo
+      nombre={nombreVisibleMiembro(miembro)}
+      detalle={textoRol(miembro.rolEnEmpresa).label}
+      pregunta={t('equipoPanel.quitarPregunta')}
+      confirmar={t(guardando ? 'equipoPanel.quitando' : 'equipoPanel.quitarConfirmar')}
+      cancelar={t('equipoPanel.cancelar')}
+      guardando={guardando}
+      onConfirmar={onConfirmar}
+      onCancelar={onCancelar}
+    />
   )
 }
 
-type CtaConfirmacionProps = Readonly<{
-  children: string
-  variante: 'peligro' | 'contorno'
-  disabled?: boolean
-  onClick: () => void
-}>
-
-function CtaConfirmacion({ children, variante, disabled = false, onClick }: CtaConfirmacionProps) {
-  const reduced = useReducedMotion() ?? false
-  const estilos =
-    variante === 'peligro'
-      ? 'bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-white disabled:bg-hc-primary-boton-inactivo'
-      : 'border border-hc-border bg-hc-surface text-hc-text disabled:opacity-40'
-  return (
-    <motion.button
-      type="button"
-      disabled={disabled}
-      onClick={onClick}
-      className={`flex min-h-11 w-full items-center justify-center rounded-[14px] px-4 py-3 text-sm font-bold disabled:pointer-events-none ${estilos}`}
-      whileHover={reduced || disabled ? undefined : { y: -2 }}
-      whileTap={reduced || disabled ? undefined : { scale: 0.98 }}
-      transition={{ duration: 0.2, ease: EASE_PREMIUM }}
-    >
-      {children}
-    </motion.button>
-  )
-}
-
-function FilaMiembro({
-  miembro,
-  onPedirQuitar,
-}: {
+type FilaMiembroProps = Readonly<{
   miembro: MiembroEquipo
   onPedirQuitar: () => void
-}) {
+  onRolCambiado: (rol: string) => void
+}>
+
+function FilaMiembro({ miembro, onPedirQuitar, onRolCambiado }: FilaMiembroProps) {
+  const { t } = useTranslation()
+  const textoRol = useTextoRolEquipo()
+  const [editandoRol, setEditandoRol] = useState(false)
   const nombre = nombreVisibleMiembro(miembro)
-  const letra = nombre.slice(0, 1).toUpperCase()
-  const rol = ROL_CONFIG[miembro.rolEnEmpresa ?? '']?.label ?? miembro.rolEnEmpresa ?? '—'
-  const estado = ESTADO_LABEL[miembro.estado ?? 1] ?? 'Activo'
   const activo = miembro.estado === 1
-  const quitable = puedeQuitarMiembro(miembro)
+
   return (
-    <article className="flex items-center gap-3 rounded-[10px] border border-hc-border bg-hc-surface p-3.5 md:px-4 md:py-3">
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--hc-surface-2)] text-sm font-bold text-hc-muted md:size-12 md:text-base">
-        {letra}
+    <article className="flex flex-wrap items-center gap-3 rounded-[10px] border border-hc-border bg-hc-surface p-3.5 md:px-4 md:py-3">
+      <span
+        aria-hidden
+        className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--hc-surface-2)] text-sm font-bold text-hc-muted md:size-12 md:text-base"
+      >
+        {nombre.slice(0, 1).toUpperCase()}
       </span>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-40">
         <p className="truncate text-sm font-semibold md:text-[15px]">{nombre}</p>
-        <p className="text-xs text-hc-muted md:text-[13px]">{rol}</p>
+        {miembro.correo && miembro.correo !== nombre ? (
+          <p className="truncate text-xs text-hc-muted md:text-[13px]">{miembro.correo}</p>
+        ) : null}
+        <p className="text-xs text-hc-muted md:text-[13px]">{textoRol(miembro.rolEnEmpresa).label}</p>
       </div>
       <span
-        className="shrink-0 rounded-md px-2.5 py-1 text-[10px] font-semibold md:text-xs"
+        className="shrink-0 rounded-md px-2.5 py-1 text-xs font-semibold"
         style={{
           background: activo ? 'var(--hc-success-bg)' : 'var(--hc-surface-2)',
-          color: activo ? 'var(--hc-success)' : 'var(--hc-muted)',
+          color: activo ? 'var(--hc-success-text)' : 'var(--hc-muted)',
         }}
       >
-        {estado}
+        {t(activo ? 'equipoPanel.estadoActivo' : 'equipoPanel.estadoPendiente')}
       </span>
-      {quitable ? (
+      {puedeCambiarRolMiembro(miembro) && !editandoRol ? (
+        <button
+          type="button"
+          onClick={() => setEditandoRol(true)}
+          aria-label={t('equipoPanel.cambiarRolDe', { nombre })}
+          className="min-h-11 shrink-0 px-2 text-xs font-semibold text-hc-primary-text"
+        >
+          {t('equipoPanel.cambiarRol')}
+        </button>
+      ) : null}
+      {puedeQuitarMiembro(miembro) ? (
         <button
           type="button"
           onClick={onPedirQuitar}
+          aria-label={t('equipoPanel.quitarA', { nombre })}
           className="min-h-11 shrink-0 px-2 text-xs font-semibold text-hc-danger"
         >
-          Quitar
+          {t('equipoPanel.quitar')}
         </button>
+      ) : null}
+      {editandoRol ? (
+        <EditorRol
+          miembro={miembro}
+          nombre={nombre}
+          onCerrar={() => setEditandoRol(false)}
+          onRolCambiado={onRolCambiado}
+        />
       ) : null}
     </article>
   )
 }
 
-function FormularioInvitar({
-  onCerrar,
-  onInvitado,
-}: {
+type EditorRolProps = Readonly<{
+  miembro: MiembroEquipo
+  nombre: string
   onCerrar: () => void
-  onInvitado: (m: MiembroEquipo) => void
-}) {
+  onRolCambiado: (rol: string) => void
+}>
+
+export function EditorRol({ miembro, nombre, onCerrar, onRolCambiado }: EditorRolProps) {
+  const { t } = useTranslation()
   const toast = useToast()
-  const [paso, setPaso] = useState(0)
-  const [form, setForm] = useState<FormularioEquipo>(FORMULARIO_EQUIPO_VACIO)
+  const textoRol = useTextoRolEquipo()
+  const [rol, setRol] = useState(miembro.rolEnEmpresa ?? 'EDITOR')
   const [guardando, setGuardando] = useState(false)
-  const [miembroCreado, setMiembroCreado] = useState<MiembroEquipo | null>(null)
-  const idPaso = PASOS_INVITAR_EQUIPO[paso]?.id
 
-  function setCampo<K extends keyof FormularioEquipo>(clave: K, valor: FormularioEquipo[K]) {
-    setForm((prev) => ({ ...prev, [clave]: valor }))
-  }
-
-  function resetearFormulario() {
-    setPaso(0)
-    setForm(FORMULARIO_EQUIPO_VACIO)
-    setGuardando(false)
-    setMiembroCreado(null)
-  }
-
-  function cerrarTrasExito() {
-    if (!miembroCreado) return
-    const creado = miembroCreado
-    resetearFormulario()
-    onInvitado(creado)
-  }
-
-  async function enviar() {
+  async function guardar() {
+    if (rol === miembro.rolEnEmpresa) {
+      onCerrar()
+      return
+    }
     setGuardando(true)
     try {
-      const { data } = await equipoService.invitar({
-        nombre: form.nombre.trim(),
-        correo: form.correo.trim(),
-        ...(form.telefono.trim() && { telefono: form.telefono.trim() }),
-        rolEnEmpresa: form.rolEnEmpresa,
-      })
-      const envoltorio = data as { data?: MiembroEquipo } | null
-      const creado = envoltorio?.data ?? {
-        id: Date.now(),
-        nombre: form.nombre.trim(),
-        correo: form.correo.trim(),
-        rolEnEmpresa: form.rolEnEmpresa,
-        estado: 1,
-      }
-      setMiembroCreado(creado)
+      await equipoService.cambiarRol(miembro.id, rol)
+      onRolCambiado(rol)
+      onCerrar()
+      toast({ message: t('equipoPanel.rolActualizado'), type: 'success' })
     } catch (err: unknown) {
-      toast({ message: mensajeErrorEquipo(err, 'Error al enviar la invitación'), type: 'error' })
-    } finally {
+      toast({ message: mensajeErrorEquipo(err, t('equipoPanel.rolError')), type: 'error' })
       setGuardando(false)
     }
   }
 
-  if (miembroCreado) {
-    return (
-      <div className="mt-6 rounded-xl border border-hc-border bg-hc-surface p-4 md:max-w-lg">
-        <PantallaExitoWizard
-          titulo="Invitación enviada"
-          mensaje={mensajeExitoInvitacion(miembroCreado.nombre)}
-          accion={
-            <Boton onClick={cerrarTrasExito}>
-              Volver a la lista
-            </Boton>
-          }
-        />
-      </div>
-    )
-  }
-
   return (
-    <div className="mt-6 rounded-xl border border-hc-border bg-hc-surface p-4 md:max-w-lg">
-      <p className="mb-4 text-sm font-semibold">Invitar miembro</p>
-      <FormularioPorPasos
-        pasos={PASOS_INVITAR_EQUIPO}
-        pasoActual={paso}
-        onPasoChange={setPaso}
-        validarPaso={(i) => validarPasoInvitarEquipo(i, form)}
-        onFinalizar={enviar}
-        etiquetaFinal="Enviar invitación"
-        enviando={guardando}
-      >
-        {idPaso === 'persona' ? (
-          <Campo
-            etiqueta="Nombre completo"
-            value={form.nombre}
-            onChange={(v) => setCampo('nombre', v)}
-            placeholder="Ej. María González"
-          />
-        ) : null}
-        {idPaso === 'contacto' ? (
-          <>
-            <Campo
-              etiqueta="Correo"
-              type="email"
-              value={form.correo}
-              onChange={(v) => setCampo('correo', v)}
-              placeholder="correo@ejemplo.com"
-            />
-            <Campo
-              etiqueta="Teléfono (opcional)"
-              type="tel"
-              value={form.telefono}
-              onChange={(v) => setCampo('telefono', v)}
-              placeholder="0000-0001"
-            />
-          </>
-        ) : null}
-        {idPaso === 'rol' ? (
-          <div className="flex flex-col gap-2" role="radiogroup" aria-label="Rol en la tienda">
-            {ROLES_ASIGNABLES.map((rol) => {
-              const config = ROL_CONFIG[rol]
-              const seleccionado = form.rolEnEmpresa === rol
-              return (
-                <TarjetaOpcion
-                  key={rol}
-                  titulo={config?.label ?? rol}
-                  ayuda={config?.desc ?? ''}
-                  seleccionado={seleccionado}
-                  atenuar={!seleccionado}
-                  checkLayoutId="equipo-rol-check"
-                  onSelect={() => setCampo('rolEnEmpresa', rol)}
-                />
-              )
-            })}
-          </div>
-        ) : null}
-        {idPaso === 'confirmar' ? (
-          <ResumenInvitacion form={form} />
-        ) : null}
-      </FormularioPorPasos>
+    <div className="flex w-full flex-wrap items-center gap-2 border-t border-hc-border pt-3">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <select
+          value={rol}
+          onChange={(e) => setRol(e.target.value)}
+          disabled={guardando}
+          aria-label={t('equipoPanel.rolDe', { nombre })}
+          className="min-h-11 w-full min-w-0 rounded-[10px] border border-hc-border bg-hc-surface px-3 text-sm text-hc-text"
+        >
+          {rolesParaCambiar(miembro.rolEnEmpresa).map((r) => (
+            <option key={r} value={r}>{textoRol(r).label}</option>
+          ))}
+        </select>
+        <p className="text-xs text-hc-muted">{textoRol(rol).desc}</p>
+      </div>
       <button
         type="button"
-        className="mt-3 min-h-11 w-full text-sm font-semibold text-hc-muted transition-opacity hover:opacity-80"
+        onClick={() => void guardar()}
+        disabled={guardando}
+        className="min-h-11 rounded-[10px] bg-hc-primary-boton px-4 text-sm font-semibold text-white disabled:bg-hc-primary-boton-inactivo"
+      >
+        {t('equipoPanel.guardar')}
+      </button>
+      <button
+        type="button"
         onClick={onCerrar}
         disabled={guardando}
+        className="min-h-11 px-3 text-sm font-semibold text-hc-muted"
       >
-        Cancelar
+        {t('equipoPanel.cancelar')}
       </button>
-    </div>
-  )
-}
-
-function ResumenInvitacion({ form }: { form: FormularioEquipo }) {
-  const rol = ROL_CONFIG[form.rolEnEmpresa]?.label ?? form.rolEnEmpresa
-  return (
-    <div className="rounded-xl border border-hc-border bg-hc-surface-2 p-4 text-sm">
-      <p className="font-semibold text-hc-text">{form.nombre.trim()}</p>
-      <p className="mt-1 text-hc-muted">{form.correo.trim()}</p>
-      {form.telefono.trim() ? <p className="mt-1 text-hc-muted">{form.telefono.trim()}</p> : null}
-      <p className="mt-3 text-xs font-medium text-hc-muted">
-        Rol: <span className="text-hc-text">{rol}</span>
-      </p>
-      <p className="mt-2 text-xs text-hc-muted">
-        Recibirá un correo para crear su propia contraseña con un código de un solo uso.
-      </p>
     </div>
   )
 }

@@ -70,7 +70,7 @@ Regla vigente: **nada se ha enviado a GitHub, nada se mergeó a `master`, nada s
 | `feat/figma/srv` | `.claude/worktrees/srv` | `feat/figma/base` (`f57da0ae`, por fast-forward) | SRV | `3282fe58` y `87e2e276` | Hecha e integrada en `base` (`68c0952f`). Working tree limpio |
 | `feat/figma/store` | `.claude/worktrees/store` | `feat/figma/base` (`e3227842`, por fast-forward) | STORE | `e179fd2f` y `52a5d239` | Hecha e integrada en `base` (`e48d441b`). Working tree limpio |
 | `feat/figma/qr` | `.claude/worktrees/qr` | `feat/figma/base` (`4d773aaf`, por fast-forward) | QR | `795c6abe`, `5a526539` y `89315db0` | Hecha e integrada en `base` (`795d7d01`). Working tree limpio |
-| `feat/rediseno-comprador-fase2` | `C:\Users\pmdan\hotclick-fase2-test` | `feat/rediseno-comprador` | (PR #93) | 21 commits | **Sin modificar.** Su contenido ya está en `base` |
+| `feat/rediseno-comprador-fase2` | `<RUTA_LOCAL>\hotclick-fase2-test` | `feat/rediseno-comprador` | (PR #93) | 21 commits | **Sin modificar.** Su contenido ya está en `base` |
 
 Topología:
 
@@ -86,7 +86,7 @@ Las 8 ramas de la ola 1 ya existen (ver tabla). Al lanzar un agente, su rama deb
 
 ### Worktrees viejos: no reutilizar
 
-Hay 11 worktrees de los agentes K a P y de épicas anteriores (`.claude/worktrees/agent-*`, `agent-n-multivendedor`), más dos carpetas `agent-a6697868…` y `agent-a8c5d035…` que **no están registradas en git** y `C:\Users\pmdan\hotclick-fase2-test`. Revisión del 2026-09-30 (solo lectura):
+Hay 11 worktrees de los agentes K a P y de épicas anteriores (`.claude/worktrees/agent-*`, `agent-n-multivendedor`), más dos carpetas `agent-a6697868…` y `agent-a8c5d035…` que **no están registradas en git** y `<RUTA_LOCAL>\hotclick-fase2-test`. Revisión del 2026-09-30 (solo lectura):
 
 - Ninguno tiene cambios sin commitear.
 - Los 5 con commits que `master` no tiene (`a03737658`, `a389c1c53`, `a8dd1d9b6`, `add02d64e`, `aefe43907`) y `hotclick-fase2-test` tienen **0 commits que `feat/figma/base` no tenga**: su contenido ya está integrado.

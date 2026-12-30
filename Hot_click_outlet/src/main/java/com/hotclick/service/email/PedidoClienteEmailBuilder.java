@@ -18,6 +18,7 @@ class PedidoClienteEmailBuilder {
     @Autowired private NotificacionGuiaEmailBuilder   guia;
     @Autowired private SeguimientoEstadoEmailBuilder  seguimiento;
     @Autowired private PagoFallidoEmailBuilder        pagoFallido;
+    @Autowired private PedidoCanceladoEmailBuilder    cancelado;
     @Autowired private RecuperacionCarritoEmailBuilder carrito;
 
     String buildConfirmacionPedido(Pedido pedido, Usuario cliente) {
@@ -40,6 +41,10 @@ class PedidoClienteEmailBuilder {
         return pagoFallido.buildPagoFallido(pedido, cliente, motivo);
     }
 
+    String buildCanceladoPorComprador(Pedido pedido, Usuario cliente) {
+        return cancelado.buildCanceladoPorComprador(pedido, cliente);
+    }
+
     String buildRecuperacionCarrito(
             String tokenRecuperacion,
             List<CarritoAbandonadoRequestDTO.CartItemDTO> items,
@@ -54,6 +59,8 @@ class PedidoClienteEmailBuilder {
     String asuntoSeguimiento(Pedido pedido) { return seguimiento.asunto(pedido); }
 
     String asuntoPagoFallido(Pedido pedido) { return pagoFallido.asunto(pedido); }
+
+    String asuntoCanceladoPorComprador(Pedido pedido) { return cancelado.asunto(pedido); }
 
     String asuntoRecuperacionCarrito() { return RecuperacionCarritoEmailBuilder.ASUNTO; }
 }

@@ -48,7 +48,7 @@ public class ConfiguracionFiscalService {
 
     public static final SwitchesOnvo SWITCHES_APAGADOS = new SwitchesOnvo(false, false);
 
-    public static final Reglas DEFAULTS = new Reglas("SIMPLIFICADO", new BigDecimal("14.00"), 7, 20_000, 0);
+    public static final Reglas DEFAULTS = new Reglas("SIMPLIFICADO", new BigDecimal("13.00"), 7, 20_000, 0);
 
     private static final Logger log = LoggerFactory.getLogger(ConfiguracionFiscalService.class);
 
@@ -126,6 +126,35 @@ public class ConfiguracionFiscalService {
             log.warn("interruptores de ONVO no disponibles ({}); quedan apagados", e.getClass().getSimpleName());
             return SWITCHES_APAGADOS;
         }
+    }
+
+    /**
+     * Interruptor general de la regla «recargo por factura incumplida» (V299). Apagado por defecto y fail-closed:
+     * si no se puede leer queda apagado y el cálculo actual de comisiones no cambia.
+     */
+    public boolean facturaRecargoActivo() {
+        try {
+            List<Boolean> v = jdbc.query("SELECT factura_recargo_enabled FROM hot_click_config_fiscal_tb WHERE id = 1",
+                (rs, i) -> rs.getBoolean(1));
+            return !v.isEmpty() && Boolean.TRUE.equals(v.get(0));
+        } catch (DataAccessException e) {
+            log.warn("interruptor de recargo por factura no disponible ({}); queda apagado", e.getClass().getSimpleName());
+            return false;
+        }
+    }
+
+    @Transactional
+    public boolean actualizarFacturaRecargo(boolean activo) {
+        int filas = jdbc.update("UPDATE hot_click_config_fiscal_tb SET factura_recargo_enabled = ? WHERE id = 1", activo);
+        if (filas == 0) {
+            jdbc.update("INSERT INTO hot_click_config_fiscal_tb (id, factura_recargo_enabled) VALUES (1, ?)", activo);
+        }
+        return activo;
+    }
+
+    /** Recargo cobrado por adelantado a los no inscritos: 0 cuando la regla nueva está encendida. */
+    public BigDecimal recargoAdelantadoPct() {
+        return facturaRecargoActivo() ? BigDecimal.ZERO.setScale(2) : reglas().extraNoInscritoPct();
     }
 
     public boolean cobroANombreNegocioActivo() { return switchesOnvo().cobroANombreNegocio(); }

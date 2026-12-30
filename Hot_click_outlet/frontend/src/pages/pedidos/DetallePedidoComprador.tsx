@@ -2,6 +2,8 @@ import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { formatPrice } from '@/utils/format'
+import { compraRapidaActiva } from '@/config/featureFlags'
+import { useVolverAComprar } from './useVolverAComprar'
 import { urlWhatsApp } from '../carrito/cartHelpers'
 import { fechaCorta, fechaConAnio } from '../perfil/cuenta/cuentaHelpers'
 import { IcoCaja, IcoEscudo, IcoEstrella, IcoExterno, IcoInfo, IcoPin, IcoWhatsapp } from '../perfil/cuenta/iconosCuenta'
@@ -11,8 +13,11 @@ import { estadoDePedido, itemsDePedido, notificacionesDePedido, ESTADO_LABELS } 
 import type { PedidoCliente } from './pedidoHelpers'
 import { estadoPaquete } from './paquetePedido'
 import { nombreMetodoPago } from './textosPedido'
+import { nombreProvincia } from '../checkout/ubicacionesCR'
+import { rutaOpinar } from '../perfil/cuenta/cuentaHelpers'
 import {
-  cantidadProductos, diasDeGarantia, envioDelPedido, nombreTienda, paquetesEntregados, subtotalProductos, urlRastreo,
+  cantidadProductos, diasDeGarantia, envioDelPedido, mostrarPieAcciones, nombreTienda, paquetesEntregados, subtotalProductos,
+  textoSinGuia, urlRastreo,
   type PedidoComprador,
 } from './pedidoVistaHelpers'
 
@@ -30,7 +35,7 @@ function PaqueteDetalle({ paquete, numero, total, pedidoNumero }: { paquete: Ped
   const [verNovedades, setVerNovedades] = useState(false)
   const estado = estadoDePedido(paquete)
   const tienda = nombreTienda(paquete) ?? ''
-  const origen = paquete.bodega?.provincia ?? null
+  const origen = nombreProvincia(paquete.bodega?.provincia) || null
   const envio = paquete.costoEnvio ?? 0
   const guia = paquete.numeroGuia
   const rastreo = urlRastreo(paquete)
@@ -74,7 +79,16 @@ function PaqueteDetalle({ paquete, numero, total, pedidoNumero }: { paquete: Ped
         <div key={i} className="flex items-center gap-[10px]">
           <span className="shrink-0 overflow-hidden rounded-[8px]"><Miniatura src={item.producto?.imagenPrincipalUrl} tam={44} /></span>
           <p className="min-w-0 flex-1 truncate text-[13px] text-hc-n-900">
-            {(item.cantidad ?? 1) > 1 ? `${item.cantidad} × ` : ''}{item.nombreProducto ?? item.producto?.nombreProducto}
+            {(item.cantidad ?? 1) > 1 ? `${item.cantidad} × ` : ''}
+            {compraRapidaActiva() && (item.producto?.id ?? item.productoId) != null ? (
+              <Link
+                to={`/productos/${item.producto?.id ?? item.productoId}`}
+                aria-label={t('pedidoDetalle.verProducto', { nombre: item.nombreProducto ?? item.producto?.nombreProducto })}
+                className="underline decoration-hc-n-300 underline-offset-2 hover:decoration-hc-n-900"
+              >
+                {item.nombreProducto ?? item.producto?.nombreProducto}
+              </Link>
+            ) : (item.nombreProducto ?? item.producto?.nombreProducto)}
           </p>
           <p className="shrink-0 font-display text-[13px] font-semibold text-hc-n-900">{formatPrice(item.subtotalItem ?? item.precioUnitarioMomento)}</p>
         </div>
@@ -98,7 +112,7 @@ function PaqueteDetalle({ paquete, numero, total, pedidoNumero }: { paquete: Ped
           </>
         ) : (
           <p className="text-[12px] leading-4 text-hc-n-600">
-            {entregado && lineaGuia ? lineaGuia : t('pedidoDetalle.guiaPendiente', { tienda: tienda || t('pedidoDetalle.latienda') })}
+            {textoSinGuia(estadoPaquete(paquete), entregado ? lineaGuia : null, t, tienda)}
           </p>
         )}
       </div>
@@ -131,12 +145,29 @@ function PaqueteDetalle({ paquete, numero, total, pedidoNumero }: { paquete: Ped
         <Accion
           icono={<IcoEstrella size={15} />}
           texto={t('pedidoDetalle.opinar')}
-          to="/perfil?vista=opiniones"
+          to={rutaOpinar({ pedidoId: paquete.id })}
           activo={entregado}
           titulo={t('pedidoDetalle.opinarAntes')}
         />
       </div>
     </article>
+  )
+}
+
+/** «Volver a comprar»: componente aparte para que sus hooks (toast, navegación) solo corran con la bandera encendida. */
+function BotonVolverAComprar({ pedido }: { pedido: PedidoComprador }) {
+  const { t } = useTranslation()
+  const { volverAComprar, cargando } = useVolverAComprar(pedido)
+  return (
+    <button
+      type="button"
+      onClick={() => void volverAComprar()}
+      disabled={cargando}
+      aria-busy={cargando}
+      className="flex min-h-11 items-center justify-center rounded-[12px] bg-hc-primary-boton px-4 py-[13px] text-[15px] font-semibold text-hc-n-0 hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press disabled:opacity-60"
+    >
+      {cargando ? t('pedidoDetalle.recompraRevisando') : t('pedidoDetalle.volverAComprar')}
+    </button>
   )
 }
 
@@ -182,10 +213,11 @@ export default function DetallePedidoComprador({ pedido }: { pedido: PedidoCompr
           </p>
         )}
       </section>
+      {compraRapidaActiva() && <BotonVolverAComprar pedido={pedido} />}
       {pedido.paquetes.map((p, i) => (
         <PaqueteDetalle key={p.id} paquete={p} numero={i + 1} total={pedido.paquetes.length} pedidoNumero={pedido.numero} />
       ))}
-      <p className="text-[12px] leading-4 text-hc-n-600">{t('pedidoDetalle.pie')}</p>
+      {mostrarPieAcciones(pedido.paquetes) && <p className="text-[12px] leading-4 text-hc-n-600">{t('pedidoDetalle.pie')}</p>}
     </div>
   )
 }

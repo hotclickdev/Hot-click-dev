@@ -16,6 +16,11 @@ export const authService = {
     api.post('/auth/logout', refreshToken ? { refreshToken } : {},
       accessToken ? { headers: { Authorization: `Bearer ${accessToken}` } } : undefined),
 
+  /** Cierra la sesión en todos los dispositivos (incluido este). El servidor responde 204. */
+  cerrarTodasSesiones: (accessToken?: string | null) =>
+    api.post('/auth/cerrar-todas-sesiones', {},
+      accessToken ? { headers: { Authorization: `Bearer ${accessToken}` } } : undefined),
+
   verify2FA: (tempToken: string, code: string | undefined, recoveryCode: string | undefined, method = 'TOTP') => {
     const body: Record<string, string> = { tempToken, method }
     if (recoveryCode) body.recoveryCode = recoveryCode
@@ -57,8 +62,9 @@ export const authService = {
   setup2FA: (contrasena: string, code?: string) =>
     api.post('/auth/2fa/setup', code ? { contrasena, code } : { contrasena }),
 
-  activate2FA: (code: string, contrasena: string) =>
-    api.post('/auth/2fa/activate', { code, contrasena }),
+  /** `codigoCorreo` solo cuando el setup respondió `requiereCodigoCorreo` (primera app de un ADMIN con el 2FA obligatorio). */
+  activate2FA: (code: string, contrasena: string, codigoCorreo?: string) =>
+    api.post('/auth/2fa/activate', codigoCorreo ? { code, contrasena, codigoCorreo } : { code, contrasena }),
 
   disable2FA: (contrasena: string, code: string) =>
     api.post('/auth/2fa/disable', { contrasena, code }),
@@ -68,6 +74,23 @@ export const authService = {
 
   regenerateRecoveryCodes: (code: string) =>
     api.post('/auth/2fa/recovery-codes/regenerate', { code }),
+
+  // Entrar como administrador desde la sesión de comprador (cuenta ADMIN/staff con Google): segundo factor de app.
+  elevarIniciar: () =>
+    api.post('/auth/elevar/iniciar', {}),
+
+  elevarVerificar: (code: string | undefined, recoveryCode?: string) =>
+    api.post('/auth/elevar/verificar', recoveryCode ? { recoveryCode } : { code: code ?? '' }),
+
+  elevarCodigoCorreo: () =>
+    api.post('/auth/elevar/codigo-correo', {}),
+
+  elevarTotpSetup: (codigoCorreo: string) =>
+    api.post('/auth/elevar/totp/setup', { codigoCorreo }),
+
+  /** `codigoCorreo`: con el 2FA obligatorio de ADMIN encendido, el activar también canjea el código del correo. */
+  elevarTotpActivar: (code: string, codigoCorreo?: string) =>
+    api.post('/auth/elevar/totp/activar', codigoCorreo ? { code, codigoCorreo } : { code }),
 
   registroEmpresa: (data: JsonBody) =>
     api.post('/auth/registro-empresa', data),

@@ -1,27 +1,9 @@
 import type { NegocioPublico, PlanPublico } from '@/services/negocioService'
 
-/** Entradas "por tipo de negocio" del header y del directorio: alias de URL → plan público. */
-export const PLANES_DIRECTORIO = [
-  { alias: 'emprendimientos', plan: 'EMPRENDEDOR', nav: 'negocios.navEmprendimientos', titulo: 'negocios.tituloEmprendimientos' },
-  { alias: 'pymes', plan: 'PYME', nav: 'negocios.navPymes', titulo: 'negocios.tituloPymes' },
-  { alias: 'negocio-plus', plan: 'NEGOCIO_PLUS', nav: 'negocios.navNegocioPlus', titulo: 'negocios.tituloNegocioPlus' },
-] as const satisfies ReadonlyArray<{ alias: string; plan: PlanPublico; nav: string; titulo: string }>
-
-export type AliasPlan = (typeof PLANES_DIRECTORIO)[number]['alias']
-
 export const ETIQUETA_PLAN: Record<PlanPublico, string> = {
   EMPRENDEDOR: 'negocios.planEmprendedor',
   PYME: 'negocios.planPyme',
   NEGOCIO_PLUS: 'negocios.planNegocioPlus',
-}
-
-export function rutaDirectorioPlan(alias: AliasPlan): string {
-  return `/negocios?plan=${alias}`
-}
-
-/** `?plan=` del directorio: solo alias conocidos; cualquier otro valor es "todos". */
-export function planDesdeParam(valor: string | null | undefined) {
-  return PLANES_DIRECTORIO.find((p) => p.alias === valor) ?? null
 }
 
 export function rutaTienda(negocio: Pick<NegocioPublico, 'slug'>): string {

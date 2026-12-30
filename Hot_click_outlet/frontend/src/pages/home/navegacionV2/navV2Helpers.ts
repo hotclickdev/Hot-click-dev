@@ -32,9 +32,10 @@ export type Bloque =
   | { tipo: 'lista'; productos: Producto[] }
   | { tipo: 'categoria'; categoria: CategoriaDestacada }
 
-const PRODUCTOS_ANTES = 6
 const PRODUCTOS_LISTA = 3
 const PRODUCTOS_EN_BANNER = 3
+/** Desde 2 productos ya se arma la composición de la página. */
+const MIN_COMPOSICION = 2
 
 /** Banner de la tienda de un producto: su nombre, enlace y hasta 3 de sus productos. `null` si el producto no trae tienda con enlace. */
 export function bannerDeTienda(producto: Producto | undefined, todos: Producto[]): TiendaBanner | null {
@@ -55,33 +56,94 @@ export type OpcionesComposicion = {
 }
 
 /**
- * Arma los bloques de una página de productos. Cada modo mezcla los productos con una pieza distinta:
- * A: «Elegido de la semana» + banner de tienda · B: fila de contenido + lista · C: categoría + producto grande.
- * Con pocos productos (no alcanza para intercalar) la página es solo la grilla.
+ * Producto para el distintivo «Elegido de la semana» / «Recomendado»: el primero de la página que HotClick marcó como
+ * destacado (`destacado` solo lo cambia el ADMIN; el servidor lo borra si lo manda un vendedor). Sin ninguno, no hay
+ * distintivo: nunca se le pone a un producto por su posición en la lista. `resto` son los demás, en el mismo orden.
  */
-export function componerPagina(items: Producto[], modo: ModoComposicion, opc: OpcionesComposicion = {}): Bloque[] {
-  const prod = (p: Producto): Bloque => ({ tipo: 'producto', producto: p })
-  if (items.length <= PRODUCTOS_ANTES + 1) return items.map(prod)
-  const n = PRODUCTOS_ANTES
-  const bloques: Bloque[] = []
+export function separarDestacado(items: Producto[]): { grande: Producto | null; resto: Producto[] } {
+  const i = items.findIndex((p) => p.destacado === true)
+  if (i < 0) return { grande: null, resto: items }
+  return { grande: items[i], resto: [...items.slice(0, i), ...items.slice(i + 1)] }
+}
+
+/** Pieza de la composición (todo lo que no es una tarjeta de producto del muro). */
+export type Pieza = Exclude<Bloque, { tipo: 'producto' }>
+
+/** Una página de Productos: la fila de composición (hasta dos piezas, una al lado de la otra en PC) y el muro. */
+export type PaginaCompuesta = { piezas: Pieza[]; productos: Producto[] }
+
+/**
+ * Arma una página de productos como el prototipo «Mixto 4»: arriba, una fila con dos piezas que cambian con el modo,
+ * y debajo el muro de productos.
+ * A: «Elegido de la semana» + banner de tienda · B: «Detrás del negocio» + lista «Seleccionados para vos» ·
+ * C: «Descubrí otra categoría» + «Recomendado».
+ * El producto grande de A y C sale de `separarDestacado` (lo marca HotClick); sin destacado, no se muestra.
+ * Con un solo producto no hay composición; con pocos, la pieza que no tiene datos simplemente no sale (D-04).
+ */
+export function componerPagina(items: Producto[], modo: ModoComposicion, opc: OpcionesComposicion = {}): PaginaCompuesta {
+  if (items.length < MIN_COMPOSICION) return { piezas: [], productos: items }
+  const piezas: Pieza[] = []
+  const { grande, resto } = separarDestacado(items)
   if (modo === 'A') {
-    bloques.push({ tipo: 'grande', producto: items[0], etiqueta: 'elegido' })
-    items.slice(1, n + 1).forEach((p) => bloques.push(prod(p)))
-    const tienda = bannerDeTienda(items[n + 1], opc.todos ?? items)
-    if (tienda) bloques.push({ tipo: 'tienda', tienda })
-    items.slice(n + 1).forEach((p) => bloques.push(prod(p)))
-  } else if (modo === 'B') {
-    if (opc.contenido) bloques.push({ tipo: 'contenido', contenido: opc.contenido })
-    items.slice(0, n - 1).forEach((p) => bloques.push(prod(p)))
-    bloques.push({ tipo: 'lista', productos: items.slice(n - 1, n - 1 + PRODUCTOS_LISTA) })
-    items.slice(n - 1 + PRODUCTOS_LISTA).forEach((p) => bloques.push(prod(p)))
-  } else {
-    if (opc.categoria) bloques.push({ tipo: 'categoria', categoria: opc.categoria })
-    items.slice(0, n - 1).forEach((p) => bloques.push(prod(p)))
-    bloques.push({ tipo: 'grande', producto: items[n - 1], etiqueta: 'recomendado' })
-    items.slice(n).forEach((p) => bloques.push(prod(p)))
+    if (grande) piezas.push({ tipo: 'grande', producto: grande, etiqueta: 'elegido' })
+    // La tienda del primer producto del muro que no sea la del elegido (o la del elegido, si es la única).
+    const otra = resto.find((p) => p.empresaSlug && p.empresaSlug !== grande?.empresaSlug) ?? resto[0] ?? grande ?? undefined
+    const tienda = bannerDeTienda(otra, opc.todos ?? items)
+    if (tienda) piezas.push({ tipo: 'tienda', tienda })
+    return { piezas, productos: resto }
   }
-  return bloques
+  if (modo === 'B') {
+    if (opc.contenido) piezas.push({ tipo: 'contenido', contenido: opc.contenido })
+    // La lista se queda con lo que haya, pero el muro conserva al menos un producto.
+    const enLista = Math.min(PRODUCTOS_LISTA, items.length - 1)
+    piezas.push({ tipo: 'lista', productos: items.slice(0, enLista) })
+    return { piezas, productos: items.slice(enLista) }
+  }
+  if (opc.categoria) piezas.push({ tipo: 'categoria', categoria: opc.categoria })
+  if (grande) piezas.push({ tipo: 'grande', producto: grande, etiqueta: 'recomendado' })
+  return { piezas, productos: resto }
+}
+
+/**
+ * Muro en cascada del celular (D-04): dos columnas que corren de arriba abajo con tarjetas de alto distinto.
+ * Devuelve, por tarjeta, si va con la foto alta. El patrón (normal, alta, alta, normal) deja las columnas
+ * desparejas desde el principio, que es lo que se ve como cascada.
+ */
+export function fotoAltaEnMuro(indice: number): boolean {
+  const pos = ((Math.trunc(indice) % 4) + 4) % 4
+  return pos === 1 || pos === 2
+}
+
+/** Topes redondos posibles para el filtro simple de precio. */
+const TOPES_PRECIO = [5000, 10000, 15000, 20000, 30000, 50000, 100000]
+const MAX_TOPES = 3
+/**
+ * Topes de precio para el filtro simple del celular («Hasta ₡…»): solo los que dejan algo adentro y algo afuera
+ * del catálogo, y como mucho tres (los más bajos).
+ */
+export function topesPrecioSimples(precios: number[]): number[] {
+  const validos = precios.filter((p) => Number.isFinite(p) && p > 0)
+  if (validos.length === 0) return []
+  const min = Math.min(...validos)
+  const max = Math.max(...validos)
+  return TOPES_PRECIO.filter((tope) => tope >= min && tope < max).slice(0, MAX_TOPES)
+}
+
+export type CategoriaConFoto = { id: string; nombre: string; foto: string | null }
+
+/** Para el filtro simple: cada categoría con la foto del primer producto suyo que tenga foto (o sin foto, solo texto). */
+export function categoriasConFoto(
+  categorias: { id?: string | number; nombre?: string; nombreCategoria?: string }[],
+  productos: Producto[],
+  foto: (p: Producto) => string | null,
+): CategoriaConFoto[] {
+  return categorias.flatMap((c) => {
+    const nombre = (c.nombreCategoria ?? c.nombre ?? '').trim()
+    if (c.id === undefined || nombre === '') return []
+    const id = String(c.id)
+    const conFoto = productos.find((p) => String(p.categoriaId ?? p.categoria?.id ?? '') === id && foto(p))
+    return [{ id, nombre, foto: conFoto ? foto(conFoto) : null }]
+  })
 }
 
 /** Una categoría raíz distinta de la activa para descubrir, rotando según la página. */
@@ -102,6 +164,19 @@ export function elegirCategoriaDestacada(
 /** Contenido para la fila del modo B: rota por página. */
 export function elegirContenido(items: ContenidoPublico[], pagina: number): ContenidoPublico | null {
   return items.length === 0 ? null : items[Math.abs(Math.trunc(pagina)) % items.length]
+}
+
+/**
+ * Intereses para filtrar «Detrás de cada negocio» (D-03): las categorías de negocio que tienen contenido publicado,
+ * sin repetir (sin distinguir mayúsculas) y en orden alfabético. Solo se ofrecen los que traen algo.
+ */
+export function interesesDeContenido(items: ContenidoPublico[]): string[] {
+  const vistos = new Map<string, string>()
+  for (const c of items) {
+    const nombre = c.tienda.categoriaNegocio?.trim()
+    if (nombre && !vistos.has(nombre.toLocaleLowerCase('es-CR'))) vistos.set(nombre.toLocaleLowerCase('es-CR'), nombre)
+  }
+  return [...vistos.values()].sort((a, b) => a.localeCompare(b, 'es-CR'))
 }
 
 export const MAX_FILA = 8

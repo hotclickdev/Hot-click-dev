@@ -9,8 +9,8 @@ import java.util.Properties;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Regresión 26-oct: comisiones 9 / 7,5 / 6 % y orden Emprendedor < PYME < Negocio Plus (fuente: application.properties). */
-@DisplayName("Comisiones por plan: 9 / 7,5 / 6 % desde una sola fuente")
+/** Regresión 26-oct: comisiones 10 / 7,5 / 6 % y orden Emprendedor < PYME < Negocio Plus (fuente: application.properties). */
+@DisplayName("Comisiones por plan: 10 / 7,5 / 6 % desde una sola fuente")
 class ComisionesPorPlanConfigTest {
 
     @Test
@@ -22,7 +22,7 @@ class ComisionesPorPlanConfigTest {
         BigDecimal emp = new BigDecimal(p.getProperty("hotclick.planes.emprendedor.comision-pct"));
         BigDecimal pyme = new BigDecimal(p.getProperty("hotclick.planes.pyme.comision-pct"));
         BigDecimal plus = new BigDecimal(p.getProperty("hotclick.planes.negocio-plus.comision-pct"));
-        assertThat(emp).isEqualByComparingTo("9");
+        assertThat(emp).isEqualByComparingTo("10");
         assertThat(pyme).isEqualByComparingTo("7.5");
         assertThat(plus).isEqualByComparingTo("6");
         assertThat(new BigDecimal(p.getProperty("hotclick.comision.fallback.pct"))).isEqualByComparingTo(emp);

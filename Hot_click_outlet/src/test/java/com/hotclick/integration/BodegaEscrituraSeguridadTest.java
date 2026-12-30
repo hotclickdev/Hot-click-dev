@@ -133,10 +133,11 @@ class BodegaEscrituraSeguridadTest extends BaseIntegrationTest {
     }
 
     @Test
-    @DisplayName("IT Admin: puede crear (bodega sin empresa, como antes) y editar cualquiera")
+    @DisplayName("IT Admin: sin «Ver como el negocio» no crea bodegas sin empresa (403) y sí edita cualquiera")
     void admin_puede() throws Exception {
         crear(adminToken, "{\"nombreBodega\":\"Central\",\"direccionExacta\":\"Heredia\",\"telefono\":\"00000009\"}")
-            .andExpect(status().isOk());
+            .andExpect(status().isForbidden());
+        assertThat(bodegaRepository.findAll()).noneMatch(b -> "Central".equals(b.getNombreBodega()));
         actualizar(adminToken, bodegaB, "{\"telefono\":\"+1 305 555 1234\"}").andExpect(status().isOk());
         assertThat(bodegaRepository.findById(bodegaB.getId()).orElseThrow().getTelefono()).isEqualTo("+13055551234");
     }

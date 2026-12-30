@@ -62,9 +62,10 @@ public class SinpeOnvoMarketplaceService {
     @Autowired private PedidoGrupoService pedidoGrupoService;
     @Autowired private PaymentFailureHandler paymentFailureHandler;
     @Lazy @Autowired private PaymentService paymentService;
+    @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager entityManager;
     @Autowired(required = false) private OnvoService onvoService;
 
-    /** Proxy propio: confirmarPorWebhook y el reclamo abren su transacción aunque se llamen desde este bean. */
+    /** Proxy propio: capturarConsultado y el reclamo abren su transacción aunque se llamen desde este bean. */
     @Lazy @Autowired(required = false) private SinpeOnvoMarketplaceService self;
 
     @Value("${sinpe.onvo.cerrados-ventana-horas:24}")
@@ -140,20 +141,23 @@ public class SinpeOnvoMarketplaceService {
     }
 
     /**
-     * Webhook {@code payment-intent.succeeded}: con la fila del pago bloqueada, dedupe por (tipo, data.id),
-     * GET del intent y captura solo con succeeded + monto/moneda/modo exactos.
+     * Webhook {@code payment-intent.succeeded}: dedupe por (tipo, data.id), GET del intent y captura solo con succeeded
+     * + monto/moneda/modo exactos.
+     * <p>CONC-02: el GET a ONVO (red, hasta 30 s) ya NO se hace con la fila del pago bloqueada ni dentro de una
+     * transacción (retenía una conexión y trababa el barrido y la consulta del comprador). Orden: (1) lectura sin lock
+     * que descarta lo que no es SINPE o ya está cerrado; (2) GET fuera de transacción y clasificación; (3) solo si ONVO
+     * dice pagado, {@link #capturarConsultado} abre una transacción corta, bloquea el pago, REVALIDA (dedupe, estado,
+     * monto) y captura. Mismas respuestas e idempotencia que antes: dos avisos a la vez pueden hacer dos GET, pero la
+     * revalidación bajo el lock deja pasar solo a uno y el otro sale DUPLICADO.
+     * <p>No es {@code @Transactional}: debe llamarse sin transacción abierta (el webhook, el barrido y el reclamo lo
+     * hacen así); si algún llamador futuro la abre, el GET queda dentro de ella pero la captura sigue siendo correcta.
      */
-    @Transactional
     public Resultado confirmarPorWebhook(String tipo, String intentId) {
         if (intentId == null || intentId.isBlank()) return Resultado.NO_ENCONTRADO;
         String token = PREFIJO + intentId;
-        Pago pago = pagoRepository.findByMerchantTokenForUpdate(token).orElse(null);
-        if (pago == null || !Constants.PROVEEDOR_SINPE.equals(pago.getProveedor())) return Resultado.NO_ENCONTRADO;
-        if (webhookEventRepository.existsByMerchantTokenAndEventoTipo(token, tipo)
-                || Constants.PAGO_CAPTURADO.equals(pago.getEstadoPago())
-                || Constants.PAGO_REEMBOLSO_PENDIENTE.equals(pago.getEstadoPago())) {
-            return Resultado.DUPLICADO;
-        }
+        Pago previo = pagoRepository.findByMerchantToken(token).orElse(null);
+        if (previo == null || !Constants.PROVEEDOR_SINPE.equals(previo.getProveedor())) return Resultado.NO_ENCONTRADO;
+        if (yaCerrado(token, tipo, previo)) return Resultado.DUPLICADO;
         OnvoService onvo = onvoService;
         if (onvo == null || onvo.isMockMode() || !onvo.isPagosDisponibles()) return Resultado.NO_CONSULTABLE;
         Map<?, ?> pi;
@@ -163,6 +167,34 @@ public class SinpeOnvoMarketplaceService {
             log.warn("[SINPE-ONVO] No se pudo leer el intent {}: {}", intentId, e.getMessage());
             return Resultado.NO_CONSULTABLE;
         }
+        PosSinpeOnvoService.EstadoIntent e = PosSinpeOnvoService.clasificar(pi, intentId, previo.getMonto(), onvo.modoEsperado());
+        if (e == PosSinpeOnvoService.EstadoIntent.ESPERANDO) return Resultado.EN_ESPERA;
+        if (e != PosSinpeOnvoService.EstadoIntent.PAGADO) return Resultado.NO_VERIFICADO;
+        return proxy().capturarConsultado(tipo, intentId, pi);
+    }
+
+    /** Pago ya resuelto o evento ya registrado: un aviso repetido no hace nada. */
+    private boolean yaCerrado(String token, String tipo, Pago pago) {
+        return webhookEventRepository.existsByMerchantTokenAndEventoTipo(token, tipo)
+            || Constants.PAGO_CAPTURADO.equals(pago.getEstadoPago())
+            || Constants.PAGO_REEMBOLSO_PENDIENTE.equals(pago.getEstadoPago());
+    }
+
+    /**
+     * Paso 3 de {@link #confirmarPorWebhook}: ONVO ya dijo {@code succeeded} (GET hecho fuera de transacción). Con el
+     * pago bloqueado se vuelve a comprobar todo lo que pudo cambiar mientras tanto y recién ahí se captura. Solo debe
+     * llamarlo {@code confirmarPorWebhook} (por eso recibe el intent ya leído).
+     */
+    @Transactional
+    public Resultado capturarConsultado(String tipo, String intentId, Map<?, ?> pi) {
+        String token = PREFIJO + intentId;
+        Pago pago = pagoRepository.findByMerchantTokenForUpdate(token).orElse(null);
+        if (pago == null || !Constants.PROVEEDOR_SINPE.equals(pago.getProveedor())) return Resultado.NO_ENCONTRADO;
+        // Si la lectura previa corrió dentro de una transacción ajena, el pago ya estaba en el contexto con estado viejo.
+        if (entityManager != null && entityManager.contains(pago)) entityManager.refresh(pago);
+        if (yaCerrado(token, tipo, pago)) return Resultado.DUPLICADO;
+        OnvoService onvo = onvoService;
+        if (onvo == null || onvo.isMockMode() || !onvo.isPagosDisponibles()) return Resultado.NO_CONSULTABLE;
         PosSinpeOnvoService.EstadoIntent e = PosSinpeOnvoService.clasificar(pi, intentId, pago.getMonto(), onvo.modoEsperado());
         if (e == PosSinpeOnvoService.EstadoIntent.ESPERANDO) return Resultado.EN_ESPERA;
         if (e != PosSinpeOnvoService.EstadoIntent.PAGADO) return Resultado.NO_VERIFICADO;
@@ -341,6 +373,7 @@ public class SinpeOnvoMarketplaceService {
      */
     private static void marcarSiEsPrueba(OnvoService onvo, List<Pedido> pedidosGrupo, Pago pago) {
         if ("live".equals(onvo.modoEsperado())) return;
+        if (onvo.cobrosDePruebaLiquidables()) return; // solo simulación local
         pedidosGrupo.forEach(p -> p.setEsPrueba(true));
         log.warn("[ALERTA-PAGO] SINPE ONVO cobrado con llave de prueba: pedidos marcados es_prueba. pago={}", pago.getId());
     }

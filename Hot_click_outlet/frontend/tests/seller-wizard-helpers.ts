@@ -57,7 +57,7 @@ export async function expectPaso(
 export async function entrarSeller(
   page: Page,
   planNombre: PlanVendedor,
-  opts: { billingPlanes?: boolean; categorias?: boolean } = {},
+  opts: { billingPlanes?: boolean; categorias?: boolean; sinBodegas?: boolean } = {},
 ) {
   await page.route('**/api/**', async (route: Route) => {
     const path = new URL(route.request().url()).pathname
@@ -91,6 +91,19 @@ export async function entrarSeller(
             { id: 2, nombre: 'PYME', precioMensual: 9900 },
             { id: 3, nombre: 'NEGOCIO_PLUS', precioMensual: 24900 },
           ],
+        }),
+      })
+      return
+    }
+    if (path.endsWith('/api/bodegas') && route.request().method() === 'GET') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          data: opts.sinBodegas
+            ? []
+            : [{ id: 1, nombreBodega: 'Principal', direccionExacta: 'Calle 1', productosActivos: 0 }],
         }),
       })
       return

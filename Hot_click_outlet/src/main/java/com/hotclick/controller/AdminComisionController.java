@@ -20,9 +20,11 @@ public class AdminComisionController {
 
     @Autowired private EmpresaRepository empresaRepository;
     @Autowired private CompanyScope companyScope;
+    @Autowired private com.hotclick.security.PropietarioGuard propietarioGuard;
 
     @GetMapping
     public ResponseEntity<ResponseDTO> obtener() {
+        if (!puedeLeer()) return soloPropietario();
         Empresa empresa = cargarEmpresa();
         return ResponseEntity.ok(ResponseDTO.success("Comisión", toMap(empresa)));
     }
@@ -64,6 +66,7 @@ public class AdminComisionController {
     /** Calculadora de precio sugerido (gross-up). */
     @GetMapping("/sugerido")
     public ResponseEntity<ResponseDTO> precioSugerido(@RequestParam long neto) {
+        if (!puedeLeer()) return soloPropietario();
         Empresa empresa = cargarEmpresa();
         long sugerido = ComisionPrecioMath.precioSugerido(
             neto, empresa.getPctComisionTarjeta(), empresa.getMontoFijoComisionCrc());
@@ -81,6 +84,15 @@ public class AdminComisionController {
         BigDecimal v = new BigDecimal(raw.toString());
         if (v.signum() < 0 || v.compareTo(PCT_MAX) > 0) throw new IllegalArgumentException("pct");
         return v;
+    }
+
+    /** N-029: la comisión del negocio la leen el propietario y el ADMIN; EDITOR, LECTOR, CAJERO y ADMIN de equipo, no. */
+    private boolean puedeLeer() {
+        return propietarioGuard.puedeLeerDatosDueno(companyScope.requireEmpresaId());
+    }
+
+    private static ResponseEntity<ResponseDTO> soloPropietario() {
+        return ResponseEntity.status(403).body(ResponseDTO.error(com.hotclick.security.PropietarioGuard.MSG));
     }
 
     private Empresa cargarEmpresa() {

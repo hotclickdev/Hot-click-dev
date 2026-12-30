@@ -1,18 +1,27 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef, type ReactNode } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import useAuthStore from '@/store/authStore'
-import { cerrarSesionCompleta } from '@/services/cerrarSesion'
+import { cerrarSesionCompleta, cerrarSesionEnTodos } from '@/services/cerrarSesion'
+import { guardarAvisoTodas } from '@/utils/avisoSesionCerrada'
 import useWishlistStore from '@/store/wishlistStore'
 import { useToast } from '@/components/ui/Toast'
-import { orderService, adminService } from '@/services/orderService'
+import { adminService } from '@/services/orderService'
 import { authService } from '@/services/authService'
 import { servicioService } from '@/services/servicioService'
 import { testimonioService } from '@/services/testimonioService'
+import { garantiaService } from '@/services/garantiaService'
+import { QUERY_MIS_GARANTIAS, listaGarantias } from './solicitudes/garantiasHelpers'
 import AdminWebAuthnSetup from '@/components/admin/AdminWebAuthnSetup'
 import { useEsDesktop } from '@/hooks/useEsDesktop'
 import EmpresaCard from './perfil/EmpresaCard'
+import AbrirNegocioCard from './perfil/AbrirNegocioCard'
+import AdministrarCuentaCard from './perfil/AdministrarCuentaCard'
+import ElevarAdminModal from './perfil/ElevarAdminModal'
+import { irAAdministrar } from './perfil/administrarCuenta'
+import { tieneAppActiva } from './perfil/elevarAdmin'
+import { muestraAbrirNegocio, rutaAbrirNegocio } from './perfil/abrirNegocio'
 import ProfileDatosCard from './perfil/ProfileDatosCard'
 import ChangePasswordModal from './perfil/ChangePasswordModal'
 import TwoFAModal from './perfil/TwoFAModal'
@@ -23,7 +32,8 @@ import CuentaShell from './perfil/cuenta/CuentaShell'
 import { useCerrarSesionCuenta } from './perfil/cuenta/useCerrarSesionCuenta'
 import type { SeccionCuenta } from './perfil/cuenta/MenuLateralCuenta'
 import { construirEventos, pedidoEnCurso, puedeCambiar2FA, type OpinionEnviada, type ProductoPorOpinar } from './perfil/cuenta/cuentaHelpers'
-import { listaPedidosDesdeRespuesta, flagCampoApi } from './perfil/perfilHelpers'
+import { flagCampoApi } from './perfil/perfilHelpers'
+import { cargarHistorialComprador } from './pedidos/historialComprador'
 import type { SolicitudBusqueda } from './servicios/serviciosHelpers'
 import type { PedidoCliente } from './pedidos/pedidoHelpers'
 
@@ -71,32 +81,55 @@ export default function ProfilePage() {
   const userRole = useAuthStore((s) => s.userRole)
   const empresaNombre = useAuthStore((s) => s.empresaNombre)
   const empresaSlug = useAuthStore((s) => s.empresaSlug)
+  const empresaId = useAuthStore((s) => s.empresaId)
+  const rolEquipo = useAuthStore((s) => s.rolEquipo)
+  const cuentaElevada = useAuthStore((s) => s.cuentaElevada)
   const logout = useAuthStore((s) => s.logout)
+  const login = useAuthStore((s) => s.login)
   const isAdmin = useAuthStore((s) => s.isAdmin)
   const favoritos = useWishlistStore((s) => s.items.length)
 
   const [orders, setOrders] = useState<PedidoCliente[]>([])
   const [twoFAEnabled, setTwoFAEnabled] = useState(false)
+  // Solo la app (TOTP): con el código por correo activo, el modal tiene que ofrecer agregarla, no «desactivar».
+  const [appActiva, setAppActiva] = useState(false)
   const [show2FASetup, setShow2FASetup] = useState(false)
   const [showChangePassword, setShowChangePassword] = useState(false)
+  const [showElevarAdmin, setShowElevarAdmin] = useState(false)
 
   useEffect(() => {
     if (!userId) return
-    orderService.getByUser(userId)
-      .then(({ data }) => setOrders(listaPedidosDesdeRespuesta(data && typeof data === 'object' && 'data' in data ? (data as { data: unknown }).data : data)))
+    // Todo el historial, no solo la primera página: el resumen cuenta pedidos y «en camino» (QA H-65).
+    cargarHistorialComprador(userId)
+      .then(setOrders)
       .catch(() => toast({ message: t('cuenta.errorPedidos'), type: 'error' }))
   }, [userId]) // eslint-disable-line react-hooks/exhaustive-deps -- montaje por userId
 
-  useEffect(() => {
+  const cargar2FA = useCallback(() => {
     authService.get2FAStatus()
-      .then(({ data }) => setTwoFAEnabled(flagCampoApi(data, 'enabled') ?? false))
+      .then(({ data }) => {
+        const activo = flagCampoApi(data, 'enabled') ?? false
+        setTwoFAEnabled(activo)
+        setAppActiva(tieneAppActiva(data))
+      })
       .catch(() => toast({ message: t('cuenta.error2FA'), type: 'error' }))
+  }, [toast, t])
+
+  useEffect(() => {
+    // Sesión de comprador de una cuenta elevada: el servidor no deja tocar el 2FA desde acá.
+    if (cuentaElevada) return
+    cargar2FA()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps -- montaje único
 
   // Mismos datos que ya cargan Servicios HOT y las opiniones: sin endpoint nuevo.
   const { data: solicitudes = [] } = useQuery({
     queryKey: ['mis-solicitudes-servicio'],
     queryFn: () => servicioService.misSolicitudes().then((r) => extraerLista<SolicitudBusqueda>(r.data)),
+    enabled: !!userId,
+  })
+  const { data: garantias = [] } = useQuery({
+    queryKey: QUERY_MIS_GARANTIAS,
+    queryFn: () => garantiaService.misSolicitudes().then((r) => listaGarantias(r.data)),
     enabled: !!userId,
   })
   const { data: porOpinar = [] } = useQuery({
@@ -117,6 +150,21 @@ export default function ProfilePage() {
 
   const handleLogout = useCerrarSesionCuenta()
 
+  // Al pasar a administrar, la sesión se limpia al salir de /perfil: antes, la ruta protegida redirigiría con retorno a /perfil.
+  const cerrandoSesion = useRef(false)
+  useEffect(() => () => { if (cerrandoSesion.current) logout() }, [logout])
+
+  // google-cuenta-elevada: cierra la sesión de comprador y lleva a /login con el correo listo para la contraseña.
+  const entrarAAdministrar = () => {
+    void irAAdministrar({
+      token: useAuthStore.getState().token,
+      correo: userEmail,
+      cerrarLocal: () => { cerrandoSesion.current = true },
+      avisar: () => toast({ message: t('cuentaElevadaGoogle.aviso'), type: 'info' }),
+      navegar: (destino, estado) => navigate(destino, { replace: true, state: estado }),
+    })
+  }
+
   const enCurso = useMemo(() => pedidoEnCurso(orders), [orders])
   const eventos = useMemo(() => construirEventos(orders, solicitudes, porOpinar), [orders, solicitudes, porOpinar])
   const alEnviarOpinion = () => {
@@ -134,16 +182,24 @@ export default function ProfilePage() {
     })
   }
 
-  const extraResumen = userRole === 'EMPRENDEDOR' && empresaNombre
-    ? <div className="px-4 pb-5 lg:px-0"><EmpresaCard empresaNombre={empresaNombre} empresaSlug={empresaSlug} /></div>
-    : null
+  const cuentaNegocio = { userRole, empresaId, rolEquipo }
+  // El panel lo mandó acá por la verificación en dos pasos: la tarjeta que lo explica va primero.
+  const exigeDosPasos = cuentaElevada === 'ADMIN' && busqueda.get('admin2fa') === '1'
+  let extraResumen: ReactNode = null
+  if (cuentaElevada) {
+    extraResumen = <div className="px-4 pb-5 lg:px-0"><AdministrarCuentaCard cuenta={cuentaElevada} onAdministrar={entrarAAdministrar} onElevar={() => setShowElevarAdmin(true)} exigeDosPasos={exigeDosPasos} /></div>
+  } else if (userRole === 'EMPRENDEDOR' && empresaNombre) {
+    extraResumen = <div className="px-4 pb-5 lg:px-0"><EmpresaCard empresaNombre={empresaNombre} empresaSlug={empresaSlug} /></div>
+  } else if (muestraAbrirNegocio(cuentaNegocio)) {
+    extraResumen = <div className="px-4 pb-5 lg:px-0"><AbrirNegocioCard ruta={rutaAbrirNegocio(cuentaNegocio)} /></div>
+  }
 
   const tarjetaArco = vista === 'resumen'
     ? <ProfileDatosCard onCerrada={cerrarCuenta} />
     : null
 
   const contenido = vista === 'opiniones'
-    ? <CuentaOpiniones porOpinar={porOpinar} pedidos={orders} opiniones={opiniones} onEnviada={alEnviarOpinion} />
+    ? <CuentaOpiniones porOpinar={porOpinar} pedidos={orders} opiniones={opiniones} onEnviada={alEnviarOpinion} foco={{ pedidoId: busqueda.get('pedido'), productoId: busqueda.get('producto') }} />
     : vista === 'seguridad'
       ? (
         <CuentaSeguridad
@@ -155,6 +211,13 @@ export default function ProfilePage() {
           onCambiarContrasena={() => setShowChangePassword(true)}
           onCambiar2FA={() => setShow2FASetup(true)}
           onCerrarSesion={handleLogout}
+          onCerrarTodas={() => cerrarSesionEnTodos({
+            token: useAuthStore.getState().token,
+            guardarAviso: () => guardarAvisoTodas(),
+            cerrarLocal: logout,
+            navegar: (d) => navigate(d, { replace: true }),
+          })}
+          onErrorCerrarTodas={() => toast({ message: t('cerrarTodasSesiones.error'), type: 'error' })}
           extra={userRole === 'ADMIN' ? <AdminWebAuthnSetup /> : null}
         />
       )
@@ -166,6 +229,7 @@ export default function ProfilePage() {
           pedidos={orders}
           pedidoEnCurso={enCurso}
           solicitudes={solicitudes}
+          garantias={garantias.length}
           porOpinar={porOpinar}
           favoritos={favoritos}
           twoFAActiva={twoFAEnabled}
@@ -178,8 +242,17 @@ export default function ProfilePage() {
   const modales = (
     <>
       <ChangePasswordModal open={showChangePassword} onClose={() => setShowChangePassword(false)} refreshToken={null} figma={userRole === 'USUARIO_FINAL'} />
+      {cuentaElevada === 'ADMIN' && (
+        <ElevarAdminModal
+          open={showElevarAdmin}
+          onClose={() => setShowElevarAdmin(false)}
+          figma={userRole === 'USUARIO_FINAL'}
+          onVolverEntrar={() => { setShowElevarAdmin(false); logout(); navigate('/login', { replace: true }) }}
+          onSesion={(auth, destino) => { cerrandoSesion.current = false; login(auth); navigate(destino, { replace: true }) }}
+        />
+      )}
       {isAdmin() && (
-        <TwoFAModal open={show2FASetup} onClose={() => setShow2FASetup(false)} enabled={twoFAEnabled} onToggle={(val) => setTwoFAEnabled(val)} figma={userRole === 'USUARIO_FINAL'} />
+        <TwoFAModal open={show2FASetup} onClose={() => setShow2FASetup(false)} enabled={appActiva} onToggle={cargar2FA} figma={userRole === 'USUARIO_FINAL'} />
       )}
     </>
   )
@@ -191,9 +264,10 @@ export default function ProfilePage() {
       sinTitulo={vista === 'resumen'}
       movil={vista === 'resumen' ? 'propia' : { atras: '/perfil' }}
     >
+      {exigeDosPasos && vista === 'resumen' && <div className="pt-4 lg:pt-0">{extraResumen}</div>}
       {contenido}
       {tarjetaArco}
-      {vista === 'resumen' && extraResumen}
+      {!exigeDosPasos && vista === 'resumen' && extraResumen}
       {modales}
     </CuentaShell>
   )

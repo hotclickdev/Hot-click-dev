@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion'
+import { useTranslation } from 'react-i18next'
 import ErrMsg from '../ErrMsg'
 import TrustGlyph from '@/components/ui/TrustGlyph'
 import TextoFlecha from '@/components/ui/TextoFlecha'
@@ -21,6 +22,7 @@ export default function EmprendimientoPasoVerificar({
   onSubmit: (e: FormEvent) => void
   onReenviar: () => void
 }) {
+  const { t } = useTranslation()
   return (
     <motion.form key="s2" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: -16 }} transition={{ duration: 0.2 }}
@@ -29,11 +31,11 @@ export default function EmprendimientoPasoVerificar({
         <div className="flex justify-center mb-3" style={{ color: 'var(--hc-accent)' }}>
           <TrustGlyph tipo="sobre" className="w-10 h-10" />
         </div>
-        <h3 className="font-bold text-base" style={{ color: 'var(--hc-text)' }}>Verificá tu correo</h3>
+        <h3 className="font-bold text-base" style={{ color: 'var(--hc-text)' }}>{t('register.verifyTitle')}</h3>
         <p className="text-sm mt-1" style={{ color: 'var(--hc-muted)' }}>
           {otpFalló
-            ? <>No se pudo enviar el código a <strong style={{ color: 'var(--hc-text)' }}>{correoReg}</strong>. Presioná "Reenviar código".</>
-            : <>Enviamos un código de 6 dígitos a <strong style={{ color: 'var(--hc-text)' }}>{correoReg}</strong></>
+            ? <>{t('register.negocio.codigoNoEnviadoA')} <strong style={{ color: 'var(--hc-text)' }}>{correoReg}</strong>{t('register.negocio.presionaReenviar')}</>
+            : <>{t('register.verifyCodeSent')} <strong style={{ color: 'var(--hc-text)' }}>{correoReg}</strong></>
           }
         </p>
       </div>
@@ -76,7 +78,7 @@ export default function EmprendimientoPasoVerificar({
       <button type="button" onClick={onReenviar} disabled={reenvioLoad}
         className="w-full text-center text-xs py-1.5 rounded-lg transition-opacity disabled:opacity-50"
         style={{ color: 'var(--hc-accent)', background: 'none', border: 'none', cursor: 'pointer' }}>
-        {reenvioLoad ? 'Enviando…' : <TextoFlecha>¿No llegó el código? Reenviar</TextoFlecha>}
+        {reenvioLoad ? 'Enviando…' : <TextoFlecha>{t('register.negocio.noLlegoReenviar')}</TextoFlecha>}
       </button>
     </motion.form>
   )

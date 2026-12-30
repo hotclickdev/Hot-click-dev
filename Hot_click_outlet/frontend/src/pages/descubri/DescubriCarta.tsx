@@ -1,5 +1,6 @@
 import { motion, useMotionValue, useTransform, type PanInfo } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 import { formatPrice } from '@/utils/format'
 import { UMBRAL_ARRASTRE_PX } from '@/utils/gustos'
 import type { Producto } from '@/types/producto'
@@ -72,8 +73,11 @@ export default function DescubriCarta({
       onDragEnd={handleDragEnd}
       aria-hidden={!activo}
     >
-      <img
+      <ImagenLiviana
         src={producto.imagenUrl}
+        anchos={[320, 480, 640]}
+        sizes="310px"
+        loading={activo ? 'eager' : 'lazy'}
         alt={activo ? producto.nombre : ''}
         className="absolute inset-0 size-full object-cover"
         draggable={false}

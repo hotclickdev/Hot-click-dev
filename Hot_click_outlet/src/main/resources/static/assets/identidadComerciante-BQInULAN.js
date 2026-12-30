@@ -1,1 +1,0 @@
-import{n as e,t}from"./soporteTelefono-BhKcAcNf.js";var n={nombreComercial:`HotClick`,razonSocial:null,cedula:null,domicilio:null,canton:null,telefono:t,telefonoWa:e,correo:`hotclick.cr@gmail.com`,dominio:`hotclick.lat`,sitio:`https://hotclick.lat`},r=`1 de diciembre de 2026`,i=`2026-12-01`;export{r as n,i as r,n as t};

@@ -9,10 +9,13 @@ import { formatPrice } from '@/utils/format'
 import CheckoutPayError from './CheckoutPayError'
 import PasoDatos from './PasoDatos'
 import PasoEntrega from './PasoEntrega'
+import { configPermitePagar } from './pagoPrincipal'
+import { validarNombreCompleto } from './validacionCompra'
 import { ConsentimientoDatos, FacturaElectronicaCheckout, MetodosPago, ResumenPagoMovil } from './PasoPago'
 import { CabeceraCompraSegura, IndicadorPasos, PieCheckoutMovil } from './PiezasCheckout'
 import { pasoMaximoCheckout, useVolver } from './pasosCheckoutHelpers'
 import { useEsDesktop } from '@/hooks/useEsDesktop'
+import { compraRapidaActiva } from '@/config/featureFlags'
 import type { ItemCheckout } from './checkoutHelpers'
 import { metodoPagoPrincipal } from './pagoPrincipal'
 import type { CheckoutFormState } from './useCheckoutForm'
@@ -58,12 +61,14 @@ export default function CheckoutLayout({
 }: CheckoutLayoutProps) {
   const { t } = useTranslation()
   const esDesktop = useEsDesktop()
+  // VITE_FF_COMPRA_RAPIDA: en móvil, datos + entrega + pago en una sola pantalla (sin `?paso=`: no hay pasos que saltar).
+  const unaPantalla = !esDesktop && compraRapidaActiva()
   const { setPaso } = form
   const [consentimientoPendiente, setConsentimientoPendiente] = useState(false)
 
   const paquetesResumen = useMemo(() => paquetesConEnvioElegido(form.paquetes, form.metodoEnvioPorPaquete), [form.paquetes, form.metodoEnvioPorPaquete])
   const unidades = items.reduce((suma, item) => suma + (item.cantidad ?? 0), 0)
-  const ocupado = estado === 'loading' || estado === 'redirecting' || intentos >= maxIntentos
+  const ocupado = estado === 'loading' || estado === 'redirecting' || intentos >= maxIntentos || !configPermitePagar(form.configEstado)
   const requiereEntrega = form.paquetes.some((p) => form.metodoEnvioPorPaquete[p.bodegaId] !== 'RETIRO_EN_TIENDA')
 
   // R3: `?paso=` no deja saltar pasos (enlace o recarga): se queda en el primer paso incompleto.
@@ -83,11 +88,11 @@ export default function CheckoutLayout({
     { telefono: form.validatePhone, correo: form.validateGuestEmail, direccion: form.validateAddress },
   )
   const paso = esDesktop ? form.paso : Math.min(form.paso, pasoMaximo)
-  const volver = useVolver(RUTA_CARRITO, paso, setPaso)
+  const volver = useVolver(RUTA_CARRITO, unaPantalla ? 1 : paso, setPaso)
 
   useEffect(() => {
-    if (!esDesktop && form.paso > pasoMaximo) setPaso(pasoMaximo, { reemplazar: true })
-  }, [esDesktop, form.paso, pasoMaximo, setPaso])
+    if (!esDesktop && !unaPantalla && form.paso > pasoMaximo) setPaso(pasoMaximo, { reemplazar: true })
+  }, [esDesktop, unaPantalla, form.paso, pasoMaximo, setPaso])
 
   useEffect(() => {
     globalThis.scrollTo({ top: 0, behavior: 'instant' })
@@ -109,7 +114,7 @@ export default function CheckoutLayout({
     }
     const errCorreo = form.validateGuestEmail(form.guestEmail)
     const errTelefono = requiereEntrega ? form.validatePhone(form.guestPhone) : ''
-    const errNombre = form.sinpeNombre.trim() ? '' : t('checkout.f.nombreRequerido')
+    const errNombre = validarNombreCompleto(form.sinpeNombre, t, 'checkout.f.nombreRequerido')
     form.setGuestEmailError(errCorreo)
     form.setGuestEmailDirty(true)
     form.setGuestPhoneError(errTelefono)
@@ -127,9 +132,9 @@ export default function CheckoutLayout({
     return !errSenas && Boolean(form.provincia) && Boolean(form.canton)
   }
 
-  function enfocarPrimerError() {
+  function enfocarPrimerError(selector = '[aria-invalid="true"]') {
     requestAnimationFrame(() => {
-      const campo = document.querySelector<HTMLElement>('[aria-invalid="true"]')
+      const campo = document.querySelector<HTMLElement>(selector)
       campo?.scrollIntoView({ block: 'center', behavior: 'smooth' })
       campo?.focus({ preventScroll: true })
     })
@@ -138,9 +143,11 @@ export default function CheckoutLayout({
   function pagar() {
     if (!form.aceptaDatos) {
       setConsentimientoPendiente(true)
+      // QA Fase B, H-3: el aviso queda al final de la página; sin llevar ahí a la persona, «Pagar» parece no responder.
+      if (compraRapidaActiva()) enfocarPrimerError('[aria-describedby="consentimiento-error"]')
       return
     }
-    if (esDesktop && !(validarDatos() && validarEntrega())) {
+    if ((esDesktop || unaPantalla) && !(validarDatos() && validarEntrega())) {
       enfocarPrimerError()
       return
     }
@@ -173,6 +180,39 @@ export default function CheckoutLayout({
   )
   const textoPagar = t('checkout.f.pagar', { precio: formatPrice(form.totalFinal) })
   const hayEnvioQueVaria = form.envioVaria
+
+  if (unaPantalla) {
+    return (
+      <MainLayout variante="propia" pie={false} barraInferior={false}>
+        <div className="flex min-h-dvh flex-col bg-hc-n-50">
+          <h1 className="sr-only">{t('checkout.f.tituloEscritorio')}</h1>
+          <CabeceraCompraSegura onAtras={volver} />
+          <div className="flex flex-1 flex-col gap-3 px-4 pb-4 pt-4">
+            {errorPago}
+            <TarjetaPaso numero={1} titulo={t('checkout.f.tusDatos')}>
+              <PasoDatos form={form} token={token} escritorio={false} unaPantalla />
+            </TarjetaPaso>
+            <TarjetaPaso numero={2} titulo={t('checkout.f.entrega')}>
+              <PasoEntrega form={form} escritorio={false} unaPantalla onElegirEnvio={elegirEnvio} />
+            </TarjetaPaso>
+            <TarjetaPaso numero={3} titulo={t('checkout.f.pago')}>
+              <MetodosPago form={form} token={token} total={form.totalFinal} escritorio={false} />
+            </TarjetaPaso>
+            <ResumenPagoMovil
+              paquetes={paquetesResumen}
+              unidades={unidades}
+              subtotal={form.subtotalCart}
+              envio={form.costoEnvio}
+              envioVaria={hayEnvioQueVaria}
+              conProductos
+            />
+            {consentimiento}
+          </div>
+          <PieCheckoutMovil total={form.totalFinal} etiqueta={textoPagar} onClick={pagar} deshabilitado={ocupado} />
+        </div>
+      </MainLayout>
+    )
+  }
 
   if (esDesktop) {
     return (
@@ -208,6 +248,7 @@ export default function CheckoutLayout({
               botonDeshabilitado={ocupado}
               consentimiento={consentimiento}
               envioVaria={hayEnvioQueVaria}
+              conProductos={compraRapidaActiva()}
             />
           </div>
         </div>

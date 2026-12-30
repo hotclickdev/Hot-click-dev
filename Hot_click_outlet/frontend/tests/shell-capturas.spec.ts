@@ -12,7 +12,7 @@ test.use(process.env.CI ? {} : { channel: 'chrome' })
 const RUTAS: Array<[string, string]> = [
   ['sin-conexion', '/sin-conexion'],
   ['blog', '/blog'],
-  ['productos-cat1', '/productos?cat=1'],
+  ['productos-cat1', '/categoria/ropa-y-moda'],
   ['servicios-solicitudes', '/servicios?vista=solicitudes'],
   ['perfil', '/perfil'],
   ['mis-pedidos', '/mis-pedidos'],

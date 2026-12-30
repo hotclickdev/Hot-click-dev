@@ -8,16 +8,26 @@ import IconoFigma from '@/components/comprador/IconoFigma'
 import { ICONOS_COMPRADOR } from '@/components/comprador/iconosComprador'
 import { shoppingAssistantService } from '@/services/shoppingAssistantService'
 import useAuthStore from '@/store/authStore'
-import { formatPrice } from '@/utils/format'
 import { ICONOS_CATALOGO } from '@/pages/catalogo/iconosCatalogo'
-import { etiquetaParecido, leerRespuestaFoto, validarFoto, type LimiteFoto, type RespuestaFoto } from './busquedaFoto'
+import { etiquetaParecido, leerRespuestaFoto, productoParaTarjeta, type LimiteFoto, type RespuestaFoto } from './busquedaFoto'
+import { prepararFoto } from './prepararFoto'
 import PreguntaResultadoFoto, { type PasoResultadoFoto } from './PreguntaResultadoFoto'
+import EncargoFotoPanel from './EncargoFotoPanel'
 import { descripcionSolicitudFoto } from './solicitudDesdeFoto'
 import { SLUG_MARKETPLACE } from './rutasBuscar'
-import ImagenLiviana from '@/components/ui/ImagenLiviana'
+import ProductCard from '@/components/comprador/ProductCard'
 
-type Estado = 'inicio' | 'buscando' | 'listo' | 'limite' | 'error' | 'formato' | 'pesada'
+type Estado = 'inicio' | 'buscando' | 'listo' | 'limite' | 'error' | 'formato' | 'pesada' | 'vacia' | 'heic' | 'noDisponible'
 
+/** Avisos sobre el archivo elegido (no se llamó al servidor). */
+const AVISOS_ARCHIVO: Partial<Record<Estado, string>> = {
+  formato: 'search.photoBadType',
+  pesada: 'search.photoTooBig',
+  vacia: 'search.photoEmpty',
+  heic: 'search.photoHeic',
+}
+
+const RESPUESTA_VACIA: RespuestaFoto = { categoriaDetectada: '', etiquetas: [], productos: [], limite: null, analisisDisponible: true, bajaConfianza: false, encargos: null }
 const BOTON = 'flex h-12 flex-1 items-center justify-center gap-2 rounded-[12px] px-4 text-[14px] font-semibold leading-[normal] transition-colors focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_var(--hc-blue-100)]'
 const BOTON_PRIMARIO = `${BOTON} bg-hc-primary-boton text-hc-n-0 hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press`
 const BOTON_SECUNDARIO = `${BOTON} border border-hc-n-200 bg-hc-n-0 text-hc-n-900 hover:border-hc-n-400`
@@ -33,40 +43,50 @@ export default function BusquedaFotoPage() {
   const tieneSesion = useAuthStore((s) => Boolean(s.token))
   const camaraRef = useRef<HTMLInputElement>(null)
   const galeriaRef = useRef<HTMLInputElement>(null)
-  const archivoRef = useRef<File | null>(null)
+  const peticionRef = useRef(0)
+  const [foto, setFoto] = useState<File | null>(null)
   const [vista, setVista] = useState<string | null>(null)
   const [estado, setEstado] = useState<Estado>('inicio')
   const [arrastrando, setArrastrando] = useState(false)
-  const [respuesta, setRespuesta] = useState<RespuestaFoto>({ categoriaDetectada: '', etiquetas: [], productos: [], limite: null })
+  const [respuesta, setRespuesta] = useState<RespuestaFoto>(RESPUESTA_VACIA)
   const [descartadas, setDescartadas] = useState<Set<string>>(new Set())
   const [paso, setPaso] = useState<PasoResultadoFoto>('cerrada')
 
   useEffect(() => () => { if (vista) URL.revokeObjectURL(vista) }, [vista])
 
-  const buscar = async (archivo: File) => {
-    const valida = validarFoto(archivo)
-    if (valida !== 'ok') {
-      setEstado(valida)
+  const buscar = async (original: File) => {
+    const peticion = ++peticionRef.current
+    // Reducir una foto grande puede tardar unos segundos en un teléfono: el aviso de «Buscando» sale desde ya.
+    setEstado('buscando')
+    const { archivo, validacion } = await prepararFoto(original)
+    if (peticion !== peticionRef.current) return
+    if (validacion !== 'ok') {
+      setEstado(validacion)
       return
     }
-    archivoRef.current = archivo
+    setFoto(archivo)
     setVista(URL.createObjectURL(archivo))
     setDescartadas(new Set())
-    setRespuesta({ categoriaDetectada: '', etiquetas: [], productos: [], limite: null })
+    setRespuesta(RESPUESTA_VACIA)
     setPaso('cerrada')
-    setEstado('buscando')
     try {
       const data = await shoppingAssistantService.searchByImage({ empresaSlug: SLUG_MARKETPLACE, imageFile: archivo, visitorId: getOrCreateVisitorId() ?? undefined })
+      if (peticion !== peticionRef.current) return
       const leida = leerRespuestaFoto(data)
       setRespuesta(leida)
       if (leida.limite) {
         setEstado('limite')
         return
       }
+      if (!leida.analisisDisponible && leida.productos.length === 0) {
+        setEstado('noDisponible')
+        return
+      }
       setPaso(leida.productos.length > 0 ? 'producto' : 'solicitud')
       setEstado('listo')
     } catch {
-      setPaso('solicitud')
+      if (peticion !== peticionRef.current) return
+      // No se sabe si el producto está en el catálogo: se pide reintentar, sin ofrecer la solicitud.
       setEstado('error')
     }
   }
@@ -86,7 +106,10 @@ export default function BusquedaFotoPage() {
 
   const etiquetas = respuesta.etiquetas.filter((e) => !descartadas.has(e))
   const conFoto = vista != null
-  const avisoArchivo = estado === 'formato' || estado === 'pesada' ? t(estado === 'formato' ? 'search.photoBadType' : 'search.photoTooBig') : null
+  const claveAviso = AVISOS_ARCHIVO[estado]
+  const avisoArchivo = claveAviso ? t(claveAviso) : null
+  /** Con encargos encendidos, el paso «solicitud» muestra las dos salidas en vez de la solicitud de siempre. */
+  const conEncargo = respuesta.encargos != null && (estado === 'noDisponible' || (estado === 'listo' && paso === 'solicitud'))
 
   return (
     <MainLayout variante="interna" titulo={t('search.photoTitle')} esTituloPrincipal>
@@ -139,7 +162,7 @@ export default function BusquedaFotoPage() {
                     type="button"
                     onClick={() => setDescartadas((prev) => new Set(prev).add(e))}
                     aria-label={t('search.photoRemoveTag', { tag: e })}
-                    className="flex items-center gap-[6px] rounded-full border border-hc-n-200 bg-hc-n-0 px-[14px] py-2 text-[13px] font-medium text-hc-n-900"
+                    className="flex min-h-11 items-center gap-[6px] rounded-full border border-hc-n-200 bg-hc-n-0 px-[14px] py-2 lg:min-h-0 text-[13px] font-medium text-hc-n-900"
                   >
                     {e}
                     <span aria-hidden="true">×</span>
@@ -174,7 +197,7 @@ export default function BusquedaFotoPage() {
                   <IconoFigma src={ICONOS_CATALOGO.galeria18} size={18} />
                   {t('search.photoChoose')}
                 </button>
-                <Link to="/productos" className={`${BOTON_SECUNDARIO} hidden lg:flex`}>
+                <Link to="/categorias" className={`${BOTON_SECUNDARIO} hidden lg:flex`}>
                   {t('search.photoExplore')}
                 </Link>
               </div>
@@ -182,7 +205,13 @@ export default function BusquedaFotoPage() {
           </div>
 
           <section className={`flex flex-col gap-3 px-4 lg:px-0 ${estado === 'inicio' ? 'pb-2' : 'pb-6 pt-[18px]'}`} aria-live="polite">
-            {avisoArchivo && <p className="rounded-[12px] bg-hc-danger-bg px-3 py-[10px] text-[13px] text-hc-danger">{avisoArchivo}</p>}
+            {avisoArchivo && <p role="alert" className="rounded-[12px] bg-hc-danger-bg px-3 py-[10px] text-[13px] text-hc-danger">{avisoArchivo}</p>}
+            {estado === 'noDisponible' && (
+              <div className="flex flex-col gap-3 rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-4" data-testid="foto-no-disponible">
+                <p className="text-[14px] leading-[1.45] text-hc-n-900">{t('search.photoUnavailable')}</p>
+                <Link to="/categorias" className="self-start rounded-full bg-hc-primary-boton px-4 py-2 text-[13px] font-semibold text-hc-n-0 hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press">{t('search.photoExplore')}</Link>
+              </div>
+            )}
             {estado === 'buscando' && (
               <>
                 <p className="text-[14px] text-hc-n-600">{t('search.photoSearching')}</p>
@@ -198,44 +227,54 @@ export default function BusquedaFotoPage() {
               </>
             )}
             {estado === 'limite' && respuesta.limite && <AvisoLimiteFoto limite={respuesta.limite} />}
-            {estado === 'error' && <p className="rounded-[12px] bg-hc-danger-bg px-3 py-[10px] text-[13px] text-hc-danger">{t('search.photoError')}</p>}
-            {(estado === 'listo' || estado === 'error') && (
+            {estado === 'error' && <p role="alert" className="rounded-[12px] bg-hc-danger-bg px-3 py-[10px] text-[13px] text-hc-danger">{t('search.photoError')}</p>}
+            {estado === 'listo' && (
               <>
                 {respuesta.productos.length > 0 && (
                   <h2 className="font-display text-[16px] font-bold text-hc-n-900">{t('search.photoSimilar')}</h2>
                 )}
-                {respuesta.productos.map((p) => {
-                  const rotulo = etiquetaParecido(p, respuesta.categoriaDetectada)
-                  const muyParecido = rotulo === 'muyParecido'
-                  return (
-                    <Link key={p.id} to={`/productos/${p.id}`} className="flex items-center gap-3 rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[10px]">
-                      <span className="size-[72px] shrink-0 overflow-hidden rounded-[10px] bg-hc-n-100">
-                        {p.imagenUrl && <ImagenLiviana src={p.imagenUrl} anchos={[80, 160, 240]} sizes="72px" alt="" className="size-full object-cover" />}
-                      </span>
-                      <span className="flex min-w-0 flex-1 flex-col items-start gap-[3px]">
-                        <span className={`rounded-full px-[7px] py-[2px] text-[10px] font-semibold ${muyParecido ? 'bg-hc-green-50 text-hc-success-text' : 'bg-hc-n-100 text-hc-n-600'}`}>
-                          {t(`search.photo${rotulo === 'muyParecido' ? 'VerySimilar' : rotulo === 'mismaCategoria' ? 'SameCategory' : 'Related'}`)}
-                        </span>
-                        <span className="truncate text-[14px] font-medium text-hc-n-900">{p.nombre}</span>
-                        {p.tienda && <span className="truncate text-[12px] text-hc-n-600">{p.tienda}</span>}
-                      </span>
-                      <span className="shrink-0 font-display text-[15px] font-bold text-hc-n-900">{formatPrice(p.precio)}</span>
-                    </Link>
-                  )
-                })}
-                <PreguntaResultadoFoto
+                {respuesta.productos.length > 0 && respuesta.bajaConfianza && (
+                  <p className="rounded-[12px] border border-hc-blue-100 bg-hc-blue-50 px-3 py-[10px] text-[13px] leading-[18px] text-hc-n-900" data-testid="foto-baja-confianza">{t('encargoFoto.bajaConfianza')}</p>
+                )}
+                {respuesta.productos.length > 0 && (
+                  <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3" data-testid="foto-resultados">
+                    {respuesta.productos.map((p) => {
+                      const rotulo = etiquetaParecido(p, respuesta.categoriaDetectada)
+                      const muyParecido = rotulo === 'muyParecido'
+                      return (
+                        <li key={p.id} className="flex min-w-0 flex-col gap-[6px]">
+                          <span className={`self-start rounded-full px-[7px] py-[2px] text-[10px] font-semibold ${muyParecido ? 'bg-hc-green-50 text-hc-success-text' : 'bg-hc-n-100 text-hc-n-600'}`}>
+                            {t(`search.photo${rotulo === 'muyParecido' ? 'VerySimilar' : rotulo === 'mismaCategoria' ? 'SameCategory' : 'Related'}`)}
+                          </span>
+                          <ProductCard product={productoParaTarjeta(p)} className="h-full" />
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+                {!conEncargo && <PreguntaResultadoFoto
                   paso={paso}
-                  sinParecidos={estado === 'error' || respuesta.productos.length === 0}
-                  analisisFallo={estado === 'error'}
-                  archivo={archivoRef.current}
-                  descripcion={descripcionSolicitudFoto(etiquetas, respuesta.productos.length > 0, estado === 'error')}
+                  sinParecidos={respuesta.productos.length === 0}
+                  archivo={foto}
+                  descripcion={descripcionSolicitudFoto(etiquetas, respuesta.productos.length > 0)}
                   nombre={userName}
                   tieneSesion={tieneSesion}
                   onPaso={setPaso}
-                />
-                <div className="h-52 lg:hidden" aria-hidden="true" />
+                />}
               </>
             )}
+            {conEncargo && respuesta.encargos && (
+              <EncargoFotoPanel
+                key={vista}
+                encargos={respuesta.encargos}
+                archivo={foto}
+                etiquetas={etiquetas}
+                habiaParecidos={respuesta.productos.length > 0}
+                sinAnalisis={estado === 'noDisponible'}
+                tieneSesion={tieneSesion}
+              />
+            )}
+            {(estado === 'listo' || estado === 'error' || conEncargo) && <div className="h-52 lg:hidden" aria-hidden="true" />}
           </section>
         </div>
 

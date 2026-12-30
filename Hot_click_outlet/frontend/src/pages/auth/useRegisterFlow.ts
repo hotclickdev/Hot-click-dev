@@ -1,4 +1,4 @@
-import { useState, useRef, type ChangeEvent, type FormEvent } from 'react'
+import { useState, useRef, useEffect, type ChangeEvent, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { authService } from '@/services/authService'
@@ -8,8 +8,10 @@ import useCartStore from '@/store/cartStore'
 import { abandonedCartService } from '@/services/abandonedCartService'
 import { mensajeErrorAuth } from './authHelpers'
 import { mensajeFaltaContrasena } from '@/utils/politicaContrasena'
+import { COOLDOWN_REENVIO_SEG } from './reenvioVerificacion'
 import type { AuthResponse } from '@/types/auth'
 import type { CarritoRecuperable } from './CartModal'
+import { carritoDeSesion } from './carritoDeSesion'
 import type { TurnstileInstance } from '@marsidev/react-turnstile'
 
 export type RegistroCompradorForm = {
@@ -22,17 +24,13 @@ export type RegistroCompradorForm = {
   contrasenaHash: string
 }
 
+const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY
+
 function authDataDesdeVerify(data: unknown): AuthResponse | undefined {
   if (!data || typeof data !== 'object') return undefined
   return (data as { data?: AuthResponse }).data
 }
 
-function carritoDesdeSesion(res: unknown): CarritoRecuperable | null {
-  if (!res || typeof res !== 'object') return null
-  const r = res as { data?: CarritoRecuperable }
-  if (r.data?.items && r.data.items.length > 0) return r.data
-  return null
-}
 
 /**
  * Estado y handlers del registro (código, verificación, reenvío).
@@ -55,6 +53,7 @@ export function useRegisterFlow() {
   const [codigo,            setCodigo]            = useState('')
   const [turnstileToken,    setTurnstileToken]    = useState('')
   const turnstileRef        = useRef<TurnstileInstance | null>(null)
+  const reenviandoRef       = useRef(false)
   const [form, setForm] = useState<RegistroCompradorForm>({
     nombre: '', apellidoPaterno: '', apellidoMaterno: '',
     correo: '', telefono: '', identificacion: '', contrasenaHash: '',
@@ -62,34 +61,49 @@ export function useRegisterFlow() {
 
   const actualizarCampo = (field: keyof RegistroCompradorForm) => (e: ChangeEvent<HTMLInputElement>) => setForm((prev) => ({ ...prev, [field]: e.target.value }))
 
+  /** Datos limpios del primer envío: sin espacios de sobra y correo en minúsculas (se reenvían tal cual). */
+  const datosLimpios = () => ({
+    ...form,
+    nombre:          form.nombre.trim(),
+    apellidoPaterno: form.apellidoPaterno.trim(),
+    apellidoMaterno: form.apellidoMaterno.trim(),
+    correo:          form.correo.trim().toLowerCase(),
+    telefono:        form.telefono.trim(),
+    identificacion:  form.identificacion.trim(),
+  })
+
+  /** QA4-004: espera entre reenvíos; el temporizador se limpia al desmontar. */
+  const [cooldownReenvio, setCooldownReenvio] = useState(0)
+  const cooldownActivo = cooldownReenvio > 0
+  useEffect(() => {
+    if (!cooldownActivo) return
+    const id = setInterval(() => setCooldownReenvio((s) => Math.max(0, s - 1)), 1000)
+    return () => clearInterval(id)
+  }, [cooldownActivo])
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     const faltaClave = mensajeFaltaContrasena(form.contrasenaHash, t)
     if (faltaClave) { setError(faltaClave); return }
     setError(''); setLoading(true)
     try {
-      const trimmed = {
-        ...form,
-        nombre:          form.nombre.trim(),
-        apellidoPaterno: form.apellidoPaterno.trim(),
-        apellidoMaterno: form.apellidoMaterno.trim(),
-        correo:          form.correo.trim().toLowerCase(),
-        telefono:        form.telefono.trim(),
-        identificacion:  form.identificacion.trim(),
-      }
+      const datos = datosLimpios()
       authService.registrarConsentimiento('REGISTRO')
       authService.registrarConsentimiento('MAYORIA_EDAD')
       await authService.sendVerification({
-        ...trimmed,
+        ...datos,
         declaraMayoriaEdad: true,
       }, turnstileToken)
-      setCorreoRegistro(form.correo)
+      setCorreoRegistro(datos.correo)
       setStep('verify')
+      setCooldownReenvio(COOLDOWN_REENVIO_SEG)
     } catch (err: unknown) {
       setError(mensajeErrorAuth(err, 'Error al enviar el código. Intentá de nuevo.') || 'Error al enviar el código. Intentá de nuevo.')
       turnstileRef.current?.reset()
+    } finally {
       setTurnstileToken('')
-    } finally { setLoading(false) }
+      setLoading(false)
+    }
   }
 
   const handleVerify = async (e: FormEvent) => {
@@ -104,7 +118,7 @@ export function useRegisterFlow() {
         toast({ message: '¡Bienvenido a HotClick! Tu cuenta fue verificada.', type: 'success' })
         try {
           const { data: r } = await abandonedCartService.getAbandonedCartBySession()
-          const cart = carritoDesdeSesion(r)
+          const cart = carritoDeSesion(r)
           if (cart) { setRecoveryCart(cart); setShowCartRecovery(true); return }
         } catch { /* sin carrito */ }
         navigate('/')
@@ -115,18 +129,30 @@ export function useRegisterFlow() {
   }
 
   const handleReenviar = async () => {
+    // Dos toques rápidos no mandan dos códigos: sin comprobante nuevo no hay reenvío.
+    // `reenviandoRef` es síncrono: `loading` solo cambia al re-renderizar y dos toques
+    // en el mismo frame se escaparían de esa comprobación.
+    if (reenviandoRef.current || loading || cooldownReenvio > 0) return
+    if (TURNSTILE_SITE_KEY && !turnstileToken) return
+    reenviandoRef.current = true
     setError(''); setLoading(true)
     try {
       await authService.sendVerification({
-        ...form,
+        ...datosLimpios(),
         declaraMayoriaEdad: true,
       }, turnstileToken)
       toast({ message: t('register.resentSuccess'), type: 'success' })
       setCodigo('')
+      setCooldownReenvio(COOLDOWN_REENVIO_SEG)
     } catch (err: unknown) {
       setError(mensajeErrorAuth(err, 'Error al reenviar el código. Intentá de nuevo.') || 'Error al reenviar el código. Intentá de nuevo.')
     }
-    finally { setLoading(false) }
+    finally {
+      turnstileRef.current?.reset()
+      setTurnstileToken('')
+      setLoading(false)
+      reenviandoRef.current = false
+    }
   }
 
   return {
@@ -134,7 +160,8 @@ export function useRegisterFlow() {
     modo, setModo, step, setStep, loading, error, setError,
     showCartRecovery, setShowCartRecovery, recoveryCart, addItem,
     correoRegistro, codigo, setCodigo, form, setForm,
-    turnstileToken, setTurnstileToken, turnstileRef,
+    turnstileToken, setTurnstileToken, turnstileRef, turnstileSiteKey: TURNSTILE_SITE_KEY,
+    cooldownReenvio,
     actualizarCampo, handleSubmit, handleVerify, handleReenviar,
   }
 }

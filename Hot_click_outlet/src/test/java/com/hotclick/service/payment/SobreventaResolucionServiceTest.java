@@ -43,6 +43,7 @@ class SobreventaResolucionServiceTest {
     @Mock private PedidoGrupoService pedidoGrupoService;
     @Mock private AuditoriaAdminRegistroService auditoria;
     @Mock private CompanyScope companyScope;
+    @Mock private com.hotclick.service.OnvoService onvoService;
     @InjectMocks private SobreventaResolucionService service;
 
     private Pedido pedido;
@@ -228,5 +229,37 @@ class SobreventaResolucionServiceTest {
             .hasMessage(SobreventaResolucionService.MENSAJE_PAGO_NO_PENDIENTE);
         assertThat(pago.getEstadoPago()).isEqualTo(Constants.PAGO_CAPTURADO);
         verify(pagoRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("S-042: REEMBOLSO_PROCESADO con ONVO que aún tiene el cobro completo se rechaza")
+    void onvoSinDevolucion() {
+        pago.setOnvoPaymentIntentId("pi_1");
+        pago.setMonto(46900);
+        org.mockito.Mockito.doReturn(java.util.Map.of("status", "succeeded", "receivedAmount", 4690000)).when(onvoService).obtenerPaymentIntent("pi_1");
+        assertThatThrownBy(() -> service.resolver(7L, "REEMBOLSO_PROCESADO", "ya devuelto"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage(SobreventaResolucionService.MENSAJE_ONVO_SIN_DEVOLUCION);
+        assertThat(pago.getEstadoPago()).isEqualTo(Constants.PAGO_REEMBOLSO_PENDIENTE);
+    }
+
+    @Test
+    @DisplayName("S-042: con ONVO refunded sí se acepta")
+    void onvoDevuelto() {
+        pago.setOnvoPaymentIntentId("pi_1");
+        pago.setMonto(46900);
+        org.mockito.Mockito.doReturn(java.util.Map.of("status", "refunded", "receivedAmount", 0)).when(onvoService).obtenerPaymentIntent("pi_1");
+        service.resolver(7L, "REEMBOLSO_PROCESADO", "devuelto en ONVO");
+        assertThat(pago.getEstadoPago()).isEqualTo(Constants.PAGO_REEMBOLSADO);
+    }
+
+    @Test
+    @DisplayName("S-042: si ONVO no responde no se marca procesado")
+    void onvoNoResponde() {
+        pago.setOnvoPaymentIntentId("pi_1");
+        when(onvoService.obtenerPaymentIntent("pi_1")).thenThrow(new RuntimeException("timeout"));
+        assertThatThrownBy(() -> service.resolver(7L, "REEMBOLSO_PROCESADO", "x"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage(SobreventaResolucionService.MENSAJE_ONVO_NO_VERIFICABLE);
     }
 }

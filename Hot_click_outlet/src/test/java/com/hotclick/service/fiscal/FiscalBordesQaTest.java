@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DisplayName("QA base fiscal: casos borde (cédula, nombre de Hacienda, comisión)")
 class FiscalBordesQaTest {
 
-    private static final BigDecimal EXTRA = new BigDecimal("14.00");
+    private static final BigDecimal EXTRA = new BigDecimal("13.00");
 
     @Test
     @DisplayName("Cédula: límites exactos por tipo y formatos con guiones o espacios")
@@ -74,9 +74,9 @@ class FiscalBordesQaTest {
     }
 
     @Test
-    @DisplayName("Comisión por plan (9, 7.5, 6): sin verificar suma 14; verificado paga solo el plan")
+    @DisplayName("Comisión por plan (10, 7.5, 6): sin verificar suma 13; verificado paga solo el plan")
     void comisionPorPlan() {
-        Object[][] casos = {{"9", "23.00", "9.00"}, {"7.5", "21.50", "7.50"}, {"6", "20.00", "6.00"}};
+        Object[][] casos = {{"10", "23.00", "10.00"}, {"7.5", "20.50", "7.50"}, {"6", "19.00", "6.00"}};
         for (Object[] c : casos) {
             BigDecimal plan = new BigDecimal((String) c[0]);
             for (SituacionFiscal s : new SituacionFiscal[] {null, SituacionFiscal.NO_INSCRITO}) {
@@ -107,6 +107,6 @@ class FiscalBordesQaTest {
         var n = ComisionEfectiva.calcular(null, null, false, new BigDecimal("-3"));
         assertThat(n.efectivaPct()).isEqualByComparingTo("0.00");
         assertThat(n.efectivaPct().scale()).isEqualTo(2);
-        assertThat(ComisionEfectiva.calcular(new BigDecimal("9"), SituacionFiscal.INSCRITO, true, null).efectivaPct()).isEqualByComparingTo("9.00");
+        assertThat(ComisionEfectiva.calcular(new BigDecimal("10"), SituacionFiscal.INSCRITO, true, null).efectivaPct()).isEqualByComparingTo("10.00");
     }
 }

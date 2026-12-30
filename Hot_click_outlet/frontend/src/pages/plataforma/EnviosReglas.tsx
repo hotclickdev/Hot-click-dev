@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import api from '@/services/api'
 import { aplicarMontosEnvio, type MontosEnvio } from '@/config/montosEnvio'
+import { cargarMontosEnvioAdmin } from './montosEnvioAdmin'
 import { Aviso, BOTON_PRIMARIO, Carga, TARJETA, TITULO } from './piezas'
 
 const MAX = 50_000
@@ -21,9 +22,8 @@ export default function EnviosReglas() {
   const [mensaje, setMensaje] = useState<{ ok: boolean; texto: string } | null>(null)
 
   useEffect(() => {
-    api.get('/admin/configuracion/envio')
-      .then(({ data }) => {
-        const m = (data as { data?: MontosEnvio })?.data
+    cargarMontosEnvioAdmin()
+      .then((m) => {
         if (!m) throw new Error('sin datos')
         setValores({ montoGamCrc: String(m.montoGamCrc), montoFueraGamCrc: String(m.montoFueraGamCrc), montoRapidoCrc: String(m.montoRapidoCrc) })
         setEstado('listo')

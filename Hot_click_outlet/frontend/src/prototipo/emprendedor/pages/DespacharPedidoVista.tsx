@@ -3,9 +3,15 @@ import IconoFigma from '@/components/comprador/IconoFigma'
 import { PackagePlaceholder } from '@/pages/carrito/cartIcons'
 import { formatPrice } from '@/utils/format'
 import despachoCheck from '@/assets/figma/pago/despacho-check.svg'
-import despachoEscanear from '@/assets/figma/pago/despacho-escanear.svg'
 import despachoUbicacion from '@/assets/figma/pago/despacho-ubicacion.svg'
-import { puedeDespachar } from '@/prototipo/compartido/estadoPedidoVendedor'
+import { entregaEnTienda, puedeDespachar, puedeMarcarEntregado } from '@/prototipo/compartido/estadoPedidoVendedor'
+import MarcarEntregadoNegocio from '@/prototipo/compartido/MarcarEntregadoNegocio'
+import ConfirmarCancelarPedido from '@/prototipo/compartido/ConfirmarCancelarPedido'
+import CampoGuiaCorreos from '@/prototipo/compartido/CampoGuiaCorreos'
+import PasoSiguientePedido from '@/prototipo/compartido/PasoSiguientePedido'
+import { etapaEntrega, modoEntrega, puedePedirHotclick } from '@/prototipo/compartido/entregasPasos'
+import { entregasPasosActivo } from '@/config/featureFlags'
+import { RUTA_EMPRENDEDOR } from '../constants'
 import type { PedidoEmprendedor } from '../types'
 
 type DespacharPedidoVistaProps = {
@@ -20,29 +26,35 @@ type DespacharPedidoVistaProps = {
   /** NP-18: pedido sin pago confirmado. */
   onCancelar?: () => void
   onConfirmarPago?: () => void
+  /** R-002: tras «Marcar como entregado» (retiro o entrega propia) con éxito. */
+  onEntregado?: () => void
 }
-
-const MAX_GUIA = 100
 
 /**
  * Despachar un pedido: Figma `37:1780` (móvil). Muestra los productos, la dirección de envío y el número de
  * guía de Correos; con guía, el backend notifica al cliente con el seguimiento. Sin datos de paquetes del pedido
  * ni de liquidación al vendedor, los bloques "Paquete 1 de N" y "Tu pago por este paquete" quedan pendientes.
  * Sin pago confirmado ('Esperando pago') no se ofrece despachar: el backend respondería 409.
- * Efectivo con retiro (`pagaAlRetirar`) no se despacha: se ofrece "Marcar entregado" y el backend registra el cobro.
+ * Retiro en tienda no se despacha: se ofrece «Pedido recibido por el cliente» (ENTREGADO); si era efectivo sin
+ * cobrar (`pagaAlRetirar`), el backend además registra el cobro.
  */
-export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, error, onMarcar, onEntregar, onCancelar, onConfirmarPago }: DespacharPedidoVistaProps) {
+export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, error, onMarcar, onEntregar, onCancelar, onConfirmarPago, onEntregado }: DespacharPedidoVistaProps) {
   const { t } = useTranslation()
-  const entregar = puedeDespachar(pedido.estado) && pedido.pagaAlRetirar === true
+  const entregar = entregaEnTienda(pedido.estado, pedido)
+  const retiro = modoEntrega(pedido) === 'retiro'
   const pendiente = puedeDespachar(pedido.estado) && !entregar
   const esperandoPago = pedido.estado === 'Esperando pago'
+  const pasos = entregasPasosActivo()
+  const textoEstado = pasos && !esperandoPago && pedido.estado !== 'Cancelado'
+    ? t(`entregas.etapa.${etapaEntrega(pedido)}`)
+    : entregar ? t('adminOrders.statusPENDIENTE') : etiquetaEstado(pedido.estado, t)
   return (
     <div className="flex flex-col gap-[14px] leading-[normal]">
       <section className="flex flex-col gap-[10px] rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px]">
         <div className="flex items-center justify-between gap-2">
           <p className="font-mono text-[11px] font-medium text-hc-n-500">{t('despacho.pedido', { id: pedido.id })}</p>
           <span className={`rounded-full px-2 py-[3px] text-[11px] font-semibold ${claseEstado(pedido.estado)}`}>
-            {entregar ? t('adminOrders.statusPENDIENTE') : etiquetaEstado(pedido.estado, t)}
+            {textoEstado}
           </span>
         </div>
         <h2 className="font-sans text-[15px] font-semibold tracking-normal text-hc-n-900">{t('despacho.tusProductos')}</h2>
@@ -60,12 +72,12 @@ export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, e
       </section>
 
       <section className="flex flex-col gap-2 rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px]">
-        <h2 className="font-sans text-[14px] font-semibold tracking-normal text-hc-n-900">{t('despacho.enviarA')}</h2>
+        <h2 className="font-sans text-[14px] font-semibold tracking-normal text-hc-n-900">{t(retiro ? 'retiroTienda.titulo' : 'despacho.enviarA')}</h2>
         <div className="flex items-start gap-2">
           <IconoFigma src={despachoUbicacion} size={16} className="text-hc-n-600" />
           <div className="flex min-w-0 flex-1 flex-col gap-[2px]">
             <p className="text-[13px] font-medium text-hc-n-900">{pedido.cliente}</p>
-            <p className="text-[12px] leading-4 text-hc-n-600">{pedido.direccion || '—'}</p>
+            <p className="text-[12px] leading-4 text-hc-n-600">{retiro ? t('retiroTienda.clienteRetira') : pedido.direccion || '—'}</p>
             {pedido.telefono || pedido.correo ? (
               <p className="text-[12px] leading-4 text-hc-n-600">{[pedido.telefono, pedido.correo].filter(Boolean).join(' · ')}</p>
             ) : null}
@@ -88,14 +100,23 @@ export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, e
             </button>
           )}
           {onCancelar && (
-            <button type="button" disabled={marcando} onClick={onCancelar} className="flex min-h-11 items-center justify-center rounded-[12px] border border-hc-n-200 bg-hc-n-0 px-4 text-[14px] font-semibold text-hc-n-900 disabled:opacity-40">
-              Cancelar pedido
-            </button>
+            <ConfirmarCancelarPedido onCancelar={onCancelar} guardando={marcando} />
           )}
         </section>
       )}
 
-      {entregar && (
+      {pasos && (
+        <section className="flex flex-col gap-[10px] rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px]">
+          <PasoSiguientePedido
+            key={pedido.id}
+            pedido={pedido}
+            onHecho={() => onEntregado?.()}
+            hrefHotclick={puedePedirHotclick(pedido) ? `${RUTA_EMPRENDEDOR}/recoleccion?pedido=${encodeURIComponent(pedido.id)}` : undefined}
+          />
+        </section>
+      )}
+
+      {!pasos && entregar && (
         <section className="flex flex-col gap-[10px] rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px]">
           {error && <p role="alert" className="text-[12px] leading-4 text-hc-danger">{error}</p>}
           <button
@@ -105,27 +126,20 @@ export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, e
             className="flex items-center justify-center gap-2 rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press py-[14px] text-[15px] font-semibold leading-[18px] text-hc-n-0 disabled:bg-hc-primary-boton-inactivo"
           >
             <IconoFigma src={despachoCheck} size={18} />
-            {marcando ? t('despacho.guardando') : t('adminOrders.markDelivered')}
+            {marcando ? t('despacho.guardando') : t('retiroTienda.recibidoPorCliente')}
           </button>
         </section>
       )}
 
-      {pendiente && (
+      {!pasos && !entregar && onEntregado && puedeMarcarEntregado(pedido) && (
         <section className="flex flex-col gap-[10px] rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px]">
-          <label htmlFor="guia-correos" className="text-[14px] font-semibold text-hc-n-900">{t('despacho.guiaTitulo')}</label>
-          <div className="flex items-center gap-2 rounded-[10px] border-[1.5px] border-hc-blue-600 bg-hc-n-0 py-[10px] pl-3 pr-2">
-            <input
-              id="guia-correos"
-              value={guia}
-              onChange={(e) => onGuia(e.target.value.toUpperCase().replace(/\s/g, ''))}
-              maxLength={MAX_GUIA}
-              placeholder="RR123456789CR"
-              autoComplete="off"
-              className="hc-input-libre min-w-0 flex-1 bg-transparent font-mono text-[15px] font-medium text-hc-n-900 outline-none placeholder:text-hc-n-500"
-            />
-            <IconoFigma src={despachoEscanear} size={20} className="text-hc-blue-600" />
-          </div>
-          <p className="text-[12px] leading-4 text-hc-n-500">{t('despacho.guiaAyuda')}</p>
+          <MarcarEntregadoNegocio pedidoId={pedido.id} onListo={onEntregado} />
+        </section>
+      )}
+
+      {!pasos && pendiente && (
+        <section className="flex flex-col gap-[10px] rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px]">
+          {pedido.entregaPropia ? null : <CampoGuiaCorreos guia={guia} onGuia={onGuia} />}
           {error && <p role="alert" className="text-[12px] leading-4 text-hc-danger">{error}</p>}
           <button
             type="button"

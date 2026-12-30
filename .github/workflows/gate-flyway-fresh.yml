@@ -34,6 +34,8 @@ jobs:
   flyway-fresh:
     name: E1b Boot perfil dev (Postgres 18 vacío)
     runs-on: ubuntu-latest
+    # Más que los 10 min que espera el bucle de arranque, para que alcance a mostrar su log.
+    timeout-minutes: 15
     services:
       postgres:
         # pgvector: V267 recrea la tabla de embeddings y exige la extensión vector.
@@ -51,10 +53,10 @@ jobs:
           --health-retries 12
     steps:
       - name: Checkout
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Java 21
-        uses: actions/setup-java@ad2b38190b15e4d6bdf0c97fb4fca8412226d287 # v5.3.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: '21'
           distribution: 'temurin'

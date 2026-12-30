@@ -21,6 +21,8 @@ public class SuscripcionRenewalService {
     @Autowired private com.hotclick.service.onvo.OnvoBillingClient onvoBilling;
     @Autowired private com.hotclick.repository.EmpresaRepository empresaRepo;
     @Autowired private OnvoRenovacionReconsulta reconsulta;
+    /** Correo de suspensión por impago al negocio (apagado por defecto). Opcional. */
+    @Autowired(required = false) private com.hotclick.service.email.EscenariosCorreoAviso correos;
 
     /** Días de gracia tras una mensualidad impaga (26-oct-2026: 8; el día 8 todavía vende). */
     @org.springframework.beans.factory.annotation.Value("${hotclick.billing.dias-gracia:8}")
@@ -114,11 +116,24 @@ public class SuscripcionRenewalService {
             planSupport.degradarPlanBatchConCache(empresaIds, hoy);
             // Día 9: tienda oculta y sin ventas. Los datos no se tocan; al pagar vuelve a ACTIVO.
             empresaRepo.suspenderPorImpagoBatch(empresaIds);
+            avisarSuspension(empresaIds, hoy);
         }
         log.info("[billing] {} PAST_DUE expirado(s) y suspendido(s) de {} candidato(s) (lote {}, {} omitida(s))",
             empresaIds.size(), lote.size(), max, omitidas.size());
         // Las filas que ganó el webhook ya no son PAST_DUE y no vuelven a salir en el lote siguiente.
         return new int[] {lote.size(), empresaIds.size()};
+    }
+
+    /** Aviso por correo (si su interruptor está encendido) a cada negocio que acaba de suspenderse; un fallo no corta el lote. */
+    private void avisarSuspension(List<Long> empresaIds, LocalDate hoy) {
+        if (correos == null) return;
+        for (Long empresaId : empresaIds) {
+            try {
+                empresaRepo.findById(empresaId).ifPresent(e -> correos.suspendidoPorImpago(e, hoy));
+            } catch (RuntimeException ex) {
+                log.warn("[billing] no se pudo preparar el aviso de suspensión de la empresa {}: {}", empresaId, ex.getClass().getSimpleName());
+            }
+        }
     }
 
     /**

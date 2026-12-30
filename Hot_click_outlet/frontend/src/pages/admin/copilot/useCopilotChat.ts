@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback, type FormEvent, type KeyboardEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { copilotService } from '@/services/copilotService'
 import { ofertaService } from '@/services/ofertaService'
 import {
@@ -25,6 +26,7 @@ export function useCopilotChat() {
   const [limpiarOpen, setLimpiarOpen] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const { t } = useTranslation()
 
   const scrollBottom = useCallback(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -66,11 +68,11 @@ export function useCopilotChat() {
       }))
       setConfirmandoId(null)
     } catch {
-      alert('No se pudo aplicar el descuento. Intentá de nuevo desde Ofertas.')
+      alert(t('fijos.alert.descuentoFallido'))
     } finally {
       setAplicandoId(null)
     }
-  }, [])
+  }, [t])
 
   useEffect(() => { cargarHistorial() }, [cargarHistorial])
   useEffect(() => { scrollBottom() }, [mensajes, streamText, scrollBottom])
@@ -163,7 +165,16 @@ function colorPctUso(pctUso: number) {
   return '#34d399'
 }
 
-async function streamCopilot(
+async function mensajeValidacion(response: Response): Promise<string> {
+  try {
+    const cuerpo = (await response.json()) as { message?: string; error?: string }
+    const texto = cuerpo.message || cuerpo.error
+    if (texto) return texto
+  } catch { /* cuerpo no JSON */ }
+  return 'Tu consulta no es válida. Revisá el texto e intentá de nuevo.'
+}
+
+export async function streamCopilot(
   msg: string,
   setStreamText: (text: string) => void,
   scrollBottom: () => void,
@@ -183,6 +194,11 @@ async function streamCopilot(
   if (response.status === 429) {
     return { text: '', error: 'Mandaste muchas consultas seguidas. Esperá un momento.' }
   }
+  if (response.status === 400 || response.status === 422) {
+    // Validación del servidor (p. ej. mensaje demasiado largo): se muestra tal cual.
+    const detalle = await mensajeValidacion(response)
+    return { text: '', error: detalle }
+  }
   if (!response.ok) throw new Error('servidor')
   if (!response.body) throw new Error('network error')
   const reader = response.body.getReader()
@@ -194,7 +210,15 @@ async function streamCopilot(
   let sseError = ''
   let doneEvent = false
   while (true) {
-    const { done, value } = await reader.read()
+    let lectura: ReadableStreamReadResult<Uint8Array>
+    try {
+      lectura = await reader.read()
+    } catch (err: unknown) {
+      // Si ya llegó `done` o `error`, un corte posterior no debe borrar la respuesta.
+      if (doneEvent || sseError) break
+      throw err
+    }
+    const { done, value } = lectura
     if (done) break
     buffer += decoder.decode(value, { stream: true })
     const lines = buffer.split('\n')

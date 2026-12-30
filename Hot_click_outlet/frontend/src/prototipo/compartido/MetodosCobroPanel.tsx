@@ -1,5 +1,6 @@
 import { useEffect, useState, type ComponentType, type ReactNode, type SVGProps } from 'react'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { motion, useReducedMotion } from 'framer-motion'
 import {
   BuildingLibraryIcon,
@@ -10,12 +11,14 @@ import {
 import { useToast } from '@/components/ui/Toast'
 import { Boton } from './ui'
 import EstadoVacioConversacional from './motion/EstadoVacioConversacional'
+import RegistroOnvoTarjeta from './RegistroOnvoTarjeta'
 import { ListaStagger, ItemListaStagger } from './motion/ListaStagger'
 import { DURACION_ENTRADA_S, DURACION_REDUCED_S, EASE_ENTRADA, EASE_PREMIUM } from './motion/formularioMotionTokens'
 import {
   cargarMetodosCobro,
   cuentaCobroEditable,
   marcarMetodoPredeterminado,
+  type FuenteMetodosCobro,
   type MetodoCobro,
   type TipoMetodoCobro,
 } from './metodosCobroDatos'
@@ -42,9 +45,10 @@ type Props = {
  * Cuentas donde el vendedor recibe el dinero de sus ventas (API /metodos-cobro).
  */
 export default function MetodosCobroPanel({ agregarTo }: Props) {
+  const { t } = useTranslation()
   const toast = useToast()
   const [metodos, setMetodos] = useState<MetodoCobro[]>([])
-  const [modoDemo, setModoDemo] = useState(false)
+  const [fuente, setFuente] = useState<FuenteMetodosCobro>('api')
   const [predeterminadoId, setPredeterminadoId] = useState('')
   const [cargando, setCargando] = useState(true)
   const [guardandoId, setGuardandoId] = useState<string | null>(null)
@@ -52,23 +56,19 @@ export default function MetodosCobroPanel({ agregarTo }: Props) {
 
   useEffect(() => {
     let vivo = true
-    setCargando(true)
     void cargarMetodosCobro()
       .then((carga) => {
         if (!vivo) return
         setMetodos(carga.metodos)
-        setModoDemo(carga.fuente === 'demo')
+        setFuente(carga.fuente)
         const pred = carga.metodos.find((m) => m.predeterminado) ?? carga.metodos[0]
         setPredeterminadoId(pred?.id ?? '')
-        if (carga.fuente === 'demo') {
-          toast({ message: 'Modo demo: métodos de ejemplo (API no disponible)', type: 'info' })
-        }
       })
       .finally(() => {
         if (vivo) setCargando(false)
       })
     return () => { vivo = false }
-  }, [toast])
+  }, [])
 
   function pedirConfirmacion(id: string) {
     if (id === predeterminadoId) return
@@ -78,11 +78,6 @@ export default function MetodosCobroPanel({ agregarTo }: Props) {
   async function confirmarPredeterminado() {
     if (!pendienteId) return
     const id = pendienteId
-    if (modoDemo || id.startsWith('demo-')) {
-      setPredeterminadoId(id)
-      setPendienteId(null)
-      return
-    }
     setGuardandoId(id)
     try {
       const actualizado = await marcarMetodoPredeterminado(id)
@@ -102,7 +97,15 @@ export default function MetodosCobroPanel({ agregarTo }: Props) {
   }
 
   if (cargando) {
-    return <p className="text-[13px] text-hc-muted">Cargando métodos de cobro…</p>
+    return <p className="text-[13px] text-hc-muted">{t('admin.vendedor.metodoCobro.cargando')}</p>
+  }
+
+  if (fuente !== 'api') {
+    return (
+      <p role="status" className="rounded-xl bg-hc-surface-2 px-4 py-3 text-[13px] leading-5 text-hc-muted">
+        {t(fuente === 'sin-acceso' ? 'metodosCobro.sinAcceso' : 'metodosCobro.errorCarga')}
+      </p>
+    )
   }
 
   const pendiente = pendienteId ? metodos.find((m) => m.id === pendienteId) : null
@@ -112,14 +115,7 @@ export default function MetodosCobroPanel({ agregarTo }: Props) {
       <p className="rounded-xl bg-[var(--hc-info-bg)] px-4 py-3 text-[13px] leading-5 text-[var(--hc-info)]">
         El cliente paga en la tienda. Acá elegís a qué cuenta te llega el ingreso.
       </p>
-      {modoDemo ? (
-        <p
-          role="status"
-          className="rounded-xl bg-hc-surface-2 px-4 py-3 text-[13px] leading-5 text-hc-muted"
-        >
-          Modo demo: la API de cobro no está disponible. Los datos son de ejemplo y no se guardan.
-        </p>
-      ) : null}
+      <RegistroOnvoTarjeta />
       {pendiente ? (
         <ConfirmacionPredeterminado
           metodo={pendiente}
@@ -130,7 +126,7 @@ export default function MetodosCobroPanel({ agregarTo }: Props) {
       ) : metodos.length === 0 ? (
         <EstadoVacioConversacional
           titulo="Todavía no tenés una cuenta para recibir ingresos"
-          mensaje="Agregá SINPE o IBAN para que te llegue el dinero de tus ventas."
+          mensaje="Agregá tu cuenta IBAN para que te llegue el dinero de tus ventas."
           accion={<CtaAgregarMetodo to={agregarTo} />}
         />
       ) : (
@@ -160,7 +156,7 @@ export default function MetodosCobroPanel({ agregarTo }: Props) {
 }
 
 function rutaEditarCuenta(agregarTo: string, metodo: MetodoCobro): string | null {
-  if (metodo.enRevision || !cuentaCobroEditable(metodo.tipo) || metodo.id.startsWith('demo-')) {
+  if (metodo.enRevision || !cuentaCobroEditable(metodo.tipo)) {
     return null
   }
   const sep = agregarTo.includes('?') ? '&' : '?'
@@ -211,6 +207,7 @@ type ConfirmacionProps = Readonly<{
 }>
 
 function ConfirmacionPredeterminado({ metodo, guardando, onConfirmar, onCancelar }: ConfirmacionProps) {
+  const { t } = useTranslation()
   const reduced = useReducedMotion() ?? false
   return (
     <motion.div
@@ -221,15 +218,15 @@ function ConfirmacionPredeterminado({ metodo, guardando, onConfirmar, onCancelar
     >
       <p className="text-sm font-semibold text-hc-text">{metodo.nombre}</p>
       <p className="font-mono text-[13px] text-hc-text">{metodo.mascara}</p>
-      <p className="text-sm text-hc-muted">¿Usar esta cuenta para recibir ingresos?</p>
+      <p className="text-sm text-hc-muted">{t('admin.vendedor.metodoCobro.usarCuentaPregunta')}</p>
       <motion.div whileTap={reduced || guardando ? undefined : { scale: 0.98 }}>
         <Boton disabled={guardando} onClick={onConfirmar}>
-          {guardando ? 'Guardando…' : 'Sí, usar esta cuenta'}
+          {guardando ? t('admin.vendedor.metodoCobro.guardando') : t('admin.vendedor.metodoCobro.usarCuentaSi')}
         </Boton>
       </motion.div>
       <motion.div whileTap={reduced || guardando ? undefined : { scale: 0.98 }}>
         <Boton variante="contorno" disabled={guardando} onClick={onCancelar}>
-          Cancelar
+          {t('common.cancel')}
         </Boton>
       </motion.div>
     </motion.div>
@@ -266,7 +263,7 @@ function MetodoCobroFila({ metodo, predeterminado, disabled, editarTo, onElegir 
           <span className="flex flex-wrap items-center gap-2">
             <span className="text-[15px] font-semibold text-hc-text">{metodo.nombre}</span>
             {predeterminado ? (
-              <span className="rounded-full bg-[var(--hc-success-bg)] px-2 py-0.5 text-[10px] font-medium text-hc-success">
+              <span className="rounded-full bg-[var(--hc-success-bg)] px-2 py-0.5 text-[10px] font-medium text-hc-success-text">
                 Predeterminado
               </span>
             ) : null}
@@ -297,7 +294,7 @@ function MetodoCobroFila({ metodo, predeterminado, disabled, editarTo, onElegir 
         </div>
       ) : metodo.tipo === 'tarjeta' ? (
         <p className="border-t border-hc-border px-3.5 py-2 text-[12px] text-hc-muted">
-          Las cuentas tarjeta no se editan. Agregá SINPE o IBAN.
+          Las cuentas tarjeta no se editan. Agregá una cuenta IBAN.
         </p>
       ) : null}
     </div>

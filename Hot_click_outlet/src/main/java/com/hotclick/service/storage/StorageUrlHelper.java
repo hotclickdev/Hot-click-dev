@@ -45,6 +45,18 @@ public final class StorageUrlHelper {
         return ext.isEmpty() ? "" : ext;
     }
 
+    /** Sufijo de la miniatura: {@code productos/<uuid>.webp} → {@code productos/<uuid>_t.webp}. */
+    public static final String SUFIJO_MINIATURA = "_t.webp";
+
+    /**
+     * Clave de la miniatura de una imagen grande por convención de nombre (sin columna en la base de datos), o
+     * {@code null} si la clave no es un WebP grande (fotos antiguas en JPG/PNG no tienen miniatura).
+     */
+    public static String claveMiniatura(String clave) {
+        if (clave == null || !clave.endsWith(".webp") || clave.endsWith(SUFIJO_MINIATURA)) return null;
+        return clave.substring(0, clave.length() - ".webp".length()) + SUFIJO_MINIATURA;
+    }
+
     public static String urlPublica(String publicUrl, String path) {
         String base = sinBarraFinal(publicUrl);
         String ruta = path == null ? "" : path.replaceFirst("^/+", "");

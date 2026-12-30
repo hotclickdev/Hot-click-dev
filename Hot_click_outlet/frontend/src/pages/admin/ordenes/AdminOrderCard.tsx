@@ -6,7 +6,7 @@ import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import EstadoBadge from './EstadoBadge'
 import OrderCardExpanded from './OrderCardExpanded'
 import { useAdminOrderCardActions } from './useAdminOrderCardActions'
-import { mensajeWhatsAppPedido, numeroWhatsAppCliente } from './ordenesHelpers'
+import { esRetiroEnTienda, mensajeWhatsAppPedido, numeroWhatsAppCliente } from './ordenesHelpers'
 import { WhatsAppIcon } from './orderCardIcons'
 import type { Id } from '@/types/api'
 import type { Pedido } from '@/types/pedido'
@@ -30,7 +30,7 @@ export default function OrderCard({ order, onUpdate, onDelete }: {
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   const estado = order.estado ?? 'PENDIENTE'
-  const esRetiro = order.metodoEnvio !== 'ENVIO_A_DOMICILIO'
+  const esRetiro = esRetiroEnTienda(order.metodoEnvio)
   const items = order.items ?? []
   const needsEnvioForm = (pendingEstado ?? estado) === 'ENVIADO' && !esRetiro && estado === 'EN_PREPARACION'
 

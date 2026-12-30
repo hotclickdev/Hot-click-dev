@@ -8,19 +8,24 @@ import { adminService } from '@/services/orderService'
 import { paymentService } from '@/services/paymentService'
 import {
   PAQUETE_SIN_BODEGA,
-  SHIPPING_COSTS,
+  METODO_ENVIO_PROPIO,
   bodegaRetiroDePaquete,
   bodegaRetiroDesdeItems,
+  costoEnvioPaquete,
+  destinoPendiente as calcularDestinoPendiente,
+  metodoPorDefecto,
+  metodosEnvioSegunDestino,
   opcionesEnvio,
   paquetesDesdeItems,
   validateAddress as mensajeDireccion,
   validateGuestEmail as mensajeEmailInvitado,
   validatePhone as mensajeTelefono,
 } from './checkoutHelpers'
+import { useEnvioPropioVigente } from './useEnvioPropioVigente'
 import { direccionCompleta, esDestinoGAMEstricto } from './ubicacionesCR'
 import { cargarMontosEnvio, cotizarZonaEnvio, type ZonaEnvio } from '@/config/montosEnvio'
 import { pasoDesdeQuery, type OpcionesPaso } from './pasosCheckoutHelpers'
-import { metodoPagoPrincipal, sinpeDestinoDesdeConfig, sinpeManualDesdeConfig, tarjetaOnvoDesdeConfig } from './pagoPrincipal'
+import { BACKOFF_CONFIG_PAGO_MS, metodoPagoPrincipal, sinpeDestinoDesdeConfig, sinpeManualDesdeConfig, tarjetaOnvoDesdeConfig, type EstadoConfigPago } from './pagoPrincipal'
 import type { BodegaRetiro, ItemCheckout, OpcionEnvio, PaqueteCheckout } from './checkoutHelpers'
 
 type UseCheckoutFormParams = {
@@ -54,6 +59,9 @@ export type CheckoutFormState = {
   /** Destino SINPE de ONVO publicado por /public/checkout-config ('' = no disponible). */
   sinpeDestino: string
   tarjetaOnvoHabilitada: boolean
+  /** F1-005: estado de /public/checkout-config; solo `lista` permite mostrar métodos y pagar. */
+  configEstado: EstadoConfigPago
+  reintentarConfig: () => void
   setMetodoPago: Dispatch<SetStateAction<string>>
   notas: string
   setNotas: (value: string) => void
@@ -83,6 +91,8 @@ export type CheckoutFormState = {
   provincia: string
   /** Destino dentro del GAM: define cuál de los dos envíos normales se ofrece. */
   destinoGAM: boolean
+  /** H-89: falta provincia o cantón; el envío se muestra con la tarifa del GAM y «Se calcula con tu dirección». */
+  destinoPendiente: boolean
   setProvincia: (value: string) => void
   canton: string
   setCanton: (value: string) => void
@@ -121,7 +131,9 @@ export type CheckoutFormState = {
 export function useCheckoutForm({ items, total }: UseCheckoutFormParams): CheckoutFormState {
   const { t } = useTranslation()
 
-  const paquetes = useMemo(() => paquetesDesdeItems(items), [items])
+  const paquetesCarrito = useMemo(() => paquetesDesdeItems(items), [items])
+  // La tarifa del envío propio puede haber cambiado desde que se agregó al carrito: se revalida con el servidor.
+  const paquetes = useEnvioPropioVigente(paquetesCarrito)
   // Único paquete: comportamiento idéntico al carrito de un solo vendedor de siempre.
   const bodegaRetiro = paquetes.length === 1 ? bodegaRetiroDePaquete(paquetes[0]) : bodegaRetiroDesdeItems(items)
   const SHIPPING_OPTIONS = opcionesEnvio(bodegaRetiro)
@@ -158,33 +170,48 @@ export function useCheckoutForm({ items, total }: UseCheckoutFormParams): Checko
 
   const elegidoPorUsuario = useRef(new Set<string>())
   const [metodoEnvioBase, setMetodoEnvioPorPaqueteState] = useState<Record<string, string>>({})
-  const metodoEnvioPorPaquete = useMemo(() => {
-    const normal = destinoGAM ? 'ENVIO_NORMAL_GAM' : 'ENVIO_NORMAL_FUERA_GAM'
-    const resultado: Record<string, string> = {}
-    for (const [id, valor] of Object.entries(metodoEnvioBase)) {
-      resultado[id] = valor.startsWith('ENVIO_NORMAL') || (valor === 'ENVIO_RAPIDO' && !destinoGAM) ? normal : valor
-    }
-    return resultado
-  }, [metodoEnvioBase, destinoGAM])
+  // H-89: sin dirección todavía, la tarifa normal del GAM (la del carrito), no la de fuera del GAM.
+  const destinoPendiente = calcularDestinoPendiente(provincia, canton)
+  const metodoEnvioPorPaquete = useMemo(
+    () => metodosEnvioSegunDestino(metodoEnvioBase, destinoGAM, destinoPendiente),
+    [metodoEnvioBase, destinoGAM, destinoPendiente],
+  )
   // Abre con SINPE Móvil (pasarela). Sin SINPE manual con comprobante.
   const [metodoPago, setMetodoPago] = useState<string>(metodoPagoPrincipal)
   const [contraEntregaHabilitada, setContraEntregaHabilitada] = useState(false)
   const [sinpeManualHabilitado, setSinpeManualHabilitado] = useState(false)
   const [tarjetaOnvoHabilitada, setTarjetaOnvoHabilitada] = useState(false)
   const [sinpeDestino, setSinpeDestino] = useState('')
+  // F1-005: la config pública decide qué métodos existen; hasta tenerla no se muestra «Próximamente» ni se paga.
+  const [configEstado, setConfigEstado] = useState<EstadoConfigPago>('cargando')
+  const [configIntento, setConfigIntento] = useState(0)
+  const reintentarConfig = useCallback(() => {
+    setConfigEstado('cargando')
+    setConfigIntento((n) => n + 1)
+  }, [])
   useEffect(() => {
     let vivo = true
-    paymentService.getCheckoutConfig()
-      .then(({ data }) => {
-        if (!vivo) return
-        setContraEntregaHabilitada(data?.contraEntregaNormal === true)
-        setSinpeManualHabilitado(sinpeManualDesdeConfig(data))
-        setTarjetaOnvoHabilitada(tarjetaOnvoDesdeConfig(data))
-        setSinpeDestino(sinpeDestinoDesdeConfig(data))
-      })
-      .catch(() => { /* sin config: sin contra entrega ni SINPE manual (fail-closed) */ })
-    return () => { vivo = false }
-  }, [])
+    let temporizador: ReturnType<typeof setTimeout> | undefined
+    const intentar = (n: number) => {
+      paymentService.getCheckoutConfig()
+        .then(({ data }) => {
+          if (!vivo) return
+          setContraEntregaHabilitada(data?.contraEntregaNormal === true)
+          setSinpeManualHabilitado(sinpeManualDesdeConfig(data))
+          setTarjetaOnvoHabilitada(tarjetaOnvoDesdeConfig(data))
+          setSinpeDestino(sinpeDestinoDesdeConfig(data))
+          setConfigEstado('lista')
+        })
+        .catch(() => {
+          if (!vivo) return
+          // Fail-closed: ningún método queda habilitado. Backoff corto y, agotados los intentos, error con «Reintentar».
+          if (n < BACKOFF_CONFIG_PAGO_MS.length) temporizador = setTimeout(() => intentar(n + 1), BACKOFF_CONFIG_PAGO_MS[n])
+          else setConfigEstado('error')
+        })
+    }
+    intentar(0)
+    return () => { vivo = false; if (temporizador) clearTimeout(temporizador) }
+  }, [configIntento])
   // R3: el paso del checkout móvil vive en `?paso=`; el guard de CheckoutLayout impide saltar pasos.
   const [searchParams, setSearchParams] = useSearchParams()
   const paso = pasoDesdeQuery(searchParams.get('paso'))
@@ -200,17 +227,16 @@ export function useCheckoutForm({ items, total }: UseCheckoutFormParams): Checko
     setMetodoEnvioPorPaqueteState((prev) => {
       const next: Record<string, string> = {}
       for (const p of paquetes) {
-        const opciones = opcionesEnvio(bodegaRetiroDePaquete(p))
+        const opciones = opcionesEnvio(bodegaRetiroDePaquete(p), p.envioPropio)
         const actual = prev[p.bodegaId]
         // Por defecto, el envío estándar; el rápido (₡5.000) solo si el comprador lo eligió en esta pantalla.
         const vigente = actual && opciones.some((o) => o.value === actual)
           && (actual !== 'ENVIO_RAPIDO' || elegidoPorUsuario.current.has(p.bodegaId))
-        next[p.bodegaId] = vigente ? actual : 'ENVIO_NORMAL_GAM'
+        next[p.bodegaId] = vigente ? actual : metodoPorDefecto(p)
       }
       return next
     })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items])
+  }, [items, paquetes])
 
   const [encomiendaPorPaquete, setEncomiendaPorPaquete] = useState<Record<string, string>>({})
   function setEncomiendaPaquete(bodegaId: string, nombre: string) {
@@ -223,20 +249,20 @@ export function useCheckoutForm({ items, total }: UseCheckoutFormParams): Checko
   }
 
   const bodegaPrincipalId = paquetes[0]?.bodegaId ?? PAQUETE_SIN_BODEGA
-  const metodoEnvio = metodoEnvioPorPaquete[bodegaPrincipalId] ?? 'ENVIO_NORMAL_GAM'
+  const metodoEnvio = metodoEnvioPorPaquete[bodegaPrincipalId] ?? (paquetes[0] ? metodoPorDefecto(paquetes[0]) : 'ENVIO_NORMAL_GAM')
   function setMetodoEnvio(value: string) {
     setMetodoEnvioPaquete(bodegaPrincipalId, value)
   }
 
   const necesitaDireccion = paquetes.some((p) => {
-    const opciones = opcionesEnvio(bodegaRetiroDePaquete(p))
+    const opciones = opcionesEnvio(bodegaRetiroDePaquete(p), p.envioPropio)
     return opciones.find((o) => o.value === metodoEnvioPorPaquete[p.bodegaId])?.needsAddress ?? false
   })
 
   // Encomienda cuesta 0 en el pago de HotClick (la empresa de transporte cobra directo al recibir) —
   // el total del checkout no debe leerse como "envío gratis" cuando en realidad el costo varía y lo paga el cliente aparte.
   const envioVaria = paquetes.some((p) => {
-    const opciones = opcionesEnvio(bodegaRetiroDePaquete(p))
+    const opciones = opcionesEnvio(bodegaRetiroDePaquete(p), p.envioPropio)
     return opciones.find((o) => o.value === metodoEnvioPorPaquete[p.bodegaId])?.varia ?? false
   })
 
@@ -323,6 +349,8 @@ export function useCheckoutForm({ items, total }: UseCheckoutFormParams): Checko
     sinpeManualHabilitado,
     sinpeDestino,
     tarjetaOnvoHabilitada,
+    configEstado,
+    reintentarConfig,
     notas,
     setNotas,
     sinpeNombre,
@@ -349,6 +377,7 @@ export function useCheckoutForm({ items, total }: UseCheckoutFormParams): Checko
     setDireccion,
     provincia,
     destinoGAM,
+    destinoPendiente,
     setProvincia,
     canton,
     setCanton,
@@ -382,15 +411,17 @@ export function useCheckoutForm({ items, total }: UseCheckoutFormParams): Checko
   }
 }
 
-type PaqueteConNegocio = { bodegaId: string; items: object[] }
+type PaqueteConNegocio = { bodegaId: string; items: object[]; envioPropio?: { tarifa: number } | null }
 
 /** Suma un envío por negocio: dentro de cada uno cobra solo el monto mayor de sus paquetes. */
 export function envioPorNegocio(paquetes: PaqueteConNegocio[], metodos: Record<string, string>): number {
   const porNegocio = new Map<string, number>()
   paquetes.forEach((p, i) => {
     const empresaId = (p.items[0] as { empresaId?: unknown } | undefined)?.empresaId
-    const clave = empresaId != null ? `E${String(empresaId)}` : `B${p.bodegaId}-${i}`
-    const monto = SHIPPING_COSTS[metodos[p.bodegaId]] ?? 0
+    const base = empresaId != null ? `E${String(empresaId)}` : `B${p.bodegaId}-${i}`
+    // Igual que el servidor: el envío propio lo cobra el negocio y nunca se mezcla con el de HotClick.
+    const clave = metodos[p.bodegaId] === METODO_ENVIO_PROPIO ? `PROPIO-${base}` : base
+    const monto = costoEnvioPaquete(p, metodos[p.bodegaId])
     porNegocio.set(clave, Math.max(porNegocio.get(clave) ?? 0, monto))
   })
   return [...porNegocio.values()].reduce((a, b) => a + b, 0)

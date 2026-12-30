@@ -5,6 +5,7 @@ import com.hotclick.model.PayoutRequest;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.service.wallet.WalletLiquidacionService;
 import com.hotclick.utils.Constants;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -46,11 +47,17 @@ public class LiquidacionWalletScheduler {
     }
 
     @Scheduled(cron = "${hotclick.payout.cron:0 30 6 * * *}", zone = "America/Costa_Rica")
+    @SchedulerLock(name = "liquidacion_wallet", lockAtMostFor = "PT30M", lockAtLeastFor = "PT5M")
     public void ejecutar() {
         ejecutarPara(LocalDate.now(Constants.ZONA_CR));
     }
 
-    /** Visible para pruebas. Corte = inicio del día {@code hoy}: se liquida lo de ayer y antes. */
+    /**
+     * Visible para pruebas. Corte = inicio del día {@code hoy}: se liquida lo de ayer y antes.
+     * Contra entrega y tarjeta son payouts separados: desde V277 el índice único admite un payout abierto
+     * por empresa y por tipo, así que el mismo día de corte salen los dos (S-047). Cada {@code liquidar}
+     * corre en su propia transacción y marca sus movimientos, por lo que el segundo ya no los ve.
+     */
     public void ejecutarPara(LocalDate hoy) {
         LocalDateTime corte = hoy.atStartOfDay();
         for (Long empresaId : liquidacionService.empresasConVentasSinLiquidar(corte)) {

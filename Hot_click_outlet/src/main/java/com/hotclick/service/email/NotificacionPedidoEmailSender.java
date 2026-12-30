@@ -152,6 +152,25 @@ public class NotificacionPedidoEmailSender {
         }
     }
 
+    /** El comprador canceló su propio pedido (sin cobro). Mismas guardas que el resto de correos al comprador. */
+    public void enviarCanceladoPorComprador(Pedido pedido) {
+        Usuario cliente = pedido.getUsuarioFinal();
+        if (cliente == null || cliente.getCorreo() == null || cliente.getCorreo().isBlank()
+                || cliente.getCorreo().endsWith(".internal")) {
+            return;
+        }
+        try {
+            resendEmailService.send(
+                cliente.getCorreo(),
+                pedidoEmailBuilder.asuntoCanceladoPorComprador(pedido),
+                pedidoEmailBuilder.buildCanceladoPorComprador(pedido, cliente)
+            );
+            log.info("Email pedido cancelado por el comprador enviado para pedido {}", pedido.getNumeroPedido());
+        } catch (Exception e) {
+            log.error("No se pudo enviar email de pedido cancelado para pedido {}: {}", pedido.getNumeroPedido(), e.getMessage());
+        }
+    }
+
     public void enviarNuevoPedidoAEmprendedor(Pedido pedido) {
         if (pedido.getEmpresa() == null) return;
         String correo = pedido.getEmpresa().getCorreoEmpresa();

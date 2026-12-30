@@ -289,6 +289,6 @@ class AsistenteCuotaDiariaTest {
 
         var mkt = cuota(0, 1, 1, 1, 1, 1, "0000-0022").reservar(null, true, null);
         assertThat(mkt.acciones()).extracting(AccionChat::url)
-            .containsExactly("/productos", "https://wa.me/50600000022");
+            .containsExactly("/categorias", "https://wa.me/50600000022");
     }
 }

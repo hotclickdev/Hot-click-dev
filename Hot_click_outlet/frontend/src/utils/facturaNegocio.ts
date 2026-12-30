@@ -30,11 +30,23 @@ export function sePuedeSubir(estado: string): boolean {
   return estado === 'PENDIENTE' || estado === 'RECHAZADA' || estado === 'VENCIDA'
 }
 
-/** Aviso del panel: "Enviá tu factura de la quincena (te quedan N días)". */
-export function textoAvisoPanel(dias: number): string {
+/**
+ * Aviso del panel: "Enviá tu factura de la quincena (te quedan N días)". Vencida: explica por qué importa, sin multas
+ * (HotClick también la recuerda por correo).
+ */
+export function textoAvisoPanel(dias: number, estado?: string): string {
+  if (estado === 'VENCIDA') {
+    return 'Tu factura de la quincena está atrasada: subila para que HotClick pueda respaldar el IVA de tus ventas'
+  }
   if (dias <= 0) return 'Enviá tu factura de la quincena (el plazo vence hoy o ya venció)'
   const resto = dias === 1 ? 'queda 1 día' : 'quedan ' + dias + ' días'
   return `Enviá tu factura de la quincena (te ${resto})`
+}
+
+/** Días que faltan para el cierre del trimestre (resumen del ADMIN). */
+export function textoCierre(dias: number): string {
+  if (dias <= 0) return 'Cierra hoy'
+  return dias === 1 ? 'Cierra mañana' : `Cierra en ${dias} días`
 }
 
 /** Revisa el archivo antes de subirlo: XML y como máximo 1 MB. */

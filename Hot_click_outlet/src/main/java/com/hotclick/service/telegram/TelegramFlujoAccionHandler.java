@@ -116,6 +116,12 @@ public class TelegramFlujoAccionHandler {
         }
         String nuevoEstado = (String) e.getPar().get("nuevoEstado");
         String nota = (String) e.getPar().get("nota");
+        // El negocio por Telegram no es ADMIN: los pedidos por Correos no se cierran a mano.
+        com.hotclick.service.pedido.PedidoEstadoMaquina.verificarCierreManualCorreos(
+            pedido.getMetodoEnvio(),
+            com.hotclick.service.pedido.PedidoEstadoMaquina.normalizarActual(pedido.getEstadoPedido()),
+            nuevoEstado == null ? null : nuevoEstado.trim().toUpperCase(java.util.Locale.ROOT),
+            pedido.getNumeroGuia(), false);
         Pedido actualizado = flujo.cambiarEstadoPedidoTx(e.getEid(), nuevoEstado, nota);
         support.limpiar(v);
         bot.enviarMensaje(v.getChatId(), "✅ Pedido *" + esc(actualizado.getNumeroPedido())
@@ -138,6 +144,11 @@ public class TelegramFlujoAccionHandler {
     }
 
     private void confirmarAjustarStock(TelegramVinculacion v, Long empresaId, TelegramFlujoEstado e) {
+        if (support.oculta(v.getUsuario(), empresaId, com.hotclick.security.VisibilidadEmpleado.Dato.EXISTENCIAS)) {
+            support.limpiar(v);
+            bot.enviarMensaje(v.getChatId(), TelegramFlujoSupport.SIN_PERMISO_EXISTENCIAS);
+            return;
+        }
         List<Map<String, Object>> filas = jdbc.queryForList(
             "SELECT nombre_producto FROM hot_click_producto_tb WHERE id_producto = ? AND fk_id_empresa = ?",
             e.getEid(), empresaId);

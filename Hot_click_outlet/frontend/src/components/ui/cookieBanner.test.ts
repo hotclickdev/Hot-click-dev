@@ -14,7 +14,8 @@ vi.stubGlobal('localStorage', {
   length: 0,
 })
 
-const { BarraCookies } = await import('./CookieBanner')
+const { BarraCookies } = await import('./cookies/BarraCookies')
+const { default: BarraCookiesAnimada } = await import('./cookies/BarraCookiesAnimada')
 const { BOTTOM_BANNER_COOKIES } = await import('./cookies/posicionBannerCookies')
 const { COOKIE_CONSENT_KEY, consentDesdeCategorias, getCookieConsent, setCookieConsent } = await import('@/utils/cookieConsent')
 
@@ -40,6 +41,14 @@ describe('banner de cookies compacto (boceto 14)', () => {
     expect(BOTTOM_BANNER_COOKIES).toContain('75px')
     expect(BOTTOM_BANNER_COOKIES).toContain('var(--hc-dock-alto')
     expect(BOTTOM_BANNER_COOKIES).toContain('safe-area-inset-bottom')
+  })
+
+  it('la animación va en la propia section fija, sin un ancestro con transform (CLS, F5-002)', () => {
+    const animada = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(BarraCookiesAnimada, { onConfigurar: () => {}, onAceptarTodo: () => {}, visible: true })))
+    // El primer elemento del árbol es la section fija: nada por encima que pueda cambiar su bloque contenedor.
+    expect(animada.startsWith('<section aria-label=')).toBe(true)
+    expect(animada).toMatch(/<section[^>]*class="fixed inset-x-3 z-\[65\]/)
+    expect(animada).toMatch(/<section[^>]*style="[^"]*opacity:0/)
   })
 
   it('solo esenciales se guarda sin análisis ni publicidad, así ningún init carga scripts', () => {

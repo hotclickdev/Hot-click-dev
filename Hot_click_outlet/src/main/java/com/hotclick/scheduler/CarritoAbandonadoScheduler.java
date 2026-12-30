@@ -1,4 +1,5 @@
 package com.hotclick.scheduler;
+import com.hotclick.utils.CorreoEnmascarado;
 import com.hotclick.utils.Constants;
 
 import com.hotclick.dto.CarritoAbandonadoRequestDTO;
@@ -50,7 +51,7 @@ public class CarritoAbandonadoScheduler {
                         carrito.getEmail(), carrito.getTokenRecuperacion(), itemsDtos, appUrl);
                     cartService.marcarEmailEnviado(carrito.getId());
                     log.info("Email de recuperación enviado a {} (carrito {})",
-                        carrito.getEmail(), carrito.getId());
+                        CorreoEnmascarado.enmascarar(carrito.getEmail()), carrito.getId());
                 } else {
                     // No email — mark as expired after 24 h so scheduler doesn't reprocess
                     long hoursOld = Duration.between(

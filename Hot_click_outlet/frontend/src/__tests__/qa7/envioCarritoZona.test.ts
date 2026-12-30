@@ -22,7 +22,8 @@ describe('QA7-D1 | envío del carrito y checkout según la zona del servidor', (
   })
 
   it('la zona viene del servidor (/public/envio/cotizar) y Acosta cobra fuera del GAM', async () => {
-    get.mockResolvedValueOnce({ data: { data: { zona: 'FUERA_GAM', metodoEnvio: 'ENVIO_NORMAL_FUERA_GAM', montoCrc: 5500 } } })
+    // Forma que entrega el interceptor de api.ts: el contenido de `data`, sin el sobre ResponseDTO.
+    get.mockResolvedValueOnce({ data: { zona: 'FUERA_GAM', metodoEnvio: 'ENVIO_NORMAL_FUERA_GAM', montoCrc: 5500 } })
     await expect(cotizarZonaEnvio('San José', 'Acosta')).resolves.toBe('FUERA_GAM')
     expect(get).toHaveBeenCalledWith('/public/envio/cotizar', { params: { provincia: 'San José', canton: 'Acosta' } })
   })
