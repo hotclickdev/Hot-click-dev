@@ -3,11 +3,13 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { textosEsResto } from './vite.config'
 
 const directorioFrontend = path.dirname(fileURLToPath(import.meta.url))
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  // textosEsResto: los tests corren sobre Vite 8, que no convierte `es.json?resto` sin ese plugin.
+  plugins: [textosEsResto(), react(), tailwindcss()],
   resolve: {
     alias: {
       '@': path.resolve(directorioFrontend, './src'),
