@@ -10,6 +10,11 @@ import com.hotclick.service.TelegramNotificacionClienteService;
 import com.hotclick.utils.Constants;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -18,6 +23,7 @@ import java.util.Map;
 /**
  * LEGACY drain only: lista/aprueba/rechaza filas {@code PRODUCTO} ya existentes en BD.
  * No crear nuevas solicitudes PRODUCTO — el gate es el negocio, no el producto.
+ * Resolver bloquea la solicitud: estado y producto cambian en la misma transacción y una sola vez.
  */
 @Component
 public class SolicitudProductoHandler {
@@ -29,6 +35,7 @@ public class SolicitudProductoHandler {
     private final SolicitudAprobacionMapper        solicitudAprobacionMapper;
     private final SolicitudLookupHelper            solicitudLookupHelper;
     private final TelegramNotificacionClienteService telegramNotificacionClienteService;
+    private final TransactionTemplate                transaccion;
 
     SolicitudProductoHandler(SolicitudAprobacionRepository solicitudAprobacionRepository,
                                ProductoRepository productoRepository,
@@ -36,7 +43,9 @@ public class SolicitudProductoHandler {
                                SolicitudAdminGuard solicitudAdminGuard,
                                SolicitudAprobacionMapper solicitudAprobacionMapper,
                                SolicitudLookupHelper solicitudLookupHelper,
-                               TelegramNotificacionClienteService telegramNotificacionClienteService) {
+                               TelegramNotificacionClienteService telegramNotificacionClienteService,
+                               PlatformTransactionManager txManager) {
+        this.transaccion                      = new TransactionTemplate(txManager);
         this.solicitudAprobacionRepository    = solicitudAprobacionRepository;
         this.productoRepository               = productoRepository;
         this.companyScope                     = companyScope;
@@ -60,7 +69,11 @@ public class SolicitudProductoHandler {
     public ResponseEntity<ResponseDTO> aprobarProducto(Long id) {
         ResponseEntity<ResponseDTO> denied = solicitudAdminGuard.denyIfNotAdmin();
         if (denied != null) return denied;
-        SolicitudAprobacion sol = solicitudLookupHelper.findByTipo(id, "PRODUCTO");
+        return transaccion.execute(tx -> aprobarBloqueada(id, tx));
+    }
+
+    private ResponseEntity<ResponseDTO> aprobarBloqueada(Long id, TransactionStatus tx) {
+        SolicitudAprobacion sol = solicitudLookupHelper.bloquearPorTipo(id, "PRODUCTO");
         if (sol == null) return ResponseEntity.status(404).body(ResponseDTO.error("Solicitud no encontrada"));
         if (!"PENDIENTE".equals(sol.getEstadoSolicitud()))
             return ResponseEntity.badRequest().body(ResponseDTO.error("Esta solicitud ya fue resuelta"));
@@ -75,8 +88,10 @@ public class SolicitudProductoHandler {
         sol.setUsuarioResuelve(companyScope.getCurrentUser());
         solicitudAprobacionRepository.save(sol);
         if (sol.getEmpresa() != null && producto != null) {
-            telegramNotificacionClienteService.notificarSolicitudAprobada(
-                sol.getEmpresa().getId(), "Tu producto", producto.getNombreProducto());
+            Long empresaId = sol.getEmpresa().getId();
+            String nombre = producto.getNombreProducto();
+            trasElCommit(() -> telegramNotificacionClienteService.notificarSolicitudAprobada(
+                empresaId, "Tu producto", nombre));
         }
         return ResponseEntity.ok(ResponseDTO.success("Producto aprobado y publicado en el catálogo", null));
     }
@@ -84,7 +99,11 @@ public class SolicitudProductoHandler {
     public ResponseEntity<ResponseDTO> rechazarProducto(Long id, Map<String, String> body) {
         ResponseEntity<ResponseDTO> denied = solicitudAdminGuard.denyIfNotAdmin();
         if (denied != null) return denied;
-        SolicitudAprobacion sol = solicitudLookupHelper.findByTipo(id, "PRODUCTO");
+        return transaccion.execute(tx -> rechazarBloqueada(id, body));
+    }
+
+    private ResponseEntity<ResponseDTO> rechazarBloqueada(Long id, Map<String, String> body) {
+        SolicitudAprobacion sol = solicitudLookupHelper.bloquearPorTipo(id, "PRODUCTO");
         if (sol == null) return ResponseEntity.status(404).body(ResponseDTO.error("Solicitud no encontrada"));
         if (!"PENDIENTE".equals(sol.getEstadoSolicitud()))
             return ResponseEntity.badRequest().body(ResponseDTO.error("Esta solicitud ya fue resuelta"));
@@ -96,10 +115,22 @@ public class SolicitudProductoHandler {
         solicitudAprobacionRepository.save(sol);
         Producto productoRechazado = productoRepository.findById(sol.getIdEntidad()).orElse(null);
         if (sol.getEmpresa() != null && productoRechazado != null) {
-            telegramNotificacionClienteService.notificarSolicitudRevision(
-                sol.getEmpresa().getId(), "Tu producto", productoRechazado.getNombreProducto(),
-                sol.getComentarioRevisor());
+            Long empresaId = sol.getEmpresa().getId();
+            String nombre = productoRechazado.getNombreProducto();
+            String comentario = sol.getComentarioRevisor();
+            trasElCommit(() -> telegramNotificacionClienteService.notificarSolicitudRevision(
+                empresaId, "Tu producto", nombre, comentario));
         }
         return ResponseEntity.ok(ResponseDTO.success("Solicitud rechazada", null));
+    }
+
+    /** El aviso al vendedor sale ya resuelta la solicitud, sin la fila bloqueada. */
+    private static void trasElCommit(Runnable aviso) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                aviso.run();
+            }
+        });
     }
 }

@@ -5,6 +5,7 @@ import com.hotclick.model.TelegramVinculacion;
 import com.hotclick.model.Usuario;
 import com.hotclick.repository.IpBloqueadaRepository;
 import com.hotclick.repository.TelegramVinculacionRepository;
+import com.hotclick.security.IpParaLlave;
 import com.hotclick.security.RateLimiter;
 import com.hotclick.security.SecurityEventSeverity;
 import com.hotclick.service.AuditoriaAdminRegistroService;
@@ -85,7 +86,7 @@ public class TelegramAbusoService {
     }
 
     public void secretoInvalido(String ip) {
-        String clave = "tg:secret:" + (ip != null ? ip : "sin-ip");
+        String clave = "tg:secret:" + IpParaLlave.clave(ip);
         if (rateLimiter.tryAcquire(clave, SECRETOS_ANTES_DE_BLOQUEAR_IP, VENTANA_SECRETOS_SEG)) return;
         bloquearIp(ip);
         alertNotifier.generateAlert("TELEGRAM_WEBHOOK", SecurityEventSeverity.HIGH, ip, null,

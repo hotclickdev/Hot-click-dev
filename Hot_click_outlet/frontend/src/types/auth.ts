@@ -43,6 +43,7 @@ export type JwtClaims = {
   empresaSlug?: string
   permisos?: string[]
   rol?: RolUsuario | null
+  impersonando?: boolean
 }
 
 /** Solo lo que vive en localStorage (hotclick-auth). Sin refreshToken. */
