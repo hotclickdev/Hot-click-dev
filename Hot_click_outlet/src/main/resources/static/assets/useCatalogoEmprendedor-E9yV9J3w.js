@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-C56g_2OS.js";function t(){return e()}export{t};
