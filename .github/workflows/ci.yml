@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   # La suite de «mvn test» repartida en dos runners. El reparto es complementario (scripts/ci/java-tanda-*.txt):
-  # lo que no está en integration/ cae solo en «resto», así que ninguna clase nueva queda sin correr.
+  # «integracion» = clases *Test de integration/ que empiezan por A-O; «resto» = todo lo demás, por exclusión.
   # El check que resume el resultado sigue llamándose «Tests Java» (job «backend», abajo).
   backend-tandas:
     name: Tests Java (${{ matrix.tanda }})
@@ -72,7 +72,8 @@ jobs:
       # Medido local 2026-12-25: 7600 pruebas, 0 fallos, 93 omitidas igual que en serie; 29:14 -> 21:44 min.
       # Para volver a serie: quitar -DforkCount/-DreuseForks.
       - name: Run tests
-        run: mvn test --no-transfer-progress -f Hot_click_outlet/pom.xml -DforkCount=2 -DreuseForks=true "-D${{ matrix.propiedad }}=$GITHUB_WORKSPACE/${{ matrix.lista }}"
+        shell: bash   # pipefail: un mvn en rojo no queda tapado por el tee.
+        run: mvn test --no-transfer-progress -f Hot_click_outlet/pom.xml -DforkCount=2 -DreuseForks=true "-D${{ matrix.propiedad }}=$GITHUB_WORKSPACE/${{ matrix.lista }}" | tee "$RUNNER_TEMP/mvn-tanda.log"
         env:
           DB_URL: jdbc:h2:mem:testdb
           DB_USERNAME: sa
@@ -90,7 +91,7 @@ jobs:
       - name: "Gate y conteo de la tanda"
         id: conteo
         if: always()
-        run: python3 scripts/ci/java-tandas-surefire.py ${{ matrix.tanda }} Hot_click_outlet/target/surefire-reports
+        run: python3 scripts/ci/java-tandas-surefire.py ${{ matrix.tanda }} Hot_click_outlet/target/surefire-reports "$RUNNER_TEMP/mvn-tanda.log"
 
       - name: "Autotest gate Flyway base vacía"
         if: always() && matrix.tanda == 'resto'

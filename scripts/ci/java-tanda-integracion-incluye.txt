@@ -1,6 +1,17 @@
-# Tanda "integracion" del job de pruebas Java: los 4 patrones por defecto de Surefire, solo dentro de integration/.
+# Tanda "integracion" del job de pruebas Java: clases *Test de integration/ que empiezan por A-O.
 # Su complemento exacto es java-tanda-resto-excluye.txt. Si cambiás uno, cambiá el otro (lo vigila el autotest).
-**/com/hotclick/integration/**/Test*.java
-**/com/hotclick/integration/**/*Test.java
-**/com/hotclick/integration/**/*Tests.java
-**/com/hotclick/integration/**/*TestCase.java
+**/com/hotclick/integration/**/A*Test.java
+**/com/hotclick/integration/**/B*Test.java
+**/com/hotclick/integration/**/C*Test.java
+**/com/hotclick/integration/**/D*Test.java
+**/com/hotclick/integration/**/E*Test.java
+**/com/hotclick/integration/**/F*Test.java
+**/com/hotclick/integration/**/G*Test.java
+**/com/hotclick/integration/**/H*Test.java
+**/com/hotclick/integration/**/I*Test.java
+**/com/hotclick/integration/**/J*Test.java
+**/com/hotclick/integration/**/K*Test.java
+**/com/hotclick/integration/**/L*Test.java
+**/com/hotclick/integration/**/M*Test.java
+**/com/hotclick/integration/**/N*Test.java
+**/com/hotclick/integration/**/O*Test.java

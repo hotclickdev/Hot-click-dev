@@ -16,45 +16,56 @@ def _lineas(nombre):
 
 
 class ListasTest(unittest.TestCase):
-    def test_incluye_son_los_patrones_por_defecto_dentro_de_integration(self):
-        base = "**/com/hotclick/integration/**/"
-        self.assertEqual(
-            sorted(_lineas("java-tanda-integracion-incluye.txt")),
-            sorted(base + p for p in ("Test*.java", "*Test.java", "*Tests.java", "*TestCase.java")))
-
-    def test_excluye_es_el_complemento(self):
+    def test_excluye_es_el_complemento_exacto(self):
         self.assertEqual(_lineas("java-tanda-resto-excluye.txt"),
-                         ["**/com/hotclick/integration/**", "**/*$*"])
+                         _lineas("java-tanda-integracion-incluye.txt") + ["**/*$*"])
+
+    def test_incluye_solo_toca_integration(self):
+        for patron in _lineas("java-tanda-integracion-incluye.txt"):
+            self.assertTrue(patron.startswith("**/com/hotclick/integration/**/"), patron)
 
 
 class GateTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
+        self.salida = os.path.join(self.tmp.name, "mvn.log")
+        self._maven("[\x1b[1;34mINFO\x1b[m] Tests run: 5, Failures: 0, Errors: 0, Skipped: 1\n")
 
-    def _reporte(self, clase, tests=2, skipped=0, failures=0, errors=0):
+    def _maven(self, texto):
+        with open(self.salida, "w", encoding="utf-8") as f:
+            f.write("[INFO] Tests run: 99, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1 s -- in X\n" + texto)
+
+    def _reporte(self, clase, failures=0):
         with open(os.path.join(self.tmp.name, f"TEST-{clase}.xml"), "w", encoding="utf-8") as f:
-            f.write(f'<testsuite name="x" tests="{tests}" skipped="{skipped}" '
-                    f'failures="{failures}" errors="{errors}"/>')
+            f.write(f'<testsuite name="x" tests="2" failures="{failures}" errors="0"/>')
 
-    def test_valido_cuenta(self):
-        self._reporte("com.hotclick.service.ATest", tests=3, skipped=1)
-        self._reporte("com.hotclick.config.BTest")
-        conteos, motivos = tandas.revisar("resto", self.tmp.name)
+    def _revisar(self, tanda):
+        return tandas.revisar(tanda, self.tmp.name, self.salida)
+
+    def test_valido_cuenta_con_el_total_de_maven(self):
+        self._reporte("com.hotclick.service.ATest")
+        self._reporte("com.hotclick.integration.StockTest")
+        conteos, motivos = self._revisar("resto")
         self.assertEqual(motivos, [])
         self.assertEqual(conteos, {"pruebas": 5, "omitidas": 1, "clases": 2})
 
     def test_sin_reportes_falla(self):
-        self.assertTrue(tandas.revisar("resto", self.tmp.name)[1])
+        self.assertTrue(self._revisar("resto")[1])
+
+    def test_sin_total_de_maven_falla(self):
+        self._maven("BUILD SUCCESS\n")
+        self._reporte("com.hotclick.service.ATest")
+        self.assertTrue(self._revisar("resto")[1])
 
     def test_clase_de_la_otra_tanda_falla(self):
-        self._reporte("com.hotclick.integration.ATest")
-        self.assertTrue(tandas.revisar("resto", self.tmp.name)[1])
-        self.assertEqual(tandas.revisar("integracion", self.tmp.name)[1], [])
+        self._reporte("com.hotclick.integration.AuthTest")
+        self.assertTrue(self._revisar("resto")[1])
+        self.assertEqual(self._revisar("integracion")[1], [])
 
-    def test_fallos_y_errores_fallan(self):
+    def test_fallos_fallan(self):
         self._reporte("com.hotclick.service.ATest", failures=1)
-        self.assertTrue(tandas.revisar("resto", self.tmp.name)[1])
+        self.assertTrue(self._revisar("resto")[1])
 
 
 if __name__ == "__main__":
