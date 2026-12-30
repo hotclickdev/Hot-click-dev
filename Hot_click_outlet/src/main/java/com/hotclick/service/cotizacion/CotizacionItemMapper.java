@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;
+import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.List;
 import java.util.Map;
@@ -25,11 +26,17 @@ public class CotizacionItemMapper {
             .toList();
 
         Long empresaCotizacionId = cotizacion.getEmpresa() != null ? cotizacion.getEmpresa().getId() : null;
-        Map<Long, Producto> productoMap = productoIds.isEmpty()
+        Map<Long, Producto> productoMap = (productoIds.isEmpty() || empresaCotizacionId == null)
             ? Collections.emptyMap()
             : productoRepository.findAllById(productoIds).stream()
                 .filter(p -> p.getEmpresa() != null && Objects.equals(p.getEmpresa().getId(), empresaCotizacionId))
                 .collect(java.util.stream.Collectors.toMap(Producto::getId, p -> p));
+
+        for (Long productoId : productoIds) {
+            if (!productoMap.containsKey(productoId)) {
+                throw new NoSuchElementException("Producto no encontrado");
+            }
+        }
 
         int orden = 0;
         for (CotizacionB2BRequestDTO.ItemDTO dto : dtos) {
