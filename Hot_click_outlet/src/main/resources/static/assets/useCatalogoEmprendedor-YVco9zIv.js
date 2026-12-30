@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-BoJlRDF9.js";function t(){return e()}export{t};
