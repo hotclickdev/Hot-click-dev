@@ -6,6 +6,7 @@ import BarraEnvioGratis from './BarraEnvioGratis'
 import { ICONOS_COMPRADOR } from './iconosComprador'
 import { fotoProducto } from './productCardHelpers'
 import useCartStore from '@/store/cartStore'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 import { precioUnitarioEfectivo } from '@/utils/precioProducto'
 import { formatPrice } from '@/utils/format'
 import type { Producto } from '@/types/producto'
@@ -51,7 +52,7 @@ export default function HojaAgregadoAlPedido({ abierta, onCerrar, producto, cant
     >
       <div className="flex items-center gap-3 rounded-[14px] bg-hc-n-50 p-[10px]">
         {foto ? (
-          <img src={foto} alt="" className="size-14 shrink-0 rounded-[10px] object-cover" />
+          <ImagenLiviana src={foto} anchos={[112, 168]} sizes="56px" alt="" width={56} height={56} className="size-14 shrink-0 rounded-[10px] object-cover" />
         ) : (
           <span aria-hidden="true" className="size-14 shrink-0 rounded-[10px] bg-hc-n-200" />
         )}

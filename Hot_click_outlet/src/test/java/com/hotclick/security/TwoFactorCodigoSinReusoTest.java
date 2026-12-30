@@ -130,6 +130,20 @@ class TwoFactorCodigoSinReusoTest extends BaseIntegrationTest {
         assertThat(recargar().hasTotpEnabled()).isFalse();
     }
 
+    @Test
+    @DisplayName("desactivar: el código con el que se activó la app no sirve para quitarla (activar lo deja gastado)")
+    void desactivar_codigoConElQueSeActivo_401() throws Exception {
+        testUser.setTwoFactorPendingSecret(twoFactorService.encryptForStorage(semilla));
+        testUser = usuarioRepository.saveAndFlush(testUser);
+
+        assertThat(llamar("activate", Map.of("code", codigo, "contrasena", PASS))).isEqualTo(200);
+        assertThat(recargar().getTotpLastUsedOtp()).isEqualTo(codigo);
+
+        assertThat(llamar("disable", Map.of("contrasena", PASS, "code", codigo))).isEqualTo(401);
+        assertThat(recargar().hasTotpEnabled()).isTrue();
+        assertThat(recargar().getTotpLastUsedOtp()).isEqualTo(codigo);
+    }
+
     // ── rotar el secreto con la app activa ───────────────────────────────────
 
     @Test

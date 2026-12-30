@@ -9,6 +9,7 @@ import { usePedidosEmprendedor } from '@/prototipo/emprendedor/hooks/usePedidosE
 import { cancelarPedidoVendedorApi, confirmarPagoVendedorApi, despacharPaqueteApi, marcarPedidoEntregadoApi } from './pedidosVendedorApi'
 import { entregaEnTienda, mensajeErrorDespacho, puedeCancelar, puedeDespachar, puedeMarcarEntregado } from './estadoPedidoVendedor'
 import MarcarEntregadoNegocio from './MarcarEntregadoNegocio'
+import ConfirmarCancelarPedido from './ConfirmarCancelarPedido'
 import { estiloEstadoPedido } from './pedidosListaHelpers'
 import { fechaHoraPedido } from './fechaPedidoVendedor'
 import CampoGuiaCorreos from './CampoGuiaCorreos'
@@ -257,9 +258,7 @@ export function DetallePedidoContenido({
                 {marcando ? 'Guardando…' : 'Confirmar pago recibido'}
               </CtaEnvio>
             ) : null}
-            <CtaEnvio variante="texto" disabled={marcando} onClick={onCancelar}>
-              Cancelar pedido
-            </CtaEnvio>
+            <ConfirmarCancelarPedido onCancelar={onCancelar} guardando={marcando} />
           </div>
         ) : null}
         {pasos ? (

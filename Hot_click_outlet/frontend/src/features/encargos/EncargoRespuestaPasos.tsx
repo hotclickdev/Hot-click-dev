@@ -2,11 +2,10 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import FormularioPorPasos from '@/prototipo/compartido/FormularioPorPasos'
 import type { PasoFormulario } from '@/prototipo/compartido/formularioPorPasosHelpers'
-import { linkWhatsAppCotizacion, type Encargo } from '@/services/encargoService'
+import { validarMotivoRechazo, validarPrecioEncargo } from './encargoRespuesta'
 import { formatPrice } from '@/utils/format'
 
 type Props = Readonly<{
-  encargo: Encargo
   precio: string
   onPrecioChange: (v: string) => void
   mensaje: string
@@ -35,7 +34,6 @@ const PASOS_RECHAZAR: readonly PasoFormulario[] = [
  * Respuesta a encargo pendiente en pasos (cotizar o rechazar).
  */
 export default function EncargoRespuestaPasos({
-  encargo,
   precio,
   onPrecioChange,
   mensaje,
@@ -49,9 +47,6 @@ export default function EncargoRespuestaPasos({
   const { t } = useTranslation()
   const [modo, setModo] = useState<Modo>('decidir')
   const [paso, setPaso] = useState(0)
-  const waLink = precio && Number(precio) > 0
-    ? linkWhatsAppCotizacion(encargo, Number(precio))
-    : null
 
   if (modo === 'decidir') {
     return (
@@ -81,7 +76,12 @@ export default function EncargoRespuestaPasos({
     const idPaso = PASOS_RECHAZAR[paso]?.id
     return (
       <div className="border-t pt-3" style={{ borderColor: 'var(--hc-border)' }}>
-        <button type="button" className="mb-3 text-xs text-hc-muted" onClick={() => setModo('decidir')}>
+        <button
+          type="button"
+          className="mb-3 inline-flex min-h-[44px] items-center text-xs text-hc-muted"
+          onClick={() => setModo('decidir')}
+          disabled={busy}
+        >
           Cambiar decisión
         </button>
         <FormularioPorPasos
@@ -89,7 +89,10 @@ export default function EncargoRespuestaPasos({
           pasoActual={paso}
           onPasoChange={setPaso}
           validarPaso={(i) => {
-            if (PASOS_RECHAZAR[i]?.id === 'motivo' && !motivo.trim()) return 'Indicá el motivo del rechazo.'
+            if (PASOS_RECHAZAR[i]?.id === 'motivo') {
+              const error = validarMotivoRechazo(motivo)
+              return error ? t(error) : null
+            }
             return null
           }}
           onFinalizar={onRechazar}
@@ -98,14 +101,18 @@ export default function EncargoRespuestaPasos({
           ocultarAtrasEnPrimero={false}
         >
           {idPaso === 'motivo' ? (
-            <textarea
-              id="encargo-motivo-rechazo"
-              className="w-full rounded-xl border px-3 py-2 text-sm"
-              style={{ borderColor: 'var(--hc-border)', minHeight: 64 }}
-              value={motivo}
-              onChange={(e) => onMotivoChange(e.target.value)}
-              placeholder="Motivo para el cliente"
-            />
+            <div>
+              <label htmlFor="encargo-motivo-rechazo" className="text-xs">{t('admin.encargos.motivoRechazoLabel')}</label>
+              <textarea
+                id="encargo-motivo-rechazo"
+                className="mt-1 w-full rounded-xl border px-3 py-2 text-base sm:text-sm"
+                style={{ borderColor: 'var(--hc-border)', minHeight: 64 }}
+                value={motivo}
+                onChange={(e) => onMotivoChange(e.target.value)}
+                maxLength={1000}
+                placeholder="Motivo para el cliente"
+              />
+            </div>
           ) : null}
           {idPaso === 'confirmar' ? (
             <p className="text-sm text-hc-muted">{t('admin.encargos.rechazoAviso')}</p>
@@ -118,7 +125,12 @@ export default function EncargoRespuestaPasos({
   const idPaso = PASOS_COTIZAR[paso]?.id
   return (
     <div className="border-t pt-3" style={{ borderColor: 'var(--hc-border)' }}>
-      <button type="button" className="mb-3 text-xs text-hc-muted" onClick={() => setModo('decidir')}>
+      <button
+        type="button"
+        className="mb-3 inline-flex min-h-[44px] items-center text-xs text-hc-muted"
+        onClick={() => setModo('decidir')}
+        disabled={busy}
+      >
         Cambiar decisión
       </button>
       <FormularioPorPasos
@@ -126,8 +138,9 @@ export default function EncargoRespuestaPasos({
         pasoActual={paso}
         onPasoChange={setPaso}
         validarPaso={(i) => {
-          if (PASOS_COTIZAR[i]?.id === 'precio' && !(Number(precio) > 0)) {
-            return 'Indicá un precio válido.'
+          if (PASOS_COTIZAR[i]?.id === 'precio') {
+            const error = validarPrecioEncargo(precio)
+            return error ? t(error) : null
           }
           return null
         }}
@@ -143,7 +156,9 @@ export default function EncargoRespuestaPasos({
               id="encargo-precio-aprobar"
               type="number"
               min={1}
-              className="mt-1 w-full rounded-xl border px-3 py-2 text-sm"
+              step={1}
+              inputMode="numeric"
+              className="mt-1 w-full rounded-xl border px-3 py-2 text-base sm:text-sm"
               style={{ borderColor: 'var(--hc-border)' }}
               value={precio}
               onChange={(e) => onPrecioChange(e.target.value)}
@@ -155,7 +170,7 @@ export default function EncargoRespuestaPasos({
             <label htmlFor="encargo-mensaje-vendedor" className="text-xs">Mensaje para el cliente (opcional)</label>
             <textarea
               id="encargo-mensaje-vendedor"
-              className="mt-1 w-full rounded-xl border px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-xl border px-3 py-2 text-base sm:text-sm"
               style={{ borderColor: 'var(--hc-border)', minHeight: 56 }}
               value={mensaje}
               onChange={(e) => onMensajeChange(e.target.value)}
@@ -169,17 +184,7 @@ export default function EncargoRespuestaPasos({
               Precio: <strong>{formatPrice(precio)}</strong>
             </p>
             {mensaje.trim() ? <p className="text-sm text-hc-muted">{mensaje}</p> : null}
-            {waLink ? (
-              <a
-                href={waLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block text-center text-sm font-semibold"
-                style={{ color: 'var(--hc-accent)' }}
-              >
-                Enviar cotización por WhatsApp
-              </a>
-            ) : null}
+            <p className="text-sm text-hc-muted">{t('admin.encargos.linkPagoCorreo')}</p>
           </div>
         ) : null}
       </FormularioPorPasos>

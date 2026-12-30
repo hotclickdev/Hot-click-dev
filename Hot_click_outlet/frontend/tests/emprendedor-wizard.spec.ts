@@ -168,11 +168,12 @@ test.describe('Wizard conversacional Emprendedor', () => {
     await expect(page.getByRole('heading', { name: 'Zona de servicio' })).toHaveCount(0)
   })
 
-  test('nueva bodega y método de cobro muestran progreso', async ({ page }) => {
+  test('nueva bodega va en una pantalla y método de cobro muestra progreso', async ({ page }) => {
     await entrarEmprendedor(page)
     await page.goto('/emprendedor/opciones/bodegas/nueva', { waitUntil: 'domcontentloaded' })
-    await expect(page.getByText('Paso 1 de 4')).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Nombre de la bodega' })).toBeVisible()
+    await expect(page.getByLabel('Nombre de la bodega')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Guardar bodega' })).toBeVisible()
+    await expect(page.getByText(/^Paso \d de \d$/)).toHaveCount(0)
 
     await page.goto('/emprendedor/opciones/cobro/nuevo', { waitUntil: 'domcontentloaded' })
     await expect(page.getByText('Paso 1 de 2')).toBeVisible()

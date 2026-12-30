@@ -7,13 +7,15 @@ import { bodegaInicial, type OpcionBodega } from './bodegaProductoHelpers'
 type Props = Readonly<{
   bodegaId: string
   onChange: (id: string) => void
+  /** Edición: no marcar otra bodega sola, para no mover el producto sin que lo pidan. */
+  conservar?: boolean
 }>
 
 /**
- * Bodega donde queda el stock del producto nuevo. Con una sola bodega se usa esa sin preguntar;
- * con varias se elige con chips (la principal viene marcada).
+ * Bodega donde queda el stock del producto. Con una sola bodega se usa esa sin preguntar;
+ * con varias se elige con chips (en el alta la principal viene marcada).
  */
-export default function ChipsBodegaProducto({ bodegaId, onChange }: Props) {
+export default function ChipsBodegaProducto({ bodegaId, onChange, conservar = false }: Props) {
   const { t } = useTranslation()
   const [bodegas, setBodegas] = useState<OpcionBodega[]>([])
 
@@ -24,7 +26,7 @@ export default function ChipsBodegaProducto({ bodegaId, onChange }: Props) {
         if (!vivo) return
         const opciones = lista.map((b) => ({ id: b.id, nombre: b.nombre }))
         setBodegas(opciones)
-        const elegida = bodegaInicial(opciones, bodegaId)
+        const elegida = conservar ? '' : bodegaInicial(opciones, bodegaId)
         if (elegida && elegida !== bodegaId) onChange(elegida)
       })
       .catch(() => {
@@ -36,7 +38,8 @@ export default function ChipsBodegaProducto({ bodegaId, onChange }: Props) {
   }, [])
 
   if (bodegas.length === 0) return null
-  if (bodegas.length === 1) {
+  // Al editar un producto sin bodega, la única disponible se elige con su chip.
+  if (bodegas.length === 1 && (!conservar || bodegaId)) {
     return (
       <p className="text-sm text-hc-muted" data-testid="bodega-unica">
         Este stock queda en tu bodega {bodegas[0].nombre}.

@@ -207,7 +207,7 @@ class FondoBlancoServiceTest {
         assertThat(fin.estado()).isEqualTo(FondoBlancoService.ERROR);
         assertThat(fin.codigo()).isEqualTo(Codigo.NO_DISPONIBLE);
         assertThat(fin.imagenJpg()).isNull();
-        verify(cupos).devolver(1L, LocalDate.of(2026, 12, 1));
+        verify(cupos, timeout(1000)).devolver(1L, LocalDate.of(2026, 12, 1));
     }
 
     @Test
@@ -217,7 +217,7 @@ class FondoBlancoServiceTest {
         FondoBlancoService.Estado e = service.encolar(FOTO, 1L, 10L);
         FondoBlancoService.Estado fin = esperar(e.id(), 1L, 10L);
         assertThat(fin.codigo()).isEqualTo(Codigo.IMAGEN_INVALIDA);
-        verify(cupos).devolver(1L, LocalDate.of(2026, 12, 1));
+        verify(cupos, timeout(1000)).devolver(1L, LocalDate.of(2026, 12, 1));
     }
 
     @Test

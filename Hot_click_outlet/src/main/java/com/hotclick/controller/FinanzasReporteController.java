@@ -81,8 +81,10 @@ public class FinanzasReporteController {
     private void exportarCsv(Long empresaId, String desde, String hasta,
                              HttpServletResponse response) throws IOException {
 
-        String filename = "reporte_contador_" + (desde != null ? desde : "inicio") +
-                          "_a_" + (hasta != null ? hasta : "hoy") + ".csv";
+        String suffix = (desde != null ? desde : "inicio") + "_a_" + (hasta != null ? hasta : "hoy");
+        suffix = suffix.replaceAll("[^A-Za-z0-9_-]", "");
+
+        String filename = "reporte_contador_" + suffix + ".csv";
 
         response.setContentType("text/csv; charset=UTF-8");
         response.setCharacterEncoding("UTF-8");
