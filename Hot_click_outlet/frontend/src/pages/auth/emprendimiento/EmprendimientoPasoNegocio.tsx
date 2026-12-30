@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion'
+import { useTranslation } from 'react-i18next'
 import PhoneField from '@/components/ui/PhoneField'
 import Input from '@/components/ui/Input'
 import ErrMsg from '../ErrMsg'
@@ -21,6 +22,7 @@ export default function EmprendimientoPasoNegocio({
   setForm: Dispatch<SetStateAction<FormEmprendimiento>>
   onSubmit: (e: FormEvent) => void
 }) {
+  const { t } = useTranslation()
   return (
     <motion.form key="s0" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: -16 }} transition={{ duration: 0.2 }}
@@ -29,7 +31,7 @@ export default function EmprendimientoPasoNegocio({
         value={form.nombreEmpresa} onChange={actualizarCampo('nombreEmpresa')} required maxLength={150} />
       <Input label="Correo del negocio" type="email" placeholder="contacto@minegocio.com"
         value={form.correoEmpresa} onChange={actualizarCampo('correoEmpresa')} hint="Opcional" maxLength={150} />
-      <PhoneField label="Teléfono del negocio"
+      <PhoneField label={t('fijos.registro.telefonoNegocio')}
         value={form.telefonoEmpresa} onChange={(val) => setForm(p => ({ ...p, telefonoEmpresa: val }))} />
       <UbicacionDespachoFieldset form={ubicacion} />
       {error && <ErrMsg>{error}</ErrMsg>}
