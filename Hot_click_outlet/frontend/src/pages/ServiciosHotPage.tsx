@@ -61,7 +61,7 @@ const VISTAS_H1_OCULTO_ESCRITORIO: ReadonlySet<VistaServicios> = new Set(['busqu
 
 function ServiciosHotVistas({ vistaInicial }: { vistaInicial: VistaServicios }) {
   const { t } = useTranslation()
-  const { token } = useAuthStore()
+  const token = useAuthStore((s) => s.token)
   const qc = useQueryClient()
   const location = useLocation()
   const navigate = useNavigate()

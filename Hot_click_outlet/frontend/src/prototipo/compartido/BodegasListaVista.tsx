@@ -6,6 +6,9 @@ import { Boton } from './ui'
 import { ListaStagger, ItemListaStagger } from './motion/ListaStagger'
 import EstadoVacioConversacional from './motion/EstadoVacioConversacional'
 import ListadoFeedback from './ListadoFeedback'
+import { avisoTopeBodegas } from './nuevaBodegaHelpers'
+import { useTenantPlanListo } from '@/app/useTenantPlanListo'
+import useTenantStore from '@/store/tenantStore'
 
 export type BodegaListaItem = {
   id: string
@@ -43,7 +46,21 @@ export default function BodegasListaVista({
   ctaNueva,
 }: Props) {
   const puedeEditar = usePuede('editar')
-  const cta = puedeEditar ? (ctaNueva ?? <Boton to={rutaNueva}>+ Nueva bodega</Boton>) : null
+  useTenantPlanListo()
+  const loaded = useTenantStore((s) => s.loaded)
+  const loadError = useTenantStore((s) => s.loadError)
+  const planNombre = useTenantStore((s) => s.planNombre)
+  const maxBodegas = useTenantStore((s) => s.maxBodegas)
+  const aviso = avisoTopeBodegas({ loaded, loadError, planNombre, maxBodegas }, bodegas.length)
+  const ctaSegunTope = aviso ? (
+    <div>
+      <Boton disabled>+ Nueva bodega</Boton>
+      <p className="mt-2 text-[13px] text-hc-muted" role="status">{aviso}</p>
+    </div>
+  ) : (
+    ctaNueva ?? <Boton to={rutaNueva}>+ Nueva bodega</Boton>
+  )
+  const cta = puedeEditar ? ctaSegunTope : null
   const emp = variante === 'emp'
 
   return (

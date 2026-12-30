@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import DOMPurify from 'dompurify'
 import { usePublicarMigas } from '@/components/comprador/header/migasContexto'
 import MainLayout from '@/layouts/MainLayout'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 import Spinner from '@/components/ui/Spinner'
 import EstadoVacio from '@/components/comprador/estados/EstadoVacio'
 import { useToast } from '@/components/ui/Toast'
@@ -179,7 +180,7 @@ export default function BlogPostPage() {
 
       <article className="flex flex-col bg-hc-n-0 leading-[normal] lg:mx-auto lg:w-full lg:max-w-[720px]">
         {post.imagenUrl && (
-          <img src={post.imagenUrl} alt={post.titulo} className="h-[220px] w-full object-cover lg:h-[320px]" fetchPriority="high" loading="eager" />
+          <ImagenLiviana src={post.imagenUrl} alt={post.titulo} anchos={[480, 800, 1200]} sizes="(min-width: 1024px) 720px, 100vw" className="h-[220px] w-full object-cover lg:h-[320px]" fetchPriority="high" loading="eager" />
         )}
 
         <header className="flex flex-col gap-2 px-4 pb-2 pt-[18px]">

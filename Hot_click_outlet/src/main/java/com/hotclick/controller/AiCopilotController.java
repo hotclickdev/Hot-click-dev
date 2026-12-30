@@ -70,7 +70,7 @@ public class AiCopilotController {
         }
 
         String burstKey = "empresa:" + empresaId + ":ai:burst";
-        if (!rateLimiter.tryAcquire(burstKey, BURST_MAX, BURST_WINDOW)) {
+        if (!rateLimiter.tryAcquireEstricto(burstKey, BURST_MAX, BURST_WINDOW)) {
             return errorEmitter(emitter, "Demasiadas consultas al AI en poco tiempo. Esperá un momento.");
         }
 

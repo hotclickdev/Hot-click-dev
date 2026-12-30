@@ -96,7 +96,16 @@ class RechazoMotivoNegocioTest {
     @Test
     @SuppressWarnings("unchecked")
     void elDuenoVeElMotivoDeSuNegocio() {
-        Map<String, Object> data = (Map<String, Object>) perfil(7L, true).getBody().getData();
+        Map<String, Object> data = (Map<String, Object>) perfil(7L, true, true).getBody().getData();
+        assertThat(data).containsEntry("estadoEmpresa", "RECHAZADO")
+            .containsEntry("motivoRechazo", "Faltan fotos del local")
+            .containsKey("fechaRechazo");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void soporteImpersonandoVeElMotivoDeSuNegocio() {
+        Map<String, Object> data = (Map<String, Object>) perfil(7L, false, true).getBody().getData();
         assertThat(data).containsEntry("estadoEmpresa", "RECHAZADO")
             .containsEntry("motivoRechazo", "Faltan fotos del local")
             .containsKey("fechaRechazo");
@@ -105,7 +114,7 @@ class RechazoMotivoNegocioTest {
     @Test
     @SuppressWarnings("unchecked")
     void unEmpleadoDelNegocioNoVeElMotivo() {
-        Map<String, Object> data = (Map<String, Object>) perfil(7L, false).getBody().getData();
+        Map<String, Object> data = (Map<String, Object>) perfil(7L, false, false).getBody().getData();
         assertThat(data).doesNotContainKeys("motivoRechazo", "fechaRechazo");
     }
 
@@ -113,14 +122,14 @@ class RechazoMotivoNegocioTest {
     @SuppressWarnings("unchecked")
     void otroNegocioNoRecibeElMotivoAjeno() {
         // La sesión es del negocio 8 (aprobado): nunca se lee el 7, y el 8 no trae campos de rechazo.
-        Map<String, Object> data = (Map<String, Object>) perfil(8L, true).getBody().getData();
+        Map<String, Object> data = (Map<String, Object>) perfil(8L, true, true).getBody().getData();
         assertThat(data).containsEntry("id", 8L).doesNotContainKeys("motivoRechazo", "fechaRechazo");
         verify(ultimoRepo, never()).findById(7L);
     }
 
     private EmpresaRepository ultimoRepo;
 
-    private ResponseEntity<ResponseDTO> perfil(Long empresaSesion, boolean esDueno) {
+    private ResponseEntity<ResponseDTO> perfil(Long empresaSesion, boolean puedeGestionar, boolean puedeLeerDatosDueno) {
         Empresa rechazada = empresa(7L, "RECHAZADO");
         rechazada.setMotivoRechazo("Faltan fotos del local");
         rechazada.setFechaRechazo(java.time.LocalDateTime.of(2026, 12, 10, 9, 0));
@@ -136,8 +145,10 @@ class RechazoMotivoNegocioTest {
 
         CompanyScope scope = mock(CompanyScope.class);
         when(scope.getCurrentEmpresaIdOrOwn()).thenReturn(empresaSesion);
+        when(scope.isImpersonating()).thenReturn(!puedeGestionar && puedeLeerDatosDueno);
         PropietarioGuard guard = mock(PropietarioGuard.class);
-        when(guard.puedeGestionarEmpresa(empresaSesion)).thenReturn(esDueno);
+        when(guard.puedeGestionarEmpresa(empresaSesion)).thenReturn(puedeGestionar);
+        when(guard.puedeLeerDatosDueno(empresaSesion)).thenReturn(puedeLeerDatosDueno);
 
         EmpresaPerfilController c = new EmpresaPerfilController();
         ReflectionTestUtils.setField(c, "companyScope", scope);
