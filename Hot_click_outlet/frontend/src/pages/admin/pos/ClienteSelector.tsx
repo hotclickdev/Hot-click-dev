@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { crmService } from '@/services/crmService'
 import { useToast } from '@/components/ui/Toast'
@@ -7,6 +7,8 @@ import TextoMas from '@/components/ui/TextoMas'
 import type { JsonBody } from '@/types/api'
 import { mensajeValidacionPos, type ClientePos, type ClienteSeleccionadoPos } from './posHelpers'
 import PosReporteModal from './PosReporteModal'
+
+const ID_PANEL_CLIENTE = 'cliente-selector-panel'
 
 export default function ClienteSelector({ cliente, onChange }: {
   cliente: ClienteSeleccionadoPos
@@ -25,6 +27,7 @@ export default function ClienteSelector({ cliente, onChange }: {
   const [falloRegistro, setFalloRegistro] = useState(false)
   const [reporteAbierto, setReporteAbierto] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
+  const botonRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     if (!open) return
@@ -46,6 +49,13 @@ export default function ClienteSelector({ cliente, onChange }: {
   }, [query])
 
   const listaClientes = query.trim().length < 2 ? [] : results
+
+  const alTeclaPanel = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'Escape') return
+    e.stopPropagation()
+    setOpen(false)
+    botonRef.current?.focus()
+  }
 
   const seleccionar = (c: ClientePos) => {
     onChange({ id: c.id, nombre: c.nombre || c.correo || t('pos.cliente.fallbackNombre') })
@@ -72,7 +82,9 @@ export default function ClienteSelector({ cliente, onChange }: {
   return (
     <div className="relative" ref={ref}>
       <div className="flex items-stretch gap-1">
-      <button type="button" onClick={() => setOpen(o => !o)}
+      <button type="button" ref={botonRef} onClick={() => setOpen(o => !o)}
+        aria-expanded={open}
+        aria-controls={open ? ID_PANEL_CLIENTE : undefined}
         className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-sm transition-colors"
         style={{
           backgroundColor: cliente ? 'rgba(23,71,168,0.1)' : 'var(--hc-surface-2)',
@@ -104,11 +116,13 @@ export default function ClienteSelector({ cliente, onChange }: {
       </div>
 
       {open && (
-        <div className="absolute z-20 left-0 right-0 mt-1.5 rounded-xl overflow-hidden shadow-xl"
+        <div id={ID_PANEL_CLIENTE} onKeyDown={alTeclaPanel}
+          className="absolute z-20 left-0 right-0 mt-1.5 rounded-xl overflow-hidden shadow-xl"
           style={{ backgroundColor: 'var(--hc-surface)', border: '1px solid var(--hc-border)' }}>
           <div className="flex border-b" style={{ borderColor: 'var(--hc-border)' }}>
             {([{ id: 'buscar', label: t('pos.cliente.tabBuscar') }, { id: 'nuevo', label: t('pos.cliente.tabNuevo'), mas: true }] as const).map(tabItem => (
               <button type="button" key={tabItem.id} onClick={() => setTab(tabItem.id)}
+                aria-pressed={tab === tabItem.id}
                 className="flex-1 py-2 text-xs font-semibold transition-colors inline-flex items-center justify-center"
                 style={{ color: tab === tabItem.id ? 'var(--hc-link)' : 'var(--hc-muted)' }}>
                 {'mas' in tabItem && tabItem.mas ? <TextoMas>{tabItem.label}</TextoMas> : tabItem.label}
@@ -120,16 +134,17 @@ export default function ClienteSelector({ cliente, onChange }: {
             <div className="p-2">
               <input autoFocus value={query} onChange={e => setQuery(e.target.value)}
                 placeholder={t('pos.cliente.buscarPh')}
+                aria-label={t('pos.cliente.buscarPh')}
                 className="w-full px-3 py-2 rounded-lg text-sm outline-none"
                 style={{ backgroundColor: 'var(--hc-surface-2)', border: '1px solid var(--hc-border)', color: 'var(--hc-text)' }} />
               <div className="max-h-40 overflow-y-auto mt-1.5">
-                {loading && <p className="text-xs text-center py-2" style={{ color: 'var(--hc-muted)' }}>{t('pos.cliente.buscando')}</p>}
+                {loading && <p role="status" className="text-xs text-center py-2" style={{ color: 'var(--hc-muted)' }}>{t('pos.cliente.buscando')}</p>}
                 {!loading && query.trim().length >= 2 && results.length === 0 && (
-                  <p className="text-xs text-center py-2" style={{ color: 'var(--hc-muted)' }}>{t('pos.cliente.sinResultados')}</p>
+                  <p role="status" className="text-xs text-center py-2" style={{ color: 'var(--hc-muted)' }}>{t('pos.cliente.sinResultados')}</p>
                 )}
                 {listaClientes.map(c => (
                   <button type="button" key={c.id} onClick={() => seleccionar(c)}
-                    className="w-full text-left px-2 py-1.5 rounded-lg text-xs hover:bg-[var(--hc-surface-2)] transition-colors">
+                    className="w-full min-h-11 flex items-center text-left px-2 py-1.5 rounded-lg text-xs hover:bg-[var(--hc-surface-2)] transition-colors">
                     <span className="font-medium" style={{ color: 'var(--hc-text)' }}>{c.nombre} {c.apellidoPaterno}</span>
                     <span className="ml-1.5" style={{ color: 'var(--hc-muted)' }}>{c.telefono}</span>
                   </button>
@@ -139,9 +154,11 @@ export default function ClienteSelector({ cliente, onChange }: {
           ) : (
             <div className="p-2 space-y-1.5">
               <input value={nombre} maxLength={100} onChange={e => setNombre(e.target.value)} placeholder={t('pos.cliente.nombrePh')}
+                aria-label={t('pos.cliente.nombrePh')}
                 className="w-full px-3 py-2 rounded-lg text-sm outline-none"
                 style={{ backgroundColor: 'var(--hc-surface-2)', border: '1px solid var(--hc-border)', color: 'var(--hc-text)' }} />
               <input value={telefono} maxLength={20} inputMode="tel" onChange={e => setTelefono(e.target.value)} placeholder={t('pos.cliente.telefonoPh')}
+                aria-label={t('pos.cliente.telefonoPh')}
                 className="w-full px-3 py-2 rounded-lg text-sm outline-none"
                 style={{ backgroundColor: 'var(--hc-surface-2)', border: '1px solid var(--hc-border)', color: 'var(--hc-text)' }} />
               <button type="button" onClick={crear} disabled={!nombre.trim() || creando}

@@ -84,20 +84,24 @@ export default function MenuPage() {
               </Link>
             </ItemMenu>
           ))}
-          <ItemMenu>
-            <EnlacePrimario to={`${RUTA_EMPRENDEDOR}/pos`} variante="oscuro" dataMm="seller-menu-pos">
-              Abrí la caja (POS)
-            </EnlacePrimario>
-          </ItemMenu>
-          <ItemMenu>
-            <Link
-              to={`${RUTA_EMPRENDEDOR}/pedidos`}
-              data-mm="seller-menu-pedidos"
-              className="flex min-h-11 w-full items-center justify-center rounded-[14px] border border-hc-border py-4 text-sm font-bold"
-            >
-              Mirá los pedidos
-            </Link>
-          </ItemMenu>
+          {puedeRuta(`${RUTA_EMPRENDEDOR}/pos`) && (
+            <ItemMenu>
+              <EnlacePrimario to={`${RUTA_EMPRENDEDOR}/pos`} variante="oscuro" dataMm="seller-menu-pos">
+                Abrí la caja (POS)
+              </EnlacePrimario>
+            </ItemMenu>
+          )}
+          {puedeRuta(`${RUTA_EMPRENDEDOR}/pedidos`) && (
+            <ItemMenu>
+              <Link
+                to={`${RUTA_EMPRENDEDOR}/pedidos`}
+                data-mm="seller-menu-pedidos"
+                className="flex min-h-11 w-full items-center justify-center rounded-[14px] border border-hc-border py-4 text-sm font-bold"
+              >
+                Mirá los pedidos
+              </Link>
+            </ItemMenu>
+          )}
         </ListaStagger>
       </EntradaPagina>
     </main>

@@ -13,7 +13,8 @@ import AvisoFacturaHotclick from './AvisoFacturaHotclick'
 import AvisoFacturaPedidos from './AvisoFacturaPedidos'
 import GuiaTiendaLista from '@/features/guiaTienda/GuiaTiendaLista'
 import EntradaPagina from './motion/EntradaPagina'
-import { SEGMENTO_DINERO_Y_PLAN } from '@/utils/capacidades'
+import { SEGMENTO_DINERO_Y_PLAN, puedeSegmento, usePuedeSegmento } from '@/utils/capacidades'
+import AvisoFaltaUbicacion from '@/prototipo/emprendedor/ui/AvisoFaltaUbicacion'
 import { ListaStagger, ItemListaStagger } from './motion/ListaStagger'
 import { EASE_PREMIUM } from './motion/formularioMotionTokens'
 
@@ -40,21 +41,27 @@ export default function MenuPage() {
   const { t } = useTranslation()
   const plan = useSellerPlan()
   const ruta = useSellerRuta()
+  const puedeSeg = usePuedeSegmento()
   const userName = useAuthStore((s) => s.userName) ?? plan.usuario
   const { data: pendientesEncargos = 0 } = useEncargosPendientesCount()
   const userRole = useAuthStore((s) => s.userRole)
+  const capacidades = useAuthStore((s) => s.capacidades)
   const esPlus = plan.id === 'negocioPlus'
-  const acciones: AccionMenu[] = esPlus && verSucursales(userRole)
+  const verPos = puedeSegmento(capacidades, 'pos')
+  const verPedidos = puedeSegmento(capacidades, 'pedidos')
+  const acciones: AccionMenu[] = (esPlus && verSucursales(userRole) && puedeSegmento(capacidades, 'sucursales'))
     ? [
         ...ACCIONES.slice(0, 3),
         { segmento: 'sucursales', titulo: 'MIS SUCURSALES', detalle: 'Ventas e inventario del grupo' },
         ...ACCIONES.slice(3),
       ]
     : [...ACCIONES]
+  const accionesVisibles = acciones.filter((accion) => puedeSegmento(capacidades, accion.segmento))
 
   return (
     <EntradaPagina>
       <div className="px-6 pt-6 empty:hidden md:px-12">
+        {puedeSeg('bodegas') && <AvisoFaltaUbicacion to={ruta('bodegas/nueva')} className="mb-3" />}
         <AvisoFacturaHotclick to={`${ruta(SEGMENTO_DINERO_Y_PLAN)}?tab=factura`} />
         <AvisoFacturaPedidos to={`${ruta(SEGMENTO_DINERO_Y_PLAN)}?tab=pedidos`} />
         <GuiaTiendaLista planPanel={plan.id} basePath={plan.basePath} />
@@ -63,7 +70,7 @@ export default function MenuPage() {
         <HeroMenu badge={plan.badge} />
         <OnboardingPrimeraVez rol={plan.id} />
         <ListaStagger className="mt-12 flex w-full flex-col gap-3">
-          {acciones.map((accion) => (
+          {accionesVisibles.map((accion) => (
             <ItemMenu key={accion.segmento}>
               {accion.conBadge ? (
                 <Link
@@ -88,16 +95,20 @@ export default function MenuPage() {
               )}
             </ItemMenu>
           ))}
-          <ItemMenu>
-            <Boton variante="oscuro" to={ruta('pos')} dataMm="seller-menu-pos">
-              Abrí la caja (POS)
-            </Boton>
-          </ItemMenu>
-          <ItemMenu>
-            <Boton variante="contorno" to={ruta('pedidos')} dataMm="seller-menu-pedidos">
-              Mirá los pedidos
-            </Boton>
-          </ItemMenu>
+          {verPos ? (
+            <ItemMenu>
+              <Boton variante="oscuro" to={ruta('pos')} dataMm="seller-menu-pos">
+                Abrí la caja (POS)
+              </Boton>
+            </ItemMenu>
+          ) : null}
+          {verPedidos ? (
+            <ItemMenu>
+              <Boton variante="contorno" to={ruta('pedidos')} dataMm="seller-menu-pedidos">
+                Mirá los pedidos
+              </Boton>
+            </ItemMenu>
+          ) : null}
         </ListaStagger>
       </div>
 
@@ -111,7 +122,7 @@ export default function MenuPage() {
         <p className="mt-1 text-base text-hc-muted">{t('admin.vendedor.menu.asiVaTuTienda')}</p>
         <OnboardingPrimeraVez rol={plan.id} />
         <ListaStagger className={`mt-8 grid gap-6 ${esPlus ? 'grid-cols-2 xl:grid-cols-3' : 'grid-cols-2 lg:grid-cols-3'}`}>
-          {acciones.map((accion) => (
+          {accionesVisibles.map((accion) => (
             <ItemMenu key={accion.segmento}>
               <Link
                 to={ruta(accion.segmento)}
@@ -130,24 +141,28 @@ export default function MenuPage() {
           ))}
         </ListaStagger>
         <ListaStagger className="mt-8 flex flex-wrap gap-5">
-          <ItemMenu>
-            <Link
-              to={ruta('pos')}
-              data-mm="seller-menu-pos"
-              className="flex min-h-[52px] min-w-[280px] items-center justify-center rounded-[10px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-5 text-[15px] font-bold text-white"
-            >
-              Abrí la caja (POS)
-            </Link>
-          </ItemMenu>
-          <ItemMenu>
-            <Link
-              to={ruta('pedidos')}
-              data-mm="seller-menu-pedidos"
-              className="flex min-h-[52px] min-w-[280px] items-center justify-center rounded-[10px] border border-hc-border bg-hc-surface px-5 text-[15px] font-bold text-hc-text"
-            >
-              Mirá los pedidos
-            </Link>
-          </ItemMenu>
+          {verPos ? (
+            <ItemMenu>
+              <Link
+                to={ruta('pos')}
+                data-mm="seller-menu-pos"
+                className="flex min-h-[52px] min-w-[280px] items-center justify-center rounded-[10px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-5 text-[15px] font-bold text-white"
+              >
+                Abrí la caja (POS)
+              </Link>
+            </ItemMenu>
+          ) : null}
+          {verPedidos ? (
+            <ItemMenu>
+              <Link
+                to={ruta('pedidos')}
+                data-mm="seller-menu-pedidos"
+                className="flex min-h-[52px] min-w-[280px] items-center justify-center rounded-[10px] border border-hc-border bg-hc-surface px-5 text-[15px] font-bold text-hc-text"
+              >
+                Mirá los pedidos
+              </Link>
+            </ItemMenu>
+          ) : null}
         </ListaStagger>
       </div>
     </EntradaPagina>
