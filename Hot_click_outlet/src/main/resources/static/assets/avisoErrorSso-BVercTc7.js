@@ -1,1 +1,0 @@
-var e=`hc.sso.error`;function t(t,n){try{t&&(n??sessionStorage).setItem(e,t)}catch{}}function n(t){try{let n=t??sessionStorage,r=n.getItem(`hc.sso.error`)??``;return r&&n.removeItem(e),r}catch{return``}}export{n,t};

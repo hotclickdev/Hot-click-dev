@@ -390,7 +390,8 @@ public class PosVentaService {
 
     /** C-05 (fail-closed): sin turno ABIERTO del cajero en este negocio no se vende en caja. */
     private TurnoCaja exigirTurnoAbierto(Long usuarioId, Long empresaId) {
-        TurnoCaja turno = usuarioId == null ? null : turnoCajaService.getTurnoActivo(usuarioId).orElse(null);
+        TurnoCaja turno = usuarioId == null ? null
+            : turnoCajaService.getTurnoActivo(usuarioId, empresaId).orElse(null);
         if (turno == null || turno.getId() == null) {
             throw new com.hotclick.exception.TurnoCajaRequeridoException(com.hotclick.exception.TurnoCajaRequeridoException.MSG_SIN_TURNO);
         }
