@@ -27,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 public class FacturacionEmisionSupport {
@@ -65,6 +66,25 @@ public class FacturacionEmisionSupport {
         this.empresaRepository  = empresaRepository;
     }
 
+    /** Estados de una venta deshecha o en devolución: no se factura. Los dos últimos los pone la anulación de caja. */
+    private static final Set<String> ESTADOS_SIN_VENTA = Set.of(
+        Constants.PEDIDO_CANCELADO, Constants.PEDIDO_REEMBOLSO_PENDIENTE, "ANULADO", "DEVUELTO");
+
+    /** Solo se arman factura y tiquete: otro código reservaría una clave que no corresponde al XML. */
+    private static void exigirTipoEmitible(String tipo) {
+        if (tipo != null && !tipo.isBlank()
+                && !ComprobanteFiscal.TIPO_FACTURA.equals(tipo) && !ComprobanteFiscal.TIPO_TIQUETE.equals(tipo)) {
+            throw new IllegalArgumentException("Tipo de comprobante no admitido: solo factura o tiquete.");
+        }
+    }
+
+    private static void exigirVentaVigente(Pedido pedido) {
+        String estado = pedido.getEstadoPedido();
+        if (estado != null && ESTADOS_SIN_VENTA.contains(estado)) {
+            throw new IllegalStateException("El pedido está " + estado + ": no se puede facturar.");
+        }
+    }
+
     @Transactional
     public ComprobanteFiscal emitir(Pedido pedido, String tipo) {
         com.hotclick.service.FacturacionService.exigirNoPrueba(pedido);
@@ -76,6 +96,8 @@ public class FacturacionEmisionSupport {
         if (pedido.getEmpresa() == null) {
             throw new IllegalStateException("El pedido no tiene empresa asociada");
         }
+        exigirTipoEmitible(tipo);
+        exigirVentaVigente(pedido);
 
         Long pedidoId = pedido.getId();
         if (comprobanteRepo.existsByPedidoIdAndEstadoIn(pedidoId, ESTADOS_ACTIVOS)) {
