@@ -366,6 +366,28 @@
                 </plugins>
             </build>
         </profile>
+
+        <!-- Comentarios en dinero y concurrencia, en modo aviso:
+             mvn -Pcomentarios checkstyle:check -->
+        <profile>
+            <id>comentarios</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-checkstyle-plugin</artifactId>
+                        <version>3.6.0</version>
+                        <configuration>
+                            <configLocation>checkstyle-comentarios.xml</configLocation>
+                            <includes>**/payment/**/*.java,**/service/pos/**/*.java,**/service/wallet/**/*.java,**/service/retiro/**/*.java,**/service/reembolso/**/*.java,**/service/stock/**/*.java,**/scheduler/**/*.java</includes>
+                            <consoleOutput>true</consoleOutput>
+                            <failOnViolation>false</failOnViolation>
+                            <violationSeverity>warning</violationSeverity>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
     </profiles>
 
 </project>
