@@ -115,9 +115,9 @@ describe('MapaBodega: sugerencia de la zona elegida', () => {
     expect(html).toContain(`href="${hrefGoogle(sugerencia)}"`)
   })
 
-  it('sin sugerencia deja el buscador vacío', () => {
-    expect(pintar()).toContain('type="search"')
-    expect(pintar()).toContain('value=""')
+  it('sin sugerencia deja el buscador vacío', async () => {
+    await montar(createElement(MapaBodega, { latitud: null, longitud: null, onCambio: vi.fn() }))
+    expect(contenedor.querySelector<HTMLInputElement>('input[type="search"]')?.value).toBe('')
   })
 
   it('en modo entrega ignora la sugerencia', () => {
