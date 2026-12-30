@@ -99,7 +99,7 @@ export default function FilaProductoCarrito({ item, escritorio, onCantidad, onQu
         <p className="font-display text-[15px] font-bold leading-[normal] text-hc-n-900">{formatPrice(subtotalItem(item))}</p>
         <div className="flex items-center gap-3">
           <Cantidad item={item} escritorio={false} onCantidad={onCantidad} />
-          <button type="button" onClick={() => onQuitar(item)} aria-label={t('cart.quitar', { nombre: item.nombre })} className="relative flex size-4 items-center justify-center text-hc-n-600 after:absolute after:-inset-[14px]">
+          <button type="button" onClick={() => onQuitar(item)} aria-label={t('cart.quitar', { nombre: item.nombre })} className="relative flex size-4 items-center justify-center text-hc-n-600 after:absolute after:-inset-y-[14px] after:-right-[14px] after:-left-1.5">
             <IconoFigma src={ICONOS_CHECKOUT.eliminar} size={16} />
           </button>
         </div>
