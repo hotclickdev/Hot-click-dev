@@ -1,6 +1,9 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  ESPERA_NOMINATIM_MS,
   buscarLugar,
+  consultaCentroDivision,
+  esperarTurnoNominatim,
   parsearResultadosNominatim,
   puntoDesdeCoordenadas,
   puntoDesdeTexto,
@@ -46,6 +49,16 @@ describe('puntoDesdeTexto', () => {
     expect(puntoDesdeTexto('https://www.google.com/maps/place/Escazu')).toEqual({ error: 'entradaNoReconocida' })
     expect(puntoDesdeTexto('40.4168, -3.7038')).toEqual({ error: 'geoFueraCR' })
     expect(puntoDesdeTexto('https://www.google.com/maps/@25.76,-80.19,12z')).toEqual({ error: 'geoFueraCR' })
+  })
+})
+
+describe('consultaCentroDivision', () => {
+  it('usa el nivel más específico elegido con Costa Rica al final', () => {
+    expect(consultaCentroDivision({ provincia: 'Heredia', canton: 'Belén', distrito: 'San Antonio' }))
+      .toBe('San Antonio, Belén, Heredia, Costa Rica')
+    expect(consultaCentroDivision({ provincia: 'Heredia', canton: 'Belén', distrito: '' }))
+      .toBe('Belén, Heredia, Costa Rica')
+    expect(consultaCentroDivision({ provincia: '', canton: '', distrito: '' })).toBeNull()
   })
 })
 
@@ -103,6 +116,20 @@ describe('buscarLugar (con respuesta simulada)', () => {
     expect(await buscarLugar('xyzxyz', roto as unknown as typeof fetch)).toEqual({ error: 'buscarError' })
     const caida = vi.fn().mockRejectedValue(new TypeError('net'))
     expect(await buscarLugar('xyzxyz', caida as unknown as typeof fetch)).toEqual({ error: 'buscarError' })
+  })
+})
+
+describe('esperarTurnoNominatim', () => {
+  afterEach(() => { vi.useRealTimers() })
+
+  it('deja pasar la primera consulta y separa las siguientes un segundo', async () => {
+    vi.useFakeTimers()
+    const listas: number[] = []
+    const inicio = Date.now()
+    const turnos = [1, 2, 3].map(() => esperarTurnoNominatim().then(() => { listas.push(Date.now() - inicio) }))
+    await vi.advanceTimersByTimeAsync(ESPERA_NOMINATIM_MS * 3)
+    await Promise.all(turnos)
+    expect(listas).toEqual([0, ESPERA_NOMINATIM_MS, ESPERA_NOMINATIM_MS * 2])
   })
 })
 

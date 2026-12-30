@@ -43,6 +43,7 @@ public class TelegramNotificacionClienteService {
     @Autowired private TelegramClienteBotService     bot;
     @Autowired private RateLimiter                   rateLimiter;
     @Autowired private JdbcTemplate                  jdbc;
+    @Autowired private com.hotclick.service.telegram.TelegramFlujoSupport flujoSupport;
 
     /** Teléfono de soporte para los avisos. Sin default: vacío ⇒ se omite la línea. */
     @org.springframework.beans.factory.annotation.Value("${hotclick.soporte.telefono:}")
@@ -214,7 +215,7 @@ public class TelegramNotificacionClienteService {
                 if (!rateLimiter.tryAcquire("tg:agotado:" + evento.getProductoId(), 1, 86_400)) return;
                 String nombre = nombreProducto(evento.getProductoId());
                 if (nombre == null) return;
-                enviarATodos(evento.getEmpresaId(),
+                enviarAQuienVeExistencias(evento.getEmpresaId(),
                     "🚫 *Producto agotado*\n\n*" + esc(nombre) + "* se quedó sin unidades y ya no aparece en el catálogo. Reponelo para seguir vendiendo.");
                 return;
             }
@@ -225,7 +226,7 @@ public class TelegramNotificacionClienteService {
 
             String nombre = nombreProducto(evento.getProductoId());
             if (nombre == null) return;
-            enviarATodos(evento.getEmpresaId(),
+            enviarAQuienVeExistencias(evento.getEmpresaId(),
                 "⚠️ *Stock bajo*\n\nDe *" + esc(nombre) + "* quedan *" + stock + "* unidades (mínimo: " + minimo + ").");
         } catch (Exception e) {
             log.error("[telegram-notif] fallo notificando stock producto {} — {}", evento.getProductoId(), e.getClass().getSimpleName());
@@ -235,8 +236,20 @@ public class TelegramNotificacionClienteService {
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     private void enviarATodos(Long empresaId, String texto) {
+        enviar(vinculacionRepository.findActivasPorEmpresa(empresaId), texto);
+    }
+
+    /** Los avisos de existencias no le llegan a quien el dueño se las ocultó. */
+    private void enviarAQuienVeExistencias(Long empresaId, String texto) {
+        enviar(vinculacionRepository.findActivasPorEmpresa(empresaId).stream()
+            .filter(v -> !flujoSupport.oculta(v.getUsuario(), empresaId,
+                com.hotclick.security.VisibilidadEmpleado.Dato.EXISTENCIAS))
+            .toList(), texto);
+    }
+
+    private void enviar(List<TelegramVinculacion> destinatarios, String texto) {
         Set<Long> chats = new HashSet<>();
-        for (TelegramVinculacion v : vinculacionRepository.findActivasPorEmpresa(empresaId)) {
+        for (TelegramVinculacion v : destinatarios) {
             Long chatId = v.getChatId();
             if (chatId == null || !chats.add(chatId)) continue;
             bot.enviarMensaje(chatId, texto);
