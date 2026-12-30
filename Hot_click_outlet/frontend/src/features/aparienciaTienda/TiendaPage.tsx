@@ -1,18 +1,14 @@
-import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import BarraPestanas from '@/components/ui/BarraPestanas'
-import { useToast } from '@/components/ui/Toast'
 import { temasTiendaActivo } from '@/config/featureFlags'
 import { DatosNegocioPage } from '@/prototipo/compartido/DatosNegocioPage'
 import { PerfilPage } from '@/prototipo/compartido/PerfilPage'
 import useAuthStore from '@/store/authStore'
-import useTenantStore from '@/store/tenantStore'
-import { usePuede, usePuedeSegmento } from '@/utils/capacidades'
+import { usePuedeSegmento } from '@/utils/capacidades'
 import AparienciaTiendaPage from './AparienciaTiendaPage'
 import { pestanaInicial, pestanasDisponibles, type PestanaTienda } from './tiendaPestanas'
-import { cambiarVisibilidadPublica } from './visibilidadPublica'
 
 /**
  * Pantalla «Tienda»: junta lo que antes eran tres pantallas. Cada dato vive en un solo lugar:
@@ -26,15 +22,8 @@ export default function TiendaPage() {
   const { pathname } = useLocation()
   const [params, setParams] = useSearchParams()
   const cache = useQueryClient()
-  const toast = useToast()
   const puedeSeg = usePuedeSegmento()
-  const puedeVisibilidad = usePuede('visibilidad')
   const empresaSlug = useAuthStore((s) => s.empresaSlug)
-  const estadoEmpresa = useTenantStore((s) => s.estadoEmpresa)
-  const visibilidadPublica = useTenantStore((s) => s.visibilidadPublica)
-  const ocultaPorPlataforma = useTenantStore((s) => s.ocultaPorPlataforma)
-  const [cambiandoVisibilidad, setCambiandoVisibilidad] = useState(false)
-  const enCursoVisibilidad = useRef(false)
 
   const disponibles = pestanasDisponibles({ negocio: puedeSeg('negocio'), apariencia: temasTiendaActivo() })
   const activa = pestanaInicial(params.get('tab'), disponibles)
@@ -48,17 +37,6 @@ export default function TiendaPage() {
     void cache.invalidateQueries({ queryKey: ['apariencia-tienda', 'negocio'] })
   }
 
-  function cambiarVisibilidad(visible: boolean) {
-    return cambiarVisibilidadPublica(visible, {
-      enCurso: enCursoVisibilidad,
-      setCambiando: setCambiandoVisibilidad,
-      toast,
-      t: (clave) => t(clave),
-    })
-  }
-
-  const muestraVisibilidad = puedeVisibilidad && estadoEmpresa === 'ACTIVO' && !ocultaPorPlataforma
-
   return (
     <main className="px-5 pb-8 pt-8 md:px-12 md:pt-12">
       <div className="md:max-w-[1120px] xl:max-w-[1360px]">
@@ -69,32 +47,6 @@ export default function TiendaPage() {
             <a href={`/tienda/${encodeURIComponent(empresaSlug)}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-[12px] border border-hc-border bg-hc-surface px-4 text-sm font-semibold text-hc-text">
               {t('aparienciaTienda.verTiendaPublica')}
             </a>
-          </div>
-        )}
-
-        {muestraVisibilidad && visibilidadPublica === false && (
-          <div data-testid="visibilidad-publica" className="mt-3 rounded-[12px] border border-hc-border bg-hc-surface px-4 py-3 md:max-w-[760px]">
-            <p className="text-sm text-hc-text">{t('aparienciaTienda.visibilidadPublica.aviso')}</p>
-            <button
-              type="button"
-              onClick={() => void cambiarVisibilidad(true)}
-              disabled={cambiandoVisibilidad}
-              className="mt-2 inline-flex min-h-11 items-center justify-center rounded-[12px] bg-hc-primary-boton px-4 text-sm font-semibold text-hc-n-0 hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press disabled:opacity-60"
-            >
-              {t('aparienciaTienda.visibilidadPublica.publicar')}
-            </button>
-          </div>
-        )}
-        {muestraVisibilidad && visibilidadPublica === true && (
-          <div data-testid="visibilidad-publica" className="mt-3">
-            <button
-              type="button"
-              onClick={() => void cambiarVisibilidad(false)}
-              disabled={cambiandoVisibilidad}
-              className="inline-flex min-h-11 items-center justify-center rounded-[12px] border border-hc-border bg-hc-surface px-4 text-sm font-semibold text-hc-text disabled:opacity-60"
-            >
-              {t('aparienciaTienda.visibilidadPublica.pausar')}
-            </button>
           </div>
         )}
 

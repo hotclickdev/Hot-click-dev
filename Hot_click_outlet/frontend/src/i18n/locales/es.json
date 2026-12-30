@@ -5923,14 +5923,6 @@
     "titulo": "Apariencia de tu tienda",
     "editarDatosTienda": "Editar datos de la tienda",
     "verTiendaPublica": "Ver mi tienda pública",
-    "visibilidadPublica": {
-      "aviso": "Tu tienda está oculta del catálogo público. Publícala para que los compradores puedan encontrarte.",
-      "publicar": "Publicar tienda en el catálogo",
-      "pausar": "Pausar tienda en el catálogo",
-      "publicada": "Tu tienda ya se muestra en el catálogo",
-      "pausada": "Tu tienda quedó pausada en el catálogo",
-      "error": "No se pudo cambiar la visibilidad de tu tienda"
-    },
     "subtitulo": "Personalizá tu tienda: logo, nombre, colores, patrón e imagen de fondo. Nada cambia hasta que guardés.",
     "cargando": "Cargando la apariencia…",
     "errorCargar": "No se pudo cargar la apariencia de tu tienda.",
