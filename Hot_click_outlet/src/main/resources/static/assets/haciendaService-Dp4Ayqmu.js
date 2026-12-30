@@ -1,0 +1,1 @@
+import{yt as e}from"./arranque-B8SDJ-ww.js";var t={getContribuyente:t=>e.get(`/hacienda/contribuyente/${t}`)};export{t};

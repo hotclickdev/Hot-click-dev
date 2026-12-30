@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-CCLPwdLZ.js";function t(){return e()}export{t};
