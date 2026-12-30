@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { keepPreviousData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { clasificarErrorContenido } from './contenidoErrores'
-import { faltanPorCargar, unirPaginas } from './revisionPaginas'
+import { haySiguiente, totalVigente, unirPaginas } from './revisionPaginas'
 import { contenidoAdminService, type ContenidoEnRevision } from '@/services/contenidoService'
 import { BTN_CONTORNO, BTN_PRIMARIO, CAMPO, TARJETA, TEXTO_ERROR } from './estilos'
 
@@ -15,18 +15,17 @@ export default function ContenidoRevisionAdmin() {
   const textoVacio = useRef<HTMLParagraphElement | null>(null)
   // `undefined` = nada pendiente; `null` = enfocar el texto de lista vacía; número = el título de esa tarjeta.
   const [focoPendiente, setFocoPendiente] = useState<number | null | undefined>(undefined)
-  const { data, isLoading, isFetching, isError, refetch, fetchNextPage } = useInfiniteQuery({
+  const { data, isLoading, isFetching, isError, refetch, fetchNextPage, hasNextPage, isFetchNextPageError } = useInfiniteQuery({
     queryKey: ['contenido', 'admin', 'EN_REVISION'],
     initialPageParam: 0,
     placeholderData: keepPreviousData,
     queryFn: ({ pageParam }) => contenidoAdminService.listar('EN_REVISION', pageParam, TAMANO_PAGINA),
     // «Ver más» pide solo la página siguiente; con el total cubierto no hay siguiente.
-    getNextPageParam: (_ultima, paginas) =>
-      faltanPorCargar(unirPaginas(paginas.map((p) => p.items)).length, paginas[0]?.total) ? paginas.length : undefined,
+    getNextPageParam: (_ultima, paginas) => (haySiguiente(paginas) ? paginas.length : undefined),
   })
   const paginasData = data?.pages ?? []
   const items = unirPaginas(paginasData.map((p) => p.items))
-  const total = paginasData[0]?.total ?? null
+  const total = totalVigente(paginasData)
 
   useEffect(() => {
     if (focoPendiente === undefined) return
@@ -38,7 +37,7 @@ export default function ContenidoRevisionAdmin() {
   if (isLoading) return <output className="text-sm text-hc-muted">{t('contenido.cargando')}</output>
 
   const reintento = (
-    <button type="button" className={BTN_CONTORNO} onClick={() => void refetch()}>
+    <button type="button" className={BTN_CONTORNO} onClick={() => void (isFetchNextPageError ? fetchNextPage() : refetch())}>
       {t('contenido.reintentar')}
     </button>
   )
@@ -79,7 +78,7 @@ export default function ContenidoRevisionAdmin() {
               />
             ))}
           </ul>
-          {faltanPorCargar(items.length, total) && (
+          {hasNextPage && (
             <button type="button" className={BTN_CONTORNO} disabled={isFetching} onClick={() => void fetchNextPage()}>
               {t('products.verMas')}
             </button>

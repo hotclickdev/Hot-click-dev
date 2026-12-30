@@ -56,6 +56,17 @@ describe('ContenidoRevisionAdmin', () => {
     expect(html).toContain('Ver más')
   })
 
+  it('manda el total de la última página: si bajó, deja de ofrecer «Ver más»', async () => {
+    const html = await renderAdmin([pagina(1, 50, 120), pagina(51, 100, 100)])
+    expect(html).toContain('100 / 100')
+    expect(html).not.toContain('Ver más')
+  })
+
+  it('una última página vacía no deja «Ver más» pidiendo en bucle', async () => {
+    const html = await renderAdmin([pagina(1, 50, 73), pagina(1, 0, 73)])
+    expect(html).not.toContain('Ver más')
+  })
+
   it('cola vacía: muestra el texto vacío', async () => {
     const html = await renderAdmin([pagina(1, 0, 0)])
     expect(html).toContain('No hay contenido en revisión.')

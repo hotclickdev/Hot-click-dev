@@ -22,3 +22,14 @@ export function faltanPorCargar(cargados: number, total: number | null | undefin
   if (typeof total !== 'number' || !Number.isFinite(total)) return false
   return cargados < total
 }
+
+/** Total según la última respuesta: otro admin pudo moderar mientras tanto. */
+export function totalVigente(paginas: { total?: number }[]): number | null {
+  return paginas.at(-1)?.total ?? null
+}
+
+/** Hay siguiente página si la última trajo algo y su total aún no está cubierto. */
+export function haySiguiente(paginas: { items: ContenidoEnRevision[]; total?: number }[]): boolean {
+  if (!paginas.at(-1)?.items.length) return false
+  return faltanPorCargar(unirPaginas(paginas.map((p) => p.items)).length, totalVigente(paginas))
+}
