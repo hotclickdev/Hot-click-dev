@@ -11,7 +11,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -55,7 +54,6 @@ public class WebhookDispatcherService {
      * Each call is async and non-blocking from the caller's perspective.
      */
     @Async
-    @Transactional
     public void dispatch(Long empresaId, String evento, Map<String, Object> data) {
         if (empresaId == null) return;
 

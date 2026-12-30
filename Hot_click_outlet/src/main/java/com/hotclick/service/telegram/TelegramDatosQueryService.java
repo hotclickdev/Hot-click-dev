@@ -12,8 +12,10 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 
@@ -100,17 +102,23 @@ public class TelegramDatosQueryService {
             FROM hot_click_producto_tb
             WHERE fk_id_empresa = ? AND fk_id_estado = 1
               AND stock_actual > 0 AND stock_actual <= COALESCE(stock_minimo, 3)
-            ORDER BY stock_actual ASC LIMIT 8
+              AND COALESCE(es_personalizado, false) = false
+            ORDER BY stock_actual ASC, nombre_producto ASC, id_producto ASC LIMIT 9
             """, empresaId);
 
         sb.append("Agotados: *").append(agotados).append("*\n");
         if (bajos.isEmpty()) {
-            sb.append("\nNingún producto con stock bajo. Todo en orden ✅");
+            if (agotados != null && agotados == 0) {
+                sb.append("\nNingún producto con stock bajo. Todo en orden ✅");
+            }
         } else {
             sb.append("\n⚠️ *Stock bajo:*\n");
-            for (Map<String, Object> p : bajos) {
+            for (Map<String, Object> p : bajos.subList(0, Math.min(8, bajos.size()))) {
                 sb.append("• ").append(esc(String.valueOf(p.get("nombre_producto"))))
                   .append(" — quedan *").append(p.get("stock_actual")).append("*\n");
+            }
+            if (bajos.size() > 8) {
+                sb.append("… y hay más\n");
             }
         }
         return sb.toString();
@@ -121,7 +129,7 @@ public class TelegramDatosQueryService {
         Map<String, Object> conf = jdbc.queryForMap("""
             SELECT COUNT(*) AS pedidos, COALESCE(SUM(total_pedido),0) AS ingresos
             FROM hot_click_pedido_tb
-            WHERE fk_id_empresa = ? AND fecha_pedido >= ? AND estado_pedido IN ('PAGADO','ENTREGADO') AND es_prueba = false
+            WHERE fk_id_empresa = ? AND fecha_pedido >= ? AND estado_pedido IN ('PAGADO','CONFIRMADO','PREPARANDO','EN_PREPARACION','ENVIADO','LISTO_RETIRO','ENTREGADO','COMPLETADO') AND es_prueba = false
             """, empresaId, inicioDia);
         Integer pendientes = jdbc.queryForObject("""
             SELECT COUNT(*) FROM hot_click_pedido_tb
@@ -141,11 +149,11 @@ public class TelegramDatosQueryService {
                    COALESCE(SUM(total_pedido),0)              AS ingresos,
                    COALESCE(SUM(COALESCE(utilidad_bruta,0)),0) AS utilidad
             FROM hot_click_pedido_tb
-            WHERE fk_id_empresa = ? AND fecha_pedido >= ? AND estado_pedido IN ('PAGADO','ENTREGADO') AND es_prueba = false
+            WHERE fk_id_empresa = ? AND fecha_pedido >= ? AND estado_pedido IN ('PAGADO','CONFIRMADO','PREPARANDO','EN_PREPARACION','ENVIADO','LISTO_RETIRO','ENTREGADO','COMPLETADO') AND es_prueba = false
             """, empresaId, inicioMes);
         Integer entregados = jdbc.queryForObject("""
             SELECT COUNT(*) FROM hot_click_pedido_tb
-            WHERE fk_id_empresa = ? AND fecha_pedido >= ? AND estado_pedido = 'ENTREGADO' AND es_prueba = false
+            WHERE fk_id_empresa = ? AND fecha_pedido >= ? AND estado_pedido IN ('ENTREGADO','COMPLETADO') AND es_prueba = false
             """, Integer.class, empresaId, inicioMes);
 
         long pedidos  = ((Number) mes.get("pedidos")).longValue();
@@ -171,7 +179,8 @@ public class TelegramDatosQueryService {
 
     public String colones(Object monto) {
         long valor = monto instanceof Number n ? n.longValue() : 0;
-        return String.format("₡%,d", valor);
+        NumberFormat nf = NumberFormat.getNumberInstance(Locale.forLanguageTag("es-CR"));
+        return "₡" + nf.format(valor);
     }
 
     /** Quita caracteres que rompen el Markdown de Telegram en valores dinámicos. */
