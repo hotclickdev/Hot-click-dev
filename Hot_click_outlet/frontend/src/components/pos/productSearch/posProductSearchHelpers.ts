@@ -34,7 +34,8 @@ export function idProductoPos(p: Pick<ProductoPos, 'id' | 'idProducto'>): string
 }
 
 export function stockPos(p: Pick<ProductoPos, 'stockActual' | 'stock'>): number {
-  return p.stockActual ?? p.stock ?? 0
+  // Sin ningún dato es que el dueño no muestra existencias al equipo: se puede vender y el servidor valida el stock.
+  return p.stockActual ?? p.stock ?? Number.POSITIVE_INFINITY
 }
 
 export type ResultadoLectura =

@@ -14,6 +14,7 @@ export function CertificadoNegocioSeccion() {
   const toast = useToast()
   const userRole = useAuthStore((s) => s.userRole)
   const rolEquipo = useAuthStore((s) => s.rolEquipo)
+  const impersonando = useAuthStore((s) => s.impersonando)
   const [tieneCert, setTieneCert] = useState(false)
   const [tienePin, setTienePin] = useState(false)
 
@@ -67,7 +68,7 @@ export function CertificadoNegocioSeccion() {
       <CertificadoFirmaCard
         tieneCert={tieneCert}
         tienePin={tienePin}
-        canEdit={puedeGestionarCertificado(userRole, rolEquipo)}
+        canEdit={puedeGestionarCertificado(userRole, rolEquipo, impersonando)}
         onSubirCert={subirCert}
         onGuardarPin={guardarPin}
       />

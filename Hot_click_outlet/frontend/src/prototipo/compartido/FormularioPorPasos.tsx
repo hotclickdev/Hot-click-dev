@@ -58,6 +58,7 @@ export default function FormularioPorPasos({
   const [successFlash, setSuccessFlash] = useState(false)
   const [saliendo, setSaliendo] = useState(false)
   const errorRef = useRef<HTMLParagraphElement | null>(null)
+  const pasoRef = useRef<HTMLDivElement | null>(null)
   const reduced = useReducedMotion() ?? false
 
   const total = pasos.length
@@ -75,6 +76,22 @@ export default function FormularioPorPasos({
     llegadaPasoRef.current = Date.now()
   }, [indice])
 
+  /** Tras el error: repite la sacudida sin volver a montar el paso (no borra lo escrito)
+   * y lleva el foco al primer campo inválido; si no hay, al mensaje de error. */
+  useEffect(() => {
+    if (!error || shakeKey === 0) return
+    const caja = pasoRef.current
+    if (caja && !reduced) {
+      caja.classList.remove('hc-wizard-shake')
+      void caja.offsetWidth
+      caja.classList.add('hc-wizard-shake')
+    }
+    const campo = caja?.querySelector<HTMLElement>('[aria-invalid="true"]')
+    if (campo) campo.focus({ preventScroll: true })
+    else errorRef.current?.focus({ preventScroll: true })
+    errorRef.current?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' })
+  }, [shakeKey, error, reduced])
+
   async function continuar(clicsSeguidos = 1) {
     if (bloqueado || finalizandoRef.current) return
     if (ultimo && !finalArmado(llegadaPasoRef.current, Date.now(), clicsSeguidos)) return
@@ -82,9 +99,6 @@ export default function FormularioPorPasos({
     if (fallo) {
       setError(fallo)
       setShakeKey((k) => k + 1)
-      queueMicrotask(() => {
-        errorRef.current?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' })
-      })
       return
     }
     setError(null)
@@ -132,7 +146,7 @@ export default function FormularioPorPasos({
         direccion={direccion}
         onTransicionChange={setTransicionando}
       >
-        <div className={error ? 'hc-wizard-shake' : undefined} key={shakeKey}>
+        <div ref={pasoRef} className={error ? 'hc-wizard-shake' : undefined}>
           {children}
         </div>
       </PasoAnimado>
@@ -147,6 +161,7 @@ export default function FormularioPorPasos({
             exit={{ opacity: 0, y: -4 }}
             className="text-sm text-hc-danger"
             role="alert"
+            tabIndex={-1}
           >
             {error}
           </motion.p>
@@ -271,7 +286,7 @@ export function ProgresoPasos({
           </motion.span>
         </AnimatePresence>
         {opcional ? (
-          <span className="rounded-full border border-hc-border bg-hc-surface-2 px-2 py-0.5 text-[10px] text-hc-muted">
+          <span className="rounded-full border border-hc-border bg-hc-surface-2 px-2 py-0.5 text-[12px] text-hc-muted">
             Opcional
           </span>
         ) : null}
