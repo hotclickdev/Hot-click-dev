@@ -57,12 +57,12 @@ export default function CampoSelectAnimado({
           {errorMensaje ? (
             <motion.p
               key={errorMensaje}
+              id={idError}
               initial={reduced ? false : { opacity: 0, y: -4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               className="text-xs text-hc-danger"
               role="alert"
-              id={idError}
             >
               {errorMensaje}
             </motion.p>

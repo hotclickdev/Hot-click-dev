@@ -76,6 +76,14 @@ public class ProductoAccessGuard {
         }
     }
 
+    /** True si el actor es ADMIN o del negocio del producto: el guard de detalle le permite ver fichas no públicas. */
+    public boolean esGestorDelProducto(Producto producto) {
+        if (companyScope.isAdminIT()) return true;
+        Long empresaId = companyScope.getCurrentEmpresaId();
+        Long duenoId = producto.getEmpresa() != null ? producto.getEmpresa().getId() : null;
+        return empresaId != null && empresaId.equals(duenoId);
+    }
+
     /** IDOR-09: empresa de la sesión, nunca null (también para ADMIN); sin empresa → 403. */
     public Long requireEmpresaId() {
         return companyScope.requireEmpresaId();

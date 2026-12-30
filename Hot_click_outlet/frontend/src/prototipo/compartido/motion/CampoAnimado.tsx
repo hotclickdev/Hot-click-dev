@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import './formularioMotion.css'
 
@@ -45,6 +45,9 @@ export default function CampoAnimado({
   const controlado = Boolean(onChange) || readOnly
   const texto = controlado ? (value ?? '') : undefined
   const reduced = useReducedMotion() ?? false
+  const idError = useId()
+  const idAyuda = useId()
+  const descritoPor = errorMensaje ? idError : help ? idAyuda : undefined
   const len = (controlado ? value : undefined)?.length ?? 0
   const contadorTone =
     maxLength == null
@@ -73,10 +76,12 @@ export default function CampoAnimado({
             onChange={onChange && !readOnly ? (e) => onChange(e.target.value) : undefined}
             placeholder={placeholder}
             readOnly={readOnly}
+            aria-invalid={errorMensaje ? true : undefined}
             maxLength={maxLength}
             autoComplete={autoComplete}
             inputMode={inputMode}
-            className="peer min-h-11 w-full bg-transparent text-base md:text-smtext-hc-text outline-none placeholder:text-hc-muted read-only:opacity-80"
+            aria-describedby={descritoPor}
+            className="peer min-h-11 w-full bg-transparent text-base text-hc-text outline-none md:text-sm placeholder:text-hc-muted read-only:opacity-80"
           />
           {loading ? (
             <span
@@ -87,7 +92,7 @@ export default function CampoAnimado({
           {clearable && controlado && (value?.length ?? 0) > 0 && !readOnly && onChange ? (
             <button
               type="button"
-              className="text-xs font-bold text-hc-muted transition-opacity hover:text-hc-text"
+              className="-m-2 flex size-11 shrink-0 items-center justify-center text-xs font-bold text-hc-muted transition-opacity hover:text-hc-text"
               aria-label="Limpiar"
               onClick={() => onChange('')}
             >
@@ -101,6 +106,7 @@ export default function CampoAnimado({
           {errorMensaje ? (
             <motion.p
               key={errorMensaje}
+              id={idError}
               initial={reduced ? false : { opacity: 0, y: -4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
@@ -110,13 +116,13 @@ export default function CampoAnimado({
               {errorMensaje}
             </motion.p>
           ) : help ? (
-            <p className="text-xs text-hc-muted">{help}</p>
+            <p id={idAyuda} className="text-xs text-hc-muted">{help}</p>
           ) : (
             <span />
           )}
         </AnimatePresence>
         {maxLength != null ? (
-          <span className={`text-[10px] tabular-nums ${contadorTone}`}>
+          <span className={`text-[12px] tabular-nums ${contadorTone}`}>
             {len}/{maxLength}
           </span>
         ) : null}

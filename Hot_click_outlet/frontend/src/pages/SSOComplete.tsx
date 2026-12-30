@@ -158,7 +158,7 @@ export default function SSOComplete() {
       <span className="flex size-[72px] items-center justify-center rounded-full bg-hc-blue-50">
         <span aria-hidden="true" className="size-9 animate-spin rounded-full border-[3px] border-hc-blue-100 border-t-hc-blue-600" />
       </span>
-      <p className="font-display text-[19px] font-bold text-hc-n-900">Conectando tu cuenta…</p>
+      <p className="font-display text-[19px] font-bold text-hc-n-900">{t('fijos.sso.conectando')}</p>
     </div>
   )
 }
