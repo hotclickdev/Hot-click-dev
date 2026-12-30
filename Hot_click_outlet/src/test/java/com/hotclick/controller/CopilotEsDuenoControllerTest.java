@@ -69,6 +69,7 @@ class CopilotEsDuenoControllerTest {
 
         RateLimiter limiter = mock(RateLimiter.class);
         when(limiter.tryAcquire(anyString(), anyInt(), anyInt())).thenReturn(true);
+        when(limiter.tryAcquireEstricto(anyString(), anyInt(), anyInt())).thenReturn(true);
         TextModerationService moderacion = mock(TextModerationService.class);
         when(moderacion.moderar(any(String[].class))).thenReturn(new TextModerationService.ModerationResult(true, null));
 

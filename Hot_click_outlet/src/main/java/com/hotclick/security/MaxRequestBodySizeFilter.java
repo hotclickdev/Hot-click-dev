@@ -1,5 +1,7 @@
 package com.hotclick.security;
 
+import com.hotclick.utils.IpEnmascarada;
+
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ReadListener;
 import jakarta.servlet.ServletInputStream;
@@ -56,7 +58,8 @@ public class MaxRequestBodySizeFilter extends OncePerRequestFilter {
 
         if (demasiadoGrande) {
             log.warn("[BODY-TOO-LARGE] ip={} path={} length={}",
-                request.getRemoteAddr(), RutaLogSegura.enmascarar(request.getRequestURI()), longitud);
+                IpEnmascarada.enmascarar(request.getRemoteAddr()),
+                RutaLogSegura.enmascarar(request.getRequestURI()), longitud);
             response.setStatus(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
             response.getWriter().write(

@@ -8,6 +8,7 @@ import {
   MOTIVO_MAX, estadoCobroQr, fechaRuta, leerColones, ordenarParadas, repartidorService, urlMapaDireccion, urlWhatsapp,
   type Parada, type RutaPublica,
 } from '@/features/repartidor/rutasReparto'
+import { decidirCarga, paradasHechas } from './repartidorCarga'
 
 const BOTON = 'inline-flex min-h-11 flex-1 items-center justify-center rounded-[12px] px-3 text-sm font-semibold'
 const BOTON_PRIMARIO = `${BOTON} bg-hc-primary-boton text-white hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press disabled:bg-hc-primary-boton-inactivo`
@@ -22,12 +23,12 @@ export default function RepartidorPage() {
   const { token = '' } = useParams()
   const { t, i18n } = useTranslation()
   const [ruta, setRuta] = useState<RutaPublica | null>(null)
-  const [estado, setEstado] = useState<'carga' | 'listo' | 'invalido'>('carga')
+  const [estado, setEstado] = useState<'carga' | 'listo' | 'invalido' | 'sinSenal' | 'fallo'>('carga')
 
   const cargar = useCallback(() => {
     repartidorService.ver(token)
       .then((r) => { setRuta(r); setEstado('listo') })
-      .catch(() => setEstado('invalido'))
+      .catch((e) => setEstado((prev) => decidirCarga(e, prev === 'listo' || prev === 'sinSenal')))
   }, [token])
 
   useEffect(() => { cargar() }, [cargar])
@@ -38,9 +39,22 @@ export default function RepartidorPage() {
         <h1 className="font-display text-[20px] font-bold text-hc-n-900">{t('repartidorRuta.titulo')}</h1>
         {estado === 'carga' && <p className="text-sm text-hc-n-600">{t('repartidorRuta.cargando')}</p>}
         {estado === 'invalido' && <p className="rounded-[14px] bg-hc-n-0 p-4 text-sm text-hc-n-900">{t('repartidorRuta.invalido')}</p>}
-        {estado === 'listo' && ruta && (
+        {estado === 'fallo' && (
+          <div className="flex flex-col gap-2">
+            <p className="rounded-[14px] bg-hc-n-0 p-4 text-sm text-hc-n-900">{t('repartidorRuta.falloCarga')}</p>
+            <button type="button" className={BOTON_SECUNDARIO} onClick={cargar}>{t('repartidorRuta.reintentar')}</button>
+          </div>
+        )}
+        {(estado === 'listo' || estado === 'sinSenal') && ruta && (
           <>
+            {estado === 'sinSenal' && (
+              <div className="flex flex-col gap-2 rounded-[14px] bg-hc-warning-bg p-4">
+                <p role="status" className="text-sm text-hc-n-900">{t('repartidorRuta.sinSenal')}</p>
+                <button type="button" className={BOTON_SECUNDARIO} onClick={cargar}>{t('repartidorRuta.reintentar')}</button>
+              </div>
+            )}
             <p className="text-sm text-hc-n-600">{t('repartidorRuta.resumen', { nombre: ruta.repartidor, fecha: fechaRuta(ruta.fecha, i18n.language), count: ruta.paradas.length })}</p>
+            <p className="text-sm font-semibold text-hc-n-900">{t('repartidorRuta.avance', { hechas: paradasHechas(ruta.paradas), total: ruta.paradas.length })}</p>
             {ruta.paradas.length === 0 && <p className="text-sm">{t('repartidorRuta.sinParadas')}</p>}
             <ol className="flex flex-col gap-3">
               {ordenarParadas(ruta.paradas).map((p) => (
@@ -134,7 +148,7 @@ function ParadaTarjeta({ token, parada, alCambiar }: Readonly<{ token: string; p
         <h2 className="text-xs font-semibold text-hc-n-600">{t('repartidorRuta.negocio')}</h2>
         <p className="font-semibold">{parada.negocio.nombre}</p>
         {parada.negocio.direccionRecogida && <p>{t('repartidorRuta.recoger', { direccion: parada.negocio.direccionRecogida })}</p>}
-        {telNegocio && <a className="mt-1 inline-block font-semibold text-hc-blue-600" href={`tel:${telNegocio}`}>{t('repartidorRuta.llamarNegocio')}</a>}
+        {telNegocio && <a className="mt-1 inline-flex min-h-11 items-center font-semibold text-hc-blue-600" href={`tel:${telNegocio}`}>{t('repartidorRuta.llamarNegocio')}</a>}
       </section>
 
       {pendiente && modo === 'nada' && (

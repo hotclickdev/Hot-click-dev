@@ -1,15 +1,20 @@
 import { useTranslation } from 'react-i18next'
 
+import { formatPrice } from '../../utils/format'
 import { PASO_RANGO } from './rangoPrecioHelpers'
+import { minimoVaArriba, posicionesRango, valorArrastreMaximo, valorArrastreMinimo } from './rangoPrecioTiradores'
 
+// El tirador se dibuja con un degradado radial (círculo de 20 px: centro blanco y anillo azul de 2 px)
+// sobre una caja de 44 px de alto: la zona que se puede tocar mide 44 px sin cambiar el dibujo.
 const CLASE_TIRADOR =
   'hc-input-libre pointer-events-none absolute inset-0 h-5 w-full appearance-none bg-transparent '
-  + '[&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:cursor-pointer '
-  + '[&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 '
-  + '[&::-webkit-slider-thumb]:border-solid [&::-webkit-slider-thumb]:border-hc-blue-600 [&::-webkit-slider-thumb]:bg-hc-n-0 '
-  + '[&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:size-5 [&::-moz-range-thumb]:cursor-pointer '
-  + '[&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-solid '
-  + '[&::-moz-range-thumb]:border-hc-blue-600 [&::-moz-range-thumb]:bg-hc-n-0'
+  + 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hc-focus-ring '
+  + '[&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:h-11 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:cursor-pointer '
+  + '[&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full '
+  + '[&::-webkit-slider-thumb]:bg-[radial-gradient(circle_closest-side,var(--hc-n-0)_0_8px,var(--hc-blue-600)_8px_10px,transparent_10px)] '
+  + '[&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:h-11 [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:cursor-pointer '
+  + '[&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 '
+  + '[&::-moz-range-thumb]:bg-[radial-gradient(circle_closest-side,var(--hc-n-0)_0_8px,var(--hc-blue-600)_8px_10px,transparent_10px)]'
 
 /**
  * Rango visual de la hoja de filtros (Figma `26:902`): pista de 4 px y dos tiradores de 20 px.
@@ -26,10 +31,8 @@ export default function RangoPrecio({
 }) {
   const { t } = useTranslation()
   if (tope <= 0) return null
-  const minimo = Math.min(Number(priceMin) || 0, tope)
-  const maximo = priceMax === '' ? tope : Math.min(Number(priceMax) || 0, tope)
-  const izquierda = (minimo / tope) * 100
-  const ancho = Math.max(0, ((maximo - minimo) / tope) * 100)
+  const { minimo, maximo, izquierda, ancho } = posicionesRango(priceMin, priceMax, tope)
+  const minArriba = minimoVaArriba(minimo, maximo, tope)
 
   return (
     <div className="relative h-5 w-full">
@@ -42,11 +45,12 @@ export default function RangoPrecio({
         step={PASO_RANGO}
         value={minimo}
         aria-label={t('products.priceMin')}
+        aria-valuetext={formatPrice(minimo)}
         onChange={(e) => {
-          const valor = Math.min(Number(e.target.value), maximo)
+          const valor = valorArrastreMinimo(Number(e.target.value), minimo, maximo)
           setPriceMin(valor <= 0 ? '' : String(valor))
         }}
-        className={CLASE_TIRADOR}
+        className={minArriba ? `${CLASE_TIRADOR} z-10` : CLASE_TIRADOR}
       />
       <input
         type="range"
@@ -55,8 +59,9 @@ export default function RangoPrecio({
         step={PASO_RANGO}
         value={maximo}
         aria-label={t('products.priceMax')}
+        aria-valuetext={formatPrice(maximo)}
         onChange={(e) => {
-          const valor = Math.max(Number(e.target.value), minimo)
+          const valor = valorArrastreMaximo(Number(e.target.value), minimo, maximo)
           setPriceMax(valor >= tope ? '' : String(valor))
         }}
         className={CLASE_TIRADOR}

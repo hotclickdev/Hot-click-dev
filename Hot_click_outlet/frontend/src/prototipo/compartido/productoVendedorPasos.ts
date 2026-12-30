@@ -63,7 +63,7 @@ export function validarPasoProducto(paso: number, datos: DatosPasoProducto, edit
     return errorPreciosPersonalizado(true, datos.modoPrecio, datos.venta, datos.precioMin, datos.precioMax)
       ?? errorTopesCobro(datos)
   }
-  if (id === 'detalle') return validarDetalle(datos)
+  if (id === 'detalle') return validarDetalle(datos, editar)
   return null
 }
 
@@ -73,8 +73,12 @@ function validarIdentidad(datos: DatosPasoProducto): string | null {
   return null
 }
 
-function validarDetalle(datos: DatosPasoProducto): string | null {
+function validarDetalle(datos: DatosPasoProducto, editar: boolean): string | null {
   if (datos.personalizado) return null
+  if (editar) {
+    if (datos.stock.trim() === '') return 'Indicá el stock (podés usar 0 si está agotado).'
+    return errorStockProducto(datos.stock)
+  }
   return errorCatalogoProducto(false, '1', datos.stock) ?? errorStockProducto(datos.stock)
 }
 
