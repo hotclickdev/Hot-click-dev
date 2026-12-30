@@ -64,7 +64,7 @@ public class TicketSoporteService {
 
     /** Nombre que genera StorageUploadHelper: UUID canónico 8-4-4-4-12 en hex + extensión de imagen; nada de subcarpetas ni query. */
     private static final java.util.regex.Pattern NOMBRE_FOTO =
-        java.util.regex.Pattern.compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.(jpg|jpeg|png|gif|webp|avif)");
+        java.util.regex.Pattern.compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.(jpg|jpeg|png|gif|webp)");
 
     /** Prefijo de la clave privada de las fotos de ticket de un negocio. */
     public static String carpetaFotos(Long empresaId) {

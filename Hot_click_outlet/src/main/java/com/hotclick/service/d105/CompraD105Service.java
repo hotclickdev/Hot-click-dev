@@ -40,7 +40,6 @@ public class CompraD105Service {
         this.storage = storage;
     }
 
-    @Transactional
     public CompraD105Resumen cargar(byte[] xml, MultipartFile foto, Long usuarioId) throws IOException {
         CompraD105Parseada parsed = parser.parsear(xml);
         if (repository.existsByClaveNumerica(parsed.claveNumerica())) {

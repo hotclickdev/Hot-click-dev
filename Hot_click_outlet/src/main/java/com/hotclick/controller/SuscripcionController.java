@@ -117,7 +117,7 @@ public class SuscripcionController {
     public ResponseEntity<Map<String, Object>> getSuscripcion() {
         Long empresaId = TenantContext.get();
         if (empresaId == null) return ResponseEntity.status(401).build();
-        if (!propietarioGuard.puedeGestionarEmpresa(empresaId)) return soloPropietario(); // QA2-área2
+        if (!propietarioGuard.puedeLeerDatosDueno(empresaId)) return soloPropietario(); // QA2-área2; soporte solo lee
         Map<String, Object> info = new java.util.HashMap<>(suscripcionService.getSuscripcionInfo(empresaId));
         // V300: aviso de la mensualidad Emprendedor solo aquí (no en /plan-pendiente); ausente con el interruptor apagado.
         if (emprendedorMensual != null) {
@@ -359,7 +359,7 @@ public class SuscripcionController {
     public ResponseEntity<Map<String, Object>> planPendiente() {
         Long empresaId = TenantContext.get();
         if (empresaId == null) return ResponseEntity.status(401).build();
-        if (!propietarioGuard.puedeGestionarEmpresa(empresaId)) return soloPropietario(); // QA2-área2
+        if (!propietarioGuard.puedeLeerDatosDueno(empresaId)) return soloPropietario(); // QA2-área2; soporte solo lee
         return cobroSuscripcionService.planNuevoPendiente(empresaId)
             .or(() -> planPendienteOnvo(empresaId))
             .map(ResponseEntity::ok)

@@ -6,6 +6,7 @@ import com.hotclick.dto.VentaRequestDTO;
 import com.hotclick.exception.StockInsuficienteException;
 import com.hotclick.model.Pedido;
 import com.hotclick.model.TelegramVinculacion;
+import com.hotclick.security.VisibilidadEmpleado.Dato;
 import com.hotclick.repository.UsuarioRepository;
 import com.hotclick.service.TelegramClienteBotService;
 import com.hotclick.service.TelegramFlujoService;
@@ -56,6 +57,11 @@ class TelegramFlujoVentaConfirmHelper {
                     TelegramClienteBotService.boton("❌ Cancelar", BTN_CANCELAR))));
     }
 
+    private String lineaUtilidad(TelegramVinculacion v, Long empresaId, Pedido pedido) {
+        if (support.oculta(v.getUsuario(), empresaId, Dato.COSTOS)) return "";
+        return "Utilidad: *" + colones(pedido.getUtilidadBruta()) + "*\n";
+    }
+
     void confirmarVenta(TelegramVinculacion v, Long empresaId, TelegramFlujoEstado e) {
         if (support.denegarSiNoGestiona(v, empresaId)) return;
         if (e.getItemsSeguro().isEmpty()) {
@@ -102,11 +108,16 @@ class TelegramFlujoVentaConfirmHelper {
             support.limpiar(v);
             bot.enviarMensaje(v.getChatId(), "✅ Venta *" + esc(pedido.getNumeroPedido()) + "* registrada.\n\n"
                 + resumen
-                + "Utilidad: *" + colones(pedido.getUtilidadBruta()) + "*\n\n"
+                + lineaUtilidad(v, empresaId, pedido)
+                + "\n"
                 + "Ya aparece en 💰 Ventas de hoy y en Finanzas.",
                 List.of(List.of(TelegramClienteBotService.boton("📋 Menú", "menu"))));
         } catch (StockInsuficienteException ex) {
-            bot.enviarMensaje(v.getChatId(), "⚠️ " + esc(com.hotclick.service.telegram.TelegramTexto.sinToken(ex.getMessage()))
+            // El detalle de la excepción trae las unidades disponibles: no va a quien no puede verlas.
+            String motivo = support.oculta(v.getUsuario(), empresaId, Dato.EXISTENCIAS)
+                ? "No hay suficientes unidades."
+                : esc(com.hotclick.service.telegram.TelegramTexto.sinToken(ex.getMessage()));
+            bot.enviarMensaje(v.getChatId(), "⚠️ " + motivo
                 + "\n\nEl stock cambió desde que armaste la venta. Ajustá las cantidades:", List.of(
                 List.of(TelegramClienteBotService.boton("➕ Elegir productos", "vta:add"),
                         TelegramClienteBotService.boton("❌ Cancelar", BTN_CANCELAR))));

@@ -134,6 +134,7 @@ public class TestimonioService {
     }
 
     /** Testimonios y reseñas del usuario autenticado. */
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> listarPorUsuario(String correo) {
         var usuario = usuarioRepo.findByCorreo(correo)
             .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado"));
@@ -168,6 +169,10 @@ public class TestimonioService {
     public Map<String, Object> aprobar(Long id) {
         Testimonio t = repo.findById(id)
             .orElseThrow(() -> new RecursoNoEncontradoException("Testimonio no encontrado"));
+        // Ya aprobado: sin guardar, sin tocar la fecha y sin repetir el aviso a la persona.
+        if ("APROBADO".equals(t.getEstado())) {
+            return dtoMapper.toAdminMap(t);
+        }
         t.setEstado("APROBADO");
         t.setFechaAprobacion(LocalDateTime.now(Constants.ZONA_CR));
         Testimonio guardado = repo.save(t);
@@ -182,6 +187,10 @@ public class TestimonioService {
     public Map<String, Object> rechazar(Long id) {
         Testimonio t = repo.findById(id)
             .orElseThrow(() -> new RecursoNoEncontradoException("Testimonio no encontrado"));
+        // Ya rechazado: sin guardar, sin tocar la fecha y sin repetir el aviso a la persona.
+        if ("RECHAZADO".equals(t.getEstado())) {
+            return dtoMapper.toAdminMap(t);
+        }
         t.setEstado("RECHAZADO");
         Testimonio guardado = repo.save(t);
         avisarAutor(guardado, false);
