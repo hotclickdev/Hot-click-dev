@@ -114,7 +114,7 @@ jobs:
       # Surefire no toma *IT por defecto y no hay Failsafe: sin este paso estas dos clases nunca corren (H2, sin servicios).
       - name: SkuPorEmpresaIT + MetaCapiApagadaIT
         if: matrix.tanda == 'resto'
-        run:mvn test --no-transfer-progress -f Hot_click_outlet/pom.xml -Dtest=SkuPorEmpresaIT,MetaCapiApagadaIT
+        run: mvn test --no-transfer-progress -f Hot_click_outlet/pom.xml -Dtest=SkuPorEmpresaIT,MetaCapiApagadaIT
         env:
           DB_URL: jdbc:h2:mem:testdb
           DB_USERNAME: sa
