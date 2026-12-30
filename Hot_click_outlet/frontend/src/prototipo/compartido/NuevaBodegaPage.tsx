@@ -219,6 +219,7 @@ export function NuevaBodegaPage({
             longitud={form.ubicacion.longitud ?? null}
             onCambio={fijarPunto}
             centro={centroMapa}
+            sugerenciaBusqueda={[form.ubicacion.distrito, form.ubicacion.canton, form.ubicacion.provincia].filter(Boolean).join(', ')}
           />
         </Suspense>
         <p className="my-3 text-sm text-hc-text" role="status" aria-live="polite">
