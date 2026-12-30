@@ -6,7 +6,7 @@
  * - Solo Plus: /negocio-plus/sucursales → Agregar sucursal (Paso 1/3)
  * Run: pnpm exec playwright test tests/seller-wizard.spec.ts
  */
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import {
   entrarSeller,
   expectPaso,
@@ -15,15 +15,24 @@ import {
 
 test.use(process.env.CI ? {} : { channel: 'chrome' })
 
+async function expectAltaBodega(page: Page, path: string) {
+  await page.goto(path, { waitUntil: 'domcontentloaded' })
+  await expect(page.getByRole('heading', { name: 'Nueva bodega' })).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByLabel('Nombre de la bodega')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Usar mi ubicación' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Guardar bodega' })).toBeVisible()
+  await expect(page.getByText(/^Paso \d de \d$/)).toHaveCount(0)
+}
+
 test.describe('Wizard conversacional PYME', () => {
   test('agregar producto: ve Paso 1 de 5', async ({ page }) => {
     await entrarSeller(page, 'PYME')
     await expectPaso(page, '/pyme/productos/nuevo', 'Paso 1 de 5', 'Tipo de producto')
   })
 
-  test('nueva bodega: ve progreso Paso 1 de 4', async ({ page }) => {
+  test('nueva bodega: una sola pantalla, sin pasos', async ({ page }) => {
     await entrarSeller(page, 'PYME')
-    await expectPaso(page, '/pyme/bodegas/nueva', 'Paso 1 de 4', 'Nombre de la bodega')
+    await expectAltaBodega(page, '/pyme/bodegas/nueva')
   })
 
   test('comparar planes: ve Paso 1 de 3', async ({ page }) => {
@@ -75,10 +84,10 @@ test.describe('Wizard conversacional Negocio Plus', () => {
     await expectPaso(page, `${base}/productos/nuevo`, 'Paso 1 de 5', 'Tipo de producto')
   })
 
-  test('nueva bodega: ve Paso 1 de 4', async ({ page }) => {
+  test('nueva bodega: una sola pantalla, sin pasos', async ({ page }) => {
     const base = prefijoPorPlan('NEGOCIO_PLUS')
     await entrarSeller(page, 'NEGOCIO_PLUS')
-    await expectPaso(page, `${base}/bodegas/nueva`, 'Paso 1 de 4', 'Nombre de la bodega')
+    await expectAltaBodega(page, `${base}/bodegas/nueva`)
   })
 
   test('comparar planes: ve Paso 1 de 3', async ({ page }) => {

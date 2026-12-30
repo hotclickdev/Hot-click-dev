@@ -56,7 +56,7 @@ public class EmpresaAparienciaController {
     public ResponseEntity<ResponseDTO> actualizar(@RequestBody Map<String, String> body) {
         Long empresaId = companyScope.getCurrentEmpresaIdOrOwn();
         if (empresaId == null) return sinEmpresa();
-        if (!propietarioGuard.puedeGestionarEmpresa(empresaId)) return soloPropietario();
+        if (!propietarioGuard.puedeEditarNegocio(empresaId)) return soloPropietario();
         return ResponseEntity.ok(ResponseDTO.success("Apariencia guardada", service.actualizar(empresaId, body)));
     }
 
@@ -65,7 +65,7 @@ public class EmpresaAparienciaController {
     public ResponseEntity<ResponseDTO> subirFondo(@RequestParam("file") MultipartFile file) throws IOException {
         Long empresaId = companyScope.getCurrentEmpresaIdOrOwn();
         if (empresaId == null) return sinEmpresa();
-        if (!propietarioGuard.puedeGestionarEmpresa(empresaId)) return soloPropietario();
+        if (!propietarioGuard.puedeEditarNegocio(empresaId)) return soloPropietario();
         return ResponseEntity.ok(ResponseDTO.success("Fondo subido", service.subirFondo(empresaId, file)));
     }
 
@@ -73,7 +73,7 @@ public class EmpresaAparienciaController {
     public ResponseEntity<ResponseDTO> quitarFondo() {
         Long empresaId = companyScope.getCurrentEmpresaIdOrOwn();
         if (empresaId == null) return sinEmpresa();
-        if (!propietarioGuard.puedeGestionarEmpresa(empresaId)) return soloPropietario();
+        if (!propietarioGuard.puedeEditarNegocio(empresaId)) return soloPropietario();
         return ResponseEntity.ok(ResponseDTO.success("Fondo quitado", service.quitarFondo(empresaId)));
     }
 

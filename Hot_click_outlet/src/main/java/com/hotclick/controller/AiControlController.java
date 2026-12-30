@@ -140,7 +140,7 @@ public class AiControlController {
         tarifas.put("principal", precios.comoMapa());
         tarifas.put("sonnet46",  precios.sonnet().comoMapa());
         result.put("tarifasUsdPorMillon", tarifas);
-        result.put("mes",          LocalDate.now(Constants.ZONA_CR).toString().substring(0, 7));
+        result.put("mes",          String.format("%04d-%02d", targetAnio, targetMes));
         return ResponseEntity.ok(result);
     }
 

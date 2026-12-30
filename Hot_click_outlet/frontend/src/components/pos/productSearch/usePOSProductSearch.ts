@@ -166,10 +166,11 @@ export function usePOSProductSearch(onAdd: (p: ProductoPos) => void) {
     if (texto) leerTexto(texto)
   }
 
-  const handleAdd = (producto: ProductoPos) => {
+  /** Toca una tarjeta de la grilla: valida stock y delega en el onAdd del momento (onAddRef), con identidad estable para memo. */
+  const handleAdd = useCallback((producto: ProductoPos) => {
     if (stockPos(producto) <= 0) return
-    onAdd(producto)
-  }
+    onAddRef.current(producto)
+  }, [])
 
   return {
     categorias,
