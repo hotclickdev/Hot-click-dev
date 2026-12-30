@@ -44,7 +44,8 @@ public class AvisoReposicionService {
     public void avisarSuscriptores(Long productoId) {
         Producto producto = productos.findById(productoId).orElse(null);
         if (producto == null) return;
-        if (!visibleEnCatalogo(producto)) return; // la suscripción queda pendiente para cuando sí se pueda abrir
+        // La suscripción queda pendiente para cuando sí se pueda abrir.
+        if (!visibleEnCatalogo(producto) || !tiendaAbierta(productoId)) return;
         int stock = (producto.getStockActual() != null ? producto.getStockActual() : 0)
             - (producto.getStockReservado() != null ? producto.getStockReservado() : 0);
         if (stock <= 0) return;
@@ -83,6 +84,12 @@ public class AvisoReposicionService {
         }
         log.info("[avisar-reposicion] producto {} repuesto — {} aviso(s) enviados, {} fallido(s)",
             productoId, enviados, fallidos);
+    }
+
+    /** El negocio también cuenta: la ficha de una tienda oculta o pausada no se puede abrir. */
+    private boolean tiendaAbierta(Long productoId) {
+        return productos.esPublicable(productoId)
+            && productos.contarDeTiendasPausadas(List.of(productoId)) == 0;
     }
 
     /** Misma regla de CatalogoPublicoGate.SQL_PRODUCTO: activo (estado 1), visible en catálogo y sin vender. */

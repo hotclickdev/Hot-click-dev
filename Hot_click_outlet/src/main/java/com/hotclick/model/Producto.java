@@ -20,7 +20,7 @@ public class Producto extends BaseEntity {
     /** true si el producto ya estaba visible en catálogo con stock al cargarse de la BD; lo usa {@code ProductoStockListener} para detectar que dejó de estar oculto/inactivo con suscripciones pendientes. */
     @Transient
     @JsonIgnore
-    private boolean visibleConStockAlCargar;
+    private Boolean visibleConStockAlCargar;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -355,7 +355,8 @@ public class Producto extends BaseEntity {
 
     /** true si el producto no estaba visible con stock al cargarse y ahora sí lo está: la suscripción quedó pendiente y ya se puede avisar. */
     public boolean seHizoVisibleConStock() {
-        return !visibleConStockAlCargar && estaVisibleConStock();
+        // Sin @PostLoad previo (null) no se sabe cómo estaba: no es una transición.
+        return Boolean.FALSE.equals(visibleConStockAlCargar) && estaVisibleConStock();
     }
 
     /** Misma regla de CatalogoPublicoGate.SQL_PRODUCTO: activo (estado 1), visible en catálogo, sin vender y con stock disponible. */

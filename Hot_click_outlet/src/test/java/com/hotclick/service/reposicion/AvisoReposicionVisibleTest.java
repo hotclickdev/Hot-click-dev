@@ -31,6 +31,32 @@ class AvisoReposicionVisibleTest {
     void setUp() {
         when(plantilla.asunto(any())).thenReturn("asunto");
         when(plantilla.html(any())).thenReturn("<html/>");
+        when(productos.esPublicable(7L)).thenReturn(true);
+    }
+
+    @Test
+    void tiendaNoPublica_noEnviaYQuedaPendiente() {
+        when(productos.findById(7L)).thenReturn(Optional.of(productoVisible()));
+        when(productos.esPublicable(7L)).thenReturn(false);
+        pendientes(suscripcion(1L, "ana@test.cr"));
+        service.avisarSuscriptores(7L);
+        verifyNoInteractions(email);
+        verify(suscripciones, never()).reclamarParaAviso(any(), any());
+    }
+
+    @Test
+    void tiendaPausada_noEnviaYQuedaPendiente() {
+        when(productos.findById(7L)).thenReturn(Optional.of(productoVisible()));
+        when(productos.contarDeTiendasPausadas(List.of(7L))).thenReturn(1L);
+        pendientes(suscripcion(1L, "ana@test.cr"));
+        service.avisarSuscriptores(7L);
+        verifyNoInteractions(email);
+        verify(suscripciones, never()).reclamarParaAviso(any(), any());
+    }
+
+    @Test
+    void sinCargaPrevia_noEsTransicion() {
+        assertFalse(productoVisible().seHizoVisibleConStock());
     }
 
     private Producto productoVisible() {
