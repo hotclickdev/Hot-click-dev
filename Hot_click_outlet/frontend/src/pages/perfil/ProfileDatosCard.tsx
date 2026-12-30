@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Button from '@/components/ui/Button'
+import { arcoDatosActivo } from '@/config/featureFlags'
 import { cuentaService, type DatosTitular } from '@/services/cuentaService'
 
 function descargarJson(datos: DatosTitular): void {
@@ -23,6 +24,7 @@ export default function ProfileDatosCard({
   const [cerrando, setCerrando] = useState(false)
   const [confirmaCierre, setConfirmaCierre] = useState(false)
   const [error, setError] = useState('')
+  const descargaActiva = arcoDatosActivo()
 
   const exportar = async () => {
     setError('')
@@ -58,12 +60,14 @@ export default function ProfileDatosCard({
         <h2 className="text-sm font-semibold" style={{ color: 'var(--hc-text)' }}>{t('profile.arcoTitle')}</h2>
       </div>
       <div className="px-5 py-4 space-y-3">
-        <p className="text-xs leading-relaxed" style={{ color: 'var(--hc-muted)' }}>{t('profile.arcoBody')}</p>
+        <p className="text-xs leading-relaxed" style={{ color: 'var(--hc-muted)' }}>{t(descargaActiva ? 'profile.arcoBody' : 'profile.arcoBodySinDescarga')}</p>
         {error && <p className="text-xs" style={{ color: 'var(--hc-danger)' }}>{error}</p>}
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="ghost" onClick={() => { void exportar() }} disabled={exportando || cerrando}>
-            {exportando ? t('profile.arcoExportando') : t('profile.arcoExport')}
-          </Button>
+          {descargaActiva && (
+            <Button size="sm" variant="ghost" onClick={() => { void exportar() }} disabled={exportando || cerrando}>
+              {exportando ? t('profile.arcoExportando') : t('profile.arcoExport')}
+            </Button>
+          )}
           {!confirmaCierre && (
             <Button size="sm" variant="danger" onClick={() => setConfirmaCierre(true)} disabled={cerrando}>
               {t('profile.arcoClose')}

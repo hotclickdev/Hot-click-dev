@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { compraRapidaActiva, contenidoActivo, entregasPasosActivo, encendidoSalvoFalse, encontrarV3Activa, etiquetasActivo, fichaV2Activa, importarProductosActivo, navegacionV2Activa, paquetesInventarioActivo, temasTiendaActivo } from './featureFlags'
+import { arcoDatosActivo, compraRapidaActiva,contenidoActivo, entregasPasosActivo, encendidoSalvoFalse, encontrarV3Activa, etiquetasActivo, fichaV2Activa, importarProductosActivo, navegacionV2Activa, paquetesInventarioActivo, temasTiendaActivo } from './featureFlags'
 
 /** Desde 2026-12-18 el diseño nuevo está encendido por defecto: solo el valor exacto 'false' lo apaga. */
 describe('encendidoSalvoFalse', () => {
@@ -40,6 +40,22 @@ describe('VITE_FF_CONTENIDO', () => {
     expect(contenidoActivo()).toBe(false)
     vi.stubEnv('VITE_FF_CONTENIDO', 'true')
     expect(contenidoActivo()).toBe(true)
+  })
+})
+
+describe('VITE_FF_ARCO_DATOS', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('está apagada por defecto y con cualquier valor que no sea "true"', () => {
+    vi.stubEnv('VITE_FF_ARCO_DATOS', '')
+    expect(arcoDatosActivo()).toBe(false)
+    vi.stubEnv('VITE_FF_ARCO_DATOS', '1')
+    expect(arcoDatosActivo()).toBe(false)
+  })
+
+  it('solo "true" la enciende', () => {
+    vi.stubEnv('VITE_FF_ARCO_DATOS', 'true')
+    expect(arcoDatosActivo()).toBe(true)
   })
 })
 

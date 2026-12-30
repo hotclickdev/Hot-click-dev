@@ -34,7 +34,6 @@ public class CuentaTitularService {
 
     public Map<String, Object> exportar(Usuario usuario) {
         Map<String, Object> datos = new LinkedHashMap<>();
-        datos.put("id", usuario.getId());
         datos.put("nombre", usuario.getNombre());
         datos.put("apellidoPaterno", usuario.getApellidoPaterno());
         datos.put("apellidoMaterno", usuario.getApellidoMaterno());

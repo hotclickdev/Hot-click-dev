@@ -15,6 +15,8 @@ interface ImportMetaEnv {
   readonly VITE_FF_CONTENIDO?: string
   /** Navegación nueva del comprador: solo el valor exacto 'true' la enciende. */
   readonly VITE_FF_NAVEGACION_V2?: string
+  /** Descarga de datos del titular («Descargar mis datos»): solo el valor exacto 'true' la enciende. */
+  readonly VITE_FF_ARCO_DATOS?: string
   /** «Comprá por ocasión» en el inicio: solo el valor exacto 'true' la enciende (hace falta el endpoint #945). */
   readonly VITE_FF_OCASIONES?: string
   /** Ficha de producto y perfil de tienda nuevos: solo el valor exacto 'true' la enciende. */
