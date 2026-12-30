@@ -100,7 +100,7 @@ export default function StepDatosEmpresa({
         <div className="space-y-4 pt-3">
           <Input label="Correo del negocio" type="email" placeholder="contacto@minegocio.com" autoComplete="email"
             value={form.correoEmpresa} onChange={onCampo('correoEmpresa')} hint="Opcional" />
-          <PhoneField label="Teléfono del negocio" autoComplete="tel"
+          <PhoneField label={t('fijos.registro.telefonoNegocio')} autoComplete="tel"
             value={form.telefonoEmpresa} onChange={onTelefono} />
           <UbicacionDespachoFieldset form={ubicacion} opcional />
         </div>
