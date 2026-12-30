@@ -135,7 +135,7 @@ class TurnoCajaConcurrenteTest extends BaseIntegrationTest {
         Long turnoId = turnoCajaService.abrirTurno(adminUser.getId(), empresa.getId(), 500).getId();
 
         // «Lectura»: el cajero ve su turno ABIERTO (igual que crearVenta con getTurnoActivo).
-        assertThat(turnoCajaService.getTurnoActivo(adminUser.getId())).isPresent();
+        assertThat(turnoCajaService.getTurnoActivo(adminUser.getId(), empresa.getId())).isPresent();
 
         // El cierre gana la carrera: queda CERRADO antes de la «suma» de la venta ya leída.
         turnoCajaService.cerrarTurno(turnoId, 500, null);
