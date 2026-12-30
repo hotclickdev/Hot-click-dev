@@ -5,7 +5,8 @@ import type { AiChatMensaje } from './aiChatHelpers'
  * Asesor de ficha / carrito / post-pago: localStorage.
  */
 function esChatDeTienda(storageKey: string) {
-  return storageKey.startsWith('hc-chat-msgs-')
+  return storageKey === 'hc-chat-msgs-hotclick'
+    || storageKey.startsWith('hc-chat-msgs-tienda-')
 }
 
 function bucket(storageKey: string) {
