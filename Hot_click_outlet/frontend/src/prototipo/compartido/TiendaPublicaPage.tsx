@@ -74,7 +74,8 @@ export default function TiendaPublicaPage() {
             <ListaStagger className="grid grid-cols-2 gap-3">
               {visibles.map((item) => (
                 <ItemListaStagger key={item.id}>
-                  <Link to={ruta(`productos/${item.id}`)} className="block">
+                  {/* Pantalla real del producto del negocio (la misma de la lista de Productos). `productos/:id` era una maqueta. */}
+                  <Link to={ruta(`productos/${item.id}/editar`)} className="block">
                     <Miniatura src={item.imagenUrl} alt="" size="lg" />
                     <div className="mt-2">
                       <BadgeEstado tono="exito">Disponible</BadgeEstado>

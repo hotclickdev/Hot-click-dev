@@ -40,7 +40,7 @@ public class PosQrReciboCorreo {
     private static final int MAX_CORREO = 150;
     private static final int MAX_NOMBRE = 120;
     private static final Pattern CORREO =
-        Pattern.compile("[^@\\s<>\"',;]{1,64}@[A-Za-z0-9-]{1,63}(?:\\.[A-Za-z0-9-]{1,63}){1,4}");
+        Pattern.compile("[^@\\s<>\",;]{1,64}@[A-Za-z0-9-]{1,63}(?:\\.[A-Za-z0-9-]{1,63}){1,4}");
 
     private final PosQrSessionService sesiones;
     private final PosQrSesionRepository repo;

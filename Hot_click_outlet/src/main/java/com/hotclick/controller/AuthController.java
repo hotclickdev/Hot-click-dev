@@ -68,8 +68,9 @@ public class AuthController {
      */
     @PostMapping("/upgrade-emprendedor")
     public ResponseEntity<ResponseDTO> upgradeEmprendedor(@RequestBody UpgradeEmprendedorDTO dto,
-                                                          HttpServletRequest request) {
-        return authRegistrationService.upgradeEmprendedor(dto, request);
+                                                          HttpServletRequest request,
+                                                          jakarta.servlet.http.HttpServletResponse response) {
+        return authRegistrationService.upgradeEmprendedor(dto, request, response);
     }
 
     @PostMapping("/registro-empresa")
@@ -119,8 +120,9 @@ public class AuthController {
     // ── Crear segundo negocio desde cuenta existente ──────────────────────────
 
     @PostMapping("/nuevo-negocio")
-    public ResponseEntity<?> nuevoNegocio(@org.springframework.validation.annotation.Validated @RequestBody RegistroEmpresaDTO dto, HttpServletRequest request) {
-        return authRegistrationService.nuevoNegocio(dto, request);
+    public ResponseEntity<?> nuevoNegocio(@org.springframework.validation.annotation.Validated @RequestBody RegistroEmpresaDTO dto, HttpServletRequest request,
+                                          jakarta.servlet.http.HttpServletResponse response) {
+        return authRegistrationService.nuevoNegocio(dto, request, response);
     }
 
     // ── Login ─────────────────────────────────────────────────────────────────

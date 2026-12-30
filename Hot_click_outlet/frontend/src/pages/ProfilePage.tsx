@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef, type ReactNode } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -21,6 +21,7 @@ import AbrirNegocioCard from './perfil/AbrirNegocioCard'
 import AdministrarCuentaCard from './perfil/AdministrarCuentaCard'
 import ElevarAdminModal from './perfil/ElevarAdminModal'
 import { irAAdministrar } from './perfil/administrarCuenta'
+import { tieneAppActiva } from './perfil/elevarAdmin'
 import { muestraAbrirNegocio, rutaAbrirNegocio } from './perfil/abrirNegocio'
 import ProfileDatosCard from './perfil/ProfileDatosCard'
 import ChangePasswordModal from './perfil/ChangePasswordModal'
@@ -89,6 +90,8 @@ export default function ProfilePage() {
 
   const [orders, setOrders] = useState<PedidoCliente[]>([])
   const [twoFAEnabled, setTwoFAEnabled] = useState(false)
+  // Solo la app (TOTP): con el código por correo activo, el modal tiene que ofrecer agregarla, no «desactivar».
+  const [appActiva, setAppActiva] = useState(false)
   const [show2FASetup, setShow2FASetup] = useState(false)
   const [showChangePassword, setShowChangePassword] = useState(false)
   const [showElevarAdmin, setShowElevarAdmin] = useState(false)
@@ -101,12 +104,20 @@ export default function ProfilePage() {
       .catch(() => toast({ message: t('cuenta.errorPedidos'), type: 'error' }))
   }, [userId]) // eslint-disable-line react-hooks/exhaustive-deps -- montaje por userId
 
-  useEffect(() => {
-    // Sesión de comprador de una cuenta elevada (Google): el servidor no deja tocar el 2FA sin contraseña.
-    if (cuentaElevada) return
+  const cargar2FA = useCallback(() => {
     authService.get2FAStatus()
-      .then(({ data }) => setTwoFAEnabled(flagCampoApi(data, 'enabled') ?? false))
+      .then(({ data }) => {
+        const activo = flagCampoApi(data, 'enabled') ?? false
+        setTwoFAEnabled(activo)
+        setAppActiva(tieneAppActiva(data))
+      })
       .catch(() => toast({ message: t('cuenta.error2FA'), type: 'error' }))
+  }, [toast, t])
+
+  useEffect(() => {
+    // Sesión de comprador de una cuenta elevada: el servidor no deja tocar el 2FA desde acá.
+    if (cuentaElevada) return
+    cargar2FA()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps -- montaje único
 
   // Mismos datos que ya cargan Servicios HOT y las opiniones: sin endpoint nuevo.
@@ -180,9 +191,11 @@ export default function ProfilePage() {
   }
 
   const cuentaNegocio = { userRole, empresaId, rolEquipo }
+  // El panel lo mandó acá por la verificación en dos pasos: la tarjeta que lo explica va primero.
+  const exigeDosPasos = cuentaElevada === 'ADMIN' && busqueda.get('admin2fa') === '1'
   let extraResumen: ReactNode = null
   if (cuentaElevada) {
-    extraResumen = <div className="px-4 pb-5 lg:px-0"><AdministrarCuentaCard cuenta={cuentaElevada} onAdministrar={entrarAAdministrar} onElevar={() => setShowElevarAdmin(true)} /></div>
+    extraResumen = <div className="px-4 pb-5 lg:px-0"><AdministrarCuentaCard cuenta={cuentaElevada} onAdministrar={entrarAAdministrar} onElevar={() => setShowElevarAdmin(true)} exigeDosPasos={exigeDosPasos} /></div>
   } else if (userRole === 'EMPRENDEDOR' && empresaNombre) {
     extraResumen = <div className="px-4 pb-5 lg:px-0"><EmpresaCard empresaNombre={empresaNombre} empresaSlug={empresaSlug} /></div>
   } else if (muestraAbrirNegocio(cuentaNegocio)) {
@@ -247,7 +260,7 @@ export default function ProfilePage() {
         />
       )}
       {isAdmin() && (
-        <TwoFAModal open={show2FASetup} onClose={() => setShow2FASetup(false)} enabled={twoFAEnabled} onToggle={(val) => setTwoFAEnabled(val)} figma={userRole === 'USUARIO_FINAL'} />
+        <TwoFAModal open={show2FASetup} onClose={() => setShow2FASetup(false)} enabled={appActiva} onToggle={cargar2FA} figma={userRole === 'USUARIO_FINAL'} />
       )}
     </>
   )
@@ -259,9 +272,10 @@ export default function ProfilePage() {
           <MenuLateralCuenta activa={seccion} nombre={userName} correo={userEmail} onCerrarSesion={handleLogout} />
           <div className="flex min-w-0 flex-1 flex-col gap-5">
             {vista !== 'resumen' && <h1 className="font-display text-[28px] font-bold leading-[normal] text-hc-n-900">{titulo}</h1>}
+            {exigeDosPasos && vista === 'resumen' && extraResumen}
             {contenido}
             {tarjetaArco}
-            {vista === 'resumen' && extraResumen}
+            {!exigeDosPasos && vista === 'resumen' && extraResumen}
           </div>
         </div>
         {modales}
@@ -271,9 +285,10 @@ export default function ProfilePage() {
 
   return vista === 'resumen' ? (
     <MainLayout variante="propia">
+      {exigeDosPasos && <div className="pt-4">{extraResumen}</div>}
       {contenido}
       {tarjetaArco}
-      {extraResumen}
+      {!exigeDosPasos && extraResumen}
       {modales}
     </MainLayout>
   ) : (

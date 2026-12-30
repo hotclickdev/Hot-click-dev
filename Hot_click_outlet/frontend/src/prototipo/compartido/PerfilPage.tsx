@@ -8,7 +8,6 @@ import useAuthStore from '@/store/authStore'
 import type { Id } from '@/types/api'
 import { useCuentaVendedor } from '@/prototipo/emprendedor/hooks/useCuentaVendedor'
 import { Campo, EncabezadoPagina } from './ui'
-import { useSellerRuta } from './SellerPlanContext'
 import FormularioPorPasos from './FormularioPorPasos'
 import type { PasoFormulario } from './formularioPorPasosHelpers'
 
@@ -23,6 +22,10 @@ type Props = Readonly<{
   rutaExito?: string
   /** Solo wizard (sin main/encabezado/avatar); para shell Emprendedor. */
   soloFormulario?: boolean
+  /** Dentro de «Tienda»: solo el nombre de la persona; el nombre y el WhatsApp del negocio viven en «Datos del negocio». */
+  soloPersona?: boolean
+  /** Dentro de «Tienda»: al guardar se avisa en vez de navegar. */
+  onGuardado?: () => void
 }>
 
 /**
@@ -32,6 +35,8 @@ export function PerfilPage({
   volverA,
   rutaExito,
   soloFormulario = false,
+  soloPersona = false,
+  onGuardado,
 }: Props) {
   const navigate = useNavigate()
   const toast = useToast()
@@ -44,7 +49,8 @@ export function PerfilPage({
   const [correo, setCorreo] = useState('')
   const [telefono, setTelefono] = useState('')
   const [guardando, setGuardando] = useState(false)
-  const idPaso = PASOS[paso]?.id
+  const pasos = soloPersona ? PASOS.slice(0, 1) : PASOS
+  const idPaso = pasos[paso]?.id
   const destino = rutaExito ?? volverA
 
   useEffect(() => {
@@ -56,23 +62,26 @@ export function PerfilPage({
   }, [cuenta])
 
   function validar(i: number): string | null {
-    if (PASOS[i]?.id === 'persona' && !nombre.trim()) return 'El nombre es requerido'
+    if (pasos[i]?.id === 'persona' && !nombre.trim()) return 'El nombre es requerido'
     return null
   }
 
   async function guardar() {
     setGuardando(true)
     try {
-      await empresaService.updatePerfil({
-        nombreComercial: tienda.trim(),
-        numeroWhatsapp: telefono.trim(),
-      })
+      if (!soloPersona) {
+        await empresaService.updatePerfil({
+          nombreComercial: tienda.trim(),
+          numeroWhatsapp: telefono.trim(),
+        })
+      }
       if (userId) {
         await adminService.updateUsuario(userId as Id, { nombre: nombre.trim() })
         setUserName(nombre.trim())
       }
       toast({ message: 'Perfil actualizado', type: 'success' })
-      navigate(destino)
+      if (onGuardado) onGuardado()
+      else navigate(destino)
     } catch (err: unknown) {
       toast({ message: mensajeErrorEmpresa(err, 'No se pudo guardar el perfil'), type: 'error' })
     } finally {
@@ -85,7 +94,7 @@ export function PerfilPage({
       {cuenta.cargando ? <p className="text-sm text-hc-muted">Cargando perfil…</p> : null}
       {!cuenta.cargando ? (
         <FormularioPorPasos
-          pasos={PASOS}
+          pasos={pasos}
           pasoActual={paso}
           onPasoChange={setPaso}
           validarPaso={validar}
@@ -126,10 +135,4 @@ export function PerfilPage({
       {wizard}
     </main>
   )
-}
-
-/** Default para SellerRoutes: resuelve rutas con useSellerRuta. */
-export default function PerfilSellerPage() {
-  const ruta = useSellerRuta()
-  return <PerfilPage volverA={ruta('opciones')} rutaExito={ruta('opciones')} />
 }

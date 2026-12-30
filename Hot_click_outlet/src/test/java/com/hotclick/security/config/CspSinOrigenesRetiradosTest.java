@@ -49,7 +49,8 @@ class CspSinOrigenesRetiradosTest {
     @DisplayName("img-src y connect-src siguen permitiendo el bucket OCI configurado")
     void bucketOciPermitido() {
         String csp = csp();
-        assertThat(directiva(csp, "img-src").split(" ")).contains(BUCKET_OCI);
-        assertThat(directiva(csp, "connect-src").split(" ")).contains(BUCKET_OCI);
+        // Con barra final: sin ella la CSP solo dejaría cargar esa ruta exacta y bloquearía las fotos que cuelgan de ella.
+        assertThat(directiva(csp, "img-src").split(" ")).contains(BUCKET_OCI + "/");
+        assertThat(directiva(csp, "connect-src").split(" ")).contains(BUCKET_OCI + "/");
     }
 }

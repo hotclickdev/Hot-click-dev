@@ -380,13 +380,13 @@ class EmprendedorEquipoTest extends BaseIntegrationTest {
             .andExpect(status().isBadRequest());
     }
 
-    // ── T-EQ-016: Eliminar miembro inexistente → 403 (no distingue de "no es tu equipo") ──
+    // ── T-EQ-016: Eliminar miembro inexistente → 404 (N-058; no distingue de "no es tu equipo") ──
     @Test
-    @DisplayName("T-EQ-016 | BÁSICO — Eliminar miembro inexistente → 403 (no filtra existencia de IDs)")
-    void eliminar_miembroInexistente_403() throws Exception {
+    @DisplayName("T-EQ-016 | BÁSICO — Eliminar miembro inexistente → 404 (no filtra existencia de IDs)")
+    void eliminar_miembroInexistente_404() throws Exception {
         mockMvc.perform(delete("/api/empresa/equipo/999999")
                 .header("Authorization", tokenEmp))
-            .andExpect(status().isForbidden());
+            .andExpect(status().isNotFound());
     }
 
     // ── T-EQ-017: Invitar body vacío → 400 ───────────────────────────────────

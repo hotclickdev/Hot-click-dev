@@ -142,6 +142,7 @@ class PosAnulacionConcurrenciaTest extends BaseIntegrationTest {
 
         when(companyScope.getCurrentUser()).thenReturn(adminUser);
         when(companyScope.getCurrentUserId()).thenReturn(adminUser.getId());
+        when(companyScope.getCurrentEmpresaIdOrOwn()).thenReturn(empresa.getId());
         // Ensancha la ventana de carrera: cada hilo se demora DESPUÉS de leer el estado de la venta y ANTES de
         // aplicar efectos. Sin bloqueo, ambos ven ENTREGADO y ambos reponen stock / revierten el turno.
         when(companyScope.isAdminIT()).thenAnswer(i -> { Thread.sleep(400); return true; });

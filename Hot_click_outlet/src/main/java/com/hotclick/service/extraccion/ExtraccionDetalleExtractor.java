@@ -29,12 +29,14 @@ public class ExtraccionDetalleExtractor {
     private ExtraccionDetalleFinalizador extraccionDetalleFinalizador;
 
     /** Analiza una o varias imágenes y devuelve datos completos del producto (fusionando resultados). */
-    public ExtraccionService.DetallesProducto extraerDetallesProducto(List<String> imagenesBase64, GoogleVisionService vision) {
+    public ExtraccionService.DetallesProducto extraerDetallesProducto(List<String> imagenesBase64, GoogleVisionService vision,
+                                                                     Long empresaId) {
         VisionResult visionResult = extraccionVisionResultMerger.fusionarVisionResults(imagenesBase64, vision);
-        return extraerDetallesDeVisionResult(visionResult, imagenesBase64);
+        return extraerDetallesDeVisionResult(visionResult, imagenesBase64, empresaId);
     }
 
-    ExtraccionService.DetallesProducto extraerDetallesDeVisionResult(VisionResult visionResult, List<String> imagenesBase64) {
+    ExtraccionService.DetallesProducto extraerDetallesDeVisionResult(VisionResult visionResult, List<String> imagenesBase64,
+                                                                    Long empresaId) {
         ExtraccionService.DetallesProducto d = new ExtraccionService.DetallesProducto();
         d.tcUsado = bccrService.getTipoCambioVenta();
 
@@ -46,7 +48,7 @@ public class ExtraccionDetalleExtractor {
         d.todasEtiquetas = new ArrayList<>(visionResult.etiquetas);
 
         // ── 0. Gemini AI: análisis directo de la imagen (más preciso que scraping) ─
-        boolean geminiCompleto = extraccionGeminiDetalleExtractor.aplicarGemini(d, visionResult, imagenesBase64);
+        boolean geminiCompleto = extraccionGeminiDetalleExtractor.aplicarGemini(d, visionResult, imagenesBase64, empresaId);
 
         // ── 1-2. OCR y scraping: solo si Gemini no completó todos los campos ───────
         if (!geminiCompleto) {

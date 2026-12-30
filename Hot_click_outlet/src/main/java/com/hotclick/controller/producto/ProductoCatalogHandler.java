@@ -8,6 +8,7 @@ import com.hotclick.repository.ProductoRepository;
 import com.hotclick.security.CompanyScope;
 import com.hotclick.service.ProductoService;
 import com.hotclick.service.StockService;
+import com.hotclick.service.producto.CatalogoFiltros;
 import com.hotclick.service.producto.ProductoAccessGuard;
 import com.hotclick.service.catalogo.ChatSearchTerms;
 import com.hotclick.utils.Constants;
@@ -32,12 +33,16 @@ public class ProductoCatalogHandler {
     private static final int MAX_PAGE_SIZE_PUBLIC =  50;
     private static final int MAX_PAGE_PUBLIC = 10_000;
 
+    /** Mensaje 404 uniforme: «no existe» y «de otra empresa» responden igual (QA g0418362). */
+    private static final String MSG_PRODUCTO_NO_ENCONTRADO = "Producto no encontrado";
+
     @Autowired private ProductoService     productoService;
     @Autowired private ProductoRepository  productoRepository;
     @Autowired private CategoriaRepository categoriaRepository;
     @Autowired private CompanyScope        companyScope;
     @Autowired private StockService        stockService;
     @Autowired private ProductoAccessGuard productoAccessGuard;
+    @Autowired private com.hotclick.security.VisibilidadEmpleado visibilidadEmpleado;
     @Autowired private ContactoTextoPublico contactoTexto;
     @Autowired private com.hotclick.service.producto.CategoriaPublicaService categoriaPublica;
     @Autowired(required = false) private com.hotclick.service.producto.ProductoCatalogQueries catalogQueries;
@@ -68,6 +73,26 @@ public class ProductoCatalogHandler {
             .map(c -> ResponseEntity.ok(ResponseDTO.success("Productos de la categoría",
                 productoService.listarPorCategoria(c.id(), pageable))))
             .orElseGet(() -> ResponseEntity.status(404).body(ResponseDTO.error("Categoría no encontrada")));
+    }
+
+    /**
+     * Página del catálogo público con filtros y orden en el servidor. La categoría llega por slug (inexistente = 404);
+     * el resto viene en {@code filtros}. Página y tamaño fuera de rango se sanean, no dan error.
+     */
+    public ResponseEntity<ResponseDTO> listarFiltrados(String categoria, CatalogoFiltros filtros, int page, int size) {
+        CatalogoFiltros completos = filtros;
+        if (categoria != null) {
+            var encontrada = categoriaPublica.resumen(categoria);
+            if (encontrada.isEmpty()) {
+                return ResponseEntity.status(404).body(ResponseDTO.error("Categoría no encontrada"));
+            }
+            completos = new CatalogoFiltros(encontrada.get().id(), filtros.marcaId(), filtros.tienda(),
+                filtros.precioMax(), filtros.orden(), filtros.agruparVariantes());
+        }
+        var pageable = PageRequest.of(Math.clamp(page, 0, MAX_PAGE_PUBLIC), tamanoPagina(size));
+        // tenant-global-ok: catálogo público filtrado (visible_catalogo + negocio ACTIVO y visible)
+        return ResponseEntity.ok(ResponseDTO.success("Productos obtenidos",
+            productoService.listarFiltrados(completos, pageable)));
     }
 
     public ResponseEntity<ResponseDTO> listarTodosAdmin(int page, int size) {
@@ -116,14 +141,23 @@ public class ProductoCatalogHandler {
         return ResponseEntity.ok(ResponseDTO.success("OK", resultados));
     }
 
-    /** Kardex: historial de movimientos de stock de un producto. */
-    public ResponseEntity<ResponseDTO> kardex(Long id) {
+    /** Kardex: historial paginado de movimientos de stock de un producto (tope de size en el servicio). */
+    public ResponseEntity<ResponseDTO> kardex(Long id, int page, int size) {
         try {
             productoAccessGuard.assertCanAccessProducto(id);
-            var movimientos = stockService.historialPorProducto(id);
+            if (visibilidadEmpleado.oculta(productoRepository.findEmpresaIdById(id).orElse(null),
+                    com.hotclick.security.VisibilidadEmpleado.Dato.EXISTENCIAS)) {
+                return ResponseEntity.status(403).body(ResponseDTO.error("No tenés acceso a este recurso."));
+            }
+            var movimientos = stockService.historialPorProducto(id, page, size).getContent();
             return ResponseEntity.ok(ResponseDTO.success("OK", movimientos));
+        } catch (com.hotclick.exception.RecursoNoEncontradoException e) {
+            // QA g0418362: «no existe» y «de otra empresa» dan el mismo 404 (no revela si el id existe).
+            return ResponseEntity.status(404).body(ResponseDTO.error(MSG_PRODUCTO_NO_ENCONTRADO));
+        } catch (com.hotclick.exception.TenantAccessDeniedException e) {
+            return ResponseEntity.status(404).body(ResponseDTO.error(MSG_PRODUCTO_NO_ENCONTRADO));
         } catch (Exception e) {
-            return ResponseEntity.status(403).body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
+            return ResponseEntity.status(500).body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.GENERICO));
         }
     }
 
@@ -183,24 +217,32 @@ public class ProductoCatalogHandler {
             return ResponseEntity.status(403).body(ResponseDTO.error("Acceso denegado"));
         } catch (com.hotclick.exception.RecursoNoEncontradoException e) {
             // Solo «no encontrado» (buscarPorId o el guard) es 404; otro error sigue al handler global.
-            return ResponseEntity.status(404).body(ResponseDTO.error("Producto no encontrado"));
+            return ResponseEntity.status(404).body(ResponseDTO.error(MSG_PRODUCTO_NO_ENCONTRADO));
         }
         if (base.getGrupoVarianteId() == null) {
             return ResponseEntity.ok(ResponseDTO.success("Sin variantes", java.util.List.of()));
         }
-        var hermanos = productoRepository.findByGrupoVarianteIdAndEstadoAndVisibleCatalogo(
-                base.getGrupoVarianteId(), Constants.ESTADO_ACTIVO, true)
+        // VIS-3b: los hermanos del swatch siguen el mismo gate que el catálogo público y el negocio de la ficha;
+        // dueño o ADMIN conservan el selector aunque su negocio aún no sea público (el guard ya los dejó ver la ficha).
+        var variantes = productoAccessGuard.esGestorDelProducto(base)
+            ? productoRepository.findVariantesDelGrupo(base.getGrupoVarianteId(), base.getEmpresaId())
+            : productoRepository.findVariantesPublicasDelGrupo(base.getGrupoVarianteId(), base.getEmpresaId());
+        var hermanos = variantes
             .stream()
-            .map(p -> java.util.Map.of(
-                "id", p.getId(),
-                // Plan sin contacto directo: sin teléfonos, correos ni enlaces externos (ContactoTextoPublico).
-                "nombreProducto", contactoTexto.texto(p.getEmpresaId(), p.getNombreProducto()),
-                "colorVariante", p.getColorVariante() != null ? contactoTexto.texto(p.getEmpresaId(), p.getColorVariante()) : "",
-                "talla", p.getTalla() != null ? contactoTexto.texto(p.getEmpresaId(), p.getTalla()) : "",
-                "imagenPrincipalUrl", p.getImagenPrincipalUrl() != null ? p.getImagenPrincipalUrl() : "",
-                "precioVenta", p.getPrecioVenta(),
-                "stock", p.getStock()
-            ))
+            .map(p -> {
+                java.util.Map<String, Object> fila = new java.util.HashMap<>(java.util.Map.of(
+                    "id", p.getId(),
+                    // Plan sin contacto directo: sin teléfonos, correos ni enlaces externos (ContactoTextoPublico).
+                    "nombreProducto", contactoTexto.texto(p.getEmpresaId(), p.getNombreProducto()),
+                    "colorVariante", p.getColorVariante() != null ? contactoTexto.texto(p.getEmpresaId(), p.getColorVariante()) : "",
+                    "talla", p.getTalla() != null ? contactoTexto.texto(p.getEmpresaId(), p.getTalla()) : "",
+                    "imagenPrincipalUrl", p.getImagenPrincipalUrl() != null ? p.getImagenPrincipalUrl() : "",
+                    "precioVenta", p.getPrecioVenta()));
+                if (!visibilidadEmpleado.oculta(p, com.hotclick.security.VisibilidadEmpleado.Dato.EXISTENCIAS)) {
+                    fila.put("stock", p.getStock());
+                }
+                return fila;
+            })
             .toList();
         return ResponseEntity.ok(ResponseDTO.success("Variantes", hermanos));
     }

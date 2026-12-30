@@ -1,8 +1,10 @@
 import { IcoSobre } from '../perfil/cuenta/iconosCuenta'
 import { BotonVerificar, CabeceraVerificacion, MensajeError } from './PiezasVerificacion'
 import RegistroMarco, { type PropsCarritoRecuperable } from './RegistroMarco'
+import TurnstileCampo from '@/components/security/TurnstileCampo'
 import type { TFunction } from 'i18next'
-import type { Dispatch, FormEvent, SetStateAction } from 'react'
+import type { Dispatch, FormEvent, RefObject, SetStateAction } from 'react'
+import type { TurnstileInstance } from '@marsidev/react-turnstile'
 
 type RegisterVerifyStepProps = PropsCarritoRecuperable & {
   t: TFunction
@@ -14,11 +16,19 @@ type RegisterVerifyStepProps = PropsCarritoRecuperable & {
   onVerify: (e: FormEvent) => void
   onReenviar: () => void
   onBack: () => void
+  /** Opcionales (los usa /registro; /login no los pasa y la pantalla queda igual). */
+  cooldownReenvio?: number
+  turnstileSiteKey?: string
+  turnstileToken?: string
+  setTurnstileToken?: Dispatch<SetStateAction<string>>
+  turnstileRef?: RefObject<TurnstileInstance | null>
 }
 
 /** Verificación del correo al crear cuenta: misma pantalla que la verificación de ingreso (Figma `44:1660`). */
 export default function RegisterVerifyStep({
-  t, codigo, setCodigo, correoRegistro, error, loading, onVerify, onReenviar, onBack, ...carrito
+  t, codigo, setCodigo, correoRegistro, error, loading, onVerify, onReenviar, onBack,
+  cooldownReenvio = 0, turnstileSiteKey, turnstileToken = '', setTurnstileToken, turnstileRef,
+  ...carrito
 }: RegisterVerifyStepProps) {
   return (
     <RegistroMarco titulo={t('login.barraVerificacion')} atras={onBack} carrito={carrito}>
@@ -45,9 +55,19 @@ export default function RegisterVerifyStep({
         </div>
         <MensajeError texto={error} />
         <BotonVerificar cargando={loading} textoCargando={t('login.verificacion.verificando')} texto={t('register.verifyBtn')} deshabilitado={codigo.length !== 6} />
+        {turnstileSiteKey && turnstileRef && setTurnstileToken && (
+          <TurnstileCampo siteKey={turnstileSiteKey} turnstileRef={turnstileRef} setTurnstileToken={setTurnstileToken} />
+        )}
         <p className="text-[13px] text-hc-n-600">
           {t('register.noEmail')}{' '}
-          <button type="button" onClick={onReenviar} disabled={loading} className="font-semibold text-hc-blue-600 hover:underline disabled:opacity-60">{t('register.resend')}</button>
+          <button
+            type="button"
+            onClick={onReenviar}
+            disabled={loading || cooldownReenvio > 0 || (!!turnstileSiteKey && !turnstileToken)}
+            className="inline-flex min-h-[44px] items-center font-semibold text-hc-blue-600 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hc-blue-600 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {cooldownReenvio > 0 ? t('login.reenviarEn', { s: cooldownReenvio }) : t('register.resend')}
+          </button>
         </p>
         <button type="button" onClick={onBack} className="self-start text-[13px] font-semibold text-hc-blue-600 hover:underline">{t('register.backToForm')}</button>
       </form>

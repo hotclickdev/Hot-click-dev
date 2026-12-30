@@ -21,6 +21,13 @@ export function contenidoActivo(): boolean {
 export const navegacionV2Activa = (): boolean => encendidoSalvoFalse(import.meta.env.VITE_FF_NAVEGACION_V2)
 
 /**
+ * Ocasiones (`VITE_FF_OCASIONES`): página pública `/ocasion/:slug` y edición en `/plataforma/ocasiones` (solo ADMIN).
+ * APAGADO por defecto: solo el valor exacto 'true' lo enciende. Requiere `hotclick.ocasiones.enabled` en el servidor
+ * (V306, #945); sin él los endpoints responden 404. Apagado, no existen las rutas ni la entrada del menú.
+ */
+export const ocasionesActivas = (): boolean => import.meta.env.VITE_FF_OCASIONES === 'true'
+
+/**
  * Ficha de producto nueva (asesor en línea, «Lo importante», pestañas) y perfil de tienda con estilo propio (#732).
  * Separada de la navegación (D-02) para poder encender una sin la otra.
  */
@@ -33,8 +40,50 @@ export const fichaV2Activa = (): boolean => encendidoSalvoFalse(import.meta.env.
 export const copilotoNegocioActivo = (): boolean => import.meta.env.VITE_FF_COPILOTO_NEGOCIO === 'true'
 
 /**
+ * Compra rápida del comprador (`VITE_FF_COMPRA_RAPIDA`): «Comprar ahora» en la ficha, checkout en una sola pantalla en
+ * móvil y «Volver a comprar» en el detalle del pedido. APAGADO por defecto: solo el valor exacto 'true' lo enciende.
+ * Apagado, la ficha, el checkout y el pedido se comportan como antes.
+ */
+export const compraRapidaActiva = (): boolean => import.meta.env.VITE_FF_COMPRA_RAPIDA === 'true'
+
+/**
  * «Encontrar» (rediseño del comprador, `VITE_FF_ENCONTRAR_V3`). APAGADO por defecto: solo el valor exacto 'true' lo
  * enciende. Encendido: buscador, cámara y asistente fijos arriba, atajos, pestaña «Tiendas», página de marca
  * (`/marca/:id`) y listado único de productos con filtros en la URL. Apagado, nada cambia.
  */
 export const encontrarV3Activa = (): boolean => import.meta.env.VITE_FF_ENCONTRAR_V3 === 'true'
+
+/**
+ * Etiquetas de producto con código de barras en el panel del negocio (`VITE_FF_ETIQUETAS`). APAGADO por defecto: solo
+ * el valor exacto 'true' lo enciende. Apagado, no existe la ruta `etiquetas` ni la fila en Opciones.
+ */
+export const etiquetasActivo = (): boolean => import.meta.env.VITE_FF_ETIQUETAS === 'true'
+
+/**
+ * Paquetes de inventario (digitalización) en la consola de plataforma, `/plataforma/paquetes`
+ * (`VITE_FF_PAQUETES_INVENTARIO`). APAGADO por defecto: solo el valor exacto 'true' lo enciende. Apagado, la ruta
+ * y la entrada del menú no existen. Los endpoints `/api/inventario/*` ya son solo ADMIN en el servidor.
+ */
+export const paquetesInventarioActivo = (): boolean => import.meta.env.VITE_FF_PAQUETES_INVENTARIO === 'true'
+
+/**
+ * «Importar productos» desde CSV/Excel en el panel del vendedor (`VITE_FF_IMPORTAR_PRODUCTOS`). APAGADO por defecto:
+ * solo el valor exacto 'true' lo enciende. Apagado, no hay ruta ni botón. Usa `POST /api/productos/bulk`.
+ */
+export const importarProductosActivo = (): boolean => import.meta.env.VITE_FF_IMPORTAR_PRODUCTOS === 'true'
+
+/**
+ * Temas de la tienda pública y pantalla «Apariencia de tu tienda» (`VITE_FF_TEMAS_TIENDA`). APAGADO por defecto: solo
+ * el valor exacto 'true' lo enciende. Apagado, no hay ruta, fila en Opciones ni petición de apariencia, y
+ * `/tienda/:slug` se ve igual que siempre.
+ */
+export const temasTiendaActivo = (): boolean => import.meta.env.VITE_FF_TEMAS_TIENDA === 'true'
+
+/**
+ * «Entregas» del negocio (`VITE_FF_ENTREGAS_PASOS`): pedidos por etapa (Por preparar, Listo, En camino, Entregado) con un
+ * solo botón por pedido («Ya lo preparé», «Salí a entregarlo»…), «Deshacer» en vez de pantalla de confirmar y
+ * «Pedir que HotClick lo lleve» desde el pedido. APAGADO por defecto: solo el valor exacto 'true' lo enciende. Apagado,
+ * el listado y el detalle del pedido funcionan como antes. Al encenderlo el comprador recibe el correo «Tu pedido está
+ * listo para retirar» cuando el negocio toca «Ya lo preparé» en un retiro (correo que ya existe).
+ */
+export const entregasPasosActivo = (): boolean => import.meta.env.VITE_FF_ENTREGAS_PASOS === 'true'

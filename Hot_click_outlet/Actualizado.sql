@@ -5439,7 +5439,6 @@ ALTER TABLE hot_click_solicitud_servicio_tb ADD COLUMN IF NOT EXISTS resuelto_en
 UPDATE hot_click_solicitud_servicio_tb SET resuelto_en = NOW()
  WHERE resuelto_en IS NULL AND estado IN ('ENCONTRADO', 'NO_ENCONTRADO', 'CANCELADO');
 
-
 -- V305: el historial del copiloto pasa de ser por negocio a ser por usuario (M1 PR #949).
 -- Aditiva e idempotente. Los mensajes anteriores quedan con fk_id_usuario NULL: solo los ve el dueño.
 ALTER TABLE hot_click_ai_mensaje_tb
@@ -5447,3 +5446,74 @@ ALTER TABLE hot_click_ai_mensaje_tb
 
 CREATE INDEX IF NOT EXISTS idx_ai_msg_empresa_usuario
     ON hot_click_ai_mensaje_tb (fk_id_empresa, fk_id_usuario, fecha_creacion DESC);
+
+-- V306: ocasiones y su relación con productos.
+CREATE TABLE IF NOT EXISTS hot_click_ocasion_tb (
+    id_ocasion BIGSERIAL    PRIMARY KEY,
+    slug       VARCHAR(60)  NOT NULL,
+    nombre_es  VARCHAR(80)  NOT NULL,
+    nombre_en  VARCHAR(80)  NOT NULL,
+    nombre_pt  VARCHAR(80)  NOT NULL,
+    icono      VARCHAR(40),
+    orden      INTEGER      NOT NULL DEFAULT 0,
+    activo     BOOLEAN      NOT NULL DEFAULT TRUE,
+    CONSTRAINT uq_ocasion_slug UNIQUE (slug)
+);
+
+CREATE TABLE IF NOT EXISTS hot_click_producto_ocasion_tb (
+    fk_id_producto BIGINT      NOT NULL REFERENCES hot_click_producto_tb (id_producto) ON DELETE CASCADE,
+    fk_id_ocasion  BIGINT      NOT NULL REFERENCES hot_click_ocasion_tb (id_ocasion) ON DELETE CASCADE,
+    origen         VARCHAR(10) NOT NULL DEFAULT 'MANUAL',
+    creado_en      TIMESTAMP   NOT NULL DEFAULT NOW(),
+    CONSTRAINT pk_producto_ocasion PRIMARY KEY (fk_id_producto, fk_id_ocasion),
+    CONSTRAINT ck_producto_ocasion_origen CHECK (origen IN ('MANUAL', 'IA'))
+);
+CREATE INDEX IF NOT EXISTS ix_producto_ocasion_ocasion ON hot_click_producto_ocasion_tb (fk_id_ocasion, fk_id_producto);
+
+INSERT INTO hot_click_ocasion_tb (slug, nombre_es, nombre_en, nombre_pt, icono, orden) VALUES
+    ('regalar',        'Regalar',          'Gift ideas',       'Presentear',        'gift',      1),
+    ('celebrar',       'Celebrar',         'Celebrate',        'Celebrar',          'party',     2),
+    ('antojo',         'Antojo',           'Treat yourself',   'Desejo',            'cookie',    3),
+    ('para-mama',      'Para mamá',        'For mom',          'Para a mãe',        'heart',     4),
+    ('para-papa',      'Para papá',        'For dad',          'Para o pai',        'tie',       5),
+    ('con-amor',       'Con amor',         'With love',        'Com amor',          'rose',      6),
+    ('aventura',       'Aventura',         'Adventure',        'Aventura',          'compass',   7),
+    ('cuidarme',       'Cuidarme',         'Self-care',        'Cuidar de mim',     'sparkles',  8),
+    ('fiesta-en-casa', 'Fiesta en casa',   'Home party',       'Festa em casa',     'music',     9),
+    ('hogar-nuevo',    'Hogar nuevo',      'New home',         'Casa nova',         'home',      10),
+    ('mascotas',       'Mascotas',         'Pets',             'Pets',              'paw',       11),
+    ('para-hoy',       'Para hoy',         'For today',        'Para hoje',         'bolt',      12)
+ON CONFLICT (slug) DO NOTHING;
+
+-- El administrador ya revisó las ocasiones del producto: la IA no vuelve a poner etiquetas.
+ALTER TABLE hot_click_producto_tb ADD COLUMN IF NOT EXISTS ocasiones_revisadas BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- V307: marca «oculta por la plataforma» (S-984-1). Si un administrador oculta la tienda, el dueño no la puede republicar.
+-- Aditiva e idempotente. Las tiendas ya ocultas quedan en FALSE: antes no se guardaba quién las ocultó.
+ALTER TABLE hot_click_empresa_tb
+    ADD COLUMN IF NOT EXISTS oculta_por_plataforma BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- V308: apariencia de la tienda pública (/tienda/:slug): tema elegido por el negocio, imagen de fondo y cómo se acomoda.
+-- Aditiva e idempotente. Las tiendas existentes quedan sin tema ni fondo (NULL): se ven igual que antes.
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS tema_tienda VARCHAR(40) NULL;
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS fondo_tienda_url VARCHAR(500) NULL;
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS fondo_tienda_modo VARCHAR(12) NOT NULL DEFAULT 'cubrir';
+
+-- V309: receptor de la factura electrónica capturado en la caja (POS).
+-- Aditiva e idempotente: columnas NULL; las ventas y sesiones existentes quedan sin receptor y se emiten igual que antes.
+-- Un solo ALTER por tabla (un único lock).
+ALTER TABLE hot_click_pedido_tb
+    ADD COLUMN IF NOT EXISTS receptor_factura_tipo VARCHAR(2) NULL,
+    ADD COLUMN IF NOT EXISTS receptor_factura_identificacion VARCHAR(20) NULL,
+    ADD COLUMN IF NOT EXISTS receptor_factura_nombre VARCHAR(100) NULL,
+    ADD COLUMN IF NOT EXISTS receptor_factura_correo VARCHAR(160) NULL;
+ALTER TABLE hot_click_pos_qr_sesion_tb
+    ADD COLUMN IF NOT EXISTS receptor_factura_tipo VARCHAR(2) NULL,
+    ADD COLUMN IF NOT EXISTS receptor_factura_identificacion VARCHAR(20) NULL,
+    ADD COLUMN IF NOT EXISTS receptor_factura_nombre VARCHAR(100) NULL,
+    ADD COLUMN IF NOT EXISTS receptor_factura_correo VARCHAR(160) NULL;
+
+-- Qué ve el equipo (no el dueño) de inventario, en planes PyME y Negocio Plus. Aditiva: TRUE = igual que antes.
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS empleado_ve_bodega BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS empleado_ve_existencias BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS empleado_ve_costos BOOLEAN NOT NULL DEFAULT TRUE;

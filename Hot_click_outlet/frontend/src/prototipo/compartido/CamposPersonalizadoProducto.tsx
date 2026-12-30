@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import StepperNumero from './motion/StepperNumero'
 import AvisoVentaBajoCosto from './AvisoVentaBajoCosto'
+import { PRECIO_MAX, errorPrecioProducto } from '@/utils/limitesProducto'
 import type { ModoPrecioPersonalizado } from './personalizadoProductoHelpers'
 import { MODOS_PRECIO_PERSONALIZADO } from './personalizadoProductoHelpers'
 
@@ -18,6 +19,7 @@ type Props = Readonly<{
   onCompraChange?: (v: string) => void
   venta?: string
   onVentaChange?: (v: string) => void
+  ocultaCostos?: boolean
 }>
 
 /**
@@ -37,10 +39,14 @@ export default function CamposPersonalizadoProducto({
   onCompraChange,
   venta = '',
   onVentaChange,
+  ocultaCostos = false,
 }: Props) {
   const { t } = useTranslation()
   const instruccionesId = `${idPrefijo}-instrucciones`
   const labelId = `${idPrefijo}-forma-cobro`
+  const errorRango = precioMin.trim() !== '' && precioMax.trim() !== '' && Number(precioMin) > Number(precioMax)
+    ? 'El precio máximo no puede ser menor que el precio mínimo.'
+    : null
 
   return (
     <div className="mb-4 flex flex-col gap-3 rounded-xl border border-hc-border p-3">
@@ -59,15 +65,17 @@ export default function CamposPersonalizadoProducto({
       </div>
       {modoPrecio === 'FIJO' && onCompraChange && onVentaChange ? (
         <div className="grid grid-cols-2 gap-2">
-          <StepperNumero etiqueta="Precio compra" value={compra} onChange={onCompraChange} placeholder="₡ 0" />
-          <StepperNumero etiqueta="Precio venta" value={venta} onChange={onVentaChange} placeholder="₡ 0" />
-          <AvisoVentaBajoCosto compra={compra} venta={venta} className="col-span-2" />
+          {ocultaCostos ? null : (
+            <StepperNumero etiqueta="Precio compra" value={compra} onChange={onCompraChange} maximo={PRECIO_MAX} placeholder="₡ 0" errorMensaje={errorPrecioProducto('precio de compra', compra)} />
+          )}
+          <StepperNumero etiqueta="Precio venta" value={venta} onChange={onVentaChange} maximo={PRECIO_MAX} placeholder="₡ 0" errorMensaje={errorPrecioProducto('precio de venta', venta)} />
+          {ocultaCostos ? null : <AvisoVentaBajoCosto compra={compra} venta={venta} className="col-span-2" />}
         </div>
       ) : null}
       {modoPrecio === 'RANGO' && onPrecioMinChange && onPrecioMaxChange ? (
         <div className="grid grid-cols-2 gap-2">
-          <StepperNumero etiqueta="Precio mínimo" value={precioMin} onChange={onPrecioMinChange} placeholder="₡ 5.000" />
-          <StepperNumero etiqueta="Precio máximo" value={precioMax} onChange={onPrecioMaxChange} placeholder="₡ 25.000" />
+          <StepperNumero etiqueta="Precio mínimo" value={precioMin} onChange={onPrecioMinChange} maximo={PRECIO_MAX} placeholder="₡ 5.000" errorMensaje={errorPrecioProducto('precio mínimo', precioMin)} />
+          <StepperNumero etiqueta="Precio máximo" value={precioMax} onChange={onPrecioMaxChange} maximo={PRECIO_MAX} placeholder="₡ 25.000" errorMensaje={errorPrecioProducto('precio máximo', precioMax) ?? errorRango} />
         </div>
       ) : null}
       {modoPrecio === 'COTIZACION' ? (

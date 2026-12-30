@@ -40,5 +40,14 @@ public interface SolicitudGarantiaRepository extends JpaRepository<SolicitudGara
     @Query("SELECT pr.empresa.id FROM SolicitudGarantia s JOIN s.producto pr WHERE s.id = :id")
     Long findEmpresaIdDeSolicitud(@Param("id") Long id);
 
+    /** true si el comprador ya tiene una solicitud abierta (PENDIENTE o EN_REVISION) del mismo producto y pedido. */
+    @Query("SELECT COUNT(s) > 0 FROM SolicitudGarantia s " +
+           "WHERE s.usuario.id = :usuarioId AND s.producto.id = :productoId " +
+           "AND s.estadoRegistro = 1 AND s.estado IN ('PENDIENTE', 'EN_REVISION') " +
+           "AND ((:pedidoId IS NULL AND s.pedido IS NULL) OR (:pedidoId IS NOT NULL AND s.pedido.id = :pedidoId))")
+    boolean existeAbierta(@Param("usuarioId") Long usuarioId,
+                          @Param("productoId") Long productoId,
+                          @Param("pedidoId") Long pedidoId);
+
     long countByEstadoAndEstadoRegistro(String estado, Integer estadoRegistro);
 }

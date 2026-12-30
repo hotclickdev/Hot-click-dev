@@ -6,6 +6,12 @@ import { fotoProducto, tarjetaAgotada } from '@/components/comprador/productCard
 export const SLUGS_PROVINCIA = ['san-jose', 'alajuela', 'cartago', 'heredia', 'guanacaste', 'puntarenas', 'limon'] as const
 export type SlugProvincia = typeof SLUGS_PROVINCIA[number]
 
+/** Nombres propios: iguales en todos los idiomas (el backend solo manda las provincias con tiendas). */
+export const NOMBRES_PROVINCIA: Record<SlugProvincia, string> = {
+  'san-jose': 'San José', alajuela: 'Alajuela', cartago: 'Cartago', heredia: 'Heredia',
+  guanacaste: 'Guanacaste', puntarenas: 'Puntarenas', limon: 'Limón',
+}
+
 export const TOP_PROVINCIAS = 5
 export const TIENDAS_POR_PROVINCIA = 3
 export const PRODUCTOS_POR_TIENDA = 4
@@ -49,6 +55,19 @@ export function topProvincias(provincias: Provincia[], max = TOP_PROVINCIAS): Pr
     .sort((a, b) => b.p.tiendas.length - a.p.tiendas.length || a.i - b.i)
     .slice(0, max)
     .map(({ p }) => p)
+}
+
+/**
+ * Provincias que no salen en el Top 5 y por qué (N-056): `conTiendas` quedaron fuera por cantidad o por empate;
+ * `sinTiendas` no tienen ninguna tienda pública y por eso el backend no las manda.
+ */
+export function provinciasFueraDelTop(provincias: Provincia[], max = TOP_PROVINCIAS): { conTiendas: string[]; sinTiendas: string[] } {
+  const enTop = new Set(topProvincias(provincias, max).map((p) => p.slug))
+  const presentes = new Set(provincias.map((p) => p.slug))
+  return {
+    conTiendas: provincias.filter((p) => !enTop.has(p.slug)).map((p) => p.nombre),
+    sinTiendas: SLUGS_PROVINCIA.filter((s) => !presentes.has(s)).map((s) => NOMBRES_PROVINCIA[s]),
+  }
 }
 
 /** Productos de una tienda dentro del catálogo cargado (primero con foto, sin agotados). */

@@ -79,6 +79,17 @@ public class Empresa {
     @Column(name = "estilo_tienda", length = 30)
     private String estiloTienda;
 
+    /** V308: tema visual de la tienda pública (lista cerrada en {@code TemaTienda}). NULL = sin tema propio. */
+    @Column(name = "tema_tienda", length = 40)
+    private String temaTienda;
+
+    /** V308: imagen de fondo de la tienda; siempre un archivo que subió este negocio. NULL = sin fondo. */
+    @Column(name = "fondo_tienda_url", length = 500)
+    private String fondoTiendaUrl;
+
+    @Column(name = "fondo_tienda_modo", nullable = false, length = 12, columnDefinition = "varchar(12) default 'cubrir'")
+    private String fondoTiendaModo = "cubrir";
+
     @Column(name = "instagram", length = 100)
     private String instagram;
 
@@ -90,6 +101,10 @@ public class Empresa {
 
     @Column(name = "visibilidad_publica", nullable = false)
     private Boolean visibilidadPublica = true;
+
+    /** V307: un administrador ocultó la tienda; el dueño no la puede republicar hasta que la plataforma la muestre. */
+    @Column(name = "oculta_por_plataforma", nullable = false, columnDefinition = "boolean default false")
+    private boolean ocultaPorPlataforma = false;
 
     /** Tienda interna de prueba (V241): no sale en sitemap, directorio ni vitrinas públicas. */
     @Column(name = "es_prueba", nullable = false)
@@ -422,6 +437,17 @@ public class Empresa {
     public String getEstiloTienda() { return estiloTienda; }
     public void setEstiloTienda(String estiloTienda) { this.estiloTienda = estiloTienda; }
 
+    // @JsonIgnore: la apariencia solo sale por /api/empresa/apariencia y por los datos públicos de la tienda.
+    @JsonIgnore
+    public String getTemaTienda() { return temaTienda; }
+    public void setTemaTienda(String temaTienda) { this.temaTienda = temaTienda; }
+    @JsonIgnore
+    public String getFondoTiendaUrl() { return fondoTiendaUrl; }
+    public void setFondoTiendaUrl(String fondoTiendaUrl) { this.fondoTiendaUrl = fondoTiendaUrl; }
+    @JsonIgnore
+    public String getFondoTiendaModo() { return fondoTiendaModo; }
+    public void setFondoTiendaModo(String fondoTiendaModo) { this.fondoTiendaModo = fondoTiendaModo; }
+
     public String getInstagram() { return instagram; }
     public void setInstagram(String instagram) { this.instagram = instagram; }
 
@@ -433,6 +459,9 @@ public class Empresa {
 
     public Boolean getVisibilidadPublica() { return visibilidadPublica; }
     public void setVisibilidadPublica(Boolean visibilidadPublica) { this.visibilidadPublica = visibilidadPublica; }
+
+    public boolean isOcultaPorPlataforma() { return ocultaPorPlataforma; }
+    public void setOcultaPorPlataforma(boolean ocultaPorPlataforma) { this.ocultaPorPlataforma = ocultaPorPlataforma; }
 
     public boolean isEsPrueba() { return esPrueba; }
     public void setEsPrueba(boolean esPrueba) { this.esPrueba = esPrueba; }
@@ -645,4 +674,24 @@ public class Empresa {
     public void setDestacadoOrden(Integer destacadoOrden) { this.destacadoOrden = destacadoOrden; }
     public java.time.LocalDateTime getDestacadoDesde() { return destacadoDesde; }
     public void setDestacadoDesde(java.time.LocalDateTime destacadoDesde) { this.destacadoDesde = destacadoDesde; }
+
+    // Qué ve el equipo (no el dueño) de inventario; solo aplica en PyME y Negocio Plus.
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(name = "empleado_ve_bodega", nullable = false, columnDefinition = "BOOLEAN NOT NULL DEFAULT TRUE")
+    private boolean empleadoVeBodega = true;
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(name = "empleado_ve_existencias", nullable = false, columnDefinition = "BOOLEAN NOT NULL DEFAULT TRUE")
+    private boolean empleadoVeExistencias = true;
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(name = "empleado_ve_costos", nullable = false, columnDefinition = "BOOLEAN NOT NULL DEFAULT TRUE")
+    private boolean empleadoVeCostos = true;
+
+    public boolean isEmpleadoVeBodega() { return empleadoVeBodega; }
+    public void setEmpleadoVeBodega(boolean v) { this.empleadoVeBodega = v; }
+    public boolean isEmpleadoVeExistencias() { return empleadoVeExistencias; }
+    public void setEmpleadoVeExistencias(boolean v) { this.empleadoVeExistencias = v; }
+    public boolean isEmpleadoVeCostos() { return empleadoVeCostos; }
+    public void setEmpleadoVeCostos(boolean v) { this.empleadoVeCostos = v; }
 }

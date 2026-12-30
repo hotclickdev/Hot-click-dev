@@ -86,7 +86,9 @@ public interface PosQrSesionRepository extends JpaRepository<PosQrSesion, Long> 
 
     @Modifying
     @Query("""
-        UPDATE PosQrSesion s SET s.estado = 'EXPIRADO'
+        UPDATE PosQrSesion s SET s.estado = 'EXPIRADO',
+          s.receptorFacturaTipo = NULL, s.receptorFacturaIdentificacion = NULL,
+          s.receptorFacturaNombre = NULL, s.receptorFacturaCorreo = NULL
         WHERE s.estado = 'PENDIENTE' AND s.fechaExpiracion < :ahora
         """)
     int expirarSesionesVencidas(@Param("ahora") LocalDateTime ahora);

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { posService, type SinpeOnvoQrDatos } from '@/services/posService'
 import { formatPrice } from '@/utils/format'
 import { sinpeNumeroVisible, TIPOS_IDENTIFICACION } from './posPagoFormat'
-import { datosSinpeOnvo, tipoSinpeInicial } from '@/utils/sinpeOnvo'
+import { claveErrorIdentificacionSinpe, datosSinpeOnvo, tipoSinpeInicial } from '@/utils/sinpeOnvo'
 import type { QrPagoInfo } from './posPagoTypes'
 import PosPagoReporteModal from './PosPagoReporteModal'
 import { ICONOS_QR } from '@/features/qr-negocio/iconosQr'
@@ -24,6 +24,9 @@ export default function PosPagoSinpe({ token, onPagado }: Props) {
   const [cedula, setCedula] = useState('')
   const [tipo, setTipo] = useState<number>(() => tipoSinpeInicial(false))
   const [telefono, setTelefono] = useState('')
+  const [cedulaTocada, setCedulaTocada] = useState(false)
+  // El botón está apagado mientras algo no sirva: se dice qué es al salir del campo o al pasar al teléfono.
+  const errorCedula = cedulaTocada || telefono ? claveErrorIdentificacionSinpe(cedula, tipo) : null
   const [enviando, setEnviando] = useState(false)
   const [datos, setDatos] = useState<SinpeOnvoQrDatos | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -111,8 +114,10 @@ export default function PosPagoSinpe({ token, onPagado }: Props) {
             label={t('pos.pago.sinpeCedula')}
             value={cedula}
             onChange={setCedula}
+            onBlur={() => setCedulaTocada(true)}
           />
           <p className="text-[12px] leading-[14px] text-hc-n-600">{t('pos.pago.sinpeCedulaAyuda')}</p>
+          {errorCedula ? <p role="alert" className="text-[13px] text-hc-red-600">{t(errorCedula)}</p> : null}
           <Campo
             id="pos-sinpe-telefono"
             label={t('pos.pago.sinpeTelefono')}
@@ -207,9 +212,10 @@ type CampoProps = Readonly<{
   value: string
   onChange: (v: string) => void
   inputMode?: 'numeric' | 'tel' | 'text'
+  onBlur?: () => void
 }>
 
-function Campo({ id, label, value, onChange, inputMode }: CampoProps) {
+function Campo({ id, label, value, onChange, inputMode, onBlur }: CampoProps) {
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="text-[12px] leading-[14px] text-hc-n-600">
@@ -220,6 +226,7 @@ function Campo({ id, label, value, onChange, inputMode }: CampoProps) {
         value={value}
         inputMode={inputMode}
         onChange={(e) => onChange(e.target.value)}
+        onBlur={onBlur}
         className="w-full rounded-[12px] border border-hc-n-200 bg-hc-n-50 px-3 py-[10px] text-[14px] text-hc-n-900"
       />
     </div>

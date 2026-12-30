@@ -2,15 +2,18 @@ package com.hotclick.service.copilot;
 
 import com.hotclick.model.Usuario;
 import com.hotclick.repository.UsuarioRepository;
+import com.hotclick.utils.Constants;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
  * Consultas de clientes del Copilot admin.
- * Extraído bit-idéntico de AiCopilotDataQueries — no cambia comportamiento.
+ * Extraído de AiCopilotDataQueries; los pedidos cobrados usan AiCopilotEstados.COBRADOS y zona CR.
  */
 @Component
 class AiCopilotClientesQueries {
@@ -20,6 +23,7 @@ class AiCopilotClientesQueries {
 
     /** Top 3 clientes por cada uno de los productos más vendidos (90d) — responde "quién me compra tal producto". */
     String getClientesPorProductoData(Long empresaId) {
+        LocalDateTime hace90d = LocalDate.now(Constants.ZONA_CR).minusDays(90).atStartOfDay();
         String sql = """
             WITH ventas AS (
                 SELECT p.nombre_producto, u.nombre AS nombre_usuario,
@@ -29,8 +33,8 @@ class AiCopilotClientesQueries {
                 JOIN hot_click_pedido_tb ped ON pi.fk_id_pedido = ped.id_pedido
                 JOIN hot_click_producto_tb p ON pi.fk_id_producto = p.id_producto
                 LEFT JOIN hot_click_usuario_tb u ON ped.fk_id_usuario_final = u.id_usuario
-                WHERE ped.fk_id_empresa = ? AND ped.fecha_pedido >= NOW() - INTERVAL '90 days'
-                  AND ped.estado_pedido IN ('PAGADO','ENTREGADO') AND ped.es_prueba = false
+                WHERE ped.fk_id_empresa = ? AND ped.fecha_pedido >= ?
+                  AND ped.estado_pedido IN (%s) AND ped.es_prueba = false
                 GROUP BY p.nombre_producto, u.nombre, u.id_usuario
             ),
             top_productos AS (
@@ -42,8 +46,8 @@ class AiCopilotClientesQueries {
             JOIN top_productos tp ON tp.nombre_producto = v.nombre_producto
             WHERE v.rn <= 3
             ORDER BY tp.total_veces DESC, v.nombre_producto, v.veces DESC
-            """;
-        var filas = jdbc.queryForList(sql, empresaId);
+            """.formatted(AiCopilotEstados.COBRADOS);
+        var filas = jdbc.queryForList(sql, empresaId, hace90d);
         if (filas.isEmpty()) return "";
 
         StringBuilder sb = new StringBuilder("\nClientes recurrentes por producto (90d):\n");

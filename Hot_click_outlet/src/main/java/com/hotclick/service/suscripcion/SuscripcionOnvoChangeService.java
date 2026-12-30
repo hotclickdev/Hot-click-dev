@@ -1082,7 +1082,7 @@ public class SuscripcionOnvoChangeService implements PlanPagoConfirmado {
     private void aplicarPlanInterno(Long empresaId, String planNombre, String onvoPriceId, boolean pagoConfirmado) {
         Plan plan = planRepo.findByNombre(planNombre)
             .orElseThrow(() -> new IllegalStateException("Plan " + planNombre + " no configurado"));
-        Empresa empresa = empresaRepo.findById(empresaId)
+        Empresa empresa = empresaRepo.findByIdForUpdate(empresaId)
             .orElseThrow(() -> new RecursoNoEncontradoException("Empresa", empresaId));
         Suscripcion sub = suscripcionRepo.findActivaByEmpresaId(empresaId).orElseGet(() -> {
             Suscripcion s = new Suscripcion();

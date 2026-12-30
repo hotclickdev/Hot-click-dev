@@ -157,6 +157,8 @@ export type ProductoForm = {
   precioVenta?: number | string
   precio?: number | string
   stock?: number | string
+  /** Solo al editar: el stock que cargó el formulario; el backend aplica (stock - stockBase) como ajuste con kardex. */
+  stockBase?: number | string | null
   condicion?: string
   categoriaId?: Id | null
   bodegaId?: Id | null

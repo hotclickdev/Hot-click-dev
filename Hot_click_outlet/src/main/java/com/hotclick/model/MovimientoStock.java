@@ -17,6 +17,8 @@ public class MovimientoStock {
     public static final String DEVOLUCION          = "DEVOLUCION";
     public static final String TRANSFERENCIA       = "TRANSFERENCIA";
     public static final String COMPRA              = "COMPRA";
+    /** Apertura del kardex: stock con el que nace un producto (alta). */
+    public static final String ENTRADA_INICIAL     = "ENTRADA_INICIAL";
 
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "movimiento_stock_seq")

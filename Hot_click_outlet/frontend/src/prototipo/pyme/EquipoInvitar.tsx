@@ -33,9 +33,16 @@ export default function EquipoInvitar({ onCerrar, onInvitado }: Props) {
   const [form, setForm] = useState<FormularioEquipo>(FORMULARIO_EQUIPO_VACIO)
   const [guardando, setGuardando] = useState(false)
   const [enviada, setEnviada] = useState(false)
+  const [errorEnvio, setErrorEnvio] = useState<string | null>(null)
 
   function setCampo<K extends keyof FormularioEquipo>(clave: K, valor: FormularioEquipo[K]) {
+    setErrorEnvio(null)
     setForm((prev) => ({ ...prev, [clave]: valor }))
+  }
+
+  function cambiarPaso(siguiente: number) {
+    setErrorEnvio(null)
+    setPaso(siguiente)
   }
 
   function validar(indice: number): string | null {
@@ -45,6 +52,7 @@ export default function EquipoInvitar({ onCerrar, onInvitado }: Props) {
 
   async function enviar() {
     setGuardando(true)
+    setErrorEnvio(null)
     try {
       await equipoService.invitar({
         nombre: form.nombre.trim(),
@@ -55,7 +63,9 @@ export default function EquipoInvitar({ onCerrar, onInvitado }: Props) {
       setEnviada(true)
       onInvitado()
     } catch (err: unknown) {
-      toast({ message: mensajeErrorEquipo(err, t('equipoPanel.invitarError')), type: 'error' })
+      const mensaje = mensajeErrorEquipo(err, t('equipoPanel.invitarError'))
+      setErrorEnvio(mensaje)
+      toast({ message: mensaje, type: 'error' })
     } finally {
       setGuardando(false)
     }
@@ -79,7 +89,7 @@ export default function EquipoInvitar({ onCerrar, onInvitado }: Props) {
       <FormularioPorPasos
         pasos={PASOS_INVITAR_EQUIPO.map((id) => ({ id, titulo: t(`equipoPanel.pasos.${id}`) }))}
         pasoActual={paso}
-        onPasoChange={setPaso}
+        onPasoChange={cambiarPaso}
         validarPaso={validar}
         onFinalizar={enviar}
         etiquetaFinal={t('equipoPanel.enviar')}
@@ -87,6 +97,11 @@ export default function EquipoInvitar({ onCerrar, onInvitado }: Props) {
       >
         <CamposPaso id={PASOS_INVITAR_EQUIPO[paso]} form={form} setCampo={setCampo} />
       </FormularioPorPasos>
+      {errorEnvio ? (
+        <p role="alert" className="mt-3 text-sm text-hc-danger">
+          {errorEnvio}
+        </p>
+      ) : null}
       <button
         type="button"
         className="mt-3 min-h-11 w-full text-sm font-semibold text-hc-muted transition-opacity hover:opacity-80"
@@ -115,6 +130,7 @@ function CamposPaso({ id, form, setCampo }: CamposProps) {
         value={form.nombre}
         onChange={(v) => setCampo('nombre', v)}
         placeholder={t('equipoPanel.nombreEjemplo')}
+        autoComplete="name"
       />
     )
   }
@@ -127,6 +143,7 @@ function CamposPaso({ id, form, setCampo }: CamposProps) {
           value={form.correo}
           onChange={(v) => setCampo('correo', v)}
           placeholder={t('equipoPanel.correoEjemplo')}
+          autoComplete="email"
         />
         <Campo
           etiqueta={t('equipoPanel.telefono')}
@@ -134,6 +151,8 @@ function CamposPaso({ id, form, setCampo }: CamposProps) {
           value={form.telefono}
           onChange={(v) => setCampo('telefono', v)}
           placeholder="0000-0001"
+          inputMode="tel"
+          autoComplete="tel"
         />
       </>
     )

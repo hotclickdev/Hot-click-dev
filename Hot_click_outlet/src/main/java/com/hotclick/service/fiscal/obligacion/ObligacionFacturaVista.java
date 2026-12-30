@@ -52,6 +52,15 @@ public class ObligacionFacturaVista {
     /** Lo que ve el negocio: sus obligaciones, el aviso de suspensión y el enlace de pago si lo hay. */
     @Transactional(readOnly = true)
     public Map<String, Object> delNegocio(Long empresaId, boolean propietario) {
+        return delNegocio(empresaId, propietario, propietario);
+    }
+
+    /**
+     * {@code verDinero}: el recargo y el enlace de pago solo salen al propietario, al ADMIN y a la sesión de soporte
+     * (N-029 / H-2); el resto del equipo ve el estado y los plazos de cada obligación.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Object> delNegocio(Long empresaId, boolean propietario, boolean verDinero) {
         Map<String, Object> m = new LinkedHashMap<>();
         boolean activo = config.facturaRecargoActivo();
         m.put("activo", activo);
@@ -73,7 +82,7 @@ public class ObligacionFacturaVista {
             f.put("solicitadaEn", o.getSolicitadaEn());
             f.put("fechaLimite", o.getFechaLimite());
             f.put("diasRestantes", Math.max(0L, ObligacionFacturaCalculo.dias(ahora, o.getFechaLimite())));
-            f.put("recargoCrc", o.getRecargoCrc());
+            if (verDinero) f.put("recargoCrc", o.getRecargoCrc());
             f.put("puedeSubirXml", o.getXmlPath() == null && Set.of(ObligacionFacturaPedido.SOLICITADA, ObligacionFacturaPedido.VENCIDA,
                 ObligacionFacturaPedido.SUSPENDIDA).contains(o.getEstado()));
             f.put("tieneXml", o.getXmlPath() != null);
@@ -85,7 +94,7 @@ public class ObligacionFacturaVista {
                 r.put("correo", o.getReceptorCorreo());
                 f.put("receptor", r);
             }
-            if (o.getEnlacePagoId() != null) {
+            if (verDinero && o.getEnlacePagoId() != null) {
                 java.util.Optional.ofNullable(enlacesPorId.get(o.getEnlacePagoId())).filter(EnlacePagoOnvo::abierto)
                     .filter(en -> en.getUrl() != null && en.getUrl().startsWith("https://"))
                     .ifPresent(en -> { f.put("enlaceUrl", en.getUrl()); f.put("enlaceMontoCrc", en.getMontoCrc()); });

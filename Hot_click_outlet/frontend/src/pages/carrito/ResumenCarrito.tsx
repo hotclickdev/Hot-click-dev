@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import IconoFigma from '@/components/comprador/IconoFigma'
 import { ICONOS_CHECKOUT } from '@/pages/checkout/iconosCheckout'
+import LineasResumen from '@/pages/checkout/LineasResumen'
 import { formatPrice } from '@/utils/format'
 import type { PaqueteCarrito } from './cartHelpers'
 
@@ -23,12 +24,14 @@ type ResumenCarritoProps = {
   envioVaria?: boolean
   /** Carrito: el envío aún no se eligió; se avisa que se suma en el checkout (QA C-016). */
   avisoEnvioAlElegir?: boolean
+  /** Checkout de escritorio con VITE_FF_COMPRA_RAPIDA: nombra cada producto de cada paquete. */
+  conProductos?: boolean
 }
 
 /** Resumen del pedido: Figma `37:1647` (móvil, dentro del flujo) y `30:2351` (escritorio, columna lateral). */
 export default function ResumenCarrito({
   paquetes, unidades, subtotal, envio, total, escritorio, onContinuar, onWhatsApp,
-  textoBoton, consentimiento, botonDeshabilitado, envioVaria = false, avisoEnvioAlElegir = false,
+  textoBoton, consentimiento, botonDeshabilitado, envioVaria = false, avisoEnvioAlElegir = false, conProductos = false,
 }: ResumenCarritoProps) {
   const { t } = useTranslation()
   const [detalleAbierto, setDetalleAbierto] = useState(true)
@@ -47,6 +50,7 @@ export default function ResumenCarrito({
               <p>{paquete.negocio}</p>
               <p>{formatPrice(paquete.subtotal)}</p>
             </div>
+            {conProductos && <LineasResumen items={paquete.items} />}
             <div className="flex items-center justify-between text-[12px] text-hc-n-600">
               <p>{t('cart.paqueteProductos', { count: paquete.items.length })}</p>
               <p>{paquete.envioVaria ? t('checkout.f.envioVariaLinea') : t('cart.envioDe', { precio: formatPrice(paquete.envio) })}</p>

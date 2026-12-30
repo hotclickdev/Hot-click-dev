@@ -57,7 +57,7 @@ public class NotificacionEmailService {
 
 
 
-    @Async
+    @Async("correoExecutor")
 
     public void enviarConfirmacionPedido(Pedido pedido) {
         if (esPedidoDePrueba(pedido)) return;
@@ -67,7 +67,7 @@ public class NotificacionEmailService {
     }
 
     /** Pedido registrado que se paga al recibir: sin «Total pagado» (ver NotificacionPedidoEmailSender). */
-    @Async
+    @Async("correoExecutor")
     public void enviarPedidoRecibido(Pedido pedido) {
         if (esPedidoDePrueba(pedido)) return;
         pedidoEmailSender.enviarPedidoRecibido(pedido, adminItEmail, adminItTelefono);
@@ -75,7 +75,7 @@ public class NotificacionEmailService {
 
 
 
-    @Async
+    @Async("correoExecutor")
 
     public void enviarNotificacionGuia(Pedido pedido) {
         if (esPedidoDePrueba(pedido)) return;
@@ -86,7 +86,7 @@ public class NotificacionEmailService {
 
 
 
-    @Async
+    @Async("correoExecutor")
 
     public void enviarSeguimientoEstado(Pedido pedido) {
         if (esPedidoDePrueba(pedido)) return;
@@ -97,7 +97,7 @@ public class NotificacionEmailService {
 
 
 
-    @Async
+    @Async("correoExecutor")
 
     public void enviarSeguimientoEstado(Pedido pedido, String nota) {
         if (esPedidoDePrueba(pedido)) return;
@@ -119,7 +119,7 @@ public class NotificacionEmailService {
 
 
 
-    @Async
+    @Async("correoExecutor")
 
     public void enviarRecuperacionCarrito(
 
@@ -135,7 +135,7 @@ public class NotificacionEmailService {
 
 
 
-    @Async
+    @Async("correoExecutor")
 
     public void enviarPagoFallido(Pedido pedido, String motivo) {
         if (esPedidoDePrueba(pedido)) return;
@@ -147,13 +147,13 @@ public class NotificacionEmailService {
 
 
     /** Cancelación voluntaria del comprador (sin cobro): reemplaza al correo «No pudimos procesar el pago». */
-    @Async
+    @Async("correoExecutor")
     public void enviarPedidoCanceladoPorComprador(Pedido pedido) {
         if (esPedidoDePrueba(pedido)) return;
         pedidoEmailSender.enviarCanceladoPorComprador(pedido);
     }
 
-    @Async
+    @Async("correoExecutor")
 
     public void enviarNuevoPedidoAEmprendedor(Pedido pedido) {
         if (esPedidoDePrueba(pedido)) return;
@@ -164,7 +164,7 @@ public class NotificacionEmailService {
 
 
 
-    @Async
+    @Async("correoExecutor")
 
     public void enviarNuevoPedidoAAdminIT(Pedido pedido, String correoAdminIT) {
         if (esPedidoDePrueba(pedido)) return;
@@ -175,7 +175,7 @@ public class NotificacionEmailService {
 
 
 
-    @Async
+    @Async("correoExecutor")
 
     public void enviarBienvenidaEmprendedor(String correo, String nombre, String nombreEmpresa, boolean pendienteAprobacion) {
 
@@ -185,7 +185,7 @@ public class NotificacionEmailService {
 
 
 
-    @Async
+    @Async("correoExecutor")
 
     public void enviarAprobacionNegocio(String correo, String nombre, String nombreEmpresa) {
 
@@ -195,7 +195,7 @@ public class NotificacionEmailService {
 
 
 
-    @Async
+    @Async("correoExecutor")
 
     public void enviarRechazoNegocio(String correo, String nombre, String nombreEmpresa) {
         enviarRechazoNegocio(correo, nombre, nombreEmpresa, null);
@@ -217,7 +217,7 @@ public class NotificacionEmailService {
 
      */
 
-    @Async
+    @Async("correoExecutor")
 
     public void enviarInvitacionMiembro(String correo, String nombre, String rolEnEmpresa,
 
@@ -227,9 +227,17 @@ public class NotificacionEmailService {
 
     }
 
+    /** Aviso al dueño: soporte de HotClick invitó a alguien a su equipo. */
+    @Async("correoExecutor")
+    public void enviarAvisoSoporteInvitoMiembro(String correoDueno, String nombreDueno, String nombreEmpresa,
+                                                String nombreInvitado, String correoEnmascarado) {
+        negocioEmailSender.enviarAvisoSoporteInvitoMiembro(correoDueno, nombreDueno, nombreEmpresa,
+            nombreInvitado, correoEnmascarado);
+    }
 
 
-    @Async
+
+    @Async("correoExecutor")
 
     public void enviarAltaEmprendedorAAdminIT(String nombreEmpresa, String correo,
 
@@ -242,14 +250,14 @@ public class NotificacionEmailService {
     }
 
     /** Alta pendiente de aprobación: el puesto de trial se asigna al aprobar, el aviso no habla de cupo consumido. */
-    @Async
+    @Async("correoExecutor")
     public void enviarAltaEmprendedorPendienteAAdminIT(String nombreEmpresa, String correo, CupoEmprendedorEstado estado) {
         if (adminItEmail == null || adminItEmail.isBlank()) return;
         negocioEmailSender.enviarAltaEmprendedorPendienteAdmin(adminItEmail, nombreEmpresa, correo, estado);
     }
 
     /** MED-2: cobro sin stock, pago en reembolso pendiente y pedido en revisión. */
-    @Async
+    @Async("correoExecutor")
     public void enviarAlertaSobreventaAAdminIT(Long pagoId, String numerosPedidos, Integer monto, String proveedor) {
         if (adminItEmail == null || adminItEmail.isBlank()) return;
         negocioEmailSender.enviarAlertaSobreventaAdmin(adminItEmail, pagoId, numerosPedidos, monto, proveedor);

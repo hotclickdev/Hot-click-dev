@@ -50,7 +50,7 @@ describe('Aviso de negocio rechazado (H-103)', () => {
     api.defaults.adapter = servidorResponde(RESPUESTA)
     const { data } = await api.get<unknown>('/empresa/perfil')
     expect(leerPerfilAviso(data)).toEqual({
-      estadoEmpresa: 'RECHAZADO', visibilidadPublica: false, motivoRechazo: 'Faltan fotos del local',
+      estadoEmpresa: 'RECHAZADO', visibilidadPublica: false, ocultaPorPlataforma: false, motivoRechazo: 'Faltan fotos del local',
     })
   })
 

@@ -13,6 +13,8 @@ export function normalizeProduct(p: ProductoBackend | null | undefined): Product
   if (!p) return p
   return {
     ...p,
+    // El servidor omite el costo cuando el dueño no lo muestra al equipo; hay que anotarlo antes de rellenar con 0.
+    ...('precioCompra' in p ? {} : { ocultaCostos: true }),
     nombre: p.nombreProducto ?? p.nombre ?? '',
     barcode: p.barcode ?? null,
     sku: p.sku ?? null,
@@ -78,6 +80,7 @@ export function denormalizeProduct(form: ProductoForm) {
     precioCompra: Number(form.precioCompra) || 0,
     precioVenta: Number(form.precioVenta || form.precio) || 0,
     stockActual: Number(form.stock) || 0,
+    ...(form.stockBase != null && form.stockBase !== '' ? { stockBase: Number(form.stockBase) || 0 } : {}),
     condicion: form.condicion ?? 'NUEVO',
     categoriaId: form.categoriaId ? Number(form.categoriaId) : null,
     bodegaId: form.bodegaId ? Number(form.bodegaId) : null,
@@ -126,6 +129,9 @@ const normalizeList = (data: unknown) => {
   if (data && typeof data === 'object' && 'content' in data) return { ...data, content: normalized }
   return normalized
 }
+
+/** Movimientos por página del kardex (el servidor no manda el total: una página llena significa que puede haber más). */
+export const KARDEX_POR_PAGINA = 50
 
 export const productService = {
   getAll: (page = 0, size = 12, params: Record<string, unknown> = {}) =>
@@ -219,8 +225,8 @@ export const productService = {
       return items.map((item) => normalizeProduct(item) as Producto)
     }),
 
-  kardex: (id: Id) =>
-    api.get(`/productos/${id}/kardex`).then((r) => {
+  kardex: (id: Id, page = 0) =>
+    api.get(`/productos/${id}/kardex`, { params: { page, size: KARDEX_POR_PAGINA } }).then((r) => {
       const lista = r.data as { data?: unknown[] } | unknown[] | undefined
       return Array.isArray(lista) ? lista : lista?.data ?? []
     }),

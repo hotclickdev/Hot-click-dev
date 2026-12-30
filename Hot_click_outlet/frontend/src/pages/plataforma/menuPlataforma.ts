@@ -1,4 +1,14 @@
-export type ItemMenu = { icono: string; clave: string; to: string; exact?: boolean; badge?: 'moderacion' | 'dinero' | 'operacion' }
+import { ocasionesActivas } from '@/config/featureFlags'
+
+export type ItemMenu = {
+  icono: string
+  clave: string
+  to: string
+  exact?: boolean
+  badge?: 'moderacion' | 'dinero' | 'operacion'
+  /** Entrada detrás de un interruptor VITE_FF_*: solo se muestra si la función está encendida. */
+  flag?: 'paquetes'
+}
 
 /*
  * Riel de la consola agrupado por secciones, como el prototipo aprobado. Mismas rutas de antes.
@@ -13,6 +23,7 @@ export const GRUPOS: ReadonlyArray<{ id: string; items: ReadonlyArray<ItemMenu> 
       { icono: 'pedidos', clave: 'pedidos', to: '/plataforma/pedidos' },
       { icono: 'campo', clave: 'campo', to: '/plataforma/operacion', badge: 'operacion' },
       { icono: 'campo', clave: 'rutas', to: '/plataforma/rutas' },
+      { icono: 'paquetes', clave: 'paquetes', to: '/plataforma/paquetes', flag: 'paquetes' },
     ],
   },
   {
@@ -20,6 +31,8 @@ export const GRUPOS: ReadonlyArray<{ id: string; items: ReadonlyArray<ItemMenu> 
     items: [
       { icono: 'negocios', clave: 'tiendas', to: '/plataforma/negocios' },
       { icono: 'crm', clave: 'crm', to: '/plataforma/crm' },
+      // Solo con VITE_FF_OCASIONES: etiquetas de ocasión por producto (ADMIN).
+      ...(ocasionesActivas() ? [{ icono: 'negocios', clave: 'ocasiones', to: '/plataforma/ocasiones' }] : []),
     ],
   },
   {
@@ -47,3 +60,8 @@ export const GRUPOS: ReadonlyArray<{ id: string; items: ReadonlyArray<ItemMenu> 
 ]
 
 export const TODOS = GRUPOS.flatMap((grupo) => grupo.items)
+
+/** Quita las entradas cuyo interruptor está apagado. Con todos apagados queda el menú de siempre. */
+export function itemsVisibles<T extends ItemMenu>(items: ReadonlyArray<T>, encendidos: { paquetes: boolean }): T[] {
+  return items.filter((item) => !item.flag || encendidos[item.flag])
+}

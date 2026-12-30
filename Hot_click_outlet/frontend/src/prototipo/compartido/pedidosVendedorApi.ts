@@ -4,6 +4,7 @@ import type { Pedido, ItemPedido } from '@/types/pedido'
 import type { PedidoEmprendedor } from '@/prototipo/emprendedor/types'
 import type { PedidoMock } from '@/prototipo/compartido/mock'
 import { confirmaPagoManual, esEntregaPropia, esRetiroEnTienda, estadoPedidoVendedor, pagaAlRetirar } from './estadoPedidoVendedor'
+import { estadoAlPreparar, type AccionPaso } from './entregasPasos'
 import type { DespachoPaquete } from '@/prototipo/emprendedor/pages/despacho/despachoPaquete'
 
 function lineas(items: ItemPedido[] | undefined): PedidoEmprendedor['productos'] {
@@ -130,4 +131,29 @@ export async function marcarEntregadoNegocioApi(id: string) {
 /** Asigna la guía de Correos: el backend deja el pedido en ENVIADO y avisa al cliente con el seguimiento. */
 export async function marcarPedidoConGuiaApi(id: string, numeroGuia: string) {
   await orderService.asignarGuia(id, numeroGuia)
+}
+
+/** «Ya lo preparé»: retiro → LISTO_RETIRO (el cliente recibe «listo para retirar»); el resto → PREPARANDO (sin correo). */
+export async function marcarPedidoPreparadoApi(id: string, retiroEnTienda: boolean) {
+  await orderService.updateStatus(id, estadoAlPreparar({ retiroEnTienda }))
+}
+
+/** Ejecuta un paso de «Entregas». Cada uno usa el mismo endpoint que ya usaban las pantallas de despacho y entrega. */
+export async function ejecutarPaso(
+  accion: AccionPaso,
+  pedido: { id: string; retiroEnTienda?: boolean },
+  guia: string | null,
+) {
+  switch (accion) {
+    case 'preparar':
+      return marcarPedidoPreparadoApi(pedido.id, pedido.retiroEnTienda === true)
+    case 'retirado':
+      return marcarPedidoEntregadoApi(pedido.id)
+    case 'salir':
+      return marcarPedidoEnviadoApi(pedido.id)
+    case 'entregadoNegocio':
+      return marcarEntregadoNegocioApi(pedido.id)
+    case 'correos':
+      return despacharPaqueteApi(pedido.id, guia)
+  }
 }

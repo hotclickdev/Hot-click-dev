@@ -1,15 +1,14 @@
 import {
   BellIcon,
-  BuildingOffice2Icon,
   BuildingStorefrontIcon,
   ClipboardDocumentListIcon,
+  Cog6ToothIcon,
   ComputerDesktopIcon,
   CreditCardIcon,
   CubeIcon,
   HomeIcon,
   PhotoIcon,
   QuestionMarkCircleIcon,
-  SparklesIcon,
   TruckIcon,
   UserGroupIcon,
 } from '@heroicons/react/24/outline'
@@ -30,17 +29,20 @@ function gruposNav(
   pendientesEncargos: number,
   etiquetaContenido: string,
   etiquetaEquipo: string,
+  etiquetaInicio = 'Inicio',
+  etiquetaOpciones = 'Opciones',
 ): readonly GrupoNav[] {
   return [
   {
     titulo: 'Operar',
     items: [
-      { to: RUTA_EMPRENDEDOR, etiqueta: 'Inicio', Icono: HomeIcon, end: true },
+      { to: RUTA_EMPRENDEDOR, etiqueta: etiquetaInicio, Icono: HomeIcon, end: true },
         { to: `${RUTA_EMPRENDEDOR}/pos`, etiqueta: 'Caja (POS)', Icono: ComputerDesktopIcon, end: true },
       { to: `${RUTA_EMPRENDEDOR}/pedidos`, etiqueta: 'Pedidos', Icono: ClipboardDocumentListIcon },
+      { to: `${RUTA_EMPRENDEDOR}/apariencia`, etiqueta: 'Tienda', Icono: BuildingStorefrontIcon, activoEn: [`${RUTA_EMPRENDEDOR}/tienda`] },
       {
         to: `${RUTA_EMPRENDEDOR}/recoleccion`,
-        etiqueta: 'Recolección',
+        etiqueta: 'HotClick lo lleva',
         Icono: TruckIcon,
       },
       {
@@ -62,10 +64,10 @@ function gruposNav(
   {
     titulo: 'Negocio',
     items: [
-      { to: `${RUTA_EMPRENDEDOR}/opciones/negocio`, etiqueta: 'Datos de tu Negocio', Icono: BuildingOffice2Icon, end: true },
-      { to: `${RUTA_EMPRENDEDOR}/opciones/cobro`, etiqueta: 'Métodos de Cobro', Icono: CreditCardIcon, end: true },
+      { to: `${RUTA_EMPRENDEDOR}/dinero-y-plan`, etiqueta: 'Mi dinero y plan', Icono: CreditCardIcon, end: true },
       { to: `${RUTA_EMPRENDEDOR}/opciones/equipo`, etiqueta: etiquetaEquipo, Icono: UserGroupIcon, end: true },
-      { to: `${RUTA_EMPRENDEDOR}/opciones/plan`, etiqueta: 'Tu Plan', Icono: SparklesIcon },
+      // Entrada a la pantalla Opciones (Etiquetas, guía y cerrar sesión); las filas repetidas del lateral no se vuelven a listar allí en escritorio.
+      { to: `${RUTA_EMPRENDEDOR}/opciones`, etiqueta: etiquetaOpciones, Icono: Cog6ToothIcon, end: true },
     ],
   },
 ]
@@ -87,8 +89,8 @@ export default function EmprendedorSidebar() {
   const etiquetaContenido = t('contenido.menu')
   const etiquetaEquipo = t('admin.vendedor.opciones.filas.equipo')
   const todos = useMemo(
-    () => gruposNav(pendientesEncargos, etiquetaContenido, etiquetaEquipo),
-    [pendientesEncargos, etiquetaContenido, etiquetaEquipo],
+    () => gruposNav(pendientesEncargos, etiquetaContenido, etiquetaEquipo, t('nav.inicio'), t('nav.opciones')),
+    [pendientesEncargos, etiquetaContenido, etiquetaEquipo, t],
   )
   const puedeRuta = usePuedeRutaEmprendedor()
   const grupos = todos

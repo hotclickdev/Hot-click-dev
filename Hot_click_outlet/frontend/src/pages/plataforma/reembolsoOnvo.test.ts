@@ -115,7 +115,7 @@ describe('S-028: plantilla de correo para reembolso SINPE manual', () => {
 describe('S-048: la hoja queda encima del aviso de cookies', () => {
   it('HojaConfirmacion usa una capa mayor que la del banner (z-[65])', () => {
     const hoja = readFileSync(resolve(__dirname, 'HojaConfirmacion.tsx'), 'utf8')
-    const banner = readFileSync(resolve(__dirname, '../../components/ui/CookieBanner.tsx'), 'utf8')
+    const banner = readFileSync(resolve(__dirname, '../../components/ui/cookies/marcoBarraCookies.ts'), 'utf8')
     const capa = (src: string, patron: RegExp) => Number(patron.exec(src)?.[1] ?? 0)
     const zHoja = capa(hoja, /fixed inset-0 z-\[(\d+)\]/)
     const zBanner = capa(banner, /fixed inset-x-3 z-\[(\d+)\]/)

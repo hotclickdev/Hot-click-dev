@@ -1,6 +1,6 @@
 # Qué necesita un producto para mostrarse en HotClick
 
-Documento de referencia (2026-12-23) para el equipo y para la guía del negocio. Las condiciones se verificaron leyendo el código en `master` (consultas públicas de `ProductoRepository`, `CatalogoPublicoGate` y las reglas de alta de producto). No se probó contra ningún ambiente en vivo.
+Documento de referencia (escrito el 2026-12-23, revisado el 2026-12-25 contra `master` en `e56135993a`) para el equipo y para la guía del negocio. Las condiciones se verificaron leyendo el código en `master` (consultas públicas de `ProductoRepository`, `CatalogoPublicoGate` y las reglas de alta de producto). No se probó contra ningún ambiente en vivo.
 
 Ruta de código: backend en `src/main/java/com/hotclick/`, frontend en `frontend/src/`.
 
@@ -13,7 +13,7 @@ Un producto se muestra en el catálogo público cuando se cumplen **todas** esta
 3. El producto está en «Publicado» (`visible_catalogo = TRUE`).
 4. El producto no está marcado como vendido (`vendido = FALSE`).
 
-El **stock mayor que 0 no es condición del catálogo**: un producto agotado se sigue viendo con la etiqueta «Agotado». Sí lo exigen otras superficies (destacados, tienda propia, asistente IA, bot de Telegram, feed de compras y la lista de negocios destacados). Ver sección 3.
+El **stock mayor que 0 no es condición del catálogo**: un producto agotado se sigue viendo con la etiqueta «Agotado». Sí lo exigen otras superficies (destacados, listado por marca, tienda propia, asistente IA, bot de Telegram, feed de compras y la lista de negocios destacados). Ver sección 3.
 
 **La foto no es obligatoria.** Ni el servidor ni el formulario la exigen (el paso «Foto del producto» es opcional). Sin foto el producto se muestra igual, con un ícono de relleno, y tiene menos prioridad como destacado.
 
@@ -29,7 +29,7 @@ El **stock mayor que 0 no es condición del catálogo**: un producto agotado se 
 | Ubicación de despacho (solo si la exigencia está activada por configuración) | «Cargá la ubicación de despacho antes de publicar». El producto queda pausado. |
 | Sin sanción vigente | «Esta tienda tiene una sanción vigente y no puede publicar». |
 | Al menos una bodega | «Creá una bodega antes de publicar». El formulario avisa antes de guardar. |
-| Tienda no pausada por el administrador | Hoy el producto se ve en el catálogo, pero el comprador no puede comprarlo. Es incoherente (sección 6). |
+| Tienda no pausada por el administrador | Nada en el producto. La tienda propia responde 410, el cobro responde 409 y sus productos salen de destacados y del listado por marca, pero siguen en el catálogo general, las categorías, el carrusel, las ofertas y la ficha. Es incoherente (G6, sección 6). |
 
 ### 2.2 Del producto
 
@@ -41,7 +41,7 @@ El **stock mayor que 0 no es condición del catálogo**: un producto agotado se 
 | Precio de compra (costo) | El API lo pide, pero el formulario no lo valida y manda 0 si está vacío | Nada. No bloquea, pero sin costo no hay margen calculado. |
 | Estado activo | Un producto «eliminado» pasa a inactivo | Desaparece de la lista del panel. |
 | Publicado | Interruptor «Publicado / Pausado» | Se ve claro en el formulario. |
-| No vendido | Se pone al marcar «vendido» | El panel lo sabe. |
+| No vendido | Se pone al marcar «vendido», que además deja el stock en 0 y no cambia «Publicado» | El panel lo sabe. |
 | Stock | Para publicar, el formulario pide mínimo 1 | «Indicá el stock (mínimo 1 para que se vea en el catálogo)». |
 | Texto permitido | Nombre, descripción y etiquetas pasan por moderación | Hoy el mensaje es genérico, sin decir qué campo falló. |
 | Foto (si se sube) | Debe subirse a HotClick (no enlaces de otros sitios), JPG, PNG o WebP, hasta 10 MB. Se achica y se limpia sola. | «La imagen debe subirse a HotClick». |
@@ -60,7 +60,8 @@ No. Se verificó en tres lugares: el DTO de producto no la exige, el alta de pro
 
 | Superficie | ¿Exige stock > 0? | ¿Exige «Publicado»? | ¿Excluye vendidos? |
 |---|---|---|---|
-| Catálogo, buscador, categorías, Explorar, Marcas | No (sale «Agotado») | Sí | Sí |
+| Catálogo, buscador, categorías, Explorar | No (sale «Agotado») | Sí | Sí |
+| Listado por marca («Más de la marca», `/marca/:id`) | Sí | Sí | Sí |
 | Destacados del inicio | Sí | Sí | Sí |
 | Carrusel | No | Sí | Sí |
 | Tienda propia del negocio | Sí | Sí | Sí |
@@ -68,6 +69,11 @@ No. Se verificó en tres lugares: el DTO de producto no la exige, el alta de pro
 | Asistente IA y bot de Telegram | Sí (descontando reservas), salvo productos por encargo | Sí | Sí |
 | Feed de compras | Sí | Sí | No |
 | Ficha del producto | No | Sí | No filtra |
+| Ofertas | No | Sí | No filtra (G11) |
+| Otros colores o tallas en la ficha | No | Sí | No filtra (G11) |
+| Recomendaciones de la ficha | Sí | Sí | Solo de forma indirecta: al marcar «vendido» el stock queda en 0 |
+
+**Tienda en pausa.** De estas superficies, solo la excluyen los destacados, el listado por marca, la tienda propia y el bot de Telegram del comprador.
 
 Otros detalles:
 
@@ -108,10 +114,20 @@ El negocio sube **foto + precio** (y stock si quiere). El sistema propone; el ne
 | Nombre y título comercial | Sí, a partir de la foto | Siempre editable. Si la foto no alcanza, deja el campo vacío en vez de inventar. |
 | Descripción corta (máx. 255) y larga | Sí | Pasa por la moderación de texto de siempre. |
 | Categoría | Sí, eligiendo de la lista existente | Se muestra la sugerida con un «Cambiar». |
-| Ocasiones y sentimientos | Sí, con la lista aprobada por el dueño (8 a 12) | El negocio puede quitar o poner con un toque. Depende de la fase de ocasiones. |
+| Ocasiones | Sí, hasta 3 de la lista cerrada de 12 | El negocio las revisa antes de publicar. Falta resolver quién las edita (sección 5.5). |
 | Etiquetas de búsqueda | Sí, en minúsculas | Mejora el asistente y la búsqueda por foto. |
 | Texto alternativo de la imagen | Sí, una frase corta | Mejora accesibilidad y SEO. |
 | Marca | Solo si se lee en la foto o el empaque | Si no, vacío. |
+
+**Revisión obligatoria del negocio.** Es una condición del flujo, no una recomendación:
+
+1. Pedir la sugerencia no crea ni modifica ningún producto: solo devuelve texto para el formulario.
+2. Cada campo que llenó la IA se marca como «Sugerido por IA» hasta que la persona lo edite o lo acepte.
+3. La sugerencia no pisa lo que la persona ya escribió, salvo que ella lo pida.
+4. Mientras queden campos sugeridos sin aceptar, publicar pide confirmar que se revisaron.
+5. Si la confianza es baja, se avisa y la categoría queda sin elegir.
+6. Al guardar corren las mismas validaciones y la misma moderación de texto que en un alta a mano.
+7. La carga masiva con IA entra en «Pausado» hasta que el negocio la revise.
 
 ### 5.2 Lo que la IA no decide nunca
 
@@ -127,7 +143,7 @@ El negocio sube **foto + precio** (y stock si quiere). El sistema propone; el ne
 
 - Cuota diaria por negocio, además del tope por minuto y los créditos por plan que ya existen.
 - Validación de la salida de la IA antes de mostrarla (ya existe un filtro).
-- La foto no se guarda en terceros.
+- La foto se manda al proveedor de IA solo para analizarla, reducida y sin datos de ubicación. Legal tiene que confirmar los plazos de retención del proveedor antes de encender la función.
 - Se registra el consumo de cada llamada.
 - Pruebas con cliente simulado, sin llamar a la API real, y prueba de instrucciones maliciosas escondidas en la foto.
 
@@ -135,20 +151,38 @@ El negocio sube **foto + precio** (y stock si quiere). El sistema propone; el ne
 
 El servidor ya tiene piezas de generación de ficha desde foto, extracción de detalles, importación de catálogo y fondo blanco, pero **ninguna está conectada al formulario nuevo del negocio**. Conectarlas es el trabajo de F3. Hasta entonces, el texto de la guía que promete «subí solo la foto y el precio» no debe publicarse.
 
+Al 2026-12-25 hay trabajo hecho que **no está en `master`**:
+
+| Rama | Qué trae | Interruptor |
+|---|---|---|
+| `feat/producto-autocompletar` | `POST /api/productos/autocompletar`: de una foto propone nombre, descripciones, categoría, ocasiones, etiquetas y un nivel de confianza. No crea nada. Cupo de 15 por día por defecto. | `hotclick.producto.autocompletar.enabled`, apagado |
+| `feat/producto-autocompletar-front` | Panel de sugerencias en el formulario del negocio | Bandera propia en el frontend |
+| `feat/ocasiones-backend` | Tablas de ocasiones (V306), lectura pública y edición por el administrador | No tiene |
+
+Esa versión no propone marca ni texto alternativo de la imagen.
+
+### 5.5 Qué hay que resolver antes de encenderlo
+
+- **Quién edita las ocasiones.** En `feat/ocasiones-backend` solo las cambia el administrador. Eso no cumple la revisión obligatoria: el negocio publicaría una etiqueta que no puede corregir. Propuesta: el negocio acepta o quita las sugeridas antes de publicar, y el administrador conserva la corrección posterior.
+- **Largo de la descripción corta.** La IA propone hasta 300 caracteres y el alta recorta a 255 sin avisar (G4), así que una sugerencia aceptada puede quedar cortada. Los dos lados tienen que usar el mismo tope.
+- **Categoría vacía.** Si la IA no encuentra una categoría, el formulario la tiene que pedir; no se elige una por defecto.
+
 ## 6. Incoherencias conocidas
 
 | # | Gravedad | Hallazgo | Propuesta |
 |---|---|---|---|
 | G1 | Alta | Un negocio con plan pendiente de pago ve «Producto publicado», pero nada se muestra al público y no recibe aviso. | Revisar la membresía al publicar y avisar: «Tu producto está guardado; se verá cuando se active tu plan». |
 | G2 | Alta | Un producto agotado por más de 3 meses pasa a inactivo en silencio y desaparece también de la lista del negocio. | Aviso previo y pestaña «Archivados» con «Reactivar». |
-| G3 | Alta | «Más de la marca» puede mostrar productos pausados o vendidos. | Agregar los dos filtros a esa consulta. |
-| G4 | Media | La descripción se recorta a 255 caracteres sin avisar (el API acepta más). | Alinear límites y poner contador. |
+| G3 | Resuelto | «Más de la marca» podía mostrar productos pausados o vendidos. | Corregido en #957: solo publicados, no vendidos, con stock y de tiendas sin pausa. |
+| G4 | Media | La descripción corta se recorta a 255 caracteres sin avisar (el API acepta 500 y la columna 300). | Alinear límites y poner contador. |
 | G5 | Media | Al aprobar un negocio se publican también los productos que el negocio dejó «Pausado». | Guardar el motivo de la pausa. |
-| G6 | Media | Una tienda pausada por el administrador sigue viéndose en el catálogo. | Excluirla o marcar «Tienda en pausa temporal». |
+| G6 | Media | Una tienda pausada por el administrador sigue viéndose en el catálogo general, las categorías, el carrusel, las ofertas y la ficha. Destacados y marca ya la excluyen. | Excluirla o marcar «Tienda en pausa temporal». |
 | G7 | Media | El stock se trata distinto según la superficie. | Definir una sola regla (ver decisión 1). |
 | G8 | Media | Fotos: el mensaje de formatos lista uno que luego se rechaza, la foto principal no tiene texto alternativo y no hay aviso de «foto en revisión». | Corregir mensaje, guardar texto alternativo y mostrar sello. |
 | G9 | Media | El rechazo de moderación de texto no dice qué campo falló. | «Revisá el nombre o la descripción». |
 | G10 | Media | La IA, la importación y el fondo blanco no están en el formulario nuevo. | Es el trabajo principal de F3. |
+| G11 | Media | Ofertas, los otros colores o tallas y la ficha no excluyen vendidos: un producto vendido y publicado sigue apareciendo ahí. | Agregar el filtro en ofertas y variantes; en la ficha, mostrar «Vendido» sin botón de compra. |
+| G12 | Baja | La condición de visibilidad está copiada en muchas consultas y ya se desalineó (G3, G6, G11). | Una sola definición compartida y una prueba que recorra todas las superficies con los mismos casos. |
 
 ## 7. Mensajes sugeridos al negocio: «Qué le falta a este producto para mostrarse»
 
@@ -201,4 +235,5 @@ Nota: los códigos `plan_pendiente`, `foto_en_revision` y `agotado_largo` depend
 Preguntas adicionales que surgen de este análisis (no estaban en la lista original):
 
 - ¿La foto se vuelve obligatoria para publicar, o se mantiene opcional con aviso? (sección 2.3).
-- ¿La lista final de ocasiones y sentimientos (8 a 12)? Es requisito para el etiquetado con IA.
+- ¿El negocio puede aceptar y quitar las ocasiones de sus productos, o solo el administrador? (sección 5.5). La lista de 12 ocasiones ya está en la rama pendiente.
+- ¿Una tienda en pausa desaparece de todo el catálogo o se muestra como «en pausa»? (G6).

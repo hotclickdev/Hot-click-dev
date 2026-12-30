@@ -33,7 +33,7 @@ public record FacturaCorreoDatos(
         return new FacturaCorreoDatos(
             cf.getId(),
             pedido.getNumeroPedido(),
-            cliente != null ? EntregaCorreoDatos.primerNombre(cliente.getNombre()) : "",
+            EntregaCorreoDatos.primerNombre(pedido.nombreComprador()),
             cliente != null ? cliente.getCorreo() : null,
             pedido.getTokenSeguimiento(),
             empresa != null ? EntregaCorreoDatos.nombreDe(empresa.getNombreComercial(), empresa.getNombreEmpresa()) : "",

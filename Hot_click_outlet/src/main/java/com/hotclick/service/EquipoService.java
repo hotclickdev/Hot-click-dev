@@ -2,7 +2,6 @@ package com.hotclick.service;
 
 import com.hotclick.exception.LimiteInvitacionesEquipoException;
 import com.hotclick.exception.RecursoNoEncontradoException;
-import com.hotclick.exception.TenantAccessDeniedException;
 import com.hotclick.model.Empresa;
 import com.hotclick.model.InvitacionEquipo;
 import com.hotclick.model.MiembroEmpresa;
@@ -111,8 +110,9 @@ public class EquipoService {
         invitar(empresaId, nombre, correoNorm, telefono, rolEnEmpresa, null);
     }
 
+    /** @return {@code true} si se emitió una invitación usable (y saldrá el correo); {@code false} si no (sin error). */
     @Transactional
-    public void invitar(Long empresaId, String nombre, String correoNorm,
+    public boolean invitar(Long empresaId, String nombre, String correoNorm,
                         String telefono, String rolEnEmpresa, Long invitaUsuarioId) {
         if (empresaId == null) throw new com.hotclick.exception.EmpresaRequeridaException();
         Empresa empresa = empresaRepository.findByIdForUpdate(empresaId)
@@ -127,7 +127,7 @@ public class EquipoService {
         Optional<Usuario> existente = usuarioRepository.findByCorreo(correoNorm)
             .or(() -> usuarioRepository.findEliminadoByCorreo(correoNorm));
         if (existente.isPresent() && !puedeInvitarseCuentaExistente(existente.get(), empresa)) {
-            return;
+            return false;
         }
         // SCALE1: no hay N+1. Es UNA invitación (un INSERT y un correo, sin bucle); la empresa ya viene cargada por
         // findByIdForUpdate y EmpresaNombre.mostrar solo lee sus columnas; de `existente` solo se leen id/estado/motivo
@@ -139,6 +139,7 @@ public class EquipoService {
         String negocio = EmpresaNombre.mostrar(empresa, null);
         trasConfirmar(() -> notificacionEmailService.enviarInvitacionMiembro(
             correoNorm, nombre.trim(), rolEnEmpresa, negocio, cuentaNueva, token));
+        return true;
     }
 
     /** El correo sale solo si la invitación quedó guardada; si la transacción falla, no llega un enlace que no sirve. */
@@ -254,7 +255,7 @@ public class EquipoService {
         bloquearNegocio(empresaId);
         MiembroEmpresa m = miembroEmpresaRepository
             .findByUsuarioIdAndEmpresaIdAndEstado(usuarioId, empresaId, 1)
-            .orElseThrow(() -> new TenantAccessDeniedException("El usuario no pertenece a tu equipo"));
+            .orElseThrow(() -> new RecursoNoEncontradoException("Miembro no encontrado en tu equipo"));
         if ("PROPIETARIO".equals(m.getRolEnEmpresa())) {
             throw new IllegalArgumentException("No puedes eliminar al propietario del negocio");
         }

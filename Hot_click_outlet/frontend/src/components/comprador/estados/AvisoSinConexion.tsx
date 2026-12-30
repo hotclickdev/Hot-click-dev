@@ -2,7 +2,7 @@ import { useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ICONOS_ESTADOS } from './iconosEstados'
 import { useConexionComprador } from './useConexionComprador'
-import { esRutaPanel } from './falloServidorHelpers'
+import { esRutaPanel } from '@/utils/rutaPanel'
 
 /**
  * Franja "Sin conexión · mostrando lo guardado" (Figma `45:2265`): n/900, 16 px de lado,

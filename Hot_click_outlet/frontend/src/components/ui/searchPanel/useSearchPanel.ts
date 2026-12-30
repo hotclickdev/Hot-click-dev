@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
-import { useNavigate, useLocation } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import useUiStore from '@/store/uiStore'
 import useChatStore from '@/store/chatStore'
 import { filtrarProductosConsulta, LARGO_MAXIMO_CONSULTA, recortarConsulta, sugerenciasBusqueda } from '@/pages/catalogo/buscarExplorar'
@@ -26,7 +26,6 @@ export function useSearchPanel() {
   const searchOpen = useUiStore((s) => s.searchOpen)
   const setSearchOpen = useUiStore((s) => s.setSearchOpen)
   const navigate = useNavigate()
-  const location = useLocation()
 
   const [query, setQueryState] = useState('')
   const setQuery = (valor: string) => setQueryState(valor.slice(0, LARGO_MAXIMO_CONSULTA))
@@ -37,8 +36,6 @@ export function useSearchPanel() {
   const [recent, setRecent] = useState<string[]>([])
   const inputRef = useRef<HTMLInputElement>(null)
   const analyticsTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  useEffect(() => { setSearchOpen(false) }, [location.pathname])
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedQuery(query), FILTER_DEBOUNCE_MS)

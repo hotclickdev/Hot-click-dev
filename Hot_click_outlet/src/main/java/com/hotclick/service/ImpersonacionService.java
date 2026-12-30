@@ -34,12 +34,32 @@ public class ImpersonacionService {
     @Autowired private JwtUtil jwtUtil;
     @Autowired private CompanyScope companyScope;
     @Autowired private TokenRevocadoService tokenRevocadoService;
+    @Autowired private com.hotclick.service.auth.AdminDosPasosPolicy adminDosPasosPolicy;
 
     /** Largo mínimo del motivo para habilitar escritura en soporte. */
     public static final int MOTIVO_ESCRITURA_MIN = 15;
 
-    @Transactional
+    /**
+     * Entra a «Ver como el negocio». Con motivo, la sesión queda de una vez en modo escritura (mismas reglas,
+     * vencimiento y auditoría que {@link #habilitarEscritura}); sin motivo, en solo lectura. Un motivo corto no la abre.
+     */
+    @Transactional(noRollbackFor = TenantAccessDeniedException.class)
+    public Map<String, Object> iniciar(Long empresaId, String motivo) {
+        if (motivo == null) return iniciar(empresaId);
+        String motivoLimpio = exigirMotivo(motivo);
+        Map<String, Object> data = iniciar(empresaId);
+        data.putAll(habilitarEscritura(empresaId, (String) data.get("accessToken"), motivoLimpio));
+        return data;
+    }
+
+    // noRollbackFor: el corte lanza después de revocar el refresh; sin esto el rollback deshace la revocación.
+    @Transactional(noRollbackFor = TenantAccessDeniedException.class)
     public Map<String, Object> iniciar(Long empresaId) {
+        // 2FA obligatorio para ADMIN (apagado por defecto): una sesión ADMIN emitida sin segundo factor no abre la
+        // vista de soporte (su token viviría más que el access token); se revoca su refresh y debe volver a entrar.
+        if (adminDosPasosPolicy.cortarSiExige(companyScope.getCurrentUser(), null, "impersonacion") != null) {
+            throw new TenantAccessDeniedException("Volvé a iniciar sesión para usar la vista de soporte");
+        }
         Empresa empresa = empresaRepository.findById(empresaId)
             .orElseThrow(() -> new RecursoNoEncontradoException("Empresa no encontrada"));
 
@@ -113,12 +133,7 @@ public class ImpersonacionService {
         if (empresaToken == null || !empresaToken.equals(empresaId)) {
             throw new IllegalStateException("La sesión de soporte no corresponde a este negocio");
         }
-        String motivoLimpio = motivo == null ? "" : motivo.strip();
-        if (motivoLimpio.length() < MOTIVO_ESCRITURA_MIN) {
-            throw new IllegalArgumentException(
-                "Escribí un motivo de al menos " + MOTIVO_ESCRITURA_MIN + " caracteres para habilitar la escritura");
-        }
-        if (motivoLimpio.length() > 300) motivoLimpio = motivoLimpio.substring(0, 300);
+        String motivoLimpio = exigirMotivo(motivo);
         Long adminId = jwtUtil.extractAdminOriginalId(rawToken);
         String adminCorreo = jwtUtil.extractAdminOriginalCorreo(rawToken);
         String nuevo = jwtUtil.generateImpersonationWriteToken(rawToken, motivoLimpio);
@@ -131,6 +146,15 @@ public class ImpersonacionService {
         data.put("modo", JwtUtil.MODO_ESCRITURA);
         data.put("expiraEn", jwtUtil.extractExpiration(nuevo).getTime());
         return data;
+    }
+
+    private static String exigirMotivo(String motivo) {
+        String limpio = motivo == null ? "" : motivo.strip();
+        if (limpio.length() < MOTIVO_ESCRITURA_MIN) {
+            throw new IllegalArgumentException(
+                "Escribí un motivo de al menos " + MOTIVO_ESCRITURA_MIN + " caracteres para habilitar la escritura");
+        }
+        return limpio.length() > 300 ? limpio.substring(0, 300) : limpio;
     }
 
     private String sesion(String token) {

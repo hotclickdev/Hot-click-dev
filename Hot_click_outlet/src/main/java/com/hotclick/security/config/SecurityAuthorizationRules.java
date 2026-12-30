@@ -127,6 +127,7 @@ final class SecurityAuthorizationRules {
             .requestMatchers("/api/billing/**").authenticated()
             // White label branding y chat público — sin auth
             .requestMatchers(GET,  "/api/public/branding").permitAll()
+            .requestMatchers(GET,  "/api/public/ocasiones", "/api/public/ocasiones/*/productos", "/api/public/ocasiones/*/negocios").permitAll()
             // A-2: montos de envío, solo lectura (la escritura es /api/admin/configuracion/envio, ADMIN)
             .requestMatchers(GET,  "/api/public/envio/montos").permitAll()
             .requestMatchers(GET,  "/api/public/envio/cotizar").permitAll()
@@ -158,6 +159,7 @@ final class SecurityAuthorizationRules {
             // Encargo desde la búsqueda por foto: crear es público; la bandeja, solo ADMIN de plataforma
             .requestMatchers(POST, "/api/public/encargos-foto").permitAll()
             .requestMatchers("/api/admin/encargos-foto", "/api/admin/encargos-foto/**").hasRole(Constants.ROL_ADMIN)
+            .requestMatchers("/api/admin/ocasiones", "/api/admin/ocasiones/**", "/api/admin/productos/*/ocasiones").hasRole(Constants.ROL_ADMIN)
             // Encargos personalizados — público: subir imagen, crear, ver token, checkout
             .requestMatchers(POST, "/api/public/encargos/imagenes").permitAll()
             .requestMatchers(POST, "/api/public/encargos").permitAll()
@@ -261,10 +263,17 @@ final class SecurityAuthorizationRules {
             .requestMatchers(PUT, "/api/empresa/perfil/pin-cert").hasAnyRole(Constants.ROL_EMPRENDEDOR, Constants.ROL_ADMIN)
             .requestMatchers(POST, "/api/empresa/perfil/logo").hasAnyRole(Constants.ROL_EMPRENDEDOR, Constants.ROL_ADMIN)
             .requestMatchers(POST, "/api/empresa/perfil/portada").hasAnyRole(Constants.ROL_EMPRENDEDOR, Constants.ROL_ADMIN)
+            // Apariencia de la tienda (V308): negocio de la sesión; el controlador exige además ser el propietario
+            .requestMatchers(GET,    "/api/empresa/apariencia").hasAnyRole(Constants.ROL_EMPRENDEDOR, Constants.ROL_ADMIN)
+            .requestMatchers(PUT,    "/api/empresa/apariencia").hasAnyRole(Constants.ROL_EMPRENDEDOR, Constants.ROL_ADMIN)
+            .requestMatchers(POST,   "/api/empresa/apariencia/fondo").hasAnyRole(Constants.ROL_EMPRENDEDOR, Constants.ROL_ADMIN)
+            .requestMatchers(DELETE, "/api/empresa/apariencia/fondo").hasAnyRole(Constants.ROL_EMPRENDEDOR, Constants.ROL_ADMIN)
             // Gestión de equipo — accesible para EMPRENDEDOR de la misma empresa
             .requestMatchers(GET,    "/api/empresa/equipo").hasAnyRole(Constants.ROL_ADMIN, Constants.ROL_EMPRENDEDOR)
             .requestMatchers(GET,    "/api/empresa/equipo/invitaciones").hasRole(Constants.ROL_EMPRENDEDOR)
             .requestMatchers(POST,   "/api/empresa/equipo").hasRole(Constants.ROL_EMPRENDEDOR)
+            // D216: invitar como soporte (token de soporte en escritura = rol EMPRENDEDOR); el controlador exige admin real, 2FA y motivo
+            .requestMatchers(POST,   "/api/empresa/equipo/soporte").hasRole(Constants.ROL_EMPRENDEDOR)
             .requestMatchers(PUT,    "/api/empresa/equipo/*/rol").hasRole(Constants.ROL_EMPRENDEDOR)
             .requestMatchers(DELETE, "/api/empresa/equipo/*").hasRole(Constants.ROL_EMPRENDEDOR)
             .requestMatchers(POST,   "/api/empresa/equipo/invitaciones/*/reenviar").hasRole(Constants.ROL_EMPRENDEDOR)

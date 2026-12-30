@@ -26,6 +26,7 @@ class PosQrCancelarEstadoTest {
     private static final String QR_CAJA = PosQrMetodosTest.sesion("SINPE", "SINPE").getToken();
 
     @Mock PosQrSesionRepository posQrRepo;
+    @Mock PosQrStockReserva stockReserva;
     @InjectMocks PosQrSessionService service;
 
     private PosQrSesion sesionEn(String estado) {
@@ -69,5 +70,34 @@ class PosQrCancelarEstadoTest {
         service.cancelar(QR_CAJA, 9L);
         assertThat(s.getEstado()).isEqualTo("CANCELADO");
         verify(posQrRepo).save(s);
+    }
+
+    @Test
+    @DisplayName("N-041: cancelar un QR con stock reservado lo devuelve, una sola vez")
+    void cancelarLiberaElStockReservado() {
+        PosQrSesion s = sesionEn("PENDIENTE");
+        s.setStockReservado(true);
+        service.cancelar(QR_CAJA, 9L);
+        verify(stockReserva).liberar(org.mockito.ArgumentMatchers.same(s), any());
+        // Segunda cancelación: ya está CANCELADO, no vuelve a liberar.
+        service.cancelar(QR_CAJA, 9L);
+        verify(stockReserva, org.mockito.Mockito.times(1)).liberar(any(), any());
+    }
+
+    @Test
+    @DisplayName("N-041: cancelar sin reserva activa no toca el stock")
+    void cancelarSinReservaNoLibera() {
+        sesionEn("PENDIENTE");
+        service.cancelar(QR_CAJA, 9L);
+        verify(stockReserva, never()).liberar(any(), any());
+    }
+
+    @Test
+    @DisplayName("N-041: si no se pudo cancelar (PAGADO) el stock se queda como está")
+    void pagadoNoLiberaStock() {
+        PosQrSesion s = sesionEn("PAGADO");
+        s.setStockReservado(true);
+        assertThatThrownBy(() -> service.cancelar(QR_CAJA, 9L)).isInstanceOf(IllegalStateException.class);
+        verify(stockReserva, never()).liberar(any(), any());
     }
 }

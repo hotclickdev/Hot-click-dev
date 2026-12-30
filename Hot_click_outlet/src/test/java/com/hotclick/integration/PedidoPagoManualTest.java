@@ -390,6 +390,8 @@ class PedidoPagoManualTest extends BaseIntegrationTest {
     @DisplayName("SEC-09: con Pago CAPTURADO la guía se asigna (200) aunque sea el mismo pedido")
     void sec09_pagoCapturado_despacha() throws Exception {
         Pedido p = crearPedido(empresa, Constants.PEDIDO_PAGADO, Constants.PROVEEDOR_ONVO);
+        p.setMetodoEnvio("DOMICILIO"); // despacho con guía: no aplica a retiro en tienda (N-030)
+        pedidoRepository.saveAndFlush(p);
         crearPago(p, Constants.PROVEEDOR_ONVO, Constants.PAGO_CAPTURADO);
         guia(tokenEmp, p, "RR100000003CR").andExpect(status().isOk());
         assertEstado(p, Constants.PEDIDO_ENVIADO);
@@ -499,6 +501,7 @@ class PedidoPagoManualTest extends BaseIntegrationTest {
     @DisplayName("Regresión: corregir la guía de un pedido ya ENVIADO sigue en 200")
     void corregirGuiaEnviado_200() throws Exception {
         Pedido p = crearPedido(empresa, Constants.PEDIDO_ENVIADO, "SINPE");
+        p.setMetodoEnvio("DOMICILIO"); // un retiro en tienda no lleva guía (N-030)
         p.setNumeroGuia("RR000000001CR");
         pedidoRepository.saveAndFlush(p);
 

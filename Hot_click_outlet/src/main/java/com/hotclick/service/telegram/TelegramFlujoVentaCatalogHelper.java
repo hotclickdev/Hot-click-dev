@@ -2,6 +2,7 @@ package com.hotclick.service.telegram;
 
 import com.hotclick.dto.TelegramFlujoEstado;
 import com.hotclick.model.TelegramVinculacion;
+import com.hotclick.security.VisibilidadEmpleado.Dato;
 import com.hotclick.service.TelegramClienteBotService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -37,7 +38,9 @@ class TelegramFlujoVentaCatalogHelper {
         e.setP(P_VTA_CANTIDAD);
         support.guardar(v, e);
         bot.enviarMensaje(v.getChatId(), "¿Cuántas unidades de *" + esc((String) prod.get("nombre_producto"))
-            + "*? (disponibles: " + prod.get("disp") + ")\n\nEscribí solo el número, o /cancelar.");
+            + "*?"
+            + (support.oculta(v.getUsuario(), empresaId, Dato.EXISTENCIAS) ? "" : " (disponibles: " + prod.get("disp") + ")")
+            + "\n\nEscribí solo el número, o /cancelar.");
     }
 
     void mostrarPaginaProductos(TelegramVinculacion v, Long empresaId, int pagina) {
@@ -56,10 +59,12 @@ class TelegramFlujoVentaCatalogHelper {
             bot.enviarMensaje(v.getChatId(), "No tenés productos con stock disponible para vender.");
             return;
         }
+        boolean verExistencias = !support.oculta(v.getUsuario(), empresaId, Dato.EXISTENCIAS);
         boolean hayMas = filas.size() > PAGINA;
         List<List<Map<String, Object>>> teclado = new ArrayList<>();
         filas.stream().limit(PAGINA).forEach(p -> teclado.add(List.of(TelegramClienteBotService.boton(
-            recortar((String) p.get("nombre_producto"), 30) + " · " + colones(p.get("precio_venta")) + " · x" + p.get("disp"),
+            recortar((String) p.get("nombre_producto"), 30) + " · " + colones(p.get("precio_venta"))
+                + (verExistencias ? " · x" + p.get("disp") : ""),
             "vta:p:" + p.get("id_producto")))));
 
         List<Map<String, Object>> nav = new ArrayList<>();

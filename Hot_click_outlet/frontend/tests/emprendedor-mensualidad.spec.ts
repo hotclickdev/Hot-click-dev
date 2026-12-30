@@ -7,7 +7,7 @@ import { entrarSeller, payloadAuth } from './seller-wizard-helpers'
 
 test.use(process.env.CI ? {} : { channel: 'chrome' })
 
-const RUTAS = ['', '/productos', '/pedidos', '/reportes', '/opciones', '/opciones/plan']
+const RUTAS = ['', '/productos', '/pedidos', '/reportes', '/opciones', '/dinero-y-plan?tab=plan']
 const PREVIO = { montoCrc: 5000, moneda: 'CRC', cobroDesde: '2099-02-01', yaCobra: false, diasGratisRestantes: 9 }
 
 /** GET /billing/suscripcion responde el mapa plano, sin ResponseDTO. */
@@ -36,13 +36,13 @@ test('el aviso con monto y fecha sale en todas las pantallas del panel', async (
   }
 })
 
-test('con el pago exigido muestra el aviso y lleva a Tu plan', async ({ page }) => {
+test('con el pago exigido muestra el aviso y lleva a la pestaña Plan de Mi dinero y plan', async ({ page }) => {
   await preparar(page, { ...PREVIO, cobroDesde: '2026-01-01', yaCobra: true, diasGratisRestantes: 0 }, 'REQUIERE_MEMBRESIA')
   await page.goto('/emprendedor', { waitUntil: 'domcontentloaded' })
   await expect(page.getByTestId('aviso-mensualidad-emprendedor')).toContainText(/5\D?000/)
   await expect(page.getByText('Activa tu membresía para vender')).toBeVisible()
   await page.getByRole('button', { name: 'Ver tu plan' }).click()
-  await expect(page).toHaveURL(/\/emprendedor\/opciones\/plan$/)
+  await expect(page).toHaveURL(/\/emprendedor\/dinero-y-plan\?tab=plan$/)
 })
 
 test('con la mensualidad apagada no aparece nada', async ({ page }) => {

@@ -6,7 +6,7 @@ import { QA, auth, login, loginUi, miembro } from './api'
  * red y sin ver pantallas del dueño; las URL del dueño escritas a mano lo devuelven al inicio. El dueño ve lo mismo
  * que antes, y el de Negocio Plus tiene Equipo y Sucursales (H-76).
  */
-const SOLO_DUENO = [/^tu plan$/i, /^mi dinero$/i, /^equipo$/i, /^mi equipo$/i, /^datos de tu negocio$/i, /^reportes$/i]
+const SOLO_DUENO = [/^tu plan$/i, /^mi dinero$/i, /^mi dinero y plan$/i, /^equipo$/i, /^mi equipo$/i, /^datos de tu negocio$/i, /^reportes$/i]
 
 function vigilar403(page: Page): string[] {
   const prohibidas: string[] = []
@@ -66,8 +66,8 @@ test.describe.serial('Equipo — Empleado sin 403 y sin pantallas del dueño', (
       await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => undefined)
     }
     await page.goto('/pyme/opciones')
-    await expect(page.getByText(/^editar perfil$/i)).toBeVisible({ timeout: 15_000 })
-    for (const nombre of [/^tu plan$/i, /^mi dinero$/i, /^datos de tu negocio$/i]) {
+    await expect(page.getByText(/^ayuda y soporte$/i).first()).toBeVisible({ timeout: 15_000 })
+    for (const nombre of [/^tu plan$/i, /^mi dinero$/i, /^mi dinero y plan$/i, /^datos de tu negocio$/i]) {
       await expect(page.getByText(nombre)).toHaveCount(0)
     }
     await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => undefined)
@@ -82,15 +82,14 @@ test.describe.serial('Equipo — Empleado sin 403 y sin pantallas del dueño', (
     }
   })
 
-  test('Dueño PyME: ve Equipo en el menú y Tu plan en Opciones (sin cambios)', async ({ page }) => {
+  test('Dueño PyME: ve Equipo y Mi dinero y plan en el menú lateral', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await loginUi(page, QA.PYME)
     await page.goto('/pyme')
     await hrefsDelMenu(page)
     const nav = page.getByRole('navigation', { name: 'Navegación vendedor' })
     await expect(nav.getByRole('link', { name: /^equipo$/i })).toBeVisible()
-    await page.goto('/pyme/opciones')
-    await expect(page.getByText(/^tu plan$/i)).toBeVisible({ timeout: 15_000 })
+    await expect(nav.getByRole('link', { name: /^mi dinero y plan$/i })).toBeVisible()
   })
 
   test('Dueño Negocio Plus: Equipo y Sucursales; /negocio-plus/equipo no queda en blanco (H-76)', async ({ page }) => {
