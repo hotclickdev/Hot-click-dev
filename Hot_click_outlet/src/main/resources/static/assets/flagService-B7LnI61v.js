@@ -1,0 +1,1 @@
+import{yt as e}from"./arranque-B2o3q9il.js";var t={list:()=>e.get(`/admin/flags`),getByEmpresa:t=>e.get(`/admin/flags/${t}`),set:(t,n,r)=>e.post(`/admin/flags/${t}/${n}/${r?`on`:`off`}`)};export{t};
