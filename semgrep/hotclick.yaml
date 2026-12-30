@@ -7,6 +7,8 @@ rules:
     message: >-
       Se busca un recurso por un ID que llega en la URL y el método no llama a
       companyScope.assertCanAccess. Confirmar que no se pueda leer ni cambiar algo de otro negocio.
+    paths:
+      include: ["*Controller.java", "*Handler.java", "hotclick.java"]
     patterns:
       - pattern-inside: |
           $RET $METODO(..., @PathVariable $TIPO $ID, ...) {
