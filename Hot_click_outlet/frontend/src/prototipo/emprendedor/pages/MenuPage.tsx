@@ -47,7 +47,7 @@ export default function MenuPage() {
   }, [])
 
   return (
-    <main className="flex min-h-[calc(100dvh-4rem)] flex-col items-center gap-2 px-6 pb-10 pt-16 md:max-w-[480px] md:items-stretch md:px-16 md:py-12">
+    <main className="flex min-h-[calc(100dvh-4rem)] flex-col items-center gap-2 px-6 pb-10 pt-4 md:max-w-[480px] md:items-stretch md:px-16 md:py-12">
       <EntradaPagina className="flex w-full flex-col items-center gap-2 md:items-stretch">
         <HeroMarca />
         <AvisoFaltaUbicacion className="mb-2" />
@@ -126,9 +126,9 @@ function ItemMenu({ children }: { children: ReactNode }) {
 
 function HeroMarca() {
   return (
-    <div className="relative mb-4 flex w-full flex-col items-center pb-5 pt-10">
+    <div className="relative mb-2 flex w-full flex-col items-center pb-2 pt-3">
       <div
-        className="pointer-events-none absolute top-8 size-28 rounded-full opacity-40"
+        className="pointer-events-none absolute top-1 size-28 rounded-full opacity-40"
         style={{ background: 'radial-gradient(circle, var(--hc-danger-bg), transparent 70%)' }}
         aria-hidden
       />

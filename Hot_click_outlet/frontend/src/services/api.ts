@@ -73,7 +73,7 @@ api.interceptors.response.use(
       status === 401 &&
       useAuthStore.getState().impersonando &&
       !esRutaDosFactores(original?.url) &&
-      esTokenSoporte(original?.headers?.Authorization)
+      original?.headers?.Authorization === `Bearer ${useAuthStore.getState().token}`
     ) {
       useAuthStore.getState().salirImpersonacion()
       globalThis.location.href = '/plataforma'
@@ -104,6 +104,12 @@ api.interceptors.response.use(
           { withCredentials: true },
         )
         if (data?.accessToken) {
+          // Se entró a «Ver como» mientras se renovaba al ADMIN: su token se guarda para cuando salga y
+          // la petición no se repite, porque saldría con el token de soporte.
+          if (useAuthStore.getState().impersonando) {
+            useAuthStore.getState().renovarTokenAdmin(data.accessToken)
+            return Promise.reject(error)
+          }
           useAuthStore.getState().updateAccessToken(data.accessToken)
           original.headers.Authorization = `Bearer ${data.accessToken}`
           return api(original)

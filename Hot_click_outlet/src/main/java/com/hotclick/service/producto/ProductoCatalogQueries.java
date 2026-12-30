@@ -46,7 +46,8 @@ public class ProductoCatalogQueries {
     @Transactional(readOnly = true)
     public List<Producto> getRecomendaciones(Long id, int limit) {
         Producto base = productoRepository.findById(id).orElse(null);
-        if (base == null) return List.of();
+        // Ficha no pública (oculta, vendida o negocio no visible): misma respuesta que si no existiera.
+        if (base == null || !esPublico(base)) return List.of();
 
         List<Producto> result = new ArrayList<>();
 
