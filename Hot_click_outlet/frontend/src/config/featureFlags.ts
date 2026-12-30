@@ -18,7 +18,7 @@ export function contenidoActivo(): boolean {
 }
 
 /** Descarga de los datos del titular («Descargar mis datos», Ley 8968). Apagada: el acceso ARCO se pide por correo (Política de Privacidad). */
-export const arcoDatosActivo = (): boolean => encendida(import.meta.env.VITE_FF_ARCO_DATOS)
+export const arcoDatosActivo = (): boolean => import.meta.env.VITE_FF_ARCO_DATOS === 'true'
 
 /** Navegación nueva del comprador («Mixto 4»): pestañas Marcas, Productos y Explorar en el inicio y `/contenido/:id`. */
 export const navegacionV2Activa = (): boolean => encendidoSalvoFalse(import.meta.env.VITE_FF_NAVEGACION_V2)
