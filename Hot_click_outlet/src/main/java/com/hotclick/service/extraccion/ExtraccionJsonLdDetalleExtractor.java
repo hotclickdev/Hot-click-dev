@@ -80,7 +80,7 @@ class ExtraccionJsonLdDetalleExtractor {
         } else if (type.contains("HowTo")) {
             if (d.comoUsar == null) {
                 JsonNode steps = node.path("step");
-                if (steps.isObject()) steps = steps.path("text");
+                if (steps.isObject()) steps = steps.hasNonNull("text") ? steps.path("text") : steps.path("name");
                 if (steps.isTextual()) {
                     String t = steps.asText("").trim();
                     if (!t.isBlank()) d.comoUsar = t;

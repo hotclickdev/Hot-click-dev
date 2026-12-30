@@ -113,13 +113,36 @@ class ExtraccionJsonLdDetalleExtractorTest {
     }
 
     @Test
+    void howToPasoObjetoConName() {
+        String html = "{\"@type\":\"HowTo\",\"step\":{\"type\":\"HowToStep\",\"name\":\"Hervir el agua\"}}";
+        ExtraccionService.DetallesProducto d = extraer("<script type=\"application/ld+json\">" + html + "</script>");
+        assertEquals("Hervir el agua", d.comoUsar);
+    }
+
+    @Test
     void anidadoMasAllaDelTopeSeIgnora() {
-        StringBuilder sb = new StringBuilder("{\"@context\":\"https://schema.org\",\"@graph\":{");
-        for (int i = 0; i < 10; i++) sb.append("\"g").append(i).append("\":{\"@graph\":{");
-        sb.append("\"@type\":\"Product\",\"name\":\"Profundo\"}}}}}}}}}}}}}}}}}}}}");
+        StringBuilder sb = new StringBuilder("{\"@context\":\"https://schema.org\",\"@graph\":");
+        int niveles = 7;
+        for (int i = 0; i < niveles; i++) sb.append("{\"@graph\":");
+        sb.append("{\"@type\":\"Product\",\"name\":\"Profundo\"}");
+        for (int i = 0; i < niveles; i++) sb.append("}");
+        sb.append("}");
         String html = "<script type=\"application/ld+json\">" + sb + "</script>";
         ExtraccionService.DetallesProducto d = extraer(html);
         assertNull(d.nombre);
+    }
+
+    @Test
+    void anidadoDentroDelTopeSeLee() {
+        StringBuilder sb = new StringBuilder("{\"@context\":\"https://schema.org\",\"@graph\":");
+        int niveles = 4;
+        for (int i = 0; i < niveles; i++) sb.append("{\"@graph\":");
+        sb.append("{\"@type\":\"Product\",\"name\":\"Cerca\"}");
+        for (int i = 0; i < niveles; i++) sb.append("}");
+        sb.append("}");
+        String html = "<script type=\"application/ld+json\">" + sb + "</script>";
+        ExtraccionService.DetallesProducto d = extraer(html);
+        assertEquals("Cerca", d.nombre);
     }
 
     @Test
