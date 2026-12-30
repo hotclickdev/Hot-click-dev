@@ -65,6 +65,7 @@ public class InventoryForecastService {
               AND p.fk_id_estado = 1
               AND p.visible_catalogo = TRUE
               AND p.vendido = FALSE
+              AND COALESCE(p.es_personalizado, false) = false
               AND p.stock_actual <= p.stock_minimo
             ORDER BY p.stock_actual ASC
             LIMIT 50
@@ -123,35 +124,34 @@ public class InventoryForecastService {
         List<Producto> productos = productoRepository.findActivosByEmpresaId(empresaId);
         if (productos.isEmpty()) return;
 
-        // Calculate revenue per product in last 90 days
-        LocalDateTime desde = LocalDateTime.now(Constants.ZONA_CR).minusDays(90);
-        Map<Long, Double> ingresos = new HashMap<>();
-        for (Producto p : productos) {
-            double rev = calcularIngreso(p.getId(), desde);
-            ingresos.put(p.getId(), rev);
-        }
+        // One grouped query per empresa: 90-day revenue, WINDOW_DAYS units and last sale ever
+        LocalDateTime desdeIngresos = LocalDateTime.now(Constants.ZONA_CR).minusDays(90);
+        LocalDateTime desdeUnidades = LocalDateTime.now(Constants.ZONA_CR).minusDays(WINDOW_DAYS);
+        Map<Long, VentasProducto> ventas = ventasPorProducto(empresaId, desdeIngresos, desdeUnidades);
 
-        // Sort by descending revenue
-        double totalIngresos = ingresos.values().stream().mapToDouble(Double::doubleValue).sum();
+        // Sort by descending revenue (ties broken by id so the result is stable)
         List<Producto> ordenados = productos.stream()
-            .sorted(Comparator.comparingDouble((Producto p) -> ingresos.getOrDefault(p.getId(), 0.0)).reversed())
+            .sorted(Comparator.comparingDouble((Producto p) -> ingresosDe(p, ventas)).reversed()
+                .thenComparing(Producto::getId))
             .collect(Collectors.toList());
 
+        double totalIngresos = ordenados.stream().mapToDouble(p -> ingresosDe(p, ventas)).sum();
+
         // Assign ABC class and update demand avg
-        double acumulado = 0;
-        LocalDateTime window = LocalDateTime.now(Constants.ZONA_CR).minusDays(WINDOW_DAYS);
+        double acumuladoAntes = 0;
         for (Producto p : ordenados) {
-            acumulado += ingresos.getOrDefault(p.getId(), 0.0);
-            String clase = clasificacionAbc(totalIngresos, acumulado);
+            double ingresosProducto = ingresosDe(p, ventas);
+            String clase = clasificacionAbc(totalIngresos, acumuladoAntes, ingresosProducto);
             p.setClasificacionAbc(clase);
+            acumuladoAntes += ingresosProducto;
 
             // Moving average demand
-            double unidades = calcularUnidadesVendidas(p.getId(), window);
+            VentasProducto v = ventas.get(p.getId());
+            double unidades = v != null ? v.unidades() : 0;
             p.setDemandaDiariaAvg(BigDecimal.valueOf(unidades / WINDOW_DAYS).setScale(2, RoundingMode.HALF_UP));
 
-            // Last sale timestamp
-            LocalDateTime ultimaVenta = ultimaVenta(p.getId());
-            if (ultimaVenta != null) p.setFechaUltimaVenta(ultimaVenta);
+            // Last sale timestamp (never cleared)
+            if (v != null && v.ultimaVenta() != null) p.setFechaUltimaVenta(v.ultimaVenta());
         }
         productoRepository.saveAll(ordenados);
         log.info("[Inventory] ABC actualizado: {} productos empresa={}", ordenados.size(), empresaId);
@@ -159,41 +159,38 @@ public class InventoryForecastService {
 
     // ── Private helpers ───────────────────────────────────────────────────────
 
-    private double calcularIngreso(Long productoId, LocalDateTime desde) {
-        String sql = """
-            SELECT COALESCE(SUM(pi.precio_unitario_momento * pi.cantidad), 0)
-            FROM hot_click_pedido_item_tb pi
-            JOIN hot_click_pedido_tb pe ON pe.id_pedido = pi.fk_id_pedido
-            WHERE pi.fk_id_producto = ?
-              AND pe.estado_pedido IN ('PAGADO','ENTREGADO') AND pe.es_prueba = false
-              AND pe.fecha_pedido >= ?
-            """;
-        Number result = jdbc.queryForObject(sql, Number.class, productoId, desde);
-        return result != null ? result.doubleValue() : 0;
+    private record VentasProducto(double ingresos, double unidades, LocalDateTime ultimaVenta) {}
+
+    private static double ingresosDe(Producto p, Map<Long, VentasProducto> ventas) {
+        VentasProducto v = ventas.get(p.getId());
+        return v != null ? v.ingresos() : 0.0;
     }
 
-    private double calcularUnidadesVendidas(Long productoId, LocalDateTime desde) {
+    private Map<Long, VentasProducto> ventasPorProducto(Long empresaId, LocalDateTime desdeIngresos, LocalDateTime desdeUnidades) {
         String sql = """
-            SELECT COALESCE(SUM(pi.cantidad), 0)
+            SELECT pi.fk_id_producto AS producto_id,
+                   COALESCE(SUM(CASE WHEN pe.fecha_pedido >= ? THEN pi.precio_unitario_momento * pi.cantidad ELSE 0 END), 0) AS ingresos,
+                   COALESCE(SUM(CASE WHEN pe.fecha_pedido >= ? THEN pi.cantidad ELSE 0 END), 0) AS unidades,
+                   MAX(pe.fecha_pedido) AS ultima_venta
             FROM hot_click_pedido_item_tb pi
             JOIN hot_click_pedido_tb pe ON pe.id_pedido = pi.fk_id_pedido
-            WHERE pi.fk_id_producto = ?
+            WHERE pe.fk_id_empresa = ?
               AND pe.estado_pedido IN ('PAGADO','ENTREGADO') AND pe.es_prueba = false
-              AND pe.fecha_pedido >= ?
+            GROUP BY pi.fk_id_producto
             """;
-        Number result = jdbc.queryForObject(sql, Number.class, productoId, desde);
-        return result != null ? result.doubleValue() : 0;
-    }
-
-    private LocalDateTime ultimaVenta(Long productoId) {
-        String sql = """
-            SELECT MAX(pe.fecha_pedido)
-            FROM hot_click_pedido_item_tb pi
-            JOIN hot_click_pedido_tb pe ON pe.id_pedido = pi.fk_id_pedido
-            WHERE pi.fk_id_producto = ?
-              AND pe.estado_pedido IN ('PAGADO','ENTREGADO') AND pe.es_prueba = false
-            """;
-        return jdbc.queryForObject(sql, LocalDateTime.class, productoId);
+        Map<Long, VentasProducto> ventas = new HashMap<>();
+        for (Map<String, Object> row : jdbc.queryForList(sql, desdeIngresos, desdeUnidades, empresaId)) {
+            Object ultimaRaw = row.get("ultima_venta");
+            LocalDateTime ultimaVenta = null;
+            if (ultimaRaw instanceof LocalDateTime ldt) ultimaVenta = ldt;
+            else if (ultimaRaw instanceof java.sql.Timestamp ts) ultimaVenta = ts.toLocalDateTime();
+            ventas.put(((Number) row.get("producto_id")).longValue(),
+                new VentasProducto(
+                    row.get("ingresos") != null ? ((Number) row.get("ingresos")).doubleValue() : 0,
+                    row.get("unidades") != null ? ((Number) row.get("unidades")).doubleValue() : 0,
+                    ultimaVenta));
+        }
+        return ventas;
     }
 
     private long countActivos(Long empresaId) {
@@ -202,11 +199,11 @@ public class InventoryForecastService {
         return n != null ? n : 0;
     }
 
-    private static String clasificacionAbc(double totalIngresos, double acumulado) {
-        if (totalIngresos == 0) return "C";
-        double ratio = acumulado / totalIngresos;
-        if (ratio <= 0.70) return "A";
-        if (ratio <= 0.90) return "B";
+    private static String clasificacionAbc(double totalIngresos, double acumuladoAntes, double ingresosProducto) {
+        if (totalIngresos == 0 || ingresosProducto == 0) return "C";
+        double ratio = acumuladoAntes / totalIngresos;
+        if (ratio < 0.70) return "A";
+        if (ratio < 0.90) return "B";
         return "C";
     }
 

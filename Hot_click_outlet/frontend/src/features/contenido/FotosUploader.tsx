@@ -7,6 +7,7 @@ import { comprimirParaSubir, MAX_BYTES_IMAGEN } from '@/utils/comprimirImagen'
 import { confirmarAntesDeSubir } from '@/utils/avisoDesnudez/confirmarFoto'
 import { contenidoService, LIMITES_CONTENIDO } from '@/services/contenidoService'
 import { claveErrorContenido, clasificarErrorContenido } from './contenidoErrores'
+import { repartirFotos } from './repartoFotos'
 import { BTN_CONTORNO, TARJETA, TEXTO_ERROR } from './estilos'
 
 type Props = Readonly<{
@@ -60,16 +61,19 @@ export default function FotosUploader({ imagenes, enRevision, habilitado, onAgre
     const archivos = Array.from(lista ?? [])
     if (entrada.current) entrada.current.value = ''
     if (archivos.length === 0) return
-    const espacio = LIMITES_CONTENIDO.imagenes - imagenes.length
-    if (espacio <= 0) {
-      rechazar(archivos[0].name, t('contenido.medios.limiteFotos', { max: LIMITES_CONTENIDO.imagenes }))
-      return
+    const { suben, sobran } = repartirFotos(LIMITES_CONTENIDO.imagenes, archivos, imagenes.length)
+    for (const f of sobran) {
+      rechazar(f.name, t('contenido.medios.limiteFotos', { max: LIMITES_CONTENIDO.imagenes }))
     }
-    const aSubir = archivos.slice(0, espacio)
-    setSubiendo(aSubir.length)
-    for (const f of aSubir) {
-      await subirUna(f)
-      setSubiendo((n) => n - 1)
+    if (suben.length === 0) return
+    setSubiendo(suben.length)
+    try {
+      for (const f of suben) {
+        await subirUna(f)
+        setSubiendo((n) => n - 1)
+      }
+    } finally {
+      setSubiendo(0)
     }
   }
 
@@ -108,9 +112,11 @@ export default function FotosUploader({ imagenes, enRevision, habilitado, onAgre
         >
           {subiendo > 0 ? t('contenido.medios.subiendoFoto') : t('contenido.medios.elegirFotos')}
         </button>
-        <span className="text-sm text-hc-muted">
-          {t('contenido.medios.fotosContador', { cantidad: imagenes.length, max: LIMITES_CONTENIDO.imagenes })}
-        </span>
+        <div role="status" className="text-sm text-hc-muted">
+          {subiendo > 0
+            ? t('contenido.medios.subiendoFoto')
+            : t('contenido.medios.fotosContador', { cantidad: imagenes.length, max: LIMITES_CONTENIDO.imagenes })}
+        </div>
       </div>
       <p className="text-xs text-hc-muted">{t('contenido.medios.fotosAyuda')}</p>
 

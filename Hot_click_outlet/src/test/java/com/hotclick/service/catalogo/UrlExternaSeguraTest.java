@@ -23,7 +23,13 @@ class UrlExternaSeguraTest {
         "https://10.1.2.3/", "https://192.168.1.1/", "https://169.254.169.254/latest/meta-data/",
         "https://[::1]/", "https://[::ffff:127.0.0.1]/", "https://[fd00::1]/", "https://100.64.0.1/",
         "https://0.0.0.0/", "https://localhost/", "http://example.com/", "file:///etc/passwd",
-        "https://example.com:8080/", "https://user@example.com/"
+        "https://example.com:8080/", "https://user@example.com/",
+        "https://100.65.1.1/", "https://100.127.255.255/",                    // CGNAT bordes
+        "https://[fc00::1]/", "https://[fd12:3456::1]/", "https://[fe80::1]/", // ULA / link-local IPv6
+        "https://[ff02::1]/", "https://[ff0e::1]/", "https://224.0.0.5/", "https://239.1.2.3/", // multicast
+        "https://[::127.0.0.1]/", "https://[::10.0.0.1]/", "https://[::169.254.169.254]/", // IPv4-compatible
+        "https://[2001:0:5678:9abc:def0:1234:7f00:1]/",                       // Teredo
+        "https://[::ffff:172.16.0.1]/", "https://[::ffff:100.64.0.1]/"        // IPv4-mapeada interna
     })
     void rechazaDestinosInternosYEsquemas(String url) {
         UrlExternaSegura.RESOLVER.set(h -> h.matches("[a-z.]+") && !h.equals("localhost")
@@ -36,6 +42,18 @@ class UrlExternaSeguraTest {
     void dnsAInterna() {
         UrlExternaSegura.RESOLVER.set(h -> new InetAddress[]{
             InetAddress.getByName("93.184.216.34"), InetAddress.getByName("169.254.169.254")});
+        assertThatThrownBy(() -> UrlExternaSegura.validar("https://tienda.example.com/"))
+            .hasMessage(UrlExternaSegura.MSG_NO_PERMITIDA);
+    }
+
+    @Test
+    @DisplayName("resolución mixta pública + interna (CGNAT/ULA/multicast) se rechaza")
+    void dnsMixtoInterno() {
+        UrlExternaSegura.RESOLVER.set(h -> new InetAddress[]{
+            InetAddress.getByName("93.184.216.34"),
+            InetAddress.getByName("100.64.0.1"),
+            InetAddress.getByName("fd00::1"),
+            InetAddress.getByName("224.0.0.5")});
         assertThatThrownBy(() -> UrlExternaSegura.validar("https://tienda.example.com/"))
             .hasMessage(UrlExternaSegura.MSG_NO_PERMITIDA);
     }

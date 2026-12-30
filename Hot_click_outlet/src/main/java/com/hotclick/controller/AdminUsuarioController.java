@@ -43,7 +43,7 @@ public class AdminUsuarioController {
             String rol = adminUsuarioService.aprobar(id, body.getOrDefault("rol", null));
             return ResponseEntity.ok(ResponseDTO.success("Usuario aprobado con rol " + rol, null));
         } catch (IllegalStateException e) {
-            return ResponseEntity.status(500).body(ResponseDTO.error(e.getMessage()));
+            return ResponseEntity.status(500).body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
     }
 
