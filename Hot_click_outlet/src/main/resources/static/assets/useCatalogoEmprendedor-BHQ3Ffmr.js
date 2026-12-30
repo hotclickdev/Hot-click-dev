@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-DOgo9SHp.js";function t(){return e()}export{t};

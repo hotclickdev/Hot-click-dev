@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback, type ChangeEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { productService } from '@/services/productService'
 import { crmService } from '@/services/crmService'
 import api from '@/services/api'
@@ -52,6 +53,7 @@ function ResultGroup({
 }
 
 export default function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { t } = useTranslation()
   const navigate   = useNavigate()
   const [q, setQ]  = useState('')
   const [results, setResults] = useState<ResultadosBusqueda>({ productos: [], pedidos: [], clientes: [] })
@@ -131,7 +133,7 @@ export default function GlobalSearch({ open, onClose }: { open: boolean; onClose
             type="text"
             value={q}
             onChange={handleChange}
-            placeholder="Buscar productos, pedidos, clientes…"
+            placeholder={t('fijos.admin.buscarGlobal')}
             className="flex-1 text-base bg-transparent outline-none"
             style={{ color: 'var(--hc-text)' }}
           />
