@@ -376,7 +376,7 @@
                     <plugin>
                         <groupId>com.github.spotbugs</groupId>
                         <artifactId>spotbugs-maven-plugin</artifactId>
-                        <version>4.9.3.0</version>
+                        <version>4.9.3.0</version> <!-- datos-acceso-ok: es la version del plugin, no una IP -->
                         <configuration>
                             <effort>Default</effort>
                             <threshold>Medium</threshold>
