@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { authDataRegistroEmpresa, MIN_PASSWORD } from './registroEmpresaHelpers'
+import { authDataRegistroEmpresa, faltantesPasoAdmin, MIN_PASSWORD } from './registroEmpresaHelpers'
 
 describe('authDataRegistroEmpresa', () => {
   it('lee accessToken del body ya desempaquetado por el interceptor', () => {
@@ -47,5 +47,47 @@ describe('registro Pyme: opcional y errores legibles', () => {
     const src = readFileSync(new URL('../RegistroEmpresaPage.tsx', import.meta.url), 'utf8')
     expect(src).toContain("situacionFiscal: ''")
     expect(src).toContain('aceptaDeclaracionFiscal: false')
+  })
+})
+
+describe('qué falta en el paso de la cuenta', () => {
+  const completo = {
+    form: { nombreAdmin: 'Ana García', correoAdmin: 'ana@miempresa.com', passwordAdmin: 'ClaveSegura1' },
+    aceptaTerminos: true,
+    declaraMayoriaEdad: true,
+    turnstileObligatorio: true,
+    turnstileToken: 'token',
+  }
+
+  it('con todo completo no falta nada', () => {
+    expect(faltantesPasoAdmin(completo)).toEqual([])
+  })
+
+  it('con las casillas vacías dice términos y mayoría de edad', () => {
+    const faltan = faltantesPasoAdmin({ ...completo, aceptaTerminos: false, declaraMayoriaEdad: false })
+    expect(faltan).toContain('terminos')
+    expect(faltan).toContain('mayoriaEdad')
+  })
+
+  it('detalla los datos faltantes o inválidos', () => {
+    const faltan = faltantesPasoAdmin({
+      ...completo,
+      form: { nombreAdmin: '  ', correoAdmin: '', passwordAdmin: 'abcdefgh' },
+    })
+    expect(faltan).toEqual(['nombre', 'correo', 'contrasena'])
+  })
+
+  it('sin token cuando Turnstile es obligatorio falta la comprobación', () => {
+    const faltan = faltantesPasoAdmin({ ...completo, turnstileToken: '' })
+    expect(faltan).toEqual(['turnstile'])
+  })
+
+  it('sin token cuando Turnstile no está configurado no falta', () => {
+    const faltan = faltantesPasoAdmin({
+      ...completo,
+      turnstileObligatorio: false,
+      turnstileToken: '',
+    })
+    expect(faltan).toEqual([])
   })
 })
