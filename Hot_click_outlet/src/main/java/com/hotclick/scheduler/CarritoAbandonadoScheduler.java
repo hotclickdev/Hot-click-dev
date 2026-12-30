@@ -34,7 +34,7 @@ public class CarritoAbandonadoScheduler {
     @Value("${app.url:https://hotclick.lat}")
     private String appUrl;
 
-    @Scheduled(cron = "${app.abandoned-cart.scheduler-cron:0 0 */6 * * *}", zone = Constants.ZONA_CR_ID)
+    @Scheduled(cron = "${app.abandoned-cart.scheduler-cron:0 0 */6 * * *}")
     @SchedulerLock(name = "carrito_abandonado", lockAtMostFor = "PT30M", lockAtLeastFor = "PT10M")
     public void procesarCarritosAbandonados() {
         List<CarritoAbandonado> pendientes = cartService.findPendientesAntiguos(hoursToWait);

@@ -1,7 +1,6 @@
 package com.hotclick.scheduler;
 
 import com.hotclick.service.FacturacionContingenciaService;
-import com.hotclick.utils.Constants;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,7 +30,7 @@ public class FacturacionContingenciaScheduler {
         this.contingenciaService = contingenciaService;
     }
 
-    @Scheduled(cron = "0 */5 * * * *", zone = Constants.ZONA_CR_ID)
+    @Scheduled(cron = "0 */5 * * * *")
     @SchedulerLock(name = "procesarColaFacturacionOffline", lockAtMostFor = "4m", lockAtLeastFor = "1m")
     public void procesarColaFacturacionOffline() {
         try {

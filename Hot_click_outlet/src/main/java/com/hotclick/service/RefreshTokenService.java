@@ -280,7 +280,7 @@ public class RefreshTokenService {
         );
     }
 
-    @Scheduled(cron = "0 30 4 * * *", zone = Constants.ZONA_CR_ID)
+    @Scheduled(cron = "0 15 3 * * *")
     @SchedulerLock(name = "refresh_token_cleanup", lockAtMostFor = "PT10M", lockAtLeastFor = "PT5M")
     @Transactional
     public void limpiarExpirados() {

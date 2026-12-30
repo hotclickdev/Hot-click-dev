@@ -2,7 +2,6 @@ package com.hotclick.scheduler;
 
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.service.InventoryForecastService;
-import com.hotclick.utils.Constants;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,7 +25,7 @@ public class AbcAnalysisScheduler {
     @Autowired private EmpresaRepository        empresaRepository;
     @Autowired private InventoryForecastService forecastService;
 
-    @Scheduled(cron = "0 0 4 * * *", zone = Constants.ZONA_CR_ID)
+    @Scheduled(cron = "0 0 4 * * *")
     @SchedulerLock(name = "abc_analysis", lockAtMostFor = "PT2H", lockAtLeastFor = "PT5M")
     public void ejecutar() {
         log.info("[ABC] Iniciando análisis ABC diario...");
