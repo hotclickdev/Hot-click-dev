@@ -496,6 +496,9 @@ class PagoOnvoCancelacionLocksPostgresTest extends BaseIntegrationTest {
         assertThat(estadoPedido(pedido.getId())).isEqualTo(Constants.PEDIDO_CANCELADO);
         assertThat(productoEnBase(prod.getId()).getStockReservado()).isZero();
         assertThat(productoEnBase(prod.getId()).getStockActual()).isEqualTo(1);
+        // El aviso de reembolso (afterCommit) corre en avisoReembolsoExecutor con UPDATEs propios sobre el pago:
+        // hasta que el pool quede ocioso pueden retener el lock que aquí se mide (no es lock del comprador).
+        esperarPoolsAsyncOciosos();
         assertThat(bloqueableYa("hot_click_pago_tb", "id_pago", pagoId)).isTrue();
         assertThat(bloqueableYa("hot_click_pedido_tb", "id_pedido", pedido.getId())).isTrue();
     }
