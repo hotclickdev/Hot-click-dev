@@ -1,0 +1,1 @@
+import{yt as e}from"./arranque-C9-eUWSR.js";var t={getContribuyente:t=>e.get(`/hacienda/contribuyente/${t}`)};export{t};
