@@ -1,1 +1,0 @@
-import{I as e}from"./arranque-BWFcF2_g.js";var t=e;export{t};
