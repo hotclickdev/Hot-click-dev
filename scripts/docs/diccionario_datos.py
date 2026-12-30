@@ -44,6 +44,9 @@ def leer_entidad(fuente):
             if parentesis == 0:
                 # Anotación y campo en la misma línea: @Id private Long id;
                 partes = re.match(r"^((?:@[\w.]+(?:\((?:[^()]|\([^()]*\))*\))?\s*)+)(.*)$", codigo)
+                # Un resto que empieza con "(" es una anotación partida en varias líneas.
+                if partes and partes.group(2).startswith("("):
+                    partes = None
                 resto = partes.group(2) if partes else ""
                 anotaciones.append(partes.group(1) if partes else codigo)
             else:
