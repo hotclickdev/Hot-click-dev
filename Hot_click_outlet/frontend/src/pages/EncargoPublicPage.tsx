@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { clasificarErrorCarga, clasificarRespuesta, type FalloEncargo } from './encargo/cargaEncargo'
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router-dom'
 import MainLayout from '@/layouts/MainLayout'
@@ -7,7 +8,6 @@ import EstadoVacio from '@/components/comprador/estados/EstadoVacio'
 import { formatPrice } from '@/utils/format'
 import {
   encargoService,
-  encargoDesdeRespuesta,
   type Encargo,
 } from '@/services/encargoService'
 import { useToast } from '@/components/ui/Toast'
@@ -62,15 +62,36 @@ export default function EncargoPublicPage() {
   const { t } = useTranslation()
   const [encargo, setEncargo] = useState<Encargo | null>(null)
   const [loading, setLoading] = useState(true)
+  const [fallo, setFallo] = useState<FalloEncargo | null>(null)
+  const [intento, setIntento] = useState(0)
   const [pagando, setPagando] = useState(false)
 
   useEffect(() => {
-    if (!token) return
+    if (!token) {
+      setLoading(false)
+      setFallo('noEncontrado')
+      return
+    }
+    let vigente = true
+    setLoading(true)
+    setEncargo(null)
+    setFallo(null)
     encargoService.porToken(token)
-      .then(({ data }) => setEncargo(encargoDesdeRespuesta(data)))
-      .catch(() => setEncargo(null))
-      .finally(() => setLoading(false))
-  }, [token])
+      .then(({ data }) => {
+        if (!vigente) return
+        const e = clasificarRespuesta(data)
+        if (e) setEncargo(e)
+        else setFallo('noEncontrado')
+      })
+      .catch((err: unknown) => {
+        if (!vigente) return
+        setFallo(clasificarErrorCarga(err))
+      })
+      .finally(() => {
+        if (vigente) setLoading(false)
+      })
+    return () => { vigente = false }
+  }, [token, intento])
 
   const porPagar = encargo?.estado === 'APROBADO' && encargo.precioCotizado != null
   const entrega = useEntregaEncargo(encargo, porPagar)
@@ -103,6 +124,24 @@ export default function EncargoPublicPage() {
     return (
       <MainLayout variante="interna" titulo={t('encargoPublico.titulo')}>
         <div className="flex justify-center py-32"><Spinner size="xl" variante="figma" /></div>
+      </MainLayout>
+    )
+  }
+
+  if (!encargo && fallo === 'falloCarga') {
+    return (
+      <MainLayout variante="interna" titulo={t('encargoPublico.titulo')}>
+        <div className="bg-hc-n-0 max-lg:min-h-[calc(100dvh-123px)]">
+          <EstadoVacio
+            nivel="h1"
+            tono="azul"
+            espaciado="cuenta"
+            icono={<IcoBuscarCaja size={28} />}
+            titulo={t('encargoPublico.titulo')}
+            texto={t('comprador.seguimiento.errorTexto')}
+            accion={{ texto: t('common.retry'), onClick: () => setIntento((n) => n + 1) }}
+          />
+        </div>
       </MainLayout>
     )
   }
@@ -213,7 +252,7 @@ export default function EncargoPublicPage() {
             href={urlWhatsApp(mensaje)}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center justify-center gap-[6px] text-[13px] font-semibold text-hc-blue-600"
+            className="flex min-h-[44px] items-center justify-center gap-[6px] text-[13px] font-semibold text-hc-blue-600"
           >
             <IcoSrv nombre="encargoChat" size={14} />
             {t('encargoPublico.escribirTienda')}

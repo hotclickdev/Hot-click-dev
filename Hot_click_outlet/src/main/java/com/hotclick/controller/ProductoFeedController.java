@@ -1,5 +1,7 @@
 package com.hotclick.controller;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import com.hotclick.service.contacto.ContactoTextoPublico;
 import com.hotclick.model.BlogEntrada;
 import com.hotclick.model.Producto;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
@@ -42,10 +45,32 @@ public class ProductoFeedController {
     @Value("${app.url:https://hotclick.lat}")
     private String appUrl;
 
+    /**
+     * Sitemap y feed se sirven de caché durante 10 minutos: no se recorre el catálogo en cada visita.
+     * La clave incluye el host (appUrl) porque el XML depende de él. La carga es única: varias visitas
+     * juntas comparten una sola consulta. El XML de respaldo por error nunca se guarda en la caché.
+     */
+    private final Cache<String, String> sitemapCache = Caffeine.newBuilder()
+            .expireAfterWrite(Duration.ofMinutes(10))
+            .maximumSize(8)
+            .build();
+
+    private final Cache<String, String> feedCache = Caffeine.newBuilder()
+            .expireAfterWrite(Duration.ofMinutes(10))
+            .maximumSize(8)
+            .build();
+
     // ─── Google Merchant Center Feed ─────────────────────────────────────────
 
     @GetMapping(value = "/api/public/feed/shopping.xml", produces = MediaType.APPLICATION_XML_VALUE)
     public ResponseEntity<String> shoppingFeed() {
+        String xml = feedCache.get(appUrl, k -> construirFeedXml());
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType("application/xml;charset=UTF-8"))
+                .body(xml);
+    }
+
+    private String construirFeedXml() {
         List<Producto> productos = productoRepository.findParaFeed();
 
         StringBuilder xml = new StringBuilder(1024 + productos.size() * 300);
@@ -88,9 +113,7 @@ public class ProductoFeedController {
         xml.append("  </channel>\n");
         xml.append("</rss>");
 
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType("application/xml;charset=UTF-8"))
-                .body(xml.toString());
+        return xml.toString();
     }
 
     // ─── Sitemap ──────────────────────────────────────────────────────────────
@@ -98,9 +121,10 @@ public class ProductoFeedController {
     @GetMapping(value = "/sitemap.xml", produces = MediaType.APPLICATION_XML_VALUE)
     public ResponseEntity<String> sitemap() {
         try {
+            String xml = sitemapCache.get(appUrl, k -> buildSitemapXml());
             return ResponseEntity.ok()
                     .contentType(MediaType.parseMediaType("application/xml;charset=UTF-8"))
-                    .body(buildSitemapXml());
+                    .body(xml);
         } catch (Exception e) {
             log.error("Error generando sitemap.xml", e);
             String hoy = LocalDate.now(Constants.ZONA_CR).toString();
