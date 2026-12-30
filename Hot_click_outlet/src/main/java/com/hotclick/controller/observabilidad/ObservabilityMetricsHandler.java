@@ -9,7 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -46,7 +46,7 @@ public class ObservabilityMetricsHandler {
             jvmMetrics.agregarHikari(metrics);
 
             metrics.put("integraciones", Map.of("whatsappModo", whatsAppOperacionStatus.modo()));
-            metrics.put("generadoEn", LocalDateTime.now(Constants.ZONA_CR).toString());
+            metrics.put("generadoEn", OffsetDateTime.now(Constants.ZONA_CR).toString());
 
             return ResponseEntity.ok(ResponseDTO.success("Métricas de plataforma", metrics));
 
