@@ -34,8 +34,10 @@ export default function SeguimientoPedidoPage() {
   const [respuesta, dispatch] = useReducer(reducirCarga, CARGA_INICIAL)
   const [intento, setIntento] = useState(0)
   const tokenValido = tokenConFormatoValido(token)
+  const tokenActualRef = useRef(token)
 
   useEffect(() => {
+    tokenActualRef.current = token
     // Enlace nuevo: el pedido anterior no se muestra mientras llega el del enlace actual.
     dispatch({ tipo: 'enlaceNuevo' })
   }, [token])
@@ -67,7 +69,8 @@ export default function SeguimientoPedidoPage() {
 
   const alConfirmar = useCallback((tokenConfirmado: string) => {
     dispatch({ tipo: 'confirmacionOk', token: tokenConfirmado })
-    setIntento((n) => n + 1)
+    // Si la URL ya es de otro enlace, su consulta en curso no se cancela ni se repite.
+    if (tokenConfirmado === tokenActualRef.current) setIntento((n) => n + 1)
   }, [])
 
   // Si la URL ya apunta a otro enlace, el pedido cargado no se muestra mientras llega el nuevo.
@@ -147,9 +150,10 @@ function Seguimiento({ pedido, idioma, token, actualizacion, onConfirmado, onRec
     setFalloConfirmar(false)
     seguimientoPedidoService.confirmarRecibido(tokenConfirmado)
       .then(() => onConfirmado(tokenConfirmado))
-      .catch(() => {
+      .catch(() => setFalloConfirmar(true))
+      // También al salir bien: si la reconsulta vuelve a ofrecer un paquete, el botón no queda bloqueado.
+      .finally(() => {
         confirmandoRef.current = false
-        setFalloConfirmar(true)
         setConfirmando(false)
       })
   }
