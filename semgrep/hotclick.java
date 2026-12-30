@@ -26,6 +26,41 @@ class CasosHotClick {
         return null;
     }
 
+    // ruleid: hotclick-lector-escribe
+    @PutMapping("/cosas")
+    @PermiteLector
+    Object escrituraReordenada() {
+        return null;
+    }
+
+    @PermiteLector
+    static class TodaDeLectura {
+        // ruleid: hotclick-lector-escribe
+        @DeleteMapping("/cosas")
+        Object borrar() {
+            return null;
+        }
+    }
+
+    Object conNombre(@PathVariable("id") Long id) {
+        // ruleid: hotclick-negocio-ajeno
+        return pedidoRepository.findById(id);
+    }
+
+    @GetMapping("/varios")
+    Object getQueBorraTodo() {
+        // ruleid: hotclick-get-que-escribe
+        avisoRepository.deleteAll();
+        return null;
+    }
+
+    // ruleid: hotclick-dinero-en-decimal
+    private Double montoPendiente;
+
+    // ruleid: hotclick-dinero-en-decimal
+    void cobrar(double precioFinal) {
+    }
+
     @GetMapping("/visto")
     Object getQueGuarda() {
         // ruleid: hotclick-get-que-escribe

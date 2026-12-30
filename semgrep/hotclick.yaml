@@ -10,10 +10,15 @@ rules:
     paths:
       include: ["*Controller.java", "*Handler.java", "hotclick.java"]
     patterns:
-      - pattern-inside: |
-          $RET $METODO(..., @PathVariable $TIPO $ID, ...) {
-            ...
-          }
+      - pattern-either:
+          - pattern-inside: |
+              $RET $METODO(..., @PathVariable $TIPO $ID, ...) {
+                ...
+              }
+          - pattern-inside: |
+              $RET $METODO(..., @PathVariable(...) $TIPO $ID, ...) {
+                ...
+              }
       - pattern: $REPO.findById($ID)
       - pattern-not-inside: |
           $RET $METODO(...) {
@@ -37,21 +42,25 @@ rules:
     patterns:
       - pattern-either:
           - pattern: |
-              @PermiteLector
               @PostMapping(...)
               $RET $METODO(...) { ... }
           - pattern: |
-              @PermiteLector
               @PutMapping(...)
               $RET $METODO(...) { ... }
           - pattern: |
-              @PermiteLector
               @PatchMapping(...)
               $RET $METODO(...) { ... }
           - pattern: |
-              @PermiteLector
               @DeleteMapping(...)
               $RET $METODO(...) { ... }
+      # @PermiteLector vale en el método o en la clase, en cualquier orden.
+      - pattern-either:
+          - pattern: |
+              @PermiteLector
+              $RET $METODO(...) { ... }
+          - pattern-inside: |
+              @PermiteLector
+              class $CLASE { ... }
 
   - id: hotclick-get-que-escribe
     languages: [java]
@@ -68,6 +77,9 @@ rules:
           - pattern: $REPO.save(...)
           - pattern: $REPO.delete(...)
           - pattern: $REPO.deleteById(...)
+          - pattern: $REPO.saveAll(...)
+          - pattern: $REPO.deleteAll(...)
+          - pattern: $REPO.deleteAllById(...)
       - metavariable-regex:
           metavariable: $REPO
           regex: (?i).*repo.*
@@ -83,6 +95,18 @@ rules:
           - pattern: Double $NOMBRE = $VALOR;
           - pattern: float $NOMBRE = $VALOR;
           - pattern: Float $NOMBRE = $VALOR;
+          - pattern: double $NOMBRE;
+          - pattern: |
+              $RET $METODO(..., double $NOMBRE, ...) { ... }
+          - pattern: Double $NOMBRE;
+          - pattern: |
+              $RET $METODO(..., Double $NOMBRE, ...) { ... }
+          - pattern: float $NOMBRE;
+          - pattern: |
+              $RET $METODO(..., float $NOMBRE, ...) { ... }
+          - pattern: Float $NOMBRE;
+          - pattern: |
+              $RET $METODO(..., Float $NOMBRE, ...) { ... }
       - metavariable-regex:
           metavariable: $NOMBRE
           regex: (?i)^(?!.*usd).*(monto|precio|total|costo|comision|saldo).*
