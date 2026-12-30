@@ -5976,14 +5976,6 @@
     "titulo": "Aparência da sua loja",
     "editarDatosTienda": "Editar dados da loja",
     "verTiendaPublica": "Ver minha loja pública",
-    "visibilidadPublica": {
-      "aviso": "Sua loja está oculta do catálogo público. Publique-a para que os compradores possam encontrá-la.",
-      "publicar": "Publicar loja no catálogo",
-      "pausar": "Pausar loja no catálogo",
-      "publicada": "Sua loja já aparece no catálogo",
-      "pausada": "Sua loja ficou pausada no catálogo",
-      "error": "Não foi possível alterar a visibilidade da sua loja"
-    },
     "subtitulo": "Personalize sua loja: logo, nome, cores, padrão e imagem de fundo. Nada muda até você salvar.",
     "cargando": "Carregando a aparência…",
     "errorCargar": "Não foi possível carregar a aparência da sua loja.",
