@@ -64,7 +64,7 @@ public class SolicitudServicioController {
                 .body(ResponseDTO.error(e.getMessage()));
         } catch (Exception e) {
             log.error("[servicios/fotos] Error al subir: {}", e.getMessage(), e);
-            return ResponseEntity.internalServerError().body(ResponseDTO.error("Error al subir foto: " + e.getMessage()));
+            return ResponseEntity.internalServerError().body(ResponseDTO.error("No se pudo subir la foto. Intentá de nuevo."));
         }
     }
 
@@ -118,7 +118,8 @@ public class SolicitudServicioController {
             List<SolicitudServicio> lista = solicitudRepo.findByUsuarioIdOrderByFechaCreacionDesc(usuario.getId());
             return ResponseEntity.ok(ResponseDTO.success("Solicitudes obtenidas", conFotosFirmadas(lista, false)));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error("Error: " + e.getMessage()));
+            log.error("[servicios/mis-solicitudes] Error: {}", e.getClass().getSimpleName(), e);
+            return ResponseEntity.badRequest().body(ResponseDTO.error("No se pudieron obtener las solicitudes"));
         }
     }
 
@@ -143,6 +144,7 @@ public class SolicitudServicioController {
                 .cacheControl(org.springframework.http.CacheControl.maxAge(java.time.Duration.ofMinutes(5)).cachePrivate())
                 .header("X-Content-Type-Options", "nosniff")
                 .header("Content-Security-Policy", "default-src 'none'")
+                .header("Cross-Origin-Resource-Policy", "same-origin")
                 .contentType(org.springframework.http.MediaType.parseMediaType(
                     com.hotclick.service.storage.StorageUrlHelper.contentTypeImagen(nombre)))
                 .body(bytes);
@@ -181,7 +183,8 @@ public class SolicitudServicioController {
         try {
             return ResponseEntity.ok(ResponseDTO.success("Estado actualizado", solicitudAdmin.cambiarEstado(id, body)));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error("Error: " + e.getMessage()));
+            log.error("[servicios/estado] Error: {}", e.getClass().getSimpleName(), e);
+            return ResponseEntity.badRequest().body(ResponseDTO.error("No se pudo actualizar el estado"));
         }
     }
 
@@ -196,7 +199,8 @@ public class SolicitudServicioController {
             }
             return ResponseEntity.ok(ResponseDTO.success("Solicitud eliminada", null));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error("Error: " + e.getMessage()));
+            log.error("[servicios/eliminar] Error: {}", e.getClass().getSimpleName(), e);
+            return ResponseEntity.badRequest().body(ResponseDTO.error("No se pudo eliminar la solicitud"));
         }
     }
 }

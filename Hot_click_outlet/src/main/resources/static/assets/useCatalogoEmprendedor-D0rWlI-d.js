@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-DUpM64Zx.js";function t(){return e()}export{t};

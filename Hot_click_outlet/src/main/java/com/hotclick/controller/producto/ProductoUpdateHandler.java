@@ -3,6 +3,7 @@ package com.hotclick.controller.producto;
 import com.hotclick.dto.ProductoRequestDTO;
 import com.hotclick.dto.ResponseDTO;
 import com.hotclick.model.Producto;
+import com.hotclick.security.VisibilidadEmpleado.Dato;
 import com.hotclick.service.AuditoriaAdminRegistroService;
 import com.hotclick.service.ProductoService;
 import com.hotclick.service.producto.ProductoAccessGuard;
@@ -27,9 +28,24 @@ public class ProductoUpdateHandler {
     @Autowired private ProductoRequestSanitizer productoRequestSanitizer;
     @Autowired private AuditoriaAdminRegistroService auditoriaAdminRegistroService;
 
+    @Autowired private com.hotclick.security.VisibilidadEmpleado visibilidadEmpleado;
+
+    /** Lo que el empleado no ve no lo puede pisar: el formulario llega sin ese dato o con un cero. */
+    private void conservarOcultos(Producto existente, ProductoRequestDTO dto) {
+        var ocultos = visibilidadEmpleado.ocultos(existente.getEmpresaId());
+        if (ocultos.contains(Dato.COSTOS)) dto.setPrecioCompra(existente.getPrecioCompra());
+        if (ocultos.contains(Dato.EXISTENCIAS)) {
+            dto.setStockActual(null);
+            dto.setStockBase(null);
+            dto.setStockMinimo(null);
+        }
+        if (ocultos.contains(Dato.BODEGA)) dto.setBodegaId(null);
+    }
+
     public ResponseEntity<ResponseDTO> actualizarProducto(Long id, ProductoRequestDTO dto) {
         try {
             Producto existente = productoAccessGuard.getAccessibleProducto(id);
+            conservarOcultos(existente, dto);
             productoRequestSanitizer.restringirCamposSoloAdmin(dto, productoAccessGuard.hasRole("ADMIN"));
             if (!productoModerationFacade.isTextoPermitido(dto))
                 return ResponseEntity.badRequest().body(ResponseDTO.error("El contenido del producto no está permitido en la plataforma"));
