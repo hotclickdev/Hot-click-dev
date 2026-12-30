@@ -96,11 +96,12 @@
   transform: translateX(-50%) scaleX(1);
 }
 
-.hc-wizard-campo--ok input {
+/* El borde visible es el de la caja (label); el input y el select no tienen borde. */
+.hc-wizard-campo.hc-wizard-campo--ok {
   border-color: var(--hc-success);
 }
 
-.hc-wizard-campo--error input {
+.hc-wizard-campo.hc-wizard-campo--error {
   border-color: var(--hc-danger);
 }
 
