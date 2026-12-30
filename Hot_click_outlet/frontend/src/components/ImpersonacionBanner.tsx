@@ -80,13 +80,13 @@ export default function ImpersonacionBanner() {
     <>
       <div
         className={escritura
-          ? 'flex items-center justify-between gap-3 border-b border-hc-warning bg-hc-warning-bg px-4 py-2.5 text-sm text-hc-warning'
-          : 'flex items-center justify-between gap-3 border-b border-hc-primary-boton bg-hc-primary-boton px-4 py-2.5 text-sm text-white'}
+          ? 'flex flex-col gap-2 border-b border-hc-warning bg-hc-warning-bg px-4 py-2.5 text-sm text-hc-warning sm:flex-row sm:items-center sm:justify-between sm:gap-3'
+          : 'flex flex-col gap-2 border-b border-hc-primary-boton bg-hc-primary-boton px-4 py-2.5 text-sm text-white sm:flex-row sm:items-center sm:justify-between sm:gap-3'}
         data-mm="impersonacion-banner"
         data-modo={escritura ? 'escritura' : 'lectura'}
         role="status"
       >
-        <p className="min-w-0 truncate">
+        <p className="min-w-0 leading-snug">
           {escritura ? (
             <>
               <strong>{t('impersonacion.modoEscritura')}</strong>{' '}
@@ -95,12 +95,12 @@ export default function ImpersonacionBanner() {
             </>
           ) : (
             <>
-              Vos sos el administrador, no el usuario. Estás en <strong>{empresaNombre || 'esta tienda'}</strong>.{' '}
+              {t('impersonacion.eresAdmin')} <strong>{empresaNombre || t('impersonacion.estaTienda')}</strong>.{' '}
               {t('impersonacion.soloLectura')}
             </>
           )}
         </p>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
           {!escritura && (
             <button type="button"
               onClick={() => { setPidiendo(true); setError('') }}
@@ -116,7 +116,7 @@ export default function ImpersonacionBanner() {
               ? 'rounded-lg border border-hc-warning px-3 py-1 text-xs font-semibold text-hc-warning disabled:opacity-60'
               : 'rounded-lg bg-white px-3 py-1 text-xs font-semibold text-hc-primary disabled:opacity-60'}
           >
-            {saliendo ? 'Volviendo…' : 'Salir a la consola'}
+            {saliendo ? t('impersonacion.volviendo') : t('impersonacion.salirConsola')}
           </button>
         </div>
       </div>

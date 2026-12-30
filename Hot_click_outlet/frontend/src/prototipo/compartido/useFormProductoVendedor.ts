@@ -18,6 +18,7 @@ export type ValoresInicialesProducto = Readonly<{
   precioMin?: string
   precioMax?: string
   imagenUrl?: string
+  bodegaId?: string
 }>
 
 /**
@@ -75,6 +76,7 @@ export default function useFormProductoVendedor(personalizado: boolean) {
     setPrecioMin(valores.precioMin ?? '')
     setPrecioMax(valores.precioMax ?? '')
     setImagenUrl(valores.imagenUrl ?? '')
+    setBodegaId(valores.bodegaId ?? '')
   }, [])
 
   function payloadPublicacion(): DatosProductoVendedor {

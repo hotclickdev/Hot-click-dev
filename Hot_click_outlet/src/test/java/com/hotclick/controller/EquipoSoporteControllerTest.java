@@ -304,7 +304,7 @@ class EquipoSoporteControllerTest {
         ReflectionTestUtils.setField(viejo, "propietarioGuard", guard);
         when(scope.isEmprendedor()).thenReturn(true);
         when(scope.getCurrentEmpresaIdOrOwn()).thenReturn(EMPRESA);
-        when(guard.puedeGestionarEmpresa(EMPRESA)).thenReturn(true);
+        when(guard.puedeEditarNegocio(EMPRESA)).thenReturn(true); // soporte con escritura: edita, pero no invita por aquí
 
         Map<String, String> b = cuerpo();
         b.put("rolEnEmpresa", "LECTOR");

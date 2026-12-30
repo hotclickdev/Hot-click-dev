@@ -27,13 +27,32 @@ public class AsyncConfig {
 
     @Bean(name = "taskExecutor")
     public Executor taskExecutor() {
+        return nuevoThreadPoolTaskExecutor(2, 5, 100, "hotclick-async-",
+                new java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy());
+    }
+
+    /**
+     * Executor dedicado al envío de correos (NotificacionEmailService y afines).
+     * Un proveedor lento (SendGrid, SMTP) no debe frenar el resto de tareas @Async
+     * que comparten taskExecutor. CallerRunsPolicy: si la cola (200) se llena, el
+     * hilo llamador ejecuta el envío — los correos no se pierden.
+     */
+    @Bean(name = "correoExecutor")
+    public Executor correoExecutor() {
+        return nuevoThreadPoolTaskExecutor(4, 4, 200, "correo-",
+                new java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy());
+    }
+
+    private static Executor nuevoThreadPoolTaskExecutor(
+            int core, int max, int cola, String prefijo,
+            java.util.concurrent.RejectedExecutionHandler rechazo) {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
-        executor.setCorePoolSize(2);
-        executor.setMaxPoolSize(5);
-        executor.setQueueCapacity(100);
-        executor.setThreadNamePrefix("hotclick-async-");
+        executor.setCorePoolSize(core);
+        executor.setMaxPoolSize(max);
+        executor.setQueueCapacity(cola);
+        executor.setThreadNamePrefix(prefijo);
         executor.setTaskDecorator(new TenantAwareTaskDecorator());
-        executor.setRejectedExecutionHandler(new java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy());
+        executor.setRejectedExecutionHandler(rechazo);
         executor.initialize();
         return executor;
     }
@@ -50,28 +69,14 @@ public class AsyncConfig {
     @Bean(name = "avisoReembolsoExecutor")
     public Executor avisoReembolsoExecutor(
             @org.springframework.beans.factory.annotation.Value("${hotclick.aviso-reembolso.cola:50}") int cola) {
-        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
-        executor.setCorePoolSize(1);
-        executor.setMaxPoolSize(2);
-        executor.setQueueCapacity(cola);
-        executor.setThreadNamePrefix("aviso-reembolso-");
-        executor.setTaskDecorator(new TenantAwareTaskDecorator());
-        executor.setRejectedExecutionHandler(new java.util.concurrent.ThreadPoolExecutor.AbortPolicy());
-        executor.initialize();
-        return executor;
+        return nuevoThreadPoolTaskExecutor(1, 2, cola, "aviso-reembolso-",
+                new java.util.concurrent.ThreadPoolExecutor.AbortPolicy());
     }
 
     @Bean(name = "sseExecutor")
     public Executor sseExecutor() {
-        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
-        executor.setCorePoolSize(5);
-        executor.setMaxPoolSize(20);
-        executor.setQueueCapacity(50);
-        executor.setThreadNamePrefix("hotclick-sse-");
-        executor.setTaskDecorator(new TenantAwareTaskDecorator());
-        executor.setRejectedExecutionHandler(new java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy());
-        executor.initialize();
-        return executor;
+        return nuevoThreadPoolTaskExecutor(5, 20, 50, "hotclick-sse-",
+                new java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy());
     }
 
     /**

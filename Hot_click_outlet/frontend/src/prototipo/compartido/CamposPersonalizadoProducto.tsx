@@ -19,6 +19,7 @@ type Props = Readonly<{
   onCompraChange?: (v: string) => void
   venta?: string
   onVentaChange?: (v: string) => void
+  ocultaCostos?: boolean
 }>
 
 /**
@@ -38,6 +39,7 @@ export default function CamposPersonalizadoProducto({
   onCompraChange,
   venta = '',
   onVentaChange,
+  ocultaCostos = false,
 }: Props) {
   const { t } = useTranslation()
   const instruccionesId = `${idPrefijo}-instrucciones`
@@ -60,9 +62,11 @@ export default function CamposPersonalizadoProducto({
       </div>
       {modoPrecio === 'FIJO' && onCompraChange && onVentaChange ? (
         <div className="grid grid-cols-2 gap-2">
-          <StepperNumero etiqueta="Precio compra" value={compra} onChange={onCompraChange} maximo={PRECIO_MAX} placeholder="₡ 0" />
+          {ocultaCostos ? null : (
+            <StepperNumero etiqueta="Precio compra" value={compra} onChange={onCompraChange} maximo={PRECIO_MAX} placeholder="₡ 0" />
+          )}
           <StepperNumero etiqueta="Precio venta" value={venta} onChange={onVentaChange} maximo={PRECIO_MAX} placeholder="₡ 0" />
-          <AvisoVentaBajoCosto compra={compra} venta={venta} className="col-span-2" />
+          {ocultaCostos ? null : <AvisoVentaBajoCosto compra={compra} venta={venta} className="col-span-2" />}
         </div>
       ) : null}
       {modoPrecio === 'RANGO' && onPrecioMinChange && onPrecioMaxChange ? (
