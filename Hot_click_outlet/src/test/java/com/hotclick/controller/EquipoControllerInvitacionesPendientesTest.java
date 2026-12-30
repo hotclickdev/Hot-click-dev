@@ -41,7 +41,7 @@ class EquipoControllerInvitacionesPendientesTest {
     @DisplayName("el propietario recibe la lista de su empresa")
     void propietarioLista() {
         when(scope.isEmprendedor()).thenReturn(true);
-        when(guard.puedeGestionarEmpresa(EMPRESA)).thenReturn(true);
+        when(guard.puedeEditarNegocio(EMPRESA)).thenReturn(true);
         List<Map<String, Object>> filas = List.of(Map.of("correo", "ana@ejemplo.cr"));
         when(servicio.listarInvitacionesPendientes(EMPRESA)).thenReturn(filas);
 
@@ -55,7 +55,7 @@ class EquipoControllerInvitacionesPendientesTest {
     @DisplayName("un miembro del equipo (no propietario) recibe 403 y no se consulta nada")
     void miembroDenegado() {
         when(scope.isEmprendedor()).thenReturn(true);
-        when(guard.puedeGestionarEmpresa(EMPRESA)).thenReturn(false);
+        when(guard.puedeEditarNegocio(EMPRESA)).thenReturn(false);
 
         ResponseEntity<?> r = controller.invitacionesPendientes();
 
@@ -64,13 +64,19 @@ class EquipoControllerInvitacionesPendientesTest {
     }
 
     @Test
-    @DisplayName("una sesión de soporte (impersonación) recibe 403")
-    void soporteDenegado() {
+    @DisplayName("una sesión de soporte en solo lectura recibe 403; con escritura en ese negocio, la lista")
+    void soporteSoloConEscritura() {
+        ReflectionTestUtils.setField(controller, "propietarioGuard", new PropietarioGuard(scope, null));
         when(scope.isEmprendedor()).thenReturn(true);
         when(scope.isImpersonating()).thenReturn(true);
-        when(guard.puedeGestionarEmpresa(EMPRESA)).thenReturn(true);
+        when(scope.getCurrentEmpresaId()).thenReturn(EMPRESA);
 
         assertThat(controller.invitacionesPendientes().getStatusCode().value()).isEqualTo(403);
         verify(servicio, never()).listarInvitacionesPendientes(EMPRESA);
+
+        when(scope.isImpersonationWriteMode()).thenReturn(true);
+        assertThat(controller.invitacionesPendientes().getStatusCode().value()).isEqualTo(200);
+        when(scope.getCurrentEmpresaId()).thenReturn(EMPRESA + 1);
+        assertThat(controller.invitacionesPendientes().getStatusCode().value()).as("otro negocio").isEqualTo(403);
     }
 }

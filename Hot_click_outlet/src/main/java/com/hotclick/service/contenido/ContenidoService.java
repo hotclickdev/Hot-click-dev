@@ -150,6 +150,8 @@ public class ContenidoService {
     /**
      * Pide publicar. Si todas las fotos y el video pasaron el filtro → PUBLICADO. Si alguna foto o el video están en
      * duda → EN_REVISION ("En revisión, te avisamos") hasta que un admin los apruebe.
+     * Volver a llamarla no guarda nada: si ya está PUBLICADO conserva su fecha (repetir «Publicar» no vuelve a
+     * subirlo al primer lugar) y si sigue EN_REVISION no se toca actualizadoEn (el admin vería «el contenido cambió»).
      */
     @Transactional
     public ContenidoVista publicar(Long empresaId, Long id) {
@@ -158,7 +160,10 @@ public class ContenidoService {
             throw new IllegalArgumentException("Agregá al menos una foto o un video para publicar");
         }
         boolean fotoEnRevision = c.getImagenes().stream().anyMatch(ImageModerationService::esUrlEnRevision);
-        if (fotoEnRevision || c.isVideoEnRevision()) {
+        boolean algoEnRevision = fotoEnRevision || c.isVideoEnRevision();
+        if (Contenido.PUBLICADO.equals(c.getEstado()) && c.getPublicadoEn() != null && !algoEnRevision) return vista(c);
+        if (Contenido.EN_REVISION.equals(c.getEstado()) && algoEnRevision) return vista(c);
+        if (algoEnRevision) {
             c.setEstado(Contenido.EN_REVISION);
             c.setPublicadoEn(null);
         } else {
@@ -418,6 +423,7 @@ public class ContenidoService {
         Map<Long, Empresa> empresas = empresaRepository
             .findAllById(contenidos.stream().map(Contenido::getEmpresaId).distinct().toList())
             .stream().collect(Collectors.toMap(Empresa::getId, e -> e));
+        Map<Long, Producto> productos = productosDe(contenidos);
         List<ContenidoPublicoVista> salida = new ArrayList<>();
         for (Contenido c : contenidos) {
             Empresa e = empresas.get(c.getEmpresaId());
@@ -431,7 +437,7 @@ public class ContenidoService {
                 new ContenidoPublicoVista.Tienda(e.getSlug(),
                     e.getNombreComercial() != null && !e.getNombreComercial().isBlank() ? e.getNombreComercial() : e.getNombreEmpresa(),
                     e.getLogoUrl(), e.getCategoriaNegocio(), e.getEstiloTienda()),
-                productosPublicos(c, e.getId())));
+                productosPublicos(c, e.getId(), productos)));
         }
         return salida;
     }
@@ -441,13 +447,27 @@ public class ContenidoService {
         return contactoPermitido ? t : ContactoTextoFiltro.ocultar(t);
     }
 
-    private List<ContenidoPublicoVista.Producto> productosPublicos(Contenido c, Long empresaId) {
+    /** Productos relacionados por toda la página, en una sola llamada. Sin ids, sin consulta. */
+    private Map<Long, Producto> productosDe(List<Contenido> contenidos) {
+        List<Long> ids = contenidos.stream().flatMap(c -> c.getProductoIds().stream()).distinct().toList();
+        if (ids.isEmpty()) return Map.of();
+        return productoRepository.findAllById(ids).stream().collect(Collectors.toMap(Producto::getId, p -> p));
+    }
+
+    /** Sigue a la venta: activo, visible en catálogo y sin vender (igual que el catálogo público). Agotado sí se muestra. */
+    private static boolean aLaVenta(Producto p) {
+        return Integer.valueOf(1).equals(p.getEstado()) && Boolean.TRUE.equals(p.getVisibleCatalogo())
+            && !Boolean.TRUE.equals(p.getVendido());
+    }
+
+    /** Orden elegido por el vendedor; solo productos de este negocio que siguen a la venta. */
+    private List<ContenidoPublicoVista.Producto> productosPublicos(Contenido c, Long empresaId,
+                                                                   Map<Long, Producto> productos) {
         if (c.getProductoIds().isEmpty()) return List.of();
         List<ContenidoPublicoVista.Producto> lista = new ArrayList<>();
         for (Long pid : c.getProductoIds()) {
-            productoRepository.findByIdAndEmpresaId(pid, empresaId)
-                .filter(p -> Boolean.TRUE.equals(p.getVisibleCatalogo()))
-                .ifPresent(p -> lista.add(resumen(p)));
+            Producto p = productos.get(pid);
+            if (p != null && aLaVenta(p) && empresaId.equals(p.getEmpresaId())) lista.add(resumen(p));
         }
         return lista;
     }

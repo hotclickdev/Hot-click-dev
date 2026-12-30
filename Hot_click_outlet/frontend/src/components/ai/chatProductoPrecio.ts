@@ -16,6 +16,15 @@ export type ProductoPrecioChat = {
 
 const fmt = (n: number) => formatMiles(n)
 
+/** Oferta usable: mayor que 0 y, con precio de venta válido, menor que él; si no hay precio válido, cualquier oferta > 0. */
+export function ofertaUsable(p: ProductoPrecioChat): number | null {
+  const oferta = p.precioOferta
+  if (oferta == null || oferta <= 0) return null
+  const venta = p.precio
+  if (venta != null && venta > 0 && oferta >= venta) return null
+  return oferta
+}
+
 /** Cotización/rango: ir a ficha, no al carrito. */
 export function requiereFichaEncargo(p: ProductoPrecioChat): boolean {
   return p.esPersonalizado === true && p.modoPrecioPersonalizado !== 'FIJO'
@@ -33,9 +42,9 @@ export function etiquetaPrecioChat(p: ProductoPrecioChat): string {
     if (min != null && min > 0) return `Desde ₡${fmt(min)}`
     return i18n.t('comprador.tarjeta.aCotizar')
   }
-  const oferta = p.precioOferta
+  const oferta = ofertaUsable(p)
+  if (oferta != null) return `₡${fmt(oferta)}`
   const venta = p.precio
-  if (oferta != null && oferta > 0) return `₡${fmt(oferta)}`
   if (venta != null && venta > 0) return `₡${fmt(venta)}`
   return i18n.t('comprador.tarjeta.aCotizar')
 }

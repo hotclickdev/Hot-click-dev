@@ -79,7 +79,7 @@ class PedidoAdminEmailBuilder {
 
             + notasStr
             + entregaPropiaBloque(pedido)
-            + layout.cta("https://hotclick.lat/admin/pedidos",
+            + layout.cta(layout.urlSitio("/admin/pedidos"),
                 com.hotclick.service.envio.EnvioPropio.esEntregaPropia(pedido) ? "Gestionar la entrega" : "Ver pedido en el panel")
             + layout.footer("¿Tenés alguna pregunta sobre este pedido?");
     }
@@ -141,7 +141,7 @@ class PedidoAdminEmailBuilder {
             + (pedido.getNotas() != null && !pedido.getNotas().isBlank()
                 ? "<p style='font-size:12px;color:#4D5560;margin:0 0 20px'><strong>Notas:</strong> " + layout.esc(pedido.getNotas()) + "</p>"
                 : "")
-            + layout.cta("https://hotclick.lat/admin/pedidos", "Gestionar pedido")
+            + layout.cta(layout.urlSitio("/plataforma/pedidos"), "Gestionar pedido")
             + layout.footer("Notificación automática del sistema HotClick.");
     }
 

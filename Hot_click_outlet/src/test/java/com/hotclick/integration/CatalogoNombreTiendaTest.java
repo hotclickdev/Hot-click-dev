@@ -51,6 +51,9 @@ class CatalogoNombreTiendaTest extends BaseIntegrationTest {
     @Test
     @DisplayName("destacados, carrusel y en-oferta traen empresaNombre y empresaSlug")
     void listasPublicas_traenNombreDeLaTienda() throws Exception {
+        // El id 1 es el de la tienda principal (sin nombre de tienda). Si este fuera el primer negocio de la JVM,
+        // lo recibiría la cafetería y la prueba dependería del orden de las clases: el relleno ocupa ese id antes.
+        crearEmpresa("Relleno id principal", "relleno-id-principal", "relleno-id-principal@test.cr");
         Empresa cafe = crearEmpresa("Cafe Altura Prueba", "cafe-altura-prueba", "cafe-altura@test.cr");
         Producto p = crearProducto("Cafe en grano QA", "SKU-NT-1", cafe);
         p.setDestacado(true);
