@@ -13,6 +13,30 @@ export type ProductoListaItem = {
   modoPrecioPersonalizado?: string
   precioPersonalizadoMin?: number
   precioPersonalizadoMax?: number
+  bodegaId?: string
+  bodegaNombre?: string
+  /** Sin dato cuando es personalizado o el dueño no muestra existencias al equipo. */
+  unidades?: number
+}
+
+/** Bodegas que aparecen en la lista, en orden de aparición. */
+export function bodegasDeProductos(productos: ProductoListaItem[]): { id: string; nombre: string }[] {
+  const porId = new Map<string, string>()
+  for (const p of productos) {
+    if (p.bodegaId && p.bodegaNombre) porId.set(p.bodegaId, p.bodegaNombre)
+  }
+  return [...porId].map(([id, nombre]) => ({ id, nombre }))
+}
+
+/** '' = todas. */
+export function filtrarPorBodega(productos: ProductoListaItem[], bodegaId: string): ProductoListaItem[] {
+  return bodegaId ? productos.filter((p) => p.bodegaId === bodegaId) : productos
+}
+
+/** «Central · 7 u.»; vacío si no hay bodega ni unidades que mostrar. */
+export function etiquetaBodega(p: Pick<ProductoListaItem, 'bodegaNombre' | 'unidades'>): string {
+  const unidades = p.unidades == null ? '' : `${p.unidades} u.`
+  return [p.bodegaNombre, unidades].filter(Boolean).join(' · ')
 }
 
 export type FiltroProductos = 'Todos' | 'Recién agregados' | CategoriaProducto
@@ -80,8 +104,15 @@ export function aProductoListaItem(p: {
   modoPrecioPersonalizado?: string
   precioPersonalizadoMin?: number
   precioPersonalizadoMax?: number
+  bodegaId?: string
+  bodegaNombre?: string
+  stock?: number
+  ocultaExistencias?: boolean
 }): ProductoListaItem {
   return {
+    bodegaId: p.bodegaId,
+    bodegaNombre: p.bodegaNombre,
+    unidades: p.esPersonalizado || p.ocultaExistencias ? undefined : p.stock,
     id: p.id,
     nombre: p.nombre,
     categoria: p.categoria,

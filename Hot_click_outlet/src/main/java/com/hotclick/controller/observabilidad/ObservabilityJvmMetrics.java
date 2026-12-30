@@ -49,7 +49,7 @@ class ObservabilityJvmMetrics {
         if (cacheManager instanceof CaffeineCacheManager) {
             Map<String, Object> caches = new LinkedHashMap<>();
             for (String name : List.of("tenantInfo", "empresaFlags", "dashboard-metricas",
-                                       "categorias-publicas", "marcas-publicas")) {
+                                       "categorias-publicas", "marcas-publicas", "productos-publicos")) {
                 var springCache = cacheManager.getCache(name);
                 if (springCache instanceof CaffeineCache cc) {
                     var stats = cc.getNativeCache().stats();

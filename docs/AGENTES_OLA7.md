@@ -22,7 +22,7 @@ Scripts: `scripts/eng-gates/` (`ola7-lib`, `real-health`, `a11y-pos-keyboard`, `
 | Ya en master | Ola 7 |
 | --- | --- |
 | **E9** pager status-only (`curl -o /dev/null`) | **D12** mismo endpoint, pero cuerpo + HTML 200 = fallo. Marker propio `hotclick-d12-real-health` |
-| `keep-alive.yml` ping cosmético anti-sleep | D12 **no** lo reemplaza; no hace `git push` |
+| ~~`keep-alive.yml`~~ **flujo eliminado — sigue solo como script local/selftest**: `scripts/eng-gates/real-health.mjs` / `scripts/eng-gates/health-pager.mjs` | D12 **no** hace `git push` |
 | **S3** mapa E2E de rutas | **S14** a11y/teclado POS + focus trap (Issue, no suite nueva) |
 | **E5** Playwright area en el PR | S14 es semanal; smoke opt-in reusa specs de `test:e2e:ci` |
 | **D4/E8** digest Sentry general | **E16** recorte Payment/Webhook/Factura + stub JSON si no hay token |
