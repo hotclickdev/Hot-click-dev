@@ -33,12 +33,16 @@ public class ProductoCatalogHandler {
     private static final int MAX_PAGE_SIZE_PUBLIC =  50;
     private static final int MAX_PAGE_PUBLIC = 10_000;
 
+    /** Mensaje 404 uniforme: «no existe» y «de otra empresa» responden igual (QA g0418362). */
+    private static final String MSG_PRODUCTO_NO_ENCONTRADO = "Producto no encontrado";
+
     @Autowired private ProductoService     productoService;
     @Autowired private ProductoRepository  productoRepository;
     @Autowired private CategoriaRepository categoriaRepository;
     @Autowired private CompanyScope        companyScope;
     @Autowired private StockService        stockService;
     @Autowired private ProductoAccessGuard productoAccessGuard;
+    @Autowired private com.hotclick.security.VisibilidadEmpleado visibilidadEmpleado;
     @Autowired private ContactoTextoPublico contactoTexto;
     @Autowired private com.hotclick.service.producto.CategoriaPublicaService categoriaPublica;
     @Autowired(required = false) private com.hotclick.service.producto.ProductoCatalogQueries catalogQueries;
@@ -141,10 +145,19 @@ public class ProductoCatalogHandler {
     public ResponseEntity<ResponseDTO> kardex(Long id, int page, int size) {
         try {
             productoAccessGuard.assertCanAccessProducto(id);
+            if (visibilidadEmpleado.oculta(productoRepository.findEmpresaIdById(id).orElse(null),
+                    com.hotclick.security.VisibilidadEmpleado.Dato.EXISTENCIAS)) {
+                return ResponseEntity.status(403).body(ResponseDTO.error("No tenés acceso a este recurso."));
+            }
             var movimientos = stockService.historialPorProducto(id, page, size).getContent();
             return ResponseEntity.ok(ResponseDTO.success("OK", movimientos));
+        } catch (com.hotclick.exception.RecursoNoEncontradoException e) {
+            // QA g0418362: «no existe» y «de otra empresa» dan el mismo 404 (no revela si el id existe).
+            return ResponseEntity.status(404).body(ResponseDTO.error(MSG_PRODUCTO_NO_ENCONTRADO));
+        } catch (com.hotclick.exception.TenantAccessDeniedException e) {
+            return ResponseEntity.status(404).body(ResponseDTO.error(MSG_PRODUCTO_NO_ENCONTRADO));
         } catch (Exception e) {
-            return ResponseEntity.status(403).body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
+            return ResponseEntity.status(500).body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.GENERICO));
         }
     }
 
@@ -204,7 +217,7 @@ public class ProductoCatalogHandler {
             return ResponseEntity.status(403).body(ResponseDTO.error("Acceso denegado"));
         } catch (com.hotclick.exception.RecursoNoEncontradoException e) {
             // Solo «no encontrado» (buscarPorId o el guard) es 404; otro error sigue al handler global.
-            return ResponseEntity.status(404).body(ResponseDTO.error("Producto no encontrado"));
+            return ResponseEntity.status(404).body(ResponseDTO.error(MSG_PRODUCTO_NO_ENCONTRADO));
         }
         if (base.getGrupoVarianteId() == null) {
             return ResponseEntity.ok(ResponseDTO.success("Sin variantes", java.util.List.of()));
@@ -216,16 +229,20 @@ public class ProductoCatalogHandler {
             : productoRepository.findVariantesPublicasDelGrupo(base.getGrupoVarianteId(), base.getEmpresaId());
         var hermanos = variantes
             .stream()
-            .map(p -> java.util.Map.of(
-                "id", p.getId(),
-                // Plan sin contacto directo: sin teléfonos, correos ni enlaces externos (ContactoTextoPublico).
-                "nombreProducto", contactoTexto.texto(p.getEmpresaId(), p.getNombreProducto()),
-                "colorVariante", p.getColorVariante() != null ? contactoTexto.texto(p.getEmpresaId(), p.getColorVariante()) : "",
-                "talla", p.getTalla() != null ? contactoTexto.texto(p.getEmpresaId(), p.getTalla()) : "",
-                "imagenPrincipalUrl", p.getImagenPrincipalUrl() != null ? p.getImagenPrincipalUrl() : "",
-                "precioVenta", p.getPrecioVenta(),
-                "stock", p.getStock()
-            ))
+            .map(p -> {
+                java.util.Map<String, Object> fila = new java.util.HashMap<>(java.util.Map.of(
+                    "id", p.getId(),
+                    // Plan sin contacto directo: sin teléfonos, correos ni enlaces externos (ContactoTextoPublico).
+                    "nombreProducto", contactoTexto.texto(p.getEmpresaId(), p.getNombreProducto()),
+                    "colorVariante", p.getColorVariante() != null ? contactoTexto.texto(p.getEmpresaId(), p.getColorVariante()) : "",
+                    "talla", p.getTalla() != null ? contactoTexto.texto(p.getEmpresaId(), p.getTalla()) : "",
+                    "imagenPrincipalUrl", p.getImagenPrincipalUrl() != null ? p.getImagenPrincipalUrl() : "",
+                    "precioVenta", p.getPrecioVenta()));
+                if (!visibilidadEmpleado.oculta(p, com.hotclick.security.VisibilidadEmpleado.Dato.EXISTENCIAS)) {
+                    fila.put("stock", p.getStock());
+                }
+                return fila;
+            })
             .toList();
         return ResponseEntity.ok(ResponseDTO.success("Variantes", hermanos));
     }

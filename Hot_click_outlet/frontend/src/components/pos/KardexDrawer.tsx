@@ -1,9 +1,9 @@
 import { useId, useRef, useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { productService } from '@/services/productService'
+import { KARDEX_POR_PAGINA, productService } from '@/services/productService'
 import { useFocusTrap } from '@/hooks/useFocusTrap'
 import CloseIcon from '@/components/ui/CloseIcon'
-import { diferenciaUnidades, nombreTipo } from './kardexMovimientos'
+import { diferenciaUnidades, nombreTipo, sumarMovimientos } from './kardexMovimientos'
 import type { Id } from '@/types/api'
 import type { Producto } from '@/types/producto'
 
@@ -50,6 +50,12 @@ export default function KardexDrawer({ producto, onClose }: {
   const [loading, setLoading]         = useState(true)
   const [error, setError]             = useState(false)
   const [intento, setIntento]         = useState(0)
+  const [hayMas, setHayMas]           = useState(false)
+  const [cargandoMas, setCargandoMas] = useState(false)
+  const [errorMas, setErrorMas]       = useState(false)
+  const paginaRef = useRef(0)
+  // Cambia con cada carga inicial: descarta respuestas de «Ver más» de otro producto.
+  const cargaRef  = useRef(0)
   const { t } = useTranslation()
   const tituloId = useId()
   const panelRef = useRef<HTMLDialogElement>(null)
@@ -60,12 +66,38 @@ export default function KardexDrawer({ producto, onClose }: {
     setLoading(true)
     setError(false)
     setMovimientos([])
+    setHayMas(false)
+    setCargandoMas(false)
+    setErrorMas(false)
+    paginaRef.current = 0
+    cargaRef.current += 1
     productService.kardex(producto.id)
-      .then((lista) => { if (activo) setMovimientos(lista as MovimientoKardex[]) })
+      .then((lista) => {
+        if (!activo) return
+        setMovimientos(lista as MovimientoKardex[])
+        setHayMas(lista.length >= KARDEX_POR_PAGINA)
+      })
       .catch(() => { if (activo) setError(true) })
       .finally(() => { if (activo) setLoading(false) })
     return () => { activo = false }
   }, [producto?.id, intento])
+
+  const verMas = () => {
+    if (!producto?.id || cargandoMas) return
+    const carga = cargaRef.current
+    const pagina = paginaRef.current + 1
+    setCargandoMas(true)
+    setErrorMas(false)
+    productService.kardex(producto.id, pagina)
+      .then((lista) => {
+        if (carga !== cargaRef.current) return
+        paginaRef.current = pagina
+        setMovimientos((actuales) => sumarMovimientos(actuales, lista as MovimientoKardex[]))
+        setHayMas(lista.length >= KARDEX_POR_PAGINA)
+      })
+      .catch(() => { if (carga === cargaRef.current) setErrorMas(true) })
+      .finally(() => { if (carga === cargaRef.current) setCargandoMas(false) })
+  }
 
   useFocusTrap(panelRef, !!producto)
 
@@ -202,6 +234,18 @@ export default function KardexDrawer({ producto, onClose }: {
                 </div>
                 )
               })}
+              {hayMas && (
+                <div className="text-center pt-2">
+                  {errorMas && (
+                    <p className="text-sm mb-2" role="alert" style={{ color: 'var(--hc-text)' }}>{t('pos.kardex.errorCargar')}</p>
+                  )}
+                  <button type="button" onClick={verMas} disabled={cargandoMas}
+                    className="min-h-[44px] px-5 rounded-lg text-sm font-semibold hover:opacity-80 disabled:opacity-50"
+                    style={{ backgroundColor: 'var(--hc-surface-2)', color: 'var(--hc-text)', border: '1px solid var(--hc-border)' }}>
+                    {t(cargandoMas ? 'pos.kardex.cargando' : 'pos.kardex.verMas')}
+                  </button>
+                </div>
+              )}
             </div>
             )
           })()}

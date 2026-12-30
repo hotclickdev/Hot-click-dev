@@ -147,7 +147,8 @@ class TelegramLogsYAvisosSoloClaseTest {
         u.setId(1L);
         v.setUsuario(u);
         when(repo.findByEstadoAndChatIdIsNotNull(any())).thenReturn(List.of(v));
-        new TelegramInventarioScheduler(repo, miembros, bot, jdbc).enviarChequeoSemanal();
+        new TelegramInventarioScheduler(repo, miembros, bot, jdbc,
+            mock(com.hotclick.service.telegram.TelegramFlujoSupport.class)).enviarChequeoSemanal();
         sinElMensaje(1);
     }
 

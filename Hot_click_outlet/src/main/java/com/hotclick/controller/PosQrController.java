@@ -80,7 +80,7 @@ public class PosQrController {
             Long bodegaId   = PosQrSessionService.longOpcional(body.get("bodegaId"));
 
             // E2E-POS-01: igual que la venta en efectivo, no hay cobro QR fuera de un turno de caja abierto.
-            Long turnoId = turnoCajaService.getTurnoActivo(usuarioId)
+            Long turnoId = turnoCajaService.getTurnoActivo(usuarioId, empresaId)
                 .map(t -> t.getId()).orElse(null);
             if (turnoId == null) {
                 return ResponseEntity.badRequest().body(ResponseDTO.error(MSG_SIN_TURNO_QR, com.hotclick.exception.TurnoCajaRequeridoException.datos()));

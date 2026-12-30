@@ -4,7 +4,7 @@ import { formatoColon } from '@/theme/formatoColon'
 import { etiquetaPrecioProducto } from './personalizadoProductoHelpers'
 import ImagenLiviana from '@/components/ui/ImagenLiviana'
 import { Miniatura } from './ui'
-import type { ProductoListaItem } from './productosListaHelpers'
+import { etiquetaBodega, type ProductoListaItem } from './productosListaHelpers'
 
 type Props = Readonly<{
   producto: ProductoListaItem
@@ -54,6 +54,11 @@ export default function FilaProductoLista({ producto, to }: Props) {
             </span>
             <EstadoBadge estado={producto.estado} />
           </div>
+          {etiquetaBodega(producto) ? (
+            <p className="mt-1 truncate text-xs text-hc-muted" data-testid="bodega-producto">
+              {etiquetaBodega(producto)}
+            </p>
+          ) : null}
         </div>
       </Link>
     </motion.div>

@@ -31,9 +31,9 @@ describe('historial de movimientos del producto (kardex)', () => {
   })
 
   it.each([
-    ['es', es.pos.kardex, { cargando: 'Cargando…', errorCargar: 'No se pudo cargar el historial', reintentar: 'Reintentar' }],
-    ['en', en.pos.kardex, { cargando: 'Loading…', errorCargar: 'Could not load the history', reintentar: 'Try again' }],
-    ['pt', pt.pos.kardex, { cargando: 'Carregando…', errorCargar: 'Não foi possível carregar o histórico', reintentar: 'Tentar de novo' }],
+    ['es', es.pos.kardex, { cargando: 'Cargando…', errorCargar: 'No se pudo cargar el historial', reintentar: 'Reintentar', verMas: 'Ver más' }],
+    ['en', en.pos.kardex, { cargando: 'Loading…', errorCargar: 'Could not load the history', reintentar: 'Try again', verMas: 'Load more' }],
+    ['pt', pt.pos.kardex, { cargando: 'Carregando…', errorCargar: 'Não foi possível carregar o histórico', reintentar: 'Tentar de novo', verMas: 'Ver mais' }],
   ] as const)('%s: estados de carga y error traducidos, sin texto duro', (_lng, kardex, esperado) => {
     expect(kardex).toEqual(esperado)
   })

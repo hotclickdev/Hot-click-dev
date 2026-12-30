@@ -96,7 +96,7 @@ class RateLimitingFilterPublicAuthDeleteTest {
     @Test
     void getServiciosFotos_200DentroDelLimiteY429AlAgotar() throws Exception {
         RateLimiter rl = mock(RateLimiter.class);
-        when(rl.tryAcquire(eq("ip:1.2.3.4:GET:/api/servicios/fotos"), eq(60), eq(60))).thenReturn(true, false);
+        when(rl.tryAcquire(eq("ip:1.2.3.4:GET:/api/servicios/fotos"), eq(30), eq(60))).thenReturn(true, false);
         RateLimitingFilter f = filtro(rl);
         assertThat(llamar(f, "GET", "/api/servicios/fotos/test.jpg").getStatus()).isEqualTo(200);
         assertThat(llamar(f, "GET", "/api/servicios/fotos/test.jpg").getStatus()).isEqualTo(429);
@@ -107,8 +107,8 @@ class RateLimitingFilterPublicAuthDeleteTest {
         verificarGet("/api/testimonios", 60);
         verificarGet("/api/cart/abandoned", 30);
         verificarGet("/api/cotizaciones/publica", 30);
-        verificarGet("/api/homepage/publico", 60);
-        verificarGet("/api/planes", 60);
-        verificarGet("/api/billing/planes", 60);
+        verificarGet("/api/homepage", 60);
+        verificarGet("/api/planes", 300);
+        verificarGet("/api/billing/planes", 300);
     }
 }

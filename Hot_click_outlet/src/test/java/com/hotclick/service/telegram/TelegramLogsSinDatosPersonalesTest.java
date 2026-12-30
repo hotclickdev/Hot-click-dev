@@ -209,7 +209,8 @@ class TelegramLogsSinDatosPersonalesTest {
     void subirFoto_conExcepcion_chatEnmascarado_yExcepcionCompleta() throws Exception {
         TelegramClienteBotService bot = mock(TelegramClienteBotService.class);
         SupabaseStorageService storage = mock(SupabaseStorageService.class);
-        when(bot.descargarArchivo(eq("file-fict"), anyLong())).thenReturn(new byte[] {1, 2, 3});
+        when(bot.descargarArchivo(eq("file-fict"), anyLong()))
+            .thenReturn(new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0});
         when(storage.subirImagenDescargada(any(), anyString(), anyString(), anyString()))
             .thenThrow(new IOException(COLA));
         TelegramFlujoProductoFotoHelper h = new TelegramFlujoProductoFotoHelper();
@@ -246,7 +247,7 @@ class TelegramLogsSinDatosPersonalesTest {
         when(jdbc.queryForList(anyString(), any(Object[].class))).thenThrow(new IllegalStateException(MENSAJE_LARGO));
         when(jdbc.queryForList(anyString())).thenThrow(new IllegalStateException(MENSAJE_LARGO));
 
-        new TelegramInventarioScheduler(repo, miembros, bot, jdbc).enviarChequeoSemanal();
+        new TelegramInventarioScheduler(repo, miembros, bot, jdbc, mock(TelegramFlujoSupport.class)).enviarChequeoSemanal();
 
         assertThat(todoElLog()).doesNotContain(String.valueOf(CHAT)).doesNotContain(COLA);
         assertThat(soloMensajes()).contains(CHAT_ENMASCARADO);

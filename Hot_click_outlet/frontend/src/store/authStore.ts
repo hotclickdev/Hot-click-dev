@@ -57,6 +57,7 @@ type AuthState = {
   hasAnyRole: (...rols: string[]) => boolean
   login: (data: AuthResponse) => void
   updateAccessToken: (accessToken: string) => void
+  renovarTokenAdmin: (accessToken: string) => void
   setUserName: (nombre: string) => void
   setCorreoVerificado: (verificado: boolean) => void
   logout: () => void
@@ -160,6 +161,11 @@ const useAuthStore = create<AuthState>()(
           empresaSlug:  claims.empresaSlug ? claims.empresaSlug         : get().empresaSlug,
           permissions:  Array.isArray(claims.permisos) ? claims.permisos : get().permissions,
         })
+      },
+
+      renovarTokenAdmin: (accessToken) => {
+        const original = get().adminOriginal
+        if (original) set({ adminOriginal: { ...original, token: accessToken } })
       },
 
       setUserName: (nombre) => set({ userName: nombre }),

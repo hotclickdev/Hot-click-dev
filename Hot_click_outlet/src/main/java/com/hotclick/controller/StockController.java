@@ -25,7 +25,7 @@ import java.util.Optional;
 
 /**
  * SEC-02: historial y ajuste de stock solo para ADMIN o EMPRENDEDOR de la empresa
- * duenia del producto. Otra empresa: 403. Sin sesion: 401.
+ * duenia del producto. Otra empresa: 404 como inexistente (no se revela). Sin sesion: 401.
  */
 @RestController
 @RequestMapping("/api/stock")
@@ -36,10 +36,13 @@ public class StockController {
     static final String CANTIDAD_INVALIDA = "La cantidad debe estar entre 1 y 100000";
     static final String NOTAS_LARGAS = "Las notas admiten hasta 500 caracteres";
     static final String ERROR_GENERICO = "No se pudo ajustar el stock";
+    static final String PRODUCTO_NO_ENCONTRADO = "Producto no encontrado";
 
     private final StockService stockService;
     private final ProductoRepository productoRepository;
     private final CompanyScope companyScope;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.hotclick.security.VisibilidadEmpleado visibilidadEmpleado;
 
     public StockController(StockService stockService,
                            ProductoRepository productoRepository,
@@ -57,6 +60,11 @@ public class StockController {
             @RequestParam(defaultValue = "50") int size) {
         ResponseEntity<ResponseDTO> denegado = verificarProducto(productoId);
         if (denegado != null) return denegado;
+        // Null solo en las pruebas unitarias que arman el controller a mano; en la app Spring siempre lo inyecta.
+        if (visibilidadEmpleado != null && visibilidadEmpleado.oculta(productoRepository.findEmpresaIdByProductoId(productoId).orElse(null),
+                com.hotclick.security.VisibilidadEmpleado.Dato.EXISTENCIAS)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ResponseDTO.error("No tenés acceso a este recurso."));
+        }
         Page<MovimientoStock> pagina = stockService.historialPorProducto(productoId, page, size);
         List<Map<String, Object>> resultado = pagina.getContent()
             .stream()
@@ -95,18 +103,23 @@ public class StockController {
         }
     }
 
-    /** null si puede seguir; si no, 404 (no existe) o 403 (otra empresa). */
+    /** null si puede seguir; si no, 404 (no existe o de otra empresa, misma respuesta). */
     private ResponseEntity<ResponseDTO> verificarProducto(Long productoId) {
         Optional<Long> empresaId = productoRepository.findEmpresaIdByProductoId(productoId);
         if (empresaId.isEmpty() && !productoRepository.existsById(productoId)) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ResponseDTO.error("Producto no encontrado"));
+            return noEncontrado();
         }
         try {
             companyScope.assertCanAccessNullable(empresaId.orElse(null));
         } catch (TenantAccessDeniedException e) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ResponseDTO.error(e.getMessage()));
+            // Uniformidad: no se revela si el producto existe en otra empresa.
+            return noEncontrado();
         }
         return null;
+    }
+
+    private ResponseEntity<ResponseDTO> noEncontrado() {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ResponseDTO.error(PRODUCTO_NO_ENCONTRADO));
     }
 
     private Map<String, Object> toMap(MovimientoStock m) {

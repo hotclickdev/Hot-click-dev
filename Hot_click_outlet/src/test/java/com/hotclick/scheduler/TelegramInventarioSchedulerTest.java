@@ -47,8 +47,10 @@ class TelegramInventarioSchedulerTest {
     @Mock TelegramClienteBotService bot;
     @Mock JdbcTemplate jdbc;
 
+    @Mock com.hotclick.service.telegram.TelegramFlujoSupport flujoSupport;
+
     private TelegramInventarioScheduler scheduler() {
-        return new TelegramInventarioScheduler(vinculacionRepository, miembros, bot, jdbc);
+        return new TelegramInventarioScheduler(vinculacionRepository, miembros, bot, jdbc, flujoSupport);
     }
 
     @org.junit.jupiter.api.BeforeEach
