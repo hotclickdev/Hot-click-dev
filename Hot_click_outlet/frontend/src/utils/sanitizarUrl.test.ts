@@ -34,6 +34,11 @@ describe('sanitizarUrl / sanitizarPath', () => {
     expect(sanitizarPath('/api/equipo-invitaciones/aceptar')).toBe('/api/equipo-invitaciones/aceptar')
   })
 
+  it('enmascara el código del enlace de compra', () => {
+    expect(sanitizarPath(`/c/${TOK}`)).toBe('/c/[token]')
+    expect(sanitizarPath(`/api/public/enlace/${TOK}`)).toBe('/api/public/enlace/[token]')
+  })
+
   it('no altera rutas normales (conserva la query)', () => {
     expect(sanitizarUrl('/productos?categoria=3&t=ok')).toBe('/productos?categoria=3&t=ok')
     expect(sanitizarUrl('/')).toBe('/')

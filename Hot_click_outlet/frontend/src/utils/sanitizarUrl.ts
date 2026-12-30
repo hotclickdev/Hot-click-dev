@@ -19,6 +19,8 @@ export function sanitizarPath(path: string): string {
     .replace(/(\/equipo-invitacion\/)([^/?#]+)/g, (m, pre: string, seg: string) => (FIJOS_AUTH.has(seg) ? m : pre + MARCA))
     // API vieja: /api/equipo-invitaciones/<token>/aceptar
     .replace(/(\/equipo-invitaciones\/)([^/?#]+)/g, (m, pre: string, seg: string) => (seg === 'aceptar' ? m : pre + MARCA))
+    // Enlace de compra del bot: /c/<codigo> y /api/public/enlace/<codigo>. El código es una credencial.
+    .replace(/(\/c\/|\/public\/enlace\/)[^/?#]+/g, '$1' + MARCA)
 }
 
 function esRutaInvitacion(path: string): boolean {

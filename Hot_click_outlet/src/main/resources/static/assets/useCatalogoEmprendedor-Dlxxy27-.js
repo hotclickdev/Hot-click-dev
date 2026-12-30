@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-D3cPri3g.js";function t(){return e()}export{t};
