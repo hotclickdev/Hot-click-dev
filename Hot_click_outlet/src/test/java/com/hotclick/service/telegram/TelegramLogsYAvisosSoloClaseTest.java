@@ -38,6 +38,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -134,11 +135,19 @@ class TelegramLogsYAvisosSoloClaseTest {
         TelegramClienteBotService bot = mock(TelegramClienteBotService.class);
         when(bot.isConfigured()).thenReturn(true);
         JdbcTemplate jdbc = mock(JdbcTemplate.class, inv -> { throw new IllegalStateException(DATO); });
+        com.hotclick.repository.MiembroEmpresaRepository miembros =
+            mock(com.hotclick.repository.MiembroEmpresaRepository.class);
+        com.hotclick.model.MiembroEmpresa miembro = new com.hotclick.model.MiembroEmpresa();
+        miembro.setRolEnEmpresa("PROPIETARIO");
+        when(miembros.findByUsuarioIdAndEmpresaIdAndEstado(anyLong(), anyLong(), eq(1))).thenReturn(Optional.of(miembro));
         TelegramVinculacion v = new TelegramVinculacion();
         v.setChatId(555123456L);
         v.setEmpresaActivaId(3L);
+        com.hotclick.model.Usuario u = new com.hotclick.model.Usuario();
+        u.setId(1L);
+        v.setUsuario(u);
         when(repo.findByEstadoAndChatIdIsNotNull(any())).thenReturn(List.of(v));
-        new TelegramInventarioScheduler(repo, bot, jdbc).enviarChequeoSemanal();
+        new TelegramInventarioScheduler(repo, miembros, bot, jdbc).enviarChequeoSemanal();
         sinElMensaje(1);
     }
 

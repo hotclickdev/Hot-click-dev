@@ -143,6 +143,10 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     @Query("SELECT DISTINCT p FROM Pedido p LEFT JOIN FETCH p.items WHERE p.usuarioFinal.id = :usuarioId ORDER BY p.fechaPedido DESC")
     List<Pedido> findByUsuarioFinalIdWithItems(@Param("usuarioId") Long usuarioId);
 
+    /** Variante batch de findByUsuarioFinalIdWithItems — una sola consulta para N clientes (evita N+1 en métricas LTV). */
+    @Query("SELECT DISTINCT p FROM Pedido p LEFT JOIN FETCH p.items WHERE p.usuarioFinal.id IN :ids ORDER BY p.fechaPedido DESC")
+    List<Pedido> findByUsuarioFinalIdInWithItems(@Param("ids") Collection<Long> ids);
+
     /** Con items + usuarioFinal + bodega precargados — evita N+1 y LazyInitializationException al serializar en listarPendientes por empresa. */
     @Query("SELECT DISTINCT p FROM Pedido p LEFT JOIN FETCH p.items LEFT JOIN FETCH p.usuarioFinal LEFT JOIN FETCH p.bodega WHERE p.empresa.id = :empresaId AND p.estadoPedido = :estadoPedido AND p.estado = :estado")
     List<Pedido> findByEmpresaIdAndEstadoPedidoWithItems(@Param("empresaId") Long empresaId, @Param("estadoPedido") String estadoPedido, @Param("estado") Integer estado);
@@ -355,6 +359,7 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
         SELECT p FROM Pedido p
         JOIN FETCH p.empresa
         WHERE p.estadoPedido = 'PAGADO' AND p.fechaEnvio IS NULL AND p.fechaPedido < :limite
+          AND p.esPrueba = false
         """)
     List<Pedido> findPagadosSinMovimiento(@Param("limite") java.time.LocalDateTime limite);
 

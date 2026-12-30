@@ -7,6 +7,7 @@ import com.hotclick.model.MovimientoStock;
 import com.hotclick.repository.ProductoRepository;
 import com.hotclick.security.CompanyScope;
 import com.hotclick.service.StockService;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import jakarta.validation.Valid;
@@ -48,12 +49,16 @@ public class StockController {
         this.companyScope = companyScope;
     }
 
-    /** Historial completo de movimientos de un producto. */
+    /** Historial paginado de movimientos de un producto (page default 0, size default 50, tope 100). */
     @GetMapping("/movimientos/{productoId}")
-    public ResponseEntity<ResponseDTO> historial(@PathVariable Long productoId) {
+    public ResponseEntity<ResponseDTO> historial(
+            @PathVariable Long productoId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "50") int size) {
         ResponseEntity<ResponseDTO> denegado = verificarProducto(productoId);
         if (denegado != null) return denegado;
-        List<Map<String, Object>> resultado = stockService.historialPorProducto(productoId)
+        Page<MovimientoStock> pagina = stockService.historialPorProducto(productoId, page, size);
+        List<Map<String, Object>> resultado = pagina.getContent()
             .stream()
             .map(this::toMap)
             .toList();

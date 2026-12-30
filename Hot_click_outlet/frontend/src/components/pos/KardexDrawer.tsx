@@ -1,6 +1,9 @@
-import { useState, useEffect } from 'react'
+import { useId, useRef, useState, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { productService } from '@/services/productService'
+import { useFocusTrap } from '@/hooks/useFocusTrap'
 import CloseIcon from '@/components/ui/CloseIcon'
+import { diferenciaUnidades, nombreTipo } from './kardexMovimientos'
 import type { Id } from '@/types/api'
 import type { Producto } from '@/types/producto'
 
@@ -23,7 +26,7 @@ function TipoBadge({ tipo }: { tipo?: string }) {
   return (
     <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap"
       style={{ backgroundColor: bg, color: text }}>
-      {tipo?.replace('_', ' ') ?? '—'}
+      {nombreTipo(tipo)}
     </span>
   )
 }
@@ -45,31 +48,57 @@ export default function KardexDrawer({ producto, onClose }: {
 }) {
   const [movimientos, setMovimientos] = useState<MovimientoKardex[]>([])
   const [loading, setLoading]         = useState(true)
+  const [error, setError]             = useState(false)
+  const [intento, setIntento]         = useState(0)
+  const { t } = useTranslation()
+  const tituloId = useId()
+  const panelRef = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
-    if (!producto?.id) return
+    if (!producto?.id) return undefined
+    let activo = true
     setLoading(true)
+    setError(false)
+    setMovimientos([])
     productService.kardex(producto.id)
-      .then((lista) => setMovimientos(lista as MovimientoKardex[]))
-      .catch(() => setMovimientos([]))
-      .finally(() => setLoading(false))
-  }, [producto?.id])
+      .then((lista) => { if (activo) setMovimientos(lista as MovimientoKardex[]) })
+      .catch(() => { if (activo) setError(true) })
+      .finally(() => { if (activo) setLoading(false) })
+    return () => { activo = false }
+  }, [producto?.id, intento])
+
+  useFocusTrap(panelRef, !!producto)
+
+  useEffect(() => {
+    if (!producto) return undefined
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [producto, onClose])
+
+  useEffect(() => {
+    if (!producto) return undefined
+    const previo = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = previo }
+  }, [producto])
 
   if (!producto) return null
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}
       role="presentation"
-      onClick={onClose} onKeyDown={(e) => { if (e.key === 'Escape') onClose() }}>
-      <div className="w-full max-w-2xl h-full overflow-y-auto flex flex-col"
-        style={{ backgroundColor: 'var(--hc-surface)', boxShadow: '-4px 0 32px rgba(0,0,0,0.4)' }}
-        onClick={e => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+      onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <dialog ref={panelRef} tabIndex={-1} open
+        className="static m-0 w-full max-w-2xl h-full max-h-none overflow-y-auto flex flex-col border-0 p-0"
+        aria-modal="true" aria-labelledby={tituloId}
+        style={{ backgroundColor: 'var(--hc-surface)', boxShadow: '-4px 0 32px rgba(0,0,0,0.4)' }}>
 
         {/* Header */}
         <div className="flex items-start justify-between p-5 border-b sticky top-0 z-10"
           style={{ borderColor: 'var(--hc-border)', backgroundColor: 'var(--hc-surface)' }}>
           <div>
-            <h2 className="font-bold text-base" style={{ color: 'var(--hc-text)' }}>
+            <h2 id={tituloId} className="font-bold text-base" style={{ color: 'var(--hc-text)' }}>
               Kardex — {producto.nombre ?? producto.nombreProducto}
             </h2>
             <div className="flex items-center gap-3 mt-1">
@@ -85,7 +114,7 @@ export default function KardexDrawer({ producto, onClose }: {
             </div>
           </div>
           <button type="button" onClick={onClose} aria-label="Cerrar"
-            className="w-8 h-8 flex items-center justify-center rounded-lg hover:opacity-70"
+            className="w-11 h-11 flex items-center justify-center rounded-lg hover:opacity-70"
             style={{ backgroundColor: 'var(--hc-surface-2)', color: 'var(--hc-muted)' }}>
             <CloseIcon />
           </button>
@@ -96,9 +125,22 @@ export default function KardexDrawer({ producto, onClose }: {
           {(() => {
             if (loading) {
               return (
-                <div className="flex justify-center py-16">
+                <output className="flex justify-center py-16">
                   <div className="w-8 h-8 border-2 rounded-full animate-spin"
                     style={{ borderColor: 'var(--hc-accent)', borderTopColor: 'transparent' }}/>
+                  <span className="sr-only">{t('pos.kardex.cargando')}</span>
+                </output>
+              )
+            }
+            if (error) {
+              return (
+                <div className="text-center py-16" role="alert">
+                  <p className="text-sm" style={{ color: 'var(--hc-text)' }}>{t('pos.kardex.errorCargar')}</p>
+                  <button type="button" onClick={() => setIntento(n => n + 1)}
+                    className="mt-4 min-h-[44px] px-5 rounded-lg text-sm font-semibold hover:opacity-80"
+                    style={{ backgroundColor: 'var(--hc-surface-2)', color: 'var(--hc-text)', border: '1px solid var(--hc-border)' }}>
+                    {t('pos.kardex.reintentar')}
+                  </button>
                 </div>
               )
             }
@@ -111,7 +153,12 @@ export default function KardexDrawer({ producto, onClose }: {
             }
             return (
             <div className="space-y-2">
-              {movimientos.map((m, i) => (
+              {movimientos.map((m, i) => {
+                const dif = diferenciaUnidades(m.stockActualAntes, m.stockActualDespues)
+                let colorDif = '#f87171'
+                if (dif === '—') colorDif = 'var(--hc-muted)'
+                else if (dif.startsWith('+')) colorDif = '#34d399'
+                return (
                 <div key={m.id ?? i} className="rounded-xl p-3 flex items-center gap-3"
                   style={{ backgroundColor: 'var(--hc-bg)', border: '1px solid var(--hc-border)' }}>
                   {/* Tipo */}
@@ -131,9 +178,8 @@ export default function KardexDrawer({ producto, onClose }: {
                     <span className="text-xs font-mono font-semibold" style={{ color: 'var(--hc-text)' }}>
                       {m.stockActualDespues}
                     </span>
-                    <span className="text-xs ml-1"
-                      style={{ color: Number(m.stockActualDespues) >= Number(m.stockActualAntes) ? '#34d399' : '#f87171' }}>
-                      ({Number(m.stockActualDespues) >= Number(m.stockActualAntes) ? '+' : ''}{Number(m.stockActualDespues) - Number(m.stockActualAntes)})
+                    <span className="text-xs ml-1" style={{ color: colorDif }}>
+                      ({dif})
                     </span>
                   </div>
 
@@ -154,12 +200,13 @@ export default function KardexDrawer({ producto, onClose }: {
                     {fmtDate(m.fechaMovimiento)}
                   </span>
                 </div>
-              ))}
+                )
+              })}
             </div>
             )
           })()}
         </div>
-      </div>
+      </dialog>
     </div>
   )
 }
