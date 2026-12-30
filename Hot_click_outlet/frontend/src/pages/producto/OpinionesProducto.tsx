@@ -6,12 +6,10 @@ import type { Id } from '@/types/api'
 import { ICONOS_PRODUCTO } from './iconosProducto'
 import { opinionesDesdeRespuesta, type OpinionProducto } from './productoHelpers'
 import { distribucionEstrellas } from './productoV2'
-import { vistaOpiniones, type CargaOpiniones } from './opinionesEstado'
 
 /**
  * Opiniones de la ficha. Sin reseñas aprobadas muestra el estado vacío del Figma (28:915 móvil,
- * 29:2204 desktop); con reseñas, una lista simple con los datos que entrega la API. Un fallo de red
- * muestra su propio aviso con Reintentar (nunca el vacío) y mientras carga, un esqueleto del mismo alto.
+ * 29:2204 desktop); con reseñas, una lista simple con los datos que entrega la API.
  */
 function BarrasEstrellas({ opiniones }: { opiniones: OpinionProducto[] }) {
   const { t } = useTranslation()
@@ -34,7 +32,7 @@ function BarrasEstrellas({ opiniones }: { opiniones: OpinionProducto[] }) {
             >
               <span className="block h-full rounded-full bg-hc-n-900" style={{ width: `${b.porcentaje}%` }} />
             </span>
-            <span aria-hidden="true" className="w-6 shrink-0 text-right">{b.cantidad}</span>
+            <span className="w-6 shrink-0 text-right">{b.cantidad}</span>
           </li>
         ))}
       </ul>
@@ -45,27 +43,18 @@ function BarrasEstrellas({ opiniones }: { opiniones: OpinionProducto[] }) {
 /** `conBarras`: dentro de la pestaña «Opiniones» de la ficha nueva; suma la distribución 5 a 1 estrellas. */
 export default function OpinionesProducto({ productoId, conBarras = false }: { productoId: Id | undefined; conBarras?: boolean }) {
   const { t } = useTranslation()
-  const [carga, setCarga] = useState<CargaOpiniones>({ estado: 'cargando', productoId: null })
-  const [intento, setIntento] = useState(0)
+  const [opiniones, setOpiniones] = useState<OpinionProducto[]>([])
 
   useEffect(() => {
     if (productoId == null) return
     let cancelado = false
-    setCarga({ estado: 'cargando', productoId })
     testimonioService.getResenasProducto(productoId)
-      .then((r) => { if (!cancelado) setCarga({ estado: 'listo', productoId, opiniones: opinionesDesdeRespuesta(r.data) }) })
-      .catch(() => { if (!cancelado) setCarga({ estado: 'error', productoId }) })
+      .then((r) => { if (!cancelado) setOpiniones(opinionesDesdeRespuesta(r.data)) })
+      .catch(() => { if (!cancelado) setOpiniones([]) })
     return () => { cancelado = true }
-  }, [productoId, intento])
+  }, [productoId])
 
-  const reintentar = () => {
-    if (productoId == null) return
-    setCarga({ estado: 'cargando', productoId })
-    setIntento((n) => n + 1)
-  }
-
-  const vista = vistaOpiniones(productoId, carga)
-  const opiniones = vista === 'lista' && carga.estado === 'listo' ? carga.opiniones : []
+  const vacio = opiniones.length === 0
 
   return (
     <section
@@ -73,12 +62,12 @@ export default function OpinionesProducto({ productoId, conBarras = false }: { p
       className="flex flex-col gap-[10px] px-4 pb-4 pt-2 leading-[normal] lg:px-0 lg:pb-0"
     >
       {!conBarras && <div aria-hidden="true" className="h-px w-full bg-hc-n-200 lg:hidden" />}
-      <h2 id="opiniones-producto" className={`${conBarras ? 'sr-only ' : ''}font-display text-[17px] font-bold leading-[21px] tracking-normal [text-wrap:wrap] text-hc-n-900 ${vista === 'lista' ? 'lg:text-[22px]' : 'lg:sr-only'}`}>
+      <h2 id="opiniones-producto" className={`${conBarras ? 'sr-only ' : ''}font-display text-[17px] font-bold leading-[21px] tracking-normal [text-wrap:wrap] text-hc-n-900 ${vacio ? 'lg:sr-only' : 'lg:text-[22px]'}`}>
         {t('product.opinionesTitulo')}
       </h2>
 
       {conBarras && <BarrasEstrellas opiniones={opiniones} />}
-      {vista === 'vacio' && (
+      {vacio ? (
         <div className="flex items-center gap-3 rounded-[12px] bg-hc-n-50 px-[14px] py-3 lg:rounded-[14px] lg:border lg:border-hc-n-200 lg:bg-hc-n-0 lg:px-[18px] lg:py-4">
           <IconoFigma src={ICONOS_PRODUCTO.opiniones} size={22} className="text-[color:var(--hc-n-400)]" />
           <div className="flex min-w-0 flex-1 flex-col gap-px">
@@ -91,33 +80,7 @@ export default function OpinionesProducto({ productoId, conBarras = false }: { p
             </p>
           </div>
         </div>
-      )}
-      {vista === 'cargando' && (
-        <output aria-busy="true" className="flex items-center gap-3 rounded-[12px] bg-hc-n-50 px-[14px] py-3 lg:rounded-[14px] lg:border lg:border-hc-n-200 lg:bg-hc-n-0 lg:px-[18px] lg:py-4">
-          <IconoFigma src={ICONOS_PRODUCTO.opiniones} size={22} className="text-[color:var(--hc-n-400)]" />
-          <span className="sr-only">{t('product.opinionesTitulo')}</span>
-          <div aria-hidden="true" className="flex min-w-0 flex-1 flex-col gap-px">
-            <div className="h-[18px] w-2/3 animate-pulse rounded-full bg-hc-n-100 lg:h-[20px]" />
-            <div className="h-4 w-1/2 animate-pulse rounded-full bg-hc-n-100 lg:h-[17px]" />
-          </div>
-        </output>
-      )}
-      {vista === 'error' && (
-        <div className="flex items-center gap-3 rounded-[12px] bg-hc-n-50 px-[14px] py-3 lg:rounded-[14px] lg:border lg:border-hc-n-200 lg:bg-hc-n-0 lg:px-[18px] lg:py-4">
-          <IconoFigma src={ICONOS_PRODUCTO.opiniones} size={22} className="text-[color:var(--hc-n-400)]" />
-          <p className="min-w-0 flex-1 text-[13px] font-semibold text-hc-n-900 lg:text-[14px]">
-            {t('comprador.seguimiento.errorTexto')}
-          </p>
-          <button
-            type="button"
-            onClick={reintentar}
-            className="flex h-[44px] shrink-0 items-center rounded-[12px] border border-hc-n-200 bg-hc-n-0 px-4 text-[14px] font-semibold text-hc-n-900"
-          >
-            {t('comprador.seguimiento.reintentar')}
-          </button>
-        </div>
-      )}
-      {vista === 'lista' && (
+      ) : (
         <ul className="flex flex-col gap-3">
           {opiniones.map((o) => (
             <li key={o.id} className="flex flex-col gap-1 rounded-[12px] border border-hc-n-200 bg-hc-n-0 px-[14px] py-3">
