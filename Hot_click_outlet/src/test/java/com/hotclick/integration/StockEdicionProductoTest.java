@@ -322,6 +322,29 @@ class StockEdicionProductoTest extends BaseIntegrationTest {
         assertThat(productoRepository.findById(p.getId()).orElseThrow().getStockActual()).isEqualTo(100_005);
     }
 
+    @Test
+    @DisplayName("EDIT-11 | N-031: una edicion no sube el stock sobre el tope, pero si lo puede bajar")
+    void topeDeStockAlEditar() {
+        int tope = com.hotclick.utils.LimitesProducto.STOCK_MAX;
+        Producto p = crearProductoBase("Edit11", tope);
+        ProductoRequestDTO sube = new ProductoRequestDTO();
+        sube.setPrecioVenta(12000);
+        sube.setStockBase(tope);
+        sube.setStockActual(tope + 1);
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                () -> productoService.actualizarProducto(p.getId(), sube, adminUser.getCorreo()))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage(com.hotclick.utils.LimitesProducto.MSG_STOCK_MAX);
+        assertThat(productoRepository.findById(p.getId()).orElseThrow().getPrecioVenta()).isEqualTo(10000);
+
+        Producto pasado = crearProductoBase("Edit11b", tope + 500);
+        ProductoRequestDTO baja = new ProductoRequestDTO();
+        baja.setStockBase(tope + 500);
+        baja.setStockActual(tope + 400);
+        productoService.actualizarProducto(pasado.getId(), baja, adminUser.getCorreo());
+        assertThat(productoRepository.findById(pasado.getId()).orElseThrow().getStockActual()).isEqualTo(tope + 400);
+    }
+
     // ── helpers ───────────────────────────────────────────────────────────────
 
     private void venderUno(Long id) {

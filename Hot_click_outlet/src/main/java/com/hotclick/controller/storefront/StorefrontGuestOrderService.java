@@ -80,6 +80,9 @@ public class StorefrontGuestOrderService {
         int costoTotal = 0;
         Pedido pedido = new Pedido();
 
+        com.hotclick.service.pos.PosProductoDeEmpresa.bloquearEnOrdenDeId(productoRepository,
+            dto.getItems().stream().map(StorefrontPedidoDTO.ItemDTO::productoId).toList(), empresa.getId());
+
         for (StorefrontPedidoDTO.ItemDTO item : dto.getItems()) {
             Producto producto = productoRepository.findByIdForUpdate(item.productoId())
                 .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado: " + item.productoId()));

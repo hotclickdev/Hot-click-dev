@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { productService, denormalizeProduct } from '@/services/productService'
+import { crearClaveAlta } from '@/utils/claveAlta'
 import { comprimirParaSubir } from '@/utils/comprimirImagen'
+import { errorTopesProducto } from '@/utils/limitesProducto'
 import { warehouseService } from '@/services/orderService'
 import { empresaService } from '@/services/empresaService'
 import { confirmarAntesDeSubir } from '@/utils/avisoDesnudez/confirmarFoto'
@@ -40,6 +42,9 @@ export function useSistemaProductoForm() {
   const [creado, setCreado] = useState<ProductoCreadoSistema | null>(null)
   /** Stock que cargó el formulario al editar: base del ajuste relativo en el backend. */
   const stockBaseRef = useRef<number | null>(null)
+  const [claveAlta] = useState(crearClaveAlta)
+  /** El botón se deshabilita recién en el siguiente render: esto corta el segundo clic del mismo instante. */
+  const enviandoRef = useRef(false)
 
   useEffect(() => {
     let vivo = true
@@ -96,11 +101,13 @@ export function useSistemaProductoForm() {
 
   const guardar = async (e: FormEvent) => {
     e.preventDefault()
+    if (enviandoRef.current) return
     const error = errorFormulario(form)
     if (error) {
       toast({ message: error, type: 'error' })
       return
     }
+    enviandoRef.current = true
     setSaving(true)
     try {
       const dto = dtoDesdeForm(form, bodegaId)
@@ -112,7 +119,8 @@ export function useSistemaProductoForm() {
         navigate('/admin/productos')
         return
       }
-      const res = await productService.create(dto)
+      const res = await productService.create(dto, claveAlta.configPara(dto))
+      claveAlta.reiniciar()
       const data = cuerpoProducto(res.data)
       setCreado({
         id: data?.id,
@@ -129,6 +137,7 @@ export function useSistemaProductoForm() {
         accion: accion && { label: accion.label, onClick: () => navigate(accion.ruta) },
       })
     } finally {
+      enviandoRef.current = false
       setSaving(false)
     }
   }
@@ -180,7 +189,7 @@ function formDesdeApi(p: Producto, bodegaFallback: Id | ''): FormSistemaProducto
 function errorFormulario(form: FormSistemaProducto) {
   if (!form.nombre.trim()) return 'Poné el nombre del producto.'
   if (!form.precioVenta || Number(form.precioVenta) < 0) return 'Poné un precio de venta.'
-  return null
+  return errorTopesProducto(form)
 }
 
 function dtoDesdeForm(form: FormSistemaProducto, bodegaId: Id | '') {

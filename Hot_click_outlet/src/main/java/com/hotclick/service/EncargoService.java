@@ -42,6 +42,7 @@ public class EncargoService {
     @Autowired private EncargoEmailSender emailSender;
     @Autowired private TelegramNotificacionClienteService telegramNotif;
     @Autowired @org.springframework.context.annotation.Lazy private PaymentService paymentService;
+    @Autowired(required = false) private org.springframework.transaction.PlatformTransactionManager txManager;
 
     /** Ruta con la que el panel del vendedor pide una foto de referencia privada. */
     public static final String RUTA_IMAGEN = "/api/encargos/imagenes/";
@@ -204,6 +205,9 @@ public class EncargoService {
         checkoutReq.setProvider(req.getProvider() != null ? req.getProvider() : Constants.PROVEEDOR_ONVO);
         checkoutReq.setGuestEmail(encargo.getEmail());
         checkoutReq.setGuestPhone(encargo.getTelefono());
+        // El encargo admite 120 caracteres y el pedido 100 (cliente_nombre).
+        String nombre = encargo.getNombreCliente();
+        checkoutReq.setGuestName(nombre != null && nombre.length() > 100 ? nombre.substring(0, 100) : nombre);
         checkoutReq.setNotas(req.getNotas());
         if (!retiro) {
             // H-80: el destino viaja al checkout normal, que decide GAM / fuera del GAM y cobra el envío
@@ -445,21 +449,34 @@ public class EncargoService {
     /**
      * Foto de referencia privada para el panel. Solo el negocio dueño del encargo o un ADMIN (CompanyScope).
      * Un nombre que no está en ningún encargo da 404, igual que uno de otro negocio.
+     * La búsqueda y el chequeo de acceso van en una transacción corta de solo lectura; la descarga
+     * del archivo queda fuera para no retener una conexión de la base durante ese IO.
      */
-    @Transactional(readOnly = true)
     public byte[] leerImagenReferencia(String nombre) {
         if (nombre == null || !NOMBRE_IMAGEN.matcher(nombre).matches()) {
             throw new RecursoNoEncontradoException("No se encontró la imagen");
         }
-        EncargoPersonalizado e = encargoRepo.findFirstByImagenUrl1OrImagenUrl2OrImagenUrl3OrderByIdAsc(
-                RUTA_IMAGEN + nombre, RUTA_IMAGEN + nombre, RUTA_IMAGEN + nombre)
-            .orElseThrow(() -> new RecursoNoEncontradoException("No se encontró la imagen"));
-        try {
-            companyScope.assertCanAccess(e.getEmpresa() == null ? null : e.getEmpresa().getId());
-        } catch (RuntimeException ex) {
-            throw new RecursoNoEncontradoException("No se encontró la imagen");
-        }
+        EncargoPersonalizado e = enTransaccionSoloLectura(() -> {
+            EncargoPersonalizado encargo = encargoRepo.findFirstByImagenUrl1OrImagenUrl2OrImagenUrl3OrderByIdAsc(
+                    RUTA_IMAGEN + nombre, RUTA_IMAGEN + nombre, RUTA_IMAGEN + nombre)
+                .orElseThrow(() -> new RecursoNoEncontradoException("No se encontró la imagen"));
+            try {
+                companyScope.assertCanAccess(encargo.getEmpresa() == null ? null : encargo.getEmpresa().getId());
+            } catch (RuntimeException ex) {
+                throw new RecursoNoEncontradoException("No se encontró la imagen");
+            }
+            return encargo;
+        });
         return storageService.leerPrivado(CARPETA_PRIVADA + nombre);
+    }
+
+    /** Transacción corta de solo lectura alrededor de la consulta. Sin gestor (tests unitarios) corre directo. */
+    private <T> T enTransaccionSoloLectura(java.util.function.Supplier<T> accion) {
+        if (txManager == null) return accion.get();
+        org.springframework.transaction.support.TransactionTemplate t =
+            new org.springframework.transaction.support.TransactionTemplate(txManager);
+        t.setReadOnly(true);
+        return t.execute(st -> accion.get());
     }
 
     private void validarPrecioEnRango(EncargoPersonalizado encargo, Integer precio) {
@@ -535,6 +552,7 @@ public class EncargoService {
     }
 
     private String nombreDeUsuario(Usuario usuario, Pedido pedido) {
+        if (pedido != null && pedido.getClienteNombre() != null) return pedido.getClienteNombre();
         if (usuario != null && usuario.getNombre() != null) return usuario.getNombre();
         return "Cliente";
     }

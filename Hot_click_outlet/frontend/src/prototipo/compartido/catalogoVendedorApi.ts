@@ -1,5 +1,6 @@
 import { productService, denormalizeProduct, normalizeProduct } from '@/services/productService'
 import type { Producto } from '@/types/producto'
+import type { ClaveAlta } from '@/utils/claveAlta'
 import type { ProductoEmprendedor } from '@/prototipo/emprendedor/types'
 import type { ProductoMock } from '@/prototipo/compartido/mock'
 import {
@@ -38,6 +39,22 @@ export function mapCategoria(nombre: string | undefined | null): ProductoEmprend
   return n || SIN_CATEGORIA
 }
 
+type DatosOcultos = { ocultaCostos?: boolean; ocultaExistencias?: boolean; ocultaBodega?: boolean }
+
+/**
+ * Anota lo que el servidor no envió (el dueño no se lo muestra a este miembro del equipo). Acepta el producto ya
+ * normalizado: la ausencia de costo la marca `normalizeProduct` antes de rellenar con 0.
+ */
+export function normalizarProductoVendedor(crudo: Producto): Producto | null | undefined {
+  const normal = normalizeProduct(crudo)
+  if (!normal) return normal
+  const marcas: DatosOcultos = {
+    ocultaExistencias: !('stockActual' in crudo),
+    ocultaBodega: !('bodega' in crudo),
+  }
+  return { ...normal, ...marcas }
+}
+
 /** Producto de API → fila Figma Emprendedor. */
 export function aProductoEmprendedor(p: Producto): ProductoEmprendedor {
   return {
@@ -57,6 +74,11 @@ export function aProductoEmprendedor(p: Producto): ProductoEmprendedor {
     precioPersonalizadoMin: p.precioPersonalizadoMin ?? undefined,
     precioPersonalizadoMax: p.precioPersonalizadoMax ?? undefined,
     instruccionesPersonalizacion: p.instruccionesPersonalizacion ?? undefined,
+    bodegaId: p.bodegaId ? String(p.bodegaId) : undefined,
+    bodegaNombre: p.bodegaNombre || undefined,
+    ocultaCostos: (p as DatosOcultos).ocultaCostos === true,
+    ocultaExistencias: (p as DatosOcultos).ocultaExistencias === true,
+    ocultaBodega: (p as DatosOcultos).ocultaBodega === true,
   }
 }
 
@@ -87,7 +109,7 @@ export async function cargarProductosVendedor(): Promise<Producto[]> {
   const res = await productService.adminGetAll(0, 100)
   const crudos = listaDesdeRespuesta(res.data as Producto[] | { content: Producto[] })
   return crudos
-    .map((item) => normalizeProduct(item))
+    .map((item) => normalizarProductoVendedor(item))
     .filter((item): item is Producto => Boolean(item))
 }
 
@@ -158,12 +180,38 @@ export function cuerpoAltaProductoVendedor(datos: DatosProductoVendedor) {
   return { ...cuerpoProductoVendedor(datos), stockMinimo: STOCK_MINIMO_ALTA }
 }
 
-export async function publicarProductoVendedor(datos: DatosProductoVendedor): Promise<ResultadoPublicacion> {
-  return resultadoPublicacion(await productService.create(cuerpoAltaProductoVendedor(datos)))
+/** `claveAlta`: una por formulario abierto, para que un envío repetido no cree otro producto (N-032). */
+export async function publicarProductoVendedor(
+  datos: DatosProductoVendedor,
+  claveAlta: ClaveAlta,
+): Promise<ResultadoPublicacion> {
+  const cuerpo = cuerpoAltaProductoVendedor(datos)
+  return resultadoPublicacion(await productService.create(cuerpo, claveAlta.configPara(cuerpo)))
 }
 
-export async function guardarProductoVendedor(id: string, datos: DatosProductoVendedor) {
-  await productService.update(id, cuerpoProductoVendedor(datos))
+/**
+ * Cuerpo de la EDICIÓN. El servidor solo toca el stock si llega `stockBase` (el stock con que se abrió el
+ * formulario) y aplica `stockActual - stockBase` como ajuste relativo. Por eso:
+ * - con stock visible (no personalizado) mandamos el stock tal cual lo escribió el negocio (0 se conserva, sin
+ *   pasarlo por `stockAlPublicar`) y el stock cargado como `stockBase`;
+ * - en personalizados (stock oculto) o sin stock cargado/valor válido no mandamos `stockBase`: la edición no toca el stock.
+ */
+export function cuerpoEdicionProductoVendedor(datos: DatosProductoVendedor, stockCargado?: number | null) {
+  const cuerpo = cuerpoProductoVendedor(datos)
+  const nuevo = datos.stock.trim() === '' ? Number.NaN : Number(datos.stock)
+  const puedeAjustar =
+    datos.esPersonalizado !== true &&
+    stockCargado != null &&
+    Number.isFinite(Number(stockCargado)) &&
+    Number.isInteger(nuevo) &&
+    nuevo >= 0
+  if (!puedeAjustar) return cuerpo
+  return { ...cuerpo, stockActual: nuevo, stockBase: Math.max(0, Math.trunc(Number(stockCargado))) }
+}
+
+/** `stockCargado`: el stock que trajo el servidor al abrir el formulario (base del ajuste relativo). */
+export async function guardarProductoVendedor(id: string, datos: DatosProductoVendedor, stockCargado?: number | null) {
+  await productService.update(id, cuerpoEdicionProductoVendedor(datos, stockCargado))
 }
 
 export async function borrarProductoVendedor(id: string) {

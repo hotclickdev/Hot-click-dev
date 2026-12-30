@@ -47,6 +47,17 @@ public final class PosProductoDeEmpresa {
     }
 
     /**
+     * CONC-08: toma de una vez, en orden de id, los candados de los productos de un carrito. Así dos ventas con los
+     * mismos productos en distinto orden no se cruzan (mismo orden que el checkout y el QR). La consulta filtra por
+     * dueño: nunca bloquea filas de otro negocio; los ids ajenos los rechaza después la validación de cada línea.
+     */
+    public static void bloquearEnOrdenDeId(com.hotclick.repository.ProductoRepository repo,
+                                           java.util.List<Long> ids, Long empresaCaja) {
+        java.util.List<Long> unicos = ids.stream().filter(java.util.Objects::nonNull).distinct().sorted().toList();
+        if (!unicos.isEmpty()) repo.findAllByIdsAndEmpresaForUpdate(unicos, empresaCaja);
+    }
+
+    /**
      * BAJO-1 (#428): valida el dueño SIN bloquear y solo después toma {@code SELECT … FOR UPDATE}. Así, quien manda
      * el id de un producto ajeno o inexistente no puede bloquear filas de otro negocio (ni medir esperas) y recibe
      * el mismo 404 de texto fijo. La validación previa es una consulta escalar (no carga la entidad), de modo que

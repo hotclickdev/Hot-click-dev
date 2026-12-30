@@ -4,11 +4,11 @@ import useCartStore from '@/store/cartStore'
 import useWishlistStore from '@/store/wishlistStore'
 import { formatPrice } from '@/utils/format'
 import { useTranslation } from 'react-i18next'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 import HojaInferior from '@/components/comprador/HojaInferior'
 import { ICONOS_ESTADOS } from '@/components/comprador/estados/iconosEstados'
 import { BOTON_HOJA_PRIMARIO, BOTON_HOJA_SECUNDARIO, TITULO_HOJA } from '@/components/ui/sistema/estilosHoja'
 import type { ItemCarrito, ItemWishlist } from '@/types/carrito'
-import ImagenLiviana from '@/components/ui/ImagenLiviana'
 
 const SESSION_KEY = 'hc-exit-intent-shown'
 const DELAY_BEFORE_ARMED_MS = 5000
@@ -125,7 +125,7 @@ export default function ExitIntentModal() {
           </p>
           <div className="flex items-center gap-3 rounded-[14px] bg-hc-n-50 p-[10px]">
             <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-hc-n-100">
-              {primero.imagenUrl && <ImagenLiviana src={primero.imagenUrl} anchos={[80, 160]} sizes="56px" alt="" className="size-full object-cover" />}
+              {primero.imagenUrl && <ImagenLiviana src={primero.imagenUrl} anchos={[112, 168]} sizes="56px" alt="" width={56} height={56} className="size-full object-cover" />}
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-[2px]">
               <p className="truncate text-[14px] font-medium leading-4 text-hc-n-900">{primero.nombre}</p>

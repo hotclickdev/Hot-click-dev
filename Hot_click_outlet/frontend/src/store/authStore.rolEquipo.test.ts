@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/utils/sentryClient', () => ({ syncSentryUser: vi.fn() }))
+vi.mock('@/utils/sentryDiferido', () => ({ syncSentryUser: vi.fn() }))
 vi.mock('@/utils/analytics', () => ({ identifyUser: vi.fn(), resetAnalyticsUser: vi.fn() }))
 
 import useAuthStore from '@/store/authStore'

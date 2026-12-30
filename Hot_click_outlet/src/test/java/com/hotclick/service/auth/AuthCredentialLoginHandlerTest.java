@@ -197,7 +197,7 @@ class AuthCredentialLoginHandlerTest {
         when(passwordEncoder.matches(CLAVE, HASH_REAL)).thenReturn(true);
         when(adminDosPasosPolicy.exigeSegundoFactor(u)).thenReturn(true);
         com.hotclick.dto.AuthResponse comprador = new com.hotclick.dto.AuthResponse();
-        when(authSupport.buildAuthResponseComprador(u, ClerkSyncService.ELEVADA_ADMIN)).thenReturn(comprador);
+        when(authSupport.buildAuthResponseAdminSin2fa(u)).thenReturn(comprador);
 
         ResponseEntity<?> resp = handler.login(request(), httpRequest);
 
@@ -223,7 +223,7 @@ class AuthCredentialLoginHandlerTest {
         ResponseEntity<?> resp = handler.login(request(), httpRequest);
 
         assertThat(resp.getStatusCode().value()).isEqualTo(200);
-        verify(authSupport, never()).buildAuthResponseComprador(any(), any());
+        verify(authSupport, never()).buildAuthResponseAdminSin2fa(any());
         verify(securityAuditService).logLoginSuccess(10L, CORREO, httpRequest);
         verify(securityAuditService, never()).logLoginDegradadoAdminSin2fa(any(), any(), any());
     }

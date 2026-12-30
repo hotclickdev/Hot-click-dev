@@ -5,6 +5,7 @@ import { MAX_LINEAS_CARRITO, MENSAJE_MAX_LINEAS_CARRITO } from '@/store/cartStor
 export type DenominacionPos = {
   v: number
   label: string
+  /** Color del billete: solo borde y fondo. Como texto no llega a AA (₡100 daba 1,38:1). */
   color: string
   bg: string
 }
@@ -34,7 +35,6 @@ export type ItemCarritoPos = {
   nombre: string | undefined
   imagen: string | null
   precio: number | undefined
-  precioOriginal: number | undefined
   stockActual: number
   cantidad: number
 }
@@ -247,7 +247,6 @@ export function agregarProductoAlCarrito(prev: ItemCarritoPos[], producto: Produ
     nombre:        producto.nombreProducto ?? producto.nombre,
     imagen:        producto.imagenPrincipalUrl ?? null,
     precio:        producto.precioEfectivo ?? producto.precioVenta,
-    precioOriginal: producto.precioEfectivo ?? producto.precioVenta,
     stockActual:   producto.stockActual ?? 0,
     cantidad:      1,
   }]
@@ -270,6 +269,7 @@ export const CODIGOS_VALIDACION_POS = [
   'POS_MONTO_RECIBIDO_INVALIDO',
   'POS_MONTO_RECIBIDO_INSUFICIENTE',
   'POS_DESCUENTO_INVALIDO',
+  'POS_QR_CON_DESCUENTO',
   'POS_NOTAS_INVALIDAS',
   'POS_CLIENTE_INVALIDO',
   'POS_CLIENTE_TELEFONO_INVALIDO',

@@ -22,6 +22,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.List;
 import java.util.Optional;
@@ -33,6 +35,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -141,7 +144,7 @@ class MetodoCobroCambioServiceTest {
         snap.setDestinoNuevo("00000003");
         snap.setMascaraNueva("••••-0003");
         sol.setDatosSnapshot(objectMapper.writeValueAsString(snap));
-        when(solicitudRepo.findById(11L)).thenReturn(Optional.of(sol));
+        when(solicitudRepo.findByIdForUpdate(11L)).thenReturn(Optional.of(sol));
         when(metodoRepo.findActivoById(2L)).thenReturn(Optional.of(metodo));
         when(metodoRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -161,7 +164,7 @@ class MetodoCobroCambioServiceTest {
     @DisplayName("rechazar no cambia el destino vigente")
     void rechazar_no_muta_destino() {
         SolicitudAprobacion sol = solicitudPendiente();
-        when(solicitudRepo.findById(11L)).thenReturn(Optional.of(sol));
+        when(solicitudRepo.findByIdForUpdate(11L)).thenReturn(Optional.of(sol));
         when(metodoRepo.findActivoById(2L)).thenReturn(Optional.of(metodo));
         when(metodoRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -197,5 +200,53 @@ class MetodoCobroCambioServiceTest {
         sol.setIdEntidad(2L);
         sol.setEmpresa(empresa);
         return sol;
+    }
+
+    @Test
+    @DisplayName("aprobar: el aviso al vendedor sale después del commit, no con la solicitud bloqueada")
+    void aprobar_avisa_despues_del_commit() throws Exception {
+        porResolver();
+
+        trasElCommit(() -> service.aprobar(11L));
+
+        verify(moderacionAvisoService).avisarAprobado(9L, "Tu cuenta de cobro", "SINPE Móvil");
+    }
+
+    @Test
+    @DisplayName("rechazar: el aviso al vendedor sale después del commit, no con la solicitud bloqueada")
+    void rechazar_avisa_despues_del_commit() throws Exception {
+        porResolver();
+
+        trasElCommit(() -> service.rechazar(11L, "no coincide"));
+
+        verify(moderacionAvisoService).avisarRechazado(9L, "Tu cuenta de cobro", "SINPE Móvil", "no coincide");
+    }
+
+    private void porResolver() throws Exception {
+        MetodoCobroCambioSnapshot snap = new MetodoCobroCambioSnapshot();
+        snap.setTipo(MetodoCobro.TIPO_SINPE);
+        snap.setDestinoNuevo("00000003");
+        SolicitudAprobacion sol = new SolicitudAprobacion();
+        sol.setId(11L);
+        sol.setTipoEntidad(MetodoCobro.TIPO_SOLICITUD);
+        sol.setEstadoSolicitud("PENDIENTE");
+        sol.setAccionSolicitada(MetodoCobro.ACCION_CAMBIO);
+        sol.setIdEntidad(2L);
+        sol.setEmpresa(empresa);
+        sol.setDatosSnapshot(objectMapper.writeValueAsString(snap));
+        when(solicitudRepo.findByIdForUpdate(11L)).thenReturn(Optional.of(sol));
+        when(metodoRepo.findActivoById(2L)).thenReturn(Optional.of(metodo));
+    }
+
+    /** Corre {@code accion} con sincronización activa: antes del commit no hay aviso; después se dispara. */
+    private void trasElCommit(Runnable accion) {
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            accion.run();
+            verifyNoInteractions(moderacionAvisoService);
+            TransactionSynchronizationManager.getSynchronizations().forEach(TransactionSynchronization::afterCommit);
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
     }
 }

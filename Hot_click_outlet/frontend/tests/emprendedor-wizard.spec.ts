@@ -159,21 +159,21 @@ test.describe('Wizard conversacional Emprendedor', () => {
     await expect(page.getByRole('heading', { name: 'Precios' })).toBeVisible()
   })
 
-  test('recolección: pasos zona → pickup', async ({ page }) => {
+  test('HotClick lo lleva: tres pasos, el primero es dónde pasamos a buscar (sin paso de zona)', async ({ page }) => {
     await entrarEmprendedor(page)
     await page.goto('/emprendedor/recoleccion', { waitUntil: 'domcontentloaded' })
-    await expect(page.getByText('Paso 1 de 4')).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Zona de servicio' })).toBeVisible()
-    await page.getByRole('button', { name: 'Continuar' }).click()
-    await expect(page.getByText('Paso 2 de 4')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'HotClick lo lleva' })).toBeVisible()
+    await expect(page.getByText('Paso 1 de 3')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Dónde pasamos a buscar' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Zona de servicio' })).toHaveCount(0)
   })
 
-  test('nueva bodega y método de cobro muestran progreso', async ({ page }) => {
+  test('nueva bodega va en una pantalla y método de cobro muestra progreso', async ({ page }) => {
     await entrarEmprendedor(page)
     await page.goto('/emprendedor/opciones/bodegas/nueva', { waitUntil: 'domcontentloaded' })
-    await expect(page.getByText('Paso 1 de 4')).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Nombre de la bodega' })).toBeVisible()
+    await expect(page.getByLabel('Nombre de la bodega')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Guardar bodega' })).toBeVisible()
+    await expect(page.getByText(/^Paso \d de \d$/)).toHaveCount(0)
 
     await page.goto('/emprendedor/opciones/cobro/nuevo', { waitUntil: 'domcontentloaded' })
     await expect(page.getByText('Paso 1 de 2')).toBeVisible()
@@ -188,8 +188,9 @@ test.describe('Wizard conversacional Emprendedor', () => {
 
   test('datos del negocio: wizard de 3 pasos', async ({ page }) => {
     await entrarEmprendedor(page)
-    await page.goto('/emprendedor/opciones/negocio', { waitUntil: 'domcontentloaded' })
-    await expect(page.getByText('Paso 1 de 3')).toBeVisible({ timeout: 20_000 })
+    await page.goto('/emprendedor/apariencia?tab=negocio', { waitUntil: 'domcontentloaded' })
+    // Dentro de «Tienda» el formulario suma la sección «Tú (responsable)»: 4 pasos.
+    await expect(page.getByText('Paso 1 de 4')).toBeVisible({ timeout: 20_000 })
     await expect(page.getByRole('heading', { name: 'Identidad del negocio' })).toBeVisible()
   })
 
@@ -259,22 +260,22 @@ test.describe('Wizard conversacional Emprendedor', () => {
     await expect(page.getByLabel('Nombre del producto')).toHaveValue('Camiseta Demo')
   })
 
-  test('perfil: wizard de 3 pasos', async ({ page }) => {
+  test('perfil: la ruta vieja lleva a «Tienda» (Datos del negocio, 4 pasos)', async ({ page }) => {
     await entrarEmprendedor(page)
     await page.goto('/emprendedor/opciones/perfil', { waitUntil: 'domcontentloaded' })
-    await expect(page.getByText('Paso 1 de 3')).toBeVisible({ timeout: 20_000 })
-    await expect(page.getByRole('heading', { name: 'Tu nombre' })).toBeVisible()
-    await page.getByRole('button', { name: 'Continuar' }).click()
-    await expect(page.getByRole('heading', { name: 'Tu tienda' })).toBeVisible()
+    await expect(page).toHaveURL(/\/emprendedor\/apariencia\?tab=perfil/)
+    await expect(page.getByRole('heading', { name: 'Tienda', level: 1 })).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByText('Paso 1 de 4')).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByRole('heading', { name: 'Identidad del negocio' })).toBeVisible()
   })
 
   test('detalle pedido: despachar (Figma 37:1780) marca enviado y vuelve al listado', async ({ page }) => {
     await abrirDetallePedido(page, 'PAGADO')
-    await expect(page.getByRole('button', { name: 'Marcar como despachado' })).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByRole('button', { name: 'Ya lo envié' })).toBeVisible({ timeout: 20_000 })
     await expect(page.getByText('Ana Jiménez')).toBeVisible()
-    await expect(page.getByText('Por despachar')).toBeVisible()
+    await expect(page.getByText('Por preparar')).toBeVisible()
     await expect(page.getByLabel(/guía/i)).toBeVisible()
-    await page.getByRole('button', { name: 'Marcar como despachado' }).click()
+    await page.getByRole('button', { name: 'Ya lo envié' }).click()
     await expect(page).toHaveURL(/\/emprendedor\/pedidos$/)
   })
 
@@ -284,9 +285,9 @@ test.describe('Wizard conversacional Emprendedor', () => {
       await expect(page.getByText('Ana Jiménez')).toBeVisible({ timeout: 20_000 })
       await expect(page.getByText('Esperando pago', { exact: true })).toBeVisible()
       await expect(page.getByText('Podés despacharlo cuando se confirme el pago.')).toBeVisible()
-      await expect(page.getByRole('button', { name: 'Marcar como despachado' })).toHaveCount(0)
+      await expect(page.getByRole('button', { name: 'Ya lo envié' })).toHaveCount(0)
       await expect(page.getByLabel(/guía/i)).toHaveCount(0)
-      await expect(page.getByText('Por despachar')).toHaveCount(0)
+      await expect(page.getByText('Por preparar')).toHaveCount(0)
     })
   }
 
@@ -328,7 +329,7 @@ test.describe('Wizard conversacional Emprendedor', () => {
       localStorage.setItem('hc-mm-v1-welcome-done', '1')
     }, payloadAuth())
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/emprendedor/opciones/plan', { waitUntil: 'domcontentloaded' })
+    await page.goto('/emprendedor/dinero-y-plan?tab=plan', { waitUntil: 'domcontentloaded' })
     await expect(page.getByText('Paso 1 de 3')).toBeVisible({ timeout: 20_000 })
     await expect(page.getByRole('heading', { name: 'Elegí tu plan' })).toBeVisible()
   }

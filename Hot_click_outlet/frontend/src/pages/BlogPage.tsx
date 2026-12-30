@@ -4,13 +4,13 @@ import { Helmet } from 'react-helmet-async'
 import { useTranslation } from 'react-i18next'
 import MainLayout from '@/layouts/MainLayout'
 import { useEsDesktop } from '@/hooks/useEsDesktop'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 import Spinner from '@/components/ui/Spinner'
 import EstadoVacio from '@/components/comprador/estados/EstadoVacio'
 import { blogService } from '@/services/blogService'
 import { IcoBandeja } from './perfil/cuenta/iconosCuenta'
 import { IcoSrv } from './servicios/IcoSrv'
 import { fechaEntrada, listaEntradas, metaEntrada, urlEntrada, type EntradaBlog } from './blog/blogHelpers'
-import ImagenLiviana from '@/components/ui/ImagenLiviana'
 
 export type { EntradaBlog } from './blog/blogHelpers'
 
@@ -22,7 +22,7 @@ function Destacado({ e }: { e: EntradaBlog }) {
   return (
     <Link to={urlEntrada(e)} className="flex flex-col overflow-hidden rounded-[14px] border border-hc-n-200 bg-hc-n-0">
       {e.imagenUrl
-        ? <img src={e.imagenUrl} alt="" className="h-[190px] w-full object-cover" />
+        ? <ImagenLiviana src={e.imagenUrl} anchos={[480, 640, 960]} sizes="(min-width: 1024px) 720px, calc(100vw - 32px)" alt="" className="h-[190px] w-full object-cover" loading="eager" />
         : <span aria-hidden="true" className="h-[190px] w-full bg-hc-n-100" />}
       <span className="flex flex-col gap-[6px] px-[14px] pb-[14px] pt-3">
         <span className={META}>{metaEntrada(e)}</span>
@@ -42,7 +42,7 @@ function Fila({ e }: { e: EntradaBlog }) {
   return (
     <Link to={urlEntrada(e)} className="flex items-start gap-3">
       {e.imagenUrl
-        ? <ImagenLiviana src={e.imagenUrl} anchos={[160, 240]} sizes="96px" alt="" className="size-24 shrink-0 rounded-[12px] object-cover" loading="lazy" />
+        ? <ImagenLiviana src={e.imagenUrl} anchos={[80, 160]} sizes="96px" alt="" className="size-24 shrink-0 rounded-[12px] object-cover" loading="lazy" />
         : <span aria-hidden="true" className="size-24 shrink-0 rounded-[12px] bg-hc-n-100" />}
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className={META}>{fechaEntrada(e)}</span>

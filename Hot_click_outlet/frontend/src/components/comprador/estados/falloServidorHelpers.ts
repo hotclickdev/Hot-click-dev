@@ -1,4 +1,3 @@
-import { esRutaClaudeclick } from '@/utils/rutaPrototipo'
 import { formatTelefonoCR } from '@/utils/telefono'
 import { SOPORTE_WA } from '@/config/soporteTelefono'
 import { ICONOS_ESTADOS } from './iconosEstados'
@@ -9,9 +8,6 @@ export const WHATSAPP_SOPORTE_VISIBLE = formatTelefonoCR(WHATSAPP_SOPORTE)
 
 const HTTP_ERROR_SERVIDOR = 500
 const LARGO_REFERENCIA = 8
-
-/** Áreas de panel (admin, POS, planes de negocio): conservan su propio error boundary. */
-const PREFIJOS_PANEL = ['/admin', '/plataforma', '/pos', '/emprendedor', '/pyme', '/negocio-plus', '/prototipo']
 
 type ErrorHttp = { response?: { status?: number; headers?: Record<string, unknown> } }
 
@@ -58,9 +54,4 @@ export function contenidoFallo(sinRed: boolean, hayWhatsapp: boolean) {
 
 export function enlaceWhatsappSoporte(mensaje: string): string {
   return `https://wa.me/${WHATSAPP_SOPORTE}?text=${encodeURIComponent(mensaje)}`
-}
-
-/** True en rutas de panel; el resto (marketplace, tiendas, checkout) es del comprador. */
-export function esRutaPanel(pathname: string): boolean {
-  return PREFIJOS_PANEL.some((p) => pathname === p || pathname.startsWith(`${p}/`)) || esRutaClaudeclick(pathname)
 }

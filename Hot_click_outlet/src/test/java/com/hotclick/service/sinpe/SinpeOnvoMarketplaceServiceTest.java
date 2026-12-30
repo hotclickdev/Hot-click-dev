@@ -77,6 +77,8 @@ class SinpeOnvoMarketplaceServiceTest {
         pago.setMerchantToken("ONVOPI:pi_1");
         pago.setPedido(pedido);
         when(pagoRepo.findByMerchantTokenForUpdate("ONVOPI:pi_1")).thenReturn(Optional.of(pago));
+        // CONC-02: la lectura previa (sin lock) devuelve el mismo pago; el lock solo se toma si ONVO dice pagado.
+        when(pagoRepo.findByMerchantToken("ONVOPI:pi_1")).thenReturn(Optional.of(pago));
     }
 
     private void get(String status, long amount) {
@@ -341,6 +343,7 @@ class SinpeOnvoMarketplaceServiceTest {
         otro.setMerchantToken("ONVOPI:pi_2");
         otro.setPedido(pedido);
         when(pagoRepo.findByMerchantTokenForUpdate("ONVOPI:pi_2")).thenReturn(Optional.of(otro));
+        when(pagoRepo.findByMerchantToken("ONVOPI:pi_2")).thenReturn(Optional.of(otro));
         doReturn(Map.<String, Object>of("id", "pi_2", "status", "requires_action", "amount", 1_250_000L, "currency", "CRC", "mode", "live"))
             .when(onvo).obtenerPaymentIntent("pi_2");
         assertThat(s.revisarCerrado(otro)).isEqualTo(EN_ESPERA);
@@ -361,5 +364,95 @@ class SinpeOnvoMarketplaceServiceTest {
             .getAnnotation(org.springframework.data.jpa.repository.Query.class).value();
         assertThat(jpql).contains("'FALLIDO', 'CANCELADO'").contains("CONCAT(:prefijo, '%')")
             .contains("ORDER BY p.fechaActualizacion ASC NULLS FIRST");
+    }
+
+    // ---- CONC-02: el GET a ONVO ya no se hace con el Pago bloqueado ----
+
+    @Test
+    @DisplayName("CONC-02: el GET a ONVO corre ANTES de tomar el lock del pago (lectura sin lock → GET → FOR UPDATE)")
+    void getSeHaceSinElLockDelPago() {
+        doAnswer(i -> {
+            // En este instante (red hacia ONVO) el pago NO debe estar bloqueado.
+            verify(pagoRepo, never()).findByMerchantTokenForUpdate(any());
+            return Map.<String, Object>of("id", "pi_1", "status", "succeeded", "amount", 1_250_000L, "currency", "CRC", "mode", "live");
+        }).when(onvo).obtenerPaymentIntent("pi_1");
+
+        assertThat(s.confirmarPorWebhook(TIPO, "pi_1")).isEqualTo(CONFIRMADO);
+
+        InOrder orden = inOrder(pagoRepo, onvo);
+        orden.verify(pagoRepo).findByMerchantToken("ONVOPI:pi_1");
+        orden.verify(onvo).obtenerPaymentIntent("pi_1");
+        orden.verify(pagoRepo).findByMerchantTokenForUpdate("ONVOPI:pi_1");
+    }
+
+    @Test
+    @DisplayName("CONC-02: si ONVO dice en espera / no verificado / no responde, nunca se toma el lock del pago")
+    void sinPagoNoHayLock() {
+        get("processing", 1_250_000L);
+        assertThat(s.confirmarPorWebhook(TIPO, "pi_1")).isEqualTo(EN_ESPERA);
+        get("succeeded", 1_249_900L);
+        assertThat(s.confirmarPorWebhook(TIPO, "pi_1")).isEqualTo(NO_VERIFICADO);
+        when(onvo.obtenerPaymentIntent("pi_1")).thenThrow(new RuntimeException("timeout"));
+        assertThat(s.confirmarPorWebhook(TIPO, "pi_1")).isEqualTo(NO_CONSULTABLE);
+        verify(pagoRepo, never()).findByMerchantTokenForUpdate(any());
+        verify(paymentService, never()).confirmarPedido(any());
+    }
+
+    @Test
+    @DisplayName("CONC-02: pago inexistente, de otro proveedor o ya cerrado: responde sin GET y sin lock")
+    void descartesSinGetNiLock() {
+        when(pagoRepo.findByMerchantToken("ONVOPI:pi_x")).thenReturn(Optional.empty());
+        assertThat(s.confirmarPorWebhook(TIPO, "pi_x")).isEqualTo(NO_ENCONTRADO);
+
+        Pago tarjeta = new Pago();
+        tarjeta.setProveedor(Constants.PROVEEDOR_ONVO);
+        when(pagoRepo.findByMerchantToken("ONVOPI:pi_t")).thenReturn(Optional.of(tarjeta));
+        assertThat(s.confirmarPorWebhook(TIPO, "pi_t")).isEqualTo(NO_ENCONTRADO);
+
+        pago.setEstadoPago(Constants.PAGO_CAPTURADO);
+        assertThat(s.confirmarPorWebhook(TIPO, "pi_1")).isEqualTo(DUPLICADO);
+
+        verify(onvo, never()).obtenerPaymentIntent(any());
+        verify(pagoRepo, never()).findByMerchantTokenForUpdate(any());
+    }
+
+    @Test
+    @DisplayName("CONC-02: otro proceso captura mientras se consulta a ONVO → bajo el lock se revalida y sale DUPLICADO (una sola captura)")
+    void revalidaBajoElLockPagoYaCapturado() {
+        Pago yaCapturado = new Pago();
+        yaCapturado.setId(7L);
+        yaCapturado.setMonto(12500);
+        yaCapturado.setProveedor(Constants.PROVEEDOR_SINPE);
+        yaCapturado.setEstadoPago(Constants.PAGO_CAPTURADO);
+        yaCapturado.setMerchantToken("ONVOPI:pi_1");
+        yaCapturado.setPedido(pedido);
+        when(pagoRepo.findByMerchantTokenForUpdate("ONVOPI:pi_1")).thenReturn(Optional.of(yaCapturado));
+        get("succeeded", 1_250_000L);
+
+        assertThat(s.confirmarPorWebhook(TIPO, "pi_1")).isEqualTo(DUPLICADO);
+
+        verify(paymentService, never()).confirmarPedido(any());
+        verify(eventos, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("CONC-02: el evento se registra mientras se consulta a ONVO → bajo el lock se revalida y sale DUPLICADO")
+    void revalidaBajoElLockEventoYaRegistrado() {
+        when(eventos.existsByMerchantTokenAndEventoTipo("ONVOPI:pi_1", TIPO)).thenReturn(false, true);
+        get("succeeded", 1_250_000L);
+
+        assertThat(s.confirmarPorWebhook(TIPO, "pi_1")).isEqualTo(DUPLICADO);
+
+        verify(paymentService, never()).confirmarPedido(any());
+        assertThat(pago.getEstadoPago()).isEqualTo(Constants.PAGO_PENDIENTE);
+    }
+
+    @Test
+    @DisplayName("CONC-02: confirmarPorWebhook no abre transacción (el GET va fuera); capturarConsultado sí")
+    void soloLaCapturaEsTransaccional() throws Exception {
+        assertThat(SinpeOnvoMarketplaceService.class.getMethod("confirmarPorWebhook", String.class, String.class)
+            .getAnnotation(org.springframework.transaction.annotation.Transactional.class)).isNull();
+        assertThat(SinpeOnvoMarketplaceService.class.getMethod("capturarConsultado", String.class, String.class, Map.class)
+            .getAnnotation(org.springframework.transaction.annotation.Transactional.class)).isNotNull();
     }
 }

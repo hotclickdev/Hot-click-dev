@@ -179,7 +179,7 @@ test.describe('Mis pedidos', () => {
     await expect(page.getByRole('heading', { name: 'Todavía no tenés pedidos' })).toBeVisible()
     await expect(page.getByText('¿Compraste sin cuenta?')).toBeVisible()
     await page.getByRole('button', { name: 'Empezar a comprar' }).click()
-    await expect(page).toHaveURL(/\/productos/)
+    await expect(page).toHaveURL(/\/categorias$/)
   })
 })
 
@@ -202,7 +202,7 @@ test.describe('Favoritos', () => {
     await expect(page.getByRole('heading', { name: 'Guardá lo que te guste' })).toBeVisible()
     await expect(page.getByText(/Probá Descubrí/)).toBeVisible()
     await page.getByRole('button', { name: 'Explorar productos' }).click()
-    await expect(page).toHaveURL(/\/productos/)
+    await expect(page).toHaveURL(/\/categorias$/)
   })
 })
 

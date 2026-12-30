@@ -105,6 +105,10 @@ public class ReembolsoPorPedidoService {
     @Autowired(required = false)
     private com.hotclick.repository.PedidoRetencionOnvoRepository retencionRepo;
 
+    /** Para releer la retención bajo bloqueo (B1). Null en pruebas unitarias sin Spring. */
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entityManager;
+
     @Autowired
     public ReembolsoPorPedidoService(PedidoRepository pedidoRepository, PagoRepository pagoRepository,
                                      OnvoService onvoService, ReembolsoStockService stockService,
@@ -608,6 +612,8 @@ public class ReembolsoPorPedidoService {
         if (nuevo == pago.getMonto()) pago.setEstadoPago(Constants.PAGO_REEMBOLSADO);
         pedido.setEstadoPedido(Constants.PEDIDO_CANCELADO);
         stockService.reponerSiCorresponde(this, pedido, quien(operador));
+        // B1-4: bloquea la retención antes de revertir (mismo criterio que el reembolso total de un solo negocio).
+        com.hotclick.service.RetencionOnvoBloqueo.tomar(retencionRepo, entityManager, pedido.getId());
         boolean ventaRevertida = ReversaVentaNegocio.revertir(pedido, obligacionFactura, walletCredit);
         cerrarRetencion(pedido);
         acceso.guardarPedido(pedido);

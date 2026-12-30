@@ -59,7 +59,7 @@ public record ReembolsoCorreoDatos(
         return new ReembolsoCorreoDatos(
             pago.getId(),
             pedido.getNumeroPedido(),
-            cliente != null ? primerNombre(cliente.getNombre()) : "",
+            primerNombre(pedido.nombreComprador()),
             cliente != null ? cliente.getCorreo() : null,
             pedido.getTokenSeguimiento(),
             empresa != null ? nombreDe(empresa.getNombreComercial(), empresa.getNombreEmpresa()) : "",

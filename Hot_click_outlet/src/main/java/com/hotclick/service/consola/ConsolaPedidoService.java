@@ -105,7 +105,7 @@ public class ConsolaPedidoService {
         mapa.put("direccion", pedido.getDireccionEntrega());
         mapa.put("resolucion", pedido.getResolucionOperador());
         mapa.put("resolucionNota", pedido.getResolucionNota());
-        mapa.put("clienteNombre", cliente != null ? cliente.getNombre() : pedido.getClienteNombre());
+        mapa.put("clienteNombre", pedido.nombreComprador());
         mapa.put("clienteTel", cliente != null && cliente.getTelefono() != null ? cliente.getTelefono() : pedido.getClienteTel());
         mapa.put("cedula", cliente != null ? com.hotclick.utils.CedulaCr.realONulo(cliente.getIdentificacion()) : null);
         mapa.put("usuarioId", cliente != null ? cliente.getId() : null);

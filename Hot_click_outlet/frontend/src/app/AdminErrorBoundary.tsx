@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
-import * as Sentry from '@sentry/react'
+import { capturarExcepcion } from '@/utils/sentryDiferido'
 
 type AdminErrorBoundaryProps = {
   children: ReactNode
@@ -32,7 +32,7 @@ export default class AdminErrorBoundary extends Component<
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    Sentry.captureException(error, {
+    capturarExcepcion(error, {
       extra: { componentStack: info.componentStack?.slice(0, 300) },
     })
   }

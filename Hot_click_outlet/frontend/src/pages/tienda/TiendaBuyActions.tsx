@@ -49,7 +49,7 @@ export default function TiendaBuyActions({
     const cotizar = (
       <Link
         to={cotizarHref}
-        className="flex w-full items-center justify-center rounded-[12px] bg-[var(--t-primary)] py-[14px] text-[15px] font-semibold leading-[normal] text-hc-n-0"
+        className="flex w-full items-center justify-center rounded-[12px] bg-[var(--t-primary)] py-[14px] text-[15px] font-semibold leading-[normal] text-[var(--t-primary-texto)]"
       >
         Solicitar cotización
       </Link>
@@ -71,11 +71,11 @@ export default function TiendaBuyActions({
         type="button"
         data-volar=""
         onClick={onAgregar}
-        className={`hc-press hc-brillo flex min-w-0 flex-1 items-center justify-center gap-2 rounded-[12px] py-[14px] text-[15px] font-semibold leading-[normal] text-hc-n-0 ${
-          agregado ? 'bg-hc-success' : 'bg-[var(--t-primary)]'
+        className={`hc-press hc-brillo flex min-w-0 flex-1 items-center justify-center gap-2 rounded-[12px] py-[14px] text-[15px] font-semibold leading-[normal] ${
+          agregado ? 'bg-[var(--hc-success-solid)] text-hc-n-0' : 'bg-[var(--t-primary)] text-[var(--t-primary-texto)]'
         }`}
       >
-        <IconoFigma src={ICONOS_PRODUCTO.bolsa} size={18} className="text-hc-n-0" />
+        <IconoFigma src={ICONOS_PRODUCTO.bolsa} size={18} />
         <span key={agregado ? 'ok' : total} className="hc-rodillo whitespace-nowrap">{agregado ? 'Agregado al pedido' : `Agregar · ${total}`}</span>
       </button>
     </div>

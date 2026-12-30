@@ -98,9 +98,10 @@ class ComisionNoDuplicadaOnvoTest {
         when(pedidoRepo.findConEmpresaEnPeriodo(any(), any(), any())).thenReturn(List.of(p));
 
         Map<String, Object> l = unaLinea();
+        assertThat(l.get("comision")).isEqualTo(4_500L);       // 15 % de 30.000 (productos, sin los 4.000 de envío)
         assertThat(l.get("retenidoOnvo")).isEqualTo(5_100L);   // 15 % de 34.000, lo que ONVO ya se quedó
-        assertThat(l.get("netoOnvo")).isEqualTo(28_900L);      // lo que ONVO le paga al negocio
-        assertThat(l.get("operar")).isEqualTo(5_100L);         // reporte: solo lo retenido, sin pasarela aparte
+        assertThat(l.get("netoOnvo")).isEqualTo(28_900L);      // lo que ONVO le paga al negocio (los 600 de más van al ajuste)
+        assertThat(l.get("operar")).isEqualTo(4_500L);         // reporte: solo la comisión de HotClick, sin pasarela aparte
         assertThat(l.get("pasarela")).isEqualTo(0L);
         assertThat(l.get("aGirar")).isEqualTo(0L);            // HotClick no gira lo que ONVO ya pagó
         assertThat(l.get("saleDelBanco")).isEqualTo(false);
@@ -158,14 +159,15 @@ class ComisionNoDuplicadaOnvoTest {
     }
 
     @Test
-    @DisplayName("liquidarPedido: retenido = comisión de ONVO sobre el total cobrado; no retenido = cálculo del plan")
+    @DisplayName("liquidarPedido: retenido = % sobre los productos (ONVO retiene sobre el total, la diferencia es el ajuste); no retenido = cálculo del plan")
     void liquidarPedido() {
         Pedido retenidoPedido = pedido(5L);
         retenido(5L, "7.50");
         var r = aggregator.liquidarPedido(retenidoPedido);
         assertThat(r.retenidoOnvo()).isTrue();
-        assertThat(r.detalle().resultado().totalComision()).isEqualTo(2_550L);
-        assertThat(r.neto()).isEqualTo(31_450L);
+        assertThat(r.detalle().resultado().totalComision()).isEqualTo(2_250L); // 7,5 % de 30.000
+        assertThat(r.ajusteEnvio()).isEqualTo(300L);                           // 2.550 retenidos - 2.250
+        assertThat(r.neto()).isEqualTo(31_750L);
 
         Pedido normal = pedido(6L);
         when(retencionRepo.findByPedidoId(6L)).thenReturn(Optional.empty());

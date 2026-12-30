@@ -1,3 +1,5 @@
+import { ocasionesActivas } from '@/config/featureFlags'
+
 export type ItemMenu = {
   icono: string
   clave: string
@@ -29,6 +31,8 @@ export const GRUPOS: ReadonlyArray<{ id: string; items: ReadonlyArray<ItemMenu> 
     items: [
       { icono: 'negocios', clave: 'tiendas', to: '/plataforma/negocios' },
       { icono: 'crm', clave: 'crm', to: '/plataforma/crm' },
+      // Solo con VITE_FF_OCASIONES: etiquetas de ocasión por producto (ADMIN).
+      ...(ocasionesActivas() ? [{ icono: 'negocios', clave: 'ocasiones', to: '/plataforma/ocasiones' }] : []),
     ],
   },
   {

@@ -127,8 +127,8 @@ describe('N-052: robots y títulos', () => {
       expect(textos.every((x) => typeof x === 'string' && x.length > 0)).toBe(true)
       expect(new Set(textos).size).toBe(rutas.length)
     }
-    expect(claveTituloRuta('/mis-pedidos/12')).toBe('misPedidos.titulo')
-    expect(claveTituloRuta('/login/')).toBe('login.bienvenidaTitulo')
+    expect(claveTituloRuta('/mis-pedidos/12')).toBe('nav.misPedidos')
+    expect(claveTituloRuta('/login/')).toBe('nav.ingresar')
     // Estas pintan el suyo: dos <title> a la vez dejarían el equivocado.
     for (const r of ['/', '/productos/1', '/categorias', '/tienda/x/carrito']) expect(claveTituloRuta(r)).toBeNull()
   })

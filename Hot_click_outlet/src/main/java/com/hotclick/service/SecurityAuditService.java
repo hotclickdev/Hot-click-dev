@@ -67,9 +67,11 @@ public class SecurityAuditService {
         endpoint = com.hotclick.security.RutaLogSegura.enmascarar(endpoint); // QA-122-2: sin token de enlace en log ni tabla
 
         // Structured log — always committed even if DB save fails
-        // Correo enmascarado en el log [SEC]; la tabla de auditoría conserva el correo para el panel admin.
+        // Correo e IP enmascarados en el log [SEC]; la tabla de auditoría los conserva completos (meta incluido) para el panel admin.
         log.info("[SEC] type={} severity={} userId={} email={} ip={} endpoint={} meta={}",
-            evt, sev, userId, com.hotclick.utils.CorreoEnmascarado.enmascarar(email), ip, endpoint, meta);
+            evt, sev, userId, com.hotclick.utils.CorreoEnmascarado.enmascarar(email),
+            com.hotclick.utils.IpEnmascarada.enmascarar(ip), endpoint,
+            com.hotclick.utils.IpEnmascarada.enmascararEnTexto(meta)); // la tabla conserva meta completo
 
         try {
             SecurityAuditLog record = new SecurityAuditLog();
@@ -134,6 +136,12 @@ public class SecurityAuditService {
         meta.put("method", method);
         log(SecurityEventType.LOGIN_SUCCESS, SecurityEventSeverity.LOW,
             userId, email, getIp(request), getUa(request), "/api/auth/2fa/verify", meta);
+    }
+
+    /** Una cuenta activó un método de segundo factor. Nunca lleva el secreto ni los códigos. */
+    public void log2FAEnabled(Long userId, String email, HttpServletRequest request, String method) {
+        log(SecurityEventType.TWO_FA_ENABLED, SecurityEventSeverity.MEDIUM,
+            userId, email, getIp(request), getUa(request), "/api/auth/2fa/activate", Map.of("method", method));
     }
 
     public void logOtpSent(Long userId, String email, String endpoint) {

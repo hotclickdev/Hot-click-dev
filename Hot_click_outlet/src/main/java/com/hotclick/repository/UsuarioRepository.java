@@ -92,6 +92,16 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     @Query("SELECT DISTINCT u FROM Usuario u JOIN FETCH u.roles r WHERE r.nombreRol = 'ADMIN' ORDER BY u.id DESC")
     List<Usuario> findOperadores();
 
+    /** Cuentas con alguno de esos roles, en cualquier estado. Sin FETCH: filtrar un FETCH traería los roles incompletos. */
+    @Query("SELECT DISTINCT u FROM Usuario u JOIN u.roles r WHERE r.nombreRol IN :roles")
+    List<Usuario> findConAlgunRol(@Param("roles") java.util.Collection<String> roles);
+
+    /** Solo marca el corte de sesiones, sin guardar la entidad completa: no pisa cambios simultáneos de la cuenta. */
+    @Modifying
+    @Transactional
+    @Query("UPDATE Usuario u SET u.sesionesInvalidadasEn = :fecha WHERE u.id = :id")
+    void marcarSesionesInvalidadas(@Param("id") Long id, @Param("fecha") java.time.LocalDateTime fecha);
+
     /** F3a-004: cuántos ADMIN activos hay (guarda de último admin). */
     @Query("SELECT COUNT(DISTINCT u.id) FROM Usuario u JOIN u.roles r WHERE r.nombreRol = 'ADMIN' AND u.estado = 1")
     long countAdminsActivos();
@@ -199,11 +209,28 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     List<Usuario> buscarClientesByEmpresa(@Param("q") String q, @Param("empresaId") Long empresaId,
                                           org.springframework.data.domain.Pageable pageable);
 
-    /** Updates TOTP replay-protection fields atomically after a successful TOTP verify. */
+    /**
+     * Gasta un código TOTP ya validado: 1 si quedó registrado, 0 si ese mismo código ya se usó después de {@code limite}.
+     * La condición va en el UPDATE para que dos peticiones simultáneas se ordenen por el bloqueo de la fila: la segunda
+     * la reevalúa con lo que guardó la primera.
+     */
     @Modifying
     @Transactional
-    @Query("UPDATE Usuario u SET u.totpLastUsedOtp = :code, u.totpLastUsedAt = :usedAt WHERE u.id = :id")
-    void updateTotpReplayProtection(@Param("id")    Long          id,
-                                    @Param("code")  String        code,
-                                    @Param("usedAt") java.time.LocalDateTime usedAt);
+    @Query("""
+        UPDATE Usuario u SET u.totpLastUsedOtp = :code, u.totpLastUsedAt = :usedAt
+        WHERE u.id = :id AND (u.totpLastUsedOtp IS NULL OR u.totpLastUsedOtp <> :code
+          OR u.totpLastUsedAt IS NULL OR u.totpLastUsedAt <= :limite)
+        """)
+    int consumirCodigoTotp(@Param("id") Long id, @Param("code") String code,
+                           @Param("usedAt") LocalDateTime usedAt, @Param("limite") LocalDateTime limite);
+
+    /**
+     * Gasta un código de recuperación ya reconocido: guarda la lista sin él solo si la fila sigue con la lista que se
+     * leyó. 1 si esta petición la cambió; 0 si otra se adelantó (el mismo código ya se gastó). La condición va en el
+     * UPDATE para que dos peticiones simultáneas se ordenen por el bloqueo de la fila.
+     */
+    @Modifying
+    @Transactional
+    @Query("UPDATE Usuario u SET u.recoveryCodes = :nuevo WHERE u.id = :id AND u.recoveryCodes = :previo")
+    int consumirCodigoRecuperacion(@Param("id") Long id, @Param("previo") String previo, @Param("nuevo") String nuevo);
 }

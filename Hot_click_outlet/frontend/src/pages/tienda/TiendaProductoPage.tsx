@@ -9,6 +9,7 @@ import Seo from '@/components/seo/Seo'
 import TiendaPlaceholder from './TiendaPlaceholder'
 import TiendaBuyActions from './TiendaBuyActions'
 import { BotonTienda } from './PiezasTienda'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 import PreguntaProducto from '@/pages/producto/PreguntaProducto'
 import AsesorProductoInline from '@/pages/producto/AsesorProductoInline'
 import LoImportante from '@/pages/producto/LoImportante'
@@ -19,7 +20,6 @@ import OpinionesProducto from '@/pages/producto/OpinionesProducto'
 import ProductVideo from '@/pages/producto/ProductVideo'
 import CarruselProductos from '@/pages/producto/CarruselProductos'
 import type { Producto } from '@/types/producto'
-import ImagenLiviana from '@/components/ui/ImagenLiviana'
 
 /** Productos con 3 o menos se anuncian como "Quedan N" en ámbar (mismo umbral que la ficha del marketplace). */
 const STOCK_BAJO = 3
@@ -204,7 +204,7 @@ export default function TiendaProductoPage() {
   )
 }
 
-function GaleriaProducto({
+export function GaleriaProducto({
   imagenes, imgActiva, onElegir, nombre,
 }: {
   imagenes: string[]
@@ -216,7 +216,17 @@ function GaleriaProducto({
     <div className="flex flex-col gap-3">
       <div data-volar-img data-tilt className="hc-reveal hc-v-cortina hc-tilt aspect-square w-full overflow-hidden bg-hc-n-100 lg:rounded-[16px] lg:border lg:border-hc-n-200">
         {imagenes[imgActiva]
-          ? <ImagenLiviana src={imagenes[imgActiva]} anchos={[480, 640, 800, 960, 1200]} sizes="(min-width: 1024px) 596px, 100vw" quality={85} alt={nombre} className="size-full object-cover" loading="eager" fetchPriority="high" />
+          ? (
+            <ImagenLiviana
+              src={imagenes[imgActiva]}
+              anchos={[480, 800, 1200]}
+              sizes="(min-width: 1024px) 580px, 100vw"
+              alt={nombre}
+              className="size-full object-cover"
+              loading="eager"
+              fetchPriority="high"
+            />
+          )
           : (
             <div className="flex size-full items-center justify-center">
               <TiendaPlaceholder className="size-16" />
@@ -236,7 +246,7 @@ function GaleriaProducto({
                 i === imgActiva ? 'border-2 border-hc-blue-600' : 'border border-hc-n-200'
               }`}
             >
-              <ImagenLiviana src={img} anchos={[80, 160]} sizes="64px" alt="" className="size-full object-cover" />
+              <ImagenLiviana src={img} anchos={[80, 160]} sizes="76px" alt="" className="size-full object-cover" />
             </button>
           ))}
         </div>

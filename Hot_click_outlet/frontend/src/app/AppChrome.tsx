@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Helmet } from 'react-helmet-async'
 import { posponerAvisoSw } from '@/app/swUpdate'
 import { claveTituloRuta } from '@/app/tituloRuta'
@@ -6,6 +6,7 @@ import { useLocation, useNavigationType } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import useAuthStore from '@/store/authStore'
 import useCartStore from '@/store/cartStore'
+import useChatStore from '@/store/chatStore'
 import { escucharCarritoEntrePestanas, revisarPagoPendiente } from '@/utils/carritoPagoPendiente'
 import WhatsAppFab from '@/components/ui/WhatsAppFab'
 import { esRutaVisitante, whatsappOculto } from '@/components/ui/flotantes/flotantesHelpers'
@@ -14,6 +15,8 @@ import { usePantallaSinConexion } from '@/components/ui/flotantes/pantallaSinCon
 import { useAbandonedCart } from '@/hooks/useAbandonedCart'
 import { useWishlistAlert } from '@/hooks/useWishlistAlert'
 import { useBranding } from '@/hooks/useBranding'
+import { useAvisoCargaFallida } from '@/hooks/useAvisoCargaFallida'
+import { useHuboInteraccion, useModuloDiferido } from '@/hooks/useModuloDiferido'
 import { initAnalytics } from '@/utils/initAnalytics'
 import { identifyUser, analytics } from '@/utils/analytics'
 import { trackPageView } from '@/utils/ga4'
@@ -22,12 +25,13 @@ import { sincronizarRastreoConConsentimiento } from '@/utils/rastreoAnalitica'
 import { trackAiPage } from '@/components/ai/aiChat/aiChatBehavior'
 import { chatModalVisible, surfaceFromPath } from '@/components/ai/aiChat/chatSurface'
 import { esRutaTienda } from '@/utils/rutaTienda'
+import { esRutaPanel } from '@/utils/rutaPanel'
 import { esRutaClaudeclick, esRutaPrototipo, esRutaVendedorFigma, esRutaVisitanteFigma } from '@/utils/rutaPrototipo'
 import { cambiaDePagina, destinoScroll, guardarPosicion, irAPosicion, posicionGuardada } from '@/app/restauracionScroll'
 
-// QA 30-nov, M4: el asistente baja después de la página, no en el JS inicial.
-const ChatModal = lazy(() => import('@/components/ai/ChatModal'))
-
+// QA 30-nov, M4: el asistente no va en el JS inicial. Baja tras la primera interacción o al abrirlo.
+const importarAsistente = () => import('@/components/ai/ChatModal')
+const cerrarAsistente = () => useChatStore.getState().close()
 
 /**
  * Scroll en cada cambio de ruta: un enlace nuevo empieza arriba y «Atrás»/«Adelante» vuelve a la posición
@@ -74,8 +78,9 @@ export function ScrollToTop() {
     if (pathname.startsWith('/r/') || pathname.startsWith('/repartidor/')) return
     captureAttributionFromLocation(search, pathname)
     trackPageView(pathname)
-    if (!pathname.startsWith('/admin') && !pathname.startsWith('/plataforma') && !pathname.startsWith('/pos')) analytics.visita()
-    if (pathname.startsWith('/admin') || pathname.startsWith('/plataforma') || pathname.startsWith('/pos') || esRutaClaudeclick(pathname)) return
+    // Paneles (la caja incluida) no son visitas al marketplace ni páginas para el asistente.
+    if (esRutaPanel(pathname)) return
+    analytics.visita()
     const ficha = pathname.match(/^\/productos\/([^/]+)/)
     trackAiPage(surfaceFromPath(pathname), ficha?.[1])
   }, [pathname, search])
@@ -105,8 +110,13 @@ export function ConditionalWhatsAppFab() {
 /** Asistente del marketplace: ver `chatModalVisible` (la ficha lo necesita para sus chips). */
 export function ConditionalChatModal() {
   const { pathname } = useLocation()
-  if (!chatModalVisible(pathname, esRutaTienda(pathname), esRutaClaudeclick(pathname))) return null
-  return <Suspense fallback={null}><ChatModal /></Suspense>
+  const visible = chatModalVisible(pathname, esRutaTienda(pathname), esRutaClaudeclick(pathname))
+  const abierto = useChatStore((s) => s.isOpen)
+  const interactuo = useHuboInteraccion()
+  const { modulo, fallo } = useModuloDiferido(importarAsistente, visible && (interactuo || abierto))
+  useAvisoCargaFallida(fallo && abierto, cerrarAsistente)
+  const ChatModal = modulo?.default
+  return visible && ChatModal ? <ChatModal /> : null
 }
 
 /**

@@ -9,8 +9,13 @@ import TiendaPlaceholder from './TiendaPlaceholder'
 import type { Producto } from '@/types/producto'
 import ImagenLiviana from '@/components/ui/ImagenLiviana'
 
-/** Boceto 13: el «+» es secundario (borde n200, 44 × 44) para que «Ver pedido» sea la única CTA roja. */
-const CLASE_AGREGAR = 'hc-press hc-agregar flex size-11 shrink-0 items-center justify-center rounded-[12px] border border-hc-n-200 bg-hc-n-0 text-hc-n-900 transition-colors hover:bg-hc-n-50'
+/**
+ * Boceto 13: el «+» es secundario (44 × 44) para que «Ver pedido» sea la única CTA roja. Va sobre la superficie de
+ * la tienda con borde de acento: con borde y fondo grises parecía deshabilitado en los temas oscuros (N-050).
+ */
+const CLASE_AGREGAR = 'hc-press hc-agregar flex size-11 shrink-0 items-center justify-center rounded-[12px] border border-[var(--t-accent)] transition-colors'
+const AGREGAR_REPOSO = 'bg-[var(--t-surface)] text-hc-n-900 hover:bg-[var(--t-hover)]'
+const AGREGAR_LISTO = 'bg-[var(--t-accent)] text-[var(--t-accent-texto)]'
 
 /**
  * Tarjeta de producto de la tienda del vendedor (Figma `5:23`, 167x280): misma geometría que la del
@@ -64,7 +69,7 @@ export default function TiendaProductoCard({
             {textoPrecioProducto(producto)}
           </p>
           {esProductoCotizable(producto) ? (
-            <Link to={destino} aria-label={`Personalizar ${nombre}`} className={CLASE_AGREGAR}>
+            <Link to={destino} aria-label={`Personalizar ${nombre}`} className={`${CLASE_AGREGAR} ${AGREGAR_REPOSO}`}>
               <IconoFigma src={ICONOS_COMPRADOR.agregar} size={16} />
             </Link>
           ) : (
@@ -73,7 +78,7 @@ export default function TiendaProductoCard({
               data-volar=""
               onClick={() => onAgregar(producto)}
               aria-label={agregado ? `Agregado al pedido: ${nombre}` : `Agregar al pedido: ${nombre}`}
-              className={`${CLASE_AGREGAR} ${agregado ? 'text-hc-success-text' : ''}`}
+              className={`${CLASE_AGREGAR} ${agregado ? AGREGAR_LISTO : AGREGAR_REPOSO}`}
             >
               <IconoFigma src={agregado ? ICONOS_COMPRADOR.agregadoCheck : ICONOS_COMPRADOR.agregar} size={16} />
             </button>

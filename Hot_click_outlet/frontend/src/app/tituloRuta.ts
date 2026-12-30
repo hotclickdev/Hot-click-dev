@@ -3,13 +3,13 @@
  * Solo rutas cuya página NO usa `Seo` ni `Helmet` con título: React 19 no reemplaza etiquetas, dejaría dos `<title>`.
  */
 const TITULOS: ReadonlyArray<readonly [RegExp, string]> = [
-  [/^\/login$/, 'login.bienvenidaTitulo'],
-  [/^\/registro$/, 'register.titulo'],
+  [/^\/login$/, 'nav.ingresar'],
+  [/^\/registro$/, 'nav.crearCuenta'],
   [/^\/carrito$/, 'cart.tituloVacio'],
   [/^\/checkout$/, 'checkout.title'],
   [/^\/wishlist$/, 'nav.wishlist'],
-  [/^\/perfil$/, 'profile.title'],
-  [/^\/mis-pedidos(\/[^/]+)?$/, 'misPedidos.titulo'],
+  [/^\/perfil$/, 'nav.perfil'],
+  [/^\/mis-pedidos(\/[^/]+)?$/, 'nav.misPedidos'],
 ]
 
 /** Clave i18n del título de la ruta, o `null` si la página pinta el suyo. */

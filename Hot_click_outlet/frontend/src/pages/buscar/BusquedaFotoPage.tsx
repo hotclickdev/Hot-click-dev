@@ -162,7 +162,7 @@ export default function BusquedaFotoPage() {
                     type="button"
                     onClick={() => setDescartadas((prev) => new Set(prev).add(e))}
                     aria-label={t('search.photoRemoveTag', { tag: e })}
-                    className="flex items-center gap-[6px] rounded-full border border-hc-n-200 bg-hc-n-0 px-[14px] py-2 text-[13px] font-medium text-hc-n-900"
+                    className="flex min-h-11 items-center gap-[6px] rounded-full border border-hc-n-200 bg-hc-n-0 px-[14px] py-2 lg:min-h-0 text-[13px] font-medium text-hc-n-900"
                   >
                     {e}
                     <span aria-hidden="true">×</span>

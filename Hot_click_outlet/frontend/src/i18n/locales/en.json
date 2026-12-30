@@ -1,6 +1,7 @@
 {
   "nav": {
     "inicio": "Home",
+    "opciones": "Options",
     "productos": "Products",
     "informacion": "Information",
     "nosotros": "About Us",
@@ -135,6 +136,15 @@
     "comprarHint": "Browse products",
     "venderHint": "List your business",
     "emprenderHint": "Grow with HotClick"
+  },
+  "fijos": {
+    "sso": {
+      "verificando": "Verifying identity…",
+      "conectando": "Connecting your account…"
+    },
+    "registro": {
+      "titulo": "REGISTER YOUR BUSINESS"
+    }
   },
   "emprende": {
     "planesTitle": "Three plans, one signup",
@@ -1170,7 +1180,16 @@
       "activarPlanTitulo": "Activate your {{plan}} plan",
       "confirmarPago": "Confirm the payment to activate your subscription.",
       "inscritoHacienda": "Are you registered with Hacienda? *",
-      "consentSufijoPlazo": "HotClick will resolve my request within a maximum of five (5) business days."
+      "consentSufijoPlazo": "HotClick will resolve my request within a maximum of five (5) business days.",
+      "mostrarContrasena": "Show password",
+      "ocultarContrasena": "Hide password",
+      "reintentar": "Retry",
+      "turnstileFallo": "We couldn't verify that you're a person",
+      "errTerminosYMayoriaEdad": "You must accept the terms and confirm that you're 18 or older",
+      "errTerminos": "You must accept the terms and conditions",
+      "errMayoriaEdad": "You must confirm that you're 18 or older",
+      "errNombreRequerido": "Your name is required",
+      "errCorreoRequerido": "Email is required"
     },
     "invitacion": {
       "titulo": "Team invitation",
@@ -1221,6 +1240,8 @@
     "twoFACodeLabel": "Verification code",
     "twoFAActivateBtn": "Activate 2FA",
     "twoFAActivated": "Two-factor authentication enabled",
+    "twoFACodesSaved": "I saved them",
+    "twoFACodesKeep": "Save these codes before you leave: they won't be shown again. Then tap the button below.",
     "twoFADeactivated": "Two-factor authentication disabled",
     "twoFACodeInvalid": "Enter the 6-digit code",
     "twoFADisableInfo": "To disable 2FA you need your password and the current code from your app.",
@@ -1814,7 +1835,6 @@
       "compras": "Purchases",
       "proveedores": "Suppliers",
       "cajaRegistradora": "Cash register",
-      "cuadreCaja": "Cash reconciliation",
       "historialVentas": "Sales history",
       "ofertas": "Offers",
       "promociones": "Promotions",
@@ -2033,6 +2053,8 @@
       "suspendida": "Your account is suspended",
       "desactivada": "Your account is deactivated",
       "apagadaTexto": "HotClick turned off this business account. You cannot publish the store from here.",
+      "ocultaPlataformaTitulo": "HotClick hid your store from the catalog",
+      "ocultaPlataformaTexto": "Shoppers cannot see it and you cannot publish it again from here. Write to us so we can review it.",
       "pausadaTitulo": "Your store is paused in the catalog",
       "pausadaTexto": "— buyers cannot see it. Publish it from"
     },
@@ -2065,7 +2087,11 @@
       "queHacer": "What do you want to do?",
       "cotizarAprobar": "Quote and approve",
       "rechazarEncargo": "Reject order",
-      "rechazoAviso": "The customer will be notified of the rejection with the reason you gave."
+      "rechazoAviso": "The customer will be notified of the rejection with the reason you gave.",
+      "motivoRechazoLabel": "Reason for rejection",
+      "motivoRequerido": "Give the customer a reason for the rejection.",
+      "precioInvalido": "Enter a valid price.",
+      "linkPagoCorreo": "When you approve, the customer receives the payment link by email."
     },
     "recoleccion": {
       "direccionPlaceholder": "Province, canton, directions",
@@ -2074,7 +2100,28 @@
       "cancelarPregunta": "Cancel this pickup request?",
       "cancelarConfirmar": "Yes, cancel request",
       "cancelando": "Cancelling…",
-      "volver": "No, go back"
+      "volver": "No, go back",
+      "referenciasLlegar": "Directions to get there (optional)",
+      "referenciasPlaceholder": "House color, gate, landmark",
+      "ubicacionTitulo": "Map location (optional)",
+      "ubicacionAyuda": "If you mark the location, you do not need to type the address: the courier uses the Google Maps or Waze link.",
+      "pegarEnlace": "Paste a Google Maps or Waze link, or coordinates",
+      "pegarEnlacePlaceholder": "https://maps.google.com/... or 9.9341, -84.0877",
+      "enlaceInvalido": "We could not read that link. Use a full Google Maps or Waze link, coordinates, or mark the point on the map.",
+      "marcarEnMapa": "Mark on the map",
+      "ocultarMapa": "Hide map",
+      "cargandoMapa": "Loading map…",
+      "ubicacionLista": "Delivery location ready",
+      "quitarUbicacion": "Remove location and type an address",
+      "enlaceEntrega": "Delivery link",
+      "abrirGoogle": "Open in Google Maps",
+      "abrirWaze": "Open in Waze",
+      "copiarEnlace": "Copy link",
+      "copiado": "Copied",
+      "enlaceCopiado": "Delivery link copied",
+      "enlaceNoCopiado": "Could not copy the link",
+      "entregaPorMapa": "Delivery: map location",
+      "referenciasLista": "Directions: {{texto}}"
     },
     "vendedor": {
       "metodoCobro": {
@@ -2106,27 +2153,87 @@
         "envioPropioTarifaAyuda": "Leave 0 for free delivery. Customers see the fee before paying.",
         "envioPropioGuardado": "Done, we saved own delivery for this warehouse.",
         "envioPropioError": "Could not save. Check the fee and try again.",
-        "envioPropioGuardar": "Save own delivery"
+        "envioPropioGuardar": "Save own delivery",
+        "provincia": "Province",
+        "canton": "Canton",
+        "distrito": "District",
+        "direccionExacta": "Exact address",
+        "direccionPlaceholder": "E.g. 200 m north of the church, corner house",
+        "elegirOpcion": "Choose an option",
+        "primeroProvincia": "Choose the province first",
+        "primeroCanton": "Choose the canton first",
+        "divisionNoDisponible": "The official list of districts could not be loaded. Districts are not available.",
+        "envioPropioTarifaInvalida": "The fee must be a whole amount in colones, without decimals, between ₡0 and ₡100.000. Example: 3500 or 3.500."
       },
       "bodega": {
         "mapaTitulo": "Warehouse location on the map",
         "usarUbicacion": "Use my location",
         "mapaPuntoTitulo": "Pickup point on the map",
-        "mapaAyuda": "Tap the map or drag the pin to the warehouse door. You can also use your location or type the coordinates.",
+        "mapaAyuda": "Tap “Use my location” if you are at the warehouse, or tap the map and drag the pin to the door.",
         "mapaPinAlt": "Warehouse pickup point",
         "mapaSinPin": "You have not set the point yet.",
-        "mapaPuntoFijado": "Point set. You can drag the pin to fine-tune it.",
+        "mapaPuntoFijado": "Location saved ✓ You can drag the pin to fine-tune it.",
         "geoBuscando": "Finding your location…",
-        "geoNoSoportado": "This browser cannot share your location. Tap the map or type the coordinates.",
-        "geoInseguro": "Location only works on a secure (https) connection. Tap the map or type the coordinates.",
-        "geoDenegado": "Location permission was denied. Enable it in your browser site settings, or tap the map.",
-        "geoNoDisponible": "Your location could not be determined. Check that GPS is on or tap the map.",
+        "geoNoSoportado": "This browser cannot share your location. Tap the map to set the point.",
+        "geoInseguro": "Location only works on a secure connection (https). Tap the map to set the point.",
+        "geoDenegado": "Location is off or blocked for this site. Tap the lock next to the site address, allow “Location” and try again. On a phone, also check that location is turned on in settings. Or tap the map to set the point.",
+        "geoNoDisponible": "Your location could not be determined. Turn on location (GPS) in your device settings and try again, or tap the map.",
         "geoTiempo": "Finding your location took too long. Try again or tap the map.",
         "geoDesconocido": "No valid location in Costa Rica was obtained. Tap the map to set the point.",
-        "latitud": "Latitude",
-        "longitud": "Longitude",
-        "coordenadaInvalida": "Enter valid Costa Rica coordinates, for example 9.9341 and -84.0795.",
-        "encargadoPlaceholder": "E.g.: Sofía Vargas"
+        "geoFueraCR": "Your location seems to be outside Costa Rica. Tap the map to set the warehouse point.",
+        "mapaPuntoPendiente": "Location set, not saved yet. You can drag the pin to fine-tune it.",
+        "mapaTeselasError": "The map could not be loaded. Check your connection, or set the point with the search below or by pasting a Google Maps link.",
+        "buscarTitulo": "Other ways to set the point",
+        "buscarEtiqueta": "Search an address or place in Costa Rica",
+        "buscarPlaceholder": "E.g. Mall Paseo de las Flores, Heredia",
+        "buscarBoton": "Search",
+        "buscandoLugar": "Searching…",
+        "buscarResultados": "Search results",
+        "buscarAtribucion": "Search powered by OpenStreetMap data. Pick a result to place the pin.",
+        "buscarVacio": "Type at least 3 letters of the address or place.",
+        "buscarSinResultados": "We could not find that place in Costa Rica. Try another address or paste the Google Maps link.",
+        "buscarError": "The search failed. Try again in a moment or paste the Google Maps link.",
+        "buscarLimite": "Too many searches in a row. Wait a few seconds and try again.",
+        "googleBuscar": "Search on Google Maps",
+        "googleNuevaPestana": "(opens in a new tab)",
+        "pegarEtiqueta": "Paste the Google Maps link or the coordinates",
+        "pegarPlaceholder": "https://www.google.com/maps/... or 9.9281, -84.0907",
+        "pegarBoton": "Set point",
+        "pegarAyuda": "In Google Maps open the place, tap Share and copy the long link; or press and hold the spot to copy the coordinates. Short links (maps.app.goo.gl) do not include the point.",
+        "entradaVacia": "Paste a Google Maps link or the coordinates, for example 9.9281, -84.0907.",
+        "entradaEnlaceCorto": "That short link does not include the point. Open it in the browser, tap Share and copy the long link, or copy the coordinates.",
+        "entradaNoReconocida": "We could not find a point in that text. Paste the long Google Maps link or the coordinates, for example 9.9281, -84.0907.",
+        "encargadoPlaceholder": "E.g.: Sofía Vargas",
+        "nuevaTitulo": "New warehouse",
+        "nombre": "Warehouse name",
+        "nombrePlaceholder": "E.g. Central Warehouse",
+        "nombreSugerido": "Main warehouse",
+        "nombreRepetido": "You already have a warehouse with this name. You can still save it, but they will be hard to tell apart.",
+        "telefono": "Warehouse phone",
+        "ubicacionTitulo": "Shipping location",
+        "encargado": "Person in charge (optional)",
+        "masOpciones": "More options",
+        "masOpcionesAyuda": "Pickup at the warehouse, own delivery and person in charge",
+        "guardar": "Save warehouse",
+        "guardando": "Saving…",
+        "nombreObligatorio": "The name is required.",
+        "telefonoObligatorio": "The phone number is required.",
+        "telefonoInvalido": "Enter a valid number (8 digits)",
+        "provinciaObligatoria": "Choose the province.",
+        "cantonObligatorio": "Choose the canton.",
+        "direccionObligatoria": "Enter the exact address.",
+        "direccionLarga": "The address cannot be longer than 255 characters.",
+        "errorGuardar": "The warehouse could not be saved.",
+        "errorLimite": "You reached the warehouse limit of your plan.",
+        "errorDatos": "Check the warehouse details and try again.",
+        "direccionBuscando": "Finding province, canton and district…",
+        "direccionLista": "We filled in province, canton and district from the point. Check that they are right.",
+        "direccionParcial": "We filled in what we found from the point. Choose what is missing.",
+        "direccionError": "The point is set, but we could not look up its address. Choose province, canton and district.",
+        "direccionLimite": "The point is set, but there were too many lookups in a row. Choose province, canton and district.",
+        "direccionSinResultados": "The point is set, but we did not find its address. Choose province, canton and district.",
+        "pinDivisionAviso": "Check that the pin and the province, canton and district are in the same area.",
+        "faltanCampos": "Please complete: {{campos}}."
       },
       "planes": {
         "titulo": "Your Plan",
@@ -2293,13 +2400,22 @@
           "ayuda": "Help and support",
           "consultas": "Ask Hot",
           "bodegas": "My warehouses",
-          "recoleccion": "Pickup and delivery",
+          "recoleccion": "HotClick delivers it",
           "negocio": "Your business details",
           "plan": "Your plan",
+          "dinero-y-plan": "My money and plan",
           "equipo": "My team",
           "sucursales": "My branches",
           "cerrarSesion": "Log out",
-          "etiquetas": "Labels and barcodes"
+          "etiquetas": "Labels and barcodes",
+          "apariencia": "Your store’s look"
+        }
+      },
+      "notificaciones": {
+        "telegram": {
+          "titulo": "Telegram alerts",
+          "desc": "Get sales and order alerts for this business in your chat.",
+          "boton": "Link Telegram"
         }
       },
       "pedido": {
@@ -3839,6 +3955,11 @@
     "sentAt": "-{{pct}}% · sent {{date}}"
   },
   "pos": {
+    "conteo": {
+      "cantidadAria": "Quantity of {{valor}}",
+      "menosAria": "Remove one {{valor}}",
+      "masAria": "Add one {{valor}}"
+    },
     "common": {
       "pos": "POS",
       "cerrar": "Close",
@@ -3858,7 +3979,6 @@
       "stepQr": "Awaiting payment",
       "stepRecibo": "Sale complete",
       "panel": "Panel",
-      "cuadre": "Cash drawer",
       "historial": "History",
       "reportar": "Report"
     },
@@ -3917,17 +4037,12 @@
       }
     },
     "apertura": {
-      "paso": "Step 1 of 3",
-      "title": "Open the shift",
-      "subtitle": "Count the starting cash in the drawer before you start selling",
-      "conteoLabel": "Cash in drawer at open",
-      "abriendo": "Opening shift…",
+      "title": "We couldn't open the register",
+      "subtitle": "The register opens by itself when you come in, and this time it didn't. Try again.",
+      "abriendo": "Opening register…",
       "errorAbrir": "The register could not be opened. Try again.",
       "reintentar": "Try again",
-      "abrirTurno": "Open shift",
-      "abrirTurnoMonto": "Open shift — ₡{{amount}}",
-      "nota": "The starting amount is recorded in the cash drawer report",
-      "montosRapidos": "Quick opening cash amounts"
+      "reabierta": "The register reopened by itself. Charge the sale again."
     },
     "venta": {
       "title": "Register (POS)",
@@ -3943,6 +4058,7 @@
       "generandoQr": "Generating QR…",
       "qrTarjetaCliente": "Card payment QR (customer)",
       "carritoVacioAviso": "Add at least one product to charge",
+      "primerProducto": "Add my first product",
       "buscarPlaceholder": "Search for a product or scan a code",
       "sinProductosCategoria": "No products in this category",
       "lectura": {
@@ -3978,7 +4094,8 @@
       "razon": {
         "totalCero": "The total is ₡0, there is nothing to charge. Lower the discount to charge.",
         "ingresaRecibido": "Enter the cash received to confirm the payment.",
-        "recibidoInsuficiente": "The amount received does not cover the total."
+        "recibidoInsuficiente": "The amount received does not cover the total.",
+        "comprobante": "Complete the invoice details to charge."
       }
     },
     "qr": {
@@ -4036,7 +4153,7 @@
       "sinpeInstruccion": "Send the exact amount to the number shown. The payment confirms itself when ONVO receives it.",
       "sinpeAvisoCajero": "No need to tell the cashier — payment confirms automatically.",
       "sinpeNombre": "Full name",
-      "sinpeCedula": "ID number (with dashes)",
+      "sinpeCedula": "ID number",
       "sinpeTelefono": "Your SINPE Móvil number",
       "sinpeRegistrar": "Get SINPE details",
       "sinpeEsperando": "Waiting for ONVO to receive the SINPE…",
@@ -4097,7 +4214,9 @@
       "sinpeTipoDiplomatico": "Diplomat",
       "sinpeTipoExtranjero": "Foreigner",
       "sinpeDatosInvalidos": "Check the ID (format for its type) and your 8-digit SINPE Móvil number.",
-      "sinpeCedulaAyuda": "National: 0#-####-####. Corporate: 3-###-######. Resident, diplomat or foreigner: 12 digits, no dashes.",
+      "sinpeCedulaAyuda": "National: 1-0111-0111 (with or without dashes). Corporate: 3-###-######. Resident, diplomat or foreigner: 12 digits, no dashes.",
+      "sinpeCedulaFisicaInvalida": "Check the ID number: it has 9 digits, for example 1-0111-0111.",
+      "sinpeCedulaInvalida": "The ID number does not match the format of the selected type.",
       "sinpeNoDisponible": "SINPE Móvil is not available right now. Ask the cashier for another payment method."
     },
     "recibo": {
@@ -4131,6 +4250,7 @@
       "POS_MONTO_RECIBIDO_INVALIDO": "The amount received is not valid. Check what the customer handed over.",
       "POS_MONTO_RECIBIDO_INSUFICIENTE": "The amount received (₡{{recibido}}) is not enough for the total (₡{{total}}).",
       "POS_DESCUENTO_INVALIDO": "The discount is not valid: it must be between ₡0 and the sale total.",
+      "POS_QR_CON_DESCUENTO": "With a discount, charge in cash.",
       "POS_NOTAS_INVALIDAS": "The notes are not valid: text only, up to 500 characters.",
       "POS_CLIENTE_INVALIDO": "The customer name is not valid: up to 100 characters and no special symbols.",
       "POS_CLIENTE_TELEFONO_INVALIDO": "The phone number is not valid: use digits only, 7 to 20 characters.",
@@ -4147,11 +4267,6 @@
       "faltante": "(short)",
       "exacto": "(exact)",
       "noHayTurno": "No open shift",
-      "abriDesdePos": "Open the shift from the POS before balancing the drawer",
-      "irAlPos": "Go to POS",
-      "abrirTurnoHint": "open shift",
-      "title": "Cash drawer",
-      "pasoCierre": "Step 3 of 3 — Close the shift and count the ending cash",
       "efectivoCobrado": "Cash collected",
       "sinpe": "SINPE",
       "tarjeta": "Card",
@@ -4171,6 +4286,10 @@
       "sinEfectivo": "There is no cash in the drawer (close with ₡0)",
       "cerrarTurno": "Close shift",
       "cerrando": "Closing…"
+,
+      "efectivoEsperado": "Expected cash",
+      "confirmarCierre": "Confirm close",
+      "listo": "Done"
     },
     "historial": {
       "title": "POS History",
@@ -4222,6 +4341,73 @@
       "toastRegistrado": "Customer registered",
       "toastError": "Error registering customer"
     },
+    "comprobante": {
+      "legend": "Customer details",
+      "modos": {
+        "sin": "Walk-in customer",
+        "sinAyuda": "Quick sale, no details asked.",
+        "datos": "With customer details",
+        "datosAyuda": "Name, phone or email. All optional.",
+        "factura": "Electronic invoice",
+        "facturaAyuda": "Asks for the customer's ID and email."
+      },
+      "opcional": "optional",
+      "datos": {
+        "nombre": "Name",
+        "telefono": "Phone",
+        "correo": "Email",
+        "guardaCliente": "If you enter a name, the customer is saved in your business."
+      },
+      "factura": {
+        "tipoId": "ID type",
+        "numeroId": "ID number",
+        "razonSocial": "Name or company name",
+        "correo": "Email to send the invoice",
+        "iva": "If the business is on the simplified regime, VAT (13 %) is added to the total.",
+        "privacidad": "The ID is used only for this invoice. Ask for it only if the customer wants one."
+      },
+      "tipos": {
+        "fisica": "Individual ID (cédula física)",
+        "juridica": "Company ID (cédula jurídica)",
+        "dimex": "DIMEX",
+        "nite": "NITE",
+        "extranjero": "Foreigner (passport)"
+      },
+      "formato": {
+        "fisica": "9 digits, no dashes",
+        "juridica": "10 digits, no dashes",
+        "dimex": "11 or 12 digits, no dashes",
+        "nite": "10 digits, no dashes",
+        "extranjero": "Letters and numbers, 4 to 20"
+      },
+      "consulta": {
+        "consultando": "Looking up…",
+        "encontrado": "Found: {{nombre}} · {{persona}}",
+        "noEncontrado": "Not found at Hacienda. Type it in by hand.",
+        "noDisponible": "The Hacienda service is unavailable. Continue by hand.",
+        "reintentar": "Look up again",
+        "personaFisica": "Individual",
+        "personaJuridica": "Legal entity"
+      },
+      "errores": {
+        "idRequerido": "Enter the ID number.",
+        "idFormato": "The number does not match the format of that ID type.",
+        "nombreRequerido": "Enter the name or company name.",
+        "correoRequerido": "Enter the email where the invoice is sent.",
+        "correoFormato": "The email is not valid.",
+        "telefonoFormato": "The phone number is not valid.",
+        "nombreConContacto": "Enter the name to save the phone or email.",
+        "confirmarResumen": "Confirm that the details are correct."
+      },
+      "resumen": {
+        "titulo": "Check the details before issuing",
+        "identificacion": "ID",
+        "nombre": "Name or company name",
+        "correo": "Email",
+        "confirmar": "The details are correct",
+        "pendiente": "Complete the invoice details to charge."
+      }
+    },
     "negocio": {
       "seguro": "Secure order with HotClick"
     },
@@ -4253,6 +4439,13 @@
       "pagoTitulo": "How do you pay?",
       "pagoDesc": "When you are done, ask for the bill: you pay at the register with SINPE Móvil, card, or cash where the business accepts it.",
       "agregarMas": "Add something else"
+    },
+    "avisoSinConexion": "No internet. Don't charge until the connection is back",
+    "kardex": {
+      "cargando": "Loading…",
+      "errorCargar": "Could not load the history",
+      "reintentar": "Try again",
+      "verMas": "Load more"
     }
   },
   "hero": {
@@ -4989,9 +5182,58 @@
     "contactoTitle": "Talk to HotClick",
     "contactoDetalle": "WhatsApp, email or contact form"
   },
+  "entregas": {
+    "hotclick": {
+      "titulo": "HotClick delivers it",
+      "subtitulo": "HotClick picks up your package and takes it to your customer. We reply with the price. Greater Metropolitan Area only for now.",
+      "nuevaAyuda": "Ask HotClick to pick up your package and take it to your customer. We tell you the price first.",
+      "soloGam": "For now HotClick only delivers inside the Greater Metropolitan Area (GAM).",
+      "pedirPrecio": "Ask HotClick for a price",
+      "enviada": "Request sent. HotClick replies with the price by email and you also see it below, in “Your requests”.",
+      "pendienteAyuda": "Waiting for HotClick's price. We will email you.",
+      "vacioTitulo": "You have not asked HotClick to deliver a package yet",
+      "vacioMensaje": "When you need help getting an order to your customer, create a request above.",
+      "cargandoPedido": "Loading the order…",
+      "desdePedido": "Order #{{id}} · {{cliente}}. We filled in the customer's details; check them and choose where we pick up."
+    },
+    "etapa": {
+      "porPreparar": "To prepare",
+      "listo": "Ready",
+      "enCamino": "On the way",
+      "entregado": "Delivered"
+    },
+    "modo": {
+      "retiro": "Pickup",
+      "propia": "I deliver",
+      "correos": "Correos"
+    },
+    "accion": {
+      "preparar": "I prepared it",
+      "retirado": "The customer picked it up",
+      "salir": "I'm out delivering it",
+      "entregado": "I delivered it",
+      "correos": "I took it to Correos",
+      "saltar": "Skip steps: {{accion}}",
+      "hotclick": "Ask HotClick to deliver it"
+    },
+    "estado": {
+      "deshacer": "Undo",
+      "porGuardar": "Saving in a few seconds…",
+      "confirmarCobro": "Did you already collect the payment and did the customer pick it up?",
+      "confirmarCobroSi": "Yes, I got paid",
+      "confirmarCobroNo": "Not yet",
+      "guardando": "Saving…",
+      "error": "Not saved. Try again.",
+      "reintentar": "Try again",
+      "esperandoPago": "Waiting for payment",
+      "correosAuto": "This one goes by Correos: the order moves on by itself with the tracking.",
+      "guiaOpcional": "Tracking number (optional)"
+    },
+    "ayudaTablero": "Each order shows a single button: the next step."
+  },
   "despacho": {
     "pedido": "Order #{{id}}",
-    "porDespachar": "To dispatch",
+    "porDespachar": "To prepare",
     "esperandoPago": "Awaiting payment",
     "esperandoPagoAyuda": "You can dispatch it once the payment is confirmed.",
     "tusProductos": "Your products",
@@ -5001,11 +5243,11 @@
     "enviarA": "Ship to",
     "guiaTitulo": "Correos CR tracking number",
     "guiaAyuda": "Take the package to any Correos branch and copy the tracking number from the receipt. The customer receives an email with the tracking.",
-    "guiaSinGuia": "Without a tracking number the customer gets no tracking email and the order is only marked as Shipped.",
-    "marcar": "Mark as dispatched",
+    "guiaSinGuia": "With the tracking number, your customer can follow the package (optional).",
+    "marcar": "I sent it",
     "guardando": "Saving…",
     "error": "The order could not be marked as shipped.",
-    "titulo": "Dispatch package",
+    "titulo": "Send order",
     "tituloPedido": "Order",
     "cargando": "Loading order…"
   },
@@ -5385,8 +5627,12 @@
     "enResultados": "Matching businesses"
   },
   "impersonacion": {
-    "soloLectura": "Read only: changes are not saved.",
+    "soloLectura": "Read only: changes cannot be saved.",
     "habilitarEscritura": "Enable changes",
+    "eresAdmin": "You are the administrator, not the user. You are in",
+    "avisoSoloLecturaAyuda": "To enable writing, use the “{{boton}}” button above.",
+    "volviendo": "Going back…",
+    "salirConsola": "Exit to console",
     "modoEscritura": "Write mode on.",
     "escrituraAuditada": "Every change in {{negocio}} is logged in the audit trail under your user.",
     "estaTienda": "this store",
@@ -5702,6 +5948,148 @@
     "redesTienda": "Store video",
     "redesArchivo": "Video: {{titulo}}"
   },
+  "cuentaPlan": {
+    "titulo": "My money and plan",
+    "subtitulo": "Where your money arrives, your invoices and your plan, in one place",
+    "volver": "Back",
+    "pestanas": {
+      "etiqueta": "My money and plan sections",
+      "cobro": "Payout methods",
+      "factura": "Invoice to HotClick",
+      "pedidos": "Order invoices",
+      "plan": "Plan"
+    }
+  },
+  "aparienciaTienda": {
+    "panel": {
+      "titulo": "Store",
+      "subtitulo": "Business details (with your name) and your store's appearance, in one place.",
+      "guardaPorSeccion": "Each section saves with its own button. What you type is kept when you switch tabs, but you still need to save it.",
+      "perfilAyuda": "Your name is what your team and buyers see. The business name and WhatsApp are in \"Business details\".",
+      "pestanas": {
+        "etiqueta": "Store sections",
+        "negocio": "Business details",
+        "apariencia": "Appearance",
+        "perfil": "Profile"
+      }
+    },
+    "titulo": "Your store’s look",
+    "editarDatosTienda": "Edit store details",
+    "verTiendaPublica": "View my public store",
+    "subtitulo": "Customize your store: logo, name, colors, pattern and background image. Nothing changes until you save.",
+    "cargando": "Loading your store’s look…",
+    "errorCargar": "We couldn’t load your store’s look.",
+    "reintentar": "Try again",
+    "guardar": "Save",
+    "guardando": "Saving…",
+    "guardado": "Look saved",
+    "errorGuardar": "We couldn’t save your store’s look",
+    "soloPropietario": "Only the owner can save the store's appearance.",
+    "productoEjemplo": "Sample product {{numero}}",
+    "negocioEjemplo": "Your business",
+    "fondo": {
+      "titulo": "Background image",
+      "ayuda": "Upload a photo to show behind your catalog. We soften it so your text is always readable. JPG, PNG or WebP, up to 5 MB.",
+      "subir": "Upload image",
+      "cambiar": "Change image",
+      "subiendo": "Uploading…",
+      "quitar": "Remove image",
+      "enRevision": "We’re reviewing your image. It will show in your store once we approve it.",
+      "rechazada": "We rejected your image because it doesn’t meet our guidelines. Upload another one for your background.",
+      "modo": "How the image is shown",
+      "modos": {
+        "cubrir": "Fill",
+        "mosaico": "Tile"
+      },
+      "error": {
+        "tipo": "Use a JPG, PNG or WebP image.",
+        "peso": "The image is larger than 5 MB. Choose a smaller one.",
+        "subir": "We couldn’t upload the image"
+      }
+    },
+    "vista": {
+      "titulo": "Preview of your store",
+      "ayuda": "This is how your store would look with your choices, even if you haven't saved yet. You can scroll inside the preview.",
+      "dispositivo": "Device",
+      "dispositivos": {
+        "celular": "Phone",
+        "computador": "Computer"
+      },
+      "modo": "Color mode",
+      "modos": {
+        "claro": "Light",
+        "oscuro": "Dark"
+      },
+      "region": "Preview of your store on {{dispositivo}}",
+      "fondoEnRevision": "Your background image is under review: it will show in the store once approved, and it doesn't appear here yet."
+    },
+    "estado": {
+      "sinGuardar": "You have unsaved changes.",
+      "alDia": "Your store already uses this look.",
+      "nombreRequerido": "Enter your business name to be able to save.",
+      "coloresInvalidos": "Check the colors: use the #RRGGBB format to be able to save."
+    },
+    "identidad": {
+      "titulo": "Logo and name",
+      "ayuda": "It is the first thing people see when they open your store.",
+      "nombre": "Business name",
+      "nombreRequerido": "The name cannot be empty.",
+      "logo": "Logo",
+      "logoActual": "Your business logo",
+      "sinLogo": "No logo",
+      "subirLogo": "Upload logo",
+      "cambiarLogo": "Change logo",
+      "logoAyuda": "JPG, PNG or WebP, up to 5 MB. It is cropped to a square in the store.",
+      "logoPendiente": "New logo chosen: it is uploaded when you tap Save.",
+      "error": {
+        "tipo": "Use a JPG, PNG or WebP image.",
+        "peso": "The image is larger than 5 MB. Pick a lighter one.",
+        "logo": "The logo could not be prepared"
+      }
+    },
+    "colores": {
+      "titulo": "Your brand colors",
+      "ayuda": "Pick a suggested palette or enter your brand colors. The text on each color adjusts itself so it stays readable.",
+      "sugeridas": "Suggested palettes",
+      "propios": "Your own colors",
+      "usarPaleta": "Use the {{nombre}} palette",
+      "selector": "Pick the color: {{color}}",
+      "formato": "Use the #RRGGBB format, for example #1E5A7A.",
+      "textoCumple": "Text is easy to read on this color (contrast {{razon}}:1, meets AA).",
+      "textoAjustado": "White is hard to read on this color: we use dark text (contrast {{razon}}:1, meets AA).",
+      "campos": {
+        "colorPrimario": {
+          "nombre": "Main: banner and buttons",
+          "uso": "Store banner and main buttons such as \"View order\"."
+        },
+        "colorSecundario": {
+          "nombre": "Secondary: soft backgrounds and borders",
+          "uso": "Soft header background, category borders and logo without an image."
+        },
+        "colorAcento": {
+          "nombre": "Accent: details and \"+\" button",
+          "uso": "Selected category, the \"+\" button on products and icons."
+        }
+      },
+      "paletas": {
+        "hotclick": "HotClick (the usual one)",
+        "grafito": "Graphite",
+        "oceano": "Ocean",
+        "bosque": "Forest",
+        "arena": "Sand",
+        "vino": "Wine",
+        "pizarra": "Slate",
+        "oliva": "Olive",
+        "terracota": "Terracotta",
+        "lavanda": "Lavender",
+        "petroleo": "Petrol"
+      }
+    },
+    "patron": {
+      "titulo": "Your store pattern",
+      "ayuda": "Pick the background pattern and the shape of the cards. HotClick buttons and navigation do not change."
+    }
+  },
   "tiendaEstilo": {
     "titulo": "Your store style",
     "ayuda": "Choose how your store looks. HotClick buttons and navigation stay the same.",
@@ -5753,9 +6141,78 @@
       "enviado": "Shipped",
       "entregado": "Delivered",
       "cancelado": "Cancelled"
+    },
+    "fecha": {
+      "grupo": "Filter by date",
+      "hoy": "Today",
+      "ayer": "Yesterday",
+      "ultimos7": "Last 7 days",
+      "mes": "This month",
+      "mesPasado": "Last month",
+      "rango": "Custom range",
+      "desde": "From",
+      "hasta": "To",
+      "desdeSolo": "From {{desde}}",
+      "hastaSolo": "Until {{hasta}}",
+      "rangoDias": "{{desde}} – {{hasta}}"
+    },
+    "filtros": {
+      "grupoEstado": "Filter by status",
+      "activos": "Active filters",
+      "quitarDe": "Clear filter: {{filtro}}"
+    },
+    "resumen": {
+      "linea_one": "{{count}} order · total {{total}}",
+      "linea_other": "{{count}} orders · total {{total}}",
+      "porCobrar_one": "+{{count}} awaiting payment ({{total}})",
+      "porCobrar_other": "+{{count}} awaiting payment ({{total}})",
+      "ayuda": "The total only adds orders with confirmed payment; it leaves out cancelled orders and those awaiting payment.",
+      "limite": "Showing the 1000 most recent orders. Older ones do not appear here."
+    },
+    "dia": {
+      "hoy": "Today",
+      "ayer": "Yesterday",
+      "sinFecha": "No date",
+      "pedidos_one": "{{count}} order",
+      "pedidos_other": "{{count}} orders"
+    },
+    "tarjeta": {
+      "pedido": "Order #{{id}}",
+      "llegoPor": "Came in through {{origen}}"
+    },
+    "vacio": {
+      "titulo": "No orders in this range",
+      "mensaje": "Try other dates or another status, or clear the filter to see them all.",
+      "quitarFecha": "Clear date filter",
+      "verTodos": "See all orders",
+      "tituloEstado": "Nothing in this filter",
+      "mensajeEstado": "Try another status or go back to All."
     }
   },
   "equipoPanel": {
+    "inventario": {
+      "titulo": "What your team sees of the inventory",
+      "ayuda": "Anything you uncheck is not sent to anyone but the owner. In your public store, the dispatch warehouse and stock remain visible to everyone.",
+      "bodega": "The warehouse of each product",
+      "existencias": "Stock quantities",
+      "costos": "Costs",
+      "guardado": "Saved.",
+      "error": "Could not save."
+    },
+    "soporteInvitar": "Invite member (support)",
+    "soporteTitulo": "Invite a member as support",
+    "soporteAviso": "The person joins as a read-only Employee. The business owner is notified by email and everything is logged under your name. They get a link by email and set their own password.",
+    "soporteLectura": "You are in read-only mode. To invite someone to the team, enable write mode with a reason in the bar above.",
+    "soporteCodigo": "Code from your authenticator app",
+    "soporteCodigoAyuda": "6-digit code from your app. You need a fresh one each time.",
+    "soporteEnviar": "Send invitation",
+    "soporteEnviando": "Sending…",
+    "soporteEnviadaTitulo": "Invitation sent",
+    "soporteEnviadaMensaje": "{{nombre}} gets an email to accept. The business owner was notified and it was logged.",
+    "soporteError": "The invitation could not be sent. Try again.",
+    "soporteErrorNombre": "Enter the person's name.",
+    "soporteErrorCorreo": "Enter a valid email.",
+    "soporteErrorCodigo": "Enter the 6-digit code from your app.",
     "pendientesTitulo": "Pending invitations",
     "pendientesAyuda": "They have not accepted yet. They appear in the team once they accept.",
     "vence": "Expires on {{fecha}}",
@@ -5901,6 +6358,9 @@
     },
     "asistenteTitulo": "Ask the assistant",
     "mapa": {
+      "topRegla": "These are the provinces with the most stores. Ties follow the official province order.",
+      "topTambien": "Also with stores: {{provincias}}.",
+      "topSinTiendas": "No stores yet: {{provincias}}.",
       "titulo": "Stores on the map",
       "nota": "Tap a province to see its stores",
       "aria": "Map of Costa Rica by province",
@@ -5959,12 +6419,19 @@
     "error": "The order could not be marked as delivered."
   },
   "retiroTienda": {
+    "titulo": "Store pickup",
+    "clienteRetira": "The customer picks it up at your store.",
+    "entrega": "Delivery",
     "recibidoPorCliente": "Order picked up by the customer"
   },
   "repartidorRuta": {
     "titulo": "Your delivery route",
     "cargando": "Loading the route…",
     "invalido": "This link is not available. Ask HotClick for a new one.",
+    "sinSenal": "No signal. We are showing the last one you loaded.",
+    "reintentar": "Retry",
+    "falloCarga": "We could not load the route. Check your connection.",
+    "avance": "You have completed {{hechas}} of {{total}}",
     "resumen_one": "{{nombre}} · {{fecha}} · {{count}} stop",
     "resumen_other": "{{nombre}} · {{fecha}} · {{count}} stops",
     "sinParadas": "This route has no stops.",
@@ -6100,6 +6567,7 @@
       "ajustes": "Settings"
     },
     "menu": {
+      "ocasiones": "Occasions",
       "inicio": "Home",
       "revisar": "Review",
       "pedidos": "Orders",
@@ -6123,15 +6591,23 @@
       "aviso": "You are the administrator, not a seller.",
       "ver": "View account",
       "salir": "Sign out"
+    },
+    "dosPasos": {
+      "titulo": "Turn on two-step verification",
+      "texto": "After {{fecha}} you will need an authenticator app or a security key to manage HotClick.",
+      "hoy": "Today is the last day.",
+      "dias": "Days left: {{dias}}.",
+      "boton": "Turn on now"
     }
   },
   "cuentaElevadaGoogle": {
+    "exigeDosPasos": "To manage HotClick you need two-step verification with an authenticator app. Tap the button to set it up or enter your code.",
     "tituloAdmin": "Manage HotClick",
     "tituloNegocio": "Manage my business",
     "texto": "You signed in with Google as a shopper. For security, managing requires your password.",
     "boton": "Sign in with password",
     "aviso": "Enter your password to start managing.",
-    "elevarTexto": "You signed in with Google as a shopper. To manage, confirm with the code from your authenticator app.",
+    "elevarTexto": "You are signed in as a shopper. To manage, confirm with the code from your authenticator app.",
     "elevarBoton": "Sign in as administrator",
     "elevarTitulo": "Sign in as administrator",
     "elevarCargando": "Getting ready…",
@@ -6154,7 +6630,7 @@
     "elevarRecuperacionAviso": "They are shown only once. If you lose your phone, each code lets you in one time. Keep them somewhere safe.",
     "elevarGuardados": "I saved them, sign in",
     "elevarErrorGenerico": "We could not verify the code. Check it and try again.",
-    "elevarSesionVencida": "Your Google session expired (it lasts a few minutes). Sign out, sign in with Google again and tap “Enter as administrator” right away.",
+    "elevarSesionVencida": "Your session expired (it lasts a few minutes). Sign out, sign in again and tap “Sign in as administrator” right away.",
     "elevarVolverEntrar": "Sign out and sign in again"
   },
   "repartidorCobroQr": {
@@ -6176,8 +6652,8 @@
     "errorCrear": "Couldn't complete it. Check your connection and try again."
   },
   "walletMovimientos": {
-    "AJUSTE_ENVIO_PROPIO": "Adjustment for own delivery",
-    "REVERSA_ENVIO_PROPIO": "Own delivery adjustment reversal"
+    "AJUSTE_ENVIO_PROPIO": "Shipping adjustment (commission on products only)",
+    "REVERSA_ENVIO_PROPIO": "Shipping adjustment reversal (commission on products only)"
   },
   "categoriaPagina": {
     "todas": "All categories",
@@ -6519,6 +6995,84 @@
         "red": "The connection was lost. When you continue, we first check which products were already created so they are not repeated.",
         "verificacion": "We could not check your catalog, so we sent no more products to avoid repeating them. Try again in a moment."
       }
+    }
+  },
+  "ocasionPagina": {
+    "todas": "All occasions",
+    "frase": "Pick how you feel or what you are up to and see what local Costa Rican businesses offer.",
+    "negocios_one": "{{count}} business",
+    "negocios_other": "{{count}} businesses",
+    "productos_one": "{{count}} product",
+    "productos_other": "{{count}} products",
+    "negociosTitulo": "Businesses for this occasion",
+    "negociosParcial": "Showing {{visibles}} of {{total}}",
+    "productosTitulo": "Products for this occasion",
+    "otras": "Other occasions",
+    "vaciaTitulo": "No products for this occasion yet",
+    "vaciaTexto": "Try another occasion: more businesses will show up here soon.",
+    "noExisteTitulo": "That occasion does not exist",
+    "noExisteTexto": "It may no longer be available. Browse the other occasions or go back home.",
+    "irInicio": "Go to home",
+    "error": "We could not load the occasions. Check your connection and try again.",
+    "errorNegocios": "We could not load the businesses. Check your connection and try again.",
+    "errorProductos": "We could not load the products. Check your connection and try again.",
+    "paginacion": "Product pages",
+    "anterior": "Previous",
+    "siguiente": "Next",
+    "paginaDe": "Page {{pagina}} of {{total}}",
+    "seoTitulo": "{{name}}: products from Costa Rican businesses | HotClick",
+    "seoDescripcion": "Products and businesses from Costa Rica for the occasion \"{{name}}\", paying by card, SINPE Móvil or WhatsApp."
+  },
+  "ocasionesAdmin": {
+    "titulo": "Occasions of a product",
+    "detalle": "Only the administrator changes occasions. Up to {{max}} per product; with none, the product does not appear on occasion pages.",
+    "productoId": "Product number",
+    "productoIdAyuda": "The product number (id), for example the one in /productos/123.",
+    "buscar": "Search",
+    "idInvalido": "Type only the product number (greater than 0).",
+    "noEncontrado": "There is no product with that number.",
+    "errorCarga": "We could not load the product. Try again.",
+    "errorLista": "We could not load the list of occasions.",
+    "deProducto": "Product {{id}}",
+    "deProductoNombre": "Product {{id}}: {{nombre}}",
+    "contador": "Selected {{count}} of {{max}}",
+    "inactiva": "(turned off)",
+    "guardar": "Save occasions",
+    "guardando": "Saving…",
+    "descartar": "Discard changes",
+    "guardado": "Occasions saved.",
+    "rechazado": "The server rejected the list (maximum 3, existing occasions only).",
+    "errorGuardar": "We could not save. Try again."
+  },
+  "fijos": {
+    "sso": {
+      "verificando": "Verifying your identity…",
+      "conectando": "Connecting your account…"
+    },
+    "registro": {
+      "titulo": "REGISTER YOUR BUSINESS",
+      "nombreCompleto": "Your full name",
+      "nombreCompletoReq": "Your full name *",
+      "contrasenaReq": "Password *",
+      "telefonoPersonal": "Personal phone",
+      "telefonoPersonalOpcional": "Personal phone (optional)",
+      "telefonoNegocio": "Business phone",
+      "telefonoNegocioOpcional": "Business phone (optional)"
+    },
+    "admin": {
+      "buscarGlobal": "Search products, orders, customers…",
+      "observacionesEquipo": "Notes for the team…",
+      "buscarSistemaProductos": "Search by name or code…",
+      "clienteId": "Customer, ID…",
+      "ventasPeriodo": "Sales in period",
+      "productosUnicos": "Unique products"
+    },
+    "confirm": {
+      "eliminarEntrada": "Delete this entry?",
+      "apagarChat": "Turn off the public chat for this business?"
+    },
+    "alert": {
+      "descuentoFallido": "Couldn't apply the discount. Try again from Ofertas."
     }
   }
 }

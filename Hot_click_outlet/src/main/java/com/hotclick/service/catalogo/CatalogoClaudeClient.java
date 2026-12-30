@@ -1,6 +1,7 @@
 package com.hotclick.service.catalogo;
 
 import com.hotclick.service.ai.ClaudeUsoRegistrador;
+import com.hotclick.service.ai.CupoIaHerramientas;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hotclick.dto.ProductoExtraidoDto;
@@ -66,32 +67,38 @@ public class CatalogoClaudeClient {
     private final ObjectMapper mapper = new ObjectMapper();
     private final CatalogoClaudeResponseParser responseParser;
     private final ClaudeUsoRegistrador usoRegistrador;
+    private final CupoIaHerramientas cupoIa;
 
-    public CatalogoClaudeClient(CatalogoClaudeResponseParser responseParser, ClaudeUsoRegistrador usoRegistrador) {
+    public CatalogoClaudeClient(CatalogoClaudeResponseParser responseParser, ClaudeUsoRegistrador usoRegistrador,
+                                CupoIaHerramientas cupoIa) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(10_000);
         factory.setReadTimeout(60_000);
         this.rest = new RestTemplate(factory);
         this.responseParser = responseParser;
         this.usoRegistrador = usoRegistrador;
+        this.cupoIa = cupoIa;
     }
 
-    public List<ProductoExtraidoDto> extraerConClaude(String texto, String fuente) throws Exception {
+    /** Cada llamada gasta una consulta de {@code empresaId} (null = administrador de plataforma). */
+    public List<ProductoExtraidoDto> extraerConClaude(String texto, String fuente, Long empresaId) throws Exception {
         Map<String, Object> message = new LinkedHashMap<>();
         message.put("role", "user");
         message.put("content", "Fuente: " + fuente + "\n\n---\n\n" + texto);
-        return llamarClaude(message);
+        return llamarClaude(message, empresaId);
     }
 
-    public List<ProductoExtraidoDto> extraerConClaudeVision(List<Map<String, Object>> contenido) throws Exception {
+    public List<ProductoExtraidoDto> extraerConClaudeVision(List<Map<String, Object>> contenido, Long empresaId)
+            throws Exception {
         Map<String, Object> message = new LinkedHashMap<>();
         message.put("role", "user");
         message.put("content", contenido);
-        return llamarClaude(message);
+        return llamarClaude(message, empresaId);
     }
 
-    private List<ProductoExtraidoDto> llamarClaude(Map<String, Object> message) throws Exception {
+    private List<ProductoExtraidoDto> llamarClaude(Map<String, Object> message, Long empresaId) throws Exception {
         validarApiKey();
+        cupoIa.reservar(empresaId, CupoIaHerramientas.Herramienta.IMPORTACION);
 
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("model", model);
@@ -105,14 +112,25 @@ public class CatalogoClaudeClient {
         headers.set("anthropic-version", ANTHROPIC_VERSION);
 
         String json = mapper.writeValueAsString(body);
-        ResponseEntity<String> response = rest.postForEntity(
-            ANTHROPIC_URL, new HttpEntity<>(json, headers), String.class);
+        ResponseEntity<String> response = enviar(new HttpEntity<>(json, headers), empresaId);
 
         JsonNode root = mapper.readTree(response.getBody());
-        // La extracción de catálogo no tiene tenant en este flujo: el costo se atribuye a la plataforma.
-        usoRegistrador.registrar(null, root.path("usage"));
+        usoRegistrador.registrar(empresaId, root.path("usage"));
         String rawText = root.path("content").get(0).path("text").asText("");
         return responseParser.parsearRespuesta(rawText);
+    }
+
+    /** Sin un 2xx del proveedor no hubo consulta: se devuelve la del cupo mensual. */
+    private ResponseEntity<String> enviar(HttpEntity<String> peticion, Long empresaId) {
+        boolean respondio = false;
+        try {
+            ResponseEntity<String> response = rest.postForEntity(ANTHROPIC_URL, peticion, String.class);
+            respondio = response.getStatusCode().is2xxSuccessful();
+            if (!respondio) throw new IllegalStateException("El servicio de IA no respondió. Intentá de nuevo.");
+            return response;
+        } finally {
+            if (!respondio) cupoIa.devolver(empresaId);
+        }
     }
 
     private void validarApiKey() {

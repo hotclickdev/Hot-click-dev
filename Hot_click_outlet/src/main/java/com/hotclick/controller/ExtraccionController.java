@@ -1,5 +1,6 @@
 package com.hotclick.controller;
 
+import com.hotclick.exception.PlanLimitException;
 import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.dto.ResponseDTO;
 import com.hotclick.model.Producto;
@@ -11,6 +12,7 @@ import com.hotclick.service.ExtraccionService.ResultadoExtraccion;
 import com.hotclick.service.GoogleVisionService;
 import com.hotclick.service.PrecioSugeridoService;
 import com.hotclick.service.PublicacionFacebookService;
+import com.hotclick.service.ai.CupoIaHerramientas;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import org.slf4j.Logger;
@@ -32,7 +34,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * Hallazgo 4 (auditoría 2026-12-01): solo ADMIN o EMPRENDEDOR (un comprador ya no puede gastar IA ni
  * escribir precios). El producto se busca SIEMPRE con la empresa de la sesión ({@code requireEmpresaId});
- * un id de otra tienda responde 404 y nunca llega a la IA ni a la base.
+ * un id de otra tienda responde 404 y nunca llega a la IA ni a la base. Las rutas que usan IA gastan cupo
+ * ({@link CupoIaHerramientas}) antes de llamarla.
  */
 @RestController
 @RequestMapping("/api/extraccion")
@@ -48,10 +51,33 @@ public class ExtraccionController {
     @Autowired private ProductoRepository productoRepo;
     @Autowired private BccrService bccrService;
     @Autowired private CompanyScope companyScope;
+    @Autowired private CupoIaHerramientas cupoIa;
 
     // Rate limit: max 10 llamadas IA por empresa por minuto (evita costos descontrolados #25)
     private static final int AI_MAX_PER_MINUTE = 10;
     private static final int MAX_IMAGENES_DETALLES = 5;
+    /** Tope por imagen antes de leerla a memoria o enviarla a base64. */
+    private static final long MAX_BYTES_IMAGEN = 10L * 1024 * 1024;
+    private static final String MSG_IMAGEN_MUY_PESADA = "La imagen no puede superar 10 MB";
+    private static final com.hotclick.service.storage.StorageImageValidator VALIDADOR_IMAGEN =
+        new com.hotclick.service.storage.StorageImageValidator();
+
+    /** Vacío, >10 MB o cuyo contenido no sea imagen: 400 sin leer el archivo ni gastar cupo IA. */
+    private static ResponseEntity<ResponseDTO> validarImagen(MultipartFile img) throws java.io.IOException {
+        if (img.isEmpty())
+            return ResponseEntity.badRequest().body(ResponseDTO.error("La imagen es requerida"));
+        if (img.getSize() > MAX_BYTES_IMAGEN)
+            return ResponseEntity.badRequest().body(ResponseDTO.error(MSG_IMAGEN_MUY_PESADA));
+        String ct = img.getContentType();
+        if (ct == null || !ct.startsWith("image/"))
+            return ResponseEntity.badRequest().body(ResponseDTO.error("El archivo debe ser una imagen"));
+        // Magic bytes con solo los primeros 12 bytes del stream: no se carga la imagen completa a memoria aquí.
+        try (var in = img.getInputStream()) {
+            if (!VALIDADOR_IMAGEN.esImagenPorContenido(in.readNBytes(12)))
+                return ResponseEntity.badRequest().body(ResponseDTO.error("El archivo debe ser una imagen"));
+        }
+        return null;
+    }
     private final Cache<Long, AtomicInteger> aiCallsPerMinute = Caffeine.newBuilder()
         .maximumSize(5_000)
         .expireAfterWrite(60, TimeUnit.SECONDS)
@@ -81,19 +107,18 @@ public class ExtraccionController {
             @RequestParam(required = false) Long productoId) {
         // IDOR: el producto se valida antes de gastar IA; si no es de la empresa de la sesión → 404.
         Producto producto = productoId != null ? productoDeMiEmpresa(productoId) : null;
-        var rateLimitResponse = checkAiRateLimit();
-        if (rateLimitResponse != null) return rateLimitResponse;
+        // Sin negocio solo pasa el administrador de plataforma: nadie más gasta IA.
+        Long empresaId = companyScope.requireEmpresaIdOrAdmin();
         try {
-            if (imagen.isEmpty()) {
-                return ResponseEntity.badRequest().body(ResponseDTO.error("La imagen es requerida"));
-            }
-            String ct = imagen.getContentType();
-            if (ct == null || !ct.startsWith("image/")) {
-                return ResponseEntity.badRequest().body(ResponseDTO.error("El archivo debe ser una imagen"));
-            }
+            // Validar antes del rate limit: una petición inválida no debe consumir el cupo.
+            var valida = validarImagen(imagen);
+            if (valida != null) return valida;
+            var rateLimitResponse = checkAiRateLimit();
+            if (rateLimitResponse != null) return rateLimitResponse;
 
             String base64 = Base64.getEncoder().encodeToString(
                 com.hotclick.service.moderacion.ImagenSinMetadatos.limpiar(imagen.getBytes(), 1568, 0.85));
+            cupoIa.reservar(empresaId, CupoIaHerramientas.Herramienta.EXTRACCION);
             ResultadoExtraccion resultado = extraccionService.extraer(base64, visionService);
 
             if (producto != null) {
@@ -102,6 +127,8 @@ public class ExtraccionController {
             }
 
             return ResponseEntity.ok(ResponseDTO.success("Análisis completado", resultado));
+        } catch (PlanLimitException e) {
+            throw e;
         } catch (com.hotclick.exception.ImagenOcupadaException e) {
             return ocupada(e);
         } catch (Exception e) {
@@ -162,8 +189,7 @@ public class ExtraccionController {
     @PostMapping("/detalles-producto")
     public ResponseEntity<ResponseDTO> detallesProducto(
             @RequestParam("imagenes") List<MultipartFile> imagenes) {
-        var rateLimitResponse = checkAiRateLimit();
-        if (rateLimitResponse != null) return rateLimitResponse;
+        Long empresaId = companyScope.requireEmpresaIdOrAdmin();
         try {
             if (imagenes == null || imagenes.isEmpty())
                 return ResponseEntity.badRequest().body(ResponseDTO.error("Se requiere al menos una imagen"));
@@ -172,13 +198,18 @@ public class ExtraccionController {
                 return ResponseEntity.badRequest().body(ResponseDTO.error(
                     "Podés analizar hasta " + MAX_IMAGENES_DETALLES + " imágenes a la vez."));
 
+            // Validar todas antes del rate limit: una petición inválida no debe consumir el cupo.
             List<String> base64List = new ArrayList<>();
             for (MultipartFile img : imagenes) {
-                if (img.isEmpty()) continue;
-                String ct = img.getContentType();
-                if (ct == null || !ct.startsWith("image/")) continue;
+                var valida = validarImagen(img);
+                if (valida != null) return valida;
+            }
+            var rateLimitResponse = checkAiRateLimit();
+            if (rateLimitResponse != null) return rateLimitResponse;
+
+            for (MultipartFile img : imagenes) {
                 try {
-                    // Sin EXIF/GPS; una imagen ilegible se omite (nunca se envía el original) y el resto sigue.
+                    // Sin EXIF/GPS; nunca se envía el original.
                     base64List.add(Base64.getEncoder().encodeToString(
                         com.hotclick.service.moderacion.ImagenSinMetadatos.limpiar(img.getBytes(), 1568, 0.85)));
                 } catch (com.hotclick.exception.ImagenOcupadaException e) {
@@ -191,8 +222,11 @@ public class ExtraccionController {
             if (base64List.isEmpty())
                 return ResponseEntity.badRequest().body(ResponseDTO.error("Ninguna imagen válida recibida"));
 
-            var detalles = extraccionService.extraerDetallesProducto(base64List, visionService);
+            cupoIa.reservar(empresaId, CupoIaHerramientas.Herramienta.EXTRACCION);
+            var detalles = extraccionService.extraerDetallesProducto(base64List, visionService, empresaId);
             return ResponseEntity.ok(ResponseDTO.success("Detalles extraídos", detalles));
+        } catch (PlanLimitException e) {
+            throw e;
         } catch (com.hotclick.exception.ImagenOcupadaException e) {
             return ocupada(e);
         } catch (Exception e) {

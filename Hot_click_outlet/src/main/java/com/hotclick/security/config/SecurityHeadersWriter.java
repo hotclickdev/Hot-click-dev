@@ -23,7 +23,21 @@ final class SecurityHeadersWriter {
 
     private SecurityHeadersWriter() {}
 
+    /**
+     * La CSP compara la ruta de un origen así: sin barra final solo coincide ese recurso exacto; con barra final,
+     * todo lo que cuelga de él. El bucket puede configurarse con ruta (p. ej. {@code https://host/bucket}), así
+     * que se le agrega la barra para que las fotos no queden bloqueadas.
+     */
+    static String fuenteCsp(String url) {
+        if (url == null || url.isBlank()) return "";
+        String u = url.trim();
+        int esquema = u.indexOf("://");
+        int ruta = u.indexOf('/', esquema < 0 ? 0 : esquema + 3);
+        return ruta < 0 || u.endsWith("/") ? u : u + "/";
+    }
+
     static HeaderWriter create(String s3PublicUrl) {
+        String bucket = fuenteCsp(s3PublicUrl);
         return (req, res) -> {
             res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
             res.setHeader("Permissions-Policy", "camera=(self), microphone=(), geolocation=(self)");
@@ -35,8 +49,8 @@ final class SecurityHeadersWriter {
                 "worker-src blob: 'self'; " +
                 "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
                 "font-src 'self' https://fonts.gstatic.com; " +
-                "img-src 'self' data: blob: " + s3PublicUrl + " https://images.unsplash.com https://*.googleusercontent.com https://img.clerk.com https://avatars.githubusercontent.com https://i.ytimg.com https://tile.openstreetmap.org; " +
-                "connect-src 'self' " + s3PublicUrl + " https://*.clerk.accounts.dev https://clerk.hotclick.lat https://*.protect.clerk.com:* https://api.clerk.com https://clerk-telemetry.com https://www.google-analytics.com https://region1.google-analytics.com https://us.i.posthog.com https://us-assets.i.posthog.com https://*.ingest.us.sentry.io https://*.clarity.ms https://c.bing.com https://nominatim.openstreetmap.org; " +
+                "img-src 'self' data: blob: " + bucket + " https://images.unsplash.com https://*.googleusercontent.com https://img.clerk.com https://avatars.githubusercontent.com https://i.ytimg.com https://tile.openstreetmap.org; " +
+                "connect-src 'self' " + bucket + " https://*.clerk.accounts.dev https://clerk.hotclick.lat https://*.protect.clerk.com:* https://api.clerk.com https://clerk-telemetry.com https://www.google-analytics.com https://region1.google-analytics.com https://us.i.posthog.com https://us-assets.i.posthog.com https://*.ingest.us.sentry.io https://*.clarity.ms https://c.bing.com https://nominatim.openstreetmap.org; " +
                 "frame-src " + ONVO_SDK_ORIGIN + " https://www.youtube.com https://www.youtube-nocookie.com https://www.tiktok.com https://www.instagram.com https://*.clerk.accounts.dev https://clerk.hotclick.lat https://challenges.cloudflare.com https://*.protect.clerk.com https://www.facebook.com https://www.openstreetmap.org; " +
                 "frame-ancestors 'self'; " +
                 "object-src 'none'; " +

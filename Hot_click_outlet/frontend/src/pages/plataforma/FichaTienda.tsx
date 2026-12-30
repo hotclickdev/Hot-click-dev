@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { adminBillingService } from '@/services/adminBillingService'
 import { auditoriaAdminService } from '@/services/auditoriaAdminService'
 import { adminService } from '@/services/orderService'
 import { consolaService, objetoDe } from './consola'
 import useAuthStore from '@/store/authStore'
-import type { AuthResponse } from '@/types/auth'
-import { prefijoPorPlan } from '@/utils/planPaths'
 import { filasDe, texto, type Fila } from './normalizar'
+import { DialogoVerComo } from './DialogoVerComo'
 import { CambioPlan } from './CambioPlan'
 import { NotaNegocio } from './NotaNegocio'
 import FiscalVerificacion from './FiscalVerificacion'
@@ -17,7 +15,7 @@ import { ETIQUETA_DESTACADO, ETIQUETA_SIN_DESTACAR, PRECIO_DESTACADO, confirmaci
 import { aprobacionService } from '@/services/aprobacionService'
 import { cuentaAprobadaDe, esPendienteAprobacion, mensajeConfirmarAprobacion, puedeActivar } from './fichaAprobacion'
 import { Aviso, BOTON_AZUL, BOTON_PRIMARIO, BOTON_SECUNDARIO, CAMPO, Carga, Chip, FilaSalud, ListaSalud, Metrica, Resumen, Segmento, TARJETA, TITULO } from './piezas'
-import { estadoNegocio, textoPlan } from './textos'
+import { estadoCatalogo, estadoNegocio, textoPlan } from './textos'
 import { formatPrice } from '@/utils/format'
 
 function colones(valor: unknown): string {
@@ -97,12 +95,14 @@ function Cuerpo({ id, fila, onCambio }: { id: string; fila: Fila; onCambio: () =
 }
 
 function Cuenta({ id, fila, onCambio }: { id: string; fila: Fila; onCambio: () => void }) {
-  const navigate = useNavigate()
+  const [pidiendoMotivo, setPidiendoMotivo] = useState(false)
+  const cerrarMotivo = useCallback(() => setPidiendoMotivo(false), [])
   const [motivo, setMotivo] = useState('')
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const plan = texto(fila.plan, texto(fila.planSaas, 'EMPRENDEDOR'))
   const visible = fila.visibilidadPublica === true
+  const catalogo = estadoCatalogo(fila)
   const destacado = fila.destacado === true
   const puedeDestacar = visible && texto(fila.estadoEmpresa).toUpperCase() === 'ACTIVO'
   const [confirmarDestacado, setConfirmarDestacado] = useState(false)
@@ -165,12 +165,22 @@ function Cuenta({ id, fila, onCambio }: { id: string; fila: Fila; onCambio: () =
       <div className={TARJETA}>
         <div className="flex items-start justify-between gap-2">
           <h2 className={TITULO}>Catálogo</h2>
-          <Chip tono={visible ? 'ok' : 'neutro'}>{visible ? 'Visible' : 'Oculto'}</Chip>
+          <Chip tono={catalogo.tono}>{catalogo.texto}</Chip>
         </div>
+        <p className="mt-1 text-sm text-hc-n-600">{catalogo.ayuda}</p>
         <button type="button" className={`${BOTON_SECUNDARIO} mt-3`} disabled={ocupado} onClick={() => void correr(
           () => adminService.setEmpresaVisibilidad(id, !visible),
           onCambio, setError, setOcupado, 'No se pudo cambiar la visibilidad.',
         )}>{visible ? 'Ocultar catálogo' : 'Mostrar catálogo'}</button>
+        {!visible && fila.ocultaPorPlataforma !== true && (
+          <>
+            <p className="mt-2 text-xs text-hc-n-600">Hoy el dueño puede volver a publicarla. Si querés mantenerla oculta, bloqueá la publicación.</p>
+            <button type="button" className={`${BOTON_SECUNDARIO} mt-2`} disabled={ocupado} onClick={() => void correr(
+              () => adminService.setEmpresaVisibilidad(id, false),
+              onCambio, setError, setOcupado, 'No se pudo bloquear la publicación.',
+            )}>Bloquear publicación</button>
+          </>
+        )}
       </div>
       <div className={TARJETA}>
         <div className="flex items-start justify-between gap-2">
@@ -203,10 +213,11 @@ function Cuenta({ id, fila, onCambio }: { id: string; fila: Fila; onCambio: () =
       <div className={TARJETA}>
         <h2 className={TITULO}>Ver el negocio</h2>
         <p className="mt-1 text-sm text-hc-n-600">Abre el panel de ese vendedor. Vos seguís siendo el administrador.</p>
-        <button type="button" className={`${BOTON_PRIMARIO} mt-3`} disabled={ocupado} onClick={() => void verComo(id, plan, navigate, setError, setOcupado)}>
+        <button type="button" className={`${BOTON_PRIMARIO} mt-3`} disabled={ocupado} onClick={() => setPidiendoMotivo(true)}>
           Ver como el negocio
         </button>
       </div>
+      <DialogoVerComo id={id} plan={plan} abierto={pidiendoMotivo} onCerrar={cerrarMotivo} />
       <div className={TARJETA}>
         <h2 className={TITULO}>Estado de la tienda</h2>
         <label className="mt-2 block text-[13px] font-semibold text-hc-n-600">
@@ -465,39 +476,4 @@ async function correr(
   } finally {
     ocupado(false)
   }
-}
-
-async function verComo(
-  id: string,
-  plan: string,
-  navigate: (to: string) => void,
-  fallar: (mensaje: string) => void,
-  ocupado: (valor: boolean) => void,
-) {
-  ocupado(true)
-  fallar('')
-  try {
-    const respuesta = await adminService.impersonarEmpresa(id)
-    if (!esSesion(respuesta.data)) {
-      fallar('No se pudo entrar como ese negocio.')
-      return
-    }
-    useAuthStore.getState().impersonar(respuesta.data)
-    navigate(prefijoPorPlan(plan))
-  } catch (err) {
-    console.error(err)
-    fallar(mensajeDe(err, 'No se pudo entrar como ese negocio.'))
-  } finally {
-    ocupado(false)
-  }
-}
-
-function mensajeDe(err: unknown, fallo: string): string {
-  if (!err || typeof err !== 'object' || !('response' in err)) return fallo
-  const data = (err as { response?: { data?: { message?: unknown } } }).response?.data
-  return typeof data?.message === 'string' && data.message.trim() ? data.message : fallo
-}
-
-function esSesion(data: unknown): data is AuthResponse {
-  return !!data && typeof data === 'object' && typeof (data as AuthResponse).accessToken === 'string'
 }

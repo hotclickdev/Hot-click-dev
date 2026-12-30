@@ -20,7 +20,7 @@ El comprador recorre el catálogo, arma el carrito y paga con tarjeta (ONVO), SI
 | PyME | `/pyme` | Reportes, compras, tarjetas de regalo y herramientas de inteligencia artificial, según el plan. |
 | Negocio Plus | `/negocio-plus` | Operación más amplia: sucursales, bodegas y el resto de capacidades del catálogo de planes. |
 
-La suscripción de los planes de pago se cobra con ONVO. El checkout de la tienda cobra con ONVO (tarjeta), SINPE Móvil o WhatsApp; ONVO es el único procesador de tarjeta. Stripe permanece en el backend para cobros y precios recurrentes anteriores.
+La suscripción de los planes de pago se cobra con ONVO. El checkout de la tienda cobra con ONVO (tarjeta), SINPE Móvil o WhatsApp; ONVO es el único procesador de tarjeta. De Stripe solo quedan nombres históricos en tablas, columnas y clases.
 
 Cada negocio numera sus SKU con el formato `E{empresa}-0001`. El identificador global lo ve la administración. El comprador no ve el SKU. El código de barras (EAN/UPC) es opcional al crear o editar un producto.
 
@@ -38,7 +38,7 @@ Cada negocio numera sus SKU con el formato `E{empresa}-0001`. El identificador g
 
 **Acompañamiento.** Copiloto con Claude para el negocio, pronóstico, chat de tienda y bot de Telegram con menú según rol y plan: alta de productos personalizados y ajuste de unidades desde inventario.
 
-**Presencia.** Blog, directorio de emprendimientos, páginas institucionales y feed de Google Merchant en `https://hotclick.lat/api/public/feed/shopping.xml`.
+**Presencia.** Blog, páginas institucionales y feed de Google Merchant en `https://hotclick.lat/api/public/feed/shopping.xml`.
 
 ---
 
@@ -81,11 +81,11 @@ El registro, el checkout y el alta de vendedor exigen consentimiento. La bitáco
 
 | Capa | Tecnología |
 | --- | --- |
-| Backend | Spring Boot 3.4.4, Java 21 |
+| Backend | Spring Boot 3.5.16, Java 21 |
 | Frontend | React 19.2, TypeScript, Vite 8, Tailwind CSS 4, Zustand 5, TanStack Query, React Router 7 |
-| Base de datos | PostgreSQL 18. Producción en Amazon RDS, con el esquema bajo Flyway. Local en Docker, perfil `dev` |
-| Migraciones | Flyway. 136 archivos. La más reciente es `V139__atribucion_ads_metricas.sql` |
-| Archivos | Amazon S3, bucket `hotclick-media` (us-east-2) |
+| Base de datos | PostgreSQL 18 en Docker, con el esquema bajo Flyway. En local, perfil `dev` |
+| Migraciones | Flyway. La cantidad y la más reciente están en [docs/GENERATED_STACK.md](docs/GENERATED_STACK.md) |
+| Archivos | Almacenamiento de objetos compatible con S3 (variables `AWS_S3_*`) |
 | Correo | SendGrid |
 | Identidad | JWT con refresh, 2FA TOTP, passkeys, Clerk (Google, Microsoft, Apple, GitHub) y Cloudflare Turnstile |
 | Inteligencia artificial | Claude para el chat de tienda, el copiloto y Telegram. Embeddings con Voyage. El sidecar NVIDIA no atiende el copiloto |
@@ -158,13 +158,13 @@ Fuera de las pruebas automatizadas, el arranque puede borrar tiendas y productos
 
 | Pieza | Ubicación |
 | --- | --- |
-| Aplicación | Lightsail 4 GB en us-east-2 (`<IP_SERVIDOR>`), Docker, Nginx y certificado |
-| Base de datos | PostgreSQL 18 en Docker, en el mismo host (`hotclick-postgres`) |
-| Imágenes y archivos | Amazon S3, bucket `hotclick-media` |
+| Aplicación | Servidor Linux con Docker Compose, Nginx y certificado TLS |
+| Base de datos | PostgreSQL 18 en Docker, en el mismo servidor (`hotclick-postgres`) |
+| Imágenes y archivos | Almacenamiento de objetos compatible con S3 |
 | Dominio | `hotclick.lat` |
-| Despliegue | `Hot_click_outlet/docker-compose.lightsail.yml` |
+| Compose | `Hot_click_outlet/docker-compose.lightsail.yml` (conserva el nombre del servidor anterior) |
 
-Desde el 24 sep 2026 la EC2 `hotclick-app` está apagada (Stop, no Terminate) y RDS `hotclick-db` sigue existiendo sin atender el sitio. Falta el snapshot y el Stop de RDS. El detalle está en [MIGRACION_LIGHTSAIL.md](Hot_click_outlet/MIGRACION_LIGHTSAIL.md) y el deploy en [CLAUDE.md](CLAUDE.md). `docker-compose.prod.yml` es el stack viejo (EC2 + RDS): no usarlo en Lightsail.
+AWS Lightsail, EC2 y RDS ya no son producción. [MIGRACION_LIGHTSAIL.md](Hot_click_outlet/MIGRACION_LIGHTSAIL.md) y `docker-compose.prod.yml` quedan como historial. El deploy está en [CLAUDE.md](CLAUDE.md) y la recuperación en [docs/infra/recuperacion-desastres.md](docs/infra/recuperacion-desastres.md). Los datos de acceso no se publican en el repositorio.
 
 ---
 

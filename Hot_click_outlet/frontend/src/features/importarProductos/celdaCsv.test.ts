@@ -31,4 +31,11 @@ describe('celdaCsv neutraliza fórmulas', () => {
     expect(celdaCsv('a;b')).toBe('"a;b"')
     expect(celdaCsv('=A;"b"')).toBe('"\'=A;""b"""')
   })
+
+  it('coma y saltos de línea se entrecomillan', () => {
+    expect(celdaCsv('x,=cmd')).toBe('"x,=cmd"')
+    expect(celdaCsv('x\n=cmd')).toBe('"x\n=cmd"')
+    expect(celdaCsv('x\r\n=cmd')).toBe('"x\r\n=cmd"')
+    expect(celdaCsv('\u2060\uFF0Bcmd,1')).toBe('"\'\u2060\uFF0Bcmd,1"')
+  })
 })

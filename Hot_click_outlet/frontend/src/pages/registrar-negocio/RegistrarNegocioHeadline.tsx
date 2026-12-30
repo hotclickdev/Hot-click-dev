@@ -1,14 +1,16 @@
+import { useTranslation } from 'react-i18next'
 import { A } from './registrarNegocioTheme'
 
 /** Badge y titular de bienvenida del registro de negocio. */
 export default function RegistrarNegocioHeadline({ userName }: { userName: string | null }) {
+  const { t } = useTranslation()
   return (
     <>
       {/* Badge */}
       <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold mb-5"
         style={{ background: A.bg, border: `1px solid ${A.ring}`, color: A.color, letterSpacing: '0.06em' }}>
         <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: A.color }}></span>
-        <span>REGISTRÁ TU NEGOCIO</span>
+        <span>{t('fijos.registro.titulo')}</span>
       </div>
 
       {/* Headline */}

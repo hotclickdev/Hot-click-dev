@@ -42,7 +42,7 @@ public class WhatsAppService {
         if (u == null || u.getTelefono() == null) return;
 
         Map<String, String> ctx = new LinkedHashMap<>();
-        ctx.put("nombre",       u.getNombre());
+        ctx.put("nombre",       pedido.nombreComprador());
         ctx.put("numeroPedido", pedido.getNumeroPedido());
         ctx.put("total",        FormatoColones.miles(pedido.getTotalPedido()));
         ctx.put("productos",    WhatsAppHelpers.resumirProductos(pedido.getItems()));
@@ -58,7 +58,7 @@ public class WhatsAppService {
         if (u == null || u.getTelefono() == null) return;
 
         Map<String, String> ctx = new LinkedHashMap<>();
-        ctx.put("nombre",       u.getNombre());
+        ctx.put("nombre",       pedido.nombreComprador());
         ctx.put("numeroPedido", pedido.getNumeroPedido());
         ctx.put("guia",         pedido.getNumeroGuia() != null ? pedido.getNumeroGuia() : "N/D");
         ctx.put("courier",      pedido.getUrlTracking() != null
@@ -74,7 +74,7 @@ public class WhatsAppService {
         if (u == null || u.getTelefono() == null) return;
 
         Map<String, String> ctx = new LinkedHashMap<>();
-        ctx.put("nombre",    u.getNombre());
+        ctx.put("nombre",    pedido.nombreComprador());
         ctx.put("productos", WhatsAppHelpers.resumirProductos(pedido.getItems()));
         ctx.put("puntos",    String.valueOf(u.getPuntosFidelidad()));
         ctx.put("segmento",  WhatsAppHelpers.segmento(u));
@@ -134,11 +134,8 @@ public class WhatsAppService {
         if (telefonoAdminIT == null || telefonoAdminIT.isBlank()) return;
 
         Map<String, String> ctx = WhatsAppHelpers.contextoEmprendedor(pedido);
-        if (pedido.getUsuarioFinal() != null)
-            ctx.put("nombreCliente", pedido.getUsuarioFinal().getNombre() != null
-                ? pedido.getUsuarioFinal().getNombre() : "Invitado");
-        else
-            ctx.put("nombreCliente", "Invitado");
+        String comprador = pedido.nombreComprador();
+        ctx.put("nombreCliente", comprador != null ? comprador : "Invitado");
 
         messageSender.enviarANumero(telefonoAdminIT, pedido.getEmpresaId(), pedido.getNumeroPedido(),
             WaPlantilla.varianteAleatoria("NUEVO_PEDIDO_ADMIN"), ctx);

@@ -31,12 +31,16 @@ function Logo({ nombre, logoUrl }: { nombre: string; logoUrl?: string | null }) 
   }
   return (
     <div className={base} style={{ backgroundColor: 'var(--t-secondary)' }} role="img" aria-label={t('tienda.logoDe', { nombre })}>
-      <span className="font-display text-[27.36px] font-extrabold leading-[normal] text-white lg:text-[42px]">
+      <span className="font-display text-[27.36px] font-extrabold leading-[normal] text-[var(--t-secondary-texto)] lg:text-[42px]">
         {inicialesNegocio(nombre)}
       </span>
     </div>
   )
 }
+
+const CLASE_NORMAL = 'bg-[var(--t-surface)] lg:border-b lg:border-[var(--t-border)]'
+/** Con el color secundario propio del negocio: fondo y borde suaves de ese color. */
+const CLASE_SUAVE = 'bg-[color-mix(in_srgb,var(--t-secondary)_7%,var(--t-surface))] lg:border-b lg:border-[color-mix(in_srgb,var(--t-secondary)_30%,var(--t-border))]'
 
 /**
  * Encabezado del negocio (Figma `29:934` móvil, `29:2357` escritorio): logo flotante sobre la portada,
@@ -45,7 +49,7 @@ function Logo({ nombre, logoUrl }: { nombre: string; logoUrl?: string | null }) 
  * de la tienda es «Ver pedido» (`TiendaBarraPedido`).
  * WhatsApp e Instagram solo aparecen si el plan lo permite (PYME / NEGOCIO_PLUS); en EMPRENDEDOR queda Compartir.
  */
-export default function TiendaEncabezadoNegocio({ empresa, nombre }: { empresa: EmpresaTiendaPublica | null; nombre: string }) {
+export default function TiendaEncabezadoNegocio({ empresa, nombre, suave = false }: { empresa: EmpresaTiendaPublica | null; nombre: string; suave?: boolean }) {
   const { t } = useTranslation()
   const compartir = useCompartirTienda(nombre)
   // WhatsApp e Instagram solo con plan PYME o NEGOCIO_PLUS (contactoDirecto del backend).
@@ -55,7 +59,7 @@ export default function TiendaEncabezadoNegocio({ empresa, nombre }: { empresa: 
   const textoWhatsapp = encodeURIComponent(t('tienda.waTexto', { nombre }))
 
   return (
-    <section className="bg-[var(--t-surface)] lg:border-b lg:border-[var(--t-border)]">
+    <section className={suave ? CLASE_SUAVE : CLASE_NORMAL}>
       <div className="mx-auto flex max-w-[1232px] flex-col gap-[10px] px-4 pb-[18px] lg:flex-row lg:items-end lg:gap-6 lg:pb-6">
         <div className="relative h-11 w-full lg:h-[70px] lg:w-[120px] lg:shrink-0">
           <Logo nombre={nombre} logoUrl={empresa?.logoUrl} />

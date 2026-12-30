@@ -17,7 +17,8 @@ type ItemBarraProps = {
 
 function ItemBarra({ icono, texto, activo, to, onClick }: ItemBarraProps) {
   const color = activo ? 'font-semibold text-hc-red-600' : 'font-medium text-hc-n-600'
-  const clases = `hc-press relative flex flex-col items-center gap-[3px] text-[11px] ${color}`
+  // El dibujo sigue en 38 px (Figma `7:358`); el área táctil llega a 44 × 44 con el ::after.
+  const clases = `hc-press relative flex flex-col items-center gap-[3px] text-[11px] after:absolute after:left-1/2 after:top-1/2 after:h-11 after:w-full after:min-w-11 after:-translate-x-1/2 after:-translate-y-1/2 ${color}`
   const contenido: ReactNode = (
     <>
       <IconoFigma src={icono} size={22} />

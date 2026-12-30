@@ -22,4 +22,11 @@ public class SolicitudLookupHelper {
             .filter(s -> tipoEntidad.equals(s.getTipoEntidad()))
             .orElse(null);
     }
+
+    /** Igual que {@link #findByTipo}, con la fila bloqueada. Solo dentro de una transacción. */
+    public SolicitudAprobacion bloquearPorTipo(Long id, String tipoEntidad) {
+        return solicitudAprobacionRepository.findByIdForUpdate(id)
+            .filter(s -> tipoEntidad.equals(s.getTipoEntidad()))
+            .orElse(null);
+    }
 }
