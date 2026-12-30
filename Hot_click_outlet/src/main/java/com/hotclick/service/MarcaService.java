@@ -41,7 +41,7 @@ public class MarcaService {
     @Autowired private ImageModerationService imageModerationService;
     @Autowired private TextModerationService textModerationService;
 
-    @Cacheable("marcas-publicas")
+    @Cacheable(value = "marcas-publicas", sync = true)
     public List<Marca> listarPublicas() {
         return marcaRepository.findPublicasByEstado(Constants.ESTADO_ACTIVO);
     }

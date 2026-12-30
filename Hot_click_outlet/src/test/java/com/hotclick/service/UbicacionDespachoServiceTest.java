@@ -42,9 +42,11 @@ class UbicacionDespachoServiceTest {
         empresa.setNombreComercial("Bruma Café");
         bodega = new Bodega();
         bodega.setDireccionExacta("Santa Ana centro");
+        bodega.setEmpresa(empresa);
         when(empresaRepository.findById(7L)).thenReturn(Optional.of(empresa));
         when(empresaRepository.findByEstadoEmpresaOrderByFechaRegistroAsc("ACTIVO")).thenReturn(List.of(empresa));
         when(bodegaRepository.findByEmpresaIdAndEstado(7L, Constants.ESTADO_ACTIVO)).thenReturn(List.of(bodega));
+        when(bodegaRepository.findByEmpresaIdInAndEstado(List.of(7L), Constants.ESTADO_ACTIVO)).thenReturn(List.of(bodega));
     }
 
     @Test

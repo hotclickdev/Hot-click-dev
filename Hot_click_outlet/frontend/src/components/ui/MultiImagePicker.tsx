@@ -6,8 +6,7 @@ import { comprimirConMiniatura, MAX_BYTES_IMAGEN } from '@/utils/comprimirImagen
 import { confirmarAntesDeSubir } from '@/utils/avisoDesnudez/confirmarFoto'
 import FondoBlancoDialog from '@/components/ui/FondoBlancoDialog'
 import { consultarCupoFondoBlanco, dataUrlAArchivo, type CupoFondoBlanco } from '@/components/ui/fondoBlanco'
-
-const MAX_FOTOS = 10
+import { MAX_FOTOS, mezclarFotos, reemplazarFoto } from './multiImagePickerFotos'
 
 function extraerUrlSubida(payload: unknown): unknown {
   if (!payload || typeof payload !== 'object') return payload
@@ -50,7 +49,21 @@ export default function MultiImagePicker({ imagenes = [], onChange }: MultiImage
   const [dragging, setDragging] = useState(false)
   const inputRef = useRef<HTMLInputElement | null>(null)
   const [cupoFondo, setCupoFondo] = useState<CupoFondoBlanco | null>(null)
-  const [fondoIdx, setFondoIdx] = useState<number | null>(null)
+  const [fondoSel, setFondoSel] = useState<{ idx: number; url: string } | null>(null)
+  // Lista más reciente conocida: si el padre cambia mientras sube (quitar/agregar), se agrega sobre esta.
+  const listaRef = useRef<string[]>(imagenes)
+  const subiendoRef = useRef(false)
+  const vivoRef = useRef(true)
+
+  useEffect(() => {
+    listaRef.current = imagenes
+  }, [imagenes])
+
+  // StrictMode desmonta y vuelve a montar: al remontar, el componente vuelve a estar vivo.
+  useEffect(() => {
+    vivoRef.current = true
+    return () => { vivoRef.current = false }
+  }, [])
 
   useEffect(() => {
     let vivo = true
@@ -60,22 +73,31 @@ export default function MultiImagePicker({ imagenes = [], onChange }: MultiImage
 
   /** "Usar": la imagen nueva pasa por la subida normal (re-codificación y filtro); la original no se borra. */
   const usarFondoBlanco = async (imagen: string) => {
-    if (fondoIdx === null) return
+    if (!fondoSel) return
+    const original = fondoSel.url
     const { archivo, miniatura } = await comprimirConMiniatura(await dataUrlAArchivo(imagen, 'fondo-blanco.jpg'))
     const nueva = await uploadImagen(archivo, miniatura)
-    const reemplazada = imagenes[fondoIdx]
-    onChange(imagenes.map((u, i) => (i === fondoIdx && u === reemplazada ? nueva : u)))
-    setFondoIdx(null)
-    void consultarCupoFondoBlanco().then(setCupoFondo)
+    if (!vivoRef.current) return
+    const siguientes = reemplazarFoto(listaRef.current, original, nueva)
+    if (siguientes) {
+      listaRef.current = siguientes
+      onChange(siguientes)
+    }
+    setFondoSel(null)
+    void consultarCupoFondoBlanco().then((c) => { if (vivoRef.current) setCupoFondo(c) })
   }
 
   const processFiles = async (fileList: FileList | null) => {
-    if (!fileList) return
-    const remaining = MAX_FOTOS - imagenes.length
-    if (remaining <= 0) { setError(t('multiImagePicker.maxPhotos', { max: MAX_FOTOS })); return }
-    const toUpload = Array.from(fileList).filter((f) => f.type.startsWith('image/')).slice(0, remaining)
+    if (!fileList || subiendoRef.current) return
+    const actuales = listaRef.current
+    const elegidas = Array.from(fileList).filter((f) => f.type.startsWith('image/'))
+    const caben = Math.max(0, MAX_FOTOS - actuales.length)
+    if (caben === 0) { setError(t('multiImagePicker.maxPhotos', { max: MAX_FOTOS })); return }
+    const excede = elegidas.length > caben
+    const toUpload = elegidas.slice(0, caben)
     if (toUpload.length === 0) { setError(t('multiImagePicker.onlyImages')); return }
     setError('')
+    subiendoRef.current = true
     setUploadingCount(toUpload.length)
     const results = await Promise.allSettled(
       toUpload.map(async (f): Promise<string | null> => {
@@ -92,12 +114,24 @@ export default function MultiImagePicker({ imagenes = [], onChange }: MultiImage
       .map((r) => r.value)
       .filter((url): url is string => url !== null)
     const failed  = results.filter((r) => r.status === 'rejected').map((r) => mensajeFallo(r.reason))
-    if (failed.length > 0) setError(failed[0] ?? '')
-    if (newUrls.length > 0) onChange([...imagenes, ...newUrls])
+    if (!vivoRef.current) { subiendoRef.current = false; return }
+    if (excede) setError(t('multiImagePicker.maxPhotos', { max: MAX_FOTOS }))
+    else if (failed.length > 0) setError(failed[0] ?? '')
+    if (newUrls.length > 0) {
+      const mezcla = mezclarFotos(listaRef.current, newUrls, MAX_FOTOS)
+      listaRef.current = mezcla.fotos
+      onChange(mezcla.fotos)
+    }
+    subiendoRef.current = false
     setUploadingCount(0)
   }
 
-  const remove = (idx: number) => onChange(imagenes.filter((_, i) => i !== idx))
+  const remove = (idx: number) => {
+    // Sobre la lista más reciente: dos quites seguidos antes del re-render del padre no usan una lista vieja.
+    const siguientes = listaRef.current.filter((_, i) => i !== idx)
+    listaRef.current = siguientes
+    onChange(siguientes)
+  }
 
   const onDrop = (e: DragEvent<HTMLButtonElement>) => {
     e.preventDefault()
@@ -123,7 +157,7 @@ export default function MultiImagePicker({ imagenes = [], onChange }: MultiImage
               {cupoFondo?.activo && (cupoFondo.restantes ?? 1) > 0 && (
                 <button
                   type="button"
-                  onClick={() => setFondoIdx(idx)}
+                  onClick={() => setFondoSel({ idx, url })}
                   className="absolute top-1 left-1 rounded-full bg-black/70 px-2 py-0.5 text-[10px] text-white"
                 >
                   {t('multiImagePicker.fondoBlanco')}
@@ -132,10 +166,12 @@ export default function MultiImagePicker({ imagenes = [], onChange }: MultiImage
               <button
                 type="button"
                 onClick={() => remove(idx)}
-                aria-label="Quitar foto"
-                className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                aria-label={`Quitar foto ${idx + 1}`}
+                className="absolute top-0 right-0 flex h-11 w-11 items-center justify-center opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100"
               >
-                <CloseIcon className="w-3 h-3" />
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-black/70 text-white">
+                  <CloseIcon className="w-3 h-3" />
+                </span>
               </button>
             </div>
           ))}
@@ -148,48 +184,50 @@ export default function MultiImagePicker({ imagenes = [], onChange }: MultiImage
       )}
 
       {imagenes.length < MAX_FOTOS && (
-        <button
-          type="button"
-          onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={onDrop}
-          onClick={() => uploadingCount === 0 && inputRef.current?.click()}
-          className={`w-full flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed transition-all min-h-[90px] ${
-            dragging ? 'border-[#4f7cff] bg-[#4f7cff]/10' : 'border-white/15 bg-white/3 hover:border-[#4f7cff]/50 hover:bg-white/5'
-          }`}
-        >
-          {uploadingCount > 0 ? (
-            <>
-              <span className="w-5 h-5 border-2 border-[#4f7cff]/30 border-t-[#4f7cff] rounded-full animate-spin" />
-              <span className="text-xs text-[#8e8e9a]">{t('multiImagePicker.uploading', { count: uploadingCount })}</span>
-            </>
-          ) : (
-            <>
-              <svg className="w-7 h-7 text-[#8e8e9a]" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
-              </svg>
-              <p className="text-sm text-[#8e8e9a]">
-                {imagenes.length === 0 ? t('multiImagePicker.dropZone') : `${t('multiImagePicker.addMore')} — `}
-                {' '}<span className="text-[#4f7cff]">{t('multiImagePicker.browse')}</span>
-              </p>
-              <p className="text-xs text-[#8e8e9a]/60">{t('multiImagePicker.dropzoneHint', { max: MAX_FOTOS })}</p>
-            </>
-          )}
+        <div>
           <input ref={inputRef} type="file" accept="image/*" multiple className="hidden"
             onChange={(e) => { void processFiles(e.target.files); e.target.value = '' }} />
-        </button>
+          <button
+            type="button"
+            onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={onDrop}
+            onClick={() => uploadingCount === 0 && inputRef.current?.click()}
+            className={`w-full flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed transition-all min-h-[90px] ${
+              dragging ? 'border-[#4f7cff] bg-[#4f7cff]/10' : 'border-white/15 bg-white/3 hover:border-[#4f7cff]/50 hover:bg-white/5'
+            }`}
+          >
+            {uploadingCount > 0 ? (
+              <>
+                <span className="w-5 h-5 border-2 border-[#4f7cff]/30 border-t-[#4f7cff] rounded-full animate-spin" />
+                <span className="text-xs text-[#8e8e9a]">{t('multiImagePicker.uploading', { count: uploadingCount })}</span>
+              </>
+            ) : (
+              <>
+                <svg className="w-7 h-7 text-[#8e8e9a]" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                <p className="text-sm text-[#8e8e9a]">
+                  {imagenes.length === 0 ? t('multiImagePicker.dropZone') : `${t('multiImagePicker.addMore')} — `}
+                  {' '}<span className="text-[#4f7cff]">{t('multiImagePicker.browse')}</span>
+                </p>
+                <p className="text-xs text-[#8e8e9a]/60">{t('multiImagePicker.dropzoneHint', { max: MAX_FOTOS })}</p>
+              </>
+            )}
+          </button>
+        </div>
       )}
 
-      {fondoIdx !== null && imagenes[fondoIdx] && (
+      {fondoSel && (
         <FondoBlancoDialog
-          url={imagenes[fondoIdx]}
+          url={fondoSel.url}
           cupo={cupoFondo}
           onUsar={usarFondoBlanco}
-          onCerrar={() => setFondoIdx(null)}
+          onCerrar={() => setFondoSel(null)}
         />
       )}
 
-      {error && <p className="text-xs text-red-400">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-400">{error}</p>}
       {imagenes.length > 1 && (
         <p className="text-xs text-[#8e8e9a]">{t('multiImagePicker.firstIsMain')}</p>
       )}
