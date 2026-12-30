@@ -123,7 +123,8 @@ class InventarioVisibilidadEmpleadoTest extends BaseIntegrationTest {
         assertThat(estado(config(OCULTAR_TODO), duenoB)).isEqualTo(200);
         assertThat(primerProducto(editor).has("precioCompra")).isTrue();
         assertThat(cuerpo(get("/api/productos/admin/todos"), duenoB)).doesNotContain("Taza");
-        assertThat(estado(get("/api/stock/movimientos/" + producto.getId()), duenoB)).isEqualTo(403);
+        // Producto de otro negocio: 404 como inexistente, no se revela que existe.
+        assertThat(estado(get("/api/stock/movimientos/" + producto.getId()), duenoB)).isEqualTo(404);
     }
 
     @Test
