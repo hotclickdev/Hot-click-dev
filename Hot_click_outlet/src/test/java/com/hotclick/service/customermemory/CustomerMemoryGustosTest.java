@@ -1,6 +1,5 @@
 package com.hotclick.service.customermemory;
 
-import com.hotclick.dto.GustosAffinityDto;
 import com.hotclick.model.Categoria;
 import com.hotclick.model.Marca;
 import com.hotclick.repository.CategoriaRepository;
@@ -15,9 +14,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.isNull;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class CustomerMemoryGustosTest {
@@ -71,6 +67,16 @@ class CustomerMemoryGustosTest {
         );
         assertThat(service.matchCategoriaVisible("deportes", categorias)).isEqualTo(2L);
         assertThat(service.matchCategoriaVisible("ropa deportiva", categorias)).isEqualTo(1L);
+    }
+
+    @Test
+    void palabraRepetidaNoCuentaComoIgualdadExacta() {
+        assertThat(CustomerMemoryAffinityService.words("ropa ropa")).containsExactly("ropa");
+        List<Categoria> categorias = List.of(
+            cat(1L, "Ropa deportiva"),
+            cat(2L, "Ropa")
+        );
+        assertThat(service.matchCategoriaVisible("ropa ropa", categorias)).isEqualTo(2L);
     }
 
     @Test

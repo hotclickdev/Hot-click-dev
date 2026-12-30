@@ -8,7 +8,6 @@ import com.hotclick.repository.MarcaRepository;
 import com.hotclick.utils.Constants;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -99,11 +98,12 @@ public class CustomerMemoryAffinityService {
     static List<String> words(String s) {
         String norm = normalize(s);
         if (norm.isEmpty()) return List.of();
-        List<String> out = new ArrayList<>();
+        // Sin repetidas: "ropa ropa" no puede contar como igual a "ropa deportiva".
+        Set<String> out = new LinkedHashSet<>();
         for (String w : norm.split("[\\s,;/]+")) {
             if (!w.isEmpty() && !STOP_WORDS.contains(w)) out.add(w);
         }
-        return out;
+        return List.copyOf(out);
     }
 
     static boolean wordMatches(String a, String b) {
