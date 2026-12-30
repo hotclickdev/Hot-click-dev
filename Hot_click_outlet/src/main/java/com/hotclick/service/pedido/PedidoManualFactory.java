@@ -39,7 +39,7 @@ public class PedidoManualFactory {
     public static final java.util.Set<String> ESTADOS_INICIALES = java.util.Set.of(
         Constants.PEDIDO_PENDIENTE, Constants.PEDIDO_PAGADO, "EN_PREPARACION");
     static final String METODO_COMPRA_EXTERNA = "EXTERNO";
-    static final String MSG_CLIENTE = "Cliente no encontrado. Búscalo en tus clientes o créalo primero.";
+    public static final String MSG_CLIENTE = "Cliente no encontrado. Búscalo en tus clientes o créalo primero.";
 
     public Pedido crearPedidoManual(ManualPedidoDTO dto, Empresa empresa) {
         Long empresaId = empresa != null ? empresa.getId() : null; // null solo ADMIN de plataforma
