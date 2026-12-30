@@ -80,6 +80,14 @@ public class AiCopilotContextBuilder {
         return dataQueries.getVentasData(empresaId);
     }
 
+    public String getVentasDataSinExistencias(Long empresaId) {
+        return dataQueries.getVentasDataSinExistencias(empresaId);
+    }
+
+    public String getReporteNegocioSinExistencias(Long empresaId, JsonNode args) {
+        return dataQueries.getReporteNegocioSinExistencias(empresaId, args);
+    }
+
     public String getInventarioData(Long empresaId) {
         return dataQueries.getInventarioData(empresaId);
     }

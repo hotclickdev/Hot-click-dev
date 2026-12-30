@@ -8,10 +8,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
@@ -79,5 +82,54 @@ class ModeracionAdminAvisoServiceTest {
         doThrow(new RuntimeException("down")).when(telegramService).enviar(anyString());
         service.avisarPayout(1L, 2L, 5000L);
         verify(telegramService).enviar(contains("Retiro solicitado"));
+    }
+
+    @Test
+    @DisplayName("Sin app.url configurada, el enlace usa el dominio por defecto y abre la pantalla de plataforma")
+    void enlacePorDefecto_abrePantallaPlataforma() {
+        service.avisarEmpresaPendiente(7L, "Tienda Test");
+
+        org.mockito.ArgumentCaptor<String> c = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(telegramService).enviar(c.capture());
+        org.assertj.core.api.Assertions.assertThat(c.getValue())
+            .endsWith("https://hotclick.lat/plataforma/moderacion")
+            .doesNotContain("/admin/");
+    }
+
+    @Test
+    @DisplayName("Con app.url distinta (y con barra final), los avisos de bandeja usan esa base sin barra y su pantalla")
+    void enlaces_usanAppUrlConfigurada() {
+        ReflectionTestUtils.setField(service, "appUrl", "https://panel.example.test/");
+
+        service.avisarEmpresaPendiente(7L, "Tienda Test");
+        service.avisarReporteProducto(3L, "Silla");
+        service.avisarPayout(1L, 2L, 5000L);
+        service.avisarRecoleccion(9L, "Tienda Test");
+
+        org.mockito.ArgumentCaptor<String> c = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(telegramService, times(4)).enviar(c.capture());
+        org.assertj.core.api.Assertions.assertThat(c.getAllValues())
+            .anySatisfy(m -> assertThat(m).endsWith("https://panel.example.test/plataforma/moderacion"))
+            .anySatisfy(m -> assertThat(m).endsWith("/plataforma/moderacion/reportes"))
+            .anySatisfy(m -> assertThat(m).endsWith("/plataforma/dinero/liquidaciones"))
+            .anySatisfy(m -> assertThat(m).endsWith("/plataforma/operacion"))
+            .allSatisfy(m -> assertThat(m).doesNotContain("hotclick.lat").doesNotContain("/admin/"));
+    }
+
+    @Test
+    @DisplayName("El aviso de nueva venta usa app.url y abre /plataforma/pedidos")
+    void enlaceVenta_usaAppUrl() {
+        ReflectionTestUtils.setField(service, "appUrl", "https://panel.example.test");
+        Pedido pedido = new Pedido();
+        pedido.setNumeroPedido("ORD-10");
+        pedido.setTotalPedido(5000);
+        pedido.setEmpresa(new Empresa());
+
+        service.avisarNuevaVenta(pedido);
+
+        org.mockito.ArgumentCaptor<String> c = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(telegramService).enviar(c.capture());
+        org.assertj.core.api.Assertions.assertThat(c.getValue())
+            .endsWith("https://panel.example.test/plataforma/pedidos");
     }
 }

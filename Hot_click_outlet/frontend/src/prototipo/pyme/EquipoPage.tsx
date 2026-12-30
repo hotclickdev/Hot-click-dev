@@ -8,6 +8,7 @@ import EstadoVacioConversacional from '../compartido/motion/EstadoVacioConversac
 import { ListaStagger, ItemListaStagger } from '../compartido/motion/ListaStagger'
 import ListadoFeedback from '../compartido/ListadoFeedback'
 import { equipoService } from '@/services/equipoService'
+import useAuthStore from '@/store/authStore'
 import useTenantStore from '@/store/tenantStore'
 import { useToast } from '@/components/ui/Toast'
 import {
@@ -19,7 +20,9 @@ import {
 import ConfirmacionEquipo from './ConfirmacionEquipo'
 import EquipoCompaneros from './EquipoCompaneros'
 import EquipoInvitaciones from './EquipoInvitaciones'
+import VisibilidadInventarioEquipo from './VisibilidadInventarioEquipo'
 import EquipoInvitar from './EquipoInvitar'
+import EquipoInvitarSoporte from './EquipoInvitarSoporte'
 import {
   cupoEquipo,
   equipoSinEmpleados,
@@ -48,6 +51,7 @@ export default function EquipoPage() {
   const toast = useToast()
   const tituloRef = useRef<HTMLHeadingElement | null>(null)
   const maxUsuarios = useMaxUsuariosPlan()
+  const impersonando = useAuthStore((s) => s.impersonando)
   const [miembros, setMiembros] = useState<MiembroEquipo[]>([])
   const [invitaciones, setInvitaciones] = useState<InvitacionPendiente[]>([])
   const [cargando, setCargando] = useState(true)
@@ -60,18 +64,16 @@ export default function EquipoPage() {
 
   useEffect(() => {
     let vivo = true
-    // Por separado: si fallan las pendientes, los miembros se muestran igual (y se avisa).
-    void Promise.allSettled([equipoService.getAll(), equipoService.invitacionesPendientes()])
-      .then(([equipo, pendientes]) => {
-        if (!vivo) return
-        setError(equipo.status === 'rejected')
-        if (equipo.status === 'fulfilled') setMiembros(listaDe<MiembroEquipo>(equipo.value.data))
-        setErrorPendientes(pendientes.status === 'rejected')
-        if (pendientes.status === 'fulfilled') setInvitaciones(listaDe<InvitacionPendiente>(pendientes.value.data))
-        setCargando(false)
-      })
+    void cargarDatosEquipo(impersonando).then((datos) => {
+      if (!vivo) return
+      setError(datos.error)
+      if (datos.miembros) setMiembros(datos.miembros)
+      setErrorPendientes(datos.errorPendientes)
+      setInvitaciones(datos.invitaciones)
+      setCargando(false)
+    })
     return () => { vivo = false }
-  }, [recarga])
+  }, [recarga, impersonando])
 
   const recargar = () => setRecarga((n) => n + 1)
 
@@ -121,7 +123,7 @@ export default function EquipoPage() {
             </h1>
             <p className="mt-1 text-xs text-hc-muted md:text-sm">{t('equipoPanel.subtitulo')}</p>
           </div>
-          {!porQuitar && !mostrarForm ? (
+          {!porQuitar && !mostrarForm && !impersonando ? (
             <div>
               <Boton disabled={cupo?.lleno} onClick={() => setMostrarForm(true)}>{t('equipoPanel.invitar')}</Boton>
             </div>
@@ -140,6 +142,8 @@ export default function EquipoPage() {
         ) : (
           <>
             {cupo ? <AvisoCupo cupo={cupo} rutaPlan={ruta('plan')} /> : null}
+            {/* Soporte invita solo por su propia vía (código 2FA y aviso al dueño); fuera de soporte no pinta nada. */}
+            <EquipoInvitarSoporte />
             {mostrarForm ? (
               <EquipoInvitar
                 onCerrar={() => {
@@ -180,11 +184,30 @@ export default function EquipoPage() {
               <EstadoVacioConversacional titulo={t('equipoPanel.vacioTitulo')} mensaje={t('equipoPanel.vacioMensaje')} />
             ) : null}
             {listo ? <EquipoInvitaciones invitaciones={invitaciones} onCambio={recargar} /> : null}
+            {listo ? <VisibilidadInventarioEquipo /> : null}
           </>
         )}
       </EntradaPagina>
     </main>
   )
+}
+
+/**
+ * Por separado: si fallan las pendientes, los miembros se muestran igual (y se avisa).
+ * En modo soporte no se piden invitaciones pendientes.
+ */
+export async function cargarDatosEquipo(impersonando: boolean) {
+  const consultas: Promise<{ data: unknown }>[] = [equipoService.getAll()]
+  if (!impersonando) consultas.push(equipoService.invitacionesPendientes())
+  const [equipo, pendientes] = await Promise.allSettled(consultas)
+  return {
+    error: equipo.status === 'rejected',
+    miembros: equipo.status === 'fulfilled' ? listaDe<MiembroEquipo>(equipo.value.data) : null,
+    errorPendientes: !impersonando && pendientes?.status === 'rejected',
+    invitaciones: !impersonando && pendientes?.status === 'fulfilled'
+      ? listaDe<InvitacionPendiente>(pendientes.value.data)
+      : [],
+  }
 }
 
 function listaDe<T>(data: unknown): T[] {
@@ -282,7 +305,7 @@ function FilaMiembro({ miembro, onPedirQuitar, onRolCambiado }: FilaMiembroProps
         <p className="text-xs text-hc-muted md:text-[13px]">{textoRol(miembro.rolEnEmpresa).label}</p>
       </div>
       <span
-        className="shrink-0 rounded-md px-2.5 py-1 text-[10px] font-semibold md:text-xs"
+        className="shrink-0 rounded-md px-2.5 py-1 text-xs font-semibold"
         style={{
           background: activo ? 'var(--hc-success-bg)' : 'var(--hc-surface-2)',
           color: activo ? 'var(--hc-success-text)' : 'var(--hc-muted)',
@@ -329,7 +352,7 @@ type EditorRolProps = Readonly<{
   onRolCambiado: (rol: string) => void
 }>
 
-function EditorRol({ miembro, nombre, onCerrar, onRolCambiado }: EditorRolProps) {
+export function EditorRol({ miembro, nombre, onCerrar, onRolCambiado }: EditorRolProps) {
   const { t } = useTranslation()
   const toast = useToast()
   const textoRol = useTextoRolEquipo()
@@ -355,17 +378,20 @@ function EditorRol({ miembro, nombre, onCerrar, onRolCambiado }: EditorRolProps)
 
   return (
     <div className="flex w-full flex-wrap items-center gap-2 border-t border-hc-border pt-3">
-      <select
-        value={rol}
-        onChange={(e) => setRol(e.target.value)}
-        disabled={guardando}
-        aria-label={t('equipoPanel.rolDe', { nombre })}
-        className="min-h-11 min-w-0 flex-1 rounded-[10px] border border-hc-border bg-hc-surface px-3 text-sm text-hc-text"
-      >
-        {rolesParaCambiar(miembro.rolEnEmpresa).map((r) => (
-          <option key={r} value={r}>{textoRol(r).label}</option>
-        ))}
-      </select>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <select
+          value={rol}
+          onChange={(e) => setRol(e.target.value)}
+          disabled={guardando}
+          aria-label={t('equipoPanel.rolDe', { nombre })}
+          className="min-h-11 w-full min-w-0 rounded-[10px] border border-hc-border bg-hc-surface px-3 text-sm text-hc-text"
+        >
+          {rolesParaCambiar(miembro.rolEnEmpresa).map((r) => (
+            <option key={r} value={r}>{textoRol(r).label}</option>
+          ))}
+        </select>
+        <p className="text-xs text-hc-muted">{textoRol(rol).desc}</p>
+      </div>
       <button
         type="button"
         onClick={() => void guardar()}

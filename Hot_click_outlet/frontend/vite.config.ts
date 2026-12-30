@@ -66,7 +66,7 @@ function aliasNsfwjs() {
  * `es.json?resto` (ver `src/i18n/textosEsResto.ts`) como módulo propio: Vite 8 no convierte un JSON con query,
  * ni al compilar ni en el servidor de desarrollo. Un export por grupo, así cada archivo compilado lleva solo los textos que nombra.
  */
-function textosEsResto() {
+export function textosEsResto() {
   const id = '\0textos-es-resto'
   const archivo = path.resolve(directorioFrontend, 'src/i18n/locales/es.json')
   return {
@@ -117,6 +117,91 @@ function agruparArranque() {
 }
 
 const grupoArranque = agruparArranque()
+
+/**
+ * Reglas de runtimeCaching del Service Worker. Se declaran fuera para poder
+ * probarlas (`swRuntimeCaching.test.ts`): las rutas privadas de productos
+ * (admin, POS, fondo blanco, kardex) van en NetworkOnly antes de `api-productos`,
+ * y `api-catalog` solo cachea el catálogo público (`/publicas`).
+ */
+type ReglaCache = {
+  urlPattern: ({ url }: { url: URL }) => boolean
+  handler: 'NetworkOnly' | 'NetworkFirst' | 'StaleWhileRevalidate' | 'CacheFirst'
+  method?: 'POST'
+  options?: {
+    cacheName?: string
+    networkTimeoutSeconds?: number
+    expiration?: { maxAgeSeconds: number; maxEntries: number }
+    cacheableResponse?: { statuses: number[] }
+  }
+}
+
+export const reglasRuntimeCaching: ReglaCache[] = [
+  // /api/inventario → NetworkOnly: lookup de barcode y stock deben ser en vivo.
+  // Cachear aquí mostraría cantidades o matches obsoletos en captura offline.
+  {
+    urlPattern: ({ url }) => url.pathname.startsWith('/api/inventario'),
+    handler: 'NetworkOnly',
+  },
+  // Rutas privadas de productos: siempre en vivo. Van antes de api-productos
+  // para que no queden en el cache obsoleto (admin, POS, fondo blanco, kardex).
+  {
+    urlPattern: ({ url }) =>
+      url.pathname.startsWith('/api/productos/admin') ||
+      url.pathname.startsWith('/api/productos/pos') ||
+      url.pathname.startsWith('/api/productos/fondo-blanco') ||
+      /^\/api\/productos\/\d+\/kardex/.test(url.pathname),
+    handler: 'NetworkOnly',
+  },
+  // Catálogo público: NetworkFirst con cache corto. startsWith('/api/productos')
+  // no matchea /api/inventario (regla NetworkOnly arriba).
+  {
+    urlPattern: ({ url }) => url.pathname.startsWith('/api/productos'),
+    handler: 'NetworkFirst',
+    options: {
+      cacheName: 'api-productos',
+      networkTimeoutSeconds: 5,
+      expiration: { maxAgeSeconds: 30 * 60, maxEntries: 50 },
+      cacheableResponse: { statuses: [0, 200] },
+    },
+  },
+  // Solo el catálogo público (`publicas`) entra en cache; `/api/marcas` y
+  // `/api/categorias` autenticados no matchean ninguna regla (quedan en vivo).
+  {
+    urlPattern: ({ url }) =>
+      url.pathname.startsWith('/api/marcas/publicas') ||
+      url.pathname.startsWith('/api/categorias/publicas'),
+    handler: 'StaleWhileRevalidate',
+    options: {
+      cacheName: 'api-catalog',
+      expiration: { maxAgeSeconds: 60 * 60, maxEntries: 20 },
+      cacheableResponse: { statuses: [0, 200] },
+    },
+  },
+  {
+    urlPattern: ({ url }) => url.hostname.includes('supabase.co'),
+    handler: 'CacheFirst',
+    options: {
+      cacheName: 'supabase-images',
+      expiration: { maxAgeSeconds: 7 * 24 * 60 * 60, maxEntries: 200 },
+      cacheableResponse: { statuses: [0, 200] },
+    },
+  },
+  {
+    urlPattern: ({ url }) => url.pathname.startsWith('/api/img'),
+    handler: 'CacheFirst',
+    options: {
+      cacheName: 'hc-img-proxy',
+      expiration: { maxAgeSeconds: 7 * 24 * 60 * 60, maxEntries: 300 },
+      cacheableResponse: { statuses: [0, 200] },
+    },
+  },
+  {
+    urlPattern: ({ url }) => url.pathname.startsWith('/api/admin/ai'),
+    handler: 'NetworkOnly',
+    method: 'POST',
+  },
+]
 
 export default defineConfig({
   worker: {
@@ -190,60 +275,7 @@ export default defineConfig({
         globIgnores: ['**/node_modules/**', 'brand/**', 'admin/**', 'email/**', 'assets/aviso-desnudez-*', 'assets/modelos/**', 'para-negocios/**'],
         // Sin esto, el SW respondería /para-negocios con el index.html de la SPA.
         navigateFallbackDenylist: [/^\/para-negocios(\/|$)/],
-        runtimeCaching: [
-          // /api/inventario → NetworkOnly: lookup de barcode y stock deben ser en vivo.
-          // Cachear aquí mostraría cantidades o matches obsoletos en captura offline.
-          {
-            urlPattern: ({ url }) => url.pathname.startsWith('/api/inventario'),
-            handler: 'NetworkOnly',
-          },
-          // Catálogo público: NetworkFirst con cache corto. startsWith('/api/productos')
-          // no matchea /api/inventario (regla NetworkOnly arriba).
-          {
-            urlPattern: ({ url }) => url.pathname.startsWith('/api/productos'),
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'api-productos',
-              networkTimeoutSeconds: 5,
-              expiration: { maxAgeSeconds: 30 * 60, maxEntries: 50 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-          {
-            urlPattern: ({ url }) =>
-              url.pathname.startsWith('/api/marcas') ||
-              url.pathname.startsWith('/api/categorias'),
-            handler: 'StaleWhileRevalidate',
-            options: {
-              cacheName: 'api-catalog',
-              expiration: { maxAgeSeconds: 60 * 60, maxEntries: 20 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-          {
-            urlPattern: ({ url }) => url.hostname.includes('supabase.co'),
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'supabase-images',
-              expiration: { maxAgeSeconds: 7 * 24 * 60 * 60, maxEntries: 200 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-          {
-            urlPattern: ({ url }) => url.pathname.startsWith('/api/img'),
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'hc-img-proxy',
-              expiration: { maxAgeSeconds: 7 * 24 * 60 * 60, maxEntries: 300 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-          {
-            urlPattern: ({ url }) => url.pathname.startsWith('/api/admin/ai'),
-            handler: 'NetworkOnly',
-            method: 'POST',
-          },
-        ],
+        runtimeCaching: reglasRuntimeCaching,
       },
       devOptions: {
         enabled: false,
