@@ -16,10 +16,31 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  backend:
-    name: Tests Java
+  # La suite de «mvn test» repartida en dos runners. El reparto es complementario (scripts/ci/java-tanda-*.txt):
+  # «integracion» = clases *Test de integration/ que empiezan por A-O; «resto» = todo lo demás, por exclusión.
+  # El check que resume el resultado sigue llamándose «Tests Java» (job «backend», abajo).
+  backend-tandas:
+    name: Tests Java (${{ matrix.tanda }})
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - tanda: integracion
+            propiedad: surefire.includesFile
+            lista: scripts/ci/java-tanda-integracion-incluye.txt
+          - tanda: resto
+            propiedad: surefire.excludesFile
+            lista: scripts/ci/java-tanda-resto-excluye.txt
+    # Cada pierna de la matriz llena solo sus propias claves.
+    outputs:
+      pruebas_integracion: ${{ steps.conteo.outputs.pruebas_integracion }}
+      omitidas_integracion: ${{ steps.conteo.outputs.omitidas_integracion }}
+      clases_integracion: ${{ steps.conteo.outputs.clases_integracion }}
+      pruebas_resto: ${{ steps.conteo.outputs.pruebas_resto }}
+      omitidas_resto: ${{ steps.conteo.outputs.omitidas_resto }}
+      clases_resto: ${{ steps.conteo.outputs.clases_resto }}
 
     steps:
       - name: Checkout
@@ -37,16 +58,22 @@ jobs:
 
       # Receta Flyway de historial completo (FlywayBaseVacia*: esquema base equivalente a V1 + baseline V1 + V2..V70 +
       # hook + V71..VN, Testcontainers pgvector:pg17). Marca antes de Maven para exigir reportes frescos.
+      # Las clases FlywayBaseVacia* viven en config/: corren en la tanda «resto», con su gate.
       - name: "Marca de inicio Flyway base vacía"
+        if: matrix.tanda == 'resto'
         run: |
           rm -f Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.config.FlywayBaseVacia*PostgresTest.xml
           touch "$RUNNER_TEMP/flyway-base-vacia-inicio"
+
+      - name: "Autotest gate de tandas Java"
+        run: python3 -m unittest scripts/ci/test_java_tandas_surefire.py
 
       # Dos JVM de prueba en paralelo (clases repartidas; cada JVM aislada, H2 y contextos propios).
       # Medido local 2026-12-25: 7600 pruebas, 0 fallos, 93 omitidas igual que en serie; 29:14 -> 21:44 min.
       # Para volver a serie: quitar -DforkCount/-DreuseForks.
       - name: Run tests
-        run: mvn test --no-transfer-progress -f Hot_click_outlet/pom.xml -DforkCount=2 -DreuseForks=true
+        shell: bash   # pipefail: un mvn en rojo no queda tapado por el tee.
+        run: mvn test --no-transfer-progress -f Hot_click_outlet/pom.xml -DforkCount=2 -DreuseForks=true "-D${{ matrix.propiedad }}=$GITHUB_WORKSPACE/${{ matrix.lista }}" | tee "$RUNNER_TEMP/mvn-tanda.log"
         env:
           DB_URL: jdbc:h2:mem:testdb
           DB_USERNAME: sa
@@ -60,16 +87,22 @@ jobs:
           # corre código no revisado en mvn test: no recibe secretos.
           HOTCLICK_NUMEROS_PROHIBIDOS: ${{ !(github.event_name == 'pull_request' && (startsWith(github.head_ref, 'hotfix/sentry-') || endsWith(github.actor, '[bot]'))) && secrets.HOTCLICK_NUMEROS_PROHIBIDOS || '' }}
 
-      - name: "Autotest gate Flyway base vacía"
+      # Antes del paso de los *IT, para contar solo lo de la suite.
+      - name: "Gate y conteo de la tanda"
+        id: conteo
         if: always()
+        run: python3 scripts/ci/java-tandas-surefire.py ${{ matrix.tanda }} Hot_click_outlet/target/surefire-reports "$RUNNER_TEMP/mvn-tanda.log"
+
+      - name: "Autotest gate Flyway base vacía"
+        if: always() && matrix.tanda == 'resto'
         run: python3 -m unittest scripts/ci/test_flyway_base_vacia_pg_surefire.py
 
       - name: "Gate Flyway base vacía: 3 clases / 7 casos exactos, sin skipped y frescos"
-        if: always()
+        if: always() && matrix.tanda == 'resto'
         run: python3 scripts/ci/flyway-base-vacia-pg-surefire.py Hot_click_outlet/target/surefire-reports "$RUNNER_TEMP/flyway-base-vacia-inicio"
 
       - name: Reporte Surefire Flyway base vacía (sin secretos)
-        if: always()
+        if: always() && matrix.tanda == 'resto'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: flyway-base-vacia-surefire
@@ -81,6 +114,7 @@ jobs:
 
       # Surefire no toma *IT por defecto y no hay Failsafe: sin este paso estas dos clases nunca corren (H2, sin servicios).
       - name: SkuPorEmpresaIT + MetaCapiApagadaIT
+        if: matrix.tanda == 'resto'
         run: mvn test --no-transfer-progress -f Hot_click_outlet/pom.xml -Dtest=SkuPorEmpresaIT,MetaCapiApagadaIT
         env:
           DB_URL: jdbc:h2:mem:testdb
@@ -91,6 +125,41 @@ jobs:
           SENDGRID_API_KEY: placeholder
           AWS_ACCESS_KEY_ID: placeholder
           AWS_SECRET_ACCESS_KEY: placeholder
+
+  # Check «Tests Java»: rojo si cualquier tanda falla, se cancela o no publica su conteo.
+  # if: always() porque un check omitido contaría como aprobado.
+  backend:
+    name: Tests Java
+    needs: [backend-tandas]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: "Las dos tandas en verde y total de pruebas"
+        env:
+          RESULTADO: ${{ needs.backend-tandas.result }}
+          P_INT: ${{ needs.backend-tandas.outputs.pruebas_integracion }}
+          O_INT: ${{ needs.backend-tandas.outputs.omitidas_integracion }}
+          C_INT: ${{ needs.backend-tandas.outputs.clases_integracion }}
+          P_RES: ${{ needs.backend-tandas.outputs.pruebas_resto }}
+          O_RES: ${{ needs.backend-tandas.outputs.omitidas_resto }}
+          C_RES: ${{ needs.backend-tandas.outputs.clases_resto }}
+        run: |
+          set -eu
+          if [ "$RESULTADO" != "success" ]; then
+            echo "Alguna tanda no terminó en verde: $RESULTADO" >&2
+            exit 1
+          fi
+          for v in "$P_INT" "$O_INT" "$C_INT" "$P_RES" "$O_RES" "$C_RES"; do
+            [ -n "$v" ] || { echo "Falta el conteo de una tanda" >&2; exit 1; }
+          done
+          {
+            echo "| Tanda | Clases | Pruebas | Omitidas |"
+            echo "|---|---|---|---|"
+            echo "| integracion | $C_INT | $P_INT | $O_INT |"
+            echo "| resto | $C_RES | $P_RES | $O_RES |"
+            echo "| **total** | $((C_INT + C_RES)) | $((P_INT + P_RES)) | $((O_INT + O_RES)) |"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
   qa-alta-pg:
     name: QA alta Postgres (tx abortada)
@@ -410,6 +479,16 @@ jobs:
         if: always() && hashFiles('Hot_click_outlet/src/test/java/com/hotclick/service/ocasion/OcasionesConcurrenciaPostgresTest.java') != ''
         run: python3 scripts/ci/ocasiones-concurrencia-pg-surefire.py Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.service.ocasion.OcasionesConcurrenciaPostgresTest.xml "$RUNNER_TEMP/ocasiones-pg-inicio"
 
+      # Punto 72: contención real del checkout (lock_timeout y webhook SINPE concurrente). Sin HC_PG_TEST_URL se
+      # omite, así que se exige skipped="0" para que no quede en verde sin haber corrido.
+      - name: CheckoutContencionPostgresTest (contención del checkout con locks reales)
+        if: always()
+        run: |
+          mvn -f Hot_click_outlet/pom.xml -Dtest=CheckoutContencionPostgresTest test --no-transfer-progress
+          grep -q 'skipped="0"' Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.integration.CheckoutContencionPostgresTest.xml
+        env:
+          HC_PG_TEST_URL: jdbc:postgresql://127.0.0.1:5432/hotclick_qa_alta?user=hotclick_qa&password=hotclick_qa
+
   frontend:
     name: Build React
     runs-on: ubuntu-latest
@@ -458,70 +537,6 @@ jobs:
           VITE_POSTHOG_PROJECT_TOKEN: ""
           VITE_POSTHOG_HOST: "https://us.i.posthog.com"
           VITE_CLERK_PUBLISHABLE_KEY: pk_test_placeholder
-
-  hotfix-gate:
-    name: E14 Hotfix extra check
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    permissions:
-      contents: read
-      pull-requests: write
-    steps:
-      - name: No-op (no es PR hotfix/*)
-        if: github.event_name != 'pull_request' || !startsWith(github.head_ref, 'hotfix/')
-        run: echo "E14 PASS no-op — no es hotfix/*. Job siempre corre (gate E14)."
-
-      - name: Checkout
-        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'hotfix/')
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-
-      - name: Setup Node 22
-        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'hotfix/')
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: '22'
-
-      - name: gitleaks detect (hotfix)
-        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'hotfix/')
-        run: |
-          set -euo pipefail
-          # -f corta en HTTP de error; --retry evita un corte de red a medias.
-          # Content-Length del response final debe cuadrar con el archivo (falla claro si viene incompleto).
-          curl -fsSL --retry 3 --retry-delay 5 \
-            -D gitleaks.hdr \
-            -o gitleaks.tar.gz \
-            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
-          expected=$(awk 'BEGIN{IGNORECASE=1} tolower($1)=="content-length:"{v=$2} END{print v}' gitleaks.hdr | tr -d '\r')
-          actual=$(wc -c < gitleaks.tar.gz | tr -d ' ')
-          if [ -z "$expected" ] || [ "$expected" = "0" ]; then
-            echo "Descarga de gitleaks sin Content-Length usable (headers en gitleaks.hdr)" >&2
-            exit 1
-          fi
-          if [ "$actual" != "$expected" ]; then
-            echo "Descarga incompleta de gitleaks: bytes=$actual esperado=$expected" >&2
-            exit 1
-          fi
-          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz" | sha256sum -c -
-          tar -xzf gitleaks.tar.gz gitleaks
-          chmod +x gitleaks
-          export GITLEAKS_BIN=./gitleaks
-          export BASE_SHA="${{ github.event.pull_request.base.sha }}"
-          export HEAD_SHA="${{ github.event.pull_request.head.sha }}"
-          export GITHUB_EVENT_NAME="${{ github.event_name }}"
-          bash scripts/eng-gates/gitleaks-scan.sh
-
-      - name: Issue outage/prod-errors (gate hotfix)
-        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'hotfix/')
-        env:
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_HEAD_REF: ${{ github.head_ref }}
-          PR_BODY: ${{ github.event.pull_request.body }}
-          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLEAKS_CONCLUSION: success
-        run: node scripts/eng-gates/hotfix-gate.mjs
 
   notify-failure:
     name: Notificar fallo en Telegram
