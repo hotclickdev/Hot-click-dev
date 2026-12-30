@@ -124,7 +124,7 @@ public class InvitacionEquipoService {
         nuevo.setIdentificacion("ADM-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12));
         nuevo.setCorreo(inv.getCorreo());
         nuevo.setContrasenaHash(passwordEncoder.encode(contrasena));
-        nuevo.setTelefono(inv.getTelefono());
+        nuevo.setTelefono(telefonoUsuario(inv.getTelefono()));
         nuevo.setEstado(Constants.ESTADO_ACTIVO);
         // El token llegó solo a este correo: aceptar prueba que la persona lo controla.
         nuevo.setCorreoVerificado(true);
@@ -192,6 +192,12 @@ public class InvitacionEquipoService {
         TelegramVinculacion v = vinculo.get();
         v.revocar();
         telegramVinculacionRepository.revocarPorId(v.getId());
+    }
+
+    /** Respaldo al crear la cuenta: la columna telefono es NOT NULL/20; null o blanco ⇒ "00000000" y se recorta. */
+    private static String telefonoUsuario(String telefono) {
+        if (telefono == null || telefono.isBlank()) return "00000000";
+        return telefono.trim().substring(0, Math.min(telefono.trim().length(), 20));
     }
 
     /** Crea y guarda UNA invitación pendiente y devuelve el token en claro (solo se guarda su hash). */

@@ -187,6 +187,20 @@ class AuthTotpSetupHandlerTest {
     }
 
     @Test
+    @DisplayName("código de app inválido al activar: registra fallo de credencial y devuelve 400")
+    void codigoInvalidoRegistraFalloCredencial() throws Exception {
+        Usuario u = cuenta(Constants.ROL_EMPRENDEDOR);
+        when(twoFactor.verifyCode(anyString(), eq("000000"))).thenReturn(false);
+
+        ResponseEntity<ResponseDTO> r = activar(u, "000000");
+
+        assertThat(r.getStatusCode().value()).isEqualTo(400);
+        assertThat(r.getBody().getMessage()).isEqualTo("Código incorrecto o expirado");
+        verify(authSupport).registrarFalloCredencial(u.getId(), req);
+        verify(usuarioService, never()).guardar(any(Usuario.class));
+    }
+
+    @Test
     @DisplayName("primera app de un ADMIN: también queda poblado el último código usado")
     void primeraAppAdminTambienGuardaCodigo() throws Exception {
         politica.activo = true;

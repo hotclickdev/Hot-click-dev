@@ -228,6 +228,7 @@ public class AuthTotpSetupHandler {
                 return ResponseEntity.badRequest().body(ResponseDTO.error(MSG_CODIGO_CORREO_REQUERIDO));
             }
             if (!twoFactorService.verifyCode(porActivar, code)) {
+                authSupport.registrarFalloCredencial(usuario.getId(), request);
                 return ResponseEntity.status(400).body(ResponseDTO.error("Código incorrecto o expirado"));
             }
             // Después del código de la app: el del correo es de un solo uso y no se gasta por un error de tipeo en el otro.

@@ -41,6 +41,16 @@ public class VoyageEmbeddingService implements EmbeddingService {
 
     @Override
     public float[] generarEmbedding(String texto) {
+        return conReintentos(texto, "document");
+    }
+
+    @Override
+    public float[] generarEmbeddingConsulta(String consulta) {
+        return conReintentos(consulta, "query");
+    }
+
+    /** Reintentos y lectura de respuesta compartidos entre indexación (document) y búsqueda (query). */
+    private float[] conReintentos(String texto, String inputType) {
         if (apiKey == null || apiKey.isBlank()) {
             throw new IllegalStateException("voyage.api-key no configurada — embeddings deshabilitados");
         }
@@ -48,7 +58,7 @@ public class VoyageEmbeddingService implements EmbeddingService {
         Exception lastException = null;
         for (int intento = 1; intento <= MAX_RETRIES; intento++) {
             try {
-                return llamarApi(texto);
+                return llamarApi(texto, inputType);
             } catch (Exception e) {
                 lastException = e;
                 if (intento < MAX_RETRIES) {
@@ -68,11 +78,11 @@ public class VoyageEmbeddingService implements EmbeddingService {
             "Voyage embedding falló tras " + MAX_RETRIES + " intentos", lastException);
     }
 
-    private float[] llamarApi(String texto) {
+    private float[] llamarApi(String texto, String inputType) {
         Map<String, Object> body = Map.of(
             "input",      List.of(texto),
             "model",      MODEL,
-            "input_type", "document"
+            "input_type", inputType
         );
 
         HttpHeaders headers = new HttpHeaders();
