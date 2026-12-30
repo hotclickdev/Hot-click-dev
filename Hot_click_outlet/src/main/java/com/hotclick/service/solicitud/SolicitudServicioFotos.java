@@ -43,7 +43,7 @@ public class SolicitudServicioFotos {
     /** Carpeta del bucket público donde quedaban estas fotos antes de pasar a privado. */
     private static final String CARPETA_VIEJA = "servicios/solicitudes/";
     static final Pattern NOMBRE = Pattern.compile(
-        "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.](jpg|jpeg|png)");
+        "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.](jpg|jpeg|png|webp)");
     private static final String ALG = "HmacSHA256";
     private static final String PROPOSITO = "servicio-foto|";
     private static final ObjectMapper JSON = new ObjectMapper();
