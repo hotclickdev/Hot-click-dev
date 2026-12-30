@@ -145,7 +145,7 @@ function PasoNombre({ negocio, setNegocio, onSigue, aviso, setAviso }: {
   )
 }
 
-function PasoPersona({ persona, setPersona, telefono, setTelefono, onAtras, onSigue, aviso, setAviso }: {
+export function PasoPersona({ persona, setPersona, telefono, setTelefono, onAtras, onSigue, aviso, setAviso }: {
   persona: string
   setPersona: (valor: string) => void
   telefono: string
@@ -182,7 +182,7 @@ function PasoPersona({ persona, setPersona, telefono, setTelefono, onAtras, onSi
   )
 }
 
-function PasoPlazo({ dias, setDias, negocio, persona, onAtras, onCrear, ocupado, aviso }: {
+export function PasoPlazo({ dias, setDias, negocio, persona, onAtras, onCrear, ocupado, aviso }: {
   dias: number
   setDias: (valor: number) => void
   negocio: string

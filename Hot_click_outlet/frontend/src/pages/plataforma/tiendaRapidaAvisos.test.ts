@@ -89,6 +89,27 @@ describe('avisos de tiendas rápidas', () => {
     expect(iniciaCreacion(creando)).toBe(true)
   })
 
+  it('el paso de la persona pinta teléfono tipo tel y el aviso como alerta', () => {
+    const nada = () => {}
+    const html = renderToStaticMarkup(createElement(panel.PasoPersona, {
+      persona: '', setPersona: nada, telefono: '', setTelefono: nada, onAtras: nada, onSigue: nada,
+      aviso: 'Escribí el nombre de la persona.', setAviso: nada,
+    }))
+    expect(html).toContain('type="tel"')
+    expect(html).toContain('role="alert"')
+    expect(html).toContain('text-base')
+  })
+
+  it('el paso del plazo marca el plazo elegido con aria-pressed', () => {
+    const nada = () => {}
+    const html = renderToStaticMarkup(createElement(panel.PasoPlazo, {
+      dias: 30, setDias: nada, negocio: 'Mi tienda', persona: 'Ana', onAtras: nada, onCrear: nada,
+      ocupado: false, aviso: '',
+    }))
+    expect(html.match(/aria-pressed="true"/g)).toHaveLength(1)
+    expect(html.match(/aria-pressed="false"/g)?.length).toBeGreaterThan(0)
+  })
+
   it('ni el enlace ni el token ni los datos del cliente van a la consola', () => {
     const err = Object.assign(new Error('fallo de red'), {
       config: { data: { persona: 'Ana Pérez', telefono: '88887777', token: 'tok-secreto' } },
