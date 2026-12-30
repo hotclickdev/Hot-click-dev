@@ -29,7 +29,7 @@ export default function DatosNegocioFields({
         onChange={onCampo('nombreComercial')}
       />
       <PhoneField
-        label="Teléfono del negocio (opcional)"
+        label={t('fijos.registro.telefonoNegocioOpcional')}
         value={form.telefonoEmpresa}
         onChange={onTelefono}
       />

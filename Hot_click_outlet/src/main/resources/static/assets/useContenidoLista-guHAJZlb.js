@@ -1,1 +1,0 @@
-import{Ot as e}from"./marco-Ce-6bqkr.js";import{f as t}from"./TarjetaContenido-B0-_svsC.js";var n=6e4;function r(r,i=!0){let a=e({queryKey:[`contenido-publico`,`lista`,r.tipo??``,r.grupo??``,r.page??0,r.size??12],queryFn:()=>t.listar(r),enabled:i,staleTime:n,retry:!1});return{items:a.data?.items??[],cargando:a.isPending&&i,apagado:a.data===null}}export{r as t};
