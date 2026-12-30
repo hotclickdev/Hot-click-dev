@@ -6,6 +6,7 @@ import com.hotclick.repository.AiMensajeRepository;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.service.AiCopilotService.ChatConAccionesResultado;
 import com.hotclick.service.AiQuotaService;
+import com.hotclick.service.TextModerationService;
 import com.hotclick.service.ai.FiltroSalidaIa;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -57,6 +58,7 @@ class AiCopilotSyncChatDevolucionTest {
         ReflectionTestUtils.setField(svc, "claudeClient", claude);
         ReflectionTestUtils.setField(svc, "messageStore", mock(AiCopilotMessageStore.class));
         ReflectionTestUtils.setField(svc, "filtroSalida", FiltroSalidaIa.porDefecto());
+        ReflectionTestUtils.setField(svc, "textModerationService", new TextModerationService());
         when(cuota.reservar(1L)).thenReturn(AiQuotaService.ResultadoReserva.OK);
         when(empresas.findById(1L)).thenReturn(Optional.of(new Empresa()));
         when(executor.buildSystemPromptConTools(anyLong(), any(), any(), anyBoolean(), anyBoolean())).thenReturn("sys");

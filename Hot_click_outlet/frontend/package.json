@@ -19,13 +19,12 @@
     "test:e2e": "playwright test",
     "test:e2e:smoke": "playwright test tests/smoke.spec.ts",
     "test:e2e:fullstack": "playwright test -c playwright.fullstack.config.ts",
-    "test:e2e:ci": "playwright test tests/pos-pago-express.spec.ts tests/descubri-pago.spec.ts tests/seller-wizard.spec.ts tests/emprendedor-wizard.spec.ts tests/seller-qa-escape-remap.spec.ts tests/seller-wizard-remap.spec.ts tests/plataforma-consola.spec.ts tests/trial-tarjeta.spec.ts tests/navegacion-v2.spec.ts tests/producto-v2.spec.ts tests/equipo-invitacion.spec.ts tests/pos-lector.spec.ts tests/emprendedor-mensualidad.spec.ts tests/plataforma-imagenes.spec.ts"
+    "test:e2e:ci": "playwright test tests/pos-pago-express.spec.ts tests/descubri-pago.spec.ts tests/seller-wizard.spec.ts tests/emprendedor-wizard.spec.ts tests/seller-qa-escape-remap.spec.ts tests/seller-wizard-remap.spec.ts tests/plataforma-consola.spec.ts tests/trial-tarjeta.spec.ts tests/navegacion-v2.spec.ts tests/producto-v2.spec.ts tests/equipo-invitacion.spec.ts tests/pos-lector.spec.ts tests/emprendedor-mensualidad.spec.ts tests/plataforma-imagenes.spec.ts tests/mapa-bodega.spec.ts tests/seller-wizard-errors.spec.ts"
   },
   "dependencies": {
     "@clerk/react": "~6.7.2",
     "@heroicons/react": "^2.2.0",
     "@marsidev/react-turnstile": "^1.5.3",
-    "@posthog/react": "^1.10.3",
     "@refinedev/core": "5.0.12",
     "@sentry/react": "^10.59.0",
     "@simplewebauthn/browser": "^13.3.0",
@@ -77,6 +76,9 @@
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.62.1",
     "@tailwindcss/vite": "^4.2.4",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
     "@types/leaflet": "^1.9.23",
     "@types/node": "^26.3.0",
     "@types/react": "^19.2.14",
@@ -86,11 +88,13 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.5.0",
+    "happy-dom": "^21.0.4",
+    "jsdom": "^31.3.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.77.0",
     "vite": "8.1.7",
     "vite-plugin-pwa": "^1.3.0",
-    "vitest": "3.2.6"
+    "vitest": "4.1.12"
   }
 }

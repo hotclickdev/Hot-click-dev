@@ -41,7 +41,7 @@ export type FormularioBusquedaProps = {
 
 function Paso({ activo, texto }: { activo: boolean; texto: string }) {
   return (
-    <span className={`rounded-full px-2 py-[3px] text-[11px] font-semibold leading-[normal] ${activo ? 'bg-hc-blue-600 text-hc-n-0' : 'bg-hc-n-100 text-hc-n-600'}`}>
+    <span className={`rounded-full px-2 py-[3px] text-[12px] font-semibold leading-[normal] ${activo ? 'bg-hc-blue-600 text-hc-n-0' : 'bg-hc-n-100 text-hc-n-600'}`}>
       {texto}
     </span>
   )
@@ -97,7 +97,7 @@ export default function FormularioBusqueda({
     <form onSubmit={handleEnviar} className="flex flex-col leading-[normal]">
       <div className="flex flex-col gap-[18px] px-4 pb-4 pt-[18px] lg:px-0">
         {mostrarPasos && (
-          <div className="flex items-center gap-[6px]">
+          <div className="flex flex-wrap items-center gap-[6px]">
             <Paso activo={fotos.length > 0} texto={t('serviciosPage.form.pasoFoto')} />
             <Paso activo={form.descripcion.trim().length > 0} texto={t('serviciosPage.form.pasoDetalle')} />
             <Paso activo={sending} texto={t('serviciosPage.form.pasoContacto')} />
@@ -106,7 +106,7 @@ export default function FormularioBusqueda({
 
         <div className="flex flex-col gap-[6px]">
           <p className="text-[13px] font-semibold text-hc-n-900">{fotosLabel ?? t('serviciosPage.form.fotoLabel')}</p>
-          <div className="flex items-center gap-[10px]">
+          <div className="flex flex-wrap items-center gap-[10px]">
             {fotos.map((f, i) => (
               <div key={f.preview} className="relative size-[76px] shrink-0">
                 <img src={f.preview} alt="" className="size-full rounded-[12px] object-cover" />
@@ -114,7 +114,7 @@ export default function FormularioBusqueda({
                   type="button"
                   onClick={() => setFotos((p) => p.filter((_, x) => x !== i))}
                   aria-label={t('serviciosPage.form.quitarFoto')}
-                  className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full bg-hc-n-900/70 text-hc-n-0"
+                  className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full bg-hc-n-900/70 text-hc-n-0 after:absolute after:inset-[-10px] after:content-['']"
                 >
                   <CloseIcon className="size-3" />
                 </button>
@@ -128,11 +128,14 @@ export default function FormularioBusqueda({
                 className="flex size-[76px] shrink-0 flex-col items-center justify-center gap-1 rounded-[12px] border border-dashed border-hc-n-400 bg-hc-n-0"
               >
                 {uploading ? (
-                  <span className="size-5 animate-spin rounded-full border-2 border-hc-n-200 border-t-hc-blue-600" />
+                  <span role="status">
+                    <span className="sr-only">{t('cuenta.opiniones.subiendoFoto')}</span>
+                    <span aria-hidden="true" className="block size-5 animate-spin rounded-full border-2 border-hc-n-200 border-t-hc-blue-600" />
+                  </span>
                 ) : (
                   <>
                     <IcoSrv nombre="fotoCamara" size={20} />
-                    <span className="text-[11px] font-semibold text-hc-blue-600">{t('serviciosPage.photoBtn')}</span>
+                    <span className="text-[12px] font-semibold text-hc-blue-600">{t('serviciosPage.photoBtn')}</span>
                   </>
                 )}
               </button>
