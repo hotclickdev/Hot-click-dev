@@ -28,6 +28,27 @@ class CsvCatalogoParserTest {
     }
 
     @Test
+    void lasPulgadasNoJuntanFilas() {
+        var lista = CsvCatalogoParser.parsear("nombre,precio\nPantalla 24\",100\nPantalla 32\",200\n").orElseThrow();
+        assertThat(lista).extracting(p -> p.getNombreProducto())
+            .containsExactly("Pantalla 24\"", "Pantalla 32\"");
+        assertThat(lista).extracting(p -> p.getPrecioVenta()).containsExactly(100, 200);
+    }
+
+    @Test
+    void comillaSinCerrarDiceLaFila() {
+        assertThatThrownBy(() -> CsvCatalogoParser.parsear("nombre;precio\nSilla;10\n\"Mesa;20\nBanco;30\n"))
+            .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Fila 3");
+    }
+
+    @Test
+    void comillasAlInicioDelCampoSiguenPermitiendoVariasLineas() {
+        var lista = CsvCatalogoParser.parsear("nombre;precio;descripcion\nSilla;10;\"dos\n\"\"lineas\"\"\"\n").orElseThrow();
+        assertThat(lista).singleElement()
+            .satisfies(p -> assertThat(p.getDescripcionCorta()).isEqualTo("dos\n\"lineas\""));
+    }
+
+    @Test
     void columnasDesconocidasVanALaIa() {
         assertThat(CsvCatalogoParser.parsear("articulo,valor\nx,1\n")).isEmpty();
     }
