@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import IconoFigma from '@/components/comprador/IconoFigma'
 import { fotoProducto, nombreVendedor } from '@/components/comprador/productCardHelpers'
-import { getOptimizedUrl } from '@/utils/imageUtils'
 import { ICONOS_CHAT } from '../iconosChat'
 import { etiquetaPrecioChat, requiereFichaEncargo } from '../chatProductoPrecio'
 import { MarkdownSpan } from './MarkdownSpan'
@@ -18,7 +17,6 @@ function ProductoRecomendado({ producto, onAdd }: { producto: AiChatProducto; on
   const encargo = requiereFichaEncargo(producto)
   const sinStock = producto.stock === 0 && !encargo
   const foto = fotoProducto(producto)
-  const imagen = foto ? getOptimizedUrl(foto, { width: 160, quality: 80 }) : null
   const destino = `/productos/${producto.id}`
 
   const agregar = (e: MouseEvent<HTMLButtonElement>) => {
@@ -34,7 +32,7 @@ function ProductoRecomendado({ producto, onAdd }: { producto: AiChatProducto; on
   return (
     <div className="flex items-center gap-3 rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[10px]">
       <Link to={destino} className="size-16 shrink-0 overflow-hidden rounded-[10px] bg-hc-n-100" tabIndex={-1} aria-hidden="true">
-        {imagen && <ImagenLiviana src={imagen} anchos={[80, 160]} sizes="64px" alt="" className="size-full object-cover" loading="lazy" />}
+        {foto && <ImagenLiviana src={foto} anchos={[80, 160]} sizes="64px" alt="" className="size-full object-cover" loading="lazy" />}
       </Link>
       <div className="flex min-w-0 flex-1 flex-col gap-[2px]">
         <Link to={destino} className="line-clamp-2 text-[13px] font-medium leading-[17px] text-hc-n-900">{producto.nombre}</Link>
