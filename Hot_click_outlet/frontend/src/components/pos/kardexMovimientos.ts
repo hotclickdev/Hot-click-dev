@@ -22,3 +22,9 @@ export function diferenciaUnidades(antes?: number, despues?: number): string {
   const dif = Number(despues) - Number(antes)
   return `${dif >= 0 ? '+' : ''}${dif}`
 }
+
+/** Suma una página sin repetir: un movimiento nuevo entre consultas corre la paginación. */
+export function sumarMovimientos<T extends { id?: unknown }>(actuales: T[], nuevos: T[]): T[] {
+  const vistos = new Set(actuales.map((m) => m.id))
+  return [...actuales, ...nuevos.filter((m) => m.id === undefined || !vistos.has(m.id))]
+}

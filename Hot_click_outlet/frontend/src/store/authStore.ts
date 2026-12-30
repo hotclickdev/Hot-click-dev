@@ -57,6 +57,7 @@ type AuthState = {
   hasAnyRole: (...rols: string[]) => boolean
   login: (data: AuthResponse) => void
   updateAccessToken: (accessToken: string) => void
+  renovarTokenAdmin: (accessToken: string) => void
   setUserName: (nombre: string) => void
   setCorreoVerificado: (verificado: boolean) => void
   logout: () => void
@@ -149,12 +150,22 @@ const useAuthStore = create<AuthState>()(
 
       updateAccessToken: (accessToken) => {
         const claims = parseJwtClaims(accessToken)
+        if (get().impersonando && claims.impersonando !== true) {
+          // El token renovado ya no es de soporte: restaurar el ADMIN con el access token renovado,
+          // no con el viejo de adminOriginal (que pudo vencer).
+          get().salirImpersonacion()
+        }
         set({
           token:        accessToken,
           empresaId:    claims.empresaId   ? Number(claims.empresaId)   : get().empresaId,
           empresaSlug:  claims.empresaSlug ? claims.empresaSlug         : get().empresaSlug,
           permissions:  Array.isArray(claims.permisos) ? claims.permisos : get().permissions,
         })
+      },
+
+      renovarTokenAdmin: (accessToken) => {
+        const original = get().adminOriginal
+        if (original) set({ adminOriginal: { ...original, token: accessToken } })
       },
 
       setUserName: (nombre) => set({ userName: nombre }),

@@ -33,6 +33,9 @@ public class ProductoCatalogHandler {
     private static final int MAX_PAGE_SIZE_PUBLIC =  50;
     private static final int MAX_PAGE_PUBLIC = 10_000;
 
+    /** Mensaje 404 uniforme: «no existe» y «de otra empresa» responden igual (QA g0418362). */
+    private static final String MSG_PRODUCTO_NO_ENCONTRADO = "Producto no encontrado";
+
     @Autowired private ProductoService     productoService;
     @Autowired private ProductoRepository  productoRepository;
     @Autowired private CategoriaRepository categoriaRepository;
@@ -138,18 +141,23 @@ public class ProductoCatalogHandler {
         return ResponseEntity.ok(ResponseDTO.success("OK", resultados));
     }
 
-    /** Kardex: historial de movimientos de stock de un producto. */
-    public ResponseEntity<ResponseDTO> kardex(Long id) {
+    /** Kardex: historial paginado de movimientos de stock de un producto (tope de size en el servicio). */
+    public ResponseEntity<ResponseDTO> kardex(Long id, int page, int size) {
         try {
             productoAccessGuard.assertCanAccessProducto(id);
             if (visibilidadEmpleado.oculta(productoRepository.findEmpresaIdById(id).orElse(null),
                     com.hotclick.security.VisibilidadEmpleado.Dato.EXISTENCIAS)) {
                 return ResponseEntity.status(403).body(ResponseDTO.error("No tenés acceso a este recurso."));
             }
-            var movimientos = stockService.historialPorProducto(id);
+            var movimientos = stockService.historialPorProducto(id, page, size).getContent();
             return ResponseEntity.ok(ResponseDTO.success("OK", movimientos));
+        } catch (com.hotclick.exception.RecursoNoEncontradoException e) {
+            // QA g0418362: «no existe» y «de otra empresa» dan el mismo 404 (no revela si el id existe).
+            return ResponseEntity.status(404).body(ResponseDTO.error(MSG_PRODUCTO_NO_ENCONTRADO));
+        } catch (com.hotclick.exception.TenantAccessDeniedException e) {
+            return ResponseEntity.status(404).body(ResponseDTO.error(MSG_PRODUCTO_NO_ENCONTRADO));
         } catch (Exception e) {
-            return ResponseEntity.status(403).body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
+            return ResponseEntity.status(500).body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.GENERICO));
         }
     }
 
@@ -209,7 +217,7 @@ public class ProductoCatalogHandler {
             return ResponseEntity.status(403).body(ResponseDTO.error("Acceso denegado"));
         } catch (com.hotclick.exception.RecursoNoEncontradoException e) {
             // Solo «no encontrado» (buscarPorId o el guard) es 404; otro error sigue al handler global.
-            return ResponseEntity.status(404).body(ResponseDTO.error("Producto no encontrado"));
+            return ResponseEntity.status(404).body(ResponseDTO.error(MSG_PRODUCTO_NO_ENCONTRADO));
         }
         if (base.getGrupoVarianteId() == null) {
             return ResponseEntity.ok(ResponseDTO.success("Sin variantes", java.util.List.of()));
