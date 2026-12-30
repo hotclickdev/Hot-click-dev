@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-DIVo3bcj.js";function t(){return e()}export{t};
