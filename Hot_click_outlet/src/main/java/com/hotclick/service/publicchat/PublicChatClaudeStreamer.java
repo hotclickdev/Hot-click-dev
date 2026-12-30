@@ -18,6 +18,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -112,16 +113,31 @@ class PublicChatClaudeStreamer {
                 .build();
 
             HTTP.sendAsync(request, HttpResponse.BodyHandlers.ofLines())
-                .thenAccept(response -> enviarDeltas(log, emitter, empresaId, response.body(), smartOpts,
-                    fallbackFiltrado, new FiltroSalidaStream(filtroSalida, isEnglish, ctx)))
+                .thenAccept(response -> procesarRespuesta(log, emitter, empresaId, response, smartOpts,
+                    fallbackFiltrado, isEnglish, ctx))
                 .exceptionally(ex -> {
-                    enviarFallback(log, emitter, fallbackFiltrado, smartOpts, ex);
+                    log.error("[Chat] Claude call failed: {}", ex.getMessage());
+                    enviarFallback(log, emitter, fallbackFiltrado, smartOpts);
                     return null;
                 });
         } catch (Exception e) {
             log.error("[Chat] Build request error: {}", e.getMessage());
             try { emitter.complete(); } catch (Exception ae) { log.debug("SSE complete error: {}", ae.getMessage()); }
         }
+    }
+
+    /** Solo un 200 se procesa; cualquier otro estado deja rastro del fallo (sin el cuerpo) y envía el respaldo. */
+    void procesarRespuesta(Logger log, SseEmitter emitter, Long empresaId, HttpResponse<Stream<String>> response,
+                           List<String> smartOpts, String fallback, boolean isEnglish, FiltroSalidaIa.Contexto ctx) {
+        Stream<String> lineas = response.body();
+        if (response.statusCode() != 200) {
+            log.warn("[Chat] Claude respondió estado {}", response.statusCode());
+            if (lineas != null) lineas.close();
+            enviarFallback(log, emitter, fallback, smartOpts);
+            return;
+        }
+        enviarDeltas(log, emitter, empresaId, lineas, smartOpts, fallback,
+            new FiltroSalidaStream(filtroSalida, isEnglish, ctx));
     }
 
     private List<Map<String, Object>> messagesParaClaude(List<Map<String, Object>> history, String userMessage) {
@@ -159,25 +175,41 @@ class PublicChatClaudeStreamer {
     void enviarDeltas(Logger log, SseEmitter emitter, Long empresaId,
                       Stream<String> lineas,
                       List<String> smartOpts, String fallback, FiltroSalidaStream filtro) {
+        if (lineas == null) {
+            enviarFallback(log, emitter, fallback, smartOpts);
+            return;
+        }
+        long[] uso = new long[4];
+        boolean desconectado = false;
         try {
-            long[] uso = new long[4];
-            lineas.forEach(line -> {
+            Iterator<String> it = lineas.iterator();
+            while (it.hasNext()) {
+                String line = it.next();
                 acumularUso(line, uso);
-                enviarTexto(log, emitter, filtro.agregar(textoDelta(log, line)));
-            });
-            registrarUsoStream(log, empresaId, uso);
-            boolean huboTexto = filtro.huboTexto();
-            enviarTexto(log, emitter, filtro.cerrar());
-            if (!huboTexto && fallback != null && !fallback.isBlank()) {
-                emitter.send(SseEmitter.event().name("delta")
-                    .data(objectMapper.writeValueAsString(Map.of("text", fallback))));
+                if (!enviarTexto(log, emitter, filtro.agregar(textoDelta(log, line)))) {
+                    desconectado = true;
+                    break;
+                }
             }
-            emitter.send(SseEmitter.event().name("done")
-                .data(objectMapper.writeValueAsString(Map.of("opts", smartOpts))));
-            emitter.complete();
+            registrarUsoStream(log, empresaId, uso);
+            if (!desconectado) desconectado = !enviarTexto(log, emitter, filtro.cerrar());
+            if (desconectado) {
+                log.info("[Chat] Visitante desconectado; se corta la lectura del stream");
+                try { emitter.complete(); } catch (Exception ae) { log.debug("SSE complete error: {}", ae.getMessage()); }
+            } else {
+                if (!filtro.huboTexto() && fallback != null && !fallback.isBlank()) {
+                    emitter.send(SseEmitter.event().name("delta")
+                        .data(objectMapper.writeValueAsString(Map.of("text", fallback))));
+                }
+                emitter.send(SseEmitter.event().name("done")
+                    .data(objectMapper.writeValueAsString(Map.of("opts", smartOpts))));
+                emitter.complete();
+            }
         } catch (Exception e) {
             log.error("[Chat] Stream processing error: {}", e.getMessage());
             try { emitter.complete(); } catch (Exception ae) { log.debug("SSE complete error: {}", ae.getMessage()); }
+        } finally {
+            lineas.close();
         }
     }
 
@@ -231,19 +263,21 @@ class PublicChatClaudeStreamer {
         }
     }
 
-    private void enviarTexto(Logger log, SseEmitter emitter, String text) {
-        if (text == null || text.isEmpty()) return;
+    /** Devuelve false si el visitante ya no está conectado: hay que dejar de leer y cerrar el stream. */
+    private boolean enviarTexto(Logger log, SseEmitter emitter, String text) {
+        if (text == null || text.isEmpty()) return true;
         try {
             emitter.send(SseEmitter.event().name("delta")
                 .data(objectMapper.writeValueAsString(Map.of("text", text))));
+            return true;
         } catch (Exception e) {
-            log.debug("SSE delta error: {}", e.getMessage());
+            log.warn("[Chat] No se pudo enviar delta al visitante: {}", e.getClass().getSimpleName());
+            return false;
         }
     }
 
     private void enviarFallback(Logger log, SseEmitter emitter, String fallback,
-                                List<String> smartOpts, Throwable ex) {
-        log.error("[Chat] Claude call failed: {}", ex.getMessage());
+                                List<String> smartOpts) {
         try {
             emitter.send(SseEmitter.event().name("delta")
                 .data(objectMapper.writeValueAsString(Map.of("text", fallback))));

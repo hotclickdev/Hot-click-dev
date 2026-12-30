@@ -63,7 +63,7 @@ public class WebAuthnController {
             String options = webAuthnService.startRegistration(email, deviceName);
             return ResponseEntity.ok(Map.of("options", options));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+            return ResponseEntity.badRequest().body(Map.of("error", com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
     }
 
@@ -81,7 +81,7 @@ public class WebAuthnController {
             boolean sesionesCerradas = passkeyPolitica.avisarRegistro(request);
             return ResponseEntity.ok(Map.of("success", true, "sesionesCerradas", sesionesCerradas));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+            return ResponseEntity.badRequest().body(Map.of("error", com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
     }
 

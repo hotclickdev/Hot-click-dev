@@ -1,6 +1,7 @@
 import type { DataProvider } from '@refinedev/core'
 import api from '@/services/api'
 import { formatPrice } from '@/utils/format'
+import { estadoPedido } from '@/pages/plataforma/textos'
 
 /** Recursos del CRM sobre `/api/admin/crm/**` (solo ADMIN en el backend). */
 export const RECURSOS_CRM = ['compras', 'compradores', 'negocios'] as const
@@ -135,13 +136,13 @@ const ESTADOS_ALERTA = new Set(['CANCELADO', 'RECHAZADO', 'PAGO_FALLIDO', 'DEVUE
 
 export function tonoEstado(estado: string | null | undefined): 'ok' | 'alerta' | 'neutro' {
   if (!estado) return 'neutro'
-  if (ESTADOS_OK.has(estado)) return 'ok'
-  if (ESTADOS_ALERTA.has(estado)) return 'alerta'
+  const clave = estado.trim().toUpperCase()
+  if (ESTADOS_OK.has(clave)) return 'ok'
+  if (ESTADOS_ALERTA.has(clave)) return 'alerta'
   return 'neutro'
 }
 
 export function etiquetaEstado(estado: string | null | undefined): string {
   if (!estado) return GUION
-  const t = estado.replaceAll('_', ' ').toLowerCase()
-  return t.charAt(0).toUpperCase() + t.slice(1)
+  return estadoPedido(estado)
 }

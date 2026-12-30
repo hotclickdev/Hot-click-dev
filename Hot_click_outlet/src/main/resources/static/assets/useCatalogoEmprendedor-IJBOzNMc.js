@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-JWEdc-qe.js";function t(){return e()}export{t};
