@@ -5569,7 +5569,11 @@
     "motivoMin": "At least {{min}} characters. For example, the ticket number and what you will fix.",
     "confirmarEscritura": "Enable changes",
     "habilitando": "Enabling…",
-    "errorEscritura": "Write mode could not be enabled."
+    "errorEscritura": "Write mode could not be enabled.",
+    "verComoTitulo": "View as the business",
+    "entrar": "Enter the business",
+    "entrando": "Entering…",
+    "errorEntrar": "Could not enter as that business."
   },
   "negocioRapido": {
     "aceptar": {

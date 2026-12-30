@@ -5569,7 +5569,11 @@
     "motivoMin": "Mínimo {{min}} caracteres. Por ejemplo, el número de ticket y qué va a corregir.",
     "confirmarEscritura": "Habilitar cambios",
     "habilitando": "Habilitando…",
-    "errorEscritura": "No se pudo habilitar el modo escritura."
+    "errorEscritura": "No se pudo habilitar el modo escritura.",
+    "verComoTitulo": "Ver como el negocio",
+    "entrar": "Entrar al negocio",
+    "entrando": "Entrando…",
+    "errorEntrar": "No se pudo entrar como ese negocio."
   },
   "negocioRapido": {
     "aceptar": {
